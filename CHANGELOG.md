@@ -749,8 +749,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   ne sont pas mesurées. Si une pièce est en vrai plus longue ou plus courte,
   un circuit proposé avec elle peut forcer ou bâiller : à confirmer à la
   règle, puis à corriger dans le catalogue. L'application n'a pas encore de
-  réglage pour saisir soi-même la longueur mesurée. L'écran dit « à 1 cm
-  près » : c'est vrai des pièces courtes, moins du grand pont (± 3 cm).
+  réglage pour saisir soi-même la longueur mesurée. L'écran dit « un
+  centimètre ou deux » : le grand pont peut s'écarter de 3 cm.
 - « Modifier ce circuit » refait les pièces spéciales en droites longues et
   courtes sans regarder ce que la caisse contient : l'atelier le dit et
   compte les droites qui manquent, mais ne cherche pas un autre découpage.

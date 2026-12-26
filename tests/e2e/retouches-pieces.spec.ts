@@ -29,7 +29,7 @@ test('« Mes rails » donne les longueurs au centimètre, et dit d’où viennen
   await expect(page.locator('.pieces small').filter({ hasText: ',' })).toHaveCount(0)
 
   const note = page.locator('.note').filter({ hasText: 'environ' })
-  await expect(note).toContainText('mesurées sur une photo, à 1\u00a0cm près')
+  await expect(note).toContainText('mesurées sur une photo, pas à la règle')
   await expect(note).toContainText('mesurez la pièce à la règle')
   await expect(note).not.toContainText('dixième')
   // Aucun réglage promis : il n'existe pas.
