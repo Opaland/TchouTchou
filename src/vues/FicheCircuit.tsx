@@ -23,14 +23,15 @@ import { DansLaPiece } from './PlanPiece'
 const Vue3D = lazy(() => import('./Vue3D').then((m) => ({ default: m.Vue3D })))
 
 type Mode = 'plan' | 'ensemble' | 'locomotive'
-const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
-  { id: 'plan', nom: 'Plan', icone: 'plan' },
-  { id: 'ensemble', nom: 'En relief', icone: 'relief' },
-  { id: 'locomotive', nom: 'Dans la locomotive', icone: 'locomotive' },
+/** `court` : le mot qui tient sous le dessin quand les trois boutons partagent la largeur d'un téléphone. */
+const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = [
+  { id: 'plan', nom: 'Plan', court: 'Plan', icone: 'plan' },
+  { id: 'ensemble', nom: 'En relief', court: 'Relief', icone: 'relief' },
+  { id: 'locomotive', nom: 'Dans la locomotive', court: 'Locomotive', icone: 'locomotive' },
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, montage, monter, enMontage, noterMontage } = useMagasin()
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
@@ -38,7 +39,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const dejaLui = enCours?.origine === encoder({ ...circuit, elements: versGestes(circuit.elements) })
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const [mode, setMode] = useState<Mode>('plan')
-  const [montage, setMontage] = useState(false)
+  // Le guide commencé pour ce circuit, s'il n'est pas fini : on propose de le reprendre.
+  const reprise = enMontage && enMontage.etape > 0 && enMontage.etape < circuit.elements.length && enMontage.code === encoder(circuit) ? enMontage : null
   // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.
   const garde = useMemo(() => trouver(favoris, circuit), [favoris, circuit])
   const aime = Boolean(garde)
@@ -76,7 +78,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Sans caisse saisie (lien reçu d'un proche), on ne sait pas ce qui manque : on ne l'affirme pas.
   const caisseConnue = Object.keys(inventaire).length > 0
   const manque = caisseConnue && Object.keys(infos.manque).length > 0
-  if (montage) return <Montage circuit={circuit} fermer={() => setMontage(false)} />
+  if (montage) return <Montage circuit={circuit} fermer={() => monter(false)} />
 
   return (
     <section className="page fiche">
@@ -117,9 +119,10 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
       <div className="modes" role="group" aria-label="Façon de voir le circuit">
         {MODES.map((m) => (
-          <button key={m.id} type="button" aria-pressed={mode === m.id} onClick={() => setMode(m.id)}>
+          <button key={m.id} type="button" aria-pressed={mode === m.id} aria-label={m.nom} onClick={() => setMode(m.id)}>
             <Icone nom={m.icone} />
-            {m.nom}
+            <span className="nom-long">{m.nom}</span>
+            <span className="nom-court">{m.court}</span>
           </button>
         ))}
       </div>
@@ -142,6 +145,35 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <Legende presents={infos.presents} />
       {piece && <DansLaPiece circuit={circuit} cat={cat} piece={piece} largeur={cotes.largeur} />}
 
+      {/* L'action principale juste sous le plan : elle ne se cherche plus deux écrans plus bas, après les listes. */}
+      <div className="actions">
+        {infos.defauts.length === 0 && (
+          <button
+            type="button"
+            className="bouton principal"
+            // Un nouveau montage commence : la fête du précédent est finie (`monter` l'efface).
+            onClick={() => monter(true)}
+          >
+            <Icone nom="monter" />
+            {reprise ? typo(`Reprendre le montage : pièce ${reprise.etape + 1} sur ${circuit.elements.length}`) : 'Monter ce circuit'}
+          </button>
+        )}
+        {reprise && infos.defauts.length === 0 && (
+          <button
+            type="button"
+            className="bouton discret"
+            onClick={() => {
+              noterMontage(circuit, null)
+              monter(true)
+            }}
+          >
+            Recommencer au début
+          </button>
+        )}
+        <BoutonMonte circuit={circuit} monte={monte} />
+      </div>
+      <Fete circuit={circuit} />
+
       {manque && (
         <div className="avis alerte" role="status">
           <h2>Il manque des pièces dans la caisse</h2>
@@ -159,24 +191,6 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </>
       )}
 
-      <div className="actions">
-        {infos.defauts.length === 0 && (
-          <button
-            type="button"
-            className="bouton principal"
-            onClick={() => {
-              // Un nouveau montage commence : la fête du précédent est finie.
-              useMagasin.setState({ marquage: null })
-              setMontage(true)
-            }}
-          >
-            <Icone nom="monter" />
-            Monter ce circuit
-          </button>
-        )}
-        <BoutonMonte circuit={circuit} monte={monte} />
-      </div>
-      <Fete circuit={circuit} />
       <div className="actions">
         <button type="button" className="bouton" aria-pressed={aime} onClick={() => basculerFavori(garde?.circuit ?? circuit)}>
           <Icone nom="coeur" />

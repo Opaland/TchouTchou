@@ -4,17 +4,27 @@ import { versGestes } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { COTES_DEFAUT } from '../domaine/pieces'
-import { couperNom, depuisFragment, lettre, nomPropre } from '../domaine/partage'
+import type { Onglet } from '../domaine/navigation'
+import { couperNom, decoder, depuisFragment, encoder, lettre, nomPropre } from '../domaine/partage'
 import { garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { memeSol, type Piece } from '../domaine/piece'
 import { assainir, DONNEES_DEFAUT, FAVORIS_MAX, inventaireSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
 import { retenir, type Proposition } from '../domaine/solveur'
 
-export type Onglet = 'rails' | 'idees' | 'favoris' | 'reglages'
+export type { Onglet }
 
 interface Etat extends Donnees {
   onglet: Onglet
   ouvert: Circuit | null
+  /** Vrai quand le guide de montage du circuit ouvert est à l'écran. */
+  montage: boolean
+  /** Ouvre ou referme le guide de montage du circuit ouvert. */
+  monter: (oui: boolean) => void
+  /** Retient où en est le guide du circuit, pour le reprendre après une pause ; `null` : on repart du début. */
+  noterMontage: (c: Circuit, etape: number | null, absentes?: number[]) => void
+  /** Rouvre le guide du montage commencé, même si son circuit n'a pas été gardé. */
+  reprendreMontage: () => void
+  oublierMontage: () => void
   propositions: Proposition[] | null
   // `graine`, `dejaVus` et `recentes` viennent de `Donnees` : ils sont gardés sur
   // l'appareil. `dejaVus` et `recentes` ne repartent de zéro que si les mesures ou la
@@ -117,7 +127,8 @@ const lienPresent = () => typeof window !== 'undefined' && /[#&]circuit=/.test(w
 
 function oublierFragment() {
   if (typeof window !== 'undefined' && window.location.hash) {
-    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    // L'état de l'entrée reste : c'est lui qui dit quel écran elle montre (voir `histoire.ts`).
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
   }
 }
 
@@ -128,6 +139,23 @@ export const useMagasin = create<Etat>()(
       onglet: 'rails',
       // Un lien partagé ouvre directement son circuit.
       ouvert: typeof window === 'undefined' ? null : depuisFragment(window.location.hash),
+      montage: false,
+      monter: (oui) => set((s) => (s.ouvert && s.montage !== oui ? { montage: oui, ...(oui ? { marquage: null } : {}) } : {})),
+      noterMontage: (c, etape, absentes = []) =>
+        set((s) => {
+          const code = encoder(c)
+          if (etape === null) return s.enMontage?.code === code ? { enMontage: null } : {}
+          return { enMontage: { code, nom: nomPropre(c.nom) || 'Circuit', etape, absentes } }
+        }),
+      reprendreMontage: () =>
+        set((s) => {
+          const elements = s.enMontage ? decoder(s.enMontage.code) : null
+          if (!s.enMontage || !elements) return { enMontage: null }
+          // Gardé, il se rouvre sous son nom et avec ses dates ; sinon on le refait de ses lettres.
+          const circuit = trouver(s.favoris, { id: '', nom: s.enMontage.nom, elements })?.circuit ?? { id: `reprise-${s.enMontage.code}`, nom: s.enMontage.nom, elements }
+          return { ouvert: circuit, montage: true, atelier: false, marquage: null, dejaGarde: null }
+        }),
+      oublierMontage: () => set({ enMontage: null }),
       propositions: null,
       avant: null,
       marquage: null,
@@ -154,11 +182,11 @@ export const useMagasin = create<Etat>()(
       annuler: () => set((s) => (s.avant ? { inventaire: s.avant, avant: null, propositions: null } : {})),
       aller: (onglet) => {
         oublierFragment()
-        set({ onglet, ouvert: null, marquage: null, oublies: [], dejaGarde: null })
+        set({ onglet, ouvert: null, montage: false, marquage: null, oublies: [], dejaGarde: null })
       },
       ouvrir: (ouvert) => {
         if (!ouvert) oublierFragment()
-        set({ ouvert, marquage: null, dejaGarde: null })
+        set({ ouvert, montage: false, marquage: null, dejaGarde: null })
       },
       regler: (id, quantite) =>
         set((s) => {
@@ -216,14 +244,14 @@ export const useMagasin = create<Etat>()(
         set((s) => (propositions ? { propositions, graine, ...retenir(s, propositions), memoireAvant: null } : { propositions, graine, marquage: null })),
       ouvrirAtelier: (depuis) =>
         set((s) => {
-          if (!depuis) return { atelier: true, brouillon: s.brouillon ?? BROUILLON_VIDE }
+          if (!depuis) return { atelier: true, montage: false, brouillon: s.brouillon ?? BROUILLON_VIDE }
           const elements = versGestes(depuis.elements)
           const origine = lettres(elements)
           // Retoucher un circuit ne fait pas perdre celui qu'on était en train d'inventer : il est mis de côté.
           const enCours = brouillonEnCours(s.brouillon)
           const perdu = enCours && lettres(enCours.elements) !== origine ? enCours : null
           // S'il n'y a rien de neuf à mettre de côté, celui qui y était (après « Tout effacer ») y reste.
-          return { atelier: true, brouillon: { elements, nom: couperNom(depuis.nom, NOM_MAX), origine }, brouillonAvant: perdu ?? s.brouillonAvant }
+          return { atelier: true, montage: false, brouillon: { elements, nom: couperNom(depuis.nom, NOM_MAX), origine }, brouillonAvant: perdu ?? s.brouillonAvant }
         }),
       fermerAtelier: () =>
         set((s) => {
@@ -272,6 +300,7 @@ export const useMagasin = create<Etat>()(
             brouillonAvant: null,
             atelier: false,
             ouvert: circuit,
+            montage: false,
             onglet: 'favoris',
             marquage: null,
             dejaGarde: deja && !meme ? deja.circuit.id : null,
@@ -293,6 +322,7 @@ export const useMagasin = create<Etat>()(
         graine: s.graine,
         dejaVus: s.dejaVus,
         recentes: s.recentes,
+        enMontage: s.enMontage,
       }),
       merge: (lu, actuel) => {
         const sain = assainir(lu)
@@ -312,6 +342,6 @@ if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => {
     const circuit = depuisFragment(window.location.hash)
     // Il passe devant l'atelier ; le brouillon, lui, reste gardé.
-    if (circuit) useMagasin.setState({ ouvert: circuit, atelier: false })
+    if (circuit) useMagasin.setState({ ouvert: circuit, montage: false, atelier: false })
   })
 }

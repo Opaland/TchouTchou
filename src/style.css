@@ -586,3 +586,42 @@ main:has(.atelier) { padding-bottom: 0; }
   .pose .cadre-piece { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .barre-bas { display: none; }
 }
+
+/* L'accueil : le nom, une phrase, et un train qui roule avant toute saisie. */
+.accueil { display: grid; gap: 0.75rem; }
+.enseigne { display: flex; align-items: center; gap: 0.6rem; font-size: 2.4rem; line-height: 1; font-weight: 800; color: var(--vert); letter-spacing: -0.01em; }
+.enseigne .dessin-loco { width: 4.2rem; height: 2.6rem; flex: none; }
+.accueil .tapis:has(.scene) { height: clamp(16rem, 46dvh, 30rem); }
+.accueil + h1 { font-size: 1.8rem; margin-top: 0.75rem; }
+.bouton.grand { min-height: 3.6rem; font-size: 1.15rem; border-width: 3px; }
+.bouton.grand .icone { width: 1.9em; height: 1.9em; }
+/* « Chercher des circuits » reste sous le pouce pendant qu'on corrige la caisse, au lieu d'attendre deux écrans plus bas. */
+.barre-suite { position: sticky; bottom: var(--menu, 5.6rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: var(--page); border-top: 2px solid #d5e4da; }
+@media (max-height: 34rem) { .barre-suite { position: static; border-top: 0; } }
+@media print { .accueil, .barre-suite { display: none; } }
+/* Le montage qui attend : un bandeau en tête des onglets. */
+.reprise { max-width: 44rem; margin: 1rem auto 0; width: calc(100% - 2rem); border: 2px solid var(--bois-fonce); background: #fbf3e2; }
+.reprise .actions { margin-top: 0.4rem; }
+@media print { .reprise { display: none; } }
+
+/* Fiche d'un circuit : la scène laisse la place de son en-tête, pour que vitesses et klaxon tiennent dans l'écran. */
+@media (min-height: 34.01rem) { .fiche:not(.montage) .tapis:has(.scene) { height: clamp(16rem, calc(100dvh - 20rem), 38rem); } }
+.modes .nom-court { display: none; }
+/* Téléphone : les trois façons de voir sur une ligne, le dessin au-dessus d'un mot court. */
+@media (max-width: 30rem) {
+  .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+  .modes button { flex-direction: column; justify-content: center; gap: 0.1rem; padding: 0.3rem 0.2rem; border-radius: 1rem; font-size: 0.9rem; line-height: 1.1; min-height: 3.2rem; }
+  .modes .nom-long { display: none; }
+  .modes .nom-court { display: inline; }
+}
+/* Guide de montage : la consigne garde la place de trois lignes, pour que « Pièce posée » ne bouge jamais sous le doigt ;
+   et « Je ne la trouve pas » se tient à l'écart, un doigt qui tape un peu bas ne déclare pas une pièce manquante. */
+.montage .etape { min-height: 8rem; }
+.montage h1 { font-size: 1.7rem; }
+.liens-montage { display: flex; justify-content: space-between; gap: 0.5rem; margin: -0.5rem 0; }
+.liens-montage .bouton { padding: 0.5rem 0.15rem; font-size: 0.95rem; }
+.liens-montage .bouton:last-child { margin-left: auto; text-align: right; }
+.montage:not(:has(.bilan)) .tapis { height: min(30dvh, 24rem); }
+.montage .actions:not(.fin) { flex-direction: column; align-items: stretch; gap: 1.5rem; }
+.montage .actions:not(.fin) .bouton { justify-content: center; }
+.montage .actions:not(.fin) .bouton.principal { min-height: 4rem; font-size: 1.3rem; }

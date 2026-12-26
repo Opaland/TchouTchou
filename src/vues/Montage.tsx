@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { emprise, type Circuit } from '../domaine/circuit'
 import { consigne } from '../domaine/montage'
+import { encoder } from '../domaine/partage'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
@@ -14,12 +15,22 @@ const DELAI_DOUBLE_APPUI = 450
 
 /** Guide pas à pas : une pièce à la fois, et on note celles qu'on ne trouve pas. */
 export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => void }) {
-  const { cotes, marquage, marquerMonte } = useMagasin()
+  const { cotes, marquage, marquerMonte, noterMontage, inventaire } = useMagasin()
   const fete = marquage?.id === circuit.id && marquage.sens === 'monte' ? marquage : null
   const vientDEtreMarque = Boolean(fete) && !fete?.annule
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
-  const [etape, setEtape] = useState(0)
-  const [absentes, setAbsentes] = useState<number[]>([])
+  const total = circuit.elements.length
+  // Un montage commencé reprend où il en était : après une pause, un rechargement, ou le bouton retour.
+  const [depart] = useState(() => {
+    const garde = useMagasin.getState().enMontage
+    return garde && garde.code === encoder(circuit) && garde.etape < total ? garde : null
+  })
+  const [etape, setEtape] = useState(depart?.etape ?? 0)
+  const [absentes, setAbsentes] = useState<number[]>(depart?.absentes ?? [])
+  // Chaque pièce passée est retenue sur l'appareil ; rien tant qu'aucune n'est posée.
+  useEffect(() => {
+    if (etape > 0 || depart) noterMontage(circuit, etape, absentes)
+  }, [circuit, etape, absentes, depart, noterMontage])
   const grand = useMemo(() => {
     const e = emprise(circuit, cat, cotes.largeur)
     return Math.max(e.largeur, e.profondeur) > 1000
@@ -33,8 +44,14 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
    */
   const dernierMarquage = useRef(Number.NEGATIVE_INFINITY)
   const vientDeDefiler = (instant: number) => instant - dernierMarquage.current < DELAI_DOUBLE_APPUI
-  const total = circuit.elements.length
   const fini = etape >= total
+  // Un guide mené au bout n'est plus « en cours » : la prochaine fois, on repart de la première pièce.
+  const quitter = () => {
+    if (fini) noterMontage(circuit, null)
+    fermer()
+  }
+  // Qui a reçu le circuit par lien n'a pas de caisse à corriger.
+  const caisseConnue = Object.keys(inventaire).length > 0
   const piece = circuit.elements[etape]
 
   const manque = useMemo(() => {
@@ -75,7 +92,7 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
 
   return (
     <section className="page fiche montage">
-      <button type="button" className="retour" onClick={fermer}>
+      <button type="button" className="retour" onClick={quitter}>
         <Icone nom="retour" />
         Quitter le montage
       </button>
@@ -92,10 +109,19 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
           absentes={fini ? absentes : undefined}
         />
       </div>
-      {grand && !fini && (
-        <button type="button" className="bouton discret" onClick={() => setDePres((d) => !d)}>
-          {dePres ? 'Voir tout le circuit' : 'Voir de près'}
-        </button>
+      {/* Les petits liens au-dessus de la consigne : sous les gros boutons, ils allongeaient la page et la faisaient défiler sous le doigt. */}
+      {!fini && (
+        <div className="liens-montage">
+          {grand && (
+            <button type="button" className="bouton discret" onClick={() => setDePres((d) => !d)}>
+              {dePres ? 'Voir tout le circuit' : 'Voir de près'}
+            </button>
+          )}
+          {/* Sa place est gardée dès la première pièce : en apparaissant, il ne pousse rien. */}
+          <button type="button" className="bouton discret" style={etape > 0 ? undefined : { visibility: 'hidden' }} onClick={reculer}>
+            Revenir d’une pièce
+          </button>
+        </div>
       )}
 
       {fini ? (
@@ -125,7 +151,9 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
                       </li>
                     ))}
                   </ul>
-                  <p>{typo('Les trous sont entourés de pointillés sur le plan. Corrigez la caisse dans « Mes rails ».')}</p>
+                  <p>
+                    {typo(`Les trous sont entourés de pointillés sur le plan.${caisseConnue ? ' Corrigez la caisse dans « Mes rails ».' : ''}`)}
+                  </p>
                   <p>{typo('Monté quand même ? Le drapeau est là pour le dire.')}</p>
                 </>
               )}
@@ -168,7 +196,7 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
               ref={sortie}
               className={vientDEtreMarque ? 'bouton principal' : 'bouton discret'}
               onClick={(e) => {
-                if (!vientDeDefiler(e.timeStamp)) fermer()
+                if (!vientDeDefiler(e.timeStamp)) quitter()
               }}
             >
               <Icone nom="retour" />
@@ -187,7 +215,7 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
             </button>
           </>
         )}
-        {etape > 0 && (
+        {fini && etape > 0 && (
           <button
             type="button"
             className="bouton discret"
