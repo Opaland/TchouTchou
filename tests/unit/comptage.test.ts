@@ -24,11 +24,16 @@ function photo(piecesVues: unknown[], remarques: unknown[] = [], numero = 1) {
   return { numero, pieces: piecesVues, remarques }
 }
 
+/** Les résultats rangés par photo, pour une seule photo envoyée. */
+function parPhoto(brut: unknown): Comptage[] | null {
+  const lecture = validerReponse(brut, ids, 1)
+  return lecture ? lecture.parPhoto.filter((c): c is Comptage => c !== null) : null
+}
+
 describe('validerReponse', () => {
   it('garde les pièces du catalogue avec leur quantité et leur confiance', () => {
-    const r = validerReponse(
+    const r = parPhoto(
       { photos: [photo([{ id: 'droite-longue', quantite: 4, confiance: 'sure' }, { id: 'courbe-grande', quantite: 8, confiance: 'moyenne' }], ['Photo nette.'])] },
-      ids,
     )
     expect(r).toEqual([
       { quantites: { 'droite-longue': 4, 'courbe-grande': 8 }, confiances: { 'droite-longue': 'sure', 'courbe-grande': 'moyenne' }, remarques: ['Photo nette.'] },
@@ -36,33 +41,33 @@ describe('validerReponse', () => {
   })
 
   it('refuse ce qui n’a pas la forme attendue', () => {
-    expect(validerReponse(null, ids)).toBeNull()
-    expect(validerReponse('bonjour', ids)).toBeNull()
-    expect(validerReponse([], ids)).toBeNull()
-    expect(validerReponse({}, ids)).toBeNull()
-    expect(validerReponse({ photos: 'aucune' }, ids)).toBeNull()
+    expect(parPhoto(null)).toBeNull()
+    expect(parPhoto('bonjour')).toBeNull()
+    expect(parPhoto([])).toBeNull()
+    expect(parPhoto({})).toBeNull()
+    expect(parPhoto({ photos: 'aucune' })).toBeNull()
   })
 
   it('écarte un identifiant inconnu sans le recopier, et le signale', () => {
-    const r = validerReponse({ photos: [photo([{ id: 'aiguillage-<b>x</b>', quantite: 3, confiance: 'sure' }, { id: 'pilier', quantite: 2, confiance: 'sure' }])] }, ids)!
+    const r = parPhoto({ photos: [photo([{ id: 'aiguillage-<b>x</b>', quantite: 3, confiance: 'sure' }, { id: 'pilier', quantite: 2, confiance: 'sure' }])] })!
     expect(r[0]!.quantites).toEqual({ pilier: 2 })
     expect(r[0]!.remarques).toEqual(['Une réponse a été écartée : elle ne correspondait à aucune pièce connue.'])
     expect(JSON.stringify(r)).not.toContain('aiguillage')
   })
 
   it('n’accepte pas les clés héritées des objets comme identifiants', () => {
-    const r = validerReponse({ photos: [photo([{ id: 'constructor', quantite: 3, confiance: 'sure' }, { id: '__proto__', quantite: 3, confiance: 'sure' }])] }, ids)!
+    const r = parPhoto({ photos: [photo([{ id: 'constructor', quantite: 3, confiance: 'sure' }, { id: '__proto__', quantite: 3, confiance: 'sure' }])] })!
     expect(r[0]!.quantites).toEqual({})
   })
 
   it('borne une quantité démesurée et ne lui fait plus confiance', () => {
-    const r = validerReponse({ photos: [photo([{ id: 'arbre', quantite: 1e9, confiance: 'sure' }])] }, ids)!
+    const r = parPhoto({ photos: [photo([{ id: 'arbre', quantite: 1e9, confiance: 'sure' }])] })!
     expect(r[0]!.quantites).toEqual({ arbre: QUANTITE_MAX })
     expect(r[0]!.confiances).toEqual({ arbre: 'faible' })
   })
 
   it('arrondit vers le bas et écarte les quantités négatives, nulles ou qui ne sont pas des nombres', () => {
-    const r = validerReponse(
+    const r = parPhoto(
       {
         photos: [
           photo([
@@ -75,15 +80,13 @@ describe('validerReponse', () => {
           ]),
         ],
       },
-      ids,
     )!
     expect(r[0]!.quantites).toEqual({ arbre: 2 })
   })
 
   it('additionne une pièce citée deux fois dans la même photo, sans dépasser la borne', () => {
-    const r = validerReponse(
+    const r = parPhoto(
       { photos: [photo([{ id: 'arbre', quantite: 2, confiance: 'moyenne' }, { id: 'arbre', quantite: 3, confiance: 'sure' }, { id: 'gare', quantite: 1, confiance: 'faible' }, { id: 'gare', quantite: 1, confiance: 'moyenne' }])] },
-      ids,
     )!
     expect(r[0]!.quantites).toEqual({ arbre: 5, gare: 2 })
     // La plus basse l'emporte, même quand elle est annoncée la première.
@@ -91,56 +94,90 @@ describe('validerReponse', () => {
   })
 
   it('ne fait plus confiance à un total qui touche la borne à force d’additions', () => {
-    const r = validerReponse(
+    const r = parPhoto(
       { photos: [photo([{ id: 'arbre', quantite: 600, confiance: 'sure' }, { id: 'arbre', quantite: 600, confiance: 'sure' }, { id: 'gare', quantite: 998, confiance: 'sure' }])] },
-      ids,
     )!
     expect(r[0]!.quantites).toEqual({ arbre: QUANTITE_MAX, gare: 998 })
     expect(r[0]!.confiances).toEqual({ arbre: 'faible', gare: 'sure' })
   })
 
   it('ramène une confiance inconnue à « faible »', () => {
-    const r = validerReponse({ photos: [photo([{ id: 'arbre', quantite: 1, confiance: 'absolue' }, { id: 'gare', quantite: 1 }])] }, ids)!
+    const r = parPhoto({ photos: [photo([{ id: 'arbre', quantite: 1, confiance: 'absolue' }, { id: 'gare', quantite: 1 }])] })!
     expect(r[0]!.confiances).toEqual({ arbre: 'faible', gare: 'faible' })
   })
 
   it('nettoie et borne les remarques', () => {
     const longue = 'x'.repeat(1000)
-    const r = validerReponse(
+    const r = parPhoto(
       { photos: [photo([], ['  un\u0000 deux\n\ttrois  ', longue, 42, '', '   ', { texte: 'non' }, 'a', 'b', 'c', 'd', 'e', 'f'])] },
-      ids,
     )!
     // La liste exacte : ni remarque inventée à partir d'un nombre ou d'un objet, ni une de trop.
     expect(r[0]!.remarques).toEqual(['un deux trois', 'x'.repeat(200), 'a', 'b', 'c'])
   })
 
   it('retire les caractères de commande, invisibles et de sens d’écriture', () => {
-    const r = validerReponse({ photos: [photo([], ['a\u001bb\u009bc\u2028d', 'abc\u202Egpj.exe \u2066x\u2069 \u200B\u200F\uFEFFfin'])] }, ids)!
+    const r = parPhoto({ photos: [photo([], ['a\u001bb\u009bc\u2028d', 'abc\u202Egpj.exe \u2066x\u2069 \u200B\u200F\uFEFFfin'])] })!
     expect(r[0]!.remarques).toEqual(['a b c d', 'abc gpj.exe x fin'])
   })
 
   it('ne coupe pas une remarque au milieu d’un caractère', () => {
-    const r = validerReponse({ photos: [photo([], ['x'.repeat(199) + '🚂🚂'])] }, ids)!
+    const r = parPhoto({ photos: [photo([], ['x'.repeat(199) + '🚂🚂'])] })!
     expect(r[0]!.remarques).toEqual(['x'.repeat(199) + '🚂'])
   })
 
   it('laisse une place à la mention des réponses écartées', () => {
-    const r = validerReponse({ photos: [photo([{ id: 'inconnue', quantite: 1, confiance: 'sure' }], ['a', 'b', 'c', 'd', 'e', 'f'])] }, ids)!
+    const r = parPhoto({ photos: [photo([{ id: 'inconnue', quantite: 1, confiance: 'sure' }], ['a', 'b', 'c', 'd', 'e', 'f'])] })!
     expect(r[0]!.remarques).toEqual(['a', 'b', 'c', 'd', 'Une réponse a été écartée : elle ne correspondait à aucune pièce connue.'])
   })
 
   it('garde une remarque hostile comme simple texte, sans la transformer', () => {
-    const r = validerReponse({ photos: [photo([], ['<script>alert(1)</script>'])] }, ids)!
+    const r = parPhoto({ photos: [photo([], ['<script>alert(1)</script>'])] })!
     expect(r[0]!.remarques).toEqual(['<script>alert(1)</script>'])
   })
 
-  it('ne lit pas plus de photos qu’on ne peut en envoyer', () => {
-    const r = validerReponse({ photos: Array.from({ length: 50 }, () => photo([{ id: 'arbre', quantite: 1, confiance: 'sure' }])) }, ids)!
-    expect(r.length).toBe(PHOTOS_MAX)
+  it('range chaque résultat sous la photo que son numéro désigne, quel que soit l’ordre rendu', () => {
+    const r = validerReponse({ photos: [photo([{ id: 'gare', quantite: 1, confiance: 'sure' }], ['b'], 2), photo([{ id: 'arbre', quantite: 2, confiance: 'sure' }], ['a'], 1)] }, ids, 3)!
+    expect(r.douteux).toBe(false)
+    expect(r.parPhoto.map((c) => c?.quantites ?? null)).toEqual([{ arbre: 2 }, { gare: 1 }, null])
+    expect(fusionner(r).remarques).toEqual(['La photo 3 n’a reçu aucun résultat : vérifiez que ses pièces sont comptées.', 'Photo 1 : a', 'Photo 2 : b'])
+  })
+
+  it('ne tient plus rien pour sûr quand le modèle rend plus de résultats que de photos envoyées', () => {
+    // Une photo envoyée, six résultats identiques rendus : rien n'est jeté, mais rien n'est sûr.
+    const six = { photos: Array.from({ length: 6 }, () => photo([{ id: 'droite-longue', quantite: 4, confiance: 'sure' }], ['ok'])) }
+    for (const envoyees of [1, 2, 5]) {
+      const r = validerReponse(six, ids, envoyees)!
+      expect(r.douteux).toBe(true)
+      expect(r.parPhoto).toHaveLength(envoyees)
+      const f = fusionner(r)
+      expect(f.quantites).toEqual({ 'droite-longue': 24 })
+      expect(f.confiances).toEqual({ 'droite-longue': 'faible' })
+      expect(f.remarques[0]).toBe('Le service n’a pas rendu un résultat par photo : des pièces ont pu être comptées deux fois. Tout est à recompter.')
+    }
+    // Six photos envoyées, six résultats numérotés de 1 à 6 : c'est le cas normal.
+    const normal = validerReponse({ photos: Array.from({ length: 6 }, (_, i) => photo([{ id: 'droite-longue', quantite: 4, confiance: 'sure' }], [], i + 1)) }, ids, 6)!
+    expect(normal.douteux).toBe(false)
+    expect(fusionner(normal).confiances).toEqual({ 'droite-longue': 'sure' })
+  })
+
+  it('doute aussi d’un numéro en double, hors bornes, ou qui n’est pas un entier', () => {
+    const un = [{ id: 'arbre', quantite: 1, confiance: 'sure' }]
+    for (const numeros of [[1, 1], [1, 3], [0, 1], [1, 1.5], [1, '2'], [1, undefined]]) {
+      const r = validerReponse({ photos: numeros.map((n) => ({ numero: n, pieces: un, remarques: [] })) }, ids, 2)!
+      expect(r.douteux, JSON.stringify(numeros)).toBe(true)
+      expect(fusionner(r).quantites).toEqual({ arbre: 2 })
+      expect(fusionner(r).confiances).toEqual({ arbre: 'faible' })
+    }
+  })
+
+  it('ne lit pas une réponse sans fin', () => {
+    const r = validerReponse({ photos: Array.from({ length: 500 }, () => photo([{ id: 'arbre', quantite: 1, confiance: 'sure' }])) }, ids, PHOTOS_MAX)!
+    expect(r.parPhoto).toHaveLength(PHOTOS_MAX)
+    expect(fusionner(r).quantites).toEqual({ arbre: 2 * PHOTOS_MAX })
   })
 
   it('saute une photo ou une pièce qui n’est pas un objet', () => {
-    const r = validerReponse({ photos: [null, 'x', photo([null, 3, { id: 'arbre', quantite: 1, confiance: 'sure' }])] }, ids)!
+    const r = parPhoto({ photos: [null, 'x', photo([null, 3, { id: 'arbre', quantite: 1, confiance: 'sure' }])] })!
     expect(r).toHaveLength(1)
     expect(r[0]!.quantites).toEqual({ arbre: 1 })
     // Ce qui n'est pas un objet est sauté, pas compté comme une réponse écartée.
@@ -153,39 +190,39 @@ describe('fusionner', () => {
   const b: Comptage = { quantites: { arbre: 3, gare: 1, tunnel: 1 }, confiances: { arbre: 'faible', gare: 'sure', tunnel: 'sure' }, remarques: ['Une pièce inconnue.'] }
 
   it('additionne les photos et retient la confiance la plus basse', () => {
-    const f = fusionner([a, b])
+    const f = fusionner({ parPhoto: [a, b], douteux: false })
     expect(f.quantites).toEqual({ arbre: 5, pilier: 1, gare: 1, tunnel: 2 })
     // « tunnel » : peu sûr sur la première photo, sûr sur la seconde ; le doute reste.
     expect(f.confiances).toEqual({ arbre: 'faible', pilier: 'moyenne', gare: 'sure', tunnel: 'faible' })
   })
 
   it('dit de quelle photo vient chaque remarque quand il y en a plusieurs', () => {
-    expect(fusionner([a, b]).remarques).toEqual(['Photo 1 : Un peu flou.', 'Photo 2 : Une pièce inconnue.'])
-    expect(fusionner([a]).remarques).toEqual(['Un peu flou.'])
+    expect(fusionner({ parPhoto: [a, b], douteux: false }).remarques).toEqual(['Photo 1 : Un peu flou.', 'Photo 2 : Une pièce inconnue.'])
+    expect(fusionner({ parPhoto: [a], douteux: false }).remarques).toEqual(['Un peu flou.'])
   })
 
   it('ne dépasse jamais la borne, même en additionnant', () => {
     const plein: Comptage = { quantites: { arbre: QUANTITE_MAX }, confiances: { arbre: 'sure' }, remarques: [] }
-    expect(fusionner([plein, plein, plein]).quantites).toEqual({ arbre: QUANTITE_MAX })
+    expect(fusionner({ parPhoto: [plein, plein, plein], douteux: false }).quantites).toEqual({ arbre: QUANTITE_MAX })
     const moitie: Comptage = { quantites: { arbre: 600, gare: 3 }, confiances: { arbre: 'sure', gare: 'sure' }, remarques: [] }
     // Deux photos « sûres » qui dépassent la borne ensemble : le total n'est plus sûr.
-    expect(fusionner([moitie, moitie])).toEqual({ quantites: { arbre: QUANTITE_MAX, gare: 6 }, confiances: { arbre: 'faible', gare: 'sure' }, remarques: [] })
+    expect(fusionner({ parPhoto: [moitie, moitie], douteux: false })).toEqual({ quantites: { arbre: QUANTITE_MAX, gare: 6 }, confiances: { arbre: 'faible', gare: 'sure' }, remarques: [] })
   })
 
   it('rend un comptage vide pour aucune photo', () => {
-    expect(fusionner([])).toEqual({ quantites: {}, confiances: {}, remarques: [] })
+    expect(fusionner({ parPhoto: [], douteux: false })).toEqual({ quantites: {}, confiances: {}, remarques: [] })
   })
 
   it('borne le nombre total de remarques', () => {
     const bavard: Comptage = { quantites: {}, confiances: {}, remarques: ['a', 'b', 'c', 'd', 'e'] }
-    const remarques = fusionner([bavard, bavard, bavard, bavard, bavard, bavard]).remarques
+    const remarques = fusionner({ parPhoto: [bavard, bavard, bavard, bavard, bavard, bavard], douteux: false }).remarques
     expect(remarques).toHaveLength(12)
     // Chaque photo a son tour, la dernière comme la première ; ce qui est tu est compté.
     expect(remarques.slice(0, 7)).toEqual(['Photo 1 : a', 'Photo 2 : a', 'Photo 3 : a', 'Photo 4 : a', 'Photo 5 : a', 'Photo 6 : a', 'Photo 1 : b'])
     expect(remarques[11]).toBe('Et 19 autres remarques, non affichées.')
     const juste: Comptage = { quantites: {}, confiances: {}, remarques: ['a', 'b', 'c', 'd'] }
-    expect(fusionner([juste, juste, juste]).remarques).toHaveLength(12)
-    expect(fusionner([juste, juste, juste]).remarques[11]).toBe('Photo 3 : d')
+    expect(fusionner({ parPhoto: [juste, juste, juste], douteux: false }).remarques).toHaveLength(12)
+    expect(fusionner({ parPhoto: [juste, juste, juste], douteux: false }).remarques[11]).toBe('Photo 3 : d')
   })
 })
 
@@ -227,13 +264,13 @@ describe('genreDuRefus', () => {
 describe('lireReponse', () => {
   it('lit un texte JSON et rend le comptage fusionné', () => {
     const texte = JSON.stringify({ photos: [photo([{ id: 'arbre', quantite: 2, confiance: 'sure' }]), photo([{ id: 'arbre', quantite: 1, confiance: 'sure' }], [], 2)] })
-    expect(lireReponse(texte, ids)?.quantites).toEqual({ arbre: 3 })
+    expect(lireReponse(texte, ids, 2)?.quantites).toEqual({ arbre: 3 })
   })
 
   it('rend null pour un texte qui n’est pas du JSON, ou pas de la bonne forme', () => {
-    expect(lireReponse('Voici le résultat : 3 arbres', ids)).toBeNull()
-    expect(lireReponse('{"photos":', ids)).toBeNull()
-    expect(lireReponse('"photos"', ids)).toBeNull()
+    expect(lireReponse('Voici le résultat : 3 arbres', ids, 1)).toBeNull()
+    expect(lireReponse('{"photos":', ids, 1)).toBeNull()
+    expect(lireReponse('"photos"', ids, 1)).toBeNull()
   })
 })
 
@@ -242,19 +279,19 @@ describe('interpreterMessage', () => {
 
   it('lit le dernier bloc de texte d’une réponse terminée', () => {
     // Le dernier bloc n'est pas toujours du texte : c'est le dernier texte qui compte.
-    const r = interpreterMessage({ stop_reason: 'end_turn', content: [{ type: 'thinking' }, { type: 'text', text: 'brouillon' }, { type: 'text', text: bon }, { type: 'thinking' }] }, ids)
+    const r = interpreterMessage({ stop_reason: 'end_turn', content: [{ type: 'thinking' }, { type: 'text', text: 'brouillon' }, { type: 'text', text: bon }, { type: 'thinking' }] }, ids, 1)
     expect(r).toEqual({ ok: true, comptage: { quantites: { gare: 1 }, confiances: { gare: 'sure' }, remarques: [] } })
   })
 
   it('distingue le refus du modèle', () => {
-    expect(interpreterMessage({ stop_reason: 'refusal', content: [] }, ids)).toEqual({ ok: false, echec: 'refus' })
+    expect(interpreterMessage({ stop_reason: 'refusal', content: [] }, ids, 1)).toEqual({ ok: false, echec: 'refus' })
   })
 
   it('tient pour illisible une réponse coupée, hors schéma, vide ou malformée', () => {
-    expect(interpreterMessage({ stop_reason: 'max_tokens', content: [{ type: 'text', text: bon }] }, ids)).toEqual({ ok: false, echec: 'illisible' })
-    expect(interpreterMessage({ stop_reason: 'schema_enforcement_failed', content: [{ type: 'text', text: bon }] }, ids)).toEqual({ ok: false, echec: 'illisible' })
-    expect(interpreterMessage({ stop_reason: 'end_turn', content: [] }, ids)).toEqual({ ok: false, echec: 'illisible' })
-    expect(interpreterMessage({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'pas du json' }] }, ids)).toEqual({ ok: false, echec: 'illisible' })
+    expect(interpreterMessage({ stop_reason: 'max_tokens', content: [{ type: 'text', text: bon }] }, ids, 1)).toEqual({ ok: false, echec: 'illisible' })
+    expect(interpreterMessage({ stop_reason: 'schema_enforcement_failed', content: [{ type: 'text', text: bon }] }, ids, 1)).toEqual({ ok: false, echec: 'illisible' })
+    expect(interpreterMessage({ stop_reason: 'end_turn', content: [] }, ids, 1)).toEqual({ ok: false, echec: 'illisible' })
+    expect(interpreterMessage({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'pas du json' }] }, ids, 1)).toEqual({ ok: false, echec: 'illisible' })
   })
 })
 
@@ -313,6 +350,11 @@ describe('construireRequete', () => {
     expect(texte.split('"additionalProperties":false')).toHaveLength(4)
     // Les bornes numériques ne sont pas acceptées par les sorties structurées : la borne est tenue par validerReponse.
     expect(texte).not.toContain('maximum')
+  })
+
+  it('demande au service son modèle de repli, comme l’écran de confirmation l’annonce au parent', () => {
+    expect(requete.betas).toEqual(['server-side-fallback-2026-07-01'])
+    expect(requete.fallbacks).toBe('default')
   })
 
   it('refuse zéro photo ou trop de photos', () => {

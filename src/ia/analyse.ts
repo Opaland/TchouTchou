@@ -30,6 +30,9 @@ function genre(erreur: unknown): Echec | 'abandon' {
   return 'autre'
 }
 
+/** Au-delà, l'attente est abandonnée. L'écran d'attente annonce « trois minutes au plus » : les deux vont ensemble. */
+export const DELAI_MS = 180_000
+
 export type Issue = Resultat | { ok: false; echec: 'abandon' }
 
 export async function analyser(cle: string, pieces: TypePiece[], images: ImageEnvoyee[], signal?: AbortSignal): Promise<Issue> {
@@ -40,10 +43,10 @@ export async function analyser(cle: string, pieces: TypePiece[], images: ImageEn
       dangerouslyAllowBrowser: true,
       // Une analyse par appui, jamais deux : c'est le parent qui décide de réessayer, et de payer.
       maxRetries: 0,
-      timeout: 180_000,
+      timeout: DELAI_MS,
     })
     const message = await client.beta.messages.create(construireRequete(pieces, images), { signal })
-    return interpreterMessage(message, pieces.map((p) => p.id))
+    return interpreterMessage(message, pieces.map((p) => p.id), images.length)
   } catch (erreur) {
     return { ok: false, echec: genre(erreur) }
   }

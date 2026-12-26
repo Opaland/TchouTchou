@@ -4,7 +4,8 @@
  *
  * La réponse du modèle est une donnée non fiable. Rien n'en sort sans être
  * passé par `validerReponse` : identifiants hors catalogue écartés, quantités
- * entières et bornées, remarques raccourcies et gardées comme simple texte.
+ * entières et bornées, numéros de photo confrontés aux photos envoyées,
+ * remarques raccourcies et gardées comme simple texte.
  */
 import type Anthropic from '@anthropic-ai/sdk'
 import type { Inventaire, TypePiece } from '../domaine/pieces'
@@ -83,35 +84,75 @@ function validerPhoto(v: Record<string, unknown>, connus: Set<string>): Comptage
   return { quantites, confiances, remarques }
 }
 
-/** Un comptage par photo, ou null si la réponse n'a pas la forme attendue. */
-export function validerReponse(brut: unknown, ids: readonly string[]): Comptage[] | null {
+/** Ce que le modèle a rendu, photo par photo, et ce qui cloche dans sa façon de les numéroter. */
+export interface Lecture {
+  /** Une case par photo envoyée, dans l'ordre ; null si le modèle n'a rien rendu pour elle. */
+  parPhoto: Array<Comptage | null>
+  /** Des résultats en trop, en double ou sans numéro valable : le total n'est plus un comptage sûr. */
+  douteux: boolean
+}
+
+/**
+ * Range les résultats du modèle sous la photo qu'ils désignent, ou rend null si
+ * la réponse n'a pas la forme attendue. Le numéro est une donnée du modèle : il
+ * doit être un entier de 1 à `envoyees`, cité une seule fois. Sinon rien n'est
+ * jeté (l'analyse est payée), mais plus rien n'est tenu pour sûr.
+ */
+export function validerReponse(brut: unknown, ids: readonly string[], envoyees: number): Lecture | null {
   const o = objet(brut)
   if (!o || !Array.isArray(o.photos)) return null
   const connus = new Set(ids)
-  return o.photos
-    .map(objet)
-    .filter((p): p is Record<string, unknown> => p !== null)
-    .slice(0, PHOTOS_MAX)
-    .map((p) => validerPhoto(p, connus))
+  const n = Math.max(1, Math.min(PHOTOS_MAX, Math.floor(envoyees)))
+  const parPhoto: Array<Comptage | null> = Array.from({ length: n }, () => null)
+  const rendues = o.photos.map(objet).filter((p): p is Record<string, unknown> => p !== null)
+  let douteux = rendues.length > n
+  // Au-delà de deux fois le nombre de photos, la réponse n'est plus lue : c'est du bruit.
+  rendues.slice(0, 2 * PHOTOS_MAX).forEach((p, rang) => {
+    const numero = typeof p.numero === 'number' && Number.isInteger(p.numero) && p.numero >= 1 && p.numero <= n ? p.numero : null
+    if (numero === null || parPhoto[numero - 1]) douteux = true
+    // Sans numéro valable, le résultat va à la photo de son rang, ou à la dernière.
+    const case_ = (numero ?? Math.min(rang + 1, n)) - 1
+    const lu = validerPhoto(p, connus)
+    const deja = parPhoto[case_]
+    parPhoto[case_] = deja ? reunir(deja, lu) : lu
+  })
+  return { parPhoto, douteux }
+}
+
+/** Deux résultats rendus pour la même photo : on additionne, sans plus rien tenir pour sûr. */
+function reunir(a: Comptage, b: Comptage): Comptage {
+  const quantites: Inventaire = { ...a.quantites }
+  const confiances: Record<string, Confiance> = { ...a.confiances }
+  for (const [id, q] of Object.entries(b.quantites)) {
+    quantites[id] = Math.min(QUANTITE_MAX, (quantites[id] ?? 0) + q)
+    confiances[id] = plusFaible(confiances[id], b.confiances[id] ?? 'faible')
+  }
+  return { quantites, confiances, remarques: [...a.remarques, ...b.remarques].slice(0, REMARQUES_PAR_PHOTO) }
 }
 
 /** Réunit les photos : chaque photo montre des pièces différentes, on additionne. */
-export function fusionner(parPhoto: Comptage[]): Comptage {
+export function fusionner(lecture: Lecture): Comptage {
+  const { parPhoto, douteux } = lecture
   const quantites: Inventaire = {}
   const confiances: Record<string, Confiance> = {}
   parPhoto.forEach((c) => {
-    for (const [id, q] of Object.entries(c.quantites)) {
+    for (const [id, q] of Object.entries(c?.quantites ?? {})) {
       const somme = (quantites[id] ?? 0) + q
       quantites[id] = Math.min(QUANTITE_MAX, somme)
-      confiances[id] = plusFaible(confiances[id], somme >= QUANTITE_MAX ? 'faible' : (c.confiances[id] ?? 'faible'))
+      confiances[id] = plusFaible(confiances[id], douteux || somme >= QUANTITE_MAX ? 'faible' : (c?.confiances[id] ?? 'faible'))
     }
   })
-  // Les remarques à tour de rôle : la dernière photo a droit aux siennes autant que la première.
   const toutes: string[] = []
-  const plusLongue = Math.max(0, ...parPhoto.map((c) => c.remarques.length))
+  // Ce que l'application a remarqué elle-même passe devant : c'est ce qui change la confiance à accorder au total.
+  if (douteux) toutes.push('Le service n’a pas rendu un résultat par photo : des pièces ont pu être comptées deux fois. Tout est à recompter.')
+  const sans = parPhoto.map((c, i) => (c ? 0 : i + 1)).filter((i) => i > 0)
+  if (sans.length === 1 && parPhoto.length > 1) toutes.push(`La photo ${sans[0]} n’a reçu aucun résultat : vérifiez que ses pièces sont comptées.`)
+  if (sans.length > 1) toutes.push(`Les photos ${sans.join(', ')} n’ont reçu aucun résultat : vérifiez que leurs pièces sont comptées.`)
+  // Les remarques à tour de rôle : la dernière photo a droit aux siennes autant que la première.
+  const plusLongue = Math.max(0, ...parPhoto.map((c) => c?.remarques.length ?? 0))
   for (let rang = 0; rang < plusLongue; rang++) {
     parPhoto.forEach((c, i) => {
-      const r = c.remarques[rang]
+      const r = c?.remarques[rang]
       if (r !== undefined) toutes.push(parPhoto.length > 1 ? `Photo ${i + 1} : ${r}` : r)
     })
   }
@@ -141,15 +182,15 @@ export function assainirComptage(brut: unknown, ids: readonly string[]): Comptag
   return { quantites, confiances, remarques }
 }
 
-export function lireReponse(texte: string, ids: readonly string[]): Comptage | null {
+export function lireReponse(texte: string, ids: readonly string[], envoyees: number): Comptage | null {
   let brut: unknown
   try {
     brut = JSON.parse(texte)
   } catch {
     return null
   }
-  const parPhoto = validerReponse(brut, ids)
-  return parPhoto ? fusionner(parPhoto) : null
+  const lecture = validerReponse(brut, ids, envoyees)
+  return lecture ? fusionner(lecture) : null
 }
 
 interface MessageRecu {
@@ -158,11 +199,11 @@ interface MessageRecu {
 }
 
 /** Ce que vaut une réponse arrivée entière : un comptage, un refus, ou rien de lisible. */
-export function interpreterMessage(message: MessageRecu, ids: readonly string[]): Resultat {
+export function interpreterMessage(message: MessageRecu, ids: readonly string[], envoyees: number): Resultat {
   if (message.stop_reason === 'refusal') return { ok: false, echec: 'refus' }
   if (message.stop_reason !== 'end_turn') return { ok: false, echec: 'illisible' }
   const dernier = message.content.filter((b) => b.type === 'text' && typeof b.text === 'string').at(-1)
-  const comptage = dernier?.text ? lireReponse(dernier.text, ids) : null
+  const comptage = dernier?.text ? lireReponse(dernier.text, ids, envoyees) : null
   return comptage ? { ok: true, comptage } : { ok: false, echec: 'illisible' }
 }
 
