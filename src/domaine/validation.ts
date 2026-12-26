@@ -1,4 +1,4 @@
-import { compter, echantillonner, emprise, piliersRequis, tracer, type Catalogue, type Circuit } from './circuit'
+import { compter, echantillonner, emprise, piliersRequis, tracer, type Catalogue, type Circuit, type Point } from './circuit'
 import type { Inventaire } from './pieces'
 
 export interface Tolerance {
@@ -29,20 +29,35 @@ export interface Probleme {
 /** Écart de hauteur à partir duquel une voie passe sous une autre. */
 const GARDE_HAUTEUR = 50
 
+/**
+ * Vrai si deux portions de voie non voisines se chevauchent. Les points sont
+ * rangés dans une grille de la largeur d'une voie : chacun n'est comparé qu'à
+ * ceux des cases d'à côté, ce qui garde le calcul court pour 300 rails.
+ */
 export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = false): boolean {
   const pts = echantillonner(c, cat, largeur * 0.6)
   const n = c.elements.length
   const seuil = largeur * largeur
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i]!
-    for (let j = i + 1; j < pts.length; j++) {
-      const b = pts[j]!
-      const d = Math.abs(a.element - b.element)
-      if (d <= 1 || d >= n - 1) continue
-      const dx = a.x - b.x
-      const dy = a.y - b.y
-      if (dx * dx + dy * dy < seuil && (aPlat || Math.abs(a.z - b.z) < GARDE_HAUTEUR)) return true
+  const grille = new Map<number, Point[]>()
+  const DECALAGE = 1 << 15
+  for (const a of pts) {
+    const cx = Math.floor(a.x / largeur)
+    const cy = Math.floor(a.y / largeur)
+    for (let i = cx - 1; i <= cx + 1; i++) {
+      for (let j = cy - 1; j <= cy + 1; j++) {
+        for (const b of grille.get((i + DECALAGE) * 65536 + j + DECALAGE) ?? []) {
+          const d = Math.abs(a.element - b.element)
+          if (d <= 1 || d >= n - 1) continue
+          const dx = a.x - b.x
+          const dy = a.y - b.y
+          if (dx * dx + dy * dy < seuil && (aPlat || Math.abs(a.z - b.z) < GARDE_HAUTEUR)) return true
+        }
+      }
     }
+    const cle = (cx + DECALAGE) * 65536 + cy + DECALAGE
+    const casier = grille.get(cle)
+    if (casier) casier.push(a)
+    else grille.set(cle, [a])
   }
   return false
 }
