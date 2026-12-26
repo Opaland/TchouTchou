@@ -657,9 +657,9 @@ test('le moteur monte avec la vitesse, et les quatre locomotives s’entendent �
 
   await page.getByRole('button', { name: 'Rouler doucement' }).click()
   const niveaux: Record<string, number> = {}
-  for (const modele of ['à piles', 'vapeur', 'diesel', 'rapide']) {
+  for (const modele of ['Locomotive à piles', 'Locomotive vapeur', 'Locomotive diesel', 'Train à grande vitesse']) {
     await page.getByRole('button', { name: 'Changer de locomotive' }).click()
-    await page.getByRole('button', { name: `Locomotive ${modele}` }).click()
+    await page.getByRole('button', { name: modele, exact: true }).click()
     await expect.poll(() => vitesse(page), { timeout: 15_000 }).toBeGreaterThan(100)
     // Le temps que les réglages du moteur glissent vers ceux du nouveau modèle.
     await niveauSonore(page, 600)

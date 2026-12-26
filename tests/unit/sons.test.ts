@@ -1,0 +1,168 @@
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { LOCOMOTIVES } from '../../src/domaine/locomotives'
+import { boucler, CARILLON, hertz, intervalleEchappement, SONS, vitesseDeLecture } from '../../src/domaine/sons'
+
+const racine = join(import.meta.dirname, '..', '..')
+
+describe('le catalogue des sons enregistrés', () => {
+  it('chaque son a son fichier dans public/sons, et rien d’autre n’y traîne', () => {
+    for (const s of SONS) expect(existsSync(join(racine, 'public', 'sons', s.fichier)), s.fichier).toBe(true)
+    expect(readdirSync(join(racine, 'public', 'sons')).sort()).toEqual(SONS.map((s) => s.fichier).sort())
+  })
+
+  it('tous les sons ensemble pèsent moins de 400 ko', () => {
+    const poids = SONS.reduce((total, s) => total + statSync(join(racine, 'public', 'sons', s.fichier)).size, 0)
+    expect(poids).toBeGreaterThan(0)
+    expect(poids).toBeLessThan(400_000)
+  })
+
+  it('chaque son est en Creative Commons 0, avec titre, auteur, adresse Freesound et date de consultation', () => {
+    expect(SONS.length).toBeGreaterThan(0)
+    for (const s of SONS) {
+      expect(s.licence, s.fichier).toBe('Creative Commons 0')
+      expect(s.titre.trim(), s.fichier).not.toBe('')
+      expect(s.auteur.trim(), s.fichier).not.toBe('')
+      expect(s.adresse, s.fichier).toMatch(/^https:\/\/freesound\.org\/people\/[^/]+\/sounds\/\d+\/$/)
+      expect(s.consulteLe, s.fichier).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    }
+  })
+
+  it('docs/SONS.md cite chaque son : titre, auteur, adresse, licence, date', () => {
+    const doc = readFileSync(join(racine, 'docs', 'SONS.md'), 'utf8')
+    for (const s of SONS) {
+      const ligne = doc.split('\n').find((l) => l.includes(s.adresse))
+      expect(ligne, s.adresse).toBeDefined()
+      for (const mot of [s.titre, s.auteur, s.licence, s.fichier, s.consulteLe.split('-').reverse().join('/')]) expect(ligne, `${s.fichier} : ${mot}`).toContain(mot)
+    }
+  })
+})
+
+describe('le nom des locomotives', () => {
+  it('le train rapide s’appelle « Train à grande vitesse », sans nom de marque', () => {
+    expect(LOCOMOTIVES.map((l) => l.nom)).toContain('Train à grande vitesse')
+    for (const l of LOCOMOTIVES) {
+      for (const texte of [l.id, l.nom, l.designation, l.avertisseur]) expect(texte).not.toMatch(/rapide|tgv|inoui|ouigo|sncf/i)
+    }
+  })
+
+  it('chaque locomotive a une désignation complète pour le lecteur d’écran', () => {
+    expect(LOCOMOTIVES.map((l) => l.designation)).toEqual(['Locomotive à piles', 'Locomotive vapeur', 'Locomotive diesel', 'Train à grande vitesse'])
+  })
+})
+
+describe('le moteur suit la vitesse', () => {
+  it('la vitesse de lecture monte avec la vitesse du train, entre des bornes raisonnables', () => {
+    const lectures = [0, 0.25, 0.5, 0.75, 1].map(vitesseDeLecture)
+    for (let i = 1; i < lectures.length; i++) expect(lectures[i]!).toBeGreaterThan(lectures[i - 1]!)
+    expect(lectures[0]!).toBeGreaterThanOrEqual(0.6)
+    expect(lectures[4]!).toBeLessThanOrEqual(1.6)
+    expect(lectures[4]! / lectures[0]!).toBeGreaterThan(1.4)
+  })
+
+  it('une vitesse folle ou absente ne casse pas la lecture', () => {
+    expect(vitesseDeLecture(Number.NaN)).toBe(vitesseDeLecture(0))
+    expect(vitesseDeLecture(-3)).toBe(vitesseDeLecture(0))
+    expect(vitesseDeLecture(50)).toBe(vitesseDeLecture(1.2))
+  })
+
+  it('la vapeur bat plus vite quand le train va plus vite, et se tait à l’arrêt', () => {
+    expect(intervalleEchappement(0)).toBeNull()
+    expect(intervalleEchappement(Number.NaN)).toBeNull()
+    const lent = intervalleEchappement(0.3)!
+    const vite = intervalleEchappement(1)!
+    expect(vite).toBeLessThan(lent)
+    // Jamais une mitraillette, jamais un coup toutes les deux secondes.
+    expect(vite).toBeGreaterThan(0.15)
+    expect(lent).toBeLessThan(1)
+  })
+})
+
+describe('une boucle sans raccord audible', () => {
+  const frequence = 8000
+  /** Une note tenue, qui ne tombe pas juste sur la longueur du fichier. */
+  const note = (n: number) => Float32Array.from({ length: n }, (_, i) => 0.5 * Math.sin(1 + (2 * Math.PI * 97.3 * i) / frequence))
+  const sautMax = (x: Float32Array) => {
+    let m = 0
+    for (let i = 1; i < x.length; i++) m = Math.max(m, Math.abs(x[i]! - x[i - 1]!))
+    return m
+  }
+
+  it('retire le silence que l’encodage ajoute au début et à la fin', () => {
+    const brut = new Float32Array(400 + 8000 + 300)
+    brut.set(note(8000), 400)
+    const boucle = boucler(brut, frequence, 0.1)
+    expect(boucle.length).toBe(8000 - 800)
+    expect(Math.abs(boucle[1]!)).toBeGreaterThan(0)
+  })
+
+  it('la fin rejoint le début sans saut', () => {
+    const brut = note(8000)
+    // Coupé franc, le fichier saute en repassant au début.
+    expect(Math.abs(brut[0]! - brut[brut.length - 1]!)).toBeGreaterThan(sautMax(brut) * 2)
+    const boucle = boucler(brut, frequence, 0.1)
+    expect(Math.abs(boucle[0]! - boucle[boucle.length - 1]!)).toBeLessThanOrEqual(sautMax(brut) * 1.5)
+    expect(sautMax(boucle)).toBeLessThanOrEqual(sautMax(brut) * 1.5)
+  })
+
+  it('le fondu ne creuse pas le volume', () => {
+    // Du souffle : la fin et le début ne se ressemblent pas, comme dans un vrai enregistrement.
+    let graine = 7
+    const hasard = () => ((graine = (graine * 16807) % 2147483647) / 2147483647) * 2 - 1
+    const brut = Float32Array.from({ length: 16000 }, hasard)
+    const efficace = (x: Float32Array, debut: number, fin: number) => Math.sqrt(x.subarray(debut, fin).reduce((s, v) => s + v * v, 0) / (fin - debut))
+    const boucle = boucler(brut, frequence, 0.2)
+    const dansLeFondu = efficace(boucle, 0, 1600)
+    const ailleurs = efficace(boucle, 4000, 12000)
+    expect(dansLeFondu / ailleurs).toBeGreaterThan(0.85)
+    expect(dansLeFondu / ailleurs).toBeLessThan(1.15)
+  })
+
+  it('un son trop court pour un fondu est rendu tel quel, sans son silence', () => {
+    const brut = new Float32Array(120)
+    brut.set([0.2, -0.3, 0.4, 0.1], 50)
+    expect(Array.from(boucler(brut, frequence, 0.1))).toEqual(Array.from(new Float32Array([0.2, -0.3, 0.4, 0.1])))
+    expect(boucler(new Float32Array(64), frequence).length).toBe(0)
+  })
+})
+
+describe('le carillon de gare', () => {
+  // L'indicatif de la SNCF, œuvre protégée : do, sol, la bémol, mi bémol. Demi-tons comptés depuis do.
+  const INDICATIF = { classes: [0, 7, 8, 3], intervalles: [7, 1, 7] }
+  const classe = (midi: number) => ((midi % 12) + 12) % 12
+  const intervalles = CARILLON.slice(1).map((n, i) => classe(n.midi - CARILLON[i]!.midi))
+
+  it('a quatre notes', () => {
+    expect(CARILLON).toHaveLength(4)
+  })
+
+  it('ne joue aucune des quatre notes de l’indicatif de la SNCF, à aucune octave', () => {
+    for (const n of CARILLON) expect(INDICATIF.classes, n.nom).not.toContain(classe(n.midi))
+  })
+
+  it('n’en est pas non plus une transposition : aucun saut d’une note à la suivante n’est le même', () => {
+    intervalles.forEach((saut, i) => expect(saut, `saut ${i + 1}`).not.toBe(INDICATIF.intervalles[i]))
+    // Ni le dessin « monte, monte, descend », ni les mêmes sauts dans un autre ordre.
+    expect([...intervalles].sort()).not.toEqual([...INDICATIF.intervalles].sort())
+    expect(new Set(intervalles).size).toBe(3)
+  })
+
+  it('a son rythme à lui : les notes ne sont pas égales, une longue ouvre, une longue ferme', () => {
+    const durees = CARILLON.map((n, i) => (CARILLON[i + 1]?.debut ?? n.debut + n.duree) - n.debut)
+    expect(new Set(durees.slice(0, 3)).size).toBeGreaterThan(1)
+    expect(durees[0]!).toBeGreaterThan(durees[1]!)
+    expect(durees[3]!).toBeGreaterThan(durees[2]!)
+    for (let i = 1; i < CARILLON.length; i++) expect(CARILLON[i]!.debut).toBeGreaterThan(CARILLON[i - 1]!.debut)
+  })
+
+  it('reste dans un registre doux pour des oreilles d’enfant, et dure moins de quatre secondes', () => {
+    for (const n of CARILLON) {
+      expect(hertz(n.midi)).toBeGreaterThan(300)
+      expect(hertz(n.midi)).toBeLessThan(1000)
+    }
+    const fin = CARILLON[3]!.debut + CARILLON[3]!.duree
+    expect(fin).toBeLessThan(4)
+    expect(hertz(69)).toBeCloseTo(440, 6)
+  })
+})
