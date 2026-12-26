@@ -110,8 +110,8 @@ d'origine y a simplement ajouté son issue.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 61 | Compter les rails en prenant une photo | 4 | 🔨 |
-| 62 | Relire et corriger ce que la photo a trouvé | 4 | 🔨 |
+| 61 | Compter les rails en prenant une photo | 4 | ✅ |
+| 62 | Relire et corriger ce que la photo a trouvé | 4 | ✅ |
 | 63 | Les vraies tailles des rails, vérifiées à la règle | 3 | ⬜ |
 | 64 | Le vrai contenu des coffrets Ikea | 22 | ⬜ |
 | 65 | De nouvelles droites : 10,8 cm, 7,2 cm, 5,4 cm | 18, 25 | ⬜ |
