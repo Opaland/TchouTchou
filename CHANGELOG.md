@@ -23,8 +23,45 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### L'application
 
+#### Nouveautés
+
+- **Le train se conduit.** Dans les vues « En relief » et « Dans la
+  locomotive », trois gros boutons à dessin : arrêt, doucement, vite. Le train
+  démarre et freine en douceur, et ralentit un peu tout seul dans les montées
+  et les virages. Aucun score, aucun chrono : c'est un jouet.
+- **Quatre locomotives au choix**, par un dessin : la locomotive à piles
+  (comme celle d'Ikea), la vapeur avec sa fumée, la diesel et le train rapide.
+  Chacune a sa forme, ses wagons, son bruit de moteur et son avertisseur
+  (klaxon, sifflet, corne, deux tons). Le choix est gardé sur l'appareil.
+- **Du son**, fabriqué par l'appareil lui-même : le roulement sur les rails,
+  qui suit la vitesse du train, le moteur et l'avertisseur. Rien ne se fait
+  entendre avant qu'on ait touché une commande ; le bouton « Son » le coupe, et
+  ce réglage est gardé. Le son s'arrête quand on quitte la vue ou qu'on change
+  d'application.
+- **Un pays autour de la voie** : une gare et son quai, des maisons, une ferme
+  et ses bêtes, un moulin qui tourne, un étang et ses canards, un tunnel de
+  verdure, des fleurs, des collines et des montagnes enneigées, des nuages, un
+  ballon et un avion. Un bouton fait tomber **la nuit** : étoiles, lune,
+  fenêtres et phares allumés.
+- **La locomotive est vivante** : les roues tournent, elle penche dans les
+  virages, les wagons suivent la voie un par un. Depuis la cabine, on voit le
+  capot, et des traits sur la voie font sentir la vitesse.
+- **Plein écran** : un bouton agrandit la vue 3D à tout l'écran, commandes
+  comprises. On en sort par le même bouton, par la touche Échap ou par le
+  geste retour du téléphone.
+- En relief, les rails ont exactement les couleurs de la légende ; ils étaient
+  délavés. Rampes et pont portent un garde-corps : de la cabine, le passage
+  sous le pont se lit comme un pont.
+- Si l'appareil est réglé pour limiter les animations, le décor ne bouge pas,
+  la locomotive ne tangue pas et ne fume pas, et le train attend à l'arrêt :
+  il roule dès qu'on le lui demande.
+
 #### Corrections
 
+- Ouvrir beaucoup de circuits en relief à la suite finissait par afficher une
+  vue vide : la vue 3D rend maintenant ce qu'elle a pris à l'appareil.
+- Quitter le plein écran par le geste retour laissait le mode casque à moitié
+  actif.
 - Dans le guide de montage, un appui dans la toute première demi-seconde après
   l'ouverture de la page était ignoré.
 - Un lien dont le nom contenait beaucoup d'émojis ouvrait une page blanche.
@@ -66,6 +103,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   plein sur la voie du dessous : ces circuits ne sont plus proposés.
 - Les circuits gardés en double, vides ou démesurés dans les données de
   l'appareil sont écartés à la lecture.
+
+### Connu, pas encore fait
+
+- Le son du train n'a été écouté par personne : il est écrit et testé pour ne
+  lever aucune erreur, pas pour être agréable. À régler à l'oreille.
+- Le train vivant, le décor et le plein écran n'ont pas encore été essayés sur
+  un vrai téléphone.
 
 ## 0.1.0 — 26 décembre 2026
 

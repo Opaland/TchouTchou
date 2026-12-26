@@ -1,0 +1,333 @@
+import * as THREE from 'three'
+import { creerAlea } from '../domaine/alea'
+import type { Decor } from '../domaine/decor'
+
+/**
+ * Le pays autour de la voie : gare, maisons, ferme, moulin, étang, collines,
+ * nuages, ballon, avion, et la nuit. Tout partage une poignée de géométries
+ * et de matériaux pour rester léger sur un téléphone.
+ */
+export interface Pays {
+  groupe: THREE.Group
+  /** Fait vivre ce qui bouge. `t` en secondes. */
+  animer: (t: number, dt: number) => void
+  definirNuit: (nuit: boolean) => void
+}
+
+export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number): Pays {
+  const groupe = new THREE.Group()
+  const cube = new THREE.BoxGeometry(1, 1, 1)
+  const boule = new THREE.SphereGeometry(1, 14, 10)
+  const cone = new THREE.ConeGeometry(1, 1, 10)
+  const pyramide = new THREE.ConeGeometry(1, 1, 4)
+  const rond = new THREE.CylinderGeometry(1, 1, 1, 16)
+  const fut = new THREE.CylinderGeometry(0.72, 1, 1, 12)
+  const arche = new THREE.TorusGeometry(80, 13, 8, 18, Math.PI)
+  // Prisme à trois faces, une arête en l'air une fois couché : le toit de la grange.
+  const prisme = new THREE.CylinderGeometry(1, 1, 1, 3).rotateY(-Math.PI / 6)
+
+  const teintes = new Map<string, THREE.MeshStandardMaterial>()
+  const mat = (couleur: string): THREE.MeshStandardMaterial => {
+    let m = teintes.get(couleur)
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.85 })
+      teintes.set(couleur, m)
+    }
+    return m
+  }
+  // Fenêtres, lampes : éteintes le jour, allumées la nuit.
+  const fenetre = new THREE.MeshStandardMaterial({ color: '#bfe3f2', emissive: '#ffcf4a', emissiveIntensity: 0, roughness: 0.4 })
+  const eau = new THREE.MeshStandardMaterial({ color: '#4aa3d8', roughness: 0.25 })
+
+  const piece = (geo: THREE.BufferGeometry, m: THREE.Material, sx: number, sy: number, sz: number, x: number, y: number, z: number, ombre = false): THREE.Mesh => {
+    const o = new THREE.Mesh(geo, m)
+    o.scale.set(sx, sy, sz)
+    o.position.set(x, y, z)
+    o.castShadow = ombre
+    return o
+  }
+  /** Boîte posée : `y` est sa base. */
+  const bloc = (m: THREE.Material, l: number, h: number, p: number, x: number, y: number, z: number, ombre = false) => piece(cube, m, l, h, p, x, y + h / 2, z, ombre)
+
+  const ailes: THREE.Object3D[] = []
+  const canards: { o: THREE.Object3D; cx: number; cz: number; r: number; phase: number }[] = []
+
+  const maison = (variante: number): THREE.Group => {
+    const g = new THREE.Group()
+    const murs = ['#fff1d6', '#f7c9b0', '#cfe3f7', '#ffe08a'][variante % 4]!
+    const toit = ['#d63a2f', '#2a5fb0', '#8a4a2b', '#d63a2f'][(variante >> 2) % 4]!
+    g.add(bloc(mat(murs), 44, 34, 38, 0, 0, 0, true))
+    const t = piece(pyramide, mat(toit), 36, 24, 36, 0, 46, 0, true)
+    t.rotation.y = Math.PI / 4
+    g.add(t, bloc(mat('#8a4a2b'), 9, 17, 1.5, -9, 0, -19.4), bloc(fenetre, 10, 10, 1.5, 9, 14, -19.4), bloc(fenetre, 1.5, 10, 10, 22.4, 14, 0), bloc(mat(toit), 6, 14, 6, 10, 44, 6))
+    return g
+  }
+
+  const gare = (): THREE.Group => {
+    const g = new THREE.Group()
+    // Le quai longe la voie (côté -z), le bâtiment est derrière.
+    g.add(
+      bloc(mat('#c9c4b8'), 118, 6, 26, 0, 0, -45),
+      bloc(mat('#f2b632'), 118, 0.6, 3, 0, 6, -55),
+      bloc(mat('#fff1d6'), 86, 36, 34, 0, 0, 2, true),
+      bloc(mat('#d63a2f'), 100, 5, 62, 0, 36, -10, true),
+      bloc(mat('#d63a2f'), 22, 16, 22, 0, 41, 2, true),
+      bloc(mat('#8a4a2b'), 12, 20, 1.5, 0, 6, -15.4),
+      bloc(fenetre, 14, 11, 1.5, -26, 15, -15.4),
+      bloc(fenetre, 14, 11, 1.5, 26, 15, -15.4),
+      bloc(mat('#2a5fb0'), 30, 8, 1.5, 0, 43, -9.4),
+      bloc(mat('#8a4a2b'), 22, 2, 7, -36, 11, -40),
+      bloc(mat('#22302a'), 2, 30, 2, 50, 6, -42),
+    )
+    const horloge = piece(rond, mat('#ffffff'), 5, 1.2, 5, 0, 49, -9.4)
+    horloge.rotation.x = Math.PI / 2
+    g.add(horloge, piece(boule, fenetre, 4, 4, 4, 50, 38, -42), bloc(mat('#22302a'), 3, 28, 3, 48, 36, -37), bloc(mat('#22302a'), 3, 28, 3, -48, 36, -37))
+    return g
+  }
+
+  const animal = (corps: string, tete: string, taille2: number): THREE.Group => {
+    const g = new THREE.Group()
+    g.add(
+      piece(boule, mat(corps), 8 * taille2, 6 * taille2, 5.5 * taille2, 0, 9 * taille2, 0, true),
+      piece(boule, mat(tete), 3.6 * taille2, 3.6 * taille2, 3.4 * taille2, 8.5 * taille2, 12 * taille2, 0),
+      bloc(mat('#3a2a20'), 10 * taille2, 5 * taille2, 6 * taille2, 0, 0, 0),
+    )
+    return g
+  }
+
+  const ferme = (): THREE.Group => {
+    const g = new THREE.Group()
+    g.add(bloc(mat('#c0392b'), 54, 34, 44, -20, 0, 14, true))
+    const toit = piece(prisme, mat('#5b4636'), 16, 58, 28, -20, 42, 14, true)
+    toit.rotation.z = Math.PI / 2
+    g.add(toit, bloc(mat('#ffffff'), 18, 22, 1.5, -20, 0, -8.4), bloc(fenetre, 9, 8, 1.5, -20, 25, -8.4))
+    // L'enclos et ses bêtes.
+    for (const [x, z, l, p] of [[30, -40, 80, 2.5], [30, 30, 80, 2.5], [-10, -5, 2.5, 70], [70, -5, 2.5, 70]] as const) {
+      g.add(bloc(mat('#e8d6b0'), l, 3, p, x, 6, z))
+    }
+    const vache = animal('#ffffff', '#3a2a20', 1.25)
+    vache.position.set(38, 0, -18)
+    vache.add(piece(boule, mat('#3a2a20'), 4.5, 3, 4, -3, 15, 3.5))
+    const vache2 = animal('#b0703c', '#ffffff', 1.15)
+    vache2.position.set(52, 0, 12)
+    vache2.rotation.y = 2.2
+    const cochon = animal('#f4a7b9', '#f4a7b9', 0.8)
+    cochon.position.set(18, 0, 10)
+    cochon.rotation.y = -1
+    g.add(vache, vache2, cochon)
+    for (const [x, z, r] of [[26, -26, 0.5], [60, -24, 2.6], [44, 20, 4]] as const) {
+      const mouton = animal('#fdfdf6', '#2b2b2b', 0.75)
+      mouton.position.set(x, 0, z)
+      mouton.rotation.y = r
+      g.add(mouton)
+    }
+    return g
+  }
+
+  const moulin = (): THREE.Group => {
+    const g = new THREE.Group()
+    g.add(piece(fut, mat('#fff8ea'), 22, 74, 22, 0, 37, 0, true), piece(cone, mat('#d63a2f'), 21, 22, 21, 0, 85, 0, true), bloc(mat('#8a4a2b'), 9, 16, 1.5, 0, 0, -21.6), bloc(fenetre, 7, 8, 1.5, 0, 42, -18.4))
+    const helice = new THREE.Group()
+    helice.position.set(0, 66, -22)
+    for (let i = 0; i < 4; i++) {
+      const bras = new THREE.Group()
+      bras.rotation.z = (i * Math.PI) / 2
+      bras.add(bloc(mat('#8a4a2b'), 2.4, 46, 1.6, 0, 0, 0), bloc(mat('#ffffff'), 13, 34, 1, 5.5, 10, 0.6, true))
+      helice.add(bras)
+    }
+    helice.add(piece(boule, mat('#f2b632'), 4, 4, 4, 0, 0, 0))
+    ailes.push(helice)
+    g.add(helice)
+    return g
+  }
+
+  const etang = (x: number, z: number): THREE.Group => {
+    const g = new THREE.Group()
+    g.add(piece(rond, mat('#d9c79a'), 60, 1, 50, 0, 0.5, 0), piece(rond, eau, 54, 1, 44, 0, 1, 0))
+    for (const [rx, rz] of [[-40, 22], [-34, 30], [44, -18]] as const) {
+      g.add(bloc(mat('#4f9a4a'), 1.6, 20, 1.6, rx, 0, rz), bloc(mat('#6b4a2b'), 3, 8, 3, rx, 18, rz))
+    }
+    g.add(piece(rond, mat('#5fb060'), 8, 0.6, 8, 14, 1.8, 16), piece(boule, mat('#f48fb1'), 3, 2.4, 3, 14, 3.4, 16))
+    for (let i = 0; i < 3; i++) {
+      const canard = new THREE.Group()
+      canard.add(piece(boule, mat(i === 0 ? '#ffffff' : '#f2d02b'), 5, 3.6, 3.6, 0, 4, 0), piece(boule, mat(i === 0 ? '#ffffff' : '#f2d02b'), 2.6, 2.6, 2.6, 4, 7.6, 0), piece(cone, mat('#f2932b'), 1.2, 3, 1.2, 7, 7.4, 0))
+      canard.children[2]!.rotation.z = -Math.PI / 2
+      canards.push({ o: canard, cx: x, cz: z, r: 18 + i * 9, phase: i * 2.1 })
+      groupe.add(canard)
+    }
+    return g
+  }
+
+  const arbre = (variante: number): THREE.Group => {
+    const g = new THREE.Group()
+    const h = 62 + (variante % 46)
+    if (variante % 3 === 0) {
+      // Un pommier rond, avec ses pommes.
+      g.add(piece(rond, mat('#8a6234'), 5, h * 0.45, 5, 0, h * 0.22, 0), piece(boule, mat('#4fae4f'), h * 0.36, h * 0.34, h * 0.36, 0, h * 0.68, 0, true))
+      for (const [a, b] of [[0.4, 0.5], [2.4, 0.9], [4.4, 0.6], [5.6, 1.1]] as const) {
+        g.add(piece(boule, mat('#d63a2f'), 3.4, 3.4, 3.4, Math.cos(a) * h * 0.33, h * (0.52 + b * 0.2), Math.sin(a) * h * 0.33))
+      }
+    } else {
+      g.add(piece(rond, mat('#8a6234'), 5, h * 0.3, 5, 0, h * 0.15, 0), piece(cone, mat(variante % 2 ? '#2f8f4e' : '#3fa45a'), h * 0.4, h * 0.6, h * 0.4, 0, h * 0.52, 0, true), piece(cone, mat(variante % 2 ? '#2f8f4e' : '#3fa45a'), h * 0.3, h * 0.5, h * 0.3, 0, h * 0.86, 0, true))
+    }
+    return g
+  }
+
+  const tunnel = (): THREE.Group => {
+    const g = new THREE.Group()
+    const feuilles = [mat('#3fa45a'), mat('#2f8f4e'), mat('#57b860')]
+    for (let i = 0; i < 5; i++) {
+      const arc = new THREE.Mesh(arche, feuilles[i % 3])
+      arc.rotation.y = Math.PI / 2
+      arc.position.x = (i - 2) * 23
+      arc.castShadow = true
+      g.add(arc)
+    }
+    // Quelques fleurs piquées dans le feuillage.
+    for (let i = 0; i < 9; i++) {
+      const a = 0.35 + (i * 2.4) / 8
+      g.add(piece(boule, mat(['#ffffff', '#f48fb1', '#ffd54a'][i % 3]!), 4, 4, 4, ((i * 37) % 100) - 50, Math.sin(a) * 92, Math.cos(a) * 92))
+    }
+    return g
+  }
+
+  // Toutes les fleurs en un seul objet instancié.
+  const bouquets = decor.filter((d) => d.genre === 'fleurs')
+  const fleurs = new THREE.InstancedMesh(boule, new THREE.MeshStandardMaterial({ roughness: 0.8 }), bouquets.length * 6)
+  const pose = new THREE.Object3D()
+  const couleursFleurs = ['#ffffff', '#f48fb1', '#ffd54a', '#e2483d', '#b48be8'].map((c) => new THREE.Color(c))
+  bouquets.forEach((d, i) => {
+    for (let k = 0; k < 6; k++) {
+      const a = k * 1.05 + d.variante
+      const r = k === 0 ? 0 : 7 + ((d.variante + k * 13) % 5)
+      pose.position.set(d.x + Math.cos(a) * r, 3.5 + (k % 2) * 2, -d.y + Math.sin(a) * r)
+      pose.scale.setScalar(3 + ((d.variante + k) % 3) * 0.6)
+      pose.updateMatrix()
+      fleurs.setMatrixAt(i * 6 + k, pose.matrix)
+      fleurs.setColorAt(i * 6 + k, couleursFleurs[(d.variante + k) % couleursFleurs.length]!)
+    }
+  })
+  groupe.add(fleurs)
+
+  for (const d of decor) {
+    if (d.genre === 'fleurs') continue
+    const o =
+      d.genre === 'maison' ? maison(d.variante)
+      : d.genre === 'gare' ? gare()
+      : d.genre === 'ferme' ? ferme()
+      : d.genre === 'moulin' ? moulin()
+      : d.genre === 'etang' ? etang(d.x, -d.y)
+      : d.genre === 'tunnel' ? tunnel()
+      : arbre(d.variante)
+    o.position.set(d.x, 0, -d.y)
+    o.rotation.y = (d.cap * Math.PI) / 180
+    groupe.add(o)
+  }
+
+  // Au loin : collines, montagnes enneigées. Assez loin pour ne jamais toucher la voie.
+  const lointain = new THREE.Group()
+  lointain.position.copy(centre)
+  groupe.add(lointain)
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.7 + 0.3
+    const r = taille * (1.9 + ((i * 7) % 5) * 0.16)
+    const l = taille * (0.42 + ((i * 3) % 4) * 0.1)
+    lointain.add(piece(boule, mat(['#5fb060', '#6cbd68', '#4fa458'][i % 3]!), l, l * 0.42, l, Math.cos(a) * r, 0, Math.sin(a) * r))
+  }
+  for (const [a, h] of [[2.3, 1], [2.75, 0.72], [5.1, 0.85]] as const) {
+    const r = taille * 3.1
+    const haut = taille * 1.15 * h
+    lointain.add(piece(cone, mat('#7f93a8'), haut * 0.75, haut, haut * 0.75, Math.cos(a) * r, haut / 2, Math.sin(a) * r), piece(cone, mat('#ffffff'), haut * 0.75 * 0.36, haut * 0.36, haut * 0.75 * 0.36, Math.cos(a) * r, haut * 0.823, Math.sin(a) * r))
+  }
+
+  // Le ciel : nuages qui dérivent, ballon, avion, soleil ; étoiles et lune la nuit.
+  const blanc = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, fog: false })
+  const nuages = new THREE.Group()
+  nuages.position.copy(centre)
+  for (let i = 0; i < 8; i++) {
+    const a = i * 0.785 + 0.4
+    const r = taille * (1.5 + (i % 3) * 0.55)
+    const n = new THREE.Group()
+    const s = taille * (0.1 + (i % 3) * 0.03)
+    n.add(piece(boule, blanc, s * 1.5, s * 0.6, s, 0, 0, 0), piece(boule, blanc, s, s * 0.7, s * 0.8, s * 0.9, s * 0.2, 0), piece(boule, blanc, s * 0.9, s * 0.55, s * 0.7, -s, s * 0.1, 0))
+    n.position.set(Math.cos(a) * r, taille * (0.42 + (i % 4) * 0.1), Math.sin(a) * r)
+    n.rotation.y = -a + Math.PI / 2
+    nuages.add(n)
+  }
+  groupe.add(nuages)
+
+  const ballon = new THREE.Group()
+  const cb = taille * 0.11
+  ballon.add(piece(boule, mat('#e2483d'), cb, cb * 1.15, cb, 0, 0, 0), piece(boule, mat('#ffd54a'), cb * 1.01, cb * 0.4, cb * 1.01, 0, 0, 0), bloc(mat('#8a4a2b'), cb * 0.4, cb * 0.32, cb * 0.4, 0, -cb * 1.75, 0), bloc(mat('#8a4a2b'), cb * 0.05, cb * 0.7, cb * 0.05, 0, -cb * 1.5, 0))
+  const ballonBase = new THREE.Vector3(centre.x - taille * 0.85, taille * 0.5, centre.z - taille * 0.75)
+  ballon.position.copy(ballonBase)
+  groupe.add(ballon)
+
+  const avion = new THREE.Group()
+  const ca = taille * 0.05
+  const corpsAvion = new THREE.Group()
+  corpsAvion.add(piece(boule, mat('#f2b632'), ca * 2, ca * 0.5, ca * 0.5, 0, 0, 0), bloc(mat('#d63a2f'), ca * 0.8, ca * 0.1, ca * 3.4, ca * 0.2, 0, 0), bloc(mat('#d63a2f'), ca * 0.5, ca * 0.1, ca * 1.3, -ca * 1.7, ca * 0.1, 0), bloc(mat('#d63a2f'), ca * 0.5, ca * 0.6, ca * 0.1, -ca * 1.7, ca * 0.1, 0))
+  avion.add(corpsAvion)
+  groupe.add(avion)
+  const placerAvion = (t: number) => {
+    const a = t * 0.16
+    const r = taille * 1.25
+    avion.position.set(centre.x + Math.cos(a) * r, taille * 0.62, centre.z + Math.sin(a) * r)
+    // Le nez (local +x) suit la tangente du cercle.
+    avion.rotation.y = -a - Math.PI / 2
+    corpsAvion.rotation.x = -0.25
+  }
+  placerAvion(0)
+
+  const astre = (couleur: string, a: number, hauteur: number): THREE.Mesh => {
+    const o = new THREE.Mesh(boule, new THREE.MeshBasicMaterial({ color: couleur, fog: false }))
+    o.scale.setScalar(taille * 0.32)
+    o.position.set(centre.x + Math.cos(a) * taille * 6, taille * hauteur, centre.z + Math.sin(a) * taille * 6)
+    return o
+  }
+  const soleil = astre('#ffe27a', 4.0, 2.2)
+  const lune = astre('#fff6d0', 4.4, 1.9)
+  const sommets: number[] = []
+  const hasard = creerAlea(1912)
+  for (let i = 0; i < 260; i++) {
+    // Tirage à graine fixe : les mêmes étoiles chaque nuit.
+    const a = hasard() * Math.PI * 2
+    const elevation = 0.06 + hasard() * 1.3
+    const r = taille * 7
+    sommets.push(centre.x + Math.cos(a) * Math.cos(elevation) * r, Math.sin(elevation) * r, centre.z + Math.sin(a) * Math.cos(elevation) * r)
+  }
+  const etoiles = new THREE.Points(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(sommets, 3)),
+    new THREE.PointsMaterial({ color: '#ffffff', size: 3, sizeAttenuation: false, fog: false }),
+  )
+  groupe.add(soleil, lune, etoiles)
+
+  const definirNuit = (nuit: boolean) => {
+    etoiles.visible = nuit
+    lune.visible = nuit
+    soleil.visible = !nuit
+    fenetre.emissiveIntensity = nuit ? 1.6 : 0
+    fenetre.color.set(nuit ? '#ffe9a8' : '#bfe3f2')
+    blanc.color.set(nuit ? '#5d6c94' : '#ffffff')
+  }
+  definirNuit(false)
+
+  const pays: Pays = {
+    groupe,
+    definirNuit,
+    animer(t, dt) {
+      for (const a of ailes) a.rotation.z += dt * 0.9
+      nuages.rotation.y += dt * 0.012
+      ballon.position.set(ballonBase.x + Math.sin(t * 0.07) * taille * 0.15, ballonBase.y + Math.sin(t * 0.5) * taille * 0.02, ballonBase.z)
+      placerAvion(t)
+      for (const c of canards) {
+        const a = t * 0.25 + c.phase
+        c.o.position.set(c.cx + Math.cos(a) * c.r, 0.5, c.cz + Math.sin(a) * c.r * 0.8)
+        c.o.rotation.y = -a - Math.PI / 2
+      }
+    },
+  }
+  // Une première pose : sans animation (mouvements réduits), chacun est à sa place.
+  pays.animer(0, 0)
+  return pays
+}

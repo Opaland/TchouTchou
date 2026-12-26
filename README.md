@@ -13,9 +13,13 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Idées** : au moins trois circuits différents (petit tour, grand voyage,
   huit, pont, serpent, compact), limités si besoin à la place libre au sol.
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
-- **En relief** : vue 3D que l'on fait tourner, avec le train qui roule.
+- **En relief** : vue 3D que l'on fait tourner, avec le train qui roule dans
+  un petit pays (gare, ferme, moulin, étang, montagnes), de jour ou de nuit.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
   **mode casque** (deux images côte à côte pour un casque en carton).
+- **Conduire le train** dans ces deux vues : arrêt, doucement, vite ;
+  avertisseur ; quatre locomotives au choix (à piles, vapeur, diesel, rapide) ;
+  bruits fabriqués par l'appareil, que le bouton « Son » coupe ; plein écran.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
@@ -30,6 +34,9 @@ Ikea ne les publie pas. On les corrige dans l'application.
 
 La vue dans la pièce est vérifiée par des tests automatiques (production du
 modèle 3D, affichage du bouton), mais pas encore essayée sur un vrai téléphone.
+Le train que l'on conduit, son décor et le plein écran sont vérifiés par des
+captures d'écran automatiques, pas encore sur un vrai téléphone. Les bruits du
+train n'ont été écoutés par personne : seule l'absence d'erreur est testée.
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
 `docs/LOTS.md` (187 lots).

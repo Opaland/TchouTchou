@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Catalogue, Circuit } from '../domaine/circuit'
-import { Icone } from './Icone'
+import type { Allure } from '../domaine/conduite'
+import { locomotive, LOCOMOTIVES, type ModeleLoco } from '../domaine/locomotives'
+import { ecrirePreferences, lirePreferences, type PreferencesTrain } from '../etat/preferences'
+import { Icone, type NomIcone } from './Icone'
 import { creerScene, webglDisponible, type Scene3D, type Vue } from '../trois/scene'
+import { creerSon, type SonTrain } from '../trois/son'
 
 interface Props {
   circuit: Circuit
@@ -10,19 +14,88 @@ interface Props {
   vue: Vue
 }
 
+const ALLURES: { id: Allure; nom: string; court: string; icone: NomIcone }[] = [
+  { id: 'arret', nom: 'Arrêter le train', court: 'Arrêt', icone: 'arret' },
+  { id: 'doucement', nom: 'Rouler doucement', court: 'Doucement', icone: 'doucement' },
+  { id: 'vite', nom: 'Rouler vite', court: 'Vite', icone: 'vite' },
+]
+
 /** iPhone et iPad : l'appareil photo sait afficher un modèle 3D dans la pièce. */
 function apercuIphone(): boolean {
   return document.createElement('a').relList.supports('ar')
 }
 
+function mouvementsReduits(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+/** La locomotive vue de côté, dans ses couleurs : on choisit sans lire. */
+function DessinLoco({ modele }: { modele: ModeleLoco }) {
+  const l = locomotive(modele)
+  const roues = (xs: number[]) => xs.map((x) => <circle key={x} cx={x} cy="25" r="4" fill="#22302a" />)
+  return (
+    <svg className="dessin-loco" viewBox="0 0 48 30" aria-hidden="true">
+      {modele === 'electrique' && (
+        <>
+          <rect x="6" y="11" width="38" height="12" rx="2" fill={l.caisse} />
+          <rect x="6" y="3" width="16" height="10" rx="2" fill={l.caisse} />
+          <rect x="4" y="1" width="20" height="3" rx="1" fill={l.toit} stroke="#22302a" strokeWidth="0.6" />
+          <rect x="9" y="6" width="10" height="5" fill="#bfe3f2" />
+          <rect x="30" y="8" width="7" height="3" rx="1" fill="#3f9a6f" />
+          <circle cx="43" cy="17" r="2" fill="#f2b632" />
+          {roues([14, 36])}
+        </>
+      )}
+      {modele === 'vapeur' && (
+        <>
+          <rect x="18" y="11" width="25" height="12" rx="6" fill={l.caisse} />
+          <rect x="5" y="4" width="15" height="19" rx="1" fill={l.caisse} />
+          <rect x="3" y="2" width="19" height="3" rx="1" fill={l.toit} />
+          <rect x="8" y="8" width="8" height="6" fill="#bfe3f2" />
+          <path d="M34 11V4h-2l1-2h6l1 2h-2v7z" fill="#22302a" />
+          <circle cx="26" cy="10" r="3" fill="#f2b632" />
+          <path d="M43 23l4 2h-4z" fill={l.toit} />
+          {roues([11, 24, 36])}
+        </>
+      )}
+      {modele === 'diesel' && (
+        <>
+          <rect x="18" y="9" width="27" height="14" rx="1" fill={l.caisse} />
+          <rect x="4" y="4" width="16" height="19" rx="1" fill={l.caisse} />
+          <rect x="3" y="2" width="18" height="3" rx="1" fill={l.toit} />
+          <rect x="7" y="8" width="9" height="6" fill="#bfe3f2" />
+          <rect x="18" y="14" width="27" height="3" fill="#f2d02b" />
+          <rect x="32" y="6" width="5" height="3" fill="#22302a" />
+          <rect x="3" y="20" width="43" height="3" fill={l.toit} />
+          {roues([10, 24, 38])}
+        </>
+      )}
+      {modele === 'rapide' && (
+        <>
+          <path d="M3 8h26c9 0 16 6 17 15H3z" fill={l.caisse} stroke="#22302a" strokeWidth="0.8" />
+          <path d="M3 16h41l1.5 4H3z" fill={l.toit} />
+          <path d="M31 10c4 1 7 3 9 5h-9z" fill="#35506e" />
+          <rect x="7" y="10" width="18" height="4" rx="1" fill="#35506e" />
+          {roues([12, 34])}
+        </>
+      )}
+    </svg>
+  )
+}
+
 export function Vue3D({ circuit, cat, largeur, vue }: Props) {
-  const toile = useRef<HTMLCanvasElement>(null)
+  const hote = useRef<HTMLDivElement>(null)
+  const toile = useRef<HTMLCanvasElement | null>(null)
   const surface = useRef<HTMLDivElement>(null)
   const scene = useRef<Scene3D | null>(null)
+  const son = useRef<SonTrain | null>(null)
   const [possible] = useState(webglDisponible)
-  const [enMarche, setEnMarche] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [allure, setAllure] = useState<Allure>(() => (mouvementsReduits() ? 'arret' : 'doucement'))
+  const [prefs, setPrefs] = useState<PreferencesTrain>(lirePreferences)
+  const [choix, setChoix] = useState(false)
   const [panne, setPanne] = useState(false)
   const [casque, setCasque] = useState(false)
+  const [plein, setPlein] = useState(false)
   const [arAndroid, setArAndroid] = useState(false)
   const [iphone] = useState(apercuIphone)
   const [dansLaPiece, setDansLaPiece] = useState(false)
@@ -41,35 +114,147 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   }, [])
 
   useEffect(() => {
-    if (!possible || !toile.current) return
+    if (!possible || !hote.current) return
+    // Un canevas neuf par scène : celui d'avant a rendu son contexte WebGL pour de bon.
+    const c = document.createElement('canvas')
+    c.setAttribute('role', 'img')
+    c.addEventListener('pointerdown', () => setTouche(true))
+    hote.current.append(c)
+    toile.current = c
     try {
-      scene.current = creerScene(toile.current, circuit, cat, largeur)
+      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits() })
     } catch {
       // Le navigateur annonce WebGL mais refuse de créer la scène.
+      c.remove()
+      toile.current = null
       queueMicrotask(() => setPanne(true))
       return
     }
+    scene.current.ecouterVitesse((ratio) => son.current?.definirVitesse(ratio))
     return () => {
       scene.current?.detruire()
       scene.current = null
+      toile.current = null
+      c.remove()
     }
   }, [possible, circuit, cat, largeur])
 
-  useEffect(() => scene.current?.definirVue(vue), [vue, circuit])
-  useEffect(() => scene.current?.definirMarche(enMarche), [enMarche, circuit])
-  useEffect(() => scene.current?.definirCasque(casque && vue === 'locomotive'), [casque, vue, circuit])
+  useEffect(() => {
+    scene.current?.definirVue(vue)
+    if (toile.current) {
+      toile.current.dataset.vue = vue
+      toile.current.setAttribute('aria-label', vue === 'locomotive' ? 'Le circuit vu depuis la locomotive' : 'Le circuit en trois dimensions')
+    }
+  }, [vue, circuit, cat, largeur])
+  useEffect(() => scene.current?.definirAllure(allure), [allure, circuit, cat, largeur])
+  useEffect(() => scene.current?.definirModele(prefs.modele), [prefs.modele, circuit, cat, largeur])
+  useEffect(() => scene.current?.definirNuit(prefs.nuit), [prefs.nuit, circuit, cat, largeur])
+  useEffect(() => scene.current?.definirCasque(casque && vue === 'locomotive'), [casque, vue, circuit, cat, largeur])
+
+  // Le son s'arrête quand on quitte la vue, et se tait quand l'onglet passe derrière.
+  useEffect(() => {
+    const veille = () => son.current?.definirPause(document.hidden)
+    document.addEventListener('visibilitychange', veille)
+    return () => {
+      document.removeEventListener('visibilitychange', veille)
+      son.current?.fermer()
+      son.current = null
+    }
+  }, [])
+
+  // Sortie du plein écran par Échap ou par le geste retour : l'état suit.
+  useEffect(() => {
+    const suivre = () => {
+      if (document.fullscreenElement) return
+      setCasque(false)
+      setPlein(false)
+    }
+    document.addEventListener('fullscreenchange', suivre)
+    return () => document.removeEventListener('fullscreenchange', suivre)
+  }, [])
+  useEffect(() => {
+    if (!plein && !casque) return
+    // Là où le vrai plein écran est refusé (iPhone avec clavier, iPad), Échap quitte quand même le plein cadre.
+    const echap = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setCasque(false)
+      setPlein(false)
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
+    }
+    document.addEventListener('keydown', echap)
+    return () => document.removeEventListener('keydown', echap)
+  }, [plein, casque])
+
+  const garder = (changement: Partial<PreferencesTrain>) => {
+    const suivant = { ...prefs, ...changement }
+    ecrirePreferences(suivant)
+    setPrefs(suivant)
+    return suivant
+  }
+
+  /** À appeler depuis un geste : c'est seulement là que le navigateur autorise le son. */
+  const reveillerSon = (reglages = prefs) => {
+    if (!reglages.son) return null
+    son.current ??= creerSon(reglages.modele)
+    son.current?.definirPause(false)
+    return son.current
+  }
+
+  const basculerSon = () => {
+    const suivant = garder({ son: !prefs.son })
+    if (suivant.son) reveillerSon(suivant)
+    else {
+      son.current?.fermer()
+      son.current = null
+    }
+  }
+
+  const choisirAllure = (a: Allure) => {
+    reveillerSon()
+    setAllure(a)
+  }
+
+  const avertir = () => {
+    reveillerSon()?.avertir()
+    scene.current?.avertir()
+  }
+
+  const choisirLoco = (modele: ModeleLoco) => {
+    const suivant = garder({ modele })
+    reveillerSon(suivant)?.definirModele(modele)
+    setChoix(false)
+  }
+
+  const entrerEnPleinEcran = async (paysage: boolean) => {
+    try {
+      await surface.current?.requestFullscreen?.()
+      if (paysage) await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')
+    } catch {
+      // Plein écran ou rotation refusés (iPhone) : la scène reste en plein cadre.
+    }
+  }
+  const sortirDuPleinEcran = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+    } catch {
+      // Rien à quitter.
+    }
+  }
 
   const basculerCasque = async () => {
     const actif = !casque
     setCasque(actif)
-    try {
-      if (actif) {
-        await surface.current?.requestFullscreen?.()
-        await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')
-      } else if (document.fullscreenElement) await document.exitFullscreen()
-    } catch {
-      // Plein écran ou rotation refusés (iPhone) : la vue en deux images reste affichée.
-    }
+    setPlein(false)
+    if (actif) await entrerEnPleinEcran(true)
+    else await sortirDuPleinEcran()
+  }
+
+  const basculerPlein = async () => {
+    const actif = !plein
+    setPlein(actif)
+    setCasque(false)
+    if (actif) await entrerEnPleinEcran(false)
+    else await sortirDuPleinEcran()
   }
 
   const poserDansLaPiece = async () => {
@@ -103,38 +288,84 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     )
   }
   const casqueActif = casque && vue === 'locomotive'
+  const pleinActif = plein && !casqueActif
+  const loco = locomotive(prefs.modele)
   return (
-    <div ref={surface} className={casqueActif ? 'scene casque' : 'scene'} data-casque={casqueActif}>
-      <canvas ref={toile} data-vue={vue} onPointerDown={() => setTouche(true)} aria-label={vue === 'locomotive' ? 'Le circuit vu depuis la locomotive' : 'Le circuit en trois dimensions'} />
-      <div className="commandes">
-        {dansLaPiece ? (
+    <div
+      ref={surface}
+      className={`scene${casqueActif ? ' casque' : ''}${pleinActif ? ' plein' : ''}`}
+      data-casque={casqueActif}
+      data-plein={pleinActif}
+    >
+      <div ref={hote} className="toile" />
+      {dansLaPiece ? (
+        <div className="commandes">
           <p className="aide">Visez le sol, puis touchez l’écran pour poser le circuit.</p>
-        ) : (
-          <>
-            <button type="button" className="bouton" onClick={() => setEnMarche((m) => !m)}>
-              <Icone nom={enMarche ? 'pause' : 'rouler'} />
-              {enMarche ? 'Arrêter le train' : 'Faire rouler le train'}
+        </div>
+      ) : (
+        <>
+          <div className="reglages-train" role="group" aria-label="Réglages de la vue">
+            <button type="button" className="rond" aria-pressed={prefs.son} aria-label="Son" title={prefs.son ? 'Couper le son' : 'Mettre le son'} onClick={basculerSon}>
+              <Icone nom={prefs.son ? 'son' : 'muet'} />
             </button>
-            {vue === 'locomotive' && (
-              <button type="button" className="bouton" aria-pressed={casque} onClick={basculerCasque}>
-                <Icone nom="casque" />
-                {casque ? 'Quitter le mode casque' : 'Mode casque'}
+            <button type="button" className="rond" aria-pressed={prefs.nuit} aria-label="Nuit" title={prefs.nuit ? 'Revenir au jour' : 'Passer à la nuit'} onClick={() => garder({ nuit: !prefs.nuit })}>
+              <Icone nom={prefs.nuit ? 'nuit' : 'jour'} />
+            </button>
+            <button type="button" className="rond" aria-expanded={choix} aria-label="Changer de locomotive" title="Changer de locomotive" onClick={() => setChoix((c) => !c)}>
+              <DessinLoco modele={prefs.modele} />
+            </button>
+            {!casqueActif && (
+              <button type="button" className="rond" aria-label={pleinActif ? 'Quitter le plein écran' : 'Plein écran'} title={pleinActif ? 'Quitter le plein écran' : 'Plein écran'} onClick={basculerPlein}>
+                <Icone nom={pleinActif ? 'reduire' : 'plein'} />
               </button>
             )}
+            {vue === 'locomotive' && !pleinActif && (
+              <button type="button" className="rond" aria-pressed={casque} aria-label={casque ? 'Quitter le mode casque' : 'Mode casque'} title={casque ? 'Quitter le mode casque' : 'Mode casque'} onClick={basculerCasque}>
+                <Icone nom="casque" />
+              </button>
+            )}
+          </div>
+          <div className="commandes">
+            {vue === 'ensemble' && !message && !touche && !choix && (
+              <div className="ligne">
+                <p className="aide">Glissez pour tourner autour.</p>
+              </div>
+            )}
+            {choix && (
+              <div className="choix-loco" role="group" aria-label="Choisir la locomotive">
+                {LOCOMOTIVES.map((l) => (
+                  <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={`Locomotive ${l.nom.toLowerCase()}`} onClick={() => choisirLoco(l.id)}>
+                    <DessinLoco modele={l.id} />
+                    <span>{l.nom}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="levier" role="group" aria-label="Vitesse du train">
+              {ALLURES.map((a) => (
+                <button key={a.id} type="button" aria-pressed={allure === a.id} aria-label={a.nom} data-allure={a.id} onClick={() => choisirAllure(a.id)}>
+                  <Icone nom={a.icone} />
+                  <span>{a.court}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="avertisseur" aria-label={`${loco.avertisseur} du train`} onClick={avertir}>
+              <Icone nom="avertisseur" />
+              <span>{loco.avertisseur}</span>
+            </button>
             {vue === 'ensemble' && (arAndroid || iphone) && (
               <button type="button" className="bouton" onClick={poserDansLaPiece}>
                 Voir dans ma pièce
               </button>
             )}
-          </>
-        )}
-      </div>
+          </div>
+        </>
+      )}
       {message && (
         <p className="aide erreur" role="status">
           {message}
         </p>
       )}
-      {vue === 'ensemble' && !dansLaPiece && !message && !touche && <p className="aide haut">Glissez pour tourner autour.</p>}
     </div>
   )
 }
