@@ -49,9 +49,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - La mise en ligne attend désormais que tous les tests passent.
 - Les tests ont été durcis : on a vérifié, en abîmant le code exprès, que
   chacun échoue bien quand il le faut.
-- La feuille de route en cent lots (`docs/LOTS.md`) et quatre regards de
+- La feuille de route en petits lots (`docs/LOTS.md`) et quatre regards de
   métier de plus pour les audits (direction artistique et expérience, pour
   les enfants et pour les adultes).
+- La feuille de route range désormais les idées de la veille : chaque idée
+  rejoint un lot existant ou devient un lot nouveau, à partir du lot 101.
+- Chaque lot passe désormais trois revues avant d'être mis en ligne (le lot,
+  le code, le design) : les défauts sérieux sont corrigés tout de suite, les
+  petits sont notés pour plus tard.
 
 ### Le moteur
 

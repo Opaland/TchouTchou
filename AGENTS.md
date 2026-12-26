@@ -17,7 +17,7 @@ commits, issues, PR.
   (`src/domaine`), et dans chacune quatre rubriques : Nouveautés,
   Préparations, Corrections, Préparations techniques (définies en tête du
   journal). Une mise en ligne date la section et lui donne un numéro.
-- La feuille de route est `docs/LOTS.md` : cent petits lots, chacun visible à
+- La feuille de route est `docs/LOTS.md` : de petits lots, chacun visible à
   l'écran. Une PR qui livre un lot y passe sa ligne à ✅.
 - Conception dans `docs/superpowers/specs/`, plans dans `docs/superpowers/plans/`.
 
@@ -35,9 +35,20 @@ commits, issues, PR.
 3. `relecteur-adverse` : ce que le diff a cassé.
 4. `verificateur-de-tests` sur les tests ajoutés.
 
-Chaque constat est mesuré ou reproduit, puis corrigé avec son test, ou noté
-dans la PR comme reporté avec sa raison. Le bilan de l'audit figure dans la
-description de la PR.
+## Trois revues par lot
+
+Chaque lot passe, avant fusion, trois revues distinctes de l'audit des personas :
+
+1. **Revue du lot** : ce qui était demandé est-il livré, complet, sans régression ?
+2. **Revue de code** : justesse, cas limites, sécurité, lisibilité du diff.
+3. **Revue de design** : ce qui est peint, sur captures et mesures.
+
+Chaque constat est mesuré ou reproduit, puis classé :
+
+- **Haut** ou **moyen** : corrigé dans le lot, avec son test vu rouge.
+- **Bas** : une issue GitHub par constat (étiquette `bas`), citée dans la PR.
+
+Le bilan des audits et des trois revues figure dans la description de la PR.
 
 ## Sécurité et vie privée
 
