@@ -296,16 +296,18 @@ test('un lien au nom piégé ou au circuit bancal ne casse rien et dit ce qui cl
   await expect(page.getByText('hauteur impossible')).toBeVisible()
 })
 
-test('une place libre à moitié effacée ne limite plus les circuits', async ({ page }) => {
+test('une mesure de pièce à moitié effacée : l’écran dit la limite qui reste, et elle reste', async ({ page }) => {
   await remplir(page)
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
   await page.getByLabel('Largeur').pressSequentially('60')
   await page.getByLabel('Longueur').pressSequentially('60')
-  await expect(page.locator('.idee').first()).toBeVisible()
-  const serre = await page.locator('.idee').count()
   await page.getByLabel('Largeur').fill('')
-  await expect(page.getByText('les circuits ne sont pas limités')).toBeVisible()
-  await expect(page.locator('.idee')).not.toHaveCount(serre)
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.espace)).toBeNull()
+  // Ce que dit l'écran et ce qui limite les circuits ne se contredisent jamais.
+  await expect(page.getByText('En attendant, la pièce reste à 60 × 60 cm.')).toBeVisible()
+  const gardee = await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.piece)
+  expect([gardee.largeur, gardee.profondeur]).toEqual([600, 600])
+  await page.getByRole('button', { name: 'Effacer la pièce' }).click()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.piece)).toBeNull()
 })
 
 test('revenir sur une pièce déclarée introuvable l’efface du bilan', async ({ page }) => {
