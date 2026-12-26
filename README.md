@@ -10,6 +10,9 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 ## Ce qui est fait
 
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce.
+- **Compter avec des photos** : une à six photos des pièces étalées à plat,
+  analysées par Claude avec la clé Anthropic du parent ; le résultat se relit
+  et se corrige avant d'être versé dans la caisse.
 - **Idées** : au moins trois circuits différents (petit tour, grand voyage,
   huit, pont, serpent, compact), limités si besoin à la place libre au sol.
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
@@ -28,6 +31,10 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 Les compositions de coffrets et les dimensions de départ sont des estimations :
 Ikea ne les publie pas. On les corrige dans l'application.
 
+Le comptage par photo n'a été essayé qu'avec une réponse simulée : aucun appel
+réel au service n'a encore été fait, et sa justesse sur de vraies photos de
+rails n'est pas connue. C'est une aide à relire, pas un verdict.
+
 La vue dans la pièce est vérifiée par des tests automatiques (production du
 modèle 3D, affichage du bouton), mais pas encore essayée sur un vrai téléphone.
 
@@ -35,8 +42,6 @@ Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
 `docs/LOTS.md` (187 lots).
 
 ## À venir
-
-- Comptage de la caisse par photo.
 
 - Atelier de construction manuelle et placement des décors.
 - Plan de la pièce avec les meubles.
@@ -59,9 +64,23 @@ Les règles de travail sont dans `AGENTS.md`, les personas dans
 - `src/domaine/` : géométrie, validation et solveur, sans interface, testés.
 - `src/trois/` : scène three.js.
 - `src/vues/` : écrans React.
+- `src/ia/` : comptage par photo (demande, lecture stricte de la réponse, appel).
 - `src/etat/` : données gardées sur l'appareil.
 
 ## Vie privée
 
-La caisse, les mesures et les circuits gardés restent sur l'appareil. Aucune donnée
-n'est envoyée, aucun traceur.
+La caisse, les mesures et les circuits gardés restent sur l'appareil. Aucun
+traceur.
+
+Une seule chose quitte l'appareil, et seulement quand le parent le demande :
+les photos choisies pour **compter la caisse** partent chez Anthropic au moment
+où il lance l'analyse, avec sa propre clé. Elles sont réduites avant l'envoi,
+et l'application n'en garde aucune. Ce qu'Anthropic en fait ensuite relève de
+ses propres règles de conservation.
+
+La clé Anthropic se saisit dans Réglages. Elle est rangée sur l'appareil, à
+part des autres données (`tchoutchou-cle`), ne figure dans aucun lien de
+partage et s'efface d'un bouton. Le site n'ayant pas de serveur, elle est
+lisible par le navigateur de cet appareil : mieux vaut une clé réservée à
+TchouTchou, avec un plafond de dépense. Chaque analyse est facturée sur le
+compte Anthropic du parent.

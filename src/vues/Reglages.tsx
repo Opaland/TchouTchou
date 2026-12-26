@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes, type Mesures } from '../domaine/calibrage'
 import { COTES_DEFAUT } from '../domaine/pieces'
+import { cleValide, cleVisee, useCle } from '../etat/cle'
 import { useMagasin } from '../etat/magasin'
 
 const CHAMPS: Array<{ cle: keyof Mesures; nom: string; aide: string }> = [
@@ -17,6 +18,94 @@ function enCm(mm: number): string {
 function texteDepuisCotes(c: Parameters<typeof mesuresDepuisCotes>[0]) {
   const m = mesuresDepuisCotes(c)
   return { droiteLongue: enCm(m.droiteLongue), droiteCourte: enCm(m.droiteCourte), diametreCercle: enCm(m.diametreCercle) }
+}
+
+function CleAnthropic() {
+  const { cle, enregistrer, effacer } = useCle()
+  const [saisie, setSaisie] = useState('')
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
+  const champ = useRef<HTMLInputElement>(null)
+
+  // Venu du comptage par photo : on arrive directement sur le champ.
+  useEffect(() => {
+    if (!cleVisee()) return
+    const tour = requestAnimationFrame(() => champ.current?.focus())
+    return () => cancelAnimationFrame(tour)
+  }, [])
+
+  const garder = () => {
+    const texte = saisie.trim()
+    if (!cleValide(texte)) {
+      setMessage({ ok: false, texte: 'Cela ne ressemble pas à une clé : collez-la en entier, sans espace. Rien n’a été changé.' })
+      return
+    }
+    const gardee = enregistrer(texte)
+    setSaisie('')
+    setMessage(
+      gardee
+        ? { ok: true, texte: 'Clé enregistrée sur cet appareil.' }
+        : { ok: false, texte: 'Cet appareil refuse de garder la clé : elle servira jusqu’à la fermeture de l’application.' },
+    )
+  }
+
+  return (
+    <form
+      className="cle"
+      onSubmit={(e) => {
+        e.preventDefault()
+        garder()
+      }}
+    >
+      <p className="chapo">
+        Pour compter la caisse à partir de photos, l’application demande à Claude, avec votre compte Anthropic. Chaque analyse est facturée
+        sur ce compte.
+      </p>
+      <label>
+        <span>Clé Anthropic</span>
+        <small>
+          Elle se crée dans la console Anthropic (platform.claude.com). Prenez une clé réservée à TchouTchou, avec un plafond de dépense.
+        </small>
+        <input
+          ref={champ}
+          type="password"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          aria-invalid={message?.ok === false && saisie !== ''}
+          placeholder={cle ? 'Coller une nouvelle clé' : 'Coller la clé'}
+          value={saisie}
+          onChange={(e) => setSaisie(e.target.value)}
+        />
+      </label>
+      <p className="note">
+        {cle ? 'Une clé est enregistrée sur cet appareil.' : 'Aucune clé enregistrée.'} Elle reste sur cet appareil : elle n’est ni dans les
+        liens de partage, ni envoyée ailleurs que chez Anthropic, au moment d’une analyse.
+      </p>
+      <div className="actions">
+        <button type="submit" className="bouton principal">
+          Enregistrer la clé
+        </button>
+        {cle && (
+          <button
+            type="button"
+            className="bouton discret"
+            onClick={() => {
+              effacer()
+              setSaisie('')
+              setMessage({ ok: true, texte: 'Clé effacée de cet appareil.' })
+            }}
+          >
+            Effacer la clé
+          </button>
+        )}
+      </div>
+      {message && (
+        <p className={message.ok ? 'avis' : 'avis alerte'} role="status">
+          {message.texte}
+        </p>
+      )}
+    </form>
+  )
 }
 
 export function Reglages() {
@@ -94,10 +183,14 @@ export function Reglages() {
         )}
       </form>
 
+      <h2>Compter avec des photos</h2>
+      <CleAnthropic />
+
       <h2>Vos données</h2>
       <p>
-        Votre caisse, vos mesures et vos circuits gardés restent sur cet appareil. Rien n’est envoyé ailleurs, et l’application
-        fonctionne sans réseau une fois ouverte.
+        Votre caisse, vos mesures, vos circuits gardés et votre clé restent sur cet appareil. Une seule chose en sort : les photos que
+        vous envoyez vous-même pour compter la caisse partent chez Anthropic, avec votre clé, au moment où vous lancez l’analyse.
+        L’application ne les garde pas. Tout le reste fonctionne sans réseau une fois l’application ouverte.
       </p>
     </section>
   )

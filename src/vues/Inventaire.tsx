@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { catalogue, COFFRETS, indexer, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
+import { ComptagePhoto } from './ComptagePhoto'
 import { Icone } from './Icone'
 import { Picto } from './Picto'
 
@@ -13,6 +14,9 @@ export function Inventaire() {
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const rails = totalVoie(inventaire, indexer(pieces))
   const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
+  const [parPhoto, setParPhoto] = useState(false)
+
+  if (parPhoto) return <ComptagePhoto fermer={() => setParPhoto(false)} />
 
   return (
     <section className="page">
@@ -22,6 +26,13 @@ export function Inventaire() {
           ? 'Dites-nous ce qu’il y a dans la caisse. Commencez par vos coffrets, puis corrigez pièce par pièce.'
           : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}.`}
       </p>
+
+      <div className="actions">
+        <button type="button" className="bouton" onClick={() => setParPhoto(true)}>
+          <Icone nom="photo" />
+          Compter avec des photos
+        </button>
+      </div>
 
       <h2>Ajouter un coffret</h2>
       <ul className="coffrets">

@@ -22,6 +22,8 @@ interface Etat extends Donnees {
   ouvrir: (c: Circuit | null) => void
   regler: (id: string, quantite: number) => void
   ajouter: (contenu: Inventaire) => void
+  /** Remplace toute la caisse (comptage par photo) ; s'annule comme un ajout. */
+  remplacerInventaire: (contenu: Inventaire) => void
   viderInventaire: () => void
   definirCotes: (c: Cotes) => void
   definirEspace: (e: Espace | null) => void
@@ -66,6 +68,15 @@ export const useMagasin = create<Etat>()(
         set((s) => {
           const inventaire = { ...s.inventaire }
           for (const [id, q] of Object.entries(contenu)) inventaire[id] = Math.min(999, (inventaire[id] ?? 0) + q)
+          return { inventaire, propositions: null, avant: s.inventaire }
+        }),
+      remplacerInventaire: (contenu) =>
+        set((s) => {
+          const inventaire: Inventaire = {}
+          for (const [id, q] of Object.entries(contenu)) {
+            const n = Math.max(0, Math.min(999, Math.floor(q)))
+            if (n > 0) inventaire[id] = n
+          }
           return { inventaire, propositions: null, avant: s.inventaire }
         }),
       viderInventaire: () => set((s) => ({ inventaire: {}, propositions: null, avant: s.inventaire })),
