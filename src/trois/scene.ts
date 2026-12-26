@@ -121,7 +121,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const centre = new THREE.Vector3((e.minX + e.maxX) / 2, 0, -(e.minY + e.maxY) / 2)
   const taille = Math.max(e.largeur, e.profondeur, 400)
 
-  scene.add(new THREE.HemisphereLight('#ffffff', '#3d7a5e', 1.5))
+  scene.add(new THREE.HemisphereLight('#ffffff', '#b9d8c6', 2.4), new THREE.AmbientLight('#ffffff', 1.1))
   const soleil = new THREE.DirectionalLight('#fff4dd', 2.2)
   soleil.position.set(centre.x - taille * 0.6, taille * 1.3, centre.z + taille * 0.7)
   soleil.target.position.copy(centre)
@@ -134,7 +134,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   // Le tapis de jeu.
   const tapis = new THREE.Mesh(
     new THREE.CircleGeometry(taille * 4, 64),
-    new THREE.MeshStandardMaterial({ color: '#3f9a6f', roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: '#1f6a4a', roughness: 1 }),
   )
   tapis.rotation.x = -Math.PI / 2
   tapis.position.set(centre.x, -0.5, centre.z)
@@ -168,6 +168,27 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     pilier.rotation.y = (p.cap * Math.PI) / 180
     monde.add(pilier)
   })
+
+  // Quelques arbres autour de la voie : sans repères, on ne sent pas le train avancer.
+  const decor = new THREE.Group()
+  scene.add(decor)
+  const libres = echantillonner(circuit, cat, 60)
+  const feuillage = new THREE.MeshStandardMaterial({ color: '#2f8f4e', roughness: 0.9 })
+  const tronc = new THREE.MeshStandardMaterial({ color: '#8a6234', roughness: 0.9 })
+  for (let i = 0, poses2 = 0; i < 400 && poses2 < 18; i++) {
+    // Suite de points fixe (nombre d'or) : les mêmes arbres à chaque ouverture.
+    const x = e.minX - 160 + (((i * 0.61803) % 1) * (e.largeur + 320))
+    const y = e.minY - 160 + (((i * 0.41421) % 1) * (e.profondeur + 320))
+    if (libres.some((p) => Math.hypot(p.x - x, p.y - y) < largeur * 2.2)) continue
+    const h = 70 + ((i * 37) % 50)
+    const cime = new THREE.Mesh(new THREE.ConeGeometry(h * 0.42, h, 10), feuillage)
+    cime.position.set(x, h * 0.75, -y)
+    cime.castShadow = true
+    const pied = new THREE.Mesh(new THREE.CylinderGeometry(6, 7, h * 0.3, 8), tronc)
+    pied.position.set(x, h * 0.15, -y)
+    decor.add(cime, pied)
+    poses2++
+  }
 
   // Le chemin du train : points réguliers le long de la voie.
   const chemin = echantillonner(circuit, cat, 6).map((p) => versTrois(p, EPAISSEUR))
@@ -207,6 +228,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   orbite.update()
 
   let vue: Vue = 'ensemble'
+  let cadre = false
   let enMarche = true
   let distance = 0
   let dernier = performance.now()
@@ -237,7 +259,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       surChemin(distance + 32, ici)
       camera.position.set(ici.x, ici.y + 36, ici.z)
       surChemin(distance + 300, devant)
-      camera.lookAt(devant.x, devant.y + 24, devant.z)
+      camera.lookAt(devant.x, devant.y + 4, devant.z)
     }
   }
 
@@ -248,6 +270,14 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     rendu.setSize(l, h, false)
     camera.aspect = l / h
     camera.updateProjectionMatrix()
+    if (!cadre) {
+      // En portrait, on recule pour que le circuit tienne en largeur.
+      cadre = true
+      const recul = camera.aspect < 1 ? 1 / camera.aspect : 1
+      camera.position.set(centre.x + taille * 0.15 * recul, taille * 0.95 * recul, centre.z + taille * 1.15 * recul)
+      orbite.maxDistance = taille * 4 * recul
+      orbite.update()
+    }
   }
   const observateur = new ResizeObserver(ajusterTaille)
   observateur.observe(toile)
@@ -278,6 +308,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     rendu.xr.enabled = false
     viseur.visible = false
     tapis.visible = true
+    decor.visible = true
     soleil.castShadow = true
     scene.background = fond
     scene.fog = brume
@@ -326,6 +357,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       monde.scale.setScalar(0.001)
       monde.visible = false
       tapis.visible = false
+      decor.visible = false
       soleil.castShadow = false
       scene.background = null
       scene.fog = null

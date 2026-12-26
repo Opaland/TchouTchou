@@ -7,10 +7,10 @@ export function consigne(c: Circuit, cat: Catalogue, etape: number): string {
   const p = cat.get(e.piece)
   const z = tracer(c, cat).poses[etape]?.z ?? 0
   const nom = p?.nom ?? e.piece
-  if (p?.genre === 'courbe') return `${nom} : elle tourne à ${e.sens === -1 ? 'droite' : 'gauche'}.`
+  if (p?.genre === 'courbe') return `${nom} : le train tourne à ${e.sens === -1 ? 'droite' : 'gauche'}.`
   if (p?.genre === 'rampe') {
-    return e.sens === -1 ? `${nom} : elle redescend. Glissez un pilier dessous, en haut.` : `${nom} : elle monte vers le pont.`
+    return e.sens === -1 ? `${nom} : elle descend. Un pilier sous le haut.` : `${nom} : elle monte vers le pont.`
   }
-  if (z > 1) return `${nom} : sur le pont, posée sur un pilier.`
+  if (z > 1) return `${nom} : en haut, sur un pilier.`
   return `${nom} : tout droit.`
 }

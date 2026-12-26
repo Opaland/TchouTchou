@@ -21,7 +21,8 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
   introuvables et les récapitule à la fin.
 - **Envoyer ce circuit** sur un autre appareil par lien ou QR code.
-- **Favoris**, liste des pièces à sortir, pièces qui restent, pièces manquantes.
+- **Mes circuits** (les circuits gardés), impression du plan, liste des pièces
+  à sortir, pièces qui restent, pièces manquantes.
 - **Réglages** : trois mesures à la règle pour caler l'application sur vos rails.
 
 Les compositions de coffrets et les dimensions de départ sont des estimations :
@@ -30,7 +31,11 @@ Ikea ne les publie pas. On les corrige dans l'application.
 La vue dans la pièce est vérifiée par des tests automatiques (production du
 modèle 3D, affichage du bouton), mais pas encore essayée sur un vrai téléphone.
 
+Le détail de chaque version est dans `CHANGELOG.md`.
+
 ## À venir
+
+- Comptage de la caisse par photo.
 
 - Atelier de construction manuelle et placement des décors.
 - Plan de la pièce avec les meubles.
@@ -47,6 +52,9 @@ npm run porte    # lint, types, tests unitaires, construction
 npm run e2e      # parcours complets sur téléphone et ordinateur
 ```
 
+Les règles de travail sont dans `AGENTS.md`, les personas dans
+`docs/PERSONAS.md`.
+
 - `src/domaine/` : géométrie, validation et solveur, sans interface, testés.
 - `src/trois/` : scène three.js.
 - `src/vues/` : écrans React.
@@ -54,5 +62,5 @@ npm run e2e      # parcours complets sur téléphone et ordinateur
 
 ## Vie privée
 
-La caisse, les mesures et les favoris restent sur l'appareil. Aucune donnée
+La caisse, les mesures et les circuits gardés restent sur l'appareil. Aucune donnée
 n'est envoyée, aucun traceur.

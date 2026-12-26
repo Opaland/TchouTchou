@@ -1,10 +1,15 @@
 import { useMemo } from 'react'
 import { catalogue, COFFRETS, indexer, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
+import { Icone } from './Icone'
 import { Picto } from './Picto'
 
+function pluriel(n: number, mot: string): string {
+  return `${n} ${mot}${n > 1 ? 's' : ''}`
+}
+
 export function Inventaire() {
-  const { inventaire, cotes, regler, ajouter, viderInventaire, aller } = useMagasin()
+  const { inventaire, cotes, regler, ajouter, viderInventaire, aller, avant, annuler } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const rails = totalVoie(inventaire, indexer(pieces))
   const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
@@ -15,7 +20,7 @@ export function Inventaire() {
       <p className="chapo">
         {tout === 0
           ? 'Dites-nous ce qu’il y a dans la caisse. Commencez par vos coffrets, puis corrigez pièce par pièce.'
-          : `${tout} pièces dans la caisse, dont ${rails} rails.`}
+          : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}.`}
       </p>
 
       <h2>Ajouter un coffret</h2>
@@ -31,6 +36,15 @@ export function Inventaire() {
       <p className="note">
         Ikea ne détaille pas le contenu de ses coffrets : ces quantités sont une estimation, à corriger en recomptant.
       </p>
+
+      {avant && (
+        <p className="avis annulation" role="status">
+          La caisse vient de changer : {pluriel(tout, 'pièce')} maintenant.
+          <button type="button" className="bouton" onClick={annuler}>
+            Annuler ce changement
+          </button>
+        </p>
+      )}
 
       <h2>Pièce par pièce</h2>
       <ul className="pieces">
@@ -67,15 +81,14 @@ export function Inventaire() {
 
       <div className="actions">
         <button type="button" className="bouton principal" disabled={rails === 0} onClick={() => aller('idees')}>
+          <Icone nom="loupe" />
           Chercher des circuits
         </button>
         {tout > 0 && (
           <button
             type="button"
             className="bouton discret"
-            onClick={() => {
-              if (window.confirm('Vider toute la caisse ? Les quantités repassent à zéro.')) viderInventaire()
-            }}
+            onClick={viderInventaire}
           >
             Vider la caisse
           </button>

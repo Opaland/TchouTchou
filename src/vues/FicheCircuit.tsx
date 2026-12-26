@@ -1,10 +1,11 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { compter, emprise, piliersRequis, type Circuit } from '../domaine/circuit'
+import { compter, emprise, piliersRequis, tracer, type Circuit } from '../domaine/circuit'
 import { catalogue, indexer } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
 import { manquantes, restantes } from '../domaine/validation'
 import { useMagasin } from '../etat/magasin'
 import { cm } from './Idees'
+import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
 import { Partage } from './Partage'
 import { Picto } from './Picto'
@@ -14,10 +15,10 @@ import { Legende, Plan2D } from './Plan2D'
 const Vue3D = lazy(() => import('./Vue3D').then((m) => ({ default: m.Vue3D })))
 
 type Mode = 'plan' | 'ensemble' | 'locomotive'
-const MODES: Array<{ id: Mode; nom: string }> = [
-  { id: 'plan', nom: 'Plan' },
-  { id: 'ensemble', nom: 'En relief' },
-  { id: 'locomotive', nom: 'Dans la locomotive' },
+const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
+  { id: 'plan', nom: 'Plan', icone: 'plan' },
+  { id: 'ensemble', nom: 'En relief', icone: 'relief' },
+  { id: 'locomotive', nom: 'Dans la locomotive', icone: 'locomotive' },
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
@@ -38,6 +39,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       manque: manquantes(circuit, cat, inventaire),
       reste: restantes(circuit, cat, inventaire),
       presents: new Set<string>(niveaux(circuit, cat)),
+      ecart: tracer(circuit, cat).ecart,
     }
   }, [circuit, cat, cotes.largeur, inventaire])
 
@@ -51,12 +53,15 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       ))}
     </ul>
   )
-  const manque = Object.keys(infos.manque).length > 0
+  // Sans caisse saisie (lien reçu d'un proche), on ne sait pas ce qui manque : on ne l'affirme pas.
+  const caisseConnue = Object.keys(inventaire).length > 0
+  const manque = caisseConnue && Object.keys(infos.manque).length > 0
   if (montage) return <Montage circuit={circuit} fermer={() => setMontage(false)} />
 
   return (
     <section className="page fiche">
       <button type="button" className="retour" onClick={() => ouvrir(null)}>
+        <Icone nom="retour" />
         Retour aux circuits
       </button>
       <h1>{circuit.nom}</h1>
@@ -64,9 +69,16 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         {infos.total} pièces, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
 
-      <div className="modes" role="tablist" aria-label="Façon de voir le circuit">
+      {(infos.ecart.distance > 8 || infos.ecart.angle > 3) && (
+        <p className="avis alerte" role="status">
+          Ce circuit ne se referme pas : il reste un trou de {cm(infos.ecart.distance)} entre le début et la fin.
+        </p>
+      )}
+
+      <div className="modes" role="group" aria-label="Façon de voir le circuit">
         {MODES.map((m) => (
-          <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} onClick={() => setMode(m.id)}>
+          <button key={m.id} type="button" aria-pressed={mode === m.id} onClick={() => setMode(m.id)}>
+            <Icone nom={m.icone} />
             {m.nom}
           </button>
         ))}
@@ -81,6 +93,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           </Suspense>
         )}
       </div>
+      {mode !== 'plan' && (
+        // À l'impression, la vue 3D ne sort pas : on imprime toujours le plan.
+        <div className="tapis pour-impression">
+          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} />
+        </div>
+      )}
       <Legende presents={infos.presents} />
 
       {manque && (
@@ -93,7 +111,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <h2>Les pièces à sortir</h2>
       {liste(infos.besoin)}
 
-      {!manque && Object.keys(infos.reste).length > 0 && (
+      {caisseConnue && !manque && Object.keys(infos.reste).length > 0 && (
         <>
           <h2>Ce qui reste dans la caisse</h2>
           {liste(infos.reste)}
@@ -102,10 +120,17 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
       <div className="actions">
         <button type="button" className="bouton principal" onClick={() => setMontage(true)}>
+          <Icone nom="monter" />
           Monter ce circuit
         </button>
         <button type="button" className="bouton" aria-pressed={aime} onClick={() => basculerFavori(circuit)}>
-          {aime ? 'Retirer des favoris' : 'Garder ce circuit'}
+          <Icone nom="coeur" />
+          {aime ? 'Ne plus garder ce circuit' : 'Garder ce circuit'}
+        </button>
+      </div>
+      <div className="actions">
+        <button type="button" className="bouton" onClick={() => window.print()}>
+          Imprimer le plan et la liste des pièces
         </button>
       </div>
       <Partage circuit={circuit} />

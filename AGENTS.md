@@ -12,6 +12,8 @@ commits, issues, PR.
   puis `npm run e2e`.
 - TDD sur `src/domaine` ; tout correctif a son test vu **rouge** sans lui.
 - **Audit multi-persona à chaque étape**, avant la PR : voir ci-dessous.
+- **Chaque PR met à jour `CHANGELOG.md`**, section « Non publié », en phrases
+  qu'un parent comprend. Une mise en ligne date la section et lui donne un numéro.
 - Conception dans `docs/superpowers/specs/`, plans dans `docs/superpowers/plans/`.
 
 ## Audit multi-persona

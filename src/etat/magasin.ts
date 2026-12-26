@@ -15,6 +15,9 @@ interface Etat extends Donnees {
   ouvert: Circuit | null
   propositions: Proposition[] | null
   graine: number
+  /** La caisse telle qu'elle était avant le dernier ajout de coffret ou le dernier vidage. */
+  avant: Inventaire | null
+  annuler: () => void
   aller: (o: Onglet) => void
   ouvrir: (c: Circuit | null) => void
   regler: (id: string, quantite: number) => void
@@ -41,6 +44,8 @@ export const useMagasin = create<Etat>()(
       ouvert: typeof window === 'undefined' ? null : depuisFragment(window.location.hash),
       propositions: null,
       graine: 1,
+      avant: null,
+      annuler: () => set((s) => (s.avant ? { inventaire: s.avant, avant: null, propositions: null } : {})),
       aller: (onglet) => {
         oublierFragment()
         set({ onglet, ouvert: null })
@@ -55,15 +60,15 @@ export const useMagasin = create<Etat>()(
           const q = Math.max(0, Math.min(999, Math.floor(quantite)))
           if (q > 0) inventaire[id] = q
           else delete inventaire[id]
-          return { inventaire, propositions: null }
+          return { inventaire, propositions: null, avant: null }
         }),
       ajouter: (contenu) =>
         set((s) => {
           const inventaire = { ...s.inventaire }
           for (const [id, q] of Object.entries(contenu)) inventaire[id] = Math.min(999, (inventaire[id] ?? 0) + q)
-          return { inventaire, propositions: null }
+          return { inventaire, propositions: null, avant: s.inventaire }
         }),
-      viderInventaire: () => set({ inventaire: {}, propositions: null }),
+      viderInventaire: () => set((s) => ({ inventaire: {}, propositions: null, avant: s.inventaire })),
       definirCotes: (cotes) => set({ cotes, propositions: null }),
       definirEspace: (espace) => set({ espace, propositions: null }),
       basculerFavori: (c) =>

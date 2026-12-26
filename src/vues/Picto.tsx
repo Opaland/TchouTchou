@@ -1,5 +1,5 @@
 /** Petit dessin de chaque pièce, pour la reconnaître sans lire. */
-export function Picto({ id }: { id: string }) {
+export function Picto({ id, sens }: { id: string; sens?: 1 | -1 }) {
   const bois = { fill: 'none', stroke: '#e6c88f', strokeWidth: 12, strokeLinecap: 'butt' as const }
   const bord = { fill: 'none', stroke: '#a97f3f', strokeWidth: 15, strokeLinecap: 'butt' as const }
   const dessin = () => {
@@ -28,7 +28,8 @@ export function Picto({ id }: { id: string }) {
   }
   return (
     <svg className="picto" viewBox="0 0 64 48" aria-hidden="true">
-      {dessin()}
+      {/* Une courbe à droite ou une rampe qui descend : le même dessin, retourné. */}
+      <g transform={sens === -1 ? 'translate(64 0) scale(-1 1)' : undefined}>{dessin()}</g>
     </svg>
   )
 }

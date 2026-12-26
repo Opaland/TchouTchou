@@ -8,7 +8,7 @@ export function Favoris() {
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   return (
     <section className="page">
-      <h1>Favoris</h1>
+      <h1>Mes circuits</h1>
       {favoris.length === 0 ? (
         <>
           <p className="avis">Aucun circuit gardé pour l’instant. Touchez « Garder » sur un circuit qui vous plaît.</p>
@@ -27,8 +27,8 @@ export function Favoris() {
                 <h2>{circuit.nom}</h2>
                 <p>{circuit.elements.length} rails</p>
               </div>
-              <button type="button" className="coeur" aria-pressed onClick={() => basculerFavori(circuit)}>
-                Retirer des favoris
+              <button type="button" className="coeur" aria-pressed aria-label={`Ne plus garder le circuit ${circuit.nom}`} onClick={() => basculerFavori(circuit)}>
+                Ne plus garder
               </button>
             </li>
           ))}

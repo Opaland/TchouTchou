@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Catalogue, Circuit } from '../domaine/circuit'
+import { Icone } from './Icone'
 import { creerScene, webglDisponible, type Scene3D, type Vue } from '../trois/scene'
 
 interface Props {
@@ -26,6 +27,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const [iphone] = useState(apercuIphone)
   const [dansLaPiece, setDansLaPiece] = useState(false)
   const [message, setMessage] = useState('')
+  const [touche, setTouche] = useState(false)
 
   useEffect(() => {
     let vivant = true
@@ -103,17 +105,19 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const casqueActif = casque && vue === 'locomotive'
   return (
     <div ref={surface} className={casqueActif ? 'scene casque' : 'scene'} data-casque={casqueActif}>
-      <canvas ref={toile} data-vue={vue} aria-label={vue === 'locomotive' ? 'Le circuit vu depuis la locomotive' : 'Le circuit en trois dimensions'} />
+      <canvas ref={toile} data-vue={vue} onPointerDown={() => setTouche(true)} aria-label={vue === 'locomotive' ? 'Le circuit vu depuis la locomotive' : 'Le circuit en trois dimensions'} />
       <div className="commandes">
         {dansLaPiece ? (
           <p className="aide">Visez le sol, puis touchez l’écran pour poser le circuit.</p>
         ) : (
           <>
             <button type="button" className="bouton" onClick={() => setEnMarche((m) => !m)}>
+              <Icone nom={enMarche ? 'pause' : 'rouler'} />
               {enMarche ? 'Arrêter le train' : 'Faire rouler le train'}
             </button>
             {vue === 'locomotive' && (
               <button type="button" className="bouton" aria-pressed={casque} onClick={basculerCasque}>
+                <Icone nom="casque" />
                 {casque ? 'Quitter le mode casque' : 'Mode casque'}
               </button>
             )}
@@ -130,13 +134,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
           {message}
         </p>
       )}
-      {vue === 'ensemble' && !dansLaPiece && !message && (
-        <p className="aide haut">
-          {arAndroid || iphone
-            ? 'Glissez pour tourner autour, pincez pour zoomer.'
-            : 'Glissez pour tourner autour. Sur un téléphone, vous pourrez aussi voir le circuit dans votre pièce.'}
-        </p>
-      )}
+      {vue === 'ensemble' && !dansLaPiece && !message && !touche && <p className="aide haut">Glissez pour tourner autour.</p>}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cotesDepuisMesures, mesuresDepuisCotes } from '../../src/domaine/calibrage'
+import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes } from '../../src/domaine/calibrage'
 import { COTES_DEFAUT } from '../../src/domaine/pieces'
 import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
 
@@ -18,6 +18,21 @@ describe('calibrage', () => {
     expect(cotesDepuisMesures({ ...bon, diametreCercle: Number.NaN })).toBeNull()
     expect(cotesDepuisMesures({ ...bon, droiteCourte: 300 })).toBeNull()
     expect(cotesDepuisMesures({ ...bon, diametreCercle: Infinity })).toBeNull()
+  })
+})
+
+describe('message de mesure fausse', () => {
+  const bon = { droiteLongue: 216, droiteCourte: 144, diametreCercle: 404 }
+  it('désigne le champ fautif', () => {
+    expect(erreurMesures(bon)).toBeNull()
+    expect(erreurMesures({ ...bon, droiteLongue: Number.NaN })?.champ).toBe('droiteLongue')
+    expect(erreurMesures({ ...bon, droiteCourte: 300 })?.texte).toContain('plus petite')
+    expect(erreurMesures({ ...bon, diametreCercle: 50 })?.champ).toBe('diametreCercle')
+  })
+  it('refuse exactement ce que le calcul des cotes refuse', () => {
+    for (const m of [bon, { ...bon, droiteLongue: 0 }, { ...bon, droiteCourte: -5 }, { ...bon, diametreCercle: 190 }, { ...bon, diametreCercle: 2000 }]) {
+      expect(erreurMesures(m) === null, JSON.stringify(m)).toBe(cotesDepuisMesures(m) !== null)
+    }
   })
 })
 
@@ -83,7 +98,7 @@ describe('guide de montage', () => {
   it('décrit chaque pièce à poser', () => {
     expect(consigne(pont, cat, 0)).toContain('monte')
     expect(consigne(pont, cat, 1)).toContain('pilier')
-    expect(consigne(pont, cat, 2)).toContain('redescend')
+    expect(consigne(pont, cat, 2)).toContain('descend')
     expect(consigne(pont, cat, 3)).toContain('droite')
     expect(consigne(pont, cat, 4)).toContain('gauche')
     expect(consigne(pont, cat, 5)).toContain('tout droit')

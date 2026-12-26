@@ -36,6 +36,45 @@ remplacent pas une séance avec de vrais enfants.
 - Réussite : mesurer ses rails dans Réglages, retrouver ses favoris le
   lendemain, imprimer le plan et la liste des pièces.
 
+## Thomas, 41 ans, le père qui adore les trains
+
+- Modéliste dans l'âme : il a acheté la moitié des rails « pour les enfants ».
+  Connaît les rayons, les aiguillages, les gares de triage.
+- Ordinateur le soir pour préparer, téléphone le samedi pour monter.
+- A recompté toute la caisse et mesuré ses rails au demi-millimètre.
+- Veut un grand réseau qui utilise presque toutes les pièces, avec un pont
+  qui enjambe vraiment une voie, et veut retoucher une proposition à la main.
+- Réussite : obtenir un circuit qui emploie au moins les trois quarts de ses
+  rails, vérifier sa taille au centimètre, le garder et l'imprimer.
+
+## Sacha, 6 ans, lecteur débutant
+
+- Déchiffre les mots courts, syllabe par syllabe ; abandonne une phrase longue.
+- Tablette posée par terre, à plat, regardée de travers.
+- Réussite : choisir un circuit « Facile », suivre le guide de montage seul
+  en lisant la consigne, et dire quand une pièce manque.
+
+## Nora, 11 ans, l'inventrice
+
+- Lit tout, essaie tous les boutons, cherche les limites.
+- Trouve les circuits proposés « trop simples » : veut le plus tordu, puis le
+  modifier, puis l'envoyer à sa cousine.
+- Réussite : demander d'autres idées jusqu'à trouver un circuit à virages
+  inversés, l'envoyer par lien, le rouvrir ailleurs.
+
+## Hugo, 9 ans, daltonien
+
+- Confond le rouge, l'orange et le vert quand ils ont la même clarté.
+- Réussite : dire, sur le plan et en relief, où la voie monte et où elle est
+  en haut, sans se fier à la couleur seule.
+
+## Élodie, 34 ans, la tante de passage
+
+- Garde les enfants un mercredi. Ne connaît ni la caisse ni l'application.
+- Reçoit un lien de Camille sur son téléphone Android, sans rien installer.
+- Réussite : ouvrir le lien, comprendre quelles pièces sortir, monter le
+  circuit avec les enfants sans avoir saisi d'inventaire.
+
 ## Ce que chacun ne pardonne pas
 
 | Persona | Ne pardonne pas |
@@ -44,3 +83,8 @@ remplacent pas une séance avec de vrais enfants.
 | Jade | un circuit qui ne se ferme pas en vrai |
 | Camille | devoir recommencer une saisie, un circuit trop grand pour le salon |
 | Michel | un texte coupé à 200 %, un bouton inatteignable au clavier |
+| Thomas | un ovale quand il a cent rails, une cote fausse d'un centimètre |
+| Sacha | une consigne de plus de dix mots |
+| Nora | ne pas pouvoir aller plus loin que ce qu'on lui propose |
+| Hugo | une information donnée par la couleur seule |
+| Élodie | un message « il manque des pièces » alors qu'elle n'a rien saisi |

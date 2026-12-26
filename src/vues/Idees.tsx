@@ -130,8 +130,14 @@ export function Idees() {
                   </p>
                   <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
                 </div>
-                <button type="button" className="coeur" aria-pressed={aime} onClick={() => basculerFavori(p.circuit)}>
-                  {aime ? 'Retirer des favoris' : 'Garder'}
+                <button
+                  type="button"
+                  className="coeur"
+                  aria-pressed={aime}
+                  aria-label={`${aime ? 'Ne plus garder' : 'Garder'} le circuit ${p.etiquette}`}
+                  onClick={() => basculerFavori(p.circuit)}
+                >
+                  {aime ? 'Ne plus garder' : 'Garder'}
                 </button>
               </li>
             )

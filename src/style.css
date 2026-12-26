@@ -18,15 +18,20 @@
 }
 
 * { box-sizing: border-box; }
+html { scroll-padding-bottom: 8rem; scroll-padding-top: 1rem; }
 body { margin: 0; }
 h1, h2, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--bleu); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--bleu); outline-offset: 3px; box-shadow: 0 0 0 7px var(--blanc); }
 
 .appli { min-height: 100dvh; display: flex; flex-direction: column; }
 main { flex: 1; padding-bottom: 6.5rem; }
+.circuit-ouvert main { padding-bottom: 1.5rem; }
+.icone { width: 1.5em; height: 1.5em; flex: none; }
+.bouton, .retour, .modes button, .wagon { display: inline-flex; align-items: center; gap: 0.45rem; }
+.pour-impression { display: none; }
 .page { max-width: 46rem; margin: 0 auto; padding: 1.25rem 1rem 1rem; display: grid; gap: 1rem; }
 
 h1 { font-size: 2.4rem; line-height: 1.05; font-weight: 800; color: var(--vert); letter-spacing: -0.01em; }
@@ -45,10 +50,10 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .bouton:disabled { opacity: 0.45; cursor: not-allowed; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 0.5rem; }
 
-.coffrets { display: grid; gap: 0.5rem; }
+.coffrets { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .coffrets .bouton { width: 100%; }
 
-.pieces { display: grid; gap: 0.4rem; }
+.pieces { display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
 .piece {
   display: grid; grid-template-columns: 3.6rem 1fr auto; align-items: center; gap: 0.6rem;
   padding: 0.35rem 0.5rem; background: var(--blanc); border-radius: 0.9rem; border: 2px solid #d5e4da;
@@ -57,7 +62,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .piece .nom { font-weight: 600; line-height: 1.15; }
 .piece small { display: block; font-weight: 400; color: var(--sourd); }
 .picto { width: 3.6rem; height: 2.7rem; background: var(--feutre); border-radius: 0.5rem; }
-.compteur { display: flex; align-items: center; gap: 0.25rem; }
+.compteur { display: flex; align-items: center; gap: 0.5rem; }
 .compteur button {
   width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0;
   background: var(--vert); color: var(--blanc); font-size: 1.6rem; font-weight: 700; line-height: 1;
@@ -65,7 +70,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .compteur button:disabled { background: #b9cbc1; cursor: not-allowed; }
 .compteur input {
   width: 3.4rem; height: 2.75rem; text-align: center; font-weight: 800; font-size: 1.25rem;
-  border: 2px solid #d5e4da; border-radius: 0.6rem; background: var(--blanc); appearance: textfield;
+  border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); appearance: textfield;
 }
 .compteur input::-webkit-inner-spin-button { appearance: none; }
 
@@ -73,7 +78,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .espace legend { font-weight: 700; padding: 0 0.3rem; }
 .espace label { display: flex; align-items: center; gap: 0.4rem; }
 .espace input, .mesures input {
-  width: 7rem; min-height: 2.75rem; padding: 0 0.5rem; border: 2px solid #b9cbc1; border-radius: 0.6rem; background: var(--blanc);
+  width: 7rem; min-height: 2.75rem; padding: 0 0.5rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc);
 }
 
 .avis { padding: 0.9rem 1rem; border-radius: 0.9rem; background: #dcebe2; max-width: 36rem; }
@@ -91,25 +96,26 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .niveau { font-weight: 700; }
 .niveau.n1 { color: var(--vert); }
 .niveau.n2 { color: #8a5a00; }
-.niveau.n3 { color: #a3271e; }
+.niveau.n3 { color: #1d4a8f; }
 .coeur {
   margin: 0.5rem 0.9rem 0.9rem; justify-self: start; min-height: 2.75rem; padding: 0.3rem 0.9rem;
-  border-radius: 2rem; border: 2px solid var(--jaune); background: var(--blanc); font-weight: 700;
+  border-radius: 2rem; border: 2px solid var(--bois-fonce); background: var(--blanc); font-weight: 700;
 }
 .coeur[aria-pressed='true'] { background: var(--jaune); }
 
 .retour { justify-self: start; border: 0; background: none; padding: 0.4rem 0; font-weight: 700; color: var(--vert); text-decoration: underline; min-height: 2.75rem; }
-.modes { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.modes { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .modes button {
   min-height: 2.9rem; padding: 0.3rem 1rem; border-radius: 2rem; border: 2px solid var(--vert);
   background: var(--blanc); color: var(--vert); font-weight: 700;
 }
-.modes button[aria-selected='true'] { background: var(--vert); color: var(--blanc); }
-.tapis { background: var(--feutre); border-radius: 1.2rem; overflow: hidden; height: min(62vh, 30rem); padding: 0.5rem; }
+.modes button[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
+.tapis { background: var(--feutre); border-radius: 1.2rem; overflow: hidden; height: min(50dvh, 30rem); padding: 0.5rem; }
+.montage .tapis { height: min(38dvh, 24rem); }
 .tapis:has(.scene) { padding: 0; }
 .scene { position: relative; width: 100%; height: 100%; }
 .scene canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-.scene .commandes { position: absolute; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.scene .commandes { position: absolute; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .scene .commandes .bouton { min-height: 2.75rem; padding: 0.2rem 0.8rem; }
 .scene .commandes .bouton[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
 .scene .aide { background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: 0.85rem; }
@@ -120,6 +126,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .legende { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-weight: 600; }
 .legende li { display: flex; align-items: center; gap: 0.4rem; }
 .pastille { width: 1.6rem; height: 1rem; border-radius: 0.2rem; border: 2px solid; }
+.wagon:nth-child(3) .icone, .wagon .icone { width: 1.3em; height: 1.3em; }
 .pastille.ronde { width: 1rem; border-radius: 50%; }
 
 .liste-pieces { display: grid; gap: 0.35rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
@@ -141,9 +148,10 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   border-top: 2px solid #d5e4da;
 }
 .wagon {
+  flex-direction: column; justify-content: center; gap: 0;
   position: relative; flex: 1 1 0; max-width: 9.5rem; min-height: 3.1rem; padding: 0.2rem 0.3rem;
   border: 0; border-radius: 0.7rem 0.7rem 0.3rem 0.3rem;
-  background: color-mix(in srgb, var(--teinte) 22%, white); color: var(--encre);
+  background: color-mix(in srgb, var(--teinte) 22%, white); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--teinte) 70%, black); color: var(--encre);
   font-weight: 700; font-size: 0.95rem; line-height: 1.05;
 }
 .wagon::before, .wagon::after {
@@ -159,8 +167,6 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 @media (min-width: 60rem) {
   h1 { font-size: 3rem; }
   .page { max-width: 62rem; }
-  .pieces { grid-template-columns: 1fr 1fr; }
-  .coffrets { grid-template-columns: repeat(3, 1fr); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .wagon { transition: transform 0.15s ease-out; }
@@ -177,7 +183,21 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .partage .qr svg { display: block; width: 100%; height: auto; }
 .partage .lien { overflow-wrap: anywhere; }
 
+
+.annulation { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.mesures input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
+.avis.bravo { overflow: hidden; }
+.defile { color: var(--rouge); font-size: 2.4rem; height: 3.6rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .defile { animation: passage 2.4s ease-in-out 1 both; }
+  @keyframes passage { from { transform: translateX(-4rem); } to { transform: translateX(calc(100% - 4rem)); } }
+}
+
 @media print {
+  .pour-impression { display: block; }
+  .tapis:has(.scene) { display: none; }
+  h2 { break-after: avoid; }
+  .idee .coeur { display: none; }
   .train, .actions, .modes, .retour, .partage, .scene { display: none !important; }
   main { padding: 0; }
   .tapis { height: 14cm; break-inside: avoid; }

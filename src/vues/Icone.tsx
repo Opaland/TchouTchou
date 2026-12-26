@@ -1,0 +1,32 @@
+/** Dessins des boutons : un enfant qui ne lit pas doit pouvoir choisir. */
+export type NomIcone =
+  | 'plan' | 'relief' | 'locomotive' | 'monter' | 'pose' | 'introuvable' | 'retour' | 'coeur'
+  | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer'
+
+const TRAITS: Record<NomIcone, string> = {
+  plan: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14',
+  relief: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+  locomotive: 'M3 16V9h6V5h4v4h5l3 4v3zM7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01M14 5V3',
+  monter: 'M3 20h18M5 20v-5h6v5M13 20v-9h6v9M8 15v-4h6',
+  pose: 'M4 12.5l5 5L20 6.5',
+  introuvable: 'M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18v.5',
+  retour: 'M14 5l-7 7 7 7',
+  coeur: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+  pause: 'M8 5v14M16 5v14',
+  rouler: 'M7 5l12 7-12 7z',
+  casque: 'M3 9h18v7h-6l-3-3-3 3H3zM3 12H1M21 12h2',
+  piece: 'M5 4h14v16H5zM9 4v16M15 4v16',
+  caisse: 'M3 8h18v12H3zM3 8l3-4h12l3 4M9 12h6',
+  idee: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
+  reglages: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+  loupe: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20',
+  envoyer: 'M4 12l16-8-6 16-3-6z',
+}
+
+export function Icone({ nom }: { nom: NomIcone }) {
+  return (
+    <svg className="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={TRAITS[nom]} />
+    </svg>
+  )
+}
