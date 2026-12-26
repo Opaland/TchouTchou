@@ -1,0 +1,99 @@
+import { useMemo } from 'react'
+import { catalogue, COFFRETS, indexer, totalVoie } from '../domaine/pieces'
+import { useMagasin } from '../etat/magasin'
+import { Icone } from './Icone'
+import { Picto } from './Picto'
+
+function pluriel(n: number, mot: string): string {
+  return `${n} ${mot}${n > 1 ? 's' : ''}`
+}
+
+export function Inventaire() {
+  const { inventaire, cotes, regler, ajouter, viderInventaire, aller, avant, annuler } = useMagasin()
+  const pieces = useMemo(() => catalogue(cotes), [cotes])
+  const rails = totalVoie(inventaire, indexer(pieces))
+  const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
+
+  return (
+    <section className="page">
+      <h1>Mes rails</h1>
+      <p className="chapo">
+        {tout === 0
+          ? 'Dites-nous ce qu’il y a dans la caisse. Commencez par vos coffrets, puis corrigez pièce par pièce.'
+          : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}.`}
+      </p>
+
+      <h2>Ajouter un coffret</h2>
+      <ul className="coffrets">
+        {COFFRETS.map((c) => (
+          <li key={c.id}>
+            <button type="button" className="bouton" onClick={() => ajouter(c.contenu)}>
+              Ajouter {c.nom}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="note">
+        Ikea ne détaille pas le contenu de ses coffrets : ces quantités sont une estimation, à corriger en recomptant.
+      </p>
+
+      {avant && (
+        <p className="avis annulation" role="status">
+          La caisse vient de changer : {pluriel(tout, 'pièce')} maintenant.
+          <button type="button" className="bouton" onClick={annuler}>
+            Annuler ce changement
+          </button>
+        </p>
+      )}
+
+      <h2>Pièce par pièce</h2>
+      <ul className="pieces">
+        {pieces.map((p) => {
+          const q = inventaire[p.id] ?? 0
+          return (
+            <li key={p.id} className={q > 0 ? 'piece' : 'piece vide'}>
+              <Picto id={p.id} />
+              <span className="nom">
+                {p.nom}
+                {p.genre === 'droite' && <small>{Math.round((p.longueur ?? 0) / 10)} cm</small>}
+              </span>
+              <span className="compteur">
+                <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} disabled={q === 0} onClick={() => regler(p.id, q - 1)}>
+                  −
+                </button>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={999}
+                  aria-label={`Nombre de pièces : ${p.nom}`}
+                  value={q}
+                  onChange={(e) => regler(p.id, Number(e.target.value) || 0)}
+                />
+                <button type="button" aria-label={`Ajouter une pièce : ${p.nom}`} onClick={() => regler(p.id, q + 1)}>
+                  +
+                </button>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="actions">
+        <button type="button" className="bouton principal" disabled={rails === 0} onClick={() => aller('idees')}>
+          <Icone nom="loupe" />
+          Chercher des circuits
+        </button>
+        {tout > 0 && (
+          <button
+            type="button"
+            className="bouton discret"
+            onClick={viderInventaire}
+          >
+            Vider la caisse
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}

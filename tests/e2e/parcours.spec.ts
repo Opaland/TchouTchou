@@ -1,0 +1,271 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+/** Vrai si l'élément est réellement peint à l'écran, et non masqué ou rogné. */
+async function estPeint(cible: Locator): Promise<boolean> {
+  await cible.scrollIntoViewIfNeeded()
+  return cible.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const dessus = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * 0.35)
+    return r.width > 0 && r.height > 0 && dessus !== null && (el === dessus || el.contains(dessus))
+  })
+}
+
+/** Écart moyen de couleur entre la moitié gauche et la moitié droite de la vue 3D. */
+async function ecartEntreMoities(page: Page): Promise<number> {
+  const image = (await page.locator('canvas').screenshot()).toString('base64')
+  return page.evaluate(async (donnees) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${donnees}`
+    await img.decode()
+    const c = document.createElement('canvas')
+    c.width = img.width
+    c.height = img.height
+    const ctx = c.getContext('2d')!
+    ctx.drawImage(img, 0, 0)
+    const moitie = Math.floor(img.width / 2)
+    const g = ctx.getImageData(0, 0, moitie, img.height).data
+    const d = ctx.getImageData(moitie, 0, moitie, img.height).data
+    let somme = 0
+    for (let i = 0; i < g.length; i += 4) somme += Math.abs(g[i]! - d[i]!) + Math.abs(g[i + 1]! - d[i + 1]!) + Math.abs(g[i + 2]! - d[i + 2]!)
+    return somme / (g.length / 4)
+  }, image)
+}
+
+async function remplir(page: Page) {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+}
+
+test('de la caisse aux circuits, puis en relief et dans la locomotive', async ({ page }) => {
+  const erreurs: string[] = []
+  page.on('pageerror', (e) => erreurs.push(String(e)))
+  await remplir(page)
+
+  const idees = page.locator('.idee')
+  await expect(idees.nth(2)).toBeVisible()
+  expect(await idees.count()).toBeGreaterThanOrEqual(3)
+  const noms = await idees.locator('h2').allTextContents()
+  expect(new Set(noms).size).toBe(noms.length)
+
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Le huit' })).toBeVisible()
+  expect(await estPeint(page.getByRole('img', { name: 'Plan du circuit Le huit' }))).toBe(true)
+  await expect(page.getByLabel('Code couleur des hauteurs')).toContainText('Tout en haut, sur le pont')
+  await expect(page.getByRole('heading', { name: 'Les pièces à sortir' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'En relief' }).click()
+  const toile = page.locator('canvas')
+  await expect(toile).toHaveAttribute('data-vue', 'ensemble')
+  expect(await estPeint(toile)).toBe(true)
+  await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+  await expect(toile).toHaveAttribute('data-vue', 'locomotive')
+  expect(erreurs).toEqual([])
+})
+
+test('une caisse vide invite à la remplir', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Chercher des circuits' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Idées' }).click()
+  await expect(page.getByText('La caisse est vide')).toBeVisible()
+})
+
+test('trop peu de courbes : on explique pourquoi', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Ajouter une pièce : Droite longue' }).click()
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await expect(page.getByRole('status')).toContainText('pas assez de courbes')
+})
+
+test('la caisse et les favoris survivent à un rechargement', async ({ page }) => {
+  await remplir(page)
+  await page.locator('.idee').first().getByRole('button', { name: /^Garder le circuit/ }).click()
+  await page.reload()
+  await expect(page.getByLabel('Nombre de pièces : Grande courbe')).toHaveValue('16')
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(1)
+})
+
+test('des mesures absurdes sont refusées sans rien changer', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Réglages' }).click()
+  await page.getByLabel(/Droite longue/).fill('0')
+  await page.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
+  await expect(page.getByRole('status')).toContainText('Rien n’a été changé')
+  await page.reload()
+  await page.getByRole('button', { name: 'Réglages' }).click()
+  await expect(page.getByLabel(/Droite longue/)).toHaveValue('21,6')
+})
+
+test('des données enregistrées abîmées ne bloquent pas le démarrage', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tchoutchou-v1', '{"state":{"inventaire":"oups","cotes":null},"version":0}'))
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
+})
+
+test('le guide de montage avance pièce par pièce et relève ce qui manque', async ({ page }) => {
+  await remplir(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await expect(page.getByText('Pièce 1 sur 8')).toBeVisible()
+  await expect(page.locator('[data-etat="a-venir"]')).toHaveCount(7)
+  // Un petit doigt tape souvent deux fois : le second appui ne saute pas de pièce.
+  await page.getByRole('button', { name: 'Pièce posée' }).dblclick()
+  await expect(page.getByText('Pièce 2 sur 8')).toBeVisible()
+  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
+  await expect(page.getByText('Pièce 3 sur 8')).toBeVisible()
+  await expect(page.locator('[data-etat="pose"]')).toHaveCount(2)
+  await expect(page.locator('[data-fleche]')).toHaveCount(1)
+  for (let i = 0; i < 6; i++) {
+    await page.waitForTimeout(500)
+    await page.getByRole('button', { name: 'Pièce posée' }).click()
+  }
+  await expect(page.locator('[data-etat="absente"]')).toHaveCount(1)
+  await expect(page.getByRole('status')).toContainText('il manque 1 pièce')
+  await expect(page.getByRole('status')).toContainText('Grande courbe')
+  await page.getByRole('button', { name: 'Revenir d’une pièce' }).click()
+  await expect(page.getByText('Pièce 8 sur 8')).toBeVisible()
+})
+
+test('un lien partagé rouvre le même circuit sur un appareil vierge', async ({ page, browser }) => {
+  await remplir(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
+  await page.getByText('Envoyer ce circuit sur un autre appareil').click()
+  await expect(page.getByRole('img', { name: 'QR code du circuit' })).toBeVisible()
+  const fragment = await page.evaluate(() => document.querySelectorAll('.liste-pieces li').length)
+  expect(fragment).toBeGreaterThan(0)
+
+  const autre = await (await browser.newContext({ serviceWorkers: 'block' })).newPage()
+  await autre.goto('/#circuit=MLNDDCDDCDDLLLGGCGGCGG&nom=Le%20huit%20de%20Tom')
+  await expect(autre.getByRole('heading', { level: 1, name: 'Le huit de Tom' })).toBeVisible()
+  // Rien n'a été saisi sur cet appareil : on ne prétend pas qu'il manque des pièces.
+  await expect(autre.getByRole('heading', { name: 'Les pièces à sortir' })).toBeVisible()
+  await expect(autre.getByText('Il manque des pièces')).toHaveCount(0)
+  await expect(autre.getByText('ne se referme pas')).toHaveCount(0)
+  await autre.getByRole('button', { name: 'Retour aux circuits' }).click()
+  expect(new URL(autre.url()).hash).toBe('')
+})
+
+test('un lien abîmé ouvre simplement l’application', async ({ page }) => {
+  await page.goto('/#circuit=<script>alert(1)</script>')
+  await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
+})
+
+test('le mode casque affiche deux images et se quitte', async ({ page }) => {
+  const erreurs: string[] = []
+  page.on('pageerror', (e) => erreurs.push(String(e)))
+  await remplir(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+  await page.getByRole('button', { name: 'Mode casque' }).click()
+  await expect(page.locator('.scene')).toHaveAttribute('data-casque', 'true')
+  await page.waitForTimeout(300)
+  // L'image occupe tout l'écran, pas seulement son ancien cadre.
+  const cadre = await page.locator('canvas').boundingBox()
+  expect(cadre?.width).toBe(page.viewportSize()?.width)
+  expect(cadre?.height).toBe(page.viewportSize()?.height)
+  const double = await ecartEntreMoities(page)
+  await page.getByRole('button', { name: 'Quitter le mode casque' }).click()
+  await expect(page.locator('.scene')).toHaveAttribute('data-casque', 'false')
+  await page.waitForTimeout(300)
+  const simple = await ecartEntreMoities(page)
+  // En mode casque les deux moitiés de l'image se ressemblent ; en vue normale, non.
+  expect(double).toBeLessThan(simple * 0.7)
+  expect(erreurs).toEqual([])
+})
+
+test('sur iPhone, « Voir dans ma pièce » produit un modèle 3D du circuit', async ({ page }) => {
+  // On imite Safari, seul navigateur à annoncer rel="ar".
+  await page.addInitScript(() => {
+    const origine = DOMTokenList.prototype.supports
+    DOMTokenList.prototype.supports = function (jeton: string) {
+      return jeton === 'ar' ? true : origine.call(this, jeton)
+    }
+  })
+  await remplir(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
+  await page.getByRole('button', { name: 'En relief' }).click()
+  const telechargement = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Voir dans ma pièce' }).click()
+  const fichier = await telechargement
+  expect(fichier.suggestedFilename()).toBe('tchoutchou.usdz')
+  const chemin = await fichier.path()
+  const { statSync, readFileSync } = await import('node:fs')
+  expect(statSync(chemin).size).toBeGreaterThan(20_000)
+  // Un fichier USDZ est une archive zip : elle commence par « PK ».
+  expect(readFileSync(chemin).subarray(0, 2).toString()).toBe('PK')
+})
+
+test('sans caméra compatible, le bouton « Voir dans ma pièce » ne s’affiche pas', async ({ page }) => {
+  await remplir(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.getByRole('button', { name: 'En relief' }).click()
+  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Voir dans ma pièce' })).toHaveCount(0)
+  await expect(page.getByText('Glissez pour tourner autour.')).toBeVisible()
+})
+
+test('la place libre se tape chiffre par chiffre et limite les circuits', async ({ page }) => {
+  await remplir(page)
+  await expect(page.locator('.idee').nth(2)).toBeVisible()
+  await page.getByLabel('Largeur').pressSequentially('70')
+  await expect(page.getByLabel('Largeur')).toHaveValue('70')
+  await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+  await page.getByLabel('Longueur').pressSequentially('70')
+  await expect(page.getByText('Indiquez les deux mesures')).toHaveCount(0)
+  await expect(page.locator('.idee').first()).toBeVisible()
+  for (const texte of await page.locator('.idee .resume p:not(.niveau)').allTextContents()) {
+    const [l, p] = [...texte.matchAll(/(\d+) cm/g)].map((m) => Number(m[1]))
+    expect(Math.max(l!, p!)).toBeLessThanOrEqual(70)
+  }
+  await page.getByLabel('Largeur').fill('20')
+  await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+})
+
+test('un coffret ajouté par erreur, ou une caisse vidée, se rattrape', async ({ page }) => {
+  await page.goto('/')
+  const courbes = page.getByLabel('Nombre de pièces : Grande courbe')
+  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await expect(courbes).toHaveValue('32')
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(courbes).toHaveValue('16')
+  await page.getByRole('button', { name: 'Vider la caisse' }).click()
+  await expect(courbes).toHaveValue('0')
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(courbes).toHaveValue('16')
+})
+
+test('un circuit ouvert range le menu, et s’ouvre par le haut', async ({ page }) => {
+  await remplir(page)
+  await page.locator('.idee').last().scrollIntoViewIfNeeded()
+  await page.locator('.idee').last().locator('.apercu').click()
+  await expect(page.getByRole('navigation', { name: 'Menu principal' })).toHaveCount(0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+  // Les commandes du train sont réellement atteignables, pas recouvertes.
+  expect(await estPeint(page.getByRole('button', { name: 'Arrêter le train' }))).toBe(true)
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.getByRole('navigation', { name: 'Menu principal' })).toBeVisible()
+})
+
+test('à l’impression, le plan sort même depuis la vue en relief', async ({ page }) => {
+  await remplir(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
+  await page.getByRole('button', { name: 'En relief' }).click()
+  await expect(page.locator('canvas')).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.pour-impression .plan')).toBeVisible()
+  await expect(page.locator('canvas')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toBeHidden()
+})
+
+test('une mesure fausse est désignée par son nom', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Réglages' }).click()
+  await page.getByLabel(/Cercle de 8/).fill('5')
+  await page.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
+  await expect(page.getByRole('status')).toContainText('Cercle : la largeur doit être entre 20 et 90 cm')
+  await expect(page.getByLabel(/Cercle de 8/)).toHaveAttribute('aria-invalid', 'true')
+})

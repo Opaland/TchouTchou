@@ -1,0 +1,62 @@
+import { useEffect } from 'react'
+import { useMagasin, type Onglet } from './etat/magasin'
+import { Icone, type NomIcone } from './vues/Icone'
+import { Favoris } from './vues/Favoris'
+import { FicheCircuit } from './vues/FicheCircuit'
+import { Idees } from './vues/Idees'
+import { Inventaire } from './vues/Inventaire'
+import { Reglages } from './vues/Reglages'
+
+const ONGLETS: Array<{ id: Onglet; nom: string; couleur: string; icone: NomIcone }> = [
+  { id: 'rails', nom: 'Mes rails', couleur: '#d63a2f', icone: 'caisse' },
+  { id: 'idees', nom: 'Idées', couleur: '#2a5fb0', icone: 'idee' },
+  { id: 'favoris', nom: 'Mes circuits', couleur: '#f2b632', icone: 'coeur' },
+  { id: 'reglages', nom: 'Réglages', couleur: '#1f5f4a', icone: 'reglages' },
+]
+
+export function App() {
+  const { onglet, ouvert, aller } = useMagasin()
+  // Chaque écran s'ouvre par le haut, même si l'on vient du bas d'une liste.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    const ecran = ouvert ? ouvert.nom : ONGLETS.find((o) => o.id === onglet)?.nom
+    document.title = ecran ? `${ecran} · TchouTchou` : 'TchouTchou'
+  }, [onglet, ouvert])
+  return (
+    <div className={ouvert ? 'appli circuit-ouvert' : 'appli'}>
+      <main>
+        {ouvert ? (
+          <FicheCircuit key={ouvert.id} circuit={ouvert} />
+        ) : onglet === 'rails' ? (
+          <Inventaire />
+        ) : onglet === 'idees' ? (
+          <Idees />
+        ) : onglet === 'favoris' ? (
+          <Favoris />
+        ) : (
+          <Reglages />
+        )}
+      </main>
+      {/*
+        Le menu est un petit train : chaque onglet est un wagon. Il se range
+        quand un circuit est ouvert : il recouvrait les commandes du train, et un
+        doigt qui le frôlait faisait perdre le montage en cours.
+      */}
+      {!ouvert && <nav className="train" aria-label="Menu principal">
+        {ONGLETS.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            className="wagon"
+            style={{ '--teinte': o.couleur } as React.CSSProperties}
+            aria-current={onglet === o.id ? 'page' : undefined}
+            onClick={() => aller(o.id)}
+          >
+            <Icone nom={o.icone} />
+            {o.nom}
+          </button>
+        ))}
+      </nav>}
+    </div>
+  )
+}

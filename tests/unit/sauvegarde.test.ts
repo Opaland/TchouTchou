@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest'
+import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes } from '../../src/domaine/calibrage'
+import { COTES_DEFAUT } from '../../src/domaine/pieces'
+import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
+
+describe('calibrage', () => {
+  it('déduit le rayon du diamètre du cercle', () => {
+    const c = cotesDepuisMesures({ droiteLongue: 200, droiteCourte: 100, diametreCercle: 440 })
+    expect(c).toMatchObject({ droiteLongue: 200, droiteCourte: 100, rayon: 200, rampe: 200 })
+  })
+  it('retrouve les mesures à partir des cotes', () => {
+    expect(cotesDepuisMesures(mesuresDepuisCotes(COTES_DEFAUT))).toEqual(COTES_DEFAUT)
+  })
+  it('refuse les mesures invraisemblables', () => {
+    const bon = { droiteLongue: 216, droiteCourte: 144, diametreCercle: 404 }
+    expect(cotesDepuisMesures({ ...bon, droiteLongue: 0 })).toBeNull()
+    expect(cotesDepuisMesures({ ...bon, droiteCourte: -5 })).toBeNull()
+    expect(cotesDepuisMesures({ ...bon, diametreCercle: Number.NaN })).toBeNull()
+    expect(cotesDepuisMesures({ ...bon, droiteCourte: 300 })).toBeNull()
+    expect(cotesDepuisMesures({ ...bon, diametreCercle: Infinity })).toBeNull()
+  })
+})
+
+describe('message de mesure fausse', () => {
+  const bon = { droiteLongue: 216, droiteCourte: 144, diametreCercle: 404 }
+  it('désigne le champ fautif', () => {
+    expect(erreurMesures(bon)).toBeNull()
+    expect(erreurMesures({ ...bon, droiteLongue: Number.NaN })?.champ).toBe('droiteLongue')
+    expect(erreurMesures({ ...bon, droiteCourte: 300 })?.texte).toContain('plus petite')
+    expect(erreurMesures({ ...bon, diametreCercle: 50 })?.champ).toBe('diametreCercle')
+  })
+  it('refuse exactement ce que le calcul des cotes refuse', () => {
+    for (const m of [bon, { ...bon, droiteLongue: 0 }, { ...bon, droiteCourte: -5 }, { ...bon, diametreCercle: 190 }, { ...bon, diametreCercle: 2000 }]) {
+      expect(erreurMesures(m) === null, JSON.stringify(m)).toBe(cotesDepuisMesures(m) !== null)
+    }
+  })
+})
+
+describe('données enregistrées', () => {
+  it('repart des valeurs par défaut quand tout est abîmé', () => {
+    for (const brut of [null, undefined, 'x', 3, [], { inventaire: 'oups', cotes: { rayon: -1 }, favoris: 4, espace: [] }]) {
+      expect(assainir(brut)).toEqual(DONNEES_DEFAUT)
+    }
+  })
+  it('garde ce qui est sain et écarte le reste', () => {
+    const d = assainir({
+      inventaire: { 'courbe-grande': 8.7, rampe: -2, pilier: 'deux', 'droite-longue': 1e9 },
+      cotes: { ...COTES_DEFAUT, rayon: 190 },
+      favoris: [
+        { circuit: { id: 'a', nom: 'Bon', elements: [{ piece: 'courbe-grande', sens: 1 }, { piece: 'droite-longue', sens: 7 }] }, ajoute: 5 },
+        { circuit: { id: 'b', nom: 'Cassé', elements: [{ sens: 1 }] } },
+        'n’importe quoi',
+      ],
+      espace: { largeur: 2000, profondeur: 1500 },
+    })
+    expect(d.inventaire).toEqual({ 'courbe-grande': 8, 'droite-longue': 999 })
+    expect(d.cotes.rayon).toBe(190)
+    expect(d.favoris).toHaveLength(1)
+    expect(d.favoris[0]?.circuit.elements).toEqual([{ piece: 'courbe-grande', sens: 1 }, { piece: 'droite-longue' }])
+    expect(d.espace).toEqual({ largeur: 2000, profondeur: 1500 })
+  })
+})
+
+import { consigne } from '../../src/domaine/montage'
+import { depuisFragment, encoder, versFragment } from '../../src/domaine/partage'
+import { catalogue, indexer } from '../../src/domaine/pieces'
+import type { Circuit } from '../../src/domaine/circuit'
+
+const pont: Circuit = {
+  id: 'x',
+  nom: 'Le pont d’Élise & Tom',
+  elements: [
+    { piece: 'rampe', sens: 1 }, { piece: 'droite-longue' }, { piece: 'rampe', sens: -1 },
+    { piece: 'courbe-grande', sens: -1 }, { piece: 'courbe-petite', sens: 1 }, { piece: 'droite-courte' },
+  ],
+}
+
+describe('partage', () => {
+  it('retrouve le circuit et son nom à partir du lien', () => {
+    expect(encoder(pont)).toBe('MLNDgC')
+    const lu = depuisFragment(versFragment(pont))
+    expect(lu?.elements).toEqual(pont.elements)
+    expect(lu?.nom).toBe(pont.nom)
+  })
+  it('refuse un lien qui ne décrit pas un circuit', () => {
+    for (const f of ['', '#', '#circuit=', '#circuit=GGX', '#autre=GG', `#circuit=${'G'.repeat(401)}`]) {
+      expect(depuisFragment(f), f).toBeNull()
+    }
+  })
+  it('donne un nom par défaut et borne sa longueur', () => {
+    expect(depuisFragment('#circuit=GG')?.nom).toBe('Circuit partagé')
+    expect(depuisFragment(`#circuit=GG&nom=${'a'.repeat(200)}`)?.nom).toHaveLength(60)
+  })
+})
+
+describe('guide de montage', () => {
+  const cat = indexer(catalogue(COTES_DEFAUT))
+  it('décrit chaque pièce à poser', () => {
+    expect(consigne(pont, cat, 0)).toContain('monte')
+    expect(consigne(pont, cat, 1)).toContain('pilier')
+    expect(consigne(pont, cat, 2)).toContain('descend')
+    expect(consigne(pont, cat, 3)).toContain('droite')
+    expect(consigne(pont, cat, 4)).toContain('gauche')
+    expect(consigne(pont, cat, 5)).toContain('tout droit')
+    expect(consigne(pont, cat, 99)).toBe('')
+  })
+})
