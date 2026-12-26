@@ -14,6 +14,8 @@ commits, issues, PR.
 - **Audit multi-persona à chaque étape**, avant la PR : voir ci-dessous.
 - **Chaque PR met à jour `CHANGELOG.md`**, section « Non publié », en phrases
   qu'un parent comprend. Une mise en ligne date la section et lui donne un numéro.
+- La feuille de route est `docs/LOTS.md` : cent petits lots, chacun visible à
+  l'écran. Une PR qui livre un lot y passe sa ligne à ✅.
 - Conception dans `docs/superpowers/specs/`, plans dans `docs/superpowers/plans/`.
 
 ## Audit multi-persona
@@ -23,6 +25,10 @@ commits, issues, PR.
 1. `parcours` pour chaque persona de `docs/PERSONAS.md` que le lot concerne :
    elle mène sa tâche sur l'application construite, configurée comme elle.
 2. `ines` : avis de designer sur ce qui est peint, mesures à l'appui.
+   Selon ce que le lot touche, quatre regards de métier s'y ajoutent :
+   `zoe` (directrice artistique jeunesse), `armand` (directeur artistique,
+   écrans d'adulte et impression), `lou` (expérience des enfants), `victor`
+   (interface et accessibilité pour les adultes).
 3. `relecteur-adverse` : ce que le diff a cassé.
 4. `verificateur-de-tests` sur les tests ajoutés.
 
