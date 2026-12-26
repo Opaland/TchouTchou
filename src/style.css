@@ -603,3 +603,17 @@ main:has(.atelier) { padding-bottom: 0; }
   .pose .cadre-piece { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .barre-bas { display: none; }
 }
+
+/* Le petit train du plan, et le bouton rond qui l'arrête ou le relance. */
+.plan-anime { position: relative; height: 100%; }
+.bouton-train {
+  position: absolute; top: 0.5rem; right: 0.5rem; width: 3rem; height: 3rem; border-radius: 50%;
+  display: grid; place-items: center; border: 2px solid var(--vert); background: var(--blanc); color: var(--vert);
+}
+.bouton-train .icone { width: 1.5rem; height: 1.5rem; }
+.idee.vedette { grid-column: 1 / -1; }
+.idee.vedette .apercu .plan { height: min(34dvh, 17rem); }
+.idee .voir-rouler { margin: 0.7rem 0.9rem 0.2rem; justify-self: start; }
+@media print {
+  .train-plan, .bouton-train { display: none !important; }
+}

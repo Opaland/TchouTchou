@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo, type ReactNode } from 'react'
 import { avancerPartiel, emprise, ORIGINE, tracer, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
 import { NIVEAUX, niveaux } from '../domaine/relief'
+import { useTrainPlan } from './TrainPlan'
 import { typo } from './typo'
 
 interface Props {
@@ -21,6 +22,8 @@ interface Props {
    * pièce ne remplisse pas tout l'écran, et entoure l'endroit `ici` où ça se chevauche.
    */
   atelier?: { ici?: { x: number; y: number } }
+  /** Un petit train fait le tour du circuit ; `roule` faux, il attend sur la voie. */
+  train?: { roule: boolean }
 }
 
 /** Demi-côté du cadre minimal de l'atelier, en millimètres. */
@@ -42,7 +45,25 @@ function ligne(depart: Pose, e: Element, cat: Catalogue, de: number, a: number, 
 }
 
 /** Plan vu de dessus : rails colorés par hauteur, ombre portée sous les ponts. */
-export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier }: Props) {
+export function Plan2D(props: Props) {
+  // Le train a son propre rythme d'images : il vit dans un composant à part, pour que les rails ne soient pas redessinés avec lui.
+  return props.train ? <PlanAvecTrain {...props} train={props.train} /> : <Dessin {...props} />
+}
+
+function PlanAvecTrain(props: Props & { train: { roule: boolean } }) {
+  const largeur = largeurDessinee(props.circuit, props.cat, props.largeur, props.vignette)
+  const couches = useTrainPlan(props.circuit, props.cat, largeur, props.train.roule)
+  return <Dessin {...props} couches={couches} />
+}
+
+/** Sur une vignette, la voie ne descend jamais sous un centième du dessin. */
+function largeurDessinee(circuit: Circuit, cat: Catalogue, largeurVoie: number, vignette?: boolean): number {
+  if (!vignette) return largeurVoie
+  const e = emprise(circuit, cat, largeurVoie)
+  return Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70)
+}
+
+function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, couches }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
   const dessin = useMemo(() => {
     const { poses } = tracer(circuit, cat)
     const niv = niveaux(circuit, cat)
@@ -54,8 +75,9 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
   }, [circuit, cat, largeurVoie])
 
   const { e, pieces, piliers, poses } = dessin
-  // Sur une vignette, la voie ne descend jamais sous un centième du dessin.
   const largeur = vignette ? Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70) : largeurVoie
+  // Le train au sol se glisse après la dernière pièce posée au sol : les rampes et les ponts passent par-dessus lui.
+  const dernierAuSol = pieces.reduce((dernier, p, i) => (p.ordre === 0 ? i : dernier), -1)
   const marge = 36
   const courante = etape !== undefined ? circuit.elements[etape] : undefined
   const depart = etape !== undefined ? poses[etape] : undefined
@@ -86,39 +108,43 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
         const n = NIVEAUX[niveau]
         const aVenir = etape !== undefined && rang > etape
         return (
-          <g key={i} fill="none" opacity={aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
-            {rang === etape && <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 22} strokeLinecap="round" />}
-            {absentes?.includes(rang) && (
-              <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 26} strokeDasharray="18 14" data-etat="absente" />
-            )}
-            {niveau !== 'sol' && (
-              <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#0d3b2a" strokeOpacity={0.3} strokeWidth={largeur + 4} transform="translate(14 14)" />
-            )}
-            <path d={ligne(depart, el, cat, 0, 1, 0)} stroke={n.bord} strokeWidth={largeur + 5} />
-            <path d={ligne(depart, el, cat, 0.015, 0.985, 0)} stroke={n.couleur} strokeWidth={largeur} />
-            <path d={ligne(depart, el, cat, 0.015, 0.985, largeur * 0.25)} stroke={n.bord} strokeOpacity={0.55} strokeWidth={largeur * 0.12} />
-            <path d={ligne(depart, el, cat, 0.015, 0.985, -largeur * 0.25)} stroke={n.bord} strokeOpacity={0.55} strokeWidth={largeur * 0.12} />
-            {niveau === 'haut' && <path d={ligne(depart, el, cat, 0.06, 0.94, 0)} stroke="#fff" strokeWidth={largeur * 0.16} strokeDasharray="26 16" />}
-            {niveau === 'pente' &&
-              [0.25, 0.5, 0.75].map((t) => {
-                // Chevrons pointés vers le haut de la rampe.
-                const p = avancerPartiel(depart, el, cat, t)
-                const versLeHaut = (el.sens ?? 1) === 1 ? 0 : 180
-                return (
-                  <path
-                    key={t}
-                    d="M-9 -13L9 0L-9 13"
-                    stroke="#fff"
-                    strokeWidth={6}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    transform={`translate(${p.x} ${-p.y}) rotate(${-p.cap + versLeHaut})`}
-                  />
-                )
-              })}
-          </g>
+          <Fragment key={i}>
+            <g fill="none" opacity={aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
+              {rang === etape && <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 22} strokeLinecap="round" />}
+              {absentes?.includes(rang) && (
+                <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 26} strokeDasharray="18 14" data-etat="absente" />
+              )}
+              {niveau !== 'sol' && (
+                <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#0d3b2a" strokeOpacity={0.3} strokeWidth={largeur + 4} transform="translate(14 14)" />
+              )}
+              <path d={ligne(depart, el, cat, 0, 1, 0)} stroke={n.bord} strokeWidth={largeur + 5} />
+              <path d={ligne(depart, el, cat, 0.015, 0.985, 0)} stroke={n.couleur} strokeWidth={largeur} />
+              <path d={ligne(depart, el, cat, 0.015, 0.985, largeur * 0.25)} stroke={n.bord} strokeOpacity={0.55} strokeWidth={largeur * 0.12} />
+              <path d={ligne(depart, el, cat, 0.015, 0.985, -largeur * 0.25)} stroke={n.bord} strokeOpacity={0.55} strokeWidth={largeur * 0.12} />
+              {niveau === 'haut' && <path d={ligne(depart, el, cat, 0.06, 0.94, 0)} stroke="#fff" strokeWidth={largeur * 0.16} strokeDasharray="26 16" />}
+              {niveau === 'pente' &&
+                [0.25, 0.5, 0.75].map((t) => {
+                  // Chevrons pointés vers le haut de la rampe.
+                  const p = avancerPartiel(depart, el, cat, t)
+                  const versLeHaut = (el.sens ?? 1) === 1 ? 0 : 180
+                  return (
+                    <path
+                      key={t}
+                      d="M-9 -13L9 0L-9 13"
+                      stroke="#fff"
+                      strokeWidth={6}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      transform={`translate(${p.x} ${-p.y}) rotate(${-p.cap + versLeHaut})`}
+                    />
+                  )
+                })}
+            </g>
+            {i === dernierAuSol && couches?.bas}
+          </Fragment>
         )
       })}
+      {dernierAuSol < 0 && couches?.bas}
       {atelier && (
         // Le départ : un rond blanc et son drapeau, là où la boucle doit revenir.
         <g data-depart transform={`scale(${grossi.toFixed(2)})`}>
@@ -147,6 +173,7 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
       {piliers.map((p, i) => (
         <circle key={`p${i}`} cx={p.x} cy={-p.y} r={largeur * 0.22} fill="#2a5fb0" stroke="#fff" strokeWidth={3} />
       ))}
+      {couches?.haut}
     </svg>
   )
 }

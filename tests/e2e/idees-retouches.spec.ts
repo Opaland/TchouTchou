@@ -1,3 +1,4 @@
+import { arriver } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 /** Ce que les quatre relectures du lot « Idées variées » ont trouvé : chaque parcours a été vu rouge sans sa correction. */
@@ -8,9 +9,13 @@ const COFFRET_50 = { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 
 const CAISSE_480 = { 'courbe-grande': 160, 'courbe-petite': 100, 'droite-longue': 100, 'droite-courte': 100, rampe: 20, pilier: 20 }
 
 async function semer(page: Page, state: Record<string, unknown>) {
+  // Les données sont là avant le premier chargement : l'application s'ouvre sur les idées de cette caisse, une seule recherche est lancée.
+  await page.addInitScript((s) => {
+    if (sessionStorage.getItem('deja')) return
+    sessionStorage.setItem('deja', '1')
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 }))
+  }, state)
   await page.goto('/')
-  await page.evaluate((s) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 })), state)
-  await page.reload()
 }
 
 async function idees(page: Page) {
@@ -321,7 +326,7 @@ test('les idées ouvrent par le grand circuit, et le même dessin a le même tra
   expect(rails[0]).toBeGreaterThan(240)
   /** Épaisseur de la voie à l'écran, en pixels. */
   const trait = (carte: Locator) =>
-    carte.locator('svg').evaluate((svg: SVGSVGElement) => {
+    carte.locator('svg.plan').evaluate((svg: SVGSVGElement) => {
       const voie = [...svg.querySelectorAll<SVGGeometryElement>('path, line, polyline')].reduce((a, b) => (parseFloat(getComputedStyle(a).strokeWidth) >= parseFloat(getComputedStyle(b).strokeWidth) ? a : b))
       return parseFloat(getComputedStyle(voie).strokeWidth) * (svg.getBoundingClientRect().width / svg.viewBox.baseVal.width)
     })
@@ -329,10 +334,14 @@ test('les idées ouvrent par le grand circuit, et le même dessin a le même tra
   const dansLesIdees = await trait(grande)
   // Un circuit de 4 m sur une vignette : la voie reste un trait qu'on voit.
   expect(dansLesIdees).toBeGreaterThan(2.5)
-  await grande.getByRole('button', { name: /^Garder le circuit/ }).click()
+  // La première carte est en vedette, plus grande que les autres : le témoin est la suivante, de la même taille dans les deux écrans.
+  const temoin = page.locator('.idee').nth(1)
+  const traitTemoin = await trait(temoin)
+  expect(traitTemoin).toBeGreaterThan(2.5)
+  await temoin.getByRole('button', { name: /^Garder le circuit/ }).click()
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(1)
-  expect(await trait(page.locator('.idee').first())).toBeCloseTo(dansLesIdees, 1)
+  expect(await trait(page.locator('.idee').first())).toBeCloseTo(traitTemoin, 1)
 })
 
 test('les espaces du français tiennent : pas de « ! », de « cm » ni de guillemet seul en bout de ligne', async ({ page }) => {
@@ -502,7 +511,7 @@ test('sans animation, la fête est là, posée', async ({ page }) => {
 test('dans le menu, le nom d’un wagon ne touche pas ses roues, même sur deux lignes', async ({ page }) => {
   for (const largeur of [390, 820, 1280]) {
     await page.setViewportSize({ width: largeur, height: 844 })
-    await page.goto('/')
+    await arriver(page)
     for (const onglet of ['Mes rails', 'Mes circuits']) {
       await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: onglet, exact: true }).click()
       const ecarts = await page.locator('.wagon').evaluateAll((wagons) =>

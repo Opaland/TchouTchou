@@ -25,6 +25,23 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Le train d'abord.** L'application s'ouvre sur les idées de circuits, plus
+  sur le formulaire de la caisse. Le premier circuit est en grand : un petit
+  train, aux couleurs de la locomotive choisie, en fait le tour sur le plan,
+  et le bouton « Voir le train rouler » ouvre tout de suite la vue en relief.
+  Un bouton rond arrête le petit train et le relance ; si l'appareil est réglé
+  pour limiter les animations, il attend qu'on le lance.
+- **Caisse vide : des circuits quand même.** Tant qu'aucun rail n'est saisi,
+  les idées sont faites pour un coffret Lillabo de 45 pièces, et l'écran le
+  dit, avec le bouton « Remplir ma caisse ». Ces circuits d'essai ne comptent
+  pas comme « déjà vus » quand la vraie caisse arrive, et leur fiche ne dit pas
+  qu'il « manque des pièces » dans une caisse qu'on n'a pas encore remplie.
+- Sur la fiche d'un circuit, le plan a lui aussi son petit train. Il passe
+  sous les ponts quand il roule au sol et dessus quand il y est monté. Il ne
+  sort pas à l'impression et laisse le guide de montage tranquille.
+- « Dessiner ma pièce » se trouve maintenant après les idées, là où l'on se
+  demande si elles tiennent chez soi. Une fois la pièce dessinée, son rappel
+  reste en tête de l'écran.
 - **« On l’a monté ! »** : un gros bouton sur chaque circuit, et à la fin du
   guide de montage (même s'il manquait une pièce), pour dire qu'on l'a monté
   pour de vrai. Pour fêter ça, un drapeau se plante, un train de trois voitures
@@ -523,6 +540,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 ### Le moteur
 
 #### Nouveautés
+
+- Le chemin du petit train sur le plan : pour chaque distance parcourue, où
+  il se trouve, vers où il regarde, sur quelle pièce il roule et s'il est
+  monté sur un pont (`src/domaine/trajet.ts`).
 
 - Les règles du son : la vitesse de lecture du moteur et le rythme de la
   vapeur selon la vitesse du train, et le raccord d'une boucle (la fin fondue
