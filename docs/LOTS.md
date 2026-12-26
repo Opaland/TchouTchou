@@ -1,4 +1,4 @@
-# Les cent lots de TchouTchou
+# Les lots de TchouTchou
 
 Chaque lot est une petite mise en ligne : une branche, un audit multi-persona,
 une PR, une ligne dans `CHANGELOG.md`. Chacun apporte **une chose qui se voit**
@@ -6,6 +6,13 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
+
+Il y a 187 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
+avant d'être lancées : les plus utiles dans les sections 11 à 16, les
+suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
+puis les plus simples d'abord. Une idée de la veille qui prolonge un lot
+d'origine y a simplement ajouté son issue.
 
 État : ✅ en ligne · 🔨 en cours · ⬜ à faire.
 
@@ -78,7 +85,7 @@ autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 | 43 | « Encore 23 cm pour fermer la boucle » | 5 | 🔨 |
 | 44 | « Finir tout seul » : l'application ferme la boucle | 5 | 🔨 |
 | 45 | Modifier un circuit proposé | 5 | 🔨 |
-| 46 | « Boucher le trou » : les rails qui manquent pour fermer | 5 | ⬜ |
+| 46 | « Boucher le trou » : les rails qui manquent pour fermer | 5, 64 | ⬜ |
 | 47 | Faire glisser les rails avec le doigt | — | ⬜ |
 | 48 | Annuler et refaire autant qu'on veut | — | ⬜ |
 | 49 | Poser les décors de la caisse : tunnel, gare, arbres | 11 | ⬜ |
@@ -135,7 +142,7 @@ autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 |---|---|---|---|
 | 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ⬜ |
 | 82 | Des médailles à collectionner | 16 | ⬜ |
-| 83 | La planche de tous les circuits de son coffret, à cocher | 16 | ⬜ |
+| 83 | La planche de tous les circuits de son coffret, à cocher | 16, 118 | ⬜ |
 | 84 | Des passagers qui montent en gare | — | ⬜ |
 | 85 | Des marchandises à livrer de gare en gare | — | ⬜ |
 | 86 | Deux trains sur le même circuit | — | ⬜ |
@@ -158,6 +165,143 @@ autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 | 98 | Envoyer toute sa collection de circuits d'un coup | — | ⬜ |
 | 99 | L'application en anglais et en néerlandais | — | ⬜ |
 | 100 | La visite guidée : découvrir tout TchouTchou en deux minutes | — | ⬜ |
+
+## 11. Monter sans se fâcher (lots 101 à 107)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 101 | L'écran reste allumé pendant tout le montage | 36 | ⬜ |
+| 102 | « Je ne l'ai pas » : l'application propose l'échange exact avec ce qui reste dans la caisse | 37 | ⬜ |
+| 103 | Des étiquettes en images à imprimer et à coller sur les bacs de rails | 52 | ⬜ |
+| 104 | Quatre portiques numérotés à imprimer, à plier et à poser sur le vrai circuit | 53 | ⬜ |
+| 105 | Le coin des parents : trois phrases à dire pendant le montage | 57 | ⬜ |
+| 106 | « Prépare ton plateau » : sortir juste les pièces du circuit, puis le refaire d'après sa seule silhouette | 63 | ⬜ |
+| 107 | « Transforme-le » : un autre circuit en ne déplaçant que quelques rails | 82 | ⬜ |
+
+## 12. Au calme, en confiance (lots 108 à 117)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 108 | La fin de séance en douceur : le train rentre au dépôt et la lumière baisse | 38 | ⬜ |
+| 109 | Chaque pièce dit son nom quand on la touche | 42 | ⬜ |
+| 110 | « Jeu tranquille » : un interrupteur qui cache médailles, défis et compteurs | 43 | ⬜ |
+| 111 | L'écran « Calme » : régler à part les sons, la fumée et les secousses | 44 | ⬜ |
+| 112 | La « vue douce » depuis la locomotive, pour ne pas avoir mal au cœur | 45 | ⬜ |
+| 113 | Quitter ou tout effacer demande deux gestes | 46 | ⬜ |
+| 114 | Une porte pour les grands devant les réglages et les liens qui sortent | 47 | ⬜ |
+| 115 | « Revenir à hier », et sa caisse gardée dans un fichier | 51 | ⬜ |
+| 116 | Chaque type de rail a son motif et son symbole, lisibles sans la couleur | 62 | ⬜ |
+| 117 | Tout ce qui se glisse se fait aussi en tapant, et aucun bouton au ras du bord de l'écran | 71 | ⬜ |
+
+## 13. Aux commandes du train (lots 118 à 126)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 118 | Une mini-carte montre où roule le train | 39 | ⬜ |
+| 119 | Un compteur de tours, qui tinte à chaque passage devant la gare | 41 | ⬜ |
+| 120 | La conduite en relais : « À Léa ! », la manette change de main à la gare | 55 | ⬜ |
+| 121 | Appuyer devant le train pour avancer, derrière pour reculer | 58 | ⬜ |
+| 122 | « Va à la gare » : on touche une gare, le train y va tout seul | 59 | ⬜ |
+| 123 | Sa propre voix pour le sifflet et l'annonce en gare | 68 | ⬜ |
+| 124 | Des décors qui répondent au doigt : la vache meugle, le moulin accélère | 69 | ⬜ |
+| 125 | Des clochettes le long de la voie : le train joue une mélodie en passant | 79 | ⬜ |
+| 126 | Les aiguillages en roulant : une flèche montre la voie, un toucher la change | 80 | ⬜ |
+
+## 14. La caisse sans mauvaise surprise (lots 127 à 133)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 127 | « Deux tenons face à face : retourne cette pièce » : l'application le voit avant lui | 40 | ⬜ |
+| 128 | Sur chaque circuit : « j'ai, il prend, il reste », rail par rail | 48 | ⬜ |
+| 129 | L'essai d'emboîtement entre deux marques, que l'application retient | 65 | ⬜ |
+| 130 | Les petits rails à deux tenons ou à deux trous, et « la pièce qui débloque ce circuit » | 73 | ⬜ |
+| 131 | Le bilan de la caisse : ce qu'il a en trop, ce qui le bloque | 78 | ⬜ |
+| 132 | « Quelle est cette pièce ? » : une mesure à la règle ou un gabarit à imprimer | 81 | ⬜ |
+| 133 | Compter les rails en direct à la caméra, sans clé et sans envoyer de photo | 83 | ⬜ |
+
+## 15. Des circuits sur mesure (lots 134 à 142)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 134 | La fiche du circuit : longueur de voie, durée du tour et trois notes | 49 | ⬜ |
+| 135 | Le bouton « Miroir » : le même circuit, retourné | 50 | ⬜ |
+| 136 | Des surfaces toutes prêtes dans Ma pièce : table de train, table de jeu, et la zone à portée de bras | 61 | ⬜ |
+| 137 | Les joints qui forcent, montrés sur le plan : « tire un peu ici » | 66 | ⬜ |
+| 138 | « Remplace ce rail par… » : un pont, deux courts, un aiguillage | 67 | ⬜ |
+| 139 | « J'ai une locomotive à piles » : des circuits dont elle arrive à monter les côtes | 72 | ⬜ |
+| 140 | Une étagère de morceaux tout prêts : voie de garage, évitement, et les siens | 76 | ⬜ |
+| 141 | « Petite surface » : des circuits serrés qui tiennent sur une table | 77 | ⬜ |
+| 142 | Des circuits avec voie de garage, évitement ou boucle pour faire demi-tour | 84 | ⬜ |
+
+## 16. Apprendre en jouant, sur le tapis (lots 143 à 148)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 143 | Le circuit en coloriage à imprimer | 54 | ⬜ |
+| 144 | Un cadran montre de combien le train a tourné : huit courbes font un rond | 56 | ⬜ |
+| 145 | Des gares numérotées et une fiche horaire en images à imprimer | 60 | ⬜ |
+| 146 | Le casse-tête « rails comptés » : finir un circuit à trous | 70 | ⬜ |
+| 147 | « Donne-moi une mission » : une fiche illustrée à jouer avec le vrai train | 74 | ⬜ |
+| 148 | Des cartes d'action à poser le long des rails : arrêt, sifflet, demi-tour | 75 | ⬜ |
+
+## 17. L'atelier va plus loin (lots 149 à 157)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 149 | Jeter un rail hors du tapis pour l'enlever ; tourner un décor d'un toucher | 90 | ⬜ |
+| 150 | « Vérifier mon circuit » : les soucis montrés un par un, avec ce qu'il faut faire | 96 | ⬜ |
+| 151 | « Mon train passe-t-il ? » : le nombre de wagons et la hauteur sous le pont | 97 | ⬜ |
+| 152 | Le miroir dans l'atelier : ce qu'il change d'un côté change de l'autre | 99 | ⬜ |
+| 153 | Des lignes « aller-retour » entre deux butoirs, à côté des boucles | 101 | ⬜ |
+| 154 | « Que faire de mes rails en Y ? » : des idées de circuits qui les emploient | 102 | ⬜ |
+| 155 | Les pièces qui se retournent et celles qui ne se retournent pas : plus jamais un aiguillage gauche de trop | 104 | ⬜ |
+| 156 | Sous le plan, le circuit déroulé vu de côté : rampes, ponts, piles et hauteurs | 105 | ⬜ |
+| 157 | Avant de lâcher le rail, une bulle dit « ça ferme » ou « il manque 12 cm » | 106 | ⬜ |
+
+## 18. Toute la caisse, à garder et à partager (lots 158 à 167)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 158 | La recette du circuit en texte, à copier et à recoller | 92 | ⬜ |
+| 159 | « Signaler un souci » : un message tout prêt, avec le circuit joint | 93 | ⬜ |
+| 160 | « Mes marques vont-elles ensemble ? » : une réponse par paire de marques | 94 | ⬜ |
+| 161 | La caisse par lots de rails : la marque, d'où ils viennent, et la liste pour rendre ceux qu'on a prêtés | 95 | ⬜ |
+| 162 | « Mon rail à moi » : ajouter une pièce qui n'est pas dans la liste | 98 | ⬜ |
+| 163 | Le pont compté en entier, à sa vraie longueur : deux rampes, un tablier, des piles | 103 | ⬜ |
+| 164 | « Passe ta caisse » : des QR codes qui défilent d'un appareil à l'autre, sans réseau | 115 | ⬜ |
+| 165 | Les circuits des autres familles : une galerie relue avant d'être montrée | 116 | ⬜ |
+| 166 | Avant d'acheter : ce qu'un coffret ou un lot d'occasion apporterait | 119 | ⬜ |
+| 167 | Les rails à deux voies et les croisements en biais | 124 | ⬜ |
+
+## 19. Encore plus de jeux (lots 168 à 177)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 168 | « Jusqu'où va ton circuit ? » : deviner, puis mesurer pour de vrai | 85 | ⬜ |
+| 169 | Des étoiles par circuit : « monté sans retirer un rail », « monté sans aide » | 91 | ⬜ |
+| 170 | Une file de flèches « tout droit, tourne » que le train suit aux aiguillages | 100 | ⬜ |
+| 171 | La pioche : construire avec les rails qui sortent un par un | 107 | ⬜ |
+| 172 | La chasse au bug : trouver la pièce qui empêche de fermer | 108 | ⬜ |
+| 173 | Le train fantôme de son tour d'avant, qui roule à côté du sien | 109 | ⬜ |
+| 174 | Le mode « Catastrophe » : trop vite dans la courbe, le train déraille | 117 | ⬜ |
+| 175 | Des demandes en images : « la vache attend le colis rouge » | 121 | ⬜ |
+| 176 | Deux conducteurs sur la même tablette, chacun sa moitié d'écran | 122 | ⬜ |
+| 177 | Le circuit en forme de son initiale | 123 | ⬜ |
+
+## 20. Mon décor, ma maison, mes habitudes (lots 178 à 187)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 178 | Un déroulé toujours pareil : sortir, construire, rouler, ranger | 86 | ⬜ |
+| 179 | Le montage à tour de rôle : Conducteur, Navigateur, Chasseur d'erreurs | 87 | ⬜ |
+| 180 | La lecture confortable : fond crème, lettres et lignes plus espacées | 88 | ⬜ |
+| 181 | Des surprises cachées dans le paysage | 89 | ⬜ |
+| 182 | Taille figurine : se tenir à côté de la voie et regarder passer le train | 110 | ⬜ |
+| 183 | Peindre le sol d'un seul trait : rivière, neige, herbe, clôture | 111 | ⬜ |
+| 184 | Rivière, lac et route à imprimer et à poser sous les vrais rails | 112 | ⬜ |
+| 185 | Le mode maquette : le circuit en petit, posé sur la table | 113 | ⬜ |
+| 186 | Sur Android : mesurer la place libre en touchant quatre coins du sol | 114 | ⬜ |
+| 187 | Un circuit « à l'épreuve du petit frère », et le bouton « Répare » | 120 | ⬜ |
 
 ## Déjà en ligne
 

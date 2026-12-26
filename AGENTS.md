@@ -17,7 +17,7 @@ commits, issues, PR.
   (`src/domaine`), et dans chacune quatre rubriques : Nouveautés,
   Préparations, Corrections, Préparations techniques (définies en tête du
   journal). Une mise en ligne date la section et lui donne un numéro.
-- La feuille de route est `docs/LOTS.md` : cent petits lots, chacun visible à
+- La feuille de route est `docs/LOTS.md` : de petits lots, chacun visible à
   l'écran. Une PR qui livre un lot y passe sa ligne à ✅.
 - Conception dans `docs/superpowers/specs/`, plans dans `docs/superpowers/plans/`.
 

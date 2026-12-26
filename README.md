@@ -32,7 +32,7 @@ La vue dans la pièce est vérifiée par des tests automatiques (production du
 modèle 3D, affichage du bouton), mais pas encore essayée sur un vrai téléphone.
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (cent lots).
+`docs/LOTS.md` (187 lots).
 
 ## À venir
 

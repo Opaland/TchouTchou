@@ -52,6 +52,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - La feuille de route en cent lots (`docs/LOTS.md`) et quatre regards de
   métier de plus pour les audits (direction artistique et expérience, pour
   les enfants et pour les adultes).
+- La feuille de route range désormais les idées de la veille : chaque idée
+  rejoint un lot existant ou devient un lot nouveau, à partir du lot 101.
 
 ### Le moteur
 
