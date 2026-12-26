@@ -2,6 +2,7 @@ import qrcode from 'qrcode-generator'
 import { useMemo, useState } from 'react'
 import type { Circuit } from '../domaine/circuit'
 import { versFragment } from '../domaine/partage'
+import { typo } from './typo'
 
 /** Lien et QR code pour rouvrir le circuit sur un autre appareil. */
 export function Partage({ circuit }: { circuit: Circuit }) {
@@ -42,7 +43,7 @@ export function Partage({ circuit }: { circuit: Circuit }) {
       {etat === 'copie' && <p role="status">Lien copié.</p>}
       {etat === 'echec' && (
         <p role="status" className="lien">
-          Le lien n’a pas pu être copié. Le voici : {lien}
+          {typo('Le lien n’a pas pu être copié. Le voici :')} {lien}
         </p>
       )}
     </details>

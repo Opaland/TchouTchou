@@ -18,7 +18,8 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-padding-bottom: 11rem; scroll-padding-top: 1rem; }
+/* Ce qui reçoit le focus s'arrête au-dessus du menu, et de la barre collée s'il y en a une : leurs hauteurs sont mesurées. */
+html { scroll-padding-bottom: calc(var(--menu, 5.4rem) + var(--barre, 0px) + 1rem); scroll-padding-top: 1rem; }
 body { margin: 0; }
 h1, h2, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
@@ -27,8 +28,12 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--bleu); outline-offset: 3px; box-shadow: 0 0 0 7px var(--blanc); }
 
 .appli { min-height: 100dvh; display: flex; flex-direction: column; }
-main { flex: 1; padding-bottom: 6.5rem; }
+/* La fin de chaque page s'arrête au-dessus du menu, dont la hauteur est mesurée : elle grandit avec le texte. */
+main { flex: 1; padding-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .circuit-ouvert main { padding-bottom: 1.5rem; }
+/* Dans le guide de montage, pas de menu ni de barre collée : la place gardée en bas reste large, pour que la page
+   se cale sur « Retour au circuit » quand la fête remplace le bilan (le bouton « On l'a monté ! » ne bouge pas). */
+html:has(.montage) { scroll-padding-bottom: 11rem; }
 .icone { width: 1.5em; height: 1.5em; flex: none; }
 .bouton, .retour, .modes button, .wagon { display: inline-flex; align-items: center; gap: 0.45rem; }
 .pour-impression { display: none; }
@@ -85,18 +90,22 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .avis.alerte { background: #fde3df; border: 2px solid var(--rouge); }
 .avis h2 { margin: 0 0 0.4rem; }
 
-.idees { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+/* « min(100%, …) » : sur un écran de 320 px, une carte ne dépasse pas de la page. */
+.idees { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
 .idee { background: var(--blanc); border-radius: 1.2rem; overflow: hidden; border: 2px solid #d5e4da; display: grid; }
 .apercu { display: block; border: 0; padding: 0.5rem; background: var(--feutre); width: 100%; }
 .apercu .plan { height: 11rem; }
 .plan { display: block; width: 100%; height: 100%; }
 .resume { padding: 0.6rem 0.9rem 0; }
-.resume h2 { margin: 0; color: var(--vert); }
+.resume h2, .resume h3 { margin: 0; font-size: 1.3rem; line-height: 1.2; font-weight: 700; color: var(--vert); }
 .resume p { color: var(--sourd); }
 .niveau { font-weight: 700; }
 .niveau.n1 { color: var(--vert); }
 .niveau.n2 { color: #8a5a00; }
 .niveau.n3 { color: #1d4a8f; }
+/* « Déjà vu » : une petite étiquette sous le niveau. */
+.marque { display: block; width: fit-content; margin: 0.3rem 0 0; padding: 0.1rem 0.6rem; border-radius: 1rem; background: #e6e2d8; font-weight: 700; font-size: 0.9rem; }
+.deja-garde { margin: 0.3rem 0 0; font-size: 0.9rem; color: var(--sourd); overflow-wrap: anywhere; }
 .coeur {
   margin: 0.5rem 0.9rem 0.9rem; justify-self: start; min-height: 2.75rem; padding: 0.3rem 0.9rem;
   border-radius: 2rem; border: 2px solid var(--bois-fonce); background: var(--blanc); font-weight: 700;
@@ -260,7 +269,66 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   @keyframes passage { from { transform: translateX(-4rem); } to { transform: translateX(calc(100% - 4rem)); } }
 }
 
+/* « On l'a monté ! » : la marque se lit au drapeau et au mot, pas à la couleur. */
+.marque-monte {
+  display: inline-flex; align-items: center; gap: 0.35rem; justify-self: start; width: fit-content;
+  padding: 0.1rem 0.7rem 0.1rem 0.5rem; border-radius: 2rem; border: 2px solid var(--vert);
+  background: #dcebe2; color: var(--vert); font-weight: 700;
+}
+.resume .marque-monte { color: var(--vert); margin-top: 0.3rem; }
+.marque-monte .icone { width: 1.2em; height: 1.2em; }
+.bilan-montes { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; color: var(--vert); }
+.bouton.monte { min-height: 3.5rem; font-size: 1.15rem; border-width: 3px; }
+.bouton.monte .icone { width: 1.8em; height: 1.8em; }
+/* Enfoncé, il reste plein : la règle des boutons éteints (atelier) ne doit pas le pâlir. */
+.bouton.monte[aria-disabled='true'] { background: var(--vert); border-color: var(--vert); color: var(--blanc); cursor: default; opacity: 1; }
+.marque-monte.cachee { visibility: hidden; }
+/* Au bout du guide : le gros bouton sur toute la largeur, la sortie bien à l'écart. */
+.actions.fin { flex-direction: column; align-items: stretch; gap: 1.75rem; }
+.actions.fin .bouton { justify-content: center; }
+.idee.retire .apercu, .idee.retire .resume { opacity: 0.55; }
+/* Vide, le cadre annoncé reste dans la page sans y prendre de place. */
+.fete:not(.avis) { position: absolute; }
+.bilan { display: grid; gap: 1rem; position: relative; align-content: start; }
+.fete.avis { display: grid; gap: 0.5rem; justify-items: start; position: relative; }
+.fete [role='status'] { justify-self: stretch; display: grid; gap: 0.5rem; }
+.fete .rappel { font-size: 0.95rem; }
+/* La fête : le drapeau planté, un train entier qui passe, six confettis. Sans animation, tout est posé. */
+.fete .decor { position: relative; display: flex; align-items: flex-end; gap: 0.8rem; height: 4.6rem; }
+.fete .fanion { color: var(--vert); font-size: 4.2rem; line-height: 0; transform-origin: 20% 100%; }
+.fete .fanion .icone { width: 1em; height: 1em; }
+.fete .convoi { display: inline-flex; align-items: flex-end; font-size: 3.4rem; line-height: 0; }
+.fete .convoi .icone { width: 1em; height: 1em; margin-right: -0.06em; color: var(--rouge); }
+.fete .convoi .icone:nth-child(1) { color: var(--jaune); }
+.fete .convoi .icone:nth-child(2) { color: var(--bleu); }
+.fete .confetti { position: absolute; top: 0.2rem; width: 0.7rem; height: 0.7rem; border-radius: 0.15rem; rotate: 20deg; }
+.fete .confetti.rouge { background: var(--rouge); }
+.fete .confetti.jaune { background: var(--jaune); border-radius: 50%; }
+.fete .confetti.bleu { background: var(--bleu); }
+.fete .confetti.vert { background: var(--vert); border-radius: 50%; }
+/* Au-dessus du train, jamais dessus : sur un téléphone, le convoi va jusqu'aux trois quarts du cadre. */
+.fete .confetti:nth-of-type(3) { right: 4%; top: 1.5rem; }
+.fete .confetti:nth-of-type(4) { right: 13%; top: 0.3rem; }
+.fete .confetti:nth-of-type(5) { right: 24%; top: 0; }
+.fete .confetti:nth-of-type(6) { right: 35%; top: 0.3rem; }
+.fete .confetti:nth-of-type(7) { right: 46%; top: 0; }
+.fete .confetti:nth-of-type(8) { right: 57%; top: 0.25rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .fete .fanion { animation: plante 0.5s cubic-bezier(0.3, 1.6, 0.6, 1) both, flotte 1.2s ease-in-out 0.5s 3; }
+  .fete .convoi { animation: arrivee 1.8s ease-out both; }
+  .fete .confetti { animation: tombe 1.4s ease-in both; }
+  .fete .confetti:nth-of-type(even) { animation-delay: 0.25s; }
+  @keyframes plante { from { transform: scale(0) rotate(-25deg); } to { transform: none; } }
+  @keyframes flotte { 50% { transform: rotate(6deg); } }
+  @keyframes arrivee { from { transform: translateX(-110vw); } to { transform: none; } }
+  @keyframes tombe { from { translate: 0 -5rem; opacity: 0; rotate: -160deg; } to { translate: 0 0; opacity: 1; rotate: 20deg; } }
+}
+/* Boîte pleine, dite sur la carte d'idée touchée. */
+.idee .plein { margin: 0 0.9rem 0.9rem; padding: 0.5rem 0.7rem; border-radius: 0.7rem; background: #fde3df; border: 2px solid var(--rouge); font-weight: 700; }
+.idee .plein:empty { display: none; }
+
 @media print {
+  .fete { display: none; }
   .pour-impression { display: block; }
   .tapis:has(.scene) { display: none; }
   h2 { break-after: avoid; }
@@ -410,6 +478,8 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .bouton[aria-disabled='true']:active { transform: none; }
 .garder { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
 .garder label { display: grid; gap: 0.1rem; font-weight: 700; flex: 1 1 12rem; }
+.garder .boite-pleine { flex: 1 1 100%; padding: 0.5rem 0.7rem; border-radius: 0.7rem; background: #fde3df; border: 2px solid var(--rouge); font-weight: 700; }
+.garder .boite-pleine:empty { display: none; }
 .garder input { min-height: 3rem; width: 100%; padding: 0 0.7rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); }
 /* Deux outils côte à côte, l'un sous l'autre quand le texte agrandi n'y tient plus. */
 .atelier .outils { margin-top: 0; gap: 0.75rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4rem), 1fr)); align-items: stretch; }
@@ -496,7 +566,9 @@ main:has(.atelier) { padding-bottom: 0; }
 }
 /* Téléphone, barre du bas collée : le plan laisse la place du message et des boutons du meuble au-dessus d'elle. */
 @media (max-width: 35.99rem) and (min-height: 601px) {
-  .ma-piece { --plan-max: min(55dvh, 30rem, max(12rem, calc(100dvh - var(--menu, 5.4rem) - 18.5rem))); }
+  .ma-piece { --a-cote: 18.5rem; --plan-max: min(55dvh, 30rem, max(12rem, calc(100dvh - var(--menu, 5.4rem) - var(--a-cote)))); }
+  /* Un meuble remis alors qu'il en reste à remettre : « Remettre le meuble » s'ajoute aux boutons du meuble choisi, le plan lui fait place. */
+  .ma-piece:has(.suivi .bouton):has(.meuble-choisi) { --a-cote: 22.7rem; }
 }
 .ajout-meuble, .meubles { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 /* Les boutons qu'un enfant touche : 60 px de haut, 12 px d'écart. */
@@ -515,10 +587,11 @@ main:has(.atelier) { padding-bottom: 0; }
 .taille-piece .note { grid-column: 1 / -1; }
 .taille-piece input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
 /* « Voir les circuits » reste à portée de main, au-dessus du menu, aussi longue que soit la page. */
-.barre-bas { position: sticky; bottom: var(--menu, 5.6rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: color-mix(in srgb, var(--page) 92%, transparent); }
+/* Fond plein : la page qui défile dessous ne se lit pas à travers le bouton. */
+.barre-bas { position: sticky; bottom: var(--menu, 5.6rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: var(--page); border-top: 2px solid #d5e4da; }
 /* Écran bas (portable zoomé à 200 %, petit téléphone) : collée, la barre cacherait les champs et les boutons du meuble ; elle reprend sa place en fin de page. */
 @media (max-height: 600px) {
-  .barre-bas { position: static; }
+  .barre-bas { position: static; border-top: 0; }
 }
 .actions.a-part { margin-top: 1.5rem; }
 /* La recherche en cours : un train qui va et vient. */

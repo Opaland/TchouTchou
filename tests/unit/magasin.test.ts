@@ -64,11 +64,22 @@ describe('garder', () => {
     expect(m().ouvert!.id).toBe('f1')
     expect(m().atelier).toBe(false)
     expect(m().brouillon).toBeNull()
-    // Un autre nom, ou une pièce de différence : c'est bien un nouveau circuit.
+    // Un autre nom pour la même forme : toujours le même circuit, une forme ne se garde qu'une fois.
     m().ouvrirAtelier(rond)
     m().nommerBrouillon('Le rond de Sacha')
     m().garderBrouillon()
-    expect(m().favoris.map((f) => f.circuit.nom)).toEqual(['Le rond', 'Le rond de Sacha'])
+    expect(m().favoris.map((f) => f.circuit.nom)).toEqual(['Le rond'])
+    expect(m().ouvert!.id).toBe('f1')
+    expect(m().dejaGarde).toBe('f1')
+    expect(m().brouillon).toBeNull()
+    // Une pièce de différence : c'est bien un nouveau circuit.
+    m().ouvrirAtelier(rond)
+    m().retirer(4)
+    m().poser([L, G, G, G, G, L])
+    m().nommerBrouillon('L’ovale de Sacha')
+    m().garderBrouillon()
+    expect(m().favoris.map((f) => f.circuit.nom)).toEqual(['Le rond', 'L’ovale de Sacha'])
+    expect(m().dejaGarde).toBeNull()
   })
 })
 
@@ -237,5 +248,45 @@ describe('la caisse', () => {
     localStorage.setItem('tchoutchou-v1', JSON.stringify({ ...garde, state: { ...garde.state, avant: 'rien' } }))
     await useMagasin.persist.rehydrate()
     expect(useMagasin.getState().avant).toBeNull()
+  })
+})
+
+describe('la pièce effacée', () => {
+  const salon = { largeur: 3000, profondeur: 4000, meubles: [{ id: 'm1', genre: 'table' as const, x: 100, y: 200, largeur: 1200, profondeur: 800 }] }
+
+  it('reste sur l’appareil : on peut la remettre après un rechargement', async () => {
+    m().definirPiece(salon)
+    m().definirPiece(null)
+    expect(garde().pieceAvant).toEqual(salon)
+    useMagasin.setState({ pieceAvant: null })
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { ...garde(), pieceAvant: salon }, version: 0 }))
+    await useMagasin.persist.rehydrate()
+    expect(m().piece).toBeNull()
+    expect(m().pieceAvant).toEqual(salon)
+    m().remettrePiece()
+    expect(m().piece).toEqual(salon)
+    expect(garde().pieceAvant).toBeNull()
+  })
+
+  it('est relue assainie : une pièce illisible n’est pas proposée, un meuble hors des murs y est ramené', async () => {
+    m().definirPiece(null)
+    const ecrire = (pieceAvant: unknown) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { ...garde(), pieceAvant }, version: 0 }))
+    ecrire('rien')
+    await useMagasin.persist.rehydrate()
+    expect(m().pieceAvant).toBeNull()
+    ecrire({ largeur: 3000, profondeur: 1e9, meubles: [] })
+    await useMagasin.persist.rehydrate()
+    expect(m().pieceAvant).toBeNull()
+    ecrire({ ...salon, meubles: [{ ...salon.meubles[0], x: 9000 }] })
+    await useMagasin.persist.rehydrate()
+    expect(m().pieceAvant?.meubles[0]).toMatchObject({ x: 1800, y: 200 })
+  })
+
+  it('n’est pas proposée quand une pièce est déjà là', async () => {
+    m().definirPiece(salon)
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { ...garde(), pieceAvant: { ...salon, largeur: 2000 } }, version: 0 }))
+    await useMagasin.persist.rehydrate()
+    expect(m().piece).toEqual(salon)
+    expect(m().pieceAvant).toBeNull()
   })
 })

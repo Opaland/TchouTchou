@@ -169,7 +169,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const scene = new THREE.Scene()
   const ciel = new THREE.Color(JOUR.ciel)
   scene.background = ciel
-  const brume = new THREE.Fog(ciel, 4000, 14000)
+  const BRUME_PRES = 4000
+  const BRUME_LOIN = 14000
+  const brume = new THREE.Fog(ciel, BRUME_PRES, BRUME_LOIN)
   scene.fog = brume
 
   // Tout ce qui se pose au sol : rails, piliers, train. Les unités sont des millimètres.
@@ -327,7 +329,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     b.vitesse.set(Math.cos(a) * 6, 46 + force * 20, Math.sin(a) * 6)
   }
 
-  const camera = new THREE.PerspectiveCamera(50, 1, 5, 30000)
+  const VUE_LOIN = 30000
+  const camera = new THREE.PerspectiveCamera(50, 1, 5, VUE_LOIN)
 
   // Distance, en millimètres, où les deux yeux du mode casque se rejoignent.
   camera.focus = 400
@@ -346,35 +349,43 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   /**
    * Le cadrage d'ouverture : le point regardé et la plus petite distance d'où la
    * voie entière tient dans l'image. Le circuit remplit la scène, le pays déborde.
-   * Vue de trois quarts, la voie paraît plus basse devant que derrière : on avance
-   * le point regardé jusqu'à ce qu'il reste autant de marge en haut qu'en bas.
+   * Vue de trois quarts, la voie paraît plus basse devant que derrière, et plus
+   * large devant que derrière : on déplace le point regardé, vers le fond puis de
+   * côté, jusqu'à ce qu'il reste autant de marge en haut qu'en bas, à gauche qu'à
+   * droite. Viser le centre gâcherait un bord de l'image.
    */
   const cadrer = (aspect: number): { cible: THREE.Vector3; recul: number } => {
     const v = Math.tan((OUVERTURE_ENSEMBLE * Math.PI) / 360) * 0.9
     const h = v * aspect
-    const essayer = (avance: number) => {
-      let recul = 150
-      let hautDessus = 150
-      let hautDessous = 150
+    /** Le recul qu'exige chaque bord de l'image quand on regarde le centre décalé de `avance` vers le fond et de `cote` vers la droite. */
+    const essayer = (avance: number, cote: number) => {
+      let [dessus, dessous, droite, gauche] = [150, 150, 150, 150]
       for (const c of coins) {
-        const p = c.clone().addScaledVector(versFond, -avance)
+        const p = c.clone().addScaledVector(versFond, -avance).addScaledVector(versDroite, -cote)
         const profondeur = p.dot(DEPART)
-        recul = Math.max(recul, profondeur + Math.abs(p.dot(versDroite)) / h)
-        hautDessus = Math.max(hautDessus, profondeur + p.dot(versHaut) / v)
-        hautDessous = Math.max(hautDessous, profondeur - p.dot(versHaut) / v)
+        dessus = Math.max(dessus, profondeur + p.dot(versHaut) / v)
+        dessous = Math.max(dessous, profondeur - p.dot(versHaut) / v)
+        droite = Math.max(droite, profondeur + p.dot(versDroite) / h)
+        gauche = Math.max(gauche, profondeur - p.dot(versDroite) / h)
       }
-      return { recul: Math.max(recul, hautDessus, hautDessous), penche: hautDessus - hautDessous }
+      return { recul: Math.max(dessus, dessous, droite, gauche), penche: dessus - dessous, deporte: droite - gauche }
     }
-    let pres = -taille
-    let loin = taille
-    for (let i = 0; i < 14; i++) {
-      const milieu = (pres + loin) / 2
-      // Trop de voie en haut de l'image : on regarde plus loin.
-      if (essayer(milieu).penche > 0) pres = milieu
-      else loin = milieu
+    /** Le décalage, entre `-taille` et `taille`, où `trop` change de signe. */
+    const equilibrer = (trop: (decalage: number) => boolean): number => {
+      let [pres, loin] = [-taille, taille]
+      for (let i = 0; i < 14; i++) {
+        const milieu = (pres + loin) / 2
+        if (trop(milieu)) pres = milieu
+        else loin = milieu
+      }
+      return (pres + loin) / 2
     }
-    const avance = (pres + loin) / 2
-    return { cible: centre.clone().addScaledVector(versFond, avance), recul: essayer(avance).recul }
+    // Trop de voie en haut de l'image : on regarde plus loin. Se décaler de côté n'y change rien.
+    const avance = equilibrer((a) => essayer(a, 0).penche > 0)
+    // Trop de voie à droite : on regarde plus à droite.
+    const cote = equilibrer((c) => essayer(avance, c).deporte > 0)
+    const cible = centre.clone().addScaledVector(versFond, avance).addScaledVector(versDroite, cote)
+    return { cible, recul: essayer(avance, cote).recul }
   }
   const depart = cadrer(1)
   camera.position.copy(depart.cible).addScaledVector(DEPART, depart.recul)
@@ -501,6 +512,12 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       oeil.copy(cible).addScaledVector(DEPART, recul)
       ;(vue === 'ensemble' ? orbite.target : memoire.cible).copy(cible)
       orbite.maxDistance = Math.max(taille * 4, recul * 2.5)
+      // Un grand circuit sur un écran étroit se regarde de loin : la brume recule avec
+      // l'œil, sinon elle délave la voie. Un petit circuit garde la brume de toujours.
+      brume.near = Math.max(BRUME_PRES, recul * 1.6)
+      brume.far = Math.max(BRUME_LOIN, recul * 5)
+      camera.far = Math.max(VUE_LOIN, recul * 6)
+      camera.updateProjectionMatrix()
       if (vue === 'ensemble') orbite.update()
     }
   }

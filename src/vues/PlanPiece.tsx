@@ -14,7 +14,7 @@ export function taille(largeur: number, profondeur: number): string {
 
 export function resumePiece(piece: Piece): string {
   const n = piece.meubles.length
-  return `${taille(piece.largeur, piece.profondeur)}, ${n === 0 ? 'sans meuble' : n === 1 ? '1 meuble' : `${n} meubles`}`
+  return `${taille(piece.largeur, piece.profondeur)}, ${n === 0 ? 'sans meuble' : n === 1 ? '1\u00a0meuble' : `${n}\u00a0meubles`}`
 }
 
 /** Le sol, ses murs et une grille discrète tous les 50 cm. */
