@@ -207,21 +207,27 @@ test('sans caméra compatible, le bouton « Voir dans ma pièce » ne s’affich
   await expect(page.getByText('Glissez pour tourner autour.')).toBeVisible()
 })
 
-test('la place libre se tape chiffre par chiffre et limite les circuits', async ({ page }) => {
+test('la taille de la pièce se tape chiffre par chiffre et limite les circuits', async ({ page }) => {
   await remplir(page)
   await expect(page.locator('.idee').nth(2)).toBeVisible()
-  await page.getByLabel('Largeur').pressSequentially('70')
-  await expect(page.getByLabel('Largeur')).toHaveValue('70')
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
+  const largeur = page.getByLabel('Largeur', { exact: true })
+  await largeur.pressSequentially('70')
+  await expect(largeur).toHaveValue('70')
   await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
-  await page.getByLabel('Longueur').pressSequentially('70')
+  await page.getByLabel('Longueur', { exact: true }).pressSequentially('70')
   await expect(page.getByText('Indiquez les deux mesures')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
   await expect(page.locator('.idee').first()).toBeVisible()
-  for (const texte of await page.locator('.idee .resume p:not(.niveau)').allTextContents()) {
-    const [l, p] = [...texte.matchAll(/(\d+) cm/g)].map((m) => Number(m[1]))
-    expect(Math.max(l!, p!)).toBeLessThanOrEqual(70)
+  // Chaque circuit proposé est dessiné posé dans la pièce.
+  for (const idee of await page.locator('.idee').all()) {
+    await expect(idee.locator('.plan-piece')).toHaveAttribute('data-rotation', /^\d+$/)
+    await expect(idee.locator('.plan-piece [data-voie]')).toBeVisible()
   }
-  await page.getByLabel('Largeur').fill('20')
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await page.getByLabel('Largeur', { exact: true }).fill('20')
   await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+  await expect(page.getByText('la pièce reste à 70 × 70 cm')).toBeVisible()
 })
 
 test('un coffret ajouté par erreur, ou une caisse vidée, se rattrape', async ({ page }) => {

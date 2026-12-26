@@ -14,7 +14,11 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   analysées par Claude avec la clé Anthropic du parent, après confirmation ;
   le résultat se relit et se corrige avant d'être ajouté à la caisse.
 - **Idées** : au moins trois circuits différents (petit tour, grand voyage,
-  huit, pont, serpent, compact), limités si besoin à la place libre au sol.
+  huit, pont, serpent, compact).
+- **Ma pièce** : on dessine la pièce et ses meubles (plan à l'échelle, meubles
+  que l'on fait glisser). Seuls les circuits qui y tiennent sans toucher un mur
+  ni un meuble sont proposés, et chacun est montré posé à l'endroit trouvé,
+  tourné si besoin.
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
 - **En relief** : vue 3D que l'on fait tourner, avec le train qui roule.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
@@ -44,13 +48,16 @@ de passe.
 La vue dans la pièce est vérifiée par des tests automatiques (production du
 modèle 3D, affichage du bouton), mais pas encore essayée sur un vrai téléphone.
 
+Le glisser des meubles est vérifié par les tests automatiques, à la souris et
+avec un toucher simulé, mais pas encore essayé au doigt sur un vrai téléphone.
+
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
 `docs/LOTS.md` (187 lots).
 
 ## À venir
 
 - Atelier de construction manuelle et placement des décors.
-- Plan de la pièce avec les meubles.
+- La pièce et ses meubles dans la vue en relief et dans la vue par la caméra.
 - Vérification du circuit monté à partir d'une photo.
 
 La conception complète est dans `docs/superpowers/specs/`.
@@ -75,7 +82,8 @@ Les règles de travail sont dans `AGENTS.md`, les personas dans
 
 ## Vie privée
 
-La caisse, les mesures et les circuits gardés restent sur l'appareil. Aucun
+La caisse, les mesures, le plan de la pièce et les circuits gardés restent sur
+l'appareil. Aucun
 traceur.
 
 Une seule chose quitte l'appareil, et seulement quand le parent le demande et

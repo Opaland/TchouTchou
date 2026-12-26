@@ -6,7 +6,7 @@ import { COTES_DEFAUT } from '../domaine/pieces'
 import { depuisFragment } from '../domaine/partage'
 import { assainir, DONNEES_DEFAUT, inventaireSain, type Donnees } from '../domaine/sauvegarde'
 import type { Proposition } from '../domaine/solveur'
-import type { Espace } from '../domaine/validation'
+import type { Piece } from '../domaine/piece'
 
 export type Onglet = 'rails' | 'idees' | 'favoris' | 'reglages'
 
@@ -26,7 +26,7 @@ interface Etat extends Donnees {
   remplacerInventaire: (contenu: Inventaire) => void
   viderInventaire: () => void
   definirCotes: (c: Cotes) => void
-  definirEspace: (e: Espace | null) => void
+  definirPiece: (p: Piece | null) => void
   basculerFavori: (c: Circuit) => void
   definirPropositions: (p: Proposition[] | null, graine: number) => void
 }
@@ -81,7 +81,7 @@ export const useMagasin = create<Etat>()(
         }),
       viderInventaire: () => set((s) => ({ inventaire: {}, propositions: null, avant: s.inventaire })),
       definirCotes: (cotes) => set({ cotes, propositions: null }),
-      definirEspace: (espace) => set({ espace, propositions: null }),
+      definirPiece: (piece) => set({ piece, propositions: null }),
       basculerFavori: (c) =>
         set((s) => ({
           favoris: s.favoris.some((f) => f.circuit.id === c.id)
@@ -93,7 +93,7 @@ export const useMagasin = create<Etat>()(
     {
       name: 'tchoutchou-v1',
       // « avant » est gardé aussi : l'annulation d'un remplacement survit à un rechargement.
-      partialize: (s) => ({ inventaire: s.inventaire, cotes: s.cotes, favoris: s.favoris, espace: s.espace, avant: s.avant }),
+      partialize: (s) => ({ inventaire: s.inventaire, cotes: s.cotes, favoris: s.favoris, piece: s.piece, avant: s.avant }),
       merge: (lu, actuel) => ({ ...actuel, ...assainir(lu), avant: inventaireSain((lu as { avant?: unknown } | null)?.avant) }),
     },
   ),
