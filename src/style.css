@@ -58,11 +58,21 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem;
   padding: 0.35rem 0.5rem; background: var(--blanc); border-radius: 0.9rem; border: 2px solid #d5e4da;
 }
-/* Un nom de véhicule est plus long qu'un nom de rail : des colonnes plus larges, et jamais de mot coupé. */
+/* Un nom de véhicule est plus long qu'un nom de rail : des colonnes plus larges. */
 .vehicules { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+/*
+ * Aucune largeur d'écran ne coupe un mot du nom : la ligne se replie. Tant que
+ * le nom a sa place (5,3rem, ou son mot le plus long s'il est plus large), le
+ * compteur reste à sa droite ; sinon il passe dessous, pour les trois véhicules à la fois.
+ */
+.vehicule { display: flex; flex-wrap: wrap; row-gap: 0.3rem; }
+.vehicule .picto { flex: none; }
+.vehicule .nom { flex: 1 1 5.3rem; min-width: min-content; overflow-wrap: normal; }
+.vehicule .compteur { margin-left: auto; }
 .vehicule small { display: block; font-weight: 400; color: var(--sourd); }
 .piece.vide, .vehicule.vide { background: transparent; border-style: dashed; }
-.piece .nom, .vehicule .nom { font-weight: 600; line-height: 1.15; min-width: 0; overflow-wrap: break-word; }
+.piece .nom, .vehicule .nom { font-weight: 600; line-height: 1.15; }
+.piece .nom { min-width: 0; overflow-wrap: break-word; }
 .piece small { display: block; font-weight: 400; color: var(--sourd); }
 .picto { width: 3.6rem; height: 2.7rem; background: var(--feutre); border-radius: 0.5rem; }
 .compteur { display: flex; align-items: center; gap: 0.5rem; }
@@ -322,17 +332,26 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .question .code input { width: 6rem; min-height: 2.75rem; padding: 0 0.5rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font-weight: 800; font-size: 1.15rem; }
 .question .code input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
 .question .refus { font-weight: 700; color: #a3271e; }
-/* Écrans étroits : des compteurs plus serrés laissent sa place au nom de la pièce. */
-@media (max-width: 25.5rem) {
-  .piece, .vehicule { gap: 0.45rem; }
+/*
+ * Téléphones, jusqu'à 432 px : le nom garde sa place parce que l'image et les
+ * écarts rétrécissent. Les boutons plus et moins, eux, restent à 48 px au moins.
+ */
+@media (max-width: 27rem) {
+  .piece, .vehicule { column-gap: 0.45rem; }
+  .piece { grid-template-columns: 3.1rem minmax(0, 1fr) auto; }
+  .piece .picto, .vehicule .picto { width: 3.1rem; height: 2.325rem; }
   .compteur { gap: 0.3rem; }
-  .compteur button { width: 2.45rem; height: 2.45rem; }
+  .compteur button { width: 2.7rem; height: 2.7rem; }
   .compteur input { width: 3rem; }
 }
-/* Très étroits, ou texte très agrandi : le compteur passe sous le nom. */
+/* Très étroits, ou texte très agrandi : le compteur d'un rail passe sous son nom. Celui d'un véhicule s'y replie de lui-même. */
 @media (max-width: 21.5rem) {
-  .piece, .vehicule { grid-template-columns: 3.6rem minmax(0, 1fr); }
-  .piece .compteur, .vehicule .compteur { grid-column: 1 / -1; justify-self: end; }
+  .piece { grid-template-columns: 3.1rem minmax(0, 1fr); }
+  .piece .compteur { grid-column: 1 / -1; justify-self: end; }
+}
+/* Page agrandie à 200 % sur un téléphone : chaque point d'écran est deux fois plus gros, les boutons reprennent leur taille d'avant pour que rien ne défile de côté. */
+@media (max-width: 13rem) {
+  .compteur button { width: 2.45rem; height: 2.45rem; }
 }
 
 /* L'atelier : le plan en direct, puis la palette de pièces sous le pouce. */

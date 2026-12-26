@@ -9,7 +9,8 @@ import { Icone } from './Icone'
 import { Picto } from './Picto'
 
 function pluriel(n: number, mot: string): string {
-  return `${n} ${mot}${n > 1 ? 's' : ''}`
+  // Espace insécable : le nombre ne quitte jamais son mot en bout de ligne.
+  return `${n}\u00a0${mot}${n > 1 ? 's' : ''}`
 }
 
 export function Inventaire() {
@@ -69,7 +70,7 @@ export function Inventaire() {
 
       {avant && (
         <p className="avis annulation" role="status" tabIndex={-1} ref={bandeau}>
-          La caisse vient de changer : {pluriel(tout, 'pièce')}{vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.
+          La caisse vient de changer{'\u00a0'}: {pluriel(tout, 'pièce')}{vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.
           <button
             type="button"
             className="bouton"
@@ -151,8 +152,8 @@ export function Inventaire() {
         ))}
       </ul>
       <p className="note">
-        Ikea ne détaille pas le contenu de ses coffrets : ces quantités sont une estimation, à corriger en recomptant. Les coffrets de 20 et de 45
-        pièces ajoutent aussi leur train, compté ici pour trois véhicules chacun (une locomotive et deux wagons) : ce décompte ne vient pas
+        Ikea ne détaille pas le contenu de ses coffrets{'\u00a0'}: ces quantités sont une estimation, à corriger en recomptant. Les coffrets de 20 et de 45
+        pièces ajoutent aussi leur train, compté ici pour trois véhicules chacun (une locomotive et deux wagons){'\u00a0'}: ce décompte ne vient pas
         d’Ikea, il est à vérifier sur votre boîte.
       </p>
 
@@ -207,7 +208,7 @@ export function Inventaire() {
         })}
       </ul>
       <p className="note">
-        En relief, le train qui roule est fait de ces véhicules : une locomotive devant, puis les wagons, puis les voitures. Il s’arrête à sept
+        En relief, le train qui roule est fait de ces véhicules{'\u00a0'}: une locomotive devant, puis les wagons, puis les voitures. Il s’arrête à sept
         véhicules, et à moins sur une voie très courte, pour ne jamais rattraper sa propre queue. Tant que rien n’est compté ici, il garde sa
         locomotive et ses deux véhicules habituels.
       </p>

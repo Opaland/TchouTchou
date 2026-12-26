@@ -139,6 +139,10 @@ for (const fenetre of [
   { nom: 'téléphone 390 × 844', width: 390, height: 844 },
   { nom: 'ordinateur 1280 × 800', width: 1280, height: 800 },
   { nom: 'petit téléphone 320 × 568', width: 320, height: 568 },
+  // Les largeurs où les noms étaient coupés en plein mot : « Locomotiv-e », « marchandise-s ».
+  { nom: 'téléphone étroit 360 × 740', width: 360, height: 740 },
+  { nom: 'grand téléphone 412 × 915', width: 412, height: 915 },
+  { nom: 'grand téléphone 414 × 896', width: 414, height: 896 },
 ]) {
   test(`${fenetre.nom} : les compteurs de trains tiennent dans la page, assez gros pour un doigt, jamais sous le menu`, async ({ page }) => {
     await page.setViewportSize({ width: fenetre.width, height: fenetre.height })
@@ -151,6 +155,11 @@ for (const fenetre of [
         const b = (await cible.boundingBox())!
         expect(b.width, `${nom} : largeur`).toBeGreaterThanOrEqual(39)
         expect(b.height, `${nom} : hauteur`).toBeGreaterThanOrEqual(39)
+        // Plus et moins : 48 px au moins, la taille d'un bout de doigt.
+        if ((await cible.evaluate((el) => el.tagName)) === 'BUTTON') {
+          expect(b.width, `${nom} : largeur du bouton`).toBeGreaterThanOrEqual(48)
+          expect(b.height, `${nom} : hauteur du bouton`).toBeGreaterThanOrEqual(48)
+        }
         expect(b.x, `${nom} : bord gauche`).toBeGreaterThanOrEqual(0)
         expect(b.x + b.width, `${nom} : bord droit`).toBeLessThanOrEqual(fenetre.width)
         // Rien n'est dessiné par-dessus, ni le menu ni une barre collée.
@@ -195,6 +204,51 @@ for (const fenetre of [
     expect(coupes, 'mots coupés').toEqual([])
   })
 }
+
+for (const largeur of [320, 390, 412]) {
+  test(`${largeur} px : les boutons plus et moins des rails font 48 px au moins, sans couper un nom de rail`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 844 })
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
+    const boutons = await page.locator('.piece .compteur button').evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect()).map((r) => Math.min(r.width, r.height)))
+    expect(boutons.length).toBeGreaterThan(10)
+    expect(Math.min(...boutons)).toBeGreaterThanOrEqual(48)
+    const coupes = await page.locator('.piece .nom').evaluateAll((noms) =>
+      noms.flatMap((nom) => {
+        const coupes: string[] = []
+        const marche = document.createTreeWalker(nom, NodeFilter.SHOW_TEXT)
+        for (let n = marche.nextNode(); n; n = marche.nextNode()) {
+          for (const mot of (n.textContent ?? '').matchAll(/\S+/g)) {
+            const r = document.createRange()
+            r.setStart(n, mot.index)
+            r.setEnd(n, mot.index + mot[0].length)
+            if (r.getClientRects().length !== 1) coupes.push(mot[0])
+          }
+        }
+        return coupes
+      }),
+    )
+    expect(coupes, 'mots coupés').toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  })
+}
+
+test('un nombre n’est jamais séparé de son mot, ni un deux-points rejeté en début de ligne', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await nombre(page, 'Voiture de voyageurs').fill('2')
+  await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
+  const brut = (selecteur: string) => page.locator(selecteur).evaluate((el) => el.textContent ?? '')
+  // Des espaces insécables : « 5 véhicules » et « changer : » restent d'un seul tenant.
+  expect(await brut('.chapo')).toContain('36\u00a0pièces dans la caisse, dont 28\u00a0rails, et 5\u00a0véhicules.')
+  expect(await brut('.avis.annulation')).toContain('La caisse vient de changer\u00a0: 36\u00a0pièces et 5\u00a0véhicules maintenant.')
+  const fautes = await page.locator('.page p').evaluateAll((ps) => ps.map((p) => p.textContent ?? '').filter((t) => / [:;!?»]|« /.test(t)))
+  expect(fautes, 'espace ordinaire devant une ponctuation double').toEqual([])
+  // Les véhicules seuls, sans rail.
+  await page.getByRole('button', { name: 'Vider la caisse' }).click()
+  await nombre(page, 'Locomotive').fill('2')
+  expect(await brut('.chapo')).toContain('2\u00a0véhicules dans la caisse')
+})
 
 test.describe('le train en relief', () => {
   // La 3D est calculée sans carte graphique dans le navigateur de test : ces parcours sont lents.
