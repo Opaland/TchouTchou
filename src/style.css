@@ -115,16 +115,57 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .modes button[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
 .tapis { background: var(--feutre); border-radius: 1.2rem; overflow: hidden; height: min(50dvh, 30rem); padding: 0.5rem; }
 .montage .tapis { height: min(38dvh, 24rem); }
-.tapis:has(.scene) { padding: 0; }
+.tapis:has(.scene) { padding: 0; height: min(62dvh, 38rem); }
+/* Téléphone couché, ou page agrandie à 200 % : la fenêtre est basse, la vue 3D la prend presque entière, sinon les commandes la couvrent à moitié. */
+@media (max-height: 34rem) { .tapis:has(.scene) { height: calc(100dvh - 1rem); min-height: 16rem; } }
 .scene { position: relative; width: 100%; height: 100%; }
+.scene .toile { width: 100%; height: 100%; }
 .scene canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-.scene .commandes { position: absolute; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.scene .commandes .bouton { min-height: 2.75rem; padding: 0.2rem 0.8rem; }
-.scene .commandes .bouton[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
+.scene .commandes {
+  position: absolute; left: 0.5rem; right: 0.5rem; bottom: 0.5rem;
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; pointer-events: none;
+}
+.scene .commandes > * { pointer-events: auto; }
+.scene .commandes .bouton { min-height: 3.4rem; padding: 0.2rem 0.8rem; }
+.scene .commandes .ligne { flex-basis: 100%; display: flex; pointer-events: none; }
+/* Le levier de vitesse : trois gros boutons à dessin, celui qui est enfoncé se voit de loin. */
+.scene .levier { display: flex; background: var(--blanc); border: 2px solid var(--vert); border-radius: 1.1rem; overflow: hidden; }
+.scene .levier button, .scene .avertisseur, .scene .choix-loco button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  min-width: 3.4rem; min-height: 3.4rem; padding: 0.15rem 0.55rem;
+  border: 0; background: var(--blanc); color: var(--vert); font-weight: 700; font-size: 0.8rem; line-height: 1.1;
+}
+.scene .levier button + button { border-left: 2px solid var(--vert); }
+.scene .levier .icone, .scene .avertisseur .icone { width: 1.7rem; height: 1.7rem; }
+.scene .levier .icone { fill: currentColor; }
+.scene .levier button[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
+.scene .levier button[data-allure='arret'][aria-pressed='true'] { background: var(--rouge); }
+.scene .avertisseur { border: 2px solid #a97f3f; border-radius: 1.1rem; background: var(--jaune); color: var(--encre); box-shadow: 0 3px 0 #a97f3f; }
+.scene .avertisseur:active { transform: translateY(2px); box-shadow: 0 1px 0 #a97f3f; }
+.scene .choix-loco { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.scene .choix-loco button { border: 2px solid var(--vert); border-radius: 1rem; min-width: 4.4rem; color: var(--encre); }
+.scene .choix-loco button[aria-pressed='true'] { background: var(--jaune); border-color: var(--encre); }
+.scene .choix-loco .dessin-loco { width: 3.4rem; height: 2.1rem; }
+.scene .reglages-train { position: absolute; top: 0.5rem; right: 0.5rem; left: 0.5rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; pointer-events: none; }
+.scene .rond {
+  pointer-events: auto; width: 3.35rem; height: 3.35rem; padding: 0; display: grid; place-items: center;
+  border-radius: 50%; border: 2px solid var(--vert); background: rgb(255 255 255 / 0.92); color: var(--vert);
+}
+.scene .rond[aria-pressed='true'], .scene .rond[aria-expanded='true'] { background: var(--vert); color: var(--blanc); }
+.scene .rond .dessin-loco { width: 2.7rem; height: 1.8rem; }
+.scene .rond .icone { width: 1.8rem; height: 1.8rem; }
 .scene .aide { background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: 0.85rem; }
-.scene .aide.haut, .scene .aide.erreur { position: absolute; left: 0.5rem; right: 0.5rem; top: 0.5rem; }
-.scene .aide.erreur { background: #fde3df; border: 2px solid var(--rouge); }
-.scene.casque { position: fixed; inset: 0; z-index: 20; background: #000; }
+.scene .aide.erreur { position: absolute; left: 0.5rem; right: 0.5rem; top: 4rem; background: #fde3df; border: 2px solid var(--rouge); }
+.scene.casque, .scene.plein { position: fixed; inset: 0; z-index: 20; background: #000; }
+/* Mode casque : un seul bouton, en bas au milieu, à cheval sur les deux images. */
+.scene .sortie-casque { position: absolute; left: 50%; bottom: max(0.5rem, env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 3.4rem; white-space: nowrap; }
+/* En plein écran, les commandes se tiennent hors des encoches et des coins arrondis. */
+.scene.plein .commandes, .scene.casque .commandes {
+  left: max(0.5rem, env(safe-area-inset-left)); right: max(0.5rem, env(safe-area-inset-right)); bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+.scene.plein .reglages-train, .scene.casque .reglages-train {
+  top: max(0.5rem, env(safe-area-inset-top)); right: max(0.5rem, env(safe-area-inset-right)); left: max(0.5rem, env(safe-area-inset-left));
+}
 
 .legende { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-weight: 600; }
 .legende li { display: flex; align-items: center; gap: 0.4rem; }

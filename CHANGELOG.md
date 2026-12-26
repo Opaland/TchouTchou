@@ -232,6 +232,44 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Pendant la recherche des circuits, un petit train va et vient.
 - « Place libre au sol » devient « Ma pièce ». La place déjà indiquée est
   reprise telle quelle, comme une pièce sans meuble.
+- **Le train se conduit.** Dans les vues « En relief » et « Dans la
+  locomotive », trois gros boutons à dessin : arrêt, doucement, vite. Le train
+  démarre et freine en douceur, et ralentit un peu tout seul dans les montées
+  et les virages. Aucun score, aucun chrono : c'est un jouet.
+- **Quatre locomotives au choix**, par un dessin : la locomotive à piles
+  (turquoise), la vapeur avec sa fumée (verte), la diesel (jaune) et le train
+  rapide (blanc). Chacune a sa forme, ses wagons, son bruit de moteur et son
+  avertisseur (klaxon, sifflet, corne, deux tons). Le choix est gardé sur
+  l'appareil. Aucune ne reprend le rouge, l'orange ou le bleu de la voie : sur
+  les rails, ces couleurs disent la hauteur et rien d'autre.
+- **Du son**, fabriqué par l'appareil lui-même : le roulement sur les rails,
+  qui suit la vitesse du train, le moteur et l'avertisseur. Le train s'entend
+  dès qu'on ouvre la vue ; le bouton « Son » le coupe, et ce réglage est gardé.
+  Le son s'arrête quand on quitte la vue ou qu'on change d'application. Les
+  quatre locomotives s'entendent à peu près aussi fort l'une que l'autre.
+- **Un pays autour de la voie** : une gare et son quai, des maisons, une ferme
+  et ses bêtes, un moulin qui tourne, un étang et ses canards, des fleurs, des
+  collines et des montagnes enneigées, des nuages, un ballon et un avion ; et
+  un tunnel de verdure quand le circuit a une ligne droite dégagée au sol. Un
+  bouton fait tomber **la nuit** : étoiles, lune, fenêtres et phares allumés.
+- **La locomotive est vivante** : les roues tournent, elle penche dans les
+  virages, les wagons suivent la voie un par un. Depuis la cabine, on voit le
+  capot, et des traits sur la voie font sentir la vitesse. Le capot ne prend
+  jamais plus du tiers de l'image, même en montée ou téléphone tenu debout.
+- **Plein écran** : un bouton agrandit la vue 3D à tout l'écran, commandes
+  comprises. On en sort par le même bouton, par la touche Échap ou par le
+  geste retour du téléphone.
+- **La vue en relief s'ouvre plus près** : la voie remplit l'image et le train
+  s'y voit mieux ; le pays déborde du cadre. La vue 3D est aussi plus haute,
+  et prend presque tout l'écran sur un téléphone couché ou une page agrandie.
+- En relief, les rails ont exactement les couleurs de la légende ; ils étaient
+  délavés. Rampes et pont portent un garde-corps : de la cabine, le passage
+  sous le pont se lit comme un pont.
+- Si l'appareil est réglé pour limiter les animations, le décor ne bouge pas,
+  la locomotive ne tangue pas et ne fume pas, et le train attend à l'arrêt :
+  il roule dès qu'on le lui demande.
+- Au clavier, la touche Échap referme le choix de locomotive, et après un
+  choix on reste sur le bouton qui l'avait ouvert.
 
 #### Préparations
 
@@ -252,6 +290,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   et taper sur un nombre le remplace au lieu de s'y ajouter.
 - Sur un écran très étroit, ou avec un texte très agrandi, « Mes rails » ne
   déborde plus en largeur : les boutons « + » restent dans l'écran.
+- Ouvrir beaucoup de circuits en relief à la suite finissait par afficher une
+  vue vide : la vue 3D rend maintenant ce qu'elle a pris à l'appareil.
+- Quitter le plein écran par le geste retour laissait le mode casque à moitié
+  actif.
+- En mode casque, il ne reste à l'écran qu'un bouton pour en sortir, au
+  milieu : rien n'est plus posé devant un seul œil.
 - Dans le guide de montage, un appui dans la toute première demi-seconde après
   l'ouverture de la page était ignoré.
 - Un lien dont le nom contenait beaucoup d'émojis ouvrait une page blanche.
@@ -301,6 +345,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Le parcours qui vérifie que « Finir tout seul » ne fige pas l'écran ne
   dépend plus de la vitesse de la machine : il avait empêché une mise en ligne
   parce que la recherche y était trop rapide.
+- La vue 3D dessine six fois moins d'objets à chaque image : rails, décor et
+  wagons sont réunis en quelques gros morceaux. Un test surveille ce coût.
+- Les tests du train regardent maintenant ce qui est peint (fumée, capot,
+  fenêtres allumées, pays autour de la voie) et écoutent ce qui sonne (niveau
+  de chaque locomotive, moteur qui monte avec la vitesse). Ils attendent un
+  état plutôt qu'une durée : ils ne dépendent plus de la vitesse de la machine.
 - La mise en ligne attend désormais que tous les tests passent.
 - Les tests ont été durcis : on a vérifié, en abîmant le code exprès, que
   chacun échoue bien quand il le faut.
@@ -424,6 +474,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   bloquer une mise en ligne.
 - La liste de ce que « D'autres idées » écarte (déjà montrés, puis déjà
   montés) est faite à un seul endroit, le même pour l'écran et pour les tests.
+- Le placement de la gare et du tunnel, et la mesure des virages et des
+  pentes, ont de nouveaux tests : on a vérifié, en abîmant le code exprès, que
+  douze protections sur douze font échouer un test quand on les retire.
 
 ### Connu, pas encore fait
 
@@ -466,6 +519,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Sur une idée, « Ne plus garder » retire encore le circuit gardé de même
   forme, quel que soit son nom : la carte le nomme, et « Garder » le reprend
   tel quel tant qu'on ne change pas d'onglet.
+- Le son du train n'a été écouté par personne : les niveaux sont réglés à la
+  mesure, pas à l'oreille. Reste à l'écouter pour dire s'il est agréable.
+- Le train vivant, le décor, le plein écran et le son n'ont pas encore été
+  essayés sur un vrai téléphone.
+- En plein écran, on ne peut pas passer de « En relief » à « Dans la
+  locomotive » : il faut d'abord en sortir.
+- La gare est un décor : le train ne s'y arrête pas tout seul.
+- La fluidité n'est mesurée que dans le navigateur de test, sans carte
+  graphique. Elle reste à mesurer sur un vrai téléphone.
+- En relief, le train reste petit sur un téléphone tenu debout : la voie y
+  est bornée par la largeur de l'écran. Un plan rapproché sur la locomotive
+  à l'ouverture reste à faire.
+- La vue 3D pèse lourd à télécharger la première fois (environ 650 ko).
 
 ## 0.1.0 — 26 décembre 2026
 
