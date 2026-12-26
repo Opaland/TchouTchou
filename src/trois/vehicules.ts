@@ -203,15 +203,15 @@ export function creerLocomotive(modele: ModeleLoco): Vehicule {
   return electrique()
 }
 
-/** Les wagons s'accordent à la locomotive : voitures pour les unes, chargement pour les autres. */
-export function creerWagon(modele: ModeleLoco, rang: number): Vehicule {
+/** Wagon de marchandises ou voiture de voyageurs, aux couleurs de la locomotive qui le tire. */
+export function creerWagon(modele: ModeleLoco, rang: number, genre: 'wagon' | 'voiture'): Vehicule {
   const l = locomotive(modele)
   const couleur = l.wagons[rang % 2]!
   const c = new THREE.Group()
   const sombre = matiere('#22302a')
   const lumieres: THREE.MeshStandardMaterial[] = []
   c.add(boite(28, 5, 48, sombre, 0, 10.5, 0))
-  if (modele === 'rapide' || modele === 'electrique') {
+  if (genre === 'voiture') {
     // Voiture de voyageurs : une rangée de fenêtres, un toit.
     const verre = vitre()
     if (modele === 'rapide') verre.color.set('#35506e')

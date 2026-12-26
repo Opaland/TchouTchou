@@ -1,0 +1,267 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const GENRES = ['Locomotive', 'Wagon de marchandises', 'Voiture de voyageurs'] as const
+const nombre = (page: Page, nom: string) => page.getByLabel(`Nombre de véhicules : ${nom}`)
+const plus = (page: Page, nom: string) => page.getByRole('button', { name: `Ajouter un véhicule : ${nom}` })
+const moins = (page: Page, nom: string) => page.getByRole('button', { name: `Retirer un véhicule : ${nom}` })
+const garde = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.materiel)
+
+interface Sonde {
+  tour: number
+  vehicules: { genre: string }[]
+  dessin: { appels: number; triangles: number }
+}
+const sonde = (page: Page) => page.locator('canvas').evaluate((c) => (c as unknown as { sonde: () => Sonde }).sonde())
+const genres = async (page: Page) => (await sonde(page)).vehicules.map((v) => v.genre)
+
+/** Ouvre un circuit en relief, la caisse étant déjà remplie. */
+async function enRelief(page: Page, circuit: string) {
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await page.getByRole('button', { name: `Ouvrir le circuit ${circuit}` }).click()
+  await page.getByRole('button', { name: 'En relief' }).click()
+  // Sans carte graphique et machine chargée, la première image peut mettre longtemps à venir.
+  await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', /\d+/, { timeout: 30_000 })
+}
+
+test('« Mes trains » : on compte ses locomotives, wagons et voitures, et c’est gardé', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Mes trains' })).toBeVisible()
+  for (const nom of GENRES) {
+    await expect(nombre(page, nom)).toHaveValue('0')
+    await expect(moins(page, nom)).toBeDisabled()
+  }
+  await plus(page, 'Locomotive').click()
+  await plus(page, 'Wagon de marchandises').click()
+  await plus(page, 'Wagon de marchandises').click()
+  await plus(page, 'Wagon de marchandises').click()
+  await moins(page, 'Wagon de marchandises').click()
+  await nombre(page, 'Voiture de voyageurs').fill('4')
+  await expect(nombre(page, 'Locomotive')).toHaveValue('1')
+  await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('2')
+  expect(await garde(page)).toEqual({ locomotive: 1, wagon: 2, voiture: 4 })
+  // Les véhicules ne sont pas des rails : on ne peut toujours pas chercher de circuit avec eux seuls.
+  await expect(page.getByRole('button', { name: 'Chercher des circuits' })).toBeDisabled()
+  await expect(page.getByText('7 véhicules dans la caisse')).toBeVisible()
+
+  await page.reload()
+  await expect(nombre(page, 'Locomotive')).toHaveValue('1')
+  await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('2')
+  await expect(nombre(page, 'Voiture de voyageurs')).toHaveValue('4')
+})
+
+test('un nombre démesuré est ramené à 99, et le champ le montre en le quittant', async ({ page }) => {
+  await page.goto('/')
+  await nombre(page, 'Locomotive').fill('5000')
+  await nombre(page, 'Locomotive').blur()
+  await expect(nombre(page, 'Locomotive')).toHaveValue('99')
+  expect(await garde(page)).toEqual({ locomotive: 99, wagon: 0, voiture: 0 })
+})
+
+test('les coffrets avec un train ajoutent leurs véhicules, à vérifier sur la boîte ; l’annulation les retire', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText(/trois véhicules.*à vérifier sur votre boîte/)).toBeVisible()
+  await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
+  await expect(nombre(page, 'Locomotive')).toHaveValue('1')
+  await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('2')
+  await expect(nombre(page, 'Voiture de voyageurs')).toHaveValue('0')
+  await expect(page.getByText('36 pièces dans la caisse, dont 28 rails, et 3 véhicules.')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'La caisse vient de changer' })).toContainText('36 pièces et 3 véhicules maintenant.')
+  await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
+  await expect(nombre(page, 'Locomotive')).toHaveValue('2')
+  await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('4')
+  // Le coffret de rails seuls n'apporte aucun véhicule.
+  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await expect(nombre(page, 'Locomotive')).toHaveValue('2')
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
+  await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('6')
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(nombre(page, 'Locomotive')).toHaveValue('2')
+  await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('4')
+})
+
+test('vider la caisse range aussi les trains, et se rattrape', async ({ page }) => {
+  await page.goto('/')
+  await plus(page, 'Locomotive').click()
+  // Des trains sans un seul rail : la caisse n'est pas vide, elle se vide.
+  await page.getByRole('button', { name: 'Vider la caisse' }).click()
+  await expect(nombre(page, 'Locomotive')).toHaveValue('0')
+  await expect(page.getByText('Dites-nous ce qu’il y a dans la caisse')).toBeVisible()
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(nombre(page, 'Locomotive')).toHaveValue('1')
+})
+
+test('une sauvegarde d’avant « Mes trains » s’ouvre avec ses rails, et aucun véhicule compté', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('tchoutchou-v1')) {
+      localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 8, 'droite-longue': 2 }, favoris: [] }, version: 0 }))
+    }
+  })
+  await page.goto('/')
+  await expect(page.getByLabel('Nombre de pièces : Grande courbe')).toHaveValue('8')
+  for (const nom of GENRES) await expect(nombre(page, nom)).toHaveValue('0')
+  await expect(page.getByText('10 pièces dans la caisse, dont 10 rails.')).toBeVisible()
+  await plus(page, 'Voiture de voyageurs').click()
+  expect(await garde(page)).toEqual({ locomotive: 0, wagon: 0, voiture: 1 })
+})
+
+test('des trains abîmés dans la sauvegarde ne bloquent rien', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 8 }, materiel: { locomotive: 'beaucoup', wagon: -3, voiture: 2.7 } }, version: 0 }))
+  })
+  await page.goto('/')
+  await expect(nombre(page, 'Locomotive')).toHaveValue('0')
+  await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('0')
+  await expect(nombre(page, 'Voiture de voyageurs')).toHaveValue('2')
+})
+
+test('au clavier : chaque compteur se règle sans souris, et dit son nom', async ({ page }) => {
+  await page.goto('/')
+  await plus(page, 'Locomotive').focus()
+  await page.keyboard.press('Enter')
+  await expect(nombre(page, 'Locomotive')).toHaveValue('1')
+  await expect(plus(page, 'Locomotive')).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(nombre(page, 'Locomotive')).toBeFocused()
+  // Le nombre est sélectionné à l'entrée : taper le remplace.
+  await page.keyboard.type('3')
+  await expect(nombre(page, 'Locomotive')).toHaveValue('3')
+  await page.keyboard.press('Shift+Tab')
+  await expect(moins(page, 'Locomotive')).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(nombre(page, 'Locomotive')).toHaveValue('2')
+  // La partie se trouve par son titre, et la liste dit ce qu'elle compte.
+  await expect(page.getByRole('list', { name: 'Mes trains' }).getByRole('listitem')).toHaveCount(3)
+})
+
+for (const fenetre of [
+  { nom: 'téléphone 390 × 844', width: 390, height: 844 },
+  { nom: 'ordinateur 1280 × 800', width: 1280, height: 800 },
+  { nom: 'petit téléphone 320 × 568', width: 320, height: 568 },
+]) {
+  test(`${fenetre.nom} : les compteurs de trains tiennent dans la page, assez gros pour un doigt, jamais sous le menu`, async ({ page }) => {
+    await page.setViewportSize({ width: fenetre.width, height: fenetre.height })
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
+    const menu = page.getByRole('navigation', { name: 'Menu principal' })
+    for (const nom of GENRES) {
+      for (const cible of [moins(page, nom), nombre(page, nom), plus(page, nom)]) {
+        await cible.scrollIntoViewIfNeeded()
+        const b = (await cible.boundingBox())!
+        expect(b.width, `${nom} : largeur`).toBeGreaterThanOrEqual(39)
+        expect(b.height, `${nom} : hauteur`).toBeGreaterThanOrEqual(39)
+        expect(b.x, `${nom} : bord gauche`).toBeGreaterThanOrEqual(0)
+        expect(b.x + b.width, `${nom} : bord droit`).toBeLessThanOrEqual(fenetre.width)
+        // Rien n'est dessiné par-dessus, ni le menu ni une barre collée.
+        const dessus = await cible.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          const vu = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          return vu !== null && (vu === el || el.contains(vu))
+        })
+        expect(dessus, `${nom} : recouvert`).toBe(true)
+        const m = (await menu.boundingBox())!
+        expect(b.y + b.height, `${nom} : sous le menu`).toBeLessThanOrEqual(m.y + 0.5)
+      }
+    }
+    // La note sur les coffrets et celle sur le train en relief se lisent en entier, sans défilement de côté.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    // Le nom du véhicule n'est jamais coupé ni recouvert par son compteur.
+    const chevauchements = await page.locator('.vehicule').evaluateAll((lignes) =>
+      lignes.flatMap((l) => {
+        const nom = l.querySelector('.nom')!.getBoundingClientRect()
+        const compteur = l.querySelector('.compteur')!.getBoundingClientRect()
+        const cote = nom.right <= compteur.left + 0.5 || compteur.top >= nom.bottom - 0.5
+        return cote && nom.width > 40 ? [] : [l.textContent ?? '']
+      }),
+    )
+    expect(chevauchements).toEqual([])
+    // Aucun mot coupé en deux (« marchandis-es ») : chaque mot du nom tient sur une seule ligne.
+    const coupes = await page.locator('.vehicule .nom').evaluateAll((noms) =>
+      noms.flatMap((nom) => {
+        const coupes: string[] = []
+        const marche = document.createTreeWalker(nom, NodeFilter.SHOW_TEXT)
+        for (let n = marche.nextNode(); n; n = marche.nextNode()) {
+          for (const mot of (n.textContent ?? '').matchAll(/\S+/g)) {
+            const r = document.createRange()
+            r.setStart(n, mot.index)
+            r.setEnd(n, mot.index + mot[0].length)
+            if (r.getClientRects().length !== 1) coupes.push(mot[0])
+          }
+        }
+        return coupes
+      }),
+    )
+    expect(coupes, 'mots coupés').toEqual([])
+  })
+}
+
+test.describe('le train en relief', () => {
+  // La 3D est calculée sans carte graphique dans le navigateur de test : ces parcours sont lents.
+  test.describe.configure({ timeout: 120_000 })
+
+  test('sans rien compter, le train reste celui d’avant : la locomotive et deux voitures', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    await enRelief(page, 'Le huit')
+    expect(await genres(page)).toEqual(['locomotive', 'voiture', 'voiture'])
+  })
+
+  test('le train a les véhicules comptés : la locomotive devant, puis les wagons, puis les voitures', async ({ page }) => {
+    const erreurs: string[] = []
+    page.on('pageerror', (e) => erreurs.push(String(e)))
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    await plus(page, 'Locomotive').click()
+    await nombre(page, 'Wagon de marchandises').fill('3')
+    await nombre(page, 'Voiture de voyageurs').fill('1')
+    await enRelief(page, 'Le huit')
+    expect(await genres(page)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'voiture'])
+    // Changer de locomotive garde la composition comptée.
+    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Locomotive vapeur' }).click()
+    await expect.poll(() => genres(page)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'voiture'])
+    // Depuis la cabine aussi.
+    await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+    await expect(page.locator('canvas')).toHaveAttribute('data-vue', 'locomotive')
+    expect(await genres(page)).toHaveLength(5)
+    expect(erreurs).toEqual([])
+  })
+
+  test('une seule locomotive compte : le train n’a qu’elle', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    await plus(page, 'Locomotive').click()
+    await enRelief(page, 'Le huit')
+    expect(await genres(page)).toEqual(['locomotive'])
+  })
+
+  test('cinquante wagons comptés : le train s’arrête à sept véhicules et ne se mord pas la queue, même sur le plus petit circuit', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    await nombre(page, 'Wagon de marchandises').fill('50')
+    await nombre(page, 'Voiture de voyageurs').fill('2')
+    await enRelief(page, 'Le petit tour')
+    const s = await sonde(page)
+    expect(s.vehicules.map((v) => v.genre)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'wagon', 'voiture', 'voiture'])
+    // Du nez de la locomotive à l'arrière de la dernière voiture : 388 mm, bien moins qu'un tour.
+    expect(s.tour).toBeGreaterThan(388 + 60)
+  })
+
+  test('avec le train le plus long, sept véhicules, la vue reste légère', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    await nombre(page, 'Wagon de marchandises').fill('3')
+    await nombre(page, 'Voiture de voyageurs').fill('3')
+    await enRelief(page, 'Le huit')
+    for (const vue of ['En relief', 'Dans la locomotive']) {
+      await page.getByRole('button', { name: vue }).click()
+      await expect(page.locator('canvas')).toHaveAttribute('data-vue', vue === 'En relief' ? 'ensemble' : 'locomotive')
+      await expect.poll(async () => (await sonde(page)).dessin.appels, { timeout: 15_000 }).toBeGreaterThan(0)
+      // Mesuré le 26/12 en relief : 116 objets et 28 716 triangles par image, ombres comprises ; 110 et 30 000 sont la limite du train de trois véhicules.
+      const { dessin, vehicules } = await sonde(page)
+      expect(vehicules).toHaveLength(7)
+      expect(dessin.appels, `${vue} : objets dessinés par image`).toBeLessThanOrEqual(130)
+      expect(dessin.triangles, `${vue} : triangles par image`).toBeLessThanOrEqual(32_000)
+    }
+  })
+})

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { totalMateriel, VEHICULES } from '../domaine/materiel'
 import { catalogue, COFFRETS, indexer, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
@@ -12,10 +13,11 @@ function pluriel(n: number, mot: string): string {
 }
 
 export function Inventaire() {
-  const { inventaire, cotes, regler, ajouter, viderInventaire, aller, avant, annuler } = useMagasin()
+  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, annuler } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const rails = totalVoie(inventaire, indexer(pieces))
   const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
+  const vehicules = totalMateriel(materiel)
   const comptage = useComptage()
   const bandeau = useRef<HTMLParagraphElement>(null)
   const parPhoto = comptage.ouvert
@@ -58,14 +60,16 @@ export function Inventaire() {
     <section className="page">
       <h1>Mes rails</h1>
       <p className="chapo">
-        {tout === 0
+        {tout === 0 && vehicules === 0
           ? 'Dites-nous ce qu’il y a dans la caisse. Commencez par vos coffrets, puis corrigez pièce par pièce.'
-          : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}.`}
+          : tout === 0
+            ? `${pluriel(vehicules, 'véhicule')} dans la caisse, et pas encore de rail.`
+            : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}${vehicules > 0 ? `, et ${pluriel(vehicules, 'véhicule')}` : ''}.`}
       </p>
 
       {avant && (
         <p className="avis annulation" role="status" tabIndex={-1} ref={bandeau}>
-          La caisse vient de changer : {pluriel(tout, 'pièce')} maintenant.
+          La caisse vient de changer : {pluriel(tout, 'pièce')}{vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.
           <button
             type="button"
             className="bouton"
@@ -140,14 +144,16 @@ export function Inventaire() {
       <ul className="coffrets">
         {COFFRETS.map((c) => (
           <li key={c.id}>
-            <button type="button" className="bouton" onClick={() => ajouter(c.contenu)}>
+            <button type="button" className="bouton" onClick={() => ajouter(c.contenu, c.vehicules)}>
               Ajouter {c.nom}
             </button>
           </li>
         ))}
       </ul>
       <p className="note">
-        Ikea ne détaille pas le contenu de ses coffrets : ces quantités sont une estimation, à corriger en recomptant.
+        Ikea ne détaille pas le contenu de ses coffrets : ces quantités sont une estimation, à corriger en recomptant. Les coffrets de 20 et de 45
+        pièces ajoutent aussi leur train, compté ici pour trois véhicules chacun (une locomotive et deux wagons) : ce décompte ne vient pas
+        d’Ikea, il est à vérifier sur votre boîte.
       </p>
 
 
@@ -176,12 +182,42 @@ export function Inventaire() {
         })}
       </ul>
 
+      <h2 id="titre-trains">Mes trains</h2>
+      <ul className="vehicules" aria-labelledby="titre-trains">
+        {VEHICULES.map((v) => {
+          const q = materiel[v.id]
+          return (
+            <li key={v.id} className={q > 0 ? 'vehicule' : 'vehicule vide'}>
+              <Picto id={v.id} />
+              <span className="nom">
+                {v.titre}
+                {v.precision && <small> {v.precision}</small>}
+              </span>
+              <span className="compteur">
+                <button type="button" aria-label={`Retirer un véhicule : ${v.nom}`} disabled={q === 0} onClick={() => reglerMateriel(v.id, q - 1)}>
+                  −
+                </button>
+                <ChampNombre valeur={q} nom={`Nombre de véhicules : ${v.nom}`} regler={(n) => reglerMateriel(v.id, n)} />
+                <button type="button" aria-label={`Ajouter un véhicule : ${v.nom}`} onClick={() => reglerMateriel(v.id, q + 1)}>
+                  +
+                </button>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="note">
+        En relief, le train qui roule est fait de ces véhicules : une locomotive devant, puis les wagons, puis les voitures. Il s’arrête à sept
+        véhicules, et à moins sur une voie très courte, pour ne jamais rattraper sa propre queue. Tant que rien n’est compté ici, il garde sa
+        locomotive et ses deux véhicules habituels.
+      </p>
+
       <div className="actions">
         <button type="button" className="bouton principal" disabled={rails === 0} onClick={() => aller('idees')}>
           <Icone nom="loupe" />
           Chercher des circuits
         </button>
-        {tout > 0 && (
+        {(tout > 0 || vehicules > 0) && (
           <button
             type="button"
             className="bouton discret"

@@ -11,14 +11,18 @@ export type Materiel = Record<GenreVehicule, number>
 
 export interface FicheVehicule {
   id: GenreVehicule
+  /** Le nom entier, tel qu'il est lu à voix haute. */
   nom: string
+  /** Le nom en deux temps, pour l'écran étroit : « Wagon », puis « de marchandises ». */
+  titre: string
+  precision?: string
 }
 
 /** Dans l'ordre du train : la locomotive devant. */
 export const VEHICULES: FicheVehicule[] = [
-  { id: 'locomotive', nom: 'Locomotive' },
-  { id: 'wagon', nom: 'Wagon de marchandises' },
-  { id: 'voiture', nom: 'Voiture de voyageurs' },
+  { id: 'locomotive', nom: 'Locomotive', titre: 'Locomotive' },
+  { id: 'wagon', nom: 'Wagon de marchandises', titre: 'Wagon', precision: 'de marchandises' },
+  { id: 'voiture', nom: 'Voiture de voyageurs', titre: 'Voiture', precision: 'de voyageurs' },
 ]
 
 export const MATERIEL_VIDE: Materiel = { locomotive: 0, wagon: 0, voiture: 0 }

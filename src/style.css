@@ -53,13 +53,16 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .coffrets { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .coffrets .bouton { width: 100%; }
 
-.pieces { display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
-.piece {
+.pieces, .vehicules { display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.piece, .vehicule {
   display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem;
   padding: 0.35rem 0.5rem; background: var(--blanc); border-radius: 0.9rem; border: 2px solid #d5e4da;
 }
-.piece.vide { background: transparent; border-style: dashed; }
-.piece .nom { font-weight: 600; line-height: 1.15; min-width: 0; overflow-wrap: break-word; }
+/* Un nom de véhicule est plus long qu'un nom de rail : des colonnes plus larges, et jamais de mot coupé. */
+.vehicules { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.vehicule small { display: block; font-weight: 400; color: var(--sourd); }
+.piece.vide, .vehicule.vide { background: transparent; border-style: dashed; }
+.piece .nom, .vehicule .nom { font-weight: 600; line-height: 1.15; min-width: 0; overflow-wrap: break-word; }
 .piece small { display: block; font-weight: 400; color: var(--sourd); }
 .picto { width: 3.6rem; height: 2.7rem; background: var(--feutre); border-radius: 0.5rem; }
 .compteur { display: flex; align-items: center; gap: 0.5rem; }
@@ -321,15 +324,15 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .question .refus { font-weight: 700; color: #a3271e; }
 /* Écrans étroits : des compteurs plus serrés laissent sa place au nom de la pièce. */
 @media (max-width: 25.5rem) {
-  .piece { gap: 0.45rem; }
+  .piece, .vehicule { gap: 0.45rem; }
   .compteur { gap: 0.3rem; }
   .compteur button { width: 2.45rem; height: 2.45rem; }
   .compteur input { width: 3rem; }
 }
 /* Très étroits, ou texte très agrandi : le compteur passe sous le nom. */
 @media (max-width: 21.5rem) {
-  .piece { grid-template-columns: 3.6rem minmax(0, 1fr); }
-  .piece .compteur { grid-column: 1 / -1; justify-self: end; }
+  .piece, .vehicule { grid-template-columns: 3.6rem minmax(0, 1fr); }
+  .piece .compteur, .vehicule .compteur { grid-column: 1 / -1; justify-self: end; }
 }
 
 /* L'atelier : le plan en direct, puis la palette de pièces sous le pouce. */

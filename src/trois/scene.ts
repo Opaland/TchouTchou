@@ -6,6 +6,7 @@ import { avancerPartiel, echantillonner, emprise, longueurElement, tracer, type 
 import { approcher, creerParcours, devers, vitesseCible, VITESSES, type Allure } from '../domaine/conduite'
 import { placerDecor } from '../domaine/decor'
 import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
+import { composerTrain, MATERIEL_VIDE, reculs, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import { creerPays } from './decor'
 import { fusionner } from './fusion'
@@ -19,6 +20,8 @@ export interface OptionsScene {
   modele?: ModeleLoco
   nuit?: boolean
   allure?: Allure
+  /** Les véhicules que la famille a comptés ; rien de compté : le train de toujours. */
+  materiel?: Materiel
 }
 
 /** Ce que la scène dit d'elle-même aux parcours de test, lu sur les objets réellement dessinés. */
@@ -29,8 +32,8 @@ export interface Sonde {
   tour: number
   /** Pente de la voie sous la locomotive, positive en montée. */
   pente: number
-  /** Par véhicule : cap et roulis de la caisse en degrés, angle des roues en radians. */
-  vehicules: { cap: number; roulis: number; roue: number }[]
+  /** Par véhicule, de la locomotive au dernier : ce qu'il est, cap et roulis de la caisse en degrés, angle des roues en radians. */
+  vehicules: { genre: GenreVehicule; cap: number; roulis: number; roue: number }[]
   /** Nombre de bouffées de fumée visibles. */
   fumee: number
   /** Force de l'éclairage des phares. */
@@ -279,9 +282,11 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
 
   let modele = fiche(options.modele ?? MODELE_DEFAUT).id
   let nuit = options.nuit ?? false
+  const materiel = options.materiel ?? MATERIEL_VIDE
   let train: Vehicule[] = []
+  let genres: GenreVehicule[] = []
   /** Distance, le long de la voie, du centre de chaque véhicule derrière celui de la locomotive. */
-  const RECULS = [0, 62, 116]
+  let reculsTrain: number[] = []
   const allumer = () => {
     for (const v of train) for (const m of v.lumieres) m.emissiveIntensity = nuit ? 1.5 : 0.04
   }
@@ -290,7 +295,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       monde.remove(v.groupe)
       liberer(v.groupe)
     }
-    train = [creerLocomotive(modele), creerWagon(modele, 0), creerWagon(modele, 1)]
+    // Le train ne dépasse jamais ce que la voie peut porter sans qu'il rattrape sa queue.
+    genres = composerTrain(materiel, modele, parcours.total)
+    reculsTrain = reculs(genres.length)
+    train = genres.map((genre, i) => (genre === 'locomotive' ? creerLocomotive(modele) : creerWagon(modele, i - 1, genre)))
     for (const v of train) {
       v.groupe.visible = roulable
       monde.add(v.groupe)
@@ -436,7 +444,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     const ratio = vitesse / VITESSES.vite
     train.forEach((v, i) => {
       // Chaque véhicule suit la voie par ses deux essieux : le train se plie dans les courbes.
-      const d = distance - RECULS[i]!
+      const d = distance - reculsTrain[i]!
       surChemin(d + v.empattement, devant)
       surChemin(d - v.empattement, derriere)
       v.groupe.position.copy(devant).add(derriere).multiplyScalar(0.5)
@@ -622,7 +630,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         distance,
         tour: parcours.total,
         pente: parcours.pente(distance),
-        vehicules: train.map((v) => ({
+        vehicules: train.map((v, i) => ({
+          genre: genres[i]!,
           cap: (Math.atan2(avantLoco.set(0, 0, 1).applyQuaternion(v.groupe.quaternion).x, avantLoco.z) * 180) / Math.PI,
           roulis: (v.caisse.rotation.z * 180) / Math.PI,
           roue: v.roues[0]?.rotation.x ?? 0,
