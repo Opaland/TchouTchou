@@ -270,7 +270,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   crédits de Réglages disent la même chose, que le total reste sous 400 ko,
   que rien n'est téléchargé avant l'ouverture de la vue en relief, et que le
   repli fonctionne quand un fichier manque, est abîmé ou que le réseau est
-  coupé.
+  coupé, et que les sons déjà entendus se rejouent sans réseau.
 - Le parcours qui vérifie que « Finir tout seul » ne fige pas l'écran ne
   dépend plus de la vitesse de la machine : il avait empêché une mise en ligne
   parce que la recherche y était trop rapide.

@@ -361,11 +361,52 @@ for (const fenetre of [{ nom: 'téléphone', width: 390, height: 844 }, { nom: '
   })
 }
 
-test('hors ligne : le service garde les sons une fois entendus, sans les télécharger d’avance', async ({ request }) => {
+test('hors ligne : les sons déjà entendus se rejouent sans réseau, gardés par la page et non par le service', async ({ page, request }) => {
+  const erreurs = surveiller(page)
+  const demandes: string[] = []
+  page.on('request', (r) => {
+    if (/\.mp3(\?|$)/.test(r.url())) demandes.push(r.url())
+  })
+  await ouvrir(page)
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
+  expect(demandes).toHaveLength(5)
+  // Les cinq sont rangés sur l'appareil, et rien d'autre avec eux.
+  const gardes = () =>
+    page.evaluate(async () => {
+      const noms = await caches.keys()
+      const adresses: string[] = []
+      for (const nom of noms) for (const r of await (await caches.open(nom)).keys()) adresses.push(new URL(r.url).pathname.split('/').pop()!)
+      return adresses.sort()
+    })
+  await expect.poll(gardes).toEqual(FICHIERS)
+
+  // Plus de réseau pour les sons : après un rechargement, ils viennent de l'appareil.
+  await page.route('**/sons/*.mp3', (route) => route.abort())
+  await page.reload()
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
+  await enRelief(page)
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
+  expect(demandes).toHaveLength(5)
+  await choisir(page, 'Locomotive diesel')
+  await expect.poll(async () => (await sondeSon(page))?.moteur, { timeout: 30_000 }).toBe('fichier')
+
+  // Le service worker, lui, ne télécharge pas les sons d'avance et n'a aucune règle de cache pour eux.
   const service = await (await request.get('sw.js')).text()
-  // Gardés à la première écoute, puis servis depuis l'appareil.
-  expect(service).toMatch(/sons/)
-  expect(service).toMatch(/CacheFirst/)
-  // Pas dans la liste de ce qui est téléchargé à l'installation.
-  expect(service).not.toMatch(/url:\s*"sons\//)
+  expect(service).not.toMatch(/\.mp3|sons\//)
+  expect(erreurs).toEqual([])
+})
+
+test('un fichier abîmé n’est pas gardé sur l’appareil', async ({ page }) => {
+  await page.route('**/sons/*.mp3', (route) => route.fulfill({ status: 200, contentType: 'audio/mpeg', body: 'ceci n’est pas un son' }))
+  await ouvrir(page)
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['echec', 'echec', 'echec', 'echec', 'echec'])
+  expect(await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (n) => (await (await caches.open(n)).keys()).length))).reduce((a, b) => a + b, 0))).toBe(0)
+  // Le réseau revenu, la visite suivante retrouve les vrais sons.
+  await page.unroute('**/sons/*.mp3')
+  await page.reload()
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
+  await enRelief(page)
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
 })

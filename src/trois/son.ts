@@ -20,8 +20,8 @@ export interface SondeSon {
 
 /**
  * Les bruits du train (Web Audio). Les locomotives à vapeur, diesel et à grande
- * vitesse jouent de vrais enregistrements, servis par le site et demandés ici
- * seulement, à l'ouverture du son ; le reste est fabriqué par le navigateur, qui
+ * vitesse jouent de vrais enregistrements, servis par le site, demandés ici
+ * seulement, à l'ouverture du son, puis rangés sur l'appareil ; le reste est fabriqué par le navigateur, qui
  * sert aussi de repli tant qu'un fichier n'est pas là, ou s'il ne vient jamais.
  * Le contexte audio n'est créé qu'à l'appel de `creerSon`, donc après un geste
  * de l'utilisateur.
@@ -69,18 +69,45 @@ const recus = new Map<IdSon, Enregistrement>()
 const BOUCLES: Partial<Record<ModeleLoco, IdSon>> = { diesel: 'dieselMoteur', grandeVitesse: 'grandeVitesseSouffle' }
 const EN_BOUCLE = new Set<IdSon>(Object.values(BOUCLES))
 
+/**
+ * Les sons déjà entendus sont rangés sur l'appareil par la page elle-même, pour rejouer sans
+ * réseau. Le service worker n'y est pour rien : il ne garde que l'application. Un fichier
+ * modifié doit changer de nom.
+ */
+const RANGEMENT = 'sons-du-train'
+
+async function ouvrirRangement(): Promise<Cache | null> {
+  try {
+    return 'caches' in window ? await caches.open(RANGEMENT) : null
+  } catch {
+    // Navigation privée ou stockage refusé : on se passe du rangement.
+    return null
+  }
+}
+
 async function recevoir(ctx: BaseAudioContext, id: IdSon, fichier: string): Promise<Enregistrement> {
   const deja = recus.get(id)
   if (deja) return deja
-  const reponse = await fetch(`${import.meta.env.BASE_URL}sons/${fichier}`)
-  if (!reponse.ok) throw new Error(`son introuvable : ${fichier}`)
-  const decode = await ctx.decodeAudioData(await reponse.arrayBuffer())
-  const brut = decode.getChannelData(0)
-  const echantillons = EN_BOUCLE.has(id) ? boucler(brut, decode.sampleRate) : brut.slice()
-  if (echantillons.length === 0) throw new Error(`son vide : ${fichier}`)
-  const enregistrement = { echantillons: new Float32Array(echantillons), frequence: decode.sampleRate }
-  recus.set(id, enregistrement)
-  return enregistrement
+  const adresse = `${import.meta.env.BASE_URL}sons/${fichier}`
+  const rangement = await ouvrirRangement()
+  const range = await rangement?.match(adresse).catch(() => undefined)
+  try {
+    const reponse = range ?? (await fetch(adresse))
+    if (!reponse.ok) throw new Error(`son introuvable : ${fichier}`)
+    const aRanger = range ? null : reponse.clone()
+    const decode = await ctx.decodeAudioData(await reponse.arrayBuffer())
+    const brut = decode.getChannelData(0)
+    const echantillons = EN_BOUCLE.has(id) ? boucler(brut, decode.sampleRate) : brut.slice()
+    if (echantillons.length === 0) throw new Error(`son vide : ${fichier}`)
+    const enregistrement = { echantillons: new Float32Array(echantillons), frequence: decode.sampleRate }
+    recus.set(id, enregistrement)
+    // Rangé seulement une fois décodé : un fichier abîmé ne reste pas sur l'appareil.
+    if (aRanger) void rangement?.put(adresse, aRanger).catch(() => undefined)
+    return enregistrement
+  } catch (erreur) {
+    if (range) void rangement?.delete(adresse).catch(() => undefined)
+    throw erreur
+  }
 }
 
 export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {

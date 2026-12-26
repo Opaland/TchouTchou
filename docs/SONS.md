@@ -76,10 +76,13 @@ de l'indicatif (quatre notes égales), qui n'a pas été relue sur une partition
 - Ils sont servis par le site lui-même (`sons/…`), jamais par Freesound : les
   règles de contenu du site n'ont pas eu à être élargies.
 - Ils ne sont demandés qu'à l'ouverture de la vue en relief, son allumé.
-- Une fois reçus, l'application installée les garde pour un usage sans réseau.
-  Avant la première ouverture de la vue en relief avec du réseau, c'est la
-  synthèse qui joue.
-- Un fichier modifié doit **changer de nom** : l'ancien resterait en cache.
+- Une fois reçus et décodés, la page les range elle-même sur l'appareil (cache
+  `sons-du-train`) et les y reprend ensuite, même sans réseau. Le service
+  worker n'a aucune règle pour eux : il ne les télécharge pas d'avance et ne
+  les garde pas. Avant la première ouverture de la vue en relief avec du
+  réseau, c'est la synthèse qui joue.
+- Un fichier modifié doit **changer de nom** : l'ancien resterait rangé sur
+  l'appareil.
 
 ## Ajouter ou remplacer un son
 

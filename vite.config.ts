@@ -46,22 +46,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icone.svg'],
       // Le client du comptage par photo est lourd et ne sert qu'aux parents qui ont une clé :
-      // il n'est pas téléchargé d'avance. Rien de ce qui part chez Anthropic, ni de ce qui en revient,
-      // n'est gardé par le service worker. Une seule règle de cache à l'exécution : les sons du train,
-      // servis par le site lui-même, sont gardés à leur première écoute (ouverture de la vue en relief)
-      // pour s'entendre ensuite sans réseau. Ils ne sont pas téléchargés d'avance non plus.
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
-        globIgnores: ['**/analyse-*.js'],
-        runtimeCaching: [
-          {
-            // Une expression qui ne commence pas l'adresse ne vaut que pour le site lui-même.
-            urlPattern: /\/sons\/[a-z-]+\.mp3$/,
-            handler: 'CacheFirst',
-            options: { cacheName: 'sons-du-train', expiration: { maxEntries: 30 }, cacheableResponse: { statuses: [200] } },
-          },
-        ],
-      },
+      // il n'est pas téléchargé d'avance. Aucune règle de cache à l'exécution : rien de ce qui
+      // part chez Anthropic, ni de ce qui en revient, n'est gardé par le service worker.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], globIgnores: ['**/analyse-*.js'] },
       manifest: {
         name: 'TchouTchou',
         short_name: 'TchouTchou',
