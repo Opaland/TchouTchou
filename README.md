@@ -106,7 +106,7 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (187 lots).
+`docs/LOTS.md` (189 lots).
 
 ## À venir
 
