@@ -1,0 +1,100 @@
+/**
+ * Le matériel roulant de la famille : combien de locomotives, de wagons de
+ * marchandises et de voitures de voyageurs, et le train qu'on en tire.
+ * Millimètres. Données pures, sans interface.
+ */
+import type { ModeleLoco } from './locomotives'
+
+export type GenreVehicule = 'locomotive' | 'wagon' | 'voiture'
+
+export type Materiel = Record<GenreVehicule, number>
+
+export interface FicheVehicule {
+  id: GenreVehicule
+  nom: string
+}
+
+/** Dans l'ordre du train : la locomotive devant. */
+export const VEHICULES: FicheVehicule[] = [
+  { id: 'locomotive', nom: 'Locomotive' },
+  { id: 'wagon', nom: 'Wagon de marchandises' },
+  { id: 'voiture', nom: 'Voiture de voyageurs' },
+]
+
+export const MATERIEL_VIDE: Materiel = { locomotive: 0, wagon: 0, voiture: 0 }
+
+export const MAX_PAR_GENRE = 99
+
+function borner(v: unknown): number {
+  if (typeof v !== 'number' || Number.isNaN(v) || v <= 0) return 0
+  // L'infini n'est pas un nombre de wagons : on ne le prend pas pour « beaucoup ».
+  return Number.isFinite(v) ? Math.min(MAX_PAR_GENRE, Math.floor(v)) : 0
+}
+
+/** Remet d'aplomb un matériel lu sur l'appareil : absent (ancienne sauvegarde), incomplet ou abîmé. */
+export function assainirMateriel(v: unknown): Materiel {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return { ...MATERIEL_VIDE }
+  const o = v as Record<string, unknown>
+  return { locomotive: borner(o.locomotive), wagon: borner(o.wagon), voiture: borner(o.voiture) }
+}
+
+export function ajouterMateriel(a: Materiel, b: Partial<Materiel>): Materiel {
+  return assainirMateriel({ locomotive: a.locomotive + (b.locomotive ?? 0), wagon: a.wagon + (b.wagon ?? 0), voiture: a.voiture + (b.voiture ?? 0) })
+}
+
+export function totalMateriel(m: Materiel): number {
+  return m.locomotive + m.wagon + m.voiture
+}
+
+/** Du centre de la locomotive à son nez (ou à son arrière). */
+const DEMI_LOCOMOTIVE = 32
+/** Du centre d'un wagon ou d'une voiture à son bout. */
+const DEMI_SUIVEUR = 24
+/** Du centre de la locomotive au centre du véhicule qui la suit. */
+const ATTELAGE_LOCOMOTIVE = 62
+/** D'un centre au suivant, entre deux wagons ou voitures. */
+const ATTELAGE = 54
+
+/** Voie laissée libre, au moins, entre l'arrière du train et le nez de la locomotive sur une boucle. */
+export const MARGE_TRAIN = 60
+
+/** Au-delà, la vue en relief devient trop lourde pour un téléphone. */
+export const MAX_VEHICULES = 7
+
+/** Distance, le long de la voie, du centre de chaque véhicule derrière celui de la locomotive. */
+export function reculs(vehicules: number): number[] {
+  return Array.from({ length: Math.max(0, vehicules) }, (_, i) => (i === 0 ? 0 : ATTELAGE_LOCOMOTIVE + ATTELAGE * (i - 1)))
+}
+
+/** Du nez de la locomotive à l'arrière du dernier véhicule. */
+export function longueurTrain(vehicules: number): number {
+  if (vehicules <= 1) return 2 * DEMI_LOCOMOTIVE
+  return DEMI_LOCOMOTIVE + reculs(vehicules)[vehicules - 1]! + DEMI_SUIVEUR
+}
+
+/** Ce que tire chaque locomotive tant que la famille n'a rien compté. */
+function suiteAssortie(modele: ModeleLoco): GenreVehicule {
+  return modele === 'electrique' || modele === 'rapide' ? 'voiture' : 'wagon'
+}
+
+/**
+ * Le train qui roule sur une voie de `tour` millimètres. Rien de compté : le
+ * train de toujours, la locomotive et deux véhicules assortis. Sinon : une
+ * locomotive, puis les wagons, puis les voitures comptés, raccourci tant qu'il
+ * dépasse sept véhicules ou qu'il rattraperait sa propre queue.
+ */
+export function composerTrain(materiel: Materiel, modele: ModeleLoco, tour: number): GenreVehicule[] {
+  if (totalMateriel(materiel) === 0) {
+    const suite = suiteAssortie(modele)
+    return ['locomotive', suite, suite]
+  }
+  let places = MAX_VEHICULES
+  while (places > 1 && longueurTrain(places) + MARGE_TRAIN > tour) places--
+  let { wagon, voiture } = materiel
+  // On retire au genre le plus nombreux : s'il y a des deux, il en reste des deux.
+  while (wagon + voiture > places - 1) {
+    if (wagon >= voiture) wagon--
+    else voiture--
+  }
+  return ['locomotive', ...Array<GenreVehicule>(wagon).fill('wagon'), ...Array<GenreVehicule>(voiture).fill('voiture')]
+}
