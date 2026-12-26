@@ -102,6 +102,11 @@ Aucun enregistrement libre de droits n'a été trouvé pour :
 - le **clac-clac** des roues sur les joints de rail (un enregistrement existe,
   mais il faudrait l'écouter pour y découper un passage propre).
 
+Les quatre trains « inspirés de » (tram-train, régional à étage, marchandises,
+autorail) n'ont pas d'enregistrement non plus : leur moteur et leur
+avertisseur (cloche, trompe, corne, tut-tut) sont calculés, et aucun ne
+réutilise un fichier des trois locomotives ci-dessus.
+
 Ils restent synthétisés (Web Audio), comme avant. La synthèse sert aussi de
 **repli** : si un fichier ne se charge pas, la locomotive garde son bruit
 calculé.

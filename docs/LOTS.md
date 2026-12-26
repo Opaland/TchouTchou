@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 194 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 196 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -15,8 +15,10 @@ puis les plus simples d'abord. Une idée de la veille qui prolonge un lot
 d'origine y a simplement ajouté son issue. Les lots 188 et 189, arrivés
 ensuite, sont rangés dans la section la plus proche de leur sujet (15 et 3).
 Les lots 190 à 193 (section 21) viennent de l'essai du train en ligne par
-le propriétaire, le 26/12/2026. Le lot 194 (section 22) vient de l'audit du
-26/12/2026 : l'application s'ouvrait sur un formulaire.
+le propriétaire, le 26/12/2026.
+Les lots 194 et 195 (section 22) sont venus ensuite, à la demande.
+Le lot 196 (section 23) vient de l'audit du 26/12/2026 : l'application
+s'ouvrait sur un formulaire.
 
 État : ✅ en ligne · 🔨 en cours · ⬜ à faire.
 
@@ -322,11 +324,18 @@ le propriétaire, le 26/12/2026. Le lot 194 (section 22) vient de l'audit du
 Les lots 190 à 192 sont écrits et testés ; ils passent à ✅ quand le
 propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
 
-## 22. Le train d'abord (lot 194)
+## 22. Des trains comme les vrais (lots 194 à 195)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 194 | Dès l'ouverture, un petit train fait le tour du premier circuit, et un bouton mène droit au relief ; caisse vide, des circuits pour un coffret d'essai | — | ✅ |
+| 194 | Le tram-train de l'Ouest lyonnais en jouet de bois : quatre caisses, un pantographe, une cloche | 249 | ✅ |
+| 195 | Trois autres trains inspirés de vrais trains : le régional à étage, la locomotive de marchandises, le petit autorail bleu | 249 | ✅ |
+
+## 23. Le train d'abord (lot 196)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 196 | Dès l'ouverture, un petit train fait le tour du premier circuit, et un bouton mène droit au relief ; caisse vide, des circuits pour un coffret d'essai | — | ✅ |
 
 ## Déjà en ligne
 

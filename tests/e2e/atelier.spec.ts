@@ -1017,6 +1017,43 @@ for (const largeur of [320, 360, 375, 390]) {
   })
 }
 
+/** Vrai si la police de l'application est chargée pour les lettres latines. */
+const policeLa = (page: Page) => page.evaluate(() => document.fonts.check('1rem "Baloo 2 Variable"', 'aé'))
+
+test('la police arrive en retard : l’atelier ne se dessine qu’avec elle, et la palette ne bouge plus ensuite', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 844 })
+  // Une machine lente ou un réseau lent : le fichier de la police met près d'une demi-seconde à venir.
+  await page.route('**/*.woff2', async (route) => {
+    await new Promise((fini) => setTimeout(fini, 450))
+    await route.continue()
+  })
+  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: [], nom: '' } })
+  await page.goto('/')
+  await expect(etat(page)).toContainText('Touchez une pièce pour commencer')
+  // Dès le premier dessin, c'est notre police : rien n'a été peint dans la police de secours de la machine.
+  expect(await policeLa(page)).toBe(true)
+  const haut = async () => (await page.locator('.palette').boundingBox())!.y
+  const avant = await haut()
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForTimeout(600)
+  expect(await haut()).toBe(avant)
+})
+
+test('la police ne vient jamais : l’atelier s’affiche quand même, dans la police de secours', async ({ page }) => {
+  // Le fichier de la police ne répond pas : on n'attend pas plus de trois secondes pour montrer l'écran.
+  await page.route('**/*.woff2', () => {})
+  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: [], nom: '' } })
+  // Le navigateur attend la police pour dire la page « chargée » : on n'attend ici que son arrivée.
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(etat(page)).toContainText('Touchez une pièce pour commencer', { timeout: 8000 })
+  expect(await policeLa(page)).toBe(false)
+  // Et quand le fichier est refusé d'emblée, l'écran vient tout de suite.
+  await page.unroute('**/*.woff2')
+  await page.route('**/*.woff2', (route) => route.abort())
+  await page.reload()
+  await expect(etat(page)).toContainText('Touchez une pièce pour commencer', { timeout: 2000 })
+})
+
 test('un pilier qui gêne et une pièce à la mauvaise hauteur : le message tient aussi dans ses deux lignes', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: [], nom: '' } })

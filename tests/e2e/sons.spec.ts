@@ -371,7 +371,7 @@ test('le train à grande vitesse porte son nom, souffle en vrai et garde son kla
   await ouvrir(page)
   await page.getByRole('button', { name: 'Changer de locomotive' }).click()
   const choix = page.getByRole('group', { name: 'Choisir la locomotive' })
-  await expect(choix.getByRole('button')).toHaveText(['À piles', 'Vapeur', 'Diesel', 'Train à grande vitesse'])
+  await expect(choix.getByRole('button')).toHaveText(['À piles', 'Vapeur', 'Diesel', 'Train à grande vitesse', 'Tram-train', 'À étage', 'Marchandises', 'Autorail'])
   await expect(choix).not.toContainText(/rapide|TGV|inOui|Ouigo/i)
   // Le nom, plus long que les autres, tient dans son bouton et dans la scène.
   const scene = (await page.locator('.scene').boundingBox())!
