@@ -358,6 +358,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   141 s et 145 s pour les deux autres). L'attente est donc divisée par deux
   et demi environ, pas par quatre. La durée réelle sur GitHub n'a pas encore
   été relevée.
+- Sur une machine très chargée, quatre parcours ont échoué une fois sur
+  trois passages complets : ils laissent cinq secondes à la vue en relief ou
+  à la recherche de circuits pour apparaître, et c'était trop court ce
+  jour-là. Rejoués deux fois de suite, ils sont passés.
 - Dans une pièce très encombrée (une douzaine de meubles), la recherche des
   circuits peut prendre plusieurs secondes.
 - Le glissé des meubles au doigt n'a pas encore été essayé sur un vrai
