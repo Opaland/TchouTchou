@@ -715,12 +715,57 @@ test('on choisit sa locomotive par un dessin, et elle est gardée', async ({ pag
   expect(erreurs).toEqual([])
 })
 
+/** Les notes de chaque avertisseur : forme de l'onde et hauteur en hertz, de la plus grave à la plus aiguë. */
 const INSPIRES = [
-  { titre: 'Tram-train de l’Ouest lyonnais', court: 'Tram-train', avertisseur: 'Cloche', vehicules: 4 },
-  { titre: 'Train régional à étage', court: 'À étage', avertisseur: 'Trompe', vehicules: 3 },
-  { titre: 'Locomotive de marchandises', court: 'Marchandises', avertisseur: 'Corne', vehicules: 3 },
-  { titre: 'Petit autorail bleu', court: 'Autorail', avertisseur: 'Tut-tut', vehicules: 1 },
+  // Cloche de tram : deux coups, chacun de trois notes pures qui ne s'accordent pas tout à fait.
+  { titre: 'Tram-train de l’Ouest lyonnais', court: 'Tram-train', avertisseur: 'Cloche', vehicules: 4, notes: ['sine 1245', 'sine 1245', 'sine 3436', 'sine 3436', 'sine 6723', 'sine 6723'] },
+  // Trompe : la grave puis l'aiguë.
+  { titre: 'Train régional à étage', court: 'À étage', avertisseur: 'Trompe', vehicules: 3, notes: ['sawtooth 370', 'sawtooth 466'] },
+  // Corne : deux notes très graves ensemble.
+  { titre: 'Locomotive de marchandises', court: 'Marchandises', avertisseur: 'Corne', vehicules: 3, notes: ['sawtooth 196', 'sawtooth 247'] },
+  // Tut-tut : deux coups brefs, à deux notes chacun.
+  { titre: 'Petit autorail bleu', court: 'Autorail', avertisseur: 'Tut-tut', vehicules: 1, notes: ['sawtooth 392', 'sawtooth 392', 'sawtooth 494', 'sawtooth 494'] },
 ]
+const ORIGINE = [
+  { titre: 'Locomotive à piles', avertisseur: 'Klaxon', notes: ['square 740', 'square 740'] },
+  { titre: 'Locomotive vapeur', avertisseur: 'Sifflet', notes: ['sine 523', 'sine 659', 'sine 784'] },
+  { titre: 'Locomotive diesel', avertisseur: 'Corne', notes: ['sawtooth 277', 'sawtooth 349'] },
+  { titre: 'Locomotive rapide', avertisseur: 'Deux tons', notes: ['square 698', 'square 880'] },
+]
+
+/** Les notes fabriquées depuis le `depuis`-ième oscillateur : « forme hauteur », triées par hauteur. */
+const notesJouees = (page: Page, depuis: number) =>
+  page.evaluate(
+    (depuis) =>
+      (window as unknown as { ecoute: Ecoute }).ecoute.oscillos
+        .slice(depuis)
+        .map((o) => ({ type: o.type, hz: Math.round(o.frequency.value) }))
+        .sort((a, b) => a.hz - b.hz || a.type.localeCompare(b.type))
+        .map((n) => `${n.type} ${n.hz}`),
+    depuis,
+  )
+const nombreOscillos = (page: Page) => page.evaluate(() => (window as unknown as { ecoute: Ecoute }).ecoute.oscillos.length)
+
+test('les quatre avertisseurs d’origine gardent leurs notes, et aucun des huit ne sonne comme un autre', async ({ page }) => {
+  const erreurs = surveiller(page)
+  await ecouter(page)
+  await ouvrir(page)
+  await expect.poll(() => etatsAudio(page)).toEqual(['running'])
+  for (const t of ORIGINE) {
+    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: t.titre, exact: true }).click()
+    const avertisseur = page.getByRole('button', { name: `${t.avertisseur} du train`, exact: true })
+    await expect(avertisseur).toBeVisible()
+    const avant = await nombreOscillos(page)
+    await avertisseur.click()
+    // Une note prévue un peu plus tard ne prend sa hauteur qu'à son tour : on attend qu'elles soient toutes là.
+    await expect.poll(() => notesJouees(page, avant), { timeout: 15_000 }).toEqual(t.notes)
+  }
+  // Les notes des quatre trains inspirés sont vérifiées à l'écoute dans le parcours suivant.
+  const signatures = [...ORIGINE, ...INSPIRES].map((t) => t.notes.join(', '))
+  expect(new Set(signatures).size).toBe(8)
+  expect(erreurs).toEqual([])
+})
 
 test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses et son avertisseur', async ({ page }) => {
   const erreurs = surveiller(page)
@@ -759,6 +804,8 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
       expect(notes.length).toBeGreaterThanOrEqual(4)
       expect(new Set(notes)).toEqual(new Set(['sine']))
     }
+    // Chacun a sa voix : la forme de l'onde, la hauteur et le nombre de ses notes.
+    await expect.poll(() => notesJouees(page, avant.length), { timeout: 15_000 }).toEqual(t.notes)
   }
   // Le dernier choisi est gardé, et le bouton rond porte son dessin.
   await page.reload()
