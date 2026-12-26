@@ -357,6 +357,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - En 320 px de large, les idées, « Mes circuits » et les listes de pièces ne
   dépassent plus de l'écran.
 
+- **À l'ouverture, l'écran ne se recompose plus** : il se dessinait d'abord avec
+  les lettres de l'appareil, plus larges, puis avec les nôtres dès qu'elles
+  arrivaient. Dans l'atelier, un message passait de trois lignes à deux et les
+  pièces sautaient de 21 points sous le doigt. L'écran attend maintenant ses
+  lettres (trois secondes au plus) avant de se montrer.
 - **« Ma pièce », le bouton « Voir les circuits »** : sur un téléphone, la
   barre où il est collé laissait voir à travers elle le titre « Ajouter un
   meuble » et les boutons de meuble qui défilaient dessous. Elle a maintenant
