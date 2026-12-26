@@ -74,6 +74,26 @@ export const useCle = create<EtatCle>()((set, get) => ({
   },
 }))
 
+/**
+ * Un autre onglet a changé la clé gardée sur l'appareil : celui-ci s'aligne, sans
+ * rechargement. Une clé effacée ailleurs ne sert plus ici non plus, et rien de ce
+ * que cet onglet savait d'avant ne peut la remettre sur l'appareil.
+ */
+export function suivreAutreOnglet(e: Pick<StorageEvent, 'key' | 'oldValue' | 'newValue'>) {
+  // Une clé nulle : tout le stockage de l'appareil a été vidé.
+  if (e.key !== NOM_CLE && e.key !== null) return
+  const { cle, gardee } = useCle.getState()
+  if (e.newValue !== null && cleValide(e.newValue)) {
+    useCle.setState({ cle: e.newValue, gardee: true, precedente: null })
+    return
+  }
+  // Effacée ailleurs. Une clé que cet onglet ne tient qu'en mémoire, et qui n'est pas celle effacée, reste la sienne.
+  if (gardee || (cle !== null && cle === e.oldValue)) useCle.setState({ cle: null, gardee: false, precedente: null })
+  else useCle.setState({ precedente: null })
+}
+
+if (typeof window !== 'undefined') window.addEventListener('storage', suivreAutreOnglet)
+
 let visee = false
 /** Demande à Réglages de s'ouvrir sur le champ de la clé. */
 export function viserCle() {

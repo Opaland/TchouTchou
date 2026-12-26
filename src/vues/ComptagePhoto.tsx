@@ -5,11 +5,15 @@ import { useComptage, type Souci } from '../etat/comptage'
 import { useMagasin } from '../etat/magasin'
 import { PHOTOS_MAX, type Confiance } from '../ia/comptage'
 import { ChampNombre } from './ChampNombre'
+import { tirerCode } from './codeAdulte'
 import { Icone } from './Icone'
 import { Picto } from './Picto'
 
 /** Où Anthropic dit ce qu'il fait de ce qu'on lui envoie. */
 export const REGLES_ANTHROPIC = 'https://www.anthropic.com/legal/privacy'
+
+/** L'ordre de grandeur du prix d'une analyse, calculé sur le tarif public du modèle fin 2026 : à revoir s'il change. */
+export const PRIX = 'le plus souvent quelques centimes pour une photo, quelques dizaines de centimes au plus pour six. Le prix exact se lit dans la console Anthropic.'
 
 /** Le message, et s'il sert à quelque chose de renvoyer les mêmes photos. */
 const SOUCIS: Record<Souci, { texte: string; reessayer: boolean }> = {
@@ -17,7 +21,11 @@ const SOUCIS: Record<Souci, { texte: string; reessayer: boolean }> = {
   credit: { texte: 'Votre compte Anthropic n’a plus de crédit. Ajoutez‑en dans la console Anthropic, puis réessayez.', reessayer: true },
   limite: { texte: 'Votre compte Anthropic a atteint sa limite d’utilisation. Attendez quelques minutes, ou relevez la limite dans la console Anthropic.', reessayer: true },
   surcharge: { texte: 'Le service d’Anthropic est surchargé ou en panne. Réessayez dans quelques minutes : rien n’est à changer de votre côté.', reessayer: true },
-  reseau: { texte: 'Pas de réseau : l’analyse n’est pas partie. Vérifiez la connexion, puis réessayez.', reessayer: true },
+  horsligne: { texte: 'Pas de réseau : l’analyse n’est pas partie. Vérifiez la connexion, puis réessayez.', reessayer: true },
+  reseau: {
+    texte: 'La connexion a été coupée en route. L’analyse a pu partir et être comptée sur votre compte Anthropic : vérifiez la connexion avant de réessayer.',
+    reessayer: true,
+  },
   delai: { texte: 'Le service n’a pas répondu à temps. L’analyse a pu être comptée sur votre compte Anthropic.', reessayer: true },
   refus: { texte: 'Le modèle a refusé d’analyser ces photos. Essayez avec des photos où l’on ne voit que les rails.', reessayer: true },
   illisible: { texte: 'La réponse était illisible. Vous pouvez réessayer.', reessayer: true },
@@ -35,6 +43,18 @@ const CONFIANCES: Record<Confiance, string> = {
 
 function pluriel(n: number, mot: string): string {
   return `${n} ${mot}${n > 1 ? 's' : ''}`
+}
+
+/**
+ * Amène une question sous les yeux, au-dessus du menu du bas, dont la hauteur change avec la taille du texte.
+ * Si elle est plus haute que la place libre, ce sont ses boutons, en bas, qui restent visibles.
+ */
+function montrer(bloc: HTMLElement) {
+  const menu = document.querySelector('.train')?.getBoundingClientRect().top ?? window.innerHeight
+  const r = bloc.getBoundingClientRect()
+  const marge = 8
+  if (r.bottom > menu - marge) window.scrollBy(0, r.bottom - menu + marge)
+  else if (r.top < marge) window.scrollBy(0, Math.max(r.top - marge, r.bottom - menu + marge))
 }
 
 /** Le temps écoulé, relu chaque seconde : un écran d'attente qui change, même sans animation. */
@@ -119,8 +139,18 @@ export function ComptagePhoto() {
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   /** La question posée avant un geste qui coûte : l'envoi payant, ou le remplacement de la caisse. */
   const [question, setQuestion] = useState<'envoi' | 'remplacer' | null>(null)
+  /** Le nombre que l'adulte doit lire en lettres et taper en chiffres pour qu'un envoi payant parte. */
+  const [code, setCode] = useState<readonly [string, number] | null>(null)
+  const [tape, setTape] = useState('')
+  const [refusCode, setRefusCode] = useState<'vide' | 'faux' | null>(null)
   const titre = useRef<HTMLHeadingElement>(null)
-  const demande = useRef<HTMLDivElement>(null)
+  const demande = useRef<HTMLDivElement & HTMLFormElement>(null)
+  const champCode = useRef<HTMLInputElement>(null)
+  const boutonEnvoi = useRef<HTMLButtonElement>(null)
+  const boutonRemplacer = useRef<HTMLButtonElement>(null)
+  /** Le bouton qui a ouvert la question, et la question refermée par « Non » : le focus lui revient. */
+  const origine = useRef<HTMLElement | null>(null)
+  const refermee = useRef<'envoi' | 'remplacer' | null>(null)
   const secondes = useSecondes(etape === 'attente' ? c.debut : null)
 
   // Chaque étape s'ouvre par le haut, et s'annonce.
@@ -129,10 +159,48 @@ export function ComptagePhoto() {
     titre.current?.focus()
   }, [etape])
   useEffect(() => {
-    if (!question) return
-    demande.current?.scrollIntoView({ block: 'nearest' })
-    demande.current?.focus()
+    if (question && demande.current) {
+      demande.current.focus({ preventScroll: true })
+      montrer(demande.current)
+      return
+    }
+    const fermee = refermee.current
+    refermee.current = null
+    if (!fermee) return
+    const cible = origine.current?.isConnected ? origine.current : fermee === 'envoi' ? boutonEnvoi.current : boutonRemplacer.current
+    cible?.focus()
   }, [question])
+
+  // Le refus du nombre allonge la question : ses boutons ne doivent pas glisser sous le menu.
+  useEffect(() => {
+    if (refusCode && demande.current) montrer(demande.current)
+  }, [refusCode])
+
+  const demander = (q: 'envoi' | 'remplacer') => {
+    origine.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    if (q === 'envoi') {
+      setCode(tirerCode())
+      setTape('')
+      setRefusCode(null)
+    }
+    setQuestion(q)
+  }
+  /** « Non » : la question se referme, et le focus revient d'où l'on venait. */
+  const renoncer = () => {
+    refermee.current = question
+    setQuestion(null)
+  }
+  const partir = () => {
+    if (!cle || !code) return
+    const chiffres = tape.trim()
+    if (chiffres !== String(code[1])) {
+      setRefusCode(chiffres === '' ? 'vide' : 'faux')
+      champCode.current?.focus()
+      return
+    }
+    setQuestion(null)
+    void c.lancer(cle, pieces)
+  }
 
   const versReglages = () => {
     viserCle()
@@ -209,26 +277,12 @@ export function ComptagePhoto() {
             </ul>
           </details>
         )}
-        {vues.length > 0 && <ul className="pieces">{vues.map(ligne)}</ul>}
-        <div className="actions">
-          <button
-            type="button"
-            className="bouton principal"
-            disabled={trouve === 0}
-            onClick={() => {
-              ajouter(contenu)
-              c.oublier(true)
-            }}
-          >
-            <Icone nom="caisse" />
-            Ajouter à la caisse
-          </button>
-        </div>
+        {vues.length > 0 && <ul className="pieces relues">{vues.map(ligne)}</ul>}
         <details className="autres" open={vues.length === 0}>
           <summary>
             Pièces pas vues sur les photos ({autres.length})
           </summary>
-          <ul className="pieces">{autres.map(ligne)}</ul>
+          <ul className="pieces relues">{autres.map(ligne)}</ul>
         </details>
         {question === 'remplacer' ? (
           <div className="avis alerte question" role="group" aria-labelledby="titre-remplacer" tabIndex={-1} ref={demande}>
@@ -239,7 +293,7 @@ export function ComptagePhoto() {
                 : `La caisse contient ${pluriel(dansLaCaisse, 'pièce')} : tout sera retiré, et remplacé par les ${pluriel(trouve, 'pièce')} de ce comptage.`}
             </p>
             <div className="actions">
-              <button type="button" className="bouton" onClick={() => setQuestion(null)}>
+              <button type="button" className="bouton" onClick={renoncer}>
                 Non, garder la caisse
               </button>
               <button
@@ -247,7 +301,7 @@ export function ComptagePhoto() {
                 className="bouton"
                 onClick={() => {
                   remplacerInventaire(contenu)
-                  c.oublier(true)
+                  c.verser(inventaire)
                 }}
               >
                 Oui, remplacer
@@ -256,11 +310,28 @@ export function ComptagePhoto() {
           </div>
         ) : (
           <div className="actions secondaires">
-            <button type="button" className="bouton discret" disabled={trouve === 0} onClick={() => setQuestion('remplacer')}>
+            <button type="button" className="bouton discret" ref={boutonRemplacer} disabled={trouve === 0} onClick={() => demander('remplacer')}>
               Remplacer la caisse…
             </button>
             <button type="button" className="bouton discret" onClick={() => c.allerA('choix')}>
               Reprendre les photos (une nouvelle analyse sera facturée)
+            </button>
+          </div>
+        )}
+        {/* En dernier, et collée au-dessus du menu : l'action voulue reste sous les yeux, quelle que soit la longueur de la liste. */}
+        {question !== 'remplacer' && (
+          <div className="actions collante">
+            <button
+              type="button"
+              className="bouton principal"
+              disabled={trouve === 0}
+              onClick={() => {
+                ajouter(contenu)
+                c.verser(inventaire)
+              }}
+            >
+              <Icone nom="caisse" />
+              Ajouter à la caisse
             </button>
           </div>
         )}
@@ -293,7 +364,7 @@ export function ComptagePhoto() {
               </button>
             )}
             {s.reessayer && photos.length > 0 && illisibles.length === 0 && (
-              <button type="button" className="bouton" onClick={() => setQuestion('envoi')}>
+              <button type="button" className="bouton" onClick={() => demander('envoi')}>
                 <Icone nom="loupe" />
                 Réessayer
               </button>
@@ -365,15 +436,26 @@ export function ComptagePhoto() {
             </p>
           )}
           {photos.length > 0 && question !== 'envoi' && (
-            <div className="actions">
-              <button type="button" className="bouton principal" disabled={illisibles.length > 0} onClick={() => setQuestion('envoi')}>
+            <div className="actions collante">
+              <button type="button" className="bouton principal" ref={boutonEnvoi} disabled={illisibles.length > 0} onClick={() => demander('envoi')}>
                 <Icone nom="loupe" />
                 Envoyer et compter
               </button>
             </div>
           )}
-          {photos.length > 0 && question === 'envoi' && (
-            <div className="avis envoi question" role="group" aria-labelledby="titre-envoi" tabIndex={-1} ref={demande}>
+          {photos.length > 0 && question === 'envoi' && code && (
+            <form
+              className="avis envoi question"
+              role="group"
+              aria-labelledby="titre-envoi"
+              tabIndex={-1}
+              ref={demande}
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault()
+                partir()
+              }}
+            >
               <h2 id="titre-envoi">Envoyer chez Anthropic ? C’est payant.</h2>
               <p>
                 {photos.length > 1 ? `Vos ${photos.length} photos` : 'Votre photo'}, la liste des pièces et les mesures de vos rails partent chez
@@ -383,26 +465,47 @@ export function ComptagePhoto() {
                 Anthropic les traite, et peut les conserver, selon{' '}
                 <a href={REGLES_ANTHROPIC} target="_blank" rel="noopener noreferrer">
                   ses propres règles
-                </a>
-                . Si le modèle prévu décline la demande, le service peut la confier à un autre de ses modèles. L’application, elle, ne garde aucune
-                photo.
+                </a>{' '}
+                ; si le modèle prévu décline, le service peut les confier à un autre de ses modèles.
               </p>
               <p>
-                <strong>Chaque envoi est facturé sur votre compte Anthropic</strong>, celui de la clé. Le prix dépend du nombre de photos ; il se lit
-                dans la console Anthropic.
+                <strong>Chaque envoi est facturé sur votre compte Anthropic</strong> : {PRIX}
               </p>
+              {resultat && <p>Le comptage déjà fait, avec vos corrections, sera remplacé par le nouveau.</p>}
+              <div className="code">
+                <label htmlFor="code-adulte">
+                  Pour confirmer qu’un adulte envoie, tapez en chiffres : <strong className="mot">{code[0]}</strong>
+                </label>
+                <input
+                  id="code-adulte"
+                  ref={champCode}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={6}
+                  aria-invalid={refusCode !== null}
+                  aria-describedby={refusCode ? 'refus-code' : undefined}
+                  value={tape}
+                  onChange={(e) => {
+                    setTape(e.target.value)
+                    setRefusCode(null)
+                  }}
+                />
+              </div>
+              {refusCode && (
+                <p id="refus-code" className="refus" role="alert">
+                  {refusCode === 'vide' ? 'Tapez en chiffres le nombre écrit en lettres ci‑dessus.' : 'Ce n’est pas le bon nombre.'} Rien n’est parti.
+                </p>
+              )}
               <div className="actions">
-                <button type="button" className="bouton" onClick={() => setQuestion(null)}>
+                <button type="button" className="bouton" onClick={renoncer}>
                   Ne pas envoyer
                 </button>
-                <button type="button" className="bouton principal" onClick={() => {
-                    setQuestion(null)
-                    void c.lancer(cle, pieces)
-                  }}>
+                <button type="submit" className="bouton principal">
                   Oui, envoyer et payer
                 </button>
               </div>
-            </div>
+            </form>
           )}
         </>
       )}

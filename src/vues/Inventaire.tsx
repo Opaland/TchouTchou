@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { catalogue, COFFRETS, indexer, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
-import { useComptage } from '../etat/comptage'
+import { memeCaisse, useComptage } from '../etat/comptage'
 import { ChampNombre } from './ChampNombre'
 import { ComptagePhoto } from './ComptagePhoto'
 import { Icone } from './Icone'
@@ -19,7 +19,27 @@ export function Inventaire() {
   const comptage = useComptage()
   const bandeau = useRef<HTMLParagraphElement>(null)
   const parPhoto = comptage.ouvert
-  const { verse, accuserVersement } = comptage
+  const { verse, accuserVersement, versee, lacherVerse } = comptage
+  /** Annuler ce changement, c'est annuler le versement du comptage : il sera rendu à relire. */
+  const rendable = versee !== null && memeCaisse(avant, versee.avant)
+  const [oubli, setOubli] = useState(false)
+  const demande = useRef<HTMLDivElement>(null)
+  const boutonOubli = useRef<HTMLButtonElement>(null)
+  const oubliVu = useRef(false)
+
+  // La caisse a changé autrement depuis le versement : il ne s'annule plus, le comptage versé n'a plus à être gardé.
+  useEffect(() => {
+    if (versee && !rendable) lacherVerse()
+  }, [versee, rendable, lacherVerse])
+
+  // La question s'ouvre sous les yeux ; refermée par « Non », elle rend le focus au bouton qui l'a ouverte.
+  useEffect(() => {
+    if (oubli) {
+      demande.current?.scrollIntoView({ block: 'nearest' })
+      demande.current?.focus()
+    } else if (oubliVu.current) boutonOubli.current?.focus()
+    oubliVu.current = oubli
+  }, [oubli])
 
   // Après un grand changement, l'annulation doit être sous les yeux, pas plus haut ou plus bas dans la page.
   useEffect(() => {
@@ -46,7 +66,14 @@ export function Inventaire() {
       {avant && (
         <p className="avis annulation" role="status" tabIndex={-1} ref={bandeau}>
           La caisse vient de changer : {pluriel(tout, 'pièce')} maintenant.
-          <button type="button" className="bouton" onClick={annuler}>
+          <button
+            type="button"
+            className="bouton"
+            onClick={() => {
+              annuler()
+              if (rendable) comptage.rendre()
+            }}
+          >
             Annuler ce changement
           </button>
         </p>
@@ -58,15 +85,45 @@ export function Inventaire() {
           Anthropic.
         </p>
       )}
-      {comptage.resultat && (
+      {comptage.resultat && !oubli && (
         <div className="avis" role="status">
           <p>Un comptage par photo attend d’être relu : il n’est pas encore dans la caisse.</p>
           <div className="actions">
-            <button type="button" className="bouton" onClick={comptage.ouvrir}>
+            <button
+              type="button"
+              className="bouton"
+              onClick={() => {
+                comptage.ouvrir()
+                // Même si des photos sont restées choisies : le bouton mène à la relecture, pas à l'écran des photos.
+                comptage.allerA('relecture')
+              }}
+            >
               Relire le comptage
             </button>
-            <button type="button" className="bouton discret" onClick={() => comptage.oublier(false)}>
+            <button type="button" className="bouton discret" ref={boutonOubli} onClick={() => setOubli(true)}>
               L’oublier
+            </button>
+          </div>
+        </div>
+      )}
+      {comptage.resultat && oubli && (
+        <div className="avis alerte question" role="group" aria-labelledby="titre-oubli" tabIndex={-1} ref={demande}>
+          <h2 id="titre-oubli">Oublier ce comptage ?</h2>
+          <p>Il a été payé, et il n’est pas encore dans la caisse. Une fois oublié, il faudra une nouvelle analyse, payante, pour le retrouver.</p>
+          <div className="actions">
+            <button type="button" className="bouton" onClick={() => setOubli(false)}>
+              Non, le garder
+            </button>
+            <button
+              type="button"
+              className="bouton"
+              onClick={() => {
+                oubliVu.current = false
+                setOubli(false)
+                comptage.oublier()
+              }}
+            >
+              Oui, l’oublier
             </button>
           </div>
         </div>

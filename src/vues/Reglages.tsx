@@ -3,7 +3,7 @@ import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes, type Mesures } f
 import { COTES_DEFAUT } from '../domaine/pieces'
 import { cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
-import { REGLES_ANTHROPIC } from './ComptagePhoto'
+import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
 
 const CHAMPS: Array<{ cle: keyof Mesures; nom: string; aide: string }> = [
@@ -91,8 +91,11 @@ function CleAnthropic() {
           </a>{' '}
           et créez‑y un compte. Un abonnement à Claude ne suffit pas : la console se paie à part.
         </li>
-        <li>Achetez‑y un peu de crédit, et fixez un plafond de dépense.</li>
-        <li>Créez une clé réservée à TchouTchou, copiez‑la, puis collez‑la ici.</li>
+        <li>Achetez‑y un peu de crédit, et fixez un plafond de dépense. Une analyse coûte {PRIX}</li>
+        <li>
+          Créez une clé réservée à TchouTchou, copiez‑la, puis collez‑la ici. Une clé est un long mot de passe qui donne accès à votre compte ; dans
+          la console, elle s’appelle {'«\u00a0API key\u00a0»'}.
+        </li>
       </ol>
       <div className="champ">
         <label htmlFor="cle-anthropic">Clé Anthropic</label>

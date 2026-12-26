@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { catalogue, COTES_DEFAUT, type TypePiece } from '../domaine/pieces'
+import { catalogue, COTES_DEFAUT, type Inventaire, type TypePiece } from '../domaine/pieces'
 import { assainirComptage, PHOTOS_MAX, QUANTITE_MAX, type Comptage, type Echec, type ImageEnvoyee } from '../ia/comptage'
 import { reduire } from '../ia/photo'
 
@@ -8,8 +8,11 @@ import { reduire } from '../ia/photo'
  * d'onglet ne perd ni les photos choisies, ni une analyse déjà payée.
  * Les photos ne restent qu'en mémoire ; seul le résultat à relire (des
  * nombres et des remarques) est mis de côté jusqu'à la fermeture de l'onglet.
+ * Un comptage versé dans la caisse reste de côté tant que ce versement peut
+ * s'annuler : l'annuler rend le comptage à relire, il a été payé.
  */
 export const NOM_RELECTURE = 'tchoutchou-relecture'
+export const NOM_VERSE = 'tchoutchou-verse'
 const NOM_ENVOI = 'tchoutchou-envoi'
 
 export interface Photo {
@@ -20,11 +23,23 @@ export interface Photo {
   illisible: boolean
 }
 
-export type Souci = Echec | 'photo'
+/** « horsligne » : on sait que rien n'est parti. « reseau » : la connexion a lâché en route, on ne le sait pas. */
+export type Souci = Echec | 'photo' | 'horsligne'
 
 interface Relecture {
   resultat: Comptage
   quantites: Record<string, number>
+}
+
+/** Un comptage versé, et la caisse telle qu'elle était juste avant : c'est à elle qu'on reconnaît son annulation. */
+export interface Verse extends Relecture {
+  avant: Inventaire
+}
+
+/** Deux caisses au même contenu, quel que soit l'ordre des pièces ; une pièce à zéro vaut une pièce absente. */
+export function memeCaisse(a: Inventaire | null, b: Inventaire | null): boolean {
+  if (!a || !b) return false
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((id) => (a[id] ?? 0) === (b[id] ?? 0))
 }
 
 interface EtatComptage {
@@ -44,6 +59,8 @@ interface EtatComptage {
   quantites: Record<string, number>
   /** Vrai juste après un versement dans la caisse : « Mes rails » montre alors l'annulation. */
   verse: boolean
+  /** Le dernier comptage versé, tant que son versement peut s'annuler. */
+  versee: Verse | null
   ouvrir: () => void
   fermer: () => void
   choisir: (fichiers: File[]) => void
@@ -53,8 +70,14 @@ interface EtatComptage {
   arreter: () => void
   allerA: (etape: 'choix' | 'relecture') => void
   regler: (id: string, quantite: number) => void
-  /** Le comptage est versé, ou abandonné : plus rien n'est gardé. */
-  oublier: (verse: boolean) => void
+  /** Le comptage est abandonné : plus rien n'est gardé. */
+  oublier: () => void
+  /** Le comptage vient d'être versé dans la caisse, qui valait `avant` : il reste de côté tant que cela peut s'annuler. */
+  verser: (avant: Inventaire) => void
+  /** Le versement est annulé : le comptage attend de nouveau d'être relu. */
+  rendre: () => void
+  /** Le versement ne peut plus s'annuler : le comptage versé n'est plus gardé. */
+  lacherVerse: () => void
   accuserVersement: () => void
 }
 
@@ -75,6 +98,15 @@ function garder(r: Relecture | null) {
   }
 }
 
+function garderVerse(v: Verse | null) {
+  try {
+    if (v) session()?.setItem(NOM_VERSE, JSON.stringify(v))
+    else session()?.removeItem(NOM_VERSE)
+  } catch {
+    // Sans stockage, l'annulation rend la caisse mais pas le comptage après un rechargement.
+  }
+}
+
 function marquerEnvoi(parti: boolean) {
   try {
     if (parti) session()?.setItem(NOM_ENVOI, '1')
@@ -84,16 +116,17 @@ function marquerEnvoi(parti: boolean) {
   }
 }
 
-function relire(): Relecture | null {
+function relire(nom: string): Verse | null {
   try {
-    const texte = session()?.getItem(NOM_RELECTURE)
+    const texte = session()?.getItem(nom)
     if (!texte) return null
     const brut: unknown = JSON.parse(texte)
     const ids = catalogue(COTES_DEFAUT).map((p) => p.id)
     const o = typeof brut === 'object' && brut !== null ? (brut as Record<string, unknown>) : {}
     const resultat = assainirComptage(o.resultat, ids)
-    const corrige = assainirComptage({ quantites: o.quantites, confiances: {}, remarques: [] }, ids)
-    return resultat && corrige ? { resultat, quantites: corrige.quantites } : null
+    const nombres = (v: unknown) => assainirComptage({ quantites: v, confiances: {}, remarques: [] }, ids)?.quantites
+    const quantites = nombres(o.quantites)
+    return resultat && quantites ? { resultat, quantites, avant: nombres(o.avant) ?? {} } : null
   } catch {
     return null
   }
@@ -109,11 +142,15 @@ function envoiPerdu(): boolean {
   }
 }
 
+/** L'écran de comptage refermé, sans photo ni résultat. */
+const VIDE = { ouvert: false, photos: [], etape: 'choix' as const, souci: null, trop: false, ecartes: 0, interrompue: null, resultat: null, quantites: {}, verse: false }
+
 let prochain = 1
 let enCours: AbortController | null = null
 /** Vrai dès que la demande a quitté l'appareil. */
 let parti = false
-const gardee = relire()
+const gardee = relire(NOM_RELECTURE)
+const verseeGardee = relire(NOM_VERSE)
 
 export const useComptage = create<EtatComptage>()((set, get) => ({
   ouvert: false,
@@ -127,6 +164,7 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
   resultat: gardee?.resultat ?? null,
   quantites: gardee?.quantites ?? {},
   verse: false,
+  versee: verseeGardee,
   ouvrir: () => set((s) => ({ ouvert: true, etape: s.etape === 'attente' ? 'attente' : s.resultat && s.photos.length === 0 ? 'relecture' : s.etape })),
   fermer: () => set({ ouvert: false }),
   choisir: (fichiers) =>
@@ -160,18 +198,23 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
       if (!abandon.signal.aborted) set({ souci: 'photo', etape: 'choix', debut: null })
       return
     }
+    // Le client Anthropic est lourd : il n'est chargé que pour une analyse. Sans lui, ou sans réseau, rien ne part.
+    const analyse = typeof navigator !== 'undefined' && navigator.onLine === false ? null : await import('../ia/analyse').catch(() => null)
+    if (abandon.signal.aborted) return
+    if (!analyse) {
+      set({ souci: 'horsligne', etape: 'choix', debut: null })
+      return
+    }
     marquerEnvoi(true)
     parti = true
-    // Le client Anthropic est lourd : il n'est chargé que pour une analyse.
-    const issue = await import('../ia/analyse').then(
-      (m) => m.analyser(cle, pieces, images, abandon.signal),
-      () => ({ ok: false as const, echec: 'reseau' as const }),
-    )
+    const issue = await analyse.analyser(cle, pieces, images, abandon.signal)
     if (abandon.signal.aborted) return
     marquerEnvoi(false)
     if (issue.ok) {
       garder({ resultat: issue.comptage, quantites: issue.comptage.quantites })
-      set({ resultat: issue.comptage, quantites: issue.comptage.quantites, etape: 'relecture', debut: null })
+      // Un nouveau comptage prend la place : l'ancien, versé, ne pourra plus être rendu par-dessus.
+      garderVerse(null)
+      set({ versee: null, resultat: issue.comptage, quantites: issue.comptage.quantites, etape: 'relecture', debut: null })
     } else {
       set({ souci: issue.echec === 'abandon' ? null : issue.echec, etape: 'choix', debut: null })
     }
@@ -190,10 +233,35 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
       garder({ resultat: s.resultat, quantites })
       return { quantites }
     }),
-  oublier: (verse) => {
+  oublier: () => {
     get().photos.forEach((p) => URL.revokeObjectURL(p.apercu))
     garder(null)
-    set({ ouvert: false, photos: [], etape: 'choix', souci: null, trop: false, ecartes: 0, interrompue: null, resultat: null, quantites: {}, verse })
+    set({ ...VIDE })
+  },
+  verser: (avant) => {
+    const { resultat, quantites, photos } = get()
+    if (!resultat) return
+    photos.forEach((p) => URL.revokeObjectURL(p.apercu))
+    const versee = { resultat, quantites, avant }
+    garder(null)
+    garderVerse(versee)
+    set({ ...VIDE, verse: true, versee })
+  },
+  rendre: () => {
+    const { versee, resultat } = get()
+    if (!versee) return
+    garderVerse(null)
+    if (resultat) {
+      set({ versee: null })
+      return
+    }
+    garder({ resultat: versee.resultat, quantites: versee.quantites })
+    set({ versee: null, resultat: versee.resultat, quantites: versee.quantites, etape: 'choix' })
+  },
+  lacherVerse: () => {
+    if (!get().versee) return
+    garderVerse(null)
+    set({ versee: null })
   },
   accuserVersement: () => set({ verse: false }),
 }))
