@@ -49,6 +49,7 @@ describe('le trajet du petit train sur le plan', () => {
     const deux = t.a(100 + 3 * t.total)
     expect(deux.x).toBeCloseTo(un.x, 6)
     expect(deux.y).toBeCloseTo(un.y, 6)
+    expect(deux.element).toBe(un.element)
     // Un wagon derrière la locomotive au départ est sur la dernière pièce, pas hors de la voie.
     const derriere = t.a(-50)
     expect(derriere.element).toBe(7)
@@ -67,7 +68,9 @@ describe('le trajet du petit train sur le plan', () => {
   })
 
   it('un circuit vide ou fait de pièces inconnues ne fait rien rouler', () => {
-    expect(creerTrajet({ id: 'v', nom: '', elements: [] }, cat).total).toBe(0)
+    const vide = creerTrajet({ id: 'v', nom: '', elements: [] }, cat)
+    expect(vide.total).toBe(0)
+    expect(vide.a(12)).toMatchObject({ x: 0, y: 0, element: 0 })
     const fantome = creerTrajet({ id: 'f', nom: '', elements: [{ piece: 'inconnue' }] }, cat)
     expect(fantome.total).toBe(0)
     expect(fantome.a(12)).toMatchObject({ x: 0, y: 0, element: 0 })

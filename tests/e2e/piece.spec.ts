@@ -861,7 +861,8 @@ test('en 320 px de large, ni les idées ni « Ma pièce » ne dépassent de l’
   }
   // Sans pièce, puis avec : le bloc « Ma pièce » et chaque carte tiennent entre les deux bords.
   expect(await deborde()).toBe(0)
-  await dansLEcran(page.locator('.bloc-piece'))
+  await dansLEcran(page.locator('.entre-idees'))
+  for (const outil of await page.locator('.entre-idees button').all()) await dansLEcran(outil)
   await dessiner(page, '300', '400')
   expect(await deborde()).toBe(0)
   await page.getByRole('button', { name: 'Voir les circuits' }).click()

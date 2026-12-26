@@ -8,7 +8,8 @@ import { couperNom, depuisFragment, lettre, nomPropre } from '../domaine/partage
 import { garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, DONNEES_DEFAUT, FAVORIS_MAX, inventaireSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
-import { retenir, type Proposition } from '../domaine/solveur'
+import { retenir, type Memoire, type Proposition } from '../domaine/solveur'
+import { compacter, relire } from './lot'
 
 export type Onglet = 'rails' | 'idees' | 'favoris' | 'reglages'
 /** Les façons de voir un circuit ouvert. */
@@ -63,6 +64,8 @@ interface Etat extends Donnees {
   basculerFavori: (c: Circuit) => void
   /** `essai` : le lot est fait pour le coffret d'essai, la caisse étant vide. Il n'entre pas dans la mémoire de ce qui a été montré. */
   definirPropositions: (p: Proposition[] | null, graine: number, essai?: boolean) => void
+  /** Ce qui a été montré pour le coffret d'essai, caisse vide. Jamais gardé sur l'appareil. */
+  memoireEssai: Memoire
   /** Ouvre l'atelier : sur le brouillon en cours, ou sur les pièces d'un circuit à retoucher. */
   ouvrirAtelier: (depuis?: Circuit) => void
   fermerAtelier: () => void
@@ -133,6 +136,7 @@ export const useMagasin = create<Etat>()(
       // On arrive devant des circuits et un train, pas devant un formulaire : la caisse se remplit depuis son wagon.
       onglet: 'idees',
       vueOuverture: 'plan',
+      memoireEssai: { dejaVus: [], recentes: [] },
       // Un lien partagé ouvre directement son circuit.
       ouvert: typeof window === 'undefined' ? null : depuisFragment(window.location.hash),
       propositions: null,
@@ -220,8 +224,14 @@ export const useMagasin = create<Etat>()(
       definirPropositions: (propositions, graine, essai = false) =>
         // Un nouveau lot est demandé : l'avis de boîte pleine posé sur une carte s'en va avec elle.
         // Un lot est montré : c'est pour ce sol-ci qu'on se souvient désormais, celui d'avant est oublié.
-        // Un lot d'essai ne compte pas : montré pour un coffret supposé, il ne doit pas passer pour « déjà vu » quand la vraie caisse arrive.
-        set((s) => (propositions ? (essai ? { propositions, graine } : { propositions, graine, ...retenir(s, propositions), memoireAvant: null }) : { propositions, graine, marquage: null })),
+        // Un lot d'essai a sa mémoire à part, le temps de la visite : montré pour un coffret supposé, il ne doit pas passer pour « déjà vu » quand la vraie caisse arrive.
+        set((s) =>
+          propositions
+            ? essai
+              ? { propositions, graine, memoireEssai: retenir(s.memoireEssai, propositions) }
+              : { propositions, graine, ...retenir(s, propositions), memoireAvant: null }
+            : { propositions, graine, marquage: null },
+        ),
       ouvrirAtelier: (depuis) =>
         set((s) => {
           if (!depuis) return { atelier: true, brouillon: s.brouillon ?? BROUILLON_VIDE }
@@ -280,6 +290,7 @@ export const useMagasin = create<Etat>()(
             brouillonAvant: null,
             atelier: false,
             ouvert: circuit,
+            vueOuverture: 'plan',
             onglet: 'favoris',
             marquage: null,
             dejaGarde: deja && !meme ? deja.circuit.id : null,
@@ -302,16 +313,18 @@ export const useMagasin = create<Etat>()(
         graine: s.graine,
         dejaVus: s.dejaVus,
         recentes: s.recentes,
+        // Le lot affiché : rouvrir l'application le remontre, sans en consommer un autre.
+        lot: compacter(s.propositions),
       }),
       merge: (lu, actuel) => {
         const sain = assainir(lu)
         // Un lien partagé, lisible ou abîmé, passe devant l'atelier resté ouvert.
         const atelier = sain.atelier && !lienPresent()
         // L'atelier retrouvé au rechargement se quitte vers « Mes circuits », là où le brouillon attend.
-        const brut = lu as { avant?: unknown; pieceAvant?: unknown } | null
+        const brut = lu as { avant?: unknown; pieceAvant?: unknown; lot?: unknown } | null
         // La pièce effacée n'est proposée que s'il n'y a pas de pièce, et relue comme elle : bornée, meubles entre les murs.
         const pieceAvant = sain.piece ? null : assainirPiece(brut?.pieceAvant)
-        return { ...actuel, ...sain, avant: inventaireSain(brut?.avant), pieceAvant, atelier, onglet: atelier ? 'favoris' : actuel.onglet }
+        return { ...actuel, ...sain, propositions: relire(brut?.lot), avant: inventaireSain(brut?.avant), pieceAvant, atelier, onglet: atelier ? 'favoris' : actuel.onglet }
       },
     },
   ),
@@ -324,6 +337,6 @@ if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => {
     const circuit = depuisFragment(window.location.hash)
     // Il passe devant l'atelier ; le brouillon, lui, reste gardé.
-    if (circuit) useMagasin.setState({ ouvert: circuit, atelier: false })
+    if (circuit) useMagasin.setState({ ouvert: circuit, vueOuverture: 'plan', atelier: false })
   })
 }

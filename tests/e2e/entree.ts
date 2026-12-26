@@ -6,6 +6,8 @@ import type { Page } from '@playwright/test'
  * Quand un circuit ou l'atelier est ouvert, le menu est rangé : on reste où l'on est.
  */
 async function versMesRails(page: Page) {
+  // L'écran est peint avant de regarder si le menu est là : sans cela, un menu pas encore affiché passerait pour rangé.
+  await page.locator('h1').first().waitFor()
   const wagon = page.locator('nav.train button', { hasText: 'Mes rails' })
   if ((await wagon.count()) > 0) await wagon.click()
 }

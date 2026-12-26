@@ -48,7 +48,11 @@ test('« On l’a monté ! » depuis la fiche : la marque se retrouve partout, m
   // tant qu'il reste autre chose à montrer (quand il revient, sa marque revient : monte-retouches.spec.ts).
   await page.getByRole('button', { name: 'Idées' }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
+  // Le lot d'avant le rechargement est toujours là, le circuit monté y porte sa marque ; c'est aux idées suivantes qu'il ne revient plus.
+  await expect(page.locator(`.idee[data-signature="${forme}"] .marque-monte`)).toHaveText('Déjà monté')
+  await page.getByRole('button', { name: 'D’autres idées' }).click()
   await expect(page.locator(`.idee[data-signature="${forme}"]`)).toHaveCount(0)
+  await expect(page.locator('.idee')).toHaveCount(6)
   await expect(page.locator('.idee .marque-monte')).toHaveCount(0)
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()

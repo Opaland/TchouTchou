@@ -73,7 +73,7 @@ test('une caisse vide invite à la remplir', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Chercher des circuits' })).toBeDisabled()
   // Les idées ne restent pas vides pour autant : elles montrent des circuits d'essai, et le chemin vers la caisse.
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
-  await expect(page.getByText('Votre caisse est encore vide')).toBeVisible()
+  await expect(page.locator('.chapo')).toContainText('en attendant votre caisse')
   await page.getByRole('button', { name: 'Remplir ma caisse' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
 })
@@ -461,6 +461,11 @@ test('après un rechargement, les circuits déjà montrés ne reviennent pas', a
 
   await recharger(page)
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  // Le lot affiché avant de partir est toujours là ; c'est le suivant qui ne reprend rien de ce qui a été montré.
+  expect(await signaturesAffichees(page)).toEqual(vues.slice(-6))
+  await page.getByRole('button', { name: 'D’autres idées' }).click()
+  await expect(page.locator(`.idee[data-signature="${vues.at(-1)}"]`)).toHaveCount(0)
   await expect(page.locator('.idee')).toHaveCount(6)
   const apres = await signaturesAffichees(page)
   expect(apres.filter((cle) => vues.includes(cle))).toEqual([])

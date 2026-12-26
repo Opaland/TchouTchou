@@ -126,15 +126,22 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         ))}
       </div>
 
-      <div className="tapis">
-        {mode === 'plan' ? (
-          <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} />
-        ) : (
+      {mode === 'plan' ? (
+        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`}>
+          {(plan, bouton) => (
+            <>
+              <div className="tapis">{plan}</div>
+              <div className="rangee-train seule">{bouton}</div>
+            </>
+          )}
+        </PlanAnime>
+      ) : (
+        <div className="tapis">
           <Suspense fallback={<p className="avis">On pose les rails…</p>}>
             <Vue3D circuit={circuit} cat={cat} largeur={cotes.largeur} vue={mode} />
           </Suspense>
-        )}
-      </div>
+        </div>
+      )}
       {mode !== 'plan' && (
         // À l'impression, la vue 3D ne sort pas : on imprime toujours le plan.
         <div className="tapis pour-impression">

@@ -16,7 +16,7 @@ d'origine y a simplement ajouté son issue. Les lots 188 et 189, arrivés
 ensuite, sont rangés dans la section la plus proche de leur sujet (15 et 3).
 Les lots 190 à 193 (section 21) viennent de l'essai du train en ligne par
 le propriétaire, le 26/12/2026. Le lot 194 (section 22) vient de l'audit du
-27/12/2026 : l'application s'ouvrait sur un formulaire.
+26/12/2026 : l'application s'ouvrait sur un formulaire.
 
 État : ✅ en ligne · 🔨 en cours · ⬜ à faire.
 
