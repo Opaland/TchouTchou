@@ -5,6 +5,7 @@ import { cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
+import { typo } from './typo'
 
 const CHAMPS: Array<{ cle: keyof Mesures; nom: string; aide: string }> = [
   { cle: 'droiteLongue', nom: 'Droite longue', aide: 'D’un bout à l’autre, sans le tenon.' },
@@ -81,7 +82,7 @@ function CleAnthropic() {
     >
       <p className="chapo">
         Pour compter la caisse à partir de photos, l’application demande à Claude, avec votre compte Anthropic. C’est un service payant, à part de
-        l’application : chaque analyse est facturée sur ce compte.
+        l’application&nbsp;: chaque analyse est facturée sur ce compte.
       </p>
       <ol className="etapes">
         <li>
@@ -89,11 +90,11 @@ function CleAnthropic() {
           <a href="https://platform.claude.com/" target="_blank" rel="noopener noreferrer">
             la console Anthropic
           </a>{' '}
-          et créez‑y un compte. Un abonnement à Claude ne suffit pas : la console se paie à part.
+          et créez‑y un compte. Un abonnement à Claude ne suffit pas&nbsp;: la console se paie à part.
         </li>
         <li>Achetez‑y un peu de crédit, et fixez un plafond de dépense. Une analyse coûte {PRIX}</li>
         <li>
-          Créez une clé réservée à TchouTchou, copiez‑la, puis collez‑la ici. Une clé est un long mot de passe qui donne accès à votre compte ; dans
+          Créez une clé réservée à TchouTchou, copiez‑la, puis collez‑la ici. Une clé est un long mot de passe qui donne accès à votre compte&#x202f;; dans
           la console, elle s’appelle {'«\u00a0API key\u00a0»'}.
         </li>
       </ol>
@@ -120,7 +121,7 @@ function CleAnthropic() {
           Afficher ce que j’ai collé
         </label>
         <p id="cle-retour" ref={retour} className={message ? (message.ok ? 'avis reponse' : 'avis alerte reponse') : 'reponse'} role="status">
-          {message?.texte}
+          {message ? typo(message.texte) : null}
           {message?.ok && precedente && (
             <button
               type="button"
@@ -140,13 +141,13 @@ function CleAnthropic() {
         Se souvenir de la clé sur cet appareil
       </label>
       <p className="note">
-        Sans cette case, la clé est oubliée à la fermeture de l’application : il faudra la recoller. Avec elle, la clé est écrite en clair dans
-        le navigateur : les extensions du navigateur, et les autres pages publiées à la même adresse que TchouTchou, peuvent la lire. Dans les
+        Sans cette case, la clé est oubliée à la fermeture de l’application&nbsp;: il faudra la recoller. Avec elle, la clé est écrite en clair dans
+        le navigateur&nbsp;: les extensions du navigateur, et les autres pages publiées à la même adresse que TchouTchou, peuvent la lire. Dans les
         deux cas, prenez une clé qui ne sert qu’ici, avec un plafond de dépense.
       </p>
       <p className="note" id="cle-etat">
         {!cle ? 'Aucune clé.' : gardee ? 'Une clé est enregistrée sur cet appareil.' : 'Une clé est en mémoire, jusqu’à la fermeture de l’application.'} Elle
-        n’est ni dans les liens de partage, ni envoyée ailleurs que chez Anthropic, au moment d’une analyse. Vous pouvez l’effacer ici à tout moment ;
+        n’est ni dans les liens de partage, ni envoyée ailleurs que chez Anthropic, au moment d’une analyse. Vous pouvez l’effacer ici à tout moment&#x202f;;
         pour qu’elle ne serve plus nulle part, supprimez‑la aussi dans la console Anthropic.
       </p>
       <div className="actions">
@@ -247,7 +248,7 @@ export function Reglages() {
         </div>
         {message && (
           <p className={message.ok ? 'avis' : 'avis alerte'} role="status">
-            {message.texte}
+            {typo(message.texte)}
           </p>
         )}
       </form>
@@ -257,7 +258,7 @@ export function Reglages() {
 
       <h2>Vos données</h2>
       <p className="donnees">
-        Votre caisse, vos mesures et vos circuits gardés restent sur cet appareil. Une seule chose en sort : quand vous lancez vous‑même un
+        Votre caisse, vos mesures et vos circuits gardés restent sur cet appareil. Une seule chose en sort&nbsp;: quand vous lancez vous‑même un
         comptage par photo, les photos choisies, la liste des pièces et vos mesures partent chez Anthropic, avec votre clé. Anthropic les
         traite, et peut les conserver, selon{' '}
         <a href={REGLES_ANTHROPIC} target="_blank" rel="noopener noreferrer">

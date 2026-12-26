@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { avancerPartiel, emprise, ORIGINE, tracer, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
 import { NIVEAUX, niveaux } from '../domaine/relief'
+import { typo } from './typo'
 
 interface Props {
   circuit: Circuit
@@ -158,7 +159,7 @@ export function Legende({ presents }: { presents: Set<string> }) {
         .map(([k, v]) => (
           <li key={k}>
             <span className="pastille" style={{ background: v.couleur, borderColor: v.bord }} />
-            {v.nom}
+            {typo(v.nom)}
           </li>
         ))}
       {presents.has('haut') || presents.has('pente') ? (

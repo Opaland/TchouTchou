@@ -257,7 +257,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - « On l’a monté ! », une fois enfoncé, restait pâle comme un bouton éteint
   depuis l'arrivée de l'atelier : il reste plein et vert.
 - Un « ! », un « cm » ou un guillemet ne se retrouvent plus seuls en début ou
-  en fin de ligne.
+  en fin de ligne. C'est vrai aussi dans « Ma pièce », sur les idées posées dans
+  la pièce, dans la légende du plan et dans les réglages.
 - À la fin du guide, l'application dit « tu » à l'enfant qui vient de monter
   (« Fais rouler le train », comme « Bravo, tu l'as monté ! ») et garde le
   « vous » pour le parent qui range la caisse et la boîte.

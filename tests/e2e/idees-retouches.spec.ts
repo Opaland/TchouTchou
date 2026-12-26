@@ -274,6 +274,7 @@ test('les espaces du français tiennent : pas de « ! », de « cm » ni de guil
   await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
   await page.getByLabel('Largeur', { exact: true }).pressSequentially('2')
   await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+  expect(await espacesFautives(page), 'Ma pièce, saisie en cours').toEqual([])
   await page.getByLabel('Largeur', { exact: true }).press('Backspace')
   await page.getByRole('button', { name: 'Voir les circuits' }).click()
   await page.getByRole('button', { name: 'Mes circuits' }).click()

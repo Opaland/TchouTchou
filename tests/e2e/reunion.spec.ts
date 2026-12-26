@@ -115,3 +115,58 @@ test('un circuit inventé dans l’atelier se fête comme les autres, et « Mes 
   const pile = (await page.getByRole('heading', { name: 'Déjà montés (2)' }).boundingBox())!
   expect(inventer.y + inventer.height).toBeLessThanOrEqual(pile.y)
 })
+
+/** Les espaces ordinaires là où le français en veut une insécable, dans tout ce qui est écrit à l'écran. */
+function espacesFautives(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const fautes: string[] = []
+    const lecteur = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    for (let n = lecteur.nextNode(); n; n = lecteur.nextNode()) {
+      // La phrase entière, même quand un nombre y est glissé à part.
+      const texte = n.textContent?.trim() ? (n.parentElement?.textContent ?? '') : ''
+      if (/ [!?:;»]|« |\d (cm|m|rails?|fois|pièces?|piliers?|meubles?)(?![\p{L}\d])|n° \d/u.test(texte) && !fautes.includes(texte)) fautes.push(texte)
+    }
+    return fautes
+  })
+}
+
+test('les espaces du français tiennent aussi dans « Ma pièce », sur les idées posées dans la pièce et sur la fiche', async ({ page }) => {
+  // Tous les écrans sont relevés avant de juger : une faute sur le premier ne cache pas les suivantes.
+  const fautes: Record<string, string[]> = {}
+  const relever = async (ecran: string) => {
+    const trouvees = await espacesFautives(page)
+    if (trouvees.length > 0) fautes[ecran] = trouvees
+  }
+  await semer(page, { inventaire: COFFRET_50 })
+  await idees(page)
+  await relever('Idées sans pièce')
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
+  await relever('Ma pièce vide')
+  await page.getByLabel('Largeur', { exact: true }).pressSequentially('120')
+  await relever('Ma pièce, une seule mesure')
+  await page.getByLabel('Longueur', { exact: true }).pressSequentially('150')
+  await page.getByRole('button', { name: 'Ajouter : Autre' }).click()
+  await expect(page.getByRole('heading', { name: 'Meubles posés' })).toBeVisible()
+  await relever('Ma pièce dessinée, un meuble choisi')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee').first()).toBeVisible()
+  await expect(page.locator('.idee .tourne').first()).toBeVisible()
+  await relever('Idées dans la pièce')
+  await page.locator('.idee').filter({ has: page.locator('.tourne') }).first().locator('.apercu').click()
+  await expect(page.getByRole('heading', { name: 'Dans votre pièce' })).toBeVisible()
+  await relever('Fiche dans la pièce')
+  // Une pièce où rien ne tient, puis une pièce effacée : leurs messages aussi.
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await page.getByLabel('Largeur', { exact: true }).fill('')
+  await page.getByLabel('Largeur', { exact: true }).pressSequentially('35')
+  await page.getByLabel('Longueur', { exact: true }).fill('')
+  await page.getByLabel('Longueur', { exact: true }).pressSequentially('35')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.getByText('Aucun circuit ne tient dans cette pièce')).toBeVisible()
+  await relever('Rien ne tient')
+  await page.getByRole('button', { name: 'Effacer la pièce' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  await relever('Pièce effacée')
+  expect(fautes).toEqual({})
+})

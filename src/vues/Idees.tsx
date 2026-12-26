@@ -23,7 +23,7 @@ export function cm(mm: number): string {
 
 const CAUSES: Record<Cause, string> = {
   caisse: 'Je n’ai pas trouvé de circuit avec ces pièces. Avec 8 grandes courbes, ou 16 petites, il y en a toujours un.',
-  taille: 'Aucun circuit ne tient dans cette pièce, même vide : elle est trop petite. Agrandissez-la, ou effacez-la pour ne plus limiter les circuits.',
+  taille: typo('Aucun circuit ne tient dans cette pièce, même vide : elle est trop petite. Agrandissez-la, ou effacez-la pour ne plus limiter les circuits.'),
   meubles: 'Aucun circuit ne passe entre les meubles. Retirez ou déplacez un meuble.',
 }
 
