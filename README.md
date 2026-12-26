@@ -25,7 +25,8 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   « Ma pièce » (un chiffre retapé, un meuble remis à sa place) non plus.
 - **Ma pièce** : on dessine la pièce et jusqu'à douze meubles (plan à
   l'échelle, meubles que l'on fait glisser, déplace aux flèches, tourne ou
-  retire ; un retrait ou un effacement se rattrape). Seuls les circuits qui y
+  retire ; les retraits se rattrapent l'un après l'autre, un effacement aussi,
+  même après un rechargement). Seuls les circuits qui y
   tiennent sans toucher un mur ni un meuble sont proposés, et chacun est montré
   posé à l'endroit trouvé, tourné si besoin, avec la place qu'il prend une fois
   posé.
@@ -38,9 +39,11 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
   **mode casque** (deux images côte à côte pour un casque en carton).
 - **Conduire le train** dans ces deux vues : arrêt, doucement, vite ;
-  avertisseur ; quatre locomotives au choix (à piles, vapeur, diesel, rapide) ;
-  bruits fabriqués par l'appareil dès l'ouverture, que le bouton « Son »
-  coupe ; plein écran.
+  avertisseur ; quatre locomotives au choix (à piles, vapeur, diesel, train à
+  grande vitesse) ; de vrais sons de train libres de droits (crédits dans
+  Réglages et dans `docs/SONS.md`), complétés par des bruits fabriqués par
+  l'appareil, que le bouton « Son » coupe ; un carillon de gare à l'arrêt ;
+  plein écran.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
@@ -120,7 +123,7 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (189 lots).
+`docs/LOTS.md` (193 lots).
 
 ## À venir
 
@@ -139,6 +142,11 @@ npm run dev      # serveur de développement
 npm run porte    # lint, types, tests unitaires, construction
 npm run e2e      # parcours complets sur téléphone et ordinateur
 ```
+
+Sur GitHub, les parcours sont répartis sur quatre machines. Pour rejouer la
+part d'une machine restée rouge, par exemple la deuxième :
+`npx playwright test --shard=2/4`. Le contrôle « porte » est vert quand la
+porte et les quatre parts le sont ; la mise en ligne attend les quatre parts.
 
 Les règles de travail sont dans `AGENTS.md`, les personas dans
 `docs/PERSONAS.md`.

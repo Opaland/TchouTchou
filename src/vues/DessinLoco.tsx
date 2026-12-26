@@ -52,7 +52,7 @@ export function DessinLoco({ modele, visage = false }: { modele: ModeleLoco; vis
           {roues([10, 24, 38])}
         </>
       )}
-      {modele === 'rapide' && (
+      {modele === 'grandeVitesse' && (
         <>
           <path d="M3 8h26c9 0 16 6 17 15H3z" fill={l.caisse} stroke="#22302a" strokeWidth="0.8" />
           <path d="M3 16h41l1.5 4H3z" fill={l.toit} />

@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
 import { CODES } from '../../src/vues/codeAdulte'
+import { degage, focusDerriereLaBarre } from './barre'
 
 /** Une fausse clé : aucun appel réel n'est fait, l'API est simulée par chaque test. */
 const CLE = 'sk-ant-essai-0123456789-abcdefghijklmnop'
@@ -830,6 +831,8 @@ test('le site mis en ligne ne laisse sortir de données que vers le service de c
   const regles = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
   expect(regles).toContain("script-src 'self'")
   expect(regles).toContain("connect-src 'self' blob: data: https://api.anthropic.com")
+  // La règle entière, à l'identique : un hôte ajouté à la suite ne passe pas.
+  expect((regles ?? '').split(';').map((r) => r.trim()).filter((r) => r.startsWith('connect-src'))).toEqual(["connect-src 'self' blob: data: https://api.anthropic.com"])
   expect(regles).not.toContain('*')
   // Un script qui voudrait envoyer la clé ailleurs est arrêté par le navigateur.
   const directive = await page.evaluate(
@@ -1079,6 +1082,34 @@ test('six photos sur un téléphone : « Envoyer et compter » reste sous les ye
   await expect(page.locator('.photos img')).toHaveCount(6)
   await expect(page.getByText('Pas plus de 6 photos à la fois')).toBeVisible()
   expect(await sousLesYeux(page, '.bouton.principal')).toBe(true)
+})
+
+/** La hauteur de barre collée que la page connaît (variable CSS « --barre »), en pixels ; NaN quand il n'y en a pas. */
+const placeDeLaBarre = (page: Page) => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--barre')))
+
+test('relecture : un champ glissé derrière « Ajouter à la caisse » en ressort quand il reçoit le focus au clavier', async ({ page }) => {
+  await jusquALaRelecture(page, 10)
+  const barre = page.locator('.actions.collante')
+  await expect(barre).toHaveCSS('position', 'sticky')
+  const champ = page.locator('.page > .pieces .piece input').last()
+  await focusDerriereLaBarre(page, champ, barre)
+  await expect.poll(() => degage(champ)).toBe(true)
+  // La place réservée est celle de la barre, mesurée ; elle est rendue quand la barre s'en va.
+  expect(await placeDeLaBarre(page)).toBeCloseTo((await barre.boundingBox())!.height, 0)
+  await page.getByRole('button', { name: 'Ajouter à la caisse' }).click()
+  await expect(barre).toHaveCount(0)
+  await expect.poll(() => placeDeLaBarre(page)).toBeNaN()
+})
+
+test('six photos choisies : un bouton « Retirer » glissé derrière « Envoyer et compter » en ressort quand il reçoit le focus au clavier', async ({ page }) => {
+  await saisirCle(page)
+  await choisirPhotos(page, 6)
+  const barre = page.locator('.actions.collante')
+  await expect(barre).toHaveCSS('position', 'sticky')
+  const retirer = page.getByRole('button', { name: 'Retirer la photo 6' })
+  await focusDerriereLaBarre(page, retirer, barre)
+  await expect.poll(() => degage(retirer)).toBe(true)
+  expect(await placeDeLaBarre(page)).toBeCloseTo((await barre.boundingBox())!.height, 0)
 })
 
 test('le parent sait ce qu’est une clé et ce que coûte une analyse, avant de payer', async ({ page }) => {

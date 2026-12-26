@@ -83,7 +83,7 @@ export function Vue3D({ circuit, cat, largeur, vue, sonAuGeste = false }: Props)
     }
     scene.current.ecouterVitesse((ratio) => son.current?.definirVitesse(ratio))
     // Les parcours de test lisent l'état de la scène par là, sans rien coûter à chaque image.
-    Object.assign(c, { sonde: () => scene.current?.sonde() })
+    Object.assign(c, { sonde: () => scene.current?.sonde(), sondeSon: () => son.current?.sonde() ?? null })
     return () => {
       scene.current?.detruire()
       scene.current = null
@@ -189,7 +189,8 @@ export function Vue3D({ circuit, cat, largeur, vue, sonAuGeste = false }: Props)
   }
 
   const choisirAllure = (a: Allure) => {
-    reveillerSon()
+    // Un train qu'on arrête entre en gare : le carillon sonne quand il s'immobilise.
+    reveillerSon()?.definirArretDemande(a === 'arret' && allure !== 'arret')
     setAllure(a)
   }
 
@@ -323,7 +324,7 @@ export function Vue3D({ circuit, cat, largeur, vue, sonAuGeste = false }: Props)
             {choix && (
               <div className="choix-loco" role="group" aria-label="Choisir la locomotive">
                 {LOCOMOTIVES.map((l) => (
-                  <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={`Locomotive ${l.nom.toLowerCase()}`} onClick={() => choisirLoco(l.id)}>
+                  <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={l.designation} onClick={() => choisirLoco(l.id)}>
                     <DessinLoco modele={l.id} />
                     <span>{l.nom}</span>
                   </button>
