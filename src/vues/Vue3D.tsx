@@ -137,6 +137,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const scene = useRef<Scene3D | null>(null)
   const son = useRef<SonTrain | null>(null)
   const boutonLoco = useRef<HTMLButtonElement>(null)
+  const rangeeDuChoix = useRef<HTMLDivElement>(null)
   const [possible] = useState(webglDisponible)
   const [allure, setAllure] = useState<Allure>(() => (mouvementsReduits() ? 'arret' : 'doucement'))
   const [prefs, setPrefs] = useState<PreferencesTrain>(lirePreferences)
@@ -283,6 +284,13 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     scene.current?.avertir()
   }
 
+  // Sur un petit écran le choix est une rangée qui défile : à l'ouverture, le train choisi est au milieu.
+  useEffect(() => {
+    const rangee = rangeeDuChoix.current
+    const choisi = rangee?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (choix && rangee && choisi) rangee.scrollLeft = choisi.offsetLeft - rangee.offsetLeft - (rangee.clientWidth - choisi.offsetWidth) / 2
+  }, [choix])
+
   const choisirLoco = (modele: ModeleLoco) => {
     const suivant = garder({ modele })
     reveillerSon(suivant)?.definirModele(modele)
@@ -406,7 +414,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
               </div>
             )}
             {choix && (
-              <div className="choix-loco" role="group" aria-label="Choisir la locomotive">
+              <div ref={rangeeDuChoix} className="choix-loco" role="group" aria-label="Choisir la locomotive">
                 {LOCOMOTIVES.map((l) => (
                   <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={l.titre} onClick={() => choisirLoco(l.id)}>
                     <DessinLoco modele={l.id} />

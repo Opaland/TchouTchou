@@ -818,61 +818,138 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
 })
 
 for (const fenetre of [
-  { nom: 'téléphone debout', width: 390, height: 844 },
-  { nom: 'téléphone couché', width: 844, height: 390 },
-  { nom: 'ordinateur', width: 1280, height: 800 },
+  { nom: 'téléphone debout', width: 390, height: 844, rangees: 3, defile: false },
+  { nom: 'téléphone couché', width: 844, height: 390, rangees: 1, defile: false },
+  { nom: 'ordinateur', width: 1280, height: 800, rangees: 1, defile: false },
+  // Entre le téléphone et l'ordinateur : quatre trains par rangée.
+  { nom: 'tablette debout', width: 600, height: 900, rangees: 2, defile: false },
+  // Trop petits pour une grille : une seule rangée, qui défile sous le doigt.
+  { nom: 'tout petit téléphone debout', width: 320, height: 568, rangees: 1, defile: true },
+  { nom: 'petit téléphone debout', width: 360, height: 640, rangees: 1, defile: true },
+  { nom: 'tout petit téléphone couché', width: 568, height: 320, rangees: 1, defile: true },
+  { nom: 'petit téléphone couché', width: 667, height: 375, rangees: 1, defile: true },
 ]) {
   test(`${fenetre.nom} : le choix des huit trains tient à l’écran, sans rien recouvrir`, async ({ page }) => {
     const erreurs = surveiller(page)
-    await page.setViewportSize(fenetre)
+    await page.setViewportSize({ width: fenetre.width, height: fenetre.height })
     await ouvrir(page, 'Le petit tour', 'Dans la locomotive')
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
-    const boutons = page.getByRole('group', { name: 'Choisir la locomotive' }).getByRole('button')
+    const ouvreur = page.getByRole('button', { name: 'Changer de locomotive' })
+    await ouvreur.click()
+    const groupe = page.getByRole('group', { name: 'Choisir la locomotive' })
+    const boutons = groupe.getByRole('button')
     await expect(boutons).toHaveCount(8)
+
+    // Choix ouvert, les boutons ronds se touchent encore en leur centre : on peut refermer le choix, couper le son.
+    await page.locator('.scene .reglages-train').evaluate((el) => el.scrollIntoView({ block: 'start' }))
+    const ronds = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('.scene .rond')].map((el) => {
+        const r = el.getBoundingClientRect()
+        const dessus = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        return { nom: el.getAttribute('aria-label'), libre: dessus !== null && (el === dessus || el.contains(dessus)) }
+      }),
+    )
+    expect(ronds).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Plein écran', 'Mode casque'].map((nom) => ({ nom, libre: true })))
+
     // Téléphone couché, la scène est plus haute que ce qui reste au-dessus du menu : la page défile jusqu'au choix.
     await page.locator('.choix-loco').evaluate((el) => el.scrollIntoView({ block: 'center' }))
     for (let i = 0; i < 8; i++) {
       const b = boutons.nth(i)
       const nom = await b.getAttribute('aria-label')
+      // Dans une rangée qui défile, on amène le train sous le doigt avant de le toucher.
+      if (fenetre.defile) await b.evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
       const t = await taille(b)
       expect(t.largeur, `largeur de « ${nom} »`).toBeGreaterThanOrEqual(60)
       expect(t.hauteur, `hauteur de « ${nom} »`).toBeGreaterThanOrEqual(60)
       expect(await estPeint(b), `« ${nom} » est atteignable`).toBe(true)
     }
+    await page.locator('.choix-loco').evaluate((el) => {
+      el.scrollLeft = 0
+    })
     const mesures = await page.evaluate(() => {
-      const boite = (el: Element) => {
+      type Boite = { g: number; h: number; d: number; b: number }
+      const boite = (el: Element): Boite => {
         const r = el.getBoundingClientRect()
         return { g: r.left, h: r.top, d: r.right, b: r.bottom }
       }
+      const cadre = document.querySelector('.scene .choix-loco')!
+      const fenetre = boite(cadre)
       const choix = [...document.querySelectorAll('.scene .choix-loco button')]
       const menu = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--menu')) || 0
       return {
-        choix: choix.map(boite),
-        // Un nom coupé ou qui déborde de son bouton ne se lit pas.
+        // Ce qu'on voit de chaque bouton : dans une rangée qui défile, le cadre rogne ceux qui attendent plus loin.
+        choix: choix.map(boite).map((r) => ({ g: Math.max(r.g, fenetre.g), h: r.h, d: Math.max(Math.max(r.g, fenetre.g), Math.min(r.d, fenetre.d)), b: r.b })),
+        entiers: choix.map(boite),
+        cadre: fenetre,
+        rangees: new Set(choix.map((b) => Math.round(b.getBoundingClientRect().top))).size,
+        defile: cadre.scrollWidth > cadre.clientWidth + 1,
+        polices: choix.map((b) => parseFloat(getComputedStyle(b.querySelector('span')!).fontSize)),
+        // Un nom coupé, ou qui touche le bord de son bouton, ne se lit pas.
         debords: choix.map((b) => {
           const mot = b.querySelector('span')!.getBoundingClientRect()
           const r = b.getBoundingClientRect()
-          return mot.left < r.left || mot.right > r.right || mot.bottom > r.bottom
+          const bord = parseFloat(getComputedStyle(b).borderLeftWidth)
+          return mot.left < r.left + bord || mot.right > r.right - bord || mot.bottom > r.bottom - bord
+        }),
+        // Le dessin non plus ne sort pas de son bouton.
+        dessinsDehors: choix.map((b) => {
+          const d = b.querySelector('svg')!.getBoundingClientRect()
+          const r = b.getBoundingClientRect()
+          return d.left < r.left || d.right > r.right || d.top < r.top || d.bottom > r.bottom
         }),
         autres: [...document.querySelectorAll('.scene .rond, .scene .levier, .scene .avertisseur')].map(boite),
         scene: boite(document.querySelector('.scene')!),
         basVisible: innerHeight - menu,
       }
     })
+    expect(mesures.rangees).toBe(fenetre.rangees)
+    expect(mesures.defile).toBe(fenetre.defile)
     expect(mesures.debords).toEqual(Array(8).fill(false))
-    const seChevauchent = (a: { g: number; h: number; d: number; b: number }, b: { g: number; h: number; d: number; b: number }) => a.g < b.d - 0.5 && b.g < a.d - 0.5 && a.h < b.b - 0.5 && b.h < a.b - 0.5
-    mesures.choix.forEach((a, i) => {
+    expect(mesures.dessinsDehors).toEqual(Array(8).fill(false))
+    // Un enfant qui commence à lire déchiffre le nom : jamais plus petit que 11 px.
+    expect(Math.min(...mesures.polices), `tailles des noms : ${mesures.polices.join(', ')}`).toBeGreaterThanOrEqual(11)
+    type Boite = { g: number; h: number; d: number; b: number }
+    const seChevauchent = (a: Boite, b: Boite) => a.g < b.d - 0.5 && b.g < a.d - 0.5 && a.h < b.b - 0.5 && b.h < a.b - 0.5
+    const visibles = mesures.choix.filter((r) => r.d - r.g > 0.5)
+    visibles.forEach((a, i) => {
       // Dans la scène, au-dessus du menu, et sur aucune autre commande ni aucun autre train.
       expect(a.g, `train ${i}`).toBeGreaterThanOrEqual(mesures.scene.g)
       expect(a.d, `train ${i}`).toBeLessThanOrEqual(mesures.scene.d + 0.5)
       expect(a.h, `train ${i}`).toBeGreaterThanOrEqual(mesures.scene.h)
       expect(a.b, `train ${i}`).toBeLessThanOrEqual(Math.min(mesures.scene.b, mesures.basVisible) + 0.5)
       for (const autre of mesures.autres) expect(seChevauchent(a, autre), `train ${i} sur une commande`).toBe(false)
-      mesures.choix.slice(i + 1).forEach((b, j) => expect(seChevauchent(a, b), `trains ${i} et ${i + 1 + j}`).toBe(false))
+      visibles.slice(i + 1).forEach((b, j) => expect(seChevauchent(a, b), `trains ${i} et ${i + 1 + j}`).toBe(false))
     })
-    // Les huit trains ne prennent pas plus du tiers de la scène : on voit encore la voie.
-    const aire = mesures.choix.reduce((s, r) => s + (r.d - r.g) * (r.b - r.h), 0)
+    // Le cadre du choix lui-même ne passe sous aucune commande (une rangée qui défile peut porter une barre).
+    for (const autre of mesures.autres) expect(seChevauchent(mesures.cadre, autre), 'le choix sur une commande').toBe(false)
+    // Ce qu'on voit des huit trains ne prend pas plus du tiers de la scène : on voit encore la voie.
+    const aire = visibles.reduce((s, r) => s + (r.d - r.g) * (r.b - r.h), 0)
     expect(aire / ((mesures.scene.d - mesures.scene.g) * (mesures.scene.b - mesures.scene.h))).toBeLessThan(1 / 3)
+
+    if (fenetre.defile) {
+      // Le premier train est entier, et un train coupé par le bord dit qu'il y en a d'autres à faire glisser.
+      expect(mesures.entiers[0]!.g).toBeGreaterThanOrEqual(mesures.cadre.g - 0.5)
+      const coupes = mesures.entiers.filter((r) => r.g < mesures.cadre.d - 20 && r.d > mesures.cadre.d + 20)
+      expect(coupes, 'un train dépasse du bord droit').toHaveLength(1)
+      // On choisit le dernier, tout au bout de la rangée : à la réouverture, c'est lui qu'on a sous les yeux.
+      await boutons.nth(7).evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
+      await boutons.nth(7).click()
+      await expect(groupe).toHaveCount(0)
+      await ouvreur.click()
+      const choisi = groupe.getByRole('button', { name: 'Petit autorail bleu' })
+      await expect(choisi).toHaveAttribute('aria-pressed', 'true')
+      await expect
+        .poll(() =>
+          choisi.evaluate((el) => {
+            const r = el.getBoundingClientRect()
+            const c = el.parentElement!.getBoundingClientRect()
+            return r.left >= c.left - 0.5 && r.right <= c.right + 0.5
+          }),
+        )
+        .toBe(true)
+    } else {
+      // Sans défilement, les huit trains sont là d'un coup d'œil.
+      mesures.entiers.forEach((r, i) => expect(r.d, `train ${i}`).toBeLessThanOrEqual(mesures.cadre.d + 0.5))
+    }
     expect(erreurs).toEqual([])
   })
 }
