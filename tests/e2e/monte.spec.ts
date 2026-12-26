@@ -13,6 +13,8 @@ test('« On l’a monté ! » depuis la fiche : la marque se retrouve partout, m
   await remplir(page)
   await expect(carte(page, 'Le petit tour')).toBeVisible()
   await expect(page.getByText('Déjà monté')).toHaveCount(0)
+  const forme = await carte(page, 'Le petit tour').getAttribute('data-signature')
+  expect(forme).toBeTruthy()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await expect(monte(page)).not.toHaveAttribute('aria-disabled')
   // Une cible assez grande pour un doigt d'enfant.
@@ -41,9 +43,13 @@ test('« On l’a monté ! » depuis la fiche : la marque se retrouve partout, m
   await expect(page.getByRole('list', { name: 'Déjà montés' }).locator('.idee')).toHaveCount(1)
   await expect(page.getByRole('list', { name: 'À monter' })).toHaveCount(0)
   await expect(carte(page, 'Le petit tour').locator('.marque-monte')).toHaveText('Monté aujourd’hui')
-  // Les idées sont recalculées après le rechargement : la marque y revient.
+  // Les idées sont recalculées après le rechargement : un circuit monté n'y est plus proposé
+  // tant qu'il reste autre chose à montrer (quand il revient, sa marque revient : monte-retouches.spec.ts).
   await page.getByRole('button', { name: 'Idées' }).click()
-  await expect(carte(page, 'Le petit tour').locator('.marque-monte')).toHaveText('Déjà monté')
+  await expect(page.locator('.idee')).toHaveCount(6)
+  await expect(page.locator(`.idee[data-signature="${forme}"]`)).toHaveCount(0)
+  await expect(page.locator('.idee .marque-monte')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await expect(page.locator('.bouton.monte')).toHaveText('Monté encore une fois')
   await expect(page.locator('.fiche .marque-monte')).toHaveText('Monté aujourd’hui')

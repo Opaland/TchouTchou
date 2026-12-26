@@ -13,7 +13,10 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Idées** : au moins trois circuits différents (petit tour, grand voyage,
   huit, pont, serpent, compact), limités si besoin à la place libre au sol.
   « D'autres idées » ne remontre pas ce qui a déjà été vu, même après un
-  rechargement, et un circuit monté se signale par « On l'a monté ».
+  rechargement, ni un circuit déjà monté tant qu'il reste autre chose à montrer.
+- **On l'a monté !** : un bouton sur la fiche et à la fin du guide. Le circuit
+  est gardé, daté et compté ; « Mes circuits » sépare « À monter » et « Déjà
+  montés ».
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
 - **En relief** : vue 3D que l'on fait tourner, avec le train qui roule.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un

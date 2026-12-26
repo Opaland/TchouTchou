@@ -49,7 +49,11 @@ test('un circuit reçu par lien puis monté est reconnu dans Idées : cœur enfo
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await gros(page).click()
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
-  await remplir(page)
+  // Huit grandes courbes : le rond est le seul circuit possible. Un circuit monté est écarté des
+  // idées tant qu'il reste autre chose à montrer ; ici il ne reste que lui, il revient donc.
+  for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Ajouter une pièce : Grande courbe' }).click()
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(1)
   const idee = carte(page, 'Le petit tour')
   await expect(idee.locator('.marque-monte')).toHaveText('Déjà monté')
   await expect(idee.locator('.coeur')).toHaveAttribute('aria-pressed', 'true')

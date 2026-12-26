@@ -434,7 +434,9 @@ test('le calcul garde le même ouvrier d’un appui au suivant', async ({ page }
   expect(await page.evaluate(() => (window as unknown as { ouvriers: number }).ouvriers)).toBe(1)
 })
 
-test('on peut dire qu’un circuit est monté : il est marqué, gardé en mémoire, et n’est plus proposé', async ({ page }) => {
+// Le bouton, la fête, l'annulation et « Mes circuits » sont vérifiés dans monte.spec.ts
+// et monte-retouches.spec.ts. Ici : ce que « monté » change aux idées suivantes.
+test('un circuit monté, depuis le guide ou depuis la fiche, n’est plus proposé dans les idées suivantes', async ({ page }) => {
   await remplir(page)
   await expect(page.locator('.idee')).toHaveCount(6)
   const [tour, autre] = await signaturesAffichees(page)
@@ -447,44 +449,46 @@ test('on peut dire qu’un circuit est monté : il est marqué, gardé en mémoi
     await page.waitForTimeout(500)
   }
   await expect(page.getByRole('heading', { name: /Circuit terminé/ })).toBeVisible()
-  await page.getByRole('button', { name: 'On l’a monté' }).click()
+  await page.getByRole('button', { name: 'On l’a monté !' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
+  await page.getByRole('button', { name: 'Retour au circuit' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Le petit tour' })).toBeVisible()
-  await expect(page.locator('.fiche .marque')).toHaveText('Déjà monté')
-  await expect(page.getByRole('button', { name: 'Finalement, pas encore monté' })).toHaveAttribute('aria-pressed', 'true')
 
-  // Depuis la fiche, puis on se ravise, puis on le redit.
+  // Dans le lot encore affiché, il porte le drapeau ; un second se marque depuis sa fiche.
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
-  await expect(page.locator(`.idee[data-signature="${tour}"] .marque`)).toHaveText('Déjà monté')
+  await expect(page.locator(`.idee[data-signature="${tour}"] .marque-monte`)).toHaveText('Déjà monté')
   await page.locator(`.idee[data-signature="${autre}"] .apercu`).click()
-  const dire = page.getByRole('button', { name: 'On l’a monté' })
-  await dire.click()
-  await expect(page.locator('.fiche .marque')).toHaveText('Déjà monté')
-  await page.getByRole('button', { name: 'Finalement, pas encore monté' }).click()
-  await expect(page.locator('.fiche .marque')).toHaveCount(0)
-  await dire.click()
+  await page.getByRole('button', { name: 'On l’a monté !' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
-  await expect(page.locator('.idee .marque', { hasText: 'Déjà monté' })).toHaveCount(2)
+  await expect(page.locator('.idee .marque-monte')).toHaveCount(2)
 
-  // Gardé sur l'appareil, visible dans « Mes circuits », et absent des lots suivants.
+  // Gardés sur l'appareil avec les circuits gardés, sans liste à part.
   await page.reload()
+  const garde = await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state)
+  expect(garde.favoris.map((f: { monte?: { fois: number } }) => f.monte?.fois)).toEqual([1, 1])
+  expect(garde).not.toHaveProperty('faits')
   await page.getByRole('button', { name: 'Mes circuits' }).click()
-  await expect(page.getByRole('heading', { name: 'Déjà montés' })).toBeVisible()
-  await expect(page.locator('.idee .marque', { hasText: 'Déjà monté' })).toHaveCount(2)
-  await expect(page.locator(`.idee[data-signature="${tour}"] h2`)).toHaveText('Le petit tour')
-  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Déjà montés (2)' }).locator('.idee')).toHaveCount(2)
+
+  // La caisse change puis revient : la mémoire des circuits montrés repart de zéro, et le
+  // premier lot serait le même qu'au début. Seul « monté » écarte encore ces deux circuits.
+  await page.getByRole('button', { name: 'Mes rails' }).click()
+  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.dejaVus)).toEqual([])
+
+  // Absents des lots suivants, tant qu'il reste autre chose à montrer.
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   for (let lot = 0; lot < 3; lot++) {
     await expect(page.locator('.idee')).toHaveCount(6)
     const cles = await signaturesAffichees(page)
     expect(cles).not.toContain(tour)
     expect(cles).not.toContain(autre)
+    await expect(page.locator('.idee .marque-monte')).toHaveCount(0)
     await page.getByRole('button', { name: 'D’autres idées' }).click()
     await expect(page.locator(`.idee[data-signature="${cles[0]}"]`)).toHaveCount(0)
   }
-
-  // On peut le retirer depuis « Mes circuits ».
-  await page.getByRole('button', { name: 'Mes circuits' }).click()
-  await page.getByRole('button', { name: 'Retirer le circuit Le petit tour des circuits montés' }).click()
-  await expect(page.locator('.idee')).toHaveCount(1)
 })
 
 test('dans une place saisie, les mesures des cartes se lisent dans le sens de la place', async ({ page }) => {
