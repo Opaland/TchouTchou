@@ -315,3 +315,29 @@ test('revenir sur une pièce déclarée introuvable l’efface du bilan', async 
   }
   await expect(page.getByRole('heading', { name: 'Circuit terminé, toutes les pièces y sont' })).toBeVisible()
 })
+
+test('le menu : aucun nom d’onglet ne passe sous les roues de son wagon', async ({ page }) => {
+  // Le 26/12, sur un téléphone, « Mes circuits » tenait sur deux lignes et la seconde passait sous les roues ;
+  // à 320 px, « rails » disparaissait tout entier derrière celles du wagon allumé.
+  for (const largeur of [390, 320]) {
+    await page.setViewportSize({ width: largeur, height: 700 })
+    await page.goto('/')
+    const menu = page.getByRole('navigation', { name: 'Menu principal' })
+    for (const onglet of ['Mes rails', 'Idées', 'Mes circuits', 'Réglages']) {
+      await menu.getByRole('button', { name: onglet }).click()
+      await expect(menu.getByRole('button', { name: onglet })).toHaveAttribute('aria-current', 'page')
+      await page.waitForTimeout(250) // le wagon allumé finit de se soulever
+      const mordus = await menu.locator('.wagon').evaluateAll((wagons) =>
+        wagons.flatMap((w) => {
+          const roue = getComputedStyle(w, '::before')
+          const bords = roue.boxSizing === 'border-box' ? 0 : parseFloat(roue.borderTopWidth) + parseFloat(roue.borderBottomWidth)
+          const hautDesRoues = w.getBoundingClientRect().bottom - parseFloat(roue.bottom) - parseFloat(roue.height) - bords
+          const nom = w.querySelector('.nom-wagon')!
+          const depasse = nom.getBoundingClientRect().bottom - hautDesRoues
+          return depasse > 0.5 ? [`${nom.textContent} : ${depasse.toFixed(1)} px sous les roues`] : []
+        }),
+      )
+      expect(mordus, `largeur ${largeur}, onglet « ${onglet} »`).toEqual([])
+    }
+  }
+})

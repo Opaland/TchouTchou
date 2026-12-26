@@ -149,7 +149,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .wagon {
   flex-direction: column; justify-content: center; gap: 0;
-  position: relative; flex: 1 1 0; max-width: 9.5rem; min-height: 3.1rem; padding: 0.2rem 0.3rem;
+  /* Le bas garde la place des roues, qui montent de 0,85rem dans le wagon : un nom sur deux lignes ne passe plus dessous. */
+  position: relative; flex: 1 1 0; max-width: 9.5rem; min-height: 3.1rem; padding: 0.2rem 0.3rem 0.95rem;
   border: 0; border-radius: 0.7rem 0.7rem 0.3rem 0.3rem;
   background: color-mix(in srgb, var(--teinte) 22%, white); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--teinte) 70%, black); color: var(--encre);
   font-weight: 700; font-size: 0.95rem; line-height: 1.05;
@@ -160,8 +161,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .wagon::before { left: 16%; }
 .wagon::after { right: 16%; }
-.wagon[aria-current='page'] { background: var(--teinte); color: var(--blanc); transform: translateY(-0.3rem); }
-.wagon[aria-current='page']::before, .wagon[aria-current='page']::after { bottom: -0.2rem; }
+/* Le wagon allumé se hausse par le toit : ses roues restent sur le rail et son nom monte avec lui. */
+.wagon[aria-current='page'] { background: var(--teinte); color: var(--blanc); margin-top: -0.3rem; padding-bottom: 1.25rem; }
 .wagon:nth-child(3)[aria-current='page'] { color: var(--encre); }
 
 @media (min-width: 60rem) {
@@ -169,7 +170,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   .page { max-width: 62rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .wagon { transition: transform 0.15s ease-out; }
+  .wagon { transition: margin-top 0.15s ease-out, padding-bottom 0.15s ease-out; }
 }
 
 .etape { display: flex; gap: 0.9rem; align-items: center; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1.2rem; padding: 0.7rem 0.9rem; }
@@ -251,13 +252,13 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .cle .champ > label:first-child { font-weight: 700; }
 .cle .case { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; }
 .cle .case input { width: 1.5rem; min-height: 0; height: 1.5rem; flex: none; padding: 0; }
-.cle .reponse { margin: 0; scroll-margin-bottom: 7rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.cle .reponse { margin: 0; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .cle .reponse:empty { display: none; }
 .etapes { display: grid; gap: 0.3rem; max-width: 34rem; padding-left: 1.4rem; list-style: decimal; }
 .donnees { max-width: 34rem; }
-.question { display: grid; gap: 0.5rem; scroll-margin-bottom: 7rem; }
+.question { display: grid; gap: 0.5rem; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .question p { margin: 0; }
-.avis.annulation { scroll-margin-bottom: 7rem; }
+.avis.annulation { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .actions.secondaires { gap: 0.25rem 1rem; }
 details.avis summary, details.autres summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 700; cursor: pointer; text-decoration: underline; }
 details.autres > .pieces { margin-top: 0.4rem; }
