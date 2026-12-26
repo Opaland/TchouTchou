@@ -271,6 +271,20 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Des parcours automatiques jouent « Ma pièce » sur téléphone et sur
   ordinateur : saisie touche par touche, glissé, clavier, rattrapages, pièce
   modifiée pendant une recherche, écran bas, boutons jamais sous la barre.
+- Les parcours automatiques prenaient 19 minutes sur GitHub, et la mise en
+  ligne les rejouait. Ils sont maintenant répartis sur quatre machines qui
+  tournent en même temps, dans la porte comme dans la mise en ligne, et le
+  navigateur de test est gardé d'une fois sur l'autre au lieu d'être
+  retéléchargé. Aucun parcours n'est retiré ni raccourci : les 348 sont
+  toujours joués, 87 par machine. Un seul contrôle final, « porte », reste
+  rouge dès qu'une machine échoue, et le site n'est publié que si les quatre
+  sont vertes. Un test relit ces réglages à chaque passage.
+- Ce que coûte chaque fichier de parcours, mesuré ici sur une machine
+  partagée et chargée (348 parcours, 12 min 24 s à deux à la fois, 1 428 s
+  en les mettant bout à bout) : le train en 3D 877 s pour 46 parcours (61 %
+  du temps, 19 s par parcours), le comptage 189 s pour 112 (13 %), l'atelier
+  155 s pour 110 (11 %), les parcours généraux 117 s pour 42 (8 %), la pièce
+  89 s pour 38 (6 %). Les autres parcours durent 1,4 à 2,8 s chacun.
 
 ### Le moteur
 
@@ -325,6 +339,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### Connu, pas encore fait
 
+- Les quatre machines des parcours ne sont pas chargées pareil : le partage
+  se fait au nombre de parcours, pas à leur durée, et ceux du train en 3D
+  tombent tous sur deux machines (environ 562 s et 590 s de parcours, contre
+  141 s et 145 s pour les deux autres). L'attente est donc divisée par deux
+  et demi environ, pas par quatre. La durée réelle sur GitHub n'a pas encore
+  été relevée.
 - Dans une pièce très encombrée (une douzaine de meubles), la recherche des
   circuits peut prendre plusieurs secondes.
 - Le glissé des meubles au doigt n'a pas encore été essayé sur un vrai
