@@ -9,7 +9,7 @@ export interface SonTrain {
   /** Vitesse du train rapportée à sa vitesse la plus grande : 0 à l'arrêt, 1 à fond. */
   definirVitesse: (ratio: number) => void
   definirModele: (modele: ModeleLoco) => void
-  /** Sifflet, klaxon ou corne, selon la locomotive. */
+  /** Sifflet, klaxon, corne ou cloche, selon la locomotive. */
   avertir: () => void
   /** Onglet en arrière-plan : on se tait. */
   definirPause: (pause: boolean) => void
@@ -41,7 +41,7 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
   let ferme = false
 
   // Volume doux : c'est une ambiance, pas une alarme. Les gains de chaque modèle, plus bas, sont
-  // réglés à la mesure pour que les quatre locomotives s'entendent à des niveaux voisins.
+  // réglés à la mesure pour que tous les trains s'entendent à des niveaux voisins.
   const sortie = ctx.createGain()
   sortie.gain.value = 0.32
   const limiteur = ctx.createDynamicsCompressor()
@@ -102,17 +102,52 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       vers(profondeur.gain, 0)
       vers(filtreSouffle.frequency, 1800)
       vers(gainSouffle.gain, roule * (0.25 + v * 0.3))
-    } else if (modele === 'diesel') {
+    } else if (modele === 'diesel' || modele === 'autorail') {
+      // L'autorail a un moteur diesel lui aussi, plus petit : le même grondement, plus haut.
+      const taille = modele === 'autorail' ? 1.4 : 1
       grave.type = 'sawtooth'
       aigu.type = 'square'
-      vers(grave.frequency, 42 + v * 26)
-      vers(aigu.frequency, 63 + v * 39)
-      vers(filtreMoteur.frequency, 170 + v * 160)
+      vers(grave.frequency, (42 + v * 26) * taille)
+      vers(aigu.frequency, (63 + v * 39) * taille)
+      vers(filtreMoteur.frequency, (170 + v * 160) * taille)
       vers(gainMoteur.gain, roule * (0.07 + v * 0.045))
-      vers(tremblement.frequency, 7 + v * 9)
+      vers(tremblement.frequency, (7 + v * 9) * taille)
       vers(profondeur.gain, roule * 0.03)
       vers(filtreSouffle.frequency, 300)
       vers(gainSouffle.gain, roule * 0.015)
+    } else if (modele === 'tramtrain') {
+      // Tram-train : un bourdon électrique doux, et le chant aigu des moteurs qui monte avec la vitesse.
+      grave.type = 'sawtooth'
+      aigu.type = 'sine'
+      vers(grave.frequency, 90 + v * 160)
+      vers(aigu.frequency, 360 + v * 640)
+      vers(filtreMoteur.frequency, 600 + v * 900)
+      vers(gainMoteur.gain, roule * (0.07 + v * 0.08))
+      vers(profondeur.gain, 0)
+      vers(filtreSouffle.frequency, 2500)
+      vers(gainSouffle.gain, 0)
+    } else if (modele === 'regional') {
+      // Train régional : un moteur électrique plus grave, et un peu d'air le long des caisses hautes.
+      grave.type = 'sawtooth'
+      aigu.type = 'triangle'
+      vers(grave.frequency, 60 + v * 110)
+      vers(aigu.frequency, 180 + v * 330)
+      vers(filtreMoteur.frequency, 450 + v * 600)
+      vers(gainMoteur.gain, roule * (0.075 + v * 0.09))
+      vers(profondeur.gain, 0)
+      vers(filtreSouffle.frequency, 2200)
+      vers(gainSouffle.gain, roule * v * 0.05)
+    } else if (modele === 'marchandises') {
+      // Locomotive de marchandises : un gros bourdon électrique, lourd et lent.
+      grave.type = 'sawtooth'
+      aigu.type = 'sawtooth'
+      vers(grave.frequency, 50 + v * 60)
+      vers(aigu.frequency, 100 + v * 120)
+      vers(filtreMoteur.frequency, 320 + v * 380)
+      vers(gainMoteur.gain, roule * (0.08 + v * 0.07))
+      vers(profondeur.gain, 0)
+      vers(filtreSouffle.frequency, 300)
+      vers(gainSouffle.gain, 0)
     } else {
       // Train rapide : un sifflement aigu de moteur et l'air qui file.
       grave.type = 'sine'
@@ -195,6 +230,22 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
     o.stop(debut + duree + 0.05)
   }
 
+  /** Un coup de cloche : des notes pures qui ne s'accordent pas tout à fait, frappées d'un coup, puis qui s'éteignent. */
+  const tinter = (debut: number, frequence: number, volume: number) => {
+    for (const [rang, part, duree] of [[1, 1, 0.7], [2.76, 0.45, 0.45], [5.4, 0.2, 0.25]] as const) {
+      const o = ctx.createOscillator()
+      o.type = 'sine'
+      o.frequency.value = frequence * rang
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(0, debut)
+      g.gain.linearRampToValueAtTime(volume * part, debut + 0.004)
+      g.gain.exponentialRampToValueAtTime(0.0001, debut + duree)
+      o.connect(g).connect(sortie)
+      o.start(debut)
+      o.stop(debut + duree + 0.02)
+    }
+  }
+
   const reprendre = () => {
     if (!ferme && ctx.state === 'suspended' && !document.hidden) void ctx.resume().catch(() => undefined)
   }
@@ -222,6 +273,23 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       } else if (modele === 'diesel') {
         // Corne grave à deux tons, tenue.
         for (const f of [277, 349]) note('sawtooth', f, t, 1, 0.14)
+      } else if (modele === 'tramtrain') {
+        // Cloche de tram : « ding ding ».
+        tinter(t, 1245, 0.22)
+        tinter(t + 0.3, 1245, 0.22)
+      } else if (modele === 'regional') {
+        // Trompe à deux notes, la grave puis l'aiguë.
+        note('sawtooth', 370, t, 0.4, 0.15)
+        note('sawtooth', 466, t + 0.44, 0.6, 0.15)
+      } else if (modele === 'marchandises') {
+        // Corne de grosse locomotive : deux notes très graves ensemble, longtemps.
+        for (const f of [196, 247]) note('sawtooth', f, t, 1.3, 0.15)
+      } else if (modele === 'autorail') {
+        // « Tut-tut » : deux coups brefs, à deux notes.
+        for (const f of [392, 494]) {
+          note('sawtooth', f, t, 0.18, 0.13)
+          note('sawtooth', f, t + 0.26, 0.28, 0.13)
+        }
       } else if (modele === 'rapide') {
         // Deux tons aigus l'un après l'autre.
         note('square', 880, t, 0.35, 0.17)
