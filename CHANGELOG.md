@@ -293,8 +293,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   rouge, annulée ou sautée bloque) et exige les commandes exactes. Les quinze
   sabotages le font rougir.
 - Ce que coûte chaque fichier de parcours, mesuré ici sur une machine
-  partagée et chargée (les 348 parcours d'alors, 12 min 24 s à deux à la fois, 1 428 s
-  en les mettant bout à bout) : le train en 3D 877 s pour 46 parcours (61 %
+  partagée et chargée (les 348 parcours d'alors, 12 min 24 s à deux à la
+  fois, 1 428 s en les mettant bout à bout) : le train en 3D 877 s pour 46 parcours (61 %
   du temps, 19 s par parcours), le comptage 189 s pour 112 (13 %), l'atelier
   155 s pour 110 (11 %), les parcours généraux 117 s pour 42 (8 %), la pièce
   89 s pour 38 (6 %). Les autres parcours durent 1,4 à 2,8 s chacun.
