@@ -157,6 +157,41 @@ describe('finir tout seul', () => {
   })
 })
 
+describe('finir tout seul, sur un circuit en huit', () => {
+  // Un huit avec pont : la voie tourne autant à droite qu'à gauche, et aucune droite ne reste dans la caisse.
+  const huit = depuisFragment('#circuit=MLNDDCDDCDDCLCCGGCGGCGG')!.elements
+  const caisse: Inventaire = { ...compter(circuit(huit)), pilier: piliersRequis(circuit(huit), cat) }
+  it('le huit entier est un circuit valide', () => {
+    expect(valider(circuit(huit), cat, caisse, opt).ok).toBe(true)
+  })
+  it.each([1, 2, 3])('à %i pièce(s) de la fin, il pose les courbes qui manquent', (coupe) => {
+    const debut = huit.slice(0, huit.length - coupe)
+    const suite = completer(debut, caisse, cat, { largeur: 40 })
+    expect(suite).not.toBeNull()
+    expect(suite).toHaveLength(coupe)
+    expect(ferme(debut, suite, caisse)).toBe(true)
+  })
+  it.each([1, 2, 3])('à %i pièce(s) de la fin, il n’accuse pas la caisse de manquer de courbes', (coupe) => {
+    expect(raisonEchec(huit.slice(0, huit.length - coupe), caisse, cat)).toBe('autre')
+  })
+  it('accuse encore les courbes quand un pont est posé et que la caisse ne peut ni faire le tour ni revenir sur ses pas', () => {
+    // Après le pont, un quart de tour à droite : il faut 90° pour un huit, 270° pour une boucle ; il en reste 45.
+    expect(raisonEchec([M, L, N, D, D], { 'courbe-grande': 3, 'droite-longue': 9, rampe: 2, pilier: 2 }, cat)).toBe('courbes')
+  })
+})
+
+describe('finir tout seul : la validation a le dernier mot', () => {
+  it('ne rend jamais une fin où la voie se croise ou qu’un pilier gêne, même si la recherche la trouve', () => {
+    // Deux ponts de suite : sans la validation finale, la première fin trouvée croise la voie et pose un pilier dessus.
+    const debut = depuisFragment('#circuit=MNLDDMNLgG')!.elements
+    const caisse: Inventaire = { 'courbe-grande': 28, 'courbe-petite': 14, 'droite-longue': 16, 'droite-courte': 14, rampe: 4, pilier: 6 }
+    const suite = completer(debut, caisse, cat, { largeur: 40, essais: 20000 })
+    // Renoncer est permis ; rendre un circuit que la fiche refuserait ne l'est pas.
+    const problemes = suite ? valider(circuit([...debut, ...suite]), cat, caisse, opt).problemes.map((p) => p.code) : []
+    expect(problemes).toEqual([])
+  })
+})
+
 describe('palette de l’atelier', () => {
   const choix = (debut: Element[], inv: Inventaire, e: Element) =>
     possibilites(debut, inv, cat).find((p) => p.element.piece === e.piece && (p.element.sens ?? 1) === (e.sens ?? 1))!

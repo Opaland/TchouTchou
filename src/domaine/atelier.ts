@@ -184,8 +184,9 @@ export type Echec = 'courbes' | 'pieces' | 'autre'
 
 /**
  * Pourquoi « finir tout seul » a renoncé, quand la caisse suffit à l'expliquer.
- * Une boucle fait un tour complet : il faut de quoi tourner jusque-là, et assez
- * de longueur pour revenir au départ.
+ * Une boucle fait un tour complet (ou aucun, pour un huit qui passe sur un
+ * pont) : il faut de quoi tourner jusque-là, et assez de longueur pour revenir
+ * au départ.
  */
 export function raisonEchec(elements: Element[], inventaire: Inventaire, cat: Catalogue, tol: Tolerance = TOLERANCE_DEFAUT): Echec {
   const c = circuit(elements)
@@ -203,7 +204,10 @@ export function raisonEchec(elements: Element[], inventaire: Inventaire, cat: Ca
     if (p?.genre === 'courbe') rotation += reste * (p.angle ?? 0)
     longueur += reste * longueurElement({ piece: id }, cat)
   }
-  if (rotation + tol.angle < Math.min(Math.abs(360 - tourne), Math.abs(360 + tourne))) return 'courbes'
+  // Avec un pont, la voie peut aussi se refermer en huit : autant de virages à droite qu'à gauche, aucun tour net.
+  const pont = elements.some((e) => cat.get(e.piece)?.genre === 'rampe')
+  const aTourner = Math.min(Math.abs(360 - tourne), Math.abs(360 + tourne), pont ? Math.abs(tourne) : Infinity)
+  if (rotation + tol.angle < aTourner) return 'courbes'
   if (longueur + tol.distance < tracer(c, cat).ecart.distance) return 'pieces'
   return 'autre'
 }
@@ -385,7 +389,8 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
     for (let k = 0; k < r.axes; k++) {
       const v = axes[k] ?? 0
       if (Math.abs(v) <= tol.distance) continue
-      if (droiteMax === 0) return Infinity
+      // Sans droite dans la caisse, l'écart ne se rattrape que par des courbes (un huit, un haricot) : on ne sait pas le borner.
+      if (droiteMax === 0) continue
       droites += Math.ceil((Math.abs(v) - tol.distance) / droiteMax)
       masque |= 1 << (v > 0 ? k + r.axes : k)
     }
