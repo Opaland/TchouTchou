@@ -14,6 +14,7 @@ import { Montage } from './Montage'
 import { Partage } from './Partage'
 import { Picto } from './Picto'
 import { Legende, Plan2D } from './Plan2D'
+import { DansLaPiece } from './PlanPiece'
 
 // three.js ne se charge qu'à la première vue en relief.
 const Vue3D = lazy(() => import('./Vue3D').then((m) => ({ default: m.Vue3D })))
@@ -26,7 +27,7 @@ const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, ouvrirAtelier, brouillon, brouillonAvant } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, piece, ouvrirAtelier, brouillon, brouillonAvant } = useMagasin()
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
@@ -115,6 +116,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </div>
       )}
       <Legende presents={infos.presents} />
+      {piece && <DansLaPiece circuit={circuit} cat={cat} piece={piece} largeur={cotes.largeur} />}
 
       {manque && (
         <div className="avis alerte" role="status">

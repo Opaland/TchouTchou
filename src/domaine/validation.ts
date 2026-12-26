@@ -1,4 +1,5 @@
 import { compter, echantillonner, emprise, piliersRequis, tracer, type Catalogue, type Circuit } from './circuit'
+import { placer, type Piece } from './piece'
 import type { Inventaire } from './pieces'
 
 export interface Tolerance {
@@ -17,6 +18,8 @@ export interface OptionsValidation {
   tol: Tolerance
   largeur: number
   espace?: Espace
+  /** Le plan de la pièce : le circuit doit y tenir sans toucher un mur ni un meuble. */
+  piece?: Piece
 }
 
 export type CodeProbleme = 'vide' | 'ouvert' | 'manque' | 'croisement' | 'trop-grand' | 'piliers' | 'hauteur' | 'pilier-gene'
@@ -123,6 +126,9 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
     const { largeur: L, profondeur: P } = opt.espace
     const tient = (e.largeur <= L && e.profondeur <= P) || (e.largeur <= P && e.profondeur <= L)
     if (!tient) problemes.push({ code: 'trop-grand', detail: 'Le circuit dépasse la place disponible.' })
+  }
+  if (opt.piece && !placer(c, cat, opt.piece, opt.largeur)) {
+    problemes.push({ code: 'trop-grand', detail: 'Le circuit ne tient pas dans la pièce.' })
   }
   if (seCroise(c, cat, opt.largeur)) {
     problemes.push({ code: 'croisement', detail: 'Deux voies se chevauchent sans pont.' })

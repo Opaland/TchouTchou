@@ -124,6 +124,41 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   « Reprendre mon circuit » tiennent à l'écran sans défiler.
 - Avec un texte agrandi à 200 %, les pièces passent sur deux colonnes et les
   outils l'un sous l'autre : rien ne sort de l'écran ni de son bouton.
+- **Ma pièce** : depuis Idées, on dessine la pièce où l'on joue. On tape sa
+  largeur et sa longueur, puis on pose ce qui gêne (canapé, table, lit, meuble,
+  autre), douze meubles au plus. Un meuble se déplace en le faisant glisser sur
+  le plan, au doigt ou à la souris, avec les flèches du clavier, ou en tapant
+  ses mesures. Le plan est à l'échelle, un carreau pour 50 cm.
+- « Tourner » et « Retirer ce meuble » sont juste sous le plan au téléphone,
+  à côté du plan sur un écran large. Après un ajout, le plan, le message et
+  ces deux boutons sont ensemble à l'écran, sans rien dessus. Un meuble
+  tourne sans changer de taille ; s'il n'a pas la place de tourner, l'écran le
+  dit et ne touche à rien.
+- Au clavier, le meuble ajouté ou remis reçoit le focus : les flèches le
+  déplacent aussitôt, et l'écran dit où il arrive, ou qu'il est contre le mur.
+- Deux meubles du même genre portent un numéro (« Autre 2 »). L'écran dit
+  quand un meuble ajouté a été réduit pour tenir dans la pièce, ou quand il en
+  recouvre un autre.
+- **Un meuble retiré ou une pièce effacée se rattrape** d'un appui :
+  « Remettre le meuble », « Remettre la pièce ».
+- Corriger la taille de la pièce ne déforme pas les meubles déjà posés, même
+  quand on efface un chiffre pour en taper un autre.
+- « Voir les circuits » reste à l'écran, aussi longue que soit la page. Sur
+  un écran bas (moins de 600 px de haut : petit téléphone, portable très
+  zoomé), il reprend sa place en fin de page pour ne pas cacher les champs.
+- Les boutons de « Ma pièce » qu'un enfant touche, rattrapages compris, font
+  tous au moins 60 px de haut.
+- Rouvrir « Ma pièce » pendant qu'une recherche tourne l'arrête : au retour,
+  les circuits sont cherchés pour la pièce telle qu'elle est maintenant.
+- Chaque idée, et la fiche de chaque circuit, montre **le circuit posé dans la
+  pièce**, à l'endroit trouvé. Quand il a fallu le tourner, c'est écrit :
+  « Tourné d'un quart de tour pour tenir », avec la place qu'il prend une fois
+  posé.
+- Quand aucun circuit ne tient, l'application dit quoi changer : agrandir la
+  pièce, retirer ou déplacer un meuble, effacer la pièce, ou revoir la caisse.
+- Pendant la recherche des circuits, un petit train va et vient.
+- « Place libre au sol » devient « Ma pièce ». La place déjà indiquée est
+  reprise telle quelle, comme une pièce sans meuble.
 - **Le train se conduit.** Dans les vues « En relief » et « Dans la
   locomotive », trois gros boutons à dessin : arrêt, doucement, vite. Le train
   démarre et freine en douceur, et ralentit un peu tout seul dans les montées
@@ -202,6 +237,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans le guide de montage, le dessin d'une courbe se lit maintenant comme le
   train avance : une courbe à gauche part à gauche.
 - La fiche compte les rails et les piliers séparément, comme le guide.
+- Une mesure de place écrite « 1e2 » ou « 0x40 » était acceptée. Seuls des
+  chiffres, avec une virgule au besoin, sont une mesure.
+- À l'impression de la fiche, le titre d'un plan ne reste plus seul en bas de
+  page.
 
 #### Préparations techniques
 
@@ -229,6 +268,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   ses tests ont été vérifiés comme les autres, en abîmant le code exprès.
   S'y ajoutent des parcours sur petits téléphones, en fenêtre basse au
   clavier et avec un texte agrandi à 200 %.
+- Des parcours automatiques jouent « Ma pièce » sur téléphone et sur
+  ordinateur : saisie touche par touche, glissé, clavier, rattrapages, pièce
+  modifiée pendant une recherche, écran bas, boutons jamais sous la barre.
 
 ### Le moteur
 
@@ -255,6 +297,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Le circuit en cours et celui mis de côté sont relus à chaque démarrage : une
   donnée abîmée sur l'appareil est remise d'aplomb au lieu de bloquer
   l'atelier.
+- Les circuits proposés **tiennent dans la pièce sans toucher un mur ni un
+  meuble** : le calcul essaie de les poser tels quels, tournés, ou en biais, et
+  ils peuvent passer autour d'un meuble. Il trouve aussi un passage étroit
+  entre deux meubles dans une très grande pièce.
+- Quand rien ne tient, le calcul sait dire pourquoi : la caisse, la taille de
+  la pièce, ou les meubles.
 
 #### Corrections
 
@@ -270,12 +318,20 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Les deux tests les plus longs (« Finir tout seul » sur vingt-quatre débuts,
   et les piliers du solveur) ont maintenant leur propre délai : ils
   n'échouent plus par simple lenteur de la machine.
+- Un test surveille le temps de recherche dans une pièce très encombrée.
 - Le placement de la gare et du tunnel, et la mesure des virages et des
   pentes, ont de nouveaux tests : on a vérifié, en abîmant le code exprès, que
   douze protections sur douze font échouer un test quand on les retire.
 
 ### Connu, pas encore fait
 
+- Dans une pièce très encombrée (une douzaine de meubles), la recherche des
+  circuits peut prendre plusieurs secondes.
+- Le glissé des meubles au doigt n'a pas encore été essayé sur un vrai
+  téléphone.
+- Sur un très petit téléphone (320 × 568), le plan, le message et les boutons
+  du meuble ne tiennent pas ensemble à l'écran : après un ajout on voit le
+  meuble et le message, et « Tourner » demande de faire défiler.
 - Le comptage par photo n'a pas encore été essayé avec de vraies photos : sa
   justesse n'est pas connue, et son prix n'a pas été relevé sur une vraie
   facture. Relisez toujours le résultat.

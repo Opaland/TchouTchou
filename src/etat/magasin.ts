@@ -7,7 +7,7 @@ import { COTES_DEFAUT } from '../domaine/pieces'
 import { couperNom, depuisFragment, lettre, nomPropre } from '../domaine/partage'
 import { assainir, DONNEES_DEFAUT, inventaireSain, NOM_MAX, type Brouillon, type Donnees } from '../domaine/sauvegarde'
 import type { Proposition } from '../domaine/solveur'
-import type { Espace } from '../domaine/validation'
+import type { Piece } from '../domaine/piece'
 
 export type Onglet = 'rails' | 'idees' | 'favoris' | 'reglages'
 
@@ -19,6 +19,9 @@ interface Etat extends Donnees {
   /** La caisse telle qu'elle était avant le dernier ajout de coffret ou le dernier vidage. */
   avant: Inventaire | null
   annuler: () => void
+  /** La pièce telle qu'elle était juste avant d'être effacée. */
+  pieceAvant: Piece | null
+  remettrePiece: () => void
   aller: (o: Onglet) => void
   ouvrir: (c: Circuit | null) => void
   regler: (id: string, quantite: number) => void
@@ -27,7 +30,8 @@ interface Etat extends Donnees {
   remplacerInventaire: (contenu: Inventaire) => void
   viderInventaire: () => void
   definirCotes: (c: Cotes) => void
-  definirEspace: (e: Espace | null) => void
+  /** `rattrapable` faux : la pièce disparaît sans proposer de la remettre (saisie en cours d'une pièce neuve). */
+  definirPiece: (p: Piece | null, rattrapable?: boolean) => void
   basculerFavori: (c: Circuit) => void
   definirPropositions: (p: Proposition[] | null, graine: number) => void
   /** Ouvre l'atelier : sur le brouillon en cours, ou sur les pièces d'un circuit à retoucher. */
@@ -108,7 +112,10 @@ export const useMagasin = create<Etat>()(
         }),
       viderInventaire: () => set((s) => ({ inventaire: {}, propositions: null, avant: s.inventaire })),
       definirCotes: (cotes) => set({ cotes, propositions: null }),
-      definirEspace: (espace) => set({ espace, propositions: null }),
+      pieceAvant: null,
+      // Effacer la pièce se rattrape : on garde celle d'avant jusqu'à ce qu'une autre soit dessinée.
+      definirPiece: (piece, rattrapable = true) => set((s) => ({ piece, propositions: null, pieceAvant: piece ? null : rattrapable ? (s.piece ?? s.pieceAvant) : s.pieceAvant })),
+      remettrePiece: () => set((s) => (s.pieceAvant ? { piece: s.pieceAvant, pieceAvant: null, propositions: null } : {})),
       basculerFavori: (c) =>
         set((s) => ({
           favoris: s.favoris.some((f) => f.circuit.id === c.id)
@@ -176,7 +183,7 @@ export const useMagasin = create<Etat>()(
     {
       name: 'tchoutchou-v1',
       // « avant » est gardé aussi : l'annulation d'un remplacement survit à un rechargement.
-      partialize: (s) => ({ inventaire: s.inventaire, cotes: s.cotes, favoris: s.favoris, espace: s.espace, avant: s.avant, brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: s.atelier }),
+      partialize: (s) => ({ inventaire: s.inventaire, cotes: s.cotes, favoris: s.favoris, piece: s.piece, avant: s.avant, brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: s.atelier }),
       merge: (lu, actuel) => {
         const sain = assainir(lu)
         // Un lien partagé, lisible ou abîmé, passe devant l'atelier resté ouvert.

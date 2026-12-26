@@ -18,7 +18,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-padding-bottom: 8rem; scroll-padding-top: 1rem; }
+html { scroll-padding-bottom: 11rem; scroll-padding-top: 1rem; }
 body { margin: 0; }
 h1, h2, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
@@ -243,6 +243,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   .train, .actions, .modes, .retour, .partage, .scene { display: none !important; }
   main { padding: 0; }
   .tapis { height: 14cm; break-inside: avoid; }
+  .pose .plan-piece { max-height: 7cm !important; }
   .tapis, .picto, .pastille { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
@@ -448,3 +449,76 @@ details.autres > .pieces { margin-top: 0.4rem; }
 }
 /* Dans l'atelier, le menu est rangé : pas de place à lui garder sous la page, qui tient ainsi sans défiler. */
 main:has(.atelier) { padding-bottom: 0; }
+
+/* Ma pièce : le plan à l'échelle et ses meubles. */
+.bloc-piece { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; border: 2px solid #d5e4da; border-radius: 0.9rem; padding: 0.6rem 0.8rem; }
+.bloc-piece .vignette { width: 4.5rem; height: 4.5rem; flex: none; }
+.bloc-piece p { flex: 1 1 9rem; }
+.plan-piece { display: block; width: 100%; height: 100%; }
+.cadre-piece { background: #dcebe2; border-radius: 1.2rem; padding: 0.6rem; }
+.cadre-piece .plan-piece { height: auto; }
+/* L'anneau de focus d'un meuble collé au mur dépasse du plan : il n'est pas rogné. */
+.plan-piece.editable { overflow: visible; }
+.plan-piece.editable .meuble { cursor: grab; outline: none; }
+.plan-piece.editable .meuble, .plan-piece.editable .meuble * { touch-action: none; }
+.plan-piece.editable .meuble:active { cursor: grabbing; }
+.plan-piece.editable .meuble .anneau { display: none; }
+.plan-piece.editable .meuble:focus-visible .anneau { display: inline; }
+.etabli, .a-cote { display: grid; gap: 1rem; align-content: start; }
+/* Écran large : le message et les boutons du meuble choisi à côté du plan, jamais sous la barre du bas. */
+@media (min-width: 36rem) {
+  .etabli { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; }
+}
+/* Téléphone, barre du bas collée : le plan laisse la place du message et des boutons du meuble au-dessus d'elle. */
+@media (max-width: 35.99rem) and (min-height: 601px) {
+  .ma-piece { --plan-max: min(55dvh, 30rem, max(12rem, calc(100dvh - var(--menu, 5.4rem) - 18.5rem))); }
+}
+.ajout-meuble, .meubles { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+/* Les boutons qu'un enfant touche : 60 px de haut, 12 px d'écart. */
+.ajout-meuble .bouton, .meuble-choisi .bouton, .suivi .bouton, .meubles .bouton, .barre-bas .bouton, .bloc-piece .bouton { min-height: 3.4rem; }
+.meuble-choisi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; background: #fdf1cf; border: 2px solid var(--jaune); border-radius: 0.9rem; padding: 0.6rem 0.8rem; }
+.meuble-choisi p { flex: 1 1 100%; display: flex; align-items: center; gap: 0.4rem; }
+.suivi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.suivi p:empty { display: none; }
+.suivi p { font-weight: 600; }
+.meubles .bouton[aria-pressed='true'] { background: var(--jaune); border-color: var(--encre); color: var(--encre); }
+.espace.reglage-meuble { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1.25rem; align-items: start; }
+.reglage-meuble input { width: 100%; max-width: 7rem; }
+.espace.taille-piece { display: grid; grid-template-columns: max-content max-content 1fr; gap: 0.75rem 0.5rem; align-items: center; }
+.espace.taille-piece .mesure { display: contents; }
+.taille-piece label { font-weight: 600; }
+.taille-piece .note { grid-column: 1 / -1; }
+.taille-piece input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
+/* « Voir les circuits » reste à portée de main, au-dessus du menu, aussi longue que soit la page. */
+.barre-bas { position: sticky; bottom: var(--menu, 5.6rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: color-mix(in srgb, var(--page) 92%, transparent); }
+/* Écran bas (portable zoomé à 200 %, petit téléphone) : collée, la barre cacherait les champs et les boutons du meuble ; elle reprend sa place en fin de page. */
+@media (max-height: 600px) {
+  .barre-bas { position: static; }
+}
+.actions.a-part { margin-top: 1.5rem; }
+/* La recherche en cours : un train qui va et vient. */
+.attente { display: grid; gap: 0.3rem; overflow: hidden; }
+.va-et-vient { display: block; color: var(--rouge); font-size: 1.8rem; height: 2.7rem; width: 2.7rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .va-et-vient { animation: va-et-vient 1.6s ease-in-out infinite alternate; }
+  @keyframes va-et-vient { from { transform: translateX(0); } to { transform: translateX(min(60vw, 20rem)); } }
+}
+.rien { display: grid; gap: 0.2rem; }
+.reglage-meuble legend { display: flex; align-items: center; gap: 0.4rem; }
+.espace .mesure { display: flex; align-items: center; gap: 0.4rem; }
+.champ-cm { display: grid; gap: 0.1rem; }
+.champ-cm label { font-weight: 600; }
+.champ-cm input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
+.champ-cm small { color: #a3271e; }
+.pose { display: grid; gap: 0.5rem; }
+.pose.compact { grid-template-columns: 4.5rem 1fr; align-items: center; gap: 0.6rem; margin-top: 0.4rem; }
+.pose.compact .plan-piece { height: 4.5rem; }
+.pose .tourne { font-weight: 600; color: var(--encre); line-height: 1.2; }
+.avis .actions { margin-top: 0.6rem; }
+@media print {
+  /* Le titre, la phrase et le plan de la pièce restent sur la même page. */
+  .pose { break-inside: avoid; }
+
+  .pose .cadre-piece { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .barre-bas { display: none; }
+}

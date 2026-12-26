@@ -209,21 +209,35 @@ test('sans caméra compatible, le bouton « Voir dans ma pièce » ne s’affich
   await expect(page.getByText('Glissez pour tourner autour.')).toBeVisible()
 })
 
-test('la place libre se tape chiffre par chiffre et limite les circuits', async ({ page }) => {
+test('la taille de la pièce se tape chiffre par chiffre et limite les circuits', async ({ page }) => {
   await remplir(page)
   await expect(page.locator('.idee').nth(2)).toBeVisible()
-  await page.getByLabel('Largeur').pressSequentially('70')
-  await expect(page.getByLabel('Largeur')).toHaveValue('70')
-  await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
-  await page.getByLabel('Longueur').pressSequentially('70')
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
+  const largeur = page.getByLabel('Largeur', { exact: true })
+  // Rien n'est encore tapé : on ne réclame rien.
+  await expect(page.getByRole('heading', { level: 1, name: 'Ma pièce' })).toBeVisible()
   await expect(page.getByText('Indiquez les deux mesures')).toHaveCount(0)
-  await expect(page.locator('.idee').first()).toBeVisible()
-  for (const texte of await page.locator('.idee .resume p:not(.niveau)').allTextContents()) {
-    const [l, p] = [...texte.matchAll(/(\d+) cm/g)].map((m) => Number(m[1]))
-    expect(Math.max(l!, p!)).toBeLessThanOrEqual(70)
-  }
-  await page.getByLabel('Largeur').fill('20')
+  await largeur.pressSequentially('70')
+  await expect(largeur).toHaveValue('70')
   await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+  await page.getByLabel('Longueur', { exact: true }).pressSequentially('70')
+  await expect(page.getByText('Indiquez les deux mesures')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee').first()).toBeVisible()
+  // Chaque circuit proposé est dessiné posé dans la pièce.
+  for (const idee of await page.locator('.idee').all()) {
+    await expect(idee.locator('.plan-piece')).toHaveAttribute('data-rotation', /^\d+$/)
+    await expect(idee.locator('.plan-piece [data-voie]')).toBeVisible()
+  }
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await page.getByLabel('Largeur', { exact: true }).fill('20')
+  await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+  await expect(page.getByText('la pièce reste à 70 × 70 cm')).toBeVisible()
+  // Plus de 20 m : ce n'est pas une pièce, et le début du nombre (200 cm) n'est pas retenu à sa place.
+  await page.getByLabel('Largeur', { exact: true }).fill('')
+  await page.getByLabel('Largeur', { exact: true }).pressSequentially('2001')
+  await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+  await expect(page.getByText('la pièce reste à 70 × 70 cm')).toBeVisible()
 })
 
 test('un coffret ajouté par erreur, ou une caisse vidée, se rattrape', async ({ page }) => {
@@ -292,16 +306,18 @@ test('un lien au nom piégé ou au circuit bancal ne casse rien et dit ce qui cl
   await expect(page.getByText('hauteur impossible')).toBeVisible()
 })
 
-test('une place libre à moitié effacée ne limite plus les circuits', async ({ page }) => {
+test('une mesure de pièce à moitié effacée : l’écran dit la limite qui reste, et elle reste', async ({ page }) => {
   await remplir(page)
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
   await page.getByLabel('Largeur').pressSequentially('60')
   await page.getByLabel('Longueur').pressSequentially('60')
-  await expect(page.locator('.idee').first()).toBeVisible()
-  const serre = await page.locator('.idee').count()
   await page.getByLabel('Largeur').fill('')
-  await expect(page.getByText('les circuits ne sont pas limités')).toBeVisible()
-  await expect(page.locator('.idee')).not.toHaveCount(serre)
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.espace)).toBeNull()
+  // Ce que dit l'écran et ce qui limite les circuits ne se contredisent jamais.
+  await expect(page.getByText('En attendant, la pièce reste à 60 × 60 cm.')).toBeVisible()
+  const gardee = await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.piece)
+  expect([gardee.largeur, gardee.profondeur]).toEqual([600, 600])
+  await page.getByRole('button', { name: 'Effacer la pièce' }).click()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.piece)).toBeNull()
 })
 
 test('revenir sur une pièce déclarée introuvable l’efface du bilan', async ({ page }) => {
