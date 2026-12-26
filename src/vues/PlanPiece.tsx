@@ -69,9 +69,12 @@ export function DessinMeuble({ meuble, choisi, fin }: { meuble: Meuble; choisi?:
   )
 }
 
-/** Le plan garde les proportions de la pièce, sans dépasser la moitié de l'écran. */
+/**
+ * Le plan garde les proportions de la pièce, sans dépasser la moitié de l'écran. Sur « Ma pièce », au
+ * téléphone, `--plan-max` le tient un peu plus bas : le plan, le message et les boutons du meuble sur un seul écran.
+ */
 export function cadrage(piece: Piece): React.CSSProperties {
-  return { aspectRatio: `${piece.largeur} / ${piece.profondeur}`, maxHeight: 'min(55dvh, 30rem)' }
+  return { aspectRatio: `${piece.largeur} / ${piece.profondeur}`, maxHeight: 'var(--plan-max, min(55dvh, 30rem))' }
 }
 
 interface Props {

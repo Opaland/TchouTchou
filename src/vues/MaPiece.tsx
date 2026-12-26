@@ -66,7 +66,7 @@ function ChampCm({ nom, valeur, min, max, definir }: { nom: string; valeur: numb
 }
 
 /** Le plan à l'échelle : on y fait glisser les meubles, au doigt ou à la souris, ou avec les flèches. */
-function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi: string | null; choisir: (id: string) => void; definir: (p: Piece) => void }) {
+function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi: string | null; choisir: (id: string) => void; definir: (p: Piece, dit?: string) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   const glisse = useRef<{ id: string; dx: number; dy: number } | null>(null)
   const [pxParMm, setPxParMm] = useState(0.1)
@@ -144,7 +144,16 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
               const d = { ArrowLeft: [-pas, 0], ArrowRight: [pas, 0], ArrowUp: [0, -pas], ArrowDown: [0, pas] }[e.key]
               if (!d) return
               e.preventDefault()
-              definir(reglerMeuble(piece, m.id, { x: m.x + d[0]!, y: m.y + d[1]! }))
+              // Au clavier, on dit où le meuble est arrivé : sans les yeux, c'est le seul retour.
+              const suite = reglerMeuble(piece, m.id, { x: m.x + d[0]!, y: m.y + d[1]! })
+              const n = suite.meubles.find((x) => x.id === m.id) ?? m
+              const nom = nomMeuble(piece, m)
+              definir(
+                suite,
+                n.x === m.x && n.y === m.y
+                  ? `${nom} est contre le mur : il ne va pas plus loin.`
+                  : `Déplacé : ${nom}, à ${cmEntier(n.x)} cm du mur de gauche et ${cmEntier(n.y)} cm du mur du haut.`,
+              )
             }}
           >
             <rect x={m.x + m.largeur / 2 - l / 2} y={m.y + m.profondeur / 2 - p / 2} width={l} height={p} fill="transparent" />
@@ -204,6 +213,10 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
   const titre = useRef<HTMLHeadingElement>(null)
   const cadre = useRef<HTMLDivElement>(null)
   const rattrapage = useRef<HTMLButtonElement>(null)
+  const groupe = useRef<HTMLDivElement>(null)
+  const barre = useRef<HTMLDivElement>(null)
+  // Le meuble qui vient d'arriver sur le plan (ajouté ou remis) : une fois peint, on le montre et le clavier s'y pose.
+  const [arrive, setArrive] = useState<{ id: string } | null>(null)
   // Les meubles tels qu'on les a posés : une pièce rétrécie le temps d'une frappe ne les rabote pas pour de bon.
   const voulus = useRef<Meuble[]>(piece?.meubles ?? [])
   // La taille de la pièce au moment où l'on entre dans un champ : c'est elle qui reste tant que la saisie n'est pas une mesure.
@@ -213,10 +226,34 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
     titre.current?.focus({ preventScroll: true })
   }, [])
   // Après un retrait ou un effacement, le clavier arrive sur le bouton qui le rattrape.
+  // `avantRetrait` change à chaque retrait : le focus est reporté au deuxième d'affilée comme au premier.
   const aRattraper = avantRetrait !== null || (!piece && pieceAvant !== null)
   useEffect(() => {
     if (aRattraper) rattrapage.current?.focus()
-  }, [aRattraper])
+  }, [aRattraper, avantRetrait])
+  // Le clavier se pose sur le meuble arrivé : les flèches le déplacent aussitôt, et le focus ne reste pas
+  // sur un bouton sorti de l'écran. Puis on montre ses boutons, et le meuble lui-même, au-dessus de la barre du bas.
+  useEffect(() => {
+    if (!arrive) return
+    const dessin = [...(cadre.current?.querySelectorAll<SVGGElement>('.meuble') ?? [])].find((g) => g.dataset.meuble === arrive.id)
+    if (!dessin) return
+    dessin.focus({ preventScroll: true })
+    // Ce qui reste visible : du haut de l'écran à la barre du bas si elle est collée, sinon au menu.
+    const collee = barre.current && getComputedStyle(barre.current).position === 'sticky'
+    const menu = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--menu')) || 0
+    const haut = 12
+    const bas = (collee && barre.current ? barre.current.getBoundingClientRect().top : window.innerHeight - menu) - 4
+    const plan = cadre.current?.getBoundingClientRect()
+    if (!plan) return
+    // Le bas de ce qu'on veut voir : les boutons du meuble (sous le plan au téléphone, à côté sur un écran large).
+    const fond = Math.max(plan.bottom, groupe.current?.getBoundingClientRect().bottom ?? 0)
+    // Les boutons du meuble au-dessus de la barre ; s'ils y sont déjà, on remonte pour montrer le plan entier.
+    let pas = fond > bas ? fond - bas : plan.top < haut ? -Math.min(haut - plan.top, bas - fond) : 0
+    // Sur un écran trop petit pour tout montrer, c'est le meuble arrivé qui reste à l'écran.
+    const pose = dessin.getBoundingClientRect()
+    if (pose.top - pas < haut) pas = pose.top - haut
+    if (Math.abs(pas) >= 1) window.scrollBy(0, pas)
+  }, [arrive])
 
   /** Un geste sur les meubles : il devient ce qu'on veut, et le retrait d'avant ne se rattrape plus. */
   const meubler = (suite: Piece, dit = '') => {
@@ -259,8 +296,7 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
       `Ajouté : ${decrire(suite, m)}.${reduit ? ' Réduit pour tenir dans la pièce.' : ''}${recouvreUnAutre(suite, m.id) ? ' Il recouvre un autre meuble : faites-le glisser.' : ''}`,
     )
     setChoisi(m.id)
-    // Le meuble vient d'arriver sur le plan : on le montre.
-    cadre.current?.scrollIntoView({ block: 'nearest' })
+    setArrive({ id: m.id })
   }
   const tourner = (m: Meuble) => {
     if (!piece) return
@@ -278,7 +314,11 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
     if (!avantRetrait || !piece) return
     // La pièce a pu changer de taille depuis : on y remet les meubles d'avant, pas la taille d'avant.
     meubler(redimensionner(avantRetrait, piece.largeur, piece.profondeur), 'Le meuble est remis.')
-    titre.current?.focus({ preventScroll: true })
+    // Le meuble remis est choisi, et le clavier s'y pose : on reprend là où l'on était, pas en haut de l'écran.
+    const remis = avantRetrait.meubles.find((m) => !piece.meubles.some((x) => x.id === m.id))
+    if (!remis) return titre.current?.focus()
+    setChoisi(remis.id)
+    setArrive({ id: remis.id })
   }
 
   return (
@@ -323,34 +363,38 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
 
       {piece && (
         <>
-          <div className="cadre-piece" ref={cadre}>
-            <PlanMeubles piece={piece} choisi={choisi} choisir={setChoisi} definir={(p) => meubler(p)} />
-          </div>
+          {/* La consigne avant le plan : dessous, le meuble choisi et ses boutons suivent le plan sans rien entre eux. */}
           <p className="note">Un carreau fait 50 cm. Faites glisser un meuble, ou choisissez-le et déplacez-le avec les flèches du clavier.</p>
-
-          <div className="suivi">
-            <p role="status">{annonce}</p>
-            {avantRetrait && (
-              <button type="button" className="bouton" ref={rattrapage} onClick={remettreMeuble}>
-                Remettre le meuble
-              </button>
-            )}
-          </div>
-
-          {meuble && (
-            <div className="meuble-choisi" role="group" aria-label={`Meuble choisi : ${decrire(piece, meuble)}`}>
-              <p>
-                <PictoMeuble genre={meuble.genre} />
-                <strong>{decrire(piece, meuble)}</strong>
-              </p>
-              <button type="button" className="bouton" onClick={() => tourner(meuble)}>
-                Tourner
-              </button>
-              <button type="button" className="bouton" onClick={() => retirer(meuble)}>
-                Retirer ce meuble
-              </button>
+          {/* Le plan, et ce qu'on fait du meuble choisi : dessous au téléphone, à côté sur un écran large. */}
+          <div className="atelier">
+            <div className="cadre-piece" ref={cadre}>
+              <PlanMeubles piece={piece} choisi={choisi} choisir={setChoisi} definir={meubler} />
             </div>
-          )}
+            <div className="a-cote">
+              <div className="suivi">
+                <p role="status">{annonce}</p>
+                {avantRetrait && (
+                  <button type="button" className="bouton" ref={rattrapage} onClick={remettreMeuble}>
+                    Remettre le meuble
+                  </button>
+                )}
+              </div>
+              {meuble && (
+                <div className="meuble-choisi" ref={groupe} role="group" aria-label={`Meuble choisi : ${decrire(piece, meuble)}`}>
+                  <p>
+                    <PictoMeuble genre={meuble.genre} />
+                    <strong>{decrire(piece, meuble)}</strong>
+                  </p>
+                  <button type="button" className="bouton" onClick={() => tourner(meuble)}>
+                    Tourner
+                  </button>
+                  <button type="button" className="bouton" onClick={() => retirer(meuble)}>
+                    Retirer ce meuble
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
 
           <h2 id={`${id}-ajout`}>Ajouter un meuble</h2>
           <div className="ajout-meuble" role="group" aria-labelledby={`${id}-ajout`}>
@@ -391,7 +435,8 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
               voulus.current = pieceAvant.meubles
               setTexte({ largeur: ecrire(pieceAvant.largeur), profondeur: ecrire(pieceAvant.profondeur) })
               remettrePiece()
-              titre.current?.focus({ preventScroll: true })
+              // Le titre reçoit le focus et revient à l'écran : on repart du haut de la pièce retrouvée.
+              titre.current?.focus()
             }}
           >
             Remettre la pièce
@@ -399,7 +444,7 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
         </div>
       )}
 
-      <div className="actions barre-bas">
+      <div className="actions barre-bas" ref={barre}>
         <button type="button" className={piece ? 'bouton principal' : 'bouton'} onClick={fermer}>
           Voir les circuits
         </button>

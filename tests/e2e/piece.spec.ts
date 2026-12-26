@@ -488,3 +488,243 @@ test('à l’impression, le titre « Dans votre pièce » ne quitte pas son plan
   expect(await bloc.evaluate((e) => getComputedStyle(e).breakInside)).toBe('avoid')
   expect((await bloc.boundingBox())!.height).toBeLessThan(1123 - 150)
 })
+
+/** Vrai si l'élément est à l'écran et que rien ne le recouvre (barre du bas, menu) : son milieu et ses quatre coins. */
+const degage = (cible: Locator) =>
+  cible.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return [[0.5, 0.5], [0.1, 0.15], [0.9, 0.15], [0.1, 0.85], [0.9, 0.85]].every(([fx, fy]) => {
+      const dessus = document.elementFromPoint(r.x + r.width * fx!, r.y + r.height * fy!)
+      return dessus !== null && (el.contains(dessus) || dessus.contains(el))
+    })
+  })
+
+test('modifier la pièce pendant une recherche : la recherche s’arrête, et au retour tout tient dans la nouvelle pièce', async ({ page }) => {
+  // La course se joue à coup sûr : tant que `__retenir` est vrai, la réponse d'une recherche attend qu'on la lâche,
+  // comme sur un téléphone lent. Une recherche arrêtée se compte dans `__arretees`.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __retenir: boolean; __retenues: Array<() => void>; __arretees: number }
+    w.__retenir = false
+    w.__retenues = []
+    w.__arretees = 0
+    const Vrai = window.Worker
+    window.Worker = class extends Vrai {
+      set onmessage(f: ((e: MessageEvent) => void) | null) {
+        super.onmessage = f && ((e: MessageEvent) => (w.__retenir ? w.__retenues.push(() => f(e)) : f(e)))
+      }
+      terminate() {
+        w.__arretees++
+        super.terminate()
+      }
+    }
+  })
+  await remplir(page)
+  await dessiner(page, '400', '400')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee').nth(2)).toBeVisible()
+
+  // Une recherche est en cours pour la pièce de 4 m quand on rouvre « Ma pièce ».
+  await page.evaluate(() => ((window as unknown as { __retenir: boolean }).__retenir = true))
+  await page.getByRole('button', { name: 'D’autres idées' }).click()
+  await expect(page.locator('.attente')).toBeVisible()
+  await page.evaluate(() => ((window as unknown as { __arretees: number }).__arretees = 0))
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Ma pièce' })).toBeVisible()
+  // Elle s'arrête : ses circuits vaudraient pour la pièce d'avant.
+  await expect.poll(() => page.workers().length).toBe(0)
+  expect(await page.evaluate(() => (window as unknown as { __arretees: number }).__arretees)).toBe(1)
+
+  // Tant qu'on dessine, aucune recherche ne part.
+  let lancees = 0
+  page.on('worker', () => lancees++)
+  await taper(page, 'Largeur', '120')
+  await taper(page, 'Longueur', '150')
+  await expect(page.getByRole('group', { name: 'Plan de la pièce, 120 × 150 cm' })).toBeVisible()
+  expect(lancees).toBe(0)
+
+  // La réponse de l'ancienne recherche, si elle arrive maintenant, ne doit rien remplir : on la lâche.
+  await page.waitForFunction(() => {
+    const w = window as unknown as { __retenues: unknown[]; __arretees: number }
+    return w.__retenues.length > 0 || w.__arretees > 0
+  })
+  await page.evaluate(() => {
+    const w = window as unknown as { __retenir: boolean; __retenues: Array<() => void> }
+    w.__retenir = false
+    w.__retenues.splice(0).forEach((livrer) => livrer())
+  })
+
+  // Au retour, une recherche part pour la nouvelle pièce : chaque carte y est posée, entre ses murs.
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.getByText('120 × 150 cm, sans meuble')).toBeVisible()
+  await expect(page.locator('.idee').nth(2)).toBeVisible()
+  expect(lancees).toBe(1)
+  for (const idee of await page.locator('.idee').all()) await entreLesMurs(idee)
+  for (const texte of await page.locator('.idee .mesures-idee').allTextContents()) {
+    expect(texte).toMatch(/une fois posé/)
+    const [, l, p] = texte.match(/(\d+)\s×\s(\d+)\scm une fois posé/)!.map(Number)
+    expect(l, texte).toBeLessThanOrEqual(120)
+    expect(p, texte).toBeLessThanOrEqual(150)
+  }
+})
+
+test('après un ajout, le meuble, le message et ses boutons sont à l’écran, ni sous la barre ni sous le menu', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '300', '400')
+  const suivi = page.locator('.suivi [role=status]')
+  // Le premier arrive au milieu, le deuxième dans le coin du haut, le troisième recouvre : trois endroits du plan.
+  for (const genre of ['Table', 'Canapé', 'Lit']) {
+    await page.getByRole('button', { name: `Ajouter : ${genre}` }).click()
+    await expect(suivi).toContainText(`Ajouté : ${genre}`)
+    const meuble = page.locator('.plan-piece.editable .meuble').last()
+    // Le clavier est sur le meuble arrivé : les flèches le déplacent aussitôt.
+    await expect(meuble).toBeFocused()
+    await expect(meuble.locator('.contour')).toBeInViewport({ ratio: 0.99 })
+    // Le plan entier tient à l'écran avec le message et les boutons : rien à faire défiler pour tourner un meuble.
+    await expect(page.locator('.cadre-piece')).toBeInViewport({ ratio: 0.99 })
+    for (const cible of [suivi, page.getByRole('button', { name: 'Tourner' }), page.getByRole('button', { name: 'Retirer ce meuble' })]) {
+      await expect.poll(() => degage(cible), `${genre} : ${await cible.textContent()}`).toBe(true)
+    }
+  }
+})
+
+test('sur un écran bas (portable zoomé à 200 %), la barre du bas ne cache ni les champs ni le message d’ajout', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 400 })
+  await remplir(page)
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
+  const largeur = page.getByLabel('Largeur', { exact: true })
+  await expect(page.getByRole('heading', { level: 1, name: 'Ma pièce' })).toBeFocused()
+  expect(await degage(largeur)).toBe(true)
+  await largeur.pressSequentially('300')
+  await page.getByLabel('Longueur', { exact: true }).pressSequentially('400')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  expect(await degage(largeur)).toBe(true)
+
+  await page.getByRole('button', { name: 'Ajouter : Table' }).focus()
+  await page.keyboard.press('Enter')
+  const suivi = page.locator('.suivi [role=status]')
+  await expect(suivi).toHaveText('Ajouté : Table, 120 × 80 cm.')
+  await expect.poll(() => degage(suivi)).toBe(true)
+  // Le focus n'est pas resté sur un bouton sorti de l'écran : il est sur le meuble, visible.
+  const meuble = page.locator('.plan-piece.editable .meuble')
+  await expect(meuble).toBeFocused()
+  await expect(meuble.locator('.contour')).toBeInViewport({ ratio: 0.99 })
+  // Ses boutons sont à côté du plan, au-dessus du menu.
+  for (const nom of ['Tourner', 'Retirer ce meuble']) await expect.poll(() => degage(page.getByRole('button', { name: nom })), nom).toBe(true)
+  // « Voir les circuits » n'est plus collé, mais reste au bout de la page.
+  const voir = page.getByRole('button', { name: 'Voir les circuits' })
+  await voir.scrollIntoViewIfNeeded()
+  await expect.poll(() => degage(voir)).toBe(true)
+
+  // Effacer puis « Remettre la pièce », au clavier : le titre qui reçoit le focus est à l'écran.
+  await page.getByRole('button', { name: 'Effacer la pièce' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Remettre la pièce' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  const titre = page.getByRole('heading', { level: 1, name: 'Ma pièce' })
+  await expect(titre).toBeFocused()
+  await expect(titre).toBeInViewport({ ratio: 0.99 })
+})
+
+test('sur un très petit téléphone, le meuble ajouté et le message restent à l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await remplir(page)
+  await dessiner(page, '300', '400')
+  const suivi = page.locator('.suivi [role=status]')
+  // Tout ne tient pas sur cet écran : c'est le meuble arrivé qu'on montre, au milieu comme dans le coin du haut.
+  for (const genre of ['Table', 'Canapé']) {
+    await page.getByRole('button', { name: `Ajouter : ${genre}` }).click()
+    await expect(suivi).toContainText(`Ajouté : ${genre}`)
+    await expect(page.locator('.plan-piece.editable .meuble').last().locator('.contour')).toBeInViewport({ ratio: 0.99 })
+    await expect.poll(() => degage(suivi), genre).toBe(true)
+  }
+})
+
+test('au clavier : le focus suit chaque geste et reste à l’écran, les flèches disent où va le meuble', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '300', '400')
+  const suivi = page.locator('.suivi [role=status]')
+  const meubles = page.locator('.plan-piece.editable .meuble')
+  const liste = page.getByRole('list', { name: 'Meubles posés' })
+  for (const genre of ['Table', 'Canapé', 'Lit']) {
+    await page.getByRole('button', { name: `Ajouter : ${genre}` }).focus()
+    await page.keyboard.press('Enter')
+    await expect(meubles.last()).toBeFocused()
+  }
+  await expect(meubles).toHaveCount(3)
+
+  // Les flèches déplacent le meuble arrivé, et l'annonce dit où il est ; contre le mur, elle le dit aussi.
+  const lit = meubles.last()
+  const x = Number(await lit.getAttribute('data-x'))
+  const y = Number(await lit.getAttribute('data-y'))
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect(lit).toHaveAttribute('data-x', String(x + 10))
+  await expect(suivi).toHaveText(`Déplacé : Lit, à ${(x + 10) / 10} cm du mur de gauche et ${y / 10} cm du mur du haut.`)
+  await taper(page, 'Distance au mur de gauche', '0')
+  await lit.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(suivi).toHaveText('Lit est contre le mur : il ne va pas plus loin.')
+
+  // Deux retraits d'affilée : le focus arrive chaque fois sur « Remettre le meuble », visible.
+  const remettre = page.getByRole('button', { name: 'Remettre le meuble' })
+  for (const genre of ['Lit', 'Canapé']) {
+    await liste.getByRole('button', { name: new RegExp(`^${genre}`) }).focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Retirer ce meuble' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(suivi).toHaveText(`Retiré : ${genre}.`)
+    await expect(remettre).toBeFocused()
+    await expect.poll(() => degage(remettre), genre).toBe(true)
+    expect((await remettre.boundingBox())!.height).toBeGreaterThanOrEqual(60)
+  }
+  await expect(meubles).toHaveCount(1)
+
+  // « Remettre le meuble » : le meuble remis est choisi, le focus est sur lui, à l'écran.
+  await page.keyboard.press('Enter')
+  await expect(meubles).toHaveCount(2)
+  await expect(suivi).toHaveText('Le meuble est remis.')
+  const canape = meubles.last()
+  await expect(canape).toHaveAttribute('aria-label', /^Canapé, /)
+  await expect(canape).toHaveAttribute('aria-pressed', 'true')
+  await expect(canape).toBeFocused()
+  await expect(canape.locator('.contour')).toBeInViewport({ ratio: 0.99 })
+  await expect.poll(() => degage(page.getByRole('button', { name: 'Tourner' }))).toBe(true)
+
+  // Les boutons de la liste et l'action principale ont la hauteur d'un bouton d'enfant.
+  for (const bouton of [liste.getByRole('button').first(), page.getByRole('button', { name: 'Voir les circuits' })]) {
+    expect((await bouton.boundingBox())!.height).toBeGreaterThanOrEqual(60)
+  }
+
+  // Effacer puis « Remettre la pièce » : le titre reçoit le focus, et il est à l'écran.
+  await page.getByRole('button', { name: 'Effacer la pièce' }).focus()
+  await page.keyboard.press('Enter')
+  const remettrePiece = page.getByRole('button', { name: 'Remettre la pièce' })
+  await expect(remettrePiece).toBeFocused()
+  expect((await remettrePiece.boundingBox())!.height).toBeGreaterThanOrEqual(60)
+  await page.keyboard.press('Enter')
+  await expect(meubles).toHaveCount(2)
+  const titre = page.getByRole('heading', { level: 1, name: 'Ma pièce' })
+  await expect(titre).toBeFocused()
+  await expect(titre).toBeInViewport({ ratio: 0.99 })
+
+  // Retour aux idées depuis le bas de la page, sans avoir rien changé (les cartes sont déjà là, la page est longue) :
+  // on arrive en haut, titre à l'écran.
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee').nth(2)).toBeVisible()
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await page.getByRole('button', { name: 'Effacer la pièce' }).scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  const idees = page.getByRole('heading', { level: 1, name: 'Idées de circuits' })
+  await expect(idees).toBeFocused()
+  await expect(idees).toBeInViewport({ ratio: 0.99 })
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  expect((await page.getByRole('button', { name: 'Modifier ma pièce' }).boundingBox())!.height).toBeGreaterThanOrEqual(60)
+
+  // Sans pièce : « Dessiner ma pièce » et « Remettre la pièce effacée » ont la même hauteur.
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await page.getByRole('button', { name: 'Effacer la pièce' }).click()
+  await page.getByRole('button', { name: 'Retour aux idées' }).click()
+  for (const nom of ['Dessiner ma pièce', 'Remettre la pièce effacée']) {
+    expect((await page.getByRole('button', { name: nom }).boundingBox())!.height, nom).toBeGreaterThanOrEqual(60)
+  }
+})

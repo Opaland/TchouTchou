@@ -57,15 +57,24 @@ export function Idees() {
   const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller } = useMagasin()
   const [edition, setEdition] = useState(false)
   const titre = useRef<HTMLHeadingElement>(null)
+  const ouvrier = useRef<Worker | null>(null)
   const fermer = () => {
     setEdition(false)
-    // Au clavier, on reprend en haut de l'écran retrouvé, pas au début du document.
-    requestAnimationFrame(() => titre.current?.focus({ preventScroll: true }))
+    // On retrouve les idées par le haut, titre à l'écran, et le clavier y reprend.
+    requestAnimationFrame(() => {
+      window.scrollTo(0, 0)
+      titre.current?.focus({ preventScroll: true })
+    })
+  }
+  /** Ouvre « Ma pièce ». La recherche en cours vaut pour la pièce d'avant : on l'arrête, elle repartira au retour. */
+  const editer = () => {
+    ouvrier.current?.terminate()
+    ouvrier.current = null
+    setEdition(true)
   }
   // Pourquoi rien ne tient, et pour quelle pièce on l'a cherché.
   const [cause, setCause] = useState<{ piece: Piece; cause: Cause } | null>(null)
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
-  const ouvrier = useRef<Worker | null>(null)
   const rails = totalVoie(inventaire, cat)
 
   const chercher = useCallback(
@@ -148,7 +157,7 @@ export function Idees() {
           </p>
           {/* Quand rien ne tient, « Modifier ma pièce » est l'action du message : pas deux fois le même bouton. */}
           {!(pourquoi && pourquoi !== 'caisse') && (
-            <button type="button" className="bouton" onClick={() => setEdition(true)}>
+            <button type="button" className="bouton" onClick={editer}>
               <Icone nom="plan" />
               Modifier ma pièce
             </button>
@@ -156,7 +165,7 @@ export function Idees() {
         </div>
       ) : (
         <div className="bloc-piece">
-          <button type="button" className="bouton" onClick={() => setEdition(true)}>
+          <button type="button" className="bouton" onClick={editer}>
             <Icone nom="plan" />
             Dessiner ma pièce
           </button>
@@ -191,7 +200,7 @@ export function Idees() {
                 </button>
               ) : (
                 <>
-                  <button type="button" className="bouton principal" onClick={() => setEdition(true)}>
+                  <button type="button" className="bouton principal" onClick={editer}>
                     <Icone nom="plan" />
                     Modifier ma pièce
                   </button>
