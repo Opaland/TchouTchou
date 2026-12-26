@@ -307,6 +307,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   orbite.minDistance = 150
   orbite.maxDistance = taille * 4
   orbite.enableDamping = true
+  orbite.addEventListener('start', () => {
+    cadre = true
+  })
   orbite.update()
 
   let vue: Vue = 'ensemble'
@@ -399,12 +402,13 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     camera.aspect = l / h
     camera.updateProjectionMatrix()
     if (!cadre) {
-      // En portrait, on recule pour que le circuit tienne en largeur.
-      cadre = true
-      const recul = Math.max(1, 0.95 / camera.aspect)
-      camera.position.set(centre.x + taille * DEPART.x * recul, taille * DEPART.y * recul, centre.z + taille * DEPART.z * recul)
+      // En portrait, on recule pour que le circuit tienne en largeur. Tant que
+      // personne n'a tourné la vue, on recadre aussi au plein écran et à la rotation.
+      const recul = Math.max(1, 1.15 / camera.aspect)
+      const oeil = vue === 'ensemble' ? camera.position : memoire.position
+      oeil.set(centre.x + taille * DEPART.x * recul, taille * DEPART.y * recul, centre.z + taille * DEPART.z * recul)
       orbite.maxDistance = taille * 4 * Math.max(1, recul)
-      orbite.update()
+      if (vue === 'ensemble') orbite.update()
     }
   }
   const observateur = new ResizeObserver(ajusterTaille)

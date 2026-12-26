@@ -298,7 +298,7 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
   }
   const etoiles = new THREE.Points(
     new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(sommets, 3)),
-    new THREE.PointsMaterial({ color: '#ffffff', size: 3, sizeAttenuation: false, fog: false }),
+    new THREE.PointsMaterial({ color: '#ffffff', size: 2.2 * Math.min(window.devicePixelRatio, 2), sizeAttenuation: false, fog: false }),
   )
   groupe.add(soleil, lune, etoiles)
 
