@@ -833,6 +833,8 @@ test('le site mis en ligne ne laisse sortir de données que vers le service de c
   const regles = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
   expect(regles).toContain("script-src 'self'")
   expect(regles).toContain("connect-src 'self' blob: data: https://api.anthropic.com")
+  // La règle entière, à l'identique : un hôte ajouté à la suite ne passe pas.
+  expect((regles ?? '').split(';').map((r) => r.trim()).filter((r) => r.startsWith('connect-src'))).toEqual(["connect-src 'self' blob: data: https://api.anthropic.com"])
   expect(regles).not.toContain('*')
   // Un script qui voudrait envoyer la clé ailleurs est arrêté par le navigateur.
   const directive = await page.evaluate(

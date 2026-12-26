@@ -18,6 +18,7 @@ export function lirePreferences(): PreferencesTrain {
     const brut: unknown = JSON.parse(localStorage.getItem(CLE_TRAIN) ?? 'null')
     if (typeof brut !== 'object' || brut === null) return { ...DEFAUT }
     const d = brut as Record<string, unknown>
+    // `locomotive` reconnaît aussi les noms d'avant (« rapide »).
     return {
       son: typeof d.son === 'boolean' ? d.son : DEFAUT.son,
       modele: locomotive(typeof d.modele === 'string' ? d.modele : null).id,

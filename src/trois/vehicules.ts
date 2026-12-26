@@ -171,9 +171,9 @@ function diesel(): Vehicule {
   return assembler(c, creerRoues([-20, 0, 20]), 20, [feu, verre])
 }
 
-/** Le train rapide : nez profilé, blanc à bande bleue. */
-function rapide(): Vehicule {
-  const l = locomotive('rapide')
+/** Le train à grande vitesse : nez profilé, blanc à bande bleue. */
+function grandeVitesse(): Vehicule {
+  const l = locomotive('grandeVitesse')
   const blanc = matiere(l.caisse, 0.35)
   const bleu = matiere(l.toit, 0.4)
   const sombre = matiere('#22302a')
@@ -199,7 +199,7 @@ function rapide(): Vehicule {
 export function creerLocomotive(modele: ModeleLoco): Vehicule {
   if (modele === 'vapeur') return vapeur()
   if (modele === 'diesel') return diesel()
-  if (modele === 'rapide') return rapide()
+  if (modele === 'grandeVitesse') return grandeVitesse()
   return electrique()
 }
 
@@ -211,15 +211,15 @@ export function creerWagon(modele: ModeleLoco, rang: number): Vehicule {
   const sombre = matiere('#22302a')
   const lumieres: THREE.MeshStandardMaterial[] = []
   c.add(boite(28, 5, 48, sombre, 0, 10.5, 0))
-  if (modele === 'rapide' || modele === 'electrique') {
+  if (modele === 'grandeVitesse' || modele === 'electrique') {
     // Voiture de voyageurs : une rangée de fenêtres, un toit.
     const verre = vitre()
-    if (modele === 'rapide') verre.color.set('#35506e')
+    if (modele === 'grandeVitesse') verre.color.set('#35506e')
     lumieres.push(verre)
     c.add(
       boite(28, 24, 46, matiere(couleur, 0.45), 0, 25, 0),
       boite(28.8, 8, 38, verre, 0, 29, 0),
-      boite(modele === 'rapide' ? 28.6 : 30, modele === 'rapide' ? 5 : 3, 46.4, matiere(l.toit, 0.45), 0, modele === 'rapide' ? 20 : 38.5, 0),
+      boite(modele === 'grandeVitesse' ? 28.6 : 30, modele === 'grandeVitesse' ? 5 : 3, 46.4, matiere(l.toit, 0.45), 0, modele === 'grandeVitesse' ? 20 : 38.5, 0),
     )
   } else {
     // Wagon ouvert : des rondins derrière la vapeur, des caisses derrière la diesel.
