@@ -31,12 +31,12 @@ describe('le coffret de 20 pièces', () => {
     expect(valider(HUIT_DE_LA_BOITE, cat, BASE, opt)).toEqual({ ok: true, problemes: [] })
   })
 
-  it('le solveur propose un huit à qui n’a que ce coffret', () => {
+  it('le solveur propose le huit de la boîte, « Le papillon », à qui n’a que ce coffret', () => {
     const familles = new Set<string>()
     for (let graine = 1; graine <= 3; graine++) {
       for (const p of proposer(BASE, cat, { graine, essais: 2500, nombre: 6, largeur: 40 })) familles.add(p.famille)
     }
-    expect([...familles]).toContain('huit')
+    expect([...familles]).toContain('papillon')
   })
 })
 

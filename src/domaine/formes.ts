@@ -149,12 +149,22 @@ function realiser(sommets: Pt[], ctx: Contexte, style: Style, special?: Map<numb
   const dispoC = qte(ctx, 'droite-courte') - fixes.filter((e) => e.piece === 'droite-courte').length
   let totalL = aretes.reduce((s, a) => s + a.nl, 0)
   let totalC = aretes.reduce((s, a) => s + a.nc, 0)
-  // Deux longues valent trois courtes : on échange jusqu'à tenir dans la caisse.
+  // Deux longues contre trois courtes : on échange jusqu'à tenir dans la caisse. Avec les cotes Brio c'est la
+  // même longueur ; avec d'autres (Lillabo : 410 mm contre 438), l'échange se fait sur deux côtés opposés à la
+  // fois, pour que le circuit se referme toujours.
+  const pareil = Math.abs(2 * ctx.l - 3 * ctx.c) <= 1
   for (let tour = 0; tour < 400 && (totalL > dispoL || totalC > dispoC); tour++) {
     const trop = totalL > dispoL
-    const a = aretes.find((x) => !x.fixe && (trop ? x.nl >= 2 : x.nc >= 3))
-    if (!a) return null
-    if (trop) { a.nl -= 2; a.nc += 3; totalL -= 2; totalC += 3 } else { a.nc -= 3; a.nl += 2; totalC -= 3; totalL += 2 }
+    const peut = (x: Arete) => !x.fixe && (trop ? x.nl >= 2 : x.nc >= 3)
+    const a = aretes.find(peut)
+    const b = pareil ? null : aretes.find((x) => a && peut(x) && x.dir === (a.dir + 2) % 4)
+    if (!a || (!pareil && !b)) {
+      // Pas de paire : un seul côté change, la fermeture plus bas rattrapera l'écart si elle le peut.
+      if (!a) return null
+    }
+    for (const x of b ? [a, b] : [a]) {
+      if (trop) { x.nl -= 2; x.nc += 3; totalL -= 2; totalC += 3 } else { x.nc -= 3; x.nl += 2; totalC -= 3; totalL += 2 }
+    }
     if (totalL > dispoL && totalC > dispoC) return null
   }
   if (totalL > dispoL || totalC > dispoC) return null
@@ -372,18 +382,21 @@ export const GRILLES: Record<string, Dessin> = {
 // ───────────────────────── Formes à ponts ─────────────────────────
 
 /** Un pont dont la pièce du milieu enjambe la voie : aucun pilier ne tombe dessus. */
-function pontCentre(ctx: Contexte, cible: number): Element[] | null {
+function pontCentre(ctx: Contexte, cible: number, tunnel = false): Element[] | null {
   let mieux: { nl: number; nc: number; ecart: number } | null = null
   for (let nl = 0; nl <= 8; nl++) {
     for (let nc = 0; nc <= 8; nc++) {
-      if ((nl + nc) % 2 === 0) continue
+      // Sans tunnel, un nombre impair de pièces : celle du milieu enjambe la voie. Avec un tunnel, la jonction
+      // du milieu repose sur lui, pile au-dessus de la voie : il faut alors deux moitiés pareilles.
+      if (tunnel ? nl % 2 !== 0 || nc % 2 !== 0 : (nl + nc) % 2 === 0) continue
       const ecart = Math.abs(nl * ctx.l + nc * ctx.c - cible)
       if (ecart <= 6 && (!mieux || ecart < mieux.ecart - 0.01 || (Math.abs(ecart - mieux.ecart) <= 0.01 && nl + nc < mieux.nl + mieux.nc))) mieux = { nl, nc, ecart }
     }
   }
   if (!mieux) return null
-  const centre = mieux.nl % 2 === 1 ? L : C
   const cote = [...fois(C, Math.floor(mieux.nc / 2)), ...fois(L, Math.floor(mieux.nl / 2))]
+  if (tunnel) return [MONTE, ...cote, ...[...cote].reverse(), DESCEND]
+  const centre = mieux.nl % 2 === 1 ? L : C
   return [MONTE, ...cote, centre, ...[...cote].reverse(), DESCEND]
 }
 
@@ -396,7 +409,8 @@ function chaine(ctx: Contexte, boucles: number, cote: Element[], riche: boolean,
   const traversee = 2 * ctx.r + 2 * a
   const stock = { G: qte(ctx, 'courbe-grande'), g: qte(ctx, 'courbe-petite') }
   const quart = (sens: 1 | -1) => arc(4, sens, stock, riche)
-  const dessus = pontCentre(ctx, traversee - 2 * ctx.rampe)
+  // Un pilier plein d'abord ; s'il n'y a pas de pont qui tombe juste, un tunnel par croisement.
+  const dessus = pontCentre(ctx, traversee - 2 * ctx.rampe) ?? (qte(ctx, 'tunnel') >= boucles - 1 ? pontCentre(ctx, traversee - 2 * ctx.rampe, true) : null)
   const dessous = droitesPour(ctx, traversee)
   if (!dessus || !dessous) return null
   const sens = (j: number): 1 | -1 => (j % 2 === 1 ? -1 : 1)
@@ -421,24 +435,23 @@ function chaine(ctx: Contexte, boucles: number, cote: Element[], riche: boolean,
 /**
  * Le huit des boîtes Ikea : deux boucles de trois quarts de tour, et deux
  * diagonales qui se croisent au milieu. L'une monte et redescend, posée sur le
- * tunnel ; l'autre passe dedans. `bras` allonge chaque boucle.
+ * tunnel ; l'autre passe dedans. Les `bras` allongent une boucle sans rien
+ * changer au croisement : ils vont par deux, l'un défait l'autre.
  */
 function huitCroise(ctx: Contexte, brasA: Element[], brasB: Element[], riche: boolean): Element[] | null {
   if (qte(ctx, 'tunnel') < 1) return null
-  const [a, b] = [longueur(ctx, brasA), longueur(ctx, brasB)]
   const stock = { G: qte(ctx, 'courbe-grande'), g: qte(ctx, 'courbe-petite') }
   const boucle = (sens: 1 | -1, bras: Element[]) => {
     const [x, y, z] = [arc(2, sens, stock, riche), arc(8, sens, stock, riche), arc(2, sens, stock, riche)]
     return x && y && z ? [...x, ...bras, ...y, ...bras, ...z] : null
   }
-  const dessous = droitesPour(ctx, 2 * ctx.r + a + b)
-  // Le sommet du pont tombe au croisement, sur le tunnel : une jonction juste là.
-  const monte = droitesPour(ctx, ctx.r + a - ctx.rampe)
-  const descend = droitesPour(ctx, ctx.r + b - ctx.rampe)
+  const dessous = droitesPour(ctx, 2 * ctx.r)
+  // Le sommet du pont tombe au croisement, sur le tunnel : une jonction juste là, autant de voie de chaque côté.
+  const demi = droitesPour(ctx, ctx.r - ctx.rampe)
   const gauche = boucle(1, brasA)
   const droite = boucle(-1, brasB)
-  if (!dessous || !monte || !descend || !gauche || !droite) return null
-  return [...dessous, ...gauche, MONTE, ...monte, ...descend, DESCEND, ...droite]
+  if (!dessous || !demi || !gauche || !droite) return null
+  return [...dessous, ...gauche, MONTE, ...demi, ...[...demi].reverse(), DESCEND, ...droite]
 }
 
 /** Un rectangle dont un coin fait une boucle : la voie repasse sur elle-même par un pont. */
@@ -623,11 +636,9 @@ export function engendrer(ctx: Contexte, alea: Alea, essais: number, maxRails: n
         ajouter(['huit', 'huit', 'doublehuit', 'triplehuit', 'chenille'][Math.min(boucles - 1, 4)]!, chaine(ctx, boucles, cote, alea() < 0.3, alea))
       }
     }
-    for (const brasA of [[], [C], [L], [C, C], [L, L]]) {
-      for (const brasB of [[], [C], [L], [C, C], [L, L]]) {
-        if (longueur(ctx, brasB) > longueur(ctx, brasA)) continue
-        for (const riche of [false, true]) ajouter('huit', huitCroise(ctx, brasA, brasB, riche))
-      }
+    // Peu de variantes : elles se ressemblent toutes, et le lot n'en garde qu'une.
+    for (const [brasA, brasB] of [[[], []], [[L], [L]], [[L], []], [[L, L], [L, L]]] as Element[][][]) {
+      ajouter('papillon', huitCroise(ctx, brasA!, brasB!, false) ?? huitCroise(ctx, brasA!, brasB!, true))
     }
     for (let i = 0; i < 12; i++) ajouter('boucle', boucle(ctx, droites(3 + i), droites(i % 4), droites(1 + (i % 9)), alea() < 0.3))
     for (let tours = 1; tours <= 7; tours++) {

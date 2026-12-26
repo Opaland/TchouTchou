@@ -14,8 +14,8 @@ export const CAISSE_45: Inventaire = {
   'courbe-grande': 12, 'courbe-petite': 4, 'droite-longue': 6, 'droite-courte': 4, rampe: 2, pilier: 2, tunnel: 1, gare: 1, arbre: 4,
 }
 
-/** Cinquante pièces : des rails des quatre sortes, un pont et ses deux piliers. */
-export const CAISSE_50: Inventaire = { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 10, 'droite-courte': 10, rampe: 2, pilier: 2 }
+/** Cinquante pièces : des rails des quatre sortes, un pont, ses deux piliers et le tunnel qui le porte au croisement. */
+export const CAISSE_50: Inventaire = { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 10, 'droite-courte': 10, rampe: 2, pilier: 2, tunnel: 1 }
 
 /** `n` fois la caisse de cinquante pièces. */
 export function caisses50(n: number): Inventaire {

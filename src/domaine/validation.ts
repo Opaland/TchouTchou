@@ -112,7 +112,8 @@ export function supports(c: Circuit, cat: Catalogue, largeur: number): Support[]
     // Une seule voie, à peu près droite sous le tunnel, et qui croise franchement celle du dessus.
     const travers = (a: number, b: number) => Math.abs(Math.sin(((a - b) * Math.PI) / 180))
     const uneSeule = dessous.every((q) => travers(q.cap, proche.cap) < 0.5)
-    const croise = travers(proche.cap, p.cap) > 0.7
+    // À moins de 60°, le tunnel ne laisse plus passer la voie du dessous.
+    const croise = travers(proche.cap, p.cap) > 0.86
     if (auMilieu && auSol && uneSeule && croise) return { ...base, genre: 'tunnel' as const, capDessous: proche.cap }
     return { ...base, genre: 'gene' as const }
   })

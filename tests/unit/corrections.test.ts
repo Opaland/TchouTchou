@@ -122,10 +122,12 @@ describe('la variété tient dans la durée', () => {
     const habitues = [...parNom].filter(([nom, n]) => n > 4 && nom !== 'Le petit tour').map(([nom, n]) => `${nom} × ${n}`)
     expect(habitues).toEqual([])
     // Deux lots de suite n'ont pas le même grand circuit ni la même forme à pont.
-    for (let i = 2; i < lots.length; i++) {
+    // (Trois familles seulement emploient les trois quarts de cette caisse : sur trois lots, l'une peut revenir.)
+    for (let i = 1; i < lots.length; i++) {
       const grand = (lot: Proposition[]) => lot.reduce((a, b) => (b.rails > a.rails ? b : a)).famille
-      expect([grand(lots[i - 2]!), grand(lots[i - 1]!)], `lot ${i + 1}`).not.toContain(grand(lots[i]!))
+      expect(grand(lots[i - 1]!), `lot ${i + 1}`).not.toBe(grand(lots[i]!))
     }
+    expect(new Set(lots.map((lot) => lot.reduce((a, b) => (b.rails > a.rails ? b : a)).famille)).size).toBeGreaterThanOrEqual(3)
   }, 60_000)
 })
 

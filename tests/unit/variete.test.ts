@@ -196,8 +196,9 @@ describe('variété avec une caisse de 500 rails', () => {
         expect(Math.max(p.emprise.largeur, p.emprise.profondeur)).toBeLessThanOrEqual(2500)
         expect(Math.min(p.emprise.largeur, p.emprise.profondeur)).toBeLessThanOrEqual(1800)
       }
-      // 4,5 m² : de quoi poser une bonne centaine de rails, pas seulement un ovale.
-      expect(Math.max(...lot.map((p) => p.rails))).toBeGreaterThanOrEqual(100)
+      // 4,5 m² : de quoi poser plus de quatre-vingts rails, pas seulement un ovale. (Une centaine avec les
+      // cotes Brio : le virage Lillabo, rayon 205 mm contre 182, prend un quart de place en plus.)
+      expect(Math.max(...lot.map((p) => p.rails))).toBeGreaterThanOrEqual(80)
     }
   })
 })
