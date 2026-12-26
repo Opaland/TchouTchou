@@ -15,10 +15,11 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   le résultat se relit et se corrige avant d'être ajouté à la caisse.
 - **Idées** : au moins trois circuits différents (petit tour, grand voyage,
   huit, pont, serpent, compact).
-- **Ma pièce** : on dessine la pièce et ses meubles (plan à l'échelle, meubles
-  que l'on fait glisser). Seuls les circuits qui y tiennent sans toucher un mur
-  ni un meuble sont proposés, et chacun est montré posé à l'endroit trouvé,
-  tourné si besoin.
+- **Ma pièce** : on dessine la pièce et jusqu'à douze meubles (plan à
+  l'échelle, meubles que l'on fait glisser, tourne ou retire ; un retrait ou un
+  effacement se rattrape). Seuls les circuits qui y tiennent sans toucher un
+  mur ni un meuble sont proposés, et chacun est montré posé à l'endroit trouvé,
+  tourné si besoin, avec la place qu'il prend une fois posé.
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
 - **En relief** : vue 3D que l'on fait tourner, avec le train qui roule.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
@@ -50,6 +51,19 @@ modèle 3D, affichage du bouton), mais pas encore essayée sur un vrai télépho
 
 Le glisser des meubles est vérifié par les tests automatiques, à la souris et
 avec un toucher simulé, mais pas encore essayé au doigt sur un vrai téléphone.
+
+Limites connues de « Ma pièce » :
+
+- Les meubles sont des rectangles droits ; ils peuvent se recouvrir, l'écran le
+  dit à l'ajout mais ne le montre pas sur le plan.
+- Sur les cartes d'idées, le plan de la pièce fait 81 px de côté : un petit
+  circuit dans une grande pièce y est à peine visible.
+- Dans une pièce très encombrée (douze meubles serrés), la recherche dure
+  environ deux fois plus longtemps que sans pièce : 5 à 7 secondes mesurées
+  dans le navigateur de test, sur une machine occupée, contre 2 à 3 secondes
+  sans pièce. Un vrai téléphone n'a pas été chronométré.
+- L'écran n'a pas été regardé avec le texte agrandi à 200 %, ni lu avec un
+  vrai lecteur d'écran.
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
 `docs/LOTS.md` (187 lots).

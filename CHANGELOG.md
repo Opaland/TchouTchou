@@ -81,6 +81,31 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Après un ajout, un remplacement ou un vidage de la caisse, « Annuler ce
   changement » est en haut de « Mes rails », sous les yeux, et reste proposé
   après un rechargement de la page.
+- **Ma pièce** : depuis Idées, on dessine la pièce où l'on joue. On tape sa
+  largeur et sa longueur, puis on pose ce qui gêne (canapé, table, lit, meuble,
+  autre), douze meubles au plus. Un meuble se déplace en le faisant glisser sur
+  le plan, au doigt ou à la souris, avec les flèches du clavier, ou en tapant
+  ses mesures. Le plan est à l'échelle, un carreau pour 50 cm.
+- « Tourner » et « Retirer ce meuble » sont juste sous le plan. Un meuble
+  tourne sans changer de taille ; s'il n'a pas la place de tourner, l'écran le
+  dit et ne touche à rien.
+- Deux meubles du même genre portent un numéro (« Autre 2 »). L'écran dit
+  quand un meuble ajouté a été réduit pour tenir dans la pièce, ou quand il en
+  recouvre un autre.
+- **Un meuble retiré ou une pièce effacée se rattrape** d'un appui :
+  « Remettre le meuble », « Remettre la pièce ».
+- Corriger la taille de la pièce ne déforme pas les meubles déjà posés, même
+  quand on efface un chiffre pour en taper un autre.
+- « Voir les circuits » reste à l'écran, aussi longue que soit la page.
+- Chaque idée, et la fiche de chaque circuit, montre **le circuit posé dans la
+  pièce**, à l'endroit trouvé. Quand il a fallu le tourner, c'est écrit :
+  « Tourné d'un quart de tour pour tenir », avec la place qu'il prend une fois
+  posé.
+- Quand aucun circuit ne tient, l'application dit quoi changer : agrandir la
+  pièce, retirer ou déplacer un meuble, effacer la pièce, ou revoir la caisse.
+- Pendant la recherche des circuits, un petit train va et vient.
+- « Place libre au sol » devient « Ma pièce ». La place déjà indiquée est
+  reprise telle quelle, comme une pièce sans meuble.
 
 #### Corrections
 
@@ -102,6 +127,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans le guide de montage, le dessin d'une courbe se lit maintenant comme le
   train avance : une courbe à gauche part à gauche.
 - La fiche compte les rails et les piliers séparément, comme le guide.
+- Une mesure de place écrite « 1e2 » ou « 0x40 » était acceptée. Seuls des
+  chiffres, avec une virgule au besoin, sont une mesure.
+- À l'impression de la fiche, le titre d'un plan ne reste plus seul en bas de
+  page.
 
 #### Préparations
 
@@ -124,8 +153,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Chaque lot passe désormais trois revues avant d'être mis en ligne (le lot,
   le code, le design) : les défauts sérieux sont corrigés tout de suite, les
   petits sont notés pour plus tard.
+- Des parcours automatiques jouent « Ma pièce » sur téléphone et sur
+  ordinateur : saisie touche par touche, glissé, clavier, rattrapages.
 
 ### Le moteur
+
+#### Nouveautés
+
+- Les circuits proposés **tiennent dans la pièce sans toucher un mur ni un
+  meuble** : le calcul essaie de les poser tels quels, tournés, ou en biais, et
+  ils peuvent passer autour d'un meuble. Il trouve aussi un passage étroit
+  entre deux meubles dans une très grande pièce.
+- Quand rien ne tient, le calcul sait dire pourquoi : la caisse, la taille de
+  la pièce, ou les meubles.
 
 #### Corrections
 
@@ -134,8 +174,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Les circuits gardés en double, vides ou démesurés dans les données de
   l'appareil sont écartés à la lecture.
 
+#### Préparations techniques
+
+- Un test surveille le temps de recherche dans une pièce très encombrée.
+
 ### Connu, pas encore fait
 
+- Dans une pièce très encombrée (une douzaine de meubles), la recherche des
+  circuits peut prendre plusieurs secondes.
+- Le glissé des meubles au doigt n'a pas encore été essayé sur un vrai
+  téléphone.
 - Le comptage par photo n'a pas encore été essayé avec de vraies photos : sa
   justesse n'est pas connue, et son prix n'a pas été relevé sur une vraie
   facture. Relisez toujours le résultat.
