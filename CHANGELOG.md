@@ -23,8 +23,55 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### L'application
 
+#### Nouveautés
+
+- **Compter avec des photos**, dans « Mes rails » : étalez les pièces à plat,
+  prenez une à six photos, et l'application propose un comptage. Vous le
+  relisez pièce par pièce, avec un mot sur ce qui est sûr ou à recompter, vous
+  corrigez, puis vous l'ajoutez à la caisse ou remplacez la caisse.
+  « Annuler ce changement » fonctionne aussi après un comptage.
+- Le comptage est fait par Claude, avec **votre clé Anthropic**, à saisir dans
+  Réglages, où trois étapes disent comment en obtenir une. C'est un service
+  payant, à part de l'application : chaque analyse est facturée sur votre
+  compte Anthropic.
+- **La clé n'est gardée que le temps de la visite**, sauf si vous cochez « Se
+  souvenir de la clé sur cet appareil ». L'application dit alors le risque :
+  la clé est écrite en clair dans le navigateur, où des extensions et d'autres
+  pages publiées à la même adresse peuvent la lire. Elle s'efface d'un bouton,
+  et un effacement ou un remplacement par erreur s'annule.
+- **Avant chaque envoi, une confirmation** dit ce qui part (les photos, la
+  liste des pièces, vos mesures), où (chez Anthropic, qui peut les conserver
+  selon ses règles), et que c'est facturé. Un enfant qui touche le bouton ne
+  lance plus une analyse payante d'un seul geste.
+- Une analyse payée ne se perd plus : changer d'onglet pendant l'attente ou la
+  relecture garde les photos et le résultat, et après un rechargement « Mes
+  rails » propose de relire le comptage, avec vos corrections.
+- Si l'analyse échoue, le message dit quoi faire : clé refusée, compte sans
+  crédit, limite du compte, service surchargé, photos trop lourdes, pas de
+  réseau, photos refusées, réponse illisible, ou application à mettre à jour.
+  Vos photos restent en place, « Réessayer » est dans le message, et
+  l'application ne renvoie jamais une analyse d'elle-même.
+- Pendant l'attente, le temps écoulé s'affiche ; « Arrêter » prévient qu'une
+  analyse déjà partie peut être facturée.
+- Une photo que le navigateur ne sait pas lire est signalée par son numéro dès
+  qu'elle est choisie, et un fichier qui n'est pas une photo est écarté en le
+  disant.
+- À la relecture : les pièces trouvées d'abord, les autres repliées ; les
+  photos numérotées rappelées ; « Remplacer la caisse » demande confirmation
+  en disant combien de pièces vont disparaître.
+- **Vie privée** : l'application ne peut plus dire que rien ne quitte
+  l'appareil. Quand vous lancez un comptage par photo, les photos choisies, la
+  liste des pièces et vos mesures partent chez Anthropic, qui les traite selon
+  ses propres règles de conservation. Rien d'autre ne part, et l'application
+  ne garde aucune photo.
+- Après un ajout, un remplacement ou un vidage de la caisse, « Annuler ce
+  changement » est en haut de « Mes rails », sous les yeux, et reste proposé
+  après un rechargement de la page.
+
 #### Corrections
 
+- Les champs de nombre de pièces gardent ce que vous tapez : plus de « 012 »,
+  et taper sur un nombre le remplace au lieu de s'y ajouter.
 - Dans le guide de montage, un appui dans la toute première demi-seconde après
   l'ouverture de la page était ignoré.
 - Un lien dont le nom contenait beaucoup d'émojis ouvrait une page blanche.
@@ -42,6 +89,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
+- Le site mis en ligne refuse désormais tout script venu d'ailleurs et tout
+  envoi de données vers un autre service que celui du comptage.
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Préparations techniques
@@ -66,6 +115,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   plein sur la voie du dessous : ces circuits ne sont plus proposés.
 - Les circuits gardés en double, vides ou démesurés dans les données de
   l'appareil sont écartés à la lecture.
+
+### Connu, pas encore fait
+
+- Le comptage par photo n'a pas encore été essayé avec de vraies photos : sa
+  justesse et son prix par analyse ne sont pas connus. Relisez toujours le
+  résultat.
+- Une clé gardée sur l'appareil reste lisible par les autres sites publiés à
+  la même adresse : seul un nom de domaine propre à TchouTchou l'isolerait.
+- Le bouton « retour » du navigateur ne revient pas d'une étape du comptage à
+  la précédente.
 
 ## 0.1.0 — 26 décembre 2026
 
