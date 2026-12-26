@@ -281,7 +281,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   let nuit = options.nuit ?? false
   let train: Vehicule[] = []
   /** Distance, le long de la voie, du centre de chaque véhicule derrière celui de la locomotive. */
-  const RECULS = [0, 62, 116]
+  let reculs = [0]
   const allumer = () => {
     for (const v of train) for (const m of v.lumieres) m.emissiveIntensity = nuit ? 1.5 : 0.04
   }
@@ -290,7 +290,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       monde.remove(v.groupe)
       liberer(v.groupe)
     }
-    train = [creerLocomotive(modele), creerWagon(modele, 0), creerWagon(modele, 1)]
+    train = [creerLocomotive(modele), ...Array.from({ length: fiche(modele).voitures }, (_, rang) => creerWagon(modele, rang))]
+    // Bout à bout, avec le jeu d'un attelage : 62 mm puis 54 mm pour une locomotive et ses wagons de bois.
+    reculs = [0]
+    for (let i = 1; i < train.length; i++) reculs.push(reculs[i - 1]! + (train[i - 1]!.arriere ?? (i === 1 ? 30 : 24)) + (i === 1 ? 8 : 6) + (train[i]!.avant ?? 24))
     for (const v of train) {
       v.groupe.visible = roulable
       monde.add(v.groupe)
@@ -426,17 +429,21 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     vapeur: [15, 43, -4],
     diesel: [0, 45, -5],
     rapide: [0, 45, -6],
+    tramtrain: [0, 40, 2],
+    regional: [0, 40, 10],
+    marchandises: [0, 45, 10],
+    autorail: [0, 44, 6],
   }
   /** Angle, en degrés sous l'axe de la locomotive, où l'œil voit le bord du capot. */
   // Mesuré sur des captures. La vapeur se conduit à la fenêtre : sa chaudière est à côté, pas dessous.
-  const CAPOT: Record<ModeleLoco, number> = { electrique: 26.5, vapeur: 28, diesel: 22.5, rapide: 24.5 }
+  const CAPOT: Record<ModeleLoco, number> = { electrique: 26.5, vapeur: 28, diesel: 22.5, rapide: 24.5, tramtrain: 27, regional: 25.5, marchandises: 24.5, autorail: 26.5 }
 
   const placer = (dt: number) => {
     if (!roulable) return
     const ratio = vitesse / VITESSES.vite
     train.forEach((v, i) => {
       // Chaque véhicule suit la voie par ses deux essieux : le train se plie dans les courbes.
-      const d = distance - RECULS[i]!
+      const d = distance - reculs[i]!
       surChemin(d + v.empattement, devant)
       surChemin(d - v.empattement, derriere)
       v.groupe.position.copy(devant).add(derriere).multiplyScalar(0.5)
