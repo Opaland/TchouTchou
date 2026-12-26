@@ -14,9 +14,53 @@ async function ouvrir(page: Page, circuit = 'Le huit', vue = 'En relief', dejaRe
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await page.getByRole('button', { name: `Ouvrir le circuit ${circuit}` }).click()
   await page.getByRole('button', { name: vue }).click()
-  await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', /\d+/)
+  // Sans carte graphique et machine chargée, la première image peut mettre longtemps à venir.
+  await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', /\d+/, { timeout: 30_000 })
   await page.locator('.scene').scrollIntoViewIfNeeded()
 }
+
+/** Ce que la scène dit d'elle-même : vitesse, distance, véhicules, repères à l'écran, coût de l'image. */
+interface Sonde {
+  vitesse: number
+  distance: number
+  tour: number
+  pente: number
+  vehicules: { cap: number; roulis: number; roue: number }[]
+  fumee: number
+  phares: number
+  reperes: [string, number, number][]
+  dessin: { appels: number; triangles: number }
+}
+const sonde = (page: Page) => page.locator('canvas').evaluate((c) => (c as unknown as { sonde: () => Sonde }).sonde())
+
+/** Arrête le train et attend qu'il soit vraiment à l'arrêt. */
+async function arreter(page: Page) {
+  await page.getByRole('button', { name: 'Arrêter le train' }).click()
+  await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0', { timeout: 15_000 })
+}
+
+/** Cache les commandes posées sur la scène : une capture ne montre plus que la 3D. */
+const cacherCommandes = (page: Page) => page.addStyleTag({ content: '.scene .commandes, .scene .reglages-train { opacity: 0 }' })
+
+/** Attend que l'image ne change plus : deux captures de suite identiques. Rend la dernière. */
+async function imageFigee(page: Page): Promise<Buffer> {
+  let image = await capture(page)
+  await expect
+    .poll(
+      async () => {
+        const suivante = await capture(page)
+        const pareil = suivante.equals(image)
+        image = suivante
+        return pareil
+      },
+      { timeout: 20_000 },
+    )
+    .toBe(true)
+  return image
+}
+
+/** Attend que l'image change par rapport à celle donnée. */
+const imageBouge = (page: Page, depuis: Buffer) => expect.poll(async () => (await capture(page)).equals(depuis), { timeout: 20_000 }).toBe(false)
 
 function surveiller(page: Page): string[] {
   const erreurs: string[] = []
@@ -50,6 +94,62 @@ async function pixels(page: Page, image: Buffer, points: [number, number][]): Pr
     },
     { donnees: image.toString('base64'), points },
   )
+}
+
+/** Compte, dans une capture, les pixels qui passent un filtre nommé ; `zone` en fractions de l'image (gauche, haut, droite, bas). */
+async function compter(page: Page, image: Buffer, filtre: 'fumee' | 'turquoise' | 'jaune', zone: [number, number, number, number] = [0, 0, 1, 1]): Promise<{ oui: number; total: number; colonnes: number[] }> {
+  return page.evaluate(
+    async ({ donnees, filtre, zone }) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${donnees}`
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const ctx = c.getContext('2d')!
+      ctx.drawImage(img, 0, 0)
+      const x0 = Math.floor(zone[0] * img.width)
+      const y0 = Math.floor(zone[1] * img.height)
+      const l = Math.max(1, Math.floor(zone[2] * img.width) - x0)
+      const h = Math.max(1, Math.floor(zone[3] * img.height) - y0)
+      const px = ctx.getImageData(x0, y0, l, h).data
+      const filtres = {
+        // La fumée blanche à demi fondue sur le pré : un vert très pâle que rien d'autre ne porte.
+        fumee: (r: number, v: number, b: number) => r > 150 && b > 150 && v > 195 && v - r > 12 && v - b > 8,
+        // La caisse de la locomotive à piles.
+        turquoise: (r: number, v: number, b: number) => v - r > 60 && b - r > 50 && Math.abs(b - v) < 40,
+        // La caisse de la diesel.
+        jaune: (r: number, v: number, b: number) => r > 200 && v > 180 && b < 110,
+      }
+      const garde = filtres[filtre]
+      let oui = 0
+      // Par colonne : nombre de pixels gardés d'affilée en partant du bas.
+      const colonnes: number[] = []
+      for (let x = 0; x < l; x++) {
+        let suite = 0
+        let enCours = true
+        // Le canevas a souvent une hauteur à virgule : la toute dernière ligne de la capture est un mélange, on part de plus haut.
+        for (let y = h - 3; y >= 0; y--) {
+          const i = (y * l + x) * 4
+          if (garde(px[i]!, px[i + 1]!, px[i + 2]!)) {
+            oui++
+            if (enCours) suite++
+          } else enCours = false
+        }
+        colonnes.push(suite)
+      }
+      return { oui, total: l * h, colonnes }
+    },
+    { donnees: image.toString('base64'), filtre, zone },
+  )
+}
+
+/** Part de la hauteur de l'image prise par le capot, là où il monte le plus haut. */
+async function partDuCapot(page: Page, filtre: 'turquoise' | 'jaune'): Promise<number> {
+  const image = await capture(page)
+  const boite = (await page.locator('canvas').boundingBox())!
+  const { colonnes } = await compter(page, image, filtre)
+  return Math.max(...colonnes) / Math.floor(boite.height)
 }
 
 async function clarteMoyenne(page: Page, image: Buffer): Promise<number> {
@@ -87,66 +187,131 @@ async function estPeint(cible: Locator): Promise<boolean> {
   })
 }
 
+/** Note, dans la page, chaque vitesse affichée par la scène à partir de maintenant. */
+async function suivreLaVitesse(page: Page) {
+  await page.locator('canvas').evaluate((c) => {
+    const w = window as unknown as { vitesses: number[]; veilleur?: MutationObserver }
+    w.vitesses = []
+    w.veilleur?.disconnect()
+    w.veilleur = new MutationObserver(() => w.vitesses.push(Number(c.getAttribute('data-vitesse'))))
+    w.veilleur.observe(c, { attributes: true, attributeFilter: ['data-vitesse'] })
+  })
+}
+const vitessesVues = (page: Page) => page.evaluate(() => (window as unknown as { vitesses: number[] }).vitesses)
+
+/** Écoute tout ce que la page envoie aux haut-parleurs : contextes audio, oscillateurs, et le niveau à la sortie. */
+async function ecouter(page: Page) {
+  await page.addInitScript(() => {
+    type Ecoute = { contextes: AudioContext[]; fermetures: number; oscillos: OscillatorNode[]; sorties: AnalyserNode[] }
+    const ecoute: Ecoute = { contextes: [], fermetures: 0, oscillos: [], sorties: [] }
+    ;(window as unknown as { ecoute: Ecoute }).ecoute = ecoute
+    const Vrai = window.AudioContext
+    const prises = new WeakMap<BaseAudioContext, AnalyserNode>()
+    window.AudioContext = class extends Vrai {
+      constructor(options?: AudioContextOptions) {
+        super(options)
+        ecoute.contextes.push(this)
+        const prise = this.createAnalyser()
+        prise.fftSize = 2048
+        prises.set(this, prise)
+        ecoute.sorties.push(prise)
+      }
+      close() {
+        ecoute.fermetures++
+        return super.close()
+      }
+      createOscillator() {
+        const o = super.createOscillator()
+        ecoute.oscillos.push(o)
+        return o
+      }
+    }
+    // Tout ce qui part vers les haut-parleurs passe aussi par notre prise de mesure.
+    const brancher = AudioNode.prototype.connect as (this: AudioNode, ...a: unknown[]) => unknown
+    AudioNode.prototype.connect = function (this: AudioNode, ...a: unknown[]) {
+      const prise = prises.get(this.context)
+      if (prise && a[0] === this.context.destination) brancher.call(this, prise)
+      return brancher.apply(this, a)
+    } as typeof AudioNode.prototype.connect
+  })
+}
+type Ecoute = { contextes: AudioContext[]; fermetures: number; oscillos: OscillatorNode[]; sorties: AnalyserNode[] }
+const etatsAudio = (page: Page) => page.evaluate(() => (window as unknown as { ecoute: Ecoute }).ecoute.contextes.map((c) => c.state))
+const fermeturesAudio = (page: Page) => page.evaluate(() => (window as unknown as { ecoute: Ecoute }).ecoute.fermetures)
+/** Note du moteur (premier oscillateur du dernier contexte ouvert), en hertz. */
+const noteDuMoteur = (page: Page) =>
+  page.evaluate(() => {
+    const e = (window as unknown as { ecoute: Ecoute }).ecoute
+    const dernier = e.contextes[e.contextes.length - 1]
+    return e.oscillos.find((o) => o.context === dernier)?.frequency.value ?? 0
+  })
+/** Niveau efficace à la sortie du dernier contexte, moyenné sur la durée donnée. */
+const niveauSonore = (page: Page, duree = 2500) =>
+  page.evaluate(async (duree) => {
+    const e = (window as unknown as { ecoute: Ecoute }).ecoute
+    const prise = e.sorties[e.sorties.length - 1]
+    if (!prise) return 0
+    const tampon = new Float32Array(prise.fftSize)
+    let somme = 0
+    let n = 0
+    const fin = performance.now() + duree
+    while (performance.now() < fin) {
+      prise.getFloatTimeDomainData(tampon)
+      for (const x of tampon) somme += x * x
+      n += tampon.length
+      await new Promise((r) => setTimeout(r, 40))
+    }
+    return Math.sqrt(somme / n)
+  }, duree)
+
 test.describe('mouvements réduits : rien ne bouge que le train', () => {
   test.use({ reducedMotion: 'reduce' })
 
   test('les trois vitesses changent vraiment l’image, et l’arrêt la fige', async ({ page }) => {
     const erreurs = surveiller(page)
     await ouvrir(page)
-    // Avec les mouvements réduits, le train attend à l'arrêt : deux captures à une seconde d'écart sont identiques.
+    // Avec les mouvements réduits, le train attend à l'arrêt, et rien d'autre ne bouge : l'image se fige.
     await expect(page.getByRole('button', { name: 'Arrêter le train' })).toHaveAttribute('aria-pressed', 'true')
-    await page.waitForTimeout(600)
-    const a = await capture(page)
-    await page.waitForTimeout(1000)
-    expect((await capture(page)).equals(a)).toBe(true)
+    await imageFigee(page)
 
+    await suivreLaVitesse(page)
     await page.getByRole('button', { name: 'Rouler doucement' }).click()
-    // Pas de saut : un instant après, le train n'a pas encore sa vitesse.
-    await page.waitForTimeout(150)
-    const depart = await vitesse(page)
-    expect(depart).toBeGreaterThan(0)
-    expect(depart).toBeLessThan(100)
-    await page.waitForTimeout(1800)
-    const b = await capture(page)
-    await page.waitForTimeout(1000)
-    expect((await capture(page)).equals(b)).toBe(false)
+    await expect.poll(() => vitesse(page), { timeout: 15_000 }).toBeGreaterThan(100)
+    // Pas de saut : avant d'avoir sa vitesse, le train est passé par plusieurs vitesses plus petites.
+    const depart = (await vitessesVues(page)).filter((v) => v > 0 && v < 100)
+    expect(new Set(depart).size, `vitesses au démarrage : ${depart.join(', ')}`).toBeGreaterThanOrEqual(2)
+    await imageBouge(page, await capture(page))
     const lente = await vitesse(page)
-    expect(lente).toBeGreaterThan(100)
     expect(lente).toBeLessThanOrEqual(165)
 
     await page.getByRole('button', { name: 'Rouler vite' }).click()
     await expect(page.getByRole('button', { name: 'Rouler vite' })).toHaveAttribute('aria-pressed', 'true')
-    await page.waitForTimeout(2500)
-    expect(await vitesse(page)).toBeGreaterThan(lente + 60)
-    const c = await capture(page)
-    await page.waitForTimeout(1000)
-    expect((await capture(page)).equals(c)).toBe(false)
+    await expect.poll(() => vitesse(page), { timeout: 15_000 }).toBeGreaterThan(lente + 60)
+    await imageBouge(page, await capture(page))
 
-    await page.getByRole('button', { name: 'Arrêter le train' }).click()
-    await page.waitForTimeout(150)
     // Le freinage aussi est progressif.
-    expect(await vitesse(page)).toBeGreaterThan(100)
-    await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
-    await page.waitForTimeout(600)
-    const d = await capture(page)
-    await page.waitForTimeout(1000)
-    expect((await capture(page)).equals(d)).toBe(true)
+    const lancee = await vitesse(page)
+    await suivreLaVitesse(page)
+    await arreter(page)
+    const freinage = (await vitessesVues(page)).filter((v) => v > 0 && v < lancee)
+    expect(new Set(freinage).size, `vitesses au freinage : ${freinage.join(', ')}`).toBeGreaterThanOrEqual(2)
+    await imageFigee(page)
     expect(erreurs).toEqual([])
   })
 
   test('les rails en relief gardent les teintes de la légende', async ({ page }) => {
+    const erreurs = surveiller(page)
     await ouvrir(page)
     // On éloigne le train du pont, puis on l'arrête : rien ne cache les rails mesurés.
     await page.getByRole('button', { name: 'Rouler vite' }).click()
-    await page.waitForTimeout(5000)
-    await page.getByRole('button', { name: 'Arrêter le train' }).click()
-    await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
-    await page.addStyleTag({ content: '.scene .commandes, .scene .reglages-train { visibility: hidden }' })
-    await page.waitForTimeout(700)
-    const reperes = JSON.parse((await page.locator('canvas').getAttribute('data-reperes'))!) as [keyof typeof LEGENDE, number, number][]
+    await expect.poll(async () => (await sonde(page)).distance, { timeout: 60_000 }).toBeGreaterThan(1200)
+    await arreter(page)
+    await cacherCommandes(page)
+    const image = await imageFigee(page)
+    const reperes = (await sonde(page)).reperes.filter(([niveau]) => niveau in LEGENDE) as [keyof typeof LEGENDE, number, number][]
     const boite = (await page.locator('canvas').boundingBox())!
     const visibles = reperes.filter(([, x, y]) => x >= 0 && y >= 0 && x < Math.floor(boite.width) && y < Math.floor(boite.height))
-    const couleurs = await pixels(page, await capture(page), visibles.map(([, x, y]) => [x, y]))
+    const couleurs = await pixels(page, image, visibles.map(([, x, y]) => [x, y]))
     const ecart = (c: [number, number, number], hex: string) => Math.max(...[1, 3, 5].map((i, k) => Math.abs(c[k]! - parseInt(hex.slice(i, i + 2), 16))))
     const mesures: Record<string, number[]> = {}
     visibles.forEach(([niveau], i) => (mesures[niveau] ??= []).push(ecart(couleurs[i]!, LEGENDE[niveau])))
@@ -159,6 +324,135 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     expect(Math.min(...mesures.haut!)).toBeLessThanOrEqual(24)
     // Le pilier ne se voit que par ses flancs, à l'ombre : bleu reconnaissable, pas la teinte exacte.
     expect(Math.min(...mesures.pilier!)).toBeLessThanOrEqual(40)
+    expect(erreurs).toEqual([])
+  })
+
+  test('le pays est peint autour de la voie : gare, maisons, ferme, moulin, étang', async ({ page }) => {
+    const erreurs = surveiller(page)
+    await ouvrir(page)
+    await cacherCommandes(page)
+    const image = await imageFigee(page)
+    const boite = (await page.locator('canvas').boundingBox())!
+    const { reperes } = await sonde(page)
+    const genres = new Set(reperes.map(([genre]) => genre))
+    for (const genre of ['gare', 'maison', 'ferme', 'moulin', 'etang', 'tunnel', 'arbre', 'fleurs']) expect(genres.has(genre), genre).toBe(true)
+    // À l'endroit de chaque bâtiment et de l'étang, l'image montre autre chose que l'herbe du pré.
+    const batis = reperes.filter(([genre, x, y]) => ['gare', 'maison', 'ferme', 'moulin', 'etang'].includes(genre) && x >= 0 && y >= 0 && x < Math.floor(boite.width) && y < Math.floor(boite.height))
+    expect(batis.length).toBeGreaterThanOrEqual(4)
+    const couleurs = await pixels(page, image, batis.map(([, x, y]) => [x, y]))
+    const herbe = ([r, v, b]: [number, number, number]) => Math.abs(r - 104) < 25 && Math.abs(v - 179) < 25 && Math.abs(b - 113) < 25
+    const peints = batis.filter((_, i) => !herbe(couleurs[i]!))
+    expect(peints.length / batis.length, `peints : ${peints.map(([g]) => g).join(', ')} sur ${batis.map(([g]) => g).join(', ')}`).toBeGreaterThanOrEqual(0.8)
+    expect(erreurs).toEqual([])
+  })
+
+  test('la voie remplit la scène, debout comme couché', async ({ page }) => {
+    await ouvrir(page)
+    for (const fenetre of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1280, height: 800 }]) {
+      await page.setViewportSize(fenetre)
+      await page.locator('.scene').scrollIntoViewIfNeeded()
+      await expect
+        .poll(
+          async () => {
+            const boite = (await page.locator('canvas').boundingBox())!
+            const rails = (await sonde(page)).reperes.filter(([niveau]) => ['sol', 'pente', 'haut'].includes(niveau))
+            const xs = rails.map(([, x]) => x)
+            const ys = rails.map(([, , y]) => y)
+            const dedans = Math.min(...xs) >= 0 && Math.min(...ys) >= 0 && Math.max(...xs) <= boite.width && Math.max(...ys) <= boite.height
+            // La voie occupe au moins sept dixièmes de la largeur ou de la hauteur, selon ce qui la borne.
+            const rempli = Math.max((Math.max(...xs) - Math.min(...xs)) / boite.width, (Math.max(...ys) - Math.min(...ys)) / boite.height)
+            return dedans ? Math.round(rempli * 100) : -1
+          },
+          { message: `${fenetre.width} × ${fenetre.height}`, timeout: 15_000 },
+        )
+        .toBeGreaterThanOrEqual(70)
+    }
+  })
+
+  test('depuis la cabine on voit le capot de sa locomotive, sans qu’il mange l’image', async ({ page }) => {
+    const erreurs = surveiller(page)
+    await ouvrir(page, 'Le huit', 'Dans la locomotive')
+    await cacherCommandes(page)
+    const debout = page.viewportSize()!.height > page.viewportSize()!.width
+    const plafond = debout ? 0.22 : 0.34
+    // Au bas de l'image : le capot, de la couleur de la locomotive à piles. Il monte du bord, sans manger l'image.
+    await imageFigee(page)
+    const aPlat = await partDuCapot(page, 'turquoise')
+    expect(aPlat).toBeGreaterThan(0.05)
+    expect(aPlat).toBeLessThanOrEqual(plafond)
+
+    // On change de locomotive : le capot change de couleur avec elle. Plus de turquoise, du jaune.
+    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Locomotive diesel' }).click()
+    await expect.poll(() => partDuCapot(page, 'turquoise'), { timeout: 20_000 }).toBeLessThan(0.02)
+    const diesel = await partDuCapot(page, 'jaune')
+    expect(diesel).toBeGreaterThan(0.05)
+    expect(diesel).toBeLessThanOrEqual(plafond)
+    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Locomotive à piles' }).click()
+
+    // En pleine montée vers le pont, le regard se relève avec la locomotive : le capot ne grandit pas.
+    await page.getByRole('button', { name: 'Rouler doucement' }).click()
+    await expect.poll(async () => (await sonde(page)).pente, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(0.15)
+    await arreter(page)
+    await imageFigee(page)
+    const enMontee = await partDuCapot(page, 'turquoise')
+    expect(enMontee).toBeGreaterThan(0.05)
+    expect(enMontee).toBeLessThanOrEqual(plafond)
+    expect(erreurs).toEqual([])
+  })
+
+  test('la nuit tombe d’un bouton, allume fenêtres et phares, et reste après un rechargement', async ({ page }) => {
+    const erreurs = surveiller(page)
+    await ouvrir(page)
+    await cacherCommandes(page)
+    const nuit = page.getByRole('button', { name: 'Nuit', exact: true })
+    await expect(nuit).toHaveAttribute('aria-pressed', 'false')
+    // Le train est à l'arrêt et rien ne bouge : le jour et la nuit se comparent sur la même image.
+    const imageJour = await imageFigee(page)
+    const jour = await clarteMoyenne(page, imageJour)
+    const boite = (await page.locator('canvas').boundingBox())!
+    const fenetres = (await sonde(page)).reperes.filter(([genre, x, y]) => genre === 'fenetre' && x >= 2 && y >= 2 && x < boite.width - 2 && y < boite.height - 2)
+    expect(fenetres.length).toBeGreaterThanOrEqual(4)
+    // Autour de chaque fenêtre, un petit carré de pixels : de loin, une fenêtre n'en fait que deux ou trois.
+    const voisins = [-2, -1, 0, 1, 2].flatMap((dx) => [-2, -1, 0, 1, 2].map((dy) => [dx, dy] as const))
+    const points = fenetres.flatMap(([, x, y]) => voisins.map(([dx, dy]) => [x + dx, y + dy] as [number, number]))
+    /**
+     * Fenêtres allumées : un pixel à la fois vif et jaune. La nuit, tout ce qui n'éclaire pas
+     * s'assombrit d'un tiers, murs jaunes compris : seule une fenêtre qui brille reste vive.
+     */
+    const allumees = async (image: Buffer) => {
+      const lus = await pixels(page, image, points)
+      return fenetres.filter((_, i) => lus.slice(i * 25, i * 25 + 25).some(([r, , b]) => r > 170 && r - b > 60)).length
+    }
+    expect((await sonde(page)).phares).toBeLessThan(0.2)
+
+    await nuit.click()
+    await expect(nuit).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(async () => clarteMoyenne(page, await capture(page)), { timeout: 20_000 }).toBeLessThan(jour * 0.7)
+    const imageNuit = await imageFigee(page)
+    expect(await allumees(imageNuit)).toBeGreaterThanOrEqual(1)
+    expect((await sonde(page)).phares).toBeGreaterThan(1)
+
+    // Depuis la cabine, le haut de l'image est du ciel : bleu nuit.
+    await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+    await expect(page.locator('canvas')).toHaveAttribute('data-vue', 'locomotive')
+    const largeur = Math.floor((await page.locator('canvas').boundingBox())!.width)
+    const ciel = async () => {
+      const [[r, v, b]] = (await pixels(page, await capture(page), [[Math.floor(largeur / 2), 3]])) as [[number, number, number]]
+      return Math.round((r + v + b) / 3)
+    }
+    await expect.poll(ciel, { timeout: 20_000 }).toBeLessThan(70)
+    await nuit.click()
+    await expect.poll(ciel, { timeout: 20_000 }).toBeGreaterThan(190)
+    await nuit.click()
+    await expect(nuit).toHaveAttribute('aria-pressed', 'true')
+
+    await page.reload()
+    await ouvrir(page, 'Le huit', 'Dans la locomotive', true)
+    await expect(nuit).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(ciel, { timeout: 20_000 }).toBeLessThan(70)
+    expect(erreurs).toEqual([])
   })
 })
 
@@ -166,16 +460,72 @@ test('en marche l’image bouge, et « Arrêter le train » arrête vraiment le 
   const erreurs = surveiller(page)
   await ouvrir(page, 'Le petit tour', 'Dans la locomotive')
   await expect(page.getByRole('button', { name: 'Rouler doucement' })).toHaveAttribute('aria-pressed', 'true')
-  await page.waitForTimeout(1200)
-  const a = await capture(page)
-  await page.waitForTimeout(1000)
-  expect((await capture(page)).equals(a)).toBe(false)
-  await page.getByRole('button', { name: 'Arrêter le train' }).click()
-  await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
+  await expect.poll(() => vitesse(page), { timeout: 15_000 }).toBeGreaterThan(50)
+  await imageBouge(page, await capture(page))
+  await arreter(page)
   expect(erreurs).toEqual([])
 })
 
+test('le train est vivant : roues qui tournent, caisse qui penche en courbe, wagons qui suivent, pays qui bouge', async ({ page }) => {
+  const erreurs = surveiller(page)
+  await ouvrir(page)
+  await page.getByRole('button', { name: 'Rouler vite' }).click()
+  const pire = (s: Sonde) => Math.max(...s.vehicules.map((v) => Math.abs(v.roulis)))
+  // Dans une courbe prise vite, la caisse penche de plusieurs degrés…
+  await expect.poll(async () => pire(await sonde(page)), { timeout: 60_000, intervals: [100] }).toBeGreaterThan(2)
+  // … et la locomotive a déjà tourné quand son dernier wagon est encore dans l'alignement d'avant.
+  const pli = (s: Sonde) => Math.abs(((s.vehicules[0]!.cap - s.vehicules[2]!.cap + 540) % 360) - 180)
+  await expect.poll(async () => pli(await sonde(page)), { timeout: 60_000, intervals: [100] }).toBeGreaterThan(10)
+  // Les roues tournent de ce que le train avance : un tour de roue pour 44 mm.
+  const s = await sonde(page)
+  expect(s.distance).toBeGreaterThan(200)
+  expect(s.vehicules[0]!.roue).toBeCloseTo(s.distance / 7, 3)
+  expect(s.vehicules[1]!.roue).toBeCloseTo((s.distance - 62) / 7, 3)
+
+  // À l'arrêt le train se redresse, et le pays continue de vivre : l'image change encore.
+  await arreter(page)
+  await expect.poll(async () => pire(await sonde(page)), { timeout: 20_000 }).toBeLessThan(0.01)
+  await cacherCommandes(page)
+  await imageBouge(page, await capture(page))
+  expect(erreurs).toEqual([])
+})
+
+test('la locomotive à vapeur fume quand elle roule et quand elle siffle', async ({ page }) => {
+  const erreurs = surveiller(page)
+  await ouvrir(page)
+  await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+  await page.getByRole('button', { name: 'Locomotive vapeur' }).click()
+  await arreter(page)
+  await cacherCommandes(page)
+  await expect.poll(async () => (await sonde(page)).fumee, { timeout: 15_000 }).toBe(0)
+  const sansFumee = (await compter(page, await capture(page), 'fumee')).oui
+  // Le sifflet lâche un jet de vapeur, même à l'arrêt.
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Sifflet du train' }).click()
+    expect((await sonde(page)).fumee).toBeGreaterThan(0)
+  }).toPass({ timeout: 20_000 })
+  // En marche, un panache suit la locomotive : il se voit sur l'image.
+  await page.getByRole('button', { name: 'Rouler vite' }).click()
+  await expect.poll(async () => (await compter(page, await capture(page), 'fumee')).oui, { timeout: 60_000 }).toBeGreaterThan(sansFumee + 30)
+  expect((await sonde(page)).fumee).toBeGreaterThan(0)
+  expect(erreurs).toEqual([])
+})
+
+test('la vue 3D reste légère : peu d’objets à dessiner, peu de triangles', async ({ page }) => {
+  await ouvrir(page)
+  for (const vue of ['En relief', 'Dans la locomotive']) {
+    await page.getByRole('button', { name: vue }).click()
+    await expect(page.locator('canvas')).toHaveAttribute('data-vue', vue === 'En relief' ? 'ensemble' : 'locomotive')
+    await expect.poll(async () => (await sonde(page)).dessin.appels, { timeout: 15_000 }).toBeGreaterThan(0)
+    // Avant la fusion du décor : 386 objets et 52 000 triangles par image en relief, ombres comprises.
+    const { dessin } = await sonde(page)
+    expect(dessin.appels, `${vue} : objets dessinés par image`).toBeLessThanOrEqual(110)
+    expect(dessin.triangles, `${vue} : triangles par image`).toBeLessThanOrEqual(30_000)
+  }
+})
+
 test('les commandes du train sont assez grosses pour un doigt de quatre ans', async ({ page }) => {
+  const erreurs = surveiller(page)
   await ouvrir(page, 'Le petit tour', 'Dans la locomotive')
   await page.getByRole('button', { name: 'Changer de locomotive' }).click()
   const boutons = page.locator('.scene button')
@@ -185,80 +535,146 @@ test('les commandes du train sont assez grosses pour un doigt de quatre ans', as
     const b = boutons.nth(i)
     const t = await taille(b)
     const nom = (await b.getAttribute('aria-label')) ?? (await b.textContent())
-    expect(t.largeur, `largeur de « ${nom} »`).toBeGreaterThanOrEqual(44)
-    expect(t.hauteur, `hauteur de « ${nom} »`).toBeGreaterThanOrEqual(44)
+    expect(t.largeur, `largeur de « ${nom} »`).toBeGreaterThanOrEqual(60)
+    expect(t.hauteur, `hauteur de « ${nom} »`).toBeGreaterThanOrEqual(60)
     expect(await estPeint(b), `« ${nom} » est atteignable`).toBe(true)
   }
+  expect(erreurs).toEqual([])
 })
 
-test('le son : aucun bruit avant un geste, un réglage gardé, tout se tait en quittant la vue', async ({ page }) => {
-  const erreurs = surveiller(page)
-  // On garde la trace de chaque contexte audio créé par la page.
-  await page.addInitScript(() => {
-    const liste: AudioContext[] = []
-    const Vrai = window.AudioContext
-    ;(window as unknown as { contextes: AudioContext[] }).contextes = liste
-    window.AudioContext = class extends Vrai {
-      constructor(options?: AudioContextOptions) {
-        super(options)
-        liste.push(this)
-      }
-    }
+for (const fenetre of [
+  { nom: 'téléphone couché', width: 844, height: 390 },
+  { nom: 'ordinateur agrandi à 200 %', width: 640, height: 400 },
+]) {
+  test(`${fenetre.nom} : les commandes laissent voir la scène`, async ({ page }) => {
+    await page.setViewportSize(fenetre)
+    await ouvrir(page)
+    /** Part de la scène cachée par les boutons et la bulle d'aide posés dessus. */
+    const couverte = () =>
+      page.evaluate(() => {
+        const scene = document.querySelector('.scene')!.getBoundingClientRect()
+        let aire = 0
+        for (const el of document.querySelectorAll('.scene .rond, .scene .levier, .scene .avertisseur, .scene .choix-loco button, .scene .aide, .scene .commandes .bouton')) {
+          const r = el.getBoundingClientRect()
+          aire += Math.max(0, Math.min(r.right, scene.right) - Math.max(r.left, scene.left)) * Math.max(0, Math.min(r.bottom, scene.bottom) - Math.max(r.top, scene.top))
+        }
+        return { part: aire / (scene.width * scene.height), hauteur: scene.height }
+      })
+    const fermee = await couverte()
+    // La scène prend presque toute la hauteur de la fenêtre.
+    expect(fermee.hauteur).toBeGreaterThanOrEqual(fenetre.height - 40)
+    expect(fermee.part).toBeLessThan(0.2)
+    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await expect(page.getByRole('group', { name: 'Choisir la locomotive' }).getByRole('button')).toHaveCount(4)
+    expect((await couverte()).part).toBeLessThan(0.3)
   })
-  const etats = () => page.evaluate(() => (window as unknown as { contextes: AudioContext[] }).contextes.map((c) => c.state))
+}
+
+test('le son : le train s’entend dès qu’on le regarde, le réglage est gardé, tout se tait en quittant la vue', async ({ page }) => {
+  const erreurs = surveiller(page)
+  await ecouter(page)
   await ouvrir(page)
-  // La vue s'ouvre, le train roule : pas de contexte audio tant que personne n'a rien touché.
-  expect(await etats()).toEqual([])
+  // On est arrivé par des appuis : le train roule et s'entend, sans avoir touché une commande de la scène.
+  await expect.poll(() => etatsAudio(page)).toEqual(['running'])
   const son = page.getByRole('button', { name: 'Son', exact: true })
   await expect(son).toHaveAttribute('aria-pressed', 'true')
-
-  // Premier geste : l'avertisseur. Il ne lève aucune erreur et ouvre le son.
+  await expect.poll(() => niveauSonore(page, 1500), { timeout: 20_000 }).toBeGreaterThan(0.005)
+  // L'avertisseur et les allures ne rouvrent pas un second contexte.
   await page.getByRole('button', { name: 'Klaxon du train' }).click()
-  await expect.poll(etats).toEqual(['running'])
   await page.getByRole('button', { name: 'Rouler vite' }).click()
-  await page.waitForTimeout(800)
-  expect(await etats()).toEqual(['running'])
+  expect(await etatsAudio(page)).toEqual(['running'])
 
   // L'onglet passe derrière : silence. Il revient : le son reprend.
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
     document.dispatchEvent(new Event('visibilitychange'))
   })
-  await expect.poll(etats).toEqual(['suspended'])
+  await expect.poll(() => etatsAudio(page)).toEqual(['suspended'])
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => false })
     document.dispatchEvent(new Event('visibilitychange'))
   })
-  await expect.poll(etats).toEqual(['running'])
+  await expect.poll(() => etatsAudio(page)).toEqual(['running'])
 
   // Couper le son ferme le contexte ; le réglage survit au rechargement.
   await son.click()
   await expect(son).toHaveAttribute('aria-pressed', 'false')
-  await expect.poll(etats).toEqual(['closed'])
+  await expect.poll(() => etatsAudio(page)).toEqual(['closed'])
   await page.reload()
   await ouvrir(page, 'Le huit', 'En relief', true)
   await expect(son).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('button', { name: 'Klaxon du train' }).click()
   await page.getByRole('button', { name: 'Rouler vite' }).click()
-  expect(await etats()).toEqual([])
+  await page.locator('canvas').click({ position: { x: 20, y: 120 } })
+  expect(await etatsAudio(page)).toEqual([])
 
-  // Remettre le son, puis quitter la vue : le contexte audio est fermé.
+  // Remettre le son, changer de vue : le même contexte continue, rien n'a été fermé.
   await son.click()
   await expect(son).toHaveAttribute('aria-pressed', 'true')
-  await expect.poll(etats).toEqual(['running'])
+  await expect.poll(() => etatsAudio(page)).toEqual(['running'])
   await page.getByRole('button', { name: 'Dans la locomotive' }).click()
-  expect(await etats()).toEqual(['running'])
+  await expect(page.locator('canvas')).toHaveAttribute('data-vue', 'locomotive')
+  expect(await fermeturesAudio(page)).toBe(0)
+  expect(await etatsAudio(page)).toEqual(['running'])
+  // Quitter la vue ferme le son ; y revenir le relance, sans rien toucher d'autre.
   await page.getByRole('button', { name: 'Plan', exact: true }).click()
-  await expect.poll(etats).toEqual(['closed'])
+  await expect.poll(() => etatsAudio(page)).toEqual(['closed'])
+  await page.getByRole('button', { name: 'En relief' }).click()
+  await expect.poll(() => etatsAudio(page)).toEqual(['closed', 'running'])
+  expect(erreurs).toEqual([])
+})
+
+test('si le navigateur retient le son à l’ouverture, le premier appui sur la scène le lance', async ({ page }) => {
+  const erreurs = surveiller(page)
+  await ecouter(page)
+  // Comme un navigateur qui ne compte pas les appuis de navigation : la page n'a « jamais été touchée ».
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userActivation', { configurable: true, get: () => ({ hasBeenActive: false, isActive: false }) })
+  })
+  await ouvrir(page)
+  await expect(page.getByRole('button', { name: 'Son', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  expect(await etatsAudio(page)).toEqual([])
+  // Un appui sur l'image elle-même, pas sur une commande du train.
+  await page.locator('canvas').click({ position: { x: 20, y: 120 } })
+  await expect.poll(() => etatsAudio(page)).toEqual(['running'])
+  expect(erreurs).toEqual([])
+})
+
+test('le moteur monte avec la vitesse, et les quatre locomotives s’entendent à des niveaux voisins', async ({ page }) => {
+  const erreurs = surveiller(page)
+  await ecouter(page)
+  await ouvrir(page)
+  await expect.poll(() => etatsAudio(page)).toEqual(['running'])
+  // Locomotive à piles : la note du moteur suit la vitesse du train.
+  await expect.poll(() => vitesse(page), { timeout: 15_000 }).toBeGreaterThan(120)
+  await expect.poll(() => noteDuMoteur(page)).toBeGreaterThan(110)
+  const lente = await noteDuMoteur(page)
+  await page.getByRole('button', { name: 'Rouler vite' }).click()
+  await expect.poll(() => noteDuMoteur(page), { timeout: 20_000 }).toBeGreaterThan(lente + 40)
+  // À l'arrêt, plus un bruit.
+  await arreter(page)
+  await expect.poll(() => niveauSonore(page, 600), { timeout: 20_000 }).toBeLessThan(0.0005)
+
+  await page.getByRole('button', { name: 'Rouler doucement' }).click()
+  const niveaux: Record<string, number> = {}
+  for (const modele of ['à piles', 'vapeur', 'diesel', 'rapide']) {
+    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: `Locomotive ${modele}` }).click()
+    await expect.poll(() => vitesse(page), { timeout: 15_000 }).toBeGreaterThan(100)
+    // Le temps que les réglages du moteur glissent vers ceux du nouveau modèle.
+    await niveauSonore(page, 600)
+    niveaux[modele] = await niveauSonore(page)
+  }
+  const mesures = Object.entries(niveaux).map(([m, n]) => `${m} ${n.toFixed(4)}`).join(', ')
+  for (const n of Object.values(niveaux)) expect(n, mesures).toBeGreaterThan(0.005)
+  // Du plus discret au plus fort, moins de 10 décibels : avant réglage, la diesel couvrait la vapeur de 31 décibels.
+  expect(Math.max(...Object.values(niveaux)) / Math.min(...Object.values(niveaux)), mesures).toBeLessThan(3)
   expect(erreurs).toEqual([])
 })
 
 test('on choisit sa locomotive par un dessin, et elle est gardée', async ({ page }) => {
   const erreurs = surveiller(page)
   await ouvrir(page)
-  await page.addStyleTag({ content: '.scene .commandes, .scene .reglages-train { opacity: 0 }' })
-  await page.getByRole('button', { name: 'Arrêter le train' }).click()
-  await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
   const choix = page.getByRole('group', { name: 'Choisir la locomotive' })
   await expect(choix).toHaveCount(0)
   await page.getByRole('button', { name: 'Changer de locomotive' }).click()
@@ -280,21 +696,73 @@ test('on choisit sa locomotive par un dessin, et elle est gardée', async ({ pag
   expect(erreurs).toEqual([])
 })
 
-test('la nuit tombe d’un bouton, et reste après un rechargement', async ({ page }) => {
+test('au clavier : après le choix d’une locomotive on reste sur son bouton, et Échap referme le choix', async ({ page }) => {
+  const erreurs = surveiller(page)
+  // Comme sur iPhone : pas de vrai plein écran, la scène s'étale en plein cadre.
+  await page.addInitScript(() => {
+    Element.prototype.requestFullscreen = () => Promise.reject(new TypeError('plein écran refusé'))
+  })
+  await ouvrir(page)
+  const bouton = page.getByRole('button', { name: 'Changer de locomotive' })
+  const choix = page.getByRole('group', { name: 'Choisir la locomotive' })
+  await bouton.focus()
+  await page.keyboard.press('Enter')
+  await expect(choix.getByRole('button')).toHaveCount(4)
+  await choix.getByRole('button', { name: 'Locomotive vapeur' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(choix).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Sifflet du train' })).toBeVisible()
+  // Le bouton choisi a disparu avec le panneau : le clavier est revenu au bouton qui l'avait ouvert.
+  await expect(bouton).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(choix.getByRole('button')).toHaveCount(4)
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Escape')
+  await expect(choix).toHaveCount(0)
+  await expect(bouton).toHaveAttribute('aria-expanded', 'false')
+  await expect(bouton).toBeFocused()
+
+  // En plein cadre, Échap referme d'abord le choix ; un second Échap quitte le plein cadre.
+  await page.getByRole('button', { name: 'Plein écran', exact: true }).click()
+  await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'true')
+  await bouton.focus()
+  await page.keyboard.press('Enter')
+  await expect(choix.getByRole('button')).toHaveCount(4)
+  await page.keyboard.press('Escape')
+  await expect(choix).toHaveCount(0)
+  await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'true')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')
+  expect(erreurs).toEqual([])
+})
+
+test('en mode casque il ne reste qu’un bouton, au milieu, pour en sortir', async ({ page }) => {
+  const erreurs = surveiller(page)
   await ouvrir(page, 'Le petit tour', 'Dans la locomotive')
-  const nuit = page.getByRole('button', { name: 'Nuit', exact: true })
-  await expect(nuit).toHaveAttribute('aria-pressed', 'false')
-  const jour = await clarteMoyenne(page, await capture(page))
-  await nuit.click()
-  await expect(nuit).toHaveAttribute('aria-pressed', 'true')
-  await page.waitForTimeout(400)
-  const sombre = await clarteMoyenne(page, await capture(page))
-  expect(sombre).toBeLessThan(jour * 0.6)
-  await page.reload()
-  await ouvrir(page, 'Le petit tour', 'Dans la locomotive', true)
-  await expect(nuit).toHaveAttribute('aria-pressed', 'true')
-  await page.waitForTimeout(400)
-  expect(await clarteMoyenne(page, await capture(page))).toBeLessThan(jour * 0.6)
+  await page.getByRole('button', { name: 'Rouler vite' }).click()
+  await page.getByRole('button', { name: 'Mode casque' }).click()
+  await expect(page.locator('.scene')).toHaveAttribute('data-casque', 'true')
+  // Dans un casque en carton on ne touche pas l'écran : rien d'autre n'est peint sur les deux images.
+  const boutons = page.locator('.scene button')
+  await expect(boutons).toHaveCount(1)
+  await expect(boutons).toHaveText('Quitter le mode casque')
+  await expect(page.locator('.scene .aide')).toHaveCount(0)
+  const fenetre = page.viewportSize()!
+  await expect
+    .poll(async () => {
+      const b = (await boutons.boundingBox())!
+      return Math.abs(b.x + b.width / 2 - fenetre.width / 2)
+    })
+    .toBeLessThan(2)
+  expect(await estPeint(boutons)).toBe(true)
+  // Le train continue à l'allure choisie.
+  await expect.poll(() => vitesse(page), { timeout: 15_000 }).toBeGreaterThan(200)
+  await boutons.click()
+  await expect(page.locator('.scene')).toHaveAttribute('data-casque', 'false')
+  await expect(page.getByRole('button', { name: 'Rouler vite' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Mode casque' })).toBeVisible()
+  expect(erreurs).toEqual([])
 })
 
 test('le plein écran couvre la fenêtre, garde les commandes, et se quitte par le bouton ou par Échap', async ({ page }) => {
@@ -337,7 +805,8 @@ test('le plein écran couvre la fenêtre, garde les commandes, et se quitte par 
 })
 
 test('là où le vrai plein écran est refusé, le plein cadre suit la rotation de l’appareil', async ({ page }) => {
-  // Comme sur iPhone : le navigateur refuse le plein écran, la scène s'étale par CSS.
+  // Comme sur iPhone : le navigateur refuse le plein écran, la scène s'étale par CSS. Ce refus ne doit lever aucune erreur.
+  const erreurs = surveiller(page)
   await page.addInitScript(() => {
     Element.prototype.requestFullscreen = () => Promise.reject(new TypeError('plein écran refusé'))
   })
@@ -355,9 +824,11 @@ test('là où le vrai plein écran est refusé, le plein cadre suit la rotation 
   }
   await page.keyboard.press('Escape')
   await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')
+  expect(erreurs).toEqual([])
 })
 
 test('sortir du plein écran par le geste retour quitte aussi le mode casque', async ({ page }) => {
+  const erreurs = surveiller(page)
   await ouvrir(page, 'Le petit tour', 'Dans la locomotive')
   await page.getByRole('button', { name: 'Mode casque' }).click()
   await expect(page.locator('.scene')).toHaveAttribute('data-casque', 'true')
@@ -368,9 +839,12 @@ test('sortir du plein écran par le geste retour quitte aussi le mode casque', a
   })
   await expect(page.locator('.scene')).toHaveAttribute('data-casque', 'false')
   await expect(page.getByRole('button', { name: 'Mode casque' })).toHaveAttribute('aria-pressed', 'false')
+  expect(erreurs).toEqual([])
 })
 
 test('ouvrir et refermer la vue en relief douze fois rend chaque fois la carte graphique', async ({ page }) => {
+  // Vingt-cinq scènes construites à la suite, sans carte graphique : long sur une machine chargée.
+  test.setTimeout(300_000)
   const erreurs = surveiller(page)
   // On garde la trace de chaque contexte WebGL demandé par la page.
   await page.addInitScript(() => {
@@ -388,7 +862,7 @@ test('ouvrir et refermer la vue en relief douze fois rend chaque fois la carte g
     await page.getByRole('button', { name: 'Plan', exact: true }).click()
     await expect(page.locator('canvas')).toHaveCount(0)
     await page.getByRole('button', { name: i % 2 ? 'En relief' : 'Dans la locomotive' }).click()
-    await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', /\d+/)
+    await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', /\d+/, { timeout: 30_000 })
   }
   // Seul le contexte de la vue affichée est encore en vie ; tous les autres ont été rendus.
   const vivants = () => page.evaluate(() => (window as unknown as { webgl: WebGLRenderingContext[] }).webgl.filter((c) => !c.isContextLost()).length)

@@ -112,7 +112,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .modes button[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
 .tapis { background: var(--feutre); border-radius: 1.2rem; overflow: hidden; height: min(50dvh, 30rem); padding: 0.5rem; }
 .montage .tapis { height: min(38dvh, 24rem); }
-.tapis:has(.scene) { padding: 0; }
+.tapis:has(.scene) { padding: 0; height: min(62dvh, 38rem); }
+/* Téléphone couché, ou page agrandie à 200 % : la fenêtre est basse, la vue 3D la prend presque entière, sinon les commandes la couvrent à moitié. */
+@media (max-height: 34rem) { .tapis:has(.scene) { height: calc(100dvh - 1rem); min-height: 16rem; } }
 .scene { position: relative; width: 100%; height: 100%; }
 .scene .toile { width: 100%; height: 100%; }
 .scene canvas { display: block; width: 100%; height: 100%; touch-action: none; }
@@ -143,14 +145,17 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .scene .choix-loco .dessin-loco { width: 3.4rem; height: 2.1rem; }
 .scene .reglages-train { position: absolute; top: 0.5rem; right: 0.5rem; left: 0.5rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; pointer-events: none; }
 .scene .rond {
-  pointer-events: auto; width: 3rem; height: 3rem; padding: 0; display: grid; place-items: center;
+  pointer-events: auto; width: 3.35rem; height: 3.35rem; padding: 0; display: grid; place-items: center;
   border-radius: 50%; border: 2px solid var(--vert); background: rgb(255 255 255 / 0.92); color: var(--vert);
 }
 .scene .rond[aria-pressed='true'], .scene .rond[aria-expanded='true'] { background: var(--vert); color: var(--blanc); }
-.scene .rond .dessin-loco { width: 2.1rem; height: 1.4rem; }
+.scene .rond .dessin-loco { width: 2.7rem; height: 1.8rem; }
+.scene .rond .icone { width: 1.8rem; height: 1.8rem; }
 .scene .aide { background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: 0.85rem; }
 .scene .aide.erreur { position: absolute; left: 0.5rem; right: 0.5rem; top: 4rem; background: #fde3df; border: 2px solid var(--rouge); }
 .scene.casque, .scene.plein { position: fixed; inset: 0; z-index: 20; background: #000; }
+/* Mode casque : un seul bouton, en bas au milieu, à cheval sur les deux images. */
+.scene .sortie-casque { position: absolute; left: 50%; bottom: max(0.5rem, env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 3.4rem; white-space: nowrap; }
 /* En plein écran, les commandes se tiennent hors des encoches et des coins arrondis. */
 .scene.plein .commandes, .scene.casque .commandes {
   left: max(0.5rem, env(safe-area-inset-left)); right: max(0.5rem, env(safe-area-inset-right)); bottom: max(0.5rem, env(safe-area-inset-bottom));

@@ -1,28 +1,37 @@
 import * as THREE from 'three'
 import { creerAlea } from '../domaine/alea'
 import type { Decor } from '../domaine/decor'
+import { fusionner } from './fusion'
 
 /**
  * Le pays autour de la voie : gare, maisons, ferme, moulin, étang, collines,
- * nuages, ballon, avion, et la nuit. Tout partage une poignée de géométries
- * et de matériaux pour rester léger sur un téléphone.
+ * nuages, ballon, avion, et la nuit. Pour rester léger sur un téléphone, tout
+ * ce qui ne bouge pas est réuni en quelques gros objets, la teinte portée par
+ * les sommets ; ce qui bouge (ailes du moulin, canards, nuages, ballon, avion)
+ * fait un objet chacun.
  */
 export interface Pays {
   groupe: THREE.Group
   /** Fait vivre ce qui bouge. `t` en secondes. */
   animer: (t: number, dt: number) => void
   definirNuit: (nuit: boolean) => void
+  /** Un point par chose posée, et un par fenêtre : les parcours y regardent ce qui est peint. */
+  reperes: { niveau: string; point: THREE.Vector3 }[]
 }
 
 export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number): Pays {
   const groupe = new THREE.Group()
   const cube = new THREE.BoxGeometry(1, 1, 1)
   const boule = new THREE.SphereGeometry(1, 14, 10)
+  // Les petites boules n'ont pas besoin d'être aussi rondes : bêtes et nuages, puis fleurs et pommes, plus petites encore.
+  const perle = new THREE.SphereGeometry(1, 7, 5)
+  const grain = new THREE.SphereGeometry(1, 6, 4)
+  const feuillage = new THREE.SphereGeometry(1, 10, 7)
   const cone = new THREE.ConeGeometry(1, 1, 10)
   const pyramide = new THREE.ConeGeometry(1, 1, 4)
-  const rond = new THREE.CylinderGeometry(1, 1, 1, 16)
+  const rond = new THREE.CylinderGeometry(1, 1, 1, 12)
   const fut = new THREE.CylinderGeometry(0.72, 1, 1, 12)
-  const arche = new THREE.TorusGeometry(80, 13, 8, 18, Math.PI)
+  const arche = new THREE.TorusGeometry(80, 13, 7, 14, Math.PI)
   // Prisme à trois faces, une arête en l'air une fois couché : le toit de la grange.
   const prisme = new THREE.CylinderGeometry(1, 1, 1, 3).rotateY(-Math.PI / 6)
 
@@ -50,6 +59,24 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
   const bloc = (m: THREE.Material, l: number, h: number, p: number, x: number, y: number, z: number, ombre = false) => piece(cube, m, l, h, p, x, y + h / 2, z, ombre)
 
   const ailes: THREE.Object3D[] = []
+  /** Ce qui bouge se fond une fois toutes les teintes connues : ces mises en place attendent la fin. */
+  const mobiles: (() => void)[] = []
+  const commune = new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true })
+  const fondre = (o: THREE.Object3D) => fusionner(o, { peintes: new Set(teintes.values()), commune })
+  /** Tout ce qui ne bouge pas, réuni à la fin en quelques objets. */
+  const fixe = new THREE.Group()
+  const reperes: Pays['reperes'] = []
+  /** Hauteur du point regardé par les parcours, et fenêtres, dans le repère de chaque chose. */
+  const VISEES: Record<Decor['genre'], { point: [number, number, number]; fenetres: [number, number, number][] }> = {
+    maison: { point: [0, 17, 0], fenetres: [[9, 14, -20.4], [23.4, 14, 0]] },
+    gare: { point: [0, 18, 2], fenetres: [[-26, 15, -16.4], [26, 15, -16.4]] },
+    ferme: { point: [-20, 17, 14], fenetres: [[-20, 25, -9.4]] },
+    moulin: { point: [0, 37, 0], fenetres: [[0, 42, -19.4]] },
+    etang: { point: [0, 1.6, 0], fenetres: [] },
+    tunnel: { point: [0, 93, 0], fenetres: [] },
+    arbre: { point: [0, 40, 0], fenetres: [] },
+    fleurs: { point: [0, 3.5, 0], fenetres: [] },
+  }
   const canards: { o: THREE.Object3D; cx: number; cz: number; r: number; phase: number }[] = []
 
   const maison = (variante: number): THREE.Group => {
@@ -70,26 +97,26 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
       bloc(mat('#c9c4b8'), 118, 6, 26, 0, 0, -45),
       bloc(mat('#f2b632'), 118, 0.6, 3, 0, 6, -55),
       bloc(mat('#fff1d6'), 86, 36, 34, 0, 0, 2, true),
-      bloc(mat('#d63a2f'), 100, 5, 62, 0, 36, -10, true),
-      bloc(mat('#d63a2f'), 22, 16, 22, 0, 41, 2, true),
+      bloc(mat('#4d5d73'), 100, 5, 62, 0, 36, -10, true),
+      bloc(mat('#4d5d73'), 22, 16, 22, 0, 41, 2, true),
       bloc(mat('#8a4a2b'), 12, 20, 1.5, 0, 6, -15.4),
       bloc(fenetre, 14, 11, 1.5, -26, 15, -15.4),
       bloc(fenetre, 14, 11, 1.5, 26, 15, -15.4),
-      bloc(mat('#2a5fb0'), 30, 8, 1.5, 0, 43, -9.4),
+      bloc(mat('#f4dc3a'), 30, 8, 1.5, 0, 43, -9.4),
       bloc(mat('#8a4a2b'), 22, 2, 7, -36, 11, -40),
       bloc(mat('#22302a'), 2, 30, 2, 50, 6, -42),
     )
     const horloge = piece(rond, mat('#ffffff'), 5, 1.2, 5, 0, 49, -9.4)
     horloge.rotation.x = Math.PI / 2
-    g.add(horloge, piece(boule, fenetre, 4, 4, 4, 50, 38, -42), bloc(mat('#22302a'), 3, 28, 3, 48, 36, -37), bloc(mat('#22302a'), 3, 28, 3, -48, 36, -37))
+    g.add(horloge, piece(perle, fenetre, 4, 4, 4, 50, 38, -42), bloc(mat('#22302a'), 3, 28, 3, 48, 36, -37), bloc(mat('#22302a'), 3, 28, 3, -48, 36, -37))
     return g
   }
 
   const animal = (corps: string, tete: string, taille2: number): THREE.Group => {
     const g = new THREE.Group()
     g.add(
-      piece(boule, mat(corps), 8 * taille2, 6 * taille2, 5.5 * taille2, 0, 9 * taille2, 0, true),
-      piece(boule, mat(tete), 3.6 * taille2, 3.6 * taille2, 3.4 * taille2, 8.5 * taille2, 12 * taille2, 0),
+      piece(perle, mat(corps), 8 * taille2, 6 * taille2, 5.5 * taille2, 0, 9 * taille2, 0),
+      piece(perle, mat(tete), 3.6 * taille2, 3.6 * taille2, 3.4 * taille2, 8.5 * taille2, 12 * taille2, 0),
       bloc(mat('#3a2a20'), 10 * taille2, 5 * taille2, 6 * taille2, 0, 0, 0),
     )
     return g
@@ -107,7 +134,7 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
     }
     const vache = animal('#ffffff', '#3a2a20', 1.25)
     vache.position.set(38, 0, -18)
-    vache.add(piece(boule, mat('#3a2a20'), 4.5, 3, 4, -3, 15, 3.5))
+    vache.add(piece(perle, mat('#3a2a20'), 4.5, 3, 4, -3, 15, 3.5))
     const vache2 = animal('#b0703c', '#ffffff', 1.15)
     vache2.position.set(52, 0, 12)
     vache2.rotation.y = 2.2
@@ -135,9 +162,9 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
       bras.add(bloc(mat('#8a4a2b'), 2.4, 46, 1.6, 0, 0, 0), bloc(mat('#ffffff'), 13, 34, 1, 5.5, 10, 0.6, true))
       helice.add(bras)
     }
-    helice.add(piece(boule, mat('#f2b632'), 4, 4, 4, 0, 0, 0))
-    ailes.push(helice)
-    g.add(helice)
+    helice.add(piece(perle, mat('#f2b632'), 4, 4, 4, 0, 0, 0))
+    // Les ailes tournent : elles ne se fondent pas dans le décor fixe.
+    g.userData.mobile = helice
     return g
   }
 
@@ -147,13 +174,16 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
     for (const [rx, rz] of [[-40, 22], [-34, 30], [44, -18]] as const) {
       g.add(bloc(mat('#4f9a4a'), 1.6, 20, 1.6, rx, 0, rz), bloc(mat('#6b4a2b'), 3, 8, 3, rx, 18, rz))
     }
-    g.add(piece(rond, mat('#5fb060'), 8, 0.6, 8, 14, 1.8, 16), piece(boule, mat('#f48fb1'), 3, 2.4, 3, 14, 3.4, 16))
+    g.add(piece(rond, mat('#5fb060'), 8, 0.6, 8, 14, 1.8, 16), piece(perle, mat('#f48fb1'), 3, 2.4, 3, 14, 3.4, 16))
     for (let i = 0; i < 3; i++) {
       const canard = new THREE.Group()
-      canard.add(piece(boule, mat(i === 0 ? '#ffffff' : '#f2d02b'), 5, 3.6, 3.6, 0, 4, 0), piece(boule, mat(i === 0 ? '#ffffff' : '#f2d02b'), 2.6, 2.6, 2.6, 4, 7.6, 0), piece(cone, mat('#f2932b'), 1.2, 3, 1.2, 7, 7.4, 0))
+      canard.add(piece(perle, mat(i === 0 ? '#ffffff' : '#f2d02b'), 5, 3.6, 3.6, 0, 4, 0), piece(perle, mat(i === 0 ? '#ffffff' : '#f2d02b'), 2.6, 2.6, 2.6, 4, 7.6, 0), piece(cone, mat('#f2932b'), 1.2, 3, 1.2, 7, 7.4, 0))
       canard.children[2]!.rotation.z = -Math.PI / 2
-      canards.push({ o: canard, cx: x, cz: z, r: 18 + i * 9, phase: i * 2.1 })
-      groupe.add(canard)
+      mobiles.push(() => {
+        const o = fondre(canard)
+        canards.push({ o, cx: x, cz: z, r: 18 + i * 9, phase: i * 2.1 })
+        groupe.add(o)
+      })
     }
     return g
   }
@@ -163,9 +193,9 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
     const h = 62 + (variante % 46)
     if (variante % 3 === 0) {
       // Un pommier rond, avec ses pommes.
-      g.add(piece(rond, mat('#8a6234'), 5, h * 0.45, 5, 0, h * 0.22, 0), piece(boule, mat('#4fae4f'), h * 0.36, h * 0.34, h * 0.36, 0, h * 0.68, 0, true))
+      g.add(piece(rond, mat('#8a6234'), 5, h * 0.45, 5, 0, h * 0.22, 0), piece(feuillage, mat('#4fae4f'), h * 0.36, h * 0.34, h * 0.36, 0, h * 0.68, 0, true))
       for (const [a, b] of [[0.4, 0.5], [2.4, 0.9], [4.4, 0.6], [5.6, 1.1]] as const) {
-        g.add(piece(boule, mat('#d63a2f'), 3.4, 3.4, 3.4, Math.cos(a) * h * 0.33, h * (0.52 + b * 0.2), Math.sin(a) * h * 0.33))
+        g.add(piece(grain, mat('#d63a2f'), 3.4, 3.4, 3.4, Math.cos(a) * h * 0.33, h * (0.52 + b * 0.2), Math.sin(a) * h * 0.33))
       }
     } else {
       g.add(piece(rond, mat('#8a6234'), 5, h * 0.3, 5, 0, h * 0.15, 0), piece(cone, mat(variante % 2 ? '#2f8f4e' : '#3fa45a'), h * 0.4, h * 0.6, h * 0.4, 0, h * 0.52, 0, true), piece(cone, mat(variante % 2 ? '#2f8f4e' : '#3fa45a'), h * 0.3, h * 0.5, h * 0.3, 0, h * 0.86, 0, true))
@@ -186,14 +216,14 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
     // Quelques fleurs piquées dans le feuillage.
     for (let i = 0; i < 9; i++) {
       const a = 0.35 + (i * 2.4) / 8
-      g.add(piece(boule, mat(['#ffffff', '#f48fb1', '#ffd54a'][i % 3]!), 4, 4, 4, ((i * 37) % 100) - 50, Math.sin(a) * 92, Math.cos(a) * 92))
+      g.add(piece(grain, mat(['#ffffff', '#f48fb1', '#ffd54a'][i % 3]!), 4, 4, 4, ((i * 37) % 100) - 50, Math.sin(a) * 92, Math.cos(a) * 92))
     }
     return g
   }
 
   // Toutes les fleurs en un seul objet instancié.
   const bouquets = decor.filter((d) => d.genre === 'fleurs')
-  const fleurs = new THREE.InstancedMesh(boule, new THREE.MeshStandardMaterial({ roughness: 0.8 }), bouquets.length * 6)
+  const fleurs = new THREE.InstancedMesh(grain, new THREE.MeshStandardMaterial({ roughness: 0.8 }), bouquets.length * 6)
   const pose = new THREE.Object3D()
   const couleursFleurs = ['#ffffff', '#f48fb1', '#ffd54a', '#e2483d', '#b48be8'].map((c) => new THREE.Color(c))
   bouquets.forEach((d, i) => {
@@ -221,13 +251,31 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
       : arbre(d.variante)
     o.position.set(d.x, 0, -d.y)
     o.rotation.y = (d.cap * Math.PI) / 180
-    groupe.add(o)
+    fixe.add(o)
+    const helice = o.userData.mobile as THREE.Group | undefined
+    if (helice) {
+      mobiles.push(() => {
+        const tournant = fondre(helice)
+        const socle = new THREE.Group()
+        socle.position.copy(o.position)
+        socle.rotation.copy(o.rotation)
+        socle.add(tournant)
+        ailes.push(tournant)
+        groupe.add(socle)
+      })
+    }
+  }
+  for (const d of decor) {
+    const vers = new THREE.Matrix4().makeRotationY((d.cap * Math.PI) / 180).setPosition(d.x, 0, -d.y)
+    const visee = VISEES[d.genre]
+    reperes.push({ niveau: d.genre, point: new THREE.Vector3(...visee.point).applyMatrix4(vers) })
+    for (const f of visee.fenetres) reperes.push({ niveau: 'fenetre', point: new THREE.Vector3(...f).applyMatrix4(vers) })
   }
 
   // Au loin : collines, montagnes enneigées. Assez loin pour ne jamais toucher la voie.
   const lointain = new THREE.Group()
   lointain.position.copy(centre)
-  groupe.add(lointain)
+  fixe.add(lointain)
   for (let i = 0; i < 9; i++) {
     const a = i * 0.7 + 0.3
     const r = taille * (1.9 + ((i * 7) % 5) * 0.16)
@@ -249,26 +297,31 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
     const r = taille * (1.5 + (i % 3) * 0.55)
     const n = new THREE.Group()
     const s = taille * (0.1 + (i % 3) * 0.03)
-    n.add(piece(boule, blanc, s * 1.5, s * 0.6, s, 0, 0, 0), piece(boule, blanc, s, s * 0.7, s * 0.8, s * 0.9, s * 0.2, 0), piece(boule, blanc, s * 0.9, s * 0.55, s * 0.7, -s, s * 0.1, 0))
+    n.add(piece(perle, blanc, s * 1.5, s * 0.6, s, 0, 0, 0), piece(perle, blanc, s, s * 0.7, s * 0.8, s * 0.9, s * 0.2, 0), piece(perle, blanc, s * 0.9, s * 0.55, s * 0.7, -s, s * 0.1, 0))
     n.position.set(Math.cos(a) * r, taille * (0.42 + (i % 4) * 0.1), Math.sin(a) * r)
     n.rotation.y = -a + Math.PI / 2
     nuages.add(n)
   }
-  groupe.add(nuages)
 
-  const ballon = new THREE.Group()
+  const formeBallon = new THREE.Group()
   const cb = taille * 0.11
-  ballon.add(piece(boule, mat('#e2483d'), cb, cb * 1.15, cb, 0, 0, 0), piece(boule, mat('#ffd54a'), cb * 1.01, cb * 0.4, cb * 1.01, 0, 0, 0), bloc(mat('#8a4a2b'), cb * 0.4, cb * 0.32, cb * 0.4, 0, -cb * 1.75, 0), bloc(mat('#8a4a2b'), cb * 0.05, cb * 0.7, cb * 0.05, 0, -cb * 1.5, 0))
+  formeBallon.add(piece(boule, mat('#e2483d'), cb, cb * 1.15, cb, 0, 0, 0), piece(boule, mat('#ffd54a'), cb * 1.01, cb * 0.4, cb * 1.01, 0, 0, 0), bloc(mat('#8a4a2b'), cb * 0.4, cb * 0.32, cb * 0.4, 0, -cb * 1.75, 0), bloc(mat('#8a4a2b'), cb * 0.05, cb * 0.7, cb * 0.05, 0, -cb * 1.5, 0))
   const ballonBase = new THREE.Vector3(centre.x - taille * 0.85, taille * 0.5, centre.z - taille * 0.75)
-  ballon.position.copy(ballonBase)
-  groupe.add(ballon)
 
   const avion = new THREE.Group()
   const ca = taille * 0.05
-  const corpsAvion = new THREE.Group()
-  corpsAvion.add(piece(boule, mat('#f2b632'), ca * 2, ca * 0.5, ca * 0.5, 0, 0, 0), bloc(mat('#d63a2f'), ca * 0.8, ca * 0.1, ca * 3.4, ca * 0.2, 0, 0), bloc(mat('#d63a2f'), ca * 0.5, ca * 0.1, ca * 1.3, -ca * 1.7, ca * 0.1, 0), bloc(mat('#d63a2f'), ca * 0.5, ca * 0.6, ca * 0.1, -ca * 1.7, ca * 0.1, 0))
+  const formeAvion = new THREE.Group()
+  formeAvion.add(piece(boule, mat('#f2b632'), ca * 2, ca * 0.5, ca * 0.5, 0, 0, 0), bloc(mat('#d63a2f'), ca * 0.8, ca * 0.1, ca * 3.4, ca * 0.2, 0, 0), bloc(mat('#d63a2f'), ca * 0.5, ca * 0.1, ca * 1.3, -ca * 1.7, ca * 0.1, 0), bloc(mat('#d63a2f'), ca * 0.5, ca * 0.6, ca * 0.1, -ca * 1.7, ca * 0.1, 0))
+
+  // Toutes les teintes sont connues : on réunit le décor fixe, puis chaque chose qui bouge.
+  groupe.add(fondre(fixe))
+  for (const poser of mobiles) poser()
+  const nuagesFondus = fusionner(nuages)
+  const ballon = fondre(formeBallon)
+  ballon.position.copy(ballonBase)
+  const corpsAvion = fondre(formeAvion)
   avion.add(corpsAvion)
-  groupe.add(avion)
+  groupe.add(nuagesFondus, ballon, avion)
   const placerAvion = (t: number) => {
     const a = t * 0.16
     const r = taille * 1.25
@@ -314,10 +367,11 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
 
   const pays: Pays = {
     groupe,
+    reperes,
     definirNuit,
     animer(t, dt) {
       for (const a of ailes) a.rotation.z += dt * 0.9
-      nuages.rotation.y += dt * 0.012
+      nuagesFondus.rotation.y += dt * 0.012
       ballon.position.set(ballonBase.x + Math.sin(t * 0.07) * taille * 0.15, ballonBase.y + Math.sin(t * 0.5) * taille * 0.02, ballonBase.z)
       placerAvion(t)
       for (const c of canards) {

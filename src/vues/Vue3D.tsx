@@ -41,8 +41,8 @@ function DessinLoco({ modele }: { modele: ModeleLoco }) {
           <rect x="6" y="3" width="16" height="10" rx="2" fill={l.caisse} />
           <rect x="4" y="1" width="20" height="3" rx="1" fill={l.toit} stroke="#22302a" strokeWidth="0.6" />
           <rect x="9" y="6" width="10" height="5" fill="#bfe3f2" />
-          <rect x="30" y="8" width="7" height="3" rx="1" fill="#3f9a6f" />
-          <circle cx="43" cy="17" r="2" fill="#f2b632" />
+          <rect x="30" y="8" width="7" height="3" rx="1" fill="#f4dc3a" stroke="#22302a" strokeWidth="0.5" />
+          <circle cx="43" cy="17" r="2" fill="#fff3b0" stroke="#22302a" strokeWidth="0.5" />
           {roues([14, 36])}
         </>
       )}
@@ -64,7 +64,7 @@ function DessinLoco({ modele }: { modele: ModeleLoco }) {
           <rect x="4" y="4" width="16" height="19" rx="1" fill={l.caisse} />
           <rect x="3" y="2" width="18" height="3" rx="1" fill={l.toit} />
           <rect x="7" y="8" width="9" height="6" fill="#bfe3f2" />
-          <rect x="18" y="14" width="27" height="3" fill="#f2d02b" />
+          <rect x="18" y="14" width="27" height="3" fill={l.toit} />
           <rect x="32" y="6" width="5" height="3" fill="#22302a" />
           <rect x="3" y="20" width="43" height="3" fill={l.toit} />
           {roues([10, 24, 38])}
@@ -89,6 +89,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const surface = useRef<HTMLDivElement>(null)
   const scene = useRef<Scene3D | null>(null)
   const son = useRef<SonTrain | null>(null)
+  const boutonLoco = useRef<HTMLButtonElement>(null)
   const [possible] = useState(webglDisponible)
   const [allure, setAllure] = useState<Allure>(() => (mouvementsReduits() ? 'arret' : 'doucement'))
   const [prefs, setPrefs] = useState<PreferencesTrain>(lirePreferences)
@@ -131,6 +132,8 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       return
     }
     scene.current.ecouterVitesse((ratio) => son.current?.definirVitesse(ratio))
+    // Les parcours de test lisent l'état de la scène par là, sans rien coûter à chaque image.
+    Object.assign(c, { sonde: () => scene.current?.sonde() })
     return () => {
       scene.current?.detruire()
       scene.current = null
@@ -151,8 +154,11 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   useEffect(() => scene.current?.definirNuit(prefs.nuit), [prefs.nuit, circuit, cat, largeur])
   useEffect(() => scene.current?.definirCasque(casque && vue === 'locomotive'), [casque, vue, circuit, cat, largeur])
 
-  // Le son s'arrête quand on quitte la vue, et se tait quand l'onglet passe derrière.
+  // Le train s'entend dès qu'on le regarde : on est arrivé ici par un appui, le navigateur
+  // laisse donc partir le son. Il s'arrête quand on quitte la vue, et se tait quand l'onglet passe derrière.
   useEffect(() => {
+    const depart = lirePreferences()
+    if (depart.son && navigator.userActivation?.hasBeenActive) son.current ??= creerSon(depart.modele)
     const veille = () => son.current?.definirPause(document.hidden)
     document.addEventListener('visibilitychange', veille)
     return () => {
@@ -173,17 +179,24 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     return () => document.removeEventListener('fullscreenchange', suivre)
   }, [])
   useEffect(() => {
-    if (!plein && !casque) return
-    // Là où le vrai plein écran est refusé (iPhone avec clavier, iPad), Échap quitte quand même le plein cadre.
+    if (!plein && !casque && !choix) return
+    // Échap referme d'abord le choix de locomotive. Là où le vrai plein écran est refusé
+    // (iPhone avec clavier, iPad), Échap quitte quand même le plein cadre.
     const echap = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
+      if (choix) {
+        setChoix(false)
+        // Le panneau disparaît : le clavier revient au bouton qui l'avait ouvert.
+        boutonLoco.current?.focus()
+        if (!document.fullscreenElement) return
+      }
       setCasque(false)
       setPlein(false)
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
     }
     document.addEventListener('keydown', echap)
     return () => document.removeEventListener('keydown', echap)
-  }, [plein, casque])
+  }, [plein, casque, choix])
 
   const garder = (changement: Partial<PreferencesTrain>) => {
     const suivant = { ...prefs, ...changement }
@@ -198,6 +211,10 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     son.current ??= creerSon(reglages.modele)
     son.current?.definirPause(false)
     return son.current
+  }
+  /** Tout appui dans la scène, toile comprise, lance le son si le navigateur l'avait retenu à l'ouverture. */
+  const auPremierGeste = () => {
+    if (!document.hidden) reveillerSon()
   }
 
   const basculerSon = () => {
@@ -223,6 +240,8 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     const suivant = garder({ modele })
     reveillerSon(suivant)?.definirModele(modele)
     setChoix(false)
+    // Le bouton choisi disparaît avec le panneau : sans cela le clavier repartait du haut de la page.
+    boutonLoco.current?.focus()
   }
 
   const entrerEnPleinEcran = async (paysage: boolean) => {
@@ -245,6 +264,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     const actif = !casque
     setCasque(actif)
     setPlein(false)
+    setChoix(false)
     if (actif) await entrerEnPleinEcran(true)
     else await sortirDuPleinEcran()
   }
@@ -296,12 +316,21 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       className={`scene${casqueActif ? ' casque' : ''}${pleinActif ? ' plein' : ''}`}
       data-casque={casqueActif}
       data-plein={pleinActif}
+      onPointerDownCapture={auPremierGeste}
+      onPointerUpCapture={auPremierGeste}
+      onKeyDownCapture={auPremierGeste}
     >
       <div ref={hote} className="toile" />
       {dansLaPiece ? (
         <div className="commandes">
           <p className="aide">Visez le sol, puis touchez l’écran pour poser le circuit.</p>
         </div>
+      ) : casqueActif ? (
+        // Dans un casque en carton on ne touche pas l'écran, et un bouton vu d'un seul œil gêne :
+        // il n'en reste qu'un, au milieu, là où les deux images se rejoignent.
+        <button type="button" className="bouton sortie-casque" onClick={basculerCasque}>
+          Quitter le mode casque
+        </button>
       ) : (
         <>
           <div className="reglages-train" role="group" aria-label="Réglages de la vue">
@@ -311,16 +340,14 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
             <button type="button" className="rond" aria-pressed={prefs.nuit} aria-label="Nuit" title={prefs.nuit ? 'Revenir au jour' : 'Passer à la nuit'} onClick={() => garder({ nuit: !prefs.nuit })}>
               <Icone nom={prefs.nuit ? 'nuit' : 'jour'} />
             </button>
-            <button type="button" className="rond" aria-expanded={choix} aria-label="Changer de locomotive" title="Changer de locomotive" onClick={() => setChoix((c) => !c)}>
+            <button ref={boutonLoco} type="button" className="rond" aria-expanded={choix} aria-label="Changer de locomotive" title="Changer de locomotive" onClick={() => setChoix((c) => !c)}>
               <DessinLoco modele={prefs.modele} />
             </button>
-            {!casqueActif && (
-              <button type="button" className="rond" aria-label={pleinActif ? 'Quitter le plein écran' : 'Plein écran'} title={pleinActif ? 'Quitter le plein écran' : 'Plein écran'} onClick={basculerPlein}>
-                <Icone nom={pleinActif ? 'reduire' : 'plein'} />
-              </button>
-            )}
+            <button type="button" className="rond" aria-label={pleinActif ? 'Quitter le plein écran' : 'Plein écran'} title={pleinActif ? 'Quitter le plein écran' : 'Plein écran'} onClick={basculerPlein}>
+              <Icone nom={pleinActif ? 'reduire' : 'plein'} />
+            </button>
             {vue === 'locomotive' && !pleinActif && (
-              <button type="button" className="rond" aria-pressed={casque} aria-label={casque ? 'Quitter le mode casque' : 'Mode casque'} title={casque ? 'Quitter le mode casque' : 'Mode casque'} onClick={basculerCasque}>
+              <button type="button" className="rond" aria-pressed={false} aria-label="Mode casque" title="Mode casque" onClick={basculerCasque}>
                 <Icone nom="casque" />
               </button>
             )}

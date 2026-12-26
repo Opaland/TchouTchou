@@ -75,6 +75,39 @@ describe('parcours le long de la voie', () => {
     expect(p.position(50)).toEqual({ x: 50, y: 0, z: 0 })
     expect(p.position(50 + p.total).x).toBeCloseTo(50)
     expect(p.position(50 - p.total).x).toBeCloseTo(50)
+    // Le dernier tronçon, celui qui referme la boucle du dernier point au premier.
+    const fin = p.position(p.total - 50)
+    expect(fin.x).toBeCloseTo(0)
+    expect(fin.y).toBeCloseTo(50)
+    expect(fin.z).toBeCloseTo(0)
+  })
+
+  it('la courbure garde son signe et sa valeur quand le cap franchit le demi-tour', () => {
+    // Virage à gauche d'un quart de tour, du cap 135° au cap −135° : l'écart brut vaut −270°.
+    const p = creerParcours([
+      { x: 0, y: 0, z: 0 },
+      { x: -100, y: 100, z: 0 },
+      { x: -200, y: 0, z: 0 },
+      { x: -100, y: -300, z: 0 },
+    ])
+    expect(p.courbure(Math.hypot(100, 100))).toBeCloseTo(Math.PI / 2 / 15, 3)
+    // Le même virage pris à l'envers tourne à droite, du cap 45° au cap −45° puis au-delà.
+    const retour = creerParcours([
+      { x: 0, y: 0, z: 0 },
+      { x: -100, y: -100, z: 0 },
+      { x: -200, y: 0, z: 0 },
+      { x: -100, y: 300, z: 0 },
+    ])
+    expect(retour.courbure(Math.hypot(100, 100))).toBeCloseTo(-Math.PI / 2 / 15, 3)
+  })
+
+  it('sur une boucle minuscule, la pente se mesure sans faire le tour', () => {
+    // Aller en montée, retour en descente : 28 mm de tour. Au milieu de la montée, la pente est celle de la montée.
+    const p = creerParcours([
+      { x: 0, y: 0, z: 0 },
+      { x: 10, y: 0, z: 10 },
+    ])
+    expect(p.pente(p.total / 4)).toBeCloseTo(Math.SQRT1_2, 3)
   })
 
   it('donne la pente (positive en montée) et une courbure signée', () => {

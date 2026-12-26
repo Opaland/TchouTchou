@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { locomotive, type ModeleLoco } from '../domaine/locomotives'
+import { fusionner } from './fusion'
 
 /**
  * Les véhicules du train. Construits l'avant vers +z, posés sur le dessus du
@@ -41,27 +42,30 @@ function tube(rayon: number, longueur: number, mat: THREE.Material, y: number, z
 }
 
 function creerRoues(positions: number[]): THREE.Object3D[] {
+  // Le pneu et un rayon clair en travers (sans lui, on ne voit pas la roue tourner),
+  // réunis en un seul objet que toutes les roues du véhicule partagent.
+  const modele = new THREE.Group()
   const pneu = matiere('#22302a', 0.7)
-  const moyeu = matiere('#f2b632', 0.5)
-  const disque = new THREE.CylinderGeometry(RAYON_ROUE, RAYON_ROUE, 5, 18)
-  // Un rayon clair en travers : sans lui, on ne voit pas la roue tourner.
-  const rayon = new THREE.BoxGeometry(5.6, RAYON_ROUE * 1.5, 2.4)
+  const moyeu = matiere('#f2b632', 0.7)
+  const disque = new THREE.Mesh(new THREE.CylinderGeometry(RAYON_ROUE, RAYON_ROUE, 5, 14), pneu)
+  disque.rotation.z = Math.PI / 2
+  modele.add(disque, new THREE.Mesh(new THREE.BoxGeometry(5.6, RAYON_ROUE * 1.5, 2.4), moyeu))
+  const roue = fusionner(modele, { peintes: new Set([pneu, moyeu]), commune: new THREE.MeshStandardMaterial({ roughness: 0.7, vertexColors: true }) }).children[0] as THREE.Mesh
   return [-1, 1].flatMap((cote) =>
     positions.map((z) => {
-      const roue = new THREE.Group()
-      const d = new THREE.Mesh(disque, pneu)
-      d.rotation.z = Math.PI / 2
-      roue.add(d, new THREE.Mesh(rayon, moyeu))
-      roue.position.set(cote * 15, RAYON_ROUE, z)
-      return roue
+      const r = new THREE.Mesh(roue.geometry, roue.material)
+      r.position.set(cote * 15, RAYON_ROUE, z)
+      return r
     }),
   )
 }
 
 function assembler(caisse: THREE.Group, roues: THREE.Object3D[], empattement: number, lumieres: THREE.MeshStandardMaterial[], cheminee?: THREE.Vector3): Vehicule {
   const groupe = new THREE.Group()
-  groupe.add(caisse, ...roues)
-  return { groupe, caisse, roues, empattement, lumieres, cheminee }
+  // Une caisse, c'est une quinzaine de boîtes : on n'en garde qu'un objet par matière.
+  const corps = fusionner(caisse)
+  groupe.add(corps, ...roues)
+  return { groupe, caisse: corps, roues, empattement, lumieres, cheminee }
 }
 
 function lumiere(): THREE.MeshStandardMaterial {
@@ -81,10 +85,10 @@ function phares(mat: THREE.Material, y: number, z: number, ecart = 8): THREE.Mes
   })
 }
 
-/** La locomotive à piles Ikea : rouge, carrée, avec son gros bouton sur le dessus. */
+/** La locomotive à piles : carrée, avec son gros bouton sur le dessus. */
 function electrique(): Vehicule {
   const l = locomotive('electrique')
-  const rouge = matiere(l.caisse)
+  const robe = matiere(l.caisse)
   const blanc = matiere(l.toit)
   const sombre = matiere('#22302a')
   const feu = lumiere()
@@ -92,8 +96,8 @@ function electrique(): Vehicule {
   const c = new THREE.Group()
   c.add(
     boite(30, 5, 60, sombre, 0, 10.5, 0),
-    boite(28, 16, 56, rouge, 0, 21, 0),
-    boite(28, 12, 22, rouge, 0, 35, -17),
+    boite(28, 16, 56, robe, 0, 21, 0),
+    boite(28, 12, 22, robe, 0, 35, -17),
     boite(31, 3, 26, blanc, 0, 42.5, -17),
     boite(24, 7, 1, verre, 0, 35.5, -5.6),
     boite(1, 7, 14, verre, 14.2, 35.5, -17),
@@ -101,7 +105,7 @@ function electrique(): Vehicule {
     boite(29, 3, 57, blanc, 0, 16, 0),
     ...phares(feu, 23, 28.5),
   )
-  const bouton = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 4, 20), matiere('#3f9a6f'))
+  const bouton = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 4, 20), matiere('#f4dc3a'))
   bouton.position.set(0, 31, 12)
   c.add(bouton)
   return assembler(c, creerRoues([-18, 18]), 18, [feu, verre])
@@ -111,28 +115,27 @@ function electrique(): Vehicule {
 function vapeur(): Vehicule {
   const l = locomotive('vapeur')
   const vert = matiere(l.caisse)
-  const rouge = matiere(l.toit)
-  const noir = matiere('#22302a')
+  const chassis = matiere(l.toit)
   const or = matiere('#f2b632', 0.4)
   const feu = lumiere()
   const verre = vitre()
   const c = new THREE.Group()
   c.add(
-    boite(30, 5, 60, rouge, 0, 10.5, 0),
+    boite(30, 5, 60, chassis, 0, 10.5, 0),
     tube(10.5, 38, vert, 23.5, 9),
     tube(11, 3, or, 23.5, 27),
     tube(11, 2.5, or, 23.5, 8),
     boite(28, 28, 20, vert, 0, 27, -19),
-    boite(32, 3, 25, rouge, 0, 42.5, -19),
+    boite(32, 3, 25, chassis, 0, 42.5, -19),
     boite(22, 8, 1, verre, 0, 34, -8.6),
     boite(1, 8, 12, verre, 14.2, 34, -19),
     boite(1, 8, 12, verre, -14.2, 34, -19),
   )
-  const cheminee = new THREE.Mesh(new THREE.CylinderGeometry(4, 2.8, 11, 16), noir)
+  const cheminee = new THREE.Mesh(new THREE.CylinderGeometry(4, 2.8, 11, 16), chassis)
   cheminee.position.set(0, 38, 20)
   const dome = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 10), or)
   dome.position.set(0, 33.5, 6)
-  const chasse = new THREE.Mesh(new THREE.CylinderGeometry(1, 15, 9, 4, 1, false, Math.PI / 4), rouge)
+  const chasse = new THREE.Mesh(new THREE.CylinderGeometry(1, 15, 9, 4, 1, false, Math.PI / 4), chassis)
   chasse.rotation.x = Math.PI / 2
   chasse.scale.y = 0.6
   chasse.position.set(0, 9, 32)
@@ -148,14 +151,13 @@ function diesel(): Vehicule {
   const orange = matiere(l.caisse)
   const bleu = matiere(l.toit)
   const noir = matiere('#22302a')
-  const jaune = matiere('#f2d02b')
   const feu = lumiere()
   const verre = vitre()
   const c = new THREE.Group()
   c.add(
     boite(30, 6, 62, bleu, 0, 11, 0),
     boite(22, 17, 36, orange, 0, 22.5, 11),
-    boite(23, 3, 37, jaune, 0, 18, 11),
+    boite(23, 3, 37, bleu, 0, 18, 11),
     boite(28, 27, 20, orange, 0, 27.5, -20),
     boite(30, 3, 23, bleu, 0, 42.5, -20),
     boite(24, 8, 1, verre, 0, 35, -9.6),
@@ -163,7 +165,7 @@ function diesel(): Vehicule {
     boite(1, 8, 13, verre, -14.2, 35, -20),
     boite(6, 2.5, 6, noir, 0, 32.2, 20),
     boite(18, 1.5, 10, noir, 0, 31.5, 4),
-    boite(30, 4, 3, jaune, 0, 12, 31),
+    boite(30, 4, 3, bleu, 0, 12, 31),
     ...phares(feu, 24, 29.4, 6),
   )
   return assembler(c, creerRoues([-20, 0, 20]), 20, [feu, verre])
@@ -231,7 +233,7 @@ export function creerWagon(modele: ModeleLoco, rang: number): Vehicule {
         c.add(rondin)
       }
     } else {
-      c.add(boite(16, 14, 16, matiere('#d63a2f'), -2, 28, 10), boite(14, 10, 14, matiere('#f2b632'), 3, 26, -9), boite(10, 9, 10, matiere('#2a5fb0'), -6, 25.5, -3))
+      c.add(boite(16, 14, 16, matiere('#e86aa6'), -2, 28, 10), boite(14, 10, 14, matiere('#f4f6f8'), 3, 26, -9), boite(10, 9, 10, matiere('#12a5a0'), -6, 25.5, -3))
     }
   }
   return assembler(c, creerRoues([-15, 15]), 15, lumieres)

@@ -40,7 +40,8 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
   let vitesse = 0
   let ferme = false
 
-  // Volume doux : c'est une ambiance, pas une alarme.
+  // Volume doux : c'est une ambiance, pas une alarme. Les gains de chaque modèle, plus bas, sont
+  // réglés à la mesure pour que les quatre locomotives s'entendent à des niveaux voisins.
   const sortie = ctx.createGain()
   sortie.gain.value = 0.32
   const limiteur = ctx.createDynamicsCompressor()
@@ -89,7 +90,7 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       vers(grave.frequency, 70 + v * 150)
       vers(aigu.frequency, 140 + v * 300)
       vers(filtreMoteur.frequency, 500 + v * 700)
-      vers(gainMoteur.gain, roule * (0.05 + v * 0.06))
+      vers(gainMoteur.gain, roule * (0.075 + v * 0.09))
       vers(profondeur.gain, 0)
       vers(filtreSouffle.frequency, 2500)
       vers(gainSouffle.gain, 0)
@@ -100,18 +101,18 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       vers(gainMoteur.gain, 0)
       vers(profondeur.gain, 0)
       vers(filtreSouffle.frequency, 1800)
-      vers(gainSouffle.gain, roule * (0.012 + v * 0.02))
+      vers(gainSouffle.gain, roule * (0.25 + v * 0.3))
     } else if (modele === 'diesel') {
       grave.type = 'sawtooth'
       aigu.type = 'square'
       vers(grave.frequency, 42 + v * 26)
       vers(aigu.frequency, 63 + v * 39)
       vers(filtreMoteur.frequency, 170 + v * 160)
-      vers(gainMoteur.gain, roule * (0.16 + v * 0.1))
+      vers(gainMoteur.gain, roule * (0.07 + v * 0.045))
       vers(tremblement.frequency, 7 + v * 9)
-      vers(profondeur.gain, roule * 0.07)
+      vers(profondeur.gain, roule * 0.03)
       vers(filtreSouffle.frequency, 300)
-      vers(gainSouffle.gain, roule * 0.03)
+      vers(gainSouffle.gain, roule * 0.015)
     } else {
       // Train rapide : un sifflement aigu de moteur et l'air qui file.
       grave.type = 'sine'
@@ -119,10 +120,10 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       vers(grave.frequency, 420 + v * 900)
       vers(aigu.frequency, 630 + v * 1350)
       vers(filtreMoteur.frequency, 4000)
-      vers(gainMoteur.gain, roule * (0.018 + v * 0.03))
+      vers(gainMoteur.gain, roule * (0.05 + v * 0.09))
       vers(profondeur.gain, 0)
       vers(filtreSouffle.frequency, 3200 + v * 2500)
-      vers(gainSouffle.gain, roule * v * 0.06)
+      vers(gainSouffle.gain, roule * v * 0.15)
     }
   }
 
@@ -167,7 +168,7 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       if (prochainTeuf < t) prochainTeuf = t + 0.05
       let n = 0
       while (prochainTeuf < t + 0.2) {
-        coup(prochainTeuf, n % 2 ? 420 : 520, 0.16, 0.22 + v * 0.1, 1.2)
+        coup(prochainTeuf, n % 2 ? 420 : 520, 0.16, 3 + v * 1.5, 1.2)
         prochainTeuf += 0.34 / (0.3 + v)
         n++
       }
@@ -216,19 +217,19 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       const t = ctx.currentTime + 0.02
       if (modele === 'vapeur') {
         // Sifflet à vapeur : trois notes ensemble et du souffle, « tchouuu ».
-        for (const f of [523, 659, 784]) note('sine', f, t, 0.9, 0.16, 0.06)
+        for (const f of [523, 659, 784]) note('sine', f, t, 0.9, 0.12, 0.06)
         coup(t, 2400, 0.9, 0.05, 0.6)
       } else if (modele === 'diesel') {
         // Corne grave à deux tons, tenue.
         for (const f of [277, 349]) note('sawtooth', f, t, 1, 0.14)
       } else if (modele === 'rapide') {
         // Deux tons aigus l'un après l'autre.
-        note('square', 880, t, 0.35, 0.09)
-        note('square', 698, t + 0.38, 0.5, 0.09)
+        note('square', 880, t, 0.35, 0.17)
+        note('square', 698, t + 0.38, 0.5, 0.17)
       } else {
         // Petit klaxon de jouet : « tut tut ».
-        note('square', 740, t, 0.16, 0.1)
-        note('square', 740, t + 0.24, 0.22, 0.1)
+        note('square', 740, t, 0.16, 0.22)
+        note('square', 740, t + 0.24, 0.22, 0.22)
       }
     },
     definirPause(pause) {
