@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
+import { boucler, CARILLON, periodeDuBattement } from '../../src/domaine/sons'
 
 // La 3D est calculée sans carte graphique dans le navigateur de test : ces parcours sont lents.
 test.describe.configure({ timeout: 120_000 })
 
-const FICHIERS = ['diesel-corne.mp3', 'diesel-moteur.mp3', 'grande-vitesse-souffle.mp3', 'vapeur-echappement.mp3', 'vapeur-sifflet.mp3']
+const FICHIERS = ['diesel-corne.mp3', 'diesel-ralenti.mp3', 'grande-vitesse-souffle.mp3', 'vapeur-echappement.mp3', 'vapeur-sifflet-au-loin.mp3']
 
 /** Ce que le son dit de lui-même, lu sur la toile comme la sonde de la scène. */
 interface SondeSon {
@@ -54,11 +55,20 @@ function surveiller(page: Page, saufReseau = false): string[] {
   return erreurs
 }
 
-/** Écoute ce que la page envoie aux haut-parleurs : oscillateurs créés et niveau à la sortie. */
+/**
+ * Écoute ce que la page envoie aux haut-parleurs : oscillateurs créés, avec l'instant où chacun
+ * part et s'arrête, enregistrements lancés, et niveau à la sortie. Les instants sont ceux de
+ * l'horloge du son, pas de la machine : une machine lente ne les change pas.
+ */
 async function ecouter(page: Page) {
   await page.addInitScript(() => {
-    type Ecoute = { oscillos: OscillatorNode[]; sorties: AnalyserNode[] }
-    const ecoute: Ecoute = { oscillos: [], sorties: [] }
+    type Ecoute = {
+      oscillos: OscillatorNode[]
+      sorties: AnalyserNode[]
+      horaires: Map<OscillatorNode, { debut: number | null; fin: number | null }>
+      departs: { noeud: AudioBufferSourceNode; quand: number; duree: number; boucle: boolean; decale: boolean }[]
+    }
+    const ecoute: Ecoute = { oscillos: [], sorties: [], horaires: new Map(), departs: [] }
     ;(window as unknown as { ecoute: Ecoute }).ecoute = ecoute
     const Vrai = window.AudioContext
     const prises = new WeakMap<BaseAudioContext, AnalyserNode>()
@@ -73,8 +83,26 @@ async function ecouter(page: Page) {
       createOscillator() {
         const o = super.createOscillator()
         ecoute.oscillos.push(o)
+        ecoute.horaires.set(o, { debut: null, fin: null })
         return o
       }
+    }
+    const partir = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (this: OscillatorNode, quand?: number) {
+      const h = ecoute.horaires.get(this)
+      if (h) h.debut = quand ?? this.context.currentTime
+      return partir.call(this, quand)
+    }
+    const finir = OscillatorNode.prototype.stop
+    OscillatorNode.prototype.stop = function (this: OscillatorNode, quand?: number) {
+      const h = ecoute.horaires.get(this)
+      if (h) h.fin = quand ?? this.context.currentTime
+      return finir.call(this, quand)
+    }
+    const lancer = AudioBufferSourceNode.prototype.start as (this: AudioBufferSourceNode, ...a: number[]) => void
+    AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, ...a: number[]) {
+      ecoute.departs.push({ noeud: this, quand: a[0] ?? this.context.currentTime, duree: this.buffer?.duration ?? 0, boucle: this.loop, decale: a.length > 1 })
+      return lancer.apply(this, a)
     }
     const brancher = AudioNode.prototype.connect as (this: AudioNode, ...a: unknown[]) => unknown
     AudioNode.prototype.connect = function (this: AudioNode, ...a: unknown[]) {
@@ -84,7 +112,78 @@ async function ecouter(page: Page) {
     } as typeof AudioNode.prototype.connect
   })
 }
-type Ecoute = { oscillos: OscillatorNode[]; sorties: AnalyserNode[] }
+type Ecoute = {
+  oscillos: OscillatorNode[]
+  sorties: AnalyserNode[]
+  horaires: Map<OscillatorNode, { debut: number | null; fin: number | null }>
+  departs: { noeud: AudioBufferSourceNode; quand: number; duree: number; boucle: boolean; decale: boolean }[]
+}
+/** Les oscillateurs créés depuis `depuis` : leur note, et quand ils partent et s'arrêtent sur l'horloge du son. */
+const horairesDepuis = (page: Page, depuis: number) =>
+  page.evaluate((depuis) => {
+    const e = (window as unknown as { ecoute: Ecoute }).ecoute
+    return e.oscillos.slice(depuis).map((o) => ({ frequence: o.frequency.value, ...e.horaires.get(o)! }))
+  }, depuis)
+
+/** Un fichier de son tel que le navigateur le décode, à la cadence du son de la page. */
+async function decoder(page: Page, fichier: string): Promise<{ echantillons: Float32Array; frequence: number }> {
+  const { texte, frequence } = await page.evaluate(async (fichier) => {
+    const e = (window as unknown as { ecoute: Ecoute }).ecoute
+    const frequence = e.sorties[e.sorties.length - 1]!.context.sampleRate
+    const octets = await (await fetch(`sons/${fichier}`)).arrayBuffer()
+    const decode = await new OfflineAudioContext(1, 1, frequence).decodeAudioData(octets)
+    const vue = new Uint8Array(decode.getChannelData(0).slice().buffer)
+    let texte = ''
+    for (let i = 0; i < vue.length; i += 0x8000) texte += String.fromCharCode(...vue.subarray(i, i + 0x8000))
+    return { texte: btoa(texte), frequence }
+  }, fichier)
+  return { echantillons: enNombres(texte), frequence }
+}
+const dureeDecodee = async (page: Page, fichier: string) => {
+  const { echantillons, frequence } = await decoder(page, fichier)
+  return echantillons.length / frequence
+}
+const enNombres = (texte: string) => {
+  const octets = Buffer.from(texte, 'base64')
+  return new Float32Array(octets.buffer, octets.byteOffset, octets.byteLength / 4).slice()
+}
+/** Les boucles qui tournent vraiment : ce que le nœud joue, sa durée et sa vitesse de lecture du moment. */
+const bouclesJouees = (page: Page, avecLeSon = false) =>
+  page.evaluate((avecLeSon) => {
+    const e = (window as unknown as { ecoute: Ecoute }).ecoute
+    // La seconde de souffle calculé tourne aussi en boucle : on ne garde que les enregistrements, plus longs.
+    return e.departs
+      .filter((d) => d.boucle && d.duree > 1.5 && d.noeud.context === e.sorties[e.sorties.length - 1]!.context)
+      .map((d) => {
+        let texte = ''
+        if (avecLeSon) {
+          const vue = new Uint8Array(d.noeud.buffer!.getChannelData(0).slice().buffer)
+          for (let i = 0; i < vue.length; i += 0x8000) texte += String.fromCharCode(...vue.subarray(i, i + 0x8000))
+        }
+        return { duree: d.duree, longueur: d.noeud.buffer!.length, lecture: d.noeud.playbackRate.value, texte: btoa(texte) }
+      })
+  }, avecLeSon)
+/** La vitesse de lecture réelle de la boucle la plus proche de `duree` secondes. */
+const lectureReelle = async (page: Page, duree: number) => {
+  const b = (await bouclesJouees(page)).find((b) => Math.abs(b.duree - duree) < 0.01)
+  return b ? b.lecture : 0
+}
+/** Instants de départ, sur l'horloge du son, des enregistrements joués une fois et longs de `duree` secondes. */
+const departsDe = (page: Page, duree: number) =>
+  page.evaluate(
+    (duree) => (window as unknown as { ecoute: Ecoute }).ecoute.departs.filter((d) => !d.boucle && !d.decale && Math.abs(d.duree - duree) < 0.005).map((d) => d.quand),
+    duree,
+  )
+const DUREE_FONDU = 0.15
+const mediane = (x: number[]) => [...x].sort((a, b) => a - b)[Math.floor(x.length / 2)]!
+/** Les quatre derniers écarts entre deux coups, s'ils sont réguliers à 5 % près ; sinon `null` : l'allure change encore. */
+function cadence(departs: number[]): number | null {
+  if (departs.length < 5) return null
+  const ecarts = departs.slice(-5).map((d, i, t) => (i ? d - t[i - 1]! : 0)).slice(1)
+  const m = mediane(ecarts)
+  return ecarts.every((e) => Math.abs(e - m) < m * 0.05) ? m : null
+}
+
 const nombreOscillos = (page: Page) => page.evaluate(() => (window as unknown as { ecoute: Ecoute }).ecoute.oscillos.length)
 const notesDepuis = (page: Page, depuis: number) =>
   page.evaluate((depuis) => (window as unknown as { ecoute: Ecoute }).ecoute.oscillos.slice(depuis).map((o) => o.frequency.value), depuis)
@@ -142,6 +241,9 @@ test('les sons enregistrés ne sont demandés qu’à l’ouverture de la vue en
   expect(regles).toContain("default-src 'self'")
   expect(regles).toContain("script-src 'self'")
   expect(regles).toContain("connect-src 'self' blob: data: https://api.anthropic.com")
+  // La règle entière, à l'identique : un hôte ajouté à la suite ne passe pas.
+  const sorties = (regles ?? '').split(';').map((r) => r.trim()).filter((r) => r.startsWith('connect-src'))
+  expect(sorties).toEqual(["connect-src 'self' blob: data: https://api.anthropic.com"])
   expect(regles).not.toMatch(/media-src|freesound|\*/)
   expect(erreurs).toEqual([])
 })
@@ -175,10 +277,19 @@ test('diesel : le moteur enregistré tourne et monte avec la vitesse, la corne e
       return lente > 0.8 && lente === avant
     }, { timeout: 20_000 })
     .toBe(true)
+  // Ce que la boucle joue vraiment, lu sur le nœud lui-même : la vitesse de lecture rejoint celle qui est visée.
+  const duree = (await dureeDecodee(page, 'diesel-ralenti.mp3')) - DUREE_FONDU
+  // L'allure bouge un peu avec les pentes : on compare à ce qui est visé au même moment.
+  const ecartAvecLaVisee = async () => Math.abs((await lectureReelle(page, duree)) - (await sondeSon(page))!.lecture)
+  await expect.poll(ecartAvecLaVisee, { timeout: 20_000 }).toBeLessThan(0.03)
   await page.getByRole('button', { name: 'Rouler vite' }).click()
   await expect.poll(async () => (await sondeSon(page))!.lecture, { timeout: 20_000 }).toBeGreaterThan(lente + 0.1)
+  await expect.poll(() => lectureReelle(page, duree), { timeout: 20_000 }).toBeGreaterThan(lente + 0.1)
+  await expect.poll(ecartAvecLaVisee, { timeout: 20_000 }).toBeLessThan(0.03)
   await expect.poll(() => niveauSonore(page), { timeout: 20_000 }).toBeGreaterThan(0.005)
 
+  // La corne peut arriver après le moteur : on l'attend avant d'appuyer.
+  await expect.poll(async () => (await sondeSon(page))!.fichiers.dieselCorne, { timeout: 30_000 }).toBe('pret')
   await page.getByRole('button', { name: 'Corne du train' }).click()
   expect((await sondeSon(page))!.avertisseur).toBe('fichier')
   // À l'arrêt le moteur se tait, une fois le carillon passé.
@@ -195,6 +306,8 @@ test('vapeur : le coup d’échappement enregistré bat tant que le train roule,
   await expect.poll(async () => (await sondeSon(page))?.fichiers.vapeurEchappement, { timeout: 30_000 }).toBe('pret')
   const depart = (await sondeSon(page))!.echappements
   await expect.poll(async () => (await sondeSon(page))!.echappements, { timeout: 20_000 }).toBeGreaterThan(depart + 5)
+  // Le sifflet peut arriver après le « tchou » : on l'attend avant d'appuyer.
+  await expect.poll(async () => (await sondeSon(page))!.fichiers.vapeurSifflet, { timeout: 30_000 }).toBe('pret')
   await page.getByRole('button', { name: 'Sifflet du train' }).click()
   expect((await sondeSon(page))!.avertisseur).toBe('fichier')
 
@@ -294,6 +407,18 @@ test('le carillon de gare : quatre notes à l’arrêt du train, qui ne sont pas
   // Les fondamentales, dans l'ordre : la, do dièse, si, mi.
   const fondamentales = notes.filter((f) => f < 700).map((f) => Math.round(midi(f)))
   expect(fondamentales).toEqual([69, 73, 71, 76])
+  // Le rythme réellement joué, relevé au départ de chaque note sur l'horloge du son : long, bref, bref, long.
+  const jouees = (await horairesDepuis(page, avant)).filter((n) => n.frequence < 700)
+  expect(jouees.map((n) => n.debut)).not.toContain(null)
+  const departs = jouees.map((n) => n.debut! - jouees[0]!.debut!)
+  departs.forEach((d, i) => expect(d, `départ de la note ${i + 1}`).toBeCloseTo(CARILLON[i]!.debut, 3))
+  const [premiere, deuxieme, troisieme] = [departs[1]! - departs[0]!, departs[2]! - departs[1]!, departs[3]! - departs[2]!]
+  expect(premiere).toBeGreaterThan(deuxieme * 1.5)
+  expect(Math.abs(troisieme - deuxieme)).toBeLessThan(0.02)
+  // La dernière résonne plus longtemps que toutes les autres ; quatre notes égales, ce serait un autre air.
+  const tenues = jouees.map((n) => n.fin! - n.debut!)
+  expect(tenues[3]!).toBeGreaterThan(Math.max(tenues[0]!, tenues[1]!, tenues[2]!) * 1.5)
+  expect(tenues[3]!).toBeGreaterThan(troisieme * 3)
 
   // Appuyer encore sur « Arrêt » ne le rejoue pas ; repartir puis s'arrêter, si.
   await page.getByRole('button', { name: 'Arrêter le train' }).click()
@@ -330,7 +455,7 @@ for (const fenetre of [{ nom: 'téléphone', width: 390, height: 844 }, { nom: '
     await expect(credits).toHaveCount(5)
     for (const [titre, auteur, numero] of [
       ['single steam train chuff', 'birdOfTheNorth', '623817'],
-      ['G48-08-Close Train Whistle.wav', 'craigsmith', '438776'],
+      ['steam-train-whistle.wav', 'gadzooks', '188240'],
       ['three_diesel_locomotives_idling_loop1.wav', 'themanitou', '146326'],
       ['Locomotive Horn (whistle)', 'kangaroovindaloo', '278176'],
       ['High Speed Train Breathing Noise Loop', 'qubodup', '750222'],
@@ -346,6 +471,8 @@ for (const fenetre of [{ nom: 'téléphone', width: 390, height: 844 }, { nom: '
     const section = page.locator('.sons')
     await expect(section).toContainText('carillon')
     await expect(section).not.toContainText(/TGV|inOui|Ouigo/i)
+    // Le sifflet copié d'effets de studio n'est plus servi ni crédité.
+    await expect(section).not.toContainText(/craigsmith|G48/)
 
     // Le dernier crédit se lit en entier : ni sous le menu, ni coupé à droite.
     const dernier = credits.last()
@@ -410,3 +537,134 @@ test('un fichier abîmé n’est pas gardé sur l’appareil', async ({ page }) 
   await enRelief(page)
   await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
 })
+
+test('les boucles de moteur jouées sont raccordées, et celle de la diesel fait un nombre entier de battements', async ({ page }) => {
+  await ecouter(page)
+  await ouvrir(page)
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
+  const jouees = await bouclesJouees(page, true)
+  expect(jouees).toHaveLength(2)
+  for (const fichier of ['diesel-ralenti.mp3', 'grande-vitesse-souffle.mp3']) {
+    const { echantillons, frequence } = await decoder(page, fichier)
+    const attendue = boucler(echantillons, frequence)
+    // Plus courte que le fichier, de la durée du fondu : ce n'est pas le fichier coupé franc qui tourne.
+    expect(attendue.length, fichier).toBeLessThanOrEqual(echantillons.length - Math.round(DUREE_FONDU * frequence))
+    const jouee = jouees.find((b) => b.longueur === attendue.length)
+    expect(jouee, `${fichier} : aucune boucle de ${attendue.length} échantillons parmi ${jouees.map((b) => b.longueur).join(', ')}`).toBeDefined()
+    const boucle = enNombres(jouee!.texte)
+    let ecart = 0
+    let saut = 0
+    for (let i = 0; i < boucle.length; i++) ecart = Math.max(ecart, Math.abs(boucle[i]! - attendue[i]!))
+    for (let i = 1; i < boucle.length; i++) saut = Math.max(saut, Math.abs(boucle[i]! - boucle[i - 1]!))
+    expect(ecart, fichier).toBeLessThan(1e-6)
+    // En repassant au début, pas de saut plus grand que ceux du son lui-même.
+    expect(Math.abs(boucle[0]! - boucle[boucle.length - 1]!), fichier).toBeLessThanOrEqual(saut)
+
+    // Un moteur qui bat doit boucler sur un nombre entier de battements, à 5 % d'un battement près.
+    const periode = periodeDuBattement(boucle, frequence)
+    if (fichier === 'diesel-ralenti.mp3') expect(periode, 'le ralenti de la diesel bat').not.toBeNull()
+    if (periode === null) continue
+    const battements = boucle.length / frequence / periode
+    expect(Math.round(battements), fichier).toBeGreaterThanOrEqual(5)
+    expect(Math.abs(battements - Math.round(battements)), `${fichier} : ${battements.toFixed(3)} battements de ${periode.toFixed(4)} s`).toBeLessThan(0.05)
+  }
+})
+
+test('vapeur : les coups d’échappement joués se rapprochent quand le train va vite', async ({ page }) => {
+  await ecouter(page)
+  await ouvrir(page)
+  await choisir(page, 'Locomotive vapeur')
+  await expect.poll(async () => (await sondeSon(page))?.fichiers.vapeurEchappement, { timeout: 30_000 }).toBe('pret')
+  const duree = await dureeDecodee(page, 'vapeur-echappement.mp3')
+  await rouleBien(page)
+  // L'écart entre deux coups, lu sur l'horloge du son : on attend que l'allure « doucement » soit prise.
+  let lent: number | null = null
+  await expect.poll(async () => (lent = cadence(await departsDe(page, duree))), { timeout: 30_000 }).not.toBeNull()
+  expect(lent!).toBeGreaterThan(0.15)
+  expect(lent!).toBeLessThan(1)
+  await page.getByRole('button', { name: 'Rouler vite' }).click()
+  await expect
+    .poll(async () => {
+      const vite = cadence(await departsDe(page, duree))
+      return vite !== null && vite < lent! * 0.8 && vite > 0.15
+    }, { timeout: 30_000 })
+    .toBe(true)
+})
+
+test('tant que la corne enregistrée n’est pas arrivée, c’est la corne calculée qui sonne', async ({ page }) => {
+  await ecouter(page)
+  let lacher = () => {}
+  const retenue = new Promise<void>((resolve) => (lacher = resolve))
+  await page.route('**/sons/diesel-corne.mp3', async (route) => {
+    await retenue
+    await route.continue()
+  })
+  await ouvrir(page)
+  await choisir(page, 'Locomotive diesel')
+  // Le moteur est là, la corne pas encore.
+  await expect.poll(async () => (await sondeSon(page))?.moteur, { timeout: 30_000 }).toBe('fichier')
+  expect((await sondeSon(page))!.fichiers.dieselCorne).toBe('attente')
+  await page.getByRole('button', { name: 'Corne du train' }).click()
+  expect((await sondeSon(page))!.avertisseur).toBe('synthese')
+  lacher()
+  await expect.poll(async () => (await sondeSon(page))!.fichiers.dieselCorne, { timeout: 30_000 }).toBe('pret')
+  await page.getByRole('button', { name: 'Corne du train' }).click()
+  expect((await sondeSon(page))!.avertisseur).toBe('fichier')
+})
+
+test('un fichier abîmé déjà rangé sur l’appareil en est retiré, et la visite suivante retrouve le vrai son', async ({ page }) => {
+  const rangees = () =>
+    page.evaluate(async () => (await (await caches.open('sons-du-train')).keys()).map((r) => new URL(r.url).pathname.split('/').pop()!).sort())
+  await jusquAuCircuit(page)
+  await page.evaluate(async () => {
+    const rangement = await caches.open('sons-du-train')
+    await rangement.put(new URL('sons/diesel-corne.mp3', document.baseURI).href, new Response('ceci n’est pas un son', { headers: { 'content-type': 'audio/mpeg' } }))
+  })
+  expect(await rangees()).toEqual(['diesel-corne.mp3'])
+  await enRelief(page)
+  await expect.poll(async () => (await sondeSon(page))?.fichiers.dieselCorne, { timeout: 30_000 }).toBe('echec')
+  // Les autres sont arrivés et rangés ; le fichier abîmé, lui, n'est plus sur l'appareil.
+  await expect.poll(rangees, { timeout: 30_000 }).toEqual(FICHIERS.filter((f) => f !== 'diesel-corne.mp3'))
+  await page.reload()
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
+  await enRelief(page)
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
+  await expect.poll(rangees, { timeout: 30_000 }).toEqual(FICHIERS)
+})
+
+for (const fenetre of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+  test(`Réglages à ${fenetre.width} px : aucune ligne des crédits ne commence par une virgule ou un point`, async ({ page }) => {
+    await page.setViewportSize(fenetre)
+    await page.goto('/')
+    await page.getByRole('navigation').getByRole('button', { name: 'Réglages' }).click()
+    await expect(page.getByRole('list', { name: 'Enregistrements utilisés' }).getByRole('listitem')).toHaveCount(5)
+    await page.evaluate(() => document.fonts.ready)
+    // Chaque virgule ou point qui suit un mot doit rester sur la ligne de ce mot.
+    const orphelines = await page.locator('.sons').evaluate((section) => {
+      const trouvees: string[] = []
+      const marcheur = document.createTreeWalker(section, NodeFilter.SHOW_TEXT)
+      const lettres: { noeud: Text; rang: number }[] = []
+      for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) for (let i = 0; i < (n as Text).data.length; i++) lettres.push({ noeud: n as Text, rang: i })
+      const boite = (l: { noeud: Text; rang: number }) => {
+        const plage = document.createRange()
+        plage.setStart(l.noeud, l.rang)
+        plage.setEnd(l.noeud, l.rang + 1)
+        return plage.getBoundingClientRect()
+      }
+      for (let i = 1; i < lettres.length; i++) {
+        const l = lettres[i]!
+        const signe = l.noeud.data[l.rang]!
+        const avant = lettres[i - 1]!
+        if (!/[,.]/.test(signe) || /\s/.test(avant.noeud.data[avant.rang]!)) continue
+        // Même bloc de texte seulement : un point peut ouvrir un paragraphe, pas une ligne au milieu d'une phrase.
+        if (avant.noeud.parentElement!.closest('li, p') !== l.noeud.parentElement!.closest('li, p')) continue
+        const [ici, la] = [boite(l), boite(avant)]
+        if (ici.width > 0 && la.width > 0 && ici.top >= la.bottom - 1) trouvees.push(`« ${signe}${l.noeud.data.slice(l.rang + 1, l.rang + 14)} »`)
+      }
+      return trouvees
+    })
+    expect(orphelines).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  })
+}
