@@ -209,9 +209,9 @@ export function Inventaire() {
         })}
       </ul>
       <p className="note">
-        En relief, le train qui roule est fait de ces véhicules{'\u00a0'}: une locomotive devant, puis les wagons, puis les voitures. Il s’arrête à sept
-        véhicules, et à moins sur une voie très courte, pour ne jamais rattraper sa propre queue. Tant que rien n’est compté ici, il garde sa
-        locomotive et ses deux véhicules habituels.
+        {typo(
+          'En relief, ce compte dit combien de véhicules suivent la locomotive, et le train choisi dit à quoi ils ressemblent. Le train s’arrête à sept véhicules, et à moins sur une voie très courte, pour ne jamais rattraper sa propre queue. Le tram-train, le train à grande vitesse et l’autorail ne se défont pas : ils gardent leurs véhicules à eux. Tant que rien n’est compté ici, chaque train reste comme il est dessiné.',
+        )}
       </p>
 
       <div className="actions">

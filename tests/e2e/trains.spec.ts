@@ -290,6 +290,8 @@ test.describe('le train en relief', () => {
     await plus(page, 'Locomotive').click()
     await nombre(page, 'Wagon de marchandises').fill('3')
     await nombre(page, 'Voiture de voyageurs').fill('1')
+    // L'écran où l'on compte annonce la règle, deux-points tenu à son mot.
+    await expect(page.locator('.note', { hasText: 'combien de véhicules suivent la locomotive' })).toContainText('ne se défont pas\u00a0: ils gardent leurs véhicules à eux')
     await enRelief(page, 'Le huit')
     const choisir = async (train: string) => {
       await page.getByRole('button', { name: 'Changer de locomotive' }).click()

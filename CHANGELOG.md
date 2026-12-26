@@ -351,6 +351,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
     les rails posés.
   - Tant que rien n'est compté, chacun des huit trains reste comme il est
     dessiné.
+  - « Mes rails » l'explique sous les trois compteurs.
 
 #### Préparations
 
