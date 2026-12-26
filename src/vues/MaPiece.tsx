@@ -1,18 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import {
-  ajouterMeuble, dimensionValide, GENRES_MEUBLE, MEUBLE_MIN, MEUBLES_MAX, NOMS_MEUBLE, PIECE_MAX, PIECE_MIN,
-  redimensionner, reglerMeuble, retirerMeuble, type Meuble, type Piece,
+  ajouterMeuble, dimensionValide, GENRES_MEUBLE, lireCm, MEUBLE_MIN, MEUBLES_MAX, NOMS_MEUBLE, nomMeuble, PIECE_MAX, PIECE_MIN,
+  recouvreUnAutre, redimensionner, reglerMeuble, retirerMeuble, TAILLES_MEUBLE, tournerMeuble, type Meuble, type Piece,
 } from '../domaine/piece'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { PictoMeuble } from './PictoMeuble'
 import { cadrage, cmEntier, DessinMeuble, Sol, taille } from './PlanPiece'
-
-/** Texte tapé en centimètres → millimètres, ou `null` si ce n'est pas (encore) une mesure. */
-function lire(texte: string): number | null {
-  const v = Number(texte.replace(',', '.'))
-  return texte.trim() !== '' && Number.isFinite(v) ? Math.round(v * 10) : null
-}
 
 function ecrire(mm: number): string {
   return String(Math.round(mm) / 10).replace('.', ',')
@@ -21,18 +15,22 @@ function ecrire(mm: number): string {
 /**
  * Champ en centimètres. Il garde le texte tel qu'il est tapé : un chiffre isolé
  * (« 2 » avant « 200 ») n'est pas encore une mesure, il ne doit pas être effacé.
- * Seule une valeur entre `min` et `max` est retenue.
+ * Seule une valeur entre `min` et `max` est retenue. Tant que le texte n'en est
+ * pas une, la mesure revient à ce qu'elle était avant la saisie : le début d'un
+ * nombre trop grand (« 4 » de « 41 ») n'est jamais pris pour la mesure voulue.
  */
 function ChampCm({ nom, valeur, min, max, definir }: { nom: string; valeur: number; min: number; max: number; definir: (mm: number) => void }) {
   const id = useId()
   const [texte, setTexte] = useState(ecrire(valeur))
   const [suivie, setSuivie] = useState(valeur)
-  // La valeur a changé ailleurs (glissé sur le plan, flèches) : le champ la reprend.
+  const [actif, setActif] = useState(false)
+  const avant = useRef(valeur)
+  // La valeur a changé ailleurs (glissé sur le plan, flèches) : le champ la reprend, sauf pendant qu'on y tape.
   if (valeur !== suivie) {
     setSuivie(valeur)
-    if (lire(texte) !== valeur) setTexte(ecrire(valeur))
+    if (!actif && lireCm(texte) !== valeur) setTexte(ecrire(valeur))
   }
-  const lu = lire(texte)
+  const lu = lireCm(texte)
   const faux = lu === null || lu < min || lu > max
   return (
     <div className="champ-cm">
@@ -45,17 +43,22 @@ function ChampCm({ nom, valeur, min, max, definir }: { nom: string; valeur: numb
           value={texte}
           aria-invalid={faux || undefined}
           aria-describedby={faux ? `${id}-aide` : undefined}
+          onFocus={() => {
+            avant.current = valeur
+            setActif(true)
+          }}
+          onBlur={() => setActif(false)}
           onChange={(e) => {
             setTexte(e.target.value)
-            const v = lire(e.target.value)
-            if (v !== null && v >= min && v <= max) definir(v)
+            const v = lireCm(e.target.value)
+            definir(v !== null && v >= min && v <= max ? v : avant.current)
           }}
         />
         cm
       </span>
       {faux && (
         <small id={`${id}-aide`} role="status">
-          Entre {ecrire(min)} et {ecrire(max)} cm.
+          {nom} : entre {ecrire(min)} et {ecrire(max)} cm. En attendant, {ecrire(valeur)} cm.
         </small>
       )}
     </div>
@@ -116,7 +119,7 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
             role="button"
             tabIndex={0}
             aria-pressed={choisi === m.id}
-            aria-label={`${NOMS_MEUBLE[m.genre]}, ${taille(m.largeur, m.profondeur)}. Glissez-le, ou déplacez-le avec les flèches.`}
+            aria-label={`${nomMeuble(piece, m)}, ${taille(m.largeur, m.profondeur)}, à ${cmEntier(m.x)} cm du mur de gauche et ${cmEntier(m.y)} cm du mur du haut. Glissez-le, ou déplacez-le avec les flèches.`}
             data-meuble={m.id}
             data-x={m.x}
             data-y={m.y}
@@ -146,6 +149,22 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
           >
             <rect x={m.x + m.largeur / 2 - l / 2} y={m.y + m.profondeur / 2 - p / 2} width={l} height={p} fill="transparent" />
             <DessinMeuble meuble={m} choisi={choisi === m.id} />
+            {/* Au clavier, un anneau blanc et bleu autour du meuble, en plus de son contour. */}
+            {([['#ffffff', 9], ['#2a5fb0', 4]] as const).map(([couleur, trait]) => (
+              <rect
+                key={couleur}
+                className="anneau"
+                x={m.x - 7 / pxParMm}
+                y={m.y - 7 / pxParMm}
+                width={m.largeur + 14 / pxParMm}
+                height={m.profondeur + 14 / pxParMm}
+                rx={6 / pxParMm}
+                fill="none"
+                stroke={couleur}
+                strokeWidth={trait}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
           </g>
         )
       })}
@@ -155,53 +174,112 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
 
 function ReglageMeuble({ piece, meuble, definir }: { piece: Piece; meuble: Meuble; definir: (p: Piece) => void }) {
   const regler = (r: Parameters<typeof reglerMeuble>[2]) => definir(reglerMeuble(piece, meuble.id, r))
-  const nom = NOMS_MEUBLE[meuble.genre]
   return (
     <fieldset className="espace reglage-meuble">
       <legend>
-        <PictoMeuble genre={meuble.genre} /> {nom}
+        <PictoMeuble genre={meuble.genre} /> Mesures : {nomMeuble(piece, meuble)}
       </legend>
       <ChampCm nom="Largeur du meuble" valeur={meuble.largeur} min={MEUBLE_MIN} max={piece.largeur} definir={(largeur) => regler({ largeur })} />
       <ChampCm nom="Longueur du meuble" valeur={meuble.profondeur} min={MEUBLE_MIN} max={piece.profondeur} definir={(profondeur) => regler({ profondeur })} />
       <ChampCm nom="Distance au mur de gauche" valeur={meuble.x} min={0} max={piece.largeur - meuble.largeur} definir={(x) => regler({ x })} />
       <ChampCm nom="Distance au mur du haut" valeur={meuble.y} min={0} max={piece.profondeur - meuble.profondeur} definir={(y) => regler({ y })} />
-      <div className="actions">
-        <button type="button" className="bouton" onClick={() => regler({ largeur: meuble.profondeur, profondeur: meuble.largeur })}>
-          Tourner
-        </button>
-        <button type="button" className="bouton" onClick={() => definir(retirerMeuble(piece, meuble.id))}>
-          Retirer ce meuble
-        </button>
-      </div>
     </fieldset>
   )
 }
 
+type Cle = 'largeur' | 'profondeur'
+
 /** Écran « Ma pièce » : ses dimensions, puis les meubles posés dessus. */
 export function MaPiece({ fermer }: { fermer: () => void }) {
-  const { piece, definirPiece } = useMagasin()
+  const { piece, pieceAvant, definirPiece, remettrePiece } = useMagasin()
   const [texte, setTexte] = useState({
     largeur: piece ? ecrire(piece.largeur) : '',
     profondeur: piece ? ecrire(piece.profondeur) : '',
   })
   const [choisi, setChoisi] = useState<string | null>(null)
+  // Ce qui vient de se passer, dit à voix haute par un lecteur d'écran ; et la pièce d'avant le dernier retrait.
+  const [annonce, setAnnonce] = useState('')
+  const [avantRetrait, setAvantRetrait] = useState<Piece | null>(null)
   const id = useId()
+  const titre = useRef<HTMLHeadingElement>(null)
+  const cadre = useRef<HTMLDivElement>(null)
+  const rattrapage = useRef<HTMLButtonElement>(null)
+  // Les meubles tels qu'on les a posés : une pièce rétrécie le temps d'une frappe ne les rabote pas pour de bon.
+  const voulus = useRef<Meuble[]>(piece?.meubles ?? [])
+  // La taille de la pièce au moment où l'on entre dans un champ : c'est elle qui reste tant que la saisie n'est pas une mesure.
+  const avantSaisie = useRef<{ largeur: number; profondeur: number } | null>(null)
   useEffect(() => {
     window.scrollTo(0, 0)
+    titre.current?.focus({ preventScroll: true })
   }, [])
+  // Après un retrait ou un effacement, le clavier arrive sur le bouton qui le rattrape.
+  const aRattraper = avantRetrait !== null || (!piece && pieceAvant !== null)
+  useEffect(() => {
+    if (aRattraper) rattrapage.current?.focus()
+  }, [aRattraper])
 
-  const changer = (cle: 'largeur' | 'profondeur', valeur: string) => {
+  /** Un geste sur les meubles : il devient ce qu'on veut, et le retrait d'avant ne se rattrape plus. */
+  const meubler = (suite: Piece, dit = '') => {
+    voulus.current = suite.meubles
+    definirPiece(suite)
+    setAnnonce(dit)
+    setAvantRetrait(null)
+  }
+
+  const changer = (cle: Cle, valeur: string) => {
     const suite = { ...texte, [cle]: valeur }
     setTexte(suite)
-    const largeur = lire(suite.largeur)
-    const profondeur = lire(suite.profondeur)
-    if (!dimensionValide(largeur) || !dimensionValide(profondeur)) return
-    definirPiece(piece ? redimensionner(piece, largeur, profondeur) : { largeur, profondeur, meubles: [] })
+    const largeur = lireCm(suite.largeur)
+    const profondeur = lireCm(suite.profondeur)
+    const cible = dimensionValide(largeur) && dimensionValide(profondeur) ? { largeur, profondeur } : avantSaisie.current
+    if (!cible) {
+      // Avant la saisie il n'y avait pas de pièce : tant que les deux mesures n'y sont pas, il n'y en a pas.
+      if (piece && piece.meubles.length === 0) definirPiece(null, false)
+      return
+    }
+    definirPiece(redimensionner({ largeur: cible.largeur, profondeur: cible.profondeur, meubles: voulus.current }, cible.largeur, cible.profondeur))
   }
-  const incomplet = !dimensionValide(lire(texte.largeur)) || !dimensionValide(lire(texte.profondeur))
+  const mesure = (cle: Cle) => lireCm(texte[cle])
+  const fausse = (cle: Cle) => !dimensionValide(mesure(cle))
+  const incomplet = fausse('largeur') || fausse('profondeur')
   const vide = texte.largeur.trim() === '' && texte.profondeur.trim() === ''
   const meuble = piece?.meubles.find((m) => m.id === choisi) ?? null
   const plein = (piece?.meubles.length ?? 0) >= MEUBLES_MAX
+  const decrire = (p: Piece, m: Meuble) => `${nomMeuble(p, m)}, ${taille(m.largeur, m.profondeur)}`
+
+  const ajouter = (genre: Meuble['genre']) => {
+    if (!piece) return
+    const suite = ajouterMeuble(piece, genre)
+    const m = suite.meubles[suite.meubles.length - 1]
+    if (!m || suite === piece) return
+    const voulu = TAILLES_MEUBLE[genre]
+    const reduit = m.largeur < voulu.largeur || m.profondeur < voulu.profondeur
+    meubler(
+      suite,
+      `Ajouté : ${decrire(suite, m)}.${reduit ? ' Réduit pour tenir dans la pièce.' : ''}${recouvreUnAutre(suite, m.id) ? ' Il recouvre un autre meuble : faites-le glisser.' : ''}`,
+    )
+    setChoisi(m.id)
+    // Le meuble vient d'arriver sur le plan : on le montre.
+    cadre.current?.scrollIntoView({ block: 'nearest' })
+  }
+  const tourner = (m: Meuble) => {
+    if (!piece) return
+    const suite = tournerMeuble(piece, m.id)
+    if (!suite) return setAnnonce(`Pas la place de tourner : ${decrire(piece, m)}. Rien n’a changé.`)
+    meubler(suite, `Tourné : ${decrire(suite, suite.meubles.find((x) => x.id === m.id)!)}.`)
+  }
+  const retirer = (m: Meuble) => {
+    if (!piece) return
+    meubler(retirerMeuble(piece, m.id), `Retiré : ${nomMeuble(piece, m)}.`)
+    setAvantRetrait(piece)
+    setChoisi(null)
+  }
+  const remettreMeuble = () => {
+    if (!avantRetrait || !piece) return
+    // La pièce a pu changer de taille depuis : on y remet les meubles d'avant, pas la taille d'avant.
+    meubler(redimensionner(avantRetrait, piece.largeur, piece.profondeur), 'Le meuble est remis.')
+    titre.current?.focus({ preventScroll: true })
+  }
 
   return (
     <section className="page ma-piece">
@@ -209,21 +287,35 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
         <Icone nom="retour" />
         Retour aux idées
       </button>
-      <h1>Ma pièce</h1>
+      <h1 ref={titre} tabIndex={-1}>
+        Ma pièce
+      </h1>
       <p className="chapo">Dessinez la pièce et ce qui gêne : les circuits proposés y tiendront.</p>
 
-      <fieldset className="espace">
+      <fieldset className="espace taille-piece">
         <legend>Taille de la pièce</legend>
-        {(['largeur', 'profondeur'] as const).map((cle) => (
-          <div key={cle} className="mesure">
-            <label htmlFor={`${id}-${cle}`}>{cle === 'largeur' ? 'Largeur' : 'Longueur'}</label>
-            <input id={`${id}-${cle}`} type="text" inputMode="decimal" value={texte[cle]} onChange={(e) => changer(cle, e.target.value)} />
-            <span>cm</span>
-          </div>
-        ))}
+        {(['largeur', 'profondeur'] as const).map((cle) => {
+          const signale = fausse(cle) && (texte[cle].trim() !== '' || piece !== null)
+          return (
+            <div key={cle} className="mesure">
+              <label htmlFor={`${id}-${cle}`}>{cle === 'largeur' ? 'Largeur' : 'Longueur'}</label>
+              <input
+                id={`${id}-${cle}`}
+                type="text"
+                inputMode="decimal"
+                value={texte[cle]}
+                aria-invalid={signale || undefined}
+                aria-describedby={signale ? `${id}-aide` : undefined}
+                onFocus={() => (avantSaisie.current = piece ? { largeur: piece.largeur, profondeur: piece.profondeur } : null)}
+                onChange={(e) => changer(cle, e.target.value)}
+              />
+              <span>cm</span>
+            </div>
+          )
+        })}
         {incomplet && !(vide && !piece) && (
-          <p className="note" role="status">
-            Indiquez les deux mesures, entre {PIECE_MIN / 10} cm et {PIECE_MAX / 1000} m.{' '}
+          <p className="note" role="status" id={`${id}-aide`}>
+            Indiquez les deux mesures, entre {PIECE_MIN / 10} et {PIECE_MAX / 10} cm.{' '}
             {piece ? `En attendant, la pièce reste à ${taille(piece.largeur, piece.profondeur)}.` : 'En attendant, les circuits ne sont pas limités.'}
           </p>
         )}
@@ -231,26 +323,39 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
 
       {piece && (
         <>
-          <div className="cadre-piece">
-            <PlanMeubles piece={piece} choisi={choisi} choisir={setChoisi} definir={definirPiece} />
+          <div className="cadre-piece" ref={cadre}>
+            <PlanMeubles piece={piece} choisi={choisi} choisir={setChoisi} definir={(p) => meubler(p)} />
           </div>
-          <p className="note">Un carreau = 50 cm. Faites glisser un meuble pour le déplacer.</p>
+          <p className="note">Un carreau fait 50 cm. Faites glisser un meuble, ou choisissez-le et déplacez-le avec les flèches du clavier.</p>
+
+          <div className="suivi">
+            <p role="status">{annonce}</p>
+            {avantRetrait && (
+              <button type="button" className="bouton" ref={rattrapage} onClick={remettreMeuble}>
+                Remettre le meuble
+              </button>
+            )}
+          </div>
+
+          {meuble && (
+            <div className="meuble-choisi" role="group" aria-label={`Meuble choisi : ${decrire(piece, meuble)}`}>
+              <p>
+                <PictoMeuble genre={meuble.genre} />
+                <strong>{decrire(piece, meuble)}</strong>
+              </p>
+              <button type="button" className="bouton" onClick={() => tourner(meuble)}>
+                Tourner
+              </button>
+              <button type="button" className="bouton" onClick={() => retirer(meuble)}>
+                Retirer ce meuble
+              </button>
+            </div>
+          )}
 
           <h2 id={`${id}-ajout`}>Ajouter un meuble</h2>
           <div className="ajout-meuble" role="group" aria-labelledby={`${id}-ajout`}>
             {GENRES_MEUBLE.map((g) => (
-              <button
-                key={g}
-                type="button"
-                className="bouton"
-                disabled={plein}
-                aria-label={`Ajouter : ${NOMS_MEUBLE[g]}`}
-                onClick={() => {
-                  const suite = ajouterMeuble(piece, g)
-                  definirPiece(suite)
-                  setChoisi(suite.meubles[suite.meubles.length - 1]?.id ?? null)
-                }}
-              >
+              <button key={g} type="button" className="bouton" disabled={plein} aria-label={`Ajouter : ${NOMS_MEUBLE[g]}`} onClick={() => ajouter(g)}>
                 <PictoMeuble genre={g} />
                 {NOMS_MEUBLE[g]}
               </button>
@@ -265,34 +370,58 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
                 <li key={m.id}>
                   <button type="button" className="bouton" aria-pressed={choisi === m.id} onClick={() => setChoisi(m.id)}>
                     <PictoMeuble genre={m.genre} />
-                    {NOMS_MEUBLE[m.genre]}, {cmEntier(m.largeur)} × {cmEntier(m.profondeur)}
+                    {decrire(piece, m)}
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          {meuble && <ReglageMeuble key={meuble.id} piece={piece} meuble={meuble} definir={definirPiece} />}
+          {meuble && <ReglageMeuble key={meuble.id} piece={piece} meuble={meuble} definir={(p) => meubler(p)} />}
         </>
       )}
 
-      <div className="actions">
-        <button type="button" className="bouton principal" onClick={fermer}>
+      {!piece && pieceAvant && (
+        <div className="suivi">
+          <p role="status">La pièce est effacée.</p>
+          <button
+            type="button"
+            className="bouton"
+            ref={rattrapage}
+            onClick={() => {
+              voulus.current = pieceAvant.meubles
+              setTexte({ largeur: ecrire(pieceAvant.largeur), profondeur: ecrire(pieceAvant.profondeur) })
+              remettrePiece()
+              titre.current?.focus({ preventScroll: true })
+            }}
+          >
+            Remettre la pièce
+          </button>
+        </div>
+      )}
+
+      <div className="actions barre-bas">
+        <button type="button" className={piece ? 'bouton principal' : 'bouton'} onClick={fermer}>
           Voir les circuits
         </button>
-        {piece && (
+      </div>
+      {piece && (
+        <div className="actions a-part">
           <button
             type="button"
             className="bouton discret"
             onClick={() => {
               definirPiece(null)
+              voulus.current = []
               setTexte({ largeur: '', profondeur: '' })
               setChoisi(null)
+              setAnnonce('')
+              setAvantRetrait(null)
             }}
           >
             Effacer la pièce
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   )
 }

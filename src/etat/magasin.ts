@@ -18,6 +18,9 @@ interface Etat extends Donnees {
   /** La caisse telle qu'elle était avant le dernier ajout de coffret ou le dernier vidage. */
   avant: Inventaire | null
   annuler: () => void
+  /** La pièce telle qu'elle était juste avant d'être effacée. */
+  pieceAvant: Piece | null
+  remettrePiece: () => void
   aller: (o: Onglet) => void
   ouvrir: (c: Circuit | null) => void
   regler: (id: string, quantite: number) => void
@@ -26,7 +29,8 @@ interface Etat extends Donnees {
   remplacerInventaire: (contenu: Inventaire) => void
   viderInventaire: () => void
   definirCotes: (c: Cotes) => void
-  definirPiece: (p: Piece | null) => void
+  /** `rattrapable` faux : la pièce disparaît sans proposer de la remettre (saisie en cours d'une pièce neuve). */
+  definirPiece: (p: Piece | null, rattrapable?: boolean) => void
   basculerFavori: (c: Circuit) => void
   definirPropositions: (p: Proposition[] | null, graine: number) => void
 }
@@ -81,7 +85,10 @@ export const useMagasin = create<Etat>()(
         }),
       viderInventaire: () => set((s) => ({ inventaire: {}, propositions: null, avant: s.inventaire })),
       definirCotes: (cotes) => set({ cotes, propositions: null }),
-      definirPiece: (piece) => set({ piece, propositions: null }),
+      pieceAvant: null,
+      // Effacer la pièce se rattrape : on garde celle d'avant jusqu'à ce qu'une autre soit dessinée.
+      definirPiece: (piece, rattrapable = true) => set((s) => ({ piece, propositions: null, pieceAvant: piece ? null : rattrapable ? (s.piece ?? s.pieceAvant) : s.pieceAvant })),
+      remettrePiece: () => set((s) => (s.pieceAvant ? { piece: s.pieceAvant, pieceAvant: null, propositions: null } : {})),
       basculerFavori: (c) =>
         set((s) => ({
           favoris: s.favoris.some((f) => f.circuit.id === c.id)

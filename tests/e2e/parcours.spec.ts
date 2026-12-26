@@ -212,6 +212,9 @@ test('la taille de la pièce se tape chiffre par chiffre et limite les circuits'
   await expect(page.locator('.idee').nth(2)).toBeVisible()
   await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
   const largeur = page.getByLabel('Largeur', { exact: true })
+  // Rien n'est encore tapé : on ne réclame rien.
+  await expect(page.getByRole('heading', { level: 1, name: 'Ma pièce' })).toBeVisible()
+  await expect(page.getByText('Indiquez les deux mesures')).toHaveCount(0)
   await largeur.pressSequentially('70')
   await expect(largeur).toHaveValue('70')
   await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
@@ -226,6 +229,11 @@ test('la taille de la pièce se tape chiffre par chiffre et limite les circuits'
   }
   await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
   await page.getByLabel('Largeur', { exact: true }).fill('20')
+  await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+  await expect(page.getByText('la pièce reste à 70 × 70 cm')).toBeVisible()
+  // Plus de 20 m : ce n'est pas une pièce, et le début du nombre (200 cm) n'est pas retenu à sa place.
+  await page.getByLabel('Largeur', { exact: true }).fill('')
+  await page.getByLabel('Largeur', { exact: true }).pressSequentially('2001')
   await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
   await expect(page.getByText('la pièce reste à 70 × 70 cm')).toBeVisible()
 })

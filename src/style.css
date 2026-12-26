@@ -18,7 +18,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-padding-bottom: 8rem; scroll-padding-top: 1rem; }
+html { scroll-padding-bottom: 11rem; scroll-padding-top: 1rem; }
 body { margin: 0; }
 h1, h2, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
@@ -201,7 +201,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   .train, .actions, .modes, .retour, .partage, .scene { display: none !important; }
   main { padding: 0; }
   .tapis { height: 14cm; break-inside: avoid; }
-  .pose .plan-piece { max-height: 9cm !important; }
+  .pose .plan-piece { max-height: 7cm !important; }
   .tapis, .picto, .pastille { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
@@ -300,12 +300,36 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .plan-piece.editable .meuble { cursor: grab; outline: none; }
 .plan-piece.editable .meuble, .plan-piece.editable .meuble * { touch-action: none; }
 .plan-piece.editable .meuble:active { cursor: grabbing; }
-.plan-piece.editable .meuble:focus-visible .contour { stroke: var(--bleu); stroke-width: 7px; }
-.ajout-meuble, .meubles { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.plan-piece.editable .meuble .anneau { display: none; }
+.plan-piece.editable .meuble:focus-visible .anneau { display: inline; }
+.ajout-meuble, .meubles { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+/* Les boutons qu'un enfant touche : 60 px de haut, 12 px d'écart. */
+.ajout-meuble .bouton, .meuble-choisi .bouton { min-height: 3.4rem; }
+.meuble-choisi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; background: #fdf1cf; border: 2px solid var(--jaune); border-radius: 0.9rem; padding: 0.6rem 0.8rem; }
+.meuble-choisi p { flex: 1 1 100%; display: flex; align-items: center; gap: 0.4rem; }
+.suivi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.suivi p:empty { display: none; }
+.suivi p { font-weight: 600; }
 .meubles .bouton[aria-pressed='true'] { background: var(--jaune); border-color: var(--encre); color: var(--encre); }
-.reglage-meuble { align-items: flex-start; }
+.espace.reglage-meuble { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1.25rem; align-items: start; }
+.reglage-meuble input { width: 100%; max-width: 7rem; }
+.espace.taille-piece { display: grid; grid-template-columns: max-content max-content 1fr; gap: 0.75rem 0.5rem; align-items: center; }
+.espace.taille-piece .mesure { display: contents; }
+.taille-piece label { font-weight: 600; }
+.taille-piece .note { grid-column: 1 / -1; }
+.taille-piece input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
+/* « Voir les circuits » reste à portée de main, au-dessus du menu, aussi longue que soit la page. */
+.barre-bas { position: sticky; bottom: 5.6rem; z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: color-mix(in srgb, var(--page) 92%, transparent); }
+.actions.a-part { margin-top: 1.5rem; }
+/* La recherche en cours : un train qui va et vient. */
+.attente { display: grid; gap: 0.3rem; overflow: hidden; }
+.va-et-vient { display: block; color: var(--rouge); font-size: 1.8rem; height: 2.7rem; width: 2.7rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .va-et-vient { animation: va-et-vient 1.6s ease-in-out infinite alternate; }
+  @keyframes va-et-vient { from { transform: translateX(0); } to { transform: translateX(min(60vw, 20rem)); } }
+}
+.rien { display: grid; gap: 0.2rem; }
 .reglage-meuble legend { display: flex; align-items: center; gap: 0.4rem; }
-.reglage-meuble .actions { flex-basis: 100%; margin-top: 0; }
 .espace .mesure { display: flex; align-items: center; gap: 0.4rem; }
 .champ-cm { display: grid; gap: 0.1rem; }
 .champ-cm label { font-weight: 600; }
@@ -317,5 +341,9 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .pose .tourne { font-weight: 600; color: var(--encre); line-height: 1.2; }
 .avis .actions { margin-top: 0.6rem; }
 @media print {
-  .pose .cadre-piece { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* Le titre, la phrase et le plan de la pièce restent sur la même page. */
+  .pose { break-inside: avoid; }
+
+  .pose .cadre-piece { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .barre-bas { display: none; }
 }

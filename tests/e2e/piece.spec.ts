@@ -38,6 +38,29 @@ async function entreLesMurs(idee: Locator) {
   expect(voie.y + voie.height).toBeLessThanOrEqual(sol.y + sol.height + 0.5)
 }
 
+/** La pièce telle qu'elle est gardée sur l'appareil. */
+const gardee = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.piece)
+
+/** Vrai si la voie peinte sur ce plan passe sur un meuble peint (coins, bords et centre de chaque meuble). */
+const voieSurUnMeuble = (plan: Locator) =>
+  plan.evaluate((svg) => {
+    const voie = svg.querySelector<SVGPathElement>('[data-voie] path')!
+    const versVoie = voie.getCTM()!.inverse()
+    return [...svg.querySelectorAll<SVGRectElement>('[data-meuble] .contour')].some((meuble) => {
+      const b = meuble.getBBox()
+      const m = versVoie.multiply(meuble.getCTM()!)
+      for (let i = 0; i <= 8; i++) {
+        for (let j = 0; j <= 8; j++) {
+          const surLeBord = i === 0 || i === 8 || j === 0 || j === 8
+          if (!surLeBord && !(i === 4 && j === 4)) continue
+          const p = new DOMPoint(b.x + (b.width * i) / 8, b.y + (b.height * j) / 8).matrixTransform(m)
+          if (voie.isPointInStroke(p)) return true
+        }
+      }
+      return false
+    })
+  })
+
 const idees = (page: Page) => page.locator('.idee .resume').evaluateAll((l) => l.map((e) => e.querySelector('h2')!.textContent + ' ' + e.querySelector('p')!.textContent))
 
 test('Camille dessine son salon : les circuits proposés y tiennent, posés sur le plan', async ({ page }) => {
@@ -51,15 +74,23 @@ test('Camille dessine son salon : les circuits proposés y tiennent, posés sur 
   await expect(page.locator('.idee').nth(2)).toBeVisible()
   expect(await idees(page)).not.toEqual(avant)
   for (const idee of await page.locator('.idee').all()) await entreLesMurs(idee)
+  // La carte donne la place que prend le circuit une fois posé : jamais plus que la pièce.
+  for (const texte of await page.locator('.idee .mesures-idee').allTextContents()) {
+    const [, l, p] = texte.match(/(\d+)\s×\s(\d+)\scm une fois posé/)!.map(Number)
+    expect(l, texte).toBeLessThanOrEqual(120)
+    expect(p, texte).toBeLessThanOrEqual(150)
+  }
   // Un circuit plus large que la pièce n'y tient que tourné : la carte et la fiche le disent.
   const tournee = page.locator('.idee', { hasText: 'Tourné d’un quart de tour pour tenir.' }).first()
   await expect(tournee).toBeVisible()
-  const [l] = [...(await tournee.locator('.resume p').first().textContent())!.matchAll(/(\d+) cm/g)].map((m) => Number(m[1]))
-  expect(l).toBeGreaterThan(120)
+  const [, large, long] = (await tournee.locator('.mesures-idee').textContent())!.match(/(\d+)\s×\s(\d+)\scm/)!.map(Number)
   await expect(tournee.locator('.plan-piece')).toHaveAttribute('data-rotation', /^(90|270)$/)
   await tournee.locator('.apercu').click()
+  // Sur la fiche, le circuit couché est plus large que la pièce ; posé, il prend ce que la carte annonçait.
+  const [couche] = [...(await page.locator('.fiche .chapo').textContent())!.matchAll(/(\d+) cm/g)].map((m) => Number(m[1]))
+  expect(couche).toBeGreaterThan(120)
   await expect(page.getByRole('heading', { name: 'Dans votre pièce' })).toBeVisible()
-  await expect(page.getByText('Tourné d’un quart de tour pour tenir. Pièce de 120 × 150 cm.')).toBeVisible()
+  await expect(page.getByText(`Tourné d’un quart de tour pour tenir. Ainsi posé, il prend ${large} × ${long} cm. Pièce de 120 × 150 cm.`)).toBeVisible()
   await expect(page.locator('.pose .plan-piece [data-voie]')).toBeVisible()
   expect(erreurs).toEqual([])
 })
@@ -78,19 +109,32 @@ test('un meuble au milieu : on l’explique, puis les circuits le contournent', 
   await page.getByRole('button', { name: 'Voir les circuits' }).click()
   await expect(page.getByRole('status')).toContainText('Aucun circuit ne passe entre les meubles. Retirez ou déplacez un meuble.')
   await expect(page.locator('.idee')).toHaveCount(0)
+  // Un autre tirage n'y changerait rien : on ne le propose pas, et « Modifier ma pièce » n'est là qu'une fois.
+  await expect(page.getByRole('button', { name: 'D’autres idées' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Modifier ma pièce' })).toHaveCount(1)
 
   // La table devient un pouf de 40 cm au centre : des circuits reviennent, différents.
-  await page.getByRole('status').getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
   await page.getByRole('list', { name: 'Meubles posés' }).getByRole('button', { name: 'Table, 120 × 80' }).click()
   await taper(page, 'Largeur du meuble', '40')
   await taper(page, 'Longueur du meuble', '40')
   await taper(page, 'Distance au mur de gauche', '40')
   await taper(page, 'Distance au mur du haut', '55')
+  // Les quatre champs ont agi : le pouf est là où on l'a dit, à la taille dite.
+  const pouf = page.locator('.plan-piece.editable .meuble')
+  await expect(pouf).toHaveAttribute('data-x', '400')
+  await expect(pouf).toHaveAttribute('data-y', '550')
+  await expect(page.getByRole('list', { name: 'Meubles posés' }).getByRole('button', { name: 'Table, 40 × 40 cm' })).toBeVisible()
   await page.getByRole('button', { name: 'Voir les circuits' }).click()
   await expect(page.getByText('120 × 150 cm, 1 meuble')).toBeVisible()
   await expect(page.locator('.idee').first()).toBeVisible()
   expect(await idees(page)).not.toEqual(sansMeuble)
   await expect(page.locator('.idee .plan-piece [data-meuble="table"]').first()).toBeVisible()
+  // Sur chaque carte, la voie dessinée ne passe pas sur le pouf dessiné.
+  for (const idee of await page.locator('.idee').all()) {
+    await entreLesMurs(idee)
+    expect(await voieSurUnMeuble(idee.locator('.plan-piece'))).toBe(false)
+  }
 
   // Sans meuble ni pièce, on retrouve les circuits sans limite.
   await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
@@ -101,6 +145,8 @@ test('un meuble au milieu : on l’explique, puis les circuits le contournent', 
   await expect(page.getByLabel('Largeur', { exact: true })).toHaveValue('')
   await page.getByRole('button', { name: 'Voir les circuits' }).click()
   await expect(page.getByRole('button', { name: 'Dessiner ma pièce' })).toBeVisible()
+  await expect(page.locator('.idee').nth(2)).toBeVisible()
+  await expect(page.locator('.idee .plan-piece')).toHaveCount(0)
 })
 
 test('une pièce trop petite : on dit de l’agrandir ou de l’effacer', async ({ page }) => {
@@ -108,8 +154,12 @@ test('une pièce trop petite : on dit de l’agrandir ou de l’effacer', async 
   await dessiner(page, '35', '35')
   await page.getByRole('button', { name: 'Voir les circuits' }).click()
   await expect(page.getByRole('status')).toContainText('elle est trop petite. Agrandissez-la, ou effacez-la')
-  await page.getByRole('status').getByRole('button', { name: 'Effacer la pièce' }).click()
+  await page.getByRole('button', { name: 'Effacer la pièce' }).click()
   await expect(page.locator('.idee').nth(2)).toBeVisible()
+  // Effacée d'un seul appui, la pièce se rattrape d'un seul appui.
+  await page.getByRole('button', { name: 'Remettre la pièce effacée' }).click()
+  await expect(page.getByText('35 × 35 cm, sans meuble')).toBeVisible()
+  expect(await gardee(page)).toMatchObject({ largeur: 350, profondeur: 350 })
 })
 
 test('un meuble se fait glisser, se règle au clavier, et la pièce survit au rechargement', async ({ page }) => {
@@ -119,6 +169,9 @@ test('un meuble se fait glisser, se règle au clavier, et la pièce survit au re
   const meuble = page.locator('.plan-piece.editable .meuble')
   await expect(meuble).toHaveAttribute('data-x', '1250')
   await expect(meuble).toHaveAttribute('data-y', '1250')
+  // Le meuble ajouté est choisi d'office : ses mesures sont là sans avoir à le toucher.
+  await expect(page.getByLabel('Largeur du meuble')).toBeVisible()
+  await expect(meuble).toHaveAttribute('aria-pressed', 'true')
 
   // Glissé à la souris : 60 px vers la droite, 40 px vers le bas.
   await meuble.scrollIntoViewIfNeeded()
@@ -138,16 +191,38 @@ test('un meuble se fait glisser, se règle au clavier, et la pièce survit au re
   expect(Math.abs(apres.x - cadre.x - 60)).toBeLessThanOrEqual(2)
   // Les champs suivent le geste.
   await expect(page.getByLabel('Distance au mur de gauche')).toHaveValue(String(x / 10))
-  // Une fois le bouton relâché, la souris ne l'entraîne plus.
-  await page.mouse.move(depart.x + 200, depart.y + 200)
+  // Une fois le bouton relâché, la souris ne l'entraîne plus, même en restant dessus.
+  await page.mouse.move(depart.x + 65, depart.y + 45)
+  await page.mouse.move(depart.x + 70, depart.y + 50)
+  await expect(meuble).toHaveAttribute('data-x', String(x))
+  // Pendant le glissé, la souris peut sortir du meuble d'un bond : il la suit.
+  await page.mouse.move(depart.x + 60, depart.y + 40)
+  await page.mouse.down()
+  await page.mouse.move(depart.x - 90, depart.y + 40)
+  await expect.poll(async () => Number(await meuble.getAttribute('data-x'))).toBeLessThan(x - 100 / pxParMm)
+  await page.mouse.move(depart.x + 60, depart.y + 40)
+  await page.mouse.up()
   await expect(meuble).toHaveAttribute('data-x', String(x))
 
   // Sans glisser : les flèches du clavier, par pas de 5 cm, sans sortir de la pièce.
   await meuble.focus()
   await page.keyboard.press('ArrowRight')
   await expect(meuble).toHaveAttribute('data-x', String(x + 50))
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await expect(meuble).toHaveAttribute('data-x', String(x - 50))
+  // Avec Maj, centimètre par centimètre.
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect(meuble).toHaveAttribute('data-x', String(x - 40))
+  // Les flèches déplacent le meuble, pas la page.
+  const defilement = await page.evaluate(() => window.scrollY)
+  await page.keyboard.press('ArrowDown')
+  await expect(meuble).toHaveAttribute('data-y', String(y + 50))
+  expect(await page.evaluate(() => window.scrollY)).toBe(defilement)
   for (let i = 0; i < 80; i++) await page.keyboard.press('ArrowUp')
   await expect(meuble).toHaveAttribute('data-y', '0')
+  // Un lecteur d'écran entend où est le meuble.
+  await expect(meuble).toHaveAttribute('aria-label', new RegExp(`à ${(x - 40) / 10} cm du mur de gauche et 0 cm du mur du haut`))
 
   // Une mesure en cours de frappe n'est pas refusée ; hors bornes, elle est signalée sans rien casser.
   const largeur = page.getByLabel('Largeur du meuble')
@@ -155,6 +230,7 @@ test('un meuble se fait glisser, se règle au clavier, et la pièce survit au re
   await largeur.pressSequentially('5')
   await expect(largeur).toHaveValue('5')
   await expect(largeur).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.getByText('Largeur du meuble : entre 10 et 300 cm. En attendant, 50 cm.')).toBeVisible()
   await largeur.pressSequentially('0')
   await expect(largeur).toHaveValue('50')
   await largeur.pressSequentially('0')
@@ -184,6 +260,8 @@ test('l’ancienne « place libre au sol » est reprise comme une pièce sans me
   await page.getByRole('button', { name: 'Idées' }).click()
   await expect(page.getByText('120 × 150 cm, sans meuble')).toBeVisible()
   await expect(page.locator('.idee .plan-piece [data-voie]').first()).toBeVisible()
+  // La limite reprise agit : chaque circuit proposé tient entre ces murs.
+  for (const idee of await page.locator('.idee').all()) await entreLesMurs(idee)
   await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
   await expect(page.getByLabel('Largeur', { exact: true })).toHaveValue('120')
   await expect(page.getByLabel('Longueur', { exact: true })).toHaveValue('150')
@@ -218,4 +296,195 @@ test('au doigt : un petit meuble dans une grande pièce reste attrapable et se f
   expect(Math.abs(Number(await meuble.getAttribute('data-x')) - (x0 + 60 / pxParMm))).toBeLessThanOrEqual(20 / pxParMm)
   // Le geste déplace le meuble, pas la page.
   expect(await page.evaluate(() => window.scrollY)).toBe(defilement)
+})
+
+test('corriger la taille d’une pièce meublée, touche par touche, ne rabote pas les meubles', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '400', '300')
+  await page.getByRole('button', { name: 'Ajouter : Canapé' }).click()
+  const canape = page.locator('.plan-piece.editable .meuble')
+  await taper(page, 'Distance au mur de gauche', '150')
+  await expect(canape).toHaveAttribute('data-x', '1500')
+  const liste = page.getByRole('list', { name: 'Meubles posés' })
+  await expect(liste.getByRole('button', { name: 'Canapé, 200 × 90' })).toBeVisible()
+
+  // « 400 » devient « 450 » : on efface un chiffre (40 cm, une vraie mesure), puis on tape le 5 et le 0.
+  const largeur = page.getByLabel('Largeur', { exact: true })
+  await largeur.press('End')
+  await largeur.press('Backspace')
+  await expect(largeur).toHaveValue('40')
+  await largeur.press('Backspace')
+  await largeur.pressSequentially('50')
+  await expect(largeur).toHaveValue('450')
+  await expect(page.getByRole('group', { name: 'Plan de la pièce, 450 × 300 cm' })).toBeVisible()
+  await expect(liste.getByRole('button', { name: 'Canapé, 200 × 90 cm' })).toBeVisible()
+  await expect(canape).toHaveAttribute('data-x', '1500')
+  expect(await gardee(page)).toMatchObject({ largeur: 4500, meubles: [{ x: 1500, largeur: 2000, profondeur: 900 }] })
+
+  // On sort du champ : 450 est la largeur. Puis un chiffre de trop : « 4500 » n'est pas une mesure,
+  // la pièce reste comme elle était en entrant dans le champ, et l'écran le dit.
+  await largeur.blur()
+  await largeur.press('End')
+  await largeur.pressSequentially('0')
+  await expect(largeur).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.getByText('Indiquez les deux mesures, entre 30 et 2000 cm. En attendant, la pièce reste à 450 × 300 cm.')).toBeVisible()
+  expect(await gardee(page)).toMatchObject({ largeur: 4500, meubles: [{ x: 1500, largeur: 2000 }] })
+
+  // Ni « 1e2 » ni « 0x40 » ne sont des mesures.
+  for (const texte of ['1e2', '0x40']) {
+    await largeur.fill('')
+    await largeur.pressSequentially(texte)
+    await expect(largeur).toHaveAttribute('aria-invalid', 'true')
+    expect(await gardee(page)).toMatchObject({ largeur: 4500 })
+  }
+  // Une virgule, si : 420,5 cm.
+  await largeur.fill('')
+  await largeur.pressSequentially('420,5')
+  await expect.poll(async () => (await gardee(page)).largeur).toBe(4205)
+  await expect(liste.getByRole('button', { name: 'Canapé, 200 × 90 cm' })).toBeVisible()
+})
+
+test('un champ de meuble ne retient pas le début d’un nombre trop grand', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '120', '150')
+  await page.getByRole('button', { name: 'Ajouter : Autre' }).click()
+  const meuble = page.locator('.plan-piece.editable .meuble')
+  await taper(page, 'Distance au mur de gauche', '10')
+  await expect(meuble).toHaveAttribute('data-x', '100')
+  // 71 cm : le meuble de 50 cm ne tiendrait plus dans 120. Le « 7 » tapé d'abord n'est pas la mesure voulue.
+  const champ = page.getByLabel('Distance au mur de gauche')
+  await champ.blur()
+  await champ.fill('')
+  await champ.pressSequentially('71')
+  await expect(champ).toHaveValue('71')
+  await expect(champ).toHaveAttribute('aria-invalid', 'true')
+  await expect(meuble).toHaveAttribute('data-x', '100')
+  expect((await gardee(page)).meubles[0].x).toBe(100)
+  await expect(page.getByText('Distance au mur de gauche : entre 0 et 70 cm. En attendant, 10 cm.')).toBeVisible()
+})
+
+test('tourner un meuble ne le rétrécit jamais ; retirer et effacer se rattrapent', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '300', '150')
+  const liste = page.getByRole('list', { name: 'Meubles posés' })
+  const suivi = page.locator('.suivi [role=status]')
+
+  // Un canapé de 2 m ne tient pas debout dans 1,5 m : on le dit, rien ne change.
+  await page.getByRole('button', { name: 'Ajouter : Canapé' }).click()
+  await page.getByRole('button', { name: 'Tourner' }).click()
+  await page.getByRole('button', { name: 'Tourner' }).click()
+  await expect(liste.getByRole('button', { name: 'Canapé, 200 × 90' })).toBeVisible()
+  expect((await gardee(page)).meubles[0]).toMatchObject({ largeur: 2000, profondeur: 900 })
+  await expect(suivi).toContainText('Pas la place de tourner : Canapé, 200 × 90 cm.')
+
+  // Une table, elle, tourne ; deux quarts de tour la rendent telle quelle, à sa place.
+  await page.getByRole('button', { name: 'Ajouter : Table' }).click()
+  const table = page.locator('.plan-piece.editable .meuble').nth(1)
+  await taper(page, 'Distance au mur de gauche', '100')
+  await taper(page, 'Distance au mur du haut', '20')
+  await page.getByRole('button', { name: 'Tourner' }).click()
+  await expect(liste.getByRole('button', { name: 'Table, 80 × 120 cm' })).toBeVisible()
+  await expect(suivi).toHaveText('Tourné : Table, 80 × 120 cm.')
+  await page.getByRole('button', { name: 'Tourner' }).click()
+  await expect(liste.getByRole('button', { name: 'Table, 120 × 80 cm' })).toBeVisible()
+  await expect(table).toHaveAttribute('data-x', '1000')
+  await expect(table).toHaveAttribute('data-y', '200')
+
+  // Retirer un meuble : le clavier arrive sur « Remettre le meuble », qui le remet où il était.
+  await page.getByRole('button', { name: 'Retirer ce meuble' }).click()
+  await expect(page.locator('.plan-piece.editable .meuble')).toHaveCount(1)
+  await expect(suivi).toHaveText('Retiré : Table.')
+  const remettre = page.getByRole('button', { name: 'Remettre le meuble' })
+  await expect(remettre).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.plan-piece.editable .meuble')).toHaveCount(2)
+  await expect(table).toHaveAttribute('data-x', '1000')
+  await expect(remettre).toHaveCount(0)
+
+  // Effacer la pièce : tout revient d'un appui, meubles compris.
+  await page.getByRole('button', { name: 'Effacer la pièce' }).click()
+  expect(await gardee(page)).toBeNull()
+  const remettrePiece = page.getByRole('button', { name: 'Remettre la pièce' })
+  await expect(remettrePiece).toBeFocused()
+  await remettrePiece.click()
+  await expect(page.getByLabel('Largeur', { exact: true })).toHaveValue('300')
+  await expect(page.locator('.plan-piece.editable .meuble')).toHaveCount(2)
+  expect((await gardee(page)).meubles).toHaveLength(2)
+})
+
+test('douze meubles au plus, chacun avec son nom ; dans une petite pièce, on dit ce qui est réduit ou recouvert', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '120', '150')
+  const suivi = page.locator('.suivi [role=status]')
+  await page.getByRole('button', { name: 'Ajouter : Canapé' }).click()
+  await expect(suivi).toHaveText('Ajouté : Canapé, 120 × 90 cm. Réduit pour tenir dans la pièce.')
+  await page.getByRole('button', { name: 'Ajouter : Lit' }).click()
+  await expect(suivi).toHaveText('Ajouté : Lit, 120 × 150 cm. Réduit pour tenir dans la pièce. Il recouvre un autre meuble : faites-le glisser.')
+  const ajouter = page.getByRole('button', { name: 'Ajouter : Autre' })
+  for (let i = 0; i < 10; i++) await ajouter.click()
+  await expect(page.locator('.plan-piece.editable .meuble')).toHaveCount(12)
+  // Dix « Autre » : chacun a son numéro, dans la liste comme sur le plan.
+  const liste = page.getByRole('list', { name: 'Meubles posés' })
+  await expect(liste.getByRole('button', { name: 'Autre 1, 50 × 50 cm' })).toBeVisible()
+  await expect(liste.getByRole('button', { name: 'Autre 10, 50 × 50 cm' })).toBeVisible()
+  await expect(page.locator('.plan-piece.editable .meuble').last()).toHaveAttribute('aria-label', /^Autre 10, /)
+  // Le treizième ne s'ajoute pas, et on dit pourquoi.
+  await expect(ajouter).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Ajouter : Table' })).toBeDisabled()
+  await expect(page.getByText('12 meubles au plus : retirez-en un pour en ajouter.')).toBeVisible()
+  expect((await gardee(page)).meubles).toHaveLength(12)
+})
+
+test('« Voir les circuits » reste à l’écran, aussi longue que soit la page', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '300', '400')
+  for (const genre of ['Canapé', 'Table', 'Lit']) await page.getByRole('button', { name: `Ajouter : ${genre}` }).click()
+  const voir = page.getByRole('button', { name: 'Voir les circuits' })
+  for (const y of [0, 400, 800]) {
+    await page.evaluate((v) => window.scrollTo(0, v), y)
+    await expect(voir).toBeInViewport({ ratio: 1 })
+    // Entièrement au-dessus du menu, pas dessous.
+    const bouton = (await voir.boundingBox())!
+    const menu = (await page.locator('.train').boundingBox())!
+    expect(bouton.y + bouton.height).toBeLessThanOrEqual(menu.y)
+  }
+})
+
+test('un circuit gardé qui ne tient plus dans la pièce le dit sur sa fiche', async ({ page }) => {
+  await remplir(page)
+  const grand = page.locator('.idee', { hasText: 'Le grand voyage' })
+  await grand.getByRole('button', { name: /^Garder/ }).click()
+  await dessiner(page, '60', '60')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: /Ouvrir le circuit Le grand voyage/ }).click()
+  await expect(page.getByText('Ce circuit ne tient pas dans votre pièce de 60 × 60 cm.')).toBeVisible()
+  await expect(page.locator('.pose .plan-piece [data-voie]')).toHaveCount(0)
+})
+
+test('une caisse sans courbes, avec une pièce : on renvoie aux rails, pas à la pièce', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'droite-longue': 4 }, piece: { largeur: 2000, profondeur: 2000, meubles: [] } }, version: 0 })),
+  )
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Idées' }).click()
+  await expect(page.getByRole('status')).toContainText('Je n’ai pas trouvé de circuit avec ces pièces.')
+  await expect(page.getByRole('button', { name: 'Effacer la pièce' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Voir mes rails' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
+})
+
+test('à l’impression, le titre « Dans votre pièce » ne quitte pas son plan', async ({ page }, info) => {
+  test.skip(info.project.name !== 'ordinateur', 'La mise en page imprimée ne dépend pas de l’écran.')
+  await remplir(page)
+  await dessiner(page, '300', '400')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await page.locator('.idee .apercu').first().click()
+  await expect(page.getByRole('heading', { name: 'Dans votre pièce' })).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  // En mode impression, à la largeur d'une page A4 : le bloc entier est insécable et plus court qu'une page.
+  await page.setViewportSize({ width: 794, height: 1123 })
+  const bloc = page.locator('.pose')
+  expect(await bloc.evaluate((e) => getComputedStyle(e).breakInside)).toBe('avoid')
+  expect((await bloc.boundingBox())!.height).toBeLessThan(1123 - 150)
 })

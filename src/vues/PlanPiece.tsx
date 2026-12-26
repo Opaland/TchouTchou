@@ -1,15 +1,15 @@
 import { useMemo } from 'react'
 import { echantillonner, type Catalogue, type Circuit } from '../domaine/circuit'
-import { NOMS_MEUBLE, phrasePose, placer, type Meuble, type Piece, type PoseCircuit } from '../domaine/piece'
+import { encombrement, NOMS_MEUBLE, phrasePose, placer, type Meuble, type Piece, type PoseCircuit } from '../domaine/piece'
 import { TRAITS_MEUBLE } from './PictoMeuble'
 
 export function cmEntier(mm: number): number {
   return Math.round(mm / 10)
 }
 
-/** « 120 × 150 cm » */
+/** « 120 × 150 cm », en espaces insécables : l'unité ne part jamais seule à la ligne. */
 export function taille(largeur: number, profondeur: number): string {
-  return `${cmEntier(largeur)} × ${cmEntier(profondeur)} cm`
+  return `${cmEntier(largeur)}\u00a0×\u00a0${cmEntier(profondeur)}\u00a0cm`
 }
 
 export function resumePiece(piece: Piece): string {
@@ -36,7 +36,7 @@ export function Sol({ piece, grille }: { piece: Piece; grille: boolean }) {
   )
 }
 
-export function DessinMeuble({ meuble, choisi }: { meuble: Meuble; choisi?: boolean }) {
+export function DessinMeuble({ meuble, choisi, fin }: { meuble: Meuble; choisi?: boolean; fin?: boolean }) {
   const { x, y, largeur, profondeur } = meuble
   const cote = Math.min(largeur, profondeur) * 0.6
   const e = cote / 24
@@ -51,7 +51,9 @@ export function DessinMeuble({ meuble, choisi }: { meuble: Meuble; choisi?: bool
         rx={Math.min(largeur, profondeur) * 0.08}
         fill={choisi ? '#f2b632' : '#c3d3ca'}
         stroke={choisi ? '#17251f' : '#4a5f56'}
-        strokeWidth={choisi ? 5 : 3}
+        strokeWidth={choisi ? 5 : fin ? 1 : 3}
+        // Le meuble choisi se reconnaît aussi sans la couleur : son contour est en tirets.
+        strokeDasharray={choisi ? '10 6' : undefined}
         vectorEffect="non-scaling-stroke"
       />
       <path
@@ -92,15 +94,16 @@ export function PlanPiece({ piece, titre, circuit, cat, largeur = 40, pose, gril
     if (!circuit || !cat) return ''
     return `M${echantillonner(circuit, cat, 20).map((p) => `${p.x.toFixed(0)},${(-p.y).toFixed(0)}`).join('L')}Z`
   }, [circuit, cat])
-  // Dans une grande pièce, une voie de 4 cm ne ferait pas un pixel : on lui garde une épaisseur lisible.
-  const epaisseur = Math.max(largeur, Math.max(W, H) / 45)
+  // La voie est tracée à sa vraie largeur : ce qui semble toucher un meuble le touche. Dans une très
+  // grande pièce, ou sur le petit plan d'une carte, elle ne ferait pas un pixel : on lui garde un trait visible.
+  const epaisseur = Math.max(largeur, Math.max(W, H) / (ajuste ? 250 : 60))
   return (
     <svg className="plan-piece" style={ajuste ? cadrage(piece) : undefined} viewBox={`${-marge} ${-marge} ${W + 2 * marge} ${H + 2 * marge}`} role="img" aria-label={titre} data-rotation={pose ? pose.rotation : undefined}>
       <Sol piece={piece} grille={grille} />
       {piece.meubles.map((m) => (
         <g key={m.id} data-meuble={m.genre}>
           <title>{NOMS_MEUBLE[m.genre]}</title>
-          <DessinMeuble meuble={m} />
+          <DessinMeuble meuble={m} fin={!ajuste} />
         </g>
       ))}
       {pose && voie && (
@@ -113,12 +116,20 @@ export function PlanPiece({ piece, titre, circuit, cat, largeur = 40, pose, gril
   )
 }
 
+/** Où le circuit se pose dans la pièce, et la place qu'il y prend une fois tourné. */
+export function usePose(circuit: Circuit, cat: Catalogue, piece: Piece | null, largeur: number) {
+  return useMemo(() => {
+    const pose = piece ? placer(circuit, cat, piece, largeur) : null
+    return { pose, place: pose ? encombrement(circuit, cat, pose.rotation, largeur) : null }
+  }, [circuit, cat, piece, largeur])
+}
+
 /**
  * Le circuit posé dans la pièce, et ce qu'il a fallu faire pour qu'il tienne.
  * `compact` : sur la carte d'une idée ; sinon sur la fiche du circuit.
  */
 export function DansLaPiece({ circuit, cat, piece, largeur, compact }: { circuit: Circuit; cat: Catalogue; piece: Piece; largeur: number; compact?: boolean }) {
-  const pose = useMemo(() => placer(circuit, cat, piece, largeur), [circuit, cat, piece, largeur])
+  const { pose, place } = usePose(circuit, cat, piece, largeur)
   const phrase = pose ? phrasePose(pose.rotation) : null
   const plan = (
     <PlanPiece
@@ -143,9 +154,9 @@ export function DansLaPiece({ circuit, cat, piece, largeur, compact }: { circuit
   return (
     <div className="pose">
       <h2>Dans votre pièce</h2>
-      {pose ? (
+      {pose && place ? (
         <p>
-          {phrase ?? 'Il tient tel quel.'} Pièce de {taille(piece.largeur, piece.profondeur)}.
+          {phrase ? `${phrase} Ainsi posé, il prend ${taille(place.largeur, place.profondeur)}.` : 'Il tient tel quel.'} Pièce de {taille(piece.largeur, piece.profondeur)}.
         </p>
       ) : (
         <p className="avis alerte" role="status">
