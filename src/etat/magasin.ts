@@ -55,6 +55,11 @@ interface Etat extends Donnees {
   annuler: () => void
   /** La pièce telle qu'elle était juste avant d'être effacée. */
   pieceAvant: Piece | null
+  /** Ce que l'appareil contenait avant qu'une copie le remplace : tant qu'on n'a pas rechargé, cela se remet. */
+  avantCopie: { avant: Gardees; apres: Copie } | null
+  /** Remplace la caisse, les mesures, les circuits gardés, la pièce et le circuit en cours par ceux d'une copie. */
+  reprendreCopie: (d: Donnees) => void
+  annulerCopie: () => void
   remettrePiece: () => void
   aller: (o: Onglet) => void
   ouvrir: (c: Circuit | null, vue?: VueCircuit) => void
@@ -132,6 +137,26 @@ const lettres = (elements: Element[]) => elements.map(lettre).join('')
 export function brouillonEnCours(b: Brouillon | null): Brouillon | null {
   if (!b || b.elements.length === 0) return null
   return b.origine !== undefined && b.origine === lettres(b.elements) ? null : b
+}
+
+/** Les cinq choses qu'une copie contient. */
+type Copie = Pick<Donnees, 'inventaire' | 'cotes' | 'favoris' | 'piece' | 'brouillon'>
+const copie = (d: Donnees): Copie => ({ inventaire: d.inventaire, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon })
+
+/** Tout ce que l'appareil garde : c'est ce qu'une annulation doit rendre, montage en cours et idées déjà vues compris. */
+type Gardees = Donnees & { avant: Inventaire | null; pieceAvant: Piece | null }
+const gardees = (s: Gardees): Gardees => ({
+  inventaire: s.inventaire, cotes: s.cotes, favoris: s.favoris, piece: s.piece, pieceAvant: s.pieceAvant, avant: s.avant,
+  brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: false, graine: s.graine, dejaVus: s.dejaVus, recentes: s.recentes, montage: s.montage,
+})
+
+/**
+ * Le remplacement se rattrape tant que rien n'a changé depuis : dès qu'on a touché à la caisse, aux mesures,
+ * aux circuits ou à la pièce, annuler effacerait ce travail sans prévenir.
+ */
+export function copieAnnulable(s: Copie & { avantCopie: { avant: Gardees; apres: Copie } | null }): boolean {
+  const a = s.avantCopie?.apres
+  return Boolean(a) && a!.inventaire === s.inventaire && a!.cotes === s.cotes && a!.favoris === s.favoris && a!.piece === s.piece && a!.brouillon === s.brouillon
 }
 
 const lienPresent = () => typeof window !== 'undefined' && /[#&]circuit=/.test(window.location.hash)
@@ -226,6 +251,19 @@ export const useMagasin = create<Etat>()(
         set((s) => ((Object.keys(cotes) as Array<keyof Cotes>).every((cle) => cotes[cle] === s.cotes[cle]) ? {} : { cotes, propositions: null, dejaVus: [], recentes: [], memoireAvant: null })),
       // Le lot à l'écran, et celui mis de côté, valaient pour la demande d'avant.
       definirVoulu: (voulu) => set({ voulu, propositions: null, memoireAvant: null, marquage: null }),
+      avantCopie: null,
+      reprendreCopie: (d) =>
+        set((s) => {
+          const apres = copie(d)
+          return {
+            ...apres,
+            avantCopie: { avant: gardees(s), apres },
+            // Tout ce qui se déduisait des données d'avant repart de zéro.
+            atelier: false, ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null,
+            propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
+          }
+        }),
+      annulerCopie: () => set((s) => (copieAnnulable(s) ? { ...s.avantCopie!.avant, avantCopie: null, propositions: null, memoireAvant: null, marquage: null, oublies: [], dejaGarde: null } : {})),
       pieceAvant: null,
       // Effacer la pièce se rattrape : on garde celle d'avant jusqu'à ce qu'une autre soit dessinée.
       definirPiece: (piece, rattrapable = true) =>

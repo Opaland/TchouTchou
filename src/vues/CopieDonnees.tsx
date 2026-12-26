@@ -1,0 +1,183 @@
+import { useEffect, useRef, useState } from 'react'
+import { contenu, COPIE_MAX, ecrireCopie, lireCopie, nomDeFichier, type Contenu, type RaisonRefus } from '../domaine/copie'
+import type { Donnees } from '../domaine/sauvegarde'
+import { copieAnnulable, useMagasin } from '../etat/magasin'
+import { typo } from './typo'
+
+const REFUS: Record<RaisonRefus, string> = {
+  vide: 'Ce fichier est vide. Rien n’a été changé.',
+  'trop-gros': 'Ce fichier est trop gros pour être une copie de TchouTchou. Rien n’a été changé.',
+  illisible: 'Ce fichier ne se lit pas : ce n’est pas une copie de TchouTchou, ou elle est abîmée. Rien n’a été changé.',
+  etranger: 'Ce fichier n’est pas une copie de TchouTchou. Rien n’a été changé.',
+  'trop-recent': 'Cette copie vient d’une version plus récente de l’application. Rechargez la page pour la mettre à jour, puis recommencez. Rien n’a été changé.',
+}
+
+const pluriel = (n: number, mot: string, suite = '') => `${n} ${mot}${n > 1 ? 's' : ''}${suite && ` ${suite}${n > 1 ? 's' : ''}`}`
+
+/** « 86 rails, 4 circuits gardés et une pièce dessinée » ; chaîne vide s'il n'y a rien. */
+export function dire(c: Contenu): string {
+  const parts = [
+    c.rails > 0 ? pluriel(c.rails, 'rail') : '',
+    c.autres > 0 ? pluriel(c.autres, 'autre', 'pièce') : '',
+    c.circuits > 0 ? pluriel(c.circuits, 'circuit', 'gardé') : '',
+    c.piece ? 'une pièce dessinée' : '',
+    c.enCours ? 'un circuit en cours dans l’atelier' : '',
+  ].filter(Boolean)
+  return parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} et ${parts[parts.length - 1]}`
+}
+
+const leJour = (date: number) => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+
+/**
+ * Tout est gardé sur l'appareil, et nulle part ailleurs : sans copie, un ménage du navigateur ou un
+ * changement de téléphone emporte la caisse et les circuits. Un fichier les fait passer d'un appareil à l'autre.
+ */
+export function CopieDonnees() {
+  const etat = useMagasin()
+  const { reprendreCopie, annulerCopie } = etat
+  const annulable = copieAnnulable(etat)
+  const [lue, setLue] = useState<{ donnees: Donnees; date: number | null } | null>(null)
+  // `tour` change à chaque message, même répété : le même refus deux fois de suite se voit et s'annonce de nouveau.
+  const [message, setMessage] = useState<{ ok: boolean; texte: string; tour: number; focus: boolean } | null>(null)
+  const fichier = useRef<HTMLInputElement>(null)
+  const reprendre = useRef<HTMLButtonElement>(null)
+  const question = useRef<HTMLDivElement>(null)
+  const retour = useRef<HTMLDivElement>(null)
+  /** `focus` : la réponse à une question posée. Le clavier la suit, puisque les boutons de la question ont disparu. */
+  const direMessage = (ok: boolean, texte: string, focus = false) => setMessage((m) => ({ ok, texte, focus, tour: (m?.tour ?? 0) + 1 }))
+
+  // La question, puis le message, viennent sous les yeux et sous le clavier : pas sous le menu du bas.
+  useEffect(() => {
+    if (!lue) return
+    question.current?.scrollIntoView({ block: 'nearest' })
+    question.current?.focus()
+  }, [lue])
+  useEffect(() => {
+    if (!message) return
+    retour.current?.scrollIntoView({ block: 'nearest' })
+    if (message.focus) retour.current?.focus()
+  }, [message])
+
+  const enregistrer = () => {
+    const maintenant = Date.now()
+    const donnees = useMagasin.getState()
+    const adresse = URL.createObjectURL(new Blob([ecrireCopie(donnees, maintenant)], { type: 'application/json' }))
+    const lien = document.createElement('a')
+    lien.href = adresse
+    lien.download = nomDeFichier(maintenant)
+    document.body.append(lien)
+    lien.click()
+    lien.remove()
+    window.setTimeout(() => URL.revokeObjectURL(adresse), 10_000)
+    setLue(null)
+    const quoi = dire(contenu(donnees))
+    direMessage(true, `Le fichier ${lien.download} part avec vos téléchargements. ${quoi ? `Il contient ${quoi}, et vos mesures de rails.` : 'Il ne contient que vos mesures de rails : la caisse est vide.'}`)
+  }
+
+  const choisir = async (f: File | undefined) => {
+    if (!f) return
+    setLue(null)
+    // On ne lit pas en mémoire un fichier qui ne peut pas être une copie.
+    const lecture = f.size > COPIE_MAX ? ({ ok: false, raison: 'trop-gros' } as const) : lireCopie(await f.text().catch(() => ''), Date.now())
+    if (!lecture.ok) {
+      direMessage(false, REFUS[lecture.raison])
+      reprendre.current?.focus()
+      return
+    }
+    setMessage(null)
+    setLue({ donnees: lecture.donnees, date: lecture.date })
+  }
+
+  const remplacer = () => {
+    if (!lue) return
+    reprendreCopie(lue.donnees)
+    const quoi = dire(contenu(lue.donnees))
+    direMessage(true, quoi ? `La copie est en place : ${quoi}, avec ses mesures de rails.` : 'La copie est en place : la caisse est vide.', true)
+    setLue(null)
+  }
+
+  const ici = dire(contenu(etat))
+  const dedans = lue ? dire(contenu(lue.donnees)) : ''
+
+  return (
+    <div className="copie">
+      <p>
+        {typo(
+          'Tout reste sur cet appareil, et nulle part ailleurs. Une copie dans un fichier fait passer la caisse, les mesures, la pièce et les circuits gardés sur un autre appareil, ou les sauve d’un ménage du navigateur.',
+        )}
+      </p>
+      <div className="actions">
+        <button type="button" className="bouton" onClick={enregistrer}>
+          Enregistrer une copie
+        </button>
+        <button ref={reprendre} type="button" className="bouton" onClick={() => fichier.current?.click()}>
+          Reprendre une copie
+        </button>
+        <input
+          ref={fichier}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          aria-label="Fichier de copie"
+          onChange={(e) => {
+            void choisir(e.target.files?.[0])
+            // Le même fichier doit pouvoir être choisi deux fois de suite.
+            e.target.value = ''
+          }}
+        />
+      </div>
+      {lue && (
+        <div ref={question} className="avis question-copie" role="group" aria-label="Reprendre cette copie ?" tabIndex={-1}>
+          <p>
+            {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${dedans ? `contient ${dedans}, et ses mesures de rails.` : 'ne contient pas de caisse : seulement des mesures de rails.'}`)}
+          </p>
+          <p>
+            <strong>{typo(ici ? `Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : 'Cet appareil est vide : rien ne sera perdu.')}</strong>
+          </p>
+          <div className="actions">
+            <button type="button" className="bouton principal" onClick={remplacer}>
+              Remplacer par la copie
+            </button>
+            <button
+              type="button"
+              className="bouton discret"
+              onClick={() => {
+                setLue(null)
+                direMessage(true, 'Rien n’a été changé.')
+                reprendre.current?.focus()
+              }}
+            >
+              Ne rien changer
+            </button>
+          </div>
+        </div>
+      )}
+      {/* La région existe toujours : un lecteur d'écran annonce ce qui y arrive, pas ce qui naît avec elle. */}
+      <div ref={retour} className="retour-copie" role="status" tabIndex={-1}>
+        {message && (
+          <p key={message.tour} className={message.ok ? 'avis' : 'avis alerte'}>
+            {typo(message.texte)}
+          </p>
+        )}
+      </div>
+      {annulable && (
+        <div className="avis annulation-copie">
+          <p>{typo('Une copie a remplacé ce qu’il y avait sur cet appareil. Tant que vous ne changez rien et que la page reste ouverte, cela se rattrape.')}</p>
+          <div className="actions">
+            <button
+              type="button"
+              className="bouton"
+              onClick={() => {
+                annulerCopie()
+                const quoi = dire(contenu(useMagasin.getState()))
+                direMessage(true, quoi ? `C’est annulé : cet appareil a retrouvé ${quoi}, et ses mesures.` : 'C’est annulé : cet appareil est de nouveau vide.', true)
+              }}
+            >
+              Annuler ce remplacement
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

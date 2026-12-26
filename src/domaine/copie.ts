@@ -1,0 +1,68 @@
+import { catalogue, COTES_DEFAUT, indexer, totalVoie } from './pieces'
+import { assainir, DONNEES_DEFAUT, type Donnees } from './sauvegarde'
+
+/**
+ * La copie des données dans un fichier : pour changer d'appareil, ou pour ne pas tout perdre
+ * le jour où le navigateur fait le ménage. Elle ne contient que ce que la famille a saisi.
+ */
+
+const APPLICATION = 'tchoutchou'
+const FORMAT = 1
+/** Au-delà, ce n'est pas une copie de l'application : deux cents circuits gardés tiennent en bien moins. */
+export const COPIE_MAX = 2_000_000
+
+const CATALOGUE = indexer(catalogue(COTES_DEFAUT))
+
+/** Le texte du fichier. Ce qui tient à l'appareil (idées déjà montrées, montage en cours, atelier ouvert) n'y va pas. */
+export function ecrireCopie(d: Donnees, maintenant: number): string {
+  const donnees = { inventaire: d.inventaire, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon }
+  return JSON.stringify({ application: APPLICATION, format: FORMAT, date: new Date(maintenant).toISOString(), donnees }, null, 1)
+}
+
+export type RaisonRefus = 'vide' | 'trop-gros' | 'illisible' | 'etranger' | 'trop-recent'
+export type Lecture = { ok: true; donnees: Donnees; date: number | null } | { ok: false; raison: RaisonRefus }
+
+/** Relit un fichier choisi par l'utilisateur. Tout y est tenu pour douteux : rien n'en sort sans être remis d'aplomb. */
+export function lireCopie(texte: string, maintenant: number): Lecture {
+  if (texte.length > COPIE_MAX) return { ok: false, raison: 'trop-gros' }
+  if (texte.trim() === '') return { ok: false, raison: 'vide' }
+  let brut: unknown
+  try {
+    brut = JSON.parse(texte)
+  } catch {
+    return { ok: false, raison: 'illisible' }
+  }
+  if (typeof brut !== 'object' || brut === null || Array.isArray(brut)) return { ok: false, raison: 'etranger' }
+  const o = brut as Record<string, unknown>
+  if (o.application !== APPLICATION || typeof o.format !== 'number' || !Number.isInteger(o.format) || o.format < 1 || typeof o.donnees !== 'object' || o.donnees === null) return { ok: false, raison: 'etranger' }
+  if (o.format > FORMAT) return { ok: false, raison: 'trop-recent' }
+  const d = o.donnees as Record<string, unknown>
+  // Seules les cinq choses qu'une copie contient sont relues ; le reste repart de zéro.
+  const sain = assainir({ inventaire: d.inventaire, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon }, maintenant)
+  const inventaire = Object.fromEntries(Object.entries(sain.inventaire).filter(([id, q]) => CATALOGUE.has(id) && q > 0))
+  const date = typeof o.date === 'string' ? Date.parse(o.date) : NaN
+  return { ok: true, donnees: { ...DONNEES_DEFAUT, ...sain, inventaire, atelier: false, montage: null }, date: Number.isFinite(date) && date <= maintenant + 86_400_000 ? date : null }
+}
+
+export interface Contenu {
+  rails: number
+  /** Piliers, décors, véhicules : ce qui est dans la caisse sans être un rail. */
+  autres: number
+  circuits: number
+  piece: boolean
+  /** Un circuit est en cours de construction dans l'atelier. */
+  enCours: boolean
+}
+
+/** Ce qu'une copie (ou l'appareil) contient, pour qu'un parent compare d'un coup d'œil ce qu'il remplace. */
+export function contenu(d: Pick<Donnees, 'inventaire' | 'favoris' | 'piece' | 'brouillon'>): Contenu {
+  const rails = totalVoie(d.inventaire, CATALOGUE)
+  const tout = Object.values(d.inventaire).reduce((s, q) => s + q, 0)
+  return { rails, autres: tout - rails, circuits: d.favoris.length, piece: d.piece !== null, enCours: (d.brouillon?.elements.length ?? 0) > 0 }
+}
+
+export function nomDeFichier(maintenant: number): string {
+  const j = new Date(maintenant)
+  const deux = (n: number) => String(n).padStart(2, '0')
+  return `tchoutchou-${j.getFullYear()}-${deux(j.getMonth() + 1)}-${deux(j.getDate())}.json`
+}
