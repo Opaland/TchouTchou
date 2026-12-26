@@ -35,8 +35,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
   // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
-  const dejaLui = enCours?.origine === encoder({ ...circuit, elements: versGestes(circuit.elements) })
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
+  const dejaLui = enCours?.origine === encoder({ ...circuit, elements: versGestes(circuit.elements, cat) })
   const [mode, setMode] = useState<Mode>('plan')
   const [montage, setMontage] = useState(false)
   // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.

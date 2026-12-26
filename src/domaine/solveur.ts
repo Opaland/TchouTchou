@@ -1,7 +1,8 @@
 import { creerAlea } from './alea'
 import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
-import { C, contexte, D, d, DESCEND, engendrer, G, g, L, MONTE } from './formes'
-import { lettre, MAX_PIECES } from './partage'
+import { habilleur, virtuelle } from './equivalences'
+import { contexte, engendrer } from './formes'
+import { lettre, LETTRES, MAX_PIECES } from './partage'
 import { placer, type Piece } from './piece'
 import { totalVoie, type Inventaire } from './pieces'
 import { MEMOIRE_MAX, RECENTES_MAX } from './sauvegarde'
@@ -41,9 +42,11 @@ export interface Proposition {
   dejaVue?: boolean
 }
 
-const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N' }
+// Les lettres absentes de ces tables (les droites de toutes sortes) restent ce qu'elles sont.
+// En miroir, l'aiguillage à gauche devient l'aiguillage à droite.
+const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N', Y: 'y', y: 'Y' }
 const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M' }
-const PIECES: Record<string, Element> = { G, D, g, d, L, C, M: MONTE, N: DESCEND }
+const PIECES: Record<string, Element> = LETTRES
 
 function plusPetiteRotation(s: string): string {
   let meilleur = s
@@ -280,7 +283,9 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
   const tol = opt.tol ?? TOLERANCE_DEFAUT
   const options = { tol, largeur: opt.largeur, espace: opt.espace }
   const voie = totalVoie(inv, cat)
-  const ctx = contexte(inv, cat)
+  // La fabrique dessine en droites longues et courtes ; les autres pièces de la caisse les remplacent ensuite.
+  const ctx = contexte(virtuelle(inv, cat), cat)
+  const habiller = habilleur(inv, cat)
   const mesurer = (f: Forme): Emprise => (f.emprise ??= emprise(f.circuit, cat, opt.largeur))
   const cotes = (f: Forme) => {
     const e = mesurer(f)
@@ -302,7 +307,9 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
   const fiches = new Map<string, Fiche>()
   const tirages = Math.min(opt.essais, voie > 120 ? 200 : 1200)
   for (const candidat of engendrer(ctx, alea, tirages, Math.min(voie, MAX_PIECES), opt.espace ? { ...opt.espace, voie: opt.largeur } : undefined)) {
-    const circuit: Circuit = { id: '', nom: '', elements: redresser(candidat.elements) }
+    const habille = habiller(redresser(candidat.elements))
+    if (!habille || habille.length > MAX_PIECES) continue
+    const circuit: Circuit = { id: '', nom: '', elements: habille }
     const besoin = compter(circuit)
     if (Object.entries(besoin).some(([id, q]) => q > (inv[id] ?? 0))) continue
     const cle = signature(circuit)
@@ -312,7 +319,7 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
       squelette: aUnPont(circuit) ? squelette(circuit, true) : sq,
       circuit: { ...circuit, id: cle },
       famille: reconnaitre(candidat.famille, sq, circuit),
-      rails: candidat.elements.length,
+      rails: circuit.elements.length,
       avecPont: aUnPont(circuit),
       niveau: difficulte(circuit),
     })

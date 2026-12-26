@@ -49,12 +49,49 @@ export function caisseAtelier(inventaire: Inventaire, cat: Catalogue): { inventa
   return { inventaire: libre, illimitee: true }
 }
 
-/** Les pièces d'un circuit existant, ramenées aux gestes de la palette ; ce qui n'est pas un rail est écarté. */
-export function versGestes(elements: Element[]): Element[] {
-  return elements.flatMap((e) => {
+const DE_LA_PALETTE = new Set(PALETTE.map((g) => g.element.piece))
+
+/**
+ * Une suite de droites que la palette ne connaît pas toutes (très petite droite,
+ * passage à niveau…), refaite à longueur égale en droites longues et courtes.
+ * Vide si la longueur ne tombe pas juste.
+ */
+function enDroitesDeLaPalette(suite: Element[], cat: Catalogue): Element[] {
+  const l = cat.get('droite-longue')?.longueur ?? 0
+  const c = cat.get('droite-courte')?.longueur ?? 0
+  const total = suite.reduce((s, e) => s + longueurElement(e, cat), 0)
+  if (!(l > 0) || !(c > 0)) return []
+  for (let nl = Math.floor((total + 1) / l); nl >= 0; nl--) {
+    const nc = Math.round((total - nl * l) / c)
+    if (nc >= 0 && Math.abs(nl * l + nc * c - total) <= 1) return [...Array<Element>(nl).fill({ piece: 'droite-longue' }), ...Array<Element>(nc).fill({ piece: 'droite-courte' })].map((e) => ({ ...e }))
+  }
+  return []
+}
+
+/**
+ * Les pièces d'un circuit existant, ramenées aux gestes de la palette ; ce qui n'est pas un rail est écarté.
+ * Avec le catalogue, les droites que la palette n'a pas sont refaites en droites longues et courtes.
+ */
+export function versGestes(elements: Element[], cat?: Catalogue): Element[] {
+  const gestes: Element[] = []
+  const estDroiteInconnue = (e: Element) => !DE_LA_PALETTE.has(e.piece) && cat?.get(e.piece)?.genre === 'droite'
+  const estDroite = (e: Element) => cat?.get(e.piece)?.genre === 'droite'
+  for (let i = 0; i < elements.length; ) {
+    const e = elements[i]!
+    if (cat && estDroite(e)) {
+      // Toute la ligne droite d'un coup : c'est elle qui doit garder sa longueur.
+      let fin = i
+      while (fin < elements.length && estDroite(elements[fin]!)) fin++
+      const suite = elements.slice(i, fin)
+      gestes.push(...(suite.some(estDroiteInconnue) ? enDroitesDeLaPalette(suite, cat) : suite.map((x) => ({ piece: x.piece }))))
+      i = fin
+      continue
+    }
     const g = PALETTE.find((x) => x.element.piece === e.piece && (x.element.sens ?? 1) === (e.sens ?? 1))
-    return g ? [{ ...g.element }] : []
-  }).slice(0, MAX_PIECES_ATELIER)
+    if (g) gestes.push({ ...g.element })
+    i++
+  }
+  return gestes.slice(0, MAX_PIECES_ATELIER)
 }
 
 type Hauteur = 'ok' | 'en-l-air' | 'deja-en-haut' | 'deja-en-bas'
@@ -602,7 +639,7 @@ function fermerParSymetrie(elements: Element[], caisse: Inventaire, cat: Catalog
     .filter((p) => p.genre === 'courbe' && p.voie)
     .map((p) => ({ piece: p.id, crans: Math.round((p.angle ?? 0) / r.unite) }))
     .sort((a, b) => b.crans - a.crans)
-  const droites = [...cat.values()].filter((p) => p.genre === 'droite' && p.voie).sort((a, b) => (a.longueur ?? 0) - (b.longueur ?? 0))
+  const droites = [...cat.values()].filter((p) => p.genre === 'droite' && p.voie && DE_LA_PALETTE.has(p.id)).sort((a, b) => (a.longueur ?? 0) - (b.longueur ?? 0))
   const rallonges: Element[][] = [[], ...droites.map((p) => [{ piece: p.id }]), ...droites.map((p) => [{ piece: p.id }, { piece: p.id }])]
   const pris = compter(circuit(elements))
   let verifications = 0

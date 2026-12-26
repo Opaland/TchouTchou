@@ -4,7 +4,7 @@ import type { Circuit, Element } from './circuit'
 import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
-import { couperNom, MAX_PIECES, nomPropre } from './partage'
+import { couperNom, LETTRES, MAX_PIECES, nomPropre } from './partage'
 
 /**
  * Nombre de circuits montrés dont on se souvient : deux cents appuis sur « D'autres idées ».
@@ -75,7 +75,7 @@ export const DONNEES_DEFAUT: Donnees = {
   recentes: [],
 }
 
-const SIGNATURE = /^[GDgdLCMN]+$/
+const SIGNATURE = new RegExp(`^[${Object.keys(LETTRES).join('')}]+$`)
 const estSignature = (v: unknown): v is string => typeof v === 'string' && v.length >= 4 && v.length <= MAX_PIECES && SIGNATURE.test(v)
 
 function signatures(v: unknown): string[] {

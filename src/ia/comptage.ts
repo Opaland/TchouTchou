@@ -222,10 +222,22 @@ const ASPECT: Record<string, string> = {
   tunnel: 'arche que le train traverse, posée par-dessus la voie',
   gare: 'petit bâtiment à toit (gare ou maison), décor posé à côté de la voie',
   arbre: 'petit arbre décoratif sur pied',
-  'clochette-brio': 'pièce de marque Brio munie d’une clochette',
+  'droite-108': 'rail droit en bois clair, à deux rainures, plus court que la droite courte : environ trois quarts de sa longueur',
+  'droite-72': 'rail droit en bois clair, à deux rainures, moitié moins long que la droite courte',
+  'droite-54-trous': 'tout petit rail droit en bois, à peine plus long que large, avec un creux à chaque bout et aucun tenon',
+  'droite-54-tenons': 'tout petit rail droit en bois, à peine plus long que large, avec un tenon rond à chaque bout et aucun creux',
+  'aiguillage-gauche': 'rail en bois en forme de Y : une entrée, une sortie tout droit et une sortie qui part en courbe vers la gauche quand on regarde depuis l’entrée',
+  'aiguillage-droit': 'rail en bois en forme de Y : une entrée, une sortie tout droit et une sortie qui part en courbe vers la droite quand on regarde depuis l’entrée',
+  'passage-a-niveau': 'plaque carrée grise traversée par une voie, avec une barrière rouge qui se lève',
+  'clochette-brio': 'rail droit très court portant une clochette de métal sur le côté',
+  'pont-arcs': 'rail droit posé à plat, bordé de chaque côté par des arcs rouges, sans montée',
+  'grand-pont': 'long pont orange à trois arcs, que le train traverse tout droit',
+  'plaque-tournante': 'plaque verte à huit côtés, avec un bout de rail en bois qui tourne au centre et huit sorties',
 }
 
 function cotes(p: TypePiece): string {
+  // Une longueur relevée sur photo n'est pas donnée pour exacte.
+  if (p.aConfirmer && p.longueur) return `environ ${nombre(p.longueur)} mm`
   if (p.genre === 'droite') return `longueur ${nombre(p.longueur ?? 0)} mm`
   if (p.genre === 'courbe') {
     const corde = 2 * (p.rayon ?? 0) * Math.sin((((p.angle ?? 0) / 2) * Math.PI) / 180)
@@ -248,13 +260,13 @@ export function consignes(pieces: TypePiece[]): string {
     'Pièces à compter, désignées par leur identifiant :',
     ...lignes,
     '',
-    `Repères de taille : un rail fait environ ${largeur} mm de large. Compare la longueur d’un rail à sa largeur ou aux rails voisins pour distinguer la droite longue de la courte, et la grande courbe de la petite. Aucune règle ni pièce de monnaie n’est fournie.`,
+    `Repères de taille : un rail fait environ ${largeur} mm de large. Compare la longueur d’un rail à sa largeur ou aux rails voisins pour distinguer les droites entre elles (de la plus longue à la mini-droite), et la grande courbe de la petite. Aucune règle ni pièce de monnaie n’est fournie.`,
     '',
     'Méthode :',
     '- Traite chaque photo séparément, dans l’ordre où elles sont données, et rends un résultat par photo avec son numéro.',
     '- Les photos montrent des pièces différentes : ne cherche pas à retirer des doublons d’une photo à l’autre.',
     '- Compte chaque pièce une seule fois. Ne compte ni les trains, ni les wagons, ni les personnages, ni les objets étrangers au circuit.',
-    '- N’utilise que les identifiants de la liste. Une pièce qui n’y figure pas (aiguillage, croisement, autre marque) n’est pas comptée : signale-la dans les remarques.',
+    '- N’utilise que les identifiants de la liste. Une pièce qui n’y figure pas (croisement, butoir, pièce d’un autre jeu) n’est pas comptée : signale-la dans les remarques.',
     '- N’indique que les pièces réellement vues, avec une quantité entière d’au moins 1.',
     '- Confiance : « sure » si les pièces sont nettes, séparées et sans ambiguïté ; « moyenne » si quelques-unes se chevauchent ou si deux types se ressemblent ; « faible » si tu estimes plus que tu ne comptes.',
     '- Remarques : phrases courtes, en français, pour un parent. Dis ce qui gêne (photo floue, pièces empilées, pièces coupées par le bord, pièces inconnues). Aucune remarque si tout va bien.',
