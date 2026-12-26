@@ -208,6 +208,27 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **« Ma pièce », le bouton « Voir les circuits »** : sur un téléphone, la
+  barre où il est collé laissait voir à travers elle le titre « Ajouter un
+  meuble » et les boutons de meuble qui défilaient dessous. Elle a maintenant
+  un fond plein et un filet au-dessus, comme la barre du comptage par photo.
+- Avec un texte très agrandi, le menu du bas grandit : la fin de chaque page
+  et le bouton qui reçoit le focus au clavier s'arrêtent maintenant au-dessus
+  de lui, et au-dessus de la barre collée quand il y en a une. Ces places
+  étaient des hauteurs fixes ; elles suivent désormais la hauteur mesurée du
+  menu et de la barre.
+- **Plusieurs meubles retirés d'affilée se rattrapent tous** : « Remettre le
+  meuble » rend le dernier retiré, puis le précédent, et dit s'il en reste à
+  remettre. Avant, seul le dernier revenait, sans que l'écran le dise. Un
+  autre geste sur les meubles (ajout, glissé, quart de tour) met fin au
+  rattrapage, comme avant.
+- **La pièce effacée se retrouve après un rechargement** : « Remettre la pièce
+  effacée » reste proposé dans Idées tant qu'aucune autre pièce n'est
+  dessinée, même après avoir fermé la page.
+- Sur un écran de 320 px de large, le bloc « Ma pièce » et les cartes d'idées
+  dépassaient de 4 px à droite : ils tiennent maintenant dans l'écran.
+- Dans le chapô de « Ma pièce », le deux-points ne peut plus passer seul à la
+  ligne.
 - **Le menu du bas** : sur un téléphone, « Mes circuits » et « Mes rails »
   passaient sous les roues des wagons, et sur un petit écran le mot « rails »
   disparaissait tout entier. Chaque wagon garde maintenant la place de ses
@@ -271,6 +292,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Des parcours automatiques jouent « Ma pièce » sur téléphone et sur
   ordinateur : saisie touche par touche, glissé, clavier, rattrapages, pièce
   modifiée pendant une recherche, écran bas, boutons jamais sous la barre.
+- Trois vérifications de plus sur « Ma pièce » : un glissé interrompu par le
+  téléphone s'arrête là, le meuble qui reçoit le focus au clavier devient le
+  meuble choisi, et l'écran est regardé à la largeur d'une tablette (820 px).
+  Les deux premières ont été vérifiées en abîmant le code exprès.
 
 ### Le moteur
 
@@ -328,7 +353,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans une pièce très encombrée (une douzaine de meubles), la recherche des
   circuits peut prendre plusieurs secondes.
 - Le glissé des meubles au doigt n'a pas encore été essayé sur un vrai
-  téléphone.
+  téléphone ; la barre « Voir les circuits » à fond plein non plus.
+- Après « Remettre le meuble », le clavier se pose sur le meuble remis : pour
+  remettre le suivant, il faut revenir au bouton.
 - Sur un très petit téléphone (320 × 568), le plan, le message et les boutons
   du meuble ne tiennent pas ensemble à l'écran : après un ajout on voit le
   meuble et le message, et « Tourner » demande de faire défiler.
