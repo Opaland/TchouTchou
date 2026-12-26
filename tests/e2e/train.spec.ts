@@ -984,6 +984,23 @@ for (const fenetre of [
       expect(mesures.entiers[0]!.g).toBeGreaterThanOrEqual(mesures.cadre.g - 0.5)
       const coupes = mesures.entiers.filter((r) => r.g < mesures.cadre.d - 20 && r.d > mesures.cadre.d + 20)
       expect(coupes, 'un train dépasse du bord droit').toHaveLength(1)
+      // Au clavier, Tab passe d'un train au suivant : celui qui a le focus est toujours entier dans la rangée.
+      await boutons.nth(0).focus()
+      for (let i = 0; i < 8; i++) {
+        if (i > 0) await page.keyboard.press('Tab')
+        await expect(boutons.nth(i)).toBeFocused()
+        await expect
+          .poll(
+            () =>
+              boutons.nth(i).evaluate((el) => {
+                const r = el.getBoundingClientRect()
+                const c = el.parentElement!.getBoundingClientRect()
+                return r.left >= c.left - 0.5 && r.right <= c.right + 0.5
+              }),
+            { message: `le train ${i}, atteint au clavier, est entier` },
+          )
+          .toBe(true)
+      }
       // On choisit le dernier, tout au bout de la rangée : à la réouverture, c'est lui qu'on a sous les yeux.
       await boutons.nth(7).evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
       await boutons.nth(7).click()

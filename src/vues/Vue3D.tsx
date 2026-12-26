@@ -291,6 +291,15 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     if (choix && rangee && choisi) rangee.scrollLeft = choisi.offsetLeft - rangee.offsetLeft - (rangee.clientWidth - choisi.offsetWidth) / 2
   }, [choix])
 
+  /** Au clavier, le navigateur laisse à moitié caché un train que le bord coupe : on l'amène en entier. */
+  const montrerEnEntier = (bouton: HTMLElement) => {
+    const rangee = rangeeDuChoix.current
+    if (!rangee) return
+    const gauche = bouton.offsetLeft - rangee.offsetLeft
+    if (gauche < rangee.scrollLeft) rangee.scrollLeft = gauche
+    else if (gauche + bouton.offsetWidth > rangee.scrollLeft + rangee.clientWidth) rangee.scrollLeft = gauche + bouton.offsetWidth - rangee.clientWidth
+  }
+
   const choisirLoco = (modele: ModeleLoco) => {
     const suivant = garder({ modele })
     reveillerSon(suivant)?.definirModele(modele)
@@ -416,7 +425,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
             {choix && (
               <div ref={rangeeDuChoix} className="choix-loco" role="group" aria-label="Choisir la locomotive">
                 {LOCOMOTIVES.map((l) => (
-                  <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={l.titre} onClick={() => choisirLoco(l.id)}>
+                  <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={l.titre} onFocus={(e) => montrerEnEntier(e.currentTarget)} onClick={() => choisirLoco(l.id)}>
                     <DessinLoco modele={l.id} />
                     <span>{l.nom}</span>
                   </button>
