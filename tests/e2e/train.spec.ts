@@ -685,7 +685,25 @@ test('si le navigateur retient le son à l’ouverture, le premier appui sur la 
   expect(erreurs).toEqual([])
 })
 
-test('le moteur monte avec la vitesse, et les huit trains s’entendent à des niveaux voisins', async ({ page }) => {
+/** Les notes de chaque avertisseur : forme de l'onde et hauteur en hertz, de la plus grave à la plus aiguë. */
+const INSPIRES = [
+  // Cloche de tram : deux coups, chacun de trois notes pures qui ne s'accordent pas tout à fait.
+  { titre: 'Tram-train de l’Ouest lyonnais', court: 'Tram-train', avertisseur: 'Cloche', vehicules: 4, notes: ['sine 1245', 'sine 1245', 'sine 3436', 'sine 3436', 'sine 6723', 'sine 6723'] },
+  // Trompe : la grave puis l'aiguë.
+  { titre: 'Train régional à étage', court: 'À étage', avertisseur: 'Trompe', vehicules: 3, notes: ['sawtooth 370', 'sawtooth 466'] },
+  // Corne : deux notes très graves ensemble.
+  { titre: 'Locomotive de marchandises', court: 'Marchandises', avertisseur: 'Corne', vehicules: 3, notes: ['sawtooth 196', 'sawtooth 247'] },
+  // Tut-tut : deux coups brefs, à deux notes chacun.
+  { titre: 'Petit autorail bleu', court: 'Autorail', avertisseur: 'Tut-tut', vehicules: 1, notes: ['sawtooth 392', 'sawtooth 392', 'sawtooth 494', 'sawtooth 494'] },
+]
+const ORIGINE = [
+  { titre: 'Locomotive à piles', avertisseur: 'Klaxon', notes: ['square 740', 'square 740'] },
+  { titre: 'Locomotive vapeur', avertisseur: 'Sifflet', notes: ['sine 523', 'sine 659', 'sine 784'] },
+  { titre: 'Locomotive diesel', avertisseur: 'Corne', notes: ['sawtooth 277', 'sawtooth 349'] },
+  { titre: 'Locomotive rapide', avertisseur: 'Deux tons', notes: ['square 698', 'square 880'] },
+]
+
+test('le moteur monte avec la vitesse, et se tait à l’arrêt', async ({ page }) => {
   const erreurs = surveiller(page)
   await ecouter(page)
   await ouvrir(page)
@@ -699,23 +717,51 @@ test('le moteur monte avec la vitesse, et les huit trains s’entendent à des n
   // À l'arrêt, plus un bruit.
   await arreter(page)
   await expect.poll(() => niveauSonore(page, 600), { timeout: 20_000 }).toBeLessThan(0.0005)
+  expect(erreurs).toEqual([])
+})
 
-  await page.getByRole('button', { name: 'Rouler doucement' }).click()
+/** Niveau sonore de chaque train nommé, l'un après l'autre, le train roulant doucement. */
+async function niveauxDesTrains(page: Page, titres: string[]): Promise<Record<string, number>> {
+  await ecouter(page)
+  await ouvrir(page)
+  await expect.poll(() => etatsAudio(page)).toEqual(['running'])
+  await expect(page.getByRole('button', { name: 'Rouler doucement' })).toHaveAttribute('aria-pressed', 'true')
   const niveaux: Record<string, number> = {}
-  for (const modele of ['Locomotive à piles', 'Locomotive vapeur', 'Locomotive diesel', 'Locomotive rapide', 'Tram-train de l’Ouest lyonnais', 'Train régional à étage', 'Locomotive de marchandises', 'Petit autorail bleu']) {
+  for (const titre of titres) {
     await page.getByRole('button', { name: 'Changer de locomotive' }).click()
-    await page.getByRole('button', { name: modele, exact: true }).click()
+    await page.getByRole('button', { name: titre, exact: true }).click()
     await expect.poll(() => vitesse(page), { timeout: 15_000 }).toBeGreaterThan(100)
     // Le temps que les réglages du moteur glissent vers ceux du nouveau modèle.
     await niveauSonore(page, 600)
-    niveaux[modele] = await niveauSonore(page)
+    niveaux[titre] = await niveauSonore(page)
   }
-  const mesures = Object.entries(niveaux).map(([m, n]) => `${m} ${n.toFixed(4)}`).join(', ')
-  for (const n of Object.values(niveaux)) expect(n, mesures).toBeGreaterThan(0.005)
-  // Du plus discret au plus fort, moins de 10 décibels : avant réglage, la diesel couvrait la vapeur de 31 décibels.
-  expect(Math.max(...Object.values(niveaux)) / Math.min(...Object.values(niveaux)), mesures).toBeLessThan(3)
-  expect(erreurs).toEqual([])
-})
+  return niveaux
+}
+
+/**
+ * Les huit trains s'entendent à des niveaux voisins : chacun à moins de 4,8 décibels de la locomotive à piles,
+ * plus fort ou plus discret. Deux trains quelconques sont alors à moins de 10 décibels l'un de l'autre :
+ * avant réglage, la diesel couvrait la vapeur de 31 décibels.
+ * Huit trains à la suite dépassaient la limite du parcours sur une machine chargée : ils s'écoutent en deux fois,
+ * et la locomotive à piles, écoutée les deux fois, sert de repère commun.
+ */
+for (const serie of [
+  { nom: 'les quatre locomotives d’origine', titres: ORIGINE.map((t) => t.titre) },
+  { nom: 'les quatre trains inspirés de vrais trains', titres: ['Locomotive à piles', ...INSPIRES.map((t) => t.titre)] },
+]) {
+  test(`${serie.nom} s’entendent à des niveaux voisins de celui de la locomotive à piles`, async ({ page }) => {
+    const erreurs = surveiller(page)
+    const niveaux = await niveauxDesTrains(page, serie.titres)
+    const mesures = Object.entries(niveaux).map(([m, n]) => `${m} ${n.toFixed(4)}`).join(', ')
+    const repere = niveaux['Locomotive à piles']!
+    for (const [titre, n] of Object.entries(niveaux)) {
+      expect(n, mesures).toBeGreaterThan(0.005)
+      expect(Math.max(n / repere, repere / n), `${titre} : ${mesures}`).toBeLessThan(Math.sqrt(3))
+    }
+    expect(Math.max(...Object.values(niveaux)) / Math.min(...Object.values(niveaux)), mesures).toBeLessThan(3)
+    expect(erreurs).toEqual([])
+  })
+}
 
 test('on choisit sa locomotive par un dessin, et elle est gardée', async ({ page }) => {
   const erreurs = surveiller(page)
@@ -740,24 +786,6 @@ test('on choisit sa locomotive par un dessin, et elle est gardée', async ({ pag
   expect(await page.evaluate(() => 'modele' in JSON.parse(localStorage.getItem('tchoutchou-v1')!).state)).toBe(false)
   expect(erreurs).toEqual([])
 })
-
-/** Les notes de chaque avertisseur : forme de l'onde et hauteur en hertz, de la plus grave à la plus aiguë. */
-const INSPIRES = [
-  // Cloche de tram : deux coups, chacun de trois notes pures qui ne s'accordent pas tout à fait.
-  { titre: 'Tram-train de l’Ouest lyonnais', court: 'Tram-train', avertisseur: 'Cloche', vehicules: 4, notes: ['sine 1245', 'sine 1245', 'sine 3436', 'sine 3436', 'sine 6723', 'sine 6723'] },
-  // Trompe : la grave puis l'aiguë.
-  { titre: 'Train régional à étage', court: 'À étage', avertisseur: 'Trompe', vehicules: 3, notes: ['sawtooth 370', 'sawtooth 466'] },
-  // Corne : deux notes très graves ensemble.
-  { titre: 'Locomotive de marchandises', court: 'Marchandises', avertisseur: 'Corne', vehicules: 3, notes: ['sawtooth 196', 'sawtooth 247'] },
-  // Tut-tut : deux coups brefs, à deux notes chacun.
-  { titre: 'Petit autorail bleu', court: 'Autorail', avertisseur: 'Tut-tut', vehicules: 1, notes: ['sawtooth 392', 'sawtooth 392', 'sawtooth 494', 'sawtooth 494'] },
-]
-const ORIGINE = [
-  { titre: 'Locomotive à piles', avertisseur: 'Klaxon', notes: ['square 740', 'square 740'] },
-  { titre: 'Locomotive vapeur', avertisseur: 'Sifflet', notes: ['sine 523', 'sine 659', 'sine 784'] },
-  { titre: 'Locomotive diesel', avertisseur: 'Corne', notes: ['sawtooth 277', 'sawtooth 349'] },
-  { titre: 'Locomotive rapide', avertisseur: 'Deux tons', notes: ['square 698', 'square 880'] },
-]
 
 /** Les notes fabriquées depuis le `depuis`-ième oscillateur : « forme hauteur », triées par hauteur. */
 const notesJouees = (page: Page, depuis: number) =>
