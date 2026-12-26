@@ -49,6 +49,14 @@ export function caisseAtelier(inventaire: Inventaire, cat: Catalogue): { inventa
   return { inventaire: libre, illimitee: true }
 }
 
+/** Les pièces d'un circuit existant, ramenées aux gestes de la palette ; ce qui n'est pas un rail est écarté. */
+export function versGestes(elements: Element[]): Element[] {
+  return elements.flatMap((e) => {
+    const g = PALETTE.find((x) => x.element.piece === e.piece && (x.element.sens ?? 1) === (e.sens ?? 1))
+    return g ? [{ ...g.element }] : []
+  }).slice(0, MAX_PIECES_ATELIER)
+}
+
 type Hauteur = 'ok' | 'en-l-air' | 'deja-en-haut' | 'deja-en-bas'
 
 /** Règle de hauteur : pas de courbe en l'air, on monte du sol, on descend du haut. */
@@ -93,7 +101,7 @@ export function possibilites(elements: Element[], inventaire: Inventaire, cat: C
     const monte = e.piece === 'rampe' && (e.sens ?? 1) === 1
     let raison: string | null = null
     if (plein) raison = 'Circuit trop long'
-    else if (hauteur === 'en-l-air') raison = 'Pas de virage en l’air'
+    else if (hauteur === 'en-l-air') raison = 'Pas en l’air'
     else if (hauteur === 'deja-en-haut') raison = 'Déjà en haut'
     else if (hauteur === 'deja-en-bas') raison = 'Déjà en bas'
     else if (reste === 0) raison = 'Il n’y en a plus'

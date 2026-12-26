@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { avancerPartiel, emprise, tracer, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
+import { avancerPartiel, emprise, ORIGINE, tracer, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 
 interface Props {
@@ -13,7 +13,15 @@ interface Props {
   dePres?: boolean
   /** Indices des pièces signalées introuvables. */
   absentes?: number[]
+  /**
+   * Atelier : marque le départ, garde un cadre assez large pour qu'une première
+   * pièce ne remplisse pas tout l'écran, et entoure l'endroit `ici` où ça se chevauche.
+   */
+  atelier?: { ici?: { x: number; y: number } }
 }
+
+/** Demi-côté du cadre minimal de l'atelier, en millimètres. */
+const CADRE_ATELIER = 330
 
 function ligne(depart: Pose, e: Element, cat: Catalogue, de: number, a: number, decalage: number): string {
   const n = 8
@@ -29,7 +37,7 @@ function ligne(depart: Pose, e: Element, cat: Catalogue, de: number, a: number, 
 }
 
 /** Plan vu de dessus : rails colorés par hauteur, ombre portée sous les ponts. */
-export function Plan2D({ circuit, cat, largeur, titre, etape, dePres, absentes }: Props) {
+export function Plan2D({ circuit, cat, largeur, titre, etape, dePres, absentes, atelier }: Props) {
   const dessin = useMemo(() => {
     const { poses } = tracer(circuit, cat)
     const niv = niveaux(circuit, cat)
@@ -45,12 +53,16 @@ export function Plan2D({ circuit, cat, largeur, titre, etape, dePres, absentes }
   const courante = etape !== undefined ? circuit.elements[etape] : undefined
   const depart = etape !== undefined ? poses[etape] : undefined
   const milieu = courante && depart ? avancerPartiel(depart, courante, cat, 0.5) : undefined
-  const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : undefined
+  // Dans l'atelier vide, la flèche part du départ : elle dit dans quel sens ira la première pièce.
+  const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : atelier && circuit.elements.length === 0 ? { ...ORIGINE, x: largeur * 1.6 } : undefined
+  const cadre = atelier
+    ? { minX: Math.min(e.minX, -CADRE_ATELIER), maxX: Math.max(e.maxX, CADRE_ATELIER), minY: Math.min(e.minY, -CADRE_ATELIER), maxY: Math.max(e.maxY, CADRE_ATELIER) }
+    : e
   const RAYON_PROCHE = 420
   const vue =
     dePres && milieu
       ? `${milieu.x - RAYON_PROCHE} ${-milieu.y - RAYON_PROCHE} ${2 * RAYON_PROCHE} ${2 * RAYON_PROCHE}`
-      : `${e.minX - marge} ${-e.maxY - marge} ${e.largeur + 2 * marge} ${e.profondeur + 2 * marge}`
+      : `${cadre.minX - marge} ${-cadre.maxY - marge} ${cadre.maxX - cadre.minX + 2 * marge} ${cadre.maxY - cadre.minY + 2 * marge}`
 
   return (
     <svg className="plan" viewBox={vue} role="img" aria-label={titre}>
@@ -94,6 +106,13 @@ export function Plan2D({ circuit, cat, largeur, titre, etape, dePres, absentes }
           </g>
         )
       })}
+      {atelier && (
+        // Le départ : un rond blanc et son drapeau, là où la boucle doit revenir.
+        <g data-depart transform="translate(0 0)">
+          <circle r={largeur * 0.62} fill="#fff" stroke="#17251f" strokeWidth={6} />
+          <path d="M-7 14V-15L13 -7L-7 1" fill="#d63a2f" stroke="#17251f" strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" />
+        </g>
+      )}
       {bout && (
         // Le sens de marche du train sur la pièce à poser.
         <path
@@ -105,6 +124,12 @@ export function Plan2D({ circuit, cat, largeur, titre, etape, dePres, absentes }
           transform={`translate(${bout.x} ${-bout.y}) rotate(${-bout.cap})`}
           data-fleche
         />
+      )}
+      {atelier?.ici && (
+        <g data-chevauchement fill="none">
+          <circle cx={atelier.ici.x} cy={-atelier.ici.y} r={largeur * 1.5} stroke="#fff" strokeWidth={16} />
+          <circle cx={atelier.ici.x} cy={-atelier.ici.y} r={largeur * 1.5} stroke="#d63a2f" strokeWidth={9} strokeDasharray="20 12" />
+        </g>
       )}
       {piliers.map((p, i) => (
         <circle key={`p${i}`} cx={p.x} cy={-p.y} r={largeur * 0.22} fill="#2a5fb0" stroke="#fff" strokeWidth={3} />

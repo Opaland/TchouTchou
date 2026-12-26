@@ -23,6 +23,11 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
   introuvables et les récapitule à la fin.
+- **L'atelier** : construire un circuit à la main, pièce par pièce, ou
+  retoucher une proposition (« Modifier ce circuit »). La palette compte ce
+  qui reste dans la caisse et respecte les hauteurs ; « Finir tout seul »
+  referme la boucle avec les pièces restantes. On ne retouche que par le bout
+  de la voie : pas encore d'insertion au milieu d'un circuit.
 - **Envoyer ce circuit** sur un autre appareil par lien ou QR code.
 - **Mes circuits** (les circuits gardés), impression du plan, liste des pièces
   à sortir, pièces qui restent, pièces manquantes.
@@ -44,12 +49,18 @@ de passe.
 La vue dans la pièce est vérifiée par des tests automatiques (production du
 modèle 3D, affichage du bouton), mais pas encore essayée sur un vrai téléphone.
 
+« Finir tout seul » a été mesuré sur vingt-quatre débuts de circuits variés
+(`tests/unit/atelier.test.ts`) : vingt-deux refermés, deux abandons annoncés
+comme tels. L'atelier n'a pas encore été essayé par de vrais enfants ni sur un
+vrai téléphone.
+
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
 `docs/LOTS.md` (187 lots).
 
 ## À venir
 
-- Atelier de construction manuelle et placement des décors.
+- Dans l'atelier : aiguillages, placement des décors, retouche au milieu de
+  la voie.
 - Plan de la pièce avec les meubles.
 - Vérification du circuit monté à partir d'une photo.
 
@@ -67,7 +78,8 @@ npm run e2e      # parcours complets sur téléphone et ordinateur
 Les règles de travail sont dans `AGENTS.md`, les personas dans
 `docs/PERSONAS.md`.
 
-- `src/domaine/` : géométrie, validation et solveur, sans interface, testés.
+- `src/domaine/` : géométrie, validation, solveur et atelier, sans interface,
+  testés.
 - `src/trois/` : scène three.js.
 - `src/vues/` : écrans React.
 - `src/ia/` : comptage par photo (demande, lecture stricte de la réponse, appel).

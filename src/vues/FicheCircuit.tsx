@@ -24,7 +24,7 @@ const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, ouvrirAtelier } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const [mode, setMode] = useState<Mode>('plan')
   const [montage, setMontage] = useState(false)
@@ -139,6 +139,10 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </button>
       </div>
       <div className="actions">
+        <button type="button" className="bouton" onClick={() => ouvrirAtelier(circuit)}>
+          <Icone nom="crayon" />
+          Modifier ce circuit
+        </button>
         <button type="button" className="bouton" onClick={() => window.print()}>
           Imprimer le plan et la liste des pièces
         </button>

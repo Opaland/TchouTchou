@@ -58,7 +58,7 @@ function EspaceLibre({ espace, definir }: { espace: Espace | null; definir: (e: 
 }
 
 export function Idees() {
-  const { inventaire, cotes, espace, propositions, graine, definirPropositions, definirEspace, ouvrir, aller, favoris, basculerFavori } = useMagasin()
+  const { inventaire, cotes, espace, propositions, graine, definirPropositions, definirEspace, ouvrir, aller, favoris, basculerFavori, ouvrirAtelier, brouillon } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const ouvrier = useRef<Worker | null>(null)
   const rails = totalVoie(inventaire, cat)
@@ -92,9 +92,14 @@ export function Idees() {
       <section className="page">
         <h1>Idées de circuits</h1>
         <p className="avis">La caisse est vide. Ajoutez vos rails pour recevoir des idées.</p>
-        <button type="button" className="bouton principal" onClick={() => aller('rails')}>
-          Remplir la caisse
-        </button>
+        <div className="actions">
+          <button type="button" className="bouton principal" onClick={() => aller('rails')}>
+            Remplir la caisse
+          </button>
+          <button type="button" className="bouton" onClick={() => ouvrirAtelier()}>
+            {brouillon && brouillon.elements.length > 0 ? 'Continuer mon circuit' : 'Inventer un circuit'}
+          </button>
+        </div>
       </section>
     )
   }
@@ -148,6 +153,9 @@ export function Idees() {
       <div className="actions">
         <button type="button" className="bouton principal" disabled={propositions === null} onClick={() => definirPropositions(null, graine + 1)}>
           D’autres idées
+        </button>
+        <button type="button" className="bouton" onClick={() => ouvrirAtelier()}>
+          {brouillon && brouillon.elements.length > 0 ? 'Continuer mon circuit' : 'Inventer un circuit'}
         </button>
       </div>
     </section>

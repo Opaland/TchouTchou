@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { depuisFragment } from '../../src/domaine/partage'
-import { bilan, caisseAtelier, completer, PALETTE, possibilites } from '../../src/domaine/atelier'
+import { bilan, caisseAtelier, completer, PALETTE, possibilites, versGestes } from '../../src/domaine/atelier'
 import { compter, piliersRequis, tracer, type Circuit, type Element } from '../../src/domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { seCroise, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
@@ -215,6 +215,19 @@ describe('palette de l’atelier', () => {
   })
 })
 
+describe('modifier un circuit existant', () => {
+  it('reprend ses rails, avec un sens explicite, et laisse le reste', () => {
+    const recu: Element[] = [{ piece: 'courbe-grande' }, { piece: 'droite-longue', sens: 1 }, { piece: 'tunnel' }, { piece: 'rampe', sens: -1 }]
+    expect(versGestes(recu)).toEqual([{ piece: 'courbe-grande', sens: 1 }, { piece: 'droite-longue' }, { piece: 'rampe', sens: -1 }])
+  })
+  it('ne partage aucun objet avec le circuit d’origine', () => {
+    const recu: Element[] = [{ piece: 'courbe-grande', sens: 1 }]
+    const copie = versGestes(recu)
+    copie[0]!.sens = -1
+    expect(recu[0]!.sens).toBe(1)
+  })
+})
+
 describe('où en est la boucle', () => {
   it('dit qu’il n’y a encore rien', () => {
     expect(bilan([], cat, 40).etat).toBe('vide')
@@ -275,6 +288,10 @@ export const DEBUTS_VARIES = [
   'dCgLgdDMLNgDLG', 'LgCDLLMNCdG', 'LMN', 'gGggD', 'dLddgC', 'MNgGGCLLddL', 'DggdDLDgDDd', 'LgMLNgD',
 ]
 
+/** Le processus Node, s'il y en a un : sert seulement à écrire la mesure demandée par `MESURE=1`. */
+const noeud = (globalThis as { process?: { env: Record<string, string | undefined>; stderr: { write(s: string): void } } }).process
+const mesure = noeud?.env.MESURE ? (s: string) => noeud.stderr.write(s) : null
+
 describe('finir tout seul, sur des débuts variés', () => {
   it('réussit au moins 22 fois sur 24, sans jamais rendre un circuit faux', () => {
     let reussis = 0
@@ -285,7 +302,7 @@ describe('finir tout seul, sur des débuts variés', () => {
       const suite = completer(debut, stock, cat, { largeur: 40 })
       durees.push(performance.now() - t0)
       if (!suite) {
-        if (process.env.MESURE) process.stderr.write(`\nraté : ${code}`)
+        mesure?.(`\nraté : ${code}`)
         continue
       }
       reussis++
@@ -294,9 +311,7 @@ describe('finir tout seul, sur des débuts variés', () => {
     expect(DEBUTS_VARIES).toHaveLength(24)
     expect(reussis).toBeGreaterThanOrEqual(22)
     // Trace pour le rapport : `MESURE=1 npx vitest run tests/unit/atelier.test.ts`.
-    if (process.env.MESURE) {
-      const tri = [...durees].sort((a, b) => a - b)
-      process.stderr.write(`\nfinir tout seul : ${reussis}/24, médiane ${tri[12]!.toFixed(0)} ms, moyenne ${(durees.reduce((a, b) => a + b, 0) / 24).toFixed(0)} ms, max ${tri[23]!.toFixed(0)} ms\n`)
-    }
+    const tri = [...durees].sort((a, b) => a - b)
+    mesure?.(`\nfinir tout seul : ${reussis}/24, médiane ${tri[12]!.toFixed(0)} ms, moyenne ${(durees.reduce((a, b) => a + b, 0) / 24).toFixed(0)} ms, max ${tri[23]!.toFixed(0)} ms\n`)
   })
 })

@@ -289,3 +289,42 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .piece { grid-template-columns: 3.6rem minmax(0, 1fr); }
   .piece .compteur { grid-column: 1 / -1; justify-self: end; }
 }
+
+/* L'atelier : le plan en direct, puis la palette de pièces sous le pouce. */
+.atelier { gap: 0.6rem; padding-top: 0.6rem; }
+.atelier .entete { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.atelier h1 { font-size: 1.6rem; }
+.atelier .etat { max-width: none; padding: 0.5rem 0.9rem; font-size: 1.1rem; line-height: 1.25; min-height: 2.6rem; }
+.atelier .etat.bravo { background: var(--jaune); }
+.atelier .etat .compte { color: var(--sourd); }
+.atelier .tapis { height: min(36dvh, 26rem); }
+.palette { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem; }
+.geste {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 0.1rem;
+  min-height: 5.2rem; padding: 0.35rem 0.2rem 0.3rem; border-radius: 0.9rem;
+  border: 2px solid var(--vert); background: var(--blanc); color: var(--encre); box-shadow: 0 3px 0 var(--vert);
+}
+.geste:not([aria-disabled='true']):active { transform: translateY(2px); box-shadow: 0 1px 0 var(--vert); }
+.geste .picto { width: 100%; max-width: 4.4rem; height: 2.9rem; }
+.geste .quoi { font-weight: 700; font-size: 0.85rem; line-height: 1.1; min-height: 2.2em; text-align: center; }
+.geste .reste {
+  position: absolute; top: -0.45rem; right: -0.3rem; min-width: 1.7rem; height: 1.7rem; padding: 0 0.3rem;
+  display: grid; place-items: center; border-radius: 1rem; background: var(--vert); color: var(--blanc);
+  font-weight: 800; font-size: 0.95rem; border: 2px solid var(--page);
+}
+.geste[aria-disabled='true'] { cursor: not-allowed; border-style: dashed; border-color: #6f8a7c; box-shadow: none; background: transparent; color: var(--sourd); }
+.geste[aria-disabled='true'] .picto { opacity: 0.35; }
+.geste[aria-disabled='true'] .reste { background: #6f8a7c; }
+.garder { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
+.garder label { display: grid; gap: 0.1rem; font-weight: 700; flex: 1 1 12rem; }
+.garder input { min-height: 3rem; width: 100%; padding: 0 0.7rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); }
+.atelier .outils { margin-top: 0; gap: 0.5rem; display: grid; grid-template-columns: 1.35fr 1fr; align-items: stretch; }
+.atelier .outils .bouton { min-height: 2.9rem; padding: 0.3rem 0.6rem; line-height: 1.15; font-size: 0.95rem; }
+.atelier .annulation { padding: 0.5rem 0.9rem; max-width: none; }
+.atelier .outils .discret { grid-column: 1 / -1; justify-self: start; }
+@media (min-width: 60rem) {
+  .atelier h1 { font-size: 2rem; }
+  .atelier .tapis { height: min(46dvh, 30rem); }
+  .palette { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .atelier .outils { display: flex; }
+}
