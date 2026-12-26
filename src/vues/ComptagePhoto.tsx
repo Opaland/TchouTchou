@@ -4,6 +4,7 @@ import { useCle, viserCle } from '../etat/cle'
 import { useComptage, type Souci } from '../etat/comptage'
 import { useMagasin } from '../etat/magasin'
 import { PHOTOS_MAX, type Confiance } from '../ia/comptage'
+import { suivreBarre } from './barreCollee'
 import { ChampNombre } from './ChampNombre'
 import { tirerCode } from './codeAdulte'
 import { Icone } from './Icone'
@@ -320,7 +321,7 @@ export function ComptagePhoto() {
         )}
         {/* En dernier, et collée au-dessus du menu : l'action voulue reste sous les yeux, quelle que soit la longueur de la liste. */}
         {question !== 'remplacer' && (
-          <div className="actions collante">
+          <div className="actions collante" ref={suivreBarre}>
             <button
               type="button"
               className="bouton principal"
@@ -436,7 +437,7 @@ export function ComptagePhoto() {
             </p>
           )}
           {photos.length > 0 && question !== 'envoi' && (
-            <div className="actions collante">
+            <div className="actions collante" ref={suivreBarre}>
               <button type="button" className="bouton principal" ref={boutonEnvoi} disabled={illisibles.length > 0} onClick={() => demander('envoi')}>
                 <Icone nom="loupe" />
                 Envoyer et compter
