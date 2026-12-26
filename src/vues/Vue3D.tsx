@@ -1,3 +1,4 @@
+import { consigneRA, type EtatRA } from '../domaine/ra'
 import { useEffect, useRef, useState } from 'react'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import type { Allure } from '../domaine/conduite'
@@ -100,6 +101,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const [arAndroid, setArAndroid] = useState(false)
   const [iphone] = useState(apercuIphone)
   const [dansLaPiece, setDansLaPiece] = useState(false)
+  const [etatRA, setEtatRA] = useState<EtatRA>('cherche')
   const [message, setMessage] = useState('')
   const [touche, setTouche] = useState(false)
 
@@ -283,7 +285,8 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     try {
       if (arAndroid && surface.current) {
         setDansLaPiece(true)
-        await scene.current?.demarrerAR(surface.current, () => setDansLaPiece(false))
+        setEtatRA('cherche')
+        await scene.current?.demarrerAR(surface.current, () => setDansLaPiece(false), setEtatRA)
         return
       }
       const fichier = await scene.current?.exporterUSDZ()
@@ -324,7 +327,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       <div ref={hote} className="toile" />
       {dansLaPiece ? (
         <div className="commandes">
-          <p className="aide">Visez le sol, puis touchez l’écran pour poser le circuit.</p>
+          <p className="aide" role="status">{consigneRA(etatRA)}</p>
         </div>
       ) : casqueActif ? (
         // Dans un casque en carton on ne touche pas l'écran, et un bouton vu d'un seul œil gêne :
