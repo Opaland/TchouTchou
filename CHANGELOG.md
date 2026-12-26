@@ -161,6 +161,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Le parcours qui vérifie que « Finir tout seul » ne fige pas l'écran ne
+  dépend plus de la vitesse de la machine : il avait empêché une mise en ligne
+  parce que la recherche y était trop rapide.
 - La mise en ligne attend désormais que tous les tests passent.
 - Les tests ont été durcis : on a vérifié, en abîmant le code exprès, que
   chacun échoue bien quand il le faut.
