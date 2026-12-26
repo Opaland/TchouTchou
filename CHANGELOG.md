@@ -202,7 +202,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   wagons de marchandises et de voitures de voyageurs. C'est gardé sur
   l'appareil avec la caisse. « Vider la caisse » range aussi les trains, et
   « Annuler ce changement » les rend. Un comptage par photo ne touche pas aux
-  trains.
+  trains. Sur un téléphone, quelle que soit sa largeur, aucun nom de véhicule
+  n'est coupé au milieu d'un mot : quand la place manque, le compteur passe
+  sous le nom, pour les trois véhicules à la fois.
 - Les coffrets Lillabo de 20 et de 45 pièces ajoutent aussi leur train, compté
   pour **trois véhicules** chacun : une locomotive et deux wagons. Ce décompte
   ne vient pas d'Ikea mais de descriptions trouvées ailleurs, et la
@@ -211,8 +213,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **En relief et depuis la locomotive, le train qui roule est fait des
   véhicules comptés** : une locomotive devant, puis les wagons, puis les
   voitures, aux couleurs de la locomotive choisie. Il s'arrête à sept
-  véhicules. Tant que rien n'est compté, il reste comme avant : la locomotive
-  et ses deux véhicules habituels.
+  véhicules. Sur une voie qui ne se referme pas (un lien partagé peut en
+  décrire une), il est raccourci pour tenir sur les rails posés. Tant que rien
+  n'est compté, il reste comme avant : la locomotive et ses deux véhicules
+  habituels.
 
 #### Préparations
 
@@ -257,6 +261,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   chiffres, avec une virgule au besoin, sont une mesure.
 - À l'impression de la fiche, le titre d'un plan ne reste plus seul en bas de
   page.
+- Dans « Mes rails », sur téléphone, **les boutons plus et moins font
+  maintenant 48 px de côté** au lieu de 44, pour les rails comme pour les
+  trains : c'est l'image de la pièce qui cède la place, pas son nom. Seule une
+  page agrandie à 200 % garde les boutons d'avant, pour ne rien faire défiler
+  de côté.
+- Dans « Mes rails », un nombre ne se sépare plus de son mot en bout de ligne
+  (« 5 véhicules », « 36 pièces »), et un deux-points ne commence plus une
+  ligne.
 
 #### Préparations techniques
 
@@ -290,7 +302,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Des parcours automatiques jouent « Mes trains » sur téléphone (390 × 844 et
   320 × 568) et sur ordinateur : compteurs, coffrets, annulation, anciennes
   sauvegardes, clavier, aucun mot coupé, rien sous le menu, et le train en
-  relief compté véhicule par véhicule, y compris le plus long.
+  relief compté véhicule par véhicule, y compris le plus long. Les largeurs
+  360, 412 et 414 px, où des noms étaient coupés, y sont mesurées aussi, comme
+  la taille des boutons plus et moins et les espaces insécables.
+- En relief, les parcours lisent ce que chaque véhicule **est** sur l'objet
+  dessiné, et non plus sur la liste qui a servi à le commander : une voiture
+  dessinée en wagon ferait échouer un parcours. Un autre ouvre une voie qui ne
+  se referme pas et compte les véhicules du train.
 
 ### Le moteur
 
@@ -318,6 +336,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   le plus petit rond de huit courbes, où le train de sept véhicules (39 cm)
   tient largement sur les 114 cm de voie. S'il faut en retirer, c'est au genre
   le plus nombreux : il reste des wagons et des voitures.
+- Sur une voie qui ne se referme pas, la longueur qui compte pour le train est
+  celle des rails posés, et non le tour complet, qui revient au départ par le
+  vide : sur une seule droite longue (22 cm), le train compté s'arrête à une
+  locomotive et un véhicule, au lieu de six véhicules plus longs que le rail.
 
 #### Préparations
 
@@ -394,8 +416,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   main.
 - « Mes trains » n'a pas encore été essayé sur un vrai téléphone ni avec un
   lecteur d'écran réel.
-- Dans « Mes rails », sur ordinateur, « Clochette Brio » est encore coupé en
-  deux lignes au milieu du mot.
+- Dans « Mes rails », « Clochette Brio » est encore coupé au milieu du mot à
+  certaines largeurs : sur ordinateur, sur tablette, et sur un téléphone de
+  345 à 368 px de large. Les noms des véhicules, eux, ne le sont plus.
+- Avec un texte agrandi à 200 % sur un téléphone, les boutons plus et moins
+  de « Mes rails » restent à 44 px.
 
 ## 0.1.0 — 26 décembre 2026
 
