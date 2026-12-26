@@ -423,10 +423,10 @@ main:has(.atelier) { padding-bottom: 0; }
 .plan-piece.editable .meuble:active { cursor: grabbing; }
 .plan-piece.editable .meuble .anneau { display: none; }
 .plan-piece.editable .meuble:focus-visible .anneau { display: inline; }
-.atelier, .a-cote { display: grid; gap: 1rem; align-content: start; }
+.etabli, .a-cote { display: grid; gap: 1rem; align-content: start; }
 /* Écran large : le message et les boutons du meuble choisi à côté du plan, jamais sous la barre du bas. */
 @media (min-width: 36rem) {
-  .atelier { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; }
+  .etabli { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; }
 }
 /* Téléphone, barre du bas collée : le plan laisse la place du message et des boutons du meuble au-dessus d'elle. */
 @media (max-width: 35.99rem) and (min-height: 601px) {

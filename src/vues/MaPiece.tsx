@@ -366,7 +366,7 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
           {/* La consigne avant le plan : dessous, le meuble choisi et ses boutons suivent le plan sans rien entre eux. */}
           <p className="note">Un carreau fait 50 cm. Faites glisser un meuble, ou choisissez-le et déplacez-le avec les flèches du clavier.</p>
           {/* Le plan, et ce qu'on fait du meuble choisi : dessous au téléphone, à côté sur un écran large. */}
-          <div className="atelier">
+          <div className="etabli">
             <div className="cadre-piece" ref={cadre}>
               <PlanMeubles piece={piece} choisi={choisi} choisir={setChoisi} definir={meubler} />
             </div>
