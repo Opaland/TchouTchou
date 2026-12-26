@@ -74,6 +74,15 @@ describe('validation', () => {
   it('exige les piliers du pont', () => {
     expect(codes(huitPont, { ...stock, pilier: 1 })).toEqual(['piliers'])
   })
+  it('refuse un pilier posé sur la voie du dessous', () => {
+    // Avec un rayon égal à la longueur de la rampe, le pont se réduit à deux rampes
+    // et la voie basse passe exactement sous leur jonction.
+    const cotes = { ...COTES_DEFAUT, droiteLongue: 200, droiteCourte: 100, rayon: 200, rampe: 200 }
+    const c2 = indexer(catalogue(cotes))
+    const serre = circuit([M, N, D, D, D, D, D, D, C, C, C, C, G, G, G, G, G, G])
+    const r = valider(serre, c2, { ...stock, pilier: 1 }, opt)
+    expect(r.problemes.map((p) => p.code)).toEqual(['pilier-gene'])
+  })
   it('refuse un circuit ouvert', () => expect(codes(circuit([G, G, G, L]))).toContain('ouvert'))
   it('refuse un circuit trop grand pour la place', () => {
     expect(codes(ovale, stock, { ...opt, espace: { largeur: 500, profondeur: 500 } } as typeof opt)).toEqual(['trop-grand'])
@@ -109,6 +118,17 @@ describe('solveur', () => {
   it('ne propose rien avec trop peu de courbes ou un stock vide', () => {
     expect(proposer({ 'courbe-grande': 4, 'droite-longue': 6 }, cat, reglages)).toEqual([])
     expect(proposer({}, cat, reglages)).toEqual([])
+  })
+  it('ne pose jamais un pilier sur une voie, quelles que soient les mesures', () => {
+    for (const rayon of [182, 200, 216]) {
+      const c2 = indexer(catalogue({ ...COTES_DEFAUT, droiteLongue: 200, droiteCourte: 100, rayon, rampe: 200 }))
+      const caisse = inventaireDepuisCoffrets({ 'lillabo-50': 1 })
+      for (const graine of [1, 2, 3]) {
+        for (const p of proposer(caisse, c2, { graine, essais: 800, nombre: 6, largeur: 40 })) {
+          expect(valider(p.circuit, c2, caisse, opt).problemes, `${rayon}/${graine}/${p.etiquette}`).toEqual([])
+        }
+      }
+    }
   })
   it('respecte la place disponible', () => {
     const espace = { largeur: 700, profondeur: 700 }

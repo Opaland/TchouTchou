@@ -105,3 +105,20 @@ describe('guide de montage', () => {
     expect(consigne(pont, cat, 99)).toBe('')
   })
 })
+
+describe('noms hostiles', () => {
+  it('un nom coupé au milieu d’un émoji ne casse ni le lien ni la page', () => {
+    const nom = encodeURIComponent('a' + '😀'.repeat(30))
+    const c = depuisFragment(`#circuit=GGGGGGGG&nom=${nom}`)
+    expect(c).not.toBeNull()
+    expect(() => versFragment(c!)).not.toThrow()
+    expect([...c!.nom].length).toBeLessThanOrEqual(60)
+  })
+  it('les favoris relus sont bornés, uniques et non vides', () => {
+    const el = { piece: 'courbe-grande', sens: 1 }
+    const f = (id: string, n: number) => ({ circuit: { id, nom: 'x' + '😀'.repeat(40), elements: Array(n).fill(el) }, ajoute: 1 })
+    const d = assainir({ favoris: [f('a', 8), f('a', 8), f('b', 0), f('c', 5000)] })
+    expect(d.favoris.map((x) => x.circuit.id)).toEqual(['a'])
+    expect(() => encodeURIComponent(d.favoris[0]!.circuit.nom)).not.toThrow()
+  })
+})

@@ -1,14 +1,12 @@
 name: Mise en ligne
-# Publie le site sur GitHub Pages à chaque changement de main.
-# À activer une fois : Settings > Pages > Source : GitHub Actions.
+# Publie le site sur GitHub Pages à chaque changement de main, une fois la porte
+# et les parcours de bout en bout passés.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -22,13 +20,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - run: npm run porte
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
   publier:
     needs: construire
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}

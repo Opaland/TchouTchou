@@ -1,8 +1,10 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { compter, emprise, piliersRequis, tracer, type Circuit } from '../domaine/circuit'
+import { compter, emprise, piliersRequis, type Circuit } from '../domaine/circuit'
 import { catalogue, indexer } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
-import { manquantes, restantes } from '../domaine/validation'
+import { manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
+
+const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
 import { useMagasin } from '../etat/magasin'
 import { cm } from './Idees'
 import { Icone, type NomIcone } from './Icone'
@@ -39,7 +41,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       manque: manquantes(circuit, cat, inventaire),
       reste: restantes(circuit, cat, inventaire),
       presents: new Set<string>(niveaux(circuit, cat)),
-      ecart: tracer(circuit, cat).ecart,
+      // Ce qui empêche de monter le circuit, quelle que soit la caisse.
+      defauts: valider(circuit, cat, {}, { tol: TOLERANCE_DEFAUT, largeur: cotes.largeur }).problemes.filter((p) => GENANTS.includes(p.code)),
     }
   }, [circuit, cat, cotes.largeur, inventaire])
 
@@ -69,10 +72,15 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         {infos.total} pièces, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
 
-      {(infos.ecart.distance > 8 || infos.ecart.angle > 3) && (
-        <p className="avis alerte" role="status">
-          Ce circuit ne se referme pas : il reste un trou de {cm(infos.ecart.distance)} entre le début et la fin.
-        </p>
+      {infos.defauts.length > 0 && (
+        <div className="avis alerte" role="status">
+          <strong>Ce circuit ne se monte pas tel quel.</strong>
+          <ul>
+            {infos.defauts.map((d) => (
+              <li key={d.code}>{d.detail}</li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <div className="modes" role="group" aria-label="Façon de voir le circuit">

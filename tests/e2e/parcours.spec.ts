@@ -74,7 +74,7 @@ test('trop peu de courbes : on explique pourquoi', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Ajouter une pièce : Droite longue' }).click()
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
-  await expect(page.getByRole('status')).toContainText('pas assez de courbes')
+  await expect(page.getByRole('status')).toContainText('8 grandes courbes, ou 16 petites')
 })
 
 test('la caisse et les favoris survivent à un rechargement', async ({ page }) => {
@@ -268,4 +268,30 @@ test('une mesure fausse est désignée par son nom', async ({ page }) => {
   await page.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
   await expect(page.getByRole('status')).toContainText('Cercle : la largeur doit être entre 20 et 90 cm')
   await expect(page.getByLabel(/Cercle de 8/)).toHaveAttribute('aria-invalid', 'true')
+})
+
+test('un lien au nom piégé ou au circuit bancal ne casse rien et dit ce qui cloche', async ({ page }) => {
+  // Un émoji coupé en deux par la limite de 60 caractères rendait la page blanche.
+  await page.goto('/#circuit=GGGGGGGG&nom=' + encodeURIComponent('a' + '😀'.repeat(30)))
+  await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toBeVisible()
+  await expect(page.getByText('Ce circuit ne se monte pas tel quel')).toHaveCount(0)
+  // Un second lien ouvert dans l'application déjà chargée est pris en compte.
+  await page.evaluate(() => { window.location.hash = '#circuit=GGGGGGGGGGGGGGGG&nom=Double' })
+  await expect(page.getByRole('heading', { name: 'Double' })).toBeVisible()
+  await expect(page.getByText('Deux voies se chevauchent')).toBeVisible()
+  await page.evaluate(() => { window.location.hash = '#circuit=MGGGGLGGGG&nom=Pente' })
+  await expect(page.getByRole('heading', { name: 'Pente' })).toBeVisible()
+  await expect(page.getByText('hauteur impossible')).toBeVisible()
+})
+
+test('une place libre à moitié effacée ne limite plus les circuits', async ({ page }) => {
+  await remplir(page)
+  await page.getByLabel('Largeur').pressSequentially('60')
+  await page.getByLabel('Longueur').pressSequentially('60')
+  await expect(page.locator('.idee').first()).toBeVisible()
+  const serre = await page.locator('.idee').count()
+  await page.getByLabel('Largeur').fill('')
+  await expect(page.getByText('les circuits ne sont pas limités')).toBeVisible()
+  await expect(page.locator('.idee')).not.toHaveCount(serre)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.espace)).toBeNull()
 })

@@ -21,11 +21,16 @@ export function encoder(c: Circuit): string {
   return c.elements.map(lettre).join('')
 }
 
-const MAX_PIECES = 400
+export const MAX_PIECES = 400
+
+/** Un nom borné à 60 caractères entiers : jamais un émoji coupé en deux. */
+export function nomPropre(nom: string): string {
+  return Array.from(nom.replace(/\p{Surrogate}/gu, '').trim()).slice(0, 60).join('')
+}
 
 /** Fragment d'adresse qui rouvre le circuit sur un autre appareil. */
 export function versFragment(c: Circuit): string {
-  return `#circuit=${encoder(c)}&nom=${encodeURIComponent(c.nom)}`
+  return `#circuit=${encoder(c)}&nom=${encodeURIComponent(nomPropre(c.nom))}`
 }
 
 /** Lit un fragment d'adresse ; `null` s'il ne décrit pas un circuit. */
@@ -39,6 +44,6 @@ export function depuisFragment(fragment: string): Circuit | null {
     if (!e) return null
     elements.push({ ...e })
   }
-  const nom = (params.get('nom') ?? '').trim().slice(0, 60) || 'Circuit partagé'
+  const nom = nomPropre(params.get('nom') ?? '') || 'Circuit partagé'
   return { id: `partage-${code}`, nom, elements }
 }

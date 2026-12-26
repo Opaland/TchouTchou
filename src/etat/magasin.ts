@@ -88,3 +88,11 @@ export const useMagasin = create<Etat>()(
 )
 
 export { COTES_DEFAUT }
+
+// Un second lien ouvert dans l'application déjà chargée montre aussi son circuit.
+if (typeof window !== 'undefined') {
+  window.addEventListener('hashchange', () => {
+    const circuit = depuisFragment(window.location.hash)
+    if (circuit) useMagasin.setState({ ouvert: circuit })
+  })
+}

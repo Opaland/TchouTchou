@@ -2,6 +2,7 @@ import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
 import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import type { Espace } from './validation'
+import { MAX_PIECES, nomPropre } from './partage'
 
 export interface Favori {
   circuit: Circuit
@@ -42,9 +43,9 @@ function favori(v: unknown): Favori | null {
   const c = objet(o?.circuit)
   if (!o || !c || typeof c.id !== 'string' || typeof c.nom !== 'string' || !Array.isArray(c.elements)) return null
   const elements = c.elements.map(element)
-  if (elements.some((e) => e === null)) return null
+  if (elements.length === 0 || elements.length > MAX_PIECES || elements.some((e) => e === null)) return null
   return {
-    circuit: { id: c.id, nom: c.nom.slice(0, 60), elements: elements as Element[] },
+    circuit: { id: c.id, nom: nomPropre(c.nom) || 'Circuit', elements: elements as Element[] },
     ajoute: typeof o.ajoute === 'number' ? o.ajoute : 0,
   }
 }
@@ -57,6 +58,16 @@ function espace(v: unknown): Espace | null {
   return ok(largeur) && ok(profondeur) ? { largeur, profondeur } : null
 }
 
+function favoris(v: unknown): Favori[] {
+  if (!Array.isArray(v)) return []
+  const vus = new Set<string>()
+  return v
+    .map(favori)
+    .filter((f): f is Favori => f !== null)
+    .filter((f) => !vus.has(f.circuit.id) && vus.add(f.circuit.id))
+    .slice(0, 200)
+}
+
 /** Remet d'aplomb des données lues sur l'appareil : anciennes, incomplètes ou abîmées. */
 export function assainir(brut: unknown): Donnees {
   const o = objet(brut)
@@ -64,7 +75,7 @@ export function assainir(brut: unknown): Donnees {
   return {
     inventaire: inventaire(o.inventaire),
     cotes: cotesValides(o.cotes) ? o.cotes : COTES_DEFAUT,
-    favoris: Array.isArray(o.favoris) ? o.favoris.map(favori).filter((f): f is Favori => f !== null) : [],
+    favoris: favoris(o.favoris),
     espace: espace(o.espace),
   }
 }
