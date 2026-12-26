@@ -11,6 +11,7 @@ import {
   MAX_VEHICULES,
   reculs,
   totalMateriel,
+  voiePortante,
   type Materiel,
 } from '../../src/domaine/materiel'
 import { COFFRETS, COTES_DEFAUT } from '../../src/domaine/pieces'
@@ -108,5 +109,24 @@ describe('la composition du train qui roule', () => {
   it('sur le plus petit rond de huit courbes, le train le plus long tient en entier', () => {
     expect(composerTrain(m(1, 30, 30), 'electrique', PETIT_ROND)).toHaveLength(MAX_VEHICULES)
     expect(longueurTrain(MAX_VEHICULES) + MARGE_TRAIN).toBeLessThan(PETIT_ROND)
+  })
+})
+
+describe('la voie que le train peut occuper', () => {
+  it('sur une boucle, c’est le tour entier', () => {
+    expect(voiePortante(1143, 1143, 0)).toBe(1143)
+    // Le jeu d'un circuit qui se referme « à peu près » ne l'ouvre pas.
+    expect(voiePortante(1143, 1140, 8)).toBe(1143)
+  })
+  it('sur une voie qui ne se referme pas, ce sont les rails posés, sans le retour par le vide', () => {
+    // Une seule droite longue : 216 mm de rail, et un chemin de 420 mm si l'on compte le retour.
+    expect(voiePortante(420, 216, 216)).toBe(216)
+    expect(voiePortante(420, 216, 9)).toBe(216)
+  })
+  it('une droite longue toute seule porte une locomotive et un wagon, pas davantage', () => {
+    const voie = voiePortante(420, 216, 216)
+    const train = composerTrain(m(1, 3, 0), 'vapeur', voie)
+    expect(train).toEqual(['locomotive', 'wagon'])
+    expect(longueurTrain(train.length)).toBeLessThanOrEqual(216)
   })
 })

@@ -19,6 +19,11 @@ export interface Vehicule {
   lumieres: THREE.MeshStandardMaterial[]
 }
 
+/** Ce qu'un véhicule est, écrit sur l'objet au moment où sa forme est dessinée : les parcours le relisent là. */
+export function genreDessine(v: Vehicule): string {
+  return String(v.groupe.userData.genre ?? 'inconnu')
+}
+
 const RAYON_ROUE = 7
 
 function matiere(couleur: string, rugosite = 0.55): THREE.MeshStandardMaterial {
@@ -197,10 +202,9 @@ function rapide(): Vehicule {
 }
 
 export function creerLocomotive(modele: ModeleLoco): Vehicule {
-  if (modele === 'vapeur') return vapeur()
-  if (modele === 'diesel') return diesel()
-  if (modele === 'rapide') return rapide()
-  return electrique()
+  const v = modele === 'vapeur' ? vapeur() : modele === 'diesel' ? diesel() : modele === 'rapide' ? rapide() : electrique()
+  v.groupe.userData.genre = 'locomotive'
+  return v
 }
 
 /** Wagon de marchandises ou voiture de voyageurs, aux couleurs de la locomotive qui le tire. */
@@ -211,8 +215,10 @@ export function creerWagon(modele: ModeleLoco, rang: number, genre: 'wagon' | 'v
   const sombre = matiere('#22302a')
   const lumieres: THREE.MeshStandardMaterial[] = []
   c.add(boite(28, 5, 48, sombre, 0, 10.5, 0))
+  let forme: 'wagon' | 'voiture'
   if (genre === 'voiture') {
     // Voiture de voyageurs : une rangée de fenêtres, un toit.
+    forme = 'voiture'
     const verre = vitre()
     if (modele === 'rapide') verre.color.set('#35506e')
     lumieres.push(verre)
@@ -223,6 +229,7 @@ export function creerWagon(modele: ModeleLoco, rang: number, genre: 'wagon' | 'v
     )
   } else {
     // Wagon ouvert : des rondins derrière la vapeur, des caisses derrière la diesel.
+    forme = 'wagon'
     const bord = matiere(couleur)
     c.add(boite(28, 4, 46, bord, 0, 15, 0), boite(2, 12, 46, bord, 13, 21, 0), boite(2, 12, 46, bord, -13, 21, 0), boite(28, 12, 2, bord, 0, 21, 22), boite(28, 12, 2, bord, 0, 21, -22))
     if (modele === 'vapeur') {
@@ -236,7 +243,9 @@ export function creerWagon(modele: ModeleLoco, rang: number, genre: 'wagon' | 'v
       c.add(boite(16, 14, 16, matiere('#e86aa6'), -2, 28, 10), boite(14, 10, 14, matiere('#f4f6f8'), 3, 26, -9), boite(10, 9, 10, matiere('#12a5a0'), -6, 25.5, -3))
     }
   }
-  return assembler(c, creerRoues([-15, 15]), 15, lumieres)
+  const v = assembler(c, creerRoues([-15, 15]), 15, lumieres)
+  v.groupe.userData.genre = forme
+  return v
 }
 
 /** Libère géométries et matériaux d'un véhicule retiré de la scène. */

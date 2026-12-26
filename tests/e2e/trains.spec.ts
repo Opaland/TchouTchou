@@ -8,6 +8,7 @@ const garde = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getIte
 
 interface Sonde {
   tour: number
+  voie: number
   vehicules: { genre: string }[]
   dessin: { appels: number; triangles: number }
 }
@@ -264,4 +265,25 @@ test.describe('le train en relief', () => {
       expect(dessin.triangles, `${vue} : triangles par image`).toBeLessThanOrEqual(32_000)
     }
   })
+
+  for (const compte of [
+    { nom: 'le train compté perd des véhicules pour tenir sur les rails posés', materiel: { locomotive: 1, wagon: 3, voiture: 0 }, attendu: ['locomotive', 'wagon'] },
+    { nom: 'sans rien compter, le train reste celui d’avant', materiel: null, attendu: ['locomotive', 'voiture', 'voiture'] },
+  ]) {
+    test(`sur une voie qui ne se referme pas, une seule droite longue : ${compte.nom}`, async ({ page }) => {
+      await page.addInitScript((materiel) => {
+        if (materiel) localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'droite-longue': 1 }, materiel }, version: 0 }))
+      }, compte.materiel)
+      // Un lien partagé peut décrire une voie ouverte : l'atelier, lui, ne garde que des boucles.
+      await page.goto('/#circuit=L&nom=Bout')
+      await page.getByRole('button', { name: 'En relief' }).click()
+      await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', /\d+/, { timeout: 30_000 })
+      const s = await sonde(page)
+      // 216 mm de rail ; le chemin du train, lui, compte aussi le retour au départ par le vide.
+      expect(s.voie).toBeGreaterThan(200)
+      expect(s.voie).toBeLessThan(232)
+      expect(s.tour).toBeGreaterThan(s.voie + 100)
+      expect(s.vehicules.map((v) => v.genre)).toEqual(compte.attendu)
+    })
+  }
 })

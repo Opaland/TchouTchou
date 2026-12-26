@@ -62,6 +62,19 @@ const ATTELAGE = 54
 /** Voie laissée libre, au moins, entre l'arrière du train et le nez de la locomotive sur une boucle. */
 export const MARGE_TRAIN = 60
 
+/** Au-delà de ce trou entre le bout de la voie et son départ, la voie ne se referme pas. */
+const JEU_FERMETURE = 8
+
+/**
+ * La voie que le train peut occuper. `tour` : le chemin suivi, retour au départ
+ * compris. `rails` : la longueur des rails posés. `trou` : ce qui sépare le
+ * bout de la voie de son départ. Sur une boucle, c'est le tour entier ; sur une
+ * voie qui ne se referme pas, le retour passe par le vide : seuls les rails comptent.
+ */
+export function voiePortante(tour: number, rails: number, trou: number): number {
+  return trou > JEU_FERMETURE ? Math.min(tour, rails) : tour
+}
+
 /** Au-delà, la vue en relief devient trop lourde pour un téléphone. */
 export const MAX_VEHICULES = 7
 
@@ -82,7 +95,7 @@ function suiteAssortie(modele: ModeleLoco): GenreVehicule {
 }
 
 /**
- * Le train qui roule sur une voie de `tour` millimètres. Rien de compté : le
+ * Le train qui roule sur une voie de `tour` millimètres (voir `voiePortante`). Rien de compté : le
  * train de toujours, la locomotive et deux véhicules assortis. Sinon : une
  * locomotive, puis les wagons, puis les voitures comptés, raccourci tant qu'il
  * dépasse sept véhicules ou qu'il rattraperait sa propre queue.
