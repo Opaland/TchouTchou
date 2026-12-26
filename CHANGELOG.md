@@ -27,41 +27,66 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - **« On l’a monté ! »** : un gros bouton sur chaque circuit, et à la fin du
   guide de montage (même s'il manquait une pièce), pour dire qu'on l'a monté
-  pour de vrai. Un petit train passe pour fêter ça, et « Annuler » rattrape un
-  appui par erreur. Le circuit est gardé au passage.
+  pour de vrai. Pour fêter ça, un drapeau se plante, un train de trois voitures
+  arrive et quelques confettis tombent ; si l'appareil est réglé pour limiter
+  les animations, tout est là, posé. « Annuler » rattrape un appui par erreur.
+  Le circuit est gardé au passage.
 - Retaper sur ce bouton, vite ou lentement, n'enlève jamais rien : il reste
   enfoncé. À la visite suivante il devient « Monté encore une fois » et compte
   les fois ; « Enlever le drapeau » est un petit lien à part, qui s'annule aussi.
-- Au bout du guide, le bouton prend toute la largeur, la fête s'affiche juste
-  au-dessus, à l'écran, et « Retour au circuit » se tient à l'écart : un doigt
-  qui tape un peu à côté ne quitte plus le guide.
+- Au bout du guide, le bouton prend toute la largeur et « Retour au circuit »
+  se tient à l'écart : un doigt qui tape un peu à côté ne quitte plus le guide.
+  La fête prend la place du bilan, et la page se cale pour que la fête, le
+  bouton et « Retour au circuit » tiennent ensemble sur l'écran d'un téléphone.
+  Si la page a dû défiler, ce qui arrive sous le doigt n'obéit pas pendant une
+  demi-seconde : un doigt qui tape deux fois ne quitte pas le guide. S'il
+  manquait une pièce, la fête le rappelle en une ligne au lieu de laisser un
+  cadre rouge sous le bravo.
 - **« Mes circuits »** sépare ce qui reste « À monter (4) » de ce qui est « Déjà
   montés (5) », compte les circuits montés (« 5 circuits montés sur 9 ») et dit
   quand : « Monté hier », « Monté 3 fois, le 26 décembre ». Chaque carte donne
   la taille au sol, pour distinguer deux circuits du même nom.
 - « Ne plus garder » se rattrape : la carte reste à sa place avec un bouton
   « Garder », qui rend le circuit avec ses dates et son nombre de fois, tant
-  qu'on ne change pas d'onglet.
+  qu'on ne change pas d'onglet. Après plusieurs retraits, dans n'importe quel
+  ordre, chaque circuit revient à sa place.
 - **« D'autres idées » propose vraiment d'autres circuits** : ce qui a déjà été
   montré ne revient pas, ni son presque jumeau à une droite près. Quand une
-  petite caisse a tout montré, l'écran le dit et reprend par les plus anciens,
-  marqués « Déjà vu ».
+  petite caisse n'a presque plus rien de neuf, l'écran le dit et les circuits
+  qui reviennent sont marqués « Déjà vu », les plus anciens d'abord. Quand elle
+  a vraiment tout montré, le bouton devient « Revoir les idées » : il ne promet
+  plus ce qu'il ne peut pas donner.
+- Chaque lot s'ouvre par son plus grand circuit, celui qui donne envie de
+  sortir toute la caisse.
 - Un circuit déjà monté n'est plus proposé tant qu'il reste autre chose à
   montrer, même quand la caisse a changé entre-temps. S'il revient, ou s'il est
   encore à l'écran, il porte un drapeau « Déjà monté » et passe après les
   circuits qui restent à découvrir. Un circuit reçu par lien y est reconnu
   aussi : son cœur est déjà enfoncé, il ne se garde pas deux fois.
 - L'application se souvient, d'une visite à l'autre, des circuits déjà
-  montrés : rouvrir la page ne rejoue plus la même suite d'idées.
+  montrés : rouvrir la page ne rejoue plus la même suite d'idées. Ajouter un
+  coffret, corriger un nombre, annuler, ou taper un chiffre dans la place libre
+  puis l'effacer ne fait pas oublier ce qui a été montré ; seules d'autres
+  mesures de rails ou une autre place libre font repartir de zéro. Elle retient les 1 200 derniers circuits montrés.
+- Boîte pleine (200 circuits gardés) : « Garder » sur une idée le dit sur la
+  carte touchée, au lieu de ne rien faire.
 - Chaque carte d'idée dit combien de rails elle emploie (« 330 rails sur
   480 »), et l'en-tête ne laisse plus croire que chaque circuit emploie toute
   la caisse. Avec une place libre indiquée, les mesures se lisent dans le même
   sens que la place saisie.
-- Sur les cartes, le plan d'un très grand circuit garde un trait lisible, et
-  les circuits sont dessinés d'aplomb plutôt que penchés.
-- Les idées arrivent plus vite : environ un tiers de seconde pour 500 rails
-  dans le navigateur de test sur ordinateur, le calcul restant prêt d'un appui
+- Sur les cartes, le plan d'un très grand circuit garde un trait lisible, dans
+  les idées comme dans « Mes circuits », et les circuits sont dessinés d'aplomb
+  plutôt que penchés.
+- En relief, un grand circuit remplit l'image dès l'ouverture au lieu de
+  flotter, tout petit, au milieu.
+- Les idées arrivent plus vite : environ un dixième de seconde par appui pour
+  500 rails dans le navigateur de test, sur un ordinateur au calme (jusqu'à une
+  seconde quand la machine est très occupée), le calcul restant prêt d'un appui
   au suivant. Pas encore mesuré sur un vrai téléphone.
+
+#### Préparations
+
+- Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
 
@@ -79,10 +104,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans le guide de montage, le dessin d'une courbe se lit maintenant comme le
   train avance : une courbe à gauche part à gauche.
 - La fiche compte les rails et les piliers séparément, comme le guide.
-
-#### Préparations
-
-- Si un écran plante malgré tout, l'application le dit et propose de repartir.
+- Dans le menu du bas, le nom d'un onglet sur deux lignes (« Mes circuits »)
+  ne passe plus sous les roues du wagon.
+- Un « ! », un « cm » ou un guillemet ne se retrouvent plus seuls en début ou
+  en fin de ligne.
+- À la fin du guide, l'application dit « tu » à l'enfant qui vient de monter
+  (« Fais rouler le train », comme « Bravo, tu l'as monté ! ») et garde le
+  « vous » pour le parent qui range la caisse et la boîte.
 
 #### Préparations techniques
 
@@ -97,19 +125,24 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Chaque lot passe désormais trois revues avant d'être mis en ligne (le lot,
   le code, le design) : les défauts sérieux sont corrigés tout de suite, les
   petits sont notés pour plus tard.
+- Chaque règle du choix des idées a son test, vu échouer quand on retire la
+  règle. Les tests lents ont une minute au lieu de cinq secondes, pour ne plus
+  échouer sur une machine chargée.
 
 ### Le moteur
 
 #### Nouveautés
 
 - Des formes qu'un enfant peut nommer : le stade, le carré, le grand rectangle,
-  le L, la croix, le H, l'escalier, le zigzag, le mille-pattes, le colimaçon,
+  le L, le U, le T, la croix, le H, l'escalier, le zigzag, le mille-pattes, le colimaçon,
   l'escargot et son long pont qui enjambe chaque tour, le haricot, le trèfle,
   la fleur, l'étoile, le diamant, la boucle, le double huit, le triple huit et
   la chenille. Un lot évite de montrer deux fois la même forme tant que la
-  caisse le permet, et jamais plus d'un galet, d'un serpent ou d'une colline :
-  quand il ne reste que ces circuits tirés au hasard, l'écran dit que le tour
-  est fait. Une forme montrée attend plusieurs lots avant de revenir.
+  caisse le permet, et jamais plus d'un galet, d'un serpent ou d'une colline,
+  sauf quand la caisse n'a vraiment rien d'autre pour remplir le lot. Une forme
+  montrée attend plusieurs lots avant de revenir.
+- Le coffret de base (20 pièces) a lui aussi son circuit à pont dès le premier
+  lot : « La colline », douze rails et un pilier.
 - Avec 500 rails, dix appuis sur « D'autres idées » donnent soixante circuits
   tous différents. Un lot ne montre jamais deux fois le même circuit, quitte à
   compter moins de six cartes.
@@ -117,10 +150,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   idées. Le circuit à bosse s'appelle désormais « La colline » : « Le pont »
   laissait attendre une voie qui passe dessous.
 - Les grandes caisses servent enfin : sans limite de place, chaque lot contient
-  un circuit qui emploie plus de la moitié des rails, un autre environ le quart,
-  et toujours un petit circuit facile. Un circuit ne dépasse pas 400 rails :
-  au-delà de 800 rails dans la caisse, le plus grand n'en emploie donc plus la
-  moitié.
+  un circuit qui emploie au moins les trois quarts des rails quand une forme y
+  arrive (c'est le cas d'un coffret de 45 ou de 50 pièces, ou de trois
+  coffrets), sinon plus de la moitié (avec 480 rails, sur quarante lots
+  essayés, de 241 à 352 rails) ; un autre environ le quart, et toujours un
+  petit circuit facile. Un circuit ne dépasse pas 400 rails : au-delà de 800
+  rails dans la caisse, le plus grand n'en emploie donc plus la moitié.
 - Avec une place libre indiquée, les circuits la remplissent au mieux (le plus
   grand est alors bien plus petit que la caisse).
 
@@ -135,6 +170,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Un circuit qui se referme avec exactement 8 mm de jeu, ce que le bois
+  tolère, était refusé à un cheveu près. C'est le cas du U et du T avec les
+  rails mesurés : ils sont proposés.
 - Avec certaines mesures de rails, « Le huit » posait le pilier du pont en
   plein sur la voie du dessous : ces circuits ne sont plus proposés.
 - Les circuits gardés en double, vides ou démesurés dans les données de
@@ -142,11 +180,22 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### Connu, pas encore fait
 
+- Avec 480 rails, le plus grand circuit emploie entre la moitié et les trois
+  quarts de la caisse (de 241 à 352 rails sur quarante lots essayés), jamais
+  les trois quarts (360 rails).
+- Avec une toute petite caisse, l'écran peut dire « Pas d'idée nouvelle pour
+  l'instant » puis montrer, au lot suivant, un circuit jamais vu qui ressemble
+  beaucoup à un circuit déjà montré.
 - La vitesse des idées n'a été mesurée que sur ordinateur, pas sur un vrai
   téléphone.
-- « On l’a monté ! » n'a pas été essayé par un enfant sur un vrai téléphone :
-  la taille des boutons et les doubles appuis ont été vérifiés dans le
-  navigateur de test.
+- « On l’a monté ! », sa fête et la vue en relief recadrée n'ont pas été
+  essayés par un enfant sur un vrai téléphone : la taille des boutons, les
+  doubles appuis, la place de la fête à l'écran et le cadrage ont été vérifiés
+  dans le navigateur de test.
+- Au bout du guide, après « Annuler », la liste des pièces manquantes ne
+  revient pas en entier : il en reste le rappel d'une ligne.
+- Sur un téléphone tenu couché, le cadre « Place libre au sol » prend presque
+  tout l'écran avant la première idée.
 
 ## 0.1.0 — 26 décembre 2026
 

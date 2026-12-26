@@ -10,13 +10,17 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 ## Ce qui est fait
 
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce.
-- **Idées** : au moins trois circuits différents (petit tour, grand voyage,
-  huit, pont, serpent, compact), limités si besoin à la place libre au sol.
+- **Idées** : six circuits par lot, le plus grand d'abord (les trois quarts de
+  la caisse quand une forme y arrive), un petit tour facile, un huit ou une
+  colline à pont, et des formes qu'un enfant peut nommer (le U, le T, le
+  colimaçon, l'escargot…), limités si besoin à la place libre au sol.
   « D'autres idées » ne remontre pas ce qui a déjà été vu, même après un
-  rechargement, ni un circuit déjà monté tant qu'il reste autre chose à montrer.
-- **On l'a monté !** : un bouton sur la fiche et à la fin du guide. Le circuit
-  est gardé, daté et compté ; « Mes circuits » sépare « À monter » et « Déjà
-  montés ».
+  rechargement ou un coffret ajouté, ni un circuit déjà monté tant qu'il reste
+  autre chose à montrer. Quand une petite caisse a tout montré, l'écran le dit
+  et le bouton devient « Revoir les idées ».
+- **On l'a monté !** : un bouton sur la fiche et à la fin du guide, avec une
+  petite fête (drapeau, train, confettis). Le circuit est gardé, daté et
+  compté ; « Mes circuits » sépare « À monter » et « Déjà montés ».
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
 - **En relief** : vue 3D que l'on fait tourner, avec le train qui roule.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
@@ -35,6 +39,11 @@ Ikea ne les publie pas. On les corrige dans l'application.
 
 La vue dans la pièce est vérifiée par des tests automatiques (production du
 modèle 3D, affichage du bouton), mais pas encore essayée sur un vrai téléphone.
+
+Pas encore essayés non plus sur un vrai téléphone, seulement dans le navigateur
+de test (écran de 390 sur 844 et ordinateur) : « On l'a monté ! » et sa fête
+sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
+circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
 `docs/LOTS.md` (187 lots).
