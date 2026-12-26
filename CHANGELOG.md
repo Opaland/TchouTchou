@@ -25,6 +25,22 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Les pièces de la maison** : « Mes rails » connaît les pièces qu'on a
+  vraiment dans la caisse, chacune avec son petit dessin : la petite droite
+  (10,8 cm), la très petite droite (7,2 cm), les deux mini-droites (5,4 cm, à
+  deux trous ou à deux tenons), l'aiguillage à gauche et l'aiguillage à
+  droite, le passage à niveau, le rail à clochette, le petit pont à arcs, le
+  grand pont à trois arcs et la plaque tournante. On les compte comme les
+  autres.
+- Leurs longueurs ont été relevées sur une photo, à un dixième près : l'écran
+  les dit « environ », et rappelle qu'elles sont à confirmer à la règle.
+- Les idées de circuits s'en servent : un passage à niveau, un petit pont à
+  arcs ou un aiguillage pris tout droit à la place d'une droite courte, le
+  rail à clochette avec une très petite droite, et des petites droites quand
+  les grandes manquent. Le plan les dessine (plaque grise et barrière,
+  clochette, arcs rouges, branche de l'aiguillage), la vue en relief aussi,
+  et le guide de montage les nomme.
+- Quand la caisse a un tunnel, le plan montre sur quelle droite le poser.
 - **« On l’a monté ! »** : un gros bouton sur chaque circuit, et à la fin du
   guide de montage (même s'il manquait une pièce), pour dire qu'on l'a monté
   pour de vrai. Pour fêter ça, un drapeau se plante, un train de trois voitures
@@ -455,6 +471,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- Les pièces de la maison entrent dans la recherche de circuits sans changer
+  les formes : une fois le circuit dessiné en droites longues et courtes, une
+  droite est remplacée par des pièces qui font la même longueur à elles
+  toutes (au millimètre près), puis la fermeture est vérifiée comme avant. Un
+  circuit proposé se referme donc toujours. Sans pièce nouvelle dans la
+  caisse, les idées sont exactement celles d'avant.
+- Les pièces qui dépassent du rail (passage à niveau, aiguillage, pont à
+  arcs, clochette) ne sont posées qu'au sol, loin d'une rampe, et seulement là
+  où aucune autre voie ne passe à côté ni au-dessus.
+- Les deux mini-droites (deux trous, deux tenons) ne servent qu'ensemble,
+  l'une derrière l'autre : le moteur ne sait pas ce qu'est un tenon, et l'une
+  sans l'autre empêcherait la boucle de s'emboîter.
+- Un circuit qui emploie ces pièces se partage par lien et reste dans la
+  mémoire des circuits déjà montrés ; « Modifier ce circuit » le rouvre dans
+  l'atelier en droites longues et courtes de même longueur.
 - Des formes qu'un enfant peut nommer : le stade, le carré, le grand rectangle,
   le L, le U, le T, la croix, le H, l'escalier, le zigzag, le mille-pattes, le colimaçon,
   l'escargot et son long pont qui enjambe chaque tour, le haricot, le trèfle,
@@ -501,6 +532,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
+- Toutes les mesures relevées sur photo sont écrites à un seul endroit du
+  catalogue, marqué « à confirmer à la règle » : une mesure prise pour de
+  vrai s'y corrige d'un chiffre. Le rail à clochette, déjà dans les caisses
+  gardées, y devient un rail de 7,2 cm ; aucun identifiant n'a changé.
 - La date du dernier montage et le nombre de fois sont rangés avec le circuit
   gardé : une seule liste sur l'appareil, pas de liste à part pour les circuits
   montés. Un même circuit est reconnu à sa forme, d'où qu'il vienne.
@@ -549,6 +584,35 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### Connu, pas encore fait
 
+- Les pièces de la maison : leurs longueurs viennent d'une photo (± 10 %) et
+  ne sont pas mesurées. Si une pièce est en vrai plus longue ou plus courte,
+  un circuit proposé avec elle peut forcer ou bâiller : à confirmer à la
+  règle, puis à corriger dans le catalogue.
+- La deuxième sortie d'un aiguillage et les sorties de la plaque tournante ne
+  sont pas calculées : pas encore de voie de garage ni de circuit à plusieurs
+  boucles. La plaque tournante se compte, mais aucune idée ne l'emploie (sa
+  mesure, entre 14,5 et 15 cm, ne tombe sur aucune droite, et ses sorties
+  opposées auraient le même bout).
+- Le grand pont à trois arcs (environ 30 cm, au sol ou sur des piliers) se
+  compte et sait se dessiner, mais aucune idée ne l'emploie : sa longueur ne
+  s'accorde avec aucune somme de droites.
+- Tenons et trous ne sont pas modélisés. Seule précaution : les deux
+  mini-droites vont toujours par paire. Le sens d'emboîtement des aiguillages
+  (tenon ou trou à l'entrée) n'est pas vérifié.
+- L'atelier ne pose pas encore les pièces nouvelles : sa palette reste aux
+  huit gestes, et « Finir tout seul » ne se sert que d'eux.
+- Avec des rails recalés dans Réglages sur d'autres longueurs que 21,6 et
+  14,4 cm, les pièces nouvelles ne tombent plus juste : elles restent dans la
+  caisse et aucune idée ne les emploie.
+- En relief, le tunnel reste le tunnel de verdure du paysage, que la caisse
+  en ait un ou non ; le plan, lui, montre le tunnel de la caisse. Le guide de
+  montage ne dit pas quand le poser.
+- La montée photographiée (pièce longue et arquée d'environ 25 cm) est
+  comptée comme la « Rampe de pont » déjà connue, dont la longueur est réglée
+  sur celle de la droite longue : à confirmer à la règle elle aussi.
+- Les dessins des pièces nouvelles n'ont été jugés que sur captures d'écran
+  (390 × 844, 320 × 568, 1280 × 800), pas par un enfant ni sur un vrai
+  téléphone.
 - Les quatre machines des parcours ne sont pas chargées pareil : le partage
   se fait au nombre de parcours, pas à leur durée, et ceux du train en 3D
   tombent tous sur deux machines (environ 562 s et 590 s de parcours, contre
