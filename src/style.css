@@ -205,3 +205,5 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 
 .lien-abime { margin: 1rem; }
+
+h1, h2, h3 { overflow-wrap: anywhere; }

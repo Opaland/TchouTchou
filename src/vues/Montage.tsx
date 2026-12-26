@@ -21,7 +21,8 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
     return Math.max(e.largeur, e.profondeur) > 1000
   }, [circuit, cat, cotes.largeur])
   const [dePres, setDePres] = useState(grand)
-  const dernierAppui = useRef(0)
+  // Aucun appui encore : le tout premier compte toujours, même juste après l'ouverture de la page.
+  const dernierAppui = useRef(Number.NEGATIVE_INFINITY)
   const total = circuit.elements.length
   const fini = etape >= total
   const piece = circuit.elements[etape]

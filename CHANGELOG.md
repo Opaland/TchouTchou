@@ -7,6 +7,11 @@ plus ancien. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr
 
 ### Corrigé
 
+- Dans le guide de montage, un appui dans la toute première demi-seconde après
+  l'ouverture de la page était ignoré.
+
+### Corrigé
+
 - Avec certaines mesures de rails, « Le huit » posait le pilier du pont en
   plein sur la voie du dessous : ces circuits ne sont plus proposés.
 - Un lien dont le nom contenait beaucoup d'émojis ouvrait une page blanche.
