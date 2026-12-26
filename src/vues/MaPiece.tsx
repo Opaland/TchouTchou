@@ -6,6 +6,7 @@ import {
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { PictoMeuble } from './PictoMeuble'
+import { suivreBarre } from './barreCollee'
 import { cadrage, cmEntier, DessinMeuble, Sol, taille } from './PlanPiece'
 
 function ecrire(mm: number): string {
@@ -206,9 +207,10 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
     profondeur: piece ? ecrire(piece.profondeur) : '',
   })
   const [choisi, setChoisi] = useState<string | null>(null)
-  // Ce qui vient de se passer, dit à voix haute par un lecteur d'écran ; et la pièce d'avant le dernier retrait.
+  // Ce qui vient de se passer, dit à voix haute par un lecteur d'écran ; et la pièce d'avant chaque retrait, le dernier en fin de pile.
   const [annonce, setAnnonce] = useState('')
-  const [avantRetrait, setAvantRetrait] = useState<Piece | null>(null)
+  const [retraits, setRetraits] = useState<Piece[]>([])
+  const avantRetrait = retraits.at(-1) ?? null
   const id = useId()
   const titre = useRef<HTMLHeadingElement>(null)
   const cadre = useRef<HTMLDivElement>(null)
@@ -226,11 +228,13 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
     titre.current?.focus({ preventScroll: true })
   }, [])
   // Après un retrait ou un effacement, le clavier arrive sur le bouton qui le rattrape.
-  // `avantRetrait` change à chaque retrait : le focus est reporté au deuxième d'affilée comme au premier.
+  // `retraits` change à chaque retrait : le focus est reporté au deuxième d'affilée comme au premier.
   const aRattraper = avantRetrait !== null || (!piece && pieceAvant !== null)
   useEffect(() => {
     if (aRattraper) rattrapage.current?.focus()
-  }, [aRattraper, avantRetrait])
+  }, [aRattraper, retraits])
+  // La barre du bas donne sa hauteur à la page : ce qui reçoit le focus s'arrête au-dessus d'elle.
+  useEffect(() => suivreBarre(barre.current), [])
   // Le clavier se pose sur le meuble arrivé : les flèches le déplacent aussitôt, et le focus ne reste pas
   // sur un bouton sorti de l'écran. Puis on montre ses boutons, et le meuble lui-même, au-dessus de la barre du bas.
   useEffect(() => {
@@ -255,12 +259,12 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
     if (Math.abs(pas) >= 1) window.scrollBy(0, pas)
   }, [arrive])
 
-  /** Un geste sur les meubles : il devient ce qu'on veut, et le retrait d'avant ne se rattrape plus. */
-  const meubler = (suite: Piece, dit = '') => {
+  /** Un geste sur les meubles : il devient ce qu'on veut, et les retraits d'avant ne se rattrapent plus (sauf ceux qu'on lui confie). */
+  const meubler = (suite: Piece, dit = '', aRemettre: Piece[] = []) => {
     voulus.current = suite.meubles
     definirPiece(suite)
     setAnnonce(dit)
-    setAvantRetrait(null)
+    setRetraits(aRemettre)
   }
 
   const changer = (cle: Cle, valeur: string) => {
@@ -306,14 +310,16 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
   }
   const retirer = (m: Meuble) => {
     if (!piece) return
-    meubler(retirerMeuble(piece, m.id), `Retiré : ${nomMeuble(piece, m)}.`)
-    setAvantRetrait(piece)
+    // Plusieurs retraits d'affilée se rattrapent tous, du dernier au premier.
+    meubler(retirerMeuble(piece, m.id), `Retiré : ${nomMeuble(piece, m)}.`, [...retraits, piece])
     setChoisi(null)
   }
   const remettreMeuble = () => {
     if (!avantRetrait || !piece) return
     // La pièce a pu changer de taille depuis : on y remet les meubles d'avant, pas la taille d'avant.
-    meubler(redimensionner(avantRetrait, piece.largeur, piece.profondeur), 'Le meuble est remis.')
+    const reste = retraits.slice(0, -1)
+    const encore = reste.length === 0 ? '' : reste.length === 1 ? ' Encore un meuble retiré à remettre.' : ` Encore ${reste.length} meubles retirés à remettre.`
+    meubler(redimensionner(avantRetrait, piece.largeur, piece.profondeur), `Le meuble est remis.${encore}`, reste)
     // Le meuble remis est choisi, et le clavier s'y pose : on reprend là où l'on était, pas en haut de l'écran.
     const remis = avantRetrait.meubles.find((m) => !piece.meubles.some((x) => x.id === m.id))
     if (!remis) return titre.current?.focus()
@@ -330,7 +336,7 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
       <h1 ref={titre} tabIndex={-1}>
         Ma pièce
       </h1>
-      <p className="chapo">Dessinez la pièce et ce qui gêne : les circuits proposés y tiendront.</p>
+      <p className="chapo">Dessinez la pièce et ce qui gêne{'\u00a0'}: les circuits proposés y tiendront.</p>
 
       <fieldset className="espace taille-piece">
         <legend>Taille de la pièce</legend>
@@ -460,7 +466,7 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
               setTexte({ largeur: '', profondeur: '' })
               setChoisi(null)
               setAnnonce('')
-              setAvantRetrait(null)
+              setRetraits([])
             }}
           >
             Effacer la pièce
