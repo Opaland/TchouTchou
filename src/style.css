@@ -18,7 +18,8 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-padding-bottom: 11rem; scroll-padding-top: 1rem; }
+/* Ce qui reçoit le focus s'arrête au-dessus du menu, et de la barre collée s'il y en a une : leurs hauteurs sont mesurées. */
+html { scroll-padding-bottom: calc(var(--menu, 5.4rem) + var(--barre, 0px) + 1rem); scroll-padding-top: 1rem; }
 body { margin: 0; }
 h1, h2, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
@@ -27,8 +28,12 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--bleu); outline-offset: 3px; box-shadow: 0 0 0 7px var(--blanc); }
 
 .appli { min-height: 100dvh; display: flex; flex-direction: column; }
-main { flex: 1; padding-bottom: 6.5rem; }
+/* La fin de chaque page s'arrête au-dessus du menu, dont la hauteur est mesurée : elle grandit avec le texte. */
+main { flex: 1; padding-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .circuit-ouvert main { padding-bottom: 1.5rem; }
+/* Dans le guide de montage, pas de menu ni de barre collée : la place gardée en bas reste large, pour que la page
+   se cale sur « Retour au circuit » quand la fête remplace le bilan (le bouton « On l'a monté ! » ne bouge pas). */
+html:has(.montage) { scroll-padding-bottom: 11rem; }
 .icone { width: 1.5em; height: 1.5em; flex: none; }
 .bouton, .retour, .modes button, .wagon { display: inline-flex; align-items: center; gap: 0.45rem; }
 .pour-impression { display: none; }
@@ -85,7 +90,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .avis.alerte { background: #fde3df; border: 2px solid var(--rouge); }
 .avis h2 { margin: 0 0 0.4rem; }
 
-.idees { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+/* « min(100%, …) » : sur un écran de 320 px, une carte ne dépasse pas de la page. */
+.idees { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
 .idee { background: var(--blanc); border-radius: 1.2rem; overflow: hidden; border: 2px solid #d5e4da; display: grid; }
 .apercu { display: block; border: 0; padding: 0.5rem; background: var(--feutre); width: 100%; }
 .apercu .plan { height: 11rem; }
@@ -541,7 +547,9 @@ main:has(.atelier) { padding-bottom: 0; }
 }
 /* Téléphone, barre du bas collée : le plan laisse la place du message et des boutons du meuble au-dessus d'elle. */
 @media (max-width: 35.99rem) and (min-height: 601px) {
-  .ma-piece { --plan-max: min(55dvh, 30rem, max(12rem, calc(100dvh - var(--menu, 5.4rem) - 18.5rem))); }
+  .ma-piece { --a-cote: 18.5rem; --plan-max: min(55dvh, 30rem, max(12rem, calc(100dvh - var(--menu, 5.4rem) - var(--a-cote)))); }
+  /* Un meuble remis alors qu'il en reste à remettre : « Remettre le meuble » s'ajoute aux boutons du meuble choisi, le plan lui fait place. */
+  .ma-piece:has(.suivi .bouton):has(.meuble-choisi) { --a-cote: 22.7rem; }
 }
 .ajout-meuble, .meubles { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 /* Les boutons qu'un enfant touche : 60 px de haut, 12 px d'écart. */
@@ -560,10 +568,11 @@ main:has(.atelier) { padding-bottom: 0; }
 .taille-piece .note { grid-column: 1 / -1; }
 .taille-piece input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
 /* « Voir les circuits » reste à portée de main, au-dessus du menu, aussi longue que soit la page. */
-.barre-bas { position: sticky; bottom: var(--menu, 5.6rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: color-mix(in srgb, var(--page) 92%, transparent); }
+/* Fond plein : la page qui défile dessous ne se lit pas à travers le bouton. */
+.barre-bas { position: sticky; bottom: var(--menu, 5.6rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: var(--page); border-top: 2px solid #d5e4da; }
 /* Écran bas (portable zoomé à 200 %, petit téléphone) : collée, la barre cacherait les champs et les boutons du meuble ; elle reprend sa place en fin de page. */
 @media (max-height: 600px) {
-  .barre-bas { position: static; }
+  .barre-bas { position: static; border-top: 0; }
 }
 .actions.a-part { margin-top: 1.5rem; }
 /* La recherche en cours : un train qui va et vient. */

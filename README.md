@@ -25,7 +25,8 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   « Ma pièce » (un chiffre retapé, un meuble remis à sa place) non plus.
 - **Ma pièce** : on dessine la pièce et jusqu'à douze meubles (plan à
   l'échelle, meubles que l'on fait glisser, déplace aux flèches, tourne ou
-  retire ; un retrait ou un effacement se rattrape). Seuls les circuits qui y
+  retire ; les retraits se rattrapent l'un après l'autre, un effacement aussi,
+  même après un rechargement). Seuls les circuits qui y
   tiennent sans toucher un mur ni un meuble sont proposés, et chacun est montré
   posé à l'endroit trouvé, tourné si besoin, avec la place qu'il prend une fois
   posé.

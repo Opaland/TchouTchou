@@ -410,7 +410,9 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
 
   test('depuis la cabine on voit le capot de sa locomotive, sans qu’il mange l’image', async ({ page }) => {
     const erreurs = surveiller(page)
-    await ouvrir(page, 'Le huit', 'Dans la locomotive')
+    // Par son lien, le train part du pied de la rampe : la montée vient vite. Le huit des idées
+    // peut partir d'un autre rail, et le train met alors presque un tour à l'atteindre.
+    await ouvrirLeHuitParSonLien(page, 'Dans la locomotive')
     await cacherCommandes(page)
     const debout = page.viewportSize()!.height > page.viewportSize()!.width
     const plafond = debout ? 0.22 : 0.34
