@@ -12,6 +12,8 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce.
 - **Idées** : au moins trois circuits différents (petit tour, grand voyage,
   huit, pont, serpent, compact), limités si besoin à la place libre au sol.
+  « D'autres idées » ne remontre pas ce qui a déjà été vu, même après un
+  rechargement, et un circuit monté se signale par « On l'a monté ».
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
 - **En relief** : vue 3D que l'on fait tourner, avec le train qui roule.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un

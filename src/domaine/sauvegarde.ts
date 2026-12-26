@@ -9,14 +9,54 @@ export interface Favori {
   ajoute: number
 }
 
+/** Un circuit que la famille a monté pour de bon, reconnu à sa signature. */
+export interface Fait {
+  cle: string
+  nom: string
+  quand: number
+}
+
 export interface Donnees {
   inventaire: Inventaire
   cotes: Cotes
   favoris: Favori[]
   espace: Espace | null
+  /** Numéro du lot d'idées en cours : gardé, pour qu'une nouvelle visite ne rejoue pas la précédente. */
+  graine: number
+  /** Signatures des circuits déjà montrés, du plus ancien au plus récent. */
+  dejaVus: string[]
+  /** Familles de formes des derniers lots. */
+  recentes: string[]
+  /** Les circuits montés. */
+  faits: Fait[]
 }
 
-export const DONNEES_DEFAUT: Donnees = { inventaire: {}, cotes: COTES_DEFAUT, favoris: [], espace: null }
+export const DONNEES_DEFAUT: Donnees = { inventaire: {}, cotes: COTES_DEFAUT, favoris: [], espace: null, graine: 1, dejaVus: [], recentes: [], faits: [] }
+
+export const FAITS_MAX = 200
+const SIGNATURE = /^[GDgdLCMN]+$/
+const estSignature = (v: unknown): v is string => typeof v === 'string' && v.length >= 4 && v.length <= MAX_PIECES && SIGNATURE.test(v)
+
+function signatures(v: unknown): string[] {
+  return Array.isArray(v) ? [...new Set(v.filter(estSignature))].slice(-300) : []
+}
+
+function familles(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^[a-z]{1,20}$/.test(x)).slice(-18) : []
+}
+
+function faits(v: unknown): Fait[] {
+  if (!Array.isArray(v)) return []
+  const vus = new Set<string>()
+  const liste: Fait[] = []
+  for (const brut of v) {
+    const o = objet(brut)
+    if (!o || !estSignature(o.cle) || vus.has(o.cle)) continue
+    vus.add(o.cle)
+    liste.push({ cle: o.cle, nom: nomPropre(typeof o.nom === 'string' ? o.nom : '') || 'Circuit', quand: typeof o.quand === 'number' && Number.isFinite(o.quand) ? o.quand : 0 })
+  }
+  return liste.slice(-FAITS_MAX)
+}
 
 function objet(v: unknown): Record<string, unknown> | null {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null
@@ -77,5 +117,9 @@ export function assainir(brut: unknown): Donnees {
     cotes: cotesValides(o.cotes) ? o.cotes : COTES_DEFAUT,
     favoris: favoris(o.favoris),
     espace: espace(o.espace),
+    graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
+    dejaVus: signatures(o.dejaVus),
+    recentes: familles(o.recentes),
+    faits: faits(o.faits),
   }
 }

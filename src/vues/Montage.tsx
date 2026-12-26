@@ -12,7 +12,8 @@ const DELAI_DOUBLE_APPUI = 450
 
 /** Guide pas à pas : une pièce à la fois, et on note celles qu'on ne trouve pas. */
 export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => void }) {
-  const { cotes } = useMagasin()
+  const { cotes, estFait, basculerFait } = useMagasin()
+  const monte = estFait(circuit)
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const [etape, setEtape] = useState(0)
   const [absentes, setAbsentes] = useState<number[]>([])
@@ -113,10 +114,25 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
 
       <div className="actions">
         {fini ? (
-          <button type="button" className="bouton principal" onClick={fermer}>
-            <Icone nom="retour" />
-            Retour au circuit
-          </button>
+          <>
+            {!monte && (
+              <button
+                type="button"
+                className="bouton principal"
+                onClick={() => {
+                  basculerFait(circuit)
+                  fermer()
+                }}
+              >
+                <Icone nom="drapeau" />
+                On l’a monté
+              </button>
+            )}
+            <button type="button" className={monte ? 'bouton principal' : 'bouton'} onClick={fermer}>
+              <Icone nom="retour" />
+              Retour au circuit
+            </button>
+          </>
         ) : (
           <>
             <button type="button" className="bouton principal" onClick={(e) => avancer(true, e.timeStamp)}>

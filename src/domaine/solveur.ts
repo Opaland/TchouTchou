@@ -16,7 +16,7 @@ export interface OptionsSolveur {
   espace?: Espace
   /** Signatures des circuits déjà montrés : ni eux ni leurs presque jumeaux ne reviennent. */
   dejaVus?: string[]
-  /** Familles du lot précédent : elles passent après les autres, pour varier d'un lot au suivant. */
+  /** Familles des derniers lots : plus elles ont été montrées, plus elles attendent leur tour. */
   recentes?: string[]
 }
 
@@ -64,13 +64,16 @@ export function signature(c: Circuit): string {
 
 const PAS: Record<string, number> = { G: 2, g: 1, D: -2, d: -1 }
 
-/** Les virages du circuit, dans l'ordre, sans les longueurs : `a8` tourne de 180° à gauche, `s` va tout droit. */
-function virages(c: Circuit): string[] {
+/**
+ * Les virages du circuit, dans l'ordre, sans les longueurs : `a8` tourne de 180° à gauche, `s` va tout droit.
+ * À plat, une rampe compte pour une droite.
+ */
+function virages(c: Circuit, plat: boolean): string[] {
   const jetons: Array<{ genre: string; pas: number }> = []
   for (const e of c.elements) {
     const x = lettre(e)
     const pas = PAS[x] ?? 0
-    const genre = pas > 0 ? 'a' : pas < 0 ? 'b' : x === 'M' ? 'm' : x === 'N' ? 'n' : 's'
+    const genre = pas > 0 ? 'a' : pas < 0 ? 'b' : plat ? 's' : x === 'M' ? 'm' : x === 'N' ? 'n' : 's'
     const dernier = jetons[jetons.length - 1]
     if (dernier && dernier.genre === genre && genre !== 'm' && genre !== 'n') dernier.pas += Math.abs(pas)
     else jetons.push({ genre, pas: Math.abs(pas) })
@@ -88,10 +91,11 @@ const INVERSE: Record<string, string> = { a: 'b', b: 'a', m: 'n', n: 'm', s: 's'
 
 /**
  * Le squelette d'une forme : la suite de ses virages, sans les longueurs. Deux
- * circuits de même squelette et de même taille sont le même dessin.
+ * circuits de même squelette et de même taille sont le même dessin. Vu `aPlat`,
+ * les rampes sont des droites : un circuit et sa copie avec une bosse ont le même.
  */
-export function squelette(c: Circuit): string {
-  const v = virages(c)
+export function squelette(c: Circuit, aPlat = false): string {
+  const v = virages(c, aPlat)
   const miroir = v.map((x) => (x[0] === 'a' ? `b${x.slice(1)}` : x[0] === 'b' ? `a${x.slice(1)}` : x))
   const retour = [...v].reverse().map((x) => `${INVERSE[x[0] ?? 's']}${x.slice(1)}`)
   const retourMiroir = retour.map((x) => (x[0] === 'a' ? `b${x.slice(1)}` : x[0] === 'b' ? `a${x.slice(1)}` : x))
@@ -111,8 +115,34 @@ const COTE_MAX = 6000
 /** Écart d'encombrement en dessous duquel deux circuits de même squelette sont jumeaux. */
 export const ECART_JUMEAUX = 200
 
+/** Les circuits tirés au hasard se ressemblent tous : jamais deux de la même sorte dans un lot. */
+const PATATES = new Set(['galet', 'serpent', 'pont'])
+
+/** Nombre de circuits montrés dont on se souvient, et de familles récentes (trois lots). */
+export const MEMOIRE_MAX = 300
+const RECENTES_MAX = 18
+
+export interface Memoire {
+  dejaVus: string[]
+  recentes: string[]
+}
+
+/**
+ * Ce qu'il faut retenir après avoir montré un lot. Un circuit revu passe en fin
+ * de liste : quand tout a été vu, ce sont les plus anciens qui reviennent d'abord.
+ */
+export function retenir(memoire: Memoire, lot: Proposition[]): Memoire {
+  const cles = lot.map((p) => p.circuit.id)
+  const montrees = new Set(cles)
+  return {
+    dejaVus: [...memoire.dejaVus.filter((cle) => !montrees.has(cle)), ...cles].slice(-MEMOIRE_MAX),
+    recentes: [...memoire.recentes, ...lot.map((p) => p.famille)].slice(-RECENTES_MAX),
+  }
+}
+
 interface Forme {
   circuit: Circuit
+  /** Squelette à plat : c'est lui qui dit si deux circuits sont jumeaux. */
   squelette: string
   /** Encombrement, mesuré seulement quand on en a besoin. */
   emprise?: Emprise
@@ -161,7 +191,7 @@ const NOMS: Record<string, string> = {
   chenille: 'La chenille',
   boucle: 'La boucle',
   escargot: 'L’escargot',
-  pont: 'Le pont',
+  pont: 'La colline',
   serpent: 'Le serpent',
   galet: 'Le galet',
 }
@@ -222,8 +252,22 @@ function redresser(elements: Element[]): Element[] {
   return debut <= 0 ? elements : [...elements.slice(debut), ...elements.slice(0, debut)]
 }
 
-function decoder(cle: string): Circuit {
-  return { id: cle, nom: '', elements: [...cle].flatMap((x) => (PIECES[x] ? [PIECES[x]] : [])) }
+/** Retrouve un circuit à partir de sa signature. */
+export function decoder(cle: string, nom = ''): Circuit {
+  return { id: cle, nom, elements: [...cle].flatMap((x) => (PIECES[x] ? [{ ...PIECES[x] }] : [])) }
+}
+
+/** Les squelettes des circuits déjà montrés, gardés d'un appel au suivant : ils ne changent pas. */
+const squelettesVus = new Map<string, string>()
+function formeVue(cle: string): Forme {
+  let sq = squelettesVus.get(cle)
+  const circuit = decoder(cle)
+  if (sq === undefined) {
+    sq = squelette(circuit, true)
+    if (squelettesVus.size > 4 * MEMOIRE_MAX) squelettesVus.clear()
+    squelettesVus.set(cle, sq)
+  }
+  return { circuit, squelette: sq }
 }
 
 export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
@@ -259,7 +303,7 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
     if (fiches.has(cle)) continue
     const sq = squelette(circuit)
     fiches.set(cle, {
-      squelette: sq,
+      squelette: aUnPont(circuit) ? squelette(circuit, true) : sq,
       circuit: { ...circuit, id: cle },
       famille: reconnaitre(candidat.famille, sq, circuit),
       rails: candidat.elements.length,
@@ -271,13 +315,12 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
   const toutes = [...fiches.values()]
   let creneau = 0
   const vues = new Set(opt.dejaVus ?? [])
-  const formesVues: Forme[] = [...vues].map((cle) => {
-    const circuit = decoder(cle)
-    return { circuit, squelette: squelette(circuit) }
-  })
-  // Les familles du lot précédent passent après les autres.
-  const recentes = new Set((opt.recentes ?? []).map(groupe))
-  const recente = (f: Fiche) => (recentes.has(groupe(f.famille)) ? 1 : 0)
+  const formesVues: Forme[] = [...vues].map(formeVue)
+  // Rang d'ancienneté d'un circuit déjà montré : le plus ancien revient le premier.
+  const anciennete = new Map((opt.dejaVus ?? []).map((cle, i) => [cle, i]))
+  // Les familles des derniers lots passent après les autres, la plus récemment montrée en dernier.
+  const recentes = new Map((opt.recentes ?? []).map((famille, i) => [famille, i + 1]))
+  const recente = (f: Fiche) => recentes.get(f.famille) ?? 0
   const lot: Fiche[] = []
   const valide = (f: Fiche) => (f.valide ??= valider(f.circuit, cat, inv, options).ok)
 
@@ -286,24 +329,31 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
     parFamille?: boolean
     /** Accepter une famille déjà présente dans le lot. */
     memeFamille?: boolean
+    /** Avec `memeFamille`, nombre de circuits d'une même famille à ne pas dépasser. */
+    parFamilleAuPlus?: number
     /** Puiser dans les circuits déjà montrés. */
     revoir?: boolean
     /** Accepter un presque jumeau d'un circuit déjà retenu ou déjà montré. */
     sosies?: boolean
+    /** Accepter un second galet, un second serpent, une seconde colline. */
+    patates?: boolean
   }
 
   /** Retient le meilleur circuit libre qui passe le filtre. */
   const prendre = (filtre: (f: Fiche) => boolean, score: (f: Fiche) => number, choix: Choix = {}): boolean => {
     if (lot.length >= opt.nombre) return false
-    const { parFamille = true, memeFamille = false, revoir = false, sosies = false } = choix
+    const { parFamille = true, memeFamille = false, revoir = false, sosies = false, patates = false, parFamilleAuPlus = opt.nombre } = choix
     creneau++
+    const dansLeLot = (f: Fiche) => lot.some((x) => groupe(x.famille) === groupe(f.famille))
     const libres = toutes.filter(
       (f) =>
-        !lot.includes(f) &&
+        // Par signature : un circuit revu entre dans le lot sous forme de copie.
+        !lot.some((x) => x.circuit.id === f.circuit.id) &&
         filtre(f) &&
         f.valide !== false &&
         vues.has(f.circuit.id) === revoir &&
-        (memeFamille || !lot.some((x) => groupe(x.famille) === groupe(f.famille))) &&
+        (memeFamille ? lot.filter((x) => groupe(x.famille) === groupe(f.famille)).length < parFamilleAuPlus : !dansLeLot(f)) &&
+        (patates || !PATATES.has(f.famille) || !lot.some((x) => x.famille === f.famille)) &&
         (sosies || !lot.some((x) => jumeaux(x, f))) &&
         (sosies || revoir || !formesVues.some((x) => jumeaux(x, f))) &&
         tient(f),
@@ -312,7 +362,13 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
     const presentes = FAMILLES.filter((nom) => libres.some((f) => f.famille === nom))
     const decalage = (3 * opt.graine + creneau) % Math.max(1, presentes.length)
     const rang = (f: Fiche) => (presentes.indexOf(f.famille) - decalage + presentes.length) % presentes.length
-    libres.sort((x, y) => (parFamille ? recente(x) - recente(y) || rang(x) - rang(y) : 0) || score(y) - score(x))
+    if (revoir) {
+      // D'abord une forme absente du lot, puis la plus anciennement montrée.
+      const age = (f: Fiche) => anciennete.get(f.circuit.id) ?? 0
+      libres.sort((x, y) => Number(dansLeLot(x)) - Number(dansLeLot(y)) || age(x) - age(y))
+    } else {
+      libres.sort((x, y) => (parFamille ? recente(x) - recente(y) || rang(x) - rang(y) : 0) || score(y) - score(x))
+    }
     for (const f of libres) {
       if (!valide(f)) continue
       lot.push(revoir ? { ...f, dejaVue: true } : f)
@@ -344,12 +400,17 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
   prendre((f) => part(f) < 0.18, (f) => f.rails)
   // Puis on complète : des formes jamais montrées, des familles déjà dans le lot s'il le faut.
   completer({})
-  completer({ memeFamille: true })
+  completer({ memeFamille: true, parFamilleAuPlus: 2 })
   // Tout a été vu : on reprend depuis le début plutôt que de laisser des cases vides.
+  if (vues.size > 0) completer({ memeFamille: true, parFamilleAuPlus: 2, revoir: true })
+  completer({ memeFamille: true })
   if (vues.size > 0) completer({ memeFamille: true, revoir: true })
   // Une toute petite caisse n'a que des circuits qui se ressemblent : on les montre quand même.
   completer({ memeFamille: true, sosies: true })
   if (vues.size > 0) completer({ memeFamille: true, sosies: true, revoir: true })
+  // En dernier recours seulement, plusieurs circuits tirés au hasard de la même sorte.
+  completer({ memeFamille: true, sosies: true, patates: true })
+  if (vues.size > 0) completer({ memeFamille: true, sosies: true, revoir: true, patates: true })
 
   const noms = new Map<string, number>()
   return lot.map((f) => {

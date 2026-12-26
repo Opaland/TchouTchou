@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 import { compter, emprise, piliersRequis, type Circuit } from '../domaine/circuit'
 import { catalogue, indexer } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
+import { signature } from '../domaine/solveur'
 import { manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
 
 const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
@@ -24,11 +25,14 @@ const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, faits, basculerFait } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const [mode, setMode] = useState<Mode>('plan')
   const [montage, setMontage] = useState(false)
   const aime = favoris.some((f) => f.circuit.id === circuit.id)
+  // Monté ou non : c'est le dessin qui compte, pas le nom ni la façon dont le circuit est arrivé.
+  const cle = useMemo(() => signature(circuit), [circuit])
+  const monte = faits.some((f) => f.cle === cle)
 
   const infos = useMemo(() => {
     const besoin = compter(circuit)
@@ -71,6 +75,11 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <p className="chapo">
         {circuit.elements.length} rails{infos.besoin['pilier'] ? ` et ${infos.besoin['pilier']} pilier${infos.besoin['pilier'] > 1 ? 's' : ''}` : ''}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
+      {monte && (
+        <p className="marque monte" role="status">
+          Déjà monté
+        </p>
+      )}
 
       {infos.defauts.length > 0 && (
         <div className="avis alerte" role="status">
@@ -137,6 +146,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <Icone nom="coeur" />
           {aime ? 'Ne plus garder ce circuit' : 'Garder ce circuit'}
         </button>
+        {infos.defauts.length === 0 && (
+          <button type="button" className="bouton" aria-pressed={monte} onClick={() => basculerFait(circuit)}>
+            <Icone nom="drapeau" />
+            {monte ? 'Finalement, pas encore monté' : 'On l’a monté'}
+          </button>
+        )}
       </div>
       <div className="actions">
         <button type="button" className="bouton" onClick={() => window.print()}>

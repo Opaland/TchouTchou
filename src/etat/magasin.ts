@@ -4,8 +4,8 @@ import type { Circuit } from '../domaine/circuit'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { COTES_DEFAUT } from '../domaine/pieces'
 import { depuisFragment } from '../domaine/partage'
-import { assainir, DONNEES_DEFAUT, type Donnees } from '../domaine/sauvegarde'
-import type { Proposition } from '../domaine/solveur'
+import { assainir, DONNEES_DEFAUT, FAITS_MAX, type Donnees } from '../domaine/sauvegarde'
+import { retenir, signature, type Proposition } from '../domaine/solveur'
 import type { Espace } from '../domaine/validation'
 
 export type Onglet = 'rails' | 'idees' | 'favoris' | 'reglages'
@@ -14,14 +14,9 @@ interface Etat extends Donnees {
   onglet: Onglet
   ouvert: Circuit | null
   propositions: Proposition[] | null
-  graine: number
-  /**
-   * Signatures des circuits déjà proposés depuis que la caisse, les mesures ou
-   * la place ont changé : « D'autres idées » ne les ressort pas. Non gardé sur l'appareil.
-   */
-  dejaVus: string[]
-  /** Familles de formes du dernier lot : le suivant en préfère d'autres. */
-  recentes: string[]
+  // `graine`, `dejaVus`, `recentes` et `faits` viennent de `Donnees` : ils sont gardés
+  // sur l'appareil. `dejaVus` et `recentes` repartent de zéro quand la caisse, les
+  // mesures ou la place changent ; les circuits montés, eux, restent.
   /** La caisse telle qu'elle était avant le dernier ajout de coffret ou le dernier vidage. */
   avant: Inventaire | null
   annuler: () => void
@@ -33,6 +28,9 @@ interface Etat extends Donnees {
   definirCotes: (c: Cotes) => void
   definirEspace: (e: Espace | null) => void
   basculerFavori: (c: Circuit) => void
+  /** Dit, ou retire, qu'un circuit a été monté. */
+  basculerFait: (c: Circuit) => void
+  estFait: (c: Circuit) => boolean
   definirPropositions: (p: Proposition[] | null, graine: number) => void
 }
 
@@ -44,15 +42,12 @@ function oublierFragment() {
 
 export const useMagasin = create<Etat>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...DONNEES_DEFAUT,
       onglet: 'rails',
       // Un lien partagé ouvre directement son circuit.
       ouvert: typeof window === 'undefined' ? null : depuisFragment(window.location.hash),
       propositions: null,
-      graine: 1,
-      dejaVus: [],
-      recentes: [],
       avant: null,
       annuler: () => set((s) => (s.avant ? { inventaire: s.avant, avant: null, propositions: null, dejaVus: [], recentes: [] } : {})),
       aller: (onglet) => {
@@ -86,18 +81,32 @@ export const useMagasin = create<Etat>()(
             ? s.favoris.filter((f) => f.circuit.id !== c.id)
             : [...s.favoris, { circuit: c, ajoute: Date.now() }],
         })),
-      definirPropositions: (propositions, graine) =>
+      basculerFait: (c) =>
         set((s) => {
-          if (!propositions) return { propositions, graine }
-          const cles = propositions.map((p) => p.circuit.id)
-          // Le solveur a dû ressortir un circuit déjà vu : tout a été montré, on repart de ce lot.
-          const toutVu = propositions.some((p) => p.dejaVue)
-          return { propositions, graine, dejaVus: toutVu ? cles : [...new Set([...s.dejaVus, ...cles])], recentes: propositions.map((p) => p.famille) }
+          const cle = signature(c)
+          return {
+            faits: s.faits.some((f) => f.cle === cle) ? s.faits.filter((f) => f.cle !== cle) : [...s.faits, { cle, nom: c.nom, quand: Date.now() }].slice(-FAITS_MAX),
+          }
         }),
+      estFait: (c) => {
+        const cle = signature(c)
+        return get().faits.some((f) => f.cle === cle)
+      },
+      definirPropositions: (propositions, graine) =>
+        set((s) => (propositions ? { propositions, graine, ...retenir(s, propositions) } : { propositions, graine })),
     }),
     {
       name: 'tchoutchou-v1',
-      partialize: (s) => ({ inventaire: s.inventaire, cotes: s.cotes, favoris: s.favoris, espace: s.espace }),
+      partialize: (s) => ({
+        inventaire: s.inventaire,
+        cotes: s.cotes,
+        favoris: s.favoris,
+        espace: s.espace,
+        graine: s.graine,
+        dejaVus: s.dejaVus,
+        recentes: s.recentes,
+        faits: s.faits,
+      }),
       merge: (lu, actuel) => ({ ...actuel, ...assainir(lu) }),
     },
   ),

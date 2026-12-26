@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { proposer, type OptionsSolveur, type Proposition } from '../domaine/solveur'
-import type { Espace } from '../domaine/validation'
+import { orienter, type Espace } from '../domaine/validation'
 import { useMagasin } from '../etat/magasin'
-import type { Demande } from '../solveur.worker'
+import type { Demande, Reponse } from '../solveur.worker'
 import { Plan2D } from './Plan2D'
 
 export const DIFFICULTES = { 1: 'Facile', 2: 'Moyen', 3: 'Pour les grands' } as const
@@ -57,10 +57,55 @@ function EspaceLibre({ espace, definir }: { espace: Espace | null; definir: (e: 
   )
 }
 
+/**
+ * Le calcul tourne à part, dans un ouvrier gardé d'un appui au suivant : relancé
+ * à chaque fois, il repartait à froid et mettait deux à trois fois plus de temps.
+ */
+let ouvrier: Worker | null = null
+let numero = 0
+/** Numéro de la demande dont on attend encore la réponse, ou 0. */
+let enAttente = 0
+
+function demander(demande: Omit<Demande, 'numero'>, finir: (p: Proposition[]) => void, secours: () => Proposition[]) {
+  const mien = ++numero
+  try {
+    // Une demande encore en calcul n'intéresse plus personne : on l'arrête plutôt que d'attendre son tour.
+    if (enAttente !== 0) {
+      ouvrier?.terminate()
+      ouvrier = null
+    }
+    ouvrier ??= new Worker(new URL('../solveur.worker.ts', import.meta.url), { type: 'module' })
+    enAttente = mien
+    ouvrier.onmessage = (e: MessageEvent<Reponse>) => {
+      if (e.data.numero !== numero) return
+      enAttente = 0
+      finir(e.data.resultat)
+    }
+    ouvrier.onerror = () => {
+      ouvrier?.terminate()
+      ouvrier = null
+      enAttente = 0
+      if (mien === numero) finir(secours())
+    }
+    ouvrier.postMessage({ ...demande, numero: mien } satisfies Demande)
+  } catch {
+    enAttente = 0
+    finir(secours())
+  }
+}
+
+/** L'écran se ferme : un calcul encore en cours ne doit pas répondre plus tard, la caisse a pu changer. */
+function abandonner() {
+  if (enAttente === 0) return
+  ouvrier?.terminate()
+  ouvrier = null
+  enAttente = 0
+  numero++
+}
+
 export function Idees() {
-  const { inventaire, cotes, espace, propositions, graine, definirPropositions, definirEspace, ouvrir, aller, favoris, basculerFavori } = useMagasin()
+  const { inventaire, cotes, espace, propositions, graine, definirPropositions, definirEspace, ouvrir, aller, favoris, basculerFavori, faits } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
-  const ouvrier = useRef<Worker | null>(null)
   const rails = totalVoie(inventaire, cat)
 
   const chercher = useCallback(
@@ -71,22 +116,16 @@ export function Idees() {
         nombre: 6,
         largeur: cotes.largeur,
         espace: espace ?? undefined,
-        // Lu au moment de chercher : ce qui a déjà été montré ne revient pas.
-        dejaVus: useMagasin.getState().dejaVus,
+        // Lu au moment de chercher : ce qui a déjà été montré ne revient pas, et
+        // les circuits déjà montés sont ceux qui attendent le plus longtemps.
+        dejaVus: [...useMagasin.getState().dejaVus, ...useMagasin.getState().faits.map((f) => f.cle)],
         recentes: useMagasin.getState().recentes,
       }
-      const demande: Demande = { inventaire, cotes, options }
-      const finir = (p: Proposition[]) => definirPropositions(p, nouvelleGraine)
-      try {
-        ouvrier.current?.terminate()
-        const w = new Worker(new URL('../solveur.worker.ts', import.meta.url), { type: 'module' })
-        ouvrier.current = w
-        w.onmessage = (e: MessageEvent<Proposition[]>) => finir(e.data)
-        w.onerror = () => finir(proposer(inventaire, cat, options))
-        w.postMessage(demande)
-      } catch {
-        finir(proposer(inventaire, cat, options))
-      }
+      demander(
+        { inventaire, cotes, options },
+        (p) => definirPropositions(p, nouvelleGraine),
+        () => proposer(inventaire, cat, options),
+      )
     },
     [inventaire, cotes, espace, cat, definirPropositions],
   )
@@ -94,7 +133,8 @@ export function Idees() {
   useEffect(() => {
     if (propositions === null && rails > 0) chercher(graine)
   }, [propositions, rails, graine, chercher])
-  useEffect(() => () => ouvrier.current?.terminate(), [])
+
+  useEffect(() => abandonner, [])
 
   if (rails === 0) {
     return (
@@ -111,7 +151,7 @@ export function Idees() {
   return (
     <section className="page">
       <h1>Idées de circuits</h1>
-      <p className="chapo">Tous ces circuits se ferment avec les {rails} rails de votre caisse.</p>
+      <p className="chapo">Des circuits fermés, faits avec une partie des {rails} rails de votre caisse.</p>
 
       <EspaceLibre espace={espace} definir={definirEspace} />
 
@@ -127,12 +167,15 @@ export function Idees() {
         <>
           {propositions.some((p) => p.dejaVue) && (
             <p className="note" role="status">
-              Vous avez fait le tour des circuits possibles avec cette caisse : en voici que vous avez déjà vus.
+              Vous avez fait le tour des circuits possibles avec cette caisse : ceux marqués « Déjà vu » reviennent.
             </p>
           )}
           <ul className="idees">
             {propositions.map((p) => {
               const aime = favoris.some((f) => f.circuit.id === p.circuit.id)
+              const monte = faits.some((f) => f.cle === p.circuit.id)
+              // Dans une place saisie, les mesures se lisent dans le même sens qu'elle.
+              const sol = orienter(p.emprise, espace)
               return (
                 <li key={p.circuit.id} className="idee" data-signature={p.circuit.id} data-famille={p.famille}>
                   <button type="button" className="apercu" onClick={() => ouvrir(p.circuit)} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
@@ -142,9 +185,10 @@ export function Idees() {
                     <h2>{p.etiquette}</h2>
                     <p>
                       {p.rails} rails sur {rails}
-                      {p.pieces > p.rails ? ` et ${p.pieces - p.rails} pilier${p.pieces - p.rails > 1 ? 's' : ''}` : ''}, {cm(p.emprise.largeur)} sur {cm(p.emprise.profondeur)}
+                      {p.pieces > p.rails ? ` et ${p.pieces - p.rails} pilier${p.pieces - p.rails > 1 ? 's' : ''}` : ''}, {cm(sol.largeur)} sur {cm(sol.profondeur)}
                     </p>
                     <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
+                    {monte ? <span className="marque monte">Déjà monté</span> : p.dejaVue ? <span className="marque">Déjà vu</span> : null}
                   </div>
                   <button
                     type="button"

@@ -31,6 +31,10 @@ async function ecartEntreMoities(page: Page): Promise<number> {
   }, image)
 }
 
+function signaturesAffichees(page: Page): Promise<string[]> {
+  return page.locator('.idee').evaluateAll((cartes) => cartes.map((c) => c.getAttribute('data-signature') ?? ''))
+}
+
 async function remplir(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
@@ -66,7 +70,7 @@ test('de la caisse aux circuits, puis en relief et dans la locomotive', async ({
 test('une caisse vide invite à la remplir', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Chercher des circuits' })).toBeDisabled()
-  await page.getByRole('button', { name: 'Idées' }).click()
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
   await expect(page.getByText('La caisse est vide')).toBeVisible()
 })
 
@@ -330,7 +334,7 @@ test('avec 500 rails, « D’autres idées » ne ressort jamais le même circuit
     await expect(champ).toHaveValue(quantite)
   }
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
-  await expect(page.getByText('avec les 480 rails de votre caisse')).toBeVisible()
+  await expect(page.getByText('faits avec une partie des 480 rails de votre caisse')).toBeVisible()
 
   const signatures: string[] = []
   const dessins: string[] = []
@@ -372,5 +376,128 @@ test('une toute petite caisse dit quand on a fait le tour de ses circuits', asyn
   await expect(page.getByText('Vous avez fait le tour')).toHaveCount(0)
   await page.getByRole('button', { name: 'D’autres idées' }).click()
   await expect(page.getByText('Vous avez fait le tour')).toBeVisible()
+  // Trois lots de suite : six cartes, six circuits différents, tous marqués « Déjà vu ».
+  for (let lot = 0; lot < 3; lot++) {
+    await expect(page.locator('.idee')).toHaveCount(6)
+    await expect(page.locator('.idee .marque', { hasText: 'Déjà vu' })).toHaveCount(6)
+    expect(new Set(await signaturesAffichees(page)).size).toBe(6)
+    await page.getByRole('button', { name: 'D’autres idées' }).click()
+  }
+})
+
+test('après un rechargement, les circuits déjà montrés ne reviennent pas', async ({ page }) => {
+  await page.goto('/')
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  const vues: string[] = []
+  for (let lot = 0; lot < 3; lot++) {
+    await expect(page.locator('.idee')).toHaveCount(6)
+    const cles = await signaturesAffichees(page)
+    vues.push(...cles)
+    if (lot < 2) {
+      await page.getByRole('button', { name: 'D’autres idées' }).click()
+      await expect(page.locator(`.idee[data-signature="${cles[0]}"]`)).toHaveCount(0)
+    }
+  }
+  expect(new Set(vues).size).toBe(18)
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
+  const apres = await signaturesAffichees(page)
+  expect(apres.filter((cle) => vues.includes(cle))).toEqual([])
+  await expect(page.getByText('Vous avez fait le tour')).toHaveCount(0)
+})
+
+test('le calcul garde le même ouvrier d’un appui au suivant', async ({ page }) => {
+  await page.addInitScript(() => {
+    const Vrai = window.Worker
+    const compteur = window as unknown as { ouvriers: number }
+    compteur.ouvriers = 0
+    window.Worker = class extends Vrai {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options)
+        compteur.ouvriers++
+      }
+    }
+  })
+  await remplir(page)
+  for (let lot = 0; lot < 3; lot++) {
+    await expect(page.locator('.idee')).toHaveCount(6)
+    const premier = (await signaturesAffichees(page))[0]
+    await page.getByRole('button', { name: 'D’autres idées' }).click()
+    await expect(page.locator(`.idee[data-signature="${premier}"]`)).toHaveCount(0)
+  }
+  await expect(page.locator('.idee')).toHaveCount(6)
+  expect(await page.evaluate(() => (window as unknown as { ouvriers: number }).ouvriers)).toBe(1)
+})
+
+test('on peut dire qu’un circuit est monté : il est marqué, gardé en mémoire, et n’est plus proposé', async ({ page }) => {
+  await remplir(page)
+  await expect(page.locator('.idee')).toHaveCount(6)
+  const [tour, autre] = await signaturesAffichees(page)
+
+  // Depuis la fin du guide de montage.
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  for (let i = 0; i < 8; i++) {
+    await page.getByRole('button', { name: 'Pièce posée' }).click()
+    await page.waitForTimeout(500)
+  }
+  await expect(page.getByRole('heading', { name: /Circuit terminé/ })).toBeVisible()
+  await page.getByRole('button', { name: 'On l’a monté' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Le petit tour' })).toBeVisible()
+  await expect(page.locator('.fiche .marque')).toHaveText('Déjà monté')
+  await expect(page.getByRole('button', { name: 'Finalement, pas encore monté' })).toHaveAttribute('aria-pressed', 'true')
+
+  // Depuis la fiche, puis on se ravise, puis on le redit.
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.locator(`.idee[data-signature="${tour}"] .marque`)).toHaveText('Déjà monté')
+  await page.locator(`.idee[data-signature="${autre}"] .apercu`).click()
+  const dire = page.getByRole('button', { name: 'On l’a monté' })
+  await dire.click()
+  await expect(page.locator('.fiche .marque')).toHaveText('Déjà monté')
+  await page.getByRole('button', { name: 'Finalement, pas encore monté' }).click()
+  await expect(page.locator('.fiche .marque')).toHaveCount(0)
+  await dire.click()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.locator('.idee .marque', { hasText: 'Déjà monté' })).toHaveCount(2)
+
+  // Gardé sur l'appareil, visible dans « Mes circuits », et absent des lots suivants.
+  await page.reload()
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await expect(page.getByRole('heading', { name: 'Déjà montés' })).toBeVisible()
+  await expect(page.locator('.idee .marque', { hasText: 'Déjà monté' })).toHaveCount(2)
+  await expect(page.locator(`.idee[data-signature="${tour}"] h2`)).toHaveText('Le petit tour')
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  for (let lot = 0; lot < 3; lot++) {
+    await expect(page.locator('.idee')).toHaveCount(6)
+    const cles = await signaturesAffichees(page)
+    expect(cles).not.toContain(tour)
+    expect(cles).not.toContain(autre)
+    await page.getByRole('button', { name: 'D’autres idées' }).click()
+    await expect(page.locator(`.idee[data-signature="${cles[0]}"]`)).toHaveCount(0)
+  }
+
+  // On peut le retirer depuis « Mes circuits ».
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Retirer le circuit Le petit tour des circuits montés' }).click()
+  await expect(page.locator('.idee')).toHaveCount(1)
+})
+
+test('dans une place saisie, les mesures des cartes se lisent dans le sens de la place', async ({ page }) => {
+  await page.goto('/')
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  await page.getByLabel('Largeur').pressSequentially('120')
+  await page.getByLabel('Longueur').pressSequentially('300')
+  await expect(page.getByLabel('Longueur')).toHaveValue('300')
+  await expect(page.locator('.idee')).toHaveCount(6)
+  await expect(page.locator('.idee .resume p:not(.niveau)').filter({ hasText: /sur (1[3-9]\d|2\d\d|300) cm/ })).not.toHaveCount(0)
+  for (const texte of await page.locator('.idee .resume p:not(.niveau)').allTextContents()) {
+    const [l, p] = [...texte.matchAll(/(\d+) cm/g)].map((m) => Number(m[1]))
+    expect(l!, texte).toBeLessThanOrEqual(120)
+    expect(p!, texte).toBeLessThanOrEqual(300)
+  }
 })
