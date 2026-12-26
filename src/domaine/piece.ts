@@ -41,6 +41,19 @@ export interface Piece {
   meubles: Meuble[]
 }
 
+/**
+ * Vrai si les deux pièces offrent le même sol : mêmes murs, mêmes meubles aux mêmes endroits.
+ * Le genre d'un meuble (canapé, table) ne compte pas : il ne change pas ce qui tient.
+ */
+export function memeSol(a: Piece | null, b: Piece | null): boolean {
+  if (a === b) return true
+  if (!a || !b) return false
+  if (a.largeur !== b.largeur || a.profondeur !== b.profondeur || a.meubles.length !== b.meubles.length) return false
+  const cle = (m: Meuble) => `${m.x} ${m.y} ${m.largeur} ${m.profondeur}`
+  const dans = b.meubles.map(cle).sort()
+  return a.meubles.map(cle).sort().every((c, i) => c === dans[i])
+}
+
 export const PIECE_MIN = 300
 export const PIECE_MAX = 20000
 export const MEUBLE_MIN = 100

@@ -1,0 +1,114 @@
+import { useState } from 'react'
+import type { Circuit } from '../domaine/circuit'
+import { libelleMonte } from '../domaine/montes'
+import { FAVORIS_MAX, type Monte } from '../domaine/sauvegarde'
+import { useMagasin } from '../etat/magasin'
+import { Icone } from './Icone'
+import { typo } from './typo'
+
+/** La marque « déjà monté » : un drapeau et des mots, jamais la couleur seule. */
+export function MarqueMonte({ monte, court = false }: { monte: Monte; court?: boolean }) {
+  const [maintenant] = useState(() => Date.now())
+  return (
+    <p className="marque-monte">
+      <Icone nom="drapeau" />
+      {court ? 'Déjà monté' : typo(libelleMonte(monte, maintenant))}
+    </p>
+  )
+}
+
+/**
+ * Le gros bouton. Il ne retire jamais rien : un petit doigt qui retape dessus,
+ * vite ou lentement, ne perd ni le drapeau ni le compte des fois.
+ * Juste après l'appui il reste en place, enfoncé et sans effet ; à la visite
+ * suivante il dit « Monté encore une fois », et le retrait passe par un lien discret.
+ */
+export function BoutonMonte({ circuit, monte }: { circuit: Circuit; monte: Monte | undefined }) {
+  const { marquage, marquerMonte, retirerMonte } = useMagasin()
+  const vientDeMarquer = marquage?.id === circuit.id && marquage.sens === 'monte' && !marquage.annule
+  const encore = Boolean(monte) && !vientDeMarquer
+  return (
+    <>
+      <button
+        type="button"
+        className="bouton monte"
+        aria-disabled={vientDeMarquer || undefined}
+        onClick={() => {
+          if (!vientDeMarquer) marquerMonte(circuit)
+        }}
+      >
+        <Icone nom={vientDeMarquer ? 'pose' : 'drapeau'} />
+        {encore ? 'Monté encore une fois' : typo('On l’a monté !')}
+      </button>
+      {encore && (
+        <button type="button" className="bouton discret" onClick={() => retirerMonte(circuit)}>
+          Enlever le drapeau
+        </button>
+      )}
+    </>
+  )
+}
+
+/** La boîte pleine s'adresse au parent : c'est lui qui range, on le vouvoie. */
+export const BOITE_PLEINE = typo(`La boîte est pleine : ${FAVORIS_MAX} circuits gardés. Enlevez-en un dans « Mes circuits » pour garder celui-ci.`)
+
+/** Les confettis de la fête : six pastilles aux couleurs des wagons du menu. */
+const CONFETTIS = ['rouge', 'jaune', 'bleu', 'vert', 'jaune', 'rouge'] as const
+
+/**
+ * La petite fête qui suit « On l'a monté ! », avec de quoi se rattraper : le
+ * drapeau se plante, un train entier passe, quelques confettis tombent. Sans
+ * animation (réglage de l'appareil), tout est là, posé.
+ * Le cadre annoncé est toujours là, vide : c'est son contenu qui change, et
+ * « Annuler » reste hors de lui pour ne pas être lu avec le bravo. Après
+ * « Annuler », le cadre garde sa taille : ce qui est dessous ne remonte pas
+ * sous le doigt. `rappel` : une ligne de plus sous le bravo (pièces manquantes).
+ */
+export function Fete({ circuit, rappel }: { circuit: Circuit; rappel?: string }) {
+  const { marquage, annulerMarquage } = useMagasin()
+  const ici = marquage?.id === circuit.id ? marquage : null
+  const enFete = ici?.sens === 'monte' && !ici.annule
+  return (
+    <div className={ici ? `avis fete ${ici.sens === 'plein' ? 'alerte' : 'bravo'}` : 'fete'}>
+      <div role="status">
+        {ici?.sens === 'monte' && (
+          <div className="decor" aria-hidden="true">
+            {enFete && (
+              <>
+                <span className="fanion">
+                  <Icone nom="drapeau" />
+                </span>
+                <span className="convoi">
+                  <Icone nom="wagon" />
+                  <Icone nom="wagon" />
+                  <Icone nom="locomotive" />
+                </span>
+                {CONFETTIS.map((teinte, i) => (
+                  <span key={i} className={`confetti ${teinte}`} />
+                ))}
+              </>
+            )}
+          </div>
+        )}
+        {ici && (
+          <p>
+            {ici.sens === 'plein' ? (
+              <strong>{BOITE_PLEINE}</strong>
+            ) : (
+              <>
+                <strong>{typo(ici.annule ? 'C’est annulé.' : ici.sens === 'monte' ? 'Bravo, tu l’as monté !' : 'Tu as enlevé le drapeau.')}</strong>
+                {ici.sens === 'monte' && !ici.annule && typo(' Il est rangé dans « Mes circuits ».')}
+              </>
+            )}
+          </p>
+        )}
+        {ici?.sens === 'monte' && rappel && <p className="rappel">{rappel}</p>}
+      </div>
+      {ici && ici.sens !== 'plein' && (
+        <button type="button" className="bouton" disabled={ici.annule} onClick={annulerMarquage}>
+          Annuler
+        </button>
+      )}
+    </div>
+  )
+}

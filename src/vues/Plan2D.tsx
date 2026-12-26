@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { avancerPartiel, emprise, ORIGINE, tracer, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
 import { NIVEAUX, niveaux } from '../domaine/relief'
+import { typo } from './typo'
 
 interface Props {
   circuit: Circuit
@@ -13,6 +14,8 @@ interface Props {
   dePres?: boolean
   /** Indices des pièces signalées introuvables. */
   absentes?: number[]
+  /** Petite carte : le trait s'épaissit pour qu'un circuit de trois cents rails reste lisible. */
+  vignette?: boolean
   /**
    * Atelier : marque le départ, garde un cadre assez large pour qu'une première
    * pièce ne remplisse pas tout l'écran, et entoure l'endroit `ici` où ça se chevauche.
@@ -39,18 +42,20 @@ function ligne(depart: Pose, e: Element, cat: Catalogue, de: number, a: number, 
 }
 
 /** Plan vu de dessus : rails colorés par hauteur, ombre portée sous les ponts. */
-export function Plan2D({ circuit, cat, largeur, titre, etape, dePres, absentes, atelier }: Props) {
+export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier }: Props) {
   const dessin = useMemo(() => {
     const { poses } = tracer(circuit, cat)
     const niv = niveaux(circuit, cat)
-    const e = emprise(circuit, cat, largeur)
+    const e = emprise(circuit, cat, largeurVoie)
     const pieces = circuit.elements
       .map((el, i) => ({ el, rang: i, depart: poses[i]!, niveau: niv[i]!, ordre: niv[i] === 'sol' ? 0 : niv[i] === 'pente' ? 1 : 2 }))
       .sort((a, b) => a.ordre - b.ordre)
     return { pieces, e, poses, piliers: poses.filter((p) => p.z > 1) }
-  }, [circuit, cat, largeur])
+  }, [circuit, cat, largeurVoie])
 
   const { e, pieces, piliers, poses } = dessin
+  // Sur une vignette, la voie ne descend jamais sous un centième du dessin.
+  const largeur = vignette ? Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70) : largeurVoie
   const marge = 36
   const courante = etape !== undefined ? circuit.elements[etape] : undefined
   const depart = etape !== undefined ? poses[etape] : undefined
@@ -154,7 +159,7 @@ export function Legende({ presents }: { presents: Set<string> }) {
         .map(([k, v]) => (
           <li key={k}>
             <span className="pastille" style={{ background: v.couleur, borderColor: v.bord }} />
-            {v.nom}
+            {typo(v.nom)}
           </li>
         ))}
       {presents.has('haut') || presents.has('pente') ? (

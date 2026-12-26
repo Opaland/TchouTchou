@@ -8,6 +8,7 @@ import { Icone } from './Icone'
 import { PictoMeuble } from './PictoMeuble'
 import { suivreBarre } from './barreCollee'
 import { cadrage, cmEntier, DessinMeuble, Sol, taille } from './PlanPiece'
+import { typo } from './typo'
 
 function ecrire(mm: number): string {
   return String(Math.round(mm) / 10).replace('.', ',')
@@ -187,7 +188,7 @@ function ReglageMeuble({ piece, meuble, definir }: { piece: Piece; meuble: Meubl
   return (
     <fieldset className="espace reglage-meuble">
       <legend>
-        <PictoMeuble genre={meuble.genre} /> Mesures : {nomMeuble(piece, meuble)}
+        <PictoMeuble genre={meuble.genre} /> {typo(`Mesures : ${nomMeuble(piece, meuble)}`)}
       </legend>
       <ChampCm nom="Largeur du meuble" valeur={meuble.largeur} min={MEUBLE_MIN} max={piece.largeur} definir={(largeur) => regler({ largeur })} />
       <ChampCm nom="Longueur du meuble" valeur={meuble.profondeur} min={MEUBLE_MIN} max={piece.profondeur} definir={(profondeur) => regler({ profondeur })} />
@@ -336,7 +337,7 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
       <h1 ref={titre} tabIndex={-1}>
         Ma pièce
       </h1>
-      <p className="chapo">Dessinez la pièce et ce qui gêne{'\u00a0'}: les circuits proposés y tiendront.</p>
+      <p className="chapo">{typo('Dessinez la pièce et ce qui gêne : les circuits proposés y tiendront.')}</p>
 
       <fieldset className="espace taille-piece">
         <legend>Taille de la pièce</legend>
@@ -361,7 +362,7 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
         })}
         {incomplet && !(vide && !piece) && (
           <p className="note" role="status" id={`${id}-aide`}>
-            Indiquez les deux mesures, entre {PIECE_MIN / 10} et {PIECE_MAX / 10} cm.{' '}
+            {typo(`Indiquez les deux mesures, entre ${PIECE_MIN / 10} et ${PIECE_MAX / 10} cm.`)}{' '}
             {piece ? `En attendant, la pièce reste à ${taille(piece.largeur, piece.profondeur)}.` : 'En attendant, les circuits ne sont pas limités.'}
           </p>
         )}
@@ -370,7 +371,7 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
       {piece && (
         <>
           {/* La consigne avant le plan : dessous, le meuble choisi et ses boutons suivent le plan sans rien entre eux. */}
-          <p className="note">Un carreau fait 50 cm. Faites glisser un meuble, ou choisissez-le et déplacez-le avec les flèches du clavier.</p>
+          <p className="note">{typo('Un carreau fait 50 cm.')} Faites glisser un meuble, ou choisissez-le et déplacez-le avec les flèches du clavier.</p>
           {/* Le plan, et ce qu'on fait du meuble choisi : dessous au téléphone, à côté sur un écran large. */}
           <div className="etabli">
             <div className="cadre-piece" ref={cadre}>
@@ -378,7 +379,7 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
             </div>
             <div className="a-cote">
               <div className="suivi">
-                <p role="status">{annonce}</p>
+                <p role="status">{typo(annonce)}</p>
                 {avantRetrait && (
                   <button type="button" className="bouton" ref={rattrapage} onClick={remettreMeuble}>
                     Remettre le meuble
@@ -411,7 +412,7 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
               </button>
             ))}
           </div>
-          {plein && <p className="note" role="status">{MEUBLES_MAX} meubles au plus : retirez-en un pour en ajouter.</p>}
+          {plein && <p className="note" role="status">{typo(`${MEUBLES_MAX}\u00a0meubles au plus : retirez-en un pour en ajouter.`)}</p>}
 
           {piece.meubles.length > 0 && <h2 id={`${id}-poses`}>Meubles posés</h2>}
           {piece.meubles.length > 0 && (

@@ -94,12 +94,15 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .apercu .plan { height: 11rem; }
 .plan { display: block; width: 100%; height: 100%; }
 .resume { padding: 0.6rem 0.9rem 0; }
-.resume h2 { margin: 0; color: var(--vert); }
+.resume h2, .resume h3 { margin: 0; font-size: 1.3rem; line-height: 1.2; font-weight: 700; color: var(--vert); }
 .resume p { color: var(--sourd); }
 .niveau { font-weight: 700; }
 .niveau.n1 { color: var(--vert); }
 .niveau.n2 { color: #8a5a00; }
 .niveau.n3 { color: #1d4a8f; }
+/* « Déjà vu » : une petite étiquette sous le niveau. */
+.marque { display: block; width: fit-content; margin: 0.3rem 0 0; padding: 0.1rem 0.6rem; border-radius: 1rem; background: #e6e2d8; font-weight: 700; font-size: 0.9rem; }
+.deja-garde { margin: 0.3rem 0 0; font-size: 0.9rem; color: var(--sourd); overflow-wrap: anywhere; }
 .coeur {
   margin: 0.5rem 0.9rem 0.9rem; justify-self: start; min-height: 2.75rem; padding: 0.3rem 0.9rem;
   border-radius: 2rem; border: 2px solid var(--bois-fonce); background: var(--blanc); font-weight: 700;
@@ -238,7 +241,66 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   @keyframes passage { from { transform: translateX(-4rem); } to { transform: translateX(calc(100% - 4rem)); } }
 }
 
+/* « On l'a monté ! » : la marque se lit au drapeau et au mot, pas à la couleur. */
+.marque-monte {
+  display: inline-flex; align-items: center; gap: 0.35rem; justify-self: start; width: fit-content;
+  padding: 0.1rem 0.7rem 0.1rem 0.5rem; border-radius: 2rem; border: 2px solid var(--vert);
+  background: #dcebe2; color: var(--vert); font-weight: 700;
+}
+.resume .marque-monte { color: var(--vert); margin-top: 0.3rem; }
+.marque-monte .icone { width: 1.2em; height: 1.2em; }
+.bilan-montes { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; color: var(--vert); }
+.bouton.monte { min-height: 3.5rem; font-size: 1.15rem; border-width: 3px; }
+.bouton.monte .icone { width: 1.8em; height: 1.8em; }
+/* Enfoncé, il reste plein : la règle des boutons éteints (atelier) ne doit pas le pâlir. */
+.bouton.monte[aria-disabled='true'] { background: var(--vert); border-color: var(--vert); color: var(--blanc); cursor: default; opacity: 1; }
+.marque-monte.cachee { visibility: hidden; }
+/* Au bout du guide : le gros bouton sur toute la largeur, la sortie bien à l'écart. */
+.actions.fin { flex-direction: column; align-items: stretch; gap: 1.75rem; }
+.actions.fin .bouton { justify-content: center; }
+.idee.retire .apercu, .idee.retire .resume { opacity: 0.55; }
+/* Vide, le cadre annoncé reste dans la page sans y prendre de place. */
+.fete:not(.avis) { position: absolute; }
+.bilan { display: grid; gap: 1rem; position: relative; align-content: start; }
+.fete.avis { display: grid; gap: 0.5rem; justify-items: start; position: relative; }
+.fete [role='status'] { justify-self: stretch; display: grid; gap: 0.5rem; }
+.fete .rappel { font-size: 0.95rem; }
+/* La fête : le drapeau planté, un train entier qui passe, six confettis. Sans animation, tout est posé. */
+.fete .decor { position: relative; display: flex; align-items: flex-end; gap: 0.8rem; height: 4.6rem; }
+.fete .fanion { color: var(--vert); font-size: 4.2rem; line-height: 0; transform-origin: 20% 100%; }
+.fete .fanion .icone { width: 1em; height: 1em; }
+.fete .convoi { display: inline-flex; align-items: flex-end; font-size: 3.4rem; line-height: 0; }
+.fete .convoi .icone { width: 1em; height: 1em; margin-right: -0.06em; color: var(--rouge); }
+.fete .convoi .icone:nth-child(1) { color: var(--jaune); }
+.fete .convoi .icone:nth-child(2) { color: var(--bleu); }
+.fete .confetti { position: absolute; top: 0.2rem; width: 0.7rem; height: 0.7rem; border-radius: 0.15rem; rotate: 20deg; }
+.fete .confetti.rouge { background: var(--rouge); }
+.fete .confetti.jaune { background: var(--jaune); border-radius: 50%; }
+.fete .confetti.bleu { background: var(--bleu); }
+.fete .confetti.vert { background: var(--vert); border-radius: 50%; }
+/* Au-dessus du train, jamais dessus : sur un téléphone, le convoi va jusqu'aux trois quarts du cadre. */
+.fete .confetti:nth-of-type(3) { right: 4%; top: 1.5rem; }
+.fete .confetti:nth-of-type(4) { right: 13%; top: 0.3rem; }
+.fete .confetti:nth-of-type(5) { right: 24%; top: 0; }
+.fete .confetti:nth-of-type(6) { right: 35%; top: 0.3rem; }
+.fete .confetti:nth-of-type(7) { right: 46%; top: 0; }
+.fete .confetti:nth-of-type(8) { right: 57%; top: 0.25rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .fete .fanion { animation: plante 0.5s cubic-bezier(0.3, 1.6, 0.6, 1) both, flotte 1.2s ease-in-out 0.5s 3; }
+  .fete .convoi { animation: arrivee 1.8s ease-out both; }
+  .fete .confetti { animation: tombe 1.4s ease-in both; }
+  .fete .confetti:nth-of-type(even) { animation-delay: 0.25s; }
+  @keyframes plante { from { transform: scale(0) rotate(-25deg); } to { transform: none; } }
+  @keyframes flotte { 50% { transform: rotate(6deg); } }
+  @keyframes arrivee { from { transform: translateX(-110vw); } to { transform: none; } }
+  @keyframes tombe { from { translate: 0 -5rem; opacity: 0; rotate: -160deg; } to { translate: 0 0; opacity: 1; rotate: 20deg; } }
+}
+/* Boîte pleine, dite sur la carte d'idée touchée. */
+.idee .plein { margin: 0 0.9rem 0.9rem; padding: 0.5rem 0.7rem; border-radius: 0.7rem; background: #fde3df; border: 2px solid var(--rouge); font-weight: 700; }
+.idee .plein:empty { display: none; }
+
 @media print {
+  .fete { display: none; }
   .pour-impression { display: block; }
   .tapis:has(.scene) { display: none; }
   h2 { break-after: avoid; }
@@ -388,6 +450,8 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .bouton[aria-disabled='true']:active { transform: none; }
 .garder { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
 .garder label { display: grid; gap: 0.1rem; font-weight: 700; flex: 1 1 12rem; }
+.garder .boite-pleine { flex: 1 1 100%; padding: 0.5rem 0.7rem; border-radius: 0.7rem; background: #fde3df; border: 2px solid var(--rouge); font-weight: 700; }
+.garder .boite-pleine:empty { display: none; }
 .garder input { min-height: 3rem; width: 100%; padding: 0 0.7rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); }
 /* Deux outils côte à côte, l'un sous l'autre quand le texte agrandi n'y tient plus. */
 .atelier .outils { margin-top: 0; gap: 0.75rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4rem), 1fr)); align-items: stretch; }

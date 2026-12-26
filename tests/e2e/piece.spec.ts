@@ -88,7 +88,7 @@ test('Camille dessine son salon : les circuits proposés y tiennent, posés sur 
   await expect(tournee.locator('.plan-piece')).toHaveAttribute('data-rotation', /^(90|270)$/)
   await tournee.locator('.apercu').click()
   // Sur la fiche, le circuit couché est plus large que la pièce ; posé, il prend ce que la carte annonçait.
-  const [couche] = [...(await page.locator('.fiche .chapo').textContent())!.matchAll(/(\d+) cm/g)].map((m) => Number(m[1]))
+  const [couche] = [...(await page.locator('.fiche .chapo').textContent())!.matchAll(/(\d+)\scm/g)].map((m) => Number(m[1]))
   expect(couche).toBeGreaterThan(120)
   await expect(page.getByRole('heading', { name: 'Dans votre pièce' })).toBeVisible()
   await expect(page.getByText(`Tourné d’un quart de tour pour tenir. Ainsi posé, il prend ${large} × ${long} cm. Pièce de 120 × 150 cm.`)).toBeVisible()
@@ -453,12 +453,14 @@ test('« Voir les circuits » reste à l’écran, aussi longue que soit la page
 
 test('un circuit gardé qui ne tient plus dans la pièce le dit sur sa fiche', async ({ page }) => {
   await remplir(page)
-  const grand = page.locator('.idee', { hasText: 'Le grand voyage' })
+  // Le plus grand circuit ouvre le lot ; son nom change d'une caisse à l'autre.
+  const grand = page.locator('.idee').first()
+  const ouvrir = (await grand.locator('.apercu').getAttribute('aria-label'))!
   await grand.getByRole('button', { name: /^Garder/ }).click()
   await dessiner(page, '60', '60')
   await page.getByRole('button', { name: 'Voir les circuits' }).click()
   await page.getByRole('button', { name: 'Mes circuits' }).click()
-  await page.getByRole('button', { name: /Ouvrir le circuit Le grand voyage/ }).click()
+  await page.getByRole('button', { name: ouvrir, exact: true }).click()
   await expect(page.getByText('Ce circuit ne tient pas dans votre pièce de 60 × 60 cm.')).toBeVisible()
   await expect(page.locator('.pose .plan-piece [data-voie]')).toHaveCount(0)
 })

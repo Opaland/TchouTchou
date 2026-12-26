@@ -1,18 +1,71 @@
 import { useMemo } from 'react'
+import { emprise } from '../domaine/circuit'
+import { compteur, etalage, ranger } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
+import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
+import { Icone } from './Icone'
+import { cm } from './Idees'
+import { MarqueMonte } from './Monte'
 import { BoutonInventer } from './BoutonInventer'
 import { Plan2D } from './Plan2D'
+import { typo } from './typo'
 
 export function Favoris() {
-  const { favoris, cotes, ouvrir, aller, basculerFavori } = useMagasin()
+  const { favoris, oublies, cotes, ouvrir, aller, basculerFavori } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
+  // Un circuit qu'on vient de ne plus garder reste à sa place, prêt à être repris : rien ne remonte sous le doigt.
+  const piles = useMemo(() => ranger(etalage(favoris, oublies)), [favoris, oublies])
+  const retires = useMemo(() => new Set(oublies.map((o) => o.favori)), [oublies])
+
+  const pile = (nom: string, contenu: Favori[]) => {
+    const titre = `${nom} (${contenu.filter((f) => !retires.has(f)).length})`
+    return (
+      contenu.length > 0 && (
+        <>
+          <h2>{titre}</h2>
+          <ul className="idees" aria-label={titre}>
+            {contenu.map((favori) => {
+              const { circuit, monte } = favori
+              const retire = retires.has(favori)
+              const taille = emprise(circuit, cat, cotes.largeur)
+              return (
+                <li key={circuit.id} className={retire ? 'idee retire' : 'idee'}>
+                  <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
+                    <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} vignette />
+                  </button>
+                  <div className="resume">
+                    <h3>{typo(circuit.nom)}</h3>
+                    {/* Deux circuits de même nom se distinguent par leur taille au sol. */}
+                    <p>
+                      {typo(`${circuit.elements.length} rails`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
+                    </p>
+                    {monte && <MarqueMonte monte={monte} />}
+                  </div>
+                  <button
+                    type="button"
+                    className="coeur"
+                    aria-pressed={!retire}
+                    aria-label={`${retire ? 'Garder' : 'Ne plus garder'} le circuit ${circuit.nom}`}
+                    onClick={() => basculerFavori(circuit)}
+                  >
+                    {retire ? 'Garder' : 'Ne plus garder'}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )
+    )
+  }
+
   return (
     <section className="page">
       <h1>Mes circuits</h1>
-      {favoris.length === 0 ? (
+      {favoris.length + oublies.length === 0 ? (
         <>
-          <p className="avis">Aucun circuit gardé pour l’instant. Touchez « Garder » sur un circuit qui vous plaît, ou inventez le vôtre.</p>
+          <p className="avis">{typo('Aucun circuit gardé pour l’instant. Touchez « Garder » sur un circuit qui vous plaît, ou inventez le vôtre.')}</p>
           <div className="actions">
             <button type="button" className="bouton principal" onClick={() => aller('idees')}>
               Voir les idées
@@ -22,26 +75,16 @@ export function Favoris() {
         </>
       ) : (
         <>
-        {/* En tête de liste : on n'a pas à défiler tous ses circuits pour en inventer un autre. */}
-        <div className="actions entree-atelier">
-          <BoutonInventer />
-        </div>
-        <ul className="idees">
-          {favoris.map(({ circuit }) => (
-            <li key={circuit.id} className="idee">
-              <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
-                <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} />
-              </button>
-              <div className="resume">
-                <h2>{circuit.nom}</h2>
-                <p>{circuit.elements.length} rails</p>
-              </div>
-              <button type="button" className="coeur" aria-pressed aria-label={`Ne plus garder le circuit ${circuit.nom}`} onClick={() => basculerFavori(circuit)}>
-                Ne plus garder
-              </button>
-            </li>
-          ))}
-        </ul>
+          <p className="chapo bilan-montes">
+            <Icone nom="drapeau" />
+            {typo(compteur(favoris))}
+          </p>
+          {/* En tête de liste : on n'a pas à défiler tous ses circuits pour en inventer un autre. */}
+          <div className="actions entree-atelier">
+            <BoutonInventer />
+          </div>
+          {pile('À monter', piles.aMonter)}
+          {pile('Déjà montés', piles.montes)}
         </>
       )}
     </section>

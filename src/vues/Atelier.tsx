@@ -4,9 +4,10 @@ import { bilan, caisseAtelier, completer, possibilites, raisonEchec, type Bilan,
 import type { Circuit, Element } from '../domaine/circuit'
 import { catalogue, indexer } from '../domaine/pieces'
 import { NOM_MAX } from '../domaine/sauvegarde'
-import { brouillonEnCours, useMagasin } from '../etat/magasin'
+import { ATELIER, brouillonEnCours, useMagasin } from '../etat/magasin'
 import { cm } from './Idees'
 import { Icone } from './Icone'
+import { BOITE_PLEINE } from './Monte'
 import { Picto } from './Picto'
 import { Plan2D } from './Plan2D'
 
@@ -77,7 +78,7 @@ const GEL = 700
 
 /** L'atelier : on pose les rails un par un, et la boucle se dessine en direct. */
 export function Atelier() {
-  const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, effacerBrouillon, reprendreBrouillon, nommerBrouillon, garderBrouillon, fermerAtelier } =
+  const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, effacerBrouillon, reprendreBrouillon, nommerBrouillon, garderBrouillon, fermerAtelier, marquage } =
     useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const elements = useMemo(() => brouillon?.elements ?? [], [brouillon])
@@ -270,6 +271,10 @@ export function Atelier() {
             <Icone nom="coeur" />
             Garder ce circuit
           </button>
+          {/* La boîte est pleine : on le dit ici, et le circuit reste dans l'atelier au lieu de disparaître au prochain démarrage. */}
+          <p className="boite-pleine" role="status">
+            {marquage?.sens === 'plein' && marquage.id === ATELIER ? BOITE_PLEINE : ''}
+          </p>
         </form>
       ) : (
         <div className="palette" role="group" aria-label="Pièces à poser">
