@@ -34,7 +34,7 @@ export interface ImageEnvoyee {
   donnees: string
 }
 
-export type Echec = 'cle' | 'quota' | 'reseau' | 'refus' | 'illisible' | 'autre'
+export type Echec = 'cle' | 'credit' | 'limite' | 'surcharge' | 'reseau' | 'delai' | 'refus' | 'illisible' | 'version' | 'lourd' | 'autre'
 export type Resultat = { ok: true; comptage: Comptage } | { ok: false; echec: Echec }
 
 function objet(v: unknown): Record<string, unknown> | null {
@@ -47,10 +47,11 @@ function plusFaible(a: Confiance | undefined, b: Confiance): Confiance {
 
 function remarque(v: unknown): string | null {
   if (typeof v !== 'string') return null
-  // Caractères de commande retirés, blancs réunis : le texte reste du texte.
+  // Caractères de commande, invisibles et de sens d'écriture retirés, blancs réunis : le texte reste du texte.
   // eslint-disable-next-line no-control-regex
-  const propre = v.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim()
-  return propre === '' ? null : propre.slice(0, LONGUEUR_REMARQUE)
+  const propre = v.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').trim()
+  // Coupée par caractères entiers : jamais une moitié d'émoji en fin de remarque.
+  return propre === '' ? null : Array.from(propre).slice(0, LONGUEUR_REMARQUE).join('')
 }
 
 function validerPhoto(v: Record<string, unknown>, connus: Set<string>): Comptage {
@@ -66,9 +67,11 @@ function validerPhoto(v: Record<string, unknown>, connus: Set<string>): Comptage
       continue
     }
     if (typeof quantite !== 'number' || !Number.isFinite(quantite) || quantite < 1) continue
-    const demesuree = quantite > QUANTITE_MAX
+    const somme = (quantites[id] ?? 0) + Math.floor(quantite)
+    // Un total qui touche la borne n'est plus un comptage : on ne lui fait plus confiance.
+    const demesuree = somme >= QUANTITE_MAX
     const annoncee: Confiance = !demesuree && CONFIANCES.includes(confiance as Confiance) ? (confiance as Confiance) : 'faible'
-    quantites[id] = Math.min(QUANTITE_MAX, (quantites[id] ?? 0) + Math.floor(quantite))
+    quantites[id] = Math.min(QUANTITE_MAX, somme)
     confiances[id] = plusFaible(confiances[id], annoncee)
   }
   const remarques = (Array.isArray(v.remarques) ? v.remarques : [])
@@ -96,15 +99,46 @@ export function validerReponse(brut: unknown, ids: readonly string[]): Comptage[
 export function fusionner(parPhoto: Comptage[]): Comptage {
   const quantites: Inventaire = {}
   const confiances: Record<string, Confiance> = {}
-  const remarques: string[] = []
-  parPhoto.forEach((c, i) => {
+  parPhoto.forEach((c) => {
     for (const [id, q] of Object.entries(c.quantites)) {
-      quantites[id] = Math.min(QUANTITE_MAX, (quantites[id] ?? 0) + q)
-      confiances[id] = plusFaible(confiances[id], c.confiances[id] ?? 'faible')
+      const somme = (quantites[id] ?? 0) + q
+      quantites[id] = Math.min(QUANTITE_MAX, somme)
+      confiances[id] = plusFaible(confiances[id], somme >= QUANTITE_MAX ? 'faible' : (c.confiances[id] ?? 'faible'))
     }
-    for (const r of c.remarques) remarques.push(parPhoto.length > 1 ? `Photo ${i + 1} : ${r}` : r)
   })
-  return { quantites, confiances, remarques: remarques.slice(0, REMARQUES_EN_TOUT) }
+  // Les remarques à tour de rôle : la dernière photo a droit aux siennes autant que la première.
+  const toutes: string[] = []
+  const plusLongue = Math.max(0, ...parPhoto.map((c) => c.remarques.length))
+  for (let rang = 0; rang < plusLongue; rang++) {
+    parPhoto.forEach((c, i) => {
+      const r = c.remarques[rang]
+      if (r !== undefined) toutes.push(parPhoto.length > 1 ? `Photo ${i + 1} : ${r}` : r)
+    })
+  }
+  if (toutes.length <= REMARQUES_EN_TOUT) return { quantites, confiances, remarques: toutes }
+  const tues = toutes.length - (REMARQUES_EN_TOUT - 1)
+  return { quantites, confiances, remarques: [...toutes.slice(0, REMARQUES_EN_TOUT - 1), `Et ${tues} autres remarques, non affichées.`] }
+}
+
+/**
+ * Relit un comptage mis de côté sur l'appareil (relecture en attente) : mêmes
+ * règles que pour la réponse du modèle, car ce texte a pu être abîmé.
+ */
+export function assainirComptage(brut: unknown, ids: readonly string[]): Comptage | null {
+  const o = objet(brut)
+  const q = objet(o?.quantites)
+  const c = objet(o?.confiances)
+  if (!o || !q || !c || !Array.isArray(o.remarques)) return null
+  const quantites: Inventaire = {}
+  const confiances: Record<string, Confiance> = {}
+  for (const id of ids) {
+    const n = q[id]
+    if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) continue
+    quantites[id] = Math.min(QUANTITE_MAX, Math.floor(n))
+    confiances[id] = CONFIANCES.includes(c[id] as Confiance) ? (c[id] as Confiance) : 'faible'
+  }
+  const remarques = o.remarques.map(remarque).filter((t): t is string => t !== null).slice(0, REMARQUES_EN_TOUT)
+  return { quantites, confiances, remarques }
 }
 
 export function lireReponse(texte: string, ids: readonly string[]): Comptage | null {
@@ -243,6 +277,7 @@ export function construireRequete(pieces: TypePiece[], images: ImageEnvoyee[]): 
     messages: [{ role: 'user', content: contenu }],
     output_config: { effort: 'medium', format: { type: 'json_schema', schema: schema(pieces.map((p) => p.id)) } },
     // Si le modèle décline une photo pourtant anodine, le service réessaie sur son modèle de repli.
+    // L'écran de confirmation le dit au parent avant l'envoi.
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
   }

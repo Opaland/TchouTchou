@@ -7,12 +7,26 @@ import Anthropic from '@anthropic-ai/sdk'
 import type { TypePiece } from '../domaine/pieces'
 import { construireRequete, interpreterMessage, type Echec, type ImageEnvoyee, type Resultat } from './comptage'
 
+/**
+ * Ce qu'un refus du service veut dire pour le parent : réessayer n'aide que
+ * pour une surcharge ou une limite passagère.
+ */
+export function genreDuRefus(statut: number | undefined, message: string): Echec {
+  if (statut === 401 || statut === 403) return 'cle'
+  // Le service n'a pas de code à part pour un compte sans crédit : il le dit dans son message.
+  if (statut === 402 || (statut === 400 && /credit balance/i.test(message))) return 'credit'
+  if (statut === 429) return 'limite'
+  if (statut === 413) return 'lourd'
+  if (statut === 400 || statut === 404) return 'version'
+  if (statut !== undefined && statut >= 500) return 'surcharge'
+  return 'autre'
+}
+
 function genre(erreur: unknown): Echec | 'abandon' {
   if (erreur instanceof Anthropic.APIUserAbortError) return 'abandon'
-  if (erreur instanceof Anthropic.AuthenticationError || erreur instanceof Anthropic.PermissionDeniedError) return 'cle'
-  if (erreur instanceof Anthropic.RateLimitError || erreur instanceof Anthropic.InternalServerError) return 'quota'
+  if (erreur instanceof Anthropic.APIConnectionTimeoutError) return 'delai'
   if (erreur instanceof Anthropic.APIConnectionError) return 'reseau'
-  if (erreur instanceof Anthropic.APIError) return erreur.status === 402 ? 'quota' : 'autre'
+  if (erreur instanceof Anthropic.APIError) return genreDuRefus(erreur.status, String(erreur.message))
   return 'autre'
 }
 
@@ -24,7 +38,8 @@ export async function analyser(cle: string, pieces: TypePiece[], images: ImageEn
       apiKey: cle,
       // Voulu : la clé est celle du parent, saisie sur son appareil ; il n'y a pas de serveur pour la garder.
       dangerouslyAllowBrowser: true,
-      maxRetries: 1,
+      // Une analyse par appui, jamais deux : c'est le parent qui décide de réessayer, et de payer.
+      maxRetries: 0,
       timeout: 180_000,
     })
     const message = await client.beta.messages.create(construireRequete(pieces, images), { signal })

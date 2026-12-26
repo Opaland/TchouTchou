@@ -1,9 +1,10 @@
 /** Dessins des boutons : un enfant qui ne lit pas doit pouvoir choisir. */
 export type NomIcone =
   | 'plan' | 'relief' | 'locomotive' | 'monter' | 'pose' | 'introuvable' | 'retour' | 'coeur'
-  | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer' | 'photo'
+  | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer' | 'photo' | 'images'
 
 const TRAITS: Record<NomIcone, string> = {
+  images: 'M3 8h13v12H3zM7 8V4h14v12h-5M6 17l3-4 2 2 2-3 2 5',
   plan: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14',
   relief: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
   locomotive: 'M3 16V9h6V5h4v4h5l3 4v3zM7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01M14 5V3',
