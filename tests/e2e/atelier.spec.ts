@@ -60,7 +60,7 @@ test('inventer un circuit pièce par pièce, le nommer et le garder', async ({ p
   await expect(plan.locator('[data-fleche]')).toHaveCount(1)
 
   await poser(page, 'LGGGGLLGGG')
-  await expect(etat(page)).toContainText(/Encore \d+ cm pour fermer la boucle/)
+  await expect(etat(page)).toContainText(/Encore \d+\scm pour fermer la boucle/)
   await expect(geste(page, 'G')).toHaveAccessibleName('Grande courbe à gauche, il en reste 9')
   await poser(page, 'G')
   await expect(etat(page)).toContainText('La boucle est fermée !')
@@ -84,7 +84,7 @@ test('inventer un circuit pièce par pièce, le nommer et le garder', async ({ p
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Mes circuits' })).toBeVisible()
   await expect(page.locator('.idee')).toHaveCount(1)
-  await expect(page.locator('.idee h2')).toHaveText('Le tour de Nora')
+  await expect(page.locator('.idee h3')).toHaveText('Le tour de Nora')
   // Le brouillon est parti avec le circuit gardé : l'atelier repart de zéro.
   await page.getByRole('button', { name: 'Inventer un circuit' }).click()
   await expect(etat(page)).toContainText('Touchez une pièce pour commencer')
@@ -137,7 +137,7 @@ test('modifier une proposition : on la retouche et on garde la nouvelle', async 
 
   // On rouvre la boucle à moitié, on glisse une droite, et on laisse l'application refermer en ovale.
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Retirer la dernière pièce' }).click()
-  await expect(etat(page)).toContainText(/Encore \d+ cm pour fermer la boucle/)
+  await expect(etat(page)).toContainText(/Encore \d+\scm pour fermer la boucle/)
   await poser(page, 'L')
   await page.getByRole('button', { name: 'Finir tout seul' }).click()
   await expect(etat(page)).toContainText('La boucle est fermée !')
@@ -150,9 +150,9 @@ test('modifier une proposition : on la retouche et on garde la nouvelle', async 
   await page.getByRole('button', { name: 'Garder ce circuit' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Le tour de Thomas' })).toBeVisible()
   await expect(page.getByText('ne se referme pas')).toHaveCount(0)
-  await expect(page.getByText(/^10 rails, /)).toBeVisible()
+  await expect(page.getByText(/^10\srails, /)).toBeVisible()
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
-  await expect(page.locator('.idee h2')).toHaveText(['Le tour de Thomas'])
+  await expect(page.locator('.idee h3')).toHaveText(['Le tour de Thomas'])
 })
 
 test('depuis un circuit, l’atelier se quitte par « Retour au circuit »', async ({ page }) => {
@@ -734,7 +734,7 @@ test('zoom à 200 % : le message, le plan et la pièce qu’on pose restent ense
   await ouvrirAtelier(page)
   await geste(page, 'G').focus()
   for (let i = 0; i < 4; i++) await page.keyboard.press('Enter')
-  await expect(etat(page)).toContainText(/Encore \d+ cm pour fermer la boucle/)
+  await expect(etat(page)).toContainText(/Encore \d+\scm pour fermer la boucle/)
   const visible = async (cible: Locator) => {
     const b = (await cible.boundingBox())!
     return Math.min(b.y + b.height, 400) - Math.max(b.y, 0)

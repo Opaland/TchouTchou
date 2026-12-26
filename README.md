@@ -13,14 +13,25 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Compter avec des photos** : une à six photos des pièces étalées à plat,
   analysées par Claude avec la clé Anthropic du parent, après confirmation ;
   le résultat se relit et se corrige avant d'être ajouté à la caisse.
-- **Idées** : au moins trois circuits différents (petit tour, grand voyage,
-  huit, pont, serpent, compact).
+- **Idées** : six circuits par lot, le plus grand d'abord (les trois quarts de
+  la caisse quand une forme y arrive), un petit tour facile, un huit ou une
+  colline à pont, et des formes qu'un enfant peut nommer (le U, le T, le
+  colimaçon, l'escargot…). « D'autres idées » ne remontre pas ce qui a déjà
+  été vu, même après un rechargement ou un coffret ajouté, ni un circuit déjà
+  monté tant qu'il reste autre chose à montrer. Quand une petite caisse a tout
+  montré, l'écran le dit et le bouton devient « Revoir les idées ». Cette
+  mémoire repart de zéro quand les mesures des rails ou la pièce dessinée
+  changent vraiment ; une caisse qui change ne l'efface pas, et se raviser dans
+  « Ma pièce » (un chiffre retapé, un meuble remis à sa place) non plus.
 - **Ma pièce** : on dessine la pièce et jusqu'à douze meubles (plan à
   l'échelle, meubles que l'on fait glisser, déplace aux flèches, tourne ou
   retire ; un retrait ou un effacement se rattrape). Seuls les circuits qui y
   tiennent sans toucher un mur ni un meuble sont proposés, et chacun est montré
   posé à l'endroit trouvé, tourné si besoin, avec la place qu'il prend une fois
   posé.
+- **On l'a monté !** : un bouton sur la fiche et à la fin du guide, avec une
+  petite fête (drapeau, train, confettis). Le circuit est gardé, daté et
+  compté ; « Mes circuits » sépare « À monter » et « Déjà montés ».
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
 - **En relief** : vue 3D que l'on fait tourner, avec le train qui roule dans
   un petit pays (gare, ferme, moulin, étang, montagnes), de jour ou de nuit.
@@ -103,8 +114,13 @@ pièces et ses outils tiennent à l'écran sans défiler à partir de 360 sur
 agrandi à 200 % a été simulé en doublant la taille de la police, pas avec le
 réglage d'un vrai téléphone.
 
+Pas encore essayés non plus sur un vrai téléphone, seulement dans le navigateur
+de test (écran de 390 sur 844 et ordinateur) : « On l'a monté ! » et sa fête
+sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
+circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
+
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (187 lots).
+`docs/LOTS.md` (189 lots).
 
 ## À venir
 
