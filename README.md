@@ -10,6 +10,9 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 ## Ce qui est fait
 
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce.
+- **Mes trains**, dans « Mes rails » : le nombre de locomotives, de wagons de
+  marchandises et de voitures de voyageurs ; en relief, le train qui roule est
+  fait de ces véhicules (sept au plus, jamais assez long pour se rattraper).
 - **Compter avec des photos** : une à six photos des pièces étalées à plat,
   analysées par Claude avec la clé Anthropic du parent, après confirmation ;
   le résultat se relit et se corrige avant d'être ajouté à la caisse.
@@ -49,7 +52,9 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Réglages** : trois mesures à la règle pour caler l'application sur vos rails.
 
 Les compositions de coffrets et les dimensions de départ sont des estimations :
-Ikea ne les publie pas. On les corrige dans l'application.
+Ikea ne les publie pas. On les corrige dans l'application. Les trois véhicules
+ajoutés par les coffrets de 20 et de 45 pièces viennent de descriptions de
+tiers : à vérifier sur la boîte.
 
 Le comptage par photo n'a été essayé qu'avec une réponse simulée : aucun appel
 réel au service n'a encore été fait. Sa justesse sur de vraies photos de rails

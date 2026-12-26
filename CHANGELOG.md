@@ -197,6 +197,22 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   il roule dès qu'on le lui demande.
 - Au clavier, la touche Échap referme le choix de locomotive, et après un
   choix on reste sur le bouton qui l'avait ouvert.
+- **Mes trains**, dans « Mes rails » : trois compteurs, avec les mêmes boutons
+  plus et moins que les rails, pour dire combien vous avez de locomotives, de
+  wagons de marchandises et de voitures de voyageurs. C'est gardé sur
+  l'appareil avec la caisse. « Vider la caisse » range aussi les trains, et
+  « Annuler ce changement » les rend. Un comptage par photo ne touche pas aux
+  trains.
+- Les coffrets Lillabo de 20 et de 45 pièces ajoutent aussi leur train, compté
+  pour **trois véhicules** chacun : une locomotive et deux wagons. Ce décompte
+  ne vient pas d'Ikea mais de descriptions trouvées ailleurs, et la
+  répartition entre wagons et voitures est une supposition : c'est **à
+  vérifier sur votre boîte**, et l'écran le dit.
+- **En relief et depuis la locomotive, le train qui roule est fait des
+  véhicules comptés** : une locomotive devant, puis les wagons, puis les
+  voitures, aux couleurs de la locomotive choisie. Il s'arrête à sept
+  véhicules. Tant que rien n'est compté, il reste comme avant : la locomotive
+  et ses deux véhicules habituels.
 
 #### Préparations
 
@@ -271,6 +287,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Des parcours automatiques jouent « Ma pièce » sur téléphone et sur
   ordinateur : saisie touche par touche, glissé, clavier, rattrapages, pièce
   modifiée pendant une recherche, écran bas, boutons jamais sous la barre.
+- Des parcours automatiques jouent « Mes trains » sur téléphone (390 × 844 et
+  320 × 568) et sur ordinateur : compteurs, coffrets, annulation, anciennes
+  sauvegardes, clavier, aucun mot coupé, rien sous le menu, et le train en
+  relief compté véhicule par véhicule, y compris le plus long.
 
 ### Le moteur
 
@@ -291,6 +311,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   manquent. Il referme aussi un circuit en huit qui passe sur un pont, même
   quand il ne reste aucune droite dans la caisse, et ne lui reproche plus de
   manquer de courbes.
+- La règle du train : une seule locomotive, toujours présente, puis les wagons
+  et les voitures comptés ; sept véhicules au plus ; et le train est raccourci
+  tant qu'il ne laisse pas au moins 6 cm de voie libre entre son dernier
+  véhicule et sa locomotive. **Il ne se mord donc jamais la queue**, même sur
+  le plus petit rond de huit courbes, où le train de sept véhicules (39 cm)
+  tient largement sur les 114 cm de voie. S'il faut en retirer, c'est au genre
+  le plus nombreux : il reste des wagons et des voitures.
 
 #### Préparations
 
@@ -303,6 +330,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   entre deux meubles dans une très grande pièce.
 - Quand rien ne tient, le calcul sait dire pourquoi : la caisse, la taille de
   la pièce, ou les meubles.
+- Les trains comptés entrent dans les données gardées sur l'appareil. Une
+  sauvegarde d'avant « Mes trains » se relit telle quelle, avec zéro véhicule ;
+  des nombres abîmés sont ramenés entre 0 et 99 sans toucher aux rails.
 
 #### Corrections
 
@@ -356,6 +386,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   est bornée par la largeur de l'écran. Un plan rapproché sur la locomotive
   à l'ouverture reste à faire.
 - La vue 3D pèse lourd à télécharger la première fois (environ 650 ko).
+- Le contenu en véhicules des coffrets Lillabo n'a pas été vérifié sur une
+  vraie boîte.
+- On ne choisit pas encore l'ordre des véhicules du train, et une seule
+  locomotive roule, même si vous en avez compté plusieurs.
+- Le comptage par photo ne reconnaît pas les véhicules : ils se comptent à la
+  main.
+- « Mes trains » n'a pas encore été essayé sur un vrai téléphone ni avec un
+  lecteur d'écran réel.
+- Dans « Mes rails », sur ordinateur, « Clochette Brio » est encore coupé en
+  deux lignes au milieu du mot.
 
 ## 0.1.0 — 26 décembre 2026
 
