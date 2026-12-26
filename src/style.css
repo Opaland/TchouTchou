@@ -425,16 +425,18 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .question .code input { width: 6rem; min-height: 2.75rem; padding: 0 0.5rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font-weight: 800; font-size: 1.15rem; }
 .question .code input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
 .question .refus { font-weight: 700; color: #a3271e; }
-/* Écrans étroits : des compteurs plus serrés laissent sa place au nom de la pièce. */
+/* Écrans étroits : le nom de la pièce garde sa place grâce à un dessin et des écarts plus serrés.
+   Les boutons + et − restent à 2.75 rem, soit au moins 48 px sous le doigt. */
 @media (max-width: 25.5rem) {
-  .piece { gap: 0.45rem; }
+  .piece { grid-template-columns: 3rem minmax(0, 1fr) auto; gap: 0.45rem; }
+  .piece .picto { width: 3rem; height: 2.25rem; }
   .compteur { gap: 0.3rem; }
-  .compteur button { width: 2.45rem; height: 2.45rem; }
   .compteur input { width: 3rem; }
 }
 /* Très étroits, ou texte très agrandi : le compteur passe sous le nom. */
 @media (max-width: 21.5rem) {
   .piece { grid-template-columns: 3.6rem minmax(0, 1fr); }
+  .piece .picto { width: 3.6rem; height: 2.7rem; }
   .piece .compteur { grid-column: 1 / -1; justify-self: end; }
 }
 

@@ -145,6 +145,11 @@ npm run porte    # lint, types, tests unitaires, construction
 npm run e2e      # parcours complets sur téléphone et ordinateur
 ```
 
+Sur GitHub, les parcours sont répartis sur quatre machines. Pour rejouer la
+part d'une machine restée rouge, par exemple la deuxième :
+`npx playwright test --shard=2/4`. Le contrôle « porte » est vert quand la
+porte et les quatre parts le sont ; la mise en ligne attend les quatre parts.
+
 Les règles de travail sont dans `AGENTS.md`, les personas dans
 `docs/PERSONAS.md`.
 

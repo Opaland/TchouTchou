@@ -1,6 +1,7 @@
 name: Mise en ligne
 # Publie le site sur GitHub Pages à chaque changement de main, une fois la porte
-# et les parcours de bout en bout passés.
+# et les parcours de bout en bout passés. Les parcours tournent sur quatre
+# machines pendant que le site se construit.
 on:
   push:
     branches: [main]
@@ -21,13 +22,47 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run porte
-      - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+  # Les parcours de bout en bout, répartis sur quatre machines : Playwright coupe
+  # lui-même la liste des parcours en quatre parts égales, aucun n'est retiré.
+  parcours:
+    name: parcours (${{ matrix.part }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      # Une part rouge n'arrête pas les autres : on voit tous les échecs d'un coup.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Version de Playwright
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Navigateurs gardés d'une fois sur l'autre
+        id: navigateurs
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+      - name: Télécharger le navigateur et ses bibliothèques
+        if: steps.navigateurs.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Remettre les bibliothèques du système (le cache ne les garde pas)
+        if: steps.navigateurs.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - name: Parcours, part ${{ matrix.part }} sur 4
+        run: npx playwright test --shard=${{ matrix.part }}/4
+  # Sans condition : GitHub ne lance cette tâche que si la construction et les
+  # quatre parts des parcours ont toutes réussi.
   publier:
-    needs: construire
+    needs: [construire, parcours]
     runs-on: ubuntu-latest
     permissions:
       pages: write
