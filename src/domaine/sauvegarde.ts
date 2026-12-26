@@ -68,6 +68,11 @@ function favoris(v: unknown): Favori[] {
     .slice(0, 200)
 }
 
+/** La caisse d'avant le dernier grand changement, ou null s'il n'y en a pas de lisible. */
+export function inventaireSain(v: unknown): Inventaire | null {
+  return objet(v) ? inventaire(v) : null
+}
+
 /** Remet d'aplomb des données lues sur l'appareil : anciennes, incomplètes ou abîmées. */
 export function assainir(brut: unknown): Donnees {
   const o = objet(brut)

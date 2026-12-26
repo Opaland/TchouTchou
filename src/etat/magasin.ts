@@ -4,7 +4,7 @@ import type { Circuit } from '../domaine/circuit'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { COTES_DEFAUT } from '../domaine/pieces'
 import { depuisFragment } from '../domaine/partage'
-import { assainir, DONNEES_DEFAUT, type Donnees } from '../domaine/sauvegarde'
+import { assainir, DONNEES_DEFAUT, inventaireSain, type Donnees } from '../domaine/sauvegarde'
 import type { Proposition } from '../domaine/solveur'
 import type { Espace } from '../domaine/validation'
 
@@ -22,6 +22,8 @@ interface Etat extends Donnees {
   ouvrir: (c: Circuit | null) => void
   regler: (id: string, quantite: number) => void
   ajouter: (contenu: Inventaire) => void
+  /** Remplace toute la caisse (comptage par photo) ; s'annule comme un ajout. */
+  remplacerInventaire: (contenu: Inventaire) => void
   viderInventaire: () => void
   definirCotes: (c: Cotes) => void
   definirEspace: (e: Espace | null) => void
@@ -68,6 +70,15 @@ export const useMagasin = create<Etat>()(
           for (const [id, q] of Object.entries(contenu)) inventaire[id] = Math.min(999, (inventaire[id] ?? 0) + q)
           return { inventaire, propositions: null, avant: s.inventaire }
         }),
+      remplacerInventaire: (contenu) =>
+        set((s) => {
+          const inventaire: Inventaire = {}
+          for (const [id, q] of Object.entries(contenu)) {
+            const n = Math.max(0, Math.min(999, Math.floor(q)))
+            if (n > 0) inventaire[id] = n
+          }
+          return { inventaire, propositions: null, avant: s.inventaire }
+        }),
       viderInventaire: () => set((s) => ({ inventaire: {}, propositions: null, avant: s.inventaire })),
       definirCotes: (cotes) => set({ cotes, propositions: null }),
       definirEspace: (espace) => set({ espace, propositions: null }),
@@ -81,8 +92,9 @@ export const useMagasin = create<Etat>()(
     }),
     {
       name: 'tchoutchou-v1',
-      partialize: (s) => ({ inventaire: s.inventaire, cotes: s.cotes, favoris: s.favoris, espace: s.espace }),
-      merge: (lu, actuel) => ({ ...actuel, ...assainir(lu) }),
+      // « avant » est gardé aussi : l'annulation d'un remplacement survit à un rechargement.
+      partialize: (s) => ({ inventaire: s.inventaire, cotes: s.cotes, favoris: s.favoris, espace: s.espace, avant: s.avant }),
+      merge: (lu, actuel) => ({ ...actuel, ...assainir(lu), avant: inventaireSain((lu as { avant?: unknown } | null)?.avant) }),
     },
   ),
 )

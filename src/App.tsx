@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMagasin, type Onglet } from './etat/magasin'
 import { Icone, type NomIcone } from './vues/Icone'
 import { Favoris } from './vues/Favoris'
@@ -22,6 +22,17 @@ export function App() {
     const ecran = ouvert ? ouvert.nom : ONGLETS.find((o) => o.id === onglet)?.nom
     document.title = ecran ? `${ecran} · TchouTchou` : 'TchouTchou'
   }, [onglet, ouvert])
+  // La hauteur du menu, qui grandit avec la taille du texte : ce qui se colle au-dessus de lui la suit.
+  const menu = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const nav = menu.current
+    if (!nav) return
+    const mesurer = () => document.documentElement.style.setProperty('--menu', `${nav.offsetHeight}px`)
+    mesurer()
+    const veille = new ResizeObserver(mesurer)
+    veille.observe(nav)
+    return () => veille.disconnect()
+  }, [ouvert])
   // Un lien de circuit illisible : on le dit, au lieu d'ouvrir l'application sans un mot.
   const [lienAbime] = useState(() => /[#&]circuit=/.test(window.location.hash) && !ouvert)
   return (
@@ -49,7 +60,7 @@ export function App() {
         quand un circuit est ouvert : il recouvrait les commandes du train, et un
         doigt qui le frôlait faisait perdre le montage en cours.
       */}
-      {!ouvert && <nav className="train" aria-label="Menu principal">
+      {!ouvert && <nav className="train" aria-label="Menu principal" ref={menu}>
         {ONGLETS.map((o) => (
           <button
             key={o.id}

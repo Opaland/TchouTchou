@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes, type Mesures } from '../domaine/calibrage'
 import { COTES_DEFAUT } from '../domaine/pieces'
+import { cleValide, cleVisee, useCle } from '../etat/cle'
+import { useComptage } from '../etat/comptage'
+import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
 
 const CHAMPS: Array<{ cle: keyof Mesures; nom: string; aide: string }> = [
@@ -17,6 +20,161 @@ function enCm(mm: number): string {
 function texteDepuisCotes(c: Parameters<typeof mesuresDepuisCotes>[0]) {
   const m = mesuresDepuisCotes(c)
   return { droiteLongue: enCm(m.droiteLongue), droiteCourte: enCm(m.droiteCourte), diametreCercle: enCm(m.diametreCercle) }
+}
+
+function CleAnthropic() {
+  const { cle, gardee, precedente, enregistrer, effacer, retablir } = useCle()
+  const comptageOuvert = useComptage((c) => c.ouvert)
+  const aller = useMagasin((m) => m.aller)
+  const [saisie, setSaisie] = useState('')
+  const [visible, setVisible] = useState(false)
+  const [seSouvenir, setSeSouvenir] = useState(gardee)
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
+  const champ = useRef<HTMLInputElement>(null)
+  const retour = useRef<HTMLParagraphElement>(null)
+
+  // Venu du comptage par photo : on arrive directement sur le champ.
+  useEffect(() => {
+    if (!cleVisee()) return
+    const tour = requestAnimationFrame(() => champ.current?.focus())
+    return () => cancelAnimationFrame(tour)
+  }, [])
+
+  const dire = (m: { ok: boolean; texte: string }) => {
+    setMessage(m)
+    // Le message ne doit pas rester sous le menu du bas.
+    requestAnimationFrame(() => retour.current?.scrollIntoView({ block: 'nearest' }))
+  }
+
+  const garder = () => {
+    const texte = saisie.trim()
+    if (!cleValide(texte)) {
+      dire({
+        ok: false,
+        texte:
+          texte === ''
+            ? 'Le champ est vide : collez la clé. Rien n’a été changé.'
+            : 'Cela ne ressemble pas à une clé Anthropic : elle commence par « sk-ant- ». Collez‑la en entier, sans espace. Rien n’a été changé.',
+      })
+      champ.current?.focus()
+      return
+    }
+    const voulue = enregistrer(texte, seSouvenir)
+    setSaisie('')
+    setVisible(false)
+    dire(
+      !seSouvenir
+        ? { ok: true, texte: 'Clé gardée en mémoire jusqu’à la fermeture de l’application.' }
+        : voulue
+          ? { ok: true, texte: 'Clé enregistrée sur cet appareil.' }
+          : { ok: false, texte: 'Cet appareil refuse de garder la clé : elle servira jusqu’à la fermeture de l’application.' },
+    )
+  }
+
+  return (
+    <form
+      className="cle"
+      onSubmit={(e) => {
+        e.preventDefault()
+        garder()
+      }}
+    >
+      <p className="chapo">
+        Pour compter la caisse à partir de photos, l’application demande à Claude, avec votre compte Anthropic. C’est un service payant, à part de
+        l’application : chaque analyse est facturée sur ce compte.
+      </p>
+      <ol className="etapes">
+        <li>
+          Ouvrez{' '}
+          <a href="https://platform.claude.com/" target="_blank" rel="noopener noreferrer">
+            la console Anthropic
+          </a>{' '}
+          et créez‑y un compte. Un abonnement à Claude ne suffit pas : la console se paie à part.
+        </li>
+        <li>Achetez‑y un peu de crédit, et fixez un plafond de dépense. Une analyse coûte {PRIX}</li>
+        <li>
+          Créez une clé réservée à TchouTchou, copiez‑la, puis collez‑la ici. Une clé est un long mot de passe qui donne accès à votre compte ; dans
+          la console, elle s’appelle {'«\u00a0API key\u00a0»'}.
+        </li>
+      </ol>
+      <div className="champ">
+        <label htmlFor="cle-anthropic">Clé Anthropic</label>
+        <input
+          id="cle-anthropic"
+          ref={champ}
+          type={visible ? 'text' : 'password'}
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          aria-invalid={message?.ok === false}
+          aria-describedby="cle-retour cle-etat"
+          placeholder={cle ? 'Coller une nouvelle clé' : 'Coller la clé'}
+          value={saisie}
+          onChange={(e) => {
+            setSaisie(e.target.value)
+            if (message?.ok === false) setMessage(null)
+          }}
+        />
+        <label className="case">
+          <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
+          Afficher ce que j’ai collé
+        </label>
+        <p id="cle-retour" ref={retour} className={message ? (message.ok ? 'avis reponse' : 'avis alerte reponse') : 'reponse'} role="status">
+          {message?.texte}
+          {message?.ok && precedente && (
+            <button
+              type="button"
+              className="bouton"
+              onClick={() => {
+                retablir()
+                dire({ ok: true, texte: 'Changement annulé.' })
+              }}
+            >
+              Annuler
+            </button>
+          )}
+        </p>
+      </div>
+      <label className="case">
+        <input type="checkbox" checked={seSouvenir} onChange={(e) => setSeSouvenir(e.target.checked)} />
+        Se souvenir de la clé sur cet appareil
+      </label>
+      <p className="note">
+        Sans cette case, la clé est oubliée à la fermeture de l’application : il faudra la recoller. Avec elle, la clé est écrite en clair dans
+        le navigateur : les extensions du navigateur, et les autres pages publiées à la même adresse que TchouTchou, peuvent la lire. Dans les
+        deux cas, prenez une clé qui ne sert qu’ici, avec un plafond de dépense.
+      </p>
+      <p className="note" id="cle-etat">
+        {!cle ? 'Aucune clé.' : gardee ? 'Une clé est enregistrée sur cet appareil.' : 'Une clé est en mémoire, jusqu’à la fermeture de l’application.'} Elle
+        n’est ni dans les liens de partage, ni envoyée ailleurs que chez Anthropic, au moment d’une analyse. Vous pouvez l’effacer ici à tout moment ;
+        pour qu’elle ne serve plus nulle part, supprimez‑la aussi dans la console Anthropic.
+      </p>
+      <div className="actions">
+        <button type="submit" className={saisie.trim() === '' ? 'bouton' : 'bouton principal'}>
+          Enregistrer la clé
+        </button>
+        {cle && (
+          <button
+            type="button"
+            className="bouton discret"
+            onClick={() => {
+              effacer()
+              setSaisie('')
+              dire({ ok: true, texte: 'Clé effacée de cet appareil.' })
+              champ.current?.focus()
+            }}
+          >
+            Effacer la clé
+          </button>
+        )}
+        {comptageOuvert && (
+          <button type="button" className="bouton" onClick={() => aller('rails')}>
+            Reprendre le comptage
+          </button>
+        )}
+      </div>
+    </form>
+  )
 }
 
 export function Reglages() {
@@ -94,10 +252,18 @@ export function Reglages() {
         )}
       </form>
 
+      <h2>Compter avec des photos</h2>
+      <CleAnthropic />
+
       <h2>Vos données</h2>
-      <p>
-        Votre caisse, vos mesures et vos circuits gardés restent sur cet appareil. Rien n’est envoyé ailleurs, et l’application
-        fonctionne sans réseau une fois ouverte.
+      <p className="donnees">
+        Votre caisse, vos mesures et vos circuits gardés restent sur cet appareil. Une seule chose en sort : quand vous lancez vous‑même un
+        comptage par photo, les photos choisies, la liste des pièces et vos mesures partent chez Anthropic, avec votre clé. Anthropic les
+        traite, et peut les conserver, selon{' '}
+        <a href={REGLES_ANTHROPIC} target="_blank" rel="noopener noreferrer">
+          ses propres règles
+        </a>
+        . L’application, elle, ne garde aucune photo. Tout le reste fonctionne sans réseau une fois l’application ouverte.
       </p>
     </section>
   )
