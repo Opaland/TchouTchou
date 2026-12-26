@@ -281,6 +281,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- En relief, un grand circuit regardé sur un téléphone tenu debout était
+  délavé par la brume, presque effacé : la brume recule maintenant avec le
+  regard, et la voie garde ses couleurs.
+- En relief, la voie est centrée dans l'image de gauche à droite comme de haut
+  en bas : un circuit plus proche d'un côté ne laisse plus une bande vide de
+  l'autre, et il s'affiche plus grand.
 - **Le menu du bas** : sur un téléphone, « Mes circuits » et « Mes rails »
   passaient sous les roues des wagons, et sur un petit écran le mot « rails »
   disparaissait tout entier. Chaque wagon garde maintenant la place de ses
@@ -342,6 +348,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Les parcours du train ne comptent plus sur l'ordre des idées : après un
+  rechargement ils prennent le premier circuit du nouveau lot, et ceux qui
+  mesurent le pont ou le ciel ouvrent le huit par son lien. Celui du grand
+  circuit en relief mesure la voie sans les boutons posés sur la scène.
 - Le parcours qui vérifie que « Finir tout seul » ne fige pas l'écran ne
   dépend plus de la vitesse de la machine : il avait empêché une mise en ligne
   parce que la recherche y était trop rapide.

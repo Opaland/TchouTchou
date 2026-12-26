@@ -525,12 +525,17 @@ test('dans le menu, le nom d’un wagon ne touche pas ses roues, même sur deux 
 })
 
 test('en relief, un grand circuit remplit l’image au lieu de flotter au milieu', async ({ page }) => {
+  // La 3D est calculée sans carte graphique dans le navigateur de test : sur une machine chargée,
+  // la première image d'un circuit de cent rails et chaque capture se font attendre.
+  test.setTimeout(120_000)
   await semer(page, { inventaire: CAISSE_480 })
   await idees(page)
   await page.locator('.idee').first().locator('.apercu').click()
   await page.getByRole('button', { name: 'En relief' }).click()
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Arrêter le train' }).click()
+  // Les commandes posées sur la scène ont du jaune que la mesure prendrait pour du bois : on ne garde que la 3D.
+  await page.addStyleTag({ content: '.scene .commandes, .scene .reglages-train { opacity: 0 }' })
   // Une vraie capture : c'est ce qui est peint qu'on mesure, pas le tampon du canevas.
   const mesurer = async () => {
     const image = (await page.locator('canvas').screenshot()).toString('base64')
@@ -544,12 +549,27 @@ test('en relief, un grand circuit remplit l’image au lieu de flotter au milieu
       const ctx = c.getContext('2d')!
       ctx.drawImage(img, 0, 0)
       const { data } = ctx.getImageData(0, 0, img.width, img.height)
+      // Le pays a ses couleurs chaudes, lui aussi (une montgolfière passe dans le ciel) : on ne regarde que
+      // le long de la voie, autour du repère que la scène donne pour chaque rail.
+      const toile = document.querySelector('canvas') as unknown as HTMLCanvasElement & { sonde: () => { reperes: [string, number, number][] } }
+      const echelle = img.width / toile.clientWidth
+      const rails = toile.sonde().reperes.filter(([niveau]) => ['sol', 'pente', 'haut'].includes(niveau)).map(([, x, y]) => [x * echelle, y * echelle] as const)
+      // Deux repères qui se suivent sont à un rail l'un de l'autre : ce rayon couvre toute la voie entre eux.
+      const rayon = Math.ceil(0.6 * Math.max(...rails.map(([x, y], k) => Math.hypot(x - rails[(k + 1) % rails.length]![0], y - rails[(k + 1) % rails.length]![1]))))
+      const voie = new Uint8Array(img.width * img.height)
+      for (const [cx, cy] of rails) {
+        for (let y = Math.max(0, Math.floor(cy - rayon)); y <= Math.min(img.height - 1, Math.ceil(cy + rayon)); y++) {
+          for (let x = Math.max(0, Math.floor(cx - rayon)); x <= Math.min(img.width - 1, Math.ceil(cx + rayon)); x++) {
+            if (Math.hypot(x - cx, y - cy) <= rayon) voie[y * img.width + x] = 1
+          }
+        }
+      }
       let [gauche, droite, haut, bas, bois] = [img.width, 0, img.height, 0, 0]
       for (let y = 0; y < img.height; y++) {
         for (let x = 0; x < img.width; x++) {
           const i = (y * img.width + x) * 4
           // La couleur du bois : chaude, bien plus rouge que bleue. Ni l'herbe, ni le ciel, ni les bulles blanches.
-          if (data[i]! > 170 && data[i]! - data[i + 2]! > 55 && data[i + 1]! > 120) {
+          if (voie[y * img.width + x] === 1 && data[i]! > 170 && data[i]! - data[i + 2]! > 55 && data[i + 1]! > 120) {
             bois++
             gauche = Math.min(gauche, x)
             droite = Math.max(droite, x)
