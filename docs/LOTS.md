@@ -154,7 +154,7 @@ autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 | 94 | Des repères de hauteur bien gros, lisibles sans la couleur | 26 | ⬜ |
 | 95 | La tablette : deux colonnes, le plan toujours visible | — | ⬜ |
 | 96 | L'icône sur l'écran d'accueil de l'iPhone | 8 | ⬜ |
-| 97 | Sauvegarder et retrouver sa caisse sur un autre appareil | — | ⬜ |
+| 97 | La caisse et les circuits passent du téléphone à l'ordinateur et retour | 33 | ⬜ |
 | 98 | Envoyer toute sa collection de circuits d'un coup | — | ⬜ |
 | 99 | L'application en anglais et en néerlandais | — | ⬜ |
 | 100 | La visite guidée : découvrir tout TchouTchou en deux minutes | — | ⬜ |

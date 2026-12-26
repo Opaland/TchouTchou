@@ -84,6 +84,19 @@ remplacent pas une séance avec de vrais enfants.
   moins cinq choses différentes à nommer (une gare, une vache, un moulin…),
   changer de locomotive et passer du jour à la nuit sans aide.
 
+## Les regards de métier
+
+Ce ne sont pas des utilisateurs : ils jugent le travail avec leur métier,
+mesures à l'appui. Leur fiche est dans `.claude/agents/`.
+
+| Regard | Métier | Juge |
+|---|---|---|
+| Inès | designer d'interface | ce qui est peint : contrastes, cibles, pli |
+| Zoé | directrice artistique jeunesse | l'envie, le dessin, la vie, le rêve, pour les 4-11 ans |
+| Armand | directeur artistique | typographie, grille, identité, page imprimée, pour les adultes |
+| Lou | expérience des enfants | y arriver seul : main, lecture, erreur, attention |
+| Victor | interface et accessibilité adultes | chemin, formulaires, états, clavier, zoom |
+
 ## Ce que chacun ne pardonne pas
 
 | Persona | Ne pardonne pas |
