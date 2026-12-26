@@ -230,7 +230,7 @@ describe('chevauchement des voies', () => {
 
 describe('mémoire des circuits montrés', () => {
   const lot = (graine: number) => proposer(inventaireDepuisCoffrets({ 'lillabo-50': 1 }), cat, { graine, essais: 300, nombre: 3, largeur: 40 })
-  beforeEach(() => useMagasin.setState({ dejaVus: [], recentes: [], faits: [], propositions: null }))
+  beforeEach(() => useMagasin.setState({ dejaVus: [], recentes: [], propositions: null }))
 
   it('retient ce qui a été montré, lot après lot', () => {
     const [a, b] = [lot(1), lot(2)]

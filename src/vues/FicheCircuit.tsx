@@ -1,8 +1,8 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { compter, emprise, piliersRequis, type Circuit } from '../domaine/circuit'
+import { trouver } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
-import { signature } from '../domaine/solveur'
 import { manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
 
 const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
@@ -10,6 +10,7 @@ import { useMagasin } from '../etat/magasin'
 import { cm } from './Idees'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
+import { BoutonMonte, Fete, MarqueMonte } from './Monte'
 import { Partage } from './Partage'
 import { Picto } from './Picto'
 import { Legende, Plan2D } from './Plan2D'
@@ -25,14 +26,14 @@ const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, faits, basculerFait } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, marquerMonte } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const [mode, setMode] = useState<Mode>('plan')
   const [montage, setMontage] = useState(false)
-  const aime = favoris.some((f) => f.circuit.id === circuit.id)
-  // Monté ou non : c'est le dessin qui compte, pas le nom ni la façon dont le circuit est arrivé.
-  const cle = useMemo(() => signature(circuit), [circuit])
-  const monte = faits.some((f) => f.cle === cle)
+  // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.
+  const garde = trouver(favoris, circuit)
+  const aime = Boolean(garde)
+  const monte = garde?.monte
 
   const infos = useMemo(() => {
     const besoin = compter(circuit)
@@ -75,11 +76,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <p className="chapo">
         {circuit.elements.length} rails{infos.besoin['pilier'] ? ` et ${infos.besoin['pilier']} pilier${infos.besoin['pilier'] > 1 ? 's' : ''}` : ''}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
-      {monte && (
-        <p className="marque monte" role="status">
-          Déjà monté
-        </p>
-      )}
+      {/* Juste après l'appui, la fête le dit déjà ; la marque ici décalerait le bouton sous le doigt. */}
+      {monte && marquage?.id !== circuit.id && <MarqueMonte monte={monte} />}
 
       {infos.defauts.length > 0 && (
         <div className="avis alerte" role="status">
@@ -137,21 +135,32 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
       <div className="actions">
         {infos.defauts.length === 0 && (
-          <button type="button" className="bouton principal" onClick={() => setMontage(true)}>
+          <button
+            type="button"
+            className="bouton principal"
+            onClick={() => {
+              // Un nouveau montage commence : la fête du précédent est finie.
+              useMagasin.setState({ marquage: null })
+              setMontage(true)
+            }}
+          >
             <Icone nom="monter" />
             Monter ce circuit
           </button>
         )}
-        <button type="button" className="bouton" aria-pressed={aime} onClick={() => basculerFavori(circuit)}>
+        <BoutonMonte circuit={circuit} />
+        {monte && marquage?.id !== circuit.id && (
+          <button type="button" className="bouton discret" onClick={() => marquerMonte(circuit)}>
+            Monté encore une fois
+          </button>
+        )}
+      </div>
+      <Fete circuit={circuit} />
+      <div className="actions">
+        <button type="button" className="bouton" aria-pressed={aime} onClick={() => basculerFavori(garde?.circuit ?? circuit)}>
           <Icone nom="coeur" />
           {aime ? 'Ne plus garder ce circuit' : 'Garder ce circuit'}
         </button>
-        {infos.defauts.length === 0 && (
-          <button type="button" className="bouton" aria-pressed={monte} onClick={() => basculerFait(circuit)}>
-            <Icone nom="drapeau" />
-            {monte ? 'Finalement, pas encore monté' : 'On l’a monté'}
-          </button>
-        )}
       </div>
       <div className="actions">
         <button type="button" className="bouton" onClick={() => window.print()}>

@@ -21,7 +21,7 @@ const TRAITS: Record<NomIcone, string> = {
   reglages: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   loupe: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20',
   envoyer: 'M4 12l16-8-6 16-3-6z',
-  drapeau: 'M5 21V4M5 4h12l-2.5 4L17 12H5',
+  drapeau: 'M5 21V4M5 4h13l-3 4.5 3 4.5H5',
 }
 
 export function Icone({ nom }: { nom: NomIcone }) {

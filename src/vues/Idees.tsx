@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { formesMontees, signaturesMontees } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
-import { proposer, type OptionsSolveur, type Proposition } from '../domaine/solveur'
+import { proposer, signature, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import { orienter, type Espace } from '../domaine/validation'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
+import { MarqueMonte } from './Monte'
 import { Plan2D } from './Plan2D'
 
 export const DIFFICULTES = { 1: 'Facile', 2: 'Moyen', 3: 'Pour les grands' } as const
@@ -104,8 +106,10 @@ function abandonner() {
 }
 
 export function Idees() {
-  const { inventaire, cotes, espace, propositions, graine, definirPropositions, definirEspace, ouvrir, aller, favoris, basculerFavori, faits } = useMagasin()
+  const { inventaire, cotes, espace, propositions, graine, definirPropositions, definirEspace, ouvrir, aller, favoris, basculerFavori } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
+  // Une idée déjà montée se reconnaît à sa forme, même sortie d'un nouveau tirage.
+  const montes = useMemo(() => signaturesMontees(favoris), [favoris])
   const rails = totalVoie(inventaire, cat)
 
   const chercher = useCallback(
@@ -118,7 +122,7 @@ export function Idees() {
         espace: espace ?? undefined,
         // Lu au moment de chercher : ce qui a déjà été montré ne revient pas, et
         // les circuits déjà montés sont ceux qui attendent le plus longtemps.
-        dejaVus: [...useMagasin.getState().dejaVus, ...useMagasin.getState().faits.map((f) => f.cle)],
+        dejaVus: [...useMagasin.getState().dejaVus, ...formesMontees(useMagasin.getState().favoris)],
         recentes: useMagasin.getState().recentes,
       }
       demander(
@@ -173,7 +177,7 @@ export function Idees() {
           <ul className="idees">
             {propositions.map((p) => {
               const aime = favoris.some((f) => f.circuit.id === p.circuit.id)
-              const monte = faits.some((f) => f.cle === p.circuit.id)
+              const monte = montes.get(signature(p.circuit))
               // Dans une place saisie, les mesures se lisent dans le même sens qu'elle.
               const sol = orienter(p.emprise, espace)
               return (
@@ -188,7 +192,7 @@ export function Idees() {
                       {p.pieces > p.rails ? ` et ${p.pieces - p.rails} pilier${p.pieces - p.rails > 1 ? 's' : ''}` : ''}, {cm(sol.largeur)} sur {cm(sol.profondeur)}
                     </p>
                     <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
-                    {monte ? <span className="marque monte">Déjà monté</span> : p.dejaVue ? <span className="marque">Déjà vu</span> : null}
+                    {monte ? <MarqueMonte monte={monte} court /> : p.dejaVue ? <span className="marque">Déjà vu</span> : null}
                   </div>
                   <button
                     type="button"

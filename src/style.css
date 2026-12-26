@@ -91,7 +91,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .apercu .plan { height: 11rem; }
 .plan { display: block; width: 100%; height: 100%; }
 .resume { padding: 0.6rem 0.9rem 0; }
-.resume h2 { margin: 0; color: var(--vert); }
+.resume h2, .resume h3 { margin: 0; font-size: 1.3rem; line-height: 1.2; font-weight: 700; color: var(--vert); }
 .resume p { color: var(--sourd); }
 .niveau { font-weight: 700; }
 .niveau.n1 { color: var(--vert); }
@@ -196,7 +196,26 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   @keyframes passage { from { transform: translateX(-4rem); } to { transform: translateX(calc(100% - 4rem)); } }
 }
 
+/* « On l'a monté ! » : la marque se lit au drapeau et au mot, pas à la couleur. */
+.marque-monte {
+  display: inline-flex; align-items: center; gap: 0.35rem; justify-self: start; width: fit-content;
+  padding: 0.1rem 0.7rem 0.1rem 0.5rem; border-radius: 2rem; border: 2px solid var(--vert);
+  background: #dcebe2; color: var(--vert); font-weight: 700;
+}
+.resume .marque-monte { color: var(--vert); margin-top: 0.3rem; }
+.marque-monte .icone { width: 1.2em; height: 1.2em; }
+.bilan-montes { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; color: var(--vert); }
+.bouton.monte { min-height: 3.5rem; font-size: 1.15rem; border-width: 3px; }
+.bouton.monte .icone { width: 1.8em; height: 1.8em; }
+.bouton.monte[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
+/* Vide, le cadre annoncé reste dans la page sans y prendre de place. */
+.fete:not(.avis) { position: absolute; }
+.bilan { display: grid; gap: 1rem; position: relative; }
+.fete.avis { display: grid; gap: 0.5rem; justify-items: start; }
+.fete .defile { justify-self: stretch; }
+
 @media print {
+  .fete { display: none; }
   .pour-impression { display: block; }
   .tapis:has(.scene) { display: none; }
   h2 { break-after: avoid; }

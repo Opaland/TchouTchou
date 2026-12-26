@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { formesMontees, trouver } from '../../src/domaine/montes'
 import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets, type Inventaire } from '../../src/domaine/pieces'
 import { assainir } from '../../src/domaine/sauvegarde'
 import { proposer, signature, squelette, type Proposition } from '../../src/domaine/solveur'
@@ -13,7 +14,7 @@ const CAISSE_500 = inventaireDepuisCoffrets({ 'lillabo-50': 10 })
 const CAISSE_PROPRIETAIRE: Inventaire = { 'courbe-grande': 160, 'courbe-petite': 60, 'droite-longue': 140, 'droite-courte': 120, rampe: 10, pilier: 10 }
 
 function vider() {
-  useMagasin.setState({ dejaVus: [], recentes: [], faits: [], propositions: null, graine: 1 })
+  useMagasin.setState({ dejaVus: [], recentes: [], favoris: [], marquage: null, propositions: null, graine: 1 })
 }
 
 /**
@@ -149,43 +150,55 @@ describe('mémoire gardée sur l’appareil', () => {
   })
 
   it('des valeurs abîmées sont écartées à la lecture', () => {
-    const lu = assainir({ graine: 7.5, dejaVus: ['GGGGGGGG', 'pas un circuit', 12, 'GGGGGGGG'], recentes: ['stade', 3], faits: [{ cle: 'GGGGGGGG', nom: 'Rond', quand: 5 }, { cle: '<script>' }] })
+    const lu = assainir({ graine: 7.5, dejaVus: ['GGGGGGGG', 'pas un circuit', 12, 'GGGGGGGG'], recentes: ['stade', 3] })
     expect(lu.graine).toBe(1)
     expect(lu.dejaVus).toEqual(['GGGGGGGG'])
     expect(lu.recentes).toEqual(['stade'])
-    expect(lu.faits).toEqual([{ cle: 'GGGGGGGG', nom: 'Rond', quand: 5 }])
     expect(assainir({ graine: 12 }).graine).toBe(12)
-    expect(assainir({}).faits).toEqual([])
+    // Les circuits montés n'ont pas de liste à part : ils sont lus avec les circuits gardés (tests/unit/montes.test.ts).
+    expect(assainir({ faits: [{ cle: 'GGGGGGGG', nom: 'Rond', quand: 5 }] })).not.toHaveProperty('faits')
   })
 })
 
 describe('dire qu’un circuit est monté', () => {
+  beforeEach(vider)
+
   it('se dit, se retire, et tient au dessin plutôt qu’au nom', () => {
     const [a] = seance(COFFRET_50, 1)[0]!
-    const { basculerFait, estFait } = useMagasin.getState()
-    expect(estFait(a!.circuit)).toBe(false)
-    basculerFait(a!.circuit)
-    expect(useMagasin.getState().estFait(a!.circuit)).toBe(true)
+    expect(trouver(useMagasin.getState().favoris, a!.circuit)).toBeUndefined()
+    useMagasin.getState().marquerMonte(a!.circuit)
+    expect(trouver(useMagasin.getState().favoris, a!.circuit)?.monte?.fois).toBe(1)
     // Le même circuit reçu par lien, retourné et sous un autre nom, est reconnu.
     const retourne = { id: 'partage-x', nom: 'Autre', elements: [...a!.circuit.elements.slice(3), ...a!.circuit.elements.slice(0, 3)] }
-    expect(useMagasin.getState().estFait(retourne)).toBe(true)
-    expect(JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.faits).toEqual([{ cle: signature(a!.circuit), nom: a!.etiquette, quand: expect.any(Number) }])
-    useMagasin.getState().basculerFait(retourne)
-    expect(useMagasin.getState().faits).toEqual([])
+    expect(trouver(useMagasin.getState().favoris, retourne)?.monte?.fois).toBe(1)
+    // Une seule liste gardée sur l'appareil : le circuit monté est un circuit gardé, daté et compté.
+    const garde = JSON.parse(localStorage.getItem('tchoutchou-v1')!).state
+    expect(garde.favoris).toEqual([{ circuit: a!.circuit, ajoute: expect.any(Number), monte: { dernier: expect.any(Number), fois: 1 } }])
+    expect(garde).not.toHaveProperty('faits')
+    useMagasin.getState().retirerMonte(retourne)
+    expect(useMagasin.getState().favoris).toEqual([{ circuit: a!.circuit, ajoute: expect.any(Number) }])
+    expect(formesMontees(useMagasin.getState().favoris)).toEqual([])
   })
 
   it('un circuit monté n’est plus proposé tant qu’il en reste d’autres, et reste monté quand la caisse change', () => {
     const premier = seance(CAISSE_500, 1)[0]!
     vider()
-    for (const p of premier) useMagasin.getState().basculerFait(p.circuit)
-    const { dejaVus, recentes, faits } = useMagasin.getState()
+    for (const p of premier) useMagasin.getState().marquerMonte(p.circuit)
+    const { dejaVus, recentes, favoris } = useMagasin.getState()
     expect(dejaVus).toEqual([])
-    const lot = proposer(CAISSE_500, cat, { graine: 1, essais: 2500, nombre: 6, largeur: 40, dejaVus: [...faits.map((f) => f.cle), ...dejaVus], recentes })
+    expect(formesMontees(favoris)).toEqual(cles(premier))
+    const lot = proposer(CAISSE_500, cat, { graine: 1, essais: 2500, nombre: 6, largeur: 40, dejaVus: [...dejaVus, ...formesMontees(favoris)], recentes })
     expect(lot.length).toBe(6)
     for (const p of lot) expect(cles(premier)).not.toContain(signature(p.circuit))
     expect(lot.some((p) => p.dejaVue)).toBe(false)
     useMagasin.getState().regler('droite-longue', 3)
-    expect(useMagasin.getState().faits.length).toBe(6)
+    expect(formesMontees(useMagasin.getState().favoris).length).toBe(6)
+  })
+
+  it('gardé sans être monté, un circuit reste proposé', () => {
+    const [a] = seance(COFFRET_50, 1)[0]!
+    useMagasin.getState().basculerFavori(a!.circuit)
+    expect(formesMontees(useMagasin.getState().favoris)).toEqual([])
   })
 })
 
