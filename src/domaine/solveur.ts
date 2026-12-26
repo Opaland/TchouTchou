@@ -1,13 +1,15 @@
-import { creerAlea, entier, melanger, type Alea } from './alea'
+import { creerAlea } from './alea'
 import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
-import { lettre } from './partage'
+import { C, contexte, D, d, DESCEND, engendrer, G, g, L, MONTE } from './formes'
+import { lettre, MAX_PIECES } from './partage'
 import { placer, type Piece } from './piece'
-import type { Inventaire } from './pieces'
-import { restantes, seCroise, valider, TOLERANCE_DEFAUT, type Espace, type Tolerance } from './validation'
+import { totalVoie, type Inventaire } from './pieces'
+import { MEMOIRE_MAX, RECENTES_MAX } from './sauvegarde'
+import { restantes, valider, TOLERANCE_DEFAUT, type Espace, type Tolerance } from './validation'
 
 export interface OptionsSolveur {
   graine: number
-  /** Nombre de candidats essayés : borne le temps de calcul. */
+  /** Nombre de tirages au hasard : borne le temps de calcul. */
   essais: number
   /** Nombre de propositions souhaitées. */
   nombre: number
@@ -16,29 +18,32 @@ export interface OptionsSolveur {
   espace?: Espace
   /** Le plan de la pièce : seuls les circuits qui y tiennent, meubles évités, sont proposés. */
   piece?: Piece
+  /** Signatures des circuits déjà montrés : ni eux ni leurs presque jumeaux ne reviennent. */
+  dejaVus?: string[]
+  /** Familles des derniers lots : plus elles ont été montrées, plus elles attendent leur tour. */
+  recentes?: string[]
 }
 
 export interface Proposition {
   circuit: Circuit
   etiquette: string
+  /** Famille de forme : deux circuits d'une même famille se ressemblent. */
+  famille: string
+  /** Rails de voie posés, rampes comprises. */
+  rails: number
+  /** Rails et piliers. */
   pieces: number
   emprise: Emprise
   avecPont: boolean
   difficulte: 1 | 2 | 3
   restantes: Inventaire
+  /** Vrai quand tout a été vu et que ce circuit revient. */
+  dejaVue?: boolean
 }
-
-const G: Element = { piece: 'courbe-grande', sens: 1 }
-const D: Element = { piece: 'courbe-grande', sens: -1 }
-const g: Element = { piece: 'courbe-petite', sens: 1 }
-const d: Element = { piece: 'courbe-petite', sens: -1 }
-const L: Element = { piece: 'droite-longue' }
-const C: Element = { piece: 'droite-courte' }
-const MONTE: Element = { piece: 'rampe', sens: 1 }
-const DESCEND: Element = { piece: 'rampe', sens: -1 }
 
 const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N' }
 const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M' }
+const PIECES: Record<string, Element> = { G, D, g, d, L, C, M: MONTE, N: DESCEND }
 
 function plusPetiteRotation(s: string): string {
   let meilleur = s
@@ -61,105 +66,88 @@ export function signature(c: Circuit): string {
   return [s, miroir, retour, retourMiroir].map(plusPetiteRotation).sort()[0] ?? s
 }
 
-/** Décompose un nombre de pas de 22,5° en courbes disponibles. */
-function courbes(pas: number, sens: 1 | -1, grandes: number, petites: number, alea: Alea): Element[] | null {
-  const grande = sens === 1 ? G : D
-  const petite = sens === 1 ? g : d
-  const maxGrandes = Math.min(grandes, Math.floor(pas / 2))
-  const minGrandes = Math.max(0, Math.ceil((pas - petites) / 2))
-  if (minGrandes > maxGrandes) return null
-  const n = entier(alea, minGrandes, maxGrandes)
-  const reste = pas - 2 * n
-  return [...Array<Element>(n).fill(grande), ...Array<Element>(reste).fill(petite)]
+const PAS: Record<string, number> = { G: 2, g: 1, D: -2, d: -1 }
+
+/**
+ * Les virages du circuit, dans l'ordre, sans les longueurs : `a8` tourne de 180° à gauche, `s` va tout droit.
+ * À plat, une rampe compte pour une droite.
+ */
+function virages(c: Circuit, plat: boolean): string[] {
+  const jetons: Array<{ genre: string; pas: number }> = []
+  for (const e of c.elements) {
+    const x = lettre(e)
+    const pas = PAS[x] ?? 0
+    const genre = pas > 0 ? 'a' : pas < 0 ? 'b' : plat ? 's' : x === 'M' ? 'm' : x === 'N' ? 'n' : 's'
+    const dernier = jetons[jetons.length - 1]
+    if (dernier && dernier.genre === genre && genre !== 'm' && genre !== 'n') dernier.pas += Math.abs(pas)
+    else jetons.push({ genre, pas: Math.abs(pas) })
+  }
+  const premier = jetons[0]
+  const dernier = jetons[jetons.length - 1]
+  if (jetons.length > 1 && premier && dernier && premier.genre === dernier.genre && premier.genre !== 'm' && premier.genre !== 'n') {
+    premier.pas += dernier.pas
+    jetons.pop()
+  }
+  return jetons.map((j) => (j.genre === 'a' || j.genre === 'b' ? `${j.genre}${j.pas}` : j.genre))
+}
+
+const INVERSE: Record<string, string> = { a: 'b', b: 'a', m: 'n', n: 'm', s: 's' }
+
+/**
+ * Le squelette d'une forme : la suite de ses virages, sans les longueurs. Deux
+ * circuits de même squelette et de même taille sont le même dessin. Vu `aPlat`,
+ * les rampes sont des droites : un circuit et sa copie avec une bosse ont le même.
+ */
+export function squelette(c: Circuit, aPlat = false): string {
+  const v = virages(c, aPlat)
+  const miroir = v.map((x) => (x[0] === 'a' ? `b${x.slice(1)}` : x[0] === 'b' ? `a${x.slice(1)}` : x))
+  const retour = [...v].reverse().map((x) => `${INVERSE[x[0] ?? 's']}${x.slice(1)}`)
+  const retourMiroir = retour.map((x) => (x[0] === 'a' ? `b${x.slice(1)}` : x[0] === 'b' ? `a${x.slice(1)}` : x))
+  let meilleur = ''
+  for (const variante of [v, miroir, retour, retourMiroir]) {
+    for (let i = 0; i < variante.length; i++) {
+      const s = [...variante.slice(i), ...variante.slice(0, i)].join(' ')
+      if (meilleur === '' || s < meilleur) meilleur = s
+    }
+  }
+  return meilleur
+}
+
+/** Sans place indiquée, aucun circuit ne dépasse ce côté : au-delà, il ne tient dans aucune pièce. */
+const COTE_MAX = 6000
+
+/** Écart d'encombrement en dessous duquel deux circuits de même squelette sont jumeaux. */
+export const ECART_JUMEAUX = 200
+
+/** Les circuits tirés au hasard se ressemblent tous : jamais deux de la même sorte dans un lot. */
+const PATATES = new Set(['galet', 'serpent', 'pont'])
+
+export { MEMOIRE_MAX, RECENTES_MAX }
+
+export interface Memoire {
+  dejaVus: string[]
+  recentes: string[]
 }
 
 /**
- * Motif répété `k` fois dont la rotation nette vaut 360°/k : le circuit se
- * referme alors exactement, quelles que soient les longueurs des pièces.
+ * Ce qu'il faut retenir après avoir montré un lot. Un circuit revu passe en fin
+ * de liste : quand tout a été vu, ce sont les plus anciens qui reviennent d'abord.
  */
-function candidatSymetrique(inv: Inventaire, alea: Alea): Element[] | null {
-  const k = alea() < 0.3 ? 4 : 2
-  const cible = 16 / k
-  const grandes = Math.floor((inv['courbe-grande'] ?? 0) / k)
-  const petites = Math.floor((inv['courbe-petite'] ?? 0) / k)
-  const longues = Math.floor((inv['droite-longue'] ?? 0) / k)
-  const courtes = Math.floor((inv['droite-courte'] ?? 0) / k)
-  const contre = alea() < 0.45 ? 2 * entier(alea, 1, 2) : 0
-  const aDroite = contre > 0 ? courbes(contre, -1, grandes, petites, alea) : []
-  if (!aDroite) return null
-  const gUtil = aDroite.filter((e) => e.piece === 'courbe-grande').length
-  const pUtil = aDroite.length - gUtil
-  const aGauche = courbes(cible + contre, 1, grandes - gUtil, petites - pUtil, alea)
-  if (!aGauche) return null
-  const droites = [
-    ...Array<Element>(entier(alea, 0, Math.min(longues, 4))).fill(L),
-    ...Array<Element>(entier(alea, 0, Math.min(courtes, 4))).fill(C),
-  ]
-  const motif = melanger(alea, [...aGauche, ...aDroite, ...droites])
-  const tour: Element[] = []
-  for (let i = 0; i < k; i++) tour.push(...motif)
-  return tour
-}
-
-/** Assemble des droites pour approcher une longueur ; `null` si l'écart dépasse 6 mm. */
-function droitesPour(longueur: number, cat: Catalogue, maxL: number, maxC: number): Element[] | null {
-  const l = cat.get('droite-longue')?.longueur ?? 0
-  const c = cat.get('droite-courte')?.longueur ?? 0
-  let meilleur: { nl: number; nc: number; ecart: number } | null = null
-  for (let nl = 0; nl <= maxL; nl++) {
-    for (let nc = 0; nc <= maxC; nc++) {
-      const ecart = Math.abs(nl * l + nc * c - longueur)
-      if (ecart <= 6 && (!meilleur || ecart < meilleur.ecart)) meilleur = { nl, nc, ecart }
-    }
+export function retenir(memoire: Memoire, lot: Proposition[]): Memoire {
+  const cles = lot.map((p) => p.circuit.id)
+  const montrees = new Set(cles)
+  return {
+    dejaVus: [...memoire.dejaVus.filter((cle) => !montrees.has(cle)), ...cles].slice(-MEMOIRE_MAX),
+    recentes: [...memoire.recentes, ...lot.map((p) => p.famille)].slice(-RECENTES_MAX),
   }
-  if (!meilleur) return null
-  return [...Array<Element>(meilleur.nl).fill(L), ...Array<Element>(meilleur.nc).fill(C)]
 }
 
-function quartDeTour(sens: 1 | -1, alea: Alea, inv: Inventaire): Element[] {
-  const petites = inv['courbe-petite'] ?? 0
-  if (petites >= 8 && alea() < 0.3) return sens === 1 ? [g, G, g] : [d, D, d]
-  return sens === 1 ? [G, G] : [D, D]
-}
-
-/** Un huit : deux boucles reliées par deux droites qui se croisent, l'une sur un pont. */
-function candidatHuit(inv: Inventaire, cat: Catalogue, alea: Alea): Element[] | null {
-  if ((inv['rampe'] ?? 0) < 2) return null
-  const rayon = cat.get('courbe-grande')?.rayon ?? 0
-  const rampe = cat.get('rampe')?.longueur ?? 0
-  const cotes = [0, cat.get('droite-courte')?.longueur ?? 0, cat.get('droite-longue')?.longueur ?? 0]
-  const a = cotes[entier(alea, 0, cotes.length - 1)] ?? 0
-  const traversee = 2 * rayon + 2 * a
-  const dessous = droitesPour(traversee, cat, 6, 6)
-  const dessus = droitesPour(traversee - 2 * rampe, cat, 6, 6)
-  if (!dessous || !dessus) return null
-  const cote: Element[] = a === 0 ? [] : droitesPour(a, cat, 1, 1) ?? []
-  const boucle = (sens: 1 | -1): Element[] => [
-    ...quartDeTour(sens, alea, inv), ...cote, ...quartDeTour(sens, alea, inv), ...cote, ...quartDeTour(sens, alea, inv),
-  ]
-  return [MONTE, ...melanger(alea, dessus), DESCEND, ...boucle(-1), ...melanger(alea, dessous), ...boucle(1)]
-}
-
-/** Remplace une suite de droites par un pont quand les rampes s'y prêtent. */
-function ponter(elements: Element[], cat: Catalogue, alea: Alea): Element[] | null {
-  const lRampe = cat.get('rampe')?.longueur ?? 0
-  const n = elements.length
-  const debuts: number[] = []
-  for (let i = 0; i < n; i++) {
-    const p = cat.get(elements[i]!.piece)
-    if (p?.genre === 'droite' && Math.abs((p.longueur ?? 0) - lRampe) <= 4) debuts.push(i)
-  }
-  for (const i of melanger(alea, debuts)) {
-    for (let fin = i + 1; fin < Math.min(n, i + 4); fin++) {
-      const milieu = elements.slice(i + 1, fin)
-      if (!milieu.every((e) => cat.get(e.piece)?.genre === 'droite')) break
-      const p = cat.get(elements[fin]!.piece)
-      if (p?.genre === 'droite' && Math.abs((p.longueur ?? 0) - lRampe) <= 4) {
-        return [...elements.slice(0, i), MONTE, ...milieu, DESCEND, ...elements.slice(fin + 1)]
-      }
-    }
-  }
-  return null
+interface Forme {
+  circuit: Circuit
+  /** Squelette à plat : c'est lui qui dit si deux circuits sont jumeaux. */
+  squelette: string
+  /** Encombrement, mesuré seulement quand on en a besoin. */
+  emprise?: Emprise
 }
 
 function aUnPont(c: Circuit): boolean {
@@ -173,108 +161,298 @@ function changementsDeSens(c: Circuit): number {
   return n
 }
 
-function difficulte(c: Circuit): 1 | 2 | 3 {
+export function difficulte(c: Circuit): 1 | 2 | 3 {
   const n = c.elements.length
   if (aUnPont(c) || n > 28) return 3
-  if (n > 14 || changementsDeSens(c) > 0) return 2
+  if (n > 16 || changementsDeSens(c) > 0) return 2
   return 1
 }
 
-interface Note {
-  circuit: Circuit
-  pieces: number
-  emprise: Emprise
-  avecPont: boolean
-  /** Vrai si une voie passe sous le pont. */
-  enjambe: boolean
-  virages: number
-  surface: number
+const NOMS: Record<string, string> = {
+  cercle: 'Le petit tour',
+  stade: 'Le stade',
+  rectangle: 'Le rectangle',
+  l: 'Le L',
+  u: 'Le U',
+  t: 'Le T',
+  croix: 'La croix',
+  h: 'Le H',
+  escalier: 'L’escalier',
+  zigzag: 'Le zigzag',
+  millepattes: 'Le mille-pattes',
+  colimacon: 'Le colimaçon',
+  surprise: 'La surprise',
+  diamant: 'Le diamant',
+  trefle: 'Le trèfle',
+  fleur: 'La fleur',
+  etoile: 'L’étoile',
+  haricot: 'Le haricot',
+  huit: 'Le huit',
+  doublehuit: 'Le double huit',
+  triplehuit: 'Le triple huit',
+  chenille: 'La chenille',
+  boucle: 'La boucle',
+  escargot: 'L’escargot',
+  pont: 'La colline',
+  serpent: 'Le serpent',
+  galet: 'Le galet',
 }
 
-function choisir(notes: Note[], nombre: number): Array<{ note: Note; etiquette: string }> {
-  const pris = new Set<Note>()
-  const resultat: Array<{ note: Note; etiquette: string }> = []
-  const prendre = (etiquette: string, candidats: Note[], score: (n: Note) => number) => {
-    const libres = candidats.filter((n) => !pris.has(n))
-    if (libres.length === 0 || resultat.length >= nombre) return
-    // On écarte, s'il reste du choix, les circuits de même encombrement qu'un déjà retenu.
-    const sosie = (n: Note) =>
-      resultat.some(
-        (r) =>
-          Math.abs(r.note.emprise.largeur - n.emprise.largeur) + Math.abs(r.note.emprise.profondeur - n.emprise.profondeur) < 150 &&
-          r.note.avecPont === n.avecPont,
-      )
-    const differents = libres.filter((n) => !sosie(n))
-    const meilleur = (differents.length > 0 ? differents : libres).reduce((a, b) => (score(b) > score(a) ? b : a))
-    pris.add(meilleur)
-    resultat.push({ note: meilleur, etiquette })
+interface Fiche extends Forme {
+  circuit: Circuit
+  famille: string
+  rails: number
+  avecPont: boolean
+  niveau: 1 | 2 | 3
+  /** Verdict de `valider`, demandé seulement au moment de retenir le circuit. */
+  valide?: boolean
+  dejaVue?: boolean
+}
+
+/** Une forme tirée au hasard, ou dessinée autrement, peut retomber sur une forme connue. */
+function reconnaitre(famille: string, sq: string, circuit: Circuit): string {
+  if (sq === 'a16') return 'cercle'
+  if (sq === 'a8 s a8 s') return 'stade'
+  if (sq === 'a4 s a4 s a4 s a4 s') return 'rectangle'
+  if (famille === 'hasard') return changementsDeSens(circuit) > 0 ? 'serpent' : 'galet'
+  return famille
+}
+
+function nommer(f: Fiche, e: Emprise): string {
+  if (f.famille === 'rectangle') {
+    if (Math.abs(e.largeur - e.profondeur) < 80) return 'Le carré'
+    return f.rails >= 30 ? 'Le grand rectangle' : 'Le rectangle'
   }
-  const plats = notes.filter((n) => !n.avecPont)
-  prendre('Le petit tour', plats.filter((n) => n.virages === 0), (n) => -n.pieces)
-  prendre('Le grand voyage', notes, (n) => n.pieces)
-  prendre('Le huit', notes.filter((n) => n.enjambe), (n) => -n.pieces)
-  prendre('Le pont', notes.filter((n) => n.avecPont), (n) => n.pieces + (n.enjambe ? 100 : 0))
-  prendre('Le serpent', plats.filter((n) => n.virages > 0), (n) => n.virages * 10 + n.pieces)
-  prendre('Le compact', plats, (n) => n.pieces / Math.sqrt(n.surface))
-  let rang = 1
-  while (resultat.length < nombre) {
-    const libres = notes.filter((n) => !pris.has(n))
-    if (libres.length === 0) break
-    // Le plus éloigné, en nombre de pièces, de ceux déjà retenus.
-    const ecart = (n: Note) => Math.min(...resultat.map((r) => Math.abs(r.note.pieces - n.pieces)), 99)
-    const suivant = libres.reduce((a, b) => (ecart(b) > ecart(a) ? b : a))
-    pris.add(suivant)
-    resultat.push({ note: suivant, etiquette: `La surprise n° ${rang++}` })
+  if (f.famille === 'huit' && Math.max(e.largeur, e.profondeur) >= 1200) return 'Le grand huit'
+  if (f.famille === 'stade' && f.rails >= 30) return 'Le grand stade'
+  return NOMS[f.famille] ?? 'La surprise'
+}
+
+/** Familles trop proches pour figurer deux fois dans un même lot. */
+const GROUPES: Record<string, string> = { doublehuit: 'huit', triplehuit: 'huit', chenille: 'huit', colimacon: 'escargot', galet: 'stade' }
+const groupe = (famille: string) => GROUPES[famille] ?? famille
+const FAMILLES = Object.keys(NOMS)
+
+/**
+ * Fait commencer le circuit par sa plus longue ligne droite : le plan est
+ * alors dessiné d'aplomb, et son encombrement est celui qu'on mesure au sol.
+ */
+function redresser(elements: Element[]): Element[] {
+  const n = elements.length
+  const droit = (i: number) => !elements[i % n]!.piece.startsWith('courbe')
+  let debut = -1
+  let record = 0
+  for (let i = 0; i < n; i++) {
+    if (!droit(i) || droit(i + n - 1)) continue
+    let longueur = 0
+    while (longueur < n && droit(i + longueur)) longueur++
+    if (longueur > record) {
+      record = longueur
+      debut = i
+    }
   }
-  return resultat
+  return debut <= 0 ? elements : [...elements.slice(debut), ...elements.slice(0, debut)]
+}
+
+/** Retrouve un circuit à partir de sa signature. */
+export function decoder(cle: string, nom = ''): Circuit {
+  return { id: cle, nom, elements: [...cle].flatMap((x) => (PIECES[x] ? [{ ...PIECES[x] }] : [])) }
+}
+
+/** Les squelettes des circuits déjà montrés, gardés d'un appel au suivant : ils ne changent pas. */
+const squelettesVus = new Map<string, string>()
+const CACHE_MAX = 4 * MEMOIRE_MAX
+/** Pour les tests : combien de squelettes sont gardés. */
+export const tailleDuCache = () => squelettesVus.size
+function formeVue(cle: string): Forme {
+  let sq = squelettesVus.get(cle)
+  const circuit = decoder(cle)
+  if (sq === undefined) {
+    sq = squelette(circuit, true)
+    if (squelettesVus.size >= CACHE_MAX) squelettesVus.clear()
+    squelettesVus.set(cle, sq)
+  }
+  return { circuit, squelette: sq }
 }
 
 export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
   const alea = creerAlea(opt.graine)
   const tol = opt.tol ?? TOLERANCE_DEFAUT
-  const vus = new Map<string, Note>()
   const options = { tol, largeur: opt.largeur, espace: opt.espace }
-  const peutPonter = (inv['rampe'] ?? 0) >= 2
+  const voie = totalVoie(inv, cat)
+  const ctx = contexte(inv, cat)
+  const mesurer = (f: Forme): Emprise => (f.emprise ??= emprise(f.circuit, cat, opt.largeur))
+  const cotes = (f: Forme) => {
+    const e = mesurer(f)
+    return [Math.min(e.largeur, e.profondeur), Math.max(e.largeur, e.profondeur)] as const
+  }
+  const jumeaux = (a: Forme, b: Forme) => {
+    if (a.squelette !== b.squelette) return false
+    const [a0, a1] = cotes(a)
+    const [b0, b1] = cotes(b)
+    return Math.abs(a0 - b0) + Math.abs(a1 - b1) < ECART_JUMEAUX
+  }
+  const tient = (f: Forme) => {
+    const [petit, grand] = cotes(f)
+    // La pièce dessinée ne borne pas ce cadre : un circuit peut y tenir en biais. C'est `placer` qui tranche.
+    if (!opt.espace) return grand <= COTE_MAX
+    return petit <= Math.min(opt.espace.largeur, opt.espace.profondeur) && grand <= Math.max(opt.espace.largeur, opt.espace.profondeur)
+  }
 
-  const retenir = (elements: Element[] | null) => {
-    if (!elements || elements.length < 4) return
-    const circuit: Circuit = { id: '', nom: '', elements }
+  const fiches = new Map<string, Fiche>()
+  const tirages = Math.min(opt.essais, voie > 120 ? 200 : 1200)
+  for (const candidat of engendrer(ctx, alea, tirages, Math.min(voie, MAX_PIECES), opt.espace ? { ...opt.espace, voie: opt.largeur } : undefined)) {
+    const circuit: Circuit = { id: '', nom: '', elements: redresser(candidat.elements) }
+    const besoin = compter(circuit)
+    if (Object.entries(besoin).some(([id, q]) => q > (inv[id] ?? 0))) continue
     const cle = signature(circuit)
-    if (vus.has(cle)) return
-    if (!valider(circuit, cat, inv, options).ok) return
-    // Le placement coûte plus cher que le reste : on ne le tente que sur un circuit déjà valide.
-    if (opt.piece && !placer(circuit, cat, opt.piece, opt.largeur)) return
-    const e = emprise(circuit, cat, opt.largeur)
-    vus.set(cle, {
+    if (fiches.has(cle)) continue
+    const sq = squelette(circuit)
+    fiches.set(cle, {
+      squelette: aUnPont(circuit) ? squelette(circuit, true) : sq,
       circuit: { ...circuit, id: cle },
-      pieces: elements.length + piliersRequis(circuit, cat),
-      emprise: e,
+      famille: reconnaitre(candidat.famille, sq, circuit),
+      rails: candidat.elements.length,
       avecPont: aUnPont(circuit),
-      enjambe: aUnPont(circuit) && seCroise(circuit, cat, opt.largeur, true),
-      virages: changementsDeSens(circuit),
-      surface: Math.max(1, e.largeur * e.profondeur),
+      niveau: difficulte(circuit),
     })
   }
 
-  for (let i = 0; i < opt.essais; i++) {
-    if (peutPonter && i % 5 === 0) {
-      retenir(candidatHuit(inv, cat, alea))
-      continue
-    }
-    const tour = candidatSymetrique(inv, alea)
-    retenir(tour)
-    if (tour && peutPonter && i % 3 === 0) retenir(ponter(tour, cat, alea))
+  const toutes = [...fiches.values()]
+  let creneau = 0
+  const vues = new Set(opt.dejaVus ?? [])
+  // Rangés par squelette : on ne compare un candidat qu'aux circuits montrés qui ont le sien.
+  const formesVues = new Map<string, Forme[]>()
+  for (const cle of vues) {
+    const f = formeVue(cle)
+    const memes = formesVues.get(f.squelette)
+    if (memes) memes.push(f)
+    else formesVues.set(f.squelette, [f])
+  }
+  // Rang d'ancienneté d'un circuit déjà montré : le plus ancien revient le premier.
+  const anciennete = new Map((opt.dejaVus ?? []).map((cle, i) => [cle, i]))
+  // Les familles des derniers lots passent après les autres, la plus récemment montrée en dernier.
+  const recentes = new Map((opt.recentes ?? []).map((famille, i) => [famille, i + 1]))
+  const recente = (f: Fiche) => recentes.get(f.famille) ?? 0
+  const lot: Fiche[] = []
+  // Le placement dans la pièce coûte plus cher que le reste : on ne le tente que sur un circuit déjà valide,
+  // et seulement au moment de le retenir.
+  const valide = (f: Fiche) => (f.valide ??= valider(f.circuit, cat, inv, options).ok && (!opt.piece || placer(f.circuit, cat, opt.piece, opt.largeur) !== null))
+
+  interface Choix {
+    /** Les familles passent à tour de rôle ; sinon seul le score compte. */
+    parFamille?: boolean
+    /** Accepter une famille déjà présente dans le lot. */
+    memeFamille?: boolean
+    /** Avec `memeFamille`, nombre de circuits d'une même famille à ne pas dépasser. */
+    parFamilleAuPlus?: number
+    /** Puiser dans les circuits déjà montrés. */
+    revoir?: boolean
+    /** Accepter un presque jumeau d'un circuit déjà retenu ou déjà montré. */
+    sosies?: boolean
+    /** Accepter un second galet, un second serpent, une seconde colline. */
+    patates?: boolean
   }
 
-  return choisir([...vus.values()], opt.nombre).map(({ note, etiquette }) => ({
-    circuit: { ...note.circuit, nom: etiquette },
-    etiquette,
-    pieces: note.pieces,
-    emprise: note.emprise,
-    avecPont: note.avecPont,
-    difficulte: difficulte(note.circuit),
-    restantes: restantes(note.circuit, cat, inv),
-  }))
+  /** Retient le meilleur circuit libre qui passe le filtre. */
+  const prendre = (filtre: (f: Fiche) => boolean, score: (f: Fiche) => number, choix: Choix = {}): boolean => {
+    if (lot.length >= opt.nombre) return false
+    const { parFamille = true, memeFamille = false, revoir = false, sosies = false, patates = false, parFamilleAuPlus = opt.nombre } = choix
+    creneau++
+    const dansLeLot = (f: Fiche) => lot.some((x) => groupe(x.famille) === groupe(f.famille))
+    const libres = toutes.filter(
+      (f) =>
+        // Par signature : un circuit revu entre dans le lot sous forme de copie.
+        !lot.some((x) => x.circuit.id === f.circuit.id) &&
+        filtre(f) &&
+        f.valide !== false &&
+        vues.has(f.circuit.id) === revoir &&
+        (memeFamille ? lot.filter((x) => groupe(x.famille) === groupe(f.famille)).length < parFamilleAuPlus : !dansLeLot(f)) &&
+        (patates || !PATATES.has(f.famille) || !lot.some((x) => x.famille === f.famille)) &&
+        (sosies || !lot.some((x) => jumeaux(x, f))) &&
+        (sosies || revoir || !(formesVues.get(f.squelette) ?? []).some((x) => jumeaux(x, f))) &&
+        tient(f),
+    )
+    // Les familles passent à tour de rôle : d'une graine à la suivante, ce n'est pas la même qui ouvre.
+    const presentes = FAMILLES.filter((nom) => libres.some((f) => f.famille === nom))
+    const decalage = (3 * opt.graine + creneau) % Math.max(1, presentes.length)
+    const rang = (f: Fiche) => (presentes.indexOf(f.famille) - decalage + presentes.length) % presentes.length
+    if (revoir) {
+      // D'abord une forme absente du lot, puis la plus anciennement montrée.
+      const age = (f: Fiche) => anciennete.get(f.circuit.id) ?? 0
+      libres.sort((x, y) => Number(dansLeLot(x)) - Number(dansLeLot(y)) || age(x) - age(y))
+    } else {
+      libres.sort((x, y) => (parFamille ? recente(x) - recente(y) || rang(x) - rang(y) : 0) || score(y) - score(x))
+    }
+    for (const f of libres) {
+      if (!valide(f)) continue
+      lot.push(revoir ? { ...f, dejaVue: true } : f)
+      return true
+    }
+    return false
+  }
+  const completer = (choix: Choix) => {
+    while (prendre(() => true, (f) => -Math.abs(part(f) - 0.2), choix)) {
+      // Jusqu'à ce que le lot soit plein ou qu'il n'y ait plus rien à prendre.
+    }
+  }
+
+  const part = (f: Fiche) => f.rails / Math.max(1, voie)
+  // 1. Un petit circuit facile : le rond d'abord, tant qu'il n'a pas été montré.
+  if (!prendre((f) => f.niveau === 1 && f.famille === 'cercle', (f) => -f.rails)) {
+    if (!prendre((f) => f.niveau === 1, (f) => -f.rails)) prendre((f) => !f.avecPont, (f) => -f.rails, { parFamille: false })
+  }
+  // 2. Un grand : les trois quarts de la caisse quand une forme y arrive, sinon plus de la moitié ;
+  // à défaut, le plus grand qui tienne.
+  if (!prendre((f) => part(f) >= 0.75, (f) => f.rails) && !prendre((f) => part(f) > 0.5, (f) => f.rails)) {
+    prendre(() => true, (f) => f.rails, { parFamille: false })
+  }
+  // 3. Un moyen, autour du quart de la caisse.
+  prendre((f) => part(f) >= 0.18 && part(f) <= 0.36, (f) => -Math.abs(part(f) - 0.26))
+  // 4. Un pont : le huit d'abord, puis un pont qui enjambe vraiment une voie, sinon un pont tout court.
+  if (!prendre((f) => f.famille === 'huit' && cotes(f)[1] < 1200, (f) => -f.rails)) {
+    if (!prendre((f) => f.avecPont && f.famille !== 'pont', (f) => -Math.abs(part(f) - 0.15))) prendre((f) => f.avecPont, (f) => -f.rails)
+  }
+  // 5 et 6. Deux autres formes, de tailles différentes.
+  prendre((f) => part(f) >= 0.08 && part(f) <= 0.36, (f) => f.rails)
+  prendre((f) => part(f) < 0.18, (f) => f.rails)
+  // Puis on complète : des formes jamais montrées, des familles déjà dans le lot s'il le faut.
+  completer({})
+  completer({ memeFamille: true, parFamilleAuPlus: 2 })
+  // Tout a été vu : on reprend depuis le début plutôt que de laisser des cases vides.
+  if (vues.size > 0) completer({ memeFamille: true, parFamilleAuPlus: 2, revoir: true })
+  completer({ memeFamille: true })
+  if (vues.size > 0) completer({ memeFamille: true, revoir: true })
+  // Une toute petite caisse n'a que des circuits qui se ressemblent : on les montre quand même.
+  completer({ memeFamille: true, sosies: true })
+  if (vues.size > 0) completer({ memeFamille: true, sosies: true, revoir: true })
+  // En dernier recours seulement, plusieurs circuits tirés au hasard de la même sorte.
+  completer({ memeFamille: true, sosies: true, patates: true })
+  if (vues.size > 0) completer({ memeFamille: true, sosies: true, revoir: true, patates: true })
+
+  // Le plus grand ouvre le lot : c'est lui qui donne envie, le petit facile le suit.
+  const grand = lot.reduce((m, f, i) => (f.rails > (lot[m]?.rails ?? 0) ? i : m), 0)
+  const ordre = lot.length > 0 ? [lot[grand]!, ...lot.filter((_, i) => i !== grand)] : lot
+
+  const noms = new Map<string, number>()
+  return ordre.map((f) => {
+    const base = nommer(f, mesurer(f))
+    const n = (noms.get(base) ?? 0) + 1
+    noms.set(base, n)
+    const etiquette = n === 1 ? base : `${base} n° ${n}`
+    return {
+      circuit: { ...f.circuit, nom: etiquette },
+      etiquette,
+      famille: f.famille,
+      rails: f.rails,
+      pieces: f.rails + piliersRequis(f.circuit, cat),
+      emprise: mesurer(f),
+      avecPont: f.avecPont,
+      difficulte: f.niveau,
+      restantes: restantes(f.circuit, cat, inv),
+      ...(f.dejaVue ? { dejaVue: true } : {}),
+    }
+  })
 }
 
 /** Pourquoi `proposer` n'a rien rendu. */

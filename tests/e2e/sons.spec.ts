@@ -34,6 +34,15 @@ async function ouvrir(page: Page) {
   await jusquAuCircuit(page)
   await enRelief(page)
 }
+/**
+ * Après un rechargement : la caisse est gardée, mais les idées proposent un lot neuf, sans
+ * les circuits déjà vus. Les sons ne dépendent pas du circuit : le premier venu suffit.
+ */
+async function rouvrir(page: Page) {
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await page.getByRole('button', { name: /^Ouvrir le circuit / }).first().click()
+  await enRelief(page)
+}
 async function choisir(page: Page, designation: string) {
   await page.getByRole('button', { name: 'Changer de locomotive' }).click()
   await page.getByRole('button', { name: designation, exact: true }).click()
@@ -510,9 +519,7 @@ test('hors ligne : les sons déjà entendus se rejouent sans réseau, gardés pa
   // Plus de réseau pour les sons : après un rechargement, ils viennent de l'appareil.
   await page.route('**/sons/*.mp3', (route) => route.abort())
   await page.reload()
-  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
-  await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
-  await enRelief(page)
+  await rouvrir(page)
   await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
   expect(demandes).toHaveLength(5)
   await choisir(page, 'Locomotive diesel')
@@ -532,9 +539,7 @@ test('un fichier abîmé n’est pas gardé sur l’appareil', async ({ page }) 
   // Le réseau revenu, la visite suivante retrouve les vrais sons.
   await page.unroute('**/sons/*.mp3')
   await page.reload()
-  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
-  await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
-  await enRelief(page)
+  await rouvrir(page)
   await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
 })
 
@@ -626,9 +631,7 @@ test('un fichier abîmé déjà rangé sur l’appareil en est retiré, et la vi
   // Les autres sont arrivés et rangés ; le fichier abîmé, lui, n'est plus sur l'appareil.
   await expect.poll(rangees, { timeout: 30_000 }).toEqual(FICHIERS.filter((f) => f !== 'diesel-corne.mp3'))
   await page.reload()
-  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
-  await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
-  await enRelief(page)
+  await rouvrir(page)
   await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
   await expect.poll(rangees, { timeout: 30_000 }).toEqual(FICHIERS)
 })

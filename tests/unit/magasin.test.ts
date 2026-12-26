@@ -64,11 +64,22 @@ describe('garder', () => {
     expect(m().ouvert!.id).toBe('f1')
     expect(m().atelier).toBe(false)
     expect(m().brouillon).toBeNull()
-    // Un autre nom, ou une pièce de différence : c'est bien un nouveau circuit.
+    // Un autre nom pour la même forme : toujours le même circuit, une forme ne se garde qu'une fois.
     m().ouvrirAtelier(rond)
     m().nommerBrouillon('Le rond de Sacha')
     m().garderBrouillon()
-    expect(m().favoris.map((f) => f.circuit.nom)).toEqual(['Le rond', 'Le rond de Sacha'])
+    expect(m().favoris.map((f) => f.circuit.nom)).toEqual(['Le rond'])
+    expect(m().ouvert!.id).toBe('f1')
+    expect(m().dejaGarde).toBe('f1')
+    expect(m().brouillon).toBeNull()
+    // Une pièce de différence : c'est bien un nouveau circuit.
+    m().ouvrirAtelier(rond)
+    m().retirer(4)
+    m().poser([L, G, G, G, G, L])
+    m().nommerBrouillon('L’ovale de Sacha')
+    m().garderBrouillon()
+    expect(m().favoris.map((f) => f.circuit.nom)).toEqual(['Le rond', 'L’ovale de Sacha'])
+    expect(m().dejaGarde).toBeNull()
   })
 })
 
