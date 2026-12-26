@@ -1,3 +1,4 @@
+import { useRetour } from '../etat/retour'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { catalogue, COFFRETS, indexer, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
@@ -53,6 +54,9 @@ export function Inventaire() {
       accuserVersement()
     }
   }, [avant, parPhoto, verse, accuserVersement])
+
+  // Le bouton « retour » du téléphone referme le comptage par photos ; ce qui est en cours y reste.
+  useRetour(parPhoto, comptage.fermer)
 
   if (parPhoto) return <ComptagePhoto />
 

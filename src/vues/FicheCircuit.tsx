@@ -1,12 +1,16 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { compter, emprise, piliersRequis, type Circuit } from '../domaine/circuit'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
-import { defautsDeMontage, manquantes, restantes } from '../domaine/validation'
+import { manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
+
+const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
 import { versGestes } from '../domaine/atelier'
 import { encoder } from '../domaine/partage'
 import { brouillonEnCours, useMagasin } from '../etat/magasin'
+import { useRetour } from '../etat/retour'
+import { reprise } from '../domaine/montage'
 import { cm } from './Idees'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
@@ -30,7 +34,9 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, montage, monter, enMontage, noterMontage } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, montage: enRoute } = useMagasin()
+  // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
+  useRetour(true, () => ouvrir(null))
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
@@ -39,8 +45,9 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const { qr } = useLienCircuit(circuit)
   const [mode, setMode] = useState<Mode>('plan')
-  // Le guide commencé pour ce circuit, s'il n'est pas fini : on propose de le reprendre.
-  const reprise = enMontage && enMontage.etape > 0 && enMontage.etape < circuit.elements.length && enMontage.code === encoder(circuit) ? enMontage : null
+  const [montage, setMontage] = useState(false)
+  // Un guide laissé en route sur ce circuit : le bouton le dit, et y ramène.
+  const aReprendre = reprise(enRoute, circuit)
   // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.
   const garde = useMemo(() => trouver(favoris, circuit), [favoris, circuit])
   const aime = Boolean(garde)
@@ -61,7 +68,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       reste: restantes(circuit, cat, inventaire),
       presents: new Set<string>(niveaux(circuit, cat)),
       // Ce qui empêche de monter le circuit, quelle que soit la caisse.
-      defauts: defautsDeMontage(circuit, cat, cotes.largeur),
+      defauts: valider(circuit, cat, {}, { tol: TOLERANCE_DEFAUT, largeur: cotes.largeur }).problemes.filter((p) => GENANTS.includes(p.code)),
     }
   }, [circuit, cat, cotes.largeur, inventaire])
 
@@ -78,13 +85,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Sans caisse saisie (lien reçu d'un proche), on ne sait pas ce qui manque : on ne l'affirme pas.
   const caisseConnue = Object.keys(inventaire).length > 0
   const manque = caisseConnue && Object.keys(infos.manque).length > 0
-  // Un circuit qui ne se referme plus (les mesures ont changé depuis) ne se guide pas : le bouton retour,
-  // l'avance ou un bandeau resté là ne doivent pas rouvrir son guide.
-  const bloque = infos.defauts.length > 0
-  useEffect(() => {
-    if (montage && bloque) monter(false)
-  }, [montage, bloque, monter])
-  if (montage && !bloque) return <Montage circuit={circuit} fermer={() => monter(false)} />
+  if (montage) return <Montage circuit={circuit} fermer={() => setMontage(false)} />
 
   return (
     <section className="page fiche">
@@ -157,28 +158,20 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <button
             type="button"
             className="bouton principal"
-            // Un nouveau montage commence : la fête du précédent est finie (`monter` l'efface).
-            onClick={() => monter(true)}
-          >
-            <Icone nom="monter" />
-            {reprise ? typo(`Reprendre le montage : pièce ${reprise.etape + 1} sur ${circuit.elements.length}`) : 'Monter ce circuit'}
-          </button>
-        )}
-        {reprise && infos.defauts.length === 0 && (
-          <button
-            type="button"
-            className="bouton discret"
             onClick={() => {
-              noterMontage(circuit, null)
-              monter(true)
+              // Un nouveau montage commence : la fête du précédent est finie.
+              useMagasin.setState({ marquage: null })
+              setMontage(true)
             }}
           >
-            Recommencer au début
+            <Icone nom="monter" />
+            {aReprendre ? typo(`Reprendre le montage : pièce ${aReprendre.etape + 1} sur ${circuit.elements.length}`) : 'Monter ce circuit'}
           </button>
         )}
         <BoutonMonte circuit={circuit} monte={monte} />
       </div>
       <Fete circuit={circuit} />
+
 
       {manque && (
         <div className="avis alerte" role="status">

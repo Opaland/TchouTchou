@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { avancer, compter, emprise, ORIGINE, piliersRequis, tracer, type Circuit, type Element } from '../../src/domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets } from '../../src/domaine/pieces'
 import { proposer, signature } from '../../src/domaine/solveur'
-import { defautsDeMontage, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
+import { TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
 const opt = { tol: TOLERANCE_DEFAUT, largeur: 40 }
@@ -160,20 +160,5 @@ describe('solveur', () => {
     const a = circuit([G, G, L, G, G, C, G, G, L, G, G, C])
     const b = circuit([D, D, C, D, D, L, D, D, C, D, D, L])
     expect(signature(a)).toBe(signature(b))
-  })
-})
-
-describe('ce qui empêche de monter un circuit', () => {
-  const rond = circuit(Array<Element>(8).fill(G))
-  it('rien, pour un rond aux mesures d’origine, même avec une caisse vide', () => {
-    expect(defautsDeMontage(rond, cat, 40)).toEqual([])
-  })
-  it('la boucle ne se referme plus si les mesures des rails ont changé depuis', () => {
-    const autres = indexer(catalogue({ ...COTES_DEFAUT, angleGrande: 40 }))
-    expect(defautsDeMontage(rond, autres, 40).map((p) => p.code)).toContain('ouvert')
-  })
-  it('les pièces qui manquent dans la caisse n’en font pas partie', () => {
-    expect(valider(rond, cat, {}, opt).problemes.map((p) => p.code)).toContain('manque')
-    expect(defautsDeMontage(rond, cat, 40).map((p) => p.code)).not.toContain('manque')
   })
 })

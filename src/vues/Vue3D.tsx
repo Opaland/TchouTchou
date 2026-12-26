@@ -1,5 +1,6 @@
 import { consigneRA, type EtatRA } from '../domaine/ra'
 import { useEffect, useRef, useState } from 'react'
+import { useRetour } from '../etat/retour'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import type { Allure } from '../domaine/conduite'
 import { locomotive, LOCOMOTIVES, type ModeleLoco } from '../domaine/locomotives'
@@ -241,6 +242,13 @@ export function Vue3D({ circuit, cat, largeur, vue, sonAuGeste = false }: Props)
       // Rien à quitter.
     }
   }
+
+  // Le bouton « retour » du téléphone quitte le plein écran ou le mode casque, pas la fiche.
+  useRetour(plein || casque, () => {
+    setCasque(false)
+    setPlein(false)
+    void sortirDuPleinEcran()
+  })
 
   const basculerCasque = async () => {
     const actif = !casque

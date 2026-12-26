@@ -5,6 +5,7 @@ import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
 import { couperNom, MAX_PIECES, nomPropre } from './partage'
+import { assainirAvancement, type Avancement } from './montage'
 
 /**
  * Nombre de circuits montrés dont on se souvient : deux cents appuis sur « D'autres idées ».
@@ -49,19 +50,8 @@ export interface Donnees {
   dejaVus: string[]
   /** Familles de formes des derniers lots. */
   recentes: string[]
-  /** Le guide de montage commencé : après une pause, il reprend où il en était. */
-  enMontage: EnMontage | null
-}
-
-/** Où en est le guide de montage d'un circuit, désigné par sa ligne de lettres. */
-export interface EnMontage {
-  code: string
-  /** Le nom du circuit, pour proposer de le reprendre même s'il n'a pas été gardé. */
-  nom: string
-  /** Nombre de pièces passées, posées ou introuvables. */
-  etape: number
-  /** Rangs des pièces passées qu'on n'a pas trouvées. */
-  absentes: number[]
+  /** Le guide de montage laissé en route ; `null` quand aucun circuit n'est en cours de montage. */
+  montage: Avancement | null
 }
 
 export interface Brouillon {
@@ -86,12 +76,11 @@ export const DONNEES_DEFAUT: Donnees = {
   graine: 1,
   dejaVus: [],
   recentes: [],
-  enMontage: null,
+  montage: null,
 }
 
 const SIGNATURE = /^[GDgdLCMN]+$/
-const estSignatureDe = (v: unknown, min: number): v is string => typeof v === 'string' && v.length >= min && v.length <= MAX_PIECES && SIGNATURE.test(v)
-const estSignature = (v: unknown): v is string => estSignatureDe(v, 4)
+const estSignature = (v: unknown): v is string => typeof v === 'string' && v.length >= 4 && v.length <= MAX_PIECES && SIGNATURE.test(v)
 
 function signatures(v: unknown): string[] {
   return Array.isArray(v) ? [...new Set(v.filter(estSignature))].slice(-MEMOIRE_MAX) : []
@@ -202,15 +191,6 @@ function brouillon(v: unknown): Brouillon | null {
   return sain
 }
 
-function enMontage(v: unknown): EnMontage | null {
-  const o = objet(v)
-  if (!o || !estSignatureDe(o.code, 1)) return null
-  const { etape } = o
-  if (typeof etape !== 'number' || !Number.isInteger(etape) || etape < 0 || etape > o.code.length) return null
-  const absentes = Array.isArray(o.absentes) ? [...new Set(o.absentes.filter((i): i is number => typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < etape))] : []
-  return { code: o.code, nom: (typeof o.nom === 'string' && nomPropre(o.nom)) || 'Circuit', etape, absentes: absentes.sort((a, b) => a - b) }
-}
-
 /** Remet d'aplomb des données lues sur l'appareil : anciennes, incomplètes ou abîmées. */
 export function assainir(brut: unknown, maintenant: number = Date.now()): Donnees {
   const o = objet(brut)
@@ -226,6 +206,6 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
     dejaVus: signatures(o.dejaVus),
     recentes: familles(o.recentes),
-    enMontage: enMontage(o.enMontage),
+    montage: assainirAvancement(o.montage),
   }
 }

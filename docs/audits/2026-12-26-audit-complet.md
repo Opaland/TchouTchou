@@ -159,41 +159,45 @@ avec pont, 5 seulement entre 50 et 75 % de la caisse, 38 de 14 à 18 rails,
   le chemin « ouvrir → voir le train → monter » soit sans accroc.
 - **Lancer les 189 lots dans l'ordre** : la feuille de route est large ; les
   constats ci-dessus désignent une douzaine de lots qui passent devant
-  (91 et 71 faits ; puis 100, 114, 97/115, 102, 101, 96, 29/188, 68, 79).
+  (91, 71 et 101 faits par la PR 359 ; puis 100, 114, 97/115, 102, 96, 29/188, 68, 79).
 
 ## 5. Ce que la branche de cet audit livre
 
 Voir `CHANGELOG.md`, section « Non publié ». Chaque correction a son test,
 vu rouge sur la version d'avant.
 
+### Deux sessions sur le même lot
+
+Pendant cet audit, une autre session a livré de son côté le bouton retour, la
+reprise du montage et l'écran qui reste allumé (lots 91, 71 et 101, PR 359).
+Les deux mécaniques ne pouvaient pas vivre ensemble : celle de cette branche a
+été retirée, et le reste a été rebâti par-dessus l'autre. Cette branche ne
+livre donc plus que l'accueil, la fiche, la mise en page du guide, les idées
+par deux et la feuille imprimée.
+
 ### Relecture adverse de cette branche
 
-Avant de pousser, le diff a été relu par `relecteur-adverse` : rien de haut, six
-constats moyens, tous corrigés avec un test vu rouge sans le correctif.
+Avant de pousser, le diff a été relu par `relecteur-adverse` : rien de haut.
+Les constats moyens qui touchent ce que la branche garde ont été corrigés, avec
+un test vu rouge sans le correctif :
 
-- Après un rechargement, le bouton retour rouvrait le circuit fermé.
-- Le bandeau « Un montage attend » rouvrait à la pièce 1 quand la même forme
-  était gardée depuis un autre départ.
-- Il rouvrait aussi le guide d'un circuit qui ne se referme plus après un
-  changement de mesures.
 - La feuille imprimée repassait à deux pages avec une pièce de la maison dessinée.
 - Sur téléphone court (390 × 664, 360 × 640), « Je ne la trouve pas » sortait de
   l'écran ; sur ordinateur, « Pièce posée » s'étirait sur 1080 px.
 - Sur l'accueil, le son du train pouvait partir sans qu'on ait touché la scène,
   et continuer hors de vue.
 
-La suite complète des parcours a trouvé deux régressions de plus, corrigées :
-la classe du bandeau portait le nom d'un bouton de l'atelier (quatre parcours
-cassés), et l'accueil élargissait la page de 15 px à 320 px de large.
+La suite complète des parcours a trouvé une régression de plus, corrigée :
+l'accueil élargissait la page de 15 px à 320 px de large.
 
 Restent, classés bas :
 
 - À 320 × 568, le guide de montage demande encore de défiler pour atteindre
-  « Je ne la trouve pas ».
-- Un lien reçu, puis « avancer » après un retour, rouvre la fiche et non le guide.
+  « Je ne la trouve pas » (issue 339).
 - Au premier coffret ajouté, le bandeau « Annuler ce changement » s'insère
   au-dessus des coffrets : le navigateur compense le plus souvent, pas toujours
-  (29 px mesurés sur ordinateur). Ce comportement existait avant cette branche.
+  (29 px mesurés sur ordinateur). Ce comportement existait avant cette branche
+  (issue 341).
 
 ## 6. Ce qui n'a pas pu être vérifié
 

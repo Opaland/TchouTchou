@@ -32,16 +32,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   klaxonner, changer de locomotive, et un gros bouton fait « Monter dans la
   locomotive ». La caisse à remplir vient juste dessous. L'accueil s'efface
   dès qu'il y a des rails ou un circuit gardé.
-- **Le bouton retour du téléphone** referme le guide de montage, puis le
-  circuit, puis l'atelier, au lieu de quitter l'application. « Avancer » rouvre
-  ce qu'on vient de fermer.
-- **Le montage reprend où il en était.** Chaque pièce passée est retenue sur
-  l'appareil. Après « Quitter le montage », la fiche propose « Reprendre le
-  montage : pièce 10 sur 23 » (et « Recommencer au début »). Après un
-  rechargement ou une relance, un bandeau le propose aussi : « Un montage
-  attend : Le huit, pièce 10 sur 23 », même si le circuit n'avait pas été gardé.
-  Si les mesures des rails ont changé entre-temps et que le circuit ne se
-  referme plus, il ne se propose pas.
 - Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
   coup d'œil, au lieu d'un par écran.
 - Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,
@@ -55,6 +45,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans « Mes rails », **« Chercher des circuits » reste sous le pouce** dès
   qu'il y a des rails, au lieu d'attendre deux écrans plus bas. Les coffrets
   passent en premier ; « Compter avec des photos », payant, vient après et le dit.
+- **Le bouton « retour » du téléphone ne fait plus sortir de l'application.**
+  Il referme l'écran ouvert : le guide de montage ramène au circuit, le circuit
+  ramène aux idées, et de même pour l'atelier, « Ma pièce » et le comptage par
+  photos. Un circuit reçu par lien se referme aussi de cette façon.
+- **Le montage reprend où il en était.** Téléphone verrouillé, appui sur
+  « retour », page rechargée : le circuit propose « Reprendre le montage :
+  pièce 7 sur 23 », pièces introuvables comprises. « Recommencer au début »
+  repart de la première pièce. Un seul montage est retenu à la fois, le dernier.
+- **L'écran reste allumé pendant le montage**, sur les téléphones qui le
+  permettent : les mains sont sur les rails, pas sur l'écran. Pas encore essayé
+  sur un vrai téléphone.
 
 - **« On l’a monté ! »** : un gros bouton sur chaque circuit, et à la fin du
   guide de montage (même s'il manquait une pièce), pour dire qu'on l'a monté
@@ -495,8 +496,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   personas ont jugé toute l'application, captures et mesures à l'appui. Le
   rapport, ses constats classés et le cap proposé sont dans
   `docs/audits/2026-12-26-audit-complet.md`.
-- Parcours ajoutés : accueil, retour du téléphone et reprise du montage,
-  fiche et guide, idées par deux, impression. Chacun a été vu rouge sur la
+- Parcours ajoutés : accueil, fiche et guide, idées par deux, impression. Chacun a été vu rouge sur la
   version d'avant.
 
 - `docs/SONS.md` tient la liste des sons : titre, auteur, adresse, licence,
@@ -628,6 +628,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- L'avancement du guide de montage (le circuit, la pièce où l'on en est, les
+  pièces introuvables) est gardé sur l'appareil et relu avec prudence : un
+  avancement abîmé ou d'un autre circuit est ignoré.
+
 - Les règles du son : la vitesse de lecture du moteur et le rythme de la
   vapeur selon la vitesse du train, et le raccord d'une boucle (la fin fondue
   dans le début, pour qu'on n'entende pas la reprise).
@@ -685,14 +689,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
-- L'écran du moment (onglet, circuit ouvert, guide, atelier) se décrit et se
-  compare, pour que l'historique du navigateur le suive : ouvrir empile,
-  refermer recule, changer d'onglet remplace.
-- « Ce qui empêche de monter un circuit » (boucle ouverte, croisement, pont
-  trop bas, pilier gênant) se demande d'un seul endroit : la fiche, le guide et
-  le bandeau de reprise donnent la même réponse.
-- Le montage en cours (circuit, pièce atteinte, pièces introuvables) fait
-  partie des données gardées, et se relit sans risque s'il est abîmé.
 
 - Chaque train connaît **sa vitesse la plus grande**, en kilomètres à l'heure,
   pour un futur compteur de vitesse : 100 pour le tram-train, 160 pour le

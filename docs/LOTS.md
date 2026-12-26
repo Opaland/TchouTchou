@@ -176,7 +176,7 @@ Les lots 194 et 195 (section 22) sont venus ensuite, à la demande.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 101 | L'écran reste allumé pendant tout le montage | 36 | ⬜ |
+| 101 | L'écran reste allumé pendant tout le montage | 36 | ✅ |
 | 102 | « Je ne l'ai pas » : l'application propose l'échange exact avec ce qui reste dans la caisse | 37 | ⬜ |
 | 103 | Des étiquettes en images à imprimer et à coller sur les bacs de rails | 52 | ⬜ |
 | 104 | Quatre portiques numérotés à imprimer, à plier et à poser sur le vrai circuit | 53 | ⬜ |

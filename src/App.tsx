@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMagasin, type Onglet } from './etat/magasin'
+import { accorder } from './etat/retour'
 import { Atelier } from './vues/Atelier'
 import { Icone, type NomIcone } from './vues/Icone'
 import { Favoris } from './vues/Favoris'
@@ -7,7 +8,6 @@ import { FicheCircuit } from './vues/FicheCircuit'
 import { Idees } from './vues/Idees'
 import { Inventaire } from './vues/Inventaire'
 import { Reglages } from './vues/Reglages'
-import { Reprise } from './vues/Reprise'
 
 const ONGLETS: Array<{ id: Onglet; nom: string; couleur: string; icone: NomIcone }> = [
   { id: 'rails', nom: 'Mes rails', couleur: '#d63a2f', icone: 'caisse' },
@@ -17,15 +17,17 @@ const ONGLETS: Array<{ id: Onglet; nom: string; couleur: string; icone: NomIcone
 ]
 
 export function App() {
-  const { onglet, ouvert, atelier, montage, aller } = useMagasin()
+  const { onglet, ouvert, atelier, aller } = useMagasin()
   // Atelier ou circuit ouvert : un écran de travail, où le menu se range.
   const range = atelier || ouvert !== null
+  // Le bouton « retour » du téléphone : l'historique repart d'accord avec ce qui est ouvert.
+  useEffect(accorder, [])
   // Chaque écran s'ouvre par le haut, même si l'on vient du bas d'une liste.
   useEffect(() => {
     window.scrollTo(0, 0)
     const ecran = atelier ? 'L’atelier' : ouvert ? ouvert.nom : ONGLETS.find((o) => o.id === onglet)?.nom
     document.title = ecran ? `${ecran} · TchouTchou` : 'TchouTchou'
-  }, [onglet, ouvert, atelier, montage])
+  }, [onglet, ouvert, atelier])
   // La hauteur du menu, qui grandit avec la taille du texte : ce qui se colle au-dessus de lui la suit.
   const menu = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -57,7 +59,6 @@ export function App() {
             Ce lien de circuit est abîmé : il n’a pas pu être ouvert. Demandez qu’on vous le renvoie.
           </p>
         )}
-        {!range && <Reprise />}
         {atelier ? (
           <Atelier />
         ) : ouvert ? (

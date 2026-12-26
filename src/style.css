@@ -650,10 +650,6 @@ main:has(.atelier) { padding-bottom: 0; }
 .barre-suite { position: sticky; bottom: var(--menu, 5.6rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: var(--page); border-top: 2px solid #d5e4da; }
 @media (max-height: 34rem) { .barre-suite { position: static; border-top: 0; } }
 @media print { .accueil, .barre-suite { display: none; } }
-/* Le montage qui attend : un bandeau en tête des onglets. */
-.bandeau-reprise { max-width: 44rem; margin: 1rem auto 0; width: calc(100% - 2rem); border: 2px solid var(--bois-fonce); background: #fbf3e2; }
-.bandeau-reprise .actions { margin-top: 0.4rem; }
-@media print { .bandeau-reprise { display: none; } }
 
 /* Fiche d'un circuit : la scène laisse la place de son en-tête, pour que vitesses et klaxon tiennent dans l'écran. */
 @media (min-height: 40rem) and (max-width: 36rem) { .fiche:not(.montage) .tapis:has(.scene) { height: clamp(16rem, calc(100dvh - 18rem), 38rem); min-height: 16rem; } }
@@ -716,7 +712,7 @@ main:has(.atelier) { padding-bottom: 0; }
   /* Et s'il faut en plus dire ce qui manque dans la caisse, ils se serrent encore. */
   .fiche:has(.pose):has(.alerte) .tapis { height: 5.5cm; }
   .fiche:has(.alerte) .pose .plan-piece { max-height: 4.5cm !important; }
-  .reste, .bandeau-reprise { display: none; }
+  .reste { display: none; }
   .fiche .liste-pieces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pied-impression { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1pt solid #9fb8ab; break-inside: avoid; }
   .pied-impression .qr { width: 2.6cm; height: 2.6cm; flex: none; }

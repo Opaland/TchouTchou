@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { emprise, type Circuit } from '../domaine/circuit'
-import { consigne } from '../domaine/montage'
-import { encoder } from '../domaine/partage'
+import { consigne, reprise } from '../domaine/montage'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
+import { useRetour } from '../etat/retour'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
@@ -15,22 +15,20 @@ const DELAI_DOUBLE_APPUI = 450
 
 /** Guide pas à pas : une pièce à la fois, et on note celles qu'on ne trouve pas. */
 export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => void }) {
-  const { cotes, marquage, marquerMonte, noterMontage, inventaire } = useMagasin()
+  const { cotes, marquage, marquerMonte, noterMontage, oublierMontage, inventaire } = useMagasin()
+  // Qui a reçu le circuit par lien n'a pas de caisse à corriger.
+  const caisseConnue = Object.keys(inventaire).length > 0
+  // Le bouton « retour » du téléphone quitte le guide ; où l'on en est reste gardé.
+  useRetour(true, fermer)
   const fete = marquage?.id === circuit.id && marquage.sens === 'monte' ? marquage : null
   const vientDEtreMarque = Boolean(fete) && !fete?.annule
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
-  const total = circuit.elements.length
-  // Un montage commencé reprend où il en était : après une pause, un rechargement, ou le bouton retour.
-  const [depart] = useState(() => {
-    const garde = useMagasin.getState().enMontage
-    return garde && garde.code === encoder(circuit) && garde.etape < total ? garde : null
-  })
-  const [etape, setEtape] = useState(depart?.etape ?? 0)
-  const [absentes, setAbsentes] = useState<number[]>(depart?.absentes ?? [])
-  // Chaque pièce passée est retenue sur l'appareil ; rien tant qu'aucune n'est posée.
-  useEffect(() => {
-    if (etape > 0 || depart) noterMontage(circuit, etape, absentes)
-  }, [circuit, etape, absentes, depart, noterMontage])
+  // Le guide laissé en route (téléphone verrouillé, « retour », page rechargée) reprend à sa pièce.
+  const [repris] = useState(() => reprise(useMagasin.getState().montage, circuit))
+  const [etape, setEtape] = useState(repris?.etape ?? 0)
+  const [absentes, setAbsentes] = useState<number[]>(repris?.absentes ?? [])
+  // Dit une fois, tant qu'on n'a pas bougé : « on reprend à la pièce 7 ».
+  const [annonceReprise, setAnnonceReprise] = useState(Boolean(repris))
   const grand = useMemo(() => {
     const e = emprise(circuit, cat, cotes.largeur)
     return Math.max(e.largeur, e.profondeur) > 1000
@@ -44,14 +42,33 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
    */
   const dernierMarquage = useRef(Number.NEGATIVE_INFINITY)
   const vientDeDefiler = (instant: number) => instant - dernierMarquage.current < DELAI_DOUBLE_APPUI
+  const total = circuit.elements.length
   const fini = etape >= total
-  // Un guide mené au bout n'est plus « en cours » : la prochaine fois, on repart de la première pièce.
-  const quitter = () => {
-    if (fini) noterMontage(circuit, null)
-    fermer()
-  }
-  // Qui a reçu le circuit par lien n'a pas de caisse à corriger.
-  const caisseConnue = Object.keys(inventaire).length > 0
+  // L'écran reste allumé pendant le montage : les mains sont sur les rails, pas sur le téléphone.
+  useEffect(() => {
+    let parti = false
+    let verrou: WakeLockSentinel | undefined
+    const prendre = async () => {
+      try {
+        const v = await navigator.wakeLock?.request('screen')
+        if (parti) void v?.release()
+        else verrou = v
+      } catch {
+        // Refusé (batterie faible, navigateur ancien) : le guide marche quand même.
+      }
+    }
+    // Le verrou tombe quand la page passe à l'arrière-plan : on le reprend au retour.
+    const auRetour = () => {
+      if (document.visibilityState === 'visible') void prendre()
+    }
+    void prendre()
+    document.addEventListener('visibilitychange', auRetour)
+    return () => {
+      parti = true
+      document.removeEventListener('visibilitychange', auRetour)
+      void verrou?.release()
+    }
+  }, [])
   const piece = circuit.elements[etape]
 
   const manque = useMemo(() => {
@@ -66,8 +83,11 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
   const avancer = (trouvee: boolean, instant: number) => {
     if (instant - dernierAppui.current < DELAI_DOUBLE_APPUI) return
     dernierAppui.current = instant
-    if (!trouvee) setAbsentes((a) => [...a, etape])
-    setEtape((e) => e + 1)
+    const suivantes = trouvee ? absentes : [...absentes, etape]
+    setAbsentes(suivantes)
+    setEtape(etape + 1)
+    setAnnonceReprise(false)
+    noterMontage(circuit, etape + 1, suivantes)
   }
   // Au bout du guide, la fête prend la place du bilan. La page défile alors juste ce qu'il
   // faut pour montrer la sortie et la fête (la fête d'abord si l'écran est petit) : si tout
@@ -86,13 +106,23 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
       : undefined
 
   const reculer = () => {
-    setAbsentes((a) => a.filter((i) => i !== etape - 1))
-    setEtape((e) => Math.max(0, e - 1))
+    const avant = Math.max(0, etape - 1)
+    const restantes = absentes.filter((i) => i !== etape - 1)
+    setAbsentes(restantes)
+    setEtape(avant)
+    setAnnonceReprise(false)
+    noterMontage(circuit, avant, restantes)
+  }
+  const recommencer = () => {
+    setAbsentes([])
+    setEtape(0)
+    setAnnonceReprise(false)
+    oublierMontage()
   }
 
   return (
     <section className="page fiche montage">
-      <button type="button" className="retour" onClick={quitter}>
+      <button type="button" className="retour" onClick={fermer}>
         <Icone nom="retour" />
         Quitter le montage
       </button>
@@ -171,6 +201,14 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
           </div>
         </div>
       )}
+      {annonceReprise && !fini && (
+        <div className="reprise" role="status">
+          <p className="note">{typo(`On reprend où tu t’étais arrêté : pièce ${etape + 1}.`)}</p>
+          <button type="button" className="bouton discret" onClick={recommencer}>
+            Recommencer au début
+          </button>
+        </div>
+      )}
 
       <div className={fini ? 'actions fin' : 'actions'}>
         {fini ? (
@@ -196,7 +234,7 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
               ref={sortie}
               className={vientDEtreMarque ? 'bouton principal' : 'bouton discret'}
               onClick={(e) => {
-                if (!vientDeDefiler(e.timeStamp)) quitter()
+                if (!vientDeDefiler(e.timeStamp)) fermer()
               }}
             >
               <Icone nom="retour" />
