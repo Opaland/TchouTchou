@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { echantillonner, type Circuit, type Element } from '../../src/domaine/circuit'
 import {
-  ajouterMeuble, assainirPiece, MEUBLES_MAX, phrasePose, placer, poser, redimensionner, reglerMeuble, retirerMeuble,
-  type Meuble, type Piece, type PoseCircuit,
+  ajouterMeuble, assainirPiece, encombrement, lireCm, MEUBLES_MAX, nomMeuble, phrasePose, placer, poser, recouvreUnAutre, redimensionner,
+  reglerMeuble, retirerMeuble, tournerMeuble, type Meuble, type Piece, type PoseCircuit,
 } from '../../src/domaine/piece'
 import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets } from '../../src/domaine/pieces'
 import { assainir } from '../../src/domaine/sauvegarde'
@@ -14,6 +14,8 @@ const G: Element = { piece: 'courbe-grande', sens: 1 }
 const D: Element = { piece: 'courbe-grande', sens: -1 }
 const L: Element = { piece: 'droite-longue' }
 const circuit = (elements: Element[]): Circuit => ({ id: 't', nom: 't', elements })
+/** Cercle de 404 mm, voie comprise. */
+const cercle = circuit([G, G, G, G, G, G, G, G])
 /** Ovale de 836 × 404 mm, voie comprise. */
 const ovale = circuit([G, G, G, G, L, L, G, G, G, G, L, L])
 /** Un « L » : sa boîte englobante a un coin vide. */
@@ -125,14 +127,98 @@ describe('placement dans la pièce', () => {
     expect(placer(ovale, cat, p, 40)).toEqual(pose)
     expect(voieLibre(ovale, p, pose!)).toBe(true)
   })
-  it('reste rapide dans le pire cas : grande pièce encombrée où rien ne tient', () => {
-    const meubles = []
-    for (let i = 0; i < 12; i++) meubles.push({ x: 200 + (i % 4) * 700, y: 200 + Math.floor(i / 4) * 700, largeur: 400, profondeur: 400 })
-    const p = piece(3000, 2300, meubles)
-    const debut = performance.now()
-    for (let i = 0; i < 20; i++) expect(placer(ovale, cat, p, 40)).toBeNull()
-    expect((performance.now() - debut) / 20).toBeLessThan(40)
+  it('trouve le passage entre deux meubles d’une grande pièce, là où la grille seule sautait par-dessus', () => {
+    // Une fenêtre de 90 cm entre deux meubles, dans une pièce de 10 m : le pas de la grille y dépasse 20 cm.
+    const couloir = piece(10000, 500, [{ x: 0, y: 0, largeur: 1000, profondeur: 500 }, { x: 1900, y: 0, largeur: 8100, profondeur: 500 }])
+    const pose = placer(ovale, cat, couloir, 40)
+    expect(pose).not.toBeNull()
+    expect(voieLibre(ovale, couloir, pose!)).toBe(true)
+    // Une fente de 50 cm pour un cercle de 40, dans une pièce de 4 m.
+    const fente = piece(4000, 430, [{ x: 0, y: 0, largeur: 1703, profondeur: 430 }, { x: 2207, y: 0, largeur: 1793, profondeur: 430 }])
+    const dansLaFente = placer(cercle, cat, fente, 40)
+    expect(dansLaFente).not.toBeNull()
+    expect(voieLibre(cercle, fente, dansLaFente!)).toBe(true)
+    // Partout où la fenêtre est assez large, on la trouve.
+    for (let x = 500; x <= 8500; x += 100) {
+      const p = piece(10000, 500, [{ x: 0, y: 0, largeur: x, profondeur: 500 }, { x: x + 900, y: 0, largeur: 10000 - x - 900, profondeur: 500 }])
+      const trouvee = placer(ovale, cat, p, 40)
+      expect(trouvee, `fenêtre à ${x}`).not.toBeNull()
+      expect(voieLibre(ovale, p, trouvee!), `fenêtre à ${x}`).toBe(true)
+    }
   })
+  it('essaie la grille tous les 5 cm : un cercle n’a qu’une place, autour d’un pouf décentré', () => {
+    // Pièce de 704 × 404 : le cercle de 404 a 30 cm de jeu en largeur. Le pouf de 20 cm ne lui laisse que 2 mm.
+    const p = piece(704, 404, [{ x: 152, y: 102, largeur: 200, profondeur: 200 }])
+    const pose = placer(cercle, cat, p, 40)
+    expect(pose).toEqual({ x: 252, y: 384, rotation: 0 })
+    expect(voieLibre(cercle, p, pose!)).toBe(true)
+  })
+  it('tient au millimètre près, et préfère le quart de tour au biais', () => {
+    expect(placer(ovale, cat, piece(836, 404.001), 40)).toMatchObject({ rotation: 0 })
+    expect(placer(ovale, cat, piece(404.001, 836), 40)).toMatchObject({ rotation: 90 })
+    expect(placer(ovale, cat, piece(835.9, 404.001), 40)).toBeNull()
+    expect(placer(ovale, cat, piece(831, 409), 40)).toBeNull()
+    // 720 × 900 : l'ovale tient tourné d'un quart de tour comme en biais.
+    expect(placer(ovale, cat, piece(720, 900), 40)?.rotation).toBe(90)
+  })
+  it('ignore un meuble sans épaisseur ou aux mesures abîmées, même en travers de la voie', () => {
+    const vide = placer(ovale, cat, piece(900, 500), 40)
+    expect(placer(ovale, cat, piece(900, 500, [{ x: 300, y: 68, largeur: 300, profondeur: 0 }]), 40)).toEqual(vide)
+    expect(placer(ovale, cat, piece(900, 500, [{ x: 300, y: 68, largeur: 300, profondeur: 1 }]), 40)).not.toEqual(vide)
+    expect(placer(ovale, cat, piece(900, 500, [{ x: 300, y: 100, largeur: 300, profondeur: Number.NaN }]), 40)).toEqual(vide)
+    expect(placer(ovale, cat, piece(900, 500, [{ x: 300, y: Number.NaN, largeur: 300, profondeur: 300 }]), 40)).toEqual(vide)
+    expect(placer(ovale, cat, piece(900, 500, [{ x: 300, y: 100, largeur: Infinity, profondeur: 300 }]), 40)).toEqual(vide)
+  })
+  it('pose le circuit à la place libre la plus proche du centre', () => {
+    // Le meuble du milieu est trop haut pour passer dans la boucle : le circuit se décale juste ce qu'il faut.
+    const p = piece(2000, 1500, [{ x: 800, y: 500, largeur: 400, profondeur: 500 }])
+    const pose = placer(ovale, cat, p, 40)!
+    expect(pose.rotation).toBe(0)
+    expect(pose.x).toBeCloseTo(1216, 6)
+    expect(pose.y).toBeCloseTo(384 + 1096 / 22, 6)
+    expect(voieLibre(ovale, p, pose)).toBe(true)
+  })
+  it('ne laisse jamais la voie mordre sur un meuble, où qu’il soit', () => {
+    // Un petit meuble promené partout dans la pièce : chaque pose rendue est revérifiée point par point.
+    let poses = 0
+    for (let x = 0; x <= 800; x += 37) {
+      for (let y = 0; y <= 400; y += 29) {
+        const p = piece(900, 520, [{ x, y, largeur: 100, profondeur: 100 }])
+        const pose = placer(ovale, cat, p, 40)
+        if (!pose) continue
+        poses++
+        expect(voieLibre(ovale, p, pose), `meuble en ${x}, ${y}`).toBe(true)
+      }
+    }
+    expect(poses).toBeGreaterThan(50)
+  })
+  it('donne la place prise une fois tourné', () => {
+    expect(encombrement(ovale, cat, 0, 40).largeur).toBeCloseTo(836, 6)
+    expect(encombrement(ovale, cat, 90, 40).largeur).toBeCloseTo(404, 6)
+    expect(encombrement(ovale, cat, 90, 40).profondeur).toBeCloseTo(836, 6)
+    expect(encombrement(ovale, cat, 45, 40).largeur).toBeCloseTo(709.47, 1)
+    expect(encombrement(ovale, cat, 0, 60).profondeur).toBeCloseTo(424, 6)
+  })
+})
+
+describe('temps de calcul', () => {
+  it('douze meubles ne multiplient pas le temps de recherche', () => {
+    // Le pire cas relevé à l'audit : 12 meubles en damier, des couloirs de 30 cm, presque rien ne tient.
+    const inv = inventaireDepuisCoffrets({ 'lillabo-50': 1 })
+    const damier = piece(4000, 3000, Array.from({ length: 12 }, (_, i) => ({ x: 30 + (i % 4) * 1000, y: 30 + Math.floor(i / 4) * 1000, largeur: 700, profondeur: 700 })))
+    const reglages = { graine: 1, essais: 2500, nombre: 6, largeur: 40 }
+    const duree = (p?: Piece) => {
+      let meilleure = Infinity
+      for (let i = 0; i < 3; i++) {
+        const debut = performance.now()
+        expect(proposer(inv, cat, { ...reglages, piece: p }).length).toBeGreaterThan(0)
+        meilleure = Math.min(meilleure, performance.now() - debut)
+      }
+      return meilleure
+    }
+    // Mesuré : 5 fois le temps sans pièce (13 fois avant la correction). La même machine sert d'étalon.
+    expect(duree(damier) / duree()).toBeLessThan(9)
+  }, 60_000)
 })
 
 describe('phrase de pose', () => {
@@ -142,6 +228,11 @@ describe('phrase de pose', () => {
     expect(phrasePose(270)).toContain('quart de tour')
     expect(phrasePose(180)).toContain('demi-tour')
     expect(phrasePose(45)).toContain('biais')
+  })
+  it('lit un angle hors de 0 à 360', () => {
+    expect(phrasePose(-90)).toContain('quart de tour')
+    expect(phrasePose(450)).toContain('quart de tour')
+    expect(phrasePose(360)).toBeNull()
   })
 })
 
@@ -176,6 +267,53 @@ describe('meubles', () => {
     expect(grand.profondeur).toBeGreaterThanOrEqual(100)
     expect(reglerMeuble(p, id, { x: Number.NaN }).meubles[0]).toEqual(p.meubles[0])
   })
+  it('ajoute le second meuble à côté du premier, pas dessus', () => {
+    const p = ajouterMeuble(ajouterMeuble(piece(3000, 3000), 'autre'), 'autre')
+    expect(p.meubles.map((m) => [m.x, m.y])).toEqual([[1250, 1250], [0, 0]])
+    expect(recouvreUnAutre(p, 'm1')).toBe(false)
+    expect(recouvreUnAutre(p, 'm2')).toBe(false)
+    // Sans place libre, il se pose au milieu et on sait qu'il recouvre.
+    const plein = ajouterMeuble(ajouterMeuble(piece(600, 600), 'autre'), 'autre')
+    expect(recouvreUnAutre(plein, 'm2')).toBe(true)
+    expect(recouvreUnAutre(plein, 'm1')).toBe(true)
+    expect(recouvreUnAutre(plein, 'absent')).toBe(false)
+  })
+  it('pose un meuble au centimètre, au milieu de la pièce', () => {
+    expect(ajouterMeuble(piece(1234, 1777), 'autre').meubles[0]).toMatchObject({ x: 370, y: 640 })
+  })
+  it('ne règle que le meuble visé', () => {
+    const p = ajouterMeuble(ajouterMeuble(piece(3000, 3000), 'autre'), 'table')
+    const q = reglerMeuble(p, 'm1', { x: 100, y: 2000 })
+    expect(q.meubles[0]).toMatchObject({ x: 100, y: 2000 })
+    expect(q.meubles[1]).toEqual(p.meubles[1])
+  })
+  it('tourne un meuble sans le raboter, et le rend tel quel au second quart de tour', () => {
+    const p = reglerMeuble(ajouterMeuble(piece(3000, 3000), 'canape'), 'm1', { x: 500, y: 1000 })
+    const un = tournerMeuble(p, 'm1')!
+    expect(un.meubles[0]).toMatchObject({ largeur: 900, profondeur: 2000, x: 1050, y: 450 })
+    expect(tournerMeuble(un, 'm1')!.meubles[0]).toEqual(p.meubles[0])
+    // Tourné, il ne tiendrait pas : on refuse au lieu de le rétrécir.
+    const etroit = reglerMeuble(ajouterMeuble(piece(3000, 1500), 'canape'), 'm1', { x: 500, y: 300 })
+    expect(tournerMeuble(etroit, 'm1')).toBeNull()
+    expect(tournerMeuble(etroit, 'absent')).toBeNull()
+    // Contre un mur, il se décale mais garde sa taille.
+    const auMur = tournerMeuble(reglerMeuble(p, 'm1', { x: 0, y: 0 }), 'm1')!.meubles[0]!
+    expect(auMur).toMatchObject({ largeur: 900, profondeur: 2000, y: 0 })
+    expect(auMur.x).toBeGreaterThanOrEqual(0)
+  })
+  it('nomme chaque meuble : un numéro quand il y en a plusieurs du même genre', () => {
+    const p = ajouterMeuble(ajouterMeuble(ajouterMeuble(piece(3000, 3000), 'autre'), 'table'), 'autre')
+    expect(p.meubles.map((m) => nomMeuble(p, m))).toEqual(['Autre 1', 'Table', 'Autre 2'])
+  })
+  it('lit une mesure tapée en centimètres, et rien d’autre', () => {
+    expect(lireCm('120')).toBe(1200)
+    expect(lireCm(' 120,5 ')).toBe(1205)
+    expect(lireCm('120.5')).toBe(1205)
+    expect(lireCm('12,')).toBe(120)
+    for (const texte of ['', ' ', 'abc', '1e2', '0x40', '1 200', '300 cm', '3 m', '-5', '+5', ',5', '1,2,3', 'Infinity']) {
+      expect(lireCm(texte), texte).toBeNull()
+    }
+  })
   it('retire un meuble', () => {
     const p = ajouterMeuble(ajouterMeuble(vide, 'lit'), 'table')
     expect(retirerMeuble(p, p.meubles[0]!.id).meubles.map((m) => m.genre)).toEqual(['table'])
@@ -187,6 +325,8 @@ describe('meubles', () => {
     const m = petit.meubles[0]!
     expect(m.x + m.largeur).toBeLessThanOrEqual(1000)
     expect(m.y + m.profondeur).toBeLessThanOrEqual(800)
+    // Plus petite que le meuble : il prend toute la pièce, sans en sortir ni passer sous 10 cm.
+    expect(redimensionner(p, 300, 300).meubles[0]).toMatchObject({ x: 0, y: 0, largeur: 300, profondeur: 300 })
   })
 })
 
@@ -206,6 +346,29 @@ describe('pièce enregistrée', () => {
       expect(assainirPiece(brut), JSON.stringify(brut)).toBeNull()
     }
     expect(assainir({ piece: 'salon' }).piece).toBeNull()
+  })
+  it('accepte une pièce de 30 cm à 20 m, bornes comprises', () => {
+    const cote = (n: number) => assainirPiece({ largeur: n, profondeur: 2000, meubles: [] })
+    expect(cote(299)).toBeNull()
+    expect(cote(300)?.largeur).toBe(300)
+    expect(cote(20000)?.largeur).toBe(20000)
+    expect(cote(20001)).toBeNull()
+    expect(assainirPiece({ largeur: 2000, profondeur: 299 })).toBeNull()
+    expect(assainirPiece({ largeur: 2000, profondeur: 20001 })).toBeNull()
+    expect(assainirPiece([3000, 4000])).toBeNull()
+    expect(assainirPiece(Object.assign([], { largeur: 3000, profondeur: 4000 }))).toBeNull()
+  })
+  it('écarte un meuble dont une mesure n’est pas un nombre, et redonne un identifiant à ceux qui n’en ont pas de bon', () => {
+    const sain = { x: 0, y: 0, largeur: 500, profondeur: 500 }
+    const p = assainirPiece({
+      largeur: 3000,
+      profondeur: 3000,
+      meubles: [
+        { ...sain, y: 'a' }, { ...sain, largeur: null }, { ...sain, profondeur: Infinity }, { ...sain, x: Number.NaN }, 'un tapis', 12,
+        { ...sain, id: 'x'.repeat(50) }, { ...sain, id: '' }, { ...sain, id: 7 }, { ...sain, id: 'salon' },
+      ],
+    })!
+    expect(p.meubles.map((m) => m.id)).toEqual(['m1', 'm2', 'm3', 'salon'])
   })
   it('garde les meubles sains, borne les autres et en limite le nombre', () => {
     const p = assainirPiece({

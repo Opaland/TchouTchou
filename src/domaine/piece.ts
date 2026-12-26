@@ -53,6 +53,15 @@ export function dimensionValide(n: unknown): n is number {
   return fini(n) && n >= PIECE_MIN && n <= PIECE_MAX
 }
 
+/**
+ * Texte tapé en centimètres → millimètres, ou `null` si ce n'est pas (encore) une mesure.
+ * Des chiffres, puis au besoin une virgule ou un point et des chiffres : ni « 1e3 » ni « 0x40 ».
+ */
+export function lireCm(texte: string): number | null {
+  const t = texte.trim()
+  return /^\d+([.,]\d*)?$/.test(t) ? Math.round(Number(t.replace(',', '.')) * 10) : null
+}
+
 /** Ramène un meuble à une taille possible et à l'intérieur des murs. */
 function contenir(m: Meuble, largeurPiece: number, profondeurPiece: number): Meuble {
   const largeur = borner(m.largeur, MEUBLE_MIN, largeurPiece)
@@ -127,6 +136,30 @@ export function reglerMeuble(piece: Piece, id: string, reglage: ReglageMeuble): 
   return { ...piece, meubles: piece.meubles.map((m) => (m.id === id ? contenir({ ...m, ...reglage }, piece.largeur, piece.profondeur) : m)) }
 }
 
+/**
+ * Tourne un meuble d'un quart de tour autour de son centre, sans changer sa taille.
+ * `null` quand, tourné, il ne tient plus entre les murs : on ne le rabote pas.
+ */
+export function tournerMeuble(piece: Piece, id: string): Piece | null {
+  const m = piece.meubles.find((x) => x.id === id)
+  if (!m || m.profondeur > piece.largeur || m.largeur > piece.profondeur) return null
+  const tourne = { ...m, largeur: m.profondeur, profondeur: m.largeur, x: m.x + (m.largeur - m.profondeur) / 2, y: m.y + (m.profondeur - m.largeur) / 2 }
+  return { ...piece, meubles: piece.meubles.map((x) => (x.id === id ? contenir(tourne, piece.largeur, piece.profondeur) : x)) }
+}
+
+/** Vrai si ce meuble en recouvre un autre, même en partie. */
+export function recouvreUnAutre(piece: Piece, id: string): boolean {
+  const m = piece.meubles.find((x) => x.id === id)
+  return m !== undefined && piece.meubles.some((x) => x.id !== id && chevauche(x, m))
+}
+
+/** « Table », ou « Table 2 » quand la pièce en compte plusieurs : chaque meuble a un nom à lui. */
+export function nomMeuble(piece: Piece, meuble: Meuble): string {
+  const memes = piece.meubles.filter((m) => m.genre === meuble.genre)
+  const rang = memes.findIndex((m) => m.id === meuble.id)
+  return memes.length > 1 && rang >= 0 ? `${NOMS_MEUBLE[meuble.genre]} ${rang + 1}` : NOMS_MEUBLE[meuble.genre]
+}
+
 export function retirerMeuble(piece: Piece, id: string): Piece {
   return { ...piece, meubles: piece.meubles.filter((m) => m.id !== id) }
 }
@@ -155,6 +188,21 @@ export function poser(point: { x: number; y: number }, pose: PoseCircuit): { x: 
   return { x: pose.x + point.x * cos + point.y * sin, y: pose.y + point.x * sin - point.y * cos }
 }
 
+/** La place que prend le circuit une fois tourné de `rotation` degrés, voie comprise. */
+export function encombrement(circuit: Circuit, cat: Catalogue, rotation: number, largeurVoie: number): { largeur: number; profondeur: number } {
+  const pts = echantillonner(circuit, cat, PAS_VOIE)
+  if (pts.length === 0) return { largeur: 0, profondeur: 0 }
+  let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity
+  for (const p of pts) {
+    const { x, y } = poser(p, { x: 0, y: 0, rotation })
+    if (x < minU) minU = x
+    if (x > maxU) maxU = x
+    if (y < minV) minV = y
+    if (y > maxV) maxV = y
+  }
+  return { largeur: maxU - minU + largeurVoie, profondeur: maxV - minV + largeurVoie }
+}
+
 /** D'abord tel quel, puis les quarts de tour, enfin en biais. */
 const ROTATIONS = [0, 90, 180, 270, 45, 135, 225, 315]
 /** Même pas que `emprise` : à 0° et sans meuble, « tenir » veut dire la même chose qu'avant. */
@@ -162,6 +210,27 @@ const PAS_VOIE = 30
 const PAS_GRILLE = 50
 const CASES_MAX = 40
 const EPSILON = 1e-6
+/** Jeu laissé entre la voie et le meuble contre lequel on la colle : de quoi absorber les arrondis. */
+const JEU_COLLE = 1e-6
+
+/** Positions triées sur un axe : la grille régulière (ou la seule position centrée), puis celles de `collees` qui tiennent entre les murs. */
+function positions(origine: number, jeu: number, cases: number, milieu: number, collees: number[]): { coord: number[]; grille: Uint8Array } {
+  if (cases === 0) return { coord: [origine + milieu], grille: new Uint8Array([1]) }
+  const pas = jeu / cases
+  const toutes: Array<[number, 0 | 1]> = []
+  for (let k = 0; k <= cases; k++) toutes.push([origine + k * pas, 1])
+  for (const c of collees) if (c >= origine && c <= origine + jeu) toutes.push([c, 0])
+  // À position égale, celle de la grille passe devant.
+  toutes.sort((a, b) => a[0] - b[0] || b[1] - a[1])
+  const coord: number[] = []
+  const grille: number[] = []
+  for (const [c, g] of toutes) {
+    if (coord.length > 0 && coord[coord.length - 1] === c) continue
+    coord.push(c)
+    grille.push(g)
+  }
+  return { coord, grille: Uint8Array.from(grille) }
+}
 
 interface Obstacle {
   x0: number
@@ -174,7 +243,8 @@ interface Obstacle {
  * Cherche où poser le circuit dans la pièce sans toucher un mur ni un meuble.
  * On teste la voie elle-même (points de l'axe et demi-largeur), pas seulement
  * sa boîte englobante : un circuit peut contourner un meuble.
- * Déterministe : préfère ne pas tourner, puis rester près du centre.
+ * Déterministe : préfère ne pas tourner, puis rester près du centre, puis une
+ * position de la grille à une position collée à un meuble.
  */
 export function placer(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVoie: number): PoseCircuit | null {
   if (circuit.elements.length === 0) return null
@@ -248,44 +318,71 @@ export function placer(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVo
     const nx = Math.min(CASES_MAX, Math.ceil(Math.max(0, jeuX) / PAS_GRILLE))
     const ny = Math.min(CASES_MAX, Math.ceil(Math.max(0, jeuY) / PAS_GRILLE))
     if (nx === 0 && ny === 0) continue
-    // Pour chaque point de la voie et chaque meuble, on raye d'un coup toutes les positions de la
-    // grille qui les feraient se toucher (coins comptés carrés : on écarte un peu trop, jamais trop peu).
-    const pasX = nx === 0 ? 1 : jeuX / nx
-    const pasY = ny === 0 ? 1 : jeuY / ny
-    const colonnes = nx + 1
-    const raye = new Uint8Array(colonnes * (ny + 1))
-    const indices = (bas: number, haut: number, origine: number, pas: number, dernier: number, fixe: number): [number, number] => {
-      // Positions p = origine + k·pas (ou la seule position `fixe`) strictement entre bas et haut.
-      if (dernier === 0) return fixe > bas && fixe < haut ? [0, 0] : [1, 0]
-      return [Math.max(0, Math.floor((bas - origine) / pas) + 1), Math.min(dernier, Math.ceil((haut - origine) / pas) - 1)]
-    }
+    // Positions essayées sur chaque axe : la grille, plus les positions où le circuit vient juste
+    // contre un meuble. Sans elles, dans une grande pièce, le pas de la grille saute par-dessus un
+    // passage où le circuit tient pourtant.
+    const xs = positions(x0, jeuX, nx, mx, obstacles.flatMap((o) => [o.x1 + garde + JEU_COLLE - minU, o.x0 - garde - JEU_COLLE - maxU]))
+    const ys = positions(y0, jeuY, ny, my, obstacles.flatMap((o) => [o.y1 + garde + JEU_COLLE - minV, o.y0 - garde - JEU_COLLE - maxV]))
+    const cx = xs.coord.length
+    const cy = ys.coord.length
+    // Pour chaque point de la voie et chaque meuble, on raye d'un coup toutes les positions qui les
+    // feraient se toucher (coins comptés carrés : on écarte un peu trop, jamais trop peu). Chaque
+    // rectangle rayé ne coûte que quatre cases : on fait la somme une seule fois à la fin.
+    const large = cx + 1
+    const raye = new Int32Array(large * (cy + 1))
+    const X = xs.coord
+    const Y = ys.coord
     for (const o of obstacles) {
+      // D'un point de la voie au suivant, les bornes bougent peu : on les suit pas à pas au lieu de les rechercher.
+      let i0 = 0, i1 = -1, j0 = 0, j1 = -1
       for (let i = 0; i < n; i++) {
-        const [i0, i1] = indices(o.x0 - garde - us[i]!, o.x1 + garde - us[i]!, x0, pasX, nx, x0 + mx)
+        const gauche = o.x0 - garde - us[i]!
+        const droite = o.x1 + garde - us[i]!
+        while (i0 < cx && X[i0]! <= gauche) i0++
+        while (i0 > 0 && X[i0 - 1]! > gauche) i0--
+        while (i1 + 1 < cx && X[i1 + 1]! < droite) i1++
+        while (i1 >= 0 && X[i1]! >= droite) i1--
         if (i0 > i1) continue
-        const [j0, j1] = indices(o.y0 - garde - vs[i]!, o.y1 + garde - vs[i]!, y0, pasY, ny, y0 + my)
-        for (let j = j0; j <= j1; j++) raye.fill(1, j * colonnes + i0, j * colonnes + i1 + 1)
+        const haut = o.y0 - garde - vs[i]!
+        const bas = o.y1 + garde - vs[i]!
+        while (j0 < cy && Y[j0]! <= haut) j0++
+        while (j0 > 0 && Y[j0 - 1]! > haut) j0--
+        while (j1 + 1 < cy && Y[j1 + 1]! < bas) j1++
+        while (j1 >= 0 && Y[j1]! >= bas) j1--
+        if (j0 > j1) continue
+        raye[j0 * large + i0]!++
+        raye[j0 * large + i1 + 1]!--
+        raye[(j1 + 1) * large + i0]!--
+        raye[(j1 + 1) * large + i1 + 1]!++
       }
     }
-    // La position libre la plus proche du centre ; à distance égale, l'ordre de la grille départage.
+    // La position libre la plus proche du centre, d'abord sur la grille ; à distance égale, l'ordre départage.
     let meilleure = -1
     let distance = Infinity
-    for (let j = 0; j <= ny; j++) {
-      for (let i = 0; i <= nx; i++) {
-        if (raye[j * colonnes + i]) continue
-        const dx = nx === 0 ? 0 : i * pasX - mx
-        const dy = ny === 0 ? 0 : j * pasY - my
+    let surGrille = false
+    for (let j = 0; j < cy; j++) {
+      for (let i = 0; i < cx; i++) {
+        const k = j * large + i
+        if (i > 0) raye[k]! += raye[k - 1]!
+        if (j > 0) raye[k]! += raye[k - large]!
+        if (i > 0 && j > 0) raye[k]! -= raye[k - large - 1]!
+        if (raye[k] !== 0) continue
+        const grille = xs.grille[i] === 1 && ys.grille[j] === 1
+        if (surGrille && !grille) continue
+        const dx = xs.coord[i]! - (x0 + mx)
+        const dy = ys.coord[j]! - (y0 + my)
         const d = dx * dx + dy * dy
-        if (d < distance) {
+        if (d < distance || (grille && !surGrille)) {
           distance = d
-          meilleure = j * colonnes + i
+          meilleure = k
+          surGrille = grille
         }
       }
     }
     if (meilleure >= 0) {
-      const i = meilleure % colonnes
-      const j = (meilleure - i) / colonnes
-      return { x: x0 + (nx === 0 ? mx : i * pasX), y: y0 + (ny === 0 ? my : j * pasY), rotation }
+      const i = meilleure % large
+      const j = (meilleure - i) / large
+      return { x: xs.coord[i]!, y: ys.coord[j]!, rotation }
     }
   }
   return null
