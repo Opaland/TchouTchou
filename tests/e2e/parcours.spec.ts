@@ -126,8 +126,10 @@ test('le guide de montage avance pièce par pièce et relève ce qui manque', as
     await page.getByRole('button', { name: 'Pièce posée' }).click()
   }
   await expect(page.locator('[data-etat="absente"]')).toHaveCount(1)
-  await expect(page.getByRole('status')).toContainText('il manque 1 pièce')
-  await expect(page.getByRole('status')).toContainText('Grande courbe')
+  // Le bilan a son cadre annoncé ; la fête de « On l'a monté ! » a le sien, encore vide.
+  const bilan = page.getByRole('status').filter({ hasText: 'il manque 1 pièce' })
+  await expect(bilan).toHaveCount(1)
+  await expect(bilan).toContainText('Grande courbe')
   await page.getByRole('button', { name: 'Revenir d’une pièce' }).click()
   await expect(page.getByText('Pièce 8 sur 8')).toBeVisible()
 })

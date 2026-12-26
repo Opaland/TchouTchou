@@ -14,7 +14,8 @@ const DELAI_DOUBLE_APPUI = 450
 /** Guide pas à pas : une pièce à la fois, et on note celles qu'on ne trouve pas. */
 export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => void }) {
   const { cotes, marquage, marquerMonte } = useMagasin()
-  const vientDEtreMarque = marquage?.id === circuit.id && !marquage.annule
+  const fete = marquage?.id === circuit.id && marquage.sens === 'monte' ? marquage : null
+  const vientDEtreMarque = Boolean(fete) && !fete?.annule
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const [etape, setEtape] = useState(0)
   const [absentes, setAbsentes] = useState<number[]>([])
@@ -75,36 +76,38 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
       )}
 
       {fini ? (
-        // Un seul cadre annoncé pour le bilan et pour la fête qui le suit.
-        <div className="bilan" role="status">
-          <div className={absentes.length > 0 ? 'avis alerte' : 'avis bravo'}>
-            {absentes.length === 0 ? (
-              <>
-                <div className="defile" aria-hidden="true">
-                  <Icone nom="locomotive" />
-                </div>
-                <h2>Circuit terminé, toutes les pièces y sont</h2>
-                <p>Faites rouler le train : s’il fait le tour sans dérailler, c’est gagné.</p>
-              </>
-            ) : (
-              <>
-                <h2>
-                  Circuit terminé, mais il manque {absentes.length} {absentes.length > 1 ? 'pièces' : 'pièce'}
-                </h2>
-                <ul className="liste-pieces">
-                  {Object.entries(manque).map(([id, q]) => (
-                    <li key={id}>
-                      <Picto id={id} />
-                      <strong>{q}</strong> {cat.get(id)?.nom ?? id}
-                    </li>
-                  ))}
-                </ul>
-                <p>Les trous sont entourés de pointillés sur le plan. Corrigez la caisse dans « Mes rails ».</p>
-                <p>Monté quand même ? Tu peux le dire.</p>
-              </>
-            )}
-          </div>
-          <Fete circuit={circuit} annonce={false} />
+        <div className="bilan">
+          {/* La fête arrive au-dessus du bouton, jamais sous le doigt, et prend la place du bravo : un seul train. */}
+          <Fete circuit={circuit} montrer />
+          {(absentes.length > 0 || !fete) && (
+            <div className={absentes.length > 0 ? 'avis alerte' : 'avis bravo'} role="status">
+              {absentes.length === 0 ? (
+                <>
+                  <div className="defile" aria-hidden="true">
+                    <Icone nom="locomotive" />
+                  </div>
+                  <h2>Circuit terminé, toutes les pièces y sont</h2>
+                  <p>Faites rouler le train : s’il fait le tour sans dérailler, c’est gagné.</p>
+                </>
+              ) : (
+                <>
+                  <h2>
+                    Circuit terminé, mais il manque {absentes.length} {absentes.length > 1 ? 'pièces' : 'pièce'}
+                  </h2>
+                  <ul className="liste-pieces">
+                    {Object.entries(manque).map(([id, q]) => (
+                      <li key={id}>
+                        <Picto id={id} />
+                        <strong>{q}</strong> {cat.get(id)?.nom ?? id}
+                      </li>
+                    ))}
+                  </ul>
+                  <p>Les trous sont entourés de pointillés sur le plan. Corrigez la caisse dans « Mes rails ».</p>
+                  <p>Monté quand même ? Le drapeau est là pour le dire.</p>
+                </>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <div className="etape" role="status">
@@ -118,24 +121,25 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
         </div>
       )}
 
-      <div className="actions">
+      <div className={fini ? 'actions fin' : 'actions'}>
         {fini ? (
           <>
-            {!vientDEtreMarque && (
-              <button
-                type="button"
-                className="bouton principal"
-                onClick={(e) => {
-                  // Le dernier « Pièce posée » ne doit pas, d'un double appui, marquer le circuit.
-                  if (e.timeStamp - dernierAppui.current < DELAI_DOUBLE_APPUI) return
-                  marquerMonte(circuit)
-                }}
-              >
-                <Icone nom="drapeau" />
-                On l’a monté !
-              </button>
-            )}
-            <button type="button" className={vientDEtreMarque ? 'bouton principal' : 'bouton'} onClick={fermer}>
+            {/* Une fois touché, le bouton reste à sa place, enfoncé et sans effet : un second appui ne fait rien. */}
+            <button
+              type="button"
+              className={vientDEtreMarque ? 'bouton monte' : 'bouton monte principal'}
+              aria-disabled={vientDEtreMarque || undefined}
+              onClick={(e) => {
+                // Le dernier « Pièce posée » ne doit pas, d'un double appui, marquer le circuit.
+                if (vientDEtreMarque || e.timeStamp - dernierAppui.current < DELAI_DOUBLE_APPUI) return
+                marquerMonte(circuit)
+              }}
+            >
+              <Icone nom={vientDEtreMarque ? 'pose' : 'drapeau'} />
+              On l’a monté !
+            </button>
+            {/* Loin du gros bouton et discret tant que rien n'est dit : un appui à côté ne quitte pas le guide. */}
+            <button type="button" className={vientDEtreMarque ? 'bouton principal' : 'bouton discret'} onClick={fermer}>
               <Icone nom="retour" />
               Retour au circuit
             </button>

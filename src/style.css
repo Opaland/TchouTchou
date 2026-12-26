@@ -97,9 +97,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .niveau.n1 { color: var(--vert); }
 .niveau.n2 { color: #8a5a00; }
 .niveau.n3 { color: #1d4a8f; }
-/* « Déjà vu », « Déjà monté » : une petite étiquette sous le niveau. */
+/* « Déjà vu » : une petite étiquette sous le niveau. */
 .marque { display: block; width: fit-content; margin: 0.3rem 0 0; padding: 0.1rem 0.6rem; border-radius: 1rem; background: #e6e2d8; font-weight: 700; font-size: 0.9rem; }
-.marque.monte { background: #dcebe2; color: #14532d; }
 .coeur {
   margin: 0.5rem 0.9rem 0.9rem; justify-self: start; min-height: 2.75rem; padding: 0.3rem 0.9rem;
   border-radius: 2rem; border: 2px solid var(--bois-fonce); background: var(--blanc); font-weight: 700;
@@ -207,12 +206,17 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .bilan-montes { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; color: var(--vert); }
 .bouton.monte { min-height: 3.5rem; font-size: 1.15rem; border-width: 3px; }
 .bouton.monte .icone { width: 1.8em; height: 1.8em; }
-.bouton.monte[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
+.bouton.monte[aria-disabled='true'] { background: var(--vert); border-color: var(--vert); color: var(--blanc); cursor: default; }
+.marque-monte.cachee { visibility: hidden; }
+/* Au bout du guide : le gros bouton sur toute la largeur, la sortie bien à l'écart. */
+.actions.fin { flex-direction: column; align-items: stretch; gap: 1.75rem; }
+.actions.fin .bouton { justify-content: center; }
+.idee.retire .apercu, .idee.retire .resume { opacity: 0.55; }
 /* Vide, le cadre annoncé reste dans la page sans y prendre de place. */
 .fete:not(.avis) { position: absolute; }
 .bilan { display: grid; gap: 1rem; position: relative; }
 .fete.avis { display: grid; gap: 0.5rem; justify-items: start; }
-.fete .defile { justify-self: stretch; }
+.fete [role='status'] { justify-self: stretch; display: grid; gap: 0.5rem; }
 
 @media print {
   .fete { display: none; }

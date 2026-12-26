@@ -26,14 +26,17 @@ const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, marquerMonte } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const [mode, setMode] = useState<Mode>('plan')
   const [montage, setMontage] = useState(false)
   // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.
-  const garde = trouver(favoris, circuit)
+  const garde = useMemo(() => trouver(favoris, circuit), [favoris, circuit])
   const aime = Boolean(garde)
   const monte = garde?.monte
+  // Tant que la fête est là, la marque du haut garde la place qu'elle avait : rien ne bouge sous le doigt.
+  const ici = marquage?.id === circuit.id ? marquage : null
+  const placeMarque = ici ? Boolean(trouver(ici.avant, circuit)?.monte) : Boolean(monte)
 
   const infos = useMemo(() => {
     const besoin = compter(circuit)
@@ -76,8 +79,15 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <p className="chapo">
         {circuit.elements.length} rails{infos.besoin['pilier'] ? ` et ${infos.besoin['pilier']} pilier${infos.besoin['pilier'] > 1 ? 's' : ''}` : ''}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
-      {/* Juste après l'appui, la fête le dit déjà ; la marque ici décalerait le bouton sous le doigt. */}
-      {monte && marquage?.id !== circuit.id && <MarqueMonte monte={monte} />}
+      {placeMarque &&
+        (monte ? (
+          <MarqueMonte monte={monte} />
+        ) : (
+          <p className="marque-monte cachee" aria-hidden="true">
+            <Icone nom="drapeau" />
+            &nbsp;
+          </p>
+        ))}
 
       {infos.defauts.length > 0 && (
         <div className="avis alerte" role="status">
@@ -148,12 +158,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             Monter ce circuit
           </button>
         )}
-        <BoutonMonte circuit={circuit} />
-        {monte && marquage?.id !== circuit.id && (
-          <button type="button" className="bouton discret" onClick={() => marquerMonte(circuit)}>
-            Monté encore une fois
-          </button>
-        )}
+        <BoutonMonte circuit={circuit} monte={monte} />
       </div>
       <Fete circuit={circuit} />
       <div className="actions">

@@ -1,45 +1,67 @@
 import { useMemo } from 'react'
-import { compteur, ranger } from '../domaine/montes'
+import { emprise } from '../domaine/circuit'
+import { compteur, etalage, ranger } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
+import { cm } from './Idees'
 import { MarqueMonte } from './Monte'
 import { Plan2D } from './Plan2D'
 
 export function Favoris() {
-  const { favoris, cotes, ouvrir, aller, basculerFavori } = useMagasin()
+  const { favoris, oublies, cotes, ouvrir, aller, basculerFavori } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
-  const piles = useMemo(() => ranger(favoris), [favoris])
+  // Un circuit qu'on vient de ne plus garder reste à sa place, prêt à être repris : rien ne remonte sous le doigt.
+  const piles = useMemo(() => ranger(etalage(favoris, oublies)), [favoris, oublies])
+  const retires = useMemo(() => new Set(oublies.map((o) => o.favori)), [oublies])
 
-  const pile = (titre: string, contenu: Favori[]) =>
-    contenu.length > 0 && (
-      <>
-        <h2>{titre}</h2>
-        <ul className="idees" aria-label={titre}>
-          {contenu.map(({ circuit, monte }) => (
-            <li key={circuit.id} className="idee">
-              <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
-                <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} />
-              </button>
-              <div className="resume">
-                <h3>{circuit.nom}</h3>
-                <p>{circuit.elements.length} rails</p>
-                {monte && <MarqueMonte monte={monte} />}
-              </div>
-              <button type="button" className="coeur" aria-pressed aria-label={`Ne plus garder le circuit ${circuit.nom}`} onClick={() => basculerFavori(circuit)}>
-                Ne plus garder
-              </button>
-            </li>
-          ))}
-        </ul>
-      </>
+  const pile = (nom: string, contenu: Favori[]) => {
+    const titre = `${nom} (${contenu.filter((f) => !retires.has(f)).length})`
+    return (
+      contenu.length > 0 && (
+        <>
+          <h2>{titre}</h2>
+          <ul className="idees" aria-label={titre}>
+            {contenu.map((favori) => {
+              const { circuit, monte } = favori
+              const retire = retires.has(favori)
+              const taille = emprise(circuit, cat, cotes.largeur)
+              return (
+                <li key={circuit.id} className={retire ? 'idee retire' : 'idee'}>
+                  <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
+                    <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} />
+                  </button>
+                  <div className="resume">
+                    <h3>{circuit.nom}</h3>
+                    {/* Deux circuits de même nom se distinguent par leur taille au sol. */}
+                    <p>
+                      {circuit.elements.length} rails, {cm(taille.largeur)} sur {cm(taille.profondeur)}
+                    </p>
+                    {monte && <MarqueMonte monte={monte} />}
+                  </div>
+                  <button
+                    type="button"
+                    className="coeur"
+                    aria-pressed={!retire}
+                    aria-label={`${retire ? 'Garder' : 'Ne plus garder'} le circuit ${circuit.nom}`}
+                    onClick={() => basculerFavori(circuit)}
+                  >
+                    {retire ? 'Garder' : 'Ne plus garder'}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )
     )
+  }
 
   return (
     <section className="page">
       <h1>Mes circuits</h1>
-      {favoris.length === 0 ? (
+      {favoris.length + oublies.length === 0 ? (
         <>
           <p className="avis">Aucun circuit gardé pour l’instant. Touchez « Garder » sur un circuit qui vous plaît.</p>
           <button type="button" className="bouton principal" onClick={() => aller('idees')}>

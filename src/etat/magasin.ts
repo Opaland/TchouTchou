@@ -4,7 +4,7 @@ import type { Circuit } from '../domaine/circuit'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { COTES_DEFAUT } from '../domaine/pieces'
 import { depuisFragment } from '../domaine/partage'
-import { marquer, retirer } from '../domaine/montes'
+import { garder, marquer, oublier, reprendre, retirer, type Oubli } from '../domaine/montes'
 import { assainir, DONNEES_DEFAUT, type Donnees, type Favori } from '../domaine/sauvegarde'
 import { retenir, type Proposition } from '../domaine/solveur'
 import type { Espace } from '../domaine/validation'
@@ -23,8 +23,11 @@ interface Etat extends Donnees {
   /**
    * Le dernier « On l'a monté ! » (ou son retrait), tant qu'on peut encore l'annuler.
    * Une fois annulé il reste affiché : rien ne doit bouger sous un doigt qui tape deux fois.
+   * « plein » : la boîte est pleine, le circuit n'a pas pu y entrer.
    */
-  marquage: { id: string; sens: 'monte' | 'retire'; avant: Favori[]; annule: boolean } | null
+  marquage: { id: string; sens: 'monte' | 'retire' | 'plein'; avant: Favori[]; avantOublies: Oubli[]; annule: boolean } | null
+  /** Les circuits qu'on vient de ne plus garder : « Garder » les reprend avec leur histoire, tant qu'on ne change pas d'onglet. */
+  oublies: Oubli[]
   marquerMonte: (c: Circuit) => void
   retirerMonte: (c: Circuit) => void
   annulerMarquage: () => void
@@ -56,16 +59,28 @@ export const useMagasin = create<Etat>()(
       propositions: null,
       avant: null,
       marquage: null,
+      oublies: [],
       marquerMonte: (c) =>
-        set((s) => ({ favoris: marquer(s.favoris, c, Date.now()), marquage: { id: c.id, sens: 'monte', avant: s.favoris, annule: false } })),
+        set((s) => {
+          // Un circuit qu'on vient de ne plus garder revient d'abord avec son compte.
+          const base = reprendre(s.favoris, s.oublies, c) ?? { favoris: s.favoris, oublies: s.oublies }
+          const favoris = marquer(base.favoris, c, Date.now())
+          const marquage = { id: c.id, avant: s.favoris, avantOublies: s.oublies, annule: false }
+          if (favoris === base.favoris) return { marquage: { ...marquage, sens: 'plein' } }
+          return { favoris, oublies: base.oublies, marquage: { ...marquage, sens: 'monte' } }
+        }),
       retirerMonte: (c) =>
-        set((s) => ({ favoris: retirer(s.favoris, c), marquage: { id: c.id, sens: 'retire', avant: s.favoris, annule: false } })),
+        set((s) => ({ favoris: retirer(s.favoris, c), marquage: { id: c.id, sens: 'retire', avant: s.favoris, avantOublies: s.oublies, annule: false } })),
       annulerMarquage: () =>
-        set((s) => (s.marquage && !s.marquage.annule ? { favoris: s.marquage.avant, marquage: { ...s.marquage, annule: true } } : {})),
+        set((s) =>
+          s.marquage && !s.marquage.annule && s.marquage.sens !== 'plein'
+            ? { favoris: s.marquage.avant, oublies: s.marquage.avantOublies, marquage: { ...s.marquage, annule: true } }
+            : {},
+        ),
       annuler: () => set((s) => (s.avant ? { inventaire: s.avant, avant: null, propositions: null, dejaVus: [], recentes: [] } : {})),
       aller: (onglet) => {
         oublierFragment()
-        set({ onglet, ouvert: null, marquage: null })
+        set({ onglet, ouvert: null, marquage: null, oublies: [] })
       },
       ouvrir: (ouvert) => {
         if (!ouvert) oublierFragment()
@@ -89,12 +104,15 @@ export const useMagasin = create<Etat>()(
       definirCotes: (cotes) => set({ cotes, propositions: null, dejaVus: [], recentes: [] }),
       definirEspace: (espace) => set({ espace, propositions: null, dejaVus: [], recentes: [] }),
       basculerFavori: (c) =>
-        set((s) => ({
-          marquage: null,
-          favoris: s.favoris.some((f) => f.circuit.id === c.id)
-            ? s.favoris.filter((f) => f.circuit.id !== c.id)
-            : [...s.favoris, { circuit: c, ajoute: Date.now() }],
-        })),
+        set((s) => {
+          const retrait = oublier(s.favoris, s.oublies, c)
+          if (retrait.favoris !== s.favoris) return { ...retrait, marquage: null }
+          const repris = reprendre(s.favoris, s.oublies, c)
+          if (repris) return { ...repris, marquage: null }
+          const favoris = garder(s.favoris, c, Date.now())
+          if (favoris !== s.favoris) return { favoris, marquage: null }
+          return { marquage: { id: c.id, sens: 'plein', avant: s.favoris, avantOublies: s.oublies, annule: false } }
+        }),
       definirPropositions: (propositions, graine) =>
         set((s) => (propositions ? { propositions, graine, ...retenir(s, propositions) } : { propositions, graine })),
     }),

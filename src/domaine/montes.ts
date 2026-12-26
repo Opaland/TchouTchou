@@ -1,5 +1,5 @@
 import type { Circuit } from './circuit'
-import { FOIS_MAX, type Favori, type Monte } from './sauvegarde'
+import { FAVORIS_MAX, FOIS_MAX, type Favori, type Monte } from './sauvegarde'
 import { signature } from './solveur'
 
 /**
@@ -13,12 +13,27 @@ export function trouver(favoris: Favori[], circuit: Circuit): Favori | undefined
   return favoris.find((f) => signature(f.circuit) === cle)
 }
 
-/** « On l'a monté ! » : le circuit est gardé s'il ne l'était pas, daté et compté. */
+/** Un circuit qu'on ne garde plus, et la place qu'il avait : de quoi le reprendre avec son histoire. */
+export interface Oubli {
+  favori: Favori
+  rang: number
+}
+
+/**
+ * « On l'a monté ! » : le circuit est gardé s'il ne l'était pas, daté et compté.
+ * Boîte pleine, un circuit nouveau n'y entre pas : la liste revient telle quelle.
+ */
 export function marquer(favoris: Favori[], circuit: Circuit, instant: number): Favori[] {
   const deja = trouver(favoris, circuit)
-  if (!deja) return [...favoris, { circuit, ajoute: instant, monte: { dernier: instant, fois: 1 } }]
+  if (!deja) return favoris.length >= FAVORIS_MAX ? favoris : [...favoris, { circuit, ajoute: instant, monte: { dernier: instant, fois: 1 } }]
   const monte: Monte = { dernier: instant, fois: Math.min(FOIS_MAX, (deja.monte?.fois ?? 0) + 1) }
   return favoris.map((f) => (f === deja ? { ...f, monte } : f))
+}
+
+/** « Garder » : une seule fois par forme, et pas au-delà du fond de la boîte. */
+export function garder(favoris: Favori[], circuit: Circuit, instant: number): Favori[] {
+  if (favoris.length >= FAVORIS_MAX || trouver(favoris, circuit)) return favoris
+  return [...favoris, { circuit, ajoute: instant }]
 }
 
 /** Retire la marque ; le circuit reste gardé. */
@@ -28,11 +43,42 @@ export function retirer(favoris: Favori[], circuit: Circuit): Favori[] {
   return favoris.map((f) => (f === deja ? { circuit: f.circuit, ajoute: f.ajoute } : f))
 }
 
-/** Signature de chaque circuit monté : pour marquer une idée déjà faite. */
-export function signaturesMontees(favoris: Favori[]): Map<string, Monte> {
-  const montes = new Map<string, Monte>()
-  for (const f of favoris) if (f.monte) montes.set(signature(f.circuit), f.monte)
-  return montes
+/** « Ne plus garder » : le circuit sort de la boîte, mais on retient ce qu'il était. */
+export function oublier(favoris: Favori[], oublies: Oubli[], circuit: Circuit): { favoris: Favori[]; oublies: Oubli[] } {
+  const deja = trouver(favoris, circuit)
+  if (!deja) return { favoris, oublies }
+  return { favoris: favoris.filter((f) => f !== deja), oublies: [...oublies, { favori: deja, rang: favoris.indexOf(deja) }] }
+}
+
+/** Le circuit retiré revient à sa place, avec ses dates et son compte ; `null` s'il n'a pas été retiré. */
+export function reprendre(favoris: Favori[], oublies: Oubli[], circuit: Circuit): { favoris: Favori[]; oublies: Oubli[] } | null {
+  const favori = trouver(oublies.map((o) => o.favori), circuit)
+  const i = oublies.findIndex((o) => o.favori === favori)
+  const oubli = oublies[i]
+  if (!oubli || favoris.length >= FAVORIS_MAX) return null
+  const rang = Math.min(oubli.rang, favoris.length)
+  return {
+    favoris: [...favoris.slice(0, rang), oubli.favori, ...favoris.slice(rang)],
+    // Ceux retirés après lui ont noté leur rang sans lui : ils se décalent d'une place.
+    oublies: oublies.flatMap((o, j) => (j === i ? [] : [j > i && o.rang >= oubli.rang ? { ...o, rang: o.rang + 1 } : o])),
+  }
+}
+
+/** Les circuits gardés et, à leur place d'avant, ceux qu'on vient de retirer. */
+export function etalage(favoris: Favori[], oublies: Oubli[]): Favori[] {
+  const tout = [...favoris]
+  for (const o of [...oublies].reverse()) tout.splice(Math.min(o.rang, tout.length), 0, o.favori)
+  return tout
+}
+
+/** Chaque circuit gardé, rangé par sa forme : pour reconnaître une idée déjà gardée ou déjà montée. */
+export function parForme(favoris: Favori[]): Map<string, Favori> {
+  const formes = new Map<string, Favori>()
+  for (const f of favoris) {
+    const cle = signature(f.circuit)
+    if (!formes.has(cle)) formes.set(cle, f)
+  }
+  return formes
 }
 
 /**

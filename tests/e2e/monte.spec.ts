@@ -14,18 +14,20 @@ test('« On l’a monté ! » depuis la fiche : la marque se retrouve partout, m
   await expect(carte(page, 'Le petit tour')).toBeVisible()
   await expect(page.getByText('Déjà monté')).toHaveCount(0)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
-  await expect(monte(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect(monte(page)).not.toHaveAttribute('aria-disabled')
   // Une cible assez grande pour un doigt d'enfant.
+  await monte(page).scrollIntoViewIfNeeded()
   const cadre = await monte(page).boundingBox()
   expect(cadre!.height).toBeGreaterThanOrEqual(44)
   expect(cadre!.width).toBeGreaterThanOrEqual(44)
 
   // Un petit doigt tape souvent deux fois : le circuit reste marqué.
-  await monte(page).dblclick()
-  await expect(monte(page)).toHaveAttribute('aria-pressed', 'true')
-  const fete = page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })
-  await expect(fete).toBeVisible()
-  expect((await fete.getByRole('button', { name: 'Annuler' }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  const c = (await monte(page).boundingBox())!
+  await page.mouse.dblclick(c.x + c.width / 2, c.y + c.height / 2)
+  // Le bouton reste en place, enfoncé : y retaper ne fait plus rien.
+  await expect(monte(page)).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
+  expect((await page.locator('.fete').getByRole('button', { name: 'Annuler' }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
   // Marquer un circuit le garde aussi.
   await expect(page.getByRole('button', { name: 'Ne plus garder ce circuit' })).toHaveAttribute('aria-pressed', 'true')
 
@@ -43,17 +45,17 @@ test('« On l’a monté ! » depuis la fiche : la marque se retrouve partout, m
   await page.getByRole('button', { name: 'Idées' }).click()
   await expect(carte(page, 'Le petit tour').locator('.marque-monte')).toHaveText('Déjà monté')
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
-  await expect(monte(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.bouton.monte')).toHaveText('Monté encore une fois')
   await expect(page.locator('.fiche .marque-monte')).toHaveText('Monté aujourd’hui')
 })
 
-test('un appui par erreur s’annule, et la marque se retire', async ({ page }) => {
+test('un appui par erreur s’annule', async ({ page }) => {
   await remplir(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await monte(page).click()
-  await expect(monte(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(monte(page)).toHaveAttribute('aria-disabled', 'true')
   await page.getByRole('button', { name: 'Annuler' }).dblclick()
-  await expect(monte(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect(monte(page)).not.toHaveAttribute('aria-disabled')
   await expect(page.locator('.marque-monte')).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: 'C’est annulé.' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Annuler' })).toBeDisabled()
@@ -61,18 +63,9 @@ test('un appui par erreur s’annule, et la marque se retire', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toHaveAttribute('aria-pressed', 'false')
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.favoris)).toEqual([])
 
-  // Le bouton est réversible : on le retouche, le drapeau s'en va, le circuit reste gardé.
-  await page.waitForTimeout(500)
+  // Après l'annulation, le bouton sert de nouveau.
   await monte(page).click()
-  await expect(monte(page)).toHaveAttribute('aria-pressed', 'true')
-  await page.waitForTimeout(500)
-  await monte(page).click()
-  await expect(monte(page)).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.getByRole('status').filter({ hasText: 'Tu as enlevé le drapeau.' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Ne plus garder ce circuit' })).toBeVisible()
-  // Et ce retrait aussi se rattrape.
-  await page.getByRole('button', { name: 'Annuler' }).click()
-  await expect(monte(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(monte(page)).toHaveAttribute('aria-disabled', 'true')
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await expect(page.getByRole('list', { name: 'Déjà montés' }).locator('.idee')).toHaveCount(1)
@@ -87,13 +80,14 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
     await page.waitForTimeout(500)
     await page.getByRole('button', { name: 'Pièce posée' }).click()
   }
-  await expect(page.getByRole('status').first()).toContainText('il manque 1 pièce')
+  await expect(page.getByRole('status').filter({ hasText: 'il manque 1 pièce' })).toBeVisible()
   await page.waitForTimeout(500)
   await monte(page).click()
   await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
-  await expect(monte(page)).toHaveCount(0)
+  await expect(monte(page)).toHaveAttribute('aria-disabled', 'true')
   await page.getByRole('button', { name: 'Retour au circuit' }).click()
-  await expect(monte(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.fiche h1')).toHaveText('Le petit tour')
+  await expect(monte(page)).toHaveAttribute('aria-disabled', 'true')
 
   // L'enfant refait son préféré : la deuxième fois se compte.
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
@@ -110,7 +104,7 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
     await new Promise((r) => setTimeout(r, 100))
     bouton('On l’a monté !')!.click()
   })
-  await expect(page.getByRole('status').first()).toContainText('toutes les pièces y sont')
+  await expect(page.getByRole('status').filter({ hasText: 'toutes les pièces y sont' })).toBeVisible()
   await expect(monte(page)).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toHaveCount(0)
   await page.waitForTimeout(500)

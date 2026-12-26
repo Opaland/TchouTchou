@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { formesMontees, signaturesMontees } from '../domaine/montes'
+import { formesMontees, parForme } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { proposer, signature, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import { orienter, type Espace } from '../domaine/validation'
@@ -108,8 +108,13 @@ function abandonner() {
 export function Idees() {
   const { inventaire, cotes, espace, propositions, graine, definirPropositions, definirEspace, ouvrir, aller, favoris, basculerFavori } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
-  // Une idée déjà montée se reconnaît à sa forme, même sortie d'un nouveau tirage.
-  const montes = useMemo(() => signaturesMontees(favoris), [favoris])
+  // Une idée déjà gardée ou déjà montée se reconnaît à sa forme, même sortie d'un nouveau tirage ou venue d'un lien.
+  const gardes = useMemo(() => parForme(favoris), [favoris])
+  // Ce qui est déjà monté passe après ce qui reste à découvrir.
+  const idees = useMemo(() => {
+    const avecGarde = (propositions ?? []).map((p) => ({ p, garde: gardes.get(signature(p.circuit)) }))
+    return [...avecGarde.filter((i) => !i.garde?.monte), ...avecGarde.filter((i) => i.garde?.monte)]
+  }, [propositions, gardes])
   const rails = totalVoie(inventaire, cat)
 
   const chercher = useCallback(
@@ -175,9 +180,9 @@ export function Idees() {
             </p>
           )}
           <ul className="idees">
-            {propositions.map((p) => {
-              const aime = favoris.some((f) => f.circuit.id === p.circuit.id)
-              const monte = montes.get(signature(p.circuit))
+            {idees.map(({ p, garde }) => {
+              const aime = Boolean(garde)
+              const monte = garde?.monte
               // Dans une place saisie, les mesures se lisent dans le même sens qu'elle.
               const sol = orienter(p.emprise, espace)
               return (

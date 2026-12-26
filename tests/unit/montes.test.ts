@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Circuit } from '../../src/domaine/circuit'
-import { compteur, libelleDate, libelleMonte, marquer, ranger, retirer, signaturesMontees, trouver } from '../../src/domaine/montes'
-import { assainir, type Favori } from '../../src/domaine/sauvegarde'
+import { compteur, etalage, garder, libelleDate, libelleMonte, marquer, oublier, parForme, ranger, reprendre, retirer, trouver } from '../../src/domaine/montes'
+import { assainir, FAVORIS_MAX, type Favori } from '../../src/domaine/sauvegarde'
 import { signature } from '../../src/domaine/solveur'
 
 const G = { piece: 'courbe-grande', sens: 1 } as const
@@ -44,10 +44,63 @@ describe('marquer un circuit monté', () => {
     expect(f).toEqual([{ circuit: cercle, ajoute: 5 }])
     expect('monte' in f[0]!).toBe(false)
   })
-  it('liste les signatures des circuits montés seulement', () => {
-    const s = signaturesMontees(marquer([{ circuit: cercle, ajoute: 5 }, { circuit: ovale, ajoute: 6 }], ovale, 1000))
-    expect([...s.keys()]).toEqual([signature(ovale)])
-    expect(s.get(signature(ovaleAutrement))).toEqual({ dernier: 1000, fois: 1 })
+  it('retrouve un circuit gardé par sa forme, monté ou non', () => {
+    const s = parForme(marquer([{ circuit: cercle, ajoute: 5 }, { circuit: ovale, ajoute: 6 }], ovale, 1000))
+    expect([...s.keys()]).toEqual([signature(cercle), signature(ovale)])
+    expect(s.get(signature(ovaleAutrement))?.monte).toEqual({ dernier: 1000, fois: 1 })
+    expect(s.get(signature(cercle))?.monte).toBeUndefined()
+  })
+})
+
+describe('la boîte des circuits gardés a un fond', () => {
+  const plein: Favori[] = Array.from({ length: FAVORIS_MAX }, (_, i) => ({ circuit: { ...cercle, id: `c${i}`, elements: [...cercle.elements, ...Array(i).fill(L)] }, ajoute: i }))
+  it('ne promet pas de garder un circuit de plus que ce qui sera relu', () => {
+    expect(marquer(plein, ovale, 1000)).toBe(plein)
+    expect(garder(plein, ovale, 1000)).toBe(plein)
+    expect(assainir({ favoris: marquer(plein, ovale, 1000) }).favoris).toHaveLength(FAVORIS_MAX)
+  })
+  it('marque encore un circuit déjà dans la boîte pleine', () => {
+    const f = marquer(plein, plein[3]!.circuit, 1000)
+    expect(f).toHaveLength(FAVORIS_MAX)
+    expect(f[3]?.monte).toEqual({ dernier: 1000, fois: 1 })
+  })
+  it('garde un circuit une seule fois, quelle que soit sa provenance', () => {
+    const f = garder([{ circuit: ovale, ajoute: 6 }], ovaleAutrement, 1000)
+    expect(f).toHaveLength(1)
+    expect(garder([], ovale, 7)).toEqual([{ circuit: ovale, ajoute: 7 }])
+  })
+})
+
+describe('ne plus garder, puis se raviser', () => {
+  const a: Favori = { circuit: { ...cercle, id: 'a' }, ajoute: 1 }
+  const b: Favori = { circuit: ovale, ajoute: 2, monte: { dernier: 500, fois: 7 } }
+  const c: Favori = { circuit: { ...cercle, id: 'c', elements: Array(16).fill({ piece: 'courbe-petite', sens: 1 }) }, ajoute: 3 }
+  it('retire le circuit, reconnu par sa forme, et retient ce qu’il était', () => {
+    const r = oublier([a, b, c], [], ovaleAutrement)
+    expect(r.favoris).toEqual([a, c])
+    expect(r.oublies).toEqual([{ favori: b, rang: 1 }])
+    expect(oublier([a], [], ovale)).toEqual({ favoris: [a], oublies: [] })
+  })
+  it('le reprend à sa place avec son histoire de montage', () => {
+    const r = oublier([a, b, c], [], ovale)
+    const repris = reprendre(r.favoris, r.oublies, ovaleAutrement)
+    expect(repris).toEqual({ favoris: [a, b, c], oublies: [] })
+    expect(reprendre([a], [], ovale)).toBeNull()
+  })
+  it('montre les circuits retirés à leur place, quel que soit l’ordre des remords', () => {
+    const un = oublier([a, b, c], [], b.circuit)
+    const deux = oublier(un.favoris, un.oublies, c.circuit)
+    expect(deux.favoris).toEqual([a])
+    expect(etalage(deux.favoris, deux.oublies)).toEqual([a, b, c])
+    // On reprend d'abord le premier retiré : le second reste à sa place, après lui.
+    const repris = reprendre(deux.favoris, deux.oublies, b.circuit)!
+    expect(repris.favoris).toEqual([a, b])
+    expect(etalage(repris.favoris, repris.oublies)).toEqual([a, b, c])
+    expect(reprendre(repris.favoris, repris.oublies, c.circuit)?.favoris).toEqual([a, b, c])
+  })
+  it('ne reprend pas dans une boîte pleine', () => {
+    const plein: Favori[] = Array.from({ length: FAVORIS_MAX }, (_, i) => ({ circuit: { ...cercle, id: `p${i}`, elements: [...cercle.elements, ...Array(i + 1).fill(L)] }, ajoute: i }))
+    expect(reprendre(plein, [{ favori: b, rang: 0 }], ovale)).toBeNull()
   })
 })
 
@@ -69,6 +122,21 @@ describe('date du montage en clair', () => {
   it('ajoute le nombre de fois à partir de deux', () => {
     expect(libelleMonte({ dernier: jour(2026, 12, 25), fois: 1 }, maintenant)).toBe('Monté hier')
     expect(libelleMonte({ dernier: jour(2026, 12, 20), fois: 3 }, maintenant)).toBe('Monté 3 fois, le 20 décembre')
+    expect(libelleMonte({ dernier: jour(2026, 12, 26, 9), fois: 2 }, maintenant)).toBe('Monté 2 fois, aujourd’hui')
+  })
+  it('compte les jours au calendrier de l’appareil, pas à celui de Greenwich', () => {
+    try {
+      // 26 décembre 2026, 10 h puis 11 h 30 UTC : à Auckland (UTC+13), minuit est passé entre les deux.
+      vi.stubEnv('TZ', 'Pacific/Auckland')
+      expect(new Date(Date.UTC(2026, 11, 26, 11, 30)).getDate(), 'le fuseau du test est bien pris').toBe(27)
+      expect(libelleDate(Date.UTC(2026, 11, 26, 10), Date.UTC(2026, 11, 26, 11, 30))).toBe('hier')
+      // À Los Angeles (UTC−8), 7 h et 9 h UTC le 26 tombent de part et d'autre de minuit.
+      vi.stubEnv('TZ', 'America/Los_Angeles')
+      expect(libelleDate(Date.UTC(2026, 11, 26, 7), Date.UTC(2026, 11, 26, 9))).toBe('hier')
+      expect(libelleDate(Date.UTC(2026, 11, 25, 23), Date.UTC(2026, 11, 26, 1))).toBe('aujourd’hui')
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })
 
@@ -106,9 +174,15 @@ describe('circuits montés relus sur l’appareil', () => {
     const d = assainir({ favoris: [f('a', { dernier: 1234, fois: 3, autre: 'x' }), f('b', { dernier: 1234.9, fois: 5000.7 })] })
     expect(d.favoris[0]?.monte).toEqual({ dernier: 1234, fois: 3 })
     expect(d.favoris[1]?.monte).toEqual({ dernier: 1234, fois: 999 })
+    expect(assainir({ favoris: [f('c', { dernier: 10, fois: 2.9 })] }).favoris[0]?.monte).toEqual({ dernier: 10, fois: 2 })
+  })
+  it('ramène à maintenant une date de montage venue du futur', () => {
+    const d = assainir({ favoris: [f('a', { dernier: jour(2099, 1, 1), fois: 2 }), f('b', { dernier: 50, fois: 1 })] }, 1000)
+    expect(d.favoris[0]?.monte).toEqual({ dernier: 1000, fois: 2 })
+    expect(d.favoris[1]?.monte).toEqual({ dernier: 50, fois: 1 })
   })
   it('écarte une marque abîmée sans perdre le circuit', () => {
-    const abimees = ['oui', 3, null, [], {}, { dernier: 'hier', fois: 1 }, { dernier: -5, fois: 1 }, { dernier: 1e300, fois: 1 }, { dernier: Number.NaN, fois: 1 }, { dernier: 10, fois: 0 }, { dernier: 10, fois: '2' }, { dernier: 10 }]
+    const abimees = ['oui', 3, null, [], {}, { dernier: 'hier', fois: 1 }, { dernier: -5, fois: 1 }, { dernier: 1e300, fois: 1 }, { dernier: Number.NaN, fois: 1 }, { dernier: 10, fois: 0 }, { dernier: 10, fois: '2' }, { dernier: 10 }, { dernier: 10, fois: Number.POSITIVE_INFINITY }]
     const d = assainir({ favoris: abimees.map((m, i) => f(`c${i}`, m)) })
     expect(d.favoris).toHaveLength(abimees.length)
     for (const x of d.favoris) expect(x.monte, x.circuit.id).toBeUndefined()

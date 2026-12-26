@@ -11,6 +11,8 @@ export interface Monte {
 }
 
 export const FOIS_MAX = 999
+/** Au-delà, un circuit gardé ne serait pas relu : on ne promet pas de le garder. */
+export const FAVORIS_MAX = 200
 
 export interface Favori {
   circuit: Circuit
@@ -68,16 +70,17 @@ function element(v: unknown): Element | null {
 /** Dernier instant qu'une date sait représenter. */
 const INSTANT_MAX = 8.64e15
 
-function monte(v: unknown): Monte | null {
+function monte(v: unknown, maintenant: number): Monte | null {
   const o = objet(v)
   if (!o) return null
   const { dernier, fois } = o
   if (typeof dernier !== 'number' || !Number.isFinite(dernier) || dernier < 0 || dernier > INSTANT_MAX) return null
   if (typeof fois !== 'number' || !Number.isFinite(fois) || fois < 1) return null
-  return { dernier: Math.floor(dernier), fois: Math.min(FOIS_MAX, Math.floor(fois)) }
+  // Une date venue du futur (horloge déréglée, fichier retouché) resterait « aujourd'hui » pendant des années.
+  return { dernier: Math.floor(Math.min(dernier, maintenant)), fois: Math.min(FOIS_MAX, Math.floor(fois)) }
 }
 
-function favori(v: unknown): Favori | null {
+function favori(v: unknown, maintenant: number): Favori | null {
   const o = objet(v)
   const c = objet(o?.circuit)
   if (!o || !c || typeof c.id !== 'string' || typeof c.nom !== 'string' || !Array.isArray(c.elements)) return null
@@ -87,7 +90,7 @@ function favori(v: unknown): Favori | null {
     circuit: { id: c.id, nom: nomPropre(c.nom) || 'Circuit', elements: elements as Element[] },
     ajoute: typeof o.ajoute === 'number' ? o.ajoute : 0,
   }
-  const m = monte(o.monte)
+  const m = monte(o.monte, maintenant)
   if (m) lu.monte = m
   return lu
 }
@@ -100,24 +103,24 @@ function espace(v: unknown): Espace | null {
   return ok(largeur) && ok(profondeur) ? { largeur, profondeur } : null
 }
 
-function favoris(v: unknown): Favori[] {
+function favoris(v: unknown, maintenant: number): Favori[] {
   if (!Array.isArray(v)) return []
   const vus = new Set<string>()
   return v
-    .map(favori)
+    .map((f) => favori(f, maintenant))
     .filter((f): f is Favori => f !== null)
     .filter((f) => !vus.has(f.circuit.id) && vus.add(f.circuit.id))
-    .slice(0, 200)
+    .slice(0, FAVORIS_MAX)
 }
 
 /** Remet d'aplomb des données lues sur l'appareil : anciennes, incomplètes ou abîmées. */
-export function assainir(brut: unknown): Donnees {
+export function assainir(brut: unknown, maintenant: number = Date.now()): Donnees {
   const o = objet(brut)
   if (!o) return DONNEES_DEFAUT
   return {
     inventaire: inventaire(o.inventaire),
     cotes: cotesValides(o.cotes) ? o.cotes : COTES_DEFAUT,
-    favoris: favoris(o.favoris),
+    favoris: favoris(o.favoris, maintenant),
     espace: espace(o.espace),
     graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
     dejaVus: signatures(o.dejaVus),
