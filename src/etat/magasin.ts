@@ -151,8 +151,10 @@ export const useMagasin = create<Etat>()(
         set((s) => {
           const elements = s.enMontage ? decoder(s.enMontage.code) : null
           if (!s.enMontage || !elements) return { enMontage: null }
-          // Gardé, il se rouvre sous son nom et avec ses dates ; sinon on le refait de ses lettres.
-          const circuit = trouver(s.favoris, { id: '', nom: s.enMontage.nom, elements })?.circuit ?? { id: `reprise-${s.enMontage.code}`, nom: s.enMontage.nom, elements }
+          // Gardé pièce pour pièce, il se rouvre sous son nom et avec ses dates ; sinon on le refait de ses lettres.
+          // La même forme gardée depuis un autre départ ne convient pas : la pièce 5 n'y serait plus la même.
+          const code = s.enMontage.code
+          const circuit = s.favoris.find((f) => encoder(f.circuit) === code)?.circuit ?? { id: `reprise-${code}`, nom: s.enMontage.nom, elements }
           return { ouvert: circuit, montage: true, atelier: false, marquage: null, dejaGarde: null }
         }),
       oublierMontage: () => set({ enMontage: null }),

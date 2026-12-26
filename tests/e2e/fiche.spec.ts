@@ -84,3 +84,40 @@ test.describe('téléphone (390 × 844)', () => {
     expect([...hauts]).toHaveLength(1)
   })
 })
+
+for (const [largeur, hauteur] of [[390, 664], [360, 640]] as const) {
+  test.describe(`téléphone court (${largeur} × ${hauteur})`, () => {
+    test.use({ viewport: { width: largeur, height: hauteur } })
+
+    test('guide de montage : le plan, « Pièce posée » et « Je ne la trouve pas » tiennent dans l’écran sans défiler', async ({ page }) => {
+      await page.goto(HUIT)
+      await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+      const pose = page.getByRole('button', { name: 'Pièce posée' })
+      const absente = page.getByRole('button', { name: 'Je ne la trouve pas' })
+      // Droites, courbes, rampe : des consignes d'une à trois lignes.
+      for (let i = 0; i < 15; i++) {
+        expect(await page.evaluate(() => window.scrollY)).toBe(0)
+        const c = (await pose.boundingBox())!
+        const a = (await absente.boundingBox())!
+        expect(c.height).toBeGreaterThanOrEqual(56)
+        expect(a.y - (c.y + c.height)).toBeGreaterThanOrEqual(20)
+        expect(a.y + a.height, `pièce ${i + 1}`).toBeLessThanOrEqual(hauteur)
+        // Le plan reste lisible : il ne s'écrase pas pour faire de la place.
+        expect((await page.locator('.montage .tapis').boundingBox())!.height).toBeGreaterThanOrEqual(88)
+        await pose.click()
+        await page.waitForTimeout(500)
+      }
+    })
+  })
+}
+
+test.describe('ordinateur (1280 × 720)', () => {
+  test.use({ viewport: { width: 1280, height: 720 } })
+
+  test('guide de montage : « Pièce posée » ne s’étire pas sur toute la largeur, et le plan garde sa hauteur', async ({ page }) => {
+    await page.goto(HUIT)
+    await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+    expect((await page.getByRole('button', { name: 'Pièce posée' }).boundingBox())!.width).toBeLessThanOrEqual(480)
+    expect((await page.locator('.montage .tapis').boundingBox())!.height).toBeGreaterThanOrEqual(250)
+  })
+})

@@ -1,11 +1,9 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { compter, emprise, piliersRequis, type Circuit } from '../domaine/circuit'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
-import { manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
-
-const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
+import { defautsDeMontage, manquantes, restantes } from '../domaine/validation'
 import { versGestes } from '../domaine/atelier'
 import { encoder } from '../domaine/partage'
 import { brouillonEnCours, useMagasin } from '../etat/magasin'
@@ -13,7 +11,8 @@ import { cm } from './Idees'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
 import { BoutonMonte, Fete, MarqueMonte } from './Monte'
-import { Partage } from './Partage'
+import { DessinLoco } from './DessinLoco'
+import { Partage, useLienCircuit } from './Partage'
 import { Picto } from './Picto'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
@@ -38,6 +37,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
   const dejaLui = enCours?.origine === encoder({ ...circuit, elements: versGestes(circuit.elements) })
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
+  const { qr } = useLienCircuit(circuit)
   const [mode, setMode] = useState<Mode>('plan')
   // Le guide commencé pour ce circuit, s'il n'est pas fini : on propose de le reprendre.
   const reprise = enMontage && enMontage.etape > 0 && enMontage.etape < circuit.elements.length && enMontage.code === encoder(circuit) ? enMontage : null
@@ -61,7 +61,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       reste: restantes(circuit, cat, inventaire),
       presents: new Set<string>(niveaux(circuit, cat)),
       // Ce qui empêche de monter le circuit, quelle que soit la caisse.
-      defauts: valider(circuit, cat, {}, { tol: TOLERANCE_DEFAUT, largeur: cotes.largeur }).problemes.filter((p) => GENANTS.includes(p.code)),
+      defauts: defautsDeMontage(circuit, cat, cotes.largeur),
     }
   }, [circuit, cat, cotes.largeur, inventaire])
 
@@ -78,7 +78,13 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Sans caisse saisie (lien reçu d'un proche), on ne sait pas ce qui manque : on ne l'affirme pas.
   const caisseConnue = Object.keys(inventaire).length > 0
   const manque = caisseConnue && Object.keys(infos.manque).length > 0
-  if (montage) return <Montage circuit={circuit} fermer={() => monter(false)} />
+  // Un circuit qui ne se referme plus (les mesures ont changé depuis) ne se guide pas : le bouton retour,
+  // l'avance ou un bandeau resté là ne doivent pas rouvrir son guide.
+  const bloque = infos.defauts.length > 0
+  useEffect(() => {
+    if (montage && bloque) monter(false)
+  }, [montage, bloque, monter])
+  if (montage && !bloque) return <Montage circuit={circuit} fermer={() => monter(false)} />
 
   return (
     <section className="page fiche">
@@ -185,10 +191,11 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       {liste(infos.besoin)}
 
       {caisseConnue && !manque && Object.keys(infos.reste).length > 0 && (
-        <>
+        // Sur la feuille imprimée, seul compte ce qu'il faut sortir : le reste de la caisse n'y va pas.
+        <div className="reste">
           <h2>Ce qui reste dans la caisse</h2>
           {liste(infos.reste)}
-        </>
+        </div>
       )}
 
       <div className="actions">
@@ -228,6 +235,17 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </button>
       </div>
       <Partage circuit={circuit} />
+      {/* La feuille imprimée est signée, et ramène au circuit : on la retrouve sur le frigo, on vise le code. */}
+      <footer className="pied-impression">
+        {qr && <div className="qr" role="img" aria-label="QR code du circuit" dangerouslySetInnerHTML={{ __html: qr }} />}
+        <p>
+          <span className="enseigne">
+            <DessinLoco modele="electrique" visage />
+            <span>TchouTchou</span>
+          </span>
+          {typo('Pour revoir ce circuit et le monter pièce par pièce, visez ce code avec un téléphone.')}
+        </p>
+      </footer>
     </section>
   )
 }

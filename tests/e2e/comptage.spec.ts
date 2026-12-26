@@ -927,7 +927,7 @@ test('« Annuler ce changement » après un versement rend aussi le comptage pay
   await expect(page.getByRole('button', { name: 'Relire le comptage' })).toHaveCount(0)
   await page.reload()
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
-  await expect(page.getByText('Dites-nous ce qu’il y a dans la caisse')).toBeVisible()
+  await expect(page.getByText('dites ce qu’il y a dans la caisse')).toBeVisible()
   // Le comptage payé, avec ses corrections, attend de nouveau d'être relu.
   await page.getByRole('button', { name: 'Relire le comptage' }).click()
   await expect(nombre(page, 'Droite longue')).toHaveValue('40')

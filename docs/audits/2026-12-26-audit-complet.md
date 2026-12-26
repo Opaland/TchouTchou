@@ -46,13 +46,13 @@ formulaire d'inventaire, et le train n'arrivait qu'au quatrième geste, après
 | H1 | Aucun train ni mouvement au lancement ; le train est à 4 appuis et 1 défilement, 158 mots | 0 animation, 0 canevas sur le premier écran ; « Chercher des circuits » à y = 1455 sur 844 | Lou, Zoé, Léo, Inès, Camille | **corrigé** (accueil) |
 | H2 | Le bouton retour du navigateur fait sortir de l'application, à toutes les étapes | `history.length` reste à 2 ; `goBack()` mène à `about:blank` | Élodie, Victor | **corrigé** |
 | H3 | Le guide de montage repart à la pièce 1 après « Quitter », un rechargement ou un retour | pièce 10 sur 23 → « Pièce 1 sur 23 » | Élodie, Victor, Lou | **corrigé** |
-| H4 | Sur la fiche, « Monter ce circuit » est à 1,8 écran ; dans la locomotive, vitesses et klaxon sont coupés par le bas de l'écran (hors écran à 664 px de haut) | y = 1489 à 1706 ; levier à y = 784-848 sur 844 | Inès, Armand, Lou, Léo, Victor | voir § 5 |
-| H5 | La scène 3D bloque le défilement : depuis la locomotive, le guide de montage est introuvable | 3 glissés dans la scène, `scrollY` reste 0 | Léo | voir § 5 |
+| H4 | Sur la fiche, « Monter ce circuit » est à 1,8 écran ; dans la locomotive, vitesses et klaxon sont coupés par le bas de l'écran (hors écran à 664 px de haut) | y = 1489 à 1706 ; levier à y = 784-848 sur 844 | Inès, Armand, Lou, Léo, Victor | corrigé |
+| H5 | La scène 3D bloque le défilement : depuis la locomotive, le guide de montage est introuvable | 3 glissés dans la scène, `scrollY` reste 0 | Léo | corrigé |
 | H6 | Aucune sauvegarde ni transfert de la caisse et des circuits gardés | une seule clé `localStorage`, pas d'export | Victor | à faire (lots 97, 115) |
-| H7 | Toute fiche imprimée sort sur deux feuilles, sans nom d'application ni QR | 6 PDF sur 6 font 2 pages | Armand | voir § 5 |
+| H7 | Toute fiche imprimée sort sur deux feuilles, sans nom d'application ni QR | 6 PDF sur 6 font 2 pages | Armand | corrigé |
 | H8 | Les Réglages (clé d'un service payant, liens sortants, remise à zéro des mesures) sont dans le menu de l'enfant, sans garde | 4ᵉ wagon, 1 appui, 388 mots | Lou | à faire (lot 114) |
 | H9 | Marteler « Ajouter Lillabo » fausse la caisse ; l'annulation ne défait que le dernier appui | 5 appuis : 76 → 266 pièces | Lou | à faire |
-| H10 | Six idées tiennent sur 3,6 écrans de téléphone, une carte par écran utile | page de 3066 px | Inès, Zoé | voir § 5 |
+| H10 | Six idées tiennent sur 3,6 écrans de téléphone, une carte par écran utile | page de 3066 px | Inès, Zoé | corrigé |
 | H11 | La marque n'est écrite sur aucun écran ; l'icône n'existe qu'en SVG, `favicon.ico` répond 404 | manifeste : une icône `any maskable` | Armand | nom : **corrigé** ; icônes : à faire (lot 96) |
 
 ### Moyens
@@ -165,6 +165,35 @@ avec pont, 5 seulement entre 50 et 75 % de la caisse, 38 de 14 à 18 rails,
 
 Voir `CHANGELOG.md`, section « Non publié ». Chaque correction a son test,
 vu rouge sur la version d'avant.
+
+### Relecture adverse de cette branche
+
+Avant de pousser, le diff a été relu par `relecteur-adverse` : rien de haut, six
+constats moyens, tous corrigés avec un test vu rouge sans le correctif.
+
+- Après un rechargement, le bouton retour rouvrait le circuit fermé.
+- Le bandeau « Un montage attend » rouvrait à la pièce 1 quand la même forme
+  était gardée depuis un autre départ.
+- Il rouvrait aussi le guide d'un circuit qui ne se referme plus après un
+  changement de mesures.
+- La feuille imprimée repassait à deux pages avec une pièce de la maison dessinée.
+- Sur téléphone court (390 × 664, 360 × 640), « Je ne la trouve pas » sortait de
+  l'écran ; sur ordinateur, « Pièce posée » s'étirait sur 1080 px.
+- Sur l'accueil, le son du train pouvait partir sans qu'on ait touché la scène,
+  et continuer hors de vue.
+
+La suite complète des parcours a trouvé deux régressions de plus, corrigées :
+la classe du bandeau portait le nom d'un bouton de l'atelier (quatre parcours
+cassés), et l'accueil élargissait la page de 15 px à 320 px de large.
+
+Restent, classés bas :
+
+- À 320 × 568, le guide de montage demande encore de défiler pour atteindre
+  « Je ne la trouve pas ».
+- Un lien reçu, puis « avancer » après un retour, rouvre la fiche et non le guide.
+- Au premier coffret ajouté, le bandeau « Annuler ce changement » s'insère
+  au-dessus des coffrets : le navigateur compense le plus souvent, pas toujours
+  (29 px mesurés sur ordinateur). Ce comportement existait avant cette branche.
 
 ## 6. Ce qui n'a pas pu être vérifié
 

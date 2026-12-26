@@ -162,6 +162,17 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
  * L'encombrement tel qu'il se lit dans la place saisie : si le circuit n'y
  * tient que tourné d'un quart de tour, on annonce ses mesures tournées.
  */
+/** Les défauts qui empêchent de monter un circuit, quelle que soit la caisse. */
+const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
+
+/**
+ * Ce qui empêche de monter ce circuit avec ces mesures de rails. Un circuit gardé, reçu par un lien
+ * ou commencé hier peut ne plus se refermer si les mesures ont changé : on ne guide pas son montage.
+ */
+export function defautsDeMontage(c: Circuit, cat: Catalogue, largeur: number): Probleme[] {
+  return valider(c, cat, {}, { tol: TOLERANCE_DEFAUT, largeur }).problemes.filter((p) => GENANTS.includes(p.code))
+}
+
 export function orienter(e: { largeur: number; profondeur: number }, espace: Espace | null | undefined): { largeur: number; profondeur: number } {
   const tel = { largeur: e.largeur, profondeur: e.profondeur }
   if (!espace) return tel

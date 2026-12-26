@@ -130,3 +130,55 @@ test('un circuit reçu par lien : le retour referme le guide sans sortir, et rie
   expect(page.url()).toContain('#circuit=GGGGGGGG')
   await contexte.close()
 })
+
+test('après un rechargement sur un circuit ouvert, le bouton retour ne rouvre pas ce circuit', async ({ page }) => {
+  await ouvrirPetitTour(page)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Le petit tour' })).toHaveCount(0)
+  // L'historique est revenu sur l'entrée des onglets : il n'y a plus rien de l'application sous elle.
+  await expect.poll(() => page.evaluate(() => (history.state as { tchoutchou?: { pile?: number; ouvert?: unknown } } | null)?.tchoutchou)).toMatchObject({ pile: 0, ouvert: null })
+  // Et le circuit est devant, pas derrière : « avancer » le rouvre.
+  await page.goForward()
+  await expect(page.getByRole('heading', { level: 1, name: 'Le petit tour' })).toBeVisible()
+})
+
+test('« Modifier ce circuit » puis retour : on retrouve la fiche du circuit, puis les idées', async ({ page }) => {
+  await ouvrirPetitTour(page)
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'L’atelier' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1, name: 'Le petit tour' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+})
+
+const ROND_EN_COURS = { code: 'GGGGGGGG', nom: 'Le rond', etape: 3, absentes: [] }
+/** Des grandes courbes de 40° au lieu de 45° : huit ne font plus le tour. */
+const MESURES_CHANGEES = { droiteLongue: 144, droiteCourte: 72, rayon: 180, angleGrande: 40, anglePetite: 22.5, rampe: 144, hauteurPont: 64, largeur: 40 }
+
+async function semer(page: Page, state: Record<string, unknown>) {
+  await page.goto('/')
+  await page.evaluate((s) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 })), state)
+  await page.reload()
+}
+
+test('un montage commencé ne se propose plus si le circuit ne se referme plus avec les mesures d’aujourd’hui', async ({ page }) => {
+  const bandeau = page.getByRole('complementary', { name: 'Montage en cours' })
+  await semer(page, { enMontage: ROND_EN_COURS })
+  await expect(bandeau).toContainText('Un montage attend : Le rond, pièce 4 sur 8.')
+  await semer(page, { enMontage: ROND_EN_COURS, cotes: MESURES_CHANGEES })
+  await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
+  await expect(bandeau).toHaveCount(0)
+})
+
+test('« avancer » ne rouvre pas le guide d’un circuit qui ne se referme plus', async ({ page }) => {
+  await semer(page, { cotes: MESURES_CHANGEES })
+  await page.goto('/#circuit=GGGGGGGG&nom=Le%20rond')
+  await expect(page.getByRole('heading', { level: 1, name: 'Le rond' })).toBeVisible()
+  // L'entrée du guide, telle que l'historique l'a gardée d'avant le changement de mesures.
+  await page.evaluate(() => history.pushState({ tchoutchou: { onglet: 'idees', atelier: false, montage: true, pile: 1, ouvert: { id: 'lien', nom: 'Le rond', code: 'GGGGGGGG' } } }, ''))
+  await page.goBack()
+  await page.goForward()
+  await expect(page.getByRole('heading', { level: 1, name: 'Le rond' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pièce posée' })).toHaveCount(0)
+})

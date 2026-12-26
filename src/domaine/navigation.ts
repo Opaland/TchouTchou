@@ -14,7 +14,8 @@ export interface Ecran {
 
 /** Nombre d'écrans ouverts par-dessus les onglets : autant d'appuis sur « retour » pour y revenir. */
 export function profondeur(e: Ecran): number {
-  if (e.atelier) return 1
+  // L'atelier ouvert depuis la fiche d'un circuit (« Modifier ce circuit ») est posé sur elle.
+  if (e.atelier) return e.ouvert ? 2 : 1
   if (!e.ouvert) return 0
   return e.montage ? 2 : 1
 }

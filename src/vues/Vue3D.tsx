@@ -13,6 +13,8 @@ interface Props {
   cat: Catalogue
   largeur: number
   vue: Vue
+  /** Le son ne part qu'après un geste dans la scène, même si le navigateur l'autorise déjà. */
+  sonAuGeste?: boolean
 }
 
 const ALLURES: { id: Allure; nom: string; court: string; icone: NomIcone }[] = [
@@ -30,12 +32,13 @@ function mouvementsReduits(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-export function Vue3D({ circuit, cat, largeur, vue }: Props) {
+export function Vue3D({ circuit, cat, largeur, vue, sonAuGeste = false }: Props) {
   const hote = useRef<HTMLDivElement>(null)
   const toile = useRef<HTMLCanvasElement | null>(null)
   const surface = useRef<HTMLDivElement>(null)
   const scene = useRef<Scene3D | null>(null)
   const son = useRef<SonTrain | null>(null)
+  const enVue = useRef(true)
   const boutonLoco = useRef<HTMLButtonElement>(null)
   const [possible] = useState(webglDisponible)
   const [allure, setAllure] = useState<Allure>(() => (mouvementsReduits() ? 'arret' : 'doucement'))
@@ -108,14 +111,23 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   // laisse donc partir le son. Il s'arrête quand on quitte la vue, et se tait quand l'onglet passe derrière.
   useEffect(() => {
     const depart = lirePreferences()
-    if (depart.son && navigator.userActivation?.hasBeenActive) son.current ??= creerSon(depart.modele)
-    const veille = () => son.current?.definirPause(document.hidden)
+    // Sur l'accueil, personne n'a demandé de train : il ne s'entend qu'une fois la scène touchée.
+    if (!sonAuGeste && depart.son && navigator.userActivation?.hasBeenActive) son.current ??= creerSon(depart.modele)
+    const veille = () => son.current?.definirPause(document.hidden || !enVue.current)
     document.addEventListener('visibilitychange', veille)
+    // Une scène sortie de l'écran (on a fait défiler la page) se tait : on n'entend pas un train qu'on ne voit pas.
+    const guet = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((vus) => {
+      enVue.current = vus[vus.length - 1]?.isIntersecting ?? true
+      veille()
+    })
+    if (surface.current) guet?.observe(surface.current)
     return () => {
+      guet?.disconnect()
       document.removeEventListener('visibilitychange', veille)
       son.current?.fermer()
       son.current = null
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- le son se décide à l'ouverture de la scène, pas à chaque rendu
   }, [])
 
   // Sortie du plein écran par Échap ou par le geste retour : l'état suit.
@@ -159,7 +171,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const reveillerSon = (reglages = prefs) => {
     if (!reglages.son) return null
     son.current ??= creerSon(reglages.modele)
-    son.current?.definirPause(false)
+    son.current?.definirPause(document.hidden || !enVue.current)
     return son.current
   }
   /** Tout appui dans la scène, toile comprise, lance le son si le navigateur l'avait retenu à l'ouverture. */

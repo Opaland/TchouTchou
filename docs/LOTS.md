@@ -127,7 +127,7 @@ ensuite, sont rangés dans la section la plus proche de leur sujet (15 et 3).
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 71 | Le montage reprend où il en était après une pause | 30 | ⬜ |
+| 71 | Le montage reprend où il en était après une pause | 30 | ✅ |
 | 72 | Le guide lu à voix haute | — | ⬜ |
 | 73 | Des consignes de moins de dix mots, qui tutoient | 26 | ⬜ |
 | 74 | Les piliers annoncés au bon moment | 26 | ⬜ |
@@ -157,7 +157,7 @@ ensuite, sont rangés dans la section la plus proche de leur sujet (15 et 3).
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 91 | Le bouton retour du téléphone revient à l'écran d'avant | 30 | ⬜ |
+| 91 | Le bouton retour du téléphone revient à l'écran d'avant | 30 | ✅ |
 | 92 | Le téléphone tenu couché : la 3D prend tout l'écran | 30 | ⬜ |
 | 93 | Tourner la vue en relief au clavier | 20 | ⬜ |
 | 94 | Des repères de hauteur bien gros, lisibles sans la couleur | 26 | ⬜ |

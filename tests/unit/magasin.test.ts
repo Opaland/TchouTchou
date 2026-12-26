@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Circuit, Element } from '../../src/domaine/circuit'
 import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
+import { encoder } from '../../src/domaine/partage'
 import { brouillonEnCours, useMagasin } from '../../src/etat/magasin'
 
 const G: Element = { piece: 'courbe-grande', sens: 1 }
@@ -248,5 +249,27 @@ describe('la caisse', () => {
     localStorage.setItem('tchoutchou-v1', JSON.stringify({ ...garde, state: { ...garde.state, avant: 'rien' } }))
     await useMagasin.persist.rehydrate()
     expect(useMagasin.getState().avant).toBeNull()
+  })
+})
+
+describe('reprendre un montage commencé', () => {
+  const ovale: Element[] = [L, G, G, G, G, L, G, G, G, G]
+  const memeFormeAutreDepart: Element[] = [G, G, G, G, L, G, G, G, G, L]
+  it('rouvre le circuit pièce pour pièce, même si la même forme est gardée depuis un autre départ : la pièce 5 doit rester la pièce 5', () => {
+    useMagasin.setState({
+      favoris: [{ circuit: { id: 'f2', nom: 'L’ovale gardé', elements: memeFormeAutreDepart }, ajoute: 1 }],
+      enMontage: { code: encoder({ id: '', nom: '', elements: ovale }), nom: 'L’ovale', etape: 4, absentes: [] },
+    })
+    m().reprendreMontage()
+    expect(m().montage).toBe(true)
+    expect(encoder(m().ouvert!)).toBe('LGGGGLGGGG')
+  })
+  it('rouvre le circuit gardé, sous son nom, quand il est le même pièce pour pièce', () => {
+    useMagasin.setState({
+      favoris: [{ circuit: { id: 'f3', nom: 'L’ovale gardé', elements: ovale }, ajoute: 1 }],
+      enMontage: { code: 'LGGGGLGGGG', nom: 'L’ovale', etape: 4, absentes: [] },
+    })
+    m().reprendreMontage()
+    expect(m().ouvert!.id).toBe('f3')
   })
 })

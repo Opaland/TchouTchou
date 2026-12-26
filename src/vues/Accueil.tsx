@@ -29,7 +29,7 @@ export function Accueil() {
       <p className="chapo">Des idées de circuits pour vos rails en bois, à monter pour de vrai.</p>
       <div className="tapis">
         <Suspense fallback={<p className="avis">On pose les rails…</p>}>
-          <Vue3D circuit={DEMONSTRATION} cat={cat} largeur={cotes.largeur} vue={dedans ? 'locomotive' : 'ensemble'} />
+          <Vue3D circuit={DEMONSTRATION} cat={cat} largeur={cotes.largeur} vue={dedans ? 'locomotive' : 'ensemble'} sonAuGeste />
         </Suspense>
       </div>
       <div className="actions">

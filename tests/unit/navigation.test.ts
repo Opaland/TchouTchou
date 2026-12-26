@@ -18,6 +18,15 @@ describe('profondeur d’un écran', () => {
     // Sans circuit ouvert, il n'y a pas de guide.
     expect(profondeur({ ...accueil, montage: true })).toBe(0)
   })
+  it('l’atelier ouvert depuis une fiche est posé sur elle : le retour y ramène, pas aux onglets', () => {
+    const retouche: Ecran = { ...fiche, atelier: true }
+    expect(profondeur(retouche)).toBe(2)
+    expect(geste({ ecran: fiche, pile: 1 }, retouche)).toEqual({ type: 'empiler' })
+    expect(geste({ ecran: retouche, pile: 2 }, fiche)).toEqual({ type: 'reculer', pas: 1 })
+  })
+  it('après un rechargement, l’historique resté sur le guide recule jusqu’aux onglets', () => {
+    expect(geste({ ecran: guide, pile: 2 }, accueil)).toEqual({ type: 'reculer', pas: 2 })
+  })
 })
 
 describe('ce que l’historique du navigateur doit faire', () => {

@@ -60,6 +60,44 @@ test('dès qu’il y a des rails, l’accueil laisse la place et « Chercher des
   expect(ecart).toBeGreaterThanOrEqual(24)
 })
 
+test('à 320 px de large, l’accueil n’élargit pas la page', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/')
+  await expect(page.locator('.accueil canvas')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
+test('sur l’accueil, le train ne s’entend qu’une fois la scène touchée, et se tait quand elle sort de l’écran', async ({ page }) => {
+  type Ecoute = { contextes: AudioContext[] }
+  await page.addInitScript(() => {
+    const ecoute: { contextes: AudioContext[] } = { contextes: [] }
+    ;(window as unknown as { ecoute: typeof ecoute }).ecoute = ecoute
+    const Vrai = window.AudioContext
+    window.AudioContext = class extends Vrai {
+      constructor(options?: AudioContextOptions) {
+        super(options)
+        ecoute.contextes.push(this)
+      }
+    }
+  })
+  const etats = () => page.evaluate(() => (window as unknown as { ecoute: Ecoute }).ecoute.contextes.map((c) => c.state))
+  await page.goto('/')
+  // Deux appuis sur le menu : le navigateur autoriserait le son, mais personne n'a demandé de train.
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await page.getByRole('button', { name: 'Mes rails' }).click()
+  await expect(page.locator('.accueil canvas')).toBeVisible()
+  await page.waitForTimeout(800)
+  expect(await etats()).toEqual([])
+  // Un appui sur la scène : le train s'entend.
+  await page.locator('.accueil canvas').click({ position: { x: 40, y: 40 } })
+  await expect.poll(etats).toEqual(['running'])
+  // La scène sortie de l'écran, il se tait ; revenue, il reprend.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect.poll(etats).toEqual(['suspended'])
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect.poll(etats).toEqual(['running'])
+})
+
 test('qui revient avec des circuits gardés ne revoit pas l’accueil', async ({ page }) => {
   await page.goto('/#circuit=GGGGGGGG&nom=Le%20rond')
   await page.getByRole('button', { name: 'Garder ce circuit' }).click()

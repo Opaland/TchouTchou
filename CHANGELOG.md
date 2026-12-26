@@ -25,6 +25,37 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Le train d'abord.** À la première visite, l'application ne s'ouvre plus sur
+  un formulaire : elle montre son nom, une phrase qui dit à quoi elle sert, et
+  un train qui roule déjà sur un circuit de démonstration. Il ne s'entend
+  qu'une fois la scène touchée. On peut le conduire,
+  klaxonner, changer de locomotive, et un gros bouton fait « Monter dans la
+  locomotive ». La caisse à remplir vient juste dessous. L'accueil s'efface
+  dès qu'il y a des rails ou un circuit gardé.
+- **Le bouton retour du téléphone** referme le guide de montage, puis le
+  circuit, puis l'atelier, au lieu de quitter l'application. « Avancer » rouvre
+  ce qu'on vient de fermer.
+- **Le montage reprend où il en était.** Chaque pièce passée est retenue sur
+  l'appareil. Après « Quitter le montage », la fiche propose « Reprendre le
+  montage : pièce 10 sur 23 » (et « Recommencer au début »). Après un
+  rechargement ou une relance, un bandeau le propose aussi : « Un montage
+  attend : Le huit, pièce 10 sur 23 », même si le circuit n'avait pas été gardé.
+  Si les mesures des rails ont changé entre-temps et que le circuit ne se
+  referme plus, il ne se propose pas.
+- Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
+  coup d'œil, au lieu d'un par écran.
+- Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,
+  avant les listes de pièces ; les trois façons de voir (Plan, Relief,
+  Locomotive) tiennent sur une ligne, un dessin au-dessus d'un mot court.
+- **La feuille imprimée tient sur une page et elle est signée** : le nom de
+  l'application et un QR code qui rouvre le circuit sur un téléphone. Elle
+  tient aussi sur une page quand la pièce de la maison est dessinée et qu'il
+  manque des rails. Elle ne
+  porte plus « Ce qui reste dans la caisse », inutile sur un frigo.
+- Dans « Mes rails », **« Chercher des circuits » reste sous le pouce** dès
+  qu'il y a des rails, au lieu d'attendre deux écrans plus bas. Les coffrets
+  passent en premier ; « Compter avec des photos », payant, vient après et le dit.
+
 - **« On l’a monté ! »** : un gros bouton sur chaque circuit, et à la fin du
   guide de montage (même s'il manquait une pièce), pour dire qu'on l'a monté
   pour de vrai. Pour fêter ça, un drapeau se plante, un train de trois voitures
@@ -281,6 +312,25 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Dans la locomotive, **les vitesses et le klaxon tiennent dans l'écran** : sur
+  un téléphone avec les barres du navigateur, ils étaient hors de vue.
+- Depuis la locomotive, **un doigt qui glisse fait de nouveau défiler la
+  page** : la scène retenait le doigt, et ce qui était dessous (monter le
+  circuit) ne se trouvait plus.
+- Dans le guide de montage, **« Pièce posée » ne bouge plus** d'une pièce à
+  l'autre (il sautait de 29 px selon la longueur de la consigne), il est plus
+  gros, et « Je ne la trouve pas » se tient à l'écart : un doigt laissé en
+  place ne déclare plus de pièces manquantes. Le guide s'ouvre en haut de page
+  et tient dans l'écran d'un téléphone, même court (360 × 640) ; seuls les
+  tout petits écrans (320 × 568) demandent encore de défiler.
+- Qui reçoit un circuit par lien n'a pas de caisse : le bilan du montage ne
+  lui demande plus de « corriger la caisse dans Mes rails ».
+- « Vider la caisse » n'est plus collé à « Chercher des circuits ».
+- Le train se tait quand sa scène sort de l'écran : on n'entend plus un train
+  qu'on ne voit pas.
+- En 320 px de large, les idées, « Mes circuits » et les listes de pièces ne
+  dépassent plus de l'écran.
+
 - En relief, un grand circuit regardé sur un téléphone tenu debout était
   délavé par la brume, presque effacé : la brume recule maintenant avec le
   regard, et la voie garde ses couleurs.
@@ -347,6 +397,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   page.
 
 #### Préparations techniques
+
+- **Audit complet du 26 décembre** : cinq regards de métier et quatre
+  personas ont jugé toute l'application, captures et mesures à l'appui. Le
+  rapport, ses constats classés et le cap proposé sont dans
+  `docs/audits/2026-12-26-audit-complet.md`.
+- Parcours ajoutés : accueil, retour du téléphone et reprise du montage,
+  fiche et guide, idées par deux, impression. Chacun a été vu rouge sur la
+  version d'avant.
 
 - Le parcours de la cabine ouvre « Le huit » par son lien : le train part du pied de la rampe, et le parcours ne dépasse plus son délai sur GitHub.
 - Les parcours du train ne comptent plus sur l'ordre des idées : après un
@@ -442,6 +500,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   manquer de courbes.
 
 #### Préparations
+
+- L'écran du moment (onglet, circuit ouvert, guide, atelier) se décrit et se
+  compare, pour que l'historique du navigateur le suive : ouvrir empile,
+  refermer recule, changer d'onglet remplace.
+- « Ce qui empêche de monter un circuit » (boucle ouverte, croisement, pont
+  trop bas, pilier gênant) se demande d'un seul endroit : la fiche, le guide et
+  le bandeau de reprise donnent la même réponse.
+- Le montage en cours (circuit, pièce atteinte, pièces introuvables) fait
+  partie des données gardées, et se relit sans risque s'il est abîmé.
 
 - La date du dernier montage et le nombre de fois sont rangés avec le circuit
   gardé : une seule liste sur l'appareil, pas de liste à part pour les circuits

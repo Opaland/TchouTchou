@@ -16,8 +16,11 @@ const ecranActuel = (): Ecran => {
 let enRecul = false
 let filet: number | undefined
 
+/** Vrai pendant qu'on applique une entrée de l'historique : l'écran passe par des états qui ne sont pas à écrire. */
+let enMontre = false
+
 function suivre() {
-  if (enRecul) return
+  if (enRecul || enMontre) return
   const entree = ecranLu(window.history.state)
   const ecran = ecranActuel()
   const g = geste(entree, ecran)
@@ -47,15 +50,18 @@ function suivre() {
 /** Le bouton retour ou avance a été touché : l'écran devient celui de l'entrée où l'on arrive. */
 function montrer(ecran: Ecran) {
   const s = useMagasin.getState()
-  // L'atelier se quitte et s'ouvre par ses propres portes : elles rangent le brouillon comme il faut.
-  if (s.atelier && !ecran.atelier) s.fermerAtelier()
-  if (!s.atelier && ecran.atelier) s.ouvrirAtelier()
-  useMagasin.setState({ onglet: ecran.onglet, ouvert: ecran.ouvert, montage: ecran.montage, marquage: null, dejaGarde: null })
+  enMontre = true
+  try {
+    // L'atelier se quitte et s'ouvre par ses propres portes : elles rangent le brouillon comme il faut.
+    if (s.atelier && !ecran.atelier) s.fermerAtelier()
+    if (!s.atelier && ecran.atelier) s.ouvrirAtelier()
+    useMagasin.setState({ onglet: ecran.onglet, ouvert: ecran.ouvert, montage: ecran.montage, marquage: null, dejaGarde: null })
+  } finally {
+    enMontre = false
+  }
 }
 
 export function brancherHistoire() {
-  // L'entrée où l'on se trouve dit l'écran du moment ; ce qu'on avait empilé sous elle reste compté.
-  window.history.replaceState(pourHistoire(ecranActuel(), ecranLu(window.history.state)?.pile ?? 0), '')
   useMagasin.subscribe(suivre)
   window.addEventListener('popstate', (e) => {
     if (enRecul) {
@@ -68,4 +74,7 @@ export function brancherHistoire() {
     const entree = ecranLu(e.state)
     if (entree) montrer(entree.ecran)
   })
+  // Après un rechargement, l'application repart des onglets alors que l'historique est resté sur la
+  // fiche ou le guide : on recule d'autant, sinon le premier « retour » rouvrirait ce qu'on a fermé.
+  suivre()
 }
