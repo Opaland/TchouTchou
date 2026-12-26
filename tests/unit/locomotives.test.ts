@@ -26,12 +26,12 @@ describe('teintes des locomotives', () => {
 
 describe('trains inspirés de vrais trains', () => {
   it('huit trains au choix : les quatre du début, puis le tram-train et les trois autres', () => {
-    expect(LOCOMOTIVES.map((l) => l.id)).toEqual(['electrique', 'vapeur', 'diesel', 'rapide', 'tramtrain', 'regional', 'marchandises', 'autorail'])
+    expect(LOCOMOTIVES.map((l) => l.id)).toEqual(['electrique', 'vapeur', 'diesel', 'grandeVitesse', 'tramtrain', 'regional', 'marchandises', 'autorail'])
     expect(MODELE_DEFAUT).toBe('electrique')
   })
 
   it('chacun a son nom entier, et un nom court qui en fait partie', () => {
-    expect(['tramtrain', 'regional', 'marchandises', 'autorail'].map((id) => locomotive(id).titre)).toEqual([
+    expect(['tramtrain', 'regional', 'marchandises', 'autorail'].map((id) => locomotive(id).designation)).toEqual([
       'Tram-train de l’Ouest lyonnais',
       'Train régional à étage',
       'Locomotive de marchandises',
@@ -39,11 +39,14 @@ describe('trains inspirés de vrais trains', () => {
     ])
     // Le lecteur d'écran dit le nom entier ; ce qu'on lit sur le bouton doit s'y retrouver.
     for (const l of LOCOMOTIVES) {
-      expect(l.titre.toLowerCase(), l.id).toContain(l.nom.toLowerCase())
-      expect(l.nom.length, `${l.nom} tient sur un bouton`).toBeLessThanOrEqual(12)
+      expect(l.designation.toLowerCase(), l.id).toContain(l.nom.toLowerCase())
+      // Un mot ne se coupe pas : aucun ne dépasse les douze lettres de « Marchandises ». Un nom de
+      // plusieurs mots passe à la ligne dans son bouton, sur trois lignes au plus.
+      for (const mot of l.nom.split(' ')) expect(mot.length, `« ${mot} » tient sur un bouton`).toBeLessThanOrEqual(12)
+      expect(l.nom.length, `${l.nom} tient sur trois lignes`).toBeLessThanOrEqual(22)
     }
-    expect(locomotive('electrique').titre).toBe('Locomotive à piles')
-    expect(new Set(LOCOMOTIVES.map((l) => l.titre)).size).toBe(8)
+    expect(locomotive('electrique').designation).toBe('Locomotive à piles')
+    expect(new Set(LOCOMOTIVES.map((l) => l.designation)).size).toBe(8)
   })
 
   it('chaque train a sa vitesse la plus grande, en kilomètres à l’heure', () => {
@@ -53,21 +56,21 @@ describe('trains inspirés de vrais trains', () => {
     }
     const max = (id: string) => locomotive(id).vitesseMax
     expect([max('tramtrain'), max('regional'), max('marchandises'), max('autorail')]).toEqual([100, 160, 140, 140])
-    // Le tram-train est le moins rapide des trains inspirés, le train rapide reste le plus rapide de tous.
-    expect(Math.max(...LOCOMOTIVES.map((l) => l.vitesseMax))).toBe(max('rapide'))
+    // Le tram-train est le moins rapide des trains inspirés, le train à grande vitesse reste le plus rapide de tous.
+    expect(Math.max(...LOCOMOTIVES.map((l) => l.vitesseMax))).toBe(max('grandeVitesse'))
   })
 
   it('le tram-train a quatre caisses et une cloche, l’autorail roule seul', () => {
     expect(locomotive('tramtrain').voitures).toBe(3)
     expect(locomotive('tramtrain').avertisseur).toBe('Cloche')
     expect(locomotive('autorail').voitures).toBe(0)
-    for (const id of ['electrique', 'vapeur', 'diesel', 'rapide', 'regional', 'marchandises']) expect(locomotive(id).voitures, id).toBe(2)
+    for (const id of ['electrique', 'vapeur', 'diesel', 'grandeVitesse', 'regional', 'marchandises']) expect(locomotive(id).voitures, id).toBe(2)
     expect(LOCOMOTIVES.filter((l) => l.fumee).map((l) => l.id)).toEqual(['vapeur'])
   })
 
   it('aucun nom de marque dans ce qui s’affiche ou se dit', () => {
     for (const l of LOCOMOTIVES) {
-      for (const texte of [l.nom, l.titre, l.avertisseur]) {
+      for (const texte of [l.nom, l.designation, l.avertisseur]) {
         expect(texte, l.id).not.toMatch(/sncf|tgv|inoui|ouigo|\bter\b|citadis|dualis|regio|alstom/i)
       }
     }

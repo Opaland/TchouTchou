@@ -173,9 +173,10 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .scene .choix-loco button { border: 2px solid var(--vert); border-radius: 1rem; min-width: 0; padding-inline: 0.1rem; color: var(--encre); }
 .scene .choix-loco button[aria-pressed='true'] { background: var(--jaune); border-color: var(--encre); }
-/* Le nom le plus long, « Marchandises », tient aussi sur un bouton étroit : le texte ne dépasse jamais la largeur du bouton. */
+/* Le mot le plus long, « Marchandises », tient aussi sur un bouton étroit : le texte ne dépasse jamais la largeur
+   du bouton. Un nom de plusieurs mots, « Train à grande vitesse », passe à la ligne entre deux mots. */
 .scene .choix-loco button { container-type: inline-size; }
-.scene .choix-loco button span { font-size: 0.66rem; font-size: min(0.8rem, 15cqi); white-space: nowrap; }
+.scene .choix-loco button span { font-size: 0.66rem; font-size: min(0.8rem, 15cqi); max-width: 100%; text-align: center; overflow-wrap: normal; hyphens: none; text-wrap: balance; }
 .scene .choix-loco .dessin-loco { width: 3.4rem; height: 2.1rem; }
 .scene .reglages-train { position: absolute; top: 0.5rem; right: 0.5rem; left: 0.5rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; pointer-events: none; }
 .scene .rond {
@@ -391,6 +392,12 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .cle .reponse:empty { display: none; }
 .etapes { display: grid; gap: 0.3rem; max-width: 34rem; padding-left: 1.4rem; list-style: decimal; }
 .donnees { max-width: 34rem; }
+/* Crédits des sons : une ligne par enregistrement. Le lien reste dans le fil du texte, pour que la
+   virgule ou le point qui le suit ne passe jamais seul à la ligne sur un écran étroit. */
+.sons { max-width: 34rem; display: grid; gap: 0.6rem; }
+.sons ul { display: grid; gap: 0.6rem; }
+.sons li { display: grid; gap: 0.1rem; overflow-wrap: anywhere; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
+.sons a { padding-block: 0.15rem; }
 .question { display: grid; gap: 0.5rem; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .question p { margin: 0; }
 .avis.annulation { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }

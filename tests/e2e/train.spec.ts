@@ -741,7 +741,7 @@ const ORIGINE = [
   { titre: 'Locomotive à piles', avertisseur: 'Klaxon', notes: ['square 740', 'square 740'] },
   { titre: 'Locomotive vapeur', avertisseur: 'Sifflet', notes: ['sine 523', 'sine 659', 'sine 784'] },
   { titre: 'Locomotive diesel', avertisseur: 'Corne', notes: ['sawtooth 277', 'sawtooth 349'] },
-  { titre: 'Locomotive rapide', avertisseur: 'Deux tons', notes: ['square 698', 'square 880'] },
+  { titre: 'Train à grande vitesse', avertisseur: 'Deux tons', notes: ['square 698', 'square 880'] },
 ]
 
 test('le moteur monte avec la vitesse, et se tait à l’arrêt', async ({ page }) => {
@@ -841,11 +841,16 @@ const notesJouees = (page: Page, depuis: number) =>
   )
 const nombreOscillos = (page: Page) => page.evaluate(() => (window as unknown as { ecoute: Ecoute }).ecoute.oscillos.length)
 
-test('les quatre avertisseurs d’origine gardent leurs notes, et aucun des huit ne sonne comme un autre', async ({ page }) => {
+test('sans les enregistrements, les quatre avertisseurs d’origine gardent leurs notes calculées, et aucun des huit ne sonne comme un autre', async ({ page }) => {
   const erreurs = surveiller(page)
   await ecouter(page)
+  // Le sifflet de la vapeur et la corne de la diesel sont de vrais enregistrements (parcours des sons).
+  // Ici les fichiers arrivent abîmés : c'est le repli calculé de chacun qu'on écoute, note par note.
+  await page.route('**/sons/*.mp3', (route) => route.fulfill({ status: 200, contentType: 'audio/mpeg', body: 'ceci n’est pas un son' }))
   await ouvrir(page)
   await expect.poll(() => etatsAudio(page)).toEqual(['running'])
+  const fichiers = () => page.locator('canvas').evaluate((c) => Object.values((c as unknown as { sondeSon: () => { fichiers: Record<string, string> } | null }).sondeSon()?.fichiers ?? {}))
+  await expect.poll(fichiers, { timeout: 30_000 }).toEqual(['echec', 'echec', 'echec', 'echec', 'echec'])
   for (const t of ORIGINE) {
     await page.getByRole('button', { name: 'Changer de locomotive' }).click()
     await page.getByRole('button', { name: t.titre, exact: true }).click()
@@ -904,7 +909,7 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
   }
   // Le dernier choisi est gardé, et le bouton rond porte son dessin.
   await page.reload()
-  await ouvrir(page, 'Le huit', 'En relief', true)
+  await rouvrir(page)
   await expect(page.getByRole('button', { name: 'Tut-tut du train' })).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1')!).modele)).toBe('autorail')
   await expect.poll(async () => (await sonde(page)).vehicules.length, { timeout: 15_000 }).toBe(1)

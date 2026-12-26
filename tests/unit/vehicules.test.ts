@@ -29,7 +29,7 @@ describe('les véhicules des huit trains', () => {
   })
 
   it('les trains d’origine gardent leurs écarts : la locomotive, un wagon à 62 mm, le suivant à 116 mm', () => {
-    for (const id of ['electrique', 'vapeur', 'diesel', 'rapide'] as const) expect(reculsDeLaRame(rame(id, 2)), id).toEqual([0, 62, 116])
+    for (const id of ['electrique', 'vapeur', 'diesel', 'grandeVitesse'] as const) expect(reculsDeLaRame(rame(id, 2)), id).toEqual([0, 62, 116])
     // Le tram-train a des caisses plus longues, serrées par leurs soufflets ; l'autorail roule seul.
     expect(reculsDeLaRame(rame('tramtrain', 3))).toEqual([0, 56, 110, 164])
     expect(reculsDeLaRame(rame('autorail', 0))).toEqual([0])
