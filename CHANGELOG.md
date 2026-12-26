@@ -25,6 +25,18 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Le bouton « retour » du téléphone ne fait plus sortir de l'application.**
+  Il referme l'écran ouvert : le guide de montage ramène au circuit, le circuit
+  ramène aux idées, et de même pour l'atelier, « Ma pièce » et le comptage par
+  photos. Un circuit reçu par lien se referme aussi de cette façon.
+- **Le montage reprend où il en était.** Téléphone verrouillé, appui sur
+  « retour », page rechargée : le circuit propose « Reprendre le montage :
+  pièce 7 sur 23 », pièces introuvables comprises. « Recommencer au début »
+  repart de la première pièce. Un seul montage est retenu à la fois, le dernier.
+- **L'écran reste allumé pendant le montage**, sur les téléphones qui le
+  permettent : les mains sont sur les rails, pas sur l'écran. Pas encore essayé
+  sur un vrai téléphone.
+
 - **« On l’a monté ! »** : un gros bouton sur chaque circuit, et à la fin du
   guide de montage (même s'il manquait une pièce), pour dire qu'on l'a monté
   pour de vrai. Pour fêter ça, un drapeau se plante, un train de trois voitures
@@ -523,6 +535,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 ### Le moteur
 
 #### Nouveautés
+
+- L'avancement du guide de montage (le circuit, la pièce où l'on en est, les
+  pièces introuvables) est gardé sur l'appareil et relu avec prudence : un
+  avancement abîmé ou d'un autre circuit est ignoré.
 
 - Les règles du son : la vitesse de lecture du moteur et le rythme de la
   vapeur selon la vitesse du train, et le raccord d'une boucle (la fin fondue

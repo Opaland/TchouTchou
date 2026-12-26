@@ -4,7 +4,8 @@ import { versGestes } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { COTES_DEFAUT } from '../domaine/pieces'
-import { couperNom, depuisFragment, lettre, nomPropre } from '../domaine/partage'
+import { assainirAvancement } from '../domaine/montage'
+import { couperNom, depuisFragment, encoder, lettre, nomPropre } from '../domaine/partage'
 import { garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, DONNEES_DEFAUT, FAVORIS_MAX, inventaireSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
@@ -69,6 +70,9 @@ interface Etat extends Donnees {
   nommerBrouillon: (nom: string) => void
   /** Range la boucle finie dans « Mes circuits » et l'ouvre. */
   garderBrouillon: () => void
+  /** Retient où en est le guide de montage de ce circuit ; à zéro, il n'y a plus rien à reprendre. */
+  noterMontage: (c: Circuit, etape: number, absentes: number[]) => void
+  oublierMontage: () => void
 }
 
 interface MemoireAvant {
@@ -117,7 +121,8 @@ const lienPresent = () => typeof window !== 'undefined' && /[#&]circuit=/.test(w
 
 function oublierFragment() {
   if (typeof window !== 'undefined' && window.location.hash) {
-    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    // L'état de l'entrée reste : il dit au bouton « retour » combien d'écrans sont ouverts (voir `retour.ts`).
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
   }
 }
 
@@ -141,7 +146,9 @@ export const useMagasin = create<Etat>()(
           const favoris = marquer(base.favoris, c, Date.now())
           const marquage = { id: c.id, avant: s.favoris, avantOublies: s.oublies, annule: false }
           if (favoris === base.favoris) return { marquage: { ...marquage, sens: 'plein' } }
-          return { favoris, oublies: base.oublies, marquage: { ...marquage, sens: 'monte' } }
+          // Monté : son guide n'est plus à reprendre.
+          const montage = s.montage?.circuit === encoder(c) ? null : s.montage
+          return { favoris, oublies: base.oublies, montage, marquage: { ...marquage, sens: 'monte' } }
         }),
       retirerMonte: (c) =>
         set((s) => ({ favoris: retirerMarque(s.favoris, c), marquage: { id: c.id, sens: 'retire', avant: s.favoris, avantOublies: s.oublies, annule: false } })),
@@ -277,6 +284,8 @@ export const useMagasin = create<Etat>()(
             dejaGarde: deja && !meme ? deja.circuit.id : null,
           }
         }),
+      noterMontage: (c, etape, absentes) => set({ montage: assainirAvancement({ circuit: encoder(c), etape, absentes }) }),
+      oublierMontage: () => set({ montage: null }),
     }),
     {
       name: 'tchoutchou-v1',
@@ -294,6 +303,7 @@ export const useMagasin = create<Etat>()(
         graine: s.graine,
         dejaVus: s.dejaVus,
         recentes: s.recentes,
+        montage: s.montage,
       }),
       merge: (lu, actuel) => {
         const sain = assainir(lu)

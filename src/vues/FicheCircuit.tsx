@@ -9,6 +9,8 @@ const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene
 import { versGestes } from '../domaine/atelier'
 import { encoder } from '../domaine/partage'
 import { brouillonEnCours, useMagasin } from '../etat/magasin'
+import { useRetour } from '../etat/retour'
+import { reprise } from '../domaine/montage'
 import { cm } from './Idees'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
@@ -30,7 +32,9 @@ const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, montage: enRoute } = useMagasin()
+  // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
+  useRetour(true, () => ouvrir(null))
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
@@ -39,6 +43,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const [mode, setMode] = useState<Mode>('plan')
   const [montage, setMontage] = useState(false)
+  // Un guide laissé en route sur ce circuit : le bouton le dit, et y ramène.
+  const aReprendre = reprise(enRoute, circuit)
   // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.
   const garde = useMemo(() => trouver(favoris, circuit), [favoris, circuit])
   const aime = Boolean(garde)
@@ -171,7 +177,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             }}
           >
             <Icone nom="monter" />
-            Monter ce circuit
+            {aReprendre ? typo(`Reprendre le montage : pièce ${aReprendre.etape + 1} sur ${circuit.elements.length}`) : 'Monter ce circuit'}
           </button>
         )}
         <BoutonMonte circuit={circuit} monte={monte} />
