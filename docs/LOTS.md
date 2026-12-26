@@ -7,11 +7,12 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 187 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 191 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
-puis les plus simples d'abord. Une idée de la veille qui prolonge un lot
+puis les plus simples d'abord. Les lots 188 à 191 (section 21) viennent de
+l'essai du train en ligne par le propriétaire, le 26/12/2026. Une idée de la veille qui prolonge un lot
 d'origine y a simplement ajouté son issue.
 
 État : ✅ en ligne · 🔨 en cours · ⬜ à faire.
@@ -24,7 +25,7 @@ d'origine y a simplement ajouté son issue.
 | 2 | Trois vitesses : arrêt, doucement, vite, avec démarrage et freinage en douceur | 9 | ✅ |
 | 3 | Un avertisseur à faire sonner | 9 | ✅ |
 | 4 | Le bruit du train qui roule, plus fort quand il va vite ; un bouton pour couper le son | 23 | ✅ |
-| 5 | Le choix de la locomotive : électrique, vapeur, diesel, train rapide | 23 | ✅ |
+| 5 | Le choix de la locomotive : électrique, vapeur, diesel, train à grande vitesse | 23, 248 | ✅ |
 | 6 | Chaque locomotive a son bruit et son avertisseur | 23 | ✅ |
 | 7 | La vapeur fume, le train penche dans les courbes, les roues tournent | 10 | ✅ |
 | 8 | Les wagons suivent la voie un par un | 10 | ✅ |
@@ -302,6 +303,18 @@ d'origine y a simplement ajouté son issue.
 | 185 | Dans « Voir dans ma pièce », le mode maquette : le circuit en petit, posé sur la table, pour tourner autour | 113 | ⬜ |
 | 186 | Sur Android : mesurer la place libre en touchant quatre coins du sol | 114 | ⬜ |
 | 187 | Un circuit « à l'épreuve du petit frère », et le bouton « Répare » | 120 | ⬜ |
+
+## 21. De vrais sons (lots 188 à 191)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 188 | De vrais sons de train : la vapeur qui fait « tchou » et siffle, la diesel qui gronde et corne, le souffle du train à grande vitesse | 247 | 🔨 |
+| 189 | Le « train rapide » devient le « Train à grande vitesse » | 248 | 🔨 |
+| 190 | Un carillon de gare à quatre notes quand le train s'arrête | 248 | 🔨 |
+| 191 | Encore des vrais sons : roues sur les rails, cloche du passage à niveau, ambiance de gare | 247 | ⬜ |
+
+Les lots 188 à 190 sont écrits et testés ; ils passent à ✅ quand le
+propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
 
 ## Déjà en ligne
 

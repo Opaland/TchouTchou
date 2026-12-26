@@ -27,9 +27,11 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
   **mode casque** (deux images côte à côte pour un casque en carton).
 - **Conduire le train** dans ces deux vues : arrêt, doucement, vite ;
-  avertisseur ; quatre locomotives au choix (à piles, vapeur, diesel, rapide) ;
-  bruits fabriqués par l'appareil dès l'ouverture, que le bouton « Son »
-  coupe ; plein écran.
+  avertisseur ; quatre locomotives au choix (à piles, vapeur, diesel, train à
+  grande vitesse) ; de vrais sons de train libres de droits (crédits dans
+  Réglages et dans `docs/SONS.md`), complétés par des bruits fabriqués par
+  l'appareil, que le bouton « Son » coupe ; un carillon de gare à l'arrêt ;
+  plein écran.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces

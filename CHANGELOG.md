@@ -165,15 +165,35 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   et les virages. Aucun score, aucun chrono : c'est un jouet.
 - **Quatre locomotives au choix**, par un dessin : la locomotive à piles
   (turquoise), la vapeur avec sa fumée (verte), la diesel (jaune) et le train
-  rapide (blanc). Chacune a sa forme, ses wagons, son bruit de moteur et son
+  à grande vitesse (blanc). Chacune a sa forme, ses wagons, son bruit de moteur et son
   avertisseur (klaxon, sifflet, corne, deux tons). Le choix est gardé sur
   l'appareil. Aucune ne reprend le rouge, l'orange ou le bleu de la voie : sur
   les rails, ces couleurs disent la hauteur et rien d'autre.
-- **Du son**, fabriqué par l'appareil lui-même : le roulement sur les rails,
-  qui suit la vitesse du train, le moteur et l'avertisseur. Le train s'entend
-  dès qu'on ouvre la vue ; le bouton « Son » le coupe, et ce réglage est gardé.
-  Le son s'arrête quand on quitte la vue ou qu'on change d'application. Les
-  quatre locomotives s'entendent à peu près aussi fort l'une que l'autre.
+- **Du son** : le roulement sur les rails, qui suit la vitesse du train, le
+  moteur et l'avertisseur. Le train s'entend dès qu'on ouvre la vue ; le
+  bouton « Son » le coupe, et ce réglage est gardé. Le son s'arrête quand on
+  quitte la vue ou qu'on change d'application. Les quatre locomotives
+  s'entendent à peu près aussi fort l'une que l'autre.
+- **De vrais sons de train.** La vapeur fait entendre un vrai coup
+  d'échappement, rejoué en rythme, plus serré quand elle va vite, et un vrai
+  sifflet ; la diesel, un vrai moteur et une vraie corne ; le train à grande
+  vitesse, un vrai souffle. Le moteur monte dans l'aigu quand le train
+  accélère. Ce sont des enregistrements offerts au domaine public par leurs
+  auteurs ; Réglages les cite un par un, avec un lien vers chacun. Le klaxon
+  deux tons, le « tut tut » et le moteur de la locomotive à piles, et le
+  clac-clac des rails restent fabriqués par l'appareil, faute d'enregistrement
+  libre. Si un son ne peut pas être chargé, la locomotive garde son bruit
+  fabriqué : le train ne reste jamais muet.
+- **Le « train rapide » s'appelle maintenant « Train à grande vitesse »**, sans
+  nom de marque. Si vous l'aviez choisi, il reste choisi.
+- **Un carillon de gare** sonne quand le train que vous arrêtez s'immobilise :
+  quatre notes (la, do dièse, si, mi) composées pour TchouTchou. Ce n'est pas
+  l'indicatif des gares françaises, qui est une œuvre protégée : aucune note
+  en commun, et un rythme à lui (long, bref, bref, long).
+- Les sons ne pèsent presque rien (moins de 90 ko en tout), ne sont
+  téléchargés qu'à l'ouverture de la vue en relief, son allumé, puis restent
+  sur l'appareil pour fonctionner sans réseau. Ils viennent du site lui-même,
+  jamais d'un autre service.
 - **Un pays autour de la voie** : une gare et son quai, des maisons, une ferme
   et ses bêtes, un moulin qui tourne, un étang et ses canards, des fleurs, des
   collines et des montagnes enneigées, des nuages, un ballon et un avion ; et
@@ -244,6 +264,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- `docs/SONS.md` tient la liste des sons : titre, auteur, adresse, licence,
+  jour où la licence a été relue, extrait gardé. `outils/preparer-sons.sh`
+  refait les fichiers. Des tests vérifient que cette liste, les fichiers et les
+  crédits de Réglages disent la même chose, que le total reste sous 400 ko,
+  que rien n'est téléchargé avant l'ouverture de la vue en relief, et que le
+  repli fonctionne quand un fichier manque, est abîmé ou que le réseau est
+  coupé.
 - Le parcours qui vérifie que « Finir tout seul » ne fige pas l'écran ne
   dépend plus de la vitesse de la machine : il avait empêché une mise en ligne
   parce que la recherche y était trop rapide.
@@ -276,6 +303,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- Les règles du son : la vitesse de lecture du moteur et le rythme de la
+  vapeur selon la vitesse du train, et le raccord d'une boucle (la fin fondue
+  dans le début, pour qu'on n'entende pas la reprise).
+- Le carillon de gare est écrit note par note, et un test prouve qu'il ne
+  reprend aucune note de l'indicatif de la SNCF (do, sol, la bémol, mi bémol),
+  et qu'il n'en est pas une transposition. Son rythme (long, bref, bref, long)
+  est vérifié aussi ; celui de l'indicatif n'a pas été relu sur une partition.
 - Les règles de l'atelier : pour chaque pièce, ce qu'il en reste dans la
   caisse et si elle peut se poser là. Pas de virage en haut du pont ; on ne
   monte que s'il y a deux rampes et un pilier pour redescendre ; un circuit
@@ -294,6 +328,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
+- Un appareil qui avait gardé le « train rapide » retrouve le train à grande
+  vitesse : l'ancien nom est encore reconnu à la lecture.
 - Le circuit en cours et celui mis de côté sont relus à chaque démarrage : une
   donnée abîmée sur l'appareil est remise d'aplomb au lieu de bloquer
   l'atelier.
@@ -325,6 +361,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### Connu, pas encore fait
 
+- **Les nouveaux sons n'ont été écoutés par personne** : les extraits ont été
+  choisis à la mesure, pas à l'oreille. Le carillon non plus n'a pas été
+  entendu. À écouter avant de les mettre en ligne.
+- Le roulement sur les rails, le klaxon deux tons et le moteur de la
+  locomotive à piles restent fabriqués par l'appareil. Pas encore de cloche de
+  passage à niveau ni d'ambiance de gare.
+- Les sons ne sont gardés pour l'usage sans réseau qu'après une première
+  ouverture de la vue en relief avec du réseau ; avant, c'est le bruit
+  fabriqué qui joue.
 - Dans une pièce très encombrée (une douzaine de meubles), la recherche des
   circuits peut prendre plusieurs secondes.
 - Le glissé des meubles au doigt n'a pas encore été essayé sur un vrai
