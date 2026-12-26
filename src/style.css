@@ -160,3 +160,21 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 @media (prefers-reduced-motion: no-preference) {
   .wagon { transition: transform 0.15s ease-out; }
 }
+
+.etape { display: flex; gap: 0.9rem; align-items: center; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1.2rem; padding: 0.7rem 0.9rem; }
+.etape .picto { width: 5.2rem; height: 3.9rem; flex: none; }
+.etape .rang { color: var(--sourd); font-weight: 600; }
+.etape .consigne { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+.partage { border-top: 2px solid #d5e4da; padding-top: 0.8rem; }
+.partage summary { font-weight: 700; color: var(--vert); cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
+.partage[open] { display: grid; gap: 0.7rem; justify-items: start; }
+.partage .qr { width: 11rem; background: var(--blanc); border-radius: 0.6rem; padding: 0.3rem; }
+.partage .qr svg { display: block; width: 100%; height: auto; }
+.partage .lien { overflow-wrap: anywhere; }
+
+@media print {
+  .train, .actions, .modes, .retour, .partage, .scene { display: none !important; }
+  main { padding: 0; }
+  .tapis { height: 14cm; break-inside: avoid; }
+  .tapis, .picto, .pastille { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

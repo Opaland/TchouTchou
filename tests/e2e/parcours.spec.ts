@@ -81,3 +81,41 @@ test('des données enregistrées abîmées ne bloquent pas le démarrage', async
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
 })
+
+test('le guide de montage avance pièce par pièce et relève ce qui manque', async ({ page }) => {
+  await remplir(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await expect(page.getByText('Pièce 1 sur 8')).toBeVisible()
+  await expect(page.locator('[data-etat="a-venir"]')).toHaveCount(7)
+  await page.getByRole('button', { name: 'Pièce posée' }).click()
+  await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
+  await expect(page.getByText('Pièce 3 sur 8')).toBeVisible()
+  await expect(page.locator('[data-etat="pose"]')).toHaveCount(2)
+  for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Pièce posée' }).click()
+  await expect(page.getByRole('status')).toContainText('il manque 1 pièce')
+  await expect(page.getByRole('status')).toContainText('Grande courbe')
+  await page.getByRole('button', { name: 'Revenir d’une pièce' }).click()
+  await expect(page.getByText('Pièce 8 sur 8')).toBeVisible()
+})
+
+test('un lien partagé rouvre le même circuit sur un appareil vierge', async ({ page, browser }) => {
+  await remplir(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
+  await page.getByText('Envoyer ce circuit sur un autre appareil').click()
+  await expect(page.getByRole('img', { name: 'QR code du circuit' })).toBeVisible()
+  const fragment = await page.evaluate(() => document.querySelectorAll('.liste-pieces li').length)
+  expect(fragment).toBeGreaterThan(0)
+
+  const autre = await (await browser.newContext({ serviceWorkers: 'block' })).newPage()
+  await autre.goto('/#circuit=MLNDDCDDCDDLLLGGCGGCGG&nom=Le%20huit%20de%20Tom')
+  await expect(autre.getByRole('heading', { level: 1, name: 'Le huit de Tom' })).toBeVisible()
+  await expect(autre.getByRole('heading', { name: 'Il manque des pièces dans la caisse' })).toBeVisible()
+  await autre.getByRole('button', { name: 'Retour aux circuits' }).click()
+  expect(new URL(autre.url()).hash).toBe('')
+})
+
+test('un lien abîmé ouvre simplement l’application', async ({ page }) => {
+  await page.goto('/#circuit=<script>alert(1)</script>')
+  await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
+})

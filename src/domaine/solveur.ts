@@ -1,5 +1,6 @@
 import { creerAlea, entier, melanger, type Alea } from './alea'
 import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
+import { lettre } from './partage'
 import type { Inventaire } from './pieces'
 import { restantes, seCroise, valider, TOLERANCE_DEFAUT, type Espace, type Tolerance } from './validation'
 
@@ -32,15 +33,6 @@ const L: Element = { piece: 'droite-longue' }
 const C: Element = { piece: 'droite-courte' }
 const MONTE: Element = { piece: 'rampe', sens: 1 }
 const DESCEND: Element = { piece: 'rampe', sens: -1 }
-
-function lettre(e: Element): string {
-  if (e.piece === 'courbe-grande') return e.sens === -1 ? 'D' : 'G'
-  if (e.piece === 'courbe-petite') return e.sens === -1 ? 'd' : 'g'
-  if (e.piece === 'droite-longue') return 'L'
-  if (e.piece === 'droite-courte') return 'C'
-  if (e.piece === 'rampe') return e.sens === -1 ? 'N' : 'M'
-  return '?'
-}
 
 const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N' }
 const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M' }

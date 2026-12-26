@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { Circuit } from '../domaine/circuit'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { COTES_DEFAUT } from '../domaine/pieces'
+import { depuisFragment } from '../domaine/partage'
 import { assainir, DONNEES_DEFAUT, type Donnees } from '../domaine/sauvegarde'
 import type { Proposition } from '../domaine/solveur'
 import type { Espace } from '../domaine/validation'
@@ -25,16 +26,29 @@ interface Etat extends Donnees {
   definirPropositions: (p: Proposition[] | null, graine: number) => void
 }
 
+function oublierFragment() {
+  if (typeof window !== 'undefined' && window.location.hash) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }
+}
+
 export const useMagasin = create<Etat>()(
   persist(
     (set) => ({
       ...DONNEES_DEFAUT,
       onglet: 'rails',
-      ouvert: null,
+      // Un lien partagé ouvre directement son circuit.
+      ouvert: typeof window === 'undefined' ? null : depuisFragment(window.location.hash),
       propositions: null,
       graine: 1,
-      aller: (onglet) => set({ onglet, ouvert: null }),
-      ouvrir: (ouvert) => set({ ouvert }),
+      aller: (onglet) => {
+        oublierFragment()
+        set({ onglet, ouvert: null })
+      },
+      ouvrir: (ouvert) => {
+        if (!ouvert) oublierFragment()
+        set({ ouvert })
+      },
       regler: (id, quantite) =>
         set((s) => {
           const inventaire = { ...s.inventaire }

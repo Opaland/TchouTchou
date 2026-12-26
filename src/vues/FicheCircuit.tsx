@@ -5,6 +5,8 @@ import { niveaux } from '../domaine/relief'
 import { manquantes, restantes } from '../domaine/validation'
 import { useMagasin } from '../etat/magasin'
 import { cm } from './Idees'
+import { Montage } from './Montage'
+import { Partage } from './Partage'
 import { Picto } from './Picto'
 import { Legende, Plan2D } from './Plan2D'
 
@@ -22,6 +24,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const { cotes, inventaire, favoris, basculerFavori, ouvrir } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const [mode, setMode] = useState<Mode>('plan')
+  const [montage, setMontage] = useState(false)
   const aime = favoris.some((f) => f.circuit.id === circuit.id)
 
   const infos = useMemo(() => {
@@ -49,6 +52,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     </ul>
   )
   const manque = Object.keys(infos.manque).length > 0
+  if (montage) return <Montage circuit={circuit} fermer={() => setMontage(false)} />
 
   return (
     <section className="page fiche">
@@ -97,10 +101,14 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
 
       <div className="actions">
-        <button type="button" className="bouton principal" aria-pressed={aime} onClick={() => basculerFavori(circuit)}>
+        <button type="button" className="bouton principal" onClick={() => setMontage(true)}>
+          Monter ce circuit
+        </button>
+        <button type="button" className="bouton" aria-pressed={aime} onClick={() => basculerFavori(circuit)}>
           {aime ? 'Retirer des favoris' : 'Garder ce circuit'}
         </button>
       </div>
+      <Partage circuit={circuit} />
     </section>
   )
 }

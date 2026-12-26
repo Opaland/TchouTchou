@@ -45,3 +45,48 @@ describe('données enregistrées', () => {
     expect(d.espace).toEqual({ largeur: 2000, profondeur: 1500 })
   })
 })
+
+import { consigne } from '../../src/domaine/montage'
+import { depuisFragment, encoder, versFragment } from '../../src/domaine/partage'
+import { catalogue, indexer } from '../../src/domaine/pieces'
+import type { Circuit } from '../../src/domaine/circuit'
+
+const pont: Circuit = {
+  id: 'x',
+  nom: 'Le pont d’Élise & Tom',
+  elements: [
+    { piece: 'rampe', sens: 1 }, { piece: 'droite-longue' }, { piece: 'rampe', sens: -1 },
+    { piece: 'courbe-grande', sens: -1 }, { piece: 'courbe-petite', sens: 1 }, { piece: 'droite-courte' },
+  ],
+}
+
+describe('partage', () => {
+  it('retrouve le circuit et son nom à partir du lien', () => {
+    expect(encoder(pont)).toBe('MLNDgC')
+    const lu = depuisFragment(versFragment(pont))
+    expect(lu?.elements).toEqual(pont.elements)
+    expect(lu?.nom).toBe(pont.nom)
+  })
+  it('refuse un lien qui ne décrit pas un circuit', () => {
+    for (const f of ['', '#', '#circuit=', '#circuit=GGX', '#autre=GG', `#circuit=${'G'.repeat(401)}`]) {
+      expect(depuisFragment(f), f).toBeNull()
+    }
+  })
+  it('donne un nom par défaut et borne sa longueur', () => {
+    expect(depuisFragment('#circuit=GG')?.nom).toBe('Circuit partagé')
+    expect(depuisFragment(`#circuit=GG&nom=${'a'.repeat(200)}`)?.nom).toHaveLength(60)
+  })
+})
+
+describe('guide de montage', () => {
+  const cat = indexer(catalogue(COTES_DEFAUT))
+  it('décrit chaque pièce à poser', () => {
+    expect(consigne(pont, cat, 0)).toContain('monte')
+    expect(consigne(pont, cat, 1)).toContain('pilier')
+    expect(consigne(pont, cat, 2)).toContain('redescend')
+    expect(consigne(pont, cat, 3)).toContain('droite')
+    expect(consigne(pont, cat, 4)).toContain('gauche')
+    expect(consigne(pont, cat, 5)).toContain('tout droit')
+    expect(consigne(pont, cat, 99)).toBe('')
+  })
+})
