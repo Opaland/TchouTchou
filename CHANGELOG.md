@@ -176,10 +176,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   s'entendent à peu près aussi fort l'une que l'autre.
 - **De vrais sons de train.** La vapeur fait entendre un vrai coup
   d'échappement, rejoué en rythme, plus serré quand elle va vite, et un vrai
-  sifflet ; la diesel, un vrai moteur et une vraie corne ; le train à grande
-  vitesse, un vrai souffle. Le moteur monte dans l'aigu quand le train
-  accélère. Ce sont des enregistrements offerts au domaine public par leurs
-  auteurs ; Réglages les cite un par un, avec un lien vers chacun. Le klaxon
+  sifflet, pris de loin au passage d'un train ; la diesel, un vrai moteur et
+  une vraie corne ; le train à grande vitesse, un vrai souffle. Le moteur
+  monte dans l'aigu quand le train accélère, et celui de la diesel tourne en
+  boucle sans faux pas : la boucle dure exactement 19 battements du moteur. Ce
+  sont des enregistrements placés dans le domaine public par ceux qui les ont
+  publiés ; Réglages les cite un par un, avec un lien vers chacun. Un premier
+  sifflet, copié d'effets sonores de studios de cinéma par quelqu'un qui n'en
+  était pas l'auteur, a été écarté avant la mise en ligne. Le klaxon
   deux tons, le « tut tut » et le moteur de la locomotive à piles, et le
   clac-clac des rails restent fabriqués par l'appareil, faute d'enregistrement
   libre. Si un son ne peut pas être chargé, la locomotive garde son bruit
@@ -194,6 +198,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   téléchargés qu'à l'ouverture de la vue en relief, son allumé, puis restent
   sur l'appareil pour fonctionner sans réseau. Ils viennent du site lui-même,
   jamais d'un autre service.
+- Dans Réglages, les crédits des sons se lisent aussi sur un petit téléphone
+  (320 px de large) : plus de ligne qui commence par une virgule ou un point.
 - **Un pays autour de la voie** : une gare et son quai, des maisons, une ferme
   et ses bêtes, un moulin qui tourne, un étang et ses canards, des fleurs, des
   collines et des montagnes enneigées, des nuages, un ballon et un avion ; et
@@ -271,6 +277,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   que rien n'est téléchargé avant l'ouverture de la vue en relief, et que le
   repli fonctionne quand un fichier manque, est abîmé ou que le réseau est
   coupé, et que les sons déjà entendus se rejouent sans réseau.
+- `docs/SONS.md` donne l'empreinte SHA-256 de chaque fichier de son et la
+  commande qui les refait ; un test recalcule les empreintes, et un autre
+  refuse le retour du sifflet de studio écarté.
+- Les parcours des sons écoutent maintenant ce qui est vraiment joué, et plus
+  seulement ce que l'application en dit : la vitesse de lecture lue sur la
+  boucle elle-même, la boucle comparée au fichier que le navigateur décode
+  (raccordée, plus courte que lui, un nombre entier de battements pour la
+  diesel), l'écart entre deux coups de vapeur et le départ de chaque note du
+  carillon relevés sur l'horloge du son, pas sur celle de la machine. Un
+  fichier abîmé déjà rangé sur l'appareil doit en disparaître. La corne et le
+  sifflet sont attendus avant d'être essayés, et tant qu'ils ne sont pas
+  arrivés c'est bien l'avertisseur fabriqué qui sonne. La règle qui limite les
+  sorties du site est comparée en entier : un hôte ajouté à la suite fait
+  échouer le test. Sept protections retirées exprès font chacune échouer un
+  parcours.
 - Le parcours qui vérifie que « Finir tout seul » ne fige pas l'écran ne
   dépend plus de la vitesse de la machine : il avait empêché une mise en ligne
   parce que la recherche y était trop rapide.
@@ -306,6 +327,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Les règles du son : la vitesse de lecture du moteur et le rythme de la
   vapeur selon la vitesse du train, et le raccord d'une boucle (la fin fondue
   dans le début, pour qu'on n'entende pas la reprise).
+- La mesure du battement d'un moteur : à partir de l'enregistrement, le
+  moteur sait dire toutes les combien de secondes le bruit gonfle et retombe,
+  ou qu'il ne bat pas. Elle sert à vérifier qu'une boucle ne coupe pas un
+  battement en deux.
 - Le carillon de gare est écrit note par note, et un test prouve qu'il ne
   reprend aucune note de l'indicatif de la SNCF (do, sol, la bémol, mi bémol),
   et qu'il n'en est pas une transposition. Son rythme (long, bref, bref, long)
@@ -363,7 +388,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - **Les nouveaux sons n'ont été écoutés par personne** : les extraits ont été
   choisis à la mesure, pas à l'oreille. Le carillon non plus n'a pas été
-  entendu. À écouter avant de les mettre en ligne.
+  entendu. À écouter avant de les mettre en ligne. Le sifflet de la vapeur
+  est pris à 200 m, dans le vent : s'il sonne mal, le sifflet fabriqué reste
+  disponible.
 - Le roulement sur les rails, le klaxon deux tons et le moteur de la
   locomotive à piles restent fabriqués par l'appareil. Pas encore de cloche de
   passage à niveau ni d'ambiance de gare.
