@@ -232,6 +232,8 @@ test('un coffret ajouté par erreur, ou une caisse vidée, se rattrape', async (
   await expect(courbes).toHaveValue('32')
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await expect(courbes).toHaveValue('16')
+  // L'offre d'annulation ne sert qu'une fois.
+  await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Vider la caisse' }).click()
   await expect(courbes).toHaveValue('0')
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
@@ -258,6 +260,8 @@ test('à l’impression, le plan sort même depuis la vue en relief', async ({ p
   await expect(page.locator('canvas')).toBeVisible()
   await page.emulateMedia({ media: 'print' })
   await expect(page.locator('.pour-impression .plan')).toBeVisible()
+  // Le cadre vide de la vue 3D ne s'imprime pas non plus.
+  await expect(page.locator('.tapis:has(.scene)')).toBeHidden()
   await expect(page.locator('canvas')).toBeHidden()
   await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toBeHidden()
 })
@@ -296,4 +300,18 @@ test('une place libre à moitié effacée ne limite plus les circuits', async ({
   await expect(page.getByText('les circuits ne sont pas limités')).toBeVisible()
   await expect(page.locator('.idee')).not.toHaveCount(serre)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.espace)).toBeNull()
+})
+
+test('revenir sur une pièce déclarée introuvable l’efface du bilan', async ({ page }) => {
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
+  await expect(page.getByText('Pièce 2 sur 8')).toBeVisible()
+  await page.getByRole('button', { name: 'Revenir d’une pièce' }).click()
+  await expect(page.getByText('Pièce 1 sur 8')).toBeVisible()
+  for (let i = 0; i < 8; i++) {
+    await page.waitForTimeout(500)
+    await page.getByRole('button', { name: 'Pièce posée' }).click()
+  }
+  await expect(page.getByRole('heading', { name: 'Circuit terminé, toutes les pièces y sont' })).toBeVisible()
 })

@@ -69,7 +69,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </button>
       <h1>{circuit.nom}</h1>
       <p className="chapo">
-        {circuit.elements.length} rails{infos.besoin['pilier'] ? ` et ${infos.besoin['pilier']} piliers` : ''}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
+        {circuit.elements.length} rails{infos.besoin['pilier'] ? ` et ${infos.besoin['pilier']} pilier${infos.besoin['pilier'] > 1 ? 's' : ''}` : ''}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
 
       {infos.defauts.length > 0 && (

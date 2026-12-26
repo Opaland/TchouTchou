@@ -64,7 +64,7 @@ describe('tracé', () => {
 })
 
 describe('validation', () => {
-  const codes = (c: Circuit, inv = stock, o = opt) => valider(c, cat, inv, o).problemes.map((p) => p.code)
+  const codes = (c: Circuit, inv = stock, o: Parameters<typeof valider>[3] = opt) => valider(c, cat, inv, o).problemes.map((p) => p.code)
   it('accepte un ovale', () => expect(codes(ovale)).toEqual([]))
   it('signale une pièce manquante', () => {
     expect(codes(ovale, { ...stock, 'courbe-grande': 7 })).toEqual(['manque'])
@@ -87,6 +87,12 @@ describe('validation', () => {
   it('refuse un circuit trop grand pour la place', () => {
     expect(codes(ovale, stock, { ...opt, espace: { largeur: 500, profondeur: 500 } } as typeof opt)).toEqual(['trop-grand'])
     expect(codes(ovale, stock, { ...opt, espace: { largeur: 450, profondeur: 900 } } as typeof opt)).toEqual([])
+  })
+  it('accepte un circuit qui tient sans le tourner, et signale une rampe manquante', () => {
+    // L'ovale fait 404 mm de profondeur : il tient dans 900 × 450 tel quel, pas tourné.
+    expect(codes(ovale, stock, { ...opt, espace: { largeur: 900, profondeur: 450 } })).toEqual([])
+    expect(codes(ovale, stock, { ...opt, espace: { largeur: 450, profondeur: 450 } })).toEqual(['trop-grand'])
+    expect(codes(huitPont, { ...stock, rampe: 1 })).toEqual(['manque'])
   })
   it('refuse une courbe en hauteur et un circuit vide', () => {
     expect(codes(circuit([M, G, N]))).toContain('hauteur')
@@ -129,6 +135,19 @@ describe('solveur', () => {
         }
       }
     }
+  })
+  it('reconnaît séparément le miroir, le sens inverse et les deux à la fois', () => {
+    const g: Element = { piece: 'courbe-petite', sens: 1 }
+    const d: Element = { piece: 'courbe-petite', sens: -1 }
+    // Un tracé sans aucune symétrie : chaque variante n'est atteinte que par sa propre règle.
+    const a = circuit([M, L, N, G, d, C, L, G, g, C])
+    const miroir = circuit([M, L, N, D, g, C, L, D, d, C])
+    const inverse = circuit([C, d, D, L, C, g, D, M, L, N])
+    const inverseMiroir = circuit([C, g, G, L, C, d, G, M, L, N])
+    expect(signature(miroir), 'miroir').toBe(signature(a))
+    expect(signature(inverse), 'sens inverse').toBe(signature(a))
+    expect(signature(inverseMiroir), 'inverse en miroir').toBe(signature(a))
+    expect(signature(circuit([M, L, N, G, d, C, L, G, g, L]))).not.toBe(signature(a))
   })
   it('respecte la place disponible', () => {
     const espace = { largeur: 700, profondeur: 700 }
