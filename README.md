@@ -26,8 +26,11 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **L'atelier** : construire un circuit à la main, pièce par pièce, ou
   retoucher une proposition (« Modifier ce circuit »). La palette compte ce
   qui reste dans la caisse et respecte les hauteurs ; « Finir tout seul »
-  referme la boucle avec les pièces restantes. On ne retouche que par le bout
-  de la voie : pas encore d'insertion au milieu d'un circuit.
+  referme la boucle avec les pièces restantes, et dit pourquoi quand il n'y
+  arrive pas. Le circuit en cours reste sur l'appareil ; « Tout effacer » se
+  rattrape. On ne retouche que par le bout de la voie : pas encore
+  d'insertion au milieu d'un circuit, et « Modifier » crée toujours un
+  nouveau circuit.
 - **Envoyer ce circuit** sur un autre appareil par lien ou QR code.
 - **Mes circuits** (les circuits gardés), impression du plan, liste des pièces
   à sortir, pièces qui restent, pièces manquantes.
@@ -50,9 +53,11 @@ La vue dans la pièce est vérifiée par des tests automatiques (production du
 modèle 3D, affichage du bouton), mais pas encore essayée sur un vrai téléphone.
 
 « Finir tout seul » a été mesuré sur vingt-quatre débuts de circuits variés
-(`tests/unit/atelier.test.ts`) : vingt-deux refermés, deux abandons annoncés
-comme tels. L'atelier n'a pas encore été essayé par de vrais enfants ni sur un
-vrai téléphone.
+avec une grande caisse (`tests/unit/atelier.test.ts`) : vingt-deux refermés,
+deux abandons annoncés comme tels. Avec un petit coffret, il renonce bien plus
+souvent. Il calcule à l'écart, sans figer l'écran ; sa durée sur un vrai
+téléphone n'a pas été mesurée. L'atelier n'a pas encore été essayé par de
+vrais enfants ni sur un vrai téléphone.
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
 `docs/LOTS.md` (187 lots).
