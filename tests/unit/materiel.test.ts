@@ -67,7 +67,7 @@ describe('la longueur du train', () => {
 describe('la composition du train qui roule', () => {
   it('sans rien compter, le train reste celui d’avant : la locomotive et deux véhicules assortis', () => {
     expect(composerTrain(MATERIEL_VIDE, 'electrique', GRAND)).toEqual(['locomotive', 'voiture', 'voiture'])
-    expect(composerTrain(MATERIEL_VIDE, 'rapide', GRAND)).toEqual(['locomotive', 'voiture', 'voiture'])
+    expect(composerTrain(MATERIEL_VIDE, 'grandeVitesse', GRAND)).toEqual(['locomotive', 'voiture', 'voiture'])
     expect(composerTrain(MATERIEL_VIDE, 'vapeur', GRAND)).toEqual(['locomotive', 'wagon', 'wagon'])
     expect(composerTrain(MATERIEL_VIDE, 'diesel', GRAND)).toEqual(['locomotive', 'wagon', 'wagon'])
     // Même sur une voie minuscule : rien ne change pour qui n'a rien compté.
@@ -89,8 +89,40 @@ describe('la composition du train qui roule', () => {
     expect(train).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'wagon', 'voiture', 'voiture'])
     expect(composerTrain(m(1, 9, 9), 'vapeur', GRAND)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'voiture', 'voiture', 'voiture'])
   })
+  it('sans rien compter, chacun des huit trains a sa propre suite', () => {
+    const suites = Object.fromEntries(LOCOMOTIVES.map((l) => [l.id, composerTrain(MATERIEL_VIDE, l.id, GRAND).slice(1)]))
+    expect(suites).toEqual({
+      electrique: ['voiture', 'voiture'],
+      vapeur: ['wagon', 'wagon'],
+      diesel: ['wagon', 'wagon'],
+      grandeVitesse: ['voiture', 'voiture'],
+      tramtrain: ['voiture', 'voiture', 'voiture'],
+      regional: ['voiture', 'voiture'],
+      marchandises: ['wagon', 'wagon'],
+      autorail: [],
+    })
+  })
+  it('les rames qui ne se défont pas gardent leur composition, quoi qu’on ait compté', () => {
+    expect(LOCOMOTIVES.filter((l) => l.indivisible).map((l) => l.id)).toEqual(['grandeVitesse', 'tramtrain', 'autorail'])
+    for (const compte of [m(1, 0, 0), m(1, 5, 0), m(2, 3, 4), m(0, 0, 99)]) {
+      expect(composerTrain(compte, 'tramtrain', GRAND)).toEqual(['locomotive', 'voiture', 'voiture', 'voiture'])
+      expect(composerTrain(compte, 'grandeVitesse', GRAND)).toEqual(['locomotive', 'voiture', 'voiture'])
+      expect(composerTrain(compte, 'autorail', GRAND)).toEqual(['locomotive'])
+    }
+  })
+  it('derrière les autres, le compte dit combien de véhicules suivent, et le modèle à quoi ils ressemblent', () => {
+    // Les trains de bois d'origine savent tirer des wagons et des voitures : chacun garde son genre.
+    for (const id of ['electrique', 'vapeur', 'diesel'] as const) expect(composerTrain(m(1, 2, 1), id, GRAND), id).toEqual(['locomotive', 'wagon', 'wagon', 'voiture'])
+    // Le train régional n'a que des voitures à étage, la locomotive de marchandises que des wagons : le nombre compté, leur forme à eux.
+    expect(composerTrain(m(1, 2, 1), 'regional', GRAND)).toEqual(['locomotive', 'voiture', 'voiture', 'voiture'])
+    expect(composerTrain(m(1, 2, 1), 'marchandises', GRAND)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon'])
+    expect(composerTrain(m(1, 0, 4), 'marchandises', GRAND)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'wagon'])
+    expect(composerTrain(m(1, 0, 0), 'regional', GRAND)).toEqual(['locomotive'])
+    expect(composerTrain(m(1, 40, 40), 'regional', GRAND)).toHaveLength(MAX_VEHICULES)
+  })
   it('ne se mord jamais la queue : il reste toujours de la voie libre entre le dernier véhicule et la locomotive', () => {
-    for (const l of LOCOMOTIVES) {
+    // Les rames qui ne se défont pas ne sont pas raccourcies : leur place sur le plus petit rond est vérifiée avec leurs dessins.
+    for (const l of LOCOMOTIVES.filter((x) => !x.indivisible)) {
       for (let tour = 50; tour <= 2500; tour += 37) {
         for (const compte of [m(1, 1, 0), m(1, 3, 2), m(2, 20, 20), m(0, 0, 99)]) {
           const n = composerTrain(compte, l.id, tour).length

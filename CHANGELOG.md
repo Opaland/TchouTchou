@@ -238,15 +238,66 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   et les virages. Aucun score, aucun chrono : c'est un jouet.
 - **Quatre locomotives au choix**, par un dessin : la locomotive à piles
   (turquoise), la vapeur avec sa fumée (verte), la diesel (jaune) et le train
-  rapide (blanc). Chacune a sa forme, ses wagons, son bruit de moteur et son
+  à grande vitesse (blanc). Chacune a sa forme, ses wagons, son bruit de moteur et son
   avertisseur (klaxon, sifflet, corne, deux tons). Le choix est gardé sur
   l'appareil. Aucune ne reprend le rouge, l'orange ou le bleu de la voie : sur
   les rails, ces couleurs disent la hauteur et rien d'autre.
-- **Du son**, fabriqué par l'appareil lui-même : le roulement sur les rails,
-  qui suit la vitesse du train, le moteur et l'avertisseur. Le train s'entend
-  dès qu'on ouvre la vue ; le bouton « Son » le coupe, et ce réglage est gardé.
-  Le son s'arrête quand on quitte la vue ou qu'on change d'application. Les
-  quatre locomotives s'entendent à peu près aussi fort l'une que l'autre.
+- **Du son** : le roulement sur les rails, qui suit la vitesse du train, le
+  moteur et l'avertisseur. Le train s'entend dès qu'on ouvre la vue ; le
+  bouton « Son » le coupe, et ce réglage est gardé. Le son s'arrête quand on
+  quitte la vue ou qu'on change d'application. Les huit trains s'entendent
+  à peu près aussi fort l'un que l'autre.
+- **De vrais sons de train.** La vapeur fait entendre un vrai coup
+  d'échappement, rejoué en rythme, plus serré quand elle va vite, et un vrai
+  sifflet, pris de loin au passage d'un train ; la diesel, un vrai moteur et
+  une vraie corne ; le train à grande vitesse, un vrai souffle. Le moteur
+  monte dans l'aigu quand le train accélère, et celui de la diesel tourne en
+  boucle sans faux pas : la boucle dure exactement 19 battements du moteur. Ce
+  sont des enregistrements placés dans le domaine public par ceux qui les ont
+  publiés ; Réglages les cite un par un, avec un lien vers chacun. Un premier
+  sifflet, copié d'effets sonores de studios de cinéma par quelqu'un qui n'en
+  était pas l'auteur, a été écarté avant la mise en ligne. Le klaxon
+  deux tons, le « tut tut » et le moteur de la locomotive à piles, et le
+  clac-clac des rails restent fabriqués par l'appareil, faute d'enregistrement
+  libre. Si un son ne peut pas être chargé, la locomotive garde son bruit
+  fabriqué : le train ne reste jamais muet.
+- **Le « train rapide » s'appelle maintenant « Train à grande vitesse »**, sans
+  nom de marque. Si vous l'aviez choisi, il reste choisi.
+- **Un carillon de gare** sonne quand le train que vous arrêtez s'immobilise :
+  quatre notes (la, do dièse, si, mi) composées pour TchouTchou. Ce n'est pas
+  l'indicatif des gares françaises, qui est une œuvre protégée : aucune note
+  en commun, et un rythme à lui (long, bref, bref, long).
+- Les sons ne pèsent presque rien (moins de 90 ko en tout), ne sont
+  téléchargés qu'à l'ouverture de la vue en relief, son allumé, puis restent
+  sur l'appareil pour fonctionner sans réseau. Ils viennent du site lui-même,
+  jamais d'un autre service.
+- Dans Réglages, les crédits des sons se lisent aussi sur un petit téléphone
+  (320 px de large) : plus de ligne qui commence par une virgule ou un point.
+- **Quatre trains de plus, inspirés de vrais trains**, en jouets de bois : le
+  **tram-train de l'Ouest lyonnais** (celui de la ligne Lyon Saint-Paul –
+  Brignais : quatre caisses basses, nez rond, grande face avant sombre,
+  pantographe, et une cloche de tram), le train régional à étage (violet,
+  deux rangées de fenêtres), la locomotive de marchandises (verte, avec un
+  conteneur et une citerne) et le petit autorail bleu, qui roule seul. Chacun
+  a son dessin dans le choix, son bruit de moteur et son avertisseur
+  (cloche, trompe, corne, tut-tut), fabriqués par l'appareil. Ce sont des jouets « inspirés de » : ni
+  logo, ni nom de marque, ni décoration recopiée. **Les couleurs du tram-train
+  (gris clair, bandeau bleu nuit, face avant sombre) sont une palette sobre
+  choisie sans photo de référence vérifiée : elles attendent l'avis du
+  propriétaire.**
+- Avec huit trains, le choix se range par trois sur un téléphone tenu debout,
+  par quatre sur un écran moyen, en une seule rangée sur un écran large.
+  **Sur un petit téléphone, ou un téléphone couché**, cette grille aurait
+  caché la voie et les boutons ronds du haut (son, nuit, plein écran, et celui
+  qui referme le choix) : les trains s'y rangent sur une seule ligne qu'on
+  fait glisser du doigt. Un train coupé par le bord montre qu'il y en a
+  d'autres, et le train déjà choisi est amené au milieu à l'ouverture. Les
+  noms restent lisibles (jamais moins de 11 px) ; le plus long, « Train à
+  grande vitesse », s'écrit sur deux lignes dans son bouton, ou sur une seule
+  dans un bouton deux fois plus large quand la fenêtre est basse. Le lecteur
+  d'écran dit le nom entier de chaque train.
+- Sur un tout petit téléphone (320 sur 568), la vue du train est un peu plus
+  haute : ses boutons du haut et ses commandes du bas ne se touchent plus.
 - **Un pays autour de la voie** : une gare et son quai, des maisons, une ferme
   et ses bêtes, un moulin qui tourne, un étang et ses canards, des fleurs, des
   collines et des montagnes enneigées, des nuages, un ballon et un avion ; et
@@ -283,13 +334,23 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   ne vient pas d'Ikea mais de descriptions trouvées ailleurs, et la
   répartition entre wagons et voitures est une supposition : c'est **à
   vérifier sur votre boîte**, et l'écran le dit.
-- **En relief et depuis la locomotive, le train qui roule est fait des
-  véhicules comptés** : une locomotive devant, puis les wagons, puis les
-  voitures, aux couleurs de la locomotive choisie. Il s'arrête à sept
-  véhicules. Sur une voie qui ne se referme pas (un lien partagé peut en
-  décrire une), il est raccourci pour tenir sur les rails posés. Tant que rien
-  n'est compté, il reste comme avant : la locomotive et ses deux véhicules
-  habituels.
+- **En relief et depuis la locomotive, le train qui roule suit ce que vous
+  avez compté.** La règle tient en une phrase : **la caisse dit combien de
+  véhicules suivent, le train choisi dit à quoi ils ressemblent.**
+  - Derrière la locomotive à piles, la vapeur et la diesel : les wagons puis
+    les voitures comptés, chacun dans son genre, aux couleurs de la
+    locomotive.
+  - Derrière le train régional : autant de voitures à étage que de wagons et
+    de voitures comptés. Derrière la locomotive de marchandises : autant de
+    wagons, conteneurs et citernes.
+  - **Le tram-train, le train à grande vitesse et l'autorail ne se défont
+    pas** : ils gardent leurs quatre caisses, leurs trois véhicules, leur
+    caisse unique, quoi qu'on ait compté.
+  - Le train s'arrête à sept véhicules. Sur une voie qui ne se referme pas
+    (un lien partagé peut en décrire une), il est raccourci pour tenir sur
+    les rails posés.
+  - Tant que rien n'est compté, chacun des huit trains reste comme il est
+    dessiné.
 
 #### Préparations
 
@@ -399,6 +460,32 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- `docs/SONS.md` tient la liste des sons : titre, auteur, adresse, licence,
+  jour où la licence a été relue, extrait gardé. `outils/preparer-sons.sh`
+  refait les fichiers. Des tests vérifient que cette liste, les fichiers et les
+  crédits de Réglages disent la même chose, que le total reste sous 400 ko,
+  que rien n'est téléchargé avant l'ouverture de la vue en relief, et que le
+  repli fonctionne quand un fichier manque, est abîmé ou que le réseau est
+  coupé, et que les sons déjà entendus se rejouent sans réseau.
+- `docs/SONS.md` donne l'empreinte SHA-256 de chaque fichier de son et la
+  commande qui les refait ; un test recalcule les empreintes, et un autre
+  refuse le retour du sifflet de studio écarté.
+- Les parcours des sons écoutent maintenant ce qui est vraiment joué, et plus
+  seulement ce que l'application en dit : la vitesse de lecture lue sur la
+  boucle elle-même, la boucle comparée au fichier que le navigateur décode
+  (raccordée, plus courte que lui, un nombre entier de battements pour la
+  diesel), l'écart entre deux coups de vapeur et le départ de chaque note du
+  carillon relevés sur l'horloge du son, pas sur celle de la machine. Un
+  fichier abîmé déjà rangé sur l'appareil doit en disparaître. La corne et le
+  sifflet sont attendus avant d'être essayés, et tant qu'ils ne sont pas
+  arrivés c'est bien l'avertisseur fabriqué qui sonne. La règle qui limite les
+  sorties du site est comparée en entier : un hôte ajouté à la suite fait
+  échouer le test. Sept protections retirées exprès font chacune échouer un
+  parcours.
+- Les sons et les idées variées ont été réunis : après un rechargement, les
+  parcours des sons prennent eux aussi le premier circuit du nouveau lot, et
+  les crédits des sons dans Réglages gardent les espaces du français (pas de
+  guillemet ni de deux-points seul en bout de ligne).
 - Le parcours de la cabine ouvre « Le huit » par son lien : le train part du pied de la rampe, et le parcours ne dépasse plus son délai sur GitHub.
 - Les parcours du train ne comptent plus sur l'ordre des idées : après un
   rechargement ils prennent le premier circuit du nouveau lot, et ceux qui
@@ -444,6 +531,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   relief compté véhicule par véhicule, y compris le plus long. Les largeurs
   360, 412 et 414 px, où des noms étaient coupés, y sont mesurées aussi, comme
   la taille des boutons plus et moins et les espaces insécables.
+- Un parcours compte quatre véhicules puis passe d'un train à l'autre : quatre
+  voitures à étage, quatre wagons, la rame entière du tram-train, du train à
+  grande vitesse et de l'autorail, puis de nouveau les wagons et la voiture
+  comptés derrière la diesel.
 - En relief, les parcours lisent ce que chaque véhicule **est** sur l'objet
   dessiné, et non plus sur la liste qui a servi à le commander : une voiture
   dessinée en wagon ferait échouer un parcours. Un autre ouvre une voie qui ne
@@ -468,6 +559,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   du temps, 19 s par parcours), le comptage 189 s pour 112 (13 %), l'atelier
   155 s pour 110 (11 %), les parcours généraux 117 s pour 42 (8 %), la pièce
   89 s pour 38 (6 %). Les autres parcours durent 1,4 à 2,8 s chacun.
+- Le choix des huit trains est vérifié sur huit tailles d'écran, du plus
+  petit téléphone (320 sur 568, debout et couché) à l'ordinateur : boutons
+  ronds toujours touchables, noms lisibles et dans leur bouton, dessin dans
+  son bouton, moins d'un tiers de la vue cachée.
+- Chaque avertisseur fabriqué par l'appareil a ses notes vérifiées (cloche,
+  trompe, corne, tut-tut, et les quatre d'origine, sifflet et corne compris
+  quand leur enregistrement manque) : aucun des huit ne sonne comme un autre.
+- Le test qui écoute le niveau des huit trains dépassait sa limite de deux
+  minutes sur une machine chargée. Il est coupé en trois parcours plus
+  courts ; chaque train doit maintenant rester à moins de 4,8 décibels de la
+  locomotive à piles, ce qui est plus exigeant qu'avant.
+- La vue depuis la cabine du tram-train a son test, et celle du train
+  régional est maintenant gardée sur ordinateur comme sur téléphone.
+- L'écart entre les véhicules d'un train a ses tests : 62 puis 54 mm pour les
+  trains d'origine, et jamais deux véhicules qui se chevauchent.
 - Trois vérifications de plus sur « Ma pièce » : un glissé interrompu par le
   téléphone s'arrête là, le meuble qui reçoit le focus au clavier devient le
   meuble choisi, et l'écran est regardé à la largeur d'une tablette (820 px).
@@ -488,6 +594,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- Les règles du son : la vitesse de lecture du moteur et le rythme de la
+  vapeur selon la vitesse du train, et le raccord d'une boucle (la fin fondue
+  dans le début, pour qu'on n'entende pas la reprise).
+- La mesure du battement d'un moteur : à partir de l'enregistrement, le
+  moteur sait dire toutes les combien de secondes le bruit gonfle et retombe,
+  ou qu'il ne bat pas. Elle sert à vérifier qu'une boucle ne coupe pas un
+  battement en deux.
+- Le carillon de gare est écrit note par note, et un test prouve qu'il ne
+  reprend aucune note de l'indicatif de la SNCF (do, sol, la bémol, mi bémol),
+  et qu'il n'en est pas une transposition. Son rythme (long, bref, bref, long)
+  est vérifié aussi ; celui de l'indicatif n'a pas été relu sur une partition.
 - Des formes qu'un enfant peut nommer : le stade, le carré, le grand rectangle,
   le L, le U, le T, la croix, le H, l'escalier, le zigzag, le mille-pattes, le colimaçon,
   l'escargot et son long pont qui enjambe chaque tour, le haricot, le trèfle,
@@ -531,8 +648,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   manquent. Il referme aussi un circuit en huit qui passe sur un pont, même
   quand il ne reste aucune droite dans la caisse, et ne lui reproche plus de
   manquer de courbes.
-- La règle du train : une seule locomotive, toujours présente, puis les wagons
-  et les voitures comptés ; sept véhicules au plus ; et le train est raccourci
+- La règle du train : une seule locomotive, toujours présente, puis autant de
+  véhicules que de wagons et de voitures comptés, dessinés comme le veut le
+  train choisi ; les rames qui ne se défont pas (tram-train, train à grande
+  vitesse, autorail) gardent leur composition ; sept véhicules au plus ; et le
+  train compté est raccourci
   tant qu'il ne laisse pas au moins 6 cm de voie libre entre son dernier
   véhicule et sa locomotive. **Il ne se mord donc jamais la queue**, même sur
   le plus petit rond de huit courbes, où le train de sept véhicules (39 cm)
@@ -545,6 +665,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
+- Chaque train connaît **sa vitesse la plus grande**, en kilomètres à l'heure,
+  pour un futur compteur de vitesse : 100 pour le tram-train, 160 pour le
+  régional à étage, 140 pour la locomotive de marchandises et l'autorail
+  (vitesses des trains qui les inspirent), 320 pour le train à grande
+  vitesse. Celles de
+  la locomotive à piles (80), de la vapeur (120) et de la diesel (140) sont
+  des ordres de grandeur choisis, pas des relevés. Rien ne l'affiche encore.
+- Chaque train connaît aussi son nombre de voitures : trois derrière la
+  cabine du tram-train, aucune derrière l'autorail, deux pour les autres.
+- Un appareil qui avait gardé le « train rapide » retrouve le train à grande
+  vitesse : l'ancien nom est encore reconnu à la lecture.
 - La date du dernier montage et le nombre de fois sont rangés avec le circuit
   gardé : une seule liste sur l'appareil, pas de liste à part pour les circuits
   montés. Un même circuit est reconnu à sa forme, d'où qu'il vienne.
@@ -596,6 +727,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### Connu, pas encore fait
 
+- **Les nouveaux sons n'ont été écoutés par personne** : les extraits ont été
+  choisis à la mesure, pas à l'oreille. Le carillon non plus n'a pas été
+  entendu. À écouter avant de les mettre en ligne. Le sifflet de la vapeur
+  est pris à 200 m, dans le vent : s'il sonne mal, le sifflet fabriqué reste
+  disponible.
+- Le roulement sur les rails, le klaxon deux tons et le moteur de la
+  locomotive à piles restent fabriqués par l'appareil. Pas encore de cloche de
+  passage à niveau ni d'ambiance de gare.
+- Les sons ne sont gardés pour l'usage sans réseau qu'après une première
+  ouverture de la vue en relief avec du réseau ; avant, c'est le bruit
+  fabriqué qui joue.
 - Les quatre machines des parcours ne sont pas chargées pareil : le partage
   se fait au nombre de parcours, pas à leur durée, et ceux du train en 3D
   tombent tous sur deux machines (environ 562 s et 590 s de parcours, contre
@@ -649,6 +791,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   tel quel tant qu'on ne change pas d'onglet.
 - Le son du train n'a été écouté par personne : les niveaux sont réglés à la
   mesure, pas à l'oreille. Reste à l'écouter pour dire s'il est agréable.
+- La cloche du tram-train et les avertisseurs des trois autres nouveaux trains
+  sont inventés : aucun n'a été réglé d'après un enregistrement, ni écouté.
+- Les formes des nouveaux trains viennent de descriptions, pas de plans : le
+  nez et les couleurs du tram-train restent à comparer à des photos.
+- Sur un grand téléphone tenu debout (390 sur 844), le choix des huit trains
+  prend trois rangées : avec les commandes, il cache un peu plus de la moitié
+  de la vue tant qu'il est ouvert.
+- La ligne de trains qu'on fait glisser n'a été essayée qu'avec un doigt
+  simulé, jamais sur un vrai téléphone ni avec un lecteur d'écran.
 - Le train vivant, le décor, le plein écran et le son n'ont pas encore été
   essayés sur un vrai téléphone.
 - En plein écran, on ne peut pas passer de « En relief » à « Dans la
@@ -671,8 +822,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans « Mes rails », « Clochette Brio » est encore coupé au milieu du mot à
   certaines largeurs : sur ordinateur, sur tablette, et sur un téléphone de
   345 à 368 px de large. Les noms des véhicules, eux, ne le sont plus.
-- Avec un texte agrandi à 200 % sur un téléphone, les boutons plus et moins
-  de « Mes rails » restent à 44 px.
+- Une rame qui ne se défait pas n'est pas raccourcie sur une voie qui ne se
+  referme pas : sur un seul rail ouvert par un lien, le tram-train dépasse.
 
 ## 0.1.0 — 26 décembre 2026
 

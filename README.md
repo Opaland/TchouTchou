@@ -11,8 +11,10 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce.
 - **Mes trains**, dans « Mes rails » : le nombre de locomotives, de wagons de
-  marchandises et de voitures de voyageurs ; en relief, le train qui roule est
-  fait de ces véhicules (sept au plus, jamais assez long pour se rattraper).
+  marchandises et de voitures de voyageurs ; en relief, la caisse dit combien
+  de véhicules suivent et le train choisi à quoi ils ressemblent (sept au
+  plus, jamais assez long pour se rattraper ; tram-train, train à grande
+  vitesse et autorail gardent leur rame).
 - **Compter avec des photos** : une à six photos des pièces étalées à plat,
   analysées par Claude avec la clé Anthropic du parent, après confirmation ;
   le résultat se relit et se corrige avant d'être ajouté à la caisse.
@@ -42,9 +44,13 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
   **mode casque** (deux images côte à côte pour un casque en carton).
 - **Conduire le train** dans ces deux vues : arrêt, doucement, vite ;
-  avertisseur ; quatre locomotives au choix (à piles, vapeur, diesel, rapide) ;
-  bruits fabriqués par l'appareil dès l'ouverture, que le bouton « Son »
-  coupe ; plein écran.
+  avertisseur ; huit trains au choix (à piles, vapeur, diesel, train à grande
+  vitesse, et quatre jouets inspirés de vrais trains : tram-train de l'Ouest
+  lyonnais, régional à étage, marchandises, autorail) ; de vrais sons de train
+  libres de droits pour la vapeur, la diesel et le train à grande vitesse
+  (crédits dans Réglages et dans `docs/SONS.md`), complétés par des bruits
+  fabriqués par l'appareil, que le bouton « Son » coupe ; un carillon de gare
+  à l'arrêt ; plein écran.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
@@ -85,7 +91,7 @@ cabine et le plein écran sont vérifiés par des captures d'écran automatiques
 les roues qui tournent et la caisse qui penche le sont sur les mesures de la
 scène, pas sur l'image. Rien de cela n'a encore été essayé sur un vrai
 téléphone, et la fluidité n'y a pas été mesurée. Les bruits du train sont
-mesurés (le train s'entend dès l'ouverture, les quatre locomotives à des
+mesurés (le train s'entend dès l'ouverture, les huit trains à des
 niveaux voisins, le moteur monte avec la vitesse) mais n'ont été écoutés par
 personne : on ne sait pas encore s'ils sont agréables.
 
@@ -126,7 +132,7 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (189 lots).
+`docs/LOTS.md` (198 lots).
 
 ## À venir
 

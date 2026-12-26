@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes, type Mesures } from '../domaine/calibrage'
 import { COTES_DEFAUT } from '../domaine/pieces'
+import { ADRESSE_CC0, SONS } from '../domaine/sons'
 import { cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
@@ -255,6 +256,35 @@ export function Reglages() {
 
       <h2>Compter avec des photos</h2>
       <CleAnthropic />
+
+      <h2>Les sons du train</h2>
+      <div className="sons">
+        <p>
+          La locomotive à vapeur, la diesel et le souffle du train à grande vitesse font entendre de vrais enregistrements, placés dans le
+          domaine public par ceux qui les ont publiés sur Freesound. Le reste (klaxons, moteur à piles, roues sur les rails) est fabriqué par l’application, tout
+          comme le carillon de gare, quatre notes composées pour TchouTchou.
+        </p>
+        <ul aria-label="Enregistrements utilisés">
+          {SONS.map((s) => (
+            <li key={s.id}>
+              <strong>{typo(s.role)}</strong>
+              <span>
+                <a href={s.adresse} target="_blank" rel="noopener noreferrer" lang="en">
+                  {s.titre}
+                </a>
+                , par {s.auteur}.{' '}
+                <span lang="en">{s.licence}</span>, relue le {s.consulteLe.split('-').reverse().join('/')}.
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="note">
+          <a href={ADRESSE_CC0} target="_blank" rel="noopener noreferrer">
+            Ce que permet la licence Creative Commons 0
+          </a>
+          . Ces sons sont servis par l’application elle‑même&nbsp;: les écouter n’envoie rien à Freesound.
+        </p>
+      </div>
 
       <h2>Vos données</h2>
       <p className="donnees">

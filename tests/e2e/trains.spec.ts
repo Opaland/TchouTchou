@@ -282,6 +282,37 @@ test.describe('le train en relief', () => {
     expect(erreurs).toEqual([])
   })
 
+  test('le compte dit combien de véhicules suivent, le train choisi à quoi ils ressemblent ; une rame qui ne se défait pas garde les siens', async ({ page }) => {
+    const erreurs: string[] = []
+    page.on('pageerror', (e) => erreurs.push(String(e)))
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    await plus(page, 'Locomotive').click()
+    await nombre(page, 'Wagon de marchandises').fill('3')
+    await nombre(page, 'Voiture de voyageurs').fill('1')
+    await enRelief(page, 'Le huit')
+    const choisir = async (train: string) => {
+      await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+      await page.getByRole('button', { name: train, exact: true }).click()
+    }
+    // Quatre véhicules comptés : quatre voitures à étage derrière le train régional, quatre wagons derrière la locomotive de marchandises.
+    await choisir('Train régional à étage')
+    await expect.poll(() => genres(page)).toEqual(['locomotive', 'voiture', 'voiture', 'voiture', 'voiture'])
+    await choisir('Locomotive de marchandises')
+    await expect.poll(() => genres(page)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'wagon'])
+    // Ces trois rames ne se défont pas : quatre caisses, trois véhicules, un seul.
+    await choisir('Tram-train de l’Ouest lyonnais')
+    await expect.poll(() => genres(page)).toEqual(['locomotive', 'voiture', 'voiture', 'voiture'])
+    await choisir('Train à grande vitesse')
+    await expect.poll(() => genres(page)).toEqual(['locomotive', 'voiture', 'voiture'])
+    await choisir('Petit autorail bleu')
+    await expect.poll(() => genres(page)).toEqual(['locomotive'])
+    // De retour sur un train de bois d'origine, les wagons et la voiture comptés reviennent tels quels.
+    await choisir('Locomotive diesel')
+    await expect.poll(() => genres(page)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'voiture'])
+    expect(erreurs).toEqual([])
+  })
+
   test('une seule locomotive compte : le train n’a qu’elle', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()

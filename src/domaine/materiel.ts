@@ -3,7 +3,7 @@
  * marchandises et de voitures de voyageurs, et le train qu'on en tire.
  * Millimètres. Données pures, sans interface.
  */
-import type { ModeleLoco } from './locomotives'
+import { locomotive, type ModeleLoco } from './locomotives'
 
 export type GenreVehicule = 'locomotive' | 'wagon' | 'voiture'
 
@@ -89,22 +89,43 @@ export function longueurTrain(vehicules: number): number {
   return DEMI_LOCOMOTIVE + reculs(vehicules)[vehicules - 1]! + DEMI_SUIVEUR
 }
 
-/** Ce que tire chaque locomotive tant que la famille n'a rien compté. */
-function suiteAssortie(modele: ModeleLoco): GenreVehicule {
-  return modele === 'electrique' || modele === 'rapide' ? 'voiture' : 'wagon'
+/** Ce qui suit chaque train tant que la famille n'a rien compté. */
+const SUITE: Record<ModeleLoco, Exclude<GenreVehicule, 'locomotive'>> = {
+  electrique: 'voiture',
+  vapeur: 'wagon',
+  diesel: 'wagon',
+  grandeVitesse: 'voiture',
+  tramtrain: 'voiture',
+  regional: 'voiture',
+  marchandises: 'wagon',
+  autorail: 'voiture',
+}
+
+/** Ces trains n'ont qu'une forme de véhicule à eux : voitures à étage pour l'un, conteneurs et citernes pour l'autre. */
+const UNE_SEULE_FORME: ReadonlySet<ModeleLoco> = new Set<ModeleLoco>(['regional', 'marchandises'])
+
+export function suiteAssortie(modele: ModeleLoco): Exclude<GenreVehicule, 'locomotive'> {
+  return SUITE[modele]
 }
 
 /**
- * Le train qui roule sur une voie de `tour` millimètres (voir `voiePortante`). Rien de compté : le
- * train de toujours, la locomotive et deux véhicules assortis. Sinon : une
- * locomotive, puis les wagons, puis les voitures comptés, raccourci tant qu'il
- * dépasse sept véhicules ou qu'il rattraperait sa propre queue.
+ * Le train qui roule sur une voie de `tour` millimètres (voir `voiePortante`).
+ *
+ * Le compte de la caisse dit **combien** de véhicules suivent ; le modèle choisi dit **à quoi ils
+ * ressemblent**.
+ *
+ * - Rien de compté : le train du modèle, tel qu'il est dessiné (deux véhicules assortis le plus souvent).
+ * - Une rame qui ne se défait pas (`indivisible` : tram-train, train à grande vitesse, autorail) :
+ *   toujours ses véhicules à elle, quoi qu'on ait compté.
+ * - Sinon : la locomotive, puis autant de véhicules que de wagons et de voitures comptés, raccourci
+ *   tant qu'il dépasse sept véhicules ou qu'il rattraperait sa propre queue. Derrière un train de
+ *   bois d'origine, un wagon reste un wagon et une voiture une voiture ; derrière le train régional
+ *   ce sont tous des voitures à étage, derrière la locomotive de marchandises tous des wagons.
  */
 export function composerTrain(materiel: Materiel, modele: ModeleLoco, tour: number): GenreVehicule[] {
-  if (totalMateriel(materiel) === 0) {
-    const suite = suiteAssortie(modele)
-    return ['locomotive', suite, suite]
-  }
+  const fiche = locomotive(modele)
+  const suite = SUITE[fiche.id]
+  if (fiche.indivisible || totalMateriel(materiel) === 0) return ['locomotive', ...Array<GenreVehicule>(fiche.voitures).fill(suite)]
   let places = MAX_VEHICULES
   while (places > 1 && longueurTrain(places) + MARGE_TRAIN > tour) places--
   let { wagon, voiture } = materiel
@@ -113,5 +134,6 @@ export function composerTrain(materiel: Materiel, modele: ModeleLoco, tour: numb
     if (wagon >= voiture) wagon--
     else voiture--
   }
+  if (UNE_SEULE_FORME.has(fiche.id)) return ['locomotive', ...Array<GenreVehicule>(wagon + voiture).fill(suite)]
   return ['locomotive', ...Array<GenreVehicule>(wagon).fill('wagon'), ...Array<GenreVehicule>(voiture).fill('voiture')]
 }
