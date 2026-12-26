@@ -7,12 +7,13 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 187 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 189 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
 puis les plus simples d'abord. Une idée de la veille qui prolonge un lot
-d'origine y a simplement ajouté son issue.
+d'origine y a simplement ajouté son issue. Les lots 188 et 189 (section 21)
+sont venus ensuite, à la demande.
 
 État : ✅ en ligne · 🔨 en cours · ⬜ à faire.
 
@@ -302,6 +303,13 @@ d'origine y a simplement ajouté son issue.
 | 185 | Dans « Voir dans ma pièce », le mode maquette : le circuit en petit, posé sur la table, pour tourner autour | 113 | ⬜ |
 | 186 | Sur Android : mesurer la place libre en touchant quatre coins du sol | 114 | ⬜ |
 | 187 | Un circuit « à l'épreuve du petit frère », et le bouton « Répare » | 120 | ⬜ |
+
+## 21. Des trains comme les vrais (lots 188 à 189)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 188 | Le tram-train de l'Ouest lyonnais en jouet de bois : quatre caisses, un pantographe, une cloche | 249 | ✅ |
+| 189 | Trois autres trains inspirés de vrais trains : le régional à étage, la locomotive de marchandises, le petit autorail bleu | 249 | ✅ |
 
 ## Déjà en ligne
 

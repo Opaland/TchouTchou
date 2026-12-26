@@ -169,6 +169,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   avertisseur (klaxon, sifflet, corne, deux tons). Le choix est gardé sur
   l'appareil. Aucune ne reprend le rouge, l'orange ou le bleu de la voie : sur
   les rails, ces couleurs disent la hauteur et rien d'autre.
+- **Quatre trains de plus, inspirés de vrais trains**, en jouets de bois : le
+  **tram-train de l'Ouest lyonnais** (celui de la ligne Lyon Saint-Paul –
+  Brignais : quatre caisses basses, nez rond, grande face avant sombre,
+  pantographe, et une cloche de tram), le train régional à étage (violet,
+  deux rangées de fenêtres), la locomotive de marchandises (verte, avec un
+  conteneur et une citerne) et le petit autorail bleu, qui roule seul. Chacun
+  a son dessin dans le choix, son bruit de moteur et son avertisseur
+  (cloche, trompe, corne, tut-tut). Ce sont des jouets « inspirés de » : ni
+  logo, ni nom de marque, ni décoration recopiée. **Les couleurs du tram-train
+  (gris clair, bandeau bleu nuit, face avant sombre) sont une palette sobre
+  choisie sans photo de référence vérifiée : elles attendent l'avis du
+  propriétaire.**
+- Avec huit trains, le choix se range par trois sur un téléphone tenu debout,
+  par quatre sur un écran moyen, en une seule rangée sur un écran large ou un
+  téléphone couché. Le lecteur d'écran dit le nom entier de chaque train.
 - **Du son**, fabriqué par l'appareil lui-même : le roulement sur les rails,
   qui suit la vitesse du train, le moteur et l'avertisseur. Le train s'entend
   dès qu'on ouvre la vue ; le bouton « Son » le coupe, et ce réglage est gardé.
@@ -294,6 +309,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
+- Chaque train connaît **sa vitesse la plus grande**, en kilomètres à l'heure,
+  pour un futur compteur de vitesse : 100 pour le tram-train, 160 pour le
+  régional à étage, 140 pour la locomotive de marchandises et l'autorail
+  (vitesses des trains qui les inspirent), 320 pour le train rapide. Celles de
+  la locomotive à piles (80), de la vapeur (120) et de la diesel (140) sont
+  des ordres de grandeur choisis, pas des relevés. Rien ne l'affiche encore.
+- Chaque train connaît aussi son nombre de voitures : trois derrière la
+  cabine du tram-train, aucune derrière l'autorail, deux pour les autres.
+
 - Le circuit en cours et celui mis de côté sont relus à chaque démarrage : une
   donnée abîmée sur l'appareil est remise d'aplomb au lieu de bloquer
   l'atelier.
@@ -345,6 +369,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   mon circuit » sont encore sous le bas de l'écran : il faut faire défiler.
 - Le son du train n'a été écouté par personne : les niveaux sont réglés à la
   mesure, pas à l'oreille. Reste à l'écouter pour dire s'il est agréable.
+- La cloche du tram-train et les avertisseurs des trois autres nouveaux trains
+  sont inventés : aucun n'a été réglé d'après un enregistrement, ni écouté.
+- Les formes des nouveaux trains viennent de descriptions, pas de plans : le
+  nez et les couleurs du tram-train restent à comparer à des photos.
+- Sur un téléphone tenu debout, le choix des huit trains prend trois rangées
+  et cache une bonne part de la voie tant qu'il est ouvert.
 - Le train vivant, le décor, le plein écran et le son n'ont pas encore été
   essayés sur un vrai téléphone.
 - En plein écran, on ne peut pas passer de « En relief » à « Dans la

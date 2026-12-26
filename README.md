@@ -27,7 +27,9 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
   **mode casque** (deux images côte à côte pour un casque en carton).
 - **Conduire le train** dans ces deux vues : arrêt, doucement, vite ;
-  avertisseur ; quatre locomotives au choix (à piles, vapeur, diesel, rapide) ;
+  avertisseur ; huit trains au choix (à piles, vapeur, diesel, rapide, et quatre
+  jouets inspirés de vrais trains : tram-train de l'Ouest lyonnais, régional à
+  étage, marchandises, autorail) ;
   bruits fabriqués par l'appareil dès l'ouverture, que le bouton « Son »
   coupe ; plein écran.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
@@ -68,7 +70,7 @@ cabine et le plein écran sont vérifiés par des captures d'écran automatiques
 les roues qui tournent et la caisse qui penche le sont sur les mesures de la
 scène, pas sur l'image. Rien de cela n'a encore été essayé sur un vrai
 téléphone, et la fluidité n'y a pas été mesurée. Les bruits du train sont
-mesurés (le train s'entend dès l'ouverture, les quatre locomotives à des
+mesurés (le train s'entend dès l'ouverture, les huit trains à des
 niveaux voisins, le moteur monte avec la vitesse) mais n'ont été écoutés par
 personne : on ne sait pas encore s'ils sont agréables.
 
