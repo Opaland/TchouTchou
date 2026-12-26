@@ -41,6 +41,7 @@ export function Vue3D({ circuit, cat, largeur, vue, sonAuGeste = false }: Props)
   const son = useRef<SonTrain | null>(null)
   const enVue = useRef(true)
   const boutonLoco = useRef<HTMLButtonElement>(null)
+  const rangeeDuChoix = useRef<HTMLDivElement>(null)
   const [possible] = useState(webglDisponible)
   const [allure, setAllure] = useState<Allure>(() => (mouvementsReduits() ? 'arret' : 'doucement'))
   const [prefs, setPrefs] = useState<PreferencesTrain>(lirePreferences)
@@ -201,6 +202,22 @@ export function Vue3D({ circuit, cat, largeur, vue, sonAuGeste = false }: Props)
     scene.current?.avertir()
   }
 
+  // Sur un petit écran le choix est une rangée qui défile : à l'ouverture, le train choisi est au milieu.
+  useEffect(() => {
+    const rangee = rangeeDuChoix.current
+    const choisi = rangee?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (choix && rangee && choisi) rangee.scrollLeft = choisi.offsetLeft - rangee.offsetLeft - (rangee.clientWidth - choisi.offsetWidth) / 2
+  }, [choix])
+
+  /** Au clavier, le navigateur laisse à moitié caché un train que le bord coupe : on l'amène en entier. */
+  const montrerEnEntier = (bouton: HTMLElement) => {
+    const rangee = rangeeDuChoix.current
+    if (!rangee) return
+    const gauche = bouton.offsetLeft - rangee.offsetLeft
+    if (gauche < rangee.scrollLeft) rangee.scrollLeft = gauche
+    else if (gauche + bouton.offsetWidth > rangee.scrollLeft + rangee.clientWidth) rangee.scrollLeft = gauche + bouton.offsetWidth - rangee.clientWidth
+  }
+
   const choisirLoco = (modele: ModeleLoco) => {
     const suivant = garder({ modele })
     reveillerSon(suivant)?.definirModele(modele)
@@ -325,9 +342,9 @@ export function Vue3D({ circuit, cat, largeur, vue, sonAuGeste = false }: Props)
               </div>
             )}
             {choix && (
-              <div className="choix-loco" role="group" aria-label="Choisir la locomotive">
+              <div ref={rangeeDuChoix} className="choix-loco" role="group" aria-label="Choisir la locomotive">
                 {LOCOMOTIVES.map((l) => (
-                  <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={l.designation} onClick={() => choisirLoco(l.id)}>
+                  <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={l.designation} data-long={l.nom.length > 12 || undefined} onFocus={(e) => montrerEnEntier(e.currentTarget)} onClick={() => choisirLoco(l.id)}>
                     <DessinLoco modele={l.id} />
                     <span>{l.nom}</span>
                   </button>

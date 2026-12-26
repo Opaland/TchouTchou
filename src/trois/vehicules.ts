@@ -17,6 +17,19 @@ export interface Vehicule {
   cheminee?: THREE.Vector3
   /** Phares et fenêtres, allumés la nuit. */
   lumieres: THREE.MeshStandardMaterial[]
+  /** Longueur devant et derrière le milieu des essieux, quand elle n'est pas celle d'une locomotive (30) ou d'un wagon (24). */
+  avant?: number
+  arriere?: number
+}
+
+/**
+ * Distance, le long de la voie, du milieu de chaque véhicule derrière celui de tête.
+ * Bout à bout, avec le jeu d'un attelage : 62 mm puis 54 mm pour une locomotive et ses wagons de bois.
+ */
+export function reculsDeLaRame(train: Pick<Vehicule, 'avant' | 'arriere'>[]): number[] {
+  const reculs = train.length > 0 ? [0] : []
+  for (let i = 1; i < train.length; i++) reculs.push(reculs[i - 1]! + (train[i - 1]!.arriere ?? (i === 1 ? 30 : 24)) + (i === 1 ? 8 : 6) + (train[i]!.avant ?? 24))
+  return reculs
 }
 
 const RAYON_ROUE = 7
@@ -196,7 +209,173 @@ function grandeVitesse(): Vehicule {
   return assembler(c, creerRoues([-22, 12]), 18, [feu, verre])
 }
 
+/** Vitres sombres des trains d'aujourd'hui : elles s'allument la nuit comme les autres. */
+function vitreSombre(): THREE.MeshStandardMaterial {
+  const verre = vitre()
+  verre.color.set('#35506e')
+  return verre
+}
+
+/** Une boule étirée : nez de tram, bout d'autorail. */
+function galet(rayon: number, echelle: [number, number, number], mat: THREE.Material, y: number, z: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(rayon, 20, 14), mat)
+  m.scale.set(...echelle)
+  m.position.set(0, y, z)
+  m.castShadow = true
+  return m
+}
+
+/** Un pare-brise bombé, plaqué sur un galet : de `haut` à `bas` en parts de demi-tour depuis le sommet, large de `large`. */
+function pareBrise(nez: THREE.Mesh, rayon: number, mat: THREE.Material, haut: number, bas: number, large: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(rayon + 0.25, 16, 8, Math.PI * (0.5 - large / 2), Math.PI * large, Math.PI * haut, Math.PI * (bas - haut)), mat)
+  m.scale.copy(nez.scale)
+  m.position.copy(nez.position)
+  return m
+}
+
+/** Le pantographe en losange : il prend le courant au fil, et reste sous le pont. */
+function pantographe(mat: THREE.Material, y: number, z: number, hauteur: number): THREE.Object3D[] {
+  const bras = (y0: number, z0: number, y1: number, z1: number) => {
+    const b = boite(1.6, 1.6, Math.hypot(y1 - y0, z1 - z0), mat, 0, (y0 + y1) / 2, (z0 + z1) / 2)
+    b.rotation.x = Math.atan2(y0 - y1, z1 - z0)
+    return b
+  }
+  const genou = y + hauteur / 2
+  return [
+    boite(12, 1.4, 12, mat, 0, y - 0.3, z),
+    bras(y, z, genou, z + 5),
+    bras(y, z, genou, z - 5),
+    bras(genou, z + 5, y + hauteur, z),
+    bras(genou, z - 5, y + hauteur, z),
+    boite(16, 1.3, 2.4, mat, 0, y + hauteur, z),
+  ]
+}
+
+/**
+ * Une caisse d'extrémité du tram-train : basse, nez rond de tramway, grand pare-brise sombre.
+ * Elle sert à l'avant, avec le pantographe, et retournée à la queue de la rame.
+ */
+function boutDeTram(tete: boolean): Vehicule {
+  const l = locomotive('tramtrain')
+  const gris = matiere(l.caisse, 0.4)
+  const bleu = matiere(l.toit, 0.45)
+  const sombre = matiere('#22302a')
+  const feu = lumiere()
+  const verre = vitreSombre()
+  const c = new THREE.Group()
+  const nez = galet(14, [1, 0.72, 1.25], gris, 23, 8)
+  c.add(
+    boite(26, 4, 46, sombre, 0, 11, -2),
+    boite(28, 20, 32, gris, 0, 23, -8),
+    nez,
+    // La face avant sombre, du toit jusque sous les phares.
+    pareBrise(nez, 14, sombre, 0.1, 0.66, 0.62),
+    boite(28.6, 4, 32.2, bleu, 0, 16, -8),
+    boite(28.8, 15, 7, bleu, 0, 23.5, -13),
+    boite(28.8, 7, 10, verre, 0, 27.5, -1),
+    boite(29, 7, 5, verre, 0, 27.5, -13),
+    boite(28.8, 7, 4, verre, 0, 27.5, -21),
+    boite(14, 2, 26, sombre, 0, 34, -14),
+    // Le soufflet qui relie cette caisse à sa voisine.
+    boite(24, 18, 4, sombre, 0, 23, -25),
+    ...phares(feu, 16.5, 23.2, 7),
+  )
+  if (tete) c.add(...pantographe(sombre, 35.3, -14, 9.4))
+  const groupe = new THREE.Group()
+  groupe.add(c)
+  if (!tete) c.rotation.y = Math.PI
+  const v = assembler(groupe, creerRoues(tete ? [-15, 13] : [-13, 15]), 15, [feu, verre])
+  return { ...v, avant: tete ? 26 : 24, arriere: tete ? 24 : 26 }
+}
+
+/** Le train régional à étage : cabine basse au nez rond, puis deux rangées de fenêtres. */
+function regional(): Vehicule {
+  const l = locomotive('regional')
+  const robe = matiere(l.caisse, 0.45)
+  const clair = matiere(l.toit, 0.45)
+  const sombre = matiere('#22302a')
+  const feu = lumiere()
+  const verre = vitreSombre()
+  const c = new THREE.Group()
+  const nez = galet(14, [1, 0.75, 0.7], robe, 23.5, 20)
+  c.add(
+    boite(26, 5, 58, sombre, 0, 10.5, -1),
+    boite(28, 30, 38, robe, 0, 28, -11),
+    boite(28, 21, 14, robe, 0, 23.5, 15),
+    nez,
+    pareBrise(nez, 14, verre, 0.12, 0.5, 0.6),
+    boite(28.8, 6, 30, verre, 0, 37, -12),
+    boite(28.8, 6, 30, verre, 0, 21, -12),
+    boite(28.6, 3, 38.2, clair, 0, 29, -11),
+    boite(28.8, 6, 8, verre, 0, 28, 14),
+    boite(26, 2.5, 36, clair, 0, 44, -12),
+    ...phares(feu, 17, 29, 6),
+  )
+  return assembler(c, creerRoues([-20, 14]), 18, [feu, verre])
+}
+
+/** La locomotive de marchandises : une grosse boîte à deux cabines, quatre essieux, un pantographe. */
+function marchandises(): Vehicule {
+  const l = locomotive('marchandises')
+  const vert = matiere(l.caisse)
+  const gris = matiere(l.toit)
+  const sombre = matiere('#22302a')
+  const feu = lumiere()
+  const verre = vitre()
+  const c = new THREE.Group()
+  c.add(
+    boite(30, 5, 60, sombre, 0, 10.5, 0),
+    boite(28, 24, 54, vert, 0, 25, 0),
+    boite(28.6, 6, 54.4, gris, 0, 17, 0),
+    boite(24, 3, 40, gris, 0, 38.5, -2),
+    // Les grilles d'aération, entre les deux cabines.
+    boite(28.6, 9, 26, sombre, 0, 28.5, 0),
+    boite(22, 8, 1, verre, 0, 31, 27.2),
+    boite(22, 8, 1, verre, 0, 31, -27.2),
+    ...[-21, 21].flatMap((z) => [boite(1, 8, 8, verre, 14.2, 31, z), boite(1, 8, 8, verre, -14.2, 31, z)]),
+    boite(30, 4, 3, gris, 0, 12, 29.5),
+    boite(30, 4, 3, gris, 0, 12, -29.5),
+    ...pantographe(sombre, 40.3, -8, 4.6),
+    ...phares(feu, 21, 27.4, 8),
+  )
+  return assembler(c, creerRoues([-21, -9, 9, 21]), 20, [feu, verre])
+}
+
+/** Le petit autorail : une seule caisse ronde aux deux bouts, qui roule seule. */
+function autorail(): Vehicule {
+  const l = locomotive('autorail')
+  const bleu = matiere(l.caisse, 0.4)
+  const blanc = matiere(l.toit, 0.45)
+  const sombre = matiere('#22302a')
+  const feu = lumiere()
+  const verre = vitreSombre()
+  const c = new THREE.Group()
+  const avant = galet(14, [1, 0.8, 1], bleu, 25, 16)
+  const arriere = galet(14, [1, 0.8, 1], bleu, 25, -16)
+  const lunette = pareBrise(arriere, 14, verre, 0.14, 0.5, 0.6)
+  lunette.rotation.y = Math.PI
+  c.add(
+    boite(26, 5, 52, sombre, 0, 11, 0),
+    boite(28, 22, 32, bleu, 0, 25, 0),
+    avant,
+    arriere,
+    pareBrise(avant, 14, verre, 0.14, 0.5, 0.6),
+    lunette,
+    boite(28.8, 7, 30, verre, 0, 29, 0),
+    boite(28.6, 3, 32.2, blanc, 0, 17.5, 0),
+    boite(24, 2.5, 30, blanc, 0, 37, 0),
+    boite(8, 2.5, 8, sombre, 0, 39, -8),
+    ...phares(feu, 19, 28.6, 6),
+  )
+  return assembler(c, creerRoues([-19, 19]), 19, [feu, verre])
+}
+
 export function creerLocomotive(modele: ModeleLoco): Vehicule {
+  if (modele === 'tramtrain') return boutDeTram(true)
+  if (modele === 'regional') return regional()
+  if (modele === 'marchandises') return marchandises()
+  if (modele === 'autorail') return autorail()
+
   if (modele === 'vapeur') return vapeur()
   if (modele === 'diesel') return diesel()
   if (modele === 'grandeVitesse') return grandeVitesse()
@@ -206,12 +385,54 @@ export function creerLocomotive(modele: ModeleLoco): Vehicule {
 /** Les wagons s'accordent à la locomotive : voitures pour les unes, chargement pour les autres. */
 export function creerWagon(modele: ModeleLoco, rang: number): Vehicule {
   const l = locomotive(modele)
+  // La dernière caisse du tram-train est une cabine, tournée vers l'arrière.
+  if (modele === 'tramtrain' && rang === l.voitures - 1) return boutDeTram(false)
   const couleur = l.wagons[rang % 2]!
   const c = new THREE.Group()
   const sombre = matiere('#22302a')
   const lumieres: THREE.MeshStandardMaterial[] = []
   c.add(boite(28, 5, 48, sombre, 0, 10.5, 0))
-  if (modele === 'grandeVitesse' || modele === 'electrique') {
+  if (modele === 'tramtrain') {
+    // Caisse du milieu : basse, portes bleues, un soufflet à chaque bout.
+    const verre = vitreSombre()
+    const bleu = matiere(l.toit, 0.45)
+    lumieres.push(verre)
+    c.add(
+      boite(28, 20, 44, matiere(couleur, 0.4), 0, 23, 0),
+      boite(28.6, 4, 44.2, bleu, 0, 16, 0),
+      boite(28.8, 15, 7, bleu, 0, 23.5, 0),
+      boite(28.8, 7, 12, verre, 0, 27.5, -13),
+      boite(28.8, 7, 12, verre, 0, 27.5, 13),
+      boite(29, 7, 5, verre, 0, 27.5, 0),
+      boite(14, 2, 34, sombre, 0, 34, 0),
+      boite(24, 18, 4, sombre, 0, 23, 24),
+      boite(24, 18, 4, sombre, 0, 23, -24),
+    )
+  } else if (modele === 'regional') {
+    // Voiture à étage : deux rangées de fenêtres l'une sur l'autre.
+    const verre = vitreSombre()
+    const clair = matiere(l.toit, 0.45)
+    lumieres.push(verre)
+    c.add(
+      boite(28, 30, 46, matiere(couleur, 0.45), 0, 28, 0),
+      boite(28.8, 6, 38, verre, 0, 37, 0),
+      boite(28.8, 6, 38, verre, 0, 21, 0),
+      boite(28.6, 3, 46.2, clair, 0, 29, 0),
+      boite(26, 2.5, 44, clair, 0, 44, 0),
+    )
+  } else if (modele === 'marchandises') {
+    const charge = matiere(couleur)
+    c.add(boite(28, 4, 46, matiere(l.toit), 0, 15, 0))
+    if (rang % 2 === 0) {
+      // Un conteneur, avec ses nervures et ses portes au bout.
+      c.add(boite(26, 22, 42, charge, 0, 28, 0), ...[-14, -7, 0, 7, 14].map((z) => boite(26.8, 22, 1.5, sombre, 0, 28, z)), boite(24, 23, 1, matiere(l.caisse), 0, 28, -21))
+    } else {
+      // Une citerne, tenue par deux berceaux.
+      const dome = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 4, 14), sombre)
+      dome.position.set(0, 39, 0)
+      c.add(tube(11, 42, charge, 28, 0), dome, boite(24, 8, 3, sombre, 0, 20, 14), boite(24, 8, 3, sombre, 0, 20, -14), boite(27.4, 3, 30, matiere(l.caisse), 0, 28, 0))
+    }
+  } else if (modele === 'grandeVitesse' || modele === 'electrique') {
     // Voiture de voyageurs : une rangée de fenêtres, un toit.
     const verre = vitre()
     if (modele === 'grandeVitesse') verre.color.set('#35506e')
