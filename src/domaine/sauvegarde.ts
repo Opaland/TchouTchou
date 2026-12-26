@@ -1,6 +1,7 @@
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
 import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
+import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
 import { MAX_PIECES, nomPropre } from './partage'
 
@@ -13,10 +14,11 @@ export interface Donnees {
   inventaire: Inventaire
   cotes: Cotes
   favoris: Favori[]
-  espace: Espace | null
+  /** Le plan de la pièce ; `null` tant qu'elle n'est pas dessinée. */
+  piece: Piece | null
 }
 
-export const DONNEES_DEFAUT: Donnees = { inventaire: {}, cotes: COTES_DEFAUT, favoris: [], espace: null }
+export const DONNEES_DEFAUT: Donnees = { inventaire: {}, cotes: COTES_DEFAUT, favoris: [], piece: null }
 
 function objet(v: unknown): Record<string, unknown> | null {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null
@@ -50,6 +52,7 @@ function favori(v: unknown): Favori | null {
   }
 }
 
+/** Ancienne donnée « place libre au sol », d'avant le plan de la pièce. */
 function espace(v: unknown): Espace | null {
   const o = objet(v)
   if (!o) return null
@@ -73,6 +76,11 @@ export function inventaireSain(v: unknown): Inventaire | null {
   return objet(v) ? inventaire(v) : null
 }
 
+function ancienneEspace(v: unknown): Piece | null {
+  const e = espace(v)
+  return e ? { largeur: e.largeur, profondeur: e.profondeur, meubles: [] } : null
+}
+
 /** Remet d'aplomb des données lues sur l'appareil : anciennes, incomplètes ou abîmées. */
 export function assainir(brut: unknown): Donnees {
   const o = objet(brut)
@@ -81,6 +89,6 @@ export function assainir(brut: unknown): Donnees {
     inventaire: inventaire(o.inventaire),
     cotes: cotesValides(o.cotes) ? o.cotes : COTES_DEFAUT,
     favoris: favoris(o.favoris),
-    espace: espace(o.espace),
+    piece: assainirPiece(o.piece) ?? ancienneEspace(o.espace),
   }
 }

@@ -57,7 +57,7 @@ describe('données enregistrées', () => {
     expect(d.cotes.rayon).toBe(190)
     expect(d.favoris).toHaveLength(1)
     expect(d.favoris[0]?.circuit.elements).toEqual([{ piece: 'courbe-grande', sens: 1 }, { piece: 'droite-longue' }])
-    expect(d.espace).toEqual({ largeur: 2000, profondeur: 1500 })
+    expect(d.piece).toEqual({ largeur: 2000, profondeur: 1500, meubles: [] })
   })
 })
 

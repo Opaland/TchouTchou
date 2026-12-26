@@ -1,6 +1,7 @@
 import { creerAlea, entier, melanger, type Alea } from './alea'
 import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
 import { lettre } from './partage'
+import { placer, type Piece } from './piece'
 import type { Inventaire } from './pieces'
 import { restantes, seCroise, valider, TOLERANCE_DEFAUT, type Espace, type Tolerance } from './validation'
 
@@ -13,6 +14,8 @@ export interface OptionsSolveur {
   largeur: number
   tol?: Tolerance
   espace?: Espace
+  /** Le plan de la pièce : seuls les circuits qui y tiennent, meubles évités, sont proposés. */
+  piece?: Piece
 }
 
 export interface Proposition {
@@ -239,6 +242,8 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
     const cle = signature(circuit)
     if (vus.has(cle)) return
     if (!valider(circuit, cat, inv, options).ok) return
+    // Le placement coûte plus cher que le reste : on ne le tente que sur un circuit déjà valide.
+    if (opt.piece && !placer(circuit, cat, opt.piece, opt.largeur)) return
     const e = emprise(circuit, cat, opt.largeur)
     vus.set(cle, {
       circuit: { ...circuit, id: cle },
@@ -270,6 +275,20 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
     difficulte: difficulte(note.circuit),
     restantes: restantes(note.circuit, cat, inv),
   }))
+}
+
+/** Pourquoi `proposer` n'a rien rendu. */
+export type Cause = 'caisse' | 'taille' | 'meubles'
+
+/**
+ * Quand rien ne tient, dit ce qu'il faut changer : la caisse (aucun circuit ne
+ * se ferme, même sans limite), la taille de la pièce, ou les meubles.
+ */
+export function diagnostiquer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Cause {
+  const essai = { ...opt, nombre: 1 }
+  if (proposer(inv, cat, { ...essai, piece: undefined, espace: undefined }).length === 0) return 'caisse'
+  if (!opt.piece || opt.piece.meubles.length === 0) return 'taille'
+  return proposer(inv, cat, { ...essai, piece: { ...opt.piece, meubles: [] } }).length > 0 ? 'meubles' : 'taille'
 }
 
 export { compter }
