@@ -252,13 +252,13 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .cle .champ > label:first-child { font-weight: 700; }
 .cle .case { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; }
 .cle .case input { width: 1.5rem; min-height: 0; height: 1.5rem; flex: none; padding: 0; }
-.cle .reponse { margin: 0; scroll-margin-bottom: 7rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.cle .reponse { margin: 0; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .cle .reponse:empty { display: none; }
 .etapes { display: grid; gap: 0.3rem; max-width: 34rem; padding-left: 1.4rem; list-style: decimal; }
 .donnees { max-width: 34rem; }
-.question { display: grid; gap: 0.5rem; scroll-margin-bottom: 7rem; }
+.question { display: grid; gap: 0.5rem; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .question p { margin: 0; }
-.avis.annulation { scroll-margin-bottom: 7rem; }
+.avis.annulation { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .actions.secondaires { gap: 0.25rem 1rem; }
 details.avis summary, details.autres summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 700; cursor: pointer; text-decoration: underline; }
 details.autres > .pieces { margin-top: 0.4rem; }

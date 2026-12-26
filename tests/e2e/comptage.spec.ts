@@ -587,7 +587,8 @@ test('Réglages : le retour de la clé se lit au-dessus du menu, même sur un pe
   await expect(enregistrer).toHaveClass(/principal/)
   await champ.press('Enter')
   await expect(page.locator('#cle-retour')).toContainText('Cela ne ressemble pas à une clé Anthropic')
-  expect(await sousLesYeux(page, '#cle-retour')).toBe(true)
+  // Le retour est amené au-dessus du menu à l'image suivante : on attend ce défilement.
+  await expect.poll(() => sousLesYeux(page, '#cle-retour')).toBe(true)
   await champ.fill('')
   await champ.pressSequentially(CLE)
   await champ.press('Enter')
