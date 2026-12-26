@@ -29,26 +29,35 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   prenez une à six photos, et l'application propose un comptage. Vous le
   relisez pièce par pièce, avec un mot sur ce qui est sûr ou à recompter, vous
   corrigez, puis vous l'ajoutez à la caisse ou remplacez la caisse.
-  « Annuler ce changement » fonctionne aussi après un comptage.
+  « Annuler ce changement » fonctionne aussi après un comptage, et vous rend
+  alors le comptage à relire : il a été payé, il n'est pas perdu.
 - Le comptage est fait par Claude, avec **votre clé Anthropic**, à saisir dans
-  Réglages, où trois étapes disent comment en obtenir une. C'est un service
+  Réglages, où trois étapes disent comment en obtenir une, et ce que c'est :
+  un long mot de passe, que la console appelle « API key ». C'est un service
   payant, à part de l'application : chaque analyse est facturée sur votre
-  compte Anthropic.
+  compte Anthropic, le plus souvent quelques centimes par photo. Cet ordre de
+  grandeur est calculé sur le tarif public, pas relevé sur une facture.
 - **La clé n'est gardée que le temps de la visite**, sauf si vous cochez « Se
   souvenir de la clé sur cet appareil ». L'application dit alors le risque :
   la clé est écrite en clair dans le navigateur, où des extensions et d'autres
   pages publiées à la même adresse peuvent la lire. Elle s'efface d'un bouton,
-  et un effacement ou un remplacement par erreur s'annule.
+  dans tous les onglets ouverts à la fois, et un effacement ou un remplacement
+  par erreur s'annule.
 - **Avant chaque envoi, une confirmation** dit ce qui part (les photos, la
   liste des pièces, vos mesures), où (chez Anthropic, qui peut les conserver
-  selon ses règles), et que c'est facturé. Un enfant qui touche le bouton ne
-  lance plus une analyse payante d'un seul geste.
+  selon ses règles), que c'est facturé, et si un comptage déjà relu va être
+  remplacé. Pour envoyer, il faut taper en chiffres un nombre écrit en
+  lettres : un enfant qui ne sait pas lire ne lance pas une analyse payante,
+  même en touchant partout.
 - Une analyse payée ne se perd plus : changer d'onglet pendant l'attente ou la
   relecture garde les photos et le résultat, et après un rechargement « Mes
-  rails » propose de relire le comptage, avec vos corrections.
+  rails » propose de relire le comptage, avec vos corrections. « L'oublier »
+  demande d'abord si c'est bien voulu.
 - Si l'analyse échoue, le message dit quoi faire : clé refusée, compte sans
   crédit, limite du compte, service surchargé, photos trop lourdes, pas de
   réseau, photos refusées, réponse illisible, ou application à mettre à jour.
+  Si la connexion lâche en route, il dit que l'analyse a pu partir et être
+  comptée, au lieu de promettre le contraire.
   Vos photos restent en place, « Réessayer » est dans le message, et
   l'application ne renvoie jamais une analyse d'elle-même.
 - Pendant l'attente, le temps écoulé s'affiche ; « Arrêter » prévient qu'une
@@ -58,7 +67,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   disant.
 - À la relecture : les pièces trouvées d'abord, les autres repliées ; les
   photos numérotées rappelées ; « Remplacer la caisse » demande confirmation
-  en disant combien de pièces vont disparaître.
+  en disant combien de pièces vont disparaître. « Ajouter à la caisse », comme
+  « Envoyer et compter », reste collé au-dessus du menu, que la liste soit
+  courte ou longue.
+- Si le service rend plus de résultats que de photos envoyées, ou les numérote
+  de travers, rien n'est jeté mais tout est marqué « À recompter », avec une
+  remarque : des pièces ont pu être comptées deux fois.
 - **Vie privée** : l'application ne peut plus dire que rien ne quitte
   l'appareil. Quand vous lancez un comptage par photo, les photos choisies, la
   liste des pièces et vos mesures partent chez Anthropic, qui les traite selon
@@ -72,6 +86,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - Les champs de nombre de pièces gardent ce que vous tapez : plus de « 012 »,
   et taper sur un nombre le remplace au lieu de s'y ajouter.
+- Sur un écran très étroit, ou avec un texte très agrandi, « Mes rails » ne
+  déborde plus en largeur : les boutons « + » restent dans l'écran.
 - Dans le guide de montage, un appui dans la toute première demi-seconde après
   l'ouverture de la page était ignoré.
 - Un lien dont le nom contenait beaucoup d'émojis ouvrait une page blanche.
@@ -89,8 +105,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
-- Le site mis en ligne refuse désormais tout script venu d'ailleurs et tout
-  envoi de données vers un autre service que celui du comptage.
+- Le site mis en ligne refuse désormais tout script venu d'ailleurs, et les
+  requêtes de la page (données, images, formulaires) ne sortent que vers le
+  service du comptage. Ces règles n'empêchent pas la page d'être envoyée vers
+  une autre adresse : c'est le refus des scripts étrangers qui protège.
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Préparations techniques
@@ -119,8 +137,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 ### Connu, pas encore fait
 
 - Le comptage par photo n'a pas encore été essayé avec de vraies photos : sa
-  justesse et son prix par analyse ne sont pas connus. Relisez toujours le
-  résultat.
+  justesse n'est pas connue, et son prix n'a pas été relevé sur une vraie
+  facture. Relisez toujours le résultat.
+- Deux onglets ouverts ne partagent pas la caisse : le dernier qui la modifie
+  l'emporte.
 - Une clé gardée sur l'appareil reste lisible par les autres sites publiés à
   la même adresse : seul un nom de domaine propre à TchouTchou l'isolerait.
 - Le bouton « retour » du navigateur ne revient pas d'une étape du comptage à

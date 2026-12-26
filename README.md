@@ -32,9 +32,11 @@ Les compositions de coffrets et les dimensions de départ sont des estimations :
 Ikea ne les publie pas. On les corrige dans l'application.
 
 Le comptage par photo n'a été essayé qu'avec une réponse simulée : aucun appel
-réel au service n'a encore été fait. Sa justesse sur de vraies photos de rails,
-son prix par analyse et son temps de réponse ne sont donc pas connus, et
-l'application n'en annonce aucun. C'est une aide à relire, pas un verdict.
+réel au service n'a encore été fait. Sa justesse sur de vraies photos de rails
+et son temps de réponse ne sont donc pas connus. Le prix annoncé à l'écran
+(quelques centimes par photo, quelques dizaines de centimes au plus pour six)
+est un ordre de grandeur calculé sur le tarif public du modèle fin 2026, pas
+relevé sur une facture. C'est une aide à relire, pas un verdict.
 Ne sont pas essayés non plus : la prise de vue sur un vrai téléphone, les
 photos au format HEIC, et l'offre du navigateur de retenir la clé comme un mot
 de passe.
@@ -95,11 +97,16 @@ appareil » l'écrit en clair dans le navigateur, à part des autres données
 site isolerait vraiment la clé ; ce n'est pas fait. Dans tous les cas : une clé
 réservée à TchouTchou, avec un plafond de dépense, et que l'on supprime dans la
 console Anthropic si l'on a un doute. La clé ne figure dans aucun lien de
-partage et s'efface d'un bouton.
+partage et s'efface d'un bouton, dans tous les onglets ouverts à la fois.
 
 Chaque analyse est facturée sur le compte Anthropic du parent ; l'application
-demande une confirmation avant chaque envoi et n'en renvoie jamais d'elle-même.
+demande une confirmation avant chaque envoi, où il faut taper en chiffres un
+nombre écrit en lettres (un enfant qui ne lit pas ne passe pas), et n'en
+renvoie jamais d'elle-même. Un comptage versé dans la caisse reste de côté tant
+que « Annuler ce changement » est proposé, pour être rendu à relire.
 Le site mis en ligne porte des règles de contenu (CSP) : aucun script venu
-d'ailleurs, et aucun envoi de données vers un autre service que celui du
-comptage. Le service worker ne met en cache rien de ce qui part chez Anthropic
+d'ailleurs ne s'exécute, et les requêtes de la page (données, images,
+formulaires, cadres) ne sortent que vers le service du comptage. Une CSP
+n'empêche pas une navigation vers une autre adresse : la protection de la clé
+tient au refus des scripts étrangers, pas à une étanchéité du réseau. Le service worker ne met en cache rien de ce qui part chez Anthropic
 ni de ce qui en revient.

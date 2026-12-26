@@ -4,10 +4,13 @@ import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 /**
- * Règles de contenu du site mis en ligne : aucun script venu d'ailleurs, et le
- * seul service joignable est celui du comptage par photo. Un script injecté ne
- * peut donc pas envoyer la clé du parent à un tiers. Pas en développement, où
- * l'outil de rechargement a besoin de scripts écrits dans la page.
+ * Règles de contenu du site mis en ligne : aucun script venu d'ailleurs ne
+ * s'exécute, et les requêtes de la page (données, images, formulaires, cadres)
+ * ne sortent que vers le service du comptage par photo. C'est `script-src` qui
+ * protège la clé du parent : une CSP n'empêche pas une navigation vers une
+ * autre adresse, et en `<meta>` elle ne porte ni `frame-ancestors` ni `sandbox`.
+ * Pas en développement, où l'outil de rechargement a besoin de scripts écrits
+ * dans la page.
  */
 const REGLES = [
   "default-src 'self'",
