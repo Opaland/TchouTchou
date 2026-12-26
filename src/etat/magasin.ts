@@ -7,7 +7,7 @@ import { COTES_DEFAUT } from '../domaine/pieces'
 import { couperNom, depuisFragment, lettre, nomPropre } from '../domaine/partage'
 import { assainir, DONNEES_DEFAUT, inventaireSain, NOM_MAX, type Brouillon, type Donnees } from '../domaine/sauvegarde'
 import type { Proposition } from '../domaine/solveur'
-import type { Piece } from '../domaine/piece'
+import { assainirPiece, type Piece } from '../domaine/piece'
 
 export type Onglet = 'rails' | 'idees' | 'favoris' | 'reglages'
 
@@ -182,14 +182,17 @@ export const useMagasin = create<Etat>()(
     }),
     {
       name: 'tchoutchou-v1',
-      // « avant » est gardé aussi : l'annulation d'un remplacement survit à un rechargement.
-      partialize: (s) => ({ inventaire: s.inventaire, cotes: s.cotes, favoris: s.favoris, piece: s.piece, avant: s.avant, brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: s.atelier }),
+      // « avant » et « pieceAvant » sont gardés aussi : l'annulation d'un remplacement et la pièce effacée survivent à un rechargement.
+      partialize: (s) => ({ inventaire: s.inventaire, cotes: s.cotes, favoris: s.favoris, piece: s.piece, pieceAvant: s.pieceAvant, avant: s.avant, brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: s.atelier }),
       merge: (lu, actuel) => {
         const sain = assainir(lu)
         // Un lien partagé, lisible ou abîmé, passe devant l'atelier resté ouvert.
         const atelier = sain.atelier && !lienPresent()
         // L'atelier retrouvé au rechargement se quitte vers « Mes circuits », là où le brouillon attend.
-        return { ...actuel, ...sain, avant: inventaireSain((lu as { avant?: unknown } | null)?.avant), atelier, onglet: atelier ? 'favoris' : actuel.onglet }
+        const brut = lu as { avant?: unknown; pieceAvant?: unknown } | null
+        // La pièce effacée n'est proposée que s'il n'y a pas de pièce, et relue comme elle : bornée, meubles entre les murs.
+        const pieceAvant = sain.piece ? null : assainirPiece(brut?.pieceAvant)
+        return { ...actuel, ...sain, avant: inventaireSain(brut?.avant), pieceAvant, atelier, onglet: atelier ? 'favoris' : actuel.onglet }
       },
     },
   ),
