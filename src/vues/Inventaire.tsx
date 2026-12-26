@@ -7,6 +7,7 @@ import { ChampNombre } from './ChampNombre'
 import { ComptagePhoto } from './ComptagePhoto'
 import { Icone } from './Icone'
 import { Picto } from './Picto'
+import { typo } from './typo'
 
 function pluriel(n: number, mot: string): string {
   // Espace insécable : le nombre ne quitte jamais son mot en bout de ligne.
@@ -63,14 +64,14 @@ export function Inventaire() {
       <p className="chapo">
         {tout === 0 && vehicules === 0
           ? 'Dites-nous ce qu’il y a dans la caisse. Commencez par vos coffrets, puis corrigez pièce par pièce.'
-          : tout === 0
+          : typo(tout === 0
             ? `${pluriel(vehicules, 'véhicule')} dans la caisse, et pas encore de rail.`
-            : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}${vehicules > 0 ? `, et ${pluriel(vehicules, 'véhicule')}` : ''}.`}
+            : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}${vehicules > 0 ? `, et ${pluriel(vehicules, 'véhicule')}` : ''}.`)}
       </p>
 
       {avant && (
         <p className="avis annulation" role="status" tabIndex={-1} ref={bandeau}>
-          La caisse vient de changer{'\u00a0'}: {pluriel(tout, 'pièce')}{vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.
+          {typo(`La caisse vient de changer : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.`)}
           <button
             type="button"
             className="bouton"
@@ -146,15 +147,15 @@ export function Inventaire() {
         {COFFRETS.map((c) => (
           <li key={c.id}>
             <button type="button" className="bouton" onClick={() => ajouter(c.contenu, c.vehicules)}>
-              Ajouter {c.nom}
+              {typo(`Ajouter ${c.nom}`)}
             </button>
           </li>
         ))}
       </ul>
       <p className="note">
-        Ikea ne détaille pas le contenu de ses coffrets{'\u00a0'}: ces quantités sont une estimation, à corriger en recomptant. Les coffrets de 20 et de 45
-        pièces ajoutent aussi leur train, compté ici pour trois véhicules chacun (une locomotive et deux wagons){'\u00a0'}: ce décompte ne vient pas
-        d’Ikea, il est à vérifier sur votre boîte.
+        {typo(
+          'Ikea ne détaille pas le contenu de ses coffrets : ces quantités sont une estimation, à corriger en recomptant. Les coffrets de 20 et de 45 pièces ajoutent aussi leur train, compté ici pour trois véhicules chacun (une locomotive et deux wagons) : ce décompte ne vient pas d’Ikea, il est à vérifier sur votre boîte.',
+        )}
       </p>
 
 
@@ -167,7 +168,7 @@ export function Inventaire() {
               <Picto id={p.id} />
               <span className="nom">
                 {p.nom}
-                {p.genre === 'droite' && <small>{Math.round((p.longueur ?? 0) / 10)} cm</small>}
+                {p.genre === 'droite' && <small>{typo(`${Math.round((p.longueur ?? 0) / 10)} cm`)}</small>}
               </span>
               <span className="compteur">
                 <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} disabled={q === 0} onClick={() => regler(p.id, q - 1)}>

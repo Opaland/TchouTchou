@@ -5,18 +5,44 @@ const LEGENDE = { sol: '#e6c88f', pente: '#f39a2b', haut: '#e2483d', pilier: '#2
 // La 3D est calculée sans carte graphique dans le navigateur de test : ces parcours sont lents.
 test.describe.configure({ timeout: 120_000 })
 
-/** Ouvre un circuit dans une vue 3D. `dejaRempli` : la caisse est gardée d'une visite précédente. */
-async function ouvrir(page: Page, circuit = 'Le huit', vue = 'En relief', dejaRempli = false) {
-  if (!dejaRempli) {
-    await page.goto('/')
-    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
-  }
-  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
-  await page.getByRole('button', { name: `Ouvrir le circuit ${circuit}` }).click()
-  await page.getByRole('button', { name: vue }).click()
+/** Attend la première image de la vue 3D et l'amène à l'écran. */
+async function attendreLaScene(page: Page) {
   // Sans carte graphique et machine chargée, la première image peut mettre longtemps à venir.
   await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', /\d+/, { timeout: 30_000 })
   await page.locator('.scene').scrollIntoViewIfNeeded()
+}
+
+/** Remplit la caisse, puis ouvre un circuit des idées dans une vue 3D. */
+async function ouvrir(page: Page, circuit = 'Le huit', vue = 'En relief') {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await page.getByRole('button', { name: `Ouvrir le circuit ${circuit}` }).click()
+  await page.getByRole('button', { name: vue }).click()
+  await attendreLaScene(page)
+}
+
+/**
+ * Après un rechargement : la caisse est gardée d'avant, mais les idées proposent un lot
+ * neuf, sans les circuits déjà vus. Le premier circuit venu suffit à retrouver le train.
+ */
+async function rouvrir(page: Page, vue = 'En relief') {
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await page.getByRole('button', { name: /^Ouvrir le circuit / }).first().click()
+  await page.getByRole('button', { name: vue }).click()
+  await attendreLaScene(page)
+}
+
+/**
+ * Le huit du coffret, ouvert par son lien, rail par rail : le train part du pied de la
+ * rampe et le pont se présente de côté, piliers bien en vue. Celui des idées peut partir
+ * d'un autre rail : il est alors tourné d'un quart de tour, la rampe de devant cache les
+ * piliers et la cabine regarde ailleurs.
+ */
+async function ouvrirLeHuitParSonLien(page: Page, vue = 'En relief') {
+  await page.goto('/#circuit=MLNDDCDDCDDCCCLGGCGGCGG&nom=Le%20huit')
+  await page.getByRole('button', { name: vue }).click()
+  await attendreLaScene(page)
 }
 
 /** Ce que la scène dit d'elle-même : vitesse, distance, véhicules, repères à l'écran, coût de l'image. */
@@ -301,12 +327,25 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
 
   test('les rails en relief gardent les teintes de la légende', async ({ page }) => {
     const erreurs = surveiller(page)
-    await ouvrir(page)
+    await ouvrirLeHuitParSonLien(page)
     // On éloigne le train du pont, puis on l'arrête : rien ne cache les rails mesurés.
     await page.getByRole('button', { name: 'Rouler vite' }).click()
     await expect.poll(async () => (await sonde(page)).distance, { timeout: 60_000 }).toBeGreaterThan(1200)
     await arreter(page)
     await cacherCommandes(page)
+    // Sur un téléphone, le bois nu entre les deux rainures d'un rail ne fait que trois pixels : le repère
+    // tombait dessus ou à côté selon le cadrage. On s'approche à la molette, comme l'enfant qui écarte
+    // les doigts, jusqu'à voir le pont une fois et demie plus gros.
+    const entrePiliers = async () => {
+      const [a, b] = (await sonde(page)).reperes.filter(([niveau]) => niveau === 'pilier')
+      return Math.hypot(a![1] - b![1], a![2] - b![2])
+    }
+    const deLoin = await entrePiliers()
+    await page.locator('canvas').hover()
+    await expect(async () => {
+      await page.mouse.wheel(0, -400)
+      expect(await entrePiliers()).toBeGreaterThan(deLoin * 1.5)
+    }).toPass()
     const image = await imageFigee(page)
     const reperes = (await sonde(page)).reperes.filter(([niveau]) => niveau in LEGENDE) as [keyof typeof LEGENDE, number, number][]
     const boite = (await page.locator('canvas').boundingBox())!
@@ -371,7 +410,9 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
 
   test('depuis la cabine on voit le capot de sa locomotive, sans qu’il mange l’image', async ({ page }) => {
     const erreurs = surveiller(page)
-    await ouvrir(page, 'Le huit', 'Dans la locomotive')
+    // Par son lien, le train part du pied de la rampe : la montée vient vite. Le huit des idées
+    // peut partir d'un autre rail, et le train met alors presque un tour à l'atteindre.
+    await ouvrirLeHuitParSonLien(page, 'Dans la locomotive')
     await cacherCommandes(page)
     const debout = page.viewportSize()!.height > page.viewportSize()!.width
     const plafond = debout ? 0.22 : 0.34
@@ -404,7 +445,7 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
 
   test('la nuit tombe d’un bouton, allume fenêtres et phares, et reste après un rechargement', async ({ page }) => {
     const erreurs = surveiller(page)
-    await ouvrir(page)
+    await ouvrirLeHuitParSonLien(page)
     await cacherCommandes(page)
     const nuit = page.getByRole('button', { name: 'Nuit', exact: true })
     await expect(nuit).toHaveAttribute('aria-pressed', 'false')
@@ -449,7 +490,7 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     await expect(nuit).toHaveAttribute('aria-pressed', 'true')
 
     await page.reload()
-    await ouvrir(page, 'Le huit', 'Dans la locomotive', true)
+    await ouvrirLeHuitParSonLien(page, 'Dans la locomotive')
     await expect(nuit).toHaveAttribute('aria-pressed', 'true')
     await expect.poll(ciel, { timeout: 20_000 }).toBeLessThan(70)
     expect(erreurs).toEqual([])
@@ -601,7 +642,7 @@ test('le son : le train s’entend dès qu’on le regarde, le réglage est gard
   await expect(son).toHaveAttribute('aria-pressed', 'false')
   await expect.poll(() => etatsAudio(page)).toEqual(['closed'])
   await page.reload()
-  await ouvrir(page, 'Le huit', 'En relief', true)
+  await rouvrir(page)
   await expect(son).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('button', { name: 'Klaxon du train' }).click()
   await page.getByRole('button', { name: 'Rouler vite' }).click()
@@ -688,7 +729,7 @@ test('on choisit sa locomotive par un dessin, et elle est gardée', async ({ pag
   await expect(page.getByRole('button', { name: 'Sifflet du train' })).toBeVisible()
   await page.getByRole('button', { name: 'Sifflet du train' }).click()
   await page.reload()
-  await ouvrir(page, 'Le huit', 'En relief', true)
+  await rouvrir(page)
   await expect(page.getByRole('button', { name: 'Sifflet du train' })).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1')!).modele)).toBe('vapeur')
   // Les réglages du train ne se mêlent pas à la caisse ni aux favoris.

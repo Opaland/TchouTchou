@@ -31,6 +31,10 @@ async function ecartEntreMoities(page: Page): Promise<number> {
   }, image)
 }
 
+function signaturesAffichees(page: Page): Promise<string[]> {
+  return page.locator('.idee').evaluateAll((cartes) => cartes.map((c) => c.getAttribute('data-signature') ?? ''))
+}
+
 async function remplir(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
@@ -66,7 +70,7 @@ test('de la caisse aux circuits, puis en relief et dans la locomotive', async ({
 test('une caisse vide invite à la remplir', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Chercher des circuits' })).toBeDisabled()
-  await page.getByRole('button', { name: 'Idées' }).click()
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
   await expect(page.getByText('La caisse est vide')).toBeVisible()
 })
 
@@ -122,8 +126,10 @@ test('le guide de montage avance pièce par pièce et relève ce qui manque', as
     await page.getByRole('button', { name: 'Pièce posée' }).click()
   }
   await expect(page.locator('[data-etat="absente"]')).toHaveCount(1)
-  await expect(page.getByRole('status')).toContainText('il manque 1 pièce')
-  await expect(page.getByRole('status')).toContainText('Grande courbe')
+  // Le bilan a son cadre annoncé ; la fête de « On l'a monté ! » a le sien, encore vide.
+  const bilan = page.getByRole('status').filter({ hasText: 'il manque 1 pièce' })
+  await expect(bilan).toHaveCount(1)
+  await expect(bilan).toContainText('Grande courbe')
   await page.getByRole('button', { name: 'Revenir d’une pièce' }).click()
   await expect(page.getByText('Pièce 8 sur 8')).toBeVisible()
 })
@@ -228,6 +234,11 @@ test('la taille de la pièce se tape chiffre par chiffre et limite les circuits'
   for (const idee of await page.locator('.idee').all()) {
     await expect(idee.locator('.plan-piece')).toHaveAttribute('data-rotation', /^\d+$/)
     await expect(idee.locator('.plan-piece [data-voie]')).toBeVisible()
+  }
+  // Et aucun ne prend plus de place que la pièce.
+  for (const texte of await page.locator('.idee .mesures-idee').allTextContents()) {
+    const [, l, p] = texte.match(/(\d+)\s×\s(\d+)\scm une fois posé/)!.map(Number)
+    expect(Math.max(l!, p!)).toBeLessThanOrEqual(70)
   }
   await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
   await page.getByLabel('Largeur', { exact: true }).fill('20')
@@ -334,6 +345,237 @@ test('revenir sur une pièce déclarée introuvable l’efface du bilan', async 
   await expect(page.getByRole('heading', { name: 'Circuit terminé, toutes les pièces y sont' })).toBeVisible()
 })
 
+test('avec 500 rails, « D’autres idées » ne ressort jamais le même circuit', async ({ page }) => {
+  await page.goto('/')
+  // La caisse se remplit aux compteurs, touche par touche.
+  const caisse: Array<[string, string]> = [
+    ['Grande courbe', '160'], ['Petite courbe', '100'], ['Droite longue', '100'], ['Droite courte', '100'], ['Rampe de pont', '20'], ['Pilier de pont', '20'],
+  ]
+  for (const [nom, quantite] of caisse) {
+    const champ = page.getByLabel(`Nombre de pièces : ${nom}`)
+    // On remplace le zéro affiché, comme on le fait en double-cliquant dessus.
+    await champ.press('ControlOrMeta+a')
+    await champ.pressSequentially(quantite)
+    await expect(champ).toHaveValue(quantite)
+  }
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await expect(page.getByText('faits avec une partie des 480 rails de votre caisse')).toBeVisible()
+
+  const signatures: string[] = []
+  const dessins: string[] = []
+  const tousLesNoms = new Set<string>()
+  for (let lot = 0; lot < 4; lot++) {
+    const idees = page.locator('.idee')
+    await expect(idees).toHaveCount(6)
+    const noms = await idees.locator('h2').allTextContents()
+    expect(new Set(noms).size, noms.join()).toBe(6)
+    for (const nom of noms) tousLesNoms.add(nom)
+    const resumes = await idees.locator('.resume p:not(.niveau)').allTextContents()
+    for (const resume of resumes) expect(resume).toMatch(/^\d+\srails sur 480/)
+    // Un grand circuit emploie plus de la moitié de la caisse et ouvre le lot, un petit reste facile.
+    const rails = resumes.map((r) => Number(/^(\d+)\srails/.exec(r)![1]))
+    expect(Math.max(...rails)).toBeGreaterThan(240)
+    expect(rails[0]).toBe(Math.max(...rails))
+    await expect(idees.locator('.niveau.n1')).not.toHaveCount(0)
+    signatures.push(...(await idees.evaluateAll((cartes) => cartes.map((c) => c.getAttribute('data-signature') ?? ''))))
+    // Le dessin lui-même : tous les tracés du plan, bout à bout.
+    dessins.push(...(await idees.evaluateAll((cartes) => cartes.map((c) => [...c.querySelectorAll('svg path')].map((p) => p.getAttribute('d')).join('')))))
+    if (lot < 3) {
+      const premier = signatures[signatures.length - 6]!
+      await page.getByRole('button', { name: 'D’autres idées' }).click()
+      await expect(page.locator(`.idee[data-signature="${premier}"]`)).toHaveCount(0)
+    }
+  }
+  expect(signatures.every((s) => s.length >= 8)).toBe(true)
+  expect(new Set(signatures).size).toBe(24)
+  expect(new Set(dessins).size).toBe(24)
+  // Pas vingt-quatre variantes de trois formes : au moins quinze noms différents.
+  expect(tousLesNoms.size).toBeGreaterThanOrEqual(15)
+  await expect(page.locator('.page > .note')).toHaveCount(0)
+  await expect(page.locator('.idee .marque')).toHaveCount(0)
+})
+
+test('une toute petite caisse dit quand on a fait le tour de ses circuits', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  const note = page.locator('.page > .note')
+  await expect(note).toHaveCount(0)
+  // Le coffret de base a son circuit à pont dès le premier lot.
+  await expect(page.locator('.idee[data-famille="pont"]')).toHaveCount(1)
+  const premier = await signaturesAffichees(page)
+  await page.getByRole('button', { name: 'D’autres idées' }).click()
+  // Deuxième lot : il reste du neuf, la note ne dit pas le contraire.
+  await expect(note).toContainText('Il reste peu d’idées nouvelles avec cette caisse')
+  await expect(page.locator('.idee')).toHaveCount(6)
+  const marques = await page.locator('.idee .marque', { hasText: 'Déjà vu' }).count()
+  expect(marques).toBeGreaterThan(0)
+  expect(marques).toBeLessThan(6)
+  expect((await signaturesAffichees(page)).filter((cle) => !premier.includes(cle)).length).toBe(6 - marques)
+  // Ensuite, presque tout a été vu. Quand tout le lot l'a été, la note le dit et le bouton ne
+  // promet plus « d'autres » idées ; s'il reste un circuit neuf, ni l'une ni l'autre ne mentent.
+  let toursFaits = 0
+  for (let lot = 0; lot < 5; lot++) {
+    // Pendant le calcul la liste quitte l'écran : la carte marquée disparaît avec l'ancien lot.
+    await page.locator('.idee').first().evaluate((carte) => carte.setAttribute('data-ancien-lot', ''))
+    await page.getByRole('button', { name: /idées$/ }).click()
+    await expect(page.locator('.idee[data-ancien-lot]')).toHaveCount(0)
+    await expect(page.locator('.idee')).toHaveCount(6)
+    expect(new Set(await signaturesAffichees(page)).size).toBe(6)
+    const vus = await page.locator('.idee .marque', { hasText: 'Déjà vu' }).count()
+    expect(vus).toBeGreaterThanOrEqual(5)
+    if (vus === 6) {
+      toursFaits++
+      await expect(note).toContainText('Pas d’idée nouvelle pour l’instant avec cette caisse')
+      await expect(page.getByRole('button', { name: 'D’autres idées' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Revoir les idées' })).toBeVisible()
+    } else {
+      await expect(note).toContainText('Il reste peu d’idées nouvelles avec cette caisse')
+      await expect(page.getByRole('button', { name: 'Revoir les idées' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'D’autres idées' })).toBeVisible()
+    }
+  }
+  expect(toursFaits).toBeGreaterThanOrEqual(3)
+})
+
+test('après un rechargement, les circuits déjà montrés ne reviennent pas', async ({ page }) => {
+  await page.goto('/')
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  const vues: string[] = []
+  for (let lot = 0; lot < 3; lot++) {
+    await expect(page.locator('.idee')).toHaveCount(6)
+    const cles = await signaturesAffichees(page)
+    vues.push(...cles)
+    if (lot < 2) {
+      await page.getByRole('button', { name: 'D’autres idées' }).click()
+      await expect(page.locator(`.idee[data-signature="${cles[0]}"]`)).toHaveCount(0)
+    }
+  }
+  expect(new Set(vues).size).toBe(18)
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  const apres = await signaturesAffichees(page)
+  expect(apres.filter((cle) => vues.includes(cle))).toEqual([])
+  await expect(page.locator('.page > .note')).toHaveCount(0)
+})
+
+test('le calcul garde le même ouvrier d’un appui au suivant', async ({ page }) => {
+  await page.addInitScript(() => {
+    const Vrai = window.Worker
+    const compteur = window as unknown as { ouvriers: number }
+    compteur.ouvriers = 0
+    window.Worker = class extends Vrai {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options)
+        compteur.ouvriers++
+      }
+    }
+  })
+  await remplir(page)
+  for (let lot = 0; lot < 3; lot++) {
+    await expect(page.locator('.idee')).toHaveCount(6)
+    const premier = (await signaturesAffichees(page))[0]
+    await page.getByRole('button', { name: 'D’autres idées' }).click()
+    await expect(page.locator(`.idee[data-signature="${premier}"]`)).toHaveCount(0)
+  }
+  await expect(page.locator('.idee')).toHaveCount(6)
+  expect(await page.evaluate(() => (window as unknown as { ouvriers: number }).ouvriers)).toBe(1)
+})
+
+// Le bouton, la fête, l'annulation et « Mes circuits » sont vérifiés dans monte.spec.ts
+// et monte-retouches.spec.ts. Ici : ce que « monté » change aux idées suivantes.
+test('un circuit monté, depuis le guide ou depuis la fiche, n’est plus proposé dans les idées suivantes', async ({ page }) => {
+  await remplir(page)
+  await expect(page.locator('.idee')).toHaveCount(6)
+  // Le lot ouvre par son grand circuit, le petit tour le suit.
+  const [autre, tour] = await signaturesAffichees(page)
+  await expect(page.locator(`.idee[data-signature="${tour}"] h2`)).toHaveText('Le petit tour')
+
+  // Depuis la fin du guide de montage.
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  for (let i = 0; i < 8; i++) {
+    await page.getByRole('button', { name: 'Pièce posée' }).click()
+    await page.waitForTimeout(500)
+  }
+  await expect(page.getByRole('heading', { name: /Circuit terminé/ })).toBeVisible()
+  await page.getByRole('button', { name: 'On l’a monté !' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
+  // La sortie n'obéit pas dans la demi-seconde qui suit « On l'a monté ! ».
+  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: 'Retour au circuit' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Le petit tour' })).toBeVisible()
+
+  // Dans le lot encore affiché, il porte le drapeau ; un second se marque depuis sa fiche.
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.locator(`.idee[data-signature="${tour}"] .marque-monte`)).toHaveText('Déjà monté')
+  await page.locator(`.idee[data-signature="${autre}"] .apercu`).click()
+  await page.getByRole('button', { name: 'On l’a monté !' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.locator('.idee .marque-monte')).toHaveCount(2)
+
+  // Gardés sur l'appareil avec les circuits gardés, sans liste à part.
+  await page.reload()
+  const garde = await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state)
+  expect(garde.favoris.map((f: { monte?: { fois: number } }) => f.monte?.fois)).toEqual([1, 1])
+  expect(garde).not.toHaveProperty('faits')
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await expect(page.getByRole('list', { name: 'Déjà montés (2)' }).locator('.idee')).toHaveCount(2)
+
+  // Un coffret ajouté par erreur puis annulé : la mémoire des circuits montrés reste.
+  await page.getByRole('button', { name: 'Mes rails' }).click()
+  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.dejaVus)).toHaveLength(6)
+  // On l'efface à la main : le premier lot serait le même qu'au début. Seul « monté » écarte encore ces deux circuits.
+  await page.evaluate(() => {
+    const garde = JSON.parse(localStorage.getItem('tchoutchou-v1')!)
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ ...garde, state: { ...garde.state, dejaVus: [], recentes: [] } }))
+  })
+  await page.reload()
+
+  // Absents des lots suivants, tant qu'il reste autre chose à montrer.
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  for (let lot = 0; lot < 3; lot++) {
+    await expect(page.locator('.idee')).toHaveCount(6)
+    const cles = await signaturesAffichees(page)
+    expect(cles).not.toContain(tour)
+    expect(cles).not.toContain(autre)
+    await expect(page.locator('.idee .marque-monte')).toHaveCount(0)
+    await page.getByRole('button', { name: 'D’autres idées' }).click()
+    await expect(page.locator(`.idee[data-signature="${cles[0]}"]`)).toHaveCount(0)
+  }
+})
+
+test('dans une pièce dessinée, les mesures des cartes se lisent dans le sens de la pièce', async ({ page }) => {
+  await page.goto('/')
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
+  await page.getByLabel('Largeur', { exact: true }).pressSequentially('120')
+  await page.getByLabel('Longueur', { exact: true }).pressSequentially('300')
+  await expect(page.getByLabel('Longueur', { exact: true })).toHaveValue('300')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  const mesures = (await page.locator('.idee .mesures-idee').allTextContents()).map((texte) => {
+    const [, l, p] = texte.match(/(\d+)\s×\s(\d+)\scm une fois posé/)!.map(Number)
+    return { texte, l: l!, p: p! }
+  })
+  expect(mesures).toHaveLength(6)
+  // Un circuit au moins est plus long que la pièce n'est large : il a fallu le lire dans le sens de la pièce.
+  expect(mesures.filter((m) => m.p >= 130)).not.toHaveLength(0)
+  for (const m of mesures) {
+    expect(m.l, m.texte).toBeLessThanOrEqual(120)
+    expect(m.p, m.texte).toBeLessThanOrEqual(300)
+  }
+})
+
 test('le menu : aucun nom d’onglet ne passe sous les roues de son wagon', async ({ page }) => {
   // Le 26/12, sur un téléphone, « Mes circuits » tenait sur deux lignes et la seconde passait sous les roues ;
   // à 320 px, « rails » disparaissait tout entier derrière celles du wagon allumé.
@@ -357,5 +599,44 @@ test('le menu : aucun nom d’onglet ne passe sous les roues de son wagon', asyn
       )
       expect(mordus, `largeur ${largeur}, onglet « ${onglet} »`).toEqual([])
     }
+  }
+})
+
+test('à 320 px, l’écran « Idées » ne déborde pas sur le côté', async ({ page }) => {
+  // Les cartes demandaient 17 rem de large, plus que l'écran : la page glissait de 4 px vers la droite.
+  await page.setViewportSize({ width: 320, height: 568 })
+  await remplir(page)
+  await expect(page.locator('.idee').nth(2)).toBeVisible()
+  const { page: largeurPage, fenetre } = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    fenetre: document.documentElement.clientWidth,
+  }))
+  expect(largeurPage).toBeLessThanOrEqual(fenetre)
+  const bords = await page.locator('.idee').evaluateAll((cartes) => cartes.map((c) => c.getBoundingClientRect().right))
+  for (const bord of bords) expect(bord).toBeLessThanOrEqual(fenetre)
+})
+
+test('sur téléphone, les boutons + et − de la caisse font au moins 48 px', async ({ page }) => {
+  // Sous 459 px de large, ils étaient resserrés à 44 px pour laisser sa place au nom de la pièce.
+  for (const largeur of [390, 320]) {
+    await page.setViewportSize({ width: largeur, height: 844 })
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    const boutons = page.locator('.compteur button')
+    await expect(boutons.first()).toBeVisible()
+    const petits = await boutons.evaluateAll((liste) =>
+      liste.flatMap((b) => {
+        const r = b.getBoundingClientRect()
+        return r.width < 48 || r.height < 48 ? [`${b.getAttribute('aria-label')} : ${r.width.toFixed(1)} × ${r.height.toFixed(1)} px`] : []
+      }),
+    )
+    expect(petits, `largeur ${largeur}`).toEqual([])
+    // Les boutons agrandis ne poussent rien hors de l'écran, ni hors de la ligne de leur pièce.
+    const fenetre = await page.evaluate(() => document.documentElement.clientWidth)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `largeur ${largeur}`).toBeLessThanOrEqual(fenetre)
+    const sortis = await page.locator('.piece').evaluateAll((lignes) =>
+      lignes.filter((l) => l.querySelector('.compteur')!.getBoundingClientRect().right > l.getBoundingClientRect().right).length,
+    )
+    expect(sortis, `largeur ${largeur}`).toBe(0)
   }
 })

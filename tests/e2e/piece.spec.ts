@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { degage, focusDerriereLaBarre } from './barre'
 
 async function remplir(page: Page) {
   await page.goto('/')
@@ -87,7 +88,7 @@ test('Camille dessine son salon : les circuits proposés y tiennent, posés sur 
   await expect(tournee.locator('.plan-piece')).toHaveAttribute('data-rotation', /^(90|270)$/)
   await tournee.locator('.apercu').click()
   // Sur la fiche, le circuit couché est plus large que la pièce ; posé, il prend ce que la carte annonçait.
-  const [couche] = [...(await page.locator('.fiche .chapo').textContent())!.matchAll(/(\d+) cm/g)].map((m) => Number(m[1]))
+  const [couche] = [...(await page.locator('.fiche .chapo').textContent())!.matchAll(/(\d+)\scm/g)].map((m) => Number(m[1]))
   expect(couche).toBeGreaterThan(120)
   await expect(page.getByRole('heading', { name: 'Dans votre pièce' })).toBeVisible()
   await expect(page.getByText(`Tourné d’un quart de tour pour tenir. Ainsi posé, il prend ${large} × ${long} cm. Pièce de 120 × 150 cm.`)).toBeVisible()
@@ -452,12 +453,14 @@ test('« Voir les circuits » reste à l’écran, aussi longue que soit la page
 
 test('un circuit gardé qui ne tient plus dans la pièce le dit sur sa fiche', async ({ page }) => {
   await remplir(page)
-  const grand = page.locator('.idee', { hasText: 'Le grand voyage' })
+  // Le plus grand circuit ouvre le lot ; son nom change d'une caisse à l'autre.
+  const grand = page.locator('.idee').first()
+  const ouvrir = (await grand.locator('.apercu').getAttribute('aria-label'))!
   await grand.getByRole('button', { name: /^Garder/ }).click()
   await dessiner(page, '60', '60')
   await page.getByRole('button', { name: 'Voir les circuits' }).click()
   await page.getByRole('button', { name: 'Mes circuits' }).click()
-  await page.getByRole('button', { name: /Ouvrir le circuit Le grand voyage/ }).click()
+  await page.getByRole('button', { name: ouvrir, exact: true }).click()
   await expect(page.getByText('Ce circuit ne tient pas dans votre pièce de 60 × 60 cm.')).toBeVisible()
   await expect(page.locator('.pose .plan-piece [data-voie]')).toHaveCount(0)
 })
@@ -488,16 +491,6 @@ test('à l’impression, le titre « Dans votre pièce » ne quitte pas son plan
   expect(await bloc.evaluate((e) => getComputedStyle(e).breakInside)).toBe('avoid')
   expect((await bloc.boundingBox())!.height).toBeLessThan(1123 - 150)
 })
-
-/** Vrai si l'élément est à l'écran et que rien ne le recouvre (barre du bas, menu) : son milieu et ses quatre coins. */
-const degage = (cible: Locator) =>
-  cible.evaluate((el) => {
-    const r = el.getBoundingClientRect()
-    return [[0.5, 0.5], [0.1, 0.15], [0.9, 0.15], [0.1, 0.85], [0.9, 0.85]].every(([fx, fy]) => {
-      const dessus = document.elementFromPoint(r.x + r.width * fx!, r.y + r.height * fy!)
-      return dessus !== null && (el.contains(dessus) || dessus.contains(el))
-    })
-  })
 
 test('modifier la pièce pendant une recherche : la recherche s’arrête, et au retour tout tient dans la nouvelle pièce', async ({ page }) => {
   // La course se joue à coup sûr : tant que `__retenir` est vrai, la réponse d'une recherche attend qu'on la lâche,
@@ -681,7 +674,7 @@ test('au clavier : le focus suit chaque geste et reste à l’écran, les flèch
   // « Remettre le meuble » : le meuble remis est choisi, le focus est sur lui, à l'écran.
   await page.keyboard.press('Enter')
   await expect(meubles).toHaveCount(2)
-  await expect(suivi).toHaveText('Le meuble est remis.')
+  await expect(suivi).toHaveText('Le meuble est remis. Encore un meuble retiré à remettre.')
   const canape = meubles.last()
   await expect(canape).toHaveAttribute('aria-label', /^Canapé, /)
   await expect(canape).toHaveAttribute('aria-pressed', 'true')
@@ -726,5 +719,206 @@ test('au clavier : le focus suit chaque geste et reste à l’écran, les flèch
   await page.getByRole('button', { name: 'Retour aux idées' }).click()
   for (const nom of ['Dessiner ma pièce', 'Remettre la pièce effacée']) {
     expect((await page.getByRole('button', { name: nom }).boundingBox())!.height, nom).toBeGreaterThanOrEqual(60)
+  }
+})
+
+test('la barre « Voir les circuits » a un fond plein : la page qui défile dessous ne se lit pas à travers', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '300', '400')
+  for (const genre of ['Canapé', 'Table', 'Lit']) await page.getByRole('button', { name: `Ajouter : ${genre}` }).click()
+  const barre = page.locator('.barre-bas')
+  await expect(barre).toHaveCSS('position', 'sticky')
+  // Un fond plein : la couleur de la page, sans transparence.
+  const page_ = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+  await expect(barre).toHaveCSS('background-color', page_)
+  expect(page_).toMatch(/^rgb\(/)
+  // Le titre « Ajouter un meuble », amené sous la barre, est caché par elle et non mêlé au bouton.
+  const titre = page.getByRole('heading', { name: 'Ajouter un meuble' })
+  const voir = page.getByRole('button', { name: 'Voir les circuits' })
+  await page.evaluate(
+    ([t, b]) => window.scrollBy(0, t!.getBoundingClientRect().top - b!.getBoundingClientRect().top - 4),
+    [await titre.elementHandle(), await voir.elementHandle()],
+  )
+  await expect.poll(async () => Math.abs((await titre.boundingBox())!.y - (await voir.boundingBox())!.y)).toBeLessThan(12)
+  expect(await degage(titre)).toBe(false)
+  expect(await degage(voir)).toBe(true)
+  // La barre va d'un bord à l'autre de la page, jusqu'au menu : rien ne dépasse à côté d'elle.
+  const b = (await barre.boundingBox())!
+  const menu = (await page.locator('.train').boundingBox())!
+  expect(Math.abs(b.y + b.height - menu.y)).toBeLessThanOrEqual(1)
+})
+
+test('le menu grandit (texte agrandi) : un bouton qui reçoit le focus au clavier reste au-dessus de la barre et du menu', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '300', '400')
+  for (const genre of ['Canapé', 'Table', 'Lit']) await page.getByRole('button', { name: `Ajouter : ${genre}` }).click()
+  // Un menu deux fois plus haut, comme avec un très gros texte : « --menu » le suit.
+  const avant = (await page.locator('.train').boundingBox())!.height
+  await page.addStyleTag({ content: '.train { min-height: 12rem; }' })
+  await expect.poll(async () => (await page.locator('.train').boundingBox())!.height).toBeGreaterThan(avant + 60)
+  await expect
+    .poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--menu'))))
+    .toBeGreaterThan(avant + 60)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  // Le navigateur amène à l'écran ce qui reçoit le focus : il doit s'arrêter au-dessus de la barre collée.
+  for (const nom of ['Ajouter : Autre', 'Effacer la pièce']) {
+    const cible = page.getByRole('button', { name: nom })
+    await cible.evaluate((el: HTMLElement) => el.focus())
+    await expect(cible).toBeFocused()
+    await expect.poll(() => degage(cible), nom).toBe(true)
+    await page.evaluate(() => window.scrollTo(0, 0))
+  }
+})
+
+test('un bouton glissé derrière la barre « Voir les circuits » en ressort quand il reçoit le focus au clavier, menu normal ou agrandi', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '300', '400')
+  for (const genre of ['Canapé', 'Table', 'Lit']) await page.getByRole('button', { name: `Ajouter : ${genre}` }).click()
+  const barre = page.locator('.barre-bas')
+  await expect(barre).toHaveCSS('position', 'sticky')
+  const essayer = async (etat: string) => {
+    for (const nom of ['Ajouter : Lit', 'Ajouter : Autre']) {
+      const cible = page.getByRole('button', { name: nom })
+      await focusDerriereLaBarre(page, cible, barre)
+      await expect.poll(() => degage(cible), `${etat}, ${nom}`).toBe(true)
+    }
+  }
+  // Menu normal : la place réservée compte la barre, dont la hauteur est mesurée.
+  await essayer('menu normal')
+  const hauteur = (await barre.boundingBox())!.height
+  await expect
+    .poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--barre'))))
+    .toBeCloseTo(hauteur, 0)
+  // Menu deux fois plus haut, comme avec un très gros texte : la place suit « --menu », sans hauteur écrite en dur.
+  const avant = (await page.locator('.train').boundingBox())!.height
+  await page.addStyleTag({ content: '.train { min-height: 12rem; }' })
+  await expect
+    .poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--menu'))))
+    .toBeGreaterThan(avant + 60)
+  await essayer('menu agrandi')
+})
+
+test('retirer deux meubles d’affilée : « Remettre le meuble » les rend l’un après l’autre', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '300', '400')
+  for (const genre of ['Canapé', 'Table', 'Lit']) await page.getByRole('button', { name: `Ajouter : ${genre}` }).click()
+  const meubles = page.locator('.plan-piece.editable .meuble')
+  const liste = page.getByRole('list', { name: 'Meubles posés' })
+  const suivi = page.locator('.suivi [role=status]')
+  await expect(meubles).toHaveCount(3)
+  await page.getByRole('button', { name: 'Retirer ce meuble' }).click()
+  await expect(suivi).toHaveText('Retiré : Lit.')
+  await liste.getByRole('button', { name: /^Table/ }).click()
+  await page.getByRole('button', { name: 'Retirer ce meuble' }).click()
+  await expect(suivi).toHaveText('Retiré : Table.')
+  await expect(meubles).toHaveCount(1)
+
+  // Le dernier retiré revient d'abord ; le bouton reste tant qu'il y a un retrait à rattraper.
+  const remettre = page.getByRole('button', { name: 'Remettre le meuble' })
+  await remettre.click()
+  await expect(meubles).toHaveCount(2)
+  await expect(suivi).toHaveText('Le meuble est remis. Encore un meuble retiré à remettre.')
+  await expect(liste.getByRole('button', { name: /^Table/ })).toBeVisible()
+  // Le bouton qui rattrape le retrait suivant et ceux du meuble remis tiennent ensemble au-dessus de la barre.
+  for (const cible of [remettre, page.getByRole('button', { name: 'Tourner' }), page.getByRole('button', { name: 'Retirer ce meuble' })]) {
+    await expect.poll(() => degage(cible)).toBe(true)
+  }
+  await remettre.click()
+  await expect(meubles).toHaveCount(3)
+  await expect(suivi).toHaveText('Le meuble est remis.')
+  await expect(remettre).toHaveCount(0)
+  expect((await gardee(page)).meubles.map((m: { genre: string }) => m.genre)).toEqual(['canape', 'table', 'lit'])
+
+  // Un autre geste sur les meubles, et les retraits ne se rattrapent plus : on ne défait pas ce geste-là.
+  await page.getByRole('button', { name: 'Retirer ce meuble' }).click()
+  await expect(remettre).toBeVisible()
+  await page.getByRole('button', { name: 'Ajouter : Autre' }).click()
+  await expect(remettre).toHaveCount(0)
+})
+
+test('la pièce effacée se rattrape encore après un rechargement', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '300', '400')
+  await page.getByRole('button', { name: 'Ajouter : Table' }).click()
+  await page.getByRole('button', { name: 'Effacer la pièce' }).click()
+  await expect(page.getByRole('button', { name: 'Remettre la pièce' })).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Idées' }).click()
+  await page.getByRole('button', { name: 'Remettre la pièce effacée' }).click()
+  await expect(page.getByText('300 × 400 cm')).toBeVisible()
+  expect(await gardee(page)).toMatchObject({ largeur: 3000, profondeur: 4000, meubles: [{ genre: 'table' }] })
+})
+
+test('en 320 px de large, ni les idées ni « Ma pièce » ne dépassent de l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await remplir(page)
+  const deborde = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  const dansLEcran = async (cible: Locator) => {
+    const b = (await cible.boundingBox())!
+    expect(b.x).toBeGreaterThanOrEqual(0)
+    expect(b.x + b.width).toBeLessThanOrEqual(320)
+  }
+  // Sans pièce, puis avec : le bloc « Ma pièce » et chaque carte tiennent entre les deux bords.
+  expect(await deborde()).toBe(0)
+  await dansLEcran(page.locator('.bloc-piece'))
+  await dessiner(page, '300', '400')
+  expect(await deborde()).toBe(0)
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee').nth(2)).toBeVisible()
+  expect(await deborde()).toBe(0)
+  await dansLEcran(page.locator('.bloc-piece'))
+  for (const idee of await page.locator('.idee').all()) await dansLEcran(idee)
+})
+
+test('le chapô de « Ma pièce » ne laisse pas son deux-points passer seul à la ligne', async ({ page }) => {
+  await remplir(page)
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
+  // Une espace insécable devant le deux-points, comme partout ailleurs sur l'écran.
+  expect(await page.locator('.ma-piece .chapo').textContent()).toBe('Dessinez la pièce et ce qui gêne\u00a0: les circuits proposés y tiendront.')
+})
+
+test('un glissé interrompu par le système s’arrête là ; le meuble qui reçoit le focus devient le meuble choisi', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '300', '400')
+  await page.getByRole('button', { name: 'Ajouter : Table' }).click()
+  await page.getByRole('button', { name: 'Ajouter : Canapé' }).click()
+  const table = page.locator('.plan-piece.editable .meuble').first()
+  const canape = page.locator('.plan-piece.editable .meuble').nth(1)
+  await expect(canape).toHaveAttribute('aria-pressed', 'true')
+
+  // Au clavier : le focus sur un meuble le choisit, ses boutons le suivent.
+  await table.focus()
+  await expect(table).toHaveAttribute('aria-pressed', 'true')
+  await expect(canape).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('group', { name: 'Meuble choisi : Table, 120 × 80 cm' })).toBeVisible()
+
+  // Un glissé coupé (appel entrant, geste du système) : le meuble reste où il était arrivé, et ne suit plus le pointeur.
+  const b = (await table.locator('.contour').boundingBox())!
+  const x = b.x + b.width / 2
+  const y = b.y + b.height / 2
+  const x0 = Number(await table.getAttribute('data-x'))
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - 30, y, { steps: 3 })
+  await expect.poll(async () => Number(await table.getAttribute('data-x'))).toBeLessThan(x0)
+  const arrive = (await table.getAttribute('data-x'))!
+  await table.dispatchEvent('pointercancel')
+  await page.mouse.move(x + 40, y + 40, { steps: 3 })
+  await page.mouse.up()
+  await expect(table).toHaveAttribute('data-x', arrive)
+  expect((await gardee(page)).meubles[0].x).toBe(Number(arrive))
+})
+
+test('sur une tablette (820 px de large), le plan et les boutons du meuble sont côte à côte, sans rien sous la barre', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await remplir(page)
+  await dessiner(page, '300', '400')
+  await page.getByRole('button', { name: 'Ajouter : Table' }).click()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  const plan = (await page.locator('.cadre-piece').boundingBox())!
+  const tourner = page.getByRole('button', { name: 'Tourner' })
+  expect((await tourner.boundingBox())!.x).toBeGreaterThanOrEqual(plan.x + plan.width)
+  for (const cible of [tourner, page.getByRole('button', { name: 'Retirer ce meuble' }), page.getByRole('button', { name: 'Voir les circuits' })]) {
+    await expect.poll(() => degage(cible)).toBe(true)
   }
 })

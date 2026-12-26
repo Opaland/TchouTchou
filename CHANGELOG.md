@@ -25,6 +25,79 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **« On l’a monté ! »** : un gros bouton sur chaque circuit, et à la fin du
+  guide de montage (même s'il manquait une pièce), pour dire qu'on l'a monté
+  pour de vrai. Pour fêter ça, un drapeau se plante, un train de trois voitures
+  arrive et quelques confettis tombent ; si l'appareil est réglé pour limiter
+  les animations, tout est là, posé. « Annuler » rattrape un appui par erreur.
+  Le circuit est gardé au passage.
+- Retaper sur ce bouton, vite ou lentement, n'enlève jamais rien : il reste
+  enfoncé. À la visite suivante il devient « Monté encore une fois » et compte
+  les fois ; « Enlever le drapeau » est un petit lien à part, qui s'annule aussi.
+- Au bout du guide, le bouton prend toute la largeur et « Retour au circuit »
+  se tient à l'écart : un doigt qui tape un peu à côté ne quitte plus le guide.
+  La fête prend la place du bilan, et la page se cale pour que la fête, le
+  bouton et « Retour au circuit » tiennent ensemble sur l'écran d'un téléphone.
+  Si la page a dû défiler, ce qui arrive sous le doigt n'obéit pas pendant une
+  demi-seconde : un doigt qui tape deux fois ne quitte pas le guide. S'il
+  manquait une pièce, la fête le rappelle en une ligne au lieu de laisser un
+  cadre rouge sous le bravo.
+- **« Mes circuits »** sépare ce qui reste « À monter (4) » de ce qui est « Déjà
+  montés (5) », compte les circuits montés (« 5 circuits montés sur 9 ») et dit
+  quand : « Monté hier », « Monté 3 fois, le 26 décembre ». Chaque carte donne
+  la taille au sol, pour distinguer deux circuits du même nom.
+- « Ne plus garder » se rattrape : la carte reste à sa place avec un bouton
+  « Garder », qui rend le circuit avec ses dates et son nombre de fois, tant
+  qu'on ne change pas d'onglet. Après plusieurs retraits, dans n'importe quel
+  ordre, chaque circuit revient à sa place.
+- **« D'autres idées » propose vraiment d'autres circuits** : ce qui a déjà été
+  montré ne revient pas, ni son presque jumeau à une droite près. Quand une
+  petite caisse n'a presque plus rien de neuf, l'écran le dit et les circuits
+  qui reviennent sont marqués « Déjà vu », les plus anciens d'abord. Quand elle
+  a vraiment tout montré, le bouton devient « Revoir les idées » : il ne promet
+  plus ce qu'il ne peut pas donner.
+- Chaque lot s'ouvre par son plus grand circuit, celui qui donne envie de
+  sortir toute la caisse.
+- Un circuit déjà monté n'est plus proposé tant qu'il reste autre chose à
+  montrer, même quand la caisse a changé entre-temps. S'il revient, ou s'il est
+  encore à l'écran, il porte un drapeau « Déjà monté » et passe après les
+  circuits qui restent à découvrir. Un circuit reçu par lien y est reconnu
+  aussi : son cœur est déjà enfoncé, il ne se garde pas deux fois.
+- L'application se souvient, d'une visite à l'autre, des circuits déjà
+  montrés : rouvrir la page ne rejoue plus la même suite d'idées. Ajouter un
+  coffret, corriger un nombre, annuler, ou retaper la même mesure dans « Ma
+  pièce » ne fait pas oublier ce qui a été montré ; seules d'autres mesures de
+  rails ou une pièce vraiment différente (ses murs, un meuble ajouté, déplacé
+  ou retiré) font repartir de zéro. Elle retient les 1 200 derniers circuits
+  montrés.
+- Une caisse qui change ne fait pas repartir cette mémoire, et c'est voulu,
+  y compris quand un comptage par photo remplace toute la caisse : un rail de
+  plus ne doit pas faire revenir tout ce qui a déjà été montré. Les idées
+  sont seulement recalculées, et ce qui ne se monte plus avec la nouvelle
+  caisse n'est plus proposé.
+- Dans « Ma pièce », se raviser ne coûte rien : un chiffre effacé puis
+  retapé, un meuble déplacé puis remis à sa place, un meuble posé puis retiré,
+  la pièce effacée puis remise. Tant qu'on n'a pas regardé d'autres idées
+  entre-temps, on retrouve les mêmes idées à l'écran et rien n'est oublié.
+- Sur une idée, quand le circuit gardé de même forme porte un autre nom
+  (inventé dans l'atelier, reçu par lien), la carte le dit : « Déjà gardé :
+  Circuit de Léo », et « Ne plus garder » annonce ce nom-là.
+- Boîte pleine (200 circuits gardés) : « Garder » sur une idée le dit sur la
+  carte touchée, au lieu de ne rien faire.
+- Chaque carte d'idée dit combien de rails elle emploie (« 330 rails sur
+  480 »), et l'en-tête ne laisse plus croire que chaque circuit emploie toute
+  la caisse. Dans une pièce dessinée, la carte donne la place que prend le
+  circuit une fois posé, les idées déjà montées ou déjà vues gardent leur
+  marque, et le circuit s'y voit posé entre les meubles.
+- Sur les cartes, le plan d'un très grand circuit garde un trait lisible, dans
+  les idées comme dans « Mes circuits », et les circuits sont dessinés d'aplomb
+  plutôt que penchés.
+- En relief, un grand circuit remplit l'image dès l'ouverture au lieu de
+  flotter, tout petit, au milieu.
+- Les idées arrivent plus vite : environ un dixième de seconde par appui pour
+  500 rails dans le navigateur de test, sur un ordinateur au calme (jusqu'à une
+  seconde quand la machine est très occupée), le calcul restant prêt d'un appui
+  au suivant. Pas encore mesuré sur un vrai téléphone.
 - **Compter avec des photos**, dans « Mes rails » : étalez les pièces à plat,
   prenez une à six photos, et l'application propose un comptage. Vous le
   relisez pièce par pièce, avec un mot sur ce qui est sûr ou à recompter, vous
@@ -228,6 +301,33 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **« Ma pièce », le bouton « Voir les circuits »** : sur un téléphone, la
+  barre où il est collé laissait voir à travers elle le titre « Ajouter un
+  meuble » et les boutons de meuble qui défilaient dessous. Elle a maintenant
+  un fond plein et un filet au-dessus, comme la barre du comptage par photo.
+- Avec un texte très agrandi, le menu du bas grandit : la fin de chaque page
+  et le bouton qui reçoit le focus au clavier s'arrêtent maintenant au-dessus
+  de lui, et au-dessus de la barre collée quand il y en a une. Ces places
+  étaient des hauteurs fixes ; elles suivent désormais la hauteur mesurée du
+  menu et de la barre.
+- **Plusieurs meubles retirés d'affilée se rattrapent tous** : « Remettre le
+  meuble » rend le dernier retiré, puis le précédent, et dit s'il en reste à
+  remettre. Avant, seul le dernier revenait, sans que l'écran le dise. Un
+  autre geste sur les meubles (ajout, glissé, quart de tour) met fin au
+  rattrapage, comme avant.
+- **La pièce effacée se retrouve après un rechargement** : « Remettre la pièce
+  effacée » reste proposé dans Idées tant qu'aucune autre pièce n'est
+  dessinée, même après avoir fermé la page.
+- Sur un écran de 320 px de large, le bloc « Ma pièce » et les cartes d'idées
+  dépassaient de 4 px à droite : ils tiennent maintenant dans l'écran.
+- Dans le chapô de « Ma pièce », le deux-points ne peut plus passer seul à la
+  ligne.
+- En relief, un grand circuit regardé sur un téléphone tenu debout était
+  délavé par la brume, presque effacé : la brume recule maintenant avec le
+  regard, et la voie garde ses couleurs.
+- En relief, la voie est centrée dans l'image de gauche à droite comme de haut
+  en bas : un circuit plus proche d'un côté ne laisse plus une bande vide de
+  l'autre, et il s'affiche plus grand.
 - **Le menu du bas** : sur un téléphone, « Mes circuits » et « Mes rails »
   passaient sous les roues des wagons, et sur un petit écran le mot « rails »
   disparaissait tout entier. Chaque wagon garde maintenant la place de ses
@@ -257,21 +357,53 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans le guide de montage, le dessin d'une courbe se lit maintenant comme le
   train avance : une courbe à gauche part à gauche.
 - La fiche compte les rails et les piliers séparément, comme le guide.
+- Boîte pleine (200 circuits gardés) : « Garder ce circuit » dans l'atelier
+  rangeait un circuit de plus, qui disparaissait au démarrage suivant.
+  L'atelier le dit maintenant, et le circuit inventé y reste jusqu'à ce qu'une
+  place se libère.
+- Dans « Ma pièce », effacer le dernier chiffre d'une mesure puis le retaper
+  faisait oublier tous les circuits déjà montrés dès que le nombre restant
+  était lui-même une mesure (« 300 » devenu « 30 », puis « 300 »).
+- Sur une idée, « Ne plus garder » pouvait retirer sans le dire un circuit
+  inventé et nommé dans l'atelier, parce qu'il avait la même forme : son nom
+  était perdu. La carte dit maintenant de quel circuit il s'agit.
+- Inventer dans l'atelier un circuit de même forme qu'un circuit déjà gardé
+  (le même rond tourné dans l'autre sens, par exemple) en rangeait un second :
+  « Mes circuits » montrait deux ou trois ronds identiques, et l'idée jumelle
+  n'avait pas son drapeau « Déjà monté ». Le circuit déjà gardé se rouvre, avec
+  son nom et ses dates, et sa fiche dit qu'il n'a pas été rangé deux fois.
+- Remettre aussitôt une pièce qu'on venait d'effacer pouvait laisser arriver
+  des idées cherchées sans elle.
+- « On l’a monté ! », une fois enfoncé, restait pâle comme un bouton éteint
+  depuis l'arrivée de l'atelier : il reste plein et vert.
+- Un « ! », un « cm » ou un guillemet ne se retrouvent plus seuls en début ou
+  en fin de ligne. C'est vrai aussi dans « Ma pièce », sur les idées posées dans
+  la pièce, dans la légende du plan et dans les réglages.
+- À la fin du guide, l'application dit « tu » à l'enfant qui vient de monter
+  (« Fais rouler le train », comme « Bravo, tu l'as monté ! ») et garde le
+  « vous » pour le parent qui range la caisse et la boîte.
 - Une mesure de place écrite « 1e2 » ou « 0x40 » était acceptée. Seuls des
   chiffres, avec une virgule au besoin, sont une mesure.
 - À l'impression de la fiche, le titre d'un plan ne reste plus seul en bas de
   page.
-- Dans « Mes rails », sur téléphone, **les boutons plus et moins font
-  maintenant 48 px de côté** au lieu de 44, pour les rails comme pour les
-  trains : c'est l'image de la pièce qui cède la place, pas son nom. Seule une
-  page agrandie à 200 % garde les boutons d'avant, pour ne rien faire défiler
-  de côté.
+- Sur un très petit téléphone (320 px de large), l'écran « Idées » débordait
+  de 4 px : les cartes étaient coupées à droite et la page glissait de côté.
+  Les cartes tiennent maintenant dans l'écran.
+- Sur un téléphone, les boutons « + » et « − » de la caisse (et de la
+  relecture d'un comptage) faisaient 44 px : ils en font de nouveau 49, plus
+  faciles à toucher. Le nom de la pièce garde la même place ; c'est son petit
+  dessin qui est un peu resserré.
 - Dans « Mes rails », un nombre ne se sépare plus de son mot en bout de ligne
   (« 5 véhicules », « 36 pièces »), et un deux-points ne commence plus une
   ligne.
 
 #### Préparations techniques
 
+- Le parcours de la cabine ouvre « Le huit » par son lien : le train part du pied de la rampe, et le parcours ne dépasse plus son délai sur GitHub.
+- Les parcours du train ne comptent plus sur l'ordre des idées : après un
+  rechargement ils prennent le premier circuit du nouveau lot, et ceux qui
+  mesurent le pont ou le ciel ouvrent le huit par son lien. Celui du grand
+  circuit en relief mesure la voie sans les boutons posés sur la scène.
 - Le parcours qui vérifie que « Finir tout seul » ne fige pas l'écran ne
   dépend plus de la vitesse de la machine : il avait empêché une mise en ligne
   parce que la recherche y était trop rapide.
@@ -292,6 +424,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Chaque lot passe désormais trois revues avant d'être mis en ligne (le lot,
   le code, le design) : les défauts sérieux sont corrigés tout de suite, les
   petits sont notés pour plus tard.
+- Les idées variées, « On l’a monté ! », l'atelier, le comptage par photo et
+  « Ma pièce » ont été réunis : des tests et des parcours vérifient qu'ils
+  tiennent ensemble (une idée déjà montée dans une pièce meublée, un circuit
+  inventé puis fêté, la mémoire des idées quand la pièce change).
+- Chaque règle du choix des idées a son test, vu échouer quand on retire la
+  règle. Les tests lents ont une minute au lieu de cinq secondes, pour ne plus
+  échouer sur une machine chargée.
 - Les parcours de l'atelier sont joués sur téléphone et sur ordinateur, et
   ses tests ont été vérifiés comme les autres, en abîmant le code exprès.
   S'y ajoutent des parcours sur petits téléphones, en fenêtre basse au
@@ -309,11 +448,74 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   dessiné, et non plus sur la liste qui a servi à le commander : une voiture
   dessinée en wagon ferait échouer un parcours. Un autre ouvre une voie qui ne
   se referme pas et compte les véhicules du train.
+- Les parcours automatiques prenaient 19 minutes sur GitHub, et la mise en
+  ligne les rejouait. Ils sont maintenant répartis sur quatre machines qui
+  tournent en même temps, dans la porte comme dans la mise en ligne, et le
+  navigateur de test est gardé d'une fois sur l'autre au lieu d'être
+  retéléchargé. Aucun parcours n'est retiré ni raccourci : les 466 sont
+  toujours joués, 116 ou 117 par machine. Un seul contrôle final, « porte », reste
+  rouge dès qu'une machine échoue, et le site n'est publié que si les quatre
+  sont vertes. Un test relit ces réglages à chaque passage.
+- Ce test laissait passer quinze sabotages des réglages de GitHub, essayés
+  exprès : parcours filtrés ou sautés, échec toléré, contrôle « porte »
+  toujours vert. Il joue maintenant pour de bon le script du contrôle
+  « porte » dans ses seize cas (vert seulement si tout a réussi ; une machine
+  rouge, annulée ou sautée bloque) et exige les commandes exactes. Les quinze
+  sabotages le font rougir.
+- Ce que coûte chaque fichier de parcours, mesuré ici sur une machine
+  partagée et chargée (les 348 parcours d'alors, 12 min 24 s à deux à la
+  fois, 1 428 s en les mettant bout à bout) : le train en 3D 877 s pour 46 parcours (61 %
+  du temps, 19 s par parcours), le comptage 189 s pour 112 (13 %), l'atelier
+  155 s pour 110 (11 %), les parcours généraux 117 s pour 42 (8 %), la pièce
+  89 s pour 38 (6 %). Les autres parcours durent 1,4 à 2,8 s chacun.
+- Trois vérifications de plus sur « Ma pièce » : un glissé interrompu par le
+  téléphone s'arrête là, le meuble qui reçoit le focus au clavier devient le
+  meuble choisi, et l'écran est regardé à la largeur d'une tablette (820 px).
+  Les deux premières ont été vérifiées en abîmant le code exprès.
+- La place gardée au-dessus des barres collées est maintenant vérifiée pour
+  de bon : dans « Ma pièce » et dans le comptage par photo (photos choisies,
+  puis relecture), un bouton ou un champ glissé derrière la barre doit en
+  ressortir dès que le clavier s'y pose, avec le menu normal comme avec un
+  menu agrandi. Les trois parcours ont été vus échouer en abîmant le code
+  exprès (place remise à une hauteur fixe, mesure de la barre retirée).
+- Quatre protections qui n'avaient pas de test en ont un, vu échouer en
+  abîmant le code : la mémoire gardée quand un comptage par photo remplace la
+  caisse, l'avis de boîte pleine qui part avec son lot, la phrase « Pas d'idée
+  nouvelle pour l'instant dans cette pièce », et les circuits montés qui
+  reviennent après tous les autres.
 
 ### Le moteur
 
 #### Nouveautés
 
+- Des formes qu'un enfant peut nommer : le stade, le carré, le grand rectangle,
+  le L, le U, le T, la croix, le H, l'escalier, le zigzag, le mille-pattes, le colimaçon,
+  l'escargot et son long pont qui enjambe chaque tour, le haricot, le trèfle,
+  la fleur, l'étoile, le diamant, la boucle, le double huit, le triple huit et
+  la chenille. Un lot évite de montrer deux fois la même forme tant que la
+  caisse le permet, et jamais plus d'un galet, d'un serpent ou d'une colline,
+  sauf quand la caisse n'a vraiment rien d'autre pour remplir le lot. Une forme
+  montrée attend plusieurs lots avant de revenir.
+- Le coffret de base (20 pièces) a lui aussi son circuit à pont dès le premier
+  lot : « La colline », douze rails et un pilier.
+- Avec 500 rails, dix appuis sur « D'autres idées » donnent soixante circuits
+  tous différents. Un lot ne montre jamais deux fois le même circuit, quitte à
+  compter moins de six cartes.
+- Un circuit et sa copie avec une simple bosse ne comptent plus pour deux
+  idées. Le circuit à bosse s'appelle désormais « La colline » : « Le pont »
+  laissait attendre une voie qui passe dessous.
+- Les grandes caisses servent enfin : sans limite de place, chaque lot contient
+  un circuit qui emploie au moins les trois quarts des rails quand une forme y
+  arrive (c'est le cas d'un coffret de 45 ou de 50 pièces, ou de trois
+  coffrets), sinon plus de la moitié (avec 480 rails, sur quarante lots
+  essayés, de 241 à 352 rails) ; un autre environ le quart, et toujours un
+  petit circuit facile. Un circuit ne dépasse pas 400 rails : au-delà de 800
+  rails dans la caisse, le plus grand n'en emploie donc plus la moitié.
+- Dans une pièce dessinée, la variété tient toujours : le calcul reçoit à la
+  fois la pièce et ce qui a déjà été montré ou monté. Six circuits par lot, le
+  plus grand d'abord, aucun déjà vu tant qu'il en reste, et tous posés sans
+  toucher un mur ni un meuble (le plus grand est alors bien plus petit que la
+  caisse).
 - Les règles de l'atelier : pour chaque pièce, ce qu'il en reste dans la
   caisse et si elle peut se poser là. Pas de virage en haut du pont ; on ne
   monte que s'il y a deux rampes et un pilier pour redescendre ; un circuit
@@ -343,6 +545,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
+- La date du dernier montage et le nombre de fois sont rangés avec le circuit
+  gardé : une seule liste sur l'appareil, pas de liste à part pour les circuits
+  montés. Un même circuit est reconnu à sa forme, d'où qu'il vienne.
+- La boîte garde 200 circuits. Pleine, elle le dit au lieu de fêter un circuit
+  qu'elle ne pourrait pas garder.
+- Les circuits gardés avant cette nouveauté restent là, simplement « À monter ».
 - Le circuit en cours et celui mis de côté sont relus à chaque démarrage : une
   donnée abîmée sur l'appareil est remise d'aplomb au lieu de bloquer
   l'atelier.
@@ -358,10 +566,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Un circuit qui se referme avec exactement 8 mm de jeu, ce que le bois
+  tolère, était refusé à un cheveu près. C'est le cas du U et du T avec les
+  rails mesurés : ils sont proposés.
 - Avec certaines mesures de rails, « Le huit » posait le pilier du pont en
   plein sur la voie du dessous : ces circuits ne sont plus proposés.
 - Les circuits gardés en double, vides ou démesurés dans les données de
   l'appareil sont écartés à la lecture.
+- Quand deux circuits gardés ont la même forme (une sauvegarde d'avant), c'est
+  celui qui a été monté qui dit si la forme l'a été.
 - Un nom de circuit trop long n'est plus jamais coupé au milieu d'un émoji,
   y compris quand on retouche un circuit reçu.
 
@@ -371,16 +584,34 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   et les piliers du solveur) ont maintenant leur propre délai : ils
   n'échouent plus par simple lenteur de la machine.
 - Un test surveille le temps de recherche dans une pièce très encombrée.
+- Le test qui vérifie que le calcul des chevauchements reste court sur une
+  très longue voie compte désormais le travail fait au lieu de le
+  chronométrer : il échouait par moments sur une machine occupée et pouvait
+  bloquer une mise en ligne.
+- La liste de ce que « D'autres idées » écarte (déjà montrés, puis déjà
+  montés) est faite à un seul endroit, le même pour l'écran et pour les tests.
 - Le placement de la gare et du tunnel, et la mesure des virages et des
   pentes, ont de nouveaux tests : on a vérifié, en abîmant le code exprès, que
   douze protections sur douze font échouer un test quand on les retire.
 
 ### Connu, pas encore fait
 
+- Les quatre machines des parcours ne sont pas chargées pareil : le partage
+  se fait au nombre de parcours, pas à leur durée, et ceux du train en 3D
+  tombent tous sur deux machines (environ 562 s et 590 s de parcours, contre
+  141 s et 145 s pour les deux autres). L'attente est donc divisée par deux
+  et demi environ, pas par quatre. La durée réelle sur GitHub n'a pas encore
+  été relevée.
+- Sur une machine très chargée, quatre parcours ont échoué une fois sur
+  trois passages complets : ils laissent cinq secondes à la vue en relief ou
+  à la recherche de circuits pour apparaître, et c'était trop court ce
+  jour-là. Rejoués deux fois de suite, ils sont passés.
 - Dans une pièce très encombrée (une douzaine de meubles), la recherche des
   circuits peut prendre plusieurs secondes.
 - Le glissé des meubles au doigt n'a pas encore été essayé sur un vrai
-  téléphone.
+  téléphone ; la barre « Voir les circuits » à fond plein non plus.
+- Après « Remettre le meuble », le clavier se pose sur le meuble remis : pour
+  remettre le suivant, il faut revenir au bouton.
 - Sur un très petit téléphone (320 × 568), le plan, le message et les boutons
   du meuble ne tiennent pas ensemble à l'écran : après un ajout on voit le
   meuble et le message, et « Tourner » demande de faire défiler.
@@ -395,6 +626,27 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   la précédente.
 - Sur un très petit téléphone (320 sur 568), « Tout effacer » et « Reprendre
   mon circuit » sont encore sous le bas de l'écran : il faut faire défiler.
+- Avec 480 rails, le plus grand circuit emploie entre la moitié et les trois
+  quarts de la caisse (de 241 à 352 rails sur quarante lots essayés), jamais
+  les trois quarts (360 rails).
+- Avec une toute petite caisse, l'écran peut dire « Pas d'idée nouvelle pour
+  l'instant » puis montrer, au lot suivant, un circuit jamais vu qui ressemble
+  beaucoup à un circuit déjà montré.
+- La vitesse des idées n'a été mesurée que sur ordinateur, pas sur un vrai
+  téléphone.
+- « On l’a monté ! », sa fête et la vue en relief recadrée n'ont pas été
+  essayés par un enfant sur un vrai téléphone : la taille des boutons, les
+  doubles appuis, la place de la fête à l'écran et le cadrage ont été vérifiés
+  dans le navigateur de test.
+- Au bout du guide, après « Annuler », la liste des pièces manquantes ne
+  revient pas en entier : il en reste le rappel d'une ligne.
+- Un meuble déplacé, puis remis à sa place seulement après avoir regardé
+  d'autres idées, a déjà fait repartir la mémoire des idées de zéro.
+- Un circuit inventé qui a la forme d'un circuit déjà gardé ne peut pas
+  recevoir un second nom : c'est le circuit gardé qui se rouvre, sous le sien.
+- Sur une idée, « Ne plus garder » retire encore le circuit gardé de même
+  forme, quel que soit son nom : la carte le nomme, et « Garder » le reprend
+  tel quel tant qu'on ne change pas d'onglet.
 - Le son du train n'a été écouté par personne : les niveaux sont réglés à la
   mesure, pas à l'oreille. Reste à l'écouter pour dire s'il est agréable.
 - Le train vivant, le décor, le plein écran et le son n'ont pas encore été

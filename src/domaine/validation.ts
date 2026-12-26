@@ -1,4 +1,4 @@
-import { compter, echantillonner, emprise, piliersRequis, tracer, type Catalogue, type Circuit } from './circuit'
+import { compter, echantillonner, emprise, piliersRequis, tracer, type Catalogue, type Circuit, type Point } from './circuit'
 import { placer, type Piece } from './piece'
 import type { Inventaire } from './pieces'
 
@@ -32,20 +32,38 @@ export interface Probleme {
 /** Écart de hauteur à partir duquel une voie passe sous une autre. */
 const GARDE_HAUTEUR = 50
 
-export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = false): boolean {
+/**
+ * Vrai si deux portions de voie non voisines se chevauchent. Les points sont
+ * rangés dans une grille de la largeur d'une voie : chacun n'est comparé qu'à
+ * ceux des cases d'à côté, ce qui garde le calcul court pour 300 rails.
+ * `mesure`, si on la donne, compte les comparaisons de points : c'est ainsi que les
+ * tests vérifient ce travail, sans chronomètre.
+ */
+export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = false, mesure?: { comparaisons: number }): boolean {
   const pts = echantillonner(c, cat, largeur * 0.6)
   const n = c.elements.length
   const seuil = largeur * largeur
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i]!
-    for (let j = i + 1; j < pts.length; j++) {
-      const b = pts[j]!
-      const d = Math.abs(a.element - b.element)
-      if (d <= 1 || d >= n - 1) continue
-      const dx = a.x - b.x
-      const dy = a.y - b.y
-      if (dx * dx + dy * dy < seuil && (aPlat || Math.abs(a.z - b.z) < GARDE_HAUTEUR)) return true
+  const grille = new Map<number, Point[]>()
+  const DECALAGE = 1 << 15
+  for (const a of pts) {
+    const cx = Math.floor(a.x / largeur)
+    const cy = Math.floor(a.y / largeur)
+    for (let i = cx - 1; i <= cx + 1; i++) {
+      for (let j = cy - 1; j <= cy + 1; j++) {
+        for (const b of grille.get((i + DECALAGE) * 65536 + j + DECALAGE) ?? []) {
+          if (mesure) mesure.comparaisons++
+          const d = Math.abs(a.element - b.element)
+          if (d <= 1 || d >= n - 1) continue
+          const dx = a.x - b.x
+          const dy = a.y - b.y
+          if (dx * dx + dy * dy < seuil && (aPlat || Math.abs(a.z - b.z) < GARDE_HAUTEUR)) return true
+        }
+      }
     }
+    const cle = (cx + DECALAGE) * 65536 + cy + DECALAGE
+    const casier = grille.get(cle)
+    if (casier) casier.push(a)
+    else grille.set(cle, [a])
   }
   return false
 }
@@ -118,7 +136,8 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
     problemes.push({ code: 'hauteur', detail: 'Une pièce est posée à une hauteur impossible.' })
   }
   const { ecart } = tracer(c, cat)
-  if (ecart.distance > opt.tol.distance || ecart.angle > opt.tol.angle || ecart.hauteur > 1) {
+  // Le jeu toléré est compris : 8 mm tout rond se referme, quel que soit le dernier chiffre du calcul.
+  if (ecart.distance > opt.tol.distance + 1e-6 || ecart.angle > opt.tol.angle || ecart.hauteur > 1) {
     problemes.push({ code: 'ouvert', detail: `Le circuit ne se referme pas (il reste un trou de ${Math.round(ecart.distance / 10)} cm).` })
   }
   if (opt.espace) {
@@ -137,4 +156,16 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
     problemes.push({ code: 'pilier-gene', detail: 'Un pilier du pont tomberait sur la voie du dessous.' })
   }
   return { ok: problemes.length === 0, problemes }
+}
+
+/**
+ * L'encombrement tel qu'il se lit dans la place saisie : si le circuit n'y
+ * tient que tourné d'un quart de tour, on annonce ses mesures tournées.
+ */
+export function orienter(e: { largeur: number; profondeur: number }, espace: Espace | null | undefined): { largeur: number; profondeur: number } {
+  const tel = { largeur: e.largeur, profondeur: e.profondeur }
+  if (!espace) return tel
+  const tient = e.largeur <= espace.largeur && e.profondeur <= espace.profondeur
+  const tientTourne = e.profondeur <= espace.largeur && e.largeur <= espace.profondeur
+  return !tient && tientTourne ? { largeur: e.profondeur, profondeur: e.largeur } : tel
 }

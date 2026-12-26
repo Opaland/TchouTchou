@@ -47,28 +47,29 @@ d'une demande du 26/12/2026, après l'essai du train vivant.
 | 19 | La météo : pluie et arc-en-ciel | — | ⬜ |
 | 20 | Des paysages au choix : campagne, bord de mer, montagne, ville | — | ⬜ |
 
-## 3. Des circuits toujours nouveaux (lots 21 à 30)
+## 3. Des circuits toujours nouveaux (lots 21 à 30, et 189)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 21 | « D'autres idées » ne montre jamais deux fois le même circuit | 28 | 🔨 |
-| 22 | Des formes qui ont un nom : le stade, le L, le U | 28 | 🔨 |
-| 23 | L'escargot, le trèfle, le zigzag | 28 | 🔨 |
-| 24 | Le double huit et le long pont | 28 | 🔨 |
-| 25 | Un très grand circuit qui emploie plus de la moitié de la caisse | 28 | 🔨 |
-| 26 | Chaque carte dit « 262 rails sur 480 » | 28 | 🔨 |
+| 21 | « D'autres idées » ne montre jamais deux fois le même circuit | 28 | ✅ |
+| 22 | Des formes qui ont un nom : le stade, le L, le U | 28 | ✅ |
+| 23 | L'escargot, le trèfle, le zigzag | 28 | ✅ |
+| 24 | Le double huit et le long pont | 28 | ✅ |
+| 25 | Un très grand circuit qui emploie plus de la moitié de la caisse | 28 | ✅ |
+| 26 | Chaque carte dit « 262 rails sur 480 » | 28 | ✅ |
 | 27 | Les circuits ronds faits de courbes dépareillées | 13 | ⬜ |
 | 28 | Le circuit à deux étages | — | ⬜ |
 | 29 | « Fais-moi un circuit de 30 rails » : choisir la taille | — | ⬜ |
 | 30 | « Surprends-moi » et le circuit du jour | — | ⬜ |
+| 189 | Plusieurs étages : deux ou trois montées de suite sur des supports, et l'on redescend d'autant | 242 | ⬜ |
 
 ## 4. Mon carnet de circuits (lots 31 à 40)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 31 | « On l'a monté ! » : une coche et une petite fête | 29 | 🔨 |
-| 32 | La date et le nombre de fois où il l'a monté | 29 | 🔨 |
-| 33 | « 3 circuits montés sur 7 » dans Mes circuits | 29 | 🔨 |
+| 31 | « On l'a monté ! » : une coche et une petite fête | 29 | ✅ |
+| 32 | La date et le nombre de fois où il l'a monté | 29 | ✅ |
+| 33 | « 3 circuits montés sur 7 » dans Mes circuits | 29 | ✅ |
 | 34 | Écarter un circuit : il ne revient plus jamais | 29 | ⬜ |
 | 35 | La liste des écartés, pour en rétablir un | 29 | ⬜ |
 | 36 | Mes préférés : ceux qu'il refait le plus | 29 | ⬜ |
@@ -100,6 +101,7 @@ d'une demande du 26/12/2026, après l'essai du train vivant.
 | 52 | Poser le lit, la table, le canapé en les faisant glisser | 6 | ✅ |
 | 53 | Le circuit posé dans la pièce, là où il tient | 6 | ✅ |
 | 54 | « Tourné d'un quart de tour pour tenir » | 6 | ✅ |
+| 54 bis | « Ma pièce » retouchée : « Voir les circuits » sur une barre pleine, tous les meubles retirés se remettent, la pièce effacée se retrouve après un rechargement | 175, 180, 183, 185, 194 | ✅ |
 | 55 | Le circuit qui passe sous la table ou contourne le lit | — | ⬜ |
 | 56 | Plusieurs pièces : la chambre, le salon | — | ⬜ |
 | 57 | La pièce en 3D, avec ses meubles autour du circuit | — | ⬜ |
@@ -220,7 +222,7 @@ d'une demande du 26/12/2026, après l'essai du train vivant.
 | 132 | « Quelle est cette pièce ? » : une mesure à la règle ou un gabarit à imprimer | 81 | ⬜ |
 | 133 | Compter les rails en direct à la caméra, sans clé et sans envoyer de photo | 83 | ⬜ |
 
-## 15. Des circuits sur mesure (lots 134 à 142)
+## 15. Des circuits sur mesure (lots 134 à 142, et 188)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
@@ -233,6 +235,7 @@ d'une demande du 26/12/2026, après l'essai du train vivant.
 | 140 | Une étagère de morceaux tout prêts : voie de garage, évitement, et les siens | 76 | ⬜ |
 | 141 | « Petite surface » : des circuits serrés qui tiennent sur une table | 77 | ⬜ |
 | 142 | Des circuits avec voie de garage, évitement ou boucle pour faire demi-tour | 84 | ⬜ |
+| 188 | Imposer des pièces : « je veux un circuit avec 5 tunnels, 3 lignes droites… » | 151 | ⬜ |
 
 ## 16. Apprendre en jouant, sur le tapis (lots 143 à 148)
 

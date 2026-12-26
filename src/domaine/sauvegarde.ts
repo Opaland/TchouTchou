@@ -7,9 +7,29 @@ import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
 import { couperNom, MAX_PIECES, nomPropre } from './partage'
 
+/**
+ * Nombre de circuits montrés dont on se souvient : deux cents appuis sur « D'autres idées ».
+ * Au-delà, les plus anciens sont oubliés et peuvent revenir sans leur marque « Déjà vu ».
+ */
+export const MEMOIRE_MAX = 1200
+/** Nombre de familles récentes retenues : trois lots. */
+export const RECENTES_MAX = 18
+
+/** Un circuit qu'on a monté pour de vrai : quand pour la dernière fois, et combien de fois. */
+export interface Monte {
+  dernier: number
+  fois: number
+}
+
+export const FOIS_MAX = 999
+/** Au-delà, un circuit gardé ne serait pas relu : on ne promet pas de le garder. */
+export const FAVORIS_MAX = 200
+
 export interface Favori {
   circuit: Circuit
   ajoute: number
+  /** Absent tant que le circuit n'a pas été monté (et dans les données d'avant cette marque). */
+  monte?: Monte
 }
 
 export interface Donnees {
@@ -26,6 +46,12 @@ export interface Donnees {
   brouillonAvant: Brouillon | null
   /** Vrai si l'atelier était ouvert : on y revient après un rechargement. */
   atelier: boolean
+  /** Numéro du lot d'idées en cours : gardé, pour qu'une nouvelle visite ne rejoue pas la précédente. */
+  graine: number
+  /** Signatures des circuits déjà montrés, du plus ancien au plus récent. */
+  dejaVus: string[]
+  /** Familles de formes des derniers lots. */
+  recentes: string[]
 }
 
 export interface Brouillon {
@@ -39,7 +65,30 @@ export interface Brouillon {
 
 export const NOM_MAX = 40
 
-export const DONNEES_DEFAUT: Donnees = { inventaire: {}, materiel: MATERIEL_VIDE, cotes: COTES_DEFAUT, favoris: [], piece: null, brouillon: null, brouillonAvant: null, atelier: false }
+export const DONNEES_DEFAUT: Donnees = {
+  inventaire: {},
+  materiel: MATERIEL_VIDE,
+  cotes: COTES_DEFAUT,
+  favoris: [],
+  piece: null,
+  brouillon: null,
+  brouillonAvant: null,
+  atelier: false,
+  graine: 1,
+  dejaVus: [],
+  recentes: [],
+}
+
+const SIGNATURE = /^[GDgdLCMN]+$/
+const estSignature = (v: unknown): v is string => typeof v === 'string' && v.length >= 4 && v.length <= MAX_PIECES && SIGNATURE.test(v)
+
+function signatures(v: unknown): string[] {
+  return Array.isArray(v) ? [...new Set(v.filter(estSignature))].slice(-MEMOIRE_MAX) : []
+}
+
+function familles(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^[a-z]{1,20}$/.test(x)).slice(-RECENTES_MAX) : []
+}
 
 function objet(v: unknown): Record<string, unknown> | null {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null
@@ -61,16 +110,32 @@ function element(v: unknown): Element | null {
   return o.sens === 1 || o.sens === -1 ? { piece: o.piece, sens: o.sens } : { piece: o.piece }
 }
 
-function favori(v: unknown): Favori | null {
+/** Dernier instant qu'une date sait représenter. */
+const INSTANT_MAX = 8.64e15
+
+function monte(v: unknown, maintenant: number): Monte | null {
+  const o = objet(v)
+  if (!o) return null
+  const { dernier, fois } = o
+  if (typeof dernier !== 'number' || !Number.isFinite(dernier) || dernier < 0 || dernier > INSTANT_MAX) return null
+  if (typeof fois !== 'number' || !Number.isFinite(fois) || fois < 1) return null
+  // Une date venue du futur (horloge déréglée, fichier retouché) resterait « aujourd'hui » pendant des années.
+  return { dernier: Math.floor(Math.min(dernier, maintenant)), fois: Math.min(FOIS_MAX, Math.floor(fois)) }
+}
+
+function favori(v: unknown, maintenant: number): Favori | null {
   const o = objet(v)
   const c = objet(o?.circuit)
   if (!o || !c || typeof c.id !== 'string' || typeof c.nom !== 'string' || !Array.isArray(c.elements)) return null
   const elements = c.elements.map(element)
   if (elements.length === 0 || elements.length > MAX_PIECES || elements.some((e) => e === null)) return null
-  return {
+  const lu: Favori = {
     circuit: { id: c.id, nom: nomPropre(c.nom) || 'Circuit', elements: elements as Element[] },
     ajoute: typeof o.ajoute === 'number' ? o.ajoute : 0,
   }
+  const m = monte(o.monte, maintenant)
+  if (m) lu.monte = m
+  return lu
 }
 
 /** Ancienne donnée « place libre au sol », d'avant le plan de la pièce. */
@@ -82,14 +147,14 @@ function espace(v: unknown): Espace | null {
   return ok(largeur) && ok(profondeur) ? { largeur, profondeur } : null
 }
 
-function favoris(v: unknown): Favori[] {
+function favoris(v: unknown, maintenant: number): Favori[] {
   if (!Array.isArray(v)) return []
   const vus = new Set<string>()
   return v
-    .map(favori)
+    .map((f) => favori(f, maintenant))
     .filter((f): f is Favori => f !== null)
     .filter((f) => !vus.has(f.circuit.id) && vus.add(f.circuit.id))
-    .slice(0, 200)
+    .slice(0, FAVORIS_MAX)
 }
 
 /** La caisse d'avant le dernier grand changement, ou null s'il n'y en a pas de lisible. */
@@ -132,17 +197,20 @@ function brouillon(v: unknown): Brouillon | null {
 }
 
 /** Remet d'aplomb des données lues sur l'appareil : anciennes, incomplètes ou abîmées. */
-export function assainir(brut: unknown): Donnees {
+export function assainir(brut: unknown, maintenant: number = Date.now()): Donnees {
   const o = objet(brut)
   if (!o) return DONNEES_DEFAUT
   return {
     inventaire: inventaire(o.inventaire),
     materiel: assainirMateriel(o.materiel),
     cotes: cotesValides(o.cotes) ? o.cotes : COTES_DEFAUT,
-    favoris: favoris(o.favoris),
+    favoris: favoris(o.favoris, maintenant),
     piece: assainirPiece(o.piece) ?? ancienneEspace(o.espace),
     brouillon: brouillon(o.brouillon),
     brouillonAvant: brouillon(o.brouillonAvant),
     atelier: o.atelier === true,
+    graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
+    dejaVus: signatures(o.dejaVus),
+    recentes: familles(o.recentes),
   }
 }

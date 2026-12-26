@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { compter, emprise, piliersRequis, type Circuit } from '../domaine/circuit'
+import { trouver } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
 import { manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
@@ -11,9 +12,11 @@ import { brouillonEnCours, useMagasin } from '../etat/magasin'
 import { cm } from './Idees'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
+import { BoutonMonte, Fete, MarqueMonte } from './Monte'
 import { Partage } from './Partage'
 import { Picto } from './Picto'
 import { Legende, Plan2D } from './Plan2D'
+import { typo } from './typo'
 import { DansLaPiece } from './PlanPiece'
 
 // three.js ne se charge qu'à la première vue en relief.
@@ -27,7 +30,7 @@ const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, piece, ouvrirAtelier, brouillon, brouillonAvant } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde } = useMagasin()
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
@@ -36,7 +39,13 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const [mode, setMode] = useState<Mode>('plan')
   const [montage, setMontage] = useState(false)
-  const aime = favoris.some((f) => f.circuit.id === circuit.id)
+  // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.
+  const garde = useMemo(() => trouver(favoris, circuit), [favoris, circuit])
+  const aime = Boolean(garde)
+  const monte = garde?.monte
+  // Tant que la fête est là, la marque du haut garde la place qu'elle avait : rien ne bouge sous le doigt.
+  const ici = marquage?.id === circuit.id ? marquage : null
+  const placeMarque = ici ? Boolean(trouver(ici.avant, circuit)?.monte) : Boolean(monte)
 
   const infos = useMemo(() => {
     const besoin = compter(circuit)
@@ -75,10 +84,25 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         <Icone nom="retour" />
         Retour aux circuits
       </button>
-      <h1>{circuit.nom}</h1>
+      <h1>{typo(circuit.nom)}</h1>
       <p className="chapo">
-        {circuit.elements.length} rails{infos.besoin['pilier'] ? ` et ${infos.besoin['pilier']} pilier${infos.besoin['pilier'] > 1 ? 's' : ''}` : ''}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
+        {typo(`${circuit.elements.length} rails${infos.besoin['pilier'] ? ` et ${infos.besoin['pilier']} pilier${infos.besoin['pilier'] > 1 ? 's' : ''}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
+      {/* Le circuit inventé dans l'atelier avait la forme de celui-ci : on n'en a pas rangé un second, et on le dit. */}
+      {dejaGarde === circuit.id && (
+        <p className="note" role="status">
+          {typo('Vous aviez déjà gardé ce circuit : le voici, avec son nom et ses dates. Il n’a pas été rangé une seconde fois.')}
+        </p>
+      )}
+      {placeMarque &&
+        (monte ? (
+          <MarqueMonte monte={monte} />
+        ) : (
+          <p className="marque-monte cachee" aria-hidden="true">
+            <Icone nom="drapeau" />
+            &nbsp;
+          </p>
+        ))}
 
       {infos.defauts.length > 0 && (
         <div className="avis alerte" role="status">
@@ -137,12 +161,24 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
       <div className="actions">
         {infos.defauts.length === 0 && (
-          <button type="button" className="bouton principal" onClick={() => setMontage(true)}>
+          <button
+            type="button"
+            className="bouton principal"
+            onClick={() => {
+              // Un nouveau montage commence : la fête du précédent est finie.
+              useMagasin.setState({ marquage: null })
+              setMontage(true)
+            }}
+          >
             <Icone nom="monter" />
             Monter ce circuit
           </button>
         )}
-        <button type="button" className="bouton" aria-pressed={aime} onClick={() => basculerFavori(circuit)}>
+        <BoutonMonte circuit={circuit} monte={monte} />
+      </div>
+      <Fete circuit={circuit} />
+      <div className="actions">
+        <button type="button" className="bouton" aria-pressed={aime} onClick={() => basculerFavori(garde?.circuit ?? circuit)}>
           <Icone nom="coeur" />
           {aime ? 'Ne plus garder ce circuit' : 'Garder ce circuit'}
         </button>
