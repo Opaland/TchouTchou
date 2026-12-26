@@ -113,7 +113,7 @@ test('« Finir tout seul » dit quand il n’y arrive pas, sans rien ajouter', a
   await page.getByRole('button', { name: 'Inventer un circuit' }).click()
   await poser(page, 'LGG')
   await page.getByRole('button', { name: 'Finir tout seul' }).click()
-  await expect(etat(page)).toContainText('Je n’y arrive pas d’ici : retirez une ou deux pièces.')
+  await expect(etat(page)).toContainText('Je n’y arrive pas : il ne reste pas assez de courbes dans la caisse pour revenir au départ.')
   await expect(etat(page)).toHaveAttribute('data-etat', 'ouvert')
   await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
   // Rien n'a été ajouté en douce : un retrait efface le message et laisse deux pièces.
@@ -131,8 +131,9 @@ test('modifier une proposition : on la retouche et on garde la nouvelle', async 
   // L'atelier s'ouvre avec les pièces du circuit, déjà fermé, et son nom.
   await expect(page.getByRole('heading', { level: 1, name: 'L’atelier' })).toBeVisible()
   await expect(etat(page)).toContainText('La boucle est fermée !')
-  await expect(page.getByLabel('Son nom')).toHaveValue('Le petit tour')
-  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  // Rien à garder tant qu'on n'y a rien changé : l'atelier dit par où commencer.
+  await expect(page.getByText('Pour changer ce circuit, retirez des pièces par le bout')).toBeVisible()
+  await expect(page.getByLabel('Son nom')).toHaveCount(0)
 
   // On rouvre la boucle à moitié, on glisse une droite, et on laisse l'application refermer en ovale.
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Retirer la dernière pièce' }).click()
@@ -142,6 +143,7 @@ test('modifier une proposition : on la retouche et on garde la nouvelle', async 
   await expect(etat(page)).toContainText('La boucle est fermée !')
 
   const nom = page.getByLabel('Son nom')
+  await expect(nom).toHaveValue('Le petit tour')
   await nom.press('ControlOrMeta+a')
   await nom.press('Backspace')
   await nom.pressSequentially('Le tour de Thomas')
@@ -175,11 +177,13 @@ test('une pièce épuisée dans la caisse : son bouton s’éteint et dit pourqu
   await expect(geste(page, 'L')).toBeEnabled()
   await poser(page, 'L')
   await expect(geste(page, 'L')).toBeDisabled()
-  await expect(geste(page, 'L')).toHaveAccessibleName('Droite longue, il en reste 0. Il n’y en a plus')
-  await expect(geste(page, 'L')).toContainText('Il n’y en a plus')
-  // Un doigt insistant sur le bouton éteint ne pose rien.
+  await expect(geste(page, 'L')).toHaveAccessibleName('Droite longue, il en reste 0. Il n’y en a plus dans la caisse')
+  // Le bouton éteint garde son nom. Un doigt insistant ne pose rien : il fait dire pourquoi.
+  await expect(geste(page, 'L')).toContainText('longue')
   await geste(page, 'L').click({ force: true })
-  await expect(etat(page)).toContainText('2 pièces posées')
+  await expect(etat(page)).toContainText('Il n’y en a plus dans la caisse.')
+  await page.getByRole('button', { name: 'Finir tout seul' }).focus()
+  await expect(page.getByRole('img', { name: /^Plan du circuit en construction, 2 pièces/ })).toBeVisible()
   // Ce que la caisse n'a jamais eu est éteint aussi, les courbes restent permises.
   await expect(geste(page, 'C')).toBeDisabled()
   await expect(geste(page, 'M')).toBeDisabled()
@@ -193,12 +197,13 @@ test('une pièce épuisée dans la caisse : son bouton s’éteint et dit pourqu
 test('en haut du pont, pas de virage : seuls les droites et la descente restent', async ({ page }) => {
   await ouvrirAtelier(page)
   await expect(geste(page, 'N')).toBeDisabled()
-  await expect(geste(page, 'N')).toContainText('Déjà en bas')
+  await expect(geste(page, 'N')).toHaveAccessibleName('Rampe qui descend, il en reste 2. Il faut d’abord monter')
+  await expect(geste(page, 'N')).toContainText('descend')
   await poser(page, 'LM')
   await expect(etat(page)).toContainText('La voie est en haut')
   for (const l of ['G', 'D', 'g', 'd'] as const) {
     await expect(geste(page, l)).toBeDisabled()
-    await expect(geste(page, l)).toContainText('Pas en l’air')
+    await expect(geste(page, l)).toHaveAccessibleName(/Pas de virage en haut du pont$/)
   }
   await expect(geste(page, 'M')).toBeDisabled()
   await expect(geste(page, 'L')).toBeEnabled()
@@ -229,7 +234,7 @@ test('le brouillon survit à un rechargement, et « Tout effacer » se rattrape'
 
   await page.getByRole('button', { name: 'Tout effacer' }).click()
   await expect(etat(page)).toContainText('Touchez une pièce pour commencer')
-  await page.getByRole('button', { name: 'Le reprendre' }).click()
+  await page.getByRole('button', { name: 'Reprendre mon circuit' }).click()
   await expect(etat(page)).toContainText('3 pièces posées')
 })
 
@@ -267,7 +272,6 @@ test('la palette et « Finir tout seul » tiennent à l’écran sans défiler',
   await ouvrirAtelier(page)
   await poser(page, 'LM')
   const hauteur = page.viewportSize()!.height
-  expect(await page.evaluate(() => window.scrollY)).toBe(0)
   const cibles = [...(Object.keys(GESTES) as Lettre[]).map((l) => geste(page, l)), page.getByRole('button', { name: 'Finir tout seul' }), page.getByRole('button', { name: 'Retirer la dernière pièce' })]
   for (const cible of cibles) {
     const boite = (await cible.boundingBox())!
@@ -282,7 +286,7 @@ test('sans caisse saisie, l’atelier laisse tout poser et le dit', async ({ pag
   await page.goto('/')
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
   await page.getByRole('button', { name: 'Inventer un circuit' }).click()
-  await expect(page.getByText('La caisse n’est pas remplie : toutes les pièces sont permises.')).toBeVisible()
+  await expect(page.getByText('La caisse est vide : vous pouvez poser toutes les pièces.')).toBeVisible()
   await expect(geste(page, 'G')).toHaveAccessibleName('Grande courbe à gauche')
   await poser(page, 'GGGGGGGG')
   await expect(etat(page)).toContainText('La boucle est fermée !')
@@ -291,7 +295,7 @@ test('sans caisse saisie, l’atelier laisse tout poser et le dit', async ({ pag
 test('deux voies qui se chevauchent : l’atelier montre où, et ne laisse pas garder', async ({ page }) => {
   await ouvrirAtelier(page)
   await poser(page, 'LLGGGGGGLL')
-  await expect(etat(page)).toContainText('Ça se chevauche ici')
+  await expect(etat(page)).toContainText('Deux voies se touchent ici')
   await expect(page.locator('[data-chevauchement]')).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Retirer la dernière pièce' }).click()
@@ -326,6 +330,475 @@ test('la dernière pièce de la caisse : le bouton s’éteint mais garde le foc
   await page.keyboard.press('Enter')
   await expect(geste(page, 'L')).toBeDisabled()
   await expect(geste(page, 'L')).toBeFocused()
+  // Entrée sur le bouton éteint ne pose rien : elle fait dire pourquoi.
   await page.keyboard.press('Enter')
+  await expect(etat(page)).toContainText('Il n’y en a plus dans la caisse.')
+  await expect(page.getByRole('img', { name: /^Plan du circuit en construction, 1 pièce/ })).toBeVisible()
+  await expect(geste(page, 'L')).toBeFocused()
+})
+
+// ---------------------------------------------------------------------------
+// Ce que l'audit de l'atelier a trouvé : chaque parcours a été vu rouge d'abord.
+// ---------------------------------------------------------------------------
+
+const LILLABO_50 = { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 10, 'droite-courte': 10, rampe: 2, pilier: 2 }
+const PIECES: Record<string, { piece: string; sens?: number }> = {
+  L: { piece: 'droite-longue' },
+  C: { piece: 'droite-courte' },
+  G: { piece: 'courbe-grande', sens: 1 },
+  D: { piece: 'courbe-grande', sens: -1 },
+  g: { piece: 'courbe-petite', sens: 1 },
+  d: { piece: 'courbe-petite', sens: -1 },
+  M: { piece: 'rampe', sens: 1 },
+  N: { piece: 'rampe', sens: -1 },
+}
+const pieces = (lettres: string) => [...lettres].map((l) => PIECES[l]!)
+
+/** Dépose des données sur l'appareil avant le premier chargement, une seule fois. */
+async function semer(page: Page, state: Record<string, unknown>) {
+  await page.addInitScript((s) => {
+    if (sessionStorage.getItem('deja')) return
+    sessionStorage.setItem('deja', '1')
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 }))
+  }, state)
+}
+const retirer = (page: Page) => page.getByRole('button', { name: /^Retirer/ })
+const reprendre = (page: Page) => page.getByRole('button', { name: 'Reprendre mon circuit' })
+const titre = (page: Page, nom: string) => page.getByRole('heading', { level: 1, name: nom })
+/** Vrai si la boîte de l'élément est tout entière dans la fenêtre, sans défiler. */
+async function dansLaFenetre(page: Page, cible: Locator): Promise<boolean> {
+  const b = (await cible.boundingBox())!
+  const v = page.viewportSize()!
+  const defile = await page.evaluate(() => window.scrollY)
+  return defile === 0 && b.y >= 0 && b.y + b.height <= v.height && b.x >= 0 && b.x + b.width <= v.width
+}
+
+test('un pilier qui tomberait sur la voie du dessous : l’atelier le dit, et ne laisse pas garder', async ({ page }) => {
+  // Des rails mesurés à la maison (20, 10 et 44 cm) : ce pont serré se referme, mais ne se monte pas.
+  await semer(page, {
+    inventaire: LILLABO_50,
+    cotes: { droiteLongue: 200, droiteCourte: 100, rayon: 200, angleGrande: 45, anglePetite: 22.5, rampe: 200, hauteurPont: 64, largeur: 40 },
+    atelier: true,
+    brouillon: { elements: pieces('MNDDDDDDCCCCGGGGG'), nom: '' },
+  })
+  await page.goto('/')
+  await poser(page, 'G')
+  await expect(etat(page)).toHaveAttribute('data-etat', 'pilier')
+  await expect(etat(page)).toContainText('Un pilier tombe sur la voie du dessous')
+  await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
+  await expect(page.locator('[data-chevauchement]')).toHaveCount(1)
+})
+
+test('retoucher un circuit quand un autre est en cours : on demande, et celui d’avant se reprend même après un geste et un rechargement', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LGd')
+  await page.getByRole('button', { name: 'Sortir de l’atelier' }).click()
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
+  // Rien n'est remplacé sans le dire.
+  await expect(page.getByText('Un circuit est déjà en cours dans l’atelier (3 pièces).')).toBeVisible()
+  await expect(titre(page, 'L’atelier')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Le remplacer par celui-ci' }).click()
+  await expect(titre(page, 'L’atelier')).toBeVisible()
+  await expect(reprendre(page)).toBeVisible()
+
+  await retirer(page).click()
+  await expect(etat(page)).toContainText('7 pièces posées')
+  await expect(reprendre(page)).toBeVisible()
+  await page.reload()
+  await expect(etat(page)).toContainText('7 pièces posées')
+  await reprendre(page).click()
+  await expect(etat(page)).toContainText('3 pièces posées')
+  // Un échange : la retouche commencée n'est pas perdue non plus.
+  await reprendre(page).click()
+  await expect(etat(page)).toContainText('7 pièces posées')
+})
+
+test('retoucher un circuit quand un autre est en cours : « Continuer le mien » y ramène', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LGd')
+  await page.getByRole('button', { name: 'Sortir de l’atelier' }).click()
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
+  await page.getByRole('button', { name: 'Continuer le mien' }).click()
+  await expect(etat(page)).toContainText('3 pièces posées')
+})
+
+test('« Tout effacer » se rattrape sans défiler, et encore après avoir posé une pièce', async ({ page }) => {
+  await ouvrirAtelier(page)
+  // Vide, il n'y a rien à effacer.
+  await expect(page.getByRole('button', { name: 'Tout effacer' })).toBeDisabled()
+  await expect(reprendre(page)).toHaveCount(0)
+  await poser(page, 'LLGGGGLLGGG')
+  await page.getByRole('button', { name: 'Tout effacer' }).click()
+  await expect(etat(page)).toContainText('Touchez une pièce pour commencer')
+  expect(await dansLaFenetre(page, reprendre(page))).toBe(true)
+  await poser(page, 'C')
   await expect(etat(page)).toContainText('1 pièce posée')
+  expect(await dansLaFenetre(page, reprendre(page))).toBe(true)
+  await retirer(page).click()
+  await reprendre(page).click()
+  await expect(etat(page)).toContainText('11 pièces posées')
+  // Repris sur un atelier vide : plus rien n'attend.
+  await expect(reprendre(page)).toHaveCount(0)
+})
+
+test('un lien ouvert pendant que l’atelier est à l’écran s’affiche tout de suite', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LG')
+  await page.evaluate(() => {
+    window.location.hash = '#circuit=GGGGGGGG&nom=Rond'
+  })
+  await expect(titre(page, 'Rond')).toBeVisible()
+  await expect(titre(page, 'L’atelier')).toHaveCount(0)
+  // Le brouillon attend toujours.
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Continuer mon circuit' }).click()
+  await expect(etat(page)).toContainText('2 pièces posées')
+})
+
+test('un lien abîmé le dit, même si l’atelier était resté ouvert', async ({ page }) => {
+  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces('LG'), nom: '' } })
+  await page.goto('/#circuit=GGXG&nom=Rond')
+  await expect(page.locator('.lien-abime')).toHaveCount(1)
+  await expect(titre(page, 'L’atelier')).toHaveCount(0)
+})
+
+test('un lien lisible passe devant l’atelier resté ouvert', async ({ page }) => {
+  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces('LG'), nom: '' } })
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+  await expect(titre(page, 'Rond')).toBeVisible()
+})
+
+test('l’atelier retrouvé après un rechargement se quitte vers « Mes circuits »', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LG')
+  await page.reload()
+  await expect(etat(page)).toContainText('2 pièces posées')
+  await page.getByRole('button', { name: 'Sortir de l’atelier' }).click()
+  await expect(titre(page, 'Mes circuits')).toBeVisible()
+})
+
+test('deux appuis trop rapides sur la pièce qui ferme la boucle ne gardent pas le circuit sans nom', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'gGGGggGGG')
+  const boite = (await geste(page, 'g').boundingBox())!
+  const x = boite.x + boite.width / 2
+  const y = boite.y + boite.height / 2
+  // « Il touche à côté, deux fois » : le second appui tombe là où le formulaire vient de remplacer la palette.
+  await page.mouse.click(x, y)
+  await page.mouse.click(x, y)
+  await expect(etat(page)).toContainText('La boucle est fermée !')
+  await page.waitForTimeout(300)
+  await expect(titre(page, 'L’atelier')).toBeVisible()
+  await expect(page.getByLabel('Son nom')).not.toBeFocused()
+  // Passé ce court instant, le bouton répond.
+  await page.getByRole('button', { name: 'Garder ce circuit' }).click()
+  await expect(titre(page, 'Mon circuit')).toBeVisible()
+})
+
+test('« Modifier ce circuit » dit quoi faire, et sortir sans rien changer ne laisse ni brouillon ni doublon', async ({ page }) => {
+  await semer(page, { inventaire: LILLABO_50, favoris: [{ circuit: { id: 'f1', nom: 'Le rond', elements: pieces('GGGGGGGG') }, ajoute: 1 }] })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le rond' }).click()
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
+  await expect(titre(page, 'L’atelier')).toBeVisible()
+  // La boucle arrive fermée : on dit par où commencer, et on ne propose pas de garder ce qui l'est déjà.
+  await expect(page.getByText('Pour changer ce circuit, retirez des pièces par le bout, puis posez-en d’autres.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
+  await expect(page.locator('.atelier .defile')).toHaveCount(0)
+  expect(await dansLaFenetre(page, retirer(page))).toBe(true)
+  await page.getByRole('button', { name: 'Retour au circuit' }).click()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.getByRole('button', { name: 'Inventer un circuit' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continuer mon circuit' })).toHaveCount(0)
+  await expect(page.locator('.idee')).toHaveCount(1)
+
+  // Retiré puis reposé à l'identique : c'est de nouveau le même circuit, il n'y a toujours rien à garder.
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le rond' }).click()
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
+  await retirer(page).click()
+  await expect(page.getByText('Pour changer ce circuit')).toHaveCount(0)
+  await poser(page, 'G')
+  await expect(page.getByText('Pour changer ce circuit')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
+})
+
+test('ce que « Finir tout seul » a ajouté se retire d’un seul geste', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LGdCD')
+  await page.getByRole('button', { name: 'Finir tout seul' }).click()
+  await expect(etat(page)).toContainText(/J’ai ajouté \d+ pièces/)
+  await page.getByRole('button', { name: /^Retirer les \d+ pièces ajoutées$/ }).click()
+  await expect(etat(page)).toContainText('5 pièces posées')
+  // Ensuite, on retire de nouveau une pièce à la fois.
+  await page.getByRole('button', { name: 'Retirer la dernière pièce' }).click()
+  await expect(etat(page)).toContainText('4 pièces posées')
+})
+
+test('la fête : un train passe quand on ferme la boucle soi-même', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'GGGGGGG')
+  await expect(page.locator('.atelier .defile')).toHaveCount(0)
+  await poser(page, 'G')
+  await expect(page.locator('.atelier .defile')).toHaveCount(1)
+  expect(await estPeint(page.locator('.atelier .defile'))).toBe(true)
+})
+
+test('un bouton éteint garde son nom, et dit pourquoi quand on le touche', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LM')
+  await expect(geste(page, 'G')).toContainText('grande')
+  await expect(geste(page, 'G')).toContainText('à gauche')
+  await expect(geste(page, 'g')).toContainText('petite')
+  await geste(page, 'G').click({ force: true })
+  await expect(etat(page)).toContainText('Pas de virage en haut du pont.')
+  await expect(etat(page)).toHaveAttribute('data-etat', 'ouvert')
+  // Le message part au geste suivant.
+  await poser(page, 'L')
+  await expect(etat(page)).not.toContainText('Pas de virage')
+})
+
+test('« Finir tout seul » dit ce qui manque quand la caisse l’explique', async ({ page }) => {
+  await page.goto('/')
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Ajouter une pièce : Droite longue' }).click()
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Inventer un circuit' }).click()
+  // Une pièce que la caisse n'a jamais eue n'est pas « épuisée ».
+  await expect(geste(page, 'G')).toHaveAccessibleName('Grande courbe à gauche, il en reste 0. Il n’y en a pas dans la caisse')
+  await page.getByRole('button', { name: 'Finir tout seul' }).click()
+  await expect(etat(page)).toContainText('il ne reste pas assez de courbes dans la caisse')
+  await poser(page, 'L')
+  await page.getByRole('button', { name: 'Finir tout seul' }).click()
+  await expect(etat(page)).toContainText('il ne reste pas assez de courbes dans la caisse')
+  await expect(etat(page)).not.toContainText('une ou deux')
+})
+
+test('« Inventer un circuit » se trouve sans défiler, avec son crayon, dans Idées comme dans Mes circuits', async ({ page }) => {
+  await semer(page, {
+    inventaire: LILLABO_50,
+    favoris: Array.from({ length: 6 }, (_, i) => ({ circuit: { id: `f${i}`, nom: `Rond ${i}`, elements: pieces('GGGGGGGG') }, ajoute: i })),
+  })
+  await page.goto('/')
+  for (const onglet of ['Idées', 'Mes circuits']) {
+    await page.getByRole('button', { name: onglet, exact: true }).click()
+    const bouton = page.getByRole('button', { name: 'Inventer un circuit' })
+    await expect(bouton).toHaveCount(1)
+    expect(await dansLaFenetre(page, bouton), onglet).toBe(true)
+    await expect(bouton.locator('svg')).toHaveCount(1)
+  }
+  // Un circuit commencé : les deux écrans proposent de le continuer.
+  await page.getByRole('button', { name: 'Inventer un circuit' }).click()
+  await poser(page, 'L')
+  await page.getByRole('button', { name: 'Sortir de l’atelier' }).click()
+  for (const onglet of ['Idées', 'Mes circuits']) {
+    await page.getByRole('button', { name: onglet, exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Continuer mon circuit' })).toHaveCount(1)
+  }
+})
+
+test('au clavier, le focus ne retombe jamais sur le corps de la page', async ({ page }) => {
+  await page.goto('/')
+  for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Ajouter une pièce : Grande courbe' }).click()
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Inventer un circuit' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(titre(page, 'L’atelier')).toBeFocused()
+
+  await geste(page, 'G').focus()
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Retirer la dernière pièce' }).focus()
+  await page.keyboard.press('Enter')
+  // Plus rien à retirer : le bouton s'éteint mais garde le focus.
+  await expect(etat(page)).toContainText('Touchez une pièce')
+  await expect(page.getByRole('button', { name: 'Retirer la dernière pièce' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Retirer la dernière pièce' })).toBeDisabled()
+
+  await poser(page, 'GG')
+  await page.getByRole('button', { name: 'Tout effacer' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Tout effacer' })).toBeFocused()
+  await reprendre(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(etat(page)).toContainText('2 pièces posées')
+  await expect(page.getByRole('button', { name: 'Retirer la dernière pièce' })).toBeFocused()
+
+  await poser(page, 'GGGGGG')
+  await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(titre(page, 'Mon circuit')).toBeFocused()
+})
+
+test('imprimée, la page de l’atelier ne montre que le plan', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LLGGGGLLGGGG')
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.atelier .garder')).toBeHidden()
+  await expect(page.locator('.atelier .outils')).toBeHidden()
+  // 14 cm, comme la fiche.
+  const tapis = (await page.locator('.atelier .tapis').boundingBox())!
+  expect(Math.abs(tapis.height - 529)).toBeLessThan(3)
+  await page.emulateMedia({ media: 'screen' })
+  await retirer(page).click()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.atelier .palette')).toBeHidden()
+})
+
+test('sur le bandeau jaune, le compte des pièces se lit : encre sur jaune', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'GGGGGGGG')
+  const couleurs = await page.locator('.atelier .etat .compte').evaluate((el) => [getComputedStyle(el).color, getComputedStyle(document.documentElement).getPropertyValue('--encre').trim()])
+  expect(couleurs[0]).toBe('rgb(23, 37, 31)')
+  expect(couleurs[1]).toBe('#17251f')
+})
+
+test('le plan : une flèche de départ à vide, le circuit au milieu du tapis, et le rond rouge sur la dernière pièce', async ({ page }) => {
+  await ouvrirAtelier(page)
+  const plan = page.getByRole('img', { name: /^Plan du circuit en construction/ })
+  await expect(plan.locator('[data-fleche]')).toHaveCount(1)
+  await expect(plan.locator('[data-depart]')).toHaveCount(1)
+  // À vide, le départ se voit de loin.
+  expect((await plan.locator('[data-depart]').boundingBox())!.width).toBeGreaterThanOrEqual(30)
+
+  await poser(page, 'LLGGGGLLGGGG')
+  const cadre = (await page.locator('.atelier .tapis').boundingBox())!
+  const voies = await plan.locator('g[fill="none"]:not([data-chevauchement])').evaluateAll((gs) => {
+    const bs = gs.map((g) => g.getBoundingClientRect())
+    return { gauche: Math.min(...bs.map((b) => b.left)), droite: Math.max(...bs.map((b) => b.right)), haut: Math.min(...bs.map((b) => b.top)), bas: Math.max(...bs.map((b) => b.bottom)) }
+  })
+  expect(Math.abs(voies.gauche - cadre.x - (cadre.x + cadre.width - voies.droite))).toBeLessThan(6)
+  expect(Math.abs(voies.haut - cadre.y - (cadre.y + cadre.height - voies.bas))).toBeLessThan(6)
+
+  await page.getByRole('button', { name: 'Tout effacer' }).click()
+  await poser(page, 'LLGGGGGGLL')
+  const rond = (await page.locator('[data-chevauchement] circle').last().boundingBox())!
+  const derniere = (await plan.locator('g[data-etat="en-cours"]').boundingBox())!
+  const centre = (b: { x: number; y: number; width: number; height: number }) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 })
+  expect(Math.hypot(centre(rond).x - centre(derniere).x, centre(rond).y - centre(derniere).y)).toBeLessThan(rond.width * 1.5)
+})
+
+test('sur un très grand circuit, le départ et le bout de la voie restent visibles', async ({ page }) => {
+  // Une boucle ouverte d'environ 3 m sur 2 m.
+  await semer(page, { atelier: true, brouillon: { elements: pieces('LLLLLLLLLLLLGGGGLLLLLLLLGGGGLLLLLLLLLLGG'), nom: '' } })
+  await page.goto('/')
+  const plan = page.getByRole('img', { name: /^Plan du circuit en construction/ })
+  for (const marque of ['[data-depart]', '[data-fleche]']) {
+    const b = (await plan.locator(marque).boundingBox())!
+    expect(Math.max(b.width, b.height), marque).toBeGreaterThanOrEqual(12)
+  }
+})
+
+test('la palette ne saute pas sous le doigt quand le message change', async ({ page }) => {
+  await ouvrirAtelier(page)
+  const haut = async () => Math.round((await page.locator('.palette').boundingBox())!.y)
+  const avant = await haut()
+  await poser(page, 'L')
+  expect(await haut()).toBe(avant)
+  await poser(page, 'LGGGGGGLL')
+  await expect(etat(page)).toContainText('Deux voies se touchent ici')
+  expect(await haut()).toBe(avant)
+  // Des cibles espacées d'au moins 12 px, et « Tout effacer » loin de « Retirer ».
+  const g1 = (await geste(page, 'L').boundingBox())!
+  const g2 = (await geste(page, 'C').boundingBox())!
+  expect(g2.x - (g1.x + g1.width)).toBeGreaterThanOrEqual(12)
+  const r = (await retirer(page).boundingBox())!
+  const e = (await page.getByRole('button', { name: 'Tout effacer' }).boundingBox())!
+  const ecart = Math.max(e.x - (r.x + r.width), r.x - (e.x + e.width), e.y - (r.y + r.height), r.y - (e.y + e.height))
+  expect(ecart).toBeGreaterThanOrEqual(12)
+  // Des outils assez hauts pour un doigt d'enfant.
+  expect(r.height).toBeGreaterThanOrEqual(60)
+})
+
+test('chaque écran s’ouvre par le haut, même en venant du bas d’une longue page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 480 })
+  await page.goto('/')
+  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.evaluate(() => window.scrollTo(0, 400))
+  expect(await page.evaluate(() => window.scrollY)).toBe(400)
+  // Sans faire défiler jusqu'au bouton : un appui là où l'on est.
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).evaluate((b: HTMLElement) => b.click())
+  await expect(titre(page, 'L’atelier')).toBeVisible()
+  // L'atelier est plus haut que cette fenêtre : sans retour en haut, on resterait à 400.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeGreaterThan(100)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('zoom à 200 % : le message, le plan et la pièce qu’on pose restent ensemble à l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 400 })
+  await ouvrirAtelier(page)
+  await geste(page, 'G').focus()
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Enter')
+  await expect(etat(page)).toContainText(/Encore \d+ cm pour fermer la boucle/)
+  const visible = async (cible: Locator) => {
+    const b = (await cible.boundingBox())!
+    return Math.min(b.y + b.height, 400) - Math.max(b.y, 0)
+  }
+  expect(await visible(etat(page))).toBeGreaterThanOrEqual((await etat(page).boundingBox())!.height - 1)
+  expect(await visible(page.locator('.atelier .tapis'))).toBeGreaterThanOrEqual(200)
+  expect(await visible(geste(page, 'G'))).toBeGreaterThanOrEqual(44)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('pendant que « Finir tout seul » cherche, l’écran reste vivant et le bouton est éteint', async ({ page }) => {
+  // Une recherche longue, sur un processeur ralenti quatre fois comme un vieux téléphone.
+  await semer(page, {
+    inventaire: { 'courbe-grande': 24, 'courbe-petite': 12, 'droite-longue': 12, 'droite-courte': 12, rampe: 4, pilier: 6 },
+    atelier: true,
+    brouillon: { elements: pieces('gMLLLLCNGdLDGD'), nom: '' },
+  })
+  await page.goto('/')
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+  await page.evaluate(() => {
+    const w = window as unknown as { gel: number; debut: number; fin: number; eteint: boolean }
+    w.gel = 0
+    w.debut = 0
+    w.fin = 0
+    w.eteint = false
+    let avant = performance.now()
+    const image = () => {
+      const t = performance.now()
+      const texte = document.querySelector('.atelier .etat')?.textContent ?? ''
+      if (texte.includes('Je cherche')) {
+        if (!w.debut) w.debut = t
+        else w.gel = Math.max(w.gel, t - avant)
+        const finir = [...document.querySelectorAll('.atelier .outils button')].find((b) => b.textContent?.includes('Finir'))
+        if (finir?.getAttribute('aria-disabled') === 'true') w.eteint = true
+      } else if (w.debut && !w.fin) w.fin = t
+      avant = t
+      requestAnimationFrame(image)
+    }
+    requestAnimationFrame(image)
+  })
+  await page.getByRole('button', { name: 'Finir tout seul' }).click()
+  await expect(etat(page)).toContainText(/J’ai ajouté|Je n’y arrive pas/, { timeout: 60_000 })
+  await page.waitForFunction(() => (window as unknown as { fin: number }).fin > 0)
+  const m = await page.evaluate(() => {
+    const w = window as unknown as { gel: number; debut: number; fin: number; eteint: boolean }
+    return { gel: w.gel, duree: w.fin - w.debut, eteint: w.eteint }
+  })
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+  expect(m.eteint).toBe(true)
+  // La recherche dure : assez pour qu'un gel se voie.
+  expect(m.duree).toBeGreaterThan(300)
+  // Calculée sur place, elle figerait l'écran presque tout ce temps ; à l'écart, les images continuent de passer.
+  expect(m.gel).toBeLessThan(m.duree / 2)
+})
+
+test('un circuit reçu par lien, retouché puis gardé : l’adresse ne garde pas l’ancien lien', async ({ page }) => {
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
+  for (let i = 0; i < 4; i++) await retirer(page).click()
+  await poser(page, 'LGGGGL')
+  await page.getByRole('button', { name: 'Garder ce circuit' }).click()
+  await expect(titre(page, 'Rond')).toBeVisible()
+  expect(await page.evaluate(() => window.location.hash)).toBe('')
+  await page.reload()
+  await expect(titre(page, 'Rond')).toHaveCount(0)
 })

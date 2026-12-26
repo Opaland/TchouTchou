@@ -22,6 +22,8 @@ interface Props {
 
 /** Demi-côté du cadre minimal de l'atelier, en millimètres. */
 const CADRE_ATELIER = 330
+/** Taille minimale du drapeau de départ, en part du plus grand côté du plan : une douzaine de pixels sur un téléphone. */
+const PART_MARQUE = 0.05
 
 function ligne(depart: Pose, e: Element, cat: Catalogue, de: number, a: number, decalage: number): string {
   const n = 8
@@ -54,10 +56,16 @@ export function Plan2D({ circuit, cat, largeur, titre, etape, dePres, absentes, 
   const depart = etape !== undefined ? poses[etape] : undefined
   const milieu = courante && depart ? avancerPartiel(depart, courante, cat, 0.5) : undefined
   // Dans l'atelier vide, la flèche part du départ : elle dit dans quel sens ira la première pièce.
-  const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : atelier && circuit.elements.length === 0 ? { ...ORIGINE, x: largeur * 1.6 } : undefined
-  const cadre = atelier
-    ? { minX: Math.min(e.minX, -CADRE_ATELIER), maxX: Math.max(e.maxX, CADRE_ATELIER), minY: Math.min(e.minY, -CADRE_ATELIER), maxY: Math.max(e.maxY, CADRE_ATELIER) }
-    : e
+  // Le cadre minimal de l'atelier est centré sur le circuit, comme sur la fiche : la boucle reste au milieu du tapis.
+  const mx = (e.minX + e.maxX) / 2
+  const my = (e.minY + e.maxY) / 2
+  const demiX = Math.max((e.maxX - e.minX) / 2, CADRE_ATELIER)
+  const demiY = Math.max((e.maxY - e.minY) / 2, CADRE_ATELIER)
+  const cadre = atelier ? { minX: mx - demiX, maxX: mx + demiX, minY: my - demiY, maxY: my + demiY } : e
+  // Le drapeau et la flèche gardent une taille lisible : ils grossissent avec le cadre sur un grand circuit, et à vide.
+  const vide = circuit.elements.length === 0
+  const grossi = atelier ? Math.max(vide ? 1.8 : 1, (PART_MARQUE * (2 * Math.max(demiX, demiY) + 2 * marge)) / (largeur * 1.24)) : 1
+  const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : atelier && vide ? { ...ORIGINE, x: largeur * 1.6 * grossi } : undefined
   const RAYON_PROCHE = 420
   const vue =
     dePres && milieu
@@ -108,7 +116,7 @@ export function Plan2D({ circuit, cat, largeur, titre, etape, dePres, absentes, 
       })}
       {atelier && (
         // Le départ : un rond blanc et son drapeau, là où la boucle doit revenir.
-        <g data-depart transform="translate(0 0)">
+        <g data-depart transform={`scale(${grossi.toFixed(2)})`}>
           <circle r={largeur * 0.62} fill="#fff" stroke="#17251f" strokeWidth={6} />
           <path d="M-7 14V-15L13 -7L-7 1" fill="#d63a2f" stroke="#17251f" strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" />
         </g>
@@ -121,7 +129,7 @@ export function Plan2D({ circuit, cat, largeur, titre, etape, dePres, absentes, 
           stroke="#fff"
           strokeWidth={6}
           strokeLinejoin="round"
-          transform={`translate(${bout.x} ${-bout.y}) rotate(${-bout.cap})`}
+          transform={`translate(${bout.x} ${-bout.y}) rotate(${-bout.cap}) scale(${grossi.toFixed(2)})`}
           data-fleche
         />
       )}

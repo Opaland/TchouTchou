@@ -36,6 +36,16 @@ export function App() {
     veille.observe(nav)
     return () => veille.disconnect()
   }, [range])
+  // En entrant dans l'atelier ou en le quittant, le bouton touché disparaît : au clavier, le focus va au titre du nouvel écran.
+  const etaitAtelier = useRef(atelier)
+  useEffect(() => {
+    if (etaitAtelier.current === atelier) return
+    etaitAtelier.current = atelier
+    const h1 = document.querySelector<HTMLElement>('main h1')
+    if (!h1) return
+    h1.tabIndex = -1
+    h1.focus({ preventScroll: true })
+  }, [atelier])
   // Un lien de circuit illisible : on le dit, au lieu d'ouvrir l'application sans un mot.
   const [lienAbime] = useState(() => /[#&]circuit=/.test(window.location.hash) && !ouvert)
   return (

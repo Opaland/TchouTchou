@@ -4,6 +4,7 @@ import { proposer, type OptionsSolveur, type Proposition } from '../domaine/solv
 import type { Espace } from '../domaine/validation'
 import { useMagasin } from '../etat/magasin'
 import type { Demande } from '../solveur.worker'
+import { BoutonInventer } from './BoutonInventer'
 import { Plan2D } from './Plan2D'
 
 export const DIFFICULTES = { 1: 'Facile', 2: 'Moyen', 3: 'Pour les grands' } as const
@@ -58,7 +59,7 @@ function EspaceLibre({ espace, definir }: { espace: Espace | null; definir: (e: 
 }
 
 export function Idees() {
-  const { inventaire, cotes, espace, propositions, graine, definirPropositions, definirEspace, ouvrir, aller, favoris, basculerFavori, ouvrirAtelier, brouillon } = useMagasin()
+  const { inventaire, cotes, espace, propositions, graine, definirPropositions, definirEspace, ouvrir, aller, favoris, basculerFavori } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const ouvrier = useRef<Worker | null>(null)
   const rails = totalVoie(inventaire, cat)
@@ -96,9 +97,7 @@ export function Idees() {
           <button type="button" className="bouton principal" onClick={() => aller('rails')}>
             Remplir la caisse
           </button>
-          <button type="button" className="bouton" onClick={() => ouvrirAtelier()}>
-            {brouillon && brouillon.elements.length > 0 ? 'Continuer mon circuit' : 'Inventer un circuit'}
-          </button>
+          <BoutonInventer />
         </div>
       </section>
     )
@@ -108,6 +107,10 @@ export function Idees() {
     <section className="page">
       <h1>Idées de circuits</h1>
       <p className="chapo">Tous ces circuits se ferment avec les {rails} rails de votre caisse.</p>
+      {/* En tête : on n'a pas à défiler toutes les idées pour inventer le sien. */}
+      <div className="actions entree-atelier">
+        <BoutonInventer />
+      </div>
 
       <EspaceLibre espace={espace} definir={definirEspace} />
 
@@ -153,9 +156,6 @@ export function Idees() {
       <div className="actions">
         <button type="button" className="bouton principal" disabled={propositions === null} onClick={() => definirPropositions(null, graine + 1)}>
           D’autres idées
-        </button>
-        <button type="button" className="bouton" onClick={() => ouvrirAtelier()}>
-          {brouillon && brouillon.elements.length > 0 ? 'Continuer mon circuit' : 'Inventer un circuit'}
         </button>
       </div>
     </section>

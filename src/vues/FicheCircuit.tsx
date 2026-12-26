@@ -5,7 +5,9 @@ import { niveaux } from '../domaine/relief'
 import { manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
 
 const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
-import { useMagasin } from '../etat/magasin'
+import { versGestes } from '../domaine/atelier'
+import { encoder } from '../domaine/partage'
+import { brouillonEnCours, useMagasin } from '../etat/magasin'
 import { cm } from './Idees'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
@@ -24,7 +26,12 @@ const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, ouvrirAtelier } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, ouvrirAtelier, brouillon } = useMagasin()
+  // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
+  const enCours = brouillonEnCours(brouillon)
+  const [demande, setDemande] = useState(false)
+  // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
+  const dejaLui = enCours?.origine === encoder({ ...circuit, elements: versGestes(circuit.elements) })
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const [mode, setMode] = useState<Mode>('plan')
   const [montage, setMontage] = useState(false)
@@ -137,12 +144,27 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <Icone nom="coeur" />
           {aime ? 'Ne plus garder ce circuit' : 'Garder ce circuit'}
         </button>
-      </div>
-      <div className="actions">
-        <button type="button" className="bouton" onClick={() => ouvrirAtelier(circuit)}>
+        <button type="button" className="bouton" onClick={() => (dejaLui ? ouvrirAtelier() : enCours ? setDemande(true) : ouvrirAtelier(circuit))}>
           <Icone nom="crayon" />
           Modifier ce circuit
         </button>
+      </div>
+      {demande && enCours && (
+        <div className="avis demande" role="alert">
+          <p>
+            Un circuit est déjà en cours dans l’atelier ({enCours.elements.length} {enCours.elements.length > 1 ? 'pièces' : 'pièce'}).
+          </p>
+          <div className="actions">
+            <button type="button" className="bouton principal" onClick={() => ouvrirAtelier()}>
+              Continuer le mien
+            </button>
+            <button type="button" className="bouton" onClick={() => ouvrirAtelier(circuit)}>
+              Le remplacer par celui-ci
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="actions">
         <button type="button" className="bouton" onClick={() => window.print()}>
           Imprimer le plan et la liste des pièces
         </button>

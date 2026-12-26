@@ -1,32 +1,31 @@
 import { useMemo } from 'react'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
-import { Icone } from './Icone'
+import { BoutonInventer } from './BoutonInventer'
 import { Plan2D } from './Plan2D'
 
 export function Favoris() {
-  const { favoris, cotes, ouvrir, aller, basculerFavori, ouvrirAtelier, brouillon } = useMagasin()
-  const inventer = (
-    <button type="button" className="bouton" onClick={() => ouvrirAtelier()}>
-      <Icone nom="crayon" />
-      {brouillon && brouillon.elements.length > 0 ? 'Continuer mon circuit' : 'Inventer un circuit'}
-    </button>
-  )
+  const { favoris, cotes, ouvrir, aller, basculerFavori } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   return (
     <section className="page">
       <h1>Mes circuits</h1>
       {favoris.length === 0 ? (
         <>
-          <p className="avis">Aucun circuit gardé pour l’instant. Touchez « Garder » sur un circuit qui vous plaît.</p>
+          <p className="avis">Aucun circuit gardé pour l’instant. Touchez « Garder » sur un circuit qui vous plaît, ou inventez le vôtre.</p>
           <div className="actions">
             <button type="button" className="bouton principal" onClick={() => aller('idees')}>
               Voir les idées
             </button>
-            {inventer}
+            <BoutonInventer />
           </div>
         </>
       ) : (
+        <>
+        {/* En tête de liste : on n'a pas à défiler tous ses circuits pour en inventer un autre. */}
+        <div className="actions entree-atelier">
+          <BoutonInventer />
+        </div>
         <ul className="idees">
           {favoris.map(({ circuit }) => (
             <li key={circuit.id} className="idee">
@@ -43,8 +42,8 @@ export function Favoris() {
             </li>
           ))}
         </ul>
+        </>
       )}
-      {favoris.length > 0 && <div className="actions">{inventer}</div>}
     </section>
   )
 }
