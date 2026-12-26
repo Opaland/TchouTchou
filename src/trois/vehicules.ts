@@ -22,6 +22,16 @@ export interface Vehicule {
   arriere?: number
 }
 
+/**
+ * Distance, le long de la voie, du milieu de chaque véhicule derrière celui de tête.
+ * Bout à bout, avec le jeu d'un attelage : 62 mm puis 54 mm pour une locomotive et ses wagons de bois.
+ */
+export function reculsDeLaRame(train: Pick<Vehicule, 'avant' | 'arriere'>[]): number[] {
+  const reculs = train.length > 0 ? [0] : []
+  for (let i = 1; i < train.length; i++) reculs.push(reculs[i - 1]! + (train[i - 1]!.arriere ?? (i === 1 ? 30 : 24)) + (i === 1 ? 8 : 6) + (train[i]!.avant ?? 24))
+  return reculs
+}
+
 const RAYON_ROUE = 7
 
 function matiere(couleur: string, rugosite = 0.55): THREE.MeshStandardMaterial {

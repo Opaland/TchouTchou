@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { LOCOMOTIVES } from '../../src/domaine/locomotives'
-import { creerLocomotive, creerWagon } from '../../src/trois/vehicules'
+import { creerLocomotive, creerWagon, reculsDeLaRame } from '../../src/trois/vehicules'
 
 const rame = (id: (typeof LOCOMOTIVES)[number]['id'], voitures: number) => [creerLocomotive(id), ...Array.from({ length: voitures }, (_, rang) => creerWagon(id, rang))]
 
@@ -26,5 +26,27 @@ describe('les véhicules des huit trains', () => {
     expect([tete!.avant, tete!.arriere]).toEqual([26, 24])
     expect([queue!.avant, queue!.arriere]).toEqual([24, 26])
     expect(milieu!.avant).toBeUndefined()
+  })
+
+  it('les trains d’origine gardent leurs écarts : la locomotive, un wagon à 62 mm, le suivant à 116 mm', () => {
+    for (const id of ['electrique', 'vapeur', 'diesel', 'rapide'] as const) expect(reculsDeLaRame(rame(id, 2)), id).toEqual([0, 62, 116])
+    // Le tram-train a des caisses plus longues, serrées par leurs soufflets ; l'autorail roule seul.
+    expect(reculsDeLaRame(rame('tramtrain', 3))).toEqual([0, 56, 110, 164])
+    expect(reculsDeLaRame(rame('autorail', 0))).toEqual([0])
+  })
+
+  it('dans les huit trains, deux véhicules qui se suivent ne se chevauchent pas et ne se détachent pas', () => {
+    for (const l of LOCOMOTIVES) {
+      const train = rame(l.id, l.voitures)
+      const reculs = reculsDeLaRame(train)
+      expect(reculs).toHaveLength(train.length)
+      const boites = train.map((v) => new THREE.Box3().setFromObject(v.groupe))
+      for (let i = 1; i < train.length; i++) {
+        // Du cul de l'un au nez du suivant, le long de la voie : le jeu d'un attelage, entre 1 et 8 mm.
+        const jeu = reculs[i]! - reculs[i - 1]! + boites[i - 1]!.min.z - boites[i]!.max.z
+        expect(jeu, `${l.nom}, entre les véhicules ${i - 1} et ${i}`).toBeGreaterThanOrEqual(0.9)
+        expect(jeu, `${l.nom}, entre les véhicules ${i - 1} et ${i}`).toBeLessThanOrEqual(8.1)
+      }
+    }
   })
 })

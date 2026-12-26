@@ -9,7 +9,7 @@ import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import { creerPays } from './decor'
 import { fusionner } from './fusion'
-import { creerLocomotive, creerWagon, liberer, RAYON_ROUE, type Vehicule } from './vehicules'
+import { creerLocomotive, creerWagon, liberer, RAYON_ROUE, reculsDeLaRame, type Vehicule } from './vehicules'
 
 export type Vue = 'ensemble' | 'locomotive'
 
@@ -291,9 +291,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       liberer(v.groupe)
     }
     train = [creerLocomotive(modele), ...Array.from({ length: fiche(modele).voitures }, (_, rang) => creerWagon(modele, rang))]
-    // Bout à bout, avec le jeu d'un attelage : 62 mm puis 54 mm pour une locomotive et ses wagons de bois.
-    reculs = [0]
-    for (let i = 1; i < train.length; i++) reculs.push(reculs[i - 1]! + (train[i - 1]!.arriere ?? (i === 1 ? 30 : 24)) + (i === 1 ? 8 : 6) + (train[i]!.avant ?? 24))
+    reculs = reculsDeLaRame(train)
     for (const v of train) {
       v.groupe.visible = roulable
       monde.add(v.groupe)
