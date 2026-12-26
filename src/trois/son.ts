@@ -1,5 +1,5 @@
 import type { ModeleLoco } from '../domaine/locomotives'
-import { boucler, CARILLON, hertz, intervalleEchappement, SONS, vitesseDeLecture, type IdSon } from '../domaine/sons'
+import { avanceDuRythme, boucler, CARILLON, hertz, intervalleEchappement, prochainCoup, SONS, vitesseDeLecture, type IdSon } from '../domaine/sons'
 
 /** Où en est chaque enregistrement : demandé, prêt à jouer, ou resté introuvable. */
 export type EtatFichier = 'attente' | 'pret' | 'echec'
@@ -204,6 +204,7 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
     gain.gain.value = volume
     source.connect(gain).connect(sortie)
     source.start(quand)
+    return source
   }
 
   const regler = () => {
@@ -317,41 +318,73 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
     source.connect(filtre).connect(gain).connect(sortie)
     source.start(quand, Math.random() * 0.8)
     source.stop(quand + duree + 0.02)
+    return source
   }
 
-  // Le rythme : on prépare les prochains coups un peu à l'avance.
+  // Le rythme : on prépare les prochains coups un peu à l'avance, et d'autant plus que l'appareil
+  // peine. Sur un téléphone lent, la page reste occupée plus longtemps que l'écart entre deux coups.
   let prochainClac = 0
   let prochainTeuf = 0
+  /** Les coups de vapeur déjà préparés : le coup calculé alterne deux hauteurs, « teuf, tchou ». */
+  let teufs = 0
+  let dernierePasse = 0
+  let ecartEntrePasses = 0
+  /** Les coups préparés qui n'ont pas encore sonné : on les retire si le train s'arrête ou change. */
+  let clacsAVenir: { source: AudioBufferSourceNode; quand: number }[] = []
+  let teufsAVenir: { source: AudioBufferSourceNode; quand: number; enregistre: boolean }[] = []
+  const retirer = (coups: { source: AudioBufferSourceNode; quand: number; enregistre?: boolean }[], t: number) => {
+    for (const c of coups) {
+      if (c.quand <= t) continue
+      c.source.stop()
+      if (c.enregistre) echappements--
+    }
+  }
   const battre = () => {
     if (ferme || ctx.state !== 'running') return
     const t = ctx.currentTime
     const v = Math.max(0, Math.min(1.2, vitesse))
-    if (v <= 0.01) {
-      prochainClac = 0
+    // L'écart entre deux passes, tel qu'il vient d'être : il retombe peu à peu quand l'appareil souffle.
+    ecartEntrePasses = Math.max(dernierePasse ? t - dernierePasse : 0, ecartEntrePasses * 0.8)
+    dernierePasse = t
+    const horizon = t + avanceDuRythme(ecartEntrePasses)
+    clacsAVenir = clacsAVenir.filter((c) => c.quand > t)
+    teufsAVenir = teufsAVenir.filter((c) => c.quand > t)
+    if (v <= 0.01 || modele !== 'vapeur') {
+      retirer(teufsAVenir, t)
+      teufsAVenir = []
       prochainTeuf = 0
+    }
+    if (v <= 0.01) {
+      retirer(clacsAVenir, t)
+      clacsAVenir = []
+      prochainClac = 0
       return
     }
-    if (prochainClac < t) prochainClac = t + 0.05
-    while (prochainClac < t + 0.2) {
+    const intervalleClac = 0.55 / (0.25 + v)
+    prochainClac = prochainCoup(prochainClac, t, intervalleClac)
+    while (prochainClac < horizon) {
       // Clac-clac : les deux essieux passent le joint l'un après l'autre.
       const volume = 0.1 + v * 0.16
-      coup(prochainClac, 950, 0.05, volume)
-      coup(prochainClac + 0.045 + 0.06 / (0.4 + v), 760, 0.05, volume * 0.8)
-      prochainClac += 0.55 / (0.25 + v)
+      const second = prochainClac + 0.045 + 0.06 / (0.4 + v)
+      clacsAVenir.push({ source: coup(prochainClac, 950, 0.05, volume), quand: prochainClac })
+      clacsAVenir.push({ source: coup(second, 760, 0.05, volume * 0.8), quand: second })
+      prochainClac += intervalleClac
     }
     if (modele === 'vapeur') {
-      if (prochainTeuf < t) prochainTeuf = t + 0.05
-      let n = 0
       const tchou = tampons.vapeurEchappement
       const intervalle = intervalleEchappement(v) ?? 1
-      while (prochainTeuf < t + 0.2) {
+      prochainTeuf = prochainCoup(prochainTeuf, t, intervalle)
+      while (prochainTeuf < horizon) {
         if (tchou) {
           // Le vrai coup d'échappement, un peu plus sec quand la machine va vite.
-          jouer(tchou, prochainTeuf, VOLUME_ECHAPPEMENT * (0.7 + v * 0.3), 0.9 + v * 0.25)
+          const source = jouer(tchou, prochainTeuf, VOLUME_ECHAPPEMENT * (0.7 + v * 0.3), 0.9 + v * 0.25)
+          teufsAVenir.push({ source, quand: prochainTeuf, enregistre: true })
           echappements++
-        } else coup(prochainTeuf, n % 2 ? 420 : 520, 0.16, 3 + v * 1.5, 1.2)
+        } else {
+          teufsAVenir.push({ source: coup(prochainTeuf, teufs % 2 ? 420 : 520, 0.16, 3 + v * 1.5, 1.2), quand: prochainTeuf, enregistre: false })
+        }
+        teufs++
         prochainTeuf += intervalle
-        n++
       }
     }
   }

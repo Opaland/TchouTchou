@@ -363,6 +363,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **À l'ouverture, l'écran ne se recompose plus** : il se dessinait d'abord avec
+  les lettres de l'appareil, plus larges, puis avec les nôtres dès qu'elles
+  arrivaient. Dans l'atelier, un message passait de trois lignes à deux et les
+  pièces sautaient de 21 points sous le doigt. L'écran attend maintenant ses
+  lettres (trois secondes au plus) avant de se montrer.
 - **« Ma pièce », le bouton « Voir les circuits »** : sur un téléphone, la
   barre où il est collé laissait voir à travers elle le titre « Ajouter un
   meuble » et les boutons de meuble qui défilaient dessous. Elle a maintenant
@@ -458,6 +463,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans « Mes rails », un nombre ne se sépare plus de son mot en bout de ligne
   (« 5 véhicules », « 36 pièces »), et un deux-points ne commence plus une
   ligne.
+- Sur un téléphone lent, la vapeur battait au rythme des images et non à
+  celui du train : les coups d'échappement et les clacs des rails arrivaient
+  en retard, inégaux, et ne se resserraient presque plus quand le train
+  accélérait. Les coups sont maintenant préparés plus à l'avance quand
+  l'appareil peine, et gardent la mesure après un à-coup. Ceux qui étaient
+  préparés sont retirés dès que le train s'arrête ou change de locomotive.
+  Le « teuf » calculé, entendu tant que le vrai son n'est pas arrivé, alterne
+  vraiment ses deux hauteurs.
 
 #### Préparations techniques
 
@@ -544,8 +557,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   ligne les rejouait. Ils sont maintenant répartis sur quatre machines qui
   tournent en même temps, dans la porte comme dans la mise en ligne, et le
   navigateur de test est gardé d'une fois sur l'autre au lieu d'être
-  retéléchargé. Aucun parcours n'est retiré ni raccourci : les 466 sont
-  toujours joués, 116 ou 117 par machine. Un seul contrôle final, « porte », reste
+  retéléchargé. Aucun parcours n'est retiré ni raccourci : tous sont
+  toujours joués, un quart par machine. Un seul contrôle final, « porte », reste
   rouge dès qu'une machine échoue, et le site n'est publié que si les quatre
   sont vertes. Un test relit ces réglages à chaque passage.
 - Ce test laissait passer quinze sabotages des réglages de GitHub, essayés
@@ -575,6 +588,26 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   régional est maintenant gardée sur ordinateur comme sur téléphone.
 - L'écart entre les véhicules d'un train a ses tests : 62 puis 54 mm pour les
   trains d'origine, et jamais deux véhicules qui se chevauchent.
+- Les parcours automatiques prenaient 19 minutes sur GitHub, et la mise en
+  ligne les rejouait. Ils sont maintenant répartis sur quatre machines qui
+  tournent en même temps, dans la porte comme dans la mise en ligne, et le
+  navigateur de test est gardé d'une fois sur l'autre au lieu d'être
+  retéléchargé. Aucun parcours n'est retiré ni raccourci : tous sont
+  toujours joués, un quart par machine. Un seul contrôle final, « porte », reste
+  rouge dès qu'une machine échoue, et le site n'est publié que si les quatre
+  sont vertes. Un test relit ces réglages à chaque passage.
+- Ce test laissait passer quinze sabotages des réglages de GitHub, essayés
+  exprès : parcours filtrés ou sautés, échec toléré, contrôle « porte »
+  toujours vert. Il joue maintenant pour de bon le script du contrôle
+  « porte » dans ses seize cas (vert seulement si tout a réussi ; une machine
+  rouge, annulée ou sautée bloque) et exige les commandes exactes. Les quinze
+  sabotages le font rougir.
+- Ce que coûte chaque fichier de parcours, mesuré ici sur une machine
+  partagée et chargée (les 348 parcours d'alors, 12 min 24 s à deux à la
+  fois, 1 428 s en les mettant bout à bout) : le train en 3D 877 s pour 46 parcours (61 %
+  du temps, 19 s par parcours), le comptage 189 s pour 112 (13 %), l'atelier
+  155 s pour 110 (11 %), les parcours généraux 117 s pour 42 (8 %), la pièce
+  89 s pour 38 (6 %). Les autres parcours durent 1,4 à 2,8 s chacun.
 - Trois vérifications de plus sur « Ma pièce » : un glissé interrompu par le
   téléphone s'arrête là, le meuble qui reçoit le focus au clavier devient le
   meuble choisi, et l'écran est regardé à la largeur d'une tablette (820 px).
@@ -590,6 +623,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   caisse, l'avis de boîte pleine qui part avec son lot, la phrase « Pas d'idée
   nouvelle pour l'instant dans cette pièce », et les circuits montés qui
   reviennent après tous les autres.
+- Le parcours qui vérifie que la vapeur bat plus serré à grande vitesse, et
+  celui du moteur de la diesel, roulent maintenant sur un rond à plat ouvert
+  par son lien : sur « Le huit », la rampe et les virages changent l'allure,
+  et deux mesures n'étaient comparables que par chance. Ils comparent l'écart
+  entendu à celui que la vitesse demande, à 5 % près, sur les seuls coups
+  partis après le changement d'allure. Un nouveau parcours occupe la page un
+  quart de seconde d'affilée, comme un appareil qui peine, et exige que les
+  coups gardent leur écart ; il a été vu échouer avant la correction, comme
+  les tests du calcul de l'avance.
 
 ### Le moteur
 
