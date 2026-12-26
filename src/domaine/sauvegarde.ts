@@ -1,3 +1,4 @@
+import { MAX_PIECES_ATELIER, PALETTE } from './atelier'
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
 import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
@@ -14,9 +15,20 @@ export interface Donnees {
   cotes: Cotes
   favoris: Favori[]
   espace: Espace | null
+  /** Le circuit en cours de construction dans l'atelier. */
+  brouillon: Brouillon | null
+  /** Vrai si l'atelier était ouvert : on y revient après un rechargement. */
+  atelier: boolean
 }
 
-export const DONNEES_DEFAUT: Donnees = { inventaire: {}, cotes: COTES_DEFAUT, favoris: [], espace: null }
+export interface Brouillon {
+  elements: Element[]
+  nom: string
+}
+
+export const NOM_MAX = 40
+
+export const DONNEES_DEFAUT: Donnees = { inventaire: {}, cotes: COTES_DEFAUT, favoris: [], espace: null, brouillon: null, atelier: false }
 
 function objet(v: unknown): Record<string, unknown> | null {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null
@@ -73,6 +85,25 @@ export function inventaireSain(v: unknown): Inventaire | null {
   return objet(v) ? inventaire(v) : null
 }
 
+/** Une pièce de l'atelier : un des huit gestes de la palette, rien d'autre. */
+function geste(v: unknown): Element | null {
+  const o = objet(v)
+  if (!o) return null
+  const connus = PALETTE.filter((g) => g.element.piece === o.piece)
+  if (connus.length === 0) return null
+  // Une droite n'a pas de sens ; une courbe ou une rampe doit en avoir un vrai.
+  if (connus[0]!.element.sens === undefined) return { piece: connus[0]!.element.piece }
+  const trouve = connus.find((g) => g.element.sens === o.sens)
+  return trouve ? { ...trouve.element } : null
+}
+
+function brouillon(v: unknown): Brouillon | null {
+  const o = objet(v)
+  if (!o || !Array.isArray(o.elements)) return null
+  const elements = o.elements.map(geste).filter((e): e is Element => e !== null).slice(0, MAX_PIECES_ATELIER)
+  return { elements, nom: typeof o.nom === 'string' ? o.nom.slice(0, NOM_MAX) : '' }
+}
+
 /** Remet d'aplomb des données lues sur l'appareil : anciennes, incomplètes ou abîmées. */
 export function assainir(brut: unknown): Donnees {
   const o = objet(brut)
@@ -82,5 +113,7 @@ export function assainir(brut: unknown): Donnees {
     cotes: cotesValides(o.cotes) ? o.cotes : COTES_DEFAUT,
     favoris: favoris(o.favoris),
     espace: espace(o.espace),
+    brouillon: brouillon(o.brouillon),
+    atelier: o.atelier === true,
   }
 }

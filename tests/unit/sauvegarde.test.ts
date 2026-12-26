@@ -61,6 +61,47 @@ describe('données enregistrées', () => {
   })
 })
 
+describe('brouillon de l’atelier', () => {
+  it('n’existe pas tant qu’on n’a rien construit', () => {
+    expect(assainir({}).brouillon).toBeNull()
+    expect(assainir({}).atelier).toBe(false)
+    for (const brut of ['x', 3, [], { elements: 'oups' }, null]) expect(assainir({ brouillon: brut }).brouillon).toBeNull()
+  })
+  it('revient tel qu’il a été rangé', () => {
+    const brouillon = { elements: [{ piece: 'droite-longue' }, { piece: 'courbe-grande', sens: -1 }, { piece: 'rampe', sens: 1 }], nom: 'Le circuit de Nora' }
+    const d = assainir({ brouillon, atelier: true })
+    expect(d.brouillon).toEqual(brouillon)
+    expect(d.atelier).toBe(true)
+  })
+  it('écarte une pièce inconnue, un décor ou un sens absurde', () => {
+    const d = assainir({
+      brouillon: {
+        elements: [
+          { piece: 'droite-longue', sens: 7 },
+          { piece: 'fusee', sens: 1 },
+          { piece: 'tunnel' },
+          { piece: 'pilier' },
+          { piece: 'courbe-grande', sens: 3 },
+          { piece: 'courbe-petite' },
+          { piece: 'rampe', sens: '1' },
+          'n’importe quoi',
+          null,
+          { piece: 'courbe-petite', sens: -1 },
+        ],
+        nom: 12,
+      },
+      atelier: 'oui',
+    })
+    expect(d.brouillon).toEqual({ elements: [{ piece: 'droite-longue' }, { piece: 'courbe-petite', sens: -1 }], nom: '' })
+    expect(d.atelier).toBe(false)
+  })
+  it('borne le nombre de pièces et la longueur du nom', () => {
+    const d = assainir({ brouillon: { elements: Array(1000).fill({ piece: 'droite-courte' }), nom: 'x'.repeat(500) } })
+    expect(d.brouillon?.elements).toHaveLength(400)
+    expect(d.brouillon?.nom).toHaveLength(40)
+  })
+})
+
 import { consigne } from '../../src/domaine/montage'
 import { depuisFragment, encoder, versFragment } from '../../src/domaine/partage'
 import { catalogue, indexer } from '../../src/domaine/pieces'
