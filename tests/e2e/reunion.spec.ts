@@ -116,6 +116,30 @@ test('un circuit inventé dans l’atelier se fête comme les autres, et « Mes 
   expect(inventer.y + inventer.height).toBeLessThanOrEqual(pile.y)
 })
 
+test('boîte pleine : l’atelier le dit, et le circuit inventé n’est pas perdu au rechargement', async ({ page }) => {
+  // Deux cents circuits tous différents : un ovale de plus en plus long.
+  const cote = (i: number) => [...Array((i % 20) + 1).fill(L), ...Array(Math.floor(i / 20)).fill({ piece: 'droite-courte' })]
+  const favoris = Array.from({ length: 200 }, (_, i) => ({
+    circuit: { id: `c${i}`, nom: `Circuit ${i}`, elements: [G, G, G, G, ...cote(i), G, G, G, G, ...cote(i)] },
+    ajoute: i,
+  }))
+  await semer(page, { inventaire: COFFRET_50, favoris, atelier: true, brouillon: { elements: Array(8).fill(G), nom: 'Mon rond' } })
+  await page.getByRole('button', { name: 'Garder ce circuit' }).click()
+  const avis = page.locator('.atelier .boite-pleine')
+  await expect(avis).toContainText('La boîte est pleine')
+  await expect(avis).toBeInViewport()
+  // On est toujours dans l'atelier, le circuit toujours là, même après un rechargement.
+  await expect(page.locator('.atelier .etat')).toContainText('La boucle est fermée !')
+  await page.reload()
+  await expect(page.locator('.atelier .etat')).toContainText('La boucle est fermée !')
+  const garde = await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state)
+  expect(garde.favoris).toHaveLength(200)
+  expect(garde.brouillon.elements).toHaveLength(8)
+  expect(garde.brouillon.nom).toBe('Mon rond')
+  // L'avis ne déborde pas du téléphone.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+})
+
 /** Les espaces ordinaires là où le français en veut une insécable, dans tout ce qui est écrit à l'écran. */
 function espacesFautives(page: Page): Promise<string[]> {
   return page.evaluate(() => {

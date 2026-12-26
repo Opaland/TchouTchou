@@ -254,6 +254,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans le guide de montage, le dessin d'une courbe se lit maintenant comme le
   train avance : une courbe à gauche part à gauche.
 - La fiche compte les rails et les piliers séparément, comme le guide.
+- Boîte pleine (200 circuits gardés) : « Garder ce circuit » dans l'atelier
+  rangeait un circuit de plus, qui disparaissait au démarrage suivant.
+  L'atelier le dit maintenant, et le circuit inventé y reste jusqu'à ce qu'une
+  place se libère.
 - « On l’a monté ! », une fois enfoncé, restait pâle comme un bouton éteint
   depuis l'arrivée de l'atelier : il reste plein et vert.
 - Un « ! », un « cm » ou un guillemet ne se retrouvent plus seuls en début ou

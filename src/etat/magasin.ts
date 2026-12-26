@@ -7,7 +7,7 @@ import { COTES_DEFAUT } from '../domaine/pieces'
 import { couperNom, depuisFragment, lettre, nomPropre } from '../domaine/partage'
 import { garder, marquer, oublier, reprendre, retirer as retirerMarque, type Oubli } from '../domaine/montes'
 import { memeSol, type Piece } from '../domaine/piece'
-import { assainir, DONNEES_DEFAUT, inventaireSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
+import { assainir, DONNEES_DEFAUT, FAVORIS_MAX, inventaireSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
 import { retenir, type Proposition } from '../domaine/solveur'
 
 export type Onglet = 'rails' | 'idees' | 'favoris' | 'reglages'
@@ -26,7 +26,7 @@ interface Etat extends Donnees {
   /**
    * Le dernier « On l'a monté ! » (ou son retrait), tant qu'on peut encore l'annuler.
    * Une fois annulé il reste affiché : rien ne doit bouger sous un doigt qui tape deux fois.
-   * « plein » : la boîte est pleine, le circuit n'a pas pu y entrer.
+   * « plein » : la boîte est pleine, le circuit n'a pas pu y entrer. Dans l'atelier, `id` vaut `ATELIER`.
    */
   marquage: { id: string; sens: 'monte' | 'retire' | 'plein'; avant: Favori[]; avantOublies: Oubli[]; annule: boolean } | null
   /** Les circuits qu'on vient de ne plus garder : « Garder » les reprend avec leur histoire, tant qu'on ne change pas d'onglet. */
@@ -64,6 +64,9 @@ interface Etat extends Donnees {
 }
 
 const BROUILLON_VIDE: Brouillon = { elements: [], nom: '' }
+
+/** Le circuit en cours dans l'atelier n'a pas encore d'identifiant : c'est sous ce nom que l'avis de boîte pleine le désigne. */
+export const ATELIER = 'atelier'
 
 const lettres = (elements: Element[]) => elements.map(lettre).join('')
 
@@ -189,17 +192,17 @@ export const useMagasin = create<Etat>()(
         set((s) => {
           // Une copie à laquelle on n'a rien changé n'est pas un circuit en cours : on rend la place à celui d'avant.
           const intact = s.brouillon !== null && s.brouillon.elements.length > 0 && brouillonEnCours(s.brouillon) === null
-          if (!intact) return { atelier: false }
+          if (!intact) return { atelier: false, marquage: null }
           // Celui qu'on a effacé ne revient pas tout seul : il attend toujours « Reprendre mon circuit ».
-          return s.brouillonAvant?.efface ? { atelier: false, brouillon: null } : { atelier: false, brouillon: s.brouillonAvant, brouillonAvant: null }
+          return s.brouillonAvant?.efface ? { atelier: false, brouillon: null, marquage: null } : { atelier: false, brouillon: s.brouillonAvant, brouillonAvant: null, marquage: null }
         }),
       poser: (pieces) =>
         set((s) => {
           const b = s.brouillon ?? BROUILLON_VIDE
-          return { brouillon: { ...b, elements: [...b.elements, ...pieces.map((e) => ({ ...e }))] } }
+          return { brouillon: { ...b, elements: [...b.elements, ...pieces.map((e) => ({ ...e }))] }, marquage: null }
         }),
       retirer: (combien = 1) =>
-        set((s) => (s.brouillon ? { brouillon: { ...s.brouillon, elements: s.brouillon.elements.slice(0, Math.max(0, s.brouillon.elements.length - Math.max(1, combien))) } } : {})),
+        set((s) => (s.brouillon ? { brouillon: { ...s.brouillon, elements: s.brouillon.elements.slice(0, Math.max(0, s.brouillon.elements.length - Math.max(1, combien))) }, marquage: null } : {})),
       effacerBrouillon: () =>
         set((s) => (s.brouillon && s.brouillon.elements.length > 0 ? { brouillon: BROUILLON_VIDE, brouillonAvant: { ...s.brouillon, efface: true } } : {})),
       // Un échange : ce qu'on quitte prend la place de ce qu'on reprend, rien n'est perdu.
@@ -210,7 +213,7 @@ export const useMagasin = create<Etat>()(
           delete repris.efface
           return { brouillon: repris, brouillonAvant: s.brouillon && s.brouillon.elements.length > 0 ? { ...s.brouillon, efface: true } : null }
         }),
-      nommerBrouillon: (nom) => set((s) => ({ brouillon: { ...(s.brouillon ?? BROUILLON_VIDE), nom: couperNom(nom, NOM_MAX) } })),
+      nommerBrouillon: (nom) => set((s) => ({ brouillon: { ...(s.brouillon ?? BROUILLON_VIDE), nom: couperNom(nom, NOM_MAX) }, marquage: null })),
       garderBrouillon: () =>
         set((s) => {
           if (!s.brouillon || s.brouillon.elements.length === 0) return {}
@@ -219,6 +222,8 @@ export const useMagasin = create<Etat>()(
           const code = lettres(s.brouillon.elements)
           // Le même circuit sous le même nom est déjà gardé : on le rouvre, sans en faire un second.
           const deja = s.favoris.find((f) => f.circuit.nom === nom && lettres(f.circuit.elements) === code)
+          // Boîte pleine : un circuit de plus ne serait pas relu au prochain démarrage. On le dit, et il reste dans l'atelier.
+          if (!deja && s.favoris.length >= FAVORIS_MAX) return { marquage: { id: ATELIER, sens: 'plein', avant: s.favoris, avantOublies: s.oublies, annule: false } }
           const circuit: Circuit = deja?.circuit ?? { id: `atelier-${maintenant.toString(36)}`, nom, elements: s.brouillon.elements }
           oublierFragment()
           return {
