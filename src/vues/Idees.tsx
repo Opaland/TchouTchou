@@ -4,6 +4,7 @@ import { proposer, type OptionsSolveur, type Proposition } from '../domaine/solv
 import type { Espace } from '../domaine/validation'
 import { useMagasin } from '../etat/magasin'
 import type { Demande } from '../solveur.worker'
+import { BoutonInventer } from './BoutonInventer'
 import { Plan2D } from './Plan2D'
 
 export const DIFFICULTES = { 1: 'Facile', 2: 'Moyen', 3: 'Pour les grands' } as const
@@ -92,9 +93,12 @@ export function Idees() {
       <section className="page">
         <h1>Idées de circuits</h1>
         <p className="avis">La caisse est vide. Ajoutez vos rails pour recevoir des idées.</p>
-        <button type="button" className="bouton principal" onClick={() => aller('rails')}>
-          Remplir la caisse
-        </button>
+        <div className="actions">
+          <button type="button" className="bouton principal" onClick={() => aller('rails')}>
+            Remplir la caisse
+          </button>
+          <BoutonInventer />
+        </div>
       </section>
     )
   }
@@ -103,6 +107,10 @@ export function Idees() {
     <section className="page">
       <h1>Idées de circuits</h1>
       <p className="chapo">Tous ces circuits se ferment avec les {rails} rails de votre caisse.</p>
+      {/* En tête : on n'a pas à défiler toutes les idées pour inventer le sien. */}
+      <div className="actions entree-atelier">
+        <BoutonInventer />
+      </div>
 
       <EspaceLibre espace={espace} definir={definirEspace} />
 
