@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { proposer, type OptionsSolveur, type Proposition } from '../domaine/solveur'
+import type { Espace } from '../domaine/validation'
 import { useMagasin } from '../etat/magasin'
 import type { Demande } from '../solveur.worker'
 import { Plan2D } from './Plan2D'
@@ -9,6 +10,51 @@ export const DIFFICULTES = { 1: 'Facile', 2: 'Moyen', 3: 'Pour les grands' } as 
 
 export function cm(mm: number): string {
   return `${Math.round(mm / 10)} cm`
+}
+
+const CM_MIN = 30
+const CM_MAX = 2000
+
+/**
+ * Place libre au sol. On garde le texte tel qu'il est tapé : un chiffre isolé
+ * (« 2 » avant « 200 ») n'est pas encore une mesure, il ne doit pas être effacé.
+ */
+function EspaceLibre({ espace, definir }: { espace: Espace | null; definir: (e: Espace | null) => void }) {
+  const [texte, setTexte] = useState({
+    largeur: espace ? String(Math.round(espace.largeur / 10)) : '',
+    profondeur: espace ? String(Math.round(espace.profondeur / 10)) : '',
+  })
+  const lire = (t: string) => {
+    const v = Number(t.replace(',', '.'))
+    return t.trim() !== '' && Number.isFinite(v) && v >= CM_MIN && v <= CM_MAX ? v * 10 : null
+  }
+  const changer = (cle: 'largeur' | 'profondeur', valeur: string) => {
+    const suite = { ...texte, [cle]: valeur }
+    setTexte(suite)
+    const largeur = lire(suite.largeur)
+    const profondeur = lire(suite.profondeur)
+    if (suite.largeur.trim() === '' && suite.profondeur.trim() === '') definir(null)
+    else if (largeur !== null && profondeur !== null) definir({ largeur, profondeur })
+  }
+  const vide = texte.largeur.trim() === '' && texte.profondeur.trim() === ''
+  const incomplet = !vide && (lire(texte.largeur) === null || lire(texte.profondeur) === null)
+  return (
+    <fieldset className="espace">
+      <legend>Place libre au sol</legend>
+      {(['largeur', 'profondeur'] as const).map((cle) => (
+        <label key={cle}>
+          {cle === 'largeur' ? 'Largeur' : 'Longueur'}
+          <input type="text" inputMode="decimal" placeholder="sans limite" value={texte[cle]} onChange={(e) => changer(cle, e.target.value)} />
+          <span>cm</span>
+        </label>
+      ))}
+      {incomplet && (
+        <p className="note" role="status">
+          Indiquez les deux mesures, entre {CM_MIN} cm et {CM_MAX / 100} m. En attendant, les circuits ne sont pas limités.
+        </p>
+      )}
+    </fieldset>
+  )
 }
 
 export function Idees() {
@@ -41,27 +87,6 @@ export function Idees() {
   }, [propositions, rails, graine, chercher])
   useEffect(() => () => ouvrier.current?.terminate(), [])
 
-  const champ = (cle: 'largeur' | 'profondeur', nom: string) => (
-    <label>
-      {nom}
-      <input
-        type="number"
-        inputMode="numeric"
-        min={30}
-        max={2000}
-        placeholder="sans limite"
-        value={espace ? Math.round(espace[cle] / 10) : ''}
-        onChange={(e) => {
-          const v = Number(e.target.value) * 10
-          if (!e.target.value) return definirEspace(null)
-          if (!Number.isFinite(v) || v < 300) return
-          definirEspace({ largeur: espace?.largeur ?? v, profondeur: espace?.profondeur ?? v, [cle]: Math.min(v, 20000) })
-        }}
-      />
-      <span>cm</span>
-    </label>
-  )
-
   if (rails === 0) {
     return (
       <section className="page">
@@ -79,11 +104,7 @@ export function Idees() {
       <h1>Idées de circuits</h1>
       <p className="chapo">Tous ces circuits se ferment avec les {rails} rails de votre caisse.</p>
 
-      <fieldset className="espace">
-        <legend>Place libre au sol</legend>
-        {champ('largeur', 'Largeur')}
-        {champ('profondeur', 'Longueur')}
-      </fieldset>
+      <EspaceLibre espace={espace} definir={definirEspace} />
 
       {propositions === null ? (
         <p className="avis" role="status">On essaie des centaines de circuits…</p>

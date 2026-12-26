@@ -194,3 +194,20 @@ test('sans caméra compatible, le bouton « Voir dans ma pièce » ne s’affich
   await expect(page.getByRole('button', { name: 'Voir dans ma pièce' })).toHaveCount(0)
   await expect(page.getByText('Sur un téléphone, vous pourrez aussi')).toBeVisible()
 })
+
+test('la place libre se tape chiffre par chiffre et limite les circuits', async ({ page }) => {
+  await remplir(page)
+  await expect(page.locator('.idee').nth(2)).toBeVisible()
+  await page.getByLabel('Largeur').pressSequentially('70')
+  await expect(page.getByLabel('Largeur')).toHaveValue('70')
+  await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+  await page.getByLabel('Longueur').pressSequentially('70')
+  await expect(page.getByText('Indiquez les deux mesures')).toHaveCount(0)
+  await expect(page.locator('.idee').first()).toBeVisible()
+  for (const texte of await page.locator('.idee .resume p:not(.niveau)').allTextContents()) {
+    const [l, p] = [...texte.matchAll(/(\d+) cm/g)].map((m) => Number(m[1]))
+    expect(Math.max(l!, p!)).toBeLessThanOrEqual(70)
+  }
+  await page.getByLabel('Largeur').fill('20')
+  await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+})
