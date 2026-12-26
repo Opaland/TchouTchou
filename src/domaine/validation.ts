@@ -1,4 +1,4 @@
-import { compter, echantillonner, emprise, piliersRequis, tracer, type Catalogue, type Circuit, type Point } from './circuit'
+import { compter, echantillonner, emprise, tracer, type Catalogue, type Circuit, type Point } from './circuit'
 import { placer, type Piece } from './piece'
 import type { Inventaire } from './pieces'
 
@@ -71,19 +71,80 @@ export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = fa
 /** Demi-largeur d'un pilier, plus un doigt de jeu. */
 const DEMI_PILIER = 20
 
-/** Le premier pilier du pont qui tomberait sur une voie passant en dessous ; `null` s'il n'y en a pas. */
-export function pilierGene(c: Circuit, cat: Catalogue, largeur: number): { x: number; y: number } | null {
-  const piliers = tracer(c, cat).poses.filter((p) => p.z > 1)
-  if (piliers.length === 0) return null
+/** Largeur de voie des rails en bois : la même chez tous les fabricants. */
+const LARGEUR_VOIE = 40
+
+/** Écart toléré entre l'axe de la voie du dessous et le milieu du tunnel qui l'enjambe. */
+const JEU_TUNNEL = 12
+
+/** Identifiant du tunnel qui porte le pont : la voie du dessous passe dedans. */
+export const PILIER_TUNNEL = 'tunnel'
+
+export interface Support {
+  x: number
+  y: number
+  z: number
+  /** Cap de la voie portée. */
+  cap: number
+  /**
+   * `pilier` : rien ne passe dessous. `tunnel` : une voie passe dessous, bien
+   * au milieu et en travers, seul un tunnel l'enjambe. `gene` : une voie passe
+   * dessous de biais ou sur le bord, aucun appui ne tient là.
+   */
+  genre: 'pilier' | 'tunnel' | 'gene'
+  /** Cap de la voie enjambée, pour un tunnel. */
+  capDessous?: number
+}
+
+/** Les appuis du pont : un sous chaque jonction en hauteur. */
+export function supports(c: Circuit, cat: Catalogue, largeur: number): Support[] {
+  const hauts = tracer(c, cat).poses.filter((p) => p.z > 1)
+  if (hauts.length === 0) return []
   const pts = echantillonner(c, cat, largeur * 0.3)
   const seuil = (largeur / 2 + DEMI_PILIER) ** 2
-  const gene = piliers.find((p) => pts.some((q) => q.z < p.z - GARDE_HAUTEUR && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < seuil))
+  return hauts.map((p) => {
+    const base = { x: p.x, y: p.y, z: p.z, cap: p.cap }
+    const dessous = pts.filter((q) => q.z < p.z - GARDE_HAUTEUR && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < seuil)
+    if (dessous.length === 0) return { ...base, genre: 'pilier' as const }
+    const proche = dessous.reduce((m, q) => ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 < (m.x - p.x) ** 2 + (m.y - p.y) ** 2 ? q : m))
+    const auMilieu = Math.hypot(proche.x - p.x, proche.y - p.y) <= JEU_TUNNEL
+    const auSol = dessous.every((q) => q.z < 1)
+    // Une seule voie, à peu près droite sous le tunnel, et qui croise franchement celle du dessus.
+    const travers = (a: number, b: number) => Math.abs(Math.sin(((a - b) * Math.PI) / 180))
+    const uneSeule = dessous.every((q) => travers(q.cap, proche.cap) < 0.5)
+    const croise = travers(proche.cap, p.cap) > 0.7
+    if (auMilieu && auSol && uneSeule && croise) return { ...base, genre: 'tunnel' as const, capDessous: proche.cap }
+    return { ...base, genre: 'gene' as const }
+  })
+}
+
+/** Le premier appui du pont qui tomberait sur une voie sans pouvoir l'enjamber ; `null` s'il n'y en a pas. */
+export function pilierGene(c: Circuit, cat: Catalogue, largeur: number): { x: number; y: number } | null {
+  const gene = supports(c, cat, largeur).find((s) => s.genre === 'gene')
   return gene ? { x: gene.x, y: gene.y } : null
 }
 
 /** Vrai si un pilier du pont tomberait sur une voie qui passe en dessous. */
 export function pilierSurVoie(c: Circuit, cat: Catalogue, largeur: number): boolean {
   return pilierGene(c, cat, largeur) !== null
+}
+
+/**
+ * Ce que le pont demande : des tunnels là où une voie passe dessous, des
+ * piliers ailleurs. Un tunnel en trop tient lieu de pilier.
+ */
+export function appuisRequis(c: Circuit, cat: Catalogue, inv: Inventaire, largeur = LARGEUR_VOIE): Inventaire {
+  const tous = supports(c, cat, largeur)
+  const tunnels = tous.filter((s) => s.genre === 'tunnel').length
+  const autres = tous.length - tunnels
+  const tunnelsEnTrop = Math.max(0, (inv[PILIER_TUNNEL] ?? 0) - tunnels)
+  const piliersLibres = inv['pilier'] ?? 0
+  // Les piliers d'abord, puis les tunnels restés libres.
+  const parTunnel = Math.min(tunnelsEnTrop, Math.max(0, autres - piliersLibres))
+  const besoin: Inventaire = {}
+  if (tunnels + parTunnel > 0) besoin[PILIER_TUNNEL] = tunnels + parTunnel
+  if (autres - parTunnel > 0) besoin['pilier'] = autres - parTunnel
+  return besoin
 }
 
 function hauteursCorrectes(c: Circuit, cat: Catalogue): boolean {
@@ -100,9 +161,7 @@ function hauteursCorrectes(c: Circuit, cat: Catalogue): boolean {
 }
 
 export function manquantes(c: Circuit, cat: Catalogue, inv: Inventaire): Inventaire {
-  const besoin = compter(c)
-  const piliers = piliersRequis(c, cat)
-  if (piliers > 0) besoin['pilier'] = piliers
+  const besoin = { ...compter(c), ...appuisRequis(c, cat, inv) }
   const manque: Inventaire = {}
   for (const [id, q] of Object.entries(besoin)) {
     const dispo = inv[id] ?? 0
@@ -112,8 +171,7 @@ export function manquantes(c: Circuit, cat: Catalogue, inv: Inventaire): Inventa
 }
 
 export function restantes(c: Circuit, cat: Catalogue, inv: Inventaire): Inventaire {
-  const besoin = compter(c)
-  besoin['pilier'] = piliersRequis(c, cat)
+  const besoin = { ...compter(c), ...appuisRequis(c, cat, inv) }
   const reste: Inventaire = {}
   for (const [id, q] of Object.entries(inv)) {
     const r = q - (besoin[id] ?? 0)
@@ -130,7 +188,7 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
   const manque = manquantes(c, cat, inv)
   for (const [id, q] of Object.entries(manque)) {
     const nom = cat.get(id)?.nom ?? id
-    problemes.push({ code: id === 'pilier' ? 'piliers' : 'manque', detail: `Il manque ${q} × ${nom}.` })
+    problemes.push({ code: id === 'pilier' || id === PILIER_TUNNEL ? 'piliers' : 'manque', detail: `Il manque ${q} × ${nom}.` })
   }
   if (!hauteursCorrectes(c, cat)) {
     problemes.push({ code: 'hauteur', detail: 'Une pièce est posée à une hauteur impossible.' })

@@ -418,6 +418,29 @@ function chaine(ctx: Contexte, boucles: number, cote: Element[], riche: boolean,
   return morceaux.flatMap((m) => m ?? [])
 }
 
+/**
+ * Le huit des boîtes Ikea : deux boucles de trois quarts de tour, et deux
+ * diagonales qui se croisent au milieu. L'une monte et redescend, posée sur le
+ * tunnel ; l'autre passe dedans. `bras` allonge chaque boucle.
+ */
+function huitCroise(ctx: Contexte, brasA: Element[], brasB: Element[], riche: boolean): Element[] | null {
+  if (qte(ctx, 'tunnel') < 1) return null
+  const [a, b] = [longueur(ctx, brasA), longueur(ctx, brasB)]
+  const stock = { G: qte(ctx, 'courbe-grande'), g: qte(ctx, 'courbe-petite') }
+  const boucle = (sens: 1 | -1, bras: Element[]) => {
+    const [x, y, z] = [arc(2, sens, stock, riche), arc(8, sens, stock, riche), arc(2, sens, stock, riche)]
+    return x && y && z ? [...x, ...bras, ...y, ...bras, ...z] : null
+  }
+  const dessous = droitesPour(ctx, 2 * ctx.r + a + b)
+  // Le sommet du pont tombe au croisement, sur le tunnel : une jonction juste là.
+  const monte = droitesPour(ctx, ctx.r + a - ctx.rampe)
+  const descend = droitesPour(ctx, ctx.r + b - ctx.rampe)
+  const gauche = boucle(1, brasA)
+  const droite = boucle(-1, brasB)
+  if (!dessous || !monte || !descend || !gauche || !droite) return null
+  return [...dessous, ...gauche, MONTE, ...monte, ...descend, DESCEND, ...droite]
+}
+
 /** Un rectangle dont un coin fait une boucle : la voie repasse sur elle-même par un pont. */
 function boucle(ctx: Contexte, avant: Element[], apres: Element[], hauteur: Element[], riche: boolean): Element[] | null {
   const stock = { G: qte(ctx, 'courbe-grande'), g: qte(ctx, 'courbe-petite') }
@@ -598,6 +621,12 @@ export function engendrer(ctx: Contexte, alea: Alea, essais: number, maxRails: n
     for (const cote of [[C], [C, C], [L, C], [L, L], [C, C, C, C], [L, L, C]]) {
       for (let boucles = 2; boucles <= Math.min(7, 1 + Math.floor(rampes / 2)); boucles++) {
         ajouter(['huit', 'huit', 'doublehuit', 'triplehuit', 'chenille'][Math.min(boucles - 1, 4)]!, chaine(ctx, boucles, cote, alea() < 0.3, alea))
+      }
+    }
+    for (const brasA of [[], [C], [L], [C, C], [L, L]]) {
+      for (const brasB of [[], [C], [L], [C, C], [L, L]]) {
+        if (longueur(ctx, brasB) > longueur(ctx, brasA)) continue
+        for (const riche of [false, true]) ajouter('huit', huitCroise(ctx, brasA, brasB, riche))
       }
     }
     for (let i = 0; i < 12; i++) ajouter('boucle', boucle(ctx, droites(3 + i), droites(i % 4), droites(1 + (i % 9)), alea() < 0.3))
