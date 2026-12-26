@@ -269,6 +269,16 @@ describe('la caisse', () => {
     expect(m().materiel).toEqual({ locomotive: 2, wagon: 0, voiture: 0 })
   })
 
+  it('remplacer la caisse par un comptage photo juste après un coffret, puis annuler : les trains du coffret restent', () => {
+    m().ajouter({ rampe: 2 }, { locomotive: 1, wagon: 2 })
+    m().remplacerInventaire({ tunnel: 1 })
+    expect(m().materielAvant).toEqual({ locomotive: 1, wagon: 2, voiture: 0 })
+    m().annuler()
+    // L'annulation défait le remplacement, pas le coffret d'avant.
+    expect(m().inventaire).toEqual({ arbre: 5, gare: 2, rampe: 2 })
+    expect(m().materiel).toEqual({ locomotive: 1, wagon: 2, voiture: 0 })
+  })
+
   it('vider la caisse range aussi les trains, et l’annulation les rend, même après un rechargement', async () => {
     m().reglerMateriel('locomotive', 1)
     m().reglerMateriel('wagon', 4)
