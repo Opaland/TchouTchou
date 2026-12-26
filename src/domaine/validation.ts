@@ -110,7 +110,7 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
   }
   const { ecart } = tracer(c, cat)
   if (ecart.distance > opt.tol.distance || ecart.angle > opt.tol.angle || ecart.hauteur > 1) {
-    problemes.push({ code: 'ouvert', detail: `Le circuit ne se referme pas (écart de ${Math.round(ecart.distance)} mm).` })
+    problemes.push({ code: 'ouvert', detail: `Le circuit ne se referme pas (il reste un trou de ${Math.round(ecart.distance / 10)} cm).` })
   }
   if (opt.espace) {
     const e = emprise(c, cat, opt.largeur)

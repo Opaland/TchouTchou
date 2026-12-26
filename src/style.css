@@ -203,3 +203,5 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   .tapis { height: 14cm; break-inside: avoid; }
   .tapis, .picto, .pastille { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+.lien-abime { margin: 1rem; }

@@ -9,9 +9,9 @@ export function Picto({ id, sens }: { id: string; sens?: 1 | -1 }) {
       case 'droite-courte':
         return (<><path d="M16 24H48" {...bord} /><path d="M17 24H47" {...bois} /></>)
       case 'courbe-grande':
-        return (<><path d="M8 40A44 44 0 0 1 52 8" {...bord} /><path d="M9 39A43 43 0 0 1 51 9" {...bois} /></>)
+        return (<><path d="M54 45A44 44 0 0 0 41 13" {...bord} /><path d="M54 44A44 44 0 0 0 41.5 14" {...bois} /></>)
       case 'courbe-petite':
-        return (<><path d="M14 38A60 60 0 0 1 44 14" {...bord} /><path d="M15 37A59 59 0 0 1 43 15" {...bois} /></>)
+        return (<><path d="M40 45A60 60 0 0 0 35.4 21" {...bord} /><path d="M40 44A60 60 0 0 0 35.6 22" {...bois} /></>)
       case 'rampe':
         return (<><path d="M4 40C26 40 38 14 60 14" {...bord} stroke="#b0610c" /><path d="M5 40C26 40 38 14 59 14" {...bois} stroke="#f39a2b" /></>)
       case 'pilier':
@@ -28,7 +28,8 @@ export function Picto({ id, sens }: { id: string; sens?: 1 | -1 }) {
   }
   return (
     <svg className="picto" viewBox="0 0 64 48" aria-hidden="true">
-      {/* Une courbe à droite ou une rampe qui descend : le même dessin, retourné. */}
+      {/* Les courbes se lisent du bas vers le haut, comme le train avance : la gauche part à gauche.
+          Une courbe à droite ou une rampe qui descend : le même dessin, retourné. */}
       <g transform={sens === -1 ? 'translate(64 0) scale(-1 1)' : undefined}>{dessin()}</g>
     </svg>
   )

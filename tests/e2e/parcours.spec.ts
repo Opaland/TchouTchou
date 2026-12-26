@@ -150,6 +150,7 @@ test('un lien partagé rouvre le même circuit sur un appareil vierge', async ({
 test('un lien abîmé ouvre simplement l’application', async ({ page }) => {
   await page.goto('/#circuit=<script>alert(1)</script>')
   await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
+  await expect(page.getByRole('alert')).toContainText('Ce lien de circuit est abîmé')
 })
 
 test('le mode casque affiche deux images et se quitte', async ({ page }) => {
@@ -279,6 +280,7 @@ test('un lien au nom piégé ou au circuit bancal ne casse rien et dit ce qui cl
   await page.evaluate(() => { window.location.hash = '#circuit=GGGGGGGGGGGGGGGG&nom=Double' })
   await expect(page.getByRole('heading', { name: 'Double' })).toBeVisible()
   await expect(page.getByText('Deux voies se chevauchent')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toHaveCount(0)
   await page.evaluate(() => { window.location.hash = '#circuit=MGGGGLGGGG&nom=Pente' })
   await expect(page.getByRole('heading', { name: 'Pente' })).toBeVisible()
   await expect(page.getByText('hauteur impossible')).toBeVisible()

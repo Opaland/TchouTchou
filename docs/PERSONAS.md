@@ -75,6 +75,15 @@ remplacent pas une séance avec de vrais enfants.
 - Réussite : ouvrir le lien, comprendre quelles pièces sortir, monter le
   circuit avec les enfants sans avoir saisi d'inventaire.
 
+## Lina, 5 ans, la rêveuse
+
+- Ne monte rien et ne lit pas : elle regarde le train rouler et se raconte une
+  histoire. Tablette tenue à deux mains, souvent en paysage.
+- Choisit sa locomotive à la couleur, veut entendre le train et klaxonner.
+- Réussite : en trente secondes de vue « Dans la locomotive », croiser au
+  moins cinq choses différentes à nommer (une gare, une vache, un moulin…),
+  changer de locomotive et passer du jour à la nuit sans aide.
+
 ## Ce que chacun ne pardonne pas
 
 | Persona | Ne pardonne pas |
@@ -87,4 +96,5 @@ remplacent pas une séance avec de vrais enfants.
 | Sacha | une consigne de plus de dix mots |
 | Nora | ne pas pouvoir aller plus loin que ce qu'on lui propose |
 | Hugo | une information donnée par la couleur seule |
+| Lina | un paysage vide, un train muet |
 | Élodie | un message « il manque des pièces » alors qu'elle n'a rien saisi |
