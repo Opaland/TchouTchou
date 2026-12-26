@@ -90,30 +90,40 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   (« Pas de virage en haut du pont », « Il n'y en a plus dans la caisse »).
 - L'atelier dit où on en est avec des mots simples : « Encore 23 cm pour
   fermer la boucle », « La boucle est fermée ! », « Deux voies se touchent
-  ici » ou « Un pilier tombe sur la voie du dessous », avec un rond rouge à
+  ici » ou « Un pilier gêne la voie du dessous », avec un rond rouge à
   l'endroit du problème. Quand la boucle se ferme, un petit train passe.
+  Chaque message tient en deux lignes : les pièces ne bougent pas sous le
+  doigt quand il change.
 - **Finir tout seul** : l'application termine la boucle avec les pièces qui
   restent dans la caisse. Pendant qu'elle cherche, l'écran reste vivant. Si
   elle n'y arrive pas, elle n'ajoute rien et dit pourquoi quand elle le sait
-  (« il ne reste pas assez de courbes dans la caisse »). Ce qu'elle a ajouté
-  se retire d'un seul geste.
+  (« Il manque des courbes dans la caisse »). Ce qu'elle a ajouté se retire
+  d'un seul geste. Si on quitte l'atelier pendant qu'elle cherche, elle
+  s'arrête et n'ajoute rien après coup.
 - **Modifier ce circuit**, sur la fiche de chaque circuit : il s'ouvre dans
   l'atelier, qui dit par où commencer ; on retire des pièces par le bout, on
   en pose d'autres, et on garde le résultat sous un nouveau nom. Le circuit
   de départ n'est pas touché. Si un autre circuit était en cours dans
-  l'atelier, l'application demande avant de le remplacer.
+  l'atelier, l'application demande avant de le remplacer, et prévient quand
+  un circuit déjà mis de côté serait oublié.
 - **Inventer un circuit**, en tête de « Idées » et de « Mes circuits ». Une
   boucle fermée reçoit un nom et rejoint « Mes circuits » : on la voit ensuite
   en relief, depuis la locomotive, on la monte pièce par pièce et on l'envoie
   comme les autres.
 - Le circuit en cours de construction reste sur l'appareil : on le retrouve
   après avoir fermé la page. « Tout effacer » se rattrape avec « Reprendre mon
-  circuit », juste à côté, même après avoir posé d'autres pièces ou fermé la
-  page.
+  circuit », juste à côté, même après avoir posé d'autres pièces, fermé la
+  page, ou ouvert un circuit par « Modifier ce circuit ».
 - Sans caisse remplie, l'atelier laisse poser toutes les pièces et le dit.
 - L'atelier s'utilise au clavier et avec un écran très grossi : le plan, le
-  message et les pièces restent visibles ensemble. Imprimée depuis l'atelier,
-  la page ne montre que le plan.
+  message et les pièces restent visibles ensemble, et le message collé en
+  haut ne recouvre ni la pièce où l'on est ni le nom qu'on tape. Imprimée
+  depuis l'atelier, la page ne montre que le plan.
+- Sur un petit téléphone (à partir de 360 sur 640), le plan rapetisse pour
+  que les pièces, « Retirer », « Finir tout seul », « Tout effacer » et
+  « Reprendre mon circuit » tiennent à l'écran sans défiler.
+- Avec un texte agrandi à 200 %, les pièces passent sur deux colonnes et les
+  outils l'un sous l'autre : rien ne sort de l'écran ni de son bouton.
 
 #### Préparations
 
@@ -164,6 +174,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   petits sont notés pour plus tard.
 - Les parcours de l'atelier sont joués sur téléphone et sur ordinateur, et
   ses tests ont été vérifiés comme les autres, en abîmant le code exprès.
+  S'y ajoutent des parcours sur petits téléphones, en fenêtre basse au
+  clavier et avec un texte agrandi à 200 %.
 
 ### Le moteur
 
@@ -181,7 +193,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   vingt-quatre débuts variés avec une grande caisse, il en referme vingt-deux.
   Il renonce plus souvent avec un petit coffret ou sur une voie très
   tortueuse ; il sait alors dire si ce sont les courbes ou les pièces qui
-  manquent.
+  manquent. Il referme aussi un circuit en huit qui passe sur un pont, même
+  quand il ne reste aucune droite dans la caisse, et ne lui reproche plus de
+  manquer de courbes.
 
 #### Préparations
 
@@ -215,6 +229,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   la même adresse : seul un nom de domaine propre à TchouTchou l'isolerait.
 - Le bouton « retour » du navigateur ne revient pas d'une étape du comptage à
   la précédente.
+- Sur un très petit téléphone (320 sur 568), « Tout effacer » et « Reprendre
+  mon circuit » sont encore sous le bas de l'écran : il faut faire défiler.
 
 ## 0.1.0 — 26 décembre 2026
 

@@ -28,7 +28,8 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   qui reste dans la caisse et respecte les hauteurs ; « Finir tout seul »
   referme la boucle avec les pièces restantes, et dit pourquoi quand il n'y
   arrive pas. Le circuit en cours reste sur l'appareil ; « Tout effacer » se
-  rattrape. On ne retouche que par le bout de la voie : pas encore
+  rattrape, même après avoir ouvert un autre circuit par « Modifier ». On ne
+  retouche que par le bout de la voie : pas encore
   d'insertion au milieu d'un circuit, et « Modifier » crée toujours un
   nouveau circuit.
 - **Envoyer ce circuit** sur un autre appareil par lien ou QR code.
@@ -57,7 +58,11 @@ avec une grande caisse (`tests/unit/atelier.test.ts`) : vingt-deux refermés,
 deux abandons annoncés comme tels. Avec un petit coffret, il renonce bien plus
 souvent. Il calcule à l'écart, sans figer l'écran ; sa durée sur un vrai
 téléphone n'a pas été mesurée. L'atelier n'a pas encore été essayé par de
-vrais enfants ni sur un vrai téléphone.
+vrais enfants ni sur un vrai téléphone. Dans le navigateur de test, ses
+pièces et ses outils tiennent à l'écran sans défiler à partir de 360 sur
+640 ; à 320 sur 568, « Tout effacer » reste sous le bas de l'écran. Le texte
+agrandi à 200 % a été simulé en doublant la taille de la police, pas avec le
+réglage d'un vrai téléphone.
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
 `docs/LOTS.md` (187 lots).
