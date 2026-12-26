@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest'
+import { avancer, compter, emprise, ORIGINE, piliersRequis, tracer, type Circuit, type Element } from '../../src/domaine/circuit'
+import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets } from '../../src/domaine/pieces'
+import { proposer, signature } from '../../src/domaine/solveur'
+import { TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
+
+const cat = indexer(catalogue(COTES_DEFAUT))
+const opt = { tol: TOLERANCE_DEFAUT, largeur: 40 }
+const G: Element = { piece: 'courbe-grande', sens: 1 }
+const D: Element = { piece: 'courbe-grande', sens: -1 }
+const L: Element = { piece: 'droite-longue' }
+const C: Element = { piece: 'droite-courte' }
+const M: Element = { piece: 'rampe', sens: 1 }
+const N: Element = { piece: 'rampe', sens: -1 }
+const circuit = (elements: Element[]): Circuit => ({ id: 't', nom: 't', elements })
+
+const cercle = circuit(Array<Element>(8).fill(G))
+const ovale = circuit([G, G, G, G, L, L, G, G, G, G, L, L])
+// Deux boucles reliées par deux droites qui se croisent au centre.
+const boucle = (c: Element) => [c, c, C, c, c, C, c, c]
+const huitPlat = circuit([L, L, L, ...boucle(D), L, L, L, ...boucle(G)])
+const huitPont = circuit([M, L, N, ...boucle(D), L, L, L, ...boucle(G)])
+const stock = { 'courbe-grande': 16, 'droite-longue': 10, 'droite-courte': 10, rampe: 2, pilier: 2 }
+
+describe('catalogue', () => {
+  it('contient les pièces Ikea et la clochette Brio', () => {
+    for (const id of ['droite-longue', 'droite-courte', 'courbe-grande', 'courbe-petite', 'rampe', 'pilier', 'clochette-brio']) {
+      expect(cat.has(id), id).toBe(true)
+    }
+    expect(cat.get('clochette-brio')?.marque).toBe('brio')
+  })
+  it('additionne les coffrets', () => {
+    const un = inventaireDepuisCoffrets({ 'lillabo-50': 1 })
+    const deux = inventaireDepuisCoffrets({ 'lillabo-50': 2 })
+    expect(deux['courbe-grande']).toBe(2 * (un['courbe-grande'] ?? 0))
+    expect(inventaireDepuisCoffrets({ 'lillabo-50': -3 })).toEqual({})
+  })
+})
+
+describe('tracé', () => {
+  it('avance tout droit de la longueur de la pièce', () => {
+    expect(avancer(ORIGINE, L, cat)).toMatchObject({ x: 216, y: 0, cap: 0 })
+  })
+  it('referme un cercle de 8 courbes', () => {
+    const { ecart } = tracer(cercle, cat)
+    expect(ecart.distance).toBeLessThan(0.01)
+    expect(ecart.angle).toBeLessThan(0.01)
+  })
+  it('referme un ovale et mesure son emprise', () => {
+    expect(tracer(ovale, cat).ecart.distance).toBeLessThan(0.01)
+    const e = emprise(ovale, cat, 40)
+    expect(e.largeur).toBeCloseTo(432 + 364 + 40, 0)
+    expect(e.profondeur).toBeCloseTo(364 + 40, 0)
+  })
+  it('revient au sol après une montée et une descente', () => {
+    const { fin } = tracer(circuit([M, L, N]), cat)
+    expect(fin.z).toBeCloseTo(0)
+    expect(fin.x).toBeCloseTo(648)
+    expect(piliersRequis(circuit([M, L, N]), cat)).toBe(2)
+  })
+  it('compte les pièces', () => {
+    expect(compter(ovale)).toEqual({ 'courbe-grande': 8, 'droite-longue': 4 })
+  })
+})
+
+describe('validation', () => {
+  const codes = (c: Circuit, inv = stock, o = opt) => valider(c, cat, inv, o).problemes.map((p) => p.code)
+  it('accepte un ovale', () => expect(codes(ovale)).toEqual([]))
+  it('signale une pièce manquante', () => {
+    expect(codes(ovale, { ...stock, 'courbe-grande': 7 })).toEqual(['manque'])
+  })
+  it('refuse un huit à plat', () => expect(codes(huitPlat)).toEqual(['croisement']))
+  it('accepte un huit avec un pont', () => expect(codes(huitPont)).toEqual([]))
+  it('exige les piliers du pont', () => {
+    expect(codes(huitPont, { ...stock, pilier: 1 })).toEqual(['piliers'])
+  })
+  it('refuse un circuit ouvert', () => expect(codes(circuit([G, G, G, L]))).toContain('ouvert'))
+  it('refuse un circuit trop grand pour la place', () => {
+    expect(codes(ovale, stock, { ...opt, espace: { largeur: 500, profondeur: 500 } } as typeof opt)).toEqual(['trop-grand'])
+    expect(codes(ovale, stock, { ...opt, espace: { largeur: 450, profondeur: 900 } } as typeof opt)).toEqual([])
+  })
+  it('refuse une courbe en hauteur et un circuit vide', () => {
+    expect(codes(circuit([M, G, N]))).toContain('hauteur')
+    expect(codes(circuit([]))).toEqual(['vide'])
+  })
+})
+
+describe('solveur', () => {
+  const inv = inventaireDepuisCoffrets({ 'lillabo-50': 1 })
+  const reglages = { graine: 7, essais: 1500, nombre: 5, largeur: 40 }
+  it('propose au moins 3 circuits valides et différents', () => {
+    const p = proposer(inv, cat, reglages)
+    expect(p.length).toBeGreaterThanOrEqual(3)
+    for (const x of p) expect(valider(x.circuit, cat, inv, opt).problemes).toEqual([])
+    expect(new Set(p.map((x) => signature(x.circuit))).size).toBe(p.length)
+  })
+  it('propose un pont quand le stock le permet', () => {
+    expect(proposer(inv, cat, reglages).some((x) => x.avecPont)).toBe(true)
+  })
+  it('ne propose pas de pont sans rampes', () => {
+    const p = proposer({ ...inv, rampe: 0 }, cat, reglages)
+    expect(p.length).toBeGreaterThanOrEqual(3)
+    expect(p.some((x) => x.avecPont)).toBe(false)
+  })
+  it('rend les mêmes circuits pour une même graine', () => {
+    const a = proposer(inv, cat, reglages).map((x) => signature(x.circuit))
+    expect(proposer(inv, cat, reglages).map((x) => signature(x.circuit))).toEqual(a)
+  })
+  it('ne propose rien avec trop peu de courbes ou un stock vide', () => {
+    expect(proposer({ 'courbe-grande': 4, 'droite-longue': 6 }, cat, reglages)).toEqual([])
+    expect(proposer({}, cat, reglages)).toEqual([])
+  })
+  it('respecte la place disponible', () => {
+    const espace = { largeur: 700, profondeur: 700 }
+    const p = proposer(inv, cat, { ...reglages, espace })
+    expect(p.length).toBeGreaterThan(0)
+    for (const x of p) expect(Math.max(x.emprise.largeur, x.emprise.profondeur)).toBeLessThanOrEqual(700)
+  })
+  it('donne la même signature à un circuit retourné ou décalé', () => {
+    const a = circuit([G, G, L, G, G, C, G, G, L, G, G, C])
+    const b = circuit([D, D, C, D, D, L, D, D, C, D, D, L])
+    expect(signature(a)).toBe(signature(b))
+  })
+})
