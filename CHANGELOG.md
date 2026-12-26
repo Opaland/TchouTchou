@@ -369,6 +369,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Le parcours de la cabine ouvre « Le huit » par son lien : le train part du pied de la rampe, et le parcours ne dépasse plus son délai sur GitHub.
 - Les parcours du train ne comptent plus sur l'ordre des idées : après un
   rechargement ils prennent le premier circuit du nouveau lot, et ceux qui
   mesurent le pont ou le ciel ouvrent le huit par son lien. Celui du grand
