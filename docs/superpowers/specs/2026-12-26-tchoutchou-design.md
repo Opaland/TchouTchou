@@ -72,6 +72,13 @@ Utilisateurs : les enfants (choisir, regarder, monter) et un parent
 - L'analyse photo est une aide, pas un verdict : elle annonce son degré de
   confiance et la liste à cocher reste la référence.
 - Dépôt public : le site publié l'est aussi.
+- « Tu » et « vous » : on dit « tu » à l'enfant qui monte et qu'on félicite
+  (guide de montage, « Bravo, tu l'as monté ! », compte des circuits montés),
+  « vous » au parent qui range et règle (caisse, place libre, boîte pleine,
+  réglages, partage). Un même message ne mélange jamais les deux.
+- Espaces : insécable avant « : » et dans les guillemets, fine insécable avant
+  « ! », « ? » et « ; », insécable entre un nombre et son unité
+  (`src/vues/typo.ts`).
 
 ## Approches envisagées
 
