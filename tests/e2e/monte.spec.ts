@@ -91,6 +91,8 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
   await monte(page).click()
   await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
   await expect(monte(page)).toHaveAttribute('aria-disabled', 'true')
+  // La sortie n'obéit pas dans la demi-seconde qui suit « On l'a monté ! ».
+  await page.waitForTimeout(500)
   await page.getByRole('button', { name: 'Retour au circuit' }).click()
   await expect(page.locator('.fiche h1')).toHaveText('Le petit tour')
   await expect(monte(page)).toHaveAttribute('aria-disabled', 'true')
@@ -105,7 +107,8 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
   // Le dernier « Pièce posée », tapé deux fois : le second appui, un dixième de seconde
   // plus tard, tombe sur « On l'a monté ! » et ne doit pas marquer le circuit à la place de l'enfant.
   await page.evaluate(async () => {
-    const bouton = (nom: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === nom)
+    // Les espaces du texte affiché sont insécables : on compare à espaces ordinaires.
+    const bouton = (nom: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.replace(/\s+/g, ' ').trim() === nom)
     bouton('Pièce posée')!.click()
     await new Promise((r) => setTimeout(r, 100))
     bouton('On l’a monté !')!.click()
@@ -116,6 +119,8 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
   await page.waitForTimeout(500)
   await monte(page).click()
   await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
+  // La sortie n'obéit pas dans la demi-seconde qui suit « On l'a monté ! ».
+  await page.waitForTimeout(500)
   await page.getByRole('button', { name: 'Retour au circuit' }).click()
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await page.getByRole('button', { name: 'Mes circuits' }).click()

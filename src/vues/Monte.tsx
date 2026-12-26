@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { Circuit } from '../domaine/circuit'
 import { libelleMonte } from '../domaine/montes'
 import { FAVORIS_MAX, type Monte } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
+import { typo } from './typo'
 
 /** La marque « déjà monté » : un drapeau et des mots, jamais la couleur seule. */
 export function MarqueMonte({ monte, court = false }: { monte: Monte; court?: boolean }) {
@@ -11,7 +12,7 @@ export function MarqueMonte({ monte, court = false }: { monte: Monte; court?: bo
   return (
     <p className="marque-monte">
       <Icone nom="drapeau" />
-      {court ? 'Déjà monté' : libelleMonte(monte, maintenant)}
+      {court ? 'Déjà monté' : typo(libelleMonte(monte, maintenant))}
     </p>
   )
 }
@@ -37,7 +38,7 @@ export function BoutonMonte({ circuit, monte }: { circuit: Circuit; monte: Monte
         }}
       >
         <Icone nom={vientDeMarquer ? 'pose' : 'drapeau'} />
-        {encore ? 'Monté encore une fois' : 'On l’a monté !'}
+        {encore ? 'Monté encore une fois' : typo('On l’a monté !')}
       </button>
       {encore && (
         <button type="button" className="bouton discret" onClick={() => retirerMonte(circuit)}>
@@ -48,40 +49,60 @@ export function BoutonMonte({ circuit, monte }: { circuit: Circuit; monte: Monte
   )
 }
 
-const BOITE_PLEINE = `La boîte est pleine : ${FAVORIS_MAX} circuits gardés.`
+/** La boîte pleine s'adresse au parent : c'est lui qui range, on le vouvoie. */
+export const BOITE_PLEINE = typo(`La boîte est pleine : ${FAVORIS_MAX} circuits gardés. Enlevez-en un dans « Mes circuits » pour garder celui-ci.`)
+
+/** Les confettis de la fête : six pastilles aux couleurs des wagons du menu. */
+const CONFETTIS = ['rouge', 'jaune', 'bleu', 'vert', 'jaune', 'rouge'] as const
 
 /**
- * La petite fête qui suit « On l'a monté ! », avec de quoi se rattraper.
+ * La petite fête qui suit « On l'a monté ! », avec de quoi se rattraper : le
+ * drapeau se plante, un train entier passe, quelques confettis tombent. Sans
+ * animation (réglage de l'appareil), tout est là, posé.
  * Le cadre annoncé est toujours là, vide : c'est son contenu qui change, et
  * « Annuler » reste hors de lui pour ne pas être lu avec le bravo. Après
  * « Annuler », le cadre garde sa taille : ce qui est dessous ne remonte pas
- * sous le doigt. `montrer` : la fête défile jusque dans l'écran quand elle arrive.
+ * sous le doigt. `rappel` : une ligne de plus sous le bravo (pièces manquantes).
  */
-export function Fete({ circuit, montrer = false }: { circuit: Circuit; montrer?: boolean }) {
+export function Fete({ circuit, rappel }: { circuit: Circuit; rappel?: string }) {
   const { marquage, annulerMarquage } = useMagasin()
   const ici = marquage?.id === circuit.id ? marquage : null
-  const cadre = useRef<HTMLDivElement>(null)
-  const etat = ici ? `${ici.sens}-${ici.annule}` : ''
-  useEffect(() => {
-    if (montrer && etat) cadre.current?.scrollIntoView({ block: 'nearest' })
-  }, [montrer, etat])
+  const enFete = ici?.sens === 'monte' && !ici.annule
   return (
-    <div ref={cadre} className={ici ? `avis fete ${ici.sens === 'plein' ? 'alerte' : 'bravo'}` : 'fete'}>
+    <div className={ici ? `avis fete ${ici.sens === 'plein' ? 'alerte' : 'bravo'}` : 'fete'}>
       <div role="status">
         {ici?.sens === 'monte' && (
-          <div className="defile" aria-hidden="true">
-            {!ici.annule && <Icone nom="locomotive" />}
+          <div className="decor" aria-hidden="true">
+            {enFete && (
+              <>
+                <span className="fanion">
+                  <Icone nom="drapeau" />
+                </span>
+                <span className="convoi">
+                  <Icone nom="wagon" />
+                  <Icone nom="wagon" />
+                  <Icone nom="locomotive" />
+                </span>
+                {CONFETTIS.map((teinte, i) => (
+                  <span key={i} className={`confetti ${teinte}`} />
+                ))}
+              </>
+            )}
           </div>
         )}
         {ici && (
           <p>
-            <strong>
-              {ici.sens === 'plein' ? BOITE_PLEINE : ici.annule ? 'C’est annulé.' : ici.sens === 'monte' ? 'Bravo, tu l’as monté !' : 'Tu as enlevé le drapeau.'}
-            </strong>
-            {ici.sens === 'plein' && ' Enlève-en un dans « Mes circuits » pour garder celui-ci.'}
-            {ici.sens === 'monte' && !ici.annule && ' Il est rangé dans « Mes circuits ».'}
+            {ici.sens === 'plein' ? (
+              <strong>{BOITE_PLEINE}</strong>
+            ) : (
+              <>
+                <strong>{typo(ici.annule ? 'C’est annulé.' : ici.sens === 'monte' ? 'Bravo, tu l’as monté !' : 'Tu as enlevé le drapeau.')}</strong>
+                {ici.sens === 'monte' && !ici.annule && typo(' Il est rangé dans « Mes circuits ».')}
+              </>
+            )}
           </p>
         )}
+        {ici?.sens === 'monte' && rappel && <p className="rappel">{rappel}</p>}
       </div>
       {ici && ici.sens !== 'plein' && (
         <button type="button" className="bouton" disabled={ici.annule} onClick={annulerMarquage}>

@@ -16,8 +16,10 @@ interface Etat extends Donnees {
   ouvert: Circuit | null
   propositions: Proposition[] | null
   // `graine`, `dejaVus` et `recentes` viennent de `Donnees` : ils sont gardés sur
-  // l'appareil. `dejaVus` et `recentes` repartent de zéro quand la caisse, les mesures
-  // ou la place changent ; les circuits montés, eux, restent : ils sont dans `favoris`.
+  // l'appareil. `dejaVus` et `recentes` ne repartent de zéro que si les mesures ou la
+  // place retenue changent vraiment. Quand la caisse change ils restent : un rail de plus
+  // ne doit pas faire revenir ce qui a été montré, et le solveur écarte de lui-même ce
+  // qui ne se monte plus. Les circuits montés, eux, sont dans `favoris`.
   /** La caisse telle qu'elle était avant le dernier ajout de coffret ou le dernier vidage. */
   avant: Inventaire | null
   /**
@@ -77,7 +79,7 @@ export const useMagasin = create<Etat>()(
             ? { favoris: s.marquage.avant, oublies: s.marquage.avantOublies, marquage: { ...s.marquage, annule: true } }
             : {},
         ),
-      annuler: () => set((s) => (s.avant ? { inventaire: s.avant, avant: null, propositions: null, dejaVus: [], recentes: [] } : {})),
+      annuler: () => set((s) => (s.avant ? { inventaire: s.avant, avant: null, propositions: null } : {})),
       aller: (onglet) => {
         oublierFragment()
         set({ onglet, ouvert: null, marquage: null, oublies: [] })
@@ -90,19 +92,26 @@ export const useMagasin = create<Etat>()(
         set((s) => {
           const inventaire = { ...s.inventaire }
           const q = Math.max(0, Math.min(999, Math.floor(quantite)))
+          // La même quantité : rien à recalculer.
+          if (q === (s.inventaire[id] ?? 0)) return {}
           if (q > 0) inventaire[id] = q
           else delete inventaire[id]
-          return { inventaire, propositions: null, dejaVus: [], recentes: [], avant: null }
+          return { inventaire, propositions: null, avant: null }
         }),
       ajouter: (contenu) =>
         set((s) => {
           const inventaire = { ...s.inventaire }
           for (const [id, q] of Object.entries(contenu)) inventaire[id] = Math.min(999, (inventaire[id] ?? 0) + q)
-          return { inventaire, propositions: null, dejaVus: [], recentes: [], avant: s.inventaire }
+          return { inventaire, propositions: null, avant: s.inventaire }
         }),
-      viderInventaire: () => set((s) => ({ inventaire: {}, propositions: null, dejaVus: [], recentes: [], avant: s.inventaire })),
-      definirCotes: (cotes) => set({ cotes, propositions: null, dejaVus: [], recentes: [] }),
-      definirEspace: (espace) => set({ espace, propositions: null, dejaVus: [], recentes: [] }),
+      viderInventaire: () => set((s) => ({ inventaire: {}, propositions: null, avant: s.inventaire })),
+      definirCotes: (cotes) =>
+        set((s) => ((Object.keys(cotes) as Array<keyof Cotes>).every((cle) => cotes[cle] === s.cotes[cle]) ? {} : { cotes, propositions: null, dejaVus: [], recentes: [] })),
+      // Un chiffre tapé dans la place (« 2 » avant « 200 ») la laisse vide : rien n'a changé, rien n'est oublié.
+      definirEspace: (espace) =>
+        set((s) =>
+          espace?.largeur === s.espace?.largeur && espace?.profondeur === s.espace?.profondeur ? {} : { espace, propositions: null, dejaVus: [], recentes: [] },
+        ),
       basculerFavori: (c) =>
         set((s) => {
           const retrait = oublier(s.favoris, s.oublies, c)
@@ -114,7 +123,8 @@ export const useMagasin = create<Etat>()(
           return { marquage: { id: c.id, sens: 'plein', avant: s.favoris, avantOublies: s.oublies, annule: false } }
         }),
       definirPropositions: (propositions, graine) =>
-        set((s) => (propositions ? { propositions, graine, ...retenir(s, propositions) } : { propositions, graine })),
+        // Un nouveau lot est demandé : l'avis de boîte pleine posé sur une carte s'en va avec elle.
+        set((s) => (propositions ? { propositions, graine, ...retenir(s, propositions) } : { propositions, graine, marquage: null })),
     }),
     {
       name: 'tchoutchou-v1',

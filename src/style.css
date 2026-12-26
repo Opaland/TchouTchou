@@ -151,7 +151,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .wagon {
   flex-direction: column; justify-content: center; gap: 0;
-  position: relative; flex: 1 1 0; max-width: 9.5rem; min-height: 3.1rem; padding: 0.2rem 0.3rem;
+  /* Le bas du wagon est réservé aux roues : le nom de l'onglet ne passe jamais dessous. */
+  position: relative; flex: 1 1 0; max-width: 9.5rem; min-height: 3.6rem; padding: 0.2rem 0.3rem 1rem;
   border: 0; border-radius: 0.7rem 0.7rem 0.3rem 0.3rem;
   background: color-mix(in srgb, var(--teinte) 22%, white); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--teinte) 70%, black); color: var(--encre);
   font-weight: 700; font-size: 0.95rem; line-height: 1.05;
@@ -162,7 +163,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .wagon::before { left: 16%; }
 .wagon::after { right: 16%; }
-.wagon[aria-current='page'] { background: var(--teinte); color: var(--blanc); transform: translateY(-0.3rem); }
+.wagon[aria-current='page'] { background: var(--teinte); color: var(--blanc); transform: translateY(-0.3rem); padding-bottom: 1.3rem; margin-bottom: -0.3rem; }
 .wagon[aria-current='page']::before, .wagon[aria-current='page']::after { bottom: -0.2rem; }
 .wagon:nth-child(3)[aria-current='page'] { color: var(--encre); }
 
@@ -214,9 +215,43 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .idee.retire .apercu, .idee.retire .resume { opacity: 0.55; }
 /* Vide, le cadre annoncé reste dans la page sans y prendre de place. */
 .fete:not(.avis) { position: absolute; }
-.bilan { display: grid; gap: 1rem; position: relative; }
-.fete.avis { display: grid; gap: 0.5rem; justify-items: start; }
+.bilan { display: grid; gap: 1rem; position: relative; align-content: start; }
+.fete.avis { display: grid; gap: 0.5rem; justify-items: start; position: relative; }
 .fete [role='status'] { justify-self: stretch; display: grid; gap: 0.5rem; }
+.fete .rappel { font-size: 0.95rem; }
+/* La fête : le drapeau planté, un train entier qui passe, six confettis. Sans animation, tout est posé. */
+.fete .decor { position: relative; display: flex; align-items: flex-end; gap: 0.8rem; height: 4.6rem; }
+.fete .fanion { color: var(--vert); font-size: 4.2rem; line-height: 0; transform-origin: 20% 100%; }
+.fete .fanion .icone { width: 1em; height: 1em; }
+.fete .convoi { display: inline-flex; align-items: flex-end; font-size: 3.4rem; line-height: 0; }
+.fete .convoi .icone { width: 1em; height: 1em; margin-right: -0.06em; color: var(--rouge); }
+.fete .convoi .icone:nth-child(1) { color: var(--jaune); }
+.fete .convoi .icone:nth-child(2) { color: var(--bleu); }
+.fete .confetti { position: absolute; top: 0.2rem; width: 0.7rem; height: 0.7rem; border-radius: 0.15rem; rotate: 20deg; }
+.fete .confetti.rouge { background: var(--rouge); }
+.fete .confetti.jaune { background: var(--jaune); border-radius: 50%; }
+.fete .confetti.bleu { background: var(--bleu); }
+.fete .confetti.vert { background: var(--vert); border-radius: 50%; }
+/* Au-dessus du train, jamais dessus : sur un téléphone, le convoi va jusqu'aux trois quarts du cadre. */
+.fete .confetti:nth-of-type(3) { right: 4%; top: 1.5rem; }
+.fete .confetti:nth-of-type(4) { right: 13%; top: 0.3rem; }
+.fete .confetti:nth-of-type(5) { right: 24%; top: 0; }
+.fete .confetti:nth-of-type(6) { right: 35%; top: 0.3rem; }
+.fete .confetti:nth-of-type(7) { right: 46%; top: 0; }
+.fete .confetti:nth-of-type(8) { right: 57%; top: 0.25rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .fete .fanion { animation: plante 0.5s cubic-bezier(0.3, 1.6, 0.6, 1) both, flotte 1.2s ease-in-out 0.5s 3; }
+  .fete .convoi { animation: arrivee 1.8s ease-out both; }
+  .fete .confetti { animation: tombe 1.4s ease-in both; }
+  .fete .confetti:nth-of-type(even) { animation-delay: 0.25s; }
+  @keyframes plante { from { transform: scale(0) rotate(-25deg); } to { transform: none; } }
+  @keyframes flotte { 50% { transform: rotate(6deg); } }
+  @keyframes arrivee { from { transform: translateX(-110vw); } to { transform: none; } }
+  @keyframes tombe { from { translate: 0 -5rem; opacity: 0; rotate: -160deg; } to { translate: 0 0; opacity: 1; rotate: 20deg; } }
+}
+/* Boîte pleine, dite sur la carte d'idée touchée. */
+.idee .plein { margin: 0 0.9rem 0.9rem; padding: 0.5rem 0.7rem; border-radius: 0.7rem; background: #fde3df; border: 2px solid var(--rouge); font-weight: 700; }
+.idee .plein:empty { display: none; }
 
 @media print {
   .fete { display: none; }

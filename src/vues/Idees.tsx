@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formesMontees, parForme } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { proposer, signature, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import { orienter, type Espace } from '../domaine/validation'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
-import { MarqueMonte } from './Monte'
+import { BOITE_PLEINE, MarqueMonte } from './Monte'
 import { Plan2D } from './Plan2D'
+import { typo } from './typo'
 
 export const DIFFICULTES = { 1: 'Facile', 2: 'Moyen', 3: 'Pour les grands' } as const
 
 export function cm(mm: number): string {
-  return `${Math.round(mm / 10)} cm`
+  return `${Math.round(mm / 10)}\u00a0cm`
 }
 
 const CM_MIN = 30
@@ -52,7 +53,7 @@ function EspaceLibre({ espace, definir }: { espace: Espace | null; definir: (e: 
       ))}
       {incomplet && (
         <p className="note" role="status">
-          Indiquez les deux mesures, entre {CM_MIN} cm et {CM_MAX / 100} m. En attendant, les circuits ne sont pas limités.
+          {typo(`Indiquez les deux mesures, entre ${CM_MIN} cm et ${CM_MAX / 100} m. En attendant, les circuits ne sont pas limités.`)}
         </p>
       )}
     </fieldset>
@@ -105,8 +106,21 @@ function abandonner() {
   numero++
 }
 
+/** L'avis de boîte pleine d'une carte : toujours là pour être annoncé, et amené à l'écran quand il parle. */
+function AvisPlein({ dit }: { dit: boolean }) {
+  const avis = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (dit) avis.current?.scrollIntoView({ block: 'nearest' })
+  }, [dit])
+  return (
+    <p ref={avis} className="plein" role="status">
+      {dit ? BOITE_PLEINE : ''}
+    </p>
+  )
+}
+
 export function Idees() {
-  const { inventaire, cotes, espace, propositions, graine, definirPropositions, definirEspace, ouvrir, aller, favoris, basculerFavori } = useMagasin()
+  const { inventaire, cotes, espace, propositions, graine, definirPropositions, definirEspace, ouvrir, aller, favoris, basculerFavori, marquage } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   // Une idée déjà gardée ou déjà montée se reconnaît à sa forme, même sortie d'un nouveau tirage ou venue d'un lien.
   const gardes = useMemo(() => parForme(favoris), [favoris])
@@ -116,6 +130,8 @@ export function Idees() {
     return [...avecGarde.filter((i) => !i.garde?.monte), ...avecGarde.filter((i) => i.garde?.monte)]
   }, [propositions, gardes])
   const rails = totalVoie(inventaire, cat)
+  // Tout le lot a déjà été montré : le bouton ne promet plus « d'autres » idées.
+  const toutVu = propositions !== null && propositions.length > 0 && propositions.every((p) => p.dejaVue)
 
   const chercher = useCallback(
     (nouvelleGraine: number) => {
@@ -160,7 +176,7 @@ export function Idees() {
   return (
     <section className="page">
       <h1>Idées de circuits</h1>
-      <p className="chapo">Des circuits fermés, faits avec une partie des {rails} rails de votre caisse.</p>
+      <p className="chapo">{typo(`Des circuits fermés, faits avec une partie des ${rails} rails de votre caisse.`)}</p>
 
       <EspaceLibre espace={espace} definir={definirEspace} />
 
@@ -176,7 +192,11 @@ export function Idees() {
         <>
           {propositions.some((p) => p.dejaVue) && (
             <p className="note" role="status">
-              Vous avez fait le tour des circuits possibles avec cette caisse : ceux marqués « Déjà vu » reviennent.
+              {typo(
+                toutVu
+                  ? 'Pas d’idée nouvelle pour l’instant avec cette caisse : ces circuits ont déjà été montrés. Ajoutez des rails pour en voir d’autres.'
+                  : 'Il reste peu d’idées nouvelles avec cette caisse : les circuits marqués « Déjà vu » reviennent.',
+              )}
             </p>
           )}
           <ul className="idees">
@@ -191,10 +211,9 @@ export function Idees() {
                     <Plan2D circuit={p.circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${p.etiquette}`} vignette />
                   </button>
                   <div className="resume">
-                    <h2>{p.etiquette}</h2>
+                    <h2>{typo(p.etiquette)}</h2>
                     <p>
-                      {p.rails} rails sur {rails}
-                      {p.pieces > p.rails ? ` et ${p.pieces - p.rails} pilier${p.pieces - p.rails > 1 ? 's' : ''}` : ''}, {cm(sol.largeur)} sur {cm(sol.profondeur)}
+                      {typo(`${p.rails} rails sur ${rails}${p.pieces > p.rails ? ` et ${p.pieces - p.rails} pilier${p.pieces - p.rails > 1 ? 's' : ''}` : ''}`)}, {cm(sol.largeur)} sur {cm(sol.profondeur)}
                     </p>
                     <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
                     {monte ? <MarqueMonte monte={monte} court /> : p.dejaVue ? <span className="marque">Déjà vu</span> : null}
@@ -208,6 +227,8 @@ export function Idees() {
                   >
                     {aime ? 'Ne plus garder' : 'Garder'}
                   </button>
+                  {/* La boîte est pleine : « Garder » le dit ici, près de la carte touchée, au lieu de ne rien faire. */}
+                  <AvisPlein dit={marquage?.sens === 'plein' && marquage.id === p.circuit.id} />
                 </li>
               )
             })}
@@ -217,7 +238,7 @@ export function Idees() {
 
       <div className="actions">
         <button type="button" className="bouton principal" disabled={propositions === null} onClick={() => definirPropositions(null, graine + 1)}>
-          D’autres idées
+          {toutVu ? 'Revoir les idées' : 'D’autres idées'}
         </button>
       </div>
     </section>

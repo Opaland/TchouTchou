@@ -223,7 +223,7 @@ test('la place libre se tape chiffre par chiffre et limite les circuits', async 
   await expect(page.getByText('Indiquez les deux mesures')).toHaveCount(0)
   await expect(page.locator('.idee').first()).toBeVisible()
   for (const texte of await page.locator('.idee .resume p:not(.niveau)').allTextContents()) {
-    const [l, p] = [...texte.matchAll(/(\d+) cm/g)].map((m) => Number(m[1]))
+    const [l, p] = [...texte.matchAll(/(\d+)\scm/g)].map((m) => Number(m[1]))
     expect(Math.max(l!, p!)).toBeLessThanOrEqual(70)
   }
   await page.getByLabel('Largeur').fill('20')
@@ -348,10 +348,11 @@ test('avec 500 rails, « D’autres idées » ne ressort jamais le même circuit
     expect(new Set(noms).size, noms.join()).toBe(6)
     for (const nom of noms) tousLesNoms.add(nom)
     const resumes = await idees.locator('.resume p:not(.niveau)').allTextContents()
-    for (const resume of resumes) expect(resume).toMatch(/^\d+ rails sur 480/)
-    // Un grand circuit emploie plus de la moitié de la caisse, un petit reste facile.
-    const rails = resumes.map((r) => Number(/^(\d+) rails/.exec(r)![1]))
+    for (const resume of resumes) expect(resume).toMatch(/^\d+\srails sur 480/)
+    // Un grand circuit emploie plus de la moitié de la caisse et ouvre le lot, un petit reste facile.
+    const rails = resumes.map((r) => Number(/^(\d+)\srails/.exec(r)![1]))
     expect(Math.max(...rails)).toBeGreaterThan(240)
+    expect(rails[0]).toBe(Math.max(...rails))
     await expect(idees.locator('.niveau.n1')).not.toHaveCount(0)
     signatures.push(...(await idees.evaluateAll((cartes) => cartes.map((c) => c.getAttribute('data-signature') ?? ''))))
     // Le dessin lui-même : tous les tracés du plan, bout à bout.
@@ -367,7 +368,8 @@ test('avec 500 rails, « D’autres idées » ne ressort jamais le même circuit
   expect(new Set(dessins).size).toBe(24)
   // Pas vingt-quatre variantes de trois formes : au moins quinze noms différents.
   expect(tousLesNoms.size).toBeGreaterThanOrEqual(15)
-  await expect(page.getByText('Vous avez fait le tour')).toHaveCount(0)
+  await expect(page.locator('.page > .note')).toHaveCount(0)
+  await expect(page.locator('.idee .marque')).toHaveCount(0)
 })
 
 test('une toute petite caisse dit quand on a fait le tour de ses circuits', async ({ page }) => {
@@ -375,16 +377,43 @@ test('une toute petite caisse dit quand on a fait le tour de ses circuits', asyn
   await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
-  await expect(page.getByText('Vous avez fait le tour')).toHaveCount(0)
+  const note = page.locator('.page > .note')
+  await expect(note).toHaveCount(0)
+  // Le coffret de base a son circuit à pont dès le premier lot.
+  await expect(page.locator('.idee[data-famille="pont"]')).toHaveCount(1)
+  const premier = await signaturesAffichees(page)
   await page.getByRole('button', { name: 'D’autres idées' }).click()
-  await expect(page.getByText('Vous avez fait le tour')).toBeVisible()
-  // Trois lots de suite : six cartes, six circuits différents, tous marqués « Déjà vu ».
-  for (let lot = 0; lot < 3; lot++) {
+  // Deuxième lot : il reste du neuf, la note ne dit pas le contraire.
+  await expect(note).toContainText('Il reste peu d’idées nouvelles avec cette caisse')
+  await expect(page.locator('.idee')).toHaveCount(6)
+  const marques = await page.locator('.idee .marque', { hasText: 'Déjà vu' }).count()
+  expect(marques).toBeGreaterThan(0)
+  expect(marques).toBeLessThan(6)
+  expect((await signaturesAffichees(page)).filter((cle) => !premier.includes(cle)).length).toBe(6 - marques)
+  // Ensuite, presque tout a été vu. Quand tout le lot l'a été, la note le dit et le bouton ne
+  // promet plus « d'autres » idées ; s'il reste un circuit neuf, ni l'une ni l'autre ne mentent.
+  let toursFaits = 0
+  for (let lot = 0; lot < 5; lot++) {
+    // Pendant le calcul la liste quitte l'écran : la carte marquée disparaît avec l'ancien lot.
+    await page.locator('.idee').first().evaluate((carte) => carte.setAttribute('data-ancien-lot', ''))
+    await page.getByRole('button', { name: /idées$/ }).click()
+    await expect(page.locator('.idee[data-ancien-lot]')).toHaveCount(0)
     await expect(page.locator('.idee')).toHaveCount(6)
-    await expect(page.locator('.idee .marque', { hasText: 'Déjà vu' })).toHaveCount(6)
     expect(new Set(await signaturesAffichees(page)).size).toBe(6)
-    await page.getByRole('button', { name: 'D’autres idées' }).click()
+    const vus = await page.locator('.idee .marque', { hasText: 'Déjà vu' }).count()
+    expect(vus).toBeGreaterThanOrEqual(5)
+    if (vus === 6) {
+      toursFaits++
+      await expect(note).toContainText('Pas d’idée nouvelle pour l’instant avec cette caisse')
+      await expect(page.getByRole('button', { name: 'D’autres idées' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Revoir les idées' })).toBeVisible()
+    } else {
+      await expect(note).toContainText('Il reste peu d’idées nouvelles avec cette caisse')
+      await expect(page.getByRole('button', { name: 'Revoir les idées' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'D’autres idées' })).toBeVisible()
+    }
   }
+  expect(toursFaits).toBeGreaterThanOrEqual(3)
 })
 
 test('après un rechargement, les circuits déjà montrés ne reviennent pas', async ({ page }) => {
@@ -408,7 +437,7 @@ test('après un rechargement, les circuits déjà montrés ne reviennent pas', a
   await expect(page.locator('.idee')).toHaveCount(6)
   const apres = await signaturesAffichees(page)
   expect(apres.filter((cle) => vues.includes(cle))).toEqual([])
-  await expect(page.getByText('Vous avez fait le tour')).toHaveCount(0)
+  await expect(page.locator('.page > .note')).toHaveCount(0)
 })
 
 test('le calcul garde le même ouvrier d’un appui au suivant', async ({ page }) => {
@@ -439,7 +468,9 @@ test('le calcul garde le même ouvrier d’un appui au suivant', async ({ page }
 test('un circuit monté, depuis le guide ou depuis la fiche, n’est plus proposé dans les idées suivantes', async ({ page }) => {
   await remplir(page)
   await expect(page.locator('.idee')).toHaveCount(6)
-  const [tour, autre] = await signaturesAffichees(page)
+  // Le lot ouvre par son grand circuit, le petit tour le suit.
+  const [autre, tour] = await signaturesAffichees(page)
+  await expect(page.locator(`.idee[data-signature="${tour}"] h2`)).toHaveText('Le petit tour')
 
   // Depuis la fin du guide de montage.
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
@@ -451,6 +482,8 @@ test('un circuit monté, depuis le guide ou depuis la fiche, n’est plus propos
   await expect(page.getByRole('heading', { name: /Circuit terminé/ })).toBeVisible()
   await page.getByRole('button', { name: 'On l’a monté !' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
+  // La sortie n'obéit pas dans la demi-seconde qui suit « On l'a monté ! ».
+  await page.waitForTimeout(500)
   await page.getByRole('button', { name: 'Retour au circuit' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Le petit tour' })).toBeVisible()
 
@@ -471,12 +504,17 @@ test('un circuit monté, depuis le guide ou depuis la fiche, n’est plus propos
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await expect(page.getByRole('list', { name: 'Déjà montés (2)' }).locator('.idee')).toHaveCount(2)
 
-  // La caisse change puis revient : la mémoire des circuits montrés repart de zéro, et le
-  // premier lot serait le même qu'au début. Seul « monté » écarte encore ces deux circuits.
+  // Un coffret ajouté par erreur puis annulé : la mémoire des circuits montrés reste.
   await page.getByRole('button', { name: 'Mes rails' }).click()
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.dejaVus)).toEqual([])
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.dejaVus)).toHaveLength(6)
+  // On l'efface à la main : le premier lot serait le même qu'au début. Seul « monté » écarte encore ces deux circuits.
+  await page.evaluate(() => {
+    const garde = JSON.parse(localStorage.getItem('tchoutchou-v1')!)
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ ...garde, state: { ...garde.state, dejaVus: [], recentes: [] } }))
+  })
+  await page.reload()
 
   // Absents des lots suivants, tant qu'il reste autre chose à montrer.
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
@@ -500,9 +538,9 @@ test('dans une place saisie, les mesures des cartes se lisent dans le sens de la
   await page.getByLabel('Longueur').pressSequentially('300')
   await expect(page.getByLabel('Longueur')).toHaveValue('300')
   await expect(page.locator('.idee')).toHaveCount(6)
-  await expect(page.locator('.idee .resume p:not(.niveau)').filter({ hasText: /sur (1[3-9]\d|2\d\d|300) cm/ })).not.toHaveCount(0)
+  await expect(page.locator('.idee .resume p:not(.niveau)').filter({ hasText: /sur (1[3-9]\d|2\d\d|300)\scm/ })).not.toHaveCount(0)
   for (const texte of await page.locator('.idee .resume p:not(.niveau)').allTextContents()) {
-    const [l, p] = [...texte.matchAll(/(\d+) cm/g)].map((m) => Number(m[1]))
+    const [l, p] = [...texte.matchAll(/(\d+)\scm/g)].map((m) => Number(m[1]))
     expect(l!, texte).toBeLessThanOrEqual(120)
     expect(p!, texte).toBeLessThanOrEqual(300)
   }

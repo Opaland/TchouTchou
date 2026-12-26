@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { formesMontees, trouver } from '../../src/domaine/montes'
 import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets, type Inventaire } from '../../src/domaine/pieces'
-import { assainir } from '../../src/domaine/sauvegarde'
-import { proposer, signature, squelette, type Proposition } from '../../src/domaine/solveur'
+import { MAX_PIECES } from '../../src/domaine/partage'
+import { assainir, MEMOIRE_MAX, RECENTES_MAX } from '../../src/domaine/sauvegarde'
+import { proposer, retenir, signature, squelette, type Proposition } from '../../src/domaine/solveur'
 import { orienter, type Espace } from '../../src/domaine/validation'
 import { useMagasin } from '../../src/etat/magasin'
 
@@ -134,11 +135,40 @@ describe('mémoire gardée sur l’appareil', () => {
   it('la liste des circuits montrés est bornée', () => {
     const lots = seance(CAISSE_500, 3)
     const montres = lots.flat().map((p) => p.circuit.id)
-    useMagasin.setState({ dejaVus: Array.from({ length: 400 }, (_, i) => `GGGGGGGG${'L'.repeat(i + 1)}`) })
+    useMagasin.setState({ dejaVus: Array.from({ length: MEMOIRE_MAX + 100 }, (_, i) => `GGGGGGGG${'L'.repeat((i % 300) + 1)}${'C'.repeat(Math.floor(i / 300))}`) })
     useMagasin.getState().definirPropositions(lots[2]!, 3)
     const { dejaVus } = useMagasin.getState()
-    expect(dejaVus.length).toBe(300)
+    expect(dejaVus.length).toBe(MEMOIRE_MAX)
     expect(dejaVus.slice(-6)).toEqual(montres.slice(-6))
+  })
+
+  it('après soixante lots, le tout premier circuit montré ne revient pas sans sa marque', () => {
+    const premier = proposer(COFFRET_50, cat, { graine: 1, essais: 2500, nombre: 6, largeur: 40 })
+    let memoire = retenir({ dejaVus: [], recentes: [] }, premier)
+    // Soixante lots d'autres circuits, que cette caisse ne sait pas faire : seuls leurs noms comptent.
+    for (let lot = 0; lot < 60; lot++) {
+      memoire = retenir(memoire, premier.map((p, i) => ({ ...p, circuit: { ...p.circuit, id: `GGGGGGGG${'L'.repeat(40 + lot)}${'C'.repeat(40 + i)}` } })))
+    }
+    expect(memoire.dejaVus.length).toBe(366)
+    const revenu = proposer(COFFRET_50, cat, { graine: 1, essais: 2500, nombre: 6, largeur: 40, ...memoire })
+    for (const p of revenu) expect(p.dejaVue === true, p.etiquette).toBe(cles(premier).includes(signature(p.circuit)))
+    // Les familles récentes, elles, ne dépassent jamais trois lots.
+    expect(memoire.recentes.length).toBe(RECENTES_MAX)
+    expect(RECENTES_MAX).toBe(18)
+  })
+
+  it('à la lecture, la mémoire abîmée ou démesurée est ramenée à ses bornes', () => {
+    const beaucoup = Array.from({ length: MEMOIRE_MAX + 100 }, (_, i) => `GGGGGGGG${'L'.repeat((i % 300) + 1)}${'C'.repeat(Math.floor(i / 300))}`)
+    const lues = assainir({ dejaVus: beaucoup }).dejaVus
+    expect(lues.length).toBe(MEMOIRE_MAX)
+    expect(lues[lues.length - 1]).toBe(beaucoup[beaucoup.length - 1])
+    // Une signature a de 4 à MAX_PIECES lettres.
+    expect(assainir({ dejaVus: ['GGG', 'GGGG', 'G'.repeat(MAX_PIECES), 'G'.repeat(MAX_PIECES + 1)] }).dejaVus).toEqual(['GGGG', 'G'.repeat(MAX_PIECES)])
+    const familles = Array.from({ length: 30 }, (_, i) => `f${'a'.repeat(i % 5)}`.replace('f', i % 2 ? 'stade' : 'croix'))
+    expect(assainir({ recentes: familles }).recentes).toEqual(familles.slice(-RECENTES_MAX))
+    expect(assainir({ recentes: ['stade', 'Le Stade', '<b>', 'a'.repeat(21), '', 'huit2', 'huit'] }).recentes).toEqual(['stade', 'huit'])
+    for (const graine of [0, -3, 1e9, 2e9, Number.NaN]) expect(assainir({ graine }).graine, String(graine)).toBe(1)
+    expect(assainir({ graine: 1e9 - 1 }).graine).toBe(1e9 - 1)
   })
 
   it('la graine, les circuits montrés et les familles récentes sont gardés', () => {

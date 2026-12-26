@@ -13,7 +13,10 @@ export function trouver(favoris: Favori[], circuit: Circuit): Favori | undefined
   return favoris.find((f) => signature(f.circuit) === cle)
 }
 
-/** Un circuit qu'on ne garde plus, et la place qu'il avait : de quoi le reprendre avec son histoire. */
+/**
+ * Un circuit qu'on ne garde plus, et son rang dans l'étalage (gardés et retirés
+ * ensemble) : les cartes retirées restent à l'écran, ce rang ne bouge donc plus.
+ */
 export interface Oubli {
   favori: Favori
   rang: number
@@ -47,27 +50,24 @@ export function retirer(favoris: Favori[], circuit: Circuit): Favori[] {
 export function oublier(favoris: Favori[], oublies: Oubli[], circuit: Circuit): { favoris: Favori[]; oublies: Oubli[] } {
   const deja = trouver(favoris, circuit)
   if (!deja) return { favoris, oublies }
-  return { favoris: favoris.filter((f) => f !== deja), oublies: [...oublies, { favori: deja, rang: favoris.indexOf(deja) }] }
+  return { favoris: favoris.filter((f) => f !== deja), oublies: [...oublies, { favori: deja, rang: etalage(favoris, oublies).indexOf(deja) }] }
 }
 
 /** Le circuit retiré revient à sa place, avec ses dates et son compte ; `null` s'il n'a pas été retiré. */
 export function reprendre(favoris: Favori[], oublies: Oubli[], circuit: Circuit): { favoris: Favori[]; oublies: Oubli[] } | null {
   const favori = trouver(oublies.map((o) => o.favori), circuit)
-  const i = oublies.findIndex((o) => o.favori === favori)
-  const oubli = oublies[i]
+  const oubli = oublies.find((o) => o.favori === favori)
   if (!oubli || favoris.length >= FAVORIS_MAX) return null
-  const rang = Math.min(oubli.rang, favoris.length)
-  return {
-    favoris: [...favoris.slice(0, rang), oubli.favori, ...favoris.slice(rang)],
-    // Ceux retirés après lui ont noté leur rang sans lui : ils se décalent d'une place.
-    oublies: oublies.flatMap((o, j) => (j === i ? [] : [j > i && o.rang >= oubli.rang ? { ...o, rang: o.rang + 1 } : o])),
-  }
+  // Sa place se lit dans l'étalage : avant lui, les gardés qui le précèdent à l'écran.
+  const encoreRetires = new Set(oublies.filter((o) => o !== oubli).map((o) => o.favori))
+  return { favoris: etalage(favoris, oublies).filter((f) => !encoreRetires.has(f)), oublies: oublies.filter((o) => o !== oubli) }
 }
 
 /** Les circuits gardés et, à leur place d'avant, ceux qu'on vient de retirer. */
 export function etalage(favoris: Favori[], oublies: Oubli[]): Favori[] {
   const tout = [...favoris]
-  for (const o of [...oublies].reverse()) tout.splice(Math.min(o.rang, tout.length), 0, o.favori)
+  // Du premier rang au dernier : chaque carte retirée retrouve sa place une fois celles d'avant remises.
+  for (const o of [...oublies].sort((x, y) => x.rang - y.rang)) tout.splice(Math.min(o.rang, tout.length), 0, o.favori)
   return tout
 }
 

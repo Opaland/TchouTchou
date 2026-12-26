@@ -1,6 +1,7 @@
 import { entier, melanger, type Alea } from './alea'
 import { avancer, ORIGINE, type Catalogue, type Element, type Pose } from './circuit'
 import type { Inventaire } from './pieces'
+import { TOLERANCE_DEFAUT } from './validation'
 
 /**
  * Fabrique de formes : chaque famille dessine un circuit qu'un enfant peut
@@ -100,6 +101,9 @@ type Pt = [number, number]
  */
 const COIN = 5
 
+/** Marge d'arrondi : un écart de 8 mm tout rond ne doit pas dépendre du dernier chiffre d'un calcul. */
+const JEU_DE_CALCUL = 1e-6
+
 interface Arete {
   dir: number
   nl: number
@@ -185,7 +189,9 @@ function realiser(sommets: Pt[], ctx: Contexte, style: Style, special?: Map<numb
     }
     residus.push(ecart)
   }
-  if (Math.hypot(residus[0] ?? 0, residus[1] ?? 0) > 7) return null
+  // Jusqu'au jeu que `valider` accepte : avec les mesures de départ, un U ou un T
+  // se referme à 8 mm près (quatre rayons de 182 mm contre dix tiers de droite longue).
+  if (Math.hypot(residus[0] ?? 0, residus[1] ?? 0) > TOLERANCE_DEFAUT.distance + JEU_DE_CALCUL) return null
 
   // Les coins : petites courbes d'abord si l'on veut employer la caisse.
   let nG = qte(ctx, 'courbe-grande')
@@ -288,7 +294,7 @@ const colonnes = (alea: Alea, n: number, min: number, max: number) => Array.from
 const ETENDUES = new Set(['stade', 'rectangle', 'l', 'u', 't', 'croix', 'h', 'escalier'])
 
 /** Les formes faites de cases : `t` grossit la forme. */
-const GRILLES: Record<string, Dessin> = {
+export const GRILLES: Record<string, Dessin> = {
   stade: (alea, t) => ({ cases: ['#'], lw: [COIN + 2 + t + entier(alea, 0, 1 + Math.floor(t / 2))], lh: [COIN] }),
   rectangle: (alea, t) => ({ cases: ['#'], lw: [case_(alea, 7 + t, 9 + 2 * t)], lh: [case_(alea, 7 + Math.floor(t / 2), 8 + t)] }),
   l: (alea, t) => ({ cases: ['##', '#.'], lw: colonnes(alea, 2, 5, 7 + 2 * t), lh: colonnes(alea, 2, 5, 7 + 2 * t) }),
@@ -602,6 +608,16 @@ export function engendrer(ctx: Contexte, alea: Alea, essais: number, maxRails: n
     }
     const plats = sortie.filter((c) => c.famille === 'stade' || c.famille === 'rectangle' || c.famille === 'l')
     for (const c of melanger(alea, plats).slice(0, 12)) ajouter('pont', ponter(c.elements, ctx, alea))
+    // Une petite caisse n'a pas quatre droites longues pour en changer deux en pont : on dessine
+    // le stade directement, un côté à plat, l'autre en bosse. Les deux côtés ont la même longueur
+    // quand la rampe vaut une droite longue.
+    if (Math.abs(ctx.rampe - ctx.l) <= 4) {
+      for (const milieu of [[], [C], [L], [C, C]]) {
+        const stock = { G: qte(ctx, 'courbe-grande'), g: qte(ctx, 'courbe-petite') }
+        const [aller, retour] = [arc(8, 1, stock, false), arc(8, 1, stock, false)]
+        if (aller && retour) ajouter('pont', [...aller, L, ...milieu, L, ...retour, MONTE, ...milieu, DESCEND])
+      }
+    }
   }
 
   // Les trouvailles du hasard : c'est d'elles que vivent les petites caisses.

@@ -3,6 +3,7 @@ import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Ele
 import { C, contexte, D, d, DESCEND, engendrer, G, g, L, MONTE } from './formes'
 import { lettre, MAX_PIECES } from './partage'
 import { totalVoie, type Inventaire } from './pieces'
+import { MEMOIRE_MAX, RECENTES_MAX } from './sauvegarde'
 import { restantes, valider, TOLERANCE_DEFAUT, type Espace, type Tolerance } from './validation'
 
 export interface OptionsSolveur {
@@ -118,9 +119,7 @@ export const ECART_JUMEAUX = 200
 /** Les circuits tirés au hasard se ressemblent tous : jamais deux de la même sorte dans un lot. */
 const PATATES = new Set(['galet', 'serpent', 'pont'])
 
-/** Nombre de circuits montrés dont on se souvient, et de familles récentes (trois lots). */
-export const MEMOIRE_MAX = 300
-const RECENTES_MAX = 18
+export { MEMOIRE_MAX, RECENTES_MAX }
 
 export interface Memoire {
   dejaVus: string[]
@@ -259,12 +258,15 @@ export function decoder(cle: string, nom = ''): Circuit {
 
 /** Les squelettes des circuits déjà montrés, gardés d'un appel au suivant : ils ne changent pas. */
 const squelettesVus = new Map<string, string>()
+const CACHE_MAX = 4 * MEMOIRE_MAX
+/** Pour les tests : combien de squelettes sont gardés. */
+export const tailleDuCache = () => squelettesVus.size
 function formeVue(cle: string): Forme {
   let sq = squelettesVus.get(cle)
   const circuit = decoder(cle)
   if (sq === undefined) {
     sq = squelette(circuit, true)
-    if (squelettesVus.size > 4 * MEMOIRE_MAX) squelettesVus.clear()
+    if (squelettesVus.size >= CACHE_MAX) squelettesVus.clear()
     squelettesVus.set(cle, sq)
   }
   return { circuit, squelette: sq }
@@ -315,7 +317,14 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
   const toutes = [...fiches.values()]
   let creneau = 0
   const vues = new Set(opt.dejaVus ?? [])
-  const formesVues: Forme[] = [...vues].map(formeVue)
+  // Rangés par squelette : on ne compare un candidat qu'aux circuits montrés qui ont le sien.
+  const formesVues = new Map<string, Forme[]>()
+  for (const cle of vues) {
+    const f = formeVue(cle)
+    const memes = formesVues.get(f.squelette)
+    if (memes) memes.push(f)
+    else formesVues.set(f.squelette, [f])
+  }
   // Rang d'ancienneté d'un circuit déjà montré : le plus ancien revient le premier.
   const anciennete = new Map((opt.dejaVus ?? []).map((cle, i) => [cle, i]))
   // Les familles des derniers lots passent après les autres, la plus récemment montrée en dernier.
@@ -355,7 +364,7 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
         (memeFamille ? lot.filter((x) => groupe(x.famille) === groupe(f.famille)).length < parFamilleAuPlus : !dansLeLot(f)) &&
         (patates || !PATATES.has(f.famille) || !lot.some((x) => x.famille === f.famille)) &&
         (sosies || !lot.some((x) => jumeaux(x, f))) &&
-        (sosies || revoir || !formesVues.some((x) => jumeaux(x, f))) &&
+        (sosies || revoir || !(formesVues.get(f.squelette) ?? []).some((x) => jumeaux(x, f))) &&
         tient(f),
     )
     // Les familles passent à tour de rôle : d'une graine à la suivante, ce n'est pas la même qui ouvre.
@@ -387,8 +396,11 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
   if (!prendre((f) => f.niveau === 1 && f.famille === 'cercle', (f) => -f.rails)) {
     if (!prendre((f) => f.niveau === 1, (f) => -f.rails)) prendre((f) => !f.avecPont, (f) => -f.rails, { parFamille: false })
   }
-  // 2. Un grand, qui emploie plus de la moitié de la caisse ; à défaut, le plus grand qui tienne.
-  if (!prendre((f) => part(f) > 0.5, (f) => f.rails)) prendre(() => true, (f) => f.rails, { parFamille: false })
+  // 2. Un grand : les trois quarts de la caisse quand une forme y arrive, sinon plus de la moitié ;
+  // à défaut, le plus grand qui tienne.
+  if (!prendre((f) => part(f) >= 0.75, (f) => f.rails) && !prendre((f) => part(f) > 0.5, (f) => f.rails)) {
+    prendre(() => true, (f) => f.rails, { parFamille: false })
+  }
   // 3. Un moyen, autour du quart de la caisse.
   prendre((f) => part(f) >= 0.18 && part(f) <= 0.36, (f) => -Math.abs(part(f) - 0.26))
   // 4. Un pont : le huit d'abord, puis un pont qui enjambe vraiment une voie, sinon un pont tout court.
@@ -412,8 +424,12 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
   completer({ memeFamille: true, sosies: true, patates: true })
   if (vues.size > 0) completer({ memeFamille: true, sosies: true, revoir: true, patates: true })
 
+  // Le plus grand ouvre le lot : c'est lui qui donne envie, le petit facile le suit.
+  const grand = lot.reduce((m, f, i) => (f.rails > (lot[m]?.rails ?? 0) ? i : m), 0)
+  const ordre = lot.length > 0 ? [lot[grand]!, ...lot.filter((_, i) => i !== grand)] : lot
+
   const noms = new Map<string, number>()
-  return lot.map((f) => {
+  return ordre.map((f) => {
     const base = nommer(f, mesurer(f))
     const n = (noms.get(base) ?? 0) + 1
     noms.set(base, n)

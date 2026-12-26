@@ -3,6 +3,7 @@ import { catalogue, COFFRETS, indexer, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { Picto } from './Picto'
+import { typo } from './typo'
 
 function pluriel(n: number, mot: string): string {
   return `${n} ${mot}${n > 1 ? 's' : ''}`
@@ -20,7 +21,7 @@ export function Inventaire() {
       <p className="chapo">
         {tout === 0
           ? 'Dites-nous ce qu’il y a dans la caisse. Commencez par vos coffrets, puis corrigez pièce par pièce.'
-          : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}.`}
+          : typo(`${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}.`)}
       </p>
 
       <h2>Ajouter un coffret</h2>
@@ -28,18 +29,18 @@ export function Inventaire() {
         {COFFRETS.map((c) => (
           <li key={c.id}>
             <button type="button" className="bouton" onClick={() => ajouter(c.contenu)}>
-              Ajouter {c.nom}
+              {typo(`Ajouter ${c.nom}`)}
             </button>
           </li>
         ))}
       </ul>
       <p className="note">
-        Ikea ne détaille pas le contenu de ses coffrets : ces quantités sont une estimation, à corriger en recomptant.
+        {typo('Ikea ne détaille pas le contenu de ses coffrets : ces quantités sont une estimation, à corriger en recomptant.')}
       </p>
 
       {avant && (
         <p className="avis annulation" role="status">
-          La caisse vient de changer : {pluriel(tout, 'pièce')} maintenant.
+          {typo(`La caisse vient de changer : ${pluriel(tout, 'pièce')} maintenant.`)}
           <button type="button" className="bouton" onClick={annuler}>
             Annuler ce changement
           </button>
@@ -55,7 +56,7 @@ export function Inventaire() {
               <Picto id={p.id} />
               <span className="nom">
                 {p.nom}
-                {p.genre === 'droite' && <small>{Math.round((p.longueur ?? 0) / 10)} cm</small>}
+                {p.genre === 'droite' && <small>{typo(`${Math.round((p.longueur ?? 0) / 10)} cm`)}</small>}
               </span>
               <span className="compteur">
                 <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} disabled={q === 0} onClick={() => regler(p.id, q - 1)}>

@@ -8,6 +8,7 @@ import { Icone } from './Icone'
 import { cm } from './Idees'
 import { MarqueMonte } from './Monte'
 import { Plan2D } from './Plan2D'
+import { typo } from './typo'
 
 export function Favoris() {
   const { favoris, oublies, cotes, ouvrir, aller, basculerFavori } = useMagasin()
@@ -30,13 +31,13 @@ export function Favoris() {
               return (
                 <li key={circuit.id} className={retire ? 'idee retire' : 'idee'}>
                   <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
-                    <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} />
+                    <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} vignette />
                   </button>
                   <div className="resume">
-                    <h3>{circuit.nom}</h3>
+                    <h3>{typo(circuit.nom)}</h3>
                     {/* Deux circuits de même nom se distinguent par leur taille au sol. */}
                     <p>
-                      {circuit.elements.length} rails, {cm(taille.largeur)} sur {cm(taille.profondeur)}
+                      {typo(`${circuit.elements.length} rails`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
                     </p>
                     {monte && <MarqueMonte monte={monte} />}
                   </div>
@@ -63,7 +64,7 @@ export function Favoris() {
       <h1>Mes circuits</h1>
       {favoris.length + oublies.length === 0 ? (
         <>
-          <p className="avis">Aucun circuit gardé pour l’instant. Touchez « Garder » sur un circuit qui vous plaît.</p>
+          <p className="avis">{typo('Aucun circuit gardé pour l’instant. Touchez « Garder » sur un circuit qui vous plaît.')}</p>
           <button type="button" className="bouton principal" onClick={() => aller('idees')}>
             Voir les idées
           </button>
@@ -72,7 +73,7 @@ export function Favoris() {
         <>
           <p className="chapo bilan-montes">
             <Icone nom="drapeau" />
-            {compteur(favoris)}
+            {typo(compteur(favoris))}
           </p>
           {pile('À monter', piles.aMonter)}
           {pile('Déjà montés', piles.montes)}

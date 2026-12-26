@@ -4,6 +4,14 @@ import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import type { Espace } from './validation'
 import { MAX_PIECES, nomPropre } from './partage'
 
+/**
+ * Nombre de circuits montrés dont on se souvient : deux cents appuis sur « D'autres idées ».
+ * Au-delà, les plus anciens sont oubliés et peuvent revenir sans leur marque « Déjà vu ».
+ */
+export const MEMOIRE_MAX = 1200
+/** Nombre de familles récentes retenues : trois lots. */
+export const RECENTES_MAX = 18
+
 /** Un circuit qu'on a monté pour de vrai : quand pour la dernière fois, et combien de fois. */
 export interface Monte {
   dernier: number
@@ -40,11 +48,11 @@ const SIGNATURE = /^[GDgdLCMN]+$/
 const estSignature = (v: unknown): v is string => typeof v === 'string' && v.length >= 4 && v.length <= MAX_PIECES && SIGNATURE.test(v)
 
 function signatures(v: unknown): string[] {
-  return Array.isArray(v) ? [...new Set(v.filter(estSignature))].slice(-300) : []
+  return Array.isArray(v) ? [...new Set(v.filter(estSignature))].slice(-MEMOIRE_MAX) : []
 }
 
 function familles(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^[a-z]{1,20}$/.test(x)).slice(-18) : []
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^[a-z]{1,20}$/.test(x)).slice(-RECENTES_MAX) : []
 }
 
 function objet(v: unknown): Record<string, unknown> | null {

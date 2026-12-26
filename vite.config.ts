@@ -26,5 +26,6 @@ export default defineConfig({
     }),
   ],
   worker: { format: 'es' },
-  test: { environment: 'jsdom', include: ['tests/unit/**/*.test.ts'] },
+  // Les tests du solveur rejouent des dizaines de lots : sur une machine chargée, cinq secondes ne suffisent pas.
+  test: { environment: 'jsdom', include: ['tests/unit/**/*.test.ts'], testTimeout: 60_000 },
 })

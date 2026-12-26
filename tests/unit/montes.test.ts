@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Circuit } from '../../src/domaine/circuit'
-import { compteur, etalage, garder, libelleDate, libelleMonte, marquer, oublier, parForme, ranger, reprendre, retirer, trouver } from '../../src/domaine/montes'
+import { creerAlea, entier } from '../../src/domaine/alea'
+import { compteur, etalage, garder, libelleDate, libelleMonte, marquer, oublier, parForme, ranger, reprendre, retirer, trouver, type Oubli } from '../../src/domaine/montes'
 import { assainir, FAVORIS_MAX, type Favori } from '../../src/domaine/sauvegarde'
 import { signature } from '../../src/domaine/solveur'
+import { useMagasin } from '../../src/etat/magasin'
 
 const G = { piece: 'courbe-grande', sens: 1 } as const
 const D = { piece: 'courbe-grande', sens: -1 } as const
@@ -57,7 +59,11 @@ describe('la boîte des circuits gardés a un fond', () => {
   it('ne promet pas de garder un circuit de plus que ce qui sera relu', () => {
     expect(marquer(plein, ovale, 1000)).toBe(plein)
     expect(garder(plein, ovale, 1000)).toBe(plein)
-    expect(assainir({ favoris: marquer(plein, ovale, 1000) }).favoris).toHaveLength(FAVORIS_MAX)
+  })
+  it('à la lecture, un 201e circuit gardé n’est pas relu', () => {
+    const lus = assainir({ favoris: [...plein, { circuit: ovale, ajoute: 1 }] }).favoris
+    expect(lus).toHaveLength(FAVORIS_MAX)
+    expect(lus.map((f) => f.circuit.id)).not.toContain('ovale')
   })
   it('marque encore un circuit déjà dans la boîte pleine', () => {
     const f = marquer(plein, plein[3]!.circuit, 1000)
@@ -97,6 +103,28 @@ describe('ne plus garder, puis se raviser', () => {
     expect(repris.favoris).toEqual([a, b])
     expect(etalage(repris.favoris, repris.oublies)).toEqual([a, b, c])
     expect(reprendre(repris.favoris, repris.oublies, c.circuit)?.favoris).toEqual([a, b, c])
+  })
+  it('retirer le 2e puis le 1er, reprendre le 2e : chacun garde sa place', () => {
+    const un = oublier([a, b, c], [], b.circuit)
+    const deux = oublier(un.favoris, un.oublies, a.circuit)
+    expect(etalage(deux.favoris, deux.oublies)).toEqual([a, b, c])
+    const repris = reprendre(deux.favoris, deux.oublies, b.circuit)!
+    expect(repris.favoris).toEqual([b, c])
+    expect(etalage(repris.favoris, repris.oublies)).toEqual([a, b, c])
+    expect(reprendre(repris.favoris, repris.oublies, a.circuit)).toEqual({ favoris: [a, b, c], oublies: [] })
+  })
+  it('des retraits et des remords dans n’importe quel ordre ne déplacent jamais une carte', () => {
+    const alea = creerAlea(7)
+    const tous: Favori[] = Array.from({ length: 7 }, (_, i) => ({ circuit: { ...cercle, id: `f${i}`, elements: [...cercle.elements, ...Array(i + 1).fill(L)] }, ajoute: i }))
+    for (let essai = 0; essai < 300; essai++) {
+      let etat = { favoris: tous, oublies: [] as Oubli[] }
+      for (let coup = 0; coup < 12; coup++) {
+        const f = tous[entier(alea, 0, tous.length - 1)]!
+        etat = etat.favoris.includes(f) ? oublier(etat.favoris, etat.oublies, f.circuit) : reprendre(etat.favoris, etat.oublies, f.circuit)!
+        expect(etalage(etat.favoris, etat.oublies)).toEqual(tous)
+        expect(etat.favoris).toEqual(tous.filter((x) => etat.favoris.includes(x)))
+      }
+    }
   })
   it('ne reprend pas dans une boîte pleine', () => {
     const plein: Favori[] = Array.from({ length: FAVORIS_MAX }, (_, i) => ({ circuit: { ...cercle, id: `p${i}`, elements: [...cercle.elements, ...Array(i + 1).fill(L)] }, ajoute: i }))
@@ -186,5 +214,24 @@ describe('circuits montés relus sur l’appareil', () => {
     const d = assainir({ favoris: abimees.map((m, i) => f(`c${i}`, m)) })
     expect(d.favoris).toHaveLength(abimees.length)
     for (const x of d.favoris) expect(x.monte, x.circuit.id).toBeUndefined()
+  })
+})
+
+describe('se raviser dans le magasin', () => {
+  it('annuler « Monté encore une fois » sur un circuit qu’on ne gardait plus le laisse reprenable, avec son compte', () => {
+    const b: Favori = { circuit: ovale, ajoute: 2, monte: { dernier: 500, fois: 7 } }
+    useMagasin.setState({ favoris: [b], oublies: [], marquage: null })
+    useMagasin.getState().basculerFavori(ovale)
+    expect(useMagasin.getState().favoris).toEqual([])
+    expect(useMagasin.getState().oublies).toHaveLength(1)
+    useMagasin.getState().marquerMonte(ovale)
+    expect(useMagasin.getState().favoris[0]?.monte?.fois).toBe(8)
+    expect(useMagasin.getState().oublies).toEqual([])
+    useMagasin.getState().annulerMarquage()
+    expect(useMagasin.getState().favoris).toEqual([])
+    expect(useMagasin.getState().oublies).toHaveLength(1)
+    useMagasin.getState().basculerFavori(ovale)
+    expect(useMagasin.getState().favoris).toEqual([b])
+    useMagasin.setState({ favoris: [], oublies: [], marquage: null })
   })
 })

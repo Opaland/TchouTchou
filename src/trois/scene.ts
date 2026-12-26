@@ -263,6 +263,50 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     }
   }
 
+  /** D'où l'on regarde : un peu de côté, d'assez haut. */
+  const VISEE = new THREE.Vector3(0.15, 0.95, 1.15).normalize()
+  const hautPont = cat.get('rampe')?.hauteur ?? 0
+  const coins = [e.minX, e.maxX].flatMap((x) => [e.minY, e.maxY].flatMap((y) => [0, hautPont + 40].map((z) => new THREE.Vector3(x, z, -y))))
+  /** Vers le fond de l'image, au ras du sol. */
+  const FOND = new THREE.Vector3(-VISEE.x, 0, -VISEE.z).normalize()
+  /**
+   * La plus petite distance d'où tout le circuit se voit en visant `cible`, avec
+   * une marge pour les boutons du bas et le conseil du haut.
+   */
+  const distanceDeCadrage = (cible: THREE.Vector3): number => {
+    const coin = new THREE.Vector3()
+    const toutVisible = (d: number) => {
+      camera.position.copy(cible).addScaledVector(VISEE, d)
+      camera.lookAt(cible)
+      camera.updateMatrixWorld()
+      return coins.every((c) => {
+        coin.copy(c).project(camera)
+        return Math.abs(coin.x) <= 0.9 && coin.y <= 0.78 && coin.y >= -0.66 && coin.z < 1
+      })
+    }
+    let [pres, loin] = [taille * 0.2, taille * 8]
+    for (let i = 0; i < 24; i++) {
+      const milieu = (pres + loin) / 2
+      if (toutVisible(milieu)) loin = milieu
+      else pres = milieu
+    }
+    return loin
+  }
+  /**
+   * Le point à viser et le recul qui remplissent le mieux l'image : vu de biais, le
+   * devant du circuit paraît plus gros que le fond, viser le centre gâcherait le haut.
+   */
+  const cadrage = (): { cible: THREE.Vector3; recul: number } => {
+    let mieux = { cible: centre.clone(), recul: distanceDeCadrage(centre) }
+    // Du centre vers les bords : à recul égal (écran en hauteur), on reste au plus près du centre.
+    for (const pas of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 9, -9, 10, -10]) {
+      const cible = centre.clone().addScaledVector(FOND, (pas / 20) * taille)
+      const recul = distanceDeCadrage(cible)
+      if (recul < mieux.recul * 0.99) mieux = { cible, recul }
+    }
+    return mieux
+  }
+
   const ajusterTaille = () => {
     const l = toile.clientWidth
     const h = toile.clientHeight
@@ -271,11 +315,13 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     camera.aspect = l / h
     camera.updateProjectionMatrix()
     if (!cadre) {
-      // En portrait, on recule pour que le circuit tienne en largeur.
+      // À l'ouverture, le circuit remplit l'image, quel que soit le format de l'écran :
+      // un grand circuit n'est plus un petit dessin au milieu du tapis.
       cadre = true
-      const recul = camera.aspect < 1 ? 1 / camera.aspect : 1
-      camera.position.set(centre.x + taille * 0.15 * recul, taille * 0.95 * recul, centre.z + taille * 1.15 * recul)
-      orbite.maxDistance = taille * 4 * recul
+      const { cible, recul } = cadrage()
+      camera.position.copy(cible).addScaledVector(VISEE, recul)
+      orbite.target.copy(cible)
+      orbite.maxDistance = Math.max(taille * 4, recul * 2)
       orbite.update()
     }
   }

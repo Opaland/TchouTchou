@@ -14,6 +14,7 @@ import { BoutonMonte, Fete, MarqueMonte } from './Monte'
 import { Partage } from './Partage'
 import { Picto } from './Picto'
 import { Legende, Plan2D } from './Plan2D'
+import { typo } from './typo'
 
 // three.js ne se charge qu'à la première vue en relief.
 const Vue3D = lazy(() => import('./Vue3D').then((m) => ({ default: m.Vue3D })))
@@ -75,9 +76,9 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         <Icone nom="retour" />
         Retour aux circuits
       </button>
-      <h1>{circuit.nom}</h1>
+      <h1>{typo(circuit.nom)}</h1>
       <p className="chapo">
-        {circuit.elements.length} rails{infos.besoin['pilier'] ? ` et ${infos.besoin['pilier']} pilier${infos.besoin['pilier'] > 1 ? 's' : ''}` : ''}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
+        {typo(`${circuit.elements.length} rails${infos.besoin['pilier'] ? ` et ${infos.besoin['pilier']} pilier${infos.besoin['pilier'] > 1 ? 's' : ''}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
       {placeMarque &&
         (monte ? (

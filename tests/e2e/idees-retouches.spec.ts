@@ -1,0 +1,467 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+/** Ce que les quatre relectures du lot « Idées variées » ont trouvé : chaque parcours a été vu rouge sans sa correction. */
+
+const G = { piece: 'courbe-grande', sens: 1 }
+const L = { piece: 'droite-longue' }
+const COFFRET_50 = { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 10, 'droite-courte': 10, rampe: 2, pilier: 2 }
+const CAISSE_480 = { 'courbe-grande': 160, 'courbe-petite': 100, 'droite-longue': 100, 'droite-courte': 100, rampe: 20, pilier: 20 }
+
+async function semer(page: Page, state: Record<string, unknown>) {
+  await page.goto('/')
+  await page.evaluate((s) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 })), state)
+  await page.reload()
+}
+
+async function idees(page: Page) {
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+}
+
+const signatures = (page: Page) => page.locator('.idee').evaluateAll((cartes) => cartes.map((c) => c.getAttribute('data-signature') ?? ''))
+const memoire = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.dejaVus as string[])
+
+/**
+ * Lot suivant. Pendant le calcul la liste quitte l'écran : on marque une carte du lot
+ * affiché et on attend qu'elle ait disparu, même si le nouveau lot ouvre par le même circuit.
+ */
+async function suivant(page: Page) {
+  await page.locator('.idee').first().evaluate((carte) => carte.setAttribute('data-ancien-lot', ''))
+  await page.getByRole('button', { name: /idées$/ }).click()
+  await expect(page.locator('.idee[data-ancien-lot]')).toHaveCount(0)
+  await expect(page.locator('.idee')).toHaveCount(6)
+}
+
+async function finirLeGuide(page: Page, ...manquantes: number[]) {
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  for (let i = 0; i < 8; i++) {
+    const bouton = page.getByRole('button', { name: manquantes.includes(i) ? 'Je ne la trouve pas' : 'Pièce posée' })
+    await expect(page.locator('.rang')).toHaveText(`Pièce ${i + 1} sur 8`)
+    // Le guide ignore un second appui trop rapproché : on appuie jusqu'à ce que la pièce suivante s'affiche.
+    await expect(async () => {
+      await bouton.click()
+      await expect(page.locator('.rang').filter({ hasText: `Pièce ${i + 1} sur 8` })).toHaveCount(0, { timeout: 300 })
+    }).toPass()
+  }
+  await expect(page.getByRole('heading', { name: /Circuit terminé/ })).toBeVisible()
+}
+
+/** « On l'a monté ! » au bout du guide : lui aussi attend la fin du délai de double appui. */
+async function planter(page: Page) {
+  const drapeau = page.locator('.bouton.monte')
+  await expect(async () => {
+    await drapeau.click()
+    await expect(drapeau).toHaveAttribute('aria-disabled', 'true', { timeout: 300 })
+  }).toPass()
+}
+
+/** « Retour au circuit » n'obéit pas dans la demi-seconde qui suit « On l'a monté ! » : on insiste. */
+async function sortir(page: Page) {
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Retour au circuit' }).click({ timeout: 1000 })
+    await expect(page.getByRole('button', { name: 'Retour aux circuits' })).toBeVisible({ timeout: 300 })
+  }).toPass()
+}
+
+/** Les espaces ordinaires là où le français en veut une insécable, dans tout ce qui est écrit à l'écran. */
+function espacesFautives(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const fautes: string[] = []
+    const lecteur = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    for (let n = lecteur.nextNode(); n; n = lecteur.nextNode()) {
+      // La phrase entière, même quand un nombre y est glissé à part.
+      const texte = n.textContent?.trim() ? (n.parentElement?.textContent ?? '') : ''
+      if (/ [!?:;»]|« |\d (cm|m|rails?|fois|pièces?|piliers?)(?![\p{L}\d])|n° \d/u.test(texte) && !fautes.includes(texte)) fautes.push(texte)
+    }
+    return fautes
+  })
+}
+
+test('un chiffre tapé puis effacé dans « Largeur » ne fait pas oublier les circuits déjà montrés', async ({ page }) => {
+  await semer(page, { inventaire: COFFRET_50 })
+  await idees(page)
+  const vus = await signatures(page)
+  await suivant(page)
+  vus.push(...(await signatures(page)))
+  expect(await memoire(page)).toHaveLength(12)
+
+  // Le « 2 » de « 200 », puis on se ravise : rien n'a changé, ni le lot ni la mémoire.
+  const largeur = page.getByLabel('Largeur')
+  await largeur.pressSequentially('2')
+  await expect(largeur).toHaveValue('2')
+  await largeur.press('Backspace')
+  await expect(largeur).toHaveValue('')
+  await expect(page.locator('.idee')).toHaveCount(6)
+  expect(await signatures(page)).toEqual(vus.slice(6))
+  expect(await memoire(page)).toHaveLength(12)
+
+  await suivant(page)
+  expect((await signatures(page)).filter((cle) => vus.includes(cle))).toEqual([])
+  // Une vraie place, elle, change la question : la mémoire repart.
+  await largeur.pressSequentially('150')
+  await page.getByLabel('Longueur').pressSequentially('150')
+  await expect(page.locator('.idee').first()).toBeVisible()
+  await expect.poll(async () => (await memoire(page)).length).toBeLessThanOrEqual(6)
+})
+
+test('boîte pleine : « Garder » sur une idée le dit sur la carte touchée, à l’écran', async ({ page }) => {
+  const favoris = Array.from({ length: 200 }, (_, i) => ({ circuit: { id: `c${i}`, nom: `Circuit ${i}`, elements: [...Array(8).fill(G), ...Array(i + 1).fill(L)] }, ajoute: i }))
+  await semer(page, { favoris, inventaire: COFFRET_50 })
+  await idees(page)
+  const avis = page.locator('.idee .plein')
+  await expect(avis).toHaveCount(6)
+  for (const a of await avis.all()) await expect(a).toBeHidden()
+  const carte = page.locator('.idee').nth(1)
+  await carte.getByRole('button', { name: /^Garder le circuit/ }).click()
+  await expect(carte.getByRole('status')).toHaveText('La boîte est pleine : 200 circuits gardés. Enlevez-en un dans « Mes circuits » pour garder celui-ci.')
+  await expect(carte.getByRole('status')).toBeInViewport({ ratio: 1 })
+  await expect(carte.getByRole('button', { name: /^Garder le circuit/ })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.idee .plein:visible')).toHaveCount(1)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.favoris.length)).toBe(200)
+  // Un nouveau lot : l'avis s'en va avec la carte.
+  await suivant(page)
+  await expect(page.locator('.idee .plein:visible')).toHaveCount(0)
+})
+
+test.describe('le calcul à part', () => {
+  test.beforeEach(async ({ page }) => {
+    // On compte les ouvriers lancés et arrêtés, on garde ce qui leur est demandé, et on peut retenir leur réponse.
+    await page.addInitScript(() => {
+      const Vrai = window.Worker
+      const journal = { lances: 0, arretes: 0, demandes: [] as unknown[], retard: 0 }
+      ;(window as unknown as { journal: typeof journal }).journal = journal
+      window.Worker = class extends Vrai {
+        constructor(url: string | URL, options?: WorkerOptions) {
+          super(url, options)
+          journal.lances++
+          ;(window as unknown as { dernierOuvrier: Worker }).dernierOuvrier = this
+        }
+        postMessage(message: unknown) {
+          journal.demandes.push(message)
+          if (journal.retard > 0) setTimeout(() => super.postMessage(message), journal.retard)
+          else super.postMessage(message)
+        }
+        terminate() {
+          journal.arretes++
+          super.terminate()
+        }
+      }
+    })
+  })
+  type Journal = { lances: number; arretes: number; demandes: Array<{ options: { recentes?: string[]; dejaVus?: string[] } }>; retard: number }
+  const journal = (page: Page) => page.evaluate(() => (window as unknown as { journal: Journal }).journal)
+  const retarder = (page: Page, ms: number) => page.evaluate((r) => void ((window as unknown as { journal: Journal }).journal.retard = r), ms)
+
+  test('l’écran lui passe les formes des derniers lots et les circuits déjà montrés', async ({ page }) => {
+    await semer(page, { inventaire: COFFRET_50 })
+    await idees(page)
+    const familles = await page.locator('.idee').evaluateAll((cartes) => cartes.map((c) => c.getAttribute('data-famille')))
+    const premier = await signatures(page)
+    await suivant(page)
+    const { demandes } = await journal(page)
+    expect(demandes).toHaveLength(2)
+    expect(demandes[0]!.options.recentes).toEqual([])
+    expect([...demandes[1]!.options.recentes!].sort()).toEqual([...familles].sort())
+    expect([...demandes[1]!.options.dejaVus!].sort()).toEqual([...premier].sort())
+  })
+
+  test('quitter les idées pendant un calcul l’arrête : il ne répond pas plus tard à une caisse qui a changé', async ({ page }) => {
+    await semer(page, { inventaire: COFFRET_50 })
+    await idees(page)
+    const avant = await memoire(page)
+    await retarder(page, 1500)
+    await page.getByRole('button', { name: 'D’autres idées' }).click()
+    await expect(page.getByText('On essaie des centaines de circuits…')).toBeVisible()
+    await page.getByRole('button', { name: 'Mes rails' }).click()
+    expect(await journal(page)).toMatchObject({ lances: 1, arretes: 1 })
+    // La réponse retenue n'arrive jamais : rien n'est noté comme montré.
+    await page.waitForTimeout(1800)
+    expect(await memoire(page)).toEqual(avant)
+    // De retour, un ouvrier neuf répond.
+    await retarder(page, 0)
+    await idees(page)
+    expect(await journal(page)).toMatchObject({ lances: 2, arretes: 1 })
+  })
+
+  test('une demande dépassée est arrêtée, sa réponse ne s’affiche pas', async ({ page }) => {
+    await semer(page, { inventaire: COFFRET_50, espace: { largeur: 1000, profondeur: 1000 } })
+    await idees(page)
+    await retarder(page, 1500)
+    await page.getByRole('button', { name: 'D’autres idées' }).click()
+    await expect(page.getByText('On essaie des centaines de circuits…')).toBeVisible()
+    // La place change pendant le calcul : la première demande ne sert plus.
+    await page.getByLabel('Longueur').press('End')
+    await page.getByLabel('Longueur').pressSequentially('0')
+    // Une réponse à l'ancienne demande arrive quand même, vide : l'écran attend toujours la bonne.
+    await expect.poll(async () => (await journal(page)).demandes.length).toBe(3)
+    await page.evaluate(() => {
+      const w = window as unknown as { dernierOuvrier: Worker; journal: { demandes: Array<{ numero: number }> } }
+      const numero = w.journal.demandes[w.journal.demandes.length - 1]!.numero - 1
+      w.dernierOuvrier.dispatchEvent(new MessageEvent('message', { data: { numero, resultat: [] } }))
+    })
+    await page.waitForTimeout(200)
+    await expect(page.getByText('On essaie des centaines de circuits…')).toBeVisible()
+    await expect(page.getByText('Aucun circuit ne tient dans cette place')).toHaveCount(0)
+    await expect(page.locator('.idee')).toHaveCount(6)
+    const j = await journal(page)
+    expect(j.arretes).toBe(1)
+    expect(j.lances).toBe(2)
+    await expect(page.locator('.idee .resume p:not(.niveau)').filter({ hasText: /sur (1[1-9]\d|[2-9]\d\d)\scm/ })).not.toHaveCount(0)
+  })
+})
+
+test('les idées ouvrent par le grand circuit, et le même dessin a le même trait dans « Mes circuits »', async ({ page }) => {
+  await semer(page, { inventaire: CAISSE_480 })
+  await idees(page)
+  const rails = (await page.locator('.idee .resume p:not(.niveau)').allTextContents()).map((t) => Number(/^(\d+)\srails/.exec(t)![1]))
+  expect(rails[0]).toBe(Math.max(...rails))
+  expect(rails[0]).toBeGreaterThan(240)
+  /** Épaisseur de la voie à l'écran, en pixels. */
+  const trait = (carte: Locator) =>
+    carte.locator('svg').evaluate((svg: SVGSVGElement) => {
+      const voie = [...svg.querySelectorAll<SVGGeometryElement>('path, line, polyline')].reduce((a, b) => (parseFloat(getComputedStyle(a).strokeWidth) >= parseFloat(getComputedStyle(b).strokeWidth) ? a : b))
+      return parseFloat(getComputedStyle(voie).strokeWidth) * (svg.getBoundingClientRect().width / svg.viewBox.baseVal.width)
+    })
+  const grande = page.locator('.idee').first()
+  const dansLesIdees = await trait(grande)
+  // Un circuit de 4 m sur une vignette : la voie reste un trait qu'on voit.
+  expect(dansLesIdees).toBeGreaterThan(2.5)
+  await grande.getByRole('button', { name: /^Garder le circuit/ }).click()
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(1)
+  expect(await trait(page.locator('.idee').first())).toBeCloseTo(dansLesIdees, 1)
+})
+
+test('les espaces du français tiennent : pas de « ! », de « cm » ni de guillemet seul en bout de ligne', async ({ page }) => {
+  const rond = { circuit: { id: 'rond', nom: 'Rond', elements: Array(8).fill(G) }, ajoute: 1, monte: { dernier: Date.now() - 24 * 3600 * 1000, fois: 7 } }
+  await semer(page, { inventaire: { 'courbe-grande': 8, 'droite-longue': 2, 'droite-courte': 2, rampe: 2, pilier: 2 }, favoris: [rond] })
+  expect(await espacesFautives(page), 'Mes rails').toEqual([])
+  await idees(page)
+  await suivant(page)
+  await expect(page.locator('.page > .note')).toBeVisible()
+  expect(await espacesFautives(page), 'Idées').toEqual([])
+  await page.getByLabel('Largeur').pressSequentially('2')
+  await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+  expect(await espacesFautives(page), 'Place libre').toEqual([])
+  await page.getByLabel('Largeur').press('Backspace')
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(1)
+  expect(await espacesFautives(page), 'Mes circuits').toEqual([])
+  await page.getByRole('button', { name: 'Ouvrir le circuit Rond' }).click()
+  await page.locator('.bouton.monte').click()
+  await expect(page.locator('.fete strong')).toBeVisible()
+  expect(await espacesFautives(page), 'Fiche et fête').toEqual([])
+  await finirLeGuide(page, 3)
+  expect(await espacesFautives(page), 'Fin du guide, une pièce en moins').toEqual([])
+  await planter(page)
+  await expect(page.locator('.fete .rappel')).toBeVisible()
+  expect(await espacesFautives(page), 'Fête au bout du guide').toEqual([])
+  await sortir(page)
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await page.getByRole('button', { name: 'Réglages' }).click()
+  expect(await espacesFautives(page), 'Réglages').toEqual([])
+})
+
+test('au bout du guide avec des pièces en moins, sur un téléphone : la fête remplace le bilan, et rien ne bouge quand tout était déjà à l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await semer(page, { inventaire: COFFRET_50 })
+  await idees(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await finirLeGuide(page, 3, 5)
+  // À l'enfant, on dit « tu » ; au parent qui corrige la caisse, « vous ».
+  await expect(page.getByRole('status').filter({ hasText: 'il manque 2 pièces' })).toContainText('Corrigez la caisse dans « Mes rails »')
+  const drapeau = page.locator('.bouton.monte')
+  const cadre = page.locator('.bilan > .avis')
+  // Le bouton au milieu de l'écran, comme après un coup de pouce : la sortie est déjà à l'écran.
+  await drapeau.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await expect(page.getByRole('button', { name: 'Retour au circuit' })).toBeInViewport({ ratio: 1 })
+  // Safari ne retient pas la page quand un cadre grandit au-dessus du doigt : on fait comme lui.
+  // La page reste calée sur la sortie, le bouton ne bouge donc pas.
+  await page.addStyleTag({ content: '* { overflow-anchor: none !important; }' })
+  const avant = (await drapeau.boundingBox())!
+  const hauteurDuBilan = (await cadre.boundingBox())!.height
+  await planter(page)
+  const fete = page.locator('.fete')
+  await expect(fete.locator('strong')).toHaveText('Bravo, tu l’as monté !')
+  // La fête n'a pas la hauteur du bilan : si la page ne se calait pas sur la sortie, le bouton aurait bougé d'autant.
+  expect(Math.abs((await fete.boundingBox())!.height - hauteurDuBilan)).toBeGreaterThan(10)
+  // Le bouton est resté sous le doigt, au pixel près.
+  const apres = (await drapeau.boundingBox())!
+  expect(Math.abs(apres.y - avant.y)).toBeLessThanOrEqual(1)
+  expect(Math.abs(apres.x - avant.x)).toBeLessThanOrEqual(1)
+  // Tout tient à l'écran : la fête, de quoi se rattraper, le bouton et la sortie.
+  await expect(fete).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'Annuler' })).toBeInViewport({ ratio: 1 })
+  await expect(drapeau).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'Retour au circuit' })).toBeInViewport({ ratio: 1 })
+  // Une seule voix : l'alerte rouge n'est plus sous le bravo, les pièces manquantes sont rappelées dans la fête.
+  await expect(page.getByRole('heading', { name: /Circuit terminé/ })).toHaveCount(0)
+  await expect(page.locator('.bilan .alerte')).toHaveCount(0)
+  await expect(fete.locator('.rappel')).toHaveText('Il manquait 2 pièces : grande courbe × 2. Les trous restent entourés sur le plan.')
+  // On se ravise : le cadre garde sa taille, rien n'a bougé non plus.
+  await page.getByRole('button', { name: 'Annuler' }).click()
+  await expect(fete.locator('strong')).toHaveText('C’est annulé.')
+  await expect(drapeau).not.toHaveAttribute('aria-disabled')
+  await expect(fete.locator('.rappel')).toBeVisible()
+  expect(Math.abs((await drapeau.boundingBox())!.y - avant.y)).toBeLessThanOrEqual(1)
+})
+
+test('au bout du guide, le bouton tout en bas de l’écran : la page défile pour montrer la sortie, un doigt qui tape deux fois ne quitte pas le guide', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await semer(page, { inventaire: COFFRET_50 })
+  await idees(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await finirLeGuide(page, 3, 5)
+  const drapeau = page.locator('.bouton.monte')
+  const sortie = page.getByRole('button', { name: 'Retour au circuit' })
+  // Le bouton au ras du bas de l'écran : la sortie est encore dessous, hors de vue.
+  await drapeau.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().bottom - window.innerHeight + 4))
+  await expect(sortie).not.toBeInViewport()
+  // Le délai du dernier « Pièce posée » est passé.
+  await page.waitForTimeout(500)
+  // Un doigt qui tape deux fois : le second appui, un dixième de seconde plus tard, tombe sur ce qui
+  // est venu dessous. Tout se joue dans la page, pour que l'écart ne dépende pas de la machine.
+  const sousLeDoigt = await page.evaluate(async () => {
+    const bouton = (nom: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.replace(/\s+/g, ' ').trim() === nom)!
+    const gros = bouton('On l’a monté !')
+    const { left, top, width, height } = gros.getBoundingClientRect()
+    gros.click()
+    // Le temps que la fête s'affiche et que la page défile : deux images, bien avant la demi-seconde.
+    for (let image = 0; image < 2; image++) await new Promise((r) => requestAnimationFrame(r))
+    await new Promise((r) => setTimeout(r, 60))
+    const dessous = document.elementFromPoint(left + width / 2, top + height / 2)?.closest('button')?.textContent?.replace(/\s+/g, ' ').trim()
+    bouton('Retour au circuit').click()
+    bouton('Revenir d’une pièce').click()
+    return dessous
+  })
+  // La page a défilé : ce n'est plus le gros bouton qui est sous le doigt, et la sortie est à l'écran.
+  expect(sousLeDoigt).not.toBe('On l’a monté !')
+  await expect(drapeau).toHaveAttribute('aria-disabled', 'true')
+  await expect(sortie).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('heading', { level: 1, name: /^On monte/ })).toBeVisible()
+  await expect(page.locator('.fete strong')).toHaveText('Bravo, tu l’as monté !')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.favoris.map((f: { monte?: { fois: number } }) => f.monte?.fois))).toEqual([1])
+  // Passé ce délai, la sortie obéit.
+  await page.waitForTimeout(500)
+  await sortie.click()
+  await expect(page.getByRole('button', { name: 'Retour aux circuits' })).toBeVisible()
+})
+
+test('la fête : un drapeau planté, un train de trois voitures, six confettis qui ne tombent pas sur le train', async ({ page }) => {
+  // Sur un téléphone, le train va presque au bout du cadre : c'est là que les confettis pourraient le toucher.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await semer(page, { inventaire: COFFRET_50 })
+  await idees(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.locator('.bouton.monte').click()
+  const fete = page.locator('.fete')
+  await expect(fete.locator('.fanion svg')).toHaveCount(1)
+  await expect(fete.locator('.convoi svg')).toHaveCount(3)
+  await expect(fete.locator('.confetti')).toHaveCount(6)
+  // Tout bouge, puis tout se pose dans le cadre.
+  expect(await fete.locator('.convoi').evaluate((el) => getComputedStyle(el).animationName)).toBe('arrivee')
+  expect(await fete.locator('.confetti').first().evaluate((el) => getComputedStyle(el).animationName)).toBe('tombe')
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+  const cadre = (await fete.boundingBox())!
+  const train = (await fete.locator('.convoi').boundingBox())!
+  expect(train.x).toBeGreaterThanOrEqual(cadre.x)
+  expect(train.x + train.width).toBeLessThanOrEqual(cadre.x + cadre.width)
+  for (const confetti of await fete.locator('.confetti').all()) {
+    const c = (await confetti.boundingBox())!
+    expect(c.x).toBeGreaterThanOrEqual(cadre.x)
+    expect(c.x + c.width).toBeLessThanOrEqual(cadre.x + cadre.width)
+    const surLeTrain = c.x < train.x + train.width && c.x + c.width > train.x && c.y + c.height > train.y + train.height * 0.35
+    expect(surLeTrain, `confetti en ${Math.round(c.x)}, ${Math.round(c.y)}`).toBe(false)
+  }
+  // « Annuler » range le décor.
+  await page.getByRole('button', { name: 'Annuler' }).click()
+  await expect(fete.locator('.convoi')).toHaveCount(0)
+  await expect(fete.locator('.confetti')).toHaveCount(0)
+})
+
+test('sans animation, la fête est là, posée', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await semer(page, { inventaire: COFFRET_50 })
+  await idees(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.locator('.bouton.monte').click()
+  const fete = page.locator('.fete')
+  await expect(fete.locator('.convoi')).toBeVisible()
+  await expect(fete.locator('.confetti')).toHaveCount(6)
+  for (const morceau of ['.fanion', '.convoi', '.confetti']) {
+    expect(await fete.locator(morceau).first().evaluate((el) => getComputedStyle(el).animationName), morceau).toBe('none')
+  }
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
+})
+
+test('dans le menu, le nom d’un wagon ne touche pas ses roues, même sur deux lignes', async ({ page }) => {
+  for (const largeur of [390, 820, 1280]) {
+    await page.setViewportSize({ width: largeur, height: 844 })
+    await page.goto('/')
+    for (const onglet of ['Mes rails', 'Mes circuits']) {
+      await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: onglet, exact: true }).click()
+      const ecarts = await page.locator('.wagon').evaluateAll((wagons) =>
+        wagons.map((w) => {
+          const texte = document.createRange()
+          texte.selectNodeContents(w)
+          // Le bas de la dernière ligne : son milieu, plus une demi-hauteur de ligne.
+          const bas = Math.max(...[...texte.getClientRects()].map((r) => (r.top + r.bottom) / 2 + parseFloat(getComputedStyle(w).lineHeight) / 2))
+          const roue = getComputedStyle(w, '::before')
+          const cadre = w.getBoundingClientRect()
+          // Le haut de la roue, liseré compris, tel que le navigateur l'a placé dans le wagon.
+          const hautDesRoues = cadre.top + parseFloat(roue.top)
+          return Math.round((hautDesRoues - bas) * 10) / 10
+        }),
+      )
+      expect(ecarts).toHaveLength(4)
+      for (const ecart of ecarts) expect(ecart, `${largeur} px, onglet ${onglet} : ${ecarts.join()}`).toBeGreaterThanOrEqual(2)
+    }
+  }
+})
+
+test('en relief, un grand circuit remplit l’image au lieu de flotter au milieu', async ({ page }) => {
+  await semer(page, { inventaire: CAISSE_480 })
+  await idees(page)
+  await page.locator('.idee').first().locator('.apercu').click()
+  await page.getByRole('button', { name: 'En relief' }).click()
+  await expect(page.locator('canvas')).toBeVisible()
+  await page.getByRole('button', { name: 'Arrêter le train' }).click()
+  // Une vraie capture : c'est ce qui est peint qu'on mesure, pas le tampon du canevas.
+  const mesurer = async () => {
+    const image = (await page.locator('canvas').screenshot()).toString('base64')
+    return page.evaluate(async (donnees) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${donnees}`
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const ctx = c.getContext('2d')!
+      ctx.drawImage(img, 0, 0)
+      const { data } = ctx.getImageData(0, 0, img.width, img.height)
+      let [gauche, droite, haut, bas, bois] = [img.width, 0, img.height, 0, 0]
+      for (let y = 0; y < img.height; y++) {
+        for (let x = 0; x < img.width; x++) {
+          const i = (y * img.width + x) * 4
+          // La couleur du bois : chaude, bien plus rouge que bleue. Ni l'herbe, ni le ciel, ni les bulles blanches.
+          if (data[i]! > 170 && data[i]! - data[i + 2]! > 55 && data[i + 1]! > 120) {
+            bois++
+            gauche = Math.min(gauche, x)
+            droite = Math.max(droite, x)
+            haut = Math.min(haut, y)
+            bas = Math.max(bas, y)
+          }
+        }
+      }
+      return { large: (droite - gauche) / img.width, gauche: gauche / img.width, droite: droite / img.width, haut: haut / img.height, bas: bas / img.height, bois }
+    }, image)
+  }
+  await expect.poll(async () => (await mesurer()).bois, { timeout: 10_000 }).toBeGreaterThan(500)
+  const vue = await mesurer()
+  expect(vue.large, JSON.stringify(vue)).toBeGreaterThan(0.6)
+  // Et il est entier : aucun bord ne le coupe, le conseil du haut et le bouton du bas ne le couvrent pas.
+  expect(vue.gauche).toBeGreaterThan(0.02)
+  expect(vue.droite).toBeLessThan(0.98)
+  expect(vue.haut).toBeGreaterThan(0.08)
+  expect(vue.bas).toBeLessThan(0.9)
+})

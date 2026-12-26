@@ -124,7 +124,8 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
     problemes.push({ code: 'hauteur', detail: 'Une pièce est posée à une hauteur impossible.' })
   }
   const { ecart } = tracer(c, cat)
-  if (ecart.distance > opt.tol.distance || ecart.angle > opt.tol.angle || ecart.hauteur > 1) {
+  // Le jeu toléré est compris : 8 mm tout rond se referme, quel que soit le dernier chiffre du calcul.
+  if (ecart.distance > opt.tol.distance + 1e-6 || ecart.angle > opt.tol.angle || ecart.hauteur > 1) {
     problemes.push({ code: 'ouvert', detail: `Le circuit ne se referme pas (il reste un trou de ${Math.round(ecart.distance / 10)} cm).` })
   }
   if (opt.espace) {

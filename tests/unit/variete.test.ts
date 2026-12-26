@@ -1,9 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { creerAlea, entier } from '../../src/domaine/alea'
 import { echantillonner, emprise, type Catalogue, type Circuit, type Element } from '../../src/domaine/circuit'
+import * as formes from '../../src/domaine/formes'
 import { MAX_PIECES } from '../../src/domaine/partage'
 import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets, totalVoie, type Inventaire } from '../../src/domaine/pieces'
-import { difficulte, proposer, retenir, signature, squelette, type Memoire, type Proposition } from '../../src/domaine/solveur'
+import { difficulte, proposer, retenir, signature, squelette, tailleDuCache, type Memoire, type Proposition } from '../../src/domaine/solveur'
+import * as validation from '../../src/domaine/validation'
 import { seCroise, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 import { useMagasin } from '../../src/etat/magasin'
 
@@ -105,6 +107,74 @@ describe('variété avec une caisse de 500 rails', () => {
     expect(proposer(CAISSE_500, cat, o).map((p) => p.circuit.id)).toEqual(lots[1]!.map((p) => p.circuit.id))
   })
 
+  it('ne tire pas plus de deux cents circuits au hasard pour une grande caisse, et ne valide que ce qu’il retient', () => {
+    const tirer = vi.spyOn(formes, 'engendrer')
+    const juger = vi.spyOn(validation, 'valider')
+    try {
+      const lot = proposer(CAISSE_500, cat, { graine: 3, essais: 2500, nombre: 6, largeur: 40 })
+      expect(lot.length).toBe(6)
+      expect(tirer).toHaveBeenCalledTimes(1)
+      expect(tirer.mock.calls[0]![2]).toBe(200)
+      // Des centaines de candidats, mais la validation n'est demandée que pour ceux qu'on s'apprête à montrer.
+      expect(tirer.mock.results[0]!.value.length).toBeGreaterThan(300)
+      expect(juger.mock.calls.length).toBeLessThan(40)
+      // Une petite caisse vit du hasard : elle garde ses mille deux cents tirages.
+      tirer.mockClear()
+      proposer(inventaireDepuisCoffrets({ 'lillabo-50': 1 }), cat, { graine: 3, essais: 2500, nombre: 6, largeur: 40 })
+      expect(tirer.mock.calls[0]![2]).toBe(1200)
+    } finally {
+      tirer.mockRestore()
+      juger.mockRestore()
+    }
+  })
+
+  it('le chevauchement se calcule en temps proportionnel à la longueur de la voie', () => {
+    // Un long couloir de droites : huit fois plus de rails ne doivent pas coûter soixante-quatre fois plus.
+    // La mesure est un rapport, pris sur le meilleur de cinq passages : une machine chargée ne le fausse pas.
+    const couloir = (n: number): Circuit => {
+      const cote = Array<Element>(n).fill({ piece: 'droite-longue' })
+      const demi = Array<Element>(4).fill({ piece: 'courbe-grande', sens: 1 })
+      return { id: '', nom: '', elements: [...cote, ...demi, ...cote, ...demi] }
+    }
+    const [petit, grand] = [couloir(300), couloir(2400)]
+    const duree = (c: Circuit) =>
+      Math.min(
+        ...[1, 2, 3, 4, 5].map(() => {
+          const debut = performance.now()
+          expect(seCroise(c, cat, 40)).toBe(false)
+          return performance.now() - debut
+        }),
+      )
+    duree(petit)
+    expect(duree(grand) / duree(petit)).toBeLessThan(24)
+  })
+
+  it('ne recalcule pas le squelette des circuits déjà montrés d’un appui au suivant', () => {
+    // Des circuits déjà montrés longs et tordus : leur squelette coûte cher la première fois, rien ensuite.
+    const alea = creerAlea(5)
+    const dejaVus = Array.from({ length: 150 }, () => Array.from({ length: 300 }, () => 'GDgdLC'[entier(alea, 0, 5)]).join(''))
+    const inv = { 'courbe-grande': 8 }
+    const duree = () => {
+      const debut = performance.now()
+      proposer(inv, cat, { graine: 1, essais: 10, nombre: 6, largeur: 40, dejaVus })
+      return performance.now() - debut
+    }
+    const premiere = duree()
+    const suivantes = Math.min(duree(), duree(), duree())
+    expect(tailleDuCache()).toBeGreaterThanOrEqual(150)
+    expect(suivantes).toBeLessThan(premiere / 3)
+  })
+
+  it('le cache des squelettes ne grossit pas sans fin', () => {
+    for (let lot = 0; lot < 6; lot++) {
+      // Mille circuits jamais vus à chaque appui : le numéro s'écrit en droites longues et courtes.
+      const dejaVus = Array.from({ length: 1000 }, (_, i) => `GGGGGGGG${'g'.repeat(lot + 1)}${(i + 1024).toString(2).replace(/0/g, 'L').replace(/1/g, 'C')}`)
+      proposer({ 'courbe-grande': 8 }, cat, { graine: 1, essais: 10, nombre: 6, largeur: 40, dejaVus })
+      expect(tailleDuCache()).toBeLessThanOrEqual(4800)
+    }
+    expect(tailleDuCache()).toBeGreaterThan(0)
+  })
+
   it('répond en moins d’une seconde une fois lancé', () => {
     const dejaVus = lots.slice(0, 9).flat().map((p) => p.circuit.id)
     // Le meilleur de trois essais : une machine occupée ne fait pas échouer la mesure.
@@ -169,18 +239,131 @@ describe('tout ce qui sort est montable', () => {
   })
 
   it('quand tout a été vu, le lot reste plein et le dit', () => {
-    const lots = appuis(inventaireDepuisCoffrets({ 'lillabo-20': 1 }), 2)
-    expect(lots[1]!.length).toBe(6)
-    expect(new Set(lots[1]!.map((p) => signature(p.circuit))).size).toBe(6)
-    expect(lots[1]!.every((p) => p.dejaVue)).toBe(true)
+    const lots = appuis(inventaireDepuisCoffrets({ 'lillabo-20': 1 }), 3)
+    expect(lots[2]!.length).toBe(6)
+    expect(new Set(lots[2]!.map((p) => signature(p.circuit))).size).toBe(6)
+    expect(lots[2]!.every((p) => p.dejaVue)).toBe(true)
     expect(lots[0]!.some((p) => p.dejaVue)).toBe(false)
   })
 
-  it('le premier lot garde le petit tour et le huit', () => {
-    const noms = appuis(inventaireDepuisCoffrets({ 'lillabo-50': 1 }), 1)[0]!.map((p) => p.etiquette)
-    expect(noms).toContain('Le petit tour')
-    expect(noms).toContain('Le huit')
+  it('le premier lot ouvre par son grand circuit, puis le plus petit rond, et garde le huit', () => {
+    const lot = appuis(inventaireDepuisCoffrets({ 'lillabo-50': 1 }), 1)[0]!
+    expect(lot[0]!.rails).toBe(Math.max(...lot.map((p) => p.rails)))
+    expect(lot[1]).toMatchObject({ etiquette: 'Le petit tour', famille: 'cercle', rails: 8, difficulte: 1 })
+    expect(lot.map((p) => p.etiquette)).toContain('Le huit')
+    // Avec 500 rails aussi, le pont du premier lot est un huit qui tient sur un tapis.
+    const huit = appuis(CAISSE_500, 1)[0]!.find((p) => p.famille === 'huit')
+    expect(huit && Math.max(huit.emprise.largeur, huit.emprise.profondeur)).toBeLessThan(1200)
   })
+})
+
+describe('les règles du choix, une par une', () => {
+  const COFFRET_20 = inventaireDepuisCoffrets({ 'lillabo-20': 1 })
+  const COFFRET_45 = inventaireDepuisCoffrets({ 'lillabo-45': 1 })
+  const COFFRET_50 = inventaireDepuisCoffrets({ 'lillabo-50': 1 })
+  const TROIS_COFFRETS = inventaireDepuisCoffrets({ 'lillabo-50': 3 })
+  const GROUPES: Record<string, string> = { doublehuit: 'huit', triplehuit: 'huit', chenille: 'huit', colimacon: 'escargot', galet: 'stade' }
+  const plusNombreux = (lot: Proposition[]) => {
+    const groupes = lot.map((p) => GROUPES[p.famille] ?? p.famille)
+    return Math.max(...groupes.map((g) => groupes.filter((x) => x === g).length))
+  }
+
+  it('le grand circuit emploie les trois quarts de la caisse quand une forme y arrive', () => {
+    for (const [inv, voie] of [[COFFRET_45, 28], [COFFRET_50, 48], [TROIS_COFFRETS, 144]] as const) {
+      for (const lot of appuis(inv, 4)) expect(lot[0]!.rails, `${voie} rails : ${lot.map((p) => p.rails).join()}`).toBeGreaterThanOrEqual(0.75 * voie)
+    }
+  })
+
+  it('le coffret de base a son circuit à pont dès le premier lot', () => {
+    const [premier] = appuis(COFFRET_20, 1)
+    const colline = premier!.filter((p) => p.avecPont)
+    // Une seule colline : un second circuit tiré au hasard de la même sorte n'entre qu'en dernier recours.
+    expect(colline.map((p) => p.etiquette)).toEqual(['La colline'])
+    expect(colline[0]!.rails).toBe(12)
+    expect(valider(colline[0]!.circuit, cat, COFFRET_20, opt).problemes).toEqual([])
+    expect(premier!.length).toBe(6)
+  })
+
+  it('seize petites courbes : le lot est plein, quitte à montrer deux galets', () => {
+    const [premier] = appuis({ 'courbe-petite': 16, 'droite-courte': 4 }, 1)
+    expect(premier!.length).toBe(6)
+    expect(premier!.filter((p) => p.famille === 'galet').length).toBe(2)
+  })
+
+  it('d’une graine à l’autre, ce n’est pas la même forme qui ouvre le lot', () => {
+    const ouvertures = [1, 2, 3, 4, 5, 6].map((graine) => proposer(CAISSE_500, cat, { graine, essais: 2500, nombre: 6, largeur: 40 })[0]!.famille)
+    expect(new Set(ouvertures).size, ouvertures.join()).toBeGreaterThanOrEqual(3)
+  })
+
+  it('trois coffrets : chacun des huit premiers lots a un pont qui enjambe une voie', () => {
+    for (const [i, lot] of appuis(TROIS_COFFRETS, 8).entries()) {
+      expect(lot.some((p) => p.avecPont && seCroise(p.circuit, cat, 40, true)), `lot ${i + 1} : ${lot.map((p) => p.etiquette).join()}`).toBe(true)
+    }
+  })
+
+  it('coffret de 45 : jamais trois circuits de la même forme tant qu’un circuit déjà vu d’une autre forme peut revenir', () => {
+    const lots = appuis(COFFRET_45, 8)
+    for (const [i, lot] of lots.entries()) expect(plusNombreux(lot), `lot ${i + 1} : ${lot.map((p) => p.etiquette).join()}`).toBeLessThanOrEqual(2)
+    expect(lots.some((lot) => lot.some((p) => p.dejaVue))).toBe(true)
+  })
+
+  it('quand le tour est fait, tous les circuits reviennent à tour de rôle, les plus anciens d’abord', () => {
+    const lots = appuis(COFFRET_20, 10)
+    const debut = new Set(lots.slice(0, 5).flat().map((p) => p.circuit.id))
+    const suite = new Set(lots.slice(5).flat().map((p) => p.circuit.id))
+    expect(debut.size).toBeGreaterThan(6)
+    for (const cle of debut) expect([...suite], cle).toContain(cle)
+  })
+
+  it('quand tout a été vu, le circuit montré il y a le plus longtemps revient le premier', () => {
+    const tout = [...new Set(appuis(COFFRET_20, 6).flat().map((p) => p.circuit.id))]
+    expect(tout.length).toBeGreaterThan(6)
+    // Chacun à son tour est le plus ancien de la mémoire : il est dans le lot, quel que soit son rang de fabrication.
+    for (const ancien of tout) {
+      const dejaVus = [ancien, ...tout.filter((cle) => cle !== ancien)]
+      const lot = proposer(COFFRET_20, cat, { graine: 9, essais: 2500, nombre: 6, largeur: 40, dejaVus })
+      expect(lot.map((p) => p.circuit.id), ancien).toContain(ancien)
+      // Et le plus récemment montré attend : le lot ne peut pas tout reprendre.
+      expect(lot.filter((p) => p.dejaVue).length).toBeLessThan(tout.length)
+    }
+  })
+
+  it('un rond tiré au hasard est un petit tour, pas un galet', () => {
+    // Six grandes courbes et quatre petites : tout circuit est un rond, quel que soit l'ordre des courbes.
+    const lot = proposer({ 'courbe-grande': 6, 'courbe-petite': 4 }, cat, { graine: 1, essais: 300, nombre: 6, largeur: 40 })
+    expect(lot.length).toBeGreaterThan(1)
+    for (const p of lot) expect(p.famille, p.circuit.id).toBe('cercle')
+    for (const p of lot) expect(p.etiquette).toMatch(/^Le petit tour/)
+  })
+
+  it('un rectangle aux côtés égaux s’appelle « Le carré », les autres non', () => {
+    const rectangles = [...appuis(COFFRET_20, 2), ...appuis(COFFRET_45, 6)].flat().filter((p) => p.famille === 'rectangle')
+    const carres = rectangles.filter((p) => Math.abs(p.emprise.largeur - p.emprise.profondeur) < 80)
+    expect(carres.length).toBeGreaterThan(0)
+    expect(rectangles.length).toBeGreaterThan(carres.length)
+    for (const p of rectangles) expect(/^Le carré/.test(p.etiquette), `${p.etiquette} ${Math.round(p.emprise.largeur)} × ${Math.round(p.emprise.profondeur)}`).toBe(carres.includes(p))
+  })
+
+  it('mille rails : aucun circuit ne dépasse ce qu’un lien sait porter', () => {
+    const lot = proposer(inventaireDepuisCoffrets({ 'lillabo-50': 20 }), cat, { graine: 1, essais: 2500, nombre: 6, largeur: 40 })
+    expect(lot.length).toBe(6)
+    for (const p of lot) expect(p.rails, p.etiquette).toBeLessThanOrEqual(MAX_PIECES)
+    expect(Math.max(...lot.map((p) => p.rails))).toBeGreaterThan(300)
+  })
+
+  it('chaque forme faite de cases sort au moins une fois en trente lots, le U et le T compris', () => {
+    const sorties = new Set(appuis(CAISSE_500, 30).flat().map((p) => p.famille))
+    for (const famille of Object.keys(formes.GRILLES)) expect([...sorties], famille).toContain(famille)
+    const noms = new Set(appuis(COFFRET_50, 6).flat().map((p) => p.etiquette))
+    expect([...noms]).toContain('Le U')
+    expect([...noms]).toContain('Le T')
+  }, 60_000)
+
+  it('avec les mesures de départ, un U se referme à 8 mm près : le jeu accepté, pas plus', () => {
+    const us = appuis(CAISSE_500, 30).flat().filter((p) => p.famille === 'u' || p.famille === 't')
+    expect(us.length).toBeGreaterThan(3)
+    for (const p of us) expect(valider(p.circuit, cat, CAISSE_500, opt).problemes, p.circuit.id).toEqual([])
+  }, 60_000)
 })
 
 describe('chevauchement des voies', () => {
@@ -244,15 +427,14 @@ describe('mémoire des circuits montrés', () => {
     expect(useMagasin.getState().recentes).toEqual([...a, ...b].map((p) => p.famille))
   })
 
-  it('repart de zéro quand la caisse, les mesures ou la place changent', () => {
-    const remplir = () => useMagasin.getState().definirPropositions(lot(1), 1)
+  const remplir = () => useMagasin.getState().definirPropositions(lot(1), 1)
+
+  it('repart de zéro quand les mesures ou la place changent vraiment', () => {
     const actions: Array<() => void> = [
-      () => useMagasin.getState().regler('droite-longue', 3),
-      () => useMagasin.getState().ajouter({ 'courbe-grande': 8 }),
-      () => useMagasin.getState().viderInventaire(),
-      () => useMagasin.getState().annuler(),
       () => useMagasin.getState().definirCotes({ ...COTES_DEFAUT, rayon: 200 }),
       () => useMagasin.getState().definirEspace({ largeur: 2000, profondeur: 2000 }),
+      () => useMagasin.getState().definirEspace({ largeur: 2000, profondeur: 1500 }),
+      () => useMagasin.getState().definirEspace(null),
     ]
     for (const action of actions) {
       remplir()
@@ -260,6 +442,49 @@ describe('mémoire des circuits montrés', () => {
       action()
       expect(useMagasin.getState().dejaVus).toEqual([])
       expect(useMagasin.getState().recentes).toEqual([])
+      expect(useMagasin.getState().propositions).toBeNull()
+    }
+  })
+
+  it('garde la mémoire quand rien ne change : un chiffre tapé dans la place, la même mesure, la même quantité', () => {
+    useMagasin.setState({ espace: null, cotes: COTES_DEFAUT, inventaire: { 'droite-longue': 3, 'courbe-grande': 8 } })
+    const immobiles: Array<[string, () => void]> = [
+      ['place toujours vide', () => useMagasin.getState().definirEspace(null)],
+      ['mêmes mesures', () => useMagasin.getState().definirCotes({ ...COTES_DEFAUT })],
+      ['même quantité', () => useMagasin.getState().regler('droite-longue', 3)],
+    ]
+    for (const [nom, action] of immobiles) {
+      remplir()
+      const avant = useMagasin.getState()
+      action()
+      expect(useMagasin.getState().dejaVus, nom).toEqual(avant.dejaVus)
+      expect(useMagasin.getState().recentes, nom).toEqual(avant.recentes)
+      // Rien n'a changé : le lot à l'écran reste, il n'est pas recalculé.
+      expect(useMagasin.getState().propositions, nom).toBe(avant.propositions)
+    }
+    useMagasin.getState().definirEspace({ largeur: 2000, profondeur: 1500 })
+    remplir()
+    useMagasin.getState().definirEspace({ largeur: 2000, profondeur: 1500 })
+    expect(useMagasin.getState().dejaVus.length, 'même place').toBe(3)
+    useMagasin.setState({ espace: null })
+  })
+
+  it('garde la mémoire quand la caisse change : un rail de plus ne fait pas revenir ce qui a été montré', () => {
+    const changements: Array<[string, () => void]> = [
+      ['un rail de plus', () => useMagasin.getState().regler('droite-longue', 4)],
+      ['un arbre', () => useMagasin.getState().regler('arbre', 3)],
+      ['un coffret', () => useMagasin.getState().ajouter({ 'courbe-grande': 8 })],
+      ['caisse vidée', () => useMagasin.getState().viderInventaire()],
+      ['vidage annulé', () => useMagasin.getState().annuler()],
+    ]
+    for (const [nom, action] of changements) {
+      remplir()
+      const avant = useMagasin.getState()
+      action()
+      expect(useMagasin.getState().dejaVus, nom).toEqual(avant.dejaVus)
+      expect(useMagasin.getState().recentes, nom).toEqual(avant.recentes)
+      // La caisse a changé : les idées sont recalculées.
+      expect(useMagasin.getState().propositions, nom).toBeNull()
     }
   })
 
