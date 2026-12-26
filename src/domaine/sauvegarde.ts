@@ -1,9 +1,10 @@
+import { MAX_PIECES_ATELIER, PALETTE } from './atelier'
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
 import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
-import { MAX_PIECES, nomPropre } from './partage'
+import { couperNom, MAX_PIECES, nomPropre } from './partage'
 
 export interface Favori {
   circuit: Circuit
@@ -16,9 +17,26 @@ export interface Donnees {
   favoris: Favori[]
   /** Le plan de la pièce ; `null` tant qu'elle n'est pas dessinée. */
   piece: Piece | null
+  /** Le circuit en cours de construction dans l'atelier. */
+  brouillon: Brouillon | null
+  /** Le brouillon d'avant « Tout effacer » ou d'avant une retouche : il se reprend tant qu'un circuit n'est pas gardé. */
+  brouillonAvant: Brouillon | null
+  /** Vrai si l'atelier était ouvert : on y revient après un rechargement. */
+  atelier: boolean
 }
 
-export const DONNEES_DEFAUT: Donnees = { inventaire: {}, cotes: COTES_DEFAUT, favoris: [], piece: null }
+export interface Brouillon {
+  elements: Element[]
+  nom: string
+  /** Les lettres du circuit qu'on retouche : sert à savoir si on y a déjà changé quelque chose. */
+  origine?: string
+  /** Mis de côté par « Tout effacer » : il attend qu'on le reprenne, et ne revient pas tout seul. */
+  efface?: true
+}
+
+export const NOM_MAX = 40
+
+export const DONNEES_DEFAUT: Donnees = { inventaire: {}, cotes: COTES_DEFAUT, favoris: [], piece: null, brouillon: null, brouillonAvant: null, atelier: false }
 
 function objet(v: unknown): Record<string, unknown> | null {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null
@@ -81,6 +99,30 @@ function ancienneEspace(v: unknown): Piece | null {
   return e ? { largeur: e.largeur, profondeur: e.profondeur, meubles: [] } : null
 }
 
+/** Une pièce de l'atelier : un des huit gestes de la palette, rien d'autre. */
+function geste(v: unknown): Element | null {
+  const o = objet(v)
+  if (!o) return null
+  const connus = PALETTE.filter((g) => g.element.piece === o.piece)
+  if (connus.length === 0) return null
+  // Une droite n'a pas de sens ; une courbe ou une rampe doit en avoir un vrai.
+  if (connus[0]!.element.sens === undefined) return { piece: connus[0]!.element.piece }
+  const trouve = connus.find((g) => g.element.sens === o.sens)
+  return trouve ? { ...trouve.element } : null
+}
+
+const ORIGINE_VALIDE = new RegExp(`^[${PALETTE.map((g) => g.cle).join('')}]{1,${MAX_PIECES_ATELIER}}$`)
+
+function brouillon(v: unknown): Brouillon | null {
+  const o = objet(v)
+  if (!o || !Array.isArray(o.elements)) return null
+  const elements = o.elements.map(geste).filter((e): e is Element => e !== null).slice(0, MAX_PIECES_ATELIER)
+  const sain: Brouillon = { elements, nom: typeof o.nom === 'string' ? couperNom(o.nom, NOM_MAX) : '' }
+  if (typeof o.origine === 'string' && ORIGINE_VALIDE.test(o.origine)) sain.origine = o.origine
+  if (o.efface === true) sain.efface = true
+  return sain
+}
+
 /** Remet d'aplomb des données lues sur l'appareil : anciennes, incomplètes ou abîmées. */
 export function assainir(brut: unknown): Donnees {
   const o = objet(brut)
@@ -90,5 +132,8 @@ export function assainir(brut: unknown): Donnees {
     cotes: cotesValides(o.cotes) ? o.cotes : COTES_DEFAUT,
     favoris: favoris(o.favoris),
     piece: assainirPiece(o.piece) ?? ancienneEspace(o.espace),
+    brouillon: brouillon(o.brouillon),
+    brouillonAvant: brouillon(o.brouillonAvant),
+    atelier: o.atelier === true,
   }
 }

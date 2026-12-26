@@ -81,6 +81,49 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Après un ajout, un remplacement ou un vidage de la caisse, « Annuler ce
   changement » est en haut de « Mes rails », sous les yeux, et reste proposé
   après un rechargement de la page.
+- **L'atelier** : on peut maintenant construire son circuit à la main. On
+  touche une pièce (droite longue ou courte, grande ou petite courbe à gauche
+  ou à droite, rampe qui monte ou qui descend) et elle se pose au bout de la
+  voie, sur le plan. Chaque bouton porte le nom de sa pièce et dit combien il
+  en reste dans la caisse. Quand la pièce ne peut pas aller là, le bouton
+  s'éteint mais garde son nom ; on le touche, et l'atelier dit pourquoi
+  (« Pas de virage en haut du pont », « Il n'y en a plus dans la caisse »).
+- L'atelier dit où on en est avec des mots simples : « Encore 23 cm pour
+  fermer la boucle », « La boucle est fermée ! », « Deux voies se touchent
+  ici » ou « Un pilier gêne la voie du dessous », avec un rond rouge à
+  l'endroit du problème. Quand la boucle se ferme, un petit train passe.
+  Chaque message tient en deux lignes : les pièces ne bougent pas sous le
+  doigt quand il change.
+- **Finir tout seul** : l'application termine la boucle avec les pièces qui
+  restent dans la caisse. Pendant qu'elle cherche, l'écran reste vivant. Si
+  elle n'y arrive pas, elle n'ajoute rien et dit pourquoi quand elle le sait
+  (« Il manque des courbes dans la caisse »). Ce qu'elle a ajouté se retire
+  d'un seul geste. Si on quitte l'atelier pendant qu'elle cherche, elle
+  s'arrête et n'ajoute rien après coup.
+- **Modifier ce circuit**, sur la fiche de chaque circuit : il s'ouvre dans
+  l'atelier, qui dit par où commencer ; on retire des pièces par le bout, on
+  en pose d'autres, et on garde le résultat sous un nouveau nom. Le circuit
+  de départ n'est pas touché. Si un autre circuit était en cours dans
+  l'atelier, l'application demande avant de le remplacer, et prévient quand
+  un circuit déjà mis de côté serait oublié.
+- **Inventer un circuit**, en tête de « Idées » et de « Mes circuits ». Une
+  boucle fermée reçoit un nom et rejoint « Mes circuits » : on la voit ensuite
+  en relief, depuis la locomotive, on la monte pièce par pièce et on l'envoie
+  comme les autres.
+- Le circuit en cours de construction reste sur l'appareil : on le retrouve
+  après avoir fermé la page. « Tout effacer » se rattrape avec « Reprendre mon
+  circuit », juste à côté, même après avoir posé d'autres pièces, fermé la
+  page, ou ouvert un circuit par « Modifier ce circuit ».
+- Sans caisse remplie, l'atelier laisse poser toutes les pièces et le dit.
+- L'atelier s'utilise au clavier et avec un écran très grossi : le plan, le
+  message et les pièces restent visibles ensemble, et le message collé en
+  haut ne recouvre ni la pièce où l'on est ni le nom qu'on tape. Imprimée
+  depuis l'atelier, la page ne montre que le plan.
+- Sur un petit téléphone (à partir de 360 sur 640), le plan rapetisse pour
+  que les pièces, « Retirer », « Finir tout seul », « Tout effacer » et
+  « Reprendre mon circuit » tiennent à l'écran sans défiler.
+- Avec un texte agrandi à 200 %, les pièces passent sur deux colonnes et les
+  outils l'un sous l'autre : rien ne sort de l'écran ni de son bouton.
 - **Ma pièce** : depuis Idées, on dessine la pièce où l'on joue. On tape sa
   largeur et sa longueur, puis on pose ce qui gêne (canapé, table, lit, meuble,
   autre), douze meubles au plus. Un meuble se déplace en le faisant glisser sur
@@ -117,8 +160,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - « Place libre au sol » devient « Ma pièce ». La place déjà indiquée est
   reprise telle quelle, comme une pièce sans meuble.
 
+#### Préparations
+
+- Le site mis en ligne refuse désormais tout script venu d'ailleurs, et les
+  requêtes de la page (données, images, formulaires) ne sortent que vers le
+  service du comptage. Ces règles n'empêchent pas la page d'être envoyée vers
+  une autre adresse : c'est le refus des scripts étrangers qui protège.
+- Si un écran plante malgré tout, l'application le dit et propose de repartir.
+
 #### Corrections
 
+- **Le menu du bas** : sur un téléphone, « Mes circuits » et « Mes rails »
+  passaient sous les roues des wagons, et sur un petit écran le mot « rails »
+  disparaissait tout entier. Chaque wagon garde maintenant la place de ses
+  roues sous son nom ; le menu y gagne un peu de hauteur (14 px sur un
+  téléphone).
 - Les champs de nombre de pièces gardent ce que vous tapez : plus de « 012 »,
   et taper sur un nombre le remplace au lieu de s'y ajouter.
 - Sur un écran très étroit, ou avec un texte très agrandi, « Mes rails » ne
@@ -142,14 +198,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - À l'impression de la fiche, le titre d'un plan ne reste plus seul en bas de
   page.
 
-#### Préparations
-
-- Le site mis en ligne refuse désormais tout script venu d'ailleurs, et les
-  requêtes de la page (données, images, formulaires) ne sortent que vers le
-  service du comptage. Ces règles n'empêchent pas la page d'être envoyée vers
-  une autre adresse : c'est le refus des scripts étrangers qui protège.
-- Si un écran plante malgré tout, l'application le dit et propose de repartir.
-
 #### Préparations techniques
 
 - La mise en ligne attend désormais que tous les tests passent.
@@ -163,6 +211,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Chaque lot passe désormais trois revues avant d'être mis en ligne (le lot,
   le code, le design) : les défauts sérieux sont corrigés tout de suite, les
   petits sont notés pour plus tard.
+- Les parcours de l'atelier sont joués sur téléphone et sur ordinateur, et
+  ses tests ont été vérifiés comme les autres, en abîmant le code exprès.
+  S'y ajoutent des parcours sur petits téléphones, en fenêtre basse au
+  clavier et avec un texte agrandi à 200 %.
 - Des parcours automatiques jouent « Ma pièce » sur téléphone et sur
   ordinateur : saisie touche par touche, glissé, clavier, rattrapages, pièce
   modifiée pendant une recherche, écran bas, boutons jamais sous la barre.
@@ -171,6 +223,27 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- Les règles de l'atelier : pour chaque pièce, ce qu'il en reste dans la
+  caisse et si elle peut se poser là. Pas de virage en haut du pont ; on ne
+  monte que s'il y a deux rampes et un pilier pour redescendre ; un circuit
+  s'arrête à 400 pièces.
+- L'état de la boucle : ce qu'il manque pour la fermer, si deux voies se
+  touchent et où, si un pilier du pont tomberait sur la voie du dessous. Un
+  circuit que l'atelier dit fermé se monte donc vraiment.
+- Le calcul de « Finir tout seul » : il cherche la suite de pièces qui ramène
+  la voie au départ, sans chevauchement, avec ce qui reste dans la caisse. Sur
+  vingt-quatre débuts variés avec une grande caisse, il en referme vingt-deux.
+  Il renonce plus souvent avec un petit coffret ou sur une voie très
+  tortueuse ; il sait alors dire si ce sont les courbes ou les pièces qui
+  manquent. Il referme aussi un circuit en huit qui passe sur un pont, même
+  quand il ne reste aucune droite dans la caisse, et ne lui reproche plus de
+  manquer de courbes.
+
+#### Préparations
+
+- Le circuit en cours et celui mis de côté sont relus à chaque démarrage : une
+  donnée abîmée sur l'appareil est remise d'aplomb au lieu de bloquer
+  l'atelier.
 - Les circuits proposés **tiennent dans la pièce sans toucher un mur ni un
   meuble** : le calcul essaie de les poser tels quels, tournés, ou en biais, et
   ils peuvent passer autour d'un meuble. Il trouve aussi un passage étroit
@@ -184,9 +257,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   plein sur la voie du dessous : ces circuits ne sont plus proposés.
 - Les circuits gardés en double, vides ou démesurés dans les données de
   l'appareil sont écartés à la lecture.
+- Un nom de circuit trop long n'est plus jamais coupé au milieu d'un émoji,
+  y compris quand on retouche un circuit reçu.
 
 #### Préparations techniques
 
+- Les deux tests les plus longs (« Finir tout seul » sur vingt-quatre débuts,
+  et les piliers du solveur) ont maintenant leur propre délai : ils
+  n'échouent plus par simple lenteur de la machine.
 - Un test surveille le temps de recherche dans une pièce très encombrée.
 
 ### Connu, pas encore fait
@@ -207,6 +285,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   la même adresse : seul un nom de domaine propre à TchouTchou l'isolerait.
 - Le bouton « retour » du navigateur ne revient pas d'une étape du comptage à
   la précédente.
+- Sur un très petit téléphone (320 sur 568), « Tout effacer » et « Reprendre
+  mon circuit » sont encore sous le bas de l'écran : il faut faire défiler.
 
 ## 0.1.0 — 26 décembre 2026
 

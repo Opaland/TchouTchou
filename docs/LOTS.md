@@ -80,11 +80,11 @@ d'origine y a simplement ajouté son issue.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 41 | Poser les rails un par un avec de gros boutons | 5 | 🔨 |
-| 42 | Chaque bouton dit combien il reste de pièces | 5 | 🔨 |
-| 43 | « Encore 23 cm pour fermer la boucle » | 5 | 🔨 |
-| 44 | « Finir tout seul » : l'application ferme la boucle | 5 | 🔨 |
-| 45 | Modifier un circuit proposé | 5 | 🔨 |
+| 41 | Poser les rails un par un avec de gros boutons | 5 | ✅ |
+| 42 | Chaque bouton dit combien il reste de pièces | 5 | ✅ |
+| 43 | « Encore 23 cm pour fermer la boucle » | 5 | ✅ |
+| 44 | « Finir tout seul » : l'application ferme la boucle | 5 | ✅ |
+| 45 | Modifier un circuit proposé | 5 | ✅ |
 | 46 | « Boucher le trou » : les rails qui manquent pour fermer | 5, 64 | ⬜ |
 | 47 | Faire glisser les rails avec le doigt | — | ⬜ |
 | 48 | Annuler et refaire autant qu'on veut | — | ⬜ |

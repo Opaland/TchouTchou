@@ -1,0 +1,347 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { DemandeFin } from '../atelier.worker'
+import { bilan, caisseAtelier, completer, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
+import type { Circuit, Element } from '../domaine/circuit'
+import { catalogue, indexer } from '../domaine/pieces'
+import { NOM_MAX } from '../domaine/sauvegarde'
+import { brouillonEnCours, useMagasin } from '../etat/magasin'
+import { cm } from './Idees'
+import { Icone } from './Icone'
+import { Picto } from './Picto'
+import { Plan2D } from './Plan2D'
+
+/**
+ * Dessin d'un geste. Les courbes sont vues comme depuis le train : la voie
+ * part du bas et tourne du côté annoncé, une pointe montre le sens de marche.
+ */
+function DessinGeste({ geste }: { geste: Geste }) {
+  const { piece, sens } = geste.element
+  if (!piece.startsWith('courbe')) return <Picto id={piece} sens={sens} />
+  const angle = ((piece === 'courbe-grande' ? 72 : 36) * Math.PI) / 180
+  const rayon = 36
+  const cx = piece === 'courbe-grande' ? 12 : 4
+  const bas = 46
+  const fin = { x: cx + rayon * Math.cos(angle), y: bas - rayon * Math.sin(angle) }
+  const arc = `M${cx + rayon} ${bas}A${rayon} ${rayon} 0 0 0 ${fin.x.toFixed(1)} ${fin.y.toFixed(1)}`
+  return (
+    <svg className="picto" viewBox="0 0 64 48" aria-hidden="true">
+      <g transform={sens === -1 ? 'translate(64 0) scale(-1 1)' : undefined} fill="none">
+        <path d={arc} stroke="#a97f3f" strokeWidth={15} />
+        <path d={arc} stroke="#e6c88f" strokeWidth={12} />
+        <path
+          d="M-6 5L0 -5L6 5Z"
+          fill="#17251f"
+          stroke="#17251f"
+          strokeWidth={2}
+          strokeLinejoin="round"
+          transform={`translate(${fin.x.toFixed(1)} ${fin.y.toFixed(1)}) rotate(${-(angle * 180) / Math.PI})`}
+        />
+      </g>
+    </svg>
+  )
+}
+
+/**
+ * Où en est la boucle, en une phrase ; et, s'il y en a un, le complément qui prend la seconde ligne.
+ * Chaque phrase tient sur une ligne de téléphone : le bandeau garde sa hauteur, la palette ne bouge pas.
+ */
+function phrase(etat: Bilan): [string, string?] {
+  switch (etat.etat) {
+    case 'vide':
+      return ['Touchez une pièce pour commencer.']
+    case 'ferme':
+      return ['La boucle est fermée !']
+    case 'chevauche':
+      return ['Deux voies se touchent ici.', 'Retirez la dernière pièce.']
+    case 'pilier':
+      return ['Un pilier gêne la voie du dessous.', 'Retirez des pièces.']
+    case 'impossible':
+      return ['Une pièce est à la mauvaise hauteur.', 'Retirez-la.']
+    case 'ouvert':
+      if (etat.deTravers) return ['Presque ! Le bout arrive de travers.']
+      return [`Encore ${cm(etat.distance)} pour fermer la boucle.`, etat.enHaut ? 'La voie est en haut.' : undefined]
+  }
+}
+
+/** Ce que « Finir tout seul » répond quand il renonce : la première ligne du bandeau, la même pour toutes les causes. */
+const RENONCE = 'Je n’y arrive pas.'
+/** Et la seconde : la cause si la caisse l'explique, sinon un conseil sans chiffre. Une ligne, pas plus. */
+const ECHECS: Record<Echec, string> = {
+  courbes: 'Il manque des courbes dans la caisse.',
+  pieces: 'Il manque des pièces dans la caisse.',
+  autre: 'Retirez des pièces et réessayez.',
+}
+
+/** Durée pendant laquelle un second appui trop rapide est ignoré, quand les boutons viennent de changer de place. */
+const GEL = 700
+
+/** L'atelier : on pose les rails un par un, et la boucle se dessine en direct. */
+export function Atelier() {
+  const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, effacerBrouillon, reprendreBrouillon, nommerBrouillon, garderBrouillon, fermerAtelier } =
+    useMagasin()
+  const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
+  const elements = useMemo(() => brouillon?.elements ?? [], [brouillon])
+  const caisse = useMemo(() => caisseAtelier(inventaire, cat), [inventaire, cat])
+  const choix = useMemo(() => possibilites(elements, caisse.inventaire, cat, caisse.illimitee), [elements, caisse, cat])
+  const etat = useMemo(() => bilan(elements, cat, cotes.largeur), [elements, cat, cotes.largeur])
+  // Ce que « Finir tout seul » ou un bouton éteint a répondu ; s'efface au geste suivant.
+  const [reponse, setReponse] = useState<{ texte: string; echec: boolean } | null>(null)
+  // Le nombre de pièces que « Finir tout seul » vient d'ajouter : elles se retirent d'un seul geste.
+  const [ajoutees, setAjoutees] = useState(0)
+  const [cherche, setCherche] = useState(false)
+  const minuterie = useRef<number | undefined>(undefined)
+  const ouvrier = useRef<Worker | null>(null)
+  useEffect(
+    () => () => {
+      window.clearTimeout(minuterie.current)
+      ouvrier.current?.terminate()
+    },
+    [],
+  )
+
+  const circuit: Circuit = useMemo(() => ({ id: 'atelier', nom: 'atelier', elements }), [elements])
+  const n = elements.length
+  const [principal, complement] = phrase(etat)
+  const ferme = etat.etat === 'ferme'
+  // La copie intacte d'un circuit ouvert par « Modifier » : rien à garder tant qu'on n'y a rien changé.
+  const intact = n > 0 && brouillonEnCours(brouillon) === null
+
+  // Boucle fermée : la palette laisse la place au nom ; au clavier, on arrive sur « Garder ».
+  // Les boutons changent alors de place : un second appui trop rapide ne doit rien déclencher.
+  const garder = useRef<HTMLButtonElement>(null)
+  const boutonRetirer = useRef<HTMLButtonElement>(null)
+  const etaitFerme = useRef(ferme)
+  const page = useRef<HTMLElement>(null)
+  const bandeau = useRef<HTMLParagraphElement>(null)
+  const degel = useRef<number | undefined>(undefined)
+  // En fenêtre basse le bandeau reste collé en haut : la page doit savoir sa hauteur pour ne rien faire défiler dessous.
+  useLayoutEffect(() => {
+    const p = bandeau.current
+    if (!p) return
+    const racine = document.documentElement
+    const mesurer = () => racine.style.setProperty('--bandeau', `${Math.ceil(p.getBoundingClientRect().height)}px`)
+    mesurer()
+    const veille = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(mesurer)
+    veille?.observe(p)
+    return () => {
+      veille?.disconnect()
+      racine.style.removeProperty('--bandeau')
+    }
+  }, [])
+  // Avant même que l'écran soit repeint : le second appui d'un doigt pressé arrive tout de suite.
+  useLayoutEffect(() => {
+    if (ferme === etaitFerme.current) return
+    etaitFerme.current = ferme
+    if (ferme) {
+      // La copie refermée à l'identique n'a pas de « Garder » : le focus va à « Retirer », jamais au corps de la page.
+      const cible = garder.current ?? boutonRetirer.current
+      cible?.focus({ preventScroll: true })
+      // Le bandeau vient de grandir : on le remesure, puis on sort de dessous ce qui vient d'apparaître, sans bouger si tout se voit déjà.
+      if (bandeau.current) document.documentElement.style.setProperty('--bandeau', `${Math.ceil(bandeau.current.getBoundingClientRect().height)}px`)
+      ;(garder.current?.form ?? cible)?.scrollIntoView({ block: 'nearest' })
+    }
+    const section = page.current
+    section?.classList.add('gele')
+    window.clearTimeout(degel.current)
+    degel.current = window.setTimeout(() => section?.classList.remove('gele'), GEL)
+  }, [ferme])
+  useEffect(() => () => window.clearTimeout(degel.current), [])
+
+  const agir = (geste: () => void) => {
+    setReponse(null)
+    setAjoutees(0)
+    geste()
+  }
+  const conclure = (suite: Element[] | null) => {
+    setCherche(false)
+    if (suite && suite.length > 0) {
+      poser(suite)
+      setAjoutees(suite.length)
+      setReponse({ texte: `J’ai ajouté ${suite.length} ${suite.length > 1 ? 'pièces' : 'pièce'}.`, echec: false })
+    } else if (!suite) {
+      setReponse({ texte: ECHECS[caisse.illimitee ? 'autre' : raisonEchec(elements, caisse.inventaire, cat)], echec: true })
+    }
+  }
+  const finir = () => {
+    if (cherche) return
+    setReponse(null)
+    setAjoutees(0)
+    setCherche(true)
+    // Sur place, si le navigateur refuse de chercher à l'écart : le temps de peindre « Je cherche… » d'abord.
+    const surPlace = () => {
+      minuterie.current = window.setTimeout(() => conclure(completer(elements, caisse.inventaire, cat, { largeur: cotes.largeur })), 30)
+    }
+    try {
+      ouvrier.current?.terminate()
+      const w = new Worker(new URL('../atelier.worker.ts', import.meta.url), { type: 'module' })
+      ouvrier.current = w
+      w.onmessage = (e: MessageEvent<Element[] | null>) => conclure(e.data)
+      w.onerror = surPlace
+      const demande: DemandeFin = { elements, inventaire: caisse.inventaire, cotes }
+      w.postMessage(demande)
+    } catch {
+      surPlace()
+    }
+  }
+  const reprendre = () => {
+    agir(reprendreBrouillon)
+    // Le bouton peut disparaître avec ce qu'il reprenait : le focus va au geste voisin.
+    boutonRetirer.current?.focus({ preventScroll: true })
+  }
+  // Éteints sans `disabled` : au clavier, le bouton qu'on vient d'épuiser garde le focus.
+  const rienARetirer = n === 0 || cherche
+
+  return (
+    <section className="page atelier" ref={page}>
+      <div className="entete">
+        <button type="button" className="retour" onClick={fermerAtelier}>
+          <Icone nom="retour" />
+          {ouvert ? 'Retour au circuit' : 'Sortir de l’atelier'}
+        </button>
+        <h1>L’atelier</h1>
+      </div>
+
+      <p
+        className={`avis etat ${ferme ? 'bravo' : etat.etat === 'chevauche' || etat.etat === 'pilier' || etat.etat === 'impossible' || reponse?.echec ? 'alerte' : ''}`}
+        role="status"
+        data-etat={etat.etat}
+        ref={bandeau}
+      >
+        {ferme && !intact && (
+          <span className="defile" aria-hidden="true">
+            <Icone nom="locomotive" />
+          </span>
+        )}
+        <strong>
+          {cherche && (
+            <span className="baguette" aria-hidden="true">
+              <Icone nom="baguette" />
+            </span>
+          )}
+          {cherche ? 'Je cherche…' : reponse?.echec ? RENONCE : principal}
+        </strong>
+        {/* Une seule seconde ligne à la fois : la réponse à un geste, sinon le complément, sinon le compte. */}
+        {cherche ? null : reponse ? (
+          <span className="suite"> {reponse.texte}</span>
+        ) : complement ? (
+          <span className="suite"> {complement}</span>
+        ) : n > 0 ? (
+          <span className="suite compte">
+            {' '}
+            {n} {n > 1 ? 'pièces posées' : 'pièce posée'}.
+          </span>
+        ) : null}
+      </p>
+
+      <div className="tapis">
+        <Plan2D
+          circuit={circuit}
+          cat={cat}
+          largeur={cotes.largeur}
+          titre={`Plan du circuit en construction, ${n} ${n > 1 ? 'pièces' : 'pièce'}`}
+          etape={n > 0 && !ferme ? n - 1 : undefined}
+          atelier={{ ici: etat.etat === 'chevauche' || etat.etat === 'pilier' ? etat.ou : undefined }}
+        />
+      </div>
+
+      {ferme && intact ? (
+        <p className="avis consigne">Pour changer ce circuit, retirez des pièces par le bout, puis posez-en d’autres.</p>
+      ) : ferme ? (
+        <form
+          className="garder"
+          onSubmit={(e) => {
+            e.preventDefault()
+            garderBrouillon()
+          }}
+        >
+          <label>
+            <span>Son nom</span>
+            <input
+              type="text"
+              value={brouillon?.nom ?? ''}
+              maxLength={NOM_MAX}
+              placeholder="Mon circuit"
+              autoComplete="off"
+              enterKeyHint="done"
+              onChange={(e) => nommerBrouillon(e.target.value)}
+            />
+          </label>
+          <button type="submit" className="bouton principal" ref={garder}>
+            <Icone nom="coeur" />
+            Garder ce circuit
+          </button>
+        </form>
+      ) : (
+        <div className="palette" role="group" aria-label="Pièces à poser">
+          {choix.map((c) => (
+            <button
+              key={c.geste.cle}
+              type="button"
+              className="geste"
+              aria-disabled={!c.possible || cherche}
+              aria-label={`${c.geste.nom}${c.reste === null ? '' : `, il en reste ${c.reste}`}${c.raison ? `. ${c.raison}` : ''}`}
+              onClick={() => {
+                if (cherche) return
+                if (c.possible) agir(() => poser([c.element]))
+                // Le bouton éteint garde son nom ; la raison se dit en haut, quand on le touche.
+                else if (c.raison) setReponse({ texte: `${c.raison}.`, echec: false })
+              }}
+            >
+              <DessinGeste geste={c.geste} />
+              {c.reste !== null && (
+                <span className="reste" aria-hidden="true">
+                  {c.reste}
+                </span>
+              )}
+              <span className="quoi">{c.geste.court}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="actions outils">
+        <button
+          type="button"
+          className={`bouton${ferme && intact ? ' principal' : ''}`}
+          ref={boutonRetirer}
+          aria-disabled={rienARetirer}
+          onClick={() => {
+            if (!rienARetirer) agir(() => retirer(ajoutees || 1))
+          }}
+        >
+          <Icone nom="retirer" />
+          {ajoutees > 1 ? `Retirer les ${ajoutees} pièces ajoutées` : 'Retirer la dernière pièce'}
+        </button>
+        {!ferme && (
+          <button type="button" className="bouton" aria-disabled={cherche} onClick={finir}>
+            <Icone nom="baguette" />
+            Finir tout seul
+          </button>
+        )}
+        <div className="rangee">
+          <button
+            type="button"
+            className="bouton discret effacer"
+            aria-disabled={rienARetirer}
+            onClick={() => {
+              if (!rienARetirer) agir(effacerBrouillon)
+            }}
+          >
+            <Icone nom="poubelle" />
+            Tout effacer
+          </button>
+          {brouillonAvant && (
+            // À côté de « Tout effacer », là où le regard est déjà : pas sous le pli, et rien ne bouge autour.
+            <button type="button" className="bouton reprise" aria-disabled={cherche} onClick={() => !cherche && reprendre()}>
+              <Icone nom="retour" />
+              Reprendre mon circuit
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Sous les outils : la note ne pousse aucun bouton hors de l'écran. */}
+      {caisse.illimitee && !ferme && <p className="note">La caisse est vide : vous pouvez poser toutes les pièces.</p>}
+    </section>
+  )
+}

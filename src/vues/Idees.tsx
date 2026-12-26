@@ -5,6 +5,7 @@ import { diagnostiquer, proposer, type Cause, type OptionsSolveur, type Proposit
 import type { Piece } from '../domaine/piece'
 import { useMagasin } from '../etat/magasin'
 import type { Demande } from '../solveur.worker'
+import { BoutonInventer } from './BoutonInventer'
 import { Icone } from './Icone'
 import { MaPiece } from './MaPiece'
 import { Plan2D } from './Plan2D'
@@ -127,9 +128,12 @@ export function Idees() {
       <section className="page">
         <h1>Idées de circuits</h1>
         <p className="avis">La caisse est vide. Ajoutez vos rails pour recevoir des idées.</p>
-        <button type="button" className="bouton principal" onClick={() => aller('rails')}>
-          Remplir la caisse
-        </button>
+        <div className="actions">
+          <button type="button" className="bouton principal" onClick={() => aller('rails')}>
+            Remplir la caisse
+          </button>
+          <BoutonInventer />
+        </div>
       </section>
     )
   }
@@ -144,6 +148,10 @@ export function Idees() {
         Idées de circuits
       </h1>
       <p className="chapo">Tous ces circuits se ferment avec les {rails} rails de votre caisse.</p>
+      {/* En tête : on n'a pas à défiler toutes les idées pour inventer le sien. */}
+      <div className="actions entree-atelier">
+        <BoutonInventer />
+      </div>
 
       {piece ? (
         <div className="bloc-piece">

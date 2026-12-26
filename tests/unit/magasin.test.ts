@@ -1,5 +1,210 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useMagasin } from '../../src/etat/magasin'
+import type { Circuit, Element } from '../../src/domaine/circuit'
+import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
+import { brouillonEnCours, useMagasin } from '../../src/etat/magasin'
+
+const G: Element = { piece: 'courbe-grande', sens: 1 }
+const L: Element = { piece: 'droite-longue' }
+const C: Element = { piece: 'droite-courte' }
+const rond: Circuit = { id: 'f1', nom: 'Le rond', elements: Array<Element>(8).fill(G) }
+const m = () => useMagasin.getState()
+const lettres = (e: Element[] | undefined) => (e ?? []).map((x) => (x.piece === 'courbe-grande' ? 'G' : x.piece === 'droite-longue' ? 'L' : 'C')).join('')
+const garde = () => JSON.parse(localStorage.getItem('tchoutchou-v1') ?? '{}').state
+
+beforeEach(() => {
+  useMagasin.setState({ ...DONNEES_DEFAUT, ouvert: null, onglet: 'rails' })
+})
+
+describe('le nom du circuit en construction', () => {
+  it('est borné à 40 caractères entiers, sans manger l’espace qu’on vient de taper', () => {
+    m().nommerBrouillon('x'.repeat(500))
+    expect(m().brouillon!.nom).toHaveLength(40)
+    m().nommerBrouillon(`${'a'.repeat(39)}🚂🚂`)
+    expect(m().brouillon!.nom).toBe('a'.repeat(39) + '🚂')
+    m().nommerBrouillon('Le tour ')
+    expect(m().brouillon!.nom).toBe('Le tour ')
+  })
+  it('repris d’un circuit au nom trop long, ne finit jamais par un demi-émoji', () => {
+    m().ouvrirAtelier({ ...rond, nom: `${'a'.repeat(39)}🚂 du dimanche` })
+    expect(m().brouillon!.nom).toBe('a'.repeat(39) + '🚂')
+    m().retirer()
+    m().poser([G])
+    m().garderBrouillon()
+    expect(/\p{Surrogate}/u.test(m().ouvert!.nom)).toBe(false)
+    expect(Array.from(m().ouvert!.nom)).toHaveLength(40)
+  })
+  it('fait d’espaces seulement, devient « Mon circuit »', () => {
+    m().poser(Array<Element>(8).fill(G))
+    m().nommerBrouillon('   ')
+    m().garderBrouillon()
+    expect(m().ouvert!.nom).toBe('Mon circuit')
+    expect(m().favoris.map((f) => f.circuit.nom)).toEqual(['Mon circuit'])
+    expect(m().atelier).toBe(false)
+  })
+  it('garde le nom tapé sans ses espaces autour', () => {
+    m().poser(Array<Element>(8).fill(G))
+    m().nommerBrouillon('  Le tour de Nora ')
+    m().garderBrouillon()
+    expect(m().ouvert!.nom).toBe('Le tour de Nora')
+  })
+})
+
+describe('garder', () => {
+  it('ne garde pas un atelier vide', () => {
+    m().ouvrirAtelier()
+    m().garderBrouillon()
+    expect(m().favoris).toEqual([])
+    expect(m().atelier).toBe(true)
+  })
+  it('ne fabrique pas un doublon d’un circuit déjà gardé, même nom et mêmes pièces : il le rouvre', () => {
+    useMagasin.setState({ favoris: [{ circuit: rond, ajoute: 1 }] })
+    m().ouvrirAtelier(rond)
+    m().garderBrouillon()
+    expect(m().favoris.map((f) => f.circuit.id)).toEqual(['f1'])
+    expect(m().ouvert!.id).toBe('f1')
+    expect(m().atelier).toBe(false)
+    expect(m().brouillon).toBeNull()
+    // Un autre nom, ou une pièce de différence : c'est bien un nouveau circuit.
+    m().ouvrirAtelier(rond)
+    m().nommerBrouillon('Le rond de Sacha')
+    m().garderBrouillon()
+    expect(m().favoris.map((f) => f.circuit.nom)).toEqual(['Le rond', 'Le rond de Sacha'])
+  })
+})
+
+describe('le circuit mis de côté', () => {
+  it('« Tout effacer » se rattrape encore après avoir posé et retiré des pièces', () => {
+    m().poser([L, G, G])
+    m().effacerBrouillon()
+    expect(lettres(m().brouillon?.elements)).toBe('')
+    m().poser([C])
+    m().retirer()
+    m().poser([C, C])
+    expect(lettres(m().brouillonAvant?.elements)).toBe('LGG')
+    // Ce qu'on reprend revient, et ce qu'on quitte prend sa place : rien n'est perdu.
+    m().reprendreBrouillon()
+    expect(lettres(m().brouillon?.elements)).toBe('LGG')
+    expect(lettres(m().brouillonAvant?.elements)).toBe('CC')
+    m().reprendreBrouillon()
+    expect(lettres(m().brouillon?.elements)).toBe('CC')
+  })
+  it('repris sur un atelier vide, ne laisse rien de côté', () => {
+    m().poser([L, G])
+    m().effacerBrouillon()
+    m().reprendreBrouillon()
+    expect(lettres(m().brouillon?.elements)).toBe('LG')
+    expect(m().brouillonAvant).toBeNull()
+  })
+  it('reste sur l’appareil', () => {
+    m().poser([L, G, G])
+    m().effacerBrouillon()
+    m().poser([C])
+    expect(lettres(garde().brouillonAvant.elements)).toBe('LGG')
+  })
+  it('retoucher un circuit met de côté celui qu’on inventait, jusqu’à ce qu’on le reprenne', () => {
+    m().poser([L, L, G, G])
+    m().nommerBrouillon('Mon œuvre')
+    m().ouvrirAtelier(rond)
+    expect(lettres(m().brouillon?.elements)).toBe('GGGGGGGG')
+    expect(m().brouillonAvant).toMatchObject({ nom: 'Mon œuvre' })
+    m().retirer()
+    expect(lettres(m().brouillonAvant?.elements)).toBe('LLGG')
+    expect(lettres(garde().brouillonAvant.elements)).toBe('LLGG')
+    m().reprendreBrouillon()
+    expect(m().brouillon).toMatchObject({ nom: 'Mon œuvre' })
+    expect(lettres(m().brouillon?.elements)).toBe('LLGG')
+  })
+  it('« Tout effacer » se rattrape encore après « Modifier ce circuit » sur une fiche, même sans y toucher', () => {
+    m().poser([L, G, G, C, C])
+    m().effacerBrouillon()
+    m().fermerAtelier()
+    m().ouvrirAtelier(rond)
+    expect(lettres(m().brouillonAvant?.elements)).toBe('LGGCC')
+    expect(lettres(garde().brouillonAvant.elements)).toBe('LGGCC')
+    // « Retour au circuit » sans rien changer : la copie s'en va, l'effacé attend toujours qu'on le reprenne.
+    m().fermerAtelier()
+    expect(m().brouillon).toBeNull()
+    expect(lettres(m().brouillonAvant?.elements)).toBe('LGGCC')
+    m().ouvrirAtelier()
+    m().reprendreBrouillon()
+    expect(lettres(m().brouillon?.elements)).toBe('LGGCC')
+    expect(m().brouillonAvant).toBeNull()
+  })
+  it('effacé, il attend encore après un rechargement et une retouche refermée', () => {
+    m().poser([L, G])
+    m().effacerBrouillon()
+    const relu = assainir(garde())
+    expect(relu.brouillonAvant).toMatchObject({ efface: true })
+    useMagasin.setState({ brouillon: relu.brouillon, brouillonAvant: relu.brouillonAvant })
+    m().ouvrirAtelier(rond)
+    m().fermerAtelier()
+    expect(m().brouillon).toBeNull()
+    expect(lettres(m().brouillonAvant?.elements)).toBe('LG')
+  })
+  it('n’est plus proposé une fois un circuit gardé', () => {
+    m().poser([L])
+    m().effacerBrouillon()
+    m().poser(Array<Element>(8).fill(G))
+    m().garderBrouillon()
+    expect(m().brouillonAvant).toBeNull()
+    expect(m().brouillon).toBeNull()
+  })
+})
+
+describe('retoucher sans rien changer', () => {
+  it('ne laisse pas de circuit « en cours » en sortant de l’atelier', () => {
+    m().ouvrirAtelier(rond)
+    expect(brouillonEnCours(m().brouillon)).toBeNull()
+    m().fermerAtelier()
+    expect(m().brouillon).toBeNull()
+    expect(m().atelier).toBe(false)
+  })
+  it('rend en sortant le circuit qu’on inventait avant', () => {
+    m().poser([L, L, G, G])
+    m().ouvrirAtelier(rond)
+    m().fermerAtelier()
+    expect(lettres(m().brouillon?.elements)).toBe('LLGG')
+    expect(m().brouillonAvant).toBeNull()
+  })
+  it('dès qu’une pièce change, le circuit est en cours et attend à la sortie', () => {
+    m().ouvrirAtelier(rond)
+    m().retirer()
+    expect(brouillonEnCours(m().brouillon)).not.toBeNull()
+    m().fermerAtelier()
+    expect(lettres(m().brouillon?.elements)).toBe('GGGGGGG')
+  })
+  it('un atelier vide n’est pas un circuit en cours', () => {
+    m().ouvrirAtelier()
+    expect(brouillonEnCours(m().brouillon)).toBeNull()
+    m().poser([L])
+    expect(brouillonEnCours(m().brouillon)).not.toBeNull()
+  })
+})
+
+describe('retirer', () => {
+  it('enlève une pièce, ou d’un coup toutes celles que « Finir tout seul » a ajoutées', () => {
+    m().poser([L, L, G, G, G, C])
+    m().retirer()
+    expect(lettres(m().brouillon?.elements)).toBe('LLGGG')
+    m().retirer(3)
+    expect(lettres(m().brouillon?.elements)).toBe('LL')
+    m().retirer(9)
+    expect(lettres(m().brouillon?.elements)).toBe('')
+  })
+})
+
+describe('un lien ouvert pendant que l’atelier est à l’écran', () => {
+  it('passe devant l’atelier, sans toucher au brouillon', () => {
+    m().ouvrirAtelier()
+    m().poser([L, G])
+    window.location.hash = '#circuit=GGGGGGGG&nom=Rond'
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    expect(m().ouvert?.nom).toBe('Rond')
+    expect(m().atelier).toBe(false)
+    expect(lettres(m().brouillon?.elements)).toBe('LG')
+    window.location.hash = ''
+  })
+})
 
 describe('la caisse', () => {
   beforeEach(() => useMagasin.setState({ inventaire: { arbre: 5, gare: 2 }, avant: null }))

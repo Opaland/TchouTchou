@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMagasin, type Onglet } from './etat/magasin'
+import { Atelier } from './vues/Atelier'
 import { Icone, type NomIcone } from './vues/Icone'
 import { Favoris } from './vues/Favoris'
 import { FicheCircuit } from './vues/FicheCircuit'
@@ -15,13 +16,15 @@ const ONGLETS: Array<{ id: Onglet; nom: string; couleur: string; icone: NomIcone
 ]
 
 export function App() {
-  const { onglet, ouvert, aller } = useMagasin()
+  const { onglet, ouvert, atelier, aller } = useMagasin()
+  // Atelier ou circuit ouvert : un écran de travail, où le menu se range.
+  const range = atelier || ouvert !== null
   // Chaque écran s'ouvre par le haut, même si l'on vient du bas d'une liste.
   useEffect(() => {
     window.scrollTo(0, 0)
-    const ecran = ouvert ? ouvert.nom : ONGLETS.find((o) => o.id === onglet)?.nom
+    const ecran = atelier ? 'L’atelier' : ouvert ? ouvert.nom : ONGLETS.find((o) => o.id === onglet)?.nom
     document.title = ecran ? `${ecran} · TchouTchou` : 'TchouTchou'
-  }, [onglet, ouvert])
+  }, [onglet, ouvert, atelier])
   // La hauteur du menu, qui grandit avec la taille du texte : ce qui se colle au-dessus de lui la suit.
   const menu = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -32,18 +35,30 @@ export function App() {
     const veille = new ResizeObserver(mesurer)
     veille.observe(nav)
     return () => veille.disconnect()
-  }, [ouvert])
+  }, [range])
+  // En entrant dans l'atelier ou en le quittant, le bouton touché disparaît : au clavier, le focus va au titre du nouvel écran.
+  const etaitAtelier = useRef(atelier)
+  useEffect(() => {
+    if (etaitAtelier.current === atelier) return
+    etaitAtelier.current = atelier
+    const h1 = document.querySelector<HTMLElement>('main h1')
+    if (!h1) return
+    h1.tabIndex = -1
+    h1.focus({ preventScroll: true })
+  }, [atelier])
   // Un lien de circuit illisible : on le dit, au lieu d'ouvrir l'application sans un mot.
   const [lienAbime] = useState(() => /[#&]circuit=/.test(window.location.hash) && !ouvert)
   return (
-    <div className={ouvert ? 'appli circuit-ouvert' : 'appli'}>
+    <div className={range ? 'appli circuit-ouvert' : 'appli'}>
       <main>
-        {lienAbime && !ouvert && (
+        {lienAbime && !ouvert && !atelier && (
           <p className="avis alerte lien-abime" role="alert">
             Ce lien de circuit est abîmé : il n’a pas pu être ouvert. Demandez qu’on vous le renvoie.
           </p>
         )}
-        {ouvert ? (
+        {atelier ? (
+          <Atelier />
+        ) : ouvert ? (
           <FicheCircuit key={ouvert.id} circuit={ouvert} />
         ) : onglet === 'rails' ? (
           <Inventaire />
@@ -57,10 +72,10 @@ export function App() {
       </main>
       {/*
         Le menu est un petit train : chaque onglet est un wagon. Il se range
-        quand un circuit est ouvert : il recouvrait les commandes du train, et un
+        quand un circuit ou l'atelier est ouvert : il recouvrait les commandes du train, et un
         doigt qui le frôlait faisait perdre le montage en cours.
       */}
-      {!ouvert && <nav className="train" aria-label="Menu principal" ref={menu}>
+      {!range && <nav className="train" aria-label="Menu principal" ref={menu}>
         {ONGLETS.map((o) => (
           <button
             key={o.id}
@@ -71,7 +86,7 @@ export function App() {
             onClick={() => aller(o.id)}
           >
             <Icone nom={o.icone} />
-            {o.nom}
+            <span className="nom-wagon">{o.nom}</span>
           </button>
         ))}
       </nav>}

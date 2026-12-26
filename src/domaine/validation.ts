@@ -53,13 +53,19 @@ export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = fa
 /** Demi-largeur d'un pilier, plus un doigt de jeu. */
 const DEMI_PILIER = 20
 
-/** Vrai si un pilier du pont tomberait sur une voie qui passe en dessous. */
-export function pilierSurVoie(c: Circuit, cat: Catalogue, largeur: number): boolean {
+/** Le premier pilier du pont qui tomberait sur une voie passant en dessous ; `null` s'il n'y en a pas. */
+export function pilierGene(c: Circuit, cat: Catalogue, largeur: number): { x: number; y: number } | null {
   const piliers = tracer(c, cat).poses.filter((p) => p.z > 1)
-  if (piliers.length === 0) return false
+  if (piliers.length === 0) return null
   const pts = echantillonner(c, cat, largeur * 0.3)
   const seuil = (largeur / 2 + DEMI_PILIER) ** 2
-  return piliers.some((p) => pts.some((q) => q.z < p.z - GARDE_HAUTEUR && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < seuil))
+  const gene = piliers.find((p) => pts.some((q) => q.z < p.z - GARDE_HAUTEUR && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < seuil))
+  return gene ? { x: gene.x, y: gene.y } : null
+}
+
+/** Vrai si un pilier du pont tomberait sur une voie qui passe en dessous. */
+export function pilierSurVoie(c: Circuit, cat: Catalogue, largeur: number): boolean {
+  return pilierGene(c, cat, largeur) !== null
 }
 
 function hauteursCorrectes(c: Circuit, cat: Catalogue): boolean {
