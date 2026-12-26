@@ -790,10 +790,10 @@ test('pendant que « Finir tout seul » cherche, l’écran reste vivant et le b
   expect(m.eteint).toBe(true)
   // « Je cherche… » et sa baguette ne grossissent pas le bandeau : rien ne bouge dessous.
   expect(Math.abs(m.haut - hauteurAvant)).toBeLessThanOrEqual(0.5)
-  // La recherche dure : assez pour qu'un gel se voie.
-  expect(m.duree).toBeGreaterThan(300)
   // Calculée sur place, elle figerait l'écran presque tout ce temps ; à l'écart, les images continuent de passer.
-  expect(m.gel).toBeLessThan(m.duree / 2)
+  // Sur une machine rapide la recherche est courte (moins de 300 ms à la mise en ligne du 26/12, où ce parcours
+  // exigeait qu'elle dure) : on borne alors le gel lui-même, à ce qu'un œil ne voit pas.
+  expect(m.gel).toBeLessThan(Math.max(150, m.duree / 2))
 })
 
 test('un circuit reçu par lien, retouché puis gardé : l’adresse ne garde pas l’ancien lien', async ({ page }) => {
