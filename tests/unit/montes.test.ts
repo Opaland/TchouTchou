@@ -46,6 +46,16 @@ describe('marquer un circuit monté', () => {
     expect(f).toEqual([{ circuit: cercle, ajoute: 5 }])
     expect('monte' in f[0]!).toBe(false)
   })
+  it('deux circuits gardés de même forme : c’est le monté qui dit si la forme a été montée', () => {
+    // Une sauvegarde d'avant : « Le petit tour » gardé, puis le même rond inventé dans l'atelier et monté.
+    const invente: Circuit = { id: 'atelier-abc', nom: 'Rond de Léo', elements: Array(8).fill(D) }
+    const favoris: Favori[] = [{ circuit: cercle, ajoute: 1 }, { circuit: invente, ajoute: 2, monte: { dernier: 9, fois: 1 } }, { circuit: { ...invente, id: 'atelier-def' }, ajoute: 3 }]
+    expect(parForme(favoris).get(signature(cercle))).toBe(favoris[1])
+    // Sans circuit monté, ou avec deux, le premier rangé garde la parole.
+    expect(parForme([favoris[0]!, favoris[2]!]).get(signature(cercle))).toBe(favoris[0])
+    const deux: Favori[] = [{ circuit: cercle, ajoute: 1, monte: { dernier: 3, fois: 1 } }, favoris[1]!]
+    expect(parForme(deux).get(signature(cercle))).toBe(deux[0])
+  })
   it('retrouve un circuit gardé par sa forme, monté ou non', () => {
     const s = parForme(marquer([{ circuit: cercle, ajoute: 5 }, { circuit: ovale, ajoute: 6 }], ovale, 1000))
     expect([...s.keys()]).toEqual([signature(cercle), signature(ovale)])

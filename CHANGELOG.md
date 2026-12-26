@@ -70,6 +70,18 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   rails ou une pièce vraiment différente (ses murs, un meuble ajouté, déplacé
   ou retiré) font repartir de zéro. Elle retient les 1 200 derniers circuits
   montrés.
+- Une caisse qui change ne fait pas repartir cette mémoire, et c'est voulu,
+  y compris quand un comptage par photo remplace toute la caisse : un rail de
+  plus ne doit pas faire revenir tout ce qui a déjà été montré. Les idées
+  sont seulement recalculées, et ce qui ne se monte plus avec la nouvelle
+  caisse n'est plus proposé.
+- Dans « Ma pièce », se raviser ne coûte rien : un chiffre effacé puis
+  retapé, un meuble déplacé puis remis à sa place, un meuble posé puis retiré,
+  la pièce effacée puis remise. Tant qu'on n'a pas regardé d'autres idées
+  entre-temps, on retrouve les mêmes idées à l'écran et rien n'est oublié.
+- Sur une idée, quand le circuit gardé de même forme porte un autre nom
+  (inventé dans l'atelier, reçu par lien), la carte le dit : « Déjà gardé :
+  Circuit de Léo », et « Ne plus garder » annonce ce nom-là.
 - Boîte pleine (200 circuits gardés) : « Garder » sur une idée le dit sur la
   carte touchée, au lieu de ne rien faire.
 - Chaque carte d'idée dit combien de rails elle emploie (« 330 rails sur
@@ -258,6 +270,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   rangeait un circuit de plus, qui disparaissait au démarrage suivant.
   L'atelier le dit maintenant, et le circuit inventé y reste jusqu'à ce qu'une
   place se libère.
+- Dans « Ma pièce », effacer le dernier chiffre d'une mesure puis le retaper
+  faisait oublier tous les circuits déjà montrés dès que le nombre restant
+  était lui-même une mesure (« 300 » devenu « 30 », puis « 300 »).
+- Sur une idée, « Ne plus garder » pouvait retirer sans le dire un circuit
+  inventé et nommé dans l'atelier, parce qu'il avait la même forme : son nom
+  était perdu. La carte dit maintenant de quel circuit il s'agit.
+- Inventer dans l'atelier un circuit de même forme qu'un circuit déjà gardé
+  (le même rond tourné dans l'autre sens, par exemple) en rangeait un second :
+  « Mes circuits » montrait deux ou trois ronds identiques, et l'idée jumelle
+  n'avait pas son drapeau « Déjà monté ». Le circuit déjà gardé se rouvre, avec
+  son nom et ses dates, et sa fiche dit qu'il n'a pas été rangé deux fois.
+- Remettre aussitôt une pièce qu'on venait d'effacer pouvait laisser arriver
+  des idées cherchées sans elle.
 - « On l’a monté ! », une fois enfoncé, restait pâle comme un bouton éteint
   depuis l'arrivée de l'atelier : il reste plein et vert.
 - Un « ! », un « cm » ou un guillemet ne se retrouvent plus seuls en début ou
@@ -301,6 +326,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Des parcours automatiques jouent « Ma pièce » sur téléphone et sur
   ordinateur : saisie touche par touche, glissé, clavier, rattrapages, pièce
   modifiée pendant une recherche, écran bas, boutons jamais sous la barre.
+- Quatre protections qui n'avaient pas de test en ont un, vu échouer en
+  abîmant le code : la mémoire gardée quand un comptage par photo remplace la
+  caisse, l'avis de boîte pleine qui part avec son lot, la phrase « Pas d'idée
+  nouvelle pour l'instant dans cette pièce », et les circuits montés qui
+  reviennent après tous les autres.
 
 ### Le moteur
 
@@ -377,6 +407,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   plein sur la voie du dessous : ces circuits ne sont plus proposés.
 - Les circuits gardés en double, vides ou démesurés dans les données de
   l'appareil sont écartés à la lecture.
+- Quand deux circuits gardés ont la même forme (une sauvegarde d'avant), c'est
+  celui qui a été monté qui dit si la forme l'a été.
 - Un nom de circuit trop long n'est plus jamais coupé au milieu d'un émoji,
   y compris quand on retouche un circuit reçu.
 
@@ -386,6 +418,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   et les piliers du solveur) ont maintenant leur propre délai : ils
   n'échouent plus par simple lenteur de la machine.
 - Un test surveille le temps de recherche dans une pièce très encombrée.
+- Le test qui vérifie que le calcul des chevauchements reste court sur une
+  très longue voie compte désormais le travail fait au lieu de le
+  chronométrer : il échouait par moments sur une machine occupée et pouvait
+  bloquer une mise en ligne.
+- La liste de ce que « D'autres idées » écarte (déjà montrés, puis déjà
+  montés) est faite à un seul endroit, le même pour l'écran et pour les tests.
 
 ### Connu, pas encore fait
 
@@ -421,8 +459,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   dans le navigateur de test.
 - Au bout du guide, après « Annuler », la liste des pièces manquantes ne
   revient pas en entier : il en reste le rappel d'une ligne.
-- Le genre d'un meuble (canapé, table) ne compte pas pour la mémoire des idées,
-  mais un meuble déplacé puis remis à sa place l'a déjà fait repartir de zéro.
+- Un meuble déplacé, puis remis à sa place seulement après avoir regardé
+  d'autres idées, a déjà fait repartir la mémoire des idées de zéro.
+- Un circuit inventé qui a la forme d'un circuit déjà gardé ne peut pas
+  recevoir un second nom : c'est le circuit gardé qui se rouvre, sous le sien.
+- Sur une idée, « Ne plus garder » retire encore le circuit gardé de même
+  forme, quel que soit son nom : la carte le nomme, et « Garder » le reprend
+  tel quel tant qu'on ne change pas d'onglet.
 
 ## 0.1.0 — 26 décembre 2026
 

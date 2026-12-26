@@ -116,6 +116,91 @@ test('un circuit inventé dans l’atelier se fête comme les autres, et « Mes 
   expect(inventer.y + inventer.height).toBeLessThanOrEqual(pile.y)
 })
 
+const gardes = (page: Page) =>
+  page.evaluate(() => (JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.favoris as Array<{ circuit: { id: string; nom: string } }>).map((f) => `${f.circuit.id} ${f.circuit.nom}`))
+
+test('une idée de même forme qu’un circuit inventé et nommé dit son nom : « Ne plus garder » ne le retire pas sous un autre nom', async ({ page }) => {
+  const leo = { circuit: { id: 'atelier-abc', nom: 'Circuit de Léo', elements: Array(8).fill(G) }, ajoute: 1 }
+  // Huit grandes courbes : la seule idée possible est le rond, celui que Léo a inventé.
+  await semer(page, { inventaire: { 'courbe-grande': 8 }, favoris: [leo] })
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  const carte = page.locator('.idee')
+  await expect(carte).toHaveCount(1)
+  await expect(carte.getByRole('heading', { level: 2 })).toHaveText('Le petit tour')
+  await expect(carte.locator('.deja-garde')).toHaveText(/^Déjà gardé\s: Circuit de Léo$/)
+  const coeur = carte.locator('.coeur')
+  await expect(coeur).toHaveAttribute('aria-pressed', 'true')
+  await expect(coeur).toHaveAccessibleName('Ne plus garder le circuit Circuit de Léo')
+  // Retiré en connaissance de cause, il se reprend sous son nom tant qu'on ne quitte pas les idées.
+  await coeur.click()
+  expect(await gardes(page)).toEqual([])
+  await expect(coeur).toHaveAccessibleName('Garder le circuit Circuit de Léo')
+  await coeur.click()
+  expect(await gardes(page)).toEqual(['atelier-abc Circuit de Léo'])
+  await expect(carte.locator('.deja-garde')).toBeVisible()
+  // Une idée gardée telle quelle n'a rien de plus à dire.
+  await semer(page, { inventaire: { 'courbe-grande': 8 }, favoris: [] })
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await page.getByRole('button', { name: 'Garder le circuit Le petit tour' }).click()
+  await expect(page.getByRole('button', { name: 'Ne plus garder le circuit Le petit tour' })).toBeVisible()
+  await expect(page.locator('.idee .deja-garde')).toHaveCount(0)
+})
+
+test('inventer un circuit de même forme qu’un circuit gardé ne fait pas un doublon : la fiche du circuit gardé s’ouvre et le dit', async ({ page }) => {
+  const D = { piece: 'courbe-grande', sens: -1 }
+  const tour = { circuit: { id: 'DDDDDDDD', nom: 'Le petit tour', elements: Array(8).fill(D) }, ajoute: 1, monte: { dernier: Date.now(), fois: 1 } }
+  await semer(page, { inventaire: { 'courbe-grande': 8 }, favoris: [tour], atelier: true, brouillon: { elements: Array(8).fill(G), nom: 'Rond gauche' } })
+  await page.getByRole('button', { name: 'Garder ce circuit' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Le petit tour' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Vous aviez déjà gardé ce circuit' })).toBeVisible()
+  expect(await gardes(page)).toEqual(['DDDDDDDD Le petit tour'])
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.getByText('Ton circuit est monté')).toBeVisible()
+  await expect(page.locator('.idee')).toHaveCount(1)
+  // L'atelier est vide, et l'idée jumelle porte bien son drapeau.
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await expect(page.locator('.idee .marque-monte')).toHaveText('Déjà monté')
+  // Rouverte plus tard, la fiche n'en parle plus.
+  await page.locator('.idee .apercu').click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Le petit tour' })).toBeVisible()
+  await expect(page.getByText('Vous aviez déjà gardé ce circuit')).toHaveCount(0)
+})
+
+test('une sauvegarde qui garde deux circuits de même forme, dont un monté : l’idée jumelle dit « Déjà monté »', async ({ page }) => {
+  const tour = { circuit: { id: 'DDDDDDDD', nom: 'Le petit tour', elements: Array(8).fill({ piece: 'courbe-grande', sens: -1 }) }, ajoute: 1 }
+  const leo = { circuit: { id: 'atelier-abc', nom: 'Rond gauche', elements: Array(8).fill(G) }, ajoute: 2, monte: { dernier: Date.now(), fois: 1 } }
+  await semer(page, { inventaire: { 'courbe-grande': 8 }, favoris: [tour, leo] })
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await expect(page.locator('.idee')).toHaveCount(1)
+  await expect(page.locator('.idee .marque-monte')).toHaveText('Déjà monté')
+})
+
+test('dans une pièce dessinée, quand tout a été montré, l’écran parle de la pièce et le bouton devient « Revoir les idées »', async ({ page }) => {
+  // Huit grandes courbes : un seul circuit possible. La pièce est assez grande pour lui.
+  await semer(page, { inventaire: { 'courbe-grande': 8 }, piece: { largeur: 2000, profondeur: 1800, meubles: [] } })
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await expect(page.locator('.idee')).toHaveCount(1)
+  await expect(page.locator('.idee .marque')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'D’autres idées' })).toBeVisible()
+  await page.locator('.idee').evaluate((c) => c.setAttribute('data-ancien-lot', ''))
+  await page.getByRole('button', { name: 'D’autres idées' }).click()
+  await expect(page.locator('.idee[data-ancien-lot]')).toHaveCount(0)
+  await expect(page.locator('.idee .marque')).toHaveText('Déjà vu')
+  const note = page.getByRole('status').filter({ hasText: 'Pas d’idée nouvelle' })
+  await expect(note).toHaveText(/^Pas d’idée nouvelle pour l’instant dans cette pièce\s: ces circuits ont déjà été montrés\. Ajoutez des rails pour en voir d’autres\.$/)
+  await expect(page.getByRole('button', { name: 'Revoir les idées' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'D’autres idées' })).toHaveCount(0)
+  // Sans pièce, la même situation parle de la caisse.
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await page.getByRole('button', { name: 'Effacer la pièce' }).click()
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(1)
+  await page.locator('.idee').evaluate((c) => c.setAttribute('data-ancien-lot', ''))
+  await page.getByRole('button', { name: 'D’autres idées' }).click()
+  await expect(page.locator('.idee[data-ancien-lot]')).toHaveCount(0)
+  await expect(note).toHaveText(/^Pas d’idée nouvelle pour l’instant avec cette caisse\s:/)
+})
+
 test('boîte pleine : l’atelier le dit, et le circuit inventé n’est pas perdu au rechargement', async ({ page }) => {
   // Deux cents circuits tous différents : un ovale de plus en plus long.
   const cote = (i: number) => [...Array((i % 20) + 1).fill(L), ...Array(Math.floor(i / 20)).fill({ piece: 'droite-courte' })]

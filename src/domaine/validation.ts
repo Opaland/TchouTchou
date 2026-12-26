@@ -36,8 +36,10 @@ const GARDE_HAUTEUR = 50
  * Vrai si deux portions de voie non voisines se chevauchent. Les points sont
  * rangés dans une grille de la largeur d'une voie : chacun n'est comparé qu'à
  * ceux des cases d'à côté, ce qui garde le calcul court pour 300 rails.
+ * `mesure`, si on la donne, compte les comparaisons de points : c'est ainsi que les
+ * tests vérifient ce travail, sans chronomètre.
  */
-export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = false): boolean {
+export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = false, mesure?: { comparaisons: number }): boolean {
   const pts = echantillonner(c, cat, largeur * 0.6)
   const n = c.elements.length
   const seuil = largeur * largeur
@@ -49,6 +51,7 @@ export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = fa
     for (let i = cx - 1; i <= cx + 1; i++) {
       for (let j = cy - 1; j <= cy + 1; j++) {
         for (const b of grille.get((i + DECALAGE) * 65536 + j + DECALAGE) ?? []) {
+          if (mesure) mesure.comparaisons++
           const d = Math.abs(a.element - b.element)
           if (d <= 1 || d >= n - 1) continue
           const dx = a.x - b.x

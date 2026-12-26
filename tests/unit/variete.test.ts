@@ -128,25 +128,26 @@ describe('variété avec une caisse de 500 rails', () => {
     }
   })
 
-  it('le chevauchement se calcule en temps proportionnel à la longueur de la voie', () => {
+  it('le chevauchement se calcule en travail proportionnel à la longueur de la voie', () => {
     // Un long couloir de droites : huit fois plus de rails ne doivent pas coûter soixante-quatre fois plus.
-    // La mesure est un rapport, pris sur le meilleur de cinq passages : une machine chargée ne le fausse pas.
+    // On compte les comparaisons de points au lieu de chronométrer : une machine chargée n'y change rien.
     const couloir = (n: number): Circuit => {
       const cote = Array<Element>(n).fill({ piece: 'droite-longue' })
       const demi = Array<Element>(4).fill({ piece: 'courbe-grande', sens: 1 })
       return { id: '', nom: '', elements: [...cote, ...demi, ...cote, ...demi] }
     }
-    const [petit, grand] = [couloir(300), couloir(2400)]
-    const duree = (c: Circuit) =>
-      Math.min(
-        ...[1, 2, 3, 4, 5].map(() => {
-          const debut = performance.now()
-          expect(seCroise(c, cat, 40)).toBe(false)
-          return performance.now() - debut
-        }),
-      )
-    duree(petit)
-    expect(duree(grand) / duree(petit)).toBeLessThan(24)
+    const travail = (c: Circuit) => {
+      const mesure = { comparaisons: 0 }
+      expect(seCroise(c, cat, 40, false, mesure)).toBe(false)
+      return mesure.comparaisons
+    }
+    const [petit, grand] = [travail(couloir(300)), travail(couloir(2400))]
+    expect(petit).toBeGreaterThan(0)
+    // Huit fois plus de rails : huit fois plus de comparaisons, à peu de chose près. Tout comparer à tout en ferait soixante-quatre.
+    expect(grand / petit).toBeGreaterThan(6)
+    expect(grand / petit).toBeLessThan(10)
+    // Et chaque point n'est comparé qu'à ses voisins de grille : une poignée, pas des centaines.
+    expect(grand / echantillonner(couloir(2400), cat, 40 * 0.6).length).toBeLessThan(12)
   })
 
   it('ne recalcule pas le squelette des circuits déjà montrés d’un appui au suivant', () => {
@@ -495,11 +496,72 @@ describe('mémoire des circuits montrés', () => {
     useMagasin.setState({ piece: null, pieceAvant: null })
   })
 
+  it('revenir au même sol avant d’avoir vu un autre lot rend la mémoire et le lot : une mesure dont on efface un chiffre, un meuble déplacé puis remis', () => {
+    const salon = () => ({ largeur: 3000, profondeur: 2500, meubles: [{ ...canape }] })
+    useMagasin.setState({ piece: salon(), pieceAvant: null, cotes: COTES_DEFAUT, inventaire: { 'courbe-grande': 8 } })
+    const allers: Array<[string, Array<() => void>]> = [
+      // « 300 » dont on efface le zéro : « 30 » est une mesure, la pièce fait un instant 30 cm de large.
+      ['un chiffre effacé puis retapé', [() => useMagasin.getState().definirPiece({ ...salon(), largeur: 300, meubles: [] })]],
+      ['un meuble déplacé puis remis', [() => useMagasin.getState().definirPiece({ ...salon(), meubles: [{ ...canape, x: 500 }] }), () => useMagasin.getState().definirPiece({ ...salon(), meubles: [{ ...canape, x: 900 }] })]],
+      ['la pièce effacée puis remise', [() => useMagasin.getState().definirPiece(null)]],
+    ]
+    for (const [nom, gestes] of allers) {
+      useMagasin.getState().definirPiece(salon())
+      remplir()
+      const avant = useMagasin.getState()
+      expect(avant.dejaVus.length, nom).toBe(3)
+      for (const geste of gestes) {
+        geste()
+        // Tant qu'on est ailleurs, rien de ce qui a été montré ne vaut : la recherche repartirait de zéro.
+        expect(useMagasin.getState().dejaVus, nom).toEqual([])
+        expect(useMagasin.getState().propositions, nom).toBeNull()
+      }
+      if (nom === 'la pièce effacée puis remise') useMagasin.getState().remettrePiece()
+      else useMagasin.getState().definirPiece(salon())
+      expect(useMagasin.getState().dejaVus, nom).toEqual(avant.dejaVus)
+      expect(useMagasin.getState().recentes, nom).toEqual(avant.recentes)
+      expect(useMagasin.getState().propositions, nom).toBe(avant.propositions)
+    }
+    // Un lot vu dans l'autre pièce : c'est elle qui compte désormais, y revenir plus tard repart de zéro.
+    useMagasin.getState().definirPiece(salon())
+    remplir()
+    useMagasin.getState().definirPiece({ ...salon(), largeur: 2000 })
+    remplir()
+    useMagasin.getState().definirPiece(salon())
+    expect(useMagasin.getState().dejaVus).toEqual([])
+    // La caisse a changé pendant qu'on était ailleurs : la mémoire revient, mais le lot est à recalculer.
+    remplir()
+    const vus = useMagasin.getState().dejaVus
+    useMagasin.getState().definirPiece({ ...salon(), largeur: 2000 })
+    useMagasin.getState().regler('droite-longue', 2)
+    useMagasin.getState().definirPiece(salon())
+    expect(useMagasin.getState().dejaVus).toEqual(vus)
+    expect(useMagasin.getState().propositions).toBeNull()
+    // D'autres mesures de rails pendant qu'on était ailleurs : plus rien ne vaut, rien ne revient.
+    remplir()
+    useMagasin.getState().definirPiece({ ...salon(), largeur: 2000 })
+    useMagasin.getState().definirCotes({ ...COTES_DEFAUT, rayon: 200 })
+    useMagasin.getState().definirPiece(salon())
+    expect(useMagasin.getState().dejaVus).toEqual([])
+    useMagasin.setState({ piece: null, pieceAvant: null, cotes: COTES_DEFAUT, memoireAvant: null })
+  })
+
+  it('« D’autres idées » fait partir l’avis de boîte pleine avec le lot qu’il accompagnait', () => {
+    remplir()
+    const carte = useMagasin.getState().propositions![0]!.circuit.id
+    useMagasin.setState({ marquage: { id: carte, sens: 'plein', avant: [], avantOublies: [], annule: false } })
+    useMagasin.getState().definirPropositions(null, 2)
+    // Sur une petite caisse le même circuit revient au lot suivant : l'avis ne doit pas y être resté collé.
+    expect(useMagasin.getState().marquage).toBeNull()
+    expect(useMagasin.getState().graine).toBe(2)
+  })
+
   it('garde la mémoire quand la caisse change : un rail de plus ne fait pas revenir ce qui a été montré', () => {
     const changements: Array<[string, () => void]> = [
       ['un rail de plus', () => useMagasin.getState().regler('droite-longue', 4)],
       ['un arbre', () => useMagasin.getState().regler('arbre', 3)],
       ['un coffret', () => useMagasin.getState().ajouter({ 'courbe-grande': 8 })],
+      ['caisse remplacée par un comptage', () => useMagasin.getState().remplacerInventaire({ 'courbe-grande': 8 })],
       ['caisse vidée', () => useMagasin.getState().viderInventaire()],
       ['vidage annulé', () => useMagasin.getState().annuler()],
     ]

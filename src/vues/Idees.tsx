@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Catalogue } from '../domaine/circuit'
-import { formesMontees, parForme } from '../domaine/montes'
+import { aEcarter, parForme, trouver } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { diagnostiquer, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import type { Piece } from '../domaine/piece'
@@ -42,9 +42,13 @@ interface CarteIdee {
 }
 
 function Idee({ p, garde, cat, piece, largeur, rails, plein }: CarteIdee) {
-  const { basculerFavori, ouvrir } = useMagasin()
+  const { basculerFavori, ouvrir, oublies } = useMagasin()
   const { place } = usePose(p.circuit, cat, piece, largeur)
   const aime = Boolean(garde)
+  // Le circuit gardé de même forme peut porter un autre nom : inventé dans l'atelier, reçu par lien, gardé d'un
+  // autre lot. C'est lui que « Ne plus garder » retire, et lui que « Garder » reprend : le bouton dit son nom.
+  const sien = garde ?? trouver(oublies.map((o) => o.favori), p.circuit)
+  const nom = sien?.circuit.nom ?? p.etiquette
   const monte = garde?.monte
   const piliers = p.pieces - p.rails
   return (
@@ -60,13 +64,14 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein }: CarteIdee) {
         </p>
         <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
         {monte ? <MarqueMonte monte={monte} court /> : p.dejaVue ? <span className="marque">Déjà vu</span> : null}
+        {garde && garde.circuit.nom !== p.etiquette && <p className="deja-garde">{typo(`Déjà gardé : ${garde.circuit.nom}`)}</p>}
         {piece && <DansLaPiece compact circuit={p.circuit} cat={cat} piece={piece} largeur={largeur} />}
       </div>
       <button
         type="button"
         className="coeur"
         aria-pressed={aime}
-        aria-label={`${aime ? 'Ne plus garder' : 'Garder'} le circuit ${p.etiquette}`}
+        aria-label={`${aime ? 'Ne plus garder' : 'Garder'} le circuit ${nom}`}
         onClick={() => basculerFavori(p.circuit)}
       >
         {aime ? 'Ne plus garder' : 'Garder'}
@@ -177,7 +182,7 @@ export function Idees() {
         piece: piece ?? undefined,
         // Lu au moment de chercher : ce qui a déjà été montré ne revient pas, et
         // les circuits déjà montés sont ceux qui attendent le plus longtemps.
-        dejaVus: [...useMagasin.getState().dejaVus, ...formesMontees(useMagasin.getState().favoris)],
+        dejaVus: aEcarter(useMagasin.getState().dejaVus, useMagasin.getState().favoris),
         recentes: useMagasin.getState().recentes,
       }
       demander(
@@ -195,6 +200,12 @@ export function Idees() {
   }, [propositions, rails, graine, chercher, edition])
 
   useEffect(() => abandonner, [])
+
+  // Un lot est revenu sans passer par la recherche (la pièce effacée vient d'être remise, avec son lot) :
+  // la recherche encore en cours valait pour l'autre pièce, sa réponse ne doit pas le remplacer.
+  useEffect(() => {
+    if (propositions !== null) abandonner()
+  }, [propositions])
 
   // Rien ne tient dans la pièce : on cherche quoi changer (la pièce, un meuble, ou la caisse).
   const sansIdee = propositions !== null && propositions.length === 0 && !edition

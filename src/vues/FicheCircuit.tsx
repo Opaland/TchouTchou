@@ -30,7 +30,7 @@ const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde } = useMagasin()
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
@@ -88,6 +88,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <p className="chapo">
         {typo(`${circuit.elements.length} rails${infos.besoin['pilier'] ? ` et ${infos.besoin['pilier']} pilier${infos.besoin['pilier'] > 1 ? 's' : ''}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
+      {/* Le circuit inventé dans l'atelier avait la forme de celui-ci : on n'en a pas rangé un second, et on le dit. */}
+      {dejaGarde === circuit.id && (
+        <p className="note" role="status">
+          {typo('Vous aviez déjà gardé ce circuit : le voici, avec son nom et ses dates. Il n’a pas été rangé une seconde fois.')}
+        </p>
+      )}
       {placeMarque &&
         (monte ? (
           <MarqueMonte monte={monte} />

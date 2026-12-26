@@ -130,6 +130,78 @@ test('un chiffre tapé puis effacé dans « Largeur », ou la même mesure retap
   expect(await memoire(page)).toHaveLength(6)
 })
 
+test('dans « Ma pièce », effacer un chiffre puis le retaper ne fait rien oublier, même quand ce qui reste est une mesure ; un meuble ajouté puis retiré non plus', async ({ page }) => {
+  await semer(page, { inventaire: COFFRET_50, piece: { largeur: 3000, profondeur: 2500, meubles: [] } })
+  await idees(page)
+  await suivant(page)
+  const lot = await signatures(page)
+  const retenus = await memoire(page)
+  expect(retenus).toHaveLength(12)
+
+  // « 300 » dont on efface le zéro : « 30 » est une mesure, la pièce fait un instant 30 cm de large.
+  const largeur = page.getByLabel('Largeur', { exact: true })
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await expect(largeur).toHaveValue('300')
+  await largeur.press('End')
+  await largeur.press('Backspace')
+  await expect(largeur).toHaveValue('30')
+  await largeur.pressSequentially('0')
+  await expect(largeur).toHaveValue('300')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  expect(await signatures(page)).toEqual(lot)
+  expect(await memoire(page)).toEqual(retenus)
+
+  // Un meuble posé par erreur puis retiré : la pièce est la même qu'en entrant.
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await page.getByRole('button', { name: 'Ajouter : Autre' }).click()
+  await page.getByRole('button', { name: 'Retirer ce meuble' }).click()
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  expect(await signatures(page)).toEqual(lot)
+  expect(await memoire(page)).toEqual(retenus)
+
+  // Sortir avec la pièce de 30 cm, c'est un vrai changement : y revenir plus tard repart de zéro.
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await largeur.press('End')
+  await largeur.press('Backspace')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.getByText('Aucun circuit ne tient dans cette pièce')).toBeVisible()
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await largeur.press('End')
+  await largeur.pressSequentially('0')
+  await expect(largeur).toHaveValue('300')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  expect(await memoire(page)).toHaveLength(6)
+})
+
+test('la pièce effacée puis remise aussitôt retrouve son lot, et la recherche lancée entre-temps ne vient pas le remplacer', async ({ page }) => {
+  const salon = { largeur: 3000, profondeur: 2500, meubles: [{ id: 'm1', genre: 'canape', x: 0, y: 0, largeur: 2000, profondeur: 900 }] }
+  await semer(page, { inventaire: CAISSE_480, piece: salon })
+  await idees(page)
+  const lot = await signatures(page)
+  const retenus = await memoire(page)
+  expect(retenus).toHaveLength(6)
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await page.getByRole('button', { name: 'Effacer la pièce' }).click()
+  // « Voir les circuits » lance la recherche pour la pièce effacée ; on se ravise avant qu'elle ait répondu.
+  await page.evaluate(async () => {
+    const bouton = (nom: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === nom)
+    bouton('Voir les circuits')!.click()
+    while (!bouton('Remettre la pièce effacée')) await new Promise((suite) => requestAnimationFrame(suite))
+    bouton('Remettre la pièce effacée')!.click()
+  })
+  await expect(page.getByRole('button', { name: 'Modifier ma pièce' })).toBeVisible()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  expect(await signatures(page)).toEqual(lot)
+  // Le temps qu'aurait mis la recherche abandonnée : rien ne vient remplacer le lot, rien n'est compté en plus.
+  await page.waitForTimeout(2500)
+  expect(await signatures(page)).toEqual(lot)
+  expect(await memoire(page)).toEqual(retenus)
+  await expect(page.locator('.idee .plan-piece [data-meuble]').first()).toBeVisible()
+})
+
 test('boîte pleine : « Garder » sur une idée le dit sur la carte touchée, à l’écran', async ({ page }) => {
   const favoris = Array.from({ length: 200 }, (_, i) => ({ circuit: { id: `c${i}`, nom: `Circuit ${i}`, elements: [...Array(8).fill(G), ...Array(i + 1).fill(L)] }, ajoute: i }))
   await semer(page, { favoris, inventaire: COFFRET_50 })

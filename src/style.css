@@ -99,6 +99,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .niveau.n3 { color: #1d4a8f; }
 /* « Déjà vu » : une petite étiquette sous le niveau. */
 .marque { display: block; width: fit-content; margin: 0.3rem 0 0; padding: 0.1rem 0.6rem; border-radius: 1rem; background: #e6e2d8; font-weight: 700; font-size: 0.9rem; }
+.deja-garde { margin: 0.3rem 0 0; font-size: 0.9rem; color: var(--sourd); overflow-wrap: anywhere; }
 .coeur {
   margin: 0.5rem 0.9rem 0.9rem; justify-self: start; min-height: 2.75rem; padding: 0.3rem 0.9rem;
   border-radius: 2rem; border: 2px solid var(--bois-fonce); background: var(--blanc); font-weight: 700;

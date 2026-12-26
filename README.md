@@ -21,7 +21,8 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   monté tant qu'il reste autre chose à montrer. Quand une petite caisse a tout
   montré, l'écran le dit et le bouton devient « Revoir les idées ». Cette
   mémoire repart de zéro quand les mesures des rails ou la pièce dessinée
-  changent vraiment.
+  changent vraiment ; une caisse qui change ne l'efface pas, et se raviser dans
+  « Ma pièce » (un chiffre retapé, un meuble remis à sa place) non plus.
 - **Ma pièce** : on dessine la pièce et jusqu'à douze meubles (plan à
   l'échelle, meubles que l'on fait glisser, déplace aux flèches, tourne ou
   retire ; un retrait ou un effacement se rattrape). Seuls les circuits qui y

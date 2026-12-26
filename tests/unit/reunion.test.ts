@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { formesMontees } from '../../src/domaine/montes'
+import { aEcarter, formesMontees } from '../../src/domaine/montes'
 import { placer, type Piece } from '../../src/domaine/piece'
 import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets, type Inventaire } from '../../src/domaine/pieces'
 import { assainir, FAVORIS_MAX, type Favori } from '../../src/domaine/sauvegarde'
@@ -24,10 +24,10 @@ function vider() {
   useMagasin.setState({ dejaVus: [], recentes: [], favoris: [], marquage: null, propositions: null, graine: 1, piece: null, pieceAvant: null })
 }
 
-/** Comme l'écran des idées : la pièce, ce qui a été montré et ce qui a été monté vont ensemble au solveur. */
-function lot(inv: Inventaire, graine: number, piece: Piece): Proposition[] {
+/** Comme l'écran des idées, et par la même fonction : la pièce, ce qui a été montré et ce qui a été monté vont ensemble au solveur. */
+function lot(inv: Inventaire, graine: number, piece?: Piece): Proposition[] {
   const { dejaVus, recentes, favoris } = useMagasin.getState()
-  const p = proposer(inv, cat, { graine, essais: 2500, nombre: 6, largeur: 40, piece, dejaVus: [...dejaVus, ...formesMontees(favoris)], recentes })
+  const p = proposer(inv, cat, { graine, essais: 2500, nombre: 6, largeur: 40, piece, dejaVus: aEcarter(dejaVus, favoris), recentes })
   useMagasin.getState().definirPropositions(p, graine)
   return p
 }
@@ -86,6 +86,44 @@ describe('la pièce et la variété ensemble', () => {
   })
 })
 
+describe('ce que l’écran demande d’écarter', () => {
+  const G = { piece: 'courbe-grande', sens: 1 as const }
+  const rond = { id: 'rond', nom: 'Rond', elements: Array(8).fill(G) }
+  const ovale = { id: 'ovale', nom: 'Ovale', elements: [G, G, G, G, { piece: 'droite-longue' }, G, G, G, G, { piece: 'droite-longue' }] }
+
+  it('les circuits montés ferment la liste, même montrés avant tous les autres', () => {
+    const favoris: Favori[] = [
+      { circuit: ovale, ajoute: 1, monte: { dernier: 50, fois: 1 } },
+      { circuit: rond, ajoute: 2, monte: { dernier: 20, fois: 1 } },
+      { circuit: { ...ovale, id: 'garde', elements: [...ovale.elements.slice(0, 5), { piece: 'droite-courte' }, ...ovale.elements.slice(5), { piece: 'droite-courte' }] }, ajoute: 3 },
+    ]
+    const [r, o] = [signature(rond), signature(ovale)]
+    // Le rond a été montré en tout premier : sans sa place en fin de liste, il reviendrait le premier.
+    expect(aEcarter([r, 'x', 'y'], favoris)).toEqual([r, 'x', 'y', r, o])
+    expect(aEcarter([], [])).toEqual([])
+  })
+
+  it('petite caisse, tout a été vu : le circuit monté revient en dernier, après tous les autres', () => {
+    // Neuf circuits possibles, pas un de plus : deux lots suffisent à tout montrer.
+    const petite: Inventaire = { 'courbe-grande': 8, 'droite-longue': 4, 'droite-courte': 2 }
+    for (let graine = 1; graine <= 6; graine++) lot(petite, graine)
+    const { dejaVus: vus, recentes } = useMagasin.getState()
+    expect(vus).toHaveLength(9)
+    // Celui qui attend depuis le plus longtemps reviendrait au prochain lot…
+    const ancien = vus[0]!
+    expect(lot(petite, 7).map((p) => p.circuit.id)).toContain(ancien)
+    useMagasin.setState({ dejaVus: vus, recentes })
+    // … sauf s'il a été monté : il laisse passer les huit autres.
+    const circuit = { id: ancien, nom: 'Monté', elements: [...ancien].map((x) => ({ D: { piece: 'courbe-grande', sens: -1 as const }, L: { piece: 'droite-longue' }, C: { piece: 'droite-courte' } })[x]!) }
+    expect(signature(circuit)).toBe(ancien)
+    useMagasin.getState().marquerMonte(circuit)
+    const suivant = lot(petite, 7)
+    expect(suivant).toHaveLength(6)
+    expect(suivant.every((p) => p.dejaVue)).toBe(true)
+    expect(suivant.map((p) => p.circuit.id)).not.toContain(ancien)
+  })
+})
+
 describe('l’atelier et la boîte pleine', () => {
   const G = { piece: 'courbe-grande', sens: 1 as const }
   const L = { piece: 'droite-longue' }
@@ -126,6 +164,42 @@ describe('l’atelier et la boîte pleine', () => {
     expect(useMagasin.getState().ouvert?.id).toBe('deja')
     expect(useMagasin.getState().favoris).toHaveLength(FAVORIS_MAX)
     expect(useMagasin.getState().atelier).toBe(false)
+  })
+
+  it('un circuit inventé de même forme qu’un circuit gardé ne fait pas un doublon : le circuit gardé se rouvre, et l’écran le dit', () => {
+    const D = { piece: 'courbe-grande', sens: -1 as const }
+    const garde: Favori = { circuit: { id: 'DDDDDDDD', nom: 'Le petit tour', elements: Array(8).fill(D) }, ajoute: 1, monte: { dernier: 5, fois: 2 } }
+    const ovale: Favori = { circuit: { id: 'ovale', nom: 'Ovale', elements: [G, G, G, G, L, G, G, G, G, L] }, ajoute: 2 }
+    // Le même rond, tourné dans l'autre sens et sous un autre nom.
+    useMagasin.setState({ favoris: [ovale, garde], oublies: [], marquage: null, brouillon: { elements: Array(8).fill(G), nom: 'Rond gauche' }, brouillonAvant: null, atelier: true, ouvert: null, onglet: 'idees' })
+    useMagasin.getState().garderBrouillon()
+    const s = useMagasin.getState()
+    expect(s.favoris).toEqual([ovale, garde])
+    expect(s.ouvert).toBe(garde.circuit)
+    expect(s.dejaGarde).toBe('DDDDDDDD')
+    expect(s.atelier).toBe(false)
+    expect(s.brouillon).toBeNull()
+    expect(s.onglet).toBe('favoris')
+    // L'avis s'en va quand on quitte la fiche.
+    useMagasin.getState().ouvrir(null)
+    expect(useMagasin.getState().dejaGarde).toBeNull()
+    // Un circuit vraiment neuf, ou le même circuit rouvert sous son nom, n'a rien à dire.
+    useMagasin.setState({ brouillon: { elements: [G, G, G, G, L, L, G, G, G, G, L, L], nom: 'Grand ovale' }, atelier: true })
+    useMagasin.getState().garderBrouillon()
+    expect(useMagasin.getState().favoris).toHaveLength(3)
+    expect(useMagasin.getState().dejaGarde).toBeNull()
+    useMagasin.setState({ brouillon: { elements: Array(8).fill(D), nom: 'Le petit tour' }, atelier: true })
+    useMagasin.getState().garderBrouillon()
+    expect(useMagasin.getState().favoris).toHaveLength(3)
+    expect(useMagasin.getState().ouvert).toBe(garde.circuit)
+    expect(useMagasin.getState().dejaGarde).toBeNull()
+    // Boîte pleine, la forme déjà gardée se rouvre aussi : il n'y a rien à ranger.
+    useMagasin.setState({ favoris: [garde, ...pleine.slice(1)], brouillon: { elements: Array(8).fill(G), nom: 'Rond gauche' }, atelier: true, ouvert: null, marquage: null })
+    useMagasin.getState().garderBrouillon()
+    expect(useMagasin.getState().favoris).toHaveLength(FAVORIS_MAX)
+    expect(useMagasin.getState().ouvert).toBe(garde.circuit)
+    expect(useMagasin.getState().marquage).toBeNull()
+    useMagasin.setState({ dejaGarde: null })
   })
 
   it('quitter l’atelier ou y poser une pièce fait taire l’avis de boîte pleine', () => {

@@ -71,12 +71,17 @@ export function etalage(favoris: Favori[], oublies: Oubli[]): Favori[] {
   return tout
 }
 
-/** Chaque circuit gardé, rangé par sa forme : pour reconnaître une idée déjà gardée ou déjà montée. */
+/**
+ * Chaque circuit gardé, rangé par sa forme : pour reconnaître une idée déjà gardée ou déjà montée.
+ * Deux circuits gardés de même forme (une ancienne sauvegarde, un circuit inventé avant qu'on les reconnaisse) :
+ * c'est celui qui a été monté qui parle, la forme a bien été montée.
+ */
 export function parForme(favoris: Favori[]): Map<string, Favori> {
   const formes = new Map<string, Favori>()
   for (const f of favoris) {
     const cle = signature(f.circuit)
-    if (!formes.has(cle)) formes.set(cle, f)
+    const deja = formes.get(cle)
+    if (!deja || (!deja.monte && f.monte)) formes.set(cle, f)
   }
   return formes
 }
@@ -89,6 +94,15 @@ export function parForme(favoris: Favori[]): Map<string, Favori> {
 export function formesMontees(favoris: Favori[]): string[] {
   const montes = favoris.filter((f) => f.monte).sort((a, b) => (a.monte?.dernier ?? 0) - (b.monte?.dernier ?? 0))
   return [...new Set(montes.map((f) => signature(f.circuit)))]
+}
+
+/**
+ * Ce que « D'autres idées » demande au solveur d'écarter : les circuits déjà montrés, puis les circuits montés.
+ * L'ordre compte : quand tout a été vu, le solveur fait revenir d'abord le début de la liste. Les circuits
+ * montés la ferment, ce sont eux qui attendent le plus longtemps, même montrés il y a très longtemps.
+ */
+export function aEcarter(dejaVus: string[], favoris: Favori[]): string[] {
+  return [...dejaVus, ...formesMontees(favoris)]
 }
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']

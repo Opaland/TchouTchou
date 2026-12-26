@@ -5,7 +5,7 @@ import type { Circuit, Element } from '../domaine/circuit'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { COTES_DEFAUT } from '../domaine/pieces'
 import { couperNom, depuisFragment, lettre, nomPropre } from '../domaine/partage'
-import { garder, marquer, oublier, reprendre, retirer as retirerMarque, type Oubli } from '../domaine/montes'
+import { garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { memeSol, type Piece } from '../domaine/piece'
 import { assainir, DONNEES_DEFAUT, FAVORIS_MAX, inventaireSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
 import { retenir, type Proposition } from '../domaine/solveur'
@@ -21,6 +21,14 @@ interface Etat extends Donnees {
   // pièce dessinée changent vraiment. Quand la caisse change ils restent : un rail de plus
   // ne doit pas faire revenir ce qui a été montré, et le solveur écarte de lui-même ce
   // qui ne se monte plus. Les circuits montés, eux, sont dans `favoris`.
+  /**
+   * La mémoire et le lot du sol qu'on vient de quitter, tant qu'aucun lot n'a été montré pour un autre :
+   * dans « Ma pièce », chaque touche et chaque glissé changent la pièce. Y revenir (le chiffre effacé est
+   * retapé, le meuble est remis à sa place) rend tout, comme si rien n'avait bougé.
+   */
+  memoireAvant: MemoireAvant | null
+  /** Le circuit gardé qu'on vient de rouvrir parce que le circuit inventé avait sa forme : sa fiche le dit. */
+  dejaGarde: string | null
   /** La caisse telle qu'elle était avant le dernier ajout de coffret ou le dernier vidage. */
   avant: Inventaire | null
   /**
@@ -63,6 +71,32 @@ interface Etat extends Donnees {
   garderBrouillon: () => void
 }
 
+interface MemoireAvant {
+  piece: Piece | null
+  inventaire: Inventaire
+  dejaVus: string[]
+  recentes: string[]
+  propositions: Proposition[] | null
+}
+
+/**
+ * Le sol change : ce qui a été montré ne vaut plus, la recherche repart de zéro. Sauf si l'on revient
+ * au sol d'où l'on était parti sans avoir vu d'autre lot entre-temps : sa mémoire reprend sa place,
+ * et son lot aussi si la caisse n'a pas bougé.
+ */
+function changerDeSol(s: Etat, piece: Piece | null): Pick<Etat, 'dejaVus' | 'recentes' | 'propositions' | 'memoireAvant'> {
+  const depart = s.memoireAvant
+  if (depart && memeSol(piece, depart.piece)) {
+    return { dejaVus: depart.dejaVus, recentes: depart.recentes, propositions: depart.inventaire === s.inventaire ? depart.propositions : null, memoireAvant: null }
+  }
+  return {
+    dejaVus: [],
+    recentes: [],
+    propositions: null,
+    memoireAvant: depart ?? { piece: s.piece, inventaire: s.inventaire, dejaVus: s.dejaVus, recentes: s.recentes, propositions: s.propositions },
+  }
+}
+
 const BROUILLON_VIDE: Brouillon = { elements: [], nom: '' }
 
 /** Le circuit en cours dans l'atelier n'a pas encore d'identifiant : c'est sous ce nom que l'avis de boîte pleine le désigne. */
@@ -98,6 +132,8 @@ export const useMagasin = create<Etat>()(
       avant: null,
       marquage: null,
       oublies: [],
+      memoireAvant: null,
+      dejaGarde: null,
       marquerMonte: (c) =>
         set((s) => {
           // Un circuit qu'on vient de ne plus garder revient d'abord avec son compte.
@@ -118,11 +154,11 @@ export const useMagasin = create<Etat>()(
       annuler: () => set((s) => (s.avant ? { inventaire: s.avant, avant: null, propositions: null } : {})),
       aller: (onglet) => {
         oublierFragment()
-        set({ onglet, ouvert: null, marquage: null, oublies: [] })
+        set({ onglet, ouvert: null, marquage: null, oublies: [], dejaGarde: null })
       },
       ouvrir: (ouvert) => {
         if (!ouvert) oublierFragment()
-        set({ ouvert, marquage: null })
+        set({ ouvert, marquage: null, dejaGarde: null })
       },
       regler: (id, quantite) =>
         set((s) => {
@@ -151,7 +187,7 @@ export const useMagasin = create<Etat>()(
         }),
       viderInventaire: () => set((s) => ({ inventaire: {}, propositions: null, avant: s.inventaire })),
       definirCotes: (cotes) =>
-        set((s) => ((Object.keys(cotes) as Array<keyof Cotes>).every((cle) => cotes[cle] === s.cotes[cle]) ? {} : { cotes, propositions: null, dejaVus: [], recentes: [] })),
+        set((s) => ((Object.keys(cotes) as Array<keyof Cotes>).every((cle) => cotes[cle] === s.cotes[cle]) ? {} : { cotes, propositions: null, dejaVus: [], recentes: [], memoireAvant: null })),
       pieceAvant: null,
       // Effacer la pièce se rattrape : on garde celle d'avant jusqu'à ce qu'une autre soit dessinée.
       definirPiece: (piece, rattrapable = true) =>
@@ -161,9 +197,9 @@ export const useMagasin = create<Etat>()(
           // ce qui a été montré y tient toujours. Rien n'est oublié, et le lot à l'écran reste : le recalculer
           // ferait passer pour « déjà vus » des circuits qu'on regarde encore.
           if (memeSol(piece, s.piece)) return { piece, pieceAvant }
-          return { piece, propositions: null, pieceAvant, dejaVus: [], recentes: [] }
+          return { piece, pieceAvant, ...changerDeSol(s, piece) }
         }),
-      remettrePiece: () => set((s) => (s.pieceAvant ? { piece: s.pieceAvant, pieceAvant: null, propositions: null, dejaVus: [], recentes: [] } : {})),
+      remettrePiece: () => set((s) => (s.pieceAvant ? { piece: s.pieceAvant, pieceAvant: null, ...changerDeSol(s, s.pieceAvant) } : {})),
       basculerFavori: (c) =>
         set((s) => {
           const retrait = oublier(s.favoris, s.oublies, c)
@@ -176,7 +212,8 @@ export const useMagasin = create<Etat>()(
         }),
       definirPropositions: (propositions, graine) =>
         // Un nouveau lot est demandé : l'avis de boîte pleine posé sur une carte s'en va avec elle.
-        set((s) => (propositions ? { propositions, graine, ...retenir(s, propositions) } : { propositions, graine, marquage: null })),
+        // Un lot est montré : c'est pour ce sol-ci qu'on se souvient désormais, celui d'avant est oublié.
+        set((s) => (propositions ? { propositions, graine, ...retenir(s, propositions), memoireAvant: null } : { propositions, graine, marquage: null })),
       ouvrirAtelier: (depuis) =>
         set((s) => {
           if (!depuis) return { atelier: true, brouillon: s.brouillon ?? BROUILLON_VIDE }
@@ -221,7 +258,10 @@ export const useMagasin = create<Etat>()(
           const nom = nomPropre(s.brouillon.nom, NOM_MAX) || 'Mon circuit'
           const code = lettres(s.brouillon.elements)
           // Le même circuit sous le même nom est déjà gardé : on le rouvre, sans en faire un second.
-          const deja = s.favoris.find((f) => f.circuit.nom === nom && lettres(f.circuit.elements) === code)
+          const meme = s.favoris.find((f) => f.circuit.nom === nom && lettres(f.circuit.elements) === code)
+          // Une forme ne se garde qu'une fois, comme pour les idées : la même boucle sous un autre nom, tournée
+          // ou retournée, rouvre le circuit déjà gardé, avec son drapeau et ses dates. Sa fiche dit pourquoi.
+          const deja = meme ?? trouver(s.favoris, { id: '', nom, elements: s.brouillon.elements })
           // Boîte pleine : un circuit de plus ne serait pas relu au prochain démarrage. On le dit, et il reste dans l'atelier.
           if (!deja && s.favoris.length >= FAVORIS_MAX) return { marquage: { id: ATELIER, sens: 'plein', avant: s.favoris, avantOublies: s.oublies, annule: false } }
           const circuit: Circuit = deja?.circuit ?? { id: `atelier-${maintenant.toString(36)}`, nom, elements: s.brouillon.elements }
@@ -234,6 +274,7 @@ export const useMagasin = create<Etat>()(
             ouvert: circuit,
             onglet: 'favoris',
             marquage: null,
+            dejaGarde: deja && !meme ? deja.circuit.id : null,
           }
         }),
     }),
