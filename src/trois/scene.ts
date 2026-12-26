@@ -1,3 +1,4 @@
+import { PLANS_RA, type EtatRA } from '../domaine/ra'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { StereoEffect } from 'three/examples/jsm/effects/StereoEffect.js'
@@ -9,7 +10,7 @@ import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import { creerPays } from './decor'
 import { fusionner } from './fusion'
-import { creerLocomotive, creerWagon, liberer, RAYON_ROUE, type Vehicule } from './vehicules'
+import { creerLocomotive, creerWagon, liberer, RAYON_ROUE, reculsDeLaRame, type Vehicule } from './vehicules'
 
 export type Vue = 'ensemble' | 'locomotive'
 
@@ -56,7 +57,7 @@ export interface Scene3D {
   /** Deux images côte à côte, pour un casque en carton. */
   definirCasque: (actif: boolean) => void
   /** Android : pose le circuit au sol à taille réelle à travers la caméra. */
-  demarrerAR: (surface: HTMLElement, quandFini: () => void) => Promise<void>
+  demarrerAR: (surface: HTMLElement, quandFini: () => void, quandEtat?: (etat: EtatRA) => void) => Promise<void>
   /** iPhone : le circuit à taille réelle, au format lu par l'appareil photo. */
   exporterUSDZ: () => Promise<Blob>
   detruire: () => void
@@ -283,7 +284,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   let nuit = options.nuit ?? false
   let train: Vehicule[] = []
   /** Distance, le long de la voie, du centre de chaque véhicule derrière celui de la locomotive. */
-  const RECULS = [0, 62, 116]
+  let reculs = [0]
   const allumer = () => {
     for (const v of train) for (const m of v.lumieres) m.emissiveIntensity = nuit ? 1.5 : 0.04
   }
@@ -292,7 +293,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       monde.remove(v.groupe)
       liberer(v.groupe)
     }
-    train = [creerLocomotive(modele), creerWagon(modele, 0), creerWagon(modele, 1)]
+    train = [creerLocomotive(modele), ...Array.from({ length: fiche(modele).voitures }, (_, rang) => creerWagon(modele, rang))]
+    reculs = reculsDeLaRame(train)
     for (const v of train) {
       v.groupe.visible = roulable
       monde.add(v.groupe)
@@ -426,7 +428,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   )
   viseur.visible = false
   scene.add(viseur)
-  let ar: { source: XRHitTestSource | null } | null = null
+  let ar: { source: XRHitTestSource | null; etat: EtatRA; dire: (etat: EtatRA) => void } | null = null
   const devant = new THREE.Vector3()
   const derriere = new THREE.Vector3()
   const gauche = new THREE.Vector3()
@@ -437,17 +439,21 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     vapeur: [15, 43, -4],
     diesel: [0, 45, -5],
     grandeVitesse: [0, 45, -6],
+    tramtrain: [0, 40, 2],
+    regional: [0, 40, 10],
+    marchandises: [0, 45, 10],
+    autorail: [0, 44, 6],
   }
   /** Angle, en degrés sous l'axe de la locomotive, où l'œil voit le bord du capot. */
   // Mesuré sur des captures. La vapeur se conduit à la fenêtre : sa chaudière est à côté, pas dessous.
-  const CAPOT: Record<ModeleLoco, number> = { electrique: 26.5, vapeur: 28, diesel: 22.5, grandeVitesse: 24.5 }
+  const CAPOT: Record<ModeleLoco, number> = { electrique: 26.5, vapeur: 28, diesel: 22.5, grandeVitesse: 24.5, tramtrain: 27, regional: 25.5, marchandises: 24.5, autorail: 26.5 }
 
   const placer = (dt: number) => {
     if (!roulable) return
     const ratio = vitesse / VITESSES.vite
     train.forEach((v, i) => {
       // Chaque véhicule suit la voie par ses deux essieux : le train se plie dans les courbes.
-      const d = distance - RECULS[i]!
+      const d = distance - reculs[i]!
       surChemin(d + v.empattement, devant)
       surChemin(d - v.empattement, derriere)
       v.groupe.position.copy(devant).add(derriere).multiplyScalar(0.5)
@@ -581,6 +587,12 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       const pose = touche && repere ? touche.getPose(repere) : undefined
       viseur.visible = Boolean(pose)
       if (pose) viseur.position.copy(pose.transform.position)
+      // Tant que rien n'est posé, la consigne dit si le sol est trouvé.
+      const etat: EtatRA = ar.etat === 'pose' ? 'pose' : pose ? 'sol' : 'cherche'
+      if (etat !== ar.etat) {
+        ar.etat = etat
+        ar.dire(etat)
+      }
     } else if (vue === 'ensemble' || !roulable) {
       orbite.update()
     }
@@ -602,6 +614,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     monde.visible = true
     monde.scale.setScalar(1)
     monde.position.set(0, 0, 0)
+    camera.near = 5
+    camera.far = VUE_LOIN
+    camera.updateProjectionMatrix()
     ajusterTaille()
   }
 
@@ -678,7 +693,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       casque = actif
       ajusterTaille()
     },
-    async demarrerAR(surface, quandFini) {
+    async demarrerAR(surface, quandFini, quandEtat) {
       const xr = navigator.xr
       if (!xr) throw new Error('WebXR absent')
       const session = await xr.requestSession('immersive-ar', {
@@ -689,8 +704,14 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       rendu.xr.enabled = true
       rendu.xr.setReferenceSpaceType('local')
       await rendu.xr.setSession(session)
-      ar = { source: null }
+      ar = { source: null, etat: 'cherche', dire: quandEtat ?? (() => undefined) }
+      ar.dire('cherche')
       // En réalité augmentée l'unité est le mètre : le circuit garde sa taille réelle.
+      // Les plans de la caméra passent aussi au mètre : avec ceux de la vue ordinaire, comptés en
+      // millimètres, tout ce qui est à moins de 5 mètres était coupé, viseur et circuit compris.
+      camera.near = PLANS_RA.pres
+      camera.far = PLANS_RA.loin
+      camera.updateProjectionMatrix()
       monde.scale.setScalar(0.001)
       monde.visible = false
       tapis.visible = false
@@ -702,6 +723,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         if (!viseur.visible) return
         monde.position.set(viseur.position.x - centre.x * 0.001, viseur.position.y, viseur.position.z - centre.z * 0.001)
         monde.visible = true
+        if (ar && ar.etat !== 'pose') {
+          ar.etat = 'pose'
+          ar.dire('pose')
+        }
       })
       session.addEventListener('end', () => {
         quitterAR()
