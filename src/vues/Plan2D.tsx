@@ -13,6 +13,8 @@ interface Props {
   dePres?: boolean
   /** Indices des pièces signalées introuvables. */
   absentes?: number[]
+  /** Petite carte : le trait s'épaissit pour qu'un circuit de trois cents rails reste lisible. */
+  vignette?: boolean
 }
 
 function ligne(depart: Pose, e: Element, cat: Catalogue, de: number, a: number, decalage: number): string {
@@ -29,18 +31,20 @@ function ligne(depart: Pose, e: Element, cat: Catalogue, de: number, a: number, 
 }
 
 /** Plan vu de dessus : rails colorés par hauteur, ombre portée sous les ponts. */
-export function Plan2D({ circuit, cat, largeur, titre, etape, dePres, absentes }: Props) {
+export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette }: Props) {
   const dessin = useMemo(() => {
     const { poses } = tracer(circuit, cat)
     const niv = niveaux(circuit, cat)
-    const e = emprise(circuit, cat, largeur)
+    const e = emprise(circuit, cat, largeurVoie)
     const pieces = circuit.elements
       .map((el, i) => ({ el, rang: i, depart: poses[i]!, niveau: niv[i]!, ordre: niv[i] === 'sol' ? 0 : niv[i] === 'pente' ? 1 : 2 }))
       .sort((a, b) => a.ordre - b.ordre)
     return { pieces, e, poses, piliers: poses.filter((p) => p.z > 1) }
-  }, [circuit, cat, largeur])
+  }, [circuit, cat, largeurVoie])
 
   const { e, pieces, piliers, poses } = dessin
+  // Sur une vignette, la voie ne descend jamais sous un centième du dessin.
+  const largeur = vignette ? Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70) : largeurVoie
   const marge = 36
   const courante = etape !== undefined ? circuit.elements[etape] : undefined
   const depart = etape !== undefined ? poses[etape] : undefined

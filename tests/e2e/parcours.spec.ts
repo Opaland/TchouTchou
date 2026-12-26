@@ -315,3 +315,62 @@ test('revenir sur une pièce déclarée introuvable l’efface du bilan', async 
   }
   await expect(page.getByRole('heading', { name: 'Circuit terminé, toutes les pièces y sont' })).toBeVisible()
 })
+
+test('avec 500 rails, « D’autres idées » ne ressort jamais le même circuit', async ({ page }) => {
+  await page.goto('/')
+  // La caisse se remplit aux compteurs, touche par touche.
+  const caisse: Array<[string, string]> = [
+    ['Grande courbe', '160'], ['Petite courbe', '100'], ['Droite longue', '100'], ['Droite courte', '100'], ['Rampe de pont', '20'], ['Pilier de pont', '20'],
+  ]
+  for (const [nom, quantite] of caisse) {
+    const champ = page.getByLabel(`Nombre de pièces : ${nom}`)
+    // On remplace le zéro affiché, comme on le fait en double-cliquant dessus.
+    await champ.press('ControlOrMeta+a')
+    await champ.pressSequentially(quantite)
+    await expect(champ).toHaveValue(quantite)
+  }
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await expect(page.getByText('avec les 480 rails de votre caisse')).toBeVisible()
+
+  const signatures: string[] = []
+  const dessins: string[] = []
+  const tousLesNoms = new Set<string>()
+  for (let lot = 0; lot < 4; lot++) {
+    const idees = page.locator('.idee')
+    await expect(idees).toHaveCount(6)
+    const noms = await idees.locator('h2').allTextContents()
+    expect(new Set(noms).size, noms.join()).toBe(6)
+    for (const nom of noms) tousLesNoms.add(nom)
+    const resumes = await idees.locator('.resume p:not(.niveau)').allTextContents()
+    for (const resume of resumes) expect(resume).toMatch(/^\d+ rails sur 480/)
+    // Un grand circuit emploie plus de la moitié de la caisse, un petit reste facile.
+    const rails = resumes.map((r) => Number(/^(\d+) rails/.exec(r)![1]))
+    expect(Math.max(...rails)).toBeGreaterThan(240)
+    await expect(idees.locator('.niveau.n1')).not.toHaveCount(0)
+    signatures.push(...(await idees.evaluateAll((cartes) => cartes.map((c) => c.getAttribute('data-signature') ?? ''))))
+    // Le dessin lui-même : tous les tracés du plan, bout à bout.
+    dessins.push(...(await idees.evaluateAll((cartes) => cartes.map((c) => [...c.querySelectorAll('svg path')].map((p) => p.getAttribute('d')).join('')))))
+    if (lot < 3) {
+      const premier = signatures[signatures.length - 6]!
+      await page.getByRole('button', { name: 'D’autres idées' }).click()
+      await expect(page.locator(`.idee[data-signature="${premier}"]`)).toHaveCount(0)
+    }
+  }
+  expect(signatures.every((s) => s.length >= 8)).toBe(true)
+  expect(new Set(signatures).size).toBe(24)
+  expect(new Set(dessins).size).toBe(24)
+  // Pas vingt-quatre variantes de trois formes : au moins quinze noms différents.
+  expect(tousLesNoms.size).toBeGreaterThanOrEqual(15)
+  await expect(page.getByText('Vous avez fait le tour')).toHaveCount(0)
+})
+
+test('une toute petite caisse dit quand on a fait le tour de ses circuits', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  await expect(page.getByText('Vous avez fait le tour')).toHaveCount(0)
+  await page.getByRole('button', { name: 'D’autres idées' }).click()
+  await expect(page.getByText('Vous avez fait le tour')).toBeVisible()
+  await expect(page.locator('.idee')).toHaveCount(6)
+})

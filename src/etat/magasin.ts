@@ -15,6 +15,13 @@ interface Etat extends Donnees {
   ouvert: Circuit | null
   propositions: Proposition[] | null
   graine: number
+  /**
+   * Signatures des circuits déjà proposés depuis que la caisse, les mesures ou
+   * la place ont changé : « D'autres idées » ne les ressort pas. Non gardé sur l'appareil.
+   */
+  dejaVus: string[]
+  /** Familles de formes du dernier lot : le suivant en préfère d'autres. */
+  recentes: string[]
   /** La caisse telle qu'elle était avant le dernier ajout de coffret ou le dernier vidage. */
   avant: Inventaire | null
   annuler: () => void
@@ -44,8 +51,10 @@ export const useMagasin = create<Etat>()(
       ouvert: typeof window === 'undefined' ? null : depuisFragment(window.location.hash),
       propositions: null,
       graine: 1,
+      dejaVus: [],
+      recentes: [],
       avant: null,
-      annuler: () => set((s) => (s.avant ? { inventaire: s.avant, avant: null, propositions: null } : {})),
+      annuler: () => set((s) => (s.avant ? { inventaire: s.avant, avant: null, propositions: null, dejaVus: [], recentes: [] } : {})),
       aller: (onglet) => {
         oublierFragment()
         set({ onglet, ouvert: null })
@@ -60,24 +69,31 @@ export const useMagasin = create<Etat>()(
           const q = Math.max(0, Math.min(999, Math.floor(quantite)))
           if (q > 0) inventaire[id] = q
           else delete inventaire[id]
-          return { inventaire, propositions: null, avant: null }
+          return { inventaire, propositions: null, dejaVus: [], recentes: [], avant: null }
         }),
       ajouter: (contenu) =>
         set((s) => {
           const inventaire = { ...s.inventaire }
           for (const [id, q] of Object.entries(contenu)) inventaire[id] = Math.min(999, (inventaire[id] ?? 0) + q)
-          return { inventaire, propositions: null, avant: s.inventaire }
+          return { inventaire, propositions: null, dejaVus: [], recentes: [], avant: s.inventaire }
         }),
-      viderInventaire: () => set((s) => ({ inventaire: {}, propositions: null, avant: s.inventaire })),
-      definirCotes: (cotes) => set({ cotes, propositions: null }),
-      definirEspace: (espace) => set({ espace, propositions: null }),
+      viderInventaire: () => set((s) => ({ inventaire: {}, propositions: null, dejaVus: [], recentes: [], avant: s.inventaire })),
+      definirCotes: (cotes) => set({ cotes, propositions: null, dejaVus: [], recentes: [] }),
+      definirEspace: (espace) => set({ espace, propositions: null, dejaVus: [], recentes: [] }),
       basculerFavori: (c) =>
         set((s) => ({
           favoris: s.favoris.some((f) => f.circuit.id === c.id)
             ? s.favoris.filter((f) => f.circuit.id !== c.id)
             : [...s.favoris, { circuit: c, ajoute: Date.now() }],
         })),
-      definirPropositions: (propositions, graine) => set({ propositions, graine }),
+      definirPropositions: (propositions, graine) =>
+        set((s) => {
+          if (!propositions) return { propositions, graine }
+          const cles = propositions.map((p) => p.circuit.id)
+          // Le solveur a dû ressortir un circuit déjà vu : tout a été montré, on repart de ce lot.
+          const toutVu = propositions.some((p) => p.dejaVue)
+          return { propositions, graine, dejaVus: toutVu ? cles : [...new Set([...s.dejaVus, ...cles])], recentes: propositions.map((p) => p.famille) }
+        }),
     }),
     {
       name: 'tchoutchou-v1',

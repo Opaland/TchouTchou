@@ -65,7 +65,16 @@ export function Idees() {
 
   const chercher = useCallback(
     (nouvelleGraine: number) => {
-      const options: OptionsSolveur = { graine: nouvelleGraine, essais: 2500, nombre: 6, largeur: cotes.largeur, espace: espace ?? undefined }
+      const options: OptionsSolveur = {
+        graine: nouvelleGraine,
+        essais: 2500,
+        nombre: 6,
+        largeur: cotes.largeur,
+        espace: espace ?? undefined,
+        // Lu au moment de chercher : ce qui a déjà été montré ne revient pas.
+        dejaVus: useMagasin.getState().dejaVus,
+        recentes: useMagasin.getState().recentes,
+      }
       const demande: Demande = { inventaire, cotes, options }
       const finir = (p: Proposition[]) => definirPropositions(p, nouvelleGraine)
       try {
@@ -115,34 +124,42 @@ export function Idees() {
             : 'Je n’ai pas trouvé de circuit avec ces pièces. Avec 8 grandes courbes, ou 16 petites, il y en a toujours un.'}
         </p>
       ) : (
-        <ul className="idees">
-          {propositions.map((p) => {
-            const aime = favoris.some((f) => f.circuit.id === p.circuit.id)
-            return (
-              <li key={p.circuit.id} className="idee">
-                <button type="button" className="apercu" onClick={() => ouvrir(p.circuit)} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
-                  <Plan2D circuit={p.circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${p.etiquette}`} />
-                </button>
-                <div className="resume">
-                  <h2>{p.etiquette}</h2>
-                  <p>
-                    {p.pieces} pièces, {cm(p.emprise.largeur)} sur {cm(p.emprise.profondeur)}
-                  </p>
-                  <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
-                </div>
-                <button
-                  type="button"
-                  className="coeur"
-                  aria-pressed={aime}
-                  aria-label={`${aime ? 'Ne plus garder' : 'Garder'} le circuit ${p.etiquette}`}
-                  onClick={() => basculerFavori(p.circuit)}
-                >
-                  {aime ? 'Ne plus garder' : 'Garder'}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <>
+          {propositions.some((p) => p.dejaVue) && (
+            <p className="note" role="status">
+              Vous avez fait le tour des circuits possibles avec cette caisse : en voici que vous avez déjà vus.
+            </p>
+          )}
+          <ul className="idees">
+            {propositions.map((p) => {
+              const aime = favoris.some((f) => f.circuit.id === p.circuit.id)
+              return (
+                <li key={p.circuit.id} className="idee" data-signature={p.circuit.id} data-famille={p.famille}>
+                  <button type="button" className="apercu" onClick={() => ouvrir(p.circuit)} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
+                    <Plan2D circuit={p.circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${p.etiquette}`} vignette />
+                  </button>
+                  <div className="resume">
+                    <h2>{p.etiquette}</h2>
+                    <p>
+                      {p.rails} rails sur {rails}
+                      {p.pieces > p.rails ? ` et ${p.pieces - p.rails} pilier${p.pieces - p.rails > 1 ? 's' : ''}` : ''}, {cm(p.emprise.largeur)} sur {cm(p.emprise.profondeur)}
+                    </p>
+                    <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="coeur"
+                    aria-pressed={aime}
+                    aria-label={`${aime ? 'Ne plus garder' : 'Garder'} le circuit ${p.etiquette}`}
+                    onClick={() => basculerFavori(p.circuit)}
+                  >
+                    {aime ? 'Ne plus garder' : 'Garder'}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </>
       )}
 
       <div className="actions">
