@@ -399,6 +399,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   relecture d'un comptage) faisaient 44 px : ils en font de nouveau 49, plus
   faciles à toucher. Le nom de la pièce garde la même place ; c'est son petit
   dessin qui est un peu resserré.
+- Sur un téléphone lent, la vapeur battait au rythme des images et non à
+  celui du train : les coups d'échappement et les clacs des rails arrivaient
+  en retard, inégaux, et ne se resserraient presque plus quand le train
+  accélérait. Les coups sont maintenant préparés plus à l'avance quand
+  l'appareil peine, et gardent la mesure après un à-coup. Ceux qui étaient
+  préparés sont retirés dès que le train s'arrête ou change de locomotive.
+  Le « teuf » calculé, entendu tant que le vrai son n'est pas arrivé, alterne
+  vraiment ses deux hauteurs.
 
 #### Préparations techniques
 
@@ -502,6 +510,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   caisse, l'avis de boîte pleine qui part avec son lot, la phrase « Pas d'idée
   nouvelle pour l'instant dans cette pièce », et les circuits montés qui
   reviennent après tous les autres.
+- Le parcours qui vérifie que la vapeur bat plus serré à grande vitesse, et
+  celui du moteur de la diesel, roulent maintenant sur un rond à plat ouvert
+  par son lien : sur « Le huit », la rampe et les virages changent l'allure,
+  et deux mesures n'étaient comparables que par chance. Ils comparent l'écart
+  entendu à celui que la vitesse demande, à 5 % près, sur les seuls coups
+  partis après le changement d'allure. Un nouveau parcours occupe la page un
+  quart de seconde d'affilée, comme un appareil qui peine, et exige que les
+  coups gardent leur écart ; il a été vu échouer avant la correction, comme
+  les tests du calcul de l'avance.
 
 ### Le moteur
 

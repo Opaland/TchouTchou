@@ -97,6 +97,37 @@ export function intervalleEchappement(ratio: number): number | null {
   return 0.34 / (0.3 + v)
 }
 
+const AVANCE_MIN = 0.2
+const AVANCE_MAX = 1.5
+/** Au-delà de ce retard, le son a été mis en pause : on ne rattrape rien, on repart. */
+const RETARD_MAX = 2
+
+/**
+ * Le rythme (clacs des rails, coups de vapeur) est préparé un peu à l'avance, à
+ * chaque passe. Rend cette avance, en secondes, d'après le temps écoulé entre
+ * deux passes : un cinquième de seconde quand l'appareil suit, davantage quand
+ * il peine et que les passes s'espacent. Sans cela, un appareil lent laisserait
+ * passer l'heure des coups, et le train ne battrait qu'au rythme de ses images.
+ * Bornée : ce qui est déjà préparé ne suit plus la vitesse.
+ */
+export function avanceDuRythme(ecartEntrePasses: number): number {
+  const ecart = Number.isFinite(ecartEntrePasses) ? Math.max(0, ecartEntrePasses) : 0
+  return Math.max(AVANCE_MIN, Math.min(AVANCE_MAX, ecart * 2))
+}
+
+/**
+ * Instant du prochain coup, sur l'horloge du son. Si l'heure prévue est passée,
+ * on saute les coups perdus en gardant la mesure : le rythme ne se décale pas
+ * à chaque à-coup de l'appareil. Au départ (`prevu` à 0) ou après une pause, on
+ * repart presque tout de suite.
+ */
+export function prochainCoup(prevu: number, maintenant: number, intervalle: number): number {
+  if (prevu >= maintenant) return prevu
+  const retard = maintenant - prevu
+  if (!(intervalle > 0) || retard > RETARD_MAX) return maintenant + 0.05
+  return prevu + Math.ceil(retard / intervalle) * intervalle
+}
+
 /** En dessous, c'est le silence que l'encodage ajoute autour du son. */
 const SEUIL_SILENCE = 1e-3
 

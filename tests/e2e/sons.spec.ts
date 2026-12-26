@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { boucler, CARILLON, periodeDuBattement } from '../../src/domaine/sons'
+import { VITESSES } from '../../src/domaine/conduite'
+import { boucler, CARILLON, intervalleEchappement, periodeDuBattement, vitesseDeLecture } from '../../src/domaine/sons'
 
 // La 3D est calculée sans carte graphique dans le navigateur de test : ces parcours sont lents.
 test.describe.configure({ timeout: 120_000 })
@@ -33,6 +34,27 @@ async function enRelief(page: Page) {
 async function ouvrir(page: Page) {
   await jusquAuCircuit(page)
   await enRelief(page)
+}
+/**
+ * Un rond à plat, ouvert par son lien : ni pente ni ligne droite, donc une seule vitesse par
+ * allure. Le huit des idées ralentit dans sa rampe et ses virages : deux mesures n'y sont
+ * comparables que prises au même endroit.
+ */
+async function ouvrirLeRond(page: Page) {
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+  await enRelief(page)
+}
+/** L'allure est prise : deux lectures de suite donnent la même vitesse. Rend sa part de la vitesse « vite ». */
+async function allurePrise(page: Page): Promise<number> {
+  let vitesse = -1
+  await expect
+    .poll(async () => {
+      const avant = vitesse
+      vitesse = Number(await page.locator('canvas').getAttribute('data-vitesse'))
+      return vitesse > 100 && vitesse === avant
+    }, { intervals: [500], timeout: 30_000 })
+    .toBe(true)
+  return vitesse / VITESSES.vite
 }
 /**
  * Après un rechargement : la caisse est gardée, mais les idées proposent un lot neuf, sans
@@ -75,7 +97,7 @@ async function ecouter(page: Page) {
       oscillos: OscillatorNode[]
       sorties: AnalyserNode[]
       horaires: Map<OscillatorNode, { debut: number | null; fin: number | null }>
-      departs: { noeud: AudioBufferSourceNode; quand: number; duree: number; boucle: boolean; decale: boolean }[]
+      departs: { noeud: AudioBufferSourceNode; quand: number; appel: number; duree: number; boucle: boolean; decale: boolean }[]
     }
     const ecoute: Ecoute = { oscillos: [], sorties: [], horaires: new Map(), departs: [] }
     ;(window as unknown as { ecoute: Ecoute }).ecoute = ecoute
@@ -110,7 +132,7 @@ async function ecouter(page: Page) {
     }
     const lancer = AudioBufferSourceNode.prototype.start as (this: AudioBufferSourceNode, ...a: number[]) => void
     AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, ...a: number[]) {
-      ecoute.departs.push({ noeud: this, quand: a[0] ?? this.context.currentTime, duree: this.buffer?.duration ?? 0, boucle: this.loop, decale: a.length > 1 })
+      ecoute.departs.push({ noeud: this, quand: a[0] ?? this.context.currentTime, appel: this.context.currentTime, duree: this.buffer?.duration ?? 0, boucle: this.loop, decale: a.length > 1 })
       return lancer.apply(this, a)
     }
     const brancher = AudioNode.prototype.connect as (this: AudioNode, ...a: unknown[]) => unknown
@@ -125,7 +147,7 @@ type Ecoute = {
   oscillos: OscillatorNode[]
   sorties: AnalyserNode[]
   horaires: Map<OscillatorNode, { debut: number | null; fin: number | null }>
-  departs: { noeud: AudioBufferSourceNode; quand: number; duree: number; boucle: boolean; decale: boolean }[]
+  departs: { noeud: AudioBufferSourceNode; quand: number; appel: number; duree: number; boucle: boolean; decale: boolean }[]
 }
 /** Les oscillateurs créés depuis `depuis` : leur note, et quand ils partent et s'arrêtent sur l'horloge du son. */
 const horairesDepuis = (page: Page, depuis: number) =>
@@ -177,12 +199,26 @@ const lectureReelle = async (page: Page, duree: number) => {
   const b = (await bouclesJouees(page)).find((b) => Math.abs(b.duree - duree) < 0.01)
   return b ? b.lecture : 0
 }
-/** Instants de départ, sur l'horloge du son, des enregistrements joués une fois et longs de `duree` secondes. */
-const departsDe = (page: Page, duree: number) =>
+/**
+ * Instants de départ, sur l'horloge du son, des enregistrements joués une fois et longs de
+ * `duree` secondes, passé l'instant `depuis`. Un départ demandé pour un instant déjà passé
+ * compte pour l'instant où il a été demandé : c'est là qu'on l'entend.
+ */
+const departsDe = (page: Page, duree: number, depuis = 0) =>
   page.evaluate(
-    (duree) => (window as unknown as { ecoute: Ecoute }).ecoute.departs.filter((d) => !d.boucle && !d.decale && Math.abs(d.duree - duree) < 0.005).map((d) => d.quand),
-    duree,
+    ([duree, depuis]) =>
+      (window as unknown as { ecoute: Ecoute }).ecoute.departs
+        .filter((d) => !d.boucle && !d.decale && Math.abs(d.duree - duree) < 0.005)
+        .map((d) => Math.max(d.quand, d.appel))
+        .filter((quand) => quand > depuis),
+    [duree, depuis] as const,
   )
+/** L'heure qu'il est sur l'horloge du son. */
+const heureDuSon = (page: Page) =>
+  page.evaluate(() => {
+    const e = (window as unknown as { ecoute: Ecoute }).ecoute
+    return e.sorties[e.sorties.length - 1]!.context.currentTime
+  })
 const DUREE_FONDU = 0.15
 const mediane = (x: number[]) => [...x].sort((a, b) => a - b)[Math.floor(x.length / 2)]!
 /** Les quatre derniers écarts entre deux coups, s'ils sont réguliers à 5 % près ; sinon `null` : l'allure change encore. */
@@ -273,27 +309,26 @@ test('son coupé : aucun fichier de son n’est téléchargé', async ({ page })
 test('diesel : le moteur enregistré tourne et monte avec la vitesse, la corne est un enregistrement', async ({ page }) => {
   const erreurs = surveiller(page)
   await ecouter(page)
-  await ouvrir(page)
+  await ouvrirLeRond(page)
   await choisir(page, 'Locomotive diesel')
   await expect.poll(async () => (await sondeSon(page))?.moteur, { timeout: 30_000 }).toBe('fichier')
-  await rouleBien(page)
   // La lecture se cale sur l'allure « doucement » avant qu'on accélère.
-  let lente = 0
-  await expect
-    .poll(async () => {
-      const avant = lente
-      lente = (await sondeSon(page))!.lecture
-      return lente > 0.8 && lente === avant
-    }, { timeout: 20_000 })
-    .toBe(true)
+  const doucement = await allurePrise(page)
+  const lente = vitesseDeLecture(doucement)
+  expect(lente).toBeGreaterThan(0.8)
+  await expect.poll(async () => Math.abs((await sondeSon(page))!.lecture - lente), { timeout: 20_000 }).toBeLessThan(0.01)
   // Ce que la boucle joue vraiment, lu sur le nœud lui-même : la vitesse de lecture rejoint celle qui est visée.
   const duree = (await dureeDecodee(page, 'diesel-ralenti.mp3')) - DUREE_FONDU
-  // L'allure bouge un peu avec les pentes : on compare à ce qui est visé au même moment.
   const ecartAvecLaVisee = async () => Math.abs((await lectureReelle(page, duree)) - (await sondeSon(page))!.lecture)
   await expect.poll(ecartAvecLaVisee, { timeout: 20_000 }).toBeLessThan(0.03)
+  expect(Math.abs((await lectureReelle(page, duree)) - lente)).toBeLessThan(0.04)
   await page.getByRole('button', { name: 'Rouler vite' }).click()
   await expect.poll(async () => (await sondeSon(page))!.lecture, { timeout: 20_000 }).toBeGreaterThan(lente + 0.1)
   await expect.poll(() => lectureReelle(page, duree), { timeout: 20_000 }).toBeGreaterThan(lente + 0.1)
+  // L'allure « vite » prise, la boucle joue à la vitesse que cette allure demande.
+  const rapide = vitesseDeLecture(await allurePrise(page))
+  expect(rapide).toBeGreaterThan(lente + 0.2)
+  await expect.poll(async () => Math.abs((await lectureReelle(page, duree)) - rapide), { timeout: 20_000 }).toBeLessThan(0.03)
   await expect.poll(ecartAvecLaVisee, { timeout: 20_000 }).toBeLessThan(0.03)
   await expect.poll(() => niveauSonore(page), { timeout: 20_000 }).toBeGreaterThan(0.005)
 
@@ -577,23 +612,54 @@ test('les boucles de moteur jouées sont raccordées, et celle de la diesel fait
 
 test('vapeur : les coups d’échappement joués se rapprochent quand le train va vite', async ({ page }) => {
   await ecouter(page)
-  await ouvrir(page)
+  await ouvrirLeRond(page)
   await choisir(page, 'Locomotive vapeur')
   await expect.poll(async () => (await sondeSon(page))?.fichiers.vapeurEchappement, { timeout: 30_000 }).toBe('pret')
   const duree = await dureeDecodee(page, 'vapeur-echappement.mp3')
-  await rouleBien(page)
-  // L'écart entre deux coups, lu sur l'horloge du son : on attend que l'allure « doucement » soit prise.
+  // L'écart entre deux coups, lu sur l'horloge du son, une fois l'allure « doucement » prise.
+  const doucement = await allurePrise(page)
   let lent: number | null = null
-  await expect.poll(async () => (lent = cadence(await departsDe(page, duree))), { timeout: 30_000 }).not.toBeNull()
-  expect(lent!).toBeGreaterThan(0.15)
+  const depuisDoucement = await heureDuSon(page)
+  await expect.poll(async () => (lent = cadence(await departsDe(page, duree, depuisDoucement))), { timeout: 30_000 }).not.toBeNull()
+  // C'est l'écart que cette vitesse demande, pas un autre.
+  expect(Math.abs(lent! / intervalleEchappement(doucement)! - 1)).toBeLessThan(0.05)
   expect(lent!).toBeLessThan(1)
+
   await page.getByRole('button', { name: 'Rouler vite' }).click()
-  await expect
-    .poll(async () => {
-      const vite = cadence(await departsDe(page, duree))
-      return vite !== null && vite < lent! * 0.8 && vite > 0.15
-    }, { timeout: 30_000 })
-    .toBe(true)
+  await expect.poll(async () => Number(await page.locator('canvas').getAttribute('data-vitesse')), { timeout: 20_000 }).toBeGreaterThan(doucement * VITESSES.vite * 1.5)
+  const vivement = await allurePrise(page)
+  // On ne compte que les coups partis une fois la nouvelle allure prise : aucun coup d'avant ne s'y mêle.
+  const depuisVite = await heureDuSon(page)
+  let vite: number | null = null
+  await expect.poll(async () => (vite = cadence(await departsDe(page, duree, depuisVite))), { timeout: 30_000 }).not.toBeNull()
+  expect(Math.abs(vite! / intervalleEchappement(vivement)! - 1)).toBeLessThan(0.05)
+  expect(vite!).toBeLessThan(lent! * 0.8)
+  expect(vite!).toBeGreaterThan(0.15)
+})
+
+test('appareil lent : les coups d’échappement gardent l’écart de la vitesse, pas celui des images', async ({ page }) => {
+  await ecouter(page)
+  await ouvrirLeRond(page)
+  await choisir(page, 'Locomotive vapeur')
+  await expect.poll(async () => (await sondeSon(page))?.fichiers.vapeurEchappement, { timeout: 30_000 }).toBe('pret')
+  const duree = await dureeDecodee(page, 'vapeur-echappement.mp3')
+  await page.getByRole('button', { name: 'Rouler vite' }).click()
+  await expect.poll(async () => Number(await page.locator('canvas').getAttribute('data-vitesse')), { timeout: 20_000 }).toBeGreaterThan(200)
+  const voulu = intervalleEchappement(await allurePrise(page))!
+  // L'appareil peine : la page est occupée un quart de seconde d'affilée, sans cesse. Avec le temps de
+  // l'image, c'est plus long que l'écart entre deux coups, et que l'avance d'un cinquième de seconde.
+  await page.evaluate(() => {
+    window.setInterval(() => {
+      const fin = performance.now() + 250
+      while (performance.now() < fin);
+    }, 270)
+  })
+  // Deux secondes pour que le rythme s'y fasse, puis douze coups de suite.
+  const depuis = (await heureDuSon(page)) + 2
+  let coups: number[] = []
+  await expect.poll(async () => (coups = await departsDe(page, duree, depuis)).length, { timeout: 60_000 }).toBeGreaterThanOrEqual(12)
+  const ecarts = coups.slice(1, 12).map((c, i) => (c - coups[i]!) / voulu)
+  for (const e of ecarts) expect(Math.abs(e - 1), `écarts rapportés à l'écart voulu : ${ecarts.map((x) => x.toFixed(2)).join(' ')}`).toBeLessThan(0.05)
 })
 
 test('tant que la corne enregistrée n’est pas arrivée, c’est la corne calculée qui sonne', async ({ page }) => {

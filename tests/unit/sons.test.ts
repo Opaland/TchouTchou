@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { LOCOMOTIVES } from '../../src/domaine/locomotives'
-import { boucler, CARILLON, hertz, intervalleEchappement, periodeDuBattement, SONS, vitesseDeLecture } from '../../src/domaine/sons'
+import { avanceDuRythme, boucler, CARILLON, hertz, intervalleEchappement, periodeDuBattement, prochainCoup, SONS, vitesseDeLecture } from '../../src/domaine/sons'
 
 const racine = join(import.meta.dirname, '..', '..')
 
@@ -99,6 +99,73 @@ describe('le moteur suit la vitesse', () => {
     // Jamais une mitraillette, jamais un coup toutes les deux secondes.
     expect(vite).toBeGreaterThan(0.15)
     expect(lent).toBeLessThan(1)
+  })
+})
+
+describe('le rythme tient sur un appareil lent', () => {
+  /**
+   * Rejoue le rythme comme le fait le son : à chaque passe on prépare les coups jusqu'à
+   * l'avance voulue. `passes` : secondes entre deux passes, c'est-à-dire la durée d'une image
+   * quand l'appareil peine. Rend les instants des coups préparés.
+   */
+  function battre(passes: number[], intervalle: number): number[] {
+    const coups: number[] = []
+    let t = 10
+    let prochain = 0
+    let ecart = 0
+    for (const passe of passes) {
+      t += passe
+      ecart = Math.max(passe, ecart * 0.8)
+      prochain = prochainCoup(prochain, t, intervalle)
+      expect(prochain, 'un coup n’est jamais préparé dans le passé').toBeGreaterThanOrEqual(t)
+      while (prochain < t + avanceDuRythme(ecart)) {
+        coups.push(prochain)
+        prochain += intervalle
+      }
+    }
+    return coups
+  }
+  const ecarts = (coups: number[]) => coups.slice(1).map((c, i) => c - coups[i]!)
+
+  it('images fluides : les coups se suivent à l’intervalle voulu, préparés un cinquième de seconde à l’avance', () => {
+    expect(avanceDuRythme(0.07)).toBeCloseTo(0.2, 5)
+    expect(avanceDuRythme(0)).toBeCloseTo(0.2, 5)
+    expect(avanceDuRythme(Number.NaN)).toBeCloseTo(0.2, 5)
+    const coups = battre(Array.from({ length: 80 }, () => 0.07), 0.296)
+    expect(coups.length).toBeGreaterThan(15)
+    for (const e of ecarts(coups)) expect(e).toBeCloseTo(0.296, 6)
+  })
+
+  it('une image toutes les 300 ms : passé les premiers coups, l’écart reste celui de la vitesse, pas celui de l’image', () => {
+    const coups = battre(Array.from({ length: 40 }, () => 0.3), 0.262)
+    const apres = ecarts(coups).slice(3)
+    expect(apres.length).toBeGreaterThan(30)
+    for (const e of apres) expect(e).toBeCloseTo(0.262, 6)
+  })
+
+  it('des images inégales, jusqu’à 600 ms : le rythme ne se dérègle pas', () => {
+    const passes = Array.from({ length: 60 }, (_, i) => [0.25, 0.6, 0.31, 0.45][i % 4]!)
+    const apres = ecarts(battre(passes, 0.296)).slice(4)
+    for (const e of apres) expect(e).toBeCloseTo(0.296, 6)
+  })
+
+  it('après un à-coup, on saute les coups perdus sans changer de mesure', () => {
+    // Prévu à 10,00 puis tous les 0,3 : à 10,75 le prochain tombe à 10,90, pas à 10,80.
+    expect(prochainCoup(10, 10.75, 0.3)).toBeCloseTo(10.9, 6)
+    expect(prochainCoup(10.9, 10.75, 0.3)).toBe(10.9)
+  })
+
+  it('au départ, ou après une longue pause, le rythme repart tout de suite', () => {
+    expect(prochainCoup(0, 42, 0.3)).toBeCloseTo(42.05, 6)
+    expect(prochainCoup(10, 42, 0.3)).toBeCloseTo(42.05, 6)
+    expect(prochainCoup(10, 10.4, 0)).toBeCloseTo(10.45, 6)
+    expect(prochainCoup(10, 10.4, Number.NaN)).toBeCloseTo(10.45, 6)
+  })
+
+  it('l’avance reste bornée : un train qu’on arrête ne bat pas longtemps après', () => {
+    expect(avanceDuRythme(0.3)).toBeGreaterThan(0.3)
+    expect(avanceDuRythme(0.3)).toBeLessThan(0.7)
+    expect(avanceDuRythme(30)).toBeLessThanOrEqual(1.5)
   })
 })
 
