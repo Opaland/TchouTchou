@@ -107,6 +107,20 @@ test('un circuit reçu par lien : retour referme la fiche, l’adresse est netto
   expect(new URL(page.url()).hash).toBe('')
 })
 
+test('un circuit reçu par lien : « Retour aux circuits » le referme pour de bon, et recharger la fiche la garde', async ({ page }) => {
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+  await expect(page.getByRole('heading', { name: 'Rond' })).toBeVisible()
+  // Recharger tant que la fiche est ouverte : le lien est toujours dans l'adresse.
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Rond' })).toBeVisible()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.getByRole('heading', { name: 'Mes rails' })).toBeVisible()
+  await expect.poll(() => hauteur(page)).toBe(0)
+  await expect(page.getByRole('heading', { name: 'Rond' })).toHaveCount(0)
+  expect(new URL(page.url()).hash).toBe('')
+  await expect(page.getByRole('navigation', { name: 'Menu principal' })).toBeVisible()
+})
+
 test('l’écran reste allumé pendant le montage, et le verrou est rendu en quittant', async ({ page }) => {
   await page.addInitScript(() => {
     const compte = { pris: 0, rendus: 0 }

@@ -33,7 +33,11 @@ export function accorder() {
   if (enAttente) return
   const ici = hauteur()
   if (pile.length > ici) {
-    for (let n = ici + 1; n <= pile.length; n++) window.history.pushState({ tchou: n }, '')
+    // Un circuit reçu par lien : l'adresse du lien monte avec la fiche. L'entrée du dessous la perd,
+    // sinon y revenir (par « Retour aux circuits » comme par le bouton du téléphone) rouvrirait le circuit.
+    const adresse = window.location.href
+    if (ici === 0 && window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    for (let n = ici + 1; n <= pile.length; n++) window.history.pushState({ tchou: n }, '', adresse)
   } else if (pile.length < ici) {
     enAttente = true
     window.history.go(pile.length - ici)
