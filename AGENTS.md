@@ -13,7 +13,10 @@ commits, issues, PR.
 - TDD sur `src/domaine` ; tout correctif a son test vu **rouge** sans lui.
 - **Audit multi-persona à chaque étape**, avant la PR : voir ci-dessous.
 - **Chaque PR met à jour `CHANGELOG.md`**, section « Non publié », en phrases
-  qu'un parent comprend. Une mise en ligne date la section et lui donne un numéro.
+  qu'un parent comprend. Deux parties, « L'application » et « Le moteur »
+  (`src/domaine`), et dans chacune quatre rubriques : Nouveautés,
+  Préparations, Corrections, Préparations techniques (définies en tête du
+  journal). Une mise en ligne date la section et lui donne un numéro.
 - La feuille de route est `docs/LOTS.md` : cent petits lots, chacun visible à
   l'écran. Une PR qui livre un lot y passe sa ligne à ✅.
 - Conception dans `docs/superpowers/specs/`, plans dans `docs/superpowers/plans/`.
