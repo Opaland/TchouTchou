@@ -182,8 +182,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   choisie sans photo de référence vérifiée : elles attendent l'avis du
   propriétaire.**
 - Avec huit trains, le choix se range par trois sur un téléphone tenu debout,
-  par quatre sur un écran moyen, en une seule rangée sur un écran large ou un
-  téléphone couché. Le lecteur d'écran dit le nom entier de chaque train.
+  par quatre sur un écran moyen, en une seule rangée sur un écran large.
+  **Sur un petit téléphone, ou un téléphone couché**, cette grille aurait
+  caché la voie et les boutons ronds du haut (son, nuit, plein écran, et celui
+  qui referme le choix) : les trains s'y rangent sur une seule ligne qu'on
+  fait glisser du doigt. Un train coupé par le bord montre qu'il y en a
+  d'autres, et le train déjà choisi est amené au milieu à l'ouverture. Les
+  noms restent lisibles (jamais moins de 11 px). Le lecteur d'écran dit le
+  nom entier de chaque train.
+- Sur un tout petit téléphone (320 sur 568), la vue du train est un peu plus
+  haute : ses boutons du haut et ses commandes du bas ne se touchent plus.
 - **Du son**, fabriqué par l'appareil lui-même : le roulement sur les rails,
   qui suit la vitesse du train, le moteur et l'avertisseur. Le train s'entend
   dès qu'on ouvre la vue ; le bouton « Son » le coupe, et ce réglage est gardé.
@@ -286,6 +294,20 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Des parcours automatiques jouent « Ma pièce » sur téléphone et sur
   ordinateur : saisie touche par touche, glissé, clavier, rattrapages, pièce
   modifiée pendant une recherche, écran bas, boutons jamais sous la barre.
+- Le choix des huit trains est vérifié sur huit tailles d'écran, du plus
+  petit téléphone (320 sur 568, debout et couché) à l'ordinateur : boutons
+  ronds toujours touchables, noms lisibles et dans leur bouton, dessin dans
+  son bouton, moins d'un tiers de la vue cachée.
+- Chaque avertisseur a ses notes vérifiées (cloche, trompe, corne, tut-tut,
+  et les quatre d'origine) : aucun des huit ne sonne comme un autre.
+- Le test qui écoute le niveau des huit trains dépassait sa limite de deux
+  minutes sur une machine chargée. Il est coupé en trois parcours plus
+  courts ; chaque train doit maintenant rester à moins de 4,8 décibels de la
+  locomotive à piles, ce qui est plus exigeant qu'avant.
+- La vue depuis la cabine du tram-train a son test, et celle du train
+  régional est maintenant gardée sur ordinateur comme sur téléphone.
+- L'écart entre les véhicules d'un train a ses tests : 62 puis 54 mm pour les
+  trains d'origine, et jamais deux véhicules qui se chevauchent.
 
 ### Le moteur
 
@@ -373,8 +395,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   sont inventés : aucun n'a été réglé d'après un enregistrement, ni écouté.
 - Les formes des nouveaux trains viennent de descriptions, pas de plans : le
   nez et les couleurs du tram-train restent à comparer à des photos.
-- Sur un téléphone tenu debout, le choix des huit trains prend trois rangées
-  et cache une bonne part de la voie tant qu'il est ouvert.
+- Sur un grand téléphone tenu debout (390 sur 844), le choix des huit trains
+  prend trois rangées : avec les commandes, il cache un peu plus de la moitié
+  de la vue tant qu'il est ouvert.
+- La ligne de trains qu'on fait glisser n'a été essayée qu'avec un doigt
+  simulé, jamais sur un vrai téléphone ni avec un lecteur d'écran.
 - Le train vivant, le décor, le plein écran et le son n'ont pas encore été
   essayés sur un vrai téléphone.
 - En plein écran, on ne peut pas passer de « En relief » à « Dans la
