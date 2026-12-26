@@ -33,8 +33,8 @@ function EspaceLibre({ espace, definir }: { espace: Espace | null; definir: (e: 
     setTexte(suite)
     const largeur = lire(suite.largeur)
     const profondeur = lire(suite.profondeur)
-    if (suite.largeur.trim() === '' && suite.profondeur.trim() === '') definir(null)
-    else if (largeur !== null && profondeur !== null) definir({ largeur, profondeur })
+    // Tant que les deux mesures ne sont pas bonnes, aucune limite : c'est ce que dit la note.
+    definir(largeur !== null && profondeur !== null ? { largeur, profondeur } : null)
   }
   const vide = texte.largeur.trim() === '' && texte.profondeur.trim() === ''
   const incomplet = !vide && (lire(texte.largeur) === null || lire(texte.profondeur) === null)
@@ -112,7 +112,7 @@ export function Idees() {
         <p className="avis" role="status">
           {espace
             ? 'Aucun circuit ne tient dans cette place. Agrandissez-la ou effacez les deux mesures.'
-            : 'Il n’y a pas assez de courbes pour fermer un circuit : il en faut 8 grandes, ou 16 petites.'}
+            : 'Je n’ai pas trouvé de circuit avec ces pièces. Avec 8 grandes courbes, ou 16 petites, il y en a toujours un.'}
         </p>
       ) : (
         <ul className="idees">

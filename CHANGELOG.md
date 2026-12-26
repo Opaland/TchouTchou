@@ -5,6 +5,25 @@ plus ancien. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr
 
 ## Non publié
 
+### Corrigé
+
+- Avec certaines mesures de rails, « Le huit » posait le pilier du pont en
+  plein sur la voie du dessous : ces circuits ne sont plus proposés.
+- Un lien dont le nom contenait beaucoup d'émojis ouvrait une page blanche.
+  Et si un écran plante malgré tout, l'application le dit et propose de repartir.
+- Un circuit reçu par lien qui ne se monte pas (voies qui se chevauchent,
+  pente sans fin) est signalé comme tel, avec la raison.
+- Un second lien ouvert alors que l'application tourne déjà s'affiche bien.
+- La place libre à moitié effacée limitait encore les circuits alors que
+  l'écran disait le contraire.
+- Le message « pas assez de courbes » était faux pour certaines caisses.
+- Dans le guide de montage, le dessin d'une courbe se lit maintenant comme le
+  train avance : une courbe à gauche part à gauche.
+- Un lien de circuit abîmé le dit, au lieu d'ouvrir l'application sans un mot.
+- Un circuit qui ne se monte pas ne propose plus « Monter ce circuit ».
+- La fiche compte les rails et les piliers séparément, comme le guide.
+- La mise en ligne attend désormais que tous les tests passent.
+
 ## 0.1.0 — 26 décembre 2026
 
 Première mise en ligne.

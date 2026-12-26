@@ -19,7 +19,7 @@ export interface OptionsValidation {
   espace?: Espace
 }
 
-export type CodeProbleme = 'vide' | 'ouvert' | 'manque' | 'croisement' | 'trop-grand' | 'piliers' | 'hauteur'
+export type CodeProbleme = 'vide' | 'ouvert' | 'manque' | 'croisement' | 'trop-grand' | 'piliers' | 'hauteur' | 'pilier-gene'
 
 export interface Probleme {
   code: CodeProbleme
@@ -45,6 +45,18 @@ export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = fa
     }
   }
   return false
+}
+
+/** Demi-largeur d'un pilier, plus un doigt de jeu. */
+const DEMI_PILIER = 20
+
+/** Vrai si un pilier du pont tomberait sur une voie qui passe en dessous. */
+export function pilierSurVoie(c: Circuit, cat: Catalogue, largeur: number): boolean {
+  const piliers = tracer(c, cat).poses.filter((p) => p.z > 1)
+  if (piliers.length === 0) return false
+  const pts = echantillonner(c, cat, largeur * 0.3)
+  const seuil = (largeur / 2 + DEMI_PILIER) ** 2
+  return piliers.some((p) => pts.some((q) => q.z < p.z - GARDE_HAUTEUR && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < seuil))
 }
 
 function hauteursCorrectes(c: Circuit, cat: Catalogue): boolean {
@@ -98,7 +110,7 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
   }
   const { ecart } = tracer(c, cat)
   if (ecart.distance > opt.tol.distance || ecart.angle > opt.tol.angle || ecart.hauteur > 1) {
-    problemes.push({ code: 'ouvert', detail: `Le circuit ne se referme pas (écart de ${Math.round(ecart.distance)} mm).` })
+    problemes.push({ code: 'ouvert', detail: `Le circuit ne se referme pas (il reste un trou de ${Math.round(ecart.distance / 10)} cm).` })
   }
   if (opt.espace) {
     const e = emprise(c, cat, opt.largeur)
@@ -108,6 +120,9 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
   }
   if (seCroise(c, cat, opt.largeur)) {
     problemes.push({ code: 'croisement', detail: 'Deux voies se chevauchent sans pont.' })
+  }
+  if (pilierSurVoie(c, cat, opt.largeur)) {
+    problemes.push({ code: 'pilier-gene', detail: 'Un pilier du pont tomberait sur la voie du dessous.' })
   }
   return { ok: problemes.length === 0, problemes }
 }

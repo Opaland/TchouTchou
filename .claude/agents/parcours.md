@@ -1,6 +1,6 @@
 ---
 name: parcours
-description: Incarne une persona de docs/PERSONAS.md (Léo, Sacha, Jade, Hugo, Nora, Camille, Thomas, Élodie, Michel) et mène sa tâche sur l'application construite, configurée comme elle. Rend ce qu'elle a réussi et raté, captures et mesures à l'appui. À lancer à la fin de chaque lot.
+description: Incarne une persona de docs/PERSONAS.md (Léo, Sacha, Jade, Hugo, Nora, Camille, Thomas, Élodie, Lina, Michel) et mène sa tâche sur l'application construite, configurée comme elle. Rend ce qu'elle a réussi et raté, captures et mesures à l'appui. À lancer à la fin de chaque lot.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit
 model: inherit

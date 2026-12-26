@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useMagasin, type Onglet } from './etat/magasin'
 import { Icone, type NomIcone } from './vues/Icone'
 import { Favoris } from './vues/Favoris'
@@ -22,9 +22,16 @@ export function App() {
     const ecran = ouvert ? ouvert.nom : ONGLETS.find((o) => o.id === onglet)?.nom
     document.title = ecran ? `${ecran} · TchouTchou` : 'TchouTchou'
   }, [onglet, ouvert])
+  // Un lien de circuit illisible : on le dit, au lieu d'ouvrir l'application sans un mot.
+  const [lienAbime] = useState(() => /[#&]circuit=/.test(window.location.hash) && !ouvert)
   return (
     <div className={ouvert ? 'appli circuit-ouvert' : 'appli'}>
       <main>
+        {lienAbime && !ouvert && (
+          <p className="avis alerte lien-abime" role="alert">
+            Ce lien de circuit est abîmé : il n’a pas pu être ouvert. Demandez qu’on vous le renvoie.
+          </p>
+        )}
         {ouvert ? (
           <FicheCircuit key={ouvert.id} circuit={ouvert} />
         ) : onglet === 'rails' ? (
