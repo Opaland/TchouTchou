@@ -84,7 +84,7 @@ test('inventer un circuit pièce par pièce, le nommer et le garder', async ({ p
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Mes circuits' })).toBeVisible()
   await expect(page.locator('.idee')).toHaveCount(1)
-  await expect(page.locator('.idee h2')).toHaveText('Le tour de Nora')
+  await expect(page.locator('.idee h3')).toHaveText('Le tour de Nora')
   // Le brouillon est parti avec le circuit gardé : l'atelier repart de zéro.
   await page.getByRole('button', { name: 'Inventer un circuit' }).click()
   await expect(etat(page)).toContainText('Touchez une pièce pour commencer')
@@ -150,9 +150,9 @@ test('modifier une proposition : on la retouche et on garde la nouvelle', async 
   await page.getByRole('button', { name: 'Garder ce circuit' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Le tour de Thomas' })).toBeVisible()
   await expect(page.getByText('ne se referme pas')).toHaveCount(0)
-  await expect(page.getByText(/^10 rails, /)).toBeVisible()
+  await expect(page.getByText(/^10\srails, /)).toBeVisible()
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
-  await expect(page.locator('.idee h2')).toHaveText(['Le tour de Thomas'])
+  await expect(page.locator('.idee h3')).toHaveText(['Le tour de Thomas'])
 })
 
 test('depuis un circuit, l’atelier se quitte par « Retour au circuit »', async ({ page }) => {
