@@ -14,6 +14,8 @@ commits, issues, PR.
 - **Audit multi-persona à chaque étape**, avant la PR : voir ci-dessous.
 - **Chaque PR met à jour `CHANGELOG.md`**, section « Non publié », en phrases
   qu'un parent comprend. Une mise en ligne date la section et lui donne un numéro.
+- La feuille de route est `docs/LOTS.md` : cent petits lots, chacun visible à
+  l'écran. Une PR qui livre un lot y passe sa ligne à ✅.
 - Conception dans `docs/superpowers/specs/`, plans dans `docs/superpowers/plans/`.
 
 ## Audit multi-persona
