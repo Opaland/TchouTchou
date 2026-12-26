@@ -31,6 +31,9 @@ button { cursor: pointer; }
 /* La fin de chaque page s'arrête au-dessus du menu, dont la hauteur est mesurée : elle grandit avec le texte. */
 main { flex: 1; padding-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .circuit-ouvert main { padding-bottom: 1.5rem; }
+/* Dans le guide de montage, pas de menu ni de barre collée : la place gardée en bas reste large, pour que la page
+   se cale sur « Retour au circuit » quand la fête remplace le bilan (le bouton « On l'a monté ! » ne bouge pas). */
+html:has(.montage) { scroll-padding-bottom: 11rem; }
 .icone { width: 1.5em; height: 1.5em; flex: none; }
 .bouton, .retour, .modes button, .wagon { display: inline-flex; align-items: center; gap: 0.45rem; }
 .pour-impression { display: none; }
