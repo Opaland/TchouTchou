@@ -1,39 +1,74 @@
 # Journal des changements
 
-Ce qui change pour les personnes qui utilisent TchouTchou, du plus récent au
-plus ancien. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
+Ce qui change dans TchouTchou, du plus récent au plus ancien, en phrases qu'un
+parent comprend.
+
+Chaque version a deux parties :
+
+- **L'application** : ce qu'on voit et ce qu'on touche (écrans, 3D, sons,
+  textes, impression, partage). Code : `src/vues`, `src/trois`, `src/etat`, `src/ia`.
+- **Le moteur** : ce qui calcule (pièces et mesures, géométrie, recherche et
+  validation des circuits, données gardées). Code : `src/domaine`.
+
+Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
+
+- **Nouveautés** : une fonction de plus pour la famille.
+- **Préparations** : ce qui ne change presque rien à l'écran aujourd'hui mais
+  rend possible une nouveauté à venir (une donnée de plus, une règle de plus).
+- **Corrections** : un défaut réparé.
+- **Préparations techniques** : outillage, tests, mise en ligne, feuille de
+  route. Invisible à l'usage.
 
 ## Non publié
 
-### Corrigé
+### L'application
+
+#### Corrections
 
 - Dans le guide de montage, un appui dans la toute première demi-seconde après
   l'ouverture de la page était ignoré.
-
-### Corrigé
-
-- Avec certaines mesures de rails, « Le huit » posait le pilier du pont en
-  plein sur la voie du dessous : ces circuits ne sont plus proposés.
 - Un lien dont le nom contenait beaucoup d'émojis ouvrait une page blanche.
-  Et si un écran plante malgré tout, l'application le dit et propose de repartir.
 - Un circuit reçu par lien qui ne se monte pas (voies qui se chevauchent,
-  pente sans fin) est signalé comme tel, avec la raison.
+  pente sans fin) est signalé comme tel, avec la raison, et ne propose plus
+  « Monter ce circuit ».
 - Un second lien ouvert alors que l'application tourne déjà s'affiche bien.
+- Un lien de circuit abîmé le dit, au lieu d'ouvrir l'application sans un mot.
 - La place libre à moitié effacée limitait encore les circuits alors que
   l'écran disait le contraire.
 - Le message « pas assez de courbes » était faux pour certaines caisses.
 - Dans le guide de montage, le dessin d'une courbe se lit maintenant comme le
   train avance : une courbe à gauche part à gauche.
-- Un lien de circuit abîmé le dit, au lieu d'ouvrir l'application sans un mot.
-- Un circuit qui ne se monte pas ne propose plus « Monter ce circuit ».
 - La fiche compte les rails et les piliers séparément, comme le guide.
+
+#### Préparations
+
+- Si un écran plante malgré tout, l'application le dit et propose de repartir.
+
+#### Préparations techniques
+
 - La mise en ligne attend désormais que tous les tests passent.
+- Les tests ont été durcis : on a vérifié, en abîmant le code exprès, que
+  chacun échoue bien quand il le faut.
+- La feuille de route en cent lots (`docs/LOTS.md`) et quatre regards de
+  métier de plus pour les audits (direction artistique et expérience, pour
+  les enfants et pour les adultes).
+
+### Le moteur
+
+#### Corrections
+
+- Avec certaines mesures de rails, « Le huit » posait le pilier du pont en
+  plein sur la voie du dessous : ces circuits ne sont plus proposés.
+- Les circuits gardés en double, vides ou démesurés dans les données de
+  l'appareil sont écartés à la lecture.
 
 ## 0.1.0 — 26 décembre 2026
 
 Première mise en ligne.
 
-### Ajouté
+### L'application et le moteur
+
+#### Nouveautés
 
 - **Mes rails** : la caisse se remplit par coffrets Ikea Lillabo, puis pièce
   par pièce. La clochette Brio a sa ligne. Un coffret ajouté par erreur ou une
@@ -61,7 +96,7 @@ Première mise en ligne.
   rails ; une mesure fausse est désignée par son nom.
 - L'application s'installe sur l'écran d'accueil et fonctionne sans réseau.
 
-### Corrigé avant la mise en ligne (audit multi-persona)
+#### Corrections avant la mise en ligne (audit multi-persona)
 
 - Le menu du bas recouvrait les commandes du train et, frôlé pendant un
   montage, en effaçait la progression : il se range quand un circuit est ouvert.
