@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { tracer, type Circuit, type Element } from '../../src/domaine/circuit'
-import { D, DESCEND, G, L, MONTE } from '../../src/domaine/formes'
+import { C, D, DESCEND, g, G, L, MONTE } from '../../src/domaine/formes'
 import { catalogue, COFFRETS, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { proposer } from '../../src/domaine/solveur'
 import { manquantes, supports, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
@@ -59,9 +59,25 @@ describe('le tunnel qui porte le pont', () => {
     expect(manquantes(ovale, cat, { 'courbe-grande': 8, 'droite-longue': 2, rampe: 2 })).toEqual({ pilier: 1 })
   })
 
-  it('une voie qui passe de travers sous l’appui reste refusée, tunnel ou pas', () => {
-    // Le pont longe la voie du dessous à trois centimètres : aucun appui ne tient là.
-    const pts = supports(HUIT_DE_LA_BOITE, cat, 40)
-    expect(pts.every((s) => s.genre !== 'gene')).toBe(true)
+  it('une voie qui passe sous le bord de l’appui, à 3 cm de son milieu, gêne : aucun tunnel ne tient là', () => {
+    // Le même huit, allongé : le sommet du pont tombe 28 mm à côté de l'axe de la voie du dessous
+    // (trois droites courtes d'un côté, deux longues de l'autre : 438 − 410).
+    const decale = circuit([L, L, G, G, C, C, C, ...fois(G, 4), L, L, MONTE, DESCEND, C, C, C, ...fois(D, 4), L, L, D, D])
+    expect(tracer(decale, cat).ecart.distance).toBeLessThan(1)
+    expect(supports(decale, cat, 40).map((s) => s.genre)).toEqual(['gene'])
+    // Tunnels et piliers à volonté n'y changent rien : ce n'est pas un manque, c'est une gêne.
+    const riche: Inventaire = { 'courbe-grande': 12, 'droite-longue': 6, 'droite-courte': 6, rampe: 2, tunnel: 3, pilier: 3 }
+    expect(manquantes(decale, cat, riche)).toEqual({})
+    expect(valider(decale, cat, riche, opt).problemes.map((p) => p.code)).toEqual(['pilier-gene'])
+  })
+
+  it('une voie qui passe de biais sous l’appui gêne aussi, même bien au milieu', () => {
+    // Un bout de voie, pas un circuit : huit droites, un demi-tour, puis le pont qui revient
+    // couper la première ligne à 22,5°. Le sommet tombe à 2 mm de son axe.
+    const biais = circuit([...fois(L, 8), ...fois(G, 4), g, ...fois(L, 4), MONTE, DESCEND])
+    const [appui] = supports(biais, cat, 40)
+    expect(Math.abs(appui!.y)).toBeLessThan(12)
+    expect(appui!.cap).toBeCloseTo(202.5)
+    expect(supports(biais, cat, 40).map((s) => s.genre)).toEqual(['gene'])
   })
 })
