@@ -9,12 +9,34 @@ interface Props {
   vue: Vue
 }
 
+/** iPhone et iPad : l'appareil photo sait afficher un modèle 3D dans la pièce. */
+function apercuIphone(): boolean {
+  return document.createElement('a').relList.supports('ar')
+}
+
 export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const toile = useRef<HTMLCanvasElement>(null)
+  const surface = useRef<HTMLDivElement>(null)
   const scene = useRef<Scene3D | null>(null)
   const [possible] = useState(webglDisponible)
   const [enMarche, setEnMarche] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [panne, setPanne] = useState(false)
+  const [casque, setCasque] = useState(false)
+  const [arAndroid, setArAndroid] = useState(false)
+  const [iphone] = useState(apercuIphone)
+  const [dansLaPiece, setDansLaPiece] = useState(false)
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    let vivant = true
+    navigator.xr
+      ?.isSessionSupported('immersive-ar')
+      .then((oui) => vivant && setArAndroid(oui))
+      .catch(() => undefined)
+    return () => {
+      vivant = false
+    }
+  }, [])
 
   useEffect(() => {
     if (!possible || !toile.current) return
@@ -33,6 +55,43 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
 
   useEffect(() => scene.current?.definirVue(vue), [vue, circuit])
   useEffect(() => scene.current?.definirMarche(enMarche), [enMarche, circuit])
+  useEffect(() => scene.current?.definirCasque(casque && vue === 'locomotive'), [casque, vue, circuit])
+
+  const basculerCasque = async () => {
+    const actif = !casque
+    setCasque(actif)
+    try {
+      if (actif) {
+        await surface.current?.requestFullscreen?.()
+        await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')
+      } else if (document.fullscreenElement) await document.exitFullscreen()
+    } catch {
+      // Plein écran ou rotation refusés (iPhone) : la vue en deux images reste affichée.
+    }
+  }
+
+  const poserDansLaPiece = async () => {
+    setMessage('')
+    try {
+      if (arAndroid && surface.current) {
+        setDansLaPiece(true)
+        await scene.current?.demarrerAR(surface.current, () => setDansLaPiece(false))
+        return
+      }
+      const fichier = await scene.current?.exporterUSDZ()
+      if (!fichier) return
+      const lien = document.createElement('a')
+      lien.rel = 'ar'
+      lien.href = URL.createObjectURL(fichier)
+      lien.download = 'tchoutchou.usdz'
+      lien.appendChild(document.createElement('img'))
+      lien.click()
+      setTimeout(() => URL.revokeObjectURL(lien.href), 60_000)
+    } catch {
+      setDansLaPiece(false)
+      setMessage('La caméra n’a pas pu démarrer. Vérifiez que le navigateur a le droit de l’utiliser, puis réessayez.')
+    }
+  }
 
   if (!possible || panne) {
     return (
@@ -41,13 +100,43 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       </p>
     )
   }
+  const casqueActif = casque && vue === 'locomotive'
   return (
-    <div className="scene">
+    <div ref={surface} className={casqueActif ? 'scene casque' : 'scene'} data-casque={casqueActif}>
       <canvas ref={toile} data-vue={vue} aria-label={vue === 'locomotive' ? 'Le circuit vu depuis la locomotive' : 'Le circuit en trois dimensions'} />
-      <button type="button" className="bouton discret marche" onClick={() => setEnMarche((m) => !m)}>
-        {enMarche ? 'Arrêter le train' : 'Faire rouler le train'}
-      </button>
-      {vue === 'ensemble' && <p className="aide">Glissez pour tourner autour, pincez pour zoomer.</p>}
+      <div className="commandes">
+        {dansLaPiece ? (
+          <p className="aide">Visez le sol, puis touchez l’écran pour poser le circuit.</p>
+        ) : (
+          <>
+            <button type="button" className="bouton" onClick={() => setEnMarche((m) => !m)}>
+              {enMarche ? 'Arrêter le train' : 'Faire rouler le train'}
+            </button>
+            {vue === 'locomotive' && (
+              <button type="button" className="bouton" aria-pressed={casque} onClick={basculerCasque}>
+                {casque ? 'Quitter le mode casque' : 'Mode casque'}
+              </button>
+            )}
+            {vue === 'ensemble' && (arAndroid || iphone) && (
+              <button type="button" className="bouton" onClick={poserDansLaPiece}>
+                Voir dans ma pièce
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      {message && (
+        <p className="aide erreur" role="status">
+          {message}
+        </p>
+      )}
+      {vue === 'ensemble' && !dansLaPiece && !message && (
+        <p className="aide haut">
+          {arAndroid || iphone
+            ? 'Glissez pour tourner autour, pincez pour zoomer.'
+            : 'Glissez pour tourner autour. Sur un téléphone, vous pourrez aussi voir le circuit dans votre pièce.'}
+        </p>
+      )}
     </div>
   )
 }

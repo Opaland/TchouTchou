@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { StereoEffect } from 'three/examples/jsm/effects/StereoEffect.js'
+import { USDZExporter } from 'three/examples/jsm/exporters/USDZExporter.js'
 import { avancerPartiel, echantillonner, emprise, longueurElement, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 
@@ -8,6 +10,12 @@ export type Vue = 'ensemble' | 'locomotive'
 export interface Scene3D {
   definirVue: (v: Vue) => void
   definirMarche: (enMarche: boolean) => void
+  /** Deux images côte à côte, pour un casque en carton. */
+  definirCasque: (actif: boolean) => void
+  /** Android : pose le circuit au sol à taille réelle à travers la caméra. */
+  demarrerAR: (surface: HTMLElement, quandFini: () => void) => Promise<void>
+  /** iPhone : le circuit à taille réelle, au format lu par l'appareil photo. */
+  exporterUSDZ: () => Promise<Blob>
   detruire: () => void
 }
 
@@ -105,6 +113,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   scene.background = new THREE.Color('#cfe8f4')
   scene.fog = new THREE.Fog('#cfe8f4', 4000, 14000)
 
+  // Tout ce qui se pose au sol : rails, piliers, train. Les unités sont des millimètres.
+  const monde = new THREE.Group()
+  scene.add(monde)
+
   const e = emprise(circuit, cat, largeur)
   const centre = new THREE.Vector3((e.minX + e.maxX) / 2, 0, -(e.minY + e.maxY) / 2)
   const taille = Math.max(e.largeur, e.profondeur, 400)
@@ -143,9 +155,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     const rail = new THREE.Mesh(bande(suite, 0, largeur, 0, EPAISSEUR), matieres.get(niv[i]!))
     rail.castShadow = true
     rail.receiveShadow = true
-    scene.add(rail)
+    monde.add(rail)
     for (const cote of [-1, 1]) {
-      scene.add(new THREE.Mesh(bande(suite, cote * largeur * 0.25, largeur * 0.14, EPAISSEUR, EPAISSEUR + 0.6), rainure))
+      monde.add(new THREE.Mesh(bande(suite, cote * largeur * 0.25, largeur * 0.14, EPAISSEUR, EPAISSEUR + 0.6), rainure))
     }
   })
   // Les piliers sous chaque jonction en hauteur.
@@ -154,7 +166,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     const pilier = boite(largeur + 8, p.z, 30, '#2a5fb0')
     pilier.position.copy(versTrois({ ...p, z: p.z / 2 }))
     pilier.rotation.y = (p.cap * Math.PI) / 180
-    scene.add(pilier)
+    monde.add(pilier)
   })
 
   // Le chemin du train : points réguliers le long de la voie.
@@ -180,10 +192,12 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   }
 
   const train = [locomotive(), wagon('#2a5fb0'), wagon('#f2b632')]
-  train.forEach((v) => scene.add(v))
+  train.forEach((v) => monde.add(v))
 
   const camera = new THREE.PerspectiveCamera(50, 1, 5, 30000)
   camera.position.set(centre.x + taille * 0.15, taille * 0.95, centre.z + taille * 1.15)
+  // Distance, en millimètres, où les deux yeux du mode casque se rejoignent.
+  camera.focus = 400
   const orbite = new OrbitControls(camera, toile)
   orbite.target.copy(centre)
   orbite.maxPolarAngle = Math.PI / 2 - 0.05
@@ -196,7 +210,18 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   let enMarche = true
   let distance = 0
   let dernier = performance.now()
-  let image = 0
+  let casque = false
+  const stereo = new StereoEffect(rendu)
+  stereo.setEyeSeparation(3)
+
+  // Réalité augmentée : un viseur suit le sol, un appui pose le circuit.
+  const viseur = new THREE.Mesh(
+    new THREE.RingGeometry(0.07, 0.09, 32).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+  )
+  viseur.visible = false
+  scene.add(viseur)
+  let ar: { source: XRHitTestSource | null } | null = null
   const devant = new THREE.Vector3()
   const ici = new THREE.Vector3()
   const memoire = { position: camera.position.clone(), cible: centre.clone() }
@@ -207,7 +232,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       surChemin(d, v.position)
       v.lookAt(surChemin(d + 12, devant))
     })
-    if (vue === 'locomotive') {
+    if (vue === 'locomotive' && !ar) {
       // L'œil du conducteur, juste devant la cheminée.
       surChemin(distance + 32, ici)
       camera.position.set(ici.x, ici.y + 36, ici.z)
@@ -228,16 +253,39 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   observateur.observe(toile)
   ajusterTaille()
 
-  const boucle = (maintenant: number) => {
+  rendu.setAnimationLoop((maintenant: number, trame?: XRFrame) => {
     const dt = Math.min(0.1, (maintenant - dernier) / 1000)
     dernier = maintenant
     if (enMarche) distance += dt * 260
     placer()
-    if (vue === 'ensemble') orbite.update()
-    rendu.render(scene, camera)
-    image = requestAnimationFrame(boucle)
+    if (ar && trame) {
+      const repere = rendu.xr.getReferenceSpace()
+      const touche = ar.source ? trame.getHitTestResults(ar.source)[0] : undefined
+      const pose = touche && repere ? touche.getPose(repere) : undefined
+      viseur.visible = Boolean(pose)
+      if (pose) viseur.position.copy(pose.transform.position)
+    } else if (vue === 'ensemble') {
+      orbite.update()
+    }
+    if (casque && !ar) stereo.render(scene, camera)
+    else rendu.render(scene, camera)
+  })
+
+  const fond = scene.background
+  const brume = scene.fog
+  const quitterAR = () => {
+    ar = null
+    rendu.xr.enabled = false
+    viseur.visible = false
+    tapis.visible = true
+    soleil.castShadow = true
+    scene.background = fond
+    scene.fog = brume
+    monde.visible = true
+    monde.scale.setScalar(1)
+    monde.position.set(0, 0, 0)
+    ajusterTaille()
   }
-  image = requestAnimationFrame(boucle)
 
   return {
     definirVue(v) {
@@ -258,8 +306,55 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     definirMarche(m) {
       enMarche = m
     },
+    definirCasque(actif) {
+      casque = actif
+      ajusterTaille()
+    },
+    async demarrerAR(surface, quandFini) {
+      const xr = navigator.xr
+      if (!xr) throw new Error('WebXR absent')
+      const session = await xr.requestSession('immersive-ar', {
+        requiredFeatures: ['hit-test'],
+        optionalFeatures: ['dom-overlay'],
+        domOverlay: { root: surface },
+      })
+      rendu.xr.enabled = true
+      rendu.xr.setReferenceSpaceType('local')
+      await rendu.xr.setSession(session)
+      ar = { source: null }
+      // En réalité augmentée l'unité est le mètre : le circuit garde sa taille réelle.
+      monde.scale.setScalar(0.001)
+      monde.visible = false
+      tapis.visible = false
+      soleil.castShadow = false
+      scene.background = null
+      scene.fog = null
+      session.addEventListener('select', () => {
+        if (!viseur.visible) return
+        monde.position.set(viseur.position.x - centre.x * 0.001, viseur.position.y, viseur.position.z - centre.z * 0.001)
+        monde.visible = true
+      })
+      session.addEventListener('end', () => {
+        quitterAR()
+        quandFini()
+      })
+      const regard = await session.requestReferenceSpace('viewer')
+      const source = await session.requestHitTestSource?.({ space: regard })
+      if (ar) ar.source = source ?? null
+    },
+    async exporterUSDZ() {
+      const copie = monde.clone()
+      copie.scale.setScalar(0.001)
+      copie.position.set(-centre.x * 0.001, 0, -centre.z * 0.001)
+      const racine = new THREE.Scene()
+      racine.add(copie)
+      racine.updateMatrixWorld(true)
+      const donnees = await new USDZExporter().parseAsync(racine)
+      return new Blob([donnees as BlobPart], { type: 'model/vnd.usdz+zip' })
+    },
     detruire() {
-      cancelAnimationFrame(image)
+      rendu.setAnimationLoop(null)
+      void rendu.xr.getSession()?.end().catch(() => undefined)
       observateur.disconnect()
       orbite.dispose()
       scene.traverse((o) => {

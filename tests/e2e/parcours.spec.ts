@@ -5,9 +5,30 @@ async function estPeint(cible: Locator): Promise<boolean> {
   await cible.scrollIntoViewIfNeeded()
   return cible.evaluate((el) => {
     const r = el.getBoundingClientRect()
-    const dessus = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 40))
+    const dessus = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * 0.35)
     return r.width > 0 && r.height > 0 && dessus !== null && (el === dessus || el.contains(dessus))
   })
+}
+
+/** Écart moyen de couleur entre la moitié gauche et la moitié droite de la vue 3D. */
+async function ecartEntreMoities(page: Page): Promise<number> {
+  const image = (await page.locator('canvas').screenshot()).toString('base64')
+  return page.evaluate(async (donnees) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${donnees}`
+    await img.decode()
+    const c = document.createElement('canvas')
+    c.width = img.width
+    c.height = img.height
+    const ctx = c.getContext('2d')!
+    ctx.drawImage(img, 0, 0)
+    const moitie = Math.floor(img.width / 2)
+    const g = ctx.getImageData(0, 0, moitie, img.height).data
+    const d = ctx.getImageData(moitie, 0, moitie, img.height).data
+    let somme = 0
+    for (let i = 0; i < g.length; i += 4) somme += Math.abs(g[i]! - d[i]!) + Math.abs(g[i + 1]! - d[i + 1]!) + Math.abs(g[i + 2]! - d[i + 2]!)
+    return somme / (g.length / 4)
+  }, image)
 }
 
 async function remplir(page: Page) {
@@ -118,4 +139,58 @@ test('un lien partagé rouvre le même circuit sur un appareil vierge', async ({
 test('un lien abîmé ouvre simplement l’application', async ({ page }) => {
   await page.goto('/#circuit=<script>alert(1)</script>')
   await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
+})
+
+test('le mode casque affiche deux images et se quitte', async ({ page }) => {
+  const erreurs: string[] = []
+  page.on('pageerror', (e) => erreurs.push(String(e)))
+  await remplir(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.getByRole('tab', { name: 'Dans la locomotive' }).click()
+  await page.getByRole('button', { name: 'Mode casque' }).click()
+  await expect(page.locator('.scene')).toHaveAttribute('data-casque', 'true')
+  await page.waitForTimeout(300)
+  // L'image occupe tout l'écran, pas seulement son ancien cadre.
+  const cadre = await page.locator('canvas').boundingBox()
+  expect(cadre?.width).toBe(page.viewportSize()?.width)
+  expect(cadre?.height).toBe(page.viewportSize()?.height)
+  const double = await ecartEntreMoities(page)
+  await page.getByRole('button', { name: 'Quitter le mode casque' }).click()
+  await expect(page.locator('.scene')).toHaveAttribute('data-casque', 'false')
+  await page.waitForTimeout(300)
+  const simple = await ecartEntreMoities(page)
+  // En mode casque les deux moitiés de l'image se ressemblent ; en vue normale, non.
+  expect(double).toBeLessThan(simple * 0.7)
+  expect(erreurs).toEqual([])
+})
+
+test('sur iPhone, « Voir dans ma pièce » produit un modèle 3D du circuit', async ({ page }) => {
+  // On imite Safari, seul navigateur à annoncer rel="ar".
+  await page.addInitScript(() => {
+    const origine = DOMTokenList.prototype.supports
+    DOMTokenList.prototype.supports = function (jeton: string) {
+      return jeton === 'ar' ? true : origine.call(this, jeton)
+    }
+  })
+  await remplir(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
+  await page.getByRole('tab', { name: 'En relief' }).click()
+  const telechargement = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Voir dans ma pièce' }).click()
+  const fichier = await telechargement
+  expect(fichier.suggestedFilename()).toBe('tchoutchou.usdz')
+  const chemin = await fichier.path()
+  const { statSync, readFileSync } = await import('node:fs')
+  expect(statSync(chemin).size).toBeGreaterThan(20_000)
+  // Un fichier USDZ est une archive zip : elle commence par « PK ».
+  expect(readFileSync(chemin).subarray(0, 2).toString()).toBe('PK')
+})
+
+test('sans caméra compatible, le bouton « Voir dans ma pièce » ne s’affiche pas', async ({ page }) => {
+  await remplir(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.getByRole('tab', { name: 'En relief' }).click()
+  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Voir dans ma pièce' })).toHaveCount(0)
+  await expect(page.getByText('Sur un téléphone, vous pourrez aussi')).toBeVisible()
 })

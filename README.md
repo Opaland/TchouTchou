@@ -7,26 +7,34 @@ ferment vraiment avec ces pièces, et on les regarde de dessus, en relief ou
 depuis la locomotive. Elle s'utilise sur téléphone (iPhone, Android) et sur
 ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 
-## Ce qui est fait (lot 1)
+## Ce qui est fait
 
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce.
 - **Idées** : au moins trois circuits différents (petit tour, grand voyage,
   huit, pont, serpent, compact), limités si besoin à la place libre au sol.
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
 - **En relief** : vue 3D que l'on fait tourner, avec le train qui roule.
-- **Dans la locomotive** : la caméra embarquée parcourt le circuit.
+- **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
+  **mode casque** (deux images côte à côte pour un casque en carton).
+- **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
+  caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
+- **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
+  introuvables et les récapitule à la fin.
+- **Envoyer ce circuit** sur un autre appareil par lien ou QR code.
 - **Favoris**, liste des pièces à sortir, pièces qui restent, pièces manquantes.
 - **Réglages** : trois mesures à la règle pour caler l'application sur vos rails.
 
 Les compositions de coffrets et les dimensions de départ sont des estimations :
 Ikea ne les publie pas. On les corrige dans l'application.
 
+La vue dans la pièce est vérifiée par des tests automatiques (production du
+modèle 3D, affichage du bouton), mais pas encore essayée sur un vrai téléphone.
+
 ## À venir
 
-2. Atelier de construction manuelle, décors, plan de la pièce, guide de
-   montage pas à pas, partage et impression.
-3. Circuit posé dans la pièce à travers la caméra, mode casque carton.
-4. Vérification du circuit monté : liste à cocher, puis photo.
+- Atelier de construction manuelle et placement des décors.
+- Plan de la pièce avec les meubles.
+- Vérification du circuit monté à partir d'une photo.
 
 La conception complète est dans `docs/superpowers/specs/`.
 
