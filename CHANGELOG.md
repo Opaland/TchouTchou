@@ -84,6 +84,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Le menu du bas** : sur un téléphone, « Mes circuits » et « Mes rails »
+  passaient sous les roues des wagons, et sur un petit écran le mot « rails »
+  disparaissait tout entier. Chaque wagon garde maintenant la place de ses
+  roues sous son nom ; le menu y gagne un peu de hauteur (14 px sur un
+  téléphone).
 - Les champs de nombre de pièces gardent ce que vous tapez : plus de « 012 »,
   et taper sur un nombre le remplace au lieu de s'y ajouter.
 - Sur un écran très étroit, ou avec un texte très agrandi, « Mes rails » ne

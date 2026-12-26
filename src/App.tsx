@@ -71,7 +71,7 @@ export function App() {
             onClick={() => aller(o.id)}
           >
             <Icone nom={o.icone} />
-            {o.nom}
+            <span className="nom-wagon">{o.nom}</span>
           </button>
         ))}
       </nav>}
