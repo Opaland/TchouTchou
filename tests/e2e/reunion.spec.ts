@@ -21,6 +21,24 @@ async function idees(page: Page) {
 
 const memoire = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.dejaVus as string[])
 
+test('« On l’a monté ! », une fois enfoncé, reste un bouton plein : il ne pâlit pas comme un bouton éteint', async ({ page }) => {
+  await semer(page, { inventaire: COFFRET_50 })
+  await idees(page)
+  await page.locator('.idee .apercu').first().click()
+  const bouton = page.locator('.bouton.monte')
+  await bouton.click()
+  await expect(bouton).toHaveAttribute('aria-disabled', 'true')
+  await expect(bouton).toHaveCSS('opacity', '1')
+  await expect(bouton).toHaveCSS('cursor', 'default')
+  // Un bouton vraiment éteint, lui, reste pâle : dans l'atelier vide, il n'y a rien à retirer.
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Inventer un circuit' }).click()
+  const eteint = page.getByRole('button', { name: 'Retirer la dernière pièce' })
+  await expect(eteint).toHaveAttribute('aria-disabled', 'true')
+  await expect(eteint).toHaveCSS('opacity', '0.45')
+})
+
 test('dans une pièce dessinée, une idée déjà montée garde son drapeau et se voit posée entre les meubles', async ({ page }) => {
   await semer(page, { inventaire: COFFRET_50, piece: SALON })
   await idees(page)

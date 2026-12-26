@@ -254,6 +254,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans le guide de montage, le dessin d'une courbe se lit maintenant comme le
   train avance : une courbe à gauche part à gauche.
 - La fiche compte les rails et les piliers séparément, comme le guide.
+- « On l’a monté ! », une fois enfoncé, restait pâle comme un bouton éteint
+  depuis l'arrivée de l'atelier : il reste plein et vert.
 - Un « ! », un « cm » ou un guillemet ne se retrouvent plus seuls en début ou
   en fin de ligne.
 - À la fin du guide, l'application dit « tu » à l'enfant qui vient de monter

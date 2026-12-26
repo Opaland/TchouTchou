@@ -207,7 +207,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .bilan-montes { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; color: var(--vert); }
 .bouton.monte { min-height: 3.5rem; font-size: 1.15rem; border-width: 3px; }
 .bouton.monte .icone { width: 1.8em; height: 1.8em; }
-.bouton.monte[aria-disabled='true'] { background: var(--vert); border-color: var(--vert); color: var(--blanc); cursor: default; }
+/* Enfoncé, il reste plein : la règle des boutons éteints (atelier) ne doit pas le pâlir. */
+.bouton.monte[aria-disabled='true'] { background: var(--vert); border-color: var(--vert); color: var(--blanc); cursor: default; opacity: 1; }
 .marque-monte.cachee { visibility: hidden; }
 /* Au bout du guide : le gros bouton sur toute la largeur, la sortie bien à l'écart. */
 .actions.fin { flex-direction: column; align-items: stretch; gap: 1.75rem; }
