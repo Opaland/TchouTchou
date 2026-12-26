@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
 import { avancerPartiel, emprise, ORIGINE, tracer, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
+import { ouPoserLeTunnel } from '../domaine/decor'
+import type { Habit } from '../domaine/pieces'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import { typo } from './typo'
 
@@ -21,6 +23,72 @@ interface Props {
    * pièce ne remplisse pas tout l'écran, et entoure l'endroit `ici` où ça se chevauche.
    */
   atelier?: { ici?: { x: number; y: number } }
+  /** La caisse a un tunnel : on montre sur quelle droite il se pose. */
+  tunnel?: boolean
+}
+
+const GRIS = '#8d939b'
+const GRIS_FONCE = '#5d646d'
+
+/** Des arcs le long d'un bord de la voie : `s` vaut -1 à gauche du train, 1 à droite. */
+function festons(longueur: number, nombre: number, s: number, bord: number): string {
+  const pas = longueur / nombre
+  let d = `M${-longueur / 2} ${s * bord}`
+  for (let i = 0; i < nombre; i++) d += `q${pas / 2} ${s * pas * 0.42} ${pas} 0`
+  return d
+}
+
+/**
+ * Ce qui passe sous le rail d'une pièce particulière : la plaque du passage à niveau,
+ * la branche de l'aiguillage. Repère : x dans le sens de la marche, y vers la droite du train.
+ */
+function Dessous({ habit, longueur, largeur, couleur, bord }: { habit: Habit; longueur: number; largeur: number; couleur: string; bord: string }) {
+  if (habit === 'passage') return <rect x={-longueur / 2 + 4} y={-longueur / 2} width={longueur - 8} height={longueur} rx={10} fill={GRIS} stroke={GRIS_FONCE} strokeWidth={5} />
+  if (habit === 'aiguillage-gauche' || habit === 'aiguillage-droit') {
+    const s = habit === 'aiguillage-gauche' ? -1 : 1
+    const d = `M${-longueur / 2} 0C${-longueur / 8} 0 ${longueur / 6} ${s * longueur * 0.1} ${longueur / 2} ${s * longueur * 0.36}`
+    return (
+      <>
+        <path d={d} stroke={bord} strokeWidth={largeur + 5} />
+        <path d={d} stroke={couleur} strokeWidth={largeur} />
+      </>
+    )
+  }
+  return null
+}
+
+/** Ce qui se voit par-dessus : la barrière, la clochette, les arcs d'un pont. */
+function Dessus({ habit, longueur, largeur }: { habit: Habit; longueur: number; largeur: number }) {
+  const cote = largeur / 2
+  if (habit === 'passage') {
+    const y = cote + longueur * 0.16
+    return (
+      <>
+        <path d={`M${-longueur * 0.32} ${y}H${longueur * 0.32}`} stroke="#d63a2f" strokeWidth={largeur * 0.3} />
+        <path d={`M${-longueur * 0.32} ${y}H${longueur * 0.32}`} stroke="#fff" strokeWidth={largeur * 0.3} strokeDasharray={`${longueur * 0.08} ${longueur * 0.08}`} strokeDashoffset={-longueur * 0.08} />
+        <circle cx={-longueur * 0.32} cy={y} r={largeur * 0.24} fill="#fff" stroke="#17251f" strokeWidth={4} />
+      </>
+    )
+  }
+  if (habit === 'clochette') {
+    return (
+      <>
+        <circle cy={cote + largeur * 0.42} r={largeur * 0.4} fill="#f2b632" stroke="#8a6a12" strokeWidth={5} />
+        <circle cy={cote + largeur * 0.42} r={largeur * 0.12} fill="#8a6a12" />
+      </>
+    )
+  }
+  if (habit === 'pont-arcs' || habit === 'grand-pont') {
+    const nombre = habit === 'pont-arcs' ? 2 : 3
+    return (
+      <>
+        {[-1, 1].map((s) => (
+          <path key={s} d={festons(longueur - 8, nombre, s, cote + 2)} stroke={habit === 'pont-arcs' ? '#d63a2f' : '#f07a1c'} strokeWidth={largeur * 0.24} strokeLinecap="round" strokeLinejoin="round" />
+        ))}
+      </>
+    )
+  }
+  return null
 }
 
 /** Demi-côté du cadre minimal de l'atelier, en millimètres. */
@@ -42,7 +110,7 @@ function ligne(depart: Pose, e: Element, cat: Catalogue, de: number, a: number, 
 }
 
 /** Plan vu de dessus : rails colorés par hauteur, ombre portée sous les ponts. */
-export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier }: Props) {
+export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel }: Props) {
   const dessin = useMemo(() => {
     const { poses } = tracer(circuit, cat)
     const niv = niveaux(circuit, cat)
@@ -50,13 +118,15 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
     const pieces = circuit.elements
       .map((el, i) => ({ el, rang: i, depart: poses[i]!, niveau: niv[i]!, ordre: niv[i] === 'sol' ? 0 : niv[i] === 'pente' ? 1 : 2 }))
       .sort((a, b) => a.ordre - b.ordre)
-    return { pieces, e, poses, piliers: poses.filter((p) => p.z > 1) }
-  }, [circuit, cat, largeurVoie])
+    return { pieces, e, poses, piliers: poses.filter((p) => p.z > 1), abri: tunnel ? ouPoserLeTunnel(circuit, cat) : null }
+  }, [circuit, cat, largeurVoie, tunnel])
 
-  const { e, pieces, piliers, poses } = dessin
+  const { e, pieces, piliers, poses, abri } = dessin
+  const longueurTunnel = cat.get('tunnel')?.longueur ?? 100
   // Sur une vignette, la voie ne descend jamais sous un centième du dessin.
   const largeur = vignette ? Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70) : largeurVoie
-  const marge = 36
+  // Une plaque de passage à niveau, une branche d'aiguillage ou un tunnel dépassent du rail : le cadre leur fait de la place.
+  const marge = abri || pieces.some(({ el }) => cat.get(el.piece)?.habit) ? 84 : 36
   const courante = etape !== undefined ? circuit.elements[etape] : undefined
   const depart = etape !== undefined ? poses[etape] : undefined
   const milieu = courante && depart ? avancerPartiel(depart, courante, cat, 0.5) : undefined
@@ -85,6 +155,9 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
       {pieces.map(({ el, depart, niveau, rang }, i) => {
         const n = NIVEAUX[niveau]
         const aVenir = etape !== undefined && rang > etape
+        const type = cat.get(el.piece)
+        const milieu = type?.habit ? avancerPartiel(depart, el, cat, 0.5) : null
+        const repere = milieu ? `translate(${milieu.x.toFixed(1)} ${(-milieu.y).toFixed(1)}) rotate(${(-milieu.cap).toFixed(1)})` : undefined
         return (
           <g key={i} fill="none" opacity={aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
             {rang === etape && <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 22} strokeLinecap="round" />}
@@ -93,6 +166,11 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
             )}
             {niveau !== 'sol' && (
               <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#0d3b2a" strokeOpacity={0.3} strokeWidth={largeur + 4} transform="translate(14 14)" />
+            )}
+            {type?.habit && (
+              <g transform={repere} data-dessous={type.habit}>
+                <Dessous habit={type.habit} longueur={type.longueur ?? 0} largeur={largeur} couleur={n.couleur} bord={n.bord} />
+              </g>
             )}
             <path d={ligne(depart, el, cat, 0, 1, 0)} stroke={n.bord} strokeWidth={largeur + 5} />
             <path d={ligne(depart, el, cat, 0.015, 0.985, 0)} stroke={n.couleur} strokeWidth={largeur} />
@@ -116,9 +194,23 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
                   />
                 )
               })}
+            {type?.habit && (
+              <g transform={repere} data-habit={type.habit}>
+                <Dessus habit={type.habit} longueur={type.longueur ?? 0} largeur={largeur} />
+              </g>
+            )}
           </g>
         )
       })}
+      {abri && (
+        // Le tunnel de la caisse, posé par-dessus une droite : un toit gris, plus sombre à ses deux bouches.
+        <g data-habit="tunnel" transform={`translate(${abri.x.toFixed(1)} ${(-abri.y).toFixed(1)}) rotate(${(-abri.cap).toFixed(1)})`}>
+          <rect x={-longueurTunnel / 2} y={-largeur / 2 - 16} width={longueurTunnel} height={largeur + 32} rx={12} fill="#aab0b7" stroke={GRIS_FONCE} strokeWidth={5} />
+          <rect x={-longueurTunnel / 2 + 2} y={-largeur / 2 - 6} width={12} height={largeur + 12} rx={5} fill={GRIS_FONCE} />
+          <rect x={longueurTunnel / 2 - 14} y={-largeur / 2 - 6} width={12} height={largeur + 12} rx={5} fill={GRIS_FONCE} />
+          <path d={`M${-longueurTunnel / 2 + 22} 0H${longueurTunnel / 2 - 22}`} stroke="#fff" strokeOpacity={0.6} strokeWidth={6} strokeLinecap="round" />
+        </g>
+      )}
       {atelier && (
         // Le départ : un rond blanc et son drapeau, là où la boucle doit revenir.
         <g data-depart transform={`scale(${grossi.toFixed(2)})`}>

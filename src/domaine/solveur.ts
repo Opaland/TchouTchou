@@ -1,6 +1,6 @@
 import { creerAlea } from './alea'
 import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
-import { habilleur, virtuelle } from './equivalences'
+import { degagement, habilleur, virtuelle } from './equivalences'
 import { contexte, engendrer } from './formes'
 import { lettre, LETTRES, MAX_PIECES } from './partage'
 import { placer, type Piece } from './piece'
@@ -307,7 +307,8 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
   const fiches = new Map<string, Fiche>()
   const tirages = Math.min(opt.essais, voie > 120 ? 200 : 1200)
   for (const candidat of engendrer(ctx, alea, tirages, Math.min(voie, MAX_PIECES), opt.espace ? { ...opt.espace, voie: opt.largeur } : undefined)) {
-    const habille = habiller(redresser(candidat.elements))
+    const redresse = redresser(candidat.elements)
+    const habille = habiller(redresse, degagement(redresse, cat, opt.largeur))
     if (!habille || habille.length > MAX_PIECES) continue
     const circuit: Circuit = { id: '', nom: '', elements: habille }
     const besoin = compter(circuit)

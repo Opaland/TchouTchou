@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { completer, versGestes } from '../../src/domaine/atelier'
 import { avancerPartiel, compter, tracer, type Circuit, type Element } from '../../src/domaine/circuit'
 import { ouPoserLeTunnel, placerDecor } from '../../src/domaine/decor'
-import { habilleur, virtuelle } from '../../src/domaine/equivalences'
+import { degagement, habilleur, virtuelle } from '../../src/domaine/equivalences'
 import { consigne } from '../../src/domaine/montage'
 import { depuisFragment, encoder, versFragment } from '../../src/domaine/partage'
 import { catalogue, COFFRETS, COTES_DEFAUT, indexer, MESURES_A_CONFIRMER, totalVoie, type Inventaire } from '../../src/domaine/pieces'
@@ -181,6 +181,24 @@ describe('les pièces de la maison : l’habillage des circuits', () => {
     expect(habiller([M, L, N, ...boucle(D), L, L, L, ...boucle(G)], { ...inv, 'droite-longue': 0, 'droite-108': 8 })).toBeNull()
   })
 
+  it('un passage à niveau ou un aiguillage ne se pose que là où rien d’autre ne passe à côté', () => {
+    // Les deux lignes droites d'un ovale : 36 cm d'écart, la place y est.
+    expect(degagement(ovale, cat, 40)(4)).toBe(true)
+    expect(degagement(ovale, cat, 40)(11)).toBe(true)
+    // Sous un pont, non : le huit croise sa propre voie.
+    const D: Element = { piece: 'courbe-grande', sens: -1 }
+    const boucle = (c: Element) => [c, c, C, c, c, C, c, c]
+    const huit = [M, L, N, ...boucle(D), L, L, L, ...boucle(G)]
+    const sous = degagement(huit, cat, 40)
+    expect(sous(12)).toBe(false)
+    expect(sous(5)).toBe(true)
+    // L'habillage suit cet avis : là où ce n'est pas dégagé, ni passage à niveau par plaisir, ni aiguillage par besoin.
+    const inv = { 'courbe-grande': 8, 'droite-courte': 4, 'passage-a-niveau': 1 }
+    expect(habilleur(inv, cat)(ovale, () => false)).toEqual(ovale)
+    expect(habilleur({ 'courbe-grande': 8, 'droite-courte': 3, 'aiguillage-gauche': 1 }, cat)(ovale, () => false)).toBeNull()
+    expect(habilleur({ 'courbe-grande': 8, 'droite-courte': 3, 'aiguillage-gauche': 1 }, cat)(ovale)).not.toBeNull()
+  })
+
   it('la caisse vue par la fabrique de formes compte les droites qu’on peut composer', () => {
     const v = virtuelle({ 'droite-courte': 2, 'droite-longue': 1, 'droite-72': 5, 'droite-108': 2, 'passage-a-niveau': 1, 'droite-54-trous': 1, 'droite-54-tenons': 3, 'grand-pont': 1, 'plaque-tournante': 1 }, cat)
     // 2 vraies + 1 passage à niveau + 2 paires de 7,2 cm.
@@ -229,6 +247,11 @@ describe('les pièces de la maison : les idées de circuits', () => {
         expect(p.circuit.id).toBe(signature(p.circuit))
         expect(p.circuit.id).not.toContain('?')
         for (const e of p.circuit.elements) employees.add(e.piece)
+        // Aucune pièce qui dépasse du rail n'est posée contre une autre voie ni sous le pont.
+        const libre = degagement(p.circuit.elements, cat, 40)
+        p.circuit.elements.forEach((e, i) => {
+          if (cat.get(e.piece)?.habit) expect(libre(i), `${p.etiquette} (graine ${graine}), pièce ${i}`).toBe(true)
+        })
         // Ni la plaque tournante ni le grand pont : leur mesure ne tombe sur aucune longueur de droite.
         expect(p.circuit.elements.some((e) => e.piece === 'plaque-tournante' || e.piece === 'grand-pont')).toBe(false)
       }

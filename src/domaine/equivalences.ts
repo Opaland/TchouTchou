@@ -1,4 +1,4 @@
-import type { Catalogue, Element } from './circuit'
+import { echantillonner, longueurElement, type Catalogue, type Element } from './circuit'
 import type { Inventaire } from './pieces'
 
 /**
@@ -110,7 +110,7 @@ export function virtuelle(inv: Inventaire, cat: Catalogue): Inventaire {
  * - En haut d'un pont et contre une rampe, rien ne change : pas de joint en
  *   l'air sans pilier, pas de passage à niveau perché.
  */
-export function habilleur(inv: Inventaire, cat: Catalogue): (elements: Element[]) => Element[] | null {
+export function habilleur(inv: Inventaire, cat: Catalogue): (elements: Element[], degage?: (i: number) => boolean) => Element[] | null {
   const liste = blocs(cat)
   const autres = new Set(liste.flatMap((b) => b.pieces).filter((id) => id !== LONGUE && id !== COURTE))
   // Sans pièce nouvelle dans la caisse, il n'y a rien à faire : les circuits restent ceux d'avant.
@@ -120,8 +120,9 @@ export function habilleur(inv: Inventaire, cat: Catalogue): (elements: Element[]
     [COURTE]: recettes(liste, cat.get(COURTE)?.longueur ?? 0, COURTE),
   }
   const amusantes = [...cat.values()].filter((p) => p.habit && p.voie && (inv[p.id] ?? 0) > 0).map((p) => p.id)
+  const depasse = (recette: string[]) => recette.some((id) => cat.get(id)?.habit !== undefined)
 
-  return (elements) => {
+  return (elements, degage = () => true) => {
     const n = elements.length
     const stock = new Map<string, number>()
     const dispo = (id: string) => stock.get(id) ?? inv[id] ?? 0
@@ -159,13 +160,16 @@ export function habilleur(inv: Inventaire, cat: Catalogue): (elements: Element[]
     // 3. Les droites qui manquent sont composées avec ce qui reste.
     const habilles = new Set<number>()
     for (const i of enAttente) {
-      const recette = (facons[elements[i]!.piece] ?? []).find(suffit)
+      // Une pièce qui dépasse du rail (plaque du passage à niveau, branche d'aiguillage) ne va que là où il y a de la place.
+      const large = !enHaut[i] && !contreUneRampe(i) && degage(i)
+      const recette = (facons[elements[i]!.piece] ?? []).find((r) => suffit(r) && (large || !depasse(r)))
       if (!recette) return null
       for (const id of recette) prendre(id)
       sortie[i] = recette.map((piece) => ({ piece }))
       habilles.add(i)
     }
     // 4. Une fois chacune, les pièces qui amusent, à bonne distance les unes des autres.
+    // La place autour de la droite coûte cher à mesurer : on ne la demande qu'au moment d'essayer.
     const libres = droites.filter((i) => !enHaut[i] && !contreUneRampe(i))
     amusantes.forEach((amusante, rang) => {
       if (dispo(amusante) < 1 || sortie.some((groupe) => groupe.some((e) => e.piece === amusante))) return
@@ -174,6 +178,7 @@ export function habilleur(inv: Inventaire, cat: Catalogue): (elements: Element[]
       const voisine = (i: number) => habilles.has((i + 1) % n) || habilles.has((i + n - 1) % n)
       for (const i of [...tour.filter((j) => !voisine(j)), ...tour.filter(voisine)]) {
         const propre = elements[i]!.piece
+        if (!(facons[propre] ?? []).some((r) => r.includes(amusante)) || !degage(i)) continue
         // La droite qu'on enlève retourne dans la caisse : la recette peut s'en resservir.
         prendre(propre, -1)
         const recette = (facons[propre] ?? []).find((r) => r.includes(amusante) && suffit(r))
@@ -188,5 +193,46 @@ export function habilleur(inv: Inventaire, cat: Catalogue): (elements: Element[]
       }
     })
     return habilles.size === 0 ? elements : sortie.flat()
+  }
+}
+
+/** Place à garder de chaque côté d'une pièce qui dépasse du rail : la demi-plaque d'un passage à niveau, et un doigt. */
+const DEBORD = 90
+/** Longueur de voie, avant et après la pièce, qu'on ne lui reproche pas d'avoir pour voisine. */
+const SUITE = 300
+
+/**
+ * Dit, pour une droite du circuit, si rien d'autre ne passe près d'elle : ni une
+ * voie voisine, ni un pont au-dessus. C'est là seulement qu'on pose un passage à
+ * niveau ou un aiguillage, dont la plaque ou la branche dépasse du rail.
+ */
+export function degagement(elements: Element[], cat: Catalogue, largeur: number): (i: number) => boolean {
+  let points: Array<{ x: number; y: number; element: number; t: number; chemin: number }> | null = null
+  let debuts: number[] = []
+  let tour = 0
+  const seuil = (DEBORD + largeur / 2) ** 2
+  const preparer = () => {
+    debuts = []
+    tour = 0
+    for (const e of elements) {
+      debuts.push(tour)
+      tour += longueurElement(e, cat)
+    }
+    return echantillonner({ id: '', nom: '', elements }, cat, 24).map((p) => ({ x: p.x, y: p.y, element: p.element, t: p.t, chemin: debuts[p.element]! + p.t * longueurElement(elements[p.element]!, cat) }))
+  }
+  return (i) => {
+    points ??= preparer()
+    const debut = debuts[i] ?? 0
+    const fin = debut + longueurElement(elements[i]!, cat)
+    // Ce qui suit ou précède de près le long de la voie n'est pas un voisin gênant : c'est la même voie qui continue.
+    const loin = (chemin: number) => {
+      const avant = (((debut - chemin) % tour) + tour) % tour
+      const apres = (((chemin - fin) % tour) + tour) % tour
+      return Math.min(avant, apres) > SUITE && (chemin < debut || chemin > fin)
+    }
+    // La pièce d'un bout à l'autre : ses points, et le début de la suivante, qui est sa fin.
+    const suivante = (i + 1) % elements.length
+    const siens = points.filter((p) => p.element === i || (p.element === suivante && p.t === 0))
+    return points.every((q) => !loin(q.chemin) || siens.every((p) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 >= seuil))
   }
 }

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { compter, emprise, piliersRequis, type Circuit } from '../domaine/circuit'
+import { ouPoserLeTunnel } from '../domaine/decor'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
@@ -58,11 +59,13 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       manque: manquantes(circuit, cat, inventaire),
       reste: restantes(circuit, cat, inventaire),
       presents: new Set<string>(niveaux(circuit, cat)),
+      tunnel: ouPoserLeTunnel(circuit, cat) !== null,
       // Ce qui empêche de monter le circuit, quelle que soit la caisse.
       defauts: valider(circuit, cat, {}, { tol: TOLERANCE_DEFAUT, largeur: cotes.largeur }).problemes.filter((p) => GENANTS.includes(p.code)),
     }
   }, [circuit, cat, cotes.largeur, inventaire])
 
+  const aUnTunnel = (inventaire['tunnel'] ?? 0) > 0
   const liste = (inv: Record<string, number>) => (
     <ul className="liste-pieces">
       {Object.entries(inv).map(([id, q]) => (
@@ -126,7 +129,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
       <div className="tapis">
         {mode === 'plan' ? (
-          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} />
+          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={aUnTunnel} />
         ) : (
           <Suspense fallback={<p className="avis">On pose les rails…</p>}>
             <Vue3D circuit={circuit} cat={cat} largeur={cotes.largeur} vue={mode} />
@@ -136,10 +139,11 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       {mode !== 'plan' && (
         // À l'impression, la vue 3D ne sort pas : on imprime toujours le plan.
         <div className="tapis pour-impression">
-          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} />
+          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={aUnTunnel} />
         </div>
       )}
       <Legende presents={infos.presents} />
+      {aUnTunnel && infos.tunnel && <p className="note">{typo('Le tunnel de la caisse se pose par-dessus une droite : par exemple sous le toit gris du plan.')}</p>}
       {piece && <DansLaPiece circuit={circuit} cat={cat} piece={piece} largeur={cotes.largeur} />}
 
       {manque && (

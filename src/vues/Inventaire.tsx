@@ -12,6 +12,11 @@ function pluriel(n: number, mot: string): string {
   return `${n} ${mot}${n > 1 ? 's' : ''}`
 }
 
+/** Une longueur en centimètres, à la française, avec un chiffre après la virgule s'il compte. */
+function centimetres(mm: number): string {
+  return String(Math.round(mm) / 10).replace('.', ',')
+}
+
 export function Inventaire() {
   const { inventaire, cotes, regler, ajouter, viderInventaire, aller, avant, annuler } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
@@ -161,7 +166,12 @@ export function Inventaire() {
               <Picto id={p.id} />
               <span className="nom">
                 {p.nom}
-                {p.genre === 'droite' && <small>{typo(`${Math.round((p.longueur ?? 0) / 10)} cm`)}</small>}
+                {p.aConfirmer && p.longueur ? (
+                  // Relevée sur photo : on ne la donne pas pour exacte.
+                  <small>{typo(`environ ${centimetres(p.longueur)} cm`)}</small>
+                ) : (
+                  p.genre === 'droite' && <small>{typo(`${Math.round((p.longueur ?? 0) / 10)} cm`)}</small>
+                )}
               </span>
               <span className="compteur">
                 <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} disabled={q === 0} onClick={() => regler(p.id, q - 1)}>
@@ -176,6 +186,10 @@ export function Inventaire() {
           )
         })}
       </ul>
+
+      <p className="note">
+        {typo('Les longueurs marquées « environ » ont été relevées sur une photo, à un dixième près : elles sont à confirmer à la règle. La plaque tournante et le grand pont se comptent, mais les circuits proposés ne s’en servent pas encore.')}
+      </p>
 
       <div className="actions">
         <button type="button" className="bouton principal" disabled={rails === 0} onClick={() => aller('idees')}>
