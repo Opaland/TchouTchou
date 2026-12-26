@@ -293,7 +293,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   fait glisser du doigt. Un train coupé par le bord montre qu'il y en a
   d'autres, et le train déjà choisi est amené au milieu à l'ouverture. Les
   noms restent lisibles (jamais moins de 11 px) ; le plus long, « Train à
-  grande vitesse », s'écrit sur deux lignes dans son bouton. Le lecteur
+  grande vitesse », s'écrit sur deux lignes dans son bouton, ou sur une seule
+  dans un bouton deux fois plus large quand la fenêtre est basse. Le lecteur
   d'écran dit le nom entier de chaque train.
 - Sur un tout petit téléphone (320 sur 568), la vue du train est un peu plus
   haute : ses boutons du haut et ses commandes du bas ne se touchent plus.

@@ -426,7 +426,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
             {choix && (
               <div ref={rangeeDuChoix} className="choix-loco" role="group" aria-label="Choisir la locomotive">
                 {LOCOMOTIVES.map((l) => (
-                  <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={l.designation} onFocus={(e) => montrerEnEntier(e.currentTarget)} onClick={() => choisirLoco(l.id)}>
+                  <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={l.designation} data-long={l.nom.length > 12 || undefined} onFocus={(e) => montrerEnEntier(e.currentTarget)} onClick={() => choisirLoco(l.id)}>
                     <DessinLoco modele={l.id} />
                     <span>{l.nom}</span>
                   </button>
