@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { degage, focusDerriereLaBarre } from './barre'
 
 async function remplir(page: Page) {
   await page.goto('/')
@@ -489,16 +490,6 @@ test('à l’impression, le titre « Dans votre pièce » ne quitte pas son plan
   expect((await bloc.boundingBox())!.height).toBeLessThan(1123 - 150)
 })
 
-/** Vrai si l'élément est à l'écran et que rien ne le recouvre (barre du bas, menu) : son milieu et ses quatre coins. */
-const degage = (cible: Locator) =>
-  cible.evaluate((el) => {
-    const r = el.getBoundingClientRect()
-    return [[0.5, 0.5], [0.1, 0.15], [0.9, 0.15], [0.1, 0.85], [0.9, 0.85]].every(([fx, fy]) => {
-      const dessus = document.elementFromPoint(r.x + r.width * fx!, r.y + r.height * fy!)
-      return dessus !== null && (el.contains(dessus) || dessus.contains(el))
-    })
-  })
-
 test('modifier la pièce pendant une recherche : la recherche s’arrête, et au retour tout tient dans la nouvelle pièce', async ({ page }) => {
   // La course se joue à coup sûr : tant que `__retenir` est vrai, la réponse d'une recherche attend qu'on la lâche,
   // comme sur un téléphone lent. Une recherche arrêtée se compte dans `__arretees`.
@@ -775,6 +766,34 @@ test('le menu grandit (texte agrandi) : un bouton qui reçoit le focus au clavie
     await expect.poll(() => degage(cible), nom).toBe(true)
     await page.evaluate(() => window.scrollTo(0, 0))
   }
+})
+
+test('un bouton glissé derrière la barre « Voir les circuits » en ressort quand il reçoit le focus au clavier, menu normal ou agrandi', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '300', '400')
+  for (const genre of ['Canapé', 'Table', 'Lit']) await page.getByRole('button', { name: `Ajouter : ${genre}` }).click()
+  const barre = page.locator('.barre-bas')
+  await expect(barre).toHaveCSS('position', 'sticky')
+  const essayer = async (etat: string) => {
+    for (const nom of ['Ajouter : Lit', 'Ajouter : Autre']) {
+      const cible = page.getByRole('button', { name: nom })
+      await focusDerriereLaBarre(page, cible, barre)
+      await expect.poll(() => degage(cible), `${etat}, ${nom}`).toBe(true)
+    }
+  }
+  // Menu normal : la place réservée compte la barre, dont la hauteur est mesurée.
+  await essayer('menu normal')
+  const hauteur = (await barre.boundingBox())!.height
+  await expect
+    .poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--barre'))))
+    .toBeCloseTo(hauteur, 0)
+  // Menu deux fois plus haut, comme avec un très gros texte : la place suit « --menu », sans hauteur écrite en dur.
+  const avant = (await page.locator('.train').boundingBox())!.height
+  await page.addStyleTag({ content: '.train { min-height: 12rem; }' })
+  await expect
+    .poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--menu'))))
+    .toBeGreaterThan(avant + 60)
+  await essayer('menu agrandi')
 })
 
 test('retirer deux meubles d’affilée : « Remettre le meuble » les rend l’un après l’autre', async ({ page }) => {
