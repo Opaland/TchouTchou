@@ -20,28 +20,28 @@ d'origine y a simplement ajouté son issue.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 1 | La locomotive électrique Ikea remplace le train de démonstration | 23 | 🔨 |
-| 2 | Trois vitesses : arrêt, doucement, vite, avec démarrage et freinage en douceur | 9 | 🔨 |
-| 3 | Un avertisseur à faire sonner | 9 | 🔨 |
-| 4 | Le bruit du train qui roule, plus fort quand il va vite ; un bouton pour couper le son | 23 | 🔨 |
-| 5 | Le choix de la locomotive : électrique, vapeur, diesel, train rapide | 23 | 🔨 |
-| 6 | Chaque locomotive a son bruit et son avertisseur | 23 | 🔨 |
-| 7 | La vapeur fume, le train penche dans les courbes, les roues tournent | 10 | 🔨 |
-| 8 | Les wagons suivent la voie un par un | 10 | 🔨 |
-| 9 | Le plein écran, pour ne voir que le train | — | 🔨 |
-| 10 | Depuis la locomotive, on voit le capot et les traverses défiler | 10 | 🔨 |
+| 1 | La locomotive électrique Ikea remplace le train de démonstration | 23 | ✅ |
+| 2 | Trois vitesses : arrêt, doucement, vite, avec démarrage et freinage en douceur | 9 | ✅ |
+| 3 | Un avertisseur à faire sonner | 9 | ✅ |
+| 4 | Le bruit du train qui roule, plus fort quand il va vite ; un bouton pour couper le son | 23 | ✅ |
+| 5 | Le choix de la locomotive : électrique, vapeur, diesel, train rapide | 23 | ✅ |
+| 6 | Chaque locomotive a son bruit et son avertisseur | 23 | ✅ |
+| 7 | La vapeur fume, le train penche dans les courbes, les roues tournent | 10 | ✅ |
+| 8 | Les wagons suivent la voie un par un | 10 | ✅ |
+| 9 | Le plein écran, pour ne voir que le train | — | ✅ |
+| 10 | Depuis la locomotive, on voit le capot et les traverses défiler | 10 | ✅ |
 
 ## 2. Un paysage qui fait rêver (lots 11 à 20)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 11 | Une gare avec son quai | 24 | 🔨 |
-| 12 | Des maisons et une ferme avec ses animaux | 24 | 🔨 |
-| 13 | Un moulin dont les ailes tournent | 24 | 🔨 |
-| 14 | Des collines et une montagne enneigée au loin | 24 | 🔨 |
-| 15 | Des nuages qui passent, un ballon dans le ciel | 24 | 🔨 |
-| 16 | Un étang, des fleurs, un tunnel de verdure | 24 | 🔨 |
-| 17 | La nuit : étoiles, lune, fenêtres allumées, phare de la locomotive | 24 | 🔨 |
+| 11 | Une gare avec son quai | 24 | ✅ |
+| 12 | Des maisons et une ferme avec ses animaux | 24 | ✅ |
+| 13 | Un moulin dont les ailes tournent | 24 | ✅ |
+| 14 | Des collines et une montagne enneigée au loin | 24 | ✅ |
+| 15 | Des nuages qui passent, un ballon dans le ciel | 24 | ✅ |
+| 16 | Un étang, des fleurs, un tunnel de verdure | 24 | ✅ |
+| 17 | La nuit : étoiles, lune, fenêtres allumées, phare de la locomotive | 24 | ✅ |
 | 18 | Les saisons : neige, automne, printemps au choix | — | ⬜ |
 | 19 | La météo : pluie et arc-en-ciel | — | ⬜ |
 | 20 | Des paysages au choix : campagne, bord de mer, montagne, ville | — | ⬜ |
@@ -80,11 +80,11 @@ d'origine y a simplement ajouté son issue.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 41 | Poser les rails un par un avec de gros boutons | 5 | 🔨 |
-| 42 | Chaque bouton dit combien il reste de pièces | 5 | 🔨 |
-| 43 | « Encore 23 cm pour fermer la boucle » | 5 | 🔨 |
-| 44 | « Finir tout seul » : l'application ferme la boucle | 5 | 🔨 |
-| 45 | Modifier un circuit proposé | 5 | 🔨 |
+| 41 | Poser les rails un par un avec de gros boutons | 5 | ✅ |
+| 42 | Chaque bouton dit combien il reste de pièces | 5 | ✅ |
+| 43 | « Encore 23 cm pour fermer la boucle » | 5 | ✅ |
+| 44 | « Finir tout seul » : l'application ferme la boucle | 5 | ✅ |
+| 45 | Modifier un circuit proposé | 5 | ✅ |
 | 46 | « Boucher le trou » : les rails qui manquent pour fermer | 5, 64 | ⬜ |
 | 47 | Faire glisser les rails avec le doigt | — | ⬜ |
 | 48 | Annuler et refaire autant qu'on veut | — | ⬜ |
@@ -110,8 +110,8 @@ d'origine y a simplement ajouté son issue.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 61 | Compter les rails en prenant une photo | 4 | 🔨 |
-| 62 | Relire et corriger ce que la photo a trouvé | 4 | 🔨 |
+| 61 | Compter les rails en prenant une photo | 4 | ✅ |
+| 62 | Relire et corriger ce que la photo a trouvé | 4 | ✅ |
 | 63 | Les vraies tailles des rails, vérifiées à la règle | 3 | ⬜ |
 | 64 | Le vrai contenu des coffrets Ikea | 22 | ⬜ |
 | 65 | De nouvelles droites : 10,8 cm, 7,2 cm, 5,4 cm | 18, 25 | ⬜ |

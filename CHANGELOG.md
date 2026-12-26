@@ -25,6 +25,105 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Compter avec des photos**, dans « Mes rails » : étalez les pièces à plat,
+  prenez une à six photos, et l'application propose un comptage. Vous le
+  relisez pièce par pièce, avec un mot sur ce qui est sûr ou à recompter, vous
+  corrigez, puis vous l'ajoutez à la caisse ou remplacez la caisse.
+  « Annuler ce changement » fonctionne aussi après un comptage, et vous rend
+  alors le comptage à relire : il a été payé, il n'est pas perdu.
+- Le comptage est fait par Claude, avec **votre clé Anthropic**, à saisir dans
+  Réglages, où trois étapes disent comment en obtenir une, et ce que c'est :
+  un long mot de passe, que la console appelle « API key ». C'est un service
+  payant, à part de l'application : chaque analyse est facturée sur votre
+  compte Anthropic, le plus souvent quelques centimes par photo. Cet ordre de
+  grandeur est calculé sur le tarif public, pas relevé sur une facture.
+- **La clé n'est gardée que le temps de la visite**, sauf si vous cochez « Se
+  souvenir de la clé sur cet appareil ». L'application dit alors le risque :
+  la clé est écrite en clair dans le navigateur, où des extensions et d'autres
+  pages publiées à la même adresse peuvent la lire. Elle s'efface d'un bouton,
+  dans tous les onglets ouverts à la fois, et un effacement ou un remplacement
+  par erreur s'annule.
+- **Avant chaque envoi, une confirmation** dit ce qui part (les photos, la
+  liste des pièces, vos mesures), où (chez Anthropic, qui peut les conserver
+  selon ses règles), que c'est facturé, et si un comptage déjà relu va être
+  remplacé. Pour envoyer, il faut taper en chiffres un nombre écrit en
+  lettres : un enfant qui ne sait pas lire ne lance pas une analyse payante,
+  même en touchant partout.
+- Une analyse payée ne se perd plus : changer d'onglet pendant l'attente ou la
+  relecture garde les photos et le résultat, et après un rechargement « Mes
+  rails » propose de relire le comptage, avec vos corrections. « L'oublier »
+  demande d'abord si c'est bien voulu.
+- Si l'analyse échoue, le message dit quoi faire : clé refusée, compte sans
+  crédit, limite du compte, service surchargé, photos trop lourdes, pas de
+  réseau, photos refusées, réponse illisible, ou application à mettre à jour.
+  Si la connexion lâche en route, il dit que l'analyse a pu partir et être
+  comptée, au lieu de promettre le contraire.
+  Vos photos restent en place, « Réessayer » est dans le message, et
+  l'application ne renvoie jamais une analyse d'elle-même.
+- Pendant l'attente, le temps écoulé s'affiche ; « Arrêter » prévient qu'une
+  analyse déjà partie peut être facturée.
+- Une photo que le navigateur ne sait pas lire est signalée par son numéro dès
+  qu'elle est choisie, et un fichier qui n'est pas une photo est écarté en le
+  disant.
+- À la relecture : les pièces trouvées d'abord, les autres repliées ; les
+  photos numérotées rappelées ; « Remplacer la caisse » demande confirmation
+  en disant combien de pièces vont disparaître. « Ajouter à la caisse », comme
+  « Envoyer et compter », reste collé au-dessus du menu, que la liste soit
+  courte ou longue.
+- Si le service rend plus de résultats que de photos envoyées, ou les numérote
+  de travers, rien n'est jeté mais tout est marqué « À recompter », avec une
+  remarque : des pièces ont pu être comptées deux fois.
+- **Vie privée** : l'application ne peut plus dire que rien ne quitte
+  l'appareil. Quand vous lancez un comptage par photo, les photos choisies, la
+  liste des pièces et vos mesures partent chez Anthropic, qui les traite selon
+  ses propres règles de conservation. Rien d'autre ne part, et l'application
+  ne garde aucune photo.
+- Après un ajout, un remplacement ou un vidage de la caisse, « Annuler ce
+  changement » est en haut de « Mes rails », sous les yeux, et reste proposé
+  après un rechargement de la page.
+- **L'atelier** : on peut maintenant construire son circuit à la main. On
+  touche une pièce (droite longue ou courte, grande ou petite courbe à gauche
+  ou à droite, rampe qui monte ou qui descend) et elle se pose au bout de la
+  voie, sur le plan. Chaque bouton porte le nom de sa pièce et dit combien il
+  en reste dans la caisse. Quand la pièce ne peut pas aller là, le bouton
+  s'éteint mais garde son nom ; on le touche, et l'atelier dit pourquoi
+  (« Pas de virage en haut du pont », « Il n'y en a plus dans la caisse »).
+- L'atelier dit où on en est avec des mots simples : « Encore 23 cm pour
+  fermer la boucle », « La boucle est fermée ! », « Deux voies se touchent
+  ici » ou « Un pilier gêne la voie du dessous », avec un rond rouge à
+  l'endroit du problème. Quand la boucle se ferme, un petit train passe.
+  Chaque message tient en deux lignes : les pièces ne bougent pas sous le
+  doigt quand il change.
+- **Finir tout seul** : l'application termine la boucle avec les pièces qui
+  restent dans la caisse. Pendant qu'elle cherche, l'écran reste vivant. Si
+  elle n'y arrive pas, elle n'ajoute rien et dit pourquoi quand elle le sait
+  (« Il manque des courbes dans la caisse »). Ce qu'elle a ajouté se retire
+  d'un seul geste. Si on quitte l'atelier pendant qu'elle cherche, elle
+  s'arrête et n'ajoute rien après coup.
+- **Modifier ce circuit**, sur la fiche de chaque circuit : il s'ouvre dans
+  l'atelier, qui dit par où commencer ; on retire des pièces par le bout, on
+  en pose d'autres, et on garde le résultat sous un nouveau nom. Le circuit
+  de départ n'est pas touché. Si un autre circuit était en cours dans
+  l'atelier, l'application demande avant de le remplacer, et prévient quand
+  un circuit déjà mis de côté serait oublié.
+- **Inventer un circuit**, en tête de « Idées » et de « Mes circuits ». Une
+  boucle fermée reçoit un nom et rejoint « Mes circuits » : on la voit ensuite
+  en relief, depuis la locomotive, on la monte pièce par pièce et on l'envoie
+  comme les autres.
+- Le circuit en cours de construction reste sur l'appareil : on le retrouve
+  après avoir fermé la page. « Tout effacer » se rattrape avec « Reprendre mon
+  circuit », juste à côté, même après avoir posé d'autres pièces, fermé la
+  page, ou ouvert un circuit par « Modifier ce circuit ».
+- Sans caisse remplie, l'atelier laisse poser toutes les pièces et le dit.
+- L'atelier s'utilise au clavier et avec un écran très grossi : le plan, le
+  message et les pièces restent visibles ensemble, et le message collé en
+  haut ne recouvre ni la pièce où l'on est ni le nom qu'on tape. Imprimée
+  depuis l'atelier, la page ne montre que le plan.
+- Sur un petit téléphone (à partir de 360 sur 640), le plan rapetisse pour
+  que les pièces, « Retirer », « Finir tout seul », « Tout effacer » et
+  « Reprendre mon circuit » tiennent à l'écran sans défiler.
+- Avec un texte agrandi à 200 %, les pièces passent sur deux colonnes et les
+  outils l'un sous l'autre : rien ne sort de l'écran ni de son bouton.
 - **Le train se conduit.** Dans les vues « En relief » et « Dans la
   locomotive », trois gros boutons à dessin : arrêt, doucement, vite. Le train
   démarre et freine en douceur, et ralentit un peu tout seul dans les montées
@@ -66,10 +165,23 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
+- Le site mis en ligne refuse désormais tout script venu d'ailleurs, et les
+  requêtes de la page (données, images, formulaires) ne sortent que vers le
+  service du comptage. Ces règles n'empêchent pas la page d'être envoyée vers
+  une autre adresse : c'est le refus des scripts étrangers qui protège.
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
 
+- **Le menu du bas** : sur un téléphone, « Mes circuits » et « Mes rails »
+  passaient sous les roues des wagons, et sur un petit écran le mot « rails »
+  disparaissait tout entier. Chaque wagon garde maintenant la place de ses
+  roues sous son nom ; le menu y gagne un peu de hauteur (14 px sur un
+  téléphone).
+- Les champs de nombre de pièces gardent ce que vous tapez : plus de « 012 »,
+  et taper sur un nombre le remplace au lieu de s'y ajouter.
+- Sur un écran très étroit, ou avec un texte très agrandi, « Mes rails » ne
+  déborde plus en largeur : les boutons « + » restent dans l'écran.
 - Ouvrir beaucoup de circuits en relief à la suite finissait par afficher une
   vue vide : la vue 3D rend maintenant ce qu'elle a pris à l'appareil.
 - Quitter le plein écran par le geste retour laissait le mode casque à moitié
@@ -93,6 +205,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Le parcours qui vérifie que « Finir tout seul » ne fige pas l'écran ne
+  dépend plus de la vitesse de la machine : il avait empêché une mise en ligne
+  parce que la recherche y était trop rapide.
 - La vue 3D dessine six fois moins d'objets à chaque image : rails, décor et
   wagons sont réunis en quelques gros morceaux. Un test surveille ce coût.
 - Les tests du train regardent maintenant ce qui est peint (fumée, capot,
@@ -110,8 +225,36 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Chaque lot passe désormais trois revues avant d'être mis en ligne (le lot,
   le code, le design) : les défauts sérieux sont corrigés tout de suite, les
   petits sont notés pour plus tard.
+- Les parcours de l'atelier sont joués sur téléphone et sur ordinateur, et
+  ses tests ont été vérifiés comme les autres, en abîmant le code exprès.
+  S'y ajoutent des parcours sur petits téléphones, en fenêtre basse au
+  clavier et avec un texte agrandi à 200 %.
 
 ### Le moteur
+
+#### Nouveautés
+
+- Les règles de l'atelier : pour chaque pièce, ce qu'il en reste dans la
+  caisse et si elle peut se poser là. Pas de virage en haut du pont ; on ne
+  monte que s'il y a deux rampes et un pilier pour redescendre ; un circuit
+  s'arrête à 400 pièces.
+- L'état de la boucle : ce qu'il manque pour la fermer, si deux voies se
+  touchent et où, si un pilier du pont tomberait sur la voie du dessous. Un
+  circuit que l'atelier dit fermé se monte donc vraiment.
+- Le calcul de « Finir tout seul » : il cherche la suite de pièces qui ramène
+  la voie au départ, sans chevauchement, avec ce qui reste dans la caisse. Sur
+  vingt-quatre débuts variés avec une grande caisse, il en referme vingt-deux.
+  Il renonce plus souvent avec un petit coffret ou sur une voie très
+  tortueuse ; il sait alors dire si ce sont les courbes ou les pièces qui
+  manquent. Il referme aussi un circuit en huit qui passe sur un pont, même
+  quand il ne reste aucune droite dans la caisse, et ne lui reproche plus de
+  manquer de courbes.
+
+#### Préparations
+
+- Le circuit en cours et celui mis de côté sont relus à chaque démarrage : une
+  donnée abîmée sur l'appareil est remise d'aplomb au lieu de bloquer
+  l'atelier.
 
 #### Corrections
 
@@ -119,15 +262,31 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   plein sur la voie du dessous : ces circuits ne sont plus proposés.
 - Les circuits gardés en double, vides ou démesurés dans les données de
   l'appareil sont écartés à la lecture.
+- Un nom de circuit trop long n'est plus jamais coupé au milieu d'un émoji,
+  y compris quand on retouche un circuit reçu.
 
 #### Préparations techniques
 
+- Les deux tests les plus longs (« Finir tout seul » sur vingt-quatre débuts,
+  et les piliers du solveur) ont maintenant leur propre délai : ils
+  n'échouent plus par simple lenteur de la machine.
 - Le placement de la gare et du tunnel, et la mesure des virages et des
   pentes, ont de nouveaux tests : on a vérifié, en abîmant le code exprès, que
   douze protections sur douze font échouer un test quand on les retire.
 
 ### Connu, pas encore fait
 
+- Le comptage par photo n'a pas encore été essayé avec de vraies photos : sa
+  justesse n'est pas connue, et son prix n'a pas été relevé sur une vraie
+  facture. Relisez toujours le résultat.
+- Deux onglets ouverts ne partagent pas la caisse : le dernier qui la modifie
+  l'emporte.
+- Une clé gardée sur l'appareil reste lisible par les autres sites publiés à
+  la même adresse : seul un nom de domaine propre à TchouTchou l'isolerait.
+- Le bouton « retour » du navigateur ne revient pas d'une étape du comptage à
+  la précédente.
+- Sur un très petit téléphone (320 sur 568), « Tout effacer » et « Reprendre
+  mon circuit » sont encore sous le bas de l'écran : il faut faire défiler.
 - Le son du train n'a été écouté par personne : les niveaux sont réglés à la
   mesure, pas à l'oreille. Reste à l'écouter pour dire s'il est agréable.
 - Le train vivant, le décor, le plein écran et le son n'ont pas encore été

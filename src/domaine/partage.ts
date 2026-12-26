@@ -23,9 +23,14 @@ export function encoder(c: Circuit): string {
 
 export const MAX_PIECES = 400
 
-/** Un nom borné à 60 caractères entiers : jamais un émoji coupé en deux. */
-export function nomPropre(nom: string): string {
-  return Array.from(nom.replace(/\p{Surrogate}/gu, '').trim()).slice(0, 60).join('')
+/** Un texte borné à `max` caractères entiers : jamais un émoji coupé en deux. Les espaces restent, pour la saisie en cours. */
+export function couperNom(nom: string, max: number): string {
+  return Array.from(nom.replace(/\p{Surrogate}/gu, '')).slice(0, max).join('')
+}
+
+/** Un nom sans espaces autour, borné à 60 caractères entiers (ou à `max`). */
+export function nomPropre(nom: string, max = 60): string {
+  return couperNom(nom.replace(/\p{Surrogate}/gu, '').trim(), max)
 }
 
 /** Fragment d'adresse qui rouvre le circuit sur un autre appareil. */

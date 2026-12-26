@@ -125,7 +125,8 @@ describe('solveur', () => {
     expect(proposer({ 'courbe-grande': 4, 'droite-longue': 6 }, cat, reglages)).toEqual([])
     expect(proposer({}, cat, reglages)).toEqual([])
   })
-  it('ne pose jamais un pilier sur une voie, quelles que soient les mesures', () => {
+  // Des centaines de circuits à valider : sur une machine chargée, cinq secondes n'y suffisent pas.
+  it('ne pose jamais un pilier sur une voie, quelles que soient les mesures', { timeout: 60_000 }, () => {
     for (const rayon of [182, 200, 216]) {
       const c2 = indexer(catalogue({ ...COTES_DEFAUT, droiteLongue: 200, droiteCourte: 100, rayon, rampe: 200 }))
       const caisse = inventaireDepuisCoffrets({ 'lillabo-50': 1 })

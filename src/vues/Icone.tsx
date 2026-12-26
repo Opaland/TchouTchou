@@ -1,10 +1,12 @@
 /** Dessins des boutons : un enfant qui ne lit pas doit pouvoir choisir. */
 export type NomIcone =
   | 'plan' | 'relief' | 'locomotive' | 'monter' | 'pose' | 'introuvable' | 'retour' | 'coeur'
-  | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer'
+  | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer' | 'photo' | 'images'
+  | 'crayon' | 'retirer' | 'baguette' | 'poubelle' | 'plus'
   | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire'
 
 const TRAITS: Record<NomIcone, string> = {
+  images: 'M3 8h13v12H3zM7 8V4h14v12h-5M6 17l3-4 2 2 2-3 2 5',
   plan: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14',
   relief: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
   locomotive: 'M3 16V9h6V5h4v4h5l3 4v3zM7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01M14 5V3',
@@ -22,6 +24,12 @@ const TRAITS: Record<NomIcone, string> = {
   reglages: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   loupe: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20',
   envoyer: 'M4 12l16-8-6 16-3-6z',
+  photo: 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
+  crayon: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
+  retirer: 'M8 5L3 10l5 5M3 10h11a5 5 0 0 1 0 10h-3',
+  baguette: 'M4 20L15 9M13 7l4 4M18 3v3M16.5 4.5h3M6 5v2M5 6h2M19 14v2M18 15h2',
+  poubelle: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6',
+  plus: 'M12 5v14M5 12h14',
   arret: 'M6.5 6.5h11v11h-11z',
   doucement: 'M9 5.5l7 6.5-7 6.5z',
   vite: 'M4 5.5l7 6.5-7 6.5zM13 5.5l7 6.5-7 6.5z',
