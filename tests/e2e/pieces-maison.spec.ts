@@ -92,6 +92,22 @@ for (const ecran of ECRANS) {
     await page.setViewportSize(ecran)
     await page.goto('/')
     expect(await deborde(page)).toBeLessThanOrEqual(0)
+    // Aucun nom de pièce n'est coupé au milieu d'un mot (« Aiguilla / ge », « clochett / e »).
+    const coupes = await page.locator('.pieces .piece .nom').evaluateAll((noms) => {
+      const fautes: string[] = []
+      for (const nom of noms) {
+        const texte = nom.firstChild
+        if (!texte || texte.nodeType !== Node.TEXT_NODE) continue
+        for (const mot of (texte.textContent ?? '').matchAll(/\S+/g)) {
+          const etendue = document.createRange()
+          etendue.setStart(texte, mot.index)
+          etendue.setEnd(texte, mot.index + mot[0].length)
+          if (new Set([...etendue.getClientRects()].map((r) => Math.round(r.top))).size > 1) fautes.push(mot[0])
+        }
+      }
+      return fautes
+    })
+    expect(coupes).toEqual([])
     for (const nom of NOUVELLES) {
       const plus = page.getByRole('button', { name: `Ajouter une pièce : ${nom}`, exact: true })
       await plus.scrollIntoViewIfNeeded()

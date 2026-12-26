@@ -31,9 +31,11 @@ const MARGE = 6
 
 /** Les droites nues posées au sol : un tunnel ou une gare ne vont pas sur un passage à niveau. */
 function droitesAuSol(c: Circuit, cat: Catalogue, poses: Pose[]) {
+  // Assez longues pour porter un tunnel sans qu'il déborde : au moins la droite courte (ou 14 cm si elle est plus longue).
+  const assez = Math.min(140, cat.get('droite-courte')?.longueur ?? 140)
   return c.elements
     .map((el, i) => ({ el, i, piece: cat.get(el.piece) }))
-    .filter(({ piece, i }) => piece?.genre === 'droite' && !piece.habit && (poses[i]?.z ?? 0) <= 1)
+    .filter(({ piece, i }) => piece?.genre === 'droite' && !piece.habit && (piece.longueur ?? 0) >= assez && (poses[i]?.z ?? 0) <= 1)
 }
 
 function tunnelSur(c: Circuit, cat: Catalogue, poses: Pose[], voie: Point[]): Pose | null {

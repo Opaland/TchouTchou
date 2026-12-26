@@ -58,7 +58,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .coffrets { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .coffrets .bouton { width: 100%; }
 
-.pieces { display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+/* Colonnes assez larges pour qu'un nom comme « Aiguillage à gauche » ne soit jamais coupé au milieu d'un mot. */
+.pieces { display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
 .piece {
   display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem;
   padding: 0.35rem 0.5rem; background: var(--blanc); border-radius: 0.9rem; border: 2px solid #d5e4da;

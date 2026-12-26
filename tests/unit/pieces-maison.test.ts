@@ -325,6 +325,9 @@ describe('les pièces de la maison : l’atelier et le décor', () => {
     const milieu = avancerPartiel(poses[9]!, C, cat, 0.5)
     expect([ou.x, ou.y]).toEqual([milieu.x, milieu.y])
     expect(ouPoserLeTunnel(circuit(Array<Element>(8).fill(G)), cat)).toBeNull()
+    // Ni sur une droite plus courte que lui : le tunnel (environ 10 cm) déborderait sur les pièces voisines.
+    const petit = circuit([G, G, G, G, { piece: 'droite-72' }, { piece: 'clochette-brio' }, G, G, G, G, { piece: 'passage-a-niveau' }])
+    expect(ouPoserLeTunnel(petit, cat)).toBeNull()
     // Le pays en relief suit la même règle : son tunnel et sa gare évitent le passage à niveau.
     const tunnel = placerDecor(ovale, cat, 40).find((d) => d.genre === 'tunnel')!
     expect([tunnel.x, tunnel.y]).toEqual([ou.x, ou.y])
