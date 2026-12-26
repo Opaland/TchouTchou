@@ -241,6 +241,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   chiffres, avec une virgule au besoin, sont une mesure.
 - À l'impression de la fiche, le titre d'un plan ne reste plus seul en bas de
   page.
+- Sur un très petit téléphone (320 px de large), l'écran « Idées » débordait
+  de 4 px : les cartes étaient coupées à droite et la page glissait de côté.
+  Les cartes tiennent maintenant dans l'écran.
+- Sur un téléphone, les boutons « + » et « − » de la caisse (et de la
+  relecture d'un comptage) faisaient 44 px : ils en font de nouveau 49, plus
+  faciles à toucher. Le nom de la pièce garde la même place ; c'est son petit
+  dessin qui est un peu resserré.
 
 #### Préparations techniques
 
@@ -275,12 +282,18 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   ligne les rejouait. Ils sont maintenant répartis sur quatre machines qui
   tournent en même temps, dans la porte comme dans la mise en ligne, et le
   navigateur de test est gardé d'une fois sur l'autre au lieu d'être
-  retéléchargé. Aucun parcours n'est retiré ni raccourci : les 348 sont
-  toujours joués, 87 par machine. Un seul contrôle final, « porte », reste
+  retéléchargé. Aucun parcours n'est retiré ni raccourci : les 352 sont
+  toujours joués, 88 par machine. Un seul contrôle final, « porte », reste
   rouge dès qu'une machine échoue, et le site n'est publié que si les quatre
   sont vertes. Un test relit ces réglages à chaque passage.
+- Ce test laissait passer quinze sabotages des réglages de GitHub, essayés
+  exprès : parcours filtrés ou sautés, échec toléré, contrôle « porte »
+  toujours vert. Il joue maintenant pour de bon le script du contrôle
+  « porte » dans ses seize cas (vert seulement si tout a réussi ; une machine
+  rouge, annulée ou sautée bloque) et exige les commandes exactes. Les quinze
+  sabotages le font rougir.
 - Ce que coûte chaque fichier de parcours, mesuré ici sur une machine
-  partagée et chargée (348 parcours, 12 min 24 s à deux à la fois, 1 428 s
+  partagée et chargée (les 348 parcours d'alors, 12 min 24 s à deux à la fois, 1 428 s
   en les mettant bout à bout) : le train en 3D 877 s pour 46 parcours (61 %
   du temps, 19 s par parcours), le comptage 189 s pour 112 (13 %), l'atelier
   155 s pour 110 (11 %), les parcours généraux 117 s pour 42 (8 %), la pièce
