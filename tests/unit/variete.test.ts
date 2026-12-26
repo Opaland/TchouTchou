@@ -429,27 +429,39 @@ describe('mémoire des circuits montrés', () => {
 
   const remplir = () => useMagasin.getState().definirPropositions(lot(1), 1)
 
-  it('repart de zéro quand les mesures ou la place changent vraiment', () => {
-    const actions: Array<() => void> = [
-      () => useMagasin.getState().definirCotes({ ...COTES_DEFAUT, rayon: 200 }),
-      () => useMagasin.getState().definirEspace({ largeur: 2000, profondeur: 2000 }),
-      () => useMagasin.getState().definirEspace({ largeur: 2000, profondeur: 1500 }),
-      () => useMagasin.getState().definirEspace(null),
+  const canape = { id: 'm1', genre: 'canape' as const, x: 0, y: 0, largeur: 800, profondeur: 400 }
+
+  it('repart de zéro quand les mesures ou la pièce changent vraiment', () => {
+    useMagasin.setState({ piece: null, pieceAvant: null, cotes: COTES_DEFAUT })
+    const actions: Array<[string, () => void]> = [
+      ['autres mesures de rails', () => useMagasin.getState().definirCotes({ ...COTES_DEFAUT, rayon: 200 })],
+      ['une pièce dessinée', () => useMagasin.getState().definirPiece({ largeur: 2000, profondeur: 2000, meubles: [] })],
+      ['un mur déplacé', () => useMagasin.getState().definirPiece({ largeur: 2000, profondeur: 1500, meubles: [] })],
+      ['un meuble ajouté', () => useMagasin.getState().definirPiece({ largeur: 2000, profondeur: 1500, meubles: [canape] })],
+      ['un meuble déplacé', () => useMagasin.getState().definirPiece({ largeur: 2000, profondeur: 1500, meubles: [{ ...canape, x: 300 }] })],
+      ['un meuble agrandi', () => useMagasin.getState().definirPiece({ largeur: 2000, profondeur: 1500, meubles: [{ ...canape, x: 300, largeur: 900 }] })],
+      ['un meuble retiré', () => useMagasin.getState().definirPiece({ largeur: 2000, profondeur: 1500, meubles: [] })],
+      ['la pièce effacée', () => useMagasin.getState().definirPiece(null)],
+      ['la pièce effacée remise', () => useMagasin.getState().remettrePiece()],
+      ['la pièce effacée sans rattrapage', () => useMagasin.getState().definirPiece(null, false)],
     ]
-    for (const action of actions) {
+    for (const [nom, action] of actions) {
       remplir()
-      expect(useMagasin.getState().dejaVus.length).toBe(3)
+      expect(useMagasin.getState().dejaVus.length, nom).toBe(3)
       action()
-      expect(useMagasin.getState().dejaVus).toEqual([])
-      expect(useMagasin.getState().recentes).toEqual([])
-      expect(useMagasin.getState().propositions).toBeNull()
+      expect(useMagasin.getState().dejaVus, nom).toEqual([])
+      expect(useMagasin.getState().recentes, nom).toEqual([])
+      expect(useMagasin.getState().propositions, nom).toBeNull()
     }
+    useMagasin.setState({ piece: null, pieceAvant: null, cotes: COTES_DEFAUT })
   })
 
-  it('garde la mémoire quand rien ne change : un chiffre tapé dans la place, la même mesure, la même quantité', () => {
-    useMagasin.setState({ espace: null, cotes: COTES_DEFAUT, inventaire: { 'droite-longue': 3, 'courbe-grande': 8 } })
+  it('garde la mémoire quand rien ne change : un chiffre tapé dans la pièce, la même mesure, la même quantité', () => {
+    useMagasin.setState({ piece: null, pieceAvant: null, cotes: COTES_DEFAUT, inventaire: { 'droite-longue': 3, 'courbe-grande': 8 } })
     const immobiles: Array<[string, () => void]> = [
-      ['place toujours vide', () => useMagasin.getState().definirEspace(null)],
+      ['pièce toujours absente', () => useMagasin.getState().definirPiece(null)],
+      ['pièce toujours absente, saisie en cours', () => useMagasin.getState().definirPiece(null, false)],
+      ['rien à remettre', () => useMagasin.getState().remettrePiece()],
       ['mêmes mesures', () => useMagasin.getState().definirCotes({ ...COTES_DEFAUT })],
       ['même quantité', () => useMagasin.getState().regler('droite-longue', 3)],
     ]
@@ -462,11 +474,25 @@ describe('mémoire des circuits montrés', () => {
       // Rien n'a changé : le lot à l'écran reste, il n'est pas recalculé.
       expect(useMagasin.getState().propositions, nom).toBe(avant.propositions)
     }
-    useMagasin.getState().definirEspace({ largeur: 2000, profondeur: 1500 })
-    remplir()
-    useMagasin.getState().definirEspace({ largeur: 2000, profondeur: 1500 })
-    expect(useMagasin.getState().dejaVus.length, 'même place').toBe(3)
-    useMagasin.setState({ espace: null })
+    // La même pièce rendue par un autre objet : c'est ce que fait l'écran à chaque touche tapée.
+    const piece = () => ({ largeur: 2000, profondeur: 1500, meubles: [{ ...canape }, { ...canape, id: 'm2', x: 1000 }] })
+    useMagasin.getState().definirPiece(piece())
+    const memes: Array<[string, () => void]> = [
+      ['même pièce', () => useMagasin.getState().definirPiece(piece())],
+      ['mêmes meubles dans un autre ordre', () => useMagasin.getState().definirPiece({ ...piece(), meubles: piece().meubles.reverse() })],
+      // Un canapé devenu « table » sans bouger : ce qui tenait tient toujours.
+      ['un meuble renommé', () => useMagasin.getState().definirPiece({ ...piece(), meubles: [{ ...canape, genre: 'table' }, { ...canape, id: 'm2', x: 1000 }] })],
+    ]
+    for (const [nom, action] of memes) {
+      remplir()
+      const avant = useMagasin.getState()
+      action()
+      expect(useMagasin.getState().dejaVus, nom).toEqual(avant.dejaVus)
+      expect(useMagasin.getState().recentes, nom).toEqual(avant.recentes)
+      expect(useMagasin.getState().propositions, nom).toBe(avant.propositions)
+    }
+    expect(useMagasin.getState().piece?.meubles[0]?.genre, 'le nouveau nom du meuble est bien retenu').toBe('table')
+    useMagasin.setState({ piece: null, pieceAvant: null })
   })
 
   it('garde la mémoire quand la caisse change : un rail de plus ne fait pas revenir ce qui a été montré', () => {

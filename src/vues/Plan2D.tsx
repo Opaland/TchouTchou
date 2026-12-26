@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { avancerPartiel, emprise, tracer, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
+import { avancerPartiel, emprise, ORIGINE, tracer, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 
 interface Props {
@@ -15,7 +15,17 @@ interface Props {
   absentes?: number[]
   /** Petite carte : le trait s'épaissit pour qu'un circuit de trois cents rails reste lisible. */
   vignette?: boolean
+  /**
+   * Atelier : marque le départ, garde un cadre assez large pour qu'une première
+   * pièce ne remplisse pas tout l'écran, et entoure l'endroit `ici` où ça se chevauche.
+   */
+  atelier?: { ici?: { x: number; y: number } }
 }
+
+/** Demi-côté du cadre minimal de l'atelier, en millimètres. */
+const CADRE_ATELIER = 330
+/** Taille minimale du drapeau de départ, en part du plus grand côté du plan : une douzaine de pixels sur un téléphone. */
+const PART_MARQUE = 0.05
 
 function ligne(depart: Pose, e: Element, cat: Catalogue, de: number, a: number, decalage: number): string {
   const n = 8
@@ -31,7 +41,7 @@ function ligne(depart: Pose, e: Element, cat: Catalogue, de: number, a: number, 
 }
 
 /** Plan vu de dessus : rails colorés par hauteur, ombre portée sous les ponts. */
-export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette }: Props) {
+export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier }: Props) {
   const dessin = useMemo(() => {
     const { poses } = tracer(circuit, cat)
     const niv = niveaux(circuit, cat)
@@ -49,12 +59,22 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
   const courante = etape !== undefined ? circuit.elements[etape] : undefined
   const depart = etape !== undefined ? poses[etape] : undefined
   const milieu = courante && depart ? avancerPartiel(depart, courante, cat, 0.5) : undefined
-  const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : undefined
+  // Dans l'atelier vide, la flèche part du départ : elle dit dans quel sens ira la première pièce.
+  // Le cadre minimal de l'atelier est centré sur le circuit, comme sur la fiche : la boucle reste au milieu du tapis.
+  const mx = (e.minX + e.maxX) / 2
+  const my = (e.minY + e.maxY) / 2
+  const demiX = Math.max((e.maxX - e.minX) / 2, CADRE_ATELIER)
+  const demiY = Math.max((e.maxY - e.minY) / 2, CADRE_ATELIER)
+  const cadre = atelier ? { minX: mx - demiX, maxX: mx + demiX, minY: my - demiY, maxY: my + demiY } : e
+  // Le drapeau et la flèche gardent une taille lisible : ils grossissent avec le cadre sur un grand circuit, et à vide.
+  const vide = circuit.elements.length === 0
+  const grossi = atelier ? Math.max(vide ? 1.8 : 1, (PART_MARQUE * (2 * Math.max(demiX, demiY) + 2 * marge)) / (largeur * 1.24)) : 1
+  const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : atelier && vide ? { ...ORIGINE, x: largeur * 1.6 * grossi } : undefined
   const RAYON_PROCHE = 420
   const vue =
     dePres && milieu
       ? `${milieu.x - RAYON_PROCHE} ${-milieu.y - RAYON_PROCHE} ${2 * RAYON_PROCHE} ${2 * RAYON_PROCHE}`
-      : `${e.minX - marge} ${-e.maxY - marge} ${e.largeur + 2 * marge} ${e.profondeur + 2 * marge}`
+      : `${cadre.minX - marge} ${-cadre.maxY - marge} ${cadre.maxX - cadre.minX + 2 * marge} ${cadre.maxY - cadre.minY + 2 * marge}`
 
   return (
     <svg className="plan" viewBox={vue} role="img" aria-label={titre}>
@@ -98,6 +118,13 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
           </g>
         )
       })}
+      {atelier && (
+        // Le départ : un rond blanc et son drapeau, là où la boucle doit revenir.
+        <g data-depart transform={`scale(${grossi.toFixed(2)})`}>
+          <circle r={largeur * 0.62} fill="#fff" stroke="#17251f" strokeWidth={6} />
+          <path d="M-7 14V-15L13 -7L-7 1" fill="#d63a2f" stroke="#17251f" strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" />
+        </g>
+      )}
       {bout && (
         // Le sens de marche du train sur la pièce à poser.
         <path
@@ -106,9 +133,15 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
           stroke="#fff"
           strokeWidth={6}
           strokeLinejoin="round"
-          transform={`translate(${bout.x} ${-bout.y}) rotate(${-bout.cap})`}
+          transform={`translate(${bout.x} ${-bout.y}) rotate(${-bout.cap}) scale(${grossi.toFixed(2)})`}
           data-fleche
         />
+      )}
+      {atelier?.ici && (
+        <g data-chevauchement fill="none">
+          <circle cx={atelier.ici.x} cy={-atelier.ici.y} r={largeur * 1.5} stroke="#fff" strokeWidth={16} />
+          <circle cx={atelier.ici.x} cy={-atelier.ici.y} r={largeur * 1.5} stroke="#d63a2f" strokeWidth={9} strokeDasharray="20 12" />
+        </g>
       )}
       {piliers.map((p, i) => (
         <circle key={`p${i}`} cx={p.x} cy={-p.y} r={largeur * 0.22} fill="#2a5fb0" stroke="#fff" strokeWidth={3} />

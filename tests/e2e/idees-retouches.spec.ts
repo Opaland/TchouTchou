@@ -77,7 +77,7 @@ function espacesFautives(page: Page): Promise<string[]> {
   })
 }
 
-test('un chiffre tapé puis effacé dans « Largeur » ne fait pas oublier les circuits déjà montrés', async ({ page }) => {
+test('un chiffre tapé puis effacé dans « Largeur », ou la même mesure retapée, ne fait pas oublier les circuits déjà montrés', async ({ page }) => {
   await semer(page, { inventaire: COFFRET_50 })
   await idees(page)
   const vus = await signatures(page)
@@ -86,22 +86,48 @@ test('un chiffre tapé puis effacé dans « Largeur » ne fait pas oublier les c
   expect(await memoire(page)).toHaveLength(12)
 
   // Le « 2 » de « 200 », puis on se ravise : rien n'a changé, ni le lot ni la mémoire.
-  const largeur = page.getByLabel('Largeur')
+  const largeur = page.getByLabel('Largeur', { exact: true })
+  const longueur = page.getByLabel('Longueur', { exact: true })
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
   await largeur.pressSequentially('2')
   await expect(largeur).toHaveValue('2')
   await largeur.press('Backspace')
   await expect(largeur).toHaveValue('')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
   expect(await signatures(page)).toEqual(vus.slice(6))
   expect(await memoire(page)).toHaveLength(12)
 
   await suivant(page)
   expect((await signatures(page)).filter((cle) => vus.includes(cle))).toEqual([])
-  // Une vraie place, elle, change la question : la mémoire repart.
+  // Une vraie pièce, elle, change la question : la mémoire repart.
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
   await largeur.pressSequentially('150')
-  await page.getByLabel('Longueur').pressSequentially('150')
-  await expect(page.locator('.idee').first()).toBeVisible()
-  await expect.poll(async () => (await memoire(page)).length).toBeLessThanOrEqual(6)
+  await longueur.pressSequentially('150')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  expect(await memoire(page)).toHaveLength(6)
+
+  // Retaper la même mesure, touche par touche, n'est pas un changement : ni le lot ni la mémoire ne bougent.
+  await suivant(page)
+  const lot = await signatures(page)
+  const retenus = await memoire(page)
+  expect(retenus).toHaveLength(12)
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await largeur.fill('')
+  await largeur.pressSequentially('150')
+  await expect(largeur).toHaveValue('150')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  expect(await signatures(page)).toEqual(lot)
+  expect(await memoire(page)).toEqual(retenus)
+  // Un mur déplacé pour de bon, lui, fait repartir de zéro.
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await largeur.fill('')
+  await largeur.pressSequentially('160')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  expect(await memoire(page)).toHaveLength(6)
 })
 
 test('boîte pleine : « Garder » sur une idée le dit sur la carte touchée, à l’écran', async ({ page }) => {
@@ -184,14 +210,17 @@ test.describe('le calcul à part', () => {
   })
 
   test('une demande dépassée est arrêtée, sa réponse ne s’affiche pas', async ({ page }) => {
-    await semer(page, { inventaire: COFFRET_50, espace: { largeur: 1000, profondeur: 1000 } })
+    await semer(page, { inventaire: COFFRET_50, piece: { largeur: 1000, profondeur: 1000, meubles: [] } })
     await idees(page)
     await retarder(page, 1500)
     await page.getByRole('button', { name: 'D’autres idées' }).click()
     await expect(page.getByText('On essaie des centaines de circuits…')).toBeVisible()
-    // La place change pendant le calcul : la première demande ne sert plus.
-    await page.getByLabel('Longueur').press('End')
-    await page.getByLabel('Longueur').pressSequentially('0')
+    // La pièce change pendant le calcul : la première demande ne sert plus.
+    await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+    expect(await journal(page)).toMatchObject({ lances: 1, arretes: 1 })
+    await page.getByLabel('Longueur', { exact: true }).press('End')
+    await page.getByLabel('Longueur', { exact: true }).pressSequentially('0')
+    await page.getByRole('button', { name: 'Voir les circuits' }).click()
     // Une réponse à l'ancienne demande arrive quand même, vide : l'écran attend toujours la bonne.
     await expect.poll(async () => (await journal(page)).demandes.length).toBe(3)
     await page.evaluate(() => {
@@ -201,12 +230,14 @@ test.describe('le calcul à part', () => {
     })
     await page.waitForTimeout(200)
     await expect(page.getByText('On essaie des centaines de circuits…')).toBeVisible()
-    await expect(page.getByText('Aucun circuit ne tient dans cette place')).toHaveCount(0)
+    await expect(page.getByText('Aucun circuit ne tient dans cette pièce')).toHaveCount(0)
     await expect(page.locator('.idee')).toHaveCount(6)
     const j = await journal(page)
     expect(j.arretes).toBe(1)
     expect(j.lances).toBe(2)
-    await expect(page.locator('.idee .resume p:not(.niveau)').filter({ hasText: /sur (1[1-9]\d|[2-9]\d\d)\scm/ })).not.toHaveCount(0)
+    // Le lot affiché répond à la nouvelle pièce, longue de 10 m : un circuit au moins dépasse l'ancienne, d'un mètre.
+    const cotes = (await page.locator('.idee .mesures-idee').allTextContents()).map((texte) => texte.match(/(\d+)\s×\s(\d+)\scm une fois posé/)!.slice(1).map(Number))
+    expect(cotes.filter(([l, p]) => Math.max(l!, p!) >= 110)).not.toHaveLength(0)
   })
 })
 
@@ -240,10 +271,11 @@ test('les espaces du français tiennent : pas de « ! », de « cm » ni de guil
   await suivant(page)
   await expect(page.locator('.page > .note')).toBeVisible()
   expect(await espacesFautives(page), 'Idées').toEqual([])
-  await page.getByLabel('Largeur').pressSequentially('2')
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
+  await page.getByLabel('Largeur', { exact: true }).pressSequentially('2')
   await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
-  expect(await espacesFautives(page), 'Place libre').toEqual([])
-  await page.getByLabel('Largeur').press('Backspace')
+  await page.getByLabel('Largeur', { exact: true }).press('Backspace')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(1)
   expect(await espacesFautives(page), 'Mes circuits').toEqual([])

@@ -65,15 +65,18 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   aussi : son cœur est déjà enfoncé, il ne se garde pas deux fois.
 - L'application se souvient, d'une visite à l'autre, des circuits déjà
   montrés : rouvrir la page ne rejoue plus la même suite d'idées. Ajouter un
-  coffret, corriger un nombre, annuler, ou taper un chiffre dans la place libre
-  puis l'effacer ne fait pas oublier ce qui a été montré ; seules d'autres
-  mesures de rails ou une autre place libre font repartir de zéro. Elle retient les 1 200 derniers circuits montrés.
+  coffret, corriger un nombre, annuler, ou retaper la même mesure dans « Ma
+  pièce » ne fait pas oublier ce qui a été montré ; seules d'autres mesures de
+  rails ou une pièce vraiment différente (ses murs, un meuble ajouté, déplacé
+  ou retiré) font repartir de zéro. Elle retient les 1 200 derniers circuits
+  montrés.
 - Boîte pleine (200 circuits gardés) : « Garder » sur une idée le dit sur la
   carte touchée, au lieu de ne rien faire.
 - Chaque carte d'idée dit combien de rails elle emploie (« 330 rails sur
   480 »), et l'en-tête ne laisse plus croire que chaque circuit emploie toute
-  la caisse. Avec une place libre indiquée, les mesures se lisent dans le même
-  sens que la place saisie.
+  la caisse. Dans une pièce dessinée, la carte donne la place que prend le
+  circuit une fois posé, les idées déjà montées ou déjà vues gardent leur
+  marque, et le circuit s'y voit posé entre les meubles.
 - Sur les cartes, le plan d'un très grand circuit garde un trait lisible, dans
   les idées comme dans « Mes circuits », et les circuits sont dessinés d'aplomb
   plutôt que penchés.
@@ -83,13 +86,160 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   500 rails dans le navigateur de test, sur un ordinateur au calme (jusqu'à une
   seconde quand la machine est très occupée), le calcul restant prêt d'un appui
   au suivant. Pas encore mesuré sur un vrai téléphone.
+- **Compter avec des photos**, dans « Mes rails » : étalez les pièces à plat,
+  prenez une à six photos, et l'application propose un comptage. Vous le
+  relisez pièce par pièce, avec un mot sur ce qui est sûr ou à recompter, vous
+  corrigez, puis vous l'ajoutez à la caisse ou remplacez la caisse.
+  « Annuler ce changement » fonctionne aussi après un comptage, et vous rend
+  alors le comptage à relire : il a été payé, il n'est pas perdu.
+- Le comptage est fait par Claude, avec **votre clé Anthropic**, à saisir dans
+  Réglages, où trois étapes disent comment en obtenir une, et ce que c'est :
+  un long mot de passe, que la console appelle « API key ». C'est un service
+  payant, à part de l'application : chaque analyse est facturée sur votre
+  compte Anthropic, le plus souvent quelques centimes par photo. Cet ordre de
+  grandeur est calculé sur le tarif public, pas relevé sur une facture.
+- **La clé n'est gardée que le temps de la visite**, sauf si vous cochez « Se
+  souvenir de la clé sur cet appareil ». L'application dit alors le risque :
+  la clé est écrite en clair dans le navigateur, où des extensions et d'autres
+  pages publiées à la même adresse peuvent la lire. Elle s'efface d'un bouton,
+  dans tous les onglets ouverts à la fois, et un effacement ou un remplacement
+  par erreur s'annule.
+- **Avant chaque envoi, une confirmation** dit ce qui part (les photos, la
+  liste des pièces, vos mesures), où (chez Anthropic, qui peut les conserver
+  selon ses règles), que c'est facturé, et si un comptage déjà relu va être
+  remplacé. Pour envoyer, il faut taper en chiffres un nombre écrit en
+  lettres : un enfant qui ne sait pas lire ne lance pas une analyse payante,
+  même en touchant partout.
+- Une analyse payée ne se perd plus : changer d'onglet pendant l'attente ou la
+  relecture garde les photos et le résultat, et après un rechargement « Mes
+  rails » propose de relire le comptage, avec vos corrections. « L'oublier »
+  demande d'abord si c'est bien voulu.
+- Si l'analyse échoue, le message dit quoi faire : clé refusée, compte sans
+  crédit, limite du compte, service surchargé, photos trop lourdes, pas de
+  réseau, photos refusées, réponse illisible, ou application à mettre à jour.
+  Si la connexion lâche en route, il dit que l'analyse a pu partir et être
+  comptée, au lieu de promettre le contraire.
+  Vos photos restent en place, « Réessayer » est dans le message, et
+  l'application ne renvoie jamais une analyse d'elle-même.
+- Pendant l'attente, le temps écoulé s'affiche ; « Arrêter » prévient qu'une
+  analyse déjà partie peut être facturée.
+- Une photo que le navigateur ne sait pas lire est signalée par son numéro dès
+  qu'elle est choisie, et un fichier qui n'est pas une photo est écarté en le
+  disant.
+- À la relecture : les pièces trouvées d'abord, les autres repliées ; les
+  photos numérotées rappelées ; « Remplacer la caisse » demande confirmation
+  en disant combien de pièces vont disparaître. « Ajouter à la caisse », comme
+  « Envoyer et compter », reste collé au-dessus du menu, que la liste soit
+  courte ou longue.
+- Si le service rend plus de résultats que de photos envoyées, ou les numérote
+  de travers, rien n'est jeté mais tout est marqué « À recompter », avec une
+  remarque : des pièces ont pu être comptées deux fois.
+- **Vie privée** : l'application ne peut plus dire que rien ne quitte
+  l'appareil. Quand vous lancez un comptage par photo, les photos choisies, la
+  liste des pièces et vos mesures partent chez Anthropic, qui les traite selon
+  ses propres règles de conservation. Rien d'autre ne part, et l'application
+  ne garde aucune photo.
+- Après un ajout, un remplacement ou un vidage de la caisse, « Annuler ce
+  changement » est en haut de « Mes rails », sous les yeux, et reste proposé
+  après un rechargement de la page.
+- **L'atelier** : on peut maintenant construire son circuit à la main. On
+  touche une pièce (droite longue ou courte, grande ou petite courbe à gauche
+  ou à droite, rampe qui monte ou qui descend) et elle se pose au bout de la
+  voie, sur le plan. Chaque bouton porte le nom de sa pièce et dit combien il
+  en reste dans la caisse. Quand la pièce ne peut pas aller là, le bouton
+  s'éteint mais garde son nom ; on le touche, et l'atelier dit pourquoi
+  (« Pas de virage en haut du pont », « Il n'y en a plus dans la caisse »).
+- L'atelier dit où on en est avec des mots simples : « Encore 23 cm pour
+  fermer la boucle », « La boucle est fermée ! », « Deux voies se touchent
+  ici » ou « Un pilier gêne la voie du dessous », avec un rond rouge à
+  l'endroit du problème. Quand la boucle se ferme, un petit train passe.
+  Chaque message tient en deux lignes : les pièces ne bougent pas sous le
+  doigt quand il change.
+- **Finir tout seul** : l'application termine la boucle avec les pièces qui
+  restent dans la caisse. Pendant qu'elle cherche, l'écran reste vivant. Si
+  elle n'y arrive pas, elle n'ajoute rien et dit pourquoi quand elle le sait
+  (« Il manque des courbes dans la caisse »). Ce qu'elle a ajouté se retire
+  d'un seul geste. Si on quitte l'atelier pendant qu'elle cherche, elle
+  s'arrête et n'ajoute rien après coup.
+- **Modifier ce circuit**, sur la fiche de chaque circuit : il s'ouvre dans
+  l'atelier, qui dit par où commencer ; on retire des pièces par le bout, on
+  en pose d'autres, et on garde le résultat sous un nouveau nom. Le circuit
+  de départ n'est pas touché. Si un autre circuit était en cours dans
+  l'atelier, l'application demande avant de le remplacer, et prévient quand
+  un circuit déjà mis de côté serait oublié.
+- **Inventer un circuit**, en tête de « Idées » et de « Mes circuits ». Une
+  boucle fermée reçoit un nom et rejoint « Mes circuits » : on la voit ensuite
+  en relief, depuis la locomotive, on la monte pièce par pièce et on l'envoie
+  comme les autres.
+- Le circuit en cours de construction reste sur l'appareil : on le retrouve
+  après avoir fermé la page. « Tout effacer » se rattrape avec « Reprendre mon
+  circuit », juste à côté, même après avoir posé d'autres pièces, fermé la
+  page, ou ouvert un circuit par « Modifier ce circuit ».
+- Sans caisse remplie, l'atelier laisse poser toutes les pièces et le dit.
+- L'atelier s'utilise au clavier et avec un écran très grossi : le plan, le
+  message et les pièces restent visibles ensemble, et le message collé en
+  haut ne recouvre ni la pièce où l'on est ni le nom qu'on tape. Imprimée
+  depuis l'atelier, la page ne montre que le plan.
+- Sur un petit téléphone (à partir de 360 sur 640), le plan rapetisse pour
+  que les pièces, « Retirer », « Finir tout seul », « Tout effacer » et
+  « Reprendre mon circuit » tiennent à l'écran sans défiler.
+- Avec un texte agrandi à 200 %, les pièces passent sur deux colonnes et les
+  outils l'un sous l'autre : rien ne sort de l'écran ni de son bouton.
+- **Ma pièce** : depuis Idées, on dessine la pièce où l'on joue. On tape sa
+  largeur et sa longueur, puis on pose ce qui gêne (canapé, table, lit, meuble,
+  autre), douze meubles au plus. Un meuble se déplace en le faisant glisser sur
+  le plan, au doigt ou à la souris, avec les flèches du clavier, ou en tapant
+  ses mesures. Le plan est à l'échelle, un carreau pour 50 cm.
+- « Tourner » et « Retirer ce meuble » sont juste sous le plan au téléphone,
+  à côté du plan sur un écran large. Après un ajout, le plan, le message et
+  ces deux boutons sont ensemble à l'écran, sans rien dessus. Un meuble
+  tourne sans changer de taille ; s'il n'a pas la place de tourner, l'écran le
+  dit et ne touche à rien.
+- Au clavier, le meuble ajouté ou remis reçoit le focus : les flèches le
+  déplacent aussitôt, et l'écran dit où il arrive, ou qu'il est contre le mur.
+- Deux meubles du même genre portent un numéro (« Autre 2 »). L'écran dit
+  quand un meuble ajouté a été réduit pour tenir dans la pièce, ou quand il en
+  recouvre un autre.
+- **Un meuble retiré ou une pièce effacée se rattrape** d'un appui :
+  « Remettre le meuble », « Remettre la pièce ».
+- Corriger la taille de la pièce ne déforme pas les meubles déjà posés, même
+  quand on efface un chiffre pour en taper un autre.
+- « Voir les circuits » reste à l'écran, aussi longue que soit la page. Sur
+  un écran bas (moins de 600 px de haut : petit téléphone, portable très
+  zoomé), il reprend sa place en fin de page pour ne pas cacher les champs.
+- Les boutons de « Ma pièce » qu'un enfant touche, rattrapages compris, font
+  tous au moins 60 px de haut.
+- Rouvrir « Ma pièce » pendant qu'une recherche tourne l'arrête : au retour,
+  les circuits sont cherchés pour la pièce telle qu'elle est maintenant.
+- Chaque idée, et la fiche de chaque circuit, montre **le circuit posé dans la
+  pièce**, à l'endroit trouvé. Quand il a fallu le tourner, c'est écrit :
+  « Tourné d'un quart de tour pour tenir », avec la place qu'il prend une fois
+  posé.
+- Quand aucun circuit ne tient, l'application dit quoi changer : agrandir la
+  pièce, retirer ou déplacer un meuble, effacer la pièce, ou revoir la caisse.
+- Pendant la recherche des circuits, un petit train va et vient.
+- « Place libre au sol » devient « Ma pièce ». La place déjà indiquée est
+  reprise telle quelle, comme une pièce sans meuble.
 
 #### Préparations
 
+- Le site mis en ligne refuse désormais tout script venu d'ailleurs, et les
+  requêtes de la page (données, images, formulaires) ne sortent que vers le
+  service du comptage. Ces règles n'empêchent pas la page d'être envoyée vers
+  une autre adresse : c'est le refus des scripts étrangers qui protège.
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
 
+- **Le menu du bas** : sur un téléphone, « Mes circuits » et « Mes rails »
+  passaient sous les roues des wagons, et sur un petit écran le mot « rails »
+  disparaissait tout entier. Chaque wagon garde maintenant la place de ses
+  roues sous son nom ; le menu y gagne un peu de hauteur (14 px sur un
+  téléphone).
+- Les champs de nombre de pièces gardent ce que vous tapez : plus de « 012 »,
+  et taper sur un nombre le remplace au lieu de s'y ajouter.
+- Sur un écran très étroit, ou avec un texte très agrandi, « Mes rails » ne
+  déborde plus en largeur : les boutons « + » restent dans l'écran.
 - Dans le guide de montage, un appui dans la toute première demi-seconde après
   l'ouverture de la page était ignoré.
 - Un lien dont le nom contenait beaucoup d'émojis ouvrait une page blanche.
@@ -104,16 +254,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans le guide de montage, le dessin d'une courbe se lit maintenant comme le
   train avance : une courbe à gauche part à gauche.
 - La fiche compte les rails et les piliers séparément, comme le guide.
-- Dans le menu du bas, le nom d'un onglet sur deux lignes (« Mes circuits »)
-  ne passe plus sous les roues du wagon.
 - Un « ! », un « cm » ou un guillemet ne se retrouvent plus seuls en début ou
   en fin de ligne.
 - À la fin du guide, l'application dit « tu » à l'enfant qui vient de monter
   (« Fais rouler le train », comme « Bravo, tu l'as monté ! ») et garde le
   « vous » pour le parent qui range la caisse et la boîte.
+- Une mesure de place écrite « 1e2 » ou « 0x40 » était acceptée. Seuls des
+  chiffres, avec une virgule au besoin, sont une mesure.
+- À l'impression de la fiche, le titre d'un plan ne reste plus seul en bas de
+  page.
 
 #### Préparations techniques
 
+- Le parcours qui vérifie que « Finir tout seul » ne fige pas l'écran ne
+  dépend plus de la vitesse de la machine : il avait empêché une mise en ligne
+  parce que la recherche y était trop rapide.
 - La mise en ligne attend désormais que tous les tests passent.
 - Les tests ont été durcis : on a vérifié, en abîmant le code exprès, que
   chacun échoue bien quand il le faut.
@@ -125,9 +280,20 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Chaque lot passe désormais trois revues avant d'être mis en ligne (le lot,
   le code, le design) : les défauts sérieux sont corrigés tout de suite, les
   petits sont notés pour plus tard.
+- Les idées variées, « On l’a monté ! », l'atelier, le comptage par photo et
+  « Ma pièce » ont été réunis : des tests et des parcours vérifient qu'ils
+  tiennent ensemble (une idée déjà montée dans une pièce meublée, un circuit
+  inventé puis fêté, la mémoire des idées quand la pièce change).
 - Chaque règle du choix des idées a son test, vu échouer quand on retire la
   règle. Les tests lents ont une minute au lieu de cinq secondes, pour ne plus
   échouer sur une machine chargée.
+- Les parcours de l'atelier sont joués sur téléphone et sur ordinateur, et
+  ses tests ont été vérifiés comme les autres, en abîmant le code exprès.
+  S'y ajoutent des parcours sur petits téléphones, en fenêtre basse au
+  clavier et avec un texte agrandi à 200 %.
+- Des parcours automatiques jouent « Ma pièce » sur téléphone et sur
+  ordinateur : saisie touche par touche, glissé, clavier, rattrapages, pièce
+  modifiée pendant une recherche, écran bas, boutons jamais sous la barre.
 
 ### Le moteur
 
@@ -156,8 +322,26 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   essayés, de 241 à 352 rails) ; un autre environ le quart, et toujours un
   petit circuit facile. Un circuit ne dépasse pas 400 rails : au-delà de 800
   rails dans la caisse, le plus grand n'en emploie donc plus la moitié.
-- Avec une place libre indiquée, les circuits la remplissent au mieux (le plus
-  grand est alors bien plus petit que la caisse).
+- Dans une pièce dessinée, la variété tient toujours : le calcul reçoit à la
+  fois la pièce et ce qui a déjà été montré ou monté. Six circuits par lot, le
+  plus grand d'abord, aucun déjà vu tant qu'il en reste, et tous posés sans
+  toucher un mur ni un meuble (le plus grand est alors bien plus petit que la
+  caisse).
+- Les règles de l'atelier : pour chaque pièce, ce qu'il en reste dans la
+  caisse et si elle peut se poser là. Pas de virage en haut du pont ; on ne
+  monte que s'il y a deux rampes et un pilier pour redescendre ; un circuit
+  s'arrête à 400 pièces.
+- L'état de la boucle : ce qu'il manque pour la fermer, si deux voies se
+  touchent et où, si un pilier du pont tomberait sur la voie du dessous. Un
+  circuit que l'atelier dit fermé se monte donc vraiment.
+- Le calcul de « Finir tout seul » : il cherche la suite de pièces qui ramène
+  la voie au départ, sans chevauchement, avec ce qui reste dans la caisse. Sur
+  vingt-quatre débuts variés avec une grande caisse, il en referme vingt-deux.
+  Il renonce plus souvent avec un petit coffret ou sur une voie très
+  tortueuse ; il sait alors dire si ce sont les courbes ou les pièces qui
+  manquent. Il referme aussi un circuit en huit qui passe sur un pont, même
+  quand il ne reste aucune droite dans la caisse, et ne lui reproche plus de
+  manquer de courbes.
 
 #### Préparations
 
@@ -167,6 +351,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - La boîte garde 200 circuits. Pleine, elle le dit au lieu de fêter un circuit
   qu'elle ne pourrait pas garder.
 - Les circuits gardés avant cette nouveauté restent là, simplement « À monter ».
+- Le circuit en cours et celui mis de côté sont relus à chaque démarrage : une
+  donnée abîmée sur l'appareil est remise d'aplomb au lieu de bloquer
+  l'atelier.
+- Les circuits proposés **tiennent dans la pièce sans toucher un mur ni un
+  meuble** : le calcul essaie de les poser tels quels, tournés, ou en biais, et
+  ils peuvent passer autour d'un meuble. Il trouve aussi un passage étroit
+  entre deux meubles dans une très grande pièce.
+- Quand rien ne tient, le calcul sait dire pourquoi : la caisse, la taille de
+  la pièce, ou les meubles.
 
 #### Corrections
 
@@ -177,9 +370,36 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   plein sur la voie du dessous : ces circuits ne sont plus proposés.
 - Les circuits gardés en double, vides ou démesurés dans les données de
   l'appareil sont écartés à la lecture.
+- Un nom de circuit trop long n'est plus jamais coupé au milieu d'un émoji,
+  y compris quand on retouche un circuit reçu.
+
+#### Préparations techniques
+
+- Les deux tests les plus longs (« Finir tout seul » sur vingt-quatre débuts,
+  et les piliers du solveur) ont maintenant leur propre délai : ils
+  n'échouent plus par simple lenteur de la machine.
+- Un test surveille le temps de recherche dans une pièce très encombrée.
 
 ### Connu, pas encore fait
 
+- Dans une pièce très encombrée (une douzaine de meubles), la recherche des
+  circuits peut prendre plusieurs secondes.
+- Le glissé des meubles au doigt n'a pas encore été essayé sur un vrai
+  téléphone.
+- Sur un très petit téléphone (320 × 568), le plan, le message et les boutons
+  du meuble ne tiennent pas ensemble à l'écran : après un ajout on voit le
+  meuble et le message, et « Tourner » demande de faire défiler.
+- Le comptage par photo n'a pas encore été essayé avec de vraies photos : sa
+  justesse n'est pas connue, et son prix n'a pas été relevé sur une vraie
+  facture. Relisez toujours le résultat.
+- Deux onglets ouverts ne partagent pas la caisse : le dernier qui la modifie
+  l'emporte.
+- Une clé gardée sur l'appareil reste lisible par les autres sites publiés à
+  la même adresse : seul un nom de domaine propre à TchouTchou l'isolerait.
+- Le bouton « retour » du navigateur ne revient pas d'une étape du comptage à
+  la précédente.
+- Sur un très petit téléphone (320 sur 568), « Tout effacer » et « Reprendre
+  mon circuit » sont encore sous le bas de l'écran : il faut faire défiler.
 - Avec 480 rails, le plus grand circuit emploie entre la moitié et les trois
   quarts de la caisse (de 241 à 352 rails sur quarante lots essayés), jamais
   les trois quarts (360 rails).
@@ -194,8 +414,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   dans le navigateur de test.
 - Au bout du guide, après « Annuler », la liste des pièces manquantes ne
   revient pas en entier : il en reste le rappel d'une ligne.
-- Sur un téléphone tenu couché, le cadre « Place libre au sol » prend presque
-  tout l'écran avant la première idée.
+- Le genre d'un meuble (canapé, table) ne compte pas pour la mémoire des idées,
+  mais un meuble déplacé puis remis à sa place l'a déjà fait repartir de zéro.
 
 ## 0.1.0 — 26 décembre 2026
 

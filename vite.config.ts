@@ -1,17 +1,54 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+/**
+ * Règles de contenu du site mis en ligne : aucun script venu d'ailleurs ne
+ * s'exécute, et les requêtes de la page (données, images, formulaires, cadres)
+ * ne sortent que vers le service du comptage par photo. C'est `script-src` qui
+ * protège la clé du parent : une CSP n'empêche pas une navigation vers une
+ * autre adresse, et en `<meta>` elle ne porte ni `frame-ancestors` ni `sandbox`.
+ * Pas en développement, où l'outil de rechargement a besoin de scripts écrits
+ * dans la page.
+ */
+const REGLES = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data:",
+  "font-src 'self' data:",
+  "connect-src 'self' blob: data: https://api.anthropic.com",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join('; ')
+
+function reglesDeContenu(): Plugin {
+  return {
+    name: 'regles-de-contenu',
+    apply: 'build',
+    transformIndexHtml: (html) => ({
+      html,
+      tags: [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: REGLES }, injectTo: 'head-prepend' }],
+    }),
+  }
+}
 
 export default defineConfig({
   // Chemins relatifs : le site fonctionne à la racine comme sous /TchouTchou/.
   base: './',
   plugins: [
     react(),
+    reglesDeContenu(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icone.svg'],
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
+      // Le client du comptage par photo est lourd et ne sert qu'aux parents qui ont une clé :
+      // il n'est pas téléchargé d'avance. Aucune règle de cache à l'exécution : rien de ce qui
+      // part chez Anthropic, ni de ce qui en revient, n'est gardé par le service worker.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], globIgnores: ['**/analyse-*.js'] },
       manifest: {
         name: 'TchouTchou',
         short_name: 'TchouTchou',

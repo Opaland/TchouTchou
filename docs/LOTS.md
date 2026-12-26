@@ -80,11 +80,11 @@ d'origine y a simplement ajouté son issue.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 41 | Poser les rails un par un avec de gros boutons | 5 | 🔨 |
-| 42 | Chaque bouton dit combien il reste de pièces | 5 | 🔨 |
-| 43 | « Encore 23 cm pour fermer la boucle » | 5 | 🔨 |
-| 44 | « Finir tout seul » : l'application ferme la boucle | 5 | 🔨 |
-| 45 | Modifier un circuit proposé | 5 | 🔨 |
+| 41 | Poser les rails un par un avec de gros boutons | 5 | ✅ |
+| 42 | Chaque bouton dit combien il reste de pièces | 5 | ✅ |
+| 43 | « Encore 23 cm pour fermer la boucle » | 5 | ✅ |
+| 44 | « Finir tout seul » : l'application ferme la boucle | 5 | ✅ |
+| 45 | Modifier un circuit proposé | 5 | ✅ |
 | 46 | « Boucher le trou » : les rails qui manquent pour fermer | 5, 64 | ⬜ |
 | 47 | Faire glisser les rails avec le doigt | — | ⬜ |
 | 48 | Annuler et refaire autant qu'on veut | — | ⬜ |
@@ -95,10 +95,10 @@ d'origine y a simplement ajouté son issue.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 51 | Dessiner sa chambre à la bonne taille | 6 | 🔨 |
-| 52 | Poser le lit, la table, le canapé en les faisant glisser | 6 | 🔨 |
-| 53 | Le circuit posé dans la pièce, là où il tient | 6 | 🔨 |
-| 54 | « Tourné d'un quart de tour pour tenir » | 6 | 🔨 |
+| 51 | Dessiner sa chambre à la bonne taille | 6 | ✅ |
+| 52 | Poser le lit, la table, le canapé en les faisant glisser | 6 | ✅ |
+| 53 | Le circuit posé dans la pièce, là où il tient | 6 | ✅ |
+| 54 | « Tourné d'un quart de tour pour tenir » | 6 | ✅ |
 | 55 | Le circuit qui passe sous la table ou contourne le lit | — | ⬜ |
 | 56 | Plusieurs pièces : la chambre, le salon | — | ⬜ |
 | 57 | La pièce en 3D, avec ses meubles autour du circuit | — | ⬜ |
@@ -110,8 +110,8 @@ d'origine y a simplement ajouté son issue.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 61 | Compter les rails en prenant une photo | 4 | 🔨 |
-| 62 | Relire et corriger ce que la photo a trouvé | 4 | 🔨 |
+| 61 | Compter les rails en prenant une photo | 4 | ✅ |
+| 62 | Relire et corriger ce que la photo a trouvé | 4 | ✅ |
 | 63 | Les vraies tailles des rails, vérifiées à la règle | 3 | ⬜ |
 | 64 | Le vrai contenu des coffrets Ikea | 22 | ⬜ |
 | 65 | De nouvelles droites : 10,8 cm, 7,2 cm, 5,4 cm | 18, 25 | ⬜ |

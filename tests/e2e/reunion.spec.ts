@@ -1,0 +1,99 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// Ce que la variété des idées, « On l'a monté ! », l'atelier et « Ma pièce » donnent ensemble.
+
+const COFFRET_50 = { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 10, 'droite-courte': 10, rampe: 2, pilier: 2 }
+const G = { piece: 'courbe-grande', sens: 1 }
+const L = { piece: 'droite-longue' }
+/** Un salon de 2 m sur 1,80 m avec une table dans un coin. */
+const SALON = { largeur: 2000, profondeur: 1800, meubles: [{ id: 'm1', genre: 'table', x: 1300, y: 1200, largeur: 700, profondeur: 600 }] }
+
+async function semer(page: Page, state: Record<string, unknown>) {
+  await page.goto('/')
+  await page.evaluate((s) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 })), state)
+  await page.reload()
+}
+
+async function idees(page: Page) {
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+}
+
+const memoire = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.dejaVus as string[])
+
+test('dans une pièce dessinée, une idée déjà montée garde son drapeau et se voit posée entre les meubles', async ({ page }) => {
+  await semer(page, { inventaire: COFFRET_50, piece: SALON })
+  await idees(page)
+  // Le plus grand ouvre le lot, dans la pièce aussi.
+  const rails = (await page.locator('.idee .mesures-idee').allTextContents()).map((t) => Number(/^(\d+)\srails sur 48/.exec(t)![1]))
+  expect(rails[0]).toBe(Math.max(...rails))
+  const carte = page.locator('.idee').nth(1)
+  const forme = (await carte.getAttribute('data-signature'))!
+  await carte.locator('.apercu').click()
+
+  // La fiche réunit tout : le dessin dans la pièce, « On l'a monté ! » et l'entrée de l'atelier.
+  await expect(page.getByRole('heading', { name: 'Dans votre pièce' })).toBeVisible()
+  await expect(page.locator('.pose .plan-piece [data-voie]')).toBeVisible()
+  await expect(page.locator('.pose .plan-piece [data-meuble]')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Modifier ce circuit' })).toBeVisible()
+  await page.getByRole('button', { name: 'On l’a monté !' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+
+  // De retour aux idées : la carte porte son drapeau, passe après celles qui restent à découvrir, et garde son plan de pièce.
+  const montee = page.locator(`.idee[data-signature="${forme}"]`)
+  await expect(montee.locator('.marque-monte')).toHaveText('Déjà monté')
+  await expect(page.locator('.idee').last()).toHaveAttribute('data-signature', forme)
+  await expect(montee.locator('.pose.compact .plan-piece [data-voie]')).toBeVisible()
+  await expect(montee.locator('.mesures-idee')).toContainText(/\d+\s×\s\d+\scm une fois posé/)
+  await expect(montee.getByRole('button', { name: /^Ne plus garder/ })).toHaveAttribute('aria-pressed', 'true')
+
+  // Au lot suivant, ni lui ni les cinq autres ne reviennent, et tout tient encore dans la pièce.
+  const vus = await page.locator('.idee').evaluateAll((l) => l.map((c) => c.getAttribute('data-signature')))
+  await page.locator('.idee').first().evaluate((c) => c.setAttribute('data-ancien-lot', ''))
+  await page.getByRole('button', { name: 'D’autres idées' }).click()
+  await expect(page.locator('.idee[data-ancien-lot]')).toHaveCount(0)
+  await expect(page.locator('.idee')).toHaveCount(6)
+  const suite = await page.locator('.idee').evaluateAll((l) => l.map((c) => c.getAttribute('data-signature')))
+  expect(suite.filter((cle) => vus.includes(cle))).toEqual([])
+  for (const plan of await page.locator('.idee .plan-piece').all()) await expect(plan).toHaveAttribute('data-rotation', /^\d+$/)
+  expect(await memoire(page)).toHaveLength(12)
+})
+
+test('un meuble ajouté fait repartir la mémoire des idées ; le même meuble renommé, non', async ({ page }) => {
+  await semer(page, { inventaire: COFFRET_50, piece: SALON })
+  await idees(page)
+  expect(await memoire(page)).toHaveLength(6)
+  const lot = await page.locator('.idee').evaluateAll((l) => l.map((c) => c.getAttribute('data-signature')))
+  // Ouvrir « Ma pièce » et en ressortir sans rien toucher : le lot reste, rien n'est oublié ni compté deux fois.
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  expect(await page.locator('.idee').evaluateAll((l) => l.map((c) => c.getAttribute('data-signature')))).toEqual(lot)
+  expect(await memoire(page)).toHaveLength(6)
+  // Un meuble de plus : ce qui tenait ne tient peut-être plus, on repart de zéro.
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await page.getByRole('button', { name: 'Ajouter : Autre' }).click()
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  expect(await memoire(page)).toHaveLength(6)
+  await expect(page.locator('.idee .plan-piece [data-meuble]').first()).toBeVisible()
+  expect(await page.locator('.idee').first().locator('.plan-piece [data-meuble]').count()).toBe(2)
+})
+
+test('un circuit inventé dans l’atelier se fête comme les autres, et « Mes circuits » le range parmi les montés', async ({ page }) => {
+  const rond = { circuit: { id: 'rond', nom: 'Rond', elements: Array(8).fill(G) }, ajoute: 1, monte: { dernier: Date.now(), fois: 2 } }
+  const ovale = [G, G, G, G, L, G, G, G, G, L]
+  await semer(page, { inventaire: COFFRET_50, favoris: [rond], atelier: true, brouillon: { elements: ovale, nom: 'Mon ovale' } })
+  await page.getByRole('button', { name: 'Garder ce circuit' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Mon ovale' })).toBeVisible()
+  await page.getByRole('button', { name: 'On l’a monté !' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.getByText('Les 2 circuits sont montés')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Déjà montés (2)' }).locator('.idee')).toHaveCount(2)
+  // L'entrée de l'atelier reste en tête, au-dessus des piles.
+  const inventer = (await page.locator('.entree-atelier').boundingBox())!
+  const pile = (await page.getByRole('heading', { name: 'Déjà montés (2)' }).boundingBox())!
+  expect(inventer.y + inventer.height).toBeLessThanOrEqual(pile.y)
+})

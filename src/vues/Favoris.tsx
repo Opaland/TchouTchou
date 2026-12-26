@@ -7,6 +7,7 @@ import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { cm } from './Idees'
 import { MarqueMonte } from './Monte'
+import { BoutonInventer } from './BoutonInventer'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
@@ -64,10 +65,13 @@ export function Favoris() {
       <h1>Mes circuits</h1>
       {favoris.length + oublies.length === 0 ? (
         <>
-          <p className="avis">{typo('Aucun circuit gardé pour l’instant. Touchez « Garder » sur un circuit qui vous plaît.')}</p>
-          <button type="button" className="bouton principal" onClick={() => aller('idees')}>
-            Voir les idées
-          </button>
+          <p className="avis">{typo('Aucun circuit gardé pour l’instant. Touchez « Garder » sur un circuit qui vous plaît, ou inventez le vôtre.')}</p>
+          <div className="actions">
+            <button type="button" className="bouton principal" onClick={() => aller('idees')}>
+              Voir les idées
+            </button>
+            <BoutonInventer />
+          </div>
         </>
       ) : (
         <>
@@ -75,6 +79,10 @@ export function Favoris() {
             <Icone nom="drapeau" />
             {typo(compteur(favoris))}
           </p>
+          {/* En tête de liste : on n'a pas à défiler tous ses circuits pour en inventer un autre. */}
+          <div className="actions entree-atelier">
+            <BoutonInventer />
+          </div>
           {pile('À monter', piles.aMonter)}
           {pile('Déjà montés', piles.montes)}
         </>

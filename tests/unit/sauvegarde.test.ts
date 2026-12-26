@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes } from '../../src/domaine/calibrage'
 import { COTES_DEFAUT } from '../../src/domaine/pieces'
+import { PALETTE } from '../../src/domaine/atelier'
 import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
 
 describe('calibrage', () => {
@@ -57,12 +58,72 @@ describe('données enregistrées', () => {
     expect(d.cotes.rayon).toBe(190)
     expect(d.favoris).toHaveLength(1)
     expect(d.favoris[0]?.circuit.elements).toEqual([{ piece: 'courbe-grande', sens: 1 }, { piece: 'droite-longue' }])
-    expect(d.espace).toEqual({ largeur: 2000, profondeur: 1500 })
+    expect(d.piece).toEqual({ largeur: 2000, profondeur: 1500, meubles: [] })
+  })
+})
+
+describe('brouillon de l’atelier', () => {
+  it('n’existe pas tant qu’on n’a rien construit', () => {
+    expect(assainir({}).brouillon).toBeNull()
+    expect(assainir({}).atelier).toBe(false)
+    for (const brut of ['x', 3, [], { elements: 'oups' }, null]) expect(assainir({ brouillon: brut }).brouillon).toBeNull()
+  })
+  it('revient tel qu’il a été rangé', () => {
+    const brouillon = { elements: [{ piece: 'droite-longue' }, { piece: 'courbe-grande', sens: -1 }, { piece: 'rampe', sens: 1 }], nom: 'Le circuit de Nora' }
+    const d = assainir({ brouillon, atelier: true })
+    expect(d.brouillon).toEqual(brouillon)
+    expect(d.atelier).toBe(true)
+  })
+  it('écarte une pièce inconnue, un décor ou un sens absurde', () => {
+    const d = assainir({
+      brouillon: {
+        elements: [
+          { piece: 'droite-longue', sens: 7 },
+          { piece: 'fusee', sens: 1 },
+          { piece: 'tunnel' },
+          { piece: 'pilier' },
+          { piece: 'courbe-grande', sens: 3 },
+          { piece: 'courbe-petite' },
+          { piece: 'rampe', sens: '1' },
+          'n’importe quoi',
+          null,
+          { piece: 'courbe-petite', sens: -1 },
+        ],
+        nom: 12,
+      },
+      atelier: 'oui',
+    })
+    expect(d.brouillon).toEqual({ elements: [{ piece: 'droite-longue' }, { piece: 'courbe-petite', sens: -1 }], nom: '' })
+    expect(d.atelier).toBe(false)
+  })
+  it('borne le nombre de pièces et la longueur du nom', () => {
+    const d = assainir({ brouillon: { elements: Array(1000).fill({ piece: 'droite-courte' }), nom: 'x'.repeat(500) } })
+    expect(d.brouillon?.elements).toHaveLength(400)
+    expect(d.brouillon?.nom).toHaveLength(40)
+  })
+  it('rend des pièces à soi : rien n’est partagé avec la palette', () => {
+    const d = assainir({ brouillon: { elements: [{ piece: 'courbe-grande', sens: 1 }, { piece: 'droite-longue' }], nom: '' } })
+    for (const e of d.brouillon!.elements) expect(PALETTE.some((p) => p.element === e)).toBe(false)
+  })
+  it('ne coupe jamais un émoji en deux dans le nom', () => {
+    const d = assainir({ brouillon: { elements: [], nom: `${'a'.repeat(39)}🚂🚂` } })
+    expect(d.brouillon!.nom).toBe('a'.repeat(39) + '🚂')
+    expect(/\p{Surrogate}/u.test(d.brouillon!.nom)).toBe(false)
+  })
+  it('garde le circuit mis de côté, et le circuit d’origine d’une retouche', () => {
+    const d = assainir({
+      brouillon: { elements: [{ piece: 'droite-longue' }], nom: 'Rond', origine: 'GGGGGGGG' },
+      brouillonAvant: { elements: [{ piece: 'droite-courte' }, { piece: 'fusee' }], nom: 'Avant' },
+    })
+    expect(d.brouillon).toEqual({ elements: [{ piece: 'droite-longue' }], nom: 'Rond', origine: 'GGGGGGGG' })
+    expect(d.brouillonAvant).toEqual({ elements: [{ piece: 'droite-courte' }], nom: 'Avant' })
+    expect(assainir({ brouillon: { elements: [], nom: '', origine: 'GG<script>' } }).brouillon).toEqual({ elements: [], nom: '' })
+    expect(assainir({}).brouillonAvant).toBeNull()
   })
 })
 
 import { consigne } from '../../src/domaine/montage'
-import { depuisFragment, encoder, versFragment } from '../../src/domaine/partage'
+import { couperNom, depuisFragment, encoder, versFragment } from '../../src/domaine/partage'
 import { catalogue, indexer } from '../../src/domaine/pieces'
 import type { Circuit } from '../../src/domaine/circuit'
 
@@ -120,5 +181,13 @@ describe('noms hostiles', () => {
     const d = assainir({ favoris: [f('a', 8), f('a', 8), f('b', 0), f('c', 5000)] })
     expect(d.favoris.map((x) => x.circuit.id)).toEqual(['a'])
     expect(() => encodeURIComponent(d.favoris[0]!.circuit.nom)).not.toThrow()
+  })
+})
+
+describe('nom coupé à la saisie', () => {
+  it('garde les espaces en cours de frappe, et les caractères entiers', () => {
+    expect(couperNom('Le tour ', 40)).toBe('Le tour ')
+    expect(couperNom(`${'a'.repeat(39)}🚂 du dimanche`, 40)).toBe('a'.repeat(39) + '🚂')
+    expect(couperNom('ab\ud83d', 40)).toBe('ab')
   })
 })

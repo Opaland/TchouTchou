@@ -18,7 +18,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-padding-bottom: 8rem; scroll-padding-top: 1rem; }
+html { scroll-padding-bottom: 11rem; scroll-padding-top: 1rem; }
 body { margin: 0; }
 h1, h2, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
@@ -55,11 +55,11 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 
 .pieces { display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
 .piece {
-  display: grid; grid-template-columns: 3.6rem 1fr auto; align-items: center; gap: 0.6rem;
+  display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem;
   padding: 0.35rem 0.5rem; background: var(--blanc); border-radius: 0.9rem; border: 2px solid #d5e4da;
 }
 .piece.vide { background: transparent; border-style: dashed; }
-.piece .nom { font-weight: 600; line-height: 1.15; }
+.piece .nom { font-weight: 600; line-height: 1.15; min-width: 0; overflow-wrap: break-word; }
 .piece small { display: block; font-weight: 400; color: var(--sourd); }
 .picto { width: 3.6rem; height: 2.7rem; background: var(--feutre); border-radius: 0.5rem; }
 .compteur { display: flex; align-items: center; gap: 0.5rem; }
@@ -151,8 +151,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .wagon {
   flex-direction: column; justify-content: center; gap: 0;
-  /* Le bas du wagon est réservé aux roues : le nom de l'onglet ne passe jamais dessous. */
-  position: relative; flex: 1 1 0; max-width: 9.5rem; min-height: 3.6rem; padding: 0.2rem 0.3rem 1rem;
+  /* Le bas garde la place des roues, qui montent de 0,85rem dans le wagon : un nom sur deux lignes ne passe plus dessous. */
+  position: relative; flex: 1 1 0; max-width: 9.5rem; min-height: 3.1rem; padding: 0.2rem 0.3rem 0.95rem;
   border: 0; border-radius: 0.7rem 0.7rem 0.3rem 0.3rem;
   background: color-mix(in srgb, var(--teinte) 22%, white); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--teinte) 70%, black); color: var(--encre);
   font-weight: 700; font-size: 0.95rem; line-height: 1.05;
@@ -163,8 +163,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .wagon::before { left: 16%; }
 .wagon::after { right: 16%; }
-.wagon[aria-current='page'] { background: var(--teinte); color: var(--blanc); transform: translateY(-0.3rem); padding-bottom: 1.3rem; margin-bottom: -0.3rem; }
-.wagon[aria-current='page']::before, .wagon[aria-current='page']::after { bottom: -0.2rem; }
+/* Le wagon allumé se hausse par le toit : ses roues restent sur le rail et son nom monte avec lui. */
+.wagon[aria-current='page'] { background: var(--teinte); color: var(--blanc); margin-top: -0.3rem; padding-bottom: 1.25rem; }
 .wagon:nth-child(3)[aria-current='page'] { color: var(--encre); }
 
 @media (min-width: 60rem) {
@@ -172,7 +172,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   .page { max-width: 62rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .wagon { transition: transform 0.15s ease-out; }
+  .wagon { transition: margin-top 0.15s ease-out, padding-bottom 0.15s ease-out; }
 }
 
 .etape { display: flex; gap: 0.9rem; align-items: center; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1.2rem; padding: 0.7rem 0.9rem; }
@@ -262,9 +262,282 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   .train, .actions, .modes, .retour, .partage, .scene { display: none !important; }
   main { padding: 0; }
   .tapis { height: 14cm; break-inside: avoid; }
+  .pose .plan-piece { max-height: 7cm !important; }
   .tapis, .picto, .pastille { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
 .lien-abime { margin: 1rem; }
 
 h1, h2, h3 { overflow-wrap: anywhere; }
+/* Comptage par photo. */
+.cache { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); }
+label.bouton { cursor: pointer; position: relative; }
+label.bouton:focus-within { outline: 3px solid var(--bleu); outline-offset: 3px; box-shadow: 0 0 0 7px var(--blanc); }
+label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
+.conseils { display: grid; gap: 0.3rem; font-size: 1.1rem; max-width: 34rem; }
+.conseils li { display: flex; gap: 0.5rem; }
+.conseils li::before { content: ''; flex: none; width: 0.7rem; height: 0.7rem; margin-top: 0.5rem; border-radius: 50%; background: var(--jaune); border: 2px solid var(--bois-fonce); }
+.photos { min-width: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); max-width: 26rem; }
+.photos:focus { outline: none; }
+.photos li { display: grid; gap: 0.25rem; }
+.photos .cadre { position: relative; display: block; aspect-ratio: 1; border-radius: 0.9rem; overflow: hidden; border: 2px solid #d5e4da; background: var(--feutre); }
+.photos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.photos .numero {
+  position: absolute; left: 0.25rem; bottom: 0.25rem; min-width: 1.5rem; padding: 0 0.3rem; border-radius: 0.75rem;
+  background: var(--blanc); color: var(--encre); font-weight: 800; text-align: center; font-size: 0.9rem;
+}
+.photos .cassee { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.2rem; padding: 0.3rem; text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--blanc); }
+.photos .cassee svg { font-size: 1.8rem; }
+.photos .illisible .cadre { border-color: var(--rouge); }
+/* Le bouton de retrait est sous la photo : il ne cache plus rien de l'image. */
+.photos button {
+  min-height: 2.75rem; border-radius: 0.6rem; border: 2px solid #6f8a7c; background: var(--blanc); color: var(--encre);
+  font-weight: 700; font-size: 0.9rem; text-decoration: underline;
+}
+.photos.petites { grid-template-columns: repeat(auto-fill, 3.5rem); gap: 0.4rem; }
+.photos.petites .cadre { border-radius: 0.5rem; }
+.remarques { display: grid; gap: 0.3rem; overflow-wrap: anywhere; }
+.confiance.moyenne { color: #8a5a00; font-weight: 700; }
+.confiance.faible { color: #a3271e; font-weight: 700; }
+.voie {
+  max-width: 36rem; overflow: hidden; padding: 0.4rem 0.5rem 0; border-radius: 0.9rem; background: var(--feutre);
+  border-bottom: 0.7rem solid var(--bois-fonce); box-shadow: inset 0 -0.35rem 0 var(--bois, #e6c88f);
+}
+.voie .defile { display: block; height: auto; line-height: 1; color: var(--blanc); }
+.chrono { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  .voie .defile { animation: passage 2.4s ease-in-out infinite alternate both; }
+}
+.cle { display: grid; gap: 0.9rem; }
+.cle .champ { display: grid; gap: 0.4rem; }
+.cle .champ > label:first-child { font-weight: 700; }
+.cle .case { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; }
+.cle .case input { width: 1.5rem; min-height: 0; height: 1.5rem; flex: none; padding: 0; }
+.cle .reponse { margin: 0; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.cle .reponse:empty { display: none; }
+.etapes { display: grid; gap: 0.3rem; max-width: 34rem; padding-left: 1.4rem; list-style: decimal; }
+.donnees { max-width: 34rem; }
+.question { display: grid; gap: 0.5rem; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
+.question p { margin: 0; }
+.avis.annulation { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
+.actions.secondaires { gap: 0.25rem 1rem; }
+details.avis summary, details.autres summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 700; cursor: pointer; text-decoration: underline; }
+details.autres > .pieces { margin-top: 0.4rem; }
+.cle input { width: min(100%, 24rem); min-height: 2.75rem; padding: 0 0.5rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); }
+.cle input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
+/* À la relecture, le nom porte aussi la confiance : des colonnes plus larges que dans « Mes rails ». */
+.pieces.relues { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+/* L'action voulue reste collée au-dessus du menu, quelle que soit la longueur de l'écran. */
+.actions.collante {
+  position: sticky; bottom: var(--menu, 5.4rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem;
+  background: var(--page); border-top: 2px solid #d5e4da;
+}
+.question .code { display: grid; gap: 0.3rem; }
+.question .code label { font-weight: 600; }
+.question .code .mot { font-size: 1.15rem; white-space: nowrap; }
+.question .code input { width: 6rem; min-height: 2.75rem; padding: 0 0.5rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font-weight: 800; font-size: 1.15rem; }
+.question .code input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
+.question .refus { font-weight: 700; color: #a3271e; }
+/* Écrans étroits : des compteurs plus serrés laissent sa place au nom de la pièce. */
+@media (max-width: 25.5rem) {
+  .piece { gap: 0.45rem; }
+  .compteur { gap: 0.3rem; }
+  .compteur button { width: 2.45rem; height: 2.45rem; }
+  .compteur input { width: 3rem; }
+}
+/* Très étroits, ou texte très agrandi : le compteur passe sous le nom. */
+@media (max-width: 21.5rem) {
+  .piece { grid-template-columns: 3.6rem minmax(0, 1fr); }
+  .piece .compteur { grid-column: 1 / -1; justify-self: end; }
+}
+
+/* L'atelier : le plan en direct, puis la palette de pièces sous le pouce. */
+.atelier { gap: 0.6rem; padding-top: 0.6rem; }
+.atelier .entete { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.atelier h1 { font-size: 1.6rem; }
+.atelier h1:focus { outline: none; }
+/* Deux lignes réservées et un bord toujours là : la palette ne saute pas sous le doigt quand le message change.
+   La taille du texte est choisie pour que chaque phrase tienne sur sa ligne, à chaque largeur de téléphone. */
+.atelier .etat {
+  max-width: none; padding: 0.5rem 0.75rem; font-size: 1.05rem; line-height: 1.25;
+  min-height: calc(2.5em + 1rem + 4px); border: 2px solid transparent;
+}
+.atelier .etat.alerte { border-color: var(--rouge); }
+.atelier .etat.bravo { background: var(--jaune); }
+.atelier .etat .suite { display: block; }
+.atelier .etat .compte { color: var(--sourd); }
+.atelier .etat.bravo .compte { color: var(--encre); }
+.atelier .etat .defile { display: block; height: 2.6rem; font-size: 2rem; }
+/* La baguette ne dépasse pas de sa ligne : « Je cherche… » ne grossit pas le bandeau. */
+.atelier .etat .baguette { position: relative; display: inline-block; width: 1.5em; height: 0; vertical-align: baseline; }
+.atelier .etat .baguette .icone { position: absolute; left: 0; bottom: -0.2em; width: 1.1em; height: 1.1em; }
+@media (prefers-reduced-motion: no-preference) {
+  .atelier .etat .baguette .icone { animation: baguette 0.9s ease-in-out infinite; transform-origin: 20% 80%; }
+  @keyframes baguette { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(18deg); } }
+}
+/* Le plan prend la hauteur que les pièces et les outils lui laissent : tout tient à l'écran, sans défiler. */
+.atelier .tapis { height: clamp(7rem, calc(100dvh - 32.4rem), 26rem); }
+.atelier .consigne { max-width: none; font-weight: 700; }
+/* Quatre colonnes, moins si le texte est agrandi : une colonne ne descend jamais sous la largeur de son mot. */
+.palette {
+  --colonnes: 4; --ecart: 0.75rem; display: grid; gap: var(--ecart);
+  grid-template-columns: repeat(auto-fit, minmax(max(3.3rem, (100% - (var(--colonnes) - 1) * var(--ecart)) / var(--colonnes) - 0.5px), 1fr));
+}
+.geste {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 0.1rem;
+  min-height: 5.2rem; padding: 0.35rem 0.2rem 0.3rem; border-radius: 0.9rem;
+  border: 2px solid var(--vert); background: var(--blanc); color: var(--encre); box-shadow: 0 3px 0 var(--vert);
+}
+.geste:not([aria-disabled='true']):active { transform: translateY(2px); box-shadow: 0 1px 0 var(--vert); }
+.geste .picto { width: 100%; max-width: 4.4rem; height: 2.9rem; }
+.geste .quoi { font-weight: 700; font-size: 0.85rem; line-height: 1.1; min-height: 2.2em; text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
+.geste .reste {
+  position: absolute; top: -0.45rem; right: -0.3rem; min-width: 1.7rem; height: 1.7rem; padding: 0 0.3rem;
+  display: grid; place-items: center; border-radius: 1rem; background: var(--vert); color: var(--blanc);
+  font-weight: 800; font-size: 0.95rem; border: 2px solid var(--page);
+}
+/* Éteint : bord en pointillé, fond de page, dessin grisé mais encore lisible ; le nom de la pièce reste. */
+.geste[aria-disabled='true'] { cursor: not-allowed; border-style: dashed; border-color: #6f8a7c; box-shadow: none; background: transparent; color: var(--sourd); }
+.geste[aria-disabled='true'] .picto { filter: grayscale(1); opacity: 0.7; }
+.geste[aria-disabled='true'] .reste { background: var(--sourd); }
+.bouton[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+.bouton[aria-disabled='true']:active { transform: none; }
+.garder { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
+.garder label { display: grid; gap: 0.1rem; font-weight: 700; flex: 1 1 12rem; }
+.garder input { min-height: 3rem; width: 100%; padding: 0 0.7rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); }
+/* Deux outils côte à côte, l'un sous l'autre quand le texte agrandi n'y tient plus. */
+.atelier .outils { margin-top: 0; gap: 0.75rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4rem), 1fr)); align-items: stretch; }
+.atelier .outils .bouton { min-height: 3.75rem; padding: 0.3rem 0.6rem; line-height: 1.15; font-size: 0.95rem; }
+/* « Tout effacer » à l'écart de « Retirer », et le rattrapage sur la même ligne : visible sans défiler. */
+.atelier .outils .rangee { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4rem), 1fr)); align-items: center; gap: 0.75rem; }
+.atelier .outils .rangee .bouton { min-width: 0; justify-self: start; }
+.atelier .outils .rangee .reprise { justify-self: end; }
+/* Les boutons viennent de changer de place : un second appui trop rapide ne déclenche rien. */
+.atelier.gele .palette, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
+.fiche .demande { display: grid; gap: 0.5rem; }
+.entree-atelier { margin-top: 0; }
+@media (min-width: 60rem) {
+  .atelier h1 { font-size: 2rem; }
+  .atelier .tapis { height: min(46dvh, 30rem); }
+  .atelier .etat { min-height: calc(1.25em + 1rem + 4px); }
+  .atelier .etat .suite { display: inline; }
+  .palette { --colonnes: 8; }
+  .atelier .outils { display: flex; }
+  .atelier .outils .rangee { display: flex; }
+}
+/* Téléphone étroit : le message et les mots sous les pièces rapetissent juste assez pour garder leurs lignes. */
+@media (max-width: 23.5rem) {
+  .atelier .etat { font-size: 0.95rem; padding-inline: 0.6rem; }
+  .geste .quoi { font-size: 0.78rem; }
+}
+@media (max-width: 21.5rem) {
+  .atelier { padding-inline: 0.6rem; }
+  .atelier .etat { font-size: 0.85rem; }
+  .palette { --ecart: 0.45rem; }
+  .geste { padding-inline: 0.1rem; }
+}
+/* Téléphone court (petit écran, barres du navigateur) : tout se resserre pour que les outils restent à l'écran. */
+@media (max-height: 50rem) and (max-width: 35.99rem) {
+  .atelier { gap: 0.5rem; padding-bottom: 0.6rem; }
+  .atelier .etat { padding-block: 0.35rem; min-height: calc(2.5em + 0.7rem + 4px); }
+  .atelier .etat .defile { height: 1.9rem; font-size: 1.5rem; }
+  .atelier .tapis { height: clamp(7rem, calc(100dvh - 27.8rem), 31dvh); }
+  .palette { row-gap: 0.7rem; }
+  .geste { min-height: 0; padding-block: 0.25rem 0.2rem; }
+  .geste .picto { height: 2.3rem; }
+  .atelier .outils { gap: 0.7rem; }
+  .atelier .outils .bouton { min-height: 3.35rem; }
+}
+/* Fenêtre basse (zoom à 200 %, téléphone couché) : le plan à gauche, le message et les pièces à droite, tous visibles ensemble. */
+@media (max-height: 32rem) and (min-width: 36rem) {
+  .atelier { max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 0.75rem; align-items: start; }
+  .atelier > * { grid-column: 2; }
+  .atelier .tapis { grid-column: 1; grid-row: 1 / span 5; position: sticky; top: 0.5rem; height: calc(100dvh - 1rem); }
+  .atelier .etat { position: sticky; top: 0.25rem; z-index: 2; font-size: 0.9rem; }
+  .atelier .etat .defile { height: 1.9rem; font-size: 1.5rem; }
+  .palette { --colonnes: 4; --ecart: 0.5rem; row-gap: 0.75rem; }
+  .geste .quoi { font-size: 0.78rem; }
+  /* Le bandeau collé ne recouvre ni le bouton qui reçoit le focus ni le champ où l'on tape : la page s'arrête dessous. */
+  html:has(.atelier) { scroll-padding-top: calc(var(--bandeau, 6rem) + 0.75rem); scroll-padding-bottom: 0.5rem; }
+}
+@media print {
+  /* Depuis l'atelier, on n'imprime que le plan : ni palette, ni champ, ni bouton. */
+  .atelier .palette, .atelier .garder, .atelier .consigne, .atelier .note { display: none; }
+  .atelier .tapis { height: 14cm; position: static; }
+  .atelier .etat .defile { display: none; }
+}
+/* Dans l'atelier, le menu est rangé : pas de place à lui garder sous la page, qui tient ainsi sans défiler. */
+main:has(.atelier) { padding-bottom: 0; }
+
+/* Ma pièce : le plan à l'échelle et ses meubles. */
+.bloc-piece { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; border: 2px solid #d5e4da; border-radius: 0.9rem; padding: 0.6rem 0.8rem; }
+.bloc-piece .vignette { width: 4.5rem; height: 4.5rem; flex: none; }
+.bloc-piece p { flex: 1 1 9rem; }
+.plan-piece { display: block; width: 100%; height: 100%; }
+.cadre-piece { background: #dcebe2; border-radius: 1.2rem; padding: 0.6rem; }
+.cadre-piece .plan-piece { height: auto; }
+/* L'anneau de focus d'un meuble collé au mur dépasse du plan : il n'est pas rogné. */
+.plan-piece.editable { overflow: visible; }
+.plan-piece.editable .meuble { cursor: grab; outline: none; }
+.plan-piece.editable .meuble, .plan-piece.editable .meuble * { touch-action: none; }
+.plan-piece.editable .meuble:active { cursor: grabbing; }
+.plan-piece.editable .meuble .anneau { display: none; }
+.plan-piece.editable .meuble:focus-visible .anneau { display: inline; }
+.etabli, .a-cote { display: grid; gap: 1rem; align-content: start; }
+/* Écran large : le message et les boutons du meuble choisi à côté du plan, jamais sous la barre du bas. */
+@media (min-width: 36rem) {
+  .etabli { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; }
+}
+/* Téléphone, barre du bas collée : le plan laisse la place du message et des boutons du meuble au-dessus d'elle. */
+@media (max-width: 35.99rem) and (min-height: 601px) {
+  .ma-piece { --plan-max: min(55dvh, 30rem, max(12rem, calc(100dvh - var(--menu, 5.4rem) - 18.5rem))); }
+}
+.ajout-meuble, .meubles { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+/* Les boutons qu'un enfant touche : 60 px de haut, 12 px d'écart. */
+.ajout-meuble .bouton, .meuble-choisi .bouton, .suivi .bouton, .meubles .bouton, .barre-bas .bouton, .bloc-piece .bouton { min-height: 3.4rem; }
+.meuble-choisi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; background: #fdf1cf; border: 2px solid var(--jaune); border-radius: 0.9rem; padding: 0.6rem 0.8rem; }
+.meuble-choisi p { flex: 1 1 100%; display: flex; align-items: center; gap: 0.4rem; }
+.suivi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.suivi p:empty { display: none; }
+.suivi p { font-weight: 600; }
+.meubles .bouton[aria-pressed='true'] { background: var(--jaune); border-color: var(--encre); color: var(--encre); }
+.espace.reglage-meuble { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1.25rem; align-items: start; }
+.reglage-meuble input { width: 100%; max-width: 7rem; }
+.espace.taille-piece { display: grid; grid-template-columns: max-content max-content 1fr; gap: 0.75rem 0.5rem; align-items: center; }
+.espace.taille-piece .mesure { display: contents; }
+.taille-piece label { font-weight: 600; }
+.taille-piece .note { grid-column: 1 / -1; }
+.taille-piece input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
+/* « Voir les circuits » reste à portée de main, au-dessus du menu, aussi longue que soit la page. */
+.barre-bas { position: sticky; bottom: var(--menu, 5.6rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: color-mix(in srgb, var(--page) 92%, transparent); }
+/* Écran bas (portable zoomé à 200 %, petit téléphone) : collée, la barre cacherait les champs et les boutons du meuble ; elle reprend sa place en fin de page. */
+@media (max-height: 600px) {
+  .barre-bas { position: static; }
+}
+.actions.a-part { margin-top: 1.5rem; }
+/* La recherche en cours : un train qui va et vient. */
+.attente { display: grid; gap: 0.3rem; overflow: hidden; }
+.va-et-vient { display: block; color: var(--rouge); font-size: 1.8rem; height: 2.7rem; width: 2.7rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .va-et-vient { animation: va-et-vient 1.6s ease-in-out infinite alternate; }
+  @keyframes va-et-vient { from { transform: translateX(0); } to { transform: translateX(min(60vw, 20rem)); } }
+}
+.rien { display: grid; gap: 0.2rem; }
+.reglage-meuble legend { display: flex; align-items: center; gap: 0.4rem; }
+.espace .mesure { display: flex; align-items: center; gap: 0.4rem; }
+.champ-cm { display: grid; gap: 0.1rem; }
+.champ-cm label { font-weight: 600; }
+.champ-cm input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
+.champ-cm small { color: #a3271e; }
+.pose { display: grid; gap: 0.5rem; }
+.pose.compact { grid-template-columns: 4.5rem 1fr; align-items: center; gap: 0.6rem; margin-top: 0.4rem; }
+.pose.compact .plan-piece { height: 4.5rem; }
+.pose .tourne { font-weight: 600; color: var(--encre); line-height: 1.2; }
+.avis .actions { margin-top: 0.6rem; }
+@media print {
+  /* Le titre, la phrase et le plan de la pièce restent sur la même page. */
+  .pose { break-inside: avoid; }
+
+  .pose .cadre-piece { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .barre-bas { display: none; }
+}

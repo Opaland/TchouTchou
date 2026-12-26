@@ -2,6 +2,7 @@ import { creerAlea } from './alea'
 import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
 import { C, contexte, D, d, DESCEND, engendrer, G, g, L, MONTE } from './formes'
 import { lettre, MAX_PIECES } from './partage'
+import { placer, type Piece } from './piece'
 import { totalVoie, type Inventaire } from './pieces'
 import { MEMOIRE_MAX, RECENTES_MAX } from './sauvegarde'
 import { restantes, valider, TOLERANCE_DEFAUT, type Espace, type Tolerance } from './validation'
@@ -15,6 +16,8 @@ export interface OptionsSolveur {
   largeur: number
   tol?: Tolerance
   espace?: Espace
+  /** Le plan de la pièce : seuls les circuits qui y tiennent, meubles évités, sont proposés. */
+  piece?: Piece
   /** Signatures des circuits déjà montrés : ni eux ni leurs presque jumeaux ne reviennent. */
   dejaVus?: string[]
   /** Familles des derniers lots : plus elles ont été montrées, plus elles attendent leur tour. */
@@ -291,6 +294,7 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
   }
   const tient = (f: Forme) => {
     const [petit, grand] = cotes(f)
+    // La pièce dessinée ne borne pas ce cadre : un circuit peut y tenir en biais. C'est `placer` qui tranche.
     if (!opt.espace) return grand <= COTE_MAX
     return petit <= Math.min(opt.espace.largeur, opt.espace.profondeur) && grand <= Math.max(opt.espace.largeur, opt.espace.profondeur)
   }
@@ -331,7 +335,9 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
   const recentes = new Map((opt.recentes ?? []).map((famille, i) => [famille, i + 1]))
   const recente = (f: Fiche) => recentes.get(f.famille) ?? 0
   const lot: Fiche[] = []
-  const valide = (f: Fiche) => (f.valide ??= valider(f.circuit, cat, inv, options).ok)
+  // Le placement dans la pièce coûte plus cher que le reste : on ne le tente que sur un circuit déjà valide,
+  // et seulement au moment de le retenir.
+  const valide = (f: Fiche) => (f.valide ??= valider(f.circuit, cat, inv, options).ok && (!opt.piece || placer(f.circuit, cat, opt.piece, opt.largeur) !== null))
 
   interface Choix {
     /** Les familles passent à tour de rôle ; sinon seul le score compte. */
@@ -447,6 +453,20 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
       ...(f.dejaVue ? { dejaVue: true } : {}),
     }
   })
+}
+
+/** Pourquoi `proposer` n'a rien rendu. */
+export type Cause = 'caisse' | 'taille' | 'meubles'
+
+/**
+ * Quand rien ne tient, dit ce qu'il faut changer : la caisse (aucun circuit ne
+ * se ferme, même sans limite), la taille de la pièce, ou les meubles.
+ */
+export function diagnostiquer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Cause {
+  const essai = { ...opt, nombre: 1 }
+  if (proposer(inv, cat, { ...essai, piece: undefined, espace: undefined }).length === 0) return 'caisse'
+  if (!opt.piece || opt.piece.meubles.length === 0) return 'taille'
+  return proposer(inv, cat, { ...essai, piece: { ...opt.piece, meubles: [] } }).length > 0 ? 'meubles' : 'taille'
 }
 
 export { compter }

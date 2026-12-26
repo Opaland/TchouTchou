@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { Catalogue } from '../domaine/circuit'
 import { formesMontees, parForme } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
-import { proposer, signature, type OptionsSolveur, type Proposition } from '../domaine/solveur'
-import { orienter, type Espace } from '../domaine/validation'
+import { diagnostiquer, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
+import type { Piece } from '../domaine/piece'
+import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
+import { BoutonInventer } from './BoutonInventer'
+import { Icone } from './Icone'
+import { MaPiece } from './MaPiece'
 import { BOITE_PLEINE, MarqueMonte } from './Monte'
 import { Plan2D } from './Plan2D'
+import { DansLaPiece, PlanPiece, resumePiece, taille, usePose } from './PlanPiece'
 import { typo } from './typo'
 
 export const DIFFICULTES = { 1: 'Facile', 2: 'Moyen', 3: 'Pour les grands' } as const
@@ -15,48 +21,58 @@ export function cm(mm: number): string {
   return `${Math.round(mm / 10)}\u00a0cm`
 }
 
-const CM_MIN = 30
-const CM_MAX = 2000
+const CAUSES: Record<Cause, string> = {
+  caisse: 'Je n’ai pas trouvé de circuit avec ces pièces. Avec 8 grandes courbes, ou 16 petites, il y en a toujours un.',
+  taille: 'Aucun circuit ne tient dans cette pièce, même vide : elle est trop petite. Agrandissez-la, ou effacez-la pour ne plus limiter les circuits.',
+  meubles: 'Aucun circuit ne passe entre les meubles. Retirez ou déplacez un meuble.',
+}
 
-/**
- * Place libre au sol. On garde le texte tel qu'il est tapé : un chiffre isolé
- * (« 2 » avant « 200 ») n'est pas encore une mesure, il ne doit pas être effacé.
- */
-function EspaceLibre({ espace, definir }: { espace: Espace | null; definir: (e: Espace | null) => void }) {
-  const [texte, setTexte] = useState({
-    largeur: espace ? String(Math.round(espace.largeur / 10)) : '',
-    profondeur: espace ? String(Math.round(espace.profondeur / 10)) : '',
-  })
-  const lire = (t: string) => {
-    const v = Number(t.replace(',', '.'))
-    return t.trim() !== '' && Number.isFinite(v) && v >= CM_MIN && v <= CM_MAX ? v * 10 : null
-  }
-  const changer = (cle: 'largeur' | 'profondeur', valeur: string) => {
-    const suite = { ...texte, [cle]: valeur }
-    setTexte(suite)
-    const largeur = lire(suite.largeur)
-    const profondeur = lire(suite.profondeur)
-    // Tant que les deux mesures ne sont pas bonnes, aucune limite : c'est ce que dit la note.
-    definir(largeur !== null && profondeur !== null ? { largeur, profondeur } : null)
-  }
-  const vide = texte.largeur.trim() === '' && texte.profondeur.trim() === ''
-  const incomplet = !vide && (lire(texte.largeur) === null || lire(texte.profondeur) === null)
+/** La carte d'une idée. Dans une pièce dessinée, elle donne la place que prend le circuit une fois posé. */
+interface CarteIdee {
+  p: Proposition
+  /** Le circuit gardé de même forme, s'il y en a un : il dit si l'idée est gardée, et si elle a été montée. */
+  garde: Favori | undefined
+  cat: Catalogue
+  piece: Piece | null
+  largeur: number
+  /** Nombre de rails de la caisse. */
+  rails: number
+  /** Vrai quand « Garder » vient d'être refusé sur cette carte : la boîte est pleine. */
+  plein: boolean
+}
+
+function Idee({ p, garde, cat, piece, largeur, rails, plein }: CarteIdee) {
+  const { basculerFavori, ouvrir } = useMagasin()
+  const { place } = usePose(p.circuit, cat, piece, largeur)
+  const aime = Boolean(garde)
+  const monte = garde?.monte
+  const piliers = p.pieces - p.rails
   return (
-    <fieldset className="espace">
-      <legend>Place libre au sol</legend>
-      {(['largeur', 'profondeur'] as const).map((cle) => (
-        <label key={cle}>
-          {cle === 'largeur' ? 'Largeur' : 'Longueur'}
-          <input type="text" inputMode="decimal" placeholder="sans limite" value={texte[cle]} onChange={(e) => changer(cle, e.target.value)} />
-          <span>cm</span>
-        </label>
-      ))}
-      {incomplet && (
-        <p className="note" role="status">
-          {typo(`Indiquez les deux mesures, entre ${CM_MIN} cm et ${CM_MAX / 100} m. En attendant, les circuits ne sont pas limités.`)}
+    <li className="idee" data-signature={p.circuit.id} data-famille={p.famille}>
+      <button type="button" className="apercu" onClick={() => ouvrir(p.circuit)} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
+        <Plan2D circuit={p.circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${p.etiquette}`} vignette />
+      </button>
+      <div className="resume">
+        <h2>{typo(p.etiquette)}</h2>
+        <p className="mesures-idee">
+          {typo(`${p.rails} rails sur ${rails}${piliers > 0 ? ` et ${piliers} pilier${piliers > 1 ? 's' : ''}` : ''}`)},{' '}
+          {place ? `${taille(place.largeur, place.profondeur)} une fois posé` : `${cm(p.emprise.largeur)} sur ${cm(p.emprise.profondeur)}`}
         </p>
-      )}
-    </fieldset>
+        <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
+        {monte ? <MarqueMonte monte={monte} court /> : p.dejaVue ? <span className="marque">Déjà vu</span> : null}
+        {piece && <DansLaPiece compact circuit={p.circuit} cat={cat} piece={piece} largeur={largeur} />}
+      </div>
+      <button
+        type="button"
+        className="coeur"
+        aria-pressed={aime}
+        aria-label={`${aime ? 'Ne plus garder' : 'Garder'} le circuit ${p.etiquette}`}
+        onClick={() => basculerFavori(p.circuit)}
+      >
+        {aime ? 'Ne plus garder' : 'Garder'}
+      </button>
+      <AvisPlein dit={plein} />
+    </li>
   )
 }
 
@@ -82,7 +98,7 @@ function demander(demande: Omit<Demande, 'numero'>, finir: (p: Proposition[]) =>
     ouvrier.onmessage = (e: MessageEvent<Reponse>) => {
       if (e.data.numero !== numero) return
       enAttente = 0
-      finir(e.data.resultat)
+      finir(e.data.resultat as Proposition[])
     }
     ouvrier.onerror = () => {
       ouvrier?.terminate()
@@ -120,7 +136,24 @@ function AvisPlein({ dit }: { dit: boolean }) {
 }
 
 export function Idees() {
-  const { inventaire, cotes, espace, propositions, graine, definirPropositions, definirEspace, ouvrir, aller, favoris, basculerFavori, marquage } = useMagasin()
+  const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, marquage } = useMagasin()
+  const [edition, setEdition] = useState(false)
+  const titre = useRef<HTMLHeadingElement>(null)
+  const fermer = () => {
+    setEdition(false)
+    // On retrouve les idées par le haut, titre à l'écran, et le clavier y reprend.
+    requestAnimationFrame(() => {
+      window.scrollTo(0, 0)
+      titre.current?.focus({ preventScroll: true })
+    })
+  }
+  /** Ouvre « Ma pièce ». La recherche en cours vaut pour la pièce d'avant : on l'arrête, elle repartira au retour. */
+  const editer = () => {
+    abandonner()
+    setEdition(true)
+  }
+  // Pourquoi rien ne tient, et pour quelle pièce on l'a cherché.
+  const [cause, setCause] = useState<{ piece: Piece; cause: Cause } | null>(null)
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   // Une idée déjà gardée ou déjà montée se reconnaît à sa forme, même sortie d'un nouveau tirage ou venue d'un lien.
   const gardes = useMemo(() => parForme(favoris), [favoris])
@@ -140,7 +173,8 @@ export function Idees() {
         essais: 2500,
         nombre: 6,
         largeur: cotes.largeur,
-        espace: espace ?? undefined,
+        // Le solveur reçoit les deux : la pièce où les circuits doivent tenir, et les formes à écarter.
+        piece: piece ?? undefined,
         // Lu au moment de chercher : ce qui a déjà été montré ne revient pas, et
         // les circuits déjà montés sont ceux qui attendent le plus longtemps.
         dejaVus: [...useMagasin.getState().dejaVus, ...formesMontees(useMagasin.getState().favoris)],
@@ -152,95 +186,172 @@ export function Idees() {
         () => proposer(inventaire, cat, options),
       )
     },
-    [inventaire, cotes, espace, cat, definirPropositions],
+    [inventaire, cotes, piece, cat, definirPropositions],
   )
 
+  // Tant qu'on dessine la pièce, on ne relance pas la recherche à chaque geste.
   useEffect(() => {
-    if (propositions === null && rails > 0) chercher(graine)
-  }, [propositions, rails, graine, chercher])
+    if (propositions === null && rails > 0 && !edition) chercher(graine)
+  }, [propositions, rails, graine, chercher, edition])
 
   useEffect(() => abandonner, [])
+
+  // Rien ne tient dans la pièce : on cherche quoi changer (la pièce, un meuble, ou la caisse).
+  const sansIdee = propositions !== null && propositions.length === 0 && !edition
+  useEffect(() => {
+    if (!sansIdee || !piece) return
+    const options: OptionsSolveur = { graine, essais: 800, nombre: 1, largeur: cotes.largeur, piece }
+    const finir = (c: Cause) => setCause({ piece, cause: c })
+    let w: Worker | null = null
+    try {
+      w = new Worker(new URL('../solveur.worker.ts', import.meta.url), { type: 'module' })
+      w.onmessage = (e: MessageEvent<Reponse>) => finir(e.data.resultat as Cause)
+      w.onerror = () => finir(diagnostiquer(inventaire, cat, options))
+      w.postMessage({ numero: 0, inventaire, cotes, options, diagnostic: true } satisfies Demande)
+    } catch {
+      finir(diagnostiquer(inventaire, cat, options))
+    }
+    return () => w?.terminate()
+  }, [sansIdee, piece, graine, cotes, inventaire, cat])
+
+  if (edition) return <MaPiece fermer={fermer} />
 
   if (rails === 0) {
     return (
       <section className="page">
         <h1>Idées de circuits</h1>
         <p className="avis">La caisse est vide. Ajoutez vos rails pour recevoir des idées.</p>
-        <button type="button" className="bouton principal" onClick={() => aller('rails')}>
-          Remplir la caisse
-        </button>
+        <div className="actions">
+          <button type="button" className="bouton principal" onClick={() => aller('rails')}>
+            Remplir la caisse
+          </button>
+          <BoutonInventer />
+        </div>
       </section>
     )
   }
 
+  // Rien ne tient : tant qu'on ne sait pas pourquoi, on cherche encore, sans phrase provisoire.
+  const pourquoi: Cause | null = !sansIdee ? null : !piece ? 'caisse' : cause?.piece === piece ? cause.cause : null
+  const cherche = propositions === null || (sansIdee && pourquoi === null)
+
   return (
     <section className="page">
-      <h1>Idées de circuits</h1>
+      <h1 ref={titre} tabIndex={-1}>
+        Idées de circuits
+      </h1>
       <p className="chapo">{typo(`Des circuits fermés, faits avec une partie des ${rails} rails de votre caisse.`)}</p>
+      {/* En tête : on n'a pas à défiler toutes les idées pour inventer le sien. */}
+      <div className="actions entree-atelier">
+        <BoutonInventer />
+      </div>
 
-      <EspaceLibre espace={espace} definir={definirEspace} />
+      {piece ? (
+        <div className="bloc-piece">
+          <div className="vignette">
+            <PlanPiece piece={piece} titre="Plan de ma pièce" />
+          </div>
+          <p>
+            <strong>Ma pièce</strong>
+            <br />
+            {resumePiece(piece)}
+          </p>
+          {/* Quand rien ne tient, « Modifier ma pièce » est l'action du message : pas deux fois le même bouton. */}
+          {!(pourquoi && pourquoi !== 'caisse') && (
+            <button type="button" className="bouton" onClick={editer}>
+              <Icone nom="plan" />
+              Modifier ma pièce
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="bloc-piece">
+          <button type="button" className="bouton" onClick={editer}>
+            <Icone nom="plan" />
+            Dessiner ma pièce
+          </button>
+          {pieceAvant ? (
+            <button type="button" className="bouton" onClick={remettrePiece}>
+              Remettre la pièce effacée
+            </button>
+          ) : (
+            <p className="note">Pour ne recevoir que des circuits qui y tiennent, meubles compris.</p>
+          )}
+        </div>
+      )}
 
-      {propositions === null ? (
-        <p className="avis" role="status">On essaie des centaines de circuits…</p>
-      ) : propositions.length === 0 ? (
-        <p className="avis" role="status">
-          {espace
-            ? 'Aucun circuit ne tient dans cette place. Agrandissez-la ou effacez les deux mesures.'
-            : 'Je n’ai pas trouvé de circuit avec ces pièces. Avec 8 grandes courbes, ou 16 petites, il y en a toujours un.'}
-        </p>
+      {cherche ? (
+        <div className="avis attente" role="status">
+          <span className="va-et-vient" aria-hidden="true">
+            <Icone nom="locomotive" />
+          </span>
+          <p>On essaie des centaines de circuits…</p>
+        </div>
+      ) : pourquoi ? (
+        <div className="rien">
+          <p className="avis" role="status">
+            {CAUSES[pourquoi]}
+          </p>
+          {piece && (
+            <div className="actions">
+              {pourquoi === 'caisse' ? (
+                <button type="button" className="bouton principal" onClick={() => aller('rails')}>
+                  <Icone nom="caisse" />
+                  Voir mes rails
+                </button>
+              ) : (
+                <>
+                  <button type="button" className="bouton principal" onClick={editer}>
+                    <Icone nom="plan" />
+                    Modifier ma pièce
+                  </button>
+                  <button type="button" className="bouton discret" onClick={() => definirPiece(null)}>
+                    Effacer la pièce
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       ) : (
         <>
           {propositions.some((p) => p.dejaVue) && (
             <p className="note" role="status">
               {typo(
                 toutVu
-                  ? 'Pas d’idée nouvelle pour l’instant avec cette caisse : ces circuits ont déjà été montrés. Ajoutez des rails pour en voir d’autres.'
+                  ? piece
+                    ? 'Pas d’idée nouvelle pour l’instant dans cette pièce : ces circuits ont déjà été montrés. Ajoutez des rails pour en voir d’autres.'
+                    : 'Pas d’idée nouvelle pour l’instant avec cette caisse : ces circuits ont déjà été montrés. Ajoutez des rails pour en voir d’autres.'
                   : 'Il reste peu d’idées nouvelles avec cette caisse : les circuits marqués « Déjà vu » reviennent.',
               )}
             </p>
           )}
           <ul className="idees">
-            {idees.map(({ p, garde }) => {
-              const aime = Boolean(garde)
-              const monte = garde?.monte
-              // Dans une place saisie, les mesures se lisent dans le même sens qu'elle.
-              const sol = orienter(p.emprise, espace)
-              return (
-                <li key={p.circuit.id} className="idee" data-signature={p.circuit.id} data-famille={p.famille}>
-                  <button type="button" className="apercu" onClick={() => ouvrir(p.circuit)} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
-                    <Plan2D circuit={p.circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${p.etiquette}`} vignette />
-                  </button>
-                  <div className="resume">
-                    <h2>{typo(p.etiquette)}</h2>
-                    <p>
-                      {typo(`${p.rails} rails sur ${rails}${p.pieces > p.rails ? ` et ${p.pieces - p.rails} pilier${p.pieces - p.rails > 1 ? 's' : ''}` : ''}`)}, {cm(sol.largeur)} sur {cm(sol.profondeur)}
-                    </p>
-                    <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
-                    {monte ? <MarqueMonte monte={monte} court /> : p.dejaVue ? <span className="marque">Déjà vu</span> : null}
-                  </div>
-                  <button
-                    type="button"
-                    className="coeur"
-                    aria-pressed={aime}
-                    aria-label={`${aime ? 'Ne plus garder' : 'Garder'} le circuit ${p.etiquette}`}
-                    onClick={() => basculerFavori(p.circuit)}
-                  >
-                    {aime ? 'Ne plus garder' : 'Garder'}
-                  </button>
-                  {/* La boîte est pleine : « Garder » le dit ici, près de la carte touchée, au lieu de ne rien faire. */}
-                  <AvisPlein dit={marquage?.sens === 'plein' && marquage.id === p.circuit.id} />
-                </li>
-              )
-            })}
+            {idees.map(({ p, garde }) => (
+              <Idee
+                key={p.circuit.id}
+                p={p}
+                garde={garde}
+                cat={cat}
+                piece={piece}
+                largeur={cotes.largeur}
+                rails={rails}
+                // La boîte est pleine : « Garder » le dit ici, près de la carte touchée, au lieu de ne rien faire.
+                plein={marquage?.sens === 'plein' && marquage.id === p.circuit.id}
+              />
+            ))}
           </ul>
         </>
       )}
 
-      <div className="actions">
-        <button type="button" className="bouton principal" disabled={propositions === null} onClick={() => definirPropositions(null, graine + 1)}>
-          {toutVu ? 'Revoir les idées' : 'D’autres idées'}
-        </button>
-      </div>
+      {/* Dans une pièce où rien ne tient, un autre tirage ne changerait rien : on ne le propose pas. */}
+      {!(piece && sansIdee) && (
+        <div className="actions">
+          <button type="button" className="bouton principal" disabled={propositions === null} onClick={() => definirPropositions(null, graine + 1)}>
+            {toutVu ? 'Revoir les idées' : 'D’autres idées'}
+          </button>
+        </div>
+      )}
     </section>
   )
 }

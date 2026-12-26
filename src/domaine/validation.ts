@@ -1,4 +1,5 @@
 import { compter, echantillonner, emprise, piliersRequis, tracer, type Catalogue, type Circuit, type Point } from './circuit'
+import { placer, type Piece } from './piece'
 import type { Inventaire } from './pieces'
 
 export interface Tolerance {
@@ -17,6 +18,8 @@ export interface OptionsValidation {
   tol: Tolerance
   largeur: number
   espace?: Espace
+  /** Le plan de la pièce : le circuit doit y tenir sans toucher un mur ni un meuble. */
+  piece?: Piece
 }
 
 export type CodeProbleme = 'vide' | 'ouvert' | 'manque' | 'croisement' | 'trop-grand' | 'piliers' | 'hauteur' | 'pilier-gene'
@@ -65,13 +68,19 @@ export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = fa
 /** Demi-largeur d'un pilier, plus un doigt de jeu. */
 const DEMI_PILIER = 20
 
-/** Vrai si un pilier du pont tomberait sur une voie qui passe en dessous. */
-export function pilierSurVoie(c: Circuit, cat: Catalogue, largeur: number): boolean {
+/** Le premier pilier du pont qui tomberait sur une voie passant en dessous ; `null` s'il n'y en a pas. */
+export function pilierGene(c: Circuit, cat: Catalogue, largeur: number): { x: number; y: number } | null {
   const piliers = tracer(c, cat).poses.filter((p) => p.z > 1)
-  if (piliers.length === 0) return false
+  if (piliers.length === 0) return null
   const pts = echantillonner(c, cat, largeur * 0.3)
   const seuil = (largeur / 2 + DEMI_PILIER) ** 2
-  return piliers.some((p) => pts.some((q) => q.z < p.z - GARDE_HAUTEUR && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < seuil))
+  const gene = piliers.find((p) => pts.some((q) => q.z < p.z - GARDE_HAUTEUR && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < seuil))
+  return gene ? { x: gene.x, y: gene.y } : null
+}
+
+/** Vrai si un pilier du pont tomberait sur une voie qui passe en dessous. */
+export function pilierSurVoie(c: Circuit, cat: Catalogue, largeur: number): boolean {
+  return pilierGene(c, cat, largeur) !== null
 }
 
 function hauteursCorrectes(c: Circuit, cat: Catalogue): boolean {
@@ -133,6 +142,9 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
     const { largeur: L, profondeur: P } = opt.espace
     const tient = (e.largeur <= L && e.profondeur <= P) || (e.largeur <= P && e.profondeur <= L)
     if (!tient) problemes.push({ code: 'trop-grand', detail: 'Le circuit dépasse la place disponible.' })
+  }
+  if (opt.piece && !placer(c, cat, opt.piece, opt.largeur)) {
+    problemes.push({ code: 'trop-grand', detail: 'Le circuit ne tient pas dans la pièce.' })
   }
   if (seCroise(c, cat, opt.largeur)) {
     problemes.push({ code: 'croisement', detail: 'Deux voies se chevauchent sans pont.' })

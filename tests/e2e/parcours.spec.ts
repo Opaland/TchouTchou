@@ -213,21 +213,40 @@ test('sans caméra compatible, le bouton « Voir dans ma pièce » ne s’affich
   await expect(page.getByText('Glissez pour tourner autour.')).toBeVisible()
 })
 
-test('la place libre se tape chiffre par chiffre et limite les circuits', async ({ page }) => {
+test('la taille de la pièce se tape chiffre par chiffre et limite les circuits', async ({ page }) => {
   await remplir(page)
   await expect(page.locator('.idee').nth(2)).toBeVisible()
-  await page.getByLabel('Largeur').pressSequentially('70')
-  await expect(page.getByLabel('Largeur')).toHaveValue('70')
-  await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
-  await page.getByLabel('Longueur').pressSequentially('70')
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
+  const largeur = page.getByLabel('Largeur', { exact: true })
+  // Rien n'est encore tapé : on ne réclame rien.
+  await expect(page.getByRole('heading', { level: 1, name: 'Ma pièce' })).toBeVisible()
   await expect(page.getByText('Indiquez les deux mesures')).toHaveCount(0)
+  await largeur.pressSequentially('70')
+  await expect(largeur).toHaveValue('70')
+  await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+  await page.getByLabel('Longueur', { exact: true }).pressSequentially('70')
+  await expect(page.getByText('Indiquez les deux mesures')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
   await expect(page.locator('.idee').first()).toBeVisible()
-  for (const texte of await page.locator('.idee .resume p:not(.niveau)').allTextContents()) {
-    const [l, p] = [...texte.matchAll(/(\d+)\scm/g)].map((m) => Number(m[1]))
+  // Chaque circuit proposé est dessiné posé dans la pièce.
+  for (const idee of await page.locator('.idee').all()) {
+    await expect(idee.locator('.plan-piece')).toHaveAttribute('data-rotation', /^\d+$/)
+    await expect(idee.locator('.plan-piece [data-voie]')).toBeVisible()
+  }
+  // Et aucun ne prend plus de place que la pièce.
+  for (const texte of await page.locator('.idee .mesures-idee').allTextContents()) {
+    const [, l, p] = texte.match(/(\d+)\s×\s(\d+)\scm une fois posé/)!.map(Number)
     expect(Math.max(l!, p!)).toBeLessThanOrEqual(70)
   }
-  await page.getByLabel('Largeur').fill('20')
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await page.getByLabel('Largeur', { exact: true }).fill('20')
   await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+  await expect(page.getByText('la pièce reste à 70 × 70 cm')).toBeVisible()
+  // Plus de 20 m : ce n'est pas une pièce, et le début du nombre (200 cm) n'est pas retenu à sa place.
+  await page.getByLabel('Largeur', { exact: true }).fill('')
+  await page.getByLabel('Largeur', { exact: true }).pressSequentially('2001')
+  await expect(page.getByText('Indiquez les deux mesures')).toBeVisible()
+  await expect(page.getByText('la pièce reste à 70 × 70 cm')).toBeVisible()
 })
 
 test('un coffret ajouté par erreur, ou une caisse vidée, se rattrape', async ({ page }) => {
@@ -296,16 +315,18 @@ test('un lien au nom piégé ou au circuit bancal ne casse rien et dit ce qui cl
   await expect(page.getByText('hauteur impossible')).toBeVisible()
 })
 
-test('une place libre à moitié effacée ne limite plus les circuits', async ({ page }) => {
+test('une mesure de pièce à moitié effacée : l’écran dit la limite qui reste, et elle reste', async ({ page }) => {
   await remplir(page)
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
   await page.getByLabel('Largeur').pressSequentially('60')
   await page.getByLabel('Longueur').pressSequentially('60')
-  await expect(page.locator('.idee').first()).toBeVisible()
-  const serre = await page.locator('.idee').count()
   await page.getByLabel('Largeur').fill('')
-  await expect(page.getByText('les circuits ne sont pas limités')).toBeVisible()
-  await expect(page.locator('.idee')).not.toHaveCount(serre)
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.espace)).toBeNull()
+  // Ce que dit l'écran et ce qui limite les circuits ne se contredisent jamais.
+  await expect(page.getByText('En attendant, la pièce reste à 60 × 60 cm.')).toBeVisible()
+  const gardee = await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.piece)
+  expect([gardee.largeur, gardee.profondeur]).toEqual([600, 600])
+  await page.getByRole('button', { name: 'Effacer la pièce' }).click()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.piece)).toBeNull()
 })
 
 test('revenir sur une pièce déclarée introuvable l’efface du bilan', async ({ page }) => {
@@ -529,19 +550,52 @@ test('un circuit monté, depuis le guide ou depuis la fiche, n’est plus propos
   }
 })
 
-test('dans une place saisie, les mesures des cartes se lisent dans le sens de la place', async ({ page }) => {
+test('dans une pièce dessinée, les mesures des cartes se lisent dans le sens de la pièce', async ({ page }) => {
   await page.goto('/')
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
-  await page.getByLabel('Largeur').pressSequentially('120')
-  await page.getByLabel('Longueur').pressSequentially('300')
-  await expect(page.getByLabel('Longueur')).toHaveValue('300')
+  await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
+  await page.getByLabel('Largeur', { exact: true }).pressSequentially('120')
+  await page.getByLabel('Longueur', { exact: true }).pressSequentially('300')
+  await expect(page.getByLabel('Longueur', { exact: true })).toHaveValue('300')
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
-  await expect(page.locator('.idee .resume p:not(.niveau)').filter({ hasText: /sur (1[3-9]\d|2\d\d|300)\scm/ })).not.toHaveCount(0)
-  for (const texte of await page.locator('.idee .resume p:not(.niveau)').allTextContents()) {
-    const [l, p] = [...texte.matchAll(/(\d+)\scm/g)].map((m) => Number(m[1]))
-    expect(l!, texte).toBeLessThanOrEqual(120)
-    expect(p!, texte).toBeLessThanOrEqual(300)
+  const mesures = (await page.locator('.idee .mesures-idee').allTextContents()).map((texte) => {
+    const [, l, p] = texte.match(/(\d+)\s×\s(\d+)\scm une fois posé/)!.map(Number)
+    return { texte, l: l!, p: p! }
+  })
+  expect(mesures).toHaveLength(6)
+  // Un circuit au moins est plus long que la pièce n'est large : il a fallu le lire dans le sens de la pièce.
+  expect(mesures.filter((m) => m.p >= 130)).not.toHaveLength(0)
+  for (const m of mesures) {
+    expect(m.l, m.texte).toBeLessThanOrEqual(120)
+    expect(m.p, m.texte).toBeLessThanOrEqual(300)
+  }
+})
+
+test('le menu : aucun nom d’onglet ne passe sous les roues de son wagon', async ({ page }) => {
+  // Le 26/12, sur un téléphone, « Mes circuits » tenait sur deux lignes et la seconde passait sous les roues ;
+  // à 320 px, « rails » disparaissait tout entier derrière celles du wagon allumé.
+  for (const largeur of [390, 320]) {
+    await page.setViewportSize({ width: largeur, height: 700 })
+    await page.goto('/')
+    const menu = page.getByRole('navigation', { name: 'Menu principal' })
+    for (const onglet of ['Mes rails', 'Idées', 'Mes circuits', 'Réglages']) {
+      await menu.getByRole('button', { name: onglet }).click()
+      await expect(menu.getByRole('button', { name: onglet })).toHaveAttribute('aria-current', 'page')
+      await page.waitForTimeout(250) // le wagon allumé finit de se soulever
+      const mordus = await menu.locator('.wagon').evaluateAll((wagons) =>
+        wagons.flatMap((w) => {
+          const roue = getComputedStyle(w, '::before')
+          const bords = roue.boxSizing === 'border-box' ? 0 : parseFloat(roue.borderTopWidth) + parseFloat(roue.borderBottomWidth)
+          const hautDesRoues = w.getBoundingClientRect().bottom - parseFloat(roue.bottom) - parseFloat(roue.height) - bords
+          const nom = w.querySelector('.nom-wagon')!
+          const depasse = nom.getBoundingClientRect().bottom - hautDesRoues
+          return depasse > 0.5 ? [`${nom.textContent} : ${depasse.toFixed(1)} px sous les roues`] : []
+        }),
+      )
+      expect(mordus, `largeur ${largeur}, onglet « ${onglet} »`).toEqual([])
+    }
   }
 })
