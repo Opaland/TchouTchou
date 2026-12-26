@@ -139,9 +139,20 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .scene .levier button[data-allure='arret'][aria-pressed='true'] { background: var(--rouge); }
 .scene .avertisseur { border: 2px solid #a97f3f; border-radius: 1.1rem; background: var(--jaune); color: var(--encre); box-shadow: 0 3px 0 #a97f3f; }
 .scene .avertisseur:active { transform: translateY(2px); box-shadow: 0 1px 0 #a97f3f; }
-.scene .choix-loco { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.scene .choix-loco button { border: 2px solid var(--vert); border-radius: 1rem; min-width: 4.4rem; color: var(--encre); }
+/* Huit trains : trois par rangée sur un téléphone debout, quatre sur un écran moyen,
+   une seule rangée quand l'écran est large, ou couché et donc bas. */
+.scene .choix-loco { flex-basis: 100%; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 6.5rem)); gap: 0.4rem; }
+@media (min-width: 30rem) {
+  .scene .choix-loco { grid-template-columns: repeat(4, minmax(0, 6.5rem)); }
+}
+@media (min-width: 48rem), (min-width: 34rem) and (max-height: 30rem) {
+  .scene .choix-loco { grid-template-columns: repeat(8, minmax(0, 5.75rem)); }
+}
+.scene .choix-loco button { border: 2px solid var(--vert); border-radius: 1rem; min-width: 0; padding-inline: 0.1rem; color: var(--encre); }
 .scene .choix-loco button[aria-pressed='true'] { background: var(--jaune); border-color: var(--encre); }
+/* Le nom le plus long, « Marchandises », tient aussi sur un bouton étroit : le texte ne dépasse jamais la largeur du bouton. */
+.scene .choix-loco button { container-type: inline-size; }
+.scene .choix-loco button span { font-size: 0.66rem; font-size: min(0.8rem, 15cqi); white-space: nowrap; }
 .scene .choix-loco .dessin-loco { width: 3.4rem; height: 2.1rem; }
 .scene .reglages-train { position: absolute; top: 0.5rem; right: 0.5rem; left: 0.5rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; pointer-events: none; }
 .scene .rond {

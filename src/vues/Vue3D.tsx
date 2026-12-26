@@ -79,6 +79,53 @@ function DessinLoco({ modele }: { modele: ModeleLoco }) {
           {roues([12, 34])}
         </>
       )}
+      {modele === 'tramtrain' && (
+        <>
+          <path d="M12 9l4-4-4-4M8 1h8" fill="none" stroke="#22302a" strokeWidth="1.1" />
+          <path d="M3 9h31c7 0 10.5 5 11.5 14H3z" fill={l.caisse} stroke="#22302a" strokeWidth="0.8" />
+          <path d="M34 9c5.5 0 8.8 3 10.3 8H36.5z" fill="#22302a" />
+          <path d="M3 19.5h42.2l.3 2.5H3z" fill={l.toit} />
+          <rect x="16" y="10.5" width="5" height="9" fill={l.toit} />
+          <rect x="6" y="11" width="8" height="4.5" rx="1" fill="#35506e" />
+          <rect x="23" y="11" width="9" height="4.5" rx="1" fill="#35506e" />
+          {roues([11, 35])}
+        </>
+      )}
+      {modele === 'regional' && (
+        <>
+          <path d="M30 10h8c5 0 7.5 5 8 13H30z" fill={l.caisse} />
+          <rect x="3" y="2.5" width="29" height="20.5" rx="2" fill={l.caisse} />
+          <rect x="4" y="1" width="27" height="2.5" rx="1" fill={l.toit} stroke="#22302a" strokeWidth="0.5" />
+          <rect x="3" y="11.5" width="29" height="2" fill={l.toit} />
+          <rect x="6" y="5.5" width="23" height="4.5" rx="1" fill="#35506e" />
+          <rect x="6" y="15" width="23" height="4.5" rx="1" fill="#35506e" />
+          <path d="M36 11.5c4 .5 6 3 7 6h-7z" fill="#35506e" />
+          {roues([11, 36])}
+        </>
+      )}
+      {modele === 'marchandises' && (
+        <>
+          <path d="M21 5l3-2-3-2M17 1h8" fill="none" stroke="#22302a" strokeWidth="1.1" />
+          <rect x="8" y="5" width="32" height="3" rx="1" fill={l.toit} />
+          <rect x="3" y="7" width="42" height="16" rx="1.5" fill={l.caisse} />
+          <rect x="3" y="18" width="42" height="4" fill={l.toit} />
+          <rect x="15" y="10" width="18" height="6" fill="#22302a" />
+          <rect x="5" y="9.5" width="7" height="5" fill="#bfe3f2" />
+          <rect x="36" y="9.5" width="7" height="5" fill="#bfe3f2" />
+          {roues([9, 18, 30, 39])}
+        </>
+      )}
+      {modele === 'autorail' && (
+        <>
+          <rect x="10" y="5.5" width="28" height="2.5" rx="1" fill={l.toit} stroke="#22302a" strokeWidth="0.5" />
+          <rect x="2" y="7" width="44" height="16" rx="8" fill={l.caisse} />
+          <path d="M5 18h38l-1 2.5H6z" fill={l.toit} />
+          <rect x="11" y="10" width="26" height="5" rx="1" fill="#35506e" />
+          <path d="M39.5 10c3 .8 4.5 2.6 5 5h-5z" fill="#35506e" />
+          <path d="M8.5 10c-3 .8-4.5 2.6-5 5h5z" fill="#35506e" />
+          {roues([12, 36])}
+        </>
+      )}
     </svg>
   )
 }
@@ -361,7 +408,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
             {choix && (
               <div className="choix-loco" role="group" aria-label="Choisir la locomotive">
                 {LOCOMOTIVES.map((l) => (
-                  <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={`Locomotive ${l.nom.toLowerCase()}`} onClick={() => choisirLoco(l.id)}>
+                  <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={l.titre} onClick={() => choisirLoco(l.id)}>
                     <DessinLoco modele={l.id} />
                     <span>{l.nom}</span>
                   </button>

@@ -97,7 +97,7 @@ async function pixels(page: Page, image: Buffer, points: [number, number][]): Pr
 }
 
 /** Compte, dans une capture, les pixels qui passent un filtre nommé ; `zone` en fractions de l'image (gauche, haut, droite, bas). */
-async function compter(page: Page, image: Buffer, filtre: 'fumee' | 'turquoise' | 'jaune', zone: [number, number, number, number] = [0, 0, 1, 1]): Promise<{ oui: number; total: number; colonnes: number[] }> {
+async function compter(page: Page, image: Buffer, filtre: 'fumee' | 'turquoise' | 'jaune' | 'violet', zone: [number, number, number, number] = [0, 0, 1, 1]): Promise<{ oui: number; total: number; colonnes: number[] }> {
   return page.evaluate(
     async ({ donnees, filtre, zone }) => {
       const img = new Image()
@@ -120,6 +120,8 @@ async function compter(page: Page, image: Buffer, filtre: 'fumee' | 'turquoise' 
         turquoise: (r: number, v: number, b: number) => v - r > 60 && b - r > 50 && Math.abs(b - v) < 40,
         // La caisse de la diesel.
         jaune: (r: number, v: number, b: number) => r > 200 && v > 180 && b < 110,
+        // La caisse du train régional à étage.
+        violet: (r: number, v: number, b: number) => b - v > 60 && r - v > 20 && b > r,
       }
       const garde = filtres[filtre]
       let oui = 0
@@ -145,7 +147,7 @@ async function compter(page: Page, image: Buffer, filtre: 'fumee' | 'turquoise' 
 }
 
 /** Part de la hauteur de l'image prise par le capot, là où il monte le plus haut. */
-async function partDuCapot(page: Page, filtre: 'turquoise' | 'jaune'): Promise<number> {
+async function partDuCapot(page: Page, filtre: 'turquoise' | 'jaune' | 'violet'): Promise<number> {
   const image = await capture(page)
   const boite = (await page.locator('canvas').boundingBox())!
   const { colonnes } = await compter(page, image, filtre)
@@ -402,6 +404,23 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     expect(erreurs).toEqual([])
   })
 
+  test('depuis la cabine du train régional à étage, son nez violet se voit au bas de l’image sans la manger', async ({ page }) => {
+    const erreurs = surveiller(page)
+    await ouvrir(page, 'Le huit', 'Dans la locomotive')
+    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Train régional à étage' }).click()
+    await cacherCommandes(page)
+    const debout = page.viewportSize()!.height > page.viewportSize()!.width
+    await expect.poll(() => partDuCapot(page, 'violet'), { timeout: 20_000 }).toBeGreaterThan(0.05)
+    await imageFigee(page)
+    expect(await partDuCapot(page, 'violet')).toBeLessThanOrEqual(debout ? 0.22 : 0.34)
+    // La cabine est basse, l'étage est derrière le conducteur : rien de violet ne bouche le haut de l'image,
+    // à quelques fleurs des champs près.
+    const haut = await compter(page, await capture(page), 'violet', [0, 0, 1, 0.5])
+    expect(haut.oui / haut.total).toBeLessThan(0.005)
+    expect(erreurs).toEqual([])
+  })
+
   test('la nuit tombe d’un bouton, allume fenêtres et phares, et reste après un rechargement', async ({ page }) => {
     const erreurs = surveiller(page)
     await ouvrir(page)
@@ -565,7 +584,7 @@ for (const fenetre of [
     expect(fermee.hauteur).toBeGreaterThanOrEqual(fenetre.height - 40)
     expect(fermee.part).toBeLessThan(0.2)
     await page.getByRole('button', { name: 'Changer de locomotive' }).click()
-    await expect(page.getByRole('group', { name: 'Choisir la locomotive' }).getByRole('button')).toHaveCount(4)
+    await expect(page.getByRole('group', { name: 'Choisir la locomotive' }).getByRole('button')).toHaveCount(8)
     expect((await couverte()).part).toBeLessThan(0.3)
   })
 }
@@ -640,7 +659,7 @@ test('si le navigateur retient le son à l’ouverture, le premier appui sur la 
   expect(erreurs).toEqual([])
 })
 
-test('le moteur monte avec la vitesse, et les quatre locomotives s’entendent à des niveaux voisins', async ({ page }) => {
+test('le moteur monte avec la vitesse, et les huit trains s’entendent à des niveaux voisins', async ({ page }) => {
   const erreurs = surveiller(page)
   await ecouter(page)
   await ouvrir(page)
@@ -657,9 +676,9 @@ test('le moteur monte avec la vitesse, et les quatre locomotives s’entendent �
 
   await page.getByRole('button', { name: 'Rouler doucement' }).click()
   const niveaux: Record<string, number> = {}
-  for (const modele of ['à piles', 'vapeur', 'diesel', 'rapide']) {
+  for (const modele of ['Locomotive à piles', 'Locomotive vapeur', 'Locomotive diesel', 'Locomotive rapide', 'Tram-train de l’Ouest lyonnais', 'Train régional à étage', 'Locomotive de marchandises', 'Petit autorail bleu']) {
     await page.getByRole('button', { name: 'Changer de locomotive' }).click()
-    await page.getByRole('button', { name: `Locomotive ${modele}` }).click()
+    await page.getByRole('button', { name: modele, exact: true }).click()
     await expect.poll(() => vitesse(page), { timeout: 15_000 }).toBeGreaterThan(100)
     // Le temps que les réglages du moteur glissent vers ceux du nouveau modèle.
     await niveauSonore(page, 600)
@@ -678,7 +697,7 @@ test('on choisit sa locomotive par un dessin, et elle est gardée', async ({ pag
   const choix = page.getByRole('group', { name: 'Choisir la locomotive' })
   await expect(choix).toHaveCount(0)
   await page.getByRole('button', { name: 'Changer de locomotive' }).click()
-  await expect(choix.getByRole('button')).toHaveCount(4)
+  await expect(choix.getByRole('button')).toHaveCount(8)
   await expect(choix.getByRole('button', { name: 'Locomotive à piles' })).toHaveAttribute('aria-pressed', 'true')
   await choix.getByRole('button', { name: 'Locomotive diesel' }).click()
   await expect(choix).toHaveCount(0)
@@ -696,6 +715,121 @@ test('on choisit sa locomotive par un dessin, et elle est gardée', async ({ pag
   expect(erreurs).toEqual([])
 })
 
+const INSPIRES = [
+  { titre: 'Tram-train de l’Ouest lyonnais', court: 'Tram-train', avertisseur: 'Cloche', vehicules: 4 },
+  { titre: 'Train régional à étage', court: 'À étage', avertisseur: 'Trompe', vehicules: 3 },
+  { titre: 'Locomotive de marchandises', court: 'Marchandises', avertisseur: 'Corne', vehicules: 3 },
+  { titre: 'Petit autorail bleu', court: 'Autorail', avertisseur: 'Tut-tut', vehicules: 1 },
+]
+
+test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses et son avertisseur', async ({ page }) => {
+  const erreurs = surveiller(page)
+  await ecouter(page)
+  await ouvrir(page)
+  await expect.poll(() => etatsAudio(page)).toEqual(['running'])
+  const choix = page.getByRole('group', { name: 'Choisir la locomotive' })
+  await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+  // Huit dessins, tous différents : on choisit sans lire. Le tram-train vient juste après les quatre du début.
+  const dessins = await choix.locator('svg').evaluateAll((svgs) => svgs.map((s) => s.innerHTML))
+  expect(dessins).toHaveLength(8)
+  expect(new Set(dessins).size).toBe(8)
+  for (const d of dessins) expect(d.length).toBeGreaterThan(80)
+  await expect(choix.getByRole('button').nth(4)).toHaveAccessibleName('Tram-train de l’Ouest lyonnais')
+  await expect(choix.getByRole('button').nth(4)).toHaveText('Tram-train')
+  await page.keyboard.press('Escape')
+
+  const oscillos = () => page.evaluate(() => (window as unknown as { ecoute: Ecoute }).ecoute.oscillos.map((o) => o.type))
+  for (const t of INSPIRES) {
+    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    const bouton = choix.getByRole('button', { name: t.titre, exact: true })
+    await expect(bouton).toHaveText(t.court)
+    await bouton.click()
+    await expect(choix).toHaveCount(0)
+    // Le train est recomposé : le tram-train a quatre caisses, l'autorail roule seul.
+    await expect.poll(async () => (await sonde(page)).vehicules.length, { timeout: 15_000 }).toBe(t.vehicules)
+    const avertisseur = page.getByRole('button', { name: `${t.avertisseur} du train`, exact: true })
+    await expect(avertisseur).toBeVisible()
+    const avant = await oscillos()
+    await avertisseur.click()
+    // L'avertisseur fabrique ses notes : aucune erreur, de nouveaux oscillateurs.
+    await expect.poll(async () => (await oscillos()).length).toBeGreaterThan(avant.length)
+    if (t.avertisseur === 'Cloche') {
+      // Une cloche de tram : deux coups, chacun fait de plusieurs notes pures qui s'éteignent.
+      const notes = (await oscillos()).slice(avant.length)
+      expect(notes.length).toBeGreaterThanOrEqual(4)
+      expect(new Set(notes)).toEqual(new Set(['sine']))
+    }
+  }
+  // Le dernier choisi est gardé, et le bouton rond porte son dessin.
+  await page.reload()
+  await ouvrir(page, 'Le huit', 'En relief', true)
+  await expect(page.getByRole('button', { name: 'Tut-tut du train' })).toBeVisible()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1')!).modele)).toBe('autorail')
+  await expect.poll(async () => (await sonde(page)).vehicules.length, { timeout: 15_000 }).toBe(1)
+  expect(await page.getByRole('button', { name: 'Changer de locomotive' }).locator('svg').evaluate((s) => s.innerHTML)).toBe(dessins[7])
+  expect(erreurs).toEqual([])
+})
+
+for (const fenetre of [
+  { nom: 'téléphone debout', width: 390, height: 844 },
+  { nom: 'téléphone couché', width: 844, height: 390 },
+  { nom: 'ordinateur', width: 1280, height: 800 },
+]) {
+  test(`${fenetre.nom} : le choix des huit trains tient à l’écran, sans rien recouvrir`, async ({ page }) => {
+    const erreurs = surveiller(page)
+    await page.setViewportSize(fenetre)
+    await ouvrir(page, 'Le petit tour', 'Dans la locomotive')
+    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    const boutons = page.getByRole('group', { name: 'Choisir la locomotive' }).getByRole('button')
+    await expect(boutons).toHaveCount(8)
+    // Téléphone couché, la scène est plus haute que ce qui reste au-dessus du menu : la page défile jusqu'au choix.
+    await page.locator('.choix-loco').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    for (let i = 0; i < 8; i++) {
+      const b = boutons.nth(i)
+      const nom = await b.getAttribute('aria-label')
+      const t = await taille(b)
+      expect(t.largeur, `largeur de « ${nom} »`).toBeGreaterThanOrEqual(60)
+      expect(t.hauteur, `hauteur de « ${nom} »`).toBeGreaterThanOrEqual(60)
+      expect(await estPeint(b), `« ${nom} » est atteignable`).toBe(true)
+    }
+    const mesures = await page.evaluate(() => {
+      const boite = (el: Element) => {
+        const r = el.getBoundingClientRect()
+        return { g: r.left, h: r.top, d: r.right, b: r.bottom }
+      }
+      const choix = [...document.querySelectorAll('.scene .choix-loco button')]
+      const menu = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--menu')) || 0
+      return {
+        choix: choix.map(boite),
+        // Un nom coupé ou qui déborde de son bouton ne se lit pas.
+        debords: choix.map((b) => {
+          const mot = b.querySelector('span')!.getBoundingClientRect()
+          const r = b.getBoundingClientRect()
+          return mot.left < r.left || mot.right > r.right || mot.bottom > r.bottom
+        }),
+        autres: [...document.querySelectorAll('.scene .rond, .scene .levier, .scene .avertisseur')].map(boite),
+        scene: boite(document.querySelector('.scene')!),
+        basVisible: innerHeight - menu,
+      }
+    })
+    expect(mesures.debords).toEqual(Array(8).fill(false))
+    const seChevauchent = (a: { g: number; h: number; d: number; b: number }, b: { g: number; h: number; d: number; b: number }) => a.g < b.d - 0.5 && b.g < a.d - 0.5 && a.h < b.b - 0.5 && b.h < a.b - 0.5
+    mesures.choix.forEach((a, i) => {
+      // Dans la scène, au-dessus du menu, et sur aucune autre commande ni aucun autre train.
+      expect(a.g, `train ${i}`).toBeGreaterThanOrEqual(mesures.scene.g)
+      expect(a.d, `train ${i}`).toBeLessThanOrEqual(mesures.scene.d + 0.5)
+      expect(a.h, `train ${i}`).toBeGreaterThanOrEqual(mesures.scene.h)
+      expect(a.b, `train ${i}`).toBeLessThanOrEqual(Math.min(mesures.scene.b, mesures.basVisible) + 0.5)
+      for (const autre of mesures.autres) expect(seChevauchent(a, autre), `train ${i} sur une commande`).toBe(false)
+      mesures.choix.slice(i + 1).forEach((b, j) => expect(seChevauchent(a, b), `trains ${i} et ${i + 1 + j}`).toBe(false))
+    })
+    // Les huit trains ne prennent pas plus du tiers de la scène : on voit encore la voie.
+    const aire = mesures.choix.reduce((s, r) => s + (r.d - r.g) * (r.b - r.h), 0)
+    expect(aire / ((mesures.scene.d - mesures.scene.g) * (mesures.scene.b - mesures.scene.h))).toBeLessThan(1 / 3)
+    expect(erreurs).toEqual([])
+  })
+}
+
 test('au clavier : après le choix d’une locomotive on reste sur son bouton, et Échap referme le choix', async ({ page }) => {
   const erreurs = surveiller(page)
   // Comme sur iPhone : pas de vrai plein écran, la scène s'étale en plein cadre.
@@ -707,7 +841,7 @@ test('au clavier : après le choix d’une locomotive on reste sur son bouton, e
   const choix = page.getByRole('group', { name: 'Choisir la locomotive' })
   await bouton.focus()
   await page.keyboard.press('Enter')
-  await expect(choix.getByRole('button')).toHaveCount(4)
+  await expect(choix.getByRole('button')).toHaveCount(8)
   await choix.getByRole('button', { name: 'Locomotive vapeur' }).focus()
   await page.keyboard.press('Enter')
   await expect(choix).toHaveCount(0)
@@ -716,7 +850,7 @@ test('au clavier : après le choix d’une locomotive on reste sur son bouton, e
   await expect(bouton).toBeFocused()
 
   await page.keyboard.press('Enter')
-  await expect(choix.getByRole('button')).toHaveCount(4)
+  await expect(choix.getByRole('button')).toHaveCount(8)
   await page.keyboard.press('Tab')
   await page.keyboard.press('Escape')
   await expect(choix).toHaveCount(0)
@@ -728,7 +862,7 @@ test('au clavier : après le choix d’une locomotive on reste sur son bouton, e
   await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'true')
   await bouton.focus()
   await page.keyboard.press('Enter')
-  await expect(choix.getByRole('button')).toHaveCount(4)
+  await expect(choix.getByRole('button')).toHaveCount(8)
   await page.keyboard.press('Escape')
   await expect(choix).toHaveCount(0)
   await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'true')
