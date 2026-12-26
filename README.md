@@ -39,11 +39,13 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
   **mode casque** (deux images côte à côte pour un casque en carton).
 - **Conduire le train** dans ces deux vues : arrêt, doucement, vite ;
-  avertisseur ; quatre locomotives au choix (à piles, vapeur, diesel, train à
-  grande vitesse) ; de vrais sons de train libres de droits (crédits dans
-  Réglages et dans `docs/SONS.md`), complétés par des bruits fabriqués par
-  l'appareil, que le bouton « Son » coupe ; un carillon de gare à l'arrêt ;
-  plein écran.
+  avertisseur ; huit trains au choix (à piles, vapeur, diesel, train à grande
+  vitesse, et quatre jouets inspirés de vrais trains : tram-train de l'Ouest
+  lyonnais, régional à étage, marchandises, autorail) ; de vrais sons de train
+  libres de droits pour la vapeur, la diesel et le train à grande vitesse
+  (crédits dans Réglages et dans `docs/SONS.md`), complétés par des bruits
+  fabriqués par l'appareil, que le bouton « Son » coupe ; un carillon de gare
+  à l'arrêt ; plein écran.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
@@ -82,7 +84,7 @@ cabine et le plein écran sont vérifiés par des captures d'écran automatiques
 les roues qui tournent et la caisse qui penche le sont sur les mesures de la
 scène, pas sur l'image. Rien de cela n'a encore été essayé sur un vrai
 téléphone, et la fluidité n'y a pas été mesurée. Les bruits du train sont
-mesurés (le train s'entend dès l'ouverture, les quatre locomotives à des
+mesurés (le train s'entend dès l'ouverture, les huit trains à des
 niveaux voisins, le moteur monte avec la vitesse) mais n'ont été écoutés par
 personne : on ne sait pas encore s'ils sont agréables.
 
@@ -123,7 +125,7 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (193 lots).
+`docs/LOTS.md` (195 lots).
 
 ## À venir
 

@@ -71,7 +71,16 @@ describe('le nom des locomotives', () => {
   })
 
   it('chaque locomotive a une désignation complète pour le lecteur d’écran', () => {
-    expect(LOCOMOTIVES.map((l) => l.designation)).toEqual(['Locomotive à piles', 'Locomotive vapeur', 'Locomotive diesel', 'Train à grande vitesse'])
+    expect(LOCOMOTIVES.map((l) => l.designation)).toEqual([
+      'Locomotive à piles',
+      'Locomotive vapeur',
+      'Locomotive diesel',
+      'Train à grande vitesse',
+      'Tram-train de l’Ouest lyonnais',
+      'Train régional à étage',
+      'Locomotive de marchandises',
+      'Petit autorail bleu',
+    ])
   })
 })
 
