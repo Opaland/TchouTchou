@@ -1,8 +1,9 @@
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { LOCOMOTIVES } from '../../src/domaine/locomotives'
-import { boucler, CARILLON, hertz, intervalleEchappement, SONS, vitesseDeLecture } from '../../src/domaine/sons'
+import { boucler, CARILLON, hertz, intervalleEchappement, periodeDuBattement, SONS, vitesseDeLecture } from '../../src/domaine/sons'
 
 const racine = join(import.meta.dirname, '..', '..')
 
@@ -36,6 +37,28 @@ describe('le catalogue des sons enregistrés', () => {
       expect(ligne, s.adresse).toBeDefined()
       for (const mot of [s.titre, s.auteur, s.licence, s.fichier, s.consulteLe.split('-').reverse().join('/')]) expect(ligne, `${s.fichier} : ${mot}`).toContain(mot)
     }
+  })
+
+  it('docs/SONS.md donne l’empreinte SHA-256 de chaque fichier servi : on peut prouver qu’aucun n’a été retouché', () => {
+    const doc = readFileSync(join(racine, 'docs', 'SONS.md'), 'utf8')
+    for (const s of SONS) {
+      const empreinte = createHash('sha256').update(readFileSync(join(racine, 'public', 'sons', s.fichier))).digest('hex')
+      const ligne = doc.split('\n').find((l) => l.includes(empreinte))
+      expect(ligne, `${s.fichier} : ${empreinte}`).toBeDefined()
+      expect(ligne, s.fichier).toContain(`\`${s.fichier}\``)
+    }
+    // Et la commande qui les refait à partir des aperçus publics.
+    expect(doc).toContain('outils/preparer-sons.sh')
+    expect(doc).toContain('sha256sum public/sons/*.mp3')
+  })
+
+  it('aucun son ne vient de la copie d’effets de studio (Freesound 438776) : le sifflet est un enregistrement de terrain', () => {
+    expect(SONS.map((s) => s.adresse).join(' ')).not.toContain('438776')
+    expect(readdirSync(join(racine, 'public', 'sons'))).not.toContain('vapeur-sifflet.mp3')
+    const sifflet = SONS.find((s) => s.id === 'vapeurSifflet')!
+    expect(sifflet.adresse).toBe('https://freesound.org/people/gadzooks/sounds/188240/')
+    expect(sifflet.titre).toBe('steam-train-whistle.wav')
+    expect(readFileSync(join(racine, 'outils', 'preparer-sons.sh'), 'utf8')).not.toContain('438776')
   })
 })
 
@@ -124,6 +147,29 @@ describe('une boucle sans raccord audible', () => {
     brut.set([0.2, -0.3, 0.4, 0.1], 50)
     expect(Array.from(boucler(brut, frequence, 0.1))).toEqual(Array.from(new Float32Array([0.2, -0.3, 0.4, 0.1])))
     expect(boucler(new Float32Array(64), frequence).length).toBe(0)
+  })
+})
+
+describe('le battement d’un moteur', () => {
+  const frequence = 8000
+  let graine = 11
+  const hasard = () => ((graine = (graine * 16807) % 2147483647) / 2147483647) * 2 - 1
+  /** Du souffle qui gonfle et retombe à intervalle régulier, comme un moteur au ralenti. */
+  const moteur = (secondes: number, periode: number) =>
+    Float32Array.from({ length: Math.round(secondes * frequence) }, (_, i) => hasard() * (0.25 + 0.75 * Math.max(0, Math.sin((2 * Math.PI * i) / (periode * frequence))) ** 2))
+
+  it('retrouve la période d’un bruit qui bat régulièrement, à deux millièmes près', () => {
+    for (const periode of [0.2, 0.2143, 0.31]) {
+      const mesure = periodeDuBattement(moteur(4.1, periode), frequence)
+      expect(mesure, `${periode} s`).not.toBeNull()
+      expect(Math.abs(mesure! - periode) / periode, `${periode} s, mesuré ${mesure}`).toBeLessThan(0.002)
+    }
+  })
+
+  it('ne trouve pas de battement dans un souffle régulier, ni dans un son trop court', () => {
+    expect(periodeDuBattement(Float32Array.from({ length: 4 * frequence }, hasard), frequence)).toBeNull()
+    expect(periodeDuBattement(moteur(0.3, 0.2), frequence)).toBeNull()
+    expect(periodeDuBattement(new Float32Array(0), frequence)).toBeNull()
   })
 })
 

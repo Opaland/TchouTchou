@@ -10,10 +10,10 @@ source="${1:?dossier des aperçus}"
 sortie="$(dirname "$0")/../public/sons"
 mkdir -p "$sortie"
 
-# extrait <numéro> <nom> <début s> <durée s> <crête visée dB> <fondus>
+# extrait <numéro> <nom> <début s> <durée s> <crête visée dB> <fondus> [<filtre de plus>]
 extrait() {
-  local numero="$1" nom="$2" debut="$3" duree="$4" crete="$5" fondus="$6"
-  local coupe="atrim=start=${debut}:duration=${duree},asetpts=PTS-STARTPTS,highpass=f=40"
+  local numero="$1" nom="$2" debut="$3" duree="$4" crete="$5" fondus="$6" filtre="${7:-}"
+  local coupe="atrim=start=${debut}:duration=${duree},asetpts=PTS-STARTPTS,highpass=f=40${filtre}"
   local mesure gain
   mesure=$(ffmpeg -hide_banner -nostats -i "$source/$numero.mp3" -ac 1 -af "$coupe,volumedetect" -f null - 2>&1 | sed -n 's/.*max_volume: \(-\{0,1\}[0-9.]*\) dB.*/\1/p')
   gain=$(awk -v m="$mesure" -v c="$crete" 'BEGIN { printf "%.1f", c - m }')
@@ -25,7 +25,10 @@ extrait() {
 fin() { awk -v d="$1" -v f="$2" 'BEGIN { printf "%.3f", d - f }'; }
 
 extrait 623817 vapeur-echappement 0     0.685 -3 ",afade=t=in:d=0.004,afade=t=out:st=$(fin 0.685 0.05):d=0.05"
-extrait 438776 vapeur-sifflet     0.70  1.10  -3 ",afade=t=in:d=0.01,afade=t=out:st=$(fin 1.10 0.08):d=0.08"
+# Le sifflet est pris de loin, au passage du train : on coupe le grondement sous 350 Hz pour ne garder que lui.
+extrait 188240 vapeur-sifflet-au-loin 0.00 1.10 -6 ",afade=t=in:d=0.04,afade=t=out:st=$(fin 1.10 0.15):d=0.15" ",highpass=f=350"
 extrait 278176 diesel-corne       11.42 1.20  -3 ",afade=t=in:d=0.02,afade=t=out:st=$(fin 1.20 0.10):d=0.10"
-extrait 146326 diesel-moteur      3.00  4.30  -6 ""
+# Le ralenti de la diesel bat toutes les 0,21426 s. L'application ôte 0,15 s en fondant la fin dans le début :
+# 19 battements + 0,15 s = 4,221 s, pour que le battement ne saute pas à chaque tour de boucle.
+extrait 146326 diesel-ralenti     3.00  4.221 -6 ""
 extrait 750222 grande-vitesse-souffle 2.00 3.30 -6 ""

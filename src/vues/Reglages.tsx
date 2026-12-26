@@ -259,8 +259,8 @@ export function Reglages() {
       <h2>Les sons du train</h2>
       <div className="sons">
         <p>
-          La locomotive à vapeur, la diesel et le souffle du train à grande vitesse font entendre de vrais enregistrements, offerts au domaine
-          public par leurs auteurs sur Freesound. Le reste (klaxons, moteur à piles, roues sur les rails) est fabriqué par l’application, tout
+          La locomotive à vapeur, la diesel et le souffle du train à grande vitesse font entendre de vrais enregistrements, placés dans le
+          domaine public par ceux qui les ont publiés sur Freesound. Le reste (klaxons, moteur à piles, roues sur les rails) est fabriqué par l’application, tout
           comme le carillon de gare, quatre notes composées pour TchouTchou.
         </p>
         <ul aria-label="Enregistrements utilisés">

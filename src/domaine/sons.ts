@@ -37,17 +37,17 @@ export const SONS: SonLibre[] = [
   },
   {
     id: 'vapeurSifflet',
-    fichier: 'vapeur-sifflet.mp3',
+    fichier: 'vapeur-sifflet-au-loin.mp3',
     role: 'Le sifflet de la locomotive à vapeur',
-    titre: 'G48-08-Close Train Whistle.wav',
-    auteur: 'craigsmith',
-    adresse: 'https://freesound.org/people/craigsmith/sounds/438776/',
+    titre: 'steam-train-whistle.wav',
+    auteur: 'gadzooks',
+    adresse: 'https://freesound.org/people/gadzooks/sounds/188240/',
     licence: 'Creative Commons 0',
     consulteLe: '2026-12-26',
   },
   {
     id: 'dieselMoteur',
-    fichier: 'diesel-moteur.mp3',
+    fichier: 'diesel-ralenti.mp3',
     role: 'Le moteur de la locomotive diesel',
     titre: 'three_diesel_locomotives_idling_loop1.wav',
     auteur: 'themanitou',
@@ -122,6 +122,73 @@ export function boucler(echantillons: Float32Array, frequence: number, fondu = 0
     boucle[i] = utile[i]! * Math.sin(avance) + utile[longueur + i]! * Math.cos(avance)
   }
   return boucle
+}
+
+/**
+ * Période, en secondes, du battement régulier d'un bruit de moteur (le volume qui gonfle et
+ * retombe), ou `null` s'il n'y en a pas de net. Sert à vérifier qu'une boucle fait un nombre
+ * entier de battements : sinon le rythme du moteur fait un faux pas à chaque tour.
+ */
+export function periodeDuBattement(echantillons: Float32Array, frequence: number): number | null {
+  // Le volume, relevé tous les 2,5 millièmes de seconde.
+  const pas = Math.max(1, Math.round(frequence * 0.0025))
+  const n = Math.floor(echantillons.length / pas)
+  const parSeconde = frequence / pas
+  const mini = Math.round(0.08 * parSeconde)
+  const maxi = Math.min(Math.round(0.6 * parSeconde), Math.floor(n / 3))
+  if (maxi <= mini + 2) return null
+  const volume = new Float64Array(n)
+  let moyenne = 0
+  for (let i = 0; i < n; i++) {
+    let somme = 0
+    for (let j = i * pas; j < (i + 1) * pas; j++) somme += echantillons[j]! * echantillons[j]!
+    volume[i] = Math.sqrt(somme / pas)
+    moyenne += volume[i]! / n
+  }
+  for (let i = 0; i < n; i++) volume[i]! -= moyenne
+  /** À quel point le volume se ressemble à lui-même, décalé de `d` relevés : 1 = identique. */
+  const ressemblance = (d: number) => {
+    let somme = 0
+    for (let i = 0; i + d < n; i++) somme += volume[i]! * volume[i + d]!
+    return somme / (n - d)
+  }
+  const energie = ressemblance(0)
+  if (energie <= 0) return null
+  const meilleur = (de: number, a: number) => {
+    let ou = de
+    let combien = -Infinity
+    for (let d = de; d <= a; d++) {
+      const r = ressemblance(d)
+      if (r > combien) [ou, combien] = [d, r]
+    }
+    return { ou, combien }
+  }
+  const plusFort = meilleur(mini, maxi)
+  if (plusFort.combien / energie < 0.3) return null
+  // Le battement se retrouve aussi deux périodes plus loin : on garde le premier sommet presque aussi haut.
+  const premier = { ...plusFort }
+  for (let d = mini + 1; d < plusFort.ou; d++) {
+    const r = ressemblance(d)
+    if (r >= 0.85 * plusFort.combien && r >= ressemblance(d - 1) && r >= ressemblance(d + 1)) {
+      premier.ou = d
+      break
+    }
+  }
+  // On affine en cherchant le même battement deux, trois… jusqu'à dix périodes plus loin.
+  const marge = Math.max(2, Math.round(premier.ou * 0.2))
+  let decalage = premier.ou
+  let tours = 1
+  while (tours < 10) {
+    const vise = Math.round((decalage * (tours + 1)) / tours)
+    if (vise + marge >= n / 2) break
+    decalage = meilleur(vise - marge, vise + marge).ou
+    tours++
+  }
+  // Le sommet tombe entre deux relevés : on l'estime par la parabole qui passe par ses voisins.
+  const [avant, ici, apres] = [ressemblance(decalage - 1), ressemblance(decalage), ressemblance(decalage + 1)]
+  const courbure = avant - 2 * ici + apres
+  const fin = courbure < 0 ? (0.5 * (avant - apres)) / courbure : 0
+  return (decalage + fin) / tours / parSeconde
 }
 
 export interface NoteCarillon {
