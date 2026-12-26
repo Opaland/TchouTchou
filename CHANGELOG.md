@@ -281,6 +281,27 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **« Ma pièce », le bouton « Voir les circuits »** : sur un téléphone, la
+  barre où il est collé laissait voir à travers elle le titre « Ajouter un
+  meuble » et les boutons de meuble qui défilaient dessous. Elle a maintenant
+  un fond plein et un filet au-dessus, comme la barre du comptage par photo.
+- Avec un texte très agrandi, le menu du bas grandit : la fin de chaque page
+  et le bouton qui reçoit le focus au clavier s'arrêtent maintenant au-dessus
+  de lui, et au-dessus de la barre collée quand il y en a une. Ces places
+  étaient des hauteurs fixes ; elles suivent désormais la hauteur mesurée du
+  menu et de la barre.
+- **Plusieurs meubles retirés d'affilée se rattrapent tous** : « Remettre le
+  meuble » rend le dernier retiré, puis le précédent, et dit s'il en reste à
+  remettre. Avant, seul le dernier revenait, sans que l'écran le dise. Un
+  autre geste sur les meubles (ajout, glissé, quart de tour) met fin au
+  rattrapage, comme avant.
+- **La pièce effacée se retrouve après un rechargement** : « Remettre la pièce
+  effacée » reste proposé dans Idées tant qu'aucune autre pièce n'est
+  dessinée, même après avoir fermé la page.
+- Sur un écran de 320 px de large, le bloc « Ma pièce » et les cartes d'idées
+  dépassaient de 4 px à droite : ils tiennent maintenant dans l'écran.
+- Dans le chapô de « Ma pièce », le deux-points ne peut plus passer seul à la
+  ligne.
 - En relief, un grand circuit regardé sur un téléphone tenu debout était
   délavé par la brume, presque effacé : la brume recule maintenant avec le
   regard, et la voie garde ses couleurs.
@@ -398,8 +419,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   ligne les rejouait. Ils sont maintenant répartis sur quatre machines qui
   tournent en même temps, dans la porte comme dans la mise en ligne, et le
   navigateur de test est gardé d'une fois sur l'autre au lieu d'être
-  retéléchargé. Aucun parcours n'est retiré ni raccourci : les 444 sont
-  toujours joués, 111 par machine. Un seul contrôle final, « porte », reste
+  retéléchargé. Aucun parcours n'est retiré ni raccourci : les 466 sont
+  toujours joués, 116 ou 117 par machine. Un seul contrôle final, « porte », reste
   rouge dès qu'une machine échoue, et le site n'est publié que si les quatre
   sont vertes. Un test relit ces réglages à chaque passage.
 - Ce test laissait passer quinze sabotages des réglages de GitHub, essayés
@@ -414,6 +435,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   du temps, 19 s par parcours), le comptage 189 s pour 112 (13 %), l'atelier
   155 s pour 110 (11 %), les parcours généraux 117 s pour 42 (8 %), la pièce
   89 s pour 38 (6 %). Les autres parcours durent 1,4 à 2,8 s chacun.
+- Trois vérifications de plus sur « Ma pièce » : un glissé interrompu par le
+  téléphone s'arrête là, le meuble qui reçoit le focus au clavier devient le
+  meuble choisi, et l'écran est regardé à la largeur d'une tablette (820 px).
+  Les deux premières ont été vérifiées en abîmant le code exprès.
+- La place gardée au-dessus des barres collées est maintenant vérifiée pour
+  de bon : dans « Ma pièce » et dans le comptage par photo (photos choisies,
+  puis relecture), un bouton ou un champ glissé derrière la barre doit en
+  ressortir dès que le clavier s'y pose, avec le menu normal comme avec un
+  menu agrandi. Les trois parcours ont été vus échouer en abîmant le code
+  exprès (place remise à une hauteur fixe, mesure de la barre retirée).
 - Quatre protections qui n'avaient pas de test en ont un, vu échouer en
   abîmant le code : la mémoire gardée quand un comptage par photo remplace la
   caisse, l'avis de boîte pleine qui part avec son lot, la phrase « Pas d'idée
@@ -531,7 +562,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans une pièce très encombrée (une douzaine de meubles), la recherche des
   circuits peut prendre plusieurs secondes.
 - Le glissé des meubles au doigt n'a pas encore été essayé sur un vrai
-  téléphone.
+  téléphone ; la barre « Voir les circuits » à fond plein non plus.
+- Après « Remettre le meuble », le clavier se pose sur le meuble remis : pour
+  remettre le suivant, il faut revenir au bouton.
 - Sur un très petit téléphone (320 × 568), le plan, le message et les boutons
   du meuble ne tiennent pas ensemble à l'écran : après un ajout on voit le
   meuble et le message, et « Tourner » demande de faire défiler.

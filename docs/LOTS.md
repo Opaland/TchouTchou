@@ -101,6 +101,7 @@ ensuite, sont rangés dans la section la plus proche de leur sujet (15 et 3).
 | 52 | Poser le lit, la table, le canapé en les faisant glisser | 6 | ✅ |
 | 53 | Le circuit posé dans la pièce, là où il tient | 6 | ✅ |
 | 54 | « Tourné d'un quart de tour pour tenir » | 6 | ✅ |
+| 54 bis | « Ma pièce » retouchée : « Voir les circuits » sur une barre pleine, tous les meubles retirés se remettent, la pièce effacée se retrouve après un rechargement | 175, 180, 183, 185, 194 | ✅ |
 | 55 | Le circuit qui passe sous la table ou contourne le lit | — | ⬜ |
 | 56 | Plusieurs pièces : la chambre, le salon | — | ⬜ |
 | 57 | La pièce en 3D, avec ses meubles autour du circuit | — | ⬜ |
