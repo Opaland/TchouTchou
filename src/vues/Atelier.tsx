@@ -41,7 +41,10 @@ function DessinGeste({ geste }: { geste: Geste }) {
   )
 }
 
-/** Où en est la boucle, en une phrase ; et, s'il y en a un, le complément qui prend la seconde ligne. */
+/**
+ * Où en est la boucle, en une phrase ; et, s'il y en a un, le complément qui prend la seconde ligne.
+ * Chaque phrase tient sur une ligne de téléphone : le bandeau garde sa hauteur, la palette ne bouge pas.
+ */
 function phrase(etat: Bilan): [string, string?] {
   switch (etat.etat) {
     case 'vide':
@@ -51,20 +54,22 @@ function phrase(etat: Bilan): [string, string?] {
     case 'chevauche':
       return ['Deux voies se touchent ici.', 'Retirez la dernière pièce.']
     case 'pilier':
-      return ['Un pilier tombe sur la voie du dessous.', 'Retirez des pièces.']
+      return ['Un pilier gêne la voie du dessous.', 'Retirez des pièces.']
     case 'impossible':
-      return ['Une pièce ne tient pas à cette hauteur.', 'Retirez-la.']
+      return ['Une pièce est à la mauvaise hauteur.', 'Retirez-la.']
     case 'ouvert':
       if (etat.deTravers) return ['Presque ! Le bout arrive de travers.']
       return [`Encore ${cm(etat.distance)} pour fermer la boucle.`, etat.enHaut ? 'La voie est en haut.' : undefined]
   }
 }
 
-/** Ce que « Finir tout seul » répond quand il renonce : la cause si la caisse l'explique, sinon un conseil sans chiffre. */
+/** Ce que « Finir tout seul » répond quand il renonce : la première ligne du bandeau, la même pour toutes les causes. */
+const RENONCE = 'Je n’y arrive pas.'
+/** Et la seconde : la cause si la caisse l'explique, sinon un conseil sans chiffre. Une ligne, pas plus. */
 const ECHECS: Record<Echec, string> = {
-  courbes: 'Je n’y arrive pas : il ne reste pas assez de courbes dans la caisse pour revenir au départ.',
-  pieces: 'Je n’y arrive pas : il ne reste pas assez de pièces dans la caisse pour revenir au départ.',
-  autre: 'Je n’y arrive pas d’ici. Retirez des pièces et réessayez.',
+  courbes: 'Il manque des courbes dans la caisse.',
+  pieces: 'Il manque des pièces dans la caisse.',
+  autre: 'Retirez des pièces et réessayez.',
 }
 
 /** Durée pendant laquelle un second appui trop rapide est ignoré, quand les boutons viennent de changer de place. */
@@ -107,12 +112,34 @@ export function Atelier() {
   const boutonRetirer = useRef<HTMLButtonElement>(null)
   const etaitFerme = useRef(ferme)
   const page = useRef<HTMLElement>(null)
+  const bandeau = useRef<HTMLParagraphElement>(null)
   const degel = useRef<number | undefined>(undefined)
+  // En fenêtre basse le bandeau reste collé en haut : la page doit savoir sa hauteur pour ne rien faire défiler dessous.
+  useLayoutEffect(() => {
+    const p = bandeau.current
+    if (!p) return
+    const racine = document.documentElement
+    const mesurer = () => racine.style.setProperty('--bandeau', `${Math.ceil(p.getBoundingClientRect().height)}px`)
+    mesurer()
+    const veille = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(mesurer)
+    veille?.observe(p)
+    return () => {
+      veille?.disconnect()
+      racine.style.removeProperty('--bandeau')
+    }
+  }, [])
   // Avant même que l'écran soit repeint : le second appui d'un doigt pressé arrive tout de suite.
   useLayoutEffect(() => {
     if (ferme === etaitFerme.current) return
     etaitFerme.current = ferme
-    if (ferme) garder.current?.focus({ preventScroll: true })
+    if (ferme) {
+      // La copie refermée à l'identique n'a pas de « Garder » : le focus va à « Retirer », jamais au corps de la page.
+      const cible = garder.current ?? boutonRetirer.current
+      cible?.focus({ preventScroll: true })
+      // Le bandeau vient de grandir : on le remesure, puis on sort de dessous ce qui vient d'apparaître, sans bouger si tout se voit déjà.
+      if (bandeau.current) document.documentElement.style.setProperty('--bandeau', `${Math.ceil(bandeau.current.getBoundingClientRect().height)}px`)
+      ;(garder.current?.form ?? cible)?.scrollIntoView({ block: 'nearest' })
+    }
     const section = page.current
     section?.classList.add('gele')
     window.clearTimeout(degel.current)
@@ -178,6 +205,7 @@ export function Atelier() {
         className={`avis etat ${ferme ? 'bravo' : etat.etat === 'chevauche' || etat.etat === 'pilier' || etat.etat === 'impossible' || reponse?.echec ? 'alerte' : ''}`}
         role="status"
         data-etat={etat.etat}
+        ref={bandeau}
       >
         {ferme && !intact && (
           <span className="defile" aria-hidden="true">
@@ -190,7 +218,7 @@ export function Atelier() {
               <Icone nom="baguette" />
             </span>
           )}
-          {cherche ? 'Je cherche…' : principal}
+          {cherche ? 'Je cherche…' : reponse?.echec ? RENONCE : principal}
         </strong>
         {/* Une seule seconde ligne à la fois : la réponse à un geste, sinon le complément, sinon le compte. */}
         {cherche ? null : reponse ? (
@@ -271,8 +299,6 @@ export function Atelier() {
         </div>
       )}
 
-      {caisse.illimitee && !ferme && <p className="note">La caisse est vide : vous pouvez poser toutes les pièces.</p>}
-
       <div className="actions outils">
         <button
           type="button"
@@ -313,6 +339,9 @@ export function Atelier() {
           )}
         </div>
       </div>
+
+      {/* Sous les outils : la note ne pousse aucun bouton hors de l'écran. */}
+      {caisse.illimitee && !ferme && <p className="note">La caisse est vide : vous pouvez poser toutes les pièces.</p>}
     </section>
   )
 }

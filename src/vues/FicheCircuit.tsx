@@ -26,7 +26,7 @@ const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, ouvrirAtelier, brouillon } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, ouvrirAtelier, brouillon, brouillonAvant } = useMagasin()
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
@@ -154,6 +154,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <p>
             Un circuit est déjà en cours dans l’atelier ({enCours.elements.length} {enCours.elements.length > 1 ? 'pièces' : 'pièce'}).
           </p>
+          {brouillonAvant && (
+            // Une seule place « de côté » : celui qui s'y trouve céderait la sienne, on le dit avant.
+            <p>
+              Le remplacer fera oublier le circuit mis de côté ({brouillonAvant.elements.length} {brouillonAvant.elements.length > 1 ? 'pièces' : 'pièce'}).
+            </p>
+          )}
           <div className="actions">
             <button type="button" className="bouton principal" onClick={() => ouvrirAtelier()}>
               Continuer le mien

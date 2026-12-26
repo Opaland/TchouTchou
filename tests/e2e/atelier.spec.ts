@@ -113,7 +113,7 @@ test('« Finir tout seul » dit quand il n’y arrive pas, sans rien ajouter', a
   await page.getByRole('button', { name: 'Inventer un circuit' }).click()
   await poser(page, 'LGG')
   await page.getByRole('button', { name: 'Finir tout seul' }).click()
-  await expect(etat(page)).toContainText('Je n’y arrive pas : il ne reste pas assez de courbes dans la caisse pour revenir au départ.')
+  await expect(etat(page)).toHaveText('Je n’y arrive pas. Il manque des courbes dans la caisse.')
   await expect(etat(page)).toHaveAttribute('data-etat', 'ouvert')
   await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
   // Rien n'a été ajouté en douce : un retrait efface le message et laisse deux pièces.
@@ -384,7 +384,7 @@ test('un pilier qui tomberait sur la voie du dessous : l’atelier le dit, et ne
   await page.goto('/')
   await poser(page, 'G')
   await expect(etat(page)).toHaveAttribute('data-etat', 'pilier')
-  await expect(etat(page)).toContainText('Un pilier tombe sur la voie du dessous')
+  await expect(etat(page)).toContainText('Un pilier gêne la voie du dessous')
   await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
   await expect(page.locator('[data-chevauchement]')).toHaveCount(1)
 })
@@ -571,10 +571,10 @@ test('« Finir tout seul » dit ce qui manque quand la caisse l’explique', asy
   // Une pièce que la caisse n'a jamais eue n'est pas « épuisée ».
   await expect(geste(page, 'G')).toHaveAccessibleName('Grande courbe à gauche, il en reste 0. Il n’y en a pas dans la caisse')
   await page.getByRole('button', { name: 'Finir tout seul' }).click()
-  await expect(etat(page)).toContainText('il ne reste pas assez de courbes dans la caisse')
+  await expect(etat(page)).toContainText('Il manque des courbes dans la caisse')
   await poser(page, 'L')
   await page.getByRole('button', { name: 'Finir tout seul' }).click()
-  await expect(etat(page)).toContainText('il ne reste pas assez de courbes dans la caisse')
+  await expect(etat(page)).toContainText('Il manque des courbes dans la caisse')
   await expect(etat(page)).not.toContainText('une ou deux')
 })
 
@@ -714,7 +714,7 @@ test('la palette ne saute pas sous le doigt quand le message change', async ({ p
 })
 
 test('chaque écran s’ouvre par le haut, même en venant du bas d’une longue page', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 480 })
+  await page.setViewportSize({ width: 390, height: 400 })
   await page.goto('/')
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
@@ -755,8 +755,10 @@ test('pendant que « Finir tout seul » cherche, l’écran reste vivant et le b
   await page.goto('/')
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+  const hauteurAvant = (await etat(page).boundingBox())!.height
   await page.evaluate(() => {
-    const w = window as unknown as { gel: number; debut: number; fin: number; eteint: boolean }
+    const w = window as unknown as { gel: number; debut: number; fin: number; eteint: boolean; haut: number }
+    w.haut = 0
     w.gel = 0
     w.debut = 0
     w.fin = 0
@@ -768,6 +770,7 @@ test('pendant que « Finir tout seul » cherche, l’écran reste vivant et le b
       if (texte.includes('Je cherche')) {
         if (!w.debut) w.debut = t
         else w.gel = Math.max(w.gel, t - avant)
+        w.haut = Math.max(w.haut, document.querySelector('.atelier .etat')!.getBoundingClientRect().height)
         const finir = [...document.querySelectorAll('.atelier .outils button')].find((b) => b.textContent?.includes('Finir'))
         if (finir?.getAttribute('aria-disabled') === 'true') w.eteint = true
       } else if (w.debut && !w.fin) w.fin = t
@@ -780,11 +783,13 @@ test('pendant que « Finir tout seul » cherche, l’écran reste vivant et le b
   await expect(etat(page)).toContainText(/J’ai ajouté|Je n’y arrive pas/, { timeout: 60_000 })
   await page.waitForFunction(() => (window as unknown as { fin: number }).fin > 0)
   const m = await page.evaluate(() => {
-    const w = window as unknown as { gel: number; debut: number; fin: number; eteint: boolean }
-    return { gel: w.gel, duree: w.fin - w.debut, eteint: w.eteint }
+    const w = window as unknown as { gel: number; debut: number; fin: number; eteint: boolean; haut: number }
+    return { gel: w.gel, duree: w.fin - w.debut, eteint: w.eteint, haut: w.haut }
   })
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
   expect(m.eteint).toBe(true)
+  // « Je cherche… » et sa baguette ne grossissent pas le bandeau : rien ne bouge dessous.
+  expect(Math.abs(m.haut - hauteurAvant)).toBeLessThanOrEqual(0.5)
   // La recherche dure : assez pour qu'un gel se voie.
   expect(m.duree).toBeGreaterThan(300)
   // Calculée sur place, elle figerait l'écran presque tout ce temps ; à l'écart, les images continuent de passer.
@@ -801,4 +806,280 @@ test('un circuit reçu par lien, retouché puis gardé : l’adresse ne garde pa
   expect(await page.evaluate(() => window.location.hash)).toBe('')
   await page.reload()
   await expect(titre(page, 'Rond')).toHaveCount(0)
+})
+
+// ---------------------------------------------------------------------------
+// Ce que les trois revues finales ont trouvé : chaque parcours a été vu rouge d'abord.
+// ---------------------------------------------------------------------------
+
+const ROND = { circuit: { id: 'f1', nom: 'Le rond', elements: pieces('GGGGGGGG') }, ajoute: 1 }
+const garde = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1') ?? '{}').state as { atelier: boolean; brouillon: { elements: unknown[] } | null; brouillonAvant: { elements: unknown[] } | null })
+/** Vrai si le point milieu de l'élément est bien peint par lui : rien n'est posé dessus. */
+const decouvert = (cible: Locator) =>
+  cible.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const dessus = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return r.top >= 0 && r.bottom <= window.innerHeight && dessus !== null && (el === dessus || el.contains(dessus))
+  })
+
+test('« Tout effacer » se rattrape encore après « Modifier ce circuit » sur une fiche et « Retour au circuit »', async ({ page }) => {
+  await semer(page, { inventaire: LILLABO_50, favoris: [ROND], atelier: true, brouillon: { elements: pieces('LGGCC'), nom: '' } })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Tout effacer' }).click()
+  await expect(reprendre(page)).toBeVisible()
+  await page.getByRole('button', { name: 'Sortir de l’atelier' }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le rond' }).click()
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
+  await expect(etat(page)).toContainText('8 pièces posées')
+  // Les cinq pièces effacées attendent toujours, sur l'écran comme sur l'appareil.
+  await expect(reprendre(page)).toBeVisible()
+  expect((await garde(page)).brouillonAvant?.elements).toHaveLength(5)
+  await page.getByRole('button', { name: 'Retour au circuit' }).click()
+  await expect(titre(page, 'Le rond')).toBeVisible()
+  expect((await garde(page)).brouillonAvant?.elements).toHaveLength(5)
+  await page.reload()
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  // Effacé, il ne revient pas tout seul : l'atelier s'ouvre vide, et le bouton le rend.
+  await page.getByRole('button', { name: 'Inventer un circuit' }).click()
+  await expect(etat(page)).toContainText('Touchez une pièce pour commencer')
+  await reprendre(page).click()
+  await expect(etat(page)).toContainText('5 pièces posées')
+})
+
+test('remplacer le circuit en cours quand un autre est déjà mis de côté : la fiche dit lequel sera oublié', async ({ page }) => {
+  await semer(page, {
+    inventaire: LILLABO_50,
+    favoris: [ROND],
+    brouillon: { elements: pieces('LG'), nom: '' },
+    brouillonAvant: { elements: pieces('LGGCCL'), nom: '', efface: true },
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le rond' }).click()
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
+  await expect(page.getByText('Un circuit est déjà en cours dans l’atelier (2 pièces).')).toBeVisible()
+  await expect(page.getByText('Le remplacer fera oublier le circuit mis de côté (6 pièces).')).toBeVisible()
+})
+
+test('au clavier, refermer à l’identique un circuit ouvert par « Modifier » laisse le focus sur « Retirer », pas sur le corps de la page', async ({ page }) => {
+  await semer(page, { inventaire: LILLABO_50, favoris: [ROND] })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le rond' }).click()
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).focus()
+  await page.keyboard.press('Enter')
+  await retirer(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(etat(page)).toContainText('7 pièces posées')
+  // Par « Finir tout seul » : il rend le circuit d'origine, il n'y a donc pas de « Garder » pour recevoir le focus.
+  await page.getByRole('button', { name: 'Finir tout seul' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(etat(page)).toContainText('La boucle est fermée !')
+  await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
+  await expect(retirer(page)).toBeFocused()
+  // Et en reposant soi-même la pièce retirée.
+  await page.keyboard.press('Enter')
+  await expect(etat(page)).toContainText('7 pièces posées')
+  await geste(page, 'G').focus()
+  await page.keyboard.press('Enter')
+  await expect(etat(page)).toContainText('La boucle est fermée !')
+  await expect(retirer(page)).toBeFocused()
+})
+
+test('sortir de l’atelier pendant que « Finir tout seul » cherche : rien ne s’ajoute au circuit après coup', async ({ page }) => {
+  await semer(page, {
+    inventaire: { 'courbe-grande': 24, 'courbe-petite': 12, 'droite-longue': 12, 'droite-courte': 12, rampe: 4, pilier: 6 },
+    atelier: true,
+    brouillon: { elements: pieces('gMLLLLCNGdLDGD'), nom: '' },
+  })
+  await page.goto('/')
+  await expect(etat(page)).toContainText('14 pièces posées')
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+  await page.getByRole('button', { name: 'Finir tout seul' }).click()
+  await expect(etat(page)).toContainText('Je cherche')
+  await page.getByRole('button', { name: 'Sortir de l’atelier' }).click()
+  await expect(titre(page, 'L’atelier')).toHaveCount(0)
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+  // La recherche est arrêtée : plus aucun calcul à l'écart, et le circuit garde ses 14 pièces.
+  await expect.poll(() => page.workers().length, { timeout: 15_000 }).toBe(0)
+  await page.waitForTimeout(4000)
+  expect((await garde(page)).brouillon?.elements).toHaveLength(14)
+  await page.getByRole('button', { name: 'Continuer mon circuit' }).click()
+  await expect(etat(page)).toContainText('14 pièces posées')
+})
+
+test('fenêtre basse, au clavier : le bandeau collé ne recouvre ni la pièce qui a le focus ni le champ du nom qu’on tape', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 400 })
+  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces('LLGGGGLLGGG'), nom: '' } })
+  await page.goto('/')
+  await expect(etat(page)).toContainText('11 pièces posées')
+  // Descendre aux outils fait défiler la page ; remonter sur la première rangée de pièces doit la ressortir de sous le bandeau.
+  await page.getByRole('button', { name: 'Tout effacer' }).focus()
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(50)
+  for (const l of ['D', 'L'] as const) {
+    await geste(page, l).focus()
+    expect(await decouvert(geste(page, l)), GESTES[l]).toBe(true)
+  }
+  // On redescend tout en bas, puis on revient d'un cran sur « Finir tout seul » : la boucle se ferme, la page raccourcit,
+  // et le champ du nom apparaîtrait sous le bandeau qui vient de grandir.
+  await page.getByRole('button', { name: 'Tout effacer' }).focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.getByRole('button', { name: 'Finir tout seul' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(etat(page)).toContainText('La boucle est fermée !')
+  await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toBeFocused()
+  const champ = page.getByLabel('Son nom')
+  // Le court instant où les boutons ne répondent pas au doigt est passé : on peut demander ce qui est peint.
+  await expect(page.locator('.atelier.gele')).toHaveCount(0)
+  expect(await decouvert(champ)).toBe(true)
+  await page.keyboard.press('Shift+Tab')
+  await expect(champ).toBeFocused()
+  await champ.pressSequentially('Le tour de Michel')
+  await expect(champ).toHaveValue('Le tour de Michel')
+  expect(await decouvert(champ)).toBe(true)
+  // Le mot « Son nom » aussi se lit, pas seulement le champ.
+  const bas = await etat(page).evaluate((e) => e.getBoundingClientRect().bottom)
+  expect((await page.getByText('Son nom', { exact: true }).boundingBox())!.y).toBeGreaterThanOrEqual(bas)
+})
+
+for (const [largeur, hauteur] of [[375, 667], [390, 664], [360, 640]] as const) {
+  test(`petit téléphone ${largeur}×${hauteur} : les pièces, « Retirer », « Finir tout seul », « Tout effacer » et « Reprendre » tiennent à l’écran sans défiler`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await semer(page, {
+      inventaire: LILLABO_50,
+      atelier: true,
+      brouillon: { elements: pieces('LLGGGGLLGGG'), nom: '' },
+      brouillonAvant: { elements: pieces('LGG'), nom: '', efface: true },
+    })
+    await page.goto('/')
+    await expect(etat(page)).toContainText('11 pièces posées')
+    const outils = [retirer(page), page.getByRole('button', { name: 'Finir tout seul' }), page.getByRole('button', { name: 'Tout effacer' }), reprendre(page)]
+    for (const cible of [...(Object.keys(GESTES) as Lettre[]).map((l) => geste(page, l)), ...outils]) {
+      expect(await dansLaFenetre(page, cible), (await cible.textContent()) ?? '').toBe(true)
+    }
+    // Resserré, mais pas au point de manquer la cible : 60 px de haut pour les outils, et le plan reste lisible.
+    for (const cible of outils) expect((await cible.boundingBox())!.height).toBeGreaterThanOrEqual(60)
+    expect((await geste(page, 'L').boundingBox())!.height).toBeGreaterThanOrEqual(60)
+    expect((await page.locator('.atelier .tapis').boundingBox())!.height).toBeGreaterThanOrEqual(126)
+    // La boucle fermée, « Garder » et « Tout effacer » tiennent aussi.
+    await poser(page, 'G')
+    await expect(etat(page)).toContainText('La boucle est fermée !')
+    await page.waitForTimeout(750)
+    for (const cible of [page.getByLabel('Son nom'), page.getByRole('button', { name: 'Garder ce circuit' }), retirer(page), page.getByRole('button', { name: 'Tout effacer' })]) {
+      expect(await dansLaFenetre(page, cible)).toBe(true)
+    }
+  })
+}
+
+for (const largeur of [320, 360, 375, 390]) {
+  test(`à ${largeur} px de large, la palette ne saute pas : chaque message tient dans ses deux lignes`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 844 })
+    // Une seule grande courbe et deux droites dans la caisse : de quoi voir un refus et un échec de « Finir tout seul ».
+    await semer(page, { inventaire: { 'droite-longue': 12, 'courbe-grande': 1, rampe: 2, pilier: 2 }, atelier: true, brouillon: { elements: [], nom: '' } })
+    await page.goto('/')
+    await expect(etat(page)).toContainText('Touchez une pièce pour commencer')
+    const haut = async () => Math.round((await page.locator('.palette').boundingBox())!.y)
+    const avant = await haut()
+    const pareil = async (quoi: string) => expect(await haut(), quoi).toBe(avant)
+    await poser(page, 'L')
+    await expect(etat(page)).toContainText('Encore 22 cm pour fermer la boucle')
+    await pareil('une pièce')
+    // Plus d'un mètre à parcourir : la phrase la plus longue.
+    await poser(page, 'LLLL')
+    await expect(etat(page)).toContainText('Encore 108 cm pour fermer la boucle')
+    await pareil('plus d’un mètre')
+    await geste(page, 'C').click({ force: true })
+    await expect(etat(page)).toContainText('Il n’y en a pas dans la caisse.')
+    await pareil('la raison d’un refus')
+    await page.getByRole('button', { name: 'Finir tout seul' }).click()
+    await expect(etat(page)).toHaveText('Je n’y arrive pas. Il manque des courbes dans la caisse.')
+    await pareil('l’échec de « Finir tout seul »')
+    await poser(page, 'M')
+    await geste(page, 'G').click({ force: true })
+    await expect(etat(page)).toContainText('Pas de virage en haut du pont.')
+    await pareil('en haut du pont')
+    // Sous chaque dessin, deux lignes au plus, et aucun mot ne touche le bord de son bouton.
+    const mots = await page.locator('.geste .quoi').evaluateAll((els) =>
+      els.map((q) => {
+        const zone = document.createRange()
+        zone.selectNodeContents(q)
+        const t = zone.getBoundingClientRect()
+        const b = q.parentElement!.getBoundingClientRect()
+        return { mot: q.textContent, lignes: Math.round(t.height / parseFloat(getComputedStyle(q).lineHeight)), marge: Math.min(t.left - b.left, b.right - t.right) }
+      }),
+    )
+    for (const m of mots) {
+      expect(m.lignes, m.mot ?? '').toBeLessThanOrEqual(2)
+      expect(m.marge, m.mot ?? '').toBeGreaterThanOrEqual(3)
+    }
+  })
+}
+
+test('un pilier qui gêne et une pièce à la mauvaise hauteur : le message tient aussi dans ses deux lignes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: [], nom: '' } })
+  await page.goto('/')
+  const hauteur = async () => Math.round((await etat(page).boundingBox())!.height)
+  const avant = await hauteur()
+  await page.evaluate((b) => {
+    const lu = JSON.parse(localStorage.getItem('tchoutchou-v1')!)
+    lu.state.brouillon = b
+    localStorage.setItem('tchoutchou-v1', JSON.stringify(lu))
+  }, { elements: pieces('LG').map((e, i) => (i === 1 ? { piece: 'rampe', sens: -1 } : e)), nom: '' })
+  await page.reload()
+  await expect(etat(page)).toHaveText('Une pièce est à la mauvaise hauteur. Retirez-la.')
+  expect(await hauteur()).toBe(avant)
+})
+
+test('texte agrandi à 200 % sur téléphone : rien ne dépasse de l’écran ni de son bouton, et aucun bouton n’en recouvre un autre', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await semer(page, {
+    inventaire: LILLABO_50,
+    atelier: true,
+    brouillon: { elements: pieces('LLGGGGLLGGG'), nom: '' },
+    brouillonAvant: { elements: pieces('LGG'), nom: '', efface: true },
+  })
+  await page.goto('/')
+  await expect(etat(page)).toContainText('11 pièces posées')
+  // Le réglage « taille du texte » du téléphone : la police de base double (112,5 % devient 225 %).
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '225%'
+  })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  const boutons = await page.locator('.atelier button').evaluateAll((els) =>
+    els.map((b) => {
+      const zone = document.createRange()
+      // Sur une pièce, la pastille du compte dépasse du coin exprès : c'est le mot sous le dessin qu'on mesure.
+      zone.selectNodeContents(b.querySelector('.quoi') ?? b)
+      const t = zone.getBoundingClientRect()
+      const r = b.getBoundingClientRect()
+      return { nom: (b.textContent ?? '').trim(), x: r.left, y: r.top, d: r.right, b: r.bottom, depasse: Math.max(r.left - t.left, t.right - r.right, 0) }
+    }),
+  )
+  expect(boutons.length).toBeGreaterThanOrEqual(13)
+  // Les pièces passent sur moins de colonnes plutôt que de couper leurs mots : deux lignes au plus sous chaque dessin.
+  const lignes = await page.locator('.geste .quoi').evaluateAll((els) => els.map((q) => Math.round(q.getBoundingClientRect().height / parseFloat(getComputedStyle(q).lineHeight))))
+  expect(Math.max(...lignes)).toBeLessThanOrEqual(2)
+  for (const b of boutons) {
+    expect(b.depasse, `« ${b.nom} » dépasse de son bouton`).toBeLessThanOrEqual(0.5)
+    expect(b.d, `« ${b.nom} » sort de l’écran`).toBeLessThanOrEqual(390)
+  }
+  for (const a of boutons) {
+    for (const b of boutons) {
+      if (a === b) continue
+      const recouvre = a.x < b.d - 0.5 && b.x < a.d - 0.5 && a.y < b.b - 0.5 && b.y < a.b - 0.5
+      expect(recouvre, `« ${a.nom} » recouvre « ${b.nom} »`).toBe(false)
+    }
+  }
+})
+
+test('sans caisse saisie, la note sur la caisse vide ne pousse aucun outil hors de l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await semer(page, { inventaire: {}, atelier: true, brouillon: { elements: pieces('LLG'), nom: '' } })
+  await page.goto('/')
+  await expect(page.getByText('La caisse est vide : vous pouvez poser toutes les pièces.')).toBeVisible()
+  for (const cible of [retirer(page), page.getByRole('button', { name: 'Finir tout seul' }), page.getByRole('button', { name: 'Tout effacer' })]) {
+    expect(await dansLaFenetre(page, cible)).toBe(true)
+  }
 })

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Circuit, Element } from '../../src/domaine/circuit'
-import { DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
+import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
 import { brouillonEnCours, useMagasin } from '../../src/etat/magasin'
 
 const G: Element = { piece: 'courbe-grande', sens: 1 }
@@ -113,6 +113,33 @@ describe('le circuit mis de côté', () => {
     m().reprendreBrouillon()
     expect(m().brouillon).toMatchObject({ nom: 'Mon œuvre' })
     expect(lettres(m().brouillon?.elements)).toBe('LLGG')
+  })
+  it('« Tout effacer » se rattrape encore après « Modifier ce circuit » sur une fiche, même sans y toucher', () => {
+    m().poser([L, G, G, C, C])
+    m().effacerBrouillon()
+    m().fermerAtelier()
+    m().ouvrirAtelier(rond)
+    expect(lettres(m().brouillonAvant?.elements)).toBe('LGGCC')
+    expect(lettres(garde().brouillonAvant.elements)).toBe('LGGCC')
+    // « Retour au circuit » sans rien changer : la copie s'en va, l'effacé attend toujours qu'on le reprenne.
+    m().fermerAtelier()
+    expect(m().brouillon).toBeNull()
+    expect(lettres(m().brouillonAvant?.elements)).toBe('LGGCC')
+    m().ouvrirAtelier()
+    m().reprendreBrouillon()
+    expect(lettres(m().brouillon?.elements)).toBe('LGGCC')
+    expect(m().brouillonAvant).toBeNull()
+  })
+  it('effacé, il attend encore après un rechargement et une retouche refermée', () => {
+    m().poser([L, G])
+    m().effacerBrouillon()
+    const relu = assainir(garde())
+    expect(relu.brouillonAvant).toMatchObject({ efface: true })
+    useMagasin.setState({ brouillon: relu.brouillon, brouillonAvant: relu.brouillonAvant })
+    m().ouvrirAtelier(rond)
+    m().fermerAtelier()
+    expect(m().brouillon).toBeNull()
+    expect(lettres(m().brouillonAvant?.elements)).toBe('LG')
   })
   it('n’est plus proposé une fois un circuit gardé', () => {
     m().poser([L])
