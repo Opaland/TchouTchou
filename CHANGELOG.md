@@ -86,9 +86,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   autre), douze meubles au plus. Un meuble se déplace en le faisant glisser sur
   le plan, au doigt ou à la souris, avec les flèches du clavier, ou en tapant
   ses mesures. Le plan est à l'échelle, un carreau pour 50 cm.
-- « Tourner » et « Retirer ce meuble » sont juste sous le plan. Un meuble
+- « Tourner » et « Retirer ce meuble » sont juste sous le plan au téléphone,
+  à côté du plan sur un écran large. Après un ajout, le plan, le message et
+  ces deux boutons sont ensemble à l'écran, sans rien dessus. Un meuble
   tourne sans changer de taille ; s'il n'a pas la place de tourner, l'écran le
   dit et ne touche à rien.
+- Au clavier, le meuble ajouté ou remis reçoit le focus : les flèches le
+  déplacent aussitôt, et l'écran dit où il arrive, ou qu'il est contre le mur.
 - Deux meubles du même genre portent un numéro (« Autre 2 »). L'écran dit
   quand un meuble ajouté a été réduit pour tenir dans la pièce, ou quand il en
   recouvre un autre.
@@ -96,7 +100,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   « Remettre le meuble », « Remettre la pièce ».
 - Corriger la taille de la pièce ne déforme pas les meubles déjà posés, même
   quand on efface un chiffre pour en taper un autre.
-- « Voir les circuits » reste à l'écran, aussi longue que soit la page.
+- « Voir les circuits » reste à l'écran, aussi longue que soit la page. Sur
+  un écran bas (moins de 600 px de haut : petit téléphone, portable très
+  zoomé), il reprend sa place en fin de page pour ne pas cacher les champs.
+- Les boutons de « Ma pièce » qu'un enfant touche, rattrapages compris, font
+  tous au moins 60 px de haut.
+- Rouvrir « Ma pièce » pendant qu'une recherche tourne l'arrête : au retour,
+  les circuits sont cherchés pour la pièce telle qu'elle est maintenant.
 - Chaque idée, et la fiche de chaque circuit, montre **le circuit posé dans la
   pièce**, à l'endroit trouvé. Quand il a fallu le tourner, c'est écrit :
   « Tourné d'un quart de tour pour tenir », avec la place qu'il prend une fois
@@ -154,7 +164,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   le code, le design) : les défauts sérieux sont corrigés tout de suite, les
   petits sont notés pour plus tard.
 - Des parcours automatiques jouent « Ma pièce » sur téléphone et sur
-  ordinateur : saisie touche par touche, glissé, clavier, rattrapages.
+  ordinateur : saisie touche par touche, glissé, clavier, rattrapages, pièce
+  modifiée pendant une recherche, écran bas, boutons jamais sous la barre.
 
 ### Le moteur
 
@@ -184,6 +195,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   circuits peut prendre plusieurs secondes.
 - Le glissé des meubles au doigt n'a pas encore été essayé sur un vrai
   téléphone.
+- Sur un très petit téléphone (320 × 568), le plan, le message et les boutons
+  du meuble ne tiennent pas ensemble à l'écran : après un ajout on voit le
+  meuble et le message, et « Tourner » demande de faire défiler.
 - Le comptage par photo n'a pas encore été essayé avec de vraies photos : sa
   justesse n'est pas connue, et son prix n'a pas été relevé sur une vraie
   facture. Relisez toujours le résultat.
