@@ -1,4 +1,5 @@
 import { ecranLu, geste, pourHistoire, profondeur, type Ecran } from '../domaine/navigation'
+import { depuisFragment, encoder } from '../domaine/partage'
 import { useMagasin } from './magasin'
 
 /**
@@ -61,6 +62,18 @@ function montrer(ecran: Ecran) {
   }
 }
 
+/**
+ * En reculant, on peut retomber sur l'entrée d'un lien reçu alors que l'écran montre autre chose
+ * (le circuit retouché puis gardé) : l'adresse ne doit pas garder l'ancien lien, un rechargement le rouvrirait.
+ */
+function oublierLienPerime() {
+  if (!/[#&]circuit=/.test(window.location.hash)) return
+  const lien = depuisFragment(window.location.hash)
+  const { ouvert } = useMagasin.getState()
+  if (lien && ouvert && encoder(lien) === encoder(ouvert)) return
+  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+}
+
 export function brancherHistoire() {
   useMagasin.subscribe(suivre)
   window.addEventListener('popstate', (e) => {
@@ -69,6 +82,7 @@ export function brancherHistoire() {
       window.clearTimeout(filet)
       // L'écran a pu changer encore pendant le recul : c'est lui qui a raison.
       suivre()
+      oublierLienPerime()
       return
     }
     const entree = ecranLu(e.state)

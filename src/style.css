@@ -607,7 +607,7 @@ main:has(.atelier) { padding-bottom: 0; }
 @media print { .bandeau-reprise { display: none; } }
 
 /* Fiche d'un circuit : la scène laisse la place de son en-tête, pour que vitesses et klaxon tiennent dans l'écran. */
-@media (min-height: 34.01rem) { .fiche:not(.montage) .tapis:has(.scene) { height: clamp(16rem, calc(100dvh - 20rem), 38rem); } }
+@media (min-height: 34.01rem) and (max-width: 36rem) { .fiche:not(.montage) .tapis:has(.scene) { height: clamp(16rem, calc(100dvh - 20rem), 38rem); } }
 .modes .nom-court { display: none; }
 /* Téléphone : les trois façons de voir sur une ligne, le dessin au-dessus d'un mot court. */
 @media (max-width: 30rem) {
