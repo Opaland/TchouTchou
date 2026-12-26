@@ -14,7 +14,13 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   analysées par Claude avec la clé Anthropic du parent, après confirmation ;
   le résultat se relit et se corrige avant d'être ajouté à la caisse.
 - **Idées** : au moins trois circuits différents (petit tour, grand voyage,
-  huit, pont, serpent, compact), limités si besoin à la place libre au sol.
+  huit, pont, serpent, compact).
+- **Ma pièce** : on dessine la pièce et jusqu'à douze meubles (plan à
+  l'échelle, meubles que l'on fait glisser, déplace aux flèches, tourne ou
+  retire ; un retrait ou un effacement se rattrape). Seuls les circuits qui y
+  tiennent sans toucher un mur ni un meuble sont proposés, et chacun est montré
+  posé à l'endroit trouvé, tourné si besoin, avec la place qu'il prend une fois
+  posé.
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
 - **En relief** : vue 3D que l'on fait tourner, avec le train qui roule.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
@@ -53,6 +59,26 @@ de passe.
 La vue dans la pièce est vérifiée par des tests automatiques (production du
 modèle 3D, affichage du bouton), mais pas encore essayée sur un vrai téléphone.
 
+Le glisser des meubles est vérifié par les tests automatiques, à la souris et
+avec un toucher simulé, mais pas encore essayé au doigt sur un vrai téléphone.
+
+Limites connues de « Ma pièce » :
+
+- Les meubles sont des rectangles droits ; ils peuvent se recouvrir, l'écran le
+  dit à l'ajout mais ne le montre pas sur le plan.
+- Sur les cartes d'idées, le plan de la pièce fait 81 px de côté : un petit
+  circuit dans une grande pièce y est à peine visible.
+- Dans une pièce très encombrée (douze meubles serrés), la recherche dure
+  environ deux fois plus longtemps que sans pièce : 5 à 7 secondes mesurées
+  dans le navigateur de test, sur une machine occupée, contre 2 à 3 secondes
+  sans pièce. Un vrai téléphone n'a pas été chronométré.
+- Sur un écran de moins de 600 px de haut, « Voir les circuits » n'est plus
+  collé en bas : il est en fin de page. Sur un très petit téléphone
+  (320 × 568), le plan et les boutons du meuble choisi ne tiennent pas
+  ensemble à l'écran.
+- L'écran n'a pas été lu avec un vrai lecteur d'écran. Avec le texte seul
+  agrandi à 200 %, il déborde en largeur, comme les autres écrans.
+
 « Finir tout seul » a été mesuré sur vingt-quatre débuts de circuits variés
 avec une grande caisse (`tests/unit/atelier.test.ts`) : vingt-deux refermés,
 deux abandons annoncés comme tels. Avec un petit coffret, il renonce bien plus
@@ -71,7 +97,7 @@ Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
 
 - Dans l'atelier : aiguillages, placement des décors, retouche au milieu de
   la voie.
-- Plan de la pièce avec les meubles.
+- La pièce et ses meubles dans la vue en relief et dans la vue par la caméra.
 - Vérification du circuit monté à partir d'une photo.
 
 La conception complète est dans `docs/superpowers/specs/`.
@@ -97,7 +123,8 @@ Les règles de travail sont dans `AGENTS.md`, les personas dans
 
 ## Vie privée
 
-La caisse, les mesures et les circuits gardés restent sur l'appareil. Aucun
+La caisse, les mesures, le plan de la pièce et les circuits gardés restent sur
+l'appareil. Aucun
 traceur.
 
 Une seule chose quitte l'appareil, et seulement quand le parent le demande et

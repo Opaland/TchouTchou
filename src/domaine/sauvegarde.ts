@@ -2,6 +2,7 @@ import { MAX_PIECES_ATELIER, PALETTE } from './atelier'
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
 import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
+import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
 import { couperNom, MAX_PIECES, nomPropre } from './partage'
 
@@ -14,7 +15,8 @@ export interface Donnees {
   inventaire: Inventaire
   cotes: Cotes
   favoris: Favori[]
-  espace: Espace | null
+  /** Le plan de la pièce ; `null` tant qu'elle n'est pas dessinée. */
+  piece: Piece | null
   /** Le circuit en cours de construction dans l'atelier. */
   brouillon: Brouillon | null
   /** Le brouillon d'avant « Tout effacer » ou d'avant une retouche : il se reprend tant qu'un circuit n'est pas gardé. */
@@ -34,7 +36,7 @@ export interface Brouillon {
 
 export const NOM_MAX = 40
 
-export const DONNEES_DEFAUT: Donnees = { inventaire: {}, cotes: COTES_DEFAUT, favoris: [], espace: null, brouillon: null, brouillonAvant: null, atelier: false }
+export const DONNEES_DEFAUT: Donnees = { inventaire: {}, cotes: COTES_DEFAUT, favoris: [], piece: null, brouillon: null, brouillonAvant: null, atelier: false }
 
 function objet(v: unknown): Record<string, unknown> | null {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null
@@ -68,6 +70,7 @@ function favori(v: unknown): Favori | null {
   }
 }
 
+/** Ancienne donnée « place libre au sol », d'avant le plan de la pièce. */
 function espace(v: unknown): Espace | null {
   const o = objet(v)
   if (!o) return null
@@ -89,6 +92,11 @@ function favoris(v: unknown): Favori[] {
 /** La caisse d'avant le dernier grand changement, ou null s'il n'y en a pas de lisible. */
 export function inventaireSain(v: unknown): Inventaire | null {
   return objet(v) ? inventaire(v) : null
+}
+
+function ancienneEspace(v: unknown): Piece | null {
+  const e = espace(v)
+  return e ? { largeur: e.largeur, profondeur: e.profondeur, meubles: [] } : null
 }
 
 /** Une pièce de l'atelier : un des huit gestes de la palette, rien d'autre. */
@@ -123,7 +131,7 @@ export function assainir(brut: unknown): Donnees {
     inventaire: inventaire(o.inventaire),
     cotes: cotesValides(o.cotes) ? o.cotes : COTES_DEFAUT,
     favoris: favoris(o.favoris),
-    espace: espace(o.espace),
+    piece: assainirPiece(o.piece) ?? ancienneEspace(o.espace),
     brouillon: brouillon(o.brouillon),
     brouillonAvant: brouillon(o.brouillonAvant),
     atelier: o.atelier === true,
