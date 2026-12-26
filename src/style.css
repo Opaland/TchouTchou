@@ -43,6 +43,9 @@ h1 { font-size: 2.4rem; line-height: 1.05; font-weight: 800; color: var(--vert);
 h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; }
 .chapo { font-size: 1.1rem; color: var(--sourd); max-width: 34rem; }
 .note { font-size: 0.85rem; color: var(--sourd); max-width: 34rem; }
+/* Une note qui montre la pièce dont elle parle. */
+.note.avec-picto { display: flex; align-items: center; gap: 0.6rem; }
+.note.avec-picto .picto { flex: none; width: 2.8rem; height: 2.1rem; }
 
 .bouton {
   min-height: 3rem; padding: 0.5rem 1.1rem; border-radius: 0.9rem;
@@ -60,10 +63,18 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 
 /* Colonnes assez larges pour qu'un nom comme « Aiguillage à gauche » ne soit jamais coupé au milieu d'un mot. */
 .pieces { display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+/* Les rayons de « Mes rails » : un sous-titre, puis ses pièces. */
+.rayon { display: grid; gap: 0.4rem; }
+.rayon h3 { font-size: 1.05rem; line-height: 1.2; font-weight: 700; color: var(--vert); margin-top: 0.25rem; }
+/* Le nom garde au moins dix lettres de large à côté du dessin : quand le compteur ne tient plus sur la même ligne,
+   il passe dessous, à droite, quelle que soit la largeur de l'écran ou la taille du texte. */
 .piece {
-  display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem;
   padding: 0.35rem 0.5rem; background: var(--blanc); border-radius: 0.9rem; border: 2px solid #d5e4da;
 }
+.piece .picto { flex: none; }
+.piece .nom { flex: 1 1 11.5rem; }
+.piece .compteur { margin-left: auto; }
 .piece.vide { background: transparent; border-style: dashed; }
 .piece .nom { font-weight: 600; line-height: 1.15; min-width: 0; overflow-wrap: break-word; }
 .piece small { display: block; font-weight: 400; color: var(--sourd); }
@@ -394,19 +405,12 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .question .code input { width: 6rem; min-height: 2.75rem; padding: 0 0.5rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font-weight: 800; font-size: 1.15rem; }
 .question .code input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
 .question .refus { font-weight: 700; color: #a3271e; }
-/* Écrans étroits : le nom de la pièce garde sa place grâce à un dessin et des écarts plus serrés.
-   Les boutons + et − restent à 2.75 rem, soit au moins 48 px sous le doigt. */
+/* Écrans étroits : un dessin et des écarts plus serrés. Les boutons + et − restent à 2.75 rem, soit au moins 44 px sous le doigt. */
 @media (max-width: 25.5rem) {
-  .piece { grid-template-columns: 3rem minmax(0, 1fr) auto; gap: 0.45rem; }
-  .piece .picto { width: 3rem; height: 2.25rem; }
+  .piece { column-gap: 0.45rem; }
   .compteur { gap: 0.3rem; }
   .compteur input { width: 3rem; }
-}
-/* Très étroits, ou texte très agrandi : le compteur passe sous le nom. */
-@media (max-width: 21.5rem) {
-  .piece { grid-template-columns: 3.6rem minmax(0, 1fr); }
-  .piece .picto { width: 3.6rem; height: 2.7rem; }
-  .piece .compteur { grid-column: 1 / -1; justify-self: end; }
+  .piece .nom { flex-basis: 9.5rem; }
 }
 
 /* L'atelier : le plan en direct, puis la palette de pièces sous le pouce. */
@@ -436,6 +440,9 @@ details.autres > .pieces { margin-top: 0.4rem; }
 /* Le plan prend la hauteur que les pièces et les outils lui laissent : tout tient à l'écran, sans défiler. */
 .atelier .tapis { height: clamp(7rem, calc(100dvh - 32.4rem), 26rem); }
 .atelier .consigne { max-width: none; font-weight: 700; }
+/* Le circuit ouvert avait des pièces spéciales : on le dit en petit, sans prendre la place du plan. */
+.atelier .avis.refait { max-width: none; font-size: 0.9rem; padding-block: 0.5rem; }
+.atelier .note.refait { max-width: none; }
 /* Quatre colonnes, moins si le texte est agrandi : une colonne ne descend jamais sous la largeur de son mot. */
 .palette {
   --colonnes: 4; --ecart: 0.75rem; display: grid; gap: var(--ecart);
@@ -522,7 +529,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 }
 @media print {
   /* Depuis l'atelier, on n'imprime que le plan : ni palette, ni champ, ni bouton. */
-  .atelier .palette, .atelier .garder, .atelier .consigne, .atelier .note { display: none; }
+  .atelier .palette, .atelier .garder, .atelier .consigne, .atelier .refait, .atelier .note { display: none; }
   .atelier .tapis { height: 14cm; position: static; }
   .atelier .etat .defile { display: none; }
 }

@@ -1,10 +1,10 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { compter, emprise, piliersRequis, type Circuit } from '../domaine/circuit'
+import { emprise, type Circuit } from '../domaine/circuit'
 import { ouPoserLeTunnel } from '../domaine/decor'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
-import { manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
+import { aSortir, manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
 
 const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
 import { versGestes } from '../domaine/atelier'
@@ -49,12 +49,10 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const placeMarque = ici ? Boolean(trouver(ici.avant, circuit)?.monte) : Boolean(monte)
 
   const infos = useMemo(() => {
-    const besoin = compter(circuit)
-    const piliers = piliersRequis(circuit, cat)
-    if (piliers > 0) besoin['pilier'] = piliers
+    // Rails, piliers, et le tunnel quand le plan le montre : il est à sortir lui aussi.
+    const besoin = aSortir(circuit, cat, inventaire)
     return {
       besoin,
-      total: Object.values(besoin).reduce((s, q) => s + q, 0),
       taille: emprise(circuit, cat, cotes.largeur),
       manque: manquantes(circuit, cat, inventaire),
       reste: restantes(circuit, cat, inventaire),
@@ -72,6 +70,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         <li key={id}>
           <Picto id={id} />
           <strong>{q}</strong> {cat.get(id)?.nom ?? id}
+          {/* Le tunnel n'est pas un rail du circuit : on dit quoi en faire. */}
+          {id === 'tunnel' && inv === infos.besoin && ' (à poser par-dessus)'}
         </li>
       ))}
     </ul>
@@ -143,7 +143,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </div>
       )}
       <Legende presents={infos.presents} />
-      {aUnTunnel && infos.tunnel && <p className="note">{typo('Le tunnel de la caisse se pose par-dessus une droite : par exemple sous le toit gris du plan.')}</p>}
+      {aUnTunnel && infos.tunnel && (
+        <p className="note avec-picto">
+          <Picto id="tunnel" />
+          <span>{typo('Le toit violet, sur le plan, c’est le tunnel de la caisse : il se pose par-dessus cette droite, une fois les rails montés.')}</span>
+        </p>
+      )}
       {piece && <DansLaPiece circuit={circuit} cat={cat} piece={piece} largeur={cotes.largeur} />}
 
       {manque && (

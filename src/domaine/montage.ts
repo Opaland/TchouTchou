@@ -11,6 +11,10 @@ export function consigne(c: Circuit, cat: Catalogue, etape: number): string {
   if (p?.genre === 'rampe') {
     return e.sens === -1 ? `${nom} : elle descend. Un pilier sous le haut.` : `${nom} : elle monte vers le pont.`
   }
+  // Un aiguillage est pris tout droit : on ne dit pas « à gauche : tout droit », on dit où reste sa branche.
+  if (p?.habit === 'aiguillage-gauche' || p?.habit === 'aiguillage-droit') {
+    return `Aiguillage : le train passe tout droit. La branche reste libre, du côté ${p.habit === 'aiguillage-gauche' ? 'gauche' : 'droit'}.`
+  }
   if (z > 1) return `${nom} : en haut, sur un pilier.`
   return `${nom} : tout droit.`
 }

@@ -6,8 +6,8 @@ const COFFRET_50 = { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 
 const NOUVELLES = [
   'Petite droite',
   'Très petite droite',
-  'Mini-droite à deux trous',
-  'Mini-droite à deux tenons',
+  'Mini-droite à deux creux',
+  'Mini-droite à deux boutons',
   'Aiguillage à gauche',
   'Aiguillage à droite',
   'Passage à niveau',
@@ -66,12 +66,12 @@ test('« Mes rails » compte une plaque tournante, une clochette et deux aiguill
   expect(await caisse(page)).toEqual({ 'plaque-tournante': 1, 'clochette-brio': 1, 'aiguillage-gauche': 1, 'aiguillage-droit': 1 })
 
   // Une mesure relevée sur photo n'est jamais donnée pour exacte, et aucun fabricant n'est nommé dans la liste.
-  await expect(ligne('Rail à clochette')).toContainText('environ 7,2\u00a0cm')
-  await expect(ligne('Mini-droite à deux trous')).toContainText('environ 5,4\u00a0cm')
-  await expect(ligne('Plaque tournante')).toContainText('environ 14,7\u00a0cm')
+  await expect(ligne('Rail à clochette')).toContainText('environ\u00a07\u00a0cm')
+  await expect(ligne('Mini-droite à deux creux')).toContainText('environ\u00a05\u00a0cm')
+  await expect(ligne('Plaque tournante')).toContainText('environ\u00a015\u00a0cm')
   await expect(ligne('Droite longue')).not.toContainText('environ')
-  await expect(page.locator('.pieces')).not.toContainText(/brio/i)
-  await expect(page.getByText(/à confirmer à la règle/)).toBeVisible()
+  await expect(page.locator('.pieces').filter({ hasText: /brio/i })).toHaveCount(0)
+  await expect(page.getByText(/mesurez la pièce à la règle/)).toBeVisible()
   expect(await espacesFautives(page)).toEqual([])
 
   await page.reload()
@@ -148,7 +148,7 @@ test('une idée de circuit emploie le passage à niveau et le rail à clochette,
     const b = (await dessin.boundingBox())!
     expect(Math.min(b.width, b.height), habit).toBeGreaterThan(4)
   }
-  await expect(page.getByText(/Le tunnel de la caisse se pose par-dessus une droite/)).toBeVisible()
+  await expect(page.getByText(/c’est le tunnel de la caisse/)).toBeVisible()
   expect(await espacesFautives(page)).toEqual([])
   expect(await deborde(page)).toBeLessThanOrEqual(0)
 

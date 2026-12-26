@@ -58,6 +58,8 @@ export interface Brouillon {
   origine?: string
   /** Mis de côté par « Tout effacer » : il attend qu'on le reprenne, et ne revient pas tout seul. */
   efface?: true
+  /** Ouvert depuis un circuit à pièces spéciales, refaites en droites ordinaires : l'atelier le dit. */
+  refait?: true
 }
 
 export const NOM_MAX = 40
@@ -184,6 +186,7 @@ function brouillon(v: unknown): Brouillon | null {
   const sain: Brouillon = { elements, nom: typeof o.nom === 'string' ? couperNom(o.nom, NOM_MAX) : '' }
   if (typeof o.origine === 'string' && ORIGINE_VALIDE.test(o.origine)) sain.origine = o.origine
   if (o.efface === true) sain.efface = true
+  if (o.refait === true) sain.refait = true
   return sain
 }
 

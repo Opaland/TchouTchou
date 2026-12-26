@@ -3,6 +3,9 @@ import { avancerPartiel, emprise, ORIGINE, tracer, type Catalogue, type Circuit,
 import { ouPoserLeTunnel } from '../domaine/decor'
 import type { Habit } from '../domaine/pieces'
 import { NIVEAUX, niveaux } from '../domaine/relief'
+import { ENCRE, HABITS } from './couleurs'
+import { brancheAiguillage } from './formes'
+import { Tunnel } from './Tunnel'
 import { typo } from './typo'
 
 interface Props {
@@ -27,8 +30,11 @@ interface Props {
   tunnel?: boolean
 }
 
-const GRIS = '#8d939b'
-const GRIS_FONCE = '#5d646d'
+/**
+ * Sur une carte, ce qui dépasse du rail est dessiné comme si le circuit ne mesurait jamais plus
+ * que cela, en millimètres : une clochette y garde une dizaine de pixels de large.
+ */
+const PART_HABIT = 550
 
 /** Des arcs le long d'un bord de la voie : `s` vaut -1 à gauche du train, 1 à droite. */
 function festons(longueur: number, nombre: number, s: number, bord: number): string {
@@ -38,53 +44,77 @@ function festons(longueur: number, nombre: number, s: number, bord: number): str
   return d
 }
 
+interface Habille {
+  habit: Habit
+  longueur: number
+  largeur: number
+  /** Grossissement de ce qui dépasse du rail : 1 sur la fiche, davantage sur une petite carte. */
+  k: number
+}
+
 /**
  * Ce qui passe sous le rail d'une pièce particulière : la plaque du passage à niveau,
  * la branche de l'aiguillage. Repère : x dans le sens de la marche, y vers la droite du train.
  */
-function Dessous({ habit, longueur, largeur, couleur, bord }: { habit: Habit; longueur: number; largeur: number; couleur: string; bord: string }) {
-  if (habit === 'passage') return <rect x={-longueur / 2 + 4} y={-longueur / 2} width={longueur - 8} height={longueur} rx={10} fill={GRIS} stroke={GRIS_FONCE} strokeWidth={5} />
+function Dessous({ habit, longueur, largeur, k, couleur, bord, rayon }: Habille & { couleur: string; bord: string; rayon: number }) {
+  if (habit === 'passage') {
+    // La plaque garde sa taille, déjà large : seul son liseré s'épaissit sur une carte.
+    const cote = longueur / 2
+    return <rect x={-longueur / 2 + 4} y={-cote} width={longueur - 8} height={2 * cote} rx={10} fill={HABITS.passage.fond} stroke={HABITS.passage.lisere} strokeWidth={largeur * 0.13 * k} />
+  }
   if (habit === 'aiguillage-gauche' || habit === 'aiguillage-droit') {
-    const s = habit === 'aiguillage-gauche' ? -1 : 1
-    const d = `M${-longueur / 2} 0C${-longueur / 8} 0 ${longueur / 6} ${s * longueur * 0.1} ${longueur / 2} ${s * longueur * 0.36}`
+    const b = brancheAiguillage(longueur, rayon, largeur, habit === 'aiguillage-gauche' ? -1 : 1)
     return (
       <>
-        <path d={d} stroke={bord} strokeWidth={largeur + 5} />
-        <path d={d} stroke={couleur} strokeWidth={largeur} />
+        <path d={b.bord} stroke={bord} strokeWidth={largeur + 5} />
+        <path d={b.bois} stroke={couleur} strokeWidth={largeur} />
+        {b.rainures.map((d) => (
+          <path key={d} d={d} stroke={bord} strokeOpacity={0.55} strokeWidth={largeur * 0.12} />
+        ))}
       </>
     )
   }
   return null
 }
 
-/** Ce qui se voit par-dessus : la barrière, la clochette, les arcs d'un pont. */
-function Dessus({ habit, longueur, largeur }: { habit: Habit; longueur: number; largeur: number }) {
+/** Ce qui se voit par-dessus : la barrière, la clochette, les arcs d'un pont. Chacun est cerné d'un trait sombre. */
+function Dessus({ habit, longueur, largeur, k }: Habille) {
   const cote = largeur / 2
   if (habit === 'passage') {
     const y = cote + longueur * 0.16
+    const demi = longueur * 0.32
     return (
       <>
-        <path d={`M${-longueur * 0.32} ${y}H${longueur * 0.32}`} stroke="#d63a2f" strokeWidth={largeur * 0.3} />
-        <path d={`M${-longueur * 0.32} ${y}H${longueur * 0.32}`} stroke="#fff" strokeWidth={largeur * 0.3} strokeDasharray={`${longueur * 0.08} ${longueur * 0.08}`} strokeDashoffset={-longueur * 0.08} />
-        <circle cx={-longueur * 0.32} cy={y} r={largeur * 0.24} fill="#fff" stroke="#17251f" strokeWidth={4} />
+        <path d={`M${-demi} ${y}H${demi}`} stroke="#d63a2f" strokeWidth={largeur * 0.3 * k} />
+        <path d={`M${-demi} ${y}H${demi}`} stroke="#fff" strokeWidth={largeur * 0.3 * k} strokeDasharray={`${longueur * 0.08} ${longueur * 0.08}`} strokeDashoffset={-longueur * 0.08} />
+        <circle cx={-demi} cy={y} r={largeur * 0.24 * k} fill="#fff" stroke={ENCRE} strokeWidth={largeur * 0.1 * k} />
       </>
     )
   }
   if (habit === 'clochette') {
+    const r = largeur * 0.42 * k
     return (
       <>
-        <circle cy={cote + largeur * 0.42} r={largeur * 0.4} fill="#f2b632" stroke="#8a6a12" strokeWidth={5} />
-        <circle cy={cote + largeur * 0.42} r={largeur * 0.12} fill="#8a6a12" />
+        <circle cy={cote + r * 0.95} r={r} fill={HABITS.clochette.fond} stroke={HABITS.clochette.lisere} strokeWidth={largeur * 0.13 * k} />
+        <circle cy={cote + r * 0.95} r={r * 0.3} fill={HABITS.clochette.lisere} />
       </>
     )
   }
   if (habit === 'pont-arcs' || habit === 'grand-pont') {
     const nombre = habit === 'pont-arcs' ? 2 : 3
+    const teinte = HABITS[habit]
+    // Sur une carte, les arcs grandissent en entier, longueur comprise : épaissis seuls, ils feraient une tache.
+    const ka = Math.min(k, 2.5)
+    const trait = largeur * 0.3 * ka
     return (
       <>
-        {[-1, 1].map((s) => (
-          <path key={s} d={festons(longueur - 8, nombre, s, cote + 2)} stroke={habit === 'pont-arcs' ? '#d63a2f' : '#f07a1c'} strokeWidth={largeur * 0.24} strokeLinecap="round" strokeLinejoin="round" />
-        ))}
+        {[-1, 1].flatMap((s) => {
+          const d = festons((longueur - 8) * ka, nombre, s, cote + trait / 2)
+          return [
+            <path key={`l${s}`} d={d} stroke={teinte.lisere} strokeWidth={trait + largeur * 0.2 * ka} strokeLinecap="round" strokeLinejoin="round" />,
+            <path key={`c${s}`} d={d} stroke={teinte.fond} strokeWidth={trait} strokeLinecap="round" strokeLinejoin="round" />,
+          ]
+        })}
       </>
     )
   }
@@ -126,7 +156,10 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
   // Sur une vignette, la voie ne descend jamais sous un centième du dessin.
   const largeur = vignette ? Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70) : largeurVoie
   // Une plaque de passage à niveau, une branche d'aiguillage ou un tunnel dépassent du rail : le cadre leur fait de la place.
-  const marge = abri || pieces.some(({ el }) => cat.get(el.piece)?.habit) ? 84 : 36
+  // Sur une carte, ce qui dépasse du rail (clochette, arcs, plaque) ne devient jamais un point : il grossit avec le circuit.
+  const k = vignette ? Math.max(1, largeur / largeurVoie, Math.max(e.largeur, e.profondeur) / PART_HABIT) : 1
+  const rayonBranche = cat.get('courbe-grande')?.rayon ?? 182
+  const marge = abri || pieces.some(({ el }) => cat.get(el.piece)?.habit) ? Math.max(84, 30 + 36 * k) : 36
   const courante = etape !== undefined ? circuit.elements[etape] : undefined
   const depart = etape !== undefined ? poses[etape] : undefined
   const milieu = courante && depart ? avancerPartiel(depart, courante, cat, 0.5) : undefined
@@ -169,7 +202,7 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
             )}
             {type?.habit && (
               <g transform={repere} data-dessous={type.habit}>
-                <Dessous habit={type.habit} longueur={type.longueur ?? 0} largeur={largeur} couleur={n.couleur} bord={n.bord} />
+                <Dessous habit={type.habit} longueur={type.longueur ?? 0} largeur={largeur} k={k} couleur={n.couleur} bord={n.bord} rayon={rayonBranche} />
               </g>
             )}
             <path d={ligne(depart, el, cat, 0, 1, 0)} stroke={n.bord} strokeWidth={largeur + 5} />
@@ -196,19 +229,16 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
               })}
             {type?.habit && (
               <g transform={repere} data-habit={type.habit}>
-                <Dessus habit={type.habit} longueur={type.longueur ?? 0} largeur={largeur} />
+                <Dessus habit={type.habit} longueur={type.longueur ?? 0} largeur={largeur} k={k} />
               </g>
             )}
           </g>
         )
       })}
       {abri && (
-        // Le tunnel de la caisse, posé par-dessus une droite : un toit gris, plus sombre à ses deux bouches.
+        // Le tunnel de la caisse, posé par-dessus une droite : le même dessin que dans la liste des pièces.
         <g data-habit="tunnel" transform={`translate(${abri.x.toFixed(1)} ${(-abri.y).toFixed(1)}) rotate(${(-abri.cap).toFixed(1)})`}>
-          <rect x={-longueurTunnel / 2} y={-largeur / 2 - 16} width={longueurTunnel} height={largeur + 32} rx={12} fill="#aab0b7" stroke={GRIS_FONCE} strokeWidth={5} />
-          <rect x={-longueurTunnel / 2 + 2} y={-largeur / 2 - 6} width={12} height={largeur + 12} rx={5} fill={GRIS_FONCE} />
-          <rect x={longueurTunnel / 2 - 14} y={-largeur / 2 - 6} width={12} height={largeur + 12} rx={5} fill={GRIS_FONCE} />
-          <path d={`M${-longueurTunnel / 2 + 22} 0H${longueurTunnel / 2 - 22}`} stroke="#fff" strokeOpacity={0.6} strokeWidth={6} strokeLinecap="round" />
+          <Tunnel longueur={longueurTunnel} largeur={largeur} />
         </g>
       )}
       {atelier && (

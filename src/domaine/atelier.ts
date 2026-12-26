@@ -94,6 +94,25 @@ export function versGestes(elements: Element[], cat?: Catalogue): Element[] {
   return gestes.slice(0, MAX_PIECES_ATELIER)
 }
 
+/** Vrai si le circuit a des rails que la palette n'a pas : ouverts dans l'atelier, ils deviennent des droites ordinaires. */
+export function aPiecesRefaites(elements: Element[], cat: Catalogue): boolean {
+  return elements.some((e) => !DE_LA_PALETTE.has(e.piece) && cat.get(e.piece)?.voie === true)
+}
+
+/**
+ * Les droites que le circuit demande et que la caisse n'a pas, avec la phrase qui le dit.
+ * `phrase` est `null` quand il n'en manque aucune.
+ */
+export function droitesManquantes(elements: Element[], inventaire: Inventaire): { longues: number; courtes: number; phrase: string | null } {
+  const pris = compter(circuit(elements))
+  const manque = (id: string) => Math.max(0, (pris[id] ?? 0) - (inventaire[id] ?? 0))
+  const longues = manque('droite-longue')
+  const courtes = manque('droite-courte')
+  const dire = (n: number, sorte: string) => `${n} ${n > 1 ? 'droites' : 'droite'} ${sorte}${n > 1 ? 's' : ''}`
+  const quoi = [longues > 0 ? dire(longues, 'longue') : null, courtes > 0 ? dire(courtes, 'courte') : null].filter((x) => x !== null)
+  return { longues, courtes, phrase: quoi.length > 0 ? `Il manque ${quoi.join(' et ')} dans la caisse.` : null }
+}
+
 type Hauteur = 'ok' | 'en-l-air' | 'deja-en-haut' | 'deja-en-bas'
 
 /** Règle de hauteur : pas de courbe en l'air, on monte du sol, on descend du haut. */

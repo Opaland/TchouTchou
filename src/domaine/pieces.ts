@@ -99,8 +99,9 @@ export function catalogue(c: Cotes): TypePiece[] {
     { id: 'droite-108', nom: 'Petite droite', genre: 'droite', marque: 'autre', ...relevee('droite-108'), voie: true },
     { id: 'droite-72', nom: 'Très petite droite', genre: 'droite', marque: 'autre', ...relevee('droite-72'), voie: true },
     // Le moteur ne sait pas ce qu'est un tenon : ces deux-là ne servent qu'ensemble, l'une derrière l'autre.
-    { id: 'droite-54-trous', nom: 'Mini-droite à deux trous', genre: 'droite', marque: 'autre', ...relevee('droite-54-trous'), voie: true },
-    { id: 'droite-54-tenons', nom: 'Mini-droite à deux tenons', genre: 'droite', marque: 'autre', ...relevee('droite-54-tenons'), voie: true },
+    // À l'écran, un trou est un « creux » et un tenon un « bouton » : des mots de parent. Les identifiants ne changent pas.
+    { id: 'droite-54-trous', nom: 'Mini-droite à deux creux', genre: 'droite', marque: 'autre', ...relevee('droite-54-trous'), voie: true },
+    { id: 'droite-54-tenons', nom: 'Mini-droite à deux boutons', genre: 'droite', marque: 'autre', ...relevee('droite-54-tenons'), voie: true },
     { id: 'courbe-grande', nom: 'Grande courbe', genre: 'courbe', marque: 'ikea', rayon: c.rayon, angle: c.angleGrande, voie: true },
     { id: 'courbe-petite', nom: 'Petite courbe', genre: 'courbe', marque: 'ikea', rayon: c.rayon, angle: c.anglePetite, voie: true },
     { id: 'rampe', nom: 'Rampe de pont', genre: 'rampe', marque: 'ikea', longueur: c.rampe, hauteur: c.hauteurPont, voie: true },
@@ -121,6 +122,25 @@ export function catalogue(c: Cotes): TypePiece[] {
     { id: 'arbre', nom: 'Arbre', genre: 'special', marque: 'ikea', voie: false },
   ]
 }
+
+/**
+ * La longueur d'une pièce telle qu'on l'écrit dans « Mes rails », au centimètre : une
+ * seule règle d'arrondi pour toutes. Relevée sur photo, elle est dite « environ » ;
+ * une pièce sans longueur utile (courbe, rampe, décor) n'en affiche pas.
+ */
+export function longueurAffichee(p: TypePiece): string | null {
+  if (!p.longueur || !(p.aConfirmer || p.genre === 'droite')) return null
+  return `${p.aConfirmer ? 'environ ' : ''}${Math.round(p.longueur / 10)} cm`
+}
+
+/** Les rayons de « Mes rails » : la liste se lit par sortes de pièces, rampe et pilier avec les ponts. */
+export const RANGEMENT: Array<{ nom: string; pieces: string[] }> = [
+  { nom: 'Droites', pieces: ['droite-longue', 'droite-courte', 'droite-108', 'droite-72', 'droite-54-trous', 'droite-54-tenons'] },
+  { nom: 'Courbes', pieces: ['courbe-grande', 'courbe-petite'] },
+  { nom: 'Ponts et tunnel', pieces: ['rampe', 'pilier', 'pont-arcs', 'grand-pont', 'tunnel'] },
+  { nom: 'Pièces spéciales', pieces: ['aiguillage-gauche', 'aiguillage-droit', 'passage-a-niveau', 'clochette-brio', 'plaque-tournante'] },
+  { nom: 'Décor', pieces: ['gare', 'arbre'] },
+]
 
 export function indexer(pieces: TypePiece[]): Map<string, TypePiece> {
   return new Map(pieces.map((p) => [p.id, p]))
