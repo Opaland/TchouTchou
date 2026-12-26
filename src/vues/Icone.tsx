@@ -3,6 +3,7 @@ export type NomIcone =
   | 'plan' | 'relief' | 'locomotive' | 'monter' | 'pose' | 'introuvable' | 'retour' | 'coeur'
   | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer' | 'photo' | 'images'
   | 'crayon' | 'retirer' | 'baguette' | 'poubelle' | 'plus'
+  | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire'
 
 const TRAITS: Record<NomIcone, string> = {
   images: 'M3 8h13v12H3zM7 8V4h14v12h-5M6 17l3-4 2 2 2-3 2 5',
@@ -29,6 +30,16 @@ const TRAITS: Record<NomIcone, string> = {
   baguette: 'M4 20L15 9M13 7l4 4M18 3v3M16.5 4.5h3M6 5v2M5 6h2M19 14v2M18 15h2',
   poubelle: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6',
   plus: 'M12 5v14M5 12h14',
+  arret: 'M6.5 6.5h11v11h-11z',
+  doucement: 'M9 5.5l7 6.5-7 6.5z',
+  vite: 'M4 5.5l7 6.5-7 6.5zM13 5.5l7 6.5-7 6.5z',
+  avertisseur: 'M4 10v4l9 4V6zM13 9h3a3 3 0 0 1 0 6h-3M19.5 5.5l1.5-1.5M21 12h2M19.5 18.5l1.5 1.5',
+  son: 'M4 10v4h3l5 4V6l-5 4zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11',
+  muet: 'M4 10v4h3l5 4V6l-5 4zM16 9.5l5 5M21 9.5l-5 5',
+  nuit: 'M19 14.5A8 8 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5zM17 4v3M15.5 5.5h3',
+  jour: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M5 19l1.7-1.7M17.3 6.7L19 5',
+  plein: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  reduire: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
 }
 
 export function Icone({ nom }: { nom: NomIcone }) {

@@ -22,9 +22,14 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   posé à l'endroit trouvé, tourné si besoin, avec la place qu'il prend une fois
   posé.
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
-- **En relief** : vue 3D que l'on fait tourner, avec le train qui roule.
+- **En relief** : vue 3D que l'on fait tourner, avec le train qui roule dans
+  un petit pays (gare, ferme, moulin, étang, montagnes), de jour ou de nuit.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
   **mode casque** (deux images côte à côte pour un casque en carton).
+- **Conduire le train** dans ces deux vues : arrêt, doucement, vite ;
+  avertisseur ; quatre locomotives au choix (à piles, vapeur, diesel, rapide) ;
+  bruits fabriqués par l'appareil dès l'ouverture, que le bouton « Son »
+  coupe ; plein écran.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
@@ -58,6 +63,14 @@ de passe.
 
 La vue dans la pièce est vérifiée par des tests automatiques (production du
 modèle 3D, affichage du bouton), mais pas encore essayée sur un vrai téléphone.
+Le train que l'on conduit, son décor, la nuit, la fumée, le capot vu de la
+cabine et le plein écran sont vérifiés par des captures d'écran automatiques ;
+les roues qui tournent et la caisse qui penche le sont sur les mesures de la
+scène, pas sur l'image. Rien de cela n'a encore été essayé sur un vrai
+téléphone, et la fluidité n'y a pas été mesurée. Les bruits du train sont
+mesurés (le train s'entend dès l'ouverture, les quatre locomotives à des
+niveaux voisins, le moteur monte avec la vitesse) mais n'ont été écoutés par
+personne : on ne sait pas encore s'ils sont agréables.
 
 Le glisser des meubles est vérifié par les tests automatiques, à la souris et
 avec un toucher simulé, mais pas encore essayé au doigt sur un vrai téléphone.

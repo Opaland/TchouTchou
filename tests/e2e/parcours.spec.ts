@@ -154,6 +154,8 @@ test('un lien abîmé ouvre simplement l’application', async ({ page }) => {
 })
 
 test('le mode casque affiche deux images et se quitte', async ({ page }) => {
+  // Trois captures d'une scène 3D calculée sans carte graphique : sur une machine chargée, 30 s ne suffisent pas.
+  test.setTimeout(120_000)
   const erreurs: string[] = []
   page.on('pageerror', (e) => erreurs.push(String(e)))
   await remplir(page)

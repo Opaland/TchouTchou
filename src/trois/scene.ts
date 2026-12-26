@@ -3,13 +3,56 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { StereoEffect } from 'three/examples/jsm/effects/StereoEffect.js'
 import { USDZExporter } from 'three/examples/jsm/exporters/USDZExporter.js'
 import { avancerPartiel, echantillonner, emprise, longueurElement, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
+import { approcher, creerParcours, devers, vitesseCible, VITESSES, type Allure } from '../domaine/conduite'
+import { placerDecor } from '../domaine/decor'
+import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
 import { NIVEAUX, niveaux } from '../domaine/relief'
+import { creerPays } from './decor'
+import { fusionner } from './fusion'
+import { creerLocomotive, creerWagon, liberer, RAYON_ROUE, type Vehicule } from './vehicules'
 
 export type Vue = 'ensemble' | 'locomotive'
 
+export interface OptionsScene {
+  /** Mouvements réduits : ni tangage, ni fumée, ni décor animé. Le train roule quand même. */
+  calme?: boolean
+  modele?: ModeleLoco
+  nuit?: boolean
+  allure?: Allure
+}
+
+/** Ce que la scène dit d'elle-même aux parcours de test, lu sur les objets réellement dessinés. */
+export interface Sonde {
+  /** Vitesse en millimètres par seconde, distance parcourue, longueur d'un tour. */
+  vitesse: number
+  distance: number
+  tour: number
+  /** Pente de la voie sous la locomotive, positive en montée. */
+  pente: number
+  /** Par véhicule : cap et roulis de la caisse en degrés, angle des roues en radians. */
+  vehicules: { cap: number; roulis: number; roue: number }[]
+  /** Nombre de bouffées de fumée visibles. */
+  fumee: number
+  /** Force de l'éclairage des phares. */
+  phares: number
+  /** Points remarquables projetés à l'écran, en pixels CSS : rails par niveau, piliers, décor, fenêtres, locomotive, cheminée. */
+  reperes: [string, number, number][]
+  /** Coût de la dernière image, ombres comprises. */
+  dessin: { appels: number; triangles: number }
+}
+
 export interface Scene3D {
   definirVue: (v: Vue) => void
+  sonde: () => Sonde
   definirMarche: (enMarche: boolean) => void
+  /** Arrêt, doucement ou vite : le train y vient progressivement. */
+  definirAllure: (allure: Allure) => void
+  definirModele: (modele: ModeleLoco) => void
+  definirNuit: (nuit: boolean) => void
+  /** Ce qui se voit quand on siffle : un sursaut, et un jet de vapeur s'il y en a. */
+  avertir: () => void
+  /** Reçoit à chaque image la vitesse réelle, de 0 (arrêt) à 1 (à fond). */
+  ecouterVitesse: (ecoute: ((ratio: number) => void) | null) => void
   /** Deux images côte à côte, pour un casque en carton. */
   definirCasque: (actif: boolean) => void
   /** Android : pose le circuit au sol à taille réelle à travers la caméra. */
@@ -53,65 +96,81 @@ function bande(poses: Pose[], decalage: number, largeur: number, bas: number, ha
   indices.push(0, 2, 3, 0, 3, 1, fin, fin + 3, fin + 2, fin, fin + 1, fin + 3)
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(sommets, 3))
+  // Les triangles ci-dessus tournaient vers l'intérieur : le rail était rendu à
+  // l'envers, et son dessus restait dans sa propre ombre. On les retourne.
+  for (let i = 0; i < indices.length; i += 3) [indices[i + 1], indices[i + 2]] = [indices[i + 2]!, indices[i + 1]!]
   g.setIndex(indices)
-  g.computeVertexNormals()
+  // Faces à plat : avec des sommets partagés, le dessus du rail héritait d'une
+  // normale de biais et sa teinte s'éloignait de celle de la légende.
+  const aPlat = g.toNonIndexed()
+  g.dispose()
+  aPlat.computeVertexNormals()
+  return aPlat
+}
+
+/** Petits traits en travers de la voie, en un seul objet : ils défilent et donnent la vitesse. */
+function traverses(circuit: Circuit, cat: Catalogue, poses: Pose[], largeur: number): THREE.BufferGeometry {
+  const sommets: number[] = []
+  const normales: number[] = []
+  circuit.elements.forEach((el, i) => {
+    const longueur = longueurElement(el, cat)
+    const n = Math.max(1, Math.round(longueur / 36))
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n
+      const demi = 1.8 / Math.max(1, longueur)
+      const coins = [t - demi, t + demi].flatMap((u) => {
+        const p = avancerPartiel(poses[i]!, el, cat, u)
+        const cap = (p.cap * Math.PI) / 180
+        return [-1, 1].map((cote) => new THREE.Vector3(p.x - Math.sin(cap) * cote * largeur * 0.43, p.z + EPAISSEUR + 0.3, -(p.y + Math.cos(cap) * cote * largeur * 0.43)))
+      })
+      // coins : arrière droit, arrière gauche, avant droit, avant gauche.
+      for (const j of [0, 2, 3, 0, 3, 1]) {
+        sommets.push(coins[j]!.x, coins[j]!.y, coins[j]!.z)
+        normales.push(0, 1, 0)
+      }
+    }
+  })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(sommets, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normales, 3))
   return g
 }
 
-function boite(l: number, h: number, p: number, couleur: string, x = 0, y = 0, z = 0): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.55 }))
-  m.position.set(x, y, z)
+function boite(l: number, h: number, p: number, matiere: THREE.Material): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), matiere)
   m.castShadow = true
   return m
 }
 
-function roues(longueur: number): THREE.Object3D[] {
-  const mat = new THREE.MeshStandardMaterial({ color: '#22302a', roughness: 0.7 })
-  const geo = new THREE.CylinderGeometry(7, 7, 5, 16)
-  return [-1, 1].flatMap((cote) =>
-    [-1, 1].map((bout) => {
-      const r = new THREE.Mesh(geo, mat)
-      r.rotation.z = Math.PI / 2
-      r.position.set(cote * 15, 7, (bout * longueur) / 3.2)
-      return r
-    }),
-  )
-}
-
-/** Véhicules construits l'avant vers +z, comme l'attend `lookAt`. */
-function locomotive(): THREE.Group {
-  const g = new THREE.Group()
-  g.add(boite(28, 20, 56, '#d63a2f', 0, 18, 0), boite(28, 20, 22, '#1f5f4a', 0, 36, -17))
-  const cheminee = new THREE.Mesh(new THREE.CylinderGeometry(5, 4, 16, 16), new THREE.MeshStandardMaterial({ color: '#22302a' }))
-  cheminee.position.set(0, 36, 16)
-  g.add(cheminee, ...roues(56))
-  return g
-}
-
-function wagon(couleur: string): THREE.Group {
-  const g = new THREE.Group()
-  g.add(boite(28, 18, 46, couleur, 0, 17, 0), ...roues(46))
-  return g
-}
+const JOUR = { ciel: '#bfe6fb', haut: 1.45, ambiance: 0.55, soleil: 1.4, teinte: '#fff4dd' }
+const NUIT = { ciel: '#131c3a', haut: 0.55, ambiance: 0.3, soleil: 0.45, teinte: '#9db4ff' }
 
 export function webglDisponible(): boolean {
   try {
     const c = document.createElement('canvas')
-    return Boolean(c.getContext('webgl2') ?? c.getContext('webgl'))
+    const essai = c.getContext('webgl2') ?? c.getContext('webgl')
+    // On rend tout de suite ce contexte d'essai : le navigateur n'en accorde qu'une poignée.
+    essai?.getExtension('WEBGL_lose_context')?.loseContext()
+    return Boolean(essai)
   } catch {
     return false
   }
 }
 
-export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Catalogue, largeur: number): Scene3D {
+export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Catalogue, largeur: number, options: OptionsScene = {}): Scene3D {
+  const calme = options.calme ?? false
   const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true })
+  // On remet les compteurs à zéro nous-mêmes, une fois par image : la passe des ombres y est comptée.
+  rendu.info.autoReset = false
   rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   rendu.shadowMap.enabled = true
-  rendu.shadowMap.type = THREE.PCFSoftShadowMap
+  rendu.shadowMap.type = THREE.PCFShadowMap
 
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color('#cfe8f4')
-  scene.fog = new THREE.Fog('#cfe8f4', 4000, 14000)
+  const ciel = new THREE.Color(JOUR.ciel)
+  scene.background = ciel
+  const brume = new THREE.Fog(ciel, 4000, 14000)
+  scene.fog = brume
 
   // Tout ce qui se pose au sol : rails, piliers, train. Les unités sont des millimètres.
   const monde = new THREE.Group()
@@ -121,20 +180,24 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const centre = new THREE.Vector3((e.minX + e.maxX) / 2, 0, -(e.minY + e.maxY) / 2)
   const taille = Math.max(e.largeur, e.profondeur, 400)
 
-  scene.add(new THREE.HemisphereLight('#ffffff', '#b9d8c6', 2.4), new THREE.AmbientLight('#ffffff', 1.1))
-  const soleil = new THREE.DirectionalLight('#fff4dd', 2.2)
+  // L'éclairage est dosé pour qu'une face au soleil rende la teinte exacte du
+  // matériau : les rails gardent les couleurs de la légende.
+  const lumiereHaut = new THREE.HemisphereLight('#ffffff', '#b9d8c6', JOUR.haut)
+  const ambiance = new THREE.AmbientLight('#ffffff', JOUR.ambiance)
+  const soleil = new THREE.DirectionalLight(JOUR.teinte, JOUR.soleil)
   soleil.position.set(centre.x - taille * 0.6, taille * 1.3, centre.z + taille * 0.7)
   soleil.target.position.copy(centre)
   soleil.castShadow = true
   soleil.shadow.mapSize.set(2048, 2048)
+  soleil.shadow.normalBias = 1
   const portee = taille * 0.9
   Object.assign(soleil.shadow.camera, { left: -portee, right: portee, top: portee, bottom: -portee, near: 10, far: taille * 4 })
-  scene.add(soleil, soleil.target)
+  scene.add(lumiereHaut, ambiance, soleil, soleil.target)
 
-  // Le tapis de jeu.
+  // Le tapis de jeu : un pré.
   const tapis = new THREE.Mesh(
     new THREE.CircleGeometry(taille * 4, 64),
-    new THREE.MeshStandardMaterial({ color: '#1f6a4a', roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: '#63b36b', roughness: 1 }),
   )
   tapis.rotation.x = -Math.PI / 2
   tapis.position.set(centre.x, -0.5, centre.z)
@@ -148,89 +211,198 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const matieres = new Map(
     Object.entries(NIVEAUX).map(([k, v]) => [k, new THREE.MeshStandardMaterial({ color: v.couleur, roughness: 0.7 })]),
   )
+  const bords = new Map(
+    Object.entries(NIVEAUX).map(([k, v]) => [k, new THREE.MeshStandardMaterial({ color: v.bord, roughness: 0.7 })]),
+  )
+  // Rails, rainures, garde-corps et piliers sont réunis en un objet par matière : un circuit de trente rails coûtait cent cinquante objets.
+  const voie = new THREE.Group()
+  const bleuPilier = new THREE.MeshStandardMaterial({ color: '#2a5fb0', roughness: 0.7 })
   circuit.elements.forEach((el, i) => {
-    const pas = Math.max(2, Math.ceil(longueurElement(el, cat) / 14))
+    // Une droite n'a besoin que de ses deux bouts ; courbes et rampes sont découpées finement.
+    const pas = cat.get(el.piece)?.genre === 'droite' ? 1 : Math.max(2, Math.ceil(longueurElement(el, cat) / 14))
     const suite: Pose[] = []
     for (let k = 0; k <= pas; k++) suite.push(avancerPartiel(poses[i]!, el, cat, 0.006 + (0.988 * k) / pas))
     const rail = new THREE.Mesh(bande(suite, 0, largeur, 0, EPAISSEUR), matieres.get(niv[i]!))
     rail.castShadow = true
     rail.receiveShadow = true
-    monde.add(rail)
+    voie.add(rail)
     for (const cote of [-1, 1]) {
-      monde.add(new THREE.Mesh(bande(suite, cote * largeur * 0.25, largeur * 0.14, EPAISSEUR, EPAISSEUR + 0.6), rainure))
+      voie.add(new THREE.Mesh(bande(suite, cote * largeur * 0.25, largeur * 0.14, EPAISSEUR, EPAISSEUR + 0.6), rainure))
+      // Rampes et pont ont un garde-corps : de loin comme de la cabine, on lit un pont.
+      if (niv[i] !== 'sol') {
+        const garde = new THREE.Mesh(bande(suite, cote * (largeur / 2 + 1.2), 2.4, 2, EPAISSEUR + 5), bords.get(niv[i]!))
+        garde.castShadow = true
+        voie.add(garde)
+      }
     }
   })
-  // Les piliers sous chaque jonction en hauteur.
+  if (circuit.elements.length > 0) {
+    const traits = new THREE.Mesh(
+      traverses(circuit, cat, poses, largeur),
+      new THREE.MeshStandardMaterial({ color: '#5a3d1a', roughness: 0.9, transparent: true, opacity: 0.3 }),
+    )
+    voie.add(traits)
+  }
+  // Un point de bois nu par rail, entre les deux rainures et entre deux traits : les parcours y mesurent la teinte.
+  const reperes: { niveau: string; point: THREE.Vector3 }[] = circuit.elements.map((el, i) => {
+    const n = Math.max(1, Math.round(longueurElement(el, cat) / 36))
+    const p = avancerPartiel(poses[i]!, el, cat, n > 1 ? 1 / n : 0.25)
+    return { niveau: niv[i]!, point: versTrois(p, EPAISSEUR) }
+  })
+  // Les piliers sous chaque jonction en hauteur, avec leur chapeau.
   poses.forEach((p) => {
     if (p.z <= 1) return
-    const pilier = boite(largeur + 8, p.z, 30, '#2a5fb0')
+    reperes.push({ niveau: 'pilier', point: versTrois({ ...p, z: p.z / 2 }) })
+    const pilier = boite(largeur + 8, p.z, 30, bleuPilier)
     pilier.position.copy(versTrois({ ...p, z: p.z / 2 }))
     pilier.rotation.y = (p.cap * Math.PI) / 180
-    monde.add(pilier)
+    const pied = boite(largeur + 16, 5, 38, bleuPilier)
+    pied.position.copy(versTrois({ ...p, z: 2.5 }))
+    pied.rotation.y = pilier.rotation.y
+    voie.add(pilier, pied)
   })
+  monde.add(fusionner(voie))
 
-  // Quelques arbres autour de la voie : sans repères, on ne sent pas le train avancer.
-  const decor = new THREE.Group()
+  // Le pays autour de la voie : sans repères, on ne sent pas le train avancer.
+  const pays = creerPays(placerDecor(circuit, cat, largeur), centre, taille)
+  const decor = pays.groupe
   scene.add(decor)
-  const libres = echantillonner(circuit, cat, 60)
-  const feuillage = new THREE.MeshStandardMaterial({ color: '#2f8f4e', roughness: 0.9 })
-  const tronc = new THREE.MeshStandardMaterial({ color: '#8a6234', roughness: 0.9 })
-  for (let i = 0, poses2 = 0; i < 400 && poses2 < 18; i++) {
-    // Suite de points fixe (nombre d'or) : les mêmes arbres à chaque ouverture.
-    const x = e.minX - 160 + (((i * 0.61803) % 1) * (e.largeur + 320))
-    const y = e.minY - 160 + (((i * 0.41421) % 1) * (e.profondeur + 320))
-    if (libres.some((p) => Math.hypot(p.x - x, p.y - y) < largeur * 2.2)) continue
-    const h = 70 + ((i * 37) % 50)
-    const cime = new THREE.Mesh(new THREE.ConeGeometry(h * 0.42, h, 10), feuillage)
-    cime.position.set(x, h * 0.75, -y)
-    cime.castShadow = true
-    const pied = new THREE.Mesh(new THREE.CylinderGeometry(6, 7, h * 0.3, 8), tronc)
-    pied.position.set(x, h * 0.15, -y)
-    decor.add(cime, pied)
-    poses2++
-  }
+  reperes.push(...pays.reperes)
 
-  // Le chemin du train : points réguliers le long de la voie.
-  const chemin = echantillonner(circuit, cat, 6).map((p) => versTrois(p, EPAISSEUR))
-  const cumul: number[] = [0]
-  for (let i = 1; i <= chemin.length; i++) {
-    cumul.push(cumul[i - 1]! + chemin[i - 1]!.distanceTo(chemin[i % chemin.length]!))
-  }
-  const total = cumul[chemin.length] ?? 1
+  // Le chemin du train : points réguliers le long de la voie, sur le dessus du rail.
+  const parcours = creerParcours(echantillonner(circuit, cat, 6).map((p) => ({ x: p.x, y: p.y, z: p.z + EPAISSEUR })))
+  const roulable = parcours.total > 0
   const surChemin = (distance: number, cible: THREE.Vector3): THREE.Vector3 => {
-    const s = ((distance % total) + total) % total
-    let bas = 0
-    let haut = chemin.length
-    while (haut - bas > 1) {
-      const milieu = (bas + haut) >> 1
-      if (cumul[milieu]! <= s) bas = milieu
-      else haut = milieu
-    }
-    const a = chemin[bas]!
-    const b = chemin[(bas + 1) % chemin.length]!
-    const segment = cumul[bas + 1]! - cumul[bas]!
-    return cible.copy(a).lerp(b, segment > 0 ? (s - cumul[bas]!) / segment : 0)
+    const p = parcours.position(distance)
+    return cible.set(p.x, p.z, -p.y)
   }
 
-  const train = [locomotive(), wagon('#2a5fb0'), wagon('#f2b632')]
-  train.forEach((v) => monde.add(v))
+  let modele = fiche(options.modele ?? MODELE_DEFAUT).id
+  let nuit = options.nuit ?? false
+  let train: Vehicule[] = []
+  /** Distance, le long de la voie, du centre de chaque véhicule derrière celui de la locomotive. */
+  const RECULS = [0, 62, 116]
+  const allumer = () => {
+    for (const v of train) for (const m of v.lumieres) m.emissiveIntensity = nuit ? 1.5 : 0.04
+  }
+  const composer = () => {
+    for (const v of train) {
+      monde.remove(v.groupe)
+      liberer(v.groupe)
+    }
+    train = [creerLocomotive(modele), creerWagon(modele, 0), creerWagon(modele, 1)]
+    for (const v of train) {
+      v.groupe.visible = roulable
+      monde.add(v.groupe)
+    }
+    allumer()
+  }
+  composer()
+
+  // La fumée de la locomotive à vapeur : quelques boules recyclées.
+  const fumee = new THREE.Group()
+  fumee.name = 'fumee'
+  monde.add(fumee)
+  const bouleFumee = new THREE.SphereGeometry(1, 10, 8)
+  const bouffees = Array.from({ length: 18 }, () => {
+    const o = new THREE.Mesh(bouleFumee, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, transparent: true, opacity: 0, depthWrite: false }))
+    o.visible = false
+    fumee.add(o)
+    return { o, age: 0, vie: 0, vitesse: new THREE.Vector3() }
+  })
+  let aSouffler = 0
+  let prochaine = 0
+  const souffler = (force: number) => {
+    const sortie = train[0]?.cheminee
+    if (!sortie || calme) return
+    const b = bouffees[prochaine]!
+    prochaine = (prochaine + 1) % bouffees.length
+    b.o.position.copy(sortie).applyMatrix4(train[0]!.groupe.matrix)
+    b.o.visible = true
+    b.age = 0
+    b.vie = 1.1 + force * 0.5
+    // Suite fixe plutôt que le hasard : la fumée s'écarte un peu, toujours pareil.
+    const a = prochaine * 2.4
+    b.vitesse.set(Math.cos(a) * 6, 46 + force * 20, Math.sin(a) * 6)
+  }
 
   const camera = new THREE.PerspectiveCamera(50, 1, 5, 30000)
-  camera.position.set(centre.x + taille * 0.15, taille * 0.95, centre.z + taille * 1.15)
+
   // Distance, en millimètres, où les deux yeux du mode casque se rejoignent.
   camera.focus = 400
+  /** D'où l'on regarde le circuit à l'ouverture : de trois quarts, d'assez haut. */
+  const DEPART = new THREE.Vector3(0.12, 0.78, 0.92).normalize()
+  const OUVERTURE_ENSEMBLE = 50
+  const OUVERTURE_CABINE = 68
+  // Ce qui doit tenir dans l'image : la voie, d'un bord à l'autre, et le train dessus.
+  const coins = echantillonner(circuit, cat, 30).flatMap((p) => {
+    const cap = (p.cap * Math.PI) / 180
+    return [-1, 1].flatMap((cote) => [0, EPAISSEUR + 46].map((h) => versTrois({ x: p.x - (Math.sin(cap) * cote * largeur) / 2, y: p.y + (Math.cos(cap) * cote * largeur) / 2, z: p.z }, h).sub(centre)))
+  })
+  const versDroite = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), DEPART).normalize()
+  const versHaut = new THREE.Vector3().crossVectors(DEPART, versDroite)
+  const versFond = new THREE.Vector3(-DEPART.x, 0, -DEPART.z).normalize()
+  /**
+   * Le cadrage d'ouverture : le point regardé et la plus petite distance d'où la
+   * voie entière tient dans l'image. Le circuit remplit la scène, le pays déborde.
+   * Vue de trois quarts, la voie paraît plus basse devant que derrière : on avance
+   * le point regardé jusqu'à ce qu'il reste autant de marge en haut qu'en bas.
+   */
+  const cadrer = (aspect: number): { cible: THREE.Vector3; recul: number } => {
+    const v = Math.tan((OUVERTURE_ENSEMBLE * Math.PI) / 360) * 0.9
+    const h = v * aspect
+    const essayer = (avance: number) => {
+      let recul = 150
+      let hautDessus = 150
+      let hautDessous = 150
+      for (const c of coins) {
+        const p = c.clone().addScaledVector(versFond, -avance)
+        const profondeur = p.dot(DEPART)
+        recul = Math.max(recul, profondeur + Math.abs(p.dot(versDroite)) / h)
+        hautDessus = Math.max(hautDessus, profondeur + p.dot(versHaut) / v)
+        hautDessous = Math.max(hautDessous, profondeur - p.dot(versHaut) / v)
+      }
+      return { recul: Math.max(recul, hautDessus, hautDessous), penche: hautDessus - hautDessous }
+    }
+    let pres = -taille
+    let loin = taille
+    for (let i = 0; i < 14; i++) {
+      const milieu = (pres + loin) / 2
+      // Trop de voie en haut de l'image : on regarde plus loin.
+      if (essayer(milieu).penche > 0) pres = milieu
+      else loin = milieu
+    }
+    const avance = (pres + loin) / 2
+    return { cible: centre.clone().addScaledVector(versFond, avance), recul: essayer(avance).recul }
+  }
+  const depart = cadrer(1)
+  camera.position.copy(depart.cible).addScaledVector(DEPART, depart.recul)
   const orbite = new OrbitControls(camera, toile)
-  orbite.target.copy(centre)
+  orbite.target.copy(depart.cible)
   orbite.maxPolarAngle = Math.PI / 2 - 0.05
   orbite.minDistance = 150
   orbite.maxDistance = taille * 4
   orbite.enableDamping = true
+  orbite.addEventListener('start', () => {
+    cadre = true
+  })
   orbite.update()
 
   let vue: Vue = 'ensemble'
   let cadre = false
-  let enMarche = true
+  let allure: Allure = options.allure ?? 'doucement'
+  let derniereAllure: Allure = allure === 'arret' ? 'doucement' : allure
+  let vitesse = 0
+  let affichee = -1
   let distance = 0
+  let temps = 0
+  let sursaut = 0
+  let cote = 1
+  let penchee = 1
+  const projete = new THREE.Vector3()
+  const avantLoco = new THREE.Vector3()
+  const dessin = { appels: 0, triangles: 0 }
+  let ecoute: ((ratio: number) => void) | null = null
   let dernier = performance.now()
   let casque = false
   const stereo = new StereoEffect(rendu)
@@ -245,21 +417,67 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   scene.add(viseur)
   let ar: { source: XRHitTestSource | null } | null = null
   const devant = new THREE.Vector3()
-  const ici = new THREE.Vector3()
+  const derriere = new THREE.Vector3()
+  const gauche = new THREE.Vector3()
   const memoire = { position: camera.position.clone(), cible: centre.clone() }
+  /** L'œil du conducteur dans le repère de la locomotive : au-dessus du capot, sous le tablier du pont. */
+  const OEIL: Record<ModeleLoco, [number, number, number]> = {
+    electrique: [0, 45, -2],
+    vapeur: [15, 43, -4],
+    diesel: [0, 45, -5],
+    rapide: [0, 45, -6],
+  }
+  /** Angle, en degrés sous l'axe de la locomotive, où l'œil voit le bord du capot. */
+  // Mesuré sur des captures. La vapeur se conduit à la fenêtre : sa chaudière est à côté, pas dessous.
+  const CAPOT: Record<ModeleLoco, number> = { electrique: 26.5, vapeur: 28, diesel: 22.5, rapide: 24.5 }
 
-  const placer = () => {
+  const placer = (dt: number) => {
+    if (!roulable) return
+    const ratio = vitesse / VITESSES.vite
     train.forEach((v, i) => {
-      const d = distance - i * 64
-      surChemin(d, v.position)
-      v.lookAt(surChemin(d + 12, devant))
+      // Chaque véhicule suit la voie par ses deux essieux : le train se plie dans les courbes.
+      const d = distance - RECULS[i]!
+      surChemin(d + v.empattement, devant)
+      surChemin(d - v.empattement, derriere)
+      v.groupe.position.copy(devant).add(derriere).multiplyScalar(0.5)
+      v.groupe.lookAt(devant)
+      v.groupe.updateMatrix()
+      for (const r of v.roues) r.rotation.x = d / RAYON_ROUE
+      // Le repère du véhicule a sa gauche vers +x : pencher à gauche, c'est tourner dans le sens négatif.
+      const penche = (-devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180
+      v.caisse.rotation.z += (penche - v.caisse.rotation.z) * Math.min(1, dt * 5)
+      const saut = i === 0 && sursaut > 0 ? Math.sin((1 - sursaut) * Math.PI) * 3.5 : 0
+      if (calme) {
+        v.caisse.position.y = 0
+        v.caisse.rotation.x = 0
+      } else {
+        v.caisse.position.y = Math.sin(d * 0.11 + i) * 0.45 * ratio + saut
+        v.caisse.rotation.x = Math.sin(d * 0.052 + i * 2) * 0.014 * ratio
+      }
     })
     if (vue === 'locomotive' && !ar) {
-      // L'œil du conducteur, juste devant la cheminée.
-      surChemin(distance + 32, ici)
-      camera.position.set(ici.x, ici.y + 36, ici.z)
-      surChemin(distance + 300, devant)
-      camera.lookAt(devant.x, devant.y + 4, devant.z)
+      const loco = train[0]!
+      const [largeurOeil, oy, oz] = OEIL[modele]
+      // La vapeur se conduit penché à la fenêtre, du côté de la courbe : la cheminée ne bouche pas la vue.
+      const virage = parcours.courbure(distance + 70, 40)
+      if (Math.abs(virage) > 0.002) cote = virage > 0 ? 1 : -1
+      penchee += (cote - penchee) * Math.min(1, dt * 4)
+      const ox = largeurOeil * penchee
+      camera.position.set(ox, oy, oz).applyMatrix4(loco.groupe.matrix)
+      gauche.set(1, 0, 0).applyQuaternion(loco.groupe.quaternion)
+      surChemin(distance + 230, devant).addScaledVector(gauche, ox)
+      const recul = Math.hypot(devant.x - camera.position.x, devant.z - camera.position.z)
+      // On regarde un peu vers le bas : l'horizon se tient au tiers haut de l'image.
+      // Dans une rampe on ne suit la pente qu'à moitié : sinon le ciel ou le sol mange l'image.
+      const hauteur = camera.position.y + (devant.y + oy - camera.position.y) * 0.4
+      const demi = Math.tan((camera.fov * Math.PI) / 360)
+      let pique = Math.atan2(camera.position.y - hauteur + (recul * demi) / 3, recul)
+      // Le capot ne prend jamais plus de trois dixièmes de l'image, deux quand l'écran est debout :
+      // en montée, ou téléphone tenu droit, le regard se relève avec le nez de la locomotive.
+      avantLoco.set(0, 0, 1).applyQuaternion(loco.groupe.quaternion)
+      const part = camera.aspect < 1 ? 0.2 : 0.3
+      pique = Math.min(pique, -Math.asin(avantLoco.y) + (CAPOT[modele] * Math.PI) / 180 - Math.atan((1 - 2 * part) * demi))
+      camera.lookAt(devant.x, camera.position.y - recul * Math.tan(pique), devant.z)
     }
   }
 
@@ -271,38 +489,90 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     camera.aspect = l / h
     camera.updateProjectionMatrix()
     if (!cadre) {
-      // En portrait, on recule pour que le circuit tienne en largeur.
-      cadre = true
-      const recul = camera.aspect < 1 ? 1 / camera.aspect : 1
-      camera.position.set(centre.x + taille * 0.15 * recul, taille * 0.95 * recul, centre.z + taille * 1.15 * recul)
-      orbite.maxDistance = taille * 4 * recul
-      orbite.update()
+      // Tant que personne n'a tourné la vue, la voie remplit l'image : on recadre
+      // à l'ouverture, au plein écran et à la rotation de l'appareil.
+      const { cible, recul } = cadrer(camera.aspect)
+      const oeil = vue === 'ensemble' ? camera.position : memoire.position
+      oeil.copy(cible).addScaledVector(DEPART, recul)
+      ;(vue === 'ensemble' ? orbite.target : memoire.cible).copy(cible)
+      orbite.maxDistance = Math.max(taille * 4, recul * 2.5)
+      if (vue === 'ensemble') orbite.update()
     }
   }
   const observateur = new ResizeObserver(ajusterTaille)
   observateur.observe(toile)
   ajusterTaille()
 
+  const appliquerNuit = () => {
+    const a = nuit ? NUIT : JOUR
+    ciel.set(a.ciel)
+    brume.color.set(a.ciel)
+    lumiereHaut.intensity = a.haut
+    ambiance.intensity = a.ambiance
+    soleil.intensity = a.soleil
+    soleil.color.set(a.teinte)
+    pays.definirNuit(nuit)
+    allumer()
+  }
+  appliquerNuit()
+
   rendu.setAnimationLoop((maintenant: number, trame?: XRFrame) => {
-    const dt = Math.min(0.1, (maintenant - dernier) / 1000)
+    rendu.info.reset()
+    const dt = Math.max(0, Math.min(0.1, (maintenant - dernier) / 1000))
     dernier = maintenant
-    if (enMarche) distance += dt * 260
-    placer()
+    if (roulable) {
+      const avant = vitesse
+      vitesse = approcher(vitesse, vitesseCible(allure, parcours.pente(distance), parcours.courbure(distance, 30)), dt)
+      distance += vitesse * dt
+      const ratio = vitesse / VITESSES.vite
+      if (fiche(modele).fumee && vitesse > 4) {
+        // Plus de bouffées quand on va vite, et encore plus quand on accélère.
+        aSouffler += dt * (2.5 + ratio * 5 + (vitesse > avant + 0.01 ? 7 : 0))
+        while (aSouffler >= 1) {
+          aSouffler -= 1
+          souffler(ratio)
+        }
+      }
+    }
+    sursaut = Math.max(0, sursaut - dt * 3)
+    placer(dt)
+    for (const b of bouffees) {
+      if (!b.o.visible) continue
+      b.age += dt
+      const part = b.age / b.vie
+      if (part >= 1) {
+        b.o.visible = false
+        continue
+      }
+      b.o.position.addScaledVector(b.vitesse, dt)
+      b.o.scale.setScalar(3.5 + part * 11)
+      b.o.material.opacity = (vue === 'locomotive' ? 0.5 : 0.85) * (1 - part)
+    }
+    if (!calme) {
+      temps += dt
+      pays.animer(temps, dt)
+    }
+    const arrondie = Math.round(vitesse)
+    if (arrondie !== affichee) {
+      affichee = arrondie
+      toile.dataset.vitesse = String(arrondie)
+    }
+    ecoute?.(vitesse / VITESSES.vite)
     if (ar && trame) {
       const repere = rendu.xr.getReferenceSpace()
       const touche = ar.source ? trame.getHitTestResults(ar.source)[0] : undefined
       const pose = touche && repere ? touche.getPose(repere) : undefined
       viseur.visible = Boolean(pose)
       if (pose) viseur.position.copy(pose.transform.position)
-    } else if (vue === 'ensemble') {
+    } else if (vue === 'ensemble' || !roulable) {
       orbite.update()
     }
     if (casque && !ar) stereo.render(scene, camera)
     else rendu.render(scene, camera)
+    dessin.appels = rendu.info.render.calls
+    dessin.triangles = rendu.info.render.triangles
   })
 
-  const fond = scene.background
-  const brume = scene.fog
   const quitterAR = () => {
     ar = null
     rendu.xr.enabled = false
@@ -310,7 +580,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     tapis.visible = true
     decor.visible = true
     soleil.castShadow = true
-    scene.background = fond
+    scene.background = ciel
     scene.fog = brume
     monde.visible = true
     monde.scale.setScalar(1)
@@ -324,18 +594,68 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       if (v === 'locomotive') {
         memoire.position.copy(camera.position)
         memoire.cible.copy(orbite.target)
-        camera.fov = 68
+        camera.fov = OUVERTURE_CABINE
       } else {
         camera.position.copy(memoire.position)
         orbite.target.copy(memoire.cible)
-        camera.fov = 50
+        camera.fov = OUVERTURE_ENSEMBLE
       }
       camera.updateProjectionMatrix()
       orbite.enabled = v === 'ensemble'
       vue = v
     },
+    sonde() {
+      const versEcran = (niveau: string, point: THREE.Vector3): [string, number, number] => {
+        projete.copy(point).project(camera)
+        // Derrière l'œil, un point n'est nulle part à l'écran.
+        if (projete.z > 1) return [niveau, -1, -1]
+        return [niveau, Math.round(((projete.x + 1) / 2) * toile.clientWidth), Math.round(((1 - projete.y) / 2) * toile.clientHeight)]
+      }
+      const points = reperes.map((r) => versEcran(r.niveau, r.point))
+      const loco = train[0]
+      if (loco && roulable) {
+        points.push(versEcran('locomotive', new THREE.Vector3(0, 24, 0).applyMatrix4(loco.groupe.matrix)))
+        if (loco.cheminee) points.push(versEcran('cheminee', loco.cheminee.clone().applyMatrix4(loco.groupe.matrix)))
+      }
+      return {
+        vitesse,
+        distance,
+        tour: parcours.total,
+        pente: parcours.pente(distance),
+        vehicules: train.map((v) => ({
+          cap: (Math.atan2(avantLoco.set(0, 0, 1).applyQuaternion(v.groupe.quaternion).x, avantLoco.z) * 180) / Math.PI,
+          roulis: (v.caisse.rotation.z * 180) / Math.PI,
+          roue: v.roues[0]?.rotation.x ?? 0,
+        })),
+        fumee: bouffees.filter((b) => b.o.visible).length,
+        phares: loco?.lumieres[0]?.emissiveIntensity ?? 0,
+        reperes: points,
+        dessin: { ...dessin },
+      }
+    },
     definirMarche(m) {
-      enMarche = m
+      allure = m ? derniereAllure : 'arret'
+    },
+    definirAllure(a) {
+      allure = a
+      if (a !== 'arret') derniereAllure = a
+    },
+    definirModele(m) {
+      if (m === modele) return
+      modele = m
+      composer()
+    },
+    definirNuit(n) {
+      nuit = n
+      appliquerNuit()
+    },
+    avertir() {
+      if (!roulable) return
+      if (!calme) sursaut = 1
+      for (let i = 0; i < 4; i++) souffler(1.2)
+    },
+    ecouterVitesse(f) {
+      ecoute = f
     },
     definirCasque(actif) {
       casque = actif
@@ -376,6 +696,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     },
     async exporterUSDZ() {
       const copie = monde.clone()
+      // La fumée ne s'emporte pas dans la pièce.
+      const vapeur = copie.getObjectByName('fumee')
+      if (vapeur) copie.remove(vapeur)
       copie.scale.setScalar(0.001)
       copie.position.set(-centre.x * 0.001, 0, -centre.z * 0.001)
       const racine = new THREE.Scene()
@@ -386,16 +709,15 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     },
     detruire() {
       rendu.setAnimationLoop(null)
+      ecoute = null
       void rendu.xr.getSession()?.end().catch(() => undefined)
       observateur.disconnect()
       orbite.dispose()
-      scene.traverse((o) => {
-        if (o instanceof THREE.Mesh) {
-          o.geometry.dispose()
-          for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose()
-        }
-      })
+      liberer(scene)
+      rendu.renderLists.dispose()
       rendu.dispose()
+      // Sans cela le navigateur garde le contexte WebGL ; au bout de quelques circuits ouverts, il en refuse de nouveaux.
+      rendu.forceContextLoss()
     },
   }
 }

@@ -20,28 +20,28 @@ d'origine y a simplement ajouté son issue.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 1 | La locomotive électrique Ikea remplace le train de démonstration | 23 | 🔨 |
-| 2 | Trois vitesses : arrêt, doucement, vite, avec démarrage et freinage en douceur | 9 | 🔨 |
-| 3 | Un avertisseur à faire sonner | 9 | 🔨 |
-| 4 | Le bruit du train qui roule, plus fort quand il va vite ; un bouton pour couper le son | 23 | 🔨 |
-| 5 | Le choix de la locomotive : électrique, vapeur, diesel, train rapide | 23 | 🔨 |
-| 6 | Chaque locomotive a son bruit et son avertisseur | 23 | 🔨 |
-| 7 | La vapeur fume, le train penche dans les courbes, les roues tournent | 10 | 🔨 |
-| 8 | Les wagons suivent la voie un par un | 10 | 🔨 |
-| 9 | Le plein écran, pour ne voir que le train | — | 🔨 |
-| 10 | Depuis la locomotive, on voit le capot et les traverses défiler | 10 | 🔨 |
+| 1 | La locomotive électrique Ikea remplace le train de démonstration | 23 | ✅ |
+| 2 | Trois vitesses : arrêt, doucement, vite, avec démarrage et freinage en douceur | 9 | ✅ |
+| 3 | Un avertisseur à faire sonner | 9 | ✅ |
+| 4 | Le bruit du train qui roule, plus fort quand il va vite ; un bouton pour couper le son | 23 | ✅ |
+| 5 | Le choix de la locomotive : électrique, vapeur, diesel, train rapide | 23 | ✅ |
+| 6 | Chaque locomotive a son bruit et son avertisseur | 23 | ✅ |
+| 7 | La vapeur fume, le train penche dans les courbes, les roues tournent | 10 | ✅ |
+| 8 | Les wagons suivent la voie un par un | 10 | ✅ |
+| 9 | Le plein écran, pour ne voir que le train | — | ✅ |
+| 10 | Depuis la locomotive, on voit le capot et les traverses défiler | 10 | ✅ |
 
 ## 2. Un paysage qui fait rêver (lots 11 à 20)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 11 | Une gare avec son quai | 24 | 🔨 |
-| 12 | Des maisons et une ferme avec ses animaux | 24 | 🔨 |
-| 13 | Un moulin dont les ailes tournent | 24 | 🔨 |
-| 14 | Des collines et une montagne enneigée au loin | 24 | 🔨 |
-| 15 | Des nuages qui passent, un ballon dans le ciel | 24 | 🔨 |
-| 16 | Un étang, des fleurs, un tunnel de verdure | 24 | 🔨 |
-| 17 | La nuit : étoiles, lune, fenêtres allumées, phare de la locomotive | 24 | 🔨 |
+| 11 | Une gare avec son quai | 24 | ✅ |
+| 12 | Des maisons et une ferme avec ses animaux | 24 | ✅ |
+| 13 | Un moulin dont les ailes tournent | 24 | ✅ |
+| 14 | Des collines et une montagne enneigée au loin | 24 | ✅ |
+| 15 | Des nuages qui passent, un ballon dans le ciel | 24 | ✅ |
+| 16 | Un étang, des fleurs, un tunnel de verdure | 24 | ✅ |
+| 17 | La nuit : étoiles, lune, fenêtres allumées, phare de la locomotive | 24 | ✅ |
 | 18 | Les saisons : neige, automne, printemps au choix | — | ⬜ |
 | 19 | La météo : pluie et arc-en-ciel | — | ⬜ |
 | 20 | Des paysages au choix : campagne, bord de mer, montagne, ville | — | ⬜ |
