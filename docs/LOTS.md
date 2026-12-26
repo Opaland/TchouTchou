@@ -199,7 +199,7 @@ d'origine y a simplement ajouté son issue.
 |---|---|---|---|
 | 118 | Une mini-carte montre où roule le train | 39 | ⬜ |
 | 119 | Un compteur de tours, qui tinte à chaque passage devant la gare | 41 | ⬜ |
-| 120 | La conduite en relais : « À Léa ! », la manette change de main à la gare | 55 | ⬜ |
+| 120 | La conduite en relais : l'écran annonce à qui le tour, la manette change de main à la gare | 55 | ⬜ |
 | 121 | Appuyer devant le train pour avancer, derrière pour reculer | 58 | ⬜ |
 | 122 | « Va à la gare » : on touche une gare, le train y va tout seul | 59 | ⬜ |
 | 123 | Sa propre voix pour le sifflet et l'annonce en gare | 68 | ⬜ |
@@ -211,7 +211,7 @@ d'origine y a simplement ajouté son issue.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 127 | « Deux tenons face à face : retourne cette pièce » : l'application le voit avant lui | 40 | ⬜ |
+| 127 | Deux bouts pareils face à face : l'application le voit avant lui, dit quelle pièce retourner, et ne propose plus que des circuits qui s'emboîtent | 40 | ⬜ |
 | 128 | Sur chaque circuit : « j'ai, il prend, il reste », rail par rail | 48 | ⬜ |
 | 129 | L'essai d'emboîtement entre deux marques, que l'application retient | 65 | ⬜ |
 | 130 | Les petits rails à deux tenons ou à deux trous, et « la pièce qui débloque ce circuit » | 73 | ⬜ |
@@ -227,7 +227,7 @@ d'origine y a simplement ajouté son issue.
 | 135 | Le bouton « Miroir » : le même circuit, retourné | 50 | ⬜ |
 | 136 | Des surfaces toutes prêtes dans Ma pièce : table de train, table de jeu, et la zone à portée de bras | 61 | ⬜ |
 | 137 | Les joints qui forcent, montrés sur le plan : « tire un peu ici » | 66 | ⬜ |
-| 138 | « Remplace ce rail par… » : un pont, deux courts, un aiguillage | 67 | ⬜ |
+| 138 | « Remplace ce rail par… » : un pont, deux moyens à la place d'un long, une rampe | 67 | ⬜ |
 | 139 | « J'ai une locomotive à piles » : des circuits dont elle arrive à monter les côtes | 72 | ⬜ |
 | 140 | Une étagère de morceaux tout prêts : voie de garage, évitement, et les siens | 76 | ⬜ |
 | 141 | « Petite surface » : des circuits serrés qui tiennent sur une table | 77 | ⬜ |
@@ -244,7 +244,7 @@ d'origine y a simplement ajouté son issue.
 | 147 | « Donne-moi une mission » : une fiche illustrée à jouer avec le vrai train | 74 | ⬜ |
 | 148 | Des cartes d'action à poser le long des rails : arrêt, sifflet, demi-tour | 75 | ⬜ |
 
-## 17. L'atelier va plus loin (lots 149 à 157)
+## 17. L'atelier et les circuits vont plus loin (lots 149 à 157)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
@@ -265,7 +265,7 @@ d'origine y a simplement ajouté son issue.
 | 158 | La recette du circuit en texte, à copier et à recoller | 92 | ⬜ |
 | 159 | « Signaler un souci » : un message tout prêt, avec le circuit joint | 93 | ⬜ |
 | 160 | « Mes marques vont-elles ensemble ? » : une réponse par paire de marques | 94 | ⬜ |
-| 161 | La caisse par lots de rails : la marque, d'où ils viennent, et la liste pour rendre ceux qu'on a prêtés | 95 | ⬜ |
+| 161 | La caisse par paquets de rails : la marque, d'où ils viennent, et la liste pour rendre ceux qu'on nous a prêtés | 95 | ⬜ |
 | 162 | « Mon rail à moi » : ajouter une pièce qui n'est pas dans la liste | 98 | ⬜ |
 | 163 | Le pont compté en entier, à sa vraie longueur : deux rampes, un tablier, des piles | 103 | ⬜ |
 | 164 | « Passe ta caisse » : des QR codes qui défilent d'un appareil à l'autre, sans réseau | 115 | ⬜ |
@@ -288,7 +288,7 @@ d'origine y a simplement ajouté son issue.
 | 176 | Deux conducteurs sur la même tablette, chacun sa moitié d'écran | 122 | ⬜ |
 | 177 | Le circuit en forme de son initiale | 123 | ⬜ |
 
-## 20. Mon décor, ma maison, mes habitudes (lots 178 à 187)
+## 20. Mon décor, ma maison, à ma façon (lots 178 à 187)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
@@ -299,7 +299,7 @@ d'origine y a simplement ajouté son issue.
 | 182 | Taille figurine : se tenir à côté de la voie et regarder passer le train | 110 | ⬜ |
 | 183 | Peindre le sol d'un seul trait : rivière, neige, herbe, clôture | 111 | ⬜ |
 | 184 | Rivière, lac et route à imprimer et à poser sous les vrais rails | 112 | ⬜ |
-| 185 | Le mode maquette : le circuit en petit, posé sur la table | 113 | ⬜ |
+| 185 | Dans « Voir dans ma pièce », le mode maquette : le circuit en petit, posé sur la table, pour tourner autour | 113 | ⬜ |
 | 186 | Sur Android : mesurer la place libre en touchant quatre coins du sol | 114 | ⬜ |
 | 187 | Un circuit « à l'épreuve du petit frère », et le bouton « Répare » | 120 | ⬜ |
 
