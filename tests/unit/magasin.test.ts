@@ -238,4 +238,66 @@ describe('la caisse', () => {
     await useMagasin.persist.rehydrate()
     expect(useMagasin.getState().avant).toBeNull()
   })
+
+  it('« Mes trains » : on règle chaque genre de véhicule, borné, et c’est gardé sur l’appareil', () => {
+    m().reglerMateriel('wagon', 3)
+    m().reglerMateriel('locomotive', 5000.4)
+    m().reglerMateriel('voiture', -2)
+    expect(m().materiel).toEqual({ locomotive: 99, wagon: 3, voiture: 0 })
+    expect(garde().materiel).toEqual({ locomotive: 99, wagon: 3, voiture: 0 })
+    // Les rails n'ont pas bougé.
+    expect(m().inventaire).toEqual({ arbre: 5, gare: 2 })
+  })
+
+  it('un coffret qui contient un train ajoute ses véhicules, et son annulation les retire', () => {
+    m().reglerMateriel('voiture', 1)
+    m().ajouter({ rampe: 2 }, { locomotive: 1, wagon: 2 })
+    expect(m().materiel).toEqual({ locomotive: 1, wagon: 2, voiture: 1 })
+    expect(m().inventaire).toEqual({ arbre: 5, gare: 2, rampe: 2 })
+    m().annuler()
+    expect(m().materiel).toEqual({ locomotive: 0, wagon: 0, voiture: 1 })
+    expect(m().inventaire).toEqual({ arbre: 5, gare: 2 })
+  })
+
+  it('un ajout sans véhicules (coffret de rails, comptage par photo) laisse les trains comme ils sont', () => {
+    m().reglerMateriel('locomotive', 2)
+    m().ajouter({ rampe: 2 })
+    expect(m().materiel).toEqual({ locomotive: 2, wagon: 0, voiture: 0 })
+    m().remplacerInventaire({ tunnel: 1 })
+    expect(m().materiel).toEqual({ locomotive: 2, wagon: 0, voiture: 0 })
+    m().annuler()
+    expect(m().materiel).toEqual({ locomotive: 2, wagon: 0, voiture: 0 })
+  })
+
+  it('vider la caisse range aussi les trains, et l’annulation les rend, même après un rechargement', async () => {
+    m().reglerMateriel('locomotive', 1)
+    m().reglerMateriel('wagon', 4)
+    m().viderInventaire()
+    expect(m().materiel).toEqual({ locomotive: 0, wagon: 0, voiture: 0 })
+    expect(garde().materielAvant).toEqual({ locomotive: 1, wagon: 4, voiture: 0 })
+    await useMagasin.persist.rehydrate()
+    m().annuler()
+    expect(m().materiel).toEqual({ locomotive: 1, wagon: 4, voiture: 0 })
+    expect(m().inventaire).toEqual({ arbre: 5, gare: 2 })
+  })
+
+  it('une annulation gardée avant « Mes trains », sans véhicules, ne touche pas aux trains comptés depuis', async () => {
+    m().viderInventaire()
+    const brut = JSON.parse(localStorage.getItem('tchoutchou-v1')!)
+    delete brut.state.materielAvant
+    brut.state.materiel = { locomotive: 1, wagon: 1, voiture: 1 }
+    localStorage.setItem('tchoutchou-v1', JSON.stringify(brut))
+    await useMagasin.persist.rehydrate()
+    expect(m().materielAvant).toBeNull()
+    m().annuler()
+    expect(m().inventaire).toEqual({ arbre: 5, gare: 2 })
+    expect(m().materiel).toEqual({ locomotive: 1, wagon: 1, voiture: 1 })
+  })
+
+  it('retoucher un compteur de véhicule retire l’offre d’annulation, comme pour un rail', () => {
+    m().viderInventaire()
+    m().reglerMateriel('wagon', 1)
+    expect(m().avant).toBeNull()
+    expect(m().materielAvant).toBeNull()
+  })
 })
