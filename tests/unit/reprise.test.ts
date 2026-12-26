@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Circuit, Element } from '../../src/domaine/circuit'
 import { assainirAvancement, reprise } from '../../src/domaine/montage'
-import { assainir } from '../../src/domaine/sauvegarde'
+import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
+import { useMagasin } from '../../src/etat/magasin'
 
 const G: Element = { piece: 'courbe-grande', sens: 1 }
 const rond: Circuit = { id: 'a', nom: 'Le rond', elements: Array<Element>(8).fill(G) }
@@ -25,6 +26,15 @@ describe('le montage en cours, relu sur l’appareil', () => {
     expect(assainirAvancement({ circuit: 'GGGGGGGG', etape: 4, absentes: [3, 1, 1, 7, -2, 2.5, 'x'] })).toEqual({ circuit: 'GGGGGGGG', etape: 4, absentes: [1, 3] })
     expect(assainirAvancement({ circuit: 'GGGGGGGG', etape: 4, absentes: 'tout' })).toEqual({ circuit: 'GGGGGGGG', etape: 4, absentes: [] })
   })
+  it('trie les rangs comme des nombres, garde le rang 0 et écarte la pièce en cours', () => {
+    expect(assainirAvancement({ circuit: 'G'.repeat(12), etape: 12, absentes: [10, 2, 0] })?.absentes).toEqual([0, 2, 10])
+    expect(assainirAvancement({ circuit: 'GGGGGGGG', etape: 4, absentes: [4] })?.absentes).toEqual([])
+  })
+  it('accepte la dernière pièce posée, et un circuit de 400 pièces mais pas de 401', () => {
+    expect(assainirAvancement({ circuit: 'GGGGGGGG', etape: 8, absentes: [] })).toEqual({ circuit: 'GGGGGGGG', etape: 8, absentes: [] })
+    expect(assainirAvancement({ circuit: 'G'.repeat(400), etape: 1, absentes: [] })).not.toBeNull()
+    expect(assainirAvancement({ circuit: 'G'.repeat(401), etape: 1, absentes: [] })).toBeNull()
+  })
   it('passe par la sauvegarde, et son absence ne casse pas les données d’avant', () => {
     expect(assainir({ montage: { circuit: 'GGGGGGGG', etape: 3, absentes: [0] } }).montage).toEqual({ circuit: 'GGGGGGGG', etape: 3, absentes: [0] })
     expect(assainir({ montage: { circuit: 12 } }).montage).toBeNull()
@@ -46,5 +56,25 @@ describe('reprendre le montage', () => {
   })
   it('le même circuit rouvert sous un autre nom ou par un lien reprend aussi', () => {
     expect(reprise({ circuit: 'GGGGGGGG', etape: 5, absentes: [] }, { ...rond, id: 'lien', nom: 'Reçu' })).toEqual({ etape: 5, absentes: [] })
+  })
+})
+
+describe('« On l’a monté ! » et le guide laissé en route', () => {
+  it('monté : plus rien à reprendre ; « Annuler » rend le guide où il en était', () => {
+    useMagasin.setState({ ...DONNEES_DEFAUT, marquage: null })
+    const m = () => useMagasin.getState()
+    m().noterMontage(rond, 5, [2])
+    expect(m().montage).toEqual({ circuit: 'GGGGGGGG', etape: 5, absentes: [2] })
+    m().marquerMonte(rond)
+    expect(m().montage).toBeNull()
+    m().annulerMarquage()
+    expect(m().montage).toEqual({ circuit: 'GGGGGGGG', etape: 5, absentes: [2] })
+  })
+  it('monter un autre circuit ne touche pas au guide en route', () => {
+    useMagasin.setState({ ...DONNEES_DEFAUT, marquage: null })
+    const m = () => useMagasin.getState()
+    m().noterMontage(rond, 5, [])
+    m().marquerMonte({ id: 'b', nom: 'Autre', elements: Array<Element>(8).fill({ piece: 'courbe-grande', sens: -1 }) })
+    expect(m().montage?.etape).toBe(5)
   })
 })

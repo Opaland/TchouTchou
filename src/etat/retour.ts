@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 /**
  * Le bouton « retour » du téléphone (ou du navigateur) referme l'écran ouvert par-dessus les
@@ -51,6 +51,20 @@ export function accorder() {
   }
 }
 
+let prevu = false
+/**
+ * Accorde une seule fois, quand tous les écrans du même affichage se sont inscrits ou retirés : une
+ * fiche qui en remplace une autre ne fait pas reculer puis avancer l'historique pour rien.
+ */
+function planifier() {
+  if (prevu) return
+  prevu = true
+  queueMicrotask(() => {
+    prevu = false
+    accorder()
+  })
+}
+
 function surRetour() {
   if (enAttente) {
     enAttente = false
@@ -59,12 +73,21 @@ function surRetour() {
     return
   }
   const cible = hauteur()
+  // Un autre lien de circuit vient d'être ouvert par-dessus (le navigateur l'annonce comme un
+  // déplacement dans l'historique) : ce n'est pas un retour. Une entrée de hauteur 0 où l'on
+  // revient ne porte jamais de lien : `accorder` le lui retire quand la fiche s'ouvre.
+  if (cible === 0 && /[#&]circuit=/.test(window.location.hash)) return
   while (pile.length > cible) pile.pop()!.fermer()
   // « Suivant » après un retour : l'écran n'est plus là, on revient où l'application en est.
   accorder()
 }
 
-if (typeof window !== 'undefined') window.addEventListener('popstate', surRetour)
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', surRetour)
+  // Chaque écran s'ouvre par le haut : le navigateur ne doit pas remettre, à chaque entrée
+  // d'historique retirée, le défilement de l'écran d'avant.
+  window.history.scrollRestoration = 'manual'
+}
 
 /** Tant que `actif` est vrai, cet écran est ouvert : le bouton « retour » appelle `fermer` au lieu de quitter. */
 export function useRetour(actif: boolean, fermer: () => void) {
@@ -72,15 +95,16 @@ export function useRetour(actif: boolean, fermer: () => void) {
   useEffect(() => {
     dernier.current = fermer
   })
-  useEffect(() => {
+  // Avant que l'écran soit peint : un « retour » appuyé aussitôt le trouve déjà inscrit.
+  useLayoutEffect(() => {
     if (!actif) return
     const ecran: Ecran = { fermer: () => dernier.current() }
     pile.push(ecran)
-    accorder()
+    planifier()
     return () => {
       const i = pile.indexOf(ecran)
       if (i >= 0) pile.splice(i, 1)
-      accorder()
+      planifier()
     }
   }, [actif])
 }
