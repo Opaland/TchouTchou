@@ -296,6 +296,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   téléphone s'arrête là, le meuble qui reçoit le focus au clavier devient le
   meuble choisi, et l'écran est regardé à la largeur d'une tablette (820 px).
   Les deux premières ont été vérifiées en abîmant le code exprès.
+- La place gardée au-dessus des barres collées est maintenant vérifiée pour
+  de bon : dans « Ma pièce » et dans le comptage par photo (photos choisies,
+  puis relecture), un bouton ou un champ glissé derrière la barre doit en
+  ressortir dès que le clavier s'y pose, avec le menu normal comme avec un
+  menu agrandi. Les trois parcours ont été vus échouer en abîmant le code
+  exprès (place remise à une hauteur fixe, mesure de la barre retirée).
 
 ### Le moteur
 
