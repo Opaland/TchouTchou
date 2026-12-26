@@ -601,3 +601,42 @@ test('le menu : aucun nom d’onglet ne passe sous les roues de son wagon', asyn
     }
   }
 })
+
+test('à 320 px, l’écran « Idées » ne déborde pas sur le côté', async ({ page }) => {
+  // Les cartes demandaient 17 rem de large, plus que l'écran : la page glissait de 4 px vers la droite.
+  await page.setViewportSize({ width: 320, height: 568 })
+  await remplir(page)
+  await expect(page.locator('.idee').nth(2)).toBeVisible()
+  const { page: largeurPage, fenetre } = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    fenetre: document.documentElement.clientWidth,
+  }))
+  expect(largeurPage).toBeLessThanOrEqual(fenetre)
+  const bords = await page.locator('.idee').evaluateAll((cartes) => cartes.map((c) => c.getBoundingClientRect().right))
+  for (const bord of bords) expect(bord).toBeLessThanOrEqual(fenetre)
+})
+
+test('sur téléphone, les boutons + et − de la caisse font au moins 48 px', async ({ page }) => {
+  // Sous 459 px de large, ils étaient resserrés à 44 px pour laisser sa place au nom de la pièce.
+  for (const largeur of [390, 320]) {
+    await page.setViewportSize({ width: largeur, height: 844 })
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    const boutons = page.locator('.compteur button')
+    await expect(boutons.first()).toBeVisible()
+    const petits = await boutons.evaluateAll((liste) =>
+      liste.flatMap((b) => {
+        const r = b.getBoundingClientRect()
+        return r.width < 48 || r.height < 48 ? [`${b.getAttribute('aria-label')} : ${r.width.toFixed(1)} × ${r.height.toFixed(1)} px`] : []
+      }),
+    )
+    expect(petits, `largeur ${largeur}`).toEqual([])
+    // Les boutons agrandis ne poussent rien hors de l'écran, ni hors de la ligne de leur pièce.
+    const fenetre = await page.evaluate(() => document.documentElement.clientWidth)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `largeur ${largeur}`).toBeLessThanOrEqual(fenetre)
+    const sortis = await page.locator('.piece').evaluateAll((lignes) =>
+      lignes.filter((l) => l.querySelector('.compteur')!.getBoundingClientRect().right > l.getBoundingClientRect().right).length,
+    )
+    expect(sortis, `largeur ${largeur}`).toBe(0)
+  }
+})

@@ -366,6 +366,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   chiffres, avec une virgule au besoin, sont une mesure.
 - À l'impression de la fiche, le titre d'un plan ne reste plus seul en bas de
   page.
+- Sur un très petit téléphone (320 px de large), l'écran « Idées » débordait
+  de 4 px : les cartes étaient coupées à droite et la page glissait de côté.
+  Les cartes tiennent maintenant dans l'écran.
+- Sur un téléphone, les boutons « + » et « − » de la caisse (et de la
+  relecture d'un comptage) faisaient 44 px : ils en font de nouveau 49, plus
+  faciles à toucher. Le nom de la pièce garde la même place ; c'est son petit
+  dessin qui est un peu resserré.
 
 #### Préparations techniques
 
@@ -408,6 +415,26 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Des parcours automatiques jouent « Ma pièce » sur téléphone et sur
   ordinateur : saisie touche par touche, glissé, clavier, rattrapages, pièce
   modifiée pendant une recherche, écran bas, boutons jamais sous la barre.
+- Les parcours automatiques prenaient 19 minutes sur GitHub, et la mise en
+  ligne les rejouait. Ils sont maintenant répartis sur quatre machines qui
+  tournent en même temps, dans la porte comme dans la mise en ligne, et le
+  navigateur de test est gardé d'une fois sur l'autre au lieu d'être
+  retéléchargé. Aucun parcours n'est retiré ni raccourci : les 466 sont
+  toujours joués, 116 ou 117 par machine. Un seul contrôle final, « porte », reste
+  rouge dès qu'une machine échoue, et le site n'est publié que si les quatre
+  sont vertes. Un test relit ces réglages à chaque passage.
+- Ce test laissait passer quinze sabotages des réglages de GitHub, essayés
+  exprès : parcours filtrés ou sautés, échec toléré, contrôle « porte »
+  toujours vert. Il joue maintenant pour de bon le script du contrôle
+  « porte » dans ses seize cas (vert seulement si tout a réussi ; une machine
+  rouge, annulée ou sautée bloque) et exige les commandes exactes. Les quinze
+  sabotages le font rougir.
+- Ce que coûte chaque fichier de parcours, mesuré ici sur une machine
+  partagée et chargée (les 348 parcours d'alors, 12 min 24 s à deux à la
+  fois, 1 428 s en les mettant bout à bout) : le train en 3D 877 s pour 46 parcours (61 %
+  du temps, 19 s par parcours), le comptage 189 s pour 112 (13 %), l'atelier
+  155 s pour 110 (11 %), les parcours généraux 117 s pour 42 (8 %), la pièce
+  89 s pour 38 (6 %). Les autres parcours durent 1,4 à 2,8 s chacun.
 - Trois vérifications de plus sur « Ma pièce » : un glissé interrompu par le
   téléphone s'arrête là, le meuble qui reçoit le focus au clavier devient le
   meuble choisi, et l'écran est regardé à la largeur d'une tablette (820 px).
@@ -522,6 +549,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### Connu, pas encore fait
 
+- Les quatre machines des parcours ne sont pas chargées pareil : le partage
+  se fait au nombre de parcours, pas à leur durée, et ceux du train en 3D
+  tombent tous sur deux machines (environ 562 s et 590 s de parcours, contre
+  141 s et 145 s pour les deux autres). L'attente est donc divisée par deux
+  et demi environ, pas par quatre. La durée réelle sur GitHub n'a pas encore
+  été relevée.
+- Sur une machine très chargée, quatre parcours ont échoué une fois sur
+  trois passages complets : ils laissent cinq secondes à la vue en relief ou
+  à la recherche de circuits pour apparaître, et c'était trop court ce
+  jour-là. Rejoués deux fois de suite, ils sont passés.
 - Dans une pièce très encombrée (une douzaine de meubles), la recherche des
   circuits peut prendre plusieurs secondes.
 - Le glissé des meubles au doigt n'a pas encore été essayé sur un vrai
