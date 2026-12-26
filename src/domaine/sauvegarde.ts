@@ -3,7 +3,7 @@ import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
 import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import type { Espace } from './validation'
-import { MAX_PIECES, nomPropre } from './partage'
+import { couperNom, MAX_PIECES, nomPropre } from './partage'
 
 export interface Favori {
   circuit: Circuit
@@ -17,6 +17,8 @@ export interface Donnees {
   espace: Espace | null
   /** Le circuit en cours de construction dans l'atelier. */
   brouillon: Brouillon | null
+  /** Le brouillon d'avant « Tout effacer » ou d'avant une retouche : il se reprend tant qu'un circuit n'est pas gardé. */
+  brouillonAvant: Brouillon | null
   /** Vrai si l'atelier était ouvert : on y revient après un rechargement. */
   atelier: boolean
 }
@@ -24,11 +26,13 @@ export interface Donnees {
 export interface Brouillon {
   elements: Element[]
   nom: string
+  /** Les lettres du circuit qu'on retouche : sert à savoir si on y a déjà changé quelque chose. */
+  origine?: string
 }
 
 export const NOM_MAX = 40
 
-export const DONNEES_DEFAUT: Donnees = { inventaire: {}, cotes: COTES_DEFAUT, favoris: [], espace: null, brouillon: null, atelier: false }
+export const DONNEES_DEFAUT: Donnees = { inventaire: {}, cotes: COTES_DEFAUT, favoris: [], espace: null, brouillon: null, brouillonAvant: null, atelier: false }
 
 function objet(v: unknown): Record<string, unknown> | null {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null
@@ -97,11 +101,15 @@ function geste(v: unknown): Element | null {
   return trouve ? { ...trouve.element } : null
 }
 
+const ORIGINE_VALIDE = new RegExp(`^[${PALETTE.map((g) => g.cle).join('')}]{1,${MAX_PIECES_ATELIER}}$`)
+
 function brouillon(v: unknown): Brouillon | null {
   const o = objet(v)
   if (!o || !Array.isArray(o.elements)) return null
   const elements = o.elements.map(geste).filter((e): e is Element => e !== null).slice(0, MAX_PIECES_ATELIER)
-  return { elements, nom: typeof o.nom === 'string' ? o.nom.slice(0, NOM_MAX) : '' }
+  const sain: Brouillon = { elements, nom: typeof o.nom === 'string' ? couperNom(o.nom, NOM_MAX) : '' }
+  if (typeof o.origine === 'string' && ORIGINE_VALIDE.test(o.origine)) sain.origine = o.origine
+  return sain
 }
 
 /** Remet d'aplomb des données lues sur l'appareil : anciennes, incomplètes ou abîmées. */
@@ -114,6 +122,7 @@ export function assainir(brut: unknown): Donnees {
     favoris: favoris(o.favoris),
     espace: espace(o.espace),
     brouillon: brouillon(o.brouillon),
+    brouillonAvant: brouillon(o.brouillonAvant),
     atelier: o.atelier === true,
   }
 }

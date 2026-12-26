@@ -1,6 +1,6 @@
 import { avancer, avancerPartiel, compter, longueurElement, ORIGINE, piliersRequis, tracer, type Catalogue, type Circuit, type Element, type Pose } from './circuit'
 import type { Inventaire } from './pieces'
-import { TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
+import { pilierGene, TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
 
 /**
  * L'atelier : construire un circuit pièce par pièce. Ce module dit quels gestes
@@ -13,7 +13,7 @@ export interface Geste {
   element: Element
   /** Nom complet, lu par les lecteurs d'écran. */
   nom: string
-  /** Un ou deux mots sous le dessin. */
+  /** Un ou deux mots sous le dessin, une ligne par mot : aucun bouton ne porte le même texte qu'un autre. */
   court: string
 }
 
@@ -21,10 +21,10 @@ export interface Geste {
 export const PALETTE: Geste[] = [
   { cle: 'L', element: { piece: 'droite-longue' }, nom: 'Droite longue', court: 'longue' },
   { cle: 'C', element: { piece: 'droite-courte' }, nom: 'Droite courte', court: 'courte' },
-  { cle: 'G', element: { piece: 'courbe-grande', sens: 1 }, nom: 'Grande courbe à gauche', court: 'à gauche' },
-  { cle: 'D', element: { piece: 'courbe-grande', sens: -1 }, nom: 'Grande courbe à droite', court: 'à droite' },
-  { cle: 'g', element: { piece: 'courbe-petite', sens: 1 }, nom: 'Petite courbe à gauche', court: 'à gauche' },
-  { cle: 'd', element: { piece: 'courbe-petite', sens: -1 }, nom: 'Petite courbe à droite', court: 'à droite' },
+  { cle: 'G', element: { piece: 'courbe-grande', sens: 1 }, nom: 'Grande courbe à gauche', court: 'grande\nà gauche' },
+  { cle: 'D', element: { piece: 'courbe-grande', sens: -1 }, nom: 'Grande courbe à droite', court: 'grande\nà droite' },
+  { cle: 'g', element: { piece: 'courbe-petite', sens: 1 }, nom: 'Petite courbe à gauche', court: 'petite\nà gauche' },
+  { cle: 'd', element: { piece: 'courbe-petite', sens: -1 }, nom: 'Petite courbe à droite', court: 'petite\nà droite' },
   { cle: 'M', element: { piece: 'rampe', sens: 1 }, nom: 'Rampe qui monte', court: 'monte' },
   { cle: 'N', element: { piece: 'rampe', sens: -1 }, nom: 'Rampe qui descend', court: 'descend' },
 ]
@@ -82,7 +82,7 @@ export interface Possibilite {
   /** Ce qu'il reste dans la caisse ; `null` si la caisse n'est pas connue. */
   reste: number | null
   possible: boolean
-  /** Pourquoi le geste est refusé, en quelques mots. */
+  /** Pourquoi le geste est refusé : une courte phrase, sans point, dite quand on touche le bouton éteint. */
   raison: string | null
 }
 
@@ -101,14 +101,14 @@ export function possibilites(elements: Element[], inventaire: Inventaire, cat: C
     const monte = e.piece === 'rampe' && (e.sens ?? 1) === 1
     let raison: string | null = null
     if (plein) raison = 'Circuit trop long'
-    else if (hauteur === 'en-l-air') raison = 'Pas en l’air'
-    else if (hauteur === 'deja-en-haut') raison = 'Déjà en haut'
-    else if (hauteur === 'deja-en-bas') raison = 'Déjà en bas'
-    else if (reste === 0) raison = 'Il n’y en a plus'
-    else if (monte && reste < 2) raison = 'Il faut 2 rampes'
+    else if (hauteur === 'en-l-air') raison = 'Pas de virage en haut du pont'
+    else if (hauteur === 'deja-en-haut') raison = 'La voie est déjà en haut'
+    else if (hauteur === 'deja-en-bas') raison = 'Il faut d’abord monter'
+    else if (reste === 0) raison = (inventaire[e.piece] ?? 0) > 0 ? 'Il n’y en a plus dans la caisse' : 'Il n’y en a pas dans la caisse'
+    else if (monte && reste < 2) raison = 'Il faut 2 rampes pour faire un pont'
     // En haut, chaque jonction repose sur un pilier, et il en faut encore un pour redescendre.
     else if (monte && piliers < 1) raison = 'Il faut un pilier'
-    else if (enHaut && piliers < (e.piece === 'rampe' ? 1 : 2)) raison = 'Plus de pilier'
+    else if (enHaut && piliers < (e.piece === 'rampe' ? 1 : 2)) raison = 'Il ne reste plus de pilier'
     return { geste, element: e, reste: illimitee ? null : reste, possible: raison === null, raison }
   })
 }
@@ -118,6 +118,8 @@ export type Bilan =
   /** Une pièce est posée à une hauteur impossible (brouillon abîmé). */
   | { etat: 'impossible' }
   | { etat: 'chevauche'; ou: { x: number; y: number } }
+  /** Un pilier du pont tomberait sur la voie du dessous : la fiche refuserait ce circuit. */
+  | { etat: 'pilier'; ou: { x: number; y: number } }
   | { etat: 'ouvert'; distance: number; deTravers: boolean; enHaut: boolean }
   | { etat: 'ferme' }
 
@@ -168,11 +170,42 @@ export function bilan(elements: Element[], cat: Catalogue, largeur: number, tol:
   if (!hauteursCorrectes(elements, cat)) return { etat: 'impossible' }
   const ou = chevauchement(elements, cat, largeur)
   if (ou) return { etat: 'chevauche', ou }
+  const pilier = pilierGene(circuit(elements), cat, largeur)
+  if (pilier) return { etat: 'pilier', ou: pilier }
   const { ecart, fin } = tracer(circuit(elements), cat)
   const enHaut = fin.z > 1
   const proche = ecart.distance <= tol.distance
   if (proche && ecart.angle <= tol.angle && !enHaut && ecart.hauteur <= 1) return { etat: 'ferme' }
   return { etat: 'ouvert', distance: ecart.distance, deTravers: proche && ecart.angle > tol.angle, enHaut }
+}
+
+/** Ce qui empêche de finir : la caisse n'a plus de quoi tourner, plus de quoi revenir, ou on ne sait pas. */
+export type Echec = 'courbes' | 'pieces' | 'autre'
+
+/**
+ * Pourquoi « finir tout seul » a renoncé, quand la caisse suffit à l'expliquer.
+ * Une boucle fait un tour complet : il faut de quoi tourner jusque-là, et assez
+ * de longueur pour revenir au départ.
+ */
+export function raisonEchec(elements: Element[], inventaire: Inventaire, cat: Catalogue, tol: Tolerance = TOLERANCE_DEFAUT): Echec {
+  const c = circuit(elements)
+  const pris = compter(c)
+  let tourne = 0
+  for (const e of elements) {
+    const p = cat.get(e.piece)
+    if (p?.genre === 'courbe') tourne += (e.sens ?? 1) * (p.angle ?? 0)
+  }
+  let rotation = 0
+  let longueur = 0
+  for (const id of new Set(PALETTE.map((g) => g.element.piece))) {
+    const reste = Math.max(0, (inventaire[id] ?? 0) - (pris[id] ?? 0))
+    const p = cat.get(id)
+    if (p?.genre === 'courbe') rotation += reste * (p.angle ?? 0)
+    longueur += reste * longueurElement({ piece: id }, cat)
+  }
+  if (rotation + tol.angle < Math.min(Math.abs(360 - tourne), Math.abs(360 + tourne))) return 'courbes'
+  if (longueur + tol.distance < tracer(c, cat).ecart.distance) return 'pieces'
+  return 'autre'
 }
 
 export interface OptionsCompletion {
@@ -274,7 +307,7 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
 
   const etat = bilan(elements, cat, largeur, tol)
   if (etat.etat === 'ferme') return []
-  if (etat.etat === 'chevauche' || etat.etat === 'impossible') return null
+  if (etat.etat !== 'ouvert' && etat.etat !== 'vide') return null
 
   const debut = circuit(elements)
   const besoin = compter(debut)
@@ -442,6 +475,8 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
         if (piliers > piliersLibres) continue
         essais--
         const pose = avancer(n, g.element, cat)
+        // Les élagages qui suivent ne font que gagner du temps : c'est `valider`, dans `rejoindre`, qui a le dernier mot
+        // sur chaque fin proposée (stock, hauteurs, piliers, chevauchement).
         // Élagage : trop loin, ou trop de travers, pour ce qu'il reste de pièces.
         const distance = Math.hypot(pose.x - cote.cible.x, pose.y - cote.cible.y)
         const dejaPris = n.pris.reduce((s, q, rang) => s + q * (longueurs[rang] ?? 0), 0) + g.longueur
