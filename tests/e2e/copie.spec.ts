@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { arriver } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 const reglages = async (page: Page) => {
@@ -67,7 +68,7 @@ test('reprendre une copie se rattrape : « Annuler ce remplacement » rend ce qu
 })
 
 test('un fichier qui n’est pas une copie est refusé en clair, et rien ne change', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   const avant = await page.evaluate(() => localStorage.getItem('tchoutchou-v1'))
   await reglages(page)
@@ -101,7 +102,7 @@ const COPIE = (plus: Record<string, unknown> = {}) =>
   JSON.stringify({ application: 'tchoutchou', format: 1, date: '2026-12-26T10:00:00Z', donnees: { inventaire: { 'courbe-grande': 8 }, favoris: [], ...plus } })
 
 test('l’annulation reste proposée quand on va voir le résultat, et s’efface dès qu’on change la caisse', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await reglages(page)
   await donner(page, COPIE())
