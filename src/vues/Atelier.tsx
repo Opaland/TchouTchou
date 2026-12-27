@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { DemandeFin } from '../atelier.worker'
-import { bilan, caisseAtelier, completer, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
+import { bilan, caisseAtelier, completer, droitesManquantes, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
 import { catalogue, indexer } from '../domaine/pieces'
 import { NOM_MAX } from '../domaine/sauvegarde'
@@ -10,6 +10,7 @@ import { Icone } from './Icone'
 import { BOITE_PLEINE } from './Monte'
 import { Picto } from './Picto'
 import { Plan2D } from './Plan2D'
+import { typo } from './typo'
 
 /**
  * Dessin d'un geste. Les courbes sont vues comme depuis le train : la voie
@@ -99,6 +100,10 @@ export function Atelier() {
     },
     [],
   )
+
+  // Ouvert depuis un circuit à pièces spéciales : elles sont devenues des droites, et la caisse n'en a peut-être pas assez.
+  const manque = useMemo(() => (brouillon?.refait && !caisse.illimitee ? droitesManquantes(elements, caisse.inventaire).phrase : null), [brouillon, elements, caisse])
+  const refait = brouillon?.refait ? typo(`Dans l’atelier, les pièces spéciales deviennent des droites ordinaires.${manque ? ` ${manque}` : ''}`) : null
 
   const circuit: Circuit = useMemo(() => ({ id: 'atelier', nom: 'atelier', elements }), [elements])
   const n = elements.length
@@ -245,6 +250,12 @@ export function Atelier() {
         />
       </div>
 
+      {/* À l'ouverture, la palette n'est pas là : le message a sa place au-dessus de la consigne, sous les yeux. */}
+      {refait && ferme && intact && (
+        <p className={`avis refait${manque ? ' alerte' : ''}`} role="status">
+          {refait}
+        </p>
+      )}
       {ferme && intact ? (
         <p className="avis consigne">Pour changer ce circuit, retirez des pièces par le bout, puis posez-en d’autres.</p>
       ) : ferme ? (
@@ -347,6 +358,12 @@ export function Atelier() {
 
       {/* Sous les outils : la note ne pousse aucun bouton hors de l'écran. */}
       {caisse.illimitee && !ferme && <p className="note">La caisse est vide : vous pouvez poser toutes les pièces.</p>}
+      {/* Une fois la palette revenue, le rappel passe sous les outils : il ne pousse aucun bouton. */}
+      {refait && !(ferme && intact) && (
+        <p className="note refait" role="status">
+          {refait}
+        </p>
+      )}
     </section>
   )
 }

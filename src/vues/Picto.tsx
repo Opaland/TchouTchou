@@ -1,13 +1,50 @@
+import { BOIS, BORD_BOIS, ENCRE, HABITS } from './couleurs'
+import { brancheAiguillage } from './formes'
+import { Tunnel } from './Tunnel'
+
 /** Petit dessin de chaque pièce, pour la reconnaître sans lire. */
 export function Picto({ id, sens }: { id: string; sens?: 1 | -1 }) {
-  const bois = { fill: 'none', stroke: '#e6c88f', strokeWidth: 12, strokeLinecap: 'butt' as const }
-  const bord = { fill: 'none', stroke: '#a97f3f', strokeWidth: 15, strokeLinecap: 'butt' as const }
+  const bois = { fill: 'none', stroke: BOIS, strokeWidth: 12, strokeLinecap: 'butt' as const }
+  const bord = { fill: 'none', stroke: BORD_BOIS, strokeWidth: 15, strokeLinecap: 'butt' as const }
   const dessin = () => {
     switch (id) {
       case 'droite-longue':
         return (<><path d="M4 24H60" {...bord} /><path d="M5 24H59" {...bois} /></>)
       case 'droite-courte':
         return (<><path d="M16 24H48" {...bord} /><path d="M17 24H47" {...bois} /></>)
+      case 'droite-108':
+        return (<><path d="M20 24H44" {...bord} /><path d="M21 24H43" {...bois} /></>)
+      case 'droite-72':
+        return (<><path d="M24 24H40" {...bord} /><path d="M25 24H39" {...bois} /></>)
+      case 'droite-54-trous':
+        // Deux creux : un rond sombre à chaque bout.
+        return (<><path d="M21 24H43" {...bord} strokeWidth={19} /><path d="M22 24H42" {...bois} strokeWidth={16} /><circle cx="26" cy="24" r="3.6" fill="#22302a" /><circle cx="38" cy="24" r="3.6" fill="#22302a" /></>)
+      case 'droite-54-tenons':
+        // Deux tenons : un bouton de bois qui dépasse à chaque bout.
+        return (<><path d="M17 24H47" stroke="#a97f3f" strokeWidth={5} /><circle cx="17" cy="24" r="5" fill="#e6c88f" stroke="#a97f3f" strokeWidth={2} /><circle cx="47" cy="24" r="5" fill="#e6c88f" stroke="#a97f3f" strokeWidth={2} /><path d="M24 24H40" {...bord} strokeWidth={19} /><path d="M25 24H39" {...bois} strokeWidth={16} /></>)
+      case 'aiguillage-gauche':
+      case 'aiguillage-droit': {
+        // Vu de dessus, le train va vers la droite du dessin : « à gauche » part vers le haut.
+        // La branche finit par une coupe d'équerre, fermée d'un liseré comme le bout d'un rail.
+        const haut = id === 'aiguillage-gauche'
+        const y = haut ? 35 : 13
+        const b = brancheAiguillage(52, 40, 12, haut ? -1 : 1, 60)
+        return (<><g data-branche transform={`translate(32 ${y})`}><path d={b.bord} {...bord} /><path d={b.bois} {...bois} /></g><path d={`M6 ${y}H58`} {...bord} /><path d={`M7 ${y}H57`} {...bois} /></>)
+      }
+      case 'passage-a-niveau':
+        return (<><rect x="14" y="5" width="36" height="38" rx="3" fill={HABITS.passage.fond} stroke={HABITS.passage.lisere} strokeWidth={2} /><path d="M12 24H52" {...bord} /><path d="M13 24H51" {...bois} /><path d="M19 37H45" stroke="#d63a2f" strokeWidth={5} /><path d="M19 37H45" stroke="#fff" strokeWidth={5} strokeDasharray="5 6" strokeDashoffset={-6} /><circle cx="19" cy="37" r="4" fill="#fff" stroke={ENCRE} strokeWidth={2} /></>)
+      case 'clochette-brio':
+        return (<><path d="M22 36H42" {...bord} /><path d="M23 36H41" {...bois} /><rect x="30.5" y="4" width="3" height="8" fill={ENCRE} /><path d="M23 22a9 10 0 0 1 18 0v3H23z" fill={HABITS.clochette.fond} stroke={HABITS.clochette.lisere} strokeWidth={2} strokeLinejoin="round" /><circle cx="32" cy="26.5" r="2.6" fill={ENCRE} /></>)
+      case 'pont-arcs': {
+        const arcs = 'M15 27a8.5 12 0 0 1 17 0a8.5 12 0 0 1 17 0'
+        return (<><path d="M14 34H50" {...bord} /><path d="M15 34H49" {...bois} /><path d={arcs} fill="none" stroke={HABITS['pont-arcs'].lisere} strokeWidth={7.5} strokeLinecap="round" /><path d={arcs} fill="none" stroke={HABITS['pont-arcs'].fond} strokeWidth={4.5} strokeLinecap="round" /></>)
+      }
+      case 'grand-pont': {
+        const arcs = 'M5 29a9 16 0 0 1 18 0a9 16 0 0 1 18 0a9 16 0 0 1 18 0'
+        return (<><path d="M3 36H61" {...bord} stroke="#b0610c" /><path d="M4 36H60" {...bois} stroke="#f39a2b" /><path d={arcs} fill="none" stroke={HABITS['grand-pont'].lisere} strokeWidth={7.5} strokeLinecap="round" /><path d={arcs} fill="none" stroke={HABITS['grand-pont'].fond} strokeWidth={4.5} strokeLinecap="round" /></>)
+      }
+      case 'plaque-tournante':
+        return (<><path d="M23.3 3h17.4L53 15.3v17.4L40.7 45H23.3L11 32.7V15.3z" fill="#2f9e5b" stroke="#1f6b3d" strokeWidth={2.5} /><circle cx="32" cy="24" r="15" fill="#57b97c" /><g transform="rotate(-22 32 24)"><path d="M17 24H47" {...bord} strokeWidth={12} /><path d="M18 24H46" {...bois} strokeWidth={9} /></g><circle cx="32" cy="24" r="2.5" fill="#22302a" /></>)
       case 'courbe-grande':
         return (<><path d="M54 45A44 44 0 0 0 41 13" {...bord} /><path d="M54 44A44 44 0 0 0 41.5 14" {...bois} /></>)
       case 'courbe-petite':
@@ -17,7 +54,8 @@ export function Picto({ id, sens }: { id: string; sens?: 1 | -1 }) {
       case 'pilier':
         return <rect x="20" y="8" width="24" height="34" rx="3" fill="#2a5fb0" />
       case 'tunnel':
-        return <path d="M8 42V24a24 20 0 0 1 48 0v18H44V26a12 10 0 0 0-24 0v16z" fill="#d63a2f" />
+        // Vu de dessus, comme sur le plan : un bout de rail qui passe sous le toit violet.
+        return (<><path d="M5 24H59" {...bord} /><path d="M6 24H58" {...bois} /><g transform="translate(32 24) scale(0.34)"><Tunnel longueur={100} largeur={38} /></g></>)
       case 'gare':
         return (<><path d="M10 22 32 6l22 16z" fill="#d63a2f" /><rect x="14" y="22" width="36" height="20" fill="#f2b632" /></>)
       case 'arbre':

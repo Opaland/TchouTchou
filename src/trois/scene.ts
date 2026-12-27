@@ -11,6 +11,7 @@ import { composerTrain, MATERIEL_VIDE, voiePortante, type Materiel } from '../do
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import { creerPays } from './decor'
 import { fusionner } from './fusion'
+import { habitEnRelief } from './habits'
 import { creerLocomotive, creerWagon, genreDessine, liberer, RAYON_ROUE, reculsDeLaRame, type Vehicule } from './vehicules'
 
 export type Vue = 'ensemble' | 'locomotive'
@@ -243,6 +244,16 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         voie.add(garde)
       }
     }
+  })
+  // Passage à niveau, clochette, arcs de pont, branche d'aiguillage : ce qui dépasse du rail.
+  circuit.elements.forEach((el, i) => {
+    const type = cat.get(el.piece)
+    if (!type?.habit) return
+    const milieu = avancerPartiel(poses[i]!, el, cat, 0.5)
+    const habit = habitEnRelief(type.habit, type.longueur ?? 0, largeur, EPAISSEUR)
+    habit.position.copy(versTrois(milieu))
+    habit.rotation.y = (milieu.cap * Math.PI) / 180
+    voie.add(habit)
   })
   if (circuit.elements.length > 0) {
     const traits = new THREE.Mesh(
