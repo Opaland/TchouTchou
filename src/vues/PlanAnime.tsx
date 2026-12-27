@@ -15,6 +15,8 @@ interface Props {
   vignette?: boolean
   /** Les tunnels à montrer sur le plan : le train passe dessous. */
   tunnel?: boolean | number
+  /** L'enfant vient de réussir : le train part à coup sûr. */
+  fete?: boolean
   /**
    * Où poser le plan et son bouton. Le bouton ne se pose jamais sur le dessin : sur un téléphone, il
    * y cachait la voie, donc le train qu'il commande.
@@ -23,22 +25,37 @@ interface Props {
 }
 
 /**
- * Le plan avec son petit train qui fait le tour, et le bouton pour l'arrêter : ce qui bouge tout seul
- * doit pouvoir s'arrêter, et le rester. Si l'appareil demande moins d'animations, le train attend
- * qu'on le lance.
+ * Le petit train et son bouton : ce qui bouge tout seul doit pouvoir s'arrêter, et le rester. Si
+ * l'appareil demande moins d'animations, le train attend qu'on le lance.
+ * `fete` : l'enfant vient de réussir. Le train part même si on l'avait arrêté ailleurs ou la fois
+ * d'avant, et l'arrêter ici ne l'arrête pas partout.
  */
-export function PlanAnime({ circuit, cat, largeur, titre, vignette, tunnel, children }: Props) {
-  const [roule, setRoule] = useState(() => !sansAnimation() && !trainDuPlanArrete())
+export function useTrain(present: boolean, fete = false) {
+  const depart = () => !sansAnimation() && (fete || !trainDuPlanArrete())
+  const [roule, setRoule] = useState(depart)
+  const [etait, setEtait] = useState(present)
+  if (present !== etait) {
+    setEtait(present)
+    if (present) setRoule(depart())
+  }
   const basculer = () => {
-    garderTrainDuPlan(!roule)
+    if (!fete) garderTrainDuPlan(!roule)
     setRoule(!roule)
   }
   // Pas de tour à faire, pas de train : le bouton ne commanderait rien.
-  if (!aUnTour(circuit, cat)) return children(<Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={titre} vignette={vignette} tunnel={tunnel} />, null)
-  return children(
-    <Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={titre} vignette={vignette} tunnel={tunnel} train={{ roule }} />,
-    <button type="button" className="bouton-train" aria-label={roule ? 'Arrêter le petit train' : 'Faire rouler le petit train'} onClick={basculer}>
-      <Icone nom={roule ? 'pause' : 'rouler'} />
-    </button>,
-  )
+  if (!present) return { train: undefined, bouton: null }
+  return {
+    train: { roule },
+    bouton: (
+      <button type="button" className="bouton-train" aria-label={roule ? 'Arrêter le petit train' : 'Faire rouler le petit train'} onClick={basculer}>
+        <Icone nom={roule ? 'pause' : 'rouler'} />
+      </button>
+    ),
+  }
+}
+
+/** Le plan avec son petit train qui fait le tour, et le bouton pour l'arrêter. */
+export function PlanAnime({ circuit, cat, largeur, titre, vignette, tunnel, fete, children }: Props) {
+  const { train, bouton } = useTrain(aUnTour(circuit, cat), fete)
+  return children(<Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={titre} vignette={vignette} tunnel={tunnel} train={train} />, bouton)
 }

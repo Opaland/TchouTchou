@@ -41,11 +41,9 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, vignette, montage: enRoute, ajouter } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, vignette, montage: enRoute, ajouter, direAjout } = useMagasin()
   // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
   useRetour(true, () => ouvrir(null))
-  /** Les pièces manquantes mises dans la caisse depuis cette fiche. */
-  const [ajoutees, setAjoutees] = useState<string | null>(null)
   const aSortirTitre = useRef<HTMLHeadingElement>(null)
   const sansDoubleAppui = useSansDoubleAppui()
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
@@ -229,8 +227,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             type="button"
             className="bouton"
             onClick={() => {
-              setAjoutees(Object.entries(infos.manque).map(([id, n]) => combien(id, n)).join(', '))
               ajouter(infos.manque)
+              direAjout(Object.entries(infos.manque).map(([id, n]) => combien(id, n)).join(', '), circuit.id)
               requestAnimationFrame(() => aSortirTitre.current?.focus())
             }}
           >
@@ -239,7 +237,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           </button>
         </div>
       )}
-      <AjoutCaisse pieces={ajoutees} apresAnnulation={() => aSortirTitre.current?.focus()} />
+      <AjoutCaisse fiche={circuit.id} apresAnnulation={() => aSortirTitre.current?.focus()} />
 
       <h2 ref={aSortirTitre} tabIndex={-1}>
         Les pièces à sortir

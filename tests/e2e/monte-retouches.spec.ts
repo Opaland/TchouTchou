@@ -240,8 +240,11 @@ test('au bout du guide, un appui juste sous « On l’a monté ! » ne quitte pa
     await page.waitForTimeout(600)
     await expect(page.getByRole('heading', { level: 1, name: 'On monte : Le petit tour' })).toBeVisible()
   }
-  // Toute la largeur : un petit doigt ne tombe pas à côté.
-  expect(cadre.width).toBeGreaterThan(page.viewportSize()!.width * 0.8)
+  // Toute la largeur, avec la pause du petit train à côté : un petit doigt ne tombe pas dans le vide.
+  const ecran = page.viewportSize()!.width
+  expect(cadre.width).toBeGreaterThan(ecran * 0.7)
+  const pause = (await page.locator('.monte-et-train .bouton-train').boundingBox())!
+  expect(pause.x + pause.width - cadre.x).toBeGreaterThan(ecran * 0.8)
 })
 
 test('au bout du guide, après l’appui : la fête et la sortie sont à l’écran, un seul train passe', async ({ page }) => {

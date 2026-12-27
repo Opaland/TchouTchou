@@ -38,6 +38,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   l’autorail, plus long, crème autour des vitres, avec ses trois pare-brise et
   son phare sur le toit. Aucun logo ni nom de marque. Pas encore vu sur un
   vrai téléphone.
+- **Téléphone couché, le train prend tout l'écran.** Il suffit de tourner le
+  téléphone, ou de monter dans la locomotive : le levier et l'arrêt sont sous le
+  pouce, sans faire défiler la page. On redresse le téléphone, ou l'on touche le
+  bouton en haut à droite, et tout revient. Pas encore essayé sur un vrai
+  téléphone.
 - **Depuis la locomotive, on voit monter les voyageurs.** À l'arrêt en gare, le
   regard se tourne deux secondes vers le quai, et les voyageurs montent l'un
   après l'autre. Puis il revient sur la voie, tout de suite si l'on repart.
@@ -569,6 +574,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   - Tant que rien n'est compté, chacun des huit trains reste comme il est
     dessiné.
   - « Mes rails » l'explique sous les trois compteurs.
+- **La réussite se fête par le train.** Dès que la boucle se ferme dans
+  l'atelier, le petit train part sur le circuit que l'enfant vient d'inventer,
+  avant toute question sur son nom. Pareil au bout du guide de montage, quand
+  toutes les pièces y sont. Le train part même si on l'avait arrêté la fois
+  d'avant, et téléphone couché il roule à côté du bravo.
 
 #### Préparations
 
@@ -599,6 +609,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   route de bitume avec sa ligne blanche, qui dépasse un peu de chaque côté. On
   le voit ainsi dans « Mes rails », sur le plan, dans le guide de montage, à
   l'impression et en relief, où le pays ne pousse plus sur la route.
+- **Tapoter sur « Ajouter » n'ajoute qu'un coffret.** Cinq appuis d'un petit
+  doigt en ajoutaient cinq. Pour en ajouter un second, il suffit d'appuyer de
+  nouveau, posément ; deux coffrets différents comptent toujours tous les deux.
+- **Les coffrets restent sous le doigt.** « Annuler ce changement » les poussait
+  vers le bas, et l'appui suivant tombait sur un autre coffret. Il se range
+  maintenant dans la barre du bas, à côté de « Chercher des circuits ».
 - **Un coffret ajouté dix fois se rattrape dix fois.** « Annuler ce
   changement » ne défaisait que le dernier appui : un enfant qui tapait cinq
   fois sur « Ajouter » laissait une caisse fausse. Chaque appui défait
@@ -606,6 +622,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   l'application. Un appui de trop ne fait rien, et un nombre corrigé à la main
   n'est jamais effacé. Un comptage par photo versé avant un coffret est rendu à
   relire quand on l'annule.
+- **« Je les ai : les ajouter » se rattrape toujours depuis Idées.** Le message
+  et son bouton « Annuler ce changement » disparaissaient dès qu'on ouvrait un
+  circuit. Ils restent là au retour, tant que la caisse n'a pas rechangé.
 - **Quitter un circuit ramène là où l'on en était.** « Retour aux circuits » et
   le bouton retour du téléphone remettaient la liste tout en haut : il fallait
   redescendre jusqu'à la carte pour regarder la suivante. La carte ouverte se
@@ -631,6 +650,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   même chose change des deux côtés au même instant, la dernière l'emporte.
 - **Un lien s'ouvre même si l'appareil refuse de retenir quoi que ce soit**
   (mémoire pleine) : la page restait blanche.
+- Un double appui sur la dernière pièce ne quitte plus la fête, ni dans le guide
+  de montage, ni dans un défi.
 - Une page rechargée pendant l'analyse d'une photo le dit à chaque fois : elle
   l'oubliait parfois, alors que l'analyse a pu être facturée.
 - Dans « Ma collection », la vignette dit chaque sorte de rail qui manque, pas

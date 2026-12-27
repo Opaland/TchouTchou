@@ -1,9 +1,10 @@
 import { useRetour } from '../etat/retour'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { totalMateriel, VEHICULES } from '../domaine/materiel'
 import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
+import { useSansDoubleAppui } from './appui'
 import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
 import { ComptagePhoto } from './ComptagePhoto'
@@ -15,6 +16,11 @@ function pluriel(n: number, mot: string): string {
   // Espace insécable : le nombre ne quitte jamais son mot en bout de ligne.
   return `${n}\u00a0${mot}${n > 1 ? 's' : ''}`
 }
+
+/** Un doigt qui tapote ne retombe pas au pixel près. */
+const MEME_ENDROIT = 40
+/** Un second appui posé arrive avant qu'on ait vu la barre surgir à la place du coffret. En millisecondes. */
+const LE_TEMPS_DE_VOIR = 1200
 
 export function Inventaire() {
   const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, plusAvant, annuler } = useMagasin()
@@ -52,9 +58,47 @@ export function Inventaire() {
     oubliVu.current = oubli
   }, [oubli])
 
+  // Un enfant qui tapote sur un coffret n'en ajoute qu'un, et le bouton reste sous son doigt : la phrase du haut
+  // garde sa hauteur quand elle raccourcit, et la page suit quand elle s'allonge.
+  const sansDouble = useSansDoubleAppui()
+  const chapo = useRef<HTMLParagraphElement>(null)
+  const touche = useRef<{ bouton: HTMLElement; haut: number } | null>(null)
+  /** Ce bouton change la caisse sans bouger à l'écran. */
+  const surPlace = (bouton: HTMLElement, geste: () => void) => {
+    if (chapo.current) chapo.current.style.minHeight = `${chapo.current.offsetHeight}px`
+    touche.current = { bouton, haut: bouton.getBoundingClientRect().top }
+    geste()
+  }
+  /** Un coffret ajouté : l'annulation se range dans la barre du bas, toujours sous les yeux, et ne pousse rien. */
+  const [enBarre, setEnBarre] = useState(false)
+  if (enBarre && (parPhoto || (!avant && !toutAnnule))) setEnBarre(false)
+  // La barre surgit parfois sous le doigt qui vient de toucher un coffret : le temps de la voir, elle ne répond pas au même endroit.
+  const dernierCoffret = useRef({ instant: -Infinity, x: 0, y: 0 })
+  const noterCoffret = (e: MouseEvent) => {
+    dernierCoffret.current = { instant: e.timeStamp, x: e.clientX, y: e.clientY }
+  }
+  const encoreCoffret = (e: MouseEvent) => {
+    const d = dernierCoffret.current
+    if (e.detail === 0 || e.timeStamp - d.instant >= LE_TEMPS_DE_VOIR || Math.hypot(e.clientX - d.x, e.clientY - d.y) > MEME_ENDROIT) return false
+    noterCoffret(e)
+    return true
+  }
+  useLayoutEffect(() => {
+    const t = touche.current
+    if (t) window.scrollBy(0, t.bouton.getBoundingClientRect().top - t.haut)
+  }, [inventaire])
+
   // Après un grand changement, l'annulation doit être sous les yeux, pas plus haut ou plus bas dans la page.
   useEffect(() => {
-    if (parPhoto || !avant) return
+    // Un coffret ou « Annuler » touché : la page ne bouge pas.
+    const surPlace = touche.current?.bouton
+    touche.current = null
+    // Recouvert par la barre qui vient d'arriver, le coffret remonte juste au-dessus d'elle.
+    const barreDuBas = bandeau.current?.closest('.barre-suite')
+    if (surPlace?.closest('.coffrets') && barreDuBas) {
+      window.scrollBy(0, Math.max(0, surPlace.getBoundingClientRect().bottom + 16 - barreDuBas.getBoundingClientRect().top))
+    }
+    if (parPhoto || !avant || surPlace) return
     bandeau.current?.scrollIntoView({ block: 'nearest' })
     if (verse) {
       window.scrollTo(0, 0)
@@ -68,10 +112,33 @@ export function Inventaire() {
 
   if (parPhoto) return <ComptagePhoto />
 
+  const nombreAnnulable = plusAvant.length > 0 ? ` (${plusAvant.length + 1})` : ''
+  const annulation = (avant || toutAnnule) && (
+    <p className={enBarre ? 'annulation' : 'avis annulation'} role="status" tabIndex={-1} ref={bandeau}>
+      <span className="dit">
+        {typo(`${toutAnnule ? 'La caisse est comme avant' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.`)}
+      </span>
+      <button
+        type="button"
+        className="bouton"
+        aria-disabled={toutAnnule || undefined}
+        onClick={(e) => {
+          if (toutAnnule || encoreCoffret(e)) return
+          surPlace(e.currentTarget, annuler)
+          if (plusAvant.length === 0) setRendue(useMagasin.getState().inventaire)
+          if (rendable) comptage.rendre()
+        }}
+      >
+        {toutAnnule ? 'C’est annulé' : <span>Annuler<span className="complement"> ce changement</span>{nombreAnnulable}</span>}
+      </button>
+    </p>
+  )
+  const barre = rails > 0 || enBarre
+
   return (
     <section className="page">
       <h1>Mes rails</h1>
-      <p className="chapo">
+      <p className="chapo" ref={chapo}>
         {tout === 0 && vehicules === 0
           ? 'Pour recevoir des idées de circuits, dites ce qu’il y a dans la caisse. Le plus rapide : toucher vos coffrets.'
           : typo(tout === 0
@@ -79,24 +146,7 @@ export function Inventaire() {
             : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}${vehicules > 0 ? `, et ${pluriel(vehicules, 'véhicule')}` : ''}.`)}
       </p>
 
-      {(avant || toutAnnule) && (
-        <p className="avis annulation" role="status" tabIndex={-1} ref={bandeau}>
-          {typo(`${toutAnnule ? 'La caisse est comme avant' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.`)}
-          <button
-            type="button"
-            className="bouton"
-            aria-disabled={toutAnnule || undefined}
-            onClick={() => {
-              if (toutAnnule) return
-              annuler()
-              if (plusAvant.length === 0) setRendue(useMagasin.getState().inventaire)
-              if (rendable) comptage.rendre()
-            }}
-          >
-            {toutAnnule ? 'C’est annulé' : `Annuler ce changement${plusAvant.length > 0 ? ` (${plusAvant.length + 1})` : ''}`}
-          </button>
-        </p>
-      )}
+      {!enBarre && annulation}
 
       {comptage.interrompue === 'rechargement' && (
         <p className="avis alerte" role="status">
@@ -152,7 +202,15 @@ export function Inventaire() {
       <ul className="coffrets">
         {COFFRETS.map((c) => (
           <li key={c.id}>
-            <button type="button" className="bouton" onClick={() => ajouter(c.contenu, c.vehicules)}>
+            <button type="button" className="bouton" onClick={(e) => {
+              noterCoffret(e)
+              sansDouble(e, () => surPlace(e.currentTarget, () => {
+                // Un bandeau déjà sous les yeux y reste : le retirer ferait bouger la page.
+                const cadre = bandeau.current?.getBoundingClientRect()
+                if (!cadre || cadre.top < 0) setEnBarre(true)
+                ajouter(c.contenu, c.vehicules)
+              }))
+            }}>
               {typo(`Ajouter ${c.nom}`)}
             </button>
           </li>
@@ -246,11 +304,16 @@ export function Inventaire() {
       <p className="note">{typo('Une analyse par photo est un service payant, à part de l’application : elle demande une clé, à saisir dans Réglages.')}</p>
 
       {/* Un compteur atteint au clavier s'arrête au-dessus de la barre, pas dessous. */}
-      <div key={rails > 0 ? 'barre' : 'bouton'} ref={rails > 0 ? suivreBarre : undefined} className={rails > 0 ? 'actions barre-suite' : 'actions'}>
-        <button type="button" className="bouton principal" disabled={rails === 0} onClick={() => aller('idees')}>
+      <div
+        key={barre ? `barre${enBarre ? '-annulation' : ''}` : 'bouton'}
+        ref={barre ? suivreBarre : undefined}
+        className={barre ? `actions barre-suite${enBarre ? ' avec-annulation' : ''}` : 'actions'}
+      >
+        <button type="button" className="bouton principal" disabled={rails === 0} onClick={(e) => !encoreCoffret(e) && aller('idees')}>
           <Icone nom="loupe" />
-          Chercher des circuits
+          <span>Chercher<span className="complement"> des circuits</span></span>
         </button>
+        {enBarre && annulation}
       </div>
       {/* À l'écart du gros bouton : un doigt qui tape à côté ne vide pas la caisse. */}
       {(tout > 0 || vehicules > 0) && (

@@ -1,6 +1,6 @@
 import { useCaisseDesAppuis } from './caisse'
 import { consigneRA, type EtatRA } from '../domaine/ra'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useRetour } from '../etat/retour'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import type { Allure, Cran } from '../domaine/conduite'
@@ -54,6 +54,15 @@ const cranDe = (a: Allure): Cran => (a === 'arret' ? -1 : a === 'doucement' ? 1 
  */
 let souvenir: { circuit: string; reprise: Reprise; allure: Allure; cran: Cran; versLaGare: boolean } | null = null
 
+/** Un téléphone tenu couché : large, très bas, et qu'on touche du doigt. Ni un écran d'ordinateur bas, ni la moitié d'un écran partagé ne sont concernés. */
+const COUCHE = '(min-aspect-ratio: 3/2) and (max-height: 30rem) and (pointer: coarse)'
+const estCouche = () => window.matchMedia(COUCHE).matches
+const suivreCouche = (prevenir: () => void) => {
+  const guet = window.matchMedia(COUCHE)
+  guet.addEventListener('change', prevenir)
+  return () => guet.removeEventListener('change', prevenir)
+}
+
 export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   /** Les trains comptés dans « Mes rails » : le train qui roule en est fait. */
   const materiel = useMagasin((s) => s.materiel)
@@ -68,6 +77,8 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const [scenePrete, setScenePrete] = useState<Scene3D | null>(null)
   const son = useRef<SonTrain | null>(null)
   const enVue = useRef(true)
+  /** La moitié de la scène au moins est à l'écran : c'est elle qu'on regarde. */
+  const regardee = useRef(true)
   const boutonLoco = useRef<HTMLButtonElement>(null)
   const rangeeDuChoix = useRef<HTMLDivElement>(null)
   const [possible] = useState(webglDisponible)
@@ -192,10 +203,10 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       toile.current.dataset.vue = vue
       // Depuis la locomotive, glisser ne tourne rien : le doigt fait défiler la page, sinon la scène
       // retient l'enfant et ce qui est sous elle ne se trouve plus. En relief, il tourne autour du circuit.
-      toile.current.style.touchAction = vue === 'locomotive' ? 'pan-y' : 'none'
+      toile.current.style.touchAction = vue === 'locomotive' && !plein ? 'pan-y' : 'none'
       toile.current.setAttribute('aria-label', vue === 'locomotive' ? 'Le circuit vu depuis la locomotive' : 'Le circuit en trois dimensions')
     }
-  }, [vue, circuit, cat, largeur, materiel, tunnels, caisse])
+  }, [vue, plein, circuit, cat, largeur, materiel, tunnels, caisse])
   useEffect(() => scene.current?.definirAllure(allure), [allure, circuit, cat, largeur, materiel, tunnels, caisse])
   useEffect(() => scene.current?.definirManette(auPupitre ? cran : null), [auPupitre, cran, circuit, cat, largeur, materiel, tunnels, caisse])
   // Laissé mort sur son élan, un train ne repart pas tout seul quand on revient aux trois boutons.
@@ -217,9 +228,11 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     document.addEventListener('visibilitychange', veille)
     // Une scène sortie de l'écran (on a fait défiler la page) se tait : on n'entend pas un train qu'on ne voit pas.
     const guet = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((vus) => {
-      enVue.current = vus[vus.length - 1]?.isIntersecting ?? true
+      const vu = vus[vus.length - 1]
+      enVue.current = vu?.isIntersecting ?? true
+      regardee.current = (vu?.intersectionRatio ?? 1) >= 0.5
       veille()
-    })
+    }, { threshold: [0, 0.5] })
     if (surface.current) guet?.observe(surface.current)
     return () => {
       guet?.disconnect()
@@ -335,9 +348,10 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const montrerEnEntier = (bouton: HTMLElement) => {
     const rangee = rangeeDuChoix.current
     if (!rangee) return
-    const gauche = bouton.offsetLeft - rangee.offsetLeft
-    if (gauche < rangee.scrollLeft) rangee.scrollLeft = gauche
-    else if (gauche + bouton.offsetWidth > rangee.scrollLeft + rangee.clientWidth) rangee.scrollLeft = gauche + bouton.offsetWidth - rangee.clientWidth
+    // Les largeurs ne tombent pas sur un pixel rond : on mesure au juste, et l'on arrondit du bon côté.
+    const [b, cadre] = [bouton.getBoundingClientRect(), rangee.getBoundingClientRect()]
+    if (b.left < cadre.left) rangee.scrollLeft = Math.floor(rangee.scrollLeft + b.left - cadre.left)
+    else if (b.right > cadre.right) rangee.scrollLeft = Math.ceil(rangee.scrollLeft + b.right - cadre.right)
   }
 
   const choisirLoco = (modele: ModeleLoco) => {
@@ -363,6 +377,33 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       // Rien à quitter.
     }
   }
+
+  // Téléphone couché, la page ne laisse voir qu'un bandeau de la scène, et le levier passe sous le pli : la scène
+  // prend tout l'écran dès qu'on couche le téléphone, ou qu'on monte dans la locomotive. Redresser le téléphone la
+  // remet à sa place. Qui la réduit au bouton n'est pas contredit.
+  const couche = useSyncExternalStore(suivreCouche, estCouche)
+  const etaitCouche = useRef(couche)
+  const pleinDeLuiMeme = useRef(false)
+  const derniereVue = useRef<Vue>('ensemble')
+  const occupe = plein || casque || dansLaPiece || !possible || panne
+  const occupeEnCeMoment = useRef(occupe)
+  useEffect(() => {
+    occupeEnCeMoment.current = occupe
+  }, [occupe])
+  useEffect(() => {
+    const vientDeSeCoucher = couche && !etaitCouche.current
+    etaitCouche.current = couche
+    const montee = vue === 'locomotive' && derniereVue.current !== vue
+    derniereVue.current = vue
+    // Qui lit la liste des pièces, plus bas, n'a pas demandé la 3D : elle ne lui saute pas aux yeux.
+    if (couche && ((vientDeSeCoucher && regardee.current) || montee) && !occupeEnCeMoment.current) {
+      pleinDeLuiMeme.current = true
+      queueMicrotask(() => setPlein(true))
+    } else if (!couche && pleinDeLuiMeme.current) {
+      pleinDeLuiMeme.current = false
+      queueMicrotask(() => setPlein(false))
+    }
+  }, [couche, vue])
 
   // Le bouton « retour » du téléphone quitte le plein écran ou le mode casque, pas la fiche.
   useRetour(plein || casque, () => {
@@ -391,6 +432,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   }
 
   const basculerPlein = async () => {
+    pleinDeLuiMeme.current = false
     const actif = !plein
     setPlein(actif)
     setCasque(false)
@@ -480,7 +522,8 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
             <button type="button" className="rond" aria-label={pleinActif ? 'Quitter le plein écran' : 'Plein écran'} title={pleinActif ? 'Quitter le plein écran' : 'Plein écran'} onClick={basculerPlein}>
               <Icone nom={pleinActif ? 'reduire' : 'plein'} />
             </button>
-            {vue === 'locomotive' && !pleinActif && (
+            {/* Couché, c'est ainsi qu'on glisse le téléphone dans le casque : le bouton reste. */}
+            {vue === 'locomotive' && (!pleinActif || couche) && (
               <button type="button" className="rond" aria-pressed={false} aria-label="Mode casque" title="Mode casque" onClick={basculerCasque}>
                 <Icone nom="casque" />
               </button>

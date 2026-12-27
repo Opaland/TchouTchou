@@ -25,6 +25,14 @@ export async function recharger(page: Page) {
   await versMesRails(page)
 }
 
+/** Le même coffret ajouté `n` fois exprès : des appuis posés, assez espacés pour ne pas passer pour un doigt qui tapote. */
+export async function ajouterCoffret(page: Page, nom: RegExp, n: number) {
+  for (let i = 0; i < n; i++) {
+    if (i > 0) await page.waitForTimeout(500)
+    await page.getByRole('button', { name: nom }).click()
+  }
+}
+
 /**
  * Une caisse bien garnie, sans passer par un coffret : seize grandes courbes, dix petites, dix droites de
  * chaque, un pont, ses piliers et un tunnel (`n` fois). Le contenu des coffrets peut changer, pas elle. La recherche repart du
