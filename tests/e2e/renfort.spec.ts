@@ -88,3 +88,27 @@ test('pièces ajoutées depuis une fiche : de retour dans Idées, on le dit enco
   await expect(page.locator('.idee').first()).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'Dans la caisse' })).toHaveCount(0)
 })
+
+test('deux ajouts de suite s’annulent l’un après l’autre depuis Idées, chacun avec son message', async ({ page }) => {
+  await epuiser(page)
+  const caisse = () => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.inventaire as Record<string, number>)
+  const depart = await caisse()
+  const message = page.getByRole('status').filter({ hasText: 'Dans la caisse' })
+  await page.locator('.renfort').getByRole('button', { name: 'Je les ai' }).click()
+  await expect(message).toContainText('2 droites longues de plus')
+  const apresUn = await caisse()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  // Jusqu'à la suggestion suivante.
+  for (let i = 0; i < 6 && (await page.locator('.renfort').count()) === 0; i++) {
+    await page.getByRole('button', { name: 'D’autres idées' }).click()
+    await page.waitForTimeout(1500)
+  }
+  await page.locator('.renfort').getByRole('button', { name: 'Je les ai' }).click()
+  await expect.poll(caisse).not.toEqual(apresUn)
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect.poll(caisse).toEqual(apresUn)
+  await expect(message).toContainText('2 droites longues de plus')
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect.poll(caisse).toEqual(depart)
+  await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)
+})
