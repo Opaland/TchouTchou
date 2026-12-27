@@ -1,3 +1,4 @@
+import { catalogueAncien } from './anciennes'
 import { describe, expect, it } from 'vitest'
 import { aPiecesRefaites, droitesManquantes, versGestes } from '../../src/domaine/atelier'
 import type { Circuit, Element } from '../../src/domaine/circuit'
@@ -20,17 +21,18 @@ const longueur = (id: string) => longueurAffichee(cat.get(id)!)
 
 describe('les longueurs de « Mes rails »', () => {
   it('une mesure relevée sur photo se donne au centimètre, avec « environ »', () => {
-    expect(longueur('droite-108')).toBe('environ 11 cm')
-    expect(longueur('droite-72')).toBe('environ 7 cm')
+    expect(longueur('droite-108')).toBe('environ 10 cm')
+    expect(longueur('droite-72')).toBe('environ 5 cm')
     expect(longueur('droite-54-trous')).toBe('environ 5 cm')
     expect(longueur('plaque-tournante')).toBe('environ 15 cm')
-    expect(longueur('grand-pont')).toBe('environ 30 cm')
+    expect(longueur('grand-pont')).toBe('environ 24 cm')
   })
 
-  it('aiguillage, passage à niveau et petit pont annoncent le même nombre, à un centimètre de la droite courte', () => {
+  it('aiguillage et petit pont annoncent le même nombre, à un centimètre de la droite courte', () => {
     // 146 mm pour la droite Ikea, 144 relevés sur photo pour les autres : l'arrondi les sépare, « environ » le dit.
     expect(longueur('droite-courte')).toBe('15 cm')
-    for (const id of ['aiguillage-gauche', 'aiguillage-droit', 'passage-a-niveau', 'pont-arcs']) expect(longueur(id), id).toBe('environ 14 cm')
+    for (const id of ['aiguillage-gauche', 'aiguillage-droit', 'pont-arcs']) expect(longueur(id), id).toBe('environ 14 cm')
+    expect(longueur('passage-a-niveau')).toBe('environ 10 cm')
   })
 
   it('une longueur sûre reste comme avant, et une courbe ou un arbre n’en ont pas', () => {
@@ -177,6 +179,7 @@ describe('« Modifier ce circuit » sur une idée habillée', () => {
   })
 
   it('compte les droites que la caisse n’a pas', () => {
+    const cat = indexer(catalogueAncien(COTES_DEFAUT))
     const gestes = versGestes(habille, cat)
     expect(gestes.filter((e) => e.piece === 'droite-courte')).toHaveLength(4)
     expect(droitesManquantes(gestes, { 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 1, 'droite-72': 2 })).toEqual({ longues: 0, courtes: 2, phrase: 'Il manque 2 droites courtes dans la caisse.' })

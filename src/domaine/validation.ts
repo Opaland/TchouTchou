@@ -267,6 +267,12 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
   return { ok: problemes.length === 0, problemes }
 }
 
+/** Ce qui empêche de monter le circuit, quelle que soit la caisse. */
+export function defautsDeMontage(c: Circuit, cat: Catalogue, largeur: number): Probleme[] {
+  const genants: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
+  return valider(c, cat, {}, { tol: TOLERANCE_DEFAUT, largeur }).problemes.filter((p) => genants.includes(p.code))
+}
+
 /**
  * L'encombrement tel qu'il se lit dans la place saisie : si le circuit n'y
  * tient que tourné d'un quart de tour, on annonce ses mesures tournées.

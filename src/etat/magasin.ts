@@ -1,3 +1,6 @@
+import { useComptage } from './comptage'
+import { defautsDeMontage } from '../domaine/validation'
+import { depuisLienCaisse, type CaisseProposee } from '../domaine/lien-caisse'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { aPiecesRefaites, versGestes } from '../domaine/atelier'
@@ -83,6 +86,9 @@ interface Etat extends Donnees {
   ajouter: (contenu: Inventaire, vehicules?: Partial<Materiel>) => void
   /** Remplace toute la caisse (comptage par photo) ; s'annule comme un ajout. */
   remplacerInventaire: (contenu: Inventaire) => void
+  /** La caisse que propose le lien d'ouverture, tant qu'on n'a pas répondu. */
+  caisseProposee: CaisseProposee | null
+  repondreCaisse: (oui: boolean) => void
   viderInventaire: () => void
   /** Le dernier changement devient le plus ancien qui s'annule : après un comptage versé, le rendre ne laisse aucun doute. */
   arreterAnnulation: () => void
@@ -194,6 +200,8 @@ export function brouillonEnCours(b: Brouillon | null): Brouillon | null {
   return b.origine !== undefined && b.origine === lettres(b.elements) ? null : b
 }
 
+const lienPresent = () => typeof window !== 'undefined' && /[#&](circuit|caisse)=/.test(window.location.hash)
+
 /** On sort d'un défi : l'essai est retenu, et le circuit personnel retrouve sa place. */
 function quitterDefi(s: Pick<Etat, 'horsDefi' | 'essais' | 'brouillon'>): Partial<Pick<Etat, 'horsDefi' | 'essais' | 'brouillon' | 'brouillonAvant'>> {
   if (!s.horsDefi) return {}
@@ -229,7 +237,6 @@ export function copieAnnulable(s: Copie & { avantCopie: { avant: Gardees; apres:
   return Boolean(a) && (Object.keys(a!) as Array<keyof Copie>).every((cle) => a![cle] === s[cle])
 }
 
-const lienPresent = () => typeof window !== 'undefined' && /[#&]circuit=/.test(window.location.hash)
 
 function oublierFragment() {
   if (typeof window !== 'undefined' && window.location.hash) {
@@ -311,12 +318,30 @@ export function suivre(brut: unknown, s: Etat): Partial<Etat> {
   }
 }
 
+const lienCaisse = typeof window === 'undefined' ? null : depuisLienCaisse(window.location.hash)
+
 export const useMagasin = create<Etat>()(
   persist(
     (set, get) => ({
       ...DONNEES_DEFAUT,
       // On arrive devant des circuits et un train, pas devant un formulaire : la caisse se remplit depuis son wagon.
-      onglet: 'idees',
+      onglet: lienCaisse ? 'rails' : 'idees',
+      caisseProposee: lienCaisse,
+      repondreCaisse: (oui) => {
+        oublierFragment()
+        set((s) => {
+          const lu = s.caisseProposee
+          if (!lu) return {}
+          if (!oui) return { caisseProposee: null }
+          return {
+            caisseProposee: null,
+            inventaire: lu.inventaire,
+            materiel: assainirMateriel({ ...s.materiel, ...lu.materiel }),
+            propositions: null,
+            ...empilerCaisse(s),
+          }
+        })
+      },
       vueOuverture: 'plan',
       memoireEssai: { dejaVus: [], recentes: [] },
       // Un lien partagé ouvre directement son circuit.
@@ -611,7 +636,12 @@ export const useMagasin = create<Etat>()(
         const atelier = sain.atelier && !lienPresent()
         // L'atelier retrouvé au rechargement se quitte vers « Mes circuits », là où le brouillon attend.
         const brut = lu as { lot?: unknown } | null
-        return { ...actuel, ...sain, ...(atelier ? {} : quitterDefi(sain)), defis: atelier && sain.horsDefi !== null, propositions: changeDeCotes(lu) ? null : relire(brut?.lot), ...relireAnnulations(lu, sain), atelier, onglet: atelier ? 'favoris' : actuel.onglet }
+        // Un lot gardé avant un changement de longueurs peut ne plus se refermer : il sera recalculé.
+        const lot = changeDeCotes(lu) ? null : relire(brut?.lot)
+        const cotes = sain.cotes ?? actuel.cotes
+        const cat = indexer(catalogue(cotes))
+        const propositions = lot?.every((p) => defautsDeMontage(p.circuit, cat, cotes.largeur).length === 0) ? lot : null
+        return { ...actuel, ...sain, ...(atelier ? {} : quitterDefi(sain)), defis: atelier && sain.horsDefi !== null, propositions, ...relireAnnulations(lu, sain), atelier, onglet: atelier ? 'favoris' : actuel.onglet }
       },
     },
   ),
@@ -685,5 +715,11 @@ if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => {
     const circuit = depuisFragment(window.location.hash)
     if (circuit) recevoir(circuit)
+    const caisseProposee = depuisLienCaisse(window.location.hash)
+    if (caisseProposee) {
+      // Le comptage par photos passe devant « Mes rails » : il se range, ce qui est en cours y reste.
+      useComptage.getState().fermer()
+      useMagasin.setState({ caisseProposee, onglet: 'rails', ouvert: null, atelier: false, defis: false, collection: false })
+    }
   })
 }

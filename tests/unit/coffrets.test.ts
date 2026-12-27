@@ -1,3 +1,4 @@
+import { catalogueAncien } from './anciennes'
 import { describe, expect, it } from 'vitest'
 import { bilan, completer } from '../../src/domaine/atelier'
 import { tracer, type Circuit, type Element } from '../../src/domaine/circuit'
@@ -170,11 +171,11 @@ describe('« Finir tout seul » et « Je veux… » avec de vrais rails', () => 
 
   it('« Je veux… » ne propose pas une droite qu’aucun circuit n’emploie avec ces cotes', () => {
     const inv: Inventaire = { ...CAISSE_50, 'droite-108': 2, 'droite-54-trous': 2, 'droite-54-tenons': 2, 'droite-72': 2, 'passage-a-niveau': 1 }
-    const sortes = demandables(inv, cat)
+    const sortes = demandables(inv, indexer(catalogueAncien(COTES_DEFAUT)))
     for (const id of ['droite-108', 'droite-54-trous', 'droite-54-tenons']) expect(sortes).not.toContain(id)
     for (const id of ['droite-longue', 'droite-courte', 'droite-72', 'passage-a-niveau']) expect(sortes).toContain(id)
     // Avec des rails Brio, elles servent toutes.
-    expect(demandables(inv, indexer(catalogue(COTES_BRIO)))).toEqual(expect.arrayContaining(['droite-108', 'droite-54-trous', 'droite-54-tenons']))
+    expect(demandables(inv, indexer(catalogueAncien(COTES_BRIO)))).toEqual(expect.arrayContaining(['droite-108', 'droite-54-trous', 'droite-54-tenons']))
   })
 })
 

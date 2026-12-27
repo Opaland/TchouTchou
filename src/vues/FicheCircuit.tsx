@@ -4,9 +4,8 @@ import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
-import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
+import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, defautsDeMontage } from '../domaine/validation'
 
-const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
 import { estEcarte } from '../domaine/ecartes'
 import { versGestes } from '../domaine/atelier'
 import { encoder } from '../domaine/partage'
@@ -84,8 +83,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       manque: manquantes(circuit, cat, inventaire),
       reste: restantes(circuit, cat, inventaire, tunnels),
       presents: new Set<string>([...niveaux(circuit, cat), ...appuisPoses(circuit, cat, caisse, cotes.largeur).map((s) => `appui-${s.par}`)]),
-      // Ce qui empêche de monter le circuit, quelle que soit la caisse.
-      defauts: valider(circuit, cat, {}, { tol: TOLERANCE_DEFAUT, largeur: cotes.largeur }).problemes.filter((p) => GENANTS.includes(p.code)),
+      defauts: defautsDeMontage(circuit, cat, cotes.largeur),
     }
   }, [circuit, cat, cotes.largeur, inventaire, caisse, tunnels])
 
