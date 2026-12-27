@@ -11,7 +11,7 @@ crédit obligatoire). La page et la description de chacun ont été lues le
 27/12/2026 : ce sont des prises de son de ceux qui les publient, sauf les deux
 notes d'instruments (`carillon-cloche`, bibliothèque VSCO 2 CE publiée dans le
 domaine public par son éditeur) et le « tchou », tiré d'un enregistrement de
-keithpeter (son 125211) lui aussi en Creative Commons 0, dont la page n'a pas
+keithpeter (son 125211), trouvé en Creative Commons 0 lui aussi, dont la page n'a pas
 été rouverte. Une licence Freesound peut changer : c'est la date qui fait foi.
 
 | Fichier (`public/sons`) | Ce qu'on entend | Titre d'origine | Auteur | Adresse | Licence | Consulté le |
@@ -33,13 +33,21 @@ keithpeter (son 125211) lui aussi en Creative Commons 0, dont la page n'a pas
 | `autorail-moteur.mp3` | Le moteur du petit autorail | 260623_102319_Taiwan Alishan forset railway  Zhaoping Station - Diesel Train Idling - June Station Ambience_台灣阿里山沼平車站6月_火車待機 | BayTsai | https://freesound.org/people/BayTsai/sounds/860233/ | Creative Commons 0 | 27/12/2026 |
 | `autorail-tut-tut.mp3` | Le « tut-tut » du petit autorail | renfe 333.3 horn | Fercraft64 | https://freesound.org/people/Fercraft64/sounds/684655/ | Creative Commons 0 | 27/12/2026 |
 | `roues-joint.mp3` | Les roues sur un joint de rail | old passenger train | Julian_Eftei | https://freesound.org/people/Julian_Eftei/sounds/825616/ | Creative Commons 0 | 27/12/2026 |
-| `clochette.mp3` | La clochette du rail à clochette | bell8.wav | creeeeak | https://freesound.org/people/creeeeak/sounds/531031/ | Creative Commons 0 | 27/12/2026 |
 | `passage-a-niveau.mp3` | La sonnette du passage à niveau | passage à niveaux - cloche.wav | nicotep | https://freesound.org/people/nicotep/sounds/574678/ | Creative Commons 0 | 27/12/2026 |
 | `carillon-cloche.mp3` | La cloche du carillon de gare | Tubular Bells - C4 (TB_hit_C4_v4_rr1.wav) | sgossner | https://freesound.org/people/sgossner/sounds/374273/ | Creative Commons 0 | 27/12/2026 |
 | `ambiance-oiseaux.mp3` | Les oiseaux, le jour | Blackbird.wav | Kimskell | https://freesound.org/people/Kimskell/sounds/628029/ | Creative Commons 0 | 27/12/2026 |
 | `ambiance-grillons.mp3` | Les grillons, la nuit | Night Crickets 02 | Vrymaa | https://freesound.org/people/Vrymaa/sounds/805466/ | Creative Commons 0 | 27/12/2026 |
 
-Les vingt-deux fichiers pèsent 1033 ko (plafond : 2 Mo, vérifié par un test).
+Les vingt et un fichiers pèsent 1033 ko (plafond : 2 Mo, vérifié par un test).
+
+### Prête à brancher : la clochette
+
+`outils/sons/clochette.mp3` n'est pas servie par l'application. C'est « bell8.wav »
+de creeeeak (https://freesound.org/people/creeeeak/sounds/531031/), Creative
+Commons 0, page lue le 27/12/2026, extrait de 0,02 à 1,02 s. CLAP « petite
+cloche » parmi 8 candidats ; SHA-256 `b4e5a6ea2d461b9f7b1bd2148798b7ac8314526d306b25911670be83ed239164`. Pour
+la servir : la placer dans `public/sons`, l'ajouter à `SONS` et au tableau
+ci-dessus, la jouer au volume d'une cloche à −19 LUFS (gain voisin de 0,45).
 
 ### Un son écarté : le sifflet de studio
 
@@ -77,7 +85,6 @@ Les choix ont été faits **à la mesure** et avec deux modèles de reconnaissan
 | `autorail-moteur.mp3` | de 27 à 36,2 s (sans voix), aigus remontés | 6 candidats ; CLAP 0,93 |
 | `autorail-tut-tut.mp3` | un coup bref puis un long | 4 candidats ; CLAP 0,96 |
 | `roues-joint.mp3` | 0,2 s à partir de 20,11 s | 3 candidats écoutés au mélange ; le seul qui ne transforme pas la loco à piles en « mitraillette » pour CLAP |
-| `clochette.mp3` | de 0,02 à 1,02 s | 8 candidats ; CLAP « petite cloche en laiton » 1,00 |
 | `passage-a-niveau.mp3` | de 54 à 60 s (sans voix), coupé sous 300 Hz | 6 candidats ; AudioSet « cloche » 0,56 |
 | `carillon-cloche.mp3` | 3,2 s à partir de la frappe | 2 instruments essayés (marimba, cloche tubulaire) ; la cloche est celle qui se rapproche d’une annonce |
 | `ambiance-oiseaux.mp3` | de 4 à 28 s, coupé sous 400 Hz | 5 candidats ; CLAP 0,98, AudioSet « oiseau » 0,82 |
@@ -112,7 +119,6 @@ Un test les recalcule à chaque fois.
 | `autorail-moteur.mp3` | `e3a4f1d73d598ef91e47cb39e250013d14c5283aef1214274483ba369165323d` |
 | `autorail-tut-tut.mp3` | `c9975eb589933aed630648007b0b334af8f88e321999f23dcf522f4eb337799b` |
 | `roues-joint.mp3` | `3545b31c02a8bdce00fac7ef5c77eadc97042d3359df9f18ab59721eaceaa1f7` |
-| `clochette.mp3` | `b4e5a6ea2d461b9f7b1bd2148798b7ac8314526d306b25911670be83ed239164` |
 | `passage-a-niveau.mp3` | `defce9b6c6226af3c94977099770e78b21a5194be4b8cb22cd645f04e8860422` |
 | `carillon-cloche.mp3` | `2827b77eeef9228165c1219ca47a4ffde2a20517a3f13bf7b5d62fa71d19e78c` |
 | `ambiance-oiseaux.mp3` | `a9d8ebdcb16d1fd3505b62b2ef9288443a922b8dcece3295d0a7edd4b250acc1` |
@@ -127,7 +133,7 @@ sha256sum public/sons/*.mp3
 
 Mesurés en LUFS après un passe-bande 500 Hz – 10 kHz (ce qu'un téléphone rend),
 sur un rendu hors ligne du code de l'application : train à « vite » −22,
-avertisseur −15, carillon −22, clochette −19, passage à niveau −21, ambiance
+avertisseur −15, carillon −22, passage à niveau −21, ambiance
 −34. « Doucement » perd 3 dB, plus les coups qui s'espacent. Les réglages sont
 dans `MIX` et `VOLUMES` (`src/domaine/sons.ts`). Pendant l'avertisseur, le train
 baisse puis remonte ; un appui de plus n'ajoute rien tant qu'il sonne.
@@ -136,7 +142,7 @@ baisse puis remonte ; un appui de plus n'ajoute rien tant qu'il sonne.
 
 Seulement le **repli** : quand un fichier manque ou n'est pas encore arrivé,
 l'application calcule le moteur, le clac, l'avertisseur, le carillon, la
-clochette et la sonnette. Il n'y a pas de repli pour l'ambiance.
+sonnette. Il n'y a pas de repli pour l'ambiance.
 
 ## Le carillon de gare
 
@@ -156,8 +162,8 @@ de l'indicatif (quatre notes égales), qui n'a pas été relue sur une partition
   règles de contenu du site n'ont pas eu à être élargies.
 - Ils ne sont demandés qu'à l'ouverture de la vue en relief, son allumé, et
   seulement ceux dont on a besoin : ceux du train choisi, les roues, le
-  carillon, les oiseaux ou les grillons si l'ambiance est allumée, la clochette
-  et la sonnette si la voie les a.
+  carillon, les oiseaux ou les grillons si l'ambiance est allumée, la sonnette
+  si la voie a un passage à niveau.
 - Une fois reçus et décodés, la page les range elle-même sur l'appareil (cache
   `sons-du-train`) et les y reprend ensuite, même sans réseau. Le service
   worker n'a aucune règle pour eux : il ne les télécharge pas d'avance et ne

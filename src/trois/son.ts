@@ -37,7 +37,6 @@ export interface SondeSon {
   /** D'où venait le dernier coup d'avertisseur. */
   avertisseur: 'synthese' | 'fichier' | null
   carillons: number
-  clochettes: number
   sonnettes: number
 }
 
@@ -58,10 +57,8 @@ export interface SonTrain {
   definirArretDemande: (demande: boolean) => void
   /** Oiseaux le jour, grillons la nuit, train arrêté aussi. */
   definirAmbiance: (active: boolean, nuit: boolean) => void
-  /** Ce que la voie porte : les sons de la clochette et du passage à niveau sont alors demandés. */
-  definirVoie: (voie: Pick<Besoins, 'clochette' | 'passage'>) => void
-  /** La locomotive passe sur le rail à clochette. */
-  clochette: () => void
+  /** Ce que la voie porte : la sonnette du passage à niveau est alors demandée. */
+  definirVoie: (voie: Pick<Besoins, 'passage'>) => void
   /** Le train arrive sur un passage à niveau : la sonnette, pendant `duree` secondes. */
   sonnette: (duree: number) => void
   sonde: () => SondeSon
@@ -143,7 +140,7 @@ async function recevoir(ctx: BaseAudioContext, id: IdSon, fichier: string): Prom
   }
 }
 
-export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'modele'> = { ambiance: false, nuit: false, clochette: false, passage: false }): SonTrain | null {
+export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'modele'> = { ambiance: false, nuit: false, passage: false }): SonTrain | null {
   const Contexte = fabrique()
   if (!Contexte) return null
   let ctx: AudioContext
@@ -154,7 +151,7 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
   }
   let modele = modeleInitial
   // Champ par champ : `depart` peut porter plus (les préférences entières, avec leur modèle de départ).
-  const besoins = { ambiance: depart.ambiance, nuit: depart.nuit, clochette: depart.clochette, passage: depart.passage }
+  const besoins = { ambiance: depart.ambiance, nuit: depart.nuit, passage: depart.passage }
   let vitesse = 0
   let ferme = false
 
@@ -221,7 +218,6 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
   let echappements = 0
   let dernierAvertisseur: SondeSon['avertisseur'] = null
   let carillons = 0
-  let clochettes = 0
   let sonnettes = 0
   const charger = () => {
     for (const id of sonsUtiles({ modele, ...besoins })) {
@@ -586,13 +582,6 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
       Object.assign(besoins, voie)
       charger()
     },
-    clochette() {
-      if (ferme) return
-      clochettes++
-      const t = ctx.currentTime + 0.01
-      if (tampons.clochette) jouer(tampons.clochette, t, VOLUMES.clochette)
-      else tinter(sortie, t, 1960, VOLUMES.clochette * 0.5)
-    },
     sonnette(duree) {
       if (ferme) return
       const t = ctx.currentTime + 0.01
@@ -672,7 +661,6 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
       echappements,
       avertisseur: dernierAvertisseur,
       carillons,
-      clochettes,
       sonnettes,
     }),
     definirPause(pause) {

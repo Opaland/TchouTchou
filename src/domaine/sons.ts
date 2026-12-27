@@ -26,7 +26,6 @@ export type IdSon =
   | 'autorailMoteur'
   | 'autorailTutTut'
   | 'rouesJoint'
-  | 'clochette'
   | 'passageANiveau'
   | 'carillonCloche'
   | 'ambianceOiseaux'
@@ -68,7 +67,6 @@ export const SONS: SonLibre[] = [
   { id: 'autorailMoteur', fichier: 'autorail-moteur.mp3', role: 'Le moteur du petit autorail', titre: '260623_102319_Taiwan Alishan forset railway  Zhaoping Station - Diesel Train Idling - June Station Ambience_台灣阿里山沼平車站6月_火車待機', auteur: 'BayTsai', adresse: 'https://freesound.org/people/BayTsai/sounds/860233/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'autorailTutTut', fichier: 'autorail-tut-tut.mp3', role: 'Le « tut-tut » du petit autorail', titre: 'renfe 333.3 horn', auteur: 'Fercraft64', adresse: 'https://freesound.org/people/Fercraft64/sounds/684655/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'rouesJoint', fichier: 'roues-joint.mp3', role: 'Les roues sur un joint de rail', titre: 'old passenger train', auteur: 'Julian_Eftei', adresse: 'https://freesound.org/people/Julian_Eftei/sounds/825616/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
-  { id: 'clochette', fichier: 'clochette.mp3', role: 'La clochette du rail à clochette', titre: 'bell8.wav', auteur: 'creeeeak', adresse: 'https://freesound.org/people/creeeeak/sounds/531031/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'passageANiveau', fichier: 'passage-a-niveau.mp3', role: 'La sonnette du passage à niveau', titre: 'passage à niveaux - cloche.wav', auteur: 'nicotep', adresse: 'https://freesound.org/people/nicotep/sounds/574678/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'carillonCloche', fichier: 'carillon-cloche.mp3', role: 'La cloche du carillon de gare', titre: 'Tubular Bells - C4 (TB_hit_C4_v4_rr1.wav)', auteur: 'sgossner', adresse: 'https://freesound.org/people/sgossner/sounds/374273/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'ambianceOiseaux', fichier: 'ambiance-oiseaux.mp3', role: 'Les oiseaux, le jour', titre: 'Blackbird.wav', auteur: 'Kimskell', adresse: 'https://freesound.org/people/Kimskell/sounds/628029/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
@@ -300,7 +298,7 @@ export const MIX: Record<ModeleLoco, Reglage> = {
 }
 
 /** Volume des sons qui ne dépendent pas du train. */
-export const VOLUMES = { roues: 0.152, clochette: 0.484, passage: 1.1, carillon: 0.365, oiseaux: 0.152, grillons: 0.842 }
+export const VOLUMES = { roues: 0.152, passage: 1.1, carillon: 0.365, oiseaux: 0.152, grillons: 0.842 }
 
 /** Pendant l'avertisseur, le train baisse vite, puis remonte en douceur (constantes de temps, en secondes). */
 export const BAISSE = { niveau: 0.35, descente: 0.03, remontee: 0.3 }
@@ -337,8 +335,7 @@ export interface Besoins {
   modele: ModeleLoco
   ambiance: boolean
   nuit: boolean
-  /** La voie a un rail à clochette, un passage à niveau. */
-  clochette: boolean
+  /** La voie a un passage à niveau. */
   passage: boolean
 }
 
@@ -346,18 +343,17 @@ export interface Besoins {
 export function sonsUtiles(b: Besoins): IdSon[] {
   const ids: IdSon[] = ['rouesJoint', 'carillonCloche', AVERTISSEURS[b.modele], MOTEURS[b.modele] ?? 'vapeurEchappement']
   if (b.ambiance) ids.push(b.nuit ? 'ambianceGrillons' : 'ambianceOiseaux')
-  if (b.clochette) ids.push('clochette')
   if (b.passage) ids.push('passageANiveau')
   return ids
 }
 
 export interface PieceSonore {
-  quoi: 'clochette' | 'passage'
+  quoi: 'passage'
   /** Distance du milieu de la pièce, le long du chemin du train. */
   a: number
 }
 
-/** Les rails à clochette et les passages à niveau, situés sur le chemin que le train suit (`points`). */
+/** Les passages à niveau, situés sur le chemin que le train suit (`points`). */
 export function piecesSonores(circuit: Circuit, points: Point[], cat: Catalogue): PieceSonore[] {
   const debuts: number[] = []
   let distance = 0
@@ -368,7 +364,7 @@ export function piecesSonores(circuit: Circuit, points: Point[], cat: Catalogue)
   })
   return circuit.elements.flatMap((e, i) => {
     const habit = cat.get(e.piece)?.habit
-    if ((habit !== 'clochette' && habit !== 'passage') || debuts[i] === undefined) return []
+    if (habit !== 'passage' || debuts[i] === undefined) return []
     return [{ quoi: habit, a: debuts[i] + longueurElement(e, cat) / 2 }]
   })
 }
