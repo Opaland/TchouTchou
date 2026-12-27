@@ -9,6 +9,10 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 
 ## Ce qui est fait
 
+- **Le train d'abord** : l'application s'ouvre sur les idées, où un petit train
+  fait le tour du premier circuit ; « Voir le train rouler » mène droit au
+  relief. Caisse vide, les idées sont faites pour un coffret Lillabo de 45
+  pièces, et l'écran le dit.
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce,
   y compris les pièces d'autres jeux en bois : droites de 10,8, 7,2 et 5,4 cm,
   aiguillages (à gauche, à droite, et les deux Y), passage à niveau, rail à
@@ -60,7 +64,10 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
-  introuvables et les récapitule à la fin.
+  introuvables et les récapitule à la fin. Le guide reprend où il
+  en était après une pause, garde l'écran allumé (là où le téléphone le permet ;
+  pas encore essayé sur un vrai appareil), et le bouton « retour » du téléphone
+  referme l'écran ouvert au lieu de quitter l'application.
 - **L'atelier** : construire un circuit à la main, pièce par pièce, ou
   retoucher une proposition (« Modifier ce circuit »). La palette compte ce
   qui reste dans la caisse et respecte les hauteurs ; « Finir tout seul »
@@ -146,7 +153,7 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (199 lots).
+`docs/LOTS.md` (200 lots).
 
 ## À venir
 

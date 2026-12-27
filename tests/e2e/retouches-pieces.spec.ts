@@ -1,3 +1,4 @@
+import { arriver, recharger } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 /** Les retouches du lot « Les pièces de la maison », après la revue de code et la revue de design. */
@@ -11,15 +12,15 @@ const ECRANS = [
 ]
 
 async function semer(page: Page, state: Record<string, unknown>) {
-  await page.goto('/')
+  await arriver(page)
   await page.evaluate((s) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 })), state)
-  await page.reload()
+  await recharger(page)
 }
 
 const ligne = (page: Page, nom: string) => page.locator('.pieces .piece').filter({ has: page.getByRole('button', { name: `Ajouter une pièce : ${nom}`, exact: true }) })
 
 test('« Mes rails » donne les longueurs au centimètre, et dit d’où viennent celles marquées « environ »', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await expect(ligne(page, 'Petite droite').locator('small')).toHaveText('environ\u00a011\u00a0cm')
   await expect(ligne(page, 'Très petite droite').locator('small')).toHaveText('environ\u00a07\u00a0cm')
   await expect(ligne(page, 'Droite courte').locator('small')).toHaveText('14\u00a0cm')
@@ -38,7 +39,7 @@ test('« Mes rails » donne les longueurs au centimètre, et dit d’où viennen
 })
 
 test('« Mes rails » range les vingt-deux pièces sous cinq sous-titres, rampe et pilier avec les ponts', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await expect(page.locator('h3')).toHaveText(['Droites', 'Courbes', 'Ponts et tunnel', 'Pièces spéciales', 'Décor'])
   await expect(page.locator('.pieces .piece')).toHaveCount(22)
   const rayon = (nom: string) => page.getByRole('list', { name: nom, exact: true })
@@ -58,7 +59,7 @@ test('« Mes rails » range les vingt-deux pièces sous cinq sous-titres, rampe 
 for (const ecran of ECRANS) {
   test(`« Mes rails » à ${ecran.width} × ${ecran.height} : un nom tient en deux lignes au plus, sa longueur en une`, async ({ page }) => {
     await page.setViewportSize(ecran)
-    await page.goto('/')
+    await arriver(page)
     const lignes = await page.locator('.pieces .piece .nom').evaluateAll((noms) =>
       noms.map((nom) => {
         const compter = (noeud: Node) => {

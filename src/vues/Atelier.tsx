@@ -1,3 +1,4 @@
+import { useRetour } from '../etat/retour'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { DemandeFin } from '../atelier.worker'
 import { bilan, caisseAtelier, completer, droitesManquantes, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
@@ -81,6 +82,8 @@ const GEL = 700
 export function Atelier() {
   const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, effacerBrouillon, reprendreBrouillon, nommerBrouillon, garderBrouillon, fermerAtelier, marquage } =
     useMagasin()
+  // Le bouton « retour » du téléphone quitte l'atelier ; le circuit en cours y reste gardé.
+  useRetour(true, fermerAtelier)
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const elements = useMemo(() => brouillon?.elements ?? [], [brouillon])
   const caisse = useMemo(() => caisseAtelier(inventaire, cat), [inventaire, cat])

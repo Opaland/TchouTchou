@@ -29,6 +29,60 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   noms : « Y à un bouton » et « Y à deux boutons », avec leur dessin. Les
   circuits proposés ne s'en servent pas encore. Leur forme et leur longueur
   (environ 14 cm) viennent d'une photo, pas d'une mesure à la règle.
+- Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
+  coup d'œil, au lieu d'un par écran.
+- Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,
+  avant les listes de pièces ; les trois façons de voir (Plan, Relief,
+  Locomotive) tiennent sur une ligne, un dessin au-dessus d'un mot court.
+- **La feuille imprimée tient sur une page et elle est signée** : le nom de
+  l'application et un QR code qui rouvre le circuit sur un téléphone. Elle
+  tient aussi sur une page quand la pièce de la maison est dessinée et qu'il
+  manque des rails, ou qu'on imprime avant que le relief soit chargé. Elle ne
+  porte plus « Ce qui reste dans la caisse », inutile sur un frigo.
+- Dans « Mes rails », **« Chercher des circuits » reste sous le pouce** dès
+  qu'il y a des rails, au lieu d'attendre deux écrans plus bas. Les coffrets
+  passent en premier ; « Compter avec des photos », payant, vient après et le dit.
+- **Le bouton « retour » du téléphone ne fait plus sortir de l'application.**
+  Il referme l'écran ouvert : le guide de montage ramène au circuit, le circuit
+  ramène aux idées, et de même pour l'atelier, « Ma pièce » et le comptage par
+  photos. Un circuit reçu par lien se referme aussi de cette façon.
+- **Le montage reprend où il en était.** Téléphone verrouillé, appui sur
+  « retour », page rechargée : le circuit propose « Reprendre le montage :
+  pièce 7 sur 23 », pièces introuvables comprises. « Recommencer au début »
+  repart de la première pièce. Un seul montage est retenu à la fois, le dernier.
+- **L'écran reste allumé pendant le montage**, sur les téléphones qui le
+  permettent : les mains sont sur les rails, pas sur l'écran. Pas encore essayé
+  sur un vrai téléphone.
+- **Le train d'abord.** L'application s'ouvre sur les idées de circuits, plus
+  sur le formulaire de la caisse. Le premier circuit est en grand : un petit
+  train, aux couleurs de la locomotive choisie, en fait le tour sur le plan.
+  Toucher ce plan, ou le bouton « Voir le train rouler », ouvre tout de suite
+  la vue en relief. Le petit train ne devient jamais un tiret : sur un grand
+  circuit il est dessiné plus gros que la voie, avec un liseré clair.
+  Un bouton rond, à côté du plan et jamais dessus, arrête le petit train et le
+  relance ; arrêté, il le reste d'un écran et d'une visite à l'autre. Si
+  l'appareil est réglé pour limiter les animations, il attend qu'on le lance.
+  Hors de l'écran, il ne tourne pas dans le vide.
+- **Caisse vide : des circuits quand même.** Tant qu'aucun rail n'est saisi,
+  les idées sont faites pour un coffret Lillabo de 45 pièces, et l'écran le
+  dit, avec le bouton « Remplir ma caisse ». Ces circuits d'essai ne comptent
+  pas comme « déjà vus » quand la vraie caisse arrive, et leur fiche ne dit pas
+  qu'il « manque des pièces » dans une caisse qu'on n'a pas encore remplie.
+  « D'autres idées » y montre bien d'autres circuits, sans resservir les mêmes.
+- **Rouvrir l'application remontre les mêmes idées, tout de suite.** Le lot
+  affiché est gardé sur l'appareil : à la visite suivante il est là sans
+  attendre, avec son train. Avant, chaque ouverture en calculait un nouveau et
+  comptait le précédent comme « vu » : avec un petit coffret, la troisième
+  visite annonçait déjà qu'il n'y avait plus d'idée nouvelle.
+- Sur la fiche d'un circuit, le plan a lui aussi son petit train. Il passe
+  sous les ponts quand il roule au sol et dessus quand il y est monté. Il ne
+  sort pas à l'impression et laisse le guide de montage tranquille.
+- « Remplir ma caisse », « Inventer un circuit » et « Dessiner ma pièce » se
+  trouvent sur une ligne, juste sous le premier circuit : rien ne sépare plus
+  l'enfant du train qui roule. Une fois la pièce dessinée, son rappel reste en
+  tête de l'écran.
+- Sur un grand écran, le premier circuit s'étale : le plan à gauche, son nom
+  et ses boutons à droite.
 - **« Je veux… »** : dans « Idées », on choisit des pièces de sa caisse et un
   nombre, avec de gros boutons − et + : « 5 tunnels », « 4 droites longues »,
   « 2 rampes de pont ». Chaque idée en contient **au moins** autant, et le dit
@@ -420,6 +474,25 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   route de bitume avec sa ligne blanche, qui dépasse un peu de chaque côté. On
   le voit ainsi dans « Mes rails », sur le plan, dans le guide de montage, à
   l'impression et en relief, où le pays ne pousse plus sur la route.
+- Dans la locomotive, **les vitesses et le klaxon tiennent dans l'écran** : sur
+  un téléphone avec les barres du navigateur, ils étaient hors de vue.
+- Depuis la locomotive, **un doigt qui glisse fait de nouveau défiler la
+  page** : la scène retenait le doigt, et ce qui était dessous (monter le
+  circuit) ne se trouvait plus.
+- Dans le guide de montage, **« Pièce posée » ne bouge plus** d'une pièce à
+  l'autre (il sautait de 29 px selon la longueur de la consigne), il est plus
+  gros, et « Je ne la trouve pas » se tient à l'écart : un doigt laissé en
+  place ne déclare plus de pièces manquantes. Le guide s'ouvre en haut de page
+  et tient dans l'écran d'un téléphone, même court (360 × 640) ; seuls les
+  tout petits écrans (320 × 568) demandent encore de défiler.
+- Qui reçoit un circuit par lien n'a pas de caisse : le bilan du montage ne
+  lui demande plus de « corriger la caisse dans Mes rails ».
+- « Vider la caisse » n'est plus collé à « Chercher des circuits ».
+- Le train se tait quand sa scène sort de l'écran : on n'entend plus un train
+  qu'on ne voit pas.
+- En 320 px de large, les idées, « Mes circuits » et les listes de pièces ne
+  dépassent plus de l'écran.
+
 - « Voir dans ma pièce » (téléphone Android) : la caméra s'ouvrait mais rien ne se posait. Le viseur et le circuit étaient coupés de l'image, car la caméra ne montrait rien à moins de 5 mètres. Ils apparaissent maintenant, et la consigne dit où on en est : sol cherché, sol trouvé, circuit posé. Pas encore essayé sur un vrai téléphone depuis ce correctif.
 - **À l'ouverture, l'écran ne se recompose plus** : il se dessinait d'abord avec
   les lettres de l'appareil, plus larges, puis avec les nôtres dès qu'elles
@@ -531,6 +604,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   vraiment ses deux hauteurs.
 
 #### Préparations techniques
+
+- **Audit complet du 26 décembre** : cinq regards de métier et quatre
+  personas ont jugé toute l'application, captures et mesures à l'appui. Le
+  rapport, ses constats classés et le cap proposé sont dans
+  `docs/audits/2026-12-26-audit-complet.md`.
+- Parcours ajoutés : Mes rails, fiche et guide, idées par deux, impression. Chacun a été vu rouge sur la
+  version d'avant.
 
 - `docs/SONS.md` tient la liste des sons : titre, auteur, adresse, licence,
   jour où la licence a été relue, extrait gardé. `outils/preparer-sons.sh`
@@ -695,6 +775,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- L'avancement du guide de montage (le circuit, la pièce où l'on en est, les
+  pièces introuvables) est gardé sur l'appareil et relu avec prudence : un
+  avancement abîmé ou d'un autre circuit est ignoré.
+- Le chemin du petit train sur le plan : pour chaque distance parcourue, où
+  il se trouve, vers où il regarde, sur quelle pièce il roule et s'il est
+  monté sur un pont (`src/domaine/trajet.ts`).
 - La recherche de circuits sait ne rendre que ceux qui contiennent au moins les
   pièces demandées : elle pose les pièces de la maison autant de fois qu'il
   faut et place plusieurs tunnels. Quand un premier essai n'en trouve aucun,

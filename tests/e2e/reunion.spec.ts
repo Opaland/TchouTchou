@@ -1,3 +1,4 @@
+import { arriver, recharger } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 // Ce que la variété des idées, « On l'a monté ! », l'atelier et « Ma pièce » donnent ensemble.
@@ -9,9 +10,9 @@ const L = { piece: 'droite-longue' }
 const SALON = { largeur: 2000, profondeur: 1800, meubles: [{ id: 'm1', genre: 'table', x: 1300, y: 1200, largeur: 700, profondeur: 600 }] }
 
 async function semer(page: Page, state: Record<string, unknown>) {
-  await page.goto('/')
+  await arriver(page)
   await page.evaluate((s) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 })), state)
-  await page.reload()
+  await recharger(page)
 }
 
 async function idees(page: Page) {
@@ -215,7 +216,7 @@ test('boîte pleine : l’atelier le dit, et le circuit inventé n’est pas per
   await expect(avis).toBeInViewport()
   // On est toujours dans l'atelier, le circuit toujours là, même après un rechargement.
   await expect(page.locator('.atelier .etat')).toContainText('La boucle est fermée !')
-  await page.reload()
+  await recharger(page)
   await expect(page.locator('.atelier .etat')).toContainText('La boucle est fermée !')
   const garde = await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state)
   expect(garde.favoris).toHaveLength(200)

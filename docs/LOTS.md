@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 199 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 200 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -19,6 +19,8 @@ l'essai du train en ligne par le propriétaire, le 26/12/2026.
 Les lots 194 et 195 (section 22) sont venus ensuite, à la demande.
 Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 26/12/2026, après l'essai du train vivant ; le numéro 199 est réservé.
+Le lot 201 (section 24) vient de l'audit du 26/12/2026 : l'application
+s'ouvrait sur un formulaire.
 
 État : ✅ en ligne · 🔨 en cours · ⬜ à faire.
 
@@ -134,7 +136,7 @@ Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 71 | Le montage reprend où il en était après une pause | 30 | ⬜ |
+| 71 | Le montage reprend où il en était après une pause | 30 | ✅ |
 | 72 | Le guide lu à voix haute | — | ⬜ |
 | 73 | Des consignes de moins de dix mots, qui tutoient | 26 | ⬜ |
 | 74 | Les piliers annoncés au bon moment | 26 | ⬜ |
@@ -164,7 +166,7 @@ Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 91 | Le bouton retour du téléphone revient à l'écran d'avant | 30 | ⬜ |
+| 91 | Le bouton retour du téléphone revient à l'écran d'avant | 30 | ✅ |
 | 92 | Le téléphone tenu couché : la 3D prend tout l'écran | 30 | ⬜ |
 | 93 | Tourner la vue en relief au clavier | 20 | ⬜ |
 | 94 | Des repères de hauteur bien gros, lisibles sans la couleur | 26 | ⬜ |
@@ -179,7 +181,7 @@ Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 101 | L'écran reste allumé pendant tout le montage | 36 | ⬜ |
+| 101 | L'écran reste allumé pendant tout le montage | 36 | ✅ |
 | 102 | « Je ne l'ai pas » : l'application propose l'échange exact avec ce qui reste dans la caisse | 37 | ⬜ |
 | 103 | Des étiquettes en images à imprimer et à coller sur les bacs de rails | 52 | ⬜ |
 | 104 | Quatre portiques numérotés à imprimer, à plier et à poser sur le vrai circuit | 53 | ⬜ |
@@ -339,6 +341,12 @@ propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
 | 196 | « Mes trains » : on compte ses locomotives, ses wagons et ses voitures, et le train qui roule en relief a ces véhicules-là | 246 | ✅ |
 | 197 | Choisir l'ordre des véhicules de son train | 246 | ⬜ |
 | 198 | Le comptage par photos reconnaît aussi les véhicules | 246 | ⬜ |
+
+## 24. Le train d'abord (lot 201)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 201 | Dès l'ouverture, un petit train fait le tour du premier circuit, et un bouton mène droit au relief ; caisse vide, des circuits pour un coffret d'essai | — | ✅ |
 
 ## Déjà en ligne
 

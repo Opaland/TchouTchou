@@ -1,3 +1,4 @@
+import { arriver, recharger } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 /** Le lot « Les pièces de la maison » : compter les pièces photographiées, et les retrouver dans une idée de circuit. */
@@ -25,9 +26,9 @@ const ECRANS = [
 ]
 
 async function semer(page: Page, state: Record<string, unknown>) {
-  await page.goto('/')
+  await arriver(page)
   await page.evaluate((s) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 })), state)
-  await page.reload()
+  await recharger(page)
 }
 
 const caisse = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.inventaire as Record<string, number>)
@@ -48,7 +49,7 @@ function espacesFautives(page: Page): Promise<string[]> {
 const deborde = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
 test('« Mes rails » compte une plaque tournante, une clochette et deux aiguillages, et s’en souvient', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   const ligne = (nom: string) => page.locator('.pieces .piece').filter({ has: page.getByRole('button', { name: `Ajouter une pièce : ${nom}`, exact: true }) })
   for (const nom of NOUVELLES) {
     await expect(ligne(nom), nom).toHaveCount(1)
@@ -76,7 +77,7 @@ test('« Mes rails » compte une plaque tournante, une clochette et deux aiguill
   await expect(page.getByText(/mesurez la pièce à la règle/)).toBeVisible()
   expect(await espacesFautives(page)).toEqual([])
 
-  await page.reload()
+  await recharger(page)
   await expect(page.getByLabel('Nombre de pièces : Plaque tournante')).toHaveValue('1')
   await page.getByRole('button', { name: 'Retirer une pièce : Plaque tournante' }).click()
   await expect(page.getByLabel('Nombre de pièces : Plaque tournante')).toHaveValue('0')
@@ -92,7 +93,7 @@ test('une caisse d’avant, avec sa clochette, se relit : la clochette est deven
 for (const ecran of ECRANS) {
   test(`« Mes rails » tient en largeur à ${ecran.width} × ${ecran.height}, noms et compteurs compris`, async ({ page }) => {
     await page.setViewportSize(ecran)
-    await page.goto('/')
+    await arriver(page)
     expect(await deborde(page)).toBeLessThanOrEqual(0)
     // Aucun nom de pièce n'est coupé au milieu d'un mot (« Aiguilla / ge », « clochett / e »).
     const coupes = await page.locator('.pieces .piece .nom').evaluateAll((noms) => {
@@ -130,6 +131,8 @@ test('une idée de circuit emploie le passage à niveau et le rail à clochette,
   expect(await page.locator('.idee [data-habit="passage"]').count()).toBeGreaterThan(0)
   const carte = page.locator('.idee').filter({ has: page.locator('[data-habit="passage"]') }).filter({ has: page.locator('[data-habit="clochette"]') }).first()
   await carte.getByRole('button', { name: /^Ouvrir le circuit/ }).click()
+  // La première carte ouvre le relief : c'est le plan qu'on regarde ici.
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
 
   await expect(page.getByRole('heading', { name: 'Les pièces à sortir' })).toBeVisible()
   const aSortir = page.locator('.liste-pieces').first()

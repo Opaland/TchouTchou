@@ -49,10 +49,8 @@ export function versFragment(c: Circuit): string {
   return `#circuit=${encoder(c)}&nom=${encodeURIComponent(nomPropre(c.nom))}`
 }
 
-/** Lit un fragment d'adresse ; `null` s'il ne décrit pas un circuit. */
-export function depuisFragment(fragment: string): Circuit | null {
-  const params = new URLSearchParams(fragment.replace(/^#/, ''))
-  const code = params.get('circuit')
+/** Les pièces d'une ligne de lettres ; `null` si elle est vide, trop longue ou porte une lettre inconnue. */
+export function decoder(code: string): Element[] | null {
   if (!code || code.length > MAX_PIECES) return null
   const elements: Element[] = []
   for (const l of code) {
@@ -60,6 +58,15 @@ export function depuisFragment(fragment: string): Circuit | null {
     if (!e) return null
     elements.push({ ...e })
   }
+  return elements
+}
+
+/** Lit un fragment d'adresse ; `null` s'il ne décrit pas un circuit. */
+export function depuisFragment(fragment: string): Circuit | null {
+  const params = new URLSearchParams(fragment.replace(/^#/, ''))
+  const code = params.get('circuit')
+  const elements = code ? decoder(code) : null
+  if (!code || !elements) return null
   const nom = nomPropre(params.get('nom') ?? '') || 'Circuit partagé'
   return { id: `partage-${code}`, nom, elements }
 }
