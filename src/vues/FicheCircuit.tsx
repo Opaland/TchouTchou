@@ -7,6 +7,7 @@ import { niveaux } from '../domaine/relief'
 import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
 
 const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
+import { estEcarte } from '../domaine/ecartes'
 import { versGestes } from '../domaine/atelier'
 import { encoder } from '../domaine/partage'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
@@ -62,6 +63,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.
   const garde = useMemo(() => trouver(favoris, circuit), [favoris, circuit])
   const aime = Boolean(garde)
+  const { ecartes, basculerEcart } = useMagasin()
+  const ecarte = useMemo(() => estEcarte(ecartes, circuit), [ecartes, circuit])
   const monte = garde?.monte
   // Tant que la fête est là, la marque du haut garde la place qu'elle avait : rien ne bouge sous le doigt.
   const ici = marquage?.id === circuit.id ? marquage : null
@@ -259,7 +262,16 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <Icone nom="crayon" />
           Modifier ce circuit
         </button>
+        {/* Un circuit gardé ne s'écarte pas : les deux se contrediraient. */}
+        {!aime && (
+          <button type="button" className="bouton discret" onClick={(e) => sansDoubleAppui(e, () => basculerEcart(circuit))}>
+            {ecarte ? 'Le proposer de nouveau' : 'Ne plus le proposer'}
+          </button>
+        )}
       </div>
+      <p className="note" role="status">
+        {ecarte ? typo('Circuit écarté : il ne sera plus proposé. Vous le retrouvez en bas de « Mes circuits ».') : ''}
+      </p>
       {demande && enCours && (
         <div className="avis demande" role="alert">
           <p>

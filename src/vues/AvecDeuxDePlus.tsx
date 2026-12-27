@@ -4,7 +4,7 @@ import { emprise } from '../domaine/circuit'
 import type { Piece } from '../domaine/piece'
 import { additionner, catalogue, indexer, type Cotes, type Inventaire } from '../domaine/pieces'
 import { renfort, type Renfort } from '../domaine/renfort'
-import type { Proposition } from '../domaine/solveur'
+import { signature, type Proposition } from '../domaine/solveur'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
 import { Icone } from './Icone'
@@ -23,8 +23,8 @@ export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inven
   const [trouve, setTrouve] = useState<Renfort | null | 'cherche'>('cherche')
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   useEffect(() => {
-    const { dejaVus, recentes, favoris } = useMagasin.getState()
-    const options = { essais: 800, largeur: cotes.largeur, piece: piece ?? undefined, dejaVus: aEcarter(dejaVus, favoris), recentes }
+    const { dejaVus, recentes, favoris, ecartes } = useMagasin.getState()
+    const options = { essais: 800, largeur: cotes.largeur, piece: piece ?? undefined, dejaVus: aEcarter(dejaVus, favoris), recentes, ecartes: ecartes.map(signature) }
     const secours = () => setTrouve(renfort(inventaire, cat, options))
     let w: Worker | null = null
     try {

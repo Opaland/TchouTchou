@@ -61,6 +61,8 @@ export interface Donnees {
   recentes: string[]
   /** Le guide de montage laissé en route ; `null` quand aucun circuit n'est en cours de montage. */
   montage: Avancement | null
+  /** Les circuits à ne plus proposer, le dernier écarté en tête. */
+  ecartes: Circuit[]
   /** Les défis réussis dans l'atelier, du plus ancien au plus récent. */
   defisReussis: string[]
   /**
@@ -105,6 +107,7 @@ export const DONNEES_DEFAUT: Donnees = {
   dejaVus: [],
   recentes: [],
   montage: null,
+  ecartes: [],
   defisReussis: [],
   horsDefi: null,
   essais: [],
@@ -264,6 +267,8 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     dejaVus: migre ? [] : signatures(o.dejaVus),
     recentes: migre ? [] : familles(o.recentes),
     montage: assainirAvancement(o.montage),
+    // Relus comme des circuits gardés : mêmes règles, même méfiance.
+    ecartes: favoris(Array.isArray(o.ecartes) ? o.ecartes.map((circuit: unknown) => ({ circuit })) : [], maintenant).map((f) => f.circuit),
     defisReussis: Array.isArray(o.defisReussis) ? [...new Set(o.defisReussis.filter(estDefi))].slice(-DEFIS_MAX) : [],
     horsDefi: hors ? { brouillon: brouillon(hors.brouillon), brouillonAvant: brouillon(hors.brouillonAvant) } : null,
     essais: Array.isArray(o.essais) ? o.essais.map(brouillon).filter((b): b is Brouillon => b?.defi !== undefined && b.elements.length > 0).slice(-ESSAIS_MAX) : [],

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { emprise } from '../domaine/circuit'
 import { compteur, etalage, ranger } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
@@ -14,7 +14,9 @@ import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
 export function Favoris() {
-  const { favoris, oublies, cotes, ouvrir, aller, basculerFavori } = useMagasin()
+  const { favoris, oublies, ecartes, cotes, ouvrir, aller, basculerFavori, basculerEcart } = useMagasin()
+  const [dit, setDit] = useState('')
+  const resume = useRef<HTMLElement>(null)
   const sansDoubleAppui = useSansDoubleAppui()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   // Un circuit qu'on vient de ne plus garder reste à sa place, prêt à être repris : rien ne remonte sous le doigt.
@@ -91,6 +93,39 @@ export function Favoris() {
           {pile('À monter', piles.aMonter)}
           {pile('Déjà montés', piles.montes)}
         </>
+      )}
+      {(ecartes.length > 0 || dit) && (
+        <details className="ecartes">
+          <summary ref={resume}>{typo(`Circuits écartés (${ecartes.length})`)}</summary>
+          <p className="note">{typo('Ils ne sont plus jamais proposés dans « Idées ».')}</p>
+          <p className="note" role="status">
+            {dit}
+          </p>
+          <ul>
+            {ecartes.map((c) => (
+              <li key={c.id}>
+                <button type="button" className="apercu" onClick={() => ouvrir(c)} aria-label={`Ouvrir le circuit ${c.nom}`}>
+                  <Plan2D circuit={c} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${c.nom}`} vignette />
+                </button>
+                <strong>{typo(c.nom)}</strong>
+                <button
+                  type="button"
+                  className="bouton"
+                  aria-label={`Proposer de nouveau : ${c.nom}`}
+                  onClick={(e) =>
+                    sansDoubleAppui(e, () => {
+                      basculerEcart(c)
+                      setDit(typo(`« ${c.nom} » peut de nouveau être proposé.`))
+                      resume.current?.focus({ preventScroll: true })
+                    })
+                  }
+                >
+                  Proposer de nouveau
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </section>
   )

@@ -79,8 +79,8 @@ n'étaient pas ceux des rails Lillabo.
 | 31 | « On l'a monté ! » : une coche et une petite fête | 29 | ✅ |
 | 32 | La date et le nombre de fois où il l'a monté | 29 | ✅ |
 | 33 | « 3 circuits montés sur 7 » dans Mes circuits | 29 | ✅ |
-| 34 | Écarter un circuit : il ne revient plus jamais | 29 | ⬜ |
-| 35 | La liste des écartés, pour en rétablir un | 29 | ⬜ |
+| 34 | Écarter un circuit : il ne revient plus jamais | 29 | ✅ |
+| 35 | La liste des écartés, pour en rétablir un | 29 | ✅ |
 | 36 | Mes préférés : ceux qu'il refait le plus | 29 | ⬜ |
 | 37 | Le mode « jamais faits » | 29 | ⬜ |
 | 38 | Donner un nom à son circuit | — | ⬜ |

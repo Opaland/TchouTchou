@@ -25,6 +25,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Écarter un circuit.** Sur sa fiche, « Ne plus le proposer » : il ne revient
+  plus jamais dans les idées. Les circuits écartés sont listés en bas de « Mes
+  circuits », où chacun peut être proposé de nouveau.
 - **Des défis.** « Fais un pont », « Passe sous ton pont », « Prends tous tes
   rails » : on choisit une règle, on invente son circuit dans l'atelier, et
   l'application dit si c'est réussi ou ce qui manque encore. Réussi, le petit

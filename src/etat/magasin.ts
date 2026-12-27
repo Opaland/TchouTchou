@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import { aPiecesRefaites, versGestes } from '../domaine/atelier'
 import { tracer, type Circuit, type Element } from '../domaine/circuit'
 import { TOLERANCE_DEFAUT } from '../domaine/validation'
+import { ecarter, estEcarte, retablir } from '../domaine/ecartes'
 import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
@@ -75,6 +76,8 @@ interface Etat extends Donnees {
   /** `rattrapable` faux : la pièce disparaît sans proposer de la remettre (saisie en cours d'une pièce neuve). */
   definirPiece: (p: Piece | null, rattrapable?: boolean) => void
   basculerFavori: (c: Circuit) => void
+  /** « Ne plus le proposer », et son contraire. */
+  basculerEcart: (c: Circuit) => void
   /** `essai` : le lot est fait pour le coffret d'essai, la caisse étant vide. Il n'entre pas dans la mémoire de ce qui a été montré. */
   definirPropositions: (p: Proposition[] | null, graine: number, essai?: boolean) => void
   /** Ce qui a été montré pour le coffret d'essai, caisse vide. Jamais gardé sur l'appareil. */
@@ -189,7 +192,7 @@ export const useMagasin = create<Etat>()(
           if (favoris === base.favoris) return { marquage: { ...marquage, sens: 'plein' } }
           // Monté : son guide n'est plus à reprendre.
           const montage = s.montage?.circuit === encoder(c) ? null : s.montage
-          return { favoris, oublies: base.oublies, montage, marquage: { ...marquage, sens: 'monte', avantMontage: s.montage } }
+          return { favoris, ecartes: retablir(s.ecartes, c), oublies: base.oublies, montage, marquage: { ...marquage, sens: 'monte', avantMontage: s.montage } }
         }),
       retirerMonte: (c) =>
         set((s) => ({ favoris: retirerMarque(s.favoris, c), marquage: { id: c.id, sens: 'retire', avant: s.favoris, avantOublies: s.oublies, annule: false } })),
@@ -263,10 +266,20 @@ export const useMagasin = create<Etat>()(
           const retrait = oublier(s.favoris, s.oublies, c)
           if (retrait.favoris !== s.favoris) return { ...retrait, marquage: null, recu: null }
           const repris = reprendre(s.favoris, s.oublies, c)
-          if (repris) return { ...repris, marquage: null }
+          // Garder un circuit écarté : on s'est ravisé, il redevient possible.
+          const ecartes = retablir(s.ecartes, c)
+          if (repris) return { ...repris, ecartes, marquage: null }
           const favoris = garder(s.favoris, c, Date.now())
-          if (favoris !== s.favoris) return { favoris, marquage: null }
+          if (favoris !== s.favoris) return { favoris, ecartes, marquage: null }
           return { marquage: { id: c.id, sens: 'plein', avant: s.favoris, avantOublies: s.oublies, annule: false } }
+        }),
+      basculerEcart: (c) =>
+        set((s) => {
+          if (estEcarte(s.ecartes, c)) return { ecartes: retablir(s.ecartes, c), marquage: null }
+          const ecartes = ecarter(s.ecartes, c)
+          // Le lot à l'écran garde sa mémoire, sans lui ; s'il ne reste rien, on en cherche un autre.
+          const reste = s.propositions?.some((p) => !estEcarte(ecartes, p.circuit))
+          return { ecartes, marquage: null, ...(s.propositions && s.propositions.length > 0 && !reste ? { propositions: null, graine: s.graine + 1 } : {}) }
         }),
       definirPropositions: (propositions, graine, essai = false) =>
         // Un nouveau lot est demandé : l'avis de boîte pleine posé sur une carte s'en va avec elle.
@@ -385,6 +398,7 @@ export const useMagasin = create<Etat>()(
         dejaVus: s.dejaVus,
         recentes: s.recentes,
         montage: s.montage,
+        ecartes: s.ecartes,
         defisReussis: s.defisReussis,
         horsDefi: s.horsDefi,
         essais: s.essais,
@@ -419,7 +433,8 @@ export function recevoir(circuit: Circuit, ranger = true) {
     // Un circuit qui ne se ferme pas n'est pas à monter : il se montre, et n'entre que si on le garde soi-même.
     const { ecart } = tracer(circuit, indexer(catalogue(s.cotes)))
     const bon = ecart.distance <= TOLERANCE_DEFAUT.distance && ecart.angle <= TOLERANCE_DEFAUT.angle
-    const entre = ranger && bon
+    // Écarté par la famille : un lien le montre, il ne revient pas pour autant.
+    const entre = ranger && bon && !estEcarte(s.ecartes, circuit)
     // Retiré tout à l'heure : il revient avec ses dates et son compte.
     const repris = entre ? reprendre(s.favoris, s.oublies, circuit) : null
     const favoris = repris?.favoris ?? (entre ? garder(s.favoris, circuit, Date.now()) : s.favoris)

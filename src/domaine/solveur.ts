@@ -22,6 +22,8 @@ export interface OptionsSolveur {
   piece?: Piece
   /** Signatures des circuits déjà montrés : ni eux ni leurs presque jumeaux ne reviennent. */
   dejaVus?: string[]
+  /** Signatures des circuits écartés par la famille : jamais proposés, même quand il n'y a plus rien d'autre. */
+  ecartes?: string[]
   /** Familles des derniers lots : plus elles ont été montrées, plus elles attendent leur tour. */
   recentes?: string[]
   /** « Je veux… » : au moins tant de pièces de chaque sorte, déjà bornées à la caisse. */
@@ -348,11 +350,12 @@ function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
 
   const fiches = new Map<string, Fiche>()
   const voulu = opt.voulu ?? {}
+  const ecartes = new Set(opt.ecartes ?? [])
   for (const candidat of candidats(inv, cat, opt)) {
     const { circuit } = candidat
     if (!respecte(circuit, cat, voulu)) continue
     const cle = signature(circuit)
-    if (fiches.has(cle)) continue
+    if (fiches.has(cle) || ecartes.has(cle)) continue
     const sq = squelette(circuit)
     fiches.set(cle, {
       squelette: aUnPont(circuit) ? squelette(circuit, true) : sq,
@@ -503,14 +506,19 @@ function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
 }
 
 /** Pourquoi `proposer` n'a rien rendu. */
-export type Cause = 'caisse' | 'taille' | 'meubles' | 'demande'
+export type Cause = 'caisse' | 'taille' | 'meubles' | 'demande' | 'ecartes'
+
+/** Sans les écartés, il y aurait de quoi proposer : ce sont eux qui vident l'écran. */
+const videParLesEcartes = (inv: Inventaire, cat: Catalogue, opt: OptionsSolveur) =>
+  (opt.ecartes ?? []).length > 0 && proposer(inv, cat, { ...opt, ecartes: undefined, nombre: 1 }).length > 0
 
 /**
  * Quand rien ne tient, dit ce qu'il faut changer : la caisse (aucun circuit ne
  * se ferme, même sans limite), la taille de la pièce, ou les meubles.
  */
 export function diagnostiquer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Cause {
-  const essai = { ...opt, nombre: 1 }
+  if (videParLesEcartes(inv, cat, opt)) return 'ecartes'
+  const essai = { ...opt, ecartes: undefined, nombre: 1 }
   if (proposer(inv, cat, { ...essai, piece: undefined, espace: undefined }).length === 0) return 'caisse'
   if (!opt.piece || opt.piece.meubles.length === 0) return 'taille'
   return proposer(inv, cat, { ...essai, piece: { ...opt.piece, meubles: [] } }).length > 0 ? 'meubles' : 'taille'
@@ -542,7 +550,8 @@ function leProche(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Voulu {
  * d'abord : si elles ne permettent rien sans la demande, ce n'est pas elle qu'il faut changer.
  */
 export function expliquer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): { cause: Cause; proche: Voulu } {
-  const libre = { ...opt, voulu: undefined, dejaVus: undefined, recentes: undefined }
+  if (videParLesEcartes(inv, cat, opt)) return { cause: 'ecartes', proche: {} }
+  const libre = { ...opt, ecartes: undefined, voulu: undefined, dejaVus: undefined, recentes: undefined }
   if (!opt.voulu || Object.keys(opt.voulu).length === 0 || proposer(inv, cat, { ...libre, nombre: 1 }).length === 0) {
     return { cause: diagnostiquer(inv, cat, libre), proche: {} }
   }

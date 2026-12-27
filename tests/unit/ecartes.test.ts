@@ -1,0 +1,99 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { ecarter, ECARTES_MAX, estEcarte, retablir } from '../../src/domaine/ecartes'
+import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
+import { renfort } from '../../src/domaine/renfort'
+import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
+import { decoder, diagnostiquer, expliquer, proposer, signature } from '../../src/domaine/solveur'
+import { recevoir, useMagasin } from '../../src/etat/magasin'
+import { CAISSE_45 } from './caisses'
+
+const cat = indexer(catalogue(COTES_DEFAUT))
+const opt = { graine: 1, essais: 800, nombre: 6, largeur: 40 }
+const rond = decoder('GGGGGGGG', 'Le rond')
+
+describe('écarter un circuit', () => {
+  it('se reconnaît à sa forme : tourné, retourné ou sous un autre nom, il reste écarté', () => {
+    const ovale = decoder('LLGGGGLLGGGG', 'Ovale')
+    const liste = ecarter([], ovale)
+    expect(estEcarte(liste, decoder('GGLLGGGGLLGG', 'Autre'))).toBe(true)
+    expect(estEcarte(liste, decoder('LLDDDDLLDDDD'))).toBe(true)
+    expect(estEcarte(liste, rond)).toBe(false)
+    expect(ecarter(liste, decoder('GGLLGGGGLLGG'))).toBe(liste)
+    expect(retablir(liste, decoder('GGLLGGGGLLGG'))).toEqual([])
+    expect(retablir(liste, rond)).toBe(liste)
+  })
+  it('la liste a un fond : le plus ancien redevient possible', () => {
+    let liste = [rond]
+    for (let k = 1; k <= ECARTES_MAX; k++) liste = ecarter(liste, decoder('L'.repeat(k) + 'GGGG' + 'L'.repeat(k) + 'GGGG'))
+    expect(liste).toHaveLength(ECARTES_MAX)
+    expect(estEcarte(liste, rond)).toBe(false)
+  })
+  it('ne revient dans aucun lot, même quand tout le reste a été vu', () => {
+    const premier = proposer(CAISSE_45, cat, opt)
+    const ecartes = premier.slice(0, 3).map((p) => signature(p.circuit))
+    for (let graine = 1; graine <= 6; graine++) {
+      const lot = proposer(CAISSE_45, cat, { ...opt, graine, ecartes, dejaVus: premier.map((p) => signature(p.circuit)) })
+      expect(lot.length).toBeGreaterThan(0)
+      for (const p of lot) expect(ecartes).not.toContain(signature(p.circuit))
+    }
+  })
+  it('seul circuit possible, il laisse l’écran vide, et l’on dit pourquoi', () => {
+    const caisse = { 'courbe-grande': 8 }
+    const o = { ...opt, ecartes: [signature(rond)] }
+    expect(proposer(caisse, cat, o)).toEqual([])
+    expect(diagnostiquer(caisse, cat, o)).toBe('ecartes')
+    expect(expliquer(caisse, cat, { ...o, voulu: { 'courbe-grande': 8 } }).cause).toBe('ecartes')
+    // Des écartés qui n'y sont pour rien ne sont pas accusés.
+    expect(diagnostiquer({ 'droite-longue': 3 }, cat, o)).toBe('caisse')
+  })
+  it('n’est pas non plus l’exemple de « deux rails de plus »', () => {
+    const caisse = { 'courbe-grande': 8 }
+    const avant = renfort(caisse, cat, { essais: 400, largeur: 40 })!
+    const apres = renfort(caisse, cat, { essais: 400, largeur: 40, ecartes: [signature(avant.exemple.circuit)] })
+    expect(apres && signature(apres.exemple.circuit)).not.toBe(signature(avant.exemple.circuit))
+  })
+})
+
+describe('les écartés dans l’application', () => {
+  const m = () => useMagasin.getState()
+  beforeEach(() => useMagasin.setState({ ...DONNEES_DEFAUT, ouvert: null, propositions: null, oublies: [] }))
+  it('s’écarte et se rétablit ; le garder ou le monter le rétablit aussi', () => {
+    m().basculerEcart(rond)
+    expect(m().ecartes).toEqual([rond])
+    m().basculerEcart(rond)
+    expect(m().ecartes).toEqual([])
+    m().basculerEcart(rond)
+    m().basculerFavori(rond)
+    expect(m().ecartes).toEqual([])
+    m().basculerFavori(rond)
+    m().basculerEcart(rond)
+    // Repris après avoir été retiré : même chose.
+    m().basculerFavori(rond)
+    expect(m().ecartes).toEqual([])
+    useMagasin.setState({ favoris: [], oublies: [] })
+    m().basculerEcart(rond)
+    m().marquerMonte(rond)
+    expect(m().ecartes).toEqual([])
+  })
+  it('le dernier du lot écarté : un autre lot se cherche ; sinon le lot reste', () => {
+    const lot = proposer(CAISSE_45, cat, opt).slice(0, 2)
+    useMagasin.setState({ propositions: lot, graine: 4 })
+    m().basculerEcart(lot[0]!.circuit)
+    expect(m().propositions).toBe(lot)
+    m().basculerEcart(lot[1]!.circuit)
+    expect(m().propositions).toBeNull()
+    expect(m().graine).toBe(5)
+  })
+  it('un lien vers un circuit écarté le montre sans le ranger', () => {
+    m().basculerEcart(rond)
+    recevoir({ ...rond, id: 'lien' })
+    expect(m().ouvert?.id).toBe('lien')
+    expect(m().favoris).toEqual([])
+    expect(m().ecartes).toHaveLength(1)
+  })
+  it('se relit au démarrage ; un circuit abîmé est laissé de côté', () => {
+    expect(assainir({ ecartes: [rond, { id: 'x' }, null, 3] }).ecartes).toEqual([rond])
+    expect(assainir({}).ecartes).toEqual([])
+    expect(assainir({ ecartes: 'oups' }).ecartes).toEqual([])
+  })
+})
