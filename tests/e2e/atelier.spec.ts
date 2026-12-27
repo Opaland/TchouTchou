@@ -1,4 +1,4 @@
-import { arriver, recharger } from './entree'
+import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 /** Vrai si l'élément est réellement peint à l'écran, et non masqué ou rogné. */
@@ -34,7 +34,7 @@ const etat = (page: Page) => page.locator('.atelier .etat')
 /** Une caisse Lillabo 50, puis l'atelier vide ouvert depuis « Mes circuits ». */
 async function ouvrirAtelier(page: Page) {
   await arriver(page)
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await remplirCaisse(page)
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Inventer un circuit' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'L’atelier' })).toBeVisible()
@@ -50,7 +50,7 @@ test('inventer un circuit pièce par pièce, le nommer et le garder', async ({ p
 
   await expect(geste(page, 'L')).toHaveAccessibleName('Droite longue, il en reste 10')
   await poser(page, 'L')
-  await expect(etat(page)).toContainText('Encore 22 cm pour fermer la boucle')
+  await expect(etat(page)).toContainText('Encore 21 cm pour fermer la boucle')
   await expect(etat(page)).toContainText('1 pièce posée')
   await expect(geste(page, 'L')).toHaveAccessibleName('Droite longue, il en reste 9')
   // La dernière pièce est mise en évidence, le départ et le bout de la voie sont marqués.
@@ -74,7 +74,7 @@ test('inventer un circuit pièce par pièce, le nommer et le garder', async ({ p
   // Le circuit s'ouvre comme n'importe quel autre : plan, relief, montage.
   await expect(page.getByRole('heading', { level: 1, name: 'Le tour de Nora' })).toBeVisible()
   expect(await estPeint(page.getByRole('img', { name: 'Plan du circuit Le tour de Nora' }))).toBe(true)
-  await expect(page.getByText('12 rails, 84 cm sur 40 cm au sol.')).toBeVisible()
+  await expect(page.getByText('12 rails, 86 cm sur 45 cm au sol.')).toBeVisible()
   await expect(page.getByText('ne se referme pas')).toHaveCount(0)
   await page.getByRole('button', { name: 'En relief' }).click()
   await expect(page.locator('canvas')).toHaveAttribute('data-vue', 'ensemble')
@@ -124,7 +124,7 @@ test('« Finir tout seul » dit quand il n’y arrive pas, sans rien ajouter', a
 
 test('modifier une proposition : on la retouche et on garde la nouvelle', async ({ page }) => {
   await arriver(page)
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await remplirCaisse(page)
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
@@ -158,7 +158,7 @@ test('modifier une proposition : on la retouche et on garde la nouvelle', async 
 
 test('depuis un circuit, l’atelier se quitte par « Retour au circuit »', async ({ page }) => {
   await arriver(page)
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await remplirCaisse(page)
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
@@ -374,7 +374,7 @@ async function dansLaFenetre(page: Page, cible: Locator): Promise<boolean> {
   return defile === 0 && b.y >= 0 && b.y + b.height <= v.height && b.x >= 0 && b.x + b.width <= v.width
 }
 
-test('un pilier qui tomberait sur la voie du dessous : l’atelier le dit, et ne laisse pas garder', async ({ page }) => {
+test('un pont au-dessus d’une voie sans tunnel dans la caisse : l’atelier le dit, et ne laisse pas garder', async ({ page }) => {
   // Des rails mesurés à la maison (20, 10 et 44 cm) : ce pont serré se referme, mais ne se monte pas.
   await semer(page, {
     inventaire: LILLABO_50,
@@ -384,8 +384,15 @@ test('un pilier qui tomberait sur la voie du dessous : l’atelier le dit, et ne
   })
   await arriver(page)
   await poser(page, 'G')
-  await expect(etat(page)).toHaveAttribute('data-etat', 'pilier')
-  await expect(etat(page)).toContainText('Un pilier gêne la voie du dessous')
+  // Seul un tunnel porterait le pont à cet endroit, et la caisse n'en a pas.
+  await expect(etat(page)).toHaveAttribute('data-etat', 'tunnel')
+  await expect(etat(page)).toContainText('Il faut un tunnel ici, sous le pont.')
+  await expect(etat(page)).toContainText('Ajoutez-en un dans « Mes rails »')
+  // Il manque : le plan n'en montre que la place, en pointillés.
+  await expect(page.locator('[data-appui="tunnel-absent"]')).toHaveCount(1)
+  await expect(page.locator('[data-appui="tunnel"]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Finir tout seul' }).click()
+  await expect(etat(page)).toContainText('Il manque un tunnel dans la caisse.')
   await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
   await expect(page.locator('[data-chevauchement]')).toHaveCount(1)
 })
@@ -589,7 +596,12 @@ test('« Inventer un circuit » se trouve sans défiler, avec son crayon, dans I
     await page.getByRole('button', { name: onglet, exact: true }).click()
     const bouton = page.getByRole('button', { name: 'Inventer un circuit' })
     await expect(bouton).toHaveCount(1)
+    // Une fois les circuits à l'écran : mesuré avant, le bouton était encore en vue, puis ils le poussaient sous le menu.
+    await expect(page.locator('.idee').first()).toBeVisible()
     expect(await dansLaFenetre(page, bouton), onglet).toBe(true)
+    const menu = (await page.getByRole('navigation').boundingBox())!
+    const b = (await bouton.boundingBox())!
+    expect(b.y + b.height <= menu.y || b.y >= menu.y + menu.height, `${onglet} : le menu ne le couvre pas`).toBe(true)
     await expect(bouton.locator('svg')).toHaveCount(1)
   }
   // Un circuit commencé : les deux écrans proposent de le continuer.
@@ -717,7 +729,7 @@ test('la palette ne saute pas sous le doigt quand le message change', async ({ p
 test('chaque écran s’ouvre par le haut, même en venant du bas d’une longue page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 400 })
   await arriver(page)
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await remplirCaisse(page)
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await page.evaluate(() => window.scrollTo(0, 400))
@@ -984,11 +996,11 @@ for (const largeur of [320, 360, 375, 390]) {
     const avant = await haut()
     const pareil = async (quoi: string) => expect(await haut(), quoi).toBe(avant)
     await poser(page, 'L')
-    await expect(etat(page)).toContainText('Encore 22 cm pour fermer la boucle')
+    await expect(etat(page)).toContainText('Encore 21 cm pour fermer la boucle')
     await pareil('une pièce')
     // Plus d'un mètre à parcourir : la phrase la plus longue.
     await poser(page, 'LLLL')
-    await expect(etat(page)).toContainText('Encore 108 cm pour fermer la boucle')
+    await expect(etat(page)).toContainText('Encore 103 cm pour fermer la boucle')
     await pareil('plus d’un mètre')
     await geste(page, 'C').click({ force: true })
     await expect(etat(page)).toContainText('Il n’y en a pas dans la caisse.')
@@ -1120,4 +1132,71 @@ test('sans caisse saisie, la note sur la caisse vide ne pousse aucun outil hors 
   for (const cible of [retirer(page), page.getByRole('button', { name: 'Finir tout seul' }), page.getByRole('button', { name: 'Tout effacer' })]) {
     expect(await dansLaFenetre(page, cible)).toBe(true)
   }
+})
+
+test('caisse vide, un huit reçu par lien : l’atelier sans limite ne réclame pas de tunnel', async ({ page }) => {
+  await page.goto('/#circuit=LLGGGGGGMNDDDDDD&nom=Huit')
+  await page.getByRole('button', { name: 'Modifier', exact: false }).first().click()
+  await expect(etat(page)).toHaveAttribute('data-etat', 'ferme')
+})
+
+for (const largeur of [320, 360, 390, 768, 900, 1280]) {
+  test.describe(`écran large de ${largeur} px`, () => {
+    test.use({ viewport: { width: largeur, height: 740 } })
+
+    for (const [cas, voulu] of [['sans demande', {}], ['une demande posée', { rampe: 2 }]] as const) {
+      test(`${cas} : « Je veux… » et « Inventer un circuit » sur une ligne, et le bouton pause entier dans la carte`, async ({ page }) => {
+        const cadre = async (nom: string | RegExp) => (await page.getByRole('button', { name: nom }).first().boundingBox())!
+        await semer(page, { inventaire: LILLABO_50, voulu })
+        await page.goto('/')
+        await expect(page.locator('.idee.vedette')).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Tout autoriser' })).toHaveCount(cas === 'sans demande' ? 0 : 1)
+        const pause = await cadre(/le petit train$/)
+        const carte = (await page.locator('.idee.vedette').boundingBox())!
+        expect(pause.x + pause.width).toBeLessThanOrEqual(carte.x + carte.width - 4)
+        expect((await cadre('Inventer un circuit')).y).toBeCloseTo((await cadre('Je veux…')).y, 0)
+      })
+    }
+  })
+}
+
+/** Le solveur répond une seconde et demie plus tard : le temps de voir l'écran pendant la recherche. */
+const retenirLaRecherche = (page: Page) =>
+  page.addInitScript(() => {
+    const Vrai = window.Worker
+    window.Worker = class extends Vrai {
+      postMessage(m: unknown) {
+        setTimeout(() => super.postMessage(m), 1500)
+      }
+    } as typeof Worker
+  })
+
+test('« Inventer un circuit » ne bouge pas quand les idées arrivent', async ({ page }) => {
+  // On mesure pendant la recherche, puis après.
+  await retenirLaRecherche(page)
+  await semer(page, { inventaire: LILLABO_50 })
+  await page.goto('/')
+  const bouton = page.getByRole('button', { name: 'Inventer un circuit' })
+  await expect(page.getByText('On essaie des centaines de circuits…')).toBeVisible()
+  const pendant = (await bouton.boundingBox())!
+  await expect(page.locator('.idee').first()).toBeVisible()
+  expect((await bouton.boundingBox())!.y).toBeCloseTo(pendant.y, 0)
+})
+
+test.describe('petit téléphone (360 × 640), pièce dessinée', () => {
+  test.use({ viewport: { width: 360, height: 640 } })
+
+  test('« Voir les idées » appuyé pendant la recherche mène aux idées, pas en haut de la page', async ({ page }) => {
+    await retenirLaRecherche(page)
+    await semer(page, { inventaire: LILLABO_50, piece: { largeur: 3000, profondeur: 3000, meubles: [] } })
+    await page.goto('/')
+    await expect(page.locator('.idee').first()).toBeVisible()
+    await page.getByRole('button', { name: 'Je veux…' }).click()
+    await page.locator('.je-veux summary').filter({ hasText: 'Pont' }).click()
+    await page.getByRole('button', { name: /^En vouloir une de plus : Rampe/ }).click()
+    await page.getByRole('button', { name: 'Voir les idées' }).click()
+    await expect(page.locator('.idee').first()).toBeVisible()
+    const menu = (await page.getByRole('navigation').boundingBox())!
+    expect((await page.locator('.idee').first().boundingBox())!.y).toBeLessThan(menu.y - 100)
+  })
 })

@@ -1,17 +1,22 @@
+import { tunnelSousPont } from './appuis'
 import { PLANS_RA, type EtatRA } from '../domaine/ra'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { StereoEffect } from 'three/examples/jsm/effects/StereoEffect.js'
 import { USDZExporter } from 'three/examples/jsm/exporters/USDZExporter.js'
 import { avancerPartiel, echantillonner, emprise, longueurElement, longueurTotale, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
-import { approcher, creerParcours, devers, vitesseCible, VITESSES, type Allure } from '../domaine/conduite'
+import { type Allure, approcher, conduire, conseillee, type Cran, creerParcours, devers, vitesseCible, VITESSES } from '../domaine/conduite'
+import { arretEnGare, avancerVoyage, debutVoyage, ecartAuQuai, passages, vitesseVersLeQuai, type Voyage } from '../domaine/gare'
 import { placerDecor } from '../domaine/decor'
 import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
 import { composerTrain, MATERIEL_VIDE, voiePortante, type Materiel } from '../domaine/materiel'
 import { NIVEAUX, niveaux } from '../domaine/relief'
-import { creerPays } from './decor'
-import { fusionner } from './fusion'
+import type { Inventaire } from '../domaine/pieces'
+import { appuisPoses } from '../domaine/validation'
+import { creerPays, type CoinVivant } from './decor'
+import { fusionner, separerTeintes } from './fusion'
 import { habitEnRelief } from './habits'
+import { DEPASSEMENT_ROUTE } from '../domaine/pieces'
 import { creerLocomotive, creerWagon, genreDessine, liberer, RAYON_ROUE, reculsDeLaRame, type Vehicule } from './vehicules'
 
 export type Vue = 'ensemble' | 'locomotive'
@@ -26,6 +31,8 @@ export interface OptionsScene {
   materiel?: Materiel
   /** Les tunnels à poser dans le paysage ; un seul d'ordinaire. */
   tunnels?: number
+  /** La caisse : elle dit si c'est un pilier ou un tunnel qui tient chaque bout de pont. */
+  caisse?: Inventaire
 }
 
 /** Ce que la scène dit d'elle-même aux parcours de test, lu sur les objets réellement dessinés. */
@@ -48,14 +55,43 @@ export interface Sonde {
   reperes: [string, number, number][]
   /** Coût de la dernière image, ombres comprises. */
   dessin: { appels: number; triangles: number }
+  /** Ce qui bouge dans le paysage quand on le touche. */
+  paysage: { betes: number; sautPx: number; ailes: number; canards: number }
+  /** Le jeu de la gare : où s'arrêter, de combien la locomotive a dépassé le milieu du quai, et le voyage. `null` sans gare le long de la voie. */
+  gare: (EtatGare & { arret: number; ecart: number; surLeQuai: number; signal: boolean }) | null
+}
+
+/** Où en est le jeu de la gare, pour l'écran. */
+export interface EtatGare extends Voyage {
+  tours: number
 }
 
 export interface Scene3D {
+  /** Reçoit le jeu de la gare à chaque changement, et tout de suite son état du moment. Jamais appelé si le circuit n'a pas d'arrêt en gare. */
+  ecouterGare: (ecoute: ((etat: EtatGare) => void) | null) => void
+  /** « Va à la gare » : le train roule jusqu'au quai et s'y arrête tout seul. `false` : il redevient libre. */
+  definirDestination: (gare: boolean) => void
+  /** Où est la locomotive, vue d'en haut, en millimètres : à chaque image. */
+  ecouterPosition: (ecoute: ((x: number, y: number) => void) | null) => void
+  /** Le point de la voie devant le quai ; `null` sans arrêt en gare. */
+  quai: { x: number; y: number } | null
+  /** Le train passe devant la gare sans s'y arrêter. */
+  ecouterPassage: (ecoute: (() => void) | null) => void
+  /** Le train envoyé à la gare : `freine` quand il n'a plus qu'à s'y arrêter, `arrive` quand il est immobile à quai. */
+  ecouterArrivee: (ecoute: ((etape: 'freine' | 'arrive') => void) | null) => void
+  /** Ce que ce point de la toile, en pixels CSS, touche dans le paysage. Chaque cible est au moins grande comme un doigt. */
+  toucher: (x: number, y: number) => 'gare' | CoinVivant | null
+  /** La vache saute, le moulin s'emballe, les canards filent. */
+  reagir: (coin: CoinVivant) => void
   definirVue: (v: Vue) => void
   sonde: () => Sonde
   definirMarche: (enMarche: boolean) => void
   /** Arrêt, doucement ou vite : le train y vient progressivement. */
   definirAllure: (allure: Allure) => void
+  /** Le cran de la manette du poste de conduite ; `null` : ce sont les trois boutons qui commandent. */
+  definirManette: (cran: Cran | null) => void
+  /** La vitesse et la vitesse conseillée, en millimètres par seconde, à chaque image : pour le compteur. */
+  ecouterPupitre: (ecoute: ((vitesse: number, conseil: number) => void) | null) => void
   definirModele: (modele: ModeleLoco) => void
   definirNuit: (nuit: boolean) => void
   /** Ce qui se voit quand on siffle : un sursaut, et un jet de vapeur s'il y en a. */
@@ -72,6 +108,14 @@ export interface Scene3D {
 }
 
 const EPAISSEUR = 12
+
+/** Ce qui se touche dans le paysage : le repère visé, et la taille du coin en millimètres. */
+const PORTEES: Record<string, { coin: 'gare' | CoinVivant; rayon: number }> = {
+  quai: { coin: 'gare', rayon: 75 },
+  betes: { coin: 'ferme', rayon: 60 },
+  moulin: { coin: 'moulin', rayon: 45 },
+  etang: { coin: 'etang', rayon: 55 },
+}
 
 /** Du plan (x, y, hauteur z) vers three.js (y vers le haut). */
 function versTrois(p: { x: number; y: number; z: number }, dessus = 0): THREE.Vector3 {
@@ -271,9 +315,13 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     return { niveau: niv[i]!, point: versTrois(p, EPAISSEUR) }
   })
   // Les piliers sous chaque jonction en hauteur, avec leur chapeau.
-  poses.forEach((p) => {
-    if (p.z <= 1) return
+  const appuis = appuisPoses(circuit, cat, options.caisse ?? {}, largeur)
+  appuis.forEach((p) => {
     reperes.push({ niveau: 'pilier', point: versTrois({ ...p, z: p.z / 2 }) })
+    if (p.par === 'tunnel') {
+      voie.add(tunnelSousPont(p, largeur))
+      return
+    }
     const pilier = boite(largeur + 8, p.z, 30, bleuPilier)
     pilier.position.copy(versTrois({ ...p, z: p.z / 2 }))
     pilier.rotation.y = (p.cap * Math.PI) / 180
@@ -282,10 +330,16 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     pied.rotation.y = pilier.rotation.y
     voie.add(pilier, pied)
   })
-  monde.add(fusionner(voie))
+  // Tous les bois peints ne diffèrent que par leur teinte : ils partent en un seul objet, avec leur ombre.
+  const peintes = new Set<THREE.Material>([...matieres.values(), ...bords.values(), bleuPilier])
+  monde.add(fusionner(voie, { peintes, commune: new THREE.MeshStandardMaterial({ roughness: 0.7, vertexColors: true }) }))
+  for (const m of peintes) m.dispose()
 
   // Le pays autour de la voie : sans repères, on ne sent pas le train avancer.
-  const pays = creerPays(placerDecor(circuit, cat, largeur, options.tunnels), centre, taille)
+  // Un tunnel qui porte le pont n'est plus à poser dans le paysage.
+  const portent = appuis.filter((p) => p.par === 'tunnel').length
+  const decorPose = placerDecor(circuit, cat, largeur, Math.max(0, (options.tunnels ?? 1) - portent))
+  const pays = creerPays(decorPose, centre, taille, calme)
   const decor = pays.groupe
   scene.add(decor)
   reperes.push(...pays.reperes)
@@ -360,6 +414,15 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   // Distance, en millimètres, où les deux yeux du mode casque se rejoignent.
   camera.focus = 400
   /** D'où l'on regarde le circuit à l'ouverture : de trois quarts, d'assez haut. */
+  /** Combien de pixels font 100 mm de haut, là où sont les bêtes. */
+  const pixelsPour100 = () => {
+    const pre = reperes.find((r) => r.niveau === 'betes')
+    if (!pre) return 0
+    const bas = pre.point.clone().project(camera)
+    const haut = pre.point.clone().setY(pre.point.y + 100).project(camera)
+    return (Math.abs(haut.y - bas.y) / 2) * toile.clientHeight
+  }
+
   const DEPART = new THREE.Vector3(0.12, 0.78, 0.92).normalize()
   const OUVERTURE_ENSEMBLE = 50
   const OUVERTURE_CABINE = 68
@@ -367,6 +430,15 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const coins = echantillonner(circuit, cat, 30).flatMap((p) => {
     const cap = (p.cap * Math.PI) / 180
     return [-1, 1].flatMap((cote) => [0, EPAISSEUR + 46].map((h) => versTrois({ x: p.x - (Math.sin(cap) * cote * largeur) / 2, y: p.y + (Math.cos(cap) * cote * largeur) / 2, z: p.z }, h).sub(centre)))
+  })
+  // La route d'un passage à niveau dépasse de la voie : elle tient aussi dans l'image.
+  circuit.elements.forEach((el, i) => {
+    const type = cat.get(el.piece)
+    if (type?.habit !== 'passage') return
+    const m = avancerPartiel(poses[i]!, el, cat, 0.5)
+    const cap = (m.cap * Math.PI) / 180
+    const travers = (type.longueur ?? 0) / 2 + DEPASSEMENT_ROUTE
+    for (const cote of [-1, 1]) coins.push(versTrois({ x: m.x - Math.sin(cap) * cote * travers, y: m.y + Math.cos(cap) * cote * travers, z: m.z }, EPAISSEUR).sub(centre))
   })
   const versDroite = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), DEPART).normalize()
   const versHaut = new THREE.Vector3().crossVectors(DEPART, versDroite)
@@ -426,6 +498,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   orbite.update()
 
   let vue: Vue = 'ensemble'
+  let versLaGare = false
+  /** Envoyé à la gare et déjà dans l'approche du quai : il freine, quoi que dise le levier. */
+  let freine = false
+  let ecouteArrivee: ((etape: 'freine' | 'arrive') => void) | null = null
   let cadre = false
   let allure: Allure = options.allure ?? 'doucement'
   let derniereAllure: Allure = allure === 'arret' ? 'doucement' : allure
@@ -440,6 +516,24 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const avantLoco = new THREE.Vector3()
   const dessin = { appels: 0, triangles: 0 }
   let ecoute: ((ratio: number) => void) | null = null
+  // Le jeu de la gare : des voyageurs sur le quai, qui montent quand le train s'arrête devant eux.
+  const arret = roulable ? arretEnGare(circuit, cat, decorPose) : null
+  let voyage = debutVoyage()
+  let toursFaits = 0
+  let passagesFaits = 0
+  let manette: Cran | null = null
+  let ecoutePupitre: ((vitesse: number, conseil: number) => void) | null = null
+  let ecoutePosition: ((x: number, y: number) => void) | null = null
+  const direPosition = () => {
+    if (!ecoutePosition || !roulable) return
+    const p = parcours.position(distance)
+    ecoutePosition(p.x, p.y)
+  }
+  let ecoutePassage: (() => void) | null = null
+  /** Le train a déjà roulé : à l'ouverture, arrêté par hasard devant la gare, personne ne monte encore. */
+  let aRoule = false
+  let ecouteGare: ((etat: EtatGare) => void) | null = null
+  pays.definirVoyageurs(arret === null ? 0 : voyage.attendent)
   let dernier = performance.now()
   let casque = false
   const stereo = new StereoEffect(rendu)
@@ -569,8 +663,41 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     dernier = maintenant
     if (roulable) {
       const avant = vitesse
-      vitesse = approcher(vitesse, vitesseCible(allure, parcours.pente(distance), parcours.courbure(distance, 30)), dt)
+      // Envoyé à la gare : à l'approche du quai, l'arrêt se demande tout seul.
+      if (versLaGare && !freine && arret !== null && aRoule && vitesseVersLeQuai(ecartAuQuai(distance, arret, parcours.total), vitesse) !== null) {
+        freine = true
+        ecouteArrivee?.('freine')
+      }
+      // Au poste de conduite, la manette commande ; envoyé à la gare, le train se conduit seul.
+      const cran = manette !== null && !versLaGare && !freine ? manette : null
+      const demandee = freine ? 'arret' : cran === null ? allure : cran < 0 ? 'arret' : 'doucement'
+      // Arrêt demandé juste avant la gare : le train vient s'arrêter le long du quai. Déjà immobile, il le reste.
+      const versQuai = demandee === 'arret' && arret !== null && aRoule && (freine || vitesse > 1) ? vitesseVersLeQuai(ecartAuQuai(distance, arret, parcours.total), vitesse) : null
+      const [pente, courbure] = [parcours.pente(distance), parcours.courbure(distance, 30)]
+      vitesse = cran !== null && versQuai === null ? conduire(vitesse, cran, pente, courbure, dt) : approcher(vitesse, versQuai ?? vitesseCible(demandee, pente, courbure), dt)
       distance += vitesse * dt
+      if (freine && versQuai === null && vitesse < 1) {
+        freine = false
+        versLaGare = false
+        allure = 'arret'
+        if (manette !== null) manette = -1
+        ecouteArrivee?.('arrive')
+      }
+      if (arret !== null) {
+        if (vitesse > 1) aRoule = true
+        const suite = aRoule ? avancerVoyage(voyage, distance, vitesse, arret, parcours.total, reculs.at(-1) ?? 0) : voyage
+        const passe = passages(distance, arret, parcours.total)
+        // Un train qui vient s'arrêter a déjà son carillon : le tintement est pour celui qui passe.
+        if (passe > passagesFaits && demandee !== 'arret') ecoutePassage?.()
+        passagesFaits = passe
+        const faits = Math.max(0, passe - 1)
+        if (suite !== voyage || faits !== toursFaits) {
+          if (suite.attendent !== voyage.attendent) pays.definirVoyageurs(suite.attendent)
+          voyage = suite
+          toursFaits = faits
+          ecouteGare?.({ ...voyage, tours: toursFaits })
+        }
+      }
       const ratio = vitesse / VITESSES.vite
       if (fiche(modele).fumee && vitesse > 4) {
         // Plus de bouffées quand on va vite, et encore plus quand on accélère.
@@ -583,6 +710,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     }
     sursaut = Math.max(0, sursaut - dt * 3)
     placer(dt)
+    direPosition()
+    ecoutePupitre?.(vitesse, conseillee(parcours, distance))
     for (const b of bouffees) {
       if (!b.o.visible) continue
       b.age += dt
@@ -689,6 +818,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         phares: loco?.lumieres[0]?.emissiveIntensity ?? 0,
         reperes: points,
         dessin: { ...dessin },
+        paysage: { ...pays.mouvements(), sautPx: (pixelsPour100() * pays.mouvements().betes) / 100 },
+        gare: arret === null ? null : { ...voyage, tours: toursFaits, arret, ecart: ecartAuQuai(distance, arret, parcours.total), surLeQuai: pays.voyageursVisibles(), signal: pays.signalVisible() },
       }
     },
     definirMarche(m) {
@@ -697,6 +828,13 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     definirAllure(a) {
       allure = a
       if (a !== 'arret') derniereAllure = a
+    },
+    definirManette(c) {
+      manette = c
+    },
+    ecouterPupitre(f) {
+      ecoutePupitre = f
+      f?.(vitesse, conseillee(parcours, distance))
     },
     definirModele(m) {
       if (m === modele) return
@@ -714,6 +852,50 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     },
     ecouterVitesse(f) {
       ecoute = f
+    },
+    ecouterGare(f) {
+      ecouteGare = f
+      if (arret !== null) f?.({ ...voyage, tours: toursFaits })
+    },
+    definirDestination(gare) {
+      versLaGare = gare && arret !== null
+      if (!versLaGare) freine = false
+    },
+    ecouterPosition(f) {
+      ecoutePosition = f
+      direPosition()
+    },
+    quai: arret === null ? null : parcours.position(arret),
+    ecouterPassage(f) {
+      ecoutePassage = f
+    },
+    ecouterArrivee(f) {
+      ecouteArrivee = f
+    },
+    toucher(x, y) {
+      if (vue !== 'ensemble') return null
+      const cote = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion)
+      const ecran = (p: THREE.Vector3) => {
+        const e = p.clone().project(camera)
+        return { x: ((e.x + 1) / 2) * toile.clientWidth, y: ((1 - e.y) / 2) * toile.clientHeight, devant: e.z < 1 }
+      }
+      // La cible la mieux visée l'emporte : deux coins voisins ne se volent pas l'appui.
+      let mieux: { coin: 'gare' | CoinVivant; part: number } | null = null
+      for (const { niveau, point } of reperes) {
+        const portee = PORTEES[niveau]
+        if (!portee || (portee.coin === 'gare' && arret === null)) continue
+        const milieu = ecran(point)
+        if (!milieu.devant) continue
+        const bord = ecran(point.clone().addScaledVector(cote, portee.rayon))
+        const rayon = Math.max(32, Math.hypot(bord.x - milieu.x, bord.y - milieu.y))
+        const part = Math.hypot(x - milieu.x, y - milieu.y) / rayon
+        if (part <= 1 && (!mieux || part < mieux.part)) mieux = { coin: portee.coin, part }
+      }
+      return mieux?.coin ?? null
+    },
+    reagir(coin) {
+      // Vu de loin, un saut ordinaire ne fait que quelques pixels, sous le doigt : on le règle pour qu'il en fasse une vingtaine.
+      pays.reagir(coin, (20 / Math.max(1, pixelsPour100())) * 100)
     },
     definirCasque(actif) {
       casque = actif
@@ -767,6 +949,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       // La fumée ne s'emporte pas dans la pièce.
       const vapeur = copie.getObjectByName('fumee')
       if (vapeur) copie.remove(vapeur)
+      // Ce format ignore la teinte des sommets : sans cela, les rails et les roues sortiraient blancs.
+      separerTeintes(copie)
       copie.scale.setScalar(0.001)
       copie.position.set(-centre.x * 0.001, 0, -centre.z * 0.001)
       const racine = new THREE.Scene()

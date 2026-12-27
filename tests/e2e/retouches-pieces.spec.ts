@@ -23,8 +23,8 @@ test('« Mes rails » donne les longueurs au centimètre, et dit d’où viennen
   await arriver(page)
   await expect(ligne(page, 'Petite droite').locator('small')).toHaveText('environ\u00a011\u00a0cm')
   await expect(ligne(page, 'Très petite droite').locator('small')).toHaveText('environ\u00a07\u00a0cm')
-  await expect(ligne(page, 'Droite courte').locator('small')).toHaveText('14\u00a0cm')
-  // Les pièces qui font la longueur d'une droite courte annoncent le même nombre qu'elle.
+  await expect(ligne(page, 'Droite courte').locator('small')).toHaveText('15\u00a0cm')
+  // Quatre pièces de même longueur annoncent le même nombre, à un centimètre de la droite courte Ikea (146 mm).
   for (const nom of ['Aiguillage à gauche', 'Aiguillage à droite', 'Passage à niveau', 'Petit pont à arcs']) await expect(ligne(page, nom).locator('small'), nom).toHaveText('environ\u00a014\u00a0cm')
   // Plus aucun chiffre après la virgule dans la liste.
   await expect(page.locator('.pieces small').filter({ hasText: ',' })).toHaveCount(0)
@@ -35,19 +35,19 @@ test('« Mes rails » donne les longueurs au centimètre, et dit d’où viennen
   await expect(note).not.toContainText('dixième')
   // Aucun réglage promis : il n'existe pas.
   await expect(note).not.toContainText(/Réglages|corrige/i)
-  await expect(page.locator('.note').filter({ hasText: 'aiguillages' })).toContainText('Les aiguillages sont pris tout droit pour l’instant')
+  await expect(page.locator('.note').filter({ hasText: 'aiguillages' })).toContainText('Les aiguillages à gauche et à droite sont pris tout droit pour l’instant')
 })
 
-test('« Mes rails » range les vingt pièces sous cinq sous-titres, rampe et pilier avec les ponts', async ({ page }) => {
+test('« Mes rails » range les vingt-deux pièces sous cinq sous-titres, rampe et pilier avec les ponts', async ({ page }) => {
   await arriver(page)
   await expect(page.locator('h3')).toHaveText(['Droites', 'Courbes', 'Ponts et tunnel', 'Pièces spéciales', 'Décor'])
-  await expect(page.locator('.pieces .piece')).toHaveCount(20)
+  await expect(page.locator('.pieces .piece')).toHaveCount(22)
   const rayon = (nom: string) => page.getByRole('list', { name: nom, exact: true })
   await expect(rayon('Ponts et tunnel').locator('.nom')).toHaveText([/^Rampe de pont/, /^Pilier de pont/, /^Petit pont à arcs/, /^Grand pont à trois arcs/, /^Tunnel/])
   await expect(rayon('Droites').locator('.piece')).toHaveCount(6)
   await expect(rayon('Droites').locator('.nom').nth(4)).toHaveText(/^Mini-droite à deux creux/)
   await expect(rayon('Droites').locator('.nom').nth(5)).toHaveText(/^Mini-droite à deux boutons/)
-  await expect(rayon('Pièces spéciales').locator('.piece')).toHaveCount(5)
+  await expect(rayon('Pièces spéciales').locator('.piece')).toHaveCount(7)
   await expect(rayon('Décor').locator('.piece')).toHaveCount(2)
   // Rien n'est replié, et le bouton de recherche reste après la liste.
   await expect(page.locator('.pieces .piece').last()).toBeVisible()
@@ -71,7 +71,7 @@ for (const ecran of ECRANS) {
         return { nom: nom.firstChild?.textContent ?? '', duNom: compter(nom.firstChild!), deLaLongueur: petit ? compter(petit) : 0 }
       }),
     )
-    expect(lignes).toHaveLength(20)
+    expect(lignes).toHaveLength(22)
     expect(lignes.filter((l) => l.duNom > 2).map((l) => l.nom)).toEqual([])
     expect(lignes.filter((l) => l.deLaLongueur > 1).map((l) => l.nom)).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
@@ -86,7 +86,7 @@ for (const ecran of ECRANS) {
   })
 }
 
-test('sur la fiche, le tunnel est à sortir, se reconnaît de « Mes rails » au plan, et ne ressemble pas à la plaque du passage à niveau', async ({ page }) => {
+test('sur la fiche, le tunnel est à sortir, se reconnaît de « Mes rails » au plan, et ne ressemble pas à la route du passage à niveau', async ({ page }) => {
   await semer(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'clochette-brio': 1, 'droite-72': 1, 'pont-arcs': 1, 'aiguillage-gauche': 1, tunnel: 1, arbre: 2 } })
   // Un ovale : passage à niveau, clochette, très petite droite et droite courte d'un côté ; petit pont, aiguillage et droite courte de l'autre.
   await page.goto('/#circuit=GGGGPKTCGGGGAYC&nom=Ovale%20de%20la%20maison')
@@ -103,12 +103,12 @@ test('sur la fiche, le tunnel est à sortir, se reconnaît de « Mes rails » au
   await expect(reste).toContainText('Arbre')
   await expect(reste).not.toContainText('Tunnel')
 
-  // La même couleur de toit dans la liste et sur le plan, et ce n'est pas le gris de la plaque.
+  // La même couleur de toit dans la liste et sur le plan, et ce n'est pas le gris de la route.
   const toit = (ou: ReturnType<Page['locator']>) => ou.locator('[data-toit]').evaluate((e) => getComputedStyle(e).fill)
   const surLePlan = await toit(plan.locator('[data-habit="tunnel"]'))
   expect(await toit(aSortir.locator('li').filter({ hasText: 'Tunnel' }))).toBe(surLePlan)
-  const plaque = await plan.locator('[data-dessous="passage"] rect').evaluate((e) => getComputedStyle(e).fill)
-  expect(surLePlan).not.toBe(plaque)
+  const route = await plan.locator('[data-dessous="passage"] rect').evaluate((e) => getComputedStyle(e).fill)
+  expect(surLePlan).not.toBe(route)
   // Deux bouches en arche, sur le plan comme dans la liste.
   await expect(plan.locator('[data-habit="tunnel"] [data-bouche]')).toHaveCount(2)
   await expect(aSortir.locator('li').filter({ hasText: 'Tunnel' }).locator('[data-bouche]')).toHaveCount(2)
@@ -132,7 +132,7 @@ test('sur la fiche, le tunnel est à sortir, se reconnaît de « Mes rails » au
   }
 })
 
-test('sur les cartes des idées, clochette, plaque et arcs gardent une taille qu’on voit', async ({ page }) => {
+test('sur les cartes des idées, clochette, route et arcs gardent une taille qu’on voit', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await semer(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'clochette-brio': 1, 'droite-72': 1, 'pont-arcs': 1 } })
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
@@ -159,9 +159,9 @@ test('sur les cartes des idées, clochette, plaque et arcs gardent une taille qu
   for (const a of arcs.filter((x) => x.couleur !== ENCRE)) expect(a.trait).toBeGreaterThanOrEqual(2.5)
   for (const a of arcs.filter((x) => x.couleur === ENCRE)) expect(a.trait).toBeGreaterThanOrEqual(4)
   expect(arcs.some((a) => a.couleur === ENCRE)).toBe(true)
-  const plaques = await traits('[data-dessous="passage"] rect')
-  expect(plaques.length).toBeGreaterThan(0)
-  for (const p of plaques) {
+  const routes = await traits('[data-dessous="passage"] rect')
+  expect(routes.length).toBeGreaterThan(0)
+  for (const p of routes) {
     expect(p.couleur).toBe(ENCRE)
     expect(p.trait).toBeGreaterThanOrEqual(1)
   }

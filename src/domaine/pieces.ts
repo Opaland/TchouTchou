@@ -43,19 +43,28 @@ export interface Cotes {
 }
 
 /**
- * Cotes de départ. Ikea ne publie pas celles des rails Lillabo : ce sont les
- * valeurs usuelles des rails en bois, à corriger par le calibrage.
+ * Cotes de départ : celles des rails Lillabo, d'après docs/COFFRETS.md. Ikea
+ * ne les publie pas ; le calibrage les corrige à la règle.
  */
 export const COTES_DEFAUT: Cotes = {
-  droiteLongue: 216,
-  droiteCourte: 144,
-  rayon: 182,
+  droiteLongue: 205,
+  droiteCourte: 146,
+  rayon: 205,
   angleGrande: 45,
   anglePetite: 22.5,
-  rampe: 216,
+  rampe: 205,
   hauteurPont: 64,
   largeur: 40,
 }
+
+/** De combien la route du passage à niveau déborde de la pièce, de chaque côté de la voie. */
+export const DEPASSEMENT_ROUTE = 16
+
+/**
+ * Les cotes des rails Brio, valeurs de départ de l'application jusqu'au
+ * 27/12/2026. Le rayon de 182 mm y était celui du bord intérieur, pas de l'axe.
+ */
+export const COTES_BRIO: Cotes = { ...COTES_DEFAUT, droiteLongue: 216, droiteCourte: 144, rayon: 182, rampe: 216 }
 
 /**
  * À CONFIRMER À LA RÈGLE. Longueurs en millimètres des pièces de la maison,
@@ -81,8 +90,18 @@ export const MESURES_A_CONFIRMER: Record<string, number> = {
   'grand-pont': 300,
   // Entre 145 et 150 mm d'un côté à l'autre.
   'plaque-tournante': 147,
+  'aiguillage-y': 144,
+  'aiguillage-y-boutons': 144,
   tunnel: 100,
 }
+
+/**
+ * La forme des aiguillages en Y, déduite d'une photo et non mesurée : un trapèze
+ * d'un rail de large à l'entrée, les deux voies droites s'écartant chacune de
+ * `ecart` degrés, et `entraxe` millimètres entre les centres des deux sorties.
+ * Rien ne la lit encore : elle attend que les circuits emploient les Y.
+ */
+export const AIGUILLAGE_Y_A_CONFIRMER = { ecart: 8, entraxe: 41, entree: 40, sortie: 80 }
 
 /** La marge du relevé sur photo : une mesure peut être fausse d'un dixième. */
 export const INCERTITUDE_PHOTO = 0.1
@@ -115,6 +134,9 @@ export function catalogue(c: Cotes): TypePiece[] {
     { id: 'pont-arcs', nom: 'Petit pont à arcs', genre: 'droite', marque: 'autre', habit: 'pont-arcs', ...relevee('pont-arcs'), voie: true },
     // Une droite, au sol ou sur des piliers ; sa longueur ne s'accorde avec aucune autre : on la compte, on ne la propose pas.
     { id: 'grand-pont', nom: 'Grand pont à trois arcs', genre: 'droite', marque: 'autre', habit: 'grand-pont', ...relevee('grand-pont'), voie: false },
+    // Les Y : deux voies droites en X, aucune sortie tout droit. Le moteur ne les emploie pas encore.
+    { id: 'aiguillage-y', nom: 'Y à un bouton', genre: 'special', marque: 'ikea', ...relevee('aiguillage-y'), voie: false },
+    { id: 'aiguillage-y-boutons', nom: 'Y à deux boutons', genre: 'special', marque: 'ikea', ...relevee('aiguillage-y-boutons'), voie: false },
     // Huit sorties : le moteur ne calcule pas encore les embranchements.
     { id: 'plaque-tournante', nom: 'Plaque tournante', genre: 'special', marque: 'autre', ...relevee('plaque-tournante'), voie: false },
     { id: 'tunnel', nom: 'Tunnel', genre: 'special', marque: 'ikea', ...relevee('tunnel'), voie: false },
@@ -138,7 +160,7 @@ export const RANGEMENT: Array<{ nom: string; pieces: string[] }> = [
   { nom: 'Droites', pieces: ['droite-longue', 'droite-courte', 'droite-108', 'droite-72', 'droite-54-trous', 'droite-54-tenons'] },
   { nom: 'Courbes', pieces: ['courbe-grande', 'courbe-petite'] },
   { nom: 'Ponts et tunnel', pieces: ['rampe', 'pilier', 'pont-arcs', 'grand-pont', 'tunnel'] },
-  { nom: 'Pièces spéciales', pieces: ['aiguillage-gauche', 'aiguillage-droit', 'passage-a-niveau', 'clochette-brio', 'plaque-tournante'] },
+  { nom: 'Pièces spéciales', pieces: ['aiguillage-gauche', 'aiguillage-droit', 'aiguillage-y', 'aiguillage-y-boutons', 'passage-a-niveau', 'clochette-brio', 'plaque-tournante'] },
   { nom: 'Décor', pieces: ['gare', 'arbre'] },
 ]
 
@@ -158,23 +180,38 @@ export interface Coffret {
   vehicules?: { locomotive?: number; wagon?: number; voiture?: number }
 }
 
+/**
+ * Ce que montrent les boîtes Ikea, compté sur les photos officielles
+ * (docs/COFFRETS.md). Seuls les rails que l'application sait poser sont
+ * comptés ; le reste (aiguillages, mini-droites) attend son lot.
+ */
 export const COFFRETS: Coffret[] = [
   {
     id: 'lillabo-20',
     nom: 'Lillabo 20 pièces (train de base)',
-    contenu: { 'courbe-grande': 8, 'droite-longue': 2, 'droite-courte': 2, rampe: 2, pilier: 2 },
+    contenu: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 },
     vehicules: { locomotive: 1, wagon: 2 },
   },
   {
     id: 'lillabo-45',
-    nom: 'Lillabo 45 pièces (train et rails)',
-    contenu: { 'courbe-grande': 12, 'courbe-petite': 4, 'droite-longue': 6, 'droite-courte': 4, rampe: 2, pilier: 2, tunnel: 1, gare: 1, arbre: 4 },
+    nom: 'Lillabo 45 pièces (circuit, gare et arbres)',
+    contenu: { 'courbe-grande': 12, 'droite-longue': 4, rampe: 2, tunnel: 1, gare: 1, arbre: 6 },
     vehicules: { locomotive: 1, wagon: 2 },
   },
   {
     id: 'lillabo-50',
-    nom: 'Lillabo 50 pièces (rails)',
-    contenu: { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 10, 'droite-courte': 10, rampe: 2, pilier: 2 },
+    nom: 'Lillabo 50 pièces (rails seuls)',
+    contenu: { 'courbe-grande': 10, 'courbe-petite': 10, 'droite-longue': 5, 'droite-courte': 5 },
+  },
+  {
+    id: 'lillabo-10',
+    nom: 'Lillabo lot de 10 rails',
+    contenu: { 'courbe-grande': 4, 'droite-longue': 2, 'droite-courte': 2 },
+  },
+  {
+    id: 'lillabo-pont',
+    nom: 'Lillabo pont (5 pièces)',
+    contenu: { rampe: 2, 'droite-longue': 1, pilier: 2 },
   },
 ]
 

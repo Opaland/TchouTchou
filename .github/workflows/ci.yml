@@ -1,10 +1,15 @@
 name: CI
+# Sur main, rien ici : « Mise en ligne » y refait la porte et tous les parcours avant de publier.
+# Les deux ensemble doublaient la file d'attente pour vérifier deux fois la même chose.
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+# Une branche repoussée rend sa série précédente inutile : on l'arrête au lieu de la laisser occuper quatre machines.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   # Lint, types, tests unitaires, construction.
   verifications:

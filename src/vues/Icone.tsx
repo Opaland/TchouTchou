@@ -2,10 +2,14 @@
 export type NomIcone =
   | 'plan' | 'relief' | 'locomotive' | 'monter' | 'pose' | 'introuvable' | 'retour' | 'coeur'
   | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer' | 'drapeau' | 'wagon' | 'photo' | 'images'
-  | 'crayon' | 'retirer' | 'baguette' | 'poubelle' | 'plus'
-  | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire'
+  | 'etoile' | 'crayon' | 'retirer' | 'baguette' | 'poubelle' | 'plus'
+  | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'compteur' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire'
+  | 'voyageur' | 'tour' | 'gare'
 
 const TRAITS: Record<NomIcone, string> = {
+  voyageur: 'M12 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 20v-3a6 6 0 0 1 12 0v3',
+  gare: 'M2 20h20M4 20v-8h16v8M2 12l4-5h12l4 5zM10 7V3h4v4M10 20v-4h4v4',
+  tour: 'M5 12a7 7 0 1 1 2.6 5.4M5 18.5v-5h5',
   images: 'M3 8h13v12H3zM7 8V4h14v12h-5M6 17l3-4 2 2 2-3 2 5',
   plan: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14',
   relief: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
@@ -27,6 +31,7 @@ const TRAITS: Record<NomIcone, string> = {
   drapeau: 'M5 21V4M5 4h13l-3 4.5 3 4.5H5',
   wagon: 'M2 16V8h20v8zM7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01M8 8v8M16 8v8',
   photo: 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
+  etoile: 'M12 3l2.7 5.7 6.2.8-4.5 4.3 1.1 6.2L12 17l-5.5 3 1.1-6.2L3.1 9.5l6.2-.8z',
   crayon: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
   retirer: 'M8 5L3 10l5 5M3 10h11a5 5 0 0 1 0 10h-3',
   baguette: 'M4 20L15 9M13 7l4 4M18 3v3M16.5 4.5h3M6 5v2M5 6h2M19 14v2M18 15h2',
@@ -35,6 +40,7 @@ const TRAITS: Record<NomIcone, string> = {
   arret: 'M6.5 6.5h11v11h-11z',
   doucement: 'M9 5.5l7 6.5-7 6.5z',
   vite: 'M4 5.5l7 6.5-7 6.5zM13 5.5l7 6.5-7 6.5z',
+  compteur: 'M5 18a9 9 0 1 1 14 0M12 13l4-5M12 12a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM6.5 12H8M16 12h1.5M12 6.5V8',
   avertisseur: 'M4 10v4l9 4V6zM13 9h3a3 3 0 0 1 0 6h-3M19.5 5.5l1.5-1.5M21 12h2M19.5 18.5l1.5 1.5',
   son: 'M4 10v4h3l5 4V6l-5 4zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11',
   muet: 'M4 10v4h3l5 4V6l-5 4zM16 9.5l5 5M21 9.5l-5 5',

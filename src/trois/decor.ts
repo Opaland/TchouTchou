@@ -10,6 +10,13 @@ import { fusionner } from './fusion'
  * les sommets ; ce qui bouge (ailes du moulin, canards, nuages, ballon, avion)
  * fait un objet chacun.
  */
+/** Hauteur ordinaire du saut des bêtes, en millimètres, et secondes entre deux petits bonds d'invitation. */
+const SAUT = 28
+const INVITATION = 8
+
+/** Les coins du paysage qui répondent au doigt. */
+export type CoinVivant = 'ferme' | 'moulin' | 'etang'
+
 export interface Pays {
   groupe: THREE.Group
   /** Fait vivre ce qui bouge. `t` en secondes. */
@@ -17,9 +24,19 @@ export interface Pays {
   definirNuit: (nuit: boolean) => void
   /** Un point par chose posée, et un par fenêtre : les parcours y regardent ce qui est peint. */
   reperes: { niveau: string; point: THREE.Vector3 }[]
+  /** Combien de voyageurs attendent sur le quai de la gare (trois au plus se voient). */
+  definirVoyageurs: (combien: number) => void
+  /** Combien de voyageurs sont réellement dessinés sur le quai. */
+  voyageursVisibles: () => number
+  /** La flèche qui danse au-dessus du quai se voit-elle ? */
+  signalVisible: () => boolean
+  /** On a touché un coin du paysage : les bêtes sautent (de `haut` millimètres, plus haut quand elles sont loin), les ailes du moulin s'emballent, les canards filent. */
+  reagir: (coin: CoinVivant, haut?: number) => void
+  /** Ce qui bouge vraiment : hauteur des bêtes (mm), vitesse des ailes et des canards (radians par seconde). */
+  mouvements: () => { betes: number; ailes: number; canards: number }
 }
 
-export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number): Pays {
+export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number, calme = false): Pays {
   const groupe = new THREE.Group()
   const cube = new THREE.BoxGeometry(1, 1, 1)
   const boule = new THREE.SphereGeometry(1, 14, 10)
@@ -59,6 +76,13 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
   const bloc = (m: THREE.Material, l: number, h: number, p: number, x: number, y: number, z: number, ombre = false) => piece(cube, m, l, h, p, x, y + h / 2, z, ombre)
 
   const ailes: THREE.Object3D[] = []
+  /** Les voyageurs du quai. `part` : secondes écoulées depuis qu'il monte dans le train (0 : il ne monte pas). */
+  const voyageurs: { o: THREE.Object3D; x: number; z: number; attend: boolean; part: number }[] = []
+  /** Les bonshommes sont plus gros que nature : sur un téléphone, à leur taille de jouet, ils ne faisaient que 15 pixels de haut. */
+  const GROS = 1.75
+  const HAUT_SIGNAL = 80
+  let signal: THREE.Object3D | null = null
+  const MONTEE = 0.7
   /** Ce qui bouge se fond une fois toutes les teintes connues : ces mises en place attendent la fin. */
   const mobiles: (() => void)[] = []
   const commune = new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true })
@@ -77,6 +101,16 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
     arbre: { point: [0, 40, 0], fenetres: [] },
     fleurs: { point: [0, 3.5, 0], fenetres: [] },
   }
+  /** Ce qu'il reste d'élan à chaque coin touché, de 1 (à l'instant) à 0. */
+  const elan: Record<CoinVivant, number> = { ferme: 0, moulin: 0, etang: 0 }
+  let troupeau: THREE.Object3D | null = null
+  let hautDuSaut = SAUT
+  let angleCanards = 0
+  const vitesseAiles = () => 0.9 + elan.moulin * 9
+  /** Vitesses relevées sur les objets eux-mêmes, d'une image à la suivante. */
+  const tourne = { ailes: 0, canards: 0 }
+  const angleDe = (c: { o: THREE.Object3D; cx: number; cz: number }) => Math.atan2((c.o.position.z - c.cz) / 0.8, c.o.position.x - c.cx)
+  const vitesseCanards = () => 0.25 + elan.etang * 3
   const canards: { o: THREE.Object3D; cx: number; cz: number; r: number; phase: number }[] = []
 
   const maison = (variante: number): THREE.Group => {
@@ -141,12 +175,15 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
     const cochon = animal('#f4a7b9', '#f4a7b9', 0.8)
     cochon.position.set(18, 0, 10)
     cochon.rotation.y = -1
-    g.add(vache, vache2, cochon)
+    // Les bêtes répondent au doigt, toutes ensemble : elles ne se fondent pas dans le décor fixe.
+    const betes = new THREE.Group()
+    betes.add(vache, vache2, cochon)
+    g.userData.betes = betes
     for (const [x, z, r] of [[26, -26, 0.5], [60, -24, 2.6], [44, 20, 4]] as const) {
       const mouton = animal('#fdfdf6', '#2b2b2b', 0.75)
       mouton.position.set(x, 0, z)
       mouton.rotation.y = r
-      g.add(mouton)
+      betes.add(mouton)
     }
     return g
   }
@@ -252,6 +289,50 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
     o.position.set(d.x, 0, -d.y)
     o.rotation.y = (d.cap * Math.PI) / 180
     fixe.add(o)
+    if (d.genre === 'gare') {
+      // Les voyageurs attendent sur le quai : ils apparaissent et montent, donc ne sont pas fondus avec le reste.
+      const quai = new THREE.Group()
+      quai.position.copy(o.position)
+      quai.rotation.copy(o.rotation)
+      ;[['#d63a2f', -22], ['#2a5fb0', 4], ['#f2b632', 28]].forEach(([teinte, x], i) => {
+        // De gros bonshommes de coffre à jouets : un fût de couleur, une tête ronde, deux yeux tournés vers la voie.
+        const corps = new THREE.Group()
+        corps.add(
+          piece(fut, mat(teinte as string), 8, 20, 8, 0, 10, 0, true),
+          piece(perle, mat('#f3c9a5'), 6.5, 6.5, 6.5, 0, 25.5, 0, true),
+          piece(grain, mat('#22302a'), 1, 1, 1, -2.4, 26.5, -5.8),
+          piece(grain, mat('#22302a'), 1, 1, 1, 2.4, 26.5, -5.8),
+        )
+        // Fondu en un seul objet : la scène a un budget, et un téléphone modeste le sent.
+        const v = fondre(corps)
+        v.position.set(x as number, 6, -47 - (i % 2) * 4)
+        v.scale.setScalar(GROS)
+        quai.add(v)
+        voyageurs.push({ o: v, x: x as number, z: v.position.z, attend: true, part: 0 })
+      })
+      // Le signal du quai : une flèche orange (l'enseigne est jaune) qui danse au-dessus de ceux qui attendent. Elle dit « arrête-toi là » sans un mot.
+      const fleche = new THREE.Group()
+      fleche.add(piece(cone, mat('#ff6a1f'), 10, 15, 10, 0, 0, 0, true))
+      fleche.rotation.x = Math.PI
+      fleche.position.set(4, HAUT_SIGNAL, -47)
+      quai.add(fleche)
+      signal = fleche
+      groupe.add(quai)
+      const vers = new THREE.Matrix4().makeRotationY(o.rotation.y).setPosition(d.x, 0, -d.y)
+      reperes.push({ niveau: 'voyageur-pied', point: new THREE.Vector3(4, 6, -47).applyMatrix4(vers) }, { niveau: 'voyageur-tete', point: new THREE.Vector3(4, 6 + 32 * GROS, -47).applyMatrix4(vers) })
+      reperes.push({ niveau: 'quai', point: new THREE.Vector3(4, 26, -47).applyMatrix4(new THREE.Matrix4().makeRotationY(o.rotation.y).setPosition(d.x, 0, -d.y)) })
+    }
+    const betes = o.userData.betes as THREE.Group | undefined
+    if (betes) {
+      mobiles.push(() => {
+        const pre = new THREE.Group()
+        pre.position.copy(o.position)
+        pre.rotation.copy(o.rotation)
+        troupeau = fondre(betes)
+        pre.add(troupeau)
+        groupe.add(pre)
+      })
+    }
     const helice = o.userData.mobile as THREE.Group | undefined
     if (helice) {
       mobiles.push(() => {
@@ -269,6 +350,7 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
     const vers = new THREE.Matrix4().makeRotationY((d.cap * Math.PI) / 180).setPosition(d.x, 0, -d.y)
     const visee = VISEES[d.genre]
     reperes.push({ niveau: d.genre, point: new THREE.Vector3(...visee.point).applyMatrix4(vers) })
+    if (d.genre === 'ferme') reperes.push({ niveau: 'betes', point: new THREE.Vector3(38, 12, -10).applyMatrix4(vers) })
     for (const f of visee.fenetres) reperes.push({ niveau: 'fenetre', point: new THREE.Vector3(...f).applyMatrix4(vers) })
   }
 
@@ -369,15 +451,72 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number)
     groupe,
     reperes,
     definirNuit,
+    definirVoyageurs(combien) {
+      voyageurs.forEach((v, i) => {
+        const attend = i < combien
+        // Celui qui cesse d'attendre monte dans le train : il avance vers la voie en rapetissant. Sans animation, il n'est plus là.
+        if (v.attend && !attend && !calme) v.part = 1e-6
+        else if (attend || calme) v.part = 0
+        v.attend = attend
+        if (signal) signal.visible = combien > 0
+        if (v.part === 0) {
+          v.o.visible = attend
+          v.o.scale.setScalar(GROS)
+          v.o.position.set(v.x, 6, v.z)
+        }
+      })
+    },
+    voyageursVisibles: () => voyageurs.filter((v) => v.o.visible && v.part === 0).length,
+    signalVisible: () => signal?.visible ?? false,
+    reagir(coin, haut = SAUT) {
+      if (coin === 'ferme') hautDuSaut = Math.max(SAUT, Math.min(3 * SAUT, haut))
+      // En mouvements réduits rien ne s'anime : aucun élan à prendre.
+      if (!calme) elan[coin] = 1
+    },
+    mouvements: () => ({ betes: troupeau?.position.y ?? 0, ...tourne }),
     animer(t, dt) {
-      for (const a of ailes) a.rotation.z += dt * 0.9
+      const avant = { aile: ailes[0]?.rotation.z ?? 0, canard: canards[0] ? angleDe(canards[0]) : 0 }
+      for (const a of ailes) a.rotation.z += dt * vitesseAiles()
+      angleCanards += dt * vitesseCanards()
+      if (troupeau) {
+        // Touchées : trois sauts, de moins en moins hauts. Sinon, un petit bond de temps en temps : elles invitent à les toucher.
+        const seul = (t + INVITATION - 2.5) % INVITATION
+        troupeau.position.y =
+          elan.ferme > 0 ? Math.abs(Math.sin((1 - elan.ferme) * Math.PI * 3)) * hautDuSaut * elan.ferme
+          : seul < 0.45 ? Math.sin((seul / 0.45) * Math.PI) * 14
+          : 0
+      }
+      elan.ferme = Math.max(0, elan.ferme - dt / 1.6)
+      elan.moulin = Math.max(0, elan.moulin - dt / 4)
+      elan.etang = Math.max(0, elan.etang - dt / 3)
+      if (signal && !calme) signal.position.y = HAUT_SIGNAL + Math.sin(t * 4) * 5
+      voyageurs.forEach((v, i) => {
+        if (v.part > 0) {
+          v.part += dt
+          const k = Math.min(1, v.part / MONTEE)
+          v.o.position.set(v.x, 6 + Math.sin(k * Math.PI) * 9, v.z - k * 26)
+          v.o.scale.setScalar(GROS * (1 - k * 0.75))
+          if (k >= 1) {
+            v.part = 0
+            v.o.visible = false
+          }
+        } else if (v.attend) {
+          // En attendant, ils sautillent chacun à son rythme : on les remarque de loin.
+          v.o.position.y = 6 + Math.abs(Math.sin(t * 3.2 + i * 1.9)) * 5
+        }
+      })
       nuagesFondus.rotation.y += dt * 0.012
       ballon.position.set(ballonBase.x + Math.sin(t * 0.07) * taille * 0.15, ballonBase.y + Math.sin(t * 0.5) * taille * 0.02, ballonBase.z)
       placerAvion(t)
       for (const c of canards) {
-        const a = t * 0.25 + c.phase
+        const a = angleCanards + c.phase
         c.o.position.set(c.cx + Math.cos(a) * c.r, 0.5, c.cz + Math.sin(a) * c.r * 0.8)
         c.o.rotation.y = -a - Math.PI / 2
+      }
+      if (dt > 0) {
+        tourne.ailes = ((ailes[0]?.rotation.z ?? 0) - avant.aile) / dt
+        const pas = canards[0] ? angleDe(canards[0]) - avant.canard : 0
+        tourne.canards = Math.atan2(Math.sin(pas), Math.cos(pas)) / dt
       }
     },
   }

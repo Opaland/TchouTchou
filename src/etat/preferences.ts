@@ -8,10 +8,12 @@ export interface PreferencesTrain {
   son: boolean
   modele: ModeleLoco
   nuit: boolean
+  /** Dans la locomotive : le poste de conduite à la place des trois boutons. */
+  pupitre: boolean
 }
 
 export const CLE_TRAIN = 'tchoutchou-train-v1'
-const DEFAUT: PreferencesTrain = { son: true, modele: MODELE_DEFAUT, nuit: false }
+const DEFAUT: PreferencesTrain = { son: true, modele: MODELE_DEFAUT, nuit: false, pupitre: false }
 
 export function lirePreferences(): PreferencesTrain {
   try {
@@ -23,6 +25,7 @@ export function lirePreferences(): PreferencesTrain {
       son: typeof d.son === 'boolean' ? d.son : DEFAUT.son,
       modele: locomotive(typeof d.modele === 'string' ? d.modele : null).id,
       nuit: typeof d.nuit === 'boolean' ? d.nuit : DEFAUT.nuit,
+      pupitre: typeof d.pupitre === 'boolean' ? d.pupitre : DEFAUT.pupitre,
     }
   } catch {
     // Stockage refusé ou contenu abîmé : on repart des réglages de départ.

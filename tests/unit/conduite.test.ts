@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { approcher, creerParcours, devers, vitesseCible, VITESSES } from '../../src/domaine/conduite'
+import { approcher, conduire, conseillee, CRANS, creerParcours, devers, kmh, vitesseCible, VITESSES } from '../../src/domaine/conduite'
 
 describe('vitesse du train', () => {
   it('à l’arrêt la cible est nulle, et « vite » va plus vite que « doucement »', () => {
@@ -127,12 +127,76 @@ describe('réglages du train gardés sur l’appareil', () => {
   it('survivent à une relecture, et un contenu abîmé rend les réglages de départ', async () => {
     const { CLE_TRAIN, ecrirePreferences, lirePreferences } = await import('../../src/etat/preferences')
     localStorage.clear()
-    expect(lirePreferences()).toEqual({ son: true, modele: 'electrique', nuit: false })
-    ecrirePreferences({ son: false, modele: 'vapeur', nuit: true })
-    expect(lirePreferences()).toEqual({ son: false, modele: 'vapeur', nuit: true })
+    expect(lirePreferences()).toEqual({ son: true, modele: 'electrique', nuit: false, pupitre: false })
+    ecrirePreferences({ son: false, modele: 'vapeur', nuit: true, pupitre: false })
+    expect(lirePreferences()).toEqual({ son: false, modele: 'vapeur', nuit: true, pupitre: false })
     localStorage.setItem(CLE_TRAIN, '{"son":"oui","modele":"fusée","nuit":3}')
-    expect(lirePreferences()).toEqual({ son: true, modele: 'electrique', nuit: false })
+    expect(lirePreferences()).toEqual({ son: true, modele: 'electrique', nuit: false, pupitre: false })
     localStorage.setItem(CLE_TRAIN, '{oups')
-    expect(lirePreferences()).toEqual({ son: true, modele: 'electrique', nuit: false })
+    expect(lirePreferences()).toEqual({ son: true, modele: 'electrique', nuit: false, pupitre: false })
+  })
+})
+
+describe('le poste de conduite', () => {
+  /** Tient la manette sur un cran pendant `secondes`, à 60 images par seconde. */
+  const tenir = (vitesse: number, cran: (typeof CRANS)[number], secondes: number, pente = 0) => {
+    for (let i = 0; i < secondes * 60; i++) vitesse = conduire(vitesse, cran, pente, 0, 1 / 60)
+    return vitesse
+  }
+
+  it('chaque cran de traction mène à une vitesse plus grande, et le dernier à celle de « Vite »', () => {
+    const [un, deux, trois] = ([1, 2, 3] as const).map((c) => tenir(0, c, 20))
+    expect(un).toBeCloseTo(VITESSES.doucement, 0)
+    expect(deux).toBeGreaterThan(un! + 60)
+    expect(trois).toBeGreaterThan(deux! + 60)
+    expect(trois).toBeCloseTo(VITESSES.vite, 0)
+  })
+
+  it('manette au milieu, le train garde son élan : il roule encore deux secondes plus tard, puis finit par s’arrêter', () => {
+    const lance = VITESSES.vite
+    expect(tenir(lance, 0, 2)).toBeGreaterThan(lance * 0.75)
+    expect(tenir(lance, 0, 2)).toBeLessThan(lance)
+    expect(tenir(lance, 0, 40)).toBe(0)
+    expect(tenir(0, 0, 5)).toBe(0)
+  })
+
+  it('le frein arrête bien plus vite que l’élan, et jamais en marche arrière', () => {
+    expect(tenir(VITESSES.vite, -1, 1)).toBeLessThan(tenir(VITESSES.vite, 0, 1) - 100)
+    expect(tenir(VITESSES.vite, -1, 3)).toBe(0)
+  })
+
+  it('baisser la manette de 3 à 1 ralentit en moins de trois secondes, plus doucement que le frein', () => {
+    expect(tenir(VITESSES.vite, 1, 1)).toBeGreaterThan(tenir(VITESSES.vite, -1, 1) + 100)
+    expect(tenir(VITESSES.vite, 1, 3)).toBeCloseTo(VITESSES.doucement, 0)
+    expect(tenir(VITESSES.vite, 1, 40)).toBeCloseTo(tenir(0, 1, 40), 0)
+  })
+
+  it('une descente relance le train qui file, une montée le retient ; à l’arrêt, il ne part pas tout seul', () => {
+    expect(tenir(100, 0, 1, -0.3)).toBeGreaterThan(100)
+    expect(tenir(100, 0, 1, 0.3)).toBeLessThan(tenir(100, 0, 1))
+    expect(tenir(0, 0, 3, -0.3)).toBe(0)
+    expect(tenir(200, 0, 60, -0.3)).toBeLessThanOrEqual(VITESSES.vite * 1.1)
+  })
+
+  it('le compteur se lit à l’échelle du vrai train', () => {
+    expect(kmh(0, 320)).toBe(0)
+    expect(kmh(VITESSES.vite, 320)).toBe(320)
+    expect(kmh(VITESSES.vite / 2, 80)).toBe(40)
+    expect(kmh(VITESSES.vite * 1.2, 80)).toBe(80)
+  })
+
+  it('la vitesse conseillée baisse avant la courbe, pas dedans seulement, et remonte en ligne droite', () => {
+    // Un stade : 1000 mm tout droit, un demi-tour de 180 mm de rayon, et retour.
+    const points = []
+    for (let x = 0; x < 1000; x += 5) points.push({ x, y: 0, z: 0 })
+    for (let a = -90; a < 90; a += 2) points.push({ x: 1000 + 180 * Math.cos((a * Math.PI) / 180), y: 180 + 180 * Math.sin((a * Math.PI) / 180), z: 0 })
+    for (let x = 1000; x > 0; x -= 5) points.push({ x, y: 360, z: 0 })
+    for (let a = 90; a < 270; a += 2) points.push({ x: 180 * Math.cos((a * Math.PI) / 180), y: 180 + 180 * Math.sin((a * Math.PI) / 180), z: 0 })
+    const stade = creerParcours(points)
+    expect(conseillee(stade, 400)).toBeCloseTo(VITESSES.vite, 0)
+    expect(conseillee(stade, 900)).toBeLessThan(VITESSES.vite * 0.75)
+    expect(conseillee(stade, 1200)).toBeLessThan(VITESSES.vite * 0.75)
+    // Le deuxième cran passe toujours dans le vert, le troisième jamais dans la courbe.
+    expect(conseillee(stade, 1200)).toBeGreaterThan(tenir(VITESSES.vite, 2, 20) * 0.9)
   })
 })

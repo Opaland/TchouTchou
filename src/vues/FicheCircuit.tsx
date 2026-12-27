@@ -1,10 +1,10 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState, useRef } from 'react'
 import { emprise, type Circuit } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
-import { aSortir, manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
+import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
 
 const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
 import { versGestes } from '../domaine/atelier'
@@ -19,6 +19,10 @@ import { BoutonMonte, Fete, MarqueMonte } from './Monte'
 import { DessinLoco } from './DessinLoco'
 import { Partage, useLienCircuit } from './Partage'
 import { Picto } from './Picto'
+import { AjoutCaisse } from './AjoutCaisse'
+import { combien } from './JeVeux'
+import { useCaisseDesAppuis } from './caisse'
+import { useSansDoubleAppui } from './appui'
 import { PlanAnime } from './PlanAnime'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
@@ -36,9 +40,13 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, montage: enRoute } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, montage: enRoute, ajouter } = useMagasin()
   // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
   useRetour(true, () => ouvrir(null))
+  /** Les pièces manquantes mises dans la caisse depuis cette fiche. */
+  const [ajoutees, setAjoutees] = useState<string | null>(null)
+  const aSortirTitre = useRef<HTMLHeadingElement>(null)
+  const sansDoubleAppui = useSansDoubleAppui()
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
@@ -61,29 +69,35 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
   // Un tunnel d'ordinaire ; davantage quand « Je veux… » en demande plusieurs.
   const tunnels = tunnelsVoulus(inventaire, useMagasin((s) => s.voulu))
+  const caisse = useCaisseDesAppuis(cat)
   const infos = useMemo(() => {
     // Rails, piliers, et les tunnels que le plan montre : ils sont à sortir eux aussi.
-    const besoin = aSortir(circuit, cat, inventaire, tunnels)
+    const besoin = aSortir(circuit, cat, caisse, tunnels)
     return {
       besoin,
+      appuis: direAppuis(circuit, cat, caisse, cotes.largeur),
+      // Le même tunnel ne sert pas deux fois : ceux qui portent le pont, ceux qu'on pose sur une droite.
+      portent: appuisRequis(circuit, cat, caisse, cotes.largeur)['tunnel'] ?? 0,
+      abris: tunnelsPoses(circuit, cat, caisse, tunnels),
       taille: emprise(circuit, cat, cotes.largeur),
       manque: manquantes(circuit, cat, inventaire),
       reste: restantes(circuit, cat, inventaire, tunnels),
-      presents: new Set<string>(niveaux(circuit, cat)),
+      presents: new Set<string>([...niveaux(circuit, cat), ...appuisPoses(circuit, cat, caisse, cotes.largeur).map((s) => `appui-${s.par}`)]),
       // Ce qui empêche de monter le circuit, quelle que soit la caisse.
       defauts: valider(circuit, cat, {}, { tol: TOLERANCE_DEFAUT, largeur: cotes.largeur }).problemes.filter((p) => GENANTS.includes(p.code)),
     }
-  }, [circuit, cat, cotes.largeur, inventaire, tunnels])
+  }, [circuit, cat, cotes.largeur, inventaire, caisse, tunnels])
 
-  const abris = infos.besoin['tunnel'] ?? 0
+  const { abris, portent } = infos
+  // Le tunnel n'est pas un rail du circuit : on dit quoi en faire.
+  const roleTunnel = portent > 0 && abris > 0 ? `(${portent} sous le pont, ${abris} à poser par-dessus)` : portent > 0 ? '(sous le pont)' : '(à poser par-dessus)'
   const liste = (inv: Record<string, number>) => (
     <ul className="liste-pieces">
       {Object.entries(inv).map(([id, q]) => (
         <li key={id}>
           <Picto id={id} />
           <strong>{q}</strong> {cat.get(id)?.nom ?? id}
-          {/* Le tunnel n'est pas un rail du circuit : on dit quoi en faire. */}
-          {id === 'tunnel' && inv === infos.besoin && ' (à poser par-dessus)'}
+          {id === 'tunnel' && inv === infos.besoin && ` ${roleTunnel}`}
         </li>
       ))}
     </ul>
@@ -97,11 +111,11 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     <section className="page fiche">
       <button type="button" className="retour" onClick={() => ouvrir(null)}>
         <Icone nom="retour" />
-        Retour aux circuits
+        {defis ? 'Retour aux défis' : 'Retour aux circuits'}
       </button>
       <h1>{typo(circuit.nom)}</h1>
       <p className="chapo">
-        {typo(`${circuit.elements.length} rails${infos.besoin['pilier'] ? ` et ${infos.besoin['pilier']} pilier${infos.besoin['pilier'] > 1 ? 's' : ''}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
+        {typo(`${circuit.elements.length} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
       {/* Le circuit inventé dans l'atelier avait la forme de celui-ci : on n'en a pas rangé un second, et on le dit. */}
       {dejaGarde === circuit.id && (
@@ -141,7 +155,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </div>
 
       {mode === 'plan' ? (
-        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={tunnels}>
+        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris}>
           {(plan, bouton) => (
             <>
               <div className="tapis">{plan}</div>
@@ -159,7 +173,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       {mode !== 'plan' && (
         // À l'impression, la vue 3D ne sort pas : on imprime toujours le plan.
         <div className="tapis pour-impression">
-          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={tunnels} />
+          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} />
         </div>
       )}
       <Legende presents={infos.presents} />
@@ -196,16 +210,36 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         <BoutonMonte circuit={circuit} monte={monte} />
       </div>
       <Fete circuit={circuit} />
-
+      {/* Sous le plan et l'action : au-dessus, il pousserait les commandes du train hors de l'écran. */}
+      {recu === circuit.id && (
+        <p className="note" role="status">
+          {typo('Ce circuit reçu par un lien est rangé dans « Mes circuits ».')}
+        </p>
+      )}
 
       {manque && (
         <div className="avis alerte" role="status">
           <h2>Il manque des pièces dans la caisse</h2>
           {liste(infos.manque)}
+          <button
+            type="button"
+            className="bouton"
+            onClick={() => {
+              setAjoutees(Object.entries(infos.manque).map(([id, n]) => combien(id, n)).join(', '))
+              ajouter(infos.manque)
+              requestAnimationFrame(() => aSortirTitre.current?.focus())
+            }}
+          >
+            <Icone nom="caisse" />
+            Je les ai : les ajouter
+          </button>
         </div>
       )}
+      <AjoutCaisse pieces={ajoutees} apresAnnulation={() => aSortirTitre.current?.focus()} />
 
-      <h2>Les pièces à sortir</h2>
+      <h2 ref={aSortirTitre} tabIndex={-1}>
+        Les pièces à sortir
+      </h2>
       {liste(infos.besoin)}
 
       {caisseConnue && !manque && Object.keys(infos.reste).length > 0 && (
@@ -217,7 +251,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
 
       <div className="actions">
-        <button type="button" className="bouton" aria-pressed={aime} onClick={() => basculerFavori(garde?.circuit ?? circuit)}>
+        <button type="button" className="bouton" aria-pressed={aime} onClick={(e) => sansDoubleAppui(e, () => basculerFavori(garde?.circuit ?? circuit))}>
           <Icone nom="coeur" />
           {aime ? 'Ne plus garder ce circuit' : 'Garder ce circuit'}
         </button>

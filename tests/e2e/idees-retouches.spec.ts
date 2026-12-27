@@ -1,5 +1,6 @@
 import { arriver } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
 
 /** Ce que les quatre relectures du lot « Idées variées » ont trouvé : chaque parcours a été vu rouge sans sa correction. */
 
@@ -321,7 +322,8 @@ test.describe('le calcul à part', () => {
 })
 
 test('les idées ouvrent par le grand circuit, et le même dessin a le même trait dans « Mes circuits »', async ({ page }) => {
-  await semer(page, { inventaire: CAISSE_480 })
+  // Le deuxième tirage donne deux grands circuits : le premier du lot, et un témoin de plus de cent rails.
+  await semer(page, { inventaire: CAISSE_480, graine: 2 })
   await idees(page)
   const rails = (await page.locator('.idee .resume p:not(.niveau)').allTextContents()).map((t) => Number(/^(\d+)\srails/.exec(t)![1]))
   expect(rails[0]).toBe(Math.max(...rails))
@@ -381,6 +383,7 @@ test('les espaces du français tiennent : pas de « ! », de « cm » ni de guil
   await sortir(page)
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   expect(await espacesFautives(page), 'Réglages').toEqual([])
 })
 
@@ -604,6 +607,7 @@ test('en relief, un grand circuit remplit l’image au lieu de flotter au milieu
   // Et il est entier : aucun bord ne le coupe, le conseil du haut et le bouton du bas ne le couvrent pas.
   expect(vue.gauche).toBeGreaterThan(0.02)
   expect(vue.droite).toBeLessThan(0.98)
-  expect(vue.haut).toBeGreaterThan(0.08)
-  expect(vue.bas).toBeLessThan(0.9)
+  // En haut et en bas, le cadrage laisse 5 % de l'image quand c'est la profondeur du circuit qui commande.
+  expect(vue.haut).toBeGreaterThan(0.04)
+  expect(vue.bas).toBeLessThan(0.96)
 })

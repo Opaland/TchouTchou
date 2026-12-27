@@ -1,5 +1,6 @@
-import { arriver, recharger } from './entree'
+import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
 
 /** Vrai si l'élément est réellement peint à l'écran, et non masqué ou rogné. */
 async function estPeint(cible: Locator): Promise<boolean> {
@@ -38,7 +39,7 @@ function signaturesAffichees(page: Page): Promise<string[]> {
 
 async function remplir(page: Page) {
   await arriver(page)
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await remplirCaisse(page)
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
 }
 
@@ -97,12 +98,14 @@ test('la caisse et les favoris survivent à un rechargement', async ({ page }) =
 test('des mesures absurdes sont refusées sans rien changer', async ({ page }) => {
   await arriver(page)
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await page.getByLabel(/Droite longue/).fill('0')
   await page.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
   await expect(page.getByRole('status')).toContainText('Rien n’a été changé')
   await recharger(page)
   await page.getByRole('button', { name: 'Réglages' }).click()
-  await expect(page.getByLabel(/Droite longue/)).toHaveValue('21,6')
+  await franchirLaPorte(page)
+  await expect(page.getByLabel(/Droite longue/)).toHaveValue('20,5')
 })
 
 test('des données enregistrées abîmées ne bloquent pas le démarrage', async ({ page }) => {
@@ -147,7 +150,7 @@ test('un lien partagé rouvre le même circuit sur un appareil vierge', async ({
   expect(fragment).toBeGreaterThan(0)
 
   const autre = await (await browser.newContext({ serviceWorkers: 'block' })).newPage()
-  await autre.goto('/#circuit=MLNDDCDDCDDLLLGGCGGCGG&nom=Le%20huit%20de%20Tom')
+  await autre.goto('/#circuit=MCCNDDCDDCDDLLCCGGCGGCGG&nom=Le%20huit%20de%20Tom')
   await expect(autre.getByRole('heading', { level: 1, name: 'Le huit de Tom' })).toBeVisible()
   // Rien n'a été saisi sur cet appareil : on ne prétend pas qu'il manque des pièces.
   await expect(autre.getByRole('heading', { name: 'Les pièces à sortir' })).toBeVisible()
@@ -208,6 +211,10 @@ test('sur iPhone, « Voir dans ma pièce » produit un modèle 3D du circuit', a
   expect(statSync(chemin).size).toBeGreaterThan(20_000)
   // Un fichier USDZ est une archive zip : elle commence par « PK ».
   expect(readFileSync(chemin).subarray(0, 2).toString()).toBe('PK')
+  // Le format ne lit que la couleur de la matière, pas la teinte des sommets : le bois des rails et le rayon des roues doivent y être.
+  const teintes = [...readFileSync(chemin).toString('latin1').matchAll(/diffuseColor = \(([^)]*)\)/g)].map((m) => m[1]!.split(', ').map((v) => Number(v).toFixed(2)).join(' '))
+  expect(teintes, 'le bois clair des rails').toContain('0.79 0.58 0.27')
+  expect(teintes, 'le rayon jaune des roues').toContain('0.89 0.47 0.03')
 })
 
 test('sans caméra compatible, le bouton « Voir dans ma pièce » ne s’affiche pas', async ({ page }) => {
@@ -260,15 +267,15 @@ test('un coffret ajouté par erreur, ou une caisse vidée, se rattrape', async (
   const courbes = page.getByLabel('Nombre de pièces : Grande courbe')
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
-  await expect(courbes).toHaveValue('32')
+  await expect(courbes).toHaveValue('20')
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
-  await expect(courbes).toHaveValue('16')
+  await expect(courbes).toHaveValue('10')
   // L'offre d'annulation ne sert qu'une fois.
   await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Vider la caisse' }).click()
   await expect(courbes).toHaveValue('0')
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
-  await expect(courbes).toHaveValue('16')
+  await expect(courbes).toHaveValue('10')
 })
 
 test('un circuit ouvert range le menu, et s’ouvre par le haut', async ({ page }) => {
@@ -300,6 +307,7 @@ test('à l’impression, le plan sort même depuis la vue en relief', async ({ p
 test('une mesure fausse est désignée par son nom', async ({ page }) => {
   await arriver(page)
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await page.getByLabel(/Cercle de 8/).fill('5')
   await page.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
   await expect(page.getByRole('status')).toContainText('Cercle : la largeur doit être entre 20 et 90 cm')
@@ -445,7 +453,7 @@ test('une toute petite caisse dit quand on a fait le tour de ses circuits', asyn
 
 test('après un rechargement, les circuits déjà montrés ne reviennent pas', async ({ page }) => {
   await arriver(page)
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await remplirCaisse(page, 3)
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   const vues: string[] = []
   for (let lot = 0; lot < 3; lot++) {
@@ -566,7 +574,7 @@ test('un circuit monté, depuis le guide ou depuis la fiche, n’est plus propos
 
 test('dans une pièce dessinée, les mesures des cartes se lisent dans le sens de la pièce', async ({ page }) => {
   await arriver(page)
-  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await remplirCaisse(page, 4)
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
   await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
@@ -633,7 +641,7 @@ test('sur téléphone, les boutons + et − de la caisse font au moins 48 px', a
   for (const largeur of [390, 320]) {
     await page.setViewportSize({ width: largeur, height: 844 })
     await arriver(page)
-    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    await remplirCaisse(page)
     const boutons = page.locator('.compteur button')
     await expect(boutons.first()).toBeVisible()
     const petits = await boutons.evaluateAll((liste) =>

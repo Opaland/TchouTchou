@@ -1,5 +1,6 @@
-import { arriver, recharger } from './entree'
+import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
 import { VITESSES } from '../../src/domaine/conduite'
 import { boucler, CARILLON, intervalleEchappement, periodeDuBattement, vitesseDeLecture } from '../../src/domaine/sons'
 
@@ -22,7 +23,7 @@ const etats = async (page: Page) => Object.values((await sondeSon(page))?.fichie
 
 async function jusquAuCircuit(page: Page) {
   await arriver(page)
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await remplirCaisse(page)
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
 }
@@ -495,6 +496,7 @@ for (const fenetre of [{ nom: 'téléphone', width: 390, height: 844 }, { nom: '
     await page.setViewportSize(fenetre)
     await arriver(page)
     await page.getByRole('navigation').getByRole('button', { name: 'Réglages' }).click()
+    await franchirLaPorte(page)
     await expect(page.getByRole('heading', { level: 2, name: 'Les sons du train' })).toBeVisible()
     const credits = page.getByRole('list', { name: 'Enregistrements utilisés' }).getByRole('listitem')
     await expect(credits).toHaveCount(5)
@@ -716,6 +718,7 @@ for (const fenetre of [{ width: 320, height: 568 }, { width: 390, height: 844 },
     await page.setViewportSize(fenetre)
     await arriver(page)
     await page.getByRole('navigation').getByRole('button', { name: 'Réglages' }).click()
+    await franchirLaPorte(page)
     await expect(page.getByRole('list', { name: 'Enregistrements utilisés' }).getByRole('listitem')).toHaveCount(5)
     await page.evaluate(() => document.fonts.ready)
     // Chaque virgule ou point qui suit un mot doit rester sur la ligne de ce mot.

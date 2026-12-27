@@ -194,6 +194,7 @@ const NOMS: Record<string, string> = {
   etoile: 'L’étoile',
   haricot: 'Le haricot',
   huit: 'Le huit',
+  papillon: 'Le papillon',
   doublehuit: 'Le double huit',
   triplehuit: 'Le triple huit',
   chenille: 'La chenille',
@@ -235,7 +236,7 @@ function nommer(f: Fiche, e: Emprise): string {
 }
 
 /** Familles trop proches pour figurer deux fois dans un même lot. */
-const GROUPES: Record<string, string> = { doublehuit: 'huit', triplehuit: 'huit', chenille: 'huit', colimacon: 'escargot', galet: 'stade' }
+const GROUPES: Record<string, string> = { papillon: 'huit', doublehuit: 'huit', triplehuit: 'huit', chenille: 'huit', colimacon: 'escargot', galet: 'stade' }
 const groupe = (famille: string) => GROUPES[famille] ?? famille
 const FAMILLES = Object.keys(NOMS)
 
@@ -307,6 +308,13 @@ function* candidats(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Gener
 const TIRAGES_DE_SECOURS = 7
 const graines = (opt: OptionsSolveur) =>
   Object.keys(opt.voulu ?? {}).length === 0 ? [opt.graine] : Array.from({ length: 1 + TIRAGES_DE_SECOURS }, (_, k) => opt.graine + k * 1009)
+
+/** Le lot, avec en tête le circuit promis avant l'ajout des pièces : il y est toujours, une seule fois, sans allonger le lot. */
+export function avecPromis(lot: Proposition[], promis: Proposition | null): Proposition[] {
+  if (!promis) return lot
+  const autres = lot.filter((p) => p.circuit.id !== promis.circuit.id)
+  return [promis, ...autres.slice(0, Math.max(0, lot.length - 1))]
+}
 
 export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
   for (const graine of graines(opt)) {
@@ -448,7 +456,8 @@ function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
   // 3. Un moyen, autour du quart de la caisse.
   prendre((f) => part(f) >= 0.18 && part(f) <= 0.36, (f) => -Math.abs(part(f) - 0.26))
   // 4. Un pont : le huit d'abord, puis un pont qui enjambe vraiment une voie, sinon un pont tout court.
-  if (!prendre((f) => f.famille === 'huit' && cotes(f)[1] < 1200, (f) => -f.rails)) {
+  // Le huit de la boîte Ikea, « Le papillon », vaut un huit quand la caisse n'en permet pas d'autre.
+  if (!prendre((f) => f.famille === 'huit' && cotes(f)[1] < 1200, (f) => -f.rails) && !prendre((f) => f.famille === 'papillon', (f) => -f.rails)) {
     if (!prendre((f) => f.avecPont && f.famille !== 'pont', (f) => -Math.abs(part(f) - 0.15))) prendre((f) => f.avecPont, (f) => -f.rails)
   }
   // 5 et 6. Deux autres formes, de tailles différentes.

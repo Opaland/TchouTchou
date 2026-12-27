@@ -153,7 +153,7 @@ export function Inventaire() {
       </ul>
       <p className="note">
         {typo(
-          'Ikea ne détaille pas le contenu de ses coffrets : ces quantités sont une estimation, à corriger en recomptant. Les coffrets de 20 et de 45 pièces ajoutent aussi leur train, compté ici pour trois véhicules chacun (une locomotive et deux wagons) : ce décompte ne vient pas d’Ikea, il est à vérifier sur votre boîte.',
+          'Ikea ne publie pas le contenu de ses coffrets : il a été compté sur les photos des boîtes. Le tunnel y porte le pont. Les coffrets de 20 et de 45 pièces ajoutent aussi leur train, trois véhicules (une locomotive et deux wagons) : à vérifier sur votre boîte.',
         )}
       </p>
 
@@ -196,7 +196,7 @@ export function Inventaire() {
         {typo('Les longueurs marquées « environ » ont été mesurées sur une photo, pas à la règle : elles peuvent être fausses d’un centimètre ou deux. Si un circuit ferme mal, mesurez la pièce à la règle : elle est peut-être un peu plus longue ou plus courte que prévu.')}
       </p>
       <p className="note">
-        {typo('Les aiguillages sont pris tout droit pour l’instant : leur branche ne sert pas encore. La plaque tournante et le grand pont se comptent, mais les circuits proposés ne s’en servent pas encore.')}
+        {typo('Les aiguillages à gauche et à droite sont pris tout droit pour l’instant : leur branche ne sert pas encore. Les deux Y, la plaque tournante et le grand pont se comptent, mais les circuits proposés ne s’en servent pas encore.')}
       </p>
 
       <h2 id="titre-trains">Mes trains</h2>

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Circuit, Element } from '../../src/domaine/circuit'
-import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
-import { brouillonEnCours, useMagasin } from '../../src/etat/magasin'
+import { assainir, DONNEES_DEFAUT, FAVORIS_MAX } from '../../src/domaine/sauvegarde'
+import { brouillonEnCours, copieAnnulable, recevoir, useMagasin } from '../../src/etat/magasin'
 
 const G: Element = { piece: 'courbe-grande', sens: 1 }
 const L: Element = { piece: 'droite-longue' }
@@ -360,5 +360,119 @@ describe('la pièce effacée', () => {
     await useMagasin.persist.rehydrate()
     expect(m().piece).toEqual(salon)
     expect(m().pieceAvant).toBeNull()
+  })
+})
+
+describe('un circuit reçu par lien', () => {
+  const recu: Circuit = { id: 'partage-GGGGGGGG', nom: 'Rond de papi', elements: Array<Element>(8).fill(G) }
+  it('se range d’office dans « Mes circuits », et y reste après rechargement', () => {
+    recevoir(recu)
+    expect(m().ouvert).toEqual(recu)
+    expect(m().onglet).toBe('favoris')
+    expect(m().recu).toBe(recu.id)
+    expect(garde().favoris.map((f: { circuit: Circuit }) => f.circuit.nom)).toEqual(['Rond de papi'])
+    m().ouvrir(null)
+    expect(m().favoris).toHaveLength(1)
+    expect(m().recu).toBeNull()
+  })
+  it('déjà gardé sous un autre nom : pas de second exemplaire, et rien n’est annoncé', () => {
+    useMagasin.setState({ favoris: [{ circuit: rond, ajoute: 1 }] })
+    recevoir(recu)
+    expect(m().favoris.map((f) => f.circuit.nom)).toEqual(['Le rond'])
+    expect(m().recu).toBeNull()
+    expect(m().onglet).toBe('favoris')
+  })
+  it('boîte pleine : il s’ouvre quand même, sans chasser personne', () => {
+    // Des circuits tous différents : k droites longues, puis le reste en courtes.
+    const pleins = Array.from({ length: FAVORIS_MAX }, (_, k) => ({ circuit: { id: `p${k}`, nom: `P${k}`, elements: [...Array<Element>(k + 1).fill(L), C] }, ajoute: k }))
+    useMagasin.setState({ favoris: pleins, onglet: 'idees' })
+    recevoir(recu)
+    expect(m().ouvert).toEqual(recu)
+    expect(m().favoris).toBe(pleins)
+    expect(m().recu).toBeNull()
+    expect(m().marquage?.sens).toBe('plein')
+    expect(m().onglet).toBe('idees')
+  })
+  it('un circuit qui ne se ferme pas se montre, mais ne se range pas d’office', () => {
+    recevoir({ id: 'casse', nom: 'Casse', elements: [G, G, G] })
+    expect(m().ouvert?.nom).toBe('Casse')
+    expect(m().favoris).toEqual([])
+  })
+  it('retiré puis reçu de nouveau, il revient avec son compte, sans second exemplaire', () => {
+    useMagasin.setState({ favoris: [{ circuit: rond, ajoute: 1, monte: { dernier: 5, fois: 7 } }], oublies: [] })
+    m().basculerFavori(rond)
+    recevoir(recu)
+    expect(m().favoris).toEqual([{ circuit: rond, ajoute: 1, monte: { dernier: 5, fois: 7 } }])
+    expect(m().oublies).toEqual([])
+  })
+  it('page rechargée : ce qu’on a retiré ne revient pas', () => {
+    recevoir(recu)
+    m().basculerFavori(recu)
+    expect(m().recu).toBeNull()
+    recevoir(recu, false)
+    expect(m().favoris).toEqual([])
+    expect(m().ouvert).toEqual(recu)
+  })
+})
+
+describe('reprendre une copie des données', () => {
+  const copie = { ...DONNEES_DEFAUT, inventaire: { 'courbe-grande': 8 }, materiel: { locomotive: 1, wagon: 3, voiture: 0 }, cotes: { ...DONNEES_DEFAUT.cotes, droiteLongue: 150 }, favoris: [{ circuit: rond, ajoute: 1 }] }
+  const ici = () => ({
+    inventaire: { 'droite-longue': 4 },
+    avant: { 'droite-longue': 2 },
+    materiel: { locomotive: 4, wagon: 0, voiture: 2 },
+    materielAvant: { locomotive: 1, wagon: 0, voiture: 0 },
+    voulu: { tunnel: 2 },
+    favoris: [{ circuit: { id: 'f9', nom: 'D’ici', elements: Array<Element>(8).fill(G) }, ajoute: 2 }],
+    brouillon: { elements: [G, G], nom: 'En cours' },
+    brouillonAvant: { elements: [L], nom: '' },
+    pieceAvant: { largeur: 3000, profondeur: 2000, meubles: [] },
+    montage: { circuit: 'GGGGGGGG', etape: 3, absentes: [] },
+    dejaVus: ['abc'],
+    recentes: ['rond'],
+    defisReussis: ['virages'],
+    essais: [{ elements: [G], nom: '', defi: 'virages' }],
+    graine: 7,
+  })
+
+  it('remplace la caisse, les mesures et les circuits, et referme ce qui montrait les données d’avant', () => {
+    useMagasin.setState({ ...ici(), ouvert: rond, atelier: true })
+    m().reprendreCopie(copie)
+    expect(m().inventaire).toEqual({ 'courbe-grande': 8 })
+    expect(m().materiel).toEqual({ locomotive: 1, wagon: 3, voiture: 0 })
+    // « Je veux 2 tunnels » valait pour la caisse d'avant.
+    expect([m().voulu, m().materielAvant]).toEqual([{}, null])
+    expect(m().cotes.droiteLongue).toBe(150)
+    expect(m().favoris.map((f) => f.circuit.id)).toEqual(['f1'])
+    expect(m().brouillon).toBeNull()
+    expect([m().ouvert, m().montage, m().atelier, m().avant, m().pieceAvant, m().brouillonAvant]).toEqual([null, null, false, null, null, null])
+    // Les étoiles des défis sont celles de la copie ; les essais en cours étaient ceux d'avant.
+    expect([m().defisReussis, m().essais, m().horsDefi]).toEqual([[], [], null])
+    expect(garde().inventaire).toEqual({ 'courbe-grande': 8 })
+  })
+  it('s’annule en rendant tout : le montage en cours, l’annulation de la caisse, la pièce effacée, les idées déjà vues', () => {
+    const depart = ici()
+    useMagasin.setState(depart)
+    m().reprendreCopie(copie)
+    expect(copieAnnulable(m())).toBe(true)
+    m().annulerCopie()
+    for (const cle of Object.keys(depart) as Array<keyof typeof depart>) expect(m()[cle], cle).toEqual(depart[cle])
+    expect(m().cotes).toEqual(DONNEES_DEFAUT.cotes)
+    expect(m().avantCopie).toBeNull()
+  })
+  it('ne s’annule plus dès qu’on a changé quelque chose depuis : annuler effacerait ce travail', () => {
+    useMagasin.setState(ici())
+    m().reprendreCopie(copie)
+    m().regler('courbe-grande', 12)
+    expect(copieAnnulable(m())).toBe(false)
+    m().annulerCopie()
+    expect(m().inventaire).toEqual({ 'courbe-grande': 12 })
+    // Compter une locomotive de plus, ou demander un tunnel, est aussi un changement.
+    for (const changer of [() => m().reglerMateriel('locomotive', 9), () => m().definirVoulu({ tunnel: 1 })]) {
+      useMagasin.setState(ici())
+      m().reprendreCopie(copie)
+      changer()
+      expect(copieAnnulable(m())).toBe(false)
+    }
   })
 })

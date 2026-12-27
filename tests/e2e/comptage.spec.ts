@@ -1,5 +1,6 @@
 import { arriver, recharger } from './entree'
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
+import { franchirLaPorte } from './porte'
 import { CODES } from '../../src/vues/codeAdulte'
 import { degage, focusDerriereLaBarre } from './barre'
 
@@ -75,6 +76,7 @@ const ligne = (page: Page, nom: string) => page.locator('.piece', { hasText: nom
 async function saisirCle(page: Page, options: { seSouvenir?: boolean; cle?: string } = {}) {
   await arriver(page)
   await onglet(page, 'Réglages').click()
+  await franchirLaPorte(page)
   const champ = page.getByLabel('Clé Anthropic')
   await expect(champ).toHaveAttribute('type', 'password')
   await champ.pressSequentially(options.cle ?? CLE)
@@ -136,6 +138,8 @@ test('sans clé, le bouton explique où la saisir et y mène', async ({ page }) 
   expect((await bouton.boundingBox())!.height).toBeLessThan(70)
   await bouton.click()
   await expect(page.getByRole('heading', { level: 1, name: 'Réglages' })).toBeVisible()
+  // La porte des grands d'abord ; une fois franchie, on arrive bien sur le champ de la clé.
+  await franchirLaPorte(page)
   await expect(page.getByLabel('Clé Anthropic')).toBeFocused()
 })
 
@@ -229,11 +233,11 @@ test('deux photos comptées, relues, corrigées puis ajoutées à la caisse, et 
   await expect(ligne(page, 'Grande courbe').locator('.confiance')).toHaveText('À vérifier')
   await expect(ligne(page, 'Arbre').locator('.confiance')).toHaveText('Sûr')
   await expect(page.getByText('Photo 2 : Deux pièces se chevauchent.')).toBeVisible()
-  // Les pièces vues d'abord ; les sept autres sont repliées, sans mention de confiance.
+  // Les pièces vues d'abord ; les autres sont repliées, sans mention de confiance.
   await expect(page.locator('.page > .pieces .piece')).toHaveCount(3)
   await expect(nombre(page, 'Tunnel')).toBeHidden()
-  // Le catalogue a vingt sortes de pièces : trois vues, dix-sept non.
-  await page.getByText('Pièces pas vues sur les photos (17)').click()
+  // Le catalogue a vingt-deux sortes de pièces : trois vues, dix-neuf non.
+  await page.getByText('Pièces pas vues sur les photos (19)').click()
   await expect(nombre(page, 'Tunnel')).toHaveValue('0')
   await expect(ligne(page, 'Tunnel').locator('.confiance')).toHaveCount(0)
 
@@ -250,15 +254,15 @@ test('deux photos comptées, relues, corrigées puis ajoutées à la caisse, et 
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
   expect(await sousLesYeux(page, '.annulation')).toBe(true)
   await expect(nombre(page, 'Droite longue')).toHaveValue('7')
-  await expect(nombre(page, 'Grande courbe')).toHaveValue('16')
-  await expect(nombre(page, 'Tunnel')).toHaveValue('1')
+  await expect(nombre(page, 'Grande courbe')).toHaveValue('20')
+  await expect(nombre(page, 'Tunnel')).toHaveValue('2')
   await expect(nombre(page, 'Arbre')).toHaveValue('3')
   // Rien n'attend plus d'être relu.
   await expect(page.getByRole('button', { name: 'Relire le comptage' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await expect(nombre(page, 'Droite longue')).toHaveValue('2')
-  await expect(nombre(page, 'Grande courbe')).toHaveValue('8')
+  await expect(nombre(page, 'Grande courbe')).toHaveValue('12')
   await expect(nombre(page, 'Arbre')).toHaveValue('0')
   expect(erreurs).toEqual([])
 })
@@ -294,8 +298,8 @@ test('« Remplacer la caisse » demande confirmation, remplace tout, et s’annu
   // Un parent qui arrive plus tard, page rechargée, peut encore revenir en arrière.
   await recharger(page)
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
-  await expect(nombre(page, 'Grande courbe')).toHaveValue('16')
-  await expect(nombre(page, 'Droite courte')).toHaveValue('10')
+  await expect(nombre(page, 'Grande courbe')).toHaveValue('10')
+  await expect(nombre(page, 'Droite courte')).toHaveValue('5')
 })
 
 const UN_ARBRE = JSON.stringify({ photos: [{ numero: 1, pieces: [{ id: 'arbre', quantite: 1, confiance: 'sure' }], remarques: [] }] })
@@ -397,7 +401,7 @@ test('une réponse hostile est bornée, triée et affichée comme du texte', asy
   await page.getByText(/Pièces pas vues sur les photos/).click()
   await expect(nombre(page, 'Gare ou maison')).toHaveValue('0')
   // Toutes les pièces du catalogue, et rien d'autre.
-  await expect(page.locator('.pieces .piece')).toHaveCount(20)
+  await expect(page.locator('.pieces .piece')).toHaveCount(22)
   await expect(page.locator('body')).not.toContainText('aiguillage-pirate')
 
   // La remarque est du texte : la balise se lit, elle ne s'exécute pas.
@@ -498,6 +502,7 @@ test('par défaut la clé ne vit qu’en mémoire : ni sur l’appareil, ni dans
 test('« Se souvenir » garde la clé sur l’appareil, en disant le risque ; une valeur abîmée est retirée', async ({ page }) => {
   await arriver(page)
   await onglet(page, 'Réglages').click()
+  await franchirLaPorte(page)
   const caseSouvenir = page.getByLabel('Se souvenir de la clé sur cet appareil')
   await expect(caseSouvenir).not.toBeChecked()
   await expect(page.locator('.cle')).toContainText('les extensions du navigateur, et les autres pages publiées à la même adresse que TchouTchou, peuvent la lire')
@@ -509,6 +514,7 @@ test('« Se souvenir » garde la clé sur l’appareil, en disant le risque ; un
   // À la prochaine ouverture, la clé est là, sans être montrée.
   await recharger(page)
   await onglet(page, 'Réglages').click()
+  await franchirLaPorte(page)
   await expect(page.locator('#cle-etat')).toContainText('Une clé est enregistrée sur cet appareil.')
   await expect(page.getByLabel('Se souvenir de la clé sur cet appareil')).toBeChecked()
   await expect(page.locator('body')).not.toContainText(CLE)
@@ -569,6 +575,7 @@ test('Réglages : le retour de la clé se lit au-dessus du menu, même sur un pe
   await page.setViewportSize({ width: 640, height: 400 })
   await arriver(page)
   await onglet(page, 'Réglages').click()
+  await franchirLaPorte(page)
   const champ = page.getByLabel('Clé Anthropic', { exact: true })
   // Le nom du champ est court ; l'aide et le retour lui sont rattachés.
   expect(await champ.evaluate((e) => (e as HTMLInputElement).labels?.[0]?.textContent)).toBe('Clé Anthropic')
@@ -755,6 +762,7 @@ test('une analyse payée n’est pas perdue en changeant d’onglet, ni en recha
 
   // Le menu pendant la relecture, puis retour : la relecture et ses corrections sont là.
   await onglet(page, 'Réglages').click()
+  await franchirLaPorte(page)
   await page.getByRole('button', { name: 'Reprendre le comptage' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Relire le comptage' })).toBeVisible()
   await expect(nombre(page, 'Arbre')).toHaveValue('12')
@@ -803,6 +811,7 @@ test('clé refusée : après un passage par Réglages, les photos sont vraiment 
   await choisirPhotos(page, 2)
   await envoyer(page)
   await page.getByRole('alert').getByRole('button', { name: 'Ouvrir Réglages' }).click()
+  await franchirLaPorte(page)
   const champ = page.getByLabel('Clé Anthropic')
   await expect(champ).toBeFocused()
   await champ.pressSequentially('sk-ant-bonne-0123456789-abcdefghijklmnop')
@@ -858,6 +867,7 @@ test('le site mis en ligne ne laisse sortir de données que vers le service de c
 test('les réglages disent ce qui quitte l’appareil et ce qu’Anthropic en fait', async ({ page }) => {
   await arriver(page)
   await onglet(page, 'Réglages').click()
+  await franchirLaPorte(page)
   await expect(page.locator('body')).not.toContainText('Rien n’est envoyé ailleurs')
   const donnees = page.locator('.donnees')
   await expect(donnees).toContainText('les photos choisies, la liste des pièces et vos mesures partent chez Anthropic')
@@ -962,6 +972,7 @@ test('deux onglets : la clé effacée dans l’un ne sert plus dans l’autre, e
   const recues = await simuler(autre, () => TROIS_ARBRES())
   await autre.goto('/')
   await onglet(autre, 'Réglages').click()
+  await franchirLaPorte(autre)
   await expect(autre.locator('#cle-etat')).toContainText('Une clé est enregistrée sur cet appareil.')
 
   await page.getByRole('button', { name: 'Effacer la clé' }).click()
@@ -975,6 +986,7 @@ test('deux onglets : la clé effacée dans l’un ne sert plus dans l’autre, e
 
   // Une nouvelle clé, en mémoire seulement, puis « Annuler » : l'ancienne clé ne revient pas sur l'appareil.
   await autre.getByRole('button', { name: 'Saisir ma clé' }).click()
+  await franchirLaPorte(autre)
   await autre.getByLabel('Se souvenir de la clé sur cet appareil').uncheck()
   await autre.getByLabel('Clé Anthropic').pressSequentially('sk-ant-autre-0123456789-abcdefghijklmnop')
   await autre.getByRole('button', { name: 'Enregistrer la clé' }).click()

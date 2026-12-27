@@ -22,6 +22,9 @@ const SORTES: Record<string, [string, string]> = {
   tunnel: ['tunnel', 'tunnels'],
   'aiguillage-gauche': ['aiguillage à gauche', 'aiguillages à gauche'],
   'aiguillage-droit': ['aiguillage à droite', 'aiguillages à droite'],
+  pilier: ['pilier', 'piliers'],
+  'grand-pont': ['grand pont', 'grands ponts'],
+  'plaque-tournante': ['plaque tournante', 'plaques tournantes'],
   'passage-a-niveau': ['passage à niveau', 'passages à niveau'],
   'clochette-brio': ['rail à clochette', 'rails à clochette'],
 }
@@ -66,7 +69,8 @@ function Rayon({ nom, voulus, children }: { nom: string; voulus: number; childre
 }
 
 /** « Je veux… » : la demande en une phrase, et le panneau pour la changer. `demande` est déjà bornée à la caisse. */
-export function JeVeux({ inventaire, cat, demande }: { inventaire: Inventaire; cat: Catalogue; demande: Voulu }) {
+/** `children` : ce qui partage la ligne du bouton, « Inventer un circuit ». */
+export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inventaire; cat: Catalogue; demande: Voulu; children?: ReactNode }) {
   const definirVoulu = useMagasin((s) => s.definirVoulu)
   const [ouvert, setOuvert] = useState(false)
   const sortes = demandables(inventaire, cat)
@@ -91,16 +95,20 @@ export function JeVeux({ inventaire, cat, demande }: { inventaire: Inventaire; c
 
   return (
     <div className="je-veux">
-      {posee && <p className="demande-posee">{typo(`Je veux au moins : ${liste(demande)}.`)}</p>}
+      {/* « Tout autoriser » sur la ligne de ce qu'il défait : dans la rangée du dessous, il poussait « Inventer » et le train plus bas. */}
+      {posee && (
+        <div className="demande-posee">
+          <p>{typo(`Je veux au moins : ${liste(demande)}.`)}</p>
+          <button type="button" className="bouton" onClick={() => toutAutoriser(definirVoulu)}>
+            Tout autoriser
+          </button>
+        </div>
+      )}
       <div className="actions">
         <button id={OUVRIR} type="button" className="bouton" aria-expanded={ouvert} aria-controls="panneau-je-veux" onClick={() => setOuvert(!ouvert)}>
           {ouvert ? 'Fermer « Je veux… »' : 'Je veux…'}
         </button>
-        {posee && (
-          <button type="button" className="bouton" onClick={() => toutAutoriser(definirVoulu)}>
-            Tout autoriser
-          </button>
-        )}
+        {children}
       </div>
       {ouvert && (
         <div id="panneau-je-veux" className="panneau">

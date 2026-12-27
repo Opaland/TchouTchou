@@ -1,9 +1,10 @@
 import { MAX_PIECES_ATELIER, PALETTE } from './atelier'
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
+import { estDefi } from './defis'
 import { assainirVoulu, type Voulu } from './demande'
 import { assainirMateriel, MATERIEL_VIDE, type Materiel } from './materiel'
-import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
+import { COTES_BRIO, COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
 import { couperNom, LETTRES, MAX_PIECES, nomPropre } from './partage'
@@ -50,6 +51,8 @@ export interface Donnees {
   atelier: boolean
   /** « Je veux… » : les pièces que chaque idée doit contenir. Absent des anciennes sauvegardes. */
   voulu: Voulu
+  /** Les cotes ne sont plus celles de départ d'avant le 27/12/2026, jamais mesurées. */
+  cotesRevues: true
   /** Numéro du lot d'idées en cours : gardé, pour qu'une nouvelle visite ne rejoue pas la précédente. */
   graine: number
   /** Signatures des circuits déjà montrés, du plus ancien au plus récent. */
@@ -58,6 +61,15 @@ export interface Donnees {
   recentes: string[]
   /** Le guide de montage laissé en route ; `null` quand aucun circuit n'est en cours de montage. */
   montage: Avancement | null
+  /** Les défis réussis dans l'atelier, du plus ancien au plus récent. */
+  defisReussis: string[]
+  /**
+   * Pendant un défi, le circuit personnel et celui mis de côté attendent ici : un défi ne les touche jamais.
+   * `null` hors d'un défi.
+   */
+  horsDefi: { brouillon: Brouillon | null; brouillonAvant: Brouillon | null } | null
+  /** Les défis commencés et quittés, un essai par défi. */
+  essais: Brouillon[]
 }
 
 export interface Brouillon {
@@ -69,9 +81,14 @@ export interface Brouillon {
   efface?: true
   /** Ouvert depuis un circuit à pièces spéciales, refaites en droites ordinaires : l'atelier le dit. */
   refait?: true
+  /** Le défi qu'on relève avec ce circuit. */
+  defi?: string
 }
 
 export const NOM_MAX = 40
+/** Les nombres des défis changent avec la caisse : on n'en retient pas sans fin. */
+export const DEFIS_MAX = 100
+export const ESSAIS_MAX = 20
 
 export const DONNEES_DEFAUT: Donnees = {
   inventaire: {},
@@ -83,10 +100,14 @@ export const DONNEES_DEFAUT: Donnees = {
   brouillonAvant: null,
   atelier: false,
   voulu: {},
+  cotesRevues: true,
   graine: 1,
   dejaVus: [],
   recentes: [],
   montage: null,
+  defisReussis: [],
+  horsDefi: null,
+  essais: [],
 }
 
 const SIGNATURE = new RegExp(`^[${Object.keys(LETTRES).join('')}]+$`)
@@ -204,17 +225,35 @@ function brouillon(v: unknown): Brouillon | null {
   if (typeof o.origine === 'string' && ORIGINE_VALIDE.test(o.origine)) sain.origine = o.origine
   if (o.efface === true) sain.efface = true
   if (o.refait === true) sain.refait = true
+  if (estDefi(o.defi)) sain.defi = o.defi
   return sain
+}
+
+/**
+ * Jusqu'au 27/12/2026, l'application partait des cotes Brio. Des cotes gardées
+ * qui leur sont égales au millimètre n'ont jamais été mesurées : elles suivent
+ * les nouvelles cotes de départ, celles des rails Lillabo. Une seule fois : des rails Brio mesurés depuis
+ * ont ces cotes-là pour de vrai (`cotesRevues`).
+ */
+const jamaisMesurees = (c: Cotes) => (Object.keys(COTES_BRIO) as Array<keyof Cotes>).every((cle) => c[cle] === COTES_BRIO[cle])
+
+/** Ces données gardées vont changer de cotes à la lecture : ce qui a été calculé avec les anciennes ne vaut plus. */
+export function changeDeCotes(brut: unknown): boolean {
+  const o = objet(brut)
+  return o !== null && cotesValides(o.cotes) && o.cotesRevues !== true && jamaisMesurees(o.cotes)
 }
 
 /** Remet d'aplomb des données lues sur l'appareil : anciennes, incomplètes ou abîmées. */
 export function assainir(brut: unknown, maintenant: number = Date.now()): Donnees {
   const o = objet(brut)
   if (!o) return DONNEES_DEFAUT
+  const migre = changeDeCotes(o)
+  const hors = objet(o.horsDefi)
   return {
     inventaire: inventaire(o.inventaire),
     materiel: assainirMateriel(o.materiel),
-    cotes: cotesValides(o.cotes) ? o.cotes : COTES_DEFAUT,
+    cotes: cotesValides(o.cotes) && !migre ? o.cotes : COTES_DEFAUT,
+    cotesRevues: true,
     favoris: favoris(o.favoris, maintenant),
     piece: assainirPiece(o.piece) ?? ancienneEspace(o.espace),
     brouillon: brouillon(o.brouillon),
@@ -222,8 +261,11 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     atelier: o.atelier === true,
     voulu: assainirVoulu(o.voulu),
     graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
-    dejaVus: signatures(o.dejaVus),
-    recentes: familles(o.recentes),
+    dejaVus: migre ? [] : signatures(o.dejaVus),
+    recentes: migre ? [] : familles(o.recentes),
     montage: assainirAvancement(o.montage),
+    defisReussis: Array.isArray(o.defisReussis) ? [...new Set(o.defisReussis.filter(estDefi))].slice(-DEFIS_MAX) : [],
+    horsDefi: hors ? { brouillon: brouillon(hors.brouillon), brouillonAvant: brouillon(hors.brouillonAvant) } : null,
+    essais: Array.isArray(o.essais) ? o.essais.map(brouillon).filter((b): b is Brouillon => b?.defi !== undefined && b.elements.length > 0).slice(-ESSAIS_MAX) : [],
   }
 }

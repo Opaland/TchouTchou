@@ -1,15 +1,19 @@
+import { useCaisseDesAppuis } from './caisse'
 import { consigneRA, type EtatRA } from '../domaine/ra'
 import { useEffect, useRef, useState } from 'react'
 import { useRetour } from '../etat/retour'
 import type { Catalogue, Circuit } from '../domaine/circuit'
-import type { Allure } from '../domaine/conduite'
+import type { Allure, Cran } from '../domaine/conduite'
 import { locomotive, LOCOMOTIVES, type ModeleLoco } from '../domaine/locomotives'
 import { DessinLoco } from './DessinLoco'
+import { MiniCarte } from './MiniCarte'
+import { Pupitre } from './Pupitre'
 import { useMagasin } from '../etat/magasin'
 import { ecrirePreferences, lirePreferences, type PreferencesTrain } from '../etat/preferences'
 import { Icone, type NomIcone } from './Icone'
 import { tunnelsVoulus } from '../domaine/demande'
-import { creerScene, webglDisponible, type Scene3D, type Vue } from '../trois/scene'
+import { typo } from './typo'
+import { creerScene, webglDisponible, type EtatGare, type Scene3D, type Vue } from '../trois/scene'
 import { creerSon, type SonTrain } from '../trois/son'
 
 interface Props {
@@ -34,15 +38,25 @@ function mouvementsReduits(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+
+/** Après une arrivée en gare, le temps pendant lequel un nouvel appui sur « Gare » est ignoré, en millisecondes. */
+const REPIT = 2000
+
+/** Le cran de la manette qui fait ce que font les trois boutons. */
+const cranDe = (a: Allure): Cran => (a === 'arret' ? -1 : a === 'doucement' ? 1 : 3)
+
 export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   /** Les trains comptés dans « Mes rails » : le train qui roule en est fait. */
   const materiel = useMagasin((s) => s.materiel)
   // Le paysage a toujours son tunnel ; il en a davantage quand « Je veux… » en demande.
   const tunnels = useMagasin((s) => Math.max(1, tunnelsVoulus(s.inventaire, s.voulu)))
+  const caisse = useCaisseDesAppuis(cat)
   const hote = useRef<HTMLDivElement>(null)
   const toile = useRef<HTMLCanvasElement | null>(null)
   const surface = useRef<HTMLDivElement>(null)
   const scene = useRef<Scene3D | null>(null)
+  /** La même scène, pour ce qui se dessine à côté d'elle. */
+  const [scenePrete, setScenePrete] = useState<Scene3D | null>(null)
   const son = useRef<SonTrain | null>(null)
   const enVue = useRef(true)
   const boutonLoco = useRef<HTMLButtonElement>(null)
@@ -50,6 +64,9 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const [possible] = useState(webglDisponible)
   const [allure, setAllure] = useState<Allure>(() => (mouvementsReduits() ? 'arret' : 'doucement'))
   const [prefs, setPrefs] = useState<PreferencesTrain>(lirePreferences)
+  // Le poste de conduite reprend là où en sont les trois boutons, et leur rend la main de même.
+  const [cran, setCran] = useState<Cran>(() => cranDe(mouvementsReduits() ? 'arret' : 'doucement'))
+  const auPupitre = vue === 'locomotive' && prefs.pupitre
   const [choix, setChoix] = useState(false)
   const [panne, setPanne] = useState(false)
   const [casque, setCasque] = useState(false)
@@ -60,6 +77,15 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const [etatRA, setEtatRA] = useState<EtatRA>('cherche')
   const [message, setMessage] = useState('')
   const [touche, setTouche] = useState(false)
+  // Le jeu de la gare : voyageurs à bord, tours bouclés. `null` quand le circuit n'a pas d'arrêt en gare.
+  const [gare, setGare] = useState<EtatGare | null>(null)
+  // « Va à la gare » : le train y roule tout seul et s'y arrête.
+  const [versLaGare, setVersLaGare] = useState(false)
+  // On entend monter les voyageurs : dans la locomotive, le quai est déjà derrière soi.
+  const montes = gare?.montes ?? 0
+  useEffect(() => {
+    if (montes > 0) son.current?.monter(montes)
+  }, [montes])
 
   useEffect(() => {
     let vivant = true
@@ -72,16 +98,47 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     }
   }, [])
 
+  /** Déjà en route, ou à peine arrivé : un petit doigt appuie plusieurs fois, l'appui de trop ne doit rien défaire. */
+  const enRoute = useRef(false)
+  const arriveeA = useRef(-Infinity)
+  const partirPourLaGare = () => {
+    if (enRoute.current || performance.now() - arriveeA.current < REPIT) return
+    enRoute.current = true
+    son.current?.definirArretDemande(false)
+    setVersLaGare(true)
+    setAllure((a) => (a === 'arret' ? 'doucement' : a))
+  }
+
   useEffect(() => {
     if (!possible || !hote.current) return
     // Un canevas neuf par scène : celui d'avant a rendu son contexte WebGL pour de bon.
     const c = document.createElement('canvas')
     c.setAttribute('role', 'img')
-    c.addEventListener('pointerdown', () => setTouche(true))
+    // Toucher la gare y envoie le train ; un doigt qui a glissé a fait tourner la vue, il n'a rien touché.
+    let appui: { id: number; x: number; y: number } | null = null
+    c.addEventListener('pointerdown', (e) => {
+      setTouche(true)
+      appui = e.isPrimary && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null
+    })
+    c.addEventListener('pointermove', (e) => {
+      if (appui?.id === e.pointerId && Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > (e.pointerType === 'touch' ? 16 : 8)) appui = null
+    })
+    c.addEventListener('pointerup', (e) => {
+      const depart = appui
+      appui = null
+      if (!depart || depart.id !== e.pointerId) return
+      const r = c.getBoundingClientRect()
+      const touche = scene.current?.toucher(e.clientX - r.x, e.clientY - r.y)
+      if (touche === 'gare') partirPourLaGare()
+      else if (touche) {
+        scene.current?.reagir(touche)
+        son.current?.paysage(touche)
+      }
+    })
     hote.current.append(c)
     toile.current = c
     try {
-      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels })
+      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels, caisse })
     } catch {
       // Le navigateur annonce WebGL mais refuse de créer la scène.
       c.remove()
@@ -89,7 +146,18 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       queueMicrotask(() => setPanne(true))
       return
     }
+    setScenePrete(scene.current)
     scene.current.ecouterVitesse((ratio) => son.current?.definirVitesse(ratio))
+    scene.current.ecouterGare(setGare)
+    scene.current.ecouterPassage(() => son.current?.tinter())
+    scene.current.ecouterArrivee((etape) => {
+      if (etape === 'freine') return son.current?.definirArretDemande(true)
+      enRoute.current = false
+      arriveeA.current = performance.now()
+      setVersLaGare(false)
+      setAllure('arret')
+      setCran(-1)
+    })
     // Les parcours de test lisent l'état de la scène par là, sans rien coûter à chaque image.
     Object.assign(c, { sonde: () => scene.current?.sonde(), sondeSon: () => son.current?.sonde() ?? null })
     return () => {
@@ -98,7 +166,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       toile.current = null
       c.remove()
     }
-  }, [possible, circuit, cat, largeur, materiel, tunnels])
+  }, [possible, circuit, cat, largeur, materiel, tunnels, caisse])
 
   useEffect(() => {
     scene.current?.definirVue(vue)
@@ -109,11 +177,17 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       toile.current.style.touchAction = vue === 'locomotive' ? 'pan-y' : 'none'
       toile.current.setAttribute('aria-label', vue === 'locomotive' ? 'Le circuit vu depuis la locomotive' : 'Le circuit en trois dimensions')
     }
-  }, [vue, circuit, cat, largeur, materiel, tunnels])
-  useEffect(() => scene.current?.definirAllure(allure), [allure, circuit, cat, largeur, materiel, tunnels])
-  useEffect(() => scene.current?.definirModele(prefs.modele), [prefs.modele, circuit, cat, largeur, materiel, tunnels])
-  useEffect(() => scene.current?.definirNuit(prefs.nuit), [prefs.nuit, circuit, cat, largeur, materiel, tunnels])
-  useEffect(() => scene.current?.definirCasque(casque && vue === 'locomotive'), [casque, vue, circuit, cat, largeur, materiel, tunnels])
+  }, [vue, circuit, cat, largeur, materiel, tunnels, caisse])
+  useEffect(() => scene.current?.definirAllure(allure), [allure, circuit, cat, largeur, materiel, tunnels, caisse])
+  useEffect(() => scene.current?.definirManette(auPupitre ? cran : null), [auPupitre, cran, circuit, cat, largeur, materiel, tunnels, caisse])
+  // Laissé mort sur son élan, un train ne repart pas tout seul quand on revient aux trois boutons.
+  useEffect(() => {
+    if (!auPupitre && cran === 0 && (scene.current?.sonde().vitesse ?? 0) < 1) queueMicrotask(() => setAllure('arret'))
+  }, [auPupitre, cran])
+  useEffect(() => scene.current?.definirDestination(versLaGare), [versLaGare, circuit, cat, largeur, materiel, tunnels, caisse])
+  useEffect(() => scene.current?.definirModele(prefs.modele), [prefs.modele, circuit, cat, largeur, materiel, tunnels, caisse])
+  useEffect(() => scene.current?.definirNuit(prefs.nuit), [prefs.nuit, circuit, cat, largeur, materiel, tunnels, caisse])
+  useEffect(() => scene.current?.definirCasque(casque && vue === 'locomotive'), [casque, vue, circuit, cat, largeur, materiel, tunnels, caisse])
 
   // Le train s'entend dès qu'on le regarde : on est arrivé ici par un appui, le navigateur
   // laisse donc partir le son. Il s'arrête quand on quitte la vue, et se tait quand l'onglet passe derrière.
@@ -197,7 +271,24 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const choisirAllure = (a: Allure) => {
     // Un train qu'on arrête entre en gare : le carillon sonne quand il s'immobilise.
     reveillerSon()?.definirArretDemande(a === 'arret' && allure !== 'arret')
+    // Reprendre le levier, c'est reprendre la conduite.
+    enRoute.current = false
+    setVersLaGare(false)
     setAllure(a)
+    setCran(cranDe(a))
+  }
+
+  const pousserManette = (c: Cran) => {
+    // Freiner, c'est demander l'arrêt : le carillon sonne quand le train s'immobilise.
+    // Filer sur l'élan mène aussi à l'arrêt.
+    const sonne = reveillerSon()
+    if (c > 0) sonne?.definirArretDemande(false)
+    else if (cran > 0 || versLaGare) sonne?.definirArretDemande(true)
+    enRoute.current = false
+    setVersLaGare(false)
+    setCran(c)
+    // Les trois boutons suivent, pour qui revient à eux ou passe en vue d'ensemble.
+    setAllure(c < 0 ? 'arret' : c <= 1 ? 'doucement' : 'vite')
   }
 
   const avertir = () => {
@@ -257,6 +348,16 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     setCasque(actif)
     setPlein(false)
     setChoix(false)
+    // Le casque sur le nez, aucun bouton pour repartir : le train ne va plus s'arrêter tout seul.
+    if (actif) {
+      // Personne ne tiendra la manette : un train qui roulait roule encore.
+      if (auPupitre && (enRoute.current || cran === 0)) {
+        setCran(1)
+        setAllure('doucement')
+      }
+      enRoute.current = false
+      setVersLaGare(false)
+    }
     if (actif) await entrerEnPleinEcran(true)
     else await sortirDuPleinEcran()
   }
@@ -344,6 +445,53 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
                 <Icone nom="casque" />
               </button>
             )}
+            {(gare || vue === 'locomotive') && (
+              <div className="ligne-voyage">
+                {gare && (
+                  <>
+                <p className={gare.montes > 0 ? 'voyage monte' : 'voyage'}>
+                  {gare.montes > 0 ? (
+                    <span>
+                      <Icone nom="voyageur" />
+                      <strong>{typo(`${gare.montes} ${gare.montes > 1 ? 'voyageurs montent' : 'voyageur monte'} !`)}</strong>
+                    </span>
+                  ) : (
+                    <>
+                      <span>
+                        <Icone nom="voyageur" />
+                        {gare.voyageurs}{' '}
+                        <span className="mot">{gare.voyageurs > 1 ? 'voyageurs' : 'voyageur'}</span>
+                      </span>
+                      <span>
+                        <Icone nom="tour" />
+                        {gare.tours}{' '}
+                        <span className="mot">{gare.tours > 1 ? 'tours' : 'tour'}</span>
+                      </span>
+                    </>
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="va-gare"
+                  aria-label="Aller à la gare"
+                  data-en-route={versLaGare || undefined}
+                  onClick={() => {
+                    reveillerSon()
+                    partirPourLaGare()
+                  }}
+                >
+                  <Icone nom="gare" />
+                  <span>Gare</span>
+                </button>
+                {/* Le lecteur d'écran entend monter les voyageurs, pas le compte des tours qui change sans cesse. */}
+                <span className="cache" role="status">
+                  {versLaGare ? 'Le train va à la gare.' : gare.montes > 0 ? typo(`${gare.montes} ${gare.montes > 1 ? 'voyageurs montent' : 'voyageur monte'} !`) : ''}
+                </span>
+                  </>
+                )}
+                {vue === 'locomotive' && <MiniCarte circuit={circuit} cat={cat} scene={scenePrete} couleur={loco.caisse} />}
+              </div>
+            )}
           </div>
           <div className="commandes">
             {vue === 'ensemble' && !message && !touche && !choix && (
@@ -361,6 +509,9 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
                 ))}
               </div>
             )}
+            {auPupitre ? (
+              <Pupitre scene={scenePrete} vitesseMax={loco.vitesseMax} cran={cran} seul={versLaGare} changer={pousserManette} />
+            ) : (
             <div className="levier" role="group" aria-label="Vitesse du train">
               {ALLURES.map((a) => (
                 <button key={a.id} type="button" aria-pressed={allure === a.id} aria-label={a.nom} data-allure={a.id} onClick={() => choisirAllure(a.id)}>
@@ -369,10 +520,19 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
                 </button>
               ))}
             </div>
+            )}
+            <div className="pile">
+            {vue === 'locomotive' && (
+              <button type="button" className="vers-pupitre" aria-pressed={auPupitre} aria-label="Pupitre : poste de conduite" title={auPupitre ? 'Revenir aux trois boutons' : 'Conduire avec le compteur et la manette'} onClick={() => garder({ pupitre: !prefs.pupitre })}>
+                <Icone nom="compteur" />
+                <span>Pupitre</span>
+              </button>
+            )}
             <button type="button" className="avertisseur" aria-label={`${loco.avertisseur} du train`} onClick={avertir}>
               <Icone nom="avertisseur" />
               <span>{loco.avertisseur}</span>
             </button>
+            </div>
             {vue === 'ensemble' && (arAndroid || iphone) && (
               <button type="button" className="bouton" onClick={poserDansLaPiece}>
                 Voir dans ma pièce
