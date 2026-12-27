@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes, type Mesures } from '../domaine/calibrage'
 import { COTES_DEFAUT } from '../domaine/pieces'
 import { ADRESSE_CC0, SONS } from '../domaine/sons'
-import { cleValide, cleVisee, useCle } from '../etat/cle'
+import { cleAttendue, cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
@@ -187,11 +187,15 @@ function CleAnthropic() {
  */
 export function Reglages() {
   const [entre, setEntre] = useState(false)
+  // Venu de « Saisir ma clé » : un adulte arrive exprès, le champ de la porte l'attend.
+  const [attendu] = useState(cleAttendue)
+  // Reparti sans entrer : la demande d'aller à la clé ne vaut plus pour la visite suivante.
+  useEffect(() => () => void cleVisee(), [])
   if (entre) return <ReglagesOuverts />
   return (
     <section className="page">
       <h1>Réglages</h1>
-      <PorteAdulte entrer={() => setEntre(true)} />
+      <PorteAdulte entrer={() => setEntre(true)} attendu={attendu} />
     </section>
   )
 }
@@ -201,6 +205,8 @@ function ReglagesOuverts() {
   // La porte vient de s'ouvrir : le clavier et le lecteur d'écran repartent du titre, pas du début de la page.
   const titre = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
+    // Et la page repart du haut : la porte a pu être défilée (texte agrandi, clavier ouvert).
+    window.scrollTo(0, 0)
     titre.current?.focus({ preventScroll: true })
   }, [])
   const [saisie, setSaisie] = useState(() => texteDepuisCotes(cotes))

@@ -462,16 +462,23 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .question .refus, .porte .refus { font-weight: 700; color: #a3271e; }
 /* La porte des grands, devant Réglages. */
 .porte { display: grid; gap: 0.8rem; justify-items: start; max-width: 30rem; padding: 1rem; border: 2px solid var(--trait, #c9d6cf); border-radius: 1rem; background: var(--blanc); }
-.porte .pour-enfant { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 1.35rem; font-weight: 800; }
-.porte .pour-enfant svg { width: 2.4rem; height: 2.4rem; flex: none; }
+.porte .pour-enfant { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; width: 100%; min-width: 0; }
+.porte > * { min-width: 0; max-width: 100%; }
+.porte .refus { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 0.8rem); }
+.porte .grand-et-petit { width: 4.5rem; height: 4.5rem; flex: none; }
+.porte .phrase { flex: 1 1 5rem; min-width: 0; margin: 0; font-size: 1.75rem; line-height: 1.1; font-weight: 800; overflow-wrap: break-word; }
 .porte .note, .porte .refus { margin: 0; }
-.porte .ecouter { min-width: 2.75rem; min-height: 2.75rem; padding: 0.3rem; margin-left: auto; }
-.porte .pour-enfant { width: 100%; }
+/* Le haut-parleur : la cible de l'enfant, la plus voyante de la porte. */
+.porte .ecouter { flex: none; margin-left: auto; width: 4rem; height: 4rem; display: grid; place-items: center; border: 3px solid #1f2a25; border-radius: 50%; background: #f4c542; color: #1f2a25; cursor: pointer; }
+.porte .ecouter svg { width: 2.2rem; height: 2.2rem; }
+.porte .ecouter:active, .porte .ecouter[data-parle='oui'] { background: #1f5d4a; color: #fff; transform: scale(1.08); }
+@media (prefers-reduced-motion: reduce) { .porte .ecouter:active, .porte .ecouter[data-parle='oui'] { transform: none; } }
 .porte .code { width: 100%; }
 .porte .saisie { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .porte .code input { min-height: 3rem; width: 7rem; }
 .porte .saisie .bouton { min-height: 3rem; }
-@media (max-height: 36rem), (max-width: 22rem) { .porte { gap: 0.5rem; padding: 0.7rem; } .porte .pour-enfant { font-size: 1.15rem; } .porte .pour-enfant svg { width: 1.8rem; height: 1.8rem; } }
+@media (max-height: 36rem), (max-width: 22rem) { .porte { gap: 0.5rem; padding: 0.7rem; } .porte .phrase { font-size: 1.65rem; } .porte .grand-et-petit { width: 3.6rem; height: 3.6rem; } .porte .pour-enfant { gap: 0.4rem; } }
+@media (max-width: 22rem) { .porte .phrase { font-size: 1.35rem; } .porte .grand-et-petit { width: 3rem; height: 3rem; } .porte .ecouter { width: 3.75rem; height: 3.75rem; } }
 @media (max-height: 26rem) { .porte .note { display: none; } .page:has(.porte) h1 { margin-bottom: 0.3rem; } }
 /* Écrans étroits : un dessin et des écarts plus serrés. Les boutons + et − restent à 2.75 rem, soit au moins 44 px sous le doigt. */
 @media (max-width: 25.5rem) {
