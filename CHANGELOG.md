@@ -850,6 +850,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   passent d'abord : il propose alors de quoi tenir le pont.
 - Les défis (`src/domaine/defis.ts`) : pour chaque règle, le moteur cherche un
   circuit qui la respecte avec la caisse ; sans solution, le défi n'est pas proposé.
+- Le moteur sait dénombrer tous les circuits à plat d'un petit coffret
+  (`src/domaine/collection.ts`), sans en oublier : un essai de toutes les suites
+  possibles, sans raccourci, trouve les mêmes. La planche suit le type de rails,
+  Ikea ou Brio, pas la mesure au millimètre.
+- « Je veux… » peut écarter pour de bon des circuits : ceux qu'on ne veut plus
+  voir, et ceux qu'on a déjà montés.
 - **Une copie de secours se lit avec prudence.** Le fichier de copie porte la
   caisse, les véhicules, les mesures, les circuits gardés, la pièce et le
   circuit de l'atelier. Un fichier vide, trop gros, abîmé, venu d'ailleurs ou d'une
