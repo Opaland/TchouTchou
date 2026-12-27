@@ -968,6 +968,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   des photos) : petite droite 10 cm au lieu de 11, très petite droite et
   mini-droites 5 cm, clochette 5 cm, passage à niveau 10 cm, grand pont 24 cm.
   Un circuit déjà gardé qui emploie ces pièces peut ne plus se refermer.
+- **Les idées gardées avant la mise à jour** sont recalculées si l'une d'elles
+  ne se referme plus.
+- **« Je veux… » ne propose une petite pièce que si la caisse a de quoi
+  compléter sa longueur** (un passage à niveau veut une très petite droite, par
+  exemple). « Modifier ce circuit » ne supprime plus le passage à niveau : il
+  devient une droite courte.
+- **Dans le guide de montage, la flèche ne cache plus les pièces courtes.**
 - **Les petites droites restent dans les idées** : l'application accepte 5 mm
   de jeu entre une droite et les pièces qui la remplacent, au lieu de 2,5.
 - Autour d'un passage à niveau, le pays laisse la route libre : ni arbre ni

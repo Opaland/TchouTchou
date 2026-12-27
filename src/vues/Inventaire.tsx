@@ -41,6 +41,21 @@ export function Inventaire() {
   const demande = useRef<HTMLDivElement>(null)
   const boutonOubli = useRef<HTMLButtonElement>(null)
   const oubliVu = useRef(false)
+  const demandeLien = useRef<HTMLDivElement>(null)
+  const titre = useRef<HTMLHeadingElement>(null)
+  const rendreFocus = useRef<'titre' | 'bandeau' | null>(null)
+
+  // La question du lien prend le focus : elle est annoncée, et le clavier est dessus.
+  useEffect(() => {
+    if (caisseProposee) demandeLien.current?.focus()
+  }, [caisseProposee])
+
+  // La réponse fait disparaître le bouton touché : le focus va à ce qui la suit.
+  useEffect(() => {
+    if (rendreFocus.current === 'titre') titre.current?.focus()
+    else if (rendreFocus.current === 'bandeau') bandeau.current?.focus()
+    rendreFocus.current = null
+  }, [caisseProposee, avant])
 
   // La caisse a changé autrement depuis le versement : il ne s'annule plus, le comptage versé n'a plus à être gardé.
   useEffect(() => {
@@ -74,7 +89,9 @@ export function Inventaire() {
 
   return (
     <section className="page">
-      <h1>Mes rails</h1>
+      <h1 tabIndex={-1} ref={titre}>
+        Mes rails
+      </h1>
       <p className="chapo">
         {tout === 0 && vehicules === 0
           ? 'Pour recevoir des idées de circuits, dites ce qu’il y a dans la caisse. Le plus rapide : toucher vos coffrets.'
@@ -90,6 +107,7 @@ export function Inventaire() {
             type="button"
             className="bouton"
             onClick={() => {
+              rendreFocus.current = 'titre'
               annuler()
               if (rendable) comptage.rendre()
             }}
@@ -100,14 +118,24 @@ export function Inventaire() {
       )}
 
       {caisseProposee && (
-        <div className="avis alerte question" role="group" aria-labelledby="titre-lien-caisse">
-          <h2 id="titre-lien-caisse">Remplacer la caisse par celle du lien ?</h2>
-          <p>{typo(`Ce lien contient ${contenuDe(caisseProposee)}. La caisse d’aujourd’hui sera remplacée, et cela pourra s’annuler.`)}</p>
+        <div className="avis alerte question" role="group" aria-labelledby="titre-lien-caisse" tabIndex={-1} ref={demandeLien}>
+          <h2 id="titre-lien-caisse">{typo('Remplacer la caisse par celle du lien ?')}</h2>
+          <p>{typo(`Ce lien contient ${contenuDe(caisseProposee)}. La caisse d’aujourd’hui sera remplacée, et cela pourra s’annuler.${Object.keys(materiel).some((g) => materiel[g as keyof typeof materiel] > 0 && !(g in caisseProposee.materiel)) ? ' Les véhicules que le lien ne cite pas restent.' : ''}`)}</p>
           <div className="actions">
-            <button type="button" className="bouton" onClick={() => repondreCaisse(true)}>
+            <button type="button" className="bouton"
+            onClick={() => {
+              rendreFocus.current = 'bandeau'
+              repondreCaisse(true)
+            }}
+          >
               Oui, remplacer
             </button>
-            <button type="button" className="bouton" onClick={() => repondreCaisse(false)}>
+            <button type="button" className="bouton"
+            onClick={() => {
+              rendreFocus.current = 'titre'
+              repondreCaisse(false)
+            }}
+          >
               Non, garder la mienne
             </button>
           </div>
@@ -219,7 +247,7 @@ export function Inventaire() {
         {typo('Les longueurs marquées « environ » ont été mesurées sur une photo, pas à la règle : elles peuvent être fausses d’un centimètre ou deux. Si un circuit ferme mal, mesurez la pièce à la règle : elle est peut-être un peu plus longue ou plus courte que prévu.')}
       </p>
       <p className="note">
-        {typo('Les aiguillages à gauche et à droite sont pris tout droit pour l’instant : leur branche ne sert pas encore. Les deux Y, la plaque tournante et le grand pont se comptent, mais les circuits proposés ne s’en servent pas encore.')}
+        {typo('Les aiguillages à gauche et à droite sont pris tout droit pour l’instant : leur branche ne sert pas encore. La très grande droite, les deux Y, la plaque tournante et le grand pont se comptent, mais les circuits proposés ne s’en servent pas encore.')}
       </p>
 
       <h2 id="titre-trains">Mes trains</h2>

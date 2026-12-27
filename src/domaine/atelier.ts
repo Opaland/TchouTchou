@@ -55,7 +55,7 @@ const DE_LA_PALETTE = new Set(PALETTE.map((g) => g.element.piece))
 /**
  * Une suite de droites que la palette ne connaît pas toutes (très petite droite,
  * passage à niveau…), refaite à longueur égale en droites longues et courtes.
- * Vide si la longueur ne tombe pas juste.
+ * Si la longueur ne tombe pas juste, au plus près, à partir des deux tiers d'une courte.
  */
 function enDroitesDeLaPalette(suite: Element[], cat: Catalogue): Element[] {
   const l = cat.get('droite-longue')?.longueur ?? 0
@@ -70,7 +70,8 @@ function enDroitesDeLaPalette(suite: Element[], cat: Catalogue): Element[] {
     if (ecart <= JEU_LONGUEUR * (nl + nc) && (!choix || ecart < choix.ecart)) choix = { nl, nc, ecart }
   }
   if (choix) return [...Array<Element>(choix.nl).fill({ piece: 'droite-longue' }), ...Array<Element>(choix.nc).fill({ piece: 'droite-courte' })].map((e) => ({ ...e }))
-  return []
+  // La longueur ne tombe pas juste : une droite courte dès les deux tiers d'une (le passage à niveau seul), pour ne pas laisser un trou béant.
+  return Array.from({ length: Math.floor(total / c + 1 / 3) }, () => ({ piece: 'droite-courte' }))
 }
 
 /**

@@ -14,12 +14,13 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   relief. Caisse vide, les idées sont faites pour un coffret Lillabo de 45
   pièces, et l'écran le dit.
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce,
-  y compris les pièces d'autres jeux en bois : droites de 10,8, 7,2 et 5,4 cm,
+  y compris les pièces d'autres jeux en bois : droites de 24, 10 et 5 cm,
   aiguillages (à gauche, à droite, et les deux Y), passage à niveau, rail à
   clochette, ponts à arcs, plaque tournante. Les idées de circuits emploient celles qui se traversent tout
-  droit (un passage à niveau à la place d'une droite courte, par exemple) et
-  le plan comme la vue en relief les dessinent.
-- **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce.
+  droit (un passage à niveau et une très petite droite à la place d'une droite
+  courte, par exemple) et le plan comme la vue en relief les dessinent. Une
+  caisse comptée ailleurs s'y verse par un lien (`#caisse=…`), après
+  confirmation.
 - **Mes trains**, dans « Mes rails » : le nombre de locomotives, de wagons de
   marchandises et de voitures de voyageurs ; en relief, la caisse dit combien
   de véhicules suivent et le train choisi à quoi ils ressemblent (sept au
@@ -91,9 +92,11 @@ Les trois véhicules ajoutés par les coffrets de 20 et de 45 pièces viennent d
 descriptions de tiers : à vérifier sur la boîte.
 
 Les longueurs des pièces ajoutées avec le lot « Les pièces de la maison »
-(`MESURES_A_CONFIRMER` dans `src/domaine/pieces.ts`) viennent d'une photo, à
-± 10 % : aucune n'a été mesurée à la règle, et l'écran les dit « environ ».
-Les deux aiguillages en Y, la plaque tournante et le grand pont se comptent
+(`MESURES_A_CONFIRMER` dans `src/domaine/pieces.ts`) viennent de photos ; les
+droites courtes, la clochette, le passage à niveau et les grandes pièces ont
+été relus sur un mètre posé à côté, à quelques millimètres près. L'écran les
+dit « environ ».
+La très grande droite, les deux aiguillages en Y, la plaque tournante et le grand pont se comptent
 sans entrer dans les idées (la forme des Y est déduite d'une photo) ;
 la deuxième sortie des aiguillages n'est pas calculée ; tenons et trous ne
 sont pas modélisés (les deux mini-droites vont seulement par paire).

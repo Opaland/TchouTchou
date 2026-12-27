@@ -69,10 +69,14 @@ function recettes(liste: Bloc[], cible: number, propre: string): string[][] {
     .filter((r) => !(r.length === 1 && r[0] === propre))
 }
 
-/** Les droites qui servent avec ces cotes : les deux ordinaires, et celles qui entrent dans une façon de les remplacer. */
-export function employables(cat: Catalogue): Set<string> {
+/**
+ * Les droites qui servent avec ces cotes : les deux ordinaires, et celles qui entrent dans une façon de les remplacer.
+ * Avec une caisse, seulement les façons qu'elle peut monter : un passage à niveau sans de quoi le compléter ne sert pas.
+ */
+export function employables(cat: Catalogue, inv?: Inventaire): Set<string> {
   const liste = blocs(cat)
-  return new Set([LONGUE, COURTE, ...[LONGUE, COURTE].flatMap((id) => recettes(liste, cat.get(id)?.longueur ?? 0, id).flat())])
+  const montable = (r: string[]) => !inv || [...compte(r)].every(([id, n]) => (inv[id] ?? 0) >= n)
+  return new Set([LONGUE, COURTE, ...[LONGUE, COURTE].flatMap((id) => recettes(liste, cat.get(id)?.longueur ?? 0, id).filter(montable).flat())])
 }
 
 function compte(ids: string[]): Map<string, number> {

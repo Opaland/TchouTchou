@@ -32,7 +32,7 @@ export function maximum(inv: Inventaire, id: string): number {
  * Pas une droite qu’aucun circuit n’emploie avec ces cotes : la demander ne donnerait jamais rien.
  */
 export function demandables(inv: Inventaire, cat: Catalogue): string[] {
-  const droites = employables(cat)
+  const droites = employables(cat, inv)
   return RANGEMENT.flatMap((r) => r.pieces).filter((id) => (cat.get(id)?.voie || id === 'tunnel') && maximum(inv, id) > 0 && (cat.get(id)?.genre !== 'droite' || droites.has(id)))
 }
 

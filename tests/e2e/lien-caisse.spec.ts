@@ -37,3 +37,29 @@ test('« Non » garde la caisse, et la question ne revient pas', async ({ page }
   await expect(page.locator('h1').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Oui, remplacer' })).toHaveCount(0)
 })
+
+test('un lien ouvert dans l’application déjà chargée pose aussi la question', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('h1').first()).toBeVisible()
+  await page.evaluate((h) => (window.location.hash = h), LIEN.slice(2))
+  await expect(page.getByRole('group', { name: 'Remplacer la caisse par celle du lien ?' })).toBeVisible()
+})
+
+test('la question prend le focus, la réponse ne le perd pas, et les véhicules gardés sont dits', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { materiel: { locomotive: 0, wagon: 4, voiture: 0 } }, version: 0 })))
+  await page.goto('about:blank')
+  await page.goto(LIEN)
+  const demande = page.getByRole('group', { name: 'Remplacer la caisse par celle du lien ?' })
+  await expect(demande).toBeFocused()
+  await expect(demande).toContainText('Les véhicules que le lien ne cite pas restent.')
+  await demande.getByRole('button', { name: 'Oui, remplacer' }).click()
+  await expect(page.locator('.annulation')).toBeFocused()
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(page.locator('h1')).toBeFocused()
+
+  await page.goto('about:blank')
+  await page.goto(LIEN)
+  await page.getByRole('button', { name: 'Non, garder la mienne' }).click()
+  await expect(page.locator('h1')).toBeFocused()
+})

@@ -1,3 +1,4 @@
+import { defautsDeMontage } from '../domaine/validation'
 import { depuisLienCaisse, type CaisseProposee } from '../domaine/lien-caisse'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
@@ -386,7 +387,11 @@ export const useMagasin = create<Etat>()(
         // La pièce effacée n'est proposée que s'il n'y a pas de pièce, et relue comme elle : bornée, meubles entre les murs.
         const pieceAvant = sain.piece ? null : assainirPiece(brut?.pieceAvant)
         const avant = inventaireSain(brut?.avant)
-        return { ...actuel, ...sain, propositions: changeDeCotes(lu) ? null : relire(brut?.lot), avant, materielAvant: avant ? materielSain(brut?.materielAvant) : null, pieceAvant, atelier, onglet: atelier ? 'favoris' : actuel.onglet }
+        // Un lot gardé avant un changement de longueurs peut ne plus se refermer : il sera recalculé.
+        const lot = changeDeCotes(lu) ? null : relire(brut?.lot)
+        const cat = indexer(catalogue(sain.cotes ?? actuel.cotes))
+        const propositions = lot?.every((p) => defautsDeMontage(p.circuit, cat, (sain.cotes ?? actuel.cotes).largeur).length === 0) ? lot : null
+        return { ...actuel, ...sain, propositions, avant, materielAvant: avant ? materielSain(brut?.materielAvant) : null, pieceAvant, atelier, onglet: atelier ? 'favoris' : actuel.onglet }
       },
     },
   ),
@@ -400,5 +405,7 @@ if (typeof window !== 'undefined') {
     const circuit = depuisFragment(window.location.hash)
     // Il passe devant l'atelier ; le brouillon, lui, reste gardé.
     if (circuit) useMagasin.setState({ ouvert: circuit, vueOuverture: 'plan', atelier: false })
+    const caisseProposee = depuisLienCaisse(window.location.hash)
+    if (caisseProposee) useMagasin.setState({ caisseProposee, onglet: 'rails', ouvert: null, atelier: false })
   })
 }

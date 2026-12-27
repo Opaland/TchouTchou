@@ -1,5 +1,5 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
-import { avancerPartiel, emprise, ORIGINE, tracer, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
+import { avancerPartiel, emprise, ORIGINE, tracer, longueurElement, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
 import { ouPoserLesTunnels } from '../domaine/decor'
 import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
 import { NIVEAUX, niveaux } from '../domaine/relief'
@@ -187,6 +187,9 @@ function largeurDessinee(circuit: Circuit, cat: Catalogue, largeurVoie: number, 
   return Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70)
 }
 
+/** En deçà, en millimètres, la flèche du sens de marche recouvrirait la pièce à poser. */
+const PIECE_COURTE = 100
+
 function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
   const sienne = useCaisseDesAppuis(cat)
   const caisse = autreCaisse ?? sienne
@@ -326,7 +329,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
           stroke="#fff"
           strokeWidth={6}
           strokeLinejoin="round"
-          transform={`translate(${bout.x} ${-bout.y}) rotate(${-bout.cap}) scale(${grossi.toFixed(2)})`}
+          transform={`translate(${bout.x} ${-bout.y}) rotate(${-bout.cap}) scale(${grossi.toFixed(2)}) translate(${courante && longueurElement(courante, cat) < PIECE_COURTE ? 33 : 0} 0)`}
           data-fleche
         />
       )}
