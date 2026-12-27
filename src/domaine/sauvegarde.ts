@@ -1,6 +1,7 @@
 import { MAX_PIECES_ATELIER, PALETTE } from './atelier'
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
+import { estDefi } from './defis'
 import { assainirVoulu, type Voulu } from './demande'
 import { assainirMateriel, MATERIEL_VIDE, type Materiel } from './materiel'
 import { COTES_BRIO, COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
@@ -50,9 +51,9 @@ export interface Donnees {
   atelier: boolean
   /** « Je veux… » : les pièces que chaque idée doit contenir. Absent des anciennes sauvegardes. */
   voulu: Voulu
-  /** Numéro du lot d'idées en cours : gardé, pour qu'une nouvelle visite ne rejoue pas la précédente. */
   /** Les cotes ne sont plus celles de départ d'avant le 27/12/2026, jamais mesurées. */
   cotesRevues: true
+  /** Numéro du lot d'idées en cours : gardé, pour qu'une nouvelle visite ne rejoue pas la précédente. */
   graine: number
   /** Signatures des circuits déjà montrés, du plus ancien au plus récent. */
   dejaVus: string[]
@@ -60,6 +61,15 @@ export interface Donnees {
   recentes: string[]
   /** Le guide de montage laissé en route ; `null` quand aucun circuit n'est en cours de montage. */
   montage: Avancement | null
+  /** Les défis réussis dans l'atelier, du plus ancien au plus récent. */
+  defisReussis: string[]
+  /**
+   * Pendant un défi, le circuit personnel et celui mis de côté attendent ici : un défi ne les touche jamais.
+   * `null` hors d'un défi.
+   */
+  horsDefi: { brouillon: Brouillon | null; brouillonAvant: Brouillon | null } | null
+  /** Les défis commencés et quittés, un essai par défi. */
+  essais: Brouillon[]
 }
 
 export interface Brouillon {
@@ -71,9 +81,14 @@ export interface Brouillon {
   efface?: true
   /** Ouvert depuis un circuit à pièces spéciales, refaites en droites ordinaires : l'atelier le dit. */
   refait?: true
+  /** Le défi qu'on relève avec ce circuit. */
+  defi?: string
 }
 
 export const NOM_MAX = 40
+/** Les nombres des défis changent avec la caisse : on n'en retient pas sans fin. */
+export const DEFIS_MAX = 100
+export const ESSAIS_MAX = 20
 
 export const DONNEES_DEFAUT: Donnees = {
   inventaire: {},
@@ -90,6 +105,9 @@ export const DONNEES_DEFAUT: Donnees = {
   dejaVus: [],
   recentes: [],
   montage: null,
+  defisReussis: [],
+  horsDefi: null,
+  essais: [],
 }
 
 const SIGNATURE = new RegExp(`^[${Object.keys(LETTRES).join('')}]+$`)
@@ -207,6 +225,7 @@ function brouillon(v: unknown): Brouillon | null {
   if (typeof o.origine === 'string' && ORIGINE_VALIDE.test(o.origine)) sain.origine = o.origine
   if (o.efface === true) sain.efface = true
   if (o.refait === true) sain.refait = true
+  if (estDefi(o.defi)) sain.defi = o.defi
   return sain
 }
 
@@ -229,6 +248,7 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
   const o = objet(brut)
   if (!o) return DONNEES_DEFAUT
   const migre = changeDeCotes(o)
+  const hors = objet(o.horsDefi)
   return {
     inventaire: inventaire(o.inventaire),
     materiel: assainirMateriel(o.materiel),
@@ -244,5 +264,8 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     dejaVus: migre ? [] : signatures(o.dejaVus),
     recentes: migre ? [] : familles(o.recentes),
     montage: assainirAvancement(o.montage),
+    defisReussis: Array.isArray(o.defisReussis) ? [...new Set(o.defisReussis.filter(estDefi))].slice(-DEFIS_MAX) : [],
+    horsDefi: hors ? { brouillon: brouillon(hors.brouillon), brouillonAvant: brouillon(hors.brouillonAvant) } : null,
+    essais: Array.isArray(o.essais) ? o.essais.map(brouillon).filter((b): b is Brouillon => b?.defi !== undefined && b.elements.length > 0).slice(-ESSAIS_MAX) : [],
   }
 }
