@@ -1,6 +1,6 @@
 import { avancer, avancerPartiel, compter, longueurElement, ORIGINE, piliersRequis, tracer, type Catalogue, type Circuit, type Element, type Pose } from './circuit'
 import type { Inventaire } from './pieces'
-import { pilierGene, TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
+import { appuisRequis, PILIER_TUNNEL, pilierGene, TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
 
 /**
  * L'atelier : construire un circuit pièce par pièce. Ce module dit quels gestes
@@ -44,7 +44,7 @@ const circuit = (elements: Element[]): Circuit => ({ id: 'atelier', nom: 'atelie
 export function caisseAtelier(inventaire: Inventaire, cat: Catalogue): { inventaire: Inventaire; illimitee: boolean } {
   const connue = Object.entries(inventaire).some(([id, q]) => q > 0 && cat.get(id)?.voie)
   if (connue) return { inventaire, illimitee: false }
-  const libre: Inventaire = { pilier: ILLIMITE }
+  const libre: Inventaire = { pilier: ILLIMITE, [PILIER_TUNNEL]: ILLIMITE }
   for (const g of PALETTE) libre[g.element.piece] = ILLIMITE
   return { inventaire: libre, illimitee: true }
 }
@@ -86,13 +86,16 @@ export interface Possibilite {
   raison: string | null
 }
 
+/** Ce qui peut porter un pont : les piliers, et le tunnel des coffrets Ikea. */
+const appuis = (inv: Inventaire) => (inv['pilier'] ?? 0) + (inv[PILIER_TUNNEL] ?? 0)
+
 /** Pour chaque geste de la palette : combien il en reste, et s'il est permis ici. */
 export function possibilites(elements: Element[], inventaire: Inventaire, cat: Catalogue, illimitee = false): Possibilite[] {
   const c = circuit(elements)
   const pris = compter(c)
   const { fin } = tracer(c, cat)
   const enHaut = fin.z > 1
-  const piliers = Math.max(0, (inventaire['pilier'] ?? 0) - piliersRequis(c, cat))
+  const piliers = Math.max(0, appuis(inventaire) - piliersRequis(c, cat))
   const plein = elements.length >= MAX_PIECES_ATELIER
   return PALETTE.map((geste) => {
     const e = geste.element
@@ -296,8 +299,7 @@ export function completer(elements: Element[], inventaire: Inventaire, cat: Cata
 /** Un circuit reçu peut dépasser la caisse : on ne lui reproche pas ses pièces, on ne puise que dans le reste. */
 function caisseElargie(elements: Element[], inventaire: Inventaire, cat: Catalogue): Inventaire {
   const debut = circuit(elements)
-  const besoin = compter(debut)
-  besoin['pilier'] = piliersRequis(debut, cat)
+  const besoin = { ...compter(debut), ...appuisRequis(debut, cat, inventaire) }
   const caisse: Inventaire = { ...inventaire }
   for (const [id, q] of Object.entries(besoin)) caisse[id] = Math.max(caisse[id] ?? 0, q)
   return caisse
@@ -319,7 +321,7 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
   const caisse = caisseElargie(elements, inventaire, cat)
   const ids = [...new Set(PALETTE.map((g) => g.element.piece))]
   const reste = ids.map((id) => (caisse[id] ?? 0) - (besoin[id] ?? 0))
-  const piliersLibres = (caisse['pilier'] ?? 0) - (besoin['pilier'] ?? 0)
+  const piliersLibres = appuis(caisse) - (besoin['pilier'] ?? 0)
   const gestes = PALETTE.map((g) => {
     const p = cat.get(g.element.piece)
     return {
