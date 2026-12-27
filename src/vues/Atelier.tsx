@@ -57,6 +57,8 @@ function phrase(etat: Bilan): [string, string?] {
       return ['Deux voies se touchent ici.', 'Retirez la dernière pièce.']
     case 'pilier':
       return ['Un pilier gêne la voie du dessous.', 'Retirez des pièces.']
+    case 'tunnel':
+      return ['Il faut un tunnel ici, sous le pont.', 'Retirez des pièces.']
     case 'impossible':
       return ['Une pièce est à la mauvaise hauteur.', 'Retirez-la.']
     case 'ouvert':
@@ -85,7 +87,7 @@ export function Atelier() {
   const elements = useMemo(() => brouillon?.elements ?? [], [brouillon])
   const caisse = useMemo(() => caisseAtelier(inventaire, cat), [inventaire, cat])
   const choix = useMemo(() => possibilites(elements, caisse.inventaire, cat, caisse.illimitee), [elements, caisse, cat])
-  const etat = useMemo(() => bilan(elements, cat, cotes.largeur), [elements, cat, cotes.largeur])
+  const etat = useMemo(() => bilan(elements, cat, cotes.largeur, undefined, inventaire['tunnel'] ?? 0), [elements, cat, cotes.largeur, inventaire])
   // Ce que « Finir tout seul » ou un bouton éteint a répondu ; s'efface au geste suivant.
   const [reponse, setReponse] = useState<{ texte: string; echec: boolean } | null>(null)
   // Le nombre de pièces que « Finir tout seul » vient d'ajouter : elles se retirent d'un seul geste.
@@ -208,7 +210,7 @@ export function Atelier() {
       </div>
 
       <p
-        className={`avis etat ${ferme ? 'bravo' : etat.etat === 'chevauche' || etat.etat === 'pilier' || etat.etat === 'impossible' || reponse?.echec ? 'alerte' : ''}`}
+        className={`avis etat ${ferme ? 'bravo' : etat.etat === 'chevauche' || etat.etat === 'pilier' || etat.etat === 'tunnel' || etat.etat === 'impossible' || reponse?.echec ? 'alerte' : ''}`}
         role="status"
         data-etat={etat.etat}
         ref={bandeau}
@@ -246,7 +248,7 @@ export function Atelier() {
           largeur={cotes.largeur}
           titre={`Plan du circuit en construction, ${n} ${n > 1 ? 'pièces' : 'pièce'}`}
           etape={n > 0 && !ferme ? n - 1 : undefined}
-          atelier={{ ici: etat.etat === 'chevauche' || etat.etat === 'pilier' ? etat.ou : undefined }}
+          atelier={{ ici: etat.etat === 'chevauche' || etat.etat === 'pilier' || etat.etat === 'tunnel' ? etat.ou : undefined }}
         />
       </div>
 

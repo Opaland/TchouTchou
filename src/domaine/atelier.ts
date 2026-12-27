@@ -1,7 +1,7 @@
 import { JEU_LONGUEUR } from './equivalences'
 import { avancer, avancerPartiel, compter, longueurElement, ORIGINE, piliersRequis, tracer, type Catalogue, type Circuit, type Element, type Pose } from './circuit'
 import type { Inventaire } from './pieces'
-import { appuisRequis, PILIER_TUNNEL, pilierGene, TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
+import { appuisRequis, PILIER_TUNNEL, pilierGene, supports, TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
 
 /**
  * L'atelier : construire un circuit pièce par pièce. Ce module dit quels gestes
@@ -184,6 +184,8 @@ export type Bilan =
   | { etat: 'chevauche'; ou: { x: number; y: number } }
   /** Un pilier du pont tomberait sur la voie du dessous : la fiche refuserait ce circuit. */
   | { etat: 'pilier'; ou: { x: number; y: number } }
+  /** Le pont enjambe une voie : seul un tunnel le porte là, et la caisse n'en a pas (ou plus). */
+  | { etat: 'tunnel'; ou: { x: number; y: number } }
   | { etat: 'ouvert'; distance: number; deTravers: boolean; enHaut: boolean }
   | { etat: 'ferme' }
 
@@ -228,14 +230,19 @@ function chevauchement(elements: Element[], cat: Catalogue, largeur: number): { 
   return null
 }
 
-/** Où en est la boucle : vide, ouverte (et de combien), fermée, ou en travers d'elle-même. */
-export function bilan(elements: Element[], cat: Catalogue, largeur: number, tol: Tolerance = TOLERANCE_DEFAUT): Bilan {
+/**
+ * Où en est la boucle : vide, ouverte (et de combien), fermée, ou en travers d'elle-même.
+ * `tunnels` : ceux de la caisse, qui seuls portent un pont au-dessus d'une voie.
+ */
+export function bilan(elements: Element[], cat: Catalogue, largeur: number, tol: Tolerance = TOLERANCE_DEFAUT, tunnels = Infinity): Bilan {
   if (elements.length === 0) return { etat: 'vide' }
   if (!hauteursCorrectes(elements, cat)) return { etat: 'impossible' }
   const ou = chevauchement(elements, cat, largeur)
   if (ou) return { etat: 'chevauche', ou }
   const pilier = pilierGene(circuit(elements), cat, largeur)
   if (pilier) return { etat: 'pilier', ou: pilier }
+  const sansTunnel = supports(circuit(elements), cat, largeur).filter((s) => s.genre === 'tunnel')[tunnels]
+  if (sansTunnel) return { etat: 'tunnel', ou: { x: sansTunnel.x, y: sansTunnel.y } }
   const { ecart, fin } = tracer(circuit(elements), cat)
   const enHaut = fin.z > 1
   const proche = ecart.distance <= tol.distance

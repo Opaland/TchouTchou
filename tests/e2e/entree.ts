@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { caisses50 } from '../unit/caisses'
 
 /**
  * L'application s'ouvre sur les idées. Les parcours qui commencent par remplir la caisse
@@ -22,4 +23,17 @@ export async function arriver(page: Page) {
 export async function recharger(page: Page) {
   await page.reload()
   await versMesRails(page)
+}
+
+/**
+ * Une caisse bien garnie, sans passer par un coffret : seize grandes courbes, dix petites, dix droites de
+ * chaque, un pont, ses piliers et un tunnel (`n` fois). Le contenu des coffrets peut changer, pas elle. La recherche repart du
+ * premier tirage, sans circuits déjà vus : le lot est le même à chaque passage, « Le huit » compris.
+ */
+export async function remplirCaisse(page: Page, n = 1, retouches: Record<string, number> = {}) {
+  await page.evaluate((inventaire) => {
+    const garde = JSON.parse(localStorage.getItem('tchoutchou-v1') ?? '{"state":{},"version":0}')
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ ...garde, state: { ...garde.state, inventaire, graine: 1, dejaVus: [], recentes: [], lot: undefined } }))
+  }, { ...caisses50(n), ...retouches })
+  await recharger(page)
 }

@@ -1,4 +1,4 @@
-import { arriver, recharger } from './entree'
+import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 import { VITESSES } from '../../src/domaine/conduite'
 import { boucler, CARILLON, intervalleEchappement, periodeDuBattement, vitesseDeLecture } from '../../src/domaine/sons'
@@ -22,7 +22,7 @@ const etats = async (page: Page) => Object.values((await sondeSon(page))?.fichie
 
 async function jusquAuCircuit(page: Page) {
   await arriver(page)
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await remplirCaisse(page)
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
 }

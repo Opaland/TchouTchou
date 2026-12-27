@@ -181,12 +181,16 @@ test('les idées du coffret d’essai ne passent pas pour « déjà vues » quan
   await page.goto('/')
   await expect(page.locator('.idee')).toHaveCount(6)
   expect(await memoire(page)).toBe(0)
-  // Caisse vide aussi, « D'autres idées » tient parole : le lot suivant ne ressert aucune carte du premier.
+  // Caisse vide aussi, « D'autres idées » tient parole : du nouveau d'abord. Un vrai coffret de 45 pièces ne donne
+  // qu'une quinzaine de circuits : ceux qui complètent le lot sont marqués « Déjà vu ».
   const cartes = () => page.locator('.idee').evaluateAll((l) => l.map((e) => e.getAttribute('data-signature')))
   const premier = await cartes()
   await page.getByRole('button', { name: 'D’autres idées' }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
-  expect((await cartes()).filter((c) => premier.includes(c))).toEqual([])
+  const deuxieme = await cartes()
+  expect(deuxieme.filter((c) => !premier.includes(c)).length).toBeGreaterThanOrEqual(3)
+  const marquees = await page.locator('.idee', { has: page.locator('.marque', { hasText: 'Déjà vu' }) }).evaluateAll((l) => l.map((e) => e.getAttribute('data-signature')))
+  expect(marquees).toEqual(deuxieme.filter((c) => premier.includes(c)))
   expect(await memoire(page)).toBe(0)
   await page.getByRole('button', { name: 'Remplir ma caisse' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
@@ -194,7 +198,7 @@ test('les idées du coffret d’essai ne passent pas pour « déjà vues » quan
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
   // La vraie caisse : on ne parle plus de coffret d'essai, rien n'est marqué « Déjà vu », et ce lot-ci est retenu.
-  await expect(page.locator('.chapo')).toContainText('28 rails de votre caisse')
+  await expect(page.locator('.chapo')).toContainText('18 rails de votre caisse')
   await expect(page.getByRole('button', { name: 'Remplir ma caisse' })).toHaveCount(0)
   await expect(page.locator('.idee .marque')).toHaveCount(0)
   expect(await memoire(page)).toBe(6)
@@ -221,21 +225,21 @@ test('une caisse qui n’a que des arbres : on le dit, et les circuits d’essai
 })
 
 test('sur un circuit à pont, chaque véhicule est dessiné une seule fois, et le train au sol passe sous le pont', async ({ page }) => {
-  await page.goto('/#circuit=MLNDDCDDCDDLLLGGCGGCGG&nom=Le%20huit%20de%20Tom')
+  await page.goto('/#circuit=MCCNDDCDDCDDLLCCGGCGGCGG&nom=Le%20huit%20de%20Tom')
   const tapis = page.locator('.fiche .tapis').first()
   await expect(tapis.locator('.train-plan')).toHaveCount(2)
   await expect(tapis.locator('.train-plan [data-voiture]:not([style*="none"])')).toHaveCount(3)
   // Dans le dessin, la couche basse du train vient après toutes les pièces au sol et avant la première rampe.
   const ordre = await tapis.locator('svg.plan').evaluate((svg) =>
-    [...svg.children].map((g) => (g.matches('.train-plan') ? `train-${g.getAttribute('data-couche')}` : g.querySelector('path[d^="M-9 -13"]') ? 'rampe' : g.tagName === 'g' ? 'rail' : 'autre')),
+    [...svg.children].map((g) => (g.matches('[data-appui]') ? 'appui' : g.matches('.train-plan') ? `train-${g.getAttribute('data-couche')}` : g.querySelector('path[d^="M-9 -13"]') ? 'rampe' : g.tagName === 'g' ? 'rail' : 'autre')),
   )
   const bas = ordre.indexOf('train-bas')
   expect(bas).toBeGreaterThan(0)
   expect(ordre.indexOf('rampe')).toBeGreaterThan(bas)
   expect(ordre.slice(0, bas)).not.toContain('rampe')
   expect(ordre.at(-1)).toBe('train-haut')
-  // Les dix-neuf rails du sol sont tous sous le train au sol : il ne se glisse pas dessous. Après lui, seul le pont.
-  expect(ordre.slice(0, bas).filter((x) => x === 'rail')).toHaveLength(19)
+  // Les vingt rails du sol sont tous sous le train au sol : il ne se glisse pas dessous. Après lui, seul le pont.
+  expect(ordre.slice(0, bas).filter((x) => x === 'rail')).toHaveLength(20)
   // Au départ la locomotive monte la rampe, encore basse : c'est la copie du dessous qui se montre. Arrivée en haut, c'est celle du dessus.
   const couche = () => tapis.locator('.train-plan:has([data-voiture="locomotive"]:not([style*="none"]))').getAttribute('data-couche')
   expect(await couche()).toBe('bas')

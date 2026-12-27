@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { bilan } from '../../src/domaine/atelier'
 import { tracer, type Circuit, type Element } from '../../src/domaine/circuit'
 import { C, D, DESCEND, g, G, L, MONTE } from '../../src/domaine/formes'
 import { catalogue, COFFRETS, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
@@ -103,6 +104,14 @@ describe('ce que l’écran dit des appuis du pont', () => {
     const autre = PONT_SIMPLE.elements.findIndex((e) => e.piece === 'rampe' && e.sens === -1)
     expect(consigne(PONT_SIMPLE, cat, autre)).toBe('Rampe de pont : elle descend. Un pilier sous le haut.')
     expect(consigne(PONT_SIMPLE, cat, 1)).toBe('Droite longue : en haut, sur un pilier.')
+  })
+})
+
+describe('l’atelier devant un pont qui enjambe une voie', () => {
+  it('sans tunnel dans la caisse, il dit où il en faut un au lieu de déclarer la boucle fermée', () => {
+    expect(bilan(HUIT_DE_LA_BOITE.elements, cat, 40, undefined, 1)).toEqual({ etat: 'ferme' })
+    const { x, y } = supports(HUIT_DE_LA_BOITE, cat, 40)[0]!
+    expect(bilan(HUIT_DE_LA_BOITE.elements, cat, 40, undefined, 0)).toEqual({ etat: 'tunnel', ou: { x, y } })
   })
 })
 

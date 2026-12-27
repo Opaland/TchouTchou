@@ -250,15 +250,15 @@ test('deux photos comptées, relues, corrigées puis ajoutées à la caisse, et 
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
   expect(await sousLesYeux(page, '.annulation')).toBe(true)
   await expect(nombre(page, 'Droite longue')).toHaveValue('7')
-  await expect(nombre(page, 'Grande courbe')).toHaveValue('16')
-  await expect(nombre(page, 'Tunnel')).toHaveValue('1')
+  await expect(nombre(page, 'Grande courbe')).toHaveValue('20')
+  await expect(nombre(page, 'Tunnel')).toHaveValue('2')
   await expect(nombre(page, 'Arbre')).toHaveValue('3')
   // Rien n'attend plus d'être relu.
   await expect(page.getByRole('button', { name: 'Relire le comptage' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await expect(nombre(page, 'Droite longue')).toHaveValue('2')
-  await expect(nombre(page, 'Grande courbe')).toHaveValue('8')
+  await expect(nombre(page, 'Grande courbe')).toHaveValue('12')
   await expect(nombre(page, 'Arbre')).toHaveValue('0')
   expect(erreurs).toEqual([])
 })
@@ -294,8 +294,8 @@ test('« Remplacer la caisse » demande confirmation, remplace tout, et s’annu
   // Un parent qui arrive plus tard, page rechargée, peut encore revenir en arrière.
   await recharger(page)
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
-  await expect(nombre(page, 'Grande courbe')).toHaveValue('16')
-  await expect(nombre(page, 'Droite courte')).toHaveValue('10')
+  await expect(nombre(page, 'Grande courbe')).toHaveValue('10')
+  await expect(nombre(page, 'Droite courte')).toHaveValue('5')
 })
 
 const UN_ARBRE = JSON.stringify({ photos: [{ numero: 1, pieces: [{ id: 'arbre', quantite: 1, confiance: 'sure' }], remarques: [] }] })
