@@ -17,7 +17,7 @@ function pluriel(n: number, mot: string): string {
 }
 
 export function Inventaire() {
-  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, annuler } = useMagasin()
+  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, plusAvant, annuler } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const index = useMemo(() => indexer(pieces), [pieces])
   const rails = totalVoie(inventaire, index)
@@ -29,6 +29,8 @@ export function Inventaire() {
   const { verse, accuserVersement, versee, lacherVerse } = comptage
   /** Annuler ce changement, c'est annuler le versement du comptage : il sera rendu à relire. */
   const rendable = versee !== null && memeCaisse(avant, versee.avant)
+  /** Un coffret ajouté depuis le versement ne l'efface pas : en annulant encore, on y revient. */
+  const versementRetenu = rendable || (versee !== null && plusAvant.some((c) => memeCaisse(c.inventaire, versee.avant)))
   const [oubli, setOubli] = useState(false)
   const demande = useRef<HTMLDivElement>(null)
   const boutonOubli = useRef<HTMLButtonElement>(null)
@@ -36,8 +38,8 @@ export function Inventaire() {
 
   // La caisse a changé autrement depuis le versement : il ne s'annule plus, le comptage versé n'a plus à être gardé.
   useEffect(() => {
-    if (versee && !rendable) lacherVerse()
-  }, [versee, rendable, lacherVerse])
+    if (versee && !versementRetenu) lacherVerse()
+  }, [versee, versementRetenu, lacherVerse])
 
   // La question s'ouvre sous les yeux ; refermée par « Non », elle rend le focus au bouton qui l'a ouverte.
   useEffect(() => {
@@ -77,7 +79,7 @@ export function Inventaire() {
 
       {avant && (
         <p className="avis annulation" role="status" tabIndex={-1} ref={bandeau}>
-          {typo(`La caisse vient de changer : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.`)}
+          {typo(`La caisse vient de changer : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.${plusAvant.length > 0 ? ` ${plusAvant.length + 1} changements peuvent s’annuler, un par un.` : ''}`)}
           <button
             type="button"
             className="bouton"

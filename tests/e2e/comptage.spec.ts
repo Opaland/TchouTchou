@@ -964,6 +964,10 @@ test('un coffret ajouté après le versement : son annulation ne rend pas le com
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await expect(page.getByText('8 pièces dans la caisse')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Relire le comptage' })).toHaveCount(0)
+  // L'appui suivant annule le versement : le comptage payé est rendu à relire.
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(page.getByText('dites ce qu’il y a dans la caisse')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Relire le comptage' })).toBeVisible()
 })
 
 test('deux onglets : la clé effacée dans l’un ne sert plus dans l’autre, et n’y revient pas', async ({ page, context }) => {
