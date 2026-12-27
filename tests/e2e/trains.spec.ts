@@ -87,7 +87,7 @@ test('vider la caisse range aussi les trains, et se rattrape', async ({ page }) 
   // Des trains sans un seul rail : la caisse n'est pas vide, elle se vide.
   await page.getByRole('button', { name: 'Vider la caisse' }).click()
   await expect(nombre(page, 'Locomotive')).toHaveValue('0')
-  await expect(page.getByText('Dites-nous ce qu’il y a dans la caisse')).toBeVisible()
+  await expect(page.getByText('Pour recevoir des idées de circuits, dites ce qu’il y a dans la caisse.')).toBeVisible()
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await expect(nombre(page, 'Locomotive')).toHaveValue('1')
 })

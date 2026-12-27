@@ -104,7 +104,7 @@ function Dessus({ habit, longueur, largeur, k }: Habille) {
     const nombre = habit === 'pont-arcs' ? 2 : 3
     const teinte = HABITS[habit]
     // Sur une carte, les arcs grandissent en entier, longueur comprise : épaissis seuls, ils feraient une tache.
-    const ka = Math.min(k, 2.5)
+    const ka = Math.min(k, 2.7)
     const trait = largeur * 0.3 * ka
     return (
       <>
