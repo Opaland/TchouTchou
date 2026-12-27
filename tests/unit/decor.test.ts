@@ -43,12 +43,13 @@ describe('les coins qui répondent au doigt', () => {
 })
 
 describe('les coins vivants vus de l’ouverture', () => {
-  it('aucun arbre planté juste devant', () => {
-    for (const c of [huitPont, ovale, cercle, ovalePont]) {
-      const decor = placerDecor(c, cat, 40)
+  it('aucun arbre planté juste devant, sur vingt ovales de plus en plus longs', () => {
+    for (let n = 1; n <= 20; n++) {
+      const droites = Array<Element>(n).fill(L)
+      const decor = placerDecor(circuit([...droites, G, G, G, G, ...droites, G, G, G, G]), cat, 40)
       for (const v of decor.filter((d) => ['ferme', 'moulin', 'etang'].includes(d.genre)))
         for (const a of decor.filter((d) => d.genre === 'arbre'))
-          if (Math.abs(a.x - v.x) < 30) expect(a.y > v.y || v.y - a.y > 130, `arbre devant ${v.genre}`).toBe(true)
+          expect(Math.abs(a.x - v.x) < v.rayon * 0.6 && a.y < v.y && v.y - a.y < v.rayon + 130, `${n} droites : arbre devant ${v.genre}`).toBe(false)
     }
   })
   // La profondeur compte pour 0,64 : la vue plonge de biais.
