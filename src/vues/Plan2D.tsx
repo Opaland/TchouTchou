@@ -214,8 +214,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       {portent.map((p, i) => (
         // Le tunnel du coffret porte le pont : deux joues violettes, comme tout tunnel, de part et d'autre de la voie du dessous.
         <g key={`a${i}`} data-appui="tunnel" transform={`translate(${p.x} ${-p.y}) rotate(${-(p.capDessous ?? 0)})`} fill={HABITS.tunnel.fond} stroke={HABITS.tunnel.lisere} strokeWidth={5}>
-          <rect x={-55} y={-largeur / 2 - 20} width={110} height={14} rx={4} />
-          <rect x={-55} y={largeur / 2 + 8} width={110} height={14} rx={4} />
+          <rect x={-55} y={-largeur / 2 - 28} width={110} height={22} rx={5} />
+          <rect x={-55} y={largeur / 2 + 6} width={110} height={22} rx={5} />
         </g>
       ))}
       {pieces.map(({ el, depart, niveau, rang }, i) => {
@@ -322,10 +322,16 @@ export function Legende({ presents }: { presents: Set<string> }) {
             {typo(v.nom)}
           </li>
         ))}
-      {presents.has('haut') || presents.has('pente') ? (
+      {presents.has('appui-pilier') ? (
         <li>
           <span className="pastille ronde" style={{ background: '#2a5fb0', borderColor: '#fff' }} />
           Pilier
+        </li>
+      ) : null}
+      {presents.has('appui-tunnel') ? (
+        <li>
+          <span className="pastille" style={{ background: HABITS.tunnel.fond, borderColor: HABITS.tunnel.lisere }} />
+          Tunnel, sous le pont
         </li>
       ) : null}
     </ul>

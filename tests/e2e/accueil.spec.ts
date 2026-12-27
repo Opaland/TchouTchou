@@ -248,6 +248,23 @@ test('sur un circuit à pont, chaque véhicule est dessiné une seule fois, et l
   await expect.poll(couche, { timeout: 15_000 }).toBe('bas')
 })
 
+test('le huit de la boîte : le tunnel porte le pont, la légende et la liste le disent, sans parler de pilier', async ({ page }) => {
+  await semer(page, { inventaire: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 } })
+  await page.goto('/')
+  const papillon = page.locator('.idee[data-famille="papillon"]')
+  await expect(papillon).toHaveCount(1)
+  await expect(papillon).toContainText('16 rails et 1 tunnel')
+  await papillon.locator('.apercu').click()
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
+  await expect(page.locator('.fiche .tapis').first().locator('[data-appui="tunnel"]')).toHaveCount(1)
+  const legende = page.getByLabel('Code couleur des hauteurs')
+  await expect(legende).toContainText('Tunnel, sous le pont')
+  await expect(legende).not.toContainText('Pilier')
+  await expect(page.locator('.liste-pieces').first()).toContainText('Tunnel (sous le pont)')
+  // Le seul tunnel de la caisse est pris : rien à poser par-dessus une droite.
+  await expect(page.getByText('toit violet')).toHaveCount(0)
+})
+
 test('le petit train ne gêne ni le guide de montage ni la page imprimée', async ({ page }) => {
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await expect(page.locator('.fiche .train-plan').first()).toBeVisible()
