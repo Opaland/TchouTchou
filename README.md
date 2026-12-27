@@ -48,20 +48,31 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   posé.
 - **On l'a monté !** : un bouton sur la fiche et à la fin du guide, avec une
   petite fête (drapeau, train, confettis). Le circuit est gardé, daté et
-  compté ; « Mes circuits » sépare « À monter » et « Déjà montés ».
+  compté ; « Mes circuits » montre d'abord les préférés (montés au moins deux
+  fois), puis ce qui reste à monter, puis ce qui l'a été. Une case de « Je
+  veux… » ne laisse que des circuits jamais montés.
+- **Ne plus le proposer** : un circuit écarté ne revient plus dans les idées ;
+  la liste des écartés, en bas de « Mes circuits », permet de le rétablir.
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
 - **En relief** : vue 3D que l'on fait tourner, avec le train qui roule dans
   un petit pays (gare, ferme, moulin, étang, montagnes), de jour ou de nuit.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
   **mode casque** (deux images côte à côte pour un casque en carton).
 - **Conduire le train** dans ces deux vues : arrêt, doucement, vite ;
-  avertisseur ; huit trains au choix (à piles, vapeur, diesel, train à grande
+  ou, dans la locomotive, un **poste de conduite** (compteur à aiguille gradué
+  comme le vrai train, manette à cinq crans, élan), pas encore essayé sur un
+  vrai téléphone ; avertisseur ; huit trains au choix (à piles, vapeur, diesel, train à grande
   vitesse, et quatre jouets inspirés de vrais trains : tram-train de l'Ouest
   lyonnais, régional à étage, marchandises, autorail) ; de vrais sons de train
   libres de droits pour la vapeur, la diesel et le train à grande vitesse
   (crédits dans Réglages et dans `docs/SONS.md`), complétés par des bruits
   fabriqués par l'appareil, que le bouton « Son » coupe ; un carillon de gare
-  à l'arrêt ; plein écran.
+  à l'arrêt ; des voyageurs qui attendent sur le quai et montent quand le
+  train s'arrête devant eux, avec le compte des tours ; un bouton « Gare » qui
+  y mène le train tout seul ; depuis la locomotive, une petite carte qui montre
+  où l'on roule ; une vache, un moulin et des canards qui répondent
+  au doigt ; huit clochettes au bord de la voie, dont on dessine l'air sur une
+  petite partition et que le train joue en passant ; plein écran.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
@@ -202,8 +213,8 @@ traceur.
 
 La **copie de secours** (Réglages) est un fichier que l'application écrit sur
 l'appareil et ne transmet à personne : c'est à la famille de le garder ou de
-le passer. Il contient la caisse, les trains, les mesures, le plan de la pièce et les
-circuits gardés, donc leurs noms. L'enregistrement et la reprise du fichier
+le passer. Il contient la caisse, les trains, les mesures, le plan de la pièce, les défis
+réussis, les circuits écartés et les circuits gardés, donc leurs noms. L'enregistrement et la reprise du fichier
 n'ont été essayés que dans le navigateur de test, pas sur un vrai téléphone ni
 dans l'application installée.
 

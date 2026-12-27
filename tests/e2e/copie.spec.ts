@@ -1,16 +1,18 @@
 import { readFile } from 'node:fs/promises'
 import { arriver } from './entree'
 import { expect, test, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
 
 const reglages = async (page: Page) => {
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await expect(page.getByRole('button', { name: 'Enregistrer une copie' })).toBeVisible()
 }
 
 /** Un appareil avec une caisse de 50 pièces et « Le rond » gardé ; rend le texte de la copie qu'il enregistre. */
 async function copieDUnAppareilRempli(page: Page): Promise<string> {
   await page.goto('/#circuit=GGGGGGGG&nom=Le%20rond')
-  await page.getByRole('button', { name: 'Garder ce circuit' }).click()
+  // Reçu par lien : il est déjà rangé dans « Mes circuits ».
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await page.getByRole('button', { name: 'Mes rails' }).click()
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
@@ -54,7 +56,7 @@ test('reprendre une copie se rattrape : « Annuler ce remplacement » rend ce qu
   const texte = await copieDUnAppareilRempli(page)
   const autre = await (await browser.newContext()).newPage()
   await autre.goto('/#circuit=LGGGGLGGGG&nom=L%E2%80%99ovale')
-  await autre.getByRole('button', { name: 'Garder ce circuit' }).click()
+  // Reçu par lien : il est déjà rangé dans « Mes circuits ».
   await autre.getByRole('button', { name: 'Retour aux circuits' }).click()
   await reglages(autre)
   await donner(autre, texte)
@@ -128,6 +130,9 @@ test('les mesures de la copie se voient aussitôt dans « Mesurer mes rails », 
   await reglages(page)
   const longue = page.getByLabel('Droite longue')
   await expect(longue).toHaveValue('20,5')
+  // Une mesure tapée et pas enregistrée ne cache pas celles de la copie.
+  await longue.fill('')
+  await longue.pressSequentially('19,9')
   await donner(page, COPIE({ cotes }))
   await page.getByRole('button', { name: 'Remplacer par la copie' }).click()
   await expect(longue).toHaveValue('22,6')

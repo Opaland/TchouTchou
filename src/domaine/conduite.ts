@@ -98,3 +98,60 @@ export function creerParcours(points: Point3[]): Parcours {
     },
   }
 }
+
+/** Les crans de la manette du poste de conduite : le frein, l'élan (rien), et trois forces de traction. */
+export const CRANS = [-1, 0, 1, 2, 3] as const
+export type Cran = (typeof CRANS)[number]
+
+/** Ce que chaque cran de traction demande, en part de « Vite » : le premier va comme « Doucement ». */
+const FORCES: Partial<Record<Cran, number>> = { 1: VITESSES.doucement / VITESSES.vite, 2: 0.73, 3: 1 }
+/** Traction plus douce que celle des trois boutons : on sent le train prendre de la vitesse. */
+const TRACTION = 85
+/** Ce que perd un train dont on vient de baisser la manette, par seconde. */
+const RETENUE = 80
+/** Ce que perd un train qui file, par seconde. */
+const FROTTEMENT = 16
+/** Ce que la pente ajoute ou retire, par seconde, pour un dénivelé de un pour un. */
+const PESANTEUR = 260
+/** Une descente ne l'emballe pas : au plus un dixième au-dessus de « Vite ». */
+const EMBALLEMENT = 1.1
+
+/** La vitesse après `dt` secondes, manette sur `cran`. À l'arrêt, seule la traction fait partir le train. */
+export function conduire(vitesse: number, cran: Cran, pente: number, courbure: number, dt: number): number {
+  if (cran < 0) return Math.max(0, vitesse - FREINAGE * dt)
+  const cible = cran > 0 ? vitesseCible('vite', pente, courbure) * FORCES[cran]! : 0
+  if (vitesse < cible) return Math.min(cible, vitesse + TRACTION * dt)
+  if (vitesse <= 0) return 0
+  // Un cran de traction tient sa vitesse : le baisser ralentit pour de bon, avant une courbe par exemple.
+  if (cran > 0) return Math.max(cible, vitesse - RETENUE * dt)
+  // À l'élan, il file : la descente le pousse et la montée le retient.
+  const file = vitesse - (FROTTEMENT + pente * PESANTEUR) * dt
+  return Math.min(Math.max(0, file), Math.max(vitesse, VITESSES.vite * EMBALLEMENT))
+}
+
+/** Ce que montre le compteur : la vitesse du jouet, à l'échelle du vrai train. */
+export function kmh(vitesse: number, vitesseMax: number): number {
+  return Math.round(Math.min(1, Math.max(0, vitesse / VITESSES.vite)) * vitesseMax)
+}
+
+/** On regarde aussi loin devant : le temps de lever le pied avant la courbe. */
+const REGARD = 200
+const PAS_DU_REGARD = 40
+
+/** La vitesse conseillée ici : pleine en ligne droite, réduite dès qu'une courbe approche. */
+export function conseillee(parcours: Parcours, distance: number): number {
+  let plus = 0
+  for (let d = 0; d <= REGARD; d += PAS_DU_REGARD) plus = Math.max(plus, Math.abs(parcours.courbure(distance + d, 30)))
+  // Une grande courbe Lillabo (rayon d'environ 18 cm) demande de rouler aux trois quarts : le deuxième cran.
+  return VITESSES.vite * Math.max(0.6, 1 - plus * 50)
+}
+
+/** Le cadran va de -120° (arrêt) à +120° (pleine vitesse), 0° en haut. */
+export const OUVERTURE_CADRAN = 240
+/** En descente le train dépasse d'un dixième sa pleine vitesse : l'aiguille passe la dernière graduation, au lieu d'y rester collée. */
+const DEPASSE = 1.12
+
+/** L'angle de l'aiguille, en degrés, quand le train roule à `part` de sa pleine vitesse. */
+export function angleCadran(part: number): number {
+  return -OUVERTURE_CADRAN / 2 + OUVERTURE_CADRAN * Math.min(DEPASSE, Math.max(0, part))
+}

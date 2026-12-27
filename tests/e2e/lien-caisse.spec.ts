@@ -56,7 +56,9 @@ test('la question prend le focus, la réponse ne le perd pas, et les véhicules 
   await demande.getByRole('button', { name: 'Oui, remplacer' }).click()
   await expect(page.locator('.annulation')).toBeFocused()
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
-  await expect(page.locator('h1')).toBeFocused()
+  // Le bandeau reste sous le doigt et dit que c'est fait : le focus ne se perd pas.
+  await expect(page.locator('.annulation button')).toBeFocused()
+  await expect(page.locator('.annulation')).toContainText('La caisse est comme avant')
 
   await page.goto('about:blank')
   await page.goto(LIEN)

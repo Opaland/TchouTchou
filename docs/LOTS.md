@@ -79,13 +79,13 @@ n'étaient pas ceux des rails Lillabo.
 | 31 | « On l'a monté ! » : une coche et une petite fête | 29 | ✅ |
 | 32 | La date et le nombre de fois où il l'a monté | 29 | ✅ |
 | 33 | « 3 circuits montés sur 7 » dans Mes circuits | 29 | ✅ |
-| 34 | Écarter un circuit : il ne revient plus jamais | 29 | ⬜ |
-| 35 | La liste des écartés, pour en rétablir un | 29 | ⬜ |
-| 36 | Mes préférés : ceux qu'il refait le plus | 29 | ⬜ |
-| 37 | Le mode « jamais faits » | 29 | ⬜ |
+| 34 | Écarter un circuit : il ne revient plus jamais | 29 | ✅ |
+| 35 | La liste des écartés, pour en rétablir un | 29 | ✅ |
+| 36 | Mes préférés : ceux qu'il refait le plus | 29 | ✅ |
+| 37 | Le mode « jamais faits » | 29 | ✅ |
 | 38 | Donner un nom à son circuit | — | ⬜ |
 | 39 | Une photo souvenir du circuit monté, gardée sur l'appareil | — | ⬜ |
-| 40 | Un circuit reçu par lien est gardé d'office | 27 | ⬜ |
+| 40 | Un circuit reçu par lien est gardé d'office | 27 | ✅ |
 
 ## 5. L'atelier : je construis moi-même (lots 41 à 50)
 
@@ -153,10 +153,10 @@ n'étaient pas ceux des rails Lillabo.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ⬜ |
+| 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ✅ |
 | 82 | Des médailles à collectionner | 16 | ⬜ |
-| 83 | La planche de tous les circuits de son coffret, à cocher | 16, 118 | ⬜ |
-| 84 | Des passagers qui montent en gare | — | ⬜ |
+| 83 | La planche de tous les circuits de son coffret, à cocher | 16, 118 | ✅ |
+| 84 | Des passagers qui montent en gare | — | ✅ |
 | 85 | Des marchandises à livrer de gare en gare | — | ⬜ |
 | 86 | Deux trains sur le même circuit | — | ⬜ |
 | 87 | Peindre sa locomotive | 17 | ⬜ |
@@ -201,24 +201,25 @@ n'étaient pas ceux des rails Lillabo.
 | 111 | L'écran « Calme » : régler à part les sons, la fumée et les secousses | 44 | ⬜ |
 | 112 | La « vue douce » depuis la locomotive, pour ne pas avoir mal au cœur | 45 | ⬜ |
 | 113 | Quitter ou tout effacer demande deux gestes | 46 | ⬜ |
-| 114 | Une porte pour les grands devant les réglages et les liens qui sortent | 47 | ⬜ |
+| 114 | Une porte pour les grands devant les réglages et les liens qui sortent | 47 | ✅ |
 | 115 | « Revenir à hier », et sa caisse gardée dans un fichier | 51 | ⬜ |
 | 116 | Chaque type de rail a son motif et son symbole, lisibles sans la couleur | 62 | ⬜ |
 | 117 | Tout ce qui se glisse se fait aussi en tapant, et aucun bouton au ras du bord de l'écran | 71 | ⬜ |
 
-## 13. Aux commandes du train (lots 118 à 126)
+## 13. Aux commandes du train (lots 118 à 126, 205)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 118 | Une mini-carte montre où roule le train | 39 | ⬜ |
-| 119 | Un compteur de tours, qui tinte à chaque passage devant la gare | 41 | ⬜ |
+| 118 | Une mini-carte montre où roule le train | 39 | ✅ |
+| 119 | Un compteur de tours, qui tinte à chaque passage devant la gare | 41 | ✅ |
 | 120 | La conduite en relais : l'écran annonce à qui le tour, la manette change de main à la gare | 55 | ⬜ |
 | 121 | Appuyer devant le train pour avancer, derrière pour reculer | 58 | ⬜ |
-| 122 | « Va à la gare » : on touche une gare, le train y va tout seul | 59 | ⬜ |
+| 122 | « Va à la gare » : on touche une gare, le train y va tout seul | 59 | ✅ |
 | 123 | Sa propre voix pour le sifflet et l'annonce en gare | 68 | ⬜ |
-| 124 | Des décors qui répondent au doigt : la vache meugle, le moulin accélère | 69 | ⬜ |
-| 125 | Des clochettes le long de la voie : le train joue une mélodie en passant | 79 | ⬜ |
+| 124 | Des décors qui répondent au doigt : la vache meugle, le moulin accélère | 69 | ✅ |
+| 125 | Des clochettes le long de la voie : le train joue une mélodie en passant | 79 | ✅ |
 | 126 | Les aiguillages en roulant : une flèche montre la voie, un toucher la change | 80 | ⬜ |
+| 205 | Un poste de conduite : compteur à aiguille gradué comme le vrai train, manette à cinq crans, élan et descentes (première part de l'issue 251) | 251 | ✅ |
 
 ## 14. La caisse sans mauvaise surprise (lots 127 à 133)
 

@@ -213,6 +213,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .scene .choix-loco .dessin-loco { width: 3.4rem; height: 2.1rem; }
 .scene .reglages-train { position: absolute; top: 0.5rem; right: 0.5rem; left: 0.5rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; pointer-events: none; }
+/* Cinq ronds sur une seule rangée, sur un téléphone de 375 px aussi. */
+@media (max-width: 24rem) { .scene .reglages-train { gap: 0.2rem; } }
 .scene .rond {
   pointer-events: auto; width: 3.35rem; height: 3.35rem; padding: 0; display: grid; place-items: center;
   border-radius: 50%; border: 2px solid var(--vert); background: rgb(255 255 255 / 0.92); color: var(--vert);
@@ -221,6 +223,112 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .scene .rond .dessin-loco { width: 2.7rem; height: 1.8rem; }
 .scene .rond .icone { width: 1.8rem; height: 1.8rem; }
 .scene .aide { background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: 0.85rem; }
+/* Sur un tout petit écran, elle couvrirait le quai et ses voyageurs : on tourne l'image au doigt sans qu'on le dise. */
+@media (max-width: 21rem) { .scene .commandes .aide { display: none; } }
+/* Le jeu de la gare : voyageurs à bord et tours bouclés, en gros chiffres, lisibles sur le pré comme sur la nuit. */
+/* Sous les réglages, en haut à gauche, sur deux lignes : en bas, une rangée de plus cacherait le quai sur un petit
+   téléphone. Sa largeur ne saute pas quand le texte change. */
+.scene .ligne-voyage { flex-basis: 100%; display: flex; justify-content: flex-start; gap: 0.4rem; }
+.scene .voyage { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; box-sizing: border-box; width: 8.7rem; min-height: 3.4rem; margin: 0; background: rgb(255 255 255 / 0.92); color: var(--encre); padding: 0.2rem 0.8rem; border-radius: 1.1rem; font-weight: 700; font-size: 1rem; line-height: 1.25; }
+.scene .voyage.monte strong { white-space: normal; }
+.scene .voyage.monte .montee { white-space: nowrap; }
+/* Un doigt posé sur le compteur ne touche pas la gare qui est dessous. */
+.scene .voyage { pointer-events: auto; }
+.scene .voyage span { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.scene .voyage .icone { width: 1.3rem; height: 1.3rem; }
+/* Pas le jaune du klaxon, qui est un bouton : la bulle de la montée est verte, comme ce qui est réussi. */
+/* Le train y va tout seul. Allumé tant qu'il est en route. */
+.scene .va-gare {
+  pointer-events: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 4.2rem; min-height: 3.4rem; padding: 0.2rem 0.6rem;
+  border: 2px solid var(--vert); border-radius: 1.1rem; background: rgb(255 255 255 / 0.92); color: var(--vert); font-weight: 700; font-size: 0.85rem;
+}
+.scene .va-gare .icone { width: 1.7rem; height: 1.7rem; }
+.scene .va-gare[data-en-route] { background: var(--vert); color: var(--blanc); }
+.scene .voyage.monte { background: var(--vert); color: var(--blanc); }
+/* Le poste de conduite : un cadran et une manette, à la place des trois boutons. */
+.scene .pile { display: flex; flex-direction: column; justify-content: flex-end; align-self: flex-end; gap: 0.4rem; }
+.scene .vers-pupitre { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 4.2rem; min-height: 3.6rem; padding: 0.2rem 0.3rem; border: 2px solid var(--vert); border-radius: 1.1rem; background: var(--blanc); color: var(--vert); font-weight: 700; font-size: 0.85rem; }
+.scene .vers-pupitre[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
+.scene .vers-pupitre .icone { width: 1.7rem; height: 1.7rem; }
+/* Le cadran à gauche, la manette tout à droite : entre les deux, on voit la voie. */
+.scene .pupitre { display: contents; }
+.scene .pupitre > * { pointer-events: auto; }
+.scene .compteur { pointer-events: none; }
+.scene .manette { order: 3; margin-left: auto; }
+.scene .pupitre + .pile { order: 2; }
+/* Téléphone couché : la petite carte s'écarte de la manette, qui monte jusqu'à elle. */
+@media (max-height: 34rem) and (min-width: 40rem) { .scene:has(.pupitre) .mini-carte { margin-right: 5.4rem; } }
+.scene .compteur { width: min(8.6rem, 38vw); height: min(8.6rem, 38vw); }
+.compteur .fond { fill: var(--blanc); stroke: var(--vert); stroke-width: 2.5; }
+.compteur .zone { fill: none; stroke: #8c938e; stroke-width: 7; }
+.compteur .verte { stroke: #3a9d5d; }
+.compteur .bord { stroke: var(--encre); stroke-width: 2.6; }
+.compteur .trait { stroke: var(--encre); stroke-width: 1.6; stroke-linecap: round; }
+.compteur .aiguille { fill: #d63a2f; }
+.compteur .moyeu { fill: var(--encre); }
+.compteur text { text-anchor: middle; font-weight: 700; fill: var(--encre); }
+.compteur .chiffre { font-size: 17px; }
+.compteur .unite { font-size: 8.5px; }
+/* Plus vite que conseillé : le cadran se teinte. Rien d'autre n'arrive. */
+.compteur[data-trop] .fond { fill: #ffd9a8; stroke: #b34a05; stroke-width: 5; }
+.scene .manette { display: flex; flex-direction: column; box-sizing: border-box; width: min(4.6rem, 22vw); height: min(14rem, 252px, 57vh); padding: 2px; border: 2px solid var(--vert); border-radius: 1.1rem; background: var(--blanc); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.scene .manette span { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; font-weight: 700; font-size: min(0.9rem, 4.4vw); line-height: 1.05; color: var(--encre); border-radius: 0.8rem; }
+.scene .manette svg { width: min(2.2rem, 10vw); height: min(0.8rem, 3.6vw); fill: currentColor; }
+/* Le train va seul à la gare : la manette attend qu'on la reprenne. */
+.scene .manette[data-seul] span { opacity: 0.45; }
+.scene .manette { position: relative; }
+/* La rainure, et la poignée ronde qu'on y pousse. */
+.scene .manette::before { content: ''; position: absolute; left: 50%; top: 1.2rem; bottom: 1.2rem; width: 0.7rem; transform: translateX(-50%); border-radius: 0.35rem; background: #e3ddcf; }
+.scene .manette span { position: relative; }
+.scene .manette [data-ici] { flex: none; box-sizing: border-box; align-self: center; width: min(100%, 4rem); height: calc(20% - 1px); border: 2.5px solid var(--encre); border-radius: 1.6rem; background: #f2b632; box-shadow: 0 3px 0 var(--encre); }
+.scene .manette [data-cran='-1'][data-ici] { background: var(--rouge); color: var(--blanc); }
+/* Les clochettes : une petite partition qu'on dessine au doigt, une colonne par clochette. */
+.scene .partition { box-sizing: border-box; width: min(100%, 23rem); padding: 0.4rem; border-radius: 1.1rem; border: 2px solid var(--vert); background: rgb(255 255 255 / 0.95); }
+.partition .portee { display: flex; height: 7.6rem; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.partition .place { position: relative; flex: 1; border-radius: 0.5rem; }
+.partition .place:nth-child(even) { background: #f3efe4; }
+/* La clochette : large et basse pour le grave, petite et haut perchée pour l'aigu. */
+.partition .place span { position: absolute; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: min(100%, 2.4rem); height: 1.35rem; border: 2px solid var(--encre); border-radius: 1rem 1rem 0.3rem 0.3rem; color: var(--encre); font-size: 0.8rem; font-weight: 700; line-height: 1; pointer-events: none; }
+.partition .place span[data-silence] { width: 0.5rem; height: 0.5rem; margin-bottom: 0.3rem; border: 0; border-radius: 50%; background: #9aa79f; }
+.partition .place[data-joue] span { transform: translateX(-50%) scale(1.25); box-shadow: 0 0 0 3px #ffd84d; }
+.partition .airs { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.35rem; }
+.partition .airs button { display: flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0.2rem 0.5rem; font-size: 0.85rem; border: 2px solid var(--vert); border-radius: 1rem; background: var(--blanc); color: var(--vert); font-weight: 700; white-space: nowrap; }
+.partition .airs .icone { width: 1.3rem; height: 1.3rem; }
+.partition .airs strong { flex: 1; min-width: 0; font-size: 0.8rem; line-height: 1.1; }
+/* La partition ouverte prend la place des compteurs sur un petit écran : on compose, puis on la referme. */
+/* Écran bas : pendant qu'on choisit sa locomotive, ce bouton laisse voir la scène. */
+@media (max-height: 34rem) { .scene:has(.choix-loco) .vers-clochettes { display: none; } }
+@media (max-width: 26rem), (max-height: 34rem) { .scene:has(.partition) :is(.ligne-voyage, .aide) { display: none; } }
+@media (max-width: 22.5rem) { .partition .airs { flex-wrap: wrap; row-gap: 0.1rem; } .partition .airs strong { flex-basis: 100%; } }
+/* Où roule le train, vu d'en haut : à droite, dans le ciel. Rien à toucher. */
+.scene .mini-carte { flex: none; box-sizing: border-box; width: 5.6rem; height: 4.6rem; margin-left: auto; padding: 0.15rem; border: 2px solid var(--vert); border-radius: 1.1rem; background: rgb(255 255 255 / 0.92); }
+.scene .mini-carte path, .scene .mini-carte rect { vector-effect: non-scaling-stroke; }
+.scene .mini-carte .voie { fill: none; stroke: #a97f3f; stroke-width: 4px; stroke-linejoin: round; }
+.scene .mini-carte .pont { fill: none; stroke: #8a5a1c; stroke-width: 4px; }
+.scene .mini-carte .dessous-pont { fill: none; stroke: var(--blanc); stroke-width: 9px; }
+.scene .mini-carte .quai { fill: #c2410c; stroke: var(--blanc); stroke-width: 2px; }
+.scene .mini-carte .train path { stroke: var(--encre); stroke-width: 2px; stroke-linejoin: round; }
+@media (max-width: 26rem) { .scene .mini-carte { width: 4.9rem; height: 4.2rem; } }
+/* Tout petit téléphone : une image un peu plus haute, un compteur en chiffres seuls sur une ligne et un bouton court, sinon ils couvrent la gare. */
+@media (max-width: 22.5rem) and (min-height: 34.01rem) { .tapis:has(.scene) { min-height: 27rem; } }
+@media (max-width: 22.5rem) {
+  .scene .voyage { flex-direction: row; align-items: center; justify-content: flex-start; width: 7.4rem; min-height: 2.75rem; gap: 0.8rem; }
+  .scene .voyage .mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .scene .voyage.monte { font-size: 0.85rem; line-height: 1.1; }
+  .scene .va-gare { flex-direction: row; gap: 0.3rem; min-height: 2.75rem; }
+  .scene .mini-carte { width: 4.2rem; height: 3.4rem; }
+  /* Des ronds un peu plus petits tiennent sur une seule rangée : la place gagnée va aux commandes. */
+  .scene .reglages-train { gap: 0.25rem; }
+  .scene .rond { width: 2.7rem; height: 2.7rem; }
+  .scene .rond .dessin-loco { width: 2.3rem; height: 1.6rem; }
+  .scene .compteur { width: min(6.8rem, 34vw); height: min(6.8rem, 34vw); }
+  .scene .manette { width: min(3.8rem, 20vw); }
+  .scene .pupitre + .pile :is(.vers-pupitre, .avertisseur) { min-width: 0; width: 4rem; padding-inline: 0.1rem; }
+  .scene .levier + .pile { flex-direction: row; }
+  .scene .ligne-voyage:has(.mini-carte) { gap: 0.25rem; }
+  .scene .ligne-voyage:has(.mini-carte) .va-gare { flex-direction: column; gap: 0; min-width: 3.6rem; padding-inline: 0.3rem; }
+  .scene .ligne-voyage:has(.mini-carte) .voyage { width: 6.6rem; padding-inline: 0.5rem; gap: 0.5rem; }
+}
 .scene .aide.erreur { position: absolute; left: 0.5rem; right: 0.5rem; top: 4rem; background: #fde3df; border: 2px solid var(--rouge); }
 .scene.casque, .scene.plein { position: fixed; inset: 0; z-index: 20; background: #000; }
 /* Mode casque : un seul bouton, en bas au milieu, à cheval sur les deux images. */
@@ -296,6 +404,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .partage .lien { overflow-wrap: anywhere; }
 
 
+/* Le bouton en premier à l'œil : le texte s'allonge ou raccourcit sans le faire bouger sous le doigt. */
+.annulation .bouton { order: -1; }
+.annulation .bouton[aria-disabled='true'] { opacity: 0.6; cursor: default; }
 .annulation { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .mesures input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
 .avis.bravo { overflow: hidden; }
@@ -421,8 +532,8 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .cle { display: grid; gap: 0.9rem; }
 .cle .champ { display: grid; gap: 0.4rem; }
 .cle .champ > label:first-child { font-weight: 700; }
-.cle .case { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; }
-.cle .case input { width: 1.5rem; min-height: 0; height: 1.5rem; flex: none; padding: 0; }
+.cle .case, .panneau .case { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; }
+.cle .case input, .panneau .case input { width: 1.5rem; min-height: 0; height: 1.5rem; flex: none; padding: 0; }
 .cle .reponse { margin: 0; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .cle .reponse:empty { display: none; }
 .etapes { display: grid; gap: 0.3rem; max-width: 34rem; padding-left: 1.4rem; list-style: decimal; }
@@ -454,12 +565,32 @@ details.autres > .pieces { margin-top: 0.4rem; }
   position: sticky; bottom: var(--menu, 5.4rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem;
   background: var(--page); border-top: 2px solid #d5e4da;
 }
-.question .code { display: grid; gap: 0.3rem; }
-.question .code label { font-weight: 600; }
-.question .code .mot { font-size: 1.15rem; white-space: nowrap; }
-.question .code input { width: 6rem; min-height: 2.75rem; padding: 0 0.5rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font-weight: 800; font-size: 1.15rem; }
-.question .code input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
-.question .refus { font-weight: 700; color: #a3271e; }
+.question .code, .porte .code { display: grid; gap: 0.3rem; }
+.question .code label, .porte .code label { font-weight: 600; }
+.question .code .mot, .porte .code .mot { font-size: 1.15rem; white-space: nowrap; }
+.question .code input, .porte .code input { width: 6rem; min-height: 2.75rem; padding: 0 0.5rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font-weight: 800; font-size: 1.15rem; }
+.question .code input[aria-invalid='true'], .porte .code input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
+.question .refus, .porte .refus { font-weight: 700; color: #a3271e; }
+/* La porte des grands, devant Réglages. */
+.porte { display: grid; gap: 0.8rem; justify-items: start; max-width: 30rem; padding: 1rem; border: 2px solid var(--trait, #c9d6cf); border-radius: 1rem; background: var(--blanc); }
+.porte .pour-enfant { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; width: 100%; min-width: 0; }
+.porte > * { min-width: 0; max-width: 100%; }
+.porte .refus { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 0.8rem); }
+.porte .grand-et-petit { width: 4.5rem; height: 4.5rem; flex: none; }
+.porte .phrase { flex: 1 1 5rem; min-width: 0; margin: 0; font-size: 1.75rem; line-height: 1.1; font-weight: 800; overflow-wrap: break-word; }
+.porte .note, .porte .refus { margin: 0; }
+/* Le haut-parleur : la cible de l'enfant, la plus voyante de la porte. */
+.porte .ecouter { flex: none; margin-left: auto; width: 4rem; height: 4rem; display: grid; place-items: center; border: 3px solid #1f2a25; border-radius: 50%; background: #f4c542; color: #1f2a25; cursor: pointer; }
+.porte .ecouter svg { width: 2.2rem; height: 2.2rem; }
+.porte .ecouter:active, .porte .ecouter[data-parle='oui'] { background: #1f5d4a; color: #fff; transform: scale(1.08); }
+@media (prefers-reduced-motion: reduce) { .porte .ecouter:active, .porte .ecouter[data-parle='oui'] { transform: none; } }
+.porte .code { width: 100%; }
+.porte .saisie { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.porte .code input { min-height: 3rem; width: 7rem; }
+.porte .saisie .bouton { min-height: 3rem; }
+@media (max-height: 36rem), (max-width: 22rem) { .porte { gap: 0.5rem; padding: 0.7rem; } .porte .phrase { font-size: 1.65rem; } .porte .grand-et-petit { width: 3.6rem; height: 3.6rem; } .porte .pour-enfant { gap: 0.4rem; } }
+@media (max-width: 22rem) { .porte .phrase { font-size: 1.35rem; } .porte .grand-et-petit { width: 3rem; height: 3rem; } .porte .ecouter { width: 3.75rem; height: 3.75rem; } }
+@media (max-height: 26rem) { .porte .note { display: none; } .page:has(.porte) h1 { margin-bottom: 0.3rem; } }
 /* Écrans étroits : un dessin et des écarts plus serrés. Les boutons + et − restent à 2.75 rem, soit au moins 44 px sous le doigt. */
 @media (max-width: 25.5rem) {
   .piece { column-gap: 0.45rem; }
@@ -470,7 +601,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .vehicule .picto { width: 3rem; height: 2.25rem; }
 }
 /* « Je veux… » : la demande en une phrase, puis les mêmes compteurs que « Mes rails ». */
-.je-veux, .je-veux .panneau { display: grid; gap: 0.6rem; }
+.je-veux, .je-veux .panneau { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .je-veux .actions { margin-top: 0; }
 .demande-posee { font-weight: 700; color: var(--vert); }
 .compteur output { min-width: 2.2rem; text-align: center; font-weight: 800; font-size: 1.25rem; }
@@ -696,10 +827,21 @@ main:has(.atelier) { padding-bottom: 0; }
 /* « Chercher des circuits » reste sous le pouce pendant qu'on corrige la caisse, au lieu d'attendre deux écrans plus bas. */
 .barre-suite { position: sticky; bottom: var(--menu, 5.6rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: var(--page); border-top: 2px solid #d5e4da; }
 @media (max-height: 34rem) { .barre-suite { position: static; border-top: 0; } }
+/* L'annulation d'un coffret s'y range, à côté : toujours sous les yeux, même sur un écran bas. */
+.barre-suite.avec-annulation { position: sticky; border-top: 2px solid #d5e4da; justify-content: space-between; }
+@media (max-width: 47.99rem) {
+  .barre-suite.avec-annulation .bouton { padding-inline: 0.8rem; }
+  .barre-suite.avec-annulation .dit, .barre-suite.avec-annulation .complement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* « C'est annulé » tient à côté de « Chercher » sur le plus petit écran : la barre ne change pas de hauteur sous le doigt. */
+@media (max-width: 22.5rem) { .barre-suite.avec-annulation { gap: 0.5rem; } .barre-suite.avec-annulation .bouton { padding-inline: 0.55rem; } }
 @media print { .barre-suite { display: none; } }
 
 /* Fiche d'un circuit : la scène laisse la place de son en-tête, pour que vitesses et klaxon tiennent dans l'écran. */
 @media (min-height: 40rem) and (max-width: 36rem) { .fiche:not(.montage) .tapis:has(.scene) { height: max(16rem, min(62dvh, 100dvh - 18rem, 38rem)); min-height: 16rem; } }
+/* La partition prend la moitié d'un petit écran : l'image grandit, sinon elle couvrirait les boutons, dont celui qui la referme. */
+@media (max-width: 26rem) { .fiche:not(.montage) .tapis:has(.scene .partition) { min-height: 27rem; } }
+@media (max-width: 22.5rem) { .fiche:not(.montage) .tapis:has(.scene .partition) { min-height: 30rem; } }
 .modes .nom-court { display: none; }
 /* Téléphone : les trois façons de voir sur une ligne, le dessin au-dessus d'un mot court. */
 @media (max-width: 30rem) {
@@ -812,7 +954,105 @@ main:has(.atelier) { padding-bottom: 0; }
 @media print {
   .train-plan, .bouton-train { display: none !important; }
 }
+
+/* Réglages : ce qui est tapé et pas encore enregistré se dit à côté du champ. */
+.attente-saisie { margin: 0; font-weight: 700; color: #a3271e; }
+.attente-saisie:empty { position: absolute; }
 /* Deux images à prendre, l'appui puis la rampe : à elles deux, la hauteur d'une consigne de trois lignes. */
 .montage .etape .a-prendre .picto:not(:only-child) { width: 3.9rem; height: 2.9rem; }
 .montage .etape .a-prendre:has(.picto + .picto) { gap: 0.3rem; }
 @media (max-width: 36rem) and (max-height: 45rem) { .montage .etape .a-prendre .picto:not(:only-child) { width: 3.6rem; height: 2.7rem; } }
+/* Téléphone : « Je veux… » et « Inventer un circuit » tiennent sur une ligne, le train ne descend pas. */
+@media (max-width: 30rem) {
+  .je-veux > .actions { gap: 0.5rem; }
+  .je-veux > .actions .bouton { padding-inline: clamp(0.4rem, 5.5vw - 0.8rem, 1.1rem); gap: 0.4rem; font-size: clamp(0.9rem, 4.1vw, 1.05rem); }
+}
+/* Une annonce encore vide ne prend pas de place, mais reste là : un lecteur d'écran l'attend. Sauf le bilan des idées : « Voir les idées » défile jusqu'à lui. */
+.page > [role='status']:empty:not(#bilan) { position: absolute; }
+/* Le bouton pause reste entier dans la carte, quelle que soit la largeur : c'est « Voir le train rouler » qui cède, sur deux lignes s'il le faut. */
+.idee .voir-rouler { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.15; }
+.rangee-train .bouton-train { flex: none; }
+@media (max-width: 23.5rem) { .rangee-train:not(.seule) { gap: 0.5rem; margin-inline: 0.5rem; } .idee .voir-rouler { font-size: 1rem; gap: 0.4rem; padding-inline: 0.5rem; } }
+.demande-posee { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; }
+.demande-posee p { flex: 1 1 9rem; }
+.demande-posee .bouton { flex: none; min-height: 2.75rem; padding: 0.4rem 0.8rem; font-size: 0.95rem; }
+
+/* Les défis : une carte à toucher par règle du jeu, son image d'abord. */
+.defis { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0.7rem; }
+.defi { display: flex; flex-direction: column; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1.2rem; overflow: hidden; }
+.defi .relever { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 0 0 0.6rem; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; text-align: center; }
+.defi .image { position: relative; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 0.2rem; height: 5.5rem; background: var(--feutre); color: var(--blanc); font-size: 2.6rem; font-weight: 800; line-height: 1; }
+.defi .image .picto { width: 3.8rem; height: 2.85rem; }
+.defi .titre { flex: 1; padding: 0 0.4rem; font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
+.defi .etat-defi { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; color: var(--vert); }
+.defi .etat-defi .icone { width: 1.3rem; height: 1.3rem; }
+.defi.reussi { border-color: var(--vert); }
+.defi.reussi .etat-defi { padding: 0.15rem 0.8rem; border-radius: 1rem; background: var(--jaune); color: var(--encre); }
+.defi.reussi .etat-defi .icone { fill: currentColor; }
+.defi .bouton.discret { justify-content: center; font-size: 0.95rem; border-top: 2px solid #d5e4da; border-radius: 0; }
+.defi .sans-solution { min-height: 3.35rem; display: grid; place-items: center; margin: 0; padding: 0.3rem 0.5rem; border-top: 2px solid #d5e4da; text-align: center; font-size: 0.95rem; color: var(--sourd); }
+/* Réussi : l'étoile en grand, le train sur le circuit de l'enfant, et la suite tout de suite. */
+.atelier .etat .etoile { float: left; margin-right: 0.7rem; font-size: 2.9rem; line-height: 0; }
+.atelier .etat .etoile .icone { width: 1em; height: 1em; }
+.suite-defi { margin: 0; flex-wrap: nowrap; align-items: center; }
+.suite-defi .principal { flex: 1; justify-content: center; }
+@keyframes gagnee { from { transform: scale(0) rotate(-140deg); } 70% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: no-preference) { .atelier .etat .etoile .icone { animation: gagnee 0.7s ease-out both; } }
+
+/* Trois entrées sur une ligne : au plus étroit, les mots restent et les dessins se rangent. */
+@media (max-width: 22.4rem) { .je-veux > .actions .bouton .icone { display: none; } }
+
+.defi .image > svg { height: 4.9rem; max-width: 92%; }
+/* Une seule étoile dans tout le jeu : dorée, cernée d'encre. Vide, elle attend. */
+.gagnee .icone, .atelier .etoile .icone { fill: #ffd34d; stroke: var(--encre); stroke-width: 1.6; }
+.defi .image .gagnee { position: absolute; top: 0.3rem; right: 0.4rem; font-size: 2.1rem; line-height: 0; rotate: 12deg; }
+.defi .image .gagnee .icone { width: 1em; height: 1em; }
+.collection { display: flex; flex-wrap: wrap; gap: 0.2rem; margin: 0 0 0.6rem; color: #7d958a; }
+.collection .icone { display: block; width: 2rem; height: 2rem; }
+.titre-defi { display: flex; align-items: center; gap: 0.6rem; }
+.image-defi { flex: none; display: grid; grid-auto-flow: column; align-items: center; justify-content: center; width: 5.2rem; height: 3.2rem; border-radius: 0.7rem; background: var(--feutre); color: var(--blanc); font-size: 1.3rem; line-height: 1; overflow: hidden; }
+.image-defi > svg { width: 4.8rem; height: 2.75rem; }
+.image-defi .picto { width: 2.4rem; height: 1.8rem; }
+
+/* Les circuits écartés, repliés en bas de « Mes circuits ». */
+.ecartes { margin-top: 1.6rem; }
+.ecartes summary { min-height: 2.75rem; display: flex; align-items: center; font-size: 1.05rem; font-weight: 700; color: var(--vert); cursor: pointer; }
+.ecartes summary::before { content: '▸'; margin-right: 0.5rem; }
+.ecartes[open] > summary::before { content: '▾'; }
+.ecartes ul { display: grid; gap: 0.6rem; margin-top: 0.7rem; }
+.ecartes li { display: grid; grid-template-columns: 5.5rem 1fr auto; align-items: center; gap: 0.8rem; padding: 0.4rem; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1rem; }
+.ecartes strong { min-width: 0; overflow-wrap: anywhere; }
+.ecartes .apercu { padding: 0; border: 0; border-radius: 0.7rem; overflow: hidden; cursor: pointer; }
+.ecartes .apercu .plan { display: block; width: 100%; height: 4rem; }
+.ecartes .bouton { font-size: 0.95rem; padding: 0.4rem 0.8rem; min-height: 2.75rem; }
+@media (max-width: 26rem) { .ecartes li { grid-template-columns: 5.5rem 1fr; } .ecartes li .bouton { grid-column: 1 / -1; justify-content: center; } }
+@media print { .ecartes, .note-ecart { display: none; } }
+
+/* « Ma collection » : la planche à cocher. */
+.planche { margin-top: 1.4rem; }
+.vignettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.75rem; margin-top: 0.7rem; }
+.vignette-collection { width: 100%; height: 100%; display: flex; flex-direction: column; padding: 0; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1rem; overflow: hidden; font: inherit; color: inherit; cursor: pointer; }
+.vignette-collection .plan { display: block; width: 100%; height: 5.4rem; background: var(--feutre); }
+/* L'étoile à côté du numéro, jamais sur le tracé : vide, elle attend ; gagnée, elle est dorée. */
+.vignette-collection .pied { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 0.35rem; min-height: 2.1rem; font-weight: 700; white-space: nowrap; }
+.vignette-collection .pied > span { line-height: 0; font-size: 1.35rem; color: #6d8a7c; }
+.vignette-collection .pied > span .icone { width: 1em; height: 1em; }
+.vignette-collection .pied > .gagnee { color: inherit; }
+.vignette-collection .pied > .trous { display: inline-flex; align-items: center; gap: 0.15rem; font-size: 0.85rem; line-height: 1; color: inherit; }
+.vignette-collection .trous .picto { width: 1.5rem; height: 1.15rem; padding: 0; background: none; border: 0; }
+@media (prefers-reduced-motion: no-preference) { .vignette-collection.vient .gagnee .icone { animation: gagnee 0.7s ease-out 0.25s both; } }
+.vignette-collection.faite { border-color: var(--vert); }
+.vignette-collection.faite .pied { background: #fff1c2; }
+.curieux { margin-top: 1.6rem; }
+.curieux summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 700; color: var(--vert); cursor: pointer; }
+/*
+ * La rangée tient quelle que soit la police : celle de secours est bien plus large sur certaines machines.
+ * Quand la place manque, les dessins rétrécissent ; les mots, jamais.
+ */
+@media (max-width: 26rem) {
+  .je-veux > .actions:has(> [aria-expanded='false']) { flex-wrap: nowrap; }
+  .je-veux > .actions .bouton { flex: 0 1 auto; min-width: 0; gap: 0; white-space: nowrap; }
+  .je-veux > .actions .bouton:first-child { flex-shrink: 0; }
+  .je-veux > .actions .bouton .icone { flex: 0 1 1.75em; width: auto; min-width: 0; padding-right: 0.25em; }
+}
+@media (max-width: 24rem) { .je-veux > .actions { gap: 0.35rem; } }

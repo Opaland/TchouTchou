@@ -1,5 +1,6 @@
-import { arriver, recharger, remplirCaisse } from './entree'
+import { ajouterCoffret, arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
 
 /** Vrai si l'élément est réellement peint à l'écran, et non masqué ou rogné. */
 async function estPeint(cible: Locator): Promise<boolean> {
@@ -97,11 +98,13 @@ test('la caisse et les favoris survivent à un rechargement', async ({ page }) =
 test('des mesures absurdes sont refusées sans rien changer', async ({ page }) => {
   await arriver(page)
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await page.getByLabel(/Droite longue/).fill('0')
   await page.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
-  await expect(page.getByRole('status')).toContainText('Rien n’a été changé')
+  await expect(page.locator('.mesures').getByRole('status').last()).toContainText('Rien n’a été changé')
   await recharger(page)
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await expect(page.getByLabel(/Droite longue/)).toHaveValue('20,5')
 })
 
@@ -208,6 +211,10 @@ test('sur iPhone, « Voir dans ma pièce » produit un modèle 3D du circuit', a
   expect(statSync(chemin).size).toBeGreaterThan(20_000)
   // Un fichier USDZ est une archive zip : elle commence par « PK ».
   expect(readFileSync(chemin).subarray(0, 2).toString()).toBe('PK')
+  // Le format ne lit que la couleur de la matière, pas la teinte des sommets : le bois des rails et le rayon des roues doivent y être.
+  const teintes = [...readFileSync(chemin).toString('latin1').matchAll(/diffuseColor = \(([^)]*)\)/g)].map((m) => m[1]!.split(', ').map((v) => Number(v).toFixed(2)).join(' '))
+  expect(teintes, 'le bois clair des rails').toContain('0.79 0.58 0.27')
+  expect(teintes, 'le rayon jaune des roues').toContain('0.89 0.47 0.03')
 })
 
 test('sans caméra compatible, le bouton « Voir dans ma pièce » ne s’affiche pas', async ({ page }) => {
@@ -258,17 +265,47 @@ test('la taille de la pièce se tape chiffre par chiffre et limite les circuits'
 test('un coffret ajouté par erreur, ou une caisse vidée, se rattrape', async ({ page }) => {
   await arriver(page)
   const courbes = page.getByLabel('Nombre de pièces : Grande courbe')
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await ajouterCoffret(page, /Ajouter Lillabo 50/, 2)
   await expect(courbes).toHaveValue('20')
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await expect(courbes).toHaveValue('10')
-  // L'offre d'annulation ne sert qu'une fois.
+  // Le premier ajout s'annule aussi : on revient à la caisse de départ, et l'offre disparaît.
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(courbes).toHaveValue('0')
   await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)
+  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await page.getByRole('button', { name: 'Vider la caisse' }).click()
   await expect(courbes).toHaveValue('0')
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await expect(courbes).toHaveValue('10')
+})
+
+test('un coffret ajouté cinq fois : la caisse le dit, et cinq appuis la remettent comme avant', async ({ page }) => {
+  await arriver(page)
+  const courbes = page.getByLabel('Nombre de pièces : Grande courbe')
+  await ajouterCoffret(page, /Ajouter Lillabo 50/, 5)
+  await expect(courbes).toHaveValue('50')
+  await expect(page.getByRole('button', { name: 'Annuler ce changement (5)' })).toBeVisible()
+  await recharger(page)
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(courbes).toHaveValue('0')
+  await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)
+})
+
+test('« Annuler » martelé au même endroit, un appui de trop compris, n’ajoute pas de coffret', async ({ page }) => {
+  await arriver(page)
+  await ajouterCoffret(page, /Ajouter Lillabo 50/, 3)
+  const { x, y, width, height } = (await page.getByRole('button', { name: 'Annuler ce changement' }).boundingBox())!
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.click(x + width / 2, y + height / 2)
+    await page.waitForTimeout(120)
+  }
+  await expect(page.getByLabel('Nombre de pièces : Grande courbe')).toHaveValue('0')
+  await expect(page.getByRole('button', { name: 'C’est annulé' })).toBeVisible()
+  // Le bandeau s'en va dès que la caisse change autrement.
+  await page.getByRole('button', { name: 'Ajouter une pièce : Arbre' }).click()
+  await expect(page.getByRole('button', { name: 'C’est annulé' })).toHaveCount(0)
 })
 
 test('un circuit ouvert range le menu, et s’ouvre par le haut', async ({ page }) => {
@@ -300,9 +337,10 @@ test('à l’impression, le plan sort même depuis la vue en relief', async ({ p
 test('une mesure fausse est désignée par son nom', async ({ page }) => {
   await arriver(page)
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await page.getByLabel(/Cercle de 8/).fill('5')
   await page.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
-  await expect(page.getByRole('status')).toContainText('Cercle : la largeur doit être entre 20 et 90 cm')
+  await expect(page.locator('.mesures').getByRole('status').last()).toContainText('Cercle : la largeur doit être entre 20 et 90 cm')
   await expect(page.getByLabel(/Cercle de 8/)).toHaveAttribute('aria-invalid', 'true')
 })
 

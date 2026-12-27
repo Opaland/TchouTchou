@@ -16,7 +16,7 @@ type Tache = {
   'runs-on'?: string
   steps: Etape[]
 }
-type Chaine = { name: string; jobs: Record<string, Tache> }
+type Chaine = { name: string; on: Record<string, unknown>; concurrency?: Record<string, unknown>; jobs: Record<string, Tache> }
 
 const PARTS = 4
 const lire = (fichier: string) => parse(readFileSync(`.github/workflows/${fichier}`, 'utf8')) as Chaine
@@ -166,6 +166,23 @@ describe('la mise en ligne, avant de publier', () => {
     expect(etapeStricte(construire, 'npm run porte')).toHaveLength(1)
     expect(JSON.stringify(construire)).not.toContain('continue-on-error')
     expect(construire.if).toBeUndefined()
+  })
+})
+
+describe('la file d’attente', () => {
+  it('une branche repoussée arrête sa série précédente, sans toucher à celles des autres', () => {
+    expect(porte.concurrency).toEqual({ group: 'ci-${{ github.ref }}', 'cancel-in-progress': true })
+  })
+
+  it('main n’est vérifiée qu’une fois : par la mise en ligne, avant de publier', () => {
+    expect(Object.keys(porte.on)).toContain('pull_request')
+    expect(Object.keys(porte.on)).not.toContain('push')
+    expect(ligne.on.push).toEqual({ branches: ['main'] })
+  })
+
+  it('une mise en ligne commencée va au bout : la fusion suivante attend au lieu de l’arrêter', () => {
+    // Quatre publications de suite arrêtées ainsi le 27/12 : le site est resté des heures sur l'ancienne version.
+    expect(ligne.concurrency).toEqual({ group: 'pages', 'cancel-in-progress': false })
   })
 })
 

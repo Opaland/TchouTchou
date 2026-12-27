@@ -1,3 +1,4 @@
+import { lireMelodie, type Melodie } from '../domaine/melodie'
 import { locomotive, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
 
 /**
@@ -8,10 +9,19 @@ export interface PreferencesTrain {
   son: boolean
   modele: ModeleLoco
   nuit: boolean
+  /** Dans la locomotive : le poste de conduite à la place des trois boutons. */
+  pupitre: boolean
+  /** Les clochettes le long de la voie ; `null` tant que personne ne les a ouvertes. */
+  melodie: Melodie | null
+  /** Les derniers airs dessinés à la main, le plus récent d'abord : on y revient après en avoir écouté un autre. */
+  mesAirs: Melodie[]
 }
 
 export const CLE_TRAIN = 'tchoutchou-train-v1'
-const DEFAUT: PreferencesTrain = { son: true, modele: MODELE_DEFAUT, nuit: false }
+/** Combien d'airs dessinés on garde. */
+export const MES_AIRS = 3
+
+const DEFAUT: PreferencesTrain = { son: true, modele: MODELE_DEFAUT, nuit: false, pupitre: false, melodie: null, mesAirs: [] }
 
 export function lirePreferences(): PreferencesTrain {
   try {
@@ -23,6 +33,9 @@ export function lirePreferences(): PreferencesTrain {
       son: typeof d.son === 'boolean' ? d.son : DEFAUT.son,
       modele: locomotive(typeof d.modele === 'string' ? d.modele : null).id,
       nuit: typeof d.nuit === 'boolean' ? d.nuit : DEFAUT.nuit,
+      pupitre: typeof d.pupitre === 'boolean' ? d.pupitre : DEFAUT.pupitre,
+      melodie: lireMelodie(d.melodie),
+      mesAirs: (Array.isArray(d.mesAirs) ? d.mesAirs : []).map(lireMelodie).filter((m) => m !== null).slice(0, MES_AIRS),
     }
   } catch {
     // Stockage refusé ou contenu abîmé : on repart des réglages de départ.

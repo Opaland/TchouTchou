@@ -7,16 +7,14 @@ import { useRetour } from '../etat/retour'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
+import { DELAI_DOUBLE_APPUI } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
-/** Deux appuis plus rapprochés que cela comptent pour un seul : un petit doigt tape souvent deux fois. */
-const DELAI_DOUBLE_APPUI = 450
-
 /** Guide pas à pas : une pièce à la fois, et on note celles qu'on ne trouve pas. */
 export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => void }) {
-  const { cotes, marquage, marquerMonte, noterMontage, oublierMontage, inventaire } = useMagasin()
+  const { cotes, marquage, marquerMonte, noterMontage, oublierMontage, inventaire, collection, ouvrir } = useMagasin()
   // Qui a reçu le circuit par lien n'a pas de caisse à corriger.
   const caisseConnue = Object.keys(inventaire).length > 0
   // Le bouton « retour » du téléphone quitte le guide ; où l'on en est reste gardé.
@@ -97,6 +95,8 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
   // était déjà à l'écran, rien ne bouge.
   const bilan = useRef<HTMLDivElement>(null)
   const sortie = useRef<HTMLButtonElement>(null)
+  // Venu de la collection : l'étoile gagnée se voit sur la planche, on y va tout droit.
+  const voirEtoile = collection && Boolean(vientDEtreMarque)
   const etatFete = fete ? `monte-${fete.annule}` : ''
   useEffect(() => {
     if (!etatFete) return
@@ -241,11 +241,13 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
               ref={sortie}
               className={vientDEtreMarque ? 'bouton principal' : 'bouton discret'}
               onClick={(e) => {
-                if (!vientDeDefiler(e.timeStamp)) fermer()
+                if (vientDeDefiler(e.timeStamp)) return
+                if (voirEtoile) ouvrir(null)
+                else fermer()
               }}
             >
-              <Icone nom="retour" />
-              Retour au circuit
+              <Icone nom={voirEtoile ? 'etoile' : 'retour'} />
+              {voirEtoile ? 'Voir mon étoile' : 'Retour au circuit'}
             </button>
           </>
         ) : (

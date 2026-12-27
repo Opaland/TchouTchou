@@ -8,9 +8,12 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Une publication commencée va au bout : arrêtée par chaque nouvelle fusion, elle
+# n'aboutissait plus quand elles se suivaient (quatre de suite le 27/12). La
+# suivante attend son tour ; s'il y en a plusieurs, seule la plus récente reste.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   construire:
     runs-on: ubuntu-latest

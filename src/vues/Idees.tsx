@@ -3,7 +3,8 @@ import { useRetour } from '../etat/retour'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Catalogue } from '../domaine/circuit'
 import { borner, type Voulu } from '../domaine/demande'
-import { aEcarter, parForme, trouver } from '../domaine/montes'
+import { estEcarte } from '../domaine/ecartes'
+import { aEcarter, formesMontees, parForme, trouver } from '../domaine/montes'
 import { catalogue, COFFRET_ESSAI, indexer, totalVoie } from '../domaine/pieces'
 import { avecPromis, diagnostiquer, expliquer, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import type { Piece } from '../domaine/piece'
@@ -13,9 +14,11 @@ import type { Demande, Reponse } from '../solveur.worker'
 import { AjoutCaisse } from './AjoutCaisse'
 import { AvecDeuxDePlus } from './AvecDeuxDePlus'
 import { useCaisseDesAppuis } from './caisse'
+import { useSansDoubleAppui } from './appui'
 import { BoutonInventer } from './BoutonInventer'
+import { BoutonDefis } from './Defis'
 import { Icone } from './Icone'
-import { Bilan, Contient, JeVeux, RienAvecDemande, type Explication } from './JeVeux'
+import { Bilan, Contient, JeVeux, RienAvecDemande, type Explication, revoirLesMontes } from './JeVeux'
 import { MaPiece } from './MaPiece'
 import { BOITE_PLEINE, MarqueMonte } from './Monte'
 import { PlanAnime } from './PlanAnime'
@@ -29,11 +32,18 @@ export function cm(mm: number): string {
   return `${Math.round(mm / 10)}\u00a0cm`
 }
 
-const CAUSES: Record<Exclude<Cause, 'demande'>, string> = {
+const CAUSES: Record<Exclude<Cause, 'demande' | 'ecartes'>, string> = {
   caisse: 'Je n’ai pas trouvé de circuit avec ces pièces. Avec 8 grandes courbes, ou 16 petites, il y en a toujours un.',
   taille: typo('Aucun circuit ne tient dans cette pièce, même vide : elle est trop petite. Agrandissez-la, ou effacez-la pour ne plus limiter les circuits.'),
+  montes: 'Vous avez déjà monté tous les circuits que j’ai trouvés. Bravo !',
   meubles: 'Aucun circuit ne passe entre les meubles. Retirez ou déplacez un meuble.',
 }
+
+/** Ce sont les écartés qui vident l'écran : on dit lesquels, sans accuser toute la caisse quand une demande ou la pièce limite déjà le choix. */
+const direEcartes = (exige: boolean, piece: boolean) =>
+  typo(
+    `${exige ? 'Les seuls circuits qui répondent à « Je veux… » sont écartés.' : piece ? 'Les seuls circuits qui tiennent dans cette pièce sont écartés.' : 'Tous les circuits possibles sont écartés.'} Pour en revoir, choisissez-en un dans la liste, en bas de « Mes circuits ».`,
+  )
 
 /** La carte d'une idée. Dans une pièce dessinée, elle donne la place que prend le circuit une fois posé. */
 interface CarteIdee {
@@ -55,6 +65,7 @@ interface CarteIdee {
 
 function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }: CarteIdee) {
   const { basculerFavori, ouvrir, oublies } = useMagasin()
+  const sansDoubleAppui = useSansDoubleAppui()
   const inventaire = useCaisseDesAppuis(cat)
   const { place } = usePose(p.circuit, cat, piece, largeur)
   const aime = Boolean(garde)
@@ -68,7 +79,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }:
   const demandes = demande['tunnel'] ?? 0
   const abris = tunnelsPoses(p.circuit, cat, { ...inventaire, tunnel: demandes }, demandes)
   return (
-    <li className={vedette ? 'idee vedette' : 'idee'} data-signature={p.circuit.id} data-famille={p.famille}>
+    <li className={vedette ? 'idee vedette' : 'idee'} data-carte={p.circuit.id} data-signature={p.circuit.id} data-famille={p.famille}>
       {vedette ? (
         <PlanAnime circuit={p.circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${p.etiquette}`} vignette tunnel={abris}>
           {(plan, bouton) => (
@@ -109,7 +120,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }:
         className="coeur"
         aria-pressed={aime}
         aria-label={`${aime ? 'Ne plus garder' : 'Garder'} le circuit ${nom}`}
-        onClick={() => basculerFavori(p.circuit)}
+        onClick={(e) => sansDoubleAppui(e, () => basculerFavori(p.circuit))}
       >
         {aime ? 'Ne plus garder' : 'Garder'}
       </button>
@@ -178,8 +189,10 @@ function AvisPlein({ dit }: { dit: boolean }) {
 }
 
 export function Idees() {
-  const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, marquage } = useMagasin()
+  const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, montesRetires, marquage } = useMagasin()
   const voulu = useMagasin((s) => s.voulu)
+  const neufs = useMagasin((s) => s.neufs)
+  const pieceVenue = useMagasin((s) => s.pieceVenue)
   const [edition, setEdition] = useState(false)
   const titre = useRef<HTMLHeadingElement>(null)
   const fermer = () => {
@@ -215,11 +228,16 @@ export function Idees() {
   const gardes = useMemo(() => parForme(favoris), [favoris])
   // Ce qui est déjà monté passe après ce qui reste à découvrir.
   const idees = useMemo(() => {
-    const avecGarde = (propositions ?? []).map((p) => ({ p, garde: gardes.get(signature(p.circuit)) }))
-    return [...avecGarde.filter((i) => !i.garde?.monte), ...avecGarde.filter((i) => i.garde?.monte)]
-  }, [propositions, gardes])
+    const avecGarde = (propositions ?? []).filter((p) => !estEcarte(ecartes, p.circuit)).map((p) => ({ p, garde: gardes.get(signature(p.circuit)) }))
+    return [...avecGarde.filter((i) => !i.garde?.monte), ...(neufs && totalVoie(inventaire, cat) > 0 ? [] : avecGarde.filter((i) => i.garde?.monte))]
+  }, [propositions, gardes, ecartes, neufs, inventaire, cat])
   // Caisse sans rails : plutôt qu'un écran vide, des circuits pour un coffret courant, et on le dit.
   const essai = totalVoie(inventaire, cat) === 0
+  // Sans caisse, « Je veux… » n'est pas là : sa case ne doit pas agir en cachette.
+  const jamaisMontes = neufs && !essai
+  // Ce que le moteur ne doit pas proposer du tout : les écartés et, à la demande, tout ce qui a déjà été monté.
+  const bannis = useMemo(() => ({ ecartes: ecartes.map(signature), montes: jamaisMontes ? formesMontees(favoris, montesRetires) : [] }), [ecartes, jamaisMontes, favoris, montesRetires])
+  const desBannis = bannis.ecartes.length + bannis.montes.length > 0
   const caisse = essai ? COFFRET_ESSAI.contenu : inventaire
   const rails = totalVoie(caisse, cat)
   // Tout le lot a déjà été montré : le bouton ne promet plus « d'autres » idées.
@@ -242,8 +260,9 @@ export function Idees() {
         // Lu au moment de chercher : ce qui a déjà été montré ne revient pas, et
         // les circuits déjà montés sont ceux qui attendent le plus longtemps.
         // Le coffret d'essai a sa propre mémoire, le temps de la visite : elle ne déteint pas sur la vraie caisse.
-        dejaVus: essai ? useMagasin.getState().memoireEssai.dejaVus : aEcarter(useMagasin.getState().dejaVus, useMagasin.getState().favoris),
+        dejaVus: essai ? useMagasin.getState().memoireEssai.dejaVus : aEcarter(useMagasin.getState().dejaVus, useMagasin.getState().favoris, useMagasin.getState().montesRetires),
         recentes: essai ? useMagasin.getState().memoireEssai.recentes : useMagasin.getState().recentes,
+        ...bannis,
       }
       demander(
         { inventaire: caisse, cotes, options },
@@ -254,7 +273,7 @@ export function Idees() {
         () => proposer(caisse, cat, options),
       )
     },
-    [caisse, essai, cotes, piece, cat, demande, exige, definirPropositions],
+    [caisse, essai, cotes, piece, cat, demande, exige, bannis, definirPropositions],
   )
 
   // Tant qu'on dessine la pièce, on ne relance pas la recherche à chaque geste.
@@ -273,9 +292,9 @@ export function Idees() {
   // Rien ne tient dans la pièce : on cherche quoi changer (la pièce, un meuble, ou la caisse).
   const sansIdee = propositions !== null && propositions.length === 0 && !edition
   useEffect(() => {
-    // Sans pièce dessinée ni demande, seule la caisse peut être en cause : rien à chercher.
-    if (!sansIdee || (!piece && !exige)) return
-    const options: OptionsSolveur = { graine, essais: exige ? 2500 : 800, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, voulu: exige ? demande : undefined }
+    // Sans pièce dessinée, ni demande, ni circuit écarté, seule la caisse peut être en cause : rien à chercher.
+    if (!sansIdee || (!piece && !exige && !desBannis)) return
+    const options: OptionsSolveur = { graine, essais: exige ? 2500 : 800, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, voulu: exige ? demande : undefined, ...bannis }
     const finir = (e: Cause | Explication) => setCause({ piece, demande, ...(typeof e === 'string' ? { cause: e, proche: {} } : e) })
     const secours = () => finir(exige ? expliquer(caisse, cat, options) : diagnostiquer(caisse, cat, options))
     let w: Worker | null = null
@@ -288,18 +307,18 @@ export function Idees() {
       secours()
     }
     return () => w?.terminate()
-  }, [sansIdee, piece, graine, cotes, caisse, cat, demande, exige])
+  }, [sansIdee, piece, graine, cotes, caisse, cat, demande, exige, bannis, desBannis])
 
-  if (edition) return <MaPiece fermer={fermer} />
+  if (edition) return <MaPiece key={pieceVenue} fermer={fermer} />
 
   // Rien ne tient : tant qu'on ne sait pas pourquoi, on cherche encore, sans phrase provisoire.
   const trouvee = cause?.piece === piece && cause.demande === demande ? cause : null
-  const pourquoi: Cause | null = !sansIdee ? null : !piece && !exige ? 'caisse' : (trouvee?.cause ?? null)
+  const pourquoi: Cause | null = !sansIdee ? null : !piece && !exige && !desBannis ? 'caisse' : (trouvee?.cause ?? null)
   const cherche = propositions === null || (sansIdee && pourquoi === null)
 
   const lotMontre = !cherche && !pourquoi && idees.length > 0
   // Les outils du parent. Sous le premier circuit quand un lot est montré : rien ne doit séparer l'enfant du train qui roule.
-  const outils = (
+  const outils = (essai || !piece) && (
     <div className="actions entree-atelier">
       {essai && (
         <button type="button" className="bouton" onClick={() => aller('rails')}>
@@ -307,7 +326,8 @@ export function Idees() {
           Remplir ma caisse
         </button>
       )}
-      <BoutonInventer />
+      {essai && <BoutonInventer />}
+      {essai && <BoutonDefis />}
       {!piece && (
         <button type="button" className="bouton" onClick={editer} title="Pour ne recevoir que des circuits qui y tiennent, meubles compris.">
           <Icone nom="plan" />
@@ -335,7 +355,8 @@ export function Idees() {
         )}
       </p>
       <AjoutCaisse pieces={ajoutees} apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
-      {!lotMontre && outils}
+      {/* Pas pendant la recherche : ils passeraient sous le premier circuit une demi-seconde plus tard, et tout sauterait sous le doigt. */}
+      {!lotMontre && !cherche && outils}
 
       {piece && (
         <div className="bloc-piece">
@@ -348,7 +369,7 @@ export function Idees() {
             {resumePiece(piece)}
           </p>
           {/* Quand rien ne tient, « Modifier ma pièce » est l'action du message : pas deux fois le même bouton. */}
-          {!(pourquoi && pourquoi !== 'caisse' && pourquoi !== 'demande') && (
+          {!(pourquoi && pourquoi !== 'caisse' && pourquoi !== 'demande' && pourquoi !== 'ecartes' && pourquoi !== 'montes') && (
             <button type="button" className="bouton" onClick={editer}>
               <Icone nom="plan" />
               Modifier ma pièce
@@ -358,7 +379,13 @@ export function Idees() {
       )}
 
       {/* Caisse vide : aucune pièce à demander. */}
-      {!essai && <JeVeux inventaire={inventaire} cat={cat} demande={demande} />}
+      {!essai && (
+        <JeVeux inventaire={inventaire} cat={cat} demande={demande}>
+          {/* En vue dès l'ouverture, et à la même place avant et après l'arrivée des idées. */}
+          <BoutonInventer court />
+          <BoutonDefis court />
+        </JeVeux>
+      )}
 
       <Bilan trouvees={cherche ? null : idees.length} demande={demande} />
 
@@ -374,11 +401,19 @@ export function Idees() {
       ) : pourquoi ? (
         <div className="rien">
           <p className="avis" role="status">
-            {CAUSES[pourquoi]}
+            {pourquoi === 'ecartes' ? direEcartes(exige, piece !== null) : CAUSES[pourquoi]}
           </p>
-          {piece && (
+          {(piece || pourquoi === 'ecartes' || pourquoi === 'montes') && (
             <div className="actions">
-              {pourquoi === 'caisse' ? (
+              {pourquoi === 'montes' ? (
+                <button type="button" className="bouton principal" onClick={revoirLesMontes}>
+                  Revoir les circuits déjà montés
+                </button>
+              ) : pourquoi === 'ecartes' ? (
+                <button type="button" className="bouton principal" onClick={() => aller('favoris')}>
+                  Voir les circuits écartés
+                </button>
+              ) : pourquoi === 'caisse' ? (
                 <button type="button" className="bouton principal" onClick={() => aller('rails')}>
                   <Icone nom="caisse" />
                   Voir mes rails
@@ -427,7 +462,7 @@ export function Idees() {
                 plein={marquage?.sens === 'plein' && marquage.id === p.circuit.id}
                 demande={demande}
               />
-              {rang === 0 && <li className="entre-idees">{outils}</li>}
+              {rang === 0 && outils && <li className="entre-idees">{outils}</li>}
               </Fragment>
             ))}
           </ul>
@@ -435,7 +470,7 @@ export function Idees() {
       )}
 
       {/* Dans une pièce où rien ne tient, un autre tirage ne changerait rien : on ne le propose pas. */}
-      {!(piece && sansIdee) && pourquoi !== 'demande' && (
+      {!(piece && sansIdee) && pourquoi !== 'demande' && pourquoi !== 'ecartes' && pourquoi !== 'montes' && (
         <div className="actions">
           <button type="button" className="bouton principal" disabled={propositions === null} onClick={() => definirPropositions(null, graine + 1)}>
             {toutVu ? 'Revoir les idées' : 'D’autres idées'}

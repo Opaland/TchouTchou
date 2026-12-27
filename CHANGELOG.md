@@ -30,6 +30,44 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   changement » la rend. Vos nombres restent dans le lien, rien n'est envoyé.
 - **La très grande droite (24 cm)** se compte dans « Mes rails ». Aucun circuit
   proposé ne s'en sert encore.
+- **Depuis la locomotive, on voit monter les voyageurs.** À l'arrêt en gare, le
+  regard se tourne deux secondes vers le quai, et les voyageurs montent l'un
+  après l'autre. Puis il revient sur la voie, tout de suite si l'on repart.
+- **Des clochettes le long de la voie.** En relief, le bouton en forme de
+  cloche ouvre une petite partition : on touche plus haut, la note est plus
+  aiguë ; on glisse le doigt, on dessine tout un air. Huit clochettes se posent
+  au bord des rails, les graves grosses et basses, les aiguës petites et haut
+  perchées, et le train les fait tinter en passant, plus vite s'il va plus
+  vite. Frère Jacques, Au clair de la lune et Ah ! vous dirai-je, maman sont
+  déjà écrits. L'air reste sur l'appareil.
+- **Un vrai poste de conduite.** Dans la locomotive, le bouton « Pupitre »
+  remplace les trois boutons par un compteur à aiguille et une manette à
+  pousser : Frein, Élan, 1, 2, 3. Chaque locomotive a son compteur, gradué
+  à la vitesse du vrai train. Lâchez la manette au milieu : le train file sur
+  son élan, et une descente le relance. La zone verte dit la bonne vitesse et
+  se rétrécit avant une courbe ; la dépasser colore le cadran, sans jamais
+  punir. Les trois boutons restent là pour les plus petits.
+- **Des voyageurs à la gare.** Sur le quai, des voyageurs attendent. Si l'on
+  arrête le train devant eux, ils montent (« +2 montent ! ») et le
+  compteur grimpe ; quand le train est reparti, d'autres arrivent. Passer sans
+  s'arrêter ne fait rien perdre, et rien ne presse. À côté, le nombre de tours,
+  comptés de gare à gare : une clochette tinte à chaque passage. Une flèche
+  orange danse au-dessus du quai tant que quelqu'un attend, un petit « hop » s'entend à chaque montée, et un arrêt demandé un peu avant
+  la gare finit tout seul le long du quai : pas besoin de viser juste.
+- **« Gare » : le train y va tout seul.** Un appui sur le bouton, ou sur la
+  gare dans le paysage, et le train roule jusqu'au quai, s'y arrête et fait
+  monter les voyageurs. Reprendre le levier, c'est reprendre la conduite.
+- **Une petite carte, depuis la locomotive.** Un rond montre où roule le
+  train sur le circuit vu d'en haut, un carré orange montre la gare : on la
+  voit arriver.
+- **Le paysage répond au doigt.** On touche la ferme, les bêtes
+  sautent et la vache meugle ; le moulin, ses ailes s'emballent ; l'étang, les canards filent en cancanant.
+  On les voit dès l'ouverture (sauf l'étang d'un tout petit rond, sur
+  téléphone), et les bêtes font un petit bond
+  de temps en temps pour inviter à toucher. Les bruits sont calculés par
+  l'application, aucun fichier à télécharger.
+- **La gare est toujours au bord de la voie**, quai tourné vers nous : même un
+  circuit tout rond, sans une seule droite, a la sienne.
 - **Les aiguillages en Y** d'Ikea se comptent dans « Mes rails », sous deux
   noms : « Y à un bouton » et « Y à deux boutons », avec leur dessin. Les
   circuits proposés ne s'en servent pas encore. Leur forme et leur longueur
@@ -38,9 +76,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   donné et que des circuits déjà vus reviennent, l'écran dit quelles pièces,
   deux au plus, ouvriraient le plus de circuits nouveaux, et en montre un.
   « Je les ai » les met dans la caisse et cherche aussitôt ; cela s'annule.
+- **Une porte pour les grands devant Réglages.** Les mesures des rails, la
+  copie de secours et la clé du comptage par photo ne sont plus à portée d'un
+  petit doigt : pour entrer, il faut lire un nombre écrit en lettres et le
+  taper en chiffres. Pour l'enfant, un dessin, « Va chercher un grand » en
+  gros, et un haut-parleur qui le dit là où l'appareil sait parler. Un mauvais
+  nombre en fait demander un autre. La porte se referme dès qu'on quitte
+  Réglages. Un enfant qui sait lire peut la franchir : elle protège des
+  petits, pas des grands frères.
 - **Une copie de secours.** Dans Réglages, « Enregistrer une copie » met la
-  caisse, les trains, les mesures, les circuits gardés et la pièce dans un
-  fichier, à garder ou à passer sur un autre appareil. « Reprendre une copie » le relit :
+  caisse, les trains, les mesures, les circuits gardés, les défis réussis et la
+  pièce dans un fichier, à garder ou à passer sur un autre appareil. « Reprendre une copie » le relit :
   l'application dit ce qu'il contient et de quand il date, puis demande avant
   de remplacer quoi que ce soit. Tant que rien n'a changé depuis, « Annuler ce
   remplacement » rend tout comme avant. Le fichier ne part nulle part : il
@@ -79,6 +125,28 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   relance ; arrêté, il le reste d'un écran et d'une visite à l'autre. Si
   l'appareil est réglé pour limiter les animations, il attend qu'on le lance.
   Hors de l'écran, il ne tourne pas dans le vide.
+- **Des défis.** « Fais un pont », « Passe sous ton pont », « Prends tous tes
+  rails » : on choisit une règle, on invente son circuit dans l'atelier, et
+  l'application dit si c'est réussi ou ce qui manque encore. Réussi, le petit
+  train roule sur le circuit de l'enfant. Chaque défi est possible avec les
+  rails de la caisse, et sa solution se montre à la demande ; quand le moteur
+  n'a pas trouvé comment employer tous les rails, il le dit. Le circuit que
+  l'enfant avait en cours n'est jamais touché.
+  Sans chrono ni points ; une étoile marque les défis réussis.
+- **Un circuit reçu par un lien se range tout seul dans « Mes circuits ».** Une
+  fois sa fiche refermée, il était perdu si l'on n'avait pas pensé à le garder.
+  « Ne plus garder ce circuit » le retire.
+- **Ma collection.** Dans « Mes circuits », une planche à cocher montre tous les
+  circuits à plat des coffrets de départ : il y en a 7 avec 12 grandes courbes et
+  2 droites longues, et 34 avec 2 droites de plus (cotes Ikea). Chaque circuit monté
+  allume son étoile, et elle reste allumée même si on ne garde plus le circuit.
+- **Tes préférés.** « Mes circuits » commence par ceux qu'on a montés au moins
+  deux fois, le plus refait en tête.
+- **Jamais montés.** Dans « Je veux… », une case à cocher ne laisse que des
+  circuits qu'on n'a pas encore montés.
+- **Écarter un circuit.** Sur sa fiche, « Ne plus le proposer » : il ne revient
+  plus dans les idées. Les circuits écartés sont listés en bas de « Mes
+  circuits », où chacun peut être proposé de nouveau.
 - **Caisse vide : des circuits quand même.** Tant qu'aucun rail n'est saisi,
   les idées sont faites pour un coffret Lillabo de 45 pièces, et l'écran le
   dit, avec le bouton « Remplir ma caisse ». Ces circuits d'essai ne comptent
@@ -504,12 +572,68 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Dans une descente à pleine vitesse, l'aiguille du compteur passe la dernière
+  graduation au lieu d'y rester collée.
+- Sur un tout petit téléphone, l'aide « Glissez pour tourner autour » ne couvre
+  plus le quai et ses voyageurs.
+- **Le train reste où on l'a laissé.** Regarder le plan puis revenir le
+  remettait au départ, sans ses voyageurs, et il oubliait qu'on l'avait envoyé
+  à la gare.
+- Un pouce posé sur l'image n'empêche plus l'autre main d'appuyer sur les
+  boutons. La nuit, on voit les voyageurs du quai. « +2 montent ! » s'efface
+  quand le train repart.
+- **La petite carte dit où va le train.** Le rond a un nez, tourné vers
+  l'avant ; un pont se dessine par-dessus la voie qu'il enjambe ; la gare se
+  voit mieux. Et les tours restent affichés pendant l'arrêt en gare.
+- « Voir dans ma pièce » sur iPhone : les roues du train gardent leurs couleurs,
+  elles partaient blanches. Pas encore essayé sur un vrai iPhone.
 - **Passage à niveau** : une barrière de chaque côté de la voie, et une vraie
   route de bitume avec sa ligne blanche, qui dépasse un peu de chaque côté. On
   le voit ainsi dans « Mes rails », sur le plan, dans le guide de montage, à
   l'impression et en relief, où le pays ne pousse plus sur la route.
+- **Tapoter sur « Ajouter » n'ajoute qu'un coffret.** Cinq appuis d'un petit
+  doigt en ajoutaient cinq. Pour en ajouter un second, il suffit d'appuyer de
+  nouveau, posément ; deux coffrets différents comptent toujours tous les deux.
+- **Les coffrets restent sous le doigt.** « Annuler ce changement » les poussait
+  vers le bas, et l'appui suivant tombait sur un autre coffret. Il se range
+  maintenant dans la barre du bas, à côté de « Chercher des circuits ».
+- **Un coffret ajouté dix fois se rattrape dix fois.** « Annuler ce
+  changement » ne défaisait que le dernier appui : un enfant qui tapait cinq
+  fois sur « Ajouter » laissait une caisse fausse. Chaque appui défait
+  maintenant un changement, jusqu'à vingt, même après avoir rouvert
+  l'application. Un appui de trop ne fait rien, et un nombre corrigé à la main
+  n'est jamais effacé. Un comptage par photo versé avant un coffret est rendu à
+  relire quand on l'annule.
+- **Quitter un circuit ramène là où l'on en était.** « Retour aux circuits » et
+  le bouton retour du téléphone remettaient la liste tout en haut : il fallait
+  redescendre jusqu'à la carte pour regarder la suivante. La carte ouverte se
+  retrouve maintenant à la même hauteur, dans Idées, « Mes circuits » et les
+  défis ; au clavier, on repart d'elle.
 - Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
   roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
+- Dans les idées, **« Inventer un circuit » se voit dès l'ouverture**, en haut, à
+  côté de « Je veux… ». Sur un téléphone, il passait sous le menu quand les
+  circuits arrivaient.
+- Le bouton pause du petit train ne dépasse plus de sa carte, sur un petit
+  téléphone comme sur une tablette tenue debout.
+- « Tout autoriser » est à côté de la demande qu'il efface : avec une demande,
+  le premier circuit se voit plus haut.
+- **« Garder », tapé deux fois, garde.** Un petit doigt tape souvent deux fois :
+  le second appui défaisait le premier, et le circuit n'était pas gardé.
+- **Dans « Réglages », une mesure ou une clé tapée ne se perd plus** si l'on
+  change d'écran avant d'enregistrer : on la retrouve en revenant, et une ligne
+  dit qu'elle n'est pas encore enregistrée.
+- **L'application ouverte dans deux onglets garde ce qu'on fait dans chacun.** Un circuit reçu
+  dans l'un disparaissait au premier appui dans l'autre : les deux se tiennent
+  maintenant à jour. Le circuit posé dans l'atelier est le même partout. Si la
+  même chose change des deux côtés au même instant, la dernière l'emporte.
+- **Un lien s'ouvre même si l'appareil refuse de retenir quoi que ce soit**
+  (mémoire pleine) : la page restait blanche.
+- Une page rechargée pendant l'analyse d'une photo le dit à chaque fois : elle
+  l'oubliait parfois, alors que l'analyse a pu être facturée.
+- Dans « Ma collection », la vignette dit chaque sorte de rail qui manque, pas
+  seulement la première. Et la copie de secours annonce aussi les étoiles et les
+  circuits écartés, avant de les remplacer.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
   iPhone, l'icône était en SVG, que l'iPhone ne sait pas lire : il la
   remplaçait par une capture de la page. Sur Android, la même image servait
@@ -648,6 +772,23 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Chaque véhicule se dessine en trois ou quatre objets au lieu d'une dizaine :
+  l'image d'un circuit à pont avec le train le plus long passe de 127 objets à
+  87, et le plafond vérifié à chaque changement de 130 à 100.
+- Un changement repoussé arrête sa vérification précédente, et la version
+  publiée n'est plus vérifiée deux fois : la file d'attente raccourcit.
+- **Une mise en ligne commencée va au bout.** Chaque nouvelle fusion arrêtait
+  la précédente : quand elles se suivaient de près, le site restait des heures
+  sur l'ancienne version. La suivante attend maintenant son tour.
+- Un parcours de la gare manquait parfois le train sur une machine lente, et
+  arrêtait la mise en ligne. Il le guette maintenant à chaque image.
+- Les parcours sur téléphone peignent un point par pixel au lieu de quatre :
+  la vérification d'un changement est nettement plus rapide.
+- Les bois peints de la voie se dessinent d'un seul trait : huit objets de
+  moins par image sur un circuit à pont.
+- Les parcours attendent jusqu'à 15 secondes l'état voulu, au lieu de 5, et
+  ceux où le train fait un tour entier ont deux minutes : une machine chargée
+  ne passe plus pour un défaut.
 - **Audit complet du 26 décembre** : cinq regards de métier et quatre
   personas ont jugé toute l'application, captures et mesures à l'appui. Le
   rapport, ses constats classés et le cap proposé sont dans
@@ -818,10 +959,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- Le jeu de la gare : où s'arrêter le long de la voie, qui monte et quand le
+  quai se remplit à nouveau.
+
 - Le moteur sait chercher ce qui manque à une caisse : il essaie d'ajouter deux
   droites, deux courbes, deux rampes, un tunnel ou des piliers, et retient ce qui
   donne le plus de formes différentes. Des rampes qui dorment faute d'appui
   passent d'abord : il propose alors de quoi tenir le pont.
+- Les défis (`src/domaine/defis.ts`) : pour chaque règle, le moteur cherche un
+  circuit qui la respecte avec la caisse ; sans solution, le défi n'est pas proposé.
+- Le moteur sait dénombrer tous les circuits à plat d'un petit coffret
+  (`src/domaine/collection.ts`), sans en oublier : un essai de toutes les suites
+  possibles, sans raccourci, trouve les mêmes. La planche suit le type de rails,
+  Ikea ou Brio, pas la mesure au millimètre.
+- « Je veux… » peut écarter pour de bon des circuits : ceux qu'on ne veut plus
+  voir, et ceux qu'on a déjà montés.
 - **Une copie de secours se lit avec prudence.** Le fichier de copie porte la
   caisse, les véhicules, les mesures, les circuits gardés, la pièce et le
   circuit de l'atelier. Un fichier vide, trop gros, abîmé, venu d'ailleurs ou d'une

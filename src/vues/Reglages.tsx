@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes, type Mesures } from '../domaine/calibrage'
 import { COTES_DEFAUT } from '../domaine/pieces'
 import { ADRESSE_CC0, SONS } from '../domaine/sons'
-import { cleValide, cleVisee, useCle } from '../etat/cle'
+import { cleAttendue, cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
+import { useSaisies } from '../etat/saisies'
 import { CopieDonnees } from './CopieDonnees'
+import { PorteAdulte } from './PorteAdulte'
 import { typo } from './typo'
 
 const CHAMPS: Array<{ cle: keyof Mesures; nom: string; aide: string }> = [
@@ -29,9 +31,11 @@ function CleAnthropic() {
   const { cle, gardee, precedente, enregistrer, effacer, retablir } = useCle()
   const comptageOuvert = useComptage((c) => c.ouvert)
   const aller = useMagasin((m) => m.aller)
-  const [saisie, setSaisie] = useState('')
+  const saisie = useSaisies((s) => s.cle)
+  const setSaisie = (cle: string) => useSaisies.setState({ cle })
   const [visible, setVisible] = useState(false)
-  const [seSouvenir, setSeSouvenir] = useState(gardee)
+  const seSouvenir = useSaisies((s) => s.seSouvenir) ?? gardee
+  const setSeSouvenir = (oui: boolean | null) => useSaisies.setState({ seSouvenir: oui })
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
   const champ = useRef<HTMLInputElement>(null)
   const retour = useRef<HTMLParagraphElement>(null)
@@ -64,6 +68,7 @@ function CleAnthropic() {
     }
     const voulue = enregistrer(texte, seSouvenir)
     setSaisie('')
+    setSeSouvenir(null)
     setVisible(false)
     dire(
       !seSouvenir
@@ -115,7 +120,8 @@ function CleAnthropic() {
           value={saisie}
           onChange={(e) => {
             setSaisie(e.target.value)
-            if (message?.ok === false) setMessage(null)
+            // Le message d'avant ne parle plus de ce qui est tapé là.
+            setMessage(null)
           }}
         />
         <label className="case">
@@ -123,7 +129,7 @@ function CleAnthropic() {
           Afficher ce que j’ai collé
         </label>
         <p id="cle-retour" ref={retour} className={message ? (message.ok ? 'avis reponse' : 'avis alerte reponse') : 'reponse'} role="status">
-          {message ? typo(message.texte) : null}
+          {message ? typo(message.texte) : saisie.trim() !== '' ? <strong className="attente-saisie">Pas encore enregistrée.</strong> : null}
           {message?.ok && precedente && (
             <button
               type="button"
@@ -180,16 +186,39 @@ function CleAnthropic() {
   )
 }
 
+/**
+ * Réglages attend derrière la porte des grands. Elle se referme dès qu'on quitte l'onglet :
+ * le téléphone rendu à l'enfant ne laisse ni les mesures, ni la copie, ni la clé à sa portée.
+ */
 export function Reglages() {
+  const [entre, setEntre] = useState(false)
+  // Venu de « Saisir ma clé » : un adulte arrive exprès, le champ de la porte l'attend.
+  const [attendu] = useState(cleAttendue)
+  // Reparti sans entrer : la demande d'aller à la clé ne vaut plus pour la visite suivante.
+  useEffect(() => () => void cleVisee(), [])
+  if (entre) return <ReglagesOuverts />
+  return (
+    <section className="page">
+      <h1>Réglages</h1>
+      <PorteAdulte entrer={() => setEntre(true)} attendu={attendu} />
+    </section>
+  )
+}
+
+function ReglagesOuverts() {
   const { cotes, definirCotes } = useMagasin()
-  const [saisie, setSaisie] = useState(() => texteDepuisCotes(cotes))
-  // Les mesures ont changé sans passer par ce formulaire (une copie reprise, ou son annulation) : les champs
-  // les montrent, sinon « Enregistrer mes mesures » remettrait les anciennes par-dessus.
-  const [vues, setVues] = useState(cotes)
-  if (vues !== cotes) {
-    setVues(cotes)
-    setSaisie(texteDepuisCotes(cotes))
-  }
+  // La porte vient de s'ouvrir : le clavier et le lecteur d'écran repartent du titre, pas du début de la page.
+  const titre = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    // Et la page repart du haut : la porte a pu être défilée (texte agrandi, clavier ouvert).
+    window.scrollTo(0, 0)
+    titre.current?.focus({ preventScroll: true })
+  }, [])
+  const enregistrees = texteDepuisCotes(cotes)
+  const attente = useSaisies((s) => s.mesures)
+  const saisie = attente ?? enregistrees
+  const setSaisie = (mesures: typeof enregistrees | null) => useSaisies.setState({ mesures })
+  const enAttente = attente !== null && CHAMPS.some((c) => attente[c.cle].trim().replace('.', ',') !== enregistrees[c.cle])
   const [fautif, setFautif] = useState<keyof Mesures | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
 
@@ -205,12 +234,15 @@ export function Reglages() {
     }
     setFautif(null)
     definirCotes(nouvelles)
+    setSaisie(null)
     setMessage({ ok: true, texte: 'Mesures enregistrées. Les circuits sont recalculés avec vos rails.' })
   }
 
   return (
     <section className="page">
-      <h1>Réglages</h1>
+      <h1 ref={titre} tabIndex={-1}>
+        Réglages
+      </h1>
       <h2>Mesurer mes rails</h2>
       <p className="chapo">
         Ikea ne publie pas les dimensions de ses rails. Mesurez trois choses à la règle pour que les circuits tombent juste.
@@ -222,6 +254,9 @@ export function Reglages() {
           enregistrer()
         }}
       >
+        <p className="attente-saisie" role="status">
+          {enAttente && !message ? 'Mesures pas encore enregistrées.' : ''}
+        </p>
         {CHAMPS.map((c) => (
           <label key={c.cle}>
             <span>{c.nom}</span>
@@ -232,7 +267,11 @@ export function Reglages() {
                 inputMode="decimal"
                 aria-invalid={fautif === c.cle}
                 value={saisie[c.cle]}
-                onChange={(e) => setSaisie((s) => ({ ...s, [c.cle]: e.target.value }))}
+                onChange={(e) => {
+                  setSaisie({ ...saisie, [c.cle]: e.target.value })
+                  setMessage(null)
+                  setFautif(null)
+                }}
               />
               cm
             </span>
@@ -247,7 +286,7 @@ export function Reglages() {
             className="bouton discret"
             onClick={() => {
               definirCotes(COTES_DEFAUT)
-              setSaisie(texteDepuisCotes(COTES_DEFAUT))
+              setSaisie(null)
               setFautif(null)
               setMessage({ ok: true, texte: 'Mesures d’origine remises.' })
             }}
