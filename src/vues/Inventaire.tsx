@@ -148,7 +148,7 @@ export function Inventaire() {
         ))}
       </ul>
       <p className="note">
-        {typo('Ikea ne détaille pas le contenu de ses coffrets : ces quantités sont une estimation, à corriger en recomptant.')}
+        {typo('Contenu relevé sur les boîtes et les notices Ikea. Le tunnel porte le pont. À corriger en recomptant si votre boîte diffère.')}
       </p>
 
 

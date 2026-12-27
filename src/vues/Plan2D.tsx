@@ -1,6 +1,7 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
 import { avancerPartiel, emprise, ORIGINE, tracer, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
 import { NIVEAUX, niveaux } from '../domaine/relief'
+import { supports } from '../domaine/validation'
 import { useTrainPlan } from './TrainPlan'
 import { typo } from './typo'
 
@@ -71,10 +72,11 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
     const pieces = circuit.elements
       .map((el, i) => ({ el, rang: i, depart: poses[i]!, niveau: niv[i]!, ordre: niv[i] === 'sol' ? 0 : niv[i] === 'pente' ? 1 : 2 }))
       .sort((a, b) => a.ordre - b.ordre)
-    return { pieces, e, poses, piliers: poses.filter((p) => p.z > 1) }
+    const appuis = supports(circuit, cat, largeurVoie)
+    return { pieces, e, poses, piliers: appuis.filter((p) => p.genre !== 'tunnel'), tunnels: appuis.filter((p) => p.genre === 'tunnel') }
   }, [circuit, cat, largeurVoie])
 
-  const { e, pieces, piliers, poses } = dessin
+  const { e, pieces, piliers, tunnels, poses } = dessin
   const largeur = vignette ? Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70) : largeurVoie
   // Le train au sol se glisse après la dernière pièce posée au sol : les rampes et les ponts passent par-dessus lui.
   const dernierAuSol = pieces.reduce((dernier, p, i) => (p.ordre === 0 ? i : dernier), -1)
@@ -103,6 +105,13 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
     <svg className="plan" viewBox={vue} role="img" aria-label={titre}>
       {piliers.map((p, i) => (
         <circle key={`o${i}`} cx={p.x + 16} cy={-p.y + 16} r={largeur * 0.75} fill="#0d3b2a" opacity={0.3} />
+      ))}
+      {tunnels.map((p, i) => (
+        // Le tunnel du coffret porte le pont : deux joues rouges de part et d'autre de la voie du dessous.
+        <g key={`t${i}`} data-appui="tunnel" transform={`translate(${p.x} ${-p.y}) rotate(${-(p.capDessous ?? 0)})`} fill="#d64533" stroke="#fff" strokeWidth={3}>
+          <rect x={-55} y={-largeur / 2 - 20} width={110} height={14} rx={4} />
+          <rect x={-55} y={largeur / 2 + 8} width={110} height={14} rx={4} />
+        </g>
       ))}
       {pieces.map(({ el, depart, niveau, rang }, i) => {
         const n = NIVEAUX[niveau]

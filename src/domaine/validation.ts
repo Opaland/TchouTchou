@@ -72,7 +72,7 @@ export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = fa
 const DEMI_PILIER = 20
 
 /** Largeur de voie des rails en bois : la même chez tous les fabricants. */
-const LARGEUR_VOIE = 40
+export const LARGEUR_VOIE = 40
 
 /** Écart toléré entre l'axe de la voie du dessous et le milieu du tunnel qui l'enjambe. */
 const JEU_TUNNEL = 12
@@ -146,6 +146,15 @@ export function appuisRequis(c: Circuit, cat: Catalogue, inv: Inventaire, largeu
   if (tunnels + parTunnel > 0) besoin[PILIER_TUNNEL] = tunnels + parTunnel
   if (autres - parTunnel > 0) besoin['pilier'] = autres - parTunnel
   return besoin
+}
+
+/** Les appuis du pont en toutes lettres : « 1 tunnel et 2 piliers », ou rien s'il n'y a pas de pont. */
+export function direAppuis(c: Circuit, cat: Catalogue, largeur = LARGEUR_VOIE): string {
+  const tous = supports(c, cat, largeur)
+  const tunnels = tous.filter((s) => s.genre === 'tunnel').length
+  const piliers = tous.length - tunnels
+  const dire = (n: number, nom: string) => (n > 0 ? [`${n} ${nom}${n > 1 ? 's' : ''}`] : [])
+  return [...dire(tunnels, 'tunnel'), ...dire(piliers, 'pilier')].join(' et ')
 }
 
 function hauteursCorrectes(c: Circuit, cat: Catalogue): boolean {

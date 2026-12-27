@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes } from '../../src/domaine/calibrage'
-import { COTES_DEFAUT } from '../../src/domaine/pieces'
+import { COTES_BRIO, COTES_DEFAUT } from '../../src/domaine/pieces'
 import { PALETTE } from '../../src/domaine/atelier'
 import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
 
@@ -59,6 +59,17 @@ describe('données enregistrées', () => {
     expect(d.favoris).toHaveLength(1)
     expect(d.favoris[0]?.circuit.elements).toEqual([{ piece: 'courbe-grande', sens: 1 }, { piece: 'droite-longue' }])
     expect(d.piece).toEqual({ largeur: 2000, profondeur: 1500, meubles: [] })
+  })
+})
+
+describe('les cotes de départ ont changé le 27/12/2026', () => {
+  it('une caisse jamais mesurée, gardée avec les anciennes cotes de départ, passe aux cotes Lillabo', () => {
+    expect(assainir({ cotes: { ...COTES_BRIO } }).cotes).toEqual(COTES_DEFAUT)
+  })
+
+  it('des rails mesurés par le parent restent tels quels', () => {
+    const mesurees = { ...COTES_BRIO, droiteLongue: 214 }
+    expect(assainir({ cotes: mesurees }).cotes).toEqual(mesurees)
   })
 })
 

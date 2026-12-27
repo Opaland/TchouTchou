@@ -1,7 +1,7 @@
 import { MAX_PIECES_ATELIER, PALETTE } from './atelier'
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
-import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
+import { COTES_BRIO, COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
 import { couperNom, MAX_PIECES, nomPropre } from './partage'
@@ -187,13 +187,20 @@ function brouillon(v: unknown): Brouillon | null {
   return sain
 }
 
+/**
+ * Jusqu'au 27/12/2026, l'application partait des cotes Brio. Des cotes gardées
+ * qui leur sont égales au millimètre n'ont jamais été mesurées : elles suivent
+ * les nouvelles cotes de départ, celles des rails Lillabo.
+ */
+const jamaisMesurees = (c: Cotes) => (Object.keys(COTES_BRIO) as Array<keyof Cotes>).every((cle) => c[cle] === COTES_BRIO[cle])
+
 /** Remet d'aplomb des données lues sur l'appareil : anciennes, incomplètes ou abîmées. */
 export function assainir(brut: unknown, maintenant: number = Date.now()): Donnees {
   const o = objet(brut)
   if (!o) return DONNEES_DEFAUT
   return {
     inventaire: inventaire(o.inventaire),
-    cotes: cotesValides(o.cotes) ? o.cotes : COTES_DEFAUT,
+    cotes: cotesValides(o.cotes) && !jamaisMesurees(o.cotes) ? o.cotes : COTES_DEFAUT,
     favoris: favoris(o.favoris, maintenant),
     piece: assainirPiece(o.piece) ?? ancienneEspace(o.espace),
     brouillon: brouillon(o.brouillon),

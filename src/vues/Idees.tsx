@@ -1,3 +1,4 @@
+import { direAppuis } from '../domaine/validation'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Catalogue } from '../domaine/circuit'
 import { aEcarter, parForme, trouver } from '../domaine/montes'
@@ -53,7 +54,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette }: CarteIde
   const sien = garde ?? trouver(oublies.map((o) => o.favori), p.circuit)
   const nom = sien?.circuit.nom ?? p.etiquette
   const monte = garde?.monte
-  const piliers = p.pieces - p.rails
+  const appuis = direAppuis(p.circuit, cat, largeur)
   return (
     <li className={vedette ? 'idee vedette' : 'idee'} data-signature={p.circuit.id} data-famille={p.famille}>
       {vedette ? (
@@ -82,7 +83,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette }: CarteIde
       <div className="resume">
         <h2>{typo(p.etiquette)}</h2>
         <p className="mesures-idee">
-          {typo(`${p.rails} rails sur ${rails}${piliers > 0 ? ` et ${piliers} pilier${piliers > 1 ? 's' : ''}` : ''}`)},{' '}
+          {typo(`${p.rails} rails sur ${rails}${appuis ? ` et ${appuis}` : ''}`)},{' '}
           {place ? `${taille(place.largeur, place.profondeur)} une fois posé` : `${cm(p.emprise.largeur)} sur ${cm(p.emprise.profondeur)}`}
         </p>
         <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>

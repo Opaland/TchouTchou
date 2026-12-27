@@ -3,7 +3,8 @@ import { tracer, type Circuit, type Element } from '../../src/domaine/circuit'
 import { C, D, DESCEND, g, G, L, MONTE } from '../../src/domaine/formes'
 import { catalogue, COFFRETS, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { proposer } from '../../src/domaine/solveur'
-import { manquantes, supports, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
+import { consigne } from '../../src/domaine/montage'
+import { direAppuis, manquantes, supports, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
 const opt = { tol: TOLERANCE_DEFAUT, largeur: COTES_DEFAUT.largeur }
@@ -79,5 +80,26 @@ describe('le tunnel qui porte le pont', () => {
     expect(Math.abs(appui!.y)).toBeLessThan(12)
     expect(appui!.cap).toBeCloseTo(202.5)
     expect(supports(biais, cat, 40).map((s) => s.genre)).toEqual(['gene'])
+  })
+})
+
+describe('ce que l’écran dit des appuis du pont', () => {
+  const PONT_SIMPLE = circuit([MONTE, L, DESCEND, ...fois(G, 4), L, L, L, ...fois(G, 4)])
+
+  it('le huit de la boîte tient sur « 1 tunnel », pas sur un pilier', () => {
+    expect(direAppuis(HUIT_DE_LA_BOITE, cat)).toBe('1 tunnel')
+  })
+
+  it('un pont que rien ne croise tient sur des piliers', () => {
+    expect(direAppuis(PONT_SIMPLE, cat)).toBe('2 piliers')
+    expect(direAppuis(circuit(fois(G, 8)), cat)).toBe('')
+  })
+
+  it('le guide de montage dit de poser le tunnel par-dessus la voie du dessous', () => {
+    const descente = HUIT_DE_LA_BOITE.elements.findIndex((e) => e.piece === 'rampe' && e.sens === -1)
+    expect(consigne(HUIT_DE_LA_BOITE, cat, descente)).toBe('Rampe de pont : elle descend. Le tunnel dessous, à cheval sur la voie.')
+    const autre = PONT_SIMPLE.elements.findIndex((e) => e.piece === 'rampe' && e.sens === -1)
+    expect(consigne(PONT_SIMPLE, cat, autre)).toBe('Rampe de pont : elle descend. Un pilier sous le haut.')
+    expect(consigne(PONT_SIMPLE, cat, 1)).toBe('Droite longue : en haut, sur un pilier.')
   })
 })

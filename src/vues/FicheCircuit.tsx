@@ -1,9 +1,9 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { compter, emprise, piliersRequis, type Circuit } from '../domaine/circuit'
+import { compter, emprise, type Circuit } from '../domaine/circuit'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
-import { manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
+import { appuisRequis, direAppuis, manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
 
 const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
 import { versGestes } from '../domaine/atelier'
@@ -50,11 +50,10 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const placeMarque = ici ? Boolean(trouver(ici.avant, circuit)?.monte) : Boolean(monte)
 
   const infos = useMemo(() => {
-    const besoin = compter(circuit)
-    const piliers = piliersRequis(circuit, cat)
-    if (piliers > 0) besoin['pilier'] = piliers
+    const besoin = { ...compter(circuit), ...appuisRequis(circuit, cat, inventaire, cotes.largeur) }
     return {
       besoin,
+      appuis: direAppuis(circuit, cat, cotes.largeur),
       total: Object.values(besoin).reduce((s, q) => s + q, 0),
       taille: emprise(circuit, cat, cotes.largeur),
       manque: manquantes(circuit, cat, inventaire),
@@ -88,7 +87,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </button>
       <h1>{typo(circuit.nom)}</h1>
       <p className="chapo">
-        {typo(`${circuit.elements.length} rails${infos.besoin['pilier'] ? ` et ${infos.besoin['pilier']} pilier${infos.besoin['pilier'] > 1 ? 's' : ''}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
+        {typo(`${circuit.elements.length} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
       {/* Le circuit inventé dans l'atelier avait la forme de celui-ci : on n'en a pas rangé un second, et on le dit. */}
       {dejaGarde === circuit.id && (

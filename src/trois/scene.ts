@@ -8,6 +8,7 @@ import { approcher, creerParcours, devers, vitesseCible, VITESSES, type Allure }
 import { placerDecor } from '../domaine/decor'
 import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
 import { NIVEAUX, niveaux } from '../domaine/relief'
+import { supports } from '../domaine/validation'
 import { creerPays } from './decor'
 import { fusionner } from './fusion'
 import { creerLocomotive, creerWagon, liberer, RAYON_ROUE, reculsDeLaRame, type Vehicule } from './vehicules'
@@ -220,6 +221,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   // Rails, rainures, garde-corps et piliers sont réunis en un objet par matière : un circuit de trente rails coûtait cent cinquante objets.
   const voie = new THREE.Group()
   const bleuPilier = new THREE.MeshStandardMaterial({ color: '#2a5fb0', roughness: 0.7 })
+  const rougeTunnel = new THREE.MeshStandardMaterial({ color: '#d64533', roughness: 0.7 })
   circuit.elements.forEach((el, i) => {
     // Une droite n'a besoin que de ses deux bouts ; courbes et rampes sont découpées finement.
     const pas = cat.get(el.piece)?.genre === 'droite' ? 1 : Math.max(2, Math.ceil(longueurElement(el, cat) / 14))
@@ -253,9 +255,24 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     return { niveau: niv[i]!, point: versTrois(p, EPAISSEUR) }
   })
   // Les piliers sous chaque jonction en hauteur, avec leur chapeau.
-  poses.forEach((p) => {
-    if (p.z <= 1) return
+  supports(circuit, cat, largeur).forEach((p) => {
     reperes.push({ niveau: 'pilier', point: versTrois({ ...p, z: p.z / 2 }) })
+    if (p.genre === 'tunnel' && p.capDessous !== undefined) {
+      // Le tunnel du coffret : deux joues de part et d'autre de la voie du dessous, un toit qui porte le pont.
+      const tourne = (p.capDessous * Math.PI) / 180
+      const ecart = largeur / 2 + 14
+      for (const cote of [-1, 1]) {
+        const joue = boite(8, p.z, 110, rougeTunnel)
+        joue.position.copy(versTrois({ ...p, x: p.x - Math.sin(tourne) * ecart * cote, y: p.y + Math.cos(tourne) * ecart * cote, z: p.z / 2 }))
+        joue.rotation.y = tourne
+        voie.add(joue)
+      }
+      const toit = boite(2 * ecart + 8, 6, 110, rougeTunnel)
+      toit.position.copy(versTrois({ ...p, z: p.z - 3 }))
+      toit.rotation.y = tourne
+      voie.add(toit)
+      return
+    }
     const pilier = boite(largeur + 8, p.z, 30, bleuPilier)
     pilier.position.copy(versTrois({ ...p, z: p.z / 2 }))
     pilier.rotation.y = (p.cap * Math.PI) / 180
