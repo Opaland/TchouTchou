@@ -25,6 +25,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Les aiguillages en Y** d'Ikea se comptent dans « Mes rails », sous deux
+  noms : « Y à un bouton » et « Y à deux boutons », avec leur dessin. Les
+  circuits proposés ne s'en servent pas encore. Leur forme et leur longueur
+  (environ 14 cm) viennent d'une photo, pas d'une mesure à la règle.
 - Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
   coup d'œil, au lieu d'un par écran.
 - Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,
@@ -481,6 +485,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Passage à niveau** : une barrière de chaque côté de la voie, et une vraie
+  route de bitume avec sa ligne blanche, qui dépasse un peu de chaque côté. On
+  le voit ainsi dans « Mes rails », sur le plan, dans le guide de montage, à
+  l'impression et en relief, où le pays ne pousse plus sur la route.
 - Dans la locomotive, **les vitesses et le klaxon tiennent dans l'écran** : sur
   un téléphone avec les barres du navigateur, ils étaient hors de vue.
 - Depuis la locomotive, **un doigt qui glisse fait de nouveau défiler la
@@ -912,7 +920,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
-
+- La caisse connaît les deux aiguillages en Y (« à un bouton » et « à deux
+  boutons »), comptés sans entrer dans les circuits. Leur forme, déduite d'une
+  photo, est notée pour le jour où ils serviront.
 - Toutes les mesures relevées sur photo sont écrites à un seul endroit du
   catalogue, marqué « à confirmer à la règle » : une mesure prise pour de
   vrai s'y corrige d'un chiffre. Le rail à clochette, déjà dans les caisses
@@ -949,6 +959,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Autour d'un passage à niveau, le pays laisse la route libre : ni arbre ni
+  maison dessus ou juste au bout.
 - Un circuit qui se referme avec exactement 8 mm de jeu, ce que le bois
   tolère, était refusé à un cheveu près. C'est le cas du U et du T avec les
   rails mesurés : ils sont proposés.
