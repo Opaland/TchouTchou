@@ -463,6 +463,9 @@ describe('reprendre une copie des données', () => {
     dejaVus: ['abc'],
     recentes: ['rond'],
     defisReussis: ['virages'],
+    ecartes: [rond],
+    montesRetires: ['GGGGGGGG'],
+    neufs: true,
     essais: [{ elements: [G], nom: '', defi: 'virages' }],
     graine: 7,
   })
@@ -479,7 +482,7 @@ describe('reprendre une copie des données', () => {
     expect(m().brouillon).toBeNull()
     expect([m().ouvert, m().montage, m().atelier, m().avant, m().pieceAvant, m().brouillonAvant]).toEqual([null, null, false, null, null, null])
     // Les étoiles des défis sont celles de la copie ; les essais en cours étaient ceux d'avant.
-    expect([m().defisReussis, m().essais, m().horsDefi]).toEqual([[], [], null])
+    expect([m().defisReussis, m().essais, m().horsDefi, m().ecartes, m().montesRetires, m().neufs]).toEqual([[], [], null, [], [], false])
     expect(garde().inventaire).toEqual({ 'courbe-grande': 8 })
   })
   it('s’annule en rendant tout : le montage en cours, l’annulation de la caisse, la pièce effacée, les idées déjà vues', () => {

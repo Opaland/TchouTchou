@@ -179,6 +179,11 @@ describe('la file d’attente', () => {
     expect(Object.keys(porte.on)).not.toContain('push')
     expect(ligne.on.push).toEqual({ branches: ['main'] })
   })
+
+  it('une mise en ligne commencée va au bout : la fusion suivante attend au lieu de l’arrêter', () => {
+    // Quatre publications de suite arrêtées ainsi le 27/12 : le site est resté des heures sur l'ancienne version.
+    expect(ligne.concurrency).toEqual({ group: 'pages', 'cancel-in-progress': false })
+  })
 })
 
 describe('le contrôle « build »', () => {
