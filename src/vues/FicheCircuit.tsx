@@ -41,7 +41,7 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, montage: enRoute, ajouter } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, vignette, montage: enRoute, ajouter } = useMagasin()
   // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
   useRetour(true, () => ouvrir(null))
   /** Les pièces manquantes mises dans la caisse depuis cette fiche. */
@@ -118,6 +118,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </button>
       <h1>{typo(circuit.nom)}</h1>
       <p className="chapo">
+        {collection && vignette && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
         {typo(`${circuit.elements.length} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
       {/* Le circuit inventé dans l'atelier avait la forme de celui-ci : on n'en a pas rangé un second, et on le dit. */}

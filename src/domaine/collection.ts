@@ -1,5 +1,5 @@
 import { avancer, ORIGINE, type Catalogue, type Circuit, type Element, type Pose } from './circuit'
-import type { Inventaire } from './pieces'
+import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, type Cotes, type Inventaire } from './pieces'
 import { decoder, redresser, signature } from './solveur'
 import { TOLERANCE_DEFAUT, valider } from './validation'
 
@@ -64,7 +64,7 @@ export function tousLesCircuits(inv: Inventaire, cat: Catalogue, largeur: number
 export interface Planche {
   /** Les rails qu'il faut pour faire tous les circuits de la planche. */
   rails: Inventaire
-  circuits: Circuit[]
+  cases: Case[]
 }
 
 /** Ce que contiennent les coffrets de départ : le petit, puis celui qui a deux droites de plus. */
@@ -73,14 +73,42 @@ const JEUX: Inventaire[] = [
   { 'courbe-grande': 12, 'droite-longue': 4 },
 ]
 
+/** La largeur de voie de référence, comme les cotes : la planche ne dépend pas des mesures saisies. */
+const LARGEUR = COTES_DEFAUT.largeur
+
+/**
+ * Le type de rails le plus proche des mesures saisies, Ikea ou Brio : c'est le rapport entre la droite et le
+ * rayon qui décide quels circuits se ferment. La planche suit le type, pas la mesure : corriger une cote de 5 mm
+ * ne fait disparaître aucune étoile.
+ */
+export function cotesDeReference(cotes: Cotes): Cotes {
+  const rapport = (c: Cotes) => c.droiteLongue / c.rayon
+  const ecart = (c: Cotes) => Math.abs(rapport(cotes) - rapport(c))
+  return ecart(COTES_BRIO) < ecart(COTES_DEFAUT) ? COTES_BRIO : COTES_DEFAUT
+}
+
+/** Le nom sous lequel le circuit est gardé. Son numéro n'y est pas : il ne vaut que sur la planche. */
+function nommer(c: Circuit): string {
+  const formes = c.id.replaceAll('L', '')
+  if (c.id === 'DDDDDDDD' || c.id === 'GGGGGGGG') return 'Le petit tour'
+  if (formes.includes('G') && formes.includes('D')) return 'Le serpent'
+  return c.elements.length === 10 ? 'Le stade' : 'Le galet'
+}
+
+export interface Case {
+  numero: number
+  circuit: Circuit
+}
+
 /** Les planches de la collection, chacune sans les circuits des précédentes ; numérotés à la suite. */
-export function planches(cat: Catalogue, largeur: number): Planche[] {
+export function planches(cotes: Cotes): Planche[] {
+  const cat = indexer(catalogue(cotesDeReference(cotes)))
   const vus = new Set<string>()
   return JEUX.map((rails) => {
-    const circuits = tousLesCircuits(rails, cat, largeur)
+    const cases = tousLesCircuits(rails, cat, LARGEUR)
       .filter((c) => !vus.has(c.id))
-      .map((c, i) => ({ ...c, nom: `Circuit n° ${vus.size + i + 1}` }))
-    for (const c of circuits) vus.add(c.id)
-    return { rails, circuits }
+      .map((c, i) => ({ numero: vus.size + i + 1, circuit: { ...c, nom: nommer(c) } }))
+    for (const c of cases) vus.add(c.circuit.id)
+    return { rails, cases }
   })
 }

@@ -878,7 +878,7 @@ main:has(.atelier) { padding-bottom: 0; }
 
 /* « Ma collection » : la planche à cocher. */
 .planche { margin-top: 1.4rem; }
-.vignettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.55rem; margin-top: 0.7rem; }
+.vignettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.75rem; margin-top: 0.7rem; }
 .vignette-collection { width: 100%; display: flex; flex-direction: column; padding: 0; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1rem; overflow: hidden; font: inherit; color: inherit; cursor: pointer; }
 .vignette-collection .plan { display: block; width: 100%; height: 5.4rem; background: var(--feutre); }
 /* L'étoile à côté du numéro, jamais sur le tracé : vide, elle attend ; gagnée, elle est dorée. */
@@ -886,6 +886,9 @@ main:has(.atelier) { padding-bottom: 0; }
 .vignette-collection .pied > span { line-height: 0; font-size: 1.35rem; color: #6d8a7c; }
 .vignette-collection .pied > span .icone { width: 1em; height: 1em; }
 .vignette-collection .pied > .gagnee { color: inherit; }
+.vignette-collection .pied > .trous { display: inline-flex; align-items: center; gap: 0.15rem; font-size: 0.85rem; line-height: 1; color: inherit; }
+.vignette-collection .trous .picto { width: 1.5rem; height: 1.15rem; padding: 0; background: none; border: 0; }
+@media (prefers-reduced-motion: no-preference) { .vignette-collection.vient .gagnee .icone { animation: gagnee 0.7s ease-out 0.25s both; } }
 .vignette-collection.faite { border-color: var(--vert); }
 .vignette-collection.faite .pied { background: #fff1c2; }
 .curieux { margin-top: 1.6rem; }

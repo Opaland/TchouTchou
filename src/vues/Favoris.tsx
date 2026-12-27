@@ -27,7 +27,7 @@ export function Favoris() {
 
   const collection = (
     <button type="button" className="bouton" onClick={() => montrerCollection(true)}>
-      <Icone nom="drapeau" />
+      <Icone nom="collection" />
       Ma collection
     </button>
   )

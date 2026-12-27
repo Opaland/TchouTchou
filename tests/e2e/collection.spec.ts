@@ -18,7 +18,11 @@ test('la collection montre les 34 circuits, et une étoile s’allume quand on e
   await expect(page.getByText(/Il existe 7 circuits à plat/)).toBeVisible()
   await expect(page.locator('.vignette-collection.faite')).toHaveCount(0)
   await page.getByRole('button', { name: /^Circuit n°\s2,/ }).click()
+  await expect(page.getByText(/N°\s2 de ta collection/)).toBeVisible()
   await page.getByRole('button', { name: 'On l’a monté !' }).click()
+  // La fête montre l'étoile promise, pas un drapeau.
+  await expect(page.getByText(/Ton étoile est allumée/)).toBeVisible()
+  await expect(page.locator('.fete .fanion.gagnee')).toBeVisible()
   await page.getByRole('button', { name: 'Retour à la collection' }).click()
   await expect(page.locator('.vignette-collection.faite')).toHaveCount(1)
   await expect(page.getByRole('button', { name: /^Circuit n°\s2, \d+ rails, monté/ })).toBeVisible()
@@ -32,11 +36,48 @@ test('la collection montre les 34 circuits, et une étoile s’allume quand on e
   await expect(page.locator('.vignette-collection.faite')).toHaveCount(1)
 })
 
+test('au bout du guide, « Voir mon étoile » ramène droit sur la vignette gagnée, même tout en bas', async ({ page }) => {
+  await ouvrir(page, { 'courbe-grande': 12, 'droite-longue': 4 })
+  const vignette = page.getByRole('button', { name: /^Circuit n°\s28,/ })
+  await vignette.click()
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  const posee = page.getByRole('button', { name: 'Pièce posée' })
+  while (await posee.isVisible()) {
+    await posee.click()
+    await page.waitForTimeout(450)
+  }
+  await page.getByRole('button', { name: 'On l’a monté !' }).click()
+  await page.waitForTimeout(800)
+  await page.getByRole('button', { name: 'Voir mon étoile' }).click()
+  await expect(vignette).toHaveClass(/faite vient/)
+  await expect(vignette).toBeFocused()
+  await expect(vignette).toBeInViewport({ ratio: 1 })
+  // Un seul retour du téléphone quitte la planche : le guide et la fiche sont bien refermés.
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1, name: 'Mes circuits' })).toBeVisible()
+})
+
+test('ne plus garder un circuit monté laisse son étoile allumée', async ({ page }) => {
+  await ouvrir(page, { 'courbe-grande': 12, 'droite-longue': 2 })
+  await page.getByRole('button', { name: /^Circuit n°\s2,/ }).click()
+  await page.getByRole('button', { name: 'On l’a monté !' }).click()
+  await page.getByRole('button', { name: 'Retour à la collection' }).click()
+  await page.getByRole('button', { name: 'Retour', exact: true }).click()
+  await page.getByRole('button', { name: /^Ne plus garder/ }).click()
+  await page.reload()
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Ma collection' }).click()
+  await expect(page.locator('.vignette-collection.faite')).toHaveCount(1)
+})
+
 test('il manque des rails : la planche dit lesquels, et se feuillette quand même', async ({ page }) => {
   await ouvrir(page, { 'courbe-grande': 10, 'droite-longue': 2 })
   await expect(page.getByText(/Pour les faire tous, il te manque 2\sgrandes courbes\./)).toBeVisible()
   await expect(page.getByText(/il te manque 2\sgrandes courbes et 2\sdroites longues/)).toBeVisible()
   await expect(page.locator('.vignette-collection')).toHaveCount(34)
+  // Chaque vignette dit ce qui lui manque ; celles qu'on peut faire gardent leur étoile.
+  await expect(page.getByRole('button', { name: /^Circuit n°\s1, 8\srails$/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Circuit n°\s7, .*il manque 2\sgrandes courbes$/ })).toBeVisible()
 })
 
 for (const largeur of [320, 390, 1280])

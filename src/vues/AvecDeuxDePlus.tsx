@@ -23,8 +23,8 @@ export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inven
   const [trouve, setTrouve] = useState<Renfort | null | 'cherche'>('cherche')
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   useEffect(() => {
-    const { dejaVus, recentes, favoris, ecartes } = useMagasin.getState()
-    const options = { essais: 800, largeur: cotes.largeur, piece: piece ?? undefined, dejaVus: aEcarter(dejaVus, favoris), recentes, ecartes: ecartes.map(signature) }
+    const { dejaVus, recentes, favoris, ecartes, montesRetires } = useMagasin.getState()
+    const options = { essais: 800, largeur: cotes.largeur, piece: piece ?? undefined, dejaVus: aEcarter(dejaVus, favoris, montesRetires), recentes, ecartes: ecartes.map(signature) }
     const secours = () => setTrouve(renfort(inventaire, cat, options))
     let w: Worker | null = null
     try {

@@ -10,10 +10,10 @@ import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
 import { assainirAvancement, type Avancement } from '../domaine/montage'
 import { couperNom, depuisFragment, encoder, lettre, nomPropre } from '../domaine/partage'
 import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
-import { garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
+import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, changeDeCotes, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
-import { retenir, signature, type Memoire, type Proposition } from '../domaine/solveur'
+import { MEMOIRE_MAX, retenir, signature, type Memoire, type Proposition } from '../domaine/solveur'
 import { compacter, relire } from './lot'
 
 export type Onglet = 'rails' | 'idees' | 'favoris' | 'reglages'
@@ -50,7 +50,7 @@ interface Etat extends Donnees {
    * Une fois annulé il reste affiché : rien ne doit bouger sous un doigt qui tape deux fois.
    * « plein » : la boîte est pleine, le circuit n'a pas pu y entrer. Dans l'atelier, `id` vaut `ATELIER`.
    */
-  marquage: { id: string; sens: 'monte' | 'retire' | 'plein'; avant: Favori[]; avantOublies: Oubli[]; annule: boolean; avantMontage?: Avancement | null; avantEcartes?: Circuit[] } | null
+  marquage: { id: string; sens: 'monte' | 'retire' | 'plein'; avant: Favori[]; avantOublies: Oubli[]; annule: boolean; avantMontage?: Avancement | null; avantEcartes?: Circuit[]; avantRetires?: string[] } | null
   /** Les circuits qu'on vient de ne plus garder : « Garder » les reprend avec leur histoire, tant qu'on ne change pas d'onglet. */
   oublies: Oubli[]
   marquerMonte: (c: Circuit) => void
@@ -92,6 +92,8 @@ interface Etat extends Donnees {
   /** La planche à cocher, par-dessus les onglets. */
   collection: boolean
   montrerCollection: (oui: boolean) => void
+  /** La vignette qu'on vient d'ouvrir : au retour, la planche s'y replace. */
+  vignette: { cle: string; numero: number; monte: boolean } | null
   /** Ouvre l'atelier sur ce défi ; le circuit personnel attend à l'écart (`horsDefi`). */
   releverDefi: (cle: string) => void
   noterDefi: (cle: string) => void
@@ -214,7 +216,8 @@ export const useMagasin = create<Etat>()(
       defis: false,
       montrerDefis: (defis) => set({ defis }),
       collection: false,
-      montrerCollection: (collection) => set({ collection }),
+      montrerCollection: (collection) => set({ collection, vignette: null }),
+      vignette: null,
       marquerMonte: (c) =>
         set((s) => {
           // Un circuit qu'on vient de ne plus garder revient d'abord avec son compte.
@@ -227,7 +230,12 @@ export const useMagasin = create<Etat>()(
           return { favoris, ...sansEcart(s, c), ...relancerSiEpuise(s, s.ecartes, favoris), oublies: base.oublies, montage, marquage: { ...marquage, sens: 'monte', avantMontage: s.montage, avantEcartes: s.ecartes } }
         }),
       retirerMonte: (c) =>
-        set((s) => ({ favoris: retirerMarque(s.favoris, c), ...relancerSiVide(s), marquage: { id: c.id, sens: 'retire', avant: s.favoris, avantOublies: s.oublies, annule: false } })),
+        set((s) => ({
+          favoris: retirerMarque(s.favoris, c),
+          montesRetires: s.montesRetires.filter((cle) => cle !== signature(c)),
+          ...relancerSiVide(s),
+          marquage: { id: c.id, sens: 'retire', avant: s.favoris, avantOublies: s.oublies, avantRetires: s.montesRetires, annule: false },
+        })),
       annulerMarquage: () =>
         set((s) =>
           s.marquage && !s.marquage.annule && s.marquage.sens !== 'plein'
@@ -238,6 +246,7 @@ export const useMagasin = create<Etat>()(
                 // « Annuler » rend aussi le guide laissé en route.
                 montage: s.marquage.avantMontage !== undefined ? s.marquage.avantMontage : s.montage,
                 ecartes: s.marquage.avantEcartes ?? s.ecartes,
+                montesRetires: s.marquage.avantRetires ?? s.montesRetires,
                 marquage: { ...s.marquage, annule: true },
               }
             : {},
@@ -299,7 +308,12 @@ export const useMagasin = create<Etat>()(
       basculerFavori: (c) =>
         set((s) => {
           const retrait = oublier(s.favoris, s.oublies, c)
-          if (retrait.favoris !== s.favoris) return { ...retrait, ...relancerSiVide(s), marquage: null, recu: null }
+          if (retrait.favoris !== s.favoris) {
+            const cle = signature(c)
+            const monte = parForme(s.favoris).get(cle)?.monte
+            const montesRetires = monte ? [...s.montesRetires.filter((x) => x !== cle), cle].slice(-MEMOIRE_MAX) : s.montesRetires
+            return { ...retrait, montesRetires, ...relancerSiVide(s), marquage: null, recu: null }
+          }
           const repris = reprendre(s.favoris, s.oublies, c)
           // Garder un circuit écarté : on s'est ravisé, il redevient possible.
           const ecart = sansEcart(s, c)
@@ -434,6 +448,7 @@ export const useMagasin = create<Etat>()(
         recentes: s.recentes,
         montage: s.montage,
         ecartes: s.ecartes,
+        montesRetires: s.montesRetires,
         defisReussis: s.defisReussis,
         horsDefi: s.horsDefi,
         essais: s.essais,

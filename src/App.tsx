@@ -26,7 +26,8 @@ export function App() {
   useEffect(accorder, [])
   // Chaque écran s'ouvre par le haut, même si l'on vient du bas d'une liste.
   useEffect(() => {
-    window.scrollTo(0, 0)
+    // De retour sur la planche, elle se replace elle-même sur la vignette ouverte.
+    if (!(collection && !ouvert && !atelier && useMagasin.getState().vignette)) window.scrollTo(0, 0)
     const ecran = atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : ONGLETS.find((o) => o.id === onglet)?.nom
     document.title = ecran ? `${ecran} · TchouTchou` : 'TchouTchou'
   }, [onglet, ouvert, atelier, defis, collection])
@@ -50,6 +51,7 @@ export function App() {
     avant.current = travail
     // Idées vers fiche et retour : chaque écran place déjà son focus.
     if (![venu, travail].some((e) => e === 'atelier' || e === 'defis' || e === 'collection')) return
+    if (travail === 'collection' && useMagasin.getState().vignette) return
     const h1 = document.querySelector<HTMLElement>('main h1')
     if (!h1) return
     h1.tabIndex = -1

@@ -65,6 +65,8 @@ export interface Donnees {
   montage: Avancement | null
   /** Les circuits à ne plus proposer, le dernier écarté en tête. */
   ecartes: Circuit[]
+  /** La forme des circuits montés qu'on ne garde plus : une étoile gagnée reste gagnée. */
+  montesRetires: string[]
   /** Les défis réussis dans l'atelier, du plus ancien au plus récent. */
   defisReussis: string[]
   /**
@@ -111,6 +113,7 @@ export const DONNEES_DEFAUT: Donnees = {
   recentes: [],
   montage: null,
   ecartes: [],
+  montesRetires: [],
   defisReussis: [],
   horsDefi: null,
   essais: [],
@@ -273,6 +276,7 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     montage: assainirAvancement(o.montage),
     // Relus comme des circuits gardés : mêmes règles, même méfiance.
     ecartes: favoris(Array.isArray(o.ecartes) ? o.ecartes.map((circuit: unknown) => ({ circuit })) : [], maintenant).map((f) => f.circuit),
+    montesRetires: signatures(o.montesRetires),
     defisReussis: Array.isArray(o.defisReussis) ? [...new Set(o.defisReussis.filter(estDefi))].slice(-DEFIS_MAX) : [],
     horsDefi: hors ? { brouillon: brouillon(hors.brouillon), brouillonAvant: brouillon(hors.brouillonAvant) } : null,
     essais: Array.isArray(o.essais) ? o.essais.map(brouillon).filter((b): b is Brouillon => b?.defi !== undefined && b.elements.length > 0).slice(-ESSAIS_MAX) : [],

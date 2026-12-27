@@ -65,7 +65,7 @@ const CONFETTIS = ['rouge', 'jaune', 'bleu', 'vert', 'jaune', 'rouge'] as const
  * sous le doigt. `rappel` : une ligne de plus sous le bravo (pièces manquantes).
  */
 export function Fete({ circuit, rappel }: { circuit: Circuit; rappel?: string }) {
-  const { marquage, annulerMarquage } = useMagasin()
+  const { marquage, annulerMarquage, collection } = useMagasin()
   const ici = marquage?.id === circuit.id ? marquage : null
   const enFete = ici?.sens === 'monte' && !ici.annule
   return (
@@ -75,8 +75,9 @@ export function Fete({ circuit, rappel }: { circuit: Circuit; rappel?: string })
           <div className="decor" aria-hidden="true">
             {enFete && (
               <>
-                <span className="fanion">
-                  <Icone nom="drapeau" />
+                {/* Venu de la planche, c'est son étoile qu'on gagne. */}
+                <span className={collection ? 'fanion gagnee' : 'fanion'}>
+                  <Icone nom={collection ? 'etoile' : 'drapeau'} />
                 </span>
                 <span className="convoi">
                   <Icone nom="wagon" />
@@ -97,7 +98,7 @@ export function Fete({ circuit, rappel }: { circuit: Circuit; rappel?: string })
             ) : (
               <>
                 <strong>{typo(ici.annule ? 'C’est annulé.' : ici.sens === 'monte' ? 'Bravo, tu l’as monté !' : 'Tu as enlevé le drapeau.')}</strong>
-                {ici.sens === 'monte' && !ici.annule && typo(' Il est rangé dans « Mes circuits ».')}
+                {ici.sens === 'monte' && !ici.annule && typo(collection ? ' Ton étoile est allumée.' : ' Il est rangé dans « Mes circuits ».')}
               </>
             )}
           </p>
