@@ -1,3 +1,4 @@
+import { useJeu } from '../jeu/etat'
 import { lazy, Suspense, useMemo, useState, useRef } from 'react'
 import { emprise, type Circuit } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
@@ -55,6 +56,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // « Voir le train rouler » ouvre la fiche en relief ; sinon elle s'ouvre sur le plan.
   const [mode, setMode] = useState<Mode>(() => useMagasin.getState().vueOuverture)
   const [montage, setMontage] = useState(false)
+  const jouer = useJeu((s) => s.jouer)
   // Un guide laissé en route sur ce circuit : le bouton le dit, et y ramène.
   const aReprendre = reprise(enRoute, circuit)
   // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.
@@ -205,6 +207,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           >
             <Icone nom="monter" />
             {aReprendre ? typo(`Reprendre le montage : pièce ${aReprendre.etape + 1} sur ${circuit.elements.length}`) : 'Monter ce circuit'}
+          </button>
+        )}
+        {infos.defauts.length === 0 && (
+          <button type="button" className="bouton" onClick={() => jouer(circuit)}>
+            <Icone nom="locomotive" />
+            Piloter dans le jeu
           </button>
         )}
         <BoutonMonte circuit={circuit} monte={monte} />

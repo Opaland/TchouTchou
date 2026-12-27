@@ -39,6 +39,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   pare-brise. Depuis la cabine de la diesel, on ne voit d’elle que son museau :
   rien en travers du ciel ni sur les côtés. Aucun logo ni nom de marque.
   Pas encore vu sur un vrai téléphone.
+- **Un jeu : « Chef de gare ».** Sur la table de rails, on conduit les trains,
+  on touche les aiguillages, on s'arrête aux gares et l'on emmène chaque
+  voyageur à la sienne (chacune a sa forme et sa couleur). Dix niveaux qui
+  s'ouvrent l'un après l'autre, des étoiles, un wagon à aller chercher, un
+  train gris à laisser passer, puis deux trains à soi. Trois vues : d'en haut,
+  en suivant le train, depuis la cabine. On ne perd jamais : un choc coûte une
+  étoile. Les commandes sont dessinées, et au premier niveau le bouton à
+  toucher clignote : on peut jouer sans savoir lire.
+- **« Piloter dans le jeu »**, sur la fiche d'un circuit fermé : on y joue avec
+  ses propres rails, avec au choix un second train qui roule tout seul. Pas
+  encore essayé sur un vrai téléphone.
 - **Le train s'entend comme un vrai** : moteurs, avertisseurs, roues sur les
   rails et carillon sont désormais de vrais enregistrements.
 - **La clochette tinte** à chaque fois que la locomotive passe sur le rail à
@@ -828,6 +839,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Trois parcours qui rougissaient par moments sur les machines de mise en
+  ligne attendent désormais ce qu'ils mesurent : le niveau des trains
+  s'écoute une fois leur enregistrement arrivé, sur dix secondes ; les appuis
+  répétés sur « Gare » partent de la page, sans attendre le test ; les niveaux sur
+  téléphone se mesurent à l'horloge du son, et non plus au rythme de la page ; et le
+  dessin d'un air aux clochettes a deux minutes au lieu d'une.
 - Les niveaux des sons sont réglés à la mesure (`MIX`, `VOLUMES`) et un
   parcours les vérifie sur ce qui sort vraiment.
 - Chaque véhicule se dessine en trois ou quatre objets au lieu d'une dizaine :

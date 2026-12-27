@@ -241,21 +241,28 @@ test('un petit doigt qui appuie plusieurs fois sur « Gare » ne fait pas repart
   await enRelief(page, 'LGGGGLGGGG')
   const bouton = page.getByRole('button', { name: 'Aller à la gare' })
   await bouton.click()
-  await expect.poll(async () => { const e = (await gare(page))!.ecart; return e > -80 && e < 40 }, { timeout: 60_000, intervals: [30] }).toBe(true)
-  await bouton.click()
-  // Juste après l'arrivée aussi. L'appui part de la page, à l'image où les voyageurs montent : lancé d'ici, il
-  // arrivait sur une machine chargée après les deux secondes de répit, et le train repartait à bon droit.
-  await page.evaluate(() => new Promise<void>((fini) => {
-    const c = document.querySelector('canvas') as unknown as { sonde: () => { gare: { voyageurs: number } } }
+  // Les deux appuis suivants partent de la page, à la suite, sans retour au test : le deuxième pendant qu'il
+  // freine le long du quai, le troisième juste après l'arrivée, à l'image où les voyageurs montent. Lancés d'ici,
+  // un aller-retour lent les faisait tomber après les deux secondes de répit, et le train repartait à bon droit :
+  // en neuf images d'un dixième de seconde il était à 69 mm, la valeur vue en CI, pour 30 permis.
+  expect(await page.evaluate(() => new Promise<boolean>((fini) => {
+    const c = document.querySelector('canvas') as unknown as { sonde: () => { gare: { ecart: number; voyageurs: number } } }
+    const bouton = document.querySelector<HTMLElement>('.va-gare')!
+    let enRoute: boolean | null = null
     const voir = () => {
-      if (c.sonde().gare.voyageurs < 2) return requestAnimationFrame(voir)
+      const { ecart, voyageurs } = c.sonde().gare
+      if (enRoute === null && ecart > -80 && ecart < -20) {
+        enRoute = bouton.hasAttribute('data-en-route')
+        bouton.click()
+      }
+      if (voyageurs < 2) return requestAnimationFrame(voir)
       setTimeout(() => {
-        document.querySelector<HTMLElement>('.va-gare')!.click()
-        fini()
+        bouton.click()
+        fini(enRoute === true)
       }, 300)
     }
     voir()
-  }))
+  })), 'le deuxième appui tombe avant l’arrivée').toBe(true)
   await page.waitForTimeout(800)
   expect(Math.abs((await gare(page))!.ecart)).toBeLessThan(30)
   await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')

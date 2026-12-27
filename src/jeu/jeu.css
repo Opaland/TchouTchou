@@ -1,0 +1,106 @@
+/* Le jeu « Chef de gare » : bois peint, grands boutons pour de petits doigts. */
+.jeu-niveaux, .jeu-libres { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); padding: 0; margin: 0; list-style: none; }
+.jeu-niveaux button {
+  width: 100%; min-height: 8rem; display: grid; justify-items: center; align-content: center; gap: 0.2rem;
+  border: 3px solid var(--bois-fonce); border-radius: 1.2rem; background: linear-gradient(#fbf1d8, #e6c88f);
+  box-shadow: 0 5px 0 var(--bois-fonce); font-weight: 700; padding: 0.6rem;
+}
+.jeu-niveaux button:disabled { background: #d9ddd9; border-color: #9aa59f; box-shadow: 0 5px 0 #9aa59f; cursor: not-allowed; }
+.jeu-niveaux b { font-size: 2rem; line-height: 1; color: var(--vert); }
+.jeu-etoiles { color: #d08a00; letter-spacing: 0.1em; }
+.jeu-etoiles span { color: #9aa59f; }
+
+/* La partie : le bandeau, la table, les commandes. Rien ne recouvre la table ; si le texte grossit, la page défile. */
+.jeu-partie { position: fixed; inset: 0; z-index: 20; overflow: auto; background: #bbdef8; user-select: none; display: flex; flex-direction: column; }
+.jeu-scene { position: relative; flex: 1 0 7rem; min-height: 7rem; }
+.jeu-toile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+.jeu-haut { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: flex-start; padding: calc(env(safe-area-inset-top) + 0.4rem) 0.4rem 0; }
+.jeu-rond { width: 3rem; height: 3rem; flex: none; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 3px solid var(--bois-fonce); background: #fbf1d8; box-shadow: 0 3px 0 var(--bois-fonce); }
+.jeu-rond.sur { background: #ffd54a; }
+.jeu-picto { width: 1.6rem; height: 1.6rem; flex: none; }
+.jeu-mission, .jeu-compte { background: rgb(255 250 238 / 0.93); border: 2px solid var(--bois-fonce); border-radius: 0.9rem; padding: 0.2rem 0.6rem; }
+.jeu-mission { flex: 1 1 9rem; min-width: 0; }
+.jeu-mission h1 { font-size: 1.05rem; }
+.jeu-mission h1:focus { outline: none; }
+.jeu-mission p { font-size: 0.85rem; line-height: 1.2; }
+.jeu-compte { display: grid; justify-items: center; margin-left: auto; font-size: 0.75rem; }
+.jeu-compte strong { font-size: 1.3rem; line-height: 1.1; }
+.jeu-bandeau { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: space-between; padding: 0.4rem; }
+.jeu-gares { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; flex: 1 1 8rem; }
+.jeu-gares li { display: flex; align-items: center; gap: 0.3rem; background: rgb(255 250 238 / 0.93); border-radius: 2rem; padding: 0.1rem 0.6rem 0.1rem 0.3rem; font-size: 0.8rem; font-weight: 700; }
+.jeu-gares b { background: var(--encre); color: #fff; border-radius: 1rem; padding: 0 0.45rem; }
+.jeu-forme { width: 1.3rem; height: 1.3rem; flex: none; }
+.jeu-outils { display: flex; gap: 0.6rem; margin-left: auto; }
+.jeu-bas { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; padding: 0.4rem 0.3rem calc(env(safe-area-inset-bottom) + 0.5rem); background: #fbf1d8; border-top: 4px solid var(--bois-fonce); }
+.jeu-reglages { flex: 0 1 auto; min-height: 0; overflow-y: auto; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.jeu-reglages > * { flex: none; padding-bottom: 4px; }
+.jeu-aiguillages, .jeu-trains, .jeu-commandes, .jeu-abord { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+.jeu-abord { min-height: 1.3rem; pointer-events: none; }
+.jeu-rang { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+.jeu-aiguillages button, .jeu-trains button, .jeu-commandes button {
+  min-height: 3rem; min-width: 3rem; padding: 0.2rem 0.5rem; border-radius: 0.9rem; font-weight: 800;
+  border: 3px solid var(--bois-fonce); background: #fbf1d8; box-shadow: 0 4px 0 var(--bois-fonce);
+}
+.jeu-aiguillages button { display: flex; align-items: center; gap: 0.2rem; }
+.jeu-aiguillages b { background: #ffd54a; border-radius: 1rem; min-width: 1.4rem; }
+.jeu-commandes { flex: none; flex-wrap: wrap; gap: 0.5rem; }
+.jeu-commandes button { min-height: 3.75rem; min-width: 3.5rem; display: grid; justify-items: center; align-content: center; gap: 0.1rem; font-size: 0.72rem; padding: 0.2rem 0.3rem; }
+.jeu-trains button { border-color: var(--teinte); box-shadow: 0 4px 0 var(--teinte); }
+.jeu-lettre { display: inline-block; min-width: 1.5rem; border-radius: 1rem; background: #ffd54a; color: #17251f; }
+.jeu-trains button[aria-pressed='true'] { background: var(--teinte); color: #fff; }
+.jeu-commandes button[aria-pressed='true'] { background: var(--vert); border-color: #123a2d; color: #fff; }
+.jeu-commandes .stop[aria-pressed='true'] { background: var(--rouge); border-color: #a3271e; }
+.jeu-commandes .appel { background: #ffd54a; animation: jeu-appel 0.7s ease-in-out infinite alternate; }
+/* Il clignote sans bouger : on ne court pas après un bouton. */
+@keyframes jeu-appel { to { box-shadow: 0 0 0 6px #ff9d00; } }
+.jeu-partie button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+.jeu-partie button:disabled, .jeu-partie button[aria-disabled='true'] { opacity: 0.45; }
+.jeu-message { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0.5rem; margin: 0; width: max-content; max-width: calc(100% - 1rem); background: var(--encre); color: #fff; border-radius: 2rem; padding: 0.2rem 0.9rem; font-weight: 700; text-align: center; pointer-events: none; }
+/* Vide, il reste là, sans fond : une annonce qui apparaît n'est pas toujours lue à voix haute. */
+.jeu-message:empty { padding: 0; background: none; }
+.jeu-voile { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(23 37 31 / 0.45); padding: 1rem; overflow: hidden; }
+.jeu-bravo { position: relative; background: #fbf1d8; border: 4px solid var(--bois-fonce); border-radius: 1.5rem; padding: min(1rem, 4vw) min(1.5rem, 5vw); display: grid; justify-items: center; gap: 0.6rem; max-width: 100%; max-height: calc(100dvh - 2rem); box-sizing: border-box; overflow: auto; }
+.jeu-bravo h2 { margin: 0; font-size: min(2.2rem, 13vw); }
+.jeu-bravo .jeu-etoiles { font-size: 3rem; line-height: 1; }
+.jeu-confettis { position: absolute; inset: 0; pointer-events: none; }
+.jeu-confettis i { position: absolute; top: -1rem; left: calc(var(--i) * 4.1%); width: 0.6rem; height: 1rem; background: hsl(calc(var(--i) * 67) 80% 55%); animation: jeu-tombe 2.6s calc(var(--i) * -0.23s) linear infinite; }
+@keyframes jeu-tombe { to { transform: translateY(110vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { .jeu-confettis { display: none; } .jeu-commandes .appel { animation: none; } }
+
+/* Petit téléphone : tout se resserre, la table garde sa place et les commandes restent à l'écran. */
+@media (max-height: 40rem) and (max-aspect-ratio: 3/2) {
+  .jeu-mission h1 { font-size: 0.95rem; }
+  .jeu-mission p { font-size: 0.78rem; }
+  .jeu-compte strong { font-size: 1.05rem; }
+  .jeu-rond { width: 2.6rem; height: 2.6rem; }
+  .jeu-bandeau { padding: 0.2rem 0.3rem; gap: 0.2rem; }
+  .jeu-scene { flex-basis: min(12rem, 36vh); min-height: min(12rem, 36vh); }
+  /* La forme et le nombre suffisent ; le nom reste lu à voix haute. */
+  .jeu-gares li { font-size: 0.72rem; padding-right: 0.4rem; }
+  .jeu-gares span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .jeu-gares { flex-basis: 6rem; }
+  .jeu-compte span:first-of-type { display: none; }
+  .jeu-aiguillages, .jeu-trains { gap: 0.25rem; }
+  .jeu-mission { flex-basis: 6rem; }
+  .jeu-aiguillages button { min-width: 0; padding: 0; font-size: 0.8rem; gap: 0; }
+  .jeu-aiguillages .jeu-picto { width: 1.1rem; }
+  .jeu-aiguillages b { min-width: 1.2rem; }
+  .jeu-bas { gap: 0.2rem; padding-top: 0.25rem; }
+  .jeu-abord:empty { display: none; }
+  .jeu-commandes { gap: 0.3rem; }
+  .jeu-commandes { align-self: stretch; }
+  .jeu-commandes button { flex: 1 1 3rem; min-height: 3rem; font-size: 0.6rem; padding: 0.1rem 0; }
+  .jeu-trains button { font-size: 0.85rem; }
+  .jeu-aiguillages button, .jeu-trains button { min-height: 2.6rem; }
+}
+
+/* Écran large et bas (téléphone couché, petit ordinateur) : la table à gauche, les commandes à droite. */
+@media (max-height: 40rem) and (min-aspect-ratio: 3/2) {
+  .jeu-partie { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; grid-template-rows: auto auto minmax(7rem, 1fr); }
+  .jeu-haut, .jeu-bandeau { grid-column: 1; }
+  .jeu-scene { grid-column: 1; min-height: 7rem; }
+  .jeu-bas { grid-column: 2; grid-row: 1 / -1; position: sticky; top: 0; align-self: start; height: 100dvh; box-sizing: border-box; border-top: 0; border-left: 4px solid var(--bois-fonce); gap: 0.25rem; justify-content: flex-end; }
+  .jeu-aiguillages button, .jeu-trains button { min-height: 2.6rem; }
+  .jeu-commandes { gap: 0.3rem; }
+  .jeu-commandes button { min-height: 3rem; }
+}

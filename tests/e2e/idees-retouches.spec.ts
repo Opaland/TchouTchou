@@ -540,7 +540,7 @@ test('dans le menu, le nom d’un wagon ne touche pas ses roues, même sur deux 
           return Math.round((hautDesRoues - bas) * 10) / 10
         }),
       )
-      expect(ecarts).toHaveLength(4)
+      expect(ecarts).toHaveLength(5)
       for (const ecart of ecarts) expect(ecart, `${largeur} px, onglet ${onglet} : ${ecarts.join()}`).toBeGreaterThanOrEqual(2)
     }
   }

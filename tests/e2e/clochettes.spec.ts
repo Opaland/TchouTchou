@@ -1,5 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 
+// Deux chargements du relief et un trait dessiné, chaque geste attendant une image : sans carte graphique, le
+// plus long parcours prend 22 secondes sur quatre cœurs au calme, et a dépassé les 60 secondes à la mise en ligne.
+test.describe.configure({ timeout: 120_000 })
+
 const OVALE = '/#circuit=LGGGGLGGGG&nom=Ovale'
 const FRERE_JACQUES = [72, 74, 76, 72, 72, 74, 76, 72]
 type Toile = { sonde: () => { clochettes: number; dessin: { appels: number; triangles: number } }; sondeSon: () => { notes: number[] } | null }

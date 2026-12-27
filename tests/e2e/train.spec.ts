@@ -1,3 +1,5 @@
+import { LOCOMOTIVES } from '../../src/domaine/locomotives'
+import { MOTEURS } from '../../src/domaine/sons'
 import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
@@ -804,9 +806,20 @@ async function niveauxDesTrains(page: Page, titres: string[]): Promise<Record<st
     await page.getByRole('button', { name: 'Changer de locomotive' }).click()
     await page.getByRole('button', { name: titre, exact: true }).click()
     await expect.poll(() => vitesse(page), { timeout: 15_000 }).toBeGreaterThan(100)
+    // Ce sont les enregistrements qu'on compare. Tant que celui du train n'est pas arrivé, le bruit calculé le
+    // remplace : celui de la diesel, très grave, mesure le double de son enregistrement sur toute la bande.
+    const locomotive = LOCOMOTIVES.find((l) => l.designation === titre)!
+    const boucle = MOTEURS[locomotive.id]
+    await expect
+      .poll(() => page.locator('canvas').evaluate((c, { id, boucle }) => {
+        const s = (c as unknown as { sondeSon: () => { fichiers: Record<string, string>; moteur: string; echappements: number } }).sondeSon()
+        return s.fichiers[id] === 'pret' && (boucle ? s.moteur === 'fichier' : s.echappements > 0)
+      }, { id: boucle ?? 'vapeurEchappement', boucle: boucle !== null }), { message: titre, timeout: 30_000 })
+      .toBe(true)
     // Le temps que les réglages du moteur glissent vers ceux du nouveau modèle.
     await niveauSonore(page, 600)
-    niveaux[titre] = await niveauSonore(page)
+    // Une boucle enregistrée dure jusqu'à dix secondes et varie d'un bout à l'autre : on l'écoute en entier.
+    niveaux[titre] = await niveauSonore(page, 10_000)
   }
   return niveaux
 }
@@ -823,6 +836,8 @@ for (const serie of [
   { nom: 'les quatre trains inspirés de vrais trains', titres: ['Locomotive à piles', ...INSPIRES.map((t) => t.titre)] },
 ]) {
   test(`${serie.nom} s’entendent à des niveaux voisins de celui de la locomotive à piles`, async ({ page }) => {
+    // Cinq trains, dix secondes d'écoute chacun, plus une minute de plein temps au calme : on laisse le double.
+    test.setTimeout(240_000)
     const erreurs = surveiller(page)
     const niveaux = await niveauxDesTrains(page, serie.titres)
     const mesures = Object.entries(niveaux).map(([m, n]) => `${m} ${n.toFixed(4)}`).join(', ')
