@@ -1,3 +1,4 @@
+import type { CaisseProposee } from '../domaine/lien-caisse'
 import { useRetour } from '../etat/retour'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { totalMateriel, VEHICULES } from '../domaine/materiel'
@@ -16,6 +17,12 @@ function pluriel(n: number, mot: string): string {
   return `${n}\u00a0${mot}${n > 1 ? 's' : ''}`
 }
 
+function contenuDe({ inventaire, materiel }: CaisseProposee): string {
+  const somme = (o: Record<string, number | undefined>) => Object.values(o).reduce<number>((s, q) => s + (q ?? 0), 0)
+  const vehicules = somme(materiel)
+  return `${pluriel(somme(inventaire), 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''}`
+}
+
 export function Inventaire() {
   const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, annuler } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
@@ -24,6 +31,7 @@ export function Inventaire() {
   const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
   const vehicules = totalMateriel(materiel)
   const comptage = useComptage()
+  const { caisseProposee, repondreCaisse } = useMagasin()
   const bandeau = useRef<HTMLParagraphElement>(null)
   const parPhoto = comptage.ouvert
   const { verse, accuserVersement, versee, lacherVerse } = comptage
@@ -89,6 +97,21 @@ export function Inventaire() {
             Annuler ce changement
           </button>
         </p>
+      )}
+
+      {caisseProposee && (
+        <div className="avis alerte question" role="group" aria-labelledby="titre-lien-caisse">
+          <h2 id="titre-lien-caisse">Remplacer la caisse par celle du lien ?</h2>
+          <p>{typo(`Ce lien contient ${contenuDe(caisseProposee)}. La caisse d’aujourd’hui sera remplacée, et cela pourra s’annuler.`)}</p>
+          <div className="actions">
+            <button type="button" className="bouton" onClick={() => repondreCaisse(true)}>
+              Oui, remplacer
+            </button>
+            <button type="button" className="bouton" onClick={() => repondreCaisse(false)}>
+              Non, garder la mienne
+            </button>
+          </div>
+        </div>
       )}
 
       {comptage.interrompue === 'rechargement' && (

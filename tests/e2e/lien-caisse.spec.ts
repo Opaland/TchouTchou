@@ -1,0 +1,39 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** Le lien qui remplit « Mes rails » avec une caisse comptée ailleurs. */
+
+const LIEN = '/#caisse=courbe-grande.76,droite-240.11,tunnel.5&trains=locomotive.2'
+
+const garde = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1') ?? '{"state":{}}').state as { inventaire?: Record<string, number>; materiel?: Record<string, number> })
+
+test('le lien demande avant de remplacer la caisse, et se rattrape', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { arbre: 3 }, materiel: { locomotive: 0, wagon: 4, voiture: 0 } }, version: 0 })))
+  await page.goto('about:blank')
+  await page.goto(LIEN)
+
+  const demande = page.getByRole('group', { name: 'Remplacer la caisse par celle du lien ?' })
+  await expect(demande).toContainText('92 pièces et 2 véhicules')
+  expect((await garde(page)).inventaire).toEqual({ arbre: 3 })
+
+  await demande.getByRole('button', { name: 'Oui, remplacer' }).click()
+  await expect(demande).toBeHidden()
+  await expect(page.getByLabel('Nombre de pièces : Très grande droite')).toHaveValue('11')
+  // Les wagons, que le lien ne nomme pas, restent.
+  expect((await garde(page)).materiel).toEqual({ locomotive: 2, wagon: 4, voiture: 0 })
+  expect(page.url()).not.toContain('caisse=')
+
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  expect((await garde(page)).inventaire).toEqual({ arbre: 3 })
+  expect((await garde(page)).materiel).toEqual({ locomotive: 0, wagon: 4, voiture: 0 })
+})
+
+test('« Non » garde la caisse, et la question ne revient pas', async ({ page }) => {
+  await page.goto(LIEN)
+  await page.getByRole('button', { name: 'Non, garder la mienne' }).click()
+  await expect(page.getByRole('group', { name: 'Remplacer la caisse par celle du lien ?' })).toBeHidden()
+  expect((await garde(page)).inventaire ?? {}).toEqual({})
+  await page.reload()
+  await expect(page.locator('h1').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Oui, remplacer' })).toHaveCount(0)
+})

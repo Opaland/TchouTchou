@@ -50,6 +50,8 @@ export function Picto({ id, sens }: { id: string; sens?: 1 | -1 }) {
   const bord = { fill: 'none', stroke: BORD_BOIS, strokeWidth: 15, strokeLinecap: 'butt' as const }
   const dessin = () => {
     switch (id) {
+      case 'droite-240':
+        return (<><path d="M1 24H63" {...bord} /><path d="M2 24H62" {...bois} /></>)
       case 'droite-longue':
         return (<><path d="M4 24H60" {...bord} /><path d="M5 24H59" {...bois} /></>)
       case 'droite-courte':

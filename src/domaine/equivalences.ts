@@ -12,10 +12,10 @@ import type { Inventaire } from './pieces'
 
 /**
  * Écart toléré entre une droite et ce qui la remplace, en millimètres : la droite courte
- * Ikea fait 146 mm, un passage à niveau ou deux très petites droites 144. Les joints
- * des rails en bois en absorbent autant ; la fermeture du circuit se vérifie après.
+ * Ikea fait 146 mm, une petite droite et une très petite 150. Les joints des rails en
+ * bois en absorbent autant ; la fermeture du circuit, 8 mm au plus, se vérifie après.
  */
-export const JEU_LONGUEUR = 2.5
+export const JEU_LONGUEUR = 5
 /** Une droite n'est jamais remplacée par plus de quatre morceaux. */
 const MORCEAUX_MAX = 4
 

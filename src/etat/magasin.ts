@@ -1,3 +1,4 @@
+import { depuisLienCaisse, type CaisseProposee } from '../domaine/lien-caisse'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { aPiecesRefaites, versGestes } from '../domaine/atelier'
@@ -65,6 +66,9 @@ interface Etat extends Donnees {
   ajouter: (contenu: Inventaire, vehicules?: Partial<Materiel>) => void
   /** Remplace toute la caisse (comptage par photo) ; s'annule comme un ajout. */
   remplacerInventaire: (contenu: Inventaire) => void
+  /** La caisse que propose le lien d'ouverture, tant qu'on n'a pas répondu. */
+  caisseProposee: CaisseProposee | null
+  repondreCaisse: (oui: boolean) => void
   viderInventaire: () => void
   definirCotes: (c: Cotes) => void
   /** « Je veux… » ; un objet vide autorise tout de nouveau. */
@@ -134,7 +138,7 @@ export function brouillonEnCours(b: Brouillon | null): Brouillon | null {
   return b.origine !== undefined && b.origine === lettres(b.elements) ? null : b
 }
 
-const lienPresent = () => typeof window !== 'undefined' && /[#&]circuit=/.test(window.location.hash)
+const lienPresent = () => typeof window !== 'undefined' && /[#&](circuit|caisse)=/.test(window.location.hash)
 
 function oublierFragment() {
   if (typeof window !== 'undefined' && window.location.hash) {
@@ -143,12 +147,31 @@ function oublierFragment() {
   }
 }
 
+const lienCaisse = typeof window === 'undefined' ? null : depuisLienCaisse(window.location.hash)
+
 export const useMagasin = create<Etat>()(
   persist(
     (set) => ({
       ...DONNEES_DEFAUT,
       // On arrive devant des circuits et un train, pas devant un formulaire : la caisse se remplit depuis son wagon.
-      onglet: 'idees',
+      onglet: lienCaisse ? 'rails' : 'idees',
+      caisseProposee: lienCaisse,
+      repondreCaisse: (oui) => {
+        oublierFragment()
+        set((s) => {
+          const lu = s.caisseProposee
+          if (!lu) return {}
+          if (!oui) return { caisseProposee: null }
+          return {
+            caisseProposee: null,
+            inventaire: lu.inventaire,
+            materiel: assainirMateriel({ ...s.materiel, ...lu.materiel }),
+            propositions: null,
+            avant: s.inventaire,
+            materielAvant: s.materiel,
+          }
+        })
+      },
       vueOuverture: 'plan',
       memoireEssai: { dejaVus: [], recentes: [] },
       // Un lien partagé ouvre directement son circuit.

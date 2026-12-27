@@ -25,6 +25,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Un lien peut remplir « Mes rails »** avec une caisse comptée ailleurs :
+  l'application demande avant de remplacer la vôtre, et « Annuler ce
+  changement » la rend. Vos nombres restent dans le lien, rien n'est envoyé.
+- **La très grande droite (24 cm)** se compte dans « Mes rails ». Aucun circuit
+  proposé ne s'en sert encore.
 - **Les aiguillages en Y** d'Ikea se comptent dans « Mes rails », sous deux
   noms : « Y à un bouton » et « Y à deux boutons », avec leur dessin. Les
   circuits proposés ne s'en servent pas encore. Leur forme et leur longueur
@@ -959,6 +964,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Les longueurs des pièces de la maison ont été relevées au mètre** (lu sur
+  des photos) : petite droite 10 cm au lieu de 11, très petite droite et
+  mini-droites 5 cm, clochette 5 cm, passage à niveau 10 cm, grand pont 24 cm.
+  Un circuit déjà gardé qui emploie ces pièces peut ne plus se refermer.
+- **Les petites droites restent dans les idées** : l'application accepte 5 mm
+  de jeu entre une droite et les pièces qui la remplacent, au lieu de 2,5.
 - Autour d'un passage à niveau, le pays laisse la route libre : ni arbre ni
   maison dessus ou juste au bout.
 - Un circuit qui se referme avec exactement 8 mm de jeu, ce que le bois

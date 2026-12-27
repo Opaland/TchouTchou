@@ -1,3 +1,4 @@
+import { catalogueAncien } from './anciennes'
 import { describe, expect, it } from 'vitest'
 import { completer, versGestes } from '../../src/domaine/atelier'
 import { avancerPartiel, compter, tracer, type Circuit, type Element } from '../../src/domaine/circuit'
@@ -12,7 +13,7 @@ import { TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 import { consignes } from '../../src/ia/comptage'
 
 // Des rails de 216 et 144 mm : deux droites de 108 y font une longue, deux de 72 une courte.
-const pieces = catalogue(COTES_BRIO)
+const pieces = catalogueAncien(COTES_BRIO)
 const cat = indexer(pieces)
 const circuit = (elements: Element[]): Circuit => ({ id: 't', nom: 't', elements })
 const G: Element = { piece: 'courbe-grande', sens: 1 }
@@ -59,6 +60,8 @@ describe('les pièces de la maison : catalogue', () => {
 
   it('lit toutes les mesures relevées sur photo au même endroit, et les dit « à confirmer »', () => {
     const ids = Object.keys(MESURES_A_CONFIRMER)
+    const pieces = catalogue(COTES_BRIO)
+    const cat = indexer(pieces)
     expect(ids.length).toBeGreaterThanOrEqual(12)
     for (const id of ids) {
       expect(cat.get(id)?.longueur, id).toBe(MESURES_A_CONFIRMER[id])
@@ -102,7 +105,7 @@ describe('les pièces de la maison : catalogue', () => {
 describe('les pièces de la maison : la géométrie', () => {
   it('une pièce traversée tout droit avance de sa longueur, sans tourner ni monter', () => {
     for (const id of ['droite-108', 'droite-72', 'droite-54-trous', 'droite-54-tenons', 'aiguillage-gauche', 'aiguillage-droit', 'passage-a-niveau', 'clochette-brio', 'pont-arcs', 'grand-pont']) {
-      const { fin } = tracer(circuit([{ piece: id }]), cat)
+      const { fin } = tracer(circuit([{ piece: id }]), indexer(catalogue(COTES_BRIO)))
       expect(fin.x, id).toBeCloseTo(MESURES_A_CONFIRMER[id]!, 6)
       expect([fin.y, fin.z, fin.cap], id).toEqual([0, 0, 0])
     }
@@ -118,7 +121,7 @@ describe('les pièces de la maison : la géométrie', () => {
 })
 
 describe('les pièces de la maison avec des rails Ikea (droite courte de 146 mm)', () => {
-  const ikea = indexer(catalogue(COTES_DEFAUT))
+  const ikea = indexer(catalogueAncien(COTES_DEFAUT))
   const habiller = (elements: Element[], inv: Inventaire) => habilleur(inv, ikea)(elements)
 
   it('le passage à niveau et deux très petites droites y remplacent encore une droite courte, et la boucle se referme', () => {
@@ -234,7 +237,7 @@ describe('les pièces de la maison : l’habillage des circuits', () => {
   })
 
   it('avec des mesures de rails qui ne tombent plus juste, les pièces nouvelles restent dans la caisse', () => {
-    const cat205 = indexer(catalogue({ ...COTES_BRIO, droiteLongue: 205, droiteCourte: 140 }))
+    const cat205 = indexer(catalogueAncien({ ...COTES_BRIO, droiteLongue: 205, droiteCourte: 132 }))
     const inv = { ...base, 'passage-a-niveau': 1, 'droite-72': 2 }
     expect(habilleur(inv, cat205)(ovale)).toEqual(ovale)
     expect(virtuelle(inv, cat205)['droite-courte']).toBe(4)
