@@ -3,10 +3,11 @@ import { consigneRA, type EtatRA } from '../domaine/ra'
 import { useEffect, useRef, useState } from 'react'
 import { useRetour } from '../etat/retour'
 import type { Catalogue, Circuit } from '../domaine/circuit'
-import type { Allure } from '../domaine/conduite'
+import type { Allure, Cran } from '../domaine/conduite'
 import { locomotive, LOCOMOTIVES, type ModeleLoco } from '../domaine/locomotives'
 import { DessinLoco } from './DessinLoco'
 import { MiniCarte } from './MiniCarte'
+import { Pupitre } from './Pupitre'
 import { useMagasin } from '../etat/magasin'
 import { ecrirePreferences, lirePreferences, type PreferencesTrain } from '../etat/preferences'
 import { Icone, type NomIcone } from './Icone'
@@ -41,6 +42,9 @@ function mouvementsReduits(): boolean {
 /** Après une arrivée en gare, le temps pendant lequel un nouvel appui sur « Gare » est ignoré, en millisecondes. */
 const REPIT = 2000
 
+/** Le cran de la manette qui fait ce que font les trois boutons. */
+const cranDe = (a: Allure): Cran => (a === 'arret' ? -1 : a === 'doucement' ? 1 : 3)
+
 export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   /** Les trains comptés dans « Mes rails » : le train qui roule en est fait. */
   const materiel = useMagasin((s) => s.materiel)
@@ -60,6 +64,9 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const [possible] = useState(webglDisponible)
   const [allure, setAllure] = useState<Allure>(() => (mouvementsReduits() ? 'arret' : 'doucement'))
   const [prefs, setPrefs] = useState<PreferencesTrain>(lirePreferences)
+  // Le poste de conduite reprend là où en sont les trois boutons, et leur rend la main de même.
+  const [cran, setCran] = useState<Cran>(() => cranDe(mouvementsReduits() ? 'arret' : 'doucement'))
+  const auPupitre = vue === 'locomotive' && prefs.pupitre
   const [choix, setChoix] = useState(false)
   const [panne, setPanne] = useState(false)
   const [casque, setCasque] = useState(false)
@@ -149,6 +156,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       arriveeA.current = performance.now()
       setVersLaGare(false)
       setAllure('arret')
+      setCran(-1)
     })
     // Les parcours de test lisent l'état de la scène par là, sans rien coûter à chaque image.
     Object.assign(c, { sonde: () => scene.current?.sonde(), sondeSon: () => son.current?.sonde() ?? null })
@@ -171,6 +179,11 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     }
   }, [vue, circuit, cat, largeur, materiel, tunnels, caisse])
   useEffect(() => scene.current?.definirAllure(allure), [allure, circuit, cat, largeur, materiel, tunnels, caisse])
+  useEffect(() => scene.current?.definirManette(auPupitre ? cran : null), [auPupitre, cran, circuit, cat, largeur, materiel, tunnels, caisse])
+  // Laissé mort sur son élan, un train ne repart pas tout seul quand on revient aux trois boutons.
+  useEffect(() => {
+    if (!auPupitre && cran === 0 && (scene.current?.sonde().vitesse ?? 0) < 1) queueMicrotask(() => setAllure('arret'))
+  }, [auPupitre, cran])
   useEffect(() => scene.current?.definirDestination(versLaGare), [versLaGare, circuit, cat, largeur, materiel, tunnels, caisse])
   useEffect(() => scene.current?.definirModele(prefs.modele), [prefs.modele, circuit, cat, largeur, materiel, tunnels, caisse])
   useEffect(() => scene.current?.definirNuit(prefs.nuit), [prefs.nuit, circuit, cat, largeur, materiel, tunnels, caisse])
@@ -262,6 +275,20 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     enRoute.current = false
     setVersLaGare(false)
     setAllure(a)
+    setCran(cranDe(a))
+  }
+
+  const pousserManette = (c: Cran) => {
+    // Freiner, c'est demander l'arrêt : le carillon sonne quand le train s'immobilise.
+    // Filer sur l'élan mène aussi à l'arrêt.
+    const sonne = reveillerSon()
+    if (c > 0) sonne?.definirArretDemande(false)
+    else if (cran > 0 || versLaGare) sonne?.definirArretDemande(true)
+    enRoute.current = false
+    setVersLaGare(false)
+    setCran(c)
+    // Les trois boutons suivent, pour qui revient à eux ou passe en vue d'ensemble.
+    setAllure(c < 0 ? 'arret' : c <= 1 ? 'doucement' : 'vite')
   }
 
   const avertir = () => {
@@ -323,6 +350,11 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     setChoix(false)
     // Le casque sur le nez, aucun bouton pour repartir : le train ne va plus s'arrêter tout seul.
     if (actif) {
+      // Personne ne tiendra la manette : un train qui roulait roule encore.
+      if (auPupitre && (enRoute.current || cran === 0)) {
+        setCran(1)
+        setAllure('doucement')
+      }
       enRoute.current = false
       setVersLaGare(false)
     }
@@ -477,6 +509,9 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
                 ))}
               </div>
             )}
+            {auPupitre ? (
+              <Pupitre scene={scenePrete} vitesseMax={loco.vitesseMax} cran={cran} seul={versLaGare} changer={pousserManette} />
+            ) : (
             <div className="levier" role="group" aria-label="Vitesse du train">
               {ALLURES.map((a) => (
                 <button key={a.id} type="button" aria-pressed={allure === a.id} aria-label={a.nom} data-allure={a.id} onClick={() => choisirAllure(a.id)}>
@@ -485,10 +520,19 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
                 </button>
               ))}
             </div>
+            )}
+            <div className="pile">
+            {vue === 'locomotive' && (
+              <button type="button" className="vers-pupitre" aria-pressed={auPupitre} aria-label="Pupitre : poste de conduite" title={auPupitre ? 'Revenir aux trois boutons' : 'Conduire avec le compteur et la manette'} onClick={() => garder({ pupitre: !prefs.pupitre })}>
+                <Icone nom="compteur" />
+                <span>Pupitre</span>
+              </button>
+            )}
             <button type="button" className="avertisseur" aria-label={`${loco.avertisseur} du train`} onClick={avertir}>
               <Icone nom="avertisseur" />
               <span>{loco.avertisseur}</span>
             </button>
+            </div>
             {vue === 'ensemble' && (arAndroid || iphone) && (
               <button type="button" className="bouton" onClick={poserDansLaPiece}>
                 Voir dans ma pièce
