@@ -14,7 +14,7 @@ import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
 export function Favoris() {
-  const { favoris, oublies, ecartes, cotes, ouvrir, aller, basculerFavori, basculerEcart } = useMagasin()
+  const { favoris, oublies, ecartes, cotes, ouvrir, aller, basculerFavori, basculerEcart, montrerCollection } = useMagasin()
   const [dit, setDit] = useState('')
   const resume = useRef<HTMLElement>(null)
   // Venu de l'écran que les écartés ont vidé : la liste promise s'ouvre d'elle-même.
@@ -24,6 +24,13 @@ export function Favoris() {
   // Un circuit qu'on vient de ne plus garder reste à sa place, prêt à être repris : rien ne remonte sous le doigt.
   const piles = useMemo(() => ranger(etalage(favoris, oublies)), [favoris, oublies])
   const retires = useMemo(() => new Set(oublies.map((o) => o.favori)), [oublies])
+
+  const collection = (
+    <button type="button" className="bouton" onClick={() => montrerCollection(true)}>
+      <Icone nom="drapeau" />
+      Ma collection
+    </button>
+  )
 
   const pile = (nom: string, contenu: Favori[]) => {
     const titre = `${nom} (${contenu.filter((f) => !retires.has(f)).length})`
@@ -79,6 +86,7 @@ export function Favoris() {
             </button>
             <BoutonInventer />
             <BoutonDefis />
+            {collection}
           </div>
         </>
       ) : (
@@ -91,6 +99,7 @@ export function Favoris() {
           <div className="actions entree-atelier">
             <BoutonInventer />
             <BoutonDefis />
+            {collection}
           </div>
           {pile('Tes préférés', piles.preferes)}
           {pile('À monter', piles.aMonter)}

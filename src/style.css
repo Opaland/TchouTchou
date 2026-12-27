@@ -875,3 +875,17 @@ main:has(.atelier) { padding-bottom: 0; }
 .ecartes .bouton { font-size: 0.95rem; padding: 0.4rem 0.8rem; min-height: 2.75rem; }
 @media (max-width: 26rem) { .ecartes li { grid-template-columns: 5.5rem 1fr; } .ecartes li .bouton { grid-column: 1 / -1; justify-content: center; } }
 @media print { .ecartes, .note-ecart { display: none; } }
+
+/* « Ma collection » : la planche à cocher. */
+.planche { margin-top: 1.4rem; }
+.vignettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); gap: 0.6rem; margin-top: 0.7rem; }
+.vignette-collection { position: relative; width: 100%; display: flex; flex-direction: column; padding: 0; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1rem; overflow: hidden; font: inherit; color: inherit; cursor: pointer; }
+.vignette-collection .plan { display: block; width: 100%; height: 5.6rem; }
+.vignette-collection .numero { padding: 0.25rem 0; font-weight: 700; }
+.vignette-collection > span[aria-hidden] { position: absolute; top: 0.25rem; right: 0.3rem; line-height: 0; font-size: 1.7rem; color: var(--blanc); }
+.vignette-collection > span[aria-hidden] .icone { width: 1em; height: 1em; }
+.vignette-collection > .gagnee { color: var(--jaune) !important; rotate: 12deg; }
+.vignette-collection > .gagnee .icone { fill: currentColor; }
+.vignette-collection.faite { border-color: var(--vert); background: var(--jaune); }
+.curieux { margin-top: 1.6rem; }
+.curieux summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 700; color: var(--vert); cursor: pointer; }

@@ -25,6 +25,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Ma collection.** Dans « Mes circuits », une planche à cocher montre tous les
+  circuits à plat des coffrets de départ : il y en a 7 avec 12 grandes courbes et
+  2 droites longues, et 34 avec 2 droites de plus. Chaque circuit monté allume
+  son étoile.
 - **Tes préférés.** « Mes circuits » commence par ceux qu'on a montés au moins
   deux fois, le plus refait en tête.
 - **Jamais montés.** Dans « Je veux… », une case à cocher ne laisse que des

@@ -89,6 +89,9 @@ interface Etat extends Donnees {
   /** L'écran des défis, par-dessus les onglets. */
   defis: boolean
   montrerDefis: (oui: boolean) => void
+  /** La planche à cocher, par-dessus les onglets. */
+  collection: boolean
+  montrerCollection: (oui: boolean) => void
   /** Ouvre l'atelier sur ce défi ; le circuit personnel attend à l'écart (`horsDefi`). */
   releverDefi: (cle: string) => void
   noterDefi: (cle: string) => void
@@ -210,6 +213,8 @@ export const useMagasin = create<Etat>()(
       recu: null,
       defis: false,
       montrerDefis: (defis) => set({ defis }),
+      collection: false,
+      montrerCollection: (collection) => set({ collection }),
       marquerMonte: (c) =>
         set((s) => {
           // Un circuit qu'on vient de ne plus garder revient d'abord avec son compte.
@@ -240,7 +245,7 @@ export const useMagasin = create<Etat>()(
       annuler: () => set((s) => (s.avant ? { inventaire: s.avant, materiel: s.materielAvant ?? s.materiel, avant: null, materielAvant: null, propositions: null } : {})),
       aller: (onglet) => {
         oublierFragment()
-        set({ onglet, ouvert: null, defis: false, marquage: null, oublies: [], dejaGarde: null, recu: null })
+        set({ onglet, ouvert: null, defis: false, collection: false, marquage: null, oublies: [], dejaGarde: null, recu: null })
       },
       ouvrir: (ouvert, vue = 'plan') => {
         if (!ouvert) oublierFragment()
@@ -476,6 +481,7 @@ export function recevoir(circuit: Circuit, ranger = true) {
       vueOuverture: 'plan',
       atelier: false,
       defis: false,
+      collection: false,
       favoris,
       onglet: trouver(favoris, circuit) ? 'favoris' : s.onglet,
       marquage: plein ? { id: circuit.id, sens: 'plein', avant: s.favoris, avantOublies: s.oublies, annule: false } : null,
