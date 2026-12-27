@@ -124,7 +124,7 @@ async function pixels(page: Page, image: Buffer, points: [number, number][]): Pr
 }
 
 /** Compte, dans une capture, les pixels qui passent un filtre nommé ; `zone` en fractions de l'image (gauche, haut, droite, bas). */
-async function compter(page: Page, image: Buffer, filtre: 'fumee' | 'turquoise' | 'jaune' | 'marine' | 'aubergine' | 'noir', zone: [number, number, number, number] = [0, 0, 1, 1]): Promise<{ oui: number; total: number; colonnes: number[] }> {
+async function compter(page: Page, image: Buffer, filtre: 'fumee' | 'turquoise' | 'jaune' | 'marine' | 'aubergine', zone: [number, number, number, number] = [0, 0, 1, 1]): Promise<{ oui: number; total: number; colonnes: number[] }> {
   return page.evaluate(
     async ({ donnees, filtre, zone }) => {
       const img = new Image()
@@ -151,8 +151,6 @@ async function compter(page: Page, image: Buffer, filtre: 'fumee' | 'turquoise' 
         marine: (r: number, v: number, b: number) => b - r > 40 && Math.abs(r - v) < 15 && r < 110,
         // Le violet profond du tram-train : autant de bleu que de rouge ou presque, très peu de vert.
         aubergine: (r: number, v: number, b: number) => r - v > 25 && b - v > 30 && r < 170,
-        // Le noir d'un écran pare-fumée : ni les traits bruns de la voie, ni les sapins.
-        noir: (r: number, v: number, b: number) => r < 80 && v < 90 && b < 85 && v - r < 20 && r - b < 20,
       }
       const garde = filtres[filtre]
       let oui = 0
@@ -490,19 +488,6 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     // Rien de la caisse ne bouche le haut de l'image, à l'ombre d'un nuage près.
     const haut = await compter(page, await capture(page), 'aubergine', [0, 0, 1, 0.5])
     expect(haut.oui / haut.total).toBeLessThan(0.01)
-    expect(erreurs).toEqual([])
-  })
-
-  test('depuis la cabine de la vapeur, les écrans pare-fumée ne se dressent pas au milieu de la voie', async ({ page }) => {
-    const erreurs = surveiller(page)
-    await ouvrirLeHuitParSonLien(page, 'Dans la locomotive')
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
-    await page.getByRole('button', { name: 'Locomotive vapeur' }).click()
-    await cacherCommandes(page)
-    await imageFigee(page)
-    // Le milieu de l'image, au-dessus des trois dixièmes du bas : la voie, sans écran dressé devant.
-    const milieu = await compter(page, await capture(page), 'noir', [0.45, 0.62, 0.52, 0.69])
-    expect(milieu.oui / milieu.total).toBeLessThan(0.05)
     expect(erreurs).toEqual([])
   })
 

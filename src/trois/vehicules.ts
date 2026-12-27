@@ -509,8 +509,9 @@ const BAIES_TRAM = [13, 17, 19.5, 21, 30]
 function boutDeTram(tete: boolean): Vehicule {
   const t = peintureDeTram()
   const feu = lumiere()
-  // La grande face du tram-train est presque noire, plus sombre que ses baies.
-  const face = vitreSombre('#141c2b')
+  // La grande face du tram-train est presque noire, plus sombre que ses baies. C'est de la peinture : la nuit,
+  // elle ne s'allume pas, sinon tout le nez deviendrait jaune.
+  const face = matiere('#141c2b', 0.3)
   const c = new THREE.Group()
   c.add(
     ...caisseProfilee(
@@ -548,7 +549,7 @@ function boutDeTram(tete: boolean): Vehicule {
   const groupe = new THREE.Group()
   groupe.add(c)
   if (!tete) c.rotation.y = Math.PI
-  const v = assembler(groupe, creerRoues(tete ? [[-15], [13]] : [[-13], [15]]), 15, [feu, t.verre, face])
+  const v = assembler(groupe, creerRoues(tete ? [[-15], [13]] : [[-13], [15]]), 15, [feu, t.verre])
   return { ...v, avant: tete ? 26 : 24, arriere: tete ? 24 : 26 }
 }
 
@@ -625,13 +626,16 @@ function marchandises(): Vehicule {
       [
         [-30, 13.6, 12, 26, 2, ...P],
         [-24, 14.6, 11, 38, 3.5, ...P],
+        [-14, 14.6, 11, 38, 3.5, ...P],
+        [14, 14.6, 11, 38, 3.5, ...P],
         [24, 14.6, 11, 38, 3.5, ...P],
         [30, 13.6, 12, 26, 2, ...P],
       ],
       (i, j, lieu) => {
         if (j <= 1) return gris
-        if (lieu === 'toit') return i === 1 ? gris : verre
-        return epaule(j, P.length) && i === 1 ? gris : vert
+        // Le toit n'est gris qu'entre les cabines : depuis le poste de conduite, on voit devant soi du vert.
+        if (lieu === 'toit') return i === 0 || i === 4 ? verre : i === 2 ? gris : vert
+        return epaule(j, P.length) && i === 2 ? gris : vert
       },
     ),
     // Le grand trait clair en biais, sur les flancs.

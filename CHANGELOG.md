@@ -33,7 +33,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   diesel, une longue caisse à deux cabines ; le train à grande vitesse, un long
   nez lisse à chaque bout ; le tram-train, violet, sa face noire arrondie ; le
   train à étage, bleu, son museau courbe et ses deux rangées de vitres ; la
-  locomotive de marchandises, ses cabines à pans et son trait clair en biais ;
+  locomotive de marchandises, verte, ses cabines à pans et son trait clair en
+  biais ;
   l’autorail, plus long, crème autour des vitres, avec ses trois pare-brise et
   son phare sur le toit. Aucun logo ni nom de marque. Pas encore vu sur un
   vrai téléphone.
