@@ -181,8 +181,6 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
     const portent = appuis.filter((p) => p.par === 'tunnel')
     return { pieces, e, poses, piliers: appuis.filter((p) => p.par === 'pilier'), portent, abris: tunnel ? ouPoserLesTunnels(circuit, cat, Number(tunnel)) : [] }
   }, [circuit, cat, largeurVoie, tunnel, caisse])
-  // Autour d'un tunnel absent, le cercle s'écarte : il entoure sa place sans la couvrir.
-  const rayonIci = largeur * (atelier?.sansTunnel ? 2.3 : 1.5)
   const absent = (p: { x: number; y: number }) => atelier?.sansTunnel === true && atelier.ici?.x === p.x && atelier.ici.y === p.y
   /** Dans le guide, un appui reste pâle tant qu'on n'en est pas à la pièce qui va s'y poser. */
   const present = (p: { rang: number }) => (etape !== undefined && p.rang > etape + 1 ? 0.25 : 1)
@@ -217,6 +215,9 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
     dePres && milieu
       ? `${milieu.x - RAYON_PROCHE} ${-milieu.y - RAYON_PROCHE} ${2 * RAYON_PROCHE} ${2 * RAYON_PROCHE}`
       : `${cadre.minX - marge} ${-cadre.maxY - marge} ${cadre.maxX - cadre.minX + 2 * marge} ${cadre.maxY - cadre.minY + 2 * marge}`
+
+  // Autour d'un tunnel absent, le cercle s'écarte : il entoure sa place sans la couvrir.
+  const rayonIci = largeur * (atelier?.sansTunnel ? 2.3 : 1.5)
 
   return (
     <svg className="plan" viewBox={vue} role="img" aria-label={titre}>
