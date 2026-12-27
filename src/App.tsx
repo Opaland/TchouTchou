@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMagasin, type Onglet } from './etat/magasin'
+import { rendrePlace, retenirPlace } from './etat/place'
 import { accorder } from './etat/retour'
 import { Atelier } from './vues/Atelier'
+import { Collection } from './vues/Collection'
 import { Defis } from './vues/Defis'
 import { Icone, type NomIcone } from './vues/Icone'
 import { Favoris } from './vues/Favoris'
@@ -17,18 +19,33 @@ const ONGLETS: Array<{ id: Onglet; nom: string; couleur: string; icone: NomIcone
   { id: 'reglages', nom: 'Réglages', couleur: '#1f5f4a', icone: 'reglages' },
 ]
 
+/** La liste d'où l'on ouvre une fiche : l'onglet, les défis ou la collection. */
+const laListe = (s: { onglet: Onglet; defis: boolean; collection: boolean }) => (s.defis ? 'defis' : s.collection ? 'collection' : s.onglet)
+
 export function App() {
-  const { onglet, ouvert, atelier, defis, aller } = useMagasin()
+  const { onglet, ouvert, atelier, defis, collection, aller } = useMagasin()
   // Atelier ou circuit ouvert : un écran de travail, où le menu se range.
-  const range = atelier || defis || ouvert !== null
+  const range = atelier || defis || collection || ouvert !== null
   // Le bouton « retour » du téléphone : l'historique repart d'accord avec ce qui est ouvert.
   useEffect(accorder, [])
-  // Chaque écran s'ouvre par le haut, même si l'on vient du bas d'une liste.
+  // La place dans la liste se note au moment où l'on ouvre un circuit.
+  useEffect(
+    () =>
+      useMagasin.subscribe((s, avant) => {
+        if (s.ouvert && !avant.ouvert && !avant.atelier) retenirPlace(laListe(avant), s.ouvert.id)
+      }),
+    [],
+  )
+  // Chaque écran s'ouvre par le haut, même si l'on vient du bas d'une liste ; seul le retour d'une fiche rend sa place à la liste.
   useEffect(() => {
-    window.scrollTo(0, 0)
-    const ecran = atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : ONGLETS.find((o) => o.id === onglet)?.nom
+    // De retour sur la planche, elle se replace elle-même sur la vignette ouverte.
+    const planche = collection && !ouvert && !atelier && useMagasin.getState().vignette !== null
+    const veille = !ouvert && !atelier && !planche ? rendrePlace(laListe({ onglet, defis, collection })) : null
+    if (!veille && !planche) window.scrollTo(0, 0)
+    const ecran = atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : ONGLETS.find((o) => o.id === onglet)?.nom
     document.title = ecran ? `${ecran} · TchouTchou` : 'TchouTchou'
-  }, [onglet, ouvert, atelier, defis])
+    return veille ?? undefined
+  }, [onglet, ouvert, atelier, defis, collection])
   // La hauteur du menu, qui grandit avec la taille du texte : ce qui se colle au-dessus de lui la suit.
   const menu = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -41,14 +58,15 @@ export function App() {
     return () => veille.disconnect()
   }, [range])
   // En entrant dans l'atelier ou les défis, ou en les quittant, le bouton touché disparaît : au clavier, le focus va au titre du nouvel écran.
-  const travail = atelier ? 'atelier' : ouvert ? 'fiche' : defis ? 'defis' : ''
+  const travail = atelier ? 'atelier' : ouvert ? 'fiche' : defis ? 'defis' : collection ? 'collection' : ''
   const avant = useRef(travail)
   useEffect(() => {
     const venu = avant.current
     if (venu === travail) return
     avant.current = travail
     // Idées vers fiche et retour : chaque écran place déjà son focus.
-    if (![venu, travail].some((e) => e === 'atelier' || e === 'defis')) return
+    if (![venu, travail].some((e) => e === 'atelier' || e === 'defis' || e === 'collection')) return
+    if (travail === 'collection' && useMagasin.getState().vignette) return
     const h1 = document.querySelector<HTMLElement>('main h1')
     if (!h1) return
     h1.tabIndex = -1
@@ -70,6 +88,8 @@ export function App() {
           <FicheCircuit key={ouvert.id} circuit={ouvert} />
         ) : defis ? (
           <Defis />
+        ) : collection ? (
+          <Collection />
         ) : onglet === 'rails' ? (
           <Inventaire />
         ) : onglet === 'idees' ? (

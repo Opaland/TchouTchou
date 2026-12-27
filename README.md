@@ -47,7 +47,11 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   posé.
 - **On l'a monté !** : un bouton sur la fiche et à la fin du guide, avec une
   petite fête (drapeau, train, confettis). Le circuit est gardé, daté et
-  compté ; « Mes circuits » sépare « À monter » et « Déjà montés ».
+  compté ; « Mes circuits » montre d'abord les préférés (montés au moins deux
+  fois), puis ce qui reste à monter, puis ce qui l'a été. Une case de « Je
+  veux… » ne laisse que des circuits jamais montés.
+- **Ne plus le proposer** : un circuit écarté ne revient plus dans les idées ;
+  la liste des écartés, en bas de « Mes circuits », permet de le rétablir.
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
 - **En relief** : vue 3D que l'on fait tourner, avec le train qui roule dans
   un petit pays (gare, ferme, moulin, étang, montagnes), de jour ou de nuit.
@@ -207,7 +211,7 @@ traceur.
 La **copie de secours** (Réglages) est un fichier que l'application écrit sur
 l'appareil et ne transmet à personne : c'est à la famille de le garder ou de
 le passer. Il contient la caisse, les trains, les mesures, le plan de la pièce, les défis
-réussis et les circuits gardés, donc leurs noms. L'enregistrement et la reprise du fichier
+réussis, les circuits écartés et les circuits gardés, donc leurs noms. L'enregistrement et la reprise du fichier
 n'ont été essayés que dans le navigateur de test, pas sur un vrai téléphone ni
 dans l'application installée.
 

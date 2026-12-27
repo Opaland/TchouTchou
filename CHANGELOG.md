@@ -134,6 +134,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Un circuit reçu par un lien se range tout seul dans « Mes circuits ».** Une
   fois sa fiche refermée, il était perdu si l'on n'avait pas pensé à le garder.
   « Ne plus garder ce circuit » le retire.
+- **Ma collection.** Dans « Mes circuits », une planche à cocher montre tous les
+  circuits à plat des coffrets de départ : il y en a 7 avec 12 grandes courbes et
+  2 droites longues, et 34 avec 2 droites de plus (cotes Ikea). Chaque circuit monté
+  allume son étoile, et elle reste allumée même si on ne garde plus le circuit.
+- **Tes préférés.** « Mes circuits » commence par ceux qu'on a montés au moins
+  deux fois, le plus refait en tête.
+- **Jamais montés.** Dans « Je veux… », une case à cocher ne laisse que des
+  circuits qu'on n'a pas encore montés.
+- **Écarter un circuit.** Sur sa fiche, « Ne plus le proposer » : il ne revient
+  plus dans les idées. Les circuits écartés sont listés en bas de « Mes
+  circuits », où chacun peut être proposé de nouveau.
 - **Caisse vide : des circuits quand même.** Tant qu'aucun rail n'est saisi,
   les idées sont faites pour un coffret Lillabo de 45 pièces, et l'écran le
   dit, avec le bouton « Remplir ma caisse ». Ces circuits d'essai ne comptent
@@ -575,6 +586,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   l'application. Un appui de trop ne fait rien, et un nombre corrigé à la main
   n'est jamais effacé. Un comptage par photo versé avant un coffret est rendu à
   relire quand on l'annule.
+- **Quitter un circuit ramène là où l'on en était.** « Retour aux circuits » et
+  le bouton retour du téléphone remettaient la liste tout en haut : il fallait
+  redescendre jusqu'à la carte pour regarder la suivante. La carte ouverte se
+  retrouve maintenant à la même hauteur, dans Idées, « Mes circuits » et les
+  défis ; au clavier, on repart d'elle.
 - Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
   roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
 - Dans les idées, **« Inventer un circuit » se voit dès l'ouverture**, en haut, à
@@ -586,6 +602,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   le premier circuit se voit plus haut.
 - **« Garder », tapé deux fois, garde.** Un petit doigt tape souvent deux fois :
   le second appui défaisait le premier, et le circuit n'était pas gardé.
+- **Dans « Réglages », une mesure ou une clé tapée ne se perd plus** si l'on
+  change d'écran avant d'enregistrer : on la retrouve en revenant, et une ligne
+  dit qu'elle n'est pas encore enregistrée.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
   iPhone, l'icône était en SVG, que l'iPhone ne sait pas lire : il la
   remplaçait par une capture de la page. Sur Android, la même image servait
@@ -923,6 +942,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   passent d'abord : il propose alors de quoi tenir le pont.
 - Les défis (`src/domaine/defis.ts`) : pour chaque règle, le moteur cherche un
   circuit qui la respecte avec la caisse ; sans solution, le défi n'est pas proposé.
+- Le moteur sait dénombrer tous les circuits à plat d'un petit coffret
+  (`src/domaine/collection.ts`), sans en oublier : un essai de toutes les suites
+  possibles, sans raccourci, trouve les mêmes. La planche suit le type de rails,
+  Ikea ou Brio, pas la mesure au millimètre.
+- « Je veux… » peut écarter pour de bon des circuits : ceux qu'on ne veut plus
+  voir, et ceux qu'on a déjà montés.
 - **Une copie de secours se lit avec prudence.** Le fichier de copie porte la
   caisse, les véhicules, les mesures, les circuits gardés, la pièce et le
   circuit de l'atelier. Un fichier vide, trop gros, abîmé, venu d'ailleurs ou d'une

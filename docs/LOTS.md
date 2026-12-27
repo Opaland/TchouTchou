@@ -79,10 +79,10 @@ n'étaient pas ceux des rails Lillabo.
 | 31 | « On l'a monté ! » : une coche et une petite fête | 29 | ✅ |
 | 32 | La date et le nombre de fois où il l'a monté | 29 | ✅ |
 | 33 | « 3 circuits montés sur 7 » dans Mes circuits | 29 | ✅ |
-| 34 | Écarter un circuit : il ne revient plus jamais | 29 | ⬜ |
-| 35 | La liste des écartés, pour en rétablir un | 29 | ⬜ |
-| 36 | Mes préférés : ceux qu'il refait le plus | 29 | ⬜ |
-| 37 | Le mode « jamais faits » | 29 | ⬜ |
+| 34 | Écarter un circuit : il ne revient plus jamais | 29 | ✅ |
+| 35 | La liste des écartés, pour en rétablir un | 29 | ✅ |
+| 36 | Mes préférés : ceux qu'il refait le plus | 29 | ✅ |
+| 37 | Le mode « jamais faits » | 29 | ✅ |
 | 38 | Donner un nom à son circuit | — | ⬜ |
 | 39 | Une photo souvenir du circuit monté, gardée sur l'appareil | — | ⬜ |
 | 40 | Un circuit reçu par lien est gardé d'office | 27 | ✅ |
@@ -155,7 +155,7 @@ n'étaient pas ceux des rails Lillabo.
 |---|---|---|---|
 | 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ✅ |
 | 82 | Des médailles à collectionner | 16 | ⬜ |
-| 83 | La planche de tous les circuits de son coffret, à cocher | 16, 118 | ⬜ |
+| 83 | La planche de tous les circuits de son coffret, à cocher | 16, 118 | ✅ |
 | 84 | Des passagers qui montent en gare | — | ✅ |
 | 85 | Des marchandises à livrer de gare en gare | — | ⬜ |
 | 86 | Deux trains sur le même circuit | — | ⬜ |
