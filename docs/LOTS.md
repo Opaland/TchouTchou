@@ -141,7 +141,7 @@ n'étaient pas ceux des rails Lillabo.
 | 71 | Le montage reprend où il en était après une pause | 30 | ⬜ |
 | 72 | Le guide lu à voix haute | — | ⬜ |
 | 73 | Des consignes de moins de dix mots, qui tutoient | 26 | ⬜ |
-| 74 | Les piliers annoncés au bon moment | 26 | ⬜ |
+| 74 | Les piliers annoncés au bon moment | 26 | ✅ |
 | 75 | Le montage à deux : chacun sa moitié du circuit | — | ⬜ |
 | 76 | Le guide en 3D, la pièce à poser qui clignote | — | ⬜ |
 | 77 | Vérifier par photo que le circuit monté est le bon | 7 | ⬜ |
