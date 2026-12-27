@@ -242,17 +242,25 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   // Autour d'un tunnel absent, le cercle s'écarte : il entoure sa place sans la couvrir.
   const rayonIci = largeur * (atelier?.sansTunnel ? 2.3 : 1.5)
 
+  // Le tunnel qui porte le pont se peint après le train du sol et avant les rampes : le petit train y entre,
+  // puis passe par-dessus. Absent de la caisse, on n'en montre que la place : deux joues en pointillés.
+  const porteurs = portent.map((p, i) => (
+    <g key={`a${i}`} data-appui={absent(p) ? 'tunnel-absent' : 'tunnel'} transform={`translate(${p.x} ${-p.y}) rotate(${-p.axe})`} opacity={present(p)}>
+      {absent(p) ? (
+        <g fill="none" stroke={HABITS.tunnel.lisere} strokeWidth={5} strokeDasharray="14 10">
+          <rect x={-55} y={-largeur / 2 - 28} width={110} height={22} rx={5} />
+          <rect x={-55} y={largeur / 2 + 6} width={110} height={22} rx={5} />
+        </g>
+      ) : (
+        <Tunnel longueur={longueurTunnel} largeur={largeur} />
+      )}
+    </g>
+  ))
+
   return (
     <svg className="plan" viewBox={vue} role="img" aria-label={titre}>
       {piliers.map((p, i) => (
         <circle key={`o${i}`} cx={p.x + 16} cy={-p.y + 16} r={largeur * 0.75} fill="#0d3b2a" opacity={0.3 * present(p)} />
-      ))}
-      {portent.map((p, i) => (
-        // Le tunnel du coffret porte le pont : deux joues violettes, comme tout tunnel, de part et d'autre de la voie du dessous.
-        <g key={`a${i}`} data-appui={absent(p) ? 'tunnel-absent' : 'tunnel'} transform={`translate(${p.x} ${-p.y}) rotate(${-p.axe})`} opacity={present(p)} fill={absent(p) ? 'none' : HABITS.tunnel.fond} stroke={HABITS.tunnel.lisere} strokeWidth={5} strokeDasharray={absent(p) ? '14 10' : undefined}>
-          <rect x={-55} y={-largeur / 2 - 28} width={110} height={22} rx={5} />
-          <rect x={-55} y={largeur / 2 + 6} width={110} height={22} rx={5} />
-        </g>
       ))}
       {pieces.map(({ el, depart, niveau, rang }, i) => {
         const n = NIVEAUX[niveau]
@@ -304,10 +312,12 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
             )}
           </g>
           {i === dernierAuSol && couches?.bas}
+          {i === dernierAuSol && porteurs}
           </Fragment>
         )
       })}
       {dernierAuSol < 0 && couches?.bas}
+      {dernierAuSol < 0 && porteurs}
       {abris.map((abri, i) => (
         // Les tunnels de la caisse, posés par-dessus une droite : le même dessin que dans la liste des pièces.
         <g key={`t${i}`} data-habit="tunnel" transform={`translate(${abri.x.toFixed(1)} ${(-abri.y).toFixed(1)}) rotate(${(-abri.cap).toFixed(1)})`}>

@@ -131,7 +131,7 @@ n'étaient pas ceux des rails Lillabo.
 | 67 | Le croisement à plat | 25 | ⬜ |
 | 68 | Les aiguillages et les circuits à plusieurs boucles | 12 | ⬜ |
 | 69 | Passage à niveau, butoir, plaque tournante | 25 | ⬜ |
-| 70 | « Avec deux rails de plus, tu pourrais faire ce huit » | 14 | ⬜ |
+| 70 | « Avec deux rails de plus, tu pourrais faire ce huit » | 14 | ✅ |
 | 200 | Les pièces de la maison : aiguillages, passage à niveau, rail à clochette, ponts à arcs et plaque tournante se comptent ; les idées emploient celles qui se traversent tout droit | 25, 126, 250 | ✅ |
 
 ## 8. Monter pour de vrai (lots 71 à 80)
@@ -174,7 +174,7 @@ n'étaient pas ceux des rails Lillabo.
 | 94 | Des repères de hauteur bien gros, lisibles sans la couleur | 26 | ⬜ |
 | 95 | La tablette : deux colonnes, le plan toujours visible | — | ⬜ |
 | 96 | L'icône sur l'écran d'accueil de l'iPhone (faite en PNG ; reste à l'essayer sur un vrai iPhone) | 8 | 🔨 |
-| 97 | La caisse et les circuits passent du téléphone à l'ordinateur et retour | 33 | ⬜ |
+| 97 | La caisse et les circuits passent du téléphone à l'ordinateur et retour (fait : par un fichier, qui remplace ; reste : par un code, qui fusionne) | 33 | 🔨 |
 | 98 | Envoyer toute sa collection de circuits d'un coup | — | ⬜ |
 | 99 | L'application en anglais et en néerlandais | — | ⬜ |
 | 100 | La visite guidée : découvrir tout TchouTchou en deux minutes | — | ⬜ |
@@ -355,6 +355,7 @@ propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 202 | Avec le coffret de la boîte, le huit de la boîte : un pont posé sur le tunnel, et des tailles qui collent au tapis | — | ✅ |
+| 199 | Sur le plan, le petit train entre dans le tunnel, puis passe au-dessus | 202 | ✅ |
 
 ## Déjà en ligne
 

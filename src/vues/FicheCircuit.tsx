@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState, useRef } from 'react'
 import { emprise, type Circuit } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
@@ -18,6 +18,8 @@ import { BoutonMonte, Fete, MarqueMonte } from './Monte'
 import { DessinLoco } from './DessinLoco'
 import { Partage, useLienCircuit } from './Partage'
 import { Picto } from './Picto'
+import { AjoutCaisse } from './AjoutCaisse'
+import { combien } from './JeVeux'
 import { useCaisseDesAppuis } from './caisse'
 import { PlanAnime } from './PlanAnime'
 import { Legende, Plan2D } from './Plan2D'
@@ -36,9 +38,12 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, montage: enRoute } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, montage: enRoute, ajouter } = useMagasin()
   // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
   useRetour(true, () => ouvrir(null))
+  /** Les pièces manquantes mises dans la caisse depuis cette fiche. */
+  const [ajoutees, setAjoutees] = useState<string | null>(null)
+  const aSortirTitre = useRef<HTMLHeadingElement>(null)
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
@@ -202,15 +207,29 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </div>
       <Fete circuit={circuit} />
 
-
       {manque && (
         <div className="avis alerte" role="status">
           <h2>Il manque des pièces dans la caisse</h2>
           {liste(infos.manque)}
+          <button
+            type="button"
+            className="bouton"
+            onClick={() => {
+              setAjoutees(Object.entries(infos.manque).map(([id, n]) => combien(id, n)).join(', '))
+              ajouter(infos.manque)
+              requestAnimationFrame(() => aSortirTitre.current?.focus())
+            }}
+          >
+            <Icone nom="caisse" />
+            Je les ai : les ajouter
+          </button>
         </div>
       )}
+      <AjoutCaisse pieces={ajoutees} apresAnnulation={() => aSortirTitre.current?.focus()} />
 
-      <h2>Les pièces à sortir</h2>
+      <h2 ref={aSortirTitre} tabIndex={-1}>
+        Les pièces à sortir
+      </h2>
       {liste(infos.besoin)}
 
       {caisseConnue && !manque && Object.keys(infos.reste).length > 0 && (
