@@ -497,6 +497,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   le premier circuit se voit plus haut.
 - **« Garder », tapé deux fois, garde.** Un petit doigt tape souvent deux fois :
   le second appui défaisait le premier, et le circuit n'était pas gardé.
+- Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
+  roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
 - Dans la locomotive, **les vitesses et le klaxon tiennent dans l'écran** : sur
   un téléphone avec les barres du navigateur, ils étaient hors de vue.
 - Depuis la locomotive, **un doigt qui glisse fait de nouveau défiler la
