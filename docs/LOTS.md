@@ -85,7 +85,7 @@ n'étaient pas ceux des rails Lillabo.
 | 37 | Le mode « jamais faits » | 29 | ⬜ |
 | 38 | Donner un nom à son circuit | — | ⬜ |
 | 39 | Une photo souvenir du circuit monté, gardée sur l'appareil | — | ⬜ |
-| 40 | Un circuit reçu par lien est gardé d'office | 27 | ⬜ |
+| 40 | Un circuit reçu par lien est gardé d'office | 27 | ✅ |
 
 ## 5. L'atelier : je construis moi-même (lots 41 à 50)
 
@@ -153,7 +153,7 @@ n'étaient pas ceux des rails Lillabo.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ⬜ |
+| 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ✅ |
 | 82 | Des médailles à collectionner | 16 | ⬜ |
 | 83 | La planche de tous les circuits de son coffret, à cocher | 16, 118 | ⬜ |
 | 84 | Des passagers qui montent en gare | — | ✅ |
