@@ -35,9 +35,9 @@ interface Props {
 
 /**
  * Sur une carte, ce qui dépasse du rail est dessiné comme si le circuit ne mesurait jamais plus
- * que cela, en millimètres : une clochette y garde une dizaine de pixels de large.
+ * que cela, en millimètres : une clochette y garde une dizaine de pixels de large, même quand les cartes vont par deux.
  */
-const PART_HABIT = 550
+const PART_HABIT = 470
 
 /** Des arcs le long d'un bord de la voie : `s` vaut -1 à gauche du train, 1 à droite. */
 function festons(longueur: number, nombre: number, s: number, bord: number): string {
@@ -107,7 +107,7 @@ function Dessus({ habit, longueur, largeur, k }: Habille) {
     const nombre = habit === 'pont-arcs' ? 2 : 3
     const teinte = HABITS[habit]
     // Sur une carte, les arcs grandissent en entier, longueur comprise : épaissis seuls, ils feraient une tache.
-    const ka = Math.min(k, 2.5)
+    const ka = Math.min(k, 2.7)
     const trait = largeur * 0.3 * ka
     return (
       <>

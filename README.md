@@ -64,7 +64,10 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
-  introuvables et les récapitule à la fin.
+  introuvables et les récapitule à la fin. Le guide reprend où il
+  en était après une pause, garde l'écran allumé (là où le téléphone le permet ;
+  pas encore essayé sur un vrai appareil), et le bouton « retour » du téléphone
+  referme l'écran ouvert au lieu de quitter l'application.
 - **L'atelier** : construire un circuit à la main, pièce par pièce, ou
   retoucher une proposition (« Modifier ce circuit »). La palette compte ce
   qui reste dans la caisse et respecte les hauteurs ; « Finir tout seul »

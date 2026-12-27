@@ -1,4 +1,5 @@
 import { tracer, type Catalogue, type Circuit } from './circuit'
+import { encoder, LETTRES, MAX_PIECES } from './partage'
 
 /** Phrase courte qui dit à un enfant quelle pièce poser et comment. */
 export function consigne(c: Circuit, cat: Catalogue, etape: number): string {
@@ -17,4 +18,37 @@ export function consigne(c: Circuit, cat: Catalogue, etape: number): string {
   }
   if (z > 1) return `${nom} : en haut, sur un pilier.`
   return `${nom} : tout droit.`
+}
+
+/**
+ * Où l'on en est dans le guide de montage : le circuit (ses lettres, une par pièce), le rang de la
+ * pièce à poser, et les rangs des pièces qu'on n'a pas trouvées. Gardé sur l'appareil : le téléphone
+ * qui se verrouille, un appui sur « retour » ou une page rechargée ne font pas recommencer à zéro.
+ */
+export interface Avancement {
+  circuit: string
+  etape: number
+  absentes: number[]
+}
+
+const LETTRES_CIRCUIT = new RegExp(`^[${Object.keys(LETTRES).join('')}]{1,${MAX_PIECES}}$`)
+
+/** Remet d'aplomb un avancement lu sur l'appareil ; `null` s'il n'y a rien à reprendre. */
+export function assainirAvancement(v: unknown): Avancement | null {
+  if (typeof v !== 'object' || v === null) return null
+  const { circuit, etape, absentes } = v as Record<string, unknown>
+  if (typeof circuit !== 'string' || !LETTRES_CIRCUIT.test(circuit)) return null
+  // À zéro, rien n'est posé : ce n'est pas un montage en cours.
+  if (typeof etape !== 'number' || !Number.isInteger(etape) || etape < 1 || etape > circuit.length) return null
+  const rangs = Array.isArray(absentes) ? absentes.filter((i): i is number => typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < etape) : []
+  return { circuit, etape, absentes: [...new Set(rangs)].sort((a, b) => a - b) }
+}
+
+/**
+ * Ce qu'il faut pour rouvrir le guide de ce circuit là où on l'avait laissé ; `null` si ce n'est pas
+ * lui qu'on montait, ou si toutes ses pièces étaient posées : un guide fini se rouvre au début.
+ */
+export function reprise(a: Avancement | null, c: Circuit): Pick<Avancement, 'etape' | 'absentes'> | null {
+  if (!a || a.circuit !== encoder(c) || a.etape >= c.elements.length) return null
+  return { etape: a.etape, absentes: a.absentes }
 }

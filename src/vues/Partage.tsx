@@ -4,9 +4,8 @@ import type { Circuit } from '../domaine/circuit'
 import { versFragment } from '../domaine/partage'
 import { typo } from './typo'
 
-/** Lien et QR code pour rouvrir le circuit sur un autre appareil. */
-export function Partage({ circuit }: { circuit: Circuit }) {
-  const [etat, setEtat] = useState<'' | 'copie' | 'echec'>('')
+/** L'adresse qui rouvre le circuit, et son QR code en SVG (`null` si le circuit est trop long pour un code). */
+export function useLienCircuit(circuit: Circuit): { lien: string; qr: string | null } {
   const lien = `${window.location.origin}${window.location.pathname}${versFragment(circuit)}`
   const qr = useMemo(() => {
     try {
@@ -18,6 +17,13 @@ export function Partage({ circuit }: { circuit: Circuit }) {
       return null
     }
   }, [lien])
+  return { lien, qr }
+}
+
+/** Lien et QR code pour rouvrir le circuit sur un autre appareil. */
+export function Partage({ circuit }: { circuit: Circuit }) {
+  const [etat, setEtat] = useState<'' | 'copie' | 'echec'>('')
+  const { lien, qr } = useLienCircuit(circuit)
 
   const envoyer = async () => {
     try {
