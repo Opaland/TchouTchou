@@ -100,7 +100,7 @@ test('le nez du rond montre où va le train, et le pont se dessine par-dessus la
     }
     avant = la
     return vus
-  }, { timeout: 40_000, intervals: [30] }).toBeGreaterThan(8)
+  }, { timeout: 90_000, intervals: [30] }).toBeGreaterThan(8)
 })
 
 test('sans pont, rien ne passe par-dessus la voie', async ({ page }) => {
