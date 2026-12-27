@@ -586,6 +586,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   route de bitume avec sa ligne blanche, qui dépasse un peu de chaque côté. On
   le voit ainsi dans « Mes rails », sur le plan, dans le guide de montage, à
   l'impression et en relief, où le pays ne pousse plus sur la route.
+- **Tapoter sur « Ajouter » n'ajoute qu'un coffret.** Cinq appuis d'un petit
+  doigt en ajoutaient cinq. Pour en ajouter un second, il suffit d'appuyer de
+  nouveau, posément ; deux coffrets différents comptent toujours tous les deux.
+- **Les coffrets restent sous le doigt.** « Annuler ce changement » les poussait
+  vers le bas, et l'appui suivant tombait sur un autre coffret. Il se range
+  maintenant dans la barre du bas, à côté de « Chercher des circuits ».
 - **Un coffret ajouté dix fois se rattrape dix fois.** « Annuler ce
   changement » ne défaisait que le dernier appui : un enfant qui tapait cinq
   fois sur « Ajouter » laissait une caisse fausse. Chaque appui défait
