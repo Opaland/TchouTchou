@@ -67,27 +67,27 @@ export const DEPASSEMENT_ROUTE = 16
 export const COTES_BRIO: Cotes = { ...COTES_DEFAUT, droiteLongue: 216, droiteCourte: 144, rayon: 182, rampe: 216 }
 
 /**
- * À CONFIRMER À LA RÈGLE. Longueurs en millimètres des pièces de la maison,
- * relevées sur deux photos (une feuille A4 pour échelle) le 26/12/2026 : elles
- * sont justes à ± 10 % seulement, puis ramenées aux tailles habituelles du rail
- * en bois (54, 72, 108, 144 mm). Aucune n'a été mesurée pour de vrai.
+ * Longueurs en millimètres des pièces de la maison. Le 27/12/2026, les droites,
+ * les ponts, le passage à niveau et la clochette ont été relevés au mètre, lu
+ * sur des photos : justes à quelques millimètres près. Le reste (aiguillages,
+ * plaque tournante, tunnel, petit pont) vient des photos du 26/12, à ± 10 %.
  *
  * C'est le seul endroit où ces nombres sont écrits : le catalogue, la recherche
- * de circuits, les dessins et les tests les lisent ici. Une mesure prise à la
- * règle se corrige ici, et nulle part ailleurs.
+ * de circuits, les dessins et les tests les lisent ici.
  */
 export const MESURES_A_CONFIRMER: Record<string, number> = {
-  'droite-108': 108,
-  'droite-72': 72,
-  'droite-54-trous': 54,
-  'droite-54-tenons': 54,
+  'droite-240': 240,
+  'droite-108': 100,
+  'droite-72': 50,
+  'droite-54-trous': 50,
+  'droite-54-tenons': 50,
   'aiguillage-gauche': 144,
   'aiguillage-droit': 144,
-  'passage-a-niveau': 144,
-  'clochette-brio': 72,
+  'passage-a-niveau': 100,
+  'clochette-brio': 50,
   'pont-arcs': 144,
-  // Environ 300 mm : ne tombe sur aucune somme de droites, il reste hors des idées de circuits.
-  'grand-pont': 300,
+  // Plus long qu'une droite longue : il reste hors des idées de circuits.
+  'grand-pont': 240,
   // Entre 145 et 150 mm d'un côté à l'autre.
   'plaque-tournante': 147,
   'aiguillage-y': 144,
@@ -115,6 +115,8 @@ export function catalogue(c: Cotes): TypePiece[] {
   return [
     { id: 'droite-longue', nom: 'Droite longue', genre: 'droite', marque: 'ikea', longueur: c.droiteLongue, voie: true },
     { id: 'droite-courte', nom: 'Droite courte', genre: 'droite', marque: 'ikea', longueur: c.droiteCourte, voie: true },
+    // Plus longue qu'une droite longue : aucune façon de la remplacer, on la compte, on ne la propose pas.
+    { id: 'droite-240', nom: 'Très grande droite', genre: 'droite', marque: 'ikea', ...relevee('droite-240'), voie: false },
     { id: 'droite-108', nom: 'Petite droite', genre: 'droite', marque: 'autre', ...relevee('droite-108'), voie: true },
     { id: 'droite-72', nom: 'Très petite droite', genre: 'droite', marque: 'autre', ...relevee('droite-72'), voie: true },
     // Le moteur ne sait pas ce qu'est un tenon : ces deux-là ne servent qu'ensemble, l'une derrière l'autre.
@@ -137,7 +139,7 @@ export function catalogue(c: Cotes): TypePiece[] {
     // Les Y : deux voies droites en X, aucune sortie tout droit. Le moteur ne les emploie pas encore.
     { id: 'aiguillage-y', nom: 'Y à un bouton', genre: 'special', marque: 'ikea', ...relevee('aiguillage-y'), voie: false },
     { id: 'aiguillage-y-boutons', nom: 'Y à deux boutons', genre: 'special', marque: 'ikea', ...relevee('aiguillage-y-boutons'), voie: false },
-    // Huit sorties : le moteur ne calcule pas encore les embranchements.
+    // Six sorties : le moteur ne calcule pas encore les embranchements.
     { id: 'plaque-tournante', nom: 'Plaque tournante', genre: 'special', marque: 'autre', ...relevee('plaque-tournante'), voie: false },
     { id: 'tunnel', nom: 'Tunnel', genre: 'special', marque: 'ikea', ...relevee('tunnel'), voie: false },
     { id: 'gare', nom: 'Gare ou maison', genre: 'special', marque: 'ikea', voie: false },
@@ -157,7 +159,7 @@ export function longueurAffichee(p: TypePiece): string | null {
 
 /** Les rayons de « Mes rails » : la liste se lit par sortes de pièces, rampe et pilier avec les ponts. */
 export const RANGEMENT: Array<{ nom: string; pieces: string[] }> = [
-  { nom: 'Droites', pieces: ['droite-longue', 'droite-courte', 'droite-108', 'droite-72', 'droite-54-trous', 'droite-54-tenons'] },
+  { nom: 'Droites', pieces: ['droite-240', 'droite-longue', 'droite-courte', 'droite-108', 'droite-72', 'droite-54-trous', 'droite-54-tenons'] },
   { nom: 'Courbes', pieces: ['courbe-grande', 'courbe-petite'] },
   { nom: 'Ponts et tunnel', pieces: ['rampe', 'pilier', 'pont-arcs', 'grand-pont', 'tunnel'] },
   { nom: 'Pièces spéciales', pieces: ['aiguillage-gauche', 'aiguillage-droit', 'aiguillage-y', 'aiguillage-y-boutons', 'passage-a-niveau', 'clochette-brio', 'plaque-tournante'] },

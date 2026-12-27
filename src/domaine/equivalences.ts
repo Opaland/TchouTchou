@@ -12,10 +12,10 @@ import type { Inventaire } from './pieces'
 
 /**
  * Écart toléré entre une droite et ce qui la remplace, en millimètres : la droite courte
- * Ikea fait 146 mm, un passage à niveau ou deux très petites droites 144. Les joints
- * des rails en bois en absorbent autant ; la fermeture du circuit se vérifie après.
+ * Ikea fait 146 mm, une petite droite et une très petite 150. Les joints des rails en
+ * bois en absorbent autant ; la fermeture du circuit, 8 mm au plus, se vérifie après.
  */
-export const JEU_LONGUEUR = 2.5
+export const JEU_LONGUEUR = 5
 /** Une droite n'est jamais remplacée par plus de quatre morceaux. */
 const MORCEAUX_MAX = 4
 
@@ -69,10 +69,14 @@ function recettes(liste: Bloc[], cible: number, propre: string): string[][] {
     .filter((r) => !(r.length === 1 && r[0] === propre))
 }
 
-/** Les droites qui servent avec ces cotes : les deux ordinaires, et celles qui entrent dans une façon de les remplacer. */
-export function employables(cat: Catalogue): Set<string> {
+/**
+ * Les droites qui servent avec ces cotes : les deux ordinaires, et celles qui entrent dans une façon de les remplacer.
+ * Avec une caisse, seulement les façons qu'elle peut monter : un passage à niveau sans de quoi le compléter ne sert pas.
+ */
+export function employables(cat: Catalogue, inv?: Inventaire): Set<string> {
   const liste = blocs(cat)
-  return new Set([LONGUE, COURTE, ...[LONGUE, COURTE].flatMap((id) => recettes(liste, cat.get(id)?.longueur ?? 0, id).flat())])
+  const montable = (r: string[]) => !inv || [...compte(r)].every(([id, n]) => (inv[id] ?? 0) >= n)
+  return new Set([LONGUE, COURTE, ...[LONGUE, COURTE].flatMap((id) => recettes(liste, cat.get(id)?.longueur ?? 0, id).filter(montable).flat())])
 }
 
 function compte(ids: string[]): Map<string, number> {
