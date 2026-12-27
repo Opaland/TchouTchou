@@ -2,12 +2,13 @@ import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 import { franchirLaPorte } from './porte'
 import { VITESSES } from '../../src/domaine/conduite'
-import { boucler, CARILLON, intervalleEchappement, periodeDuBattement, vitesseDeLecture } from '../../src/domaine/sons'
+import { boucler, CARILLON, intervalleEchappement, lectureCarillon, periodeDuBattement, SONS, vitesseDeLecture } from '../../src/domaine/sons'
 
 // La 3D est calculée sans carte graphique dans le navigateur de test : ces parcours sont lents.
 test.describe.configure({ timeout: 120_000 })
 
-const FICHIERS = ['diesel-corne.mp3', 'diesel-ralenti.mp3', 'grande-vitesse-souffle.mp3', 'vapeur-echappement.mp3', 'vapeur-sifflet-au-loin.mp3']
+/** Ce que la locomotive à piles demande le jour : ses deux sons, les roues, le carillon, les oiseaux. */
+const FICHIERS = ['ambiance-oiseaux.mp3', 'carillon-cloche.mp3', 'piles-klaxon.mp3', 'piles-moteur.mp3', 'roues-joint.mp3']
 
 /** Ce que le son dit de lui-même, lu sur la toile comme la sonde de la scène. */
 interface SondeSon {
@@ -19,7 +20,11 @@ interface SondeSon {
   carillons: number
 }
 const sondeSon = (page: Page) => page.locator('canvas').evaluate((c) => (c as unknown as { sondeSon: () => SondeSon | null }).sondeSon())
-const etats = async (page: Page) => Object.values((await sondeSon(page))?.fichiers ?? {}).sort()
+const etats = async (page: Page) => [...new Set(Object.values((await sondeSon(page))?.fichiers ?? {}))]
+const pret = (page: Page, id: string) => expect.poll(async () => (await sondeSon(page))?.fichiers[id], { timeout: 30_000 }).toBe('pret')
+/** Sans les oiseaux : pour les parcours qui attendent le silence. */
+const sansAmbiance = (page: Page) =>
+  page.addInitScript(() => localStorage.getItem('tchoutchou-train-v1') ?? localStorage.setItem('tchoutchou-train-v1', '{"ambiance":false}'))
 
 async function jusquAuCircuit(page: Page) {
   await arriver(page)
@@ -32,6 +37,11 @@ async function enRelief(page: Page) {
   // Sans carte graphique et machine chargée, la première image peut mettre longtemps à venir.
   await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', /\d+/, { timeout: 30_000 })
   await page.locator('.scene').scrollIntoViewIfNeeded()
+}
+async function ouvrirLesCredits(page: Page) {
+  const titre = page.locator('.sons summary')
+  expect((await titre.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await titre.click()
 }
 async function ouvrir(page: Page) {
   await jusquAuCircuit(page)
@@ -268,7 +278,7 @@ test('les sons enregistrés ne sont demandés qu’à l’ouverture de la vue en
   expect(demandes).toEqual([])
 
   await enRelief(page)
-  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret'])
   const origine = new URL(page.url()).origin
   expect(demandes.map((d) => new URL(d).origin)).toEqual(Array(5).fill(origine))
   expect(demandes.map((d) => new URL(d).pathname.split('/').pop()).sort()).toEqual(FICHIERS)
@@ -281,7 +291,9 @@ test('les sons enregistrés ne sont demandés qu’à l’ouverture de la vue en
   await choisir(page, 'Locomotive diesel')
   await page.getByRole('button', { name: 'Dans la locomotive' }).click()
   await expect(page.locator('canvas')).toHaveAttribute('data-vue', 'locomotive')
-  expect(demandes).toHaveLength(5)
+  await pret(page, 'dieselCorne')
+  await choisir(page, 'Locomotive à piles')
+  expect(demandes).toHaveLength(7)
 
   // Les règles de contenu du site n'ont pas été élargies pour autant.
   const regles = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
@@ -311,6 +323,7 @@ test('son coupé : aucun fichier de son n’est téléchargé', async ({ page })
 test('diesel : le moteur enregistré tourne et monte avec la vitesse, la corne est un enregistrement', async ({ page }) => {
   const erreurs = surveiller(page)
   await ecouter(page)
+  await sansAmbiance(page)
   await ouvrirLeRond(page)
   await choisir(page, 'Locomotive diesel')
   await expect.poll(async () => (await sondeSon(page))?.moteur, { timeout: 30_000 }).toBe('fichier')
@@ -320,7 +333,7 @@ test('diesel : le moteur enregistré tourne et monte avec la vitesse, la corne e
   expect(lente).toBeGreaterThan(0.8)
   await expect.poll(async () => Math.abs((await sondeSon(page))!.lecture - lente), { timeout: 20_000 }).toBeLessThan(0.01)
   // Ce que la boucle joue vraiment, lu sur le nœud lui-même : la vitesse de lecture rejoint celle qui est visée.
-  const duree = (await dureeDecodee(page, 'diesel-ralenti.mp3')) - DUREE_FONDU
+  const duree = (await dureeDecodee(page, 'diesel-moteur.mp3')) - DUREE_FONDU
   const ecartAvecLaVisee = async () => Math.abs((await lectureReelle(page, duree)) - (await sondeSon(page))!.lecture)
   await expect.poll(ecartAvecLaVisee, { timeout: 20_000 }).toBeLessThan(0.03)
   expect(Math.abs((await lectureReelle(page, duree)) - lente)).toBeLessThan(0.04)
@@ -347,6 +360,7 @@ test('diesel : le moteur enregistré tourne et monte avec la vitesse, la corne e
 test('vapeur : le coup d’échappement enregistré bat tant que le train roule, le sifflet est un enregistrement', async ({ page }) => {
   const erreurs = surveiller(page)
   await ecouter(page)
+  await sansAmbiance(page)
   await ouvrir(page)
   await choisir(page, 'Locomotive vapeur')
   await expect.poll(async () => (await sondeSon(page))?.fichiers.vapeurEchappement, { timeout: 30_000 }).toBe('pret')
@@ -366,7 +380,7 @@ test('vapeur : le coup d’échappement enregistré bat tant que le train roule,
   expect(erreurs).toEqual([])
 })
 
-test('le train à grande vitesse porte son nom, souffle en vrai et garde son klaxon deux tons calculé', async ({ page }) => {
+test('le train à grande vitesse porte son nom, roule et klaxonne en vrai', async ({ page }) => {
   const erreurs = surveiller(page)
   await ecouter(page)
   await ouvrir(page)
@@ -386,23 +400,22 @@ test('le train à grande vitesse porte son nom, souffle en vrai et garde son kla
   await expect.poll(async () => (await sondeSon(page))?.moteur, { timeout: 30_000 }).toBe('fichier')
   await rouleBien(page)
   await expect.poll(async () => (await sondeSon(page))!.lecture, { timeout: 20_000 }).toBeGreaterThan(0.8)
+  await pret(page, 'grandeVitesseDeuxTons')
   await page.getByRole('button', { name: 'Deux tons du train' }).click()
-  expect((await sondeSon(page))!.avertisseur).toBe('synthese')
+  expect((await sondeSon(page))!.avertisseur).toBe('fichier')
   // Le choix est gardé sous son nouveau nom.
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1') ?? '{}').modele)).toBe('grandeVitesse')
   expect(erreurs).toEqual([])
 })
 
-test('la locomotive à piles reste entièrement calculée', async ({ page }) => {
+test('la locomotive à piles joue elle aussi de vrais enregistrements', async ({ page }) => {
   await ecouter(page)
   await ouvrir(page)
-  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret'])
   await rouleBien(page)
-  const s = (await sondeSon(page))!
-  expect(s.moteur).toBe('synthese')
-  expect(s.lecture).toBe(0)
+  await expect.poll(async () => (await sondeSon(page))!.moteur).toBe('fichier')
   await page.getByRole('button', { name: 'Klaxon du train' }).click()
-  expect((await sondeSon(page))!.avertisseur).toBe('synthese')
+  expect((await sondeSon(page))!.avertisseur).toBe('fichier')
 })
 
 for (const panne of ['fichier abîmé', 'réseau coupé', 'fichier absent'] as const) {
@@ -418,7 +431,7 @@ for (const panne of ['fichier abîmé', 'réseau coupé', 'fichier absent'] as c
     )
     await ouvrir(page)
     await choisir(page, 'Locomotive diesel')
-    await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['echec', 'echec', 'echec', 'echec', 'echec'])
+    await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['echec'])
     await rouleBien(page)
     expect((await sondeSon(page))!.moteur).toBe('synthese')
     await expect.poll(() => niveauSonore(page), { timeout: 20_000 }).toBeGreaterThan(0.005)
@@ -434,10 +447,14 @@ for (const panne of ['fichier abîmé', 'réseau coupé', 'fichier absent'] as c
 }
 
 test('le carillon de gare : quatre notes à l’arrêt du train, qui ne sont pas celles de la SNCF', async ({ page }) => {
-  const erreurs = surveiller(page)
+  const erreurs = surveiller(page, true)
   await ecouter(page)
+  await sansAmbiance(page)
+  // Sans la cloche enregistrée, le carillon est calculé : ses notes se lisent sur les oscillateurs.
+  await page.route('**/sons/carillon-cloche.mp3', (route) => route.abort())
   await ouvrir(page)
   await rouleBien(page)
+  await expect.poll(async () => (await sondeSon(page))?.fichiers.carillonCloche, { timeout: 30_000 }).toBe('echec')
   expect((await sondeSon(page))!.carillons).toBe(0)
   const avant = await nombreOscillos(page)
   await arreter(page)
@@ -477,14 +494,34 @@ test('le carillon de gare : quatre notes à l’arrêt du train, qui ne sont pas
   expect(erreurs).toEqual([])
 })
 
+test('le carillon joue ses quatre notes sur la cloche enregistrée', async ({ page }) => {
+  await ecouter(page)
+  await sansAmbiance(page)
+  await ouvrir(page)
+  await rouleBien(page)
+  await pret(page, 'carillonCloche')
+  const duree = await dureeDecodee(page, 'carillon-cloche.mp3')
+  const depuis = await heureDuSon(page)
+  await arreter(page)
+  await expect.poll(async () => (await departsDe(page, duree, depuis)).length, { timeout: 15_000 }).toBe(4)
+  const departs = await departsDe(page, duree, depuis)
+  departs.forEach((d, i) => expect(d - departs[0]!).toBeCloseTo(CARILLON[i]!.debut, 3))
+  const lectures = await page.evaluate(
+    (duree) => (window as unknown as { ecoute: Ecoute }).ecoute.departs.filter((d) => Math.abs(d.duree - duree) < 0.005).map((d) => d.noeud.playbackRate.value),
+    duree,
+  )
+  lectures.forEach((l, i) => expect(l).toBeCloseTo(lectureCarillon(CARILLON[i]!.midi), 4))
+})
+
 test.describe('mouvements réduits', () => {
   test.use({ reducedMotion: 'reduce' })
 
   test('le train attend à l’arrêt : pas de carillon tant qu’il n’a pas roulé', async ({ page }) => {
     await ecouter(page)
+    await sansAmbiance(page)
     await ouvrir(page)
     await expect(page.getByRole('button', { name: 'Arrêter le train' })).toHaveAttribute('aria-pressed', 'true')
-    await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
+    await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret'])
     await page.getByRole('button', { name: 'Arrêter le train' }).click()
     expect((await sondeSon(page))!.carillons).toBe(0)
     expect(await niveauSonore(page, 600)).toBeLessThan(0.0005)
@@ -499,19 +536,19 @@ for (const fenetre of [{ nom: 'téléphone', width: 390, height: 844 }, { nom: '
     await franchirLaPorte(page)
     await expect(page.getByRole('heading', { level: 2, name: 'Les sons du train' })).toBeVisible()
     const credits = page.getByRole('list', { name: 'Enregistrements utilisés' }).getByRole('listitem')
-    await expect(credits).toHaveCount(5)
-    for (const [titre, auteur, numero] of [
-      ['single steam train chuff', 'birdOfTheNorth', '623817'],
-      ['steam-train-whistle.wav', 'gadzooks', '188240'],
-      ['three_diesel_locomotives_idling_loop1.wav', 'themanitou', '146326'],
-      ['Locomotive Horn (whistle)', 'kangaroovindaloo', '278176'],
-      ['High Speed Train Breathing Noise Loop', 'qubodup', '750222'],
-    ] as const) {
-      const credit = credits.filter({ hasText: titre })
-      await expect(credit).toContainText(auteur)
+    // La liste est longue : repliée, elle ne repousse pas « Vos données » à plusieurs écrans.
+    await expect(credits.first()).toBeHidden()
+    const sons = (await page.getByRole('heading', { level: 2, name: 'Les sons du train' }).boundingBox())!
+    const donnees = (await page.getByRole('heading', { level: 2, name: 'Vos données' }).boundingBox())!
+    expect(donnees.y - sons.y).toBeLessThan(fenetre.height)
+    await ouvrirLesCredits(page)
+    await expect(credits).toHaveCount(SONS.length)
+    for (const son of SONS) {
+      const credit = credits.filter({ hasText: son.affiche ?? son.titre }).filter({ hasText: son.role })
+      await expect(credit).toContainText(son.auteur)
       await expect(credit).toContainText('Creative Commons 0')
       const lien = credit.getByRole('link')
-      await expect(lien).toHaveAttribute('href', `https://freesound.org/people/${auteur}/sounds/${numero}/`)
+      await expect(lien).toHaveAttribute('href', son.adresse)
       await expect(lien).toHaveAttribute('target', '_blank')
       await expect(lien).toHaveAttribute('rel', 'noopener noreferrer')
     }
@@ -542,9 +579,9 @@ test('hors ligne : les sons déjà entendus se rejouent sans réseau, gardés pa
     if (/\.mp3(\?|$)/.test(r.url())) demandes.push(r.url())
   })
   await ouvrir(page)
-  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret'])
   expect(demandes).toHaveLength(5)
-  // Les cinq sont rangés sur l'appareil, et rien d'autre avec eux.
+  // Ils sont rangés sur l'appareil, et rien d'autre avec eux.
   const gardes = () =>
     page.evaluate(async () => {
       const noms = await caches.keys()
@@ -558,9 +595,8 @@ test('hors ligne : les sons déjà entendus se rejouent sans réseau, gardés pa
   await page.route('**/sons/*.mp3', (route) => route.abort())
   await recharger(page)
   await rouvrir(page)
-  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret'])
   expect(demandes).toHaveLength(5)
-  await choisir(page, 'Locomotive diesel')
   await expect.poll(async () => (await sondeSon(page))?.moteur, { timeout: 30_000 }).toBe('fichier')
 
   // Le service worker, lui, ne télécharge pas les sons d'avance et n'a aucune règle de cache pour eux.
@@ -572,22 +608,25 @@ test('hors ligne : les sons déjà entendus se rejouent sans réseau, gardés pa
 test('un fichier abîmé n’est pas gardé sur l’appareil', async ({ page }) => {
   await page.route('**/sons/*.mp3', (route) => route.fulfill({ status: 200, contentType: 'audio/mpeg', body: 'ceci n’est pas un son' }))
   await ouvrir(page)
-  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['echec', 'echec', 'echec', 'echec', 'echec'])
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['echec'])
   expect(await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (n) => (await (await caches.open(n)).keys()).length))).reduce((a, b) => a + b, 0))).toBe(0)
   // Le réseau revenu, la visite suivante retrouve les vrais sons.
   await page.unroute('**/sons/*.mp3')
   await recharger(page)
   await rouvrir(page)
-  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret'])
 })
 
 test('les boucles de moteur jouées sont raccordées, et celle de la diesel fait un nombre entier de battements', async ({ page }) => {
   await ecouter(page)
   await ouvrir(page)
-  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret'])
+  await choisir(page, 'Locomotive diesel')
+  await pret(page, 'dieselMoteur')
   const jouees = await bouclesJouees(page, true)
-  expect(jouees).toHaveLength(2)
-  for (const fichier of ['diesel-ralenti.mp3', 'grande-vitesse-souffle.mp3']) {
+  // Le petit moteur, les oiseaux, la diesel.
+  expect(jouees).toHaveLength(3)
+  for (const fichier of ['diesel-moteur.mp3', 'piles-moteur.mp3', 'ambiance-oiseaux.mp3']) {
     const { echantillons, frequence } = await decoder(page, fichier)
     const attendue = boucler(echantillons, frequence)
     // Plus courte que le fichier, de la durée du fondu : ce n'est pas le fichier coupé franc qui tourne.
@@ -605,7 +644,9 @@ test('les boucles de moteur jouées sont raccordées, et celle de la diesel fait
 
     // Un moteur qui bat doit boucler sur un nombre entier de battements, à 5 % d'un battement près.
     const periode = periodeDuBattement(boucle, frequence)
-    if (fichier === 'diesel-ralenti.mp3') expect(periode, 'le ralenti de la diesel bat').not.toBeNull()
+    // Seul le ralenti de la diesel bat.
+    if (fichier !== 'diesel-moteur.mp3') continue
+    expect(periode, 'le ralenti de la diesel bat').not.toBeNull()
     if (periode === null) continue
     const battements = boucle.length / frequence / periode
     expect(Math.round(battements), fichier).toBeGreaterThanOrEqual(5)
@@ -618,7 +659,7 @@ test('vapeur : les coups d’échappement joués se rapprochent quand le train v
   await ouvrirLeRond(page)
   await choisir(page, 'Locomotive vapeur')
   await expect.poll(async () => (await sondeSon(page))?.fichiers.vapeurEchappement, { timeout: 30_000 }).toBe('pret')
-  const duree = await dureeDecodee(page, 'vapeur-echappement.mp3')
+  const duree = await dureeDecodee(page, 'vapeur-tchou.mp3')
   // L'écart entre deux coups, lu sur l'horloge du son, une fois l'allure « doucement » prise.
   const doucement = await allurePrise(page)
   let lent: number | null = null
@@ -645,7 +686,7 @@ test('appareil lent : les coups d’échappement gardent l’écart de la vitess
   await ouvrirLeRond(page)
   await choisir(page, 'Locomotive vapeur')
   await expect.poll(async () => (await sondeSon(page))?.fichiers.vapeurEchappement, { timeout: 30_000 }).toBe('pret')
-  const duree = await dureeDecodee(page, 'vapeur-echappement.mp3')
+  const duree = await dureeDecodee(page, 'vapeur-tchou.mp3')
   await page.getByRole('button', { name: 'Rouler vite' }).click()
   await expect.poll(async () => Number(await page.locator('canvas').getAttribute('data-vitesse')), { timeout: 20_000 }).toBeGreaterThan(200)
   const voulu = intervalleEchappement(await allurePrise(page))!
@@ -677,7 +718,7 @@ test('tant que la corne enregistrée n’est pas arrivée, c’est la corne calc
   await ecouter(page)
   let lacher = () => {}
   const retenue = new Promise<void>((resolve) => (lacher = resolve))
-  await page.route('**/sons/diesel-corne.mp3', async (route) => {
+  await page.route('**/sons/diesel-corne-nette.mp3', async (route) => {
     await retenue
     await route.continue()
   })
@@ -689,9 +730,14 @@ test('tant que la corne enregistrée n’est pas arrivée, c’est la corne calc
   await page.getByRole('button', { name: 'Corne du train' }).click()
   expect((await sondeSon(page))!.avertisseur).toBe('synthese')
   lacher()
-  await expect.poll(async () => (await sondeSon(page))!.fichiers.dieselCorne, { timeout: 30_000 }).toBe('pret')
-  await page.getByRole('button', { name: 'Corne du train' }).click()
-  expect((await sondeSon(page))!.avertisseur).toBe('fichier')
+  await pret(page, 'dieselCorne')
+  // La corne calculée finit d'abord de sonner : un appui pendant ce temps n'en ajoute pas une seconde.
+  await expect
+    .poll(async () => {
+      await page.getByRole('button', { name: 'Corne du train' }).click()
+      return (await sondeSon(page))!.avertisseur
+    }, { timeout: 30_000 })
+    .toBe('fichier')
 })
 
 test('un fichier abîmé déjà rangé sur l’appareil en est retiré, et la visite suivante retrouve le vrai son', async ({ page }) => {
@@ -700,16 +746,17 @@ test('un fichier abîmé déjà rangé sur l’appareil en est retiré, et la vi
   await jusquAuCircuit(page)
   await page.evaluate(async () => {
     const rangement = await caches.open('sons-du-train')
-    await rangement.put(new URL('sons/diesel-corne.mp3', document.baseURI).href, new Response('ceci n’est pas un son', { headers: { 'content-type': 'audio/mpeg' } }))
+    await rangement.put(new URL('sons/piles-klaxon.mp3', document.baseURI).href, new Response('ceci n’est pas un son', { headers: { 'content-type': 'audio/mpeg' } }))
+    // Un son d'une version d'avant, remplacé depuis : il ne doit pas rester.
+    await rangement.put(new URL('sons/diesel-ralenti.mp3', document.baseURI).href, new Response('ancien'))
   })
-  expect(await rangees()).toEqual(['diesel-corne.mp3'])
   await enRelief(page)
-  await expect.poll(async () => (await sondeSon(page))?.fichiers.dieselCorne, { timeout: 30_000 }).toBe('echec')
-  // Les autres sont arrivés et rangés ; le fichier abîmé, lui, n'est plus sur l'appareil.
-  await expect.poll(rangees, { timeout: 30_000 }).toEqual(FICHIERS.filter((f) => f !== 'diesel-corne.mp3'))
+  await expect.poll(async () => (await sondeSon(page))?.fichiers.pilesKlaxon, { timeout: 30_000 }).toBe('echec')
+  // Les autres sont arrivés et rangés ; le fichier abîmé et l'ancien ne sont plus sur l'appareil.
+  await expect.poll(rangees, { timeout: 30_000 }).toEqual(FICHIERS.filter((f) => f !== 'piles-klaxon.mp3'))
   await recharger(page)
   await rouvrir(page)
-  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret', 'pret', 'pret', 'pret', 'pret'])
+  await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret'])
   await expect.poll(rangees, { timeout: 30_000 }).toEqual(FICHIERS)
 })
 
@@ -719,7 +766,8 @@ for (const fenetre of [{ width: 320, height: 568 }, { width: 390, height: 844 },
     await arriver(page)
     await page.getByRole('navigation').getByRole('button', { name: 'Réglages' }).click()
     await franchirLaPorte(page)
-    await expect(page.getByRole('list', { name: 'Enregistrements utilisés' }).getByRole('listitem')).toHaveCount(5)
+    await ouvrirLesCredits(page)
+    await expect(page.getByRole('list', { name: 'Enregistrements utilisés' }).getByRole('listitem')).toHaveCount(SONS.length)
     await page.evaluate(() => document.fonts.ready)
     // Chaque virgule ou point qui suit un mot doit rester sur la ligne de ce mot.
     const orphelines = await page.locator('.sons').evaluate((section) => {

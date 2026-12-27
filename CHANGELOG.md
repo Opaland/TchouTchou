@@ -37,8 +37,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   de vitres ; la locomotive de marchandises, verte devant et grise derrière, son
   large biais blanc ; l’autorail, gris argent, son arche bleue autour de grands
   pare-brise. Depuis la cabine de la diesel, on ne voit d’elle que son museau :
-  rien en travers du ciel ni sur les côtés. Aucun logo ni nom de marque. Pas encore vu sur un vrai
-  téléphone.
+  rien en travers du ciel ni sur les côtés. Aucun logo ni nom de marque.
+  Pas encore vu sur un vrai téléphone.
+- **Le train s'entend comme un vrai** : moteurs, avertisseurs, roues sur les
+  rails et carillon sont désormais de vrais enregistrements.
+- **La clochette tinte** à chaque fois que la locomotive passe sur le rail à
+  clochette, et le **passage à niveau** fait entendre sa sonnette.
+- **Des oiseaux le jour, des grillons la nuit**, même train arrêté. « Oiseaux et
+  grillons », dans les Réglages, les éteint ; le bouton « Son » coupe tout.
 - **Un lien peut remplir « Mes rails »** avec une caisse comptée ailleurs :
   l'application demande avant de remplacer la vôtre, et « Annuler ce
   changement » la rend. Vos nombres restent dans le lien, rien n'est envoyé.
@@ -70,7 +76,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   arrête le train devant eux, ils montent (« +2 montent ! ») et le
   compteur grimpe ; quand le train est reparti, d'autres arrivent. Passer sans
   s'arrêter ne fait rien perdre, et rien ne presse. À côté, le nombre de tours,
-  comptés de gare à gare : une clochette tinte à chaque passage. Une flèche
+  comptés de gare à gare : la gare tinte à chaque passage. Une flèche
   orange danse au-dessus du quai tant que quelqu'un attend, un petit « hop » s'entend à chaque montée, et un arrêt demandé un peu avant
   la gare finit tout seul le long du quai : pas besoin de viser juste.
 - **« Gare » : le train y va tout seul.** Un appui sur le bouton, ou sur la
@@ -110,6 +116,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   de remplacer quoi que ce soit. Tant que rien n'a changé depuis, « Annuler ce
   remplacement » rend tout comme avant. Le fichier ne part nulle part : il
   reste sur l'appareil, là où on l'enregistre.
+- **Des jouets en bois autour de la voie**, dans la vue en relief : une grue de
+  chantier, une église et une boulangerie, un camion de rondins, un bus, un
+  camion de pompiers, des petites voitures, des bonshommes, des arbres, des
+  bancs et un feu. Ils se posent à côté des rails, jamais dessus, et leurs
+  fenêtres s'allument la nuit. Ils sont dessinés pour le rêve : ils ne sont pas
+  comptés dans la caisse et ne figurent pas sur le plan.
 - Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
   coup d'œil, au lieu d'un par écran.
 - Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,
@@ -477,18 +489,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   à peu près aussi fort l'un que l'autre.
 - **De vrais sons de train.** La vapeur fait entendre un vrai coup
   d'échappement, rejoué en rythme, plus serré quand elle va vite, et un vrai
-  sifflet, pris de loin au passage d'un train ; la diesel, un vrai moteur et
-  une vraie corne ; le train à grande vitesse, un vrai souffle. Le moteur
-  monte dans l'aigu quand le train accélère, et celui de la diesel tourne en
-  boucle sans faux pas : la boucle dure exactement 19 battements du moteur. Ce
-  sont des enregistrements placés dans le domaine public par ceux qui les ont
-  publiés ; Réglages les cite un par un, avec un lien vers chacun. Un premier
-  sifflet, copié d'effets sonores de studios de cinéma par quelqu'un qui n'en
-  était pas l'auteur, a été écarté avant la mise en ligne. Le klaxon
-  deux tons, le « tut tut » et le moteur de la locomotive à piles, et le
-  clac-clac des rails restent fabriqués par l'appareil, faute d'enregistrement
-  libre. Si un son ne peut pas être chargé, la locomotive garde son bruit
-  fabriqué : le train ne reste jamais muet.
+  sifflet, pris de près. Les sept autres trains ont chacun un moteur ou un
+  roulement enregistré et un avertisseur enregistré, et les roues battent sur
+  un vrai joint de rail. Le moteur monte dans l'aigu quand le train accélère,
+  et celui de la diesel tourne en boucle sans faux pas. Ce sont des
+  enregistrements placés dans le domaine public par ceux qui les ont publiés ;
+  Réglages les cite un par un, avec un lien vers chacun. Un premier sifflet,
+  copié d'effets sonores de studios de cinéma par quelqu'un qui n'en était pas
+  l'auteur, a été écarté avant la mise en ligne. Si un son ne peut pas être
+  chargé, l'application en fabrique un : le train ne reste jamais muet.
 - **Le « train rapide » s'appelle maintenant « Train à grande vitesse »**, sans
   nom de marque. Si vous l'aviez choisi, il reste choisi.
 - **Un carillon de gare** sonne quand le train que vous arrêtez s'immobilise :
@@ -595,7 +604,22 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
-
+- Sur un téléphone, les huit trains s'entendent aussi fort les uns que les
+  autres ; plusieurs étaient presque muets.
+- L'avertisseur passe au-dessus du train, qui baisse le temps qu'il sonne, et
+  des appuis répétés ne s'empilent plus.
+- Le tintement de la gare, les « hop » des voyageurs, la vache et les canards
+  s'entendent par-dessus le train.
+- Les crédits des sons ne montrent plus de noms de marques de train ni de
+  chemin de fer repris des titres d'origine. La liste se déplie dans les
+  Réglages, au lieu de repousser « Vos données » à plusieurs écrans.
+- Image sortie de l'écran ou application en arrière-plan : les coups de
+  clochette et de sonnette ne s'entassent plus pour sonner tous ensemble au
+  retour.
+- Plus de raccord qui gonfle dans le moteur de la diesel, ni de grondement à la
+  fin de sa corne ; la vapeur n'est plus couverte par un souffle.
+- **Depuis la locomotive, la vue reste dégagée** : le feuillage des arbres ne
+  passe plus au-dessus des rails, et les plus grands se tiennent en retrait.
 - **Sur un tout petit téléphone, on freine sans chercher le levier.** En montant
   dans la locomotive, l'arrêt, les vitesses et le klaxon étaient sous le bord de
   l'écran. La page se place maintenant toute seule pour les montrer.
@@ -804,6 +828,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Les niveaux des sons sont réglés à la mesure (`MIX`, `VOLUMES`) et un
+  parcours les vérifie sur ce qui sort vraiment.
 - Chaque véhicule se dessine en trois ou quatre objets au lieu d'une dizaine :
   l'image d'un circuit à pont avec le train le plus long passe de 127 objets à
   87, et le plafond vérifié à chaque changement de 130 à 100.
@@ -831,7 +857,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - `docs/SONS.md` tient la liste des sons : titre, auteur, adresse, licence,
   jour où la licence a été relue, extrait gardé. `outils/preparer-sons.sh`
   refait les fichiers. Des tests vérifient que cette liste, les fichiers et les
-  crédits de Réglages disent la même chose, que le total reste sous 400 ko,
+  crédits de Réglages disent la même chose, que le total reste sous 2 Mo,
   que rien n'est téléchargé avant l'ouverture de la vue en relief, et que le
   repli fonctionne quand un fichier manque, est abîmé ou que le réseau est
   coupé, et que les sons déjà entendus se rejouent sans réseau.
@@ -991,6 +1017,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Où poser les jouets du décor** : à côté de la voie, hors du pont, des
+  pièces qui débordent, de la gare et du reste du paysage ; les hauts et les
+  grands arbres se tiennent à l'écart du rail.
 - Le jeu de la gare : où s'arrêter le long de la voie, qui monte et quand le
   quai se remplit à nouveau.
 
@@ -1267,16 +1296,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   (390 × 844, 320 × 568, 1280 × 800), pas par un enfant ni sur un vrai
   téléphone.
 - **Les nouveaux sons n'ont été écoutés par personne** : les extraits ont été
-  choisis à la mesure, pas à l'oreille. Le carillon non plus n'a pas été
-  entendu. À écouter avant de les mettre en ligne. Le sifflet de la vapeur
-  est pris à 200 m, dans le vent : s'il sonne mal, le sifflet fabriqué reste
-  disponible.
-- Le roulement sur les rails, le klaxon deux tons et le moteur de la
-  locomotive à piles restent fabriqués par l'appareil. Pas encore de cloche de
-  passage à niveau ni d'ambiance de gare.
+  choisis à la mesure, pas à l'oreille, et jamais sur un vrai téléphone. À
+  écouter avant de les mettre en ligne.
+- Le deux tons de la grande vitesse et la trompe du train à étage sont une
+  vraie corne rejouée à deux hauteurs.
 - Les sons ne sont gardés pour l'usage sans réseau qu'après une première
-  ouverture de la vue en relief avec du réseau ; avant, c'est le bruit
-  fabriqué qui joue.
+  écoute avec du réseau : un train jamais choisi fait entendre, hors
+  réseau, un bruit fabriqué.
 - Les quatre machines des parcours ne sont pas chargées pareil : le partage
   se fait au nombre de parcours, pas à leur durée, et ceux du train en 3D
   tombent tous sur deux machines (environ 562 s et 590 s de parcours, contre

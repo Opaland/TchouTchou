@@ -11,10 +11,12 @@ import { creerClochettes } from './clochettes'
 import { aQuai, arretEnGare, avancerVoyage, debutVoyage, ecartAuQuai, passages, retrouver, vitesseVersLeQuai, type Voyage } from '../domaine/gare'
 import { placerDecor } from '../domaine/decor'
 import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
-import { composerTrain, MATERIEL_VIDE, voiePortante, type Materiel } from '../domaine/materiel'
+import { composerTrain, longueurTrain, MATERIEL_VIDE, voiePortante, type Materiel } from '../domaine/materiel'
+import { APPROCHE_SONNETTE, dureeSonnette, franchit, piecesSonores, type PieceSonore } from '../domaine/sons'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import type { Inventaire } from '../domaine/pieces'
 import { appuisPoses } from '../domaine/validation'
+import { creerCoffret } from './coffret'
 import { creerPays, type CoinVivant } from './decor'
 import { fusionner, separerTeintes } from './fusion'
 import { habitEnRelief } from './habits'
@@ -55,6 +57,8 @@ export interface Sonde {
   vitesse: number
   distance: number
   tour: number
+  /** Les rails à clochette et passages à niveau, sur le chemin du train. */
+  sonores: PieceSonore[]
   /** Pente de la voie sous la locomotive, positive en montée. */
   pente: number
   /** Longueur de voie que le train peut occuper : le tour sur une boucle, les rails posés sinon. */
@@ -125,6 +129,8 @@ export interface Scene3D {
   avertir: () => void
   /** Reçoit à chaque image la vitesse réelle, de 0 (arrêt) à 1 (à fond). */
   ecouterVitesse: (ecoute: ((ratio: number) => void) | null) => void
+  /** Reçoit chaque passage sur un rail à clochette, et chaque arrivée sur un passage à niveau. */
+  ecouterSonores: (ecoute: ((quoi: PieceSonore['quoi'], duree: number) => void) | null) => void
   /** Deux images côte à côte, pour un casque en carton. */
   definirCasque: (actif: boolean) => void
   /** Android : pose le circuit au sol à taille réelle à travers la caméra. */
@@ -378,9 +384,15 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const decor = pays.groupe
   scene.add(decor)
   reperes.push(...pays.reperes)
+  // Les jouets du coffret de décor, dans la place que le pays laisse.
+  const coffret = creerCoffret(circuit, cat, largeur, decorPose)
+  decor.add(coffret.groupe)
+  reperes.push(...coffret.reperes)
 
   // Le chemin du train : points réguliers le long de la voie, sur le dessus du rail.
-  const parcours = creerParcours(echantillonner(circuit, cat, 6).map((p) => ({ x: p.x, y: p.y, z: p.z + EPAISSEUR })))
+  const points = echantillonner(circuit, cat, 6)
+  const parcours = creerParcours(points.map((p) => ({ x: p.x, y: p.y, z: p.z + EPAISSEUR })))
+  const sonores = piecesSonores(circuit, points, cat)
   const roulable = parcours.total > 0
   // Sur une voie qui ne se referme pas, le chemin revient au départ par le vide : le train n'a que les rails posés.
   const portante = voiePortante(parcours.total, longueurTotale(circuit, cat), Math.hypot(ecart.distance, ecart.hauteur))
@@ -551,6 +563,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const avantLoco = new THREE.Vector3()
   const dessin = { appels: 0, triangles: 0 }
   let ecoute: ((ratio: number) => void) | null = null
+  let entendre: Parameters<Scene3D['ecouterSonores']>[0] = null
   // Le jeu de la gare : des voyageurs sur le quai, qui montent quand le train s'arrête devant eux.
   const arret = roulable ? arretEnGare(circuit, cat, decorPose) : null
   let voyage: Voyage = options.reprise ? { ...options.reprise.voyage, montes: 0 } : debutVoyage()
@@ -717,6 +730,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     soleil.intensity = a.soleil
     soleil.color.set(a.teinte)
     pays.definirNuit(nuit)
+    coffret.definirNuit(nuit)
     clochettes.definirAspect(vue === 'ensemble', nuit)
     allumer()
   }
@@ -748,7 +762,14 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
           for (const ecoute of ecoutesClochettes.values()) ecoute(place, note)
         }
       }
+      const parti = distance
       distance += vitesse * dt
+      // La clochette quand la locomotive atteint le milieu du rail, la sonnette un peu avant le passage à niveau.
+      for (const s of sonores) {
+        const sonnette = s.quoi === 'passage'
+        const a = sonnette ? s.a - APPROCHE_SONNETTE : s.a
+        if (franchit(parti, distance, a, parcours.total)) entendre?.(s.quoi, sonnette ? dureeSonnette(vitesse, longueurTrain(train.length)) : 0)
+      }
       // Jusqu'à la montée, sans trou : les derniers millimètres ne sont plus de l'approche, le regard y hésitait.
       const ecart = arret === null ? null : ecartAuQuai(distance, arret, parcours.total)
       venirAQuai = ecart !== null && aRoule && demandee === 'arret' && voyage.attendent > 0 && ecart > -TETE_TOURNEE && aQuai(ecart)
@@ -889,6 +910,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         vitesse,
         distance,
         tour: parcours.total,
+        sonores,
         pente: parcours.pente(distance),
         voie: portante,
         vehicules: train.map((v) => ({
@@ -952,6 +974,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     },
     ecouterVitesse(f) {
       ecoute = f
+    },
+    ecouterSonores(f) {
+      entendre = f
     },
     ecouterGare(f) {
       ecouteGare = f
@@ -1075,6 +1100,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     detruire() {
       rendu.setAnimationLoop(null)
       ecoute = null
+      entendre = null
       void rendu.xr.getSession()?.end().catch(() => undefined)
       observateur.disconnect()
       orbite.dispose()

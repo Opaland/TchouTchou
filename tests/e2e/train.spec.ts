@@ -777,6 +777,8 @@ const ORIGINE = [
 test('le moteur monte avec la vitesse, et se tait à l’arrêt', async ({ page }) => {
   const erreurs = surveiller(page)
   await ecouter(page)
+  // Sans les enregistrements : c'est le moteur calculé qui porte sa note sur ses oscillateurs.
+  await page.route('**/sons/*.mp3', (route) => route.fulfill({ status: 200, contentType: 'audio/mpeg', body: 'ceci n’est pas un son' }))
   await ouvrir(page)
   await expect.poll(() => etatsAudio(page)).toEqual(['running'])
   // Locomotive à piles : la note du moteur suit la vitesse du train.
@@ -902,6 +904,8 @@ test('sans les enregistrements, les quatre avertisseurs d’origine gardent leur
 test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses et son avertisseur', async ({ page }) => {
   const erreurs = surveiller(page)
   await ecouter(page)
+  // Les notes lues ici sont celles du repli calculé : les enregistrements arrivent abîmés.
+  await page.route('**/sons/*.mp3', (route) => route.fulfill({ status: 200, contentType: 'audio/mpeg', body: 'ceci n’est pas un son' }))
   await ouvrir(page)
   await expect.poll(() => etatsAudio(page)).toEqual(['running'])
   const choix = page.getByRole('group', { name: 'Choisir la locomotive' })

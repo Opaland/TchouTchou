@@ -63,11 +63,11 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   comme le vrai train, manette à cinq crans, élan), pas encore essayé sur un
   vrai téléphone ; avertisseur ; huit trains au choix (à piles, vapeur, diesel, train à grande
   vitesse, et quatre jouets inspirés de vrais trains : tram-train de l'Ouest
-  lyonnais, régional à étage, marchandises, autorail) ; de vrais sons de train
-  libres de droits pour la vapeur, la diesel et le train à grande vitesse
-  (crédits dans Réglages et dans `docs/SONS.md`), complétés par des bruits
-  fabriqués par l'appareil, que le bouton « Son » coupe ; un carillon de gare
-  à l'arrêt ; des voyageurs qui attendent sur le quai et montent quand le
+  lyonnais, régional à étage, marchandises, autorail) ; de vrais
+  enregistrements libres de droits pour les moteurs, les avertisseurs, les
+  roues, la clochette, le passage à niveau, les oiseaux le jour et les
+  grillons la nuit (crédits dans Réglages et dans `docs/SONS.md`), que le
+  bouton « Son » coupe ; un carillon de gare à l'arrêt ; des voyageurs qui attendent sur le quai et montent quand le
   train s'arrête devant eux, avec le compte des tours ; un bouton « Gare » qui
   y mène le train tout seul ; depuis la locomotive, une petite carte qui montre
   où l'on roule ; une vache, un moulin et des canards qui répondent
