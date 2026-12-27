@@ -849,3 +849,6 @@ main:has(.atelier) { padding-bottom: 0; }
 .suite-defi .principal { flex: 1; justify-content: center; }
 @keyframes gagnee { from { transform: scale(0) rotate(-140deg); } 70% { transform: scale(1.25); } }
 @media (prefers-reduced-motion: no-preference) { .atelier .etat .etoile .icone { animation: gagnee 0.7s ease-out both; } }
+
+/* Trois entrées sur une ligne : au plus étroit, les mots restent et les dessins se rangent. */
+@media (max-width: 22.4rem) { .je-veux > .actions .bouton .icone { display: none; } }

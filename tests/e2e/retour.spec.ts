@@ -194,9 +194,13 @@ test('un circuit reçu par lien se retrouve dans « Mes circuits » après « Re
   await page.getByRole('button', { name: 'Ouvrir le circuit Rond de papi' }).click()
   await expect(page.getByRole('button', { name: 'Ne plus garder ce circuit' })).toBeVisible()
   // Le même lien, rouvert, puis retiré : recharger la page ne le remet pas.
-  await page.goto('/#circuit=DDDDDDDDLL&nom=Autre')
+  await page.goto('/#circuit=DDDDLDDDDL&nom=Autre')
   await page.getByRole('button', { name: 'Ne plus garder ce circuit' }).click()
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: 'Autre' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  // Partir ailleurs et revenir par « Précédent » non plus.
+  await page.goto('about:blank')
+  await page.goBack()
   await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toHaveAttribute('aria-pressed', 'false')
 })
