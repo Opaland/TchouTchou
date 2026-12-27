@@ -152,6 +152,11 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .tapis:has(.scene) { padding: 0; height: min(62dvh, 38rem); min-height: 22rem; }
 /* Téléphone couché, ou page agrandie à 200 % : la fenêtre est basse, la vue 3D la prend presque entière, sinon les commandes la couvrent à moitié. */
 @media (max-height: 34rem) { .tapis:has(.scene) { height: calc(100dvh - 1rem); min-height: 16rem; } }
+/* Un peu moins basse : le choix de la vue tient au-dessus de la scène, on quitte la locomotive sans faire défiler.
+   Sur un écran étroit les commandes demandent 27rem : plus bas que 32rem, elles passent avant le choix de la vue. */
+@media (min-height: 27rem) and (max-height: 34rem) and (min-width: 22.51rem), (min-height: 32rem) and (max-height: 34rem) {
+  .fiche:not(.montage) .tapis:has(.scene) { height: calc(100dvh - 5rem); }
+}
 .scene { position: relative; width: 100%; height: 100%; }
 .scene .toile { width: 100%; height: 100%; }
 .scene canvas { display: block; width: 100%; height: 100%; touch-action: none; }
