@@ -18,7 +18,6 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
   const { favoris, cotes } = useMagasin()
   const [etoiles, setEtoiles] = useState(lireEtoiles)
   const [choix, setChoix] = useState<Choix>(circuit ? { libre: circuit, avecTrain: false } : null)
-  const [deuxieme, setDeuxieme] = useState(false)
   // Les niveaux sont faits pour les rails Lillabo ; le jeu libre suit les mesures de l'appareil.
   const catNiveaux = useMemo(() => indexer(catalogue(COTES_DEFAUT)), [])
   const catLibre = useMemo(() => indexer(catalogue(cotes)), [cotes])
@@ -29,9 +28,10 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
   )
   // Le « retour » du téléphone referme la partie, puis le jeu.
   useRetour(true, quitter)
-  useRetour(choix !== null && !circuit, () => setChoix(null))
+  useRetour(choix !== null && libre?.libre !== circuit, () => setChoix(null))
   const ids = NIVEAUX.map((n) => n.id)
-  const revenir = () => (circuit ? quitter() : setChoix(null))
+  // Venu d'une fiche, « retour » y ramène ; venu du menu du jeu, il ramène au menu.
+  const revenir = () => (circuit && libre?.libre === circuit ? quitter() : setChoix(null))
 
   if (choix && 'niveau' in choix) {
     const i = choix.niveau
@@ -49,7 +49,16 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
     )
   }
   if (libre && niveauDuCircuit) {
-    return <PartieEcran niveau={niveauDuCircuit} cat={catLibre} gagne={() => undefined} retour={revenir} />
+    return (
+      <PartieEcran
+        key={`libre-${libre.avecTrain}`}
+        niveau={niveauDuCircuit}
+        cat={catLibre}
+        gagne={() => undefined}
+        retour={revenir}
+        autreTrain={{ present: libre.avecTrain, changer: () => setChoix({ ...libre, avecTrain: !libre.avecTrain }) }}
+      />
+    )
   }
 
   return (
@@ -78,11 +87,10 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
         <p className="note">Garde un circuit (ou ouvre-en un) pour y jouer.</p>
       ) : (
         <>
-          <label className="jeu-case"><input type="checkbox" checked={deuxieme} onChange={(e) => setDeuxieme(e.target.checked)} /> Avec un train qui roule tout seul</label>
           <ul className="jeu-libres">
-            {favoris.slice(0, 12).map((f) => (
+            {favoris.map((f) => (
               <li key={f.ajoute}>
-                <button type="button" className="bouton" onClick={() => setChoix({ libre: f.circuit, avecTrain: deuxieme })}>{f.circuit.nom}</button>
+                <button type="button" className="bouton" onClick={() => setChoix({ libre: f.circuit, avecTrain: false })}>{f.circuit.nom}</button>
               </li>
             ))}
           </ul>

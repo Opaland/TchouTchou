@@ -209,10 +209,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             {aReprendre ? typo(`Reprendre le montage : pièce ${aReprendre.etape + 1} sur ${circuit.elements.length}`) : 'Monter ce circuit'}
           </button>
         )}
-        <button type="button" className="bouton" onClick={() => jouer(circuit)}>
-          <Icone nom="locomotive" />
-          Piloter dans le jeu
-        </button>
+        {infos.defauts.length === 0 && (
+          <button type="button" className="bouton" onClick={() => jouer(circuit)}>
+            <Icone nom="locomotive" />
+            Piloter dans le jeu
+          </button>
+        )}
         <BoutonMonte circuit={circuit} monte={monte} />
       </div>
       <Fete circuit={circuit} />

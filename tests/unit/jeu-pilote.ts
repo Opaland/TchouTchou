@@ -135,7 +135,8 @@ const SOLUTIONS: Record<string, (p: Partie) => void> = {
     // Le bleu se range sur la voie du milieu, pour laisser le rouge passer par l'évitement.
     voie(p, 'p:avant', 'bas')
     commander(p, 'bleu', 1)
-    attendre(p, () => rame(p, 'bleu').chemin.join() !== '' && rame(p, 'bleu').chemin.every((t) => t.seg === 'bas'))
+    // Au milieu de la voie : près d'un aiguillage, il gênerait encore le rouge.
+    attendre(p, () => rame(p, 'bleu').chemin.every((t) => t.seg === 'bas') && rame(p, 'bleu').tete > 340)
     commander(p, 'bleu', -1)
     attendre(p, () => rame(p, 'bleu').vitesse < 1)
     voie(p, 'p:avant', 'evitement')

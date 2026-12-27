@@ -8,7 +8,7 @@ import { vitesseVersLeQuai, APPROCHE } from '../../domaine/gare'
 import type { Catalogue } from '../../domaine/circuit'
 import { aiguillages, construireReseau, type DefReseau, type Reseau } from './reseau'
 import {
-  ajuster, distanceJusqua, longueurDe, occupe, PLACES, poseDuTrain, poser, retourner, seTouchent, surLeNoeud,
+  ajuster, distanceJusqua, longueurDe, occupe, PLACES, poseDuTrain, poser, retourner, seHeurtent, seTouchent, surLeNoeud,
   type Aiguilles, type GenreVehicule, type Position,
 } from './trains'
 
@@ -200,7 +200,8 @@ function rouler(p: Partie, r: Rame, dt: number): void {
   }
   const { pente, courbure } = penteEtCourbure(p, r)
   const auQuai = r.pilote === 'joueur' && r.cran < 0 && r.vitesse > 0 ? vitesseAuQuai(p, r) : null
-  r.vitesse = auQuai !== null ? Math.min(r.vitesse, auQuai) : r.pilote === 'auto' ? Math.min(vitesseCible('doucement', pente, courbure), r.vitesse + 85 * dt) : conduire(r.vitesse, r.cran, pente, courbure, dt)
+  // Vers le quai, le train freine à la demande, et reprend un peu d'allure s'il était à peine parti.
+  r.vitesse = auQuai !== null ? Math.min(auQuai, r.vitesse + 85 * dt) : r.pilote === 'auto' ? Math.min(vitesseCible('doucement', pente, courbure), r.vitesse + 85 * dt) : conduire(r.vitesse, r.cran, pente, courbure, dt)
   if (r.vitesse <= 0) return
   const avant = { chemin: [...r.chemin], tete: r.tete }
   const aiguillesAvant = { ...p.aiguilles }
@@ -216,7 +217,9 @@ function rouler(p: Partie, r: Rame, dt: number): void {
   for (const autre of p.rames) {
     if (autre === r) continue
     const cle = [r.id, autre.id].sort().join('+')
-    if (!seTouchent(sous, occupe(p.reseau, autre))) {
+    // Un wagon ne s'attelle que sur sa propre voie ; entre deux trains, se frôler à l'aiguillage compte aussi.
+    const touche = autre.pilote === 'wagon' ? seTouchent(sous, occupe(p.reseau, autre)) : seHeurtent(p.reseau, r, autre)
+    if (!touche) {
       p.contacts.delete(cle)
       continue
     }

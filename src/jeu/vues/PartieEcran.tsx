@@ -18,6 +18,8 @@ interface Props {
   gagne: (etoiles: number) => void
   suivant?: () => void
   retour: () => void
+  /** En jeu libre : un second train qui roule tout seul, à ajouter ou retirer. La partie repart. */
+  autreTrain?: { present: boolean; changer: () => void }
 }
 
 const NOMS_VUES: Record<Vue, string> = { table: 'Vue d’en haut', suivre: 'Suivre le train', cabine: 'Dans la cabine' }
@@ -48,7 +50,7 @@ function instantane(p: Partie, choisi: string): Tableau {
 
 const premierTrain = (n: Niveau) => n.trains.find((t) => (t.pilote ?? 'joueur') === 'joueur')!.id
 
-export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour }: Props) {
+export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autreTrain }: Props) {
   const toile = useRef<HTMLCanvasElement>(null)
   const partie = useRef<Partie | null>(null)
   const scene = useRef<SceneJeu | null>(null)
@@ -268,6 +270,9 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour }: Pro
         <button type="button" className="jeu-rond" aria-label={`Changer de vue (${NOMS_VUES[vue]})`} onClick={changerDeVue}>👁</button>
         <button type="button" className="jeu-rond" aria-pressed={avecSon} aria-label="Son" onClick={basculerSon}>{avecSon ? '🔊' : '🔇'}</button>
         <button type="button" className="jeu-rond" aria-label="Recommencer" onClick={recommencer}>↺</button>
+        {autreTrain && (
+          <button type="button" className="jeu-rond" aria-pressed={autreTrain.present} aria-label="Un train qui roule tout seul" onClick={autreTrain.changer}>🚂</button>
+        )}
       </div>
       <p className="jeu-message" role="status">{message}</p>
       </div>

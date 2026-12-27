@@ -28,6 +28,8 @@ const laListe = (s: { onglet: Onglet; defis: boolean; collection: boolean }) => 
 
 export function App() {
   const { onglet, ouvert, atelier, defis, collection, aller } = useMagasin()
+  const jeu = useJeu((s) => s.ouvert)
+  const jouer = useJeu((s) => s.jouer)
   // Atelier ou circuit ouvert : un écran de travail, où le menu se range.
   const range = atelier || defis || collection || ouvert !== null
   // Le bouton « retour » du téléphone : l'historique repart d'accord avec ce qui est ouvert.
@@ -60,7 +62,7 @@ export function App() {
     const veille = new ResizeObserver(mesurer)
     veille.observe(nav)
     return () => veille.disconnect()
-  }, [range])
+  }, [range, jeu])
   // En entrant dans l'atelier ou les défis, ou en les quittant, le bouton touché disparaît : au clavier, le focus va au titre du nouvel écran.
   const travail = atelier ? 'atelier' : ouvert ? 'fiche' : defis ? 'defis' : collection ? 'collection' : ''
   const avant = useRef(travail)
@@ -78,7 +80,6 @@ export function App() {
   }, [travail])
   // Un lien de circuit illisible : on le dit, au lieu d'ouvrir l'application sans un mot.
   const [lienAbime] = useState(() => /[#&]circuit=/.test(window.location.hash) && !ouvert)
-  const jeu = useJeu((s) => s.ouvert)
   if (jeu) {
     return (
       <div className="appli circuit-ouvert">
@@ -135,6 +136,10 @@ export function App() {
             <span className="nom-wagon">{o.nom}</span>
           </button>
         ))}
+        <button type="button" className="wagon" style={{ '--teinte': '#8a4fbf' } as React.CSSProperties} onClick={() => jouer()}>
+          <Icone nom="locomotive" />
+          <span className="nom-wagon">Jouer</span>
+        </button>
       </nav>}
     </div>
   )

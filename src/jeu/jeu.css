@@ -9,8 +9,6 @@
 .jeu-niveaux b { font-size: 2rem; line-height: 1; color: var(--vert); }
 .jeu-etoiles { color: #d08a00; letter-spacing: 0.1em; }
 .jeu-etoiles span { color: #9aa59f; }
-.jeu-case { display: flex; gap: 0.5rem; align-items: center; min-height: 3rem; }
-.jeu-case input { width: 1.4rem; height: 1.4rem; }
 
 .jeu-partie { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #bbdef8; touch-action: none; user-select: none; display: flex; flex-direction: column; }
 .jeu-scene { position: relative; flex: 1; min-height: 0; }

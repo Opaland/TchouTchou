@@ -25,6 +25,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Un jeu : « Chef de gare ».** Sur la table de rails, on conduit les trains,
+  on touche les aiguillages, on s'arrête aux gares et l'on emmène chaque
+  voyageur à la sienne (chacune a sa forme et sa couleur). Dix niveaux qui
+  s'ouvrent l'un après l'autre, des étoiles, un wagon à aller chercher, un
+  train gris à laisser passer, puis deux trains à soi. Trois vues : d'en haut,
+  en suivant le train, depuis la cabine. On ne perd jamais : un choc coûte une
+  étoile.
+- **« Piloter dans le jeu »**, sur la fiche d'un circuit fermé : on y joue avec
+  ses propres rails, avec au choix un second train qui roule tout seul. Pas
+  encore essayé sur un vrai téléphone.
+
 - **Un lien peut remplir « Mes rails »** avec une caisse comptée ailleurs :
   l'application demande avant de remplacer la vôtre, et « Annuler ce
   changement » la rend. Vos nombres restent dans le lien, rien n'est envoyé.

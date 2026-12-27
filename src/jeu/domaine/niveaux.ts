@@ -1,5 +1,7 @@
 /**
- * Les dix niveaux, chacun montable avec de vrais rails : grandes courbes, droites, rampes et aiguillages.
+ * Les dix niveaux, dessinés avec les longueurs des vrais rails : grandes courbes, droites et rampes. Un
+ * aiguillage est ici une droite et une courbe parties du même point ; la vraie pièce a d'autres cotes, pas
+ * encore relevées : ces niveaux ne sont pas des plans de montage.
  * Une pièce nouvelle par niveau, pas plus. Chaque niveau a son test qui le réussit (jeu-niveaux.test.ts).
  */
 import type { Circuit, Element } from '../../domaine/circuit'

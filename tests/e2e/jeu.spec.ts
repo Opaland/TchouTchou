@@ -20,7 +20,7 @@ async function ouvrirLeJeu(page: Page, etoiles?: Record<string, number>) {
     await page.evaluate((e) => localStorage.setItem('tchoutchou-jeu-v1', JSON.stringify(e)), etoiles)
     await page.reload()
   }
-  await page.getByRole('button', { name: 'Jouer au chef de gare' }).click()
+  await page.getByRole('button', { name: 'Jouer', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Chef de gare' })).toBeVisible()
 }
 
@@ -86,6 +86,8 @@ test('on pilote le circuit d’une fiche, et « retour » ramène à la fiche', 
   await expect(toile(page)).toBeVisible()
   await page.getByRole('button', { name: 'Vite' }).click()
   await expect.poll(async () => (await etat(page)).rames[0]!.vitesse).toBeGreaterThan(50)
+  await page.getByRole('button', { name: 'Un train qui roule tout seul' }).click()
+  await expect.poll(async () => (await etat(page)).rames.length).toBe(2)
   await page.goBack()
   await expect(page.locator('h1')).toHaveText(nom)
 })
@@ -97,4 +99,13 @@ test('les commandes du jeu tiennent à l’écran d’un petit téléphone', asy
   for (const nom of ['Arrêt', 'Doucement', 'Vite', 'Changer de sens', 'Klaxon']) await expect(page.getByRole('button', { name: nom, exact: true })).toBeInViewport({ ratio: 1 })
   // Il reste de quoi voir la table.
   expect((await toile(page).boundingBox())!.height).toBeGreaterThan(200)
+})
+
+test('au retour du jeu, le menu ne recouvre pas le bas de l’écran', async ({ page }) => {
+  await ouvrirLeJeu(page)
+  await page.getByRole('button', { name: 'Retour' }).click()
+  const menu = page.getByRole('navigation', { name: 'Menu principal' })
+  await expect(menu).toBeVisible()
+  const haut = (await menu.boundingBox())!.height
+  await expect.poll(() => page.locator('main').evaluate((m) => parseFloat(getComputedStyle(m).paddingBottom))).toBeGreaterThanOrEqual(haut)
 })

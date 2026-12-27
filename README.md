@@ -73,6 +73,15 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   où l'on roule ; une vache, un moulin et des canards qui répondent
   au doigt ; huit clochettes au bord de la voie, dont on dessine l'air sur une
   petite partition et que le train joue en passant ; plein écran.
+- **Le jeu « Chef de gare »** (moteur Babylon.js, `src/jeu/`) : conduire les
+  trains, basculer les aiguillages, emmener chaque voyageur à sa gare. Dix
+  niveaux à débloquer avec trois étoiles, et le jeu libre sur ses propres
+  circuits (« Piloter dans le jeu »). Trois vues. Les niveaux emploient les
+  longueurs des vrais rails, mais leurs aiguillages ne sont pas la vraie pièce :
+  ce ne sont pas des plans de montage. Chaque niveau est réussi par
+  un test ; il n'a pas été essayé sur un vrai téléphone ni par des enfants, et
+  sa fluidité n'y est pas mesurée. Le mode casque, « Voir dans ma pièce » et
+  les clochettes restent dans les vues « En relief » et « Dans la locomotive ».
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
@@ -201,6 +210,7 @@ Les règles de travail sont dans `AGENTS.md`, les personas dans
 - `src/domaine/` : géométrie, validation, solveur et atelier, sans interface,
   testés.
 - `src/trois/` : scène three.js.
+- `src/jeu/` : le jeu (règles testées dans `domaine/`, rendu Babylon.js).
 - `src/vues/` : écrans React.
 - `src/ia/` : comptage par photo (demande, lecture stricte de la réponse, appel).
 - `src/etat/` : données gardées sur l'appareil.

@@ -145,6 +145,31 @@ export function seTouchent(a: Intervalle[], b: Intervalle[]): boolean {
   return a.some((x) => b.some((y) => x.seg === y.seg && x.de < y.a - 0.5 && y.de < x.a - 0.5))
 }
 
+/** Deux axes plus près que cela : les deux trains, larges comme la voie, se frottent. */
+const GABARIT = 34
+/** Au-delà de cet écart de hauteur, l'un passe sous l'autre. */
+const DESSOUS = 30
+
+/** Des points le long du train, du nez à la queue, avec le segment de chacun. */
+function corps(r: Reseau, p: Position) {
+  const longueur = longueurDe(p)
+  const n = Math.ceil(longueur / 15)
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const e = endroit(r, p, (longueur * i) / n)
+    return { ...poseSur(r.segments.get(e.seg)!, e.s), seg: e.seg }
+  })
+}
+
+/**
+ * Vrai si les deux trains se heurtent : sur la même voie, ou sur deux voies qui se rejoignent à un
+ * aiguillage et n'ont pas encore assez d'écart pour qu'on se croise.
+ */
+export function seHeurtent(r: Reseau, a: Position, b: Position): boolean {
+  if (seTouchent(occupe(r, a), occupe(r, b))) return true
+  const autre = corps(r, b)
+  return corps(r, a).some((x) => autre.some((y) => x.seg !== y.seg && Math.abs(x.z - y.z) < DESSOUS && Math.hypot(x.x - y.x, x.y - y.y) < GABARIT))
+}
+
 /** Si près d'un aiguillage, un train l'empêche de basculer. */
 const GARDE_AIGUILLE = 25
 

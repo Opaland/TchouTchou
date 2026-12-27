@@ -97,3 +97,26 @@ describe('les chocs et l’attelage', () => {
     expect(etoiles(creerPartie(niveau('depart'), cat))).toBe(0)
   })
 })
+
+describe('ce que la relecture a trouvé', () => {
+  it('heurte un train arrêté trop près de l’aiguillage, même sur l’autre voie', () => {
+    const base = niveau('croisement')
+    const q = base.trains[0]!
+    // Le rouge dépasse sur l'évitement, presque à la sortie ; le gris arrive par la voie du milieu.
+    const p = creerPartie({ ...base, trains: [{ ...q, seg: 'evitement', s: 610 }, { ...base.trains[1]!, seg: 'bas-est', s: 150, sens: -1 }] }, cat)
+    durer(p, 8)
+    expect(p.boums).toBe(1)
+  })
+
+  it('arrête vite un train à peine parti, ou l’amène au quai sans ramper', () => {
+    const base = niveau('depart')
+    // La gare est devant, à portée d'approche.
+    const p = creerPartie({ ...base, trains: [{ ...base.trains[0]!, seg: 'bas', s: 40 }] }, cat)
+    const r = rame(p, 'rouge')
+    commander(p, 'rouge', 1)
+    durer(p, 0.1)
+    commander(p, 'rouge', -1)
+    durer(p, 8)
+    expect(r.vitesse).toBe(0)
+  })
+})
