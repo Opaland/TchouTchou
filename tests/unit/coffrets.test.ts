@@ -101,18 +101,18 @@ describe('ce que l’écran dit des appuis du pont', () => {
   const etape = (c: Circuit, sens: number) => c.elements.findIndex((e) => e.piece === 'rampe' && (e.sens ?? 1) === sens)
 
   it('le guide annonce l’appui avec la pièce qui va s’y poser, pas une pièce trop tard', () => {
-    expect(consigne(HUIT_DE_LA_BOITE, cat, etape(HUIT_DE_LA_BOITE, 1), BASE)).toBe('Rampe de pont : elle monte. D’abord, sous le haut, le tunnel, à cheval sur la voie.')
+    expect(consigne(HUIT_DE_LA_BOITE, cat, etape(HUIT_DE_LA_BOITE, 1), BASE)).toBe('Rampe de pont : elle monte. D’abord, le tunnel dessous.')
     expect(consigne(HUIT_DE_LA_BOITE, cat, etape(HUIT_DE_LA_BOITE, -1), BASE)).toBe('Rampe de pont : elle descend jusqu’au sol.')
     const piliers: Inventaire = { ...BASE, pilier: 2 }
-    expect(consigne(PONT_SIMPLE, cat, 0, piliers)).toBe('Rampe de pont : elle monte. D’abord, sous le haut, un pilier.')
-    expect(consigne(PONT_SIMPLE, cat, 1, piliers)).toBe('Droite longue : en haut. D’abord, sous le bout, un pilier.')
+    expect(consigne(PONT_SIMPLE, cat, 0, piliers)).toBe('Rampe de pont : elle monte. D’abord, un pilier dessous.')
+    expect(consigne(PONT_SIMPLE, cat, 1, piliers)).toBe('Droite longue : en haut. D’abord, un pilier au bout.')
   })
 
   it('sans pilier dans la caisse, le guide ne réclame pas un pilier : le tunnel en tient lieu', () => {
     // Un circuit que le coffret de vingt pièces propose dès la première série.
     const pont = circuit([L, L, ...fois(G, 4), MONTE, DESCEND, ...fois(G, 4)])
     expect(appuisPoses(pont, cat, BASE).map((a) => a.par)).toEqual(['tunnel'])
-    expect(consigne(pont, cat, etape(pont, 1), BASE)).toBe('Rampe de pont : elle monte. D’abord, sous le haut, le tunnel.')
+    expect(consigne(pont, cat, etape(pont, 1), BASE)).toBe('Rampe de pont : elle monte. D’abord, le tunnel dessous.')
     for (let i = 0; i < pont.elements.length; i++) expect(consigne(pont, cat, i, BASE)).not.toContain('pilier')
   })
 
@@ -175,5 +175,44 @@ describe('« Finir tout seul » et « Je veux… » avec de vrais rails', () => 
     for (const id of ['droite-longue', 'droite-courte', 'droite-72', 'passage-a-niveau']) expect(sortes).toContain(id)
     // Avec des rails Brio, elles servent toutes.
     expect(demandables(inv, indexer(catalogue(COTES_BRIO)))).toEqual(expect.arrayContaining(['droite-108', 'droite-54-trous', 'droite-54-tenons']))
+  })
+})
+
+describe('les cas serrés du tunnel', () => {
+  const genres = (e: Element[]) => supports(circuit(e), cat, 40).map((s) => s.genre)
+  const GRAND = circuit([L, C, C, L, G, G, C, G, G, C, G, G, MONTE, C, C, DESCEND, D, D, C, D, D, C, D, D])
+
+  it('à 14 mm du milieu de la voie, l’appui gêne : la joue serait sur le rail', () => {
+    expect(genres([...fois(L, 8), G, G, L, C, G, G, G, g, L, C, C, MONTE, DESCEND])).toEqual(['gene'])
+  })
+
+  it('à 45°, la voie du dessous passe trop en biais ; à 67,5°, elle passe', () => {
+    expect(genres([...fois(L, 8), ...fois(G, 5), MONTE, C, C, DESCEND])).toEqual(['pilier', 'pilier', 'gene'])
+    expect(genres([...fois(L, 8), G, G, C, C, G, G, G, g, L, L, MONTE, DESCEND])).toEqual(['tunnel'])
+  })
+
+  it('au-dessus d’une rampe, rien ne porte : le tunnel ne tient que sur une voie posée au sol', () => {
+    expect(genres([MONTE, ...fois(G, 6), L, L]).at(-1)).toBe('gene')
+  })
+
+  it('un seul tunnel ne sert pas à deux endroits : il va au croisement, des piliers font le reste', () => {
+    expect(appuisRequis(GRAND, cat, { tunnel: 1 })).toEqual({ tunnel: 1, pilier: 2 })
+    expect(consigne(GRAND, cat, 13, { tunnel: 1 })).toBe('Droite courte : en haut. D’abord, le tunnel au bout.')
+  })
+
+  it('les appuis se disent d’après la caisse', () => {
+    expect(direAppuis(circuit([MONTE, DESCEND, ...fois(G, 4), L, L, ...fois(G, 4)]), cat, { tunnel: 1 })).toBe('1 tunnel')
+  })
+})
+
+describe('le contenu des coffrets, tel que relevé dans docs/COFFRETS.md', () => {
+  it.each([
+    ['lillabo-20', { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 }],
+    ['lillabo-45', { 'courbe-grande': 12, 'droite-longue': 4, rampe: 2, tunnel: 1, gare: 1, arbre: 6 }],
+    ['lillabo-50', { 'courbe-grande': 10, 'courbe-petite': 10, 'droite-longue': 5, 'droite-courte': 5 }],
+    ['lillabo-10', { 'courbe-grande': 4, 'droite-longue': 2, 'droite-courte': 2 }],
+    ['lillabo-pont', { rampe: 2, 'droite-longue': 1, pilier: 2 }],
+  ])('%s', (id, contenu) => {
+    expect(COFFRETS.find((c) => c.id === id)!.contenu).toEqual(contenu)
   })
 })

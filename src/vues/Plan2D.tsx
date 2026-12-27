@@ -41,9 +41,9 @@ interface Props {
 
 /**
  * Sur une carte, ce qui dépasse du rail est dessiné comme si le circuit ne mesurait jamais plus
- * que cela, en millimètres : une clochette y garde une dizaine de pixels de large.
+ * que cela, en millimètres : une clochette y garde une dizaine de pixels de large, même quand les cartes vont par deux.
  */
-const PART_HABIT = 550
+const PART_HABIT = 470
 
 /** Des arcs le long d'un bord de la voie : `s` vaut -1 à gauche du train, 1 à droite. */
 function festons(longueur: number, nombre: number, s: number, bord: number): string {
@@ -113,7 +113,7 @@ function Dessus({ habit, longueur, largeur, k }: Habille) {
     const nombre = habit === 'pont-arcs' ? 2 : 3
     const teinte = HABITS[habit]
     // Sur une carte, les arcs grandissent en entier, longueur comprise : épaissis seuls, ils feraient une tache.
-    const ka = Math.min(k, 2.5)
+    const ka = Math.min(k, 2.7)
     const trait = largeur * 0.3 * ka
     return (
       <>
@@ -216,6 +216,9 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       ? `${milieu.x - RAYON_PROCHE} ${-milieu.y - RAYON_PROCHE} ${2 * RAYON_PROCHE} ${2 * RAYON_PROCHE}`
       : `${cadre.minX - marge} ${-cadre.maxY - marge} ${cadre.maxX - cadre.minX + 2 * marge} ${cadre.maxY - cadre.minY + 2 * marge}`
 
+  // Autour d'un tunnel absent, le cercle s'écarte : il entoure sa place sans la couvrir.
+  const rayonIci = largeur * (atelier?.sansTunnel ? 2.3 : 1.5)
+
   return (
     <svg className="plan" viewBox={vue} role="img" aria-label={titre}>
       {piliers.map((p, i) => (
@@ -309,8 +312,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       )}
       {atelier?.ici && (
         <g data-chevauchement fill="none">
-          <circle cx={atelier.ici.x} cy={-atelier.ici.y} r={largeur * 1.5} stroke="#fff" strokeWidth={16} />
-          <circle cx={atelier.ici.x} cy={-atelier.ici.y} r={largeur * 1.5} stroke="#d63a2f" strokeWidth={9} strokeDasharray="20 12" />
+          <circle cx={atelier.ici.x} cy={-atelier.ici.y} r={rayonIci} stroke="#fff" strokeWidth={16} />
+          <circle cx={atelier.ici.x} cy={-atelier.ici.y} r={rayonIci} stroke="#d63a2f" strokeWidth={9} strokeDasharray="20 12" />
         </g>
       )}
       {piliers.map((p, i) => (

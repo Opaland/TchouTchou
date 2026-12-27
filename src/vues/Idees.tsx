@@ -1,4 +1,5 @@
 import { direAppuis, tunnelsPoses } from '../domaine/validation'
+import { useRetour } from '../etat/retour'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Catalogue } from '../domaine/circuit'
 import { borner, type Voulu } from '../domaine/demande'
@@ -189,6 +190,7 @@ export function Idees() {
       titre.current?.focus({ preventScroll: true })
     })
   }
+  useRetour(edition, fermer)
   /** Ouvre « Ma pièce ». La recherche en cours vaut pour la pièce d'avant : on l'arrête, elle repartira au retour. */
   const editer = () => {
     abandonner()

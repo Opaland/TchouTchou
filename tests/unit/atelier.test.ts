@@ -496,3 +496,19 @@ describe('finir tout seul, sur des débuts variés', () => {
     mesure?.(`\nfinir tout seul : ${reussis}/24, médiane ${tri[12]!.toFixed(0)} ms, moyenne ${(durees.reduce((a, b) => a + b, 0) / 24).toFixed(0)} ms, max ${tri[23]!.toFixed(0)} ms\n`)
   })
 })
+
+describe('ce que l’atelier fait des pièces de la maison et d’une caisse vide', () => {
+  const P: Element = { piece: 'passage-a-niveau' }
+
+  it('des droites en ligne deviennent la combinaison la plus juste, pas la première trouvée', () => {
+    expect(versGestes([C, C, C, C, C, C, P], cat)).toEqual(Array(7).fill(C))
+  })
+
+  it('l’écart admis grandit avec le nombre de pièces : la ligne droite ne disparaît pas', () => {
+    expect(versGestes([P, P, P, { piece: 'droite-108' }, { piece: 'droite-72' }], cat)).toEqual(Array(3).fill(L))
+  })
+
+  it('caisse vide, pièces à volonté : les tunnels aussi', () => {
+    expect(caisseAtelier({}, cat).inventaire['tunnel']).toBeGreaterThan(0)
+  })
+})

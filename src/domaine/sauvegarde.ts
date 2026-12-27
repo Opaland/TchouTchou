@@ -7,6 +7,7 @@ import { COTES_BRIO, COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
 import { couperNom, LETTRES, MAX_PIECES, nomPropre } from './partage'
+import { assainirAvancement, type Avancement } from './montage'
 
 /**
  * Nombre de circuits montrés dont on se souvient : deux cents appuis sur « D'autres idées ».
@@ -57,6 +58,8 @@ export interface Donnees {
   dejaVus: string[]
   /** Familles de formes des derniers lots. */
   recentes: string[]
+  /** Le guide de montage laissé en route ; `null` quand aucun circuit n'est en cours de montage. */
+  montage: Avancement | null
 }
 
 export interface Brouillon {
@@ -86,6 +89,7 @@ export const DONNEES_DEFAUT: Donnees = {
   graine: 1,
   dejaVus: [],
   recentes: [],
+  montage: null,
 }
 
 const SIGNATURE = new RegExp(`^[${Object.keys(LETTRES).join('')}]+$`)
@@ -214,14 +218,21 @@ function brouillon(v: unknown): Brouillon | null {
  */
 const jamaisMesurees = (c: Cotes) => (Object.keys(COTES_BRIO) as Array<keyof Cotes>).every((cle) => c[cle] === COTES_BRIO[cle])
 
+/** Ces données gardées vont changer de cotes à la lecture : ce qui a été calculé avec les anciennes ne vaut plus. */
+export function changeDeCotes(brut: unknown): boolean {
+  const o = objet(brut)
+  return o !== null && cotesValides(o.cotes) && o.cotesRevues !== true && jamaisMesurees(o.cotes)
+}
+
 /** Remet d'aplomb des données lues sur l'appareil : anciennes, incomplètes ou abîmées. */
 export function assainir(brut: unknown, maintenant: number = Date.now()): Donnees {
   const o = objet(brut)
   if (!o) return DONNEES_DEFAUT
+  const migre = changeDeCotes(o)
   return {
     inventaire: inventaire(o.inventaire),
     materiel: assainirMateriel(o.materiel),
-    cotes: cotesValides(o.cotes) && (o.cotesRevues === true || !jamaisMesurees(o.cotes)) ? o.cotes : COTES_DEFAUT,
+    cotes: cotesValides(o.cotes) && !migre ? o.cotes : COTES_DEFAUT,
     cotesRevues: true,
     favoris: favoris(o.favoris, maintenant),
     piece: assainirPiece(o.piece) ?? ancienneEspace(o.espace),
@@ -230,7 +241,8 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     atelier: o.atelier === true,
     voulu: assainirVoulu(o.voulu),
     graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
-    dejaVus: signatures(o.dejaVus),
-    recentes: familles(o.recentes),
+    dejaVus: migre ? [] : signatures(o.dejaVus),
+    recentes: migre ? [] : familles(o.recentes),
+    montage: assainirAvancement(o.montage),
   }
 }
