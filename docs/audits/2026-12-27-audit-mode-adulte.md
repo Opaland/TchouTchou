@@ -13,6 +13,14 @@ les aiguillages Brio, les aiguillages à feux et les accessoires magnétiques.
   géométrie exploitée ; feux, aimants, grue et capteurs sont absents.
 - Moteur du jeu : un nœud porte déjà plusieurs voies et l'on passe de l'une à l'autre.
 
+Pièces signalées à la maison (relevé de la session de coordination) : aiguillages gauche
+et droit, Y Ikea, une clochette Brio, des trains à piles. Les 144 mm des aiguillages et des
+Y sont lus sur photo (#530), pas mesurés.
+
+Déjà au carnet : issues #12 (aiguillages, réseau, plusieurs trains), #80 et #100 (flèches
+en roulant), #102 (que faire des Y), #455 (Y non comptés dans les coffrets) ; lots 66, 68,
+155 et 170. La branche `claude/deux-trains` porte un moteur à deux trains non branché.
+
 ## Les pièces réelles (recherche du 27/12, à vérifier sur les boîtes)
 
 Les pages officielles Brio ont refusé la lecture directe : ces faits viennent d'extraits
@@ -25,6 +33,8 @@ de recherche et de revendeurs.
 | Signal Station 33674 | un bouton choisit la voie ; les feux ne sont pas confirmés | [officiel](https://www.brio.us/en-US/products/railway-toys/buildings-tunnels-bridges/signal-station-63367400) |
 | Feu tricolore 33743 | rouge, jaune, vert au bouton ; n'arrête pas le train | [officiel](https://www.brio.us/en-US/products/railway-toys/accessories/light-signal-63374300) |
 | Cloche 33754 | sonne au passage d'une locomotive aimantée | [fiche](https://timelesstoys.com/products/magnetic-bell-signal-33754) |
+| Passage à niveau mécanique 33388 | barrières sans aimant | résumé de recherche |
+| Aiguillage télécommandé 33220 | infrarouge, ancien (occasion) | résumé de recherche |
 | Passage à niveau 33750 | l'aimant du train abaisse les barrières | [revendeur](https://junioredition.com/products/magnetic-action-crossing-by-brio) |
 | Grue 33835 | crochet aimanté | [officiel](https://www.brio.us/products/all-products/railway/accessories/light-up-construction-crane) |
 | Smart Tech | des tunnels commandent la locomotive à piles (stop, demi-tour) | [officiel](https://www.brio.co.uk/en-GB/products/railway-toys/train-sets/action-tunnel-travel-set-63397200) |
