@@ -67,6 +67,21 @@ describe('le trajet du petit train sur le plan', () => {
     expect(surLaRampe.enLAir).toBe(true)
   })
 
+  it('passe par-dessus la rampe dès que son nez la touche, et jusqu’à ce que sa queue la quitte', () => {
+    const t = creerTrajet(colline, cat)
+    const pied = 2 * COTES_DEFAUT.droiteLongue + Math.PI * COTES_DEFAUT.rayon
+    const arrivee = pied + 2 * COTES_DEFAUT.rampe
+    // Tout en bas de la rampe, à peine monté : elle ne doit pas le recouvrir.
+    expect(t.a(pied + 5).enLAir).toBe(true)
+    expect(t.a(arrivee - 5).enLAir).toBe(true)
+    // Son milieu est encore au sol, mais un véhicule de 68 mm a déjà le nez, ou encore la queue, sur la rampe.
+    expect(t.a(pied - 20, 34).enLAir).toBe(true)
+    expect(t.a(arrivee + 20, 34).enLAir).toBe(true)
+    // Plus loin, il est bien au sol : un pont passerait au-dessus de lui.
+    expect(t.a(pied - 40, 34).enLAir).toBe(false)
+    expect(t.a(arrivee + 40, 34).enLAir).toBe(false)
+  })
+
   it('un circuit vide ou fait de pièces inconnues ne fait rien rouler', () => {
     const vide = creerTrajet({ id: 'v', nom: '', elements: [] }, cat)
     expect(vide.total).toBe(0)
