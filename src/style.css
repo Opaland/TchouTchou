@@ -379,6 +379,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .partage .lien { overflow-wrap: anywhere; }
 
 
+/* Le bouton en premier à l'œil : le texte s'allonge ou raccourcit sans le faire bouger sous le doigt. */
+.annulation .bouton { order: -1; }
+.annulation .bouton[aria-disabled='true'] { opacity: 0.6; cursor: default; }
 .annulation { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .mesures input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
 .avis.bravo { overflow: hidden; }
