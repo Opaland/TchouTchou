@@ -18,7 +18,7 @@ import { useSansDoubleAppui } from './appui'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { Icone } from './Icone'
-import { Bilan, Contient, JeVeux, RienAvecDemande, type Explication } from './JeVeux'
+import { Bilan, Contient, JeVeux, RienAvecDemande, type Explication, revoirLesMontes } from './JeVeux'
 import { MaPiece } from './MaPiece'
 import { BOITE_PLEINE, MarqueMonte } from './Monte'
 import { PlanAnime } from './PlanAnime'
@@ -35,6 +35,7 @@ export function cm(mm: number): string {
 const CAUSES: Record<Exclude<Cause, 'demande' | 'ecartes'>, string> = {
   caisse: 'Je n’ai pas trouvé de circuit avec ces pièces. Avec 8 grandes courbes, ou 16 petites, il y en a toujours un.',
   taille: typo('Aucun circuit ne tient dans cette pièce, même vide : elle est trop petite. Agrandissez-la, ou effacez-la pour ne plus limiter les circuits.'),
+  montes: 'Vous avez déjà monté tous les circuits que j’ai trouvés. Bravo !',
   meubles: 'Aucun circuit ne passe entre les meubles. Retirez ou déplacez un meuble.',
 }
 
@@ -188,11 +189,9 @@ function AvisPlein({ dit }: { dit: boolean }) {
 }
 
 export function Idees() {
-  const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, marquage, definirNeufs } = useMagasin()
+  const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, marquage } = useMagasin()
   const voulu = useMagasin((s) => s.voulu)
   const neufs = useMagasin((s) => s.neufs)
-  // Ce que le moteur ne doit pas proposer du tout : les écartés et, à la demande, tout ce qui a déjà été monté.
-  const bannis = useMemo(() => [...ecartes.map(signature), ...(neufs ? formesMontees(favoris) : [])], [ecartes, neufs, favoris])
   const [edition, setEdition] = useState(false)
   const titre = useRef<HTMLHeadingElement>(null)
   const fermer = () => {
@@ -229,10 +228,15 @@ export function Idees() {
   // Ce qui est déjà monté passe après ce qui reste à découvrir.
   const idees = useMemo(() => {
     const avecGarde = (propositions ?? []).filter((p) => !estEcarte(ecartes, p.circuit)).map((p) => ({ p, garde: gardes.get(signature(p.circuit)) }))
-    return [...avecGarde.filter((i) => !i.garde?.monte), ...avecGarde.filter((i) => i.garde?.monte)]
-  }, [propositions, gardes, ecartes])
+    return [...avecGarde.filter((i) => !i.garde?.monte), ...(neufs && totalVoie(inventaire, cat) > 0 ? [] : avecGarde.filter((i) => i.garde?.monte))]
+  }, [propositions, gardes, ecartes, neufs, inventaire, cat])
   // Caisse sans rails : plutôt qu'un écran vide, des circuits pour un coffret courant, et on le dit.
   const essai = totalVoie(inventaire, cat) === 0
+  // Sans caisse, « Je veux… » n'est pas là : sa case ne doit pas agir en cachette.
+  const jamaisMontes = neufs && !essai
+  // Ce que le moteur ne doit pas proposer du tout : les écartés et, à la demande, tout ce qui a déjà été monté.
+  const bannis = useMemo(() => ({ ecartes: ecartes.map(signature), montes: jamaisMontes ? formesMontees(favoris) : [] }), [ecartes, jamaisMontes, favoris])
+  const desBannis = bannis.ecartes.length + bannis.montes.length > 0
   const caisse = essai ? COFFRET_ESSAI.contenu : inventaire
   const rails = totalVoie(caisse, cat)
   // Tout le lot a déjà été montré : le bouton ne promet plus « d'autres » idées.
@@ -257,7 +261,7 @@ export function Idees() {
         // Le coffret d'essai a sa propre mémoire, le temps de la visite : elle ne déteint pas sur la vraie caisse.
         dejaVus: essai ? useMagasin.getState().memoireEssai.dejaVus : aEcarter(useMagasin.getState().dejaVus, useMagasin.getState().favoris),
         recentes: essai ? useMagasin.getState().memoireEssai.recentes : useMagasin.getState().recentes,
-        ecartes: bannis,
+        ...bannis,
       }
       demander(
         { inventaire: caisse, cotes, options },
@@ -288,8 +292,8 @@ export function Idees() {
   const sansIdee = propositions !== null && propositions.length === 0 && !edition
   useEffect(() => {
     // Sans pièce dessinée, ni demande, ni circuit écarté, seule la caisse peut être en cause : rien à chercher.
-    if (!sansIdee || (!piece && !exige && bannis.length === 0)) return
-    const options: OptionsSolveur = { graine, essais: exige ? 2500 : 800, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, voulu: exige ? demande : undefined, ecartes: bannis }
+    if (!sansIdee || (!piece && !exige && !desBannis)) return
+    const options: OptionsSolveur = { graine, essais: exige ? 2500 : 800, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, voulu: exige ? demande : undefined, ...bannis }
     const finir = (e: Cause | Explication) => setCause({ piece, demande, ...(typeof e === 'string' ? { cause: e, proche: {} } : e) })
     const secours = () => finir(exige ? expliquer(caisse, cat, options) : diagnostiquer(caisse, cat, options))
     let w: Worker | null = null
@@ -302,14 +306,13 @@ export function Idees() {
       secours()
     }
     return () => w?.terminate()
-  }, [sansIdee, piece, graine, cotes, caisse, cat, demande, exige, bannis])
+  }, [sansIdee, piece, graine, cotes, caisse, cat, demande, exige, bannis, desBannis])
 
   if (edition) return <MaPiece fermer={fermer} />
 
   // Rien ne tient : tant qu'on ne sait pas pourquoi, on cherche encore, sans phrase provisoire.
   const trouvee = cause?.piece === piece && cause.demande === demande ? cause : null
-  const pourquoi: Cause | null = !sansIdee ? null : !piece && !exige && bannis.length === 0 ? 'caisse' : (trouvee?.cause ?? null)
-  const tousMontes = neufs && bannis.length > ecartes.length
+  const pourquoi: Cause | null = !sansIdee ? null : !piece && !exige && !desBannis ? 'caisse' : (trouvee?.cause ?? null)
   const cherche = propositions === null || (sansIdee && pourquoi === null)
 
   const lotMontre = !cherche && !pourquoi && idees.length > 0
@@ -365,7 +368,7 @@ export function Idees() {
             {resumePiece(piece)}
           </p>
           {/* Quand rien ne tient, « Modifier ma pièce » est l'action du message : pas deux fois le même bouton. */}
-          {!(pourquoi && pourquoi !== 'caisse' && pourquoi !== 'demande' && pourquoi !== 'ecartes') && (
+          {!(pourquoi && pourquoi !== 'caisse' && pourquoi !== 'demande' && pourquoi !== 'ecartes' && pourquoi !== 'montes') && (
             <button type="button" className="bouton" onClick={editer}>
               <Icone nom="plan" />
               Modifier ma pièce
@@ -397,12 +400,12 @@ export function Idees() {
       ) : pourquoi ? (
         <div className="rien">
           <p className="avis" role="status">
-            {pourquoi === 'ecartes' ? tousMontes ? typo('Vous avez déjà monté tous les circuits que j’ai trouvés. Bravo !') : direEcartes(exige, piece !== null) : CAUSES[pourquoi]}
+            {pourquoi === 'ecartes' ? direEcartes(exige, piece !== null) : CAUSES[pourquoi]}
           </p>
-          {(piece || pourquoi === 'ecartes') && (
+          {(piece || pourquoi === 'ecartes' || pourquoi === 'montes') && (
             <div className="actions">
-              {pourquoi === 'ecartes' && tousMontes ? (
-                <button type="button" className="bouton principal" onClick={() => definirNeufs(false)}>
+              {pourquoi === 'montes' ? (
+                <button type="button" className="bouton principal" onClick={revoirLesMontes}>
                   Revoir les circuits déjà montés
                 </button>
               ) : pourquoi === 'ecartes' ? (
@@ -466,7 +469,7 @@ export function Idees() {
       )}
 
       {/* Dans une pièce où rien ne tient, un autre tirage ne changerait rien : on ne le propose pas. */}
-      {!(piece && sansIdee) && pourquoi !== 'demande' && pourquoi !== 'ecartes' && (
+      {!(piece && sansIdee) && pourquoi !== 'demande' && pourquoi !== 'ecartes' && pourquoi !== 'montes' && (
         <div className="actions">
           <button type="button" className="bouton principal" disabled={propositions === null} onClick={() => definirPropositions(null, graine + 1)}>
             {toutVu ? 'Revoir les idées' : 'D’autres idées'}

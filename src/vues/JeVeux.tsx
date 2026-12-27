@@ -44,6 +44,12 @@ function toutAutoriser() {
   document.getElementById(OUVRIR)?.focus()
 }
 
+/** « Jamais montés » s'enlève depuis le message qui dit que tout est monté : le bouton s'en va, le focus reste ici. */
+export function revoirLesMontes() {
+  useMagasin.getState().definirNeufs(false)
+  document.getElementById(OUVRIR)?.focus()
+}
+
 /** Ce que l'écran annonce une fois la recherche finie. La zone reste en place : sinon elle n'est pas lue. */
 export function Bilan({ trouvees, demande }: { trouvees: number | null; demande: Voulu }) {
   const exige = Object.keys(demande).length > 0

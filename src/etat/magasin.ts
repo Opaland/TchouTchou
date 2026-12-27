@@ -113,8 +113,17 @@ interface MemoireAvant {
   propositions: Proposition[] | null
 }
 
-/** Un circuit redevient possible : le lot vide, lui, ne l'est peut-être plus. */
-const relancerSiVide = (lot: Proposition[] | null) => (lot?.length === 0 ? null : lot)
+/** Un circuit redevient possible : un lot vide, à l'écran ou mis de côté, ne l'est peut-être plus. */
+function relancerSiVide(s: Etat): Pick<Etat, 'propositions' | 'memoireAvant'> {
+  const vide = (lot: Proposition[] | null) => (lot?.length === 0 ? null : lot)
+  return { propositions: vide(s.propositions), memoireAvant: s.memoireAvant && { ...s.memoireAvant, propositions: vide(s.memoireAvant.propositions) } }
+}
+
+/** Le lot à l'écran garde sa mémoire tant qu'il lui reste une idée à montrer ; sinon on en cherche un autre. */
+function relancerSiEpuise(s: Etat, ecartes: Circuit[], favoris: Favori[]): Partial<Etat> {
+  const montre = (p: Proposition) => !estEcarte(ecartes, p.circuit) && !(s.neufs && trouver(favoris, p.circuit)?.monte)
+  return s.propositions && s.propositions.length > 0 && !s.propositions.some(montre) ? { propositions: null, graine: s.graine + 1 } : {}
+}
 
 /**
  * Ce circuit n'est plus écarté : on l'a rétabli, gardé ou monté. Il redevient une idée comme une neuve,
@@ -126,8 +135,7 @@ function sansEcart(s: Etat, c: Circuit): Partial<Etat> {
   return {
     ecartes: retablir(s.ecartes, c),
     dejaVus: s.dejaVus.filter((x) => x !== cle),
-    propositions: relancerSiVide(s.propositions),
-    memoireAvant: s.memoireAvant && { ...s.memoireAvant, propositions: relancerSiVide(s.memoireAvant.propositions) },
+    ...relancerSiVide(s),
   }
 }
 
@@ -211,16 +219,16 @@ export const useMagasin = create<Etat>()(
           if (favoris === base.favoris) return { marquage: { ...marquage, sens: 'plein' } }
           // Monté : son guide n'est plus à reprendre.
           const montage = s.montage?.circuit === encoder(c) ? null : s.montage
-          return { favoris, ...sansEcart(s, c), oublies: base.oublies, montage, marquage: { ...marquage, sens: 'monte', avantMontage: s.montage, avantEcartes: s.ecartes } }
+          return { favoris, ...sansEcart(s, c), ...relancerSiEpuise(s, s.ecartes, favoris), oublies: base.oublies, montage, marquage: { ...marquage, sens: 'monte', avantMontage: s.montage, avantEcartes: s.ecartes } }
         }),
       retirerMonte: (c) =>
-        set((s) => ({ favoris: retirerMarque(s.favoris, c), propositions: relancerSiVide(s.propositions), marquage: { id: c.id, sens: 'retire', avant: s.favoris, avantOublies: s.oublies, annule: false } })),
+        set((s) => ({ favoris: retirerMarque(s.favoris, c), ...relancerSiVide(s), marquage: { id: c.id, sens: 'retire', avant: s.favoris, avantOublies: s.oublies, annule: false } })),
       annulerMarquage: () =>
         set((s) =>
           s.marquage && !s.marquage.annule && s.marquage.sens !== 'plein'
             ? {
                 favoris: s.marquage.avant,
-                propositions: relancerSiVide(s.propositions),
+                ...relancerSiVide(s),
                 oublies: s.marquage.avantOublies,
                 // « Annuler » rend aussi le guide laissé en route.
                 montage: s.marquage.avantMontage !== undefined ? s.marquage.avantMontage : s.montage,
@@ -286,7 +294,7 @@ export const useMagasin = create<Etat>()(
       basculerFavori: (c) =>
         set((s) => {
           const retrait = oublier(s.favoris, s.oublies, c)
-          if (retrait.favoris !== s.favoris) return { ...retrait, propositions: relancerSiVide(s.propositions), marquage: null, recu: null }
+          if (retrait.favoris !== s.favoris) return { ...retrait, ...relancerSiVide(s), marquage: null, recu: null }
           const repris = reprendre(s.favoris, s.oublies, c)
           // Garder un circuit écarté : on s'est ravisé, il redevient possible.
           const ecart = sansEcart(s, c)
@@ -299,9 +307,7 @@ export const useMagasin = create<Etat>()(
         set((s) => {
           if (estEcarte(s.ecartes, c)) return { ...sansEcart(s, c), marquage: null }
           const ecartes = ecarter(s.ecartes, c)
-          // Le lot à l'écran garde sa mémoire, sans lui ; s'il ne reste rien, on en cherche un autre.
-          const reste = s.propositions?.some((p) => !estEcarte(ecartes, p.circuit))
-          return { ecartes, marquage: null, ...(s.propositions && s.propositions.length > 0 && !reste ? { propositions: null, graine: s.graine + 1 } : {}) }
+          return { ecartes, marquage: null, ...relancerSiEpuise(s, ecartes, s.favoris) }
         }),
       definirPropositions: (propositions, graine, essai = false) =>
         // Un nouveau lot est demandé : l'avis de boîte pleine posé sur une carte s'en va avec elle.

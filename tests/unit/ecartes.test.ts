@@ -46,6 +46,20 @@ describe('écarter un circuit', () => {
     // Des écartés qui n'y sont pour rien ne sont pas accusés.
     expect(diagnostiquer({ 'droite-longue': 3 }, cat, o)).toBe('caisse')
   })
+  it('montés ou écartés : on nomme ceux qui vident l’écran', () => {
+    const caisse = { 'courbe-grande': 8, 'droite-longue': 2 }
+    const ovale = signature(decoder('LGGGGLGGGG'))
+    const d = (o: object) => diagnostiquer(caisse, cat, { ...opt, ...o })
+    const tout = proposer(caisse, cat, { ...opt, nombre: 20 }).map((p) => signature(p.circuit))
+    const saufOvale = tout.filter((x) => x !== ovale)
+    expect(tout).toContain(ovale)
+    expect(d({ montes: tout })).toBe('montes')
+    // Un circuit monté ailleurs n'est pas en cause.
+    expect(d({ ecartes: tout, montes: [signature(decoder('gggggggggggggggg'))] })).toBe('ecartes')
+    // Partagés : laisser revenir les montés suffit à remplir l'écran.
+    expect(d({ ecartes: saufOvale, montes: [ovale] })).toBe('montes')
+    expect(expliquer(caisse, cat, { ...opt, voulu: { 'droite-longue': 2 }, montes: tout }).cause).toBe('montes')
+  })
   it('n’est pas non plus l’exemple de « deux rails de plus »', () => {
     const caisse = { 'courbe-grande': 8 }
     const avant = renfort(caisse, cat, { essais: 400, largeur: 40 })!
@@ -115,6 +129,16 @@ describe('les écartés dans l’application', () => {
     expect(m().favoris).toEqual([])
     expect(m().ecartes).toEqual([rond])
   })
+  it('« jamais montés » : le dernier du lot est monté, un autre lot se cherche ; sans la case, le lot reste', () => {
+    const lot = proposer(CAISSE_45, cat, opt).slice(0, 2)
+    for (const neufs of [true, false]) {
+      useMagasin.setState({ ...DONNEES_DEFAUT, neufs, propositions: lot, graine: 4, oublies: [] })
+      m().marquerMonte(lot[0]!.circuit)
+      expect(m().propositions).toBe(lot)
+      m().marquerMonte(lot[1]!.circuit)
+      expect(m().propositions).toBe(neufs ? null : lot)
+    }
+  })
   it('« jamais montés » se retient ; un écran vide se remplit dès qu’un circuit monté ne l’est plus', () => {
     expect(assainir({ neufs: true }).neufs).toBe(true)
     expect(assainir({ neufs: 'oui' }).neufs).toBe(false)
@@ -122,9 +146,11 @@ describe('les écartés dans l’application', () => {
     for (const geste of gestes) {
       useMagasin.setState({ ...DONNEES_DEFAUT, neufs: true, oublies: [], marquage: null })
       m().marquerMonte(rond)
-      useMagasin.setState({ propositions: [] })
+      useMagasin.setState({ propositions: [], memoireAvant: { piece: null, inventaire: {}, dejaVus: [], recentes: [], propositions: [] } })
       geste()
       expect(m().propositions).toBeNull()
+      // Le lot mis de côté le temps de dessiner une pièce aussi.
+      expect(m().memoireAvant?.propositions).toBeNull()
     }
   })
   it('un lien vers un circuit écarté le montre sans le ranger', () => {
