@@ -2,20 +2,21 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 import { emprise, type Circuit } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
-import { catalogue, indexer } from '../domaine/pieces'
+import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
 import { aSortir, manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
 
 const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
 import { versGestes } from '../domaine/atelier'
 import { encoder } from '../domaine/partage'
-import { brouillonEnCours, useMagasin } from '../etat/magasin'
+import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
 import { cm } from './Idees'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
 import { BoutonMonte, Fete, MarqueMonte } from './Monte'
 import { Partage } from './Partage'
 import { Picto } from './Picto'
+import { PlanAnime } from './PlanAnime'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
 import { DansLaPiece } from './PlanPiece'
@@ -23,7 +24,7 @@ import { DansLaPiece } from './PlanPiece'
 // three.js ne se charge qu'à la première vue en relief.
 const Vue3D = lazy(() => import('./Vue3D').then((m) => ({ default: m.Vue3D })))
 
-type Mode = 'plan' | 'ensemble' | 'locomotive'
+type Mode = VueCircuit
 const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
   { id: 'plan', nom: 'Plan', icone: 'plan' },
   { id: 'ensemble', nom: 'En relief', icone: 'relief' },
@@ -38,7 +39,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const dejaLui = enCours?.origine === encoder({ ...circuit, elements: versGestes(circuit.elements, cat) })
-  const [mode, setMode] = useState<Mode>('plan')
+  // « Voir le train rouler » ouvre la fiche en relief ; sinon elle s'ouvre sur le plan.
+  const [mode, setMode] = useState<Mode>(() => useMagasin.getState().vueOuverture)
   const [montage, setMontage] = useState(false)
   // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.
   const garde = useMemo(() => trouver(favoris, circuit), [favoris, circuit])
@@ -77,8 +79,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       ))}
     </ul>
   )
-  // Sans caisse saisie (lien reçu d'un proche), on ne sait pas ce qui manque : on ne l'affirme pas.
-  const caisseConnue = Object.keys(inventaire).length > 0
+  // Sans rails saisis (lien reçu d'un proche, circuit du coffret d'essai), on ne sait pas ce qui manque : on ne l'affirme pas.
+  const caisseConnue = totalVoie(inventaire, cat) > 0
   const manque = caisseConnue && Object.keys(infos.manque).length > 0
   if (montage) return <Montage circuit={circuit} fermer={() => setMontage(false)} />
 
@@ -128,15 +130,22 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         ))}
       </div>
 
-      <div className="tapis">
-        {mode === 'plan' ? (
-          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={tunnels} />
-        ) : (
+      {mode === 'plan' ? (
+        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={tunnels}>
+          {(plan, bouton) => (
+            <>
+              <div className="tapis">{plan}</div>
+              <div className="rangee-train seule">{bouton}</div>
+            </>
+          )}
+        </PlanAnime>
+      ) : (
+        <div className="tapis">
           <Suspense fallback={<p className="avis">On pose les rails…</p>}>
             <Vue3D circuit={circuit} cat={cat} largeur={cotes.largeur} vue={mode} />
           </Suspense>
-        )}
-      </div>
+        </div>
+      )}
       {mode !== 'plan' && (
         // À l'impression, la vue 3D ne sort pas : on imprime toujours le plan.
         <div className="tapis pour-impression">

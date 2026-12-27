@@ -178,6 +178,12 @@ export const COFFRETS: Coffret[] = [
   },
 ]
 
+/**
+ * Le coffret que l'on suppose tant que la caisse est vide : assez de rails pour des circuits variés,
+ * avec un pont. Les idées montrées avec lui le disent, et s'effacent dès que la vraie caisse est saisie.
+ */
+export const COFFRET_ESSAI: Coffret = COFFRETS[1]!
+
 export function inventaireDepuisCoffrets(quantites: Record<string, number>): Inventaire {
   const inv: Inventaire = {}
   for (const coffret of COFFRETS) {

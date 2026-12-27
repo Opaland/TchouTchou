@@ -9,6 +9,10 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 
 ## Ce qui est fait
 
+- **Le train d'abord** : l'application s'ouvre sur les idées, où un petit train
+  fait le tour du premier circuit ; « Voir le train rouler » mène droit au
+  relief. Caisse vide, les idées sont faites pour un coffret Lillabo de 45
+  pièces, et l'écran le dit.
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce,
   y compris les pièces d'autres jeux en bois : droites de 10,8, 7,2 et 5,4 cm,
   aiguillages, passage à niveau, rail à clochette, ponts à arcs, plaque
@@ -145,7 +149,7 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (199 lots).
+`docs/LOTS.md` (200 lots).
 
 ## À venir
 

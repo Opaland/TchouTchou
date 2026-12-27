@@ -1,7 +1,8 @@
+import { arriver, recharger } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 async function remplir(page: Page) {
-  await page.goto('/')
+  await arriver(page)
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
 }
@@ -37,7 +38,7 @@ test('« On l’a monté ! » depuis la fiche : la marque se retrouve partout, m
   await expect(carte(page, 'Le petit tour').locator('.marque-monte')).toHaveText('Déjà monté')
   await expect(page.locator('.marque-monte')).toHaveCount(1)
 
-  await page.reload()
+  await recharger(page)
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await expect(page.getByText('Ton circuit est monté')).toBeVisible()
   await expect(page.getByRole('list', { name: 'Déjà montés' }).locator('.idee')).toHaveCount(1)
@@ -47,7 +48,11 @@ test('« On l’a monté ! » depuis la fiche : la marque se retrouve partout, m
   // tant qu'il reste autre chose à montrer (quand il revient, sa marque revient : monte-retouches.spec.ts).
   await page.getByRole('button', { name: 'Idées' }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
+  // Le lot d'avant le rechargement est toujours là, le circuit monté y porte sa marque ; c'est aux idées suivantes qu'il ne revient plus.
+  await expect(page.locator(`.idee[data-signature="${forme}"] .marque-monte`)).toHaveText('Déjà monté')
+  await page.getByRole('button', { name: 'D’autres idées' }).click()
   await expect(page.locator(`.idee[data-signature="${forme}"]`)).toHaveCount(0)
+  await expect(page.locator('.idee')).toHaveCount(6)
   await expect(page.locator('.idee .marque-monte')).toHaveCount(0)
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
@@ -128,7 +133,7 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
 })
 
 test('les circuits gardés avant cette marque restent lus, et le compte est exact', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await page.evaluate(() => {
     const G = { piece: 'courbe-grande', sens: 1 }
     const g = { piece: 'courbe-petite', sens: 1 }
@@ -143,7 +148,7 @@ test('les circuits gardés avant cette marque restent lus, et le compte est exac
     ]
     localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { favoris }, version: 0 }))
   })
-  await page.reload()
+  await recharger(page)
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(3)
   await expect(page.getByText('1 circuit monté sur 3')).toBeVisible()
