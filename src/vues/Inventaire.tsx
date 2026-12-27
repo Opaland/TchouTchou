@@ -28,9 +28,11 @@ export function Inventaire() {
   const parPhoto = comptage.ouvert
   const { verse, accuserVersement, versee, lacherVerse } = comptage
   /** Annuler ce changement, c'est annuler le versement du comptage : il sera rendu à relire. */
-  const rendable = versee !== null && memeCaisse(avant, versee.avant)
-  /** Un coffret ajouté depuis le versement ne l'efface pas : en annulant encore, on y revient. */
-  const versementRetenu = rendable || (versee !== null && plusAvant.some((c) => memeCaisse(c.inventaire, versee.avant)))
+  const versementRetenu = versee !== null && memeCaisse(plusAvant[0]?.inventaire ?? avant, versee.avant)
+  const rendable = versementRetenu && plusAvant.length === 0
+  /** La caisse rendue par la dernière annulation : tant qu'elle n'a pas changé, le bandeau garde sa place sous le doigt. */
+  const [rendue, setRendue] = useState<typeof inventaire | null>(null)
+  const toutAnnule = !avant && rendue === inventaire
   const [oubli, setOubli] = useState(false)
   const demande = useRef<HTMLDivElement>(null)
   const boutonOubli = useRef<HTMLButtonElement>(null)
@@ -77,18 +79,21 @@ export function Inventaire() {
             : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}${vehicules > 0 ? `, et ${pluriel(vehicules, 'véhicule')}` : ''}.`)}
       </p>
 
-      {avant && (
+      {(avant || toutAnnule) && (
         <p className="avis annulation" role="status" tabIndex={-1} ref={bandeau}>
-          {typo(`La caisse vient de changer : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.${plusAvant.length > 0 ? ` ${plusAvant.length + 1} changements peuvent s’annuler, un par un.` : ''}`)}
+          {typo(`${toutAnnule ? 'La caisse est comme avant' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.`)}
           <button
             type="button"
             className="bouton"
+            aria-disabled={toutAnnule || undefined}
             onClick={() => {
+              if (toutAnnule) return
               annuler()
+              if (plusAvant.length === 0) setRendue(useMagasin.getState().inventaire)
               if (rendable) comptage.rendre()
             }}
           >
-            Annuler ce changement
+            {toutAnnule ? 'C’est annulé' : `Annuler ce changement${plusAvant.length > 0 ? ` (${plusAvant.length + 1})` : ''}`}
           </button>
         </p>
       )}

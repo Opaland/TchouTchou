@@ -970,6 +970,26 @@ test('un coffret ajouté après le versement : son annulation ne rend pas le com
   await expect(page.getByRole('button', { name: 'Relire le comptage' })).toBeVisible()
 })
 
+test('un versement suivi de « Vider la caisse » et d’un coffret : le comptage n’est rendu qu’au dernier appui, sans être compté deux fois', async ({ page }) => {
+  await jusquALaRelecture(page)
+  await page.getByRole('button', { name: 'Ajouter à la caisse' }).click()
+  await page.getByRole('button', { name: 'Vider la caisse' }).click()
+  await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(page.getByText('8 pièces dans la caisse')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Relire le comptage' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(page.getByRole('button', { name: 'Relire le comptage' })).toBeVisible()
+  // Versé de nouveau par-dessus un coffret : le versement est le plus ancien changement qui s'annule.
+  await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
+  await page.getByRole('button', { name: 'Relire le comptage' }).click()
+  await page.getByRole('button', { name: 'Ajouter à la caisse' }).click()
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Relire le comptage' })).toBeVisible()
+})
+
 test('deux onglets : la clé effacée dans l’un ne sert plus dans l’autre, et n’y revient pas', async ({ page, context }) => {
   await saisirCle(page, { seSouvenir: true })
   const autre = await context.newPage()

@@ -73,6 +73,8 @@ interface Etat extends Donnees {
   /** Remplace toute la caisse (comptage par photo) ; s'annule comme un ajout. */
   remplacerInventaire: (contenu: Inventaire) => void
   viderInventaire: () => void
+  /** Le dernier changement devient le plus ancien qui s'annule : après un comptage versé, le rendre ne laisse aucun doute. */
+  arreterAnnulation: () => void
   definirCotes: (c: Cotes) => void
   /** « Je veux… » ; un objet vide autorise tout de nouveau. */
   definirVoulu: (v: Voulu) => void
@@ -287,6 +289,7 @@ export const useMagasin = create<Etat>()(
           return { inventaire, propositions: null, ...empilerCaisse(s) }
         }),
       viderInventaire: () => set((s) => ({ inventaire: {}, materiel: MATERIEL_VIDE, propositions: null, ...empilerCaisse(s) })),
+      arreterAnnulation: () => set({ plusAvant: [] }),
       definirCotes: (cotes) =>
         set((s) => ((Object.keys(cotes) as Array<keyof Cotes>).every((cle) => cotes[cle] === s.cotes[cle]) ? {} : { cotes, propositions: null, dejaVus: [], recentes: [], memoireAvant: null })),
       // Le lot à l'écran, et celui mis de côté, valaient pour la demande d'avant.

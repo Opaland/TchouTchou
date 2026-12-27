@@ -538,7 +538,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   changement » ne défaisait que le dernier appui : un enfant qui tapait cinq
   fois sur « Ajouter » laissait une caisse fausse. Chaque appui défait
   maintenant un changement, jusqu'à vingt, même après avoir rouvert
-  l'application. Un nombre corrigé à la main n'est jamais effacé.
+  l'application. Un appui de trop ne fait rien, et un nombre corrigé à la main
+  n'est jamais effacé. Un comptage par photo versé avant un coffret est rendu à
+  relire quand on l'annule.
 - Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
   roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
