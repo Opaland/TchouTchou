@@ -64,7 +64,11 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   libres de droits pour la vapeur, la diesel et le train à grande vitesse
   (crédits dans Réglages et dans `docs/SONS.md`), complétés par des bruits
   fabriqués par l'appareil, que le bouton « Son » coupe ; un carillon de gare
-  à l'arrêt ; plein écran.
+  à l'arrêt ; des voyageurs qui attendent sur le quai et montent quand le
+  train s'arrête devant eux, avec le compte des tours ; un bouton « Gare » qui
+  y mène le train tout seul ; depuis la locomotive, une petite carte qui montre
+  où l'on roule ; une vache, un moulin et des canards qui répondent
+  au doigt ; plein écran.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces

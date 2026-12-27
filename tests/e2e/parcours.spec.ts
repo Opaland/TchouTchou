@@ -211,6 +211,10 @@ test('sur iPhone, « Voir dans ma pièce » produit un modèle 3D du circuit', a
   expect(statSync(chemin).size).toBeGreaterThan(20_000)
   // Un fichier USDZ est une archive zip : elle commence par « PK ».
   expect(readFileSync(chemin).subarray(0, 2).toString()).toBe('PK')
+  // Le format ne lit que la couleur de la matière, pas la teinte des sommets : le bois des rails et le rayon des roues doivent y être.
+  const teintes = [...readFileSync(chemin).toString('latin1').matchAll(/diffuseColor = \(([^)]*)\)/g)].map((m) => m[1]!.split(', ').map((v) => Number(v).toFixed(2)).join(' '))
+  expect(teintes, 'le bois clair des rails').toContain('0.79 0.58 0.27')
+  expect(teintes, 'le rayon jaune des roues').toContain('0.89 0.47 0.03')
 })
 
 test('sans caméra compatible, le bouton « Voir dans ma pièce » ne s’affiche pas', async ({ page }) => {
