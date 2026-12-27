@@ -534,6 +534,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Depuis la locomotive, la vue reste dégagée** : les grands arbres ne passent
+  plus au-dessus des rails, et le camion de pompiers comme les autres jouets
+  hauts se tiennent en retrait de la voie.
 - « Voir dans ma pièce » sur iPhone : les roues du train gardent leurs couleurs,
   elles partaient blanches. Pas encore essayé sur un vrai iPhone.
 - **Passage à niveau** : une barrière de chaque côté de la voie, et une vraie
@@ -857,6 +860,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Où poser les jouets du décor** : à côté de la voie, hors du pont, des
+  pièces qui débordent, de la gare et du reste du paysage ; les hauts et les
+  grands arbres se tiennent à l'écart du rail.
 - Le jeu de la gare : où s'arrêter le long de la voie, qui monte et quand le
   quai se remplit à nouveau.
 

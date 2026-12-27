@@ -19,6 +19,9 @@ export interface Jouet {
   variante: number
 }
 
+/** Ce qui monte jusqu'à l'œil du conducteur : collé au rail, il remplirait l'image depuis la locomotive. */
+const HAUTS_POUR_LA_CABINE: ReadonlySet<GenreJouet> = new Set(['grue', 'eglise', 'boutique', 'camion', 'bus', 'pompiers', 'voiture', 'promeneurs', 'sapin', 'boule', 'feu'])
+
 /** Combien de chacun au plus, sa place au sol, et s'il est assez haut pour cacher la voie de derrière. */
 const VOULUS: { genre: GenreJouet; nombre: number; rayon: number; haut?: boolean }[] = [
   { genre: 'grue', nombre: 1, rayon: 62, haut: true },
@@ -42,6 +45,8 @@ const A_VOIR: ReadonlySet<Decor['genre']> = new Set(['gare', 'ferme', 'moulin', 
 const DEBORDE: Partial<Record<Decor['genre'], number>> = { gare: 84, ferme: 82 }
 /** Distance gardée entre un jouet et l'axe de la voie, en plus de la demi-largeur du rail. */
 const MARGE = 8
+/** L'écart de plus qu'on leur garde. */
+const DEGAGEMENT = 32
 const BORD = 200
 const ESSAIS = 300
 
@@ -62,12 +67,12 @@ export function placerCoffret(c: Circuit, cat: Catalogue, largeur: number, decor
   const places: Jouet[] = []
 
   /** La distance à la voie, ou `null` si la place est prise. Le moins coûteux d'abord : le téléphone attend. */
-  const libre = (x: number, y: number, rayon: number, haut: boolean): number | null => {
+  const libre = (x: number, y: number, rayon: number, haut: boolean, degagement: number): number | null => {
     if (habits.some((h) => Math.hypot(h.x - x, h.y - y) < rayon + h.rayon)) return null
     if (decor.some((d) => Math.hypot(d.x - x, d.y - y) < rayon + (DEBORDE[d.genre] ?? d.rayon))) return null
     if (places.some((j) => Math.hypot(j.x - x, j.y - y) < rayon + j.rayon)) return null
     if (decor.some((d) => A_VOIR.has(d.genre) && Math.abs(d.x - x) < d.rayon * 0.6 + rayon && d.y > y && d.y - y < d.rayon + 130)) return null
-    const min = (rayon + largeur / 2 + MARGE) ** 2
+    const min = (rayon + largeur / 2 + MARGE + degagement) ** 2
     let proche = Infinity
     for (const p of voie) {
       const d = (p.x - x) ** 2 + (p.y - y) ** 2
@@ -85,7 +90,7 @@ export function placerCoffret(c: Circuit, cat: Catalogue, largeur: number, decor
       for (let essai = 0; essai < ESSAIS; essai++) {
         const x = e.minX - BORD + alea() * (e.largeur + 2 * BORD)
         const y = e.minY - BORD + alea() * (e.profondeur + 2 * BORD)
-        const proche = libre(x, y, rayon, haut)
+        const proche = libre(x, y, rayon, haut, HAUTS_POUR_LA_CABINE.has(genre) ? DEGAGEMENT : 0)
         if (proche === null) continue
         const loin =
           proche +
