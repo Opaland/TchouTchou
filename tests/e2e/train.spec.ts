@@ -909,7 +909,7 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
     await expect.poll(() => notesJouees(page, avant.length), { timeout: 15_000 }).toEqual(t.notes)
   }
   // Le dernier choisi est gardé, et le bouton rond porte son dessin.
-  await page.reload()
+  await recharger(page)
   await rouvrir(page)
   await expect(page.getByRole('button', { name: 'Tut-tut du train' })).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1')!).modele)).toBe('autorail')
