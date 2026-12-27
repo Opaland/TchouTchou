@@ -704,6 +704,13 @@ main:has(.atelier) { padding-bottom: 0; }
   .idee.vedette > :not(.apercu) { grid-column: 2; }
   .idee.vedette .apercu .plan { height: min(52dvh, 24rem); }
 }
+/* « Avec deux rails de plus » : une invitation, pas une idée de plus. Bord en pointillés, comme une pièce absente. */
+.renfort { display: grid; overflow: hidden; border: 2px dashed #7c9a8a; border-radius: 1.2rem; background: var(--blanc); }
+.renfort .apercu .plan { width: 100%; height: min(30dvh, 14rem); display: block; background: #3f9a6f; }
+.renfort .resume { padding: 0.9rem; display: grid; gap: 0.5rem; }
+.renfort h2 { margin: 0; }
+.renfort .actions { margin: 0; }
+@media (min-width: 48rem) { .renfort { grid-template-columns: 17rem minmax(0, 1fr); } .renfort .apercu .plan { height: 100%; } }
 @media print {
   .train-plan, .bouton-train { display: none !important; }
 }

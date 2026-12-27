@@ -9,6 +9,7 @@ import type { Piece } from '../domaine/piece'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
+import { AvecDeuxDePlus } from './AvecDeuxDePlus'
 import { BoutonInventer } from './BoutonInventer'
 import { Icone } from './Icone'
 import { Bilan, Contient, JeVeux, RienAvecDemande, type Explication } from './JeVeux'
@@ -190,6 +191,14 @@ export function Idees() {
     abandonner()
     setEdition(true)
   }
+  /** Les pièces ajoutées depuis « Avec deux rails de plus » : dites en tête, avec de quoi se raviser. */
+  const [ajoutees, setAjoutees] = useState<string | null>(null)
+  const { avant, annuler } = useMagasin()
+  const noterAjout = (pieces: string) => {
+    setAjoutees(pieces)
+    window.scrollTo(0, 0)
+    titre.current?.focus({ preventScroll: true })
+  }
   // Pourquoi rien ne tient, et pour quelle pièce on l'a cherché.
   const [cause, setCause] = useState<({ piece: Piece | null; demande: Voulu } & Explication) | null>(null)
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
@@ -311,6 +320,14 @@ export function Idees() {
             : `Des circuits fermés, faits avec une partie des ${rails} rails de votre caisse.`,
         )}
       </p>
+      {ajoutees && avant && (
+        <p className="avis annulation" role="status">
+          {typo(`Dans la caisse : ${ajoutees} de plus.`)}
+          <button type="button" className="bouton" onClick={annuler}>
+            Annuler ce changement
+          </button>
+        </p>
+      )}
       {!lotMontre && outils}
 
       {piece && (
@@ -405,6 +422,8 @@ export function Idees() {
               </Fragment>
             ))}
           </ul>
+          {/* La caisse d'essai n'est pas la leur, et une demande a ses propres réponses : on ne suggère rien là. */}
+          {!essai && !exige && propositions.some((p) => p.dejaVue) && <AvecDeuxDePlus inventaire={inventaire} cotes={cotes} piece={piece} apresAjout={noterAjout} />}
         </>
       )}
 
