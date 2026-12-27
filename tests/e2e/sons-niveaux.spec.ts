@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type ElementHandle, type Page } from '@playwright/test'
 import { franchirLaPorte } from './porte'
 import { passages } from '../../src/domaine/gare'
 import { BAISSE } from '../../src/domaine/sons'
@@ -21,47 +21,85 @@ const prets = async (page: Page) => {
 }
 
 /**
- * Tout ce qui part vers les haut-parleurs passe aussi par ce qu'un petit haut-parleur de téléphone
- * en rend (de 500 Hz à 10 kHz), et on en fait la somme : le niveau mesuré est celui qu'on entend.
+ * La mesure se fait sur le fil du son, et se date à son horloge. Faite sur le fil de la page, elle dépendait de la
+ * machine : sur une machine lente, la fenêtre d'un avertisseur s'ouvrait après le coup (tram-train à +1,3 dB pour
+ * +2,5 en CI), et le tintement était déjà retombé quand on le remarquait (-28,9 dB pour -24).
+ * `filtres` dit ce qu'on écoute. La règle de contenu du site est levée dans ce fichier : elle refuse le module de mesure.
  */
-async function ecouter(page: Page) {
-  await page.addInitScript(() => {
-    const cumul = { somme: 0, nombre: 0 }
-    ;(window as unknown as { cumul: typeof cumul }).cumul = cumul
+test.use({ bypassCSP: true })
+
+async function brancherLaMesure(page: Page, filtres: { type: BiquadFilterType; frequency: number; Q?: number }[]) {
+  await page.addInitScript((filtres) => {
+    const mesure = { ctx: null as BaseAudioContext | null, blocs: [] as { t: number; duree: number; somme: number; nombre: number }[] }
+    ;(window as unknown as { mesure: typeof mesure }).mesure = mesure
+    // Un bloc de 4 096 échantillons à la fois.
+    const code = `registerProcessor('mesure', class extends AudioWorkletProcessor {
+      somme = 0; nombre = 0; debut = 0
+      process(entrees) {
+        if (!this.nombre) this.debut = currentTime
+        for (const x of entrees[0][0] ?? []) this.somme += x * x
+        this.nombre += 128
+        if (this.nombre >= 4096) {
+          this.port.postMessage({ t: this.debut, duree: this.nombre / sampleRate, somme: this.somme, nombre: this.nombre })
+          this.somme = this.nombre = 0
+        }
+        return true
+      }
+    })`
+    const module = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
     const prises = new WeakMap<BaseAudioContext, AudioNode>()
     const brancher = AudioNode.prototype.connect as (this: AudioNode, ...a: unknown[]) => unknown
     AudioNode.prototype.connect = function (this: AudioNode, ...a: unknown[]) {
-      if (a[0] === this.context.destination) {
-        let prise = prises.get(this.context)
+      const ctx = this.context
+      if (a[0] === ctx.destination) {
+        let prise = prises.get(ctx)
         if (!prise) {
-          const haut = new BiquadFilterNode(this.context, { type: 'highpass', frequency: 500 })
-          const bas = new BiquadFilterNode(this.context, { type: 'lowpass', frequency: 10_000 })
-          const mesure = this.context.createScriptProcessor(4096, 1, 1)
-          mesure.onaudioprocess = (e) => {
-            for (const x of e.inputBuffer.getChannelData(0)) cumul.somme += x * x
-            cumul.nombre += e.inputBuffer.length
-          }
-          brancher.call(haut, bas)
-          brancher.call(bas, mesure)
-          // La prise ne rend que du silence : elle doit être branchée pour travailler.
-          brancher.call(mesure, this.context.destination)
-          prises.set(this.context, (prise = haut))
+          const chaine = filtres.map((f) => new BiquadFilterNode(ctx, f))
+          chaine.reduce((avant, apres) => (brancher.call(avant, apres), apres))
+          prises.set(ctx, (prise = chaine[0]!))
+          mesure.ctx = ctx
+          void ctx.audioWorklet.addModule(module).then(() => {
+            const noeud = new AudioWorkletNode(ctx, 'mesure')
+            noeud.port.onmessage = (e) => mesure.blocs.push(e.data)
+            brancher.call(chaine.at(-1)!, noeud)
+            // La prise ne rend que du silence : elle doit être branchée pour travailler.
+            brancher.call(noeud, ctx.destination)
+          })
         }
         brancher.call(this, prise)
       }
       return brancher.apply(this, a)
     } as typeof AudioNode.prototype.connect
-  })
+  }, filtres)
 }
-/** Le niveau, en décibels, de ce qui sort pendant `ms` millisecondes. */
-const niveau = (page: Page, ms: number) =>
-  page.evaluate(async (ms) => {
-    const c = (window as unknown as { cumul: { somme: number; nombre: number } }).cumul
-    c.somme = 0
-    c.nombre = 0
-    await new Promise((r) => setTimeout(r, ms))
-    return 10 * Math.log10(c.somme / Math.max(1, c.nombre) + 1e-12)
-  }, ms)
+/** Ce qu'un petit haut-parleur de téléphone rend : de 500 Hz à 10 kHz. */
+const ecouter = (page: Page) => brancherLaMesure(page, [{ type: 'highpass', frequency: 500 }, { type: 'lowpass', frequency: 10_000 }])
+
+/**
+ * Le niveau, en décibels, de ce qui sort pendant `ms` millisecondes de son. `bouton` est appuyé à l'ouverture de la
+ * fenêtre, dans la même tâche : l'appui et la mesure ne se quittent pas, même sur une machine lente.
+ */
+const niveau = (page: Page, ms: number, bouton?: ElementHandle) =>
+  page.evaluate(
+    async ({ ms, bouton }) => {
+      const m = (window as unknown as { mesure: { ctx: AudioContext; blocs: { t: number; somme: number; nombre: number }[] } }).mesure
+      const debut = m.ctx.currentTime
+      const fin = debut + ms / 1000
+      ;(bouton as HTMLElement | undefined)?.click()
+      // Son coupé, l'horloge du son est arrêtée : on n'attend pas au-delà.
+      const limite = performance.now() + ms + 5000
+      while (m.ctx.state !== 'closed' && !m.blocs.some((b) => b.t >= fin) && performance.now() < limite) await new Promise((r) => setTimeout(r, 50))
+      let somme = 0
+      let nombre = 0
+      for (const b of m.blocs) {
+        if (b.t < debut || b.t >= fin) continue
+        somme += b.somme
+        nombre += b.nombre
+      }
+      return 10 * Math.log10(somme / Math.max(1, nombre) + 1e-12)
+    },
+    { ms, bouton },
+  )
 
 async function regler(page: Page, reglages: Record<string, unknown>) {
   await page.addInitScript((r) => localStorage.setItem('tchoutchou-train-v1', r), JSON.stringify(reglages))
@@ -105,8 +143,8 @@ test('les huit trains s’entendent à des niveaux voisins sur un téléphone, e
     else await expect.poll(async () => (await sondeSon(page))!.moteur, { message: train, timeout: 30_000 }).toBe('fichier')
     await page.waitForTimeout(1500)
     const moteur = await niveau(page, 4000)
-    await page.getByRole('button', { name: new RegExp(`^${avertisseur}.* du train$`) }).click()
-    const avec = await niveau(page, 900)
+    const appui = await page.getByRole('button', { name: new RegExp(`^${avertisseur}.* du train$`) }).elementHandle()
+    const avec = await niveau(page, 900, appui!)
     expect.soft((await sondeSon(page))!.avertisseur, `${train} : avertisseur enregistré`).toBe('fichier')
     moteurs.push(moteur)
     lignes.push(`${train} : ${moteur.toFixed(1)} dB, avertisseur +${(avec - moteur).toFixed(1)}`)
@@ -207,50 +245,26 @@ test('son en pause, les passages ne s’entassent pas : ni clochette ni sonnette
   expect({ clochettes: apres.clochettes, sonnettes: apres.sonnettes }).toEqual({ clochettes: avant.clochettes, sonnettes: avant.sonnettes })
 })
 
-/** Ce qui sort autour d'une seule note (`hz`) : le niveau de chaque bloc, depuis la dernière remise à zéro. */
-async function ecouterLaNote(page: Page, hz: number) {
-  await page.addInitScript((hz) => {
-    const blocs: number[] = []
-    ;(window as unknown as { blocs: number[] }).blocs = blocs
-    const prises = new WeakMap<BaseAudioContext, AudioNode>()
-    const brancher = AudioNode.prototype.connect as (this: AudioNode, ...a: unknown[]) => unknown
-    AudioNode.prototype.connect = function (this: AudioNode, ...a: unknown[]) {
-      if (a[0] === this.context.destination) {
-        let prise = prises.get(this.context)
-        if (!prise) {
-          prise = new BiquadFilterNode(this.context, { type: 'bandpass', frequency: hz, Q: 30 })
-          const mesure = this.context.createScriptProcessor(4096, 1, 1)
-          mesure.onaudioprocess = (e) => {
-            let somme = 0
-            for (const x of e.inputBuffer.getChannelData(0)) somme += x * x
-            blocs.push(10 * Math.log10(somme / e.inputBuffer.length + 1e-12))
-          }
-          brancher.call(prise, mesure)
-          brancher.call(mesure, this.context.destination)
-          prises.set(this.context, prise)
-        }
-        brancher.call(this, prise)
-      }
-      return brancher.apply(this, a)
-    } as typeof AudioNode.prototype.connect
-  }, hz)
-}
-
 test('le tintement de la gare s’entend par-dessus le train qui roule', async ({ page }) => {
   // La note du tintement : le mi aigu, 1 319 Hz.
-  await ecouterLaNote(page, 1319)
+  await brancherLaMesure(page, [{ type: 'bandpass', frequency: 1319, Q: 30 }])
   await regler(page, { son: true, modele: 'electrique', nuit: false, ambiance: false })
   await ouvrir(page, 'GGGGGGGG')
   await vite(page)
   await expect.poll(() => prets(page), { timeout: 30_000 }).toBe(true)
   const niveauAuTintement = await page.locator('canvas').evaluate(async (c) => {
     const compte = () => (c as unknown as { sondeSon: () => { tintements: number } }).sondeSon().tintements
-    const blocs = (window as unknown as { blocs: number[] }).blocs
+    const m = (window as unknown as { mesure: { ctx: AudioContext; blocs: { t: number; duree: number; somme: number; nombre: number }[] } }).mesure
     const avant = compte()
-    while (compte() === avant) await new Promise((r) => setTimeout(r, 20))
-    blocs.length = 0
-    await new Promise((r) => setTimeout(r, 600))
-    return Math.max(...blocs)
+    // Le dernier instant où l'on n'avait encore rien entendu : le tintement est après, si tard qu'on le remarque.
+    let depuis = m.ctx.currentTime
+    while (compte() === avant) {
+      depuis = m.ctx.currentTime
+      await new Promise((r) => setTimeout(r, 20))
+    }
+    const fin = m.ctx.currentTime + 0.6
+    while (!m.blocs.some((b) => b.t >= fin)) await new Promise((r) => setTimeout(r, 50))
+    return Math.max(...m.blocs.filter((b) => b.t + b.duree > depuis && b.t < fin).map((b) => 10 * Math.log10(b.somme / b.nombre + 1e-12)))
   })
   console.log(`tintement : ${niveauAuTintement.toFixed(1)} dB`)
   expect(niveauAuTintement).toBeGreaterThan(-24)
