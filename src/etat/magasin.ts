@@ -230,7 +230,7 @@ function oublierFragment() {
 
 export const useMagasin = create<Etat>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...DONNEES_DEFAUT,
       // On arrive devant des circuits et un train, pas devant un formulaire : la caisse se remplit depuis son wagon.
       onglet: 'idees',
