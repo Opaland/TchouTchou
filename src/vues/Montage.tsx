@@ -6,12 +6,10 @@ import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
+import { DELAI_DOUBLE_APPUI } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
-
-/** Deux appuis plus rapprochés que cela comptent pour un seul : un petit doigt tape souvent deux fois. */
-const DELAI_DOUBLE_APPUI = 450
 
 /** Guide pas à pas : une pièce à la fois, et on note celles qu'on ne trouve pas. */
 export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => void }) {

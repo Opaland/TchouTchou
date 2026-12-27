@@ -457,6 +457,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **« Garder », tapé deux fois, garde.** Un petit doigt tape souvent deux fois :
+  le second appui défaisait le premier, et le circuit n'était pas gardé.
 - « Voir dans ma pièce » (téléphone Android) : la caméra s'ouvrait mais rien ne se posait. Le viseur et le circuit étaient coupés de l'image, car la caméra ne montrait rien à moins de 5 mètres. Ils apparaissent maintenant, et la consigne dit où on en est : sol cherché, sol trouvé, circuit posé. Pas encore essayé sur un vrai téléphone depuis ce correctif.
 - **À l'ouverture, l'écran ne se recompose plus** : il se dessinait d'abord avec
   les lettres de l'appareil, plus larges, puis avec les nôtres dès qu'elles

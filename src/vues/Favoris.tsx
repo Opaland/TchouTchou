@@ -8,11 +8,13 @@ import { Icone } from './Icone'
 import { cm } from './Idees'
 import { MarqueMonte } from './Monte'
 import { BoutonInventer } from './BoutonInventer'
+import { useSansDoubleAppui } from './appui'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
 export function Favoris() {
   const { favoris, oublies, cotes, ouvrir, aller, basculerFavori } = useMagasin()
+  const sansDoubleAppui = useSansDoubleAppui()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   // Un circuit qu'on vient de ne plus garder reste à sa place, prêt à être repris : rien ne remonte sous le doigt.
   const piles = useMemo(() => ranger(etalage(favoris, oublies)), [favoris, oublies])
@@ -47,7 +49,7 @@ export function Favoris() {
                     className="coeur"
                     aria-pressed={!retire}
                     aria-label={`${retire ? 'Garder' : 'Ne plus garder'} le circuit ${circuit.nom}`}
-                    onClick={() => basculerFavori(circuit)}
+                    onClick={(e) => sansDoubleAppui(e, () => basculerFavori(circuit))}
                   >
                     {retire ? 'Garder' : 'Ne plus garder'}
                   </button>

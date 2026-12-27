@@ -17,6 +17,7 @@ import { BoutonMonte, Fete, MarqueMonte } from './Monte'
 import { Partage } from './Partage'
 import { Picto } from './Picto'
 import { useCaisseDesAppuis } from './caisse'
+import { useSansDoubleAppui } from './appui'
 import { PlanAnime } from './PlanAnime'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
@@ -34,6 +35,7 @@ const MODES: Array<{ id: Mode; nom: string; icone: NomIcone }> = [
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde } = useMagasin()
+  const sansDoubleAppui = useSansDoubleAppui()
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
@@ -210,7 +212,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </div>
       <Fete circuit={circuit} />
       <div className="actions">
-        <button type="button" className="bouton" aria-pressed={aime} onClick={() => basculerFavori(garde?.circuit ?? circuit)}>
+        <button type="button" className="bouton" aria-pressed={aime} onClick={(e) => sansDoubleAppui(e, () => basculerFavori(garde?.circuit ?? circuit))}>
           <Icone nom="coeur" />
           {aime ? 'Ne plus garder ce circuit' : 'Garder ce circuit'}
         </button>
