@@ -427,6 +427,12 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .cle .reponse:empty { display: none; }
 .etapes { display: grid; gap: 0.3rem; max-width: 34rem; padding-left: 1.4rem; list-style: decimal; }
 .donnees { max-width: 34rem; }
+.copie { display: grid; gap: 0.8rem; max-width: 34rem; }
+.copie .avis { max-width: none; }
+.copie .avis p + p { margin-top: 0.4rem; }
+.question-copie, .retour-copie { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
+.retour-copie:empty { display: none; }
+.retour-copie:focus { outline: none; }
 /* Crédits des sons : une ligne par enregistrement. Le lien reste dans le fil du texte, pour que la
    virgule ou le point qui le suit ne passe jamais seul à la ligne sur un écran étroit. */
 .sons { max-width: 34rem; display: grid; gap: 0.6rem; }
