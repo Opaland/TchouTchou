@@ -25,6 +25,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Un vrai poste de conduite.** Dans la locomotive, le bouton « Pupitre »
+  remplace les trois boutons par un compteur à aiguille et une manette à
+  pousser : Frein, Élan, 1, 2, 3. Chaque locomotive a son compteur, gradué
+  à la vitesse du vrai train. Lâchez la manette au milieu : le train file sur
+  son élan, et une descente le relance. La zone verte dit la bonne vitesse et
+  se rétrécit avant une courbe ; la dépasser colore le cadran, sans jamais
+  punir. Les trois boutons restent là pour les plus petits.
 - **Des voyageurs à la gare.** Sur le quai, des voyageurs attendent. Si l'on
   arrête le train devant eux, ils montent (« 2 voyageurs montent ! ») et le
   compteur grimpe ; quand le train est reparti, d'autres arrivent. Passer sans
@@ -705,6 +712,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Un changement repoussé arrête sa vérification précédente, et la version
+  publiée n'est plus vérifiée deux fois : la file d'attente raccourcit.
 - Les parcours sur téléphone peignent un point par pixel au lieu de quatre :
   la vérification d'un changement est nettement plus rapide.
 - Les bois peints de la voie se dessinent d'un seul trait : huit objets de
