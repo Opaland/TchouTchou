@@ -49,7 +49,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **L'écran reste allumé pendant le montage**, sur les téléphones qui le
   permettent : les mains sont sur les rails, pas sur l'écran. Pas encore essayé
   sur un vrai téléphone.
-
 - **« Je veux… »** : dans « Idées », on choisit des pièces de sa caisse et un
   nombre, avec de gros boutons − et + : « 5 tunnels », « 4 droites longues »,
   « 2 rampes de pont ». Chaque idée en contient **au moins** autant, et le dit
@@ -741,7 +740,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - L'avancement du guide de montage (le circuit, la pièce où l'on en est, les
   pièces introuvables) est gardé sur l'appareil et relu avec prudence : un
   avancement abîmé ou d'un autre circuit est ignoré.
-
 - La recherche de circuits sait ne rendre que ceux qui contiennent au moins les
   pièces demandées : elle pose les pièces de la maison autant de fois qu'il
   faut et place plusieurs tunnels. Quand un premier essai n'en trouve aucun,

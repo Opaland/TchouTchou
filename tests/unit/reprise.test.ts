@@ -20,6 +20,10 @@ describe('le montage en cours, relu sur l’appareil', () => {
     expect(assainirAvancement({ circuit: 'GGGGGGGG', etape: -1, absentes: [] })).toBeNull()
     expect(assainirAvancement({ circuit: 'GGGGGGGG', etape: 9, absentes: [] })).toBeNull()
   })
+  it('un circuit qui emploie n’importe quelle pièce connue se reprend, aiguillages et petites droites compris', () => {
+    const circuit = Object.keys(LETTRES).join('')
+    expect(assainirAvancement({ circuit, etape: 3, absentes: [] })?.circuit).toBe(circuit)
+  })
   it('un guide pas commencé n’est pas un montage en cours', () => {
     expect(assainirAvancement({ circuit: 'GGGGGGGG', etape: 0, absentes: [] })).toBeNull()
   })
