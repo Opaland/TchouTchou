@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
 import { passages } from '../../src/domaine/gare'
 
 // La 3D est calculée sans carte graphique dans le navigateur de test : ces parcours sont lents.
@@ -141,12 +142,14 @@ test('l’ambiance s’éteint dans les Réglages, et le choix reste sur l’app
   await ecouter(page)
   await page.goto('/')
   await page.getByRole('navigation').getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   const case_ = page.getByRole('checkbox', { name: 'Oiseaux et grillons' })
   await expect(case_).toBeChecked()
   expect((await page.locator('label', { has: case_ }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
   await case_.uncheck()
   await page.reload()
   await page.getByRole('navigation').getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await expect(case_).not.toBeChecked()
   await ouvrir(page, 'GGGGGGGG')
   await page.getByRole('button', { name: 'Arrêter le train' }).click()
