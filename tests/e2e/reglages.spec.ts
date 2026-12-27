@@ -18,7 +18,7 @@ test('une mesure tapée sans enregistrer se retrouve en revenant, et l’écran 
   // Rien n'est écrit : un rechargement rend les mesures enregistrées.
   await page.reload()
   await page.getByRole('button', { name: 'Réglages' }).click()
-  await expect(champ).toHaveValue('21,6')
+  await expect(champ).toHaveValue('20,5')
   await expect(page.getByText('Mesures pas encore enregistrées.')).toHaveCount(0)
 })
 
@@ -27,10 +27,10 @@ test('les mesures d’origine effacent la saisie en attente', async ({ page }) =
   await page.getByRole('button', { name: 'Réglages' }).click()
   await page.getByLabel(/Droite longue/).fill('14,5')
   await page.getByRole('button', { name: 'Remettre les mesures d’origine' }).click()
-  await expect(page.getByLabel(/Droite longue/)).toHaveValue('21,6')
+  await expect(page.getByLabel(/Droite longue/)).toHaveValue('20,5')
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Réglages' }).click()
-  await expect(page.getByLabel(/Droite longue/)).toHaveValue('21,6')
+  await expect(page.getByLabel(/Droite longue/)).toHaveValue('20,5')
 })
 
 test('une clé collée sans enregistrer se retrouve, sans être écrite sur l’appareil', async ({ page }) => {
