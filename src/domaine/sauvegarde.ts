@@ -214,14 +214,21 @@ function brouillon(v: unknown): Brouillon | null {
  */
 const jamaisMesurees = (c: Cotes) => (Object.keys(COTES_BRIO) as Array<keyof Cotes>).every((cle) => c[cle] === COTES_BRIO[cle])
 
+/** Ces données gardées vont changer de cotes à la lecture : ce qui a été calculé avec les anciennes ne vaut plus. */
+export function changeDeCotes(brut: unknown): boolean {
+  const o = objet(brut)
+  return o !== null && cotesValides(o.cotes) && o.cotesRevues !== true && jamaisMesurees(o.cotes)
+}
+
 /** Remet d'aplomb des données lues sur l'appareil : anciennes, incomplètes ou abîmées. */
 export function assainir(brut: unknown, maintenant: number = Date.now()): Donnees {
   const o = objet(brut)
   if (!o) return DONNEES_DEFAUT
+  const migre = changeDeCotes(o)
   return {
     inventaire: inventaire(o.inventaire),
     materiel: assainirMateriel(o.materiel),
-    cotes: cotesValides(o.cotes) && (o.cotesRevues === true || !jamaisMesurees(o.cotes)) ? o.cotes : COTES_DEFAUT,
+    cotes: cotesValides(o.cotes) && !migre ? o.cotes : COTES_DEFAUT,
     cotesRevues: true,
     favoris: favoris(o.favoris, maintenant),
     piece: assainirPiece(o.piece) ?? ancienneEspace(o.espace),
@@ -230,7 +237,7 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     atelier: o.atelier === true,
     voulu: assainirVoulu(o.voulu),
     graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
-    dejaVus: signatures(o.dejaVus),
-    recentes: familles(o.recentes),
+    dejaVus: migre ? [] : signatures(o.dejaVus),
+    recentes: migre ? [] : familles(o.recentes),
   }
 }
