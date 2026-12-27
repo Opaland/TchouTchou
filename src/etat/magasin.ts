@@ -172,7 +172,6 @@ export function copieAnnulable(s: Copie & { avantCopie: { avant: Gardees; apres:
   return Boolean(a) && (Object.keys(a!) as Array<keyof Copie>).every((cle) => a![cle] === s[cle])
 }
 
-const lienPresent = () => typeof window !== 'undefined' && /[#&]circuit=/.test(window.location.hash)
 
 function oublierFragment() {
   if (typeof window !== 'undefined' && window.location.hash) {
