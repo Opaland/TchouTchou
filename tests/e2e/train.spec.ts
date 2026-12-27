@@ -852,6 +852,8 @@ test('sans les enregistrements, les quatre avertisseurs d’origine gardent leur
   await expect.poll(() => etatsAudio(page)).toEqual(['running'])
   const fichiers = () => page.locator('canvas').evaluate((c) => Object.values((c as unknown as { sondeSon: () => { fichiers: Record<string, string> } | null }).sondeSon()?.fichiers ?? {}))
   await expect.poll(fichiers, { timeout: 30_000 }).toEqual(['echec', 'echec', 'echec', 'echec', 'echec'])
+  // À l'arrêt : un train qui roule fait tinter la gare, et ses notes se mêleraient à celles de l'avertisseur.
+  await arreter(page)
   for (const t of ORIGINE) {
     await page.getByRole('button', { name: 'Changer de locomotive' }).click()
     await page.getByRole('button', { name: t.titre, exact: true }).click()
@@ -885,6 +887,8 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
   await page.keyboard.press('Escape')
 
   const oscillos = () => page.evaluate(() => (window as unknown as { ecoute: Ecoute }).ecoute.oscillos.map((o) => o.type))
+  // À l'arrêt : un train qui roule fait tinter la gare, et ses notes se mêleraient à celles de l'avertisseur.
+  await arreter(page)
   for (const t of INSPIRES) {
     await page.getByRole('button', { name: 'Changer de locomotive' }).click()
     const bouton = choix.getByRole('button', { name: t.titre, exact: true })
