@@ -680,3 +680,30 @@ main:has(.atelier) { padding-bottom: 0; }
   .pose .cadre-piece { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .barre-bas { display: none; }
 }
+
+/* Le petit train du plan, et le bouton rond qui l'arrête ou le relance. */
+.rangee-train { display: flex; align-items: center; gap: 0.75rem; margin: 0.7rem 0.9rem 0.2rem; }
+.rangee-train.seule { justify-content: flex-end; margin: 0.5rem 0 0; }
+.bouton-train {
+  flex: none; margin-left: auto; width: 3.75rem; height: 3.75rem; border-radius: 50%;
+  display: grid; place-items: center; border: 2px solid var(--vert); background: var(--blanc); color: var(--vert);
+}
+.bouton-train .icone { width: 1.6rem; height: 1.6rem; }
+.idee.vedette { grid-column: 1 / -1; }
+.idee.vedette .apercu .plan { height: min(34dvh, 17rem); }
+/* Sur un petit téléphone, « Je veux… » prend une ligne : le plan la lui cède, pour que le bouton rouge reste au-dessus du menu. */
+@media (max-height: 44rem) and (max-width: 47.99rem) { .je-veux ~ .idees .idee.vedette .apercu .plan { height: 27dvh; } }
+.idee .voir-rouler { flex: 1 1 auto; min-height: 3.75rem; font-size: 1.1rem; white-space: nowrap; padding-inline: 0.8rem; justify-content: center; }
+.idees .entre-idees { grid-column: 1 / -1; list-style: none; }
+.idees .entre-idees .actions { margin: 0; }
+.entree-atelier .bouton { min-height: 3.75rem; }
+/* Sur un grand écran, le premier circuit s'étale : le plan à gauche, ce qu'on en dit à droite. */
+@media (min-width: 48rem) {
+  .idee.vedette { grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr); align-content: start; }
+  .idee.vedette > .apercu { grid-column: 1; grid-row: 1 / span 6; }
+  .idee.vedette > :not(.apercu) { grid-column: 2; }
+  .idee.vedette .apercu .plan { height: min(52dvh, 24rem); }
+}
+@media print {
+  .train-plan, .bouton-train { display: none !important; }
+}

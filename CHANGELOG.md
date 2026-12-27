@@ -36,6 +36,36 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **L'écran reste allumé pendant le montage**, sur les téléphones qui le
   permettent : les mains sont sur les rails, pas sur l'écran. Pas encore essayé
   sur un vrai téléphone.
+- **Le train d'abord.** L'application s'ouvre sur les idées de circuits, plus
+  sur le formulaire de la caisse. Le premier circuit est en grand : un petit
+  train, aux couleurs de la locomotive choisie, en fait le tour sur le plan.
+  Toucher ce plan, ou le bouton « Voir le train rouler », ouvre tout de suite
+  la vue en relief. Le petit train ne devient jamais un tiret : sur un grand
+  circuit il est dessiné plus gros que la voie, avec un liseré clair.
+  Un bouton rond, à côté du plan et jamais dessus, arrête le petit train et le
+  relance ; arrêté, il le reste d'un écran et d'une visite à l'autre. Si
+  l'appareil est réglé pour limiter les animations, il attend qu'on le lance.
+  Hors de l'écran, il ne tourne pas dans le vide.
+- **Caisse vide : des circuits quand même.** Tant qu'aucun rail n'est saisi,
+  les idées sont faites pour un coffret Lillabo de 45 pièces, et l'écran le
+  dit, avec le bouton « Remplir ma caisse ». Ces circuits d'essai ne comptent
+  pas comme « déjà vus » quand la vraie caisse arrive, et leur fiche ne dit pas
+  qu'il « manque des pièces » dans une caisse qu'on n'a pas encore remplie.
+  « D'autres idées » y montre bien d'autres circuits, sans resservir les mêmes.
+- **Rouvrir l'application remontre les mêmes idées, tout de suite.** Le lot
+  affiché est gardé sur l'appareil : à la visite suivante il est là sans
+  attendre, avec son train. Avant, chaque ouverture en calculait un nouveau et
+  comptait le précédent comme « vu » : avec un petit coffret, la troisième
+  visite annonçait déjà qu'il n'y avait plus d'idée nouvelle.
+- Sur la fiche d'un circuit, le plan a lui aussi son petit train. Il passe
+  sous les ponts quand il roule au sol et dessus quand il y est monté. Il ne
+  sort pas à l'impression et laisse le guide de montage tranquille.
+- « Remplir ma caisse », « Inventer un circuit » et « Dessiner ma pièce » se
+  trouvent sur une ligne, juste sous le premier circuit : rien ne sépare plus
+  l'enfant du train qui roule. Une fois la pièce dessinée, son rappel reste en
+  tête de l'écran.
+- Sur un grand écran, le premier circuit s'étale : le plan à gauche, son nom
+  et ses boutons à droite.
 - **« Je veux… »** : dans « Idées », on choisit des pièces de sa caisse et un
   nombre, avec de gros boutons − et + : « 5 tunnels », « 4 droites longues »,
   « 2 rampes de pont ». Chaque idée en contient **au moins** autant, et le dit
@@ -701,6 +731,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - L'avancement du guide de montage (le circuit, la pièce où l'on en est, les
   pièces introuvables) est gardé sur l'appareil et relu avec prudence : un
   avancement abîmé ou d'un autre circuit est ignoré.
+- Le chemin du petit train sur le plan : pour chaque distance parcourue, où
+  il se trouve, vers où il regarde, sur quelle pièce il roule et s'il est
+  monté sur un pont (`src/domaine/trajet.ts`).
 - La recherche de circuits sait ne rendre que ceux qui contiennent au moins les
   pièces demandées : elle pose les pièces de la maison autant de fois qu'il
   faut et place plusieurs tunnels. Quand un premier essai n'en trouve aucun,

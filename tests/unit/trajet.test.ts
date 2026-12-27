@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import type { Circuit } from '../../src/domaine/circuit'
+import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
+import { creerTrajet } from '../../src/domaine/trajet'
+
+const cat = indexer(catalogue(COTES_DEFAUT))
+const rond: Circuit = { id: 'rond', nom: 'Rond', elements: Array.from({ length: 8 }, () => ({ piece: 'courbe-grande' })) }
+// Deux droites, un demi-tour, un pont (rampe qui monte, rampe qui descend), un demi-tour.
+const colline: Circuit = {
+  id: 'colline',
+  nom: 'La colline',
+  elements: [
+    { piece: 'droite-longue' },
+    { piece: 'droite-longue' },
+    ...Array.from({ length: 4 }, () => ({ piece: 'courbe-grande' })),
+    { piece: 'rampe', sens: 1 as const },
+    { piece: 'rampe', sens: -1 as const },
+    ...Array.from({ length: 4 }, () => ({ piece: 'courbe-grande' })),
+  ],
+}
+
+describe('le trajet du petit train sur le plan', () => {
+  it('un tour de rond mesure le périmètre du cercle', () => {
+    const t = creerTrajet(rond, cat)
+    expect(t.total).toBeCloseTo(2 * Math.PI * COTES_DEFAUT.rayon, 3)
+  })
+
+  it('part du départ, cap devant lui', () => {
+    const p = creerTrajet(rond, cat).a(0)
+    expect(p.x).toBeCloseTo(0, 6)
+    expect(p.y).toBeCloseTo(0, 6)
+    expect(p.cap).toBeCloseTo(0, 6)
+    expect(p.element).toBe(0)
+  })
+
+  it('à mi-tour, il est en face, tourné dans l’autre sens', () => {
+    const t = creerTrajet(rond, cat)
+    const p = t.a(t.total / 2)
+    expect(p.x).toBeCloseTo(0, 3)
+    expect(p.y).toBeCloseTo(2 * COTES_DEFAUT.rayon, 3)
+    expect(Math.abs(p.cap)).toBeCloseTo(180, 3)
+    // Juste après la jointure, il est sur la cinquième courbe.
+    expect(t.a(t.total / 2 + 1).element).toBe(4)
+  })
+
+  it('après un tour complet, ou en reculant, il retombe sur la voie', () => {
+    const t = creerTrajet(rond, cat)
+    const un = t.a(100)
+    const deux = t.a(100 + 3 * t.total)
+    expect(deux.x).toBeCloseTo(un.x, 6)
+    expect(deux.y).toBeCloseTo(un.y, 6)
+    expect(deux.element).toBe(un.element)
+    // Un wagon derrière la locomotive au départ est sur la dernière pièce, pas hors de la voie.
+    const derriere = t.a(-50)
+    expect(derriere.element).toBe(7)
+    expect(Math.hypot(derriere.x, derriere.y)).toBeCloseTo(2 * COTES_DEFAUT.rayon * Math.sin(50 / COTES_DEFAUT.rayon / 2), 3)
+  })
+
+  it('dit sur quelle pièce il roule, et si elle est en l’air', () => {
+    const t = creerTrajet(colline, cat)
+    const surLaDroite = t.a(COTES_DEFAUT.droiteLongue * 1.5)
+    expect(surLaDroite.element).toBe(1)
+    expect(surLaDroite.enLAir).toBe(false)
+    const demiTour = Math.PI * COTES_DEFAUT.rayon
+    const surLaRampe = t.a(2 * COTES_DEFAUT.droiteLongue + demiTour + COTES_DEFAUT.rampe * 0.9)
+    expect(surLaRampe.element).toBe(6)
+    expect(surLaRampe.enLAir).toBe(true)
+  })
+
+  it('un circuit vide ou fait de pièces inconnues ne fait rien rouler', () => {
+    const vide = creerTrajet({ id: 'v', nom: '', elements: [] }, cat)
+    expect(vide.total).toBe(0)
+    expect(vide.a(12)).toMatchObject({ x: 0, y: 0, element: 0 })
+    const fantome = creerTrajet({ id: 'f', nom: '', elements: [{ piece: 'inconnue' }] }, cat)
+    expect(fantome.total).toBe(0)
+    expect(fantome.a(12)).toMatchObject({ x: 0, y: 0, element: 0 })
+  })
+})
