@@ -1,3 +1,4 @@
+import { catalogueAncien } from './anciennes'
 import { describe, expect, it } from 'vitest'
 import { depuisFragment } from '../../src/domaine/partage'
 import { bilan, caisseAtelier, completer, MAX_PIECES_ATELIER, PALETTE, possibilites, raisonEchec, versGestes } from '../../src/domaine/atelier'
@@ -499,13 +500,14 @@ describe('finir tout seul, sur des débuts variés', () => {
 
 describe('ce que l’atelier fait des pièces de la maison et d’une caisse vide', () => {
   const P: Element = { piece: 'passage-a-niveau' }
+  const catAncien = indexer(catalogueAncien(COTES_DEFAUT))
 
   it('des droites en ligne deviennent la combinaison la plus juste, pas la première trouvée', () => {
-    expect(versGestes([C, C, C, C, C, C, P], cat)).toEqual(Array(7).fill(C))
+    expect(versGestes([C, C, C, C, C, C, P], catAncien)).toEqual(Array(7).fill(C))
   })
 
   it('l’écart admis grandit avec le nombre de pièces : la ligne droite ne disparaît pas', () => {
-    expect(versGestes([P, P, P, { piece: 'droite-108' }, { piece: 'droite-72' }], cat)).toEqual(Array(3).fill(L))
+    expect(versGestes([P, P, P, { piece: 'droite-108' }, { piece: 'droite-72' }], catAncien)).toEqual(Array(3).fill(L))
   })
 
   it('caisse vide, pièces à volonté : les tunnels aussi', () => {

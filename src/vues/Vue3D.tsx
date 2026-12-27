@@ -403,6 +403,13 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       pleinDeLuiMeme.current = false
       queueMicrotask(() => setPlein(false))
     }
+    // Petit écran debout : le levier et le klaxon étaient sous le bord. La page remonte d'autant, jamais plus haut
+    // que la scène, pour qu'on freine sans la chercher du doigt.
+    if (montee && !couche) {
+      const cadre = surface.current?.getBoundingClientRect()
+      const cache = cadre ? Math.min(cadre.bottom - window.innerHeight, cadre.top) : 0
+      if (cache > 0) window.scrollBy(0, Math.ceil(cache))
+    }
   }, [couche, vue])
 
   // Le bouton « retour » du téléphone quitte le plein écran ou le mode casque, pas la fiche.

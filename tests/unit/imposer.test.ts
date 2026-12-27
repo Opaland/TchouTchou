@@ -1,9 +1,10 @@
+import { catalogueAncien } from './anciennes'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { compter, type Circuit, type Element } from '../../src/domaine/circuit'
 import { assainirVoulu, borner, contient, demandables, maximum, respecte } from '../../src/domaine/demande'
 import { ouPoserLesTunnels, placerDecor } from '../../src/domaine/decor'
 import { habilleur } from '../../src/domaine/equivalences'
-import { additionner, catalogue, COTES_BRIO, indexer, type Inventaire } from '../../src/domaine/pieces'
+import { additionner, COTES_BRIO, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
 import { expliquer, proposer, type OptionsSolveur } from '../../src/domaine/solveur'
 import { aSortir, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
@@ -11,7 +12,7 @@ import { useMagasin } from '../../src/etat/magasin'
 import { CAISSE_20, CAISSE_45, caisses50 } from './caisses'
 
 // Des rails de 216 et 144 mm : deux droites de 108 y font une longue, deux de 72 une courte.
-const cat = indexer(catalogue(COTES_BRIO))
+const cat = indexer(catalogueAncien(COTES_BRIO))
 const BASE = CAISSE_20
 const GRANDE = CAISSE_45
 const MAISON: Inventaire = { ...GRANDE, tunnel: 3, 'passage-a-niveau': 2, 'droite-72': 4, 'droite-108': 2 }

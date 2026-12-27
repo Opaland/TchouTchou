@@ -37,6 +37,32 @@ test.describe('au doigt', () => {
     })
   }
 
+  for (const taille of [{ width: 320, height: 568 }, { width: 320, height: 520 }, { width: 390, height: 460 }]) {
+    test(`petit téléphone debout, ${taille.width} × ${taille.height} : en montant dans la locomotive, levier et klaxon sont à l’écran, et le choix de la vue aussi`, async ({ page }) => {
+      await ouvrir(page, taille)
+      await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+      await expect(page.getByRole('button', { name: 'Klaxon du train' })).toBeInViewport({ ratio: 1 })
+      expect(await horsDePortee(page)).toEqual([])
+      await expect(page.getByRole('button', { name: 'En relief' })).toBeInViewport({ ratio: 0.9 })
+      await page.getByRole('button', { name: 'Arrêt' }).tap()
+      await expect(page.getByRole('button', { name: 'Arrêt' })).toHaveAttribute('aria-pressed', 'true')
+    })
+  }
+
+  test('écran étroit et très bas : le levier et le klaxon passent avant le choix de la vue', async ({ page }) => {
+    await ouvrir(page, { width: 320, height: 460 })
+    await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+    await expect(page.getByRole('button', { name: 'Klaxon du train' })).toBeInViewport({ ratio: 1 })
+    expect(await horsDePortee(page)).toEqual([])
+  })
+
+  test('téléphone de taille courante : tout tient déjà, la page ne bouge pas', async ({ page }) => {
+    await ouvrir(page, { width: 390, height: 844 })
+    await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+    await expect(page.getByRole('button', { name: 'Klaxon du train' })).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+
   test('coucher le téléphone met la 3D en grand, le redresser la remet à sa place', async ({ page }) => {
     await ouvrir(page, DEBOUT)
     await expect(scene(page)).toHaveAttribute('data-plein', 'false')

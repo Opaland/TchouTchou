@@ -55,7 +55,7 @@ const DE_LA_PALETTE = new Set(PALETTE.map((g) => g.element.piece))
 /**
  * Une suite de droites que la palette ne connaît pas toutes (très petite droite,
  * passage à niveau…), refaite à longueur égale en droites longues et courtes.
- * Vide si la longueur ne tombe pas juste.
+ * Si la longueur ne tombe pas juste, au plus près.
  */
 function enDroitesDeLaPalette(suite: Element[], cat: Catalogue): Element[] {
   const l = cat.get('droite-longue')?.longueur ?? 0
@@ -70,7 +70,14 @@ function enDroitesDeLaPalette(suite: Element[], cat: Catalogue): Element[] {
     if (ecart <= JEU_LONGUEUR * (nl + nc) && (!choix || ecart < choix.ecart)) choix = { nl, nc, ecart }
   }
   if (choix) return [...Array<Element>(choix.nl).fill({ piece: 'droite-longue' }), ...Array<Element>(choix.nc).fill({ piece: 'droite-courte' })].map((e) => ({ ...e }))
-  return []
+  // La longueur ne tombe pas juste : le plus proche, pour ne pas laisser un trou béant ; à égalité, le moins de pièces.
+  let proche = { nl: 0, nc: 0, ecart: total }
+  for (let nl = Math.ceil(total / l); nl >= 0; nl--) {
+    const nc = Math.max(0, Math.round((total - nl * l) / c))
+    const ecart = Math.abs(nl * l + nc * c - total)
+    if (ecart < proche.ecart || (ecart === proche.ecart && nl + nc < proche.nl + proche.nc)) proche = { nl, nc, ecart }
+  }
+  return [...Array<Element>(proche.nl).fill({ piece: 'droite-longue' }), ...Array<Element>(proche.nc).fill({ piece: 'droite-courte' })].map((e) => ({ ...e }))
 }
 
 /**
