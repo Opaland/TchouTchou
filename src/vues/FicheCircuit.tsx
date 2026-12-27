@@ -39,7 +39,7 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, montage: enRoute, ajouter } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, montage: enRoute, ajouter } = useMagasin()
   // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
   useRetour(true, () => ouvrir(null))
   /** Les pièces manquantes mises dans la caisse depuis cette fiche. */
@@ -208,6 +208,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         <BoutonMonte circuit={circuit} monte={monte} />
       </div>
       <Fete circuit={circuit} />
+      {/* Sous le plan et l'action : au-dessus, il pousserait les commandes du train hors de l'écran. */}
+      {recu === circuit.id && (
+        <p className="note" role="status">
+          {typo('Ce circuit reçu par un lien est rangé dans « Mes circuits ».')}
+        </p>
+      )}
 
       {manque && (
         <div className="avis alerte" role="status">

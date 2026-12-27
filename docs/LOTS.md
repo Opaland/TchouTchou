@@ -85,7 +85,7 @@ n'étaient pas ceux des rails Lillabo.
 | 37 | Le mode « jamais faits » | 29 | ⬜ |
 | 38 | Donner un nom à son circuit | — | ⬜ |
 | 39 | Une photo souvenir du circuit monté, gardée sur l'appareil | — | ⬜ |
-| 40 | Un circuit reçu par lien est gardé d'office | 27 | ⬜ |
+| 40 | Un circuit reçu par lien est gardé d'office | 27 | ✅ |
 
 ## 5. L'atelier : je construis moi-même (lots 41 à 50)
 

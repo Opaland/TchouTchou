@@ -37,6 +37,8 @@ interface Etat extends Donnees {
   memoireAvant: MemoireAvant | null
   /** Le circuit gardé qu'on vient de rouvrir parce que le circuit inventé avait sa forme : sa fiche le dit. */
   dejaGarde: string | null
+  /** Le circuit reçu par lien qu'on vient de ranger d'office dans « Mes circuits » : sa fiche le dit. */
+  recu: string | null
   /** La caisse telle qu'elle était avant le dernier ajout de coffret ou le dernier vidage. */
   avant: Inventaire | null
   /** Les trains tels qu'ils étaient à ce moment-là ; null pour une annulation gardée avant « Mes trains ». */
@@ -160,6 +162,7 @@ export const useMagasin = create<Etat>()(
       oublies: [],
       memoireAvant: null,
       dejaGarde: null,
+      recu: null,
       marquerMonte: (c) =>
         set((s) => {
           // Un circuit qu'on vient de ne plus garder revient d'abord avec son compte.
@@ -188,11 +191,11 @@ export const useMagasin = create<Etat>()(
       annuler: () => set((s) => (s.avant ? { inventaire: s.avant, materiel: s.materielAvant ?? s.materiel, avant: null, materielAvant: null, propositions: null } : {})),
       aller: (onglet) => {
         oublierFragment()
-        set({ onglet, ouvert: null, marquage: null, oublies: [], dejaGarde: null })
+        set({ onglet, ouvert: null, marquage: null, oublies: [], dejaGarde: null, recu: null })
       },
       ouvrir: (ouvert, vue = 'plan') => {
         if (!ouvert) oublierFragment()
-        set({ ouvert, vueOuverture: vue, marquage: null, dejaGarde: null })
+        set({ ouvert, vueOuverture: vue, marquage: null, dejaGarde: null, recu: null })
       },
       regler: (id, quantite) =>
         set((s) => {
@@ -241,7 +244,7 @@ export const useMagasin = create<Etat>()(
       basculerFavori: (c) =>
         set((s) => {
           const retrait = oublier(s.favoris, s.oublies, c)
-          if (retrait.favoris !== s.favoris) return { ...retrait, marquage: null }
+          if (retrait.favoris !== s.favoris) return { ...retrait, marquage: null, recu: null }
           const repris = reprendre(s.favoris, s.oublies, c)
           if (repris) return { ...repris, marquage: null }
           const favoris = garder(s.favoris, c, Date.now())
@@ -371,11 +374,35 @@ export const useMagasin = create<Etat>()(
 
 export { COTES_DEFAUT }
 
-// Un second lien ouvert dans l'application déjà chargée montre aussi son circuit.
+/**
+ * Un circuit arrive par un lien : il passe devant l'atelier (le brouillon reste gardé) et se range
+ * d'office dans « Mes circuits », où mène « Retour aux circuits ». Sans cela, refermer sa fiche le perdait.
+ * Boîte pleine : il s'ouvre quand même, et « Garder » dira pourquoi il n'entre pas.
+ * `ranger` faux : la page est rechargée, on ne range pas une seconde fois ce qui vient peut-être d'être retiré.
+ */
+export function recevoir(circuit: Circuit, ranger = true) {
+  useMagasin.setState((s) => {
+    const favoris = ranger ? garder(s.favoris, circuit, Date.now()) : s.favoris
+    return {
+      ouvert: circuit,
+      vueOuverture: 'plan',
+      atelier: false,
+      favoris,
+      onglet: trouver(favoris, circuit) ? 'favoris' : s.onglet,
+      marquage: null,
+      dejaGarde: null,
+      recu: favoris === s.favoris ? null : circuit.id,
+    }
+  })
+}
+
 if (typeof window !== 'undefined') {
+  const arrive = useMagasin.getState().ouvert
+  const visite = window.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
+  if (arrive) recevoir(arrive, visite?.type !== 'reload')
+  // Un second lien ouvert dans l'application déjà chargée montre aussi son circuit.
   window.addEventListener('hashchange', () => {
     const circuit = depuisFragment(window.location.hash)
-    // Il passe devant l'atelier ; le brouillon, lui, reste gardé.
-    if (circuit) useMagasin.setState({ ouvert: circuit, vueOuverture: 'plan', atelier: false })
+    if (circuit) recevoir(circuit)
   })
 }

@@ -25,6 +25,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Un circuit reçu par un lien se range tout seul dans « Mes circuits ».** Une
+  fois sa fiche refermée, il était perdu si l'on n'avait pas pensé à le garder.
+  « Ne plus garder ce circuit » le retire.
 - **« Avec 2 droites longues de plus… »** Quand la caisse a presque tout
   donné et que des circuits déjà vus reviennent, l'écran dit quelles pièces,
   deux au plus, ouvriraient le plus de circuits nouveaux, et en montre un.
