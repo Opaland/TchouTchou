@@ -61,7 +61,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Le tunnel porte le pont.** Les coffrets Lillabo n'ont pas de pilier en
   bois : c'est leur tunnel qui tient le haut du pont, à cheval sur la voie
   du dessous. L'application le sait, le dessine sur le plan et en relief, écrit
-  « 1 tunnel » au lieu de « 1 pilier », et le guide de montage dit où le poser.
+  « 1 tunnel » au lieu de « 1 pilier ». Sans pilier dans la caisse, la liste, le
+  plan, la vue en relief et le guide disent tous le tunnel. Le guide le demande
+  avec la rampe qui va s'y poser, plus une pièce trop tard, et le plan le
+  montre pâle jusque-là ; l'image du tunnel ou du pilier est à côté de celle de
+  la rampe, pour qui ne lit pas encore. Quand le tunnel manque, l'atelier dit
+  de l'ajouter dans « Mes rails » et n'en montre que la place, en pointillés.
   L'atelier compte aussi le tunnel quand on y construit un pont. Le même
   tunnel ne sert jamais deux fois : celui qui porte le pont n'est pas aussi
   posé sur une droite, et « Je veux 2 tunnels » compte les deux.
@@ -749,8 +754,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   pas encore comptés. Le détail et les sources sont dans `docs/COFFRETS.md`.
 - Les pièces de la maison vont avec les rails Ikea : un passage à niveau ou
   deux très petites droites (14,4 cm) prennent la place d'une droite courte
-  (14,6 cm). Deux droites de 10,8 cm ne remplacent plus une droite longue,
-  sauf si vos rails, mesurés, font bien 21,6 cm.
+  (14,6 cm). Les droites de 10,8 cm et les mini-droites à deux creux ou à
+  deux boutons ne remplacent plus une droite longue, sauf si vos rails,
+  mesurés, font bien 21,6 cm ; « Je veux… » ne les propose plus dans ce cas.
 - Un pont peut reposer sur un tunnel, là où une voie passe dessous bien au
   milieu et en travers ; un tunnel en trop tient lieu de pilier. Un appui qui
   tomberait de biais sur une voie reste refusé.

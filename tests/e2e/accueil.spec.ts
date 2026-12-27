@@ -284,6 +284,8 @@ test('un pont sans croisement, sans pilier dans la caisse : plan, légende et gu
   }
   await expect(page.locator('.consigne')).toContainText('D’abord, sous le haut, le tunnel.')
   await expect(appui).toHaveAttribute('opacity', '1')
+  // Et en image, à côté de la rampe, pour qui ne lit pas encore.
+  await expect(page.locator('.etape .picto')).toHaveCount(2)
 })
 
 test('le petit train ne gêne ni le guide de montage ni la page imprimée', async ({ page }) => {

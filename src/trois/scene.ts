@@ -1,3 +1,4 @@
+import { tunnelSousPont } from './appuis'
 import { PLANS_RA, type EtatRA } from '../domaine/ra'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -232,7 +233,6 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   // Rails, rainures, garde-corps et piliers sont réunis en un objet par matière : un circuit de trente rails coûtait cent cinquante objets.
   const voie = new THREE.Group()
   const bleuPilier = new THREE.MeshStandardMaterial({ color: '#2a5fb0', roughness: 0.7 })
-  const grisTunnel = new THREE.MeshStandardMaterial({ color: '#9aa3a8', roughness: 0.7 })
   circuit.elements.forEach((el, i) => {
     // Une droite n'a besoin que de ses deux bouts ; courbes et rampes sont découpées finement.
     const pas = cat.get(el.piece)?.genre === 'droite' ? 1 : Math.max(2, Math.ceil(longueurElement(el, cat) / 14))
@@ -280,19 +280,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   appuis.forEach((p) => {
     reperes.push({ niveau: 'pilier', point: versTrois({ ...p, z: p.z / 2 }) })
     if (p.par === 'tunnel') {
-      // Le tunnel du coffret : deux joues de part et d'autre de la voie du dessous, un toit qui porte le pont.
-      const tourne = (p.axe * Math.PI) / 180
-      const ecart = largeur / 2 + 14
-      for (const cote of [-1, 1]) {
-        const joue = boite(8, p.z, 110, grisTunnel)
-        joue.position.copy(versTrois({ ...p, x: p.x - Math.sin(tourne) * ecart * cote, y: p.y + Math.cos(tourne) * ecart * cote, z: p.z / 2 }))
-        joue.rotation.y = tourne
-        voie.add(joue)
-      }
-      const toit = boite(2 * ecart + 8, 6, 110, grisTunnel)
-      toit.position.copy(versTrois({ ...p, z: p.z - 3 }))
-      toit.rotation.y = tourne
-      voie.add(toit)
+      voie.add(tunnelSousPont(p, largeur))
       return
     }
     const pilier = boite(largeur + 8, p.z, 30, bleuPilier)

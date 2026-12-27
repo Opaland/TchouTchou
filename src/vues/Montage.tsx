@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { emprise, type Circuit } from '../domaine/circuit'
-import { consigne } from '../domaine/montage'
+import { appuiAPoser, consigne } from '../domaine/montage'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
@@ -21,6 +21,7 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const caisse = useCaisseDesAppuis(cat)
   const [etape, setEtape] = useState(0)
+  const appui = appuiAPoser(circuit, cat, etape, caisse)
   const [absentes, setAbsentes] = useState<number[]>([])
   const grand = useMemo(() => {
     const e = emprise(circuit, cat, cotes.largeur)
@@ -136,7 +137,11 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
         </div>
       ) : (
         <div className="etape" role="status">
-          <Picto id={piece?.piece ?? ''} sens={piece?.sens} />
+          <div className="a-prendre">
+            <Picto id={piece?.piece ?? ''} sens={piece?.sens} />
+            {/* L'appui du pont se prend avec la rampe : son image le dit à qui ne lit pas. */}
+            {appui && <Picto id={appui.par} />}
+          </div>
           <div>
             <p className="rang">
               Pièce {etape + 1} sur {total}

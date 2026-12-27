@@ -387,6 +387,12 @@ test('un pont au-dessus d’une voie sans tunnel dans la caisse : l’atelier le
   // Seul un tunnel porterait le pont à cet endroit, et la caisse n'en a pas.
   await expect(etat(page)).toHaveAttribute('data-etat', 'tunnel')
   await expect(etat(page)).toContainText('Il faut un tunnel ici, sous le pont.')
+  await expect(etat(page)).toContainText('Ajoutez-en un dans « Mes rails »')
+  // Il manque : le plan n'en montre que la place, en pointillés.
+  await expect(page.locator('[data-appui="tunnel-absent"]')).toHaveCount(1)
+  await expect(page.locator('[data-appui="tunnel"]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Finir tout seul' }).click()
+  await expect(etat(page)).toContainText('Il manque un tunnel dans la caisse.')
   await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
   await expect(page.locator('[data-chevauchement]')).toHaveCount(1)
 })

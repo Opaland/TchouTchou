@@ -605,6 +605,7 @@ test('en relief, un grand circuit remplit l’image au lieu de flotter au milieu
   // Et il est entier : aucun bord ne le coupe, le conseil du haut et le bouton du bas ne le couvrent pas.
   expect(vue.gauche).toBeGreaterThan(0.02)
   expect(vue.droite).toBeLessThan(0.98)
-  expect(vue.haut).toBeGreaterThan(0.08)
+  // En haut et en bas, le cadrage laisse 5 % de l'image quand c'est la profondeur du circuit qui commande.
+  expect(vue.haut).toBeGreaterThan(0.04)
   expect(vue.bas).toBeLessThan(0.9)
 })

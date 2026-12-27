@@ -28,8 +28,9 @@ interface Props {
   /**
    * Atelier : marque le départ, garde un cadre assez large pour qu'une première
    * pièce ne remplisse pas tout l'écran, et entoure l'endroit `ici` où ça se chevauche.
+   * `sansTunnel` : le tunnel qu'il y faudrait manque à la caisse, on n'en montre que la place.
    */
-  atelier?: { ici?: { x: number; y: number } }
+  atelier?: { ici?: { x: number; y: number }; sansTunnel?: boolean }
   /** Un petit train fait le tour du circuit ; `roule` faux, il attend sur la voie. */
   train?: { roule: boolean }
   /** Les tunnels à poser par-dessus une droite, sans ceux qui portent le pont : `true` pour un seul, ou leur nombre. */
@@ -180,6 +181,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
     const portent = appuis.filter((p) => p.par === 'tunnel')
     return { pieces, e, poses, piliers: appuis.filter((p) => p.par === 'pilier'), portent, abris: tunnel ? ouPoserLesTunnels(circuit, cat, Number(tunnel)) : [] }
   }, [circuit, cat, largeurVoie, tunnel, caisse])
+  const absent = (p: { x: number; y: number }) => atelier?.sansTunnel === true && atelier.ici?.x === p.x && atelier.ici.y === p.y
   /** Dans le guide, un appui reste pâle tant qu'on n'en est pas à la pièce qui va s'y poser. */
   const present = (p: { rang: number }) => (etape !== undefined && p.rang > etape + 1 ? 0.25 : 1)
 
@@ -221,7 +223,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       ))}
       {portent.map((p, i) => (
         // Le tunnel du coffret porte le pont : deux joues violettes, comme tout tunnel, de part et d'autre de la voie du dessous.
-        <g key={`a${i}`} data-appui="tunnel" transform={`translate(${p.x} ${-p.y}) rotate(${-p.axe})`} opacity={present(p)} fill={HABITS.tunnel.fond} stroke={HABITS.tunnel.lisere} strokeWidth={5}>
+        <g key={`a${i}`} data-appui={absent(p) ? 'tunnel-absent' : 'tunnel'} transform={`translate(${p.x} ${-p.y}) rotate(${-p.axe})`} opacity={present(p)} fill={absent(p) ? 'none' : HABITS.tunnel.fond} stroke={HABITS.tunnel.lisere} strokeWidth={5} strokeDasharray={absent(p) ? '14 10' : undefined}>
           <rect x={-55} y={-largeur / 2 - 28} width={110} height={22} rx={5} />
           <rect x={-55} y={largeur / 2 + 6} width={110} height={22} rx={5} />
         </g>

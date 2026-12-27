@@ -285,6 +285,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 
 .etape { display: flex; gap: 0.9rem; align-items: center; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1.2rem; padding: 0.7rem 0.9rem; }
 .etape .picto { width: 5.2rem; height: 3.9rem; flex: none; }
+.etape .a-prendre { display: grid; gap: 0.4rem; flex: none; }
 .etape .rang { color: var(--sourd); font-weight: 600; }
 .etape .consigne { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
 .partage { border-top: 2px solid #d5e4da; padding-top: 0.8rem; }

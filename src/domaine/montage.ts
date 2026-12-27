@@ -1,6 +1,11 @@
 import { tracer, type Catalogue, type Circuit } from './circuit'
 import type { Inventaire } from './pieces'
-import { appuisPoses } from './validation'
+import { appuisPoses, type Appui } from './validation'
+
+/** L'appui à mettre en place avant de poser cette pièce : son bout, en l'air, s'y posera. */
+export function appuiAPoser(c: Circuit, cat: Catalogue, etape: number, inv: Inventaire = {}): Appui | undefined {
+  return appuisPoses(c, cat, inv).find((s) => s.rang === etape + 1)
+}
 
 /**
  * Phrase courte qui dit à un enfant quelle pièce poser et comment. L'appui du pont se dit avec la pièce
@@ -12,7 +17,7 @@ export function consigne(c: Circuit, cat: Catalogue, etape: number, inv: Inventa
   const p = cat.get(e.piece)
   const depart = tracer(c, cat).poses[etape]
   const z = depart?.z ?? 0
-  const appui = appuisPoses(c, cat, inv).find((s) => s.rang === etape + 1)
+  const appui = appuiAPoser(c, cat, etape, inv)
   const dessous = !appui ? '' : appui.par === 'pilier' ? 'un pilier' : appui.genre === 'tunnel' ? 'le tunnel, à cheval sur la voie' : 'le tunnel'
   const nom = p?.nom ?? e.piece
   if (p?.genre === 'courbe') return `${nom} : le train tourne à ${e.sens === -1 ? 'droite' : 'gauche'}.`

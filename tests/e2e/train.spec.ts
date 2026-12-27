@@ -485,8 +485,9 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     const nez = await partDuCapot(page, 'lavande')
     expect(nez).toBeGreaterThan(plancher)
     expect(nez).toBeLessThanOrEqual(debout ? 0.22 : 0.34)
-    // Rien de la caisse ne bouche le haut de l'image, à l'ombre d'un nuage près.
-    const haut = await compter(page, await capture(page), 'lavande', [0, 0, 1, 0.5])
+    // Rien de la caisse ne bouche le haut de l'image, à l'ombre d'un nuage près. Au milieu, devant l'œil :
+    // au bord, la montagne du pays a la même teinte.
+    const haut = await compter(page, await capture(page), 'lavande', [0.2, 0, 0.8, 0.5])
     expect(haut.oui / haut.total).toBeLessThan(0.01)
     expect(erreurs).toEqual([])
   })
