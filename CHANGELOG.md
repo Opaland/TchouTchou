@@ -651,6 +651,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Les parcours sur téléphone peignent un point par pixel au lieu de quatre :
+  la vérification d'un changement est nettement plus rapide.
 - Les bois peints de la voie se dessinent d'un seul trait : huit objets de
   moins par image sur un circuit à pont.
 - Les parcours attendent jusqu'à 15 secondes l'état voulu, au lieu de 5, et

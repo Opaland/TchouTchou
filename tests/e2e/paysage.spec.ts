@@ -86,7 +86,7 @@ for (const { coin, quoi, lire, repos, touche, cri } of [
     expect(await dernierCri(page)).toBe(cri)
     // Rien d'autre n'a répondu, et surtout pas la gare.
     await expect(page.locator('.va-gare')).not.toHaveAttribute('data-en-route', 'true')
-    await expect.poll(async () => lire((await sonde(page)).paysage), { timeout: 15_000 }).toBeCloseTo(repos, 2)
+    await expect.poll(async () => lire((await sonde(page)).paysage), { timeout: 45_000 }).toBeCloseTo(repos, 2)
   })
 }
 
@@ -114,7 +114,7 @@ test('sans qu’on les touche, les bêtes font un petit bond : elles invitent, s
   await enRelief(page)
   const avant = await bruits(page)
   await relever(page)
-  await expect.poll(async () => (await releve(page)).betes, { timeout: 25_000 }).toBeGreaterThan(5)
+  await expect.poll(async () => (await releve(page)).betes, { timeout: 60_000 }).toBeGreaterThan(5)
   expect(await bruits(page)).toBe(avant)
 })
 

@@ -13,7 +13,9 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   use: { baseURL: `http://localhost:${port}`, serviceWorkers: 'block', trace: 'off' },
   projects: [
-    { name: 'telephone', use: { ...devices['Pixel 7'] } },
+    // Un point par pixel : sans carte graphique, la 3D en double définition prend quatre fois plus de temps à peindre,
+    // et les parcours mesurent en pixels CSS, qui ne changent pas.
+    { name: 'telephone', use: { ...devices['Pixel 7'], deviceScaleFactor: 1 } },
     { name: 'ordinateur', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
