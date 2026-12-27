@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { aPiecesRefaites, versGestes } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
+import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
 import { couperNom, depuisFragment, lettre, nomPropre } from '../domaine/partage'
@@ -60,6 +61,8 @@ interface Etat extends Donnees {
   remplacerInventaire: (contenu: Inventaire) => void
   viderInventaire: () => void
   definirCotes: (c: Cotes) => void
+  /** « Je veux… » ; un objet vide autorise tout de nouveau. */
+  definirVoulu: (v: Voulu) => void
   /** `rattrapable` faux : la pièce disparaît sans proposer de la remettre (saisie en cours d'une pièce neuve). */
   definirPiece: (p: Piece | null, rattrapable?: boolean) => void
   basculerFavori: (c: Circuit) => void
@@ -197,6 +200,8 @@ export const useMagasin = create<Etat>()(
       viderInventaire: () => set((s) => ({ inventaire: {}, materiel: MATERIEL_VIDE, propositions: null, avant: s.inventaire, materielAvant: s.materiel })),
       definirCotes: (cotes) =>
         set((s) => ((Object.keys(cotes) as Array<keyof Cotes>).every((cle) => cotes[cle] === s.cotes[cle]) ? {} : { cotes, propositions: null, dejaVus: [], recentes: [], memoireAvant: null })),
+      // Le lot à l'écran, et celui mis de côté, valaient pour la demande d'avant.
+      definirVoulu: (voulu) => set({ voulu, propositions: null, memoireAvant: null, marquage: null }),
       pieceAvant: null,
       // Effacer la pièce se rattrape : on garde celle d'avant jusqu'à ce qu'une autre soit dessinée.
       definirPiece: (piece, rattrapable = true) =>
@@ -306,6 +311,7 @@ export const useMagasin = create<Etat>()(
         brouillon: s.brouillon,
         brouillonAvant: s.brouillonAvant,
         atelier: s.atelier,
+        voulu: s.voulu,
         graine: s.graine,
         dejaVus: s.dejaVus,
         recentes: s.recentes,

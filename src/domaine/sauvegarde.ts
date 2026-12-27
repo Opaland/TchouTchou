@@ -1,6 +1,7 @@
 import { MAX_PIECES_ATELIER, PALETTE } from './atelier'
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
+import { assainirVoulu, type Voulu } from './demande'
 import { assainirMateriel, MATERIEL_VIDE, type Materiel } from './materiel'
 import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
@@ -46,6 +47,8 @@ export interface Donnees {
   brouillonAvant: Brouillon | null
   /** Vrai si l'atelier était ouvert : on y revient après un rechargement. */
   atelier: boolean
+  /** « Je veux… » : les pièces que chaque idée doit contenir. Absent des anciennes sauvegardes. */
+  voulu: Voulu
   /** Numéro du lot d'idées en cours : gardé, pour qu'une nouvelle visite ne rejoue pas la précédente. */
   graine: number
   /** Signatures des circuits déjà montrés, du plus ancien au plus récent. */
@@ -76,6 +79,7 @@ export const DONNEES_DEFAUT: Donnees = {
   brouillon: null,
   brouillonAvant: null,
   atelier: false,
+  voulu: {},
   graine: 1,
   dejaVus: [],
   recentes: [],
@@ -212,6 +216,7 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     brouillon: brouillon(o.brouillon),
     brouillonAvant: brouillon(o.brouillonAvant),
     atelier: o.atelier === true,
+    voulu: assainirVoulu(o.voulu),
     graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
     dejaVus: signatures(o.dejaVus),
     recentes: familles(o.recentes),

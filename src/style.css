@@ -462,6 +462,14 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .vehicule { column-gap: 0.45rem; }
   .vehicule .picto { width: 3rem; height: 2.25rem; }
 }
+/* « Je veux… » : la demande en une phrase, puis les mêmes compteurs que « Mes rails ». */
+.je-veux, .je-veux .panneau { display: grid; gap: 0.6rem; }
+.je-veux .actions { margin-top: 0; }
+.demande-posee { font-weight: 700; color: var(--vert); }
+.compteur output { min-width: 2.2rem; text-align: center; font-weight: 800; font-size: 1.25rem; }
+.piece .toutes { min-height: 2.75rem; margin-left: auto; padding-block: 0.2rem; }
+.contient { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-weight: 700; }
+.resume .contient { color: var(--vert); }
 /* Page agrandie à 200 % sur un téléphone : chaque point d'écran est deux fois plus gros, les boutons reprennent leur taille d'avant pour que rien ne défile de côté. */
 @media (max-width: 13rem) {
   .compteur button { width: 2.45rem; height: 2.45rem; }

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { avancerPartiel, emprise, ORIGINE, tracer, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
-import { ouPoserLeTunnel } from '../domaine/decor'
+import { ouPoserLesTunnels } from '../domaine/decor'
 import type { Habit } from '../domaine/pieces'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import { ENCRE, HABITS } from './couleurs'
@@ -26,8 +26,8 @@ interface Props {
    * pièce ne remplisse pas tout l'écran, et entoure l'endroit `ici` où ça se chevauche.
    */
   atelier?: { ici?: { x: number; y: number } }
-  /** La caisse a un tunnel : on montre sur quelle droite il se pose. */
-  tunnel?: boolean
+  /** Les tunnels à montrer, chacun sur sa droite : `true` pour un seul, ou leur nombre. */
+  tunnel?: boolean | number
 }
 
 /**
@@ -148,10 +148,10 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
     const pieces = circuit.elements
       .map((el, i) => ({ el, rang: i, depart: poses[i]!, niveau: niv[i]!, ordre: niv[i] === 'sol' ? 0 : niv[i] === 'pente' ? 1 : 2 }))
       .sort((a, b) => a.ordre - b.ordre)
-    return { pieces, e, poses, piliers: poses.filter((p) => p.z > 1), abri: tunnel ? ouPoserLeTunnel(circuit, cat) : null }
+    return { pieces, e, poses, piliers: poses.filter((p) => p.z > 1), abris: tunnel ? ouPoserLesTunnels(circuit, cat, Number(tunnel)) : [] }
   }, [circuit, cat, largeurVoie, tunnel])
 
-  const { e, pieces, piliers, poses, abri } = dessin
+  const { e, pieces, piliers, poses, abris } = dessin
   const longueurTunnel = cat.get('tunnel')?.longueur ?? 100
   // Sur une vignette, la voie ne descend jamais sous un centième du dessin.
   const largeur = vignette ? Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70) : largeurVoie
@@ -159,7 +159,7 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
   // Sur une carte, ce qui dépasse du rail (clochette, arcs, plaque) ne devient jamais un point : il grossit avec le circuit.
   const k = vignette ? Math.max(1, largeur / largeurVoie, Math.max(e.largeur, e.profondeur) / PART_HABIT) : 1
   const rayonBranche = cat.get('courbe-grande')?.rayon ?? 182
-  const marge = abri || pieces.some(({ el }) => cat.get(el.piece)?.habit) ? Math.max(84, 30 + 36 * k) : 36
+  const marge = abris.length > 0 || pieces.some(({ el }) => cat.get(el.piece)?.habit) ? Math.max(84, 30 + 36 * k) : 36
   const courante = etape !== undefined ? circuit.elements[etape] : undefined
   const depart = etape !== undefined ? poses[etape] : undefined
   const milieu = courante && depart ? avancerPartiel(depart, courante, cat, 0.5) : undefined
@@ -235,12 +235,12 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
           </g>
         )
       })}
-      {abri && (
-        // Le tunnel de la caisse, posé par-dessus une droite : le même dessin que dans la liste des pièces.
-        <g data-habit="tunnel" transform={`translate(${abri.x.toFixed(1)} ${(-abri.y).toFixed(1)}) rotate(${(-abri.cap).toFixed(1)})`}>
+      {abris.map((abri, i) => (
+        // Les tunnels de la caisse, posés par-dessus une droite : le même dessin que dans la liste des pièces.
+        <g key={`t${i}`} data-habit="tunnel" transform={`translate(${abri.x.toFixed(1)} ${(-abri.y).toFixed(1)}) rotate(${(-abri.cap).toFixed(1)})`}>
           <Tunnel longueur={longueurTunnel} largeur={largeur} />
         </g>
-      )}
+      ))}
       {atelier && (
         // Le départ : un rond blanc et son drapeau, là où la boucle doit revenir.
         <g data-depart transform={`scale(${grossi.toFixed(2)})`}>
