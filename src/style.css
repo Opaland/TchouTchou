@@ -464,7 +464,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .vehicule .picto { width: 3rem; height: 2.25rem; }
 }
 /* « Je veux… » : la demande en une phrase, puis les mêmes compteurs que « Mes rails ». */
-.je-veux, .je-veux .panneau { display: grid; gap: 0.6rem; }
+.je-veux, .je-veux .panneau { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .je-veux .actions { margin-top: 0; }
 .demande-posee { font-weight: 700; color: var(--vert); }
 .compteur output { min-width: 2.2rem; text-align: center; font-weight: 800; font-size: 1.25rem; }
@@ -897,8 +897,14 @@ main:has(.atelier) { padding-bottom: 0; }
 .vignette-collection.faite .pied { background: #fff1c2; }
 .curieux { margin-top: 1.6rem; }
 .curieux summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 700; color: var(--vert); cursor: pointer; }
-/* 360 pixels, la largeur la plus courante sur Android : la ligne garde de la marge même avec la police de secours, plus large. */
-@media (max-width: 24rem) {
-  .je-veux > .actions { gap: 0.35rem; }
-  .je-veux > .actions .bouton { gap: 0.25rem; }
+/*
+ * La rangée tient quelle que soit la police : celle de secours est bien plus large sur certaines machines.
+ * Quand la place manque, les dessins rétrécissent ; les mots, jamais.
+ */
+@media (max-width: 26rem) {
+  .je-veux > .actions:has(> [aria-expanded='false']) { flex-wrap: nowrap; }
+  .je-veux > .actions .bouton { flex: 0 1 auto; min-width: 0; gap: 0; white-space: nowrap; }
+  .je-veux > .actions .bouton:first-child { flex-shrink: 0; }
+  .je-veux > .actions .bouton .icone { flex: 0 1 1.75em; width: auto; min-width: 0; padding-right: 0.25em; }
 }
+@media (max-width: 24rem) { .je-veux > .actions { gap: 0.35rem; } }
