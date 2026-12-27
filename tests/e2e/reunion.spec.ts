@@ -136,6 +136,8 @@ test('une idée de même forme qu’un circuit inventé et nommé dit son nom : 
   await coeur.click()
   expect(await gardes(page)).toEqual([])
   await expect(coeur).toHaveAccessibleName('Garder le circuit Circuit de Léo')
+  // Un second appui trop proche serait pris pour un double appui.
+  await page.waitForTimeout(500)
   await coeur.click()
   expect(await gardes(page)).toEqual(['atelier-abc Circuit de Léo'])
   await expect(carte.locator('.deja-garde')).toBeVisible()

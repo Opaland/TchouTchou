@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { aPiecesRefaites, versGestes } from '../domaine/atelier'
-import type { Circuit, Element } from '../domaine/circuit'
+import { tracer, type Circuit, type Element } from '../domaine/circuit'
+import { TOLERANCE_DEFAUT } from '../domaine/validation'
 import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
@@ -377,19 +378,27 @@ export { COTES_DEFAUT }
 /**
  * Un circuit arrive par un lien : il passe devant l'atelier (le brouillon reste gardé) et se range
  * d'office dans « Mes circuits », où mène « Retour aux circuits ». Sans cela, refermer sa fiche le perdait.
- * Boîte pleine : il s'ouvre quand même, et « Garder » dira pourquoi il n'entre pas.
- * `ranger` faux : la page est rechargée, on ne range pas une seconde fois ce qui vient peut-être d'être retiré.
+ * Boîte pleine : il s'ouvre quand même, et la fiche dit pourquoi il n'entre pas.
+ * `ranger` faux : on revient sur une page déjà vue, on ne range pas une seconde fois ce qui vient peut-être d'être retiré.
  */
 export function recevoir(circuit: Circuit, ranger = true) {
   useMagasin.setState((s) => {
-    const favoris = ranger ? garder(s.favoris, circuit, Date.now()) : s.favoris
+    // Un circuit qui ne se ferme pas n'est pas à monter : il se montre, et n'entre que si on le garde soi-même.
+    const { ecart } = tracer(circuit, indexer(catalogue(s.cotes)))
+    const bon = ecart.distance <= TOLERANCE_DEFAUT.distance && ecart.angle <= TOLERANCE_DEFAUT.angle
+    const entre = ranger && bon
+    // Retiré tout à l'heure : il revient avec ses dates et son compte.
+    const repris = entre ? reprendre(s.favoris, s.oublies, circuit) : null
+    const favoris = repris?.favoris ?? (entre ? garder(s.favoris, circuit, Date.now()) : s.favoris)
+    const plein = entre && favoris === s.favoris && !trouver(favoris, circuit)
     return {
+      ...(repris ? { oublies: repris.oublies } : {}),
       ouvert: circuit,
       vueOuverture: 'plan',
       atelier: false,
       favoris,
       onglet: trouver(favoris, circuit) ? 'favoris' : s.onglet,
-      marquage: null,
+      marquage: plein ? { id: circuit.id, sens: 'plein', avant: s.favoris, avantOublies: s.oublies, annule: false } : null,
       dejaGarde: null,
       recu: favoris === s.favoris ? null : circuit.id,
     }
@@ -399,7 +408,7 @@ export function recevoir(circuit: Circuit, ranger = true) {
 if (typeof window !== 'undefined') {
   const arrive = useMagasin.getState().ouvert
   const visite = window.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
-  if (arrive) recevoir(arrive, visite?.type !== 'reload')
+  if (arrive) recevoir(arrive, visite === undefined || visite.type === 'navigate')
   // Un second lien ouvert dans l'application déjà chargée montre aussi son circuit.
   window.addEventListener('hashchange', () => {
     const circuit = depuisFragment(window.location.hash)

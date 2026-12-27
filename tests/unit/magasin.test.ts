@@ -390,7 +390,20 @@ describe('un circuit reçu par lien', () => {
     expect(m().ouvert).toEqual(recu)
     expect(m().favoris).toBe(pleins)
     expect(m().recu).toBeNull()
+    expect(m().marquage?.sens).toBe('plein')
     expect(m().onglet).toBe('idees')
+  })
+  it('un circuit qui ne se ferme pas se montre, mais ne se range pas d’office', () => {
+    recevoir({ id: 'casse', nom: 'Casse', elements: [G, G, G] })
+    expect(m().ouvert?.nom).toBe('Casse')
+    expect(m().favoris).toEqual([])
+  })
+  it('retiré puis reçu de nouveau, il revient avec son compte, sans second exemplaire', () => {
+    useMagasin.setState({ favoris: [{ circuit: rond, ajoute: 1, monte: { dernier: 5, fois: 7 } }], oublies: [] })
+    m().basculerFavori(rond)
+    recevoir(recu)
+    expect(m().favoris).toEqual([{ circuit: rond, ajoute: 1, monte: { dernier: 5, fois: 7 } }])
+    expect(m().oublies).toEqual([])
   })
   it('page rechargée : ce qu’on a retiré ne revient pas', () => {
     recevoir(recu)
