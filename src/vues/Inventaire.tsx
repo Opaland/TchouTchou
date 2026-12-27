@@ -196,7 +196,7 @@ export function Inventaire() {
         {typo('Les longueurs marquées « environ » ont été mesurées sur une photo, pas à la règle : elles peuvent être fausses d’un centimètre ou deux. Si un circuit ferme mal, mesurez la pièce à la règle : elle est peut-être un peu plus longue ou plus courte que prévu.')}
       </p>
       <p className="note">
-        {typo('Les aiguillages sont pris tout droit pour l’instant : leur branche ne sert pas encore. La plaque tournante et le grand pont se comptent, mais les circuits proposés ne s’en servent pas encore.')}
+        {typo('Les aiguillages à gauche et à droite sont pris tout droit pour l’instant : leur branche ne sert pas encore. Les deux Y, la plaque tournante et le grand pont se comptent, mais les circuits proposés ne s’en servent pas encore.')}
       </p>
 
       <h2 id="titre-trains">Mes trains</h2>

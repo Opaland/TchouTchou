@@ -1,5 +1,6 @@
 import { avancerPartiel, echantillonner, emprise, tracer, type Catalogue, type Circuit, type Point, type Pose } from './circuit'
 import { creerAlea } from './alea'
+import { DEPASSEMENT_ROUTE } from './pieces'
 
 /** Ce qu'on pose autour de la voie pour que l'enfant ait une histoire à se raconter. */
 export type GenreDecor = 'tunnel' | 'gare' | 'moulin' | 'ferme' | 'etang' | 'maison' | 'arbre' | 'fleurs'
@@ -79,6 +80,21 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
   const decor: Decor[] = []
   const couloir = largeur / 2 + MARGE
   const loinDeLaVoie = (x: number, y: number, rayon: number) => voie.every((p) => Math.hypot(p.x - x, p.y - y) >= rayon + couloir)
+  /** Les passages à niveau : leur route traverse la voie et déborde de la pièce, le pays la laisse libre. */
+  const routes = c.elements.flatMap((el, i) => {
+    const type = cat.get(el.piece)
+    if (type?.habit !== 'passage') return []
+    const demi = (type.longueur ?? 0) / 2
+    // Un peu d'air au bout de la rue : un sapin planté au ras la cacherait, vu de trois quarts.
+    return [{ m: avancerPartiel(poses[i]!, el, cat, 0.5), long: demi, travers: demi + DEPASSEMENT_ROUTE + 40 }]
+  })
+  const horsDesRoutes = (x: number, y: number, rayon: number) =>
+    routes.every(({ m, long, travers }) => {
+      const cap = (m.cap * Math.PI) / 180
+      const dx = (x - m.x) * Math.cos(cap) + (y - m.y) * Math.sin(cap)
+      const dy = -(x - m.x) * Math.sin(cap) + (y - m.y) * Math.cos(cap)
+      return Math.hypot(Math.max(0, Math.abs(dx) - long), Math.max(0, Math.abs(dy) - travers)) >= rayon
+    })
   const loinDesAutres = (x: number, y: number, rayon: number) => decor.every((d) => Math.hypot(d.x - x, d.y - y) >= d.rayon + rayon)
 
   // Le tunnel de verdure et la gare tiennent à la voie : on leur cherche une droite au sol.
@@ -105,7 +121,7 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
         const face = y - m.y
         // La moins bonne place ne vaut pas le tour de toute la voie.
         if (meilleure && face <= meilleure.face + 1e-6) continue
-        if (!loinDeLaVoie(x, y, 62) || !loinDesAutres(x, y, 62)) continue
+        if (!loinDeLaVoie(x, y, 62) || !horsDesRoutes(x, y, 62) || !loinDesAutres(x, y, 62)) continue
         // La gare regarde la voie : son quai est du côté des rails.
         meilleure = { d: { genre: 'gare', x, y, cap: m.cap + (cote === 1 ? 180 : 0), rayon: 62, variante: 0 }, face }
       }
@@ -128,7 +144,7 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
       const y = e.minY - bord + alea() * (e.profondeur + 2 * bord)
       const variante = Math.floor(alea() * 1000)
       const cap = Math.floor(alea() * 8) * 45
-      if (!loinDeLaVoie(x, y, rayon) || !loinDesAutres(x, y, rayon) || cacheUnCoin(genre, x, y, rayon)) continue
+      if (!loinDeLaVoie(x, y, rayon) || !horsDesRoutes(x, y, rayon) || !loinDesAutres(x, y, rayon) || cacheUnCoin(genre, x, y, rayon)) continue
       decor.push({ genre, x, y, cap, rayon, variante })
       faits++
     }
@@ -151,7 +167,7 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
       // Vus de l'ouverture, ils ne doivent ni se cacher l'un l'autre, ni se disputer un appui.
       const serre = decor.reduce((n, d) => (VIVANTS.has(d.genre) || d.genre === 'gare' ? Math.max(n, ECART_A_L_IMAGE - Math.hypot(d.x - x, (d.y - y) * PROFONDEUR_VUE)) : n), 0)
       const loin = 1.5 * serre + 10 * Math.max(0, dx - e.largeur / 2) + 10 * Math.max(0, milieu.y - y - e.profondeur / 2, y - milieu.y - e.profondeur / 2 - 60) + 0.3 * dx + 0.4 * Math.max(0, y - milieu.y)
-      if ((mieux && loin >= mieux.loin) || !loinDeLaVoie(x, y, rayon) || !loinDesAutres(x, y, rayon)) continue
+      if ((mieux && loin >= mieux.loin) || !loinDeLaVoie(x, y, rayon) || !horsDesRoutes(x, y, rayon) || !loinDesAutres(x, y, rayon)) continue
       mieux = { d: { genre, x, y, cap, rayon, variante }, loin }
     }
     if (mieux) decor.push(mieux.d)

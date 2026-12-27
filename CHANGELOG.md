@@ -46,10 +46,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   l'application, aucun fichier à télécharger.
 - **La gare est toujours au bord de la voie**, quai tourné vers nous : même un
   circuit tout rond, sans une seule droite, a la sienne.
+- **Les aiguillages en Y** d'Ikea se comptent dans « Mes rails », sous deux
+  noms : « Y à un bouton » et « Y à deux boutons », avec leur dessin. Les
+  circuits proposés ne s'en servent pas encore. Leur forme et leur longueur
+  (environ 14 cm) viennent d'une photo, pas d'une mesure à la règle.
 - **« Avec 2 droites longues de plus… »** Quand la caisse a presque tout
   donné et que des circuits déjà vus reviennent, l'écran dit quelles pièces,
   deux au plus, ouvriraient le plus de circuits nouveaux, et en montre un.
   « Je les ai » les met dans la caisse et cherche aussitôt ; cela s'annule.
+- **Une copie de secours.** Dans Réglages, « Enregistrer une copie » met la
+  caisse, les trains, les mesures, les circuits gardés et la pièce dans un
+  fichier, à garder ou à passer sur un autre appareil. « Reprendre une copie » le relit :
+  l'application dit ce qu'il contient et de quand il date, puis demande avant
+  de remplacer quoi que ce soit. Tant que rien n'a changé depuis, « Annuler ce
+  remplacement » rend tout comme avant. Le fichier ne part nulle part : il
+  reste sur l'appareil, là où on l'enregistre.
 - Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
   coup d'œil, au lieu d'un par écran.
 - Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,
@@ -511,6 +522,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - « Voir dans ma pièce » sur iPhone : les roues du train gardent leurs couleurs,
   elles partaient blanches. Pas encore essayé sur un vrai iPhone.
+- **Passage à niveau** : une barrière de chaque côté de la voie, et une vraie
+  route de bitume avec sa ligne blanche, qui dépasse un peu de chaque côté. On
+  le voit ainsi dans « Mes rails », sur le plan, dans le guide de montage, à
+  l'impression et en relief, où le pays ne pousse plus sur la route.
 - Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
   roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
@@ -835,6 +850,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   droites, deux courbes, deux rampes, un tunnel ou des piliers, et retient ce qui
   donne le plus de formes différentes. Des rampes qui dorment faute d'appui
   passent d'abord : il propose alors de quoi tenir le pont.
+- **Une copie de secours se lit avec prudence.** Le fichier de copie porte la
+  caisse, les véhicules, les mesures, les circuits gardés, la pièce et le
+  circuit de l'atelier. Un fichier vide, trop gros, abîmé, venu d'ailleurs ou d'une
+  version plus récente est refusé avec sa raison ; ce qu'il contient d'inconnu
+  est écarté, et il ne peut ni rouvrir l'atelier ni relancer un montage.
 - L'avancement du guide de montage (le circuit, la pièce où l'on en est, les
   pièces introuvables) est gardé sur l'appareil et relu avec prudence : un
   avancement abîmé ou d'un autre circuit est ignoré.
@@ -965,7 +985,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
-
+- La caisse connaît les deux aiguillages en Y (« à un bouton » et « à deux
+  boutons »), comptés sans entrer dans les circuits. Leur forme, déduite d'une
+  photo, est notée pour le jour où ils serviront.
 - Toutes les mesures relevées sur photo sont écrites à un seul endroit du
   catalogue, marqué « à confirmer à la règle » : une mesure prise pour de
   vrai s'y corrige d'un chiffre. Le rail à clochette, déjà dans les caisses
@@ -1002,6 +1024,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Autour d'un passage à niveau, le pays laisse la route libre : ni arbre ni
+  maison dessus ou juste au bout.
 - Un circuit qui se referme avec exactement 8 mm de jeu, ce que le bois
   tolère, était refusé à un cheveu près. C'est le cas du U et du T avec les
   rails mesurés : ils sont proposés.
