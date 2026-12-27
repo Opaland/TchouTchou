@@ -107,6 +107,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   de remplacer quoi que ce soit. Tant que rien n'a changé depuis, « Annuler ce
   remplacement » rend tout comme avant. Le fichier ne part nulle part : il
   reste sur l'appareil, là où on l'enregistre.
+- **Des jouets en bois autour de la voie**, dans la vue en relief : une grue de
+  chantier, une église et une boulangerie, un camion de rondins, un bus, un
+  camion de pompiers, des petites voitures, des bonshommes, des arbres, des
+  bancs et un feu. Ils se posent à côté des rails, jamais dessus, et leurs
+  fenêtres s'allument la nuit. Ils sont dessinés pour le rêve : ils ne sont pas
+  comptés dans la caisse et ne figurent pas sur le plan.
 - Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
   coup d'œil, au lieu d'un par écran.
 - Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,
@@ -592,7 +598,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
-
+- **Depuis la locomotive, la vue reste dégagée** : le feuillage des arbres ne
+  passe plus au-dessus des rails, et les plus grands se tiennent en retrait.
 - **Sur un tout petit téléphone, on freine sans chercher le levier.** En montant
   dans la locomotive, l'arrêt, les vitesses et le klaxon étaient sous le bord de
   l'écran. La page se place maintenant toute seule pour les montrer.
@@ -988,6 +995,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Où poser les jouets du décor** : à côté de la voie, hors du pont, des
+  pièces qui débordent, de la gare et du reste du paysage ; les hauts et les
+  grands arbres se tiennent à l'écart du rail.
 - Le jeu de la gare : où s'arrêter le long de la voie, qui monte et quand le
   quai se remplit à nouveau.
 

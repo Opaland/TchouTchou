@@ -15,6 +15,7 @@ import { composerTrain, MATERIEL_VIDE, voiePortante, type Materiel } from '../do
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import type { Inventaire } from '../domaine/pieces'
 import { appuisPoses } from '../domaine/validation'
+import { creerCoffret } from './coffret'
 import { creerPays, type CoinVivant } from './decor'
 import { fusionner, separerTeintes } from './fusion'
 import { habitEnRelief } from './habits'
@@ -378,6 +379,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const decor = pays.groupe
   scene.add(decor)
   reperes.push(...pays.reperes)
+  // Les jouets du coffret de décor, dans la place que le pays laisse.
+  const coffret = creerCoffret(circuit, cat, largeur, decorPose)
+  decor.add(coffret.groupe)
+  reperes.push(...coffret.reperes)
 
   // Le chemin du train : points réguliers le long de la voie, sur le dessus du rail.
   const parcours = creerParcours(echantillonner(circuit, cat, 6).map((p) => ({ x: p.x, y: p.y, z: p.z + EPAISSEUR })))
@@ -716,6 +721,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     soleil.intensity = a.soleil
     soleil.color.set(a.teinte)
     pays.definirNuit(nuit)
+    coffret.definirNuit(nuit)
     clochettes.definirAspect(vue === 'ensemble', nuit)
     allumer()
   }
