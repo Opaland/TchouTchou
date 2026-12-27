@@ -804,6 +804,18 @@ test('page rechargée pendant l’attente : l’analyse perdue est dite', async 
   r.liberer()
 })
 
+test('une panne du service, puis un rechargement : aucune analyse perdue n’est annoncée', async ({ page }) => {
+  await simuler(page, () => erreur(500, 'api_error'))
+  await saisirCle(page)
+  await choisirPhotos(page, 1)
+  await envoyer(page)
+  await expect(page.getByText('est surchargé ou en panne')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tchoutchou-envoi'))).toBeNull()
+  await recharger(page)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByText('Une analyse de photos était en cours')).toHaveCount(0)
+})
+
 test('clé refusée : après un passage par Réglages, les photos sont vraiment toujours là', async ({ page }) => {
   let bonne = false
   await simuler(page, () => (bonne ? TROIS_ARBRES() : erreur(401, 'authentication_error')))

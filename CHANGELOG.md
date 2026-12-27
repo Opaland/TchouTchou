@@ -596,6 +596,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Dans « Réglages », une mesure ou une clé tapée ne se perd plus** si l'on
   change d'écran avant d'enregistrer : on la retrouve en revenant, et une ligne
   dit qu'elle n'est pas encore enregistrée.
+- **L'application ouverte dans deux onglets garde ce qu'on fait dans chacun.** Un circuit reçu
+  dans l'un disparaissait au premier appui dans l'autre : les deux se tiennent
+  maintenant à jour. Le circuit posé dans l'atelier est le même partout. Si la
+  même chose change des deux côtés au même instant, la dernière l'emporte.
+- **Un lien s'ouvre même si l'appareil refuse de retenir quoi que ce soit**
+  (mémoire pleine) : la page restait blanche.
+- Une page rechargée pendant l'analyse d'une photo le dit à chaque fois : elle
+  l'oubliait parfois, alors que l'analyse a pu être facturée.
+- Dans « Ma collection », la vignette dit chaque sorte de rail qui manque, pas
+  seulement la première. Et la copie de secours annonce aussi les étoiles et les
+  circuits écartés, avant de les remplacer.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
   iPhone, l'icône était en SVG, que l'iPhone ne sait pas lire : il la
   remplaçait par une capture de la page. Sur Android, la même image servait

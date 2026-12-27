@@ -61,16 +61,20 @@ export interface Contenu {
   circuits: number
   /** Les défis réussis, donc les étoiles gagnées. */
   defis: number
+  /** Les étoiles de « Ma collection » gagnées avec des circuits qu'on ne garde plus. */
+  etoiles: number
+  /** Les circuits à ne plus proposer. */
+  ecartes: number
   piece: boolean
   /** Un circuit est en cours de construction dans l'atelier. */
   enCours: boolean
 }
 
 /** Ce qu'une copie (ou l'appareil) contient, pour qu'un parent compare d'un coup d'œil ce qu'il remplace. */
-export function contenu(d: Pick<Donnees, 'inventaire' | 'materiel' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis'>): Contenu {
+export function contenu(d: Pick<Donnees, 'inventaire' | 'materiel' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'montesRetires' | 'ecartes'>): Contenu {
   const rails = totalVoie(d.inventaire, CATALOGUE)
   const tout = Object.values(d.inventaire).reduce((s, q) => s + q, 0)
-  return { rails, autres: tout - rails, vehicules: totalMateriel(d.materiel), circuits: d.favoris.length, defis: d.defisReussis.length, piece: d.piece !== null, enCours: (d.brouillon?.elements.length ?? 0) > 0 }
+  return { rails, autres: tout - rails, vehicules: totalMateriel(d.materiel), circuits: d.favoris.length, defis: d.defisReussis.length, etoiles: d.montesRetires.length, ecartes: d.ecartes.length, piece: d.piece !== null, enCours: (d.brouillon?.elements.length ?? 0) > 0 }
 }
 
 export function nomDeFichier(maintenant: number): string {
