@@ -7,6 +7,7 @@ import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
 import { Icone } from './Icone'
 import { combien } from './JeVeux'
+import { Picto } from './Picto'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
@@ -45,6 +46,10 @@ export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inven
       </div>
       <div className="resume">
         <h2 id="titre-renfort">{typo(`Avec ${pieces} de plus`)}</h2>
+        {/* Une image par pièce à trouver : de quoi la chercher sans lire. */}
+        <div className="en-plus" aria-hidden="true">
+          {Object.entries(trouve.ajout).flatMap(([id, n]) => Array.from({ length: n }, (_, i) => <Picto key={`${id}${i}`} id={id} />))}
+        </div>
         <p>{typo(trouve.nouveaux > 1 ? `Au moins ${trouve.nouveaux} circuits nouveaux. En voici un.` : 'Ce circuit nouveau devient possible.')}</p>
         <div className="actions">
           <button type="button" className="bouton" onClick={() => ouvrir(circuit)}>
