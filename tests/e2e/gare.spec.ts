@@ -241,8 +241,21 @@ test('un petit doigt qui appuie plusieurs fois sur « Gare » ne fait pas repart
   await enRelief(page, 'LGGGGLGGGG')
   const bouton = page.getByRole('button', { name: 'Aller à la gare' })
   await bouton.click()
-  await expect.poll(async () => { const e = (await gare(page))!.ecart; return e > -80 && e < 40 }, { timeout: 60_000, intervals: [30] }).toBe(true)
-  await bouton.click()
+  // Le deuxième appui, pendant qu'il freine le long du quai, part lui aussi de la page : envoyé d'ici après un
+  // sondage, il arrivait sur une machine chargée plus de deux secondes après l'arrivée, et le train repartait
+  // à bon droit (écart de 69 pour 30 permis en CI).
+  expect(await page.evaluate(() => new Promise<boolean>((fini) => {
+    const c = document.querySelector('canvas') as unknown as { sonde: () => { gare: { ecart: number } } }
+    const voir = () => {
+      const e = c.sonde().gare.ecart
+      if (e <= -80 || e >= -20) return requestAnimationFrame(voir)
+      const gare = document.querySelector<HTMLElement>('.va-gare')!
+      const enRoute = gare.hasAttribute('data-en-route')
+      gare.click()
+      fini(enRoute)
+    }
+    voir()
+  })), 'le deuxième appui tombe avant l’arrivée').toBe(true)
   // Juste après l'arrivée aussi. L'appui part de la page, à l'image où les voyageurs montent : lancé d'ici, il
   // arrivait sur une machine chargée après les deux secondes de répit, et le train repartait à bon droit.
   await page.evaluate(() => new Promise<void>((fini) => {

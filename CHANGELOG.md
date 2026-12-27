@@ -814,6 +814,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Trois parcours qui rougissaient par moments sur les machines de mise en
+  ligne attendent désormais ce qu'ils mesurent : le niveau des trains
+  s'écoute une fois leur enregistrement arrivé, sur dix secondes ; le deuxième
+  appui sur « Gare » part de la page, pendant que le train freine ; et le
+  dessin d'un air aux clochettes a deux minutes au lieu d'une.
 - Les niveaux des sons sont réglés à la mesure (`MIX`, `VOLUMES`) et un
   parcours les vérifie sur ce qui sort vraiment.
 - Chaque véhicule se dessine en trois ou quatre objets au lieu d'une dizaine :
