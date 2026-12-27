@@ -58,7 +58,9 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
   **mode casque** (deux images côte à côte pour un casque en carton).
 - **Conduire le train** dans ces deux vues : arrêt, doucement, vite ;
-  avertisseur ; huit trains au choix (à piles, vapeur, diesel, train à grande
+  ou, dans la locomotive, un **poste de conduite** (compteur à aiguille gradué
+  comme le vrai train, manette à cinq crans, élan), pas encore essayé sur un
+  vrai téléphone ; avertisseur ; huit trains au choix (à piles, vapeur, diesel, train à grande
   vitesse, et quatre jouets inspirés de vrais trains : tram-train de l'Ouest
   lyonnais, régional à étage, marchandises, autorail) ; de vrais sons de train
   libres de droits pour la vapeur, la diesel et le train à grande vitesse
