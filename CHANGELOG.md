@@ -29,6 +29,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   noms : « Y à un bouton » et « Y à deux boutons », avec leur dessin. Les
   circuits proposés ne s'en servent pas encore. Leur forme et leur longueur
   (environ 14 cm) viennent d'une photo, pas d'une mesure à la règle.
+- **« Avec 2 droites longues de plus… »** Quand la caisse a presque tout
+  donné et que des circuits déjà vus reviennent, l'écran dit quelles pièces,
+  deux au plus, ouvriraient le plus de circuits nouveaux, et en montre un.
+  « Je les ai » les met dans la caisse et cherche aussitôt ; cela s'annule.
 - Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
   coup d'œil, au lieu d'un par écran.
 - Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,
@@ -98,6 +102,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   L'atelier compte aussi le tunnel quand on y construit un pont. Le même
   tunnel ne sert jamais deux fois : celui qui porte le pont n'est pas aussi
   posé sur une droite, et « Je veux 2 tunnels » compte les deux.
+- Sur le plan, **le petit train entre dans le tunnel, puis passe
+  par-dessus** : le tunnel qui porte le pont a maintenant son toit, le même que
+  dans la liste des pièces.
 - **« Je veux… »** : dans « Idées », on choisit des pièces de sa caisse et un
   nombre, avec de gros boutons − et + : « 5 tunnels », « 4 droites longues »,
   « 2 rampes de pont ». Chaque idée en contient **au moins** autant, et le dit
@@ -799,6 +806,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- Le moteur sait chercher ce qui manque à une caisse : il essaie d'ajouter deux
+  droites, deux courbes, deux rampes, un tunnel ou des piliers, et retient ce qui
+  donne le plus de formes différentes. Des rampes qui dorment faute d'appui
+  passent d'abord : il propose alors de quoi tenir le pont.
 - L'avancement du guide de montage (le circuit, la pièce où l'on en est, les
   pièces introuvables) est gardé sur l'appareil et relu avec prudence : un
   avancement abîmé ou d'un autre circuit est ignoré.

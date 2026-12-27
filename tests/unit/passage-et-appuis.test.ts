@@ -64,7 +64,7 @@ describe('le passage à niveau et les appuis du pont', () => {
           passages++
           const appuis = appuisPoses(p.circuit, cat, maison, LARGEUR)
           if (appuis.length > 0) avecPont++
-          // Les mêmes encombrements que sur le plan : joues du tunnel, rond du pilier, toit du tunnel posé.
+          // Les encombrements du plan, pris larges : tunnel porteur, rond du pilier, toit du tunnel posé.
           const obstacles: Rectangle[] = [
             ...appuis.map((a) => (a.par === 'tunnel' ? { x: a.x, y: a.y, cap: a.axe, long: 55, travers: LARGEUR / 2 + 28 } : { x: a.x, y: a.y, cap: a.cap, long: 30, travers: 30 })),
             ...ouPoserLesTunnels(p.circuit, cat, 3).map((t) => ({ x: t.x, y: t.y, cap: t.cap, long: cat.get('tunnel')!.longueur! / 2, travers: LARGEUR / 2 + 16 })),
