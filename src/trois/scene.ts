@@ -325,7 +325,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     pied.rotation.y = pilier.rotation.y
     voie.add(pilier, pied)
   })
-  monde.add(fusionner(voie))
+  // Tous les bois peints ne diffèrent que par leur teinte : ils partent en un seul objet, avec leur ombre.
+  const peintes = new Set<THREE.Material>([...matieres.values(), ...bords.values(), bleuPilier])
+  monde.add(fusionner(voie, { peintes, commune: new THREE.MeshStandardMaterial({ roughness: 0.7, vertexColors: true }) }))
+  for (const m of peintes) m.dispose()
 
   // Le pays autour de la voie : sans repères, on ne sent pas le train avancer.
   // Un tunnel qui porte le pont n'est plus à poser dans le paysage.

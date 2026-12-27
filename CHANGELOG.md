@@ -642,6 +642,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Les bois peints de la voie se dessinent d'un seul trait : huit objets de
+  moins par image sur un circuit à pont.
 - Les parcours attendent jusqu'à 15 secondes l'état voulu, au lieu de 5, et
   ceux où le train fait un tour entier ont deux minutes : une machine chargée
   ne passe plus pour un défaut.
