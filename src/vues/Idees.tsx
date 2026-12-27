@@ -13,7 +13,9 @@ import type { Demande, Reponse } from '../solveur.worker'
 import { AjoutCaisse } from './AjoutCaisse'
 import { AvecDeuxDePlus } from './AvecDeuxDePlus'
 import { useCaisseDesAppuis } from './caisse'
+import { useSansDoubleAppui } from './appui'
 import { BoutonInventer } from './BoutonInventer'
+import { BoutonDefis } from './Defis'
 import { Icone } from './Icone'
 import { Bilan, Contient, JeVeux, RienAvecDemande, type Explication } from './JeVeux'
 import { MaPiece } from './MaPiece'
@@ -55,6 +57,7 @@ interface CarteIdee {
 
 function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }: CarteIdee) {
   const { basculerFavori, ouvrir, oublies } = useMagasin()
+  const sansDoubleAppui = useSansDoubleAppui()
   const inventaire = useCaisseDesAppuis(cat)
   const { place } = usePose(p.circuit, cat, piece, largeur)
   const aime = Boolean(garde)
@@ -109,7 +112,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }:
         className="coeur"
         aria-pressed={aime}
         aria-label={`${aime ? 'Ne plus garder' : 'Garder'} le circuit ${nom}`}
-        onClick={() => basculerFavori(p.circuit)}
+        onClick={(e) => sansDoubleAppui(e, () => basculerFavori(p.circuit))}
       >
         {aime ? 'Ne plus garder' : 'Garder'}
       </button>
@@ -299,7 +302,7 @@ export function Idees() {
 
   const lotMontre = !cherche && !pourquoi && idees.length > 0
   // Les outils du parent. Sous le premier circuit quand un lot est montré : rien ne doit séparer l'enfant du train qui roule.
-  const outils = (
+  const outils = (essai || !piece) && (
     <div className="actions entree-atelier">
       {essai && (
         <button type="button" className="bouton" onClick={() => aller('rails')}>
@@ -307,7 +310,8 @@ export function Idees() {
           Remplir ma caisse
         </button>
       )}
-      <BoutonInventer />
+      {essai && <BoutonInventer />}
+      {essai && <BoutonDefis />}
       {!piece && (
         <button type="button" className="bouton" onClick={editer} title="Pour ne recevoir que des circuits qui y tiennent, meubles compris.">
           <Icone nom="plan" />
@@ -335,7 +339,8 @@ export function Idees() {
         )}
       </p>
       <AjoutCaisse pieces={ajoutees} apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
-      {!lotMontre && outils}
+      {/* Pas pendant la recherche : ils passeraient sous le premier circuit une demi-seconde plus tard, et tout sauterait sous le doigt. */}
+      {!lotMontre && !cherche && outils}
 
       {piece && (
         <div className="bloc-piece">
@@ -358,7 +363,13 @@ export function Idees() {
       )}
 
       {/* Caisse vide : aucune pièce à demander. */}
-      {!essai && <JeVeux inventaire={inventaire} cat={cat} demande={demande} />}
+      {!essai && (
+        <JeVeux inventaire={inventaire} cat={cat} demande={demande}>
+          {/* En vue dès l'ouverture, et à la même place avant et après l'arrivée des idées. */}
+          <BoutonInventer court />
+          <BoutonDefis court />
+        </JeVeux>
+      )}
 
       <Bilan trouvees={cherche ? null : idees.length} demande={demande} />
 
@@ -427,7 +438,7 @@ export function Idees() {
                 plein={marquage?.sens === 'plein' && marquage.id === p.circuit.id}
                 demande={demande}
               />
-              {rang === 0 && <li className="entre-idees">{outils}</li>}
+              {rang === 0 && outils && <li className="entre-idees">{outils}</li>}
               </Fragment>
             ))}
           </ul>

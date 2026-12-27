@@ -22,6 +22,7 @@ export function dire(c: Contenu): string {
     c.vehicules > 0 ? pluriel(c.vehicules, 'véhicule') : '',
     c.circuits > 0 ? pluriel(c.circuits, 'circuit', 'gardé') : '',
     c.piece ? 'une pièce dessinée' : '',
+    c.defis > 0 ? `${c.defis} ${c.defis > 1 ? 'défis réussis' : 'défi réussi'}` : '',
     c.enCours ? 'un circuit en cours dans l’atelier' : '',
   ].filter(Boolean)
   return parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} et ${parts[parts.length - 1]}`

@@ -85,7 +85,7 @@ n'étaient pas ceux des rails Lillabo.
 | 37 | Le mode « jamais faits » | 29 | ⬜ |
 | 38 | Donner un nom à son circuit | — | ⬜ |
 | 39 | Une photo souvenir du circuit monté, gardée sur l'appareil | — | ⬜ |
-| 40 | Un circuit reçu par lien est gardé d'office | 27 | ⬜ |
+| 40 | Un circuit reçu par lien est gardé d'office | 27 | ✅ |
 
 ## 5. L'atelier : je construis moi-même (lots 41 à 50)
 
@@ -153,7 +153,7 @@ n'étaient pas ceux des rails Lillabo.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ⬜ |
+| 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ✅ |
 | 82 | Des médailles à collectionner | 16 | ⬜ |
 | 83 | La planche de tous les circuits de son coffret, à cocher | 16, 118 | ⬜ |
 | 84 | Des passagers qui montent en gare | — | ✅ |
@@ -206,7 +206,7 @@ n'étaient pas ceux des rails Lillabo.
 | 116 | Chaque type de rail a son motif et son symbole, lisibles sans la couleur | 62 | ⬜ |
 | 117 | Tout ce qui se glisse se fait aussi en tapant, et aucun bouton au ras du bord de l'écran | 71 | ⬜ |
 
-## 13. Aux commandes du train (lots 118 à 126)
+## 13. Aux commandes du train (lots 118 à 126, 205)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
@@ -219,6 +219,7 @@ n'étaient pas ceux des rails Lillabo.
 | 124 | Des décors qui répondent au doigt : la vache meugle, le moulin accélère | 69 | ✅ |
 | 125 | Des clochettes le long de la voie : le train joue une mélodie en passant | 79 | ⬜ |
 | 126 | Les aiguillages en roulant : une flèche montre la voie, un toucher la change | 80 | ⬜ |
+| 205 | Un poste de conduite : compteur à aiguille gradué comme le vrai train, manette à cinq crans, élan et descentes (première part de l'issue 251) | 251 | ✅ |
 
 ## 14. La caisse sans mauvaise surprise (lots 127 à 133)
 

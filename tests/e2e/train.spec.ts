@@ -1207,7 +1207,7 @@ test('là où le vrai plein écran est refusé, le plein cadre suit la rotation 
     await expect
       .poll(() => page.locator('canvas').evaluate((c: HTMLCanvasElement) => Math.abs(c.width / c.height - c.clientWidth / c.clientHeight)))
       .toBeLessThan(0.01)
-    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
+    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Pupitre : poste de conduite', 'Klaxon du train'])
   }
   await page.keyboard.press('Escape')
   await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')

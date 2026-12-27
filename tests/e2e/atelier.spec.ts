@@ -596,7 +596,12 @@ test('« Inventer un circuit » se trouve sans défiler, avec son crayon, dans I
     await page.getByRole('button', { name: onglet, exact: true }).click()
     const bouton = page.getByRole('button', { name: 'Inventer un circuit' })
     await expect(bouton).toHaveCount(1)
+    // Une fois les circuits à l'écran : mesuré avant, le bouton était encore en vue, puis ils le poussaient sous le menu.
+    await expect(page.locator('.idee').first()).toBeVisible()
     expect(await dansLaFenetre(page, bouton), onglet).toBe(true)
+    const menu = (await page.getByRole('navigation').boundingBox())!
+    const b = (await bouton.boundingBox())!
+    expect(b.y + b.height <= menu.y || b.y >= menu.y + menu.height, `${onglet} : le menu ne le couvre pas`).toBe(true)
     await expect(bouton.locator('svg')).toHaveCount(1)
   }
   // Un circuit commencé : les deux écrans proposent de le continuer.
@@ -1133,4 +1138,65 @@ test('caisse vide, un huit reçu par lien : l’atelier sans limite ne réclame 
   await page.goto('/#circuit=LLGGGGGGMNDDDDDD&nom=Huit')
   await page.getByRole('button', { name: 'Modifier', exact: false }).first().click()
   await expect(etat(page)).toHaveAttribute('data-etat', 'ferme')
+})
+
+for (const largeur of [320, 360, 390, 768, 900, 1280]) {
+  test.describe(`écran large de ${largeur} px`, () => {
+    test.use({ viewport: { width: largeur, height: 740 } })
+
+    for (const [cas, voulu] of [['sans demande', {}], ['une demande posée', { rampe: 2 }]] as const) {
+      test(`${cas} : « Je veux… » et « Inventer un circuit » sur une ligne, et le bouton pause entier dans la carte`, async ({ page }) => {
+        const cadre = async (nom: string | RegExp) => (await page.getByRole('button', { name: nom }).first().boundingBox())!
+        await semer(page, { inventaire: LILLABO_50, voulu })
+        await page.goto('/')
+        await expect(page.locator('.idee.vedette')).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Tout autoriser' })).toHaveCount(cas === 'sans demande' ? 0 : 1)
+        const pause = await cadre(/le petit train$/)
+        const carte = (await page.locator('.idee.vedette').boundingBox())!
+        expect(pause.x + pause.width).toBeLessThanOrEqual(carte.x + carte.width - 4)
+        expect((await cadre('Inventer un circuit')).y).toBeCloseTo((await cadre('Je veux…')).y, 0)
+      })
+    }
+  })
+}
+
+/** Le solveur répond une seconde et demie plus tard : le temps de voir l'écran pendant la recherche. */
+const retenirLaRecherche = (page: Page) =>
+  page.addInitScript(() => {
+    const Vrai = window.Worker
+    window.Worker = class extends Vrai {
+      postMessage(m: unknown) {
+        setTimeout(() => super.postMessage(m), 1500)
+      }
+    } as typeof Worker
+  })
+
+test('« Inventer un circuit » ne bouge pas quand les idées arrivent', async ({ page }) => {
+  // On mesure pendant la recherche, puis après.
+  await retenirLaRecherche(page)
+  await semer(page, { inventaire: LILLABO_50 })
+  await page.goto('/')
+  const bouton = page.getByRole('button', { name: 'Inventer un circuit' })
+  await expect(page.getByText('On essaie des centaines de circuits…')).toBeVisible()
+  const pendant = (await bouton.boundingBox())!
+  await expect(page.locator('.idee').first()).toBeVisible()
+  expect((await bouton.boundingBox())!.y).toBeCloseTo(pendant.y, 0)
+})
+
+test.describe('petit téléphone (360 × 640), pièce dessinée', () => {
+  test.use({ viewport: { width: 360, height: 640 } })
+
+  test('« Voir les idées » appuyé pendant la recherche mène aux idées, pas en haut de la page', async ({ page }) => {
+    await retenirLaRecherche(page)
+    await semer(page, { inventaire: LILLABO_50, piece: { largeur: 3000, profondeur: 3000, meubles: [] } })
+    await page.goto('/')
+    await expect(page.locator('.idee').first()).toBeVisible()
+    await page.getByRole('button', { name: 'Je veux…' }).click()
+    await page.locator('.je-veux summary').filter({ hasText: 'Pont' }).click()
+    await page.getByRole('button', { name: /^En vouloir une de plus : Rampe/ }).click()
+    await page.getByRole('button', { name: 'Voir les idées' }).click()
+    await expect(page.locator('.idee').first()).toBeVisible()
+    const menu = (await page.getByRole('navigation').boundingBox())!
+    expect((await page.locator('.idee').first().boundingBox())!.y).toBeLessThan(menu.y - 100)
+  })
 })

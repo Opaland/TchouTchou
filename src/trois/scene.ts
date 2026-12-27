@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { StereoEffect } from 'three/examples/jsm/effects/StereoEffect.js'
 import { USDZExporter } from 'three/examples/jsm/exporters/USDZExporter.js'
 import { avancerPartiel, echantillonner, emprise, longueurElement, longueurTotale, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
-import { approcher, creerParcours, devers, vitesseCible, VITESSES, type Allure } from '../domaine/conduite'
+import { type Allure, approcher, conduire, conseillee, type Cran, creerParcours, devers, vitesseCible, VITESSES } from '../domaine/conduite'
 import { arretEnGare, avancerVoyage, debutVoyage, ecartAuQuai, passages, vitesseVersLeQuai, type Voyage } from '../domaine/gare'
 import { placerDecor } from '../domaine/decor'
 import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
@@ -91,6 +91,10 @@ export interface Scene3D {
   definirMarche: (enMarche: boolean) => void
   /** Arrêt, doucement ou vite : le train y vient progressivement. */
   definirAllure: (allure: Allure) => void
+  /** Le cran de la manette du poste de conduite ; `null` : ce sont les trois boutons qui commandent. */
+  definirManette: (cran: Cran | null) => void
+  /** La vitesse et la vitesse conseillée, en millimètres par seconde, à chaque image : pour le compteur. */
+  ecouterPupitre: (ecoute: ((vitesse: number, conseil: number) => void) | null) => void
   definirModele: (modele: ModeleLoco) => void
   definirNuit: (nuit: boolean) => void
   /** Ce qui se voit quand on siffle : un sursaut, et un jet de vapeur s'il y en a. */
@@ -525,6 +529,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   let voyage = debutVoyage()
   let toursFaits = 0
   let passagesFaits = 0
+  let manette: Cran | null = null
+  let ecoutePupitre: ((vitesse: number, conseil: number) => void) | null = null
   let ecoutePosition: ((x: number, y: number) => void) | null = null
   const direPosition = () => {
     if (!ecoutePosition || !roulable) return
@@ -670,10 +676,13 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         freine = true
         ecouteArrivee?.('freine')
       }
-      const demandee = freine ? 'arret' : allure
-      // Arrêt demandé juste avant la gare : le train vient s'arrêter le long du quai.
-      const versQuai = demandee === 'arret' && arret !== null && aRoule ? vitesseVersLeQuai(ecartAuQuai(distance, arret, parcours.total), vitesse) : null
-      vitesse = approcher(vitesse, versQuai ?? vitesseCible(demandee, parcours.pente(distance), parcours.courbure(distance, 30)), dt)
+      // Au poste de conduite, la manette commande ; envoyé à la gare, le train se conduit seul.
+      const cran = manette !== null && !versLaGare && !freine ? manette : null
+      const demandee = freine ? 'arret' : cran === null ? allure : cran < 0 ? 'arret' : 'doucement'
+      // Arrêt demandé juste avant la gare : le train vient s'arrêter le long du quai. Déjà immobile, il le reste.
+      const versQuai = demandee === 'arret' && arret !== null && aRoule && (freine || vitesse > 1) ? vitesseVersLeQuai(ecartAuQuai(distance, arret, parcours.total), vitesse) : null
+      const [pente, courbure] = [parcours.pente(distance), parcours.courbure(distance, 30)]
+      vitesse = cran !== null && versQuai === null ? conduire(vitesse, cran, pente, courbure, dt) : approcher(vitesse, versQuai ?? vitesseCible(demandee, pente, courbure), dt)
       const parti = distance
       distance += vitesse * dt
       // La clochette quand la locomotive atteint le milieu du rail, la sonnette un peu avant le passage à niveau.
@@ -686,6 +695,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         freine = false
         versLaGare = false
         allure = 'arret'
+        if (manette !== null) manette = -1
         ecouteArrivee?.('arrive')
       }
       if (arret !== null) {
@@ -716,6 +726,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     sursaut = Math.max(0, sursaut - dt * 3)
     placer(dt)
     direPosition()
+    ecoutePupitre?.(vitesse, conseillee(parcours, distance))
     for (const b of bouffees) {
       if (!b.o.visible) continue
       b.age += dt
@@ -833,6 +844,13 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     definirAllure(a) {
       allure = a
       if (a !== 'arret') derniereAllure = a
+    },
+    definirManette(c) {
+      manette = c
+    },
+    ecouterPupitre(f) {
+      ecoutePupitre = f
+      f?.(vitesse, conseillee(parcours, distance))
     },
     definirModele(m) {
       if (m === modele) return

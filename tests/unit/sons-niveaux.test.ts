@@ -135,7 +135,7 @@ describe('le réglage de l’ambiance', () => {
   it('est allumé au départ, se relit éteint, et ne dérange pas les réglages d’avant', () => {
     expect(lirePreferences().ambiance).toBe(true)
     localStorage.setItem(CLE_TRAIN, JSON.stringify({ son: false, modele: 'diesel', nuit: true }))
-    expect(lirePreferences()).toEqual({ son: false, modele: 'diesel', nuit: true, ambiance: true })
+    expect(lirePreferences()).toEqual({ son: false, modele: 'diesel', nuit: true, ambiance: true, pupitre: false })
     localStorage.setItem(CLE_TRAIN, JSON.stringify({ ambiance: false }))
     expect(lirePreferences().ambiance).toBe(false)
   })

@@ -39,6 +39,15 @@ describe('la copie des données dans un fichier', () => {
     expect(lue.donnees.brouillon).toEqual(pleine.brouillon)
     expect(lue.date).toBe(JOUR)
   })
+  it('emporte les étoiles des défis ; pendant un défi, c’est le circuit personnel qui part, pas l’essai', () => {
+    const essai = { elements: [G, G, G], nom: '', defi: 'virages' }
+    const lue = lireCopie(ecrireCopie({ ...pleine, defisReussis: ['virages'], brouillon: essai, horsDefi: { brouillon: pleine.brouillon, brouillonAvant: null }, essais: [essai] }, JOUR), JOUR)
+    expect(lue.ok && lue.donnees).toMatchObject({ defisReussis: ['virages'], brouillon: pleine.brouillon, horsDefi: null, essais: [] })
+    expect(lue.ok && contenu(lue.donnees).defis).toBe(1)
+    // Un fichier retouché ne rouvre pas un défi sans son circuit personnel.
+    const retouche = lireCopie(JSON.stringify({ application: 'tchoutchou', format: 1, donnees: { brouillon: essai } }), JOUR)
+    expect(retouche.ok && retouche.donnees.brouillon).toBeNull()
+  })
   it('n’emporte pas ce qui tient à l’appareil : les idées déjà montrées, le montage en cours, l’atelier ouvert', () => {
     const texte = ecrireCopie({ ...pleine, atelier: true }, JOUR)
     expect(texte).not.toContain('dejaVus')
@@ -108,8 +117,8 @@ describe('la copie des données dans un fichier', () => {
     expect(lireCopie('x'.repeat(COPIE_MAX), JOUR)).toEqual({ ok: false, raison: 'illisible' })
   })
   it('dit ce qu’elle contient, pour qu’on sache ce qu’on remplace', () => {
-    expect(contenu(pleine)).toEqual({ rails: 20, autres: 0, vehicules: 8, circuits: 1, piece: true, enCours: true })
-    expect(contenu(DONNEES_DEFAUT)).toEqual({ rails: 0, autres: 0, vehicules: 0, circuits: 0, piece: false, enCours: false })
+    expect(contenu(pleine)).toEqual({ rails: 20, autres: 0, vehicules: 8, circuits: 1, defis: 0, piece: true, enCours: true })
+    expect(contenu(DONNEES_DEFAUT)).toEqual({ rails: 0, autres: 0, vehicules: 0, circuits: 0, defis: 0, piece: false, enCours: false })
     // Une caisse de piliers sans un seul rail n'est pas « rien ».
     expect(contenu({ ...DONNEES_DEFAUT, inventaire: { pilier: 3 } })).toMatchObject({ rails: 0, autres: 3 })
   })

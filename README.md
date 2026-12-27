@@ -54,7 +54,9 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Dans la locomotive** : la caméra embarquée parcourt le circuit, avec un
   **mode casque** (deux images côte à côte pour un casque en carton).
 - **Conduire le train** dans ces deux vues : arrêt, doucement, vite ;
-  avertisseur ; huit trains au choix (à piles, vapeur, diesel, train à grande
+  ou, dans la locomotive, un **poste de conduite** (compteur à aiguille gradué
+  comme le vrai train, manette à cinq crans, élan), pas encore essayé sur un
+  vrai téléphone ; avertisseur ; huit trains au choix (à piles, vapeur, diesel, train à grande
   vitesse, et quatre jouets inspirés de vrais trains : tram-train de l'Ouest
   lyonnais, régional à étage, marchandises, autorail) ; de vrais
   enregistrements libres de droits pour les moteurs, les avertisseurs, les
@@ -203,8 +205,8 @@ traceur.
 
 La **copie de secours** (Réglages) est un fichier que l'application écrit sur
 l'appareil et ne transmet à personne : c'est à la famille de le garder ou de
-le passer. Il contient la caisse, les trains, les mesures, le plan de la pièce et les
-circuits gardés, donc leurs noms. L'enregistrement et la reprise du fichier
+le passer. Il contient la caisse, les trains, les mesures, le plan de la pièce, les défis
+réussis et les circuits gardés, donc leurs noms. L'enregistrement et la reprise du fichier
 n'ont été essayés que dans le navigateur de test, pas sur un vrai téléphone ni
 dans l'application installée.
 

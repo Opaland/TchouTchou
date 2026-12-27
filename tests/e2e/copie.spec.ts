@@ -12,7 +12,7 @@ const reglages = async (page: Page) => {
 /** Un appareil avec une caisse de 50 pièces et « Le rond » gardé ; rend le texte de la copie qu'il enregistre. */
 async function copieDUnAppareilRempli(page: Page): Promise<string> {
   await page.goto('/#circuit=GGGGGGGG&nom=Le%20rond')
-  await page.getByRole('button', { name: 'Garder ce circuit' }).click()
+  // Reçu par lien : il est déjà rangé dans « Mes circuits ».
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await page.getByRole('button', { name: 'Mes rails' }).click()
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
@@ -56,7 +56,7 @@ test('reprendre une copie se rattrape : « Annuler ce remplacement » rend ce qu
   const texte = await copieDUnAppareilRempli(page)
   const autre = await (await browser.newContext()).newPage()
   await autre.goto('/#circuit=LGGGGLGGGG&nom=L%E2%80%99ovale')
-  await autre.getByRole('button', { name: 'Garder ce circuit' }).click()
+  // Reçu par lien : il est déjà rangé dans « Mes circuits ».
   await autre.getByRole('button', { name: 'Retour aux circuits' }).click()
   await reglages(autre)
   await donner(autre, texte)
