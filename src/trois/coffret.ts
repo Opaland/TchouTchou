@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import { placerCoffret, type GenreJouet, type Jouet } from '../domaine/coffret'
-import { placerDecor } from '../domaine/decor'
+import type { Decor } from '../domaine/decor'
 import { fusionner } from './fusion'
 
 /**
@@ -40,8 +40,8 @@ const VISEES: Record<GenreJouet, [string, number]> = {
   banc: ['banc', 8],
 }
 
-export function creerCoffret(c: Circuit, cat: Catalogue, largeur: number, tunnels: number): Coffret {
-  const jouets = placerCoffret(c, cat, largeur, placerDecor(c, cat, largeur, tunnels))
+export function creerCoffret(c: Circuit, cat: Catalogue, largeur: number, decor: readonly Decor[]): Coffret {
+  const jouets = placerCoffret(c, cat, largeur, decor)
 
   // Peu de facettes : le budget de triangles de la vue est petit, et ces jouets sont petits à l'écran.
   const cube = new THREE.BoxGeometry(1, 1, 1)

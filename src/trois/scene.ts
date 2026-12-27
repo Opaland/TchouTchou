@@ -341,7 +341,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   scene.add(decor)
   reperes.push(...pays.reperes)
   // Les jouets du coffret de décor, dans la place que le pays laisse.
-  const coffret = creerCoffret(circuit, cat, largeur, Math.max(0, (options.tunnels ?? 1) - portent))
+  const coffret = creerCoffret(circuit, cat, largeur, decorPose)
   decor.add(coffret.groupe)
   reperes.push(...coffret.reperes)
 
