@@ -221,9 +221,19 @@ test('un petit doigt qui appuie plusieurs fois sur « Gare » ne fait pas repart
   await bouton.click()
   await expect.poll(async () => { const e = (await gare(page))!.ecart; return e > -80 && e < 40 }, { timeout: 60_000, intervals: [30] }).toBe(true)
   await bouton.click()
-  await expect.poll(async () => (await gare(page))!.voyageurs, { timeout: 5_000, intervals: [30] }).toBe(2)
-  // Juste après l'arrivée aussi.
-  await bouton.click()
+  // Juste après l'arrivée aussi. L'appui part de la page, à l'image où les voyageurs montent : lancé d'ici, il
+  // arrivait sur une machine chargée après les deux secondes de répit, et le train repartait à bon droit.
+  await page.evaluate(() => new Promise<void>((fini) => {
+    const c = document.querySelector('canvas') as unknown as { sonde: () => { gare: { voyageurs: number } } }
+    const voir = () => {
+      if (c.sonde().gare.voyageurs < 2) return requestAnimationFrame(voir)
+      setTimeout(() => {
+        document.querySelector<HTMLElement>('.va-gare')!.click()
+        fini()
+      }, 300)
+    }
+    voir()
+  }))
   await page.waitForTimeout(800)
   expect(Math.abs((await gare(page))!.ecart)).toBeLessThan(30)
   await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
