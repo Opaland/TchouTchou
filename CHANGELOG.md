@@ -563,6 +563,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   route de bitume avec sa ligne blanche, qui dépasse un peu de chaque côté. On
   le voit ainsi dans « Mes rails », sur le plan, dans le guide de montage, à
   l'impression et en relief, où le pays ne pousse plus sur la route.
+- **Un coffret ajouté dix fois se rattrape dix fois.** « Annuler ce
+  changement » ne défaisait que le dernier appui : un enfant qui tapait cinq
+  fois sur « Ajouter » laissait une caisse fausse. Chaque appui défait
+  maintenant un changement, jusqu'à vingt, même après avoir rouvert
+  l'application. Un appui de trop ne fait rien, et un nombre corrigé à la main
+  n'est jamais effacé. Un comptage par photo versé avant un coffret est rendu à
+  relire quand on l'annule.
 - Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
   roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
 - Dans les idées, **« Inventer un circuit » se voit dès l'ouverture**, en haut, à
