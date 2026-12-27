@@ -181,8 +181,8 @@ function pastille(rayon: number, mat: THREE.Material, x: number, y: number, z: n
  * Elle n'a que sa face du dehors : depuis le poste de la diesel, l'œil est dans la caisse, et l'envers
  * d'une plaque épaisse se peindrait en travers de la vue.
  */
-function decoupe(x: number, points: [z: number, y: number][], mat: THREE.Material): THREE.Mesh[] {
-  const forme = new THREE.Shape(points.map(([z, y]) => new THREE.Vector2(z, y)))
+function decoupe(x: number, points: ([z: number, y: number] | THREE.Vector2)[], mat: THREE.Material): THREE.Mesh[] {
+  const forme = new THREE.Shape(points.map((p) => (Array.isArray(p) ? new THREE.Vector2(...p) : p)))
   return [-1, 1].map((cote) => {
     // La forme, tournée vers le flanc -x ; de l'autre côté, on en prend le reflet et l'on remet ses triangles à l'endroit.
     const geo = new THREE.ShapeGeometry(forme).rotateY(-Math.PI / 2)
@@ -212,6 +212,15 @@ function flancs(x: number, y: number, z: number, long: number, haut: number, mat
       ] as const
     ).map(([u, v]) => new THREE.Vector2(u, v)),
   )
+  // Une plaque mince (vitre, porte, nervure) n'a que sa face du dehors : sa tranche ne se voit pas, et elle
+  // coûtait à dessiner quatre fois plus que la face elle-même.
+  if (epais <= 0.8) {
+    return decoupe(x + epais / 2, forme.getPoints(), mat).map((m) => {
+      m.position.y = y
+      m.position.z = z
+      return m
+    })
+  }
   const geo = new THREE.ExtrudeGeometry(forme, { depth: epais, bevelEnabled: false })
   geo.rotateY(-Math.PI / 2)
   geo.translate(epais / 2, 0, 0)
@@ -282,7 +291,8 @@ function creerRoues(essieux: [z: number, rayon?: number][], couleurPneu = '#2230
     let roue = tailles.get(rayon)
     if (!roue) {
       const modele = new THREE.Group()
-      const disque = new THREE.Mesh(new THREE.CylinderGeometry(rayon, rayon, 4, 14), pneu)
+      // Douze pans suffisent aux petites roues, cachées sous la caisse ; les grandes de la vapeur se voient.
+      const disque = new THREE.Mesh(new THREE.CylinderGeometry(rayon, rayon, 4, rayon > 6 ? 14 : 12), pneu)
       disque.rotation.z = Math.PI / 2
       const centre = new THREE.Mesh(new THREE.CylinderGeometry(rayon * 0.46, rayon * 0.46, 4.6, 6), moyeu)
       centre.rotation.z = Math.PI / 2
