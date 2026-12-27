@@ -77,6 +77,22 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .piece .compteur { margin-left: auto; }
 .piece.vide { background: transparent; border-style: dashed; }
 .piece .nom { font-weight: 600; line-height: 1.15; min-width: 0; overflow-wrap: break-word; }
+/* Les véhicules de « Mes trains » : un nom plus long qu'un nom de rail, donc des colonnes larges. */
+.vehicules { display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+/*
+ * Aucune largeur d'écran ne coupe un mot du nom : la ligne se replie. Tant que
+ * le nom a sa place (5,3rem, ou son mot le plus long s'il est plus large), le
+ * compteur reste à sa droite ; sinon il passe dessous, pour les trois véhicules à la fois.
+ */
+.vehicule {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; row-gap: 0.3rem;
+  padding: 0.35rem 0.5rem; background: var(--blanc); border-radius: 0.9rem; border: 2px solid #d5e4da;
+}
+.vehicule .picto { flex: none; }
+.vehicule .nom { flex: 1 1 5.3rem; min-width: min-content; overflow-wrap: normal; font-weight: 600; line-height: 1.15; }
+.vehicule .compteur { margin-left: auto; }
+.vehicule small { display: block; font-weight: 400; color: var(--sourd); }
+.vehicule.vide { background: transparent; border-style: dashed; }
 .piece small { display: block; font-weight: 400; color: var(--sourd); }
 .picto { width: 3.6rem; height: 2.7rem; background: var(--feutre); border-radius: 0.5rem; }
 .compteur { display: flex; align-items: center; gap: 0.5rem; }
@@ -443,6 +459,12 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .compteur { gap: 0.3rem; }
   .compteur input { width: 3rem; }
   .piece .nom { flex-basis: 9.5rem; }
+  .vehicule { column-gap: 0.45rem; }
+  .vehicule .picto { width: 3rem; height: 2.25rem; }
+}
+/* Page agrandie à 200 % sur un téléphone : chaque point d'écran est deux fois plus gros, les boutons reprennent leur taille d'avant pour que rien ne défile de côté. */
+@media (max-width: 13rem) {
+  .compteur button { width: 2.45rem; height: 2.45rem; }
 }
 
 /* L'atelier : le plan en direct, puis la palette de pièces sous le pouce. */

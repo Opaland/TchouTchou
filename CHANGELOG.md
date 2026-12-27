@@ -357,6 +357,37 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   il roule dès qu'on le lui demande.
 - Au clavier, la touche Échap referme le choix de locomotive, et après un
   choix on reste sur le bouton qui l'avait ouvert.
+- **Mes trains**, dans « Mes rails » : trois compteurs, avec les mêmes boutons
+  plus et moins que les rails, pour dire combien vous avez de locomotives, de
+  wagons de marchandises et de voitures de voyageurs. C'est gardé sur
+  l'appareil avec la caisse. « Vider la caisse » range aussi les trains, et
+  « Annuler ce changement » les rend. Un comptage par photo ne touche pas aux
+  trains. Sur un téléphone, quelle que soit sa largeur, aucun nom de véhicule
+  n'est coupé au milieu d'un mot : quand la place manque, le compteur passe
+  sous le nom, pour les trois véhicules à la fois.
+- Les coffrets Lillabo de 20 et de 45 pièces ajoutent aussi leur train, compté
+  pour **trois véhicules** chacun : une locomotive et deux wagons. Ce décompte
+  ne vient pas d'Ikea mais de descriptions trouvées ailleurs, et la
+  répartition entre wagons et voitures est une supposition : c'est **à
+  vérifier sur votre boîte**, et l'écran le dit.
+- **En relief et depuis la locomotive, le train qui roule suit ce que vous
+  avez compté.** La règle tient en une phrase : **la caisse dit combien de
+  véhicules suivent, le train choisi dit à quoi ils ressemblent.**
+  - Derrière la locomotive à piles, la vapeur et la diesel : les wagons puis
+    les voitures comptés, chacun dans son genre, aux couleurs de la
+    locomotive.
+  - Derrière le train régional : autant de voitures à étage que de wagons et
+    de voitures comptés. Derrière la locomotive de marchandises : autant de
+    wagons, conteneurs et citernes.
+  - **Le tram-train, le train à grande vitesse et l'autorail ne se défont
+    pas** : ils gardent leurs quatre caisses, leurs trois véhicules, leur
+    caisse unique, quoi qu'on ait compté.
+  - Le train s'arrête à sept véhicules. Sur une voie qui ne se referme pas
+    (un lien partagé peut en décrire une), il est raccourci pour tenir sur
+    les rails posés.
+  - Tant que rien n'est compté, chacun des huit trains reste comme il est
+    dessiné.
+  - « Mes rails » l'explique sous les trois compteurs.
 
 #### Préparations
 
@@ -466,6 +497,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   relecture d'un comptage) faisaient 44 px : ils en font de nouveau 49, plus
   faciles à toucher. Le nom de la pièce garde la même place ; c'est son petit
   dessin qui est un peu resserré.
+- Dans « Mes rails », un nombre ne se sépare plus de son mot en bout de ligne
+  (« 5 véhicules », « 36 pièces »), et un deux-points ne commence plus une
+  ligne.
 - Sur un téléphone lent, la vapeur battait au rythme des images et non à
   celui du train : les coups d'échappement et les clacs des rails arrivaient
   en retard, inégaux, et ne se resserraient presque plus quand le train
@@ -542,6 +576,40 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Des parcours automatiques jouent « Ma pièce » sur téléphone et sur
   ordinateur : saisie touche par touche, glissé, clavier, rattrapages, pièce
   modifiée pendant une recherche, écran bas, boutons jamais sous la barre.
+- Des parcours automatiques jouent « Mes trains » sur téléphone (390 × 844 et
+  320 × 568) et sur ordinateur : compteurs, coffrets, annulation, anciennes
+  sauvegardes, clavier, aucun mot coupé, rien sous le menu, et le train en
+  relief compté véhicule par véhicule, y compris le plus long. Les largeurs
+  360, 412 et 414 px, où des noms étaient coupés, y sont mesurées aussi, comme
+  la taille des boutons plus et moins et les espaces insécables.
+- Un parcours compte quatre véhicules puis passe d'un train à l'autre : quatre
+  voitures à étage, quatre wagons, la rame entière du tram-train, du train à
+  grande vitesse et de l'autorail, puis de nouveau les wagons et la voiture
+  comptés derrière la diesel.
+- En relief, les parcours lisent ce que chaque véhicule **est** sur l'objet
+  dessiné, et non plus sur la liste qui a servi à le commander : une voiture
+  dessinée en wagon ferait échouer un parcours. Un autre ouvre une voie qui ne
+  se referme pas et compte les véhicules du train.
+- Les parcours automatiques prenaient 19 minutes sur GitHub, et la mise en
+  ligne les rejouait. Ils sont maintenant répartis sur quatre machines qui
+  tournent en même temps, dans la porte comme dans la mise en ligne, et le
+  navigateur de test est gardé d'une fois sur l'autre au lieu d'être
+  retéléchargé. Aucun parcours n'est retiré ni raccourci : tous sont
+  toujours joués, un quart par machine. Un seul contrôle final, « porte », reste
+  rouge dès qu'une machine échoue, et le site n'est publié que si les quatre
+  sont vertes. Un test relit ces réglages à chaque passage.
+- Ce test laissait passer quinze sabotages des réglages de GitHub, essayés
+  exprès : parcours filtrés ou sautés, échec toléré, contrôle « porte »
+  toujours vert. Il joue maintenant pour de bon le script du contrôle
+  « porte » dans ses seize cas (vert seulement si tout a réussi ; une machine
+  rouge, annulée ou sautée bloque) et exige les commandes exactes. Les quinze
+  sabotages le font rougir.
+- Ce que coûte chaque fichier de parcours, mesuré ici sur une machine
+  partagée et chargée (les 348 parcours d'alors, 12 min 24 s à deux à la
+  fois, 1 428 s en les mettant bout à bout) : le train en 3D 877 s pour 46 parcours (61 %
+  du temps, 19 s par parcours), le comptage 189 s pour 112 (13 %), l'atelier
+  155 s pour 110 (11 %), les parcours généraux 117 s pour 42 (8 %), la pièce
+  89 s pour 38 (6 %). Les autres parcours durent 1,4 à 2,8 s chacun.
 - Le choix des huit trains est vérifié sur huit tailles d'écran, du plus
   petit téléphone (320 sur 568, debout et couché) à l'ordinateur : boutons
   ronds toujours touchables, noms lisibles et dans leur bouton, dessin dans
@@ -679,6 +747,20 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   manquent. Il referme aussi un circuit en huit qui passe sur un pont, même
   quand il ne reste aucune droite dans la caisse, et ne lui reproche plus de
   manquer de courbes.
+- La règle du train : une seule locomotive, toujours présente, puis autant de
+  véhicules que de wagons et de voitures comptés, dessinés comme le veut le
+  train choisi ; les rames qui ne se défont pas (tram-train, train à grande
+  vitesse, autorail) gardent leur composition ; sept véhicules au plus ; et le
+  train compté est raccourci
+  tant qu'il ne laisse pas au moins 6 cm de voie libre entre son dernier
+  véhicule et sa locomotive. **Il ne se mord donc jamais la queue**, même sur
+  le plus petit rond de huit courbes, où le train de sept véhicules (39 cm)
+  tient largement sur les 114 cm de voie. S'il faut en retirer, c'est au genre
+  le plus nombreux : il reste des wagons et des voitures.
+- Sur une voie qui ne se referme pas, la longueur qui compte pour le train est
+  celle des rails posés, et non le tour complet, qui revient au départ par le
+  vide : sur une seule droite longue (22 cm), le train compté s'arrête à une
+  locomotive et un véhicule, au lieu de six véhicules plus longs que le rail.
 
 #### Préparations
 
@@ -712,6 +794,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   entre deux meubles dans une très grande pièce.
 - Quand rien ne tient, le calcul sait dire pourquoi : la caisse, la taille de
   la pièce, ou les meubles.
+- Les trains comptés entrent dans les données gardées sur l'appareil. Une
+  sauvegarde d'avant « Mes trains » se relit telle quelle, avec zéro véhicule ;
+  des nombres abîmés sont ramenés entre 0 et 99 sans toucher aux rails.
 
 #### Corrections
 
@@ -865,6 +950,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   est bornée par la largeur de l'écran. Un plan rapproché sur la locomotive
   à l'ouverture reste à faire.
 - La vue 3D pèse lourd à télécharger la première fois (environ 650 ko).
+- Le contenu en véhicules des coffrets Lillabo n'a pas été vérifié sur une
+  vraie boîte.
+- On ne choisit pas encore l'ordre des véhicules du train, et une seule
+  locomotive roule, même si vous en avez compté plusieurs.
+- Le comptage par photo ne reconnaît pas les véhicules : ils se comptent à la
+  main.
+- « Mes trains » n'a pas encore été essayé sur un vrai téléphone ni avec un
+  lecteur d'écran réel.
+- Dans « Mes rails », « Clochette Brio » est encore coupé au milieu du mot à
+  certaines largeurs : sur ordinateur, sur tablette, et sur un téléphone de
+  345 à 368 px de large. Les noms des véhicules, eux, ne le sont plus.
+- Une rame qui ne se défait pas n'est pas raccourcie sur une voie qui ne se
+  referme pas : sur un seul rail ouvert par un lien, le tram-train dépasse.
 
 ## 0.1.0 — 26 décembre 2026
 

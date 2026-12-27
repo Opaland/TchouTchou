@@ -15,6 +15,12 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   tournante. Les idées de circuits emploient celles qui se traversent tout
   droit (un passage à niveau à la place d'une droite courte, par exemple) et
   le plan comme la vue en relief les dessinent.
+- **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce.
+- **Mes trains**, dans « Mes rails » : le nombre de locomotives, de wagons de
+  marchandises et de voitures de voyageurs ; en relief, la caisse dit combien
+  de véhicules suivent et le train choisi à quoi ils ressemblent (sept au
+  plus, jamais assez long pour se rattraper ; tram-train, train à grande
+  vitesse et autorail gardent leur rame).
 - **Compter avec des photos** : une à six photos des pièces étalées à plat,
   analysées par Claude avec la clé Anthropic du parent, après confirmation ;
   le résultat se relit et se corrige avant d'être ajouté à la caisse.
@@ -70,7 +76,9 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Réglages** : trois mesures à la règle pour caler l'application sur vos rails.
 
 Les compositions de coffrets et les dimensions de départ sont des estimations :
-Ikea ne les publie pas. On les corrige dans l'application.
+Ikea ne les publie pas. On les corrige dans l'application. Les trois véhicules
+ajoutés par les coffrets de 20 et de 45 pièces viennent de descriptions de
+tiers : à vérifier sur la boîte.
 
 Les longueurs des pièces ajoutées avec le lot « Les pièces de la maison »
 (`MESURES_A_CONFIRMER` dans `src/domaine/pieces.ts`) viennent d'une photo, à
@@ -137,7 +145,7 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (196 lots).
+`docs/LOTS.md` (199 lots).
 
 ## À venir
 

@@ -151,6 +151,11 @@ export interface Coffret {
   nom: string
   /** Composition indicative : Ikea ne la détaille pas, on l'ajuste à la main. */
   contenu: Inventaire
+  /**
+   * Le train du coffret, s'il en a un. Trois véhicules d'après des décomptes de
+   * tiers ; leur répartition (une locomotive, deux wagons) reste à vérifier sur la boîte.
+   */
+  vehicules?: { locomotive?: number; wagon?: number; voiture?: number }
 }
 
 export const COFFRETS: Coffret[] = [
@@ -158,11 +163,13 @@ export const COFFRETS: Coffret[] = [
     id: 'lillabo-20',
     nom: 'Lillabo 20 pièces (train de base)',
     contenu: { 'courbe-grande': 8, 'droite-longue': 2, 'droite-courte': 2, rampe: 2, pilier: 2 },
+    vehicules: { locomotive: 1, wagon: 2 },
   },
   {
     id: 'lillabo-45',
     nom: 'Lillabo 45 pièces (train et rails)',
     contenu: { 'courbe-grande': 12, 'courbe-petite': 4, 'droite-longue': 6, 'droite-courte': 4, rampe: 2, pilier: 2, tunnel: 1, gare: 1, arbre: 4 },
+    vehicules: { locomotive: 1, wagon: 2 },
   },
   {
     id: 'lillabo-50',

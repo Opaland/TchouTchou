@@ -1,6 +1,7 @@
 import { MAX_PIECES_ATELIER, PALETTE } from './atelier'
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
+import { assainirMateriel, MATERIEL_VIDE, type Materiel } from './materiel'
 import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
@@ -33,6 +34,8 @@ export interface Favori {
 
 export interface Donnees {
   inventaire: Inventaire
+  /** Les trains de la famille : locomotives, wagons, voitures. Absent des anciennes sauvegardes. */
+  materiel: Materiel
   cotes: Cotes
   favoris: Favori[]
   /** Le plan de la pièce ; `null` tant qu'elle n'est pas dessinée. */
@@ -66,6 +69,7 @@ export const NOM_MAX = 40
 
 export const DONNEES_DEFAUT: Donnees = {
   inventaire: {},
+  materiel: MATERIEL_VIDE,
   cotes: COTES_DEFAUT,
   favoris: [],
   piece: null,
@@ -160,6 +164,11 @@ export function inventaireSain(v: unknown): Inventaire | null {
   return objet(v) ? inventaire(v) : null
 }
 
+/** Les trains d'avant le dernier grand changement, ou null s'il n'y en a pas de lisibles. */
+export function materielSain(v: unknown): Materiel | null {
+  return objet(v) ? assainirMateriel(v) : null
+}
+
 function ancienneEspace(v: unknown): Piece | null {
   const e = espace(v)
   return e ? { largeur: e.largeur, profondeur: e.profondeur, meubles: [] } : null
@@ -196,6 +205,7 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
   if (!o) return DONNEES_DEFAUT
   return {
     inventaire: inventaire(o.inventaire),
+    materiel: assainirMateriel(o.materiel),
     cotes: cotesValides(o.cotes) ? o.cotes : COTES_DEFAUT,
     favoris: favoris(o.favoris, maintenant),
     piece: assainirPiece(o.piece) ?? ancienneEspace(o.espace),

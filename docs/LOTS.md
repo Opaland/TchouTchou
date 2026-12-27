@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 196 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 199 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -16,8 +16,9 @@ d'origine y a simplement ajouté son issue. Les lots 188 et 189, arrivés
 ensuite, sont rangés dans la section la plus proche de leur sujet (15 et 3),
 comme le lot 200 (section 7). Les lots 190 à 193 (section 21) viennent de
 l'essai du train en ligne par le propriétaire, le 26/12/2026.
-Les lots 194 et 195 (section 22) sont venus ensuite, à la demande ; les
-numéros 196 à 199 sont réservés.
+Les lots 194 et 195 (section 22) sont venus ensuite, à la demande.
+Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
+26/12/2026, après l'essai du train vivant ; le numéro 199 est réservé.
 
 État : ✅ en ligne · 🔨 en cours · ⬜ à faire.
 
@@ -330,6 +331,14 @@ propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
 |---|---|---|---|
 | 194 | Le tram-train de l'Ouest lyonnais en jouet de bois : quatre caisses, un pantographe, une cloche | 249 | ✅ |
 | 195 | Trois autres trains inspirés de vrais trains : le régional à étage, la locomotive de marchandises, le petit autorail bleu | 249 | ✅ |
+
+## 23. Mes trains (lots 196 à 198)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 196 | « Mes trains » : on compte ses locomotives, ses wagons et ses voitures, et le train qui roule en relief a ces véhicules-là | 246 | ✅ |
+| 197 | Choisir l'ordre des véhicules de son train | 246 | ⬜ |
+| 198 | Le comptage par photos reconnaît aussi les véhicules | 246 | ⬜ |
 
 ## Déjà en ligne
 
