@@ -1,5 +1,5 @@
 import { useRetour } from '../etat/retour'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
 import { bilan, caisseAtelier, completer, droitesManquantes, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
@@ -213,6 +213,40 @@ export function Atelier() {
   // Éteints sans `disabled` : au clavier, le bouton qu'on vient d'épuiser garde le focus.
   const rienARetirer = n === 0 || cherche
 
+  /** La boucle inventée est finie : le petit train part aussitôt dessus, avant tout champ à remplir. */
+  const boucle = ferme && !intact && !defi
+  const formulaire = (bouton?: ReactNode) => (
+    <form
+      className="garder"
+      onSubmit={(e) => {
+        e.preventDefault()
+        garderBrouillon()
+      }}
+    >
+      <label>
+        <span>Son nom</span>
+        <input
+          type="text"
+          value={brouillon?.nom ?? ''}
+          maxLength={NOM_MAX}
+          placeholder="Mon circuit"
+          autoComplete="off"
+          enterKeyHint="done"
+          onChange={(e) => nommerBrouillon(e.target.value)}
+        />
+      </label>
+      <button type="submit" className={defi ? 'bouton' : 'bouton principal'} ref={defi ? undefined : garder}>
+        <Icone nom="coeur" />
+        Garder ce circuit
+      </button>
+      {bouton}
+      {/* La boîte est pleine : on le dit ici, et le circuit reste dans l'atelier au lieu de disparaître au prochain démarrage. */}
+      <p className="boite-pleine" role="status">
+        {marquage?.sens === 'plein' && marquage.id === ATELIER ? BOITE_PLEINE : ''}
+      </p>
+    </form>
+  )
+
   return (
     <section className="page atelier" ref={page}>
       <div className="entete">
@@ -240,11 +274,6 @@ export function Atelier() {
         {defiReussi && (
           <span className="etoile" aria-hidden="true">
             <Icone nom="etoile" />
-          </span>
-        )}
-        {ferme && !intact && !defi && (
-          <span className="defile" aria-hidden="true">
-            <Icone nom="locomotive" />
           </span>
         )}
         <strong>
@@ -283,6 +312,15 @@ export function Atelier() {
             </>
           )}
         </PlanAnime>
+      ) : boucle ? (
+        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train">
+          {(plan, bouton) => (
+            <>
+              <div className="tapis">{plan}</div>
+              {formulaire(bouton)}
+            </>
+          )}
+        </PlanAnime>
       ) : (
       <div className="tapis">
         <Plan2D
@@ -304,35 +342,8 @@ export function Atelier() {
       )}
       {ferme && intact ? (
         <p className="avis consigne">Pour changer ce circuit, retirez des pièces par le bout, puis posez-en d’autres.</p>
-      ) : manqueDefi ? null : ferme ? (
-        <form
-          className="garder"
-          onSubmit={(e) => {
-            e.preventDefault()
-            garderBrouillon()
-          }}
-        >
-          <label>
-            <span>Son nom</span>
-            <input
-              type="text"
-              value={brouillon?.nom ?? ''}
-              maxLength={NOM_MAX}
-              placeholder="Mon circuit"
-              autoComplete="off"
-              enterKeyHint="done"
-              onChange={(e) => nommerBrouillon(e.target.value)}
-            />
-          </label>
-          <button type="submit" className={defi ? 'bouton' : 'bouton principal'} ref={defi ? undefined : garder}>
-            <Icone nom="coeur" />
-            Garder ce circuit
-          </button>
-          {/* La boîte est pleine : on le dit ici, et le circuit reste dans l'atelier au lieu de disparaître au prochain démarrage. */}
-          <p className="boite-pleine" role="status">
-            {marquage?.sens === 'plein' && marquage.id === ATELIER ? BOITE_PLEINE : ''}
-          </p>
-        </form>
+      ) : manqueDefi || boucle ? null : ferme ? (
+        formulaire()
       ) : (
         <div className="palette" role="group" aria-label="Pièces à poser">
           {choix.map((c) => (

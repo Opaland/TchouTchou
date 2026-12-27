@@ -553,6 +553,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   - Tant que rien n'est compté, chacun des huit trains reste comme il est
     dessiné.
   - « Mes rails » l'explique sous les trois compteurs.
+- **La réussite se fête par le train.** Dès que la boucle se ferme dans
+  l'atelier, le petit train part sur le circuit que l'enfant vient d'inventer,
+  avant toute question sur son nom. Pareil au bout du guide de montage, quand
+  toutes les pièces y sont.
 
 #### Préparations
 

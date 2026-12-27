@@ -10,6 +10,7 @@ import { Picto } from './Picto'
 import { DELAI_DOUBLE_APPUI } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
+import { PlanAnime } from './PlanAnime'
 import { typo } from './typo'
 
 /** Guide pas à pas : une pièce à la fois, et on note celles qu'on ne trouve pas. */
@@ -123,6 +124,8 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
     oublierMontage()
   }
 
+  const roule = fini && absentes.length === 0
+
   return (
     <section className="page fiche montage">
       <button type="button" className="retour" onClick={fermer}>
@@ -131,6 +134,17 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
       </button>
       <h1>{typo(`On monte : ${circuit.nom}`)}</h1>
 
+      {roule ? (
+        // Plus rien à poser : le circuit prend vie, là où l'enfant l'a vu grandir.
+        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Le circuit ${circuit.nom}, terminé, avec son petit train`}>
+          {(plan, bouton) => (
+            <>
+              <div className="tapis">{plan}</div>
+              <div className="rangee-train seule">{bouton}</div>
+            </>
+          )}
+        </PlanAnime>
+      ) : (
       <div className="tapis">
         <Plan2D
           circuit={circuit}
@@ -142,6 +156,7 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
           absentes={fini ? absentes : undefined}
         />
       </div>
+      )}
       {/* Les petits liens au-dessus de la consigne : sous les gros boutons, ils allongeaient la page et la faisaient défiler sous le doigt. */}
       {!fini && (
         <div className="liens-montage">
@@ -165,9 +180,6 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
             <div className={absentes.length > 0 ? 'avis alerte' : 'avis bravo'} role="status">
               {absentes.length === 0 ? (
                 <>
-                  <div className="defile" aria-hidden="true">
-                    <Icone nom="locomotive" />
-                  </div>
                   <h2>Circuit terminé, toutes les pièces y sont</h2>
                   <p>{typo('Fais rouler le train : s’il fait le tour sans dérailler, c’est gagné.')}</p>
                 </>

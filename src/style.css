@@ -631,7 +631,6 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .atelier .etat .suite { display: block; }
 .atelier .etat .compte { color: var(--sourd); }
 .atelier .etat.bravo .compte { color: var(--encre); }
-.atelier .etat .defile { display: block; height: 2.6rem; font-size: 2rem; }
 /* La baguette ne dépasse pas de sa ligne : « Je cherche… » ne grossit pas le bandeau. */
 .atelier .etat .baguette { position: relative; display: inline-block; width: 1.5em; height: 0; vertical-align: baseline; }
 .atelier .etat .baguette .icone { position: absolute; left: 0; bottom: -0.2em; width: 1.1em; height: 1.1em; }
@@ -709,7 +708,6 @@ details.autres > .pieces { margin-top: 0.4rem; }
 @media (max-height: 50rem) and (max-width: 35.99rem) {
   .atelier { gap: 0.5rem; padding-bottom: 0.6rem; }
   .atelier .etat { padding-block: 0.35rem; min-height: calc(2.5em + 0.7rem + 4px); }
-  .atelier .etat .defile { height: 1.9rem; font-size: 1.5rem; }
   .atelier .tapis { height: clamp(7rem, calc(100dvh - 27.8rem), 31dvh); }
   .palette { row-gap: 0.7rem; }
   .geste { min-height: 0; padding-block: 0.25rem 0.2rem; }
@@ -723,7 +721,6 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .atelier > * { grid-column: 2; }
   .atelier .tapis { grid-column: 1; grid-row: 1 / span 5; position: sticky; top: 0.5rem; height: calc(100dvh - 1rem); }
   .atelier .etat { position: sticky; top: 0.25rem; z-index: 2; font-size: 0.9rem; }
-  .atelier .etat .defile { height: 1.9rem; font-size: 1.5rem; }
   .palette { --colonnes: 4; --ecart: 0.5rem; row-gap: 0.75rem; }
   .geste .quoi { font-size: 0.78rem; }
   /* Le bandeau collé ne recouvre ni le bouton qui reçoit le focus ni le champ où l'on tape : la page s'arrête dessous. */
@@ -733,7 +730,6 @@ details.autres > .pieces { margin-top: 0.4rem; }
   /* Depuis l'atelier, on n'imprime que le plan : ni palette, ni champ, ni bouton. */
   .atelier .palette, .atelier .garder, .atelier .consigne, .atelier .refait, .atelier .note { display: none; }
   .atelier .tapis { height: 14cm; position: static; }
-  .atelier .etat .defile { display: none; }
 }
 /* Dans l'atelier, le menu est rangé : pas de place à lui garder sous la page, qui tient ainsi sans défiler. */
 main:has(.atelier) { padding-bottom: 0; }
