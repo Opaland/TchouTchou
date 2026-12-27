@@ -25,6 +25,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Les huit trains ressemblent davantage aux vrais**, en restant des jouets de
+  bois, en relief comme sur les boutons pour les choisir :
+  la locomotive à piles a ses aimants et sa molette ; la vapeur, sa face noire,
+  ses écrans pare-fumée et ses bielles ; la diesel, ses grilles et son pot
+  d'échappement ; le train à grande vitesse, un long nez pointu à chaque bout,
+  deux rangées de vitres et un pantographe ; le tram-train devient violet, avec
+  sa grande face noire ; le train à étage devient bleu marine, avec ses portes
+  claires ; la locomotive de marchandises a ses cabines inclinées et ses tampons ;
+  l'autorail, sa ceinture claire et ses trois vitres de face. Aucun logo ni nom
+  de marque. Pas encore vu sur un vrai téléphone.
 - Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
   coup d'œil, au lieu d'un par écran.
 - Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,

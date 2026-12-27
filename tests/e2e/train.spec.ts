@@ -124,7 +124,7 @@ async function pixels(page: Page, image: Buffer, points: [number, number][]): Pr
 }
 
 /** Compte, dans une capture, les pixels qui passent un filtre nommé ; `zone` en fractions de l'image (gauche, haut, droite, bas). */
-async function compter(page: Page, image: Buffer, filtre: 'fumee' | 'turquoise' | 'jaune' | 'violet' | 'lavande', zone: [number, number, number, number] = [0, 0, 1, 1]): Promise<{ oui: number; total: number; colonnes: number[] }> {
+async function compter(page: Page, image: Buffer, filtre: 'fumee' | 'turquoise' | 'jaune' | 'marine' | 'aubergine', zone: [number, number, number, number] = [0, 0, 1, 1]): Promise<{ oui: number; total: number; colonnes: number[] }> {
   return page.evaluate(
     async ({ donnees, filtre, zone }) => {
       const img = new Image()
@@ -147,10 +147,10 @@ async function compter(page: Page, image: Buffer, filtre: 'fumee' | 'turquoise' 
         turquoise: (r: number, v: number, b: number) => v - r > 60 && b - r > 50 && Math.abs(b - v) < 40,
         // La caisse de la diesel.
         jaune: (r: number, v: number, b: number) => r > 200 && v > 180 && b < 110,
-        // La caisse du train régional à étage.
-        violet: (r: number, v: number, b: number) => b - v > 60 && r - v > 20 && b > r,
-        // Le nez gris-bleu du tram-train : plus terne que le ciel, plus bleu que les nuages.
-        lavande: (r: number, v: number, b: number) => b - r > 22 && b > 150 && b < 235 && Math.abs(v - r) < 22 && r > 120 && b > v,
+        // La caisse bleu marine du train régional à étage : autant de rouge que de vert, ce qui écarte les piliers et les vitres.
+        marine: (r: number, v: number, b: number) => b - r > 40 && Math.abs(r - v) < 15 && r < 110,
+        // Le violet profond du tram-train : autant de bleu que de rouge ou presque, très peu de vert.
+        aubergine: (r: number, v: number, b: number) => r - v > 25 && b - v > 30 && r < 170,
       }
       const garde = filtres[filtre]
       let oui = 0
@@ -176,7 +176,7 @@ async function compter(page: Page, image: Buffer, filtre: 'fumee' | 'turquoise' 
 }
 
 /** Part de la hauteur de l'image prise par le capot, là où il monte le plus haut. */
-async function partDuCapot(page: Page, filtre: 'turquoise' | 'jaune' | 'violet' | 'lavande'): Promise<number> {
+async function partDuCapot(page: Page, filtre: 'turquoise' | 'jaune' | 'marine' | 'aubergine'): Promise<number> {
   const image = await capture(page)
   const boite = (await page.locator('canvas').boundingBox())!
   const { colonnes } = await compter(page, image, filtre)
@@ -448,7 +448,7 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     expect(erreurs).toEqual([])
   })
 
-  test('depuis la cabine du train régional à étage, son nez violet se voit au bas de l’image sans la manger', async ({ page }) => {
+  test('depuis la cabine du train régional à étage, son nez bleu marine se voit au bas de l’image sans la manger', async ({ page }) => {
     const erreurs = surveiller(page)
     await ouvrir(page, 'Le huit', 'Dans la locomotive')
     await page.getByRole('button', { name: 'Changer de locomotive' }).click()
@@ -457,19 +457,19 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     const debout = page.viewportSize()!.height > page.viewportSize()!.width
     // Sur un écran couché le nez prend plus de place : un regard trop relevé le ferait fondre sans le faire disparaître.
     const plancher = debout ? 0.05 : 0.2
-    await expect.poll(() => partDuCapot(page, 'violet'), { timeout: 20_000 }).toBeGreaterThan(plancher)
+    await expect.poll(() => partDuCapot(page, 'marine'), { timeout: 20_000 }).toBeGreaterThan(plancher)
     await imageFigee(page)
-    const nez = await partDuCapot(page, 'violet')
+    const nez = await partDuCapot(page, 'marine')
     expect(nez).toBeGreaterThan(plancher)
     expect(nez).toBeLessThanOrEqual(debout ? 0.22 : 0.34)
-    // La cabine est basse, l'étage est derrière le conducteur : rien de violet ne bouche le haut de l'image,
+    // La cabine est basse, l'étage est derrière le conducteur : rien de bleu marine ne bouche le haut de l'image,
     // à quelques fleurs des champs près.
-    const haut = await compter(page, await capture(page), 'violet', [0, 0, 1, 0.5])
+    const haut = await compter(page, await capture(page), 'marine', [0, 0, 1, 0.5])
     expect(haut.oui / haut.total).toBeLessThan(0.005)
     expect(erreurs).toEqual([])
   })
 
-  test('depuis la cabine du tram-train, son nez gris-bleu se voit au bas de l’image sans la manger', async ({ page }) => {
+  test('depuis la cabine du tram-train, son nez violet se voit au bas de l’image sans la manger', async ({ page }) => {
     const erreurs = surveiller(page)
     await ouvrir(page, 'Le huit', 'Dans la locomotive')
     await page.getByRole('button', { name: 'Changer de locomotive' }).click()
@@ -478,13 +478,13 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     const debout = page.viewportSize()!.height > page.viewportSize()!.width
     // L'œil est au-dessus du nez, pas dans la caisse : on voit le nez, et la voie devant.
     const plancher = debout ? 0.05 : 0.1
-    await expect.poll(() => partDuCapot(page, 'lavande'), { timeout: 20_000 }).toBeGreaterThan(plancher)
+    await expect.poll(() => partDuCapot(page, 'aubergine'), { timeout: 20_000 }).toBeGreaterThan(plancher)
     await imageFigee(page)
-    const nez = await partDuCapot(page, 'lavande')
+    const nez = await partDuCapot(page, 'aubergine')
     expect(nez).toBeGreaterThan(plancher)
     expect(nez).toBeLessThanOrEqual(debout ? 0.22 : 0.34)
     // Rien de la caisse ne bouche le haut de l'image, à l'ombre d'un nuage près.
-    const haut = await compter(page, await capture(page), 'lavande', [0, 0, 1, 0.5])
+    const haut = await compter(page, await capture(page), 'aubergine', [0, 0, 1, 0.5])
     expect(haut.oui / haut.total).toBeLessThan(0.01)
     expect(erreurs).toEqual([])
   })

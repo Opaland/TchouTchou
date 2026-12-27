@@ -45,9 +45,9 @@ const FICHES: Fiche[] = [
   { id: 'diesel', nom: 'Diesel', avertisseur: 'Corne', vitesseMax: 140, caisse: '#f4dc3a', toit: '#2b3a55', wagons: ['#2b3a55', '#6f8f3a'], fumee: false },
   // Un nom de famille de trains, pas une marque : ni sigle ni nom commercial d'un exploitant.
   { id: 'grandeVitesse', nom: 'Train à grande vitesse', designation: 'Train à grande vitesse', avertisseur: 'Deux tons', vitesseMax: 320, indivisible: true, caisse: '#f4f6f8', toit: '#7b3fa6', wagons: ['#f4f6f8', '#f4f6f8'], fumee: false },
-  // Gris clair, bandeau bleu nuit, face avant sombre : palette sobre, à confirmer sur photos.
-  { id: 'tramtrain', nom: 'Tram-train', designation: 'Tram-train de l’Ouest lyonnais', avertisseur: 'Cloche', vitesseMax: 100, voitures: 3, indivisible: true, caisse: '#a6b3d2', toit: '#1b2a5c', wagons: ['#a6b3d2', '#a6b3d2'], fumee: false },
-  { id: 'regional', nom: 'À étage', designation: 'Train régional à étage', avertisseur: 'Trompe', vitesseMax: 160, caisse: '#7a4fc0', toit: '#dfe3ea', wagons: ['#7a4fc0', '#7a4fc0'], fumee: false },
+  // Violet profond et face noire.
+  { id: 'tramtrain', nom: 'Tram-train', designation: 'Tram-train de l’Ouest lyonnais', avertisseur: 'Cloche', vitesseMax: 100, voitures: 3, indivisible: true, caisse: '#6b2372', toit: '#32123f', wagons: ['#6b2372', '#6b2372'], fumee: false },
+  { id: 'regional', nom: 'À étage', designation: 'Train régional à étage', avertisseur: 'Trompe', vitesseMax: 160, caisse: '#1a1c70', toit: '#dfe3ea', wagons: ['#1a1c70', '#1a1c70'], fumee: false },
   { id: 'marchandises', nom: 'Marchandises', designation: 'Locomotive de marchandises', avertisseur: 'Corne', vitesseMax: 140, caisse: '#6cc04a', toit: '#8a9199', wagons: ['#8a9199', '#3d4652'], fumee: false },
   { id: 'autorail', nom: 'Autorail', designation: 'Petit autorail bleu', avertisseur: 'Tut-tut', vitesseMax: 140, voitures: 0, indivisible: true, caisse: '#3fb0f0', toit: '#f4f6f8', wagons: ['#3fb0f0', '#3fb0f0'], fumee: false },
 ]

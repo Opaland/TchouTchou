@@ -29,6 +29,46 @@ describe('les véhicules des huit trains', () => {
     expect(milieu!.avant).toBeUndefined()
   })
 
+  it('le train à grande vitesse a un nez effilé à chaque bout, et un pantographe à l’avant seulement', () => {
+    const [tete, milieu, queue] = rame('grandeVitesse', 2)
+    const boite = (v: typeof tete) => new THREE.Box3().setFromObject(v!.groupe)
+    expect(boite(tete).max.y).toBeGreaterThan(boite(queue).max.y + 5)
+    expect([queue!.avant, queue!.arriere]).toEqual([24, 36])
+    expect(milieu!.avant).toBeUndefined()
+    // La queue s'allonge vers l'arrière, comme la tête vers l'avant.
+    expect(boite(queue).min.z).toBeLessThan(-34)
+    expect(boite(tete).max.z).toBeGreaterThan(34)
+    // Effilé : près de la pointe, il ne reste qu'une part de la largeur de la caisse.
+    const pointe = boite(tete).max.z - 2
+    let demiLargeur = 0
+    tete!.groupe.updateMatrixWorld(true)
+    tete!.caisse.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return
+      const p = o.geometry.getAttribute('position')
+      for (let i = 0; i < p.count; i++) if (p.getZ(i) > pointe) demiLargeur = Math.max(demiLargeur, Math.abs(p.getX(i)))
+    })
+    expect(demiLargeur).toBeGreaterThan(0)
+    expect(demiLargeur).toBeLessThan(9)
+  })
+
+  it('aucune rame ne descend sous le rail, et chacune reste légère à dessiner sur un téléphone', () => {
+    for (const l of LOCOMOTIVES) {
+      let triangles = 0
+      for (const v of rame(l.id, l.voitures)) {
+        expect(new THREE.Box3().setFromObject(v.groupe).min.y, l.nom).toBeGreaterThanOrEqual(-0.001)
+        v.groupe.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return
+          const g = o.geometry as THREE.BufferGeometry
+          const n = (g.index ? g.index.count : g.getAttribute('position').count) / 3
+          // Ce qui porte une ombre est dessiné deux fois.
+          triangles += o.castShadow ? 2 * n : n
+        })
+      }
+      // Avant l'habillage, la plus lourde (le tram-train) en comptait 5 408.
+      expect(triangles, l.nom).toBeLessThanOrEqual(5500)
+    }
+  })
+
   it('les trains d’origine gardent leurs écarts : la locomotive, un wagon à 62 mm, le suivant à 116 mm', () => {
     for (const id of ['electrique', 'vapeur', 'diesel', 'grandeVitesse'] as const) expect(reculsDeLaRame(rame(id, 2)), id).toEqual([0, 62, 116])
     // Le tram-train a des caisses plus longues, serrées par leurs soufflets ; l'autorail roule seul.
