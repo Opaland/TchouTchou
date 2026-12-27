@@ -94,6 +94,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   L'atelier compte aussi le tunnel quand on y construit un pont. Le même
   tunnel ne sert jamais deux fois : celui qui porte le pont n'est pas aussi
   posé sur une droite, et « Je veux 2 tunnels » compte les deux.
+- Sur le plan, **le petit train entre dans le tunnel, puis passe
+  par-dessus** : le tunnel qui porte le pont a maintenant son toit, le même que
+  dans la liste des pièces.
 - **« Je veux… »** : dans « Idées », on choisit des pièces de sa caisse et un
   nombre, avec de gros boutons − et + : « 5 tunnels », « 4 droites longues »,
   « 2 rampes de pont ». Chaque idée en contient **au moins** autant, et le dit

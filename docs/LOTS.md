@@ -355,6 +355,7 @@ propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 202 | Avec le coffret de la boîte, le huit de la boîte : un pont posé sur le tunnel, et des tailles qui collent au tapis | — | ✅ |
+| 199 | Sur le plan, le petit train entre dans le tunnel, puis passe au-dessus | 202 | ✅ |
 
 ## Déjà en ligne
 
