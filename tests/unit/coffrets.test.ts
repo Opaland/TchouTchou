@@ -101,18 +101,18 @@ describe('ce que l’écran dit des appuis du pont', () => {
   const etape = (c: Circuit, sens: number) => c.elements.findIndex((e) => e.piece === 'rampe' && (e.sens ?? 1) === sens)
 
   it('le guide annonce l’appui avec la pièce qui va s’y poser, pas une pièce trop tard', () => {
-    expect(consigne(HUIT_DE_LA_BOITE, cat, etape(HUIT_DE_LA_BOITE, 1), BASE)).toBe('Rampe de pont : elle monte. D’abord, sous le haut, le tunnel, à cheval sur la voie.')
+    expect(consigne(HUIT_DE_LA_BOITE, cat, etape(HUIT_DE_LA_BOITE, 1), BASE)).toBe('Rampe de pont : elle monte. D’abord, le tunnel dessous.')
     expect(consigne(HUIT_DE_LA_BOITE, cat, etape(HUIT_DE_LA_BOITE, -1), BASE)).toBe('Rampe de pont : elle descend jusqu’au sol.')
     const piliers: Inventaire = { ...BASE, pilier: 2 }
-    expect(consigne(PONT_SIMPLE, cat, 0, piliers)).toBe('Rampe de pont : elle monte. D’abord, sous le haut, un pilier.')
-    expect(consigne(PONT_SIMPLE, cat, 1, piliers)).toBe('Droite longue : en haut. D’abord, sous le bout, un pilier.')
+    expect(consigne(PONT_SIMPLE, cat, 0, piliers)).toBe('Rampe de pont : elle monte. D’abord, un pilier dessous.')
+    expect(consigne(PONT_SIMPLE, cat, 1, piliers)).toBe('Droite longue : en haut. D’abord, un pilier au bout.')
   })
 
   it('sans pilier dans la caisse, le guide ne réclame pas un pilier : le tunnel en tient lieu', () => {
     // Un circuit que le coffret de vingt pièces propose dès la première série.
     const pont = circuit([L, L, ...fois(G, 4), MONTE, DESCEND, ...fois(G, 4)])
     expect(appuisPoses(pont, cat, BASE).map((a) => a.par)).toEqual(['tunnel'])
-    expect(consigne(pont, cat, etape(pont, 1), BASE)).toBe('Rampe de pont : elle monte. D’abord, sous le haut, le tunnel.')
+    expect(consigne(pont, cat, etape(pont, 1), BASE)).toBe('Rampe de pont : elle monte. D’abord, le tunnel dessous.')
     for (let i = 0; i < pont.elements.length; i++) expect(consigne(pont, cat, i, BASE)).not.toContain('pilier')
   })
 
@@ -197,7 +197,7 @@ describe('les cas serrés du tunnel', () => {
 
   it('un seul tunnel ne sert pas à deux endroits : il va au croisement, des piliers font le reste', () => {
     expect(appuisRequis(GRAND, cat, { tunnel: 1 })).toEqual({ tunnel: 1, pilier: 2 })
-    expect(consigne(GRAND, cat, 13, { tunnel: 1 })).toBe('Droite courte : en haut. D’abord, sous le bout, le tunnel, à cheval sur la voie.')
+    expect(consigne(GRAND, cat, 13, { tunnel: 1 })).toBe('Droite courte : en haut. D’abord, le tunnel au bout.')
   })
 
   it('les appuis se disent d’après la caisse', () => {

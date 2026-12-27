@@ -933,7 +933,7 @@ test('« Annuler ce changement » après un versement rend aussi le comptage pay
   await expect(page.getByRole('button', { name: 'Relire le comptage' })).toHaveCount(0)
   await recharger(page)
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
-  await expect(page.getByText('Dites-nous ce qu’il y a dans la caisse')).toBeVisible()
+  await expect(page.getByText('dites ce qu’il y a dans la caisse')).toBeVisible()
   // Le comptage payé, avec ses corrections, attend de nouveau d'être relu.
   await page.getByRole('button', { name: 'Relire le comptage' }).click()
   await expect(nombre(page, 'Droite longue')).toHaveValue('40')
@@ -1097,10 +1097,16 @@ test('relecture : un champ glissé derrière « Ajouter à la caisse » en resso
   const champ = page.locator('.page > .pieces .piece input').last()
   await focusDerriereLaBarre(page, champ, barre)
   await expect.poll(() => degage(champ)).toBe(true)
-  // La place réservée est celle de la barre, mesurée ; elle est rendue quand la barre s'en va.
+  // La place réservée est celle de la barre, mesurée.
   expect(await placeDeLaBarre(page)).toBeCloseTo((await barre.boundingBox())!.height, 0)
   await page.getByRole('button', { name: 'Ajouter à la caisse' }).click()
   await expect(barre).toHaveCount(0)
+  // « Mes rails » a sa propre barre : la place réservée devient la sienne.
+  const suite = page.locator('.barre-suite')
+  await expect(suite).toHaveCSS('position', 'sticky')
+  await expect.poll(async () => Math.abs((await placeDeLaBarre(page)) - (await suite.boundingBox())!.height)).toBeLessThan(1)
+  // Et elle est rendue quand on quitte l'écran.
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
   await expect.poll(() => placeDeLaBarre(page)).toBeNaN()
 })
 
