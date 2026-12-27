@@ -89,3 +89,20 @@ for (const largeur of [320, 390, 1280])
     const boite = (await page.locator('.vignette-collection').first().boundingBox())!
     expect(Math.min(boite.width, boite.height)).toBeGreaterThanOrEqual(80)
   })
+
+test('deux sortes de rails manquent : la vignette montre les deux, sans déborder', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ version: 0, state: { inventaire: { 'courbe-grande': 6, 'droite-longue': 1 }, cotesRevues: true } })))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: /collection/i }).first().click()
+  const vignettes = page.locator('.vignette-collection')
+  await expect(vignettes.nth(1).locator('.trous .picto')).toHaveCount(2)
+  for (const largeur of [320, 360, 390, 1280]) {
+    await page.setViewportSize({ width: largeur, height: 844 })
+    const deborde = await vignettes.evaluateAll((l) => Math.max(...l.map((v) => {
+      const bord = v.getBoundingClientRect()
+      return Math.max(...[...v.querySelectorAll('.pied, .trous, .trous > *')].map((e) => e.getBoundingClientRect().right - bord.right))
+    })))
+    expect(deborde, `à ${largeur} de large`).toBeLessThanOrEqual(0)
+  }
+})
