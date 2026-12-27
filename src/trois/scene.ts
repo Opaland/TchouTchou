@@ -6,6 +6,8 @@ import { StereoEffect } from 'three/examples/jsm/effects/StereoEffect.js'
 import { USDZExporter } from 'three/examples/jsm/exporters/USDZExporter.js'
 import { avancerPartiel, echantillonner, emprise, longueurElement, longueurTotale, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
 import { type Allure, approcher, conduire, conseillee, type Cran, creerParcours, devers, vitesseCible, VITESSES } from '../domaine/conduite'
+import { croisees, SILENCE, type Melodie } from '../domaine/melodie'
+import { creerClochettes } from './clochettes'
 import { arretEnGare, avancerVoyage, debutVoyage, ecartAuQuai, passages, vitesseVersLeQuai, type Voyage } from '../domaine/gare'
 import { placerDecor } from '../domaine/decor'
 import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
@@ -55,6 +57,9 @@ export interface Sonde {
   reperes: [string, number, number][]
   /** Coût de la dernière image, ombres comprises. */
   dessin: { appels: number; triangles: number }
+  /** Les clochettes posées le long de la voie. */
+  clochettes: number
+  pointsClochettes: { x: number; y: number }[]
   /** Ce qui bouge dans le paysage quand on le touche. */
   paysage: { betes: number; sautPx: number; ailes: number; canards: number }
   /** Le jeu de la gare : où s'arrêter, de combien la locomotive a dépassé le milieu du quai, et le voyage. `null` sans gare le long de la voie. */
@@ -75,6 +80,12 @@ export interface Scene3D {
   ecouterPosition: (ecoute: ((x: number, y: number) => void) | null) => void
   /** Le point de la voie devant le quai ; `null` sans arrêt en gare. */
   quai: { x: number; y: number } | null
+  /** Un panneau couvre la vue d'ensemble : ce qui est pris en haut (boutons) et en bas (panneau), en pixels. */
+  couvrir: (haut: number, bas: number) => void
+  /** Les clochettes le long de la voie ; `null` : aucune. */
+  definirMelodie: (melodie: Melodie | null) => void
+  /** Le train vient de croiser une clochette : sa place et sa note. Chaque écoute a son nom, `null` la retire. */
+  ecouterClochettes: (nom: string, ecoute: ((place: number, note: number) => void) | null) => void
   /** Le train passe devant la gare sans s'y arrêter. */
   ecouterPassage: (ecoute: (() => void) | null) => void
   /** Le train envoyé à la gare : `freine` quand il n'a plus qu'à s'y arrêter, `arrive` quand il est immobile à quai. */
@@ -519,6 +530,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   // Le jeu de la gare : des voyageurs sur le quai, qui montent quand le train s'arrête devant eux.
   const arret = roulable ? arretEnGare(circuit, cat, decorPose) : null
   let voyage = debutVoyage()
+  const clochettes = creerClochettes(monde, parcours, arret ?? 0, decorPose, longueurTotale(circuit, cat), calme)
+  let melodie: Melodie | null = null
+  const ecoutesClochettes = new Map<string, (place: number, note: number) => void>()
   let toursFaits = 0
   let passagesFaits = 0
   let manette: Cran | null = null
@@ -616,12 +630,17 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     }
   }
 
+  let couvert = { haut: 0, bas: 0 }
   const ajusterTaille = () => {
     const l = toile.clientWidth
     const h = toile.clientHeight
     if (l === 0 || h === 0) return
     rendu.setSize(l, h, false)
-    camera.aspect = l / h
+    // Un panneau couvre le bas de l'image : le circuit se cadre entre les boutons et lui, et le pré continue dessous.
+    const libre = vue === 'ensemble' ? Math.max(h * 0.2, h - couvert.haut - couvert.bas) : h
+    camera.aspect = l / libre
+    if (libre < h) camera.setViewOffset(l, libre, 0, -couvert.haut, l, h)
+    else camera.clearViewOffset()
     camera.updateProjectionMatrix()
     if (!cadre) {
       // Tant que personne n'a tourné la vue, la voie remplit l'image : on recadre
@@ -653,6 +672,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     soleil.intensity = a.soleil
     soleil.color.set(a.teinte)
     pays.definirNuit(nuit)
+    clochettes.definirAspect(vue === 'ensemble', nuit)
     allumer()
   }
   appliquerNuit()
@@ -675,6 +695,14 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       const versQuai = demandee === 'arret' && arret !== null && aRoule && (freine || vitesse > 1) ? vitesseVersLeQuai(ecartAuQuai(distance, arret, parcours.total), vitesse) : null
       const [pente, courbure] = [parcours.pente(distance), parcours.courbure(distance, 30)]
       vitesse = cran !== null && versQuai === null ? conduire(vitesse, cran, pente, courbure, dt) : approcher(vitesse, versQuai ?? vitesseCible(demandee, pente, courbure), dt)
+      if (melodie !== null) {
+        for (const place of croisees(distance, distance + vitesse * dt, parcours.total, clochettes.places)) {
+          const note = melodie[place]!
+          if (note === SILENCE) continue
+          clochettes.frapper(place)
+          for (const ecoute of ecoutesClochettes.values()) ecoute(place, note)
+        }
+      }
       distance += vitesse * dt
       if (freine && versQuai === null && vitesse < 1) {
         freine = false
@@ -709,6 +737,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       }
     }
     sursaut = Math.max(0, sursaut - dt * 3)
+    clochettes.avancer(dt)
     placer(dt)
     direPosition()
     ecoutePupitre?.(vitesse, conseillee(parcours, distance))
@@ -788,6 +817,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       camera.updateProjectionMatrix()
       orbite.enabled = v === 'ensemble'
       vue = v
+      clochettes.definirAspect(v === 'ensemble', nuit)
+      ajusterTaille()
     },
     sonde() {
       const versEcran = (niveau: string, point: THREE.Vector3): [string, number, number] => {
@@ -818,6 +849,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         phares: loco?.lumieres[0]?.emissiveIntensity ?? 0,
         reperes: points,
         dessin: { ...dessin },
+        clochettes: clochettes.visibles(),
+        pointsClochettes: clochettes.points(),
         paysage: { ...pays.mouvements(), sautPx: (pixelsPour100() * pays.mouvements().betes) / 100 },
         gare: arret === null ? null : { ...voyage, tours: toursFaits, arret, ecart: ecartAuQuai(distance, arret, parcours.total), surLeQuai: pays.voyageursVisibles(), signal: pays.signalVisible() },
       }
@@ -831,6 +864,19 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     },
     definirManette(c) {
       manette = c
+    },
+    couvrir(haut, bas) {
+      if (haut === couvert.haut && bas === couvert.bas) return
+      couvert = { haut, bas }
+      ajusterTaille()
+    },
+    definirMelodie(m) {
+      melodie = m
+      clochettes.definir(m)
+    },
+    ecouterClochettes(nom, f) {
+      if (f) ecoutesClochettes.set(nom, f)
+      else ecoutesClochettes.delete(nom)
     },
     ecouterPupitre(f) {
       ecoutePupitre = f
@@ -949,6 +995,19 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       // La fumée ne s'emporte pas dans la pièce.
       const vapeur = copie.getObjectByName('fumee')
       if (vapeur) copie.remove(vapeur)
+      // Le format de l'iPhone ne connaît pas les objets répétés d'un seul trait : on en fait des objets simples.
+      for (const serie of copie.children.filter((o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh)) {
+        copie.remove(serie)
+        for (let i = 0; serie.visible && i < serie.count; i++) {
+          const matiere = (serie.material as THREE.MeshStandardMaterial).clone()
+          if (serie.instanceColor) serie.getColorAt(i, matiere.color)
+          const seul = new THREE.Mesh(serie.geometry, matiere)
+          serie.getMatrixAt(i, seul.matrix)
+          if (seul.matrix.determinant() === 0) continue
+          seul.matrix.decompose(seul.position, seul.quaternion, seul.scale)
+          copie.add(seul)
+        }
+      }
       // Ce format ignore la teinte des sommets : sans cela, les rails et les roues sortiraient blancs.
       separerTeintes(copie)
       copie.scale.setScalar(0.001)
