@@ -25,6 +25,8 @@ test('un défi raté dit ce qui manque ; réussi, il gagne son étoile, gardée 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Défi\s: Tourne des deux côtés/)
   await poser(page, /^Grande courbe à gauche/, 8)
   await expect(etat(page)).toContainText('Pas encore…')
+  // La règle reste en image, même ratée.
+  await expect(page.locator('h1 .image-defi svg')).toBeVisible()
   await expect(etat(page)).toContainText('Il tourne d’un seul côté.')
   // Ici, garder n'est pas le geste utile, et « Finir tout seul » ne connaît pas la règle.
   await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
@@ -42,6 +44,8 @@ test('un défi raté dit ce qui manque ; réussi, il gagne son étoile, gardée 
   await page.waitForTimeout(800)
   await page.getByRole('button', { name: 'Un autre défi' }).click()
   await expect(page.getByText('1 défi réussi sur 6.')).toBeVisible()
+  await expect(page.locator('.collection .gagnee')).toHaveCount(1)
+  await expect(page.locator('.defi .image .gagnee')).toHaveCount(1)
   await page.reload()
   await page.getByRole('button', { name: 'Des défis' }).click()
   await expect(relever(page, 'Tourne des deux côtés. Réussi !')).toContainText('Réussi !')

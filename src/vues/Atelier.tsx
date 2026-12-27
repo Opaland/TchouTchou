@@ -11,6 +11,7 @@ import { cm } from './Idees'
 import { Icone } from './Icone'
 import { BOITE_PLEINE } from './Monte'
 import { Picto } from './Picto'
+import { ImageDefi } from './ImageDefi'
 import { Plan2D } from './Plan2D'
 import { PlanAnime } from './PlanAnime'
 import { typo } from './typo'
@@ -219,7 +220,15 @@ export function Atelier() {
           <Icone nom="retour" />
           {ouvert ? 'Retour au circuit' : defis ? 'Retour aux défis' : 'Sortir de l’atelier'}
         </button>
-        <h1>{defi ? typo(`Défi : ${titreDefi(defi)}`) : 'L’atelier'}</h1>
+        <h1 className={defi ? 'titre-defi' : undefined}>
+          {defi && (
+            // La règle reste sous les yeux, même pour qui ne lit pas.
+            <span className="image-defi" aria-hidden="true">
+              <ImageDefi cle={defi} />
+            </span>
+          )}
+          {defi ? typo(`Défi : ${titreDefi(defi)}`) : 'L’atelier'}
+        </h1>
       </div>
 
       <p
@@ -388,7 +397,7 @@ export function Atelier() {
             // À côté de « Tout effacer », là où le regard est déjà : pas sous le pli, et rien ne bouge autour.
             <button type="button" className="bouton reprise" aria-disabled={cherche} onClick={() => !cherche && reprendre()}>
               <Icone nom="retour" />
-              Reprendre mon circuit
+              {defi ? 'Remettre mes rails' : 'Reprendre mon circuit'}
             </button>
           )}
         </div>

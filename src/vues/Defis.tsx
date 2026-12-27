@@ -5,27 +5,9 @@ import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import type { Demande, Reponse } from '../solveur.worker'
 import { useCaisseDesAppuis } from './caisse'
-import { BOIS, BORD_BOIS } from './couleurs'
 import { Icone } from './Icone'
-import { Picto } from './Picto'
+import { ImageDefi } from './ImageDefi'
 import { typo } from './typo'
-
-/** Le défi en image, pour qui ne lit pas encore : les pièces dont il parle, ou son nombre en grand. */
-function Image({ cle }: { cle: string }) {
-  if (cle === 'virages')
-    return (
-      <svg className="rond" viewBox="0 0 64 64">
-        <circle cx="32" cy="32" r="23" fill="none" stroke={BORD_BOIS} strokeWidth={14} />
-        <circle cx="32" cy="32" r="23" fill="none" stroke={BOIS} strokeWidth={11} />
-      </svg>
-    )
-  if (cle === 'deux-cotes') return <><Picto id="courbe-grande" sens={1} /><Picto id="courbe-grande" sens={-1} /></>
-  if (cle === 'pont') return <><Picto id="rampe" sens={1} /><Picto id="rampe" sens={-1} /></>
-  if (cle === 'dessous') return <><Picto id="rampe" sens={1} /><Picto id="tunnel" /></>
-  if (cle.startsWith('tous-')) return <Icone nom="caisse" />
-  if (cle.startsWith('long-')) return <span className="regle">{(Number(cle.slice(5)) / 100).toLocaleString('fr-FR')} m</span>
-  return <><span className="nombre">{cle.split('-')[1]}</span><Picto id="droite-longue" /></>
-}
 
 /** Des règles du jeu pour inventer un circuit, toutes possibles avec les rails de la caisse. */
 export function Defis() {
@@ -66,6 +48,16 @@ export function Defis() {
               ? 'Choisis un défi.'
               : typo(`${reussis} ${reussis > 1 ? 'défis réussis' : 'défi réussi'} sur ${liste.length}.${reussis === liste.length ? ' Bravo !' : ''}`)}
       </p>
+      {/* La collection : une étoile à remplir par défi. */}
+      {liste !== null && liste.length > 0 && (
+        <p className="collection" aria-hidden="true">
+          {liste.map((d, i) => (
+            <span key={d.cle} className={i < reussis ? 'gagnee' : ''}>
+              <Icone nom="etoile" />
+            </span>
+          ))}
+        </p>
+      )}
       <ul className="defis">
         {liste?.map((d) => {
           const reussi = defisReussis.includes(d.cle)
@@ -73,7 +65,12 @@ export function Defis() {
             <li key={d.cle} className={reussi ? 'defi reussi' : 'defi'}>
               <button type="button" className="relever" onClick={() => releverDefi(d.cle)} aria-label={typo(`${d.titre}${reussi ? '. Réussi !' : ''} J’essaie`)}>
                 <span className="image" aria-hidden="true">
-                  <Image cle={d.cle} />
+                  <ImageDefi cle={d.cle} />
+                  {reussi && (
+                    <span className="gagnee">
+                      <Icone nom="etoile" />
+                    </span>
+                  )}
                 </span>
                 <span className="titre">{typo(d.titre)}</span>
                 <span className="etat-defi">

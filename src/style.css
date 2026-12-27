@@ -829,11 +829,8 @@ main:has(.atelier) { padding-bottom: 0; }
 .defis { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0.7rem; }
 .defi { display: flex; flex-direction: column; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1.2rem; overflow: hidden; }
 .defi .relever { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 0 0 0.6rem; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; text-align: center; }
-.defi .image { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 0.2rem; height: 5.5rem; background: var(--feutre); color: var(--blanc); font-size: 2.6rem; font-weight: 800; line-height: 1; }
+.defi .image { position: relative; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 0.2rem; height: 5.5rem; background: var(--feutre); color: var(--blanc); font-size: 2.6rem; font-weight: 800; line-height: 1; }
 .defi .image .picto { width: 3.8rem; height: 2.85rem; }
-.defi .image .rond { height: 4.3rem; }
-.defi .image .icone { width: 3.6rem; height: 3.6rem; }
-.defi .image .regle { padding: 0 0.6rem 0.15rem; border-bottom: 0.3rem solid; }
 .defi .titre { flex: 1; padding: 0 0.4rem; font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
 .defi .etat-defi { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; color: var(--vert); }
 .defi .etat-defi .icone { width: 1.3rem; height: 1.3rem; }
@@ -843,8 +840,8 @@ main:has(.atelier) { padding-bottom: 0; }
 .defi .bouton.discret { justify-content: center; font-size: 0.95rem; border-top: 2px solid #d5e4da; border-radius: 0; }
 .defi .sans-solution { min-height: 3.35rem; display: grid; place-items: center; margin: 0; padding: 0.3rem 0.5rem; border-top: 2px solid #d5e4da; text-align: center; font-size: 0.95rem; color: var(--sourd); }
 /* Réussi : l'étoile en grand, le train sur le circuit de l'enfant, et la suite tout de suite. */
-.atelier .etat .etoile { float: left; margin-right: 0.7rem; font-size: 2.9rem; line-height: 0; color: var(--rouge); }
-.atelier .etat .etoile .icone { width: 1em; height: 1em; fill: currentColor; }
+.atelier .etat .etoile { float: left; margin-right: 0.7rem; font-size: 2.9rem; line-height: 0; }
+.atelier .etat .etoile .icone { width: 1em; height: 1em; }
 .suite-defi { margin: 0; flex-wrap: nowrap; align-items: center; }
 .suite-defi .principal { flex: 1; justify-content: center; }
 @keyframes gagnee { from { transform: scale(0) rotate(-140deg); } 70% { transform: scale(1.25); } }
@@ -852,3 +849,15 @@ main:has(.atelier) { padding-bottom: 0; }
 
 /* Trois entrées sur une ligne : au plus étroit, les mots restent et les dessins se rangent. */
 @media (max-width: 22.4rem) { .je-veux > .actions .bouton .icone { display: none; } }
+
+.defi .image > svg { height: 4.9rem; max-width: 92%; }
+/* Une seule étoile dans tout le jeu : dorée, cernée d'encre. Vide, elle attend. */
+.gagnee .icone, .atelier .etoile .icone { fill: #ffd34d; stroke: var(--encre); stroke-width: 1.6; }
+.defi .image .gagnee { position: absolute; top: 0.3rem; right: 0.4rem; font-size: 2.1rem; line-height: 0; rotate: 12deg; }
+.defi .image .gagnee .icone { width: 1em; height: 1em; }
+.collection { display: flex; flex-wrap: wrap; gap: 0.2rem; margin: 0 0 0.6rem; color: #7d958a; }
+.collection .icone { display: block; width: 2rem; height: 2rem; }
+.titre-defi { display: flex; align-items: center; gap: 0.6rem; }
+.image-defi { flex: none; display: grid; grid-auto-flow: column; align-items: center; justify-content: center; width: 5.2rem; height: 3.2rem; border-radius: 0.7rem; background: var(--feutre); color: var(--blanc); font-size: 1.3rem; line-height: 1; overflow: hidden; }
+.image-defi > svg { width: 4.8rem; height: 2.75rem; }
+.image-defi .picto { width: 2.4rem; height: 1.8rem; }
