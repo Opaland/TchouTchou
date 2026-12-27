@@ -502,6 +502,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- « Voir dans ma pièce » sur iPhone : les roues du train gardent leurs couleurs,
+  elles partaient blanches. Pas encore essayé sur un vrai iPhone.
 - Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
   roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un

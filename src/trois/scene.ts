@@ -14,7 +14,7 @@ import { NIVEAUX, niveaux } from '../domaine/relief'
 import type { Inventaire } from '../domaine/pieces'
 import { appuisPoses } from '../domaine/validation'
 import { creerPays, type CoinVivant } from './decor'
-import { fusionner } from './fusion'
+import { fusionner, separerTeintes } from './fusion'
 import { habitEnRelief } from './habits'
 import { creerLocomotive, creerWagon, genreDessine, liberer, RAYON_ROUE, reculsDeLaRame, type Vehicule } from './vehicules'
 
@@ -921,6 +921,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       // La fumée ne s'emporte pas dans la pièce.
       const vapeur = copie.getObjectByName('fumee')
       if (vapeur) copie.remove(vapeur)
+      // Ce format ignore la teinte des sommets : sans cela, les rails et les roues sortiraient blancs.
+      separerTeintes(copie)
       copie.scale.setScalar(0.001)
       copie.position.set(-centre.x * 0.001, 0, -centre.z * 0.001)
       const racine = new THREE.Scene()
