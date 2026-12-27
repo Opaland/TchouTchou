@@ -10,16 +10,16 @@ export const BOIS = '#e6c88f'
 export const BORD_BOIS = '#a97f3f'
 /** Le trait sombre qui cerne ce qui dépasse du rail : il se voit sur le feutre comme sur le bois. */
 export const ENCRE = '#17251f'
-/** La plaque du passage à niveau. */
-export const GRIS_PLAQUE = '#8d939b'
-/** Le tunnel : un violet que rien d'autre ne porte, pour ne pas le prendre pour la plaque grise. */
+/** Le bitume de la route du passage à niveau : assez clair pour que le liseré sombre s'en détache. */
+export const BITUME = '#6b7078'
+/** Le tunnel : un violet que rien d'autre ne porte, pour ne pas le prendre pour la route grise. */
 export const TUNNEL = '#a37fd6'
 
 export type Teinte = { fond: string; lisere: string }
 
 /** Ce qui se dessine en plus du rail : sa couleur, et le liseré qui la détache du feutre et du bois. */
 export const HABITS: Record<'passage' | 'clochette' | 'pont-arcs' | 'grand-pont' | 'tunnel', Teinte> = {
-  passage: { fond: GRIS_PLAQUE, lisere: ENCRE },
+  passage: { fond: BITUME, lisere: ENCRE },
   clochette: { fond: '#f2b632', lisere: ENCRE },
   'pont-arcs': { fond: '#d63a2f', lisere: ENCRE },
   'grand-pont': { fond: '#f07a1c', lisere: ENCRE },
