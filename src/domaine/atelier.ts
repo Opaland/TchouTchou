@@ -1,7 +1,7 @@
 import { JEU_LONGUEUR } from './equivalences'
 import { avancer, avancerPartiel, compter, longueurElement, ORIGINE, piliersRequis, tracer, type Catalogue, type Circuit, type Element, type Pose } from './circuit'
 import type { Inventaire } from './pieces'
-import { appuisRequis, PILIER_TUNNEL, pilierGene, supports, TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
+import { appuisRequis, PILIER_TUNNEL, pilierGene, seRejoignent, supports, TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
 
 /**
  * L'atelier : construire un circuit pièce par pièce. Ce module dit quels gestes
@@ -252,7 +252,7 @@ export function bilan(elements: Element[], cat: Catalogue, largeur: number, tol:
   if (sansTunnel) return { etat: 'tunnel', ou: { x: sansTunnel.x, y: sansTunnel.y } }
   const { ecart, fin } = tracer(circuit(elements), cat)
   const enHaut = fin.z > 1
-  const proche = ecart.distance <= tol.distance
+  const proche = seRejoignent(ecart.distance, tol)
   if (proche && ecart.angle <= tol.angle && !enHaut && ecart.hauteur <= 1) return { etat: 'ferme' }
   return { etat: 'ouvert', distance: ecart.distance, deTravers: proche && ecart.angle > tol.angle, enHaut }
 }

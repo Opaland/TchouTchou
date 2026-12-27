@@ -1,6 +1,6 @@
 import { catalogueAncien } from './anciennes'
 import { describe, expect, it } from 'vitest'
-import { depuisFragment } from '../../src/domaine/partage'
+import { decoder, depuisFragment } from '../../src/domaine/partage'
 import { bilan, caisseAtelier, completer, MAX_PIECES_ATELIER, PALETTE, possibilites, raisonEchec, versGestes } from '../../src/domaine/atelier'
 import { cotesDepuisMesures } from '../../src/domaine/calibrage'
 import { encoder } from '../../src/domaine/partage'
@@ -512,5 +512,22 @@ describe('ce que l’atelier fait des pièces de la maison et d’une caisse vid
 
   it('caisse vide, pièces à volonté : les tunnels aussi', () => {
     expect(caisseAtelier({}, cat).inventaire['tunnel']).toBeGreaterThan(0)
+  })
+})
+
+/**
+ * « Le T » aux cotes Brio se referme à 8 mm tout rond, que le calcul rend en 8,000000000000256 : la fiche
+ * le juge fermé, l'atelier doit en dire autant (issue 343).
+ */
+describe('une boucle au bord du jeu toléré', () => {
+  const T = decoder('LLLLCCGGLCCGGDDCCCGGLggggLLddddLgGgLCCGG')!
+
+  it('est fermée pour l’atelier comme pour la fiche', () => {
+    const { ecart } = tracer(circuit(T), catBrio)
+    expect(ecart.distance).toBeGreaterThan(TOLERANCE_DEFAUT.distance)
+    expect(ecart.distance).toBeLessThan(TOLERANCE_DEFAUT.distance + 1e-6)
+    expect(valider(circuit(T), catBrio, compter(circuit(T)), opt).problemes.map((p) => p.code)).not.toContain('ouvert')
+    expect(bilan(T, catBrio, COTES_BRIO.largeur)).toEqual({ etat: 'ferme' })
+    expect(completer(T, stock, catBrio, { largeur: COTES_BRIO.largeur })).toEqual([])
   })
 })
