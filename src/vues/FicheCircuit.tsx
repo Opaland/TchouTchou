@@ -40,7 +40,7 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, montage: enRoute, ajouter } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, montage: enRoute, ajouter } = useMagasin()
   // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
   useRetour(true, () => ouvrir(null))
   /** Les pièces manquantes mises dans la caisse depuis cette fiche. */
@@ -111,7 +111,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     <section className="page fiche">
       <button type="button" className="retour" onClick={() => ouvrir(null)}>
         <Icone nom="retour" />
-        Retour aux circuits
+        {defis ? 'Retour aux défis' : 'Retour aux circuits'}
       </button>
       <h1>{typo(circuit.nom)}</h1>
       <p className="chapo">

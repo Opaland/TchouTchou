@@ -1,22 +1,23 @@
 import { PALETTE } from './atelier'
-import { emprise, type Catalogue, type Circuit } from './circuit'
+import { echantillonner, type Catalogue, type Circuit } from './circuit'
 import { totalVoie, type Inventaire } from './pieces'
 import { proposer, type OptionsSolveur } from './solveur'
 import { seCroise } from './validation'
 
 /**
  * Un défi : une règle à respecter en inventant son circuit dans l'atelier. Il n'est proposé que si
- * l'on a trouvé un circuit qui le réussit avec les rails de la caisse.
+ * l'on a trouvé un circuit qui le réussit avec les rails de la caisse. Seule exception, « tous tes
+ * rails » : ne pas avoir trouvé ne prouve pas que c'est impossible.
  */
 export interface Defi {
   /** La règle et son nombre, `rails-20` : c'est elle qu'on garde quand le défi est réussi. */
   cle: string
   titre: string
-  /** Un circuit qui le réussit : la preuve qu'il est possible, et la solution à montrer si on la demande. */
-  solution: Circuit
+  /** Un circuit qui le réussit : la preuve qu'il est possible, et la solution à montrer. `null` : pas trouvé, et l'écran le dit. */
+  solution: Circuit | null
 }
 
-const CLE = /^(virages|deux-cotes|pont|dessous|tous|rails-\d{1,2}|long-\d{2,3})$/
+const CLE = /^(virages|deux-cotes|pont|dessous|tous-\d{1,3}|rails-\d{1,2}|long-\d{2,3})$/
 export const estDefi = (v: unknown): v is string => typeof v === 'string' && CLE.test(v)
 
 const nombre = (cle: string) => Number(cle.split('-').at(-1))
@@ -27,13 +28,21 @@ export function titreDefi(cle: string): string {
   if (cle === 'deux-cotes') return 'Tourne des deux côtés'
   if (cle === 'pont') return 'Fais un pont'
   if (cle === 'dessous') return 'Passe sous ton pont'
-  if (cle === 'tous') return 'Prends tous tes rails'
+  if (cle.startsWith('tous-')) return 'Prends tous tes rails'
   if (cle.startsWith('long-')) return `Au moins ${(nombre(cle) / 100).toLocaleString('fr-FR')} m de long`
   return `Au moins ${nombre(cle)} rails`
 }
 
+/** La plus grande longueur du circuit, d'un bord à l'autre, en centimètres : la même quel que soit le rail par lequel on commence. */
+export function longueurDe(c: Circuit, cat: Catalogue, largeur: number): number {
+  const pts = echantillonner(c, cat, 40)
+  let d2 = 0
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) d2 = Math.max(d2, (pts[i]!.x - pts[j]!.x) ** 2 + (pts[i]!.y - pts[j]!.y) ** 2)
+  return pts.length === 0 ? 0 : Math.round((Math.sqrt(d2) + largeur) / 10)
+}
+
 /** Vide si la boucle fermée réussit le défi ; sinon ce qui lui manque, en quelques mots. */
-export function manqueAuDefi(cle: string, c: Circuit, cat: Catalogue, caisse: Inventaire, largeur: number): string {
+export function manqueAuDefi(cle: string, c: Circuit, cat: Catalogue, largeur: number): string {
   const n = c.elements.length
   const courbes = c.elements.filter((e) => e.piece.startsWith('courbe'))
   const pont = c.elements.some((e) => e.piece === 'rampe')
@@ -41,13 +50,13 @@ export function manqueAuDefi(cle: string, c: Circuit, cat: Catalogue, caisse: In
   if (cle === 'deux-cotes') return new Set(courbes.map((e) => e.sens ?? 1)).size === 2 ? '' : 'Il tourne d’un seul côté.'
   if (cle === 'pont') return pont ? '' : 'Il n’y a pas de pont.'
   if (cle === 'dessous') return pont && seCroise(c, cat, largeur, true) ? '' : pont ? 'Rien ne passe sous le pont.' : 'Il n’y a pas de pont.'
-  if (cle === 'tous') {
-    const reste = totalVoie(caisseDesDefis(caisse), cat) - n
+  // Le compte est dans le défi : l'étoile gagnée reste juste, même si la caisse grandit ensuite.
+  if (cle.startsWith('tous-')) {
+    const reste = nombre(cle) - n
     return reste <= 0 ? '' : `Il reste ${reste} ${reste > 1 ? 'rails' : 'rail'}.`
   }
   if (cle.startsWith('long-')) {
-    const e = emprise(c, cat, largeur)
-    const cm = Math.round(Math.max(e.largeur, e.profondeur) / 10)
+    const cm = longueurDe(c, cat, largeur)
     return cm >= nombre(cle) ? '' : `Il fait ${cm} cm de long.`
   }
   return n >= nombre(cle) ? '' : `Il y a ${n} rails, il en faut ${nombre(cle)}.`
@@ -62,6 +71,9 @@ const EMPLOYEES = new Set([...PALETTE.map((g) => g.element.piece), 'pilier', 'tu
 /** La caisse telle que les défis la voient : les pièces spéciales n'y comptent pas, l'atelier ne les pose pas. */
 export const caisseDesDefis = (inventaire: Inventaire): Inventaire => Object.fromEntries(Object.entries(inventaire).filter(([id]) => EMPLOYEES.has(id)))
 
+/** Au-delà, employer tous ses rails sans solution connue n'est plus un jeu. */
+const TOUS_MAX = 60
+
 /** Toujours les mêmes tirages : la même caisse donne les mêmes défis. */
 const TIRAGES = [1, 2, 3, 4]
 
@@ -73,13 +85,14 @@ export function defis(inventaire: Inventaire, cat: Catalogue, opt: Omit<OptionsS
   const plusGrand = Math.max(...trouves.map((p) => p.rails))
   // Les trois quarts du plus grand circuit trouvé, arrondis à un nombre qui se retient.
   const beaucoup = Math.min(BEAUCOUP_MAX, Math.floor((plusGrand * 0.75) / 5) * 5)
-  const plusLong = Math.max(...trouves.map((p) => Math.max(p.emprise.largeur, p.emprise.profondeur))) / 10
+  const plusLong = Math.max(...trouves.map((p) => longueurDe(p.circuit, cat, opt.largeur)))
   const long = Math.min(LONG_MAX, Math.floor(plusLong / 50) * 50)
-  const cles = ['virages', 'deux-cotes', ...(long >= 100 ? [`long-${long}`] : []), ...(beaucoup > 10 ? [`rails-${beaucoup}`] : []), 'pont', 'dessous', 'tous']
+  const cles = ['virages', 'deux-cotes', ...(long >= 100 ? [`long-${long}`] : []), ...(beaucoup > 10 ? [`rails-${beaucoup}`] : []), 'pont', 'dessous', `tous-${totalVoie(caisse, cat)}`]
   // La plus courte solution : c'est elle qu'on montre, et qu'on refait le plus facilement.
   const parTaille = [...trouves].sort((a, b) => a.rails - b.rails)
-  return cles.flatMap((cle) => {
-    const p = parTaille.find((q) => manqueAuDefi(cle, q.circuit, cat, caisse, opt.largeur) === '')
-    return p ? [{ cle, titre: titreDefi(cle), solution: p.circuit }] : []
+  const total = totalVoie(caisse, cat)
+  return cles.flatMap((cle): Defi[] => {
+    const p = parTaille.find((q) => manqueAuDefi(cle, q.circuit, cat, opt.largeur) === '')
+    return p ? [{ cle, titre: titreDefi(cle), solution: p.circuit }] : cle.startsWith('tous-') && total <= TOUS_MAX ? [{ cle, titre: titreDefi(cle), solution: null }] : []
   })
 }

@@ -302,7 +302,7 @@ export function Idees() {
 
   const lotMontre = !cherche && !pourquoi && idees.length > 0
   // Les outils du parent. Sous le premier circuit quand un lot est montré : rien ne doit séparer l'enfant du train qui roule.
-  const outils = (
+  const outils = (essai || !piece) && (
     <div className="actions entree-atelier">
       {essai && (
         <button type="button" className="bouton" onClick={() => aller('rails')}>
@@ -311,7 +311,7 @@ export function Idees() {
         </button>
       )}
       {essai && <BoutonInventer />}
-      <BoutonDefis />
+      {essai && <BoutonDefis />}
       {!piece && (
         <button type="button" className="bouton" onClick={editer} title="Pour ne recevoir que des circuits qui y tiennent, meubles compris.">
           <Icone nom="plan" />
@@ -366,7 +366,8 @@ export function Idees() {
       {!essai && (
         <JeVeux inventaire={inventaire} cat={cat} demande={demande}>
           {/* En vue dès l'ouverture, et à la même place avant et après l'arrivée des idées. */}
-          <BoutonInventer />
+          <BoutonInventer court />
+          <BoutonDefis court />
         </JeVeux>
       )}
 
@@ -437,7 +438,7 @@ export function Idees() {
                 plein={marquage?.sens === 'plein' && marquage.id === p.circuit.id}
                 demande={demande}
               />
-              {rang === 0 && <li className="entre-idees">{outils}</li>}
+              {rang === 0 && outils && <li className="entre-idees">{outils}</li>}
               </Fragment>
             ))}
           </ul>

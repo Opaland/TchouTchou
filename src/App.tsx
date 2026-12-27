@@ -40,16 +40,20 @@ export function App() {
     veille.observe(nav)
     return () => veille.disconnect()
   }, [range])
-  // En entrant dans l'atelier ou en le quittant, le bouton touché disparaît : au clavier, le focus va au titre du nouvel écran.
-  const etaitAtelier = useRef(atelier)
+  // En entrant dans l'atelier ou les défis, ou en les quittant, le bouton touché disparaît : au clavier, le focus va au titre du nouvel écran.
+  const travail = atelier ? 'atelier' : ouvert ? 'fiche' : defis ? 'defis' : ''
+  const avant = useRef(travail)
   useEffect(() => {
-    if (etaitAtelier.current === atelier) return
-    etaitAtelier.current = atelier
+    const venu = avant.current
+    if (venu === travail) return
+    avant.current = travail
+    // Idées vers fiche et retour : chaque écran place déjà son focus.
+    if (![venu, travail].some((e) => e === 'atelier' || e === 'defis')) return
     const h1 = document.querySelector<HTMLElement>('main h1')
     if (!h1) return
     h1.tabIndex = -1
     h1.focus({ preventScroll: true })
-  }, [atelier])
+  }, [travail])
   // Un lien de circuit illisible : on le dit, au lieu d'ouvrir l'application sans un mot.
   const [lienAbime] = useState(() => /[#&]circuit=/.test(window.location.hash) && !ouvert)
   return (

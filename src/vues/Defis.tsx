@@ -22,7 +22,7 @@ function Image({ cle }: { cle: string }) {
   if (cle === 'deux-cotes') return <><Picto id="courbe-grande" sens={1} /><Picto id="courbe-grande" sens={-1} /></>
   if (cle === 'pont') return <><Picto id="rampe" sens={1} /><Picto id="rampe" sens={-1} /></>
   if (cle === 'dessous') return <><Picto id="rampe" sens={1} /><Picto id="tunnel" /></>
-  if (cle === 'tous') return <Icone nom="caisse" />
+  if (cle.startsWith('tous-')) return <Icone nom="caisse" />
   if (cle.startsWith('long-')) return <span className="regle">{(Number(cle.slice(5)) / 100).toLocaleString('fr-FR')} m</span>
   return <><span className="nombre">{cle.split('-')[1]}</span><Picto id="droite-longue" /></>
 }
@@ -63,7 +63,7 @@ export function Defis() {
           : liste.length === 0
             ? typo('Pas de défi pour l’instant : il faut assez de rails pour fermer un circuit.')
             : reussis === 0
-              ? typo('Choisis un défi, puis invente ton circuit. Tous sont possibles avec tes rails.')
+              ? 'Choisis un défi.'
               : typo(`${reussis} ${reussis > 1 ? 'défis réussis' : 'défi réussi'} sur ${liste.length}.${reussis === liste.length ? ' Bravo !' : ''}`)}
       </p>
       <ul className="defis">
@@ -71,7 +71,7 @@ export function Defis() {
           const reussi = defisReussis.includes(d.cle)
           return (
             <li key={d.cle} className={reussi ? 'defi reussi' : 'defi'}>
-              <button type="button" className="relever" onClick={() => releverDefi(d.cle)} aria-label={typo(`${d.titre}${reussi ? ', réussi' : ''}. Relever ce défi`)}>
+              <button type="button" className="relever" onClick={() => releverDefi(d.cle)} aria-label={typo(`${d.titre}${reussi ? '. Réussi !' : ''} J’essaie`)}>
                 <span className="image" aria-hidden="true">
                   <Image cle={d.cle} />
                 </span>
@@ -81,9 +81,13 @@ export function Defis() {
                   {reussi ? 'Réussi !' : 'J’essaie'}
                 </span>
               </button>
-              <button type="button" className="bouton discret" onClick={() => ouvrir(d.solution)} aria-label={typo(`La solution : ${d.titre}`)}>
-                La solution
-              </button>
+              {d.solution === null ? (
+                <p className="sans-solution">{typo('Je n’ai pas trouvé. Et toi ?')}</p>
+              ) : (
+                <button type="button" className="bouton discret" onClick={() => d.solution && ouvrir({ ...d.solution, nom: d.titre })} aria-label={typo(`La solution : ${d.titre}`)}>
+                  La solution
+                </button>
+              )}
             </li>
           )
         })}
@@ -93,12 +97,12 @@ export function Defis() {
 }
 
 /** L'entrée des défis, la même dans « Idées » et dans « Mes circuits ». */
-export function BoutonDefis() {
+export function BoutonDefis({ court = false }: { court?: boolean }) {
   const montrerDefis = useMagasin((s) => s.montrerDefis)
   return (
-    <button type="button" className="bouton" onClick={() => montrerDefis(true)}>
+    <button type="button" className="bouton" aria-label="Des défis" onClick={() => montrerDefis(true)}>
       <Icone nom="etoile" />
-      Des défis
+      {court ? 'Défis' : 'Des défis'}
     </button>
   )
 }

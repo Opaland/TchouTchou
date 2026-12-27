@@ -1,5 +1,4 @@
 import { useRetour } from '../etat/retour'
-import { useCaisseDesAppuis } from './caisse'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { DemandeFin } from '../atelier.worker'
 import { bilan, caisseAtelier, completer, droitesManquantes, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
@@ -13,6 +12,7 @@ import { Icone } from './Icone'
 import { BOITE_PLEINE } from './Monte'
 import { Picto } from './Picto'
 import { Plan2D } from './Plan2D'
+import { PlanAnime } from './PlanAnime'
 import { typo } from './typo'
 
 /**
@@ -117,14 +117,13 @@ export function Atelier() {
   const n = elements.length
   const ferme = etat.etat === 'ferme'
   const defi = brouillon?.defi
-  const caisseDuDefi = useCaisseDesAppuis(cat)
   /** Boucle fermée sur un défi : vide s'il est réussi, sinon ce qui lui manque. */
-  const manqueDefi = useMemo(() => (defi && ferme ? manqueAuDefi(defi, circuit, cat, caisseDuDefi, cotes.largeur) : null), [defi, ferme, circuit, cat, caisseDuDefi, cotes.largeur])
+  const manqueDefi = useMemo(() => (defi && ferme ? manqueAuDefi(defi, circuit, cat, cotes.largeur) : null), [defi, ferme, circuit, cat, cotes.largeur])
   const defiReussi = manqueDefi === ''
   useEffect(() => {
     if (defi && defiReussi) noterDefi(defi)
   }, [defi, defiReussi, noterDefi])
-  const [principal, complement] = defiReussi ? ['Défi réussi !', 'La boucle est fermée.'] : manqueDefi ? ['Le défi n’est pas encore réussi.', manqueDefi] : phrase(etat)
+  const [principal, complement] = defiReussi ? ['Défi réussi !', 'Une étoile de plus.'] : manqueDefi ? [`Pas encore… ${manqueDefi}`, 'Retire des rails, puis change-les.'] : defi && etat.etat === 'vide' ? ['Touche une pièce pour commencer.'] : phrase(etat)
   // La copie intacte d'un circuit ouvert par « Modifier » : rien à garder tant qu'on n'y a rien changé.
   const intact = n > 0 && brouillonEnCours(brouillon) === null
 
@@ -229,7 +228,12 @@ export function Atelier() {
         data-etat={etat.etat}
         ref={bandeau}
       >
-        {ferme && !intact && !manqueDefi && (
+        {defiReussi && (
+          <span className="etoile" aria-hidden="true">
+            <Icone nom="etoile" />
+          </span>
+        )}
+        {ferme && !intact && !defi && (
           <span className="defile" aria-hidden="true">
             <Icone nom="locomotive" />
           </span>
@@ -255,6 +259,22 @@ export function Atelier() {
         ) : null}
       </p>
 
+      {defiReussi ? (
+        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train">
+          {(plan, bouton) => (
+            <>
+              <div className="tapis">{plan}</div>
+              <div className="actions suite-defi">
+                <button type="button" className="bouton principal" ref={garder} onClick={fermerAtelier}>
+                  <Icone nom="etoile" />
+                  Un autre défi
+                </button>
+                {bouton}
+              </div>
+            </>
+          )}
+        </PlanAnime>
+      ) : (
       <div className="tapis">
         <Plan2D
           circuit={circuit}
@@ -265,6 +285,7 @@ export function Atelier() {
           atelier={{ ici: etat.etat === 'chevauche' || etat.etat === 'pilier' || etat.etat === 'tunnel' ? etat.ou : undefined, sansTunnel: etat.etat === 'tunnel' }}
         />
       </div>
+      )}
 
       {/* À l'ouverture, la palette n'est pas là : le message a sa place au-dessus de la consigne, sous les yeux. */}
       {refait && ferme && intact && (
@@ -274,7 +295,7 @@ export function Atelier() {
       )}
       {ferme && intact ? (
         <p className="avis consigne">Pour changer ce circuit, retirez des pièces par le bout, puis posez-en d’autres.</p>
-      ) : ferme ? (
+      ) : manqueDefi ? null : ferme ? (
         <form
           className="garder"
           onSubmit={(e) => {
@@ -294,7 +315,7 @@ export function Atelier() {
               onChange={(e) => nommerBrouillon(e.target.value)}
             />
           </label>
-          <button type="submit" className="bouton principal" ref={garder}>
+          <button type="submit" className={defi ? 'bouton' : 'bouton principal'} ref={defi ? undefined : garder}>
             <Icone nom="coeur" />
             Garder ce circuit
           </button>
@@ -334,7 +355,7 @@ export function Atelier() {
       <div className="actions outils">
         <button
           type="button"
-          className={`bouton${ferme && intact ? ' principal' : ''}`}
+          className={`bouton${(ferme && intact) || manqueDefi ? ' principal' : ''}`}
           ref={boutonRetirer}
           aria-disabled={rienARetirer}
           onClick={() => {
@@ -344,7 +365,8 @@ export function Atelier() {
           <Icone nom="retirer" />
           {ajoutees > 1 ? `Retirer les ${ajoutees} pièces ajoutées` : 'Retirer la dernière pièce'}
         </button>
-        {!ferme && (
+        {/* Il ne connaît pas la règle du défi, et la réponse ne se donne pas : « La solution » est là pour ça. */}
+        {!ferme && !defi && (
           <button type="button" className="bouton" aria-disabled={cherche} onClick={finir}>
             <Icone nom="baguette" />
             Finir tout seul

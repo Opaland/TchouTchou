@@ -27,8 +27,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - **Des défis.** « Fais un pont », « Passe sous ton pont », « Prends tous tes
   rails » : on choisit une règle, on invente son circuit dans l'atelier, et
-  l'application dit si c'est réussi ou ce qui manque encore. Chaque défi est
-  possible avec les rails de la caisse, et une solution se montre à la demande.
+  l'application dit si c'est réussi ou ce qui manque encore. Réussi, le petit
+  train roule sur le circuit de l'enfant. Chaque défi est possible avec les
+  rails de la caisse, et sa solution se montre à la demande ; quand le moteur
+  n'a pas trouvé comment employer tous les rails, il le dit. Le circuit que
+  l'enfant avait en cours n'est jamais touché.
   Sans chrono ni points ; une étoile marque les défis réussis.
 - **Un circuit reçu par un lien se range tout seul dans « Mes circuits ».** Une
   fois sa fiche refermée, il était perdu si l'on n'avait pas pensé à le garder.

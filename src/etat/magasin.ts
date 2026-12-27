@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { aPiecesRefaites, versGestes } from '../domaine/atelier'
-import type { Circuit, Element } from '../domaine/circuit'
+import { tracer, type Circuit, type Element } from '../domaine/circuit'
+import { TOLERANCE_DEFAUT } from '../domaine/validation'
 import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
@@ -10,7 +11,7 @@ import { couperNom, depuisFragment, encoder, lettre, nomPropre } from '../domain
 import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import { garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
-import { assainir, changeDeCotes, DEFIS_MAX, DONNEES_DEFAUT, FAVORIS_MAX, inventaireSain, materielSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
+import { assainir, changeDeCotes, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
 import { retenir, type Memoire, type Proposition } from '../domaine/solveur'
 import { compacter, relire } from './lot'
 
@@ -84,7 +85,7 @@ interface Etat extends Donnees {
   /** L'écran des défis, par-dessus les onglets. */
   defis: boolean
   montrerDefis: (oui: boolean) => void
-  /** Ouvre l'atelier vide sur ce défi ; le circuit en cours est mis de côté. */
+  /** Ouvre l'atelier sur ce défi ; le circuit personnel attend à l'écart (`horsDefi`). */
   releverDefi: (cle: string) => void
   noterDefi: (cle: string) => void
   poser: (pieces: Element[]) => void
@@ -140,6 +141,14 @@ const lettres = (elements: Element[]) => elements.map(lettre).join('')
 export function brouillonEnCours(b: Brouillon | null): Brouillon | null {
   if (!b || b.elements.length === 0) return null
   return b.origine !== undefined && b.origine === lettres(b.elements) ? null : b
+}
+
+/** On sort d'un défi : l'essai est retenu, et le circuit personnel retrouve sa place. */
+function quitterDefi(s: Pick<Etat, 'horsDefi' | 'essais' | 'brouillon'>): Partial<Pick<Etat, 'horsDefi' | 'essais' | 'brouillon' | 'brouillonAvant'>> {
+  if (!s.horsDefi) return {}
+  const essai = s.brouillon
+  const autres = s.essais.filter((b) => b.defi !== essai?.defi)
+  return { ...s.horsDefi, horsDefi: null, essais: essai?.defi && essai.elements.length > 0 ? [...autres, essai].slice(-ESSAIS_MAX) : autres }
 }
 
 const lienPresent = () => typeof window !== 'undefined' && /[#&]circuit=/.test(window.location.hash)
@@ -272,8 +281,7 @@ export const useMagasin = create<Etat>()(
         ),
       ouvrirAtelier: (depuis) =>
         set((s) => {
-          // Un défi quitté sans avoir posé un rail n'est plus en cours.
-          if (!depuis) return { atelier: true, brouillon: s.brouillon && s.brouillon.elements.length > 0 ? s.brouillon : { ...BROUILLON_VIDE, nom: s.brouillon?.nom ?? '' } }
+          if (!depuis) return { atelier: true, brouillon: s.brouillon ?? BROUILLON_VIDE }
           // Les pièces que la palette n'a pas (passage à niveau, très petites droites…) redeviennent des droites de même longueur.
           const cat = indexer(catalogue(s.cotes))
           const elements = versGestes(depuis.elements, cat)
@@ -288,16 +296,22 @@ export const useMagasin = create<Etat>()(
         }),
       releverDefi: (cle) =>
         set((s) => {
-          // Le même défi, déjà commencé : on y retourne.
-          if (s.brouillon?.defi === cle && s.brouillon.elements.length > 0) return { atelier: true }
-          return { atelier: true, brouillon: { ...BROUILLON_VIDE, defi: cle }, brouillonAvant: brouillonEnCours(s.brouillon) ?? s.brouillonAvant, marquage: null }
+          const base = { ...s, ...quitterDefi(s) }
+          return {
+            atelier: true,
+            marquage: null,
+            horsDefi: { brouillon: base.brouillon, brouillonAvant: base.brouillonAvant },
+            // Ce défi, déjà commencé, reprend où il en était.
+            brouillon: base.essais.find((b) => b.defi === cle) ?? { ...BROUILLON_VIDE, defi: cle },
+            brouillonAvant: null,
+          }
         }),
       noterDefi: (cle) => set((s) => (s.defisReussis.includes(cle) ? {} : { defisReussis: [...s.defisReussis, cle].slice(-DEFIS_MAX) })),
       fermerAtelier: () =>
         set((s) => {
+          if (s.horsDefi) return { atelier: false, marquage: null, ...quitterDefi(s) }
           // Une copie à laquelle on n'a rien changé n'est pas un circuit en cours : on rend la place à celui d'avant.
-          // Un défi où rien n'est posé non plus.
-          const intact = s.brouillon !== null && brouillonEnCours(s.brouillon) === null && (s.brouillon.elements.length > 0 || s.brouillon.defi !== undefined)
+          const intact = s.brouillon !== null && s.brouillon.elements.length > 0 && brouillonEnCours(s.brouillon) === null
           if (!intact) return { atelier: false, marquage: null }
           // Celui qu'on a effacé ne revient pas tout seul : il attend toujours « Reprendre mon circuit ».
           return s.brouillonAvant?.efface ? { atelier: false, brouillon: null, marquage: null } : { atelier: false, brouillon: s.brouillonAvant, brouillonAvant: null, marquage: null }
@@ -337,10 +351,9 @@ export const useMagasin = create<Etat>()(
           oublierFragment()
           return {
             favoris: deja ? s.favoris : [...s.favoris, { circuit, ajoute: maintenant }],
-            brouillon: null,
-            brouillonAvant: null,
+            // Un défi rend le circuit personnel comme il l'a trouvé.
+            ...(s.horsDefi ? { ...quitterDefi(s), essais: s.essais.filter((b) => b.defi !== s.brouillon?.defi) } : { brouillon: null, brouillonAvant: null }),
             atelier: false,
-            defis: false,
             ouvert: circuit,
             vueOuverture: 'plan',
             onglet: 'favoris',
@@ -373,6 +386,8 @@ export const useMagasin = create<Etat>()(
         recentes: s.recentes,
         montage: s.montage,
         defisReussis: s.defisReussis,
+        horsDefi: s.horsDefi,
+        essais: s.essais,
         // Le lot affiché : rouvrir l'application le remontre, sans en consommer un autre.
         lot: compacter(s.propositions),
       }),
@@ -385,7 +400,7 @@ export const useMagasin = create<Etat>()(
         // La pièce effacée n'est proposée que s'il n'y a pas de pièce, et relue comme elle : bornée, meubles entre les murs.
         const pieceAvant = sain.piece ? null : assainirPiece(brut?.pieceAvant)
         const avant = inventaireSain(brut?.avant)
-        return { ...actuel, ...sain, propositions: changeDeCotes(lu) ? null : relire(brut?.lot), avant, materielAvant: avant ? materielSain(brut?.materielAvant) : null, pieceAvant, atelier, onglet: atelier ? 'favoris' : actuel.onglet }
+        return { ...actuel, ...sain, ...(atelier ? {} : quitterDefi(sain)), defis: atelier && sain.horsDefi !== null, propositions: changeDeCotes(lu) ? null : relire(brut?.lot), avant, materielAvant: avant ? materielSain(brut?.materielAvant) : null, pieceAvant, atelier, onglet: atelier ? 'favoris' : actuel.onglet }
       },
     },
   ),
@@ -396,20 +411,29 @@ export { COTES_DEFAUT }
 /**
  * Un circuit arrive par un lien : il passe devant l'atelier (le brouillon reste gardé) et se range
  * d'office dans « Mes circuits », où mène « Retour aux circuits ». Sans cela, refermer sa fiche le perdait.
- * Boîte pleine : il s'ouvre quand même, et « Garder » dira pourquoi il n'entre pas.
- * `ranger` faux : la page est rechargée, on ne range pas une seconde fois ce qui vient peut-être d'être retiré.
+ * Boîte pleine : il s'ouvre quand même, et la fiche dit pourquoi il n'entre pas.
+ * `ranger` faux : on revient sur une page déjà vue, on ne range pas une seconde fois ce qui vient peut-être d'être retiré.
  */
 export function recevoir(circuit: Circuit, ranger = true) {
   useMagasin.setState((s) => {
-    const favoris = ranger ? garder(s.favoris, circuit, Date.now()) : s.favoris
+    // Un circuit qui ne se ferme pas n'est pas à monter : il se montre, et n'entre que si on le garde soi-même.
+    const { ecart } = tracer(circuit, indexer(catalogue(s.cotes)))
+    const bon = ecart.distance <= TOLERANCE_DEFAUT.distance && ecart.angle <= TOLERANCE_DEFAUT.angle
+    const entre = ranger && bon
+    // Retiré tout à l'heure : il revient avec ses dates et son compte.
+    const repris = entre ? reprendre(s.favoris, s.oublies, circuit) : null
+    const favoris = repris?.favoris ?? (entre ? garder(s.favoris, circuit, Date.now()) : s.favoris)
+    const plein = entre && favoris === s.favoris && !trouver(favoris, circuit)
     return {
+      ...quitterDefi(s),
+      ...(repris ? { oublies: repris.oublies } : {}),
       ouvert: circuit,
       vueOuverture: 'plan',
       atelier: false,
       defis: false,
       favoris,
       onglet: trouver(favoris, circuit) ? 'favoris' : s.onglet,
-      marquage: null,
+      marquage: plein ? { id: circuit.id, sens: 'plein', avant: s.favoris, avantOublies: s.oublies, annule: false } : null,
       dejaGarde: null,
       recu: favoris === s.favoris ? null : circuit.id,
     }
@@ -419,7 +443,7 @@ export function recevoir(circuit: Circuit, ranger = true) {
 if (typeof window !== 'undefined') {
   const arrive = useMagasin.getState().ouvert
   const visite = window.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
-  if (arrive) recevoir(arrive, visite?.type !== 'reload')
+  if (arrive) recevoir(arrive, visite === undefined || visite.type === 'navigate')
   // Un second lien ouvert dans l'application déjà chargée montre aussi son circuit.
   window.addEventListener('hashchange', () => {
     const circuit = depuisFragment(window.location.hash)

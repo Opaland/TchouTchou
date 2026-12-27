@@ -840,4 +840,12 @@ main:has(.atelier) { padding-bottom: 0; }
 .defi.reussi { border-color: var(--vert); }
 .defi.reussi .etat-defi { padding: 0.15rem 0.8rem; border-radius: 1rem; background: var(--jaune); color: var(--encre); }
 .defi.reussi .etat-defi .icone { fill: currentColor; }
-.defi .bouton.discret { justify-content: center; font-size: 0.95rem; }
+.defi .bouton.discret { justify-content: center; font-size: 0.95rem; border-top: 2px solid #d5e4da; border-radius: 0; }
+.defi .sans-solution { min-height: 3.35rem; display: grid; place-items: center; margin: 0; padding: 0.3rem 0.5rem; border-top: 2px solid #d5e4da; text-align: center; font-size: 0.95rem; color: var(--sourd); }
+/* Réussi : l'étoile en grand, le train sur le circuit de l'enfant, et la suite tout de suite. */
+.atelier .etat .etoile { float: left; margin-right: 0.7rem; font-size: 2.9rem; line-height: 0; color: var(--rouge); }
+.atelier .etat .etoile .icone { width: 1em; height: 1em; fill: currentColor; }
+.suite-defi { margin: 0; flex-wrap: nowrap; align-items: center; }
+.suite-defi .principal { flex: 1; justify-content: center; }
+@keyframes gagnee { from { transform: scale(0) rotate(-140deg); } 70% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: no-preference) { .atelier .etat .etoile .icone { animation: gagnee 0.7s ease-out both; } }
