@@ -17,11 +17,18 @@ test('quand la caisse a presque tout donné, l’écran dit quelles deux pièces
   await epuiser(page)
   const renfort = page.locator('.renfort')
   await expect(renfort.getByRole('heading', { name: 'Avec 2 droites longues de plus' })).toBeVisible()
-  await expect(renfort).toContainText(/Au moins \d+ circuits nouveaux\. En voici un\./)
+  await expect(renfort).toContainText(/Au moins \d+ circuits nouveaux\. En voici un, de \d+\s?cm sur \d+\s?cm\./)
   // L'exemple s'ouvre comme un autre circuit, et sa fiche dit ce qu'il manque.
   await renfort.getByRole('button', { name: 'Voir ce circuit' }).click()
   const manque = page.locator('.avis.alerte', { hasText: 'Il manque des pièces dans la caisse' })
   await expect(manque).toContainText('2 Droite longue')
+  // « Je les ai » est là aussi : pas besoin de redescendre toute la liste pour le dire.
+  await manque.getByRole('button', { name: 'Je les ai' }).click()
+  await expect(manque).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: 'Dans la caisse' })).toContainText('2 droites longues de plus')
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(manque).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Les pièces à sortir' })).toBeFocused()
 })
 
 test('« Je les ai » les met dans la caisse, montre aussitôt des circuits jamais vus, et se rattrape', async ({ page }) => {
@@ -35,4 +42,14 @@ test('« Je les ai » les met dans la caisse, montre aussitôt des circuits jama
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   expect(await longues()).toBe(2)
   await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Idées de circuits' })).toBeFocused()
+})
+
+test('plus rien de nouveau : la suggestion suit le message « Ajoutez des rails », avant les circuits déjà vus', async ({ page }) => {
+  await epuiser(page)
+  await page.getByRole('button', { name: 'D’autres idées' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Pas d’idée nouvelle' })).toBeVisible()
+  const renfort = page.locator('.renfort')
+  await expect(renfort).toBeVisible()
+  expect((await renfort.boundingBox())!.y).toBeLessThan((await page.locator('.idee').first().boundingBox())!.y)
 })

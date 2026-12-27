@@ -9,6 +9,7 @@ import type { Piece } from '../domaine/piece'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
+import { AjoutCaisse } from './AjoutCaisse'
 import { AvecDeuxDePlus } from './AvecDeuxDePlus'
 import { useCaisseDesAppuis } from './caisse'
 import { BoutonInventer } from './BoutonInventer'
@@ -195,7 +196,6 @@ export function Idees() {
   }
   /** Les pièces ajoutées depuis « Avec deux rails de plus » : dites en tête, avec de quoi se raviser. */
   const [ajoutees, setAjoutees] = useState<string | null>(null)
-  const { avant, annuler } = useMagasin()
   const noterAjout = (pieces: string) => {
     setAjoutees(pieces)
     window.scrollTo(0, 0)
@@ -219,6 +219,10 @@ export function Idees() {
   const rails = totalVoie(caisse, cat)
   // Tout le lot a déjà été montré : le bouton ne promet plus « d'autres » idées.
   const toutVu = propositions !== null && propositions.length > 0 && propositions.every((p) => p.dejaVue)
+  // La moitié du lot revient : la caisse s'épuise. Un seul circuit revenu parmi des nouveaux ne se commente pas.
+  const presqueVu = propositions !== null && propositions.length > 0 && propositions.filter((p) => p.dejaVue).length * 2 >= propositions.length
+  // La caisse d'essai n'est pas la leur, et une demande a ses propres réponses : on ne suggère rien là.
+  const renfort = presqueVu && !essai && !exige && <AvecDeuxDePlus inventaire={inventaire} cotes={cotes} piece={piece} apresAjout={noterAjout} />
 
   const chercher = useCallback(
     (nouvelleGraine: number) => {
@@ -322,14 +326,7 @@ export function Idees() {
             : `Des circuits fermés, faits avec une partie des ${rails} rails de votre caisse.`,
         )}
       </p>
-      {ajoutees && avant && (
-        <p className="avis annulation" role="status">
-          {typo(`Dans la caisse : ${ajoutees} de plus.`)}
-          <button type="button" className="bouton" onClick={annuler}>
-            Annuler ce changement
-          </button>
-        </p>
-      )}
+      <AjoutCaisse pieces={ajoutees} apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
       {!lotMontre && outils}
 
       {piece && (
@@ -394,7 +391,7 @@ export function Idees() {
         </div>
       ) : (
         <>
-          {propositions.some((p) => p.dejaVue) && (
+          {presqueVu && (
             <p className="note" role="status">
               {typo(
                 toutVu
@@ -405,6 +402,8 @@ export function Idees() {
               )}
             </p>
           )}
+          {/* Plus rien de nouveau : la réponse suit la question, « Ajoutez des rails », pas six cartes plus bas. */}
+          {toutVu && renfort}
           <ul className="idees">
             {idees.map(({ p, garde }, rang) => (
               <Fragment key={p.circuit.id}>
@@ -424,8 +423,7 @@ export function Idees() {
               </Fragment>
             ))}
           </ul>
-          {/* La caisse d'essai n'est pas la leur, et une demande a ses propres réponses : on ne suggère rien là. */}
-          {!essai && !exige && propositions.some((p) => p.dejaVue) && <AvecDeuxDePlus inventaire={inventaire} cotes={cotes} piece={piece} apresAjout={noterAjout} />}
+          {!toutVu && renfort}
         </>
       )}
 

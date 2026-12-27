@@ -30,6 +30,12 @@ describe('« Avec deux rails de plus » : ce qui ouvrirait de nouveaux circuits'
     expect(dejaVus).not.toContain(r.exemple.circuit.id)
   })
 
+  it('l’exemple est d’une forme jamais montrée quand il y en a une', () => {
+    const recentes = ['papillon', 'serpent', 'colline', 'stade']
+    expect(recentes).toContain(renfort(BASE, cat, { ...opt, dejaVus: epuiser(BASE) })!.exemple.famille)
+    expect(recentes).not.toContain(renfort(BASE, cat, { ...opt, dejaVus: epuiser(BASE), recentes })!.exemple.famille)
+  })
+
   it('la même caisse a toujours la même réponse', () => {
     expect(renfort(BASE, cat, opt)).toEqual(renfort(BASE, cat, opt))
   })

@@ -30,15 +30,17 @@ const AJOUTS: Inventaire[] = [
 const TIRAGES = [1, 2, 3]
 const PAR_TIRAGE = 12
 
-export function renfort(inv: Inventaire, cat: Catalogue, opt: Omit<OptionsSolveur, 'graine' | 'nombre' | 'recentes'>): Renfort | null {
+/** `recentes` : les familles déjà montrées. L'exemple en est une autre s'il y en a : le même huit à peine allongé ne fait pas envie. */
+export function renfort(inv: Inventaire, cat: Catalogue, opt: Omit<OptionsSolveur, 'graine' | 'nombre'>): Renfort | null {
   // Des rampes qui dorment dans la caisse, faute d'appui ou de droites : ce qui les réveille passe avant tout.
-  const rampesEnPanne = (inv['rampe'] ?? 0) >= 2 && !proposer(inv, cat, { ...opt, dejaVus: [], graine: 1, nombre: PAR_TIRAGE }).some((p) => p.avecPont)
+  const rampesEnPanne = (inv['rampe'] ?? 0) >= 2 && !proposer(inv, cat, { ...opt, recentes: undefined, dejaVus: [], graine: 1, nombre: PAR_TIRAGE }).some((p) => p.avecPont)
+  const connues = new Set(opt.recentes ?? [])
   let meilleur: (Renfort & { note: number }) | null = null
   for (const ajout of AJOUTS) {
     const avec = additionner(inv, ajout)
     const trouves = new Map<string, Proposition>()
     for (const graine of TIRAGES) {
-      for (const p of proposer(avec, cat, { ...opt, graine, nombre: PAR_TIRAGE })) {
+      for (const p of proposer(avec, cat, { ...opt, recentes: undefined, graine, nombre: PAR_TIRAGE })) {
         // Déjà montré, ou faisable avec la caisse d'aujourd'hui : l'ajout n'y est pour rien.
         if (p.dejaVue || Object.keys(manquantes(p.circuit, cat, inv)).length === 0) continue
         const cle = signature(p.circuit)
@@ -51,7 +53,7 @@ export function renfort(inv: Inventaire, cat: Catalogue, opt: Omit<OptionsSolveu
     // La variété d'abord : trois formes différentes valent mieux que dix serpents.
     const note = new Set([...trouves.values()].map((p) => p.famille)).size + (pont ? 100 : 0)
     if (!meilleur || note > meilleur.note || (note === meilleur.note && trouves.size > meilleur.nouveaux)) {
-      meilleur = { ajout, nouveaux: trouves.size, exemple: pont ?? exemple, note }
+      meilleur = { ajout, nouveaux: trouves.size, exemple: pont ?? [...trouves.values()].find((p) => !connues.has(p.famille)) ?? exemple, note }
     }
   }
   return meilleur && { ajout: meilleur.ajout, nouveaux: meilleur.nouveaux, exemple: meilleur.exemple }
