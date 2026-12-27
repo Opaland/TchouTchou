@@ -36,6 +36,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Écarter un circuit.** Sur sa fiche, « Ne plus le proposer » : il ne revient
   plus dans les idées. Les circuits écartés sont listés en bas de « Mes
   circuits », où chacun peut être proposé de nouveau.
+- **Les aiguillages en Y** d'Ikea se comptent dans « Mes rails », sous deux
+  noms : « Y à un bouton » et « Y à deux boutons », avec leur dessin. Les
+  circuits proposés ne s'en servent pas encore. Leur forme et leur longueur
+  (environ 14 cm) viennent d'une photo, pas d'une mesure à la règle.
+- **« Avec 2 droites longues de plus… »** Quand la caisse a presque tout
+  donné et que des circuits déjà vus reviennent, l'écran dit quelles pièces,
+  deux au plus, ouvriraient le plus de circuits nouveaux, et en montre un.
+  « Je les ai » les met dans la caisse et cherche aussitôt ; cela s'annule.
 - **Des défis.** « Fais un pont », « Passe sous ton pont », « Prends tous tes
   rails » : on choisit une règle, on invente son circuit dans l'atelier, et
   l'application dit si c'est réussi ou ce qui manque encore. Réussi, le petit
@@ -47,10 +55,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Un circuit reçu par un lien se range tout seul dans « Mes circuits ».** Une
   fois sa fiche refermée, il était perdu si l'on n'avait pas pensé à le garder.
   « Ne plus garder ce circuit » le retire.
-- **« Avec 2 droites longues de plus… »** Quand la caisse a presque tout
-  donné et que des circuits déjà vus reviennent, l'écran dit quelles pièces,
-  deux au plus, ouvriraient le plus de circuits nouveaux, et en montre un.
-  « Je les ai » les met dans la caisse et cherche aussitôt ; cela s'annule.
 - **Une copie de secours.** Dans Réglages, « Enregistrer une copie » met la
   caisse, les trains, les mesures, les circuits gardés, les défis réussis et la
   pièce dans un fichier, à garder ou à passer sur un autre appareil. « Reprendre une copie » le relit :
@@ -520,6 +524,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Dans « Réglages », une mesure ou une clé tapée ne se perd plus** si l'on
   change d'écran avant d'enregistrer : on la retrouve en revenant, et une ligne
   dit qu'elle n'est pas encore enregistrée.
+- **Passage à niveau** : une barrière de chaque côté de la voie, et une vraie
+  route de bitume avec sa ligne blanche, qui dépasse un peu de chaque côté. On
+  le voit ainsi dans « Mes rails », sur le plan, dans le guide de montage, à
+  l'impression et en relief, où le pays ne pousse plus sur la route.
+- Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
+  roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
 - Dans les idées, **« Inventer un circuit » se voit dès l'ouverture**, en haut, à
   côté de « Je veux… ». Sur un téléphone, il passait sous le menu quand les
   circuits arrivaient.
@@ -529,8 +539,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   le premier circuit se voit plus haut.
 - **« Garder », tapé deux fois, garde.** Un petit doigt tape souvent deux fois :
   le second appui défaisait le premier, et le circuit n'était pas gardé.
-- Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
-  roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
   iPhone, l'icône était en SVG, que l'iPhone ne sait pas lire : il la
   remplaçait par une capture de la page. Sur Android, la même image servait
@@ -839,12 +847,18 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
-- Les défis (`src/domaine/defis.ts`) : pour chaque règle, le moteur cherche un
-  circuit qui la respecte avec la caisse ; sans solution, le défi n'est pas proposé.
 - Le moteur sait chercher ce qui manque à une caisse : il essaie d'ajouter deux
   droites, deux courbes, deux rampes, un tunnel ou des piliers, et retient ce qui
   donne le plus de formes différentes. Des rampes qui dorment faute d'appui
   passent d'abord : il propose alors de quoi tenir le pont.
+- Les défis (`src/domaine/defis.ts`) : pour chaque règle, le moteur cherche un
+  circuit qui la respecte avec la caisse ; sans solution, le défi n'est pas proposé.
+- Le moteur sait dénombrer tous les circuits à plat d'un petit coffret
+  (`src/domaine/collection.ts`), sans en oublier : un essai de toutes les suites
+  possibles, sans raccourci, trouve les mêmes. La planche suit le type de rails,
+  Ikea ou Brio, pas la mesure au millimètre.
+- « Je veux… » peut écarter pour de bon des circuits : ceux qu'on ne veut plus
+  voir, et ceux qu'on a déjà montés.
 - **Une copie de secours se lit avec prudence.** Le fichier de copie porte la
   caisse, les véhicules, les mesures, les circuits gardés, la pièce et le
   circuit de l'atelier. Un fichier vide, trop gros, abîmé, venu d'ailleurs ou d'une
@@ -980,7 +994,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
-
+- La caisse connaît les deux aiguillages en Y (« à un bouton » et « à deux
+  boutons »), comptés sans entrer dans les circuits. Leur forme, déduite d'une
+  photo, est notée pour le jour où ils serviront.
 - Toutes les mesures relevées sur photo sont écrites à un seul endroit du
   catalogue, marqué « à confirmer à la règle » : une mesure prise pour de
   vrai s'y corrige d'un chiffre. Le rail à clochette, déjà dans les caisses
@@ -1017,6 +1033,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Autour d'un passage à niveau, le pays laisse la route libre : ni arbre ni
+  maison dessus ou juste au bout.
 - Un circuit qui se referme avec exactement 8 mm de jeu, ce que le bois
   tolère, était refusé à un cheveu près. C'est le cas du U et du T avec les
   rails mesurés : ils sont proposés.

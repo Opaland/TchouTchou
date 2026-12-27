@@ -1,9 +1,10 @@
 import * as THREE from 'three'
-import type { Habit } from '../domaine/pieces'
+import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
+import { BITUME } from '../vues/couleurs'
 
 /**
- * Ce qui distingue en relief une pièce traversée tout droit : la barrière du
- * passage à niveau, la clochette, les arcs d'un pont. Le rail lui-même est déjà
+ * Ce qui distingue en relief une pièce traversée tout droit : la route et les
+ * barrières du passage à niveau, la clochette, les arcs d'un pont. Le rail lui-même est déjà
  * posé ; on n'ajoute ici que ce qui dépasse. Repère local : x dans le sens de la
  * marche, y vers le haut, z vers la droite du train ; l'origine est au milieu
  * de la pièce, au niveau du sol de la voie.
@@ -44,11 +45,21 @@ export function habitEnRelief(habit: Habit, longueur: number, largeur: number, e
   const g = new THREE.Group()
   const bord = largeur / 2
   if (habit === 'passage') {
-    // La plaque grise de la route, de part et d'autre du rail, et la barrière rouge et blanche.
-    for (const cote of [-1, 1]) g.add(boite(longueur - 8, epaisseur - 2, longueur / 2 - bord, '#8d939b', 0, (epaisseur - 2) / 2, cote * (bord + (longueur / 2 - bord) / 2)))
-    const z = bord + 16
-    g.add(boite(8, 34, 8, '#f4f4f0', -longueur * 0.3, 17 + epaisseur, z))
-    for (let i = 0; i < 4; i++) g.add(boite(longueur * 0.15, 6, 5, i % 2 === 0 ? '#d63a2f' : '#f4f4f0', -longueur * 0.3 + longueur * 0.15 * (i + 0.5), 30 + epaisseur, z))
+    // La route de bitume, de part et d'autre du rail et un peu plus loin que la pièce, sa ligne blanche au milieu.
+    const dessus = epaisseur - 2
+    const travers = longueur / 2 + DEPASSEMENT_ROUTE
+    for (const cote of [-1, 1]) {
+      g.add(boite(longueur - 8, dessus, travers - bord, BITUME, 0, dessus / 2, cote * (bord + (travers - bord) / 2)))
+      for (let z = bord + 4; z + 14 <= travers - 2; z += 23) g.add(boite(5, 0.6, 14, '#ffffff', 0, dessus + 0.3, cote * (z + 7)))
+      // Une demi-barrière de chaque côté de la voie : son poteau est hors de la chaussée, à droite de qui
+      // arrive par la route (z > 0 arrive vers les z décroissants, sa droite est vers les x positifs),
+      // et elle ferme sa moitié de route, jusqu'à la ligne blanche.
+      const z = cote * (bord + 16)
+      const pivot = (cote * longueur) / 2
+      g.add(boite(8, epaisseur + 34, 8, '#f4f4f0', pivot, (epaisseur + 34) / 2, z))
+      const pan = longueur / 8
+      for (let i = 0; i < 4; i++) g.add(boite(pan, 6, 5, i % 2 === 0 ? '#d63a2f' : '#f4f4f0', pivot - cote * pan * (i + 0.5), 30 + epaisseur, z))
+    }
   } else if (habit === 'clochette') {
     const z = bord + 14
     g.add(boite(longueur * 0.5, epaisseur, 22, '#e6c88f', 0, epaisseur / 2, z - 3))
