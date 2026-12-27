@@ -236,12 +236,11 @@ test('sur un circuit à pont, chaque véhicule est dessiné une seule fois, et l
   expect(ordre.at(-1)).toBe('train-haut')
   // Les dix-neuf rails du sol sont tous sous le train au sol : il ne se glisse pas dessous. Après lui, seul le pont.
   expect(ordre.slice(0, bas).filter((x) => x === 'rail')).toHaveLength(19)
-  // Au départ la locomotive monte la rampe, encore basse : c'est la copie du dessous qui se montre. Arrivée en haut, c'est celle du dessus.
+  // Au départ la locomotive est au pied de la rampe : elle roule déjà dessus, la rampe ne la cache pas. Revenue au sol, elle passe dans la couche du dessous.
   const couche = () => tapis.locator('.train-plan:has([data-voiture="locomotive"]:not([style*="none"]))').getAttribute('data-couche')
-  expect(await couche()).toBe('bas')
-  await expect.poll(couche, { timeout: 15_000 }).toBe('haut')
-  await expect(tapis.locator('.train-plan [data-voiture]:not([style*="none"])')).toHaveCount(3)
+  expect(await couche()).toBe('haut')
   await expect.poll(couche, { timeout: 15_000 }).toBe('bas')
+  await expect(tapis.locator('.train-plan [data-voiture]:not([style*="none"])')).toHaveCount(3)
 })
 
 test('le petit train ne gêne ni le guide de montage ni la page imprimée', async ({ page }) => {
