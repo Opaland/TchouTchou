@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
-/** Le huit du coffret de 45 pièces, reçu par lien : pas besoin de caisse. */
-const HUIT = '/#circuit=LCCCGGCGGCGGMLNDDCDDCDD&nom=Le%20huit'
+/** Un huit à pont aux cotes Lillabo, reçu par lien : pas besoin de caisse. La rampe et son appui viennent vers la onzième pièce. */
+const HUIT = '/#circuit=CCDDCDDCDDMCCNGGCGGCGGLL&nom=Le%20huit'
 
 async function attendreLaScene(page: Page) {
   await expect(page.locator('.scene canvas')).toBeVisible()

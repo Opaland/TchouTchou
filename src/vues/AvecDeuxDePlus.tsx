@@ -1,0 +1,102 @@
+import { useEffect, useMemo, useState } from 'react'
+import { aEcarter } from '../domaine/montes'
+import { emprise } from '../domaine/circuit'
+import type { Piece } from '../domaine/piece'
+import { additionner, catalogue, indexer, type Cotes, type Inventaire } from '../domaine/pieces'
+import { renfort, type Renfort } from '../domaine/renfort'
+import { signature, type Proposition } from '../domaine/solveur'
+import { useMagasin } from '../etat/magasin'
+import type { Demande, Reponse } from '../solveur.worker'
+import { Icone } from './Icone'
+import { cm } from './Idees'
+import { combien } from './JeVeux'
+import { Picto } from './Picto'
+import { Plan2D } from './Plan2D'
+import { typo } from './typo'
+
+/**
+ * La caisse a presque tout donné : quelles pièces, deux au plus, ouvriraient de nouveaux
+ * circuits, avec un exemple. Si rien n'y change, on ne dit rien.
+ */
+export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inventaire: Inventaire; cotes: Cotes; piece: Piece | null; apresAjout: (pieces: string, exemple: Proposition) => void }) {
+  const { ouvrir, ajouter } = useMagasin()
+  const [trouve, setTrouve] = useState<Renfort | null | 'cherche'>('cherche')
+  const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
+  useEffect(() => {
+    const { dejaVus, recentes, favoris, ecartes } = useMagasin.getState()
+    const options = { essais: 800, largeur: cotes.largeur, piece: piece ?? undefined, dejaVus: aEcarter(dejaVus, favoris), recentes, ecartes: ecartes.map(signature) }
+    const secours = () => setTrouve(renfort(inventaire, cat, options))
+    let w: Worker | null = null
+    try {
+      w = new Worker(new URL('../solveur.worker.ts', import.meta.url), { type: 'module' })
+      w.onmessage = (e: MessageEvent<Reponse>) => setTrouve(e.data.resultat as Renfort | null)
+      w.onerror = secours
+      w.postMessage({ numero: 0, inventaire, cotes, options: { ...options, graine: 1, nombre: 1 }, renfort: true } satisfies Demande)
+    } catch {
+      secours()
+    }
+    return () => w?.terminate()
+  }, [inventaire, cotes, piece, cat])
+
+  if (trouve === 'cherche') {
+    const attente = 'Je cherche quelles pièces de plus ouvriraient de nouveaux circuits…'
+    return (
+      <>
+        <p className="cache" role="status">
+          {attente}
+        </p>
+        <p className="note-attente" aria-hidden="true">
+          {attente}
+        </p>
+      </>
+    )
+  }
+  if (!trouve) return null
+  const pieces = Object.entries(trouve.ajout).map(([id, n]) => combien(id, n)).join(' et ')
+  const { circuit, etiquette } = trouve.exemple
+  const avec = additionner(inventaire, trouve.ajout)
+  const taille = emprise(circuit, cat, cotes.largeur)
+  return (
+    <>
+    {/* Le résultat arrive après coup : la zone, déjà là pendant la recherche, l'annonce. */}
+    <p className="cache" role="status">
+      {typo(`Avec ${pieces} de plus : ${trouve.nouveaux > 1 ? `au moins ${trouve.nouveaux} circuits nouveaux` : 'un circuit nouveau'}.`)}
+    </p>
+    <section className="renfort" aria-labelledby="titre-renfort">
+      {/* Le titre et les pièces d'abord : c'est une suggestion, pas une idée de plus. */}
+      <div className="tete">
+        <h2 id="titre-renfort">{typo(`Avec ${pieces} de plus`)}</h2>
+        {/* Une image par pièce à trouver : de quoi la chercher sans lire. */}
+        <div className="en-plus" aria-hidden="true">
+          <span>+</span>
+          {Object.entries(trouve.ajout).flatMap(([id, n]) => Array.from({ length: n }, (_, i) => <Picto key={`${id}${i}`} id={id} />))}
+        </div>
+      </div>
+      {/* Le plan se touche, comme celui de toutes les cartes ; au clavier, « Voir ce circuit » suffit. */}
+      <button type="button" className="apercu" tabIndex={-1} aria-hidden="true" onClick={() => ouvrir(circuit)}>
+        <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${etiquette}`} vignette caisse={avec} />
+      </button>
+      <div className="resume">
+        <p>{typo(trouve.nouveaux > 1 ? `Au moins ${trouve.nouveaux} circuits nouveaux. En voici un, de ${cm(taille.largeur)} sur ${cm(taille.profondeur)}.` : 'Ce circuit nouveau devient possible.')}</p>
+        <div className="actions">
+          <button type="button" className="bouton" onClick={() => ouvrir(circuit)}>
+            <Icone nom="plan" />
+            Voir ce circuit
+          </button>
+          <button
+            type="button"
+            className="bouton"
+            onClick={() => {
+              ajouter(trouve.ajout)
+              apresAjout(pieces, trouve.exemple)
+            }}
+          >
+            <Icone nom="caisse" />
+            Je les ai : les ajouter
+          </button>
+        </div>
+      </div>
+    </section>
+    </>
+  )
+}

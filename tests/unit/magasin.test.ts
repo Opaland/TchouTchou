@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Circuit, Element } from '../../src/domaine/circuit'
-import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
-import { brouillonEnCours, useMagasin } from '../../src/etat/magasin'
+import { assainir, DONNEES_DEFAUT, FAVORIS_MAX } from '../../src/domaine/sauvegarde'
+import { brouillonEnCours, recevoir, useMagasin } from '../../src/etat/magasin'
 
 const G: Element = { piece: 'courbe-grande', sens: 1 }
 const L: Element = { piece: 'droite-longue' }
@@ -360,5 +360,57 @@ describe('la pièce effacée', () => {
     await useMagasin.persist.rehydrate()
     expect(m().piece).toEqual(salon)
     expect(m().pieceAvant).toBeNull()
+  })
+})
+
+describe('un circuit reçu par lien', () => {
+  const recu: Circuit = { id: 'partage-GGGGGGGG', nom: 'Rond de papi', elements: Array<Element>(8).fill(G) }
+  it('se range d’office dans « Mes circuits », et y reste après rechargement', () => {
+    recevoir(recu)
+    expect(m().ouvert).toEqual(recu)
+    expect(m().onglet).toBe('favoris')
+    expect(m().recu).toBe(recu.id)
+    expect(garde().favoris.map((f: { circuit: Circuit }) => f.circuit.nom)).toEqual(['Rond de papi'])
+    m().ouvrir(null)
+    expect(m().favoris).toHaveLength(1)
+    expect(m().recu).toBeNull()
+  })
+  it('déjà gardé sous un autre nom : pas de second exemplaire, et rien n’est annoncé', () => {
+    useMagasin.setState({ favoris: [{ circuit: rond, ajoute: 1 }] })
+    recevoir(recu)
+    expect(m().favoris.map((f) => f.circuit.nom)).toEqual(['Le rond'])
+    expect(m().recu).toBeNull()
+    expect(m().onglet).toBe('favoris')
+  })
+  it('boîte pleine : il s’ouvre quand même, sans chasser personne', () => {
+    // Des circuits tous différents : k droites longues, puis le reste en courtes.
+    const pleins = Array.from({ length: FAVORIS_MAX }, (_, k) => ({ circuit: { id: `p${k}`, nom: `P${k}`, elements: [...Array<Element>(k + 1).fill(L), C] }, ajoute: k }))
+    useMagasin.setState({ favoris: pleins, onglet: 'idees' })
+    recevoir(recu)
+    expect(m().ouvert).toEqual(recu)
+    expect(m().favoris).toBe(pleins)
+    expect(m().recu).toBeNull()
+    expect(m().marquage?.sens).toBe('plein')
+    expect(m().onglet).toBe('idees')
+  })
+  it('un circuit qui ne se ferme pas se montre, mais ne se range pas d’office', () => {
+    recevoir({ id: 'casse', nom: 'Casse', elements: [G, G, G] })
+    expect(m().ouvert?.nom).toBe('Casse')
+    expect(m().favoris).toEqual([])
+  })
+  it('retiré puis reçu de nouveau, il revient avec son compte, sans second exemplaire', () => {
+    useMagasin.setState({ favoris: [{ circuit: rond, ajoute: 1, monte: { dernier: 5, fois: 7 } }], oublies: [] })
+    m().basculerFavori(rond)
+    recevoir(recu)
+    expect(m().favoris).toEqual([{ circuit: rond, ajoute: 1, monte: { dernier: 5, fois: 7 } }])
+    expect(m().oublies).toEqual([])
+  })
+  it('page rechargée : ce qu’on a retiré ne revient pas', () => {
+    recevoir(recu)
+    m().basculerFavori(recu)
+    expect(m().recu).toBeNull()
+    recevoir(recu, false)
+    expect(m().favoris).toEqual([])
+    expect(m().ouvert).toEqual(recu)
   })
 })

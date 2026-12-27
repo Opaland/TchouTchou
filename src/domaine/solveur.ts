@@ -22,6 +22,10 @@ export interface OptionsSolveur {
   piece?: Piece
   /** Signatures des circuits déjà montrés : ni eux ni leurs presque jumeaux ne reviennent. */
   dejaVus?: string[]
+  /** Signatures des circuits écartés par la famille : jamais proposés, même quand il n'y a plus rien d'autre. */
+  ecartes?: string[]
+  /** Signatures des circuits déjà montés, quand on n'en veut que des jamais montés : pas proposés non plus. */
+  montes?: string[]
   /** Familles des derniers lots : plus elles ont été montrées, plus elles attendent leur tour. */
   recentes?: string[]
   /** « Je veux… » : au moins tant de pièces de chaque sorte, déjà bornées à la caisse. */
@@ -194,6 +198,7 @@ const NOMS: Record<string, string> = {
   etoile: 'L’étoile',
   haricot: 'Le haricot',
   huit: 'Le huit',
+  papillon: 'Le papillon',
   doublehuit: 'Le double huit',
   triplehuit: 'Le triple huit',
   chenille: 'La chenille',
@@ -235,7 +240,7 @@ function nommer(f: Fiche, e: Emprise): string {
 }
 
 /** Familles trop proches pour figurer deux fois dans un même lot. */
-const GROUPES: Record<string, string> = { doublehuit: 'huit', triplehuit: 'huit', chenille: 'huit', colimacon: 'escargot', galet: 'stade' }
+const GROUPES: Record<string, string> = { papillon: 'huit', doublehuit: 'huit', triplehuit: 'huit', chenille: 'huit', colimacon: 'escargot', galet: 'stade' }
 const groupe = (famille: string) => GROUPES[famille] ?? famille
 const FAMILLES = Object.keys(NOMS)
 
@@ -308,6 +313,13 @@ const TIRAGES_DE_SECOURS = 7
 const graines = (opt: OptionsSolveur) =>
   Object.keys(opt.voulu ?? {}).length === 0 ? [opt.graine] : Array.from({ length: 1 + TIRAGES_DE_SECOURS }, (_, k) => opt.graine + k * 1009)
 
+/** Le lot, avec en tête le circuit promis avant l'ajout des pièces : il y est toujours, une seule fois, sans allonger le lot. */
+export function avecPromis(lot: Proposition[], promis: Proposition | null): Proposition[] {
+  if (!promis) return lot
+  const autres = lot.filter((p) => p.circuit.id !== promis.circuit.id)
+  return [promis, ...autres.slice(0, Math.max(0, lot.length - 1))]
+}
+
 export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
   for (const graine of graines(opt)) {
     const lot = proposerUnTirage(inv, cat, { ...opt, graine })
@@ -340,11 +352,12 @@ function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
 
   const fiches = new Map<string, Fiche>()
   const voulu = opt.voulu ?? {}
+  const ecartes = new Set([...(opt.ecartes ?? []), ...(opt.montes ?? [])])
   for (const candidat of candidats(inv, cat, opt)) {
     const { circuit } = candidat
     if (!respecte(circuit, cat, voulu)) continue
     const cle = signature(circuit)
-    if (fiches.has(cle)) continue
+    if (fiches.has(cle) || ecartes.has(cle)) continue
     const sq = squelette(circuit)
     fiches.set(cle, {
       squelette: aUnPont(circuit) ? squelette(circuit, true) : sq,
@@ -448,7 +461,8 @@ function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
   // 3. Un moyen, autour du quart de la caisse.
   prendre((f) => part(f) >= 0.18 && part(f) <= 0.36, (f) => -Math.abs(part(f) - 0.26))
   // 4. Un pont : le huit d'abord, puis un pont qui enjambe vraiment une voie, sinon un pont tout court.
-  if (!prendre((f) => f.famille === 'huit' && cotes(f)[1] < 1200, (f) => -f.rails)) {
+  // Le huit de la boîte Ikea, « Le papillon », vaut un huit quand la caisse n'en permet pas d'autre.
+  if (!prendre((f) => f.famille === 'huit' && cotes(f)[1] < 1200, (f) => -f.rails) && !prendre((f) => f.famille === 'papillon', (f) => -f.rails)) {
     if (!prendre((f) => f.avecPont && f.famille !== 'pont', (f) => -Math.abs(part(f) - 0.15))) prendre((f) => f.avecPont, (f) => -f.rails)
   }
   // 5 et 6. Deux autres formes, de tailles différentes.
@@ -494,14 +508,27 @@ function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
 }
 
 /** Pourquoi `proposer` n'a rien rendu. */
-export type Cause = 'caisse' | 'taille' | 'meubles' | 'demande'
+export type Cause = 'caisse' | 'taille' | 'meubles' | 'demande' | 'ecartes' | 'montes'
+
+/**
+ * Est-ce un choix de la famille qui vide l'écran ? Les montés d'abord : si les laisser revenir suffit,
+ * c'est eux qu'on nomme. Sinon les écartés. Sinon, ni l'un ni l'autre n'y est pour rien.
+ */
+function videParChoix(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 'montes' | 'ecartes' | null {
+  const donne = (o: Partial<OptionsSolveur>) => proposer(inv, cat, { ...opt, ...o, nombre: 1 }).length > 0
+  if ((opt.montes ?? []).length > 0 && donne({ montes: undefined })) return 'montes'
+  if ((opt.ecartes ?? []).length > 0 && donne({ montes: undefined, ecartes: undefined })) return 'ecartes'
+  return null
+}
 
 /**
  * Quand rien ne tient, dit ce qu'il faut changer : la caisse (aucun circuit ne
  * se ferme, même sans limite), la taille de la pièce, ou les meubles.
  */
 export function diagnostiquer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Cause {
-  const essai = { ...opt, nombre: 1 }
+  const choix = videParChoix(inv, cat, opt)
+  if (choix) return choix
+  const essai = { ...opt, ecartes: undefined, montes: undefined, nombre: 1 }
   if (proposer(inv, cat, { ...essai, piece: undefined, espace: undefined }).length === 0) return 'caisse'
   if (!opt.piece || opt.piece.meubles.length === 0) return 'taille'
   return proposer(inv, cat, { ...essai, piece: { ...opt.piece, meubles: [] } }).length > 0 ? 'meubles' : 'taille'
@@ -533,7 +560,9 @@ function leProche(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Voulu {
  * d'abord : si elles ne permettent rien sans la demande, ce n'est pas elle qu'il faut changer.
  */
 export function expliquer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): { cause: Cause; proche: Voulu } {
-  const libre = { ...opt, voulu: undefined, dejaVus: undefined, recentes: undefined }
+  const choix = videParChoix(inv, cat, opt)
+  if (choix) return { cause: choix, proche: {} }
+  const libre = { ...opt, ecartes: undefined, montes: undefined, voulu: undefined, dejaVus: undefined, recentes: undefined }
   if (!opt.voulu || Object.keys(opt.voulu).length === 0 || proposer(inv, cat, { ...libre, nombre: 1 }).length === 0) {
     return { cause: diagnostiquer(inv, cat, libre), proche: {} }
   }

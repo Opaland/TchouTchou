@@ -5,6 +5,8 @@
  */
 import { compter, type Catalogue, type Circuit } from './circuit'
 import { ouPoserLesTunnels } from './decor'
+import { employables } from './equivalences'
+import { LARGEUR_VOIE, PILIER_TUNNEL, supports } from './validation'
 import { RANGEMENT, type Inventaire } from './pieces'
 
 /** Identifiant de pièce → nombre demandé. Vide : tout est autorisé. */
@@ -25,9 +27,13 @@ export function maximum(inv: Inventaire, id: string): number {
   return inv[id] ?? 0
 }
 
-/** Les sortes qu’on peut demander avec cette caisse : ses rails et son tunnel, dans l’ordre de « Mes rails ». */
+/**
+ * Les sortes qu’on peut demander avec cette caisse : ses rails et son tunnel, dans l’ordre de « Mes rails ».
+ * Pas une droite qu’aucun circuit n’emploie avec ces cotes : la demander ne donnerait jamais rien.
+ */
 export function demandables(inv: Inventaire, cat: Catalogue): string[] {
-  return RANGEMENT.flatMap((r) => r.pieces).filter((id) => (cat.get(id)?.voie || id === 'tunnel') && maximum(inv, id) > 0)
+  const droites = employables(cat)
+  return RANGEMENT.flatMap((r) => r.pieces).filter((id) => (cat.get(id)?.voie || id === 'tunnel') && maximum(inv, id) > 0 && (cat.get(id)?.genre !== 'droite' || droites.has(id)))
 }
 
 /** La demande telle qu’elle vaut pour cette caisse : jamais plus qu’elle, et rien qu’elle n’ait pas. */
@@ -50,9 +56,11 @@ export function assainirVoulu(v: unknown): Voulu {
   return sortie
 }
 
-/** Combien de pièces de cette sorte le circuit contient. Un tunnel n’est pas un rail : on compte ceux qu’il peut porter. */
+/** Combien de pièces de cette sorte le circuit contient. Un tunnel n’est pas un rail : on compte ceux qui portent son pont, puis ceux qu’on peut poser sur ses droites. */
 export function contient(c: Circuit, cat: Catalogue, id: string, auPlus = 99): number {
-  return id === 'tunnel' ? ouPoserLesTunnels(c, cat, auPlus).length : (compter(c)[id] ?? 0)
+  if (id !== PILIER_TUNNEL) return compter(c)[id] ?? 0
+  const portent = supports(c, cat, LARGEUR_VOIE).filter((s) => s.genre === 'tunnel').length
+  return portent >= auPlus ? portent : portent + ouPoserLesTunnels(c, cat, auPlus - portent).length
 }
 
 export function respecte(c: Circuit, cat: Catalogue, voulu: Voulu): boolean {

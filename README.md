@@ -47,7 +47,11 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   posé.
 - **On l'a monté !** : un bouton sur la fiche et à la fin du guide, avec une
   petite fête (drapeau, train, confettis). Le circuit est gardé, daté et
-  compté ; « Mes circuits » sépare « À monter » et « Déjà montés ».
+  compté ; « Mes circuits » montre d'abord les préférés (montés au moins deux
+  fois), puis ce qui reste à monter, puis ce qui l'a été. Une case de « Je
+  veux… » ne laisse que des circuits jamais montés.
+- **Ne plus le proposer** : un circuit écarté ne revient plus dans les idées ;
+  la liste des écartés, en bas de « Mes circuits », permet de le rétablir.
 - **Plan** vu de dessus, avec un code couleur des hauteurs et sa légende.
 - **En relief** : vue 3D que l'on fait tourner, avec le train qui roule dans
   un petit pays (gare, ferme, moulin, étang, montagnes), de jour ou de nuit.
@@ -82,10 +86,13 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   à sortir, pièces qui restent, pièces manquantes.
 - **Réglages** : trois mesures à la règle pour caler l'application sur vos rails.
 
-Les compositions de coffrets et les dimensions de départ sont des estimations :
-Ikea ne les publie pas. On les corrige dans l'application. Les trois véhicules
-ajoutés par les coffrets de 20 et de 45 pièces viennent de descriptions de
-tiers : à vérifier sur la boîte.
+Ikea ne publie ni le contenu de ses coffrets ni les dimensions de ses rails.
+Les coffrets ont été comptés sur les photos des boîtes et les cotes de départ
+viennent de relevés publiés par des tiers (`docs/COFFRETS.md`) : rien n'a
+encore été mesuré à la règle sur de vraies pièces. On corrige les deux dans
+l'application.
+Les trois véhicules ajoutés par les coffrets de 20 et de 45 pièces viennent de
+descriptions de tiers : à vérifier sur la boîte.
 
 Les longueurs des pièces ajoutées avec le lot « Les pièces de la maison »
 (`MESURES_A_CONFIRMER` dans `src/domaine/pieces.ts`) viennent d'une photo, à
@@ -152,7 +159,7 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (200 lots).
+`docs/LOTS.md` (202 lots).
 
 ## À venir
 

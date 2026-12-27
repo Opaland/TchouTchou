@@ -285,6 +285,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 
 .etape { display: flex; gap: 0.9rem; align-items: center; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1.2rem; padding: 0.7rem 0.9rem; }
 .etape .picto { width: 5.2rem; height: 3.9rem; flex: none; }
+.etape .a-prendre { display: grid; gap: 0.4rem; flex: none; }
 .etape .rang { color: var(--sourd); font-weight: 600; }
 .etape .consigne { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
 .partage { border-top: 2px solid #d5e4da; padding-top: 0.8rem; }
@@ -420,8 +421,8 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .cle { display: grid; gap: 0.9rem; }
 .cle .champ { display: grid; gap: 0.4rem; }
 .cle .champ > label:first-child { font-weight: 700; }
-.cle .case { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; }
-.cle .case input { width: 1.5rem; min-height: 0; height: 1.5rem; flex: none; padding: 0; }
+.cle .case, .panneau .case { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; }
+.cle .case input, .panneau .case input { width: 1.5rem; min-height: 0; height: 1.5rem; flex: none; padding: 0; }
 .cle .reponse { margin: 0; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .cle .reponse:empty { display: none; }
 .etapes { display: grid; gap: 0.3rem; max-width: 34rem; padding-left: 1.4rem; list-style: decimal; }
@@ -752,7 +753,7 @@ main:has(.atelier) { padding-bottom: 0; }
   /* Et s'il faut en plus dire ce qui manque dans la caisse, ils se serrent encore. */
   .fiche:has(.pose):has(.alerte) .tapis { height: 5.5cm; }
   .fiche:has(.alerte) .pose .plan-piece { max-height: 4.5cm !important; }
-  .reste { display: none; }
+  .reste, .fiche .alerte .bouton { display: none; }
   .fiche .liste-pieces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pied-impression { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1pt solid #9fb8ab; break-inside: avoid; }
   .pied-impression .qr { width: 2.6cm; height: 2.6cm; flex: none; }
@@ -785,6 +786,23 @@ main:has(.atelier) { padding-bottom: 0; }
   .idee.vedette > :not(.apercu) { grid-column: 2; }
   .idee.vedette .apercu .plan { height: min(52dvh, 24rem); }
 }
+.avis.alerte > ul + .bouton { margin-top: 0.8rem; }
+/* « Avec deux rails de plus » : une invitation, pas une idée de plus. Bord en pointillés, comme une pièce absente. */
+.renfort { display: grid; overflow: hidden; border: 2px dashed #3f6b55; border-radius: 1.2rem; background: var(--blanc); }
+.renfort .apercu .plan { width: 100%; height: min(30dvh, 14rem); display: block; background: #3f9a6f; }
+.renfort .tete, .renfort .resume { padding: 0.9rem; display: grid; gap: 0.5rem; }
+.renfort .en-plus { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.renfort .en-plus span { font-size: 1.8rem; font-weight: 800; line-height: 1; color: var(--vert); }
+.renfort .en-plus .picto { width: 4.6rem; height: 3.45rem; }
+.renfort h2 { margin: 0; }
+.renfort .actions { margin: 0; }
+@media (min-width: 48rem) {
+  .renfort { grid-template: 'plan tete' 1fr 'plan resume' 1fr / 17rem minmax(0, 1fr); }
+  .renfort .apercu { grid-area: plan; }
+  .renfort .apercu .plan { height: 100%; }
+  .renfort .tete { grid-area: tete; align-content: end; padding-bottom: 0; }
+  .renfort .resume { grid-area: resume; align-content: start; }
+}
 @media print {
   .train-plan, .bouton-train { display: none !important; }
 }
@@ -792,3 +810,72 @@ main:has(.atelier) { padding-bottom: 0; }
 /* Réglages : ce qui est tapé et pas encore enregistré se dit à côté du champ. */
 .attente-saisie { margin: 0; font-weight: 700; color: #a3271e; }
 .attente-saisie:empty { position: absolute; }
+/* Deux images à prendre, l'appui puis la rampe : à elles deux, la hauteur d'une consigne de trois lignes. */
+.montage .etape .a-prendre .picto:not(:only-child) { width: 3.9rem; height: 2.9rem; }
+.montage .etape .a-prendre:has(.picto + .picto) { gap: 0.3rem; }
+@media (max-width: 36rem) and (max-height: 45rem) { .montage .etape .a-prendre .picto:not(:only-child) { width: 3.6rem; height: 2.7rem; } }
+/* Téléphone : « Je veux… » et « Inventer un circuit » tiennent sur une ligne, le train ne descend pas. */
+@media (max-width: 30rem) {
+  .je-veux > .actions { gap: 0.5rem; }
+  .je-veux > .actions .bouton { padding-inline: clamp(0.4rem, 5.5vw - 0.5rem, 1.1rem); gap: 0.4rem; font-size: clamp(0.9rem, 4.1vw, 1.05rem); }
+}
+/* Une annonce encore vide ne prend pas de place, mais reste là : un lecteur d'écran l'attend. Sauf le bilan des idées : « Voir les idées » défile jusqu'à lui. */
+.page > [role='status']:empty:not(#bilan) { position: absolute; }
+/* Le bouton pause reste entier dans la carte, quelle que soit la largeur : c'est « Voir le train rouler » qui cède, sur deux lignes s'il le faut. */
+.idee .voir-rouler { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.15; }
+.rangee-train .bouton-train { flex: none; }
+@media (max-width: 23.5rem) { .rangee-train:not(.seule) { gap: 0.5rem; margin-inline: 0.5rem; } .idee .voir-rouler { font-size: 1rem; gap: 0.4rem; padding-inline: 0.5rem; } }
+.demande-posee { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; }
+.demande-posee p { flex: 1 1 9rem; }
+.demande-posee .bouton { flex: none; min-height: 2.75rem; padding: 0.4rem 0.8rem; font-size: 0.95rem; }
+
+/* Les défis : une carte à toucher par règle du jeu, son image d'abord. */
+.defis { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0.7rem; }
+.defi { display: flex; flex-direction: column; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1.2rem; overflow: hidden; }
+.defi .relever { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 0 0 0.6rem; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; text-align: center; }
+.defi .image { position: relative; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 0.2rem; height: 5.5rem; background: var(--feutre); color: var(--blanc); font-size: 2.6rem; font-weight: 800; line-height: 1; }
+.defi .image .picto { width: 3.8rem; height: 2.85rem; }
+.defi .titre { flex: 1; padding: 0 0.4rem; font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
+.defi .etat-defi { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; color: var(--vert); }
+.defi .etat-defi .icone { width: 1.3rem; height: 1.3rem; }
+.defi.reussi { border-color: var(--vert); }
+.defi.reussi .etat-defi { padding: 0.15rem 0.8rem; border-radius: 1rem; background: var(--jaune); color: var(--encre); }
+.defi.reussi .etat-defi .icone { fill: currentColor; }
+.defi .bouton.discret { justify-content: center; font-size: 0.95rem; border-top: 2px solid #d5e4da; border-radius: 0; }
+.defi .sans-solution { min-height: 3.35rem; display: grid; place-items: center; margin: 0; padding: 0.3rem 0.5rem; border-top: 2px solid #d5e4da; text-align: center; font-size: 0.95rem; color: var(--sourd); }
+/* Réussi : l'étoile en grand, le train sur le circuit de l'enfant, et la suite tout de suite. */
+.atelier .etat .etoile { float: left; margin-right: 0.7rem; font-size: 2.9rem; line-height: 0; }
+.atelier .etat .etoile .icone { width: 1em; height: 1em; }
+.suite-defi { margin: 0; flex-wrap: nowrap; align-items: center; }
+.suite-defi .principal { flex: 1; justify-content: center; }
+@keyframes gagnee { from { transform: scale(0) rotate(-140deg); } 70% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: no-preference) { .atelier .etat .etoile .icone { animation: gagnee 0.7s ease-out both; } }
+
+/* Trois entrées sur une ligne : au plus étroit, les mots restent et les dessins se rangent. */
+@media (max-width: 22.4rem) { .je-veux > .actions .bouton .icone { display: none; } }
+
+.defi .image > svg { height: 4.9rem; max-width: 92%; }
+/* Une seule étoile dans tout le jeu : dorée, cernée d'encre. Vide, elle attend. */
+.gagnee .icone, .atelier .etoile .icone { fill: #ffd34d; stroke: var(--encre); stroke-width: 1.6; }
+.defi .image .gagnee { position: absolute; top: 0.3rem; right: 0.4rem; font-size: 2.1rem; line-height: 0; rotate: 12deg; }
+.defi .image .gagnee .icone { width: 1em; height: 1em; }
+.collection { display: flex; flex-wrap: wrap; gap: 0.2rem; margin: 0 0 0.6rem; color: #7d958a; }
+.collection .icone { display: block; width: 2rem; height: 2rem; }
+.titre-defi { display: flex; align-items: center; gap: 0.6rem; }
+.image-defi { flex: none; display: grid; grid-auto-flow: column; align-items: center; justify-content: center; width: 5.2rem; height: 3.2rem; border-radius: 0.7rem; background: var(--feutre); color: var(--blanc); font-size: 1.3rem; line-height: 1; overflow: hidden; }
+.image-defi > svg { width: 4.8rem; height: 2.75rem; }
+.image-defi .picto { width: 2.4rem; height: 1.8rem; }
+
+/* Les circuits écartés, repliés en bas de « Mes circuits ». */
+.ecartes { margin-top: 1.6rem; }
+.ecartes summary { min-height: 2.75rem; display: flex; align-items: center; font-size: 1.05rem; font-weight: 700; color: var(--vert); cursor: pointer; }
+.ecartes summary::before { content: '▸'; margin-right: 0.5rem; }
+.ecartes[open] > summary::before { content: '▾'; }
+.ecartes ul { display: grid; gap: 0.6rem; margin-top: 0.7rem; }
+.ecartes li { display: grid; grid-template-columns: 5.5rem 1fr auto; align-items: center; gap: 0.8rem; padding: 0.4rem; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1rem; }
+.ecartes strong { min-width: 0; overflow-wrap: anywhere; }
+.ecartes .apercu { padding: 0; border: 0; border-radius: 0.7rem; overflow: hidden; cursor: pointer; }
+.ecartes .apercu .plan { display: block; width: 100%; height: 4rem; }
+.ecartes .bouton { font-size: 0.95rem; padding: 0.4rem 0.8rem; min-height: 2.75rem; }
+@media (max-width: 26rem) { .ecartes li { grid-template-columns: 5.5rem 1fr; } .ecartes li .bouton { grid-column: 1 / -1; justify-content: center; } }
+@media print { .ecartes, .note-ecart { display: none; } }

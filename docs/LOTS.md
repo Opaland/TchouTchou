@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 200 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 202 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -21,6 +21,8 @@ Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 26/12/2026, après l'essai du train vivant ; le numéro 199 est réservé.
 Le lot 201 (section 24) vient de l'audit du 26/12/2026 : l'application
 s'ouvrait sur un formulaire.
+Le lot 202 (section 25) vient du même audit : les cotes et les coffrets
+n'étaient pas ceux des rails Lillabo.
 
 État : ✅ en ligne · 🔨 en cours · ⬜ à faire.
 
@@ -77,13 +79,13 @@ s'ouvrait sur un formulaire.
 | 31 | « On l'a monté ! » : une coche et une petite fête | 29 | ✅ |
 | 32 | La date et le nombre de fois où il l'a monté | 29 | ✅ |
 | 33 | « 3 circuits montés sur 7 » dans Mes circuits | 29 | ✅ |
-| 34 | Écarter un circuit : il ne revient plus jamais | 29 | ⬜ |
-| 35 | La liste des écartés, pour en rétablir un | 29 | ⬜ |
-| 36 | Mes préférés : ceux qu'il refait le plus | 29 | ⬜ |
-| 37 | Le mode « jamais faits » | 29 | ⬜ |
+| 34 | Écarter un circuit : il ne revient plus jamais | 29 | ✅ |
+| 35 | La liste des écartés, pour en rétablir un | 29 | ✅ |
+| 36 | Mes préférés : ceux qu'il refait le plus | 29 | ✅ |
+| 37 | Le mode « jamais faits » | 29 | ✅ |
 | 38 | Donner un nom à son circuit | — | ⬜ |
 | 39 | Une photo souvenir du circuit monté, gardée sur l'appareil | — | ⬜ |
-| 40 | Un circuit reçu par lien est gardé d'office | 27 | ⬜ |
+| 40 | Un circuit reçu par lien est gardé d'office | 27 | ✅ |
 
 ## 5. L'atelier : je construis moi-même (lots 41 à 50)
 
@@ -129,7 +131,7 @@ s'ouvrait sur un formulaire.
 | 67 | Le croisement à plat | 25 | ⬜ |
 | 68 | Les aiguillages et les circuits à plusieurs boucles | 12 | ⬜ |
 | 69 | Passage à niveau, butoir, plaque tournante | 25 | ⬜ |
-| 70 | « Avec deux rails de plus, tu pourrais faire ce huit » | 14 | ⬜ |
+| 70 | « Avec deux rails de plus, tu pourrais faire ce huit » | 14 | ✅ |
 | 200 | Les pièces de la maison : aiguillages, passage à niveau, rail à clochette, ponts à arcs et plaque tournante se comptent ; les idées emploient celles qui se traversent tout droit | 25, 126, 250 | ✅ |
 
 ## 8. Monter pour de vrai (lots 71 à 80)
@@ -139,7 +141,7 @@ s'ouvrait sur un formulaire.
 | 71 | Le montage reprend où il en était après une pause | 30 | ✅ |
 | 72 | Le guide lu à voix haute | — | ⬜ |
 | 73 | Des consignes de moins de dix mots, qui tutoient | 26 | ⬜ |
-| 74 | Les piliers annoncés au bon moment | 26 | ⬜ |
+| 74 | Les piliers annoncés au bon moment | 26 | ✅ |
 | 75 | Le montage à deux : chacun sa moitié du circuit | — | ⬜ |
 | 76 | Le guide en 3D, la pièce à poser qui clignote | — | ⬜ |
 | 77 | Vérifier par photo que le circuit monté est le bon | 7 | ⬜ |
@@ -151,7 +153,7 @@ s'ouvrait sur un formulaire.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ⬜ |
+| 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ✅ |
 | 82 | Des médailles à collectionner | 16 | ⬜ |
 | 83 | La planche de tous les circuits de son coffret, à cocher | 16, 118 | ⬜ |
 | 84 | Des passagers qui montent en gare | — | ⬜ |
@@ -171,7 +173,7 @@ s'ouvrait sur un formulaire.
 | 93 | Tourner la vue en relief au clavier | 20 | ⬜ |
 | 94 | Des repères de hauteur bien gros, lisibles sans la couleur | 26 | ⬜ |
 | 95 | La tablette : deux colonnes, le plan toujours visible | — | ⬜ |
-| 96 | L'icône sur l'écran d'accueil de l'iPhone | 8 | ⬜ |
+| 96 | L'icône sur l'écran d'accueil de l'iPhone (faite en PNG ; reste à l'essayer sur un vrai iPhone) | 8 | 🔨 |
 | 97 | La caisse et les circuits passent du téléphone à l'ordinateur et retour | 33 | ⬜ |
 | 98 | Envoyer toute sa collection de circuits d'un coup | — | ⬜ |
 | 99 | L'application en anglais et en néerlandais | — | ⬜ |
@@ -347,6 +349,12 @@ propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 201 | Dès l'ouverture, un petit train fait le tour du premier circuit, et un bouton mène droit au relief ; caisse vide, des circuits pour un coffret d'essai | — | ✅ |
+
+## 25. Les vrais rails Lillabo (lot 202)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 202 | Avec le coffret de la boîte, le huit de la boîte : un pont posé sur le tunnel, et des tailles qui collent au tapis | — | ✅ |
 
 ## Déjà en ligne
 

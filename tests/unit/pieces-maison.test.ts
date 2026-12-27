@@ -5,13 +5,14 @@ import { ouPoserLeTunnel, placerDecor } from '../../src/domaine/decor'
 import { degagement, habilleur, virtuelle } from '../../src/domaine/equivalences'
 import { consigne } from '../../src/domaine/montage'
 import { depuisFragment, encoder, versFragment } from '../../src/domaine/partage'
-import { catalogue, COFFRETS, COTES_DEFAUT, indexer, MESURES_A_CONFIRMER, totalVoie, type Inventaire } from '../../src/domaine/pieces'
+import { catalogue, COFFRETS, COTES_BRIO, COTES_DEFAUT, indexer, MESURES_A_CONFIRMER, totalVoie, type Inventaire } from '../../src/domaine/pieces'
 import { assainir } from '../../src/domaine/sauvegarde'
 import { proposer, signature } from '../../src/domaine/solveur'
 import { TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 import { consignes } from '../../src/ia/comptage'
 
-const pieces = catalogue(COTES_DEFAUT)
+// Des rails de 216 et 144 mm : deux droites de 108 y font une longue, deux de 72 une courte.
+const pieces = catalogue(COTES_BRIO)
 const cat = indexer(pieces)
 const circuit = (elements: Element[]): Circuit => ({ id: 't', nom: 't', elements })
 const G: Element = { piece: 'courbe-grande', sens: 1 }
@@ -72,7 +73,7 @@ describe('les pièces de la maison : catalogue', () => {
     const avant = MESURES_A_CONFIRMER['droite-72']!
     try {
       MESURES_A_CONFIRMER['droite-72'] = 70
-      expect(indexer(catalogue(COTES_DEFAUT)).get('droite-72')?.longueur).toBe(70)
+      expect(indexer(catalogue(COTES_BRIO)).get('droite-72')?.longueur).toBe(70)
     } finally {
       MESURES_A_CONFIRMER['droite-72'] = avant
     }
@@ -113,6 +114,31 @@ describe('les pièces de la maison : la géométrie', () => {
     const inv = { 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 1, 'droite-72': 1, 'clochette-brio': 1 }
     expect(valider(ovale, cat, inv, opt).problemes).toEqual([])
     expect(consigne(ovale, cat, 4)).toBe('Passage à niveau : tout droit.')
+  })
+})
+
+describe('les pièces de la maison avec des rails Ikea (droite courte de 146 mm)', () => {
+  const ikea = indexer(catalogue(COTES_DEFAUT))
+  const habiller = (elements: Element[], inv: Inventaire) => habilleur(inv, ikea)(elements)
+
+  it('le passage à niveau et deux très petites droites y remplacent encore une droite courte, et la boucle se referme', () => {
+    const boucle = [G, G, G, G, C, C, G, G, G, G, C, C]
+    const e = habiller(boucle, { 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 1, 'droite-72': 2 })!
+    expect(compter(circuit(e))).toEqual({ 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 1, 'droite-72': 2 })
+    expect(valider(circuit(e), ikea, {}, opt).problemes.filter((p) => p.code === 'ouvert')).toEqual([])
+    // Et l'atelier les ramène aux droites de sa palette.
+    expect(versGestes(e, ikea).filter((x) => x.piece === 'droite-courte')).toHaveLength(4)
+  })
+
+  it('deux droites de 10,8 cm n’y font pas une droite longue de 20,5 cm', () => {
+    expect(habiller([G, G, G, G, L, G, G, G, G, L], { 'courbe-grande': 8, 'droite-longue': 1, 'droite-108': 2 })).toBeNull()
+  })
+
+  it('les idées de circuits emploient le passage à niveau', () => {
+    const inv = { ...COFFRET_50, 'passage-a-niveau': 1, 'clochette-brio': 1, 'droite-72': 1 }
+    const idees = proposer(inv, ikea, options)
+    expect(idees.some((p) => compter(p.circuit)['passage-a-niveau'])).toBe(true)
+    for (const p of idees) expect(valider(p.circuit, ikea, inv, opt).ok, p.etiquette).toBe(true)
   })
 })
 
@@ -208,7 +234,7 @@ describe('les pièces de la maison : l’habillage des circuits', () => {
   })
 
   it('avec des mesures de rails qui ne tombent plus juste, les pièces nouvelles restent dans la caisse', () => {
-    const cat205 = indexer(catalogue({ ...COTES_DEFAUT, droiteLongue: 205, droiteCourte: 140 }))
+    const cat205 = indexer(catalogue({ ...COTES_BRIO, droiteLongue: 205, droiteCourte: 140 }))
     const inv = { ...base, 'passage-a-niveau': 1, 'droite-72': 2 }
     expect(habilleur(inv, cat205)(ovale)).toEqual(ovale)
     expect(virtuelle(inv, cat205)['droite-courte']).toBe(4)

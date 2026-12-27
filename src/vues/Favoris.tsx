@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { emprise } from '../domaine/circuit'
 import { compteur, etalage, ranger } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
@@ -8,11 +8,18 @@ import { Icone } from './Icone'
 import { cm } from './Idees'
 import { MarqueMonte } from './Monte'
 import { BoutonInventer } from './BoutonInventer'
+import { BoutonDefis } from './Defis'
+import { useSansDoubleAppui } from './appui'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
 export function Favoris() {
-  const { favoris, oublies, cotes, ouvrir, aller, basculerFavori } = useMagasin()
+  const { favoris, oublies, ecartes, cotes, ouvrir, aller, basculerFavori, basculerEcart } = useMagasin()
+  const [dit, setDit] = useState('')
+  const resume = useRef<HTMLElement>(null)
+  // Venu de l'écran que les écartés ont vidé : la liste promise s'ouvre d'elle-même.
+  const [deplie, setDeplie] = useState(() => useMagasin.getState().propositions?.length === 0)
+  const sansDoubleAppui = useSansDoubleAppui()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   // Un circuit qu'on vient de ne plus garder reste à sa place, prêt à être repris : rien ne remonte sous le doigt.
   const piles = useMemo(() => ranger(etalage(favoris, oublies)), [favoris, oublies])
@@ -47,7 +54,7 @@ export function Favoris() {
                     className="coeur"
                     aria-pressed={!retire}
                     aria-label={`${retire ? 'Garder' : 'Ne plus garder'} le circuit ${circuit.nom}`}
-                    onClick={() => basculerFavori(circuit)}
+                    onClick={(e) => sansDoubleAppui(e, () => basculerFavori(circuit))}
                   >
                     {retire ? 'Garder' : 'Ne plus garder'}
                   </button>
@@ -71,6 +78,7 @@ export function Favoris() {
               Voir les idées
             </button>
             <BoutonInventer />
+            <BoutonDefis />
           </div>
         </>
       ) : (
@@ -82,10 +90,46 @@ export function Favoris() {
           {/* En tête de liste : on n'a pas à défiler tous ses circuits pour en inventer un autre. */}
           <div className="actions entree-atelier">
             <BoutonInventer />
+            <BoutonDefis />
           </div>
+          {pile('Tes préférés', piles.preferes)}
           {pile('À monter', piles.aMonter)}
           {pile('Déjà montés', piles.montes)}
         </>
+      )}
+      {(ecartes.length > 0 || dit) && (
+        <details className="ecartes" open={deplie} onToggle={(e) => setDeplie(e.currentTarget.open)}>
+          <summary ref={resume}>{typo(`Circuits écartés (${ecartes.length})`)}</summary>
+          {ecartes.length > 0 && <p className="note">{typo('Ils ne sont plus proposés dans « Idées ».')}</p>}
+          <p className="note" role="status">
+            {dit}
+          </p>
+          <ul>
+            {/* Deux cents plans repliés ralentiraient la page pour rien. */}
+            {deplie && ecartes.map((c) => (
+              <li key={c.id}>
+                <button type="button" className="apercu" onClick={() => ouvrir(c)} aria-label={`Ouvrir le circuit ${c.nom}`}>
+                  <Plan2D circuit={c} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${c.nom}`} vignette />
+                </button>
+                <strong>{typo(c.nom)}</strong>
+                <button
+                  type="button"
+                  className="bouton"
+                  aria-label={`Proposer de nouveau : ${c.nom}`}
+                  onClick={(e) =>
+                    sansDoubleAppui(e, () => {
+                      basculerEcart(c)
+                      setDit(typo(`« ${c.nom} » peut de nouveau être proposé.`))
+                      resume.current?.focus({ preventScroll: true })
+                    })
+                  }
+                >
+                  Proposer de nouveau
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </section>
   )

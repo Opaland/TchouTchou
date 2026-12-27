@@ -23,8 +23,8 @@ test('« Mes rails » donne les longueurs au centimètre, et dit d’où viennen
   await arriver(page)
   await expect(ligne(page, 'Petite droite').locator('small')).toHaveText('environ\u00a011\u00a0cm')
   await expect(ligne(page, 'Très petite droite').locator('small')).toHaveText('environ\u00a07\u00a0cm')
-  await expect(ligne(page, 'Droite courte').locator('small')).toHaveText('14\u00a0cm')
-  // Les pièces qui font la longueur d'une droite courte annoncent le même nombre qu'elle.
+  await expect(ligne(page, 'Droite courte').locator('small')).toHaveText('15\u00a0cm')
+  // Quatre pièces de même longueur annoncent le même nombre, à un centimètre de la droite courte Ikea (146 mm).
   for (const nom of ['Aiguillage à gauche', 'Aiguillage à droite', 'Passage à niveau', 'Petit pont à arcs']) await expect(ligne(page, nom).locator('small'), nom).toHaveText('environ\u00a014\u00a0cm')
   // Plus aucun chiffre après la virgule dans la liste.
   await expect(page.locator('.pieces small').filter({ hasText: ',' })).toHaveCount(0)

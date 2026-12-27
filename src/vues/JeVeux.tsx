@@ -22,6 +22,9 @@ const SORTES: Record<string, [string, string]> = {
   tunnel: ['tunnel', 'tunnels'],
   'aiguillage-gauche': ['aiguillage à gauche', 'aiguillages à gauche'],
   'aiguillage-droit': ['aiguillage à droite', 'aiguillages à droite'],
+  pilier: ['pilier', 'piliers'],
+  'grand-pont': ['grand pont', 'grands ponts'],
+  'plaque-tournante': ['plaque tournante', 'plaques tournantes'],
   'passage-a-niveau': ['passage à niveau', 'passages à niveau'],
   'clochette-brio': ['rail à clochette', 'rails à clochette'],
 }
@@ -35,8 +38,15 @@ const liste = (voulu: Voulu) => Object.entries(voulu).map(([id, n]) => combien(i
 
 /** Le bouton qui ouvre le panneau reste toujours là : le focus y revient quand un bouton s'en va. */
 const OUVRIR = 'bouton-je-veux'
-function toutAutoriser(definirVoulu: (v: Voulu) => void) {
-  definirVoulu({})
+function toutAutoriser() {
+  useMagasin.getState().definirVoulu({})
+  useMagasin.getState().definirNeufs(false)
+  document.getElementById(OUVRIR)?.focus()
+}
+
+/** « Jamais montés » s'enlève depuis le message qui dit que tout est monté : le bouton s'en va, le focus reste ici. */
+export function revoirLesMontes() {
+  useMagasin.getState().definirNeufs(false)
   document.getElementById(OUVRIR)?.focus()
 }
 
@@ -66,11 +76,16 @@ function Rayon({ nom, voulus, children }: { nom: string; voulus: number; childre
 }
 
 /** « Je veux… » : la demande en une phrase, et le panneau pour la changer. `demande` est déjà bornée à la caisse. */
-export function JeVeux({ inventaire, cat, demande }: { inventaire: Inventaire; cat: Catalogue; demande: Voulu }) {
+/** `children` : ce qui partage la ligne du bouton, « Inventer un circuit ». */
+export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inventaire; cat: Catalogue; demande: Voulu; children?: ReactNode }) {
   const definirVoulu = useMagasin((s) => s.definirVoulu)
   const [ouvert, setOuvert] = useState(false)
   const sortes = demandables(inventaire, cat)
   const posee = Object.keys(demande).length > 0
+  const { neufs, definirNeufs } = useMagasin()
+  // Rien de monté encore : la question ne se pose pas.
+  const desMontes = useMagasin((s) => s.favoris.some((f) => f.monte))
+  const phrase = [neufs && 'un circuit jamais monté', posee && `au moins : ${liste(demande)}`].filter(Boolean).join(', avec ')
 
   const voirLesIdees = () => {
     setOuvert(false)
@@ -91,19 +106,29 @@ export function JeVeux({ inventaire, cat, demande }: { inventaire: Inventaire; c
 
   return (
     <div className="je-veux">
-      {posee && <p className="demande-posee">{typo(`Je veux au moins : ${liste(demande)}.`)}</p>}
+      {/* « Tout autoriser » sur la ligne de ce qu'il défait : dans la rangée du dessous, il poussait « Inventer » et le train plus bas. */}
+      {(posee || neufs) && (
+        <div className="demande-posee">
+          <p>{typo(`Je veux ${phrase}.`)}</p>
+          <button type="button" className="bouton" onClick={toutAutoriser}>
+            Tout autoriser
+          </button>
+        </div>
+      )}
       <div className="actions">
         <button id={OUVRIR} type="button" className="bouton" aria-expanded={ouvert} aria-controls="panneau-je-veux" onClick={() => setOuvert(!ouvert)}>
           {ouvert ? 'Fermer « Je veux… »' : 'Je veux…'}
         </button>
-        {posee && (
-          <button type="button" className="bouton" onClick={() => toutAutoriser(definirVoulu)}>
-            Tout autoriser
-          </button>
-        )}
+        {children}
       </div>
       {ouvert && (
         <div id="panneau-je-veux" className="panneau">
+          {(desMontes || neufs) && (
+            <label className="case">
+              <input type="checkbox" checked={neufs} onChange={(e) => definirNeufs(e.currentTarget.checked)} />
+              Seulement des circuits jamais montés
+            </label>
+          )}
           <p className="note">{typo('Chaque idée contiendra au moins ce que vous choisissez. Le reste de la caisse reste permis.')}</p>
           {RANGEMENT.map((rayon) => {
             const ids = rayon.pieces.filter((id) => sortes.includes(id))
@@ -198,7 +223,7 @@ export function RienAvecDemande({ demande, proche, dansLaPiece }: { demande: Vou
             {typo(`Chercher ${chercher}`)}
           </button>
         )}
-        <button type="button" className={trouve ? 'bouton' : 'bouton principal'} onClick={() => toutAutoriser(definirVoulu)}>
+        <button type="button" className={trouve ? 'bouton' : 'bouton principal'} onClick={toutAutoriser}>
           Tout autoriser
         </button>
       </div>
