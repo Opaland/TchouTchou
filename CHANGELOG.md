@@ -471,7 +471,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
   iPhone, l'icône était en SVG, que l'iPhone ne sait pas lire : il la
   remplaçait par une capture de la page. Sur Android, la même image servait
-  entière et découpée en rond, où la locomotive passait hors du cadre. Il y a
+  entière et découpée en rond, où le haut de la locomotive pouvait être rogné. Il y a
   maintenant des icônes en PNG (192, 512, 180 pour l'iPhone) et une icône à
   part pour la découpe, dessin au milieu. Vérifié sur les fichiers, pas en
   installant l'application sur un vrai téléphone.

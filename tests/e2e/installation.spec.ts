@@ -13,16 +13,18 @@ interface Icone {
   purpose?: string
 }
 
-async function manifeste(page: Page): Promise<{ icons: Icone[] }> {
+async function manifeste(page: Page): Promise<{ icons: Icone[]; theme_color: string }> {
   const adresse = await page.locator('link[rel="manifest"]').getAttribute('href')
   const reponse = await page.request.get(new URL(adresse!, page.url()).href)
   expect(reponse.ok()).toBe(true)
-  return (await reponse.json()) as { icons: Icone[] }
+  return (await reponse.json()) as { icons: Icone[]; theme_color: string }
 }
 
 test('l’application installée a ses icônes en PNG : 192 et 512 pour Android, une icône à découper, et 180 pour l’iPhone', async ({ page }) => {
   await page.goto('/')
-  const { icons } = await manifeste(page)
+  const { icons, theme_color } = await manifeste(page)
+  // La barre du téléphone garde la même couleur, que l'application soit installée ou non.
+  expect(theme_color).toBe(await page.locator('meta[name="theme-color"]').getAttribute('content'))
   const png = icons.filter((i) => i.type === 'image/png')
   const voulues = [
     { sizes: '192x192', purpose: 'any' },
@@ -38,7 +40,7 @@ test('l’application installée a ses icônes en PNG : 192 et 512 pour Android,
     const cote = Number(v.sizes.split('x')[0])
     expect(taille(await reponse.body())).toEqual([cote, cote])
   }
-  // Une même image ne sert pas aux deux usages : découpée en rond, l'icône ordinaire perdrait sa locomotive.
+  // Une même image ne sert pas aux deux usages : découpée en rond, l'icône ordinaire perdrait le haut de sa locomotive.
   expect(icons.filter((i) => (i.purpose ?? '').includes('any') && (i.purpose ?? '').includes('maskable'))).toEqual([])
 
   // L'iPhone ne sait pas lire une icône en SVG sur l'écran d'accueil.
@@ -47,6 +49,18 @@ test('l’application installée a ses icônes en PNG : 192 et 512 pour Android,
   const reponse = await page.request.get(new URL(pomme!, page.url()).href)
   expect(reponse.ok()).toBe(true)
   expect(taille(await reponse.body())).toEqual([180, 180])
+  // L'iPhone arrondit lui-même : un coin transparent y deviendrait noir.
+  const coins = await page.evaluate(async (src) => {
+    const image = new Image()
+    image.src = src
+    await image.decode()
+    const toile = document.createElement('canvas')
+    toile.width = toile.height = 180
+    const ctx = toile.getContext('2d')!
+    ctx.drawImage(image, 0, 0)
+    return [[0, 0], [179, 0], [0, 179], [179, 179]].map(([x, y]) => [...ctx.getImageData(x!, y!, 1, 1).data])
+  }, new URL(pomme!, page.url()).href)
+  expect(coins).toEqual(Array(4).fill([0x3f, 0x9a, 0x6f, 255]))
 })
 
 test('l’icône à découper garde tout son dessin dans le rond du milieu : hors de lui, rien que le fond', async ({ page }) => {
