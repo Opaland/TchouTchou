@@ -156,7 +156,7 @@ n'étaient pas ceux des rails Lillabo.
 | 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ⬜ |
 | 82 | Des médailles à collectionner | 16 | ⬜ |
 | 83 | La planche de tous les circuits de son coffret, à cocher | 16, 118 | ⬜ |
-| 84 | Des passagers qui montent en gare | — | ⬜ |
+| 84 | Des passagers qui montent en gare | — | ✅ |
 | 85 | Des marchandises à livrer de gare en gare | — | ⬜ |
 | 86 | Deux trains sur le même circuit | — | ⬜ |
 | 87 | Peindre sa locomotive | 17 | ⬜ |
@@ -210,13 +210,13 @@ n'étaient pas ceux des rails Lillabo.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 118 | Une mini-carte montre où roule le train | 39 | ⬜ |
-| 119 | Un compteur de tours, qui tinte à chaque passage devant la gare | 41 | ⬜ |
+| 118 | Une mini-carte montre où roule le train | 39 | ✅ |
+| 119 | Un compteur de tours, qui tinte à chaque passage devant la gare | 41 | ✅ |
 | 120 | La conduite en relais : l'écran annonce à qui le tour, la manette change de main à la gare | 55 | ⬜ |
 | 121 | Appuyer devant le train pour avancer, derrière pour reculer | 58 | ⬜ |
-| 122 | « Va à la gare » : on touche une gare, le train y va tout seul | 59 | ⬜ |
+| 122 | « Va à la gare » : on touche une gare, le train y va tout seul | 59 | ✅ |
 | 123 | Sa propre voix pour le sifflet et l'annonce en gare | 68 | ⬜ |
-| 124 | Des décors qui répondent au doigt : la vache meugle, le moulin accélère | 69 | ⬜ |
+| 124 | Des décors qui répondent au doigt : la vache meugle, le moulin accélère | 69 | ✅ |
 | 125 | Des clochettes le long de la voie : le train joue une mélodie en passant | 79 | ⬜ |
 | 126 | Les aiguillages en roulant : une flèche montre la voie, un toucher la change | 80 | ⬜ |
 
