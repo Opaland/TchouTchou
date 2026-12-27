@@ -6,6 +6,7 @@ import { cleAttendue, cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
+import { useSaisies } from '../etat/saisies'
 import { CopieDonnees } from './CopieDonnees'
 import { PorteAdulte } from './PorteAdulte'
 import { typo } from './typo'
@@ -30,9 +31,11 @@ function CleAnthropic() {
   const { cle, gardee, precedente, enregistrer, effacer, retablir } = useCle()
   const comptageOuvert = useComptage((c) => c.ouvert)
   const aller = useMagasin((m) => m.aller)
-  const [saisie, setSaisie] = useState('')
+  const saisie = useSaisies((s) => s.cle)
+  const setSaisie = (cle: string) => useSaisies.setState({ cle })
   const [visible, setVisible] = useState(false)
-  const [seSouvenir, setSeSouvenir] = useState(gardee)
+  const seSouvenir = useSaisies((s) => s.seSouvenir) ?? gardee
+  const setSeSouvenir = (oui: boolean | null) => useSaisies.setState({ seSouvenir: oui })
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
   const champ = useRef<HTMLInputElement>(null)
   const retour = useRef<HTMLParagraphElement>(null)
@@ -65,6 +68,7 @@ function CleAnthropic() {
     }
     const voulue = enregistrer(texte, seSouvenir)
     setSaisie('')
+    setSeSouvenir(null)
     setVisible(false)
     dire(
       !seSouvenir
@@ -116,7 +120,8 @@ function CleAnthropic() {
           value={saisie}
           onChange={(e) => {
             setSaisie(e.target.value)
-            if (message?.ok === false) setMessage(null)
+            // Le message d'avant ne parle plus de ce qui est tapé là.
+            setMessage(null)
           }}
         />
         <label className="case">
@@ -124,7 +129,7 @@ function CleAnthropic() {
           Afficher ce que j’ai collé
         </label>
         <p id="cle-retour" ref={retour} className={message ? (message.ok ? 'avis reponse' : 'avis alerte reponse') : 'reponse'} role="status">
-          {message ? typo(message.texte) : null}
+          {message ? typo(message.texte) : saisie.trim() !== '' ? <strong className="attente-saisie">Pas encore enregistrée.</strong> : null}
           {message?.ok && precedente && (
             <button
               type="button"
@@ -209,14 +214,11 @@ function ReglagesOuverts() {
     window.scrollTo(0, 0)
     titre.current?.focus({ preventScroll: true })
   }, [])
-  const [saisie, setSaisie] = useState(() => texteDepuisCotes(cotes))
-  // Les mesures ont changé sans passer par ce formulaire (une copie reprise, ou son annulation) : les champs
-  // les montrent, sinon « Enregistrer mes mesures » remettrait les anciennes par-dessus.
-  const [vues, setVues] = useState(cotes)
-  if (vues !== cotes) {
-    setVues(cotes)
-    setSaisie(texteDepuisCotes(cotes))
-  }
+  const enregistrees = texteDepuisCotes(cotes)
+  const attente = useSaisies((s) => s.mesures)
+  const saisie = attente ?? enregistrees
+  const setSaisie = (mesures: typeof enregistrees | null) => useSaisies.setState({ mesures })
+  const enAttente = attente !== null && CHAMPS.some((c) => attente[c.cle].trim().replace('.', ',') !== enregistrees[c.cle])
   const [fautif, setFautif] = useState<keyof Mesures | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
 
@@ -232,6 +234,7 @@ function ReglagesOuverts() {
     }
     setFautif(null)
     definirCotes(nouvelles)
+    setSaisie(null)
     setMessage({ ok: true, texte: 'Mesures enregistrées. Les circuits sont recalculés avec vos rails.' })
   }
 
@@ -251,6 +254,9 @@ function ReglagesOuverts() {
           enregistrer()
         }}
       >
+        <p className="attente-saisie" role="status">
+          {enAttente && !message ? 'Mesures pas encore enregistrées.' : ''}
+        </p>
         {CHAMPS.map((c) => (
           <label key={c.cle}>
             <span>{c.nom}</span>
@@ -261,7 +267,11 @@ function ReglagesOuverts() {
                 inputMode="decimal"
                 aria-invalid={fautif === c.cle}
                 value={saisie[c.cle]}
-                onChange={(e) => setSaisie((s) => ({ ...s, [c.cle]: e.target.value }))}
+                onChange={(e) => {
+                  setSaisie({ ...saisie, [c.cle]: e.target.value })
+                  setMessage(null)
+                  setFautif(null)
+                }}
               />
               cm
             </span>
@@ -276,7 +286,7 @@ function ReglagesOuverts() {
             className="bouton discret"
             onClick={() => {
               definirCotes(COTES_DEFAUT)
-              setSaisie(texteDepuisCotes(COTES_DEFAUT))
+              setSaisie(null)
               setFautif(null)
               setMessage({ ok: true, texte: 'Mesures d’origine remises.' })
             }}

@@ -130,6 +130,9 @@ test('les mesures de la copie se voient aussitôt dans « Mesurer mes rails », 
   await reglages(page)
   const longue = page.getByLabel('Droite longue')
   await expect(longue).toHaveValue('20,5')
+  // Une mesure tapée et pas enregistrée ne cache pas celles de la copie.
+  await longue.fill('')
+  await longue.pressSequentially('19,9')
   await donner(page, COPIE({ cotes }))
   await page.getByRole('button', { name: 'Remplacer par la copie' }).click()
   await expect(longue).toHaveValue('22,6')
