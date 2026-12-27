@@ -42,14 +42,14 @@ type Fiche = Omit<Locomotive, 'designation' | 'voitures' | 'indivisible'> & Part
 const FICHES: Fiche[] = [
   { id: 'electrique', nom: 'À piles', avertisseur: 'Klaxon', vitesseMax: 80, caisse: '#12a5a0', toit: '#ffffff', wagons: ['#e86aa6', '#f4dc3a'], fumee: false },
   { id: 'vapeur', nom: 'Vapeur', avertisseur: 'Sifflet', vitesseMax: 120, caisse: '#1f5f4a', toit: '#22302a', wagons: ['#8a5a2b', '#5a7d3a'], fumee: true },
-  { id: 'diesel', nom: 'Diesel', avertisseur: 'Corne', vitesseMax: 140, caisse: '#f4dc3a', toit: '#2b3a55', wagons: ['#2b3a55', '#6f8f3a'], fumee: false },
+  { id: 'diesel', nom: 'Diesel', avertisseur: 'Corne', vitesseMax: 140, caisse: '#6a8098', toit: '#3c424c', wagons: ['#2b3a55', '#6f8f3a'], fumee: false },
   // Un nom de famille de trains, pas une marque : ni sigle ni nom commercial d'un exploitant.
-  { id: 'grandeVitesse', nom: 'Train à grande vitesse', designation: 'Train à grande vitesse', avertisseur: 'Deux tons', vitesseMax: 320, indivisible: true, caisse: '#f4f6f8', toit: '#7b3fa6', wagons: ['#f4f6f8', '#f4f6f8'], fumee: false },
-  // Violet profond et face noire.
-  { id: 'tramtrain', nom: 'Tram-train', designation: 'Tram-train de l’Ouest lyonnais', avertisseur: 'Cloche', vitesseMax: 100, voitures: 3, indivisible: true, caisse: '#86379a', toit: '#32123f', wagons: ['#86379a', '#86379a'], fumee: false },
+  { id: 'grandeVitesse', nom: 'Train à grande vitesse', designation: 'Train à grande vitesse', avertisseur: 'Deux tons', vitesseMax: 320, indivisible: true, caisse: '#ff6600', toit: '#f4f6f8', wagons: ['#ff6600', '#ff6600'], fumee: false },
+  // Bleu vif, face noire et longues baies.
+  { id: 'tramtrain', nom: 'Tram-train', designation: 'Tram-train de l’Ouest lyonnais', avertisseur: 'Cloche', vitesseMax: 100, voitures: 3, indivisible: true, caisse: '#1e98f0', toit: '#123a5e', wagons: ['#1e98f0', '#1e98f0'], fumee: false },
   { id: 'regional', nom: 'À étage', designation: 'Train régional à étage', avertisseur: 'Trompe', vitesseMax: 160, caisse: '#1e1e8c', toit: '#dfe3ea', wagons: ['#1e1e8c', '#1e1e8c'], fumee: false },
-  { id: 'marchandises', nom: 'Marchandises', designation: 'Locomotive de marchandises', avertisseur: 'Corne', vitesseMax: 140, caisse: '#6cc04a', toit: '#8a9199', wagons: ['#8a9199', '#3d4652'], fumee: false },
-  { id: 'autorail', nom: 'Autorail', designation: 'Petit autorail bleu', avertisseur: 'Tut-tut', vitesseMax: 140, voitures: 0, indivisible: true, caisse: '#3fb0f0', toit: '#f4f6f8', wagons: ['#3fb0f0', '#3fb0f0'], fumee: false },
+  { id: 'marchandises', nom: 'Marchandises', designation: 'Locomotive de marchandises', avertisseur: 'Corne', vitesseMax: 140, caisse: '#10a860', toit: '#8a9199', wagons: ['#8a9199', '#3d4652'], fumee: false },
+  { id: 'autorail', nom: 'Autorail', designation: 'Petit autorail bleu', avertisseur: 'Tut-tut', vitesseMax: 140, voitures: 0, indivisible: true, caisse: '#b4bad0', toit: '#1c1eb4', wagons: ['#b4bad0', '#b4bad0'], fumee: false },
 ]
 
 export const LOCOMOTIVES: Locomotive[] = FICHES.map((f) => ({ ...f, designation: f.designation ?? `Locomotive ${f.nom.toLowerCase()}`, voitures: f.voitures ?? 2, indivisible: f.indivisible ?? false }))

@@ -61,7 +61,7 @@ describe('les véhicules des huit trains', () => {
     expect(demiLargeur).toBeLessThan(9)
   })
 
-  it('la livrée est peinte sur la caisse même : le bas violet monte jusqu’à la pointe, le pare-brise est sur le nez', () => {
+  it('le train à grande vitesse est orange à filets blancs, peints sur la caisse, et son pare-brise est couché sur le nez', () => {
     const [tete] = rame('grandeVitesse', 2)
     tete!.groupe.updateMatrixWorld(true)
     /** La première chose touchée en partant de `depuis` dans le sens `vers`. */
@@ -70,16 +70,42 @@ describe('les véhicules des huit trains', () => {
       couleur: teinteTouchee(tete!.caisse, depuis, vers),
     })
     const flanc = (y: number, z: number) => touche(new THREE.Vector3(100, y, z), new THREE.Vector3(-1, 0, 0))
-    // Sur le flanc droit : violet en bas, blanc au-dessus, sans marche ni plaque rapportée.
     for (const z of [-30, -13.5, 0]) {
-      expect(flanc(14, z).couleur, `bas à z=${z}`).toBe('#7b3fa6')
-      expect(flanc(22, z).couleur, `haut à z=${z}`).toBe('#f4f6f8')
-      expect(flanc(14, z).x, `bas à z=${z}`).toBeCloseTo(flanc(22, z).x, 2)
+      expect(flanc(14.5, z).couleur, `filet bas à z=${z}`).toBe('#f4f6f8')
+      expect(flanc(19, z).couleur, `orange à z=${z}`).toBe('#ff6600')
+      expect(flanc(14.5, z).x, `sans marche à z=${z}`).toBeCloseTo(flanc(19, z).x, 3)
     }
-    expect(flanc(12.5, 33).couleur, 'bas du nez').toBe('#7b3fa6')
+    expect(flanc(14, 24).couleur, 'le filet file jusque sur le nez').toBe('#f4f6f8')
     const dessus = (z: number) => touche(new THREE.Vector3(0, 100, z), new THREE.Vector3(0, -1, 0)).couleur
-    expect(dessus(14), 'pare-brise').toBe('#203450')
-    expect(dessus(31), 'bout du nez').toBe('#f4f6f8')
+    expect(dessus(15), 'pare-brise').toBe('#203450')
+    expect(dessus(31), 'bout du nez').toBe('#ff6600')
+  })
+
+  it('la diesel a un museau avancé sous un pare-brise en retrait, et un éclair blanc sur le flanc', () => {
+    const v = creerLocomotive('diesel')
+    v.groupe.updateMatrixWorld(true)
+    const haut = (z: number) => new THREE.Raycaster(new THREE.Vector3(5, 100, z), new THREE.Vector3(0, -1, 0)).intersectObject(v.caisse, true)[0]!.point.y
+    for (const s of [1, -1]) {
+      expect(haut(s * 28), 'museau').toBeLessThan(27)
+      expect(haut(s * 18), 'cabine').toBeGreaterThan(36)
+      // Vu de face, à hauteur du pare-brise, la vitre est en retrait du bout du museau.
+      const vitrage = new THREE.Raycaster(new THREE.Vector3(5, 31, s * 100), new THREE.Vector3(0, 0, -s)).intersectObject(v.caisse, true)[0]!
+      expect(Math.abs(vitrage.point.z), 'pare-brise en retrait').toBeLessThan(23.5)
+    }
+    for (const x of [1, -1]) expect(teinteTouchee(v.caisse, new THREE.Vector3(x * 100, 19, 4), new THREE.Vector3(-x, 0, 0))).toBe('#f4f6f8')
+  })
+
+  it('depuis son poste de conduite, derrière le pare-brise, la diesel laisse voir la voie par-dessus le museau', () => {
+    const v = creerLocomotive('diesel')
+    v.groupe.updateMatrixWorld(true)
+    // L'œil tel que la scène le règle, et le regard de l'horizon jusqu'à 18 degrés plus bas.
+    for (const x of [-6, 0, 6]) {
+      for (const angle of [0, 8, 16, 23]) {
+        const vers = new THREE.Vector3(x / 40, -Math.tan((angle * Math.PI) / 180), 1).normalize()
+        const touches = new THREE.Raycaster(new THREE.Vector3(0, 38, 4), vers).intersectObject(v.caisse, true)
+        expect(touches.map((t) => t.point.toArray().map(Math.round)), `x=${x} angle=${angle}`).toEqual([])
+      }
+    }
   })
 
   it('depuis la cabine de la locomotive de marchandises, c’est sa couleur que l’on voit devant, pas le gris du toit', () => {
@@ -133,7 +159,7 @@ describe('les véhicules des huit trains', () => {
 
   it('depuis le poste de conduite, la caisse reste sous le regard : elle ne bouche pas la voie', () => {
     // L’œil (hauteur, place) et l’angle sous lequel il voit le bord du capot, tels que la scène les règle.
-    const yeux = { diesel: [45, -5, 22], grandeVitesse: [45, -6, 24.5], regional: [40, 10, 25.5], marchandises: [45, 10, 24.5], autorail: [44, 6, 26.5] } as const
+    const yeux = { grandeVitesse: [45, -6, 24.5], regional: [40, 10, 25.5], marchandises: [45, 10, 24.5], autorail: [44, 6, 26.5] } as const
     for (const [id, [oeil, place, angle]] of Object.entries(yeux)) {
       const v = creerLocomotive(id as keyof typeof yeux)
       v.groupe.updateMatrixWorld(true)

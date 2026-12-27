@@ -68,16 +68,15 @@ export function DessinLoco({ modele, visage = false }: { modele: ModeleLoco; vis
       )}
       {modele === 'diesel' && (
         <>
-          {/* Une longue caisse, une cabine à chaque bout. */}
-          <path d="M8 6h32c2 0 3 1 3.500 3l2 8v5h-43v-5l2-8c.5-2 1.500-3 3.500-3z" fill={l.caisse} stroke="#22302a" strokeWidth="0.5" />
-          <path d="M2.500 17h43v2h-43z" fill={l.toit} />
-          <rect x="14" y="8.500" width="20" height="7" rx="1.500" fill={l.toit} />
-          {[17, 21, 25, 29].map((x) => (
-            <rect key={x} x={x} y="9.500" width="2" height="5" rx="0.800" fill="#22302a" />
-          ))}
-          <path d="M5 15l1.500-6H11v6z" fill="#35506e" />
-          <path d="M43 15l-1.500-6H37v6z" fill="#35506e" />
-          <rect x="17" y="3.500" width="14" height="2.500" rx="1" fill={l.toit} />
+          {/* Un museau avancé à chaque bout, sous un pare-brise en retrait. */}
+          <path d="M12 4h24l-2.500 10 9 1.500 2 3V23h-41v-4.500l2-3 9-1.500z" fill={l.caisse} stroke="#22302a" strokeWidth="0.5" />
+          <rect x="12" y="3" width="24" height="3" rx="1" fill={l.toit} />
+          <path d="M12.200 7h2l-1.700 6.500z" fill="#1d2f45" />
+          <path d="M35.800 7h-2l1.700 6.500z" fill="#1d2f45" />
+          <path d="M17.500 10h13l2 7h-17z" fill="#26313f" />
+          {/* L’éclair blanc, d’un seul trait brisé. */}
+          <path d="M3.500 17.500h9l5-6h-3l4-5" fill="none" stroke="#f4f6f8" strokeWidth="2.2" strokeLinejoin="round" />
+          <path d="M44.500 17.500h-9l-5-6h3l-4-5" fill="none" stroke="#f4f6f8" strokeWidth="2.2" strokeLinejoin="round" />
           {[0, 46].map((x) => (
             <rect key={x} x={x} y="20" width="2" height="3.500" rx="0.800" fill="#22302a" />
           ))}
@@ -88,12 +87,14 @@ export function DessinLoco({ modele, visage = false }: { modele: ModeleLoco; vis
       {modele === 'grandeVitesse' && (
         <>
           <path d="M14 8l3-3-3-3M11 2h9" fill="none" stroke="#22302a" strokeWidth="1.1" />
-          {/* Le long nez lisse qui plonge. */}
-          <path d="M2 8h21c9 0 15 7.500 21 11 2.500 1.500 2.500 5-1 5H2z" fill={l.caisse} stroke="#22302a" strokeWidth="0.7" />
-          <path d="M2 18h29c4 0 6 2 8 2l6 1c0 2-1 3-2 3H2z" fill={l.toit} />
-          <path d="M28 10c3.500 1 5.500 2.800 8 4.800h-6.500z" fill="#203450" />
-          <rect x="4" y="11" width="11" height="4.500" rx="1.800" fill="#203450" />
-          <rect x="17" y="11" width="6" height="4.500" rx="1.800" fill="#203450" />
+          {/* Le long nez en coin, orange à filets blancs, sous un toit sombre. */}
+          <path d="M2 8h22l20 11c3 1.500 2.500 5-.5 5H2z" fill={l.caisse} stroke="#22302a" strokeWidth="0.7" />
+          <path d="M2 8h22l4.500 2.500H2z" fill="#4a515c" />
+          <path d="M28 10.500l9 5h-7z" fill="#203450" />
+          <rect x="4" y="12" width="10" height="4.500" rx="1.200" fill="#203450" />
+          <rect x="16" y="12" width="8" height="4.500" rx="1.200" fill="#203450" />
+          <rect x="2" y="18" width="42" height="1.600" fill={l.toit} />
+          <path d="M2 21.500h43c0 1.500-1 2.500-2 2.500H2z" fill="#4a515c" />
           {roues([8, 15, 35], 3.2)}
           {bogies([5, 29])}
         </>
@@ -102,13 +103,13 @@ export function DessinLoco({ modele, visage = false }: { modele: ModeleLoco; vis
         <>
           <path d="M12 7l4-3-4-3M8 1h8" fill="none" stroke="#22302a" strokeWidth="1.1" />
           <path d="M3 7h27c9 0 15 7 15 13 0 3-2 4-5 4H3z" fill={l.caisse} stroke="#22302a" strokeWidth="0.7" />
-          {/* La grande face noire qui enveloppe le nez, et les baies d’un seul tenant. */}
-          <path d="M31 7.500c8 .5 13.500 7 13.500 12.500 0 1-.5 2-2 2-6-1-9-7-11.500-14.500z" fill="#141c2b" />
-          <path d="M5 10h26l3 7H5z" fill="#2c4766" />
+          {/* La face noire qui enveloppe le nez, et les longues baies. */}
+          <path d="M31 7.500c8 .5 13.500 7 13.500 12 0 1-.5 1.500-2 1.500-6-1-9-6-11.500-13.500z" fill="#141c2b" />
+          <path d="M3 10h28l3.500 8H3z" fill="#1c2f4a" />
           {[12, 21].map((x) => (
-            <rect key={x} x={x} y="10" width="1.500" height="7" fill={l.caisse} />
+            <rect key={x} x={x} y="10" width="1.500" height="8" fill="#141c2b" />
           ))}
-          <rect x="3" y="18.300" width="38" height="2" fill="#b4d957" />
+          <rect x="3" y="7.800" width="27" height="1.600" fill="#f4f6f8" />
           {roues([11, 35], 3.2)}
           {/* Plancher bas : la jupe couvre le haut des roues. */}
           <path d="M3 21.500h40c-.5 2-2 3.500-4 3.500H3z" fill={l.toit} />
@@ -134,17 +135,18 @@ export function DessinLoco({ modele, visage = false }: { modele: ModeleLoco; vis
       )}
       {modele === 'marchandises' && (
         <>
-          <path d="M17 6l3-2.5-3-2.5M13 1h9M27 5h9" fill="none" stroke="#22302a" strokeWidth="1.1" />
-          <path d="M9 6h30l6 10v7H3v-7z" fill={l.caisse} stroke="#22302a" strokeWidth="0.5" />
-          <rect x="3" y="18.500" width="42" height="4" fill={l.toit} />
-          {[13, 17, 21].map((x) => (
-            <rect key={x} x={x} y="9.500" width="2.500" height="7.500" rx="1" fill="#22302a" />
+          <path d="M6 6h36l2 2.500V23H4V8.500z" fill={l.caisse} stroke="#22302a" strokeWidth="0.5" />
+          {/* La moitié arrière grise à nervures, le biais blanc, la cabine verte devant. */}
+          <path d="M4 8.500L6 6h18l-6 13H4z" fill={l.toit} />
+          <path d="M24 6h7l-6 13h-7z" fill="#f4f6f8" />
+          {[11, 14, 17].map((x) => (
+            <rect key={x} x={x} y="9.500" width="1.200" height="7" fill="#cfd5da" />
           ))}
-          {/* Le grand trait clair en biais. */}
-          <path d="M30 6h4l-4 12.500h-4z" fill="#e8ecef" />
-          <path d="M5 14.500L9.500 7.500H12v7z" fill="#35506e" />
-          <path d="M43 14.500l-4.500-7H36v7z" fill="#35506e" />
-          {[0.500, 45.500].map((x) => (
+          <rect x="30" y="10" width="4" height="6" rx="0.800" fill="#22302a" />
+          <rect x="37" y="8" width="6" height="7" rx="1" fill="#24405c" />
+          <rect x="5" y="8" width="3.500" height="5" rx="1" fill="#24405c" />
+          <rect x="4" y="19" width="40" height="3.500" fill="#4a515c" />
+          {[1.500, 44.500].map((x) => (
             <rect key={x} x={x} y="19.500" width="2" height="3.500" rx="0.800" fill="#22302a" />
           ))}
           {roues([9, 16, 32, 39], 3.2)}
@@ -153,20 +155,16 @@ export function DessinLoco({ modele, visage = false }: { modele: ModeleLoco; vis
       )}
       {modele === 'autorail' && (
         <>
-          <rect x="16" y="3" width="13" height="3.500" rx="1.500" fill="#9aa4ad" />
-          {/* Long, aux bouts arrondis ; le phare au bord du toit. */}
-          <path d="M9 5.500h30c4 0 6 2.500 6.500 6V23h-43V11.500c.5-3.500 2.500-6 6.500-6z" fill={l.caisse} stroke="#22302a" strokeWidth="0.5" />
-          <rect x="2.500" y="10" width="43" height="8" fill={l.toit} />
-          {[11, 16.500, 22, 27.500, 33].map((x) => (
-            <rect key={x} x={x} y="11" width="3.800" height="5.500" rx="1.500" fill="#35506e" />
+          <rect x="17" y="3" width="13" height="3.500" rx="1.500" fill="#4a515c" />
+          {/* Long, aux nez fuyants ; une arche bleue autour de chaque pare-brise. */}
+          <path d="M12 5.500h24c6 1 10 7 10 13V23H2v-4.500c0-6 4-12 10-13z" fill={l.caisse} stroke="#22302a" strokeWidth="0.6" />
+          <path d="M12 5.500C6 6.500 2 12.500 2 18.500V21h8v-3H7c.5-5 3-9 8-12.500z" fill={l.toit} />
+          <path d="M36 5.500c6 1 10 7 10 13V21h-8v-3h3c-.5-5-3-9-8-12.500z" fill={l.toit} />
+          <rect x="11" y="9.500" width="26" height="6.500" rx="1.500" fill="#1c2f4a" />
+          {[16, 29].map((x) => (
+            <rect key={x} x={x} y="9.500" width="4" height="11.500" rx="1" fill="#4a515c" />
           ))}
-          {[4, 40].map((x) => (
-            <rect key={x} x={x} y="11" width="4" height="5.500" rx="1" fill="#35506e" />
-          ))}
-          <circle cx="43" cy="7" r="1.500" fill="#fff3b0" stroke="#22302a" strokeWidth="0.5" />
-          {[0.300, 45.700].map((x) => (
-            <rect key={x} x={x} y="19.500" width="2" height="3.500" rx="0.800" fill="#22302a" />
-          ))}
+          <path d="M3 17.500h5v2H3zM40 17.500h5v2h-5z" fill="#22302a" />
           {roues([9, 16, 32, 39], 3.2)}
           {bogies([6, 29])}
         </>

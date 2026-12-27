@@ -30,14 +30,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   cachées sous la caisse, et sur les boutons le même train qu’en relief. La
   locomotive à piles a son capot rond et son toit bombé ; la vapeur, sa grosse
   chaudière, ses trois grandes roues reliées et ses écrans pare-fumée ; la
-  diesel, une longue caisse à deux cabines ; le train à grande vitesse, un long
-  nez lisse à chaque bout ; le tram-train, violet, sa face noire arrondie ; le
-  train à étage, bleu, son museau courbe et ses deux rangées de vitres ; la
-  locomotive de marchandises, verte, ses cabines à pans et son trait clair en
-  biais ;
-  l’autorail, plus long, crème autour des vitres, avec ses trois pare-brise et
-  son phare sur le toit. Aucun logo ni nom de marque. Pas encore vu sur un
-  vrai téléphone.
+  diesel, bleu-gris, son museau avancé sous un pare-brise en retrait et son
+  grand éclair blanc ; le train à grande vitesse, orange à filets blancs, son
+  long nez en coin ; le tram-train, bleu vif, sa face noire et ses longues
+  baies ; le train à étage, bleu marine, son museau courbe et ses deux rangées
+  de vitres ; la locomotive de marchandises, verte devant et grise derrière, son
+  large biais blanc ; l’autorail, gris argent, son arche bleue autour de grands
+  pare-brise. Aucun logo ni nom de marque. Pas encore vu sur un vrai
+  téléphone.
 - **Téléphone couché, le train prend tout l'écran.** Il suffit de tourner le
   téléphone, ou de monter dans la locomotive : le levier et l'arrêt sont sous le
   pouce, sans faire défiler la page. On redresse le téléphone, ou l'on touche le

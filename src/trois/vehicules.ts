@@ -75,7 +75,7 @@ function tube(rayon: number, longueur: number, mat: THREE.Material, y: number, z
 type Tranche = [z: number, w: number, bas: number, haut: number, r: number, ...peinture: number[]]
 
 /** Où l'on peint : un flanc (la bande `j`, comptée d'en bas), le dessus, ou la face d'un bout. */
-type Lieu = 'flanc' | 'toit' | 'bout'
+type Lieu = 'flanc' | 'toit' | 'bout' | 'dessous'
 
 /** Les bandes au-dessus des `n` hauteurs de peinture : au-delà, c'est l'arrondi de l'épaule. */
 const epaule = (j: number, peintures: number) => j >= peintures + 2
@@ -97,7 +97,7 @@ function contourDe([, w, bas, haut, r, ...peinture]: Tranche): [x: number, y: nu
  * l'avant. La peinture est posée sur la surface même (`peindre`), et non par des plaques en relief.
  * Quelques centaines de triangles.
  */
-function caisseProfilee(tranches: Tranche[], peindre: (i: number, j: number, lieu: Lieu) => THREE.Material): THREE.Mesh[] {
+function caisseProfilee(tranches: Tranche[], peindre: (i: number, j: number, lieu: Lieu) => THREE.Material, bouts: { arriere?: boolean; avant?: boolean } = {}): THREE.Mesh[] {
   const contours = tranches.map(contourDe)
   const rangs = contours[0]!.length
   const points: number[] = []
@@ -121,11 +121,11 @@ function caisseProfilee(tranches: Tranche[], peindre: (i: number, j: number, lie
       carreau(sommet(i, j, -1), sommet(i + 1, j, -1), sommet(i + 1, j + 1, -1), sommet(i, j + 1, -1), mat)
     }
     carreau(sommet(i, rangs - 1, -1), sommet(i + 1, rangs - 1, -1), sommet(i + 1, rangs - 1, 1), sommet(i, rangs - 1, 1), peindre(i, rangs - 1, 'toit'))
-    carreau(sommet(i, 0, -1), sommet(i, 0, 1), sommet(i + 1, 0, 1), sommet(i + 1, 0, -1), peindre(i, 0, 'flanc'))
+    carreau(sommet(i, 0, -1), sommet(i, 0, 1), sommet(i + 1, 0, 1), sommet(i + 1, 0, -1), peindre(i, 0, 'dessous'))
   }
   for (let j = 0; j < rangs - 1; j++) {
-    carreau(sommet(dernier, j, -1), sommet(dernier, j, 1), sommet(dernier, j + 1, 1), sommet(dernier, j + 1, -1), peindre(dernier, j, 'bout'))
-    carreau(sommet(0, j, 1), sommet(0, j, -1), sommet(0, j + 1, -1), sommet(0, j + 1, 1), peindre(0, j, 'bout'))
+    if (bouts.avant !== false) carreau(sommet(dernier, j, -1), sommet(dernier, j, 1), sommet(dernier, j + 1, 1), sommet(dernier, j + 1, -1), peindre(dernier, j, 'bout'))
+    if (bouts.arriere !== false) carreau(sommet(0, j, 1), sommet(0, j, -1), sommet(0, j + 1, -1), sommet(0, j + 1, 1), peindre(0, j, 'bout'))
   }
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
@@ -152,6 +152,40 @@ function detail(l: number, h: number, p: number, mat: THREE.Material, x = 0, y =
   const m = boite(l, h, p, mat, x, y, z)
   m.castShadow = false
   return m
+}
+
+/** Un trait posé sur un pare-brise en retrait, de [place, hauteur] en bas à [place, hauteur] en haut : il n'a qu'un côté. */
+function montant(large: number, [z0, y0]: [number, number], [z1, y1]: [number, number], mat: THREE.Material): THREE.Mesh {
+  const penche = Math.atan2(z1 - z0, y1 - y0)
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(large, Math.hypot(z1 - z0, y1 - y0)).rotateX(penche), mat)
+  m.position.set(0, (y0 + y1) / 2 - Math.sin(penche) * 0.15, (z0 + z1) / 2 + Math.cos(penche) * 0.15)
+  return m
+}
+
+/** Un plancher à une seule face, tournée vers le haut, entre deux places. */
+function tablier(large: number, z0: number, z1: number, y: number, mat: THREE.Material): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(large, z1 - z0).rotateX(-Math.PI / 2), mat)
+  m.position.set(0, y, (z0 + z1) / 2)
+  return m
+}
+
+/** Un rond posé sur une face qui regarde devant : il n'a qu'un côté. */
+function pastille(rayon: number, mat: THREE.Material, x: number, y: number, z: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(rayon, 12), mat)
+  m.position.set(x, y, z)
+  return m
+}
+
+/** Une découpe de peinture, [place, hauteur], posée à l'identique sur les deux flancs. */
+function decoupe(x: number, points: [z: number, y: number][], mat: THREE.Material, epais = 0.5): THREE.Mesh[] {
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([z, y]) => new THREE.Vector2(z, y))), { depth: epais, bevelEnabled: false })
+  geo.rotateY(-Math.PI / 2)
+  geo.translate(epais / 2, 0, 0)
+  return [-1, 1].map((cote) => {
+    const m = new THREE.Mesh(geo, mat)
+    m.position.x = cote * x
+    return m
+  })
 }
 
 /** Une plaque aux coins coupés sur les deux flancs : vitre, porte, carénage de bogie. */
@@ -366,68 +400,93 @@ function vapeur(): Vehicule {
 }
 
 /**
- * La diesel de ligne : une seule longue caisse, une cabine à chaque bout au pare-brise incliné sous
- * une casquette, deux bogies, grilles sur les flancs.
+ * La diesel de ligne au « nez cassé » : un museau avancé, le pare-brise en retrait qui remonte vers
+ * l'avant sous une casquette, et le grand éclair blanc sur le flanc.
  */
 function diesel(): Vehicule {
   const l = locomotive('diesel')
-  const jaune = matiere(l.caisse)
-  const bleu = matiere(l.toit)
+  const robe = matiere(l.caisse, 0.4)
+  const toit = matiere(l.toit, 0.55)
+  const blanc = matiere('#f4f6f8', 0.45)
+  const nuit = matiere('#26313f', 0.45)
   const noir = matiere('#22302a')
   const feu = lumiere()
-  const verre = vitreSombre()
+  const verre = vitreSombre('#1d2f45')
   const c = new THREE.Group()
+  // Les bandes du flanc, d'en bas : la jupe, le blanc, le bleu-gris, le filet blanc sous le toit.
+  const P = [15, 18, 32.5, 34]
   c.add(
-    detail(18, 5, 58, noir, 0, 10, 0),
+    detail(18, 5, 56, noir, 0, 9, 0),
     ...caisseProfilee(
-      [
-        [-31, 11, 12, 24, 3, 16, 19, 22, 31],
-        [-29.5, 14.6, 11, 27, 2.5, 16, 19, 22, 31],
-        [-23, 14.6, 11, 33.6, 3, 16, 19, 23.5, 31],
-        [-17, 14.6, 11, 37, 3, 16, 19, 27, 32],
-        [14, 14.6, 11, 37, 3, 16, 19, 27, 32],
-        [23, 14.6, 11, 33.6, 3, 16, 19, 23.5, 31],
-        [29.5, 14.6, 11, 27, 2.5, 16, 19, 22, 31],
-        [31, 11, 12, 24, 3, 16, 19, 22, 31],
-      ],
+      [-20.5, -13, 13, 20.5].map((z): Tranche => [z, 14.6, 11, 40, 5, ...P]),
       (i, j, lieu) => {
-        // Les deux pare-brise, couchés sur la pente de chaque cabine ; entre les cabines, l’épaule du toit est sombre.
-        if (lieu === 'toit') return i === 1 || i === 5 ? verre : jaune
-        if (i === 3 && epaule(j, 4)) return bleu
-        if (lieu === 'bout') return j <= 1 ? bleu : jaune
-        return j <= 1 || j === 3 ? bleu : jaune
+        if (lieu === 'toit' || epaule(j, P.length)) return toit
+        if (j === 2 || j === 4) return blanc
+        // La portière de cabine, sombre, derrière chaque pare-brise.
+        return j === 3 && i !== 1 ? nuit : robe
       },
     ),
-    // Le montant qui partage chaque pare-brise en deux.
-    ...[1, -1].map((s) => plaque(1.6, [s * 29.6, 27.4], [s * 23.1, 34.9], jaune)),
-    ...flancs(14.7, 27.5, 20, 5, 6, verre, 1.6),
-    ...flancs(14.7, 27.5, -20, 5, 6, verre, 1.6),
-    // Les grilles d'aération.
-    ...flancs(14.7, 29, 0, 24, 9, bleu, 2),
-    ...[-8, -4, 0, 4, 8].flatMap((z) => flancs(14.9, 29, z, 2.2, 6.5, noir, 1)),
-    // Sur le toit : les deux ventilateurs et l'échappement.
-    ...[-14, -3].map((z) => plot(5, 1.2, noir, 0, 37.4, z, 'y', 16)),
-    plot(2.2, 1.8, noir, 0, 37.8, -9),
-    ...bogies(noir, [-18.5, 18.5], 20),
-    ...[1, -1].map((s) => jupe(noir, s * 29)),
-    ...tampons(noir, bleu, 31, 1),
-    ...tampons(noir, bleu, -31, -1),
-    ...phares(feu, 22, 31.2, 7),
   )
-  return assembler(c, creerRoues([[-24], [-13], [13], [24]]), 20, [feu, verre])
+  for (const sens of [1, -1]) {
+    // Le museau, puis la cabine en porte-à-faux : son dessous, incliné à rebours, est le pare-brise.
+    // Ni l'un ni l'autre n'a de fond : depuis le poste de conduite, on regarde au travers.
+    const museau = new THREE.Group()
+    museau.add(
+      ...caisseProfilee(
+        [
+          [20.5, 14.4, 11, 27, 3.5, 17, 21, 22],
+          [26, 13.6, 11, 26.5, 4, 17, 21, 22],
+          [31, 11.5, 12, 24, 3, 16.5, 20, 20.5],
+        ],
+        (_i, j, lieu) => (lieu !== 'toit' && j === 2 ? blanc : robe),
+        { arriere: false },
+      ),
+      // La casquette : des joues bleu-gris, le pare-brise dessous, qui remonte vers l'avant.
+      ...caisseProfilee(
+        [
+          [20.5, 14.6, 27, 40, 5, 34, 36],
+          [23.2, 13.8, 35.5, 39.8, 3, 36, 37],
+        ],
+        (_i, _j, lieu) => (lieu === 'dessous' ? verre : lieu === 'toit' ? toit : robe),
+        { arriere: false },
+      ),
+      // Le tablier du poste de conduite : une face tournée vers le haut, sans quoi l'œil verrait la voie sous lui.
+      tablier(28.6, 8, 20.6, 27, robe),
+      // Le montant qui partage le pare-brise : une face tournée vers le dehors, qu'on ne voit pas du poste.
+      montant(1.4, [20.5, 27], [23.2, 35.5], robe),
+      // Le phare du front, lui aussi à une seule face : derrière lui, il y a l'œil.
+      pastille(2.4, noir, 0, 37.6, 23.35),
+      pastille(1.6, feu, 0, 37.6, 23.5),
+      ...phares(feu, 19, 31.3, 6.8, 1.9),
+      ...phares(feu, 19, 31.3, 3.4, 1.3),
+      jupe(nuit, 29.5, 22, 7, 11.5),
+      ...tampons(nuit, noir, 30.6, 1, 10),
+    )
+    if (sens === -1) museau.rotation.y = Math.PI
+    c.add(museau)
+  }
+  c.add(
+    // L'éclair : un grand trait blanc brisé, de la cabine avant à la jupe et retour.
+    ...decoupe(14.8, [[20.5, 28], [13, 28], [17, 34], [13, 34], [7, 25.5], [15, 25.5], [12, 22], [20.5, 24.5]], blanc),
+    ...decoupe(14.8, [[-20.5, 28], [-16, 34], [-12.5, 34], [-17, 26.5], [-8, 19], [8, 19], [8, 17.5], [-9, 17.5], [-20.5, 26]], blanc),
+    // La grille d'aération, entre les éclairs.
+    ...decoupe(14.7, [[-9, 22], [6, 22], [9, 31], [-12, 31]], nuit, 0.4),
+    ...[-7, -3, 1, 5].flatMap((z) => flancs(14.95, 26.5, z, 1.6, 7.5, noir, 0.4, 0.4)),
+    // Sur le toit, les deux ventilateurs.
+    ...[-11, 7].map((z) => plot(5.5, 1, noir, 0, 40.2, z, 'y', 16)),
+    ...bogies(noir, [-17, 17], 19),
+  )
+  return assembler(c, creerRoues([[-22.5], [-12], [12], [22.5]]), 20, [feu, verre])
 }
 
 /**
- * Une motrice du train à grande vitesse : un long nez lisse qui plonge jusqu'au ras de la voie, le
- * pare-brise posé sur la courbe, le bas violet qui remonte jusqu'à la pointe.
+ * Une motrice du train à grande vitesse de la première génération : orange, filets blancs, toit sombre,
+ * et un long nez en coin, droit, au pare-brise couché sur la pente.
  * Celle de tête porte le pantographe ; celle de queue, retournée, est plus courte à son attelage.
  */
 function motrice(tete: boolean): Vehicule {
-  const l = locomotive('grandeVitesse')
-  const blanc = matiere(l.caisse, 0.3)
-  const violet = matiere(l.toit, 0.35)
+  const t = peintureDeGrandeVitesse()
   const sombre = matiere('#22302a')
-  const gris = matiere('#c3c9d2', 0.5)
   const feu = lumiere()
   const verre = vitreSombre('#203450')
   const c = new THREE.Group()
@@ -436,36 +495,44 @@ function motrice(tete: boolean): Vehicule {
     detail(18, 5, 20 - dos, sombre, 0, 9, (20 + dos) / 2),
     ...caisseProfilee(
       [
-        [dos, 14.6, 9, 35, 7, 18],
-        [2, 14.6, 9, 35, 7, 18],
-        [10, 14.3, 9, 33, 8, 18.5],
-        [18, 13.2, 9, 28, 8, 19.5],
-        [25, 11.4, 9, 22.5, 7, 19],
-        [31, 8.4, 9.5, 18.5, 5.5, 17],
-        [34.5, 5.4, 10.5, 16, 3.5, 15],
-        [36, 2.6, 11.5, 14.6, 1.6, 13.6],
+        [dos, 14.6, 9, 36, 5, ...BANDES_TGV],
+        [5, 14.6, 9, 36, 5, ...BANDES_TGV],
+        [11, 14.4, 9, 33.5, 5, ...BANDES_TGV],
+        [19, 13.6, 9, 27.5, 4.5, 13, 16, 24, 25.5],
+        [28, 11.6, 9, 22.5, 4, 13, 16, 19, 20],
+        [34, 9, 9.5, 19, 3.5, 13, 15.5, 16, 16.5],
+        [36, 6.5, 11, 17, 2.5, 13, 14.5, 15, 15.5],
       ],
       (i, j, lieu) => {
-        if (j <= 1) return violet
-        // Le pare-brise, sur le dessus du nez.
-        if (lieu === 'toit' && i === 2) return verre
-        return blanc
+        if (j <= 1) return t.gris
+        if (j === 2 || (j === 4 && i < 3)) return t.blanc
+        if (lieu === 'toit') return i === 2 ? verre : i < 2 ? t.gris : t.orange
+        return epaule(j, BANDES_TGV.length) && i === 0 ? t.gris : t.orange
       },
     ),
-    // La petite vitre de la cabine, en goutte, puis les vitres des salles.
-    ...flancs(13.7, 26.5, 10.5, 6, 3.6, verre, 1.8, 0.8, -3),
-    ...flancs(14.7, 26.5, -7, 14, 5.5, verre, 1.8),
-    ...flancs(14.7, 26.5, -20, 8, 5.5, verre, 1.8).filter(() => tete),
+    // La petite vitre de la cabine, puis les vitres des salles dans leur bandeau.
+    ...flancs(14.5, 27.5, 7, 6, 4, verre, 1.2, 0.8, -3),
+    ...flancs(14.7, 25.5, -7, 13, 5.5, verre, 1.4),
+    ...flancs(14.7, 25.5, -21, 9, 5.5, verre, 1.4).filter(() => tete),
     ...bogies(sombre, tete ? [-19, 13] : [-11, 13], tete ? 20 : 17),
-    jupe(violet, 28, 15, 6.5, 10.5),
-    ...phares(feu, 16.4, 33.6, 3.2, 1.7),
+    jupe(t.gris, 28, 17, 6.5, 10.5),
+    ...phares(feu, 14.5, 36.2, 3.6, 1.6),
   )
-  if (tete) c.add(...caisseProfilee([[-20, 8, 34, 36, 1.5], [-2, 8, 34, 36, 1.5]], () => gris), ...pantographe(sombre, 36.8, -16, 7))
+  if (tete) c.add(...caisseProfilee([[-20, 8, 35.5, 37, 1], [-2, 8, 35.5, 37, 1]], () => t.gris), ...pantographe(sombre, 37.6, -16, 6.5))
   const groupe = new THREE.Group()
   groupe.add(c)
   if (!tete) c.rotation.y = Math.PI
   const v = assembler(groupe, creerRoues(tete ? [[-24], [-14], [13]] : [[-13], [13]]), tete ? 18 : 15, [feu, verre])
   return tete ? v : { ...v, avant: 24, arriere: 36 }
+}
+
+/** Les bandes d'un flanc, d'en bas : jupe sombre, filet blanc, orange, second filet, orange, toit sombre. */
+const BANDES_TGV = [13, 16, 29, 30.5]
+
+/** Les couleurs du train à grande vitesse, communes à ses motrices et à ses voitures. */
+function peintureDeGrandeVitesse() {
+  const l = locomotive('grandeVitesse')
+  return { orange: matiere(l.caisse, 0.35), blanc: matiere(l.toit, 0.4), gris: matiere('#4a515c', 0.55) }
 }
 
 /** Le pantographe en losange : il prend le courant au fil, et reste sous le pont. */
@@ -490,28 +557,25 @@ function pantographe(mat: THREE.Material, y: number, z: number, hauteur: number)
 function peintureDeTram() {
   const l = locomotive('tramtrain')
   return {
-    violet: matiere(l.caisse, 0.3),
+    bleu: matiere(l.caisse, 0.3),
     fonce: matiere(l.toit, 0.45),
-    vert: matiere('#b4d957', 0.45),
-    gris: matiere('#d5dae2', 0.5),
+    blanc: matiere('#f4f6f8', 0.45),
+    noir: matiere('#141c2b', 0.3),
     sombre: matiere('#22302a'),
-    verre: vitreSombre('#2c4766'),
+    verre: vitreSombre('#1c2f4a'),
   }
 }
 
-/** Les bandes d'un flanc de tram-train, d'en bas : jupe foncée, violet, liseré vert, violet, baies, toit. */
-const BAIES_TRAM = [13, 17, 19.5, 21, 30]
+/** Les bandes d'un flanc de tram-train, d'en bas : jupe foncée, bleu, longues baies, filet blanc, toit. */
+const BAIES_TRAM = [12.5, 20, 29.5, 31]
 
 /**
- * Une cabine du tram-train : un nez rond et court, une grande face noire d'un seul tenant qui enveloppe
- * le bout, un plancher bas qui cache les roues. Elle sert à l'avant, avec le pantographe, et retournée.
+ * Une cabine du tram-train : un nez rond et court, un grand pare-brise noir d'un seul tenant au-dessus
+ * d'un menton bleu, un plancher bas qui cache les roues. Elle sert à l'avant, avec le pantographe, et retournée.
  */
 function boutDeTram(tete: boolean): Vehicule {
   const t = peintureDeTram()
   const feu = lumiere()
-  // La grande face du tram-train est presque noire, plus sombre que ses baies. C'est de la peinture : la nuit,
-  // elle ne s'allume pas, sinon tout le nez deviendrait jaune.
-  const face = matiere('#141c2b', 0.3)
   const c = new THREE.Group()
   c.add(
     ...caisseProfilee(
@@ -520,30 +584,31 @@ function boutDeTram(tete: boolean): Vehicule {
         [4, 14.6, 8, 34, 5, ...BAIES_TRAM],
         [13, 14.3, 8, 34, 7, ...BAIES_TRAM],
         [19, 13.2, 8, 31.5, 8, ...BAIES_TRAM],
-        [23.5, 11.2, 8.5, 26.5, 7, 13, 17, 19, 20, 23],
-        [26, 7.5, 9.5, 18, 4, 12.5, 16.5, 17, 17.5, 18],
+        [23.5, 11.2, 8.5, 26.5, 7, 12.5, 18.5, 23, 24],
+        [26, 7.5, 9.5, 19.5, 4, 12.5, 17, 18, 18.5],
       ],
       (i, j, lieu) => {
         if (j <= 1) return t.fonce
-        if (j === 3) return t.vert
-        if (lieu === 'toit') return i >= 3 ? face : i === 0 ? t.gris : t.violet
-        if (lieu === 'bout') return j >= 4 ? face : t.violet
-        // La face noire descend de plus en plus bas vers le bout.
-        if (i >= 3 && j >= 5) return face
-        if (j === 5 && i < 3) return t.verre
-        return t.violet
+        // Le pare-brise : la face noire, du toit jusqu'au menton.
+        if (lieu === 'toit') return i >= 3 ? t.noir : t.bleu
+        if (lieu === 'bout') return j >= 3 ? t.noir : t.bleu
+        if (i >= 3 && j >= 4) return t.noir
+        if (j === 3 && i < 3) return t.verre
+        return j === 4 && i < 2 ? t.blanc : t.bleu
       },
     ),
-    // Les montants des baies et la porte.
-    ...[-12, -1].flatMap((z) => flancs(14.7, 25.5, z, 1.6, 9, t.violet, 0)),
-    ...flancs(14.75, 21, 8, 7, 19, t.fonce, 2),
-    ...flancs(15, 25, 8, 5, 9, t.verre, 1.5),
-    ...caisseProfilee([[-20, 9, 33, 35.8, 2], [-6, 9, 33, 35.8, 2]], () => t.gris),
+    // Les montants des longues baies et la porte.
+    ...[-12, -1].flatMap((z) => flancs(14.7, 24.8, z, 1.2, 9.5, t.noir, 0)),
+    ...flancs(14.75, 20.5, 8, 7, 18, t.bleu, 2),
+    ...flancs(15, 23, 8, 5, 11, t.verre, 1.5),
+    ...caisseProfilee([[-20, 9, 33, 35.8, 2], [-6, 9, 33, 35.8, 2]], () => t.blanc),
     // Le soufflet qui relie cette caisse à sa voisine.
     detail(24, 20, 4, t.sombre, 0, 22, -25),
     ...bogies(t.fonce, [-14, 13], 15, 9.6),
     jupe(t.fonce, 22.5, 19, 5.5, 10),
-    ...phares(feu, 15.5, 25.8, 4.6, 1.8),
+    // Le bloc noir des phares, au milieu du menton.
+    detail(12, 4.6, 1, t.noir, 0, 14.5, 26),
+    ...phares(feu, 14.5, 26.6, 3.8, 1.7),
   )
   if (tete) c.add(...pantographe(t.sombre, 36, -13, 8.8))
   const groupe = new THREE.Group()
@@ -607,99 +672,112 @@ function regional(): Vehicule {
 }
 
 /**
- * La locomotive électrique de marchandises : une caisse à pans, deux cabines aux grands pare-brise
- * inclinés, un bandeau gris, des grilles, deux bogies et deux pantographes.
+ * La locomotive de marchandises : cabine droite au grand pare-brise d'une pièce, la moitié avant verte,
+ * la moitié arrière grise à nervures, un large biais blanc entre les deux, et les tampons.
  */
 function marchandises(): Vehicule {
   const l = locomotive('marchandises')
   const vert = matiere(l.caisse, 0.45)
   const gris = matiere(l.toit)
-  const clair = matiere('#e8ecef', 0.5)
+  const clair = matiere('#cfd5da', 0.5)
+  const blanc = matiere('#f4f6f8', 0.45)
   const sombre = matiere('#22302a')
   const feu = lumiere()
   const verre = vitreSombre('#24405c')
   const c = new THREE.Group()
-  const P = [17.5, 24, 26]
+  const P = [17, 20]
   c.add(
     detail(18, 5, 56, sombre, 0, 10, 0),
     ...caisseProfilee(
       [
-        [-30, 13.6, 12, 26, 2, ...P],
-        [-24, 14.6, 11, 38, 3.5, ...P],
-        [-14, 14.6, 11, 38, 3.5, ...P],
-        [14, 14.6, 11, 38, 3.5, ...P],
-        [24, 14.6, 11, 38, 3.5, ...P],
-        [30, 13.6, 12, 26, 2, ...P],
+        [-30, 13, 11, 34, 3, ...P],
+        [-27, 14.6, 11, 38, 4, ...P],
+        [-17, 14.6, 11, 38, 4, ...P],
+        [4, 14.6, 11, 38, 4, ...P],
+        [28, 14.6, 11, 38, 4, ...P],
+        [30.5, 13, 11, 35, 3, ...P],
       ],
       (i, j, lieu) => {
         if (j <= 1) return gris
-        // Le toit n'est gris qu'entre les cabines : depuis le poste de conduite, on voit devant soi du vert.
-        if (lieu === 'toit') return i === 0 || i === 4 ? verre : i === 2 ? gris : vert
-        return epaule(j, P.length) && i === 2 ? gris : vert
+        if (lieu === 'toit' || epaule(j, P.length)) return i >= 3 ? vert : gris
+        return lieu === 'flanc' && i <= 2 && i >= 1 && j === 3 ? clair : vert
       },
     ),
-    // Le grand trait clair en biais, sur les flancs.
-    ...flancs(14.7, 25, -12, 7, 20, clair, 0.5, 0.5, 6),
-    ...[-1, 4.5, 10, 15.5].flatMap((z) => flancs(14.8, 27.5, z, 3.4, 11, sombre, 1)),
-    ...flancs(14.7, 29.5, 21.5, 5, 7, verre, 1.5),
-    ...flancs(14.7, 29.5, -21.5, 5, 7, verre, 1.5),
-    ...[1, -1].map((s) => plaque(1.6, [s * 30.2, 26.2], [s * 24.2, 38.2], vert)),
+    // Le biais blanc, et les nervures de la moitié grise.
+    ...decoupe(14.8, [[2, 20], [12, 20], [6, 33.8], [-4, 33.8]], blanc),
+    ...[-23, -18.5, -14, -9.5].flatMap((z) => flancs(14.75, 27, z, 1.6, 11, gris, 0.4)),
+    ...flancs(14.7, 27, 14, 7, 10, sombre, 1),
+    ...flancs(14.7, 29.5, 23.5, 4.5, 7, verre, 1.5),
+    ...flancs(14.7, 29.5, -23.5, 4.5, 7, verre, 1.5),
+  )
+  for (const sens of [1, -1]) {
+    c.add(
+      // Le pare-brise d'une pièce, sa visière, la grille et les deux paires de phares.
+      detail(21, 8.5, 0.8, verre, 0, 29.5, sens * 30.7),
+      detail(23, 1.2, 1.6, gris, 0, 34.6, sens * 30.6),
+      detail(9, 3.6, 0.8, sombre, 0, 20.5, sens * 30.7),
+      ...phares(feu, 17, sens * 30.9, 8.6, 1.8),
+      ...phares(feu, 17, sens * 30.9, 5.4, 1.2),
+      jupe(sombre, sens * 29, 22, 6.5, 11.5),
+      ...tampons(sombre, gris, sens * 30.6, sens as 1 | -1),
+    )
+  }
+  c.add(
+    // Sur le toit, les bouches d'air et l'échappement : c'est une diesel, sans pantographe.
+    detail(16, 1.6, 14, sombre, 0, 38.4, -16),
+    plot(4.5, 1.6, sombre, 0, 38.6, -2, 'y', 14),
     ...bogies(sombre, [-17, 17], 21),
-    ...[1, -1].map((s) => jupe(sombre, s * 28.6)),
-    ...tampons(sombre, gris, 30.4, 1),
-    ...tampons(sombre, gris, -30.4, -1),
-    // Un pantographe levé à l'arrière, l'autre replié à l'avant.
-    ...pantographe(sombre, 39, -13, 6),
-    detail(14, 1.4, 10, sombre, 0, 39, 9),
-    ...phares(feu, 21, 30.2, 8),
   )
   return assembler(c, creerRoues([[-23], [-11], [11], [23]]), 20, [feu, verre])
 }
 
 /**
- * Le petit autorail des années cinquante : long, bleu en bas et crème autour des vitres, bouts arrondis
- * à trois pare-brise, phare perché au bord du toit. Il roule seul.
+ * Le petit autorail : une longue caisse grise d'un seul tenant, aux nez fuyants, une arche bleue
+ * autour d'un grand pare-brise couché et un long bandeau de vitres. Il roule seul.
  */
 function autorail(): Vehicule {
   const l = locomotive('autorail')
-  const bleu = matiere(l.caisse, 0.35)
-  const creme = matiere(l.toit, 0.45)
+  const gris = matiere(l.caisse, 0.35)
+  const bleu = matiere(l.toit, 0.3)
+  const fonce = matiere('#4a515c', 0.5)
   const sombre = matiere('#22302a')
-  const gris = matiere('#9aa4ad', 0.6)
   const feu = lumiere()
-  const verre = vitreSombre()
+  const verre = vitreSombre('#1c2f4a')
+  // Le bas du nez, le menton bleu, le bandeau des phares, le gris, puis la bande des vitres.
+  const milieu = [13.5, 16, 21, 24, 32]
   const c = new THREE.Group()
-  const P = [22.5, 31]
   c.add(
     detail(18, 5, 58, sombre, 0, 9.5, 0),
     ...caisseProfilee(
       [
-        [-36, 10, 11, 28.5, 3.5, ...P],
-        [-33.5, 13.4, 10, 30.5, 4, ...P],
-        [-28, 14.6, 10, 33.5, 5, ...P],
-        [-16, 14.6, 10, 38, 8, ...P],
-        [16, 14.6, 10, 38, 8, ...P],
-        [28, 14.6, 10, 33.5, 5, ...P],
-        [33.5, 13.4, 10, 30.5, 4, ...P],
-        [36, 10, 11, 28.5, 3.5, ...P],
+        [-36, 9, 10.5, 23, 4, 13.5, 16, 20, 21, 22],
+        [-34, 12.4, 10, 28, 5, ...milieu],
+        [-27, 14.4, 10, 34, 7, ...milieu],
+        [-18, 14.6, 10, 38, 7, ...milieu],
+        [18, 14.6, 10, 38, 7, ...milieu],
+        [27, 14.4, 10, 34, 7, ...milieu],
+        [34, 12.4, 10, 28, 5, ...milieu],
+        [36, 9, 10.5, 23, 4, 13.5, 16, 20, 21, 22],
       ],
-      (_i, j, lieu) => (lieu !== 'toit' && j === 2 ? creme : bleu),
+      (i, j, lieu) => {
+        const nez = i <= 1 || i >= 5
+        if (j <= 1) return fonce
+        if (lieu === 'bout') return j === 3 ? sombre : bleu
+        if (lieu === 'toit') return i === 0 || i === 6 ? bleu : nez ? verre : gris
+        // L'arche bleue : sur les deux nez, le menton, les montants du pare-brise et les épaules.
+        if (nez) return j === 3 ? sombre : j === 4 && (i === 1 || i === 5) ? gris : bleu
+        return j === 5 ? verre : gris
+      },
     ),
-    // Les vitres des voyageurs, et les portes à chaque bout.
-    ...[-15, -7.5, 0, 7.5, 15].flatMap((z) => flancs(14.7, 27, z, 5.4, 7, verre, 1.8)),
-    ...[-24, 24].flatMap((z) => [...flancs(14.7, 22, z, 6.4, 21, bleu, 1.6), ...flancs(14.9, 27, z, 4, 7, verre, 1.4)]),
-    // Trois pare-brise à chaque bout.
-    ...[1, -1].flatMap((s) => [-6.2, 0, 6.2].map((x) => detail(5, 5, 0.8, verre, x, 25.6, s * 36.1))),
-    // Les moustaches crème du bas de la face.
-    ...[1, -1].map((s) => detail(17, 2, 0.6, creme, 0, 19, s * 36.1)),
-    ...caisseProfilee([[-16, 9, 37, 40.5, 3], [2, 9, 37, 40.5, 3]], () => gris),
-    plot(2, 3, sombre, 0, 41, -10),
-    ...[1, -1].map((s) => tour([[2.6, 0], [2.4, 1.6], [0.1, 2.6]], feu, 0, 29.5, s * 33.6, 'z')),
-    ...bogies(sombre, [-22, 22], 16),
-    ...[1, -1].map((s) => jupe(sombre, s * 34.6, 19, 6.5)),
-    ...tampons(sombre, gris, 36, 1, 13),
-    ...tampons(sombre, gris, -36, -1, 13),
-    ...phares(feu, 16, 36.2, 7.4, 1.8),
+    // Les montants des vitres, et les deux portes.
+    ...[-9, 0, 9].flatMap((z) => flancs(14.7, 28, z, 1, 8, gris, 0)),
+    ...[-14, 14].flatMap((z) => [...flancs(14.75, 22, z, 6, 21, fonce, 1.6), ...flancs(14.95, 27, z, 3.6, 8, verre, 1.2)]),
+    ...caisseProfilee([[-12, 8, 37, 39.8, 2], [8, 8, 37, 39.8, 2]], () => fonce),
+    ...bogies(fonce, [-22, 22], 17),
+    ...[1, -1].map((s) => jupe(fonce, s * 33.5, 20, 6, 11)),
+    ...[1, -1].map((s) => detail(6, 4, 3, sombre, 0, 11.5, s * 36.4)),
+    ...phares(feu, 18.5, 36.2, 5.6, 1.7),
+    ...phares(feu, 18.5, -36.2, 5.6, 1.7),
   )
   return assembler(c, creerRoues([[-27], [-17], [17], [27]]), 19, [feu, verre])
 }
@@ -753,18 +831,18 @@ export function creerWagon(modele: ModeleLoco, rang: number, genre: 'wagon' | 'v
   let forme: 'wagon' | 'voiture'
   if (modele === 'tramtrain') {
     forme = 'voiture'
-    // Caisse du milieu : basse, grandes baies d'un seul tenant, un soufflet à chaque bout.
+    // Caisse du milieu : basse, longues baies, un soufflet à chaque bout.
     const t = peintureDeTram()
     lumieres.push(t.verre)
     c.add(
       ...caisseProfilee(
         [-22, -20, 20, 22].map((z): Tranche => [z, 14.6, 8, 34, 5, ...BAIES_TRAM]),
-        (i, j, lieu) => (j <= 1 ? t.fonce : j === 3 ? t.vert : lieu === 'toit' ? t.gris : lieu === 'flanc' && j === 5 && i === 1 ? t.verre : t.violet),
+        (i, j, lieu) => (j <= 1 ? t.fonce : lieu === 'flanc' && i === 1 ? (j === 3 ? t.verre : j === 4 ? t.blanc : t.bleu) : t.bleu),
       ),
-      ...[-10, 10].flatMap((z) => flancs(14.7, 25.5, z, 1.6, 9, t.violet, 0)),
-      ...flancs(14.75, 21, 0, 8, 19, t.fonce, 2),
-      ...flancs(15, 25, 0, 6, 9, t.verre, 1.5),
-      ...caisseProfilee([[-12, 9, 33, 35.8, 2], [12, 9, 33, 35.8, 2]], () => t.gris),
+      ...[-10, 10].flatMap((z) => flancs(14.7, 24.8, z, 1.2, 9.5, t.noir, 0)),
+      ...flancs(14.75, 20.5, 0, 8, 18, t.bleu, 2),
+      ...flancs(15, 23, 0, 6, 11, t.verre, 1.5),
+      ...caisseProfilee([[-12, 9, 33, 35.8, 2], [12, 9, 33, 35.8, 2]], () => t.blanc),
       detail(24, 20, 4, t.sombre, 0, 22, 24),
       detail(24, 20, 4, t.sombre, 0, 22, -24),
       ...bogies(t.fonce, [-14, 14], 14, 9.6),
@@ -804,15 +882,16 @@ export function creerWagon(modele: ModeleLoco, rang: number, genre: 'wagon' | 'v
     }
   } else if (modele === 'grandeVitesse' && genre === 'voiture') {
     forme = 'voiture'
-    // Deux étages de petites vitres, le bas violet et le soufflet : la suite des motrices.
+    // Une rangée de vitres dans l'orange, les filets blancs et le soufflet : la suite des motrices.
     const verre = vitreSombre('#203450')
-    const blanc = matiere(couleur, 0.3)
-    const violet = matiere(l.toit, 0.35)
+    const t = peintureDeGrandeVitesse()
     lumieres.push(verre)
     c.add(
       detail(18, 5, 44, sombre, 0, 9, 0),
-      ...caisseProfilee([-23, 23].map((z): Tranche => [z, 14.6, 9, 35, 7, 18]), (_i, j) => (j <= 1 ? violet : blanc)),
-      ...[-13, 0, 13].flatMap((z) => [...flancs(14.7, 28.5, z, 10.5, 5, verre, 1.6), ...flancs(14.7, 21.5, z, 10.5, 4, verre, 1.4)]),
+      ...caisseProfilee([-23, 23].map((z): Tranche => [z, 14.6, 9, 36, 5, ...BANDES_TGV]), (_i, j, lieu) =>
+        j <= 1 || lieu === 'toit' || epaule(j, BANDES_TGV.length) ? t.gris : j === 2 || j === 4 ? t.blanc : t.orange,
+      ),
+      ...[-15, -5, 5, 15].flatMap((z) => flancs(14.7, 23, z, 8, 7, verre, 1.4)),
       detail(24, 20, 2, sombre, 0, 22, 23.4),
       detail(24, 20, 2, sombre, 0, 22, -23.4),
       ...bogies(sombre, [-15, 15], 17),
