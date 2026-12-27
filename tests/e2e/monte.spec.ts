@@ -155,14 +155,16 @@ test('les circuits gardés avant cette marque restent lus, et le compte est exac
   const aMonter = page.getByRole('list', { name: 'À monter' })
   await expect(aMonter.getByRole('heading')).toHaveText(['Ancien tour', 'Seize petites'])
   await expect(aMonter.locator('.marque-monte')).toHaveCount(0)
-  const montes = page.getByRole('list', { name: 'Déjà montés' })
-  await expect(montes.getByRole('heading')).toHaveText(['Ovale du salon'])
-  await expect(montes.locator('.marque-monte')).toHaveText('Monté 3 fois, hier')
+  // Monté trois fois : il est parmi les préférés.
+  const preferes = page.getByRole('list', { name: 'Tes préférés' })
+  await expect(preferes.getByRole('heading')).toHaveText(['Ovale du salon'])
+  await expect(preferes.locator('.marque-monte')).toHaveText('Monté 3 fois, hier')
 
   // On monte l'ancien : le compte suit.
   await page.getByRole('button', { name: 'Ouvrir le circuit Ancien tour' }).click()
   await monte(page).click()
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await expect(page.getByText('2 circuits montés sur 3')).toBeVisible()
-  await expect(montes.getByRole('heading')).toHaveText(['Ancien tour', 'Ovale du salon'])
+  await expect(page.getByRole('list', { name: 'Déjà montés' }).getByRole('heading')).toHaveText(['Ancien tour'])
+  await expect(preferes.getByRole('heading')).toHaveText(['Ovale du salon'])
 })

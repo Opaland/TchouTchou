@@ -218,7 +218,7 @@ describe('un lien ouvert pendant que l’atelier est à l’écran', () => {
 })
 
 describe('la caisse', () => {
-  beforeEach(() => useMagasin.setState({ inventaire: { arbre: 5, gare: 2 }, avant: null }))
+  beforeEach(() => useMagasin.setState({ inventaire: { arbre: 5, gare: 2 }, avant: null, plusAvant: [] }))
 
   it('« remplacer » borne ce qu’on lui verse, et garde l’ancienne caisse pour l’annulation', () => {
     useMagasin.getState().remplacerInventaire({ tunnel: 5000.7, pilier: 2.9, rampe: 0, gare: -3 })
@@ -226,6 +226,38 @@ describe('la caisse', () => {
     expect(useMagasin.getState().avant).toEqual({ arbre: 5, gare: 2 })
     useMagasin.getState().annuler()
     expect(useMagasin.getState().inventaire).toEqual({ arbre: 5, gare: 2 })
+  })
+
+  it('un coffret martelé cinq fois s’annule cinq fois, jusqu’à la caisse de départ, même après un rechargement', async () => {
+    for (let i = 0; i < 5; i++) m().ajouter({ rampe: 2 }, { locomotive: 1 })
+    expect(m().inventaire).toEqual({ arbre: 5, gare: 2, rampe: 10 })
+    m().annuler()
+    expect(m().inventaire).toEqual({ arbre: 5, gare: 2, rampe: 8 })
+    await useMagasin.persist.rehydrate()
+    for (let i = 0; i < 4; i++) m().annuler()
+    expect(m().inventaire).toEqual({ arbre: 5, gare: 2 })
+    expect(m().materiel.locomotive).toBe(0)
+    expect(m().avant).toBeNull()
+  })
+
+  it('une quantité corrigée à la main n’est jamais effacée par une annulation plus ancienne', () => {
+    m().ajouter({ rampe: 2 })
+    m().ajouter({ rampe: 2 })
+    m().regler('rampe', 3)
+    m().ajouter({ rampe: 2 })
+    m().annuler()
+    m().annuler()
+    expect(m().inventaire.rampe).toBe(3)
+  })
+
+  it('ne retient que les vingt derniers changements, et ignore une mémoire abîmée', async () => {
+    for (let i = 0; i < 40; i++) m().ajouter({ rampe: 1 })
+    expect(m().plusAvant).toHaveLength(19)
+    const lu = JSON.parse(localStorage.getItem('tchoutchou-v1')!)
+    lu.state.plusAvant = ['abîmé', { inventaire: { rampe: 4 } }, null]
+    localStorage.setItem('tchoutchou-v1', JSON.stringify(lu))
+    await useMagasin.persist.rehydrate()
+    expect(m().plusAvant.map((c) => c.inventaire)).toEqual([{ rampe: 4 }])
   })
 
   it('« ajouter » ne dépasse pas la borne en additionnant', () => {
@@ -431,6 +463,9 @@ describe('reprendre une copie des données', () => {
     dejaVus: ['abc'],
     recentes: ['rond'],
     defisReussis: ['virages'],
+    ecartes: [rond],
+    montesRetires: ['GGGGGGGG'],
+    neufs: true,
     essais: [{ elements: [G], nom: '', defi: 'virages' }],
     graine: 7,
   })
@@ -447,7 +482,7 @@ describe('reprendre une copie des données', () => {
     expect(m().brouillon).toBeNull()
     expect([m().ouvert, m().montage, m().atelier, m().avant, m().pieceAvant, m().brouillonAvant]).toEqual([null, null, false, null, null, null])
     // Les étoiles des défis sont celles de la copie ; les essais en cours étaient ceux d'avant.
-    expect([m().defisReussis, m().essais, m().horsDefi]).toEqual([[], [], null])
+    expect([m().defisReussis, m().essais, m().horsDefi, m().ecartes, m().montesRetires, m().neufs]).toEqual([[], [], null, [], [], false])
     expect(garde().inventaire).toEqual({ 'courbe-grande': 8 })
   })
   it('s’annule en rendant tout : le montage en cours, l’annulation de la caisse, la pièce effacée, les idées déjà vues', () => {

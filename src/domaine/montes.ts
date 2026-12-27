@@ -88,12 +88,11 @@ export function parForme(favoris: Favori[]): Map<string, Favori> {
 
 /**
  * La forme de chaque circuit monté, du premier monté au dernier : « D'autres idées »
- * les écarte tant qu'il reste autre chose à montrer. Lu dans les circuits gardés,
- * il n'y a pas de seconde liste à tenir.
+ * les écarte tant qu'il reste autre chose à montrer. `retires` : les formes montées qu'on ne garde plus.
  */
-export function formesMontees(favoris: Favori[]): string[] {
+export function formesMontees(favoris: Favori[], retires: string[] = []): string[] {
   const montes = favoris.filter((f) => f.monte).sort((a, b) => (a.monte?.dernier ?? 0) - (b.monte?.dernier ?? 0))
-  return [...new Set(montes.map((f) => signature(f.circuit)))]
+  return [...new Set([...retires, ...montes.map((f) => signature(f.circuit))])]
 }
 
 /**
@@ -101,8 +100,8 @@ export function formesMontees(favoris: Favori[]): string[] {
  * L'ordre compte : quand tout a été vu, le solveur fait revenir d'abord le début de la liste. Les circuits
  * montés la ferment, ce sont eux qui attendent le plus longtemps, même montrés il y a très longtemps.
  */
-export function aEcarter(dejaVus: string[], favoris: Favori[]): string[] {
-  return [...dejaVus, ...formesMontees(favoris)]
+export function aEcarter(dejaVus: string[], favoris: Favori[], retires: string[] = []): string[] {
+  return [...dejaVus, ...formesMontees(favoris, retires)]
 }
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
@@ -139,10 +138,16 @@ export function compteur(favoris: Favori[]): string {
   return `${faits} ${faits > 1 ? 'circuits montés' : 'circuit monté'} sur ${total}`
 }
 
-/** Deux piles : ce qui reste à monter, puis ce qui l'a été, du plus récent au plus ancien. */
-export function ranger(favoris: Favori[]): { aMonter: Favori[]; montes: Favori[] } {
+/** Refait au moins une fois : c'est un préféré. */
+const PREFERE = 2
+
+/** Trois piles : les préférés, le plus refait en tête ; ce qui reste à monter ; ce qui l'a été une fois, du plus récent au plus ancien. */
+export function ranger(favoris: Favori[]): { preferes: Favori[]; aMonter: Favori[]; montes: Favori[] } {
+  const fois = (f: Favori) => f.monte?.fois ?? 0
+  const recent = (a: Favori, b: Favori) => (b.monte?.dernier ?? 0) - (a.monte?.dernier ?? 0)
   return {
+    preferes: favoris.filter((f) => fois(f) >= PREFERE).sort((a, b) => fois(b) - fois(a) || recent(a, b)),
     aMonter: favoris.filter((f) => !f.monte),
-    montes: favoris.filter((f) => f.monte).sort((a, b) => (b.monte?.dernier ?? 0) - (a.monte?.dernier ?? 0)),
+    montes: favoris.filter((f) => f.monte && fois(f) < PREFERE).sort(recent),
   }
 }

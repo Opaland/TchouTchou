@@ -193,10 +193,13 @@ describe('mes circuits, montés ou non', () => {
     expect(compteur([favoris[0]!, favoris[2]!])).toBe('Les 2 circuits sont montés')
     expect(compteur([favoris[0]!])).toBe('Ton circuit est monté')
   })
-  it('range à monter d’abord, puis les montés du plus récent au plus ancien', () => {
-    const r = ranger(favoris)
+  it('range les préférés, puis à monter, puis les montés une fois ; chaque circuit dans une seule pile', () => {
+    const refait = (id: string, fois: number, dernier: number): Favori => ({ circuit: { ...cercle, id }, ajoute: 5, monte: m(fois, dernier) })
+    const r = ranger([...favoris, refait('e', 5, 50), refait('f', 1, 400), refait('g', 2, 350)])
+    // Le plus refait d'abord ; à égalité, le plus récent.
+    expect(r.preferes.map((f) => f.circuit.id)).toEqual(['e', 'g', 'c'])
     expect(r.aMonter.map((f) => f.circuit.id)).toEqual(['b', 'd'])
-    expect(r.montes.map((f) => f.circuit.id)).toEqual(['c', 'a'])
+    expect(r.montes.map((f) => f.circuit.id)).toEqual(['f', 'a'])
   })
 })
 

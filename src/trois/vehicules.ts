@@ -42,8 +42,13 @@ export function genreDessine(v: Vehicule): string {
 /** Le rayon sur lequel la scène règle la rotation de toutes les roues, petites ou grandes. */
 const RAYON_ROUE = 7
 
+/** Les matières qui ne sont qu'une teinte : elles se réunissent. Vitres et phares, qui s'allument, restent à part. */
+const PEINTE = 'peinte'
+
 function matiere(couleur: string, rugosite = 0.55): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({ color: couleur, roughness: rugosite })
+  const m = new THREE.MeshStandardMaterial({ color: couleur, roughness: rugosite })
+  m.name = PEINTE
+  return m
 }
 
 function boite(l: number, h: number, p: number, mat: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
@@ -256,8 +261,12 @@ function creerRoues(essieux: [z: number, rayon?: number][], couleurPneu = '#2230
 
 function assembler(caisse: THREE.Group, roues: THREE.Object3D[], empattement: number, lumieres: THREE.MeshStandardMaterial[], cheminee?: THREE.Vector3): Vehicule {
   const groupe = new THREE.Group()
-  // Une caisse, c'est des dizaines de morceaux : on n'en garde qu'un objet par matière.
-  const corps = fusionner(caisse)
+  // Une caisse, c'est une quinzaine de boîtes de quatre ou cinq teintes : on n'en garde qu'un objet peint, plus vitres et phares.
+  const peintes = new Set<THREE.Material>()
+  caisse.traverse((o) => {
+    if (o instanceof THREE.Mesh && (o.material as THREE.Material).name === PEINTE) peintes.add(o.material as THREE.Material)
+  })
+  const corps = fusionner(caisse, { peintes, commune: new THREE.MeshStandardMaterial({ roughness: 0.45, vertexColors: true }) })
   groupe.add(corps, ...roues)
   return { groupe, caisse: corps, roues, empattement, lumieres, cheminee }
 }

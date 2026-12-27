@@ -346,10 +346,10 @@ test.describe('le train en relief', () => {
       await page.getByRole('button', { name: vue }).click()
       await expect(page.locator('canvas')).toHaveAttribute('data-vue', vue === 'En relief' ? 'ensemble' : 'locomotive')
       await expect.poll(async () => (await sonde(page)).dessin.appels, { timeout: 15_000 }).toBeGreaterThan(0)
-      // Mesuré le 26/12 en relief : 116 objets et 28 716 triangles par image, ombres comprises ; 110 et 30 000 sont la limite du train de trois véhicules.
+      // Mesuré le 27/12 en relief, caisses et voie fondues : 87 objets et 24 536 triangles par image, ombres comprises, 91 avec les clochettes.
       const { dessin, vehicules } = await sonde(page)
       expect(vehicules).toHaveLength(7)
-      expect(dessin.appels, `${vue} : objets dessinés par image`).toBeLessThanOrEqual(130)
+      expect(dessin.appels, `${vue} : objets dessinés par image`).toBeLessThanOrEqual(100)
       expect(dessin.triangles, `${vue} : triangles par image`).toBeLessThanOrEqual(32_000)
     }
   })

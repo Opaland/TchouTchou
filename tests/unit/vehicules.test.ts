@@ -57,8 +57,11 @@ describe('les véhicules des huit trains', () => {
     /** La première chose touchée en partant de `depuis` dans le sens `vers`. */
     const touche = (depuis: THREE.Vector3, vers: THREE.Vector3) => {
       const [t] = new THREE.Raycaster(depuis, vers).intersectObject(tete!.caisse, true)
-      const mat = (t!.object as THREE.Mesh).material as THREE.MeshStandardMaterial
-      return { x: t!.point.x, couleur: `#${mat.color.getHexString()}` }
+      const objet = t!.object as THREE.Mesh
+      const mat = objet.material as THREE.MeshStandardMaterial
+      // Les peintures sont fondues en un seul objet : la teinte est alors celle des sommets de la face touchée.
+      const teinte = mat.vertexColors ? new THREE.Color().fromBufferAttribute(objet.geometry.getAttribute('color'), t!.face!.a) : mat.color
+      return { x: t!.point.x, couleur: `#${teinte.getHexString()}` }
     }
     const flanc = (y: number, z: number) => touche(new THREE.Vector3(100, y, z), new THREE.Vector3(-1, 0, 0))
     // Sur le flanc droit : violet en bas, blanc au-dessus, sans marche ni plaque rapportée.

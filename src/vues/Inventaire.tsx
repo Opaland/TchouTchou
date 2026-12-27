@@ -17,7 +17,7 @@ function pluriel(n: number, mot: string): string {
 }
 
 export function Inventaire() {
-  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, annuler } = useMagasin()
+  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, plusAvant, annuler } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const index = useMemo(() => indexer(pieces), [pieces])
   const rails = totalVoie(inventaire, index)
@@ -28,7 +28,11 @@ export function Inventaire() {
   const parPhoto = comptage.ouvert
   const { verse, accuserVersement, versee, lacherVerse } = comptage
   /** Annuler ce changement, c'est annuler le versement du comptage : il sera rendu à relire. */
-  const rendable = versee !== null && memeCaisse(avant, versee.avant)
+  const versementRetenu = versee !== null && memeCaisse(plusAvant[0]?.inventaire ?? avant, versee.avant)
+  const rendable = versementRetenu && plusAvant.length === 0
+  /** La caisse rendue par la dernière annulation : tant qu'elle n'a pas changé, le bandeau garde sa place sous le doigt. */
+  const [rendue, setRendue] = useState<typeof inventaire | null>(null)
+  const toutAnnule = !avant && rendue === inventaire
   const [oubli, setOubli] = useState(false)
   const demande = useRef<HTMLDivElement>(null)
   const boutonOubli = useRef<HTMLButtonElement>(null)
@@ -36,8 +40,8 @@ export function Inventaire() {
 
   // La caisse a changé autrement depuis le versement : il ne s'annule plus, le comptage versé n'a plus à être gardé.
   useEffect(() => {
-    if (versee && !rendable) lacherVerse()
-  }, [versee, rendable, lacherVerse])
+    if (versee && !versementRetenu) lacherVerse()
+  }, [versee, versementRetenu, lacherVerse])
 
   // La question s'ouvre sous les yeux ; refermée par « Non », elle rend le focus au bouton qui l'a ouverte.
   useEffect(() => {
@@ -75,18 +79,21 @@ export function Inventaire() {
             : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}${vehicules > 0 ? `, et ${pluriel(vehicules, 'véhicule')}` : ''}.`)}
       </p>
 
-      {avant && (
+      {(avant || toutAnnule) && (
         <p className="avis annulation" role="status" tabIndex={-1} ref={bandeau}>
-          {typo(`La caisse vient de changer : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.`)}
+          {typo(`${toutAnnule ? 'La caisse est comme avant' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.`)}
           <button
             type="button"
             className="bouton"
+            aria-disabled={toutAnnule || undefined}
             onClick={() => {
+              if (toutAnnule) return
               annuler()
+              if (plusAvant.length === 0) setRendue(useMagasin.getState().inventaire)
               if (rendable) comptage.rendre()
             }}
           >
-            Annuler ce changement
+            {toutAnnule ? 'C’est annulé' : `Annuler ce changement${plusAvant.length > 0 ? ` (${plusAvant.length + 1})` : ''}`}
           </button>
         </p>
       )}
