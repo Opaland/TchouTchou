@@ -79,7 +79,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }:
   const demandes = demande['tunnel'] ?? 0
   const abris = tunnelsPoses(p.circuit, cat, { ...inventaire, tunnel: demandes }, demandes)
   return (
-    <li className={vedette ? 'idee vedette' : 'idee'} data-signature={p.circuit.id} data-famille={p.famille}>
+    <li className={vedette ? 'idee vedette' : 'idee'} data-carte={p.circuit.id} data-signature={p.circuit.id} data-famille={p.famille}>
       {vedette ? (
         <PlanAnime circuit={p.circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${p.etiquette}`} vignette tunnel={abris}>
           {(plan, bouton) => (
