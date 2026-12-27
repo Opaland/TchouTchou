@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo, type ReactNode } from 'react'
 import { avancerPartiel, emprise, ORIGINE, tracer, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
 import { ouPoserLesTunnels } from '../domaine/decor'
 import type { Habit } from '../domaine/pieces'
@@ -6,6 +6,7 @@ import { NIVEAUX, niveaux } from '../domaine/relief'
 import { ENCRE, HABITS } from './couleurs'
 import { brancheAiguillage } from './formes'
 import { Tunnel } from './Tunnel'
+import { useTrainPlan } from './TrainPlan'
 import { typo } from './typo'
 
 interface Props {
@@ -26,6 +27,8 @@ interface Props {
    * pièce ne remplisse pas tout l'écran, et entoure l'endroit `ici` où ça se chevauche.
    */
   atelier?: { ici?: { x: number; y: number } }
+  /** Un petit train fait le tour du circuit ; `roule` faux, il attend sur la voie. */
+  train?: { roule: boolean }
   /** Les tunnels à montrer, chacun sur sa droite : `true` pour un seul, ou leur nombre. */
   tunnel?: boolean | number
 }
@@ -140,7 +143,25 @@ function ligne(depart: Pose, e: Element, cat: Catalogue, de: number, a: number, 
 }
 
 /** Plan vu de dessus : rails colorés par hauteur, ombre portée sous les ponts. */
-export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel }: Props) {
+export function Plan2D(props: Props) {
+  // Le train a son propre rythme d'images : il vit dans un composant à part, pour que les rails ne soient pas redessinés avec lui.
+  return props.train ? <PlanAvecTrain {...props} train={props.train} /> : <Dessin {...props} />
+}
+
+function PlanAvecTrain(props: Props & { train: { roule: boolean } }) {
+  const largeur = largeurDessinee(props.circuit, props.cat, props.largeur, props.vignette)
+  const couches = useTrainPlan(props.circuit, props.cat, largeur, props.train.roule)
+  return <Dessin {...props} couches={couches} />
+}
+
+/** Sur une vignette, la voie ne descend jamais sous un centième du dessin. */
+function largeurDessinee(circuit: Circuit, cat: Catalogue, largeurVoie: number, vignette?: boolean): number {
+  if (!vignette) return largeurVoie
+  const e = emprise(circuit, cat, largeurVoie)
+  return Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70)
+}
+
+function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, couches }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
   const dessin = useMemo(() => {
     const { poses } = tracer(circuit, cat)
     const niv = niveaux(circuit, cat)
@@ -160,6 +181,8 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
   const k = vignette ? Math.max(1, largeur / largeurVoie, Math.max(e.largeur, e.profondeur) / PART_HABIT) : 1
   const rayonBranche = cat.get('courbe-grande')?.rayon ?? 182
   const marge = abris.length > 0 || pieces.some(({ el }) => cat.get(el.piece)?.habit) ? Math.max(84, 30 + 36 * k) : 36
+  // Le train au sol se glisse après la dernière pièce posée au sol : les rampes et les ponts passent par-dessus lui.
+  const dernierAuSol = pieces.reduce((dernier, p, i) => (p.ordre === 0 ? i : dernier), -1)
   const courante = etape !== undefined ? circuit.elements[etape] : undefined
   const depart = etape !== undefined ? poses[etape] : undefined
   const milieu = courante && depart ? avancerPartiel(depart, courante, cat, 0.5) : undefined
@@ -192,7 +215,8 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
         const milieu = type?.habit ? avancerPartiel(depart, el, cat, 0.5) : null
         const repere = milieu ? `translate(${milieu.x.toFixed(1)} ${(-milieu.y).toFixed(1)}) rotate(${(-milieu.cap).toFixed(1)})` : undefined
         return (
-          <g key={i} fill="none" opacity={aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
+          <Fragment key={i}>
+          <g fill="none" opacity={aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
             {rang === etape && <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 22} strokeLinecap="round" />}
             {absentes?.includes(rang) && (
               <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 26} strokeDasharray="18 14" data-etat="absente" />
@@ -233,8 +257,11 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
               </g>
             )}
           </g>
+          {i === dernierAuSol && couches?.bas}
+          </Fragment>
         )
       })}
+      {dernierAuSol < 0 && couches?.bas}
       {abris.map((abri, i) => (
         // Les tunnels de la caisse, posés par-dessus une droite : le même dessin que dans la liste des pièces.
         <g key={`t${i}`} data-habit="tunnel" transform={`translate(${abri.x.toFixed(1)} ${(-abri.y).toFixed(1)}) rotate(${(-abri.cap).toFixed(1)})`}>
@@ -269,6 +296,7 @@ export function Plan2D({ circuit, cat, largeur: largeurVoie, titre, etape, dePre
       {piliers.map((p, i) => (
         <circle key={`p${i}`} cx={p.x} cy={-p.y} r={largeur * 0.22} fill="#2a5fb0" stroke="#fff" strokeWidth={3} />
       ))}
+      {couches?.haut}
     </svg>
   )
 }

@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
+import { arriver } from './entree'
 
 /** Une caisse, un lot d'idées à l'écran. */
 async function idees(page: Page) {
-  await page.goto('/')
+  await arriver(page)
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await expect(page.locator('.idee').first()).toBeVisible()
@@ -116,11 +117,11 @@ test('un circuit reçu par lien : retour referme la fiche, l’adresse est netto
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await expect(page.getByRole('heading', { name: 'Rond' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Mes rails' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Idées de circuits' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Rond' })).toHaveCount(0)
   expect(new URL(page.url()).hash).toBe('')
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Mes rails' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Idées de circuits' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Rond' })).toHaveCount(0)
 })
 
@@ -131,7 +132,7 @@ test('un circuit reçu par lien : « Retour aux circuits » le referme pour de b
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Rond' })).toBeVisible()
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
-  await expect(page.getByRole('heading', { name: 'Mes rails' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Idées de circuits' })).toBeVisible()
   await expect.poll(() => hauteur(page)).toBe(0)
   await expect(page.getByRole('heading', { name: 'Rond' })).toHaveCount(0)
   expect(new URL(page.url()).hash).toBe('')
@@ -147,7 +148,7 @@ test('retour en plein écran : on quitte le plein écran, pas la fiche', async (
   await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')
   await expect(page.getByRole('heading', { name: 'Rond' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Mes rails' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Idées de circuits' })).toBeVisible()
 })
 
 test('un second lien ouvert pendant le guide de montage montre son circuit', async ({ page }) => {
@@ -156,7 +157,7 @@ test('un second lien ouvert pendant le guide de montage montre son circuit', asy
   await page.evaluate(() => { window.location.hash = '#circuit=LGGGGLGGGG&nom=Ovale' })
   await expect(page.getByRole('heading', { name: 'Ovale' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Mes rails' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Idées de circuits' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Ovale' })).toHaveCount(0)
 })
 

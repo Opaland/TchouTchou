@@ -1,3 +1,4 @@
+import { arriver, recharger } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const LEGENDE = { sol: '#e6c88f', pente: '#f39a2b', haut: '#e2483d', pilier: '#2a5fb0' } as const
@@ -14,7 +15,7 @@ async function attendreLaScene(page: Page) {
 
 /** Remplit la caisse, puis ouvre un circuit des idées dans une vue 3D. */
 async function ouvrir(page: Page, circuit = 'Le huit', vue = 'En relief') {
-  await page.goto('/')
+  await arriver(page)
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await page.getByRole('button', { name: `Ouvrir le circuit ${circuit}` }).click()
@@ -534,7 +535,7 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     await nuit.click()
     await expect(nuit).toHaveAttribute('aria-pressed', 'true')
 
-    await page.reload()
+    await recharger(page)
     await ouvrirLeHuitParSonLien(page, 'Dans la locomotive')
     await expect(nuit).toHaveAttribute('aria-pressed', 'true')
     await expect.poll(ciel, { timeout: 20_000 }).toBeLessThan(70)
@@ -686,7 +687,7 @@ test('le son : le train s’entend dès qu’on le regarde, le réglage est gard
   await son.click()
   await expect(son).toHaveAttribute('aria-pressed', 'false')
   await expect.poll(() => etatsAudio(page)).toEqual(['closed'])
-  await page.reload()
+  await recharger(page)
   await rouvrir(page)
   await expect(son).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('button', { name: 'Klaxon du train' }).click()
@@ -819,7 +820,7 @@ test('on choisit sa locomotive par un dessin, et elle est gardée', async ({ pag
   await choix.getByRole('button', { name: 'Locomotive vapeur' }).click()
   await expect(page.getByRole('button', { name: 'Sifflet du train' })).toBeVisible()
   await page.getByRole('button', { name: 'Sifflet du train' }).click()
-  await page.reload()
+  await recharger(page)
   await rouvrir(page)
   await expect(page.getByRole('button', { name: 'Sifflet du train' })).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1')!).modele)).toBe('vapeur')
@@ -908,7 +909,7 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
     await expect.poll(() => notesJouees(page, avant.length), { timeout: 15_000 }).toEqual(t.notes)
   }
   // Le dernier choisi est gardé, et le bouton rond porte son dessin.
-  await page.reload()
+  await recharger(page)
   await rouvrir(page)
   await expect(page.getByRole('button', { name: 'Tut-tut du train' })).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1')!).modele)).toBe('autorail')

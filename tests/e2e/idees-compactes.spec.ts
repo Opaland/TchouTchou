@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { arriver } from './entree'
 
 async function idees(page: Page) {
-  await page.goto('/')
+  await arriver(page)
   await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
@@ -13,12 +14,13 @@ const deborde = (page: Page) => page.evaluate(() => document.documentElement.scr
 test.describe('téléphone (390 × 844)', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('les idées vont par deux : six circuits en moins de deux écrans et demi', async ({ page }) => {
+  test('après le premier circuit, en grand, les idées vont par deux : six circuits en moins de trois écrans', async ({ page }) => {
     await idees(page)
     const cadres = await page.locator('.idee').evaluateAll((cs) => cs.map((c) => c.getBoundingClientRect()).map((r) => ({ x: Math.round(r.left), y: Math.round(r.top) })))
-    expect(cadres[0]!.y).toBe(cadres[1]!.y)
-    expect(cadres[1]!.x).toBeGreaterThan(cadres[0]!.x)
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(844 * 2.5)
+    expect(cadres[1]!.y).toBeGreaterThan(cadres[0]!.y)
+    expect(cadres[1]!.y).toBe(cadres[2]!.y)
+    expect(cadres[2]!.x).toBeGreaterThan(cadres[1]!.x)
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(844 * 3)
     expect(await deborde(page)).toBeLessThanOrEqual(0)
     // Serrées, les cartes gardent des cibles de doigt et des noms entiers.
     for (const b of await page.locator('.idee .coeur').all()) {
@@ -28,9 +30,9 @@ test.describe('téléphone (390 × 844)', () => {
     }
     for (const t of await page.locator('.idee h2').all()) expect(await t.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true)
     // Gardé, le bouton (plus long) tient toujours dans sa carte.
-    await page.locator('.idee .coeur').first().click()
-    const carte = (await page.locator('.idee').first().boundingBox())!
-    const bouton = (await page.locator('.idee .coeur').first().boundingBox())!
+    await page.locator('.idee .coeur').nth(1).click()
+    const carte = (await page.locator('.idee').nth(1).boundingBox())!
+    const bouton = (await page.locator('.idee .coeur').nth(1).boundingBox())!
     expect(bouton.x + bouton.width).toBeLessThanOrEqual(carte.x + carte.width)
     expect(await deborde(page)).toBeLessThanOrEqual(0)
   })

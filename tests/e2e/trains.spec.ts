@@ -1,3 +1,4 @@
+import { arriver, recharger } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 const GENRES = ['Locomotive', 'Wagon de marchandises', 'Voiture de voyageurs'] as const
@@ -25,7 +26,7 @@ async function enRelief(page: Page, circuit: string) {
 }
 
 test('« Mes trains » : on compte ses locomotives, wagons et voitures, et c’est gardé', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await expect(page.getByRole('heading', { name: 'Mes trains' })).toBeVisible()
   for (const nom of GENRES) {
     await expect(nombre(page, nom)).toHaveValue('0')
@@ -44,14 +45,14 @@ test('« Mes trains » : on compte ses locomotives, wagons et voitures, et c’e
   await expect(page.getByRole('button', { name: 'Chercher des circuits' })).toBeDisabled()
   await expect(page.getByText('7 véhicules dans la caisse')).toBeVisible()
 
-  await page.reload()
+  await recharger(page)
   await expect(nombre(page, 'Locomotive')).toHaveValue('1')
   await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('2')
   await expect(nombre(page, 'Voiture de voyageurs')).toHaveValue('4')
 })
 
 test('un nombre démesuré est ramené à 99, et le champ le montre en le quittant', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await nombre(page, 'Locomotive').fill('5000')
   await nombre(page, 'Locomotive').blur()
   await expect(nombre(page, 'Locomotive')).toHaveValue('99')
@@ -59,7 +60,7 @@ test('un nombre démesuré est ramené à 99, et le champ le montre en le quitta
 })
 
 test('les coffrets avec un train ajoutent leurs véhicules, à vérifier sur la boîte ; l’annulation les retire', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await expect(page.getByText(/trois véhicules.*à vérifier sur votre boîte/)).toBeVisible()
   await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
   await expect(nombre(page, 'Locomotive')).toHaveValue('1')
@@ -82,7 +83,7 @@ test('les coffrets avec un train ajoutent leurs véhicules, à vérifier sur la 
 })
 
 test('vider la caisse range aussi les trains, et se rattrape', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await plus(page, 'Locomotive').click()
   // Des trains sans un seul rail : la caisse n'est pas vide, elle se vide.
   await page.getByRole('button', { name: 'Vider la caisse' }).click()
@@ -98,7 +99,7 @@ test('une sauvegarde d’avant « Mes trains » s’ouvre avec ses rails, et auc
       localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 8, 'droite-longue': 2 }, favoris: [] }, version: 0 }))
     }
   })
-  await page.goto('/')
+  await arriver(page)
   await expect(page.getByLabel('Nombre de pièces : Grande courbe')).toHaveValue('8')
   for (const nom of GENRES) await expect(nombre(page, nom)).toHaveValue('0')
   await expect(page.getByText('10 pièces dans la caisse, dont 10 rails.')).toBeVisible()
@@ -110,14 +111,14 @@ test('des trains abîmés dans la sauvegarde ne bloquent rien', async ({ page })
   await page.addInitScript(() => {
     localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 8 }, materiel: { locomotive: 'beaucoup', wagon: -3, voiture: 2.7 } }, version: 0 }))
   })
-  await page.goto('/')
+  await arriver(page)
   await expect(nombre(page, 'Locomotive')).toHaveValue('0')
   await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('0')
   await expect(nombre(page, 'Voiture de voyageurs')).toHaveValue('2')
 })
 
 test('au clavier : chaque compteur se règle sans souris, et dit son nom', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await plus(page, 'Locomotive').focus()
   await page.keyboard.press('Enter')
   await expect(nombre(page, 'Locomotive')).toHaveValue('1')
@@ -146,7 +147,7 @@ for (const fenetre of [
 ]) {
   test(`${fenetre.nom} : les compteurs de trains tiennent dans la page, assez gros pour un doigt, jamais sous le menu`, async ({ page }) => {
     await page.setViewportSize({ width: fenetre.width, height: fenetre.height })
-    await page.goto('/')
+    await arriver(page)
     await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
     const menu = page.getByRole('navigation', { name: 'Menu principal' })
     for (const nom of GENRES) {
@@ -208,7 +209,7 @@ for (const fenetre of [
 for (const largeur of [320, 390, 412]) {
   test(`${largeur} px : les boutons plus et moins des rails font 48 px au moins, sans couper un nom de rail`, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: 844 })
-    await page.goto('/')
+    await arriver(page)
     await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
     const boutons = await page.locator('.piece .compteur button').evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect()).map((r) => Math.min(r.width, r.height)))
     expect(boutons.length).toBeGreaterThan(10)
@@ -235,7 +236,7 @@ for (const largeur of [320, 390, 412]) {
 
 test('un nombre n’est jamais séparé de son mot, ni un deux-points rejeté en début de ligne', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
+  await arriver(page)
   await nombre(page, 'Voiture de voyageurs').fill('2')
   await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
   const brut = (selecteur: string) => page.locator(selecteur).evaluate((el) => el.textContent ?? '')
@@ -255,7 +256,7 @@ test.describe('le train en relief', () => {
   test.describe.configure({ timeout: 120_000 })
 
   test('sans rien compter, le train reste celui d’avant : la locomotive et deux voitures', async ({ page }) => {
-    await page.goto('/')
+    await arriver(page)
     await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
     await enRelief(page, 'Le huit')
     expect(await genres(page)).toEqual(['locomotive', 'voiture', 'voiture'])
@@ -264,7 +265,7 @@ test.describe('le train en relief', () => {
   test('le train a les véhicules comptés : la locomotive devant, puis les wagons, puis les voitures', async ({ page }) => {
     const erreurs: string[] = []
     page.on('pageerror', (e) => erreurs.push(String(e)))
-    await page.goto('/')
+    await arriver(page)
     await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
     await plus(page, 'Locomotive').click()
     await nombre(page, 'Wagon de marchandises').fill('3')
@@ -285,7 +286,7 @@ test.describe('le train en relief', () => {
   test('le compte dit combien de véhicules suivent, le train choisi à quoi ils ressemblent ; une rame qui ne se défait pas garde les siens', async ({ page }) => {
     const erreurs: string[] = []
     page.on('pageerror', (e) => erreurs.push(String(e)))
-    await page.goto('/')
+    await arriver(page)
     await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
     await plus(page, 'Locomotive').click()
     await nombre(page, 'Wagon de marchandises').fill('3')
@@ -316,7 +317,7 @@ test.describe('le train en relief', () => {
   })
 
   test('une seule locomotive compte : le train n’a qu’elle', async ({ page }) => {
-    await page.goto('/')
+    await arriver(page)
     await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
     await plus(page, 'Locomotive').click()
     await enRelief(page, 'Le huit')
@@ -324,7 +325,7 @@ test.describe('le train en relief', () => {
   })
 
   test('cinquante wagons comptés : le train s’arrête à sept véhicules et ne se mord pas la queue, même sur le plus petit circuit', async ({ page }) => {
-    await page.goto('/')
+    await arriver(page)
     await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
     await nombre(page, 'Wagon de marchandises').fill('50')
     await nombre(page, 'Voiture de voyageurs').fill('2')
@@ -336,7 +337,7 @@ test.describe('le train en relief', () => {
   })
 
   test('avec le train le plus long, sept véhicules, la vue reste légère', async ({ page }) => {
-    await page.goto('/')
+    await arriver(page)
     await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
     await nombre(page, 'Wagon de marchandises').fill('3')
     await nombre(page, 'Voiture de voyageurs').fill('3')

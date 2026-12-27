@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { arriver } from './entree'
 
 test('les coffrets passent avant le comptage par photo, qui se dit payant', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   const coffret = (await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).boundingBox())!
   const photo = page.getByRole('button', { name: 'Compter avec des photos' })
   await photo.scrollIntoViewIfNeeded()
@@ -13,7 +14,7 @@ test('les coffrets passent avant le comptage par photo, qui se dit payant', asyn
 })
 
 test('dès qu’il y a des rails, « Chercher des circuits » reste sous le pouce, loin de « Vider la caisse »', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
   const chercher = page.getByRole('button', { name: 'Chercher des circuits' })
