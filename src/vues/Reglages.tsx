@@ -6,6 +6,7 @@ import { cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
+import { CopieDonnees } from './CopieDonnees'
 import { typo } from './typo'
 
 const CHAMPS: Array<{ cle: keyof Mesures; nom: string; aide: string }> = [
@@ -182,6 +183,13 @@ function CleAnthropic() {
 export function Reglages() {
   const { cotes, definirCotes } = useMagasin()
   const [saisie, setSaisie] = useState(() => texteDepuisCotes(cotes))
+  // Les mesures ont changé sans passer par ce formulaire (une copie reprise, ou son annulation) : les champs
+  // les montrent, sinon « Enregistrer mes mesures » remettrait les anciennes par-dessus.
+  const [vues, setVues] = useState(cotes)
+  if (vues !== cotes) {
+    setVues(cotes)
+    setSaisie(texteDepuisCotes(cotes))
+  }
   const [fautif, setFautif] = useState<keyof Mesures | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
 
@@ -253,6 +261,9 @@ export function Reglages() {
           </p>
         )}
       </form>
+
+      <h2>Une copie de secours</h2>
+      <CopieDonnees />
 
       <h2>Compter avec des photos</h2>
       <CleAnthropic />

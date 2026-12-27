@@ -51,6 +51,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   donné et que des circuits déjà vus reviennent, l'écran dit quelles pièces,
   deux au plus, ouvriraient le plus de circuits nouveaux, et en montre un.
   « Je les ai » les met dans la caisse et cherche aussitôt ; cela s'annule.
+- **Une copie de secours.** Dans Réglages, « Enregistrer une copie » met la
+  caisse, les trains, les mesures, les circuits gardés, les défis réussis et la
+  pièce dans un fichier, à garder ou à passer sur un autre appareil. « Reprendre une copie » le relit :
+  l'application dit ce qu'il contient et de quand il date, puis demande avant
+  de remplacer quoi que ce soit. Tant que rien n'a changé depuis, « Annuler ce
+  remplacement » rend tout comme avant. Le fichier ne part nulle part : il
+  reste sur l'appareil, là où on l'enregistre.
 - Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
   coup d'œil, au lieu d'un par écran.
 - Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,
@@ -835,6 +842,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   droites, deux courbes, deux rampes, un tunnel ou des piliers, et retient ce qui
   donne le plus de formes différentes. Des rampes qui dorment faute d'appui
   passent d'abord : il propose alors de quoi tenir le pont.
+- **Une copie de secours se lit avec prudence.** Le fichier de copie porte la
+  caisse, les véhicules, les mesures, les circuits gardés, la pièce et le
+  circuit de l'atelier. Un fichier vide, trop gros, abîmé, venu d'ailleurs ou d'une
+  version plus récente est refusé avec sa raison ; ce qu'il contient d'inconnu
+  est écarté, et il ne peut ni rouvrir l'atelier ni relancer un montage.
 - L'avancement du guide de montage (le circuit, la pièce où l'on en est, les
   pièces introuvables) est gardé sur l'appareil et relu avec prudence : un
   avancement abîmé ou d'un autre circuit est ignoré.
