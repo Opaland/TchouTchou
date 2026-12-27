@@ -62,7 +62,7 @@ export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inven
     <p className="cache" role="status">
       {typo(`Avec ${pieces} de plus : ${trouve.nouveaux > 1 ? `au moins ${trouve.nouveaux} circuits nouveaux` : 'un circuit nouveau'}.`)}
     </p>
-    <section className="renfort" aria-labelledby="titre-renfort">
+    <section className="renfort" data-carte={circuit.id} aria-labelledby="titre-renfort">
       {/* Le titre et les pièces d'abord : c'est une suggestion, pas une idée de plus. */}
       <div className="tete">
         <h2 id="titre-renfort">{typo(`Avec ${pieces} de plus`)}</h2>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMagasin, type Onglet } from './etat/magasin'
+import { rendrePlace, retenirPlace } from './etat/place'
 import { accorder } from './etat/retour'
 import { Atelier } from './vues/Atelier'
 import { Collection } from './vues/Collection'
@@ -18,18 +19,32 @@ const ONGLETS: Array<{ id: Onglet; nom: string; couleur: string; icone: NomIcone
   { id: 'reglages', nom: 'Réglages', couleur: '#1f5f4a', icone: 'reglages' },
 ]
 
+/** La liste d'où l'on ouvre une fiche : l'onglet, les défis ou la collection. */
+const laListe = (s: { onglet: Onglet; defis: boolean; collection: boolean }) => (s.defis ? 'defis' : s.collection ? 'collection' : s.onglet)
+
 export function App() {
   const { onglet, ouvert, atelier, defis, collection, aller } = useMagasin()
   // Atelier ou circuit ouvert : un écran de travail, où le menu se range.
   const range = atelier || defis || collection || ouvert !== null
   // Le bouton « retour » du téléphone : l'historique repart d'accord avec ce qui est ouvert.
   useEffect(accorder, [])
-  // Chaque écran s'ouvre par le haut, même si l'on vient du bas d'une liste.
+  // La place dans la liste se note au moment où l'on ouvre un circuit.
+  useEffect(
+    () =>
+      useMagasin.subscribe((s, avant) => {
+        if (s.ouvert && !avant.ouvert && !avant.atelier) retenirPlace(laListe(avant), s.ouvert.id)
+      }),
+    [],
+  )
+  // Chaque écran s'ouvre par le haut, même si l'on vient du bas d'une liste ; seul le retour d'une fiche rend sa place à la liste.
   useEffect(() => {
     // De retour sur la planche, elle se replace elle-même sur la vignette ouverte.
-    if (!(collection && !ouvert && !atelier && useMagasin.getState().vignette)) window.scrollTo(0, 0)
+    const planche = collection && !ouvert && !atelier && useMagasin.getState().vignette !== null
+    const veille = !ouvert && !atelier && !planche ? rendrePlace(laListe({ onglet, defis, collection })) : null
+    if (!veille && !planche) window.scrollTo(0, 0)
     const ecran = atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : ONGLETS.find((o) => o.id === onglet)?.nom
     document.title = ecran ? `${ecran} · TchouTchou` : 'TchouTchou'
+    return veille ?? undefined
   }, [onglet, ouvert, atelier, defis, collection])
   // La hauteur du menu, qui grandit avec la taille du texte : ce qui se colle au-dessus de lui la suit.
   const menu = useRef<HTMLElement>(null)

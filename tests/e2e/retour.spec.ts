@@ -204,3 +204,66 @@ test('un circuit reçu par lien se retrouve dans « Mes circuits » après « Re
   await page.goBack()
   await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toHaveAttribute('aria-pressed', 'false')
 })
+
+for (const facon of ['le bouton de la page', 'le retour du téléphone'] as const) {
+  test(`quitter une fiche par ${facon} ramène à la carte ouverte, pas en haut de la liste`, async ({ page }) => {
+    await idees(page)
+    const derniere = page.locator('.idee').last()
+    await derniere.scrollIntoViewIfNeeded()
+    const avant = (await derniere.boundingBox())!.y
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+    await derniere.locator('.apercu').click()
+    // La fiche, elle, s'ouvre par le haut.
+    await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+    if (facon === 'le bouton de la page') await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+    else await page.goBack()
+    await expect(derniere).toBeVisible()
+    await expect.poll(async () => Math.abs((await derniere.boundingBox())!.y - avant)).toBeLessThan(4)
+    // Un autre écran s'ouvre toujours par le haut.
+    await page.locator('nav.train button', { hasText: 'Mes rails' }).click()
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+    await page.locator('nav.train button', { hasText: 'Idées' }).click()
+    await expect(derniere).toBeAttached()
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  })
+}
+
+test('quitter la solution d’un défi ramène à ce défi, même si la liste se calcule à nouveau', async ({ page }) => {
+  await idees(page)
+  await page.getByRole('button', { name: 'Des défis' }).first().click()
+  const solution = page.getByRole('button', { name: /^La solution/ }).last()
+  await solution.scrollIntoViewIfNeeded()
+  const avant = (await solution.boundingBox())!.y
+  await solution.click()
+  await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toBeVisible()
+  await page.goBack()
+  await expect.poll(async () => Math.abs(((await solution.boundingBox())?.y ?? 9999) - avant)).toBeLessThan(4)
+})
+
+test('un bloc qui revient au-dessus de la carte ouverte ne la pousse pas hors de l’écran', async ({ page }) => {
+  await page.goto('/')
+  // Une petite caisse : deux tirages suffisent pour que tout soit « déjà vu », et la suggestion de pièces s'affiche.
+  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 8, 'droite-longue': 2, 'droite-courte': 2 }, graine: 1 }, version: 0 })))
+  await page.reload()
+  await page.getByRole('button', { name: /D.autres idées/ }).click()
+  await expect(page.locator('.renfort')).toBeVisible()
+  const carte = page.locator('.idee').nth(1)
+  await carte.scrollIntoViewIfNeeded()
+  const avant = (await carte.boundingBox())!.y
+  await carte.locator('.apercu').click()
+  await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('.renfort')).toBeVisible()
+  await expect.poll(async () => Math.abs((await carte.boundingBox())!.y - avant)).toBeLessThan(4)
+})
+
+test('au clavier, quitter une fiche rend le focus à la carte : Tab continue de là', async ({ page }) => {
+  await idees(page)
+  const apercu = page.locator('.idee').last().locator('.apercu')
+  await apercu.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toBeVisible()
+  await page.goBack()
+  await expect(apercu).toBeFocused()
+})
