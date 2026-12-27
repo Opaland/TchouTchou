@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { catalogue, COFFRETS, indexer, totalVoie } from '../domaine/pieces'
+import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
 import { ChampNombre } from './ChampNombre'
@@ -15,7 +15,8 @@ function pluriel(n: number, mot: string): string {
 export function Inventaire() {
   const { inventaire, cotes, regler, ajouter, viderInventaire, aller, avant, annuler } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
-  const rails = totalVoie(inventaire, indexer(pieces))
+  const index = useMemo(() => indexer(pieces), [pieces])
+  const rails = totalVoie(inventaire, index)
   const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
   const comptage = useComptage()
   const bandeau = useRef<HTMLParagraphElement>(null)
@@ -153,29 +154,45 @@ export function Inventaire() {
 
 
       <h2>Pièce par pièce</h2>
-      <ul className="pieces">
-        {pieces.map((p) => {
-          const q = inventaire[p.id] ?? 0
-          return (
-            <li key={p.id} className={q > 0 ? 'piece' : 'piece vide'}>
-              <Picto id={p.id} />
-              <span className="nom">
-                {p.nom}
-                {p.genre === 'droite' && <small>{typo(`${Math.round((p.longueur ?? 0) / 10)} cm`)}</small>}
-              </span>
-              <span className="compteur">
-                <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} disabled={q === 0} onClick={() => regler(p.id, q - 1)}>
-                  −
-                </button>
-                <ChampNombre valeur={q} nom={`Nombre de pièces : ${p.nom}`} regler={(n) => regler(p.id, n)} />
-                <button type="button" aria-label={`Ajouter une pièce : ${p.nom}`} onClick={() => regler(p.id, q + 1)}>
-                  +
-                </button>
-              </span>
-            </li>
-          )
-        })}
-      </ul>
+      {RANGEMENT.map((rayon, r) => (
+        <div key={rayon.nom} className="rayon">
+          <h3 id={`rayon-${r}`}>{rayon.nom}</h3>
+          <ul className="pieces" aria-labelledby={`rayon-${r}`}>
+            {rayon.pieces.map((id) => {
+              const p = index.get(id)
+              if (!p) return null
+              const q = inventaire[p.id] ?? 0
+              // Une seule règle pour toutes : au centimètre, et « environ » quand la mesure vient d'une photo.
+              const longueur = longueurAffichee(p)
+              return (
+                <li key={p.id} className={q > 0 ? 'piece' : 'piece vide'}>
+                  <Picto id={p.id} />
+                  <span className="nom">
+                    {p.nom}
+                    {longueur && <small>{typo(longueur)}</small>}
+                  </span>
+                  <span className="compteur">
+                    <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} disabled={q === 0} onClick={() => regler(p.id, q - 1)}>
+                      −
+                    </button>
+                    <ChampNombre valeur={q} nom={`Nombre de pièces : ${p.nom}`} regler={(n) => regler(p.id, n)} />
+                    <button type="button" aria-label={`Ajouter une pièce : ${p.nom}`} onClick={() => regler(p.id, q + 1)}>
+                      +
+                    </button>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+
+      <p className="note">
+        {typo('Les longueurs marquées « environ » ont été mesurées sur une photo, pas à la règle : elles peuvent être fausses d’un centimètre ou deux. Si un circuit ferme mal, mesurez la pièce à la règle : elle est peut-être un peu plus longue ou plus courte que prévu.')}
+      </p>
+      <p className="note">
+        {typo('Les aiguillages sont pris tout droit pour l’instant : leur branche ne sert pas encore. La plaque tournante et le grand pont se comptent, mais les circuits proposés ne s’en servent pas encore.')}
+      </p>
 
       <div className="actions">
         <button type="button" className="bouton principal" disabled={rails === 0} onClick={() => aller('idees')}>

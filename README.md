@@ -9,7 +9,12 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 
 ## Ce qui est fait
 
-- **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce.
+- **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce,
+  y compris les pièces d'autres jeux en bois : droites de 10,8, 7,2 et 5,4 cm,
+  aiguillages, passage à niveau, rail à clochette, ponts à arcs, plaque
+  tournante. Les idées de circuits emploient celles qui se traversent tout
+  droit (un passage à niveau à la place d'une droite courte, par exemple) et
+  le plan comme la vue en relief les dessinent.
 - **Compter avec des photos** : une à six photos des pièces étalées à plat,
   analysées par Claude avec la clé Anthropic du parent, après confirmation ;
   le résultat se relit et se corrige avant d'être ajouté à la caisse.
@@ -66,6 +71,13 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 
 Les compositions de coffrets et les dimensions de départ sont des estimations :
 Ikea ne les publie pas. On les corrige dans l'application.
+
+Les longueurs des pièces ajoutées avec le lot « Les pièces de la maison »
+(`MESURES_A_CONFIRMER` dans `src/domaine/pieces.ts`) viennent d'une photo, à
+± 10 % : aucune n'a été mesurée à la règle, et l'écran les dit « environ ».
+La plaque tournante et le grand pont se comptent sans entrer dans les idées ;
+la deuxième sortie des aiguillages n'est pas calculée ; tenons et trous ne
+sont pas modélisés (les deux mini-droites vont seulement par paire).
 
 Le comptage par photo n'a été essayé qu'avec une réponse simulée : aucun appel
 réel au service n'a encore été fait. Sa justesse sur de vraies photos de rails
@@ -125,11 +137,11 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (195 lots).
+`docs/LOTS.md` (196 lots).
 
 ## À venir
 
-- Dans l'atelier : aiguillages, placement des décors, retouche au milieu de
+- Dans l'atelier : aiguillages et autres pièces nouvelles, placement des décors, retouche au milieu de
   la voie.
 - La pièce et ses meubles dans la vue en relief et dans la vue par la caméra.
 - Vérification du circuit monté à partir d'une photo.

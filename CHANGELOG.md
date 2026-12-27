@@ -25,6 +25,42 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Les pièces de la maison** : « Mes rails » connaît les pièces qu'on a
+  vraiment dans la caisse, chacune avec son petit dessin : la petite droite
+  (environ 11 cm), la très petite droite (environ 7 cm), les deux mini-droites
+  (environ 5 cm, à deux creux ou à deux boutons), l'aiguillage à gauche et
+  l'aiguillage à droite, le passage à niveau, le rail à clochette, le petit
+  pont à arcs, le grand pont à trois arcs et la plaque tournante. On les
+  compte comme les autres.
+- Leurs longueurs ont été mesurées sur une photo : l'écran les donne au
+  centimètre et les dit « environ ». Aiguillage, passage à niveau et petit
+  pont annoncent ainsi « environ 14 cm », comme la droite courte (14 cm)
+  qu'ils remplacent. Une note dit quoi faire si un circuit ferme mal : mesurer
+  la pièce à la règle.
+- « Mes rails » range ses vingt pièces sous cinq sous-titres : Droites,
+  Courbes, Ponts et tunnel (avec la rampe et le pilier), Pièces spéciales,
+  Décor. Sur un téléphone, le compteur passe sous le nom dès que le nom
+  manque de place : aucun nom ne prend plus de deux lignes.
+- Les idées de circuits s'en servent : un passage à niveau, un petit pont à
+  arcs ou un aiguillage pris tout droit à la place d'une droite courte, le
+  rail à clochette avec une très petite droite, et des petites droites quand
+  les grandes manquent. Le plan les dessine (plaque grise et barrière,
+  clochette, arcs rouges, branche de l'aiguillage), la vue en relief aussi,
+  et le guide de montage les nomme. Plaque, clochette et arcs sont cernés
+  d'un trait sombre, qui se voit sur le tapis vert comme sur le bois, et ils
+  restent visibles sur les petites cartes des idées.
+- La branche d'un aiguillage finit par une coupe nette, sur le plan comme
+  dans « Mes rails ». Le guide de montage dit : « Aiguillage : le train passe
+  tout droit. La branche reste libre, du côté gauche. » Et « Mes rails »
+  prévient que les aiguillages sont pris tout droit pour l'instant.
+- Quand la caisse a un tunnel, le plan montre sur quelle droite le poser. Le
+  tunnel a le même dessin partout, un toit violet à deux bouches sombres,
+  qu'on ne confond pas avec la plaque grise du passage à niveau. Il figure
+  alors dans « Les pièces à sortir » (« à poser par-dessus »), plus dans ce
+  qui reste dans la caisse.
+- « Modifier ce circuit » sur une idée qui emploie ces pièces : l'atelier
+  prévient que les pièces spéciales y deviennent des droites ordinaires, et
+  dit combien de droites manquent dans la caisse s'il en manque.
 - **« On l’a monté ! »** : un gros bouton sur chaque circuit, et à la fin du
   guide de montage (même s'il manquait une pièce), pour dire qu'on l'a monté
   pour de vrai. Pour fêter ça, un drapeau se plante, un train de trois voitures
@@ -570,6 +606,25 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- Les pièces de la maison entrent dans la recherche de circuits sans changer
+  les formes : une fois le circuit dessiné en droites longues et courtes, une
+  droite est remplacée par des pièces qui font la même longueur à elles
+  toutes (au millimètre près), puis la fermeture est vérifiée comme avant. Un
+  circuit proposé se referme donc toujours. Sans pièce nouvelle dans la
+  caisse, les idées sont exactement celles d'avant.
+- Les pièces qui dépassent du rail (passage à niveau, aiguillage, pont à
+  arcs, clochette) ne sont posées qu'au sol, loin d'une rampe, et seulement là
+  où aucune autre voie ne passe à côté ni au-dessus.
+- Le moteur dit ce qu'il faut sortir de la caisse pour un circuit, tunnel
+  compris quand une droite peut le porter, et compte les droites qui manquent
+  à un circuit refait pour l'atelier. Il donne aussi la longueur de chaque
+  pièce telle qu'on l'écrit, au centimètre : une seule règle d'arrondi.
+- Les deux mini-droites (deux creux, deux boutons) ne servent qu'ensemble,
+  l'une derrière l'autre : le moteur ne sait pas ce qu'est un tenon, et l'une
+  sans l'autre empêcherait la boucle de s'emboîter.
+- Un circuit qui emploie ces pièces se partage par lien et reste dans la
+  mémoire des circuits déjà montrés ; « Modifier ce circuit » le rouvre dans
+  l'atelier en droites longues et courtes de même longueur.
 - Les règles du son : la vitesse de lecture du moteur et le rythme de la
   vapeur selon la vitesse du train, et le raccord d'une boucle (la fin fondue
   dans le début, pour qu'on n'entende pas la reprise).
@@ -627,6 +682,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
+- Toutes les mesures relevées sur photo sont écrites à un seul endroit du
+  catalogue, marqué « à confirmer à la règle » : une mesure prise pour de
+  vrai s'y corrige d'un chiffre. Le rail à clochette, déjà dans les caisses
+  gardées, y devient un rail de 7,2 cm ; aucun identifiant n'a changé.
 - Chaque train connaît **sa vitesse la plus grande**, en kilomètres à l'heure,
   pour un futur compteur de vitesse : 100 pour le tram-train, 160 pour le
   régional à étage, 140 pour la locomotive de marchandises et l'autorail
@@ -686,6 +745,42 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### Connu, pas encore fait
 
+- Les pièces de la maison : leurs longueurs viennent d'une photo (± 10 %) et
+  ne sont pas mesurées. Si une pièce est en vrai plus longue ou plus courte,
+  un circuit proposé avec elle peut forcer ou bâiller : à confirmer à la
+  règle, puis à corriger dans le catalogue. L'application n'a pas encore de
+  réglage pour saisir soi-même la longueur mesurée. L'écran dit « un
+  centimètre ou deux » : le grand pont peut s'écarter de 3 cm.
+- « Modifier ce circuit » refait les pièces spéciales en droites longues et
+  courtes sans regarder ce que la caisse contient : l'atelier le dit et
+  compte les droites qui manquent, mais ne cherche pas un autre découpage.
+- La deuxième sortie d'un aiguillage et les sorties de la plaque tournante ne
+  sont pas calculées : pas encore de voie de garage ni de circuit à plusieurs
+  boucles. La plaque tournante se compte, mais aucune idée ne l'emploie (sa
+  mesure, entre 14,5 et 15 cm, ne tombe sur aucune droite, et ses sorties
+  opposées auraient le même bout).
+- Le grand pont à trois arcs (environ 30 cm, au sol ou sur des piliers) se
+  compte et sait se dessiner, mais aucune idée ne l'emploie : sa longueur ne
+  s'accorde avec aucune somme de droites.
+- Tenons et trous ne sont pas modélisés. Seule précaution : les deux
+  mini-droites vont toujours par paire. Le sens d'emboîtement des aiguillages
+  (tenon ou trou à l'entrée) n'est pas vérifié.
+- Le tunnel est annoncé « à sortir » dès que le plan le montre ; le guide de
+  montage ne le compte pas parmi ses étapes.
+- L'atelier ne pose pas encore les pièces nouvelles : sa palette reste aux
+  huit gestes, et « Finir tout seul » ne se sert que d'eux.
+- Avec des rails recalés dans Réglages sur d'autres longueurs que 21,6 et
+  14,4 cm, les pièces nouvelles ne tombent plus juste : elles restent dans la
+  caisse et aucune idée ne les emploie.
+- En relief, le tunnel reste le tunnel de verdure du paysage, que la caisse
+  en ait un ou non ; le plan, lui, montre le tunnel de la caisse. Le guide de
+  montage ne dit pas quand le poser.
+- La montée photographiée (pièce longue et arquée d'environ 25 cm) est
+  comptée comme la « Rampe de pont » déjà connue, dont la longueur est réglée
+  sur celle de la droite longue : à confirmer à la règle elle aussi.
+- Les dessins des pièces nouvelles n'ont été jugés que sur captures d'écran
+  (390 × 844, 320 × 568, 1280 × 800), pas par un enfant ni sur un vrai
+  téléphone.
 - **Les nouveaux sons n'ont été écoutés par personne** : les extraits ont été
   choisis à la mesure, pas à l'oreille. Le carillon non plus n'a pas été
   entendu. À écouter avant de les mettre en ligne. Le sifflet de la vapeur

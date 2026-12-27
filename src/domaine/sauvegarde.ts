@@ -4,7 +4,7 @@ import type { Circuit, Element } from './circuit'
 import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
-import { couperNom, MAX_PIECES, nomPropre } from './partage'
+import { couperNom, LETTRES, MAX_PIECES, nomPropre } from './partage'
 
 /**
  * Nombre de circuits montrés dont on se souvient : deux cents appuis sur « D'autres idées ».
@@ -58,6 +58,8 @@ export interface Brouillon {
   origine?: string
   /** Mis de côté par « Tout effacer » : il attend qu'on le reprenne, et ne revient pas tout seul. */
   efface?: true
+  /** Ouvert depuis un circuit à pièces spéciales, refaites en droites ordinaires : l'atelier le dit. */
+  refait?: true
 }
 
 export const NOM_MAX = 40
@@ -75,7 +77,7 @@ export const DONNEES_DEFAUT: Donnees = {
   recentes: [],
 }
 
-const SIGNATURE = /^[GDgdLCMN]+$/
+const SIGNATURE = new RegExp(`^[${Object.keys(LETTRES).join('')}]+$`)
 const estSignature = (v: unknown): v is string => typeof v === 'string' && v.length >= 4 && v.length <= MAX_PIECES && SIGNATURE.test(v)
 
 function signatures(v: unknown): string[] {
@@ -184,6 +186,7 @@ function brouillon(v: unknown): Brouillon | null {
   const sain: Brouillon = { elements, nom: typeof o.nom === 'string' ? couperNom(o.nom, NOM_MAX) : '' }
   if (typeof o.origine === 'string' && ORIGINE_VALIDE.test(o.origine)) sain.origine = o.origine
   if (o.efface === true) sain.efface = true
+  if (o.refait === true) sain.refait = true
   return sain
 }
 
