@@ -213,6 +213,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .scene .choix-loco .dessin-loco { width: 3.4rem; height: 2.1rem; }
 .scene .reglages-train { position: absolute; top: 0.5rem; right: 0.5rem; left: 0.5rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; pointer-events: none; }
+/* Cinq ronds sur une seule rangée, sur un téléphone de 375 px aussi. */
+@media (max-width: 24rem) { .scene .reglages-train { gap: 0.2rem; } }
 .scene .rond {
   pointer-events: auto; width: 3.35rem; height: 3.35rem; padding: 0; display: grid; place-items: center;
   border-radius: 50%; border: 2px solid var(--vert); background: rgb(255 255 255 / 0.92); color: var(--vert);
@@ -277,6 +279,24 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .scene .manette span { position: relative; }
 .scene .manette [data-ici] { flex: none; box-sizing: border-box; align-self: center; width: min(100%, 4rem); height: calc(20% - 1px); border: 2.5px solid var(--encre); border-radius: 1.6rem; background: #f2b632; box-shadow: 0 3px 0 var(--encre); }
 .scene .manette [data-cran='-1'][data-ici] { background: var(--rouge); color: var(--blanc); }
+/* Les clochettes : une petite partition qu'on dessine au doigt, une colonne par clochette. */
+.scene .partition { box-sizing: border-box; width: min(100%, 23rem); padding: 0.4rem; border-radius: 1.1rem; border: 2px solid var(--vert); background: rgb(255 255 255 / 0.95); }
+.partition .portee { display: flex; height: 7.6rem; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.partition .place { position: relative; flex: 1; border-radius: 0.5rem; }
+.partition .place:nth-child(even) { background: #f3efe4; }
+/* La clochette : large et basse pour le grave, petite et haut perchée pour l'aigu. */
+.partition .place span { position: absolute; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: min(100%, 2.4rem); height: 1.35rem; border: 2px solid var(--encre); border-radius: 1rem 1rem 0.3rem 0.3rem; color: var(--encre); font-size: 0.8rem; font-weight: 700; line-height: 1; pointer-events: none; }
+.partition .place span[data-silence] { width: 0.5rem; height: 0.5rem; margin-bottom: 0.3rem; border: 0; border-radius: 50%; background: #9aa79f; }
+.partition .place[data-joue] span { transform: translateX(-50%) scale(1.25); box-shadow: 0 0 0 3px #ffd84d; }
+.partition .airs { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.35rem; }
+.partition .airs button { display: flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0.2rem 0.5rem; font-size: 0.85rem; border: 2px solid var(--vert); border-radius: 1rem; background: var(--blanc); color: var(--vert); font-weight: 700; white-space: nowrap; }
+.partition .airs .icone { width: 1.3rem; height: 1.3rem; }
+.partition .airs strong { flex: 1; min-width: 0; font-size: 0.8rem; line-height: 1.1; }
+/* La partition ouverte prend la place des compteurs sur un petit écran : on compose, puis on la referme. */
+/* Écran bas : pendant qu'on choisit sa locomotive, ce bouton laisse voir la scène. */
+@media (max-height: 34rem) { .scene:has(.choix-loco) .vers-clochettes { display: none; } }
+@media (max-width: 26rem), (max-height: 34rem) { .scene:has(.partition) :is(.ligne-voyage, .aide) { display: none; } }
+@media (max-width: 22.5rem) { .partition .airs { flex-wrap: wrap; row-gap: 0.1rem; } .partition .airs strong { flex-basis: 100%; } }
 /* Où roule le train, vu d'en haut : à droite, dans le ciel. Rien à toucher. */
 .scene .mini-carte { flex: none; box-sizing: border-box; width: 5.6rem; height: 4.6rem; margin-left: auto; padding: 0.15rem; border: 2px solid var(--vert); border-radius: 1.1rem; background: rgb(255 255 255 / 0.92); }
 .scene .mini-carte path, .scene .mini-carte rect, .scene .mini-carte circle { vector-effect: non-scaling-stroke; }
@@ -806,6 +826,9 @@ main:has(.atelier) { padding-bottom: 0; }
 
 /* Fiche d'un circuit : la scène laisse la place de son en-tête, pour que vitesses et klaxon tiennent dans l'écran. */
 @media (min-height: 40rem) and (max-width: 36rem) { .fiche:not(.montage) .tapis:has(.scene) { height: max(16rem, min(62dvh, 100dvh - 18rem, 38rem)); min-height: 16rem; } }
+/* La partition prend la moitié d'un petit écran : l'image grandit, sinon elle couvrirait les boutons, dont celui qui la referme. */
+@media (max-width: 26rem) { .fiche:not(.montage) .tapis:has(.scene .partition) { min-height: 27rem; } }
+@media (max-width: 22.5rem) { .fiche:not(.montage) .tapis:has(.scene .partition) { min-height: 30rem; } }
 .modes .nom-court { display: none; }
 /* Téléphone : les trois façons de voir sur une ligne, le dessin au-dessus d'un mot court. */
 @media (max-width: 30rem) {
