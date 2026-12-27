@@ -33,6 +33,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   donné et que des circuits déjà vus reviennent, l'écran dit quelles pièces,
   deux au plus, ouvriraient le plus de circuits nouveaux, et en montre un.
   « Je les ai » les met dans la caisse et cherche aussitôt ; cela s'annule.
+- **Une porte pour les grands devant Réglages.** Les mesures des rails, la
+  copie de secours et la clé du comptage par photo ne sont plus à portée d'un
+  petit doigt : pour entrer, il faut lire un nombre écrit en lettres et le
+  taper en chiffres. Pour l'enfant, un dessin, « Va chercher un grand » en
+  gros, et un haut-parleur qui le dit là où l'appareil sait parler. Un mauvais
+  nombre en fait demander un autre. La porte se referme dès qu'on quitte
+  Réglages. Un enfant qui sait lire peut la franchir : elle protège des
+  petits, pas des grands frères.
 - **Une copie de secours.** Dans Réglages, « Enregistrer une copie » met la
   caisse, les trains, les mesures, les circuits gardés et la pièce dans un
   fichier, à garder ou à passer sur un autre appareil. « Reprendre une copie » le relit :
