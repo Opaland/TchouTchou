@@ -40,8 +40,11 @@ export function lireCopie(texte: string, maintenant: number): Lecture {
   // Seules les cinq choses qu'une copie contient sont relues ; le reste repart de zéro.
   const sain = assainir({ inventaire: d.inventaire, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon }, maintenant)
   const inventaire = Object.fromEntries(Object.entries(sain.inventaire).filter(([id, q]) => CATALOGUE.has(id) && q > 0))
+  // Un circuit fait de pièces que l'application ne connaît pas ne se dessine ni ne se monte : il n'entre pas.
+  const connu = (elements: ReadonlyArray<{ piece: string }>) => elements.every((e) => CATALOGUE.has(e.piece))
+  const favoris = sain.favoris.filter((f) => connu(f.circuit.elements))
   const date = typeof o.date === 'string' ? Date.parse(o.date) : NaN
-  return { ok: true, donnees: { ...DONNEES_DEFAUT, ...sain, inventaire, atelier: false, montage: null }, date: Number.isFinite(date) && date <= maintenant + 86_400_000 ? date : null }
+  return { ok: true, donnees: { ...DONNEES_DEFAUT, ...sain, inventaire, favoris, atelier: false, montage: null }, date: Number.isFinite(date) && date <= maintenant + 86_400_000 ? date : null }
 }
 
 export interface Contenu {

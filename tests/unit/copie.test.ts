@@ -105,4 +105,16 @@ describe('la copie des données dans un fichier', () => {
   it('porte la date du jour dans son nom de fichier', () => {
     expect(nomDeFichier(new Date(2026, 11, 7).getTime())).toBe('tchoutchou-2026-12-07.json')
   })
+  it('un circuit gardé fait de pièces inconnues n’entre pas, et l’atelier ne garde aucune pièce inconnue', () => {
+    const bon = { circuit: { id: 'f1', nom: 'Le rond', elements: Array(8).fill({ piece: 'courbe-grande', sens: 1 }) }, ajoute: 1 }
+    const faux = { circuit: { id: 'f2', nom: 'Le faux', elements: Array(4).fill({ piece: 'zzz' }) }, ajoute: 2 }
+    const piege = { circuit: { id: 'f3', nom: 'Le piège', elements: [{ piece: '__proto__' }] }, ajoute: 3 }
+    const texte = JSON.stringify({ application: 'tchoutchou', format: 1, donnees: { favoris: [bon, faux, piege], brouillon: { elements: [{ piece: 'zzz' }], nom: 'Faux' } } })
+    const lue = lireCopie(texte, JOUR)
+    expect(lue.ok).toBe(true)
+    if (!lue.ok) return
+    expect(lue.donnees.favoris.map((f) => f.circuit.id)).toEqual(['f1'])
+    expect(lue.donnees.brouillon?.elements ?? []).toEqual([])
+    expect(contenu(lue.donnees)).toMatchObject({ circuits: 1, enCours: false })
+  })
 })
