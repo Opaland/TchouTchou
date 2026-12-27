@@ -4,6 +4,7 @@ export type NomIcone =
   | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer' | 'drapeau' | 'wagon' | 'photo' | 'images'
   | 'etoile' | 'crayon' | 'retirer' | 'baguette' | 'poubelle' | 'plus'
   | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'compteur' | 'clochette' | 'note' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire'
+  | 'collection'
   | 'voyageur' | 'tour' | 'gare'
 
 const TRAITS: Record<NomIcone, string> = {
@@ -32,6 +33,7 @@ const TRAITS: Record<NomIcone, string> = {
   wagon: 'M2 16V8h20v8zM7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01M8 8v8M16 8v8',
   photo: 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
   etoile: 'M12 3l2.7 5.7 6.2.8-4.5 4.3 1.1 6.2L12 17l-5.5 3 1.1-6.2L3.1 9.5l6.2-.8z',
+  collection: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM17.5 13l1.4 3 3.2.4-2.4 2.2.6 3.2-2.8-1.6-2.8 1.6.6-3.2-2.4-2.2 3.2-.4z',
   crayon: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
   retirer: 'M8 5L3 10l5 5M3 10h11a5 5 0 0 1 0 10h-3',
   baguette: 'M4 20L15 9M13 7l4 4M18 3v3M16.5 4.5h3M6 5v2M5 6h2M19 14v2M18 15h2',

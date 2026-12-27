@@ -128,6 +128,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Un circuit reçu par un lien se range tout seul dans « Mes circuits ».** Une
   fois sa fiche refermée, il était perdu si l'on n'avait pas pensé à le garder.
   « Ne plus garder ce circuit » le retire.
+- **Ma collection.** Dans « Mes circuits », une planche à cocher montre tous les
+  circuits à plat des coffrets de départ : il y en a 7 avec 12 grandes courbes et
+  2 droites longues, et 34 avec 2 droites de plus (cotes Ikea). Chaque circuit monté
+  allume son étoile, et elle reste allumée même si on ne garde plus le circuit.
+- **Tes préférés.** « Mes circuits » commence par ceux qu'on a montés au moins
+  deux fois, le plus refait en tête.
+- **Jamais montés.** Dans « Je veux… », une case à cocher ne laisse que des
+  circuits qu'on n'a pas encore montés.
+- **Écarter un circuit.** Sur sa fiche, « Ne plus le proposer » : il ne revient
+  plus dans les idées. Les circuits écartés sont listés en bas de « Mes
+  circuits », où chacun peut être proposé de nouveau.
 - **Caisse vide : des circuits quand même.** Tant qu'aucun rail n'est saisi,
   les idées sont faites pour un coffret Lillabo de 45 pièces, et l'écran le
   dit, avec le bouton « Remplir ma caisse ». Ces circuits d'essai ne comptent
@@ -911,6 +922,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   passent d'abord : il propose alors de quoi tenir le pont.
 - Les défis (`src/domaine/defis.ts`) : pour chaque règle, le moteur cherche un
   circuit qui la respecte avec la caisse ; sans solution, le défi n'est pas proposé.
+- Le moteur sait dénombrer tous les circuits à plat d'un petit coffret
+  (`src/domaine/collection.ts`), sans en oublier : un essai de toutes les suites
+  possibles, sans raccourci, trouve les mêmes. La planche suit le type de rails,
+  Ikea ou Brio, pas la mesure au millimètre.
+- « Je veux… » peut écarter pour de bon des circuits : ceux qu'on ne veut plus
+  voir, et ceux qu'on a déjà montés.
 - **Une copie de secours se lit avec prudence.** Le fichier de copie porte la
   caisse, les véhicules, les mesures, les circuits gardés, la pièce et le
   circuit de l'atelier. Un fichier vide, trop gros, abîmé, venu d'ailleurs ou d'une

@@ -51,6 +51,8 @@ export interface Donnees {
   atelier: boolean
   /** « Je veux… » : les pièces que chaque idée doit contenir. Absent des anciennes sauvegardes. */
   voulu: Voulu
+  /** « Je veux… » un circuit jamais monté. */
+  neufs: boolean
   /** Les cotes ne sont plus celles de départ d'avant le 27/12/2026, jamais mesurées. */
   cotesRevues: true
   /** Numéro du lot d'idées en cours : gardé, pour qu'une nouvelle visite ne rejoue pas la précédente. */
@@ -61,6 +63,10 @@ export interface Donnees {
   recentes: string[]
   /** Le guide de montage laissé en route ; `null` quand aucun circuit n'est en cours de montage. */
   montage: Avancement | null
+  /** Les circuits à ne plus proposer, le dernier écarté en tête. */
+  ecartes: Circuit[]
+  /** La forme des circuits montés qu'on ne garde plus : une étoile gagnée reste gagnée. */
+  montesRetires: string[]
   /** Les défis réussis dans l'atelier, du plus ancien au plus récent. */
   defisReussis: string[]
   /**
@@ -100,11 +106,14 @@ export const DONNEES_DEFAUT: Donnees = {
   brouillonAvant: null,
   atelier: false,
   voulu: {},
+  neufs: false,
   cotesRevues: true,
   graine: 1,
   dejaVus: [],
   recentes: [],
   montage: null,
+  ecartes: [],
+  montesRetires: [],
   defisReussis: [],
   horsDefi: null,
   essais: [],
@@ -260,10 +269,14 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     brouillonAvant: brouillon(o.brouillonAvant),
     atelier: o.atelier === true,
     voulu: assainirVoulu(o.voulu),
+    neufs: o.neufs === true,
     graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
     dejaVus: migre ? [] : signatures(o.dejaVus),
     recentes: migre ? [] : familles(o.recentes),
     montage: assainirAvancement(o.montage),
+    // Relus comme des circuits gardés : mêmes règles, même méfiance.
+    ecartes: favoris(Array.isArray(o.ecartes) ? o.ecartes.map((circuit: unknown) => ({ circuit })) : [], maintenant).map((f) => f.circuit),
+    montesRetires: signatures(o.montesRetires),
     defisReussis: Array.isArray(o.defisReussis) ? [...new Set(o.defisReussis.filter(estDefi))].slice(-DEFIS_MAX) : [],
     horsDefi: hors ? { brouillon: brouillon(hors.brouillon), brouillonAvant: brouillon(hors.brouillonAvant) } : null,
     essais: Array.isArray(o.essais) ? o.essais.map(brouillon).filter((b): b is Brouillon => b?.defi !== undefined && b.elements.length > 0).slice(-ESSAIS_MAX) : [],

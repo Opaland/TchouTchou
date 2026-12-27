@@ -7,6 +7,7 @@ import { niveaux } from '../domaine/relief'
 import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
 
 const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
+import { estEcarte } from '../domaine/ecartes'
 import { versGestes } from '../domaine/atelier'
 import { encoder } from '../domaine/partage'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
@@ -40,7 +41,7 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, montage: enRoute, ajouter } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, vignette, montage: enRoute, ajouter } = useMagasin()
   // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
   useRetour(true, () => ouvrir(null))
   /** Les pièces manquantes mises dans la caisse depuis cette fiche. */
@@ -62,6 +63,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.
   const garde = useMemo(() => trouver(favoris, circuit), [favoris, circuit])
   const aime = Boolean(garde)
+  const { ecartes, basculerEcart } = useMagasin()
+  const ecarte = useMemo(() => estEcarte(ecartes, circuit), [ecartes, circuit])
   const monte = garde?.monte
   // Tant que la fête est là, la marque du haut garde la place qu'elle avait : rien ne bouge sous le doigt.
   const ici = marquage?.id === circuit.id ? marquage : null
@@ -111,10 +114,11 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     <section className="page fiche">
       <button type="button" className="retour" onClick={() => ouvrir(null)}>
         <Icone nom="retour" />
-        {defis ? 'Retour aux défis' : 'Retour aux circuits'}
+        {defis ? 'Retour aux défis' : collection ? 'Retour à la collection' : 'Retour aux circuits'}
       </button>
       <h1>{typo(circuit.nom)}</h1>
       <p className="chapo">
+        {collection && vignette && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
         {typo(`${circuit.elements.length} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
       {/* Le circuit inventé dans l'atelier avait la forme de celui-ci : on n'en a pas rangé un second, et on le dit. */}
@@ -259,7 +263,16 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <Icone nom="crayon" />
           Modifier ce circuit
         </button>
+        {/* Un circuit gardé ne s'écarte pas : les deux se contrediraient. */}
+        {!aime && (
+          <button type="button" className="bouton" onClick={(e) => sansDoubleAppui(e, () => basculerEcart(circuit))}>
+            {ecarte ? 'Le proposer de nouveau' : 'Ne plus le proposer'}
+          </button>
+        )}
       </div>
+      <p className="note note-ecart" role="status">
+        {ecarte ? typo('Circuit écarté : ce tracé ne sera plus proposé. Vous le retrouvez en bas de « Mes circuits ».') : ''}
+      </p>
       {demande && enCours && (
         <div className="avis demande" role="alert">
           <p>
