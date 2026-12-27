@@ -2,7 +2,7 @@
  * Les dix niveaux, chacun montable avec de vrais rails : grandes courbes, droites, rampes et aiguillages.
  * Une pièce nouvelle par niveau, pas plus. Chaque niveau a son test qui le réussit (jeu-niveaux.test.ts).
  */
-import type { Element } from '../../domaine/circuit'
+import type { Circuit, Element } from '../../domaine/circuit'
 import type { DefSegment } from './reseau'
 import type { DefGare, DefTrain, Forme, Niveau } from './partie'
 
@@ -179,3 +179,18 @@ export const NIVEAUX: Niveau[] = [
     temps: 240,
   },
 ]
+
+/** Le jeu libre : n'importe quel circuit fermé, avec une gare à chaque bout et, au choix, un train qui roule seul. */
+export function niveauLibre(circuit: Circuit, avecTrain: boolean, longueur: number): Niveau {
+  const tour: DefSegment = seg('tour', 'a', 'a', circuit.elements)
+  return {
+    id: 'libre',
+    nom: circuit.nom,
+    consigne: 'Ton circuit : emmène tout le monde.',
+    reseau: { depart: 'a', segments: [tour] },
+    gares: [gare('ville', 'tour', longueur * 0.25), gare('plage', 'tour', longueur * 0.75)],
+    trains: [rouge('tour', longueur * 0.02 + 210), ...(avecTrain ? [fantome('tour', longueur * 0.5 + 105, 1)] : [])],
+    voyageurs: [...fois(3, 'ville', 'plage'), ...fois(3, 'plage', 'ville')],
+    temps: Math.round((longueur * 4) / 200),
+  }
+}

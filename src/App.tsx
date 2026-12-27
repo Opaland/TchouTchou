@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useJeu } from './jeu/etat'
 import { useMagasin, type Onglet } from './etat/magasin'
 import { rendrePlace, retenirPlace } from './etat/place'
 import { accorder } from './etat/retour'
@@ -11,6 +12,9 @@ import { FicheCircuit } from './vues/FicheCircuit'
 import { Idees } from './vues/Idees'
 import { Inventaire } from './vues/Inventaire'
 import { Reglages } from './vues/Reglages'
+
+// Le moteur de jeu ne se charge qu'à la première partie.
+const Jeu = lazy(() => import('./jeu/vues/Jeu').then((m) => ({ default: m.Jeu })))
 
 const ONGLETS: Array<{ id: Onglet; nom: string; couleur: string; icone: NomIcone }> = [
   { id: 'rails', nom: 'Mes rails', couleur: '#d63a2f', icone: 'caisse' },
@@ -74,6 +78,18 @@ export function App() {
   }, [travail])
   // Un lien de circuit illisible : on le dit, au lieu d'ouvrir l'application sans un mot.
   const [lienAbime] = useState(() => /[#&]circuit=/.test(window.location.hash) && !ouvert)
+  const jeu = useJeu((s) => s.ouvert)
+  if (jeu) {
+    return (
+      <div className="appli circuit-ouvert">
+        <main>
+          <Suspense fallback={<p className="avis" role="status">Le jeu arrive…</p>}>
+            <Jeu circuit={jeu.circuit} />
+          </Suspense>
+        </main>
+      </div>
+    )
+  }
   return (
     <div className={range ? 'appli circuit-ouvert' : 'appli'}>
       <main>

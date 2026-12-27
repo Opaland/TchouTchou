@@ -1077,3 +1077,4 @@ main:has(.atelier) { padding-bottom: 0; }
   .je-veux > .actions .bouton .icone { flex: 0 1 1.75em; width: auto; min-width: 0; padding-right: 0.25em; }
 }
 @media (max-width: 24rem) { .je-veux > .actions { gap: 0.35rem; } }
+.vers-jeu { justify-self: start; }

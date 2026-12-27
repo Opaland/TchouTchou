@@ -1,3 +1,4 @@
+import { useJeu } from '../jeu/etat'
 import { direAppuis, tunnelsPoses } from '../domaine/validation'
 import { useRetour } from '../etat/retour'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -189,6 +190,7 @@ function AvisPlein({ dit }: { dit: boolean }) {
 }
 
 export function Idees() {
+  const jouer = useJeu((e) => e.jouer)
   const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, montesRetires, marquage } = useMagasin()
   const voulu = useMagasin((s) => s.voulu)
   const neufs = useMagasin((s) => s.neufs)
@@ -352,6 +354,10 @@ export function Idees() {
             : `Des circuits fermés, faits avec une partie des ${rails} rails de votre caisse.`,
         )}
       </p>
+      <button type="button" className="bouton vers-jeu" onClick={() => jouer()}>
+        <Icone nom="locomotive" />
+        Jouer au chef de gare
+      </button>
       <AjoutCaisse apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
       {/* Pas pendant la recherche : ils passeraient sous le premier circuit une demi-seconde plus tard, et tout sauterait sous le doigt. */}
       {!lotMontre && !cherche && outils}
