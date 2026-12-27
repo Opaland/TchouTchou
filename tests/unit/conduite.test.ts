@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { approcher, conduire, conseillee, CRANS, creerParcours, devers, kmh, vitesseCible, VITESSES } from '../../src/domaine/conduite'
+import { angleCadran, approcher, conduire, conseillee, CRANS, creerParcours, devers, kmh, vitesseCible, VITESSES } from '../../src/domaine/conduite'
 
 describe('vitesse du train', () => {
   it('à l’arrêt la cible est nulle, et « vite » va plus vite que « doucement »', () => {
@@ -198,5 +198,17 @@ describe('le poste de conduite', () => {
     expect(conseillee(stade, 1200)).toBeLessThan(VITESSES.vite * 0.75)
     // Le deuxième cran passe toujours dans le vert, le troisième jamais dans la courbe.
     expect(conseillee(stade, 1200)).toBeGreaterThan(tenir(VITESSES.vite, 2, 20) * 0.9)
+  })
+})
+
+describe('le compteur', () => {
+  it('l’aiguille va du zéro à la dernière graduation', () => {
+    expect(angleCadran(0)).toBe(-120)
+    expect(angleCadran(0.5)).toBe(0)
+    expect(angleCadran(1)).toBe(120)
+  })
+  it('dans une descente à fond, l’aiguille passe la dernière graduation, sans jamais refaire le tour du cadran', () => {
+    expect(angleCadran(1.1)).toBeGreaterThan(140)
+    expect(angleCadran(3)).toBeLessThan(150)
   })
 })

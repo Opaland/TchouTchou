@@ -31,6 +31,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   clochette, et le **passage à niveau** fait entendre sa sonnette.
 - **Des oiseaux le jour, des grillons la nuit**, même train arrêté. « Oiseaux et
   grillons », dans les Réglages, les éteint ; le bouton « Son » coupe tout.
+- **Depuis la locomotive, on voit monter les voyageurs.** À l'arrêt en gare, le
+  regard se tourne deux secondes vers le quai, et les voyageurs montent l'un
+  après l'autre. Puis il revient sur la voie, tout de suite si l'on repart.
 - **Des clochettes le long de la voie.** En relief, le bouton en forme de
   cloche ouvre une petite partition : on touche plus haut, la note est plus
   aiguë ; on glisse le doigt, on dessine tout un air. Huit clochettes se posent
@@ -46,7 +49,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   se rétrécit avant une courbe ; la dépasser colore le cadran, sans jamais
   punir. Les trois boutons restent là pour les plus petits.
 - **Des voyageurs à la gare.** Sur le quai, des voyageurs attendent. Si l'on
-  arrête le train devant eux, ils montent (« 2 voyageurs montent ! ») et le
+  arrête le train devant eux, ils montent (« +2 montent ! ») et le
   compteur grimpe ; quand le train est reparti, d'autres arrivent. Passer sans
   s'arrêter ne fait rien perdre, et rien ne presse. À côté, le nombre de tours,
   comptés de gare à gare : la gare tinte à chaque passage. Une flèche
@@ -573,10 +576,27 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   des appuis répétés ne s'empilent plus.
 - Le tintement de la gare, les « hop » des voyageurs, la vache et les canards
   s'entendent par-dessus le train.
-- Les crédits des sons ne montrent plus de noms de marques de train repris des
-  titres d'origine.
+- Les crédits des sons ne montrent plus de noms de marques de train ni de
+  chemin de fer repris des titres d'origine. La liste se déplie dans les
+  Réglages, au lieu de repousser « Vos données » à plusieurs écrans.
+- Image sortie de l'écran ou application en arrière-plan : les coups de
+  clochette et de sonnette ne s'entassent plus pour sonner tous ensemble au
+  retour.
 - Plus de raccord qui gonfle dans le moteur de la diesel, ni de grondement à la
   fin de sa corne ; la vapeur n'est plus couverte par un souffle.
+- Dans une descente à pleine vitesse, l'aiguille du compteur passe la dernière
+  graduation au lieu d'y rester collée.
+- Sur un tout petit téléphone, l'aide « Glissez pour tourner autour » ne couvre
+  plus le quai et ses voyageurs.
+- **Le train reste où on l'a laissé.** Regarder le plan puis revenir le
+  remettait au départ, sans ses voyageurs, et il oubliait qu'on l'avait envoyé
+  à la gare.
+- Un pouce posé sur l'image n'empêche plus l'autre main d'appuyer sur les
+  boutons. La nuit, on voit les voyageurs du quai. « +2 montent ! » s'efface
+  quand le train repart.
+- **La petite carte dit où va le train.** Le rond a un nez, tourné vers
+  l'avant ; un pont se dessine par-dessus la voie qu'il enjambe ; la gare se
+  voit mieux. Et les tours restent affichés pendant l'arrêt en gare.
 - « Voir dans ma pièce » sur iPhone : les roues du train gardent leurs couleurs,
   elles partaient blanches. Pas encore essayé sur un vrai iPhone.
 - **Passage à niveau** : une barrière de chaque côté de la voie, et une vraie
@@ -590,6 +610,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   l'application. Un appui de trop ne fait rien, et un nombre corrigé à la main
   n'est jamais effacé. Un comptage par photo versé avant un coffret est rendu à
   relire quand on l'annule.
+- **Quitter un circuit ramène là où l'on en était.** « Retour aux circuits » et
+  le bouton retour du téléphone remettaient la liste tout en haut : il fallait
+  redescendre jusqu'à la carte pour regarder la suivante. La carte ouverte se
+  retrouve maintenant à la même hauteur, dans Idées, « Mes circuits » et les
+  défis ; au clavier, on repart d'elle.
 - Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
   roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
 - Dans les idées, **« Inventer un circuit » se voit dès l'ouverture**, en haut, à
@@ -601,6 +626,20 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   le premier circuit se voit plus haut.
 - **« Garder », tapé deux fois, garde.** Un petit doigt tape souvent deux fois :
   le second appui défaisait le premier, et le circuit n'était pas gardé.
+- **Dans « Réglages », une mesure ou une clé tapée ne se perd plus** si l'on
+  change d'écran avant d'enregistrer : on la retrouve en revenant, et une ligne
+  dit qu'elle n'est pas encore enregistrée.
+- **L'application ouverte dans deux onglets garde ce qu'on fait dans chacun.** Un circuit reçu
+  dans l'un disparaissait au premier appui dans l'autre : les deux se tiennent
+  maintenant à jour. Le circuit posé dans l'atelier est le même partout. Si la
+  même chose change des deux côtés au même instant, la dernière l'emporte.
+- **Un lien s'ouvre même si l'appareil refuse de retenir quoi que ce soit**
+  (mémoire pleine) : la page restait blanche.
+- Une page rechargée pendant l'analyse d'une photo le dit à chaque fois : elle
+  l'oubliait parfois, alors que l'analyse a pu être facturée.
+- Dans « Ma collection », la vignette dit chaque sorte de rail qui manque, pas
+  seulement la première. Et la copie de secours annonce aussi les étoiles et les
+  circuits écartés, avant de les remplacer.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
   iPhone, l'icône était en SVG, que l'iPhone ne sait pas lire : il la
   remplaçait par une capture de la page. Sur Android, la même image servait

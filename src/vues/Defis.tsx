@@ -62,7 +62,7 @@ export function Defis() {
         {liste?.map((d) => {
           const reussi = defisReussis.includes(d.cle)
           return (
-            <li key={d.cle} className={reussi ? 'defi reussi' : 'defi'}>
+            <li key={d.cle} data-carte={d.solution?.id} className={reussi ? 'defi reussi' : 'defi'}>
               <button type="button" className="relever" onClick={() => releverDefi(d.cle)} aria-label={typo(`${d.titre}${reussi ? '. Réussi !' : ''} J’essaie`)}>
                 <span className="image" aria-hidden="true">
                   <ImageDefi cle={d.cle} />

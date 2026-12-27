@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { planches } from '../domaine/collection'
 import { formesMontees, parForme } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
@@ -78,7 +78,11 @@ export function Collection() {
                         {/* Pas assez de rails : le rail qui manque, à la place de l'étoile. On peut l'ouvrir quand même. */}
                         {trous.length > 0 ? (
                           <span className="trous" aria-hidden="true">
-                            +{trous.reduce((s, [, n]) => s + n, 0)} <Picto id={trous[0]![0]} sens={1} />
+                            {trous.map(([id, n]) => (
+                              <Fragment key={id}>
+                                +{n} <Picto id={id} sens={1} />
+                              </Fragment>
+                            ))}
                           </span>
                         ) : (
                           <span className={fait ? 'gagnee' : ''} aria-hidden="true">

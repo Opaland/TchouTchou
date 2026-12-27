@@ -14,13 +14,15 @@ const PORTEE = 150
 const VOYAGEURS_MAX = 999
 /** En dessous, le train est arrêté (millimètres par seconde). */
 const IMMOBILE = 1
+/** Au-delà, il est reparti : on ne dit plus que des voyageurs montent. */
+const REPARTI = 60
 
 export interface Voyage {
   /** À bord, depuis l'ouverture de la vue. */
   voyageurs: number
   /** Sur le quai. */
   attendent: number
-  /** Ceux qui viennent de monter, tant que le train est à quai : de quoi le dire à l'écran. */
+  /** Ceux qui viennent de monter, tant que le train n'est pas reparti : de quoi le dire à l'écran. */
   montes: number
 }
 
@@ -47,6 +49,14 @@ export function arretEnGare(c: Circuit, cat: Catalogue, decor: readonly Decor[])
     if (ecart < meilleur.ecart) meilleur = { ecart, distance: parcouru }
   })
   return meilleur.ecart <= PORTEE ? meilleur.distance : null
+}
+
+/**
+ * Où remettre le train quand on revient le voir : au même endroit du même tour, même si les rails ont été
+ * remesurés entre-temps et que le tour n'a plus la même longueur.
+ */
+export function retrouver(distance: number, tourAvant: number, tour: number): number {
+  return tourAvant > 0 ? (distance * tour) / tourAvant : 0
 }
 
 /** De combien le train a dépassé le milieu du quai (négatif : il n'y est pas encore), par le plus court. */
@@ -101,5 +111,6 @@ export function avancerVoyage(v: Voyage, distance: number, vitesse: number, arre
   // se compte à l'échelle du tour, sinon personne ne reviendrait jamais.
   const loin = Math.min(2 * QUAI, 0.4 * tour)
   if (v.attendent === 0 && (ecart < -loin || ecart > loin + longueur)) return { voyageurs: v.voyageurs, attendent: prochains(v.voyageurs), montes: 0 }
+  if (v.montes > 0 && Math.abs(vitesse) > REPARTI) return { ...v, montes: 0 }
   return v
 }

@@ -79,7 +79,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }:
   const demandes = demande['tunnel'] ?? 0
   const abris = tunnelsPoses(p.circuit, cat, { ...inventaire, tunnel: demandes }, demandes)
   return (
-    <li className={vedette ? 'idee vedette' : 'idee'} data-signature={p.circuit.id} data-famille={p.famille}>
+    <li className={vedette ? 'idee vedette' : 'idee'} data-carte={p.circuit.id} data-signature={p.circuit.id} data-famille={p.famille}>
       {vedette ? (
         <PlanAnime circuit={p.circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${p.etiquette}`} vignette tunnel={abris}>
           {(plan, bouton) => (
@@ -192,6 +192,7 @@ export function Idees() {
   const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, montesRetires, marquage } = useMagasin()
   const voulu = useMagasin((s) => s.voulu)
   const neufs = useMagasin((s) => s.neufs)
+  const pieceVenue = useMagasin((s) => s.pieceVenue)
   const [edition, setEdition] = useState(false)
   const titre = useRef<HTMLHeadingElement>(null)
   const fermer = () => {
@@ -308,7 +309,7 @@ export function Idees() {
     return () => w?.terminate()
   }, [sansIdee, piece, graine, cotes, caisse, cat, demande, exige, bannis, desBannis])
 
-  if (edition) return <MaPiece fermer={fermer} />
+  if (edition) return <MaPiece key={pieceVenue} fermer={fermer} />
 
   // Rien ne tient : tant qu'on ne sait pas pourquoi, on cherche encore, sans phrase provisoire.
   const trouvee = cause?.piece === piece && cause.demande === demande ? cause : null
