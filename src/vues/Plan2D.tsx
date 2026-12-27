@@ -1,7 +1,7 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
 import { avancerPartiel, emprise, ORIGINE, tracer, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
 import { ouPoserLesTunnels } from '../domaine/decor'
-import type { Habit } from '../domaine/pieces'
+import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import { ENCRE, HABITS } from './couleurs'
 import { brancheAiguillage } from './formes'
@@ -62,14 +62,21 @@ interface Habille {
 }
 
 /**
- * Ce qui passe sous le rail d'une pièce particulière : la plaque du passage à niveau,
+ * Ce qui passe sous le rail d'une pièce particulière : la route du passage à niveau,
  * la branche de l'aiguillage. Repère : x dans le sens de la marche, y vers la droite du train.
  */
 function Dessous({ habit, longueur, largeur, k, couleur, bord, rayon }: Habille & { couleur: string; bord: string; rayon: number }) {
   if (habit === 'passage') {
-    // La plaque garde sa taille, déjà large : seul son liseré s'épaissit sur une carte.
-    const cote = longueur / 2
-    return <rect x={-longueur / 2 + 4} y={-cote} width={longueur - 8} height={2 * cote} rx={10} fill={HABITS.passage.fond} stroke={HABITS.passage.lisere} strokeWidth={largeur * 0.13 * k} />
+    // La route garde sa taille, déjà large : seuls ses traits s'épaississent sur une carte. Le rail la recouvre.
+    const bout = longueur / 2 + DEPASSEMENT_ROUTE
+    const large = longueur - 8
+    return (
+      <>
+        {/* Cerné sur ses deux bords seulement : aux bouts, la rue continue. */}
+        <rect x={-large / 2} y={-bout} width={large} height={2 * bout} fill={HABITS.passage.fond} stroke={HABITS.passage.lisere} strokeWidth={largeur * 0.13 * k} strokeDasharray={`0 ${large} ${2 * bout} ${large} ${2 * bout} 0`} />
+        <path data-ligne-blanche d={`M0 ${-bout}V${bout}`} stroke="#fff" strokeWidth={largeur * 0.12 * Math.min(k, 2.5)} strokeDasharray="14 9" />
+      </>
+    )
   }
   if (habit === 'aiguillage-gauche' || habit === 'aiguillage-droit') {
     const b = brancheAiguillage(longueur, rayon, largeur, habit === 'aiguillage-gauche' ? -1 : 1)
@@ -90,13 +97,26 @@ function Dessous({ habit, longueur, largeur, k, couleur, bord, rayon }: Habille 
 function Dessus({ habit, longueur, largeur, k }: Habille) {
   const cote = largeur / 2
   if (habit === 'passage') {
-    const y = cote + longueur * 0.16
-    const demi = longueur * 0.32
+    // Une demi-barrière de chaque côté de la voie, en symétrie autour du milieu : son poteau est hors de la
+    // chaussée, à droite de qui arrive par la route, et elle ferme sa moitié jusqu'à la ligne blanche.
+    // Grossies sur une carte, mais deux fois au plus.
+    const ka = Math.min(k, 2)
+    const r = largeur * 0.24 * ka
+    const trait = largeur * 0.1 * ka
+    const x = (longueur - 8) / 2 + r + trait / 2
     return (
       <>
-        <path d={`M${-demi} ${y}H${demi}`} stroke="#d63a2f" strokeWidth={largeur * 0.3 * k} />
-        <path d={`M${-demi} ${y}H${demi}`} stroke="#fff" strokeWidth={largeur * 0.3 * k} strokeDasharray={`${longueur * 0.08} ${longueur * 0.08}`} strokeDashoffset={-longueur * 0.08} />
-        <circle cx={-demi} cy={y} r={largeur * 0.24 * k} fill="#fff" stroke={ENCRE} strokeWidth={largeur * 0.1 * k} />
+        {[-1, 1].map((s) => {
+          const y = s * (cote + longueur * 0.16)
+          const d = `M${s * x} ${y}H0`
+          return (
+            <g key={s} data-barriere>
+              <path d={d} stroke="#d63a2f" strokeWidth={largeur * 0.3 * ka} />
+              <path d={d} stroke="#fff" strokeWidth={largeur * 0.3 * ka} strokeDasharray={`${longueur / 8} ${longueur / 8}`} strokeDashoffset={-longueur / 8} />
+              <circle cx={s * x} cy={y} r={r} fill="#fff" stroke={ENCRE} strokeWidth={trait} />
+            </g>
+          )
+        })}
       </>
     )
   }
@@ -189,8 +209,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   const longueurTunnel = cat.get('tunnel')?.longueur ?? 100
   // Sur une vignette, la voie ne descend jamais sous un centième du dessin.
   const largeur = vignette ? Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70) : largeurVoie
-  // Une plaque de passage à niveau, une branche d'aiguillage ou un tunnel dépassent du rail : le cadre leur fait de la place.
-  // Sur une carte, ce qui dépasse du rail (clochette, arcs, plaque) ne devient jamais un point : il grossit avec le circuit.
+  // La route d'un passage à niveau, une branche d'aiguillage ou un tunnel dépassent du rail : le cadre leur fait de la place.
+  // Sur une carte, ce qui dépasse du rail (clochette, arcs, barrières) ne devient jamais un point : il grossit avec le circuit.
   const k = vignette ? Math.max(1, largeur / largeurVoie, Math.max(e.largeur, e.profondeur) / PART_HABIT) : 1
   const rayonBranche = cat.get('courbe-grande')?.rayon ?? 182
   const marge = abris.length > 0 || pieces.some(({ el }) => cat.get(el.piece)?.habit) ? Math.max(84, 30 + 36 * k) : 36
@@ -219,17 +239,25 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   // Autour d'un tunnel absent, le cercle s'écarte : il entoure sa place sans la couvrir.
   const rayonIci = largeur * (atelier?.sansTunnel ? 2.3 : 1.5)
 
+  // Le tunnel qui porte le pont se peint après le train du sol et avant les rampes : le petit train y entre,
+  // puis passe par-dessus. Absent de la caisse, on n'en montre que la place : deux joues en pointillés.
+  const porteurs = portent.map((p, i) => (
+    <g key={`a${i}`} data-appui={absent(p) ? 'tunnel-absent' : 'tunnel'} transform={`translate(${p.x} ${-p.y}) rotate(${-p.axe})`} opacity={present(p)}>
+      {absent(p) ? (
+        <g fill="none" stroke={HABITS.tunnel.lisere} strokeWidth={5} strokeDasharray="14 10">
+          <rect x={-55} y={-largeur / 2 - 28} width={110} height={22} rx={5} />
+          <rect x={-55} y={largeur / 2 + 6} width={110} height={22} rx={5} />
+        </g>
+      ) : (
+        <Tunnel longueur={longueurTunnel} largeur={largeur} />
+      )}
+    </g>
+  ))
+
   return (
     <svg className="plan" viewBox={vue} role="img" aria-label={titre}>
       {piliers.map((p, i) => (
         <circle key={`o${i}`} cx={p.x + 16} cy={-p.y + 16} r={largeur * 0.75} fill="#0d3b2a" opacity={0.3 * present(p)} />
-      ))}
-      {portent.map((p, i) => (
-        // Le tunnel du coffret porte le pont : deux joues violettes, comme tout tunnel, de part et d'autre de la voie du dessous.
-        <g key={`a${i}`} data-appui={absent(p) ? 'tunnel-absent' : 'tunnel'} transform={`translate(${p.x} ${-p.y}) rotate(${-p.axe})`} opacity={present(p)} fill={absent(p) ? 'none' : HABITS.tunnel.fond} stroke={HABITS.tunnel.lisere} strokeWidth={5} strokeDasharray={absent(p) ? '14 10' : undefined}>
-          <rect x={-55} y={-largeur / 2 - 28} width={110} height={22} rx={5} />
-          <rect x={-55} y={largeur / 2 + 6} width={110} height={22} rx={5} />
-        </g>
       ))}
       {pieces.map(({ el, depart, niveau, rang }, i) => {
         const n = NIVEAUX[niveau]
@@ -281,10 +309,12 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
             )}
           </g>
           {i === dernierAuSol && couches?.bas}
+          {i === dernierAuSol && porteurs}
           </Fragment>
         )
       })}
       {dernierAuSol < 0 && couches?.bas}
+      {dernierAuSol < 0 && porteurs}
       {abris.map((abri, i) => (
         // Les tunnels de la caisse, posés par-dessus une droite : le même dessin que dans la liste des pièces.
         <g key={`t${i}`} data-habit="tunnel" transform={`translate(${abri.x.toFixed(1)} ${(-abri.y).toFixed(1)}) rotate(${(-abri.cap).toFixed(1)})`}>

@@ -1,5 +1,6 @@
 import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
 
 /** Vrai si l'élément est réellement peint à l'écran, et non masqué ou rogné. */
 async function estPeint(cible: Locator): Promise<boolean> {
@@ -97,11 +98,13 @@ test('la caisse et les favoris survivent à un rechargement', async ({ page }) =
 test('des mesures absurdes sont refusées sans rien changer', async ({ page }) => {
   await arriver(page)
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await page.getByLabel(/Droite longue/).fill('0')
   await page.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
   await expect(page.getByRole('status')).toContainText('Rien n’a été changé')
   await recharger(page)
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await expect(page.getByLabel(/Droite longue/)).toHaveValue('20,5')
 })
 
@@ -208,6 +211,10 @@ test('sur iPhone, « Voir dans ma pièce » produit un modèle 3D du circuit', a
   expect(statSync(chemin).size).toBeGreaterThan(20_000)
   // Un fichier USDZ est une archive zip : elle commence par « PK ».
   expect(readFileSync(chemin).subarray(0, 2).toString()).toBe('PK')
+  // Le format ne lit que la couleur de la matière, pas la teinte des sommets : le bois des rails et le rayon des roues doivent y être.
+  const teintes = [...readFileSync(chemin).toString('latin1').matchAll(/diffuseColor = \(([^)]*)\)/g)].map((m) => m[1]!.split(', ').map((v) => Number(v).toFixed(2)).join(' '))
+  expect(teintes, 'le bois clair des rails').toContain('0.79 0.58 0.27')
+  expect(teintes, 'le rayon jaune des roues').toContain('0.89 0.47 0.03')
 })
 
 test('sans caméra compatible, le bouton « Voir dans ma pièce » ne s’affiche pas', async ({ page }) => {
@@ -300,6 +307,7 @@ test('à l’impression, le plan sort même depuis la vue en relief', async ({ p
 test('une mesure fausse est désignée par son nom', async ({ page }) => {
   await arriver(page)
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await page.getByLabel(/Cercle de 8/).fill('5')
   await page.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
   await expect(page.getByRole('status')).toContainText('Cercle : la largeur doit être entre 20 et 90 cm')

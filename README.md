@@ -15,8 +15,8 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   pièces, et l'écran le dit.
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce,
   y compris les pièces d'autres jeux en bois : droites de 10,8, 7,2 et 5,4 cm,
-  aiguillages, passage à niveau, rail à clochette, ponts à arcs, plaque
-  tournante. Les idées de circuits emploient celles qui se traversent tout
+  aiguillages (à gauche, à droite, et les deux Y), passage à niveau, rail à
+  clochette, ponts à arcs, plaque tournante. Les idées de circuits emploient celles qui se traversent tout
   droit (un passage à niveau à la place d'une droite courte, par exemple) et
   le plan comme la vue en relief les dessinent.
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce.
@@ -60,7 +60,11 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   libres de droits pour la vapeur, la diesel et le train à grande vitesse
   (crédits dans Réglages et dans `docs/SONS.md`), complétés par des bruits
   fabriqués par l'appareil, que le bouton « Son » coupe ; un carillon de gare
-  à l'arrêt ; plein écran.
+  à l'arrêt ; des voyageurs qui attendent sur le quai et montent quand le
+  train s'arrête devant eux, avec le compte des tours ; un bouton « Gare » qui
+  y mène le train tout seul ; depuis la locomotive, une petite carte qui montre
+  où l'on roule ; une vache, un moulin et des canards qui répondent
+  au doigt ; plein écran.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
@@ -93,7 +97,8 @@ descriptions de tiers : à vérifier sur la boîte.
 Les longueurs des pièces ajoutées avec le lot « Les pièces de la maison »
 (`MESURES_A_CONFIRMER` dans `src/domaine/pieces.ts`) viennent d'une photo, à
 ± 10 % : aucune n'a été mesurée à la règle, et l'écran les dit « environ ».
-La plaque tournante et le grand pont se comptent sans entrer dans les idées ;
+Les deux aiguillages en Y, la plaque tournante et le grand pont se comptent
+sans entrer dans les idées (la forme des Y est déduite d'une photo) ;
 la deuxième sortie des aiguillages n'est pas calculée ; tenons et trous ne
 sont pas modélisés (les deux mini-droites vont seulement par paire).
 
@@ -195,6 +200,13 @@ Les règles de travail sont dans `AGENTS.md`, les personas dans
 La caisse, les mesures, le plan de la pièce et les circuits gardés restent sur
 l'appareil. Aucun
 traceur.
+
+La **copie de secours** (Réglages) est un fichier que l'application écrit sur
+l'appareil et ne transmet à personne : c'est à la famille de le garder ou de
+le passer. Il contient la caisse, les trains, les mesures, le plan de la pièce et les
+circuits gardés, donc leurs noms. L'enregistrement et la reprise du fichier
+n'ont été essayés que dans le navigateur de test, pas sur un vrai téléphone ni
+dans l'application installée.
 
 Une seule chose quitte l'appareil, et seulement quand le parent le demande et
 le confirme : pour **compter la caisse**, les photos choisies, la liste des

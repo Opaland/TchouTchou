@@ -7,9 +7,15 @@ export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   reporter: 'list',
+  // Une attente s'arrête dès que l'état voulu est là : ce délai ne ralentit rien, il évite qu'une machine chargée
+  // passe pour un défaut. Les 5 s d'origine ont rougi plusieurs parcours sans raison (issues 265, 278, 282, 283, 319).
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
   use: { baseURL: `http://localhost:${port}`, serviceWorkers: 'block', trace: 'off' },
   projects: [
-    { name: 'telephone', use: { ...devices['Pixel 7'] } },
+    // Un point par pixel : sans carte graphique, la 3D en double définition prend quatre fois plus de temps à peindre,
+    // et les parcours mesurent en pixels CSS, qui ne changent pas.
+    { name: 'telephone', use: { ...devices['Pixel 7'], deviceScaleFactor: 1 } },
     { name: 'ordinateur', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {

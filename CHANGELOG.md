@@ -25,6 +25,50 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Des voyageurs à la gare.** Sur le quai, des voyageurs attendent. Si l'on
+  arrête le train devant eux, ils montent (« 2 voyageurs montent ! ») et le
+  compteur grimpe ; quand le train est reparti, d'autres arrivent. Passer sans
+  s'arrêter ne fait rien perdre, et rien ne presse. À côté, le nombre de tours,
+  comptés de gare à gare : une clochette tinte à chaque passage. Une flèche
+  orange danse au-dessus du quai tant que quelqu'un attend, un petit « hop » s'entend à chaque montée, et un arrêt demandé un peu avant
+  la gare finit tout seul le long du quai : pas besoin de viser juste.
+- **« Gare » : le train y va tout seul.** Un appui sur le bouton, ou sur la
+  gare dans le paysage, et le train roule jusqu'au quai, s'y arrête et fait
+  monter les voyageurs. Reprendre le levier, c'est reprendre la conduite.
+- **Une petite carte, depuis la locomotive.** Un rond montre où roule le
+  train sur le circuit vu d'en haut, un carré orange montre la gare : on la
+  voit arriver.
+- **Le paysage répond au doigt.** On touche la ferme, les bêtes
+  sautent et la vache meugle ; le moulin, ses ailes s'emballent ; l'étang, les canards filent en cancanant.
+  On les voit dès l'ouverture (sauf l'étang d'un tout petit rond, sur
+  téléphone), et les bêtes font un petit bond
+  de temps en temps pour inviter à toucher. Les bruits sont calculés par
+  l'application, aucun fichier à télécharger.
+- **La gare est toujours au bord de la voie**, quai tourné vers nous : même un
+  circuit tout rond, sans une seule droite, a la sienne.
+- **Les aiguillages en Y** d'Ikea se comptent dans « Mes rails », sous deux
+  noms : « Y à un bouton » et « Y à deux boutons », avec leur dessin. Les
+  circuits proposés ne s'en servent pas encore. Leur forme et leur longueur
+  (environ 14 cm) viennent d'une photo, pas d'une mesure à la règle.
+- **« Avec 2 droites longues de plus… »** Quand la caisse a presque tout
+  donné et que des circuits déjà vus reviennent, l'écran dit quelles pièces,
+  deux au plus, ouvriraient le plus de circuits nouveaux, et en montre un.
+  « Je les ai » les met dans la caisse et cherche aussitôt ; cela s'annule.
+- **Une porte pour les grands devant Réglages.** Les mesures des rails, la
+  copie de secours et la clé du comptage par photo ne sont plus à portée d'un
+  petit doigt : pour entrer, il faut lire un nombre écrit en lettres et le
+  taper en chiffres. Pour l'enfant, un dessin, « Va chercher un grand » en
+  gros, et un haut-parleur qui le dit là où l'appareil sait parler. Un mauvais
+  nombre en fait demander un autre. La porte se referme dès qu'on quitte
+  Réglages. Un enfant qui sait lire peut la franchir : elle protège des
+  petits, pas des grands frères.
+- **Une copie de secours.** Dans Réglages, « Enregistrer une copie » met la
+  caisse, les trains, les mesures, les circuits gardés et la pièce dans un
+  fichier, à garder ou à passer sur un autre appareil. « Reprendre une copie » le relit :
+  l'application dit ce qu'il contient et de quand il date, puis demande avant
+  de remplacer quoi que ce soit. Tant que rien n'a changé depuis, « Annuler ce
+  remplacement » rend tout comme avant. Le fichier ne part nulle part : il
+  reste sur l'appareil, là où on l'enregistre.
 - **Des jouets en bois autour de la voie**, dans la vue en relief : une grue de
   chantier, une église et une boulangerie, un camion de rondins, un bus, un
   camion de pompiers, des petites voitures, des bonshommes, des arbres, des
@@ -100,6 +144,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   L'atelier compte aussi le tunnel quand on y construit un pont. Le même
   tunnel ne sert jamais deux fois : celui qui porte le pont n'est pas aussi
   posé sur une droite, et « Je veux 2 tunnels » compte les deux.
+- Sur le plan, **le petit train entre dans le tunnel, puis passe
+  par-dessus** : le tunnel qui porte le pont a maintenant son toit, le même que
+  dans la liste des pièces.
 - **« Je veux… »** : dans « Idées », on choisit des pièces de sa caisse et un
   nombre, avec de gros boutons − et + : « 5 tunnels », « 4 droites longues »,
   « 2 rampes de pont ». Chaque idée en contient **au moins** autant, et le dit
@@ -487,6 +534,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- « Voir dans ma pièce » sur iPhone : les roues du train gardent leurs couleurs,
+  elles partaient blanches. Pas encore essayé sur un vrai iPhone.
+- **Passage à niveau** : une barrière de chaque côté de la voie, et une vraie
+  route de bitume avec sa ligne blanche, qui dépasse un peu de chaque côté. On
+  le voit ainsi dans « Mes rails », sur le plan, dans le guide de montage, à
+  l'impression et en relief, où le pays ne pousse plus sur la route.
 - Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
   roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
@@ -627,6 +680,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Les parcours sur téléphone peignent un point par pixel au lieu de quatre :
+  la vérification d'un changement est nettement plus rapide.
+- Les bois peints de la voie se dessinent d'un seul trait : huit objets de
+  moins par image sur un circuit à pont.
+- Les parcours attendent jusqu'à 15 secondes l'état voulu, au lieu de 5, et
+  ceux où le train fait un tour entier ont deux minutes : une machine chargée
+  ne passe plus pour un défaut.
 - **Audit complet du 26 décembre** : cinq regards de métier et quatre
   personas ont jugé toute l'application, captures et mesures à l'appui. Le
   rapport, ses constats classés et le cap proposé sont dans
@@ -797,6 +857,18 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- Le jeu de la gare : où s'arrêter le long de la voie, qui monte et quand le
+  quai se remplit à nouveau.
+
+- Le moteur sait chercher ce qui manque à une caisse : il essaie d'ajouter deux
+  droites, deux courbes, deux rampes, un tunnel ou des piliers, et retient ce qui
+  donne le plus de formes différentes. Des rampes qui dorment faute d'appui
+  passent d'abord : il propose alors de quoi tenir le pont.
+- **Une copie de secours se lit avec prudence.** Le fichier de copie porte la
+  caisse, les véhicules, les mesures, les circuits gardés, la pièce et le
+  circuit de l'atelier. Un fichier vide, trop gros, abîmé, venu d'ailleurs ou d'une
+  version plus récente est refusé avec sa raison ; ce qu'il contient d'inconnu
+  est écarté, et il ne peut ni rouvrir l'atelier ni relancer un montage.
 - L'avancement du guide de montage (le circuit, la pièce où l'on en est, les
   pièces introuvables) est gardé sur l'appareil et relu avec prudence : un
   avancement abîmé ou d'un autre circuit est ignoré.
@@ -927,7 +999,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
-
+- La caisse connaît les deux aiguillages en Y (« à un bouton » et « à deux
+  boutons »), comptés sans entrer dans les circuits. Leur forme, déduite d'une
+  photo, est notée pour le jour où ils serviront.
 - Toutes les mesures relevées sur photo sont écrites à un seul endroit du
   catalogue, marqué « à confirmer à la règle » : une mesure prise pour de
   vrai s'y corrige d'un chiffre. Le rail à clochette, déjà dans les caisses
@@ -964,6 +1038,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Autour d'un passage à niveau, le pays laisse la route libre : ni arbre ni
+  maison dessus ou juste au bout.
 - Un circuit qui se referme avec exactement 8 mm de jeu, ce que le bois
   tolère, était refusé à un cheveu près. C'est le cas du U et du T avec les
   rails mesurés : ils sont proposés.

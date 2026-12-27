@@ -60,3 +60,48 @@ export function fusionner(racine: THREE.Object3D, options: OptionsFusion = {}): 
   }
   return groupe
 }
+
+/**
+ * L'inverse, pour les formats qui ne lisent pas la teinte des sommets : remplace dans `racine` chaque objet peint
+ * par un objet par teinte. Les géométries d'origine ne sont pas modifiées.
+ */
+export function separerTeintes(racine: THREE.Object3D): void {
+  const peints: THREE.Mesh[] = []
+  racine.traverse((o) => {
+    if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && (o.material as THREE.Material).vertexColors) peints.push(o)
+  })
+  for (const o of peints) {
+    const g = o.geometry as THREE.BufferGeometry
+    const couleurs = g.getAttribute('color')
+    if (!couleurs || g.index) continue
+    // Un triangle n'a qu'une teinte : celle de son premier sommet.
+    const lots = new Map<string, number[]>()
+    for (let i = 0; i < couleurs.count; i += 3) {
+      const cle = `${couleurs.getX(i)}/${couleurs.getY(i)}/${couleurs.getZ(i)}`
+      const lot = lots.get(cle)
+      if (lot) lot.push(i)
+      else lots.set(cle, [i])
+    }
+    const groupe = new THREE.Group()
+    groupe.position.copy(o.position)
+    groupe.quaternion.copy(o.quaternion)
+    groupe.scale.copy(o.scale)
+    for (const debuts of lots.values()) {
+      const morceau = new THREE.BufferGeometry()
+      for (const nom of ['position', 'normal']) {
+        const source = g.getAttribute(nom)
+        const valeurs = new Float32Array(debuts.length * 9)
+        debuts.forEach((d, n) => {
+          for (let k = 0; k < 3; k++) valeurs.set([source.getX(d + k), source.getY(d + k), source.getZ(d + k)], n * 9 + k * 3)
+        })
+        morceau.setAttribute(nom, new THREE.BufferAttribute(valeurs, 3))
+      }
+      const matiere = (o.material as THREE.MeshStandardMaterial).clone()
+      matiere.vertexColors = false
+      matiere.color.setRGB(couleurs.getX(debuts[0]!), couleurs.getY(debuts[0]!), couleurs.getZ(debuts[0]!))
+      groupe.add(new THREE.Mesh(morceau, matiere))
+    }
+    o.parent?.add(groupe)
+    o.removeFromParent()
+  }
+}
