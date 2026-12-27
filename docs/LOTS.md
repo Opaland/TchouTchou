@@ -131,7 +131,7 @@ n'étaient pas ceux des rails Lillabo.
 | 67 | Le croisement à plat | 25 | ⬜ |
 | 68 | Les aiguillages et les circuits à plusieurs boucles | 12 | ⬜ |
 | 69 | Passage à niveau, butoir, plaque tournante | 25 | ⬜ |
-| 70 | « Avec deux rails de plus, tu pourrais faire ce huit » | 14 | ⬜ |
+| 70 | « Avec deux rails de plus, tu pourrais faire ce huit » | 14 | ✅ |
 | 200 | Les pièces de la maison : aiguillages, passage à niveau, rail à clochette, ponts à arcs et plaque tournante se comptent ; les idées emploient celles qui se traversent tout droit | 25, 126, 250 | ✅ |
 
 ## 8. Monter pour de vrai (lots 71 à 80)
