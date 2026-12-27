@@ -25,7 +25,9 @@ test('le train qui passe devant la gare tinte, et le compteur monte au même mom
 
 test('le train qui s’arrête en gare a son carillon, sans tintement par-dessus', async ({ page }) => {
   await enRelief(page)
+  // Le train roule déjà : on le laisse passer une fois devant la gare, et tinter, avant de l'y envoyer.
+  await expect.poll(async () => (await lire(page)).tintements, { timeout: 60_000, intervals: [50] }).toBe(1)
   await page.locator('.va-gare').click()
   await expect.poll(async () => (await lire(page)).carillons, { timeout: 60_000 }).toBe(1)
-  expect((await lire(page)).tintements).toBe(0)
+  expect((await lire(page)).tintements).toBe(1)
 })
