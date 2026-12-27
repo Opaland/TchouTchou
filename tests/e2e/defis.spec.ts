@@ -100,3 +100,16 @@ for (const largeur of [320, 360, 390])
     const hauts = await Promise.all(['Je veux…', 'Inventer un circuit', 'Des défis'].map(async (name) => (await page.getByRole('button', { name }).boundingBox())!.y))
     expect(new Set(hauts.map(Math.round)).size).toBe(1)
   })
+
+for (const largeur of [320, 360, 375, 390, 412])
+  test(`les trois entrées tiennent sur une ligne, avec de la marge, même dans la police de secours, à ${largeur} pixels`, async ({ page }) => {
+    // En intégration continue, la ligne passait sur deux rangées : elle tenait à 1,6 pixel près, et une autre machine dessine les lettres un rien plus larges. La police de secours, bien plus large, le reproduit à coup sûr.
+    await page.route(/\.woff2?/, (r) => r.abort())
+    await page.setViewportSize({ width: largeur, height: 700 })
+    await page.addInitScript((c) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: c }, version: 0 })), COFFRET_20)
+    await page.goto('/')
+    const boites = await Promise.all(['Je veux…', 'Inventer un circuit', 'Des défis'].map(async (name) => (await page.getByRole('button', { name }).boundingBox())!))
+    expect(new Set(boites.map((b) => Math.round(b.y))).size).toBe(1)
+    const ligne = (await page.locator('.je-veux > .actions').boundingBox())!
+    expect(ligne.x + ligne.width - (boites[2]!.x + boites[2]!.width)).toBeGreaterThanOrEqual(6)
+  })
