@@ -4,6 +4,7 @@ import { emprise } from '../domaine/circuit'
 import type { Piece } from '../domaine/piece'
 import { additionner, catalogue, indexer, type Cotes, type Inventaire } from '../domaine/pieces'
 import { renfort, type Renfort } from '../domaine/renfort'
+import type { Proposition } from '../domaine/solveur'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
 import { Icone } from './Icone'
@@ -17,7 +18,7 @@ import { typo } from './typo'
  * La caisse a presque tout donné : quelles pièces, deux au plus, ouvriraient de nouveaux
  * circuits, avec un exemple. Si rien n'y change, on ne dit rien.
  */
-export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inventaire: Inventaire; cotes: Cotes; piece: Piece | null; apresAjout: (pieces: string) => void }) {
+export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inventaire: Inventaire; cotes: Cotes; piece: Piece | null; apresAjout: (pieces: string, exemple: Proposition) => void }) {
   const { ouvrir, ajouter } = useMagasin()
   const [trouve, setTrouve] = useState<Renfort | null | 'cherche'>('cherche')
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
@@ -62,16 +63,20 @@ export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inven
       {typo(`Avec ${pieces} de plus : ${trouve.nouveaux > 1 ? `au moins ${trouve.nouveaux} circuits nouveaux` : 'un circuit nouveau'}.`)}
     </p>
     <section className="renfort" aria-labelledby="titre-renfort">
+      {/* Le titre et les pièces d'abord : c'est une suggestion, pas une idée de plus. */}
+      <div className="tete">
+        <h2 id="titre-renfort">{typo(`Avec ${pieces} de plus`)}</h2>
+        {/* Une image par pièce à trouver : de quoi la chercher sans lire. */}
+        <div className="en-plus" aria-hidden="true">
+          <span>+</span>
+          {Object.entries(trouve.ajout).flatMap(([id, n]) => Array.from({ length: n }, (_, i) => <Picto key={`${id}${i}`} id={id} />))}
+        </div>
+      </div>
       {/* Le plan se touche, comme celui de toutes les cartes ; au clavier, « Voir ce circuit » suffit. */}
       <button type="button" className="apercu" tabIndex={-1} aria-hidden="true" onClick={() => ouvrir(circuit)}>
         <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${etiquette}`} vignette caisse={avec} />
       </button>
       <div className="resume">
-        <h2 id="titre-renfort">{typo(`Avec ${pieces} de plus`)}</h2>
-        {/* Une image par pièce à trouver : de quoi la chercher sans lire. */}
-        <div className="en-plus" aria-hidden="true">
-          {Object.entries(trouve.ajout).flatMap(([id, n]) => Array.from({ length: n }, (_, i) => <Picto key={`${id}${i}`} id={id} />))}
-        </div>
         <p>{typo(trouve.nouveaux > 1 ? `Au moins ${trouve.nouveaux} circuits nouveaux. En voici un, de ${cm(taille.largeur)} sur ${cm(taille.profondeur)}.` : 'Ce circuit nouveau devient possible.')}</p>
         <div className="actions">
           <button type="button" className="bouton" onClick={() => ouvrir(circuit)}>
@@ -83,7 +88,7 @@ export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inven
             className="bouton"
             onClick={() => {
               ajouter(trouve.ajout)
-              apresAjout(pieces)
+              apresAjout(pieces, trouve.exemple)
             }}
           >
             <Icone nom="caisse" />

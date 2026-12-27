@@ -1,5 +1,5 @@
 import type { Catalogue } from './circuit'
-import { additionner, type Inventaire } from './pieces'
+import { additionner, totalVoie, type Inventaire } from './pieces'
 import { proposer, signature, type OptionsSolveur, type Proposition } from './solveur'
 import { manquantes } from './validation'
 
@@ -28,7 +28,10 @@ const AJOUTS: Inventaire[] = [
 ]
 /** Trois tirages, toujours les mêmes : la réponse ne change pas d'un jour à l'autre pour la même caisse. */
 const TIRAGES = [1, 2, 3]
-const PAR_TIRAGE = 12
+/** Comme un lot à l'écran : en demander davantage ferait compter les presque jumeaux des circuits déjà vus. */
+const PAR_TIRAGE = 6
+/** Au-delà, la caisse n'est jamais épuisée en pratique, et chercher prendrait des secondes. */
+const RAILS_MAX = 200
 
 /** Le circuit qui emploie le plus de rails : celui qui fait le plus envie. */
 const lePlusGrand = (lot: Proposition[]) => lot.reduce<Proposition | undefined>((a, p) => (!a || p.rails > a.rails ? p : a), undefined)
@@ -37,6 +40,7 @@ const lePlusGrand = (lot: Proposition[]) => lot.reduce<Proposition | undefined>(
 export function renfort(inv: Inventaire, cat: Catalogue, opt: Omit<OptionsSolveur, 'graine' | 'nombre'>): Renfort | null {
   // Des rampes qui dorment dans la caisse, faute d'appui ou de droites : ce qui les réveille passe avant tout.
   const rampesEnPanne = (inv['rampe'] ?? 0) >= 2 && !proposer(inv, cat, { ...opt, recentes: undefined, dejaVus: [], graine: 1, nombre: PAR_TIRAGE }).some((p) => p.avecPont)
+  if (totalVoie(inv, cat) > RAILS_MAX) return null
   const connues = new Set(opt.recentes ?? [])
   let meilleur: (Renfort & { note: number }) | null = null
   for (const ajout of AJOUTS) {

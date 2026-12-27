@@ -34,11 +34,17 @@ test('quand la caisse a presque tout donné, l’écran dit quelles deux pièces
 test('« Je les ai » les met dans la caisse, montre aussitôt des circuits jamais vus, et se rattrape', async ({ page }) => {
   await epuiser(page)
   const longues = () => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.inventaire['droite-longue'])
-  await page.locator('.renfort').getByRole('button', { name: 'Je les ai' }).click()
+  // Le bouton « D'autres idées » est au-dessus : la suggestion, arrivée après, ne le pousse pas sous le doigt.
+  const encart = page.locator('.renfort')
+  expect((await page.getByRole('button', { name: 'D’autres idées' }).boundingBox())!.y).toBeLessThan((await encart.boundingBox())!.y)
+  const promis = (await encart.locator('.resume p').textContent())!.match(/\d+\s?cm sur \d+\s?cm/)![0]
+  await encart.getByRole('button', { name: 'Je les ai' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Dans la caisse' })).toContainText('2 droites longues de plus')
   expect(await longues()).toBe(4)
   await expect(page.locator('.idee')).toHaveCount(6)
   await expect(page.locator('.chapo')).toContainText('18 rails de votre caisse')
+  // Promesse tenue : le circuit montré en exemple ouvre le lot.
+  await expect(page.locator('.idee.vedette')).toContainText(promis)
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   expect(await longues()).toBe(2)
   await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { additionner, catalogue, COFFRETS, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { renfort } from '../../src/domaine/renfort'
-import { proposer } from '../../src/domaine/solveur'
+import { avecPromis, proposer } from '../../src/domaine/solveur'
 import { manquantes, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
@@ -50,5 +50,19 @@ describe('« Avec deux rails de plus » : ce qui ouvrirait de nouveaux circuits'
     const r = renfort(inv, cat, { ...opt, dejaVus: vus })!
     expect(['pilier', 'tunnel']).toContain(Object.keys(r.ajout)[0])
     expect(r.exemple.avecPont).toBe(true)
+  })
+
+  it('le circuit promis ouvre le lot suivant, une seule fois, sans l’allonger', () => {
+    const r = renfort(BASE, cat, { ...opt, dejaVus: epuiser(BASE) })!
+    const lot = proposer(additionner(BASE, r.ajout), cat, { graine: 9, essais: 800, nombre: 6, largeur: 40 })
+    const avec = avecPromis(lot, r.exemple)
+    expect(avec[0]).toBe(r.exemple)
+    expect(avec).toHaveLength(lot.length)
+    expect(avecPromis(avec, r.exemple).map((p) => p.circuit.id)).toEqual(avec.map((p) => p.circuit.id))
+    expect(avecPromis(lot, null)).toBe(lot)
+  })
+
+  it('une très grosse caisse n’est jamais épuisée : on ne fait pas attendre pour rien', () => {
+    expect(renfort({ 'courbe-grande': 160, 'droite-longue': 100 }, cat, opt)).toBeNull()
   })
 })

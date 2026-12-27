@@ -4,7 +4,7 @@ import type { Catalogue } from '../domaine/circuit'
 import { borner, type Voulu } from '../domaine/demande'
 import { aEcarter, parForme, trouver } from '../domaine/montes'
 import { catalogue, COFFRET_ESSAI, indexer, totalVoie } from '../domaine/pieces'
-import { diagnostiquer, expliquer, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
+import { avecPromis, diagnostiquer, expliquer, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import type { Piece } from '../domaine/piece'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
@@ -196,7 +196,10 @@ export function Idees() {
   }
   /** Les pièces ajoutées depuis « Avec deux rails de plus » : dites en tête, avec de quoi se raviser. */
   const [ajoutees, setAjoutees] = useState<string | null>(null)
-  const noterAjout = (pieces: string) => {
+  /** L'exemple montré avant l'ajout : il ouvre le lot suivant, promesse tenue. */
+  const promis = useRef<Proposition | null>(null)
+  const noterAjout = (pieces: string, exemple: Proposition) => {
+    promis.current = exemple
     setAjoutees(pieces)
     window.scrollTo(0, 0)
     titre.current?.focus({ preventScroll: true })
@@ -242,7 +245,10 @@ export function Idees() {
       }
       demander(
         { inventaire: caisse, cotes, options },
-        (p) => definirPropositions(p, nouvelleGraine, essai),
+        (p) => {
+          definirPropositions(avecPromis(p, promis.current), nouvelleGraine, essai)
+          promis.current = null
+        },
         () => proposer(caisse, cat, options),
       )
     },
@@ -423,7 +429,6 @@ export function Idees() {
               </Fragment>
             ))}
           </ul>
-          {!toutVu && renfort}
         </>
       )}
 
@@ -435,6 +440,8 @@ export function Idees() {
           </button>
         </div>
       )}
+      {/* Après le bouton : la suggestion arrive une seconde plus tard, et ne doit pas le pousser sous le doigt. */}
+      {!cherche && !toutVu && renfort}
     </section>
   )
 }
