@@ -25,6 +25,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Depuis la locomotive, on voit monter les voyageurs.** À l'arrêt en gare, le
+  regard se tourne deux secondes vers le quai, et les voyageurs montent l'un
+  après l'autre. Puis il revient sur la voie, tout de suite si l'on repart.
 - **Des clochettes le long de la voie.** En relief, le bouton en forme de
   cloche ouvre une petite partition : on touche plus haut, la note est plus
   aiguë ; on glisse le doigt, on dessine tout un air. Huit clochettes se posent
@@ -40,7 +43,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   se rétrécit avant une courbe ; la dépasser colore le cadran, sans jamais
   punir. Les trois boutons restent là pour les plus petits.
 - **Des voyageurs à la gare.** Sur le quai, des voyageurs attendent. Si l'on
-  arrête le train devant eux, ils montent (« 2 voyageurs montent ! ») et le
+  arrête le train devant eux, ils montent (« +2 montent ! ») et le
   compteur grimpe ; quand le train est reparti, d'autres arrivent. Passer sans
   s'arrêter ne fait rien perdre, et rien ne presse. À côté, le nombre de tours,
   comptés de gare à gare : une clochette tinte à chaque passage. Une flèche
@@ -553,6 +556,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Dans une descente à pleine vitesse, l'aiguille du compteur passe la dernière
+  graduation au lieu d'y rester collée.
+- Sur un tout petit téléphone, l'aide « Glissez pour tourner autour » ne couvre
+  plus le quai et ses voyageurs.
+- **Le train reste où on l'a laissé.** Regarder le plan puis revenir le
+  remettait au départ, sans ses voyageurs, et il oubliait qu'on l'avait envoyé
+  à la gare.
+- Un pouce posé sur l'image n'empêche plus l'autre main d'appuyer sur les
+  boutons. La nuit, on voit les voyageurs du quai. « +2 montent ! » s'efface
+  quand le train repart.
+- **La petite carte dit où va le train.** Le rond a un nez, tourné vers
+  l'avant ; un pont se dessine par-dessus la voie qu'il enjambe ; la gare se
+  voit mieux. Et les tours restent affichés pendant l'arrêt en gare.
 - « Voir dans ma pièce » sur iPhone : les roues du train gardent leurs couleurs,
   elles partaient blanches. Pas encore essayé sur un vrai iPhone.
 - **Passage à niveau** : une barrière de chaque côté de la voie, et une vraie
