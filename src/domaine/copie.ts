@@ -39,7 +39,8 @@ export function lireCopie(texte: string, maintenant: number): Lecture {
   if (o.format > FORMAT) return { ok: false, raison: 'trop-recent' }
   const d = o.donnees as Record<string, unknown>
   // Seules les six choses qu'une copie contient sont relues ; le reste repart de zéro.
-  const sain = assainir({ inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon }, maintenant)
+  // Une copie est toujours plus récente que le changement de cotes du 27/12/2026 : les siennes sont les vraies.
+  const sain = assainir({ inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon, cotesRevues: true }, maintenant)
   const inventaire = Object.fromEntries(Object.entries(sain.inventaire).filter(([id, q]) => CATALOGUE.has(id) && q > 0))
   // Un circuit fait de pièces que l'application ne connaît pas ne se dessine ni ne se monte : il n'entre pas.
   const connu = (elements: ReadonlyArray<{ piece: string }>) => elements.every((e) => CATALOGUE.has(e.piece))

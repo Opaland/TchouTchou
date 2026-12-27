@@ -150,7 +150,7 @@ const copie = (d: Donnees): Copie => ({
 /** Tout ce que l'appareil garde : c'est ce qu'une annulation doit rendre, montage en cours et idées déjà vues compris. */
 type Gardees = Donnees & { avant: Inventaire | null; materielAvant: Materiel | null; pieceAvant: Piece | null }
 const gardees = (s: Gardees): Gardees => ({
-  inventaire: s.inventaire, materiel: s.materiel, cotes: s.cotes, favoris: s.favoris, piece: s.piece, voulu: s.voulu,
+  inventaire: s.inventaire, materiel: s.materiel, cotes: s.cotes, cotesRevues: true, favoris: s.favoris, piece: s.piece, voulu: s.voulu,
   avant: s.avant, materielAvant: s.materielAvant, pieceAvant: s.pieceAvant,
   brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: false, graine: s.graine, dejaVus: s.dejaVus, recentes: s.recentes, montage: s.montage,
 })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Element } from '../../src/domaine/circuit'
 import { COPIE_MAX, contenu, ecrireCopie, lireCopie, nomDeFichier } from '../../src/domaine/copie'
+import { COTES_BRIO } from '../../src/domaine/pieces'
 import { DONNEES_DEFAUT, type Donnees } from '../../src/domaine/sauvegarde'
 
 const G: Element = { piece: 'courbe-grande', sens: 1 }
@@ -20,6 +21,11 @@ const pleine: Donnees = {
 }
 
 describe('la copie des données dans un fichier', () => {
+  it('garde des rails Brio mesurés : leurs cotes ne passent pas pour celles d’un appareil jamais mesuré', () => {
+    const lue = lireCopie(ecrireCopie({ ...pleine, cotes: COTES_BRIO }, JOUR), JOUR)
+    expect(lue.ok && lue.donnees.cotes).toEqual(COTES_BRIO)
+  })
+
   it('se relit telle qu’elle a été écrite : caisse, mesures, circuits gardés avec leurs dates, pièce, circuit en cours', () => {
     const lue = lireCopie(ecrireCopie(pleine, JOUR), JOUR)
     expect(lue.ok).toBe(true)
