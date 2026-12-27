@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import type { Catalogue } from '../domaine/circuit'
 import { borner, type Voulu } from '../domaine/demande'
 import { estEcarte } from '../domaine/ecartes'
-import { aEcarter, parForme, trouver } from '../domaine/montes'
+import { aEcarter, formesMontees, parForme, trouver } from '../domaine/montes'
 import { catalogue, COFFRET_ESSAI, indexer, totalVoie } from '../domaine/pieces'
 import { avecPromis, diagnostiquer, expliquer, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import type { Piece } from '../domaine/piece'
@@ -188,8 +188,11 @@ function AvisPlein({ dit }: { dit: boolean }) {
 }
 
 export function Idees() {
-  const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, marquage } = useMagasin()
+  const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, marquage, definirNeufs } = useMagasin()
   const voulu = useMagasin((s) => s.voulu)
+  const neufs = useMagasin((s) => s.neufs)
+  // Ce que le moteur ne doit pas proposer du tout : les écartés et, à la demande, tout ce qui a déjà été monté.
+  const bannis = useMemo(() => [...ecartes.map(signature), ...(neufs ? formesMontees(favoris) : [])], [ecartes, neufs, favoris])
   const [edition, setEdition] = useState(false)
   const titre = useRef<HTMLHeadingElement>(null)
   const fermer = () => {
@@ -254,7 +257,7 @@ export function Idees() {
         // Le coffret d'essai a sa propre mémoire, le temps de la visite : elle ne déteint pas sur la vraie caisse.
         dejaVus: essai ? useMagasin.getState().memoireEssai.dejaVus : aEcarter(useMagasin.getState().dejaVus, useMagasin.getState().favoris),
         recentes: essai ? useMagasin.getState().memoireEssai.recentes : useMagasin.getState().recentes,
-        ecartes: useMagasin.getState().ecartes.map(signature),
+        ecartes: bannis,
       }
       demander(
         { inventaire: caisse, cotes, options },
@@ -265,7 +268,7 @@ export function Idees() {
         () => proposer(caisse, cat, options),
       )
     },
-    [caisse, essai, cotes, piece, cat, demande, exige, definirPropositions],
+    [caisse, essai, cotes, piece, cat, demande, exige, bannis, definirPropositions],
   )
 
   // Tant qu'on dessine la pièce, on ne relance pas la recherche à chaque geste.
@@ -285,8 +288,8 @@ export function Idees() {
   const sansIdee = propositions !== null && propositions.length === 0 && !edition
   useEffect(() => {
     // Sans pièce dessinée, ni demande, ni circuit écarté, seule la caisse peut être en cause : rien à chercher.
-    if (!sansIdee || (!piece && !exige && ecartes.length === 0)) return
-    const options: OptionsSolveur = { graine, essais: exige ? 2500 : 800, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, voulu: exige ? demande : undefined, ecartes: ecartes.map(signature) }
+    if (!sansIdee || (!piece && !exige && bannis.length === 0)) return
+    const options: OptionsSolveur = { graine, essais: exige ? 2500 : 800, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, voulu: exige ? demande : undefined, ecartes: bannis }
     const finir = (e: Cause | Explication) => setCause({ piece, demande, ...(typeof e === 'string' ? { cause: e, proche: {} } : e) })
     const secours = () => finir(exige ? expliquer(caisse, cat, options) : diagnostiquer(caisse, cat, options))
     let w: Worker | null = null
@@ -299,13 +302,14 @@ export function Idees() {
       secours()
     }
     return () => w?.terminate()
-  }, [sansIdee, piece, graine, cotes, caisse, cat, demande, exige, ecartes])
+  }, [sansIdee, piece, graine, cotes, caisse, cat, demande, exige, bannis])
 
   if (edition) return <MaPiece fermer={fermer} />
 
   // Rien ne tient : tant qu'on ne sait pas pourquoi, on cherche encore, sans phrase provisoire.
   const trouvee = cause?.piece === piece && cause.demande === demande ? cause : null
-  const pourquoi: Cause | null = !sansIdee ? null : !piece && !exige && ecartes.length === 0 ? 'caisse' : (trouvee?.cause ?? null)
+  const pourquoi: Cause | null = !sansIdee ? null : !piece && !exige && bannis.length === 0 ? 'caisse' : (trouvee?.cause ?? null)
+  const tousMontes = neufs && bannis.length > ecartes.length
   const cherche = propositions === null || (sansIdee && pourquoi === null)
 
   const lotMontre = !cherche && !pourquoi && idees.length > 0
@@ -393,11 +397,15 @@ export function Idees() {
       ) : pourquoi ? (
         <div className="rien">
           <p className="avis" role="status">
-            {pourquoi === 'ecartes' ? direEcartes(exige, piece !== null) : CAUSES[pourquoi]}
+            {pourquoi === 'ecartes' ? tousMontes ? typo('Vous avez déjà monté tous les circuits que j’ai trouvés. Bravo !') : direEcartes(exige, piece !== null) : CAUSES[pourquoi]}
           </p>
           {(piece || pourquoi === 'ecartes') && (
             <div className="actions">
-              {pourquoi === 'ecartes' ? (
+              {pourquoi === 'ecartes' && tousMontes ? (
+                <button type="button" className="bouton principal" onClick={() => definirNeufs(false)}>
+                  Revoir les circuits déjà montés
+                </button>
+              ) : pourquoi === 'ecartes' ? (
                 <button type="button" className="bouton principal" onClick={() => aller('favoris')}>
                   Voir les circuits écartés
                 </button>

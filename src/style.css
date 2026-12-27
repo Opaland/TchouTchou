@@ -421,8 +421,8 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .cle { display: grid; gap: 0.9rem; }
 .cle .champ { display: grid; gap: 0.4rem; }
 .cle .champ > label:first-child { font-weight: 700; }
-.cle .case { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; }
-.cle .case input { width: 1.5rem; min-height: 0; height: 1.5rem; flex: none; padding: 0; }
+.cle .case, .panneau .case { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; }
+.cle .case input, .panneau .case input { width: 1.5rem; min-height: 0; height: 1.5rem; flex: none; padding: 0; }
 .cle .reponse { margin: 0; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .cle .reponse:empty { display: none; }
 .etapes { display: grid; gap: 0.3rem; max-width: 34rem; padding-left: 1.4rem; list-style: decimal; }

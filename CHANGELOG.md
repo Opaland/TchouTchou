@@ -25,6 +25,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Tes préférés.** « Mes circuits » commence par ceux qu'on a montés au moins
+  deux fois, le plus refait en tête.
+- **Jamais montés.** Dans « Je veux… », une case à cocher ne laisse que des
+  circuits qu'on n'a pas encore montés.
 - **Écarter un circuit.** Sur sa fiche, « Ne plus le proposer » : il ne revient
   plus dans les idées. Les circuits écartés sont listés en bas de « Mes
   circuits », où chacun peut être proposé de nouveau.

@@ -81,8 +81,8 @@ n'étaient pas ceux des rails Lillabo.
 | 33 | « 3 circuits montés sur 7 » dans Mes circuits | 29 | ✅ |
 | 34 | Écarter un circuit : il ne revient plus jamais | 29 | ✅ |
 | 35 | La liste des écartés, pour en rétablir un | 29 | ✅ |
-| 36 | Mes préférés : ceux qu'il refait le plus | 29 | ⬜ |
-| 37 | Le mode « jamais faits » | 29 | ⬜ |
+| 36 | Mes préférés : ceux qu'il refait le plus | 29 | ✅ |
+| 37 | Le mode « jamais faits » | 29 | ✅ |
 | 38 | Donner un nom à son circuit | — | ⬜ |
 | 39 | Une photo souvenir du circuit monté, gardée sur l'appareil | — | ⬜ |
 | 40 | Un circuit reçu par lien est gardé d'office | 27 | ✅ |

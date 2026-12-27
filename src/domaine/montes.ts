@@ -139,10 +139,16 @@ export function compteur(favoris: Favori[]): string {
   return `${faits} ${faits > 1 ? 'circuits montés' : 'circuit monté'} sur ${total}`
 }
 
-/** Deux piles : ce qui reste à monter, puis ce qui l'a été, du plus récent au plus ancien. */
-export function ranger(favoris: Favori[]): { aMonter: Favori[]; montes: Favori[] } {
+/** Refait au moins une fois : c'est un préféré. */
+const PREFERE = 2
+
+/** Trois piles : les préférés, le plus refait en tête ; ce qui reste à monter ; ce qui l'a été une fois, du plus récent au plus ancien. */
+export function ranger(favoris: Favori[]): { preferes: Favori[]; aMonter: Favori[]; montes: Favori[] } {
+  const fois = (f: Favori) => f.monte?.fois ?? 0
+  const recent = (a: Favori, b: Favori) => (b.monte?.dernier ?? 0) - (a.monte?.dernier ?? 0)
   return {
+    preferes: favoris.filter((f) => fois(f) >= PREFERE).sort((a, b) => fois(b) - fois(a) || recent(a, b)),
     aMonter: favoris.filter((f) => !f.monte),
-    montes: favoris.filter((f) => f.monte).sort((a, b) => (b.monte?.dernier ?? 0) - (a.monte?.dernier ?? 0)),
+    montes: favoris.filter((f) => f.monte && fois(f) < PREFERE).sort(recent),
   }
 }

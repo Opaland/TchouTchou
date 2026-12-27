@@ -110,10 +110,11 @@ test('un circuit inventé dans l’atelier se fête comme les autres, et « Mes 
   await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await expect(page.getByText('Les 2 circuits sont montés')).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Déjà montés (2)' }).locator('.idee')).toHaveCount(2)
+  await expect(page.getByRole('list', { name: 'Tes préférés (1)' }).getByRole('heading')).toHaveText(['Rond'])
+  await expect(page.getByRole('list', { name: 'Déjà montés (1)' }).getByRole('heading')).toHaveText(['Mon ovale'])
   // L'entrée de l'atelier reste en tête, au-dessus des piles.
   const inventer = (await page.locator('.entree-atelier').boundingBox())!
-  const pile = (await page.getByRole('heading', { name: 'Déjà montés (2)' }).boundingBox())!
+  const pile = (await page.getByRole('heading', { name: 'Tes préférés (1)' }).boundingBox())!
   expect(inventer.y + inventer.height).toBeLessThanOrEqual(pile.y)
 })
 

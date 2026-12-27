@@ -92,6 +92,7 @@ export function Favoris() {
             <BoutonInventer />
             <BoutonDefis />
           </div>
+          {pile('Tes préférés', piles.preferes)}
           {pile('À monter', piles.aMonter)}
           {pile('Déjà montés', piles.montes)}
         </>

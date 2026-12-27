@@ -169,7 +169,7 @@ test('« Ne plus garder » dans Mes circuits : la carte reste en place et « Gar
   await semer(page, [seize, rond(7, HIER())])
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await expect(page.getByRole('heading', { name: 'À monter (1)' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Déjà montés (1)' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tes préférés (1)' })).toBeVisible()
   // Deux circuits de même nom se distinguent par leur taille au sol.
   await expect(carte(page, 'Rond').locator('.resume')).toContainText(/8\srails, \d+\scm sur \d+\scm/)
   await page.getByRole('button', { name: 'Ne plus garder le circuit Rond' }).scrollIntoViewIfNeeded()

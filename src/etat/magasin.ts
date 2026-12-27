@@ -73,6 +73,7 @@ interface Etat extends Donnees {
   definirCotes: (c: Cotes) => void
   /** « Je veux… » ; un objet vide autorise tout de nouveau. */
   definirVoulu: (v: Voulu) => void
+  definirNeufs: (oui: boolean) => void
   /** `rattrapable` faux : la pièce disparaît sans proposer de la remettre (saisie en cours d'une pièce neuve). */
   definirPiece: (p: Piece | null, rattrapable?: boolean) => void
   basculerFavori: (c: Circuit) => void
@@ -112,6 +113,9 @@ interface MemoireAvant {
   propositions: Proposition[] | null
 }
 
+/** Un circuit redevient possible : le lot vide, lui, ne l'est peut-être plus. */
+const relancerSiVide = (lot: Proposition[] | null) => (lot?.length === 0 ? null : lot)
+
 /**
  * Ce circuit n'est plus écarté : on l'a rétabli, gardé ou monté. Il redevient une idée comme une neuve,
  * et un écran que les écartés avaient vidé cherche de nouveau.
@@ -119,12 +123,11 @@ interface MemoireAvant {
 function sansEcart(s: Etat, c: Circuit): Partial<Etat> {
   if (!estEcarte(s.ecartes, c)) return {}
   const cle = signature(c)
-  const vide = (lot: Proposition[] | null) => (lot?.length === 0 ? null : lot)
   return {
     ecartes: retablir(s.ecartes, c),
     dejaVus: s.dejaVus.filter((x) => x !== cle),
-    propositions: vide(s.propositions),
-    memoireAvant: s.memoireAvant && { ...s.memoireAvant, propositions: vide(s.memoireAvant.propositions) },
+    propositions: relancerSiVide(s.propositions),
+    memoireAvant: s.memoireAvant && { ...s.memoireAvant, propositions: relancerSiVide(s.memoireAvant.propositions) },
   }
 }
 
@@ -211,12 +214,13 @@ export const useMagasin = create<Etat>()(
           return { favoris, ...sansEcart(s, c), oublies: base.oublies, montage, marquage: { ...marquage, sens: 'monte', avantMontage: s.montage, avantEcartes: s.ecartes } }
         }),
       retirerMonte: (c) =>
-        set((s) => ({ favoris: retirerMarque(s.favoris, c), marquage: { id: c.id, sens: 'retire', avant: s.favoris, avantOublies: s.oublies, annule: false } })),
+        set((s) => ({ favoris: retirerMarque(s.favoris, c), propositions: relancerSiVide(s.propositions), marquage: { id: c.id, sens: 'retire', avant: s.favoris, avantOublies: s.oublies, annule: false } })),
       annulerMarquage: () =>
         set((s) =>
           s.marquage && !s.marquage.annule && s.marquage.sens !== 'plein'
             ? {
                 favoris: s.marquage.avant,
+                propositions: relancerSiVide(s.propositions),
                 oublies: s.marquage.avantOublies,
                 // « Annuler » rend aussi le guide laissé en route.
                 montage: s.marquage.avantMontage !== undefined ? s.marquage.avantMontage : s.montage,
@@ -266,6 +270,7 @@ export const useMagasin = create<Etat>()(
         set((s) => ((Object.keys(cotes) as Array<keyof Cotes>).every((cle) => cotes[cle] === s.cotes[cle]) ? {} : { cotes, propositions: null, dejaVus: [], recentes: [], memoireAvant: null })),
       // Le lot à l'écran, et celui mis de côté, valaient pour la demande d'avant.
       definirVoulu: (voulu) => set({ voulu, propositions: null, memoireAvant: null, marquage: null }),
+      definirNeufs: (neufs) => set({ neufs, propositions: null, memoireAvant: null, marquage: null }),
       pieceAvant: null,
       // Effacer la pièce se rattrape : on garde celle d'avant jusqu'à ce qu'une autre soit dessinée.
       definirPiece: (piece, rattrapable = true) =>
@@ -281,7 +286,7 @@ export const useMagasin = create<Etat>()(
       basculerFavori: (c) =>
         set((s) => {
           const retrait = oublier(s.favoris, s.oublies, c)
-          if (retrait.favoris !== s.favoris) return { ...retrait, marquage: null, recu: null }
+          if (retrait.favoris !== s.favoris) return { ...retrait, propositions: relancerSiVide(s.propositions), marquage: null, recu: null }
           const repris = reprendre(s.favoris, s.oublies, c)
           // Garder un circuit écarté : on s'est ravisé, il redevient possible.
           const ecart = sansEcart(s, c)
@@ -412,6 +417,7 @@ export const useMagasin = create<Etat>()(
         brouillonAvant: s.brouillonAvant,
         atelier: s.atelier,
         voulu: s.voulu,
+        neufs: s.neufs,
         graine: s.graine,
         dejaVus: s.dejaVus,
         recentes: s.recentes,

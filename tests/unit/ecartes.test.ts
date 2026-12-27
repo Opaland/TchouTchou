@@ -115,6 +115,18 @@ describe('les écartés dans l’application', () => {
     expect(m().favoris).toEqual([])
     expect(m().ecartes).toEqual([rond])
   })
+  it('« jamais montés » se retient ; un écran vide se remplit dès qu’un circuit monté ne l’est plus', () => {
+    expect(assainir({ neufs: true }).neufs).toBe(true)
+    expect(assainir({ neufs: 'oui' }).neufs).toBe(false)
+    const gestes = [() => m().retirerMonte(rond), () => m().basculerFavori(rond), () => m().annulerMarquage()]
+    for (const geste of gestes) {
+      useMagasin.setState({ ...DONNEES_DEFAUT, neufs: true, oublies: [], marquage: null })
+      m().marquerMonte(rond)
+      useMagasin.setState({ propositions: [] })
+      geste()
+      expect(m().propositions).toBeNull()
+    }
+  })
   it('un lien vers un circuit écarté le montre sans le ranger', () => {
     m().basculerEcart(rond)
     recevoir({ ...rond, id: 'lien' })
