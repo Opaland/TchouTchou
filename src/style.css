@@ -239,7 +239,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .wagon:nth-child(3) .icone, .wagon .icone { width: 1.3em; height: 1.3em; }
 .pastille.ronde { width: 1rem; border-radius: 50%; }
 
-.liste-pieces { display: grid; gap: 0.35rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.liste-pieces { display: grid; gap: 0.35rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
 .liste-pieces li { display: flex; align-items: center; gap: 0.5rem; }
 .liste-pieces strong { font-size: 1.35rem; min-width: 1.6rem; text-align: right; }
 .liste-pieces .picto { width: 2.8rem; height: 2.1rem; flex: none; }
@@ -365,7 +365,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 @media print {
   .fete { display: none; }
   .pour-impression { display: block; }
-  .tapis:has(.scene) { display: none; }
+  .tapis:has(+ .pour-impression) { display: none; }
   h2 { break-after: avoid; }
   .idee .coeur { display: none; }
   .train, .actions, .modes, .retour, .partage, .scene { display: none !important; }
@@ -679,6 +679,87 @@ main:has(.atelier) { padding-bottom: 0; }
 
   .pose .cadre-piece { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .barre-bas { display: none; }
+}
+
+/* L'enseigne : le nom de l'application et sa locomotive, au pied de la feuille imprimée. */
+.enseigne { display: flex; align-items: center; gap: 0.6rem; font-size: 2.4rem; line-height: 1; font-weight: 800; color: var(--vert); letter-spacing: -0.01em; }
+.enseigne .dessin-loco { width: 4.2rem; height: 2.6rem; flex: none; }
+/* Très petit téléphone (320 px) : l'enseigne rétrécit plutôt que d'élargir la page. */
+@media (max-width: 22rem) { .enseigne { font-size: 2rem; } .enseigne .dessin-loco { width: 3.4rem; height: 2.1rem; } }
+/* « Chercher des circuits » reste sous le pouce pendant qu'on corrige la caisse, au lieu d'attendre deux écrans plus bas. */
+.barre-suite { position: sticky; bottom: var(--menu, 5.6rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: var(--page); border-top: 2px solid #d5e4da; }
+@media (max-height: 34rem) { .barre-suite { position: static; border-top: 0; } }
+@media print { .barre-suite { display: none; } }
+
+/* Fiche d'un circuit : la scène laisse la place de son en-tête, pour que vitesses et klaxon tiennent dans l'écran. */
+@media (min-height: 40rem) and (max-width: 36rem) { .fiche:not(.montage) .tapis:has(.scene) { height: max(16rem, min(62dvh, 100dvh - 18rem, 38rem)); min-height: 16rem; } }
+.modes .nom-court { display: none; }
+/* Téléphone : les trois façons de voir sur une ligne, le dessin au-dessus d'un mot court. */
+@media (max-width: 30rem) {
+  .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+  .modes button { flex-direction: column; justify-content: center; gap: 0.1rem; padding: 0.3rem 0.2rem; border-radius: 1rem; font-size: 0.9rem; line-height: 1.1; min-height: 3.2rem; }
+  .modes .nom-long { display: none; }
+  .modes .nom-court { display: inline; }
+}
+/* Guide de montage : la consigne garde la place de trois lignes, pour que « Pièce posée » ne bouge jamais sous le doigt ;
+   et « Je ne la trouve pas » se tient à l'écart, un doigt qui tape un peu bas ne déclare pas une pièce manquante. */
+.montage .etape { min-height: 8rem; }
+.montage h1 { font-size: 1.7rem; }
+.liens-montage { display: flex; justify-content: space-between; gap: 0.5rem; margin: -0.5rem 0; }
+.liens-montage .bouton { padding: 0.5rem 0.15rem; font-size: 0.95rem; }
+.liens-montage .bouton:last-child { margin-left: auto; text-align: right; }
+/* Sur un téléphone, les deux boutons s'empilent : « Pièce posée » prend la largeur du pouce. Sur un écran large
+   ils restent côte à côte, un bouton de mille pixels n'aide personne. */
+@media (max-width: 36rem) {
+  .montage:not(:has(.bilan)) .tapis { height: min(30dvh, 24rem); }
+  .montage .actions:not(.fin) { flex-direction: column; align-items: stretch; gap: 1.5rem; }
+  .montage .actions:not(.fin) .bouton { justify-content: center; }
+  .montage .actions:not(.fin) .bouton.principal { min-height: 4rem; font-size: 1.3rem; }
+}
+/* Téléphone court : le plan rend de la hauteur pour que « Je ne la trouve pas » reste dans l'écran. */
+@media (max-width: 36rem) and (max-height: 45rem) {
+  .montage:not(:has(.bilan)) .tapis { height: clamp(5rem, calc(100dvh - 32rem), 24rem); }
+  .montage .etape { min-height: 7rem; gap: 0.6rem; padding: 0.5rem 0.7rem; }
+  .montage .etape .picto { width: 4rem; height: 3rem; }
+  .montage .etape .consigne { font-size: 1.15rem; }
+  .montage h1 { font-size: 1.45rem; }
+  .montage .actions:not(.fin) { gap: 1.25rem; }
+  .montage .actions:not(.fin) .bouton.principal { min-height: 3.5rem; }
+}
+
+/* Téléphone : les idées vont par deux, pour en voir quatre d'un coup d'œil au lieu d'une par écran. */
+@media (min-width: 22rem) and (max-width: 34rem) {
+  .idees { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .idees .apercu { padding: 0.3rem; }
+  .idees .resume { padding: 0.45rem 0.55rem 0; }
+  .idees .resume h2, .idees .resume h3 { font-size: 1.1rem; overflow-wrap: anywhere; }
+  .idees .resume p { font-size: 0.85rem; line-height: 1.3; }
+  .idees .coeur { margin: 0.4rem 0.55rem 0.6rem; padding: 0.3rem 0.7rem; font-size: 0.9rem; line-height: 1.15; text-align: left; }
+  .idee .plein { margin: 0 0.55rem 0.6rem; font-size: 0.85rem; }
+}
+
+/* La feuille imprimée : une seule page, signée, avec le code qui ramène au circuit. */
+.pied-impression { display: none; }
+@page { margin: 12mm; }
+@media print {
+  :root { font-size: 11pt; background: none; }
+  .page { padding: 0; gap: 0.5rem; max-width: none; }
+  h1 { font-size: 22pt; }
+  .fiche .tapis { height: 9.5cm; }
+  /* Avec la pièce de la maison dessinée dessous, les deux plans se partagent la hauteur de la feuille. */
+  .fiche:has(.pose) .tapis { height: 7cm; }
+  .fiche .pose .plan-piece { max-height: 5cm !important; }
+  /* Et s'il faut en plus dire ce qui manque dans la caisse, ils se serrent encore. */
+  .fiche:has(.pose):has(.alerte) .tapis { height: 5.5cm; }
+  .fiche:has(.alerte) .pose .plan-piece { max-height: 4.5cm !important; }
+  .reste { display: none; }
+  .fiche .liste-pieces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pied-impression { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1pt solid #9fb8ab; break-inside: avoid; }
+  .pied-impression .qr { width: 2.6cm; height: 2.6cm; flex: none; }
+  .pied-impression .qr svg { width: 100%; height: 100%; display: block; }
+  .pied-impression p { max-width: none; color: var(--encre); }
+  .pied-impression .enseigne { font-size: 16pt; margin-bottom: 0.2rem; }
+  .pied-impression .enseigne .dessin-loco { width: 1.5cm; height: 0.95cm; }
 }
 
 /* Le petit train du plan, et le bouton rond qui l'arrête ou le relance. */

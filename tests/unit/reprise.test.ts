@@ -83,3 +83,13 @@ describe('« On l’a monté ! » et le guide laissé en route', () => {
     expect(m().montage?.etape).toBe(5)
   })
 })
+
+describe('les pièces de la maison', () => {
+  it('un guide laissé en route sur un circuit à aiguillage ou à pont se reprend comme les autres', () => {
+    for (const l of Object.keys(LETTRES)) {
+      const circuit = `GG${l}G`
+      expect(assainirAvancement({ circuit, etape: 2, absentes: [] }), l).toEqual({ circuit, etape: 2, absentes: [] })
+    }
+    expect(assainirAvancement({ circuit: 'GG?G', etape: 2, absentes: [] })).toBeNull()
+  })
+})

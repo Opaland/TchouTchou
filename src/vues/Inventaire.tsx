@@ -5,6 +5,7 @@ import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } 
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
 import { ChampNombre } from './ChampNombre'
+import { suivreBarre } from './barreCollee'
 import { ComptagePhoto } from './ComptagePhoto'
 import { Icone } from './Icone'
 import { Picto } from './Picto'
@@ -68,7 +69,7 @@ export function Inventaire() {
       <h1>Mes rails</h1>
       <p className="chapo">
         {tout === 0 && vehicules === 0
-          ? 'Dites-nous ce qu’il y a dans la caisse. Commencez par vos coffrets, puis corrigez pièce par pièce.'
+          ? 'Pour recevoir des idées de circuits, dites ce qu’il y a dans la caisse. Le plus rapide : toucher vos coffrets.'
           : typo(tout === 0
             ? `${pluriel(vehicules, 'véhicule')} dans la caisse, et pas encore de rail.`
             : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}${vehicules > 0 ? `, et ${pluriel(vehicules, 'véhicule')}` : ''}.`)}
@@ -139,13 +140,6 @@ export function Inventaire() {
           </div>
         </div>
       )}
-
-      <div className="actions">
-        <button type="button" className="bouton" onClick={comptage.ouvrir}>
-          <Icone nom="photo" />
-          Compter avec des photos
-        </button>
-      </div>
 
       <h2>Ajouter un coffret</h2>
       <ul className="coffrets">
@@ -235,21 +229,30 @@ export function Inventaire() {
         )}
       </p>
 
+      <h2>Autre façon de compter</h2>
       <div className="actions">
+        <button type="button" className="bouton" onClick={comptage.ouvrir}>
+          <Icone nom="photo" />
+          Compter avec des photos
+        </button>
+      </div>
+      <p className="note">{typo('Une analyse par photo est un service payant, à part de l’application : elle demande une clé, à saisir dans Réglages.')}</p>
+
+      {/* Un compteur atteint au clavier s'arrête au-dessus de la barre, pas dessous. */}
+      <div key={rails > 0 ? 'barre' : 'bouton'} ref={rails > 0 ? suivreBarre : undefined} className={rails > 0 ? 'actions barre-suite' : 'actions'}>
         <button type="button" className="bouton principal" disabled={rails === 0} onClick={() => aller('idees')}>
           <Icone nom="loupe" />
           Chercher des circuits
         </button>
-        {(tout > 0 || vehicules > 0) && (
-          <button
-            type="button"
-            className="bouton discret"
-            onClick={viderInventaire}
-          >
+      </div>
+      {/* À l'écart du gros bouton : un doigt qui tape à côté ne vide pas la caisse. */}
+      {(tout > 0 || vehicules > 0) && (
+        <div className="actions">
+          <button type="button" className="bouton discret" onClick={viderInventaire}>
             Vider la caisse
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   )
 }

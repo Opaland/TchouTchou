@@ -15,7 +15,9 @@ const DELAI_DOUBLE_APPUI = 450
 
 /** Guide pas à pas : une pièce à la fois, et on note celles qu'on ne trouve pas. */
 export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => void }) {
-  const { cotes, marquage, marquerMonte, noterMontage, oublierMontage } = useMagasin()
+  const { cotes, marquage, marquerMonte, noterMontage, oublierMontage, inventaire } = useMagasin()
+  // Qui a reçu le circuit par lien n'a pas de caisse à corriger.
+  const caisseConnue = Object.keys(inventaire).length > 0
   // Le bouton « retour » du téléphone quitte le guide ; où l'on en est reste gardé.
   useRetour(true, fermer)
   const fete = marquage?.id === circuit.id && marquage.sens === 'monte' ? marquage : null
@@ -137,10 +139,19 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
           absentes={fini ? absentes : undefined}
         />
       </div>
-      {grand && !fini && (
-        <button type="button" className="bouton discret" onClick={() => setDePres((d) => !d)}>
-          {dePres ? 'Voir tout le circuit' : 'Voir de près'}
-        </button>
+      {/* Les petits liens au-dessus de la consigne : sous les gros boutons, ils allongeaient la page et la faisaient défiler sous le doigt. */}
+      {!fini && (
+        <div className="liens-montage">
+          {grand && (
+            <button type="button" className="bouton discret" onClick={() => setDePres((d) => !d)}>
+              {dePres ? 'Voir tout le circuit' : 'Voir de près'}
+            </button>
+          )}
+          {/* Sa place est gardée dès la première pièce : en apparaissant, il ne pousse rien. */}
+          <button type="button" className="bouton discret" style={etape > 0 ? undefined : { visibility: 'hidden' }} onClick={reculer}>
+            Revenir d’une pièce
+          </button>
+        </div>
       )}
 
       {fini ? (
@@ -170,7 +181,9 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
                       </li>
                     ))}
                   </ul>
-                  <p>{typo('Les trous sont entourés de pointillés sur le plan. Corrigez la caisse dans « Mes rails ».')}</p>
+                  <p>
+                    {typo(`Les trous sont entourés de pointillés sur le plan.${caisseConnue ? ' Corrigez la caisse dans « Mes rails ».' : ''}`)}
+                  </p>
                   <p>{typo('Monté quand même ? Le drapeau est là pour le dire.')}</p>
                 </>
               )}
@@ -240,7 +253,7 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
             </button>
           </>
         )}
-        {etape > 0 && (
+        {fini && etape > 0 && (
           <button
             type="button"
             className="bouton discret"
