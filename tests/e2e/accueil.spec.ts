@@ -253,7 +253,7 @@ test('le huit de la boîte : le tunnel porte le pont, la légende et la liste le
   await page.goto('/')
   const papillon = page.locator('.idee[data-famille="papillon"]')
   await expect(papillon).toHaveCount(1)
-  await expect(papillon).toContainText('16 rails et 1 tunnel')
+  await expect(papillon).toContainText('16 rails sur 16 et 1 tunnel')
   await papillon.locator('.apercu').click()
   await page.getByRole('button', { name: 'Plan', exact: true }).click()
   await expect(page.locator('.fiche .tapis').first().locator('[data-appui="tunnel"]')).toHaveCount(1)
