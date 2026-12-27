@@ -67,6 +67,13 @@ describe('les cotes de départ ont changé le 27/12/2026', () => {
     expect(assainir({ cotes: { ...COTES_BRIO } }).cotes).toEqual(COTES_DEFAUT)
   })
 
+  it('des rails mesurés aux cotes Brio depuis ce jour-là les gardent, rechargement après rechargement', () => {
+    const premier = assainir({ cotes: { ...COTES_BRIO } })
+    const mesure = { ...premier, cotes: { ...COTES_BRIO } }
+    expect(assainir(mesure).cotes).toEqual(COTES_BRIO)
+    expect(assainir(assainir(mesure)).cotes).toEqual(COTES_BRIO)
+  })
+
   it('des rails mesurés par le parent restent tels quels', () => {
     const mesurees = { ...COTES_BRIO, droiteLongue: 214 }
     expect(assainir({ cotes: mesurees }).cotes).toEqual(mesurees)

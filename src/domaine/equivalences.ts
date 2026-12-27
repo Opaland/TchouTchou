@@ -69,6 +69,12 @@ function recettes(liste: Bloc[], cible: number, propre: string): string[][] {
     .filter((r) => !(r.length === 1 && r[0] === propre))
 }
 
+/** Les droites qui servent avec ces cotes : les deux ordinaires, et celles qui entrent dans une façon de les remplacer. */
+export function employables(cat: Catalogue): Set<string> {
+  const liste = blocs(cat)
+  return new Set([LONGUE, COURTE, ...[LONGUE, COURTE].flatMap((id) => recettes(liste, cat.get(id)?.longueur ?? 0, id).flat())])
+}
+
 function compte(ids: string[]): Map<string, number> {
   const n = new Map<string, number>()
   for (const id of ids) n.set(id, (n.get(id) ?? 0) + 1)

@@ -4,7 +4,7 @@ import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
-import { appuisRequis, aSortir, direAppuis, manquantes, restantes, supports, tunnelsPoses, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
+import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
 
 const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
 import { versGestes } from '../domaine/atelier'
@@ -16,6 +16,7 @@ import { Montage } from './Montage'
 import { BoutonMonte, Fete, MarqueMonte } from './Monte'
 import { Partage } from './Partage'
 import { Picto } from './Picto'
+import { useCaisseDesAppuis } from './caisse'
 import { PlanAnime } from './PlanAnime'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
@@ -52,23 +53,24 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
   // Un tunnel d'ordinaire ; davantage quand « Je veux… » en demande plusieurs.
   const tunnels = tunnelsVoulus(inventaire, useMagasin((s) => s.voulu))
+  const caisse = useCaisseDesAppuis(cat)
   const infos = useMemo(() => {
     // Rails, piliers, et les tunnels que le plan montre : ils sont à sortir eux aussi.
-    const besoin = aSortir(circuit, cat, inventaire, tunnels)
+    const besoin = aSortir(circuit, cat, caisse, tunnels)
     return {
       besoin,
-      appuis: direAppuis(circuit, cat, inventaire, cotes.largeur),
+      appuis: direAppuis(circuit, cat, caisse, cotes.largeur),
       // Le même tunnel ne sert pas deux fois : ceux qui portent le pont, ceux qu'on pose sur une droite.
-      portent: appuisRequis(circuit, cat, inventaire, cotes.largeur)['tunnel'] ?? 0,
-      abris: tunnelsPoses(circuit, cat, inventaire, tunnels),
+      portent: appuisRequis(circuit, cat, caisse, cotes.largeur)['tunnel'] ?? 0,
+      abris: tunnelsPoses(circuit, cat, caisse, tunnels),
       taille: emprise(circuit, cat, cotes.largeur),
       manque: manquantes(circuit, cat, inventaire),
       reste: restantes(circuit, cat, inventaire, tunnels),
-      presents: new Set<string>([...niveaux(circuit, cat), ...supports(circuit, cat, cotes.largeur).map((s) => (s.genre === 'tunnel' ? 'appui-tunnel' : 'appui-pilier'))]),
+      presents: new Set<string>([...niveaux(circuit, cat), ...appuisPoses(circuit, cat, caisse, cotes.largeur).map((s) => `appui-${s.par}`)]),
       // Ce qui empêche de monter le circuit, quelle que soit la caisse.
       defauts: valider(circuit, cat, {}, { tol: TOLERANCE_DEFAUT, largeur: cotes.largeur }).problemes.filter((p) => GENANTS.includes(p.code)),
     }
-  }, [circuit, cat, cotes.largeur, inventaire, tunnels])
+  }, [circuit, cat, cotes.largeur, inventaire, caisse, tunnels])
 
   const { abris, portent } = infos
   // Le tunnel n'est pas un rail du circuit : on dit quoi en faire.

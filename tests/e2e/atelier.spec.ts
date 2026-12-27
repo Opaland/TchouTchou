@@ -1122,3 +1122,9 @@ test('sans caisse saisie, la note sur la caisse vide ne pousse aucun outil hors 
     expect(await dansLaFenetre(page, cible)).toBe(true)
   }
 })
+
+test('caisse vide, un huit reçu par lien : l’atelier sans limite ne réclame pas de tunnel', async ({ page }) => {
+  await page.goto('/#circuit=LLGGGGGGMNDDDDDD&nom=Huit')
+  await page.getByRole('button', { name: 'Modifier', exact: false }).first().click()
+  await expect(etat(page)).toHaveAttribute('data-etat', 'ferme')
+})

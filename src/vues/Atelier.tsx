@@ -87,7 +87,7 @@ export function Atelier() {
   const elements = useMemo(() => brouillon?.elements ?? [], [brouillon])
   const caisse = useMemo(() => caisseAtelier(inventaire, cat), [inventaire, cat])
   const choix = useMemo(() => possibilites(elements, caisse.inventaire, cat, caisse.illimitee), [elements, caisse, cat])
-  const etat = useMemo(() => bilan(elements, cat, cotes.largeur, undefined, inventaire['tunnel'] ?? 0), [elements, cat, cotes.largeur, inventaire])
+  const etat = useMemo(() => bilan(elements, cat, cotes.largeur, undefined, caisse.inventaire['tunnel'] ?? 0), [elements, cat, cotes.largeur, caisse])
   // Ce que « Finir tout seul » ou un bouton éteint a répondu ; s'efface au geste suivant.
   const [reponse, setReponse] = useState<{ texte: string; echec: boolean } | null>(null)
   // Le nombre de pièces que « Finir tout seul » vient d'ajouter : elles se retirent d'un seul geste.

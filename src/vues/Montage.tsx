@@ -6,6 +6,7 @@ import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
+import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
@@ -18,6 +19,7 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
   const fete = marquage?.id === circuit.id && marquage.sens === 'monte' ? marquage : null
   const vientDEtreMarque = Boolean(fete) && !fete?.annule
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
+  const caisse = useCaisseDesAppuis(cat)
   const [etape, setEtape] = useState(0)
   const [absentes, setAbsentes] = useState<number[]>([])
   const grand = useMemo(() => {
@@ -139,7 +141,7 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
             <p className="rang">
               Pièce {etape + 1} sur {total}
             </p>
-            <p className="consigne">{consigne(circuit, cat, etape)}</p>
+            <p className="consigne">{consigne(circuit, cat, etape, caisse)}</p>
           </div>
         </div>
       )}

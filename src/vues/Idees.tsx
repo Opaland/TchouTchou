@@ -9,6 +9,7 @@ import type { Piece } from '../domaine/piece'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
+import { useCaisseDesAppuis } from './caisse'
 import { BoutonInventer } from './BoutonInventer'
 import { Icone } from './Icone'
 import { Bilan, Contient, JeVeux, RienAvecDemande, type Explication } from './JeVeux'
@@ -50,7 +51,8 @@ interface CarteIdee {
 }
 
 function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }: CarteIdee) {
-  const { basculerFavori, ouvrir, oublies, inventaire } = useMagasin()
+  const { basculerFavori, ouvrir, oublies } = useMagasin()
+  const inventaire = useCaisseDesAppuis(cat)
   const { place } = usePose(p.circuit, cat, piece, largeur)
   const aime = Boolean(garde)
   // Le circuit gardé de même forme peut porter un autre nom : inventé dans l'atelier, reçu par lien, gardé d'un

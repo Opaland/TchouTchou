@@ -9,7 +9,8 @@ import { placerDecor } from '../domaine/decor'
 import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
 import { composerTrain, MATERIEL_VIDE, voiePortante, type Materiel } from '../domaine/materiel'
 import { NIVEAUX, niveaux } from '../domaine/relief'
-import { supports } from '../domaine/validation'
+import type { Inventaire } from '../domaine/pieces'
+import { appuisPoses } from '../domaine/validation'
 import { creerPays } from './decor'
 import { fusionner } from './fusion'
 import { habitEnRelief } from './habits'
@@ -27,6 +28,8 @@ export interface OptionsScene {
   materiel?: Materiel
   /** Les tunnels à poser dans le paysage ; un seul d'ordinaire. */
   tunnels?: number
+  /** La caisse : elle dit si c'est un pilier ou un tunnel qui tient chaque bout de pont. */
+  caisse?: Inventaire
 }
 
 /** Ce que la scène dit d'elle-même aux parcours de test, lu sur les objets réellement dessinés. */
@@ -273,12 +276,12 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     return { niveau: niv[i]!, point: versTrois(p, EPAISSEUR) }
   })
   // Les piliers sous chaque jonction en hauteur, avec leur chapeau.
-  const appuis = supports(circuit, cat, largeur)
+  const appuis = appuisPoses(circuit, cat, options.caisse ?? {}, largeur)
   appuis.forEach((p) => {
     reperes.push({ niveau: 'pilier', point: versTrois({ ...p, z: p.z / 2 }) })
-    if (p.genre === 'tunnel' && p.capDessous !== undefined) {
+    if (p.par === 'tunnel') {
       // Le tunnel du coffret : deux joues de part et d'autre de la voie du dessous, un toit qui porte le pont.
-      const tourne = (p.capDessous * Math.PI) / 180
+      const tourne = (p.axe * Math.PI) / 180
       const ecart = largeur / 2 + 14
       for (const cote of [-1, 1]) {
         const joue = boite(8, p.z, 110, grisTunnel)
@@ -304,7 +307,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
 
   // Le pays autour de la voie : sans repères, on ne sent pas le train avancer.
   // Un tunnel qui porte le pont n'est plus à poser dans le paysage.
-  const portent = appuis.filter((p) => p.genre === 'tunnel').length
+  const portent = appuis.filter((p) => p.par === 'tunnel').length
   const pays = creerPays(placerDecor(circuit, cat, largeur, Math.max(0, (options.tunnels ?? 1) - portent)), centre, taille)
   const decor = pays.groupe
   scene.add(decor)

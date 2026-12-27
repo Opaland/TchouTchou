@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { bilan } from '../../src/domaine/atelier'
+import { bilan, completer } from '../../src/domaine/atelier'
 import { tracer, type Circuit, type Element } from '../../src/domaine/circuit'
 import { C, D, DESCEND, g, G, L, MONTE } from '../../src/domaine/formes'
-import { catalogue, COFFRETS, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
+import { catalogue, COFFRETS, COTES_BRIO, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { proposer } from '../../src/domaine/solveur'
 import { CAISSE_50 } from './caisses'
 import { consigne } from '../../src/domaine/montage'
-import { contient } from '../../src/domaine/demande'
-import { aSortir, direAppuis, manquantes, supports, TOLERANCE_DEFAUT, tunnelsPoses, valider } from '../../src/domaine/validation'
+import { contient, demandables } from '../../src/domaine/demande'
+import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, supports, TOLERANCE_DEFAUT, tunnelsPoses, valider } from '../../src/domaine/validation'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
 const opt = { tol: TOLERANCE_DEFAUT, largeur: COTES_DEFAUT.largeur }
@@ -98,12 +98,35 @@ describe('ce que l’écran dit des appuis du pont', () => {
     expect(direAppuis(circuit(fois(G, 8)), cat)).toBe('')
   })
 
-  it('le guide de montage dit de poser le tunnel par-dessus la voie du dessous', () => {
-    const descente = HUIT_DE_LA_BOITE.elements.findIndex((e) => e.piece === 'rampe' && e.sens === -1)
-    expect(consigne(HUIT_DE_LA_BOITE, cat, descente)).toBe('Rampe de pont : elle descend. Le tunnel dessous, à cheval sur la voie.')
-    const autre = PONT_SIMPLE.elements.findIndex((e) => e.piece === 'rampe' && e.sens === -1)
-    expect(consigne(PONT_SIMPLE, cat, autre)).toBe('Rampe de pont : elle descend. Un pilier sous le haut.')
-    expect(consigne(PONT_SIMPLE, cat, 1)).toBe('Droite longue : en haut, sur un pilier.')
+  const etape = (c: Circuit, sens: number) => c.elements.findIndex((e) => e.piece === 'rampe' && (e.sens ?? 1) === sens)
+
+  it('le guide annonce l’appui avec la pièce qui va s’y poser, pas une pièce trop tard', () => {
+    expect(consigne(HUIT_DE_LA_BOITE, cat, etape(HUIT_DE_LA_BOITE, 1), BASE)).toBe('Rampe de pont : elle monte. D’abord, sous le haut, le tunnel, à cheval sur la voie.')
+    expect(consigne(HUIT_DE_LA_BOITE, cat, etape(HUIT_DE_LA_BOITE, -1), BASE)).toBe('Rampe de pont : elle descend jusqu’au sol.')
+    const piliers: Inventaire = { ...BASE, pilier: 2 }
+    expect(consigne(PONT_SIMPLE, cat, 0, piliers)).toBe('Rampe de pont : elle monte. D’abord, sous le haut, un pilier.')
+    expect(consigne(PONT_SIMPLE, cat, 1, piliers)).toBe('Droite longue : en haut. D’abord, sous le bout, un pilier.')
+  })
+
+  it('sans pilier dans la caisse, le guide ne réclame pas un pilier : le tunnel en tient lieu', () => {
+    // Un circuit que le coffret de vingt pièces propose dès la première série.
+    const pont = circuit([L, L, ...fois(G, 4), MONTE, DESCEND, ...fois(G, 4)])
+    expect(appuisPoses(pont, cat, BASE).map((a) => a.par)).toEqual(['tunnel'])
+    expect(consigne(pont, cat, etape(pont, 1), BASE)).toBe('Rampe de pont : elle monte. D’abord, sous le haut, le tunnel.')
+    for (let i = 0; i < pont.elements.length; i++) expect(consigne(pont, cat, i, BASE)).not.toContain('pilier')
+  })
+
+  it('ce que la liste compte et ce que le plan dessine sont la même répartition', () => {
+    for (const inv of [{}, BASE, { ...BASE, pilier: 1 }, { ...BASE, pilier: 1, tunnel: 3 }, { ...BASE, pilier: 2 }] as Inventaire[]) {
+      for (const c of [HUIT_DE_LA_BOITE, PONT_SIMPLE]) {
+        const dessines: Inventaire = {}
+        for (const { par } of appuisPoses(c, cat, inv)) dessines[par] = (dessines[par] ?? 0) + 1
+        expect(dessines).toEqual(appuisRequis(c, cat, inv))
+      }
+    }
+    expect(appuisRequis(PONT_SIMPLE, cat, { pilier: 1, tunnel: 1 })).toEqual({ pilier: 1, tunnel: 1 })
+    // Les piliers de la caisse suffisent : on ne prend pas le tunnel.
+    expect(appuisRequis(PONT_SIMPLE, cat, { pilier: 2, tunnel: 1 })).toEqual({ pilier: 2 })
   })
 })
 
@@ -134,5 +157,23 @@ describe('un tunnel ne sert qu’une fois', () => {
       expect(restantes['tunnel'] ?? 0, etiquette).toBe(0)
       expect(contient(c, cat, 'tunnel', 2), etiquette).toBe(2)
     }
+  })
+})
+
+describe('« Finir tout seul » et « Je veux… » avec de vrais rails', () => {
+  it('sans le tunnel qu’il faut sous le pont, « Finir tout seul » renonce au lieu d’ajouter des pièces', () => {
+    const debut = HUIT_DE_LA_BOITE.elements.slice(0, 10)
+    const inv: Inventaire = { ...BASE, pilier: 2, tunnel: 0 }
+    expect(completer(debut, inv, cat, { largeur: 40 })).toBeNull()
+    expect(completer(debut, BASE, cat, { largeur: 40 })).toHaveLength(6)
+  })
+
+  it('« Je veux… » ne propose pas une droite qu’aucun circuit n’emploie avec ces cotes', () => {
+    const inv: Inventaire = { ...CAISSE_50, 'droite-108': 2, 'droite-54-trous': 2, 'droite-54-tenons': 2, 'droite-72': 2, 'passage-a-niveau': 1 }
+    const sortes = demandables(inv, cat)
+    for (const id of ['droite-108', 'droite-54-trous', 'droite-54-tenons']) expect(sortes).not.toContain(id)
+    for (const id of ['droite-longue', 'droite-courte', 'droite-72', 'passage-a-niveau']) expect(sortes).toContain(id)
+    // Avec des rails Brio, elles servent toutes.
+    expect(demandables(inv, indexer(catalogue(COTES_BRIO)))).toEqual(expect.arrayContaining(['droite-108', 'droite-54-trous', 'droite-54-tenons']))
   })
 })

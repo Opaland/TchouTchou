@@ -265,6 +265,21 @@ test('le huit de la boîte : le tunnel porte le pont, la légende et la liste le
   await expect(page.getByText('toit violet')).toHaveCount(0)
 })
 
+test('un pont sans croisement, sans pilier dans la caisse : plan, légende et guide disent le tunnel, comme la liste', async ({ page }) => {
+  await semer(page, { inventaire: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 } })
+  await page.goto('/#circuit=LLGGGGMNGGGG&nom=Colline')
+  await expect(page.locator('.liste-pieces').first()).toContainText('Tunnel (sous le pont)')
+  await expect(page.locator('.fiche .tapis').first().locator('[data-appui="tunnel"]')).toHaveCount(1)
+  await expect(page.getByLabel('Code couleur des hauteurs')).not.toContainText('Pilier')
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  // Pâle tant que le guide n'y est pas : il se pose avec la rampe qui monte, la septième pièce.
+  const appui = page.locator('svg.plan [data-appui="tunnel"]')
+  await expect(appui).toHaveAttribute('opacity', '0.25')
+  for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Pièce posée' }).click()
+  await expect(page.locator('.consigne')).toContainText('D’abord, sous le haut, le tunnel.')
+  await expect(appui).toHaveAttribute('opacity', '1')
+})
+
 test('le petit train ne gêne ni le guide de montage ni la page imprimée', async ({ page }) => {
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await expect(page.locator('.fiche .train-plan').first()).toBeVisible()
