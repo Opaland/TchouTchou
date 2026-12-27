@@ -19,6 +19,7 @@ export function dire(c: Contenu): string {
   const parts = [
     c.rails > 0 ? pluriel(c.rails, 'rail') : '',
     c.autres > 0 ? pluriel(c.autres, 'autre', 'pièce') : '',
+    c.vehicules > 0 ? pluriel(c.vehicules, 'véhicule') : '',
     c.circuits > 0 ? pluriel(c.circuits, 'circuit', 'gardé') : '',
     c.piece ? 'une pièce dessinée' : '',
     c.enCours ? 'un circuit en cours dans l’atelier' : '',

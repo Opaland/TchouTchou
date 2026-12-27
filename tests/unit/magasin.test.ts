@@ -364,10 +364,13 @@ describe('la pièce effacée', () => {
 })
 
 describe('reprendre une copie des données', () => {
-  const copie = { ...DONNEES_DEFAUT, inventaire: { 'courbe-grande': 8 }, cotes: { ...DONNEES_DEFAUT.cotes, droiteLongue: 150 }, favoris: [{ circuit: rond, ajoute: 1 }] }
+  const copie = { ...DONNEES_DEFAUT, inventaire: { 'courbe-grande': 8 }, materiel: { locomotive: 1, wagon: 3, voiture: 0 }, cotes: { ...DONNEES_DEFAUT.cotes, droiteLongue: 150 }, favoris: [{ circuit: rond, ajoute: 1 }] }
   const ici = () => ({
     inventaire: { 'droite-longue': 4 },
     avant: { 'droite-longue': 2 },
+    materiel: { locomotive: 4, wagon: 0, voiture: 2 },
+    materielAvant: { locomotive: 1, wagon: 0, voiture: 0 },
+    voulu: { tunnel: 2 },
     favoris: [{ circuit: { id: 'f9', nom: 'D’ici', elements: Array<Element>(8).fill(G) }, ajoute: 2 }],
     brouillon: { elements: [G, G], nom: 'En cours' },
     brouillonAvant: { elements: [L], nom: '' },
@@ -382,6 +385,9 @@ describe('reprendre une copie des données', () => {
     useMagasin.setState({ ...ici(), ouvert: rond, atelier: true })
     m().reprendreCopie(copie)
     expect(m().inventaire).toEqual({ 'courbe-grande': 8 })
+    expect(m().materiel).toEqual({ locomotive: 1, wagon: 3, voiture: 0 })
+    // « Je veux 2 tunnels » valait pour la caisse d'avant.
+    expect([m().voulu, m().materielAvant]).toEqual([{}, null])
     expect(m().cotes.droiteLongue).toBe(150)
     expect(m().favoris.map((f) => f.circuit.id)).toEqual(['f1'])
     expect(m().brouillon).toBeNull()
@@ -405,5 +411,12 @@ describe('reprendre une copie des données', () => {
     expect(copieAnnulable(m())).toBe(false)
     m().annulerCopie()
     expect(m().inventaire).toEqual({ 'courbe-grande': 12 })
+    // Compter une locomotive de plus, ou demander un tunnel, est aussi un changement.
+    for (const changer of [() => m().reglerMateriel('locomotive', 9), () => m().definirVoulu({ tunnel: 1 })]) {
+      useMagasin.setState(ici())
+      m().reprendreCopie(copie)
+      changer()
+      expect(copieAnnulable(m())).toBe(false)
+    }
   })
 })

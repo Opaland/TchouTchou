@@ -8,6 +8,8 @@ const JOUR = Date.UTC(2026, 11, 27, 9, 30)
 const pleine: Donnees = {
   ...DONNEES_DEFAUT,
   inventaire: { 'droite-longue': 4, 'courbe-grande': 16 },
+  materiel: { locomotive: 2, wagon: 5, voiture: 1 },
+  voulu: { tunnel: 2 },
   cotes: { ...DONNEES_DEFAUT.cotes, droiteLongue: 150 },
   favoris: [{ circuit: { id: 'f1', nom: 'Le rond', elements: Array<Element>(8).fill(G) }, ajoute: 5, monte: { fois: 2, dernier: 7 } }],
   piece: { largeur: 3000, profondeur: 2500, meubles: [] },
@@ -23,6 +25,8 @@ describe('la copie des données dans un fichier', () => {
     expect(lue.ok).toBe(true)
     if (!lue.ok) return
     expect(lue.donnees.inventaire).toEqual(pleine.inventaire)
+    expect(lue.donnees.materiel).toEqual({ locomotive: 2, wagon: 5, voiture: 1 })
+    expect(contenu(lue.donnees).vehicules).toBe(8)
     expect(lue.donnees.cotes).toEqual(pleine.cotes)
     expect(lue.donnees.favoris).toEqual(pleine.favoris)
     expect(lue.donnees.piece).toEqual(pleine.piece)
@@ -32,6 +36,7 @@ describe('la copie des données dans un fichier', () => {
   it('n’emporte pas ce qui tient à l’appareil : les idées déjà montrées, le montage en cours, l’atelier ouvert', () => {
     const texte = ecrireCopie({ ...pleine, atelier: true }, JOUR)
     expect(texte).not.toContain('dejaVus')
+    expect(texte).not.toContain('voulu')
     expect(texte).not.toContain('"montage"')
     const lue = lireCopie(texte, JOUR)
     expect(lue.ok && lue.donnees.atelier).toBe(false)
@@ -97,8 +102,8 @@ describe('la copie des données dans un fichier', () => {
     expect(lireCopie('x'.repeat(COPIE_MAX), JOUR)).toEqual({ ok: false, raison: 'illisible' })
   })
   it('dit ce qu’elle contient, pour qu’on sache ce qu’on remplace', () => {
-    expect(contenu(pleine)).toEqual({ rails: 20, autres: 0, circuits: 1, piece: true, enCours: true })
-    expect(contenu(DONNEES_DEFAUT)).toEqual({ rails: 0, autres: 0, circuits: 0, piece: false, enCours: false })
+    expect(contenu(pleine)).toEqual({ rails: 20, autres: 0, vehicules: 8, circuits: 1, piece: true, enCours: true })
+    expect(contenu(DONNEES_DEFAUT)).toEqual({ rails: 0, autres: 0, vehicules: 0, circuits: 0, piece: false, enCours: false })
     // Une caisse de piliers sans un seul rail n'est pas « rien ».
     expect(contenu({ ...DONNEES_DEFAUT, inventaire: { pilier: 3 } })).toMatchObject({ rails: 0, autres: 3 })
   })
@@ -116,5 +121,9 @@ describe('la copie des données dans un fichier', () => {
     expect(lue.donnees.favoris.map((f) => f.circuit.id)).toEqual(['f1'])
     expect(lue.donnees.brouillon?.elements ?? []).toEqual([])
     expect(contenu(lue.donnees)).toMatchObject({ circuits: 1, enCours: false })
+  })
+  it('une copie d’avant « Mes trains », sans véhicule, se relit : zéro véhicule', () => {
+    const lue = lireCopie(JSON.stringify({ application: 'tchoutchou', format: 1, donnees: { inventaire: { 'droite-longue': 4 } } }), JOUR)
+    expect(lue.ok && lue.donnees.materiel).toEqual({ locomotive: 0, wagon: 0, voiture: 0 })
   })
 })

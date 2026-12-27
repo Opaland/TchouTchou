@@ -1,3 +1,4 @@
+import { totalMateriel } from './materiel'
 import { catalogue, COTES_DEFAUT, indexer, totalVoie } from './pieces'
 import { assainir, DONNEES_DEFAUT, type Donnees } from './sauvegarde'
 
@@ -13,9 +14,9 @@ export const COPIE_MAX = 2_000_000
 
 const CATALOGUE = indexer(catalogue(COTES_DEFAUT))
 
-/** Le texte du fichier. Ce qui tient à l'appareil (idées déjà montrées, montage en cours, atelier ouvert) n'y va pas. */
+/** Le texte du fichier. Ce qui tient à l'appareil (idées déjà montrées, demandes « Je veux… », montage en cours, atelier ouvert) n'y va pas. */
 export function ecrireCopie(d: Donnees, maintenant: number): string {
-  const donnees = { inventaire: d.inventaire, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon }
+  const donnees = { inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon }
   return JSON.stringify({ application: APPLICATION, format: FORMAT, date: new Date(maintenant).toISOString(), donnees }, null, 1)
 }
 
@@ -37,8 +38,8 @@ export function lireCopie(texte: string, maintenant: number): Lecture {
   if (o.application !== APPLICATION || typeof o.format !== 'number' || !Number.isInteger(o.format) || o.format < 1 || typeof o.donnees !== 'object' || o.donnees === null) return { ok: false, raison: 'etranger' }
   if (o.format > FORMAT) return { ok: false, raison: 'trop-recent' }
   const d = o.donnees as Record<string, unknown>
-  // Seules les cinq choses qu'une copie contient sont relues ; le reste repart de zéro.
-  const sain = assainir({ inventaire: d.inventaire, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon }, maintenant)
+  // Seules les six choses qu'une copie contient sont relues ; le reste repart de zéro.
+  const sain = assainir({ inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon }, maintenant)
   const inventaire = Object.fromEntries(Object.entries(sain.inventaire).filter(([id, q]) => CATALOGUE.has(id) && q > 0))
   // Un circuit fait de pièces que l'application ne connaît pas ne se dessine ni ne se monte : il n'entre pas.
   const connu = (elements: ReadonlyArray<{ piece: string }>) => elements.every((e) => CATALOGUE.has(e.piece))
@@ -49,8 +50,10 @@ export function lireCopie(texte: string, maintenant: number): Lecture {
 
 export interface Contenu {
   rails: number
-  /** Piliers, décors, véhicules : ce qui est dans la caisse sans être un rail. */
+  /** Piliers, décors : ce qui est dans la caisse sans être un rail. */
   autres: number
+  /** Locomotives, wagons et voitures de « Mes trains ». */
+  vehicules: number
   circuits: number
   piece: boolean
   /** Un circuit est en cours de construction dans l'atelier. */
@@ -58,10 +61,10 @@ export interface Contenu {
 }
 
 /** Ce qu'une copie (ou l'appareil) contient, pour qu'un parent compare d'un coup d'œil ce qu'il remplace. */
-export function contenu(d: Pick<Donnees, 'inventaire' | 'favoris' | 'piece' | 'brouillon'>): Contenu {
+export function contenu(d: Pick<Donnees, 'inventaire' | 'materiel' | 'favoris' | 'piece' | 'brouillon'>): Contenu {
   const rails = totalVoie(d.inventaire, CATALOGUE)
   const tout = Object.values(d.inventaire).reduce((s, q) => s + q, 0)
-  return { rails, autres: tout - rails, circuits: d.favoris.length, piece: d.piece !== null, enCours: (d.brouillon?.elements.length ?? 0) > 0 }
+  return { rails, autres: tout - rails, vehicules: totalMateriel(d.materiel), circuits: d.favoris.length, piece: d.piece !== null, enCours: (d.brouillon?.elements.length ?? 0) > 0 }
 }
 
 export function nomDeFichier(maintenant: number): string {

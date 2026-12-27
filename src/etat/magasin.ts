@@ -140,13 +140,18 @@ export function brouillonEnCours(b: Brouillon | null): Brouillon | null {
 }
 
 /** Les cinq choses qu'une copie contient. */
-type Copie = Pick<Donnees, 'inventaire' | 'cotes' | 'favoris' | 'piece' | 'brouillon'>
-const copie = (d: Donnees): Copie => ({ inventaire: d.inventaire, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon })
+type Copie = Pick<Donnees, 'inventaire' | 'materiel' | 'cotes' | 'favoris' | 'piece' | 'brouillon' | 'voulu'>
+const copie = (d: Donnees): Copie => ({
+  inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon,
+  // « Je veux 5 tunnels » valait pour la caisse d'avant : la demande repart de zéro.
+  voulu: {},
+})
 
 /** Tout ce que l'appareil garde : c'est ce qu'une annulation doit rendre, montage en cours et idées déjà vues compris. */
-type Gardees = Donnees & { avant: Inventaire | null; pieceAvant: Piece | null }
+type Gardees = Donnees & { avant: Inventaire | null; materielAvant: Materiel | null; pieceAvant: Piece | null }
 const gardees = (s: Gardees): Gardees => ({
-  inventaire: s.inventaire, cotes: s.cotes, favoris: s.favoris, piece: s.piece, pieceAvant: s.pieceAvant, avant: s.avant,
+  inventaire: s.inventaire, materiel: s.materiel, cotes: s.cotes, favoris: s.favoris, piece: s.piece, voulu: s.voulu,
+  avant: s.avant, materielAvant: s.materielAvant, pieceAvant: s.pieceAvant,
   brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: false, graine: s.graine, dejaVus: s.dejaVus, recentes: s.recentes, montage: s.montage,
 })
 
@@ -156,7 +161,7 @@ const gardees = (s: Gardees): Gardees => ({
  */
 export function copieAnnulable(s: Copie & { avantCopie: { avant: Gardees; apres: Copie } | null }): boolean {
   const a = s.avantCopie?.apres
-  return Boolean(a) && a!.inventaire === s.inventaire && a!.cotes === s.cotes && a!.favoris === s.favoris && a!.piece === s.piece && a!.brouillon === s.brouillon
+  return Boolean(a) && (Object.keys(a!) as Array<keyof Copie>).every((cle) => a![cle] === s[cle])
 }
 
 const lienPresent = () => typeof window !== 'undefined' && /[#&]circuit=/.test(window.location.hash)
@@ -259,7 +264,7 @@ export const useMagasin = create<Etat>()(
             ...apres,
             avantCopie: { avant: gardees(s), apres },
             // Tout ce qui se déduisait des données d'avant repart de zéro.
-            atelier: false, ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null,
+            atelier: false, ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null,
             propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
           }
         }),
