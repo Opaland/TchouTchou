@@ -82,7 +82,7 @@ test('trop peu de courbes : on explique pourquoi', async ({ page }) => {
   await arriver(page)
   await page.getByRole('button', { name: 'Ajouter une pièce : Droite longue' }).click()
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
-  await expect(page.getByRole('status')).toContainText('8 grandes courbes, ou 16 petites')
+  await expect(page.getByRole('status').filter({ hasText: '8 grandes courbes, ou 16 petites' })).toBeVisible()
 })
 
 test('la caisse et les favoris survivent à un rechargement', async ({ page }) => {

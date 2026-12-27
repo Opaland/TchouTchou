@@ -60,6 +60,21 @@ test('à la première visite, on arrive devant des circuits et un train qui roul
   await expect(page.getByRole('button', { name: 'Plan', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('caisse remplie, sur un petit téléphone : le premier plan et son bouton rouge restent au-dessus du menu', async ({ page }) => {
+  for (const [width, height] of [[360, 640], [390, 664]] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 16, 'droite-longue': 10, 'droite-courte': 10 } }, version: 0 })))
+    await page.reload()
+    await expect(page.locator('.idee')).toHaveCount(6)
+    await expect(page.getByRole('button', { name: 'Je veux…' })).toBeVisible()
+    const bouton = (await page.locator('.voir-rouler').boundingBox())!
+    const menu = (await page.locator('nav.train').boundingBox())!
+    expect(bouton.y + bouton.height, `${width} × ${height}`).toBeLessThanOrEqual(menu.y)
+    expect((await page.locator('.vedette .plan').boundingBox())!.height).toBeGreaterThan(150)
+  }
+})
+
 test('le petit train du plan s’arrête et repart avec son bouton', async ({ page }) => {
   await page.goto('/')
   const vedette = page.locator('.idee').first()

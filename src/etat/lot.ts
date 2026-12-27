@@ -1,3 +1,4 @@
+import { encoder, LETTRES } from '../domaine/partage'
 import { decoder, type Proposition } from '../domaine/solveur'
 
 /**
@@ -9,17 +10,8 @@ import { decoder, type Proposition } from '../domaine/solveur'
  */
 export type LotGarde = Array<Omit<Proposition, 'circuit'> & { circuit: { id: string; nom: string; suite: string } }>
 
-const LETTRES: Record<string, string> = {
-  'courbe-grande:1': 'G',
-  'courbe-grande:-1': 'D',
-  'courbe-petite:1': 'g',
-  'courbe-petite:-1': 'd',
-  'droite-longue:1': 'L',
-  'droite-courte:1': 'C',
-  'rampe:1': 'M',
-  'rampe:-1': 'N',
-}
-const SUITE = /^[GDgdLCMN]{1,400}$/
+/** Une lettre par pièce de voie, la même écriture que les liens partagés. */
+const SUITE = new RegExp(`^[${Object.keys(LETTRES).join('')}]{1,400}$`)
 
 const LOT_MAX = 12
 
@@ -27,7 +19,7 @@ export function compacter(lot: Proposition[] | null): LotGarde | null {
   if (!lot) return null
   const garde: LotGarde = []
   for (const p of lot) {
-    const suite = p.circuit.elements.map((e) => LETTRES[`${e.piece}:${e.sens ?? 1}`] ?? '?').join('')
+    const suite = encoder(p.circuit)
     // Une pièce que cette écriture ne connaît pas : on ne garde rien, le lot sera recalculé.
     if (!SUITE.test(suite)) return null
     garde.push({ ...p, circuit: { id: p.circuit.id, nom: p.circuit.nom, suite } })

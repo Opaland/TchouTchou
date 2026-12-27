@@ -13,7 +13,18 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   fait le tour du premier circuit ; « Voir le train rouler » mène droit au
   relief. Caisse vide, les idées sont faites pour un coffret Lillabo de 45
   pièces, et l'écran le dit.
+- **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce,
+  y compris les pièces d'autres jeux en bois : droites de 10,8, 7,2 et 5,4 cm,
+  aiguillages, passage à niveau, rail à clochette, ponts à arcs, plaque
+  tournante. Les idées de circuits emploient celles qui se traversent tout
+  droit (un passage à niveau à la place d'une droite courte, par exemple) et
+  le plan comme la vue en relief les dessinent.
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce.
+- **Mes trains**, dans « Mes rails » : le nombre de locomotives, de wagons de
+  marchandises et de voitures de voyageurs ; en relief, la caisse dit combien
+  de véhicules suivent et le train choisi à quoi ils ressemblent (sept au
+  plus, jamais assez long pour se rattraper ; tram-train, train à grande
+  vitesse et autorail gardent leur rame).
 - **Compter avec des photos** : une à six photos des pièces étalées à plat,
   analysées par Claude avec la clé Anthropic du parent, après confirmation ;
   le résultat se relit et se corrige avant d'être ajouté à la caisse.
@@ -69,7 +80,16 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Réglages** : trois mesures à la règle pour caler l'application sur vos rails.
 
 Les compositions de coffrets et les dimensions de départ sont des estimations :
-Ikea ne les publie pas. On les corrige dans l'application.
+Ikea ne les publie pas. On les corrige dans l'application. Les trois véhicules
+ajoutés par les coffrets de 20 et de 45 pièces viennent de descriptions de
+tiers : à vérifier sur la boîte.
+
+Les longueurs des pièces ajoutées avec le lot « Les pièces de la maison »
+(`MESURES_A_CONFIRMER` dans `src/domaine/pieces.ts`) viennent d'une photo, à
+± 10 % : aucune n'a été mesurée à la règle, et l'écran les dit « environ ».
+La plaque tournante et le grand pont se comptent sans entrer dans les idées ;
+la deuxième sortie des aiguillages n'est pas calculée ; tenons et trous ne
+sont pas modélisés (les deux mini-droites vont seulement par paire).
 
 Le comptage par photo n'a été essayé qu'avec une réponse simulée : aucun appel
 réel au service n'a encore été fait. Sa justesse sur de vraies photos de rails
@@ -129,11 +149,11 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (196 lots).
+`docs/LOTS.md` (200 lots).
 
 ## À venir
 
-- Dans l'atelier : aiguillages, placement des décors, retouche au milieu de
+- Dans l'atelier : aiguillages et autres pièces nouvelles, placement des décors, retouche au milieu de
   la voie.
 - La pièce et ses meubles dans la vue en relief et dans la vue par la caméra.
 - Vérification du circuit monté à partir d'une photo.
