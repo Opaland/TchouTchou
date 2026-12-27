@@ -387,6 +387,12 @@ test('un pont au-dessus d’une voie sans tunnel dans la caisse : l’atelier le
   // Seul un tunnel porterait le pont à cet endroit, et la caisse n'en a pas.
   await expect(etat(page)).toHaveAttribute('data-etat', 'tunnel')
   await expect(etat(page)).toContainText('Il faut un tunnel ici, sous le pont.')
+  await expect(etat(page)).toContainText('Ajoutez-en un dans « Mes rails »')
+  // Il manque : le plan n'en montre que la place, en pointillés.
+  await expect(page.locator('[data-appui="tunnel-absent"]')).toHaveCount(1)
+  await expect(page.locator('[data-appui="tunnel"]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Finir tout seul' }).click()
+  await expect(etat(page)).toContainText('Il manque un tunnel dans la caisse.')
   await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
   await expect(page.locator('[data-chevauchement]')).toHaveCount(1)
 })
@@ -1121,4 +1127,10 @@ test('sans caisse saisie, la note sur la caisse vide ne pousse aucun outil hors 
   for (const cible of [retirer(page), page.getByRole('button', { name: 'Finir tout seul' }), page.getByRole('button', { name: 'Tout effacer' })]) {
     expect(await dansLaFenetre(page, cible)).toBe(true)
   }
+})
+
+test('caisse vide, un huit reçu par lien : l’atelier sans limite ne réclame pas de tunnel', async ({ page }) => {
+  await page.goto('/#circuit=LLGGGGGGMNDDDDDD&nom=Huit')
+  await page.getByRole('button', { name: 'Modifier', exact: false }).first().click()
+  await expect(etat(page)).toHaveAttribute('data-etat', 'ferme')
 })

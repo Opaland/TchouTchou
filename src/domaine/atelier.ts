@@ -357,7 +357,7 @@ function rose(cat: Catalogue): { unite: number; axes: number } | null {
 export function completer(elements: Element[], inventaire: Inventaire, cat: Catalogue, options: OptionsCompletion): Element[] | null {
   const trouve = chercher(elements, inventaire, cat, options)
   if (trouve) return trouve
-  const etat = bilan(elements, cat, options.largeur, options.tol)
+  const etat = bilan(elements, cat, options.largeur, options.tol, inventaire[PILIER_TUNNEL] ?? 0)
   if (etat.etat !== 'ouvert') return null
   const caisse = caisseElargie(elements, inventaire, cat)
   const budget = Math.min(120, Math.floor((options.essais ?? ESSAIS_DEFAUT) / 200))
@@ -379,7 +379,7 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
   const profondeur = Math.max(1, options.profondeur ?? PROFONDEUR_DEFAUT)
   let essais = Math.max(0, options.essais ?? ESSAIS_DEFAUT)
 
-  const etat = bilan(elements, cat, largeur, tol)
+  const etat = bilan(elements, cat, largeur, tol, inventaire[PILIER_TUNNEL] ?? 0)
   if (etat.etat === 'ferme') return []
   if (etat.etat !== 'ouvert' && etat.etat !== 'vide') return null
 

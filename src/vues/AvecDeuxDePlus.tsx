@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { aEcarter } from '../domaine/montes'
 import type { Piece } from '../domaine/piece'
-import { catalogue, indexer, type Cotes, type Inventaire } from '../domaine/pieces'
+import { additionner, catalogue, indexer, type Cotes, type Inventaire } from '../domaine/pieces'
 import { renfort, type Renfort } from '../domaine/renfort'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
@@ -37,14 +37,15 @@ export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inven
   if (!trouve) return null
   const pieces = Object.entries(trouve.ajout).map(([id, n]) => combien(id, n)).join(' et ')
   const { circuit, etiquette } = trouve.exemple
+  const avec = additionner(inventaire, trouve.ajout)
   return (
     <section className="renfort" aria-labelledby="titre-renfort">
       <div className="apercu">
-        <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${etiquette}`} vignette />
+        <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${etiquette}`} vignette caisse={avec} />
       </div>
       <div className="resume">
         <h2 id="titre-renfort">{typo(`Avec ${pieces} de plus`)}</h2>
-        <p>{typo(trouve.nouveaux > 1 ? `Au moins ${trouve.nouveaux} circuits nouveaux, dont celui-ci.` : 'Ce circuit nouveau devient possible.')}</p>
+        <p>{typo(trouve.nouveaux > 1 ? `Au moins ${trouve.nouveaux} circuits nouveaux. En voici un.` : 'Ce circuit nouveau devient possible.')}</p>
         <div className="actions">
           <button type="button" className="bouton" onClick={() => ouvrir(circuit)}>
             <Icone nom="plan" />

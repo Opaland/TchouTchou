@@ -323,6 +323,7 @@ export const useMagasin = create<Etat>()(
         materiel: s.materiel,
         materielAvant: s.materielAvant,
         cotes: s.cotes,
+        cotesRevues: true,
         favoris: s.favoris,
         piece: s.piece,
         pieceAvant: s.pieceAvant,

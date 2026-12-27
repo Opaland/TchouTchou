@@ -5,6 +5,7 @@
  */
 import { compter, type Catalogue, type Circuit } from './circuit'
 import { ouPoserLesTunnels } from './decor'
+import { employables } from './equivalences'
 import { LARGEUR_VOIE, PILIER_TUNNEL, supports } from './validation'
 import { RANGEMENT, type Inventaire } from './pieces'
 
@@ -26,9 +27,13 @@ export function maximum(inv: Inventaire, id: string): number {
   return inv[id] ?? 0
 }
 
-/** Les sortes qu’on peut demander avec cette caisse : ses rails et son tunnel, dans l’ordre de « Mes rails ». */
+/**
+ * Les sortes qu’on peut demander avec cette caisse : ses rails et son tunnel, dans l’ordre de « Mes rails ».
+ * Pas une droite qu’aucun circuit n’emploie avec ces cotes : la demander ne donnerait jamais rien.
+ */
 export function demandables(inv: Inventaire, cat: Catalogue): string[] {
-  return RANGEMENT.flatMap((r) => r.pieces).filter((id) => (cat.get(id)?.voie || id === 'tunnel') && maximum(inv, id) > 0)
+  const droites = employables(cat)
+  return RANGEMENT.flatMap((r) => r.pieces).filter((id) => (cat.get(id)?.voie || id === 'tunnel') && maximum(inv, id) > 0 && (cat.get(id)?.genre !== 'droite' || droites.has(id)))
 }
 
 /** La demande telle qu’elle vaut pour cette caisse : jamais plus qu’elle, et rien qu’elle n’ait pas. */

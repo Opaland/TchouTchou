@@ -82,6 +82,8 @@ const JEU_TUNNEL = 12
 export const PILIER_TUNNEL = 'tunnel'
 
 export interface Support {
+  /** Rang de la jonction : l'appui tient le début de la pièce de ce rang. */
+  rang: number
   x: number
   y: number
   z: number
@@ -99,12 +101,12 @@ export interface Support {
 
 /** Les appuis du pont : un sous chaque jonction en hauteur. */
 export function supports(c: Circuit, cat: Catalogue, largeur: number): Support[] {
-  const hauts = tracer(c, cat).poses.filter((p) => p.z > 1)
+  const hauts = tracer(c, cat).poses.map((p, rang) => ({ ...p, rang })).filter((p) => p.z > 1)
   if (hauts.length === 0) return []
   const pts = echantillonner(c, cat, largeur * 0.3)
   const seuil = (largeur / 2 + DEMI_PILIER) ** 2
   return hauts.map((p) => {
-    const base = { x: p.x, y: p.y, z: p.z, cap: p.cap }
+    const base = { rang: p.rang, x: p.x, y: p.y, z: p.z, cap: p.cap }
     const dessous = pts.filter((q) => q.z < p.z - GARDE_HAUTEUR && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < seuil)
     if (dessous.length === 0) return { ...base, genre: 'pilier' as const }
     const proche = dessous.reduce((m, q) => ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 < (m.x - p.x) ** 2 + (m.y - p.y) ** 2 ? q : m))
@@ -131,21 +133,38 @@ export function pilierSurVoie(c: Circuit, cat: Catalogue, largeur: number): bool
   return pilierGene(c, cat, largeur) !== null
 }
 
+/** Un appui du pont, et la pièce de la caisse qui le tient. */
+export interface Appui extends Support {
+  par: 'pilier' | 'tunnel'
+  /** Pour un tunnel : l'axe de son passage, celui de la voie du dessous, ou en travers du pont s'il n'y en a pas. */
+  axe: number
+}
+
 /**
- * Ce que le pont demande : des tunnels là où une voie passe dessous, des
- * piliers ailleurs. Un tunnel en trop tient lieu de pilier.
+ * Qui tient le pont, jonction par jonction : un tunnel là où une voie passe dessous, un pilier
+ * ailleurs, et quand les piliers de la caisse n'y suffisent pas, un tunnel resté libre. La seule
+ * répartition : la fiche, le plan, la légende, le guide et le relief la lisent tous ici.
  */
-export function appuisRequis(c: Circuit, cat: Catalogue, inv: Inventaire, largeur = LARGEUR_VOIE): Inventaire {
+export function appuisPoses(c: Circuit, cat: Catalogue, inv: Inventaire, largeur = LARGEUR_VOIE): Appui[] {
   const tous = supports(c, cat, largeur)
-  const tunnels = tous.filter((s) => s.genre === 'tunnel').length
-  const autres = tous.length - tunnels
-  const tunnelsEnTrop = Math.max(0, (inv[PILIER_TUNNEL] ?? 0) - tunnels)
-  const piliersLibres = inv['pilier'] ?? 0
-  // Les piliers d'abord, puis les tunnels restés libres.
-  const parTunnel = Math.min(tunnelsEnTrop, Math.max(0, autres - piliersLibres))
+  const croises = tous.filter((s) => s.genre === 'tunnel').length
+  let libres = Math.max(0, (inv[PILIER_TUNNEL] ?? 0) - croises)
+  let sansPilier = Math.max(0, tous.length - croises - (inv['pilier'] ?? 0))
+  return tous.map((s) => {
+    if (s.genre === 'tunnel') return { ...s, par: 'tunnel' as const, axe: s.capDessous ?? s.cap + 90 }
+    if (libres > 0 && sansPilier > 0) {
+      libres--
+      sansPilier--
+      return { ...s, par: 'tunnel' as const, axe: s.cap + 90 }
+    }
+    return { ...s, par: 'pilier' as const, axe: s.cap + 90 }
+  })
+}
+
+/** Ce que le pont demande à la caisse, d'après cette répartition. */
+export function appuisRequis(c: Circuit, cat: Catalogue, inv: Inventaire, largeur = LARGEUR_VOIE): Inventaire {
   const besoin: Inventaire = {}
-  if (tunnels + parTunnel > 0) besoin[PILIER_TUNNEL] = tunnels + parTunnel
-  if (autres - parTunnel > 0) besoin['pilier'] = autres - parTunnel
+  for (const { par } of appuisPoses(c, cat, inv, largeur)) besoin[par] = (besoin[par] ?? 0) + 1
   return besoin
 }
 

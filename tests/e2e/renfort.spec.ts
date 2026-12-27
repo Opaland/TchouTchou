@@ -17,7 +17,7 @@ test('quand la caisse a presque tout donné, l’écran dit quelles deux pièces
   await epuiser(page)
   const renfort = page.locator('.renfort')
   await expect(renfort.getByRole('heading', { name: 'Avec 2 droites longues de plus' })).toBeVisible()
-  await expect(renfort).toContainText(/Au moins \d+ circuits nouveaux, dont celui-ci\./)
+  await expect(renfort).toContainText(/Au moins \d+ circuits nouveaux\. En voici un\./)
   // L'exemple s'ouvre comme un autre circuit, et sa fiche dit ce qu'il manque.
   await renfort.getByRole('button', { name: 'Voir ce circuit' }).click()
   const manque = page.locator('.avis.alerte', { hasText: 'Il manque des pièces dans la caisse' })

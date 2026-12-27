@@ -6,7 +6,9 @@ import { NIVEAUX, niveaux } from '../domaine/relief'
 import { ENCRE, HABITS } from './couleurs'
 import { brancheAiguillage } from './formes'
 import { Tunnel } from './Tunnel'
-import { supports } from '../domaine/validation'
+import type { Inventaire } from '../domaine/pieces'
+import { appuisPoses } from '../domaine/validation'
+import { useCaisseDesAppuis } from './caisse'
 import { useTrainPlan } from './TrainPlan'
 import { typo } from './typo'
 
@@ -26,12 +28,15 @@ interface Props {
   /**
    * Atelier : marque le départ, garde un cadre assez large pour qu'une première
    * pièce ne remplisse pas tout l'écran, et entoure l'endroit `ici` où ça se chevauche.
+   * `sansTunnel` : le tunnel qu'il y faudrait manque à la caisse, on n'en montre que la place.
    */
-  atelier?: { ici?: { x: number; y: number } }
+  atelier?: { ici?: { x: number; y: number }; sansTunnel?: boolean }
   /** Un petit train fait le tour du circuit ; `roule` faux, il attend sur la voie. */
   train?: { roule: boolean }
   /** Les tunnels à poser par-dessus une droite, sans ceux qui portent le pont : `true` pour un seul, ou leur nombre. */
   tunnel?: boolean | number
+  /** La caisse qui tient les ponts, si ce n'est pas celle de la famille. */
+  caisse?: Inventaire
 }
 
 /**
@@ -162,7 +167,9 @@ function largeurDessinee(circuit: Circuit, cat: Catalogue, largeurVoie: number, 
   return Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70)
 }
 
-function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, couches }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
+function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
+  const sienne = useCaisseDesAppuis(cat)
+  const caisse = autreCaisse ?? sienne
   const dessin = useMemo(() => {
     const { poses } = tracer(circuit, cat)
     const niv = niveaux(circuit, cat)
@@ -170,10 +177,13 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
     const pieces = circuit.elements
       .map((el, i) => ({ el, rang: i, depart: poses[i]!, niveau: niv[i]!, ordre: niv[i] === 'sol' ? 0 : niv[i] === 'pente' ? 1 : 2 }))
       .sort((a, b) => a.ordre - b.ordre)
-    const appuis = supports(circuit, cat, largeurVoie)
-    const portent = appuis.filter((p) => p.genre === 'tunnel')
-    return { pieces, e, poses, piliers: appuis.filter((p) => p.genre !== 'tunnel'), portent, abris: tunnel ? ouPoserLesTunnels(circuit, cat, Number(tunnel)) : [] }
-  }, [circuit, cat, largeurVoie, tunnel])
+    const appuis = appuisPoses(circuit, cat, caisse, largeurVoie)
+    const portent = appuis.filter((p) => p.par === 'tunnel')
+    return { pieces, e, poses, piliers: appuis.filter((p) => p.par === 'pilier'), portent, abris: tunnel ? ouPoserLesTunnels(circuit, cat, Number(tunnel)) : [] }
+  }, [circuit, cat, largeurVoie, tunnel, caisse])
+  const absent = (p: { x: number; y: number }) => atelier?.sansTunnel === true && atelier.ici?.x === p.x && atelier.ici.y === p.y
+  /** Dans le guide, un appui reste pâle tant qu'on n'en est pas à la pièce qui va s'y poser. */
+  const present = (p: { rang: number }) => (etape !== undefined && p.rang > etape + 1 ? 0.25 : 1)
 
   const { e, pieces, piliers, portent, poses, abris } = dessin
   const longueurTunnel = cat.get('tunnel')?.longueur ?? 100
@@ -209,11 +219,11 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   return (
     <svg className="plan" viewBox={vue} role="img" aria-label={titre}>
       {piliers.map((p, i) => (
-        <circle key={`o${i}`} cx={p.x + 16} cy={-p.y + 16} r={largeur * 0.75} fill="#0d3b2a" opacity={0.3} />
+        <circle key={`o${i}`} cx={p.x + 16} cy={-p.y + 16} r={largeur * 0.75} fill="#0d3b2a" opacity={0.3 * present(p)} />
       ))}
       {portent.map((p, i) => (
         // Le tunnel du coffret porte le pont : deux joues violettes, comme tout tunnel, de part et d'autre de la voie du dessous.
-        <g key={`a${i}`} data-appui="tunnel" transform={`translate(${p.x} ${-p.y}) rotate(${-(p.capDessous ?? 0)})`} fill={HABITS.tunnel.fond} stroke={HABITS.tunnel.lisere} strokeWidth={5}>
+        <g key={`a${i}`} data-appui={absent(p) ? 'tunnel-absent' : 'tunnel'} transform={`translate(${p.x} ${-p.y}) rotate(${-p.axe})`} opacity={present(p)} fill={absent(p) ? 'none' : HABITS.tunnel.fond} stroke={HABITS.tunnel.lisere} strokeWidth={5} strokeDasharray={absent(p) ? '14 10' : undefined}>
           <rect x={-55} y={-largeur / 2 - 28} width={110} height={22} rx={5} />
           <rect x={-55} y={largeur / 2 + 6} width={110} height={22} rx={5} />
         </g>
@@ -304,7 +314,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
         </g>
       )}
       {piliers.map((p, i) => (
-        <circle key={`p${i}`} cx={p.x} cy={-p.y} r={largeur * 0.22} fill="#2a5fb0" stroke="#fff" strokeWidth={3} />
+        <circle key={`p${i}`} cx={p.x} cy={-p.y} r={largeur * 0.22} fill="#2a5fb0" stroke="#fff" strokeWidth={3} opacity={present(p)} />
       ))}
       {couches?.haut}
     </svg>
