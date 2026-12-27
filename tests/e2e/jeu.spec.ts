@@ -151,7 +151,8 @@ for (const taille of ['100%', '200%']) {
       await expect(wagon).toBeInViewport({ ratio: 0.95 })
       hauts.push((await wagon.boundingBox())!.y)
     }
-    expect(Math.max(...hauts) - Math.min(...hauts)).toBeLessThan(12)
+    // Le wagon allumé se hausse un peu ; une seconde rangée serait bien plus bas.
+    expect(Math.max(...hauts) - Math.min(...hauts)).toBeLessThan(30)
   })
 }
 

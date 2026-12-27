@@ -391,7 +391,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
             <h2 id="jeu-bravo">Bravo !</h2>
             <p className="jeu-etoiles" aria-label={`${tableau.etoiles} étoiles sur 3`}>{'★'.repeat(tableau.etoiles)}<span>{'☆'.repeat(3 - tableau.etoiles)}</span></p>
             <p>{tableau.temps} s</p>
-            {suivant && <button type="button" className="bouton principal" autoFocus onClick={suivant}>Niveau suivant</button>}
+            {suivant && <button type="button" className="bouton principal" ref={(b) => b?.focus({ preventScroll: true })} onClick={suivant}>Niveau suivant</button>}
             <button type="button" className="bouton" onClick={recommencer}>Rejouer</button>
             <button type="button" className="bouton" onClick={retour}>Retour</button>
           </div>

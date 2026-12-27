@@ -122,7 +122,9 @@ export function App() {
         quand un circuit ou l'atelier est ouvert : il recouvrait les commandes du train, et un
         doigt qui le frôlait faisait perdre le montage en cours.
       */}
-      {!range && <nav className="train" aria-label="Menu principal" ref={menu}>
+      {!range && <nav className="train" aria-label="Menu principal" ref={menu}
+        // À très grand texte le train défile : le wagon choisi au clavier se montre en entier.
+        onFocus={(e) => e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })}>
         {ONGLETS.map((o) => (
           <button
             key={o.id}
