@@ -138,9 +138,9 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
       ) : (
         <div className="etape" role="status">
           <div className="a-prendre">
-            <Picto id={piece?.piece ?? ''} sens={piece?.sens} />
-            {/* L'appui du pont se prend avec la rampe : son image le dit à qui ne lit pas. */}
+            {/* L'appui du pont se pose avant la rampe : son image, en premier, le dit à qui ne lit pas. */}
             {appui && <Picto id={appui.par} />}
+            <Picto id={piece?.piece ?? ''} sens={piece?.sens} />
           </div>
           <div>
             <p className="rang">

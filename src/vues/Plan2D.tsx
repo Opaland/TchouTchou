@@ -181,6 +181,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
     const portent = appuis.filter((p) => p.par === 'tunnel')
     return { pieces, e, poses, piliers: appuis.filter((p) => p.par === 'pilier'), portent, abris: tunnel ? ouPoserLesTunnels(circuit, cat, Number(tunnel)) : [] }
   }, [circuit, cat, largeurVoie, tunnel, caisse])
+  // Autour d'un tunnel absent, le cercle s'écarte : il entoure sa place sans la couvrir.
+  const rayonIci = largeur * (atelier?.sansTunnel ? 2.3 : 1.5)
   const absent = (p: { x: number; y: number }) => atelier?.sansTunnel === true && atelier.ici?.x === p.x && atelier.ici.y === p.y
   /** Dans le guide, un appui reste pâle tant qu'on n'en est pas à la pièce qui va s'y poser. */
   const present = (p: { rang: number }) => (etape !== undefined && p.rang > etape + 1 ? 0.25 : 1)
@@ -309,8 +311,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       )}
       {atelier?.ici && (
         <g data-chevauchement fill="none">
-          <circle cx={atelier.ici.x} cy={-atelier.ici.y} r={largeur * 1.5} stroke="#fff" strokeWidth={16} />
-          <circle cx={atelier.ici.x} cy={-atelier.ici.y} r={largeur * 1.5} stroke="#d63a2f" strokeWidth={9} strokeDasharray="20 12" />
+          <circle cx={atelier.ici.x} cy={-atelier.ici.y} r={rayonIci} stroke="#fff" strokeWidth={16} />
+          <circle cx={atelier.ici.x} cy={-atelier.ici.y} r={rayonIci} stroke="#d63a2f" strokeWidth={9} strokeDasharray="20 12" />
         </g>
       )}
       {piliers.map((p, i) => (
