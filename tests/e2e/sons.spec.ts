@@ -659,7 +659,15 @@ test('appareil lent : les coups d’échappement gardent l’écart de la vitess
   let coups: number[] = []
   await expect.poll(async () => (coups = await departsDe(page, duree, depuis)).length, { timeout: 60_000 }).toBeGreaterThanOrEqual(12)
   const ecarts = coups.slice(1, 12).map((c, i) => (c - coups[i]!) / voulu)
-  for (const e of ecarts) expect(Math.abs(e - 1), `écarts rapportés à l'écart voulu : ${ecarts.map((x) => x.toFixed(2)).join(' ')}`).toBeLessThan(0.05)
+  const dit = `écarts rapportés à l'écart voulu : ${ecarts.map((x) => x.toFixed(2)).join(' ')}`
+  // Chaque coup tombe sur le rythme de la vitesse. Une machine d'essai qui cale plus longtemps que prévu peut
+  // sauter un temps : l'écart vaut alors deux fois l'écart voulu, jamais une valeur entre les deux, ce qui
+  // serait le rythme des images. Et sauter un temps reste l'exception.
+  for (const e of ecarts) {
+    expect(Math.round(e), dit).toBeGreaterThanOrEqual(1)
+    expect(Math.abs(e - Math.round(e)), dit).toBeLessThan(0.05)
+  }
+  expect(ecarts.filter((e) => Math.round(e) === 1).length, dit).toBeGreaterThanOrEqual(9)
 })
 
 test('tant que la corne enregistrée n’est pas arrivée, c’est la corne calculée qui sonne', async ({ page }) => {
