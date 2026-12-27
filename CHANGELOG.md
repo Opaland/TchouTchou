@@ -713,6 +713,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Une mise en ligne commencée va au bout.** Chaque nouvelle fusion arrêtait
   la précédente : quand elles se suivaient de près, le site restait des heures
   sur l'ancienne version. La suivante attend maintenant son tour.
+- Un parcours de la gare manquait parfois le train sur une machine lente, et
+  arrêtait la mise en ligne. Il le guette maintenant à chaque image.
 - Les parcours sur téléphone peignent un point par pixel au lieu de quatre :
   la vérification d'un changement est nettement plus rapide.
 - Les bois peints de la voie se dessinent d'un seul trait : huit objets de

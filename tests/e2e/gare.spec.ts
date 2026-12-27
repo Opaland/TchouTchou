@@ -22,12 +22,28 @@ async function enRelief(page: Page, lettres: string) {
   await expect.poll(() => gare(page)).not.toBeNull()
 }
 
-/** Laisse le train approcher du quai, puis demande l'arrêt : à cette allure il s'immobilise le long du quai. */
+/**
+ * Laisse le train approcher du quai, puis demande l'arrêt : à cette allure il s'immobilise le long du quai.
+ * La page guette elle-même, image par image. Un sondage depuis le test ne voyait le train que tous les 77 mm sur
+ * une machine lente, et cette fenêtre en fait 70 : il passait entre deux regards (mise en ligne arrêtée le 27/12).
+ * D'une image à l'autre, le train avance de 15 mm au plus.
+ */
 async function arreterEnGare(page: Page) {
-  await expect
-    .poll(async () => { const e = (await gare(page))!.ecart; return e > -110 && e < -40 }, { timeout: 60_000, intervals: [40] })
-    .toBe(true)
-  await page.getByRole('button', { name: 'Arrêt' }).click()
+  await expect(page.getByRole('button', { name: 'Arrêt' })).toBeVisible()
+  const arret = await page.getByRole('button', { name: 'Arrêt' }).elementHandle()
+  await page.locator('canvas').evaluate(
+    (c, bouton) =>
+      new Promise<void>((fini) => {
+        const guetter = () => {
+          const e = (c as unknown as { sonde: () => { gare: { ecart: number } } }).sonde().gare.ecart
+          if (e <= -110 || e >= -40) return requestAnimationFrame(guetter)
+          ;(bouton as HTMLElement).click()
+          fini()
+        }
+        guetter()
+      }),
+    arret,
+  )
 }
 
 for (const [nom, lettres] of [['un rond, sans une seule droite', 'GGGGGGGG'], ['un stade', 'LGGGGLGGGG']] as const) {
