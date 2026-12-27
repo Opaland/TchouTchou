@@ -99,6 +99,10 @@ let visee = false
 export function viserCle() {
   visee = true
 }
+/** Vrai tant que la demande attend : la porte de Réglages s'en sert pour savoir qu'un adulte arrive exprès. */
+export function cleAttendue(): boolean {
+  return visee
+}
 /** Vrai une seule fois après `viserCle`. */
 export function cleVisee(): boolean {
   const v = visee
