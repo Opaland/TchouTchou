@@ -241,34 +241,28 @@ test('un petit doigt qui appuie plusieurs fois sur « Gare » ne fait pas repart
   await enRelief(page, 'LGGGGLGGGG')
   const bouton = page.getByRole('button', { name: 'Aller à la gare' })
   await bouton.click()
-  // Le deuxième appui, pendant qu'il freine le long du quai, part lui aussi de la page : envoyé d'ici après un
-  // sondage, il arrivait sur une machine chargée plus de deux secondes après l'arrivée, et le train repartait
-  // à bon droit (écart de 69 pour 30 permis en CI).
+  // Les deux appuis suivants partent de la page, à la suite, sans retour au test : le deuxième pendant qu'il
+  // freine le long du quai, le troisième juste après l'arrivée, à l'image où les voyageurs montent. Lancés d'ici,
+  // un aller-retour lent les faisait tomber après les deux secondes de répit, et le train repartait à bon droit :
+  // en neuf images d'un dixième de seconde il était à 69 mm, la valeur vue en CI, pour 30 permis.
   expect(await page.evaluate(() => new Promise<boolean>((fini) => {
-    const c = document.querySelector('canvas') as unknown as { sonde: () => { gare: { ecart: number } } }
+    const c = document.querySelector('canvas') as unknown as { sonde: () => { gare: { ecart: number; voyageurs: number } } }
+    const bouton = document.querySelector<HTMLElement>('.va-gare')!
+    let enRoute: boolean | null = null
     const voir = () => {
-      const e = c.sonde().gare.ecart
-      if (e <= -80 || e >= -20) return requestAnimationFrame(voir)
-      const gare = document.querySelector<HTMLElement>('.va-gare')!
-      const enRoute = gare.hasAttribute('data-en-route')
-      gare.click()
-      fini(enRoute)
-    }
-    voir()
-  })), 'le deuxième appui tombe avant l’arrivée').toBe(true)
-  // Juste après l'arrivée aussi. L'appui part de la page, à l'image où les voyageurs montent : lancé d'ici, il
-  // arrivait sur une machine chargée après les deux secondes de répit, et le train repartait à bon droit.
-  await page.evaluate(() => new Promise<void>((fini) => {
-    const c = document.querySelector('canvas') as unknown as { sonde: () => { gare: { voyageurs: number } } }
-    const voir = () => {
-      if (c.sonde().gare.voyageurs < 2) return requestAnimationFrame(voir)
+      const { ecart, voyageurs } = c.sonde().gare
+      if (enRoute === null && ecart > -80 && ecart < -20) {
+        enRoute = bouton.hasAttribute('data-en-route')
+        bouton.click()
+      }
+      if (voyageurs < 2) return requestAnimationFrame(voir)
       setTimeout(() => {
-        document.querySelector<HTMLElement>('.va-gare')!.click()
-        fini()
+        bouton.click()
+        fini(enRoute === true)
       }, 300)
     }
     voir()
-  }))
+  })), 'le deuxième appui tombe avant l’arrivée').toBe(true)
   await page.waitForTimeout(800)
   expect(Math.abs((await gare(page))!.ecart)).toBeLessThan(30)
   await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
