@@ -599,6 +599,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   l'application. Un appui de trop ne fait rien, et un nombre corrigé à la main
   n'est jamais effacé. Un comptage par photo versé avant un coffret est rendu à
   relire quand on l'annule.
+- **« Je les ai : les ajouter » se rattrape toujours depuis Idées.** Le message
+  et son bouton « Annuler ce changement » disparaissaient dès qu'on ouvrait un
+  circuit. Ils restent là au retour, tant que la caisse n'a pas rechangé.
 - **Quitter un circuit ramène là où l'on en était.** « Retour aux circuits » et
   le bouton retour du téléphone remettaient la liste tout en haut : il fallait
   redescendre jusqu'à la carte pour regarder la suivante. La carte ouverte se

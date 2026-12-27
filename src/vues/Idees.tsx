@@ -209,13 +209,11 @@ export function Idees() {
     abandonner()
     setEdition(true)
   }
-  /** Les pièces ajoutées depuis « Avec deux rails de plus » : dites en tête, avec de quoi se raviser. */
-  const [ajoutees, setAjoutees] = useState<string | null>(null)
   /** L'exemple montré avant l'ajout : il ouvre le lot suivant, promesse tenue. */
   const promis = useRef<Proposition | null>(null)
   const noterAjout = (pieces: string, exemple: Proposition) => {
     promis.current = exemple
-    setAjoutees(pieces)
+    useMagasin.getState().direAjout(pieces)
     window.scrollTo(0, 0)
     titre.current?.focus({ preventScroll: true })
   }
@@ -354,7 +352,7 @@ export function Idees() {
             : `Des circuits fermés, faits avec une partie des ${rails} rails de votre caisse.`,
         )}
       </p>
-      <AjoutCaisse pieces={ajoutees} apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
+      <AjoutCaisse apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
       {/* Pas pendant la recherche : ils passeraient sous le premier circuit une demi-seconde plus tard, et tout sauterait sous le doigt. */}
       {!lotMontre && !cherche && outils}
 

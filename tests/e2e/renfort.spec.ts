@@ -59,3 +59,32 @@ test('plus rien de nouveau : la suggestion suit le message « Ajoutez des rails 
   await expect(renfort).toBeVisible()
   expect((await renfort.boundingBox())!.y).toBeLessThan((await page.locator('.idee').first().boundingBox())!.y)
 })
+
+test('pièces ajoutées depuis Idées : ouvrir un circuit puis revenir laisse le message et son annulation', async ({ page }) => {
+  await epuiser(page)
+  const longues = () => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.inventaire['droite-longue'])
+  await page.locator('.renfort').getByRole('button', { name: 'Je les ai' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  await page.locator('.idee .apercu').nth(1).click()
+  // La fiche d'un autre circuit n'a rien à en dire.
+  await expect(page.getByRole('button', { name: 'Retour aux circuits' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Dans la caisse' })).toContainText('2 droites longues de plus')
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  expect(await longues()).toBe(2)
+  await expect(page.getByRole('heading', { name: 'Idées de circuits' })).toBeFocused()
+})
+
+test('pièces ajoutées depuis une fiche : de retour dans Idées, on le dit encore ; un autre changement de la caisse l’efface', async ({ page }) => {
+  await epuiser(page)
+  await page.locator('.renfort').getByRole('button', { name: 'Voir ce circuit' }).click()
+  await page.getByRole('button', { name: 'Je les ai' }).click()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Dans la caisse' })).toContainText('2 droites longues de plus')
+  await page.getByRole('button', { name: 'Mes rails' }).click()
+  await page.getByRole('button', { name: 'Ajouter une pièce : Droite longue' }).click()
+  await page.getByRole('button', { name: 'Idées' }).click()
+  await expect(page.locator('.idee').first()).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Dans la caisse' })).toHaveCount(0)
+})

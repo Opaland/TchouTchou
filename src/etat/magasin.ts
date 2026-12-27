@@ -59,6 +59,9 @@ interface Etat extends Donnees {
   retirerMonte: (c: Circuit) => void
   annulerMarquage: () => void
   annuler: () => void
+  /** Les pièces ajoutées hors de « Mes rails », à dire tant que la caisse n'a pas rechangé ; `fiche` : le circuit d'où l'on a ajouté. */
+  ajoutDit: { pieces: string; caisse: Inventaire; fiche: string | null } | null
+  direAjout: (pieces: string, fiche?: string) => void
   /** Les caisses d'avant `avant`, de la plus ancienne à la plus récente : un coffret martelé se défait appui par appui. */
   plusAvant: CaisseDAvant[]
   /** La pièce telle qu'elle était juste avant d'être effacée. */
@@ -321,6 +324,8 @@ export const useMagasin = create<Etat>()(
       propositions: null,
       avant: null,
       plusAvant: [],
+      ajoutDit: null,
+      direAjout: (pieces, fiche) => set((s) => ({ ajoutDit: { pieces, caisse: s.inventaire, fiche: fiche ?? null } })),
       materielAvant: null,
       marquage: null,
       oublies: [],
