@@ -822,6 +822,14 @@ main:has(.atelier) { padding-bottom: 0; }
 /* « Chercher des circuits » reste sous le pouce pendant qu'on corrige la caisse, au lieu d'attendre deux écrans plus bas. */
 .barre-suite { position: sticky; bottom: var(--menu, 5.6rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: var(--page); border-top: 2px solid #d5e4da; }
 @media (max-height: 34rem) { .barre-suite { position: static; border-top: 0; } }
+/* L'annulation d'un coffret s'y range, à côté : toujours sous les yeux, même sur un écran bas. */
+.barre-suite.avec-annulation { position: sticky; border-top: 2px solid #d5e4da; flex-wrap: nowrap; justify-content: space-between; }
+.barre-suite .annulation { flex-wrap: nowrap; }
+.barre-suite .annulation .bouton { flex: none; }
+@media (max-width: 47.99rem) {
+  .barre-suite.avec-annulation .bouton { padding-inline: 0.8rem; }
+  .barre-suite.avec-annulation .dit, .barre-suite.avec-annulation .complement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @media print { .barre-suite { display: none; } }
 
 /* Fiche d'un circuit : la scène laisse la place de son en-tête, pour que vitesses et klaxon tiennent dans l'écran. */

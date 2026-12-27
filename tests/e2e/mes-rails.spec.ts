@@ -1,5 +1,13 @@
-import { expect, test } from '@playwright/test'
-import { arriver } from './entree'
+import { expect, test, type Locator } from '@playwright/test'
+import { arriver, recharger } from './entree'
+
+/** Entier dans l'écran et recouvert par rien, sans défiler. */
+const estPeint = (cible: Locator) =>
+  cible.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const dessus = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return r.width > 0 && r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && el.contains(dessus)
+  })
 
 test('les coffrets passent avant le comptage par photo, qui se dit payant', async ({ page }) => {
   await arriver(page)
@@ -45,5 +53,48 @@ for (const defile of [false, true]) {
       await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))))
       expect(Math.abs((await coffret.boundingBox())!.y - avant)).toBeLessThan(2)
     }
+  })
+}
+
+const TAILLES = [[320, 568], [390, 664], [390, 844], [844, 390], [1280, 800]] as const
+
+for (const [width, height] of TAILLES) {
+  test(`« Annuler » est sous les yeux dès qu’un coffret est ajouté, même après un rechargement, en ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await arriver(page)
+    const annuler = page.getByRole('button', { name: /^Annuler ce changement/ })
+    await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
+    await expect.poll(() => estPeint(annuler)).toBe(true)
+    await recharger(page)
+    const lot = page.getByRole('button', { name: 'Ajouter Lillabo lot de 10 rails' })
+    await lot.evaluate((b) => window.scrollBy(0, b.getBoundingClientRect().top - 60))
+    await lot.click()
+    await expect(annuler).toHaveAccessibleName('Annuler ce changement (2)')
+    await expect.poll(() => estPeint(annuler)).toBe(true)
+    // « Chercher des circuits » garde sa place à côté, et rien ne défile de côté.
+    await expect.poll(() => estPeint(page.getByRole('button', { name: 'Chercher des circuits' }))).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+}
+
+for (const [quoi, x] of [['« Chercher des circuits »', 60], ['« Annuler »', 330]] as const) {
+  test(`tapoter là où ${quoi} va surgir ajoute un coffret, et rien d’autre`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 })
+    await arriver(page)
+    const lot = page.getByRole('button', { name: 'Ajouter Lillabo lot de 10 rails' })
+    // Le coffret juste au-dessus du menu, là où la barre du bas arrivera.
+    const y = (await page.getByRole('navigation', { name: 'Menu principal' }).boundingBox())!.y - 34
+    await lot.evaluate((b, cible) => window.scrollBy(0, b.getBoundingClientRect().top + 24 - cible), y)
+    for (let i = 0; i < 5; i++) {
+      await page.mouse.click(x, y)
+      await page.waitForTimeout(100)
+    }
+    await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
+    await expect(page.locator('.chapo')).toContainText('8 pièces dans la caisse')
+    // Un appui posé, plus tard, compte.
+    await page.waitForTimeout(500)
+    await page.mouse.click(x, y)
+    if (x < 200) await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toHaveCount(0)
+    else await expect(page.getByRole('button', { name: 'C’est annulé' })).toBeVisible()
   })
 }
