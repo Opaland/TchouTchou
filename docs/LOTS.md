@@ -217,7 +217,7 @@ n'étaient pas ceux des rails Lillabo.
 | 122 | « Va à la gare » : on touche une gare, le train y va tout seul | 59 | ✅ |
 | 123 | Sa propre voix pour le sifflet et l'annonce en gare | 68 | ⬜ |
 | 124 | Des décors qui répondent au doigt : la vache meugle, le moulin accélère | 69 | ✅ |
-| 125 | Des clochettes le long de la voie : le train joue une mélodie en passant | 79 | ⬜ |
+| 125 | Des clochettes le long de la voie : le train joue une mélodie en passant | 79 | ✅ |
 | 126 | Les aiguillages en roulant : une flèche montre la voie, un toucher la change | 80 | ⬜ |
 | 205 | Un poste de conduite : compteur à aiguille gradué comme le vrai train, manette à cinq crans, élan et descentes (première part de l'issue 251) | 251 | ✅ |
 

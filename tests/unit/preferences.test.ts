@@ -5,12 +5,12 @@ describe('réglages du train gardés sur l’appareil', () => {
   beforeEach(() => localStorage.clear())
 
   it('un appareil qui avait choisi le train « rapide » retrouve son train à grande vitesse', () => {
-    localStorage.setItem(CLE_TRAIN, JSON.stringify({ son: false, modele: 'rapide', nuit: true, pupitre: false }))
-    expect(lirePreferences()).toEqual({ son: false, modele: 'grandeVitesse', nuit: true, pupitre: false })
+    localStorage.setItem(CLE_TRAIN, JSON.stringify({ son: false, modele: 'rapide', nuit: true, pupitre: false, melodie: null, mesAirs: [] }))
+    expect(lirePreferences()).toEqual({ son: false, modele: 'grandeVitesse', nuit: true, pupitre: false, melodie: null, mesAirs: [] })
   })
 
   it('le train à grande vitesse choisi aujourd’hui est relu tel quel', () => {
-    ecrirePreferences({ son: true, modele: 'grandeVitesse', nuit: false, pupitre: false })
+    ecrirePreferences({ son: true, modele: 'grandeVitesse', nuit: false, pupitre: false, melodie: null, mesAirs: [] })
     expect(lirePreferences().modele).toBe('grandeVitesse')
   })
 
