@@ -309,6 +309,13 @@ const TIRAGES_DE_SECOURS = 7
 const graines = (opt: OptionsSolveur) =>
   Object.keys(opt.voulu ?? {}).length === 0 ? [opt.graine] : Array.from({ length: 1 + TIRAGES_DE_SECOURS }, (_, k) => opt.graine + k * 1009)
 
+/** Le lot, avec en tête le circuit promis avant l'ajout des pièces : il y est toujours, une seule fois, sans allonger le lot. */
+export function avecPromis(lot: Proposition[], promis: Proposition | null): Proposition[] {
+  if (!promis) return lot
+  const autres = lot.filter((p) => p.circuit.id !== promis.circuit.id)
+  return [promis, ...autres.slice(0, Math.max(0, lot.length - 1))]
+}
+
 export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
   for (const graine of graines(opt)) {
     const lot = proposerUnTirage(inv, cat, { ...opt, graine })

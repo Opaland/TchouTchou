@@ -25,6 +25,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **« Avec 2 droites longues de plus… »** Quand la caisse a presque tout
+  donné et que des circuits déjà vus reviennent, l'écran dit quelles pièces,
+  deux au plus, ouvriraient le plus de circuits nouveaux, et en montre un.
+  « Je les ai » les met dans la caisse et cherche aussitôt ; cela s'annule.
 - Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
   coup d'œil, au lieu d'un par écran.
 - Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,
@@ -791,6 +795,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- Le moteur sait chercher ce qui manque à une caisse : il essaie d'ajouter deux
+  droites, deux courbes, deux rampes, un tunnel ou des piliers, et retient ce qui
+  donne le plus de formes différentes. Des rampes qui dorment faute d'appui
+  passent d'abord : il propose alors de quoi tenir le pont.
 - L'avancement du guide de montage (le circuit, la pièce où l'on en est, les
   pièces introuvables) est gardé sur l'appareil et relu avec prudence : un
   avancement abîmé ou d'un autre circuit est ignoré.

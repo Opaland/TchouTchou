@@ -22,6 +22,9 @@ const SORTES: Record<string, [string, string]> = {
   tunnel: ['tunnel', 'tunnels'],
   'aiguillage-gauche': ['aiguillage à gauche', 'aiguillages à gauche'],
   'aiguillage-droit': ['aiguillage à droite', 'aiguillages à droite'],
+  pilier: ['pilier', 'piliers'],
+  'grand-pont': ['grand pont', 'grands ponts'],
+  'plaque-tournante': ['plaque tournante', 'plaques tournantes'],
   'passage-a-niveau': ['passage à niveau', 'passages à niveau'],
   'clochette-brio': ['rail à clochette', 'rails à clochette'],
 }

@@ -5,11 +5,13 @@ import type { Catalogue } from '../domaine/circuit'
 import { borner, type Voulu } from '../domaine/demande'
 import { aEcarter, parForme, trouver } from '../domaine/montes'
 import { catalogue, COFFRET_ESSAI, indexer, totalVoie } from '../domaine/pieces'
-import { diagnostiquer, expliquer, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
+import { avecPromis, diagnostiquer, expliquer, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import type { Piece } from '../domaine/piece'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
+import { AjoutCaisse } from './AjoutCaisse'
+import { AvecDeuxDePlus } from './AvecDeuxDePlus'
 import { useCaisseDesAppuis } from './caisse'
 import { BoutonInventer } from './BoutonInventer'
 import { Icone } from './Icone'
@@ -194,6 +196,16 @@ export function Idees() {
     abandonner()
     setEdition(true)
   }
+  /** Les pièces ajoutées depuis « Avec deux rails de plus » : dites en tête, avec de quoi se raviser. */
+  const [ajoutees, setAjoutees] = useState<string | null>(null)
+  /** L'exemple montré avant l'ajout : il ouvre le lot suivant, promesse tenue. */
+  const promis = useRef<Proposition | null>(null)
+  const noterAjout = (pieces: string, exemple: Proposition) => {
+    promis.current = exemple
+    setAjoutees(pieces)
+    window.scrollTo(0, 0)
+    titre.current?.focus({ preventScroll: true })
+  }
   // Pourquoi rien ne tient, et pour quelle pièce on l'a cherché.
   const [cause, setCause] = useState<({ piece: Piece | null; demande: Voulu } & Explication) | null>(null)
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
@@ -212,6 +224,10 @@ export function Idees() {
   const rails = totalVoie(caisse, cat)
   // Tout le lot a déjà été montré : le bouton ne promet plus « d'autres » idées.
   const toutVu = propositions !== null && propositions.length > 0 && propositions.every((p) => p.dejaVue)
+  // La moitié du lot revient : la caisse s'épuise. Un seul circuit revenu parmi des nouveaux ne se commente pas.
+  const presqueVu = propositions !== null && propositions.length > 0 && propositions.filter((p) => p.dejaVue).length * 2 >= propositions.length
+  // La caisse d'essai n'est pas la leur, et une demande a ses propres réponses : on ne suggère rien là.
+  const renfort = presqueVu && !essai && !exige && <AvecDeuxDePlus inventaire={inventaire} cotes={cotes} piece={piece} apresAjout={noterAjout} />
 
   const chercher = useCallback(
     (nouvelleGraine: number) => {
@@ -231,7 +247,10 @@ export function Idees() {
       }
       demander(
         { inventaire: caisse, cotes, options },
-        (p) => definirPropositions(p, nouvelleGraine, essai),
+        (p) => {
+          definirPropositions(avecPromis(p, promis.current), nouvelleGraine, essai)
+          promis.current = null
+        },
         () => proposer(caisse, cat, options),
       )
     },
@@ -315,6 +334,7 @@ export function Idees() {
             : `Des circuits fermés, faits avec une partie des ${rails} rails de votre caisse.`,
         )}
       </p>
+      <AjoutCaisse pieces={ajoutees} apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
       {!lotMontre && outils}
 
       {piece && (
@@ -379,7 +399,7 @@ export function Idees() {
         </div>
       ) : (
         <>
-          {propositions.some((p) => p.dejaVue) && (
+          {presqueVu && (
             <p className="note" role="status">
               {typo(
                 toutVu
@@ -390,6 +410,8 @@ export function Idees() {
               )}
             </p>
           )}
+          {/* Plus rien de nouveau : la réponse suit la question, « Ajoutez des rails », pas six cartes plus bas. */}
+          {toutVu && renfort}
           <ul className="idees">
             {idees.map(({ p, garde }, rang) => (
               <Fragment key={p.circuit.id}>
@@ -420,6 +442,8 @@ export function Idees() {
           </button>
         </div>
       )}
+      {/* Après le bouton : la suggestion arrive une seconde plus tard, et ne doit pas le pousser sous le doigt. */}
+      {!cherche && !toutVu && renfort}
     </section>
   )
 }
