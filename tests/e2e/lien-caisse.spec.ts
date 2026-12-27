@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 /** Le lien qui remplit « Mes rails » avec une caisse comptée ailleurs. */
 
-const LIEN = '/#caisse=courbe-grande.76,droite-240.11,tunnel.5&trains=locomotive.2'
+const LIEN = '/#caisse=courbe-grande.12,droite-240.3,tunnel.2&trains=locomotive.1'
 
 const garde = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1') ?? '{"state":{}}').state as { inventaire?: Record<string, number>; materiel?: Record<string, number> })
 
@@ -13,14 +13,14 @@ test('le lien demande avant de remplacer la caisse, et se rattrape', async ({ pa
   await page.goto(LIEN)
 
   const demande = page.getByRole('group', { name: 'Remplacer la caisse par celle du lien ?' })
-  await expect(demande).toContainText('92 pièces et 2 véhicules')
+  await expect(demande).toContainText('17 pièces et 1 véhicule')
   expect((await garde(page)).inventaire).toEqual({ arbre: 3 })
 
   await demande.getByRole('button', { name: 'Oui, remplacer' }).click()
   await expect(demande).toBeHidden()
-  await expect(page.getByLabel('Nombre de pièces : Très grande droite')).toHaveValue('11')
+  await expect(page.getByLabel('Nombre de pièces : Très grande droite')).toHaveValue('3')
   // Les wagons, que le lien ne nomme pas, restent.
-  expect((await garde(page)).materiel).toEqual({ locomotive: 2, wagon: 4, voiture: 0 })
+  expect((await garde(page)).materiel).toEqual({ locomotive: 1, wagon: 4, voiture: 0 })
   expect(page.url()).not.toContain('caisse=')
 
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
@@ -110,8 +110,8 @@ for (const ecran of [{ width: 360, height: 640 }, { width: 390, height: 664 }]) 
 }
 
 test('les très grandes droites comptent parmi les rails, et leur ligne dit qu’aucun circuit ne s’en sert', async ({ page }) => {
-  await page.goto('/#caisse=droite-240.11')
+  await page.goto('/#caisse=droite-240.3')
   await page.getByRole('button', { name: 'Oui, remplacer' }).click()
-  await expect(page.locator('.chapo')).toHaveText('11\u00a0pièces dans la caisse, dont 11\u00a0rails.')
+  await expect(page.locator('.chapo')).toHaveText('3\u00a0pièces dans la caisse, dont 3\u00a0rails.')
   await expect(page.locator('.pieces .piece').filter({ hasText: 'Très grande droite' })).toContainText('pas encore dans les circuits')
 })

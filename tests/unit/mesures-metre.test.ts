@@ -26,7 +26,7 @@ describe('les longueurs relevées au mètre le 27/12/2026', () => {
     expect(RANGEMENT[0]!.pieces[0]).toBe('droite-240')
     expect(droite.voie).toBe(false)
     expect(longueurAffichee(droite)).toBe('environ 24 cm')
-    expect(totalVoie({ 'droite-240': 11 }, cat)).toBe(0)
+    expect(totalVoie({ 'droite-240': 3 }, cat)).toBe(0)
   })
 
   // 100 + 50 font 150 pour une courte de 146 ; 100 + 100 font 200 pour une longue de 205.
@@ -42,7 +42,7 @@ describe('les longueurs relevées au mètre le 27/12/2026', () => {
 })
 
 describe('le lien qui remplit « Mes rails »', () => {
-  const caisse = { inventaire: { 'courbe-grande': 76, 'droite-240': 11, tunnel: 5 }, materiel: { locomotive: 2 } }
+  const caisse = { inventaire: { 'courbe-grande': 12, 'droite-240': 3, tunnel: 2 }, materiel: { locomotive: 1 } }
 
   it('rend la caisse qu’on y a mise', () => {
     expect(depuisLienCaisse(versLienCaisse(caisse))).toEqual(caisse)

@@ -30,6 +30,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   changement » la rend. Vos nombres restent dans le lien, rien n'est envoyé.
 - **La très grande droite (24 cm)** se compte dans « Mes rails ». Aucun circuit
   proposé ne s'en sert encore.
+- **Téléphone couché, le train prend tout l'écran.** Il suffit de tourner le
+  téléphone, ou de monter dans la locomotive : le levier et l'arrêt sont sous le
+  pouce, sans faire défiler la page. On redresse le téléphone, ou l'on touche le
+  bouton en haut à droite, et tout revient. Pas encore essayé sur un vrai
+  téléphone.
 - **Depuis la locomotive, on voit monter les voyageurs.** À l'arrêt en gare, le
   regard se tourne deux secondes vers le quai, et les voyageurs montent l'un
   après l'autre. Puis il revient sur la voie, tout de suite si l'on repart.
