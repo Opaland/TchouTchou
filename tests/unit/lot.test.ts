@@ -13,6 +13,14 @@ describe('le lot d’idées gardé sur l’appareil', () => {
     expect(relire(garde)).toEqual(lot)
   })
 
+  it('garde aussi un lot qui emploie les pièces de la maison : passage à niveau, aiguillage, clochette', () => {
+    const caisse = { 'courbe-grande': 12, 'droite-longue': 6, 'droite-courte': 2, 'passage-a-niveau': 1, 'aiguillage-gauche': 1, 'clochette-brio': 1, 'droite-72': 3 }
+    const maison = proposer(caisse, cat, { graine: 1, essais: 800, nombre: 6, largeur: 40, voulu: { 'passage-a-niveau': 1 } })
+    expect(maison.length).toBeGreaterThan(0)
+    expect(maison.every((p) => p.circuit.elements.some((e) => e.piece === 'passage-a-niveau'))).toBe(true)
+    expect(relire(JSON.parse(JSON.stringify(compacter(maison))))).toEqual(maison)
+  })
+
   it('ne garde de chaque circuit que son nom, sa signature et la suite de ses pièces', () => {
     const garde = compacter(lot)!
     expect(Object.keys(garde[0]!.circuit).sort()).toEqual(['id', 'nom', 'suite'])

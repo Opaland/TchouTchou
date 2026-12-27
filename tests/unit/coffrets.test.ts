@@ -3,8 +3,10 @@ import { tracer, type Circuit, type Element } from '../../src/domaine/circuit'
 import { C, D, DESCEND, g, G, L, MONTE } from '../../src/domaine/formes'
 import { catalogue, COFFRETS, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { proposer } from '../../src/domaine/solveur'
+import { CAISSE_50 } from './caisses'
 import { consigne } from '../../src/domaine/montage'
-import { direAppuis, manquantes, supports, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
+import { contient } from '../../src/domaine/demande'
+import { aSortir, direAppuis, manquantes, supports, TOLERANCE_DEFAUT, tunnelsPoses, valider } from '../../src/domaine/validation'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
 const opt = { tol: TOLERANCE_DEFAUT, largeur: COTES_DEFAUT.largeur }
@@ -101,5 +103,27 @@ describe('ce que l’écran dit des appuis du pont', () => {
     const autre = PONT_SIMPLE.elements.findIndex((e) => e.piece === 'rampe' && e.sens === -1)
     expect(consigne(PONT_SIMPLE, cat, autre)).toBe('Rampe de pont : elle descend. Un pilier sous le haut.')
     expect(consigne(PONT_SIMPLE, cat, 1)).toBe('Droite longue : en haut, sur un pilier.')
+  })
+})
+
+describe('un tunnel ne sert qu’une fois', () => {
+  it('celui qui porte le pont n’est pas aussi posé sur une droite', () => {
+    expect(aSortir(HUIT_DE_LA_BOITE, cat, BASE)['tunnel']).toBe(1)
+    expect(tunnelsPoses(HUIT_DE_LA_BOITE, cat, BASE)).toBe(0)
+    expect(contient(HUIT_DE_LA_BOITE, cat, 'tunnel', 1)).toBe(1)
+  })
+
+  it('deux tunnels demandés : l’un sous le pont, l’autre sur une droite', () => {
+    const inv = { ...CAISSE_50, tunnel: 2 }
+    const croises = [1, 2, 3, 4]
+      .flatMap((graine) => proposer(inv, cat, { graine, essais: 2500, nombre: 6, largeur: 40, voulu: { tunnel: 2 } }))
+      .filter((p) => supports(p.circuit, cat, 40).some((s) => s.genre === 'tunnel'))
+    expect(croises.length).toBeGreaterThan(0)
+    for (const { circuit: c, etiquette, restantes } of croises) {
+      expect(aSortir(c, cat, inv, 2)['tunnel'], etiquette).toBe(2)
+      expect(tunnelsPoses(c, cat, inv, 2), etiquette).toBe(1)
+      expect(restantes['tunnel'] ?? 0, etiquette).toBe(0)
+      expect(contient(c, cat, 'tunnel', 2), etiquette).toBe(2)
+    }
   })
 })

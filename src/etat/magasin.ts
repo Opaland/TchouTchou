@@ -1,13 +1,15 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { versGestes } from '../domaine/atelier'
+import { aPiecesRefaites, versGestes } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
+import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
-import { COTES_DEFAUT } from '../domaine/pieces'
+import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
 import { couperNom, depuisFragment, lettre, nomPropre } from '../domaine/partage'
+import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import { garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
-import { assainir, DONNEES_DEFAUT, FAVORIS_MAX, inventaireSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
+import { assainir, DONNEES_DEFAUT, FAVORIS_MAX, inventaireSain, materielSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
 import { retenir, type Memoire, type Proposition } from '../domaine/solveur'
 import { compacter, relire } from './lot'
 
@@ -36,6 +38,8 @@ interface Etat extends Donnees {
   dejaGarde: string | null
   /** La caisse telle qu'elle était avant le dernier ajout de coffret ou le dernier vidage. */
   avant: Inventaire | null
+  /** Les trains tels qu'ils étaient à ce moment-là ; null pour une annulation gardée avant « Mes trains ». */
+  materielAvant: Materiel | null
   /**
    * Le dernier « On l'a monté ! » (ou son retrait), tant qu'on peut encore l'annuler.
    * Une fois annulé il reste affiché : rien ne doit bouger sous un doigt qui tape deux fois.
@@ -54,11 +58,16 @@ interface Etat extends Donnees {
   aller: (o: Onglet) => void
   ouvrir: (c: Circuit | null, vue?: VueCircuit) => void
   regler: (id: string, quantite: number) => void
-  ajouter: (contenu: Inventaire) => void
+  /** Compte ses locomotives, ses wagons ou ses voitures. */
+  reglerMateriel: (genre: GenreVehicule, quantite: number) => void
+  /** `vehicules` : le train du coffret, s'il en contient un. */
+  ajouter: (contenu: Inventaire, vehicules?: Partial<Materiel>) => void
   /** Remplace toute la caisse (comptage par photo) ; s'annule comme un ajout. */
   remplacerInventaire: (contenu: Inventaire) => void
   viderInventaire: () => void
   definirCotes: (c: Cotes) => void
+  /** « Je veux… » ; un objet vide autorise tout de nouveau. */
+  definirVoulu: (v: Voulu) => void
   /** `rattrapable` faux : la pièce disparaît sans proposer de la remettre (saisie en cours d'une pièce neuve). */
   definirPiece: (p: Piece | null, rattrapable?: boolean) => void
   basculerFavori: (c: Circuit) => void
@@ -141,6 +150,7 @@ export const useMagasin = create<Etat>()(
       ouvert: typeof window === 'undefined' ? null : depuisFragment(window.location.hash),
       propositions: null,
       avant: null,
+      materielAvant: null,
       marquage: null,
       oublies: [],
       memoireAvant: null,
@@ -162,7 +172,7 @@ export const useMagasin = create<Etat>()(
             ? { favoris: s.marquage.avant, oublies: s.marquage.avantOublies, marquage: { ...s.marquage, annule: true } }
             : {},
         ),
-      annuler: () => set((s) => (s.avant ? { inventaire: s.avant, avant: null, propositions: null } : {})),
+      annuler: () => set((s) => (s.avant ? { inventaire: s.avant, materiel: s.materielAvant ?? s.materiel, avant: null, materielAvant: null, propositions: null } : {})),
       aller: (onglet) => {
         oublierFragment()
         set({ onglet, ouvert: null, marquage: null, oublies: [], dejaGarde: null })
@@ -179,13 +189,15 @@ export const useMagasin = create<Etat>()(
           if (q === (s.inventaire[id] ?? 0)) return {}
           if (q > 0) inventaire[id] = q
           else delete inventaire[id]
-          return { inventaire, propositions: null, avant: null }
+          return { inventaire, propositions: null, avant: null, materielAvant: null }
         }),
-      ajouter: (contenu) =>
+      // Les trains ne changent rien aux circuits possibles : les idées déjà cherchées restent.
+      reglerMateriel: (genre, quantite) => set((s) => ({ materiel: assainirMateriel({ ...s.materiel, [genre]: quantite }), avant: null, materielAvant: null })),
+      ajouter: (contenu, vehicules = {}) =>
         set((s) => {
           const inventaire = { ...s.inventaire }
           for (const [id, q] of Object.entries(contenu)) inventaire[id] = Math.min(999, (inventaire[id] ?? 0) + q)
-          return { inventaire, propositions: null, avant: s.inventaire }
+          return { inventaire, materiel: ajouterMateriel(s.materiel, vehicules), propositions: null, avant: s.inventaire, materielAvant: s.materiel }
         }),
       remplacerInventaire: (contenu) =>
         set((s) => {
@@ -194,11 +206,13 @@ export const useMagasin = create<Etat>()(
             const n = Math.max(0, Math.min(999, Math.floor(q)))
             if (n > 0) inventaire[id] = n
           }
-          return { inventaire, propositions: null, avant: s.inventaire }
+          return { inventaire, propositions: null, avant: s.inventaire, materielAvant: s.materiel }
         }),
-      viderInventaire: () => set((s) => ({ inventaire: {}, propositions: null, avant: s.inventaire })),
+      viderInventaire: () => set((s) => ({ inventaire: {}, materiel: MATERIEL_VIDE, propositions: null, avant: s.inventaire, materielAvant: s.materiel })),
       definirCotes: (cotes) =>
         set((s) => ((Object.keys(cotes) as Array<keyof Cotes>).every((cle) => cotes[cle] === s.cotes[cle]) ? {} : { cotes, propositions: null, dejaVus: [], recentes: [], memoireAvant: null })),
+      // Le lot à l'écran, et celui mis de côté, valaient pour la demande d'avant.
+      definirVoulu: (voulu) => set({ voulu, propositions: null, memoireAvant: null, marquage: null }),
       pieceAvant: null,
       // Effacer la pièce se rattrape : on garde celle d'avant jusqu'à ce qu'une autre soit dessinée.
       definirPiece: (piece, rattrapable = true) =>
@@ -235,13 +249,17 @@ export const useMagasin = create<Etat>()(
       ouvrirAtelier: (depuis) =>
         set((s) => {
           if (!depuis) return { atelier: true, brouillon: s.brouillon ?? BROUILLON_VIDE }
-          const elements = versGestes(depuis.elements)
+          // Les pièces que la palette n'a pas (passage à niveau, très petites droites…) redeviennent des droites de même longueur.
+          const cat = indexer(catalogue(s.cotes))
+          const elements = versGestes(depuis.elements, cat)
           const origine = lettres(elements)
+          // L'atelier le dira : ce circuit-là n'est plus tout à fait celui de la fiche.
+          const refait = aPiecesRefaites(depuis.elements, cat)
           // Retoucher un circuit ne fait pas perdre celui qu'on était en train d'inventer : il est mis de côté.
           const enCours = brouillonEnCours(s.brouillon)
           const perdu = enCours && lettres(enCours.elements) !== origine ? enCours : null
           // S'il n'y a rien de neuf à mettre de côté, celui qui y était (après « Tout effacer ») y reste.
-          return { atelier: true, brouillon: { elements, nom: couperNom(depuis.nom, NOM_MAX), origine }, brouillonAvant: perdu ?? s.brouillonAvant }
+          return { atelier: true, brouillon: { elements, nom: couperNom(depuis.nom, NOM_MAX), origine, ...(refait ? { refait: true as const } : {}) }, brouillonAvant: perdu ?? s.brouillonAvant }
         }),
       fermerAtelier: () =>
         set((s) => {
@@ -302,6 +320,8 @@ export const useMagasin = create<Etat>()(
       // « avant » et « pieceAvant » sont gardés aussi : l'annulation d'un remplacement et la pièce effacée survivent à un rechargement.
       partialize: (s) => ({
         inventaire: s.inventaire,
+        materiel: s.materiel,
+        materielAvant: s.materielAvant,
         cotes: s.cotes,
         favoris: s.favoris,
         piece: s.piece,
@@ -310,6 +330,7 @@ export const useMagasin = create<Etat>()(
         brouillon: s.brouillon,
         brouillonAvant: s.brouillonAvant,
         atelier: s.atelier,
+        voulu: s.voulu,
         graine: s.graine,
         dejaVus: s.dejaVus,
         recentes: s.recentes,
@@ -321,10 +342,11 @@ export const useMagasin = create<Etat>()(
         // Un lien partagé, lisible ou abîmé, passe devant l'atelier resté ouvert.
         const atelier = sain.atelier && !lienPresent()
         // L'atelier retrouvé au rechargement se quitte vers « Mes circuits », là où le brouillon attend.
-        const brut = lu as { avant?: unknown; pieceAvant?: unknown; lot?: unknown } | null
+        const brut = lu as { avant?: unknown; materielAvant?: unknown; pieceAvant?: unknown; lot?: unknown } | null
         // La pièce effacée n'est proposée que s'il n'y a pas de pièce, et relue comme elle : bornée, meubles entre les murs.
         const pieceAvant = sain.piece ? null : assainirPiece(brut?.pieceAvant)
-        return { ...actuel, ...sain, propositions: relire(brut?.lot), avant: inventaireSain(brut?.avant), pieceAvant, atelier, onglet: atelier ? 'favoris' : actuel.onglet }
+        const avant = inventaireSain(brut?.avant)
+        return { ...actuel, ...sain, propositions: relire(brut?.lot), avant, materielAvant: avant ? materielSain(brut?.materielAvant) : null, pieceAvant, atelier, onglet: atelier ? 'favoris' : actuel.onglet }
       },
     },
   ),

@@ -1,7 +1,9 @@
 import { creerAlea } from './alea'
 import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
-import { C, contexte, D, d, DESCEND, engendrer, G, g, L, MONTE } from './formes'
-import { lettre, MAX_PIECES } from './partage'
+import { contient, respecte, type Voulu } from './demande'
+import { degagement, habilleur, virtuelle } from './equivalences'
+import { contexte, engendrer } from './formes'
+import { lettre, LETTRES, MAX_PIECES } from './partage'
 import { placer, type Piece } from './piece'
 import { totalVoie, type Inventaire } from './pieces'
 import { MEMOIRE_MAX, RECENTES_MAX } from './sauvegarde'
@@ -22,6 +24,8 @@ export interface OptionsSolveur {
   dejaVus?: string[]
   /** Familles des derniers lots : plus elles ont été montrées, plus elles attendent leur tour. */
   recentes?: string[]
+  /** « Je veux… » : au moins tant de pièces de chaque sorte, déjà bornées à la caisse. */
+  voulu?: Voulu
 }
 
 export interface Proposition {
@@ -41,9 +45,11 @@ export interface Proposition {
   dejaVue?: boolean
 }
 
-const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N' }
+// Les lettres absentes de ces tables (les droites de toutes sortes) restent ce qu'elles sont.
+// En miroir, l'aiguillage à gauche devient l'aiguillage à droite.
+const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N', Y: 'y', y: 'Y' }
 const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M' }
-const PIECES: Record<string, Element> = { G, D, g, d, L, C, M: MONTE, N: DESCEND }
+const PIECES: Record<string, Element> = LETTRES
 
 function plusPetiteRotation(s: string): string {
   let meilleur = s
@@ -276,12 +282,45 @@ function formeVue(cle: string): Forme {
   return { circuit, squelette: sq }
 }
 
-export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
+/** Les circuits que la fabrique tire de la caisse, habillés de ses pièces, sans les juger. */
+function* candidats(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Generator<{ circuit: Circuit; famille: string }> {
   const alea = creerAlea(opt.graine)
+  const voie = totalVoie(inv, cat)
+  // La fabrique dessine en droites longues et courtes ; les autres pièces de la caisse les remplacent ensuite.
+  const ctx = contexte(virtuelle(inv, cat), cat)
+  const habiller = habilleur(inv, cat, opt.voulu)
+  const tirages = Math.min(opt.essais, voie > 120 ? 200 : 1200)
+  for (const candidat of engendrer(ctx, alea, tirages, Math.min(voie, MAX_PIECES), opt.espace ? { ...opt.espace, voie: opt.largeur } : undefined)) {
+    const redresse = redresser(candidat.elements)
+    const habille = habiller(redresse, degagement(redresse, cat, opt.largeur))
+    if (!habille || habille.length > MAX_PIECES) continue
+    const circuit: Circuit = { id: '', nom: '', elements: habille }
+    const besoin = compter(circuit)
+    if (Object.entries(besoin).some(([id, q]) => q > (inv[id] ?? 0))) continue
+    yield { circuit, famille: candidat.famille }
+  }
+}
+
+/**
+ * Une demande tient parfois à un tirage : quand le premier n'en trouve aucun, on en essaie
+ * quelques autres avant de dire « rien ». Toujours les mêmes, et pas davantage.
+ */
+const TIRAGES_DE_SECOURS = 7
+const graines = (opt: OptionsSolveur) =>
+  Object.keys(opt.voulu ?? {}).length === 0 ? [opt.graine] : Array.from({ length: 1 + TIRAGES_DE_SECOURS }, (_, k) => opt.graine + k * 1009)
+
+export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
+  for (const graine of graines(opt)) {
+    const lot = proposerUnTirage(inv, cat, { ...opt, graine })
+    if (lot.length > 0) return lot
+  }
+  return []
+}
+
+function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
   const tol = opt.tol ?? TOLERANCE_DEFAUT
   const options = { tol, largeur: opt.largeur, espace: opt.espace }
   const voie = totalVoie(inv, cat)
-  const ctx = contexte(inv, cat)
   const mesurer = (f: Forme): Emprise => (f.emprise ??= emprise(f.circuit, cat, opt.largeur))
   const cotes = (f: Forme) => {
     const e = mesurer(f)
@@ -301,11 +340,10 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
   }
 
   const fiches = new Map<string, Fiche>()
-  const tirages = Math.min(opt.essais, voie > 120 ? 200 : 1200)
-  for (const candidat of engendrer(ctx, alea, tirages, Math.min(voie, MAX_PIECES), opt.espace ? { ...opt.espace, voie: opt.largeur } : undefined)) {
-    const circuit: Circuit = { id: '', nom: '', elements: redresser(candidat.elements) }
-    const besoin = compter(circuit)
-    if (Object.entries(besoin).some(([id, q]) => q > (inv[id] ?? 0))) continue
+  const voulu = opt.voulu ?? {}
+  for (const candidat of candidats(inv, cat, opt)) {
+    const { circuit } = candidat
+    if (!respecte(circuit, cat, voulu)) continue
     const cle = signature(circuit)
     if (fiches.has(cle)) continue
     const sq = squelette(circuit)
@@ -313,7 +351,7 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
       squelette: aUnPont(circuit) ? squelette(circuit, true) : sq,
       circuit: { ...circuit, id: cle },
       famille: reconnaitre(candidat.famille, sq, circuit),
-      rails: candidat.elements.length,
+      rails: circuit.elements.length,
       avecPont: aUnPont(circuit),
       niveau: difficulte(circuit),
     })
@@ -451,14 +489,14 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
       emprise: mesurer(f),
       avecPont: f.avecPont,
       difficulte: f.niveau,
-      restantes: restantes(f.circuit, cat, inv),
+      restantes: restantes(f.circuit, cat, inv, Math.max(1, voulu['tunnel'] ?? 0)),
       ...(f.dejaVue ? { dejaVue: true } : {}),
     }
   })
 }
 
 /** Pourquoi `proposer` n'a rien rendu. */
-export type Cause = 'caisse' | 'taille' | 'meubles'
+export type Cause = 'caisse' | 'taille' | 'meubles' | 'demande'
 
 /**
  * Quand rien ne tient, dit ce qu'il faut changer : la caisse (aucun circuit ne
@@ -469,6 +507,39 @@ export function diagnostiquer(inv: Inventaire, cat: Catalogue, opt: OptionsSolve
   if (proposer(inv, cat, { ...essai, piece: undefined, espace: undefined }).length === 0) return 'caisse'
   if (!opt.piece || opt.piece.meubles.length === 0) return 'taille'
   return proposer(inv, cat, { ...essai, piece: { ...opt.piece, meubles: [] } }).length > 0 ? 'meubles' : 'taille'
+}
+
+/**
+ * Aucun circuit ne respecte la demande : ce qu'on sait faire de plus proche, parmi les mêmes tirages.
+ * Vide quand pas une seule des pièces demandées ne trouve sa place.
+ */
+function leProche(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Voulu {
+  const voulu = Object.entries(opt.voulu ?? {})
+  let meilleur: Voulu = {}
+  let record = 0
+  for (const graine of graines(opt)) {
+    for (const { circuit } of candidats(inv, cat, { ...opt, graine })) {
+      const obtenu = voulu.map(([id, n]) => [id, Math.min(n, contient(circuit, cat, id, n))] as const)
+      const note = obtenu.reduce((s, [id, q]) => s + q / opt.voulu![id]!, 0)
+      if (note <= record || !valider(circuit, cat, inv, { tol: opt.tol ?? TOLERANCE_DEFAUT, largeur: opt.largeur, espace: opt.espace }).ok) continue
+      if (opt.piece && placer(circuit, cat, opt.piece, opt.largeur) === null) continue
+      record = note
+      meilleur = Object.fromEntries(obtenu.filter(([, q]) => q > 0))
+    }
+  }
+  return meilleur
+}
+
+/**
+ * Pourquoi rien n'est proposé quand une demande est posée. La caisse et la pièce passent
+ * d'abord : si elles ne permettent rien sans la demande, ce n'est pas elle qu'il faut changer.
+ */
+export function expliquer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): { cause: Cause; proche: Voulu } {
+  const libre = { ...opt, voulu: undefined, dejaVus: undefined, recentes: undefined }
+  if (!opt.voulu || Object.keys(opt.voulu).length === 0 || proposer(inv, cat, { ...libre, nombre: 1 }).length === 0) {
+    return { cause: diagnostiquer(inv, cat, libre), proche: {} }
+  }
+  return { cause: 'demande', proche: leProche(inv, cat, { ...opt, dejaVus: undefined, recentes: undefined }) }
 }
 
 export { compter }

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { suiteAssortie } from '../domaine/materiel'
 import { locomotive, type ModeleLoco } from '../domaine/locomotives'
 import { fusionner } from './fusion'
 
@@ -30,6 +31,11 @@ export function reculsDeLaRame(train: Pick<Vehicule, 'avant' | 'arriere'>[]): nu
   const reculs = train.length > 0 ? [0] : []
   for (let i = 1; i < train.length; i++) reculs.push(reculs[i - 1]! + (train[i - 1]!.arriere ?? (i === 1 ? 30 : 24)) + (i === 1 ? 8 : 6) + (train[i]!.avant ?? 24))
   return reculs
+}
+
+/** Ce qu'un véhicule est, écrit sur l'objet au moment où sa forme est dessinée : les parcours le relisent là. */
+export function genreDessine(v: Vehicule): string {
+  return String(v.groupe.userData.genre ?? 'inconnu')
 }
 
 const RAYON_ROUE = 7
@@ -371,6 +377,12 @@ function autorail(): Vehicule {
 }
 
 export function creerLocomotive(modele: ModeleLoco): Vehicule {
+  const v = creerTete(modele)
+  v.groupe.userData.genre = 'locomotive'
+  return v
+}
+
+function creerTete(modele: ModeleLoco): Vehicule {
   if (modele === 'tramtrain') return boutDeTram(true)
   if (modele === 'regional') return regional()
   if (modele === 'marchandises') return marchandises()
@@ -382,17 +394,27 @@ export function creerLocomotive(modele: ModeleLoco): Vehicule {
   return electrique()
 }
 
-/** Les wagons s'accordent à la locomotive : voitures pour les unes, chargement pour les autres. */
-export function creerWagon(modele: ModeleLoco, rang: number): Vehicule {
+/**
+ * Un véhicule derrière celui de tête. Le modèle dit à quoi il ressemble : caisse de tram, voiture à
+ * étage, conteneur ou citerne pour les trains qui n'ont qu'une forme ; wagon ou voiture de bois,
+ * selon `genre`, aux couleurs de la locomotive pour les autres.
+ */
+export function creerWagon(modele: ModeleLoco, rang: number, genre: 'wagon' | 'voiture' = suiteAssortie(modele)): Vehicule {
   const l = locomotive(modele)
   // La dernière caisse du tram-train est une cabine, tournée vers l'arrière.
-  if (modele === 'tramtrain' && rang === l.voitures - 1) return boutDeTram(false)
+  if (modele === 'tramtrain' && rang === l.voitures - 1) {
+    const queue = boutDeTram(false)
+    queue.groupe.userData.genre = 'voiture'
+    return queue
+  }
   const couleur = l.wagons[rang % 2]!
   const c = new THREE.Group()
   const sombre = matiere('#22302a')
   const lumieres: THREE.MeshStandardMaterial[] = []
   c.add(boite(28, 5, 48, sombre, 0, 10.5, 0))
+  let forme: 'wagon' | 'voiture'
   if (modele === 'tramtrain') {
+    forme = 'voiture'
     // Caisse du milieu : basse, portes bleues, un soufflet à chaque bout.
     const verre = vitreSombre()
     const bleu = matiere(l.toit, 0.45)
@@ -409,6 +431,7 @@ export function creerWagon(modele: ModeleLoco, rang: number): Vehicule {
       boite(24, 18, 4, sombre, 0, 23, -24),
     )
   } else if (modele === 'regional') {
+    forme = 'voiture'
     // Voiture à étage : deux rangées de fenêtres l'une sur l'autre.
     const verre = vitreSombre()
     const clair = matiere(l.toit, 0.45)
@@ -421,6 +444,7 @@ export function creerWagon(modele: ModeleLoco, rang: number): Vehicule {
       boite(26, 2.5, 44, clair, 0, 44, 0),
     )
   } else if (modele === 'marchandises') {
+    forme = 'wagon'
     const charge = matiere(couleur)
     c.add(boite(28, 4, 46, matiere(l.toit), 0, 15, 0))
     if (rang % 2 === 0) {
@@ -432,8 +456,9 @@ export function creerWagon(modele: ModeleLoco, rang: number): Vehicule {
       dome.position.set(0, 39, 0)
       c.add(tube(11, 42, charge, 28, 0), dome, boite(24, 8, 3, sombre, 0, 20, 14), boite(24, 8, 3, sombre, 0, 20, -14), boite(27.4, 3, 30, matiere(l.caisse), 0, 28, 0))
     }
-  } else if (modele === 'grandeVitesse' || modele === 'electrique') {
+  } else if (genre === 'voiture') {
     // Voiture de voyageurs : une rangée de fenêtres, un toit.
+    forme = 'voiture'
     const verre = vitre()
     if (modele === 'grandeVitesse') verre.color.set('#35506e')
     lumieres.push(verre)
@@ -444,6 +469,7 @@ export function creerWagon(modele: ModeleLoco, rang: number): Vehicule {
     )
   } else {
     // Wagon ouvert : des rondins derrière la vapeur, des caisses derrière la diesel.
+    forme = 'wagon'
     const bord = matiere(couleur)
     c.add(boite(28, 4, 46, bord, 0, 15, 0), boite(2, 12, 46, bord, 13, 21, 0), boite(2, 12, 46, bord, -13, 21, 0), boite(28, 12, 2, bord, 0, 21, 22), boite(28, 12, 2, bord, 0, 21, -22))
     if (modele === 'vapeur') {
@@ -457,7 +483,9 @@ export function creerWagon(modele: ModeleLoco, rang: number): Vehicule {
       c.add(boite(16, 14, 16, matiere('#e86aa6'), -2, 28, 10), boite(14, 10, 14, matiere('#f4f6f8'), 3, 26, -9), boite(10, 9, 10, matiere('#12a5a0'), -6, 25.5, -3))
     }
   }
-  return assembler(c, creerRoues([-15, 15]), 15, lumieres)
+  const v = assembler(c, creerRoues([-15, 15]), 15, lumieres)
+  v.groupe.userData.genre = forme
+  return v
 }
 
 /** Libère géométries et matériaux d'un véhicule retiré de la scène. */

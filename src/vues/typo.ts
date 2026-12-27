@@ -12,5 +12,6 @@ export function typo(texte: string): string {
     .replace(/ ([!?;])/g, `${FINE}$1`)
     .replace(/ :/g, `${INSECABLE}:`)
     .replace(/(\d) (cm|m|rails?|fois|pièces?|piliers?)(?![\p{L}\d])/gu, `$1${INSECABLE}$2`)
+    .replace(/\benviron (\d)/g, `environ${INSECABLE}$1`)
     .replace(/n° (\d)/g, `n°${INSECABLE}$1`)
 }

@@ -1,6 +1,7 @@
 import { compter, echantillonner, emprise, tracer, type Catalogue, type Circuit, type Point } from './circuit'
 import { placer, type Piece } from './piece'
 import type { Inventaire } from './pieces'
+import { ouPoserLesTunnels } from './decor'
 
 export interface Tolerance {
   distance: number
@@ -148,13 +149,14 @@ export function appuisRequis(c: Circuit, cat: Catalogue, inv: Inventaire, largeu
   return besoin
 }
 
-/** Les appuis du pont en toutes lettres : « 1 tunnel et 2 piliers », ou rien s'il n'y a pas de pont. */
-export function direAppuis(c: Circuit, cat: Catalogue, largeur = LARGEUR_VOIE): string {
-  const tous = supports(c, cat, largeur)
-  const tunnels = tous.filter((s) => s.genre === 'tunnel').length
-  const piliers = tous.length - tunnels
+/**
+ * Les appuis du pont en toutes lettres : « 1 tunnel et 2 piliers », ou rien s'il n'y a pas de pont.
+ * Avec une caisse, ceux qu'elle fournit : un tunnel libre y tient lieu de pilier.
+ */
+export function direAppuis(c: Circuit, cat: Catalogue, inv: Inventaire = {}, largeur = LARGEUR_VOIE): string {
+  const besoin = appuisRequis(c, cat, inv, largeur)
   const dire = (n: number, nom: string) => (n > 0 ? [`${n} ${nom}${n > 1 ? 's' : ''}`] : [])
-  return [...dire(tunnels, 'tunnel'), ...dire(piliers, 'pilier')].join(' et ')
+  return [...dire(besoin[PILIER_TUNNEL] ?? 0, 'tunnel'), ...dire(besoin['pilier'] ?? 0, 'pilier')].join(' et ')
 }
 
 function hauteursCorrectes(c: Circuit, cat: Catalogue): boolean {
@@ -180,8 +182,28 @@ export function manquantes(c: Circuit, cat: Catalogue, inv: Inventaire): Inventa
   return manque
 }
 
-export function restantes(c: Circuit, cat: Catalogue, inv: Inventaire): Inventaire {
-  const besoin = { ...compter(c), ...appuisRequis(c, cat, inv) }
+/**
+ * Ce qu'il faut sortir de la caisse pour monter le circuit : ses rails, les appuis du pont
+ * (piliers, ou tunnel à cheval sur la voie du dessous), et les tunnels restés libres quand une
+ * droite peut les porter (le plan les montre alors).
+ * `tunnels` : combien on en veut en tout ; un seul tant qu'on n'en demande pas davantage.
+ */
+export function aSortir(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1): Inventaire {
+  const besoin: Inventaire = { ...compter(c), ...appuisRequis(c, cat, inv) }
+  const abris = tunnelsPoses(c, cat, inv, tunnels)
+  if (abris > 0) besoin[PILIER_TUNNEL] = (besoin[PILIER_TUNNEL] ?? 0) + abris
+  return besoin
+}
+
+/** Les tunnels qui ne portent pas le pont et qu'on pose par-dessus une droite : jamais ceux qui servent déjà d'appui. */
+export function tunnelsPoses(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1): number {
+  const portent = appuisRequis(c, cat, inv)[PILIER_TUNNEL] ?? 0
+  const libres = Math.min(inv[PILIER_TUNNEL] ?? 0, tunnels) - portent
+  return libres > 0 ? ouPoserLesTunnels(c, cat, libres).length : 0
+}
+
+export function restantes(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1): Inventaire {
+  const besoin = aSortir(c, cat, inv, tunnels)
   const reste: Inventaire = {}
   for (const [id, q] of Object.entries(inv)) {
     const r = q - (besoin[id] ?? 0)

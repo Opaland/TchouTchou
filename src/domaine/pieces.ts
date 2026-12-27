@@ -2,11 +2,21 @@
 
 export type Genre = 'droite' | 'courbe' | 'rampe' | 'pilier' | 'special'
 
+/**
+ * Ce qu'une pièce traversée tout droit a de particulier : c'est une droite pour
+ * le calcul, mais on la dessine autrement.
+ */
+export type Habit = 'passage' | 'clochette' | 'pont-arcs' | 'grand-pont' | 'aiguillage-gauche' | 'aiguillage-droit'
+
 export interface TypePiece {
   id: string
   nom: string
   genre: Genre
-  marque: 'ikea' | 'brio'
+  marque: 'ikea' | 'brio' | 'autre'
+  /** Dessin particulier d'une pièce qui se traverse tout droit. */
+  habit?: Habit
+  /** Vrai si la longueur vient de `MESURES_A_CONFIRMER` : relevée sur photo, pas à la règle. */
+  aConfirmer?: boolean
   /** Longueur au sol (droites et rampes). */
   longueur?: number
   /** Rayon de l'axe de la voie (courbes). */
@@ -53,20 +63,90 @@ export const COTES_DEFAUT: Cotes = {
  */
 export const COTES_BRIO: Cotes = { ...COTES_DEFAUT, droiteLongue: 216, droiteCourte: 144, rayon: 182, rampe: 216 }
 
+/**
+ * À CONFIRMER À LA RÈGLE. Longueurs en millimètres des pièces de la maison,
+ * relevées sur deux photos (une feuille A4 pour échelle) le 26/12/2026 : elles
+ * sont justes à ± 10 % seulement, puis ramenées aux tailles habituelles du rail
+ * en bois (54, 72, 108, 144 mm). Aucune n'a été mesurée pour de vrai.
+ *
+ * C'est le seul endroit où ces nombres sont écrits : le catalogue, la recherche
+ * de circuits, les dessins et les tests les lisent ici. Une mesure prise à la
+ * règle se corrige ici, et nulle part ailleurs.
+ */
+export const MESURES_A_CONFIRMER: Record<string, number> = {
+  'droite-108': 108,
+  'droite-72': 72,
+  'droite-54-trous': 54,
+  'droite-54-tenons': 54,
+  'aiguillage-gauche': 144,
+  'aiguillage-droit': 144,
+  'passage-a-niveau': 144,
+  'clochette-brio': 72,
+  'pont-arcs': 144,
+  // Environ 300 mm : ne tombe sur aucune somme de droites, il reste hors des idées de circuits.
+  'grand-pont': 300,
+  // Entre 145 et 150 mm d'un côté à l'autre.
+  'plaque-tournante': 147,
+  tunnel: 100,
+}
+
+/** La marge du relevé sur photo : une mesure peut être fausse d'un dixième. */
+export const INCERTITUDE_PHOTO = 0.1
+
+/** Une pièce dont la longueur est à confirmer. */
+function relevee(id: string): { longueur: number; aConfirmer: true } {
+  return { longueur: MESURES_A_CONFIRMER[id] ?? 0, aConfirmer: true }
+}
+
 export function catalogue(c: Cotes): TypePiece[] {
   return [
     { id: 'droite-longue', nom: 'Droite longue', genre: 'droite', marque: 'ikea', longueur: c.droiteLongue, voie: true },
     { id: 'droite-courte', nom: 'Droite courte', genre: 'droite', marque: 'ikea', longueur: c.droiteCourte, voie: true },
+    { id: 'droite-108', nom: 'Petite droite', genre: 'droite', marque: 'autre', ...relevee('droite-108'), voie: true },
+    { id: 'droite-72', nom: 'Très petite droite', genre: 'droite', marque: 'autre', ...relevee('droite-72'), voie: true },
+    // Le moteur ne sait pas ce qu'est un tenon : ces deux-là ne servent qu'ensemble, l'une derrière l'autre.
+    // À l'écran, un trou est un « creux » et un tenon un « bouton » : des mots de parent. Les identifiants ne changent pas.
+    { id: 'droite-54-trous', nom: 'Mini-droite à deux creux', genre: 'droite', marque: 'autre', ...relevee('droite-54-trous'), voie: true },
+    { id: 'droite-54-tenons', nom: 'Mini-droite à deux boutons', genre: 'droite', marque: 'autre', ...relevee('droite-54-tenons'), voie: true },
     { id: 'courbe-grande', nom: 'Grande courbe', genre: 'courbe', marque: 'ikea', rayon: c.rayon, angle: c.angleGrande, voie: true },
     { id: 'courbe-petite', nom: 'Petite courbe', genre: 'courbe', marque: 'ikea', rayon: c.rayon, angle: c.anglePetite, voie: true },
     { id: 'rampe', nom: 'Rampe de pont', genre: 'rampe', marque: 'ikea', longueur: c.rampe, hauteur: c.hauteurPont, voie: true },
     { id: 'pilier', nom: 'Pilier de pont', genre: 'pilier', marque: 'ikea', hauteur: c.hauteurPont, voie: false },
-    { id: 'tunnel', nom: 'Tunnel', genre: 'special', marque: 'ikea', voie: false },
+    // Pris tout droit, un aiguillage est une droite ; sa deuxième sortie n'est pas encore calculée.
+    { id: 'aiguillage-gauche', nom: 'Aiguillage à gauche', genre: 'droite', marque: 'autre', habit: 'aiguillage-gauche', ...relevee('aiguillage-gauche'), voie: true },
+    { id: 'aiguillage-droit', nom: 'Aiguillage à droite', genre: 'droite', marque: 'autre', habit: 'aiguillage-droit', ...relevee('aiguillage-droit'), voie: true },
+    { id: 'passage-a-niveau', nom: 'Passage à niveau', genre: 'droite', marque: 'autre', habit: 'passage', ...relevee('passage-a-niveau'), voie: true },
+    // L'identifiant date d'avant ce lot : les caisses gardées sur les appareils le portent.
+    { id: 'clochette-brio', nom: 'Rail à clochette', genre: 'droite', marque: 'brio', habit: 'clochette', ...relevee('clochette-brio'), voie: true },
+    { id: 'pont-arcs', nom: 'Petit pont à arcs', genre: 'droite', marque: 'autre', habit: 'pont-arcs', ...relevee('pont-arcs'), voie: true },
+    // Une droite, au sol ou sur des piliers ; sa longueur ne s'accorde avec aucune autre : on la compte, on ne la propose pas.
+    { id: 'grand-pont', nom: 'Grand pont à trois arcs', genre: 'droite', marque: 'autre', habit: 'grand-pont', ...relevee('grand-pont'), voie: false },
+    // Huit sorties : le moteur ne calcule pas encore les embranchements.
+    { id: 'plaque-tournante', nom: 'Plaque tournante', genre: 'special', marque: 'autre', ...relevee('plaque-tournante'), voie: false },
+    { id: 'tunnel', nom: 'Tunnel', genre: 'special', marque: 'ikea', ...relevee('tunnel'), voie: false },
     { id: 'gare', nom: 'Gare ou maison', genre: 'special', marque: 'ikea', voie: false },
     { id: 'arbre', nom: 'Arbre', genre: 'special', marque: 'ikea', voie: false },
-    { id: 'clochette-brio', nom: 'Clochette Brio', genre: 'special', marque: 'brio', voie: false },
   ]
 }
+
+/**
+ * La longueur d'une pièce telle qu'on l'écrit dans « Mes rails », au centimètre : une
+ * seule règle d'arrondi pour toutes. Relevée sur photo, elle est dite « environ » ;
+ * une pièce sans longueur utile (courbe, rampe, décor) n'en affiche pas.
+ */
+export function longueurAffichee(p: TypePiece): string | null {
+  if (!p.longueur || !(p.aConfirmer || p.genre === 'droite')) return null
+  return `${p.aConfirmer ? 'environ ' : ''}${Math.round(p.longueur / 10)} cm`
+}
+
+/** Les rayons de « Mes rails » : la liste se lit par sortes de pièces, rampe et pilier avec les ponts. */
+export const RANGEMENT: Array<{ nom: string; pieces: string[] }> = [
+  { nom: 'Droites', pieces: ['droite-longue', 'droite-courte', 'droite-108', 'droite-72', 'droite-54-trous', 'droite-54-tenons'] },
+  { nom: 'Courbes', pieces: ['courbe-grande', 'courbe-petite'] },
+  { nom: 'Ponts et tunnel', pieces: ['rampe', 'pilier', 'pont-arcs', 'grand-pont', 'tunnel'] },
+  { nom: 'Pièces spéciales', pieces: ['aiguillage-gauche', 'aiguillage-droit', 'passage-a-niveau', 'clochette-brio', 'plaque-tournante'] },
+  { nom: 'Décor', pieces: ['gare', 'arbre'] },
+]
 
 export function indexer(pieces: TypePiece[]): Map<string, TypePiece> {
   return new Map(pieces.map((p) => [p.id, p]))
@@ -77,6 +157,11 @@ export interface Coffret {
   nom: string
   /** Composition indicative : Ikea ne la détaille pas, on l'ajuste à la main. */
   contenu: Inventaire
+  /**
+   * Le train du coffret, s'il en a un. Trois véhicules d'après des décomptes de
+   * tiers ; leur répartition (une locomotive, deux wagons) reste à vérifier sur la boîte.
+   */
+  vehicules?: { locomotive?: number; wagon?: number; voiture?: number }
 }
 
 /**
@@ -89,11 +174,13 @@ export const COFFRETS: Coffret[] = [
     id: 'lillabo-20',
     nom: 'Lillabo 20 pièces (train de base)',
     contenu: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 },
+    vehicules: { locomotive: 1, wagon: 2 },
   },
   {
     id: 'lillabo-45',
     nom: 'Lillabo 45 pièces (circuit, gare et arbres)',
     contenu: { 'courbe-grande': 12, 'droite-longue': 4, rampe: 2, tunnel: 1, gare: 1, arbre: 6 },
+    vehicules: { locomotive: 1, wagon: 2 },
   },
   {
     id: 'lillabo-50',
