@@ -466,6 +466,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Dans « Réglages », une mesure ou une clé tapée ne se perd plus** si l'on
+  change d'écran avant d'enregistrer : on la retrouve en revenant, et une ligne
+  dit qu'elle n'est pas encore enregistrée.
 - Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
   roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
 - Dans la locomotive, **les vitesses et le klaxon tiennent dans l'écran** : sur

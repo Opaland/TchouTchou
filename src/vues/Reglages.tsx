@@ -6,6 +6,7 @@ import { cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
+import { useSaisies } from '../etat/saisies'
 import { typo } from './typo'
 
 const CHAMPS: Array<{ cle: keyof Mesures; nom: string; aide: string }> = [
@@ -28,7 +29,8 @@ function CleAnthropic() {
   const { cle, gardee, precedente, enregistrer, effacer, retablir } = useCle()
   const comptageOuvert = useComptage((c) => c.ouvert)
   const aller = useMagasin((m) => m.aller)
-  const [saisie, setSaisie] = useState('')
+  const saisie = useSaisies((s) => s.cle)
+  const setSaisie = (cle: string) => useSaisies.setState({ cle })
   const [visible, setVisible] = useState(false)
   const [seSouvenir, setSeSouvenir] = useState(gardee)
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
@@ -151,6 +153,7 @@ function CleAnthropic() {
         n’est ni dans les liens de partage, ni envoyée ailleurs que chez Anthropic, au moment d’une analyse. Vous pouvez l’effacer ici à tout moment&#x202f;;
         pour qu’elle ne serve plus nulle part, supprimez‑la aussi dans la console Anthropic.
       </p>
+      {saisie.trim() !== '' && !message && <p className="note">Pas encore enregistrée&nbsp;: cette clé ne sert pas tant que vous n’appuyez pas sur le bouton.</p>}
       <div className="actions">
         <button type="submit" className={saisie.trim() === '' ? 'bouton' : 'bouton principal'}>
           Enregistrer la clé
@@ -181,7 +184,11 @@ function CleAnthropic() {
 
 export function Reglages() {
   const { cotes, definirCotes } = useMagasin()
-  const [saisie, setSaisie] = useState(() => texteDepuisCotes(cotes))
+  const enregistrees = texteDepuisCotes(cotes)
+  const attente = useSaisies((s) => s.mesures)
+  const saisie = attente ?? enregistrees
+  const setSaisie = (mesures: typeof enregistrees | null) => useSaisies.setState({ mesures })
+  const enAttente = attente !== null && CHAMPS.some((c) => attente[c.cle].trim() !== enregistrees[c.cle])
   const [fautif, setFautif] = useState<keyof Mesures | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
 
@@ -197,6 +204,7 @@ export function Reglages() {
     }
     setFautif(null)
     definirCotes(nouvelles)
+    setSaisie(null)
     setMessage({ ok: true, texte: 'Mesures enregistrées. Les circuits sont recalculés avec vos rails.' })
   }
 
@@ -224,7 +232,10 @@ export function Reglages() {
                 inputMode="decimal"
                 aria-invalid={fautif === c.cle}
                 value={saisie[c.cle]}
-                onChange={(e) => setSaisie((s) => ({ ...s, [c.cle]: e.target.value }))}
+                onChange={(e) => {
+                  setSaisie({ ...saisie, [c.cle]: e.target.value })
+                  if (message?.ok) setMessage(null)
+                }}
               />
               cm
             </span>
@@ -239,7 +250,7 @@ export function Reglages() {
             className="bouton discret"
             onClick={() => {
               definirCotes(COTES_DEFAUT)
-              setSaisie(texteDepuisCotes(COTES_DEFAUT))
+              setSaisie(null)
               setFautif(null)
               setMessage({ ok: true, texte: 'Mesures d’origine remises.' })
             }}
@@ -247,6 +258,7 @@ export function Reglages() {
             Remettre les mesures d’origine
           </button>
         </div>
+        {enAttente && !message && <p className="note">Pas encore enregistré&nbsp;: les circuits suivent toujours les anciennes mesures.</p>}
         {message && (
           <p className={message.ok ? 'avis' : 'avis alerte'} role="status">
             {typo(message.texte)}
