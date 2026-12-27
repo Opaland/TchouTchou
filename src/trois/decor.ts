@@ -24,10 +24,12 @@ export interface Pays {
   definirNuit: (nuit: boolean) => void
   /** Un point par chose posée, et un par fenêtre : les parcours y regardent ce qui est peint. */
   reperes: { niveau: string; point: THREE.Vector3 }[]
-  /** Combien de voyageurs attendent sur le quai de la gare (trois au plus se voient). */
-  definirVoyageurs: (combien: number) => void
+  /** Combien de voyageurs attendent sur le quai de la gare (trois au plus se voient). `dEmblee` : ceux qui n'attendent pas ne sont pas là, au lieu de monter dans le train. */
+  definirVoyageurs: (combien: number, dEmblee?: boolean) => void
   /** Combien de voyageurs sont réellement dessinés sur le quai. */
   voyageursVisibles: () => number
+  /** Combien sont en train de monter dans le train. */
+  voyageursEnMontee: () => number
   /** La flèche qui danse au-dessus du quai se voit-elle ? */
   signalVisible: () => boolean
   /** On a touché un coin du paysage : les bêtes sautent (de `haut` millimètres, plus haut quand elles sont loin), les ailes du moulin s'emballent, les canards filent. */
@@ -76,16 +78,20 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
   const bloc = (m: THREE.Material, l: number, h: number, p: number, x: number, y: number, z: number, ombre = false) => piece(cube, m, l, h, p, x, y + h / 2, z, ombre)
 
   const ailes: THREE.Object3D[] = []
-  /** Les voyageurs du quai. `part` : secondes écoulées depuis qu'il monte dans le train (0 : il ne monte pas). */
+  /** Les voyageurs du quai. `part` : secondes écoulées depuis qu'il monte dans le train (0 : il ne monte pas ; négatif : il attend son tour). */
   const voyageurs: { o: THREE.Object3D; x: number; z: number; attend: boolean; part: number }[] = []
   /** Les bonshommes sont plus gros que nature : sur un téléphone, à leur taille de jouet, ils ne faisaient que 15 pixels de haut. */
   const GROS = 1.75
   const HAUT_SIGNAL = 80
   let signal: THREE.Object3D | null = null
-  const MONTEE = 0.7
+  const MONTEE = 1
+  /** Ils montent l'un après l'autre, à ce nombre de secondes d'intervalle. */
+  const CHACUN_SON_TOUR = 0.5
   /** Ce qui bouge se fond une fois toutes les teintes connues : ces mises en place attendent la fin. */
   const mobiles: (() => void)[] = []
   const commune = new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true })
+  /** Les voyageurs du quai : à part, pour les éclairer la nuit. */
+  const habits = commune.clone()
   const fondre = (o: THREE.Object3D) => fusionner(o, { peintes: new Set(teintes.values()), commune })
   /** Tout ce qui ne bouge pas, réuni à la fin en quelques objets. */
   const fixe = new THREE.Group()
@@ -304,7 +310,7 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
           piece(grain, mat('#22302a'), 1, 1, 1, 2.4, 26.5, -5.8),
         )
         // Fondu en un seul objet : la scène a un budget, et un téléphone modeste le sent.
-        const v = fondre(corps)
+        const v = fusionner(corps, { peintes: new Set(teintes.values()), commune: habits })
         v.position.set(x as number, 6, -47 - (i % 2) * 4)
         v.scale.setScalar(GROS)
         quai.add(v)
@@ -438,6 +444,8 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
   groupe.add(soleil, lune, etoiles)
 
   const definirNuit = (nuit: boolean) => {
+    // La lampe du quai les éclaire : sans elle, on ne voyait plus qui attend.
+    habits.color.setScalar(nuit ? 2.4 : 1)
     etoiles.visible = nuit
     lune.visible = nuit
     soleil.visible = !nuit
@@ -451,12 +459,12 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
     groupe,
     reperes,
     definirNuit,
-    definirVoyageurs(combien) {
+    definirVoyageurs(combien, dEmblee = false) {
       voyageurs.forEach((v, i) => {
         const attend = i < combien
         // Celui qui cesse d'attendre monte dans le train : il avance vers la voie en rapetissant. Sans animation, il n'est plus là.
-        if (v.attend && !attend && !calme) v.part = 1e-6
-        else if (attend || calme) v.part = 0
+        if (v.attend && !attend && !calme && !dEmblee) v.part = -1e-6 - i * CHACUN_SON_TOUR
+        else if (attend || calme || dEmblee) v.part = 0
         v.attend = attend
         if (signal) signal.visible = combien > 0
         if (v.part === 0) {
@@ -466,6 +474,7 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
         }
       })
     },
+    voyageursEnMontee: () => voyageurs.filter((v) => v.part !== 0).length,
     voyageursVisibles: () => voyageurs.filter((v) => v.o.visible && v.part === 0).length,
     signalVisible: () => signal?.visible ?? false,
     reagir(coin, haut = SAUT) {
@@ -491,9 +500,9 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
       elan.etang = Math.max(0, elan.etang - dt / 3)
       if (signal && !calme) signal.position.y = HAUT_SIGNAL + Math.sin(t * 4) * 5
       voyageurs.forEach((v, i) => {
-        if (v.part > 0) {
+        if (v.part !== 0) {
           v.part += dt
-          const k = Math.min(1, v.part / MONTEE)
+          const k = Math.max(0, Math.min(1, v.part / MONTEE))
           v.o.position.set(v.x, 6 + Math.sin(k * Math.PI) * 9, v.z - k * 26)
           v.o.scale.setScalar(GROS * (1 - k * 0.75))
           if (k >= 1) {

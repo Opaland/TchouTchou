@@ -78,3 +78,41 @@ for (const largeur of [320, 360, 390, 412]) {
     expect(await places()).toEqual(avant)
   })
 }
+
+test('le nez du rond montre où va le train, et le pont se dessine par-dessus la voie', async ({ page }) => {
+  await page.goto('/#circuit=MLNDDCDDCDDCCCLGGCGGCGG&nom=Pont')
+  await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+  await expect(page.locator('.mini-carte .pont')).toHaveCount(1)
+  // Quarante déplacements de 2 cm, virages compris, relevés dans la page, image par image : entre deux lectures faites du dehors, une machine
+  // lente laissait le train tourner trop loin pour comparer.
+  const ecarts = await page.locator('.mini-carte .train').evaluate(
+    (g) =>
+      new Promise<number[]>((fini) => {
+        const lire = () => {
+          const t = (g as SVGGElement).transform.baseVal
+          return { x: t.getItem(0).matrix.e, y: t.getItem(0).matrix.f, cap: t.numberOfItems > 1 ? t.getItem(1).angle : NaN }
+        }
+        let avant = lire()
+        const vus: number[] = []
+        const suivre = () => {
+          const la = lire()
+          const [dx, dy] = [la.x - avant.x, la.y - avant.y]
+          if (Math.hypot(dx, dy) > 20) {
+            vus.push(Math.abs(((((Math.atan2(dy, dx) * 180) / Math.PI - avant.cap + 540) % 360) + 360) % 360 - 180))
+            avant = la
+          }
+          if (vus.length < 40) requestAnimationFrame(suivre)
+          else fini(vus)
+        }
+        suivre()
+      }),
+  )
+  expect(Math.max(...ecarts)).toBeLessThan(30)
+})
+
+test('sans pont, rien ne passe par-dessus la voie', async ({ page }) => {
+  await page.goto(OVALE)
+  await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+  await expect(page.locator('.mini-carte .voie')).toHaveCount(1)
+  await expect(page.locator('.mini-carte .pont')).toHaveCount(0)
+})
