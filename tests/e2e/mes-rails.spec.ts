@@ -89,12 +89,42 @@ for (const [quoi, x] of [['« Chercher des circuits »', 60], ['« Annuler »', 
       await page.mouse.click(x, y)
       await page.waitForTimeout(100)
     }
+    // Un appui posé, mais avant d'avoir vu la barre arriver : rien non plus.
+    await page.waitForTimeout(500)
+    await page.mouse.click(x, y)
     await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
     await expect(page.locator('.chapo')).toContainText('8 pièces dans la caisse')
-    // Un appui posé, plus tard, compte.
-    await page.waitForTimeout(500)
+    // Le coffret, recouvert par la barre, est remonté au-dessus d'elle.
+    expect(await estPeint(lot)).toBe(true)
+    // La barre vue, un appui dessus compte.
+    await page.waitForTimeout(1300)
     await page.mouse.click(x, y)
     if (x < 200) await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toHaveCount(0)
     else await expect(page.getByRole('button', { name: 'C’est annulé' })).toBeVisible()
   })
 }
+
+test('texte à 200 % : « Annuler » et « C’est annulé » restent dans la largeur de l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await arriver(page)
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+  const dansLaLargeur = (nom: RegExp) => page.getByRole('button', { name: nom }).evaluate((b) => b.getBoundingClientRect().left >= 0 && b.getBoundingClientRect().right <= 390)
+  await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
+  await expect.poll(() => dansLaLargeur(/^Annuler ce changement/)).toBe(true)
+  await page.waitForTimeout(1300)
+  await page.getByRole('button', { name: /^Annuler ce changement/ }).click()
+  await expect.poll(() => dansLaLargeur(/C’est annulé/)).toBe(true)
+})
+
+test('en 320 px, « C’est annulé » garde sa marge et la barre sa hauteur', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await arriver(page)
+  await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
+  const barre = page.locator('.barre-suite')
+  const avant = (await barre.boundingBox())!.height
+  await page.waitForTimeout(1300)
+  await page.getByRole('button', { name: /^Annuler ce changement/ }).click()
+  const fini = (await page.getByRole('button', { name: 'C’est annulé' }).boundingBox())!
+  expect(fini.x + fini.width).toBeLessThanOrEqual(320 - 12)
+  expect((await barre.boundingBox())!.height).toBe(avant)
+})

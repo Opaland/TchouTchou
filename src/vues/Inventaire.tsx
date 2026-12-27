@@ -4,7 +4,7 @@ import { totalMateriel, VEHICULES } from '../domaine/materiel'
 import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
-import { DELAI_DOUBLE_APPUI, useSansDoubleAppui } from './appui'
+import { useSansDoubleAppui } from './appui'
 import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
 import { ComptagePhoto } from './ComptagePhoto'
@@ -19,6 +19,8 @@ function pluriel(n: number, mot: string): string {
 
 /** Un doigt qui tapote ne retombe pas au pixel près. */
 const MEME_ENDROIT = 40
+/** Un second appui posé arrive avant qu'on ait vu la barre surgir à la place du coffret. En millisecondes. */
+const LE_TEMPS_DE_VOIR = 1200
 
 export function Inventaire() {
   const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, plusAvant, annuler } = useMagasin()
@@ -70,14 +72,14 @@ export function Inventaire() {
   /** Un coffret ajouté : l'annulation se range dans la barre du bas, toujours sous les yeux, et ne pousse rien. */
   const [enBarre, setEnBarre] = useState(false)
   if (enBarre && (parPhoto || (!avant && !toutAnnule))) setEnBarre(false)
-  // La barre surgit parfois sous le doigt qui tapote un coffret : au même endroit et dans la foulée, elle ne répond pas.
+  // La barre surgit parfois sous le doigt qui vient de toucher un coffret : le temps de la voir, elle ne répond pas au même endroit.
   const dernierCoffret = useRef({ instant: -Infinity, x: 0, y: 0 })
   const noterCoffret = (e: MouseEvent) => {
     dernierCoffret.current = { instant: e.timeStamp, x: e.clientX, y: e.clientY }
   }
   const encoreCoffret = (e: MouseEvent) => {
     const d = dernierCoffret.current
-    if (e.detail === 0 || e.timeStamp - d.instant >= DELAI_DOUBLE_APPUI || Math.hypot(e.clientX - d.x, e.clientY - d.y) > MEME_ENDROIT) return false
+    if (e.detail === 0 || e.timeStamp - d.instant >= LE_TEMPS_DE_VOIR || Math.hypot(e.clientX - d.x, e.clientY - d.y) > MEME_ENDROIT) return false
     noterCoffret(e)
     return true
   }
@@ -89,8 +91,13 @@ export function Inventaire() {
   // Après un grand changement, l'annulation doit être sous les yeux, pas plus haut ou plus bas dans la page.
   useEffect(() => {
     // Un coffret ou « Annuler » touché : la page ne bouge pas.
-    const surPlace = touche.current !== null
+    const surPlace = touche.current?.bouton
     touche.current = null
+    // Recouvert par la barre qui vient d'arriver, le coffret remonte juste au-dessus d'elle.
+    const barreDuBas = bandeau.current?.closest('.barre-suite')
+    if (surPlace?.closest('.coffrets') && barreDuBas) {
+      window.scrollBy(0, Math.max(0, surPlace.getBoundingClientRect().bottom + 16 - barreDuBas.getBoundingClientRect().top))
+    }
     if (parPhoto || !avant || surPlace) return
     bandeau.current?.scrollIntoView({ block: 'nearest' })
     if (verse) {
