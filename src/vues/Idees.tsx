@@ -13,6 +13,7 @@ import type { Demande, Reponse } from '../solveur.worker'
 import { AjoutCaisse } from './AjoutCaisse'
 import { AvecDeuxDePlus } from './AvecDeuxDePlus'
 import { useCaisseDesAppuis } from './caisse'
+import { useSansDoubleAppui } from './appui'
 import { BoutonInventer } from './BoutonInventer'
 import { Icone } from './Icone'
 import { Bilan, Contient, JeVeux, RienAvecDemande, type Explication } from './JeVeux'
@@ -55,6 +56,7 @@ interface CarteIdee {
 
 function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }: CarteIdee) {
   const { basculerFavori, ouvrir, oublies } = useMagasin()
+  const sansDoubleAppui = useSansDoubleAppui()
   const inventaire = useCaisseDesAppuis(cat)
   const { place } = usePose(p.circuit, cat, piece, largeur)
   const aime = Boolean(garde)
@@ -109,7 +111,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }:
         className="coeur"
         aria-pressed={aime}
         aria-label={`${aime ? 'Ne plus garder' : 'Garder'} le circuit ${nom}`}
-        onClick={() => basculerFavori(p.circuit)}
+        onClick={(e) => sansDoubleAppui(e, () => basculerFavori(p.circuit))}
       >
         {aime ? 'Ne plus garder' : 'Garder'}
       </button>

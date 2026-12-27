@@ -22,6 +22,7 @@ import { Picto } from './Picto'
 import { AjoutCaisse } from './AjoutCaisse'
 import { combien } from './JeVeux'
 import { useCaisseDesAppuis } from './caisse'
+import { useSansDoubleAppui } from './appui'
 import { PlanAnime } from './PlanAnime'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
@@ -45,6 +46,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   /** Les pièces manquantes mises dans la caisse depuis cette fiche. */
   const [ajoutees, setAjoutees] = useState<string | null>(null)
   const aSortirTitre = useRef<HTMLHeadingElement>(null)
+  const sansDoubleAppui = useSansDoubleAppui()
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
@@ -249,7 +251,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
 
       <div className="actions">
-        <button type="button" className="bouton" aria-pressed={aime} onClick={() => basculerFavori(garde?.circuit ?? circuit)}>
+        <button type="button" className="bouton" aria-pressed={aime} onClick={(e) => sansDoubleAppui(e, () => basculerFavori(garde?.circuit ?? circuit))}>
           <Icone nom="coeur" />
           {aime ? 'Ne plus garder ce circuit' : 'Garder ce circuit'}
         </button>
