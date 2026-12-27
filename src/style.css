@@ -222,12 +222,15 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .scene .rond .dessin-loco { width: 2.7rem; height: 1.8rem; }
 .scene .rond .icone { width: 1.8rem; height: 1.8rem; }
 .scene .aide { background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: 0.85rem; }
+/* Sur un tout petit écran, elle couvrirait le quai et ses voyageurs : on tourne l'image au doigt sans qu'on le dise. */
+@media (max-width: 21rem) { .scene .commandes .aide { display: none; } }
 /* Le jeu de la gare : voyageurs à bord et tours bouclés, en gros chiffres, lisibles sur le pré comme sur la nuit. */
 /* Sous les réglages, en haut à gauche, sur deux lignes : en bas, une rangée de plus cacherait le quai sur un petit
    téléphone. Sa largeur ne saute pas quand le texte change. */
 .scene .ligne-voyage { flex-basis: 100%; display: flex; justify-content: flex-start; gap: 0.4rem; }
 .scene .voyage { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; box-sizing: border-box; width: 8.7rem; min-height: 3.4rem; margin: 0; background: rgb(255 255 255 / 0.92); color: var(--encre); padding: 0.2rem 0.8rem; border-radius: 1.1rem; font-weight: 700; font-size: 1rem; line-height: 1.25; }
 .scene .voyage.monte strong { white-space: normal; }
+.scene .voyage.monte .montee { white-space: nowrap; }
 /* Un doigt posé sur le compteur ne touche pas la gare qui est dessous. */
 .scene .voyage { pointer-events: auto; }
 .scene .voyage span { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
@@ -298,10 +301,12 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 @media (max-width: 22.5rem) { .partition .airs { flex-wrap: wrap; row-gap: 0.1rem; } .partition .airs strong { flex-basis: 100%; } }
 /* Où roule le train, vu d'en haut : à droite, dans le ciel. Rien à toucher. */
 .scene .mini-carte { flex: none; box-sizing: border-box; width: 5.6rem; height: 4.6rem; margin-left: auto; padding: 0.15rem; border: 2px solid var(--vert); border-radius: 1.1rem; background: rgb(255 255 255 / 0.92); }
-.scene .mini-carte path, .scene .mini-carte rect, .scene .mini-carte circle { vector-effect: non-scaling-stroke; }
+.scene .mini-carte path, .scene .mini-carte rect { vector-effect: non-scaling-stroke; }
 .scene .mini-carte .voie { fill: none; stroke: #a97f3f; stroke-width: 4px; stroke-linejoin: round; }
-.scene .mini-carte .quai { fill: #ff6a1f; stroke: var(--blanc); stroke-width: 1.5px; }
-.scene .mini-carte circle { stroke: var(--encre); stroke-width: 2px; }
+.scene .mini-carte .pont { fill: none; stroke: #8a5a1c; stroke-width: 4px; }
+.scene .mini-carte .dessous-pont { fill: none; stroke: var(--blanc); stroke-width: 9px; }
+.scene .mini-carte .quai { fill: #c2410c; stroke: var(--blanc); stroke-width: 2px; }
+.scene .mini-carte .train path { stroke: var(--encre); stroke-width: 2px; stroke-linejoin: round; }
 @media (max-width: 26rem) { .scene .mini-carte { width: 4.9rem; height: 4.2rem; } }
 /* Tout petit téléphone : une image un peu plus haute, un compteur en chiffres seuls sur une ligne et un bouton court, sinon ils couvrent la gare. */
 @media (max-width: 22.5rem) and (min-height: 34.01rem) { .tapis:has(.scene) { min-height: 27rem; } }

@@ -1,15 +1,12 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
-import { CRANS, kmh, VITESSES, type Cran } from '../domaine/conduite'
+import { angleCadran, CRANS, kmh, OUVERTURE_CADRAN, VITESSES, type Cran } from '../domaine/conduite'
 import type { Scene3D } from '../trois/scene'
 
-/** Le cadran va de -120° (arrêt) à +120° (pleine vitesse), 0° en haut. */
-const OUVERTURE = 240
-const angle = (part: number) => -OUVERTURE / 2 + OUVERTURE * Math.min(1, Math.max(0, part))
 const auBord = (part: number, rayon: number) => {
-  const a = ((angle(part) - 90) * Math.PI) / 180
+  const a = ((angleCadran(part) - 90) * Math.PI) / 180
   return `${(50 + rayon * Math.cos(a)).toFixed(2)} ${(50 + rayon * Math.sin(a)).toFixed(2)}`
 }
-const arc = (de: number, a: number) => `M${auBord(de, 41)}A41 41 0 ${(a - de) * OUVERTURE > 180 ? 1 : 0} 1 ${auBord(a, 41)}`
+const arc = (de: number, a: number) => `M${auBord(de, 41)}A41 41 0 ${(a - de) * OUVERTURE_CADRAN > 180 ? 1 : 0} 1 ${auBord(a, 41)}`
 
 const repere = (part: number) => `M${auBord(part, 36)}L${auBord(part, 46)}`
 /** Le cadran reste teinté au moins ce temps-là, en millisecondes. */
@@ -36,7 +33,7 @@ function Compteur({ scene, vitesseMax }: { scene: Scene3D | null; vitesseMax: nu
       const maintenant = performance.now()
       montre += (conseil / VITESSES.vite - montre) * (1 - Math.exp((avant - maintenant) / 250))
       avant = maintenant
-      aiguille.current?.setAttribute('transform', `rotate(${angle(part).toFixed(1)} 50 50)`)
+      aiguille.current?.setAttribute('transform', `rotate(${angleCadran(part).toFixed(1)} 50 50)`)
       vert.current?.setAttribute('d', arc(0, montre))
       bord.current?.setAttribute('d', repere(montre))
       const lu = String(kmh(vitesse, vitesseMax))
@@ -63,7 +60,7 @@ function Compteur({ scene, vitesseMax }: { scene: Scene3D | null; vitesseMax: nu
       <text x="50" y="91" className="unite">
         km/h
       </text>
-      <g ref={aiguille} transform={`rotate(${angle(0)} 50 50)`}>
+      <g ref={aiguille} transform={`rotate(${angleCadran(0)} 50 50)`}>
         <path d="M45.5 56L49 15.5Q50 14 51 15.5L54.5 56Z" className="aiguille" />
       </g>
       <circle cx="50" cy="50" r="5" className="moyeu" />
