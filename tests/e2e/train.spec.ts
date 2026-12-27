@@ -1,3 +1,4 @@
+import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const LEGENDE = { sol: '#e6c88f', pente: '#f39a2b', haut: '#e2483d', pilier: '#2a5fb0' } as const
@@ -14,8 +15,8 @@ async function attendreLaScene(page: Page) {
 
 /** Remplit la caisse, puis ouvre un circuit des idées dans une vue 3D. */
 async function ouvrir(page: Page, circuit = 'Le huit', vue = 'En relief') {
-  await page.goto('/')
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await arriver(page)
+  await remplirCaisse(page)
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await page.getByRole('button', { name: `Ouvrir le circuit ${circuit}` }).click()
   await page.getByRole('button', { name: vue }).click()
@@ -378,7 +379,9 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     const boite = (await page.locator('canvas').boundingBox())!
     const { reperes } = await sonde(page)
     const genres = new Set(reperes.map(([genre]) => genre))
-    for (const genre of ['gare', 'maison', 'ferme', 'moulin', 'etang', 'tunnel', 'arbre', 'fleurs']) expect(genres.has(genre), genre).toBe(true)
+    // Pas de tunnel dans le pré : celui de la caisse porte le pont du huit, et ne sert pas deux fois.
+    expect(genres.has('tunnel')).toBe(false)
+    for (const genre of ['gare', 'maison', 'ferme', 'moulin', 'etang', 'arbre', 'fleurs']) expect(genres.has(genre), genre).toBe(true)
     // À l'endroit de chaque bâtiment et de l'étang, l'image montre autre chose que l'herbe du pré.
     const batis = reperes.filter(([genre, x, y]) => ['gare', 'maison', 'ferme', 'moulin', 'etang'].includes(genre) && x >= 0 && y >= 0 && x < Math.floor(boite.width) && y < Math.floor(boite.height))
     expect(batis.length).toBeGreaterThanOrEqual(4)
@@ -482,8 +485,9 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     const nez = await partDuCapot(page, 'lavande')
     expect(nez).toBeGreaterThan(plancher)
     expect(nez).toBeLessThanOrEqual(debout ? 0.22 : 0.34)
-    // Rien de la caisse ne bouche le haut de l'image, à l'ombre d'un nuage près.
-    const haut = await compter(page, await capture(page), 'lavande', [0, 0, 1, 0.5])
+    // Rien de la caisse ne bouche le haut de l'image, à l'ombre d'un nuage près. Au milieu, devant l'œil :
+    // au bord, la montagne du pays a la même teinte.
+    const haut = await compter(page, await capture(page), 'lavande', [0.2, 0, 0.8, 0.5])
     expect(haut.oui / haut.total).toBeLessThan(0.01)
     expect(erreurs).toEqual([])
   })
@@ -534,7 +538,7 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     await nuit.click()
     await expect(nuit).toHaveAttribute('aria-pressed', 'true')
 
-    await page.reload()
+    await recharger(page)
     await ouvrirLeHuitParSonLien(page, 'Dans la locomotive')
     await expect(nuit).toHaveAttribute('aria-pressed', 'true')
     await expect.poll(ciel, { timeout: 20_000 }).toBeLessThan(70)
@@ -686,12 +690,12 @@ test('le son : le train s’entend dès qu’on le regarde, le réglage est gard
   await son.click()
   await expect(son).toHaveAttribute('aria-pressed', 'false')
   await expect.poll(() => etatsAudio(page)).toEqual(['closed'])
-  await page.reload()
+  await recharger(page)
   await rouvrir(page)
   await expect(son).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('button', { name: 'Klaxon du train' }).click()
   await page.getByRole('button', { name: 'Rouler vite' }).click()
-  await page.locator('canvas').click({ position: { x: 20, y: 120 } })
+  await page.locator('canvas').click({ position: { x: 20, y: 260 } })
   expect(await etatsAudio(page)).toEqual([])
 
   // Remettre le son, changer de vue : le même contexte continue, rien n'a été fermé.
@@ -721,7 +725,7 @@ test('si le navigateur retient le son à l’ouverture, le premier appui sur la 
   await expect(page.getByRole('button', { name: 'Son', exact: true })).toHaveAttribute('aria-pressed', 'true')
   expect(await etatsAudio(page)).toEqual([])
   // Un appui sur l'image elle-même, pas sur une commande du train.
-  await page.locator('canvas').click({ position: { x: 20, y: 120 } })
+  await page.locator('canvas').click({ position: { x: 20, y: 260 } })
   await expect.poll(() => etatsAudio(page)).toEqual(['running'])
   expect(erreurs).toEqual([])
 })
@@ -821,7 +825,7 @@ test('on choisit sa locomotive par un dessin, et elle est gardée', async ({ pag
   await choix.getByRole('button', { name: 'Locomotive vapeur' }).click()
   await expect(page.getByRole('button', { name: 'Sifflet du train' })).toBeVisible()
   await page.getByRole('button', { name: 'Sifflet du train' }).click()
-  await page.reload()
+  await recharger(page)
   await rouvrir(page)
   await expect(page.getByRole('button', { name: 'Sifflet du train' })).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1')!).modele)).toBe('vapeur')
@@ -853,6 +857,8 @@ test('sans les enregistrements, les quatre avertisseurs d’origine gardent leur
   await expect.poll(() => etatsAudio(page)).toEqual(['running'])
   const fichiers = () => page.locator('canvas').evaluate((c) => Object.values((c as unknown as { sondeSon: () => { fichiers: Record<string, string> } | null }).sondeSon()?.fichiers ?? {}))
   await expect.poll(fichiers, { timeout: 30_000 }).toEqual(['echec', 'echec', 'echec', 'echec', 'echec'])
+  // À l'arrêt : un train qui roule fait tinter la gare, et ses notes se mêleraient à celles de l'avertisseur.
+  await arreter(page)
   for (const t of ORIGINE) {
     await page.getByRole('button', { name: 'Changer de locomotive' }).click()
     await page.getByRole('button', { name: t.titre, exact: true }).click()
@@ -888,6 +894,8 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
   await page.keyboard.press('Escape')
 
   const oscillos = () => page.evaluate(() => (window as unknown as { ecoute: Ecoute }).ecoute.oscillos.map((o) => o.type))
+  // À l'arrêt : un train qui roule fait tinter la gare, et ses notes se mêleraient à celles de l'avertisseur.
+  await arreter(page)
   for (const t of INSPIRES) {
     await page.getByRole('button', { name: 'Changer de locomotive' }).click()
     const bouton = choix.getByRole('button', { name: t.titre, exact: true })
@@ -912,7 +920,7 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
     await expect.poll(() => notesJouees(page, avant.length), { timeout: 15_000 }).toEqual(t.notes)
   }
   // Le dernier choisi est gardé, et le bouton rond porte son dessin.
-  await page.reload()
+  await recharger(page)
   await rouvrir(page)
   await expect(page.getByRole('button', { name: 'Tut-tut du train' })).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1')!).modele)).toBe('autorail')
@@ -1163,7 +1171,7 @@ test('le plein écran couvre la fenêtre, garde les commandes, et se quitte par 
       .toBeLessThan(0.01)
     // Le mode casque ne s'y mêle pas.
     await expect(scene).toHaveAttribute('data-casque', 'false')
-    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
+    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
     await page.getByRole('button', { name: 'Rouler vite' }).click()
     await expect(page.getByRole('button', { name: 'Rouler vite' })).toHaveAttribute('aria-pressed', 'true')
     if (sortie === 'bouton') await page.getByRole('button', { name: 'Quitter le plein écran' }).click()
@@ -1199,7 +1207,7 @@ test('là où le vrai plein écran est refusé, le plein cadre suit la rotation 
     await expect
       .poll(() => page.locator('canvas').evaluate((c: HTMLCanvasElement) => Math.abs(c.width / c.height - c.clientWidth / c.clientHeight)))
       .toBeLessThan(0.01)
-    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
+    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
   }
   await page.keyboard.press('Escape')
   await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')

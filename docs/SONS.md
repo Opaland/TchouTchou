@@ -123,6 +123,10 @@ outils/preparer-sons.sh <dossier des aperçus>
 sha256sum public/sons/*.mp3
 ```
 
+À l'écran, Réglages remplace par une description les titres d'origine qui citent
+une marque de train ou de chemin de fer (`affiche`) ; l'auteur et l'adresse
+restent.
+
 ## Les niveaux
 
 Mesurés en LUFS après un passe-bande 500 Hz – 10 kHz (ce qu'un téléphone rend),
@@ -137,6 +141,11 @@ baisse puis remonte ; un appui de plus n'ajoute rien tant qu'il sonne.
 Seulement le **repli** : quand un fichier manque ou n'est pas encore arrivé,
 l'application calcule le moteur, le clac, l'avertisseur, le carillon, la
 clochette et la sonnette. Il n'y a pas de repli pour l'ambiance.
+
+Les bruits de la gare et du paysage (le tintement au passage devant le quai, les
+« hop » des voyageurs, la vache, les canards, le moulin) sont calculés eux
+aussi. Ils gardent le niveau qu'ils avaient (`CALCULES`), la sortie générale
+ayant changé. La clochette du **rail à clochette**, elle, est un enregistrement.
 
 ## Le carillon de gare
 

@@ -1,9 +1,10 @@
+import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { degage, focusDerriereLaBarre } from './barre'
 
 async function remplir(page: Page) {
-  await page.goto('/')
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await arriver(page)
+  await remplirCaisse(page)
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await expect(page.locator('.idee').nth(2)).toBeVisible()
 }
@@ -241,7 +242,7 @@ test('un meuble se fait glisser, se règle au clavier, et la pièce survit au re
   await expect(page.getByRole('list', { name: 'Meubles posés' }).getByRole('button', { name: 'Autre, 120 × 50' })).toBeVisible()
 
   const gardeX = await meuble.getAttribute('data-x')
-  await page.reload()
+  await recharger(page)
   await page.getByRole('button', { name: 'Idées' }).click()
   await expect(page.getByText('300 × 300 cm, 1 meuble')).toBeVisible()
   await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
@@ -257,7 +258,7 @@ test('l’ancienne « place libre au sol » est reprise comme une pièce sans me
       JSON.stringify({ state: { inventaire: { 'courbe-grande': 16, 'droite-longue': 10, 'droite-courte': 10 }, espace: { largeur: 1200, profondeur: 1500 } }, version: 0 }),
     ),
   )
-  await page.goto('/')
+  await arriver(page)
   await page.getByRole('button', { name: 'Idées' }).click()
   await expect(page.getByText('120 × 150 cm, sans meuble')).toBeVisible()
   await expect(page.locator('.idee .plan-piece [data-voie]').first()).toBeVisible()
@@ -469,7 +470,7 @@ test('une caisse sans courbes, avec une pièce : on renvoie aux rails, pas à la
   await page.addInitScript(() =>
     localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'droite-longue': 4 }, piece: { largeur: 2000, profondeur: 2000, meubles: [] } }, version: 0 })),
   )
-  await page.goto('/')
+  await arriver(page)
   await page.getByRole('button', { name: 'Idées' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Je n’ai pas trouvé de circuit avec ces pièces.' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Effacer la pièce' })).toHaveCount(0)
@@ -842,7 +843,7 @@ test('la pièce effacée se rattrape encore après un rechargement', async ({ pa
   await page.getByRole('button', { name: 'Ajouter : Table' }).click()
   await page.getByRole('button', { name: 'Effacer la pièce' }).click()
   await expect(page.getByRole('button', { name: 'Remettre la pièce' })).toBeVisible()
-  await page.reload()
+  await recharger(page)
   await page.getByRole('button', { name: 'Idées' }).click()
   await page.getByRole('button', { name: 'Remettre la pièce effacée' }).click()
   await expect(page.getByText('300 × 400 cm')).toBeVisible()
@@ -860,7 +861,8 @@ test('en 320 px de large, ni les idées ni « Ma pièce » ne dépassent de l’
   }
   // Sans pièce, puis avec : le bloc « Ma pièce » et chaque carte tiennent entre les deux bords.
   expect(await deborde()).toBe(0)
-  await dansLEcran(page.locator('.bloc-piece'))
+  await dansLEcran(page.locator('.entre-idees'))
+  for (const outil of await page.locator('.entre-idees button').all()) await dansLEcran(outil)
   await dessiner(page, '300', '400')
   expect(await deborde()).toBe(0)
   await page.getByRole('button', { name: 'Voir les circuits' }).click()

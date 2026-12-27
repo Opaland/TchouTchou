@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { LOCOMOTIVES } from '../../src/domaine/locomotives'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
-import { echantillonner } from '../../src/domaine/circuit'
+import { echantillonner, longueurElement } from '../../src/domaine/circuit'
 import { LETTRES } from '../../src/domaine/partage'
 import {
   avertisseurLibre,
@@ -11,7 +11,7 @@ import {
   gainAllure,
   MIX,
   NIVEAUX,
-  passages,
+  franchit,
   piecesSonores,
   sonsUtiles,
   SONS,
@@ -84,14 +84,13 @@ describe('les sons demandés au réseau', () => {
 })
 
 describe('la clochette et le passage à niveau', () => {
-  it('un passage est compté une fois, quand le train franchit le milieu de la pièce', () => {
-    expect(passages(0, 99, 100, 1000)).toBe(0)
-    expect(passages(99, 100, 100, 1000)).toBe(1)
-    expect(passages(100, 101, 100, 1000)).toBe(0)
-    expect(passages(101, 1100, 100, 1000)).toBe(1)
-    expect(passages(0, 3150, 100, 1000)).toBe(4)
-    expect(passages(5, 5, 5, 1000)).toBe(0)
-    expect(passages(0, 10, 5, 0)).toBe(0)
+  it('un passage est entendu une fois, quand le train franchit le milieu de la pièce', () => {
+    expect(franchit(0, 99, 100, 1000)).toBe(false)
+    expect(franchit(99, 100, 100, 1000)).toBe(true)
+    expect(franchit(100, 101, 100, 1000)).toBe(false)
+    expect(franchit(1099, 1101, 100, 1000)).toBe(true)
+    expect(franchit(5, 5, 5, 1000)).toBe(false)
+    expect(franchit(0, 10, 5, 0)).toBe(false)
   })
 
   it('chaque pièce sonore est située au milieu de sa longueur sur le chemin du train', () => {
@@ -99,9 +98,9 @@ describe('la clochette et le passage à niveau', () => {
     const circuit = { id: 'x', nom: 'x', elements: [...'GGGGKGGGGP'].map((l) => LETTRES[l]!) }
     const sonores = piecesSonores(circuit, echantillonner(circuit, cat, 6), cat)
     expect(sonores.map((s) => s.quoi)).toEqual(['clochette', 'passage'])
-    // Quatre grandes courbes font 572 mm ; la clochette mesure 72 mm.
-    expect(sonores[0]!.a).toBeGreaterThan(572 + 30)
-    expect(sonores[0]!.a).toBeLessThan(572 + 42)
+    // Le milieu du rail à clochette : après quatre grandes courbes, et la moitié de sa longueur.
+    const avant = 4 * longueurElement(circuit.elements[0]!, cat)
+    expect(sonores[0]!.a).toBeCloseTo(avant + longueurElement(circuit.elements[4]!, cat) / 2, -1)
   })
 
   it('la sonnette dure le temps de passer, ni trop peu ni sans fin', () => {
@@ -139,5 +138,11 @@ describe('le réglage de l’ambiance', () => {
     expect(lirePreferences()).toEqual({ son: false, modele: 'diesel', nuit: true, ambiance: true })
     localStorage.setItem(CLE_TRAIN, JSON.stringify({ ambiance: false }))
     expect(lirePreferences().ambiance).toBe(false)
+  })
+})
+
+describe('les crédits affichés', () => {
+  it('ne citent aucune marque de train ni de chemin de fer, même reprise d’un titre d’origine', () => {
+    for (const son of SONS) expect(son.affiche ?? son.titre, son.fichier).not.toMatch(/\bICE\b|renfe|intercity|\bTGV\b|SNCF/i)
   })
 })

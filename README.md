@@ -9,10 +9,14 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 
 ## Ce qui est fait
 
+- **Le train d'abord** : l'application s'ouvre sur les idées, où un petit train
+  fait le tour du premier circuit ; « Voir le train rouler » mène droit au
+  relief. Caisse vide, les idées sont faites pour un coffret Lillabo de 45
+  pièces, et l'écran le dit.
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce,
   y compris les pièces d'autres jeux en bois : droites de 10,8, 7,2 et 5,4 cm,
-  aiguillages, passage à niveau, rail à clochette, ponts à arcs, plaque
-  tournante. Les idées de circuits emploient celles qui se traversent tout
+  aiguillages (à gauche, à droite, et les deux Y), passage à niveau, rail à
+  clochette, ponts à arcs, plaque tournante. Les idées de circuits emploient celles qui se traversent tout
   droit (un passage à niveau à la place d'une droite courte, par exemple) et
   le plan comme la vue en relief les dessinent.
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce.
@@ -56,11 +60,18 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   enregistrements libres de droits pour les moteurs, les avertisseurs, les
   roues, la clochette, le passage à niveau, les oiseaux le jour et les
   grillons la nuit (crédits dans Réglages et dans `docs/SONS.md`), que le
-  bouton « Son » coupe ; un carillon de gare à l'arrêt ; plein écran.
+  bouton « Son » coupe ; un carillon de gare à l'arrêt ; des voyageurs qui attendent sur le quai et montent quand le
+  train s'arrête devant eux, avec le compte des tours ; un bouton « Gare » qui
+  y mène le train tout seul ; depuis la locomotive, une petite carte qui montre
+  où l'on roule ; une vache, un moulin et des canards qui répondent
+  au doigt ; plein écran.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces
-  introuvables et les récapitule à la fin.
+  introuvables et les récapitule à la fin. Le guide reprend où il
+  en était après une pause, garde l'écran allumé (là où le téléphone le permet ;
+  pas encore essayé sur un vrai appareil), et le bouton « retour » du téléphone
+  referme l'écran ouvert au lieu de quitter l'application.
 - **L'atelier** : construire un circuit à la main, pièce par pièce, ou
   retoucher une proposition (« Modifier ce circuit »). La palette compte ce
   qui reste dans la caisse et respecte les hauteurs ; « Finir tout seul »
@@ -75,15 +86,19 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   à sortir, pièces qui restent, pièces manquantes.
 - **Réglages** : trois mesures à la règle pour caler l'application sur vos rails.
 
-Les compositions de coffrets et les dimensions de départ sont des estimations :
-Ikea ne les publie pas. On les corrige dans l'application. Les trois véhicules
-ajoutés par les coffrets de 20 et de 45 pièces viennent de descriptions de
-tiers : à vérifier sur la boîte.
+Ikea ne publie ni le contenu de ses coffrets ni les dimensions de ses rails.
+Les coffrets ont été comptés sur les photos des boîtes et les cotes de départ
+viennent de relevés publiés par des tiers (`docs/COFFRETS.md`) : rien n'a
+encore été mesuré à la règle sur de vraies pièces. On corrige les deux dans
+l'application.
+Les trois véhicules ajoutés par les coffrets de 20 et de 45 pièces viennent de
+descriptions de tiers : à vérifier sur la boîte.
 
 Les longueurs des pièces ajoutées avec le lot « Les pièces de la maison »
 (`MESURES_A_CONFIRMER` dans `src/domaine/pieces.ts`) viennent d'une photo, à
 ± 10 % : aucune n'a été mesurée à la règle, et l'écran les dit « environ ».
-La plaque tournante et le grand pont se comptent sans entrer dans les idées ;
+Les deux aiguillages en Y, la plaque tournante et le grand pont se comptent
+sans entrer dans les idées (la forme des Y est déduite d'une photo) ;
 la deuxième sortie des aiguillages n'est pas calculée ; tenons et trous ne
 sont pas modélisés (les deux mini-droites vont seulement par paire).
 
@@ -145,7 +160,7 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (199 lots).
+`docs/LOTS.md` (202 lots).
 
 ## À venir
 
@@ -185,6 +200,13 @@ Les règles de travail sont dans `AGENTS.md`, les personas dans
 La caisse, les mesures, le plan de la pièce et les circuits gardés restent sur
 l'appareil. Aucun
 traceur.
+
+La **copie de secours** (Réglages) est un fichier que l'application écrit sur
+l'appareil et ne transmet à personne : c'est à la famille de le garder ou de
+le passer. Il contient la caisse, les trains, les mesures, le plan de la pièce et les
+circuits gardés, donc leurs noms. L'enregistrement et la reprise du fichier
+n'ont été essayés que dans le navigateur de test, pas sur un vrai téléphone ni
+dans l'application installée.
 
 Une seule chose quitte l'appareil, et seulement quand le parent le demande et
 le confirme : pour **compter la caisse**, les photos choisies, la liste des

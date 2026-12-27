@@ -40,3 +40,23 @@ export function ecrirePreferences(p: PreferencesTrain): void {
     // Navigation privée : le réglage vaut pour cette visite seulement.
   }
 }
+
+/** Le petit train du plan : arrêté par l'utilisateur, il le reste d'un écran et d'une visite à l'autre. */
+export const CLE_TRAIN_PLAN = 'tchoutchou-train-plan-v1'
+
+export function trainDuPlanArrete(): boolean {
+  try {
+    return localStorage.getItem(CLE_TRAIN_PLAN) === 'arret'
+  } catch {
+    return false
+  }
+}
+
+export function garderTrainDuPlan(roule: boolean): void {
+  try {
+    if (roule) localStorage.removeItem(CLE_TRAIN_PLAN)
+    else localStorage.setItem(CLE_TRAIN_PLAN, 'arret')
+  } catch {
+    // Navigation privée : le choix vaut pour cet écran seulement.
+  }
+}

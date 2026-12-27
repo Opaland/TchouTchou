@@ -1,4 +1,6 @@
+import { arriver } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
 
 /** Ce que les quatre relectures du lot « Idées variées » ont trouvé : chaque parcours a été vu rouge sans sa correction. */
 
@@ -8,14 +10,20 @@ const COFFRET_50 = { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 
 const CAISSE_480 = { 'courbe-grande': 160, 'courbe-petite': 100, 'droite-longue': 100, 'droite-courte': 100, rampe: 20, pilier: 20 }
 
 async function semer(page: Page, state: Record<string, unknown>) {
+  // Les données sont là avant le premier chargement : l'application s'ouvre sur les idées de cette caisse, une seule recherche est lancée.
+  await page.addInitScript((s) => {
+    if (sessionStorage.getItem('deja')) return
+    sessionStorage.setItem('deja', '1')
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 }))
+  }, state)
   await page.goto('/')
-  await page.evaluate((s) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 })), state)
-  await page.reload()
 }
 
 async function idees(page: Page) {
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
+  // Une caisse vide donnerait aussi six idées, celles du coffret d'essai : on vérifie que ce sont bien celles de la caisse semée.
+  await expect(page.locator('.chapo')).toContainText('rails de votre caisse')
 }
 
 const signatures = (page: Page) => page.locator('.idee').evaluateAll((cartes) => cartes.map((c) => c.getAttribute('data-signature') ?? ''))
@@ -314,25 +322,36 @@ test.describe('le calcul à part', () => {
 })
 
 test('les idées ouvrent par le grand circuit, et le même dessin a le même trait dans « Mes circuits »', async ({ page }) => {
-  await semer(page, { inventaire: CAISSE_480 })
+  // Le deuxième tirage donne deux grands circuits : le premier du lot, et un témoin de plus de cent rails.
+  await semer(page, { inventaire: CAISSE_480, graine: 2 })
   await idees(page)
   const rails = (await page.locator('.idee .resume p:not(.niveau)').allTextContents()).map((t) => Number(/^(\d+)\srails/.exec(t)![1]))
   expect(rails[0]).toBe(Math.max(...rails))
   expect(rails[0]).toBeGreaterThan(240)
   /** Épaisseur de la voie à l'écran, en pixels. */
   const trait = (carte: Locator) =>
-    carte.locator('svg').evaluate((svg: SVGSVGElement) => {
+    carte.locator('svg.plan').evaluate((svg: SVGSVGElement) => {
       const voie = [...svg.querySelectorAll<SVGGeometryElement>('path, line, polyline')].reduce((a, b) => (parseFloat(getComputedStyle(a).strokeWidth) >= parseFloat(getComputedStyle(b).strokeWidth) ? a : b))
       return parseFloat(getComputedStyle(voie).strokeWidth) * (svg.getBoundingClientRect().width / svg.viewBox.baseVal.width)
     })
+  /** La même épaisseur, en millimètres du dessin : 45 pour une voie à l'échelle, davantage quand le plancher joue. */
+  const enMillimetres = (carte: Locator) =>
+    carte.locator('svg.plan').evaluate((svg: SVGSVGElement) => Math.max(...[...svg.querySelectorAll<SVGGeometryElement>('path, line, polyline')].map((e) => parseFloat(getComputedStyle(e).strokeWidth))))
   const grande = page.locator('.idee').first()
-  const dansLesIdees = await trait(grande)
-  // Un circuit de 4 m sur une vignette : la voie reste un trait qu'on voit.
-  expect(dansLesIdees).toBeGreaterThan(2.5)
-  await grande.getByRole('button', { name: /^Garder le circuit/ }).click()
+  // Un circuit de 4 m sur une vignette : la voie est épaissie pour rester un trait qu'on voit.
+  expect(await trait(grande)).toBeGreaterThan(2.5)
+  expect(await enMillimetres(grande)).toBeGreaterThan(55)
+  // La première carte est en vedette, plus grande que les autres : le témoin est le plus grand des circuits suivants,
+  // assez grand pour que le plancher y joue aussi, et de la même taille dans les deux écrans.
+  const rang = rails.indexOf(Math.max(...rails.slice(1)), 1)
+  expect(rails[rang]).toBeGreaterThan(100)
+  const temoin = page.locator('.idee').nth(rang)
+  const traitTemoin = await trait(temoin)
+  expect(await enMillimetres(temoin)).toBeGreaterThan(48)
+  await temoin.getByRole('button', { name: /^Garder le circuit/ }).click()
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(1)
-  expect(await trait(page.locator('.idee').first())).toBeCloseTo(dansLesIdees, 1)
+  expect(await trait(page.locator('.idee').first())).toBeCloseTo(traitTemoin, 1)
 })
 
 test('les espaces du français tiennent : pas de « ! », de « cm » ni de guillemet seul en bout de ligne', async ({ page }) => {
@@ -364,6 +383,7 @@ test('les espaces du français tiennent : pas de « ! », de « cm » ni de guil
   await sortir(page)
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   expect(await espacesFautives(page), 'Réglages').toEqual([])
 })
 
@@ -502,7 +522,7 @@ test('sans animation, la fête est là, posée', async ({ page }) => {
 test('dans le menu, le nom d’un wagon ne touche pas ses roues, même sur deux lignes', async ({ page }) => {
   for (const largeur of [390, 820, 1280]) {
     await page.setViewportSize({ width: largeur, height: 844 })
-    await page.goto('/')
+    await arriver(page)
     for (const onglet of ['Mes rails', 'Mes circuits']) {
       await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: onglet, exact: true }).click()
       const ecarts = await page.locator('.wagon').evaluateAll((wagons) =>
@@ -587,6 +607,7 @@ test('en relief, un grand circuit remplit l’image au lieu de flotter au milieu
   // Et il est entier : aucun bord ne le coupe, le conseil du haut et le bouton du bas ne le couvrent pas.
   expect(vue.gauche).toBeGreaterThan(0.02)
   expect(vue.droite).toBeLessThan(0.98)
-  expect(vue.haut).toBeGreaterThan(0.08)
-  expect(vue.bas).toBeLessThan(0.9)
+  // En haut et en bas, le cadrage laisse 5 % de l'image quand c'est la profondeur du circuit qui commande.
+  expect(vue.haut).toBeGreaterThan(0.04)
+  expect(vue.bas).toBeLessThan(0.96)
 })

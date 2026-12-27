@@ -1,0 +1,139 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { emprise, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
+import { locomotive } from '../domaine/locomotives'
+import { creerTrajet, type PointDeTrajet } from '../domaine/trajet'
+import { lirePreferences } from '../etat/preferences'
+
+/** Allure du petit train sur le plan, en millimètres par seconde : celle de « doucement » en relief. */
+const ALLURE = 150
+/** Sur un très grand circuit, il presse le pas : un tour ne dure jamais plus que cela, en secondes. */
+const TOUR_MAX = 45
+/** Largeur du train, en part du plus grand côté du plan : en dessous, on ne le remarque plus. */
+const GABARIT_MIN = 0.05
+
+function place(p: PointDeTrajet): string {
+  return `translate(${p.x.toFixed(1)} ${(-p.y).toFixed(1)}) rotate(${(-p.cap).toFixed(1)})`
+}
+
+/** Un circuit qui ne se referme pas n'a pas de tour à faire : le train s'y replierait sur lui-même. */
+export function aUnTour(circuit: Circuit, cat: Catalogue): boolean {
+  if (circuit.elements.length === 0) return false
+  const { ecart } = tracer(circuit, cat)
+  return ecart.distance <= 20 && ecart.angle <= 10
+}
+
+/**
+ * Le petit train vu de dessus : une locomotive et deux wagons aux couleurs de la locomotive choisie.
+ * Il est dessiné deux fois, sous les ponts et par-dessus tout : chaque véhicule ne se montre que dans
+ * la couche où il roule, pour passer sous le pont quand il est au sol et dessus quand il y est monté.
+ */
+export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, roule: boolean): { bas: ReactNode; haut: ReactNode } {
+  const trajet = useMemo(() => creerTrajet(circuit, cat), [circuit, cat])
+  const [modele] = useState(() => locomotive(lirePreferences().modele))
+  const distance = useRef(0)
+  const couches = useRef<{ bas: SVGGElement | null; haut: SVGGElement | null }>({ bas: null, haut: null })
+
+  const ferme = useMemo(() => aUnTour(circuit, cat), [circuit, cat])
+  // Le train se dessine à la taille de la voie, mais jamais plus petit qu'un vingtième du plan : sur un
+  // grand circuit, la voie devient un fil et un train à l'échelle ne se verrait plus.
+  const gabarit = useMemo(() => {
+    const e = emprise(circuit, cat, largeur)
+    return Math.max(largeur, Math.max(e.largeur, e.profondeur) * GABARIT_MIN)
+  }, [circuit, cat, largeur])
+  const large = gabarit * 0.8
+  // Longueur de chaque véhicule, et recul de son milieu par rapport au nez de la locomotive.
+  const { longs, reculs } = useMemo(() => {
+    const longs = [gabarit * 1.7, gabarit * 1.45, gabarit * 1.45]
+    const reculs: number[] = []
+    let nez = 0
+    for (const l of longs) {
+      reculs.push(nez + l / 2)
+      nez += l + gabarit * 0.22
+    }
+    return { longs, reculs }
+  }, [gabarit])
+
+  useEffect(() => {
+    const placer = () => {
+      reculs.forEach((recul, i) => {
+        const p = trajet.a(distance.current - recul, longs[i]! / 2)
+        for (const nom of ['bas', 'haut'] as const) {
+          const voiture = couches.current[nom]?.children[i] as SVGGElement | undefined
+          if (!voiture) continue
+          voiture.setAttribute('transform', place(p))
+          voiture.style.display = (nom === 'haut') === p.enLAir ? '' : 'none'
+        }
+      })
+    }
+    placer()
+    if (!roule || trajet.total === 0 || !ferme) return
+    const allure = Math.max(ALLURE, trajet.total / TOUR_MAX)
+    let avant = 0
+    let image = 0
+    const pas = (t: number) => {
+      // Un onglet revenu au premier plan ne fait pas bondir le train.
+      distance.current = (distance.current + allure * Math.min(0.1, (t - avant) / 1000)) % trajet.total
+      avant = t
+      placer()
+      image = requestAnimationFrame(pas)
+    }
+    const partir = () => {
+      if (image) return
+      avant = performance.now()
+      image = requestAnimationFrame(pas)
+    }
+    const arreter = () => {
+      cancelAnimationFrame(image)
+      image = 0
+    }
+    // Hors de l'écran, le train attend : pas de batterie dépensée pour un dessin qu'on ne voit pas.
+    const dessin = couches.current.haut?.ownerSVGElement
+    if (!dessin || typeof IntersectionObserver === 'undefined') {
+      partir()
+      return arreter
+    }
+    const veille = new IntersectionObserver((vus) => (vus.some((v) => v.isIntersecting) ? partir() : arreter()))
+    veille.observe(dessin)
+    return () => {
+      veille.disconnect()
+      arreter()
+    }
+  }, [trajet, roule, longs, reculs, ferme])
+
+  if (trajet.total === 0 || !ferme) return { bas: null, haut: null }
+
+  const voitures = (nom: 'bas' | 'haut') => (
+    <g
+      className="train-plan"
+      data-couche={nom}
+      data-roule={roule ? 'oui' : 'non'}
+      aria-hidden="true"
+      ref={(g) => {
+        couches.current[nom] = g
+      }}
+    >
+      {reculs.map((recul, i) => {
+        // Place de départ : dès l'affichage, l'effet remet chaque véhicule où le train en était.
+        const p = trajet.a(-recul, longs[i]! / 2)
+        const l = longs[i]!
+        const teinte = i === 0 ? modele.caisse : modele.wagons[i - 1]!
+        return (
+          <g key={i} data-voiture={i === 0 ? 'locomotive' : 'wagon'} transform={place(p)} style={{ display: (nom === 'haut') === p.enLAir ? undefined : 'none' }}>
+            {/* Un liseré clair sous le contour sombre : le train se détache du bois comme du rouge du pont. */}
+            <rect x={-l / 2} y={-large / 2} width={l} height={large} rx={large * 0.28} fill="none" stroke="#ffffff" strokeWidth={gabarit * 0.3} />
+            <rect x={-l / 2} y={-large / 2} width={l} height={large} rx={large * 0.28} fill={teinte} stroke="#17251f" strokeWidth={gabarit * 0.11} />
+            {i === 0 ? (
+              <>
+                <rect x={-l * 0.36} y={-large * 0.3} width={l * 0.4} height={large * 0.6} rx={large * 0.12} fill={modele.toit} stroke="#17251f" strokeWidth={gabarit * 0.05} />
+                <circle cx={l * 0.36} r={large * 0.13} fill="#fff7c2" stroke="#17251f" strokeWidth={gabarit * 0.05} />
+              </>
+            ) : (
+              <rect x={-l * 0.3} y={-large * 0.22} width={l * 0.6} height={large * 0.44} rx={large * 0.1} fill="#ffffff" fillOpacity={0.55} />
+            )}
+          </g>
+        )
+      })}
+    </g>
+  )
+  return { bas: voitures('bas'), haut: voitures('haut') }
+}

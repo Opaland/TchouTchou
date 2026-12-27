@@ -5,7 +5,7 @@ import { consigne } from '../../src/domaine/montage'
 import { catalogue, COTES_DEFAUT, indexer, longueurAffichee, RANGEMENT } from '../../src/domaine/pieces'
 import { assainir } from '../../src/domaine/sauvegarde'
 import { aSortir, restantes } from '../../src/domaine/validation'
-import { BOIS, contraste, ENCRE, FEUTRE, GRIS_PLAQUE, HABITS, TUNNEL } from '../../src/vues/couleurs'
+import { BOIS, contraste, ENCRE, FEUTRE, BITUME, HABITS, TUNNEL } from '../../src/vues/couleurs'
 import { brancheAiguillage } from '../../src/vues/formes'
 import { typo } from '../../src/vues/typo'
 
@@ -27,13 +27,14 @@ describe('les longueurs de « Mes rails »', () => {
     expect(longueur('grand-pont')).toBe('environ 30 cm')
   })
 
-  it('aiguillage, passage à niveau et petit pont annoncent le même nombre que la droite courte', () => {
-    expect(longueur('droite-courte')).toBe('14 cm')
+  it('aiguillage, passage à niveau et petit pont annoncent le même nombre, à un centimètre de la droite courte', () => {
+    // 146 mm pour la droite Ikea, 144 relevés sur photo pour les autres : l'arrondi les sépare, « environ » le dit.
+    expect(longueur('droite-courte')).toBe('15 cm')
     for (const id of ['aiguillage-gauche', 'aiguillage-droit', 'passage-a-niveau', 'pont-arcs']) expect(longueur(id), id).toBe('environ 14 cm')
   })
 
   it('une longueur sûre reste comme avant, et une courbe ou un arbre n’en ont pas', () => {
-    expect(longueur('droite-longue')).toBe('22 cm')
+    expect(longueur('droite-longue')).toBe('21 cm')
     for (const id of ['courbe-grande', 'rampe', 'pilier', 'gare', 'arbre']) expect(longueur(id), id).toBeNull()
   })
 
@@ -84,7 +85,7 @@ describe('les couleurs du plan', () => {
     expect(contraste('#777777', '#ffffff')).toBeCloseTo(4.48, 1)
   })
 
-  it('arcs des ponts, plaque du passage à niveau, clochette et tunnel : un liseré à 3 contre 1 sur le feutre et sur le bois', () => {
+  it('arcs des ponts, route du passage à niveau, clochette et tunnel : un liseré à 3 contre 1 sur le feutre et sur le bois', () => {
     expect(FEUTRE).toBe('#3f9a6f')
     for (const [habit, t] of Object.entries(HABITS)) {
       expect(contraste(t.lisere, FEUTRE), `${habit} sur le feutre`).toBeGreaterThanOrEqual(SEUIL)
@@ -96,9 +97,9 @@ describe('les couleurs du plan', () => {
     expect(HABITS.passage.lisere).toBe(ENCRE)
   })
 
-  it('le tunnel n’a pas la couleur de la plaque du passage à niveau, ni celle d’une autre pièce', () => {
+  it('le tunnel n’a pas la couleur de la route du passage à niveau, ni celle d’une autre pièce', () => {
     expect(HABITS.tunnel.fond).toBe(TUNNEL)
-    expect(HABITS.passage.fond).toBe(GRIS_PLAQUE)
+    expect(HABITS.passage.fond).toBe(BITUME)
     const fonds = Object.values(HABITS).map((t) => t.fond)
     expect(new Set(fonds).size).toBe(fonds.length)
     // Assez loin du gris pour ne pas être pris pour lui : ce n'est pas un gris.

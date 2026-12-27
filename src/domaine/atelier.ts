@@ -1,6 +1,7 @@
+import { JEU_LONGUEUR } from './equivalences'
 import { avancer, avancerPartiel, compter, longueurElement, ORIGINE, piliersRequis, tracer, type Catalogue, type Circuit, type Element, type Pose } from './circuit'
 import type { Inventaire } from './pieces'
-import { pilierGene, TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
+import { appuisRequis, PILIER_TUNNEL, pilierGene, supports, TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
 
 /**
  * L'atelier : construire un circuit pièce par pièce. Ce module dit quels gestes
@@ -44,7 +45,7 @@ const circuit = (elements: Element[]): Circuit => ({ id: 'atelier', nom: 'atelie
 export function caisseAtelier(inventaire: Inventaire, cat: Catalogue): { inventaire: Inventaire; illimitee: boolean } {
   const connue = Object.entries(inventaire).some(([id, q]) => q > 0 && cat.get(id)?.voie)
   if (connue) return { inventaire, illimitee: false }
-  const libre: Inventaire = { pilier: ILLIMITE }
+  const libre: Inventaire = { pilier: ILLIMITE, [PILIER_TUNNEL]: ILLIMITE }
   for (const g of PALETTE) libre[g.element.piece] = ILLIMITE
   return { inventaire: libre, illimitee: true }
 }
@@ -61,10 +62,14 @@ function enDroitesDeLaPalette(suite: Element[], cat: Catalogue): Element[] {
   const c = cat.get('droite-courte')?.longueur ?? 0
   const total = suite.reduce((s, e) => s + longueurElement(e, cat), 0)
   if (!(l > 0) || !(c > 0)) return []
-  for (let nl = Math.floor((total + 1) / l); nl >= 0; nl--) {
-    const nc = Math.round((total - nl * l) / c)
-    if (nc >= 0 && Math.abs(nl * l + nc * c - total) <= 1) return [...Array<Element>(nl).fill({ piece: 'droite-longue' }), ...Array<Element>(nc).fill({ piece: 'droite-courte' })].map((e) => ({ ...e }))
+  // Chaque morceau s'écarte un peu de la droite qu'il remplace : l'écart permis grandit avec leur nombre, et le plus juste l'emporte.
+  let choix: { nl: number; nc: number; ecart: number } | null = null
+  for (let nl = Math.floor((total + JEU_LONGUEUR) / l) + 1; nl >= 0; nl--) {
+    const nc = Math.max(0, Math.round((total - nl * l) / c))
+    const ecart = Math.abs(nl * l + nc * c - total)
+    if (ecart <= JEU_LONGUEUR * (nl + nc) && (!choix || ecart < choix.ecart)) choix = { nl, nc, ecart }
   }
+  if (choix) return [...Array<Element>(choix.nl).fill({ piece: 'droite-longue' }), ...Array<Element>(choix.nc).fill({ piece: 'droite-courte' })].map((e) => ({ ...e }))
   return []
 }
 
@@ -142,13 +147,16 @@ export interface Possibilite {
   raison: string | null
 }
 
+/** Ce qui peut porter un pont : les piliers, et le tunnel des coffrets Ikea. */
+const appuis = (inv: Inventaire) => (inv['pilier'] ?? 0) + (inv[PILIER_TUNNEL] ?? 0)
+
 /** Pour chaque geste de la palette : combien il en reste, et s'il est permis ici. */
 export function possibilites(elements: Element[], inventaire: Inventaire, cat: Catalogue, illimitee = false): Possibilite[] {
   const c = circuit(elements)
   const pris = compter(c)
   const { fin } = tracer(c, cat)
   const enHaut = fin.z > 1
-  const piliers = Math.max(0, (inventaire['pilier'] ?? 0) - piliersRequis(c, cat))
+  const piliers = Math.max(0, appuis(inventaire) - piliersRequis(c, cat))
   const plein = elements.length >= MAX_PIECES_ATELIER
   return PALETTE.map((geste) => {
     const e = geste.element
@@ -176,6 +184,8 @@ export type Bilan =
   | { etat: 'chevauche'; ou: { x: number; y: number } }
   /** Un pilier du pont tomberait sur la voie du dessous : la fiche refuserait ce circuit. */
   | { etat: 'pilier'; ou: { x: number; y: number } }
+  /** Le pont enjambe une voie : seul un tunnel le porte là, et la caisse n'en a pas (ou plus). */
+  | { etat: 'tunnel'; ou: { x: number; y: number } }
   | { etat: 'ouvert'; distance: number; deTravers: boolean; enHaut: boolean }
   | { etat: 'ferme' }
 
@@ -220,14 +230,19 @@ function chevauchement(elements: Element[], cat: Catalogue, largeur: number): { 
   return null
 }
 
-/** Où en est la boucle : vide, ouverte (et de combien), fermée, ou en travers d'elle-même. */
-export function bilan(elements: Element[], cat: Catalogue, largeur: number, tol: Tolerance = TOLERANCE_DEFAUT): Bilan {
+/**
+ * Où en est la boucle : vide, ouverte (et de combien), fermée, ou en travers d'elle-même.
+ * `tunnels` : ceux de la caisse, qui seuls portent un pont au-dessus d'une voie.
+ */
+export function bilan(elements: Element[], cat: Catalogue, largeur: number, tol: Tolerance = TOLERANCE_DEFAUT, tunnels = Infinity): Bilan {
   if (elements.length === 0) return { etat: 'vide' }
   if (!hauteursCorrectes(elements, cat)) return { etat: 'impossible' }
   const ou = chevauchement(elements, cat, largeur)
   if (ou) return { etat: 'chevauche', ou }
   const pilier = pilierGene(circuit(elements), cat, largeur)
   if (pilier) return { etat: 'pilier', ou: pilier }
+  const sansTunnel = supports(circuit(elements), cat, largeur).filter((s) => s.genre === 'tunnel')[tunnels]
+  if (sansTunnel) return { etat: 'tunnel', ou: { x: sansTunnel.x, y: sansTunnel.y } }
   const { ecart, fin } = tracer(circuit(elements), cat)
   const enHaut = fin.z > 1
   const proche = ecart.distance <= tol.distance
@@ -342,7 +357,7 @@ function rose(cat: Catalogue): { unite: number; axes: number } | null {
 export function completer(elements: Element[], inventaire: Inventaire, cat: Catalogue, options: OptionsCompletion): Element[] | null {
   const trouve = chercher(elements, inventaire, cat, options)
   if (trouve) return trouve
-  const etat = bilan(elements, cat, options.largeur, options.tol)
+  const etat = bilan(elements, cat, options.largeur, options.tol, inventaire[PILIER_TUNNEL] ?? 0)
   if (etat.etat !== 'ouvert') return null
   const caisse = caisseElargie(elements, inventaire, cat)
   const budget = Math.min(120, Math.floor((options.essais ?? ESSAIS_DEFAUT) / 200))
@@ -352,8 +367,7 @@ export function completer(elements: Element[], inventaire: Inventaire, cat: Cata
 /** Un circuit reçu peut dépasser la caisse : on ne lui reproche pas ses pièces, on ne puise que dans le reste. */
 function caisseElargie(elements: Element[], inventaire: Inventaire, cat: Catalogue): Inventaire {
   const debut = circuit(elements)
-  const besoin = compter(debut)
-  besoin['pilier'] = piliersRequis(debut, cat)
+  const besoin = { ...compter(debut), ...appuisRequis(debut, cat, inventaire) }
   const caisse: Inventaire = { ...inventaire }
   for (const [id, q] of Object.entries(besoin)) caisse[id] = Math.max(caisse[id] ?? 0, q)
   return caisse
@@ -365,7 +379,7 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
   const profondeur = Math.max(1, options.profondeur ?? PROFONDEUR_DEFAUT)
   let essais = Math.max(0, options.essais ?? ESSAIS_DEFAUT)
 
-  const etat = bilan(elements, cat, largeur, tol)
+  const etat = bilan(elements, cat, largeur, tol, inventaire[PILIER_TUNNEL] ?? 0)
   if (etat.etat === 'ferme') return []
   if (etat.etat !== 'ouvert' && etat.etat !== 'vide') return null
 
@@ -375,7 +389,7 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
   const caisse = caisseElargie(elements, inventaire, cat)
   const ids = [...new Set(PALETTE.map((g) => g.element.piece))]
   const reste = ids.map((id) => (caisse[id] ?? 0) - (besoin[id] ?? 0))
-  const piliersLibres = (caisse['pilier'] ?? 0) - (besoin['pilier'] ?? 0)
+  const piliersLibres = appuis(caisse) - (besoin['pilier'] ?? 0)
   const gestes = PALETTE.map((g) => {
     const p = cat.get(g.element.piece)
     return {

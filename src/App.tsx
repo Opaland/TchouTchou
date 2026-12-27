@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMagasin, type Onglet } from './etat/magasin'
+import { accorder } from './etat/retour'
 import { Atelier } from './vues/Atelier'
 import { Icone, type NomIcone } from './vues/Icone'
 import { Favoris } from './vues/Favoris'
@@ -19,6 +20,8 @@ export function App() {
   const { onglet, ouvert, atelier, aller } = useMagasin()
   // Atelier ou circuit ouvert : un écran de travail, où le menu se range.
   const range = atelier || ouvert !== null
+  // Le bouton « retour » du téléphone : l'historique repart d'accord avec ce qui est ouvert.
+  useEffect(accorder, [])
   // Chaque écran s'ouvre par le haut, même si l'on vient du bas d'une liste.
   useEffect(() => {
     window.scrollTo(0, 0)

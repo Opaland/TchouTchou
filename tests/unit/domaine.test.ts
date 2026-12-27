@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { avancer, compter, emprise, ORIGINE, piliersRequis, tracer, type Circuit, type Element } from '../../src/domaine/circuit'
-import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets } from '../../src/domaine/pieces'
+import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, inventaireDepuisCoffrets, type Inventaire } from '../../src/domaine/pieces'
 import { proposer, signature } from '../../src/domaine/solveur'
 import { TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 
@@ -21,6 +21,13 @@ const boucle = (c: Element) => [c, c, C, c, c, C, c, c]
 const huitPlat = circuit([L, L, L, ...boucle(D), L, L, L, ...boucle(G)])
 const huitPont = circuit([M, L, N, ...boucle(D), L, L, L, ...boucle(G)])
 const stock = { 'courbe-grande': 16, 'droite-longue': 10, 'droite-courte': 10, rampe: 2, pilier: 2 }
+/**
+ * Les deux huits ci-dessus sont dessinés pour les cotes Brio (rayon 182, droites de 216 et 144) :
+ * ils ne se referment qu'avec elles. La validation qu'ils éprouvent ne dépend pas des cotes.
+ */
+const catBrio = indexer(catalogue(COTES_BRIO))
+/** Une caisse écrite en clair, avec un pont et ses deux piliers : ce que le solveur doit savoir employer. */
+const CAISSE_AVEC_PONT: Inventaire = { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 10, 'droite-courte': 10, rampe: 2, pilier: 2 }
 
 describe('catalogue', () => {
   it('contient les pièces Ikea et la clochette Brio', () => {
@@ -39,7 +46,7 @@ describe('catalogue', () => {
 
 describe('tracé', () => {
   it('avance tout droit de la longueur de la pièce', () => {
-    expect(avancer(ORIGINE, L, cat)).toMatchObject({ x: 216, y: 0, cap: 0 })
+    expect(avancer(ORIGINE, L, cat)).toMatchObject({ x: 205, y: 0, cap: 0 })
   })
   it('referme un cercle de 8 courbes', () => {
     const { ecart } = tracer(cercle, cat)
@@ -49,13 +56,14 @@ describe('tracé', () => {
   it('referme un ovale et mesure son emprise', () => {
     expect(tracer(ovale, cat).ecart.distance).toBeLessThan(0.01)
     const e = emprise(ovale, cat, 40)
-    expect(e.largeur).toBeCloseTo(432 + 364 + 40, 0)
-    expect(e.profondeur).toBeCloseTo(364 + 40, 0)
+    // Deux droites de 205, un demi-tour de rayon 205 à chaque bout, et la largeur de la voie.
+    expect(e.largeur).toBeCloseTo(410 + 410 + 40, 0)
+    expect(e.profondeur).toBeCloseTo(410 + 40, 0)
   })
   it('revient au sol après une montée et une descente', () => {
     const { fin } = tracer(circuit([M, L, N]), cat)
     expect(fin.z).toBeCloseTo(0)
-    expect(fin.x).toBeCloseTo(648)
+    expect(fin.x).toBeCloseTo(615)
     expect(piliersRequis(circuit([M, L, N]), cat)).toBe(2)
   })
   it('compte les pièces', () => {
@@ -69,30 +77,34 @@ describe('validation', () => {
   it('signale une pièce manquante', () => {
     expect(codes(ovale, { ...stock, 'courbe-grande': 7 })).toEqual(['manque'])
   })
-  it('refuse un huit à plat', () => expect(codes(huitPlat)).toEqual(['croisement']))
-  it('accepte un huit avec un pont', () => expect(codes(huitPont)).toEqual([]))
+  const codesBrio = (c: Circuit, inv = stock) => valider(c, catBrio, inv, opt).problemes.map((p) => p.code)
+  it('refuse un huit à plat', () => expect(codesBrio(huitPlat)).toEqual(['croisement']))
+  it('accepte un huit avec un pont', () => expect(codesBrio(huitPont)).toEqual([]))
   it('exige les piliers du pont', () => {
-    expect(codes(huitPont, { ...stock, pilier: 1 })).toEqual(['piliers'])
+    expect(codesBrio(huitPont, { ...stock, pilier: 1 })).toEqual(['piliers'])
   })
-  it('refuse un pilier posé sur la voie du dessous', () => {
+  it('refuse un pilier posé sur la voie du dessous : il y faut un tunnel', () => {
     // Avec un rayon égal à la longueur de la rampe, le pont se réduit à deux rampes
     // et la voie basse passe exactement sous leur jonction.
     const cotes = { ...COTES_DEFAUT, droiteLongue: 200, droiteCourte: 100, rayon: 200, rampe: 200 }
     const c2 = indexer(catalogue(cotes))
     const serre = circuit([M, N, D, D, D, D, D, D, C, C, C, C, G, G, G, G, G, G])
-    const r = valider(serre, c2, { ...stock, pilier: 1 }, opt)
-    expect(r.problemes.map((p) => p.code)).toEqual(['pilier-gene'])
+    // Un pilier plein ne se pose pas sur la voie : sans tunnel dans la caisse, c'est un manque, quel que soit le nombre de piliers.
+    const r = valider(serre, c2, { ...stock, pilier: 3 }, opt)
+    expect(r.problemes).toEqual([{ code: 'piliers', detail: 'Il manque 1 × Tunnel.' }])
+    // La voie passe au milieu et en travers : le tunnel l'enjambe et porte le pont.
+    expect(valider(serre, c2, { ...stock, pilier: 0, tunnel: 1 }, opt).problemes).toEqual([])
   })
   it('refuse un circuit ouvert', () => expect(codes(circuit([G, G, G, L]))).toContain('ouvert'))
   it('refuse un circuit trop grand pour la place', () => {
     expect(codes(ovale, stock, { ...opt, espace: { largeur: 500, profondeur: 500 } } as typeof opt)).toEqual(['trop-grand'])
-    expect(codes(ovale, stock, { ...opt, espace: { largeur: 450, profondeur: 900 } } as typeof opt)).toEqual([])
+    expect(codes(ovale, stock, { ...opt, espace: { largeur: 500, profondeur: 900 } } as typeof opt)).toEqual([])
   })
   it('accepte un circuit qui tient sans le tourner, et signale une rampe manquante', () => {
-    // L'ovale fait 404 mm de profondeur : il tient dans 900 × 450 tel quel, pas tourné.
-    expect(codes(ovale, stock, { ...opt, espace: { largeur: 900, profondeur: 450 } })).toEqual([])
-    expect(codes(ovale, stock, { ...opt, espace: { largeur: 450, profondeur: 450 } })).toEqual(['trop-grand'])
-    expect(codes(huitPont, { ...stock, rampe: 1 })).toEqual(['manque'])
+    // L'ovale fait 860 × 450 mm : il tient dans 900 × 500 tel quel, pas tourné.
+    expect(codes(ovale, stock, { ...opt, espace: { largeur: 900, profondeur: 500 } })).toEqual([])
+    expect(codes(ovale, stock, { ...opt, espace: { largeur: 500, profondeur: 500 } })).toEqual(['trop-grand'])
+    expect(codesBrio(huitPont, { ...stock, rampe: 1 })).toEqual(['manque'])
   })
   it('refuse une courbe en hauteur et un circuit vide', () => {
     expect(codes(circuit([M, G, N]))).toContain('hauteur')
@@ -101,7 +113,7 @@ describe('validation', () => {
 })
 
 describe('solveur', () => {
-  const inv = inventaireDepuisCoffrets({ 'lillabo-50': 1 })
+  const inv = CAISSE_AVEC_PONT
   const reglages = { graine: 7, essais: 1500, nombre: 5, largeur: 40 }
   it('propose au moins 3 circuits valides et différents', () => {
     const p = proposer(inv, cat, reglages)
@@ -129,7 +141,7 @@ describe('solveur', () => {
   it('ne pose jamais un pilier sur une voie, quelles que soient les mesures', { timeout: 60_000 }, () => {
     for (const rayon of [182, 200, 216]) {
       const c2 = indexer(catalogue({ ...COTES_DEFAUT, droiteLongue: 200, droiteCourte: 100, rayon, rampe: 200 }))
-      const caisse = inventaireDepuisCoffrets({ 'lillabo-50': 1 })
+      const caisse = CAISSE_AVEC_PONT
       for (const graine of [1, 2, 3]) {
         for (const p of proposer(caisse, c2, { graine, essais: 800, nombre: 6, largeur: 40 })) {
           expect(valider(p.circuit, c2, caisse, opt).problemes, `${rayon}/${graine}/${p.etiquette}`).toEqual([])

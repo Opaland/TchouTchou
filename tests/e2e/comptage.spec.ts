@@ -1,4 +1,6 @@
+import { arriver, recharger } from './entree'
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
+import { franchirLaPorte } from './porte'
 import { CODES } from '../../src/vues/codeAdulte'
 import { degage, focusDerriereLaBarre } from './barre'
 
@@ -72,8 +74,9 @@ const nombre = (page: Page, piece: string) => page.getByLabel(`Nombre de pièces
 const ligne = (page: Page, nom: string) => page.locator('.piece', { hasText: nom })
 
 async function saisirCle(page: Page, options: { seSouvenir?: boolean; cle?: string } = {}) {
-  await page.goto('/')
+  await arriver(page)
   await onglet(page, 'Réglages').click()
+  await franchirLaPorte(page)
   const champ = page.getByLabel('Clé Anthropic')
   await expect(champ).toHaveAttribute('type', 'password')
   await champ.pressSequentially(options.cle ?? CLE)
@@ -126,7 +129,7 @@ async function sousLesYeux(page: Page, selecteur: string) {
 }
 
 test('sans clé, le bouton explique où la saisir et y mène', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await page.getByRole('button', { name: 'Compter avec des photos' }).click()
   await expect(page.getByRole('heading', { name: 'Il manque une clé' })).toBeVisible()
   await expect(page.locator('input[type=file]')).toHaveCount(0)
@@ -135,6 +138,8 @@ test('sans clé, le bouton explique où la saisir et y mène', async ({ page }) 
   expect((await bouton.boundingBox())!.height).toBeLessThan(70)
   await bouton.click()
   await expect(page.getByRole('heading', { level: 1, name: 'Réglages' })).toBeVisible()
+  // La porte des grands d'abord ; une fois franchie, on arrive bien sur le champ de la clé.
+  await franchirLaPorte(page)
   await expect(page.getByLabel('Clé Anthropic')).toBeFocused()
 })
 
@@ -228,11 +233,11 @@ test('deux photos comptées, relues, corrigées puis ajoutées à la caisse, et 
   await expect(ligne(page, 'Grande courbe').locator('.confiance')).toHaveText('À vérifier')
   await expect(ligne(page, 'Arbre').locator('.confiance')).toHaveText('Sûr')
   await expect(page.getByText('Photo 2 : Deux pièces se chevauchent.')).toBeVisible()
-  // Les pièces vues d'abord ; les sept autres sont repliées, sans mention de confiance.
+  // Les pièces vues d'abord ; les autres sont repliées, sans mention de confiance.
   await expect(page.locator('.page > .pieces .piece')).toHaveCount(3)
   await expect(nombre(page, 'Tunnel')).toBeHidden()
-  // Le catalogue a vingt sortes de pièces : trois vues, dix-sept non.
-  await page.getByText('Pièces pas vues sur les photos (17)').click()
+  // Le catalogue a vingt-deux sortes de pièces : trois vues, dix-neuf non.
+  await page.getByText('Pièces pas vues sur les photos (19)').click()
   await expect(nombre(page, 'Tunnel')).toHaveValue('0')
   await expect(ligne(page, 'Tunnel').locator('.confiance')).toHaveCount(0)
 
@@ -249,15 +254,15 @@ test('deux photos comptées, relues, corrigées puis ajoutées à la caisse, et 
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
   expect(await sousLesYeux(page, '.annulation')).toBe(true)
   await expect(nombre(page, 'Droite longue')).toHaveValue('7')
-  await expect(nombre(page, 'Grande courbe')).toHaveValue('16')
-  await expect(nombre(page, 'Tunnel')).toHaveValue('1')
+  await expect(nombre(page, 'Grande courbe')).toHaveValue('20')
+  await expect(nombre(page, 'Tunnel')).toHaveValue('2')
   await expect(nombre(page, 'Arbre')).toHaveValue('3')
   // Rien n'attend plus d'être relu.
   await expect(page.getByRole('button', { name: 'Relire le comptage' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await expect(nombre(page, 'Droite longue')).toHaveValue('2')
-  await expect(nombre(page, 'Grande courbe')).toHaveValue('8')
+  await expect(nombre(page, 'Grande courbe')).toHaveValue('12')
   await expect(nombre(page, 'Arbre')).toHaveValue('0')
   expect(erreurs).toEqual([])
 })
@@ -291,10 +296,10 @@ test('« Remplacer la caisse » demande confirmation, remplace tout, et s’annu
   await expect(nombre(page, 'Droite courte')).toHaveValue('5')
 
   // Un parent qui arrive plus tard, page rechargée, peut encore revenir en arrière.
-  await page.reload()
+  await recharger(page)
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
-  await expect(nombre(page, 'Grande courbe')).toHaveValue('16')
-  await expect(nombre(page, 'Droite courte')).toHaveValue('10')
+  await expect(nombre(page, 'Grande courbe')).toHaveValue('10')
+  await expect(nombre(page, 'Droite courte')).toHaveValue('5')
 })
 
 const UN_ARBRE = JSON.stringify({ photos: [{ numero: 1, pieces: [{ id: 'arbre', quantite: 1, confiance: 'sure' }], remarques: [] }] })
@@ -396,7 +401,7 @@ test('une réponse hostile est bornée, triée et affichée comme du texte', asy
   await page.getByText(/Pièces pas vues sur les photos/).click()
   await expect(nombre(page, 'Gare ou maison')).toHaveValue('0')
   // Toutes les pièces du catalogue, et rien d'autre.
-  await expect(page.locator('.pieces .piece')).toHaveCount(20)
+  await expect(page.locator('.pieces .piece')).toHaveCount(22)
   await expect(page.locator('body')).not.toContainText('aiguillage-pirate')
 
   // La remarque est du texte : la balise se lit, elle ne s'exécute pas.
@@ -438,7 +443,7 @@ test('« Remplacer » borne aussi ce qu’il verse', async ({ page }) => {
     r.quantites['pas-une-piece'] = 4
     sessionStorage.setItem('tchoutchou-relecture', JSON.stringify(r))
   })
-  await page.reload()
+  await recharger(page)
   await page.getByRole('button', { name: 'Relire le comptage' }).click()
   await expect(nombre(page, 'Tunnel')).toHaveValue('999')
   await page.getByRole('button', { name: 'Remplacer la caisse…' }).click()
@@ -489,14 +494,15 @@ test('par défaut la clé ne vit qu’en mémoire : ni sur l’appareil, ni dans
   expect(page.url()).not.toContain(CLE)
 
   // Page rechargée : la clé est oubliée, il faut la recoller.
-  await page.reload()
+  await recharger(page)
   await page.getByRole('button', { name: 'Compter avec des photos' }).click()
   await expect(page.getByRole('heading', { name: 'Il manque une clé' })).toBeVisible()
 })
 
 test('« Se souvenir » garde la clé sur l’appareil, en disant le risque ; une valeur abîmée est retirée', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await onglet(page, 'Réglages').click()
+  await franchirLaPorte(page)
   const caseSouvenir = page.getByLabel('Se souvenir de la clé sur cet appareil')
   await expect(caseSouvenir).not.toBeChecked()
   await expect(page.locator('.cle')).toContainText('les extensions du navigateur, et les autres pages publiées à la même adresse que TchouTchou, peuvent la lire')
@@ -506,8 +512,9 @@ test('« Se souvenir » garde la clé sur l’appareil, en disant le risque ; un
   await expect(page.locator('#cle-etat')).toContainText('Une clé est enregistrée sur cet appareil.')
 
   // À la prochaine ouverture, la clé est là, sans être montrée.
-  await page.reload()
+  await recharger(page)
   await onglet(page, 'Réglages').click()
+  await franchirLaPorte(page)
   await expect(page.locator('#cle-etat')).toContainText('Une clé est enregistrée sur cet appareil.')
   await expect(page.getByLabel('Se souvenir de la clé sur cet appareil')).toBeChecked()
   await expect(page.locator('body')).not.toContainText(CLE)
@@ -516,7 +523,7 @@ test('« Se souvenir » garde la clé sur l’appareil, en disant le risque ; un
 
   // Une valeur qui n'est pas une clé, glissée dans le stockage : ni utilisée, ni laissée en place.
   await page.evaluate(() => localStorage.setItem('tchoutchou-cle', 'abc\nX-Injecte: oui'))
-  await page.reload()
+  await recharger(page)
   await page.getByRole('button', { name: 'Compter avec des photos' }).click()
   await expect(page.getByRole('heading', { name: 'Il manque une clé' })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('tchoutchou-cle'))).toBeNull()
@@ -566,8 +573,9 @@ test('la clé s’efface et l’effacement s’annule ; ce qui n’est pas une c
 
 test('Réglages : le retour de la clé se lit au-dessus du menu, même sur un petit écran, et dit comment obtenir une clé', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 400 })
-  await page.goto('/')
+  await arriver(page)
   await onglet(page, 'Réglages').click()
+  await franchirLaPorte(page)
   const champ = page.getByLabel('Clé Anthropic', { exact: true })
   // Le nom du champ est court ; l'aide et le retour lui sont rattachés.
   expect(await champ.evaluate((e) => (e as HTMLInputElement).labels?.[0]?.textContent)).toBe('Clé Anthropic')
@@ -754,6 +762,7 @@ test('une analyse payée n’est pas perdue en changeant d’onglet, ni en recha
 
   // Le menu pendant la relecture, puis retour : la relecture et ses corrections sont là.
   await onglet(page, 'Réglages').click()
+  await franchirLaPorte(page)
   await page.getByRole('button', { name: 'Reprendre le comptage' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Relire le comptage' })).toBeVisible()
   await expect(nombre(page, 'Arbre')).toHaveValue('12')
@@ -765,7 +774,7 @@ test('une analyse payée n’est pas perdue en changeant d’onglet, ni en recha
   await expect(nombre(page, 'Droite longue')).toHaveValue('150')
 
   // Page rechargée : « Mes rails » propose de relire le comptage, avec les corrections, sans rien renvoyer.
-  await page.reload()
+  await recharger(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
   await page.getByRole('button', { name: 'Relire le comptage' }).click()
   await expect(nombre(page, 'Droite longue')).toHaveValue('150')
@@ -790,7 +799,7 @@ test('page rechargée pendant l’attente : l’analyse perdue est dite', async 
   await choisirPhotos(page, 1)
   await envoyer(page)
   await expect.poll(() => recues.length).toBe(1)
-  await page.reload()
+  await recharger(page)
   await expect(page.getByText('Une analyse de photos était en cours quand la page s’est fermée')).toBeVisible()
   r.liberer()
 })
@@ -802,6 +811,7 @@ test('clé refusée : après un passage par Réglages, les photos sont vraiment 
   await choisirPhotos(page, 2)
   await envoyer(page)
   await page.getByRole('alert').getByRole('button', { name: 'Ouvrir Réglages' }).click()
+  await franchirLaPorte(page)
   const champ = page.getByLabel('Clé Anthropic')
   await expect(champ).toBeFocused()
   await champ.pressSequentially('sk-ant-bonne-0123456789-abcdefghijklmnop')
@@ -814,7 +824,7 @@ test('clé refusée : après un passage par Réglages, les photos sont vraiment 
 })
 
 test('dans « Mes rails » aussi, le champ garde ce qui est tapé', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   const champ = nombre(page, 'Droite longue')
   await champ.click()
   await champ.pressSequentially('12')
@@ -829,7 +839,7 @@ test('dans « Mes rails » aussi, le champ garde ce qui est tapé', async ({ pag
 })
 
 test('le site mis en ligne ne laisse sortir de données que vers le service de comptage, et ne met rien de lui en cache', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   const regles = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
   expect(regles).toContain("script-src 'self'")
   expect(regles).toContain("connect-src 'self' blob: data: https://api.anthropic.com")
@@ -855,8 +865,9 @@ test('le site mis en ligne ne laisse sortir de données que vers le service de c
 })
 
 test('les réglages disent ce qui quitte l’appareil et ce qu’Anthropic en fait', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await onglet(page, 'Réglages').click()
+  await franchirLaPorte(page)
   await expect(page.locator('body')).not.toContainText('Rien n’est envoyé ailleurs')
   const donnees = page.locator('.donnees')
   await expect(donnees).toContainText('les photos choisies, la liste des pièces et vos mesures partent chez Anthropic')
@@ -868,7 +879,7 @@ test('les réglages disent ce qui quitte l’appareil et ce qu’Anthropic en fa
 })
 
 test('après « Vider la caisse », l’annulation est sous les yeux', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await page.getByRole('button', { name: 'Vider la caisse' }).scrollIntoViewIfNeeded()
   await page.getByRole('button', { name: 'Vider la caisse' }).click()
@@ -930,9 +941,9 @@ test('« Annuler ce changement » après un versement rend aussi le comptage pay
   await page.getByRole('button', { name: 'Ajouter à la caisse' }).click()
   await expect(page.getByText('44 pièces dans la caisse')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Relire le comptage' })).toHaveCount(0)
-  await page.reload()
+  await recharger(page)
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
-  await expect(page.getByText('Dites-nous ce qu’il y a dans la caisse')).toBeVisible()
+  await expect(page.getByText('dites ce qu’il y a dans la caisse')).toBeVisible()
   // Le comptage payé, avec ses corrections, attend de nouveau d'être relu.
   await page.getByRole('button', { name: 'Relire le comptage' }).click()
   await expect(nombre(page, 'Droite longue')).toHaveValue('40')
@@ -961,6 +972,7 @@ test('deux onglets : la clé effacée dans l’un ne sert plus dans l’autre, e
   const recues = await simuler(autre, () => TROIS_ARBRES())
   await autre.goto('/')
   await onglet(autre, 'Réglages').click()
+  await franchirLaPorte(autre)
   await expect(autre.locator('#cle-etat')).toContainText('Une clé est enregistrée sur cet appareil.')
 
   await page.getByRole('button', { name: 'Effacer la clé' }).click()
@@ -974,6 +986,7 @@ test('deux onglets : la clé effacée dans l’un ne sert plus dans l’autre, e
 
   // Une nouvelle clé, en mémoire seulement, puis « Annuler » : l'ancienne clé ne revient pas sur l'appareil.
   await autre.getByRole('button', { name: 'Saisir ma clé' }).click()
+  await franchirLaPorte(autre)
   await autre.getByLabel('Se souvenir de la clé sur cet appareil').uncheck()
   await autre.getByLabel('Clé Anthropic').pressSequentially('sk-ant-autre-0123456789-abcdefghijklmnop')
   await autre.getByRole('button', { name: 'Enregistrer la clé' }).click()
@@ -1096,10 +1109,16 @@ test('relecture : un champ glissé derrière « Ajouter à la caisse » en resso
   const champ = page.locator('.page > .pieces .piece input').last()
   await focusDerriereLaBarre(page, champ, barre)
   await expect.poll(() => degage(champ)).toBe(true)
-  // La place réservée est celle de la barre, mesurée ; elle est rendue quand la barre s'en va.
+  // La place réservée est celle de la barre, mesurée.
   expect(await placeDeLaBarre(page)).toBeCloseTo((await barre.boundingBox())!.height, 0)
   await page.getByRole('button', { name: 'Ajouter à la caisse' }).click()
   await expect(barre).toHaveCount(0)
+  // « Mes rails » a sa propre barre : la place réservée devient la sienne.
+  const suite = page.locator('.barre-suite')
+  await expect(suite).toHaveCSS('position', 'sticky')
+  await expect.poll(async () => Math.abs((await placeDeLaBarre(page)) - (await suite.boundingBox())!.height)).toBeLessThan(1)
+  // Et elle est rendue quand on quitte l'écran.
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
   await expect.poll(() => placeDeLaBarre(page)).toBeNaN()
 })
 
@@ -1127,7 +1146,7 @@ test('le parent sait ce qu’est une clé et ce que coûte une analyse, avant de
 
 test('à 320 px de large, ni « Mes rails » ni la relecture ne débordent', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
-  await page.goto('/')
+  await arriver(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await simuler(page, () =>
     comptage([{ numero: 1, pieces: [{ id: 'droite-longue', quantite: 4, confiance: 'faible' }, { id: 'courbe-petite', quantite: 4, confiance: 'moyenne' }, { id: 'clochette-brio', quantite: 1, confiance: 'faible' }], remarques: [] }]),
@@ -1182,7 +1201,7 @@ for (const taille of [{ width: 640, height: 400 }, { width: 320, height: 568 }])
 }
 
 test('chaque règle de contenu est en place : ni image, ni formulaire, ni greffon vers un tiers', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   const regles = (await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')) ?? ''
   for (const regle of ["default-src 'self'", "img-src 'self' blob: data:", "object-src 'none'", "base-uri 'self'", "form-action 'none'", "worker-src 'self' blob:", "font-src 'self' data:"]) {
     expect(regles.split('; ')).toContain(regle)

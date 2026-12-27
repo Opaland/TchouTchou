@@ -3,10 +3,12 @@ import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes, type Mesures } f
 import { COTES_DEFAUT } from '../domaine/pieces'
 import { ADRESSE_CC0, SONS } from '../domaine/sons'
 import { ecrirePreferences, lirePreferences } from '../etat/preferences'
-import { cleValide, cleVisee, useCle } from '../etat/cle'
+import { cleAttendue, cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
+import { CopieDonnees } from './CopieDonnees'
+import { PorteAdulte } from './PorteAdulte'
 import { typo } from './typo'
 
 const CHAMPS: Array<{ cle: keyof Mesures; nom: string; aide: string }> = [
@@ -180,9 +182,42 @@ function CleAnthropic() {
   )
 }
 
+/**
+ * Réglages attend derrière la porte des grands. Elle se referme dès qu'on quitte l'onglet :
+ * le téléphone rendu à l'enfant ne laisse ni les mesures, ni la copie, ni la clé à sa portée.
+ */
 export function Reglages() {
+  const [entre, setEntre] = useState(false)
+  // Venu de « Saisir ma clé » : un adulte arrive exprès, le champ de la porte l'attend.
+  const [attendu] = useState(cleAttendue)
+  // Reparti sans entrer : la demande d'aller à la clé ne vaut plus pour la visite suivante.
+  useEffect(() => () => void cleVisee(), [])
+  if (entre) return <ReglagesOuverts />
+  return (
+    <section className="page">
+      <h1>Réglages</h1>
+      <PorteAdulte entrer={() => setEntre(true)} attendu={attendu} />
+    </section>
+  )
+}
+
+function ReglagesOuverts() {
   const { cotes, definirCotes } = useMagasin()
+  // La porte vient de s'ouvrir : le clavier et le lecteur d'écran repartent du titre, pas du début de la page.
+  const titre = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    // Et la page repart du haut : la porte a pu être défilée (texte agrandi, clavier ouvert).
+    window.scrollTo(0, 0)
+    titre.current?.focus({ preventScroll: true })
+  }, [])
   const [saisie, setSaisie] = useState(() => texteDepuisCotes(cotes))
+  // Les mesures ont changé sans passer par ce formulaire (une copie reprise, ou son annulation) : les champs
+  // les montrent, sinon « Enregistrer mes mesures » remettrait les anciennes par-dessus.
+  const [vues, setVues] = useState(cotes)
+  if (vues !== cotes) {
+    setVues(cotes)
+    setSaisie(texteDepuisCotes(cotes))
+  }
   const [fautif, setFautif] = useState<keyof Mesures | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
 
@@ -203,7 +238,9 @@ export function Reglages() {
 
   return (
     <section className="page">
-      <h1>Réglages</h1>
+      <h1 ref={titre} tabIndex={-1}>
+        Réglages
+      </h1>
       <h2>Mesurer mes rails</h2>
       <p className="chapo">
         Ikea ne publie pas les dimensions de ses rails. Mesurez trois choses à la règle pour que les circuits tombent juste.
@@ -255,6 +292,9 @@ export function Reglages() {
         )}
       </form>
 
+      <h2>Une copie de secours</h2>
+      <CopieDonnees />
+
       <h2>Compter avec des photos</h2>
       <CleAnthropic />
 
@@ -271,8 +311,8 @@ export function Reglages() {
             <li key={s.id}>
               <strong>{typo(s.role)}</strong>
               <span>
-                <a href={s.adresse} target="_blank" rel="noopener noreferrer" lang="en">
-                  {s.titre}
+                <a href={s.adresse} target="_blank" rel="noopener noreferrer" lang={s.affiche ? undefined : 'en'}>
+                  {s.affiche ?? s.titre}
                 </a>
                 , par {s.auteur}.{' '}
                 <span lang="en">{s.licence}</span>, relue le {s.consulteLe.split('-').reverse().join('/')}.

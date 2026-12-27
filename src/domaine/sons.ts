@@ -4,6 +4,7 @@
  * et calculs purs : la lecture elle-même est dans `src/trois/son.ts`.
  */
 
+import { passages } from './gare'
 import { longueurElement, type Catalogue, type Circuit, type Point } from './circuit'
 import { VITESSES } from './conduite'
 import type { ModeleLoco } from './locomotives'
@@ -40,6 +41,8 @@ export interface SonLibre {
   role: string
   /** Titre donné par son auteur sur Freesound. */
   titre: string
+  /** Ce que l’écran montre à la place d’un titre d’origine qui cite une marque. */
+  affiche?: string
   auteur: string
   adresse: string
   licence: 'Creative Commons 0'
@@ -57,16 +60,16 @@ export const SONS: SonLibre[] = [
   { id: 'vapeurSifflet', fichier: 'vapeur-sifflet-proche.mp3', role: 'Le sifflet de la locomotive à vapeur', titre: 'steam_locomotive_close.aif', auteur: 'Heigh-hoo', adresse: 'https://freesound.org/people/Heigh-hoo/sounds/9922/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'dieselMoteur', fichier: 'diesel-moteur.mp3', role: 'Le moteur de la locomotive diesel', titre: 'three_diesel_locomotives_idling_loop1.wav', auteur: 'themanitou', adresse: 'https://freesound.org/people/themanitou/sounds/146326/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'dieselCorne', fichier: 'diesel-corne-nette.mp3', role: 'La corne de la locomotive diesel', titre: 'Locomotive Horn (whistle)', auteur: 'kangaroovindaloo', adresse: 'https://freesound.org/people/kangaroovindaloo/sounds/278176/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
-  { id: 'grandeVitesseMoteur', fichier: 'grande-vitesse-passage.mp3', role: 'Le roulement du train à grande vitesse', titre: 'Passing ICE-Train.wav', auteur: 'klaard', adresse: 'https://freesound.org/people/klaard/sounds/436106/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
-  { id: 'grandeVitesseDeuxTons', fichier: 'grande-vitesse-deux-tons.mp3', role: 'Les deux tons du train à grande vitesse', titre: 'Train Horn passenger - long blast (InterCity Express).wav', auteur: 'JotrainG', adresse: 'https://freesound.org/people/JotrainG/sounds/647668/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
+  { id: 'grandeVitesseMoteur', fichier: 'grande-vitesse-passage.mp3', role: 'Le roulement du train à grande vitesse', affiche: 'Passage d’un train à grande vitesse', titre: 'Passing ICE-Train.wav', auteur: 'klaard', adresse: 'https://freesound.org/people/klaard/sounds/436106/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
+  { id: 'grandeVitesseDeuxTons', fichier: 'grande-vitesse-deux-tons.mp3', role: 'Les deux tons du train à grande vitesse', affiche: 'Avertisseur d’un train de voyageurs', titre: 'Train Horn passenger - long blast (InterCity Express).wav', auteur: 'JotrainG', adresse: 'https://freesound.org/people/JotrainG/sounds/647668/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'tramMoteur', fichier: 'tram-roulement.mp3', role: 'Le roulement du tram-train', titre: 'blue_tram_1.wav', auteur: 'martats', adresse: 'https://freesound.org/people/martats/sounds/216730/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'tramCloche', fichier: 'tram-cloche.mp3', role: 'La cloche du tram-train', titre: 'FXSaSc Berlin Tram Train Ring Bell Alexanderplatz.wav', auteur: 'Profispiesser', adresse: 'https://freesound.org/people/Profispiesser/sounds/543825/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'regionalMoteur', fichier: 'regional-moteur.mp3', role: 'Le moteur du train à étage', titre: 'Passenger train type 27WE ELF and ET22 electric locomotive with freight train', auteur: 'alexdarek', adresse: 'https://freesound.org/people/alexdarek/sounds/698328/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
-  { id: 'regionalTrompe', fichier: 'regional-trompe.mp3', role: 'La trompe du train à étage', titre: 'renfe 333 horn', auteur: 'Fercraft64', adresse: 'https://freesound.org/people/Fercraft64/sounds/747798/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
+  { id: 'regionalTrompe', fichier: 'regional-trompe.mp3', role: 'La trompe du train à étage', affiche: 'Avertisseur d’une locomotive', titre: 'renfe 333 horn', auteur: 'Fercraft64', adresse: 'https://freesound.org/people/Fercraft64/sounds/747798/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'marchandisesMoteur', fichier: 'marchandises-roulement.mp3', role: 'Le roulement de la locomotive de marchandises', titre: 'Freight train (VL10)  (Zoom H6 recorder)', auteur: 'Walking.With.Microphones', adresse: 'https://freesound.org/people/Walking.With.Microphones/sounds/259277/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'marchandisesCorne', fichier: 'marchandises-corne.mp3', role: 'La corne de la locomotive de marchandises', titre: 'Train horn', auteur: 'L83', adresse: 'https://freesound.org/people/L83/sounds/455157/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'autorailMoteur', fichier: 'autorail-moteur.mp3', role: 'Le moteur du petit autorail', titre: '260623_102319_Taiwan Alishan forset railway  Zhaoping Station - Diesel Train Idling - June Station Ambience_台灣阿里山沼平車站6月_火車待機', auteur: 'BayTsai', adresse: 'https://freesound.org/people/BayTsai/sounds/860233/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
-  { id: 'autorailTutTut', fichier: 'autorail-tut-tut.mp3', role: 'Le « tut-tut » du petit autorail', titre: 'renfe 333.3 horn', auteur: 'Fercraft64', adresse: 'https://freesound.org/people/Fercraft64/sounds/684655/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
+  { id: 'autorailTutTut', fichier: 'autorail-tut-tut.mp3', role: 'Le « tut-tut » du petit autorail', affiche: 'Avertisseur d’une locomotive, coup bref', titre: 'renfe 333.3 horn', auteur: 'Fercraft64', adresse: 'https://freesound.org/people/Fercraft64/sounds/684655/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'rouesJoint', fichier: 'roues-joint.mp3', role: 'Les roues sur un joint de rail', titre: 'old passenger train', auteur: 'Julian_Eftei', adresse: 'https://freesound.org/people/Julian_Eftei/sounds/825616/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'clochette', fichier: 'clochette.mp3', role: 'La clochette du rail à clochette', titre: 'bell8.wav', auteur: 'creeeeak', adresse: 'https://freesound.org/people/creeeeak/sounds/531031/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
   { id: 'passageANiveau', fichier: 'passage-a-niveau.mp3', role: 'La sonnette du passage à niveau', titre: 'passage à niveaux - cloche.wav', auteur: 'nicotep', adresse: 'https://freesound.org/people/nicotep/sounds/574678/', licence: 'Creative Commons 0', consulteLe: '2026-12-27' },
@@ -299,6 +302,9 @@ export const MIX: Record<ModeleLoco, Reglage> = {
   autorail: { moteur: 0.562, avertisseur: 0.6, repliMoteur: 1.25, repliAvertisseur: 3.49 },
 }
 
+/** Gain des bruits calculés de la gare et du paysage, qui ont été réglés pour une sortie à ce niveau. */
+export const CALCULES = 0.32
+
 /** Volume des sons qui ne dépendent pas du train. */
 export const VOLUMES = { roues: 0.152, clochette: 0.484, passage: 1.1, carillon: 0.365, oiseaux: 0.152, grillons: 0.842 }
 
@@ -373,17 +379,16 @@ export function piecesSonores(circuit: Circuit, points: Point[], cat: Catalogue)
   })
 }
 
-/** Combien de fois le train, allant de `avant` à `apres`, a franchi le point `a` d'un tour de longueur `tour`. */
-export function passages(avant: number, apres: number, a: number, tour: number): number {
-  if (!(tour > 0) || !(apres > avant)) return 0
-  return Math.floor((apres - a) / tour) - Math.floor((avant - a) / tour)
+/** La locomotive, allant de `avant` à `apres`, a-t-elle franchi le point `a` ? Le décompte est celui de la gare. */
+export function franchit(avant: number, apres: number, a: number, tour: number): boolean {
+  return passages(apres, a, tour) > passages(avant, a, tour)
 }
 
 /** La sonnette commence quand le train approche, à cette distance du passage, en millimètres. */
-export const APPROCHE = 150
+export const APPROCHE_SONNETTE = 150
 
 /** Secondes de sonnette : le temps d'arriver puis de dégager le passage, entre un coup bref et l'enregistrement entier. */
 export function dureeSonnette(vitesse: number, longueurTrain: number): number {
-  const temps = (APPROCHE * 2 + longueurTrain) / Math.max(1, vitesse)
+  const temps = (APPROCHE_SONNETTE * 2 + longueurTrain) / Math.max(1, vitesse)
   return Math.max(1.5, Math.min(6, temps))
 }

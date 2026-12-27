@@ -1,3 +1,4 @@
+import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 /** Ce que la vérification de « On l'a monté ! » a trouvé : chaque parcours a été vu rouge avant sa correction. */
@@ -10,13 +11,13 @@ const rond = (fois: number, dernier: number) => ({ circuit: { id: 'rond', nom: '
 const seize = { circuit: { id: 'seize', nom: 'Seize petites', elements: Array(16).fill(g) }, ajoute: 2 }
 
 async function semer(page: Page, favoris: unknown[]) {
-  await page.goto('/')
+  await arriver(page)
   await page.evaluate((f) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { favoris: f }, version: 0 })), favoris)
-  await page.reload()
+  await recharger(page)
 }
 
 async function remplir(page: Page) {
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await remplirCaisse(page)
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
 }
 
@@ -49,6 +50,7 @@ test('un circuit reçu par lien puis monté est reconnu dans Idées : cœur enfo
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await gros(page).click()
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await page.getByRole('button', { name: 'Mes rails' }).click()
   // Huit grandes courbes : le rond est le seul circuit possible. Un circuit monté est écarté des
   // idées tant qu'il reste autre chose à montrer ; ici il ne reste que lui, il revient donc.
   for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Ajouter une pièce : Grande courbe' }).click()
@@ -74,14 +76,14 @@ test('un lien vers un circuit déjà gardé sous un autre nom ouvre une fiche au
   await semer(page, [rond(2, HIER())])
   // Le même rond, tournant dans l'autre sens.
   await page.goto('/#circuit=DDDDDDDD&nom=Cadeau')
-  await page.reload()
+  await recharger(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Cadeau' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Ne plus garder ce circuit' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.fiche .marque-monte')).toHaveText('Monté 2 fois, hier')
 })
 
 test('une fois monté, retoucher le gros bouton ne retire rien, ni vite ni lentement', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await remplir(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await gros(page).scrollIntoViewIfNeeded()
@@ -141,7 +143,7 @@ test('un circuit déjà monté : « Monté encore une fois » compte, « Enlever
 })
 
 test('la fête s’efface quand on cesse de garder le circuit, et ne revient pas à la visite suivante', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await remplir(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await gros(page).click()
@@ -207,7 +209,7 @@ test('« Ne plus garder » depuis la fiche se rattrape aussi, compte des fois co
 })
 
 test('dans Idées, un circuit déjà monté passe après ceux qui restent à découvrir', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await remplir(page)
   // Le lot ouvre par son grand circuit ; le petit tour vient juste après.
   await expect(page.locator('.idee h2').nth(1)).toHaveText('Le petit tour')
@@ -221,7 +223,7 @@ test('dans Idées, un circuit déjà monté passe après ceux qui restent à dé
 
 test('au bout du guide, un appui juste sous « On l’a monté ! » ne quitte pas le guide', async ({ page }, info) => {
   test.skip(info.project.name !== 'telephone', 'Un doigt ne se simule que sur l’écran tactile.')
-  await page.goto('/')
+  await arriver(page)
   await remplir(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await finirLeGuide(page)
@@ -236,7 +238,7 @@ test('au bout du guide, un appui juste sous « On l’a monté ! » ne quitte pa
 })
 
 test('au bout du guide, après l’appui : la fête et la sortie sont à l’écran, un seul train passe', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await remplir(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await finirLeGuide(page)
@@ -262,20 +264,20 @@ test('la boîte pleine le dit, au lieu de fêter un circuit qui ne sera pas gard
   const plein = Array.from({ length: 200 }, (_, i) => ({ circuit: { id: `c${i}`, nom: `Circuit ${i}`, elements: [...Array(8).fill(G), ...Array(i + 1).fill(L)] }, ajoute: i }))
   await semer(page, plein)
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
-  await page.reload()
+  await recharger(page)
   await gros(page).click()
   // Le parent range la boîte : c'est lui qu'on vouvoie.
   await expect(page.getByRole('status').filter({ hasText: 'La boîte est pleine : 200 circuits gardés. Enlevez-en un dans « Mes circuits »' })).toBeVisible()
   await expect(bravo(page)).toHaveCount(0)
   expect(await gardes(page)).toHaveLength(200)
   // « Garder ce circuit » le dit aussi, à lui seul : l'avis du premier appui est parti avec le rechargement.
-  await page.reload()
+  await recharger(page)
   await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'La boîte est pleine' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Garder ce circuit', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'La boîte est pleine' })).toBeVisible()
   expect(await gardes(page)).toHaveLength(200)
-  await page.reload()
+  await recharger(page)
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(200)

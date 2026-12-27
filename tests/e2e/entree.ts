@@ -1,0 +1,39 @@
+import type { Page } from '@playwright/test'
+import { caisses50 } from '../unit/caisses'
+
+/**
+ * L'application s'ouvre sur les idées. Les parcours qui commencent par remplir la caisse
+ * passent d'abord par le wagon « Mes rails », comme le ferait un parent.
+ * Quand un circuit ou l'atelier est ouvert, le menu est rangé : on reste où l'on est.
+ */
+async function versMesRails(page: Page) {
+  // L'écran est peint avant de regarder si le menu est là : sans cela, un menu pas encore affiché passerait pour rangé.
+  await page.locator('h1').first().waitFor()
+  const wagon = page.locator('nav.train button', { hasText: 'Mes rails' })
+  if ((await wagon.count()) > 0) await wagon.click()
+}
+
+/** Ouvre l'application et va à « Mes rails ». */
+export async function arriver(page: Page) {
+  await page.goto('/')
+  await versMesRails(page)
+}
+
+/** Recharge la page et revient à « Mes rails ». */
+export async function recharger(page: Page) {
+  await page.reload()
+  await versMesRails(page)
+}
+
+/**
+ * Une caisse bien garnie, sans passer par un coffret : seize grandes courbes, dix petites, dix droites de
+ * chaque, un pont, ses piliers et un tunnel (`n` fois). Le contenu des coffrets peut changer, pas elle. La recherche repart du
+ * premier tirage, sans circuits déjà vus : le lot est le même à chaque passage, « Le huit » compris.
+ */
+export async function remplirCaisse(page: Page, n = 1, retouches: Record<string, number> = {}) {
+  await page.evaluate((inventaire) => {
+    const garde = JSON.parse(localStorage.getItem('tchoutchou-v1') ?? '{"state":{},"version":0}')
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ ...garde, state: { ...garde.state, inventaire, graine: 1, dejaVus: [], recentes: [], lot: undefined } }))
+  }, { ...caisses50(n), ...retouches })
+  await recharger(page)
+}

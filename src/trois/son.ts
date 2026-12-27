@@ -1,10 +1,12 @@
 import type { ModeleLoco } from '../domaine/locomotives'
+import type { CoinVivant } from './decor'
 import {
   avanceDuRythme,
   avertisseurLibre,
   AVERTISSEURS,
   BAISSE,
   boucler,
+  CALCULES,
   CARILLON,
   gainAllure,
   hertz,
@@ -39,6 +41,14 @@ export interface SondeSon {
   carillons: number
   clochettes: number
   sonnettes: number
+  /** Bruits du paysage entendus, un par appui. */
+  paysages: number
+  /** Le dernier bruit du paysage joué. */
+  cri: string
+  /** Passages devant la gare entendus. */
+  tintements: number
+  /** Fois où l'on a entendu des voyageurs monter. */
+  montees: number
 }
 
 /**
@@ -64,6 +74,12 @@ export interface SonTrain {
   clochette: () => void
   /** Le train arrive sur un passage à niveau : la sonnette, pendant `duree` secondes. */
   sonnette: (duree: number) => void
+  /** La vache meugle, les canards cancanent, les ailes du moulin soufflent. */
+  paysage: (coin: CoinVivant) => void
+  /** Le train passe devant la gare : une clochette. */
+  tinter: () => void
+  /** Des voyageurs montent : un petit « hop » par voyageur, de plus en plus haut, sur les notes du carillon. Rien à voir avec le carillon, qui sonne à tout arrêt. */
+  monter: (combien: number) => void
   sonde: () => SondeSon
   /** Onglet en arrière-plan : on se tait. */
   definirPause: (pause: boolean) => void
@@ -181,6 +197,8 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
   const moteur = bus(MIX[modele].moteur, allure)
   const repli = bus(MIX[modele].repliMoteur, allure)
   const roues = bus(VOLUMES.roues, allure)
+  // Les bruits calculés de la gare et du paysage, réglés pour une sortie à 0,32.
+  const calcules = bus(CALCULES, sortie)
 
   // Une seconde de souffle, réutilisée pour tous les bruits.
   const tampon = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
@@ -493,48 +511,80 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
     }
   }
 
-  /** Le carillon de gare : quatre notes de cloche douce, composées pour l'application. */
+  /** Une cloche douce : la note et son octave, plus discrète, qui s'éteignent. */
+  const cloche = (midi: number, debut: number, duree: number, volume: number) => {
+    const enveloppe = ctx.createGain()
+    enveloppe.gain.setValueAtTime(0, debut)
+    enveloppe.gain.linearRampToValueAtTime(volume, debut + 0.012)
+    enveloppe.gain.exponentialRampToValueAtTime(0.0001, debut + duree)
+    enveloppe.connect(calcules)
+    for (const [rang, part] of [[1, 1], [2, 0.22]] as const) {
+      const o = ctx.createOscillator()
+      o.type = 'sine'
+      o.frequency.value = hertz(midi) * rang
+      const g = ctx.createGain()
+      g.gain.value = part
+      o.connect(g).connect(enveloppe)
+      o.start(debut)
+      o.stop(debut + duree + 0.05)
+    }
+  }
+
+  /** Le carillon de gare : quatre notes de cloche, composées pour l'application. */
   const carillon = () => {
     const t = ctx.currentTime + 0.25
-    const cloche = tampons.carillonCloche
+    // La cloche enregistrée ; tant qu'elle manque, la cloche calculée.
+    const bronze = tampons.carillonCloche
     for (const n of CARILLON) {
       const debut = t + n.debut
-      if (cloche) {
-        const source = ctx.createBufferSource()
-        source.buffer = cloche
-        source.playbackRate.value = lectureCarillon(n.midi)
-        const g = ctx.createGain()
-        g.gain.setValueAtTime(VOLUMES.carillon, debut)
-        g.gain.setTargetAtTime(0, debut + n.duree * 0.7, n.duree * 0.2)
-        source.connect(g).connect(sortie)
-        source.start(debut)
-        source.stop(debut + n.duree + 0.6)
+      if (!bronze) {
+        cloche(n.midi, debut, n.duree, 0.2)
         continue
       }
-      const enveloppe = ctx.createGain()
-      enveloppe.gain.setValueAtTime(0, debut)
-      enveloppe.gain.linearRampToValueAtTime(0.2, debut + 0.012)
-      enveloppe.gain.exponentialRampToValueAtTime(0.0001, debut + n.duree)
-      enveloppe.connect(sortie)
-      // La note et son octave, plus discrète : un timbre de petit carillon.
-      for (const [rang, part] of [[1, 1], [2, 0.22]] as const) {
-        const o = ctx.createOscillator()
-        o.type = 'sine'
-        o.frequency.value = hertz(n.midi) * rang
-        const g = ctx.createGain()
-        g.gain.value = part
-        o.connect(g).connect(enveloppe)
-        o.start(debut)
-        o.stop(debut + n.duree + 0.05)
-      }
+      const source = ctx.createBufferSource()
+      source.buffer = bronze
+      source.playbackRate.value = lectureCarillon(n.midi)
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(VOLUMES.carillon, debut)
+      g.gain.setTargetAtTime(0, debut + n.duree * 0.7, n.duree * 0.2)
+      source.connect(g).connect(sortie)
+      source.start(debut)
+      source.stop(debut + n.duree + 0.6)
     }
     carillons++
+  }
+  let montees = 0
+  let tintements = 0
+  let paysages = 0
+  let cri = ''
+  /** Une voix de bête, calculée : une corde vocale (dents de scie) qui glisse d'une hauteur à l'autre, dans une bouche (filtre). */
+  const voix = (debut: number, hauteurs: [number, number, number], duree: number, bouche: number, volume: number) => {
+    const o = ctx.createOscillator()
+    o.type = 'sawtooth'
+    o.frequency.setValueAtTime(hauteurs[0], debut)
+    o.frequency.linearRampToValueAtTime(hauteurs[1], debut + duree * 0.35)
+    o.frequency.linearRampToValueAtTime(hauteurs[2], debut + duree)
+    const filtre = ctx.createBiquadFilter()
+    filtre.type = 'bandpass'
+    filtre.Q.value = 1.4
+    // La bouche s'ouvre puis se referme : « meu », « coin ».
+    filtre.frequency.setValueAtTime(bouche * 0.5, debut)
+    filtre.frequency.linearRampToValueAtTime(bouche, debut + duree * 0.4)
+    filtre.frequency.linearRampToValueAtTime(bouche * 0.6, debut + duree)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0, debut)
+    g.gain.linearRampToValueAtTime(volume, debut + Math.min(0.12, duree * 0.3))
+    g.gain.setValueAtTime(volume, debut + duree * 0.7)
+    g.gain.linearRampToValueAtTime(0, debut + duree)
+    o.connect(filtre).connect(g).connect(calcules)
+    o.start(debut)
+    o.stop(debut + duree + 0.02)
   }
   let arretDemande = false
   let aRoule = false
 
   /** L'avertisseur qui sonne : son volume, et l'heure où il se tait. */
-  let voix: GainNode | null = null
+  let corne: GainNode | null = null
   let finAvertisseur = 0
   let finSonnette = 0
   const baisser = (debut: number, duree: number) => {
@@ -565,10 +615,10 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
       regler()
     },
     definirModele(m) {
-      if (m !== modele && voix) {
+      if (m !== modele && corne) {
         // L'avertisseur de l'autre train se tait avec lui.
-        voix.gain.setTargetAtTime(0, ctx.currentTime, 0.02)
-        voix = null
+        corne.gain.setTargetAtTime(0, ctx.currentTime, 0.02)
+        corne = null
         finAvertisseur = 0
         baisser(ctx.currentTime, 0)
       }
@@ -623,7 +673,7 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
       dernierAvertisseur = enregistre ? 'fichier' : 'synthese'
       const duree = enregistre ? enregistre.duration : DUREE_REPLI[modele]
       const v = bus(enregistre ? MIX[modele].avertisseur : MIX[modele].repliAvertisseur, sortie)
-      voix = v
+      corne = v
       finAvertisseur = t + duree
       baisser(t, duree)
       if (enregistre) {
@@ -665,6 +715,33 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
     definirArretDemande(demande) {
       arretDemande = demande
     },
+    paysage(coin) {
+      if (ferme) return
+      const t = ctx.currentTime + 0.02
+      if (coin === 'ferme') {
+        voix(t, [118, 165, 104], 1.15, 620, 0.5)
+        cri = 'meuh'
+      } else if (coin === 'etang') {
+        for (const i of [0, 1, 2]) voix(t + i * 0.2, [430, 390, 300], 0.14, 1500, 0.3)
+        cri = 'coin-coin'
+      } else {
+        for (const i of [0, 1, 2, 3, 4]) coup(t + i * (0.16 + i * 0.03), 420 - i * 30, 0.24, 0.3 - i * 0.04, 1.2, calcules)
+        cri = 'souffle'
+      }
+      paysages++
+    },
+    tinter() {
+      if (ferme) return
+      // Une seule clochette, plus haute que le carillon de gare : celui qui passe, et celui qui s'arrête, se distinguent.
+      cloche(88, ctx.currentTime + 0.02, 0.9, 0.12)
+      tintements++
+    },
+    monter(combien) {
+      if (ferme || combien <= 0) return
+      const t = ctx.currentTime + 0.05
+      for (let i = 0; i < Math.min(3, combien); i++) note(calcules, 'triangle', hertz([81, 85, 88][i]!), t + i * 0.2, 0.17, 0.16)
+      montees++
+    },
     sonde: () => ({
       fichiers: { ...etats },
       moteur: lecture > 0 ? 'fichier' : 'synthese',
@@ -674,6 +751,10 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
       carillons,
       clochettes,
       sonnettes,
+      montees,
+      tintements,
+      paysages,
+      cri,
     }),
     definirPause(pause) {
       if (ferme) return

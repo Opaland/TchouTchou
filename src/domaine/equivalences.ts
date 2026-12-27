@@ -10,8 +10,12 @@ import type { Inventaire } from './pieces'
  * referme toujours.
  */
 
-/** Écart toléré entre une droite et ce qui la remplace, en millimètres. */
-const JEU = 1
+/**
+ * Écart toléré entre une droite et ce qui la remplace, en millimètres : la droite courte
+ * Ikea fait 146 mm, un passage à niveau ou deux très petites droites 144. Les joints
+ * des rails en bois en absorbent autant ; la fermeture du circuit se vérifie après.
+ */
+export const JEU_LONGUEUR = 2.5
 /** Une droite n'est jamais remplacée par plus de quatre morceaux. */
 const MORCEAUX_MAX = 4
 
@@ -47,11 +51,11 @@ function blocs(cat: Catalogue): Bloc[] {
 function recettes(liste: Bloc[], cible: number, propre: string): string[][] {
   const trouvees: Bloc[][] = []
   const chercher = (depuis: number, reste: number, pris: Bloc[]) => {
-    if (Math.abs(reste) <= JEU && pris.length > 0) trouvees.push([...pris])
-    if (pris.length >= MORCEAUX_MAX || reste < -JEU) return
+    if (Math.abs(reste) <= JEU_LONGUEUR && pris.length > 0) trouvees.push([...pris])
+    if (pris.length >= MORCEAUX_MAX || reste < -JEU_LONGUEUR) return
     for (let i = depuis; i < liste.length; i++) {
       const b = liste[i]!
-      if (b.longueur > reste + JEU) continue
+      if (b.longueur > reste + JEU_LONGUEUR) continue
       pris.push(b)
       chercher(i, reste - b.longueur, pris)
       pris.pop()
@@ -63,6 +67,12 @@ function recettes(liste: Bloc[], cible: number, propre: string): string[][] {
     .sort((a, b) => morceaux(a) - morceaux(b))
     .map((r) => r.flatMap((b) => b.pieces))
     .filter((r) => !(r.length === 1 && r[0] === propre))
+}
+
+/** Les droites qui servent avec ces cotes : les deux ordinaires, et celles qui entrent dans une façon de les remplacer. */
+export function employables(cat: Catalogue): Set<string> {
+  const liste = blocs(cat)
+  return new Set([LONGUE, COURTE, ...[LONGUE, COURTE].flatMap((id) => recettes(liste, cat.get(id)?.longueur ?? 0, id).flat())])
 }
 
 function compte(ids: string[]): Map<string, number> {
@@ -79,7 +89,7 @@ function compte(ids: string[]): Map<string, number> {
 export function virtuelle(inv: Inventaire, cat: Catalogue): Inventaire {
   const l = cat.get(LONGUE)?.longueur ?? 0
   const c = cat.get(COURTE)?.longueur ?? 0
-  const pareil = (a: number, b: number) => Math.abs(a - b) <= JEU
+  const pareil = (a: number, b: number) => Math.abs(a - b) <= JEU_LONGUEUR
   let entieres = 0
   let moitiesDeCourte = 0
   let moitiesDeLongue = 0
@@ -162,7 +172,7 @@ export function habilleur(inv: Inventaire, cat: Catalogue, voulu: Record<string,
     // 3. Les droites qui manquent sont composées avec ce qui reste.
     const habilles = new Set<number>()
     for (const i of enAttente) {
-      // Une pièce qui dépasse du rail (plaque du passage à niveau, branche d'aiguillage) ne va que là où il y a de la place.
+      // Une pièce qui dépasse du rail (route du passage à niveau, branche d'aiguillage) ne va que là où il y a de la place.
       const large = !enHaut[i] && !contreUneRampe(i) && degage(i)
       // Avec une demande, la façon qui en pose le plus passe d'abord ; sans demande, l'ordre ne change pas.
       const utiles = (r: string[]) => Object.entries(voulu).reduce((s, [id, q]) => s + Math.max(0, Math.min(r.filter((x) => x === id).length, q - posees(id))), 0)
@@ -222,7 +232,7 @@ export function habilleur(inv: Inventaire, cat: Catalogue, voulu: Record<string,
   }
 }
 
-/** Place à garder de chaque côté d'une pièce qui dépasse du rail : la demi-plaque d'un passage à niveau, et un doigt. */
+/** Place à garder de chaque côté d'une pièce qui dépasse du rail : la demi-route d'un passage à niveau (la moitié de la pièce, et son débord), et un doigt. */
 const DEBORD = 90
 /** Longueur de voie, avant et après la pièce, qu'on ne lui reproche pas d'avoir pour voisine. */
 const SUITE = 300
@@ -230,7 +240,7 @@ const SUITE = 300
 /**
  * Dit, pour une droite du circuit, si rien d'autre ne passe près d'elle : ni une
  * voie voisine, ni un pont au-dessus. C'est là seulement qu'on pose un passage à
- * niveau ou un aiguillage, dont la plaque ou la branche dépasse du rail.
+ * niveau ou un aiguillage, dont la route ou la branche dépasse du rail.
  */
 export function degagement(elements: Element[], cat: Catalogue, largeur: number): (i: number) => boolean {
   let points: Array<{ x: number; y: number; element: number; t: number; chemin: number }> | null = null

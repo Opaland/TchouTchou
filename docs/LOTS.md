@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 199 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 202 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -19,6 +19,10 @@ l'essai du train en ligne par le propriétaire, le 26/12/2026.
 Les lots 194 et 195 (section 22) sont venus ensuite, à la demande.
 Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 26/12/2026, après l'essai du train vivant ; le numéro 199 est réservé.
+Le lot 201 (section 24) vient de l'audit du 26/12/2026 : l'application
+s'ouvrait sur un formulaire.
+Le lot 202 (section 25) vient du même audit : les cotes et les coffrets
+n'étaient pas ceux des rails Lillabo.
 
 État : ✅ en ligne · 🔨 en cours · ⬜ à faire.
 
@@ -127,17 +131,17 @@ Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 | 67 | Le croisement à plat | 25 | ⬜ |
 | 68 | Les aiguillages et les circuits à plusieurs boucles | 12 | ⬜ |
 | 69 | Passage à niveau, butoir, plaque tournante | 25 | ⬜ |
-| 70 | « Avec deux rails de plus, tu pourrais faire ce huit » | 14 | ⬜ |
+| 70 | « Avec deux rails de plus, tu pourrais faire ce huit » | 14 | ✅ |
 | 200 | Les pièces de la maison : aiguillages, passage à niveau, rail à clochette, ponts à arcs et plaque tournante se comptent ; les idées emploient celles qui se traversent tout droit | 25, 126, 250 | ✅ |
 
 ## 8. Monter pour de vrai (lots 71 à 80)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 71 | Le montage reprend où il en était après une pause | 30 | ⬜ |
+| 71 | Le montage reprend où il en était après une pause | 30 | ✅ |
 | 72 | Le guide lu à voix haute | — | ⬜ |
 | 73 | Des consignes de moins de dix mots, qui tutoient | 26 | ⬜ |
-| 74 | Les piliers annoncés au bon moment | 26 | ⬜ |
+| 74 | Les piliers annoncés au bon moment | 26 | ✅ |
 | 75 | Le montage à deux : chacun sa moitié du circuit | — | ⬜ |
 | 76 | Le guide en 3D, la pièce à poser qui clignote | — | ⬜ |
 | 77 | Vérifier par photo que le circuit monté est le bon | 7 | ⬜ |
@@ -152,7 +156,7 @@ Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 | 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ⬜ |
 | 82 | Des médailles à collectionner | 16 | ⬜ |
 | 83 | La planche de tous les circuits de son coffret, à cocher | 16, 118 | ⬜ |
-| 84 | Des passagers qui montent en gare | — | ⬜ |
+| 84 | Des passagers qui montent en gare | — | ✅ |
 | 85 | Des marchandises à livrer de gare en gare | — | ⬜ |
 | 86 | Deux trains sur le même circuit | — | ⬜ |
 | 87 | Peindre sa locomotive | 17 | ⬜ |
@@ -164,13 +168,13 @@ Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 91 | Le bouton retour du téléphone revient à l'écran d'avant | 30 | ⬜ |
+| 91 | Le bouton retour du téléphone revient à l'écran d'avant | 30 | ✅ |
 | 92 | Le téléphone tenu couché : la 3D prend tout l'écran | 30 | ⬜ |
 | 93 | Tourner la vue en relief au clavier | 20 | ⬜ |
 | 94 | Des repères de hauteur bien gros, lisibles sans la couleur | 26 | ⬜ |
 | 95 | La tablette : deux colonnes, le plan toujours visible | — | ⬜ |
-| 96 | L'icône sur l'écran d'accueil de l'iPhone | 8 | ⬜ |
-| 97 | La caisse et les circuits passent du téléphone à l'ordinateur et retour | 33 | ⬜ |
+| 96 | L'icône sur l'écran d'accueil de l'iPhone (faite en PNG ; reste à l'essayer sur un vrai iPhone) | 8 | 🔨 |
+| 97 | La caisse et les circuits passent du téléphone à l'ordinateur et retour (fait : par un fichier, qui remplace ; reste : par un code, qui fusionne) | 33 | 🔨 |
 | 98 | Envoyer toute sa collection de circuits d'un coup | — | ⬜ |
 | 99 | L'application en anglais et en néerlandais | — | ⬜ |
 | 100 | La visite guidée : découvrir tout TchouTchou en deux minutes | — | ⬜ |
@@ -179,7 +183,7 @@ Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 101 | L'écran reste allumé pendant tout le montage | 36 | ⬜ |
+| 101 | L'écran reste allumé pendant tout le montage | 36 | ✅ |
 | 102 | « Je ne l'ai pas » : l'application propose l'échange exact avec ce qui reste dans la caisse | 37 | ⬜ |
 | 103 | Des étiquettes en images à imprimer et à coller sur les bacs de rails | 52 | ⬜ |
 | 104 | Quatre portiques numérotés à imprimer, à plier et à poser sur le vrai circuit | 53 | ⬜ |
@@ -197,7 +201,7 @@ Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 | 111 | L'écran « Calme » : régler à part les sons, la fumée et les secousses | 44 | ⬜ |
 | 112 | La « vue douce » depuis la locomotive, pour ne pas avoir mal au cœur | 45 | ⬜ |
 | 113 | Quitter ou tout effacer demande deux gestes | 46 | ⬜ |
-| 114 | Une porte pour les grands devant les réglages et les liens qui sortent | 47 | ⬜ |
+| 114 | Une porte pour les grands devant les réglages et les liens qui sortent | 47 | ✅ |
 | 115 | « Revenir à hier », et sa caisse gardée dans un fichier | 51 | ⬜ |
 | 116 | Chaque type de rail a son motif et son symbole, lisibles sans la couleur | 62 | ⬜ |
 | 117 | Tout ce qui se glisse se fait aussi en tapant, et aucun bouton au ras du bord de l'écran | 71 | ⬜ |
@@ -206,13 +210,13 @@ Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 118 | Une mini-carte montre où roule le train | 39 | ⬜ |
-| 119 | Un compteur de tours, qui tinte à chaque passage devant la gare | 41 | ⬜ |
+| 118 | Une mini-carte montre où roule le train | 39 | ✅ |
+| 119 | Un compteur de tours, qui tinte à chaque passage devant la gare | 41 | ✅ |
 | 120 | La conduite en relais : l'écran annonce à qui le tour, la manette change de main à la gare | 55 | ⬜ |
 | 121 | Appuyer devant le train pour avancer, derrière pour reculer | 58 | ⬜ |
-| 122 | « Va à la gare » : on touche une gare, le train y va tout seul | 59 | ⬜ |
+| 122 | « Va à la gare » : on touche une gare, le train y va tout seul | 59 | ✅ |
 | 123 | Sa propre voix pour le sifflet et l'annonce en gare | 68 | ⬜ |
-| 124 | Des décors qui répondent au doigt : la vache meugle, le moulin accélère | 69 | ⬜ |
+| 124 | Des décors qui répondent au doigt : la vache meugle, le moulin accélère | 69 | ✅ |
 | 125 | Des clochettes le long de la voie : le train joue une mélodie en passant | 79 | ⬜ |
 | 126 | Les aiguillages en roulant : une flèche montre la voie, un toucher la change | 80 | ⬜ |
 
@@ -339,6 +343,19 @@ propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
 | 196 | « Mes trains » : on compte ses locomotives, ses wagons et ses voitures, et le train qui roule en relief a ces véhicules-là | 246 | ✅ |
 | 197 | Choisir l'ordre des véhicules de son train | 246 | ⬜ |
 | 198 | Le comptage par photos reconnaît aussi les véhicules | 246 | ⬜ |
+
+## 24. Le train d'abord (lot 201)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 201 | Dès l'ouverture, un petit train fait le tour du premier circuit, et un bouton mène droit au relief ; caisse vide, des circuits pour un coffret d'essai | — | ✅ |
+
+## 25. Les vrais rails Lillabo (lot 202)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 202 | Avec le coffret de la boîte, le huit de la boîte : un pont posé sur le tunnel, et des tailles qui collent au tapis | — | ✅ |
+| 199 | Sur le plan, le petit train entre dans le tunnel, puis passe au-dessus | 202 | ✅ |
 
 ## Déjà en ligne
 

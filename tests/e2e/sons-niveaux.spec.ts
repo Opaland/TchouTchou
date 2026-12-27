@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { passages } from '../../src/domaine/sons'
+import { passages } from '../../src/domaine/gare'
 
 // La 3D est calculée sans carte graphique dans le navigateur de test : ces parcours sont lents.
 test.describe.configure({ timeout: 240_000 })
@@ -170,7 +170,7 @@ for (const allure of ['Rouler doucement', 'Rouler vite']) {
         return { scene: t.sonde(), son: t.sondeSon() }
       })
     const attendus = (l: Awaited<ReturnType<typeof lire>>, quoi: string) =>
-      l.scene.sonores.filter((s) => s.quoi === quoi).reduce((n, s) => n + passages(0, l.scene.distance, s.a, l.scene.tour), 0)
+      l.scene.sonores.filter((s) => s.quoi === quoi).reduce((n, s) => n + passages(l.scene.distance, s.a, l.scene.tour) - passages(0, s.a, l.scene.tour), 0)
     await expect.poll(async () => (await lire()).son.clochettes, { timeout: 90_000 }).toBeGreaterThanOrEqual(2)
     await page.getByRole('button', { name: 'Dans la locomotive' }).click()
     const avant = (await lire()).son.clochettes

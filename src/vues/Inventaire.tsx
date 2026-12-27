@@ -1,9 +1,11 @@
+import { useRetour } from '../etat/retour'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { totalMateriel, VEHICULES } from '../domaine/materiel'
 import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
 import { ChampNombre } from './ChampNombre'
+import { suivreBarre } from './barreCollee'
 import { ComptagePhoto } from './ComptagePhoto'
 import { Icone } from './Icone'
 import { Picto } from './Picto'
@@ -57,6 +59,9 @@ export function Inventaire() {
     }
   }, [avant, parPhoto, verse, accuserVersement])
 
+  // Le bouton « retour » du téléphone referme le comptage par photos ; ce qui est en cours y reste.
+  useRetour(parPhoto, comptage.fermer)
+
   if (parPhoto) return <ComptagePhoto />
 
   return (
@@ -64,7 +69,7 @@ export function Inventaire() {
       <h1>Mes rails</h1>
       <p className="chapo">
         {tout === 0 && vehicules === 0
-          ? 'Dites-nous ce qu’il y a dans la caisse. Commencez par vos coffrets, puis corrigez pièce par pièce.'
+          ? 'Pour recevoir des idées de circuits, dites ce qu’il y a dans la caisse. Le plus rapide : toucher vos coffrets.'
           : typo(tout === 0
             ? `${pluriel(vehicules, 'véhicule')} dans la caisse, et pas encore de rail.`
             : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}${vehicules > 0 ? `, et ${pluriel(vehicules, 'véhicule')}` : ''}.`)}
@@ -136,13 +141,6 @@ export function Inventaire() {
         </div>
       )}
 
-      <div className="actions">
-        <button type="button" className="bouton" onClick={comptage.ouvrir}>
-          <Icone nom="photo" />
-          Compter avec des photos
-        </button>
-      </div>
-
       <h2>Ajouter un coffret</h2>
       <ul className="coffrets">
         {COFFRETS.map((c) => (
@@ -155,7 +153,7 @@ export function Inventaire() {
       </ul>
       <p className="note">
         {typo(
-          'Ikea ne détaille pas le contenu de ses coffrets : ces quantités sont une estimation, à corriger en recomptant. Les coffrets de 20 et de 45 pièces ajoutent aussi leur train, compté ici pour trois véhicules chacun (une locomotive et deux wagons) : ce décompte ne vient pas d’Ikea, il est à vérifier sur votre boîte.',
+          'Ikea ne publie pas le contenu de ses coffrets : il a été compté sur les photos des boîtes. Le tunnel y porte le pont. Les coffrets de 20 et de 45 pièces ajoutent aussi leur train, trois véhicules (une locomotive et deux wagons) : à vérifier sur votre boîte.',
         )}
       </p>
 
@@ -198,7 +196,7 @@ export function Inventaire() {
         {typo('Les longueurs marquées « environ » ont été mesurées sur une photo, pas à la règle : elles peuvent être fausses d’un centimètre ou deux. Si un circuit ferme mal, mesurez la pièce à la règle : elle est peut-être un peu plus longue ou plus courte que prévu.')}
       </p>
       <p className="note">
-        {typo('Les aiguillages sont pris tout droit pour l’instant : leur branche ne sert pas encore. La plaque tournante et le grand pont se comptent, mais les circuits proposés ne s’en servent pas encore.')}
+        {typo('Les aiguillages à gauche et à droite sont pris tout droit pour l’instant : leur branche ne sert pas encore. Les deux Y, la plaque tournante et le grand pont se comptent, mais les circuits proposés ne s’en servent pas encore.')}
       </p>
 
       <h2 id="titre-trains">Mes trains</h2>
@@ -231,21 +229,30 @@ export function Inventaire() {
         )}
       </p>
 
+      <h2>Autre façon de compter</h2>
       <div className="actions">
+        <button type="button" className="bouton" onClick={comptage.ouvrir}>
+          <Icone nom="photo" />
+          Compter avec des photos
+        </button>
+      </div>
+      <p className="note">{typo('Une analyse par photo est un service payant, à part de l’application : elle demande une clé, à saisir dans Réglages.')}</p>
+
+      {/* Un compteur atteint au clavier s'arrête au-dessus de la barre, pas dessous. */}
+      <div key={rails > 0 ? 'barre' : 'bouton'} ref={rails > 0 ? suivreBarre : undefined} className={rails > 0 ? 'actions barre-suite' : 'actions'}>
         <button type="button" className="bouton principal" disabled={rails === 0} onClick={() => aller('idees')}>
           <Icone nom="loupe" />
           Chercher des circuits
         </button>
-        {(tout > 0 || vehicules > 0) && (
-          <button
-            type="button"
-            className="bouton discret"
-            onClick={viderInventaire}
-          >
+      </div>
+      {/* À l'écart du gros bouton : un doigt qui tape à côté ne vide pas la caisse. */}
+      {(tout > 0 || vehicules > 0) && (
+        <div className="actions">
+          <button type="button" className="bouton discret" onClick={viderInventaire}>
             Vider la caisse
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   )
 }
