@@ -90,7 +90,7 @@ formulaire d'inventaire, et le train n'arrivait qu'au quatrième geste, après
   le mode casque piège un petit (Lou, Léo).
 - **Héros** : la locomotive fait 16 × 12 px en relief sur téléphone, trois
   dessins de train qui ne se ressemblent pas, aucun visage (Zoé).
-  *Un premier visage est posé sur l'enseigne de l'accueil.*
+  *Un premier visage est posé sur l'enseigne de la feuille imprimée.*
 - **Chiffres qui ne se recoupent pas** : « Lillabo 45 pièces » ajoute 36
   pièces sans dire pourquoi ; « 22 cm » dans Mes rails, 21,6 dans Réglages.
 - **Ma pièce** : la saisie « 1,20 » (en mètres) est refusée sans dire
@@ -110,11 +110,10 @@ illisible en noir et blanc, `background_color` beige du manifeste.
 
 **Oui, un virage d'ordre, pas de nature.** Quatre décisions.
 
-### 4.1 Le train d'abord (fait pour le premier lancement, à poursuivre)
+### 4.1 Le train d'abord (livré par la PR 372 d'une autre session : l'application s'ouvre sur « Idées », un train roule sur le premier circuit)
 
-L'application est un jouet avant d'être un outil. Le premier écran montre
-maintenant un train qui roule sur un circuit de démonstration, le nom, une
-phrase, puis les coffrets. Restent à faire, dans cet ordre :
+L'application est un jouet avant d'être un outil. Restent à faire, dans cet
+ordre :
 
 1. La fiche d'un circuit s'ouvre en relief, train en marche (Lou H2).
 2. À la relance, on retombe sur son dernier circuit, pas sur l'inventaire.
@@ -166,14 +165,23 @@ avec pont, 5 seulement entre 50 et 75 % de la caisse, 38 de 14 à 18 rails,
 Voir `CHANGELOG.md`, section « Non publié ». Chaque correction a son test,
 vu rouge sur la version d'avant.
 
-### Deux sessions sur le même lot
+### Trois sessions sur les mêmes écrans
 
-Pendant cet audit, une autre session a livré de son côté le bouton retour, la
-reprise du montage et l'écran qui reste allumé (lots 91, 71 et 101, PR 359).
-Les deux mécaniques ne pouvaient pas vivre ensemble : celle de cette branche a
-été retirée, et le reste a été rebâti par-dessus l'autre. Cette branche ne
-livre donc plus que l'accueil, la fiche, la mise en page du guide, les idées
-par deux et la feuille imprimée.
+Pendant cet audit, deux autres sessions ont livré de leur côté une partie de
+ce que cette branche portait :
+
+- le bouton retour, la reprise du montage et l'écran qui reste allumé (lots
+  91, 71 et 101, PR 359) : la mécanique de cette branche a été retirée, et le
+  reste rebâti par-dessus l'autre ;
+- le premier écran (PR 372) : l'application s'ouvre sur « Idées », avec un
+  train qui roule sur le premier circuit. L'écran d'accueil de cette branche
+  (le nom, une phrase, un train de démonstration en 3D) faisait double
+  emploi : il a été retiré.
+
+Cette branche ne livre donc plus que la fiche, la mise en page du guide, les
+idées par deux, la feuille imprimée et le rangement de « Mes rails ». Reste à
+faire après la PR 372 : le nom de l'application et sa phrase n'apparaissent
+toujours nulle part à l'ouverture.
 
 ### Relecture adverse de cette branche
 
@@ -184,11 +192,6 @@ un test vu rouge sans le correctif :
 - La feuille imprimée repassait à deux pages avec une pièce de la maison dessinée.
 - Sur téléphone court (390 × 664, 360 × 640), « Je ne la trouve pas » sortait de
   l'écran ; sur ordinateur, « Pièce posée » s'étirait sur 1080 px.
-- Sur l'accueil, le son du train pouvait partir sans qu'on ait touché la scène,
-  et continuer hors de vue.
-
-La suite complète des parcours a trouvé une régression de plus, corrigée :
-l'accueil élargissait la page de 15 px à 320 px de large.
 
 Restent, classés bas :
 

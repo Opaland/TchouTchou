@@ -15,8 +15,6 @@ interface Props {
   cat: Catalogue
   largeur: number
   vue: Vue
-  /** Le son ne part qu'après un geste dans la scène, même si le navigateur l'autorise déjà. */
-  sonAuGeste?: boolean
 }
 
 const ALLURES: { id: Allure; nom: string; court: string; icone: NomIcone }[] = [
@@ -34,7 +32,7 @@ function mouvementsReduits(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-export function Vue3D({ circuit, cat, largeur, vue, sonAuGeste = false }: Props) {
+export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const hote = useRef<HTMLDivElement>(null)
   const toile = useRef<HTMLCanvasElement | null>(null)
   const surface = useRef<HTMLDivElement>(null)
@@ -115,8 +113,7 @@ export function Vue3D({ circuit, cat, largeur, vue, sonAuGeste = false }: Props)
   // laisse donc partir le son. Il s'arrête quand on quitte la vue, et se tait quand l'onglet passe derrière.
   useEffect(() => {
     const depart = lirePreferences()
-    // Sur l'accueil, personne n'a demandé de train : il ne s'entend qu'une fois la scène touchée.
-    if (!sonAuGeste && depart.son && navigator.userActivation?.hasBeenActive) son.current ??= creerSon(depart.modele)
+    if (depart.son && navigator.userActivation?.hasBeenActive) son.current ??= creerSon(depart.modele)
     const veille = () => son.current?.definirPause(document.hidden || !enVue.current)
     document.addEventListener('visibilitychange', veille)
     // Une scène sortie de l'écran (on a fait défiler la page) se tait : on n'entend pas un train qu'on ne voit pas.
@@ -131,7 +128,6 @@ export function Vue3D({ circuit, cat, largeur, vue, sonAuGeste = false }: Props)
       son.current?.fermer()
       son.current = null
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- le son se décide à l'ouverture de la scène, pas à chaque rendu
   }, [])
 
   // Sortie du plein écran par Échap ou par le geste retour : l'état suit.

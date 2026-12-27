@@ -25,13 +25,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
-- **Le train d'abord.** À la première visite, l'application ne s'ouvre plus sur
-  un formulaire : elle montre son nom, une phrase qui dit à quoi elle sert, et
-  un train qui roule déjà sur un circuit de démonstration. Il ne s'entend
-  qu'une fois la scène touchée. On peut le conduire,
-  klaxonner, changer de locomotive, et un gros bouton fait « Monter dans la
-  locomotive ». La caisse à remplir vient juste dessous. L'accueil s'efface
-  dès qu'il y a des rails ou un circuit gardé.
 - Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
   coup d'œil, au lieu d'un par écran.
 - Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,
@@ -496,7 +489,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   personas ont jugé toute l'application, captures et mesures à l'appui. Le
   rapport, ses constats classés et le cap proposé sont dans
   `docs/audits/2026-12-26-audit-complet.md`.
-- Parcours ajoutés : accueil, fiche et guide, idées par deux, impression. Chacun a été vu rouge sur la
+- Parcours ajoutés : Mes rails, fiche et guide, idées par deux, impression. Chacun a été vu rouge sur la
   version d'avant.
 
 - `docs/SONS.md` tient la liste des sons : titre, auteur, adresse, licence,

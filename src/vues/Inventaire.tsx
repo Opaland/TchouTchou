@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { catalogue, COFFRETS, indexer, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
-import { Accueil } from './Accueil'
 import { ChampNombre } from './ChampNombre'
 import { ComptagePhoto } from './ComptagePhoto'
 import { Icone } from './Icone'
@@ -15,7 +14,7 @@ function pluriel(n: number, mot: string): string {
 }
 
 export function Inventaire() {
-  const { inventaire, cotes, regler, ajouter, viderInventaire, aller, avant, annuler, favoris } = useMagasin()
+  const { inventaire, cotes, regler, ajouter, viderInventaire, aller, avant, annuler } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const rails = totalVoie(inventaire, indexer(pieces))
   const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
@@ -63,7 +62,6 @@ export function Inventaire() {
   return (
     <section className="page">
       {/* Rien de saisi, rien de gardé : c'est une première visite. Le train d'abord, la caisse ensuite. */}
-      {tout === 0 && !avant && favoris.length === 0 && <Accueil />}
       <h1>Mes rails</h1>
       <p className="chapo">
         {tout === 0
