@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Element } from '../../src/domaine/circuit'
 import { COPIE_MAX, contenu, ecrireCopie, lireCopie, nomDeFichier } from '../../src/domaine/copie'
+import { dire } from '../../src/vues/CopieDonnees'
 import { COTES_BRIO } from '../../src/domaine/pieces'
 import { DONNEES_DEFAUT, type Donnees } from '../../src/domaine/sauvegarde'
 
@@ -124,8 +125,11 @@ describe('la copie des données dans un fichier', () => {
     expect(lireCopie('x'.repeat(COPIE_MAX), JOUR)).toEqual({ ok: false, raison: 'illisible' })
   })
   it('dit ce qu’elle contient, pour qu’on sache ce qu’on remplace', () => {
-    expect(contenu(pleine)).toEqual({ rails: 20, autres: 0, vehicules: 8, circuits: 1, defis: 0, piece: true, enCours: true })
-    expect(contenu(DONNEES_DEFAUT)).toEqual({ rails: 0, autres: 0, vehicules: 0, circuits: 0, defis: 0, piece: false, enCours: false })
+    expect(contenu(pleine)).toEqual({ rails: 20, autres: 0, vehicules: 8, circuits: 1, defis: 0, etoiles: 0, ecartes: 0, piece: true, enCours: true })
+    expect(contenu(DONNEES_DEFAUT)).toEqual({ rails: 0, autres: 0, vehicules: 0, circuits: 0, defis: 0, etoiles: 0, ecartes: 0, piece: false, enCours: false })
+    // Des circuits écartés ou des étoiles, seuls : ce n'est pas « rien », les remplacer les perd.
+    const reste = { ...DONNEES_DEFAUT, ecartes: pleine.favoris.map((f) => f.circuit), montesRetires: ['GGGGGGGG', 'LGGGGLGGGG'] }
+    expect(dire(contenu(reste))).toBe('2 étoiles de circuits retirés et 1 circuit écarté')
     // Une caisse de piliers sans un seul rail n'est pas « rien ».
     expect(contenu({ ...DONNEES_DEFAUT, inventaire: { pilier: 3 } })).toMatchObject({ rails: 0, autres: 3 })
   })

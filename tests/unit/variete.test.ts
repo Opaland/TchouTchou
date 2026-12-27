@@ -178,11 +178,12 @@ describe('variété avec une caisse de 500 rails', () => {
 
   it('répond en moins d’une seconde une fois lancé', () => {
     const dejaVus = lots.slice(0, 9).flat().map((p) => p.circuit.id)
-    // Le meilleur de trois essais : une machine occupée ne fait pas échouer la mesure.
+    // Le temps de calcul, pas celui de la montre : sur une machine occupée, la montre compte aussi l'attente des autres.
     const durees = [10, 11, 12].map((graine) => {
-      const debut = performance.now()
+      const debut = process.cpuUsage()
       proposer(CAISSE_500, cat, { graine, essais: 2500, nombre: 6, largeur: 40, dejaVus })
-      return performance.now() - debut
+      const { user, system } = process.cpuUsage(debut)
+      return (user + system) / 1000
     })
     expect(Math.min(...durees)).toBeLessThan(1000)
   })

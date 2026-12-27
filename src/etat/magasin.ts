@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist } from 'zustand/middleware'
 import { aPiecesRefaites, versGestes } from '../domaine/atelier'
 import { tracer, type Circuit, type Element } from '../domaine/circuit'
 import { TOLERANCE_DEFAUT } from '../domaine/validation'
@@ -16,6 +16,7 @@ import { assainir, changeDeCotes, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS
 import { useSaisies } from './saisies'
 import { MEMOIRE_MAX, retenir, signature, type Memoire, type Proposition } from '../domaine/solveur'
 import { compacter, relire } from './lot'
+import { ecritAilleurs, sansEcrire, stockage } from './stockage'
 
 export type Onglet = 'rails' | 'idees' | 'favoris' | 'reglages'
 /** Les façons de voir un circuit ouvert. */
@@ -254,6 +255,47 @@ function relireAvants(brut: unknown): CaisseDAvant[] {
     const inventaire = inventaireSain(c?.inventaire)
     return inventaire ? [{ inventaire, materiel: materielSain(c?.materiel) }] : []
   })
+}
+
+/** Ce qui est gardé en plus des données : les caisses et la pièce d'avant, pour annuler. */
+function relireAnnulations(brut: unknown, sain: Donnees): Pick<Etat, 'avant' | 'materielAvant' | 'plusAvant' | 'pieceAvant'> {
+  const o = brut as { avant?: unknown; plusAvant?: unknown; materielAvant?: unknown; pieceAvant?: unknown } | null
+  const avant = inventaireSain(o?.avant)
+  return {
+    avant,
+    materielAvant: avant ? materielSain(o?.materielAvant) : null,
+    plusAvant: avant ? relireAvants(o?.plusAvant) : [],
+    // La pièce effacée n'est proposée que s'il n'y a pas de pièce, et relue comme elle : bornée, meubles entre les murs.
+    pieceAvant: sain.piece ? null : assainirPiece(o?.pieceAvant),
+  }
+}
+
+const NOM = 'tchoutchou-v1'
+
+/** Un lot d'idées ne vaut que pour ce qui a servi à le chercher. */
+const DEMANDE = ['inventaire', 'cotes', 'piece', 'voulu', 'neufs', 'ecartes'] as const
+
+/**
+ * Un autre onglet a changé ce que l'appareil garde. Celui-ci prend les données (caisse, circuits, étoiles…)
+ * et garde sa place : l'écran ouvert, le lot d'idées tant qu'il vaut encore, et le circuit posé dans l'atelier.
+ */
+export function suivre(brut: unknown, s: Etat): Partial<Etat> {
+  const sain = assainir(brut)
+  const lu: Partial<Etat> = { ...sain, ...relireAnnulations(brut, sain), ...quitterDefi(sain) }
+  delete lu.atelier
+  // Le numéro du lot va avec le lot affiché ici.
+  delete lu.graine
+  // L'atelier est ouvert ici : c'est ici que se pose le circuit. L'autre onglet n'y touche pas.
+  if (s.atelier) for (const cle of ['brouillon', 'brouillonAvant', 'horsDefi', 'essais'] as const) delete lu[cle]
+  // Ce qui n'a pas changé reste le même objet : rien ne se recalcule, et une copie reprise peut encore s'annuler.
+  for (const cle of Object.keys(lu) as Array<keyof Etat>) if (JSON.stringify(lu[cle]) === JSON.stringify(s[cle])) delete lu[cle]
+  const perime = DEMANDE.some((cle) => cle in lu)
+  return {
+    ...lu,
+    ...(perime || s.propositions === null ? { propositions: changeDeCotes(brut) ? null : relire((brut as { lot?: unknown }).lot), graine: sain.graine, memoireAvant: null } : {}),
+    // « Annuler » remettrait les circuits d'avant, sans ce que l'autre onglet vient d'y ranger.
+    ...('favoris' in lu || 'ecartes' in lu || 'montesRetires' in lu ? { marquage: null } : {}),
+  }
 }
 
 export const useMagasin = create<Etat>()(
@@ -516,7 +558,8 @@ export const useMagasin = create<Etat>()(
       oublierMontage: () => set({ montage: null }),
     }),
     {
-      name: 'tchoutchou-v1',
+      name: NOM,
+      storage: createJSONStorage(() => stockage),
       // « avant » et « pieceAvant » sont gardés aussi : l'annulation d'un remplacement et la pièce effacée survivent à un rechargement.
       partialize: (s) => ({
         inventaire: s.inventaire,
@@ -551,11 +594,8 @@ export const useMagasin = create<Etat>()(
         // Un lien partagé, lisible ou abîmé, passe devant l'atelier resté ouvert.
         const atelier = sain.atelier && !lienPresent()
         // L'atelier retrouvé au rechargement se quitte vers « Mes circuits », là où le brouillon attend.
-        const brut = lu as { avant?: unknown; plusAvant?: unknown; materielAvant?: unknown; pieceAvant?: unknown; lot?: unknown } | null
-        // La pièce effacée n'est proposée que s'il n'y a pas de pièce, et relue comme elle : bornée, meubles entre les murs.
-        const pieceAvant = sain.piece ? null : assainirPiece(brut?.pieceAvant)
-        const avant = inventaireSain(brut?.avant)
-        return { ...actuel, ...sain, ...(atelier ? {} : quitterDefi(sain)), defis: atelier && sain.horsDefi !== null, propositions: changeDeCotes(lu) ? null : relire(brut?.lot), avant, materielAvant: avant ? materielSain(brut?.materielAvant) : null, plusAvant: avant ? relireAvants(brut?.plusAvant) : [], pieceAvant, atelier, onglet: atelier ? 'favoris' : actuel.onglet }
+        const brut = lu as { lot?: unknown } | null
+        return { ...actuel, ...sain, ...(atelier ? {} : quitterDefi(sain)), defis: atelier && sain.horsDefi !== null, propositions: changeDeCotes(lu) ? null : relire(brut?.lot), ...relireAnnulations(lu, sain), atelier, onglet: atelier ? 'favoris' : actuel.onglet }
       },
     },
   ),
@@ -597,7 +637,21 @@ export function recevoir(circuit: Circuit, ranger = true) {
   })
 }
 
+/** Reprend ce qu'un autre onglet a écrit, sans l'écrire de nouveau. */
+export function suivreLesAutresOnglets() {
+  const brut = ecritAilleurs(NOM)
+  if (brut !== null) sansEcrire(() => useMagasin.setState((s) => suivre(brut, s)))
+}
+
 if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === NOM) suivreLesAutresOnglets()
+  })
+  // Un onglet endormi (téléphone, page gelée) n'entend pas les autres : il relit en se réveillant.
+  window.addEventListener('pageshow', suivreLesAutresOnglets)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') suivreLesAutresOnglets()
+  })
   const arrive = useMagasin.getState().ouvert
   const visite = window.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
   if (arrive) recevoir(arrive, visite === undefined || visite.type === 'navigate')
