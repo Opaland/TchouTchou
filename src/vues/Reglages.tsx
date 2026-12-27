@@ -32,7 +32,8 @@ function CleAnthropic() {
   const saisie = useSaisies((s) => s.cle)
   const setSaisie = (cle: string) => useSaisies.setState({ cle })
   const [visible, setVisible] = useState(false)
-  const [seSouvenir, setSeSouvenir] = useState(gardee)
+  const seSouvenir = useSaisies((s) => s.seSouvenir) ?? gardee
+  const setSeSouvenir = (oui: boolean | null) => useSaisies.setState({ seSouvenir: oui })
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
   const champ = useRef<HTMLInputElement>(null)
   const retour = useRef<HTMLParagraphElement>(null)
@@ -65,6 +66,7 @@ function CleAnthropic() {
     }
     const voulue = enregistrer(texte, seSouvenir)
     setSaisie('')
+    setSeSouvenir(null)
     setVisible(false)
     dire(
       !seSouvenir
@@ -116,7 +118,8 @@ function CleAnthropic() {
           value={saisie}
           onChange={(e) => {
             setSaisie(e.target.value)
-            if (message?.ok === false) setMessage(null)
+            // Le message d'avant ne parle plus de ce qui est tapé là.
+            setMessage(null)
           }}
         />
         <label className="case">
@@ -124,7 +127,7 @@ function CleAnthropic() {
           Afficher ce que j’ai collé
         </label>
         <p id="cle-retour" ref={retour} className={message ? (message.ok ? 'avis reponse' : 'avis alerte reponse') : 'reponse'} role="status">
-          {message ? typo(message.texte) : null}
+          {message ? typo(message.texte) : saisie.trim() !== '' ? <strong className="attente-saisie">Pas encore enregistrée.</strong> : null}
           {message?.ok && precedente && (
             <button
               type="button"
@@ -153,7 +156,6 @@ function CleAnthropic() {
         n’est ni dans les liens de partage, ni envoyée ailleurs que chez Anthropic, au moment d’une analyse. Vous pouvez l’effacer ici à tout moment&#x202f;;
         pour qu’elle ne serve plus nulle part, supprimez‑la aussi dans la console Anthropic.
       </p>
-      {saisie.trim() !== '' && !message && <p className="note">Pas encore enregistrée&nbsp;: cette clé ne sert pas tant que vous n’appuyez pas sur le bouton.</p>}
       <div className="actions">
         <button type="submit" className={saisie.trim() === '' ? 'bouton' : 'bouton principal'}>
           Enregistrer la clé
@@ -188,7 +190,7 @@ export function Reglages() {
   const attente = useSaisies((s) => s.mesures)
   const saisie = attente ?? enregistrees
   const setSaisie = (mesures: typeof enregistrees | null) => useSaisies.setState({ mesures })
-  const enAttente = attente !== null && CHAMPS.some((c) => attente[c.cle].trim() !== enregistrees[c.cle])
+  const enAttente = attente !== null && CHAMPS.some((c) => attente[c.cle].trim().replace('.', ',') !== enregistrees[c.cle])
   const [fautif, setFautif] = useState<keyof Mesures | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
 
@@ -222,6 +224,9 @@ export function Reglages() {
           enregistrer()
         }}
       >
+        <p className="attente-saisie" role="status">
+          {enAttente && !message ? 'Mesures pas encore enregistrées.' : ''}
+        </p>
         {CHAMPS.map((c) => (
           <label key={c.cle}>
             <span>{c.nom}</span>
@@ -234,7 +239,8 @@ export function Reglages() {
                 value={saisie[c.cle]}
                 onChange={(e) => {
                   setSaisie({ ...saisie, [c.cle]: e.target.value })
-                  if (message?.ok) setMessage(null)
+                  setMessage(null)
+                  setFautif(null)
                 }}
               />
               cm
@@ -258,7 +264,6 @@ export function Reglages() {
             Remettre les mesures d’origine
           </button>
         </div>
-        {enAttente && !message && <p className="note">Pas encore enregistré&nbsp;: les circuits suivent toujours les anciennes mesures.</p>}
         {message && (
           <p className={message.ok ? 'avis' : 'avis alerte'} role="status">
             {typo(message.texte)}

@@ -99,7 +99,7 @@ test('des mesures absurdes sont refusées sans rien changer', async ({ page }) =
   await page.getByRole('button', { name: 'Réglages' }).click()
   await page.getByLabel(/Droite longue/).fill('0')
   await page.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
-  await expect(page.getByRole('status')).toContainText('Rien n’a été changé')
+  await expect(page.locator('.mesures').getByRole('status').last()).toContainText('Rien n’a été changé')
   await recharger(page)
   await page.getByRole('button', { name: 'Réglages' }).click()
   await expect(page.getByLabel(/Droite longue/)).toHaveValue('21,6')
@@ -302,7 +302,7 @@ test('une mesure fausse est désignée par son nom', async ({ page }) => {
   await page.getByRole('button', { name: 'Réglages' }).click()
   await page.getByLabel(/Cercle de 8/).fill('5')
   await page.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
-  await expect(page.getByRole('status')).toContainText('Cercle : la largeur doit être entre 20 et 90 cm')
+  await expect(page.locator('.mesures').getByRole('status').last()).toContainText('Cercle : la largeur doit être entre 20 et 90 cm')
   await expect(page.getByLabel(/Cercle de 8/)).toHaveAttribute('aria-invalid', 'true')
 })
 
