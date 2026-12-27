@@ -25,17 +25,27 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
-- **Ma collection.** Dans « Mes circuits », une planche à cocher montre tous les
-  circuits à plat des coffrets de départ : il y en a 7 avec 12 grandes courbes et
-  2 droites longues, et 34 avec 2 droites de plus (cotes Ikea). Chaque circuit monté
-  allume son étoile, et elle reste allumée même si on ne garde plus le circuit.
-- **Tes préférés.** « Mes circuits » commence par ceux qu'on a montés au moins
-  deux fois, le plus refait en tête.
-- **Jamais montés.** Dans « Je veux… », une case à cocher ne laisse que des
-  circuits qu'on n'a pas encore montés.
-- **Écarter un circuit.** Sur sa fiche, « Ne plus le proposer » : il ne revient
-  plus dans les idées. Les circuits écartés sont listés en bas de « Mes
-  circuits », où chacun peut être proposé de nouveau.
+- **Des voyageurs à la gare.** Sur le quai, des voyageurs attendent. Si l'on
+  arrête le train devant eux, ils montent (« 2 voyageurs montent ! ») et le
+  compteur grimpe ; quand le train est reparti, d'autres arrivent. Passer sans
+  s'arrêter ne fait rien perdre, et rien ne presse. À côté, le nombre de tours,
+  comptés de gare à gare : une clochette tinte à chaque passage. Une flèche
+  orange danse au-dessus du quai tant que quelqu'un attend, un petit « hop » s'entend à chaque montée, et un arrêt demandé un peu avant
+  la gare finit tout seul le long du quai : pas besoin de viser juste.
+- **« Gare » : le train y va tout seul.** Un appui sur le bouton, ou sur la
+  gare dans le paysage, et le train roule jusqu'au quai, s'y arrête et fait
+  monter les voyageurs. Reprendre le levier, c'est reprendre la conduite.
+- **Une petite carte, depuis la locomotive.** Un rond montre où roule le
+  train sur le circuit vu d'en haut, un carré orange montre la gare : on la
+  voit arriver.
+- **Le paysage répond au doigt.** On touche la ferme, les bêtes
+  sautent et la vache meugle ; le moulin, ses ailes s'emballent ; l'étang, les canards filent en cancanant.
+  On les voit dès l'ouverture (sauf l'étang d'un tout petit rond, sur
+  téléphone), et les bêtes font un petit bond
+  de temps en temps pour inviter à toucher. Les bruits sont calculés par
+  l'application, aucun fichier à télécharger.
+- **La gare est toujours au bord de la voie**, quai tourné vers nous : même un
+  circuit tout rond, sans une seule droite, a la sienne.
 - **Les aiguillages en Y** d'Ikea se comptent dans « Mes rails », sous deux
   noms : « Y à un bouton » et « Y à deux boutons », avec leur dessin. Les
   circuits proposés ne s'en servent pas encore. Leur forme et leur longueur
@@ -104,6 +114,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Un circuit reçu par un lien se range tout seul dans « Mes circuits ».** Une
   fois sa fiche refermée, il était perdu si l'on n'avait pas pensé à le garder.
   « Ne plus garder ce circuit » le retire.
+- **Ma collection.** Dans « Mes circuits », une planche à cocher montre tous les
+  circuits à plat des coffrets de départ : il y en a 7 avec 12 grandes courbes et
+  2 droites longues, et 34 avec 2 droites de plus (cotes Ikea). Chaque circuit monté
+  allume son étoile, et elle reste allumée même si on ne garde plus le circuit.
+- **Tes préférés.** « Mes circuits » commence par ceux qu'on a montés au moins
+  deux fois, le plus refait en tête.
+- **Jamais montés.** Dans « Je veux… », une case à cocher ne laisse que des
+  circuits qu'on n'a pas encore montés.
+- **Écarter un circuit.** Sur sa fiche, « Ne plus le proposer » : il ne revient
+  plus dans les idées. Les circuits écartés sont listés en bas de « Mes
+  circuits », où chacun peut être proposé de nouveau.
 - **Caisse vide : des circuits quand même.** Tant qu'aucun rail n'est saisi,
   les idées sont faites pour un coffret Lillabo de 45 pièces, et l'écran le
   dit, avec le bouton « Remplir ma caisse ». Ces circuits d'essai ne comptent
@@ -529,6 +550,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- « Voir dans ma pièce » sur iPhone : les roues du train gardent leurs couleurs,
+  elles partaient blanches. Pas encore essayé sur un vrai iPhone.
 - **Passage à niveau** : une barrière de chaque côté de la voie, et une vraie
   route de bitume avec sa ligne blanche, qui dépasse un peu de chaque côté. On
   le voit ainsi dans « Mes rails », sur le plan, dans le guide de montage, à
@@ -682,6 +705,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Les parcours sur téléphone peignent un point par pixel au lieu de quatre :
+  la vérification d'un changement est nettement plus rapide.
+- Les bois peints de la voie se dessinent d'un seul trait : huit objets de
+  moins par image sur un circuit à pont.
+- Les parcours attendent jusqu'à 15 secondes l'état voulu, au lieu de 5, et
+  ceux où le train fait un tour entier ont deux minutes : une machine chargée
+  ne passe plus pour un défaut.
 - **Audit complet du 26 décembre** : cinq regards de métier et quatre
   personas ont jugé toute l'application, captures et mesures à l'appui. Le
   rapport, ses constats classés et le cap proposé sont dans
@@ -851,6 +881,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 ### Le moteur
 
 #### Nouveautés
+
+- Le jeu de la gare : où s'arrêter le long de la voie, qui monte et quand le
+  quai se remplit à nouveau.
 
 - Le moteur sait chercher ce qui manque à une caisse : il essaie d'ajouter deux
   droites, deux courbes, deux rampes, un tunnel ou des piliers, et retient ce qui
