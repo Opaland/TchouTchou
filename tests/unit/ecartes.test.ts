@@ -32,7 +32,7 @@ describe('écarter un circuit', () => {
     const premier = proposer(CAISSE_45, cat, opt)
     const ecartes = premier.slice(0, 3).map((p) => signature(p.circuit))
     for (let graine = 1; graine <= 6; graine++) {
-      const lot = proposer(CAISSE_45, cat, { ...opt, graine, ecartes, dejaVus: premier.map((p) => signature(p.circuit)) })
+      const lot = proposer(CAISSE_45, cat, { ...opt, graine, ecartes, dejaVus: premier.slice(3).map((p) => signature(p.circuit)) })
       expect(lot.length).toBeGreaterThan(0)
       for (const p of lot) expect(ecartes).not.toContain(signature(p.circuit))
     }
@@ -50,7 +50,7 @@ describe('écarter un circuit', () => {
     const caisse = { 'courbe-grande': 8 }
     const avant = renfort(caisse, cat, { essais: 400, largeur: 40 })!
     const apres = renfort(caisse, cat, { essais: 400, largeur: 40, ecartes: [signature(avant.exemple.circuit)] })
-    expect(apres && signature(apres.exemple.circuit)).not.toBe(signature(avant.exemple.circuit))
+    expect(signature(apres!.exemple.circuit)).not.toBe(signature(avant.exemple.circuit))
   })
 })
 
@@ -83,6 +83,37 @@ describe('les écartés dans l’application', () => {
     m().basculerEcart(lot[1]!.circuit)
     expect(m().propositions).toBeNull()
     expect(m().graine).toBe(5)
+  })
+  it('rétabli, il redevient une idée neuve, et l’écran vide se remplit', () => {
+    useMagasin.setState({ ecartes: [rond], propositions: [], dejaVus: ['autre', signature(rond)] })
+    m().basculerEcart(rond)
+    expect(m().dejaVus).toEqual(['autre'])
+    expect(m().propositions).toBeNull()
+  })
+  it('gardé, monté ou refait dans l’atelier : jamais gardé et écarté à la fois, et l’écran vide se remplit', () => {
+    const vide = () => useMagasin.setState({ ...DONNEES_DEFAUT, ecartes: [rond], propositions: [], oublies: [], marquage: null })
+    const gestes: Array<() => void> = [
+      () => m().basculerFavori(rond),
+      () => m().marquerMonte(rond),
+      () => {
+        m().ouvrirAtelier(rond)
+        m().garderBrouillon()
+      },
+    ]
+    for (const geste of gestes) {
+      vide()
+      geste()
+      expect(m().favoris).toHaveLength(1)
+      expect(m().ecartes).toEqual([])
+      expect(m().propositions).toBeNull()
+    }
+  })
+  it('« On l’a monté ! » puis « Annuler » : il est de nouveau écarté', () => {
+    m().basculerEcart(rond)
+    m().marquerMonte(rond)
+    m().annulerMarquage()
+    expect(m().favoris).toEqual([])
+    expect(m().ecartes).toEqual([rond])
   })
   it('un lien vers un circuit écarté le montre sans le ranger', () => {
     m().basculerEcart(rond)

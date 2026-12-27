@@ -264,13 +264,13 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </button>
         {/* Un circuit gardé ne s'écarte pas : les deux se contrediraient. */}
         {!aime && (
-          <button type="button" className="bouton discret" onClick={(e) => sansDoubleAppui(e, () => basculerEcart(circuit))}>
+          <button type="button" className="bouton" onClick={(e) => sansDoubleAppui(e, () => basculerEcart(circuit))}>
             {ecarte ? 'Le proposer de nouveau' : 'Ne plus le proposer'}
           </button>
         )}
       </div>
-      <p className="note" role="status">
-        {ecarte ? typo('Circuit écarté : il ne sera plus proposé. Vous le retrouvez en bas de « Mes circuits ».') : ''}
+      <p className="note note-ecart" role="status">
+        {ecarte ? typo('Circuit écarté : ce tracé ne sera plus proposé. Vous le retrouvez en bas de « Mes circuits ».') : ''}
       </p>
       {demande && enCours && (
         <div className="avis demande" role="alert">

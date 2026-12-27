@@ -13,7 +13,7 @@ import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, t
 import { garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, changeDeCotes, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
-import { retenir, type Memoire, type Proposition } from '../domaine/solveur'
+import { retenir, signature, type Memoire, type Proposition } from '../domaine/solveur'
 import { compacter, relire } from './lot'
 
 export type Onglet = 'rails' | 'idees' | 'favoris' | 'reglages'
@@ -50,7 +50,7 @@ interface Etat extends Donnees {
    * Une fois annulé il reste affiché : rien ne doit bouger sous un doigt qui tape deux fois.
    * « plein » : la boîte est pleine, le circuit n'a pas pu y entrer. Dans l'atelier, `id` vaut `ATELIER`.
    */
-  marquage: { id: string; sens: 'monte' | 'retire' | 'plein'; avant: Favori[]; avantOublies: Oubli[]; annule: boolean; avantMontage?: Avancement | null } | null
+  marquage: { id: string; sens: 'monte' | 'retire' | 'plein'; avant: Favori[]; avantOublies: Oubli[]; annule: boolean; avantMontage?: Avancement | null; avantEcartes?: Circuit[] } | null
   /** Les circuits qu'on vient de ne plus garder : « Garder » les reprend avec leur histoire, tant qu'on ne change pas d'onglet. */
   oublies: Oubli[]
   marquerMonte: (c: Circuit) => void
@@ -110,6 +110,22 @@ interface MemoireAvant {
   dejaVus: string[]
   recentes: string[]
   propositions: Proposition[] | null
+}
+
+/**
+ * Ce circuit n'est plus écarté : on l'a rétabli, gardé ou monté. Il redevient une idée comme une neuve,
+ * et un écran que les écartés avaient vidé cherche de nouveau.
+ */
+function sansEcart(s: Etat, c: Circuit): Partial<Etat> {
+  if (!estEcarte(s.ecartes, c)) return {}
+  const cle = signature(c)
+  const vide = (lot: Proposition[] | null) => (lot?.length === 0 ? null : lot)
+  return {
+    ecartes: retablir(s.ecartes, c),
+    dejaVus: s.dejaVus.filter((x) => x !== cle),
+    propositions: vide(s.propositions),
+    memoireAvant: s.memoireAvant && { ...s.memoireAvant, propositions: vide(s.memoireAvant.propositions) },
+  }
 }
 
 /**
@@ -192,7 +208,7 @@ export const useMagasin = create<Etat>()(
           if (favoris === base.favoris) return { marquage: { ...marquage, sens: 'plein' } }
           // Monté : son guide n'est plus à reprendre.
           const montage = s.montage?.circuit === encoder(c) ? null : s.montage
-          return { favoris, ecartes: retablir(s.ecartes, c), oublies: base.oublies, montage, marquage: { ...marquage, sens: 'monte', avantMontage: s.montage } }
+          return { favoris, ...sansEcart(s, c), oublies: base.oublies, montage, marquage: { ...marquage, sens: 'monte', avantMontage: s.montage, avantEcartes: s.ecartes } }
         }),
       retirerMonte: (c) =>
         set((s) => ({ favoris: retirerMarque(s.favoris, c), marquage: { id: c.id, sens: 'retire', avant: s.favoris, avantOublies: s.oublies, annule: false } })),
@@ -204,6 +220,7 @@ export const useMagasin = create<Etat>()(
                 oublies: s.marquage.avantOublies,
                 // « Annuler » rend aussi le guide laissé en route.
                 montage: s.marquage.avantMontage !== undefined ? s.marquage.avantMontage : s.montage,
+                ecartes: s.marquage.avantEcartes ?? s.ecartes,
                 marquage: { ...s.marquage, annule: true },
               }
             : {},
@@ -267,15 +284,15 @@ export const useMagasin = create<Etat>()(
           if (retrait.favoris !== s.favoris) return { ...retrait, marquage: null, recu: null }
           const repris = reprendre(s.favoris, s.oublies, c)
           // Garder un circuit écarté : on s'est ravisé, il redevient possible.
-          const ecartes = retablir(s.ecartes, c)
-          if (repris) return { ...repris, ecartes, marquage: null }
+          const ecart = sansEcart(s, c)
+          if (repris) return { ...repris, ...ecart, marquage: null }
           const favoris = garder(s.favoris, c, Date.now())
-          if (favoris !== s.favoris) return { favoris, ecartes, marquage: null }
+          if (favoris !== s.favoris) return { favoris, ...ecart, marquage: null }
           return { marquage: { id: c.id, sens: 'plein', avant: s.favoris, avantOublies: s.oublies, annule: false } }
         }),
       basculerEcart: (c) =>
         set((s) => {
-          if (estEcarte(s.ecartes, c)) return { ecartes: retablir(s.ecartes, c), marquage: null }
+          if (estEcarte(s.ecartes, c)) return { ...sansEcart(s, c), marquage: null }
           const ecartes = ecarter(s.ecartes, c)
           // Le lot à l'écran garde sa mémoire, sans lui ; s'il ne reste rien, on en cherche un autre.
           const reste = s.propositions?.some((p) => !estEcarte(ecartes, p.circuit))
@@ -364,6 +381,7 @@ export const useMagasin = create<Etat>()(
           oublierFragment()
           return {
             favoris: deja ? s.favoris : [...s.favoris, { circuit, ajoute: maintenant }],
+            ...sansEcart(s, circuit),
             // Un défi rend le circuit personnel comme il l'a trouvé.
             ...(s.horsDefi ? { ...quitterDefi(s), essais: s.essais.filter((b) => b.defi !== s.brouillon?.defi) } : { brouillon: null, brouillonAvant: null }),
             atelier: false,

@@ -867,10 +867,11 @@ main:has(.atelier) { padding-bottom: 0; }
 .ecartes summary { min-height: 2.75rem; display: flex; align-items: center; font-size: 1.05rem; font-weight: 700; color: var(--vert); cursor: pointer; }
 .ecartes summary::before { content: '▸'; margin-right: 0.5rem; }
 .ecartes[open] > summary::before { content: '▾'; }
-.ecartes ul { display: grid; gap: 0.6rem; }
+.ecartes ul { display: grid; gap: 0.6rem; margin-top: 0.7rem; }
 .ecartes li { display: grid; grid-template-columns: 5.5rem 1fr auto; align-items: center; gap: 0.8rem; padding: 0.4rem; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1rem; }
+.ecartes strong { min-width: 0; overflow-wrap: anywhere; }
 .ecartes .apercu { padding: 0; border: 0; border-radius: 0.7rem; overflow: hidden; cursor: pointer; }
 .ecartes .apercu .plan { display: block; width: 100%; height: 4rem; }
 .ecartes .bouton { font-size: 0.95rem; padding: 0.4rem 0.8rem; min-height: 2.75rem; }
 @media (max-width: 26rem) { .ecartes li { grid-template-columns: 5.5rem 1fr; } .ecartes li .bouton { grid-column: 1 / -1; justify-content: center; } }
-@media print { .ecartes { display: none; } }
+@media print { .ecartes, .note-ecart { display: none; } }

@@ -36,7 +36,37 @@ test('le seul circuit possible écarté : l’écran dit pourquoi il est vide et
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await expect(page.getByText(/Tous les circuits possibles sont écartés/)).toBeVisible()
   await page.getByRole('button', { name: 'Voir les circuits écartés' }).click()
-  await expect(page.getByText('Circuits écartés (1)')).toBeVisible()
+  // La liste promise est ouverte, et le circuit rétabli est de retour dans les idées, comme neuf.
+  await page.getByRole('button', { name: /^Proposer de nouveau/ }).click()
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await expect(page.locator('.idee')).toHaveCount(1)
+  await expect(page.getByText('Déjà vu')).toHaveCount(0)
+})
+
+test('le seul circuit écarté répondait à « Je veux… » : c’est dit ainsi', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 8, 'droite-longue': 2 }, voulu: { 'droite-longue': 2 } }, version: 0 })),
+  )
+  await page.goto('/')
+  await expect(page.locator('.idee')).toHaveCount(1)
+  await page.locator('.idee .apercu').click()
+  await page.getByRole('button', { name: 'Ne plus le proposer' }).click()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.getByText(/Les seuls circuits qui répondent à «\sJe veux…\s» sont écartés/)).toBeVisible()
+})
+
+test('la liste des écartés tient dans un petit écran, même avec un nom d’un seul tenant', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.addInitScript(() => {
+    const elements = Array.from({ length: 8 }, () => ({ piece: 'courbe-grande', sens: 1 }))
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 8 }, ecartes: [{ id: 'x', nom: 'W'.repeat(40), elements }] }, version: 0 }))
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  const liste = page.locator('.ecartes li')
+  if (!(await liste.isVisible())) await page.getByText('Circuits écartés (1)').click()
+  await expect(liste).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
 test('un circuit gardé ne propose pas de l’écarter', async ({ page }) => {

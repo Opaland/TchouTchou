@@ -32,12 +32,17 @@ export function cm(mm: number): string {
   return `${Math.round(mm / 10)}\u00a0cm`
 }
 
-const CAUSES: Record<Exclude<Cause, 'demande'>, string> = {
+const CAUSES: Record<Exclude<Cause, 'demande' | 'ecartes'>, string> = {
   caisse: 'Je n’ai pas trouvé de circuit avec ces pièces. Avec 8 grandes courbes, ou 16 petites, il y en a toujours un.',
   taille: typo('Aucun circuit ne tient dans cette pièce, même vide : elle est trop petite. Agrandissez-la, ou effacez-la pour ne plus limiter les circuits.'),
   meubles: 'Aucun circuit ne passe entre les meubles. Retirez ou déplacez un meuble.',
-  ecartes: typo('Tous les circuits possibles sont écartés. Pour en revoir, choisissez-en un dans la liste, en bas de « Mes circuits ».'),
 }
+
+/** Ce sont les écartés qui vident l'écran : on dit lesquels, sans accuser toute la caisse quand une demande ou la pièce limite déjà le choix. */
+const direEcartes = (exige: boolean, piece: boolean) =>
+  typo(
+    `${exige ? 'Les seuls circuits qui répondent à « Je veux… » sont écartés.' : piece ? 'Les seuls circuits qui tiennent dans cette pièce sont écartés.' : 'Tous les circuits possibles sont écartés.'} Pour en revoir, choisissez-en un dans la liste, en bas de « Mes circuits ».`,
+  )
 
 /** La carte d'une idée. Dans une pièce dessinée, elle donne la place que prend le circuit une fois posé. */
 interface CarteIdee {
@@ -388,13 +393,12 @@ export function Idees() {
       ) : pourquoi ? (
         <div className="rien">
           <p className="avis" role="status">
-            {CAUSES[pourquoi]}
+            {pourquoi === 'ecartes' ? direEcartes(exige, piece !== null) : CAUSES[pourquoi]}
           </p>
           {(piece || pourquoi === 'ecartes') && (
             <div className="actions">
               {pourquoi === 'ecartes' ? (
                 <button type="button" className="bouton principal" onClick={() => aller('favoris')}>
-                  <Icone nom="coeur" />
                   Voir les circuits écartés
                 </button>
               ) : pourquoi === 'caisse' ? (
