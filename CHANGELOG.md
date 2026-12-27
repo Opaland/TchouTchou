@@ -582,6 +582,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   l'application. Un appui de trop ne fait rien, et un nombre corrigé à la main
   n'est jamais effacé. Un comptage par photo versé avant un coffret est rendu à
   relire quand on l'annule.
+- **Quitter un circuit ramène là où l'on en était.** « Retour aux circuits » et
+  le bouton retour du téléphone remettaient la liste tout en haut : il fallait
+  redescendre jusqu'à la carte pour regarder la suivante. La carte ouverte se
+  retrouve maintenant à la même hauteur, dans Idées, « Mes circuits » et les
+  défis ; au clavier, on repart d'elle.
 - Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
   roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
 - Dans les idées, **« Inventer un circuit » se voit dès l'ouverture**, en haut, à
