@@ -1,9 +1,10 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { compter, emprise, piliersRequis, type Circuit } from '../domaine/circuit'
+import { emprise, type Circuit } from '../domaine/circuit'
+import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
-import { manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
+import { aSortir, manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
 
 const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
 import { versGestes } from '../domaine/atelier'
@@ -39,8 +40,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
   // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
-  const dejaLui = enCours?.origine === encoder({ ...circuit, elements: versGestes(circuit.elements) })
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
+  const dejaLui = enCours?.origine === encoder({ ...circuit, elements: versGestes(circuit.elements, cat) })
   const [mode, setMode] = useState<Mode>('plan')
   const [montage, setMontage] = useState(false)
   // Un guide laissé en route sur ce circuit : le bouton le dit, et y ramène.
@@ -53,28 +54,31 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const ici = marquage?.id === circuit.id ? marquage : null
   const placeMarque = ici ? Boolean(trouver(ici.avant, circuit)?.monte) : Boolean(monte)
 
+  // Un tunnel d'ordinaire ; davantage quand « Je veux… » en demande plusieurs.
+  const tunnels = tunnelsVoulus(inventaire, useMagasin((s) => s.voulu))
   const infos = useMemo(() => {
-    const besoin = compter(circuit)
-    const piliers = piliersRequis(circuit, cat)
-    if (piliers > 0) besoin['pilier'] = piliers
+    // Rails, piliers, et les tunnels que le plan montre : ils sont à sortir eux aussi.
+    const besoin = aSortir(circuit, cat, inventaire, tunnels)
     return {
       besoin,
-      total: Object.values(besoin).reduce((s, q) => s + q, 0),
       taille: emprise(circuit, cat, cotes.largeur),
       manque: manquantes(circuit, cat, inventaire),
-      reste: restantes(circuit, cat, inventaire),
+      reste: restantes(circuit, cat, inventaire, tunnels),
       presents: new Set<string>(niveaux(circuit, cat)),
       // Ce qui empêche de monter le circuit, quelle que soit la caisse.
       defauts: valider(circuit, cat, {}, { tol: TOLERANCE_DEFAUT, largeur: cotes.largeur }).problemes.filter((p) => GENANTS.includes(p.code)),
     }
-  }, [circuit, cat, cotes.largeur, inventaire])
+  }, [circuit, cat, cotes.largeur, inventaire, tunnels])
 
+  const abris = infos.besoin['tunnel'] ?? 0
   const liste = (inv: Record<string, number>) => (
     <ul className="liste-pieces">
       {Object.entries(inv).map(([id, q]) => (
         <li key={id}>
           <Picto id={id} />
           <strong>{q}</strong> {cat.get(id)?.nom ?? id}
+          {/* Le tunnel n'est pas un rail du circuit : on dit quoi en faire. */}
+          {id === 'tunnel' && inv === infos.besoin && ' (à poser par-dessus)'}
         </li>
       ))}
     </ul>
@@ -132,7 +136,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
       <div className="tapis">
         {mode === 'plan' ? (
-          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} />
+          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={tunnels} />
         ) : (
           <Suspense fallback={<p className="avis">On pose les rails…</p>}>
             <Vue3D circuit={circuit} cat={cat} largeur={cotes.largeur} vue={mode} />
@@ -142,10 +146,22 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       {mode !== 'plan' && (
         // À l'impression, la vue 3D ne sort pas : on imprime toujours le plan.
         <div className="tapis pour-impression">
-          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} />
+          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={tunnels} />
         </div>
       )}
       <Legende presents={infos.presents} />
+      {abris > 0 && (
+        <p className="note avec-picto">
+          <Picto id="tunnel" />
+          <span>
+            {typo(
+              abris > 1
+                ? 'Les toits violets, sur le plan, ce sont les tunnels de la caisse : chacun se pose par-dessus sa droite, une fois les rails montés.'
+                : 'Le toit violet, sur le plan, c’est le tunnel de la caisse : il se pose par-dessus cette droite, une fois les rails montés.',
+            )}
+          </span>
+        </p>
+      )}
       {piece && <DansLaPiece circuit={circuit} cat={cat} piece={piece} largeur={cotes.largeur} />}
 
       {manque && (

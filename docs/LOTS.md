@@ -7,16 +7,18 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 195 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 199 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
 puis les plus simples d'abord. Une idée de la veille qui prolonge un lot
 d'origine y a simplement ajouté son issue. Les lots 188 et 189, arrivés
-ensuite, sont rangés dans la section la plus proche de leur sujet (15 et 3).
-Les lots 190 à 193 (section 21) viennent de l'essai du train en ligne par
-le propriétaire, le 26/12/2026.
+ensuite, sont rangés dans la section la plus proche de leur sujet (15 et 3),
+comme le lot 200 (section 7). Les lots 190 à 193 (section 21) viennent de
+l'essai du train en ligne par le propriétaire, le 26/12/2026.
 Les lots 194 et 195 (section 22) sont venus ensuite, à la demande.
+Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
+26/12/2026, après l'essai du train vivant ; le numéro 199 est réservé.
 
 État : ✅ en ligne · 🔨 en cours · ⬜ à faire.
 
@@ -112,7 +114,7 @@ Les lots 194 et 195 (section 22) sont venus ensuite, à la demande.
 | 59 | « Voir dans ma pièce » essayé et réglé sur de vrais téléphones | 8 | ⬜ |
 | 60 | Le train qui roule dans la pièce sur iPhone aussi | 8 | ⬜ |
 
-## 7. La caisse (lots 61 à 70)
+## 7. La caisse (lots 61 à 70, et 200)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
@@ -120,12 +122,13 @@ Les lots 194 et 195 (section 22) sont venus ensuite, à la demande.
 | 62 | Relire et corriger ce que la photo a trouvé | 4 | ✅ |
 | 63 | Les vraies tailles des rails, vérifiées à la règle | 3 | ⬜ |
 | 64 | Le vrai contenu des coffrets Ikea | 22 | ⬜ |
-| 65 | De nouvelles droites : 10,8 cm, 7,2 cm, 5,4 cm | 18, 25 | ⬜ |
+| 65 | De nouvelles droites : 10,8 cm, 7,2 cm, 5,4 cm | 18, 25 | ✅ |
 | 66 | La petite courbe serrée Brio | 18 | ⬜ |
 | 67 | Le croisement à plat | 25 | ⬜ |
 | 68 | Les aiguillages et les circuits à plusieurs boucles | 12 | ⬜ |
 | 69 | Passage à niveau, butoir, plaque tournante | 25 | ⬜ |
 | 70 | « Avec deux rails de plus, tu pourrais faire ce huit » | 14 | ⬜ |
+| 200 | Les pièces de la maison : aiguillages, passage à niveau, rail à clochette, ponts à arcs et plaque tournante se comptent ; les idées emploient celles qui se traversent tout droit | 25, 126, 250 | ✅ |
 
 ## 8. Monter pour de vrai (lots 71 à 80)
 
@@ -238,7 +241,7 @@ Les lots 194 et 195 (section 22) sont venus ensuite, à la demande.
 | 140 | Une étagère de morceaux tout prêts : voie de garage, évitement, et les siens | 76 | ⬜ |
 | 141 | « Petite surface » : des circuits serrés qui tiennent sur une table | 77 | ⬜ |
 | 142 | Des circuits avec voie de garage, évitement ou boucle pour faire demi-tour | 84 | ⬜ |
-| 188 | Imposer des pièces : « je veux un circuit avec 5 tunnels, 3 lignes droites… » | 151 | ⬜ |
+| 188 | Imposer des pièces : « je veux un circuit avec 5 tunnels, 3 lignes droites… » | 151 | ✅ |
 
 ## 16. Apprendre en jouant, sur le tapis (lots 143 à 148)
 
@@ -328,6 +331,14 @@ propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
 |---|---|---|---|
 | 194 | Le tram-train de l'Ouest lyonnais en jouet de bois : quatre caisses, un pantographe, une cloche | 249 | ✅ |
 | 195 | Trois autres trains inspirés de vrais trains : le régional à étage, la locomotive de marchandises, le petit autorail bleu | 249 | ✅ |
+
+## 23. Mes trains (lots 196 à 198)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 196 | « Mes trains » : on compte ses locomotives, ses wagons et ses voitures, et le train qui roule en relief a ces véhicules-là | 246 | ✅ |
+| 197 | Choisir l'ordre des véhicules de son train | 246 | ⬜ |
+| 198 | Le comptage par photos reconnaît aussi les véhicules | 246 | ⬜ |
 
 ## Déjà en ligne
 

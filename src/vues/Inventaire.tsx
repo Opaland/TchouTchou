@@ -1,6 +1,7 @@
 import { useRetour } from '../etat/retour'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { catalogue, COFFRETS, indexer, totalVoie } from '../domaine/pieces'
+import { totalMateriel, VEHICULES } from '../domaine/materiel'
+import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
 import { ChampNombre } from './ChampNombre'
@@ -10,14 +11,17 @@ import { Picto } from './Picto'
 import { typo } from './typo'
 
 function pluriel(n: number, mot: string): string {
-  return `${n} ${mot}${n > 1 ? 's' : ''}`
+  // Espace insécable : le nombre ne quitte jamais son mot en bout de ligne.
+  return `${n}\u00a0${mot}${n > 1 ? 's' : ''}`
 }
 
 export function Inventaire() {
-  const { inventaire, cotes, regler, ajouter, viderInventaire, aller, avant, annuler } = useMagasin()
+  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, annuler } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
-  const rails = totalVoie(inventaire, indexer(pieces))
+  const index = useMemo(() => indexer(pieces), [pieces])
+  const rails = totalVoie(inventaire, index)
   const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
+  const vehicules = totalMateriel(materiel)
   const comptage = useComptage()
   const bandeau = useRef<HTMLParagraphElement>(null)
   const parPhoto = comptage.ouvert
@@ -63,14 +67,16 @@ export function Inventaire() {
     <section className="page">
       <h1>Mes rails</h1>
       <p className="chapo">
-        {tout === 0
+        {tout === 0 && vehicules === 0
           ? 'Dites-nous ce qu’il y a dans la caisse. Commencez par vos coffrets, puis corrigez pièce par pièce.'
-          : typo(`${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}.`)}
+          : typo(tout === 0
+            ? `${pluriel(vehicules, 'véhicule')} dans la caisse, et pas encore de rail.`
+            : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}${vehicules > 0 ? `, et ${pluriel(vehicules, 'véhicule')}` : ''}.`)}
       </p>
 
       {avant && (
         <p className="avis annulation" role="status" tabIndex={-1} ref={bandeau}>
-          {typo(`La caisse vient de changer : ${pluriel(tout, 'pièce')} maintenant.`)}
+          {typo(`La caisse vient de changer : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.`)}
           <button
             type="button"
             className="bouton"
@@ -145,34 +151,77 @@ export function Inventaire() {
       <ul className="coffrets">
         {COFFRETS.map((c) => (
           <li key={c.id}>
-            <button type="button" className="bouton" onClick={() => ajouter(c.contenu)}>
+            <button type="button" className="bouton" onClick={() => ajouter(c.contenu, c.vehicules)}>
               {typo(`Ajouter ${c.nom}`)}
             </button>
           </li>
         ))}
       </ul>
       <p className="note">
-        {typo('Ikea ne détaille pas le contenu de ses coffrets : ces quantités sont une estimation, à corriger en recomptant.')}
+        {typo(
+          'Ikea ne détaille pas le contenu de ses coffrets : ces quantités sont une estimation, à corriger en recomptant. Les coffrets de 20 et de 45 pièces ajoutent aussi leur train, compté ici pour trois véhicules chacun (une locomotive et deux wagons) : ce décompte ne vient pas d’Ikea, il est à vérifier sur votre boîte.',
+        )}
       </p>
 
 
       <h2>Pièce par pièce</h2>
-      <ul className="pieces">
-        {pieces.map((p) => {
-          const q = inventaire[p.id] ?? 0
+      {RANGEMENT.map((rayon, r) => (
+        <div key={rayon.nom} className="rayon">
+          <h3 id={`rayon-${r}`}>{rayon.nom}</h3>
+          <ul className="pieces" aria-labelledby={`rayon-${r}`}>
+            {rayon.pieces.map((id) => {
+              const p = index.get(id)
+              if (!p) return null
+              const q = inventaire[p.id] ?? 0
+              // Une seule règle pour toutes : au centimètre, et « environ » quand la mesure vient d'une photo.
+              const longueur = longueurAffichee(p)
+              return (
+                <li key={p.id} className={q > 0 ? 'piece' : 'piece vide'}>
+                  <Picto id={p.id} />
+                  <span className="nom">
+                    {p.nom}
+                    {longueur && <small>{typo(longueur)}</small>}
+                  </span>
+                  <span className="compteur">
+                    <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} disabled={q === 0} onClick={() => regler(p.id, q - 1)}>
+                      −
+                    </button>
+                    <ChampNombre valeur={q} nom={`Nombre de pièces : ${p.nom}`} regler={(n) => regler(p.id, n)} />
+                    <button type="button" aria-label={`Ajouter une pièce : ${p.nom}`} onClick={() => regler(p.id, q + 1)}>
+                      +
+                    </button>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+
+      <p className="note">
+        {typo('Les longueurs marquées « environ » ont été mesurées sur une photo, pas à la règle : elles peuvent être fausses d’un centimètre ou deux. Si un circuit ferme mal, mesurez la pièce à la règle : elle est peut-être un peu plus longue ou plus courte que prévu.')}
+      </p>
+      <p className="note">
+        {typo('Les aiguillages sont pris tout droit pour l’instant : leur branche ne sert pas encore. La plaque tournante et le grand pont se comptent, mais les circuits proposés ne s’en servent pas encore.')}
+      </p>
+
+      <h2 id="titre-trains">Mes trains</h2>
+      <ul className="vehicules" aria-labelledby="titre-trains">
+        {VEHICULES.map((v) => {
+          const q = materiel[v.id]
           return (
-            <li key={p.id} className={q > 0 ? 'piece' : 'piece vide'}>
-              <Picto id={p.id} />
+            <li key={v.id} className={q > 0 ? 'vehicule' : 'vehicule vide'}>
+              <Picto id={v.id} />
               <span className="nom">
-                {p.nom}
-                {p.genre === 'droite' && <small>{typo(`${Math.round((p.longueur ?? 0) / 10)} cm`)}</small>}
+                {v.titre}
+                {v.precision && <small> {v.precision}</small>}
               </span>
               <span className="compteur">
-                <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} disabled={q === 0} onClick={() => regler(p.id, q - 1)}>
+                <button type="button" aria-label={`Retirer un véhicule : ${v.nom}`} disabled={q === 0} onClick={() => reglerMateriel(v.id, q - 1)}>
                   −
                 </button>
-                <ChampNombre valeur={q} nom={`Nombre de pièces : ${p.nom}`} regler={(n) => regler(p.id, n)} />
-                <button type="button" aria-label={`Ajouter une pièce : ${p.nom}`} onClick={() => regler(p.id, q + 1)}>
+                <ChampNombre valeur={q} nom={`Nombre de véhicules : ${v.nom}`} regler={(n) => reglerMateriel(v.id, n)} />
+                <button type="button" aria-label={`Ajouter un véhicule : ${v.nom}`} onClick={() => reglerMateriel(v.id, q + 1)}>
                   +
                 </button>
               </span>
@@ -180,13 +229,18 @@ export function Inventaire() {
           )
         })}
       </ul>
+      <p className="note">
+        {typo(
+          'En relief, ce compte dit combien de véhicules suivent la locomotive, et le train choisi dit à quoi ils ressemblent. Le train s’arrête à sept véhicules, et à moins sur une voie très courte, pour ne jamais rattraper sa propre queue. Le tram-train, le train à grande vitesse et l’autorail ne se défont pas : ils gardent leurs véhicules à eux. Tant que rien n’est compté ici, chaque train reste comme il est dessiné.',
+        )}
+      </p>
 
       <div className="actions">
         <button type="button" className="bouton principal" disabled={rails === 0} onClick={() => aller('idees')}>
           <Icone nom="loupe" />
           Chercher des circuits
         </button>
-        {tout > 0 && (
+        {(tout > 0 || vehicules > 0) && (
           <button
             type="button"
             className="bouton discret"

@@ -36,7 +36,55 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **L'écran reste allumé pendant le montage**, sur les téléphones qui le
   permettent : les mains sont sur les rails, pas sur l'écran. Pas encore essayé
   sur un vrai téléphone.
-
+- **« Je veux… »** : dans « Idées », on choisit des pièces de sa caisse et un
+  nombre, avec de gros boutons − et + : « 5 tunnels », « 4 droites longues »,
+  « 2 rampes de pont ». Chaque idée en contient **au moins** autant, et le dit
+  (« 5 tunnels ✓ ») ; « D'autres idées » aussi. « Tout utiliser » demande
+  toutes les pièces d'une sorte, jamais plus que la caisse ; les rampes se
+  demandent par deux, comme un pont les prend. Les familles de pièces sont
+  repliées, et « Voir les idées » mène au résultat. Si rien ne convient,
+  l'écran dit seulement ce qui change (« 2 droites longues au lieu de 3 ») et
+  le propose d'un bouton. La demande reste sur l'appareil ; « Tout autoriser »
+  la retire.
+- **Plusieurs tunnels** : quand on en demande plusieurs, le plan, la vue en
+  relief et la liste des pièces à sortir les montrent tous, chacun sur sa
+  droite.
+- **Les pièces de la maison** : « Mes rails » connaît les pièces qu'on a
+  vraiment dans la caisse, chacune avec son petit dessin : la petite droite
+  (environ 11 cm), la très petite droite (environ 7 cm), les deux mini-droites
+  (environ 5 cm, à deux creux ou à deux boutons), l'aiguillage à gauche et
+  l'aiguillage à droite, le passage à niveau, le rail à clochette, le petit
+  pont à arcs, le grand pont à trois arcs et la plaque tournante. On les
+  compte comme les autres.
+- Leurs longueurs ont été mesurées sur une photo : l'écran les donne au
+  centimètre et les dit « environ ». Aiguillage, passage à niveau et petit
+  pont annoncent ainsi « environ 14 cm », comme la droite courte (14 cm)
+  qu'ils remplacent. Une note dit quoi faire si un circuit ferme mal : mesurer
+  la pièce à la règle.
+- « Mes rails » range ses vingt pièces sous cinq sous-titres : Droites,
+  Courbes, Ponts et tunnel (avec la rampe et le pilier), Pièces spéciales,
+  Décor. Sur un téléphone, le compteur passe sous le nom dès que le nom
+  manque de place : aucun nom ne prend plus de deux lignes.
+- Les idées de circuits s'en servent : un passage à niveau, un petit pont à
+  arcs ou un aiguillage pris tout droit à la place d'une droite courte, le
+  rail à clochette avec une très petite droite, et des petites droites quand
+  les grandes manquent. Le plan les dessine (plaque grise et barrière,
+  clochette, arcs rouges, branche de l'aiguillage), la vue en relief aussi,
+  et le guide de montage les nomme. Plaque, clochette et arcs sont cernés
+  d'un trait sombre, qui se voit sur le tapis vert comme sur le bois, et ils
+  restent visibles sur les petites cartes des idées.
+- La branche d'un aiguillage finit par une coupe nette, sur le plan comme
+  dans « Mes rails ». Le guide de montage dit : « Aiguillage : le train passe
+  tout droit. La branche reste libre, du côté gauche. » Et « Mes rails »
+  prévient que les aiguillages sont pris tout droit pour l'instant.
+- Quand la caisse a un tunnel, le plan montre sur quelle droite le poser. Le
+  tunnel a le même dessin partout, un toit violet à deux bouches sombres,
+  qu'on ne confond pas avec la plaque grise du passage à niveau. Il figure
+  alors dans « Les pièces à sortir » (« à poser par-dessus »), plus dans ce
+  qui reste dans la caisse.
+- « Modifier ce circuit » sur une idée qui emploie ces pièces : l'atelier
+  prévient que les pièces spéciales y deviennent des droites ordinaires, et
+  dit combien de droites manquent dans la caisse s'il en manque.
 - **« On l’a monté ! »** : un gros bouton sur chaque circuit, et à la fin du
   guide de montage (même s'il manquait une pièce), pour dire qu'on l'a monté
   pour de vrai. Pour fêter ça, un drapeau se plante, un train de trois voitures
@@ -333,6 +381,37 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   il roule dès qu'on le lui demande.
 - Au clavier, la touche Échap referme le choix de locomotive, et après un
   choix on reste sur le bouton qui l'avait ouvert.
+- **Mes trains**, dans « Mes rails » : trois compteurs, avec les mêmes boutons
+  plus et moins que les rails, pour dire combien vous avez de locomotives, de
+  wagons de marchandises et de voitures de voyageurs. C'est gardé sur
+  l'appareil avec la caisse. « Vider la caisse » range aussi les trains, et
+  « Annuler ce changement » les rend. Un comptage par photo ne touche pas aux
+  trains. Sur un téléphone, quelle que soit sa largeur, aucun nom de véhicule
+  n'est coupé au milieu d'un mot : quand la place manque, le compteur passe
+  sous le nom, pour les trois véhicules à la fois.
+- Les coffrets Lillabo de 20 et de 45 pièces ajoutent aussi leur train, compté
+  pour **trois véhicules** chacun : une locomotive et deux wagons. Ce décompte
+  ne vient pas d'Ikea mais de descriptions trouvées ailleurs, et la
+  répartition entre wagons et voitures est une supposition : c'est **à
+  vérifier sur votre boîte**, et l'écran le dit.
+- **En relief et depuis la locomotive, le train qui roule suit ce que vous
+  avez compté.** La règle tient en une phrase : **la caisse dit combien de
+  véhicules suivent, le train choisi dit à quoi ils ressemblent.**
+  - Derrière la locomotive à piles, la vapeur et la diesel : les wagons puis
+    les voitures comptés, chacun dans son genre, aux couleurs de la
+    locomotive.
+  - Derrière le train régional : autant de voitures à étage que de wagons et
+    de voitures comptés. Derrière la locomotive de marchandises : autant de
+    wagons, conteneurs et citernes.
+  - **Le tram-train, le train à grande vitesse et l'autorail ne se défont
+    pas** : ils gardent leurs quatre caisses, leurs trois véhicules, leur
+    caisse unique, quoi qu'on ait compté.
+  - Le train s'arrête à sept véhicules. Sur une voie qui ne se referme pas
+    (un lien partagé peut en décrire une), il est raccourci pour tenir sur
+    les rails posés.
+  - Tant que rien n'est compté, chacun des huit trains reste comme il est
+    dessiné.
+  - « Mes rails » l'explique sous les trois compteurs.
 
 #### Préparations
 
@@ -442,6 +521,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   relecture d'un comptage) faisaient 44 px : ils en font de nouveau 49, plus
   faciles à toucher. Le nom de la pièce garde la même place ; c'est son petit
   dessin qui est un peu resserré.
+- Dans « Mes rails », un nombre ne se sépare plus de son mot en bout de ligne
+  (« 5 véhicules », « 36 pièces »), et un deux-points ne commence plus une
+  ligne.
 - Sur un téléphone lent, la vapeur battait au rythme des images et non à
   celui du train : les coups d'échappement et les clacs des rails arrivaient
   en retard, inégaux, et ne se resserraient presque plus quand le train
@@ -518,6 +600,40 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Des parcours automatiques jouent « Ma pièce » sur téléphone et sur
   ordinateur : saisie touche par touche, glissé, clavier, rattrapages, pièce
   modifiée pendant une recherche, écran bas, boutons jamais sous la barre.
+- Des parcours automatiques jouent « Mes trains » sur téléphone (390 × 844 et
+  320 × 568) et sur ordinateur : compteurs, coffrets, annulation, anciennes
+  sauvegardes, clavier, aucun mot coupé, rien sous le menu, et le train en
+  relief compté véhicule par véhicule, y compris le plus long. Les largeurs
+  360, 412 et 414 px, où des noms étaient coupés, y sont mesurées aussi, comme
+  la taille des boutons plus et moins et les espaces insécables.
+- Un parcours compte quatre véhicules puis passe d'un train à l'autre : quatre
+  voitures à étage, quatre wagons, la rame entière du tram-train, du train à
+  grande vitesse et de l'autorail, puis de nouveau les wagons et la voiture
+  comptés derrière la diesel.
+- En relief, les parcours lisent ce que chaque véhicule **est** sur l'objet
+  dessiné, et non plus sur la liste qui a servi à le commander : une voiture
+  dessinée en wagon ferait échouer un parcours. Un autre ouvre une voie qui ne
+  se referme pas et compte les véhicules du train.
+- Les parcours automatiques prenaient 19 minutes sur GitHub, et la mise en
+  ligne les rejouait. Ils sont maintenant répartis sur quatre machines qui
+  tournent en même temps, dans la porte comme dans la mise en ligne, et le
+  navigateur de test est gardé d'une fois sur l'autre au lieu d'être
+  retéléchargé. Aucun parcours n'est retiré ni raccourci : tous sont
+  toujours joués, un quart par machine. Un seul contrôle final, « porte », reste
+  rouge dès qu'une machine échoue, et le site n'est publié que si les quatre
+  sont vertes. Un test relit ces réglages à chaque passage.
+- Ce test laissait passer quinze sabotages des réglages de GitHub, essayés
+  exprès : parcours filtrés ou sautés, échec toléré, contrôle « porte »
+  toujours vert. Il joue maintenant pour de bon le script du contrôle
+  « porte » dans ses seize cas (vert seulement si tout a réussi ; une machine
+  rouge, annulée ou sautée bloque) et exige les commandes exactes. Les quinze
+  sabotages le font rougir.
+- Ce que coûte chaque fichier de parcours, mesuré ici sur une machine
+  partagée et chargée (les 348 parcours d'alors, 12 min 24 s à deux à la
+  fois, 1 428 s en les mettant bout à bout) : le train en 3D 877 s pour 46 parcours (61 %
+  du temps, 19 s par parcours), le comptage 189 s pour 112 (13 %), l'atelier
+  155 s pour 110 (11 %), les parcours généraux 117 s pour 42 (8 %), la pièce
+  89 s pour 38 (6 %). Les autres parcours durent 1,4 à 2,8 s chacun.
 - Le choix des huit trains est vérifié sur huit tailles d'écran, du plus
   petit téléphone (320 sur 568, debout et couché) à l'ordinateur : boutons
   ronds toujours touchables, noms lisibles et dans leur bouton, dessin dans
@@ -585,7 +701,31 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - L'avancement du guide de montage (le circuit, la pièce où l'on en est, les
   pièces introuvables) est gardé sur l'appareil et relu avec prudence : un
   avancement abîmé ou d'un autre circuit est ignoré.
-
+- La recherche de circuits sait ne rendre que ceux qui contiennent au moins les
+  pièces demandées : elle pose les pièces de la maison autant de fois qu'il
+  faut et place plusieurs tunnels. Quand un premier essai n'en trouve aucun,
+  elle en tente quelques autres, toujours les mêmes ; puis elle donne le nombre
+  le plus proche. Sans demande, les idées sont exactement les mêmes
+  qu'avant.
+- Les pièces de la maison entrent dans la recherche de circuits sans changer
+  les formes : une fois le circuit dessiné en droites longues et courtes, une
+  droite est remplacée par des pièces qui font la même longueur à elles
+  toutes (au millimètre près), puis la fermeture est vérifiée comme avant. Un
+  circuit proposé se referme donc toujours. Sans pièce nouvelle dans la
+  caisse, les idées sont exactement celles d'avant.
+- Les pièces qui dépassent du rail (passage à niveau, aiguillage, pont à
+  arcs, clochette) ne sont posées qu'au sol, loin d'une rampe, et seulement là
+  où aucune autre voie ne passe à côté ni au-dessus.
+- Le moteur dit ce qu'il faut sortir de la caisse pour un circuit, tunnel
+  compris quand une droite peut le porter, et compte les droites qui manquent
+  à un circuit refait pour l'atelier. Il donne aussi la longueur de chaque
+  pièce telle qu'on l'écrit, au centimètre : une seule règle d'arrondi.
+- Les deux mini-droites (deux creux, deux boutons) ne servent qu'ensemble,
+  l'une derrière l'autre : le moteur ne sait pas ce qu'est un tenon, et l'une
+  sans l'autre empêcherait la boucle de s'emboîter.
+- Un circuit qui emploie ces pièces se partage par lien et reste dans la
+  mémoire des circuits déjà montrés ; « Modifier ce circuit » le rouvre dans
+  l'atelier en droites longues et courtes de même longueur.
 - Les règles du son : la vitesse de lecture du moteur et le rythme de la
   vapeur selon la vitesse du train, et le raccord d'une boucle (la fin fondue
   dans le début, pour qu'on n'entende pas la reprise).
@@ -640,9 +780,27 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   manquent. Il referme aussi un circuit en huit qui passe sur un pont, même
   quand il ne reste aucune droite dans la caisse, et ne lui reproche plus de
   manquer de courbes.
+- La règle du train : une seule locomotive, toujours présente, puis autant de
+  véhicules que de wagons et de voitures comptés, dessinés comme le veut le
+  train choisi ; les rames qui ne se défont pas (tram-train, train à grande
+  vitesse, autorail) gardent leur composition ; sept véhicules au plus ; et le
+  train compté est raccourci
+  tant qu'il ne laisse pas au moins 6 cm de voie libre entre son dernier
+  véhicule et sa locomotive. **Il ne se mord donc jamais la queue**, même sur
+  le plus petit rond de huit courbes, où le train de sept véhicules (39 cm)
+  tient largement sur les 114 cm de voie. S'il faut en retirer, c'est au genre
+  le plus nombreux : il reste des wagons et des voitures.
+- Sur une voie qui ne se referme pas, la longueur qui compte pour le train est
+  celle des rails posés, et non le tour complet, qui revient au départ par le
+  vide : sur une seule droite longue (22 cm), le train compté s'arrête à une
+  locomotive et un véhicule, au lieu de six véhicules plus longs que le rail.
 
 #### Préparations
 
+- Toutes les mesures relevées sur photo sont écrites à un seul endroit du
+  catalogue, marqué « à confirmer à la règle » : une mesure prise pour de
+  vrai s'y corrige d'un chiffre. Le rail à clochette, déjà dans les caisses
+  gardées, y devient un rail de 7,2 cm ; aucun identifiant n'a changé.
 - Chaque train connaît **sa vitesse la plus grande**, en kilomètres à l'heure,
   pour un futur compteur de vitesse : 100 pour le tram-train, 160 pour le
   régional à étage, 140 pour la locomotive de marchandises et l'autorail
@@ -669,6 +827,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   entre deux meubles dans une très grande pièce.
 - Quand rien ne tient, le calcul sait dire pourquoi : la caisse, la taille de
   la pièce, ou les meubles.
+- Les trains comptés entrent dans les données gardées sur l'appareil. Une
+  sauvegarde d'avant « Mes trains » se relit telle quelle, avec zéro véhicule ;
+  des nombres abîmés sont ramenés entre 0 et 99 sans toucher aux rails.
 
 #### Corrections
 
@@ -702,6 +863,42 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### Connu, pas encore fait
 
+- Les pièces de la maison : leurs longueurs viennent d'une photo (± 10 %) et
+  ne sont pas mesurées. Si une pièce est en vrai plus longue ou plus courte,
+  un circuit proposé avec elle peut forcer ou bâiller : à confirmer à la
+  règle, puis à corriger dans le catalogue. L'application n'a pas encore de
+  réglage pour saisir soi-même la longueur mesurée. L'écran dit « un
+  centimètre ou deux » : le grand pont peut s'écarter de 3 cm.
+- « Modifier ce circuit » refait les pièces spéciales en droites longues et
+  courtes sans regarder ce que la caisse contient : l'atelier le dit et
+  compte les droites qui manquent, mais ne cherche pas un autre découpage.
+- La deuxième sortie d'un aiguillage et les sorties de la plaque tournante ne
+  sont pas calculées : pas encore de voie de garage ni de circuit à plusieurs
+  boucles. La plaque tournante se compte, mais aucune idée ne l'emploie (sa
+  mesure, entre 14,5 et 15 cm, ne tombe sur aucune droite, et ses sorties
+  opposées auraient le même bout).
+- Le grand pont à trois arcs (environ 30 cm, au sol ou sur des piliers) se
+  compte et sait se dessiner, mais aucune idée ne l'emploie : sa longueur ne
+  s'accorde avec aucune somme de droites.
+- Tenons et trous ne sont pas modélisés. Seule précaution : les deux
+  mini-droites vont toujours par paire. Le sens d'emboîtement des aiguillages
+  (tenon ou trou à l'entrée) n'est pas vérifié.
+- Le tunnel est annoncé « à sortir » dès que le plan le montre ; le guide de
+  montage ne le compte pas parmi ses étapes.
+- L'atelier ne pose pas encore les pièces nouvelles : sa palette reste aux
+  huit gestes, et « Finir tout seul » ne se sert que d'eux.
+- Avec des rails recalés dans Réglages sur d'autres longueurs que 21,6 et
+  14,4 cm, les pièces nouvelles ne tombent plus juste : elles restent dans la
+  caisse et aucune idée ne les emploie.
+- En relief, le tunnel reste le tunnel de verdure du paysage, que la caisse
+  en ait un ou non ; le plan, lui, montre le tunnel de la caisse. Le guide de
+  montage ne dit pas quand le poser.
+- La montée photographiée (pièce longue et arquée d'environ 25 cm) est
+  comptée comme la « Rampe de pont » déjà connue, dont la longueur est réglée
+  sur celle de la droite longue : à confirmer à la règle elle aussi.
+- Les dessins des pièces nouvelles n'ont été jugés que sur captures d'écran
+  (390 × 844, 320 × 568, 1280 × 800), pas par un enfant ni sur un vrai
+  téléphone.
 - **Les nouveaux sons n'ont été écoutés par personne** : les extraits ont été
   choisis à la mesure, pas à l'oreille. Le carillon non plus n'a pas été
   entendu. À écouter avant de les mettre en ligne. Le sifflet de la vapeur
@@ -786,6 +983,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   est bornée par la largeur de l'écran. Un plan rapproché sur la locomotive
   à l'ouverture reste à faire.
 - La vue 3D pèse lourd à télécharger la première fois (environ 650 ko).
+- Le contenu en véhicules des coffrets Lillabo n'a pas été vérifié sur une
+  vraie boîte.
+- On ne choisit pas encore l'ordre des véhicules du train, et une seule
+  locomotive roule, même si vous en avez compté plusieurs.
+- Le comptage par photo ne reconnaît pas les véhicules : ils se comptent à la
+  main.
+- « Mes trains » n'a pas encore été essayé sur un vrai téléphone ni avec un
+  lecteur d'écran réel.
+- Dans « Mes rails », « Clochette Brio » est encore coupé au milieu du mot à
+  certaines largeurs : sur ordinateur, sur tablette, et sur un téléphone de
+  345 à 368 px de large. Les noms des véhicules, eux, ne le sont plus.
+- Une rame qui ne se défait pas n'est pas raccourcie sur une voie qui ne se
+  referme pas : sur un seul rail ouvert par un lien, le tram-train dépasse.
 
 ## 0.1.0 — 26 décembre 2026
 

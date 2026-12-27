@@ -1,0 +1,78 @@
+import * as THREE from 'three'
+import type { Habit } from '../domaine/pieces'
+
+/**
+ * Ce qui distingue en relief une pièce traversée tout droit : la barrière du
+ * passage à niveau, la clochette, les arcs d'un pont. Le rail lui-même est déjà
+ * posé ; on n'ajoute ici que ce qui dépasse. Repère local : x dans le sens de la
+ * marche, y vers le haut, z vers la droite du train ; l'origine est au milieu
+ * de la pièce, au niveau du sol de la voie.
+ */
+
+const matieres = new Map<string, THREE.MeshStandardMaterial>()
+/** Une matière par couleur, partagée : les morceaux de même teinte sont réunis ensuite. */
+function mat(couleur: string): THREE.MeshStandardMaterial {
+  let m = matieres.get(couleur)
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.7, side: THREE.DoubleSide })
+    matieres.set(couleur, m)
+  }
+  return m
+}
+
+function boite(l: number, h: number, p: number, couleur: string, x: number, y: number, z: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), mat(couleur))
+  m.position.set(x, y, z)
+  m.castShadow = true
+  return m
+}
+
+/** Des arcs dressés le long de la voie, d'un côté : `nombre` demi-cercles bout à bout. */
+function arcs(longueur: number, nombre: number, z: number, couleur: string, base: number): THREE.Mesh[] {
+  const rayon = longueur / nombre / 2
+  return Array.from({ length: nombre }, (_, i) => {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(rayon - 4, 4, 6, 16, Math.PI), mat(couleur))
+    // Aplati : un arc de pont est plus large que haut.
+    arc.scale.y = 0.62
+    arc.position.set(-longueur / 2 + rayon * (2 * i + 1), base, z)
+    arc.castShadow = true
+    return arc
+  })
+}
+
+export function habitEnRelief(habit: Habit, longueur: number, largeur: number, epaisseur: number): THREE.Group {
+  const g = new THREE.Group()
+  const bord = largeur / 2
+  if (habit === 'passage') {
+    // La plaque grise de la route, de part et d'autre du rail, et la barrière rouge et blanche.
+    for (const cote of [-1, 1]) g.add(boite(longueur - 8, epaisseur - 2, longueur / 2 - bord, '#8d939b', 0, (epaisseur - 2) / 2, cote * (bord + (longueur / 2 - bord) / 2)))
+    const z = bord + 16
+    g.add(boite(8, 34, 8, '#f4f4f0', -longueur * 0.3, 17 + epaisseur, z))
+    for (let i = 0; i < 4; i++) g.add(boite(longueur * 0.15, 6, 5, i % 2 === 0 ? '#d63a2f' : '#f4f4f0', -longueur * 0.3 + longueur * 0.15 * (i + 0.5), 30 + epaisseur, z))
+  } else if (habit === 'clochette') {
+    const z = bord + 14
+    g.add(boite(longueur * 0.5, epaisseur, 22, '#e6c88f', 0, epaisseur / 2, z - 3))
+    g.add(boite(4, 30, 4, '#22302a', 0, 15 + epaisseur, z))
+    const cloche = new THREE.Mesh(new THREE.SphereGeometry(13, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#f2b632'))
+    cloche.position.set(0, 26 + epaisseur, z)
+    cloche.castShadow = true
+    g.add(cloche)
+  } else if (habit === 'pont-arcs' || habit === 'grand-pont') {
+    const couleur = habit === 'pont-arcs' ? '#d63a2f' : '#f07a1c'
+    for (const cote of [-1, 1]) {
+      g.add(...arcs(longueur, habit === 'pont-arcs' ? 2 : 3, cote * (bord + 4), couleur, epaisseur - 2))
+      g.add(boite(longueur, 5, 5, couleur, 0, epaisseur - 1, cote * (bord + 4)))
+    }
+  } else {
+    // L'aiguillage : le début de la voie qui s'écarte, du côté annoncé.
+    const cote = habit === 'aiguillage-gauche' ? -1 : 1
+    const pas = 6
+    for (let k = 0; k < pas; k++) {
+      const t = (k + 0.5) / pas
+      const morceau = boite(longueur / pas + 4, epaisseur - 1, largeur, '#e6c88f', -longueur / 2 + longueur * t, (epaisseur - 1) / 2, cote * longueur * 0.36 * t * t)
+      morceau.rotation.y = -cote * Math.atan(0.72 * t)
+      g.add(morceau)
+    }
+  }
+  return g
+}

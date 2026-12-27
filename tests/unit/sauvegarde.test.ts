@@ -62,6 +62,21 @@ describe('données enregistrées', () => {
   })
 })
 
+describe('le matériel roulant dans la sauvegarde', () => {
+  it('une sauvegarde d’avant « Mes trains » se relit en entier, avec aucun véhicule compté', () => {
+    const d = assainir({ inventaire: { 'courbe-grande': 8 }, cotes: COTES_DEFAUT, favoris: [] })
+    expect(d.inventaire).toEqual({ 'courbe-grande': 8 })
+    expect(d.materiel).toEqual({ locomotive: 0, wagon: 0, voiture: 0 })
+  })
+  it('garde les véhicules comptés, et écarte ce qui est abîmé sans toucher au reste', () => {
+    expect(assainir({ materiel: { locomotive: 1, wagon: 2, voiture: 4 } }).materiel).toEqual({ locomotive: 1, wagon: 2, voiture: 4 })
+    const d = assainir({ inventaire: { rampe: 2 }, materiel: { locomotive: -1, wagon: 'deux', voiture: 2.6, avion: 3 } })
+    expect(d.materiel).toEqual({ locomotive: 0, wagon: 0, voiture: 2 })
+    expect(d.inventaire).toEqual({ rampe: 2 })
+    expect(assainir({ materiel: 'un train' }).materiel).toEqual({ locomotive: 0, wagon: 0, voiture: 0 })
+  })
+})
+
 describe('brouillon de l’atelier', () => {
   it('n’existe pas tant qu’on n’a rien construit', () => {
     expect(assainir({}).brouillon).toBeNull()
