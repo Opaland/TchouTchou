@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { degage } from './barre'
+import { arriver } from './entree'
 import { champPorte, codeDeLaPorte, franchirLaPorte, ouvrirReglages } from './porte'
 
 const onglet = (page: Page, nom: string) => page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: nom })
@@ -161,7 +162,7 @@ test('des chiffres d’un autre clavier (pleine chasse, arabes-indiens) sont com
 })
 
 test('venu de « Saisir ma clé » : le champ de la porte a le focus ; si l’on n’entre pas, la visite suivante s’ouvre en haut', async ({ page }) => {
-  await page.goto('/')
+  await arriver(page)
   await page.getByRole('button', { name: 'Compter avec des photos' }).click()
   await page.getByRole('button', { name: 'Saisir ma clé' }).click()
   await expect(champPorte(page)).toBeFocused()
