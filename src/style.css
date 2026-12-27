@@ -946,6 +946,10 @@ main:has(.atelier) { padding-bottom: 0; }
 @media print {
   .train-plan, .bouton-train { display: none !important; }
 }
+
+/* Réglages : ce qui est tapé et pas encore enregistré se dit à côté du champ. */
+.attente-saisie { margin: 0; font-weight: 700; color: #a3271e; }
+.attente-saisie:empty { position: absolute; }
 /* Deux images à prendre, l'appui puis la rampe : à elles deux, la hauteur d'une consigne de trois lignes. */
 .montage .etape .a-prendre .picto:not(:only-child) { width: 3.9rem; height: 2.9rem; }
 .montage .etape .a-prendre:has(.picto + .picto) { gap: 0.3rem; }
