@@ -137,6 +137,15 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
   /** Un arbre ou une maison juste devant un coin vivant le cacherait à l'ouverture. */
   const cacheUnCoin = (genre: GenreDecor, x: number, y: number, rayon: number) =>
     (genre === 'arbre' || genre === 'maison') && decor.some((d) => VIVANTS.has(d.genre) && Math.abs(d.x - x) < d.rayon * 0.6 + rayon && d.y > y && d.y - y < d.rayon + 130)
+  /**
+   * Le feuillage d'un arbre, dont la largeur dépend de sa variante comme au dessin, est plus large que la place
+   * qu'il prend au sol : au ras de la voie, il passait au-dessus du rail et bouchait la vue de la locomotive.
+   */
+  const surplombe = (genre: GenreDecor, x: number, y: number, variante: number) => {
+    const hauteur = 62 + (variante % 46)
+    // Un grand arbre recule davantage : de près, il remplissait la moitié de l'image.
+    return genre === 'arbre' && !loinDeLaVoie(x, y, hauteur * (variante % 3 === 0 ? 0.36 : 0.4) + (hauteur >= 80 ? 46 : 16))
+  }
   const tirer = (genre: GenreDecor, nombre: number, rayon: number, essais: number) => {
     let faits = 0
     for (let essai = 0; essai < essais && faits < nombre; essai++) {
@@ -144,7 +153,7 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
       const y = e.minY - bord + alea() * (e.profondeur + 2 * bord)
       const variante = Math.floor(alea() * 1000)
       const cap = Math.floor(alea() * 8) * 45
-      if (!loinDeLaVoie(x, y, rayon) || !horsDesRoutes(x, y, rayon) || !loinDesAutres(x, y, rayon) || cacheUnCoin(genre, x, y, rayon)) continue
+      if (!loinDeLaVoie(x, y, rayon) || !horsDesRoutes(x, y, rayon) || !loinDesAutres(x, y, rayon) || cacheUnCoin(genre, x, y, rayon) || surplombe(genre, x, y, variante)) continue
       decor.push({ genre, x, y, cap, rayon, variante })
       faits++
     }
@@ -185,6 +194,6 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
     if (!meilleurs || poses.length > meilleurs.poses.length || (poses.length === meilleurs.poses.length && pire < meilleurs.pire)) meilleurs = { poses, pire }
   }
   decor.push(...meilleurs!.poses)
-  for (const [genre, nombre, rayon] of VOULUS) if (!VIVANTS.has(genre)) tirer(genre, nombre, rayon, 120)
+  for (const [genre, nombre, rayon] of VOULUS) if (!VIVANTS.has(genre)) tirer(genre, nombre, rayon, 300)
   return decor
 }
