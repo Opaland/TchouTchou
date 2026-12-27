@@ -22,12 +22,12 @@ export function consigne(c: Circuit, cat: Catalogue, etape: number, inv: Inventa
   const nom = p?.nom ?? e.piece
   if (p?.genre === 'courbe') return `${nom} : le train tourne à ${e.sens === -1 ? 'droite' : 'gauche'}.`
   if (p?.genre === 'rampe') {
-    return e.sens === -1 ? `${nom} : elle descend jusqu’au sol.` : `${nom} : elle monte. D’abord, sous le haut, ${dessous}.`
+    return e.sens === -1 ? `${nom} : elle descend jusqu’au sol.` : `${nom} : elle monte.${dessous && ` D’abord, sous le haut, ${dessous}.`}`
   }
   // Un aiguillage est pris tout droit : on ne dit pas « à gauche : tout droit », on dit où reste sa branche.
   if (p?.habit === 'aiguillage-gauche' || p?.habit === 'aiguillage-droit') {
     return `Aiguillage : le train passe tout droit. La branche reste libre, du côté ${p.habit === 'aiguillage-gauche' ? 'gauche' : 'droit'}.`
   }
-  if (z > 1) return `${nom} : en haut. D’abord, sous le bout, ${dessous}.`
+  if (z > 1) return `${nom} : en haut.${dessous && ` D’abord, sous le bout, ${dessous}.`}`
   return `${nom} : tout droit.`
 }

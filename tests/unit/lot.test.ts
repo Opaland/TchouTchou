@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets } from '../../src/domaine/pieces'
+import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets, COTES_BRIO } from '../../src/domaine/pieces'
 import { proposer } from '../../src/domaine/solveur'
 import { compacter, relire } from '../../src/etat/lot'
+import { useMagasin } from '../../src/etat/magasin'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
 const lot = proposer(inventaireDepuisCoffrets({ 'lillabo-50': 1 }), cat, { graine: 1, essais: 800, nombre: 6, largeur: 40 }).map((p, i) => (i === 2 ? { ...p, dejaVue: true } : p))
@@ -45,5 +46,17 @@ describe('le lot d’idées gardé sur l’appareil', () => {
     expect(abime((l) => void (l[1]!.emprise = { largeur: 10 }))).toBeNull()
     expect(abime((l) => void (l[1]!.restantes = { 'droite-longue': 'deux' }))).toBeNull()
     expect(abime((l) => void delete l[3]!.etiquette)).toBeNull()
+  })
+
+  it('un lot calculé avec les anciennes cotes de départ ne se remontre pas : il est recherché de nouveau', () => {
+    const lire = (cotes: object, plus: object = {}) => {
+      const lu = { cotes, lot: compacter(lot), dejaVus: lot.map((p) => p.circuit.id), recentes: ['papillon'], ...plus }
+      return useMagasin.persist.getOptions().merge!(lu, useMagasin.getState()) as ReturnType<typeof useMagasin.getState>
+    }
+    expect(lire(COTES_DEFAUT).propositions).toHaveLength(6)
+    expect(lire(COTES_BRIO, { cotesRevues: true }).propositions).toHaveLength(6)
+    const migre = lire(COTES_BRIO)
+    expect(migre.propositions).toBeNull()
+    expect([migre.dejaVus, migre.recentes]).toEqual([[], []])
   })
 })

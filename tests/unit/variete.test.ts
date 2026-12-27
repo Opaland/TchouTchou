@@ -4,7 +4,7 @@ import { creerAlea, entier } from '../../src/domaine/alea'
 import { echantillonner, emprise, type Catalogue, type Circuit, type Element } from '../../src/domaine/circuit'
 import * as formes from '../../src/domaine/formes'
 import { MAX_PIECES } from '../../src/domaine/partage'
-import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets, totalVoie, type Inventaire } from '../../src/domaine/pieces'
+import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, inventaireDepuisCoffrets, totalVoie, type Inventaire } from '../../src/domaine/pieces'
 import { difficulte, proposer, retenir, signature, squelette, tailleDuCache, type Memoire, type Proposition } from '../../src/domaine/solveur'
 import * as validation from '../../src/domaine/validation'
 import { seCroise, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
@@ -185,6 +185,13 @@ describe('variété avec une caisse de 500 rails', () => {
       return performance.now() - debut
     })
     expect(Math.min(...durees)).toBeLessThan(1000)
+  })
+
+  it('dessine pour la place libre : avec des rails Brio, plus de cent rails dans 4,5 m²', () => {
+    // Avec les cotes Lillabo, un grand circuit y entre aussi par hasard ; ici, il faut l'avoir dessiné pour la place.
+    for (const lot of appuis(CAISSE_500, 3, indexer(catalogue(COTES_BRIO)), { largeur: 2500, profondeur: 1800 })) {
+      expect(Math.max(...lot.map((p) => p.rails))).toBeGreaterThanOrEqual(100)
+    }
   })
 
   it('remplit la place libre quand elle est indiquée', () => {
