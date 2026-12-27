@@ -200,6 +200,13 @@ La caisse, les mesures, le plan de la pièce et les circuits gardés restent sur
 l'appareil. Aucun
 traceur.
 
+La **copie de secours** (Réglages) est un fichier que l'application écrit sur
+l'appareil et ne transmet à personne : c'est à la famille de le garder ou de
+le passer. Il contient la caisse, les trains, les mesures, le plan de la pièce, les défis
+réussis, les circuits écartés et les circuits gardés, donc leurs noms. L'enregistrement et la reprise du fichier
+n'ont été essayés que dans le navigateur de test, pas sur un vrai téléphone ni
+dans l'application installée.
+
 Une seule chose quitte l'appareil, et seulement quand le parent le demande et
 le confirme : pour **compter la caisse**, les photos choisies, la liste des
 pièces et les mesures des rails partent chez Anthropic, avec sa propre clé.

@@ -7,6 +7,7 @@ import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
 import { useSaisies } from '../etat/saisies'
+import { CopieDonnees } from './CopieDonnees'
 import { typo } from './typo'
 
 const CHAMPS: Array<{ cle: keyof Mesures; nom: string; aide: string }> = [
@@ -270,6 +271,9 @@ export function Reglages() {
           </p>
         )}
       </form>
+
+      <h2>Une copie de secours</h2>
+      <CopieDonnees />
 
       <h2>Compter avec des photos</h2>
       <CleAnthropic />
