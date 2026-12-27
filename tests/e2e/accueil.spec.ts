@@ -181,12 +181,16 @@ test('les idées du coffret d’essai ne passent pas pour « déjà vues » quan
   await page.goto('/')
   await expect(page.locator('.idee')).toHaveCount(6)
   expect(await memoire(page)).toBe(0)
-  // Caisse vide aussi, « D'autres idées » tient parole : le lot suivant ne ressert aucune carte du premier.
+  // Caisse vide aussi, « D'autres idées » tient parole : du nouveau d'abord. Un vrai coffret de 45 pièces ne donne
+  // qu'une quinzaine de circuits : ceux qui complètent le lot sont marqués « Déjà vu ».
   const cartes = () => page.locator('.idee').evaluateAll((l) => l.map((e) => e.getAttribute('data-signature')))
   const premier = await cartes()
   await page.getByRole('button', { name: 'D’autres idées' }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
-  expect((await cartes()).filter((c) => premier.includes(c))).toEqual([])
+  const deuxieme = await cartes()
+  expect(deuxieme.filter((c) => !premier.includes(c)).length).toBeGreaterThanOrEqual(3)
+  const marquees = await page.locator('.idee', { has: page.locator('.marque', { hasText: 'Déjà vu' }) }).evaluateAll((l) => l.map((e) => e.getAttribute('data-signature')))
+  expect(marquees).toEqual(deuxieme.filter((c) => premier.includes(c)))
   expect(await memoire(page)).toBe(0)
   await page.getByRole('button', { name: 'Remplir ma caisse' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
@@ -194,7 +198,7 @@ test('les idées du coffret d’essai ne passent pas pour « déjà vues » quan
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
   // La vraie caisse : on ne parle plus de coffret d'essai, rien n'est marqué « Déjà vu », et ce lot-ci est retenu.
-  await expect(page.locator('.chapo')).toContainText('28 rails de votre caisse')
+  await expect(page.locator('.chapo')).toContainText('18 rails de votre caisse')
   await expect(page.getByRole('button', { name: 'Remplir ma caisse' })).toHaveCount(0)
   await expect(page.locator('.idee .marque')).toHaveCount(0)
   expect(await memoire(page)).toBe(6)
@@ -221,26 +225,66 @@ test('une caisse qui n’a que des arbres : on le dit, et les circuits d’essai
 })
 
 test('sur un circuit à pont, chaque véhicule est dessiné une seule fois, et le train au sol passe sous le pont', async ({ page }) => {
-  await page.goto('/#circuit=MLNDDCDDCDDLLLGGCGGCGG&nom=Le%20huit%20de%20Tom')
+  await page.goto('/#circuit=MCCNDDCDDCDDLLCCGGCGGCGG&nom=Le%20huit%20de%20Tom')
   const tapis = page.locator('.fiche .tapis').first()
   await expect(tapis.locator('.train-plan')).toHaveCount(2)
   await expect(tapis.locator('.train-plan [data-voiture]:not([style*="none"])')).toHaveCount(3)
   // Dans le dessin, la couche basse du train vient après toutes les pièces au sol et avant la première rampe.
   const ordre = await tapis.locator('svg.plan').evaluate((svg) =>
-    [...svg.children].map((g) => (g.matches('.train-plan') ? `train-${g.getAttribute('data-couche')}` : g.querySelector('path[d^="M-9 -13"]') ? 'rampe' : g.tagName === 'g' ? 'rail' : 'autre')),
+    [...svg.children].map((g) => (g.matches('[data-appui]') ? 'appui' : g.matches('.train-plan') ? `train-${g.getAttribute('data-couche')}` : g.querySelector('path[d^="M-9 -13"]') ? 'rampe' : g.tagName === 'g' ? 'rail' : 'autre')),
   )
   const bas = ordre.indexOf('train-bas')
   expect(bas).toBeGreaterThan(0)
   expect(ordre.indexOf('rampe')).toBeGreaterThan(bas)
   expect(ordre.slice(0, bas)).not.toContain('rampe')
   expect(ordre.at(-1)).toBe('train-haut')
-  // Les dix-neuf rails du sol sont tous sous le train au sol : il ne se glisse pas dessous. Après lui, seul le pont.
-  expect(ordre.slice(0, bas).filter((x) => x === 'rail')).toHaveLength(19)
+  // Les vingt rails du sol sont tous sous le train au sol : il ne se glisse pas dessous. Après lui, seul le pont.
+  expect(ordre.slice(0, bas).filter((x) => x === 'rail')).toHaveLength(20)
   // Au départ la locomotive est au pied de la rampe : elle roule déjà dessus, la rampe ne la cache pas. Revenue au sol, elle passe dans la couche du dessous.
   const couche = () => tapis.locator('.train-plan:has([data-voiture="locomotive"]:not([style*="none"]))').getAttribute('data-couche')
   expect(await couche()).toBe('haut')
   await expect.poll(couche, { timeout: 15_000 }).toBe('bas')
   await expect(tapis.locator('.train-plan [data-voiture]:not([style*="none"])')).toHaveCount(3)
+})
+
+test('le huit de la boîte : le tunnel porte le pont, la légende et la liste le disent, sans parler de pilier', async ({ page }) => {
+  await semer(page, { inventaire: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 } })
+  await page.goto('/')
+  const papillon = page.locator('.idee[data-famille="papillon"]')
+  await expect(papillon).toHaveCount(1)
+  await expect(papillon).toContainText('16 rails sur 16 et 1 tunnel')
+  await papillon.locator('.apercu').click()
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
+  await expect(page.locator('.fiche .tapis').first().locator('[data-appui="tunnel"]')).toHaveCount(1)
+  const legende = page.getByLabel('Code couleur des hauteurs')
+  await expect(legende).toContainText('Tunnel, sous le pont')
+  await expect(legende).not.toContainText('Pilier')
+  await expect(page.locator('.liste-pieces').first()).toContainText('Tunnel (sous le pont)')
+  // Le seul tunnel de la caisse est pris : rien à poser par-dessus une droite.
+  await expect(page.getByText('toit violet')).toHaveCount(0)
+})
+
+test('un pont sans croisement, sans pilier dans la caisse : plan, légende et guide disent le tunnel, comme la liste', async ({ page }) => {
+  await semer(page, { inventaire: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 } })
+  await page.goto('/#circuit=LLGGGGMNGGGG&nom=Colline')
+  await expect(page.locator('.liste-pieces').first()).toContainText('Tunnel (sous le pont)')
+  await expect(page.locator('.fiche .tapis').first().locator('[data-appui="tunnel"]')).toHaveCount(1)
+  await expect(page.getByLabel('Code couleur des hauteurs')).not.toContainText('Pilier')
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  // Pâle tant que le guide n'y est pas : il se pose avec la rampe qui monte, la septième pièce.
+  const appui = page.locator('svg.plan [data-appui="tunnel"]')
+  await expect(appui).toHaveAttribute('opacity', '0.25')
+  for (let i = 0; i < 6; i++) {
+    await expect(async () => {
+      // Le guide ignore deux appuis trop rapprochés : on tape au rythme d'une main.
+      await page.getByRole('button', { name: 'Pièce posée' }).click()
+      await expect(page.getByText(`Pièce ${i + 2} sur 12`)).toBeVisible({ timeout: 300 })
+    }).toPass()
+  }
+  await expect(page.locator('.consigne')).toContainText('D’abord, le tunnel dessous.')
+  await expect(appui).toHaveAttribute('opacity', '1')
+  // Et en image, à côté de la rampe, pour qui ne lit pas encore.
+  await expect(page.locator('.etape .picto')).toHaveCount(2)
 })
 
 test('le petit train ne gêne ni le guide de montage ni la page imprimée', async ({ page }) => {

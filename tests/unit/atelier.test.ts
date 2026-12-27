@@ -4,10 +4,15 @@ import { bilan, caisseAtelier, completer, MAX_PIECES_ATELIER, PALETTE, possibili
 import { cotesDepuisMesures } from '../../src/domaine/calibrage'
 import { encoder } from '../../src/domaine/partage'
 import { compter, piliersRequis, tracer, type Circuit, type Element } from '../../src/domaine/circuit'
-import { catalogue, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
+import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { seCroise, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
+/**
+ * Les circuits écrits lettre à lettre pour les rails Brio (rayon 182, droites de 216 et 144) ne se referment
+ * qu'avec eux. Ils éprouvent la recherche de « finir tout seul », pas les cotes : on les garde sur leur catalogue.
+ */
+const catBrio = indexer(catalogue(COTES_BRIO))
 const opt = { tol: TOLERANCE_DEFAUT, largeur: 40 }
 const G: Element = { piece: 'courbe-grande', sens: 1 }
 const D: Element = { piece: 'courbe-grande', sens: -1 }
@@ -17,19 +22,27 @@ const C: Element = { piece: 'droite-courte' }
 const M: Element = { piece: 'rampe', sens: 1 }
 const N: Element = { piece: 'rampe', sens: -1 }
 const circuit = (elements: Element[]): Circuit => ({ id: 't', nom: 't', elements })
-/** Des rails mesurés à la maison (20, 10 et 44 cm) : un pont serré dont un pilier tombe sur la voie du dessous. */
+/**
+ * Des rails mesurés à la maison (20, 10 et 44 cm) : un pont serré, dont l'appui tombe sur la voie du dessous.
+ * Elle y passe au milieu et en travers : un tunnel l'enjambe, pas un pilier.
+ */
 const cotesSerre = cotesDepuisMesures({ droiteLongue: 200, droiteCourte: 100, diametreCercle: 440 })!
 const catSerre = indexer(catalogue(cotesSerre))
 const SERRE: Element[] = [M0(), N0(), ...rep({ piece: 'courbe-grande', sens: -1 }, 6), ...rep({ piece: 'droite-courte' }, 4), ...rep({ piece: 'courbe-grande', sens: 1 }, 6)]
 function M0(): Element { return { piece: 'rampe', sens: 1 } }
 function N0(): Element { return { piece: 'rampe', sens: -1 } }
 function rep(e: Element, n: number): Element[] { return Array<Element>(n).fill(e) }
+/**
+ * Un huit aux cotes de départ, dont le sommet du pont tombe 28 mm à côté de l'axe de la voie du dessous
+ * (trois droites courtes d'un côté, deux longues de l'autre) : ni pilier ni tunnel ne tient là.
+ */
+const GENE: Element[] = [L, L, G, G, C, C, C, G, G, G, G, L, L, M, N, C, C, C, D, D, D, D, L, L, D, D]
 const stock: Inventaire = { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 10, 'droite-courte': 10, rampe: 2, pilier: 2 }
 
 /** La suite proposée ferme-t-elle vraiment le circuit, avec les pièces de la caisse ? */
-function ferme(debut: Element[], suite: Element[] | null, inv: Inventaire = stock): boolean {
+function ferme(debut: Element[], suite: Element[] | null, inv: Inventaire = stock, c = cat): boolean {
   if (!suite) return false
-  return valider(circuit([...debut, ...suite]), cat, inv, opt).ok
+  return valider(circuit([...debut, ...suite]), c, inv, opt).ok
 }
 
 describe('finir tout seul', () => {
@@ -153,26 +166,39 @@ describe('finir tout seul', () => {
   })
 
   it('refuse de finir quand un pilier tomberait sur la voie du dessous', () => {
-    expect(completer(SERRE, stock, catSerre, { largeur: cotesSerre.largeur })).toBeNull()
+    // La voie revient bien au départ, mais l'appui du pont gêne : même avec un tunnel, rien à finir.
+    expect(tracer(circuit(GENE), cat).ecart.distance).toBeLessThan(1)
+    expect(completer(GENE, { ...stock, tunnel: 2 }, cat, { largeur: 40 })).toBeNull()
+    // Privé de ses trois dernières pièces, il n'a pas d'autre fin : on renonce plutôt que de rendre un circuit faux.
+    expect(completer(GENE.slice(0, -3), { ...compter(circuit(GENE)), pilier: 2, tunnel: 2 }, cat, { largeur: 40 })).toBeNull()
   })
 })
 
 describe('finir tout seul, sur un circuit en huit', () => {
   // Un huit avec pont : la voie tourne autant à droite qu'à gauche, et aucune droite ne reste dans la caisse.
   const huit = depuisFragment('#circuit=MLNDDCDDCDDCLCCGGCGGCGG')!.elements
-  const caisse: Inventaire = { ...compter(circuit(huit)), pilier: piliersRequis(circuit(huit), cat) }
+  const caisse: Inventaire = { ...compter(circuit(huit)), pilier: piliersRequis(circuit(huit), catBrio) }
   it('le huit entier est un circuit valide', () => {
-    expect(valider(circuit(huit), cat, caisse, opt).ok).toBe(true)
+    expect(valider(circuit(huit), catBrio, caisse, opt).ok).toBe(true)
   })
   it.each([1, 2, 3])('à %i pièce(s) de la fin, il pose les courbes qui manquent', (coupe) => {
     const debut = huit.slice(0, huit.length - coupe)
-    const suite = completer(debut, caisse, cat, { largeur: 40 })
+    const suite = completer(debut, caisse, catBrio, { largeur: 40 })
     expect(suite).not.toBeNull()
     expect(suite).toHaveLength(coupe)
-    expect(ferme(debut, suite, caisse)).toBe(true)
+    expect(ferme(debut, suite, caisse, catBrio)).toBe(true)
   })
   it.each([1, 2, 3])('à %i pièce(s) de la fin, il n’accuse pas la caisse de manquer de courbes', (coupe) => {
-    expect(raisonEchec(huit.slice(0, huit.length - coupe), caisse, cat)).toBe('autre')
+    expect(raisonEchec(huit.slice(0, huit.length - coupe), caisse, catBrio)).toBe('autre')
+  })
+  // Le huit imprimé sur la boîte du train de base, aux cotes de départ : le pont repose sur le tunnel.
+  const huitBoite = [L, L, ...rep(G, 6), M, N, ...rep(D, 6)]
+  const coffret: Inventaire = { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 }
+  it.each([1, 2, 3])('le huit de la boîte, à %i pièce(s) de la fin : il le finit avec le seul coffret de base', (coupe) => {
+    const debut = huitBoite.slice(0, huitBoite.length - coupe)
+    const suite = completer(debut, coffret, cat, { largeur: 40 })
+    expect(suite).toHaveLength(coupe)
+    expect(ferme(debut, suite, coffret)).toBe(true)
   })
   it('accuse encore les courbes quand un pont est posé et que la caisse ne peut ni faire le tour ni revenir sur ses pas', () => {
     // Après le pont, un quart de tour à droite : il faut 90° pour un huit, 270° pour une boucle ; il en reste 45.
@@ -331,7 +357,7 @@ describe('où en est la boucle', () => {
   it('mesure ce qui manque pour fermer', () => {
     const b = bilan([L], cat, 40)
     expect(b.etat).toBe('ouvert')
-    expect(b.etat === 'ouvert' && Math.round(b.distance)).toBe(216)
+    expect(b.etat === 'ouvert' && Math.round(b.distance)).toBe(205)
   })
 
   it('reconnaît une boucle fermée', () => {
@@ -346,7 +372,7 @@ describe('où en est la boucle', () => {
     // Assez près du départ, mais pas dans l'axe : c'est « de travers », pas « fermé ».
     expect(bilan(Array<Element>(7).fill(G), cat, 40, { ...TOLERANCE_DEFAUT, distance: 400 })).toMatchObject({ etat: 'ouvert', deTravers: true })
     expect(bilan([L], cat, 40)).toMatchObject({ etat: 'ouvert', deTravers: false })
-    // Dans l'axe, mais à 216 mm : fermé seulement si la tolérance va jusque-là.
+    // Dans l'axe, mais à 205 mm : fermé seulement si la tolérance va jusque-là.
     expect(bilan([L], cat, 40, { ...TOLERANCE_DEFAUT, distance: 30 }).etat).toBe('ouvert')
     expect(bilan([L], cat, 40, { ...TOLERANCE_DEFAUT, distance: 220 }).etat).toBe('ferme')
     const b = bilan([M], cat, 40)
@@ -358,30 +384,45 @@ describe('où en est la boucle', () => {
     const b = bilan(noeud, cat, 40)
     expect(b.etat).toBe('chevauche')
     if (b.etat !== 'chevauche') return
-    // Le croisement est sur la première ligne droite, entre 0 et 432 mm.
+    // Le croisement est sur la première ligne droite, entre 0 et 410 mm.
     expect(b.ou.x).toBeGreaterThan(0)
-    expect(b.ou.x).toBeLessThan(432)
+    expect(b.ou.x).toBeLessThan(410)
     expect(Math.abs(b.ou.y)).toBeLessThan(40)
     // Là où la voie revient couper la première ligne droite, à 6 cm près.
-    expect(Math.hypot(b.ou.x - 233, b.ou.y - 7)).toBeLessThan(60)
+    expect(Math.hypot(b.ou.x - 205, b.ou.y)).toBeLessThan(60)
   })
 
   it('signale une pièce posée à une hauteur impossible', () => {
     expect(bilan([M, G], cat, 40).etat).toBe('impossible')
   })
 
-  it('ne dit pas « fermée » quand un pilier du pont tombe sur la voie du dessous', () => {
+  it('dit « fermée » quand la voie du dessous passe en travers sous le pont : c’est la place d’un tunnel', () => {
     // Tous les gestes sont permis un par un, et le bout revient bien au départ.
     for (let i = 0; i < SERRE.length; i++) {
       const p = possibilites(SERRE.slice(0, i), stock, catSerre).find((x) => x.element.piece === SERRE[i]!.piece && (x.element.sens ?? 1) === (SERRE[i]!.sens ?? 1))!
       expect(p.possible, String(i)).toBe(true)
     }
-    const b = bilan(SERRE, catSerre, cotesSerre.largeur)
+    // Ici la voie du dessous passe au milieu et en travers : un tunnel porte le pont, la boucle est fermée.
+    expect(bilan(SERRE, catSerre, cotesSerre.largeur).etat).toBe('ferme')
+    // La fiche réclame ce tunnel à qui ne l'a pas, et s'en contente à qui l'a.
+    const fiche = (inv: Inventaire) => valider(circuit(SERRE), catSerre, inv, { ...opt, largeur: cotesSerre.largeur }).problemes
+    expect(fiche(stock)).toEqual([{ code: 'piliers', detail: 'Il manque 1 × Tunnel.' }])
+    expect(fiche({ ...stock, tunnel: 1 })).toEqual([])
+  })
+
+  it('ne dit pas « fermée » quand l’appui du pont tombe sur le bord de la voie du dessous', () => {
+    for (let i = 0; i < GENE.length; i++) {
+      const p = possibilites(GENE.slice(0, i), stock, cat).find((x) => x.element.piece === GENE[i]!.piece && (x.element.sens ?? 1) === (GENE[i]!.sens ?? 1))!
+      expect(p.possible, String(i)).toBe(true)
+    }
+    const b = bilan(GENE, cat, 40)
     expect(b.etat).toBe('pilier')
-    // L'endroit montré est celui du pilier : le haut de la rampe, à 20 cm du départ.
-    expect(b.etat === 'pilier' && Math.hypot(b.ou.x - 200, b.ou.y)).toBeLessThan(1)
-    // La validation, qui a le dernier mot sur la fiche, dit la même chose.
-    expect(valider(circuit(SERRE), catSerre, stock, { ...opt, largeur: cotesSerre.largeur }).problemes.map((x) => x.code)).toEqual(['pilier-gene'])
+    // L'endroit montré est celui de l'appui : le haut de la rampe, 28 mm à côté de la voie du dessous.
+    expect(b.etat === 'pilier' && Math.hypot(b.ou.x - 205, b.ou.y - 28)).toBeLessThan(1)
+    // La validation, qui a le dernier mot sur la fiche, dit la même chose, tunnel dans la caisse ou pas.
+    for (const inv of [stock, { ...stock, tunnel: 1 }]) {
+      expect(valider(circuit(GENE), cat, inv, opt).problemes.map((x) => x.code)).toEqual(['pilier-gene'])
+    }
   })
 })
 
@@ -418,6 +459,7 @@ describe('pourquoi « finir tout seul » n’y arrive pas', () => {
  * Vingt-quatre débuts variés : des propositions du solveur amputées de leurs 6
  * ou 9 dernières pièces, et des voies posées au hasard (zigzags, ponts).
  * Deux d'entre eux restent hors de portée : le test fixe le niveau atteint.
+ * Ces débuts ont été relevés avec les rails Brio : ils se jugent sur leur catalogue.
  */
 export const DEBUTS_VARIES = [
   'L', 'GG', 'ddGGCLLGCddGGCMNGCddGGCLLGCddG', 'ddGGCLLGCddGGCMNGCddGGCLLGC', 'MLNDDCDDCDDCCCLGG', 'MLNDDCDDCDDCCC',
@@ -438,19 +480,35 @@ describe('finir tout seul, sur des débuts variés', () => {
     for (const code of DEBUTS_VARIES) {
       const debut = depuisFragment(`#circuit=${code}`)!.elements
       const t0 = performance.now()
-      const suite = completer(debut, stock, cat, { largeur: 40 })
+      const suite = completer(debut, stock, catBrio, { largeur: 40 })
       durees.push(performance.now() - t0)
       if (!suite) {
         mesure?.(`\nraté : ${code}`)
         continue
       }
       reussis++
-      expect(ferme(debut, suite), code).toBe(true)
+      expect(ferme(debut, suite, stock, catBrio), code).toBe(true)
     }
     expect(DEBUTS_VARIES).toHaveLength(24)
     expect(reussis).toBeGreaterThanOrEqual(22)
     // Trace pour le rapport : `MESURE=1 npx vitest run tests/unit/atelier.test.ts`.
     const tri = [...durees].sort((a, b) => a - b)
     mesure?.(`\nfinir tout seul : ${reussis}/24, médiane ${tri[12]!.toFixed(0)} ms, moyenne ${(durees.reduce((a, b) => a + b, 0) / 24).toFixed(0)} ms, max ${tri[23]!.toFixed(0)} ms\n`)
+  })
+})
+
+describe('ce que l’atelier fait des pièces de la maison et d’une caisse vide', () => {
+  const P: Element = { piece: 'passage-a-niveau' }
+
+  it('des droites en ligne deviennent la combinaison la plus juste, pas la première trouvée', () => {
+    expect(versGestes([C, C, C, C, C, C, P], cat)).toEqual(Array(7).fill(C))
+  })
+
+  it('l’écart admis grandit avec le nombre de pièces : la ligne droite ne disparaît pas', () => {
+    expect(versGestes([P, P, P, { piece: 'droite-108' }, { piece: 'droite-72' }], cat)).toEqual(Array(3).fill(L))
+  })
+
+  it('caisse vide, pièces à volonté : les tunnels aussi', () => {
+    expect(caisseAtelier({}, cat).inventaire['tunnel']).toBeGreaterThan(0)
   })
 })

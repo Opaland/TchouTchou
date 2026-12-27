@@ -1,4 +1,4 @@
-import { arriver, recharger } from './entree'
+import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const LEGENDE = { sol: '#e6c88f', pente: '#f39a2b', haut: '#e2483d', pilier: '#2a5fb0' } as const
@@ -16,7 +16,7 @@ async function attendreLaScene(page: Page) {
 /** Remplit la caisse, puis ouvre un circuit des idées dans une vue 3D. */
 async function ouvrir(page: Page, circuit = 'Le huit', vue = 'En relief') {
   await arriver(page)
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await remplirCaisse(page)
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await page.getByRole('button', { name: `Ouvrir le circuit ${circuit}` }).click()
   await page.getByRole('button', { name: vue }).click()
@@ -379,7 +379,9 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     const boite = (await page.locator('canvas').boundingBox())!
     const { reperes } = await sonde(page)
     const genres = new Set(reperes.map(([genre]) => genre))
-    for (const genre of ['gare', 'maison', 'ferme', 'moulin', 'etang', 'tunnel', 'arbre', 'fleurs']) expect(genres.has(genre), genre).toBe(true)
+    // Pas de tunnel dans le pré : celui de la caisse porte le pont du huit, et ne sert pas deux fois.
+    expect(genres.has('tunnel')).toBe(false)
+    for (const genre of ['gare', 'maison', 'ferme', 'moulin', 'etang', 'arbre', 'fleurs']) expect(genres.has(genre), genre).toBe(true)
     // À l'endroit de chaque bâtiment et de l'étang, l'image montre autre chose que l'herbe du pré.
     const batis = reperes.filter(([genre, x, y]) => ['gare', 'maison', 'ferme', 'moulin', 'etang'].includes(genre) && x >= 0 && y >= 0 && x < Math.floor(boite.width) && y < Math.floor(boite.height))
     expect(batis.length).toBeGreaterThanOrEqual(4)
@@ -483,8 +485,9 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     const nez = await partDuCapot(page, 'lavande')
     expect(nez).toBeGreaterThan(plancher)
     expect(nez).toBeLessThanOrEqual(debout ? 0.22 : 0.34)
-    // Rien de la caisse ne bouche le haut de l'image, à l'ombre d'un nuage près.
-    const haut = await compter(page, await capture(page), 'lavande', [0, 0, 1, 0.5])
+    // Rien de la caisse ne bouche le haut de l'image, à l'ombre d'un nuage près. Au milieu, devant l'œil :
+    // au bord, la montagne du pays a la même teinte.
+    const haut = await compter(page, await capture(page), 'lavande', [0.2, 0, 0.8, 0.5])
     expect(haut.oui / haut.total).toBeLessThan(0.01)
     expect(erreurs).toEqual([])
   })

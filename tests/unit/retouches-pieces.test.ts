@@ -27,13 +27,14 @@ describe('les longueurs de « Mes rails »', () => {
     expect(longueur('grand-pont')).toBe('environ 30 cm')
   })
 
-  it('aiguillage, passage à niveau et petit pont annoncent le même nombre que la droite courte', () => {
-    expect(longueur('droite-courte')).toBe('14 cm')
+  it('aiguillage, passage à niveau et petit pont annoncent le même nombre, à un centimètre de la droite courte', () => {
+    // 146 mm pour la droite Ikea, 144 relevés sur photo pour les autres : l'arrondi les sépare, « environ » le dit.
+    expect(longueur('droite-courte')).toBe('15 cm')
     for (const id of ['aiguillage-gauche', 'aiguillage-droit', 'passage-a-niveau', 'pont-arcs']) expect(longueur(id), id).toBe('environ 14 cm')
   })
 
   it('une longueur sûre reste comme avant, et une courbe ou un arbre n’en ont pas', () => {
-    expect(longueur('droite-longue')).toBe('22 cm')
+    expect(longueur('droite-longue')).toBe('21 cm')
     for (const id of ['courbe-grande', 'rampe', 'pilier', 'gare', 'arbre']) expect(longueur(id), id).toBeNull()
   })
 

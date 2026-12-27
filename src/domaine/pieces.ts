@@ -43,22 +43,28 @@ export interface Cotes {
 }
 
 /**
- * Cotes de départ. Ikea ne publie pas celles des rails Lillabo : ce sont les
- * valeurs usuelles des rails en bois, à corriger par le calibrage.
+ * Cotes de départ : celles des rails Lillabo, d'après docs/COFFRETS.md. Ikea
+ * ne les publie pas ; le calibrage les corrige à la règle.
  */
 export const COTES_DEFAUT: Cotes = {
-  droiteLongue: 216,
-  droiteCourte: 144,
-  rayon: 182,
+  droiteLongue: 205,
+  droiteCourte: 146,
+  rayon: 205,
   angleGrande: 45,
   anglePetite: 22.5,
-  rampe: 216,
+  rampe: 205,
   hauteurPont: 64,
   largeur: 40,
 }
 
 /** De combien la route du passage à niveau déborde de la pièce, de chaque côté de la voie. */
 export const DEPASSEMENT_ROUTE = 16
+
+/**
+ * Les cotes des rails Brio, valeurs de départ de l'application jusqu'au
+ * 27/12/2026. Le rayon de 182 mm y était celui du bord intérieur, pas de l'axe.
+ */
+export const COTES_BRIO: Cotes = { ...COTES_DEFAUT, droiteLongue: 216, droiteCourte: 144, rayon: 182, rampe: 216 }
 
 /**
  * À CONFIRMER À LA RÈGLE. Longueurs en millimètres des pièces de la maison,
@@ -174,23 +180,38 @@ export interface Coffret {
   vehicules?: { locomotive?: number; wagon?: number; voiture?: number }
 }
 
+/**
+ * Ce que montrent les boîtes Ikea, compté sur les photos officielles
+ * (docs/COFFRETS.md). Seuls les rails que l'application sait poser sont
+ * comptés ; le reste (aiguillages, mini-droites) attend son lot.
+ */
 export const COFFRETS: Coffret[] = [
   {
     id: 'lillabo-20',
     nom: 'Lillabo 20 pièces (train de base)',
-    contenu: { 'courbe-grande': 8, 'droite-longue': 2, 'droite-courte': 2, rampe: 2, pilier: 2 },
+    contenu: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 },
     vehicules: { locomotive: 1, wagon: 2 },
   },
   {
     id: 'lillabo-45',
-    nom: 'Lillabo 45 pièces (train et rails)',
-    contenu: { 'courbe-grande': 12, 'courbe-petite': 4, 'droite-longue': 6, 'droite-courte': 4, rampe: 2, pilier: 2, tunnel: 1, gare: 1, arbre: 4 },
+    nom: 'Lillabo 45 pièces (circuit, gare et arbres)',
+    contenu: { 'courbe-grande': 12, 'droite-longue': 4, rampe: 2, tunnel: 1, gare: 1, arbre: 6 },
     vehicules: { locomotive: 1, wagon: 2 },
   },
   {
     id: 'lillabo-50',
-    nom: 'Lillabo 50 pièces (rails)',
-    contenu: { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 10, 'droite-courte': 10, rampe: 2, pilier: 2 },
+    nom: 'Lillabo 50 pièces (rails seuls)',
+    contenu: { 'courbe-grande': 10, 'courbe-petite': 10, 'droite-longue': 5, 'droite-courte': 5 },
+  },
+  {
+    id: 'lillabo-10',
+    nom: 'Lillabo lot de 10 rails',
+    contenu: { 'courbe-grande': 4, 'droite-longue': 2, 'droite-courte': 2 },
+  },
+  {
+    id: 'lillabo-pont',
+    nom: 'Lillabo pont (5 pièces)',
+    contenu: { rampe: 2, 'droite-longue': 1, pilier: 2 },
   },
 ]
 

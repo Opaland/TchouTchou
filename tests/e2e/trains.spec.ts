@@ -1,4 +1,4 @@
-import { arriver, recharger } from './entree'
+import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 const GENRES = ['Locomotive', 'Wagon de marchandises', 'Voiture de voyageurs'] as const
@@ -66,8 +66,8 @@ test('les coffrets avec un train ajoutent leurs véhicules, à vérifier sur la 
   await expect(nombre(page, 'Locomotive')).toHaveValue('1')
   await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('2')
   await expect(nombre(page, 'Voiture de voyageurs')).toHaveValue('0')
-  await expect(page.getByText('36 pièces dans la caisse, dont 28 rails, et 3 véhicules.')).toBeVisible()
-  await expect(page.getByRole('status').filter({ hasText: 'La caisse vient de changer' })).toContainText('36 pièces et 3 véhicules maintenant.')
+  await expect(page.getByText('26 pièces dans la caisse, dont 18 rails, et 3 véhicules.')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'La caisse vient de changer' })).toContainText('26 pièces et 3 véhicules maintenant.')
   await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
   await expect(nombre(page, 'Locomotive')).toHaveValue('2')
   await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('4')
@@ -241,8 +241,8 @@ test('un nombre n’est jamais séparé de son mot, ni un deux-points rejeté en
   await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
   const brut = (selecteur: string) => page.locator(selecteur).evaluate((el) => el.textContent ?? '')
   // Des espaces insécables : « 5 véhicules » et « changer : » restent d'un seul tenant.
-  expect(await brut('.chapo')).toContain('36\u00a0pièces dans la caisse, dont 28\u00a0rails, et 5\u00a0véhicules.')
-  expect(await brut('.avis.annulation')).toContain('La caisse vient de changer\u00a0: 36\u00a0pièces et 5\u00a0véhicules maintenant.')
+  expect(await brut('.chapo')).toContain('26\u00a0pièces dans la caisse, dont 18\u00a0rails, et 5\u00a0véhicules.')
+  expect(await brut('.avis.annulation')).toContain('La caisse vient de changer\u00a0: 26\u00a0pièces et 5\u00a0véhicules maintenant.')
   const fautes = await page.locator('.page p').evaluateAll((ps) => ps.map((p) => p.textContent ?? '').filter((t) => / [:;!?»]|« /.test(t)))
   expect(fautes, 'espace ordinaire devant une ponctuation double').toEqual([])
   // Les véhicules seuls, sans rail.
@@ -257,7 +257,7 @@ test.describe('le train en relief', () => {
 
   test('sans rien compter, le train reste celui d’avant : la locomotive et deux voitures', async ({ page }) => {
     await arriver(page)
-    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    await remplirCaisse(page)
     await enRelief(page, 'Le huit')
     expect(await genres(page)).toEqual(['locomotive', 'voiture', 'voiture'])
   })
@@ -266,7 +266,7 @@ test.describe('le train en relief', () => {
     const erreurs: string[] = []
     page.on('pageerror', (e) => erreurs.push(String(e)))
     await arriver(page)
-    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    await remplirCaisse(page)
     await plus(page, 'Locomotive').click()
     await nombre(page, 'Wagon de marchandises').fill('3')
     await nombre(page, 'Voiture de voyageurs').fill('1')
@@ -287,7 +287,7 @@ test.describe('le train en relief', () => {
     const erreurs: string[] = []
     page.on('pageerror', (e) => erreurs.push(String(e)))
     await arriver(page)
-    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    await remplirCaisse(page)
     await plus(page, 'Locomotive').click()
     await nombre(page, 'Wagon de marchandises').fill('3')
     await nombre(page, 'Voiture de voyageurs').fill('1')
@@ -318,7 +318,7 @@ test.describe('le train en relief', () => {
 
   test('une seule locomotive compte : le train n’a qu’elle', async ({ page }) => {
     await arriver(page)
-    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    await remplirCaisse(page)
     await plus(page, 'Locomotive').click()
     await enRelief(page, 'Le huit')
     expect(await genres(page)).toEqual(['locomotive'])
@@ -326,7 +326,7 @@ test.describe('le train en relief', () => {
 
   test('cinquante wagons comptés : le train s’arrête à sept véhicules et ne se mord pas la queue, même sur le plus petit circuit', async ({ page }) => {
     await arriver(page)
-    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    await remplirCaisse(page)
     await nombre(page, 'Wagon de marchandises').fill('50')
     await nombre(page, 'Voiture de voyageurs').fill('2')
     await enRelief(page, 'Le petit tour')
@@ -338,7 +338,7 @@ test.describe('le train en relief', () => {
 
   test('avec le train le plus long, sept véhicules, la vue reste légère', async ({ page }) => {
     await arriver(page)
-    await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+    await remplirCaisse(page)
     await nombre(page, 'Wagon de marchandises').fill('3')
     await nombre(page, 'Voiture de voyageurs').fill('3')
     await enRelief(page, 'Le huit')

@@ -4,12 +4,20 @@ import {
   ajouterMeuble, assainirPiece, encombrement, lireCm, MEUBLES_MAX, nomMeuble, phrasePose, placer, poser, recouvreUnAutre, redimensionner,
   reglerMeuble, retirerMeuble, tournerMeuble, type Meuble, type Piece, type PoseCircuit,
 } from '../../src/domaine/piece'
-import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets } from '../../src/domaine/pieces'
+import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { assainir } from '../../src/domaine/sauvegarde'
 import { diagnostiquer, proposer } from '../../src/domaine/solveur'
 import { TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 
-const cat = indexer(catalogue(COTES_DEFAUT))
+const catDefaut = indexer(catalogue(COTES_DEFAUT))
+/**
+ * Le placement se juge au millimètre, sur des pièces et des meubles dessinés autour d'un cercle de 404 mm
+ * et d'un ovale de 836 × 404 mm : ceux des rails Brio (rayon 182, droite de 216). Ce qui est éprouvé est la
+ * recherche d'une place, pas les cotes : ces tests gardent leur catalogue.
+ */
+const catBrio = indexer(catalogue(COTES_BRIO))
+/** Une caisse écrite en clair : de quoi faire des circuits variés, avec un pont et ses deux piliers. */
+const CAISSE: Inventaire = { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 10, 'droite-courte': 10, rampe: 2, pilier: 2 }
 const G: Element = { piece: 'courbe-grande', sens: 1 }
 const D: Element = { piece: 'courbe-grande', sens: -1 }
 const L: Element = { piece: 'droite-longue' }
@@ -28,7 +36,7 @@ const piece = (largeur: number, profondeur: number, meubles: Array<Omit<Meuble, 
 })
 
 /** Vérification indépendante : aucun point de la voie ne sort de la pièce ni n'entre dans un meuble. */
-function voieLibre(c: Circuit, p: Piece, pose: PoseCircuit, largeur = 40): boolean {
+function voieLibreAvec(cat: typeof catDefaut, c: Circuit, p: Piece, pose: PoseCircuit, largeur = 40): boolean {
   const r = largeur / 2
   return echantillonner(c, cat, 10).every((pt) => {
     const { x, y } = poser(pt, pose)
@@ -43,6 +51,8 @@ function voieLibre(c: Circuit, p: Piece, pose: PoseCircuit, largeur = 40): boole
 }
 
 describe('placement dans la pièce', () => {
+  const cat = catBrio
+  const voieLibre = (c: Circuit, p: Piece, pose: PoseCircuit, largeur = 40) => voieLibreAvec(cat, c, p, pose, largeur)
   it('pose tel quel un ovale qui tient', () => {
     const p = piece(900, 500)
     const pose = placer(ovale, cat, p, 40)
@@ -204,7 +214,8 @@ describe('placement dans la pièce', () => {
 describe('temps de calcul', () => {
   it('douze meubles ne multiplient pas le temps de recherche', () => {
     // Le pire cas relevé à l'audit : 12 meubles en damier, des couloirs de 30 cm, presque rien ne tient.
-    const inv = inventaireDepuisCoffrets({ 'lillabo-50': 1 })
+    const cat = catDefaut
+    const inv = CAISSE
     const damier = piece(4000, 3000, Array.from({ length: 12 }, (_, i) => ({ x: 30 + (i % 4) * 1000, y: 30 + Math.floor(i / 4) * 1000, largeur: 700, profondeur: 700 })))
     const reglages = { graine: 1, essais: 2500, nombre: 6, largeur: 40 }
     const duree = (p?: Piece) => {
@@ -396,6 +407,8 @@ describe('pièce enregistrée', () => {
 })
 
 describe('la pièce dans la validation et le solveur', () => {
+  const cat = catDefaut
+  const voieLibre = (c: Circuit, p: Piece, pose: PoseCircuit) => voieLibreAvec(cat, c, p, pose)
   const stock = { 'courbe-grande': 16, 'droite-longue': 10 }
   const opt = { tol: TOLERANCE_DEFAUT, largeur: 40 }
   const codes = (p: Piece) => valider(ovale, cat, stock, { ...opt, piece: p }).problemes.map((x) => x.code)
@@ -405,7 +418,7 @@ describe('la pièce dans la validation et le solveur', () => {
     expect(codes(piece(900, 500, [{ x: 375, y: 50, largeur: 150, profondeur: 400 }]))).toEqual(['trop-grand'])
   })
 
-  const inv = inventaireDepuisCoffrets({ 'lillabo-50': 1 })
+  const inv = CAISSE
   const reglages = { graine: 7, essais: 1500, nombre: 6, largeur: 40 }
   const salon = piece(1200, 1500)
   it('ne propose que des circuits qui tiennent dans le salon de Camille', () => {

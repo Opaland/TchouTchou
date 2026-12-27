@@ -10,7 +10,7 @@ import { couperNom, depuisFragment, encoder, lettre, nomPropre } from '../domain
 import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import { garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
-import { assainir, DONNEES_DEFAUT, FAVORIS_MAX, inventaireSain, materielSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
+import { assainir, changeDeCotes, DONNEES_DEFAUT, FAVORIS_MAX, inventaireSain, materielSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
 import { retenir, type Memoire, type Proposition } from '../domaine/solveur'
 import { compacter, relire } from './lot'
 
@@ -338,6 +338,7 @@ export const useMagasin = create<Etat>()(
         materiel: s.materiel,
         materielAvant: s.materielAvant,
         cotes: s.cotes,
+        cotesRevues: true,
         favoris: s.favoris,
         piece: s.piece,
         pieceAvant: s.pieceAvant,
@@ -362,7 +363,7 @@ export const useMagasin = create<Etat>()(
         // La pièce effacée n'est proposée que s'il n'y a pas de pièce, et relue comme elle : bornée, meubles entre les murs.
         const pieceAvant = sain.piece ? null : assainirPiece(brut?.pieceAvant)
         const avant = inventaireSain(brut?.avant)
-        return { ...actuel, ...sain, propositions: relire(brut?.lot), avant, materielAvant: avant ? materielSain(brut?.materielAvant) : null, pieceAvant, atelier, onglet: atelier ? 'favoris' : actuel.onglet }
+        return { ...actuel, ...sain, propositions: changeDeCotes(lu) ? null : relire(brut?.lot), avant, materielAvant: avant ? materielSain(brut?.materielAvant) : null, pieceAvant, atelier, onglet: atelier ? 'favoris' : actuel.onglet }
       },
     },
   ),

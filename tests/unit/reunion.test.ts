@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { CAISSE_50, CAISSE_500 } from './caisses'
 import { aEcarter, formesMontees } from '../../src/domaine/montes'
 import { placer, type Piece } from '../../src/domaine/piece'
-import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets, type Inventaire } from '../../src/domaine/pieces'
+import { catalogue, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { assainir, FAVORIS_MAX, type Favori } from '../../src/domaine/sauvegarde'
 import { proposer, signature, type Proposition } from '../../src/domaine/solveur'
 import { useMagasin } from '../../src/etat/magasin'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
-const CAISSE_500 = inventaireDepuisCoffrets({ 'lillabo-50': 10 })
-const COFFRET_50 = inventaireDepuisCoffrets({ 'lillabo-50': 1 })
 
 /** Un salon de 3 m sur 2,5 m, un canapé contre un mur et une table au milieu. */
 const SALON: Piece = {
@@ -72,15 +71,15 @@ describe('la pièce et la variété ensemble', () => {
       expect(p.length, `lot ${graine}`).toBe(6)
       for (const x of p) expect(placer(x.circuit, cat, chambre, 40)).not.toBeNull()
     }
-    expect(proposer(COFFRET_50, cat, { graine: 1, essais: 2500, nombre: 6, largeur: 40, piece: chambre }).length).toBeGreaterThan(0)
+    expect(proposer(CAISSE_50, cat, { graine: 1, essais: 2500, nombre: 6, largeur: 40, piece: chambre }).length).toBeGreaterThan(0)
   })
 
   it('quand la pièce a tout montré, les circuits reviennent marqués « Déjà vu », et tiennent toujours', { timeout: 120_000 }, () => {
     const coin: Piece = { largeur: 700, profondeur: 700, meubles: [] }
-    const premier = lot(COFFRET_50, 1, coin)
+    const premier = lot(CAISSE_50, 1, coin)
     expect(premier.length).toBeGreaterThan(0)
     let revu: Proposition[] = []
-    for (let graine = 2; graine <= 12 && !revu.some((x) => x.dejaVue); graine++) revu = lot(COFFRET_50, graine, coin)
+    for (let graine = 2; graine <= 12 && !revu.some((x) => x.dejaVue); graine++) revu = lot(CAISSE_50, graine, coin)
     expect(revu.some((x) => x.dejaVue)).toBe(true)
     for (const x of revu) expect(placer(x.circuit, cat, coin, 40)).not.toBeNull()
   })

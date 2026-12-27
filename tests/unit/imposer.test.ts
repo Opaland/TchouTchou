@@ -3,15 +3,17 @@ import { compter, type Circuit, type Element } from '../../src/domaine/circuit'
 import { assainirVoulu, borner, contient, demandables, maximum, respecte } from '../../src/domaine/demande'
 import { ouPoserLesTunnels, placerDecor } from '../../src/domaine/decor'
 import { habilleur } from '../../src/domaine/equivalences'
-import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets, type Inventaire } from '../../src/domaine/pieces'
+import { additionner, catalogue, COTES_BRIO, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
 import { expliquer, proposer, type OptionsSolveur } from '../../src/domaine/solveur'
 import { aSortir, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 import { useMagasin } from '../../src/etat/magasin'
+import { CAISSE_20, CAISSE_45, caisses50 } from './caisses'
 
-const cat = indexer(catalogue(COTES_DEFAUT))
-const BASE = inventaireDepuisCoffrets({ 'lillabo-20': 1 })
-const GRANDE = inventaireDepuisCoffrets({ 'lillabo-45': 1 })
+// Des rails de 216 et 144 mm : deux droites de 108 y font une longue, deux de 72 une courte.
+const cat = indexer(catalogue(COTES_BRIO))
+const BASE = CAISSE_20
+const GRANDE = CAISSE_45
 const MAISON: Inventaire = { ...GRANDE, tunnel: 3, 'passage-a-niveau': 2, 'droite-72': 4, 'droite-108': 2 }
 const opt: OptionsSolveur = { graine: 7, essais: 2500, nombre: 6, largeur: 40 }
 const empreinte = (inv: Inventaire, o: OptionsSolveur = opt) => proposer(inv, cat, o).map((p) => `${p.etiquette}|${p.circuit.id}|${JSON.stringify(p.restantes)}`)
@@ -114,7 +116,8 @@ describe('les circuits respectent la demande', () => {
     expect(passages(false)).toBe(0)
   })
   it('une demande que le premier tirage manque est cherchée avec d’autres, toujours les mêmes', () => {
-    const inv = inventaireDepuisCoffrets({ 'lillabo-50': 2, 'lillabo-45': 2 })
+    // Cinquante-six grandes courbes en tout : la demande les veut toutes.
+    const inv = additionner(caisses50(2), additionner(GRANDE, GRANDE))
     for (let graine = 1; graine <= 5; graine++) respectes(inv, { 'courbe-grande': 56 }, { ...opt, graine })
     expect(empreinte(inv, { ...opt, graine: 1, voulu: { 'courbe-grande': 56 } })).toEqual(empreinte(inv, { ...opt, graine: 1, voulu: { 'courbe-grande': 56 } }))
   })
@@ -167,7 +170,7 @@ describe('quand rien ne convient', () => {
     expect(proposer(inv, cat, { ...o, voulu: proche }).length).toBeGreaterThan(0)
   })
   it('le plus proche est un circuit qui se ferme et tient dans l’espace donné', () => {
-    const inv = { ...inventaireDepuisCoffrets({ 'lillabo-45': 1 }), tunnel: 12 }
+    const inv = { ...GRANDE, tunnel: 12 }
     const o = { ...opt, graine: 1, espace: { largeur: 1000, profondeur: 700 } }
     const { proche } = expliquer(inv, cat, { ...o, voulu: { tunnel: 12 } })
     expect(proposer(inv, cat, { ...o, voulu: proche }).length).toBeGreaterThan(0)

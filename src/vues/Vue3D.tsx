@@ -1,3 +1,4 @@
+import { useCaisseDesAppuis } from './caisse'
 import { consigneRA, type EtatRA } from '../domaine/ra'
 import { useEffect, useRef, useState } from 'react'
 import { useRetour } from '../etat/retour'
@@ -39,6 +40,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const materiel = useMagasin((s) => s.materiel)
   // Le paysage a toujours son tunnel ; il en a davantage quand « Je veux… » en demande.
   const tunnels = useMagasin((s) => Math.max(1, tunnelsVoulus(s.inventaire, s.voulu)))
+  const caisse = useCaisseDesAppuis(cat)
   const hote = useRef<HTMLDivElement>(null)
   const toile = useRef<HTMLCanvasElement | null>(null)
   const surface = useRef<HTMLDivElement>(null)
@@ -81,7 +83,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     hote.current.append(c)
     toile.current = c
     try {
-      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels })
+      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels, caisse })
     } catch {
       // Le navigateur annonce WebGL mais refuse de créer la scène.
       c.remove()
@@ -98,7 +100,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       toile.current = null
       c.remove()
     }
-  }, [possible, circuit, cat, largeur, materiel, tunnels])
+  }, [possible, circuit, cat, largeur, materiel, tunnels, caisse])
 
   useEffect(() => {
     scene.current?.definirVue(vue)
@@ -109,11 +111,11 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       toile.current.style.touchAction = vue === 'locomotive' ? 'pan-y' : 'none'
       toile.current.setAttribute('aria-label', vue === 'locomotive' ? 'Le circuit vu depuis la locomotive' : 'Le circuit en trois dimensions')
     }
-  }, [vue, circuit, cat, largeur, materiel, tunnels])
-  useEffect(() => scene.current?.definirAllure(allure), [allure, circuit, cat, largeur, materiel, tunnels])
-  useEffect(() => scene.current?.definirModele(prefs.modele), [prefs.modele, circuit, cat, largeur, materiel, tunnels])
-  useEffect(() => scene.current?.definirNuit(prefs.nuit), [prefs.nuit, circuit, cat, largeur, materiel, tunnels])
-  useEffect(() => scene.current?.definirCasque(casque && vue === 'locomotive'), [casque, vue, circuit, cat, largeur, materiel, tunnels])
+  }, [vue, circuit, cat, largeur, materiel, tunnels, caisse])
+  useEffect(() => scene.current?.definirAllure(allure), [allure, circuit, cat, largeur, materiel, tunnels, caisse])
+  useEffect(() => scene.current?.definirModele(prefs.modele), [prefs.modele, circuit, cat, largeur, materiel, tunnels, caisse])
+  useEffect(() => scene.current?.definirNuit(prefs.nuit), [prefs.nuit, circuit, cat, largeur, materiel, tunnels, caisse])
+  useEffect(() => scene.current?.definirCasque(casque && vue === 'locomotive'), [casque, vue, circuit, cat, largeur, materiel, tunnels, caisse])
 
   // Le train s'entend dès qu'on le regarde : on est arrivé ici par un appui, le navigateur
   // laisse donc partir le son. Il s'arrête quand on quitte la vue, et se tait quand l'onglet passe derrière.
