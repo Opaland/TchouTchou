@@ -107,10 +107,7 @@ dernier="$(piece 543825 0.38 0.80 "highpass=f=500,$(fondus 0.80 0.003 0.35)")"
 colle tram-cloche -3 "$ding" "$dernier"
 
 # ── La voie et la gare ────────────────────────────────────────────────────────
-# Prête à brancher, pas encore servie par l'application : elle va dans outils/sons.
-sortie_app="$sortie"; sortie="$(dirname "$0")/sons"; mkdir -p "$sortie"
 extrait 531031 clochette 0.02 1.00 -3 "$(fondus 1.0 0.002 0.2)"
-sortie="$sortie_app"
 extrait 574678 passage-a-niveau 54.00 6.00 -4 "highpass=f=300,$(fondus 6.0 0.02 0.6)"
 extrait 374273 carillon-cloche 0 3.20 -3 "$(fondus 3.2 0.002 1.2)"
 

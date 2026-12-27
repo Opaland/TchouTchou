@@ -27,7 +27,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - **Le train s'entend comme un vrai** : moteurs, avertisseurs, roues sur les
   rails et carillon sont désormais de vrais enregistrements.
-- **Le passage à niveau** fait entendre sa sonnette à chaque passage.
+- **La clochette tinte** à chaque fois que la locomotive passe sur le rail à
+  clochette, et le **passage à niveau** fait entendre sa sonnette.
 - **Des oiseaux le jour, des grillons la nuit**, même train arrêté. « Oiseaux et
   grillons », dans les Réglages, les éteint ; le bouton « Son » coupe tout.
 - **« Je veux… »** : dans « Idées », on choisit des pièces de sa caisse et un

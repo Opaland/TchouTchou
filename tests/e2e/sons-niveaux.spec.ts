@@ -9,6 +9,7 @@ interface Sonde {
   moteur: 'synthese' | 'fichier'
   echappements: number
   avertisseur: 'synthese' | 'fichier' | null
+  clochettes: number
   sonnettes: number
 }
 const sondeSon = (page: Page) => page.locator('canvas').evaluate((c) => (c as unknown as { sondeSon: () => Sonde | null }).sondeSon())
@@ -156,12 +157,13 @@ test('l’ambiance s’éteint dans les Réglages, et le choix reste sur l’app
 })
 
 for (const allure of ['Rouler doucement', 'Rouler vite']) {
-  test(`${allure} : la sonnette du passage à niveau sonne à chaque passage, dans les deux vues`, async ({ page }) => {
+  test(`${allure} : la clochette tinte une fois à chaque passage, dans les deux vues, et la sonnette du passage à niveau sonne`, async ({ page }) => {
     await ecouter(page)
+    // Un rond avec un rail à clochette d'un côté et un passage à niveau de l'autre.
     await ouvrir(page, 'GGGGKGGGGP')
     await page.getByRole('button', { name: allure }).click()
     await expect.poll(() => prets(page), { timeout: 30_000 }).toBe(true)
-    // Le compte des sonnettes et la distance parcourue, lus au même instant.
+    // Le compte des tintements et la distance parcourue, lus au même instant.
     const lire = () =>
       page.locator('canvas').evaluate((c) => {
         const t = c as unknown as { sonde: () => { distance: number; tour: number; sonores: { quoi: string; a: number }[] }; sondeSon: () => Sonde }
@@ -169,11 +171,12 @@ for (const allure of ['Rouler doucement', 'Rouler vite']) {
       })
     const attendus = (l: Awaited<ReturnType<typeof lire>>, quoi: string) =>
       l.scene.sonores.filter((s) => s.quoi === quoi).reduce((n, s) => n + passages(0, l.scene.distance, s.a, l.scene.tour), 0)
-    await expect.poll(async () => (await lire()).son.sonnettes, { timeout: 90_000 }).toBeGreaterThanOrEqual(2)
+    await expect.poll(async () => (await lire()).son.clochettes, { timeout: 90_000 }).toBeGreaterThanOrEqual(2)
     await page.getByRole('button', { name: 'Dans la locomotive' }).click()
-    const avant = (await lire()).son.sonnettes
-    await expect.poll(async () => (await lire()).son.sonnettes, { timeout: 90_000 }).toBeGreaterThanOrEqual(avant + 2)
+    const avant = (await lire()).son.clochettes
+    await expect.poll(async () => (await lire()).son.clochettes, { timeout: 90_000 }).toBeGreaterThanOrEqual(avant + 2)
     const fin = await lire()
+    expect(fin.son.clochettes).toBe(attendus(fin, 'clochette'))
     expect(fin.son.sonnettes).toBeGreaterThanOrEqual(2)
     expect(Math.abs(fin.son.sonnettes - attendus(fin, 'passage'))).toBeLessThanOrEqual(1)
   })

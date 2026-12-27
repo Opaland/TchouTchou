@@ -35,7 +35,7 @@ export interface Sonde {
   vitesse: number
   distance: number
   tour: number
-  /** Les passages à niveau, sur le chemin du train. */
+  /** Les rails à clochette et passages à niveau, sur le chemin du train. */
   sonores: PieceSonore[]
   /** Pente de la voie sous la locomotive, positive en montée. */
   pente: number
@@ -65,8 +65,8 @@ export interface Scene3D {
   avertir: () => void
   /** Reçoit à chaque image la vitesse réelle, de 0 (arrêt) à 1 (à fond). */
   ecouterVitesse: (ecoute: ((ratio: number) => void) | null) => void
-  /** Reçoit chaque arrivée sur un passage à niveau. */
-  ecouterSonores: (ecoute: ((duree: number) => void) | null) => void
+  /** Reçoit chaque passage sur un rail à clochette, et chaque arrivée sur un passage à niveau. */
+  ecouterSonores: (ecoute: ((quoi: PieceSonore['quoi'], duree: number) => void) | null) => void
   /** Deux images côte à côte, pour un casque en carton. */
   definirCasque: (actif: boolean) => void
   /** Android : pose le circuit au sol à taille réelle à travers la caméra. */
@@ -581,7 +581,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       const parti = distance
       distance += vitesse * dt
       for (const s of sonores) {
-        if (passages(parti, distance, s.a - APPROCHE, parcours.total)) entendre?.(dureeSonnette(vitesse, longueurTrain(train.length)))
+        const sonnette = s.quoi === 'passage'
+        if (passages(parti, distance, sonnette ? s.a - APPROCHE : s.a, parcours.total)) entendre?.(s.quoi, sonnette ? dureeSonnette(vitesse, longueurTrain(train.length)) : 0)
       }
       const ratio = vitesse / VITESSES.vite
       if (fiche(modele).fumee && vitesse > 4) {

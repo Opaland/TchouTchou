@@ -60,29 +60,30 @@ describe('les niveaux visés', () => {
 })
 
 describe('les sons demandés au réseau', () => {
-  const rien = { modele: 'electrique' as const, ambiance: false, nuit: false, passage: false }
+  const rien = { modele: 'electrique' as const, ambiance: false, nuit: false, clochette: false, passage: false }
 
   it('seulement ceux du train choisi et de la voie', () => {
     const base = sonsUtiles(rien)
     expect(base).toContain('rouesJoint')
     expect(base).toContain('pilesMoteur')
     expect(base).toContain('pilesKlaxon')
-    for (const autre of ['dieselMoteur', 'ambianceOiseaux', 'ambianceGrillons', 'passageANiveau'] as const) expect(base).not.toContain(autre)
+    for (const autre of ['dieselMoteur', 'ambianceOiseaux', 'ambianceGrillons', 'clochette', 'passageANiveau'] as const) expect(base).not.toContain(autre)
   })
 
-  it('les oiseaux le jour, les grillons la nuit, la sonnette quand la voie a un passage', () => {
+  it('les oiseaux le jour, les grillons la nuit, la clochette et la sonnette quand la voie les a', () => {
     expect(sonsUtiles({ ...rien, ambiance: true })).toContain('ambianceOiseaux')
     expect(sonsUtiles({ ...rien, ambiance: true, nuit: true })).toContain('ambianceGrillons')
+    expect(sonsUtiles({ ...rien, clochette: true })).toContain('clochette')
     expect(sonsUtiles({ ...rien, passage: true })).toContain('passageANiveau')
   })
 
   it('chaque son du catalogue sert à quelque chose', () => {
-    const tous = new Set(LOCOMOTIVES.flatMap((l) => [false, true].flatMap((nuit) => sonsUtiles({ modele: l.id, ambiance: true, nuit, passage: true }))))
+    const tous = new Set(LOCOMOTIVES.flatMap((l) => [false, true].flatMap((nuit) => sonsUtiles({ modele: l.id, ambiance: true, nuit, clochette: true, passage: true }))))
     expect([...tous].sort()).toEqual(SONS.map((s) => s.id).sort())
   })
 })
 
-describe('le passage à niveau', () => {
+describe('la clochette et le passage à niveau', () => {
   it('un passage est compté une fois, quand le train franchit le milieu de la pièce', () => {
     expect(passages(0, 99, 100, 1000)).toBe(0)
     expect(passages(99, 100, 100, 1000)).toBe(1)
@@ -97,9 +98,10 @@ describe('le passage à niveau', () => {
     const cat = indexer(catalogue(COTES_DEFAUT))
     const circuit = { id: 'x', nom: 'x', elements: [...'GGGGKGGGGP'].map((l) => LETTRES[l]!) }
     const sonores = piecesSonores(circuit, echantillonner(circuit, cat, 6), cat)
-    expect(sonores.map((s) => s.quoi)).toEqual(['passage'])
-    // Plus loin que les quatre grandes courbes (572 mm), avant la fin du tour.
-    expect(sonores[0]!.a).toBeGreaterThan(572)
+    expect(sonores.map((s) => s.quoi)).toEqual(['clochette', 'passage'])
+    // Quatre grandes courbes font 572 mm ; la clochette mesure 72 mm.
+    expect(sonores[0]!.a).toBeGreaterThan(572 + 30)
+    expect(sonores[0]!.a).toBeLessThan(572 + 42)
   })
 
   it('la sonnette dure le temps de passer, ni trop peu ni sans fin', () => {
