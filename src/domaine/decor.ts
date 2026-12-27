@@ -141,8 +141,11 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
    * Le feuillage d'un arbre, dont la largeur dépend de sa variante comme au dessin, est plus large que la place
    * qu'il prend au sol : au ras de la voie, il passait au-dessus du rail et bouchait la vue de la locomotive.
    */
-  const surplombe = (genre: GenreDecor, x: number, y: number, variante: number) =>
-    genre === 'arbre' && !loinDeLaVoie(x, y, (62 + (variante % 46)) * (variante % 3 === 0 ? 0.36 : 0.4) + 16)
+  const surplombe = (genre: GenreDecor, x: number, y: number, variante: number) => {
+    const hauteur = 62 + (variante % 46)
+    // Un grand arbre recule davantage : de près, il remplissait la moitié de l'image.
+    return genre === 'arbre' && !loinDeLaVoie(x, y, hauteur * (variante % 3 === 0 ? 0.36 : 0.4) + (hauteur >= 80 ? 46 : 16))
+  }
   const tirer = (genre: GenreDecor, nombre: number, rayon: number, essais: number) => {
     let faits = 0
     for (let essai = 0; essai < essais && faits < nombre; essai++) {

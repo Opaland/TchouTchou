@@ -54,12 +54,13 @@ describe('la vue depuis la locomotive reste dégagée', () => {
   }
 
   for (const [nom, c] of Object.entries(CIRCUITS)) {
-    it(`${nom} : le feuillage des arbres s’arrête à 2 cm du rail au moins`, () => {
+    it(`${nom} : le feuillage des arbres s’arrête avant le rail, les grands bien avant`, () => {
       const voie = echantillonner(c, cat, 4).filter((p) => p.z <= 1)
       for (const d of placerDecor(c, cat, 40).filter((d) => d.genre === 'arbre')) {
         const feuillage = (62 + (d.variante % 46)) * (d.variante % 3 === 0 ? 0.36 : 0.4)
         const proche = Math.min(...voie.map((p) => Math.hypot(p.x - d.x, p.y - d.y)))
-        expect(proche - feuillage - 20, `${Math.round(d.x)},${Math.round(d.y)}`).toBeGreaterThanOrEqual(20)
+        // Les grands, plus hauts que 8 cm, se tiennent à 5 cm du rail : de près, ils remplissaient la moitié de l'image.
+        expect(proche - feuillage - 20, `${Math.round(d.x)},${Math.round(d.y)}`).toBeGreaterThanOrEqual(62 + (d.variante % 46) >= 80 ? 50 : 20)
       }
     })
   }
