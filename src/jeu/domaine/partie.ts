@@ -1,0 +1,312 @@
+/**
+ * Une partie : les trains roulent, les voyageurs montent et descendent, les wagons s'attellent, et l'on
+ * gagne quand la mission est faite. Rien ne fait perdre : un choc coûte seulement une étoile.
+ * Pur, sans interface ; `avancer` change la partie en place.
+ */
+import { conduire, vitesseCible, type Cran } from '../../domaine/conduite'
+import { vitesseVersLeQuai, APPROCHE } from '../../domaine/gare'
+import type { Catalogue } from '../../domaine/circuit'
+import { aiguillages, construireReseau, type DefReseau, type Reseau } from './reseau'
+import {
+  ajuster, distanceJusqua, longueurDe, occupe, PLACES, poseDuTrain, poser, retourner, seHeurtent, seTouchent, surLeNoeud,
+  type Aiguilles, type GenreVehicule, type Position,
+} from './trains'
+
+export type Forme = 'rond' | 'carre' | 'triangle' | 'etoile' | 'losange'
+
+export interface DefGare {
+  id: string
+  nom: string
+  seg: string
+  s: number
+  couleur: string
+  forme: Forme
+}
+
+export interface DefTrain {
+  id: string
+  nom: string
+  couleur: string
+  seg: string
+  /** Position du nez, depuis le début du segment. */
+  s: number
+  sens: 1 | -1
+  vehicules: GenreVehicule[]
+  /** `auto` : il roule tout seul ; `wagon` : sans locomotive, à atteler. */
+  pilote?: 'joueur' | 'auto' | 'wagon'
+  /** Le cran d'un train qui roule seul. */
+  cran?: Cran
+}
+
+export interface Voyageur {
+  id: number
+  de: string
+  vers: string
+}
+
+export interface Niveau {
+  id: string
+  nom: string
+  /** Une phrase pour l'enfant : quoi faire. */
+  consigne: string
+  reseau: DefReseau
+  gares: DefGare[]
+  trains: DefTrain[]
+  voyageurs: Array<[de: string, vers: string]>
+  /** Wagons à atteler avant que le niveau soit gagné. */
+  aAtteler?: number
+  /** Le temps, en secondes, qui vaut une étoile. */
+  temps: number
+  aiguilles?: Aiguilles
+}
+
+export interface Rame extends Position {
+  id: string
+  nom: string
+  couleur: string
+  pilote: 'joueur' | 'auto' | 'wagon'
+  cran: Cran
+  vitesse: number
+  aBord: Voyageur[]
+  /** Secondes d'attente d'un train automatique après un choc. */
+  attente: number
+}
+
+export type Evenement =
+  | { genre: 'monte'; rame: string; gare: string; combien: number }
+  | { genre: 'arrive'; rame: string; gare: string; combien: number }
+  | { genre: 'boum'; rame: string }
+  | { genre: 'attele'; rame: string }
+  | { genre: 'butoir'; rame: string }
+  | { genre: 'pousse'; aiguillage: string }
+  | { genre: 'gagne' }
+
+export interface Partie {
+  niveau: Niveau
+  reseau: Reseau
+  aiguilles: Aiguilles
+  rames: Rame[]
+  quais: Voyageur[]
+  livres: number
+  boums: number
+  atteles: number
+  temps: number
+  gagnee: boolean
+  evenements: Evenement[]
+  /** Les trains qui se touchent déjà : un choc ne compte qu'une fois. */
+  contacts: Set<string>
+}
+
+/** En dessous, le train est arrêté. */
+const IMMOBILE = 1
+/** De combien le quai dépasse le train, de chaque côté, pour qu'on puisse monter. */
+export const MARGE_QUAI = 70
+const ATTENTE_APRES_CHOC = 2
+
+export function creerPartie(niveau: Niveau, cat: Catalogue): Partie {
+  const reseau = construireReseau(niveau.reseau, cat)
+  const aiguilles: Aiguilles = {}
+  for (const a of aiguillages(reseau)) aiguilles[a.id] = niveau.aiguilles?.[a.id] ?? 0
+  const rames: Rame[] = niveau.trains.map((t) => ({
+    id: t.id,
+    nom: t.nom,
+    couleur: t.couleur,
+    pilote: t.pilote ?? 'joueur',
+    cran: t.pilote === 'auto' ? (t.cran ?? 1) : -1,
+    vitesse: 0,
+    aBord: [],
+    attente: 0,
+    ...poser(reseau, aiguilles, t.seg, t.s, t.sens, [...t.vehicules]),
+  }))
+  const quais = niveau.voyageurs.map(([de, vers], id) => ({ id, de, vers }))
+  return { niveau, reseau, aiguilles, rames, quais, livres: 0, boums: 0, atteles: 0, temps: 0, gagnee: false, evenements: [], contacts: new Set() }
+}
+
+export const places = (r: Pick<Rame, 'vehicules'>) => r.vehicules.reduce((s, v) => s + PLACES[v], 0)
+
+export function rame(p: Partie, id: string): Rame {
+  const r = p.rames.find((x) => x.id === id)
+  if (!r) throw new Error(`Train inconnu : ${id}`)
+  return r
+}
+
+export function aiguillageBloque(p: Partie, id: string): boolean {
+  const noeud = id.split(':')[0]!
+  return p.rames.some((r) => surLeNoeud(p.reseau, r, noeud))
+}
+
+/** Bascule l'aiguillage sur la voie suivante ; refusé tant qu'un train est dessus. */
+export function basculer(p: Partie, id: string): boolean {
+  const a = aiguillages(p.reseau).find((x) => x.id === id)
+  if (!a || aiguillageBloque(p, id)) return false
+  p.aiguilles[id] = ((p.aiguilles[id] ?? 0) + 1) % a.voies.length
+  return true
+}
+
+export function commander(p: Partie, id: string, cran: Cran): void {
+  const r = rame(p, id)
+  if (r.pilote === 'joueur') r.cran = cran
+}
+
+/** Change de sens : seulement à l'arrêt. */
+export function inverser(p: Partie, id: string): boolean {
+  const r = rame(p, id)
+  if (r.vitesse > IMMOBILE) return false
+  retourner(p.reseau, r)
+  r.cran = -1
+  r.vitesse = 0
+  return true
+}
+
+/** La gare devant laquelle le train est arrêté, ou sur laquelle il passe. */
+export function gareSous(p: Partie, r: Rame): DefGare | null {
+  return (
+    p.niveau.gares.find((g) => {
+      return occupe(p.reseau, r).some((i) => i.seg === g.seg && g.s >= i.de - MARGE_QUAI && g.s <= i.a + MARGE_QUAI)
+    }) ?? null
+  )
+}
+
+function vitesseAuQuai(p: Partie, r: Rame): number | null {
+  const moitie = longueurDe(r) / 2
+  let proche: number | null = null
+  for (const g of p.niveau.gares) {
+    const devant = distanceJusqua(p.reseau, p.aiguilles, r, g.seg, g.s, APPROCHE)
+    // Le milieu du train se range au milieu du quai.
+    if (devant !== null && devant + moitie > 3 && (proche === null || devant + moitie < proche)) proche = devant + moitie
+  }
+  return proche === null ? null : vitesseVersLeQuai(-proche, r.vitesse)
+}
+
+function penteEtCourbure(p: Partie, r: Rame): { pente: number; courbure: number } {
+  const milieu = longueurDe(r) / 2
+  const a = poseDuTrain(p.reseau, r, milieu + 25)
+  const b = poseDuTrain(p.reseau, r, Math.max(0, milieu - 25))
+  let dcap = (b.cap - a.cap) % 360
+  if (dcap > 180) dcap -= 360
+  if (dcap < -180) dcap += 360
+  return { pente: (b.z - a.z) / 50, courbure: (dcap * Math.PI) / 180 / 50 }
+}
+
+function rouler(p: Partie, r: Rame, dt: number): void {
+  if (r.pilote === 'wagon') return
+  if (r.attente > 0) {
+    r.attente -= dt
+    if (r.attente <= 0 && r.pilote === 'auto') {
+      retourner(p.reseau, r)
+      r.cran = p.niveau.trains.find((t) => t.id === r.id)?.cran ?? 1
+    }
+    return
+  }
+  const { pente, courbure } = penteEtCourbure(p, r)
+  const auQuai = r.pilote === 'joueur' && r.cran < 0 && r.vitesse > 0 ? vitesseAuQuai(p, r) : null
+  // Vers le quai, le train freine à la demande, et reprend un peu d'allure s'il était à peine parti.
+  r.vitesse = auQuai !== null ? Math.min(auQuai, r.vitesse + 85 * dt) : r.pilote === 'auto' ? Math.min(vitesseCible('doucement', pente, courbure), r.vitesse + 85 * dt) : conduire(r.vitesse, r.cran, pente, courbure, dt)
+  if (r.vitesse <= 0) return
+  const avant = { chemin: [...r.chemin], tete: r.tete }
+  const aiguillesAvant = { ...p.aiguilles }
+  r.tete += r.vitesse * dt
+  if (!ajuster(p.reseau, p.aiguilles, r)) {
+    p.evenements.push({ genre: 'butoir', rame: r.id })
+    r.vitesse = 0
+    r.cran = -1
+    if (r.pilote === 'auto') r.attente = ATTENTE_APRES_CHOC
+  }
+  for (const [cle, v] of Object.entries(p.aiguilles)) if (aiguillesAvant[cle] !== v) p.evenements.push({ genre: 'pousse', aiguillage: cle })
+  const sous = occupe(p.reseau, r)
+  for (const autre of p.rames) {
+    if (autre === r) continue
+    const cle = [r.id, autre.id].sort().join('+')
+    // Un wagon ne s'attelle que sur sa propre voie ; entre deux trains, se frôler à l'aiguillage compte aussi.
+    const touche = autre.pilote === 'wagon' ? seTouchent(sous, occupe(p.reseau, autre)) : seHeurtent(p.reseau, r, autre)
+    if (!touche) {
+      p.contacts.delete(cle)
+      continue
+    }
+    if (autre.pilote === 'wagon') {
+      atteler(p, r, autre)
+      return
+    }
+    // Choc : on revient d'un pas, chacun s'arrête.
+    r.chemin = avant.chemin
+    r.tete = avant.tete
+    Object.assign(p.aiguilles, aiguillesAvant)
+    for (const x of [r, autre]) {
+      x.vitesse = 0
+      if (x.pilote === 'auto') x.attente = ATTENTE_APRES_CHOC
+      else x.cran = -1
+    }
+    if (!p.contacts.has(cle)) {
+      p.contacts.add(cle)
+      p.boums++
+      p.evenements.push({ genre: 'boum', rame: r.id })
+    }
+    return
+  }
+}
+
+function atteler(p: Partie, r: Rame, wagon: Rame): void {
+  const voies = new Set(wagon.chemin.map((t) => t.seg))
+  r.vehicules = [...wagon.vehicules, ...r.vehicules]
+  r.tete += longueurDe(wagon)
+  p.rames.splice(p.rames.indexOf(wagon), 1)
+  ajuster(p.reseau, p.aiguilles, r, voies)
+  r.vitesse = 0
+  r.cran = -1
+  p.atteles++
+  p.evenements.push({ genre: 'attele', rame: r.id })
+}
+
+function voyager(p: Partie, r: Rame): void {
+  if (r.pilote !== 'joueur' || r.vitesse > IMMOBILE || r.cran > 0) return
+  const gare = gareSous(p, r)
+  if (!gare) return
+  const descendent = r.aBord.filter((v) => v.vers === gare.id)
+  if (descendent.length > 0) {
+    r.aBord = r.aBord.filter((v) => v.vers !== gare.id)
+    p.livres += descendent.length
+    p.evenements.push({ genre: 'arrive', rame: r.id, gare: gare.id, combien: descendent.length })
+  }
+  const libres = places(r) - r.aBord.length
+  const montent = p.quais.filter((v) => v.de === gare.id).slice(0, Math.max(0, libres))
+  if (montent.length > 0) {
+    p.quais = p.quais.filter((v) => !montent.includes(v))
+    r.aBord.push(...montent)
+    p.evenements.push({ genre: 'monte', rame: r.id, gare: gare.id, combien: montent.length })
+  }
+}
+
+export function missionFaite(p: Partie): boolean {
+  return p.livres >= p.niveau.voyageurs.length && p.atteles >= (p.niveau.aAtteler ?? 0)
+}
+
+/** Fait vivre la partie pendant `dt` secondes. */
+export function avancer(p: Partie, dt: number): void {
+  if (p.gagnee) return
+  // Par petits pas : un train rapide ne saute pas par-dessus un autre.
+  const pas = Math.max(1, Math.ceil(dt / 0.02))
+  for (let i = 0; i < pas && !p.gagnee; i++) {
+    const h = dt / pas
+    p.temps += h
+    for (const r of [...p.rames]) {
+      if (!p.rames.includes(r)) continue
+      rouler(p, r, h)
+      voyager(p, r)
+    }
+    if (missionFaite(p)) {
+      p.gagnee = true
+      // La partie se fige : aucun train ne reste « en route » derrière le « Bravo ».
+      for (const r of p.rames) {
+        r.vitesse = 0
+        r.cran = -1
+      }
+      p.evenements.push({ genre: 'gagne' })
+    }
+  }
+}
+
+/** Trois étoiles : la mission, sans « Boum ! », et dans le temps. */
+export function etoiles(p: Partie): 0 | 1 | 2 | 3 {
+  if (!p.gagnee) return 0
+  return (1 + (p.boums === 0 ? 1 : 0) + (p.temps <= p.niveau.temps ? 1 : 0)) as 1 | 2 | 3
+}

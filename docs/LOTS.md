@@ -158,7 +158,7 @@ n'étaient pas ceux des rails Lillabo.
 | 83 | La planche de tous les circuits de son coffret, à cocher | 16, 118 | ✅ |
 | 84 | Des passagers qui montent en gare | — | ✅ |
 | 85 | Des marchandises à livrer de gare en gare | — | ⬜ |
-| 86 | Deux trains sur le même circuit | — | ⬜ |
+| 86 | Deux trains sur le même circuit (dans le jeu « Chef de gare ») | — | ✅ |
 | 87 | Peindre sa locomotive | 17 | ⬜ |
 | 88 | Un profil par enfant, avec ses circuits et sa locomotive | 17 | ⬜ |
 | 89 | Le mode histoire : un petit récit autour du circuit du jour | — | ⬜ |
@@ -218,7 +218,7 @@ n'étaient pas ceux des rails Lillabo.
 | 123 | Sa propre voix pour le sifflet et l'annonce en gare | 68 | ⬜ |
 | 124 | Des décors qui répondent au doigt : la vache meugle, le moulin accélère | 69 | ✅ |
 | 125 | Des clochettes le long de la voie : le train joue une mélodie en passant | 79 | ✅ |
-| 126 | Les aiguillages en roulant : une flèche montre la voie, un toucher la change | 80 | ⬜ |
+| 126 | Les aiguillages en roulant : la voie ouverte s’allume, un toucher la change (dans le jeu « Chef de gare ») | 80 | ✅ |
 | 205 | Un poste de conduite : compteur à aiguille gradué comme le vrai train, manette à cinq crans, élan et descentes (première part de l'issue 251) | 251 | ✅ |
 
 ## 14. La caisse sans mauvaise surprise (lots 127 à 133)
