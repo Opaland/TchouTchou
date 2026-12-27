@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
+// Le train doit faire un tour ou deux : sur une machine qui peint quatre images par seconde, il avance au ralenti.
+test.describe.configure({ timeout: 120_000 })
+
 const OVALE = '/#circuit=LGGGGLGGGG&nom=Ovale'
 const point = async (page: Page) => {
   await expect(page.locator('.mini-carte .train')).toHaveAttribute('transform', /translate/)

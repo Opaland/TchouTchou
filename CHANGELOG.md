@@ -620,6 +620,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Les parcours attendent jusqu'à 15 secondes l'état voulu, au lieu de 5, et
+  ceux où le train fait un tour entier ont deux minutes : une machine chargée
+  ne passe plus pour un défaut.
 - **Audit complet du 26 décembre** : cinq regards de métier et quatre
   personas ont jugé toute l'application, captures et mesures à l'appui. Le
   rapport, ses constats classés et le cap proposé sont dans

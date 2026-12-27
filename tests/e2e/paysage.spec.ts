@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
+// Le train doit faire un tour ou deux : sur une machine qui peint quatre images par seconde, il avance au ralenti.
+test.describe.configure({ timeout: 120_000 })
+
 type Coin = 'betes' | 'moulin' | 'etang'
 interface Sonde {
   paysage: { betes: number; sautPx: number; ailes: number; canards: number }

@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
+// Le train doit faire un tour ou deux : sur une machine qui peint quatre images par seconde, il avance au ralenti.
+test.describe.configure({ timeout: 120_000 })
+
 const lire = (page: Page) =>
   page.locator('canvas').evaluate((c) => {
     const t = c as unknown as { sonde: () => { gare: { tours: number; ecart: number } }; sondeSon: () => { tintements: number; carillons: number } | null }
