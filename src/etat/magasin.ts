@@ -16,7 +16,7 @@ import { assainir, changeDeCotes, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS
 import { useSaisies } from './saisies'
 import { MEMOIRE_MAX, retenir, signature, type Memoire, type Proposition } from '../domaine/solveur'
 import { compacter, relire } from './lot'
-import { ecritAilleurs, sansEcrire, stockage } from './stockage'
+import { dernierTexte, ecritAilleurs, noterDepart, quandReuni, sansEcrire, stockage } from './stockage'
 
 export type Onglet = 'rails' | 'idees' | 'favoris' | 'reglages'
 /** Les façons de voir un circuit ouvert. */
@@ -63,6 +63,8 @@ interface Etat extends Donnees {
   plusAvant: CaisseDAvant[]
   /** La pièce telle qu'elle était juste avant d'être effacée. */
   pieceAvant: Piece | null
+  /** Combien de fois un autre onglet a changé la pièce : « Ma pièce », si elle est ouverte, repart de ce qui est arrivé. */
+  pieceVenue: number
   /** Ce que l'appareil contenait avant qu'une copie le remplace : tant qu'on n'a pas rechargé, cela se remet. */
   avantCopie: { avant: Gardees; apres: Copie } | null
   /** Remplace la caisse, les mesures, les circuits gardés, la pièce et le circuit en cours par ceux d'une copie. */
@@ -277,22 +279,30 @@ const DEMANDE = ['inventaire', 'cotes', 'piece', 'voulu', 'neufs', 'ecartes'] as
 
 /**
  * Un autre onglet a changé ce que l'appareil garde. Celui-ci prend les données (caisse, circuits, étoiles…)
- * et garde sa place : l'écran ouvert, le lot d'idées tant qu'il vaut encore, et le circuit posé dans l'atelier.
+ * et garde sa place : l'écran ouvert, le lot d'idées tant qu'il vaut encore, et le défi en cours.
+ * Le circuit personnel, lui, est le même partout : deux ateliers ouverts montrent le même.
  */
 export function suivre(brut: unknown, s: Etat): Partial<Etat> {
   const sain = assainir(brut)
-  const lu: Partial<Etat> = { ...sain, ...relireAnnulations(brut, sain), ...quitterDefi(sain) }
+  // Le circuit personnel de l'autre onglet, même s'il est en plein défi.
+  const perso = { ...sain, ...quitterDefi(sain) }
+  const lu: Partial<Etat> = { ...sain, ...relireAnnulations(brut, sain), brouillon: perso.brouillon, brouillonAvant: perso.brouillonAvant, horsDefi: null, essais: perso.essais }
   delete lu.atelier
   // Le numéro du lot va avec le lot affiché ici.
   delete lu.graine
-  // L'atelier est ouvert ici : c'est ici que se pose le circuit. L'autre onglet n'y touche pas.
-  if (s.atelier) for (const cle of ['brouillon', 'brouillonAvant', 'horsDefi', 'essais'] as const) delete lu[cle]
+  if (s.atelier && s.horsDefi) {
+    // Un défi est ouvert ici : son circuit reste sous les doigts, et c'est le personnel, mis à l'écart, qui suit.
+    lu.horsDefi = { brouillon: perso.brouillon, brouillonAvant: perso.brouillonAvant }
+    delete lu.brouillon
+    delete lu.brouillonAvant
+  }
   // Ce qui n'a pas changé reste le même objet : rien ne se recalcule, et une copie reprise peut encore s'annuler.
   for (const cle of Object.keys(lu) as Array<keyof Etat>) if (JSON.stringify(lu[cle]) === JSON.stringify(s[cle])) delete lu[cle]
   const perime = DEMANDE.some((cle) => cle in lu)
   return {
     ...lu,
     ...(perime || s.propositions === null ? { propositions: changeDeCotes(brut) ? null : relire((brut as { lot?: unknown }).lot), graine: sain.graine, memoireAvant: null } : {}),
+    ...('piece' in lu ? { pieceVenue: s.pieceVenue + 1 } : {}),
     // « Annuler » remettrait les circuits d'avant, sans ce que l'autre onglet vient d'y ranger.
     ...('favoris' in lu || 'ecartes' in lu || 'montesRetires' in lu ? { marquage: null } : {}),
   }
@@ -426,6 +436,7 @@ export const useMagasin = create<Etat>()(
         set((s) => (copieAnnulable(s) ? { ...s.avantCopie!.avant, avantCopie: null, propositions: null, memoireAvant: null, marquage: null, oublies: [], dejaGarde: null } : {}))
       },
       pieceAvant: null,
+      pieceVenue: 0,
       // Effacer la pièce se rattrape : on garde celle d'avant jusqu'à ce qu'une autre soit dessinée.
       definirPiece: (piece, rattrapable = true) =>
         set((s) => {
@@ -637,21 +648,31 @@ export function recevoir(circuit: Circuit, ranger = true) {
   })
 }
 
+/** Ce que cet onglet tient désormais pour su : seul ce qui en diffère ensuite aura été changé ici. */
+const retenirDepart = () => noterDepart(useMagasin.persist.getOptions().partialize!(useMagasin.getState()) as object)
+
+function adopter(brut: unknown) {
+  sansEcrire(() => useMagasin.setState((s) => suivre(brut, s)))
+  retenirDepart()
+}
+
 /** Reprend ce qu'un autre onglet a écrit, sans l'écrire de nouveau. */
 export function suivreLesAutresOnglets() {
+  // Un onglet caché attend d'être regardé : sinon il chercherait des idées et écrirait pendant qu'on se sert de l'autre.
+  if (document.visibilityState !== 'visible') return
   const brut = ecritAilleurs(NOM)
-  if (brut !== null) sansEcrire(() => useMagasin.setState((s) => suivre(brut, s)))
+  if (brut !== null) adopter(brut)
 }
 
 if (typeof window !== 'undefined') {
+  retenirDepart()
+  quandReuni(() => adopter(dernierTexte()))
   window.addEventListener('storage', (e) => {
     if (e.key === NOM) suivreLesAutresOnglets()
   })
-  // Un onglet endormi (téléphone, page gelée) n'entend pas les autres : il relit en se réveillant.
+  // De retour à l'écran, ou sorti d'une page gelée : ce qui s'est passé ailleurs se rattrape.
   window.addEventListener('pageshow', suivreLesAutresOnglets)
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') suivreLesAutresOnglets()
-  })
+  document.addEventListener('visibilitychange', suivreLesAutresOnglets)
   const arrive = useMagasin.getState().ouvert
   const visite = window.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
   if (arrive) recevoir(arrive, visite === undefined || visite.type === 'navigate')

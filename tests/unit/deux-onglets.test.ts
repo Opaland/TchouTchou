@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Circuit, Element } from '../../src/domaine/circuit'
 import { DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
 import { copieAnnulable, useMagasin } from '../../src/etat/magasin'
@@ -13,13 +13,21 @@ const garde = () => JSON.parse(localStorage.getItem(NOM)!).state
 
 /** Ce que fait un autre onglet : il écrit l'état entier, et le navigateur prévient celui-ci. */
 function ailleurs(change: (etat: Record<string, unknown>) => Record<string, unknown>, prevenir = true) {
+  // Bien après notre dernier appui.
+  vi.setSystemTime(Date.now() + 5000)
   const texte = JSON.stringify({ state: change(garde()), version: 0 })
   localStorage.setItem(NOM, texte)
   if (prevenir) window.dispatchEvent(new StorageEvent('storage', { key: NOM, newValue: texte }))
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(Date.now() + 5000)
   useMagasin.setState({ ...DONNEES_DEFAUT, ouvert: null, onglet: 'idees', propositions: null, marquage: null, avant: null, plusAvant: [], avantCopie: null, memoireAvant: null, defis: false })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('deux onglets ouverts', () => {
@@ -57,13 +65,77 @@ describe('deux onglets ouverts', () => {
     expect(m().propositions).not.toBe(lot)
   })
 
-  it('le circuit posé dans l’atelier ouvert ici n’est pas remplacé', () => {
+  it('le défi ouvert ici n’est pas remplacé', () => {
     m().releverDefi('pont')
     m().poser([G, G, L])
     ailleurs((e) => ({ ...e, atelier: false, brouillon: null, horsDefi: null, essais: [], materiel: { locomotive: 2, wagon: 0, voiture: 0 } }))
     expect(m().brouillon?.elements).toHaveLength(3)
     expect(m().horsDefi).not.toBeNull()
     expect(m().materiel.locomotive).toBe(2)
+  })
+
+  it('écrire sans avoir été prévenu garde ce que l’autre vient de changer, et le montre', () => {
+    useMagasin.setState({ inventaire: { 'droite-longue': 3 } })
+    ailleurs((e) => ({ ...e, inventaire: { 'droite-longue': 4 }, favoris: [{ circuit: rond, ajoute: 1000 }] }), false)
+    m().noterMontage(rond, 2, [])
+    expect(garde()).toMatchObject({ inventaire: { 'droite-longue': 4 }, montage: { etape: 2 } })
+    expect(garde().favoris).toHaveLength(1)
+    expect(m().inventaire).toEqual({ 'droite-longue': 4 })
+    expect(m().montage?.etape).toBe(2)
+  })
+
+  it('l’autre écrit sans avoir vu notre dernier appui : l’appui reste, ici et sur l’appareil', () => {
+    m().regler('droite-longue', 7)
+    vi.setSystemTime(Date.now() + 5000)
+    const avantAppui = garde()
+    m().regler('droite-longue', 8)
+    const texte = JSON.stringify({ state: { ...avantAppui, montesRetires: ['GGGGGGGG'] }, version: 0 })
+    localStorage.setItem(NOM, texte)
+    window.dispatchEvent(new StorageEvent('storage', { key: NOM, newValue: texte }))
+    expect(m().inventaire).toEqual({ 'droite-longue': 8 })
+    expect(m().montesRetires).toEqual(['GGGGGGGG'])
+    expect(garde()).toMatchObject({ inventaire: { 'droite-longue': 8 }, montesRetires: ['GGGGGGGG'] })
+  })
+
+  it('une sauvegarde d’une ancienne version, où des rubriques manquent, ne passe pas pour un changement fait ici', () => {
+    ailleurs(() => ({ inventaire: { 'droite-longue': 2 }, cotesRevues: true }))
+    ailleurs((e) => ({ ...e, favoris: [{ circuit: rond, ajoute: 1000 }] }), false)
+    m().regler('droite-longue', 3)
+    expect(garde().favoris).toHaveLength(1)
+    expect(garde().inventaire).toEqual({ 'droite-longue': 3 })
+  })
+
+  it('la même chose changée des deux côtés : la dernière l’emporte, le reste est gardé', () => {
+    useMagasin.setState({ inventaire: { 'droite-longue': 3 } })
+    ailleurs((e) => ({ ...e, inventaire: { 'droite-longue': 9 }, montesRetires: ['GGGGGGGG'] }), false)
+    m().regler('droite-longue', 4)
+    expect(garde()).toMatchObject({ inventaire: { 'droite-longue': 4 }, montesRetires: ['GGGGGGGG'] })
+  })
+
+  it('caché, il attend d’être regardé pour suivre', () => {
+    const vu = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    ailleurs((e) => ({ ...e, inventaire: { 'droite-longue': 5 } }))
+    expect(m().inventaire).toEqual({})
+    vu.mockRestore()
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(m().inventaire).toEqual({ 'droite-longue': 5 })
+  })
+
+  it('un atelier laissé ouvert et vide n’efface pas le circuit posé dans l’autre onglet', () => {
+    m().ouvrirAtelier()
+    ailleurs((e) => ({ ...e, atelier: false, brouillon: { elements: [G, G, L], nom: '' } }))
+    m().fermerAtelier()
+    expect(garde().brouillon.elements).toHaveLength(3)
+  })
+
+  it('quitter un défi rend le circuit personnel tel que l’autre onglet l’a laissé', () => {
+    m().releverDefi('pont')
+    m().poser([G])
+    ailleurs((e) => ({ ...e, atelier: false, horsDefi: null, brouillon: { elements: [G, G, L], nom: 'À moi' } }))
+    expect(m().brouillon?.defi).toBe('pont')
+    m().fermerAtelier()
+    expect(m().brouillon?.nom).toBe('À moi')
+    expect(m().essais.map((b) => b.defi)).toEqual(['pont'])
   })
 
   it('un défi en cours dans l’autre onglet ne prend pas la place du circuit personnel ici', () => {

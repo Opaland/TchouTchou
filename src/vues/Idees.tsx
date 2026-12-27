@@ -192,6 +192,7 @@ export function Idees() {
   const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, montesRetires, marquage } = useMagasin()
   const voulu = useMagasin((s) => s.voulu)
   const neufs = useMagasin((s) => s.neufs)
+  const pieceVenue = useMagasin((s) => s.pieceVenue)
   const [edition, setEdition] = useState(false)
   const titre = useRef<HTMLHeadingElement>(null)
   const fermer = () => {
@@ -308,7 +309,7 @@ export function Idees() {
     return () => w?.terminate()
   }, [sansIdee, piece, graine, cotes, caisse, cat, demande, exige, bannis, desBannis])
 
-  if (edition) return <MaPiece fermer={fermer} />
+  if (edition) return <MaPiece key={pieceVenue} fermer={fermer} />
 
   // Rien ne tient : tant qu'on ne sait pas pourquoi, on cherche encore, sans phrase provisoire.
   const trouvee = cause?.piece === piece && cause.demande === demande ? cause : null

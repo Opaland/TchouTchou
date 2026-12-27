@@ -584,10 +584,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Dans « Réglages », une mesure ou une clé tapée ne se perd plus** si l'on
   change d'écran avant d'enregistrer : on la retrouve en revenant, et une ligne
   dit qu'elle n'est pas encore enregistrée.
-- **L'application ouverte dans deux onglets ne perd plus rien.** Un circuit reçu
+- **L'application ouverte dans deux onglets garde ce qu'on fait dans chacun.** Un circuit reçu
   dans l'un disparaissait au premier appui dans l'autre : les deux se tiennent
-  maintenant à jour. Seul le circuit posé dans l'atelier reste propre à l'onglet
-  où l'atelier est ouvert.
+  maintenant à jour. Le circuit posé dans l'atelier est le même partout. Si la
+  même chose change des deux côtés au même instant, la dernière l'emporte.
 - **Un lien s'ouvre même si l'appareil refuse de retenir quoi que ce soit**
   (mémoire pleine) : la page restait blanche.
 - Dans « Ma collection », la vignette dit chaque sorte de rail qui manque, pas
