@@ -1,7 +1,7 @@
 import { compter, echantillonner, emprise, piliersRequis, tracer, type Catalogue, type Circuit, type Point } from './circuit'
 import { placer, type Piece } from './piece'
 import type { Inventaire } from './pieces'
-import { ouPoserLeTunnel } from './decor'
+import { ouPoserLesTunnels } from './decor'
 
 export interface Tolerance {
   distance: number
@@ -115,17 +115,20 @@ export function manquantes(c: Circuit, cat: Catalogue, inv: Inventaire): Inventa
 /**
  * Ce qu'il faut sortir de la caisse pour monter le circuit : ses rails, ses piliers, et
  * le tunnel quand la caisse en a un et qu'une droite peut le porter (le plan le montre alors).
+ * `tunnels` : combien on en veut ; un seul tant qu'on n'en demande pas davantage.
  */
-export function aSortir(c: Circuit, cat: Catalogue, inv: Inventaire): Inventaire {
+export function aSortir(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1): Inventaire {
   const besoin = compter(c)
   const piliers = piliersRequis(c, cat)
   if (piliers > 0) besoin['pilier'] = piliers
-  if ((inv['tunnel'] ?? 0) > 0 && ouPoserLeTunnel(c, cat) !== null) besoin['tunnel'] = 1
+  const poses = Math.min(inv['tunnel'] ?? 0, tunnels)
+  const abris = poses > 0 ? ouPoserLesTunnels(c, cat, poses).length : 0
+  if (abris > 0) besoin['tunnel'] = abris
   return besoin
 }
 
-export function restantes(c: Circuit, cat: Catalogue, inv: Inventaire): Inventaire {
-  const besoin = aSortir(c, cat, inv)
+export function restantes(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1): Inventaire {
+  const besoin = aSortir(c, cat, inv, tunnels)
   const reste: Inventaire = {}
   for (const [id, q] of Object.entries(inv)) {
     const r = q - (besoin[id] ?? 0)

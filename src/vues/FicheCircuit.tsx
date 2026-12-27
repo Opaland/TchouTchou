@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { emprise, type Circuit } from '../domaine/circuit'
-import { ouPoserLeTunnel } from '../domaine/decor'
+import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
@@ -48,22 +48,23 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const ici = marquage?.id === circuit.id ? marquage : null
   const placeMarque = ici ? Boolean(trouver(ici.avant, circuit)?.monte) : Boolean(monte)
 
+  // Un tunnel d'ordinaire ; davantage quand « Je veux… » en demande plusieurs.
+  const tunnels = tunnelsVoulus(inventaire, useMagasin((s) => s.voulu))
   const infos = useMemo(() => {
-    // Rails, piliers, et le tunnel quand le plan le montre : il est à sortir lui aussi.
-    const besoin = aSortir(circuit, cat, inventaire)
+    // Rails, piliers, et les tunnels que le plan montre : ils sont à sortir eux aussi.
+    const besoin = aSortir(circuit, cat, inventaire, tunnels)
     return {
       besoin,
       taille: emprise(circuit, cat, cotes.largeur),
       manque: manquantes(circuit, cat, inventaire),
-      reste: restantes(circuit, cat, inventaire),
+      reste: restantes(circuit, cat, inventaire, tunnels),
       presents: new Set<string>(niveaux(circuit, cat)),
-      tunnel: ouPoserLeTunnel(circuit, cat) !== null,
       // Ce qui empêche de monter le circuit, quelle que soit la caisse.
       defauts: valider(circuit, cat, {}, { tol: TOLERANCE_DEFAUT, largeur: cotes.largeur }).problemes.filter((p) => GENANTS.includes(p.code)),
     }
-  }, [circuit, cat, cotes.largeur, inventaire])
+  }, [circuit, cat, cotes.largeur, inventaire, tunnels])
 
-  const aUnTunnel = (inventaire['tunnel'] ?? 0) > 0
+  const abris = infos.besoin['tunnel'] ?? 0
   const liste = (inv: Record<string, number>) => (
     <ul className="liste-pieces">
       {Object.entries(inv).map(([id, q]) => (
@@ -129,7 +130,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
       <div className="tapis">
         {mode === 'plan' ? (
-          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={aUnTunnel} />
+          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={tunnels} />
         ) : (
           <Suspense fallback={<p className="avis">On pose les rails…</p>}>
             <Vue3D circuit={circuit} cat={cat} largeur={cotes.largeur} vue={mode} />
@@ -139,14 +140,20 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       {mode !== 'plan' && (
         // À l'impression, la vue 3D ne sort pas : on imprime toujours le plan.
         <div className="tapis pour-impression">
-          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={aUnTunnel} />
+          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={tunnels} />
         </div>
       )}
       <Legende presents={infos.presents} />
-      {aUnTunnel && infos.tunnel && (
+      {abris > 0 && (
         <p className="note avec-picto">
           <Picto id="tunnel" />
-          <span>{typo('Le toit violet, sur le plan, c’est le tunnel de la caisse : il se pose par-dessus cette droite, une fois les rails montés.')}</span>
+          <span>
+            {typo(
+              abris > 1
+                ? 'Les toits violets, sur le plan, ce sont les tunnels de la caisse : chacun se pose par-dessus sa droite, une fois les rails montés.'
+                : 'Le toit violet, sur le plan, c’est le tunnel de la caisse : il se pose par-dessus cette droite, une fois les rails montés.',
+            )}
+          </span>
         </p>
       )}
       {piece && <DansLaPiece circuit={circuit} cat={cat} piece={piece} largeur={cotes.largeur} />}

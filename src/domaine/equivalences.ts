@@ -107,10 +107,11 @@ export function virtuelle(inv: Inventaire, cat: Catalogue): Inventaire {
  * - Une droite qui manque est remplacée par des pièces de même longueur.
  * - Chaque pièce qui amuse (passage à niveau, rail à clochette, petit pont à
  *   arcs, aiguillage pris tout droit) est posée une fois, si elle tombe juste.
+ * - Une pièce demandée (« Je veux… ») prend la place d'autant de droites qu'il faut.
  * - En haut d'un pont et contre une rampe, rien ne change : pas de joint en
  *   l'air sans pilier, pas de passage à niveau perché.
  */
-export function habilleur(inv: Inventaire, cat: Catalogue): (elements: Element[], degage?: (i: number) => boolean) => Element[] | null {
+export function habilleur(inv: Inventaire, cat: Catalogue, voulu: Record<string, number> = {}): (elements: Element[], degage?: (i: number) => boolean) => Element[] | null {
   const liste = blocs(cat)
   const autres = new Set(liste.flatMap((b) => b.pieces).filter((id) => id !== LONGUE && id !== COURTE))
   // Sans pièce nouvelle dans la caisse, il n'y a rien à faire : les circuits restent ceux d'avant.
@@ -157,18 +158,43 @@ export function habilleur(inv: Inventaire, cat: Catalogue): (elements: Element[]
       if (dispo(id) >= 1) prendre(id)
       else enAttente.push(i)
     }
+    const posees = (id: string) => sortie.reduce((s, groupe) => s + groupe.filter((e) => e.piece === id).length, 0)
     // 3. Les droites qui manquent sont composées avec ce qui reste.
     const habilles = new Set<number>()
     for (const i of enAttente) {
       // Une pièce qui dépasse du rail (plaque du passage à niveau, branche d'aiguillage) ne va que là où il y a de la place.
       const large = !enHaut[i] && !contreUneRampe(i) && degage(i)
-      const recette = (facons[elements[i]!.piece] ?? []).find((r) => suffit(r) && (large || !depasse(r)))
+      // Avec une demande, la façon qui en pose le plus passe d'abord ; sans demande, l'ordre ne change pas.
+      const utiles = (r: string[]) => Object.entries(voulu).reduce((s, [id, q]) => s + Math.max(0, Math.min(r.filter((x) => x === id).length, q - posees(id))), 0)
+      const recette = (facons[elements[i]!.piece] ?? []).filter((r) => suffit(r) && (large || !depasse(r))).sort((a, b) => utiles(b) - utiles(a))[0]
       if (!recette) return null
       for (const id of recette) prendre(id)
       sortie[i] = recette.map((piece) => ({ piece }))
       habilles.add(i)
     }
-    // 4. Une fois chacune, les pièces qui amusent, à bonne distance les unes des autres.
+    // 4. Les pièces demandées, autant de fois qu'il faut, tant qu'une droite peut leur céder la place.
+    // Une droite demandée elle aussi ne cède pas sa place sous le nombre voulu.
+    const indispensable = (id: string) => (voulu[id] ?? 0) > 0 && posees(id) <= voulu[id]!
+    for (const [id, combien] of Object.entries(voulu)) {
+      for (const i of droites) {
+        if (posees(id) >= combien) break
+        const propre = elements[i]!.piece
+        if (enHaut[i] || habilles.has(i) || propre === id || indispensable(propre)) continue
+        const large = !contreUneRampe(i) && degage(i)
+        prendre(propre, -1)
+        const fois = (r: string[]) => r.filter((x) => x === id).length
+        // La façon qui en pose le plus à la fois.
+        const recette = (facons[propre] ?? []).filter((r) => r.includes(id) && suffit(r) && (large || !depasse(r))).sort((a, b) => fois(b) - fois(a))[0]
+        if (!recette) {
+          prendre(propre)
+          continue
+        }
+        for (const piece of recette) prendre(piece)
+        sortie[i] = recette.map((piece) => ({ piece }))
+        habilles.add(i)
+      }
+    }
+    // 5. Une fois chacune, les pièces qui amusent, à bonne distance les unes des autres.
     // La place autour de la droite coûte cher à mesurer : on ne la demande qu'au moment d'essayer.
     const libres = droites.filter((i) => !enHaut[i] && !contreUneRampe(i))
     amusantes.forEach((amusante, rang) => {
@@ -178,7 +204,7 @@ export function habilleur(inv: Inventaire, cat: Catalogue): (elements: Element[]
       const voisine = (i: number) => habilles.has((i + 1) % n) || habilles.has((i + n - 1) % n)
       for (const i of [...tour.filter((j) => !voisine(j)), ...tour.filter(voisine)]) {
         const propre = elements[i]!.piece
-        if (!(facons[propre] ?? []).some((r) => r.includes(amusante)) || !degage(i)) continue
+        if (indispensable(propre) || !(facons[propre] ?? []).some((r) => r.includes(amusante)) || !degage(i)) continue
         // La droite qu'on enlève retourne dans la caisse : la recette peut s'en resservir.
         prendre(propre, -1)
         const recette = (facons[propre] ?? []).find((r) => r.includes(amusante) && suffit(r))

@@ -241,7 +241,7 @@ Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 | 140 | Une étagère de morceaux tout prêts : voie de garage, évitement, et les siens | 76 | ⬜ |
 | 141 | « Petite surface » : des circuits serrés qui tiennent sur une table | 77 | ⬜ |
 | 142 | Des circuits avec voie de garage, évitement ou boucle pour faire demi-tour | 84 | ⬜ |
-| 188 | Imposer des pièces : « je veux un circuit avec 5 tunnels, 3 lignes droites… » | 151 | ⬜ |
+| 188 | Imposer des pièces : « je veux un circuit avec 5 tunnels, 3 lignes droites… » | 151 | ✅ |
 
 ## 16. Apprendre en jouant, sur le tapis (lots 143 à 148)
 

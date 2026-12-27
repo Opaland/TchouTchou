@@ -1,5 +1,6 @@
+import type { Voulu } from './domaine/demande'
 import { catalogue, indexer, type Cotes, type Inventaire } from './domaine/pieces'
-import { diagnostiquer, proposer, type Cause, type OptionsSolveur, type Proposition } from './domaine/solveur'
+import { diagnostiquer, expliquer, proposer, type Cause, type OptionsSolveur, type Proposition } from './domaine/solveur'
 
 export interface Demande {
   /** Numéro de la demande, rendu avec la réponse. */
@@ -14,12 +15,12 @@ export interface Demande {
 export interface Reponse {
   numero: number
   /** Les propositions ; ou, pour un diagnostic, la raison pour laquelle rien ne tient. */
-  resultat: Proposition[] | Cause
+  resultat: Proposition[] | Cause | { cause: Cause; proche: Voulu }
 }
 
 self.onmessage = (e: MessageEvent<Demande>) => {
   const { numero, inventaire, cotes, options, diagnostic } = e.data
   const cat = indexer(catalogue(cotes))
-  const reponse: Reponse = { numero, resultat: diagnostic ? diagnostiquer(inventaire, cat, options) : proposer(inventaire, cat, options) }
+  const reponse: Reponse = { numero, resultat: diagnostic ? (options.voulu ? expliquer : diagnostiquer)(inventaire, cat, options) : proposer(inventaire, cat, options) }
   self.postMessage(reponse)
 }

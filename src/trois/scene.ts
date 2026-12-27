@@ -24,6 +24,8 @@ export interface OptionsScene {
   allure?: Allure
   /** Les véhicules que la famille a comptés ; rien de compté : le train de toujours. */
   materiel?: Materiel
+  /** Les tunnels à poser dans le paysage ; un seul d'ordinaire. */
+  tunnels?: number
 }
 
 /** Ce que la scène dit d'elle-même aux parcours de test, lu sur les objets réellement dessinés. */
@@ -283,7 +285,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   monde.add(fusionner(voie))
 
   // Le pays autour de la voie : sans repères, on ne sent pas le train avancer.
-  const pays = creerPays(placerDecor(circuit, cat, largeur), centre, taille)
+  const pays = creerPays(placerDecor(circuit, cat, largeur, options.tunnels), centre, taille)
   const decor = pays.groupe
   scene.add(decor)
   reperes.push(...pays.reperes)

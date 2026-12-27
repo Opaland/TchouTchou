@@ -25,6 +25,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **« Je veux… »** : dans « Idées », on choisit des pièces de sa caisse et un
+  nombre, avec de gros boutons − et + : « 5 tunnels », « 4 droites longues »,
+  « 2 rampes de pont ». Chaque idée en contient **au moins** autant, et le dit
+  (« 5 tunnels ✓ ») ; « D'autres idées » aussi. « Tout utiliser » demande
+  toutes les pièces d'une sorte, jamais plus que la caisse ; les rampes se
+  demandent par deux, comme un pont les prend. Les familles de pièces sont
+  repliées, et « Voir les idées » mène au résultat. Si rien ne convient,
+  l'écran dit seulement ce qui change (« 2 droites longues au lieu de 3 ») et
+  le propose d'un bouton. La demande reste sur l'appareil ; « Tout autoriser »
+  la retire.
+- **Plusieurs tunnels** : quand on en demande plusieurs, le plan, la vue en
+  relief et la liste des pièces à sortir les montrent tous, chacun sur sa
+  droite.
 - **Les pièces de la maison** : « Mes rails » connaît les pièces qu'on a
   vraiment dans la caisse, chacune avec son petit dessin : la petite droite
   (environ 11 cm), la très petite droite (environ 7 cm), les deux mini-droites
@@ -674,6 +687,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- La recherche de circuits sait ne rendre que ceux qui contiennent au moins les
+  pièces demandées : elle pose les pièces de la maison autant de fois qu'il
+  faut et place plusieurs tunnels. Quand un premier essai n'en trouve aucun,
+  elle en tente quelques autres, toujours les mêmes ; puis elle donne le nombre
+  le plus proche. Sans demande, les idées sont exactement les mêmes
+  qu'avant.
 - Les pièces de la maison entrent dans la recherche de circuits sans changer
   les formes : une fois le circuit dessiné en droites longues et courtes, une
   droite est remplacée par des pièces qui font la même longueur à elles

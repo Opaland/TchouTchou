@@ -38,25 +38,32 @@ function droitesAuSol(c: Circuit, cat: Catalogue, poses: Pose[]) {
     .filter(({ piece, i }) => piece?.genre === 'droite' && !piece.habit && (piece.longueur ?? 0) >= assez && (poses[i]?.z ?? 0) <= 1)
 }
 
-function tunnelSur(c: Circuit, cat: Catalogue, poses: Pose[], voie: Point[]): Pose | null {
+function tunnelsSur(c: Circuit, cat: Catalogue, poses: Pose[], voie: Point[], auPlus: number): Pose[] {
   const n = c.elements.length
+  const pris: Pose[] = []
   for (const { el, i } of droitesAuSol(c, cat, poses)) {
+    if (pris.length >= auPlus) break
     const m = avancerPartiel(poses[i]!, el, cat, 0.5)
     const voisins = new Set([i, (i + 1) % n, (i + n - 1) % n])
     const degage = voie.every((p) => voisins.has(p.element) || Math.hypot(p.x - m.x, p.y - m.y) >= 105)
     const loinDuPont = voie.every((p) => p.z <= 1 || Math.hypot(p.x - m.x, p.y - m.y) > 160)
-    if (degage && loinDuPont) return m
+    // Un par droite, et « dégagée » les tient à plus d'une longueur de tunnel les uns des autres.
+    if (degage && loinDuPont) pris.push(m)
   }
-  return null
+  return pris
 }
 
-/** Où poser le tunnel : au milieu de la première droite nue, au sol, dégagée et loin du pont. `null` s'il n'y en a pas. */
-export function ouPoserLeTunnel(c: Circuit, cat: Catalogue): Pose | null {
+/** Où poser les tunnels, `auPlus` d'entre eux : chacun au milieu d'une droite nue, au sol, dégagée et loin du pont. */
+export function ouPoserLesTunnels(c: Circuit, cat: Catalogue, auPlus: number): Pose[] {
   const voie = echantillonner(c, cat, 12)
-  return voie.length === 0 ? null : tunnelSur(c, cat, tracer(c, cat).poses, voie)
+  return voie.length === 0 ? [] : tunnelsSur(c, cat, tracer(c, cat).poses, voie, auPlus)
 }
 
-export function placerDecor(c: Circuit, cat: Catalogue, largeur: number): Decor[] {
+export function ouPoserLeTunnel(c: Circuit, cat: Catalogue): Pose | null {
+  return ouPoserLesTunnels(c, cat, 1)[0] ?? null
+}
+
+export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels = 1): Decor[] {
   const voie = echantillonner(c, cat, 12)
   if (voie.length === 0) return []
   const { poses } = tracer(c, cat)
@@ -68,8 +75,7 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number): Decor[
 
   // Le tunnel de verdure et la gare tiennent à la voie : on leur cherche une droite au sol.
   const droites = droitesAuSol(c, cat, poses)
-  const tunnel = tunnelSur(c, cat, poses, voie)
-  if (tunnel) decor.push({ genre: 'tunnel', x: tunnel.x, y: tunnel.y, cap: tunnel.cap, rayon: 100, variante: 0 })
+  for (const t of tunnelsSur(c, cat, poses, voie, tunnels)) decor.push({ genre: 'tunnel', x: t.x, y: t.y, cap: t.cap, rayon: 100, variante: 0 })
   gare: for (const { el, i } of droites) {
     const m = avancerPartiel(poses[i]!, el, cat, 0.5)
     for (const cote of [1, -1]) {
