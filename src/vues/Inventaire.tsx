@@ -155,7 +155,7 @@ export function Inventaire() {
       </ul>
       <p className="note">
         {typo(
-          'Ikea ne publie pas le contenu de ses coffrets : il a été compté sur les photos des boîtes. Le tunnel y porte le pont. Les coffrets de 20 et de 45 pièces ajoutent aussi leur train (une locomotive et deux wagons). Recomptez si votre boîte diffère.',
+          'Ikea ne publie pas le contenu de ses coffrets : il a été compté sur les photos des boîtes. Le tunnel y porte le pont. Les coffrets de 20 et de 45 pièces ajoutent aussi leur train, trois véhicules (une locomotive et deux wagons) : à vérifier sur votre boîte.',
         )}
       </p>
 

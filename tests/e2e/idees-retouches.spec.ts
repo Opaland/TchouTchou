@@ -321,7 +321,8 @@ test.describe('le calcul à part', () => {
 })
 
 test('les idées ouvrent par le grand circuit, et le même dessin a le même trait dans « Mes circuits »', async ({ page }) => {
-  await semer(page, { inventaire: CAISSE_480 })
+  // Le deuxième tirage donne deux grands circuits : le premier du lot, et un témoin de plus de cent rails.
+  await semer(page, { inventaire: CAISSE_480, graine: 2 })
   await idees(page)
   const rails = (await page.locator('.idee .resume p:not(.niveau)').allTextContents()).map((t) => Number(/^(\d+)\srails/.exec(t)![1]))
   expect(rails[0]).toBe(Math.max(...rails))
@@ -342,7 +343,7 @@ test('les idées ouvrent par le grand circuit, et le même dessin a le même tra
   // La première carte est en vedette, plus grande que les autres : le témoin est le plus grand des circuits suivants,
   // assez grand pour que le plancher y joue aussi, et de la même taille dans les deux écrans.
   const rang = rails.indexOf(Math.max(...rails.slice(1)), 1)
-  expect(rails[rang]).toBeGreaterThan(80)
+  expect(rails[rang]).toBeGreaterThan(100)
   const temoin = page.locator('.idee').nth(rang)
   const traitTemoin = await trait(temoin)
   expect(await enMillimetres(temoin)).toBeGreaterThan(48)
