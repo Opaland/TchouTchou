@@ -1,21 +1,28 @@
 /** Deux bruits propres au jeu : le « toc » de bois du choc, et la petite fanfare de la victoire. */
-function notes(liste: Array<[number, number, number]>, forme: OscillatorType) {
+let ctx: AudioContext | null = null
+
+/** À appeler depuis un appui : sur iPhone, un son né hors d'un geste reste muet. */
+export function preparerBruits() {
   try {
-    const ctx = new AudioContext()
-    for (const [hauteur, debut, duree] of liste) {
-      const o = ctx.createOscillator()
-      const g = ctx.createGain()
-      o.type = forme
-      o.frequency.value = hauteur
-      g.gain.setValueAtTime(0.18, ctx.currentTime + debut)
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + debut + duree)
-      o.connect(g).connect(ctx.destination)
-      o.start(ctx.currentTime + debut)
-      o.stop(ctx.currentTime + debut + duree)
-    }
-    setTimeout(() => void ctx.close(), 2000)
+    ctx ??= new AudioContext()
+    if (ctx.state === 'suspended') void ctx.resume()
   } catch {
     // Sans son, le jeu continue.
+  }
+}
+
+function notes(liste: Array<[number, number, number]>, forme: OscillatorType) {
+  if (!ctx) return
+  for (const [hauteur, debut, duree] of liste) {
+    const o = ctx.createOscillator()
+    const g = ctx.createGain()
+    o.type = forme
+    o.frequency.value = hauteur
+    g.gain.setValueAtTime(0.18, ctx.currentTime + debut)
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + debut + duree)
+    o.connect(g).connect(ctx.destination)
+    o.start(ctx.currentTime + debut)
+    o.stop(ctx.currentTime + debut + duree)
   }
 }
 

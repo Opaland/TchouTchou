@@ -139,19 +139,59 @@ test('texte à 200 % : la table reste visible et rien ne sort sur les côtés', 
 })
 
 for (const taille of ['100%', '200%']) {
-  test(`le menu du bas, cinq wagons, tient à 320 px (texte à ${taille})`, async ({ page }) => {
+  test(`le menu du bas, cinq wagons à 320 px (texte à ${taille}) : une seule rangée, et chacun s’atteint`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await page.goto('/')
     await page.addStyleTag({ content: `html { font-size: ${taille} !important }` })
     const wagons = page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button')
     await expect(wagons).toHaveCount(5)
+    const hauts: number[] = []
     for (const wagon of await wagons.all()) {
-      const b = (await wagon.boundingBox())!
-      expect(b.x).toBeGreaterThanOrEqual(0)
-      expect(b.x + b.width).toBeLessThanOrEqual(321)
+      await wagon.focus()
+      await expect(wagon).toBeInViewport({ ratio: 0.95 })
+      hauts.push((await wagon.boundingBox())!.y)
     }
+    expect(Math.max(...hauts) - Math.min(...hauts)).toBeLessThan(12)
   })
 }
+
+const conduite = (page: Page) => page.getByRole('group', { name: 'Conduire le train' }).getByRole('button')
+
+for (const [largeur, hauteur] of [[375, 667], [390, 664], [1024, 600], [568, 320], [667, 375]] as const) {
+  test(`à ${largeur} × ${hauteur}, les cinq commandes sont à l’écran dès l’ouverture`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await ouvrirLeJeu(page, TOUS)
+    await page.getByRole('button', { name: /^Niveau 10,/ }).click()
+    await expect(conduite(page)).toHaveCount(5)
+    for (const bouton of await conduite(page).all()) await expect(bouton).toBeInViewport({ ratio: 1 })
+  })
+}
+
+test('police du navigateur à 32 px : les commandes ne se chevauchent pas', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const client = await page.context().newCDPSession(page)
+  await client.send('Page.enable')
+  await client.send('Page.setFontSizes', { fontSizes: { standard: 32 } })
+  await ouvrirLeJeu(page, TOUS)
+  await page.getByRole('button', { name: /^Niveau 10,/ }).click()
+  await expect(conduite(page)).toHaveCount(5)
+  const coupes = await conduite(page).evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent))
+  expect(coupes).toEqual([])
+})
+
+test('« Bravo » s’affiche dans l’écran, même si la page avait défilé', async ({ page }) => {
+  test.setTimeout(150_000)
+  await page.setViewportSize({ width: 375, height: 667 })
+  await ouvrirLeJeu(page)
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  await arreterA(page, 'ville')
+  await expect.poll(async () => (await etat(page)).rames[0]!.vitesse).toBe(0)
+  await page.waitForTimeout(500)
+  await arreterA(page, 'plage')
+  const fini = page.getByRole('dialog', { name: 'Bravo !' })
+  await expect(fini.getByRole('heading', { name: 'Bravo !' })).toBeInViewport({ ratio: 1 })
+})
 
 test('un aiguillage par pastille : au niveau 10, chacune bascule le sien', async ({ page }) => {
   await ouvrirLeJeu(page, TOUS)

@@ -11,7 +11,7 @@ import { distanceJusqua, longueurDe } from '../domaine/trains'
 import { creerSceneJeu, VUES, webglDisponible, type SceneJeu, type Vue } from '../rendu/scene'
 import { Forme } from './Forme'
 import { Branche, Picto } from './Picto'
-import { jouerChoc, jouerFete } from './bruits'
+import { jouerChoc, jouerFete, preparerBruits } from './bruits'
 
 interface Props {
   niveau: Niveau
@@ -67,6 +67,8 @@ function instantane(p: Partie, choisi: string): Tableau {
   }
 }
 
+const ENCORE = 'Appuie encore pour tout recommencer.'
+
 const premierTrain = (n: Niveau) => n.trains.find((t) => (t.pilote ?? 'joueur') === 'joueur')!.id
 
 export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autreTrain }: Props) {
@@ -91,7 +93,10 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
   }, [message])
   useEffect(() => {
     if (!aConfirmer) return
-    const t = setTimeout(() => setAConfirmer(false), 3000)
+    const t = setTimeout(() => {
+      setAConfirmer(false)
+      setMessage((m) => (m === ENCORE ? '' : m))
+    }, 3000)
     return () => clearTimeout(t)
   }, [aConfirmer])
   const [avecSon, setAvecSon] = useState(() => lirePreferences().son)
@@ -195,6 +200,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
   // Le son : seulement après un appui, le navigateur ne l'autorise pas avant.
   const reveiller = useCallback(() => {
     if (!avecSon || document.hidden) return
+    preparerBruits()
     son.current ??= creerSon(lirePreferences().modele)
     son.current?.definirPause(false)
   }, [avecSon])
@@ -215,6 +221,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
       if (!p) return
       reveiller()
       commander(p, choisi.current, cran)
+      setAConfirmer(false)
       setMessage('')
       setChoc(false)
       rafraichir()
@@ -245,6 +252,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
     setVue(v)
   }, [vue])
   const klaxonner = useCallback(() => {
+    setAConfirmer(false)
     reveiller()
     son.current?.avertir()
   }, [reveiller])
@@ -330,7 +338,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
           if (aConfirmer) recommencer()
           else {
             setAConfirmer(true)
-            setMessage('Appuie encore pour tout recommencer.')
+            setMessage(ENCORE)
           }
         }}><Picto nom="encore" /></button>
         {autreTrain && (
@@ -343,6 +351,8 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
         <p className="jeu-message" role="status">{message}</p>
       </div>
       <footer className="jeu-bas" inert={fini}>
+        {/* Si la place manque, ce bloc défile : les commandes de conduite, elles, restent à l’écran. */}
+        <div className="jeu-reglages">
         {tableau.aiguillages.length > 0 && (
           <div className="jeu-aiguillages" role="group" aria-label="Aiguillages">
             {tableau.aiguillages.map((a, i) => (
@@ -364,6 +374,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
         )}
         <div className="jeu-abord" aria-label={`À bord : ${moi.aBord.length}`}>
           {moi.aBord.map((v, i) => <Forme key={i} forme={gare(v).forme} couleur={gare(v).couleur} />)}
+        </div>
         </div>
         <div className="jeu-commandes" role="group" aria-label="Conduire le train">
           <button type="button" className={tableau.lecon === 'arreter' ? 'stop appel' : 'stop'} aria-pressed={moi.cran < 0} onClick={() => conduire(-1)}><Picto nom="arret" />Arrêt</button>
