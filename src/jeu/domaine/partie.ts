@@ -295,6 +295,11 @@ export function avancer(p: Partie, dt: number): void {
     }
     if (missionFaite(p)) {
       p.gagnee = true
+      // La partie se fige : aucun train ne reste « en route » derrière le « Bravo ».
+      for (const r of p.rames) {
+        r.vitesse = 0
+        r.cran = -1
+      }
       p.evenements.push({ genre: 'gagne' })
     }
   }

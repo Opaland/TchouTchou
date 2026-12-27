@@ -109,3 +109,92 @@ test('au retour du jeu, le menu ne recouvre pas le bas de l’écran', async ({ 
   const haut = (await menu.boundingBox())!.height
   await expect.poll(() => page.locator('main').evaluate((m) => parseFloat(getComputedStyle(m).paddingBottom))).toBeGreaterThanOrEqual(haut)
 })
+
+const TOUS = { depart: 1, 'trois-gares': 1, colline: 1, aiguillage: 1, 'wagon-oublie': 1, 'deux-boucles': 1, 'train-lent': 1, croisement: 1, 'deux-trains': 1 }
+
+test('téléphone couché : toutes les commandes du dernier niveau s’atteignent', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 })
+  await ouvrirLeJeu(page, TOUS)
+  await page.getByRole('button', { name: /^Niveau 10,/ }).click()
+  const boutons = page.locator('.jeu-bas button')
+  for (const bouton of await boutons.all()) {
+    await bouton.scrollIntoViewIfNeeded()
+    await expect(bouton).toBeInViewport({ ratio: 0.95 })
+  }
+})
+
+test('texte à 200 % : la table reste visible et rien ne sort sur les côtés', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await ouvrirLeJeu(page, TOUS)
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  await page.getByRole('button', { name: /^Niveau 10,/ }).click()
+  expect((await toile(page).boundingBox())!.height).toBeGreaterThan(150)
+  const titre = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+  expect(titre.width).toBeGreaterThan(100)
+  for (const bouton of await page.locator('.jeu-bas button').all()) {
+    const b = (await bouton.boundingBox())!
+    expect(b.x).toBeGreaterThanOrEqual(0)
+    expect(b.x + b.width).toBeLessThanOrEqual(321)
+  }
+})
+
+for (const taille of ['100%', '200%']) {
+  test(`le menu du bas, cinq wagons, tient à 320 px (texte à ${taille})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/')
+    await page.addStyleTag({ content: `html { font-size: ${taille} !important }` })
+    const wagons = page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button')
+    await expect(wagons).toHaveCount(5)
+    for (const wagon of await wagons.all()) {
+      const b = (await wagon.boundingBox())!
+      expect(b.x).toBeGreaterThanOrEqual(0)
+      expect(b.x + b.width).toBeLessThanOrEqual(321)
+    }
+  })
+}
+
+test('un aiguillage par pastille : au niveau 10, chacune bascule le sien', async ({ page }) => {
+  await ouvrirLeJeu(page, TOUS)
+  await page.getByRole('button', { name: /^Niveau 10,/ }).click()
+  await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(2)
+  const pastilles = Object.values((await etat(page)).aiguillages)
+  for (const [i, a] of pastilles.entries()) for (const b of pastilles.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(20)
+})
+
+test('sans lire : au premier niveau, le bouton à toucher clignote', async ({ page }) => {
+  await ouvrirLeJeu(page)
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  await expect(page.getByRole('button', { name: 'Doucement' })).toHaveClass(/appel/)
+  await page.getByRole('button', { name: 'Doucement' }).click()
+  await expect(page.getByRole('button', { name: 'Arrêt' })).toHaveClass(/appel/, { timeout: 30_000 })
+})
+
+test('arrêté loin d’une gare, le jeu le dit', async ({ page }) => {
+  await ouvrirLeJeu(page)
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  await page.getByRole('button', { name: 'Doucement' }).click()
+  // Loin des deux gares : ni l'une juste devant (le train s'y rangerait), ni sous le train.
+  await expect.poll(async () => {
+    const d = await Promise.all(['ville', 'plage'].map((g) => devant(page, g)))
+    return d.every((x) => x == null || x > 650)
+  }, { timeout: 40_000, intervals: [50] }).toBe(true)
+  await page.getByRole('button', { name: 'Arrêt' }).click()
+  await expect(page.getByRole('status')).toContainText('Pas de gare ici', { timeout: 20_000 })
+})
+
+test('un seul appui sur « Recommencer » n’efface pas la partie', async ({ page }) => {
+  await ouvrirLeJeu(page)
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  await page.getByRole('button', { name: 'Doucement' }).click()
+  await page.getByRole('button', { name: 'Recommencer' }).click()
+  await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Recommencer' }).click()
+  await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('au clavier, chaque écran du jeu commence à son titre', async ({ page }) => {
+  await ouvrirLeJeu(page)
+  await expect(page.getByRole('heading', { name: 'Chef de gare' })).toBeFocused()
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  await expect(page.getByRole('heading', { name: '1. Premier départ' })).toBeFocused()
+})

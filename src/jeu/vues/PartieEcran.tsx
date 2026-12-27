@@ -4,11 +4,14 @@ import { VITESSES } from '../../domaine/conduite'
 import type { Catalogue } from '../../domaine/circuit'
 import { lirePreferences, ecrirePreferences } from '../../etat/preferences'
 import { creerSon, type SonTrain } from '../../trois/son'
-import { aiguillageBloque, avancer, basculer, commander, creerPartie, etoiles, inverser, type Niveau, type Partie } from '../domaine/partie'
+import { aiguillageBloque, avancer, gareSous, basculer, commander, creerPartie, etoiles, inverser, type Niveau, type Partie } from '../domaine/partie'
+import { sensVoie, type SensVoie } from '../domaine/places'
 import { aiguillages } from '../domaine/reseau'
 import { distanceJusqua, longueurDe } from '../domaine/trains'
 import { creerSceneJeu, VUES, webglDisponible, type SceneJeu, type Vue } from '../rendu/scene'
 import { Forme } from './Forme'
+import { Branche, Picto } from './Picto'
+import { jouerChoc, jouerFete } from './bruits'
 
 interface Props {
   niveau: Niveau
@@ -30,13 +33,29 @@ interface Tableau {
   temps: number
   etoiles: number
   choisi: string
+  /** Au premier niveau : le bouton que la leçon fait clignoter. */
+  lecon: 'partir' | 'arreter' | null
   trains: Array<{ id: string; nom: string; couleur: string; vitesse: number; cran: number; aBord: string[] }>
   quais: Record<string, number>
-  aiguillages: Array<{ id: string; bloque: boolean; voie: number; voies: number }>
+  aiguillages: Array<{ id: string; bloque: boolean; voie: number; voies: number; sens: SensVoie }>
+}
+
+/** Sans lire : « pars », puis « arrête-toi » quand une gare où il y a à faire approche. */
+function lecon(p: Partie, choisi: string): Tableau['lecon'] {
+  const moi = p.rames.find((r) => r.id === choisi)!
+  if (p.gagnee) return null
+  if (moi.cran <= 0 && moi.vitesse === 0) return 'partir'
+  const utile = p.niveau.gares.some((g) => {
+    if (!p.quais.some((v) => v.de === g.id) && !moi.aBord.some((v) => v.vers === g.id)) return false
+    const d = distanceJusqua(p.reseau, p.aiguilles, moi, g.seg, g.s, 450)
+    return d !== null && d > 60
+  })
+  return utile && moi.cran > 0 ? 'arreter' : null
 }
 
 function instantane(p: Partie, choisi: string): Tableau {
   return {
+    lecon: p.niveau.id === 'depart' ? lecon(p, choisi) : null,
     livres: p.livres,
     atteles: p.atteles,
     temps: Math.floor(p.temps),
@@ -44,7 +63,7 @@ function instantane(p: Partie, choisi: string): Tableau {
     choisi,
     trains: p.rames.filter((r) => r.pilote === 'joueur').map((r) => ({ id: r.id, nom: r.nom, couleur: r.couleur, vitesse: Math.round(r.vitesse), cran: r.cran, aBord: r.aBord.map((v) => v.vers) })),
     quais: Object.fromEntries(p.niveau.gares.map((g) => [g.id, p.quais.filter((v) => v.de === g.id).length])),
-    aiguillages: aiguillages(p.reseau).map((a) => ({ id: a.id, bloque: aiguillageBloque(p, a.id), voie: p.aiguilles[a.id] ?? 0, voies: a.voies.length })),
+    aiguillages: aiguillages(p.reseau).map((a) => ({ id: a.id, bloque: aiguillageBloque(p, a.id), voie: p.aiguilles[a.id] ?? 0, voies: a.voies.length, sens: sensVoie(p.reseau, a, p.aiguilles[a.id] ?? 0) })),
   }
 }
 
@@ -60,12 +79,32 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
   const [tableau, setTableau] = useState<Tableau>(() => instantane(creerPartie(niveau, cat), premierTrain(niveau)))
   const [vue, setVue] = useState<Vue>('table')
   const [message, setMessage] = useState('')
+  const [choc, setChoc] = useState(false)
+  const [aConfirmer, setAConfirmer] = useState(false)
+  const titre = useRef<HTMLHeadingElement>(null)
+  useEffect(() => titre.current?.focus(), [])
+  // Un message dit ce qui vient d'arriver, puis laisse la table libre.
+  useEffect(() => {
+    if (!message) return
+    const t = setTimeout(() => setMessage(''), 6000)
+    return () => clearTimeout(t)
+  }, [message])
+  useEffect(() => {
+    if (!aConfirmer) return
+    const t = setTimeout(() => setAConfirmer(false), 3000)
+    return () => clearTimeout(t)
+  }, [aConfirmer])
   const [avecSon, setAvecSon] = useState(() => lirePreferences().son)
   const [panne, setPanne] = useState(() => !webglDisponible())
   const gagneRef = useRef(gagne)
   useEffect(() => {
     gagneRef.current = gagne
   }, [gagne])
+
+  const sonPermis = useRef(avecSon)
+  useEffect(() => {
+    sonPermis.current = avecSon
+  }, [avecSon])
 
   const rafraichir = useCallback(() => {
     if (partie.current) setTableau(instantane(partie.current, choisi.current))
@@ -87,6 +126,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
     partie.current = p
     choisi.current = premierTrain(niveau)
     let depuis = 1
+    let roulait = false
     let dessin: SceneJeu
     try {
       dessin = creerSceneJeu(toile.current, () => partie.current!, cat, {
@@ -95,11 +135,19 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
         image: (dt) => {
           avancer(p, dt)
           const moi = p.rames.find((r) => r.id === choisi.current)
-          son.current?.definirVitesse(moi ? moi.vitesse / VITESSES.vite : 0)
+          son.current?.definirVitesse(moi && !p.gagnee ? moi.vitesse / VITESSES.vite : 0)
+          // Arrêté loin de toute gare : le dire, sinon rien ne se passe et on ne sait pas pourquoi.
+          const arrete = Boolean(moi && roulait && moi.vitesse === 0 && moi.cran < 0 && !gareSous(p, moi))
+          roulait = Boolean(moi && moi.vitesse > 0)
+          if (arrete) setMessage('Pas de gare ici : arrête-toi à côté d’une gare.')
           let change = false
           for (const e of p.evenements.splice(0)) {
             change = true
-            if (e.genre === 'boum') setMessage('Boum ! Change de sens pour repartir.')
+            if (e.genre === 'boum') {
+              setMessage(niveau.id === 'libre' ? '💥 Boum ! Demi-tour, puis Doucement.' : '💥 Boum ! Change de sens.')
+              setChoc(true)
+              if (sonPermis.current) jouerChoc()
+            }
             if (e.genre === 'attele') setMessage('Le wagon est accroché !')
             if (e.genre === 'butoir') setMessage('Fin de la voie. Change de sens.')
             if (e.genre === 'monte') {
@@ -110,7 +158,10 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
               setMessage(`${e.combien} ${e.combien > 1 ? 'voyageurs sont arrivés' : 'voyageur est arrivé'} !`)
               son.current?.tinter()
             }
-            if (e.genre === 'gagne') gagneRef.current(etoiles(p))
+            if (e.genre === 'gagne') {
+              gagneRef.current(etoiles(p))
+              if (sonPermis.current) jouerFete()
+            }
           }
           depuis += dt
           if (change || depuis > 0.15) {
@@ -165,6 +216,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
       reveiller()
       commander(p, choisi.current, cran)
       setMessage('')
+      setChoc(false)
       rafraichir()
     },
     [rafraichir, reveiller],
@@ -173,7 +225,10 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
     const p = partie.current
     if (!p) return
     if (!inverser(p, choisi.current)) setMessage('Arrête d’abord le train.')
-    else setMessage('Le train repart dans l’autre sens.')
+    else {
+      setMessage('Le train repart dans l’autre sens.')
+      setChoc(false)
+    }
     rafraichir()
   }, [rafraichir])
   const prendre = useCallback(
@@ -194,6 +249,8 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
     son.current?.avertir()
   }, [reveiller])
   const recommencer = () => {
+    setChoc(false)
+    setAConfirmer(false)
     setEssai((e) => e + 1)
     setVue('table')
     setMessage('')
@@ -210,7 +267,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
   useEffect(() => {
     const touche = (e: KeyboardEvent) => {
       // Sur un bouton, Entrée et Espace restent les siens.
-      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.ctrlKey || e.metaKey || e.altKey || partie.current?.gagnee) return
       const k = e.key.toLowerCase()
       const moi = partie.current?.rames.find((r) => r.id === choisi.current)
       if (k === 'arrowup') conduire(moi && moi.cran > 0 ? 3 : 1)
@@ -243,12 +300,10 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
 
   return (
     <div className="jeu-partie" onPointerDownCapture={reveiller}>
-      <div className="jeu-scene">
-      <canvas ref={toile} className="jeu-toile" role="img" aria-label="La table de rails en trois dimensions" />
-      <header className="jeu-haut">
+      <header className="jeu-haut" inert={fini}>
         <button type="button" className="jeu-rond" aria-label="Retour" onClick={retour}>←</button>
         <div className="jeu-mission">
-          <h1>{numero ? `${numero}. ${niveau.nom}` : niveau.nom}</h1>
+          <h1 ref={titre} tabIndex={-1}>{numero ? `${numero}. ${niveau.nom}` : niveau.nom}</h1>
           <p>{niveau.consigne}</p>
         </div>
         <div className="jeu-compte">
@@ -257,6 +312,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
           {(niveau.aAtteler ?? 0) > 0 && <span>wagon {tableau.atteles}/{niveau.aAtteler}</span>}
         </div>
       </header>
+      <div className="jeu-bandeau" inert={fini}>
       <ul className="jeu-gares" aria-label="Les gares et ceux qui attendent">
         {niveau.gares.map((g) => (
           <li key={g.id}>
@@ -267,30 +323,41 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
         ))}
       </ul>
       <div className="jeu-outils">
-        <button type="button" className="jeu-rond" aria-label={`Changer de vue (${NOMS_VUES[vue]})`} onClick={changerDeVue}>👁</button>
-        <button type="button" className="jeu-rond" aria-pressed={avecSon} aria-label="Son" onClick={basculerSon}>{avecSon ? '🔊' : '🔇'}</button>
-        <button type="button" className="jeu-rond" aria-label="Recommencer" onClick={recommencer}>↺</button>
+        <button type="button" className="jeu-rond" aria-label={`Changer de vue (${NOMS_VUES[vue]})`} onClick={changerDeVue}><Picto nom="vue" /></button>
+        <button type="button" className="jeu-rond" aria-pressed={avecSon} aria-label="Son" onClick={basculerSon}><Picto nom={avecSon ? 'son' : 'muet'} /></button>
+        {/* Un doigt qui traîne n'efface pas la partie : il faut appuyer deux fois. */}
+        <button type="button" className={aConfirmer ? 'jeu-rond sur' : 'jeu-rond'} aria-label="Recommencer" onClick={() => {
+          if (aConfirmer) recommencer()
+          else {
+            setAConfirmer(true)
+            setMessage('Appuie encore pour tout recommencer.')
+          }
+        }}><Picto nom="encore" /></button>
         {autreTrain && (
-          <button type="button" className="jeu-rond" aria-pressed={autreTrain.present} aria-label="Un train qui roule tout seul" onClick={autreTrain.changer}>🚂</button>
+          <button type="button" className="jeu-rond" aria-pressed={autreTrain.present} aria-label="Un train qui roule tout seul" onClick={autreTrain.changer}><Picto nom="train" /></button>
         )}
       </div>
-      <p className="jeu-message" role="status">{message}</p>
       </div>
-      <footer className="jeu-bas">
+      <div className="jeu-scene" inert={fini}>
+        <canvas ref={toile} className="jeu-toile" role="img" aria-label="La table de rails en trois dimensions" />
+        <p className="jeu-message" role="status">{message}</p>
+      </div>
+      <footer className="jeu-bas" inert={fini}>
         {tableau.aiguillages.length > 0 && (
           <div className="jeu-aiguillages" role="group" aria-label="Aiguillages">
             {tableau.aiguillages.map((a, i) => (
-              <button key={a.id} type="button" disabled={a.bloque} onClick={() => bascule(a.id)} aria-label={`Aiguillage ${i + 1} : voie ${a.voie + 1} sur ${a.voies}${a.bloque ? ', occupé' : ''}`}>
-                ⑂{i + 1}<small>{a.voie + 1}</small>
+              <button key={a.id} type="button" aria-disabled={a.bloque} onClick={() => bascule(a.id)} aria-label={`Aiguillage ${i + 1} : voie ${a.voie + 1} sur ${a.voies}${a.bloque ? ', occupé' : ''}`}>
+                <b>{i + 1}</b>
+                <Branche sens={a.sens} />
               </button>
             ))}
           </div>
         )}
         {tableau.trains.length > 1 && (
           <div className="jeu-trains" role="group" aria-label="Choisir le train">
-            {tableau.trains.map((t) => (
+            {tableau.trains.map((t, i) => (
               <button key={t.id} type="button" aria-pressed={t.id === tableau.choisi} style={{ '--teinte': t.couleur } as React.CSSProperties} onClick={() => prendre(t.id)}>
-                {t.nom}
+                <b className="jeu-lettre" aria-hidden="true">{'AB'[i]}</b> {t.nom}
               </button>
             ))}
           </div>
@@ -299,18 +366,19 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
           {moi.aBord.map((v, i) => <Forme key={i} forme={gare(v).forme} couleur={gare(v).couleur} />)}
         </div>
         <div className="jeu-commandes" role="group" aria-label="Conduire le train">
-          <button type="button" className="stop" aria-pressed={moi.cran < 0} onClick={() => conduire(-1)}>Arrêt</button>
-          <button type="button" aria-pressed={moi.cran === 1} onClick={() => conduire(1)}>Doucement</button>
-          <button type="button" aria-pressed={moi.cran === 3} onClick={() => conduire(3)}>Vite</button>
-          <button type="button" className="sens" disabled={moi.vitesse > 0} onClick={changerDeSens}>Changer de sens</button>
-          <button type="button" className="klaxon" aria-label="Klaxon" onClick={klaxonner}>📣</button>
+          <button type="button" className={tableau.lecon === 'arreter' ? 'stop appel' : 'stop'} aria-pressed={moi.cran < 0} onClick={() => conduire(-1)}><Picto nom="arret" />Arrêt</button>
+          <button type="button" className={tableau.lecon === 'partir' ? 'appel' : undefined} aria-pressed={moi.cran === 1} onClick={() => conduire(1)}><Picto nom="doucement" />Doucement</button>
+          <button type="button" aria-pressed={moi.cran === 3} onClick={() => conduire(3)}><Picto nom="vite" />Vite</button>
+          <button type="button" className={choc ? 'sens appel' : 'sens'} aria-label="Changer de sens" disabled={moi.vitesse > 0} onClick={changerDeSens}><Picto nom="sens" />Demi-tour</button>
+          <button type="button" className="klaxon" aria-label="Klaxon" onClick={klaxonner}><Picto nom="klaxon" />Klaxon</button>
         </div>
       </footer>
       {fini && (
         <div className="jeu-voile" role="dialog" aria-modal="true" aria-labelledby="jeu-bravo">
+          <div className="jeu-confettis" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}</div>
           <div className="jeu-bravo">
             <h2 id="jeu-bravo">Bravo !</h2>
-            <p className="jeu-etoiles" aria-label={`${tableau.etoiles} étoiles sur 3`}>{'★'.repeat(tableau.etoiles)}<span>{'★'.repeat(3 - tableau.etoiles)}</span></p>
+            <p className="jeu-etoiles" aria-label={`${tableau.etoiles} étoiles sur 3`}>{'★'.repeat(tableau.etoiles)}<span>{'☆'.repeat(3 - tableau.etoiles)}</span></p>
             <p>{tableau.temps} s</p>
             {suivant && <button type="button" className="bouton principal" autoFocus onClick={suivant}>Niveau suivant</button>}
             <button type="button" className="bouton" onClick={recommencer}>Rejouer</button>

@@ -120,3 +120,18 @@ describe('ce que la relecture a trouvé', () => {
     expect(r.vitesse).toBe(0)
   })
 })
+
+describe('à la victoire', () => {
+  it('tous les trains sont à l’arrêt : plus de bruit ni de roues qui tournent derrière « Bravo »', () => {
+    const c = cat
+    const p = creerPartie(NIVEAUX.find((n) => n.id === 'deux-trains')!, c)
+    for (const r of p.rames) {
+      commander(p, r.id, 3)
+      r.vitesse = 200
+    }
+    p.livres = p.niveau.voyageurs.length
+    avancer(p, 0.1)
+    expect(p.gagnee).toBe(true)
+    expect(p.rames.map((r) => r.vitesse)).toEqual(p.rames.map(() => 0))
+  })
+})

@@ -30,8 +30,8 @@ une couleur et une forme : jamais la couleur seule).
 
 ## Les niveaux
 
-1. Premier départ 2. Deux gares 3. La colline 4. L'aiguillage
-5. Le wagon oublié 6. Les deux boucles 7. Le train lent 8. Le croisement
+1. Premier départ 2. Trois gares 3. La colline 4. L'aiguillage
+5. Le wagon oublié 6. Les deux boucles 7. Le train pressé 8. Le croisement
 9. Deux trains à toi 10. Chef de gare.
 
 **Jeu libre** : n'importe quel circuit fermé de l'application, avec deux gares.

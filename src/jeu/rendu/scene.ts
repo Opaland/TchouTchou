@@ -26,6 +26,7 @@ import { aiguillages, poseSur, type Aiguillage } from '../domaine/reseau'
 import { aiguillageBloque, type Partie, type Voyageur } from '../domaine/partie'
 import { endroit, LONGUEURS, longueurDe, poseDuTrain } from '../domaine/trains'
 import type { Catalogue } from '../../domaine/circuit'
+import { placeAiguillage, placeGares } from '../domaine/places'
 import { bornes, ciel, paysage, quai, sol, type Quai } from './decor'
 import { auSol, peinture, rouleau, tourner, U } from './outils'
 import { bonhomme, vehicule, type Objet } from './vehicules'
@@ -67,7 +68,7 @@ export function webglDisponible(): boolean {
   }
 }
 
-function numero(scene: Scene, n: number): StandardMaterial {
+function numero(scene: Scene, n: number | string): StandardMaterial {
   const texture = new DynamicTexture(`numero-${n}`, 128, scene, true)
   const ctx = texture.getContext() as CanvasRenderingContext2D
   ctx.clearRect(0, 0, 128, 128)
@@ -123,7 +124,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     piliers(scene, seg).forEach((m) => ombres.addShadowCaster(m))
   }
 
-  const quais = new Map<string, Quai>(debut.niveau.gares.map((g) => [g.id, quai(scene, debut.reseau, g)]))
+  const places = placeGares(debut.reseau, debut.niveau.gares)
+  const quais = new Map<string, Quai>(debut.niveau.gares.map((g) => [g.id, quai(scene, g, places.get(g.id)!)]))
   paysage(scene, debut.reseau, b, [...quais.values()].map((q) => q.centre))
   scene.meshes.forEach((m) => {
     if (m.name !== 'sol' && m.name !== 'bord' && !m.name.startsWith('rail-') && m.parent !== nuages) ombres.addShadowCaster(m)
@@ -131,12 +133,10 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
 
   // Les aiguillages : un gros bouton rond à toucher, et la voie ouverte qui s'allume.
   const marques: Marque[] = aiguillages(debut.reseau).map((a, i) => {
-    const noeud = debut.reseau.noeuds.get(a.noeud)!
     const bouton = rouleau(scene, '#fbf1d8', 7.5, 0.8, { pans: 28 })
-    const p = noeud.pose
-    const c = (p.cap * Math.PI) / 180
     // À côté de la voie, pour ne pas disparaître sous un train.
-    bouton.position.copyFrom(auSol(p.x - Math.sin(c) * -55, p.y + Math.cos(c) * -55, p.z))
+    const p = placeAiguillage(debut.reseau, a)
+    bouton.position.copyFrom(auSol(p.x, p.y, p.z))
     bouton.position.y += 0.5
     // Le numéro, le même que sur le bouton du bas.
     const etiquette = MeshBuilder.CreatePlane('numero', { size: 6 }, scene)
@@ -148,7 +148,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     anneau.parent = bouton
     anneau.position.y = 0.45
     anneau.material = peinture(scene, '#1f5f4a', 0.4)
-        const lumiere = a.voies.map((v) => {
+    const lumiere = a.voies.map((v) => {
       const seg = debut.reseau.segments.get(v.segment)!
       const long = Math.min(90, seg.longueur / 2)
       const [de, fin] = v.bout === 'debut' ? [0, long] : [seg.longueur - long, seg.longueur]
@@ -208,6 +208,18 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     objets.delete(id)
   }
 
+  // À plusieurs trains, chacun porte sa lettre, la même que sur son bouton : la couleur ne dit jamais tout.
+  const lettres = new Map<string, Mesh>()
+  const meneurs = debut.rames.filter((r) => r.pilote === 'joueur')
+  if (meneurs.length > 1) {
+    meneurs.forEach((r, i) => {
+      const lettre = MeshBuilder.CreatePlane(`lettre-${r.id}`, { size: 5.5 }, scene)
+      lettre.billboardMode = 7
+      lettre.material = numero(scene, 'AB'[i]!)
+      lettre.isPickable = false
+      lettres.set(r.id, lettre)
+    })
+  }
   let repere: TransformNode | null = null
   const choisi = () => {
     const p = partie()
@@ -219,10 +231,12 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
   const camera = new ArcRotateCamera('camera', -Math.PI / 2, 0.82, 200, new Vector3(b.cx, 0, b.cz), scene)
   camera.fov = 0.7
   camera.lowerBetaLimit = 0.15
-  camera.upperBetaLimit = 1.35
+  camera.upperBetaLimit = 1.05
   camera.lowerRadiusLimit = 40
   camera.panningSensibility = 0
   camera.minZ = 1
+  // Les flèches conduisent le train : elles ne doivent pas, en plus, faire tourner la table.
+  camera.inputs.removeByType('ArcRotateCameraKeyboardMoveInput')
   camera.maxZ = 2500
 
   /** La distance qui fait tenir tout le réseau, quel que soit le format de l'écran. */
@@ -254,7 +268,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       camera.fov = 0.7
       camera.lowerRadiusLimit = 40
       camera.lowerBetaLimit = 0.15
-      camera.upperBetaLimit = 1.35
+      camera.upperBetaLimit = 1.05
       orienter()
       camera.attachControl(toile, true)
       return
@@ -276,8 +290,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       const moi = poseDuTrain(p.reseau, r, Math.max(0, recul - 4))
       const devant = poseDuTrain(p.reseau, r, Math.max(0, recul - 40))
       const c = (devant.cap * Math.PI) / 180
-      camera.setPosition(auSol(moi.x - 12 * Math.cos(c), moi.y - 12 * Math.sin(c), moi.z + 125))
-      camera.setTarget(auSol(devant.x + 90 * Math.cos(c), devant.y + 90 * Math.sin(c), devant.z + 40))
+      camera.setPosition(auSol(moi.x - 12 * Math.cos(c), moi.y - 12 * Math.sin(c), moi.z + 135))
+      camera.setTarget(auSol(devant.x + 220 * Math.cos(c), devant.y + 220 * Math.sin(c), devant.z + 115))
       return
     }
     const moi = poseDuTrain(p.reseau, r, recul + 60)
@@ -302,6 +316,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       const bonne = bonhomme(scene, g.couleur, g.forme, racine)
       const [x, z] = places(i)
       bonne.position.set(x, 0, z)
+      bonne.scaling.setAll(1.45)
     })
   }
 
@@ -335,7 +350,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
         objet.racine.rotation.z = Math.atan2((a.z - z.z) * U, long * 0.56 * U) * (locoDevant ? 1 : -1)
         for (const roue of objet.roues) roue.rotate(Vector3.Up(), ((r.vitesse * dt) / 13) * (locoDevant ? -1 : 1))
         const n = genre === 'locomotive' ? 0 : 4
-        dessinerPassagers(`${r.id}#${i}`, objet.assis, r.aBord.slice(assis, assis + n), (j) => [j * 2 - 3, j % 2 ? 0.7 : -0.7])
+        dessinerPassagers(`${r.id}#${i}`, objet.assis, r.aBord.slice(assis, assis + n), (j) => [j * 2.6 - 3.9, j % 2 ? 0.9 : -0.9])
         if (n > 0) {
           objet.assis.position.y = 2.6
           assis += n
@@ -346,7 +361,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       if (fumee) fumee.emitRate = vue === 'cabine' && r === choisi() ? 0 : r.vitesse > 5 ? 4 + r.vitesse / 30 : 1.5
     }
     for (const [id, q] of quais) {
-      dessinerPassagers(`quai#${id}`, q.attente, p.quais.filter((v) => v.de === id), (i) => [(i % 6) * 2.4 - 7.5, i >= 6 ? 1.4 : -0.4])
+      dessinerPassagers(`quai#${id}`, q.attente, p.quais.filter((v) => v.de === id), (i) => [(i % 4) * 4 - 6, Math.floor(i / 4) * 2.6 - 1.2])
     }
     for (const m of marques) {
       const ouverte = p.aiguilles[m.aiguillage.id] ?? 0
@@ -363,10 +378,15 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     }
     const joueurs = p.rames.filter((r) => r.pilote === 'joueur')
     repere.setEnabled(joueurs.length > 1 && vue === 'table')
+    for (const [id, lettre] of lettres) {
+      const r = p.rames.find((x) => x.id === id)!
+      const ou = poseDuTrain(p.reseau, r, longueurDe(r) / 2)
+      lettre.position.copyFrom(auSol(ou.x, ou.y, ou.z + 105))
+    }
     if (joueurs.length > 1) {
       const r = choisi()
       const milieu = poseDuTrain(p.reseau, r, longueurDe(r) / 2)
-      repere.position.copyFrom(auSol(milieu.x, milieu.y, milieu.z + 190))
+      repere.position.copyFrom(auSol(milieu.x, milieu.y, milieu.z + 185))
     }
     if (!o.calme) {
       nuages.position.x += dt * 1.5

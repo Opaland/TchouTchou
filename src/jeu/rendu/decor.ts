@@ -2,13 +2,15 @@
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { Scene } from '@babylonjs/core/scene'
 import { creerAlea } from '../../domaine/alea'
-import { poseSur, type Reseau } from '../domaine/reseau'
+import type { Reseau } from '../domaine/reseau'
 import type { DefGare } from '../domaine/partie'
+import type { PlaceGare } from '../domaine/places'
 import { bloc, boule, embleme, rouleau, tourner, U } from './outils'
 
 export interface Bornes {
@@ -63,10 +65,10 @@ function presDeLaVoie(r: Reseau): (x: number, z: number) => number {
   return (x, z) => pts.reduce((m, p) => Math.min(m, Math.hypot(p.x * U - x, p.y * U - z)), Infinity)
 }
 
-function sapin(scene: Scene, x: number, z: number, t: number) {
-  rouleau(scene, '#8a5a30', 1.4 * t, 2 * t, { x, y: t, z })
-  rouleau(scene, '#2f7a48', 6 * t, 4.5 * t, { x, y: 3.8 * t, z, haut: 0.2 })
-  rouleau(scene, '#368a52', 4.6 * t, 3.8 * t, { x, y: 6 * t, z, haut: 0.1 })
+function sapin(scene: Scene, x: number, z: number, t: number, parent?: TransformNode) {
+  rouleau(scene, '#8a5a30', 1.4 * t, 2 * t, { x, y: t, z, parent })
+  rouleau(scene, '#2f7a48', 6 * t, 4.5 * t, { x, y: 3.8 * t, z, haut: 0.2, parent })
+  rouleau(scene, '#368a52', 4.6 * t, 3.8 * t, { x, y: 6 * t, z, haut: 0.1, parent })
 }
 
 function pommier(scene: Scene, x: number, z: number, t: number) {
@@ -75,13 +77,44 @@ function pommier(scene: Scene, x: number, z: number, t: number) {
   for (let i = 0; i < 4; i++) boule(scene, '#d63a2f', 0.9 * t, { x: x + Math.cos(i * 1.7) * 2.5 * t, y: 5 * t + Math.sin(i * 2.3) * t, z: z + Math.sin(i * 1.7) * 2.5 * t })
 }
 
-function maison(scene: Scene, x: number, z: number, toit: string, t: number) {
+/** Un toit à quatre pentes : il se lit comme un toit sous tous les angles. */
+function toit(scene: Scene, couleur: string, cote: number, haut: number, o: { x: number; y: number; z: number; parent?: TransformNode }) {
+  const t = rouleau(scene, couleur, cote, haut, { ...o, pans: 4, haut: 0 })
+  t.rotation.y = Math.PI / 4
+  return t
+}
+
+function maison(scene: Scene, x: number, z: number, couleurToit: string, t: number) {
   bloc(scene, '#f4e6c4', [6 * t, 4 * t, 5 * t], { x, y: 2 * t, z })
-  const c = rouleau(scene, toit, 6.6 * t, 6.6 * t, { x, y: 5.6 * t, z, pans: 3 })
-  c.rotation.set(Math.PI / 2, 0, 0)
-  c.rotation.z = Math.PI / 2
-  c.scaling.set(0.6, 1, 1)
+  toit(scene, couleurToit, 9 * t, 3.4 * t, { x, y: 5.7 * t, z })
   bloc(scene, '#8a5a30', [1.4 * t, 2.2 * t, 0.2], { x, y: 1.1 * t, z: z - 2.55 * t })
+}
+
+/** Ce qui fait reconnaître chaque gare sans lire : la mer, la ferme, la forêt, la colline, le clocher. */
+function signature(scene: Scene, id: string, racine: TransformNode, signe: number) {
+  const ici = (x: number, y: number, z: number) => ({ x, y, z: signe * z, parent: racine })
+  if (id === 'plage') {
+    bloc(scene, '#f1d690', [14, 0.5, 6], ici(-2, 0.3, 9.5))
+    rouleau(scene, '#8a5a30', 0.4, 5, ici(-5, 2.8, 9.5))
+    rouleau(scene, '#e8633c', 6, 1.6, { ...ici(-5, 5.8, 9.5), pans: 8, haut: 0 })
+    boule(scene, '#2a9fd0', 2.4, ici(1, 1.4, 10))
+  } else if (id === 'ferme') {
+    bloc(scene, '#b5452f', [6, 4, 4.5], ici(-8.5, 2.2, 8))
+    toit(scene, '#6b3a28', 8, 2.6, ici(-8.5, 5.4, 8))
+    for (const x of [-1, 4]) {
+      bloc(scene, '#ffffff', [2.6, 1.6, 1.4], ici(x, 1.9, 9))
+      boule(scene, '#2b2b2b', 1.2, ici(x + 1.6, 2.6, 9))
+    }
+  } else if (id === 'foret') {
+    for (const [x, z, t] of [[-10, 8, 1.1], [-5, 10, 0.85], [3, 9, 1], [9, 8, 0.8]] as const) sapin(scene, x, signe * z, t, racine)
+  } else if (id === 'colline') {
+    const butte = boule(scene, '#5f9a5c', 14, ici(0, 0, 11))
+    butte.scaling.y = 0.55
+  } else {
+    bloc(scene, '#f4e6c4', [3, 9, 3], ici(-8, 4.6, 7.5))
+    toit(scene, '#6b3a28', 4.6, 3.4, ici(-8, 10.8, 7.5))
+    boule(scene, '#ffd54a', 1.2, ici(-8, 7.5, 5.9))
+  }
 }
 
 /** Arbres et maisons, loin des rails et des gares, toujours aux mêmes places. */
@@ -112,30 +145,29 @@ export interface Quai {
   centre: { x: number; z: number }
 }
 
-/** Un quai, sa petite gare et son panneau, du côté libre de la voie. */
-export function quai(scene: Scene, r: Reseau, g: DefGare): Quai {
-  const seg = r.segments.get(g.seg)!
-  const p = poseSur(seg, g.s)
-  const c = (p.cap * Math.PI) / 180
-  const pres = presDeLaVoie(r)
-  const cote = (lat: number) => ({ x: (p.x - Math.sin(c) * lat) * U, z: (p.y + Math.cos(c) * lat) * U })
-  const [a, b] = [cote(75), cote(-75)]
-  const signe = pres(a.x, a.z) >= pres(b.x, b.z) ? 1 : -1
+/** Un quai, sa petite gare, son panneau et son décor à elle. */
+export function quai(scene: Scene, g: DefGare, p: PlaceGare): Quai {
+  const signe = p.signe
+  const centre = { x: p.x * U, z: p.y * U }
   const racine = new TransformNode(`gare-${g.id}`, scene)
-  const centre = cote(signe * 52)
   racine.position.set(centre.x, p.z * U, centre.z)
   racine.rotation.y = tourner(p.cap)
   // Dans le repère du quai, z positif est à gauche de la voie.
   bloc(scene, '#d9cdb4', [18, 1.4, 4.4], { y: 0.7, parent: racine })
   bloc(scene, g.couleur, [18, 0.3, 0.7], { y: 1.5, z: -signe * 2, parent: racine })
   bloc(scene, '#f4e6c4', [8, 5, 4], { y: 3.2, z: signe * 4.4, parent: racine })
-  bloc(scene, g.couleur, [9.4, 1.2, 5.2], { y: 6.3, z: signe * 4.4, parent: racine })
+  toit(scene, g.couleur, 10, 3, { x: 0, y: 7.2, z: signe * 4.4, parent: racine })
   rouleau(scene, '#6d5a3a', 0.6, 10, { x: 8, y: 6, z: signe * 1, parent: racine })
   const blason = embleme(scene, g.forme, g.couleur, 3.6)
-  blason.parent = racine
-  blason.position.set(8, 12, signe * 1)
+  // Posé dans le repère de la scène : un panneau qui fait face à la caméra, enfant d'un quai tourné, quittait son poteau.
+  blason.position.copyFrom(Vector3.TransformCoordinates(new Vector3(8, 12, signe * 1), racine.computeWorldMatrix(true)))
   blason.billboardMode = 7
-  const fond = MeshBuilder.CreateDisc('fond', { radius: 2.6 }, scene)
+  // Un contour sombre : le triangle jaune se voyait mal sur son disque blanc.
+  const contour = embleme(scene, g.forme, '#17251f', 4.5)
+  contour.parent = blason
+  contour.position.z = 0.07
+  signature(scene, g.id, racine, signe)
+  const fond = MeshBuilder.CreateDisc('fond', { radius: 2.9 }, scene)
   const blanc = new StandardMaterial('blanc', scene)
   blanc.emissiveColor = Color3.White()
   blanc.backFaceCulling = false

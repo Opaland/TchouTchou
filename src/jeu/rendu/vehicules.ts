@@ -60,9 +60,12 @@ export function bonhomme(scene: Scene, couleur: string, forme: Forme, parent: Tr
   b.parent = parent
   rouleau(scene, couleur, 1.6, 2.2, { y: 1.1, parent: b, haut: 0.9 })
   boule(scene, '#f0cfa4', 1.3, { y: 2.8, parent: b })
-  const signe = embleme(scene, forme, couleur, 1.5)
+  const signe = embleme(scene, forme, couleur, 1.6)
   signe.parent = b
-  signe.position.y = 4.6
+  signe.position.y = 5.1
   signe.billboardMode = 7
+  const contour = embleme(scene, forme, '#17251f', 2.05)
+  contour.parent = signe
+  contour.position.z = 0.05
   return b
 }

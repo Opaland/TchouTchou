@@ -366,7 +366,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 
 /* Le menu : un train dont chaque onglet est un wagon. */
 .train {
-  position: fixed; inset: auto 0 0 0; z-index: 5; display: flex; justify-content: center; gap: 0.45rem;
+  position: fixed; inset: auto 0 0 0; z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 0.3rem;
   padding: 0.6rem 0.5rem calc(0.95rem + env(safe-area-inset-bottom));
   background: linear-gradient(var(--bois), var(--bois)) 0 calc(100% - env(safe-area-inset-bottom)) / 100% 0.55rem no-repeat, var(--page);
   border-top: 2px solid #d5e4da;
@@ -374,10 +374,10 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .wagon {
   flex-direction: column; justify-content: center; gap: 0;
   /* Le bas garde la place des roues, qui montent de 0,85rem dans le wagon : un nom sur deux lignes ne passe plus dessous. */
-  position: relative; flex: 1 1 0; max-width: 9.5rem; min-height: 3.1rem; padding: 0.2rem 0.3rem 0.95rem;
+  position: relative; flex: 1 1 3rem; max-width: 9.5rem; min-height: 3.1rem; padding: 0.2rem 0.3rem 0.95rem;
   border: 0; border-radius: 0.7rem 0.7rem 0.3rem 0.3rem;
   background: color-mix(in srgb, var(--teinte) 22%, white); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--teinte) 70%, black); color: var(--encre);
-  font-weight: 700; font-size: 0.95rem; line-height: 1.05;
+  font-weight: 700; font-size: max(0.75rem, min(0.95rem, 4vw)); line-height: 1.05;
 }
 .wagon::before, .wagon::after {
   content: ''; position: absolute; bottom: -0.5rem; width: 0.95rem; height: 0.95rem; border-radius: 50%;

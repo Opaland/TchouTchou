@@ -31,7 +31,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   s'ouvrent l'un après l'autre, des étoiles, un wagon à aller chercher, un
   train gris à laisser passer, puis deux trains à soi. Trois vues : d'en haut,
   en suivant le train, depuis la cabine. On ne perd jamais : un choc coûte une
-  étoile.
+  étoile. Les commandes sont dessinées, et au premier niveau le bouton à
+  toucher clignote : on peut jouer sans savoir lire.
 - **« Piloter dans le jeu »**, sur la fiche d'un circuit fermé : on y joue avec
   ses propres rails, avec au choix un second train qui roule tout seul. Pas
   encore essayé sur un vrai téléphone.

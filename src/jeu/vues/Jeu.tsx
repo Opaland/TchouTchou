@@ -1,5 +1,5 @@
 /** Le jeu « Chef de gare » : le choix du niveau, puis la partie. Chargé à la demande, avec son moteur 3D. */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { longueurTotale, type Circuit } from '../../domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer } from '../../domaine/pieces'
 import { useRetour } from '../../etat/retour'
@@ -26,6 +26,11 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
     () => (libre && jouable(libre.libre, catLibre) ? niveauLibre(libre.libre, libre.avecTrain, longueurTotale(libre.libre, catLibre)) : null),
     [libre, catLibre],
   )
+  // Au clavier, chaque écran du jeu commence à son titre, pas au début de nulle part.
+  const titre = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (choix === null) titre.current?.focus()
+  }, [choix])
   // Le « retour » du téléphone referme la partie, puis le jeu.
   useRetour(true, quitter)
   useRetour(choix !== null && libre?.libre !== circuit, () => setChoix(null))
@@ -64,7 +69,7 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
   return (
     <section className="page jeu-menu">
       <button type="button" className="retour" onClick={revenir}>Retour</button>
-      <h1>Chef de gare</h1>
+      <h1 ref={titre} tabIndex={-1}>Chef de gare</h1>
       <p className="chapo">Conduis les trains, bascule les aiguillages, emmène chaque voyageur à sa gare.</p>
       {libre && <p className="avis alerte" role="alert">Ce circuit est trop petit ou pas bien fermé pour y jouer.</p>}
       <ol className="jeu-niveaux">
@@ -76,7 +81,7 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
               <button type="button" disabled={!libreAcces} onClick={() => setChoix({ niveau: i })} aria-label={`Niveau ${i + 1}, ${n.nom}${libreAcces ? `, ${e} étoiles sur 3` : ', fermé'}`}>
                 <b>{libreAcces ? i + 1 : '🔒'}</b>
                 <span>{n.nom}</span>
-                <span className="jeu-etoiles">{'★'.repeat(e)}<span>{'★'.repeat(3 - e)}</span></span>
+                <span className="jeu-etoiles">{'★'.repeat(e)}<span>{'☆'.repeat(3 - e)}</span></span>
               </button>
             </li>
           )
@@ -84,7 +89,7 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
       </ol>
       <h2>Jeu libre</h2>
       {favoris.length === 0 ? (
-        <p className="note">Garde un circuit (ou ouvre-en un) pour y jouer.</p>
+        <p className="note">Garde d’abord un circuit (bouton « Garder ») : il apparaîtra ici.</p>
       ) : (
         <>
           <ul className="jeu-libres">

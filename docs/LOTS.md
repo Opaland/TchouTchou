@@ -218,7 +218,7 @@ n'étaient pas ceux des rails Lillabo.
 | 123 | Sa propre voix pour le sifflet et l'annonce en gare | 68 | ⬜ |
 | 124 | Des décors qui répondent au doigt : la vache meugle, le moulin accélère | 69 | ✅ |
 | 125 | Des clochettes le long de la voie : le train joue une mélodie en passant | 79 | ✅ |
-| 126 | Les aiguillages en roulant : une flèche montre la voie, un toucher la change (dans le jeu « Chef de gare ») | 80 | ✅ |
+| 126 | Les aiguillages en roulant : la voie ouverte s’allume, un toucher la change (dans le jeu « Chef de gare ») | 80 | ✅ |
 | 205 | Un poste de conduite : compteur à aiguille gradué comme le vrai train, manette à cinq crans, élan et descentes (première part de l'issue 251) | 251 | ✅ |
 
 ## 14. La caisse sans mauvaise surprise (lots 127 à 133)
