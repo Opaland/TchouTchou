@@ -582,6 +582,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Sur un tout petit téléphone, on freine sans chercher le levier.** En montant
+  dans la locomotive, l'arrêt, les vitesses et le klaxon étaient sous le bord de
+  l'écran. La page se place maintenant toute seule pour les montrer.
 - Dans une descente à pleine vitesse, l'aiguille du compteur passe la dernière
   graduation au lieu d'y rester collée.
 - Sur un tout petit téléphone, l'aide « Glissez pour tourner autour » ne couvre
