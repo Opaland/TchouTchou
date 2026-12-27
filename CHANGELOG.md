@@ -44,17 +44,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   donné et que des circuits déjà vus reviennent, l'écran dit quelles pièces,
   deux au plus, ouvriraient le plus de circuits nouveaux, et en montre un.
   « Je les ai » les met dans la caisse et cherche aussitôt ; cela s'annule.
-- **Des défis.** « Fais un pont », « Passe sous ton pont », « Prends tous tes
-  rails » : on choisit une règle, on invente son circuit dans l'atelier, et
-  l'application dit si c'est réussi ou ce qui manque encore. Réussi, le petit
-  train roule sur le circuit de l'enfant. Chaque défi est possible avec les
-  rails de la caisse, et sa solution se montre à la demande ; quand le moteur
-  n'a pas trouvé comment employer tous les rails, il le dit. Le circuit que
-  l'enfant avait en cours n'est jamais touché.
-  Sans chrono ni points ; une étoile marque les défis réussis.
-- **Un circuit reçu par un lien se range tout seul dans « Mes circuits ».** Une
-  fois sa fiche refermée, il était perdu si l'on n'avait pas pensé à le garder.
-  « Ne plus garder ce circuit » le retire.
+- **Une porte pour les grands devant Réglages.** Les mesures des rails, la
+  copie de secours et la clé du comptage par photo ne sont plus à portée d'un
+  petit doigt : pour entrer, il faut lire un nombre écrit en lettres et le
+  taper en chiffres. Pour l'enfant, un dessin, « Va chercher un grand » en
+  gros, et un haut-parleur qui le dit là où l'appareil sait parler. Un mauvais
+  nombre en fait demander un autre. La porte se referme dès qu'on quitte
+  Réglages. Un enfant qui sait lire peut la franchir : elle protège des
+  petits, pas des grands frères.
 - **Une copie de secours.** Dans Réglages, « Enregistrer une copie » met la
   caisse, les trains, les mesures, les circuits gardés, les défis réussis et la
   pièce dans un fichier, à garder ou à passer sur un autre appareil. « Reprendre une copie » le relit :
@@ -96,6 +93,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   relance ; arrêté, il le reste d'un écran et d'une visite à l'autre. Si
   l'appareil est réglé pour limiter les animations, il attend qu'on le lance.
   Hors de l'écran, il ne tourne pas dans le vide.
+- **Des défis.** « Fais un pont », « Passe sous ton pont », « Prends tous tes
+  rails » : on choisit une règle, on invente son circuit dans l'atelier, et
+  l'application dit si c'est réussi ou ce qui manque encore. Réussi, le petit
+  train roule sur le circuit de l'enfant. Chaque défi est possible avec les
+  rails de la caisse, et sa solution se montre à la demande ; quand le moteur
+  n'a pas trouvé comment employer tous les rails, il le dit. Le circuit que
+  l'enfant avait en cours n'est jamais touché.
+  Sans chrono ni points ; une étoile marque les défis réussis.
+- **Un circuit reçu par un lien se range tout seul dans « Mes circuits ».** Une
+  fois sa fiche refermée, il était perdu si l'on n'avait pas pensé à le garder.
+  « Ne plus garder ce circuit » le retire.
 - **Caisse vide : des circuits quand même.** Tant qu'aucun rail n'est saisi,
   les idées sont faites pour un coffret Lillabo de 45 pièces, et l'écran le
   dit, avec le bouton « Remplir ma caisse ». Ces circuits d'essai ne comptent

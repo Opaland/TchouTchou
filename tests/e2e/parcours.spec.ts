@@ -1,5 +1,6 @@
 import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
 
 /** Vrai si l'élément est réellement peint à l'écran, et non masqué ou rogné. */
 async function estPeint(cible: Locator): Promise<boolean> {
@@ -97,11 +98,13 @@ test('la caisse et les favoris survivent à un rechargement', async ({ page }) =
 test('des mesures absurdes sont refusées sans rien changer', async ({ page }) => {
   await arriver(page)
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await page.getByLabel(/Droite longue/).fill('0')
   await page.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
   await expect(page.locator('.mesures').getByRole('status').last()).toContainText('Rien n’a été changé')
   await recharger(page)
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await expect(page.getByLabel(/Droite longue/)).toHaveValue('20,5')
 })
 
@@ -300,6 +303,7 @@ test('à l’impression, le plan sort même depuis la vue en relief', async ({ p
 test('une mesure fausse est désignée par son nom', async ({ page }) => {
   await arriver(page)
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await page.getByLabel(/Cercle de 8/).fill('5')
   await page.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
   await expect(page.locator('.mesures').getByRole('status').last()).toContainText('Cercle : la largeur doit être entre 20 et 90 cm')
