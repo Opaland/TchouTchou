@@ -108,6 +108,27 @@ describe('les véhicules des huit trains', () => {
     }
   })
 
+  it('depuis le poste de la diesel, on ne voit que le museau : ni l’envers de l’éclair, ni le dessous d’un ventilateur', () => {
+    const v = creerLocomotive('diesel')
+    v.groupe.updateMatrixWorld(true)
+    const oeil = new THREE.Vector3(0, 38, 4)
+    // 68 degrés de haut, et la largeur d’un téléphone couché ; le regard baissé comme debout (4,5°) puis couché (11,4°).
+    const demi = Math.tan((34 * Math.PI) / 180)
+    const piques = [4.5, 11.4].map((a) => new THREE.Euler((a * Math.PI) / 180, 0, 0))
+    const fautes: number[][] = []
+    for (const pique of piques) for (let i = -12; i <= 12; i++) {
+      for (let j = -12; j <= 12; j++) {
+        const vers = new THREE.Vector3((i / 12) * demi * 2.17, (j / 12) * demi, 1).applyEuler(pique).normalize()
+        // Comme la caméra, on ignore ce qui est à moins de 5 mm.
+        const t = new THREE.Raycaster(oeil, vers, 5).intersectObject(v.caisse, true)[0]
+        if (!t) continue
+        const n = t.face!.normal.clone().transformDirection(t.object.matrixWorld)
+        if (n.y <= 0.05 || t.point.y > 27.5) fautes.push(t.point.toArray().map(Math.round))
+      }
+    }
+    expect(fautes).toEqual([])
+  })
+
   it('depuis la cabine de la locomotive de marchandises, c’est sa couleur que l’on voit devant, pas le gris du toit', () => {
     const v = creerLocomotive('marchandises')
     v.groupe.updateMatrixWorld(true)
@@ -169,6 +190,16 @@ describe('les véhicules des huit trains', () => {
         const ligne = oeil - Math.tan((angle * Math.PI) / 180) * (z - place)
         expect(t!.point.y, `${id} à z=${z}`).toBeLessThanOrEqual(ligne + 2.5)
       }
+    }
+  })
+
+  it('chaque véhicule ne dessine qu’une fois chaque vitre et chaque phare : une matière, un objet', () => {
+    for (const l of LOCOMOTIVES) {
+      const vehicules = [...rame(l.id, l.voitures), ...(['wagon', 'voiture'] as const).map((genre) => creerWagon(l.id, 0, genre))]
+      vehicules.forEach((v, rang) => {
+        const matieres = v.lumieres.map((m) => v.caisse.children.filter((o) => (o as THREE.Mesh).material === m).length)
+        expect(matieres, `${l.nom}, véhicule ${rang}`).toEqual(v.lumieres.map(() => 1))
+      })
     }
   })
 

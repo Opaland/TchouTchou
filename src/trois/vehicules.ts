@@ -176,12 +176,21 @@ function pastille(rayon: number, mat: THREE.Material, x: number, y: number, z: n
   return m
 }
 
-/** Une découpe de peinture, [place, hauteur], posée à l'identique sur les deux flancs. */
-function decoupe(x: number, points: [z: number, y: number][], mat: THREE.Material, epais = 0.5): THREE.Mesh[] {
-  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([z, y]) => new THREE.Vector2(z, y))), { depth: epais, bevelEnabled: false })
-  geo.rotateY(-Math.PI / 2)
-  geo.translate(epais / 2, 0, 0)
+/**
+ * Une découpe de peinture, [place, hauteur], posée à l'identique sur les deux flancs, à `x` de l'axe.
+ * Elle n'a que sa face du dehors : depuis le poste de la diesel, l'œil est dans la caisse, et l'envers
+ * d'une plaque épaisse se peindrait en travers de la vue.
+ */
+function decoupe(x: number, points: [z: number, y: number][], mat: THREE.Material): THREE.Mesh[] {
+  const forme = new THREE.Shape(points.map(([z, y]) => new THREE.Vector2(z, y)))
   return [-1, 1].map((cote) => {
+    // La forme, tournée vers le flanc -x ; de l'autre côté, on en prend le reflet et l'on remet ses triangles à l'endroit.
+    const geo = new THREE.ShapeGeometry(forme).rotateY(-Math.PI / 2)
+    if (cote === 1) {
+      geo.scale(-1, 1, 1)
+      const rangs = geo.getIndex()!.array
+      for (let i = 0; i < rangs.length; i += 3) [rangs[i + 1], rangs[i + 2]] = [rangs[i + 2]!, rangs[i + 1]!]
+    }
     const m = new THREE.Mesh(geo, mat)
     m.position.x = cote * x
     return m
@@ -297,8 +306,13 @@ function assembler(caisse: THREE.Group, roues: THREE.Object3D[], empattement: nu
   const groupe = new THREE.Group()
   // Une caisse, c'est une quinzaine de boîtes de quatre ou cinq teintes : on n'en garde qu'un objet peint, plus vitres et phares.
   const peintes = new Set<THREE.Material>()
+  // Vitres et phares ne portent pas d'ombre : la caisse autour et son fond la font déjà. Posés en partie
+  // dans sa peau et en partie par-dessus, ils feraient sinon deux objets, dessinés trois fois.
   caisse.traverse((o) => {
-    if (o instanceof THREE.Mesh && (o.material as THREE.Material).name === PEINTE) peintes.add(o.material as THREE.Material)
+    if (!(o instanceof THREE.Mesh)) return
+    const mat = o.material as THREE.Material
+    if (mat.name === PEINTE) peintes.add(mat)
+    else o.castShadow = false
   })
   const corps = fusionner(caisse, { peintes, commune: new THREE.MeshStandardMaterial({ roughness: 0.45, vertexColors: true }) })
   groupe.add(corps, ...roues)
@@ -467,13 +481,14 @@ function diesel(): Vehicule {
   }
   c.add(
     // L'éclair : un grand trait blanc brisé, de la cabine avant à la jupe et retour.
-    ...decoupe(14.8, [[20.5, 28], [13, 28], [17, 34], [13, 34], [7, 25.5], [15, 25.5], [12, 22], [20.5, 24.5]], blanc),
-    ...decoupe(14.8, [[-20.5, 28], [-16, 34], [-12.5, 34], [-17, 26.5], [-8, 19], [8, 19], [8, 17.5], [-9, 17.5], [-20.5, 26]], blanc),
+    ...decoupe(15.05, [[20.5, 28], [13, 28], [17, 34], [13, 34], [7, 25.5], [15, 25.5], [12, 22], [20.5, 24.5]], blanc),
+    ...decoupe(15.05, [[-20.5, 28], [-16, 34], [-12.5, 34], [-17, 26.5], [-8, 19], [8, 19], [8, 17.5], [-9, 17.5], [-20.5, 26]], blanc),
     // La grille d'aération, entre les éclairs.
-    ...decoupe(14.7, [[-9, 22], [6, 22], [9, 31], [-12, 31]], nuit, 0.4),
+    ...decoupe(14.9, [[-9, 22], [6, 22], [9, 31], [-12, 31]], nuit),
     ...[-7, -3, 1, 5].flatMap((z) => flancs(14.95, 26.5, z, 1.6, 7.5, noir, 0.4, 0.4)),
     // Sur le toit, les deux ventilateurs.
-    ...[-11, 7].map((z) => plot(5.5, 1, noir, 0, 40.2, z, 'y', 16)),
+    // Sans fond, comme les découpes : l'œil du conducteur est juste dessous.
+    ...[-11, 7].map((z) => tour([[5.5, 0], [5.5, 1], [0.1, 1]], noir, 0, 39.7, z, 'y', 16)),
     ...bogies(noir, [-17, 17], 19),
   )
   return assembler(c, creerRoues([[-22.5], [-12], [12], [22.5]]), 20, [feu, verre])
@@ -495,9 +510,9 @@ function motrice(tete: boolean): Vehicule {
     detail(18, 5, 20 - dos, sombre, 0, 9, (20 + dos) / 2),
     ...caisseProfilee(
       [
-        [dos, 14.6, 9, 36, 5, ...BANDES_TGV],
-        [5, 14.6, 9, 36, 5, ...BANDES_TGV],
-        [11, 14.4, 9, 33.5, 5, ...BANDES_TGV],
+        [dos, 14.6, 9, 36, 5, ...BANDES_GV],
+        [5, 14.6, 9, 36, 5, ...BANDES_GV],
+        [11, 14.4, 9, 33.5, 5, ...BANDES_GV],
         [19, 13.6, 9, 27.5, 4.5, 13, 16, 24, 25.5],
         [28, 11.6, 9, 22.5, 4, 13, 16, 19, 20],
         [34, 9, 9.5, 19, 3.5, 13, 15.5, 16, 16.5],
@@ -507,7 +522,7 @@ function motrice(tete: boolean): Vehicule {
         if (j <= 1) return t.gris
         if (j === 2 || (j === 4 && i < 3)) return t.blanc
         if (lieu === 'toit') return i === 2 ? verre : i < 2 ? t.gris : t.orange
-        return epaule(j, BANDES_TGV.length) && i === 0 ? t.gris : t.orange
+        return epaule(j, BANDES_GV.length) && i === 0 ? t.gris : t.orange
       },
     ),
     // La petite vitre de la cabine, puis les vitres des salles dans leur bandeau.
@@ -527,7 +542,7 @@ function motrice(tete: boolean): Vehicule {
 }
 
 /** Les bandes d'un flanc, d'en bas : jupe sombre, filet blanc, orange, second filet, orange, toit sombre. */
-const BANDES_TGV = [13, 16, 29, 30.5]
+const BANDES_GV = [13, 16, 29, 30.5]
 
 /** Les couleurs du train à grande vitesse, communes à ses motrices et à ses voitures. */
 function peintureDeGrandeVitesse() {
@@ -704,7 +719,7 @@ function marchandises(): Vehicule {
       },
     ),
     // Le biais blanc, et les nervures de la moitié grise.
-    ...decoupe(14.8, [[2, 20], [12, 20], [6, 33.8], [-4, 33.8]], blanc),
+    ...decoupe(15.05, [[2, 20], [12, 20], [6, 33.8], [-4, 33.8]], blanc),
     ...[-23, -18.5, -14, -9.5].flatMap((z) => flancs(14.75, 27, z, 1.6, 11, gris, 0.4)),
     ...flancs(14.7, 27, 14, 7, 10, sombre, 1),
     ...flancs(14.7, 29.5, 23.5, 4.5, 7, verre, 1.5),
@@ -888,8 +903,8 @@ export function creerWagon(modele: ModeleLoco, rang: number, genre: 'wagon' | 'v
     lumieres.push(verre)
     c.add(
       detail(18, 5, 44, sombre, 0, 9, 0),
-      ...caisseProfilee([-23, 23].map((z): Tranche => [z, 14.6, 9, 36, 5, ...BANDES_TGV]), (_i, j, lieu) =>
-        j <= 1 || lieu === 'toit' || epaule(j, BANDES_TGV.length) ? t.gris : j === 2 || j === 4 ? t.blanc : t.orange,
+      ...caisseProfilee([-23, 23].map((z): Tranche => [z, 14.6, 9, 36, 5, ...BANDES_GV]), (_i, j, lieu) =>
+        j <= 1 || lieu === 'toit' || epaule(j, BANDES_GV.length) ? t.gris : j === 2 || j === 4 ? t.blanc : t.orange,
       ),
       ...[-15, -5, 5, 15].flatMap((z) => flancs(14.7, 23, z, 8, 7, verre, 1.4)),
       detail(24, 20, 2, sombre, 0, 22, 23.4),

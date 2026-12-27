@@ -36,7 +36,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   baies ; le train à étage, bleu marine, son museau courbe et ses deux rangées
   de vitres ; la locomotive de marchandises, verte devant et grise derrière, son
   large biais blanc ; l’autorail, gris argent, son arche bleue autour de grands
-  pare-brise. Aucun logo ni nom de marque. Pas encore vu sur un vrai
+  pare-brise. Depuis la cabine de la diesel, on ne voit d’elle que son museau :
+  rien en travers du ciel ni sur les côtés. Aucun logo ni nom de marque. Pas encore vu sur un vrai
   téléphone.
 - **Un lien peut remplir « Mes rails »** avec une caisse comptée ailleurs :
   l'application demande avant de remplacer la vôtre, et « Annuler ce
