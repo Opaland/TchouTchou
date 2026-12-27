@@ -15,6 +15,7 @@ import { appuisPoses } from '../domaine/validation'
 import { creerPays } from './decor'
 import { fusionner } from './fusion'
 import { habitEnRelief } from './habits'
+import { DEPASSEMENT_ROUTE } from '../domaine/pieces'
 import { creerLocomotive, creerWagon, genreDessine, liberer, RAYON_ROUE, reculsDeLaRame, type Vehicule } from './vehicules'
 
 export type Vue = 'ensemble' | 'locomotive'
@@ -378,6 +379,15 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const coins = echantillonner(circuit, cat, 30).flatMap((p) => {
     const cap = (p.cap * Math.PI) / 180
     return [-1, 1].flatMap((cote) => [0, EPAISSEUR + 46].map((h) => versTrois({ x: p.x - (Math.sin(cap) * cote * largeur) / 2, y: p.y + (Math.cos(cap) * cote * largeur) / 2, z: p.z }, h).sub(centre)))
+  })
+  // La route d'un passage à niveau dépasse de la voie : elle tient aussi dans l'image.
+  circuit.elements.forEach((el, i) => {
+    const type = cat.get(el.piece)
+    if (type?.habit !== 'passage') return
+    const m = avancerPartiel(poses[i]!, el, cat, 0.5)
+    const cap = (m.cap * Math.PI) / 180
+    const travers = (type.longueur ?? 0) / 2 + DEPASSEMENT_ROUTE
+    for (const cote of [-1, 1]) coins.push(versTrois({ x: m.x - Math.sin(cap) * cote * travers, y: m.y + Math.cos(cap) * cote * travers, z: m.z }, EPAISSEUR).sub(centre))
   })
   const versDroite = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), DEPART).normalize()
   const versHaut = new THREE.Vector3().crossVectors(DEPART, versDroite)

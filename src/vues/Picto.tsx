@@ -1,6 +1,48 @@
-import { BOIS, BORD_BOIS, ENCRE, HABITS } from './couleurs'
+import { BOIS, BORD_BOIS, ENCRE, FEUTRE, HABITS } from './couleurs'
 import { brancheAiguillage } from './formes'
 import { Tunnel } from './Tunnel'
+
+/**
+ * L'aiguillage en Y vu de dessus : un trapèze, étroit à l'entrée, et deux voies droites dont les
+ * rainures se croisent en X. Il est plus trapu que la vraie pièce, pour que les bouts se lisent :
+ * les deux formes ne diffèrent que par eux. Un bouton rond qui dépasse, de la taille de ceux de la
+ * mini-droite, ou un creux taillé dans le bord, qui laisse voir le tapis.
+ */
+function AiguillageY({ id }: { id: 'aiguillage-y' | 'aiguillage-y-boutons' }) {
+  const [gauche, droite] = [11, 53]
+  const [etroit, large, sortie] = [8, 17, 8.5]
+  const bout = (genre: 'bouton' | 'creux', cote: 'etroit' | 'large', y: number) => {
+    const x = cote === 'etroit' ? gauche : droite
+    // Vers l'intérieur de la pièce : un bouton en sort, un creux y entre.
+    const dedans = cote === 'etroit' ? 1 : -1
+    const marque = { [`data-${genre}`]: cote, 'data-y': y }
+    if (genre === 'bouton') {
+      return (
+        <g key={`${cote}${y}`}>
+          <path d={`M${x} ${y}H${x - dedans * 3}`} stroke={BORD_BOIS} strokeWidth={5} />
+          <circle {...marque} cx={x - dedans * 4.5} cy={y} r={5} fill={BOIS} stroke={BORD_BOIS} strokeWidth={2} />
+        </g>
+      )
+    }
+    const col = x + dedans * 1.5
+    const d = `M${x - dedans} ${y - 2}H${col}A4 4 0 1 ${dedans === 1 ? 1 : 0} ${col} ${y + 2}H${x - dedans}`
+    return <path key={`${cote}${y}`} {...marque} d={d} fill={FEUTRE} stroke={BORD_BOIS} strokeWidth={1.5} />
+  }
+  const unBouton = id === 'aiguillage-y'
+  return (
+    <>
+      <path d={`M${gauche} ${24 - etroit}L${droite} ${24 - large}V${24 + large}L${gauche} ${24 + etroit}Z`} fill={BOIS} stroke={BORD_BOIS} strokeWidth={1.5} />
+      {[-1, 1].flatMap((voie) =>
+        [-1, 1].map((rainure) => {
+          const y = 24 + rainure * 4
+          return <path key={`${voie}${rainure}`} data-rainure d={`M${gauche} ${y}L${droite} ${y + voie * sortie}`} fill="none" stroke={BORD_BOIS} strokeWidth={1.3} />
+        }),
+      )}
+      {bout(unBouton ? 'bouton' : 'creux', 'etroit', 24)}
+      {[-1, 1].map((s) => bout(unBouton ? 'creux' : 'bouton', 'large', 24 + s * sortie))}
+    </>
+  )
+}
 
 /** Petit dessin de chaque pièce, pour la reconnaître sans lire. */
 export function Picto({ id, sens }: { id: string; sens?: 1 | -1 }) {
@@ -31,8 +73,12 @@ export function Picto({ id, sens }: { id: string; sens?: 1 | -1 }) {
         const b = brancheAiguillage(52, 40, 12, haut ? -1 : 1, 60)
         return (<><g data-branche transform={`translate(32 ${y})`}><path d={b.bord} {...bord} /><path d={b.bois} {...bois} /></g><path d={`M6 ${y}H58`} {...bord} /><path d={`M7 ${y}H57`} {...bois} /></>)
       }
+      case 'aiguillage-y':
+      case 'aiguillage-y-boutons':
+        return <AiguillageY id={id} />
       case 'passage-a-niveau':
-        return (<><rect x="14" y="5" width="36" height="38" rx="3" fill={HABITS.passage.fond} stroke={HABITS.passage.lisere} strokeWidth={2} /><path d="M12 24H52" {...bord} /><path d="M13 24H51" {...bois} /><path d="M19 37H45" stroke="#d63a2f" strokeWidth={5} /><path d="M19 37H45" stroke="#fff" strokeWidth={5} strokeDasharray="5 6" strokeDashoffset={-6} /><circle cx="19" cy="37" r="4" fill="#fff" stroke={ENCRE} strokeWidth={2} /></>)
+        // La route en travers, sa ligne blanche, le rail par-dessus, et une barrière de chaque côté.
+        return (<><rect x="17" y="1" width="30" height="46" fill={HABITS.passage.fond} /><path d="M17 1V47M47 1V47" stroke={HABITS.passage.lisere} strokeWidth={2} /><path data-ligne-blanche d="M32 1V47" stroke="#fff" strokeWidth={2} strokeDasharray="4 3" /><path d="M8 24H56" {...bord} /><path d="M9 24H55" {...bois} />{[-1, 1].map((s) => { const d = `M${32 + s * 19.5} ${24 + s * 13}H32`; return (<g key={s}><path d={d} stroke="#d63a2f" strokeWidth={4.5} /><path d={d} stroke="#fff" strokeWidth={4.5} strokeDasharray="4 5" strokeDashoffset={-5} /><circle cx={32 + s * 19.5} cy={24 + s * 13} r="3.6" fill="#fff" stroke={ENCRE} strokeWidth={1.8} /></g>) })}</>)
       case 'clochette-brio':
         return (<><path d="M22 36H42" {...bord} /><path d="M23 36H41" {...bois} /><rect x="30.5" y="4" width="3" height="8" fill={ENCRE} /><path d="M23 22a9 10 0 0 1 18 0v3H23z" fill={HABITS.clochette.fond} stroke={HABITS.clochette.lisere} strokeWidth={2} strokeLinejoin="round" /><circle cx="32" cy="26.5" r="2.6" fill={ENCRE} /></>)
       case 'pont-arcs': {

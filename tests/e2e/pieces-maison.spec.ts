@@ -11,6 +11,8 @@ const NOUVELLES = [
   'Mini-droite à deux boutons',
   'Aiguillage à gauche',
   'Aiguillage à droite',
+  'Y à un bouton',
+  'Y à deux boutons',
   'Passage à niveau',
   'Rail à clochette',
   'Petit pont à arcs',
@@ -62,7 +64,7 @@ test('« Mes rails » compte une plaque tournante, une clochette et deux aiguill
   for (const cote of ['gauche', 'droite']) await page.getByRole('button', { name: `Ajouter une pièce : Aiguillage à ${cote}` }).click()
   await expect(page.getByLabel('Nombre de pièces : Plaque tournante')).toHaveValue('1')
   await expect(page.getByLabel('Nombre de pièces : Rail à clochette')).toHaveValue('1')
-  // La plaque se compte, mais ce n'est pas un rail que les circuits emploient.
+  // La plaque tournante se compte, mais ce n'est pas un rail que les circuits emploient.
   await expect(page.locator('.chapo')).toHaveText('4\u00a0pièces dans la caisse, dont 3\u00a0rails.')
   expect(await caisse(page)).toEqual({ 'plaque-tournante': 1, 'clochette-brio': 1, 'aiguillage-gauche': 1, 'aiguillage-droit': 1 })
 
