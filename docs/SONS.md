@@ -11,8 +11,9 @@ crédit obligatoire). La page et la description de chacun ont été lues le
 27/12/2026 : ce sont des prises de son de ceux qui les publient, sauf les deux
 notes d'instruments (`carillon-cloche`, bibliothèque VSCO 2 CE publiée dans le
 domaine public par son éditeur) et le « tchou », tiré d'un enregistrement de
-keithpeter (son 125211) lui aussi en Creative Commons 0, dont la page n'a pas
-été rouverte. Une licence Freesound peut changer : c'est la date qui fait foi.
+keithpeter (son 125211) lui aussi en Creative Commons 0.
+Les vingt-deux pages, et celle de ce dernier, ont été rouvertes à la relecture
+le 27/12/2026 : toutes affichent Creative Commons 0. Une licence Freesound peut changer : c'est la date qui fait foi.
 
 | Fichier (`public/sons`) | Ce qu'on entend | Titre d'origine | Auteur | Adresse | Licence | Consulté le |
 |---|---|---|---|---|---|---|
@@ -184,7 +185,7 @@ de l'indicatif (quatre notes égales), qui n'a pas été relue sur une partition
 3. Ajouter l'extrait dans `outils/preparer-sons.sh`, relancer le script.
 4. Ajouter le son dans `SONS` (`src/domaine/sons.ts`), dans le tableau
    ci-dessus et dans celui des empreintes : des tests comparent le tout, et le
-   total doit rester sous 400 ko.
+   total doit rester sous 2 Mo.
 5. Une boucle de moteur qui bat doit durer un nombre entier de battements,
    plus les 0,15 s du fondu ; les autres boucles durent au moins 8 s.
 6. Refaire la mesure des niveaux.

@@ -186,6 +186,27 @@ for (const allure of ['Rouler doucement', 'Rouler vite']) {
   })
 }
 
+test('son en pause, les passages ne s’entassent pas : ni clochette ni sonnette à rejouer d’un coup au retour', async ({ page }) => {
+  await ouvrir(page, 'GGGGKGGGGP')
+  await vite(page)
+  await expect.poll(() => prets(page), { timeout: 30_000 }).toBe(true)
+  const lire = () =>
+    page.locator('canvas').evaluate((c) => {
+      const t = c as unknown as { sonde: () => { distance: number; tour: number }; sondeSon: () => Sonde }
+      return { tours: t.sonde().distance / t.sonde().tour, clochettes: t.sondeSon().clochettes, sonnettes: t.sondeSon().sonnettes }
+    })
+  // Le son se met en pause (image sortie de l’écran, onglet derrière) alors que le train roule toujours.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await page.waitForTimeout(500)
+  const avant = await lire()
+  await expect.poll(async () => (await lire()).tours, { timeout: 120_000 }).toBeGreaterThan(avant.tours + 2)
+  const apres = await lire()
+  expect({ clochettes: apres.clochettes, sonnettes: apres.sonnettes }).toEqual({ clochettes: avant.clochettes, sonnettes: avant.sonnettes })
+})
+
 /** Ce qui sort autour d'une seule note (`hz`) : le niveau de chaque bloc, depuis la dernière remise à zéro. */
 async function ecouterLaNote(page: Page, hz: number) {
   await page.addInitScript((hz) => {

@@ -317,20 +317,23 @@ function ReglagesOuverts() {
           composées pour TchouTchou. Les bruits de la gare et du paysage sont fabriqués par l’application.
           Si un son n’arrive pas, l’application le fabrique elle‑même.
         </p>
-        <ul aria-label="Enregistrements utilisés">
-          {SONS.map((s) => (
-            <li key={s.id}>
-              <strong>{typo(s.role)}</strong>
-              <span>
-                <a href={s.adresse} target="_blank" rel="noopener noreferrer" lang={s.affiche ? undefined : 'en'}>
-                  {s.affiche ?? s.titre}
-                </a>
-                , par {s.auteur}.{' '}
-                <span lang="en">{s.licence}</span>, relue le {s.consulteLe.split('-').reverse().join('/')}.
-              </span>
-            </li>
-          ))}
-        </ul>
+<details>
+          <summary>Les {SONS.length} enregistrements et leurs auteurs</summary>
+          <ul aria-label="Enregistrements utilisés">
+            {SONS.map((s) => (
+              <li key={s.id}>
+                <strong>{typo(s.role)}</strong>
+                <span>
+                  <a href={s.adresse} target="_blank" rel="noopener noreferrer" lang={s.affiche ? undefined : 'en'}>
+                    {s.affiche ?? s.titre}
+                  </a>
+                  , par {s.auteur}.{' '}
+                  <span lang="en">{s.licence}</span>, relue le {s.consulteLe.split('-').reverse().join('/')}.
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
         <p className="note">
           <a href={ADRESSE_CC0} target="_blank" rel="noopener noreferrer">
             Ce que permet la licence Creative Commons 0

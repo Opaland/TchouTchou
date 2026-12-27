@@ -650,14 +650,15 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
       charger()
     },
     clochetteDuRail() {
-      if (ferme) return
+      // Comme `clochette` : en pause, les coups s'entasseraient et partiraient tous ensemble au retour.
+      if (ferme || ctx.state !== 'running') return
       clochettes++
       const t = ctx.currentTime + 0.01
       if (tampons.clochette) jouer(tampons.clochette, t, VOLUMES.clochette)
       else tinter(sortie, t, 1960, VOLUMES.clochette * 0.5)
     },
     sonnette(duree) {
-      if (ferme) return
+      if (ferme || ctx.state !== 'running') return
       const t = ctx.currentTime + 0.01
       if (t < finSonnette) return
       sonnettes++

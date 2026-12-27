@@ -38,6 +38,11 @@ async function enRelief(page: Page) {
   await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', /\d+/, { timeout: 30_000 })
   await page.locator('.scene').scrollIntoViewIfNeeded()
 }
+async function ouvrirLesCredits(page: Page) {
+  const titre = page.locator('.sons summary')
+  expect((await titre.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await titre.click()
+}
 async function ouvrir(page: Page) {
   await jusquAuCircuit(page)
   await enRelief(page)
@@ -531,6 +536,12 @@ for (const fenetre of [{ nom: 'téléphone', width: 390, height: 844 }, { nom: '
     await franchirLaPorte(page)
     await expect(page.getByRole('heading', { level: 2, name: 'Les sons du train' })).toBeVisible()
     const credits = page.getByRole('list', { name: 'Enregistrements utilisés' }).getByRole('listitem')
+    // La liste est longue : repliée, elle ne repousse pas « Vos données » à plusieurs écrans.
+    await expect(credits.first()).toBeHidden()
+    const sons = (await page.getByRole('heading', { level: 2, name: 'Les sons du train' }).boundingBox())!
+    const donnees = (await page.getByRole('heading', { level: 2, name: 'Vos données' }).boundingBox())!
+    expect(donnees.y - sons.y).toBeLessThan(fenetre.height)
+    await ouvrirLesCredits(page)
     await expect(credits).toHaveCount(SONS.length)
     for (const son of SONS) {
       const credit = credits.filter({ hasText: son.affiche ?? son.titre }).filter({ hasText: son.role })
@@ -755,6 +766,7 @@ for (const fenetre of [{ width: 320, height: 568 }, { width: 390, height: 844 },
     await arriver(page)
     await page.getByRole('navigation').getByRole('button', { name: 'Réglages' }).click()
     await franchirLaPorte(page)
+    await ouvrirLesCredits(page)
     await expect(page.getByRole('list', { name: 'Enregistrements utilisés' }).getByRole('listitem')).toHaveCount(SONS.length)
     await page.evaluate(() => document.fonts.ready)
     // Chaque virgule ou point qui suit un mot doit rester sur la ligne de ce mot.

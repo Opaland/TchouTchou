@@ -143,6 +143,6 @@ describe('le réglage de l’ambiance', () => {
 
 describe('les crédits affichés', () => {
   it('ne citent aucune marque de train ni de chemin de fer, même reprise d’un titre d’origine', () => {
-    for (const son of SONS) expect(son.affiche ?? son.titre, son.fichier).not.toMatch(/\bICE\b|renfe|intercity|\bTGV\b|SNCF/i)
+    for (const son of SONS) expect(son.affiche ?? son.titre, son.fichier).not.toMatch(/\bICE\b|renfe|intercity|\bTGV\b|SNCF|alishan|\bELF\b|\bET22\b|\bVL10\b|\b27WE\b/i)
   })
 })
