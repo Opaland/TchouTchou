@@ -956,7 +956,10 @@ for (const fenetre of [
         return { nom: el.getAttribute('aria-label'), libre: dessus !== null && (el === dessus || el.contains(dessus)) }
       }),
     )
-    expect(ronds).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Plein écran', 'Mode casque'].map((nom) => ({ nom, libre: true })))
+    // Au doigt, téléphone couché, la scène a pris tout l'écran d'elle-même : on y trouve de quoi la réduire.
+    const enGrand = (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) && fenetre.width > fenetre.height && fenetre.height <= 480
+    await expect(page.locator('.scene')).toHaveAttribute('data-plein', String(enGrand))
+    expect(ronds).toEqual(['Son', 'Nuit', 'Changer de locomotive', enGrand ? 'Quitter le plein écran' : 'Plein écran', 'Mode casque'].map((nom) => ({ nom, libre: true })))
 
     // Téléphone couché, la scène est plus haute que ce qui reste au-dessus du menu : la page défile jusqu'au choix.
     await page.locator('.choix-loco').evaluate((el) => el.scrollIntoView({ block: 'center' }))
@@ -1199,11 +1202,13 @@ test('là où le vrai plein écran est refusé, le plein cadre suit la rotation 
   const depart = page.viewportSize()!
   for (const fenetre of [{ width: depart.height, height: depart.width }, depart]) {
     await page.setViewportSize(fenetre)
+    // Téléphone couché, « Mode casque » reste : c'est la position où on le glisse dans le casque.
+    const couche = fenetre.width > fenetre.height && (await page.evaluate(() => matchMedia('(pointer: coarse)').matches))
     await expect.poll(() => taille(page.locator('canvas'))).toEqual({ largeur: fenetre.width, hauteur: fenetre.height })
     await expect
       .poll(() => page.locator('canvas').evaluate((c: HTMLCanvasElement) => Math.abs(c.width / c.height - c.clientWidth / c.clientHeight)))
       .toBeLessThan(0.01)
-    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Pupitre : poste de conduite', 'Klaxon du train'])
+    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', ...(couche ? ['Mode casque'] : []), 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Pupitre : poste de conduite', 'Klaxon du train'])
   }
   await page.keyboard.press('Escape')
   await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')
