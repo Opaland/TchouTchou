@@ -2,16 +2,18 @@ import { locomotive, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotiv
 
 /**
  * Réglages du train gardés sur l'appareil, à part de la caisse et des favoris :
- * le son, la locomotive choisie, le jour ou la nuit.
+ * le son, la locomotive choisie, le jour ou la nuit, l'ambiance.
  */
 export interface PreferencesTrain {
   son: boolean
   modele: ModeleLoco
   nuit: boolean
+  /** Oiseaux le jour, grillons la nuit : réglage à part, dans « Réglages ». */
+  ambiance: boolean
 }
 
 export const CLE_TRAIN = 'tchoutchou-train-v1'
-const DEFAUT: PreferencesTrain = { son: true, modele: MODELE_DEFAUT, nuit: false }
+const DEFAUT: PreferencesTrain = { son: true, modele: MODELE_DEFAUT, nuit: false, ambiance: true }
 
 export function lirePreferences(): PreferencesTrain {
   try {
@@ -23,6 +25,7 @@ export function lirePreferences(): PreferencesTrain {
       son: typeof d.son === 'boolean' ? d.son : DEFAUT.son,
       modele: locomotive(typeof d.modele === 'string' ? d.modele : null).id,
       nuit: typeof d.nuit === 'boolean' ? d.nuit : DEFAUT.nuit,
+      ambiance: typeof d.ambiance === 'boolean' ? d.ambiance : DEFAUT.ambiance,
     }
   } catch {
     // Stockage refusé ou contenu abîmé : on repart des réglages de départ.

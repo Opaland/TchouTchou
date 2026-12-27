@@ -429,6 +429,8 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 /* Crédits des sons : une ligne par enregistrement. Le lien reste dans le fil du texte, pour que la
    virgule ou le point qui le suit ne passe jamais seul à la ligne sur un écran étroit. */
 .sons { max-width: 34rem; display: grid; gap: 0.6rem; }
+.sons .ambiance { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 700; }
+.sons .ambiance input { width: 1.5rem; height: 1.5rem; }
 .sons ul { display: grid; gap: 0.6rem; }
 .sons li { display: grid; gap: 0.1rem; overflow-wrap: anywhere; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .sons a { padding-block: 0.15rem; }

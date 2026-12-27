@@ -52,11 +52,11 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Conduire le train** dans ces deux vues : arrêt, doucement, vite ;
   avertisseur ; huit trains au choix (à piles, vapeur, diesel, train à grande
   vitesse, et quatre jouets inspirés de vrais trains : tram-train de l'Ouest
-  lyonnais, régional à étage, marchandises, autorail) ; de vrais sons de train
-  libres de droits pour la vapeur, la diesel et le train à grande vitesse
-  (crédits dans Réglages et dans `docs/SONS.md`), complétés par des bruits
-  fabriqués par l'appareil, que le bouton « Son » coupe ; un carillon de gare
-  à l'arrêt ; plein écran.
+  lyonnais, régional à étage, marchandises, autorail) ; de vrais
+  enregistrements libres de droits pour les moteurs, les avertisseurs, les
+  roues, la clochette, le passage à niveau, les oiseaux le jour et les
+  grillons la nuit (crédits dans Réglages et dans `docs/SONS.md`), que le
+  bouton « Son » coupe ; un carillon de gare à l'arrêt ; plein écran.
 - **Voir dans ma pièce** : le circuit posé au sol à taille réelle à travers la
   caméra. Android (Chrome) : train animé. iPhone : modèle fixe.
 - **Monter ce circuit** : guide pièce par pièce, qui relève les pièces

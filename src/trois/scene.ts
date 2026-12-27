@@ -7,7 +7,8 @@ import { avancerPartiel, echantillonner, emprise, longueurElement, longueurTotal
 import { approcher, creerParcours, devers, vitesseCible, VITESSES, type Allure } from '../domaine/conduite'
 import { placerDecor } from '../domaine/decor'
 import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
-import { composerTrain, MATERIEL_VIDE, voiePortante, type Materiel } from '../domaine/materiel'
+import { composerTrain, longueurTrain, MATERIEL_VIDE, voiePortante, type Materiel } from '../domaine/materiel'
+import { APPROCHE, dureeSonnette, passages, piecesSonores, type PieceSonore } from '../domaine/sons'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import { creerPays } from './decor'
 import { fusionner } from './fusion'
@@ -34,6 +35,8 @@ export interface Sonde {
   vitesse: number
   distance: number
   tour: number
+  /** Les rails à clochette et passages à niveau, sur le chemin du train. */
+  sonores: PieceSonore[]
   /** Pente de la voie sous la locomotive, positive en montée. */
   pente: number
   /** Longueur de voie que le train peut occuper : le tour sur une boucle, les rails posés sinon. */
@@ -62,6 +65,8 @@ export interface Scene3D {
   avertir: () => void
   /** Reçoit à chaque image la vitesse réelle, de 0 (arrêt) à 1 (à fond). */
   ecouterVitesse: (ecoute: ((ratio: number) => void) | null) => void
+  /** Reçoit chaque passage sur un rail à clochette, et chaque arrivée sur un passage à niveau. */
+  ecouterSonores: (ecoute: ((quoi: PieceSonore['quoi'], duree: number) => void) | null) => void
   /** Deux images côte à côte, pour un casque en carton. */
   definirCasque: (actif: boolean) => void
   /** Android : pose le circuit au sol à taille réelle à travers la caméra. */
@@ -291,7 +296,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   reperes.push(...pays.reperes)
 
   // Le chemin du train : points réguliers le long de la voie, sur le dessus du rail.
-  const parcours = creerParcours(echantillonner(circuit, cat, 6).map((p) => ({ x: p.x, y: p.y, z: p.z + EPAISSEUR })))
+  const points = echantillonner(circuit, cat, 6)
+  const parcours = creerParcours(points.map((p) => ({ x: p.x, y: p.y, z: p.z + EPAISSEUR })))
+  const sonores = piecesSonores(circuit, points, cat)
   const roulable = parcours.total > 0
   // Sur une voie qui ne se referme pas, le chemin revient au départ par le vide : le train n'a que les rails posés.
   const portante = voiePortante(parcours.total, longueurTotale(circuit, cat), Math.hypot(ecart.distance, ecart.hauteur))
@@ -440,6 +447,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const avantLoco = new THREE.Vector3()
   const dessin = { appels: 0, triangles: 0 }
   let ecoute: ((ratio: number) => void) | null = null
+  let entendre: Parameters<Scene3D['ecouterSonores']>[0] = null
   let dernier = performance.now()
   let casque = false
   const stereo = new StereoEffect(rendu)
@@ -570,7 +578,12 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     if (roulable) {
       const avant = vitesse
       vitesse = approcher(vitesse, vitesseCible(allure, parcours.pente(distance), parcours.courbure(distance, 30)), dt)
+      const parti = distance
       distance += vitesse * dt
+      for (const s of sonores) {
+        const sonnette = s.quoi === 'passage'
+        if (passages(parti, distance, sonnette ? s.a - APPROCHE : s.a, parcours.total)) entendre?.(s.quoi, sonnette ? dureeSonnette(vitesse, longueurTrain(train.length)) : 0)
+      }
       const ratio = vitesse / VITESSES.vite
       if (fiche(modele).fumee && vitesse > 4) {
         // Plus de bouffées quand on va vite, et encore plus quand on accélère.
@@ -677,6 +690,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         vitesse,
         distance,
         tour: parcours.total,
+        sonores,
         pente: parcours.pente(distance),
         voie: portante,
         vehicules: train.map((v) => ({
@@ -714,6 +728,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     },
     ecouterVitesse(f) {
       ecoute = f
+    },
+    ecouterSonores(f) {
+      entendre = f
     },
     definirCasque(actif) {
       casque = actif
@@ -778,6 +795,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     detruire() {
       rendu.setAnimationLoop(null)
       ecoute = null
+      entendre = null
       void rendu.xr.getSession()?.end().catch(() => undefined)
       observateur.disconnect()
       orbite.dispose()

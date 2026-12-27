@@ -143,6 +143,9 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const surface = useRef<HTMLDivElement>(null)
   const scene = useRef<Scene3D | null>(null)
   const son = useRef<SonTrain | null>(null)
+  // Ce que la voie a de sonore : ses fichiers ne sont demandés que si elle le porte.
+  const clochette = circuit.elements.some((e) => cat.get(e.piece)?.habit === 'clochette')
+  const passage = circuit.elements.some((e) => cat.get(e.piece)?.habit === 'passage')
   const boutonLoco = useRef<HTMLButtonElement>(null)
   const rangeeDuChoix = useRef<HTMLDivElement>(null)
   const [possible] = useState(webglDisponible)
@@ -188,6 +191,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       return
     }
     scene.current.ecouterVitesse((ratio) => son.current?.definirVitesse(ratio))
+    scene.current.ecouterSonores((quoi, duree) => (quoi === 'clochette' ? son.current?.clochette() : son.current?.sonnette(duree)))
     // Les parcours de test lisent l'état de la scène par là, sans rien coûter à chaque image.
     Object.assign(c, { sonde: () => scene.current?.sonde(), sondeSon: () => son.current?.sonde() ?? null })
     return () => {
@@ -210,11 +214,13 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   useEffect(() => scene.current?.definirNuit(prefs.nuit), [prefs.nuit, circuit, cat, largeur, materiel, tunnels])
   useEffect(() => scene.current?.definirCasque(casque && vue === 'locomotive'), [casque, vue, circuit, cat, largeur, materiel, tunnels])
 
+  useEffect(() => son.current?.definirAmbiance(prefs.ambiance, prefs.nuit), [prefs.ambiance, prefs.nuit])
+
   // Le train s'entend dès qu'on le regarde : on est arrivé ici par un appui, le navigateur
   // laisse donc partir le son. Il s'arrête quand on quitte la vue, et se tait quand l'onglet passe derrière.
   useEffect(() => {
     const depart = lirePreferences()
-    if (depart.son && navigator.userActivation?.hasBeenActive) son.current ??= creerSon(depart.modele)
+    if (depart.son && navigator.userActivation?.hasBeenActive) son.current ??= creerSon(depart.modele, { ...depart, clochette: false, passage: false })
     const veille = () => son.current?.definirPause(document.hidden)
     document.addEventListener('visibilitychange', veille)
     return () => {
@@ -223,6 +229,9 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       son.current = null
     }
   }, [])
+
+  // Après la création ci-dessus : ce que la voie porte, pour ne demander que les sons utiles.
+  useEffect(() => son.current?.definirVoie({ clochette, passage }), [clochette, passage])
 
   // Sortie du plein écran par Échap ou par le geste retour : l'état suit.
   useEffect(() => {
@@ -264,7 +273,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   /** À appeler depuis un geste : c'est seulement là que le navigateur autorise le son. */
   const reveillerSon = (reglages = prefs) => {
     if (!reglages.son) return null
-    son.current ??= creerSon(reglages.modele)
+    son.current ??= creerSon(reglages.modele, { ...reglages, clochette, passage })
     son.current?.definirPause(false)
     return son.current
   }

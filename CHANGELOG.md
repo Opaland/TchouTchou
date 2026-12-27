@@ -25,6 +25,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Le train s'entend comme un vrai** : moteurs, avertisseurs, roues sur les
+  rails et carillon sont désormais de vrais enregistrements.
+- **La clochette tinte** à chaque fois que la locomotive passe sur le rail à
+  clochette, et le **passage à niveau** fait entendre sa sonnette.
+- **Des oiseaux le jour, des grillons la nuit**, même train arrêté. « Oiseaux et
+  grillons », dans les Réglages, les éteint ; le bouton « Son » coupe tout.
 - **« Je veux… »** : dans « Idées », on choisit des pièces de sa caisse et un
   nombre, avec de gros boutons − et + : « 5 tunnels », « 4 droites longues »,
   « 2 rampes de pont ». Chaque idée en contient **au moins** autant, et le dit
@@ -298,18 +304,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   à peu près aussi fort l'un que l'autre.
 - **De vrais sons de train.** La vapeur fait entendre un vrai coup
   d'échappement, rejoué en rythme, plus serré quand elle va vite, et un vrai
-  sifflet, pris de loin au passage d'un train ; la diesel, un vrai moteur et
-  une vraie corne ; le train à grande vitesse, un vrai souffle. Le moteur
-  monte dans l'aigu quand le train accélère, et celui de la diesel tourne en
-  boucle sans faux pas : la boucle dure exactement 19 battements du moteur. Ce
-  sont des enregistrements placés dans le domaine public par ceux qui les ont
-  publiés ; Réglages les cite un par un, avec un lien vers chacun. Un premier
-  sifflet, copié d'effets sonores de studios de cinéma par quelqu'un qui n'en
-  était pas l'auteur, a été écarté avant la mise en ligne. Le klaxon
-  deux tons, le « tut tut » et le moteur de la locomotive à piles, et le
-  clac-clac des rails restent fabriqués par l'appareil, faute d'enregistrement
-  libre. Si un son ne peut pas être chargé, la locomotive garde son bruit
-  fabriqué : le train ne reste jamais muet.
+  sifflet, pris de près. Les sept autres trains ont chacun un moteur ou un
+  roulement enregistré et un avertisseur enregistré, et les roues battent sur
+  un vrai joint de rail. Le moteur monte dans l'aigu quand le train accélère,
+  et celui de la diesel tourne en boucle sans faux pas. Ce sont des
+  enregistrements placés dans le domaine public par ceux qui les ont publiés ;
+  Réglages les cite un par un, avec un lien vers chacun. Un premier sifflet,
+  copié d'effets sonores de studios de cinéma par quelqu'un qui n'en était pas
+  l'auteur, a été écarté avant la mise en ligne. Si un son ne peut pas être
+  chargé, l'application en fabrique un : le train ne reste jamais muet.
 - **Le « train rapide » s'appelle maintenant « Train à grande vitesse »**, sans
   nom de marque. Si vous l'aviez choisi, il reste choisi.
 - **Un carillon de gare** sonne quand le train que vous arrêtez s'immobilise :
@@ -412,6 +415,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Sur un téléphone, les huit trains s'entendent aussi fort les uns que les
+  autres ; plusieurs étaient presque muets.
+- L'avertisseur passe au-dessus du train, qui baisse le temps qu'il sonne, et
+  des appuis répétés ne s'empilent plus.
+- Plus de raccord qui gonfle dans le moteur de la diesel, ni de grondement à la
+  fin de sa corne ; la vapeur n'est plus couverte par un souffle.
 - « Voir dans ma pièce » (téléphone Android) : la caméra s'ouvrait mais rien ne se posait. Le viseur et le circuit étaient coupés de l'image, car la caméra ne montrait rien à moins de 5 mètres. Ils apparaissent maintenant, et la consigne dit où on en est : sol cherché, sol trouvé, circuit posé. Pas encore essayé sur un vrai téléphone depuis ce correctif.
 - **À l'ouverture, l'écran ne se recompose plus** : il se dessinait d'abord avec
   les lettres de l'appareil, plus larges, puis avec les nôtres dès qu'elles
@@ -524,10 +533,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Les niveaux des sons sont réglés à la mesure (`MIX`, `VOLUMES`) et un
+  parcours les vérifie sur ce qui sort vraiment.
 - `docs/SONS.md` tient la liste des sons : titre, auteur, adresse, licence,
   jour où la licence a été relue, extrait gardé. `outils/preparer-sons.sh`
   refait les fichiers. Des tests vérifient que cette liste, les fichiers et les
-  crédits de Réglages disent la même chose, que le total reste sous 400 ko,
+  crédits de Réglages disent la même chose, que le total reste sous 2 Mo,
   que rien n'est téléchargé avant l'ouverture de la vue en relief, et que le
   repli fonctionne quand un fichier manque, est abîmé ou que le réseau est
   coupé, et que les sons déjà entendus se rejouent sans réseau.
@@ -886,16 +897,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   (390 × 844, 320 × 568, 1280 × 800), pas par un enfant ni sur un vrai
   téléphone.
 - **Les nouveaux sons n'ont été écoutés par personne** : les extraits ont été
-  choisis à la mesure, pas à l'oreille. Le carillon non plus n'a pas été
-  entendu. À écouter avant de les mettre en ligne. Le sifflet de la vapeur
-  est pris à 200 m, dans le vent : s'il sonne mal, le sifflet fabriqué reste
-  disponible.
-- Le roulement sur les rails, le klaxon deux tons et le moteur de la
-  locomotive à piles restent fabriqués par l'appareil. Pas encore de cloche de
-  passage à niveau ni d'ambiance de gare.
+  choisis à la mesure, pas à l'oreille, et jamais sur un vrai téléphone. À
+  écouter avant de les mettre en ligne.
+- Le deux tons de la grande vitesse et la trompe du train à étage sont une
+  vraie corne rejouée à deux hauteurs.
 - Les sons ne sont gardés pour l'usage sans réseau qu'après une première
-  ouverture de la vue en relief avec du réseau ; avant, c'est le bruit
-  fabriqué qui joue.
+  écoute avec du réseau : un train jamais choisi fait entendre, hors
+  réseau, un bruit fabriqué.
 - Les quatre machines des parcours ne sont pas chargées pareil : le partage
   se fait au nombre de parcours, pas à leur durée, et ceux du train en 3D
   tombent tous sur deux machines (environ 562 s et 590 s de parcours, contre

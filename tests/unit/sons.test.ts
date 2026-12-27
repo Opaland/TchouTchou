@@ -13,10 +13,10 @@ describe('le catalogue des sons enregistrés', () => {
     expect(readdirSync(join(racine, 'public', 'sons')).sort()).toEqual(SONS.map((s) => s.fichier).sort())
   })
 
-  it('tous les sons ensemble pèsent moins de 400 ko', () => {
+  it('tous les sons ensemble pèsent moins de 2 Mo', () => {
     const poids = SONS.reduce((total, s) => total + statSync(join(racine, 'public', 'sons', s.fichier)).size, 0)
     expect(poids).toBeGreaterThan(0)
-    expect(poids).toBeLessThan(400_000)
+    expect(poids).toBeLessThan(2_000_000)
   })
 
   it('chaque son est en Creative Commons 0, avec titre, auteur, adresse Freesound et date de consultation', () => {
@@ -33,7 +33,7 @@ describe('le catalogue des sons enregistrés', () => {
   it('docs/SONS.md cite chaque son : titre, auteur, adresse, licence, date', () => {
     const doc = readFileSync(join(racine, 'docs', 'SONS.md'), 'utf8')
     for (const s of SONS) {
-      const ligne = doc.split('\n').find((l) => l.includes(s.adresse))
+      const ligne = doc.split('\n').find((l) => l.includes(s.adresse) && l.includes(`\`${s.fichier}\``))
       expect(ligne, s.adresse).toBeDefined()
       for (const mot of [s.titre, s.auteur, s.licence, s.fichier, s.consulteLe.split('-').reverse().join('/')]) expect(ligne, `${s.fichier} : ${mot}`).toContain(mot)
     }
@@ -52,12 +52,12 @@ describe('le catalogue des sons enregistrés', () => {
     expect(doc).toContain('sha256sum public/sons/*.mp3')
   })
 
-  it('aucun son ne vient de la copie d’effets de studio (Freesound 438776) : le sifflet est un enregistrement de terrain', () => {
+  it('aucun son ne vient de la copie d’effets de studio (Freesound 438776) : le sifflet est une prise de son de son auteur', () => {
     expect(SONS.map((s) => s.adresse).join(' ')).not.toContain('438776')
     expect(readdirSync(join(racine, 'public', 'sons'))).not.toContain('vapeur-sifflet.mp3')
     const sifflet = SONS.find((s) => s.id === 'vapeurSifflet')!
-    expect(sifflet.adresse).toBe('https://freesound.org/people/gadzooks/sounds/188240/')
-    expect(sifflet.titre).toBe('steam-train-whistle.wav')
+    expect(sifflet.adresse).toBe('https://freesound.org/people/Heigh-hoo/sounds/9922/')
+    expect(sifflet.titre).toBe('steam_locomotive_close.aif')
     expect(readFileSync(join(racine, 'outils', 'preparer-sons.sh'), 'utf8')).not.toContain('438776')
   })
 })
