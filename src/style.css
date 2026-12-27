@@ -454,12 +454,25 @@ details.autres > .pieces { margin-top: 0.4rem; }
   position: sticky; bottom: var(--menu, 5.4rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem;
   background: var(--page); border-top: 2px solid #d5e4da;
 }
-.question .code { display: grid; gap: 0.3rem; }
-.question .code label { font-weight: 600; }
-.question .code .mot { font-size: 1.15rem; white-space: nowrap; }
-.question .code input { width: 6rem; min-height: 2.75rem; padding: 0 0.5rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font-weight: 800; font-size: 1.15rem; }
-.question .code input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
-.question .refus { font-weight: 700; color: #a3271e; }
+.question .code, .porte .code { display: grid; gap: 0.3rem; }
+.question .code label, .porte .code label { font-weight: 600; }
+.question .code .mot, .porte .code .mot { font-size: 1.15rem; white-space: nowrap; }
+.question .code input, .porte .code input { width: 6rem; min-height: 2.75rem; padding: 0 0.5rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font-weight: 800; font-size: 1.15rem; }
+.question .code input[aria-invalid='true'], .porte .code input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
+.question .refus, .porte .refus { font-weight: 700; color: #a3271e; }
+/* La porte des grands, devant Réglages. */
+.porte { display: grid; gap: 0.8rem; justify-items: start; max-width: 30rem; padding: 1rem; border: 2px solid var(--trait, #c9d6cf); border-radius: 1rem; background: var(--blanc); }
+.porte .pour-enfant { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-size: 1.35rem; font-weight: 800; }
+.porte .pour-enfant svg { width: 2.4rem; height: 2.4rem; flex: none; }
+.porte .note, .porte .refus { margin: 0; }
+.porte .ecouter { min-width: 2.75rem; min-height: 2.75rem; padding: 0.3rem; margin-left: auto; }
+.porte .pour-enfant { width: 100%; }
+.porte .code { width: 100%; }
+.porte .saisie { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.porte .code input { min-height: 3rem; width: 7rem; }
+.porte .saisie .bouton { min-height: 3rem; }
+@media (max-height: 36rem), (max-width: 22rem) { .porte { gap: 0.5rem; padding: 0.7rem; } .porte .pour-enfant { font-size: 1.15rem; } .porte .pour-enfant svg { width: 1.8rem; height: 1.8rem; } }
+@media (max-height: 26rem) { .porte .note { display: none; } .page:has(.porte) h1 { margin-bottom: 0.3rem; } }
 /* Écrans étroits : un dessin et des écarts plus serrés. Les boutons + et − restent à 2.75 rem, soit au moins 44 px sous le doigt. */
 @media (max-width: 25.5rem) {
   .piece { column-gap: 0.45rem; }
