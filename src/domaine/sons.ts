@@ -302,8 +302,12 @@ export const MIX: Record<ModeleLoco, Reglage> = {
   autorail: { moteur: 0.562, avertisseur: 0.6, repliMoteur: 1.25, repliAvertisseur: 3.49 },
 }
 
-/** Gain des bruits calculés de la gare et du paysage, qui ont été réglés pour une sortie à ce niveau. */
-export const CALCULES = 0.32
+/**
+ * Gain des bruits calculés de la gare et du paysage, et du carillon calculé. Réglés à la mesure à −22 LUFS
+ * sur la bande d'un téléphone, comme le train : en dessous, il les couvre. Le moulin, un souffle grave,
+ * reste discret sur un petit haut-parleur.
+ */
+export const CALCULES = { gare: 1.97, hop: 0.71, ferme: 0.9, etang: 1.25, moulin: 1, carillon: 1.14 }
 
 /** Volume des sons qui ne dépendent pas du train. */
 export const VOLUMES = { roues: 0.152, clochette: 0.484, passage: 1.1, carillon: 0.365, oiseaux: 0.152, grillons: 0.842 }

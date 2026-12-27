@@ -535,6 +535,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   autres ; plusieurs étaient presque muets.
 - L'avertisseur passe au-dessus du train, qui baisse le temps qu'il sonne, et
   des appuis répétés ne s'empilent plus.
+- Le tintement de la gare, les « hop » des voyageurs, la vache et les canards
+  s'entendent par-dessus le train.
+- Les crédits des sons ne montrent plus de noms de marques de train repris des
+  titres d'origine.
 - Plus de raccord qui gonfle dans le moteur de la diesel, ni de grondement à la
   fin de sa corne ; la vapeur n'est plus couverte par un souffle.
 - « Voir dans ma pièce » sur iPhone : les roues du train gardent leurs couleurs,

@@ -144,8 +144,8 @@ clochette et la sonnette. Il n'y a pas de repli pour l'ambiance.
 
 Les bruits de la gare et du paysage (le tintement au passage devant le quai, les
 « hop » des voyageurs, la vache, les canards, le moulin) sont calculés eux
-aussi. Ils gardent le niveau qu'ils avaient (`CALCULES`), la sortie générale
-ayant changé. La clochette du **rail à clochette**, elle, est un enregistrement.
+aussi. Ils sont réglés à −22 LUFS comme le train (`CALCULES`) : plus bas, il les
+couvrait. Le moulin, un souffle grave, reste à peine audible sur un téléphone. La clochette du **rail à clochette**, elle, est un enregistrement.
 
 ## Le carillon de gare
 

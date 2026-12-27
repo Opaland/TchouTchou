@@ -302,9 +302,10 @@ function ReglagesOuverts() {
       <div className="sons">
         <ChoixAmbiance />
         <p>
-          Les moteurs, les avertisseurs, les roues sur les rails, la clochette, le carillon et l’ambiance sont de vrais enregistrements, placés
+          Les moteurs, les avertisseurs, les roues sur les rails, la clochette, le passage à niveau, le carillon et l’ambiance sont de vrais enregistrements, placés
           dans le domaine public par ceux qui les ont publiés sur Freesound. Le carillon de gare joue, sur une cloche enregistrée, quatre notes
-          composées pour TchouTchou. Si un son n’arrive pas, l’application le fabrique elle‑même.
+          composées pour TchouTchou. Les bruits de la gare et du paysage sont fabriqués par l’application.
+          Si un son n’arrive pas, l’application le fabrique elle‑même.
         </p>
         <ul aria-label="Enregistrements utilisés">
           {SONS.map((s) => (

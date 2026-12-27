@@ -197,8 +197,15 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
   const moteur = bus(MIX[modele].moteur, allure)
   const repli = bus(MIX[modele].repliMoteur, allure)
   const roues = bus(VOLUMES.roues, allure)
-  // Les bruits calculés de la gare et du paysage, réglés pour une sortie à 0,32.
-  const calcules = bus(CALCULES, sortie)
+  // Les bruits calculés de la gare et du paysage, chacun à son niveau.
+  const calcules = {
+    gare: bus(CALCULES.gare, sortie),
+    hop: bus(CALCULES.hop, sortie),
+    ferme: bus(CALCULES.ferme, sortie),
+    etang: bus(CALCULES.etang, sortie),
+    moulin: bus(CALCULES.moulin, sortie),
+    carillon: bus(CALCULES.carillon, sortie),
+  }
 
   // Une seconde de souffle, réutilisée pour tous les bruits.
   const tampon = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
@@ -512,12 +519,12 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
   }
 
   /** Une cloche douce : la note et son octave, plus discrète, qui s'éteignent. */
-  const cloche = (midi: number, debut: number, duree: number, volume: number) => {
+  const cloche = (midi: number, debut: number, duree: number, volume: number, vers: AudioNode) => {
     const enveloppe = ctx.createGain()
     enveloppe.gain.setValueAtTime(0, debut)
     enveloppe.gain.linearRampToValueAtTime(volume, debut + 0.012)
     enveloppe.gain.exponentialRampToValueAtTime(0.0001, debut + duree)
-    enveloppe.connect(calcules)
+    enveloppe.connect(vers)
     for (const [rang, part] of [[1, 1], [2, 0.22]] as const) {
       const o = ctx.createOscillator()
       o.type = 'sine'
@@ -538,7 +545,7 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
     for (const n of CARILLON) {
       const debut = t + n.debut
       if (!bronze) {
-        cloche(n.midi, debut, n.duree, 0.2)
+        cloche(n.midi, debut, n.duree, 0.2, calcules.carillon)
         continue
       }
       const source = ctx.createBufferSource()
@@ -558,7 +565,7 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
   let paysages = 0
   let cri = ''
   /** Une voix de bête, calculée : une corde vocale (dents de scie) qui glisse d'une hauteur à l'autre, dans une bouche (filtre). */
-  const voix = (debut: number, hauteurs: [number, number, number], duree: number, bouche: number, volume: number) => {
+  const voix = (debut: number, hauteurs: [number, number, number], duree: number, bouche: number, volume: number, vers: AudioNode) => {
     const o = ctx.createOscillator()
     o.type = 'sawtooth'
     o.frequency.setValueAtTime(hauteurs[0], debut)
@@ -576,7 +583,7 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
     g.gain.linearRampToValueAtTime(volume, debut + Math.min(0.12, duree * 0.3))
     g.gain.setValueAtTime(volume, debut + duree * 0.7)
     g.gain.linearRampToValueAtTime(0, debut + duree)
-    o.connect(filtre).connect(g).connect(calcules)
+    o.connect(filtre).connect(g).connect(vers)
     o.start(debut)
     o.stop(debut + duree + 0.02)
   }
@@ -719,13 +726,13 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
       if (ferme) return
       const t = ctx.currentTime + 0.02
       if (coin === 'ferme') {
-        voix(t, [118, 165, 104], 1.15, 620, 0.5)
+        voix(t, [118, 165, 104], 1.15, 620, 0.5, calcules.ferme)
         cri = 'meuh'
       } else if (coin === 'etang') {
-        for (const i of [0, 1, 2]) voix(t + i * 0.2, [430, 390, 300], 0.14, 1500, 0.3)
+        for (const i of [0, 1, 2]) voix(t + i * 0.2, [430, 390, 300], 0.14, 1500, 0.3, calcules.etang)
         cri = 'coin-coin'
       } else {
-        for (const i of [0, 1, 2, 3, 4]) coup(t + i * (0.16 + i * 0.03), 420 - i * 30, 0.24, 0.3 - i * 0.04, 1.2, calcules)
+        for (const i of [0, 1, 2, 3, 4]) coup(t + i * (0.16 + i * 0.03), 420 - i * 30, 0.24, 0.3 - i * 0.04, 1.2, calcules.moulin)
         cri = 'souffle'
       }
       paysages++
@@ -733,13 +740,13 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
     tinter() {
       if (ferme) return
       // Une seule clochette, plus haute que le carillon de gare : celui qui passe, et celui qui s'arrête, se distinguent.
-      cloche(88, ctx.currentTime + 0.02, 0.9, 0.12)
+      cloche(88, ctx.currentTime + 0.02, 0.9, 0.12, calcules.gare)
       tintements++
     },
     monter(combien) {
       if (ferme || combien <= 0) return
       const t = ctx.currentTime + 0.05
-      for (let i = 0; i < Math.min(3, combien); i++) note(calcules, 'triangle', hertz([81, 85, 88][i]!), t + i * 0.2, 0.17, 0.16)
+      for (let i = 0; i < Math.min(3, combien); i++) note(calcules.hop, 'triangle', hertz([81, 85, 88][i]!), t + i * 0.2, 0.17, 0.16)
       montees++
     },
     sonde: () => ({

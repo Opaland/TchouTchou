@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { franchirLaPorte } from './porte'
 import { passages } from '../../src/domaine/gare'
+import { BAISSE } from '../../src/domaine/sons'
 
 // La 3D est calculée sans carte graphique dans le navigateur de test : ces parcours sont lents.
 test.describe.configure({ timeout: 240_000 })
@@ -184,3 +185,80 @@ for (const allure of ['Rouler doucement', 'Rouler vite']) {
     expect(Math.abs(fin.son.sonnettes - attendus(fin, 'passage'))).toBeLessThanOrEqual(1)
   })
 }
+
+/** Ce qui sort autour d'une seule note (`hz`) : le niveau de chaque bloc, depuis la dernière remise à zéro. */
+async function ecouterLaNote(page: Page, hz: number) {
+  await page.addInitScript((hz) => {
+    const blocs: number[] = []
+    ;(window as unknown as { blocs: number[] }).blocs = blocs
+    const prises = new WeakMap<BaseAudioContext, AudioNode>()
+    const brancher = AudioNode.prototype.connect as (this: AudioNode, ...a: unknown[]) => unknown
+    AudioNode.prototype.connect = function (this: AudioNode, ...a: unknown[]) {
+      if (a[0] === this.context.destination) {
+        let prise = prises.get(this.context)
+        if (!prise) {
+          prise = new BiquadFilterNode(this.context, { type: 'bandpass', frequency: hz, Q: 30 })
+          const mesure = this.context.createScriptProcessor(4096, 1, 1)
+          mesure.onaudioprocess = (e) => {
+            let somme = 0
+            for (const x of e.inputBuffer.getChannelData(0)) somme += x * x
+            blocs.push(10 * Math.log10(somme / e.inputBuffer.length + 1e-12))
+          }
+          brancher.call(prise, mesure)
+          brancher.call(mesure, this.context.destination)
+          prises.set(this.context, prise)
+        }
+        brancher.call(this, prise)
+      }
+      return brancher.apply(this, a)
+    } as typeof AudioNode.prototype.connect
+  }, hz)
+}
+
+test('le tintement de la gare s’entend par-dessus le train qui roule', async ({ page }) => {
+  // La note du tintement : le mi aigu, 1 319 Hz.
+  await ecouterLaNote(page, 1319)
+  await regler(page, { son: true, modele: 'electrique', nuit: false, ambiance: false })
+  await ouvrir(page, 'GGGGGGGG')
+  await vite(page)
+  await expect.poll(() => prets(page), { timeout: 30_000 }).toBe(true)
+  const niveauAuTintement = await page.locator('canvas').evaluate(async (c) => {
+    const compte = () => (c as unknown as { sondeSon: () => { tintements: number } }).sondeSon().tintements
+    const blocs = (window as unknown as { blocs: number[] }).blocs
+    const avant = compte()
+    while (compte() === avant) await new Promise((r) => setTimeout(r, 20))
+    blocs.length = 0
+    await new Promise((r) => setTimeout(r, 600))
+    return Math.max(...blocs)
+  })
+  console.log(`tintement : ${niveauAuTintement.toFixed(1)} dB`)
+  expect(niveauAuTintement).toBeGreaterThan(-24)
+})
+
+test('des appuis répétés ne font sonner qu’un avertisseur, et le train baisse le temps qu’il sonne', async ({ page }) => {
+  await page.addInitScript(() => {
+    const vu = { departs: [] as number[], cibles: [] as number[] }
+    ;(window as unknown as { vu: typeof vu }).vu = vu
+    const lancer = AudioBufferSourceNode.prototype.start as (this: AudioBufferSourceNode, ...a: number[]) => void
+    AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, ...a: number[]) {
+      if (!this.loop) vu.departs.push(this.buffer?.duration ?? 0)
+      return lancer.apply(this, a)
+    }
+    const viser = AudioParam.prototype.setTargetAtTime
+    AudioParam.prototype.setTargetAtTime = function (this: AudioParam, v: number, t: number, c: number) {
+      vu.cibles.push(v)
+      return viser.call(this, v, t, c)
+    }
+  })
+  await regler(page, { son: true, modele: 'diesel', nuit: false, ambiance: false })
+  await ouvrir(page, 'GGGGGGGG')
+  await expect.poll(() => prets(page), { timeout: 30_000 }).toBe(true)
+  // Quatre appuis dans la même image : sur une machine lente, des appuis espacés laisseraient la corne finir.
+  await page.getByRole('button', { name: 'Corne du train' }).evaluate((b: HTMLButtonElement) => {
+    for (let i = 0; i < 4; i++) b.click()
+  })
+  const vu = await page.evaluate(() => (window as unknown as { vu: { departs: number[]; cibles: number[] } }).vu)
+  // La corne de la diesel dure 1,8 s : la seule lecture de plus d'une seconde et demie.
+  expect(vu.departs.filter((d) => d > 1.5 && d < 2.2)).toHaveLength(1)
+  expect(vu.cibles.filter((v) => v === BAISSE.niveau)).toHaveLength(1)
+})
