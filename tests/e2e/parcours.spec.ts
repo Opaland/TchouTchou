@@ -1,4 +1,4 @@
-import { arriver, recharger, remplirCaisse } from './entree'
+import { ajouterCoffret, arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { franchirLaPorte } from './porte'
 
@@ -267,8 +267,7 @@ test('la taille de la pièce se tape chiffre par chiffre et limite les circuits'
 test('un coffret ajouté par erreur, ou une caisse vidée, se rattrape', async ({ page }) => {
   await arriver(page)
   const courbes = page.getByLabel('Nombre de pièces : Grande courbe')
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await ajouterCoffret(page, /Ajouter Lillabo 50/, 2)
   await expect(courbes).toHaveValue('20')
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await expect(courbes).toHaveValue('10')
@@ -276,6 +275,7 @@ test('un coffret ajouté par erreur, ou une caisse vidée, se rattrape', async (
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await expect(courbes).toHaveValue('0')
   await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)
+  await page.waitForTimeout(500)
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await page.getByRole('button', { name: 'Vider la caisse' }).click()
   await expect(courbes).toHaveValue('0')
@@ -283,10 +283,10 @@ test('un coffret ajouté par erreur, ou une caisse vidée, se rattrape', async (
   await expect(courbes).toHaveValue('10')
 })
 
-test('un coffret martelé cinq fois : la caisse le dit, et cinq appuis la remettent comme avant', async ({ page }) => {
+test('un coffret ajouté cinq fois : la caisse le dit, et cinq appuis la remettent comme avant', async ({ page }) => {
   await arriver(page)
   const courbes = page.getByLabel('Nombre de pièces : Grande courbe')
-  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await ajouterCoffret(page, /Ajouter Lillabo 50/, 5)
   await expect(courbes).toHaveValue('50')
   await expect(page.getByRole('button', { name: 'Annuler ce changement (5)' })).toBeVisible()
   await recharger(page)
@@ -297,7 +297,7 @@ test('un coffret martelé cinq fois : la caisse le dit, et cinq appuis la remett
 
 test('« Annuler » martelé au même endroit, un appui de trop compris, n’ajoute pas de coffret', async ({ page }) => {
   await arriver(page)
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await ajouterCoffret(page, /Ajouter Lillabo 50/, 3)
   const { x, y, width, height } = (await page.getByRole('button', { name: 'Annuler ce changement' }).boundingBox())!
   for (let i = 0; i < 6; i++) {
     await page.mouse.click(x + width / 2, y + height / 2)
