@@ -85,7 +85,7 @@ for (const ecran of ECRANS) {
   })
 }
 
-test('sur la fiche, le tunnel est à sortir, se reconnaît de « Mes rails » au plan, et ne ressemble pas à la plaque du passage à niveau', async ({ page }) => {
+test('sur la fiche, le tunnel est à sortir, se reconnaît de « Mes rails » au plan, et ne ressemble pas à la route du passage à niveau', async ({ page }) => {
   await semer(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'clochette-brio': 1, 'droite-72': 1, 'pont-arcs': 1, 'aiguillage-gauche': 1, tunnel: 1, arbre: 2 } })
   // Un ovale : passage à niveau, clochette, très petite droite et droite courte d'un côté ; petit pont, aiguillage et droite courte de l'autre.
   await page.goto('/#circuit=GGGGPKTCGGGGAYC&nom=Ovale%20de%20la%20maison')
@@ -102,12 +102,12 @@ test('sur la fiche, le tunnel est à sortir, se reconnaît de « Mes rails » au
   await expect(reste).toContainText('Arbre')
   await expect(reste).not.toContainText('Tunnel')
 
-  // La même couleur de toit dans la liste et sur le plan, et ce n'est pas le gris de la plaque.
+  // La même couleur de toit dans la liste et sur le plan, et ce n'est pas le gris de la route.
   const toit = (ou: ReturnType<Page['locator']>) => ou.locator('[data-toit]').evaluate((e) => getComputedStyle(e).fill)
   const surLePlan = await toit(plan.locator('[data-habit="tunnel"]'))
   expect(await toit(aSortir.locator('li').filter({ hasText: 'Tunnel' }))).toBe(surLePlan)
-  const plaque = await plan.locator('[data-dessous="passage"] rect').evaluate((e) => getComputedStyle(e).fill)
-  expect(surLePlan).not.toBe(plaque)
+  const route = await plan.locator('[data-dessous="passage"] rect').evaluate((e) => getComputedStyle(e).fill)
+  expect(surLePlan).not.toBe(route)
   // Deux bouches en arche, sur le plan comme dans la liste.
   await expect(plan.locator('[data-habit="tunnel"] [data-bouche]')).toHaveCount(2)
   await expect(aSortir.locator('li').filter({ hasText: 'Tunnel' }).locator('[data-bouche]')).toHaveCount(2)
@@ -131,7 +131,7 @@ test('sur la fiche, le tunnel est à sortir, se reconnaît de « Mes rails » au
   }
 })
 
-test('sur les cartes des idées, clochette, plaque et arcs gardent une taille qu’on voit', async ({ page }) => {
+test('sur les cartes des idées, clochette, route et arcs gardent une taille qu’on voit', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await semer(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'clochette-brio': 1, 'droite-72': 1, 'pont-arcs': 1 } })
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
@@ -158,9 +158,9 @@ test('sur les cartes des idées, clochette, plaque et arcs gardent une taille qu
   for (const a of arcs.filter((x) => x.couleur !== ENCRE)) expect(a.trait).toBeGreaterThanOrEqual(2.5)
   for (const a of arcs.filter((x) => x.couleur === ENCRE)) expect(a.trait).toBeGreaterThanOrEqual(4)
   expect(arcs.some((a) => a.couleur === ENCRE)).toBe(true)
-  const plaques = await traits('[data-dessous="passage"] rect')
-  expect(plaques.length).toBeGreaterThan(0)
-  for (const p of plaques) {
+  const routes = await traits('[data-dessous="passage"] rect')
+  expect(routes.length).toBeGreaterThan(0)
+  for (const p of routes) {
     expect(p.couleur).toBe(ENCRE)
     expect(p.trait).toBeGreaterThanOrEqual(1)
   }

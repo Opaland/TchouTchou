@@ -88,20 +88,23 @@ function Dessous({ habit, longueur, largeur, k, couleur, bord, rayon }: Habille 
 function Dessus({ habit, longueur, largeur, k }: Habille) {
   const cote = largeur / 2
   if (habit === 'passage') {
-    // Une barrière de chaque côté, en symétrie autour du milieu : chacune pivote à droite de qui arrive par la route.
-    // Grossies sur une carte, mais pas au point de mordre sur la voie.
+    // Une demi-barrière de chaque côté de la voie, en symétrie autour du milieu : son poteau est hors de la
+    // chaussée, à droite de qui arrive par la route, et elle ferme sa moitié jusqu'à la ligne blanche.
+    // Grossies sur une carte, mais deux fois au plus.
     const ka = Math.min(k, 2)
-    const demi = longueur * 0.32
+    const r = largeur * 0.24 * ka
+    const trait = largeur * 0.1 * ka
+    const x = (longueur - 8) / 2 + r + trait / 2
     return (
       <>
         {[-1, 1].map((s) => {
           const y = s * (cote + longueur * 0.16)
-          const d = `M${-s * demi} ${y}H${s * demi}`
+          const d = `M${s * x} ${y}H0`
           return (
             <g key={s} data-barriere>
               <path d={d} stroke="#d63a2f" strokeWidth={largeur * 0.3 * ka} />
-              <path d={d} stroke="#fff" strokeWidth={largeur * 0.3 * ka} strokeDasharray={`${longueur * 0.08} ${longueur * 0.08}`} strokeDashoffset={-longueur * 0.08} />
-              <circle cx={-s * demi} cy={y} r={largeur * 0.24 * ka} fill="#fff" stroke={ENCRE} strokeWidth={largeur * 0.1 * ka} />
+              <path d={d} stroke="#fff" strokeWidth={largeur * 0.3 * ka} strokeDasharray={`${longueur / 8} ${longueur / 8}`} strokeDashoffset={-longueur / 8} />
+              <circle cx={s * x} cy={y} r={r} fill="#fff" stroke={ENCRE} strokeWidth={trait} />
             </g>
           )
         })}

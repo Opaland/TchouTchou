@@ -162,7 +162,7 @@ export function habilleur(inv: Inventaire, cat: Catalogue, voulu: Record<string,
     // 3. Les droites qui manquent sont composées avec ce qui reste.
     const habilles = new Set<number>()
     for (const i of enAttente) {
-      // Une pièce qui dépasse du rail (plaque du passage à niveau, branche d'aiguillage) ne va que là où il y a de la place.
+      // Une pièce qui dépasse du rail (route du passage à niveau, branche d'aiguillage) ne va que là où il y a de la place.
       const large = !enHaut[i] && !contreUneRampe(i) && degage(i)
       // Avec une demande, la façon qui en pose le plus passe d'abord ; sans demande, l'ordre ne change pas.
       const utiles = (r: string[]) => Object.entries(voulu).reduce((s, [id, q]) => s + Math.max(0, Math.min(r.filter((x) => x === id).length, q - posees(id))), 0)
@@ -222,7 +222,7 @@ export function habilleur(inv: Inventaire, cat: Catalogue, voulu: Record<string,
   }
 }
 
-/** Place à garder de chaque côté d'une pièce qui dépasse du rail : la demi-plaque d'un passage à niveau, et un doigt. */
+/** Place à garder de chaque côté d'une pièce qui dépasse du rail : la demi-route d'un passage à niveau (la moitié de la pièce, et son débord), et un doigt. */
 const DEBORD = 90
 /** Longueur de voie, avant et après la pièce, qu'on ne lui reproche pas d'avoir pour voisine. */
 const SUITE = 300
@@ -230,7 +230,7 @@ const SUITE = 300
 /**
  * Dit, pour une droite du circuit, si rien d'autre ne passe près d'elle : ni une
  * voie voisine, ni un pont au-dessus. C'est là seulement qu'on pose un passage à
- * niveau ou un aiguillage, dont la plaque ou la branche dépasse du rail.
+ * niveau ou un aiguillage, dont la route ou la branche dépasse du rail.
  */
 export function degagement(elements: Element[], cat: Catalogue, largeur: number): (i: number) => boolean {
   let points: Array<{ x: number; y: number; element: number; t: number; chemin: number }> | null = null

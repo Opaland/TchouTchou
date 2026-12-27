@@ -791,6 +791,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
+- La caisse connaît les deux aiguillages en Y (« à un bouton » et « à deux
+  boutons »), comptés sans entrer dans les circuits. Leur forme, déduite d'une
+  photo, est notée pour le jour où ils serviront.
 - Toutes les mesures relevées sur photo sont écrites à un seul endroit du
   catalogue, marqué « à confirmer à la règle » : une mesure prise pour de
   vrai s'y corrige d'un chiffre. Le rail à clochette, déjà dans les caisses
@@ -827,6 +830,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Autour d'un passage à niveau, le pays laisse la route libre : ni arbre ni
+  maison dessus ou juste au bout.
 - Un circuit qui se referme avec exactement 8 mm de jeu, ce que le bois
   tolère, était refusé à un cheveu près. C'est le cas du U et du T avec les
   rails mesurés : ils sont proposés.

@@ -6,6 +6,7 @@ import { echantillonner, type Circuit, type Element } from '../../src/domaine/ci
 import { placerDecor } from '../../src/domaine/decor'
 import { catalogue, COTES_DEFAUT, DEPASSEMENT_ROUTE, indexer } from '../../src/domaine/pieces'
 import { habitEnRelief } from '../../src/trois/habits'
+import { consignes } from '../../src/ia/comptage'
 import { Picto } from '../../src/vues/Picto'
 import { Plan2D } from '../../src/vues/Plan2D'
 
@@ -43,6 +44,17 @@ describe('en relief', () => {
     for (const c of centres) expect(centres.some((d) => Math.abs(d.x + c.x) < 0.1 && Math.abs(d.z + c.z) < 0.1), `${c.x} ${c.z}`).toBe(true)
   })
 
+  it('les poteaux sont hors de la chaussée, à droite de qui arrive par la route', () => {
+    const poteaux = boites('#f4f4f0').filter((b) => b.max.y - b.min.y > 20)
+    expect(poteaux).toHaveLength(2)
+    for (const p of poteaux) {
+      const c = p.getCenter(new THREE.Vector3())
+      expect(Math.min(Math.abs(p.min.x), Math.abs(p.max.x))).toBeGreaterThanOrEqual((L - 8) / 2)
+      // x le long de la voie, z à droite du train : qui arrive du côté z > 0 roule vers z < 0, sa droite est vers x > 0.
+      expect(Math.sign(c.x)).toBe(Math.sign(c.z))
+    }
+  })
+
   it('la route dépasse de la pièce des deux côtés de la voie, avec une ligne blanche', () => {
     const route = new THREE.Box3()
     for (const b of boites('#6b7078')) route.union(b)
@@ -75,6 +87,11 @@ describe('sur le plan et dans « Mes rails »', () => {
       expect(pivots).toHaveLength(2)
       expect(pivots[0]![0]).toBeCloseTo(-pivots[1]![0])
       expect(pivots[0]![1]).toBeCloseTo(-pivots[1]![1])
+      for (const [x, y, r] of pivots) {
+        // Hors de la chaussée, et à droite de qui arrive : à l'écran comme en relief, x et y de même signe.
+        expect(Math.abs(x) - r).toBeGreaterThanOrEqual((L - 8) / 2)
+        expect(Math.sign(x)).toBe(Math.sign(y))
+      }
       // Même grossie sur une carte, une barrière ne mord pas sur la voie.
       for (const [, y, r] of pivots) expect(Math.abs(y) - r).toBeGreaterThan(VOIE / 2)
     }
@@ -84,6 +101,18 @@ describe('sur le plan et dans « Mes rails »', () => {
     const svg = renderToStaticMarkup(createElement(Picto, { id: 'passage-a-niveau' }))
     expect(svg.match(/<circle/g)).toHaveLength(2)
     expect(svg).toContain('data-ligne-blanche')
+    // La route va de 17 à 47, l'axe est à (32, 24) : les poteaux sont dehors, en diagonale.
+    for (const c of svg.match(/<circle[^>]*>/g)!) {
+      const [x, y, r] = ['cx', 'cy', 'r'].map((n) => Number(new RegExp(` ${n}="([\\d.]+)"`).exec(c)![1])) as [number, number, number]
+      expect(Math.abs(x - 32) - r).toBeGreaterThanOrEqual(15)
+      expect(Math.sign(x - 32)).toBe(Math.sign(y - 24))
+    }
+  })
+
+  it('le comptage par photo décrit la route et les deux barrières', () => {
+    const ligne = consignes([...cat.values()]).split('\n').find((l) => l.startsWith('- passage-a-niveau'))!
+    expect(ligne).toMatch(/route/)
+    expect(ligne).toMatch(/barrière.*de chaque côté de la voie/)
   })
 })
 

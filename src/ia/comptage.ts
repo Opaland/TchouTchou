@@ -230,7 +230,7 @@ const ASPECT: Record<string, string> = {
   'aiguillage-droit': 'rail en bois à deux sorties : une entrée, une sortie tout droit et une sortie qui part en courbe vers la droite quand on regarde depuis l’entrée',
   'aiguillage-y': 'aiguillage en bois clair en forme de trapèze, étroit à un bout avec un seul bouton rond, deux fois plus large à l’autre avec deux creux côte à côte ; rainures droites qui se croisent en X, aucune sortie tout droit, ni lame ni levier',
   'aiguillage-y-boutons': 'même trapèze aux bouts inversés : un seul creux au bout étroit, deux boutons ronds côte à côte au bout large ; rainures droites qui se croisent en X',
-  'passage-a-niveau': 'plaque carrée grise traversée par une voie, avec une barrière rouge qui se lève',
+  'passage-a-niveau': 'plaque carrée traversée par une voie, avec une route en travers et une barrière rouge et blanche de chaque côté de la voie, qui se lève (l’une peut manquer)',
   'clochette-brio': 'rail droit très court portant une clochette de métal sur le côté',
   'pont-arcs': 'rail droit posé à plat, bordé de chaque côté par des arcs rouges, sans montée',
   'grand-pont': 'long pont orange à trois arcs, que le train traverse tout droit',

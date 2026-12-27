@@ -6,6 +6,7 @@ import { demandables } from '../../src/domaine/demande'
 import { depuisFragment } from '../../src/domaine/partage'
 import { assainir } from '../../src/domaine/sauvegarde'
 import { assainirComptage, consignes } from '../../src/ia/comptage'
+import { FEUTRE } from '../../src/vues/couleurs'
 import { Picto } from '../../src/vues/Picto'
 
 /** L'aiguillage en Y : on le compte, les circuits ne l'emploient pas encore. */
@@ -36,13 +37,25 @@ describe('les deux aiguillages en Y', () => {
       ['aiguillage-y-boutons', ['creux'], ['bouton', 'bouton']],
     ] as const) {
       const svg = dessin(id)
-      const bouts = [...svg.matchAll(/data-(bouton|creux)="(etroit|large)" cx="[\d.]+" cy="([\d.]+)"/g)]
-      expect(bouts.filter((b) => b[2] === 'etroit').map((b) => b[1])).toEqual(etroit)
-      const larges = bouts.filter((b) => b[2] === 'large')
-      expect(larges.map((b) => b[1])).toEqual(large)
+      const bouts = [...svg.matchAll(/<(circle|path) data-(bouton|creux)="(etroit|large)" data-y="([\d.]+)"([^>]*)>/g)]
+      expect(bouts.filter((b) => b[3] === 'etroit').map((b) => b[2])).toEqual(etroit)
+      const larges = bouts.filter((b) => b[3] === 'large')
+      expect(larges.map((b) => b[2])).toEqual(large)
+      // Un bouton de la taille de ceux de la mini-droite ; un creux est une encoche ouverte sur le bord, couleur du tapis, pas un disque sombre.
+      const rayonMini = /<circle[^>]* r="([\d.]+)"/.exec(dessin('droite-54-tenons'))![1]
+      for (const [, balise, genre, , , reste] of bouts) {
+        if (genre === 'bouton') {
+          expect(balise).toBe('circle')
+          expect(reste).toContain(` r="${rayonMini}"`)
+        } else {
+          expect(balise).toBe('path')
+          expect(reste).toContain(`fill="${FEUTRE}"`)
+          expect(reste).toMatch(/ d="M[^"]*A[^"]*"/)
+        }
+      }
       // Vignette de 64 sur 48 : l'axe est à 24, les deux sorties à la même distance de lui.
-      expect(Number(larges[0]![3]) + Number(larges[1]![3])).toBeCloseTo(48)
-      expect(Number(larges[0]![3])).not.toBeCloseTo(24)
+      expect(Number(larges[0]![4]) + Number(larges[1]![4])).toBeCloseTo(48)
+      expect(Number(larges[0]![4])).not.toBeCloseTo(24)
       // Deux voies droites, deux rainures chacune, dont deux se croisent.
       expect(svg.match(/data-rainure/g)).toHaveLength(4)
     }

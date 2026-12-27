@@ -93,6 +93,7 @@ export const MESURES_A_CONFIRMER: Record<string, number> = {
  * La forme des aiguillages en Y, déduite d'une photo et non mesurée : un trapèze
  * d'un rail de large à l'entrée, les deux voies droites s'écartant chacune de
  * `ecart` degrés, et `entraxe` millimètres entre les centres des deux sorties.
+ * Rien ne la lit encore : elle attend que les circuits emploient les Y.
  */
 export const AIGUILLAGE_Y_A_CONFIRMER = { ecart: 8, entraxe: 41, entree: 40, sortie: 80 }
 

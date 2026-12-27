@@ -51,11 +51,14 @@ export function habitEnRelief(habit: Habit, longueur: number, largeur: number, e
     for (const cote of [-1, 1]) {
       g.add(boite(longueur - 8, dessus, travers - bord, BITUME, 0, dessus / 2, cote * (bord + (travers - bord) / 2)))
       for (let z = bord + 4; z + 14 <= travers - 2; z += 23) g.add(boite(5, 0.6, 14, '#ffffff', 0, dessus + 0.3, cote * (z + 7)))
-      // Une barrière rouge et blanche de chaque côté, en symétrie autour du milieu de la pièce.
+      // Une demi-barrière de chaque côté de la voie : son poteau est hors de la chaussée, à droite de qui
+      // arrive par la route (z > 0 arrive vers les z décroissants, sa droite est vers les x positifs),
+      // et elle ferme sa moitié de route, jusqu'à la ligne blanche.
       const z = cote * (bord + 16)
-      const pivot = -cote * longueur * 0.3
-      g.add(boite(8, 34, 8, '#f4f4f0', pivot, dessus + 17, z))
-      for (let i = 0; i < 4; i++) g.add(boite(longueur * 0.15, 6, 5, i % 2 === 0 ? '#d63a2f' : '#f4f4f0', pivot + cote * longueur * 0.15 * (i + 0.5), 30 + epaisseur, z))
+      const pivot = (cote * longueur) / 2
+      g.add(boite(8, epaisseur + 34, 8, '#f4f4f0', pivot, (epaisseur + 34) / 2, z))
+      const pan = longueur / 8
+      for (let i = 0; i < 4; i++) g.add(boite(pan, 6, 5, i % 2 === 0 ? '#d63a2f' : '#f4f4f0', pivot - cote * pan * (i + 0.5), 30 + epaisseur, z))
     }
   } else if (habit === 'clochette') {
     const z = bord + 14
