@@ -51,6 +51,10 @@ describe('écarter un circuit', () => {
     const ovale = signature(decoder('LGGGGLGGGG'))
     const d = (o: object) => diagnostiquer(caisse, cat, { ...opt, ...o })
     const tout = proposer(caisse, cat, { ...opt, nombre: 20 }).map((p) => signature(p.circuit))
+    // Le moteur ne propose aucun des montés, et trouve les autres.
+    const sansOvale = proposer(caisse, cat, { ...opt, nombre: 20, montes: [ovale] }).map((p) => signature(p.circuit))
+    expect(sansOvale).not.toContain(ovale)
+    expect(sansOvale.length).toBeGreaterThan(0)
     const saufOvale = tout.filter((x) => x !== ovale)
     expect(tout).toContain(ovale)
     expect(d({ montes: tout })).toBe('montes')
