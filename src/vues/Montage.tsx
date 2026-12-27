@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { emprise, type Circuit } from '../domaine/circuit'
 import { appuiAPoser, consigne, reprise } from '../domaine/montage'
 import { catalogue, indexer } from '../domaine/pieces'
@@ -10,7 +10,8 @@ import { Picto } from './Picto'
 import { DELAI_DOUBLE_APPUI } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
-import { PlanAnime } from './PlanAnime'
+import { useTrain } from './PlanAnime'
+import { aUnTour } from './TrainPlan'
 import { typo } from './typo'
 
 /** Guide pas à pas : une pièce à la fois, et on note celles qu'on ne trouve pas. */
@@ -43,7 +44,8 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
    * arrive sous le doigt n'obéit pas au second appui d'un doigt qui tape deux fois.
    */
   const dernierMarquage = useRef(Number.NEGATIVE_INFINITY)
-  const vientDeDefiler = (instant: number) => instant - dernierMarquage.current < DELAI_DOUBLE_APPUI
+  // Pareil après la dernière « Pièce posée » : le second appui ne doit pas quitter le guide.
+  const vientDeDefiler = (instant: number) => instant - Math.max(dernierMarquage.current, dernierAppui.current) < DELAI_DOUBLE_APPUI
   const total = circuit.elements.length
   const fini = etape >= total
   // L'écran reste allumé pendant le montage : les mains sont sur les rails, pas sur le téléphone.
@@ -91,19 +93,34 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
     setAnnonceReprise(false)
     noterMontage(circuit, etape + 1, suivantes)
   }
-  // Au bout du guide, la fête prend la place du bilan. La page défile alors juste ce qu'il
-  // faut pour montrer la sortie et la fête (la fête d'abord si l'écran est petit) : si tout
-  // était déjà à l'écran, rien ne bouge.
+  // Au bout du guide, la fête prend la place du bilan, plus haute que lui. La page défile d'autant : le gros bouton
+  // reste sous le doigt, et rien d'autre n'y arrive. Puis juste ce qu'il faut pour montrer la sortie et la fête
+  // (la fête d'abord si l'écran est petit).
+  const boutonMonte = useRef<HTMLButtonElement>(null)
+  const hautDuBouton = useRef<number | null>(null)
   const bilan = useRef<HTMLDivElement>(null)
   const sortie = useRef<HTMLButtonElement>(null)
   // Venu de la collection : l'étoile gagnée se voit sur la planche, on y va tout droit.
   const voirEtoile = collection && Boolean(vientDEtreMarque)
   const etatFete = fete ? `monte-${fete.annule}` : ''
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!etatFete) return
+    const avant = hautDuBouton.current
+    hautDuBouton.current = null
+    if (avant !== null && boutonMonte.current) window.scrollBy(0, boutonMonte.current.getBoundingClientRect().top - avant)
     sortie.current?.scrollIntoView({ block: 'nearest' })
     bilan.current?.scrollIntoView({ block: 'nearest' })
   }, [etatFete])
+  // Plus rien à poser, rien qui manque : le circuit prend vie, là où l'enfant l'a vu grandir.
+  const { train, bouton: boutonTrain } = useTrain(fini && absentes.length === 0 && aUnTour(circuit, cat), true)
+  // Le train part : on l'amène à l'écran avec le gros bouton, le train d'abord si tout ne tient pas.
+  const tapis = useRef<HTMLDivElement>(null)
+  const roule = Boolean(train)
+  useEffect(() => {
+    if (!roule) return
+    boutonMonte.current?.scrollIntoView({ block: 'nearest' })
+    tapis.current?.scrollIntoView({ block: 'nearest' })
+  }, [roule])
   const rappel =
     absentes.length > 0
       ? typo(`Il manquait ${absentes.length} ${absentes.length > 1 ? 'pièces' : 'pièce'} : ${Object.entries(manque).map(([id, q]) => `${(cat.get(id)?.nom ?? id).toLowerCase()} × ${q}`).join(', ')}. Les trous restent entourés sur le plan.`)
@@ -124,7 +141,6 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
     oublierMontage()
   }
 
-  const roule = fini && absentes.length === 0
 
   return (
     <section className="page fiche montage">
@@ -134,29 +150,18 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
       </button>
       <h1>{typo(`On monte : ${circuit.nom}`)}</h1>
 
-      {roule ? (
-        // Plus rien à poser : le circuit prend vie, là où l'enfant l'a vu grandir.
-        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Le circuit ${circuit.nom}, terminé, avec son petit train`}>
-          {(plan, bouton) => (
-            <>
-              <div className="tapis">{plan}</div>
-              <div className="rangee-train seule">{bouton}</div>
-            </>
-          )}
-        </PlanAnime>
-      ) : (
-      <div className="tapis">
+      <div className="tapis" ref={tapis}>
         <Plan2D
           circuit={circuit}
           cat={cat}
           largeur={cotes.largeur}
-          titre={`Montage du circuit ${circuit.nom}`}
+          titre={train ? `Le circuit ${circuit.nom}, terminé, avec son petit train` : `Montage du circuit ${circuit.nom}`}
           etape={fini ? total : etape}
           dePres={dePres && !fini}
           absentes={fini ? absentes : undefined}
+          train={train}
         />
       </div>
-      )}
       {/* Les petits liens au-dessus de la consigne : sous les gros boutons, ils allongeaient la page et la faisaient défiler sous le doigt. */}
       {!fini && (
         <div className="liens-montage">
@@ -180,8 +185,13 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
             <div className={absentes.length > 0 ? 'avis alerte' : 'avis bravo'} role="status">
               {absentes.length === 0 ? (
                 <>
+                  {!train && (
+                    <div className="defile" aria-hidden="true">
+                      <Icone nom="locomotive" />
+                    </div>
+                  )}
                   <h2>Circuit terminé, toutes les pièces y sont</h2>
-                  <p>{typo('Fais rouler le train : s’il fait le tour sans dérailler, c’est gagné.')}</p>
+                  <p>{typo('À toi ! Fais rouler ton vrai train.')}</p>
                 </>
               ) : (
                 <>
@@ -233,20 +243,25 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
         {fini ? (
           <>
             {/* Une fois touché, le bouton reste à sa place, enfoncé et sans effet : un second appui ne fait rien. */}
-            <button
-              type="button"
-              className={vientDEtreMarque ? 'bouton monte' : 'bouton monte principal'}
-              aria-disabled={vientDEtreMarque || undefined}
-              onClick={(e) => {
-                // Le dernier « Pièce posée » ne doit pas, d'un double appui, marquer le circuit.
-                if (vientDEtreMarque || e.timeStamp - dernierAppui.current < DELAI_DOUBLE_APPUI) return
-                dernierMarquage.current = e.timeStamp
-                marquerMonte(circuit)
-              }}
-            >
-              <Icone nom={vientDEtreMarque ? 'pose' : 'drapeau'} />
-              {typo('On l’a monté !')}
-            </button>
+            <div className="monte-et-train">
+              <button
+                type="button"
+                ref={boutonMonte}
+                className={vientDEtreMarque ? 'bouton monte' : 'bouton monte principal'}
+                aria-disabled={vientDEtreMarque || undefined}
+                onClick={(e) => {
+                  // Le dernier « Pièce posée » ne doit pas, d'un double appui, marquer le circuit.
+                  if (vientDEtreMarque || e.timeStamp - dernierAppui.current < DELAI_DOUBLE_APPUI) return
+                  dernierMarquage.current = e.timeStamp
+                  hautDuBouton.current = e.currentTarget.getBoundingClientRect().top
+                  marquerMonte(circuit)
+                }}
+              >
+                <Icone nom={vientDEtreMarque ? 'pose' : 'drapeau'} />
+                {typo('On l’a monté !')}
+              </button>
+              {boutonTrain}
+            </div>
             {/* Loin du gros bouton et discret tant que rien n'est dit : un appui à côté ne quitte pas le guide. */}
             <button
               type="button"

@@ -31,9 +31,8 @@ button { cursor: pointer; }
 /* La fin de chaque page s'arrête au-dessus du menu, dont la hauteur est mesurée : elle grandit avec le texte. */
 main { flex: 1; padding-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .circuit-ouvert main { padding-bottom: 1.5rem; }
-/* Dans le guide de montage, pas de menu ni de barre collée : la place gardée en bas reste large, pour que la page
-   se cale sur « Retour au circuit » quand la fête remplace le bilan (le bouton « On l'a monté ! » ne bouge pas). */
-html:has(.montage) { scroll-padding-bottom: 11rem; }
+/* Au bout du guide de montage, ni menu ni barre collée : rien à réserver en bas. */
+html:has(.montage .bilan) { scroll-padding-bottom: 1rem; }
 .icone { width: 1.5em; height: 1.5em; flex: none; }
 .bouton, .retour, .modes button, .wagon { display: inline-flex; align-items: center; gap: 0.45rem; }
 .pour-impression { display: none; }
@@ -428,6 +427,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Au bout du guide : le gros bouton sur toute la largeur, la sortie bien à l'écart. */
 .actions.fin { flex-direction: column; align-items: stretch; gap: 1.75rem; }
 .actions.fin .bouton { justify-content: center; }
+.monte-et-train { display: flex; align-items: center; gap: 0.75rem; }
+.monte-et-train .monte { flex: 1; }
+.monte-et-train .bouton-train { flex: none; }
 .idee.retire .apercu, .idee.retire .resume { opacity: 0.55; }
 /* Vide, le cadre annoncé reste dans la page sans y prendre de place. */
 .fete:not(.avis) { position: absolute; }
@@ -670,6 +672,8 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .bouton[aria-disabled='true']:active { transform: none; }
 .garder { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
 .garder label { display: grid; gap: 0.1rem; font-weight: 700; flex: 1 1 12rem; }
+.garder .bouton, .garder .bouton-train { align-self: center; }
+@media (max-width: 23.5rem) { .garder:has(.bouton-train) label { flex-basis: 100%; } .garder:has(.bouton-train) .bouton { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.15; padding-inline: 0.7rem; } }
 .garder .boite-pleine { flex: 1 1 100%; padding: 0.5rem 0.7rem; border-radius: 0.7rem; background: #fde3df; border: 2px solid var(--rouge); font-weight: 700; }
 .garder .boite-pleine:empty { display: none; }
 .garder input { min-height: 3rem; width: 100%; padding: 0 0.7rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); }
@@ -681,7 +685,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .atelier .outils .rangee .bouton { min-width: 0; justify-self: start; }
 .atelier .outils .rangee .reprise { justify-self: end; }
 /* Les boutons viennent de changer de place : un second appui trop rapide ne déclenche rien. */
-.atelier.gele .palette, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
+.atelier.gele .palette, .atelier.gele .suite-defi, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
 .fiche .demande { display: grid; gap: 0.5rem; }
 .entree-atelier { margin-top: 0; }
 @media (min-width: 60rem) {
@@ -847,6 +851,14 @@ main:has(.atelier) { padding-bottom: 0; }
   .montage .actions:not(.fin) { flex-direction: column; align-items: stretch; gap: 1.5rem; }
   .montage .actions:not(.fin) .bouton { justify-content: center; }
   .montage .actions:not(.fin) .bouton.principal { min-height: 4rem; font-size: 1.3rem; }
+}
+/* Téléphone couché, circuit terminé : le train roule d'un côté, le bravo et son bouton sont de l'autre. */
+@media (max-height: 34rem) and (min-width: 36rem) {
+  .montage:has(.bilan) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; align-items: start; }
+  .montage:has(.bilan) > * { grid-column: 1 / -1; }
+  .montage:has(.bilan) > .tapis { grid-column: 1; grid-row: 3 / span 2; height: min(68dvh, 30rem); }
+  .montage:has(.bilan) > .bilan { grid-column: 2; grid-row: 3; }
+  .montage:has(.bilan) > .actions { grid-column: 2; grid-row: 4; gap: 1rem; }
 }
 /* Téléphone court : le plan rend de la hauteur pour que « Je ne la trouve pas » reste dans l'écran. */
 @media (max-width: 36rem) and (max-height: 45rem) {

@@ -276,6 +276,12 @@ export function Atelier() {
             <Icone nom="etoile" />
           </span>
         )}
+        {/* Même arrêté, ou sans tour à faire, le bandeau montre une image à qui ne lit pas. */}
+        {boucle && (
+          <span className="etoile" aria-hidden="true">
+            <Icone nom="locomotive" />
+          </span>
+        )}
         <strong>
           {cherche && (
             <span className="baguette" aria-hidden="true">
@@ -298,7 +304,7 @@ export function Atelier() {
       </p>
 
       {defiReussi ? (
-        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train">
+        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train" fete>
           {(plan, bouton) => (
             <>
               <div className="tapis">{plan}</div>
@@ -313,7 +319,7 @@ export function Atelier() {
           )}
         </PlanAnime>
       ) : boucle ? (
-        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train">
+        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train" fete>
           {(plan, bouton) => (
             <>
               <div className="tapis">{plan}</div>

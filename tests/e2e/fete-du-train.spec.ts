@@ -39,17 +39,32 @@ test('atelier : une copie ouverte pour la retoucher n’est pas fêtée', async 
   await expect(train(page)).toHaveCount(0)
 })
 
-for (const largeur of [320, 390]) {
-  test(`guide fini, ${largeur} px : le train roule sur le circuit, et « On l’a monté ! » reste à l’écran`, async ({ page }) => {
-    await page.setViewportSize({ width: largeur, height: 844 })
-    await partir(page, { montage: { circuit: 'GGGGGGGG', etape: 7, absentes: [] } }, '#circuit=GGGGGGGG&nom=Le%20rond')
+for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
+  test(`guide fini, ${width} × ${height} : le train et « On l’a monté ! » se voient ensemble`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    // Deux pièces de suite : la page a déjà défilé quand le circuit se termine.
+    await partir(page, { montage: { circuit: 'GGGGGGGG', etape: 6, absentes: [] } }, '#circuit=GGGGGGGG&nom=Le%20rond')
     await page.getByRole('button', { name: /Reprendre|Continuer|Monter/ }).first().click()
+    await page.getByRole('button', { name: 'Pièce posée' }).click()
+    await expect(page.getByText('Pièce 8 sur 8')).toBeVisible()
+    await page.waitForTimeout(800)
     await expect(train(page)).toHaveCount(0)
     await page.getByRole('button', { name: 'Pièce posée' }).click()
     await expect(train(page)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'On l’a monté' })).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.tapis')).toBeInViewport({ ratio: 0.95 })
+    await expect(page.getByRole('button', { name: 'On l’a monté' })).toBeInViewport({ ratio: 0.95 })
   })
 }
+
+test('atelier à 320 px : la pause reste à côté de « Garder ce circuit »', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await partir(page, { atelier: true, brouillon: { elements: Array(7).fill(G), nom: '' } })
+  await page.getByRole('button', { name: /^Grande courbe à gauche/ }).click()
+  const garder = (await page.getByRole('button', { name: 'Garder ce circuit' }).boundingBox())!
+  const pause = (await page.getByRole('button', { name: 'Arrêter le petit train' }).boundingBox())!
+  expect(Math.abs(garder.y + garder.height / 2 - pause.y - pause.height / 2)).toBeLessThan(3)
+  expect(pause.x + pause.width).toBeLessThanOrEqual(320)
+})
 
 test('guide fini avec une pièce en moins : pas de train sur un trou', async ({ page }) => {
   await partir(page, { montage: { circuit: 'GGGGGGGG', etape: 7, absentes: [] } }, '#circuit=GGGGGGGG&nom=Le%20rond')
@@ -68,3 +83,53 @@ test('moins d’animations demandées : le train attend sur le circuit fini', as
   await page.waitForTimeout(500)
   expect(await ouEstIl(page)).toBe(pose)
 })
+
+test('une pause d’hier n’éteint pas la fête d’aujourd’hui', async ({ page }) => {
+  await partir(page, { atelier: true, brouillon: { elements: Array(7).fill(G), nom: '' } })
+  const fermer = () => page.getByRole('button', { name: /^Grande courbe à gauche/ }).click()
+  await fermer()
+  await page.getByRole('button', { name: 'Arrêter le petit train' }).click()
+  await page.getByRole('button', { name: 'Retirer la dernière pièce' }).click()
+  await fermer()
+  await expect(page.getByRole('button', { name: 'Arrêter le petit train' })).toBeVisible()
+  const depart = await ouEstIl(page)
+  await expect.poll(() => ouEstIl(page)).not.toBe(depart)
+})
+
+test('guide fini : une fois « On l’a monté ! » touché, le circuit reste à l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await partir(page, { montage: { circuit: 'GGGGGGGG', etape: 7, absentes: [] } }, '#circuit=GGGGGGGG&nom=Le%20rond')
+  await page.getByRole('button', { name: /Reprendre|Continuer|Monter/ }).first().click()
+  await page.getByRole('button', { name: 'Pièce posée' }).click()
+  await page.waitForTimeout(800)
+  await page.getByRole('button', { name: 'On l’a monté' }).click()
+  await expect(page.getByText('Bravo, tu l’as monté')).toBeVisible()
+  await expect(page.locator('.tapis')).toBeInViewport({ ratio: 0.75 })
+})
+
+test('défi réussi d’un double appui : la fête reste à l’écran', async ({ page }) => {
+  await partir(page, { atelier: true, brouillon: { elements: Array(7).fill(G), nom: '', defi: 'virages' }, horsDefi: { brouillon: null, brouillonAvant: null } })
+  await page.getByRole('button', { name: /^Grande courbe à gauche/ }).click()
+  const autre = (await page.getByRole('button', { name: 'Un autre défi' }).boundingBox())!
+  await page.mouse.click(autre.x + autre.width / 2, autre.y + autre.height / 2)
+  await page.waitForTimeout(900)
+  await expect(page.getByText('Défi réussi')).toBeVisible()
+  await page.getByRole('button', { name: 'Un autre défi' }).click()
+  await expect(page.getByText('Défi réussi')).toHaveCount(0)
+})
+
+for (const [width, height] of [[1024, 768], [844, 390], [768, 1024], [390, 844]]) {
+  test(`guide, ${width} × ${height} : un double appui sur la dernière pièce ne quitte pas la fête`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await partir(page, { montage: { circuit: 'GGGGGGGG', etape: 7, absentes: [] } }, '#circuit=GGGGGGGG&nom=Le%20rond')
+    await page.getByRole('button', { name: /Reprendre|Continuer|Monter/ }).first().click()
+    await page.getByRole('button', { name: 'Pièce posée' }).click()
+    // Le second appui tombe sur le bouton qui quitte, où que la page l'ait amené.
+    await page.getByRole('button', { name: 'Retour au circuit' }).click()
+    await expect(page.getByRole('heading', { name: 'Circuit terminé' })).toBeVisible()
+    await expect(train(page)).toBeVisible()
+    await page.waitForTimeout(800)
+    await page.getByRole('button', { name: 'Retour au circuit' }).click()
+    await expect(page.getByRole('heading', { name: 'Circuit terminé' })).toHaveCount(0)
+  })
+}
