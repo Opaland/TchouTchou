@@ -1,13 +1,35 @@
 import type { ModeleLoco } from '../domaine/locomotives'
 import type { CoinVivant } from './decor'
-import { avanceDuRythme, boucler, CARILLON, hertz, intervalleEchappement, prochainCoup, SONS, vitesseDeLecture, type IdSon } from '../domaine/sons'
+import {
+  avanceDuRythme,
+  avertisseurLibre,
+  AVERTISSEURS,
+  BAISSE,
+  boucler,
+  CALCULES,
+  CARILLON,
+  gainAllure,
+  hertz,
+  intervalleEchappement,
+  lectureCarillon,
+  MIX,
+  MOTEURS,
+  prochainCoup,
+  SONS,
+  sonsUtiles,
+  vitesseDeLecture,
+  VOLUMES,
+  type Besoins,
+  type IdSon,
+} from '../domaine/sons'
 
 /** Où en est chaque enregistrement : demandé, prêt à jouer, ou resté introuvable. */
 export type EtatFichier = 'attente' | 'pret' | 'echec'
 
 /** Ce que le son dit de lui-même, pour les parcours de test. */
 export interface SondeSon {
-  fichiers: Record<IdSon, EtatFichier>
+  /** Les seuls fichiers demandés jusqu'ici. */
+  fichiers: Partial<Record<IdSon, EtatFichier>>
   /** Le moteur de la locomotive choisie : enregistrement en boucle, ou calcul. */
   moteur: 'synthese' | 'fichier'
   /** Vitesse de lecture de la boucle du moteur ; 0 quand le moteur est calculé. */
@@ -17,6 +39,8 @@ export interface SondeSon {
   /** D'où venait le dernier coup d'avertisseur. */
   avertisseur: 'synthese' | 'fichier' | null
   carillons: number
+  clochettes: number
+  sonnettes: number
   /** Bruits du paysage entendus, un par appui. */
   paysages: number
   /** Le dernier bruit du paysage joué. */
@@ -29,11 +53,10 @@ export interface SondeSon {
 }
 
 /**
- * Les bruits du train (Web Audio). Les locomotives à vapeur, diesel et à grande
- * vitesse jouent de vrais enregistrements, servis par le site, demandés ici
- * seulement, à l'ouverture du son, puis rangés sur l'appareil ; le reste est fabriqué par le navigateur, qui
- * sert aussi de repli tant qu'un fichier n'est pas là, ou s'il ne vient jamais.
- * Le contexte audio n'est créé qu'à l'appel de `creerSon`, donc après un geste
+ * Les bruits du train (Web Audio) : de vrais enregistrements, servis par le site,
+ * demandés seulement quand on en a besoin, puis rangés sur l'appareil. Le
+ * navigateur fabrique un repli tant qu'un fichier n'est pas là, ou s'il ne vient
+ * jamais. Le contexte audio n'est créé qu'à l'appel de `creerSon`, donc après un geste
  * de l'utilisateur.
  */
 export interface SonTrain {
@@ -44,6 +67,14 @@ export interface SonTrain {
   avertir: () => void
   /** On vient de demander l'arrêt (ou de repartir) : le carillon de gare sonne quand le train s'immobilise. */
   definirArretDemande: (demande: boolean) => void
+  /** Oiseaux le jour, grillons la nuit, train arrêté aussi. */
+  definirAmbiance: (active: boolean, nuit: boolean) => void
+  /** Ce que la voie porte : les sons de la clochette et du passage à niveau sont alors demandés. */
+  definirVoie: (voie: Pick<Besoins, 'clochette' | 'passage'>) => void
+  /** La locomotive passe sur le rail à clochette. */
+  clochetteDuRail: () => void
+  /** Le train arrive sur un passage à niveau : la sonnette, pendant `duree` secondes. */
+  sonnette: (duree: number) => void
   /** La vache meugle, les canards cancanent, les ailes du moulin soufflent. */
   paysage: (coin: CoinVivant) => void
   /** Le train passe devant la gare : une clochette. */
@@ -57,12 +88,6 @@ export interface SonTrain {
   definirPause: (pause: boolean) => void
   fermer: () => void
 }
-
-// Volumes des enregistrements, réglés à la mesure pour que les locomotives s'entendent à des niveaux voisins.
-const VOLUME_DIESEL = 0.65
-const VOLUME_GRANDE_VITESSE = 0.65
-const VOLUME_ECHAPPEMENT = 0.6
-const VOLUME_AVERTISSEUR = 0.55
 
 type Fabrique = typeof AudioContext
 
@@ -83,9 +108,11 @@ interface Enregistrement {
 /** Les enregistrements déjà reçus et décodés : couper puis remettre le son ne les redemande pas. */
 const recus = new Map<IdSon, Enregistrement>()
 
-/** Les boucles de moteur, et la locomotive qu'elles font tourner. */
-const BOUCLES: Partial<Record<ModeleLoco, IdSon>> = { diesel: 'dieselMoteur', grandeVitesse: 'grandeVitesseSouffle' }
-const EN_BOUCLE = new Set<IdSon>(Object.values(BOUCLES))
+/** Les enregistrements qui tournent en boucle : les moteurs et l'ambiance. */
+const EN_BOUCLE = new Set<IdSon>([...Object.values(MOTEURS).filter((id) => id !== null), 'ambianceOiseaux', 'ambianceGrillons'])
+
+/** Secondes que dure chaque avertisseur calculé. */
+const DUREE_REPLI: Record<ModeleLoco, number> = { electrique: 0.5, vapeur: 0.95, diesel: 1.05, grandeVitesse: 0.9, tramtrain: 1, regional: 1.1, marchandises: 1.35, autorail: 0.6 }
 
 /**
  * Les sons déjà entendus sont rangés sur l'appareil par la page elle-même, pour rejouer sans
@@ -96,7 +123,14 @@ const RANGEMENT = 'sons-du-train'
 
 async function ouvrirRangement(): Promise<Cache | null> {
   try {
-    return 'caches' in window ? await caches.open(RANGEMENT) : null
+    if (!('caches' in window)) return null
+    const rangement = await caches.open(RANGEMENT)
+    // Un son remplacé a changé de nom : l'ancien fichier ne reste pas sur l'appareil.
+    for (const requete of await rangement.keys()) {
+      const nom = requete.url.split('/').pop()
+      if (!SONS.some((s) => s.fichier === nom)) await rangement.delete(requete)
+    }
+    return rangement
   } catch {
     // Navigation privée ou stockage refusé : on se passe du rangement.
     return null
@@ -128,7 +162,7 @@ async function recevoir(ctx: BaseAudioContext, id: IdSon, fichier: string): Prom
   }
 }
 
-export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
+export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'modele'> = { ambiance: false, nuit: false, clochette: false, passage: false }): SonTrain | null {
   const Contexte = fabrique()
   if (!Contexte) return null
   let ctx: AudioContext
@@ -138,15 +172,44 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
     return null
   }
   let modele = modeleInitial
+  // Champ par champ : `depart` peut porter plus (les préférences entières, avec leur modèle de départ).
+  const besoins = { ambiance: depart.ambiance, nuit: depart.nuit, clochette: depart.clochette, passage: depart.passage }
   let vitesse = 0
   let ferme = false
 
-  // Volume doux : c'est une ambiance, pas une alarme. Les gains de chaque modèle, plus bas, sont
-  // réglés à la mesure pour que tous les trains s'entendent à des niveaux voisins.
+  // Le limiteur n'agit que sur les crêtes : les niveaux, eux, sont réglés à la mesure (`MIX`, `VOLUMES`).
   const sortie = ctx.createGain()
-  sortie.gain.value = 0.32
   const limiteur = ctx.createDynamicsCompressor()
-  sortie.connect(limiteur).connect(ctx.destination)
+  limiteur.threshold.value = -8
+  limiteur.knee.value = 0
+  limiteur.ratio.value = 20
+  limiteur.attack.value = 0.003
+  // Une petite marge après le limiteur : avec tout à la fois, les crêtes restent sous −1 dB.
+  const marge = ctx.createGain()
+  marge.gain.value = 0.93
+  sortie.connect(limiteur).connect(marge).connect(ctx.destination)
+  const bus = (gain: number, vers: AudioNode) => {
+    const g = ctx.createGain()
+    g.gain.value = gain
+    g.connect(vers)
+    return g
+  }
+  // Tout ce qui roule baisse pendant l'avertisseur, et suit la vitesse.
+  const baisse = bus(1, sortie)
+  const allure = bus(1, baisse)
+  const moteur = bus(MIX[modele].moteur, allure)
+  const repli = bus(MIX[modele].repliMoteur, allure)
+  const roues = bus(VOLUMES.roues, allure)
+  // Les bruits calculés de la gare et du paysage, chacun à son niveau.
+  const calcules = {
+    gare: bus(CALCULES.gare, sortie),
+    hop: bus(CALCULES.hop, sortie),
+    ferme: bus(CALCULES.ferme, sortie),
+    etang: bus(CALCULES.etang, sortie),
+    moulin: bus(CALCULES.moulin, sortie),
+    carillon: bus(CALCULES.carillon, sortie),
+    air: bus(CALCULES.air, sortie),
+  }
 
   // Une seconde de souffle, réutilisée pour tous les bruits.
   const tampon = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
@@ -162,7 +225,7 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
   gainMoteur.gain.value = 0
   grave.connect(filtreMoteur)
   aigu.connect(filtreMoteur)
-  filtreMoteur.connect(gainMoteur).connect(sortie)
+  filtreMoteur.connect(gainMoteur).connect(repli)
   // Un tremblement lent donne son grondement à la diesel.
   const tremblement = ctx.createOscillator()
   const profondeur = ctx.createGain()
@@ -175,52 +238,55 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
   filtreSouffle.type = 'bandpass'
   const gainSouffle = ctx.createGain()
   gainSouffle.gain.value = 0
-  souffle.connect(filtreSouffle).connect(gainSouffle).connect(sortie)
+  souffle.connect(filtreSouffle).connect(gainSouffle).connect(repli)
   for (const source of [grave, aigu, tremblement, souffle]) source.start()
 
-  // Les enregistrements : demandés maintenant, joués dès qu'ils sont là.
-  const etats = Object.fromEntries(SONS.map((s) => [s.id, 'attente'])) as Record<IdSon, EtatFichier>
+  // Les enregistrements : demandés quand on en a besoin, joués dès qu'ils sont là.
+  const etats: Partial<Record<IdSon, EtatFichier>> = {}
   const tampons: Partial<Record<IdSon, AudioBuffer>> = {}
-  /** Une boucle de moteur qui tourne en silence tant que ce n'est pas sa locomotive qui roule. */
+  /** Une boucle qui tourne en silence tant que ce n'est pas son tour. */
   const boucles: Partial<Record<IdSon, { source: AudioBufferSourceNode; gain: GainNode }>> = {}
   let lecture = 0
   let echappements = 0
   let dernierAvertisseur: SondeSon['avertisseur'] = null
   let carillons = 0
-  for (const s of SONS) {
-    recevoir(ctx, s.id, s.fichier)
-      .then(({ echantillons, frequence }) => {
-        if (ferme) return
-        const tampon = ctx.createBuffer(1, echantillons.length, frequence)
-        tampon.copyToChannel(echantillons, 0)
-        tampons[s.id] = tampon
-        if (EN_BOUCLE.has(s.id)) {
-          const source = ctx.createBufferSource()
-          source.buffer = tampon
-          source.loop = true
-          const gain = ctx.createGain()
-          gain.gain.value = 0
-          source.connect(gain).connect(sortie)
-          source.start()
-          boucles[s.id] = { source, gain }
-        }
-        etats[s.id] = 'pret'
-        regler()
-      })
-      .catch(() => {
-        // Fichier absent, abîmé, ou réseau coupé : cette locomotive garde son bruit calculé.
-        etats[s.id] = 'echec'
-      })
+  let clochettes = 0
+  let sonnettes = 0
+  const charger = () => {
+    for (const id of sonsUtiles({ modele, ...besoins })) {
+      if (etats[id]) continue
+      etats[id] = 'attente'
+      recevoir(ctx, id, SONS.find((s) => s.id === id)!.fichier)
+        .then(({ echantillons, frequence }) => {
+          if (ferme) return
+          const tampon = ctx.createBuffer(1, echantillons.length, frequence)
+          tampon.copyToChannel(echantillons, 0)
+          tampons[id] = tampon
+          if (EN_BOUCLE.has(id)) {
+            const source = ctx.createBufferSource()
+            source.buffer = tampon
+            source.loop = true
+            const gain = bus(0, id === 'ambianceOiseaux' || id === 'ambianceGrillons' ? sortie : moteur)
+            source.connect(gain)
+            source.start()
+            boucles[id] = { source, gain }
+          }
+          etats[id] = 'pret'
+          regler()
+        })
+        .catch(() => {
+          // Fichier absent, abîmé, ou réseau coupé : le bruit calculé le remplace.
+          etats[id] = 'echec'
+        })
+    }
   }
 
   /** Joue un enregistrement une fois. */
-  const jouer = (tampon: AudioBuffer, quand: number, volume: number, vitesseLecture = 1) => {
+  const jouer = (tampon: AudioBuffer, quand: number, volume: number, vitesseLecture = 1, vers: AudioNode = sortie) => {
     const source = ctx.createBufferSource()
     source.buffer = tampon
     source.playbackRate.value = vitesseLecture
-    const gain = ctx.createGain()
-    gain.gain.value = volume
-    source.connect(gain).connect(sortie)
+    source.connect(bus(volume, vers))
     source.start(quand)
     return source
   }
@@ -231,14 +297,21 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
     const v = Math.max(0, Math.min(1.2, vitesse))
     const vers = (p: AudioParam, valeur: number) => p.setTargetAtTime(valeur, t, 0.12)
     const roule = v > 0.01 ? 1 : 0
+    vers(moteur.gain, MIX[modele].moteur)
+    vers(repli.gain, MIX[modele].repliMoteur)
+    vers(allure.gain, gainAllure(v))
     // La boucle enregistrée de cette locomotive, si elle est arrivée : jouée plus vite quand le train accélère.
-    const idBoucle = BOUCLES[modele]
+    const idBoucle = MOTEURS[modele]
     const boucle = idBoucle && boucles[idBoucle]
-    for (const [id, b] of Object.entries(boucles)) if (id !== idBoucle) vers(b.gain.gain, 0)
+    const idAmbiance = besoins.ambiance ? (besoins.nuit ? 'ambianceGrillons' : 'ambianceOiseaux') : null
+    for (const [id, b] of Object.entries(boucles)) {
+      if (id === 'ambianceOiseaux' || id === 'ambianceGrillons') b.gain.gain.setTargetAtTime(id === idAmbiance ? VOLUMES[id === 'ambianceOiseaux' ? 'oiseaux' : 'grillons'] : 0, t, 0.4)
+      else if (id !== idBoucle) vers(b.gain.gain, 0)
+    }
     lecture = boucle ? vitesseDeLecture(v) : 0
     if (boucle) {
       vers(boucle.source.playbackRate, lecture)
-      vers(boucle.gain.gain, roule * (modele === 'diesel' ? VOLUME_DIESEL : VOLUME_GRANDE_VITESSE) * (0.6 + v * 0.5))
+      vers(boucle.gain.gain, roule)
       vers(gainMoteur.gain, 0)
       vers(profondeur.gain, 0)
       vers(gainSouffle.gain, 0)
@@ -260,7 +333,8 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       vers(gainMoteur.gain, 0)
       vers(profondeur.gain, 0)
       vers(filtreSouffle.frequency, 1800)
-      vers(gainSouffle.gain, roule * (0.25 + v * 0.3))
+      // Avec le « tchou » enregistré, pas de souffle continu : il le couvrait.
+      vers(gainSouffle.gain, tampons.vapeurEchappement ? 0 : roule * (0.25 + v * 0.3))
     } else if (modele === 'diesel' || modele === 'autorail') {
       // L'autorail a un moteur diesel lui aussi, plus petit : le même grondement, plus haut.
       const taille = modele === 'autorail' ? 1.4 : 1
@@ -268,7 +342,7 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       aigu.type = 'square'
       vers(grave.frequency, (42 + v * 26) * taille)
       vers(aigu.frequency, (63 + v * 39) * taille)
-      vers(filtreMoteur.frequency, (170 + v * 160) * taille)
+      vers(filtreMoteur.frequency, 1400 + v * 400)
       vers(gainMoteur.gain, roule * (0.07 + v * 0.045))
       vers(tremblement.frequency, (7 + v * 9) * taille)
       vers(profondeur.gain, roule * 0.03)
@@ -302,7 +376,7 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       aigu.type = 'sawtooth'
       vers(grave.frequency, 50 + v * 60)
       vers(aigu.frequency, 100 + v * 120)
-      vers(filtreMoteur.frequency, 320 + v * 380)
+      vers(filtreMoteur.frequency, 1200 + v * 500)
       vers(gainMoteur.gain, roule * (0.08 + v * 0.07))
       vers(profondeur.gain, 0)
       vers(filtreSouffle.frequency, 300)
@@ -322,7 +396,7 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
   }
 
   /** Un coup bref de souffle filtré : clac sur un joint de rail, ou teuf de vapeur. */
-  const coup = (quand: number, frequence: number, duree: number, volume: number, q = 4) => {
+  const coup = (quand: number, frequence: number, duree: number, volume: number, q = 4, vers: AudioNode = sortie) => {
     const source = ctx.createBufferSource()
     source.buffer = tampon
     const filtre = ctx.createBiquadFilter()
@@ -333,7 +407,7 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
     gain.gain.setValueAtTime(0, quand)
     gain.gain.linearRampToValueAtTime(volume, quand + 0.006)
     gain.gain.exponentialRampToValueAtTime(0.0001, quand + duree)
-    source.connect(filtre).connect(gain).connect(sortie)
+    source.connect(filtre).connect(gain).connect(vers)
     source.start(quand, Math.random() * 0.8)
     source.stop(quand + duree + 0.02)
     return source
@@ -382,10 +456,14 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
     prochainClac = prochainCoup(prochainClac, t, intervalleClac)
     while (prochainClac < horizon) {
       // Clac-clac : les deux essieux passent le joint l'un après l'autre.
-      const volume = 0.1 + v * 0.16
+      // Le joint enregistré, jamais deux fois tout à fait pareil.
+      const volume = 0.7 + v * 0.3
       const second = prochainClac + 0.045 + 0.06 / (0.4 + v)
-      clacsAVenir.push({ source: coup(prochainClac, 950, 0.05, volume), quand: prochainClac })
-      clacsAVenir.push({ source: coup(second, 760, 0.05, volume * 0.8), quand: second })
+      const joint = tampons.rouesJoint
+      const clac = (quand: number, frequence: number, force: number) =>
+        joint ? jouer(joint, quand, volume * force, 0.94 + Math.random() * 0.12, roues) : coup(quand, frequence, 0.05, volume * force, 4, roues)
+      clacsAVenir.push({ source: clac(prochainClac, 950, 1), quand: prochainClac })
+      clacsAVenir.push({ source: clac(second, 760, 0.8), quand: second })
       prochainClac += intervalleClac
     }
     if (modele === 'vapeur') {
@@ -395,11 +473,12 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       while (prochainTeuf < horizon) {
         if (tchou) {
           // Le vrai coup d'échappement, un peu plus sec quand la machine va vite.
-          const source = jouer(tchou, prochainTeuf, VOLUME_ECHAPPEMENT * (0.7 + v * 0.3), 0.9 + v * 0.25)
+          // Hauteur et force varient un peu d'un coup à l'autre : ce n'est pas une boucle.
+          const source = jouer(tchou, prochainTeuf, 0.85 + Math.random() * 0.3, (0.9 + v * 0.25) * (0.96 + Math.random() * 0.08), moteur)
           teufsAVenir.push({ source, quand: prochainTeuf, enregistre: true })
           echappements++
         } else {
-          teufsAVenir.push({ source: coup(prochainTeuf, teufs % 2 ? 420 : 520, 0.16, 3 + v * 1.5, 1.2), quand: prochainTeuf, enregistre: false })
+          teufsAVenir.push({ source: coup(prochainTeuf, teufs % 2 ? 420 : 520, 0.16, 3 + v * 1.5, 1.2, repli), quand: prochainTeuf, enregistre: false })
         }
         teufs++
         prochainTeuf += intervalle
@@ -409,7 +488,7 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
   const horloge = window.setInterval(battre, 70)
 
   /** Une note tenue, avec attaque et extinction douces. */
-  const note = (type: OscillatorType, frequence: number, debut: number, duree: number, volume: number, glisse = 0) => {
+  const note = (vers: AudioNode, type: OscillatorType, frequence: number, debut: number, duree: number, volume: number, glisse = 0) => {
     const o = ctx.createOscillator()
     o.type = type
     o.frequency.setValueAtTime(frequence * (1 - glisse), debut)
@@ -422,13 +501,13 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
     g.gain.linearRampToValueAtTime(volume, debut + 0.03)
     g.gain.setValueAtTime(volume, debut + duree - 0.08)
     g.gain.linearRampToValueAtTime(0, debut + duree)
-    o.connect(filtre).connect(g).connect(sortie)
+    o.connect(filtre).connect(g).connect(vers)
     o.start(debut)
     o.stop(debut + duree + 0.05)
   }
 
   /** Un coup de cloche : des notes pures qui ne s'accordent pas tout à fait, frappées d'un coup, puis qui s'éteignent. */
-  const tinter = (debut: number, frequence: number, volume: number) => {
+  const tinter = (vers: AudioNode, debut: number, frequence: number, volume: number) => {
     for (const [rang, part, duree] of [[1, 1, 0.7], [2.76, 0.45, 0.45], [5.4, 0.2, 0.25]] as const) {
       const o = ctx.createOscillator()
       o.type = 'sine'
@@ -437,19 +516,19 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       g.gain.setValueAtTime(0, debut)
       g.gain.linearRampToValueAtTime(volume * part, debut + 0.004)
       g.gain.exponentialRampToValueAtTime(0.0001, debut + duree)
-      o.connect(g).connect(sortie)
+      o.connect(g).connect(vers)
       o.start(debut)
       o.stop(debut + duree + 0.02)
     }
   }
 
   /** Une cloche douce : la note et son octave, plus discrète, qui s'éteignent. */
-  const cloche = (midi: number, debut: number, duree: number, volume: number) => {
+  const cloche = (midi: number, debut: number, duree: number, volume: number, vers: AudioNode) => {
     const enveloppe = ctx.createGain()
     enveloppe.gain.setValueAtTime(0, debut)
     enveloppe.gain.linearRampToValueAtTime(volume, debut + 0.012)
     enveloppe.gain.exponentialRampToValueAtTime(0.0001, debut + duree)
-    enveloppe.connect(sortie)
+    enveloppe.connect(vers)
     for (const [rang, part] of [[1, 1], [2, 0.22]] as const) {
       const o = ctx.createOscillator()
       o.type = 'sine'
@@ -465,7 +544,24 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
   /** Le carillon de gare : quatre notes de cloche, composées pour l'application. */
   const carillon = () => {
     const t = ctx.currentTime + 0.25
-    for (const n of CARILLON) cloche(n.midi, t + n.debut, n.duree, 0.2)
+    // La cloche enregistrée ; tant qu'elle manque, la cloche calculée.
+    const bronze = tampons.carillonCloche
+    for (const n of CARILLON) {
+      const debut = t + n.debut
+      if (!bronze) {
+        cloche(n.midi, debut, n.duree, 0.2, calcules.carillon)
+        continue
+      }
+      const source = ctx.createBufferSource()
+      source.buffer = bronze
+      source.playbackRate.value = lectureCarillon(n.midi)
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(VOLUMES.carillon, debut)
+      g.gain.setTargetAtTime(0, debut + n.duree * 0.7, n.duree * 0.2)
+      source.connect(g).connect(sortie)
+      source.start(debut)
+      source.stop(debut + n.duree + 0.6)
+    }
     carillons++
   }
   let montees = 0
@@ -475,7 +571,7 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
   let paysages = 0
   let cri = ''
   /** Une voix de bête, calculée : une corde vocale (dents de scie) qui glisse d'une hauteur à l'autre, dans une bouche (filtre). */
-  const voix = (debut: number, hauteurs: [number, number, number], duree: number, bouche: number, volume: number) => {
+  const voix = (debut: number, hauteurs: [number, number, number], duree: number, bouche: number, volume: number, vers: AudioNode) => {
     const o = ctx.createOscillator()
     o.type = 'sawtooth'
     o.frequency.setValueAtTime(hauteurs[0], debut)
@@ -493,12 +589,24 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
     g.gain.linearRampToValueAtTime(volume, debut + Math.min(0.12, duree * 0.3))
     g.gain.setValueAtTime(volume, debut + duree * 0.7)
     g.gain.linearRampToValueAtTime(0, debut + duree)
-    o.connect(filtre).connect(g).connect(sortie)
+    o.connect(filtre).connect(g).connect(vers)
     o.start(debut)
     o.stop(debut + duree + 0.02)
   }
   let arretDemande = false
   let aRoule = false
+
+  /** L'avertisseur qui sonne : son volume, et l'heure où il se tait. */
+  let corne: GainNode | null = null
+  let finAvertisseur = 0
+  let finSonnette = 0
+  const baisser = (debut: number, duree: number) => {
+    baisse.gain.cancelScheduledValues(debut)
+    baisse.gain.setTargetAtTime(BAISSE.niveau, debut, BAISSE.descente)
+    baisse.gain.setTargetAtTime(1, debut + duree, BAISSE.remontee)
+  }
+
+  charger()
 
   const reprendre = () => {
     if (!ferme && ctx.state === 'suspended' && !document.hidden) void ctx.resume().catch(() => undefined)
@@ -520,49 +628,102 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       regler()
     },
     definirModele(m) {
+      if (m !== modele && corne) {
+        // L'avertisseur de l'autre train se tait avec lui.
+        corne.gain.setTargetAtTime(0, ctx.currentTime, 0.02)
+        corne = null
+        finAvertisseur = 0
+        baisser(ctx.currentTime, 0)
+      }
       modele = m
+      charger()
       regler()
+    },
+    definirAmbiance(active, nuit) {
+      besoins.ambiance = active
+      besoins.nuit = nuit
+      charger()
+      regler()
+    },
+    definirVoie(voie) {
+      Object.assign(besoins, voie)
+      charger()
+    },
+    clochetteDuRail() {
+      // Comme `clochette` : en pause, les coups s'entasseraient et partiraient tous ensemble au retour.
+      if (ferme || ctx.state !== 'running') return
+      clochettes++
+      const t = ctx.currentTime + 0.01
+      if (tampons.clochette) jouer(tampons.clochette, t, VOLUMES.clochette)
+      else tinter(sortie, t, 1960, VOLUMES.clochette * 0.5)
+    },
+    sonnette(duree) {
+      if (ferme || ctx.state !== 'running') return
+      const t = ctx.currentTime + 0.01
+      if (t < finSonnette) return
+      sonnettes++
+      finSonnette = t + duree
+      const enregistre = tampons.passageANiveau
+      if (!enregistre) {
+        for (let d = 0; d < duree; d += 0.4) tinter(sortie, t + d, 880, VOLUMES.passage * 0.5)
+        return
+      }
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(VOLUMES.passage, t)
+      g.gain.setTargetAtTime(0, finSonnette - 0.4, 0.12)
+      g.connect(sortie)
+      const source = ctx.createBufferSource()
+      source.buffer = enregistre
+      source.connect(g)
+      source.start(t)
+      source.stop(finSonnette + 0.2)
     },
     avertir() {
       if (ferme) return
       reprendre()
+      if (!avertisseurLibre(ctx.currentTime, finAvertisseur)) return
       const t = ctx.currentTime + 0.02
-      const enregistre = modele === 'vapeur' ? tampons.vapeurSifflet : modele === 'diesel' ? tampons.dieselCorne : undefined
+      const enregistre = tampons[AVERTISSEURS[modele]]
       dernierAvertisseur = enregistre ? 'fichier' : 'synthese'
+      const duree = enregistre ? enregistre.duration : DUREE_REPLI[modele]
+      const v = bus(enregistre ? MIX[modele].avertisseur : MIX[modele].repliAvertisseur, sortie)
+      corne = v
+      finAvertisseur = t + duree
+      baisser(t, duree)
       if (enregistre) {
-        jouer(enregistre, t, VOLUME_AVERTISSEUR)
+        jouer(enregistre, t, 1, 1, v)
       } else if (modele === 'vapeur') {
         // Sifflet à vapeur : trois notes ensemble et du souffle, « tchouuu ».
-        for (const f of [523, 659, 784]) note('sine', f, t, 0.9, 0.12, 0.06)
-        coup(t, 2400, 0.9, 0.05, 0.6)
+        for (const f of [523, 659, 784]) note(v, 'sine', f, t, 0.9, 0.12, 0.06)
+        coup(t, 2400, 0.9, 0.05, 0.6, v)
       } else if (modele === 'diesel') {
         // Corne grave à deux tons, tenue.
-        for (const f of [277, 349]) note('sawtooth', f, t, 1, 0.14)
+        for (const f of [277, 349]) note(v, 'sawtooth', f, t, 1, 0.14)
       } else if (modele === 'tramtrain') {
         // Cloche de tram : « ding ding ».
-        tinter(t, 1245, 0.22)
-        tinter(t + 0.3, 1245, 0.22)
+        tinter(v, t, 1245, 0.22)
+        tinter(v, t + 0.3, 1245, 0.22)
       } else if (modele === 'regional') {
         // Trompe à deux notes, la grave puis l'aiguë.
-        note('sawtooth', 370, t, 0.4, 0.15)
-        note('sawtooth', 466, t + 0.44, 0.6, 0.15)
+        note(v, 'sawtooth', 370, t, 0.4, 0.15)
+        note(v, 'sawtooth', 466, t + 0.44, 0.6, 0.15)
       } else if (modele === 'marchandises') {
         // Corne de grosse locomotive : deux notes très graves ensemble, longtemps.
-        for (const f of [196, 247]) note('sawtooth', f, t, 1.3, 0.15)
+        for (const f of [196, 247]) note(v, 'sawtooth', f, t, 1.3, 0.15)
       } else if (modele === 'autorail') {
         // « Tut-tut » : deux coups brefs, à deux notes.
         for (const f of [392, 494]) {
-          note('sawtooth', f, t, 0.18, 0.13)
-          note('sawtooth', f, t + 0.26, 0.28, 0.13)
+          note(v, 'sawtooth', f, t, 0.18, 0.13)
+          note(v, 'sawtooth', f, t + 0.26, 0.28, 0.13)
         }
       } else if (modele === 'grandeVitesse') {
         // Deux tons aigus l'un après l'autre.
-        note('square', 880, t, 0.35, 0.17)
-        note('square', 698, t + 0.38, 0.5, 0.17)
+        note(v, 'square', 880, t, 0.35, 0.17)
+        note(v, 'square', 698, t + 0.38, 0.5, 0.17)
       } else {
         // Petit klaxon de jouet : « tut tut ».
-        note('square', 740, t, 0.16, 0.22)
-        note('square', 740, t + 0.24, 0.22, 0.22)
+        note(v, 'square', 740, t, 0.16, 0.22)
+        note(v, 'square', 740, t + 0.24, 0.22, 0.22)
       }
     },
     definirArretDemande(demande) {
@@ -572,13 +733,13 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       if (ferme) return
       const t = ctx.currentTime + 0.02
       if (coin === 'ferme') {
-        voix(t, [118, 165, 104], 1.15, 620, 0.5)
+        voix(t, [118, 165, 104], 1.15, 620, 0.5, calcules.ferme)
         cri = 'meuh'
       } else if (coin === 'etang') {
-        for (const i of [0, 1, 2]) voix(t + i * 0.2, [430, 390, 300], 0.14, 1500, 0.3)
+        for (const i of [0, 1, 2]) voix(t + i * 0.2, [430, 390, 300], 0.14, 1500, 0.3, calcules.etang)
         cri = 'coin-coin'
       } else {
-        for (const i of [0, 1, 2, 3, 4]) coup(t + i * (0.16 + i * 0.03), 420 - i * 30, 0.24, 0.3 - i * 0.04, 1.2)
+        for (const i of [0, 1, 2, 3, 4]) coup(t + i * (0.16 + i * 0.03), 420 - i * 30, 0.24, 0.3 - i * 0.04, 1.2, calcules.moulin)
         cri = 'souffle'
       }
       paysages++
@@ -586,20 +747,20 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
     tinter() {
       if (ferme || ctx.state !== 'running') return
       // Une seule clochette, plus haute que le carillon de gare : celui qui passe, et celui qui s'arrête, se distinguent.
-      cloche(88, ctx.currentTime + 0.02, 0.9, 0.12)
+      cloche(88, ctx.currentTime + 0.02, 0.9, 0.12, calcules.gare)
       tintements++
     },
     clochette(hauteur) {
       // En pause, l'horloge du son est arrêtée : les notes s'empileraient et partiraient toutes ensemble au retour.
       if (ferme || ctx.state !== 'running') return
-      cloche(hauteur, ctx.currentTime + 0.02, 1.1, 0.2)
+      cloche(hauteur, ctx.currentTime + 0.02, 1.1, 0.2, calcules.air)
       notes.push(hauteur)
       if (notes.length > 32) notes.shift()
     },
     monter(combien) {
       if (ferme || combien <= 0) return
       const t = ctx.currentTime + 0.05
-      for (let i = 0; i < Math.min(3, combien); i++) note('triangle', hertz([81, 85, 88][i]!), t + i * 0.2, 0.17, 0.16)
+      for (let i = 0; i < Math.min(3, combien); i++) note(calcules.hop, 'triangle', hertz([81, 85, 88][i]!), t + i * 0.2, 0.17, 0.16)
       montees++
     },
     sonde: () => ({
@@ -609,6 +770,8 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       echappements,
       avertisseur: dernierAvertisseur,
       carillons,
+      clochettes,
+      sonnettes,
       montees,
       tintements,
       notes: [...notes],

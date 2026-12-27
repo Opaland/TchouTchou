@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes, type Mesures } from '../domaine/calibrage'
 import { COTES_DEFAUT } from '../domaine/pieces'
 import { ADRESSE_CC0, SONS } from '../domaine/sons'
+import { ecrirePreferences, lirePreferences } from '../etat/preferences'
 import { cleAttendue, cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
@@ -309,25 +310,30 @@ function ReglagesOuverts() {
 
       <h2>Les sons du train</h2>
       <div className="sons">
+        <ChoixAmbiance />
         <p>
-          La locomotive à vapeur, la diesel et le souffle du train à grande vitesse font entendre de vrais enregistrements, placés dans le
-          domaine public par ceux qui les ont publiés sur Freesound. Le reste (klaxons, moteur à piles, roues sur les rails) est fabriqué par l’application, tout
-          comme le carillon de gare, quatre notes composées pour TchouTchou.
+          Les moteurs, les avertisseurs, les roues sur les rails, la clochette, le passage à niveau, le carillon et l’ambiance sont de vrais enregistrements, placés
+          dans le domaine public par ceux qui les ont publiés sur Freesound. Le carillon de gare joue, sur une cloche enregistrée, quatre notes
+          composées pour TchouTchou. Les bruits de la gare et du paysage sont fabriqués par l’application.
+          Si un son n’arrive pas, l’application le fabrique elle‑même.
         </p>
-        <ul aria-label="Enregistrements utilisés">
-          {SONS.map((s) => (
-            <li key={s.id}>
-              <strong>{typo(s.role)}</strong>
-              <span>
-                <a href={s.adresse} target="_blank" rel="noopener noreferrer" lang="en">
-                  {s.titre}
-                </a>
-                , par {s.auteur}.{' '}
-                <span lang="en">{s.licence}</span>, relue le {s.consulteLe.split('-').reverse().join('/')}.
-              </span>
-            </li>
-          ))}
-        </ul>
+<details>
+          <summary>Les {SONS.length} enregistrements et leurs auteurs</summary>
+          <ul aria-label="Enregistrements utilisés">
+            {SONS.map((s) => (
+              <li key={s.id}>
+                <strong>{typo(s.role)}</strong>
+                <span>
+                  <a href={s.adresse} target="_blank" rel="noopener noreferrer" lang={s.affiche ? undefined : 'en'}>
+                    {s.affiche ?? s.titre}
+                  </a>
+                  , par {s.auteur}.{' '}
+                  <span lang="en">{s.licence}</span>, relue le {s.consulteLe.split('-').reverse().join('/')}.
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
         <p className="note">
           <a href={ADRESSE_CC0} target="_blank" rel="noopener noreferrer">
             Ce que permet la licence Creative Commons 0
@@ -347,5 +353,24 @@ function ReglagesOuverts() {
         . L’application, elle, ne garde aucune photo. Tout le reste fonctionne sans réseau une fois l’application ouverte.
       </p>
     </section>
+  )
+}
+
+/** Les oiseaux et les grillons de la vue en relief, qu'on peut éteindre à part du son du train. */
+function ChoixAmbiance() {
+  const [prefs, setPrefs] = useState(lirePreferences)
+  return (
+    <label className="ambiance">
+      <input
+        type="checkbox"
+        checked={prefs.ambiance}
+        onChange={(e) => {
+          const suivant = { ...lirePreferences(), ambiance: e.target.checked }
+          ecrirePreferences(suivant)
+          setPrefs(suivant)
+        }}
+      />
+      Oiseaux et grillons
+    </label>
   )
 }
