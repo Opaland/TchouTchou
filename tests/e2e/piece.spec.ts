@@ -108,7 +108,7 @@ test('un meuble au milieu : on l’explique, puis les circuits le contournent', 
   await page.getByRole('button', { name: 'Ajouter : Table' }).click()
   await expect(page.locator('.plan-piece.editable .meuble')).toHaveCount(1)
   await page.getByRole('button', { name: 'Voir les circuits' }).click()
-  await expect(page.getByRole('status')).toContainText('Aucun circuit ne passe entre les meubles. Retirez ou déplacez un meuble.')
+  await expect(page.getByRole('status').filter({ hasText: 'Aucun circuit ne passe entre les meubles. Retirez ou déplacez un meuble.' })).toBeVisible()
   await expect(page.locator('.idee')).toHaveCount(0)
   // Un autre tirage n'y changerait rien : on ne le propose pas, et « Modifier ma pièce » n'est là qu'une fois.
   await expect(page.getByRole('button', { name: 'D’autres idées' })).toHaveCount(0)
@@ -154,7 +154,7 @@ test('une pièce trop petite : on dit de l’agrandir ou de l’effacer', async 
   await remplir(page)
   await dessiner(page, '35', '35')
   await page.getByRole('button', { name: 'Voir les circuits' }).click()
-  await expect(page.getByRole('status')).toContainText('elle est trop petite. Agrandissez-la, ou effacez-la')
+  await expect(page.getByRole('status').filter({ hasText: 'elle est trop petite. Agrandissez-la, ou effacez-la' })).toBeVisible()
   await page.getByRole('button', { name: 'Effacer la pièce' }).click()
   await expect(page.locator('.idee').nth(2)).toBeVisible()
   // Effacée d'un seul appui, la pièce se rattrape d'un seul appui.
@@ -471,7 +471,7 @@ test('une caisse sans courbes, avec une pièce : on renvoie aux rails, pas à la
   )
   await page.goto('/')
   await page.getByRole('button', { name: 'Idées' }).click()
-  await expect(page.getByRole('status')).toContainText('Je n’ai pas trouvé de circuit avec ces pièces.')
+  await expect(page.getByRole('status').filter({ hasText: 'Je n’ai pas trouvé de circuit avec ces pièces.' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Effacer la pièce' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Voir mes rails' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()

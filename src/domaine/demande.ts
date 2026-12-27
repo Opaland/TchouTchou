@@ -13,8 +13,14 @@ export type Voulu = Record<string, number>
 /** Les mini-droites (deux creux, deux boutons) ne se posent qu’ensemble. */
 const PAIRE = ['droite-54-trous', 'droite-54-tenons']
 
+/** De combien en combien on demande : un pont prend deux rampes, une qui monte et une qui descend. */
+export function pas(id: string): number {
+  return id === 'rampe' ? 2 : 1
+}
+
 /** Le plus qu’on puisse demander : ce que la caisse permet de poser. */
 export function maximum(inv: Inventaire, id: string): number {
+  if (id === 'rampe') return (inv[id] ?? 0) - ((inv[id] ?? 0) % 2)
   if (PAIRE.includes(id)) return Math.min(...PAIRE.map((x) => inv[x] ?? 0))
   return inv[id] ?? 0
 }
@@ -28,7 +34,7 @@ export function demandables(inv: Inventaire, cat: Catalogue): string[] {
 export function borner(voulu: Voulu, inv: Inventaire, cat: Catalogue): Voulu {
   const sortie: Voulu = {}
   for (const id of demandables(inv, cat)) {
-    const n = Math.min(voulu[id] ?? 0, maximum(inv, id))
+    const n = Math.min(Math.ceil((voulu[id] ?? 0) / pas(id)) * pas(id), maximum(inv, id))
     if (n > 0) sortie[id] = n
   }
   return sortie

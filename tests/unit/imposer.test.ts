@@ -98,6 +98,31 @@ describe('les circuits respectent la demande', () => {
     expect(pieces({})['passage-a-niveau']).toBe(1)
     expect(pieces({ 'droite-courte': 2 })['droite-courte']).toBe(2)
   })
+  it('une droite qui manque est composée d’abord avec ce qui est demandé', () => {
+    for (const piece of ['droite-72', 'pont-arcs']) {
+      const inv: Inventaire = piece === 'droite-72' ? { 'courbe-grande': 8, 'droite-72': 2, 'passage-a-niveau': 2 } : { 'courbe-grande': 8, 'droite-72': 2, 'passage-a-niveau': 2, 'pont-arcs': 2 }
+      respectes(inv, { [piece]: 2 })
+    }
+  })
+  it('une pièce qui dépasse, même demandée, ne va pas là où la place manque', () => {
+    const G: Element = { piece: 'courbe-grande', sens: 1 }
+    const C: Element = { piece: 'droite-courte' }
+    const tour = [G, G, G, G, C, G, G, G, G, C]
+    const habiller = habilleur({ 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 1 }, cat, { 'passage-a-niveau': 1 })
+    const passages = (degage: boolean) => compter({ id: '', nom: '', elements: habiller(tour, () => degage)! })['passage-a-niveau'] ?? 0
+    expect(passages(true)).toBe(1)
+    expect(passages(false)).toBe(0)
+  })
+  it('une demande que le premier tirage manque est cherchée avec d’autres, toujours les mêmes', () => {
+    const inv = inventaireDepuisCoffrets({ 'lillabo-50': 2, 'lillabo-45': 2 })
+    for (let graine = 1; graine <= 5; graine++) respectes(inv, { 'courbe-grande': 56 }, { ...opt, graine })
+    expect(empreinte(inv, { ...opt, graine: 1, voulu: { 'courbe-grande': 56 } })).toEqual(empreinte(inv, { ...opt, graine: 1, voulu: { 'courbe-grande': 56 } }))
+  })
+  it('les rampes se demandent par deux : un pont en prend deux', () => {
+    expect(maximum({ rampe: 3 }, 'rampe')).toBe(2)
+    expect(maximum({ rampe: 1 }, 'rampe')).toBe(0)
+    expect(borner({ rampe: 1 }, { rampe: 4 }, cat)).toEqual({ rampe: 2 })
+  })
   it('plusieurs tunnels : chacun sur sa droite, et comptés dans ce qu’on sort de la caisse', () => {
     const inv = { ...GRANDE, tunnel: 3 }
     for (const p of respectes(inv, { tunnel: 3 })) {
@@ -133,6 +158,19 @@ describe('quand rien ne convient', () => {
   it('pas un seul : le plus proche est vide', () => {
     const inv = { 'courbe-grande': 8, tunnel: 1 }
     expect(expliquer(inv, cat, { ...opt, voulu: { tunnel: 1 } })).toEqual({ cause: 'demande', proche: {} })
+  })
+  it('le plus proche tient dans la pièce dessinée', () => {
+    const inv = { 'courbe-grande': 8, 'droite-longue': 12, tunnel: 12 }
+    const o = { ...opt, graine: 1, piece: { largeur: 800, profondeur: 600, meubles: [] } }
+    const { proche } = expliquer(inv, cat, { ...o, voulu: { tunnel: 12 } })
+    expect(proche.tunnel).toBeLessThan(12)
+    expect(proposer(inv, cat, { ...o, voulu: proche }).length).toBeGreaterThan(0)
+  })
+  it('le plus proche est un circuit qui se ferme et tient dans l’espace donné', () => {
+    const inv = { ...inventaireDepuisCoffrets({ 'lillabo-45': 1 }), tunnel: 12 }
+    const o = { ...opt, graine: 1, espace: { largeur: 1000, profondeur: 700 } }
+    const { proche } = expliquer(inv, cat, { ...o, voulu: { tunnel: 12 } })
+    expect(proposer(inv, cat, { ...o, voulu: proche }).length).toBeGreaterThan(0)
   })
   it('n’accuse pas la demande quand la caisse ou la pièce ne permettent rien', () => {
     expect(expliquer({ 'courbe-grande': 2 }, cat, { ...opt, voulu: { 'courbe-grande': 2 } }).cause).toBe('caisse')

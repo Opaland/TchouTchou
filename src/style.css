@@ -100,7 +100,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0;
   background: var(--vert); color: var(--blanc); font-size: 1.6rem; font-weight: 700; line-height: 1;
 }
-.compteur button:disabled { background: #b9cbc1; cursor: not-allowed; }
+.compteur button:disabled, .compteur button[aria-disabled='true'] { background: #b9cbc1; cursor: not-allowed; }
 .compteur input {
   width: 3.4rem; height: 2.75rem; text-align: center; font-weight: 800; font-size: 1.25rem;
   border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); appearance: textfield;
@@ -468,6 +468,13 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .demande-posee { font-weight: 700; color: var(--vert); }
 .compteur output { min-width: 2.2rem; text-align: center; font-weight: 800; font-size: 1.25rem; }
 .piece .toutes { min-height: 2.75rem; margin-left: auto; padding-block: 0.2rem; }
+.piece .toutes[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+.je-veux summary { min-height: 2.75rem; display: flex; align-items: center; font-size: 1.05rem; font-weight: 700; color: var(--vert); cursor: pointer; }
+.je-veux summary::before { content: '▸'; margin-right: 0.5rem; }
+.je-veux details[open] > summary::before { content: '▾'; }
+.bilan { font-weight: 700; }
+/* Sans demande, les cartes parlent d'elles-mêmes : le bilan n'est que lu à voix haute. */
+.bilan.discret-a-l-oeil { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .contient { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-weight: 700; }
 .resume .contient { color: var(--vert); }
 /* Page agrandie à 200 % sur un téléphone : chaque point d'écran est deux fois plus gros, les boutons reprennent leur taille d'avant pour que rien ne défile de côté. */

@@ -158,19 +158,21 @@ export function habilleur(inv: Inventaire, cat: Catalogue, voulu: Record<string,
       if (dispo(id) >= 1) prendre(id)
       else enAttente.push(i)
     }
+    const posees = (id: string) => sortie.reduce((s, groupe) => s + groupe.filter((e) => e.piece === id).length, 0)
     // 3. Les droites qui manquent sont composées avec ce qui reste.
     const habilles = new Set<number>()
     for (const i of enAttente) {
       // Une pièce qui dépasse du rail (plaque du passage à niveau, branche d'aiguillage) ne va que là où il y a de la place.
       const large = !enHaut[i] && !contreUneRampe(i) && degage(i)
-      const recette = (facons[elements[i]!.piece] ?? []).find((r) => suffit(r) && (large || !depasse(r)))
+      // Avec une demande, la façon qui en pose le plus passe d'abord ; sans demande, l'ordre ne change pas.
+      const utiles = (r: string[]) => Object.entries(voulu).reduce((s, [id, q]) => s + Math.max(0, Math.min(r.filter((x) => x === id).length, q - posees(id))), 0)
+      const recette = (facons[elements[i]!.piece] ?? []).filter((r) => suffit(r) && (large || !depasse(r))).sort((a, b) => utiles(b) - utiles(a))[0]
       if (!recette) return null
       for (const id of recette) prendre(id)
       sortie[i] = recette.map((piece) => ({ piece }))
       habilles.add(i)
     }
     // 4. Les pièces demandées, autant de fois qu'il faut, tant qu'une droite peut leur céder la place.
-    const posees = (id: string) => sortie.reduce((s, groupe) => s + groupe.filter((e) => e.piece === id).length, 0)
     // Une droite demandée elle aussi ne cède pas sa place sous le nombre voulu.
     const indispensable = (id: string) => (voulu[id] ?? 0) > 0 && posees(id) <= voulu[id]!
     for (const [id, combien] of Object.entries(voulu)) {

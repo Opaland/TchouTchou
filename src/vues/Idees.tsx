@@ -10,7 +10,7 @@ import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
 import { BoutonInventer } from './BoutonInventer'
 import { Icone } from './Icone'
-import { Contient, JeVeux, RienAvecDemande, type Explication } from './JeVeux'
+import { Bilan, Contient, JeVeux, RienAvecDemande, type Explication } from './JeVeux'
 import { MaPiece } from './MaPiece'
 import { BOITE_PLEINE, MarqueMonte } from './Monte'
 import { Plan2D } from './Plan2D'
@@ -304,6 +304,8 @@ export function Idees() {
       )}
 
       <JeVeux inventaire={inventaire} cat={cat} demande={demande} />
+
+      <Bilan trouvees={cherche ? null : idees.length} demande={demande} />
 
       {cherche ? (
         <div className="avis attente" role="status">

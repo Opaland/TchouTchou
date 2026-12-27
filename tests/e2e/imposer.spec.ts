@@ -16,7 +16,15 @@ async function idees(page: Page, inventaire: Record<string, number>) {
 const cartes = (page: Page) => page.locator('.idee')
 const signatures = (page: Page) => cartes(page).evaluateAll((c) => c.map((x) => x.getAttribute('data-signature')))
 const plus = (page: Page, nom: string) => page.getByRole('button', { name: `En vouloir une de plus : ${nom}` })
-const toutes = (page: Page, nom: string) => page.getByRole('button', { name: `Utiliser toutes mes pièces de cette sorte : ${nom}` })
+const toutes = (page: Page, nom: string) => page.getByRole('button', { name: `Tout utiliser : ${nom}` })
+/** Les rayons du panneau sont repliés : on les déplie tous, comme le ferait le parent. */
+async function ouvrirJeVeux(page: Page) {
+  await page.getByRole('button', { name: 'Je veux…' }).click()
+  const replies = page.locator('.je-veux details:not([open]) > summary')
+  await expect(page.locator('.je-veux summary').first()).toBeVisible()
+  while ((await replies.count()) > 0) await replies.first().click()
+}
+const bilan = (page: Page) => page.locator('.bilan')
 
 /** Chaque carte annonce la demande, et il n'y en a pas une sans. */
 async function toutesAnnoncent(page: Page, texte: RegExp) {
@@ -29,7 +37,7 @@ async function toutesAnnoncent(page: Page, texte: RegExp) {
 
 test('cinq tunnels : chaque idée les porte, « D’autres idées » aussi, et la fiche les montre', async ({ page }) => {
   await idees(page, CAISSE)
-  await page.getByRole('button', { name: 'Je veux…' }).click()
+  await ouvrirJeVeux(page)
   await toutes(page, 'Tunnel').click()
   await expect(page.getByLabel('Nombre voulu : Tunnel')).toHaveText('5')
   // Jamais plus que la caisse.
@@ -47,7 +55,7 @@ test('cinq tunnels : chaque idée les porte, « D’autres idées » aussi, et l
 test('la demande reste après un rechargement, et se retire d’un geste', async ({ page }) => {
   await idees(page, CAISSE)
   const avant = await signatures(page)
-  await page.getByRole('button', { name: 'Je veux…' }).click()
+  await ouvrirJeVeux(page)
   await plus(page, 'Droite longue').click()
   await plus(page, 'Droite longue').click()
   await toutesAnnoncent(page, /droites longues ✓/)
@@ -64,11 +72,12 @@ test('la demande reste après un rechargement, et se retire d’un geste', async
 
 test('rien ne convient : l’écran dit pourquoi et propose le plus proche', async ({ page }) => {
   await idees(page, COFFRET_20)
-  await page.getByRole('button', { name: 'Je veux…' }).click()
+  await ouvrirJeVeux(page)
   await toutes(page, 'Tunnel').click()
   const avis = page.locator('.rien .avis')
-  await expect(avis).toContainText(/je n’ai pas trouvé de circuit avec au moins 6.tunnels/i)
-  await expect(avis).toContainText(/Le plus proche que j’arrive à faire.: \d.tunnels/)
+  await expect(avis).toContainText(/je n’ai pas trouvé de circuit avec tout ce que vous demandez/i)
+  await expect(avis).toContainText(/Le plus proche.: 4.tunnels au lieu de 6\. Un tunnel se pose/)
+  await expect(bilan(page)).toHaveText(/rien ne convient/i)
   await expect(page.getByRole('button', { name: /D’autres idées|Revoir les idées/ })).toHaveCount(0)
   await page.getByRole('button', { name: /^Chercher avec \d.tunnels/ }).click()
   await toutesAnnoncent(page, /tunnels ✓/)
@@ -78,9 +87,9 @@ for (const largeur of [320, 390, 1280]) {
   test(`à ${largeur} de large : des boutons d’au moins 44 px, rien ne déborde`, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: 800 })
     await idees(page, CAISSE)
-    await page.getByRole('button', { name: 'Je veux…' }).click()
+    await ouvrirJeVeux(page)
     await plus(page, 'Tunnel').click()
-    const boutons = page.locator('.je-veux button')
+    const boutons = page.locator('.je-veux button, .je-veux summary')
     for (const boite of await boutons.evaluateAll((b) => b.map((x) => x.getBoundingClientRect().toJSON() as DOMRect))) {
       expect(boite.height).toBeGreaterThanOrEqual(44)
       expect(boite.width).toBeGreaterThanOrEqual(44)
@@ -88,3 +97,90 @@ for (const largeur of [320, 390, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
   })
 }
+
+test('téléphone : les rayons sont repliés, et « Voir les idées » mène au résultat', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await idees(page, CAISSE)
+  await page.getByRole('button', { name: 'Je veux…' }).click()
+  await expect(page.locator('.je-veux details')).not.toHaveCount(0)
+  await expect(page.locator('.je-veux details[open]')).toHaveCount(0)
+  const voir = page.getByRole('button', { name: 'Voir les idées' })
+  // Repliés, les rayons tiennent avec « Voir les idées » dans un écran : avant, le panneau en faisait plusieurs.
+  expect((await page.locator('.panneau').boundingBox())!.height).toBeLessThan(560)
+  await page.locator('.je-veux summary').filter({ hasText: 'Ponts et tunnel' }).click()
+  await plus(page, 'Tunnel').click()
+  await plus(page, 'Tunnel').click()
+  await expect(page.locator('.je-veux summary').filter({ hasText: 'Ponts et tunnel' })).toContainText(/2 demandés/)
+  await voir.click()
+  await expect(page.locator('.panneau')).toHaveCount(0)
+  await expect(bilan(page)).toBeFocused()
+  await expect(bilan(page)).toBeInViewport()
+  await expect(bilan(page)).toHaveText(/^\d idées? avec votre demande\.$/)
+  // Rouvert, le rayon qui porte une demande est déjà déplié, et lui seul.
+  await page.getByRole('button', { name: 'Je veux…' }).click()
+  await expect(page.locator('.je-veux details[open]')).toHaveCount(1)
+})
+
+test('au clavier : le focus ne se perd jamais', async ({ page }) => {
+  await idees(page, CAISSE)
+  await ouvrirJeVeux(page)
+  const actif = async (bouton: ReturnType<typeof plus>) => {
+    await bouton.focus()
+    await page.keyboard.press('Enter')
+  }
+  // « Tout utiliser » et « + » s'éteignent, « − » aussi au retour à zéro : ils gardent le focus.
+  await actif(toutes(page, 'Droite courte'))
+  await expect(toutes(page, 'Droite courte')).toBeFocused()
+  await expect(toutes(page, 'Droite courte')).toHaveAttribute('aria-disabled', 'true')
+  const moins = page.getByRole('button', { name: 'En vouloir une de moins : Droite longue' })
+  await plus(page, 'Droite longue').click()
+  await actif(moins)
+  await expect(moins).toBeFocused()
+  await actif(moins)
+  await expect(page.getByLabel('Nombre voulu : Droite longue')).toHaveText('0')
+  // « Tout autoriser » disparaît : le focus revient sur « Je veux… ».
+  await actif(page.getByRole('button', { name: 'Tout autoriser' }))
+  await expect(page.locator('#bouton-je-veux')).toBeFocused()
+})
+
+test('au clavier : « Chercher avec… » et « Tout autoriser » du « rien ne convient » rendent le focus', async ({ page }) => {
+  for (const nom of [/^Chercher avec/, /^Tout autoriser$/]) {
+    await idees(page, COFFRET_20)
+    await ouvrirJeVeux(page)
+    await toutes(page, 'Tunnel').click()
+    const bouton = page.locator('.rien').getByRole('button', { name: nom })
+    await bouton.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#bouton-je-veux')).toBeFocused()
+  }
+})
+
+test('le bilan s’annonce dans une zone qui reste là', async ({ page }) => {
+  await idees(page, CAISSE)
+  await expect(bilan(page)).toHaveAttribute('role', 'status')
+  await expect(bilan(page)).toHaveText('6 idées.')
+  await bilan(page).evaluate((b) => b.setAttribute('data-la-meme', ''))
+  await page.getByRole('button', { name: 'D’autres idées' }).click()
+  await expect(page.locator('.bilan[data-la-meme]')).toHaveText('6 idées.')
+})
+
+test('rien ne convient : seul ce qui change est dit, et pas de conseil sur un tunnel qu’on a', async ({ page }) => {
+  await idees(page, { 'courbe-grande': 8, 'droite-longue': 3, tunnel: 1 })
+  await ouvrirJeVeux(page)
+  await toutes(page, 'Tunnel').click()
+  await toutes(page, 'Droite longue').click()
+  const avis = page.locator('.rien .avis')
+  await expect(avis).toContainText(/Le plus proche.: 2.droites longues au lieu de 3\./)
+  await expect(avis).not.toContainText('Un tunnel se pose')
+  await expect(avis).not.toContainText(/1.tunnel/)
+  await expect(page.getByRole('button', { name: /^Chercher avec 2.droites longues$/ })).toBeVisible()
+})
+
+test('les rampes se demandent par deux', async ({ page }) => {
+  await idees(page, CAISSE)
+  await ouvrirJeVeux(page)
+  await plus(page, 'Rampe de pont').click()
+  await expect(page.getByLabel('Nombre voulu : Rampe de pont')).toHaveText('2')
+  await page.getByRole('button', { name: 'En vouloir une de moins : Rampe de pont' }).click()
+  await expect(page.getByLabel('Nombre voulu : Rampe de pont')).toHaveText('0')
+})

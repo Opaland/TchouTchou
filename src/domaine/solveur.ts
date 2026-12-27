@@ -300,7 +300,23 @@ function* candidats(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Gener
   }
 }
 
+/**
+ * Une demande tient parfois à un tirage : quand le premier n'en trouve aucun, on en essaie
+ * quelques autres avant de dire « rien ». Toujours les mêmes, et pas davantage.
+ */
+const TIRAGES_DE_SECOURS = 7
+const graines = (opt: OptionsSolveur) =>
+  Object.keys(opt.voulu ?? {}).length === 0 ? [opt.graine] : Array.from({ length: 1 + TIRAGES_DE_SECOURS }, (_, k) => opt.graine + k * 1009)
+
 export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
+  for (const graine of graines(opt)) {
+    const lot = proposerUnTirage(inv, cat, { ...opt, graine })
+    if (lot.length > 0) return lot
+  }
+  return []
+}
+
+function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
   const tol = opt.tol ?? TOLERANCE_DEFAUT
   const options = { tol, largeur: opt.largeur, espace: opt.espace }
   const voie = totalVoie(inv, cat)
@@ -499,13 +515,15 @@ function leProche(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Voulu {
   const voulu = Object.entries(opt.voulu ?? {})
   let meilleur: Voulu = {}
   let record = 0
-  for (const { circuit } of candidats(inv, cat, opt)) {
-    const obtenu = voulu.map(([id, n]) => [id, Math.min(n, contient(circuit, cat, id, n))] as const)
-    const note = obtenu.reduce((s, [id, q]) => s + q / opt.voulu![id]!, 0)
-    if (note <= record || !valider(circuit, cat, inv, { tol: opt.tol ?? TOLERANCE_DEFAUT, largeur: opt.largeur, espace: opt.espace }).ok) continue
-    if (opt.piece && placer(circuit, cat, opt.piece, opt.largeur) === null) continue
-    record = note
-    meilleur = Object.fromEntries(obtenu.filter(([, q]) => q > 0))
+  for (const graine of graines(opt)) {
+    for (const { circuit } of candidats(inv, cat, { ...opt, graine })) {
+      const obtenu = voulu.map(([id, n]) => [id, Math.min(n, contient(circuit, cat, id, n))] as const)
+      const note = obtenu.reduce((s, [id, q]) => s + q / opt.voulu![id]!, 0)
+      if (note <= record || !valider(circuit, cat, inv, { tol: opt.tol ?? TOLERANCE_DEFAUT, largeur: opt.largeur, espace: opt.espace }).ok) continue
+      if (opt.piece && placer(circuit, cat, opt.piece, opt.largeur) === null) continue
+      record = note
+      meilleur = Object.fromEntries(obtenu.filter(([, q]) => q > 0))
+    }
   }
   return meilleur
 }
