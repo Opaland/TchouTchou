@@ -588,6 +588,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   le premier circuit se voit plus haut.
 - **« Garder », tapé deux fois, garde.** Un petit doigt tape souvent deux fois :
   le second appui défaisait le premier, et le circuit n'était pas gardé.
+- **Dans « Réglages », une mesure ou une clé tapée ne se perd plus** si l'on
+  change d'écran avant d'enregistrer : on la retrouve en revenant, et une ligne
+  dit qu'elle n'est pas encore enregistrée.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
   iPhone, l'icône était en SVG, que l'iPhone ne sait pas lire : il la
   remplaçait par une capture de la page. Sur Android, la même image servait

@@ -13,6 +13,7 @@ import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, t
 import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, changeDeCotes, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
+import { useSaisies } from './saisies'
 import { MEMOIRE_MAX, retenir, signature, type Memoire, type Proposition } from '../domaine/solveur'
 import { compacter, relire } from './lot'
 
@@ -257,7 +258,7 @@ function relireAvants(brut: unknown): CaisseDAvant[] {
 
 export const useMagasin = create<Etat>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...DONNEES_DEFAUT,
       // On arrive devant des circuits et un train, pas devant un formulaire : la caisse se remplit depuis son wagon.
       onglet: 'idees',
@@ -364,7 +365,9 @@ export const useMagasin = create<Etat>()(
       definirVoulu: (voulu) => set({ voulu, propositions: null, memoireAvant: null, marquage: null }),
       definirNeufs: (neufs) => set({ neufs, propositions: null, memoireAvant: null, marquage: null }),
       avantCopie: null,
-      reprendreCopie: (d) =>
+      reprendreCopie: (d) => {
+        // Des mesures tapées sans être enregistrées cacheraient celles de la copie, et les écraseraient ensuite.
+        useSaisies.setState({ mesures: null })
         set((s) => {
           const apres = copie(d)
           return {
@@ -374,8 +377,12 @@ export const useMagasin = create<Etat>()(
             atelier: false, defis: false, collection: false, vignette: null, neufs: false, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null,
             propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
           }
-        }),
-      annulerCopie: () => set((s) => (copieAnnulable(s) ? { ...s.avantCopie!.avant, avantCopie: null, propositions: null, memoireAvant: null, marquage: null, oublies: [], dejaGarde: null } : {})),
+        })
+      },
+      annulerCopie: () => {
+        if (copieAnnulable(get())) useSaisies.setState({ mesures: null })
+        set((s) => (copieAnnulable(s) ? { ...s.avantCopie!.avant, avantCopie: null, propositions: null, memoireAvant: null, marquage: null, oublies: [], dejaGarde: null } : {}))
+      },
       pieceAvant: null,
       // Effacer la pièce se rattrape : on garde celle d'avant jusqu'à ce qu'une autre soit dessinée.
       definirPiece: (piece, rattrapable = true) =>
