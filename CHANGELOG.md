@@ -25,6 +25,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **« Avec 2 droites longues de plus… »** Quand la caisse a presque tout
+  donné et que des circuits déjà vus reviennent, l'écran dit quelles pièces,
+  deux au plus, ouvriraient le plus de circuits nouveaux, et en montre un.
+  « Je les ai » les met dans la caisse et cherche aussitôt ; cela s'annule.
 - **Le train d'abord.** L'application s'ouvre sur les idées de circuits, plus
   sur le formulaire de la caisse. Le premier circuit est en grand : un petit
   train, aux couleurs de la locomotive choisie, en fait le tour sur le plan.
@@ -732,6 +736,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- Le moteur sait chercher ce qui manque à une caisse : il essaie d'ajouter deux
+  droites, deux courbes, deux rampes, un tunnel ou des piliers, et retient ce qui
+  donne le plus de formes différentes. Des rampes qui dorment faute d'appui
+  passent d'abord : il propose alors de quoi tenir le pont.
 - Le chemin du petit train sur le plan : pour chaque distance parcourue, où
   il se trouve, vers où il regarde, sur quelle pièce il roule et s'il est
   monté sur un pont (`src/domaine/trajet.ts`).
