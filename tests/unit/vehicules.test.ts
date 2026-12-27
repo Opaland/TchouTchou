@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { LOCOMOTIVES } from '../../src/domaine/locomotives'
-import { creerLocomotive, creerWagon, reculsDeLaRame } from '../../src/trois/vehicules'
+import { composerTrain, MARGE_TRAIN, type Materiel } from '../../src/domaine/materiel'
+import { creerLocomotive, creerWagon, genreDessine, reculsDeLaRame } from '../../src/trois/vehicules'
 
 const rame = (id: (typeof LOCOMOTIVES)[number]['id'], voitures: number) => [creerLocomotive(id), ...Array.from({ length: voitures }, (_, rang) => creerWagon(id, rang))]
 
@@ -47,6 +48,28 @@ describe('les véhicules des huit trains', () => {
         expect(jeu, `${l.nom}, entre les véhicules ${i - 1} et ${i}`).toBeGreaterThanOrEqual(0.9)
         expect(jeu, `${l.nom}, entre les véhicules ${i - 1} et ${i}`).toBeLessThanOrEqual(8.1)
       }
+    }
+  })
+
+  it('ce qui est dessiné est ce que la règle du train a décidé, pour les huit trains et pour une caisse comptée', () => {
+    const comptee: Materiel = { locomotive: 1, wagon: 2, voiture: 2 }
+    for (const l of LOCOMOTIVES) {
+      for (const materiel of [{ locomotive: 0, wagon: 0, voiture: 0 }, comptee]) {
+        const genres = composerTrain(materiel, l.id, 5000)
+        const train = genres.map((genre, i) => (genre === 'locomotive' ? creerLocomotive(l.id) : creerWagon(l.id, i - 1, genre)))
+        expect(train.map(genreDessine), l.nom).toEqual(genres)
+      }
+    }
+  })
+
+  it('une rame qui ne se défait pas tient sur le plus petit rond de huit courbes, avec de la voie libre derrière elle', () => {
+    // Huit grandes courbes : 1 143 mm de voie.
+    const PETIT_ROND = 1143
+    for (const l of LOCOMOTIVES.filter((x) => x.indivisible)) {
+      const train = rame(l.id, l.voitures)
+      const boites = train.map((v) => new THREE.Box3().setFromObject(v.groupe))
+      const longueur = boites[0]!.max.z + reculsDeLaRame(train).at(-1)! - boites.at(-1)!.min.z
+      expect(longueur + MARGE_TRAIN, l.nom).toBeLessThan(PETIT_ROND)
     }
   })
 })

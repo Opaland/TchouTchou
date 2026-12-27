@@ -1,6 +1,7 @@
 import type { Circuit, Element } from './circuit'
 
-const LETTRES: Record<string, Element> = {
+/** Une lettre par pièce de voie : c'est l'écriture des liens partagés et des circuits déjà montrés. */
+export const LETTRES: Record<string, Element> = {
   G: { piece: 'courbe-grande', sens: 1 },
   D: { piece: 'courbe-grande', sens: -1 },
   g: { piece: 'courbe-petite', sens: 1 },
@@ -9,6 +10,16 @@ const LETTRES: Record<string, Element> = {
   C: { piece: 'droite-courte' },
   M: { piece: 'rampe', sens: 1 },
   N: { piece: 'rampe', sens: -1 },
+  U: { piece: 'droite-108' },
+  T: { piece: 'droite-72' },
+  e: { piece: 'droite-54-trous' },
+  E: { piece: 'droite-54-tenons' },
+  Y: { piece: 'aiguillage-gauche' },
+  y: { piece: 'aiguillage-droit' },
+  P: { piece: 'passage-a-niveau' },
+  K: { piece: 'clochette-brio' },
+  A: { piece: 'pont-arcs' },
+  O: { piece: 'grand-pont' },
 }
 
 export function lettre(e: Element): string {

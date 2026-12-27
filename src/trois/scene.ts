@@ -3,14 +3,16 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { StereoEffect } from 'three/examples/jsm/effects/StereoEffect.js'
 import { USDZExporter } from 'three/examples/jsm/exporters/USDZExporter.js'
-import { avancerPartiel, echantillonner, emprise, longueurElement, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
+import { avancerPartiel, echantillonner, emprise, longueurElement, longueurTotale, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
 import { approcher, creerParcours, devers, vitesseCible, VITESSES, type Allure } from '../domaine/conduite'
 import { placerDecor } from '../domaine/decor'
 import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
+import { composerTrain, MATERIEL_VIDE, voiePortante, type Materiel } from '../domaine/materiel'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import { creerPays } from './decor'
 import { fusionner } from './fusion'
-import { creerLocomotive, creerWagon, liberer, RAYON_ROUE, reculsDeLaRame, type Vehicule } from './vehicules'
+import { habitEnRelief } from './habits'
+import { creerLocomotive, creerWagon, genreDessine, liberer, RAYON_ROUE, reculsDeLaRame, type Vehicule } from './vehicules'
 
 export type Vue = 'ensemble' | 'locomotive'
 
@@ -20,6 +22,10 @@ export interface OptionsScene {
   modele?: ModeleLoco
   nuit?: boolean
   allure?: Allure
+  /** Les véhicules que la famille a comptés ; rien de compté : le train de toujours. */
+  materiel?: Materiel
+  /** Les tunnels à poser dans le paysage ; un seul d'ordinaire. */
+  tunnels?: number
 }
 
 /** Ce que la scène dit d'elle-même aux parcours de test, lu sur les objets réellement dessinés. */
@@ -30,8 +36,10 @@ export interface Sonde {
   tour: number
   /** Pente de la voie sous la locomotive, positive en montée. */
   pente: number
-  /** Par véhicule : cap et roulis de la caisse en degrés, angle des roues en radians. */
-  vehicules: { cap: number; roulis: number; roue: number }[]
+  /** Longueur de voie que le train peut occuper : le tour sur une boucle, les rails posés sinon. */
+  voie: number
+  /** Par véhicule, de la locomotive au dernier : ce qui est dessiné (marque posée avec la forme), cap et roulis de la caisse en degrés, angle des roues en radians. */
+  vehicules: { genre: string; cap: number; roulis: number; roue: number }[]
   /** Nombre de bouffées de fumée visibles. */
   fumee: number
   /** Force de l'éclairage des phares. */
@@ -208,7 +216,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   scene.add(tapis)
 
   // Les rails, colorés selon leur hauteur.
-  const { poses } = tracer(circuit, cat)
+  const { poses, ecart } = tracer(circuit, cat)
   const niv = niveaux(circuit, cat)
   const rainure = new THREE.MeshStandardMaterial({ color: '#7a5a2a', roughness: 0.9 })
   const matieres = new Map(
@@ -239,6 +247,16 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       }
     }
   })
+  // Passage à niveau, clochette, arcs de pont, branche d'aiguillage : ce qui dépasse du rail.
+  circuit.elements.forEach((el, i) => {
+    const type = cat.get(el.piece)
+    if (!type?.habit) return
+    const milieu = avancerPartiel(poses[i]!, el, cat, 0.5)
+    const habit = habitEnRelief(type.habit, type.longueur ?? 0, largeur, EPAISSEUR)
+    habit.position.copy(versTrois(milieu))
+    habit.rotation.y = (milieu.cap * Math.PI) / 180
+    voie.add(habit)
+  })
   if (circuit.elements.length > 0) {
     const traits = new THREE.Mesh(
       traverses(circuit, cat, poses, largeur),
@@ -267,7 +285,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   monde.add(fusionner(voie))
 
   // Le pays autour de la voie : sans repères, on ne sent pas le train avancer.
-  const pays = creerPays(placerDecor(circuit, cat, largeur), centre, taille)
+  const pays = creerPays(placerDecor(circuit, cat, largeur, options.tunnels), centre, taille)
   const decor = pays.groupe
   scene.add(decor)
   reperes.push(...pays.reperes)
@@ -275,6 +293,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   // Le chemin du train : points réguliers le long de la voie, sur le dessus du rail.
   const parcours = creerParcours(echantillonner(circuit, cat, 6).map((p) => ({ x: p.x, y: p.y, z: p.z + EPAISSEUR })))
   const roulable = parcours.total > 0
+  // Sur une voie qui ne se referme pas, le chemin revient au départ par le vide : le train n'a que les rails posés.
+  const portante = voiePortante(parcours.total, longueurTotale(circuit, cat), Math.hypot(ecart.distance, ecart.hauteur))
   const surChemin = (distance: number, cible: THREE.Vector3): THREE.Vector3 => {
     const p = parcours.position(distance)
     return cible.set(p.x, p.z, -p.y)
@@ -282,6 +302,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
 
   let modele = fiche(options.modele ?? MODELE_DEFAUT).id
   let nuit = options.nuit ?? false
+  const materiel = options.materiel ?? MATERIEL_VIDE
   let train: Vehicule[] = []
   /** Distance, le long de la voie, du centre de chaque véhicule derrière celui de la locomotive. */
   let reculs = [0]
@@ -293,7 +314,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       monde.remove(v.groupe)
       liberer(v.groupe)
     }
-    train = [creerLocomotive(modele), ...Array.from({ length: fiche(modele).voitures }, (_, rang) => creerWagon(modele, rang))]
+    // Le compte de la caisse dit combien de véhicules suivent, le modèle à quoi ils ressemblent ;
+    // le train ne dépasse jamais ce que la voie peut porter sans qu'il rattrape sa queue.
+    const genres = composerTrain(materiel, modele, portante)
+    train = genres.map((genre, i) => (genre === 'locomotive' ? creerLocomotive(modele) : creerWagon(modele, i - 1, genre)))
     reculs = reculsDeLaRame(train)
     for (const v of train) {
       v.groupe.visible = roulable
@@ -654,7 +678,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         distance,
         tour: parcours.total,
         pente: parcours.pente(distance),
+        voie: portante,
         vehicules: train.map((v) => ({
+          genre: genreDessine(v),
           cap: (Math.atan2(avantLoco.set(0, 0, 1).applyQuaternion(v.groupe.quaternion).x, avantLoco.z) * 180) / Math.PI,
           roulis: (v.caisse.rotation.z * 180) / Math.PI,
           roue: v.roues[0]?.rotation.x ?? 0,

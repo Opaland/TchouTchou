@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Circuit, Element } from '../../src/domaine/circuit'
 import { assainirAvancement, reprise } from '../../src/domaine/montage'
+import { LETTRES } from '../../src/domaine/partage'
 import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
 import { useMagasin } from '../../src/etat/magasin'
 
@@ -76,5 +77,15 @@ describe('« On l’a monté ! » et le guide laissé en route', () => {
     m().noterMontage(rond, 5, [])
     m().marquerMonte({ id: 'b', nom: 'Autre', elements: Array<Element>(8).fill({ piece: 'courbe-grande', sens: -1 }) })
     expect(m().montage?.etape).toBe(5)
+  })
+})
+
+describe('les pièces de la maison', () => {
+  it('un guide laissé en route sur un circuit à aiguillage ou à pont se reprend comme les autres', () => {
+    for (const l of Object.keys(LETTRES)) {
+      const circuit = `GG${l}G`
+      expect(assainirAvancement({ circuit, etape: 2, absentes: [] }), l).toEqual({ circuit, etape: 2, absentes: [] })
+    }
+    expect(assainirAvancement({ circuit: 'GG?G', etape: 2, absentes: [] })).toBeNull()
   })
 })

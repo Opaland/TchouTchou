@@ -1,10 +1,12 @@
 import { MAX_PIECES_ATELIER, PALETTE } from './atelier'
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
+import { assainirVoulu, type Voulu } from './demande'
+import { assainirMateriel, MATERIEL_VIDE, type Materiel } from './materiel'
 import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
-import { couperNom, MAX_PIECES, nomPropre } from './partage'
+import { couperNom, LETTRES, MAX_PIECES, nomPropre } from './partage'
 import { assainirAvancement, type Avancement } from './montage'
 
 /**
@@ -34,6 +36,8 @@ export interface Favori {
 
 export interface Donnees {
   inventaire: Inventaire
+  /** Les trains de la famille : locomotives, wagons, voitures. Absent des anciennes sauvegardes. */
+  materiel: Materiel
   cotes: Cotes
   favoris: Favori[]
   /** Le plan de la pièce ; `null` tant qu'elle n'est pas dessinée. */
@@ -44,6 +48,8 @@ export interface Donnees {
   brouillonAvant: Brouillon | null
   /** Vrai si l'atelier était ouvert : on y revient après un rechargement. */
   atelier: boolean
+  /** « Je veux… » : les pièces que chaque idée doit contenir. Absent des anciennes sauvegardes. */
+  voulu: Voulu
   /** Numéro du lot d'idées en cours : gardé, pour qu'une nouvelle visite ne rejoue pas la précédente. */
   graine: number
   /** Signatures des circuits déjà montrés, du plus ancien au plus récent. */
@@ -61,25 +67,29 @@ export interface Brouillon {
   origine?: string
   /** Mis de côté par « Tout effacer » : il attend qu'on le reprenne, et ne revient pas tout seul. */
   efface?: true
+  /** Ouvert depuis un circuit à pièces spéciales, refaites en droites ordinaires : l'atelier le dit. */
+  refait?: true
 }
 
 export const NOM_MAX = 40
 
 export const DONNEES_DEFAUT: Donnees = {
   inventaire: {},
+  materiel: MATERIEL_VIDE,
   cotes: COTES_DEFAUT,
   favoris: [],
   piece: null,
   brouillon: null,
   brouillonAvant: null,
   atelier: false,
+  voulu: {},
   graine: 1,
   dejaVus: [],
   recentes: [],
   montage: null,
 }
 
-const SIGNATURE = /^[GDgdLCMN]+$/
+const SIGNATURE = new RegExp(`^[${Object.keys(LETTRES).join('')}]+$`)
 const estSignature = (v: unknown): v is string => typeof v === 'string' && v.length >= 4 && v.length <= MAX_PIECES && SIGNATURE.test(v)
 
 function signatures(v: unknown): string[] {
@@ -162,6 +172,11 @@ export function inventaireSain(v: unknown): Inventaire | null {
   return objet(v) ? inventaire(v) : null
 }
 
+/** Les trains d'avant le dernier grand changement, ou null s'il n'y en a pas de lisibles. */
+export function materielSain(v: unknown): Materiel | null {
+  return objet(v) ? assainirMateriel(v) : null
+}
+
 function ancienneEspace(v: unknown): Piece | null {
   const e = espace(v)
   return e ? { largeur: e.largeur, profondeur: e.profondeur, meubles: [] } : null
@@ -188,6 +203,7 @@ function brouillon(v: unknown): Brouillon | null {
   const sain: Brouillon = { elements, nom: typeof o.nom === 'string' ? couperNom(o.nom, NOM_MAX) : '' }
   if (typeof o.origine === 'string' && ORIGINE_VALIDE.test(o.origine)) sain.origine = o.origine
   if (o.efface === true) sain.efface = true
+  if (o.refait === true) sain.refait = true
   return sain
 }
 
@@ -197,12 +213,14 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
   if (!o) return DONNEES_DEFAUT
   return {
     inventaire: inventaire(o.inventaire),
+    materiel: assainirMateriel(o.materiel),
     cotes: cotesValides(o.cotes) ? o.cotes : COTES_DEFAUT,
     favoris: favoris(o.favoris, maintenant),
     piece: assainirPiece(o.piece) ?? ancienneEspace(o.espace),
     brouillon: brouillon(o.brouillon),
     brouillonAvant: brouillon(o.brouillonAvant),
     atelier: o.atelier === true,
+    voulu: assainirVoulu(o.voulu),
     graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
     dejaVus: signatures(o.dejaVus),
     recentes: familles(o.recentes),
