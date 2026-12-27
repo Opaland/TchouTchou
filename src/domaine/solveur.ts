@@ -248,7 +248,7 @@ const FAMILLES = Object.keys(NOMS)
  * Fait commencer le circuit par sa plus longue ligne droite : le plan est
  * alors dessiné d'aplomb, et son encombrement est celui qu'on mesure au sol.
  */
-function redresser(elements: Element[]): Element[] {
+export function redresser(elements: Element[]): Element[] {
   const n = elements.length
   const droit = (i: number) => !elements[i % n]!.piece.startsWith('courbe')
   let debut = -1

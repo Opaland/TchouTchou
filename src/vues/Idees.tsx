@@ -189,7 +189,7 @@ function AvisPlein({ dit }: { dit: boolean }) {
 }
 
 export function Idees() {
-  const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, marquage } = useMagasin()
+  const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, montesRetires, marquage } = useMagasin()
   const voulu = useMagasin((s) => s.voulu)
   const neufs = useMagasin((s) => s.neufs)
   const [edition, setEdition] = useState(false)
@@ -235,7 +235,7 @@ export function Idees() {
   // Sans caisse, « Je veux… » n'est pas là : sa case ne doit pas agir en cachette.
   const jamaisMontes = neufs && !essai
   // Ce que le moteur ne doit pas proposer du tout : les écartés et, à la demande, tout ce qui a déjà été monté.
-  const bannis = useMemo(() => ({ ecartes: ecartes.map(signature), montes: jamaisMontes ? formesMontees(favoris) : [] }), [ecartes, jamaisMontes, favoris])
+  const bannis = useMemo(() => ({ ecartes: ecartes.map(signature), montes: jamaisMontes ? formesMontees(favoris, montesRetires) : [] }), [ecartes, jamaisMontes, favoris, montesRetires])
   const desBannis = bannis.ecartes.length + bannis.montes.length > 0
   const caisse = essai ? COFFRET_ESSAI.contenu : inventaire
   const rails = totalVoie(caisse, cat)
@@ -259,7 +259,7 @@ export function Idees() {
         // Lu au moment de chercher : ce qui a déjà été montré ne revient pas, et
         // les circuits déjà montés sont ceux qui attendent le plus longtemps.
         // Le coffret d'essai a sa propre mémoire, le temps de la visite : elle ne déteint pas sur la vraie caisse.
-        dejaVus: essai ? useMagasin.getState().memoireEssai.dejaVus : aEcarter(useMagasin.getState().dejaVus, useMagasin.getState().favoris),
+        dejaVus: essai ? useMagasin.getState().memoireEssai.dejaVus : aEcarter(useMagasin.getState().dejaVus, useMagasin.getState().favoris, useMagasin.getState().montesRetires),
         recentes: essai ? useMagasin.getState().memoireEssai.recentes : useMagasin.getState().recentes,
         ...bannis,
       }
