@@ -13,7 +13,11 @@ describe('teintes des locomotives', () => {
     for (const l of LOCOMOTIVES) {
       for (const [partie, teinte] of [['caisse', l.caisse], ['toit', l.toit], ['wagon 1', l.wagons[0]], ['wagon 2', l.wagons[1]]] as const) {
         for (const [niveau, couleur] of Object.entries(legende)) {
-          expect(ecart(teinte, couleur), `${l.nom}, ${partie} ${teinte} contre « ${niveau} » ${couleur}`).toBeGreaterThanOrEqual(64)
+          // Seule exception, demandée par le propriétaire : l'orange du train à grande vitesse de la première
+          // génération. Aucun orange franc ne s'écarte de 64 à la fois de la pente et du haut ; il en reste
+          // tout de même à 52, plus rouge que la pente et plus vif que le rouge.
+          const mini = teinte === '#ff6600' && l.id === 'grandeVitesse' ? 52 : 64
+          expect(ecart(teinte, couleur), `${l.nom}, ${partie} ${teinte} contre « ${niveau} » ${couleur}`).toBeGreaterThanOrEqual(mini)
         }
       }
     }

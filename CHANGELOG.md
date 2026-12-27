@@ -25,6 +25,20 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Les huit trains sont redessinés pour qu’on les reconnaisse**, toujours en
+  jouets de bois : des caisses arrondies d’un seul bloc, de petites roues
+  cachées sous la caisse, et sur les boutons le même train qu’en relief. La
+  locomotive à piles a son capot rond et son toit bombé ; la vapeur, sa grosse
+  chaudière, ses trois grandes roues reliées et ses écrans pare-fumée ; la
+  diesel, bleu-gris, son museau avancé sous un pare-brise en retrait et son
+  grand éclair blanc ; le train à grande vitesse, orange à filets blancs, son
+  long nez en coin ; le tram-train, bleu vif, sa face noire et ses longues
+  baies ; le train à étage, bleu marine, son museau courbe et ses deux rangées
+  de vitres ; la locomotive de marchandises, verte devant et grise derrière, son
+  large biais blanc ; l’autorail, gris argent, son arche bleue autour de grands
+  pare-brise. Depuis la cabine de la diesel, on ne voit d’elle que son museau :
+  rien en travers du ciel ni sur les côtés. Aucun logo ni nom de marque.
+  Pas encore vu sur un vrai téléphone.
 - **Un jeu : « Chef de gare ».** Sur la table de rails, on conduit les trains,
   on touche les aiguillages, on s'arrête aux gares et l'on emmène chaque
   voyageur à la sienne (chacune a sa forme et sa couleur). Dix niveaux qui

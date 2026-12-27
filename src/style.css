@@ -227,6 +227,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .scene .rond[aria-pressed='true'], .scene .rond[aria-expanded='true'] { background: var(--vert); color: var(--blanc); }
 .scene .rond .dessin-loco { width: 2.7rem; height: 1.8rem; }
+/* Sur le vert d'un bouton ouvert, les trains sombres disparaissaient : celui-là reste blanc, cerclé plus épais. */
+.scene .rond[aria-expanded='true']:has(.dessin-loco) { background: var(--blanc); border-width: 4px; }
 .scene .rond .icone { width: 1.8rem; height: 1.8rem; }
 .scene .aide { background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: 0.85rem; }
 /* Sur un tout petit écran, elle couvrirait le quai et ses voyageurs : on tourne l'image au doigt sans qu'on le dise. */
