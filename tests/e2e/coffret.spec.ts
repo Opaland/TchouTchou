@@ -24,7 +24,7 @@ test('le huit est entouré de jouets en bois, peints à l’écran, sans alourdi
   const dansLImage = reperes.filter(([n, x, y]) => JOUETS.includes(n) && x >= 0 && y >= 0 && x < boite.width && y < boite.height)
   for (const genre of JOUETS) expect(dansLImage.some(([n]) => n === genre), genre).toBe(true)
   // Les jouets sont réunis en quelques objets : le téléphone doit rester fluide.
-  expect(dessin.appels).toBeLessThan(90)
+  expect(dessin.appels).toBeLessThanOrEqual(80)
 
   // Peints pour de vrai : là où on les vise, ce n'est pas le vert du pré. Quelques-uns sont cachés derrière plus grand.
   const image = await toile.screenshot({ scale: 'css' })

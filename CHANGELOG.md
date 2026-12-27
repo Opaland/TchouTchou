@@ -570,9 +570,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
-- **Depuis la locomotive, la vue reste dégagée** : les grands arbres ne passent
-  plus au-dessus des rails, et le camion de pompiers comme les autres jouets
-  hauts se tiennent en retrait de la voie.
+- **Depuis la locomotive, la vue reste dégagée** : le feuillage des arbres ne
+  passe plus au-dessus des rails, et les plus grands se tiennent en retrait.
 - « Voir dans ma pièce » sur iPhone : les roues du train gardent leurs couleurs,
   elles partaient blanches. Pas encore essayé sur un vrai iPhone.
 - **Passage à niveau** : une barrière de chaque côté de la voie, et une vraie

@@ -59,6 +59,15 @@ describe('les jouets du coffret de décor', () => {
     })
   }
 
+  it('rien de haut juste devant la voie : ni la grue ni l’église ne la cachent', () => {
+    for (const [nom, c] of Object.entries(CIRCUITS)) {
+      const voie = echantillonner(c, cat, 4)
+      // La vue s'ouvre du côté des y négatifs : un grand jouet placé là cache la voie qui est derrière lui.
+      for (const j of placerCoffret(c, cat, 40, placerDecor(c, cat, 40)).filter((j) => j.genre === 'grue' || j.genre === 'eglise'))
+        expect(voie.some((p) => Math.abs(p.x - j.x) < j.rayon && p.y > j.y && p.y - j.y < j.rayon + 100), `${nom} : ${j.genre}`).toBe(false)
+    }
+  })
+
   it('de quoi rêver : grue, véhicules, personnages, maisons et arbres sur les circuits courants', () => {
     const attendus: GenreJouet[] = ['grue', 'eglise', 'boutique', 'voiture', 'camion', 'bus', 'pompiers', 'promeneurs', 'sapin', 'boule']
     for (const c of [CIRCUITS['huit à pont'], CIRCUITS.ovale]) {
