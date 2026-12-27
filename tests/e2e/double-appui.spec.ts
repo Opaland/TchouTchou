@@ -27,3 +27,22 @@ test('sur la fiche aussi, un double appui sur « Garder ce circuit » le garde',
   await coeur.dblclick()
   await expect(coeur).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('un coffret martelé n’est ajouté qu’une fois ; un appui posé, plus tard, en ajoute un second', async ({ page }) => {
+  await arriver(page)
+  const courbes = page.getByLabel('Nombre de pièces : Grande courbe')
+  const coffret = page.getByRole('button', { name: /Ajouter Lillabo 50/ })
+  // Cinq appuis du même doigt, sans quitter le bouton des yeux ni de la main.
+  await coffret.click({ clickCount: 5, delay: 20 })
+  await expect(courbes).toHaveValue('10')
+  await page.waitForTimeout(500)
+  // Deux coffrets différents l'un après l'autre comptent tous les deux, même vite.
+  await coffret.click()
+  await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
+  await expect(page.getByRole('button', { name: 'Annuler ce changement (3)' })).toBeVisible()
+  // Au clavier, chaque appui est voulu.
+  await coffret.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Annuler ce changement (5)' })).toBeVisible()
+})
