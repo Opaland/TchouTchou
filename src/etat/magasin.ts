@@ -192,9 +192,10 @@ function quitterDefi(s: Pick<Etat, 'horsDefi' | 'essais' | 'brouillon'>): Partia
 }
 
 /** Ce qu'une copie contient. */
-type Copie = Pick<Donnees, 'inventaire' | 'materiel' | 'cotes' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'voulu'>
+type Copie = Pick<Donnees, 'inventaire' | 'materiel' | 'cotes' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'ecartes' | 'montesRetires' | 'voulu'>
 const copie = (d: Donnees): Copie => ({
   inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon, defisReussis: d.defisReussis,
+  ecartes: d.ecartes, montesRetires: d.montesRetires,
   // « Je veux 5 tunnels » valait pour la caisse d'avant : la demande repart de zéro.
   voulu: {},
 })
@@ -205,7 +206,7 @@ const gardees = (s: Gardees): Gardees => ({
   inventaire: s.inventaire, materiel: s.materiel, cotes: s.cotes, cotesRevues: true, favoris: s.favoris, piece: s.piece, voulu: s.voulu,
   avant: s.avant, materielAvant: s.materielAvant, pieceAvant: s.pieceAvant,
   brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: false, graine: s.graine, dejaVus: s.dejaVus, recentes: s.recentes, montage: s.montage,
-  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais,
+  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs,
 })
 
 /**
@@ -332,7 +333,7 @@ export const useMagasin = create<Etat>()(
             ...apres,
             avantCopie: { avant: gardees(s), apres },
             // Tout ce qui se déduisait des données d'avant repart de zéro.
-            atelier: false, defis: false, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null,
+            atelier: false, defis: false, collection: false, vignette: null, neufs: false, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null,
             propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
           }
         }),
