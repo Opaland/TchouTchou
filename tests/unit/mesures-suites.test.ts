@@ -70,3 +70,9 @@ describe('un nombre mal écrit dans un lien', () => {
     expect(depuisLienCaisse('#caisse=pilier.1e3')).toBeNull()
   })
 })
+
+describe('l’atelier refait au plus près une droite qui ne tombe pas juste', () => {
+  it('une très grande droite (24 cm) devient une longue, pas une courte', () => {
+    expect(versGestes([{ piece: 'droite-240' }], cat)).toEqual([{ piece: 'droite-longue' }])
+  })
+})

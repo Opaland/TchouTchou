@@ -984,6 +984,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   exemple). « Modifier ce circuit » ne supprime plus le passage à niveau : il
   devient une droite courte.
 - **Dans le guide de montage, la flèche ne cache plus les pièces courtes.**
+- **Un lien de caisse ouvert depuis une fiche, le guide ou le comptage par
+  photos n'est plus perdu**, et ses deux réponses restent visibles sur un petit
+  téléphone.
+- **La très grande droite compte parmi vos rails**, et sa ligne dit qu'aucun
+  circuit ne s'en sert encore.
 - **Les petites droites restent dans les idées** : l'application accepte 5 mm
   de jeu entre une droite et les pièces qui la remplacent, au lieu de 2,5.
 - Autour d'un passage à niveau, le pays laisse la route libre : ni arbre ni

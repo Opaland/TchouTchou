@@ -27,7 +27,8 @@ export function Inventaire() {
   const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, annuler } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const index = useMemo(() => indexer(pieces), [pieces])
-  const rails = totalVoie(inventaire, index)
+  // La très grande droite est un rail, même si aucun circuit proposé ne s'en sert encore.
+  const rails = totalVoie(inventaire, index) + (inventaire['droite-240'] ?? 0)
   const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
   const vehicules = totalMateriel(materiel)
   const comptage = useComptage()
@@ -47,7 +48,11 @@ export function Inventaire() {
 
   // La question du lien prend le focus : elle est annoncée, et le clavier est dessus.
   useEffect(() => {
-    if (caisseProposee) demandeLien.current?.focus()
+    if (!caisseProposee) return
+    demandeLien.current?.focus({ preventScroll: true })
+    // Les deux réponses à l'écran, au-dessus de la barre collée : une image plus tard, quand sa hauteur est connue.
+    const image = requestAnimationFrame(() => demandeLien.current?.querySelector('.actions')?.scrollIntoView({ block: 'nearest' }))
+    return () => cancelAnimationFrame(image)
   }, [caisseProposee])
 
   // La réponse fait disparaître le bouton touché : le focus va à ce qui la suit.
@@ -226,6 +231,7 @@ export function Inventaire() {
                   <span className="nom">
                     {p.nom}
                     {longueur && <small>{typo(longueur)}</small>}
+                    {p.id === 'droite-240' && <small>pas encore dans les circuits</small>}
                   </span>
                   <span className="compteur">
                     <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} disabled={q === 0} onClick={() => regler(p.id, q - 1)}>

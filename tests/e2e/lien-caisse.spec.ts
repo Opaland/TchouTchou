@@ -63,3 +63,53 @@ test('la question prend le focus, la réponse ne le perd pas, et les véhicules 
   await page.getByRole('button', { name: 'Non, garder la mienne' }).click()
   await expect(page.locator('h1')).toBeFocused()
 })
+
+const question = (page: Page) => page.getByRole('group', { name: 'Remplacer la caisse par celle du lien ?' })
+const ouvrirLien = (page: Page) => page.evaluate((h) => (window.location.hash = h), LIEN.slice(2))
+
+for (const ecran of ['fiche', 'guide'] as const) {
+  test(`un lien ouvert depuis ${ecran === 'fiche' ? 'une fiche' : 'le guide de montage'} n’est pas perdu`, async ({ page }) => {
+    await page.goto('/#circuit=GGGGCGGGGC&nom=Ovale')
+    await expect(page.getByRole('heading', { level: 1, name: 'Ovale' })).toBeVisible()
+    if (ecran === 'guide') await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+    await ouvrirLien(page)
+    await expect(question(page)).toBeVisible()
+  })
+}
+
+test('le comptage par photos ouvert ne cache pas la question', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Mes rails' }).click()
+  await page.getByRole('button', { name: /photos/i }).first().click()
+  await expect(page.getByRole('heading', { level: 1, name: /photos/i })).toBeVisible()
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await ouvrirLien(page)
+  await expect(question(page)).toBeVisible()
+})
+
+for (const ecran of [{ width: 360, height: 640 }, { width: 390, height: 664 }]) {
+  test(`à ${ecran.width} × ${ecran.height}, les deux réponses se voient au-dessus de la barre`, async ({ page }) => {
+    await page.setViewportSize(ecran)
+    // Une caisse déjà remplie : la barre « Chercher des circuits » est collée en bas.
+    await page.goto('/')
+    await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 12 } }, version: 0 })))
+    await page.goto('about:blank')
+    await page.goto(LIEN)
+    await expect(question(page)).toBeFocused()
+    for (const nom of ['Oui, remplacer', 'Non, garder la mienne']) {
+      const bouton = question(page).getByRole('button', { name: nom })
+      // Rien ne le recouvre : ce qui est peint en son milieu et près de son bord bas, c'est lui.
+      await expect.poll(() => bouton.evaluate((b) => {
+        const r = b.getBoundingClientRect()
+        return [r.top + 4, r.bottom - 4].every((y) => b.contains(document.elementFromPoint(r.left + r.width / 2, y)))
+      }), { message: nom }).toBe(true)
+    }
+  })
+}
+
+test('les très grandes droites comptent parmi les rails, et leur ligne dit qu’aucun circuit ne s’en sert', async ({ page }) => {
+  await page.goto('/#caisse=droite-240.11')
+  await page.getByRole('button', { name: 'Oui, remplacer' }).click()
+  await expect(page.locator('.chapo')).toHaveText('11\u00a0pièces dans la caisse, dont 11\u00a0rails.')
+  await expect(page.locator('.pieces .piece').filter({ hasText: 'Très grande droite' })).toContainText('pas encore dans les circuits')
+})

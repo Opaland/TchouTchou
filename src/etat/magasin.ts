@@ -1,3 +1,4 @@
+import { useComptage } from './comptage'
 import { defautsDeMontage } from '../domaine/validation'
 import { depuisLienCaisse, type CaisseProposee } from '../domaine/lien-caisse'
 import { create } from 'zustand'
@@ -406,6 +407,10 @@ if (typeof window !== 'undefined') {
     // Il passe devant l'atelier ; le brouillon, lui, reste gardé.
     if (circuit) useMagasin.setState({ ouvert: circuit, vueOuverture: 'plan', atelier: false })
     const caisseProposee = depuisLienCaisse(window.location.hash)
-    if (caisseProposee) useMagasin.setState({ caisseProposee, onglet: 'rails', ouvert: null, atelier: false })
+    if (caisseProposee) {
+      // Le comptage par photos passe devant « Mes rails » : il se range, ce qui est en cours y reste.
+      useComptage.getState().fermer()
+      useMagasin.setState({ caisseProposee, onglet: 'rails', ouvert: null, atelier: false })
+    }
   })
 }
