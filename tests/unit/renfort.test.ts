@@ -36,6 +36,16 @@ describe('« Avec deux rails de plus » : ce qui ouvrirait de nouveaux circuits'
     expect(recentes).not.toContain(renfort(BASE, cat, { ...opt, dejaVus: epuiser(BASE), recentes })!.exemple.famille)
   })
 
+  it('un circuit que la caisse sait déjà faire ne compte pas comme nouveau, même jamais montré', () => {
+    // Rien n'a encore été montré : sans ce tri, l'ovale de tous les jours passerait pour une nouveauté.
+    const inv: Inventaire = { 'courbe-grande': 12, 'droite-longue': 6, 'droite-courte': 4 }
+    const r = renfort(inv, cat, opt)!
+    expect(Object.keys(manquantes(r.exemple.circuit, cat, inv)).length).toBeGreaterThan(0)
+    const lots = [1, 2, 3].flatMap((graine) => proposer(additionner(inv, r.ajout), cat, { ...opt, graine, nombre: 6 }))
+    const neufs = new Set(lots.filter((p) => Object.keys(manquantes(p.circuit, cat, inv)).length > 0).map((p) => p.circuit.id))
+    expect(r.nouveaux).toBe(neufs.size)
+  })
+
   it('la même caisse a toujours la même réponse', () => {
     expect(renfort(BASE, cat, opt)).toEqual(renfort(BASE, cat, opt))
   })
