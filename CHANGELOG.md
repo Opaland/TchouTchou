@@ -561,6 +561,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   - Tant que rien n'est compté, chacun des huit trains reste comme il est
     dessiné.
   - « Mes rails » l'explique sous les trois compteurs.
+- **La réussite se fête par le train.** Dès que la boucle se ferme dans
+  l'atelier, le petit train part sur le circuit que l'enfant vient d'inventer,
+  avant toute question sur son nom. Pareil au bout du guide de montage, quand
+  toutes les pièces y sont. Le train part même si on l'avait arrêté la fois
+  d'avant, et téléphone couché il roule à côté du bravo.
 
 #### Préparations
 
@@ -632,6 +637,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   même chose change des deux côtés au même instant, la dernière l'emporte.
 - **Un lien s'ouvre même si l'appareil refuse de retenir quoi que ce soit**
   (mémoire pleine) : la page restait blanche.
+- Un double appui sur la dernière pièce ne quitte plus la fête, ni dans le guide
+  de montage, ni dans un défi.
 - Une page rechargée pendant l'analyse d'une photo le dit à chaque fois : elle
   l'oubliait parfois, alors que l'analyse a pu être facturée.
 - Dans « Ma collection », la vignette dit chaque sorte de rail qui manque, pas

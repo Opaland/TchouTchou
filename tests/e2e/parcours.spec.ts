@@ -137,6 +137,8 @@ test('le guide de montage avance pièce par pièce et relève ce qui manque', as
   const bilan = page.getByRole('status').filter({ hasText: 'il manque 1 pièce' })
   await expect(bilan).toHaveCount(1)
   await expect(bilan).toContainText('Grande courbe')
+  // Un appui collé au dernier « Pièce posée » est un doigt qui tape deux fois : il ne fait rien.
+  await page.waitForTimeout(500)
   await page.getByRole('button', { name: 'Revenir d’une pièce' }).click()
   await expect(page.getByText('Pièce 8 sur 8')).toBeVisible()
 })

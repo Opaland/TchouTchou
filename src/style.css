@@ -31,9 +31,8 @@ button { cursor: pointer; }
 /* La fin de chaque page s'arrête au-dessus du menu, dont la hauteur est mesurée : elle grandit avec le texte. */
 main { flex: 1; padding-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .circuit-ouvert main { padding-bottom: 1.5rem; }
-/* Dans le guide de montage, pas de menu ni de barre collée : la place gardée en bas reste large, pour que la page
-   se cale sur « Retour au circuit » quand la fête remplace le bilan (le bouton « On l'a monté ! » ne bouge pas). */
-html:has(.montage) { scroll-padding-bottom: 11rem; }
+/* Au bout du guide de montage, ni menu ni barre collée : rien à réserver en bas. */
+html:has(.montage .bilan) { scroll-padding-bottom: 1rem; }
 .icone { width: 1.5em; height: 1.5em; flex: none; }
 .bouton, .retour, .modes button, .wagon { display: inline-flex; align-items: center; gap: 0.45rem; }
 .pour-impression { display: none; }
@@ -435,12 +434,18 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Au bout du guide : le gros bouton sur toute la largeur, la sortie bien à l'écart. */
 .actions.fin { flex-direction: column; align-items: stretch; gap: 1.75rem; }
 .actions.fin .bouton { justify-content: center; }
+.monte-et-train { display: flex; align-items: center; gap: 0.75rem; }
+.monte-et-train .monte { flex: 1; }
+.monte-et-train .bouton-train { flex: none; }
 .idee.retire .apercu, .idee.retire .resume { opacity: 0.55; }
 /* Vide, le cadre annoncé reste dans la page sans y prendre de place. */
 .fete:not(.avis) { position: absolute; }
 .bilan { display: grid; gap: 1rem; position: relative; align-content: start; }
 .fete.avis { display: grid; gap: 0.5rem; justify-items: start; position: relative; }
 .fete [role='status'] { justify-self: stretch; display: grid; gap: 0.5rem; }
+/* Il arrive parfois sous un doigt qui tape deux fois : il attend un instant avant d'obéir. */
+.montage .fete > .bouton { animation: attends 0.8s; }
+@keyframes attends { from, to { pointer-events: none; } }
 .fete .rappel { font-size: 0.95rem; }
 /* La fête : le drapeau planté, un train entier qui passe, six confettis. Sans animation, tout est posé. */
 .fete .decor { position: relative; display: flex; align-items: flex-end; gap: 0.8rem; height: 4.6rem; }
@@ -638,7 +643,6 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .atelier .etat .suite { display: block; }
 .atelier .etat .compte { color: var(--sourd); }
 .atelier .etat.bravo .compte { color: var(--encre); }
-.atelier .etat .defile { display: block; height: 2.6rem; font-size: 2rem; }
 /* La baguette ne dépasse pas de sa ligne : « Je cherche… » ne grossit pas le bandeau. */
 .atelier .etat .baguette { position: relative; display: inline-block; width: 1.5em; height: 0; vertical-align: baseline; }
 .atelier .etat .baguette .icone { position: absolute; left: 0; bottom: -0.2em; width: 1.1em; height: 1.1em; }
@@ -678,6 +682,8 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .bouton[aria-disabled='true']:active { transform: none; }
 .garder { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
 .garder label { display: grid; gap: 0.1rem; font-weight: 700; flex: 1 1 12rem; }
+.garder .bouton, .garder .bouton-train { align-self: center; }
+@media (max-width: 23.5rem) { .garder:has(.bouton-train) label { flex-basis: 100%; } .garder:has(.bouton-train) .bouton { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.15; padding-inline: 0.7rem; } }
 .garder .boite-pleine { flex: 1 1 100%; padding: 0.5rem 0.7rem; border-radius: 0.7rem; background: #fde3df; border: 2px solid var(--rouge); font-weight: 700; }
 .garder .boite-pleine:empty { display: none; }
 .garder input { min-height: 3rem; width: 100%; padding: 0 0.7rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); }
@@ -689,7 +695,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .atelier .outils .rangee .bouton { min-width: 0; justify-self: start; }
 .atelier .outils .rangee .reprise { justify-self: end; }
 /* Les boutons viennent de changer de place : un second appui trop rapide ne déclenche rien. */
-.atelier.gele .palette, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
+.atelier.gele .palette, .atelier.gele .suite-defi, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
 .fiche .demande { display: grid; gap: 0.5rem; }
 .entree-atelier { margin-top: 0; }
 @media (min-width: 60rem) {
@@ -716,7 +722,6 @@ details.autres > .pieces { margin-top: 0.4rem; }
 @media (max-height: 50rem) and (max-width: 35.99rem) {
   .atelier { gap: 0.5rem; padding-bottom: 0.6rem; }
   .atelier .etat { padding-block: 0.35rem; min-height: calc(2.5em + 0.7rem + 4px); }
-  .atelier .etat .defile { height: 1.9rem; font-size: 1.5rem; }
   .atelier .tapis { height: clamp(7rem, calc(100dvh - 27.8rem), 31dvh); }
   .palette { row-gap: 0.7rem; }
   .geste { min-height: 0; padding-block: 0.25rem 0.2rem; }
@@ -730,7 +735,6 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .atelier > * { grid-column: 2; }
   .atelier .tapis { grid-column: 1; grid-row: 1 / span 5; position: sticky; top: 0.5rem; height: calc(100dvh - 1rem); }
   .atelier .etat { position: sticky; top: 0.25rem; z-index: 2; font-size: 0.9rem; }
-  .atelier .etat .defile { height: 1.9rem; font-size: 1.5rem; }
   .palette { --colonnes: 4; --ecart: 0.5rem; row-gap: 0.75rem; }
   .geste .quoi { font-size: 0.78rem; }
   /* Le bandeau collé ne recouvre ni le bouton qui reçoit le focus ni le champ où l'on tape : la page s'arrête dessous. */
@@ -740,7 +744,6 @@ details.autres > .pieces { margin-top: 0.4rem; }
   /* Depuis l'atelier, on n'imprime que le plan : ni palette, ni champ, ni bouton. */
   .atelier .palette, .atelier .garder, .atelier .consigne, .atelier .refait, .atelier .note { display: none; }
   .atelier .tapis { height: 14cm; position: static; }
-  .atelier .etat .defile { display: none; }
 }
 /* Dans l'atelier, le menu est rangé : pas de place à lui garder sous la page, qui tient ainsi sans défiler. */
 main:has(.atelier) { padding-bottom: 0; }
@@ -866,6 +869,17 @@ main:has(.atelier) { padding-bottom: 0; }
   .montage .actions:not(.fin) { flex-direction: column; align-items: stretch; gap: 1.5rem; }
   .montage .actions:not(.fin) .bouton { justify-content: center; }
   .montage .actions:not(.fin) .bouton.principal { min-height: 4rem; font-size: 1.3rem; }
+}
+/* Téléphone couché, circuit terminé : le train roule d'un côté, le bravo et son bouton sont de l'autre. */
+@media (max-height: 34rem) and (min-width: 36rem) {
+  .montage:has(.bilan) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; align-items: start; }
+  .montage:has(.bilan) > * { grid-column: 1 / -1; }
+  .montage:has(.bilan) > .tapis { grid-column: 1; grid-row: 3 / span 2; height: min(68dvh, 30rem); }
+  .montage:has(.bilan) > .bilan { grid-column: 2; grid-row: 3; }
+  .montage:has(.bilan) > .actions { grid-column: 2; grid-row: 4; gap: 1rem; }
+  /* « Annuler » se range à droite, hors du doigt qui vient de toucher « On l'a monté ! ». */
+  .montage .fete.avis { grid-template-columns: minmax(0, 1fr) auto; }
+  .montage .fete.avis > .bouton { align-self: start; }
 }
 /* Téléphone court : le plan rend de la hauteur pour que « Je ne la trouve pas » reste dans l'écran. */
 @media (max-width: 36rem) and (max-height: 45rem) {
