@@ -213,6 +213,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .scene .choix-loco .dessin-loco { width: 3.4rem; height: 2.1rem; }
 .scene .reglages-train { position: absolute; top: 0.5rem; right: 0.5rem; left: 0.5rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; pointer-events: none; }
+/* Cinq ronds sur une seule rangée, sur un téléphone de 375 px aussi. */
+@media (max-width: 24rem) { .scene .reglages-train { gap: 0.2rem; } }
 .scene .rond {
   pointer-events: auto; width: 3.35rem; height: 3.35rem; padding: 0; display: grid; place-items: center;
   border-radius: 50%; border: 2px solid var(--vert); background: rgb(255 255 255 / 0.92); color: var(--vert);
@@ -240,6 +242,61 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .scene .va-gare .icone { width: 1.7rem; height: 1.7rem; }
 .scene .va-gare[data-en-route] { background: var(--vert); color: var(--blanc); }
 .scene .voyage.monte { background: var(--vert); color: var(--blanc); }
+/* Le poste de conduite : un cadran et une manette, à la place des trois boutons. */
+.scene .pile { display: flex; flex-direction: column; justify-content: flex-end; align-self: flex-end; gap: 0.4rem; }
+.scene .vers-pupitre { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 4.2rem; min-height: 3.6rem; padding: 0.2rem 0.3rem; border: 2px solid var(--vert); border-radius: 1.1rem; background: var(--blanc); color: var(--vert); font-weight: 700; font-size: 0.85rem; }
+.scene .vers-pupitre[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
+.scene .vers-pupitre .icone { width: 1.7rem; height: 1.7rem; }
+/* Le cadran à gauche, la manette tout à droite : entre les deux, on voit la voie. */
+.scene .pupitre { display: contents; }
+.scene .pupitre > * { pointer-events: auto; }
+.scene .compteur { pointer-events: none; }
+.scene .manette { order: 3; margin-left: auto; }
+.scene .pupitre + .pile { order: 2; }
+/* Téléphone couché : la petite carte s'écarte de la manette, qui monte jusqu'à elle. */
+@media (max-height: 34rem) and (min-width: 40rem) { .scene:has(.pupitre) .mini-carte { margin-right: 5.4rem; } }
+.scene .compteur { width: min(8.6rem, 38vw); height: min(8.6rem, 38vw); }
+.compteur .fond { fill: var(--blanc); stroke: var(--vert); stroke-width: 2.5; }
+.compteur .zone { fill: none; stroke: #8c938e; stroke-width: 7; }
+.compteur .verte { stroke: #3a9d5d; }
+.compteur .bord { stroke: var(--encre); stroke-width: 2.6; }
+.compteur .trait { stroke: var(--encre); stroke-width: 1.6; stroke-linecap: round; }
+.compteur .aiguille { fill: #d63a2f; }
+.compteur .moyeu { fill: var(--encre); }
+.compteur text { text-anchor: middle; font-weight: 700; fill: var(--encre); }
+.compteur .chiffre { font-size: 17px; }
+.compteur .unite { font-size: 8.5px; }
+/* Plus vite que conseillé : le cadran se teinte. Rien d'autre n'arrive. */
+.compteur[data-trop] .fond { fill: #ffd9a8; stroke: #b34a05; stroke-width: 5; }
+.scene .manette { display: flex; flex-direction: column; box-sizing: border-box; width: min(4.6rem, 22vw); height: min(14rem, 252px, 57vh); padding: 2px; border: 2px solid var(--vert); border-radius: 1.1rem; background: var(--blanc); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.scene .manette span { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; font-weight: 700; font-size: min(0.9rem, 4.4vw); line-height: 1.05; color: var(--encre); border-radius: 0.8rem; }
+.scene .manette svg { width: min(2.2rem, 10vw); height: min(0.8rem, 3.6vw); fill: currentColor; }
+/* Le train va seul à la gare : la manette attend qu'on la reprenne. */
+.scene .manette[data-seul] span { opacity: 0.45; }
+.scene .manette { position: relative; }
+/* La rainure, et la poignée ronde qu'on y pousse. */
+.scene .manette::before { content: ''; position: absolute; left: 50%; top: 1.2rem; bottom: 1.2rem; width: 0.7rem; transform: translateX(-50%); border-radius: 0.35rem; background: #e3ddcf; }
+.scene .manette span { position: relative; }
+.scene .manette [data-ici] { flex: none; box-sizing: border-box; align-self: center; width: min(100%, 4rem); height: calc(20% - 1px); border: 2.5px solid var(--encre); border-radius: 1.6rem; background: #f2b632; box-shadow: 0 3px 0 var(--encre); }
+.scene .manette [data-cran='-1'][data-ici] { background: var(--rouge); color: var(--blanc); }
+/* Les clochettes : une petite partition qu'on dessine au doigt, une colonne par clochette. */
+.scene .partition { box-sizing: border-box; width: min(100%, 23rem); padding: 0.4rem; border-radius: 1.1rem; border: 2px solid var(--vert); background: rgb(255 255 255 / 0.95); }
+.partition .portee { display: flex; height: 7.6rem; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.partition .place { position: relative; flex: 1; border-radius: 0.5rem; }
+.partition .place:nth-child(even) { background: #f3efe4; }
+/* La clochette : large et basse pour le grave, petite et haut perchée pour l'aigu. */
+.partition .place span { position: absolute; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: min(100%, 2.4rem); height: 1.35rem; border: 2px solid var(--encre); border-radius: 1rem 1rem 0.3rem 0.3rem; color: var(--encre); font-size: 0.8rem; font-weight: 700; line-height: 1; pointer-events: none; }
+.partition .place span[data-silence] { width: 0.5rem; height: 0.5rem; margin-bottom: 0.3rem; border: 0; border-radius: 50%; background: #9aa79f; }
+.partition .place[data-joue] span { transform: translateX(-50%) scale(1.25); box-shadow: 0 0 0 3px #ffd84d; }
+.partition .airs { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.35rem; }
+.partition .airs button { display: flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0.2rem 0.5rem; font-size: 0.85rem; border: 2px solid var(--vert); border-radius: 1rem; background: var(--blanc); color: var(--vert); font-weight: 700; white-space: nowrap; }
+.partition .airs .icone { width: 1.3rem; height: 1.3rem; }
+.partition .airs strong { flex: 1; min-width: 0; font-size: 0.8rem; line-height: 1.1; }
+/* La partition ouverte prend la place des compteurs sur un petit écran : on compose, puis on la referme. */
+/* Écran bas : pendant qu'on choisit sa locomotive, ce bouton laisse voir la scène. */
+@media (max-height: 34rem) { .scene:has(.choix-loco) .vers-clochettes { display: none; } }
+@media (max-width: 26rem), (max-height: 34rem) { .scene:has(.partition) :is(.ligne-voyage, .aide) { display: none; } }
+@media (max-width: 22.5rem) { .partition .airs { flex-wrap: wrap; row-gap: 0.1rem; } .partition .airs strong { flex-basis: 100%; } }
 /* Où roule le train, vu d'en haut : à droite, dans le ciel. Rien à toucher. */
 .scene .mini-carte { flex: none; box-sizing: border-box; width: 5.6rem; height: 4.6rem; margin-left: auto; padding: 0.15rem; border: 2px solid var(--vert); border-radius: 1.1rem; background: rgb(255 255 255 / 0.92); }
 .scene .mini-carte path, .scene .mini-carte rect, .scene .mini-carte circle { vector-effect: non-scaling-stroke; }
@@ -255,6 +312,14 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   .scene .voyage.monte { font-size: 0.85rem; line-height: 1.1; }
   .scene .va-gare { flex-direction: row; gap: 0.3rem; min-height: 2.75rem; }
   .scene .mini-carte { width: 4.2rem; height: 3.4rem; }
+  /* Des ronds un peu plus petits tiennent sur une seule rangée : la place gagnée va aux commandes. */
+  .scene .reglages-train { gap: 0.25rem; }
+  .scene .rond { width: 2.7rem; height: 2.7rem; }
+  .scene .rond .dessin-loco { width: 2.3rem; height: 1.6rem; }
+  .scene .compteur { width: min(6.8rem, 34vw); height: min(6.8rem, 34vw); }
+  .scene .manette { width: min(3.8rem, 20vw); }
+  .scene .pupitre + .pile :is(.vers-pupitre, .avertisseur) { min-width: 0; width: 4rem; padding-inline: 0.1rem; }
+  .scene .levier + .pile { flex-direction: row; }
   .scene .ligne-voyage:has(.mini-carte) { gap: 0.25rem; }
   .scene .ligne-voyage:has(.mini-carte) .va-gare { flex-direction: column; gap: 0; min-width: 3.6rem; padding-inline: 0.3rem; }
   .scene .ligne-voyage:has(.mini-carte) .voyage { width: 6.6rem; padding-inline: 0.5rem; gap: 0.5rem; }
@@ -334,6 +399,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .partage .lien { overflow-wrap: anywhere; }
 
 
+/* Le bouton en premier à l'œil : le texte s'allonge ou raccourcit sans le faire bouger sous le doigt. */
+.annulation .bouton { order: -1; }
+.annulation .bouton[aria-disabled='true'] { opacity: 0.6; cursor: default; }
 .annulation { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .mesures input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
 .avis.bravo { overflow: hidden; }
@@ -758,6 +826,9 @@ main:has(.atelier) { padding-bottom: 0; }
 
 /* Fiche d'un circuit : la scène laisse la place de son en-tête, pour que vitesses et klaxon tiennent dans l'écran. */
 @media (min-height: 40rem) and (max-width: 36rem) { .fiche:not(.montage) .tapis:has(.scene) { height: max(16rem, min(62dvh, 100dvh - 18rem, 38rem)); min-height: 16rem; } }
+/* La partition prend la moitié d'un petit écran : l'image grandit, sinon elle couvrirait les boutons, dont celui qui la referme. */
+@media (max-width: 26rem) { .fiche:not(.montage) .tapis:has(.scene .partition) { min-height: 27rem; } }
+@media (max-width: 22.5rem) { .fiche:not(.montage) .tapis:has(.scene .partition) { min-height: 30rem; } }
 .modes .nom-court { display: none; }
 /* Téléphone : les trois façons de voir sur une ligne, le dessin au-dessus d'un mot court. */
 @media (max-width: 30rem) {

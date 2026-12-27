@@ -38,14 +38,11 @@ function bouche(c: Circuit, x: number, y: number, r: number): boolean {
 
 const DEMI_LARGEURS = { pompiers: 33, camion: 35, bus: 35, sapin: 17, boule: 17, voiture: 27 } as const
 
-/** Ce qui monte plus haut que l'œil du conducteur, ou presque : collé à la voie, il remplit le bord de l'image. */
-const HAUTS = new Set(['grue', 'eglise', 'boutique', 'camion', 'bus', 'pompiers', 'voiture', 'promeneurs', 'sapin', 'boule', 'feu'])
-
 describe('la vue depuis la locomotive reste dégagée', () => {
   for (const [nom, c] of Object.entries(CIRCUITS)) {
-    it(`${nom} : rien de haut collé à la voie, qui remplirait le bord de l’image au passage`, () => {
+    it(`${nom} : aucun jouet collé à la voie : il remplirait l’image au passage, ou toucherait une clochette`, () => {
       const voie = echantillonner(c, cat, 4).filter((p) => p.z <= 1)
-      for (const j of placerCoffret(c, cat, 40, placerDecor(c, cat, 40)).filter((j) => HAUTS.has(j.genre))) {
+      for (const j of placerCoffret(c, cat, 40, placerDecor(c, cat, 40))) {
         const proche = Math.min(...voie.map((p) => Math.hypot(p.x - j.x, p.y - j.y)))
         // 3 cm d'air au moins entre le bord du rail et la place du jouet.
         expect(proche - j.rayon - 20, j.genre).toBeGreaterThanOrEqual(30)

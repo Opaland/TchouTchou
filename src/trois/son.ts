@@ -23,6 +23,7 @@ export interface SondeSon {
   cri: string
   /** Passages devant la gare entendus. */
   tintements: number
+  notes: number[]
   /** Fois où l'on a entendu des voyageurs monter. */
   montees: number
 }
@@ -47,6 +48,8 @@ export interface SonTrain {
   paysage: (coin: CoinVivant) => void
   /** Le train passe devant la gare : une clochette. */
   tinter: () => void
+  /** Une clochette de la voie, à la hauteur donnée (numéro MIDI). */
+  clochette: (hauteur: number) => void
   /** Des voyageurs montent : un petit « hop » par voyageur, de plus en plus haut, sur les notes du carillon. Rien à voir avec le carillon, qui sonne à tout arrêt. */
   monter: (combien: number) => void
   sonde: () => SondeSon
@@ -467,6 +470,8 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
   }
   let montees = 0
   let tintements = 0
+  /** Les dernières clochettes jouées. */
+  const notes: number[] = []
   let paysages = 0
   let cri = ''
   /** Une voix de bête, calculée : une corde vocale (dents de scie) qui glisse d'une hauteur à l'autre, dans une bouche (filtre). */
@@ -579,10 +584,17 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       paysages++
     },
     tinter() {
-      if (ferme) return
+      if (ferme || ctx.state !== 'running') return
       // Une seule clochette, plus haute que le carillon de gare : celui qui passe, et celui qui s'arrête, se distinguent.
       cloche(88, ctx.currentTime + 0.02, 0.9, 0.12)
       tintements++
+    },
+    clochette(hauteur) {
+      // En pause, l'horloge du son est arrêtée : les notes s'empileraient et partiraient toutes ensemble au retour.
+      if (ferme || ctx.state !== 'running') return
+      cloche(hauteur, ctx.currentTime + 0.02, 1.1, 0.2)
+      notes.push(hauteur)
+      if (notes.length > 32) notes.shift()
     },
     monter(combien) {
       if (ferme || combien <= 0) return
@@ -599,6 +611,7 @@ export function creerSon(modeleInitial: ModeleLoco): SonTrain | null {
       carillons,
       montees,
       tintements,
+      notes: [...notes],
       paysages,
       cri,
     }),

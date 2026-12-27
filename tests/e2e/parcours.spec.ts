@@ -270,12 +270,42 @@ test('un coffret ajouté par erreur, ou une caisse vidée, se rattrape', async (
   await expect(courbes).toHaveValue('20')
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await expect(courbes).toHaveValue('10')
-  // L'offre d'annulation ne sert qu'une fois.
+  // Le premier ajout s'annule aussi : on revient à la caisse de départ, et l'offre disparaît.
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(courbes).toHaveValue('0')
   await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)
+  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await page.getByRole('button', { name: 'Vider la caisse' }).click()
   await expect(courbes).toHaveValue('0')
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await expect(courbes).toHaveValue('10')
+})
+
+test('un coffret martelé cinq fois : la caisse le dit, et cinq appuis la remettent comme avant', async ({ page }) => {
+  await arriver(page)
+  const courbes = page.getByLabel('Nombre de pièces : Grande courbe')
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await expect(courbes).toHaveValue('50')
+  await expect(page.getByRole('button', { name: 'Annuler ce changement (5)' })).toBeVisible()
+  await recharger(page)
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(courbes).toHaveValue('0')
+  await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)
+})
+
+test('« Annuler » martelé au même endroit, un appui de trop compris, n’ajoute pas de coffret', async ({ page }) => {
+  await arriver(page)
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  const { x, y, width, height } = (await page.getByRole('button', { name: 'Annuler ce changement' }).boundingBox())!
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.click(x + width / 2, y + height / 2)
+    await page.waitForTimeout(120)
+  }
+  await expect(page.getByLabel('Nombre de pièces : Grande courbe')).toHaveValue('0')
+  await expect(page.getByRole('button', { name: 'C’est annulé' })).toBeVisible()
+  // Le bandeau s'en va dès que la caisse change autrement.
+  await page.getByRole('button', { name: 'Ajouter une pièce : Arbre' }).click()
+  await expect(page.getByRole('button', { name: 'C’est annulé' })).toHaveCount(0)
 })
 
 test('un circuit ouvert range le menu, et s’ouvre par le haut', async ({ page }) => {

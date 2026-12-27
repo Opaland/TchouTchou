@@ -206,7 +206,7 @@ n'étaient pas ceux des rails Lillabo.
 | 116 | Chaque type de rail a son motif et son symbole, lisibles sans la couleur | 62 | ⬜ |
 | 117 | Tout ce qui se glisse se fait aussi en tapant, et aucun bouton au ras du bord de l'écran | 71 | ⬜ |
 
-## 13. Aux commandes du train (lots 118 à 126)
+## 13. Aux commandes du train (lots 118 à 126, 205)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
@@ -217,8 +217,9 @@ n'étaient pas ceux des rails Lillabo.
 | 122 | « Va à la gare » : on touche une gare, le train y va tout seul | 59 | ✅ |
 | 123 | Sa propre voix pour le sifflet et l'annonce en gare | 68 | ⬜ |
 | 124 | Des décors qui répondent au doigt : la vache meugle, le moulin accélère | 69 | ✅ |
-| 125 | Des clochettes le long de la voie : le train joue une mélodie en passant | 79 | ⬜ |
+| 125 | Des clochettes le long de la voie : le train joue une mélodie en passant | 79 | ✅ |
 | 126 | Les aiguillages en roulant : une flèche montre la voie, un toucher la change | 80 | ⬜ |
+| 205 | Un poste de conduite : compteur à aiguille gradué comme le vrai train, manette à cinq crans, élan et descentes (première part de l'issue 251) | 251 | ✅ |
 
 ## 14. La caisse sans mauvaise surprise (lots 127 à 133)
 
