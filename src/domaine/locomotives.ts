@@ -46,8 +46,8 @@ const FICHES: Fiche[] = [
   // Un nom de famille de trains, pas une marque : ni sigle ni nom commercial d'un exploitant.
   { id: 'grandeVitesse', nom: 'Train à grande vitesse', designation: 'Train à grande vitesse', avertisseur: 'Deux tons', vitesseMax: 320, indivisible: true, caisse: '#f4f6f8', toit: '#7b3fa6', wagons: ['#f4f6f8', '#f4f6f8'], fumee: false },
   // Violet profond et face noire.
-  { id: 'tramtrain', nom: 'Tram-train', designation: 'Tram-train de l’Ouest lyonnais', avertisseur: 'Cloche', vitesseMax: 100, voitures: 3, indivisible: true, caisse: '#6b2372', toit: '#32123f', wagons: ['#6b2372', '#6b2372'], fumee: false },
-  { id: 'regional', nom: 'À étage', designation: 'Train régional à étage', avertisseur: 'Trompe', vitesseMax: 160, caisse: '#1a1c70', toit: '#dfe3ea', wagons: ['#1a1c70', '#1a1c70'], fumee: false },
+  { id: 'tramtrain', nom: 'Tram-train', designation: 'Tram-train de l’Ouest lyonnais', avertisseur: 'Cloche', vitesseMax: 100, voitures: 3, indivisible: true, caisse: '#86379a', toit: '#32123f', wagons: ['#86379a', '#86379a'], fumee: false },
+  { id: 'regional', nom: 'À étage', designation: 'Train régional à étage', avertisseur: 'Trompe', vitesseMax: 160, caisse: '#1e1e8c', toit: '#dfe3ea', wagons: ['#1e1e8c', '#1e1e8c'], fumee: false },
   { id: 'marchandises', nom: 'Marchandises', designation: 'Locomotive de marchandises', avertisseur: 'Corne', vitesseMax: 140, caisse: '#6cc04a', toit: '#8a9199', wagons: ['#8a9199', '#3d4652'], fumee: false },
   { id: 'autorail', nom: 'Autorail', designation: 'Petit autorail bleu', avertisseur: 'Tut-tut', vitesseMax: 140, voitures: 0, indivisible: true, caisse: '#3fb0f0', toit: '#f4f6f8', wagons: ['#3fb0f0', '#3fb0f0'], fumee: false },
 ]

@@ -51,6 +51,60 @@ describe('les véhicules des huit trains', () => {
     expect(demiLargeur).toBeLessThan(9)
   })
 
+  it('la livrée est peinte sur la caisse même : le bas violet monte jusqu’à la pointe, le pare-brise est sur le nez', () => {
+    const [tete] = rame('grandeVitesse', 2)
+    tete!.groupe.updateMatrixWorld(true)
+    /** La première chose touchée en partant de `depuis` dans le sens `vers`. */
+    const touche = (depuis: THREE.Vector3, vers: THREE.Vector3) => {
+      const [t] = new THREE.Raycaster(depuis, vers).intersectObject(tete!.caisse, true)
+      const mat = (t!.object as THREE.Mesh).material as THREE.MeshStandardMaterial
+      return { x: t!.point.x, couleur: `#${mat.color.getHexString()}` }
+    }
+    const flanc = (y: number, z: number) => touche(new THREE.Vector3(100, y, z), new THREE.Vector3(-1, 0, 0))
+    // Sur le flanc droit : violet en bas, blanc au-dessus, sans marche ni plaque rapportée.
+    for (const z of [-30, -13.5, 0]) {
+      expect(flanc(14, z).couleur, `bas à z=${z}`).toBe('#7b3fa6')
+      expect(flanc(22, z).couleur, `haut à z=${z}`).toBe('#f4f6f8')
+      expect(flanc(14, z).x, `bas à z=${z}`).toBeCloseTo(flanc(22, z).x, 2)
+    }
+    expect(flanc(12.5, 33).couleur, 'bas du nez').toBe('#7b3fa6')
+    const dessus = (z: number) => touche(new THREE.Vector3(0, 100, z), new THREE.Vector3(0, -1, 0)).couleur
+    expect(dessus(14), 'pare-brise').toBe('#203450')
+    expect(dessus(31), 'bout du nez').toBe('#f4f6f8')
+  })
+
+  it('rien ne flotte sur ses roues : de côté, la caisse ou le bogie coiffe le haut de chacune', () => {
+    for (const l of LOCOMOTIVES) {
+      rame(l.id, l.voitures).forEach((v, rang) => {
+        // La vapeur montre ses grandes roues et sa bielle : c’est à elles qu’on la reconnaît.
+        if (l.id === 'vapeur' && rang === 0) return
+        v.groupe.updateMatrixWorld(true)
+        for (const roue of v.roues.filter((r) => r.position.x > 0)) {
+          const rayon = roue.position.y
+          const [t] = new THREE.Raycaster(new THREE.Vector3(100, 2 * rayon - 1, roue.position.z), new THREE.Vector3(-1, 0, 0)).intersectObject(v.groupe, true)
+          const nom = `${l.nom}, véhicule ${rang}, roue à ${roue.position.z}`
+          expect(t!.object, nom).not.toBe(roue)
+          expect(rayon, nom).toBeLessThan(7)
+        }
+      })
+    }
+  })
+
+  it('depuis le poste de conduite, la caisse reste sous le regard : elle ne bouche pas la voie', () => {
+    // L’œil (hauteur, place) et l’angle sous lequel il voit le bord du capot, tels que la scène les règle.
+    const yeux = { diesel: [45, -5, 22.5], grandeVitesse: [45, -6, 24.5], regional: [40, 10, 25.5], marchandises: [45, 10, 24.5], autorail: [44, 6, 26.5] } as const
+    for (const [id, [oeil, place, angle]] of Object.entries(yeux)) {
+      const v = creerLocomotive(id as keyof typeof yeux)
+      v.groupe.updateMatrixWorld(true)
+      // Devant l’œil, à un travers de main et au-delà, on regarde d’en haut ce que l’on touche en premier.
+      for (let z = place + 16; z <= 28; z += 3) {
+        const [t] = new THREE.Raycaster(new THREE.Vector3(0, 100, z), new THREE.Vector3(0, -1, 0)).intersectObject(v.caisse, true)
+        const ligne = oeil - Math.tan((angle * Math.PI) / 180) * (z - place)
+        expect(t!.point.y, `${id} à z=${z}`).toBeLessThanOrEqual(ligne + 2.5)
+      }
+    }
+  })
+
   it('aucune rame ne descend sous le rail, et chacune reste légère à dessiner sur un téléphone', () => {
     for (const l of LOCOMOTIVES) {
       let triangles = 0
