@@ -45,7 +45,7 @@ export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inven
         <p className="cache" role="status">
           {attente}
         </p>
-        <p className="note" aria-hidden="true">
+        <p className="note-attente" aria-hidden="true">
           {attente}
         </p>
       </>
