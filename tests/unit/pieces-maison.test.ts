@@ -79,7 +79,7 @@ describe('les pièces de la maison : catalogue', () => {
     }
   })
 
-  it('compte comme rails les pièces que le train traverse, pas la plaque, le grand pont ni le tunnel', () => {
+  it('compte comme rails les pièces que le train traverse, pas la plaque tournante, le grand pont ni le tunnel', () => {
     const inv: Inventaire = { 'droite-72': 2, 'passage-a-niveau': 1, 'clochette-brio': 1, 'plaque-tournante': 1, 'grand-pont': 1, tunnel: 1 }
     expect(totalVoie(inv, cat)).toBe(4)
   })
@@ -296,7 +296,7 @@ describe('les pièces de la maison : les idées de circuits', () => {
   it('sans pièce nouvelle, les idées sont exactement celles d’avant', () => {
     const avant = proposer(COFFRET_50, cat, options).map((p) => p.circuit.id)
     expect(avant.every((id) => /^[GDgdLCMN]+$/.test(id))).toBe(true)
-    // La plaque, le grand pont et le tunnel ne changent rien à la recherche.
+    // La plaque tournante, le grand pont et le tunnel ne changent rien à la recherche.
     expect(proposer({ ...COFFRET_50, 'plaque-tournante': 1, 'grand-pont': 1, tunnel: 2 }, cat, options).map((p) => p.circuit.id)).toEqual(avant)
   })
 
