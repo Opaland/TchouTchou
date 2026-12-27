@@ -21,6 +21,47 @@ const ovalePont = circuit([M, L, N, L, G, G, G, G, L, L, L, L, G, G, G, G])
 const epingle = circuit([L, L, L, L, L, L, G, G, G, G, G, D, G, D, G, D, L, L, L])
 const ecartDeCap = (a: number, b: number) => Math.abs(((((a - b) % 180) + 270) % 180) - 90)
 
+describe('les coins qui répondent au doigt', () => {
+  for (const [nom, c] of [['huit à pont', huitPont], ['ovale', ovale], ['cercle', cercle]] as const) {
+    it(`${nom} : la ferme, le moulin et l’étang tiennent dans l’image d’ouverture, tournés vers nous`, () => {
+      const voie = echantillonner(c, cat, 10)
+      const xs = voie.map((p) => p.x)
+      const ys = voie.map((p) => p.y)
+      const vivants = placerDecor(c, cat, 40).filter((d) => ['ferme', 'moulin', 'etang'].includes(d.genre))
+      expect(vivants.map((d) => d.genre).sort()).toEqual(['etang', 'ferme', 'moulin'])
+      for (const d of vivants) {
+        // Entre la gauche et la droite de la voie : un téléphone debout coupe ce qui dépasse.
+        expect(d.x, d.genre).toBeGreaterThan(Math.min(...xs))
+        expect(d.x, d.genre).toBeLessThan(Math.max(...xs))
+        expect(d.y, d.genre).toBeGreaterThan(Math.min(...ys) - 100)
+        expect(d.y, d.genre).toBeLessThan(Math.max(...ys) + 100)
+        // L'avant du moulin et de la ferme est du côté du fond quand le cap vaut 0.
+        expect(Math.cos((d.cap * Math.PI) / 180), d.genre).toBeLessThan(0)
+      }
+    })
+  }
+})
+
+describe('les coins vivants vus de l’ouverture', () => {
+  it('aucun arbre planté juste devant', () => {
+    for (const c of [huitPont, ovale, cercle, ovalePont]) {
+      const decor = placerDecor(c, cat, 40)
+      for (const v of decor.filter((d) => ['ferme', 'moulin', 'etang'].includes(d.genre)))
+        for (const a of decor.filter((d) => d.genre === 'arbre'))
+          if (Math.abs(a.x - v.x) < 30) expect(a.y > v.y || v.y - a.y > 130, `arbre devant ${v.genre}`).toBe(true)
+    }
+  })
+  // La profondeur compte pour 0,64 : la vue plonge de biais.
+  for (const [nom, c] of [['huit à pont', huitPont], ['ovale', ovale], ['ovale à pont', ovalePont]] as const) {
+    it(`${nom} : ils ne se masquent pas, et la gare non plus`, () => {
+      const coins = placerDecor(c, cat, 40).filter((d) => ['ferme', 'moulin', 'etang', 'gare'].includes(d.genre))
+      for (const a of coins) for (const b of coins) {
+        if (a.genre < b.genre) expect(Math.hypot(a.x - b.x, (a.y - b.y) * 0.64), `${a.genre} et ${b.genre}`).toBeGreaterThan(120)
+      }
+    })
+  }
+})
+
 describe('décor autour de la voie', () => {
   for (const [nom, c] of [['huit à pont', huitPont], ['ovale', ovale], ['cercle', cercle], ['ovale à pont', ovalePont], ['épingle', epingle]] as const) {
     it(`${nom} : rien sur la voie, sauf le tunnel qui l’enjambe loin du pont`, () => {

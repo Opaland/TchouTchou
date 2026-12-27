@@ -692,7 +692,7 @@ test('le son : le train s’entend dès qu’on le regarde, le réglage est gard
   await expect(son).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('button', { name: 'Klaxon du train' }).click()
   await page.getByRole('button', { name: 'Rouler vite' }).click()
-  await page.locator('canvas').click({ position: { x: 20, y: 120 } })
+  await page.locator('canvas').click({ position: { x: 20, y: 260 } })
   expect(await etatsAudio(page)).toEqual([])
 
   // Remettre le son, changer de vue : le même contexte continue, rien n'a été fermé.
@@ -722,7 +722,7 @@ test('si le navigateur retient le son à l’ouverture, le premier appui sur la 
   await expect(page.getByRole('button', { name: 'Son', exact: true })).toHaveAttribute('aria-pressed', 'true')
   expect(await etatsAudio(page)).toEqual([])
   // Un appui sur l'image elle-même, pas sur une commande du train.
-  await page.locator('canvas').click({ position: { x: 20, y: 120 } })
+  await page.locator('canvas').click({ position: { x: 20, y: 260 } })
   await expect.poll(() => etatsAudio(page)).toEqual(['running'])
   expect(erreurs).toEqual([])
 })
@@ -1160,7 +1160,7 @@ test('le plein écran couvre la fenêtre, garde les commandes, et se quitte par 
       .toBeLessThan(0.01)
     // Le mode casque ne s'y mêle pas.
     await expect(scene).toHaveAttribute('data-casque', 'false')
-    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
+    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
     await page.getByRole('button', { name: 'Rouler vite' }).click()
     await expect(page.getByRole('button', { name: 'Rouler vite' })).toHaveAttribute('aria-pressed', 'true')
     if (sortie === 'bouton') await page.getByRole('button', { name: 'Quitter le plein écran' }).click()
@@ -1196,7 +1196,7 @@ test('là où le vrai plein écran est refusé, le plein cadre suit la rotation 
     await expect
       .poll(() => page.locator('canvas').evaluate((c: HTMLCanvasElement) => Math.abs(c.width / c.height - c.clientWidth / c.clientHeight)))
       .toBeLessThan(0.01)
-    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
+    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
   }
   await page.keyboard.press('Escape')
   await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')

@@ -18,13 +18,21 @@ export interface Decor {
 
 /** Combien de chaque chose, au plus, et la place de chacune : le téléphone doit rester fluide. */
 const VOULUS: [GenreDecor, number, number][] = [
-  ['moulin', 1, 42],
   ['ferme', 1, 78],
   ['etang', 1, 62],
+  ['moulin', 1, 42],
   ['maison', 4, 36],
   ['arbre', 16, 24],
   ['fleurs', 12, 13],
 ]
+
+/** Les coins qui répondent au doigt, et vers où ils se tournent : de face ou de trois quarts pour qui ouvre la vue. */
+const VIVANTS: ReadonlySet<GenreDecor> = new Set(['moulin', 'ferme', 'etang'])
+const CAPS_VIVANTS = [180, 135, 225]
+/** À l'ouverture on regarde d'en haut, de biais : la profondeur est écrasée d'autant sur l'image. */
+const PROFONDEUR_VUE = 0.64
+/** Écart voulu à l'image entre deux coins vivants, ou avec la gare, en millimètres. */
+const ECART_A_L_IMAGE = 150
 
 /** Distance gardée entre le bord d'un objet et l'axe de la voie, en plus de la demi-largeur du rail. */
 const MARGE = 6
@@ -76,23 +84,43 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
   // Le tunnel de verdure et la gare tiennent à la voie : on leur cherche une droite au sol.
   const droites = droitesAuSol(c, cat, poses)
   for (const t of tunnelsSur(c, cat, poses, voie, tunnels)) decor.push({ genre: 'tunnel', x: t.x, y: t.y, cap: t.cap, rayon: 100, variante: 0 })
-  gare: for (const { el, i } of droites) {
-    const m = avancerPartiel(poses[i]!, el, cat, 0.5)
-    for (const cote of [1, -1]) {
-      const cap = (m.cap * Math.PI) / 180
-      const recul = couloir + 62
-      const x = m.x - Math.sin(cap) * cote * recul
-      const y = m.y + Math.cos(cap) * cote * recul
-      if (loinDeLaVoie(x, y, 62) && loinDesAutres(x, y, 62)) {
+  // Sans droite libre (un rond, un huit serré), la gare longe une courbe : le train a toujours où s'arrêter.
+  const courbes = c.elements
+    .map((el, i) => ({ el, i, piece: cat.get(el.piece) }))
+    .filter(({ piece, i }) => piece?.genre === 'courbe' && (poses[i]?.z ?? 0) <= 1)
+  // Parmi les places libres, celle dont le quai regarde le spectateur : la vue en relief s'ouvre du côté des y
+  // négatifs, donc la gare se met derrière la voie (vers les y positifs), quai et voyageurs vers nous.
+  // Le long d'une courbe, la voie tourne autour de la gare : elle recule de la flèche de la courbe, pour que
+  // les coins de son quai droit restent hors du rail.
+  const FLECHE = 12
+  for (const groupe of [droites, courbes]) {
+    const recul = couloir + 62 + (groupe === courbes ? FLECHE : 0)
+    let meilleure: { d: Decor; face: number } | null = null
+    for (const { el, i } of groupe) {
+      const m = avancerPartiel(poses[i]!, el, cat, 0.5)
+      for (const cote of [1, -1]) {
+        const cap = (m.cap * Math.PI) / 180
+        const x = m.x - Math.sin(cap) * cote * recul
+        const y = m.y + Math.cos(cap) * cote * recul
+        const face = y - m.y
+        // La moins bonne place ne vaut pas le tour de toute la voie.
+        if (meilleure && face <= meilleure.face + 1e-6) continue
+        if (!loinDeLaVoie(x, y, 62) || !loinDesAutres(x, y, 62)) continue
         // La gare regarde la voie : son quai est du côté des rails.
-        decor.push({ genre: 'gare', x, y, cap: m.cap + (cote === 1 ? 180 : 0), rayon: 62, variante: 0 })
-        break gare
+        meilleure = { d: { genre: 'gare', x, y, cap: m.cap + (cote === 1 ? 180 : 0), rayon: 62, variante: 0 }, face }
       }
+    }
+    if (meilleure) {
+      decor.push(meilleure.d)
+      break
     }
   }
 
   const alea = creerAlea(20261226)
   const bord = 230
+  /** Un arbre ou une maison juste devant un coin vivant le cacherait à l'ouverture. */
+  const cacheUnCoin = (genre: GenreDecor, x: number, y: number, rayon: number) =>
+    (genre === 'arbre' || genre === 'maison') && decor.some((d) => VIVANTS.has(d.genre) && Math.abs(d.x - x) < d.rayon * 0.6 + rayon && d.y > y && d.y - y < d.rayon + 130)
   const tirer = (genre: GenreDecor, nombre: number, rayon: number, essais: number) => {
     let faits = 0
     for (let essai = 0; essai < essais && faits < nombre; essai++) {
@@ -100,13 +128,47 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
       const y = e.minY - bord + alea() * (e.profondeur + 2 * bord)
       const variante = Math.floor(alea() * 1000)
       const cap = Math.floor(alea() * 8) * 45
-      if (!loinDeLaVoie(x, y, rayon) || !loinDesAutres(x, y, rayon)) continue
+      if (!loinDeLaVoie(x, y, rayon) || !loinDesAutres(x, y, rayon) || cacheUnCoin(genre, x, y, rayon)) continue
       decor.push({ genre, x, y, cap, rayon, variante })
       faits++
     }
   }
   // Pas de droite libre pour la gare : elle se pose où il reste de la place.
   if (!decor.some((d) => d.genre === 'gare')) tirer('gare', 1, 62, 200)
-  for (const [genre, nombre, rayon] of VOULUS) tirer(genre, nombre, rayon, 120)
+  // Le moulin, la ferme et l'étang répondent au doigt : parmi les places tirées, la plus proche du circuit,
+  // pour qu'ils soient dans l'image dès l'ouverture. En largeur d'abord : un téléphone debout coupe les côtés.
+  // Et plutôt devant (y petit) : le fond de l'image passe sous les boutons.
+  const milieu = { x: e.minX + e.largeur / 2, y: e.minY + e.profondeur / 2 }
+  /** Pose un coin vivant à la meilleure place tirée, et dit combien elle est mauvaise (0 : parfaite). */
+  const tirerPres = (genre: GenreDecor, rayon: number, essais: number): number => {
+    let mieux: { d: Decor; loin: number } | null = null
+    for (let essai = 0; essai < essais; essai++) {
+      const x = e.minX - bord + alea() * (e.largeur + 2 * bord)
+      const y = e.minY - bord + alea() * (e.profondeur + 2 * bord)
+      const variante = Math.floor(alea() * 1000)
+      const cap = CAPS_VIVANTS[Math.floor(alea() * CAPS_VIVANTS.length)]!
+      const dx = Math.abs(x - milieu.x)
+      // Vus de l'ouverture, ils ne doivent ni se cacher l'un l'autre, ni se disputer un appui.
+      const serre = decor.reduce((n, d) => (VIVANTS.has(d.genre) || d.genre === 'gare' ? Math.max(n, ECART_A_L_IMAGE - Math.hypot(d.x - x, (d.y - y) * PROFONDEUR_VUE)) : n), 0)
+      const loin = 1.5 * serre + 10 * Math.max(0, dx - e.largeur / 2) + 10 * Math.max(0, milieu.y - y - e.profondeur / 2, y - milieu.y - e.profondeur / 2 - 60) + 0.3 * dx + 0.4 * Math.max(0, y - milieu.y)
+      if ((mieux && loin >= mieux.loin) || !loinDeLaVoie(x, y, rayon) || !loinDesAutres(x, y, rayon)) continue
+      mieux = { d: { genre, x, y, cap, rayon, variante }, loin }
+    }
+    if (mieux) decor.push(mieux.d)
+    return mieux?.loin ?? Infinity
+  }
+  // Sur un petit circuit, le premier posé prend la place du suivant : on essaie dans tous les ordres et on garde
+  // celui dont le coin le plus mal placé l'est le moins.
+  const vivants = VOULUS.filter(([genre]) => VIVANTS.has(genre))
+  const ordres = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].map((o) => o.map((i) => vivants[i]!))
+  const avant = decor.length
+  let meilleurs: { poses: Decor[]; pire: number } | null = null
+  for (const ordre of ordres) {
+    const pire = Math.max(...ordre.map(([genre, , rayon]) => tirerPres(genre, rayon, 600)))
+    const poses = decor.splice(avant)
+    if (!meilleurs || poses.length > meilleurs.poses.length || (poses.length === meilleurs.poses.length && pire < meilleurs.pire)) meilleurs = { poses, pire }
+  }
+  decor.push(...meilleurs!.poses)
+  for (const [genre, nombre, rayon] of VOULUS) if (!VIVANTS.has(genre)) tirer(genre, nombre, rayon, 120)
   return decor
 }

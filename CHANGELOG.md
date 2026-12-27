@@ -25,6 +25,27 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Des voyageurs à la gare.** Sur le quai, des voyageurs attendent. Si l'on
+  arrête le train devant eux, ils montent (« 2 voyageurs montent ! ») et le
+  compteur grimpe ; quand le train est reparti, d'autres arrivent. Passer sans
+  s'arrêter ne fait rien perdre, et rien ne presse. À côté, le nombre de tours,
+  comptés de gare à gare : une clochette tinte à chaque passage. Une flèche
+  orange danse au-dessus du quai tant que quelqu'un attend, un petit « hop » s'entend à chaque montée, et un arrêt demandé un peu avant
+  la gare finit tout seul le long du quai : pas besoin de viser juste.
+- **« Gare » : le train y va tout seul.** Un appui sur le bouton, ou sur la
+  gare dans le paysage, et le train roule jusqu'au quai, s'y arrête et fait
+  monter les voyageurs. Reprendre le levier, c'est reprendre la conduite.
+- **Une petite carte, depuis la locomotive.** Un rond montre où roule le
+  train sur le circuit vu d'en haut, un carré orange montre la gare : on la
+  voit arriver.
+- **Le paysage répond au doigt.** On touche la ferme, les bêtes
+  sautent et la vache meugle ; le moulin, ses ailes s'emballent ; l'étang, les canards filent en cancanant.
+  On les voit dès l'ouverture (sauf l'étang d'un tout petit rond, sur
+  téléphone), et les bêtes font un petit bond
+  de temps en temps pour inviter à toucher. Les bruits sont calculés par
+  l'application, aucun fichier à télécharger.
+- **La gare est toujours au bord de la voie**, quai tourné vers nous : même un
+  circuit tout rond, sans une seule droite, a la sienne.
 - Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
   coup d'œil, au lieu d'un par écran.
 - Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,
@@ -768,6 +789,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 ### Le moteur
 
 #### Nouveautés
+
+- Le jeu de la gare : où s'arrêter le long de la voie, qui monte et quand le
+  quai se remplit à nouveau.
 
 - L'avancement du guide de montage (le circuit, la pièce où l'on en est, les
   pièces introuvables) est gardé sur l'appareil et relu avec prudence : un
