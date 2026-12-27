@@ -824,3 +824,20 @@ main:has(.atelier) { padding-bottom: 0; }
 .demande-posee { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; }
 .demande-posee p { flex: 1 1 9rem; }
 .demande-posee .bouton { flex: none; min-height: 2.75rem; padding: 0.4rem 0.8rem; font-size: 0.95rem; }
+
+/* Les défis : une carte à toucher par règle du jeu, son image d'abord. */
+.defis { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0.7rem; }
+.defi { display: flex; flex-direction: column; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1.2rem; overflow: hidden; }
+.defi .relever { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 0 0 0.6rem; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; text-align: center; }
+.defi .image { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 0.2rem; height: 5.5rem; background: var(--feutre); color: var(--blanc); font-size: 2.6rem; font-weight: 800; line-height: 1; }
+.defi .image .picto { width: 3.8rem; height: 2.85rem; }
+.defi .image .rond { height: 4.3rem; }
+.defi .image .icone { width: 3.6rem; height: 3.6rem; }
+.defi .image .regle { padding: 0 0.6rem 0.15rem; border-bottom: 0.3rem solid; }
+.defi .titre { flex: 1; padding: 0 0.4rem; font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
+.defi .etat-defi { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; color: var(--vert); }
+.defi .etat-defi .icone { width: 1.3rem; height: 1.3rem; }
+.defi.reussi { border-color: var(--vert); }
+.defi.reussi .etat-defi { padding: 0.15rem 0.8rem; border-radius: 1rem; background: var(--jaune); color: var(--encre); }
+.defi.reussi .etat-defi .icone { fill: currentColor; }
+.defi .bouton.discret { justify-content: center; font-size: 0.95rem; }

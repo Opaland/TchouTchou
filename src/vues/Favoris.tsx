@@ -8,6 +8,7 @@ import { Icone } from './Icone'
 import { cm } from './Idees'
 import { MarqueMonte } from './Monte'
 import { BoutonInventer } from './BoutonInventer'
+import { BoutonDefis } from './Defis'
 import { useSansDoubleAppui } from './appui'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
@@ -73,6 +74,7 @@ export function Favoris() {
               Voir les idées
             </button>
             <BoutonInventer />
+            <BoutonDefis />
           </div>
         </>
       ) : (
@@ -84,6 +86,7 @@ export function Favoris() {
           {/* En tête de liste : on n'a pas à défiler tous ses circuits pour en inventer un autre. */}
           <div className="actions entree-atelier">
             <BoutonInventer />
+            <BoutonDefis />
           </div>
           {pile('À monter', piles.aMonter)}
           {pile('Déjà montés', piles.montes)}

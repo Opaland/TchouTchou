@@ -153,7 +153,7 @@ n'étaient pas ceux des rails Lillabo.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ⬜ |
+| 81 | Des défis : « un circuit avec un pont », « tous tes rails » | 16 | ✅ |
 | 82 | Des médailles à collectionner | 16 | ⬜ |
 | 83 | La planche de tous les circuits de son coffret, à cocher | 16, 118 | ⬜ |
 | 84 | Des passagers qui montent en gare | — | ⬜ |

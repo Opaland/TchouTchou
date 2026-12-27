@@ -1,8 +1,10 @@
 import { useRetour } from '../etat/retour'
+import { useCaisseDesAppuis } from './caisse'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { DemandeFin } from '../atelier.worker'
 import { bilan, caisseAtelier, completer, droitesManquantes, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
+import { manqueAuDefi, titreDefi } from '../domaine/defis'
 import { catalogue, indexer } from '../domaine/pieces'
 import { NOM_MAX } from '../domaine/sauvegarde'
 import { ATELIER, brouillonEnCours, useMagasin } from '../etat/magasin'
@@ -83,7 +85,7 @@ const GEL = 700
 
 /** L'atelier : on pose les rails un par un, et la boucle se dessine en direct. */
 export function Atelier() {
-  const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, effacerBrouillon, reprendreBrouillon, nommerBrouillon, garderBrouillon, fermerAtelier, marquage } =
+  const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, effacerBrouillon, reprendreBrouillon, nommerBrouillon, garderBrouillon, fermerAtelier, marquage, noterDefi, defis } =
     useMagasin()
   // Le bouton « retour » du téléphone quitte l'atelier ; le circuit en cours y reste gardé.
   useRetour(true, fermerAtelier)
@@ -113,8 +115,16 @@ export function Atelier() {
 
   const circuit: Circuit = useMemo(() => ({ id: 'atelier', nom: 'atelier', elements }), [elements])
   const n = elements.length
-  const [principal, complement] = phrase(etat)
   const ferme = etat.etat === 'ferme'
+  const defi = brouillon?.defi
+  const caisseDuDefi = useCaisseDesAppuis(cat)
+  /** Boucle fermée sur un défi : vide s'il est réussi, sinon ce qui lui manque. */
+  const manqueDefi = useMemo(() => (defi && ferme ? manqueAuDefi(defi, circuit, cat, caisseDuDefi, cotes.largeur) : null), [defi, ferme, circuit, cat, caisseDuDefi, cotes.largeur])
+  const defiReussi = manqueDefi === ''
+  useEffect(() => {
+    if (defi && defiReussi) noterDefi(defi)
+  }, [defi, defiReussi, noterDefi])
+  const [principal, complement] = defiReussi ? ['Défi réussi !', 'La boucle est fermée.'] : manqueDefi ? ['Le défi n’est pas encore réussi.', manqueDefi] : phrase(etat)
   // La copie intacte d'un circuit ouvert par « Modifier » : rien à garder tant qu'on n'y a rien changé.
   const intact = n > 0 && brouillonEnCours(brouillon) === null
 
@@ -208,18 +218,18 @@ export function Atelier() {
       <div className="entete">
         <button type="button" className="retour" onClick={fermerAtelier}>
           <Icone nom="retour" />
-          {ouvert ? 'Retour au circuit' : 'Sortir de l’atelier'}
+          {ouvert ? 'Retour au circuit' : defis ? 'Retour aux défis' : 'Sortir de l’atelier'}
         </button>
-        <h1>L’atelier</h1>
+        <h1>{defi ? typo(`Défi : ${titreDefi(defi)}`) : 'L’atelier'}</h1>
       </div>
 
       <p
-        className={`avis etat ${ferme ? 'bravo' : etat.etat === 'chevauche' || etat.etat === 'pilier' || etat.etat === 'tunnel' || etat.etat === 'impossible' || reponse?.echec ? 'alerte' : ''}`}
+        className={`avis etat ${ferme && !manqueDefi ? 'bravo' : etat.etat === 'chevauche' || etat.etat === 'pilier' || etat.etat === 'tunnel' || etat.etat === 'impossible' || reponse?.echec ? 'alerte' : ''}`}
         role="status"
         data-etat={etat.etat}
         ref={bandeau}
       >
-        {ferme && !intact && (
+        {ferme && !intact && !manqueDefi && (
           <span className="defile" aria-hidden="true">
             <Icone nom="locomotive" />
           </span>

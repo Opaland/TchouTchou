@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMagasin, type Onglet } from './etat/magasin'
 import { accorder } from './etat/retour'
 import { Atelier } from './vues/Atelier'
+import { Defis } from './vues/Defis'
 import { Icone, type NomIcone } from './vues/Icone'
 import { Favoris } from './vues/Favoris'
 import { FicheCircuit } from './vues/FicheCircuit'
@@ -17,17 +18,17 @@ const ONGLETS: Array<{ id: Onglet; nom: string; couleur: string; icone: NomIcone
 ]
 
 export function App() {
-  const { onglet, ouvert, atelier, aller } = useMagasin()
+  const { onglet, ouvert, atelier, defis, aller } = useMagasin()
   // Atelier ou circuit ouvert : un écran de travail, où le menu se range.
-  const range = atelier || ouvert !== null
+  const range = atelier || defis || ouvert !== null
   // Le bouton « retour » du téléphone : l'historique repart d'accord avec ce qui est ouvert.
   useEffect(accorder, [])
   // Chaque écran s'ouvre par le haut, même si l'on vient du bas d'une liste.
   useEffect(() => {
     window.scrollTo(0, 0)
-    const ecran = atelier ? 'L’atelier' : ouvert ? ouvert.nom : ONGLETS.find((o) => o.id === onglet)?.nom
+    const ecran = atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : ONGLETS.find((o) => o.id === onglet)?.nom
     document.title = ecran ? `${ecran} · TchouTchou` : 'TchouTchou'
-  }, [onglet, ouvert, atelier])
+  }, [onglet, ouvert, atelier, defis])
   // La hauteur du menu, qui grandit avec la taille du texte : ce qui se colle au-dessus de lui la suit.
   const menu = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -63,6 +64,8 @@ export function App() {
           <Atelier />
         ) : ouvert ? (
           <FicheCircuit key={ouvert.id} circuit={ouvert} />
+        ) : defis ? (
+          <Defis />
         ) : onglet === 'rails' ? (
           <Inventaire />
         ) : onglet === 'idees' ? (

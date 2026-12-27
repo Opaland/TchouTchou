@@ -25,6 +25,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Des défis.** « Fais un pont », « Passe sous ton pont », « Prends tous tes
+  rails » : on choisit une règle, on invente son circuit dans l'atelier, et
+  l'application dit si c'est réussi ou ce qui manque encore. Chaque défi est
+  possible avec les rails de la caisse, et une solution se montre à la demande.
+  Sans chrono ni points ; une étoile marque les défis réussis.
 - **Un circuit reçu par un lien se range tout seul dans « Mes circuits ».** Une
   fois sa fiche refermée, il était perdu si l'on n'avait pas pensé à le garder.
   « Ne plus garder ce circuit » le retire.
@@ -798,6 +803,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- Les défis (`src/domaine/defis.ts`) : pour chaque règle, le moteur cherche un
+  circuit qui la respecte avec la caisse ; sans solution, le défi n'est pas proposé.
 - Le moteur sait chercher ce qui manque à une caisse : il essaie d'ajouter deux
   droites, deux courbes, deux rampes, un tunnel ou des piliers, et retient ce qui
   donne le plus de formes différentes. Des rampes qui dorment faute d'appui
