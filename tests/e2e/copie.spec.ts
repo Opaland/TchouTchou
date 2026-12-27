@@ -1,9 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { arriver } from './entree'
 import { expect, test, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
 
 const reglages = async (page: Page) => {
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   await expect(page.getByRole('button', { name: 'Enregistrer une copie' })).toBeVisible()
 }
 

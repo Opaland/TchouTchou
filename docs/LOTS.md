@@ -201,7 +201,7 @@ n'étaient pas ceux des rails Lillabo.
 | 111 | L'écran « Calme » : régler à part les sons, la fumée et les secousses | 44 | ⬜ |
 | 112 | La « vue douce » depuis la locomotive, pour ne pas avoir mal au cœur | 45 | ⬜ |
 | 113 | Quitter ou tout effacer demande deux gestes | 46 | ⬜ |
-| 114 | Une porte pour les grands devant les réglages et les liens qui sortent | 47 | ⬜ |
+| 114 | Une porte pour les grands devant les réglages et les liens qui sortent | 47 | ✅ |
 | 115 | « Revenir à hier », et sa caisse gardée dans un fichier | 51 | ⬜ |
 | 116 | Chaque type de rail a son motif et son symbole, lisibles sans la couleur | 62 | ⬜ |
 | 117 | Tout ce qui se glisse se fait aussi en tapant, et aucun bouton au ras du bord de l'écran | 71 | ⬜ |
