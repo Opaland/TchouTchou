@@ -1,5 +1,6 @@
 import { arriver } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
 
 /** Ce que les quatre relectures du lot « Idées variées » ont trouvé : chaque parcours a été vu rouge sans sa correction. */
 
@@ -382,6 +383,7 @@ test('les espaces du français tiennent : pas de « ! », de « cm » ni de guil
   await sortir(page)
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
   expect(await espacesFautives(page), 'Réglages').toEqual([])
 })
 
