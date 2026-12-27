@@ -25,6 +25,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Des jouets en bois autour de la voie**, dans la vue en relief : une grue de
+  chantier, une église et une boulangerie, un camion de rondins, un bus, un
+  camion de pompiers, des petites voitures, des bonshommes, des arbres, des
+  bancs et un feu. Ils se posent à côté des rails, jamais dessus, et leurs
+  fenêtres s'allument la nuit. Ils sont dessinés pour le rêve : ils ne sont pas
+  comptés dans la caisse et ne figurent pas sur le plan.
 - Sur téléphone, **les idées vont par deux** : quatre circuits se voient d'un
   coup d'œil, au lieu d'un par écran.
 - Sur la fiche d'un circuit, **« Monter ce circuit » vient juste sous le plan**,
