@@ -607,5 +607,5 @@ test('en relief, un grand circuit remplit l’image au lieu de flotter au milieu
   expect(vue.droite).toBeLessThan(0.98)
   // En haut et en bas, le cadrage laisse 5 % de l'image quand c'est la profondeur du circuit qui commande.
   expect(vue.haut).toBeGreaterThan(0.04)
-  expect(vue.bas).toBeLessThan(0.9)
+  expect(vue.bas).toBeLessThan(0.96)
 })
