@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useJeu } from './jeu/etat'
 import { useMagasin, type Onglet } from './etat/magasin'
 import { rendrePlace, retenirPlace } from './etat/place'
 import { accorder } from './etat/retour'
@@ -12,6 +13,9 @@ import { Idees } from './vues/Idees'
 import { Inventaire } from './vues/Inventaire'
 import { Reglages } from './vues/Reglages'
 
+// Le moteur de jeu ne se charge qu'à la première partie.
+const Jeu = lazy(() => import('./jeu/vues/Jeu').then((m) => ({ default: m.Jeu })))
+
 const ONGLETS: Array<{ id: Onglet; nom: string; couleur: string; icone: NomIcone }> = [
   { id: 'rails', nom: 'Mes rails', couleur: '#d63a2f', icone: 'caisse' },
   { id: 'idees', nom: 'Idées', couleur: '#2a5fb0', icone: 'idee' },
@@ -24,6 +28,8 @@ const laListe = (s: { onglet: Onglet; defis: boolean; collection: boolean }) => 
 
 export function App() {
   const { onglet, ouvert, atelier, defis, collection, aller } = useMagasin()
+  const jeu = useJeu((s) => s.ouvert)
+  const jouer = useJeu((s) => s.jouer)
   // Atelier ou circuit ouvert : un écran de travail, où le menu se range.
   const range = atelier || defis || collection || ouvert !== null
   // Le bouton « retour » du téléphone : l'historique repart d'accord avec ce qui est ouvert.
@@ -56,7 +62,7 @@ export function App() {
     const veille = new ResizeObserver(mesurer)
     veille.observe(nav)
     return () => veille.disconnect()
-  }, [range])
+  }, [range, jeu])
   // En entrant dans l'atelier ou les défis, ou en les quittant, le bouton touché disparaît : au clavier, le focus va au titre du nouvel écran.
   const travail = atelier ? 'atelier' : ouvert ? 'fiche' : defis ? 'defis' : collection ? 'collection' : ''
   const avant = useRef(travail)
@@ -74,6 +80,17 @@ export function App() {
   }, [travail])
   // Un lien de circuit illisible : on le dit, au lieu d'ouvrir l'application sans un mot.
   const [lienAbime] = useState(() => /[#&]circuit=/.test(window.location.hash) && !ouvert)
+  if (jeu) {
+    return (
+      <div className="appli circuit-ouvert">
+        <main>
+          <Suspense fallback={<p className="avis" role="status">Le jeu arrive…</p>}>
+            <Jeu circuit={jeu.circuit} />
+          </Suspense>
+        </main>
+      </div>
+    )
+  }
   return (
     <div className={range ? 'appli circuit-ouvert' : 'appli'}>
       <main>
@@ -105,7 +122,9 @@ export function App() {
         quand un circuit ou l'atelier est ouvert : il recouvrait les commandes du train, et un
         doigt qui le frôlait faisait perdre le montage en cours.
       */}
-      {!range && <nav className="train" aria-label="Menu principal" ref={menu}>
+      {!range && <nav className="train" aria-label="Menu principal" ref={menu}
+        // À très grand texte le train défile : le wagon choisi au clavier se montre en entier.
+        onFocus={(e) => e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' })}>
         {ONGLETS.map((o) => (
           <button
             key={o.id}
@@ -119,6 +138,10 @@ export function App() {
             <span className="nom-wagon">{o.nom}</span>
           </button>
         ))}
+        <button type="button" className="wagon" style={{ '--teinte': '#8a4fbf' } as React.CSSProperties} onClick={() => jouer()}>
+          <Icone nom="locomotive" />
+          <span className="nom-wagon">Jouer</span>
+        </button>
       </nav>}
     </div>
   )
