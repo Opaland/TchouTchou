@@ -282,7 +282,7 @@ test('un pont sans croisement, sans pilier dans la caisse : plan, légende et gu
       await expect(page.getByText(`Pièce ${i + 2} sur 12`)).toBeVisible({ timeout: 300 })
     }).toPass()
   }
-  await expect(page.locator('.consigne')).toContainText('D’abord, sous le haut, le tunnel.')
+  await expect(page.locator('.consigne')).toContainText('D’abord, le tunnel dessous.')
   await expect(appui).toHaveAttribute('opacity', '1')
   // Et en image, à côté de la rampe, pour qui ne lit pas encore.
   await expect(page.locator('.etape .picto')).toHaveCount(2)

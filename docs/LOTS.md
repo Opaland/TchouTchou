@@ -138,7 +138,7 @@ n'étaient pas ceux des rails Lillabo.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 71 | Le montage reprend où il en était après une pause | 30 | ⬜ |
+| 71 | Le montage reprend où il en était après une pause | 30 | ✅ |
 | 72 | Le guide lu à voix haute | — | ⬜ |
 | 73 | Des consignes de moins de dix mots, qui tutoient | 26 | ⬜ |
 | 74 | Les piliers annoncés au bon moment | 26 | ✅ |
@@ -168,7 +168,7 @@ n'étaient pas ceux des rails Lillabo.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 91 | Le bouton retour du téléphone revient à l'écran d'avant | 30 | ⬜ |
+| 91 | Le bouton retour du téléphone revient à l'écran d'avant | 30 | ✅ |
 | 92 | Le téléphone tenu couché : la 3D prend tout l'écran | 30 | ⬜ |
 | 93 | Tourner la vue en relief au clavier | 20 | ⬜ |
 | 94 | Des repères de hauteur bien gros, lisibles sans la couleur | 26 | ⬜ |
@@ -183,7 +183,7 @@ n'étaient pas ceux des rails Lillabo.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 101 | L'écran reste allumé pendant tout le montage | 36 | ⬜ |
+| 101 | L'écran reste allumé pendant tout le montage | 36 | ✅ |
 | 102 | « Je ne l'ai pas » : l'application propose l'échange exact avec ce qui reste dans la caisse | 37 | ⬜ |
 | 103 | Des étiquettes en images à imprimer et à coller sur les bacs de rails | 52 | ⬜ |
 | 104 | Quatre portiques numérotés à imprimer, à plier et à poser sur le vrai circuit | 53 | ⬜ |

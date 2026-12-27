@@ -7,6 +7,7 @@ import { COTES_BRIO, COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
 import { couperNom, LETTRES, MAX_PIECES, nomPropre } from './partage'
+import { assainirAvancement, type Avancement } from './montage'
 
 /**
  * Nombre de circuits montrés dont on se souvient : deux cents appuis sur « D'autres idées ».
@@ -57,6 +58,8 @@ export interface Donnees {
   dejaVus: string[]
   /** Familles de formes des derniers lots. */
   recentes: string[]
+  /** Le guide de montage laissé en route ; `null` quand aucun circuit n'est en cours de montage. */
+  montage: Avancement | null
 }
 
 export interface Brouillon {
@@ -86,6 +89,7 @@ export const DONNEES_DEFAUT: Donnees = {
   graine: 1,
   dejaVus: [],
   recentes: [],
+  montage: null,
 }
 
 const SIGNATURE = new RegExp(`^[${Object.keys(LETTRES).join('')}]+$`)
@@ -239,5 +243,6 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
     dejaVus: migre ? [] : signatures(o.dejaVus),
     recentes: migre ? [] : familles(o.recentes),
+    montage: assainirAvancement(o.montage),
   }
 }
