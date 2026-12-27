@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 200 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 202 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -21,6 +21,8 @@ Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
 26/12/2026, après l'essai du train vivant ; le numéro 199 est réservé.
 Le lot 201 (section 24) vient de l'audit du 26/12/2026 : l'application
 s'ouvrait sur un formulaire.
+Le lot 202 (section 25) vient du même audit : les cotes et les coffrets
+n'étaient pas ceux des rails Lillabo.
 
 État : ✅ en ligne · 🔨 en cours · ⬜ à faire.
 
@@ -139,7 +141,7 @@ s'ouvrait sur un formulaire.
 | 71 | Le montage reprend où il en était après une pause | 30 | ✅ |
 | 72 | Le guide lu à voix haute | — | ⬜ |
 | 73 | Des consignes de moins de dix mots, qui tutoient | 26 | ⬜ |
-| 74 | Les piliers annoncés au bon moment | 26 | ⬜ |
+| 74 | Les piliers annoncés au bon moment | 26 | ✅ |
 | 75 | Le montage à deux : chacun sa moitié du circuit | — | ⬜ |
 | 76 | Le guide en 3D, la pièce à poser qui clignote | — | ⬜ |
 | 77 | Vérifier par photo que le circuit monté est le bon | 7 | ⬜ |
@@ -347,6 +349,12 @@ propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 201 | Dès l'ouverture, un petit train fait le tour du premier circuit, et un bouton mène droit au relief ; caisse vide, des circuits pour un coffret d'essai | — | ✅ |
+
+## 25. Les vrais rails Lillabo (lot 202)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 202 | Avec le coffret de la boîte, le huit de la boîte : un pont posé sur le tunnel, et des tailles qui collent au tapis | — | ✅ |
 
 ## Déjà en ligne
 

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { emprise, type Circuit } from '../domaine/circuit'
-import { consigne, reprise } from '../domaine/montage'
+import { appuiAPoser, consigne, reprise } from '../domaine/montage'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
+import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
@@ -23,9 +24,11 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
   const fete = marquage?.id === circuit.id && marquage.sens === 'monte' ? marquage : null
   const vientDEtreMarque = Boolean(fete) && !fete?.annule
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
+  const caisse = useCaisseDesAppuis(cat)
   // Le guide laissé en route (téléphone verrouillé, « retour », page rechargée) reprend à sa pièce.
   const [repris] = useState(() => reprise(useMagasin.getState().montage, circuit))
   const [etape, setEtape] = useState(repris?.etape ?? 0)
+  const appui = appuiAPoser(circuit, cat, etape, caisse)
   const [absentes, setAbsentes] = useState<number[]>(repris?.absentes ?? [])
   // Dit une fois, tant qu'on n'a pas bougé : « on reprend à la pièce 7 ».
   const [annonceReprise, setAnnonceReprise] = useState(Boolean(repris))
@@ -192,12 +195,16 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
         </div>
       ) : (
         <div className="etape" role="status">
-          <Picto id={piece?.piece ?? ''} sens={piece?.sens} />
+          <div className="a-prendre">
+            {/* L'appui du pont se pose avant la rampe : son image, en premier, le dit à qui ne lit pas. */}
+            {appui && <Picto id={appui.par} />}
+            <Picto id={piece?.piece ?? ''} sens={piece?.sens} />
+          </div>
           <div>
             <p className="rang">
               Pièce {etape + 1} sur {total}
             </p>
-            <p className="consigne">{consigne(circuit, cat, etape)}</p>
+            <p className="consigne">{consigne(circuit, cat, etape, caisse)}</p>
           </div>
         </div>
       )}

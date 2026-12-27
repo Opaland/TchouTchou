@@ -30,9 +30,10 @@ describe('les coins qui répondent au doigt', () => {
       const vivants = placerDecor(c, cat, 40).filter((d) => ['ferme', 'moulin', 'etang'].includes(d.genre))
       expect(vivants.map((d) => d.genre).sort()).toEqual(['etang', 'ferme', 'moulin'])
       for (const d of vivants) {
-        // Entre la gauche et la droite de la voie : un téléphone debout coupe ce qui dépasse.
-        expect(d.x, d.genre).toBeGreaterThan(Math.min(...xs))
-        expect(d.x, d.genre).toBeLessThan(Math.max(...xs))
+        // Entre la gauche et la droite de la voie, à 1 cm près : un téléphone debout coupe ce qui dépasse, et le
+        // cadrage laisse un dixième de marge autour du circuit (2 cm de chaque côté du plus petit rond).
+        expect(d.x, d.genre).toBeGreaterThan(Math.min(...xs) - 10)
+        expect(d.x, d.genre).toBeLessThan(Math.max(...xs) + 10)
         expect(d.y, d.genre).toBeGreaterThan(Math.min(...ys) - 100)
         expect(d.y, d.genre).toBeLessThan(Math.max(...ys) + 100)
         // L'avant du moulin et de la ferme est du côté du fond quand le cap vaut 0.
