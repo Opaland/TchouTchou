@@ -597,6 +597,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   même chose change des deux côtés au même instant, la dernière l'emporte.
 - **Un lien s'ouvre même si l'appareil refuse de retenir quoi que ce soit**
   (mémoire pleine) : la page restait blanche.
+- Une page rechargée pendant l'analyse d'une photo le dit à chaque fois : elle
+  l'oubliait parfois, alors que l'analyse a pu être facturée.
 - Dans « Ma collection », la vignette dit chaque sorte de rail qui manque, pas
   seulement la première. Et la copie de secours annonce aussi les étoiles et les
   circuits écartés, avant de les remplacer.
