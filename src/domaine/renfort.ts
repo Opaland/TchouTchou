@@ -30,6 +30,9 @@ const AJOUTS: Inventaire[] = [
 const TIRAGES = [1, 2, 3]
 const PAR_TIRAGE = 12
 
+/** Le circuit qui emploie le plus de rails : celui qui fait le plus envie. */
+const lePlusGrand = (lot: Proposition[]) => lot.reduce<Proposition | undefined>((a, p) => (!a || p.rails > a.rails ? p : a), undefined)
+
 /** `recentes` : les familles déjà montrées. L'exemple en est une autre s'il y en a : le même huit à peine allongé ne fait pas envie. */
 export function renfort(inv: Inventaire, cat: Catalogue, opt: Omit<OptionsSolveur, 'graine' | 'nombre'>): Renfort | null {
   // Des rampes qui dorment dans la caisse, faute d'appui ou de droites : ce qui les réveille passe avant tout.
@@ -53,7 +56,7 @@ export function renfort(inv: Inventaire, cat: Catalogue, opt: Omit<OptionsSolveu
     // La variété d'abord : trois formes différentes valent mieux que dix serpents.
     const note = new Set([...trouves.values()].map((p) => p.famille)).size + (pont ? 100 : 0)
     if (!meilleur || note > meilleur.note || (note === meilleur.note && trouves.size > meilleur.nouveaux)) {
-      meilleur = { ajout, nouveaux: trouves.size, exemple: pont ?? [...trouves.values()].find((p) => !connues.has(p.famille)) ?? exemple, note }
+      meilleur = { ajout, nouveaux: trouves.size, exemple: pont ?? lePlusGrand([...trouves.values()].filter((p) => !connues.has(p.famille))) ?? exemple, note }
     }
   }
   return meilleur && { ajout: meilleur.ajout, nouveaux: meilleur.nouveaux, exemple: meilleur.exemple }
