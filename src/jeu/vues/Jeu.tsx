@@ -30,8 +30,8 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
   useRetour(true, quitter)
   useRetour(choix !== null && libre?.libre !== circuit, () => setChoix(null))
   const ids = NIVEAUX.map((n) => n.id)
-  // Venu d'une fiche, « retour » y ramène ; venu du menu du jeu, il ramène au menu.
-  const revenir = () => (circuit && libre?.libre === circuit ? quitter() : setChoix(null))
+  // Venu d'une fiche, « retour » y ramène ; d'une partie, au menu du jeu ; du menu, il sort du jeu.
+  const revenir = () => (choix === null || (circuit && libre?.libre === circuit) ? quitter() : setChoix(null))
 
   if (choix && 'niveau' in choix) {
     const i = choix.niveau
