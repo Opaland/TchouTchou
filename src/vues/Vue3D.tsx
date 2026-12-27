@@ -14,8 +14,9 @@ import { useMagasin } from '../etat/magasin'
 import { ecrirePreferences, lirePreferences, MES_AIRS, type PreferencesTrain } from '../etat/preferences'
 import { Icone, type NomIcone } from './Icone'
 import { tunnelsVoulus } from '../domaine/demande'
+import { encoder } from '../domaine/partage'
 import { typo } from './typo'
-import { creerScene, webglDisponible, type EtatGare, type Scene3D, type Vue } from '../trois/scene'
+import { creerScene, webglDisponible, type EtatGare, type Reprise, type Scene3D, type Vue } from '../trois/scene'
 import { creerSon, type SonTrain } from '../trois/son'
 
 interface Props {
@@ -47,6 +48,12 @@ const REPIT = 2000
 /** Le cran de la manette qui fait ce que font les trois boutons. */
 const cranDe = (a: Allure): Cran => (a === 'arret' ? -1 : a === 'doucement' ? 1 : 3)
 
+/**
+ * Le dernier circuit regardé rouler : passer par le plan défait la scène, et le train repartait de zéro en oubliant
+ * qu'on l'envoyait à la gare. Un seul, le temps de la visite.
+ */
+let souvenir: { circuit: string; reprise: Reprise; allure: Allure; cran: Cran; versLaGare: boolean } | null = null
+
 export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   /** Les trains comptés dans « Mes rails » : le train qui roule en est fait. */
   const materiel = useMagasin((s) => s.materiel)
@@ -64,10 +71,11 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const boutonLoco = useRef<HTMLButtonElement>(null)
   const rangeeDuChoix = useRef<HTMLDivElement>(null)
   const [possible] = useState(webglDisponible)
-  const [allure, setAllure] = useState<Allure>(() => (mouvementsReduits() ? 'arret' : 'doucement'))
+  const [ancien] = useState(() => (souvenir?.circuit === encoder(circuit) ? souvenir : null))
+  const [allure, setAllure] = useState<Allure>(() => ancien?.allure ?? (mouvementsReduits() ? 'arret' : 'doucement'))
   const [prefs, setPrefs] = useState<PreferencesTrain>(lirePreferences)
   // Le poste de conduite reprend là où en sont les trois boutons, et leur rend la main de même.
-  const [cran, setCran] = useState<Cran>(() => cranDe(mouvementsReduits() ? 'arret' : 'doucement'))
+  const [cran, setCran] = useState<Cran>(() => ancien?.cran ?? cranDe(mouvementsReduits() ? 'arret' : 'doucement'))
   const auPupitre = vue === 'locomotive' && prefs.pupitre
   const [choix, setChoix] = useState(false)
   const [partition, setPartition] = useState(false)
@@ -83,7 +91,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   // Le jeu de la gare : voyageurs à bord, tours bouclés. `null` quand le circuit n'a pas d'arrêt en gare.
   const [gare, setGare] = useState<EtatGare | null>(null)
   // « Va à la gare » : le train y roule tout seul et s'y arrête.
-  const [versLaGare, setVersLaGare] = useState(false)
+  const [versLaGare, setVersLaGare] = useState(ancien?.versLaGare ?? false)
   // On entend monter les voyageurs : dans la locomotive, le quai est déjà derrière soi.
   const montes = gare?.montes ?? 0
   useEffect(() => {
@@ -102,7 +110,12 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   }, [])
 
   /** Déjà en route, ou à peine arrivé : un petit doigt appuie plusieurs fois, l'appui de trop ne doit rien défaire. */
-  const enRoute = useRef(false)
+  const enRoute = useRef(ancien?.versLaGare ?? false)
+  /** Ce que l'enfant a demandé, à retrouver en revenant sur la vue. */
+  const demande = useRef({ allure, cran, versLaGare })
+  useEffect(() => {
+    demande.current = { allure, cran, versLaGare }
+  }, [allure, cran, versLaGare])
   const arriveeA = useRef(-Infinity)
   const partirPourLaGare = () => {
     if (enRoute.current || performance.now() - arriveeA.current < REPIT) return
@@ -141,7 +154,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     hote.current.append(c)
     toile.current = c
     try {
-      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels, caisse })
+      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels, caisse, reprise: souvenir?.circuit === encoder(circuit) ? souvenir.reprise : undefined })
     } catch {
       // Le navigateur annonce WebGL mais refuse de créer la scène.
       c.remove()
@@ -165,6 +178,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     // Les parcours de test lisent l'état de la scène par là, sans rien coûter à chaque image.
     Object.assign(c, { sonde: () => scene.current?.sonde(), sondeSon: () => son.current?.sonde() ?? null })
     return () => {
+      if (scene.current) souvenir = { circuit: encoder(circuit), reprise: scene.current.reprise(), ...demande.current }
       scene.current?.detruire()
       scene.current = null
       toile.current = null
@@ -425,7 +439,14 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       data-casque={casqueActif}
       data-plein={pleinActif}
       onPointerDownCapture={auPremierGeste}
-      onPointerUpCapture={auPremierGeste}
+      onPointerUpCapture={(e) => {
+        auPremierGeste()
+        // Un pouce tient l'image, l'autre appuie : le navigateur ne fait un appui que du premier doigt posé.
+        // Un doigt qui a glissé hors du bouton avant de se lever a renoncé.
+        if (e.pointerType !== 'touch' || e.isPrimary || !(e.target instanceof Element)) return
+        const bouton = e.target.closest('button')
+        if (bouton?.contains(document.elementFromPoint(e.clientX, e.clientY))) bouton.click()
+      }}
       onKeyDownCapture={auPremierGeste}
     >
       <div ref={hote} className="toile" />
@@ -469,25 +490,26 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
                 {gare && (
                   <>
                 <p className={gare.montes > 0 ? 'voyage monte' : 'voyage'}>
-                  {gare.montes > 0 ? (
-                    <span>
-                      <Icone nom="voyageur" />
-                      <strong>{typo(`${gare.montes} ${gare.montes > 1 ? 'voyageurs montent' : 'voyageur monte'} !`)}</strong>
-                    </span>
-                  ) : (
-                    <>
-                      <span>
-                        <Icone nom="voyageur" />
+                  <span>
+                    <Icone nom="voyageur" />
+                    {gare.montes > 0 ? (
+                      <strong className="montee">
+                        +{gare.montes}{'\u00a0'}
+                        <span className="mot">{typo(gare.montes > 1 ? 'montent !' : 'monte !')}</span>
+                      </strong>
+                    ) : (
+                      <>
                         {gare.voyageurs}{' '}
                         <span className="mot">{gare.voyageurs > 1 ? 'voyageurs' : 'voyageur'}</span>
-                      </span>
-                      <span>
-                        <Icone nom="tour" />
-                        {gare.tours}{' '}
-                        <span className="mot">{gare.tours > 1 ? 'tours' : 'tour'}</span>
-                      </span>
-                    </>
-                  )}
+                      </>
+                    )}
+                  </span>
+                  {/* Les tours restent affichés à l'arrêt : c'est là qu'on a le temps de les lire. */}
+                  <span>
+                    <Icone nom="tour" />
+                    {gare.tours}{' '}
+                    <span className="mot">{gare.tours > 1 ? 'tours' : 'tour'}</span>
+                  </span>
                 </p>
                 <button
                   type="button"
