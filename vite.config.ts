@@ -58,7 +58,14 @@ export default defineConfig({
         start_url: '.',
         background_color: '#f6efe2',
         theme_color: '#1f5f4a',
-        icons: [{ src: 'icone.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
+        // Des PNG pour l'écran d'accueil (Android en veut un de 192 et un de 512), et une icône à part
+        // pour la découpe en rond : son dessin tient dans le milieu. `node scripts/icones.mjs` les redessine.
+        icons: [
+          { src: 'icone-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icone-decoupe-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icone.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
       },
     }),
   ],
