@@ -44,7 +44,7 @@ export function Favoris() {
               const retire = retires.has(favori)
               const taille = emprise(circuit, cat, cotes.largeur)
               return (
-                <li key={circuit.id} className={retire ? 'idee retire' : 'idee'}>
+                <li key={circuit.id} data-carte={circuit.id} className={retire ? 'idee retire' : 'idee'}>
                   <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
                     <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} vignette />
                   </button>
