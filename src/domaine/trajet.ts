@@ -8,15 +8,18 @@ export interface PointDeTrajet {
   cap: number
   /** Indice de la pièce sur laquelle il roule. */
   element: number
-  /** Vrai quand il est monté sur une rampe ou un pont : il passe alors par-dessus les voies au sol. */
+  /** Vrai dès qu'il touche une rampe ou un pont : il passe alors par-dessus les voies, rampe comprise. */
   enLAir: boolean
 }
 
 export interface Trajet {
   /** Longueur d'un tour, en millimètres. Nulle si rien ne se parcourt. */
   total: number
-  /** Le point à cette distance du départ ; au-delà d'un tour, ou en arrière, on reste sur la boucle. */
-  a: (distance: number) => PointDeTrajet
+  /**
+   * Le point à cette distance du départ ; au-delà d'un tour, ou en arrière, on reste sur la boucle.
+   * `demiLongueur` : celle du véhicule, dont le nez touche la rampe avant son milieu.
+   */
+  a: (distance: number, demiLongueur?: number) => PointDeTrajet
 }
 
 /** Hauteur à partir de laquelle un véhicule est dessiné par-dessus les voies au sol. */
@@ -32,10 +35,9 @@ export function creerTrajet(c: Circuit, cat: Catalogue): Trajet {
     debuts.push(total)
     total += l
   }
-  const a = (distance: number): PointDeTrajet => {
-    if (!(total > 0)) return { x: ORIGINE.x, y: ORIGINE.y, cap: ORIGINE.cap, element: 0, enLAir: false }
-    const d = ((distance % total) + total) % total
-    // La dernière pièce dont le début est avant ce point.
+  const surLaBoucle = (distance: number) => ((distance % total) + total) % total
+  /** La dernière pièce dont le début est avant ce point. */
+  const pieceA = (d: number): number => {
     let bas = 0
     let haut = debuts.length - 1
     while (bas < haut) {
@@ -43,9 +45,17 @@ export function creerTrajet(c: Circuit, cat: Catalogue): Trajet {
       if (debuts[milieu]! <= d) bas = milieu
       else haut = milieu - 1
     }
-    const l = longueurs[bas]!
-    const p = avancerPartiel(poses[bas]!, c.elements[bas]!, cat, l > 0 ? (d - debuts[bas]!) / l : 0)
-    return { x: p.x, y: p.y, cap: p.cap, element: bas, enLAir: p.z > DECOLLE }
+    return bas
+  }
+  const enPente = (distance: number) => cat.get(c.elements[pieceA(surLaBoucle(distance))]!.piece)?.genre === 'rampe'
+  const a = (distance: number, demiLongueur = 0): PointDeTrajet => {
+    if (!(total > 0)) return { x: ORIGINE.x, y: ORIGINE.y, cap: ORIGINE.cap, element: 0, enLAir: false }
+    const d = surLaBoucle(distance)
+    const element = pieceA(d)
+    const l = longueurs[element]!
+    const p = avancerPartiel(poses[element]!, c.elements[element]!, cat, l > 0 ? (d - debuts[element]!) / l : 0)
+    const enLAir = p.z > DECOLLE || enPente(d - demiLongueur) || enPente(d) || enPente(d + demiLongueur)
+    return { x: p.x, y: p.y, cap: p.cap, element, enLAir }
   }
   return { total, a }
 }

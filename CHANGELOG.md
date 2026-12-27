@@ -481,6 +481,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
+  roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
 - Dans la locomotive, **les vitesses et le klaxon tiennent dans l'écran** : sur
   un téléphone avec les barres du navigateur, ils étaient hors de vue.
 - Depuis la locomotive, **un doigt qui glisse fait de nouveau défiler la

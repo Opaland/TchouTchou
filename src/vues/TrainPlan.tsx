@@ -56,7 +56,7 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
   useEffect(() => {
     const placer = () => {
       reculs.forEach((recul, i) => {
-        const p = trajet.a(distance.current - recul)
+        const p = trajet.a(distance.current - recul, longs[i]! / 2)
         for (const nom of ['bas', 'haut'] as const) {
           const voiture = couches.current[nom]?.children[i] as SVGGElement | undefined
           if (!voiture) continue
@@ -98,7 +98,7 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
       veille.disconnect()
       arreter()
     }
-  }, [trajet, roule, reculs, ferme])
+  }, [trajet, roule, longs, reculs, ferme])
 
   if (trajet.total === 0 || !ferme) return { bas: null, haut: null }
 
@@ -114,7 +114,7 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
     >
       {reculs.map((recul, i) => {
         // Place de départ : dès l'affichage, l'effet remet chaque véhicule où le train en était.
-        const p = trajet.a(-recul)
+        const p = trajet.a(-recul, longs[i]! / 2)
         const l = longs[i]!
         const teinte = i === 0 ? modele.caisse : modele.wagons[i - 1]!
         return (
