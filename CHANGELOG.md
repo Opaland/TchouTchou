@@ -412,6 +412,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Passage à niveau** : une barrière de chaque côté de la voie, et une vraie
+  route de bitume avec sa ligne blanche, qui dépasse un peu de chaque côté. On
+  le voit ainsi dans « Mes rails », sur le plan, dans le guide de montage, à
+  l'impression et en relief, où le pays ne pousse plus sur la route.
 - « Voir dans ma pièce » (téléphone Android) : la caméra s'ouvrait mais rien ne se posait. Le viseur et le circuit étaient coupés de l'image, car la caméra ne montrait rien à moins de 5 mètres. Ils apparaissent maintenant, et la consigne dit où on en est : sol cherché, sol trouvé, circuit posé. Pas encore essayé sur un vrai téléphone depuis ce correctif.
 - **À l'ouverture, l'écran ne se recompose plus** : il se dessinait d'abord avec
   les lettres de l'appareil, plus larges, puis avec les nôtres dès qu'elles

@@ -57,6 +57,9 @@ export const COTES_DEFAUT: Cotes = {
   largeur: 40,
 }
 
+/** De combien la route du passage à niveau déborde de la pièce, de chaque côté de la voie. */
+export const DEPASSEMENT_ROUTE = 16
+
 /**
  * À CONFIRMER À LA RÈGLE. Longueurs en millimètres des pièces de la maison,
  * relevées sur deux photos (une feuille A4 pour échelle) le 26/12/2026 : elles

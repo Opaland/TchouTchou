@@ -32,7 +32,8 @@ export function Picto({ id, sens }: { id: string; sens?: 1 | -1 }) {
         return (<><g data-branche transform={`translate(32 ${y})`}><path d={b.bord} {...bord} /><path d={b.bois} {...bois} /></g><path d={`M6 ${y}H58`} {...bord} /><path d={`M7 ${y}H57`} {...bois} /></>)
       }
       case 'passage-a-niveau':
-        return (<><rect x="14" y="5" width="36" height="38" rx="3" fill={HABITS.passage.fond} stroke={HABITS.passage.lisere} strokeWidth={2} /><path d="M12 24H52" {...bord} /><path d="M13 24H51" {...bois} /><path d="M19 37H45" stroke="#d63a2f" strokeWidth={5} /><path d="M19 37H45" stroke="#fff" strokeWidth={5} strokeDasharray="5 6" strokeDashoffset={-6} /><circle cx="19" cy="37" r="4" fill="#fff" stroke={ENCRE} strokeWidth={2} /></>)
+        // La route en travers, sa ligne blanche, le rail par-dessus, et une barrière de chaque côté.
+        return (<><rect x="17" y="1" width="30" height="46" fill={HABITS.passage.fond} /><path d="M17 1V47M47 1V47" stroke={HABITS.passage.lisere} strokeWidth={2} /><path data-ligne-blanche d="M32 1V47" stroke="#fff" strokeWidth={2} strokeDasharray="4 3" /><path d="M8 24H56" {...bord} /><path d="M9 24H55" {...bois} />{[-1, 1].map((s) => { const d = `M${32 - s * 11} ${24 + s * 13}H${32 + s * 11}`; return (<g key={s}><path d={d} stroke="#d63a2f" strokeWidth={4.5} /><path d={d} stroke="#fff" strokeWidth={4.5} strokeDasharray="4 5" strokeDashoffset={-5} /><circle cx={32 - s * 11} cy={24 + s * 13} r="3.6" fill="#fff" stroke={ENCRE} strokeWidth={1.8} /></g>) })}</>)
       case 'clochette-brio':
         return (<><path d="M22 36H42" {...bord} /><path d="M23 36H41" {...bois} /><rect x="30.5" y="4" width="3" height="8" fill={ENCRE} /><path d="M23 22a9 10 0 0 1 18 0v3H23z" fill={HABITS.clochette.fond} stroke={HABITS.clochette.lisere} strokeWidth={2} strokeLinejoin="round" /><circle cx="32" cy="26.5" r="2.6" fill={ENCRE} /></>)
       case 'pont-arcs': {
