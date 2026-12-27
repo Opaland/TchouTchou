@@ -1,3 +1,4 @@
+import { tunnelSousPont } from './appuis'
 import { PLANS_RA, type EtatRA } from '../domaine/ra'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -9,6 +10,8 @@ import { placerDecor } from '../domaine/decor'
 import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
 import { composerTrain, MATERIEL_VIDE, voiePortante, type Materiel } from '../domaine/materiel'
 import { NIVEAUX, niveaux } from '../domaine/relief'
+import type { Inventaire } from '../domaine/pieces'
+import { appuisPoses } from '../domaine/validation'
 import { creerPays } from './decor'
 import { fusionner } from './fusion'
 import { habitEnRelief } from './habits'
@@ -26,6 +29,8 @@ export interface OptionsScene {
   materiel?: Materiel
   /** Les tunnels à poser dans le paysage ; un seul d'ordinaire. */
   tunnels?: number
+  /** La caisse : elle dit si c'est un pilier ou un tunnel qui tient chaque bout de pont. */
+  caisse?: Inventaire
 }
 
 /** Ce que la scène dit d'elle-même aux parcours de test, lu sur les objets réellement dessinés. */
@@ -271,9 +276,13 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     return { niveau: niv[i]!, point: versTrois(p, EPAISSEUR) }
   })
   // Les piliers sous chaque jonction en hauteur, avec leur chapeau.
-  poses.forEach((p) => {
-    if (p.z <= 1) return
+  const appuis = appuisPoses(circuit, cat, options.caisse ?? {}, largeur)
+  appuis.forEach((p) => {
     reperes.push({ niveau: 'pilier', point: versTrois({ ...p, z: p.z / 2 }) })
+    if (p.par === 'tunnel') {
+      voie.add(tunnelSousPont(p, largeur))
+      return
+    }
     const pilier = boite(largeur + 8, p.z, 30, bleuPilier)
     pilier.position.copy(versTrois({ ...p, z: p.z / 2 }))
     pilier.rotation.y = (p.cap * Math.PI) / 180
@@ -285,7 +294,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   monde.add(fusionner(voie))
 
   // Le pays autour de la voie : sans repères, on ne sent pas le train avancer.
-  const pays = creerPays(placerDecor(circuit, cat, largeur, options.tunnels), centre, taille)
+  // Un tunnel qui porte le pont n'est plus à poser dans le paysage.
+  const portent = appuis.filter((p) => p.par === 'tunnel').length
+  const pays = creerPays(placerDecor(circuit, cat, largeur, Math.max(0, (options.tunnels ?? 1) - portent)), centre, taille)
   const decor = pays.groupe
   scene.add(decor)
   reperes.push(...pays.reperes)

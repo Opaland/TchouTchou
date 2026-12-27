@@ -58,6 +58,8 @@ function phrase(etat: Bilan): [string, string?] {
       return ['Deux voies se touchent ici.', 'Retirez la dernière pièce.']
     case 'pilier':
       return ['Un pilier gêne la voie du dessous.', 'Retirez des pièces.']
+    case 'tunnel':
+      return ['Il faut un tunnel ici, sous le pont.', 'Ajoutez-en un dans « Mes rails », ou retirez des pièces.']
     case 'impossible':
       return ['Une pièce est à la mauvaise hauteur.', 'Retirez-la.']
     case 'ouvert':
@@ -69,7 +71,8 @@ function phrase(etat: Bilan): [string, string?] {
 /** Ce que « Finir tout seul » répond quand il renonce : la première ligne du bandeau, la même pour toutes les causes. */
 const RENONCE = 'Je n’y arrive pas.'
 /** Et la seconde : la cause si la caisse l'explique, sinon un conseil sans chiffre. Une ligne, pas plus. */
-const ECHECS: Record<Echec, string> = {
+const ECHECS: Record<Echec | 'tunnel', string> = {
+  tunnel: 'Il manque un tunnel dans la caisse.',
   courbes: 'Il manque des courbes dans la caisse.',
   pieces: 'Il manque des pièces dans la caisse.',
   autre: 'Retirez des pièces et réessayez.',
@@ -88,7 +91,7 @@ export function Atelier() {
   const elements = useMemo(() => brouillon?.elements ?? [], [brouillon])
   const caisse = useMemo(() => caisseAtelier(inventaire, cat), [inventaire, cat])
   const choix = useMemo(() => possibilites(elements, caisse.inventaire, cat, caisse.illimitee), [elements, caisse, cat])
-  const etat = useMemo(() => bilan(elements, cat, cotes.largeur), [elements, cat, cotes.largeur])
+  const etat = useMemo(() => bilan(elements, cat, cotes.largeur, undefined, caisse.inventaire['tunnel'] ?? 0), [elements, cat, cotes.largeur, caisse])
   // Ce que « Finir tout seul » ou un bouton éteint a répondu ; s'efface au geste suivant.
   const [reponse, setReponse] = useState<{ texte: string; echec: boolean } | null>(null)
   // Le nombre de pièces que « Finir tout seul » vient d'ajouter : elles se retirent d'un seul geste.
@@ -168,7 +171,7 @@ export function Atelier() {
       setAjoutees(suite.length)
       setReponse({ texte: `J’ai ajouté ${suite.length} ${suite.length > 1 ? 'pièces' : 'pièce'}.`, echec: false })
     } else if (!suite) {
-      setReponse({ texte: ECHECS[caisse.illimitee ? 'autre' : raisonEchec(elements, caisse.inventaire, cat)], echec: true })
+      setReponse({ texte: ECHECS[etat.etat === 'tunnel' ? 'tunnel' : caisse.illimitee ? 'autre' : raisonEchec(elements, caisse.inventaire, cat)], echec: true })
     }
   }
   const finir = () => {
@@ -211,7 +214,7 @@ export function Atelier() {
       </div>
 
       <p
-        className={`avis etat ${ferme ? 'bravo' : etat.etat === 'chevauche' || etat.etat === 'pilier' || etat.etat === 'impossible' || reponse?.echec ? 'alerte' : ''}`}
+        className={`avis etat ${ferme ? 'bravo' : etat.etat === 'chevauche' || etat.etat === 'pilier' || etat.etat === 'tunnel' || etat.etat === 'impossible' || reponse?.echec ? 'alerte' : ''}`}
         role="status"
         data-etat={etat.etat}
         ref={bandeau}
@@ -249,7 +252,7 @@ export function Atelier() {
           largeur={cotes.largeur}
           titre={`Plan du circuit en construction, ${n} ${n > 1 ? 'pièces' : 'pièce'}`}
           etape={n > 0 && !ferme ? n - 1 : undefined}
-          atelier={{ ici: etat.etat === 'chevauche' || etat.etat === 'pilier' ? etat.ou : undefined }}
+          atelier={{ ici: etat.etat === 'chevauche' || etat.etat === 'pilier' || etat.etat === 'tunnel' ? etat.ou : undefined, sansTunnel: etat.etat === 'tunnel' }}
         />
       </div>
 

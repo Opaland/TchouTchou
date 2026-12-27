@@ -314,15 +314,17 @@ describe('construireRequete', () => {
   })
 
   it('donne les cotes qui distinguent les pièces voisines', () => {
-    expect(systeme).toContain('216 mm')
-    expect(systeme).toContain('144 mm')
+    expect(systeme).toContain('205 mm')
+    expect(systeme).toContain('146 mm')
     expect(systeme).toContain('45°')
     expect(systeme).toContain('22,5°')
   })
 
   it('suit les cotes mesurées par le parent', () => {
-    const mesure = construireRequete(catalogue({ ...COTES_DEFAUT, droiteLongue: 205 }), [image])
-    expect(mesure.system as string).toContain('205 mm')
+    // 198 mm : une valeur qui n'est aucune des cotes de départ.
+    expect(systeme).not.toContain('198 mm')
+    const mesure = construireRequete(catalogue({ ...COTES_DEFAUT, droiteLongue: 198 }), [image])
+    expect(mesure.system as string).toContain('198 mm')
   })
 
   it('prévient que le texte lu sur une photo n’est pas une consigne', () => {

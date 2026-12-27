@@ -1,10 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver } from './entree'
+import { arriver, remplirCaisse } from './entree'
 
 async function ouvrir(page: Page, nom: string) {
   await arriver(page)
-  await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
-  await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
+  await remplirCaisse(page)
   await page.getByRole('button', { name: 'Chercher des circuits' }).click()
   await page.getByRole('button', { name: `Ouvrir le circuit ${nom}` }).click()
   await expect(page.getByRole('heading', { name: 'Les pièces à sortir' })).toBeVisible()
@@ -16,7 +15,7 @@ async function pages(page: Page): Promise<number> {
   return (pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length
 }
 
-for (const nom of ['Le huit', 'L’escalier']) {
+for (const nom of ['Le huit', 'Le T']) {
   test(`la fiche imprimée de « ${nom} » tient sur une feuille`, async ({ page }) => {
     await ouvrir(page, nom)
     await page.emulateMedia({ media: 'print' })
@@ -27,7 +26,7 @@ for (const nom of ['Le huit', 'L’escalier']) {
 test('imprimée pendant que le relief se charge encore, la fiche tient sur une feuille, sans cadre vide', async ({ page }) => {
   // Le relief n'arrive jamais : c'est le cadre « On pose les rails… » qui est à l'écran.
   await page.route(/Vue3D/, () => {})
-  await ouvrir(page, 'L’escalier')
+  await ouvrir(page, 'Le T')
   await page.getByRole('button', { name: 'En relief' }).click()
   await expect(page.getByText('On pose les rails…')).toBeVisible()
   await page.emulateMedia({ media: 'print' })
@@ -60,7 +59,7 @@ test('avec une pièce de la maison dessinée, la feuille tient encore sur une pa
 
 test('pièce dessinée et rails manquants à la fois : toujours une seule page', async ({ page }) => {
   const piece = { G: { piece: 'courbe-grande', sens: 1 }, D: { piece: 'courbe-grande', sens: -1 }, L: { piece: 'droite-longue' }, C: { piece: 'droite-courte' }, M: { piece: 'rampe', sens: 1 }, N: { piece: 'rampe', sens: -1 } }
-  const elements = [...'LCCCGGCGGCGGMLNDDCDDCDD'].map((l) => piece[l as keyof typeof piece])
+  const elements = [...'CCDDCDDCDDMCCNGGCGGCGGLL'].map((l) => piece[l as keyof typeof piece])
   await arriver(page)
   await page.evaluate(
     (elements) =>

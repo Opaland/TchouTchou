@@ -4,7 +4,7 @@ import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
-import { aSortir, manquantes, restantes, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
+import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, TOLERANCE_DEFAUT, valider, type CodeProbleme } from '../domaine/validation'
 
 const GENANTS: CodeProbleme[] = ['ouvert', 'hauteur', 'croisement', 'pilier-gene']
 import { versGestes } from '../domaine/atelier'
@@ -19,6 +19,7 @@ import { BoutonMonte, Fete, MarqueMonte } from './Monte'
 import { DessinLoco } from './DessinLoco'
 import { Partage, useLienCircuit } from './Partage'
 import { Picto } from './Picto'
+import { useCaisseDesAppuis } from './caisse'
 import { PlanAnime } from './PlanAnime'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
@@ -61,29 +62,35 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
   // Un tunnel d'ordinaire ; davantage quand « Je veux… » en demande plusieurs.
   const tunnels = tunnelsVoulus(inventaire, useMagasin((s) => s.voulu))
+  const caisse = useCaisseDesAppuis(cat)
   const infos = useMemo(() => {
     // Rails, piliers, et les tunnels que le plan montre : ils sont à sortir eux aussi.
-    const besoin = aSortir(circuit, cat, inventaire, tunnels)
+    const besoin = aSortir(circuit, cat, caisse, tunnels)
     return {
       besoin,
+      appuis: direAppuis(circuit, cat, caisse, cotes.largeur),
+      // Le même tunnel ne sert pas deux fois : ceux qui portent le pont, ceux qu'on pose sur une droite.
+      portent: appuisRequis(circuit, cat, caisse, cotes.largeur)['tunnel'] ?? 0,
+      abris: tunnelsPoses(circuit, cat, caisse, tunnels),
       taille: emprise(circuit, cat, cotes.largeur),
       manque: manquantes(circuit, cat, inventaire),
       reste: restantes(circuit, cat, inventaire, tunnels),
-      presents: new Set<string>(niveaux(circuit, cat)),
+      presents: new Set<string>([...niveaux(circuit, cat), ...appuisPoses(circuit, cat, caisse, cotes.largeur).map((s) => `appui-${s.par}`)]),
       // Ce qui empêche de monter le circuit, quelle que soit la caisse.
       defauts: valider(circuit, cat, {}, { tol: TOLERANCE_DEFAUT, largeur: cotes.largeur }).problemes.filter((p) => GENANTS.includes(p.code)),
     }
-  }, [circuit, cat, cotes.largeur, inventaire, tunnels])
+  }, [circuit, cat, cotes.largeur, inventaire, caisse, tunnels])
 
-  const abris = infos.besoin['tunnel'] ?? 0
+  const { abris, portent } = infos
+  // Le tunnel n'est pas un rail du circuit : on dit quoi en faire.
+  const roleTunnel = portent > 0 && abris > 0 ? `(${portent} sous le pont, ${abris} à poser par-dessus)` : portent > 0 ? '(sous le pont)' : '(à poser par-dessus)'
   const liste = (inv: Record<string, number>) => (
     <ul className="liste-pieces">
       {Object.entries(inv).map(([id, q]) => (
         <li key={id}>
           <Picto id={id} />
           <strong>{q}</strong> {cat.get(id)?.nom ?? id}
-          {/* Le tunnel n'est pas un rail du circuit : on dit quoi en faire. */}
-          {id === 'tunnel' && inv === infos.besoin && ' (à poser par-dessus)'}
+          {id === 'tunnel' && inv === infos.besoin && ` ${roleTunnel}`}
         </li>
       ))}
     </ul>
@@ -101,7 +108,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </button>
       <h1>{typo(circuit.nom)}</h1>
       <p className="chapo">
-        {typo(`${circuit.elements.length} rails${infos.besoin['pilier'] ? ` et ${infos.besoin['pilier']} pilier${infos.besoin['pilier'] > 1 ? 's' : ''}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
+        {typo(`${circuit.elements.length} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
       {/* Le circuit inventé dans l'atelier avait la forme de celui-ci : on n'en a pas rangé un second, et on le dit. */}
       {dejaGarde === circuit.id && (
@@ -141,7 +148,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </div>
 
       {mode === 'plan' ? (
-        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={tunnels}>
+        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris}>
           {(plan, bouton) => (
             <>
               <div className="tapis">{plan}</div>
@@ -159,7 +166,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       {mode !== 'plan' && (
         // À l'impression, la vue 3D ne sort pas : on imprime toujours le plan.
         <div className="tapis pour-impression">
-          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={tunnels} />
+          <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} />
         </div>
       )}
       <Legende presents={infos.presents} />

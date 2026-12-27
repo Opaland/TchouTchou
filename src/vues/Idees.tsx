@@ -1,3 +1,4 @@
+import { direAppuis, tunnelsPoses } from '../domaine/validation'
 import { useRetour } from '../etat/retour'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Catalogue } from '../domaine/circuit'
@@ -9,6 +10,7 @@ import type { Piece } from '../domaine/piece'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
+import { useCaisseDesAppuis } from './caisse'
 import { BoutonInventer } from './BoutonInventer'
 import { Icone } from './Icone'
 import { Bilan, Contient, JeVeux, RienAvecDemande, type Explication } from './JeVeux'
@@ -51,6 +53,7 @@ interface CarteIdee {
 
 function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }: CarteIdee) {
   const { basculerFavori, ouvrir, oublies } = useMagasin()
+  const inventaire = useCaisseDesAppuis(cat)
   const { place } = usePose(p.circuit, cat, piece, largeur)
   const aime = Boolean(garde)
   // Le circuit gardé de même forme peut porter un autre nom : inventé dans l'atelier, reçu par lien, gardé d'un
@@ -58,11 +61,14 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }:
   const sien = garde ?? trouver(oublies.map((o) => o.favori), p.circuit)
   const nom = sien?.circuit.nom ?? p.etiquette
   const monte = garde?.monte
-  const piliers = p.pieces - p.rails
+  const appuis = direAppuis(p.circuit, cat, inventaire, largeur)
+  // Les tunnels demandés, sans ceux qui portent déjà le pont : le même ne se dessine pas deux fois.
+  const demandes = demande['tunnel'] ?? 0
+  const abris = tunnelsPoses(p.circuit, cat, { ...inventaire, tunnel: demandes }, demandes)
   return (
     <li className={vedette ? 'idee vedette' : 'idee'} data-signature={p.circuit.id} data-famille={p.famille}>
       {vedette ? (
-        <PlanAnime circuit={p.circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${p.etiquette}`} vignette tunnel={demande['tunnel']}>
+        <PlanAnime circuit={p.circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${p.etiquette}`} vignette tunnel={abris}>
           {(plan, bouton) => (
             <>
               {/* Le plan est la plus grosse cible de l'écran : un enfant le touche d'abord, il mène donc au train qui roule. */}
@@ -81,13 +87,13 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }:
         </PlanAnime>
       ) : (
         <button type="button" className="apercu" onClick={() => ouvrir(p.circuit)} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
-          <Plan2D circuit={p.circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${p.etiquette}`} vignette tunnel={demande['tunnel']} />
+          <Plan2D circuit={p.circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${p.etiquette}`} vignette tunnel={abris} />
         </button>
       )}
       <div className="resume">
         <h2>{typo(p.etiquette)}</h2>
         <p className="mesures-idee">
-          {typo(`${p.rails} rails sur ${rails}${piliers > 0 ? ` et ${piliers} pilier${piliers > 1 ? 's' : ''}` : ''}`)},{' '}
+          {typo(`${p.rails} rails sur ${rails}${appuis ? ` et ${appuis}` : ''}`)},{' '}
           {place ? `${taille(place.largeur, place.profondeur)} une fois posé` : `${cm(p.emprise.largeur)} sur ${cm(p.emprise.profondeur)}`}
         </p>
         <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>

@@ -1,4 +1,4 @@
-import { compter, echantillonner, emprise, piliersRequis, tracer, type Catalogue, type Circuit, type Point } from './circuit'
+import { compter, echantillonner, emprise, tracer, type Catalogue, type Circuit, type Point } from './circuit'
 import { placer, type Piece } from './piece'
 import type { Inventaire } from './pieces'
 import { ouPoserLesTunnels } from './decor'
@@ -72,19 +72,110 @@ export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = fa
 /** Demi-largeur d'un pilier, plus un doigt de jeu. */
 const DEMI_PILIER = 20
 
-/** Le premier pilier du pont qui tomberait sur une voie passant en dessous ; `null` s'il n'y en a pas. */
-export function pilierGene(c: Circuit, cat: Catalogue, largeur: number): { x: number; y: number } | null {
-  const piliers = tracer(c, cat).poses.filter((p) => p.z > 1)
-  if (piliers.length === 0) return null
+/** Largeur de voie des rails en bois : la même chez tous les fabricants. */
+export const LARGEUR_VOIE = 40
+
+/** Écart toléré entre l'axe de la voie du dessous et le milieu du tunnel qui l'enjambe. */
+const JEU_TUNNEL = 12
+
+/** Identifiant du tunnel qui porte le pont : la voie du dessous passe dedans. */
+export const PILIER_TUNNEL = 'tunnel'
+
+export interface Support {
+  /** Rang de la jonction : l'appui tient le début de la pièce de ce rang. */
+  rang: number
+  x: number
+  y: number
+  z: number
+  /** Cap de la voie portée. */
+  cap: number
+  /**
+   * `pilier` : rien ne passe dessous. `tunnel` : une voie passe dessous, bien
+   * au milieu et en travers, seul un tunnel l'enjambe. `gene` : une voie passe
+   * dessous de biais ou sur le bord, aucun appui ne tient là.
+   */
+  genre: 'pilier' | 'tunnel' | 'gene'
+  /** Cap de la voie enjambée, pour un tunnel. */
+  capDessous?: number
+}
+
+/** Les appuis du pont : un sous chaque jonction en hauteur. */
+export function supports(c: Circuit, cat: Catalogue, largeur: number): Support[] {
+  const hauts = tracer(c, cat).poses.map((p, rang) => ({ ...p, rang })).filter((p) => p.z > 1)
+  if (hauts.length === 0) return []
   const pts = echantillonner(c, cat, largeur * 0.3)
   const seuil = (largeur / 2 + DEMI_PILIER) ** 2
-  const gene = piliers.find((p) => pts.some((q) => q.z < p.z - GARDE_HAUTEUR && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < seuil))
+  return hauts.map((p) => {
+    const base = { rang: p.rang, x: p.x, y: p.y, z: p.z, cap: p.cap }
+    const dessous = pts.filter((q) => q.z < p.z - GARDE_HAUTEUR && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < seuil)
+    if (dessous.length === 0) return { ...base, genre: 'pilier' as const }
+    const proche = dessous.reduce((m, q) => ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 < (m.x - p.x) ** 2 + (m.y - p.y) ** 2 ? q : m))
+    const auMilieu = Math.hypot(proche.x - p.x, proche.y - p.y) <= JEU_TUNNEL
+    const auSol = dessous.every((q) => q.z < 1)
+    // Une seule voie, à peu près droite sous le tunnel, et qui croise franchement celle du dessus.
+    const travers = (a: number, b: number) => Math.abs(Math.sin(((a - b) * Math.PI) / 180))
+    const uneSeule = dessous.every((q) => travers(q.cap, proche.cap) < 0.5)
+    // À moins de 60°, le tunnel ne laisse plus passer la voie du dessous.
+    const croise = travers(proche.cap, p.cap) > 0.86
+    if (auMilieu && auSol && uneSeule && croise) return { ...base, genre: 'tunnel' as const, capDessous: proche.cap }
+    return { ...base, genre: 'gene' as const }
+  })
+}
+
+/** Le premier appui du pont qui tomberait sur une voie sans pouvoir l'enjamber ; `null` s'il n'y en a pas. */
+export function pilierGene(c: Circuit, cat: Catalogue, largeur: number): { x: number; y: number } | null {
+  const gene = supports(c, cat, largeur).find((s) => s.genre === 'gene')
   return gene ? { x: gene.x, y: gene.y } : null
 }
 
 /** Vrai si un pilier du pont tomberait sur une voie qui passe en dessous. */
 export function pilierSurVoie(c: Circuit, cat: Catalogue, largeur: number): boolean {
   return pilierGene(c, cat, largeur) !== null
+}
+
+/** Un appui du pont, et la pièce de la caisse qui le tient. */
+export interface Appui extends Support {
+  par: 'pilier' | 'tunnel'
+  /** Pour un tunnel : l'axe de son passage, celui de la voie du dessous, ou en travers du pont s'il n'y en a pas. */
+  axe: number
+}
+
+/**
+ * Qui tient le pont, jonction par jonction : un tunnel là où une voie passe dessous, un pilier
+ * ailleurs, et quand les piliers de la caisse n'y suffisent pas, un tunnel resté libre. La seule
+ * répartition : la fiche, le plan, la légende, le guide et le relief la lisent tous ici.
+ */
+export function appuisPoses(c: Circuit, cat: Catalogue, inv: Inventaire, largeur = LARGEUR_VOIE): Appui[] {
+  const tous = supports(c, cat, largeur)
+  const croises = tous.filter((s) => s.genre === 'tunnel').length
+  let libres = Math.max(0, (inv[PILIER_TUNNEL] ?? 0) - croises)
+  let sansPilier = Math.max(0, tous.length - croises - (inv['pilier'] ?? 0))
+  return tous.map((s) => {
+    if (s.genre === 'tunnel') return { ...s, par: 'tunnel' as const, axe: s.capDessous ?? s.cap + 90 }
+    if (libres > 0 && sansPilier > 0) {
+      libres--
+      sansPilier--
+      return { ...s, par: 'tunnel' as const, axe: s.cap + 90 }
+    }
+    return { ...s, par: 'pilier' as const, axe: s.cap + 90 }
+  })
+}
+
+/** Ce que le pont demande à la caisse, d'après cette répartition. */
+export function appuisRequis(c: Circuit, cat: Catalogue, inv: Inventaire, largeur = LARGEUR_VOIE): Inventaire {
+  const besoin: Inventaire = {}
+  for (const { par } of appuisPoses(c, cat, inv, largeur)) besoin[par] = (besoin[par] ?? 0) + 1
+  return besoin
+}
+
+/**
+ * Les appuis du pont en toutes lettres : « 1 tunnel et 2 piliers », ou rien s'il n'y a pas de pont.
+ * Avec une caisse, ceux qu'elle fournit : un tunnel libre y tient lieu de pilier.
+ */
+export function direAppuis(c: Circuit, cat: Catalogue, inv: Inventaire = {}, largeur = LARGEUR_VOIE): string {
+  const besoin = appuisRequis(c, cat, inv, largeur)
+  const dire = (n: number, nom: string) => (n > 0 ? [`${n} ${nom}${n > 1 ? 's' : ''}`] : [])
+  return [...dire(besoin[PILIER_TUNNEL] ?? 0, 'tunnel'), ...dire(besoin['pilier'] ?? 0, 'pilier')].join(' et ')
 }
 
 function hauteursCorrectes(c: Circuit, cat: Catalogue): boolean {
@@ -101,9 +192,7 @@ function hauteursCorrectes(c: Circuit, cat: Catalogue): boolean {
 }
 
 export function manquantes(c: Circuit, cat: Catalogue, inv: Inventaire): Inventaire {
-  const besoin = compter(c)
-  const piliers = piliersRequis(c, cat)
-  if (piliers > 0) besoin['pilier'] = piliers
+  const besoin = { ...compter(c), ...appuisRequis(c, cat, inv) }
   const manque: Inventaire = {}
   for (const [id, q] of Object.entries(besoin)) {
     const dispo = inv[id] ?? 0
@@ -113,18 +202,23 @@ export function manquantes(c: Circuit, cat: Catalogue, inv: Inventaire): Inventa
 }
 
 /**
- * Ce qu'il faut sortir de la caisse pour monter le circuit : ses rails, ses piliers, et
- * le tunnel quand la caisse en a un et qu'une droite peut le porter (le plan le montre alors).
- * `tunnels` : combien on en veut ; un seul tant qu'on n'en demande pas davantage.
+ * Ce qu'il faut sortir de la caisse pour monter le circuit : ses rails, les appuis du pont
+ * (piliers, ou tunnel à cheval sur la voie du dessous), et les tunnels restés libres quand une
+ * droite peut les porter (le plan les montre alors).
+ * `tunnels` : combien on en veut en tout ; un seul tant qu'on n'en demande pas davantage.
  */
 export function aSortir(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1): Inventaire {
-  const besoin = compter(c)
-  const piliers = piliersRequis(c, cat)
-  if (piliers > 0) besoin['pilier'] = piliers
-  const poses = Math.min(inv['tunnel'] ?? 0, tunnels)
-  const abris = poses > 0 ? ouPoserLesTunnels(c, cat, poses).length : 0
-  if (abris > 0) besoin['tunnel'] = abris
+  const besoin: Inventaire = { ...compter(c), ...appuisRequis(c, cat, inv) }
+  const abris = tunnelsPoses(c, cat, inv, tunnels)
+  if (abris > 0) besoin[PILIER_TUNNEL] = (besoin[PILIER_TUNNEL] ?? 0) + abris
   return besoin
+}
+
+/** Les tunnels qui ne portent pas le pont et qu'on pose par-dessus une droite : jamais ceux qui servent déjà d'appui. */
+export function tunnelsPoses(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1): number {
+  const portent = appuisRequis(c, cat, inv)[PILIER_TUNNEL] ?? 0
+  const libres = Math.min(inv[PILIER_TUNNEL] ?? 0, tunnels) - portent
+  return libres > 0 ? ouPoserLesTunnels(c, cat, libres).length : 0
 }
 
 export function restantes(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1): Inventaire {
@@ -145,7 +239,7 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
   const manque = manquantes(c, cat, inv)
   for (const [id, q] of Object.entries(manque)) {
     const nom = cat.get(id)?.nom ?? id
-    problemes.push({ code: id === 'pilier' ? 'piliers' : 'manque', detail: `Il manque ${q} × ${nom}.` })
+    problemes.push({ code: id === 'pilier' || id === PILIER_TUNNEL ? 'piliers' : 'manque', detail: `Il manque ${q} × ${nom}.` })
   }
   if (!hauteursCorrectes(c, cat)) {
     problemes.push({ code: 'hauteur', detail: 'Une pièce est posée à une hauteur impossible.' })
