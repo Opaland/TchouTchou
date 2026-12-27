@@ -51,7 +51,7 @@ formulaire d'inventaire, et le train n'arrivait qu'au quatrième geste, après
 | H6 | Aucune sauvegarde ni transfert de la caisse et des circuits gardés | une seule clé `localStorage`, pas d'export | Victor | à faire (lots 97, 115) |
 | H7 | Toute fiche imprimée sort sur deux feuilles, sans nom d'application ni QR | 6 PDF sur 6 font 2 pages | Armand | corrigé |
 | H8 | Les Réglages (clé d'un service payant, liens sortants, remise à zéro des mesures) sont dans le menu de l'enfant, sans garde | 4ᵉ wagon, 1 appui, 388 mots | Lou | à faire (lot 114) |
-| H9 | Marteler « Ajouter Lillabo » fausse la caisse ; l'annulation ne défait que le dernier appui | 5 appuis : 76 → 266 pièces | Lou | à faire |
+| H9 | Marteler « Ajouter Lillabo » fausse la caisse ; l'annulation ne défait que le dernier appui | 5 appuis : 76 → 266 pièces | Lou | **corrigé** |
 | H10 | Six idées tiennent sur 3,6 écrans de téléphone, une carte par écran utile | page de 3066 px | Inès, Zoé | corrigé |
 | H11 | La marque n'est écrite sur aucun écran ; l'icône n'existe qu'en SVG, `favicon.ico` répond 404 | manifeste : une icône `any maskable` | Armand | nom : **corrigé** ; icônes : à faire (lot 96) |
 

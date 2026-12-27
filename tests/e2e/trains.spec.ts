@@ -242,7 +242,7 @@ test('un nombre n’est jamais séparé de son mot, ni un deux-points rejeté en
   const brut = (selecteur: string) => page.locator(selecteur).evaluate((el) => el.textContent ?? '')
   // Des espaces insécables : « 5 véhicules » et « changer : » restent d'un seul tenant.
   expect(await brut('.chapo')).toContain('26\u00a0pièces dans la caisse, dont 18\u00a0rails, et 5\u00a0véhicules.')
-  expect(await brut('.avis.annulation')).toContain('La caisse vient de changer\u00a0: 26\u00a0pièces et 5\u00a0véhicules maintenant.')
+  expect(await brut('.annulation')).toContain('La caisse vient de changer\u00a0: 26\u00a0pièces et 5\u00a0véhicules maintenant.')
   const fautes = await page.locator('.page p').evaluateAll((ps) => ps.map((p) => p.textContent ?? '').filter((t) => / [:;!?»]|« /.test(t)))
   expect(fautes, 'espace ordinaire devant une ponctuation double').toEqual([])
   // Les véhicules seuls, sans rail.
