@@ -32,9 +32,9 @@ interface Props {
 
 /**
  * Sur une carte, ce qui dépasse du rail est dessiné comme si le circuit ne mesurait jamais plus
- * que cela, en millimètres : une clochette y garde une dizaine de pixels de large.
+ * que cela, en millimètres : une clochette y garde une dizaine de pixels de large, même quand les cartes vont par deux.
  */
-const PART_HABIT = 550
+const PART_HABIT = 470
 
 /** Des arcs le long d'un bord de la voie : `s` vaut -1 à gauche du train, 1 à droite. */
 function festons(longueur: number, nombre: number, s: number, bord: number): string {
