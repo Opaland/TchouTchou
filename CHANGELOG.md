@@ -25,6 +25,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Des clochettes le long de la voie.** En relief, le bouton en forme de
+  cloche ouvre une petite partition : on touche plus haut, la note est plus
+  aiguë ; on glisse le doigt, on dessine tout un air. Huit clochettes se posent
+  au bord des rails, les graves grosses et basses, les aiguës petites et haut
+  perchées, et le train les fait tinter en passant, plus vite s'il va plus
+  vite. Frère Jacques, Au clair de la lune et Ah ! vous dirai-je, maman sont
+  déjà écrits. L'air reste sur l'appareil.
 - **Un vrai poste de conduite.** Dans la locomotive, le bouton « Pupitre »
   remplace les trois boutons par un compteur à aiguille et une manette à
   pousser : Frein, Élan, 1, 2, 3. Chaque locomotive a son compteur, gradué
@@ -722,8 +729,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Chaque véhicule se dessine en trois ou quatre objets au lieu d'une dizaine :
+  l'image d'un circuit à pont avec le train le plus long passe de 127 objets à
+  87, et le plafond vérifié à chaque changement de 130 à 100.
 - Un changement repoussé arrête sa vérification précédente, et la version
   publiée n'est plus vérifiée deux fois : la file d'attente raccourcit.
+- **Une mise en ligne commencée va au bout.** Chaque nouvelle fusion arrêtait
+  la précédente : quand elles se suivaient de près, le site restait des heures
+  sur l'ancienne version. La suivante attend maintenant son tour.
+- Un parcours de la gare manquait parfois le train sur une machine lente, et
+  arrêtait la mise en ligne. Il le guette maintenant à chaque image.
 - Les parcours sur téléphone peignent un point par pixel au lieu de quatre :
   la vérification d'un changement est nettement plus rapide.
 - Les bois peints de la voie se dessinent d'un seul trait : huit objets de
