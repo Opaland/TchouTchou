@@ -25,6 +25,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Les aiguillages en Y** d'Ikea se comptent dans « Mes rails », sous deux
+  noms : « Y à un bouton » et « Y à deux boutons », avec leur dessin. Les
+  circuits proposés ne s'en servent pas encore. Leur forme et leur longueur
+  (environ 14 cm) viennent d'une photo, pas d'une mesure à la règle.
 - **« Je veux… »** : dans « Idées », on choisit des pièces de sa caisse et un
   nombre, avec de gros boutons − et + : « 5 tunnels », « 4 droites longues »,
   « 2 rampes de pont ». Chaque idée en contient **au moins** autant, et le dit

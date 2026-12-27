@@ -10,6 +10,8 @@ const NOUVELLES = [
   'Mini-droite à deux boutons',
   'Aiguillage à gauche',
   'Aiguillage à droite',
+  'Y à un bouton',
+  'Y à deux boutons',
   'Passage à niveau',
   'Rail à clochette',
   'Petit pont à arcs',

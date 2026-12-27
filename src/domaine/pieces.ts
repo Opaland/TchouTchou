@@ -84,8 +84,17 @@ export const MESURES_A_CONFIRMER: Record<string, number> = {
   'grand-pont': 300,
   // Entre 145 et 150 mm d'un côté à l'autre.
   'plaque-tournante': 147,
+  'aiguillage-y': 144,
+  'aiguillage-y-boutons': 144,
   tunnel: 100,
 }
+
+/**
+ * La forme des aiguillages en Y, déduite d'une photo et non mesurée : un trapèze
+ * d'un rail de large à l'entrée, les deux voies droites s'écartant chacune de
+ * `ecart` degrés, et `entraxe` millimètres entre les centres des deux sorties.
+ */
+export const AIGUILLAGE_Y_A_CONFIRMER = { ecart: 8, entraxe: 41, entree: 40, sortie: 80 }
 
 /** La marge du relevé sur photo : une mesure peut être fausse d'un dixième. */
 export const INCERTITUDE_PHOTO = 0.1
@@ -118,6 +127,9 @@ export function catalogue(c: Cotes): TypePiece[] {
     { id: 'pont-arcs', nom: 'Petit pont à arcs', genre: 'droite', marque: 'autre', habit: 'pont-arcs', ...relevee('pont-arcs'), voie: true },
     // Une droite, au sol ou sur des piliers ; sa longueur ne s'accorde avec aucune autre : on la compte, on ne la propose pas.
     { id: 'grand-pont', nom: 'Grand pont à trois arcs', genre: 'droite', marque: 'autre', habit: 'grand-pont', ...relevee('grand-pont'), voie: false },
+    // Les Y : deux voies droites en X, aucune sortie tout droit. Le moteur ne les emploie pas encore.
+    { id: 'aiguillage-y', nom: 'Y à un bouton', genre: 'special', marque: 'ikea', ...relevee('aiguillage-y'), voie: false },
+    { id: 'aiguillage-y-boutons', nom: 'Y à deux boutons', genre: 'special', marque: 'ikea', ...relevee('aiguillage-y-boutons'), voie: false },
     // Huit sorties : le moteur ne calcule pas encore les embranchements.
     { id: 'plaque-tournante', nom: 'Plaque tournante', genre: 'special', marque: 'autre', ...relevee('plaque-tournante'), voie: false },
     { id: 'tunnel', nom: 'Tunnel', genre: 'special', marque: 'ikea', ...relevee('tunnel'), voie: false },
@@ -141,7 +153,7 @@ export const RANGEMENT: Array<{ nom: string; pieces: string[] }> = [
   { nom: 'Droites', pieces: ['droite-longue', 'droite-courte', 'droite-108', 'droite-72', 'droite-54-trous', 'droite-54-tenons'] },
   { nom: 'Courbes', pieces: ['courbe-grande', 'courbe-petite'] },
   { nom: 'Ponts et tunnel', pieces: ['rampe', 'pilier', 'pont-arcs', 'grand-pont', 'tunnel'] },
-  { nom: 'Pièces spéciales', pieces: ['aiguillage-gauche', 'aiguillage-droit', 'passage-a-niveau', 'clochette-brio', 'plaque-tournante'] },
+  { nom: 'Pièces spéciales', pieces: ['aiguillage-gauche', 'aiguillage-droit', 'aiguillage-y', 'aiguillage-y-boutons', 'passage-a-niveau', 'clochette-brio', 'plaque-tournante'] },
   { nom: 'Décor', pieces: ['gare', 'arbre'] },
 ]
 

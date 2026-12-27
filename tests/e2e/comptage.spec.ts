@@ -228,11 +228,11 @@ test('deux photos comptées, relues, corrigées puis ajoutées à la caisse, et 
   await expect(ligne(page, 'Grande courbe').locator('.confiance')).toHaveText('À vérifier')
   await expect(ligne(page, 'Arbre').locator('.confiance')).toHaveText('Sûr')
   await expect(page.getByText('Photo 2 : Deux pièces se chevauchent.')).toBeVisible()
-  // Les pièces vues d'abord ; les sept autres sont repliées, sans mention de confiance.
+  // Les pièces vues d'abord ; les autres sont repliées, sans mention de confiance.
   await expect(page.locator('.page > .pieces .piece')).toHaveCount(3)
   await expect(nombre(page, 'Tunnel')).toBeHidden()
-  // Le catalogue a vingt sortes de pièces : trois vues, dix-sept non.
-  await page.getByText('Pièces pas vues sur les photos (17)').click()
+  // Le catalogue a vingt-deux sortes de pièces : trois vues, dix-neuf non.
+  await page.getByText('Pièces pas vues sur les photos (19)').click()
   await expect(nombre(page, 'Tunnel')).toHaveValue('0')
   await expect(ligne(page, 'Tunnel').locator('.confiance')).toHaveCount(0)
 
@@ -396,7 +396,7 @@ test('une réponse hostile est bornée, triée et affichée comme du texte', asy
   await page.getByText(/Pièces pas vues sur les photos/).click()
   await expect(nombre(page, 'Gare ou maison')).toHaveValue('0')
   // Toutes les pièces du catalogue, et rien d'autre.
-  await expect(page.locator('.pieces .piece')).toHaveCount(20)
+  await expect(page.locator('.pieces .piece')).toHaveCount(22)
   await expect(page.locator('body')).not.toContainText('aiguillage-pirate')
 
   // La remarque est du texte : la balise se lit, elle ne s'exécute pas.

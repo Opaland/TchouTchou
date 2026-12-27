@@ -34,19 +34,19 @@ test('« Mes rails » donne les longueurs au centimètre, et dit d’où viennen
   await expect(note).not.toContainText('dixième')
   // Aucun réglage promis : il n'existe pas.
   await expect(note).not.toContainText(/Réglages|corrige/i)
-  await expect(page.locator('.note').filter({ hasText: 'aiguillages' })).toContainText('Les aiguillages sont pris tout droit pour l’instant')
+  await expect(page.locator('.note').filter({ hasText: 'aiguillages' })).toContainText('Les aiguillages à gauche et à droite sont pris tout droit pour l’instant')
 })
 
-test('« Mes rails » range les vingt pièces sous cinq sous-titres, rampe et pilier avec les ponts', async ({ page }) => {
+test('« Mes rails » range les vingt-deux pièces sous cinq sous-titres, rampe et pilier avec les ponts', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('h3')).toHaveText(['Droites', 'Courbes', 'Ponts et tunnel', 'Pièces spéciales', 'Décor'])
-  await expect(page.locator('.pieces .piece')).toHaveCount(20)
+  await expect(page.locator('.pieces .piece')).toHaveCount(22)
   const rayon = (nom: string) => page.getByRole('list', { name: nom, exact: true })
   await expect(rayon('Ponts et tunnel').locator('.nom')).toHaveText([/^Rampe de pont/, /^Pilier de pont/, /^Petit pont à arcs/, /^Grand pont à trois arcs/, /^Tunnel/])
   await expect(rayon('Droites').locator('.piece')).toHaveCount(6)
   await expect(rayon('Droites').locator('.nom').nth(4)).toHaveText(/^Mini-droite à deux creux/)
   await expect(rayon('Droites').locator('.nom').nth(5)).toHaveText(/^Mini-droite à deux boutons/)
-  await expect(rayon('Pièces spéciales').locator('.piece')).toHaveCount(5)
+  await expect(rayon('Pièces spéciales').locator('.piece')).toHaveCount(7)
   await expect(rayon('Décor').locator('.piece')).toHaveCount(2)
   // Rien n'est replié, et le bouton de recherche reste après la liste.
   await expect(page.locator('.pieces .piece').last()).toBeVisible()
@@ -70,7 +70,7 @@ for (const ecran of ECRANS) {
         return { nom: nom.firstChild?.textContent ?? '', duNom: compter(nom.firstChild!), deLaLongueur: petit ? compter(petit) : 0 }
       }),
     )
-    expect(lignes).toHaveLength(20)
+    expect(lignes).toHaveLength(22)
     expect(lignes.filter((l) => l.duNom > 2).map((l) => l.nom)).toEqual([])
     expect(lignes.filter((l) => l.deLaLongueur > 1).map((l) => l.nom)).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)

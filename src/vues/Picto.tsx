@@ -1,6 +1,45 @@
+import { AIGUILLAGE_Y_A_CONFIRMER, MESURES_A_CONFIRMER } from '../domaine/pieces'
 import { BOIS, BORD_BOIS, ENCRE, HABITS } from './couleurs'
 import { brancheAiguillage } from './formes'
 import { Tunnel } from './Tunnel'
+
+/**
+ * L'aiguillage en Y vu de dessus, à ses proportions (déduites d'une photo) : un trapèze, étroit
+ * à l'entrée, et deux voies droites dont les rainures se croisent en X. Les deux formes ne
+ * diffèrent que par les bouts : un bouton rond qui dépasse, ou un creux sombre.
+ */
+function AiguillageY({ id }: { id: 'aiguillage-y' | 'aiguillage-y-boutons' }) {
+  const { ecart, entraxe, entree, sortie } = AIGUILLAGE_Y_A_CONFIRMER
+  const k = 50 / (MESURES_A_CONFIRMER[id] ?? 144)
+  const [gauche, droite] = [7, 57]
+  const [a, b] = [(entree / 2) * k, (sortie / 2) * k]
+  const derive = (droite - gauche) * Math.tan((ecart * Math.PI) / 180)
+  const bout = (genre: 'bouton' | 'creux', cote: 'etroit' | 'large', y: number) => {
+    const x = cote === 'etroit' ? gauche : droite
+    // Un bouton sort de la pièce, un creux y entre.
+    const dehors = cote === 'etroit' ? -1 : 1
+    const marque = { [`data-${genre}`]: cote }
+    return genre === 'bouton' ? (
+      <circle key={`${cote}${y}`} {...marque} cx={x + dehors * 3} cy={y} r={3.4} fill={BOIS} stroke={BORD_BOIS} strokeWidth={1.5} />
+    ) : (
+      <circle key={`${cote}${y}`} {...marque} cx={x - dehors * 3.6} cy={y} r={3} fill={ENCRE} />
+    )
+  }
+  const unBouton = id === 'aiguillage-y'
+  return (
+    <>
+      <path d={`M${gauche} ${24 - a}L${droite} ${24 - b}V${24 + b}L${gauche} ${24 + a}Z`} fill={BOIS} stroke={BORD_BOIS} strokeWidth={1.5} />
+      {[-1, 1].flatMap((voie) =>
+        [-1, 1].map((rainure) => {
+          const y = 24 + rainure * 10 * k
+          return <path key={`${voie}${rainure}`} data-rainure d={`M${gauche} ${y}L${droite} ${y + voie * derive}`} fill="none" stroke={BORD_BOIS} strokeWidth={1.3} />
+        }),
+      )}
+      {bout(unBouton ? 'bouton' : 'creux', 'etroit', 24)}
+      {[-1, 1].map((s) => bout(unBouton ? 'creux' : 'bouton', 'large', 24 + (s * entraxe * k) / 2))}
+    </>
+  )
+}
 
 /** Petit dessin de chaque pièce, pour la reconnaître sans lire. */
 export function Picto({ id, sens }: { id: string; sens?: 1 | -1 }) {
@@ -31,6 +70,9 @@ export function Picto({ id, sens }: { id: string; sens?: 1 | -1 }) {
         const b = brancheAiguillage(52, 40, 12, haut ? -1 : 1, 60)
         return (<><g data-branche transform={`translate(32 ${y})`}><path d={b.bord} {...bord} /><path d={b.bois} {...bois} /></g><path d={`M6 ${y}H58`} {...bord} /><path d={`M7 ${y}H57`} {...bois} /></>)
       }
+      case 'aiguillage-y':
+      case 'aiguillage-y-boutons':
+        return <AiguillageY id={id} />
       case 'passage-a-niveau':
         // La route en travers, sa ligne blanche, le rail par-dessus, et une barrière de chaque côté.
         return (<><rect x="17" y="1" width="30" height="46" fill={HABITS.passage.fond} /><path d="M17 1V47M47 1V47" stroke={HABITS.passage.lisere} strokeWidth={2} /><path data-ligne-blanche d="M32 1V47" stroke="#fff" strokeWidth={2} strokeDasharray="4 3" /><path d="M8 24H56" {...bord} /><path d="M9 24H55" {...bois} />{[-1, 1].map((s) => { const d = `M${32 - s * 11} ${24 + s * 13}H${32 + s * 11}`; return (<g key={s}><path d={d} stroke="#d63a2f" strokeWidth={4.5} /><path d={d} stroke="#fff" strokeWidth={4.5} strokeDasharray="4 5" strokeDashoffset={-5} /><circle cx={32 - s * 11} cy={24 + s * 13} r="3.6" fill="#fff" stroke={ENCRE} strokeWidth={1.8} /></g>) })}</>)
