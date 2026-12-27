@@ -69,7 +69,8 @@ function Rayon({ nom, voulus, children }: { nom: string; voulus: number; childre
 }
 
 /** « Je veux… » : la demande en une phrase, et le panneau pour la changer. `demande` est déjà bornée à la caisse. */
-export function JeVeux({ inventaire, cat, demande }: { inventaire: Inventaire; cat: Catalogue; demande: Voulu }) {
+/** `children` : ce qui partage la ligne du bouton, « Inventer un circuit ». */
+export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inventaire; cat: Catalogue; demande: Voulu; children?: ReactNode }) {
   const definirVoulu = useMagasin((s) => s.definirVoulu)
   const [ouvert, setOuvert] = useState(false)
   const sortes = demandables(inventaire, cat)
@@ -104,6 +105,7 @@ export function JeVeux({ inventaire, cat, demande }: { inventaire: Inventaire; c
             Tout autoriser
           </button>
         )}
+        {children}
       </div>
       {ouvert && (
         <div id="panneau-je-veux" className="panneau">

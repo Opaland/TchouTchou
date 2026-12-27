@@ -596,7 +596,12 @@ test('« Inventer un circuit » se trouve sans défiler, avec son crayon, dans I
     await page.getByRole('button', { name: onglet, exact: true }).click()
     const bouton = page.getByRole('button', { name: 'Inventer un circuit' })
     await expect(bouton).toHaveCount(1)
+    // Une fois les circuits à l'écran : mesuré avant, le bouton était encore en vue, puis ils le poussaient sous le menu.
+    await expect(page.locator('.idee').first()).toBeVisible()
     expect(await dansLaFenetre(page, bouton), onglet).toBe(true)
+    const menu = (await page.getByRole('navigation').boundingBox())!
+    const b = (await bouton.boundingBox())!
+    expect(b.y + b.height <= menu.y || b.y >= menu.y + menu.height, `${onglet} : le menu ne le couvre pas`).toBe(true)
     await expect(bouton.locator('svg')).toHaveCount(1)
   }
   // Un circuit commencé : les deux écrans proposent de le continuer.
@@ -1134,3 +1139,20 @@ test('caisse vide, un huit reçu par lien : l’atelier sans limite ne réclame 
   await page.getByRole('button', { name: 'Modifier', exact: false }).first().click()
   await expect(etat(page)).toHaveAttribute('data-etat', 'ferme')
 })
+
+for (const largeur of [360, 390]) {
+  test.describe(`téléphone large de ${largeur} px`, () => {
+    test.use({ viewport: { width: largeur, height: 740 } })
+
+    test('« Je veux… » et « Inventer un circuit » sur une ligne, et le bouton pause entier dans la carte', async ({ page }) => {
+      await semer(page, { inventaire: LILLABO_50 })
+      await page.goto('/')
+      await expect(page.locator('.idee.vedette')).toBeVisible()
+      const cadre = async (nom: string | RegExp) => (await page.getByRole('button', { name: nom }).first().boundingBox())!
+      const pause = await cadre(/le petit train$/)
+      const carte = (await page.locator('.idee.vedette').boundingBox())!
+      expect(pause.x + pause.width).toBeLessThanOrEqual(carte.x + carte.width - 8)
+      expect((await cadre('Inventer un circuit')).y).toBeCloseTo((await cadre('Je veux…')).y, 0)
+    })
+  })
+}

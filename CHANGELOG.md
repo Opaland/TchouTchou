@@ -485,6 +485,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Dans les idées, **« Inventer un circuit » se voit dès l'ouverture**, en haut, à
+  côté de « Je veux… ». Sur un téléphone, il passait sous le menu quand les
+  circuits arrivaient.
+- Sur un petit téléphone (360 px de large), le bouton pause du petit train ne
+  dépasse plus de sa carte.
 - Dans la locomotive, **les vitesses et le klaxon tiennent dans l'écran** : sur
   un téléphone avec les barres du navigateur, ils étaient hors de vue.
 - Depuis la locomotive, **un doigt qui glisse fait de nouveau défiler la
