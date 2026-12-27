@@ -436,6 +436,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .bilan { display: grid; gap: 1rem; position: relative; align-content: start; }
 .fete.avis { display: grid; gap: 0.5rem; justify-items: start; position: relative; }
 .fete [role='status'] { justify-self: stretch; display: grid; gap: 0.5rem; }
+/* Il arrive parfois sous un doigt qui tape deux fois : il attend un instant avant d'obéir. */
+.montage .fete > .bouton { animation: attends 0.8s; }
+@keyframes attends { from, to { pointer-events: none; } }
 .fete .rappel { font-size: 0.95rem; }
 /* La fête : le drapeau planté, un train entier qui passe, six confettis. Sans animation, tout est posé. */
 .fete .decor { position: relative; display: flex; align-items: flex-end; gap: 0.8rem; height: 4.6rem; }
@@ -859,6 +862,9 @@ main:has(.atelier) { padding-bottom: 0; }
   .montage:has(.bilan) > .tapis { grid-column: 1; grid-row: 3 / span 2; height: min(68dvh, 30rem); }
   .montage:has(.bilan) > .bilan { grid-column: 2; grid-row: 3; }
   .montage:has(.bilan) > .actions { grid-column: 2; grid-row: 4; gap: 1rem; }
+  /* « Annuler » se range à droite, hors du doigt qui vient de toucher « On l'a monté ! ». */
+  .montage .fete.avis { grid-template-columns: minmax(0, 1fr) auto; }
+  .montage .fete.avis > .bouton { align-self: start; }
 }
 /* Téléphone court : le plan rend de la hauteur pour que « Je ne la trouve pas » reste dans l'écran. */
 @media (max-width: 36rem) and (max-height: 45rem) {

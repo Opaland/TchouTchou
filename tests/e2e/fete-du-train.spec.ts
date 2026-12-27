@@ -133,3 +133,26 @@ for (const [width, height] of [[1024, 768], [844, 390], [768, 1024], [390, 844]]
     await expect(page.getByRole('heading', { name: 'Circuit terminé' })).toHaveCount(0)
   })
 }
+
+for (const attente of [0, 600]) {
+  test(`guide, téléphone couché : un second appui sur « On l’a monté ! » après ${attente} ms n’annule pas le bravo`, async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 })
+    await partir(page, { montage: { circuit: 'GGGGGGGG', etape: 7, absentes: [] } }, '#circuit=GGGGGGGG&nom=Le%20rond')
+    await page.getByRole('button', { name: /Reprendre|Continuer|Monter/ }).first().click()
+    await page.getByRole('button', { name: 'Pièce posée' }).click()
+    await page.waitForTimeout(800)
+    // La page un peu défilée, comme après une pièce posée au doigt : « Annuler » arrivait juste là.
+    await page.evaluate(() => window.scrollBy(0, document.querySelector('.tapis')!.getBoundingClientRect().top - 18))
+    const b = (await page.getByRole('button', { name: 'On l’a monté' }).boundingBox())!
+    // Partout sur le bouton, à gauche surtout : c'est là qu'« Annuler » arrivait.
+    const x = b.x + b.width * 0.2
+    await page.mouse.click(x, b.y + b.height / 2)
+    await page.waitForTimeout(attente)
+    for (const part of [0.2, 0.5, 0.9]) await page.mouse.click(b.x + b.width * part, b.y + b.height / 2)
+    await expect(page.getByText('Bravo, tu l’as monté')).toBeVisible()
+    // Voulu, il marche toujours.
+    await page.waitForTimeout(900)
+    await page.getByRole('button', { name: 'Annuler' }).click()
+    await expect(page.getByText('C’est annulé')).toBeVisible()
+  })
+}
