@@ -63,8 +63,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   Réglages. Un enfant qui sait lire peut la franchir : elle protège des
   petits, pas des grands frères.
 - **Une copie de secours.** Dans Réglages, « Enregistrer une copie » met la
-  caisse, les trains, les mesures, les circuits gardés et la pièce dans un
-  fichier, à garder ou à passer sur un autre appareil. « Reprendre une copie » le relit :
+  caisse, les trains, les mesures, les circuits gardés, les défis réussis et la
+  pièce dans un fichier, à garder ou à passer sur un autre appareil. « Reprendre une copie » le relit :
   l'application dit ce qu'il contient et de quand il date, puis demande avant
   de remplacer quoi que ce soit. Tant que rien n'a changé depuis, « Annuler ce
   remplacement » rend tout comme avant. Le fichier ne part nulle part : il
@@ -103,6 +103,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   relance ; arrêté, il le reste d'un écran et d'une visite à l'autre. Si
   l'appareil est réglé pour limiter les animations, il attend qu'on le lance.
   Hors de l'écran, il ne tourne pas dans le vide.
+- **Des défis.** « Fais un pont », « Passe sous ton pont », « Prends tous tes
+  rails » : on choisit une règle, on invente son circuit dans l'atelier, et
+  l'application dit si c'est réussi ou ce qui manque encore. Réussi, le petit
+  train roule sur le circuit de l'enfant. Chaque défi est possible avec les
+  rails de la caisse, et sa solution se montre à la demande ; quand le moteur
+  n'a pas trouvé comment employer tous les rails, il le dit. Le circuit que
+  l'enfant avait en cours n'est jamais touché.
+  Sans chrono ni points ; une étoile marque les défis réussis.
+- **Un circuit reçu par un lien se range tout seul dans « Mes circuits ».** Une
+  fois sa fiche refermée, il était perdu si l'on n'avait pas pensé à le garder.
+  « Ne plus garder ce circuit » le retire.
 - **Caisse vide : des circuits quand même.** Tant qu'aucun rail n'est saisi,
   les idées sont faites pour un coffret Lillabo de 45 pièces, et l'écran le
   dit, avec le bouton « Remplir ma caisse ». Ces circuits d'essai ne comptent
@@ -543,6 +554,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   relire quand on l'annule.
 - Sur le plan, **le petit train ne disparaît plus au pied des rampes** : il
   roule sur la rampe dès qu'il la touche, à la montée comme à la descente.
+- Dans les idées, **« Inventer un circuit » se voit dès l'ouverture**, en haut, à
+  côté de « Je veux… ». Sur un téléphone, il passait sous le menu quand les
+  circuits arrivaient.
+- Le bouton pause du petit train ne dépasse plus de sa carte, sur un petit
+  téléphone comme sur une tablette tenue debout.
+- « Tout autoriser » est à côté de la demande qu'il efface : avec une demande,
+  le premier circuit se voit plus haut.
+- **« Garder », tapé deux fois, garde.** Un petit doigt tape souvent deux fois :
+  le second appui défaisait le premier, et le circuit n'était pas gardé.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
   iPhone, l'icône était en SVG, que l'iPhone ne sait pas lire : il la
   remplaçait par une capture de la page. Sur Android, la même image servait
@@ -865,6 +885,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   droites, deux courbes, deux rampes, un tunnel ou des piliers, et retient ce qui
   donne le plus de formes différentes. Des rampes qui dorment faute d'appui
   passent d'abord : il propose alors de quoi tenir le pont.
+- Les défis (`src/domaine/defis.ts`) : pour chaque règle, le moteur cherche un
+  circuit qui la respecte avec la caisse ; sans solution, le défi n'est pas proposé.
 - **Une copie de secours se lit avec prudence.** Le fichier de copie porte la
   caisse, les véhicules, les mesures, les circuits gardés, la pièce et le
   circuit de l'atelier. Un fichier vide, trop gros, abîmé, venu d'ailleurs ou d'une

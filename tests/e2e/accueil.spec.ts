@@ -299,17 +299,15 @@ test('le petit train ne gêne ni le guide de montage ni la page imprimée', asyn
   await expect(page.locator('.train-plan')).toHaveCount(0)
 })
 
-test('sans pièce dessinée, les outils du parent suivent le premier circuit, sur une ligne, sans se glisser avant le train', async ({ page }) => {
+test('sans pièce dessinée, « Dessiner ma pièce » suit le premier circuit, sans se glisser avant le train', async ({ page }) => {
   await semer(page, { inventaire: LILLABO_45 })
   await page.goto('/')
   await expect(page.locator('.idee')).toHaveCount(6)
   const vedette = (await page.locator('.idee.vedette').boundingBox())!
   const suivante = (await page.locator('.idee').nth(1).boundingBox())!
-  for (const nom of ['Inventer un circuit', 'Dessiner ma pièce']) {
-    const b = (await page.getByRole('button', { name: nom }).boundingBox())!
-    expect(b.y, nom).toBeGreaterThanOrEqual(vedette.y + vedette.height)
-    expect(b.y + b.height, nom).toBeLessThanOrEqual(suivante.y)
-  }
+  const b = (await page.getByRole('button', { name: 'Dessiner ma pièce' }).boundingBox())!
+  expect(b.y).toBeGreaterThanOrEqual(vedette.y + vedette.height)
+  expect(b.y + b.height).toBeLessThanOrEqual(suivante.y)
   await expect(page.getByRole('button', { name: 'Dessiner ma pièce' })).toHaveCount(1)
   await page.getByRole('button', { name: 'Dessiner ma pièce' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Ma pièce' })).toBeVisible()

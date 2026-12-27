@@ -531,7 +531,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .vehicule .picto { width: 3rem; height: 2.25rem; }
 }
 /* « Je veux… » : la demande en une phrase, puis les mêmes compteurs que « Mes rails ». */
-.je-veux, .je-veux .panneau { display: grid; gap: 0.6rem; }
+.je-veux, .je-veux .panneau { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .je-veux .actions { margin-top: 0; }
 .demande-posee { font-weight: 700; color: var(--vert); }
 .compteur output { min-width: 2.2rem; text-align: center; font-weight: 800; font-size: 1.25rem; }
@@ -877,3 +877,66 @@ main:has(.atelier) { padding-bottom: 0; }
 .montage .etape .a-prendre .picto:not(:only-child) { width: 3.9rem; height: 2.9rem; }
 .montage .etape .a-prendre:has(.picto + .picto) { gap: 0.3rem; }
 @media (max-width: 36rem) and (max-height: 45rem) { .montage .etape .a-prendre .picto:not(:only-child) { width: 3.6rem; height: 2.7rem; } }
+/* Téléphone : « Je veux… » et « Inventer un circuit » tiennent sur une ligne, le train ne descend pas. */
+@media (max-width: 30rem) {
+  .je-veux > .actions { gap: 0.5rem; }
+  .je-veux > .actions .bouton { padding-inline: clamp(0.4rem, 5.5vw - 0.8rem, 1.1rem); gap: 0.4rem; font-size: clamp(0.9rem, 4.1vw, 1.05rem); }
+}
+/* Une annonce encore vide ne prend pas de place, mais reste là : un lecteur d'écran l'attend. Sauf le bilan des idées : « Voir les idées » défile jusqu'à lui. */
+.page > [role='status']:empty:not(#bilan) { position: absolute; }
+/* Le bouton pause reste entier dans la carte, quelle que soit la largeur : c'est « Voir le train rouler » qui cède, sur deux lignes s'il le faut. */
+.idee .voir-rouler { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.15; }
+.rangee-train .bouton-train { flex: none; }
+@media (max-width: 23.5rem) { .rangee-train:not(.seule) { gap: 0.5rem; margin-inline: 0.5rem; } .idee .voir-rouler { font-size: 1rem; gap: 0.4rem; padding-inline: 0.5rem; } }
+.demande-posee { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; }
+.demande-posee p { flex: 1 1 9rem; }
+.demande-posee .bouton { flex: none; min-height: 2.75rem; padding: 0.4rem 0.8rem; font-size: 0.95rem; }
+
+/* Les défis : une carte à toucher par règle du jeu, son image d'abord. */
+.defis { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0.7rem; }
+.defi { display: flex; flex-direction: column; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1.2rem; overflow: hidden; }
+.defi .relever { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 0 0 0.6rem; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; text-align: center; }
+.defi .image { position: relative; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 0.2rem; height: 5.5rem; background: var(--feutre); color: var(--blanc); font-size: 2.6rem; font-weight: 800; line-height: 1; }
+.defi .image .picto { width: 3.8rem; height: 2.85rem; }
+.defi .titre { flex: 1; padding: 0 0.4rem; font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
+.defi .etat-defi { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; color: var(--vert); }
+.defi .etat-defi .icone { width: 1.3rem; height: 1.3rem; }
+.defi.reussi { border-color: var(--vert); }
+.defi.reussi .etat-defi { padding: 0.15rem 0.8rem; border-radius: 1rem; background: var(--jaune); color: var(--encre); }
+.defi.reussi .etat-defi .icone { fill: currentColor; }
+.defi .bouton.discret { justify-content: center; font-size: 0.95rem; border-top: 2px solid #d5e4da; border-radius: 0; }
+.defi .sans-solution { min-height: 3.35rem; display: grid; place-items: center; margin: 0; padding: 0.3rem 0.5rem; border-top: 2px solid #d5e4da; text-align: center; font-size: 0.95rem; color: var(--sourd); }
+/* Réussi : l'étoile en grand, le train sur le circuit de l'enfant, et la suite tout de suite. */
+.atelier .etat .etoile { float: left; margin-right: 0.7rem; font-size: 2.9rem; line-height: 0; }
+.atelier .etat .etoile .icone { width: 1em; height: 1em; }
+.suite-defi { margin: 0; flex-wrap: nowrap; align-items: center; }
+.suite-defi .principal { flex: 1; justify-content: center; }
+@keyframes gagnee { from { transform: scale(0) rotate(-140deg); } 70% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: no-preference) { .atelier .etat .etoile .icone { animation: gagnee 0.7s ease-out both; } }
+
+/* Trois entrées sur une ligne : au plus étroit, les mots restent et les dessins se rangent. */
+@media (max-width: 22.4rem) { .je-veux > .actions .bouton .icone { display: none; } }
+
+.defi .image > svg { height: 4.9rem; max-width: 92%; }
+/* Une seule étoile dans tout le jeu : dorée, cernée d'encre. Vide, elle attend. */
+.gagnee .icone, .atelier .etoile .icone { fill: #ffd34d; stroke: var(--encre); stroke-width: 1.6; }
+.defi .image .gagnee { position: absolute; top: 0.3rem; right: 0.4rem; font-size: 2.1rem; line-height: 0; rotate: 12deg; }
+.defi .image .gagnee .icone { width: 1em; height: 1em; }
+.collection { display: flex; flex-wrap: wrap; gap: 0.2rem; margin: 0 0 0.6rem; color: #7d958a; }
+.collection .icone { display: block; width: 2rem; height: 2rem; }
+.titre-defi { display: flex; align-items: center; gap: 0.6rem; }
+.image-defi { flex: none; display: grid; grid-auto-flow: column; align-items: center; justify-content: center; width: 5.2rem; height: 3.2rem; border-radius: 0.7rem; background: var(--feutre); color: var(--blanc); font-size: 1.3rem; line-height: 1; overflow: hidden; }
+.image-defi > svg { width: 4.8rem; height: 2.75rem; }
+.image-defi .picto { width: 2.4rem; height: 1.8rem; }
+
+/*
+ * La rangée tient quelle que soit la police : celle de secours est bien plus large sur certaines machines.
+ * Quand la place manque, les dessins rétrécissent ; les mots, jamais.
+ */
+@media (max-width: 26rem) {
+  .je-veux > .actions:has(> [aria-expanded='false']) { flex-wrap: nowrap; }
+  .je-veux > .actions .bouton { flex: 0 1 auto; min-width: 0; gap: 0; white-space: nowrap; }
+  .je-veux > .actions .bouton:first-child { flex-shrink: 0; }
+  .je-veux > .actions .bouton .icone { flex: 0 1 1.75em; width: auto; min-width: 0; padding-right: 0.25em; }
+}
+@media (max-width: 24rem) { .je-veux > .actions { gap: 0.35rem; } }

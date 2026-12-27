@@ -117,12 +117,12 @@ test('un circuit reçu par lien : retour referme la fiche, l’adresse est netto
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await expect(page.getByRole('heading', { name: 'Rond' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Idées de circuits' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Rond' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: 'Mes circuits' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Rond' })).toHaveCount(0)
   expect(new URL(page.url()).hash).toBe('')
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Idées de circuits' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Rond' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: 'Rond' })).toHaveCount(0)
 })
 
 test('un circuit reçu par lien : « Retour aux circuits » le referme pour de bon, et recharger la fiche la garde', async ({ page }) => {
@@ -132,9 +132,9 @@ test('un circuit reçu par lien : « Retour aux circuits » le referme pour de b
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Rond' })).toBeVisible()
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
-  await expect(page.getByRole('heading', { name: 'Idées de circuits' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Mes circuits' })).toBeVisible()
   await expect.poll(() => hauteur(page)).toBe(0)
-  await expect(page.getByRole('heading', { name: 'Rond' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: 'Rond' })).toHaveCount(0)
   expect(new URL(page.url()).hash).toBe('')
   await expect(page.getByRole('navigation', { name: 'Menu principal' })).toBeVisible()
 })
@@ -148,7 +148,7 @@ test('retour en plein écran : on quitte le plein écran, pas la fiche', async (
   await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')
   await expect(page.getByRole('heading', { name: 'Rond' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Idées de circuits' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Mes circuits' })).toBeVisible()
 })
 
 test('un second lien ouvert pendant le guide de montage montre son circuit', async ({ page }) => {
@@ -157,8 +157,8 @@ test('un second lien ouvert pendant le guide de montage montre son circuit', asy
   await page.evaluate(() => { window.location.hash = '#circuit=LGGGGLGGGG&nom=Ovale' })
   await expect(page.getByRole('heading', { name: 'Ovale' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Idées de circuits' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Ovale' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: 'Mes circuits' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Ovale' })).toHaveCount(0)
 })
 
 test('l’écran reste allumé pendant le montage, et le verrou est rendu en quittant', async ({ page }) => {
@@ -184,4 +184,23 @@ test('l’écran reste allumé pendant le montage, et le verrou est rendu en qui
   await expect.poll(async () => (await verrous()).pris).toBe(2)
   await page.goBack()
   await expect.poll(async () => (await verrous()).rendus).toBe(2)
+})
+
+test('un circuit reçu par lien se retrouve dans « Mes circuits » après « Retour aux circuits », et retiré il ne revient pas au rechargement', async ({ page }) => {
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond%20de%20papi')
+  await expect(page.getByText(/rangé dans «\sMes circuits\s»/)).toBeVisible()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Mes circuits' })).toBeVisible()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Rond de papi' }).click()
+  await expect(page.getByRole('button', { name: 'Ne plus garder ce circuit' })).toBeVisible()
+  // Le même lien, rouvert, puis retiré : recharger la page ne le remet pas.
+  await page.goto('/#circuit=DDDDLDDDDL&nom=Autre')
+  await page.getByRole('button', { name: 'Ne plus garder ce circuit' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Autre' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  // Partir ailleurs et revenir par « Précédent » non plus.
+  await page.goto('about:blank')
+  await page.goBack()
+  await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toHaveAttribute('aria-pressed', 'false')
 })
