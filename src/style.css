@@ -198,6 +198,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Couché, il y a plus de large : des boutons de la taille de ceux d'un grand écran, quatre ou cinq et un morceau. */
 @media (min-width: 30rem) and (max-width: 47.99rem) and (max-height: 34rem) {
   .scene .choix-loco { grid-auto-columns: 5.75rem; }
+  /* En grand, cinq places et demie quelle que soit la largeur : il y a toujours un train coupé au bord pour dire que ça défile. */
+  .scene.plein .choix-loco { grid-auto-columns: calc((100% - 2rem) / 5.5); }
 }
 .scene .choix-loco button { border: 2px solid var(--vert); border-radius: 1rem; min-width: 0; padding-inline: 0.1rem; color: var(--encre); }
 .scene .choix-loco button[aria-pressed='true'] { background: var(--jaune); border-color: var(--encre); }

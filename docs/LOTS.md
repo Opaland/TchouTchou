@@ -169,7 +169,7 @@ n'étaient pas ceux des rails Lillabo.
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 91 | Le bouton retour du téléphone revient à l'écran d'avant | 30 | ✅ |
-| 92 | Le téléphone tenu couché : la 3D prend tout l'écran | 30 | ⬜ |
+| 92 | Le téléphone tenu couché : la 3D prend tout l'écran | 30 | ✅ |
 | 93 | Tourner la vue en relief au clavier | 20 | ⬜ |
 | 94 | Des repères de hauteur bien gros, lisibles sans la couleur | 26 | ⬜ |
 | 95 | La tablette : deux colonnes, le plan toujours visible | — | ⬜ |
