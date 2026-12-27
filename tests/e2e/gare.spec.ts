@@ -54,7 +54,10 @@ for (const [nom, lettres] of [['un rond, sans une seule droite', 'GGGGGGGG'], ['
     expect(depart.attendent).toBeGreaterThan(0)
     await expect(page.locator('.voyage')).toContainText('0 voyageur')
     await arreterEnGare(page)
-    await expect(page.locator('.voyage')).toContainText(`${depart.attendent} voyageurs montent`)
+    await expect(page.locator('.voyage')).toContainText(`+${depart.attendent} montent`)
+    // Le chiffre et le mot ne se collent pas.
+    expect(await page.locator('.montee').evaluate((m) => { const r = document.createRange(); r.selectNodeContents(m.firstChild!); const c = document.createRange(); c.selectNodeContents(m.childNodes[1]!); return m.querySelector('.mot')!.getBoundingClientRect().left - c.getBoundingClientRect().right })).toBeGreaterThan(2)
+    await expect(page.locator('.voyage')).toContainText(/\d+ tour/)
     const aQuai = (await gare(page))!
     expect(aQuai.voyageurs).toBe(depart.attendent)
     expect(aQuai.attendent).toBe(0)
@@ -261,4 +264,142 @@ test('un petit doigt qui appuie plusieurs fois sur « Gare » ne fait pas repart
   await bouton.click()
   await expect(bouton).toHaveAttribute('data-en-route', 'true')
   await expect.poll(async () => Number(await page.locator('canvas').getAttribute('data-vitesse')), { timeout: 5_000 }).toBeGreaterThan(20)
+})
+
+test('passer par le plan ne fait oublier ni la gare demandée, ni où était le train, ni les voyageurs', async ({ page }) => {
+  await enRelief(page, 'LGGGGLGGGG')
+  const distance = () => page.locator('canvas').evaluate((c) => (c as unknown as { sonde: () => { distance: number } }).sonde().distance)
+  await page.locator('.va-gare').click()
+  await expect.poll(async () => (await gare(page))!.voyageurs, { timeout: 60_000 }).toBe(2)
+  await page.waitForTimeout(2200)
+  await page.locator('.va-gare').click()
+  await expect.poll(async () => Math.abs((await gare(page))!.ecart), { timeout: 60_000 }).toBeGreaterThan(300)
+  const avant = await distance()
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
+  await expect(page.locator('canvas')).toHaveCount(0)
+  await page.getByRole('button', { name: 'En relief' }).click()
+  await expect.poll(() => gare(page)).not.toBeNull()
+  expect(await distance()).toBeGreaterThanOrEqual(avant)
+  expect((await gare(page))!.voyageurs).toBe(2)
+  await expect(page.locator('.va-gare')).toHaveAttribute('data-en-route', 'true')
+  // Il y va vraiment, et s'y arrête.
+  await expect.poll(async () => (await gare(page))!.voyageurs, { timeout: 90_000 }).toBeGreaterThan(2)
+})
+
+for (const [quoi, dehors, attendu] of [['appuie sur « Vite »', 0, 'true'], ['glisse hors de « Vite » avant de se lever : rien ne change', -200, 'false']] as const) {
+  test(`un pouce tient l’image, l’autre ${quoi}`, async ({ page }) => {
+    await enRelief(page, 'LGGGGLGGGG')
+    const vite = page.getByRole('button', { name: 'Vite' })
+    await vite.scrollIntoViewIfNeeded()
+    await vite.evaluate((b, dehors) => {
+      const r = b.getBoundingClientRect()
+      const doigt = (type: string, dy: number) => b.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 9, isPrimary: false, button: 0, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 + dy }))
+      doigt('pointerdown', 0)
+      doigt('pointerup', dehors)
+    }, dehors)
+    await page.waitForTimeout(200)
+    await expect(vite).toHaveAttribute('aria-pressed', attendu)
+  })
+}
+
+const vitesse = (page: Page) => page.locator('canvas').evaluate((c) => (c as unknown as { sonde: () => { vitesse: number } }).sonde().vitesse)
+/** Le plan, puis la vue en relief : la scène est refaite de zéro. Rend sa vitesse dès sa première image. */
+async function parLePlan(page: Page) {
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
+  await expect(page.locator('canvas')).toHaveCount(0)
+  await page.getByRole('button', { name: 'En relief' }).click()
+  await expect.poll(() => gare(page)).not.toBeNull()
+}
+
+test('laissé sur son élan au poste de conduite, puis envoyé à la gare : passer par le plan ne l’arrête pas en route', async ({ page }) => {
+  await enRelief(page, 'LGGGGLGGGG')
+  await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+  await page.getByRole('button', { name: /^Pupitre/ }).click()
+  await expect.poll(() => vitesse(page), { timeout: 30_000 }).toBeGreaterThan(100)
+  const manette = page.getByRole('slider', { name: 'Manette du train' })
+  await manette.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(manette).toHaveAttribute('aria-valuetext', 'Élan')
+  await page.locator('.va-gare').click()
+  await parLePlan(page)
+  expect(await vitesse(page)).toBeGreaterThan(20)
+  await expect.poll(async () => (await gare(page))!.voyageurs, { timeout: 90_000 }).toBeGreaterThan(0)
+})
+
+test('arrêt demandé juste avant la gare, puis un détour par le plan : le train finit bien le long du quai', async ({ page }) => {
+  await enRelief(page, 'LGGGGLGGGG')
+  await expect.poll(async () => { const e = (await gare(page))!.ecart; return e > -330 && e < -120 }, { timeout: 60_000, intervals: [40] }).toBe(true)
+  await page.getByRole('button', { name: 'Arrêt' }).click()
+  await parLePlan(page)
+  await expect.poll(async () => (await gare(page))!.voyageurs, { timeout: 30_000 }).toBeGreaterThan(0)
+})
+
+test('au retour du plan, personne ne remonte dans le train : le quai vide reste vide', async ({ page }) => {
+  await enRelief(page, 'LGGGGLGGGG')
+  // À l'ouverture, deux attendent : le troisième bonhomme n'est pas là, il ne monte pas non plus.
+  const montent = () => page.locator('canvas').evaluate((c) => (c as unknown as { sonde: () => { gare: { surLeQuai: number; enMontee: number } } }).sonde().gare.enMontee)
+  expect(await montent()).toBe(0)
+  await page.locator('.va-gare').click()
+  await expect.poll(async () => (await gare(page))!.voyageurs, { timeout: 60_000 }).toBe(2)
+  await page.waitForTimeout(1500)
+  await parLePlan(page)
+  expect(await montent()).toBe(0)
+})
+
+const coupOeil = (page: Page) => page.locator('canvas').evaluate((c) => (c as unknown as { sonde: () => { coupOeil: number } }).sonde().coupOeil)
+
+test('dans la locomotive, à quai, on voit monter les voyageurs, puis on regarde de nouveau la voie', async ({ page }) => {
+  await enRelief(page, 'LGGGGLGGGG')
+  await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+  await page.locator('.va-gare').click()
+  expect(await coupOeil(page)).toBe(0)
+  // Relevé dans la page, image par image : les voyageurs mettent moins d'une seconde à monter.
+  const vu = await page.locator('canvas').evaluate(
+    (c) =>
+      new Promise<{ aLEcran: boolean; hesite: boolean; montentVus: number }>((fini) => {
+        let [tourne, hesite, montentVus] = [false, false, 0]
+        const suivre = () => {
+          const s = (c as unknown as { sonde: () => { coupOeil: number; gare: { montes: number; enMontee: number }; reperes: [string, number, number][] } }).sonde()
+          if (s.coupOeil === 1) tourne = true
+          // Tourné vers le quai, le regard y reste jusqu'à ce que tout le monde soit monté.
+          if (tourne && s.coupOeil < 1) hesite = true
+          if (tourne) montentVus = Math.max(montentVus, s.gare.enMontee)
+          if (s.gare.montes === 0 || !tourne || s.gare.enMontee > 0) return requestAnimationFrame(suivre)
+          const [, x, y] = s.reperes.find((r) => r[0] === 'quai')!
+          fini({ aLEcran: x > 0 && x < c.clientWidth && y > 0 && y < c.clientHeight, hesite, montentVus })
+        }
+        suivre()
+      }),
+  )
+  expect(vu).toEqual({ aLEcran: true, hesite: false, montentVus: 2 })
+  await expect.poll(() => coupOeil(page), { timeout: 30_000 }).toBe(0)
+  // Toujours à l'arrêt : c'est bien le regard qui est revenu, pas le train qui est parti.
+  expect((await gare(page))!.montes).toBeGreaterThan(0)
+})
+
+test('dans la locomotive, repartir pendant que les voyageurs montent rend aussitôt la voie', async ({ page }) => {
+  await enRelief(page, 'GGGGGGGG')
+  await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+  await page.locator('.va-gare').click()
+  await expect.poll(() => coupOeil(page), { timeout: 60_000, intervals: [40] }).toBe(1)
+  await page.getByRole('button', { name: 'Doucement' }).evaluate((b) => (b as HTMLElement).click())
+  await expect.poll(() => coupOeil(page), { timeout: 20_000 }).toBe(0)
+})
+
+test.describe('en mouvements réduits', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } })
+  test('la vue ne tourne pas toute seule vers le quai', async ({ page }) => {
+    await enRelief(page, 'LGGGGLGGGG')
+    await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+    await page.locator('.va-gare').click()
+    await expect.poll(async () => (await gare(page))!.montes, { timeout: 60_000 }).toBeGreaterThan(0)
+    await page.waitForTimeout(700)
+    expect(await coupOeil(page)).toBe(0)
+  })
+})
+
+test('sur un écran de 320 px, rien n’est écrit par-dessus le quai à l’ouverture', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await enRelief(page, 'GGGGGGGG')
+  await expect(page.getByText('Glissez pour tourner autour.')).toBeHidden()
 })

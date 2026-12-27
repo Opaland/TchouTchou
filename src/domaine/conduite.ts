@@ -145,3 +145,13 @@ export function conseillee(parcours: Parcours, distance: number): number {
   // Une grande courbe Lillabo (rayon d'environ 18 cm) demande de rouler aux trois quarts : le deuxième cran.
   return VITESSES.vite * Math.max(0.6, 1 - plus * 50)
 }
+
+/** Le cadran va de -120° (arrêt) à +120° (pleine vitesse), 0° en haut. */
+export const OUVERTURE_CADRAN = 240
+/** En descente le train dépasse d'un dixième sa pleine vitesse : l'aiguille passe la dernière graduation, au lieu d'y rester collée. */
+const DEPASSE = 1.12
+
+/** L'angle de l'aiguille, en degrés, quand le train roule à `part` de sa pleine vitesse. */
+export function angleCadran(part: number): number {
+  return -OUVERTURE_CADRAN / 2 + OUVERTURE_CADRAN * Math.min(DEPASSE, Math.max(0, part))
+}

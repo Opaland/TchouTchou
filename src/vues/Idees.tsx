@@ -192,6 +192,7 @@ export function Idees() {
   const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, montesRetires, marquage } = useMagasin()
   const voulu = useMagasin((s) => s.voulu)
   const neufs = useMagasin((s) => s.neufs)
+  const pieceVenue = useMagasin((s) => s.pieceVenue)
   const [edition, setEdition] = useState(false)
   const titre = useRef<HTMLHeadingElement>(null)
   const fermer = () => {
@@ -208,13 +209,11 @@ export function Idees() {
     abandonner()
     setEdition(true)
   }
-  /** Les pièces ajoutées depuis « Avec deux rails de plus » : dites en tête, avec de quoi se raviser. */
-  const [ajoutees, setAjoutees] = useState<string | null>(null)
   /** L'exemple montré avant l'ajout : il ouvre le lot suivant, promesse tenue. */
   const promis = useRef<Proposition | null>(null)
   const noterAjout = (pieces: string, exemple: Proposition) => {
     promis.current = exemple
-    setAjoutees(pieces)
+    useMagasin.getState().direAjout(pieces)
     window.scrollTo(0, 0)
     titre.current?.focus({ preventScroll: true })
   }
@@ -308,7 +307,7 @@ export function Idees() {
     return () => w?.terminate()
   }, [sansIdee, piece, graine, cotes, caisse, cat, demande, exige, bannis, desBannis])
 
-  if (edition) return <MaPiece fermer={fermer} />
+  if (edition) return <MaPiece key={pieceVenue} fermer={fermer} />
 
   // Rien ne tient : tant qu'on ne sait pas pourquoi, on cherche encore, sans phrase provisoire.
   const trouvee = cause?.piece === piece && cause.demande === demande ? cause : null
@@ -353,7 +352,7 @@ export function Idees() {
             : `Des circuits fermés, faits avec une partie des ${rails} rails de votre caisse.`,
         )}
       </p>
-      <AjoutCaisse pieces={ajoutees} apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
+      <AjoutCaisse apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
       {/* Pas pendant la recherche : ils passeraient sous le premier circuit une demi-seconde plus tard, et tout sauterait sous le doigt. */}
       {!lotMontre && !cherche && outils}
 

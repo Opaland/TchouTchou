@@ -8,7 +8,7 @@ import { avancerPartiel, echantillonner, emprise, longueurElement, longueurTotal
 import { type Allure, approcher, conduire, conseillee, type Cran, creerParcours, devers, vitesseCible, VITESSES } from '../domaine/conduite'
 import { croisees, SILENCE, type Melodie } from '../domaine/melodie'
 import { creerClochettes } from './clochettes'
-import { arretEnGare, avancerVoyage, debutVoyage, ecartAuQuai, passages, vitesseVersLeQuai, type Voyage } from '../domaine/gare'
+import { aQuai, arretEnGare, avancerVoyage, debutVoyage, ecartAuQuai, passages, retrouver, vitesseVersLeQuai, type Voyage } from '../domaine/gare'
 import { placerDecor } from '../domaine/decor'
 import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
 import { composerTrain, MATERIEL_VIDE, voiePortante, type Materiel } from '../domaine/materiel'
@@ -36,6 +36,18 @@ export interface OptionsScene {
   tunnels?: number
   /** La caisse : elle dit si c'est un pilier ou un tunnel qui tient chaque bout de pont. */
   caisse?: Inventaire
+  /** Où en était le jeu quand on a quitté la vue : le train repart de là. */
+  reprise?: Reprise
+}
+
+/** De quoi retrouver le train où on l'a laissé. */
+export interface Reprise {
+  distance: number
+  /** La longueur d'un tour quand on a quitté la vue : les mesures des rails ont pu changer depuis. */
+  tour: number
+  vitesse: number
+  aRoule: boolean
+  voyage: Voyage
 }
 
 /** Ce que la scène dit d'elle-même aux parcours de test, lu sur les objets réellement dessinés. */
@@ -62,9 +74,11 @@ export interface Sonde {
   clochettes: number
   pointsClochettes: { x: number; y: number }[]
   /** Ce qui bouge dans le paysage quand on le touche. */
+  /** De 0, le conducteur regarde la voie, à 1, il regarde le quai. */
+  coupOeil: number
   paysage: { betes: number; sautPx: number; ailes: number; canards: number }
   /** Le jeu de la gare : où s'arrêter, de combien la locomotive a dépassé le milieu du quai, et le voyage. `null` sans gare le long de la voie. */
-  gare: (EtatGare & { arret: number; ecart: number; surLeQuai: number; signal: boolean }) | null
+  gare: (EtatGare & { arret: number; ecart: number; surLeQuai: number; enMontee: number; signal: boolean }) | null
 }
 
 /** Où en est le jeu de la gare, pour l'écran. */
@@ -78,9 +92,11 @@ export interface Scene3D {
   /** « Va à la gare » : le train roule jusqu'au quai et s'y arrête tout seul. `false` : il redevient libre. */
   definirDestination: (gare: boolean) => void
   /** Où est la locomotive, vue d'en haut, en millimètres : à chaque image. */
-  ecouterPosition: (ecoute: ((x: number, y: number) => void) | null) => void
+  ecouterPosition: (ecoute: ((x: number, y: number, cap: number) => void) | null) => void
   /** Le point de la voie devant le quai ; `null` sans arrêt en gare. */
   quai: { x: number; y: number } | null
+  /** Où en est le jeu, pour le retrouver en revenant. */
+  reprise: () => Reprise
   /** Un panneau couvre la vue d'ensemble : ce qui est pris en haut (boutons) et en bas (panneau), en pixels. */
   couvrir: (haut: number, bas: number) => void
   /** Les clochettes le long de la voie ; `null` : aucune. */
@@ -221,6 +237,14 @@ export function webglDisponible(): boolean {
     return false
   }
 }
+
+/** Le coup d'œil vers le quai : sa durée, combien de temps on y reste, en secondes, et à combien de millimètres de l'arrêt il commence. */
+const DUREE_COUP_OEIL = 0.6
+const REGARD = 2.5
+const TETE_TOURNEE = 70
+/** De combien l'œil s'écarte du quai et monte, en millimètres. */
+const RECUL_REGARD = 85
+const HAUTEUR_REGARD = 75
 
 export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Catalogue, largeur: number, options: OptionsScene = {}): Scene3D {
   const calme = options.calme ?? false
@@ -521,9 +545,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   let cadre = false
   let allure: Allure = options.allure ?? 'doucement'
   let derniereAllure: Allure = allure === 'arret' ? 'doucement' : allure
-  let vitesse = 0
+  let vitesse = roulable ? (options.reprise?.vitesse ?? 0) : 0
   let affichee = -1
-  let distance = 0
+  let distance = roulable && options.reprise ? retrouver(options.reprise.distance, options.reprise.tour, parcours.total) : 0
   let temps = 0
   let sursaut = 0
   let cote = 1
@@ -534,25 +558,33 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   let ecoute: ((ratio: number) => void) | null = null
   // Le jeu de la gare : des voyageurs sur le quai, qui montent quand le train s'arrête devant eux.
   const arret = roulable ? arretEnGare(circuit, cat, decorPose) : null
-  let voyage = debutVoyage()
+  let voyage: Voyage = options.reprise ? { ...options.reprise.voyage, montes: 0 } : debutVoyage()
   const clochettes = creerClochettes(monde, parcours, arret ?? 0, decorPose, longueurTotale(circuit, cat), calme)
   let melodie: Melodie | null = null
   const ecoutesClochettes = new Map<string, (place: number, note: number) => void>()
-  let toursFaits = 0
-  let passagesFaits = 0
+  let passagesFaits = arret === null ? 0 : passages(distance, arret, parcours.total)
+  let toursFaits = Math.max(0, passagesFaits - 1)
   let manette: Cran | null = null
   let ecoutePupitre: ((vitesse: number, conseil: number) => void) | null = null
-  let ecoutePosition: ((x: number, y: number) => void) | null = null
+  let ecoutePosition: ((x: number, y: number, cap: number) => void) | null = null
   const direPosition = () => {
     if (!ecoutePosition || !roulable) return
     const p = parcours.position(distance)
-    ecoutePosition(p.x, p.y)
+    const devantLui = parcours.position(distance + 5)
+    ecoutePosition(p.x, p.y, (Math.atan2(devantLui.y - p.y, devantLui.x - p.x) * 180) / Math.PI)
   }
   let ecoutePassage: (() => void) | null = null
+  /** À quai, le conducteur tourne la tête vers ceux qui montent : 0 regarde la voie, 1 le quai. */
+  let coupOeil = 0
+  /** Secondes pendant lesquelles il regarde encore le quai. */
+  let aVoir = 0
+  let venirAQuai = false
+  const quaiVu = reperes.find((r) => r.niveau === 'quai')?.point
+  const surLaVoie = new THREE.Quaternion()
   /** Le train a déjà roulé : à l'ouverture, arrêté par hasard devant la gare, personne ne monte encore. */
-  let aRoule = false
+  let aRoule = options.reprise?.aRoule ?? false
   let ecouteGare: ((etat: EtatGare) => void) | null = null
-  pays.definirVoyageurs(arret === null ? 0 : voyage.attendent)
+  pays.definirVoyageurs(arret === null ? 0 : voyage.attendent, true)
   let dernier = performance.now()
   let casque = false
   const stereo = new StereoEffect(rendu)
@@ -632,6 +664,18 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       const part = camera.aspect < 1 ? 0.2 : 0.3
       pique = Math.min(pique, -Math.asin(avantLoco.y) + (CAPOT[modele] * Math.PI) / 180 - Math.atan((1 - 2 * part) * demi))
       camera.lookAt(devant.x, camera.position.y - recul * Math.tan(pique), devant.z)
+      // Casque sur le nez, ou mouvements réduits, on ne tourne pas la tête de quelqu'un à sa place.
+      const vers = quaiVu && !casque && !calme && (aVoir > 0 || venirAQuai) ? 1 : 0
+      coupOeil += Math.sign(vers - coupOeil) * Math.min(Math.abs(vers - coupOeil), dt / DUREE_COUP_OEIL)
+      if (quaiVu && coupOeil > 0) {
+        const part = coupOeil * coupOeil * (3 - 2 * coupOeil)
+        surLaVoie.copy(camera.quaternion)
+        // De son siège il aurait les voyageurs contre la vitre : il se lève et recule, pour les voir par-dessus le toit.
+        camera.position.addScaledVector(devant.copy(camera.position).sub(quaiVu).setY(0).normalize(), RECUL_REGARD * part)
+        camera.position.y += HAUTEUR_REGARD * part
+        camera.lookAt(quaiVu)
+        camera.quaternion.slerp(surLaVoie, 1 - part)
+      }
     }
   }
 
@@ -710,6 +754,11 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         }
       }
       distance += vitesse * dt
+      // Jusqu'à la montée, sans trou : les derniers millimètres ne sont plus de l'approche, le regard y hésitait.
+      const ecart = arret === null ? null : ecartAuQuai(distance, arret, parcours.total)
+      venirAQuai = ecart !== null && aRoule && demandee === 'arret' && voyage.attendent > 0 && ecart > -TETE_TOURNEE && aQuai(ecart)
+      // Dès qu'on lui demande de repartir, il regarde devant lui.
+      aVoir = demandee !== 'arret' ? 0 : Math.max(0, aVoir - dt)
       if (freine && versQuai === null && vitesse < 1) {
         freine = false
         versLaGare = false
@@ -727,6 +776,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         const faits = Math.max(0, passe - 1)
         if (suite !== voyage || faits !== toursFaits) {
           if (suite.attendent !== voyage.attendent) pays.definirVoyageurs(suite.attendent)
+          if (suite.montes > voyage.montes) aVoir = REGARD
           voyage = suite
           toursFaits = faits
           ecouteGare?.({ ...voyage, tours: toursFaits })
@@ -823,6 +873,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       camera.updateProjectionMatrix()
       orbite.enabled = v === 'ensemble'
       vue = v
+      coupOeil = 0
       clochettes.definirAspect(v === 'ensemble', nuit)
       ajusterTaille()
     },
@@ -858,7 +909,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         clochettes: clochettes.visibles(),
         pointsClochettes: clochettes.points(),
         paysage: { ...pays.mouvements(), sautPx: (pixelsPour100() * pays.mouvements().betes) / 100 },
-        gare: arret === null ? null : { ...voyage, tours: toursFaits, arret, ecart: ecartAuQuai(distance, arret, parcours.total), surLeQuai: pays.voyageursVisibles(), signal: pays.signalVisible() },
+        coupOeil,
+        gare: arret === null ? null : { ...voyage, tours: toursFaits, arret, ecart: ecartAuQuai(distance, arret, parcours.total), surLeQuai: pays.voyageursVisibles(), enMontee: pays.voyageursEnMontee(), signal: pays.signalVisible() },
       }
     },
     definirMarche(m) {
@@ -871,6 +923,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     definirManette(c) {
       manette = c
     },
+    reprise: () => ({ distance, tour: parcours.total, vitesse, aRoule, voyage }),
     couvrir(haut, bas) {
       if (haut === couvert.haut && bas === couvert.bas) return
       couvert = { haut, bas }

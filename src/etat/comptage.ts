@@ -209,7 +209,10 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
     parti = true
     const issue = await analyse.analyser(cle, pieces, images, abandon.signal)
     if (abandon.signal.aborted) return
-    marquerEnvoi(false)
+    if (issue.ok) marquerEnvoi(false)
+    // Une page qui se recharge coupe la demande, et cela ressemble à une panne de réseau : la marque reste un instant,
+    // pour que la page suivante dise l'analyse perdue. Si celle-ci est encore là, c'était bien une panne : on l'efface.
+    else window.setTimeout(() => enCours === abandon && marquerEnvoi(false), 1000)
     if (issue.ok) {
       garder({ resultat: issue.comptage, quantites: issue.comptage.quantites })
       // Un nouveau comptage prend la place : l'ancien, versé, ne pourra plus être rendu par-dessus.

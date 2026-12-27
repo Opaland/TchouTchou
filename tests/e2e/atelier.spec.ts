@@ -548,13 +548,14 @@ test('ce que « Finir tout seul » a ajouté se retire d’un seul geste', async
   await expect(etat(page)).toContainText('4 pièces posées')
 })
 
-test('la fête : un train passe quand on ferme la boucle soi-même', async ({ page }) => {
+test('la fête : le petit train part sur le circuit quand on ferme la boucle soi-même', async ({ page }) => {
   await ouvrirAtelier(page)
   await poser(page, 'GGGGGGG')
-  await expect(page.locator('.atelier .defile')).toHaveCount(0)
+  const locomotive = page.locator('.atelier .tapis [data-voiture="locomotive"]:not([style*="none"])')
+  await expect(locomotive).toHaveCount(0)
   await poser(page, 'G')
-  await expect(page.locator('.atelier .defile')).toHaveCount(1)
-  expect(await estPeint(page.locator('.atelier .defile'))).toBe(true)
+  await expect(locomotive).toHaveCount(1)
+  await expect(locomotive).toBeInViewport()
 })
 
 test('un bouton éteint garde son nom, et dit pourquoi quand on le touche', async ({ page }) => {
@@ -671,7 +672,7 @@ test('sur le bandeau jaune, le compte des pièces se lit : encre sur jaune', asy
 
 test('le plan : une flèche de départ à vide, le circuit au milieu du tapis, et le rond rouge sur la dernière pièce', async ({ page }) => {
   await ouvrirAtelier(page)
-  const plan = page.getByRole('img', { name: /^Plan du circuit en construction/ })
+  const plan = page.getByRole('img', { name: /^(Plan du circuit en construction|Ton circuit, avec son petit train)/ })
   await expect(plan.locator('[data-fleche]')).toHaveCount(1)
   await expect(plan.locator('[data-depart]')).toHaveCount(1)
   // À vide, le départ se voit de loin.

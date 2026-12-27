@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { echantillonner, type Circuit, type Element } from '../../src/domaine/circuit'
 import { creerParcours } from '../../src/domaine/conduite'
 import { placerDecor } from '../../src/domaine/decor'
-import { APPROCHE, aQuai, arretEnGare, avancerVoyage, debutVoyage, ecartAuQuai, passages, QUAI, vitesseVersLeQuai } from '../../src/domaine/gare'
+import { retrouver, APPROCHE, aQuai, arretEnGare, avancerVoyage, debutVoyage, ecartAuQuai, passages, QUAI, vitesseVersLeQuai } from '../../src/domaine/gare'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
@@ -225,5 +225,26 @@ describe('un tout petit tour', () => {
     let v = avancerVoyage(debutVoyage(), 0, 0, 0, tour, 332)
     for (let d = 0; d <= tour; d += 4) v = avancerVoyage(v, d, 60, 0, tour, 332)
     expect(v.attendent).toBeGreaterThan(0)
+  })
+})
+
+describe('« montent ! »', () => {
+  it('se tait dès que le train est reparti pour de bon, sans rien perdre du compte', () => {
+    const monte = avancerVoyage(debutVoyage(), 1000, 0, 1000, 5000)
+    expect(monte.montes).toBe(2)
+    expect(avancerVoyage(monte, 1005, 30, 1000, 5000).montes).toBe(2)
+    expect(avancerVoyage(monte, 1030, 80, 1000, 5000)).toEqual({ voyageurs: 2, attendent: 0, montes: 0 })
+  })
+})
+
+describe('retrouver le train là où on l’a laissé', () => {
+  it('sur les mêmes rails, il n’a pas bougé', () => {
+    expect(retrouver(4321, 1288, 1288)).toBeCloseTo(4321, 6)
+  })
+  it('sur des rails remesurés, il garde ses tours et sa place dans le tour', () => {
+    expect(retrouver(4.25 * 1288, 1288, 2073)).toBeCloseTo(4.25 * 2073, 6)
+  })
+  it('sans tour connu, il repart du début', () => {
+    expect(retrouver(500, 0, 1288)).toBe(0)
   })
 })
