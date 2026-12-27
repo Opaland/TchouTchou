@@ -39,6 +39,13 @@ describe('la copie des données dans un fichier', () => {
     expect(lue.donnees.brouillon).toEqual(pleine.brouillon)
     expect(lue.date).toBe(JOUR)
   })
+  it('emporte les circuits écartés et les étoiles de la collection', () => {
+    const ecarte = { id: 'e1', nom: 'Le stade', elements: [...Array<Element>(4).fill(G), { piece: 'droite-longue' }, ...Array<Element>(4).fill(G), { piece: 'droite-longue' }] }
+    const inconnu = { id: 'e2', nom: 'Autre', elements: Array<Element>(4).fill({ piece: 'fusée' }) }
+    const lue = lireCopie(ecrireCopie({ ...pleine, ecartes: [ecarte, inconnu], montesRetires: ['GGGGGGGG'] }, JOUR), JOUR)
+    expect(lue.ok && lue.donnees.ecartes).toEqual([ecarte])
+    expect(lue.ok && lue.donnees.montesRetires).toEqual(['GGGGGGGG'])
+  })
   it('emporte les étoiles des défis ; pendant un défi, c’est le circuit personnel qui part, pas l’essai', () => {
     const essai = { elements: [G, G, G], nom: '', defi: 'virages' }
     const lue = lireCopie(ecrireCopie({ ...pleine, defisReussis: ['virages'], brouillon: essai, horsDefi: { brouillon: pleine.brouillon, brouillonAvant: null }, essais: [essai] }, JOUR), JOUR)

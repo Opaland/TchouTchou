@@ -609,7 +609,7 @@ test('la vue 3D reste légère : peu d’objets à dessiner, peu de triangles', 
     await expect.poll(async () => (await sonde(page)).dessin.appels, { timeout: 15_000 }).toBeGreaterThan(0)
     // Avant la fusion du décor : 386 objets et 52 000 triangles par image en relief, ombres comprises.
     const { dessin } = await sonde(page)
-    expect(dessin.appels, `${vue} : objets dessinés par image`).toBeLessThanOrEqual(110)
+    expect(dessin.appels, `${vue} : objets dessinés par image`).toBeLessThanOrEqual(80)
     expect(dessin.triangles, `${vue} : triangles par image`).toBeLessThanOrEqual(30_000)
   }
 })
@@ -1171,7 +1171,7 @@ test('le plein écran couvre la fenêtre, garde les commandes, et se quitte par 
       .toBeLessThan(0.01)
     // Le mode casque ne s'y mêle pas.
     await expect(scene).toHaveAttribute('data-casque', 'false')
-    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
+    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Clochettes', 'Changer de locomotive', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
     await page.getByRole('button', { name: 'Rouler vite' }).click()
     await expect(page.getByRole('button', { name: 'Rouler vite' })).toHaveAttribute('aria-pressed', 'true')
     if (sortie === 'bouton') await page.getByRole('button', { name: 'Quitter le plein écran' }).click()

@@ -7,9 +7,11 @@ import type { Allure, Cran } from '../domaine/conduite'
 import { locomotive, LOCOMOTIVES, type ModeleLoco } from '../domaine/locomotives'
 import { DessinLoco } from './DessinLoco'
 import { MiniCarte } from './MiniCarte'
+import { Partition } from './Partition'
+import { AIRS, midi, retenir } from '../domaine/melodie'
 import { Pupitre } from './Pupitre'
 import { useMagasin } from '../etat/magasin'
-import { ecrirePreferences, lirePreferences, type PreferencesTrain } from '../etat/preferences'
+import { ecrirePreferences, lirePreferences, MES_AIRS, type PreferencesTrain } from '../etat/preferences'
 import { Icone, type NomIcone } from './Icone'
 import { tunnelsVoulus } from '../domaine/demande'
 import { typo } from './typo'
@@ -71,6 +73,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const [cran, setCran] = useState<Cran>(() => cranDe(mouvementsReduits() ? 'arret' : 'doucement'))
   const auPupitre = vue === 'locomotive' && prefs.pupitre
   const [choix, setChoix] = useState(false)
+  const [partition, setPartition] = useState(false)
   const [panne, setPanne] = useState(false)
   const [casque, setCasque] = useState(false)
   const [plein, setPlein] = useState(false)
@@ -151,8 +154,9 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     }
     setScenePrete(scene.current)
     scene.current.ecouterVitesse((ratio) => son.current?.definirVitesse(ratio))
-    scene.current.ecouterSonores((quoi, duree) => (quoi === 'clochette' ? son.current?.clochette() : son.current?.sonnette(duree)))
+    scene.current.ecouterSonores((quoi, duree) => (quoi === 'clochette' ? son.current?.clochetteDuRail() : son.current?.sonnette(duree)))
     scene.current.ecouterGare(setGare)
+    scene.current.ecouterClochettes('son', (_, note) => son.current?.clochette(midi(note)))
     scene.current.ecouterPassage(() => son.current?.tinter())
     scene.current.ecouterArrivee((etape) => {
       if (etape === 'freine') return son.current?.definirArretDemande(true)
@@ -191,6 +195,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   useEffect(() => scene.current?.definirDestination(versLaGare), [versLaGare, circuit, cat, largeur, materiel, tunnels, caisse])
   useEffect(() => scene.current?.definirModele(prefs.modele), [prefs.modele, circuit, cat, largeur, materiel, tunnels, caisse])
   useEffect(() => scene.current?.definirNuit(prefs.nuit), [prefs.nuit, circuit, cat, largeur, materiel, tunnels, caisse])
+  useEffect(() => scene.current?.definirMelodie(prefs.melodie), [prefs.melodie, circuit, cat, largeur, materiel, tunnels, caisse])
   useEffect(() => scene.current?.definirCasque(casque && vue === 'locomotive'), [casque, vue, circuit, cat, largeur, materiel, tunnels, caisse])
 
   useEffect(() => son.current?.definirAmbiance(prefs.ambiance, prefs.nuit), [prefs.ambiance, prefs.nuit])
@@ -298,6 +303,15 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     setCran(c)
     // Les trois boutons suivent, pour qui revient à eux ou passe en vue d'ensemble.
     setAllure(c < 0 ? 'arret' : c <= 1 ? 'doucement' : 'vite')
+  }
+
+  const ouvrirPartition = () => {
+    reveillerSon()
+    // La première fois, un air connu joue déjà : on comprend en l'écoutant, puis on le change.
+    if (!partition && prefs.melodie === null) garder({ melodie: AIRS[0]!.notes })
+    setPartition(!partition)
+    // Téléphone couché, la partition s'ouvrirait sous le bord de l'écran.
+    if (!partition) requestAnimationFrame(() => surface.current?.scrollIntoView({ block: 'nearest' }))
   }
 
   const avertir = () => {
@@ -443,6 +457,11 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
             <button type="button" className="rond" aria-pressed={prefs.nuit} aria-label="Nuit" title={prefs.nuit ? 'Revenir au jour' : 'Passer à la nuit'} onClick={() => garder({ nuit: !prefs.nuit })}>
               <Icone nom={prefs.nuit ? 'nuit' : 'jour'} />
             </button>
+            {vue === 'ensemble' && (
+              <button type="button" className="rond vers-clochettes" aria-expanded={partition} aria-label="Clochettes" title="Des clochettes le long de la voie" onClick={ouvrirPartition}>
+                <Icone nom="clochette" />
+              </button>
+            )}
             <button ref={boutonLoco} type="button" className="rond" aria-expanded={choix} aria-label="Changer de locomotive" title="Changer de locomotive" onClick={() => setChoix((c) => !c)}>
               <DessinLoco modele={prefs.modele} />
             </button>
@@ -517,6 +536,9 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
                   </button>
                 ))}
               </div>
+            )}
+            {partition && vue === 'ensemble' && prefs.melodie && (
+              <Partition scene={scenePrete} melodie={prefs.melodie} mesAirs={prefs.mesAirs} changer={(melodie, aLaMain) => garder(aLaMain ? { melodie, mesAirs: retenir(prefs.mesAirs, prefs.melodie ?? melodie, melodie, MES_AIRS) } : { melodie })} essayer={(note) => reveillerSon()?.clochette(midi(note))} />
             )}
             {auPupitre ? (
               <Pupitre scene={scenePrete} vitesseMax={loco.vitesseMax} cran={cran} seul={versLaGare} changer={pousserManette} />

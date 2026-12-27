@@ -307,7 +307,7 @@ export const MIX: Record<ModeleLoco, Reglage> = {
  * sur la bande d'un téléphone, comme le train : en dessous, il les couvre. Le moulin, un souffle grave,
  * reste discret sur un petit haut-parleur.
  */
-export const CALCULES = { gare: 1.97, hop: 0.71, ferme: 0.9, etang: 1.25, moulin: 1, carillon: 1.14 }
+export const CALCULES = { gare: 1.97, hop: 0.71, ferme: 0.9, etang: 1.25, moulin: 1, carillon: 1.14, air: 1.14 }
 
 /** Volume des sons qui ne dépendent pas du train. */
 export const VOLUMES = { roues: 0.152, clochette: 0.484, passage: 1.1, carillon: 0.365, oiseaux: 0.152, grillons: 0.842 }

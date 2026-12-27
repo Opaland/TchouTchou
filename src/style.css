@@ -213,6 +213,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .scene .choix-loco .dessin-loco { width: 3.4rem; height: 2.1rem; }
 .scene .reglages-train { position: absolute; top: 0.5rem; right: 0.5rem; left: 0.5rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; pointer-events: none; }
+/* Cinq ronds sur une seule rangée, sur un téléphone de 375 px aussi. */
+@media (max-width: 24rem) { .scene .reglages-train { gap: 0.2rem; } }
 .scene .rond {
   pointer-events: auto; width: 3.35rem; height: 3.35rem; padding: 0; display: grid; place-items: center;
   border-radius: 50%; border: 2px solid var(--vert); background: rgb(255 255 255 / 0.92); color: var(--vert);
@@ -277,6 +279,24 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .scene .manette span { position: relative; }
 .scene .manette [data-ici] { flex: none; box-sizing: border-box; align-self: center; width: min(100%, 4rem); height: calc(20% - 1px); border: 2.5px solid var(--encre); border-radius: 1.6rem; background: #f2b632; box-shadow: 0 3px 0 var(--encre); }
 .scene .manette [data-cran='-1'][data-ici] { background: var(--rouge); color: var(--blanc); }
+/* Les clochettes : une petite partition qu'on dessine au doigt, une colonne par clochette. */
+.scene .partition { box-sizing: border-box; width: min(100%, 23rem); padding: 0.4rem; border-radius: 1.1rem; border: 2px solid var(--vert); background: rgb(255 255 255 / 0.95); }
+.partition .portee { display: flex; height: 7.6rem; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.partition .place { position: relative; flex: 1; border-radius: 0.5rem; }
+.partition .place:nth-child(even) { background: #f3efe4; }
+/* La clochette : large et basse pour le grave, petite et haut perchée pour l'aigu. */
+.partition .place span { position: absolute; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: min(100%, 2.4rem); height: 1.35rem; border: 2px solid var(--encre); border-radius: 1rem 1rem 0.3rem 0.3rem; color: var(--encre); font-size: 0.8rem; font-weight: 700; line-height: 1; pointer-events: none; }
+.partition .place span[data-silence] { width: 0.5rem; height: 0.5rem; margin-bottom: 0.3rem; border: 0; border-radius: 50%; background: #9aa79f; }
+.partition .place[data-joue] span { transform: translateX(-50%) scale(1.25); box-shadow: 0 0 0 3px #ffd84d; }
+.partition .airs { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.35rem; }
+.partition .airs button { display: flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0.2rem 0.5rem; font-size: 0.85rem; border: 2px solid var(--vert); border-radius: 1rem; background: var(--blanc); color: var(--vert); font-weight: 700; white-space: nowrap; }
+.partition .airs .icone { width: 1.3rem; height: 1.3rem; }
+.partition .airs strong { flex: 1; min-width: 0; font-size: 0.8rem; line-height: 1.1; }
+/* La partition ouverte prend la place des compteurs sur un petit écran : on compose, puis on la referme. */
+/* Écran bas : pendant qu'on choisit sa locomotive, ce bouton laisse voir la scène. */
+@media (max-height: 34rem) { .scene:has(.choix-loco) .vers-clochettes { display: none; } }
+@media (max-width: 26rem), (max-height: 34rem) { .scene:has(.partition) :is(.ligne-voyage, .aide) { display: none; } }
+@media (max-width: 22.5rem) { .partition .airs { flex-wrap: wrap; row-gap: 0.1rem; } .partition .airs strong { flex-basis: 100%; } }
 /* Où roule le train, vu d'en haut : à droite, dans le ciel. Rien à toucher. */
 .scene .mini-carte { flex: none; box-sizing: border-box; width: 5.6rem; height: 4.6rem; margin-left: auto; padding: 0.15rem; border: 2px solid var(--vert); border-radius: 1.1rem; background: rgb(255 255 255 / 0.92); }
 .scene .mini-carte path, .scene .mini-carte rect, .scene .mini-carte circle { vector-effect: non-scaling-stroke; }
@@ -507,8 +527,8 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .cle { display: grid; gap: 0.9rem; }
 .cle .champ { display: grid; gap: 0.4rem; }
 .cle .champ > label:first-child { font-weight: 700; }
-.cle .case { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; }
-.cle .case input { width: 1.5rem; min-height: 0; height: 1.5rem; flex: none; padding: 0; }
+.cle .case, .panneau .case { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; }
+.cle .case input, .panneau .case input { width: 1.5rem; min-height: 0; height: 1.5rem; flex: none; padding: 0; }
 .cle .reponse { margin: 0; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .cle .reponse:empty { display: none; }
 .etapes { display: grid; gap: 0.3rem; max-width: 34rem; padding-left: 1.4rem; list-style: decimal; }
@@ -808,6 +828,9 @@ main:has(.atelier) { padding-bottom: 0; }
 
 /* Fiche d'un circuit : la scène laisse la place de son en-tête, pour que vitesses et klaxon tiennent dans l'écran. */
 @media (min-height: 40rem) and (max-width: 36rem) { .fiche:not(.montage) .tapis:has(.scene) { height: max(16rem, min(62dvh, 100dvh - 18rem, 38rem)); min-height: 16rem; } }
+/* La partition prend la moitié d'un petit écran : l'image grandit, sinon elle couvrirait les boutons, dont celui qui la referme. */
+@media (max-width: 26rem) { .fiche:not(.montage) .tapis:has(.scene .partition) { min-height: 27rem; } }
+@media (max-width: 22.5rem) { .fiche:not(.montage) .tapis:has(.scene .partition) { min-height: 30rem; } }
 .modes .nom-court { display: none; }
 /* Téléphone : les trois façons de voir sur une ligne, le dessin au-dessus d'un mot court. */
 @media (max-width: 30rem) {
@@ -976,6 +999,37 @@ main:has(.atelier) { padding-bottom: 0; }
 .image-defi > svg { width: 4.8rem; height: 2.75rem; }
 .image-defi .picto { width: 2.4rem; height: 1.8rem; }
 
+/* Les circuits écartés, repliés en bas de « Mes circuits ». */
+.ecartes { margin-top: 1.6rem; }
+.ecartes summary { min-height: 2.75rem; display: flex; align-items: center; font-size: 1.05rem; font-weight: 700; color: var(--vert); cursor: pointer; }
+.ecartes summary::before { content: '▸'; margin-right: 0.5rem; }
+.ecartes[open] > summary::before { content: '▾'; }
+.ecartes ul { display: grid; gap: 0.6rem; margin-top: 0.7rem; }
+.ecartes li { display: grid; grid-template-columns: 5.5rem 1fr auto; align-items: center; gap: 0.8rem; padding: 0.4rem; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1rem; }
+.ecartes strong { min-width: 0; overflow-wrap: anywhere; }
+.ecartes .apercu { padding: 0; border: 0; border-radius: 0.7rem; overflow: hidden; cursor: pointer; }
+.ecartes .apercu .plan { display: block; width: 100%; height: 4rem; }
+.ecartes .bouton { font-size: 0.95rem; padding: 0.4rem 0.8rem; min-height: 2.75rem; }
+@media (max-width: 26rem) { .ecartes li { grid-template-columns: 5.5rem 1fr; } .ecartes li .bouton { grid-column: 1 / -1; justify-content: center; } }
+@media print { .ecartes, .note-ecart { display: none; } }
+
+/* « Ma collection » : la planche à cocher. */
+.planche { margin-top: 1.4rem; }
+.vignettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.75rem; margin-top: 0.7rem; }
+.vignette-collection { width: 100%; display: flex; flex-direction: column; padding: 0; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1rem; overflow: hidden; font: inherit; color: inherit; cursor: pointer; }
+.vignette-collection .plan { display: block; width: 100%; height: 5.4rem; background: var(--feutre); }
+/* L'étoile à côté du numéro, jamais sur le tracé : vide, elle attend ; gagnée, elle est dorée. */
+.vignette-collection .pied { display: flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 2.1rem; font-weight: 700; white-space: nowrap; }
+.vignette-collection .pied > span { line-height: 0; font-size: 1.35rem; color: #6d8a7c; }
+.vignette-collection .pied > span .icone { width: 1em; height: 1em; }
+.vignette-collection .pied > .gagnee { color: inherit; }
+.vignette-collection .pied > .trous { display: inline-flex; align-items: center; gap: 0.15rem; font-size: 0.85rem; line-height: 1; color: inherit; }
+.vignette-collection .trous .picto { width: 1.5rem; height: 1.15rem; padding: 0; background: none; border: 0; }
+@media (prefers-reduced-motion: no-preference) { .vignette-collection.vient .gagnee .icone { animation: gagnee 0.7s ease-out 0.25s both; } }
+.vignette-collection.faite { border-color: var(--vert); }
+.vignette-collection.faite .pied { background: #fff1c2; }
+.curieux { margin-top: 1.6rem; }
+.curieux summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 700; color: var(--vert); cursor: pointer; }
 /*
  * La rangée tient quelle que soit la police : celle de secours est bien plus large sur certaines machines.
  * Quand la place manque, les dessins rétrécissent ; les mots, jamais.

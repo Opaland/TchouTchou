@@ -31,6 +31,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   clochette, et le **passage à niveau** fait entendre sa sonnette.
 - **Des oiseaux le jour, des grillons la nuit**, même train arrêté. « Oiseaux et
   grillons », dans les Réglages, les éteint ; le bouton « Son » coupe tout.
+- **Des clochettes le long de la voie.** En relief, le bouton en forme de
+  cloche ouvre une petite partition : on touche plus haut, la note est plus
+  aiguë ; on glisse le doigt, on dessine tout un air. Huit clochettes se posent
+  au bord des rails, les graves grosses et basses, les aiguës petites et haut
+  perchées, et le train les fait tinter en passant, plus vite s'il va plus
+  vite. Frère Jacques, Au clair de la lune et Ah ! vous dirai-je, maman sont
+  déjà écrits. L'air reste sur l'appareil.
 - **Un vrai poste de conduite.** Dans la locomotive, le bouton « Pupitre »
   remplace les trois boutons par un compteur à aiguille et une manette à
   pousser : Frein, Élan, 1, 2, 3. Chaque locomotive a son compteur, gradué
@@ -127,6 +134,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Un circuit reçu par un lien se range tout seul dans « Mes circuits ».** Une
   fois sa fiche refermée, il était perdu si l'on n'avait pas pensé à le garder.
   « Ne plus garder ce circuit » le retire.
+- **Ma collection.** Dans « Mes circuits », une planche à cocher montre tous les
+  circuits à plat des coffrets de départ : il y en a 7 avec 12 grandes courbes et
+  2 droites longues, et 34 avec 2 droites de plus (cotes Ikea). Chaque circuit monté
+  allume son étoile, et elle reste allumée même si on ne garde plus le circuit.
+- **Tes préférés.** « Mes circuits » commence par ceux qu'on a montés au moins
+  deux fois, le plus refait en tête.
+- **Jamais montés.** Dans « Je veux… », une case à cocher ne laisse que des
+  circuits qu'on n'a pas encore montés.
+- **Écarter un circuit.** Sur sa fiche, « Ne plus le proposer » : il ne revient
+  plus dans les idées. Les circuits écartés sont listés en bas de « Mes
+  circuits », où chacun peut être proposé de nouveau.
 - **Caisse vide : des circuits quand même.** Tant qu'aucun rail n'est saisi,
   les idées sont faites pour un coffret Lillabo de 45 pièces, et l'écran le
   dit, avec le bouton « Remplir ma caisse ». Ces circuits d'essai ne comptent
@@ -723,8 +741,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - Les niveaux des sons sont réglés à la mesure (`MIX`, `VOLUMES`) et un
   parcours les vérifie sur ce qui sort vraiment.
+- Chaque véhicule se dessine en trois ou quatre objets au lieu d'une dizaine :
+  l'image d'un circuit à pont avec le train le plus long passe de 127 objets à
+  87, et le plafond vérifié à chaque changement de 130 à 100.
 - Un changement repoussé arrête sa vérification précédente, et la version
   publiée n'est plus vérifiée deux fois : la file d'attente raccourcit.
+- **Une mise en ligne commencée va au bout.** Chaque nouvelle fusion arrêtait
+  la précédente : quand elles se suivaient de près, le site restait des heures
+  sur l'ancienne version. La suivante attend maintenant son tour.
+- Un parcours de la gare manquait parfois le train sur une machine lente, et
+  arrêtait la mise en ligne. Il le guette maintenant à chaque image.
 - Les parcours sur téléphone peignent un point par pixel au lieu de quatre :
   la vérification d'un changement est nettement plus rapide.
 - Les bois peints de la voie se dessinent d'un seul trait : huit objets de
@@ -911,6 +937,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   passent d'abord : il propose alors de quoi tenir le pont.
 - Les défis (`src/domaine/defis.ts`) : pour chaque règle, le moteur cherche un
   circuit qui la respecte avec la caisse ; sans solution, le défi n'est pas proposé.
+- Le moteur sait dénombrer tous les circuits à plat d'un petit coffret
+  (`src/domaine/collection.ts`), sans en oublier : un essai de toutes les suites
+  possibles, sans raccourci, trouve les mêmes. La planche suit le type de rails,
+  Ikea ou Brio, pas la mesure au millimètre.
+- « Je veux… » peut écarter pour de bon des circuits : ceux qu'on ne veut plus
+  voir, et ceux qu'on a déjà montés.
 - **Une copie de secours se lit avec prudence.** Le fichier de copie porte la
   caisse, les véhicules, les mesures, les circuits gardés, la pièce et le
   circuit de l'atelier. Un fichier vide, trop gros, abîmé, venu d'ailleurs ou d'une
