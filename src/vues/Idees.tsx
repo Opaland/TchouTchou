@@ -335,7 +335,8 @@ export function Idees() {
         )}
       </p>
       <AjoutCaisse pieces={ajoutees} apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
-      {!lotMontre && outils}
+      {/* Pas pendant la recherche : ils passeraient sous le premier circuit une demi-seconde plus tard, et tout sauterait sous le doigt. */}
+      {!lotMontre && !cherche && outils}
 
       {piece && (
         <div className="bloc-piece">

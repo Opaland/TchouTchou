@@ -95,16 +95,19 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
 
   return (
     <div className="je-veux">
-      {posee && <p className="demande-posee">{typo(`Je veux au moins : ${liste(demande)}.`)}</p>}
+      {/* « Tout autoriser » sur la ligne de ce qu'il défait : dans la rangée du dessous, il poussait « Inventer » et le train plus bas. */}
+      {posee && (
+        <div className="demande-posee">
+          <p>{typo(`Je veux au moins : ${liste(demande)}.`)}</p>
+          <button type="button" className="bouton" onClick={() => toutAutoriser(definirVoulu)}>
+            Tout autoriser
+          </button>
+        </div>
+      )}
       <div className="actions">
         <button id={OUVRIR} type="button" className="bouton" aria-expanded={ouvert} aria-controls="panneau-je-veux" onClick={() => setOuvert(!ouvert)}>
           {ouvert ? 'Fermer « Je veux… »' : 'Je veux…'}
         </button>
-        {posee && (
-          <button type="button" className="bouton" onClick={() => toutAutoriser(definirVoulu)}>
-            Tout autoriser
-          </button>
-        )}
         {children}
       </div>
       {ouvert && (
