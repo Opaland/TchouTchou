@@ -878,15 +878,16 @@ main:has(.atelier) { padding-bottom: 0; }
 
 /* « Ma collection » : la planche à cocher. */
 .planche { margin-top: 1.4rem; }
-.vignettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); gap: 0.6rem; margin-top: 0.7rem; }
-.vignette-collection { position: relative; width: 100%; display: flex; flex-direction: column; padding: 0; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1rem; overflow: hidden; font: inherit; color: inherit; cursor: pointer; }
-.vignette-collection .plan { display: block; width: 100%; height: 5.6rem; }
-.vignette-collection .numero { padding: 0.25rem 0; font-weight: 700; }
-.vignette-collection > span[aria-hidden] { position: absolute; top: 0.25rem; right: 0.3rem; line-height: 0; font-size: 1.7rem; color: var(--blanc); }
-.vignette-collection > span[aria-hidden] .icone { width: 1em; height: 1em; }
-.vignette-collection > .gagnee { color: var(--jaune) !important; rotate: 12deg; }
-.vignette-collection > .gagnee .icone { fill: currentColor; }
-.vignette-collection.faite { border-color: var(--vert); background: var(--jaune); }
+.vignettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.55rem; margin-top: 0.7rem; }
+.vignette-collection { width: 100%; display: flex; flex-direction: column; padding: 0; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1rem; overflow: hidden; font: inherit; color: inherit; cursor: pointer; }
+.vignette-collection .plan { display: block; width: 100%; height: 5.4rem; background: var(--feutre); }
+/* L'étoile à côté du numéro, jamais sur le tracé : vide, elle attend ; gagnée, elle est dorée. */
+.vignette-collection .pied { display: flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 2.1rem; font-weight: 700; white-space: nowrap; }
+.vignette-collection .pied > span { line-height: 0; font-size: 1.35rem; color: #6d8a7c; }
+.vignette-collection .pied > span .icone { width: 1em; height: 1em; }
+.vignette-collection .pied > .gagnee { color: inherit; }
+.vignette-collection.faite { border-color: var(--vert); }
+.vignette-collection.faite .pied { background: #fff1c2; }
 .curieux { margin-top: 1.6rem; }
 .curieux summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 700; color: var(--vert); cursor: pointer; }
 /* 360 pixels, la largeur la plus courante sur Android : la ligne garde de la marge même avec la police de secours, plus large. */

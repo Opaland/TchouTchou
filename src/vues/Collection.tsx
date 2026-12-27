@@ -63,9 +63,11 @@ export function Collection() {
                       aria-label={typo(`${c.nom}, ${c.elements.length} rails${fait ? ', monté' : ''}`)}
                     >
                       <Plan2D circuit={c} cat={cat} largeur={cotes.largeur} titre="" vignette />
-                      <span className="numero">{typo(numero)}</span>
-                      <span className={fait ? 'gagnee' : 'a-gagner'} aria-hidden="true">
-                        <Icone nom="etoile" />
+                      <span className="pied">
+                        {typo(numero)}
+                        <span className={fait ? 'gagnee' : ''} aria-hidden="true">
+                          <Icone nom="etoile" />
+                        </span>
                       </span>
                     </button>
                   </li>
