@@ -148,7 +148,7 @@ export function Inventaire() {
         ))}
       </ul>
       <p className="note">
-        {typo('Contenu relevé sur les boîtes et les notices Ikea. Le tunnel porte le pont. À corriger en recomptant si votre boîte diffère.')}
+        {typo('Ikea ne publie pas le contenu de ses coffrets : il a été compté sur les photos des boîtes. Le tunnel y porte le pont. Recomptez si votre boîte diffère.')}
       </p>
 
 

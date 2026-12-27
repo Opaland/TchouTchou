@@ -107,8 +107,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
         <circle key={`o${i}`} cx={p.x + 16} cy={-p.y + 16} r={largeur * 0.75} fill="#0d3b2a" opacity={0.3} />
       ))}
       {tunnels.map((p, i) => (
-        // Le tunnel du coffret porte le pont : deux joues rouges de part et d'autre de la voie du dessous.
-        <g key={`t${i}`} data-appui="tunnel" transform={`translate(${p.x} ${-p.y}) rotate(${-(p.capDessous ?? 0)})`} fill="#d64533" stroke="#fff" strokeWidth={3}>
+        // Le tunnel du coffret porte le pont : deux joues grises de part et d'autre de la voie du dessous.
+        <g key={`t${i}`} data-appui="tunnel" transform={`translate(${p.x} ${-p.y}) rotate(${-(p.capDessous ?? 0)})`} fill="#9aa3a8" stroke="#fff" strokeWidth={3}>
           <rect x={-55} y={-largeur / 2 - 20} width={110} height={14} rx={4} />
           <rect x={-55} y={largeur / 2 + 8} width={110} height={14} rx={4} />
         </g>

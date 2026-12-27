@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 196 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 197 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -19,6 +19,8 @@ le propriétaire, le 26/12/2026.
 Les lots 194 et 195 (section 22) sont venus ensuite, à la demande.
 Le lot 196 (section 23) vient de l'audit du 26/12/2026 : l'application
 s'ouvrait sur un formulaire.
+Le lot 197 (section 24) vient du même audit : les cotes et les coffrets
+n'étaient pas ceux des rails Lillabo.
 
 État : ✅ en ligne · 🔨 en cours · ⬜ à faire.
 
@@ -336,6 +338,12 @@ propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 196 | Dès l'ouverture, un petit train fait le tour du premier circuit, et un bouton mène droit au relief ; caisse vide, des circuits pour un coffret d'essai | — | ✅ |
+
+## 24. Les vrais rails Lillabo (lot 197)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 197 | Avec le coffret de la boîte, le huit de la boîte : un pont posé sur le tunnel, et des tailles qui collent au tapis | — | ✅ |
 
 ## Déjà en ligne
 

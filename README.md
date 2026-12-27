@@ -68,8 +68,11 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   à sortir, pièces qui restent, pièces manquantes.
 - **Réglages** : trois mesures à la règle pour caler l'application sur vos rails.
 
-Les compositions de coffrets et les dimensions de départ sont des estimations :
-Ikea ne les publie pas. On les corrige dans l'application.
+Ikea ne publie ni le contenu de ses coffrets ni les dimensions de ses rails.
+Les coffrets ont été comptés sur les photos des boîtes et les cotes de départ
+viennent de relevés publiés par des tiers (`docs/COFFRETS.md`) : rien n'a
+encore été mesuré à la règle sur de vraies pièces. On corrige les deux dans
+l'application.
 
 Le comptage par photo n'a été essayé qu'avec une réponse simulée : aucun appel
 réel au service n'a encore été fait. Sa justesse sur de vraies photos de rails
@@ -129,7 +132,7 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (196 lots).
+`docs/LOTS.md` (197 lots).
 
 ## À venir
 

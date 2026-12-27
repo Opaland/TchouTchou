@@ -55,6 +55,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   tête de l'écran.
 - Sur un grand écran, le premier circuit s'étale : le plan à gauche, son nom
   et ses boutons à droite.
+- **Le huit de la boîte.** Avec le coffret de 20 ou de 45 pièces, les idées
+  proposent « Le papillon » : le huit imprimé sur la boîte Ikea, deux boucles
+  et un pont posé sur le tunnel. Avant, ces coffrets n'obtenaient aucun pont.
+- **Le tunnel porte le pont.** Les coffrets Lillabo n'ont pas de pilier en
+  bois : c'est leur tunnel gris qui tient le haut du pont, à cheval sur la voie
+  du dessous. L'application le sait, le dessine sur le plan et en relief, écrit
+  « 1 tunnel » au lieu de « 1 pilier », et le guide de montage dit où le poser.
+  L'atelier compte aussi le tunnel quand on y construit un pont.
 - **« On l’a monté ! »** : un gros bouton sur chaque circuit, et à la fin du
   guide de montage (même s'il manquait une pièce), pour dire qu'on l'a monté
   pour de vrai. Pour fêter ça, un drapeau se plante, un train de trois voitures
@@ -603,6 +611,30 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Le chemin du petit train sur le plan : pour chaque distance parcourue, où
   il se trouve, vers où il regarde, sur quelle pièce il roule et s'il est
   monté sur un pont (`src/domaine/trajet.ts`).
+
+- **Les vraies cotes des rails Lillabo.** L'application partait des cotes
+  d'une autre marque : droite longue de 216 mm, virage de 182 mm de rayon. Elle
+  part maintenant de celles des rails Ikea : droite longue 205 mm, droite
+  courte 146 mm, virage de 205 mm de rayon (un rond de huit courbes fait 45 cm
+  de large, plus 41). Les tailles annoncées collent enfin au tapis. Ces cotes
+  viennent de relevés publiés, pas encore de notre règle : « Mesurer mes
+  rails », dans les réglages, reste le dernier mot. Une caisse dont les rails
+  n'ont jamais été mesurés passe toute seule aux nouvelles cotes ; des rails
+  mesurés ne bougent pas. Un circuit gardé qui mélangeait droites longues et
+  courtes peut ne plus se refermer : avec de vrais rails Lillabo, il ne se
+  refermait pas non plus.
+- **Les vrais coffrets.** « Ajouter un coffret » met ce qu'il y a vraiment
+  dans la boîte : 20 pièces = douze courbes, deux droites, deux rampes et un
+  tunnel ; 45 pièces = la même chose avec quatre droites, la gare et six
+  arbres ; 50 rails ; le lot de 10 rails ; le pont (deux rampes, une droite,
+  deux piliers). Les aiguillages et les mini-droites du coffret de 50 ne sont
+  pas encore comptés. Le détail et les sources sont dans `docs/COFFRETS.md`.
+- Un pont peut reposer sur un tunnel, là où une voie passe dessous bien au
+  milieu et en travers ; un tunnel en trop tient lieu de pilier. Un appui qui
+  tomberait de biais sur une voie reste refusé.
+- Une forme de plus, « Le papillon » : deux boucles de six courbes, croisées
+  sous un pont de deux rampes. Le double huit et la chenille savent aussi se
+  croiser sur des tunnels quand la caisse en a.
 
 - Les règles du son : la vitesse de lecture du moteur et le rythme de la
   vapeur selon la vitesse du train, et le raccord d'une boucle (la fin fondue
