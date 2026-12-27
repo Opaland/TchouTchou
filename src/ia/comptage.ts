@@ -222,8 +222,9 @@ const ASPECT: Record<string, string> = {
   tunnel: 'arche que le train traverse, posée par-dessus la voie',
   gare: 'petit bâtiment à toit (gare ou maison), décor posé à côté de la voie',
   arbre: 'petit arbre décoratif sur pied',
-  'droite-108': 'rail droit en bois clair, à deux rainures, plus court que la droite courte : environ trois quarts de sa longueur',
-  'droite-72': 'rail droit en bois clair, à deux rainures, moitié moins long que la droite courte',
+  'droite-240': 'rail droit en bois clair, à deux rainures, très long : un peu plus long que la droite longue',
+  'droite-108': 'rail droit en bois clair, à deux rainures, plus court que la droite courte : environ les deux tiers de sa longueur',
+  'droite-72': 'rail droit en bois clair, à deux rainures, environ trois fois plus court que la droite courte, un peu plus long que large, avec un tenon à un bout et un creux à l’autre',
   'droite-54-trous': 'tout petit rail droit en bois, à peine plus long que large, avec un creux à chaque bout et aucun tenon',
   'droite-54-tenons': 'tout petit rail droit en bois, à peine plus long que large, avec un tenon rond à chaque bout et aucun creux',
   'aiguillage-gauche': 'rail en bois à deux sorties : une entrée, une sortie tout droit et une sortie qui part en courbe vers la gauche quand on regarde depuis l’entrée',
@@ -234,7 +235,7 @@ const ASPECT: Record<string, string> = {
   'clochette-brio': 'rail droit très court portant une clochette de métal sur le côté',
   'pont-arcs': 'rail droit posé à plat, bordé de chaque côté par des arcs rouges, sans montée',
   'grand-pont': 'long pont orange à trois arcs, que le train traverse tout droit',
-  'plaque-tournante': 'plaque verte à huit côtés, avec un bout de rail en bois qui tourne au centre et huit sorties',
+  'plaque-tournante': 'plaque verte à huit côtés, avec un bout de rail en bois qui tourne au centre et plusieurs sorties',
 }
 
 function cotes(p: TypePiece): string {

@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const COFFRET_50 = { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 10, 'droite-courte': 10, rampe: 2, pilier: 2 }
 const NOUVELLES = [
+  'Très grande droite',
   'Petite droite',
   'Très petite droite',
   'Mini-droite à deux creux',
@@ -69,7 +70,7 @@ test('« Mes rails » compte une plaque tournante, une clochette et deux aiguill
   expect(await caisse(page)).toEqual({ 'plaque-tournante': 1, 'clochette-brio': 1, 'aiguillage-gauche': 1, 'aiguillage-droit': 1 })
 
   // Une mesure relevée sur photo n'est jamais donnée pour exacte, et aucun fabricant n'est nommé dans la liste.
-  await expect(ligne('Rail à clochette')).toContainText('environ\u00a07\u00a0cm')
+  await expect(ligne('Rail à clochette')).toContainText('environ\u00a05\u00a0cm')
   await expect(ligne('Mini-droite à deux creux')).toContainText('environ\u00a05\u00a0cm')
   await expect(ligne('Plaque tournante')).toContainText('environ\u00a015\u00a0cm')
   await expect(ligne('Droite longue')).not.toContainText('environ')
@@ -177,13 +178,13 @@ test('une idée de circuit emploie le passage à niveau et le rail à clochette,
 
 test('« Modifier ce circuit » sur un circuit à passage à niveau ouvre dans l’atelier une boucle fermée, en droites de la palette', async ({ page }) => {
   await semer(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'droite-72': 4 } })
-  // Un ovale : un passage à niveau et deux très petites droites d'un côté, deux droites courtes de l'autre.
-  await page.goto('/#circuit=GGGGPTTGGGGCC&nom=Ovale%20du%20passage')
+  // Un ovale : un passage à niveau, une très petite droite et une droite courte d'un côté, deux droites courtes de l'autre.
+  await page.goto('/#circuit=GGGGPTCGGGGCC&nom=Ovale%20du%20passage')
   await expect(page.getByRole('heading', { level: 1, name: 'Ovale du passage' })).toBeVisible()
   await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
   await expect(page.getByText('La boucle est fermée !')).toBeVisible()
   const brouillon = await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.brouillon.elements as Array<{ piece: string }>)
-  // Le passage à niveau est devenu une droite courte, les deux très petites droites une autre.
+  // Le passage à niveau et la très petite droite sont devenus une droite courte.
   expect(brouillon.map((e) => e.piece).join(' ')).toBe([...Array<string>(4).fill('courbe-grande'), 'droite-courte', 'droite-courte', ...Array<string>(4).fill('courbe-grande'), 'droite-courte', 'droite-courte'].join(' '))
 })
 
@@ -191,7 +192,7 @@ test('en relief, un circuit à passage à niveau et à pont à arcs s’affiche 
   const erreurs: string[] = []
   page.on('pageerror', (e) => erreurs.push(String(e)))
   // Un ovale : passage à niveau et clochette d'un côté, petit pont à arcs et aiguillage de l'autre.
-  await page.goto('/#circuit=GGGGPTKGGGGAY&nom=Ovale%20de%20la%20maison')
+  await page.goto('/#circuit=GGGGPKCGGGGAY&nom=Ovale%20de%20la%20maison')
   await expect(page.getByRole('heading', { level: 1, name: 'Ovale de la maison' })).toBeVisible()
   await expect(page.getByText('Ce circuit ne se monte pas tel quel.')).toHaveCount(0)
   const plan = page.locator('.tapis:not(.pour-impression) svg.plan')

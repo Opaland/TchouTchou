@@ -76,7 +76,7 @@ function surRetour() {
   // Un autre lien de circuit vient d'être ouvert par-dessus (le navigateur l'annonce comme un
   // déplacement dans l'historique) : ce n'est pas un retour. Une entrée de hauteur 0 où l'on
   // revient ne porte jamais de lien : `accorder` le lui retire quand la fiche s'ouvre.
-  if (cible === 0 && /[#&]circuit=/.test(window.location.hash)) return
+  if (cible === 0 && /[#&](circuit|caisse)=/.test(window.location.hash)) return
   while (pile.length > cible) pile.pop()!.fermer()
   // « Suivant » après un retour : l'écran n'est plus là, on revient où l'application en est.
   accorder()

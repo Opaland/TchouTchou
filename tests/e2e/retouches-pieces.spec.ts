@@ -21,11 +21,12 @@ const ligne = (page: Page, nom: string) => page.locator('.pieces .piece').filter
 
 test('« Mes rails » donne les longueurs au centimètre, et dit d’où viennent celles marquées « environ »', async ({ page }) => {
   await arriver(page)
-  await expect(ligne(page, 'Petite droite').locator('small')).toHaveText('environ\u00a011\u00a0cm')
-  await expect(ligne(page, 'Très petite droite').locator('small')).toHaveText('environ\u00a07\u00a0cm')
+  await expect(ligne(page, 'Petite droite').locator('small')).toHaveText('environ\u00a010\u00a0cm')
+  await expect(ligne(page, 'Très petite droite').locator('small')).toHaveText('environ\u00a05\u00a0cm')
   await expect(ligne(page, 'Droite courte').locator('small')).toHaveText('15\u00a0cm')
-  // Quatre pièces de même longueur annoncent le même nombre, à un centimètre de la droite courte Ikea (146 mm).
-  for (const nom of ['Aiguillage à gauche', 'Aiguillage à droite', 'Passage à niveau', 'Petit pont à arcs']) await expect(ligne(page, nom).locator('small'), nom).toHaveText('environ\u00a014\u00a0cm')
+  // Trois pièces de même longueur annoncent le même nombre, à un centimètre de la droite courte Ikea (146 mm).
+  await expect(ligne(page, 'Passage à niveau').locator('small')).toHaveText('environ\u00a010\u00a0cm')
+  for (const nom of ['Aiguillage à gauche', 'Aiguillage à droite', 'Petit pont à arcs']) await expect(ligne(page, nom).locator('small'), nom).toHaveText('environ\u00a014\u00a0cm')
   // Plus aucun chiffre après la virgule dans la liste.
   await expect(page.locator('.pieces small').filter({ hasText: ',' })).toHaveCount(0)
 
@@ -38,15 +39,15 @@ test('« Mes rails » donne les longueurs au centimètre, et dit d’où viennen
   await expect(page.locator('.note').filter({ hasText: 'aiguillages' })).toContainText('Les aiguillages à gauche et à droite sont pris tout droit pour l’instant')
 })
 
-test('« Mes rails » range les vingt-deux pièces sous cinq sous-titres, rampe et pilier avec les ponts', async ({ page }) => {
+test('« Mes rails » range les vingt-trois pièces sous cinq sous-titres, rampe et pilier avec les ponts', async ({ page }) => {
   await arriver(page)
   await expect(page.locator('h3')).toHaveText(['Droites', 'Courbes', 'Ponts et tunnel', 'Pièces spéciales', 'Décor'])
-  await expect(page.locator('.pieces .piece')).toHaveCount(22)
+  await expect(page.locator('.pieces .piece')).toHaveCount(23)
   const rayon = (nom: string) => page.getByRole('list', { name: nom, exact: true })
   await expect(rayon('Ponts et tunnel').locator('.nom')).toHaveText([/^Rampe de pont/, /^Pilier de pont/, /^Petit pont à arcs/, /^Grand pont à trois arcs/, /^Tunnel/])
-  await expect(rayon('Droites').locator('.piece')).toHaveCount(6)
-  await expect(rayon('Droites').locator('.nom').nth(4)).toHaveText(/^Mini-droite à deux creux/)
-  await expect(rayon('Droites').locator('.nom').nth(5)).toHaveText(/^Mini-droite à deux boutons/)
+  await expect(rayon('Droites').locator('.piece')).toHaveCount(7)
+  await expect(rayon('Droites').locator('.nom').nth(5)).toHaveText(/^Mini-droite à deux creux/)
+  await expect(rayon('Droites').locator('.nom').nth(6)).toHaveText(/^Mini-droite à deux boutons/)
   await expect(rayon('Pièces spéciales').locator('.piece')).toHaveCount(7)
   await expect(rayon('Décor').locator('.piece')).toHaveCount(2)
   // Rien n'est replié, et le bouton de recherche reste après la liste.
@@ -71,7 +72,7 @@ for (const ecran of ECRANS) {
         return { nom: nom.firstChild?.textContent ?? '', duNom: compter(nom.firstChild!), deLaLongueur: petit ? compter(petit) : 0 }
       }),
     )
-    expect(lignes).toHaveLength(22)
+    expect(lignes).toHaveLength(23)
     expect(lignes.filter((l) => l.duNom > 2).map((l) => l.nom)).toEqual([])
     expect(lignes.filter((l) => l.deLaLongueur > 1).map((l) => l.nom)).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
@@ -87,9 +88,9 @@ for (const ecran of ECRANS) {
 }
 
 test('sur la fiche, le tunnel est à sortir, se reconnaît de « Mes rails » au plan, et ne ressemble pas à la route du passage à niveau', async ({ page }) => {
-  await semer(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'clochette-brio': 1, 'droite-72': 1, 'pont-arcs': 1, 'aiguillage-gauche': 1, tunnel: 1, arbre: 2 } })
-  // Un ovale : passage à niveau, clochette, très petite droite et droite courte d'un côté ; petit pont, aiguillage et droite courte de l'autre.
-  await page.goto('/#circuit=GGGGPKTCGGGGAYC&nom=Ovale%20de%20la%20maison')
+  await semer(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'clochette-brio': 1, 'droite-72': 2, 'pont-arcs': 1, 'aiguillage-gauche': 1, tunnel: 1, arbre: 2 } })
+  // Un ovale : passage à niveau, clochette, très petite droite et droite courte d'un côté ; petit pont, aiguillage et très petite droite de l'autre.
+  await page.goto('/#circuit=GGGGPKTCGGGGAYT&nom=Ovale%20de%20la%20maison')
   await expect(page.getByRole('heading', { level: 1, name: 'Ovale de la maison' })).toBeVisible()
   await expect(page.getByText('Ce circuit ne se monte pas tel quel.')).toHaveCount(0)
 
@@ -169,8 +170,8 @@ test('sur les cartes des idées, clochette, route et arcs gardent une taille qu�
 
 test('« Modifier ce circuit » sur une idée habillée prévient : pièces spéciales devenues droites, et droites qui manquent', async ({ page }) => {
   // La caisse a de quoi monter l'ovale habillé, mais deux droites courtes seulement.
-  await semer(page, { inventaire: { 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 1, 'droite-72': 2 } })
-  await page.goto('/#circuit=GGGGPTTGGGGCC&nom=Ovale%20du%20passage')
+  await semer(page, { inventaire: { 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 2, 'droite-72': 2 } })
+  await page.goto('/#circuit=GGGGPTPTGGGGCC&nom=Ovale%20du%20passage')
   await expect(page.getByRole('heading', { level: 1, name: 'Ovale du passage' })).toBeVisible()
   await expect(page.getByText('Il manque des pièces dans la caisse')).toHaveCount(0)
   await page.getByRole('button', { name: 'Modifier ce circuit' }).click()

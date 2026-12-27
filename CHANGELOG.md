@@ -31,6 +31,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   clochette, et le **passage à niveau** fait entendre sa sonnette.
 - **Des oiseaux le jour, des grillons la nuit**, même train arrêté. « Oiseaux et
   grillons », dans les Réglages, les éteint ; le bouton « Son » coupe tout.
+- **Un lien peut remplir « Mes rails »** avec une caisse comptée ailleurs :
+  l'application demande avant de remplacer la vôtre, et « Annuler ce
+  changement » la rend. Vos nombres restent dans le lien, rien n'est envoyé.
+- **La très grande droite (24 cm)** se compte dans « Mes rails ». Aucun circuit
+  proposé ne s'en sert encore.
 - **Téléphone couché, le train prend tout l'écran.** Il suffit de tourner le
   téléphone, ou de monter dans la locomotive : le levier et l'arrêt sont sous le
   pouce, sans faire défiler la page. On redresse le téléphone, ou l'on touche le
@@ -594,6 +599,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   retour.
 - Plus de raccord qui gonfle dans le moteur de la diesel, ni de grondement à la
   fin de sa corne ; la vapeur n'est plus couverte par un souffle.
+- **Sur un tout petit téléphone, on freine sans chercher le levier.** En montant
+  dans la locomotive, l'arrêt, les vitesses et le klaxon étaient sous le bord de
+  l'écran. La page se place maintenant toute seule pour les montrer.
 - Dans une descente à pleine vitesse, l'aiguille du compteur passe la dernière
   graduation au lieu d'y rester collée.
 - Sur un tout petit téléphone, l'aide « Glissez pour tourner autour » ne couvre
@@ -1177,6 +1185,24 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Les longueurs des pièces de la maison ont été relevées au mètre** (lu sur
+  des photos) : petite droite 10 cm au lieu de 11, très petite droite et
+  mini-droites 5 cm, clochette 5 cm, passage à niveau 10 cm, grand pont 24 cm.
+  Un circuit déjà gardé qui emploie ces pièces peut ne plus se refermer.
+- **Les idées gardées avant la mise à jour** sont recalculées si l'une d'elles
+  ne se referme plus.
+- **« Je veux… » ne propose une petite pièce que si la caisse a de quoi
+  compléter sa longueur** (un passage à niveau veut une très petite droite, par
+  exemple). « Modifier ce circuit » ne supprime plus le passage à niveau : il
+  devient une droite courte.
+- **Dans le guide de montage, la flèche ne cache plus les pièces courtes.**
+- **Un lien de caisse ouvert depuis une fiche, le guide ou le comptage par
+  photos n'est plus perdu**, et ses deux réponses restent visibles sur un petit
+  téléphone.
+- **La très grande droite compte parmi vos rails**, et sa ligne dit qu'aucun
+  circuit ne s'en sert encore.
+- **Les petites droites restent dans les idées** : l'application accepte 5 mm
+  de jeu entre une droite et les pièces qui la remplacent, au lieu de 2,5.
 - Autour d'un passage à niveau, le pays laisse la route libre : ni arbre ni
   maison dessus ou juste au bout.
 - Un circuit qui se referme avec exactement 8 mm de jeu, ce que le bois
