@@ -275,7 +275,13 @@ test('un pont sans croisement, sans pilier dans la caisse : plan, légende et gu
   // Pâle tant que le guide n'y est pas : il se pose avec la rampe qui monte, la septième pièce.
   const appui = page.locator('svg.plan [data-appui="tunnel"]')
   await expect(appui).toHaveAttribute('opacity', '0.25')
-  for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Pièce posée' }).click()
+  for (let i = 0; i < 6; i++) {
+    await expect(async () => {
+      // Le guide ignore deux appuis trop rapprochés : on tape au rythme d'une main.
+      await page.getByRole('button', { name: 'Pièce posée' }).click()
+      await expect(page.getByText(`Pièce ${i + 2} sur 12`)).toBeVisible({ timeout: 300 })
+    }).toPass()
+  }
   await expect(page.locator('.consigne')).toContainText('D’abord, sous le haut, le tunnel.')
   await expect(appui).toHaveAttribute('opacity', '1')
 })
