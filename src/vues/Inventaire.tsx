@@ -30,7 +30,7 @@ const MEME_ENDROIT = 40
 const LE_TEMPS_DE_VOIR = 1200
 
 export function Inventaire() {
-  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, plusAvant, annuler } = useMagasin()
+  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, materielAvant, plusAvant, annuler } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const index = useMemo(() => indexer(pieces), [pieces])
   // La très grande droite est un rail, même si aucun circuit proposé ne s'en sert encore.
@@ -141,11 +141,13 @@ export function Inventaire() {
 
   if (parPhoto) return <ComptagePhoto />
 
+  // Vider la caisse emporte aussi les trains, comptés bien plus bas dans la page : le bandeau le dit.
+  const trainsPartis = !toutAnnule && vehicules === 0 && materielAvant !== null && totalMateriel(materielAvant) > 0
   const nombreAnnulable = plusAvant.length > 0 ? ` (${plusAvant.length + 1})` : ''
   const annulation = (avant || toutAnnule) && (
     <p className={enBarre ? 'annulation' : 'avis annulation'} role="status" tabIndex={-1} ref={bandeau}>
       <span className="dit">
-        {typo(`${toutAnnule ? 'La caisse est comme avant' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.`)}
+        {typo(`${toutAnnule ? 'La caisse est comme avant' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.${trainsPartis ? ' Les trains sont partis aussi.' : ''}`)}
       </span>
       <button
         type="button"
@@ -375,7 +377,13 @@ export function Inventaire() {
       {/* À l'écart du gros bouton : un doigt qui tape à côté ne vide pas la caisse. */}
       {(tout > 0 || vehicules > 0) && (
         <div className="actions">
-          <button type="button" className="bouton discret" {...vidage.props} onClick={(e) => vidage.appuyer(e, viderInventaire)}>
+          <button type="button" className="bouton discret" {...vidage.props} onClick={(e) =>
+              vidage.appuyer(e, () => {
+                // Après un coffret, l'annulation est rangée dans la barre, sans sa phrase : ici elle doit se lire.
+                setEnBarre(false)
+                viderInventaire()
+              })
+            }>
             {vidage.arme ? typo('Oui, vider la caisse') : 'Vider la caisse'}
           </button>
         </div>
