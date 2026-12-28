@@ -1,4 +1,5 @@
 import type { StateStorage } from 'zustand/middleware'
+import { useRefus } from './refus'
 
 /**
  * La mémoire de l'appareil, partagée par tous les onglets de l'application. Chacun retient le dernier
@@ -57,9 +58,12 @@ function ecrire(nom: string, texte: string): boolean {
     window.localStorage.setItem(nom, texte)
     connu = texte
     base = etats(texte)
+    // La place est revenue : l'état entier vient d'être écrit, il n'y a plus rien à craindre.
+    useRefus.setState({ refuse: false })
     return true
   } catch {
-    // Mémoire pleine ou refusée : l'écran continue. S'arrêter ici laissait une page blanche.
+    // Mémoire pleine ou refusée : l'écran continue, et le dit. S'arrêter ici laissait une page blanche.
+    useRefus.setState({ refuse: true })
     return false
   }
 }

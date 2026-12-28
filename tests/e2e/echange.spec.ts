@@ -1,0 +1,68 @@
+import { arriver, recharger, remplirCaisse } from './entree'
+import { expect, test, type Page } from '@playwright/test'
+
+/** Un rond de huit grandes courbes : une grande courbe vaut exactement deux petites. */
+const ROND = '/#circuit=GGGGGGGG&nom=Rond'
+
+async function ouvrirLeRond(page: Page) {
+  await arriver(page)
+  await remplirCaisse(page)
+  await page.goto(ROND)
+}
+
+/** Deux appuis de suite sur le même endroit sont pris pour un doigt qui tape deux fois. */
+const souffler = (page: Page) => page.waitForTimeout(500)
+
+test('guide : « Je ne la trouve pas » propose l’échange exact, et la suite du guide le suit', async ({ page }) => {
+  await ouvrirLeRond(page)
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
+  await expect(page.locator('.consigne')).toHaveText(/À la place\s: 2\spetites courbes\./)
+  await souffler(page)
+  await page.getByRole('button', { name: 'J’échange' }).click()
+  await expect(page.locator('.rang')).toHaveText('Pièce 1 sur 9')
+  await expect(page.locator('.consigne')).toContainText('Petite courbe')
+
+  // Rien n'est encore posé, et pourtant l'échange est retenu après un rechargement.
+  await recharger(page)
+  await page.goto(ROND)
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await expect(page.locator('.rang')).toHaveText('Pièce 1 sur 9')
+})
+
+test('guide : « Passer ce rail » laisse le trou, comme avant', async ({ page }) => {
+  await ouvrirLeRond(page)
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
+  await souffler(page)
+  await page.getByRole('button', { name: 'Passer ce rail' }).click()
+  await expect(page.locator('.rang')).toHaveText('Pièce 2 sur 8')
+})
+
+test('liste des pièces : « Je ne l’ai pas » change la liste, et cela se défait', async ({ page }) => {
+  await ouvrirLeRond(page)
+  const aSortir = page.locator('.fiche > ul.liste-pieces')
+  await page.getByRole('button', { name: 'Je ne l’ai pas : Grande courbe' }).click()
+  await expect(page.locator('.proposition')).toContainText(/2\spetites courbes/)
+  await page.locator('.proposition').getByRole('button', { name: 'J’échange' }).click()
+  await expect(aSortir).toContainText('2 Petite courbe')
+  await expect(aSortir).toContainText('7 Grande courbe')
+  await expect(page.locator('.chapo')).toContainText('9 rails')
+  await page.getByRole('button', { name: /Remettre les rails d’origine/ }).click()
+  await expect(aSortir).toContainText('8 Grande courbe')
+  await expect(page.locator('.chapo')).toContainText('8 rails')
+})
+
+test('le lien envoyé après un échange porte les rails échangés, comme le plan et la feuille', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.share = async (d) => {
+      document.body.dataset.envoye = d?.url ?? ''
+    }
+  })
+  await ouvrirLeRond(page)
+  await page.getByRole('button', { name: 'Je ne l’ai pas : Grande courbe' }).click()
+  await page.locator('.proposition').getByRole('button', { name: 'J’échange' }).click()
+  await page.getByText('Envoyer ce circuit sur un autre appareil').click()
+  await page.getByRole('button', { name: 'Envoyer le lien' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-envoye', /circuit=ggGGGGGGG&/)
+})

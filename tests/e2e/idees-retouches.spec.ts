@@ -1,4 +1,4 @@
-import { arriver } from './entree'
+import { arriver, jeNeLaTrouvePas } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { franchirLaPorte } from './porte'
 
@@ -43,8 +43,15 @@ async function suivant(page: Page) {
 async function finirLeGuide(page: Page, ...manquantes: number[]) {
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
   for (let i = 0; i < 8; i++) {
-    const bouton = page.getByRole('button', { name: manquantes.includes(i) ? 'Je ne la trouve pas' : 'Pièce posée' })
+    const bouton = page.getByRole('button', { name: 'Pièce posée' })
     await expect(page.locator('.rang')).toHaveText(`Pièce ${i + 1} sur 8`)
+    if (manquantes.includes(i)) {
+      // Le guide ignore un appui trop rapproché du précédent.
+      await page.waitForTimeout(500)
+      await jeNeLaTrouvePas(page)
+      await expect(page.locator('.rang').filter({ hasText: `Pièce ${i + 1} sur 8` })).toHaveCount(0)
+      continue
+    }
     // Le guide ignore un second appui trop rapproché : on appuie jusqu'à ce que la pièce suivante s'affiche.
     await expect(async () => {
       await bouton.click()
@@ -445,7 +452,7 @@ test('au bout du guide, le bouton tout en bas de l’écran : la page défile po
   await drapeau.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().bottom - window.innerHeight + 4))
   await expect(sortie).not.toBeInViewport()
   // Le délai du dernier « Pièce posée » est passé.
-  await page.waitForTimeout(500)
+  await page.waitForTimeout(1100)
   // Un doigt qui tape deux fois : le second appui, un dixième de seconde plus tard, tombe sur ce qui
   // est venu dessous. Tout se joue dans la page, pour que l'écart ne dépende pas de la machine.
   const sousLeDoigt = await page.evaluate(async () => {

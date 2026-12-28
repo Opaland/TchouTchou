@@ -54,3 +54,15 @@ export async function deuxAppuis(bouton: Locator, appuyer: (b: { click(): Promis
   await bouton.page().waitForTimeout(500)
   await appuyer(cible)
 }
+
+/**
+ * « Je ne la trouve pas », jusqu'au rail suivant : si la caisse a de quoi le remplacer, le guide
+ * propose d'abord un échange, qu'on passe.
+ */
+export async function jeNeLaTrouvePas(page: Page) {
+  await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
+  const passer = page.getByRole('button', { name: 'Passer ce rail' })
+  if ((await passer.count()) === 0) return
+  await page.waitForTimeout(500)
+  await passer.click()
+}
