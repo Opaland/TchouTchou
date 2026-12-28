@@ -8,7 +8,7 @@ import { useRetour } from '../etat/retour'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
-import { DELAI_AVANT_DE_MARQUER, DELAI_DOUBLE_APPUI, useDeuxGestes } from './appui'
+import { DELAI_AVANT_DE_MARQUER, DELAI_DOUBLE_APPUI, DELAI_ENTRE_DEUX_PIECES, useDeuxGestes } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
 import { useTrain } from './PlanAnime'
@@ -57,6 +57,17 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   const [dePres, setDePres] = useState(grand)
   // Aucun appui encore : le tout premier compte toujours, même juste après l'ouverture de la page.
   const dernierAppui = useRef(Number.NEGATIVE_INFINITY)
+  // Pendant ce délai, « Pièce posée » n'obéit pas : il le montre, éteint.
+  const [attente, setAttente] = useState(0)
+  useEffect(() => {
+    if (!attente) return
+    const fin = window.setTimeout(() => setAttente(0), DELAI_ENTRE_DEUX_PIECES)
+    return () => window.clearTimeout(fin)
+  }, [attente])
+  const noterAppui = (instant: number) => {
+    dernierAppui.current = instant
+    setAttente(instant)
+  }
   /**
    * Instant du dernier « On l'a monté ! » : la page défile alors pour montrer la sortie, et ce qui
    * arrive sous le doigt n'obéit pas au second appui d'un doigt qui tape deux fois.
@@ -107,8 +118,8 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     noterMontage(circuit, rang, restantes, rails, { appui: appui || undefined, sansAppui: sans })
 
   const avancer = (trouvee: boolean, instant: number) => {
-    if (instant - dernierAppui.current < DELAI_DOUBLE_APPUI) return
-    dernierAppui.current = instant
+    if (instant - dernierAppui.current < (trouvee ? DELAI_ENTRE_DEUX_PIECES : DELAI_DOUBLE_APPUI)) return
+    noterAppui(instant)
     setAnnonceReprise(false)
     setPropose(null)
     if (surAppui) {
@@ -132,13 +143,13 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     const introuvables = new Set([...ecartees(circuit, suivi), ...Object.keys(manque)])
     const trouve = proposerEchange(suivi, cat, etape, inventaire, introuvables, cotes.largeur)
     if (!trouve) return avancer(false, instant)
-    dernierAppui.current = instant
+    noterAppui(instant)
     setPropose(trouve)
     setAnnonceReprise(false)
   }
   const echanger = (instant: number) => {
     if (!propose || instant - dernierAppui.current < DELAI_DOUBLE_APPUI) return
-    dernierAppui.current = instant
+    noterAppui(instant)
     setAvantEchange({ elements, rang: etape })
     setElements(propose.elements)
     setPropose(null)
@@ -382,7 +393,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           </>
         ) : (
           <>
-            <button type="button" className="bouton principal" onClick={(e) => avancer(true, e.timeStamp)}>
+            <button type="button" className="bouton principal" aria-disabled={attente > 0 || undefined} onClick={(e) => avancer(true, e.timeStamp)}>
               <Icone nom="pose" />
               Pièce posée
             </button>

@@ -28,6 +28,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Le guide de montage donne au tunnel et aux piliers leur propre étape.** Ils
   se posent avant le rail, avec leur seule image ; le compteur en compte autant
   que de pièces à sortir, et « Je ne la trouve pas » peut les signaler.
+- **Un second appui, même lent, sur « Pièce posée » ne compte plus deux
+  pièces.** Le bouton s'éteint une seconde, le temps de poser le rail.
 
 ### Le moteur
 
