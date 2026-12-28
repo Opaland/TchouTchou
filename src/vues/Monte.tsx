@@ -79,7 +79,7 @@ export function Fete({ circuit, rappel, sansTrain }: { circuit: Circuit; rappel?
     <div className={ici ? `avis fete ${ici.sens === 'plein' ? 'alerte' : 'bravo'}` : 'fete'}>
       <div role="status">
         {ici?.sens === 'monte' && (
-          <div className="decor" aria-hidden="true">
+          <div className={choix.seul ? 'decor seul' : 'decor'} aria-hidden="true">
             {enFete && (
               <>
                 {/* Venu de la planche, c'est son étoile qu'on gagne. */}

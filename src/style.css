@@ -489,6 +489,10 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .fete .fanion .icone { width: 1em; height: 1em; }
 .fete .convoi { display: inline-flex; align-items: flex-end; font-size: 3.4rem; line-height: 0; }
 .fete .convoi .icone { width: 1em; height: 1em; margin-right: -0.06em; color: var(--rouge); }
+/* Sans convoi (un petit train roule déjà), le drapeau se plante au milieu : pas de place vide à sa droite. Le
+   convoi vide reste dans la page, hors de la mise en ligne : les confettis se rangent par leur rang. */
+.fete .decor.seul { justify-content: center; }
+.fete .decor.seul .convoi { display: none; }
 .fete .convoi .icone:nth-child(1) { color: var(--jaune); }
 .fete .convoi .icone:nth-child(2) { color: var(--bleu); }
 .fete .confetti { position: absolute; top: 0.2rem; width: 0.7rem; height: 0.7rem; border-radius: 0.15rem; rotate: 20deg; }

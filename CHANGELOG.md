@@ -33,6 +33,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   le montage est en route, et la carte montre les rails échangés.
 - **« On l’a monté ! » ne fait plus passer un second train** sur la fiche quand
   le petit train du plan roule déjà.
+- **Sans ce second train, le drapeau de la fête se plante au milieu,** au lieu de
+  laisser un vide à sa droite.
 
 ## 1.2.0 — 28 décembre 2026
 
