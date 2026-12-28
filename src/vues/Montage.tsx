@@ -7,7 +7,7 @@ import { useRetour } from '../etat/retour'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
-import { DELAI_DOUBLE_APPUI } from './appui'
+import { DELAI_AVANT_DE_MARQUER, DELAI_DOUBLE_APPUI } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
 import { useTrain } from './PlanAnime'
@@ -250,8 +250,8 @@ export function Montage({ circuit, fermer }: { circuit: Circuit; fermer: () => v
                 className={vientDEtreMarque ? 'bouton monte' : 'bouton monte principal'}
                 aria-disabled={vientDEtreMarque || undefined}
                 onClick={(e) => {
-                  // Le dernier « Pièce posée » ne doit pas, d'un double appui, marquer le circuit.
-                  if (vientDEtreMarque || e.timeStamp - dernierAppui.current < DELAI_DOUBLE_APPUI) return
+                  // Le dernier « Pièce posée » ne doit pas, d'un second appui, marquer le circuit.
+                  if (vientDEtreMarque || e.timeStamp - dernierAppui.current < DELAI_AVANT_DE_MARQUER) return
                   dernierMarquage.current = e.timeStamp
                   hautDuBouton.current = e.currentTarget.getBoundingClientRect().top
                   marquerMonte(circuit)
