@@ -1277,6 +1277,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Les circuits écartés restent ouverts au retour.** Dans « Mes circuits », on ouvrait un circuit
+  écarté, on revenait, et la liste était repliée. Elle est maintenant comme on l’avait laissée.
 - **Un « T » ou un « U » qui se referme à 8 mm tout juste est fermé aussi dans l'atelier** : sa fiche le disait fermé, et « Modifier ce circuit » affichait « Encore 1 cm pour fermer la boucle ». Reçu par un lien, il se range aussi dans « Mes circuits ».
 - **Les longueurs des pièces de la maison ont été relevées au mètre** (lu sur
   des photos) : petite droite 10 cm au lieu de 11, très petite droite et

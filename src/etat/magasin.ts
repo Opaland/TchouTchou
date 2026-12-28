@@ -115,6 +115,8 @@ interface Etat extends Donnees {
   /** La planche à cocher, par-dessus les onglets. */
   collection: boolean
   montrerCollection: (oui: boolean) => void
+  /** La liste des écartés laissée ouverte : au retour d'une fiche, elle l'est encore. Jamais gardé sur l'appareil. */
+  ecartesDeplies: boolean
   /** La vignette qu'on vient d'ouvrir : au retour, la planche s'y replace. */
   vignette: { cle: string; numero: number; monte: boolean } | null
   /** Ouvre l'atelier sur ce défi ; le circuit personnel attend à l'écart (`horsDefi`). */
@@ -365,6 +367,7 @@ export const useMagasin = create<Etat>()(
       collection: false,
       montrerCollection: (collection) => set({ collection, vignette: null }),
       vignette: null,
+      ecartesDeplies: false,
       marquerMonte: (c) =>
         set((s) => {
           // Un circuit qu'on vient de ne plus garder revient d'abord avec son compte.
@@ -409,7 +412,7 @@ export const useMagasin = create<Etat>()(
         }),
       aller: (onglet) => {
         oublierFragment()
-        set({ onglet, ouvert: null, defis: false, collection: false, marquage: null, oublies: [], dejaGarde: null, recu: null })
+        set({ onglet, ouvert: null, defis: false, collection: false, ecartesDeplies: false, marquage: null, oublies: [], dejaGarde: null, recu: null })
       },
       ouvrir: (ouvert, vue = 'plan') => {
         if (!ouvert) oublierFragment()
