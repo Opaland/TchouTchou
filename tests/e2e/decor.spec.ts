@@ -83,6 +83,21 @@ test('en relief, ce qu’on a posé est là', async ({ page }) => {
   await expect.poll(() => page.locator('.scene canvas').evaluate((c) => (c as unknown as { sonde: () => { reperes: [string, number, number][] } }).sonde().reperes.filter(([niveau]) => niveau === 'animal').length)).toBe(1)
 })
 
+test('sur un grand circuit, les figures passent sous les rails : la voie reste entière', async ({ page }) => {
+  await page.goto('/#circuit=GGGGLLLLLLGGGGLLLLLL&nom=Grand')
+  await page.getByRole('button', { name: 'Décorer' }).click()
+  await outil(page, 'Vache').press('Enter')
+  await expect(poses(page, 'animal')).toHaveCount(1)
+  // Ce qui vient après dans le dessin est peint par-dessus.
+  expect(
+    await tapis(page).evaluate((svg) => {
+      const figure = svg.querySelector('[data-decor]')!
+      return [...svg.querySelectorAll('[data-rail]')].every((r) => figure.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING)
+    }),
+  ).toBe(true)
+  expect(await tapis(page).locator('[data-rail]').count()).toBe(20)
+})
+
 for (const [largeur, hauteur] of [[320, 568], [640, 400]] as const) {
   test(`en ${largeur} × ${hauteur}, les images restent de gros boutons, sans déborder ni défiler`, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: hauteur })

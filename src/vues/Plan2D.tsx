@@ -305,6 +305,13 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       {piliers.map((p, i) => (
         <circle key={`o${i}`} cx={p.x + 16} cy={-p.y + 16} r={largeur * 0.75} fill="#0d3b2a" opacity={0.3 * present(p)} />
       ))}
+      {/* Les figures passent sous les rails : grossies pour se voir, elles ne doivent jamais cacher la voie. */}
+      {figures.map((f, i) => (
+        <g key={`f${i}`} data-decor={f.genre} transform={`translate(${f.x.toFixed(1)} ${(-f.y).toFixed(1)}) scale(${(taille / 100).toFixed(3)})`}>
+          <ellipse cy={42} rx={40} ry={12} fill="#0d3b2a" opacity={0.3} />
+          <Figure genre={f.genre} />
+        </g>
+      ))}
       {pieces.map(({ el, depart, niveau, rang }, i) => {
         const n = NIVEAUX[niveau]
         const aVenir = etape !== undefined && rang > etape
@@ -315,7 +322,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
         const repere = milieu ? `translate(${milieu.x.toFixed(1)} ${(-milieu.y).toFixed(1)}) rotate(${(-milieu.cap).toFixed(1)})` : undefined
         return (
           <Fragment key={i}>
-          <g fill="none" opacity={aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
+          <g data-rail fill="none" opacity={aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
             {rang === etape && <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 22} strokeLinecap="round" />}
             {absentes?.includes(rang) && (
               <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 26} strokeDasharray="18 14" data-etat="absente" />
@@ -396,12 +403,6 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       )}
       {piliers.map((p, i) => (
         <circle key={`p${i}`} cx={p.x} cy={-p.y} r={largeur * 0.22} fill="#2a5fb0" stroke="#fff" strokeWidth={3} opacity={present(p)} />
-      ))}
-      {figures.map((f, i) => (
-        <g key={`f${i}`} data-decor={f.genre} transform={`translate(${f.x.toFixed(1)} ${(-f.y).toFixed(1)}) scale(${(taille / 100).toFixed(3)})`}>
-          <ellipse cy={42} rx={40} ry={12} fill="#0d3b2a" opacity={0.3} />
-          <Figure genre={f.genre} />
-        </g>
       ))}
       {pose?.places.map((p, i) => (
         // « Ici » : les droites qui peuvent porter le tunnel ou le passage qu'on tient.
