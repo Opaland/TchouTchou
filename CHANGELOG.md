@@ -35,6 +35,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   passage à niveau, clochette). Ni boutique, ni marque, ni rappel. Pas encore
   montés avec de vrais rails ; un circuit qui ne se refermerait pas avec vos
   mesures n’est pas montré.
+- **« De près » : en relief, suivez le train d’un grand circuit.** À partir de
+  4 m de côté, ce bouton approche la vue de la locomotive et la suit ; un second
+  appui rend le circuit entier.
 
 #### Corrections
 
@@ -70,6 +73,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   poste de conduite montre que le train finit son arrêt tout seul.
 - **Un seul véhicule ne fait plus « les trains ».** En vidant la caisse, l’écran
   dit « Le véhicule est parti aussi ».
+- **Un long circuit ne paraît plus minuscule sur un téléphone debout.** À partir
+  de 4 m, la vue en relief s’ouvre dans le sens qui remplit le mieux l’écran.
 
 ### Le moteur
 
@@ -86,6 +91,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   dernière valeur entière, sans circuit ni nombre à moitié.
 - **Un montage en cours ou un « Je veux… » abîmés sont aussi mis de côté**, avant
   que l’application n’écrive par-dessus, comme le reste de la sauvegarde.
+- **« D’autres idées » ne redonne plus le même géant à peine retouché.** Le plus
+  grand circuit prend d’autres silhouettes : en sapin, en escalier, ou une dent
+  longue puis une courte, avec parfois moins de rails (jamais plus de 15 % de
+  moins). Avec une petite caisse, ses deux ou trois dents se ressemblent encore.
 
 ## 1.5.0 — 28 décembre 2026
 

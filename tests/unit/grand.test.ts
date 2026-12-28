@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CAISSE_50, CAISSE_500, caisses50 } from './caisses'
-import { compter } from '../../src/domaine/circuit'
+import { compter, echantillonner, type Circuit } from '../../src/domaine/circuit'
 import { placer, type Piece } from '../../src/domaine/piece'
 import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, totalVoie, type Inventaire } from '../../src/domaine/pieces'
 import { MAX_PIECES } from '../../src/domaine/partage'
@@ -16,6 +16,22 @@ const valide = (inv: Inventaire, lot: ReturnType<typeof grand>, c = cat) =>
 
 // Environ 160 et 500 rails.
 const CAISSE_190 = caisses50(4)
+
+/**
+ * Combien les dents d'un géant sont inégales : le flanc gauche est découpé en dix tranches, sans les deux des
+ * bouts (les virages et le pont), et l'on regarde combien leur avancée varie. Un peigne régulier reste près de 0.
+ */
+function inegalite(c: Circuit): number {
+  const points = echantillonner(c, cat, 20)
+  const xs = points.map((p) => p.x)
+  const ys = points.map((p) => p.y)
+  const [bas, haut, milieu] = [Math.min(...ys), Math.max(...ys), (Math.min(...xs) + Math.max(...xs)) / 2]
+  const avancees = Array.from({ length: 10 }, (_, i) =>
+    Math.max(...points.filter((p) => Math.min(9, Math.floor((10 * (p.y - bas)) / (haut - bas))) === i).map((p) => milieu - p.x)),
+  ).slice(1, -1)
+  const moyenne = avancees.reduce((s, x) => s + x, 0) / avancees.length
+  return Math.sqrt(avancees.reduce((s, x) => s + (x - moyenne) ** 2, 0) / avancees.length) / moyenne
+}
 
 describe('le plus grand circuit possible', () => {
   it.each([
@@ -96,6 +112,21 @@ describe('le plus grand circuit possible', () => {
     expect(suite.length).toBeGreaterThan(0)
     expect(suite.some((p) => cles.includes(signature(p.circuit)))).toBe(false)
     expect(grand(CAISSE_500, { ecartes: cles }).some((p) => cles.includes(signature(p.circuit)))).toBe(false)
+  })
+
+  it('« D’autres idées » ne redonne pas trois peignes pareils : les silhouettes changent', () => {
+    let dejaVus: string[] = []
+    for (let graine = 1; graine <= 3; graine++) {
+      const lot = grand(CAISSE_500, { graine, dejaVus })
+      expect(lot.length).toBe(3)
+      const v = lot.map((p) => inegalite(p.circuit))
+      // Un sapin, un escalier ou des dents alternées : au moins une des trois cartes le montre.
+      expect(Math.max(...v), `appui ${graine}`).toBeGreaterThan(0.28)
+      // Changer de silhouette ne coûte pas plus de 15 % des rails du géant le plus fourni.
+      for (const p of lot) expect(p.rails).toBeGreaterThanOrEqual(0.85 * 458)
+      expect(valide(CAISSE_500, lot)).toBe(true)
+      dejaVus = [...dejaVus, ...lot.map((p) => signature(p.circuit))]
+    }
   })
 
   it('respecte « Je veux… »', () => {

@@ -18,3 +18,6 @@ export function niveaux(c: Circuit, cat: Catalogue): Niveau[] {
     return debut.z > 1 ? 'haut' : 'sol'
   })
 }
+
+/** À partir de ce côté, en mm, un circuit vu en entier paraît minuscule : la 3D propose alors de s'approcher. */
+export const GRAND_CIRCUIT = 4000
