@@ -1,6 +1,7 @@
 /**
- * Les pièces dont la longueur ne vaut aucune des deux droites de la fabrique de
- * formes : le grand pont et la très grande droite. On les fait entrer après
+ * Les pièces que la fabrique de formes ne sait pas placer : le grand pont, la
+ * très grande droite, les deux Y ensemble et la plaque tournante (elle y va
+ * aussi à la place d'une droite courte, `equivalences.ts`). On les fait entrer après
  * coup, en changeant des droites d'un circuit déjà fermé, de deux façons :
  *
  * - au même endroit, quand les morceaux tombent à la bonne longueur (le grand
@@ -12,12 +13,12 @@
  * accepte : rien n'est arrondi en faveur du circuit.
  */
 import { tracer, type Catalogue, type Element } from './circuit'
-import { blocs, recettes } from './equivalences'
+import { blocs, degagement, recettes } from './equivalences'
 import type { Inventaire } from './pieces'
 import { LARGEUR_VOIE, pilierSurVoie, seCroise, seRejoignent } from './validation'
 
 /** Ce qu'on fait entrer, chaque groupe d'un seul tenant. */
-export const GRANDES: string[][] = [['grand-pont'], ['droite-240']]
+export const GRANDES: string[][] = [['grand-pont'], ['droite-240'], ['aiguillage-y-boutons', 'aiguillage-y'], ['plaque-tournante']]
 
 /** Écart de longueur entre deux côtés opposés que les joints absorbent : la fermeture se revérifie ensuite. */
 const JEU_FACE = 7.5
@@ -93,8 +94,10 @@ export function agrandir(elements: Element[], inv: Inventaire, cat: Catalogue, g
     essais++
     const c = { id: '', nom: '', elements: sortie }
     const { ecart } = tracer(c, cat)
-    const tient = seRejoignent(ecart.distance) && !seCroise(c, cat, LARGEUR_VOIE) && !pilierSurVoie(c, cat, LARGEUR_VOIE)
-    return tient ? sortie : null
+    if (!seRejoignent(ecart.distance) || seCroise(c, cat, LARGEUR_VOIE) || pilierSurVoie(c, cat, LARGEUR_VOIE)) return null
+    // Une pièce qui dépasse du rail ne se pose ni contre une autre voie ni sous le pont.
+    const libre = degagement(sortie, cat, LARGEUR_VOIE)
+    return sortie.every((e, i) => !groupe.includes(e.piece) || !cat.get(e.piece)?.habit || libre(i)) ? sortie : null
   }
 
   const tous = morceaux(elements, cat)

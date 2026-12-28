@@ -317,7 +317,7 @@ export function Inventaire() {
         {typo('Les longueurs marquées « environ » ont été mesurées sur une photo, pas à la règle : elles peuvent être fausses d’un centimètre ou deux. Si un circuit ferme mal, mesurez la pièce à la règle : elle est peut-être un peu plus longue ou plus courte que prévu.')}
       </p>
       <p className="note">
-        {typo('Les aiguillages à gauche et à droite sont pris tout droit pour l’instant : leur branche ne sert pas encore. Les deux Y et la plaque tournante se comptent, mais les circuits proposés ne s’en servent pas encore.')}
+        {typo('Les aiguillages à gauche et à droite sont pris tout droit pour l’instant : leur branche ne sert pas encore. Les deux Y se posent ensemble, bouts larges l’un contre l’autre. La plaque tournante est traversée tout droit : ses autres sorties restent libres.')}
       </p>
 
       <h2 id="titre-trains">Mes trains</h2>

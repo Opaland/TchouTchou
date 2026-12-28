@@ -21,6 +21,9 @@ export const LETTRES: Record<string, Element> = {
   A: { piece: 'pont-arcs' },
   O: { piece: 'grand-pont' },
   V: { piece: 'droite-240' },
+  F: { piece: 'aiguillage-y' },
+  H: { piece: 'aiguillage-y-boutons' },
+  Q: { piece: 'plaque-tournante' },
 }
 
 export function lettre(e: Element): string {

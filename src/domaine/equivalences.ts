@@ -24,6 +24,15 @@ const COURTE = 'droite-courte'
 const TROUS = 'droite-54-trous'
 const TENONS = 'droite-54-tenons'
 
+/**
+ * Les pièces qui ne se posent qu'à deux, dans cet ordre, boutons vers l'avant : les mini-droites (deux creux puis
+ * deux boutons), et les Y, bouts larges l'un contre l'autre (les deux boutons de l'un dans les deux creux de l'autre).
+ */
+export const PAIRES: Array<[string, string]> = [
+  [TROUS, TENONS],
+  ['aiguillage-y-boutons', 'aiguillage-y'],
+]
+
 /** Des pièces qui se posent toujours ensemble, dans cet ordre. */
 interface Bloc {
   pieces: string[]
@@ -38,12 +47,13 @@ interface Bloc {
 export function blocs(cat: Catalogue): Bloc[] {
   const liste: Bloc[] = []
   for (const p of cat.values()) {
-    if (p.genre !== 'droite' || !p.voie || p.id === TROUS || p.id === TENONS) continue
+    if (p.genre !== 'droite' || !p.voie || PAIRES.flat().includes(p.id)) continue
     liste.push({ pieces: [p.id], longueur: p.longueur ?? 0 })
   }
-  const trous = cat.get(TROUS)
-  const tenons = cat.get(TENONS)
-  if (trous?.voie && tenons?.voie) liste.push({ pieces: [TROUS, TENONS], longueur: (trous.longueur ?? 0) + (tenons.longueur ?? 0) })
+  for (const paire of PAIRES) {
+    const [a, b] = paire.map((id) => cat.get(id))
+    if (a?.voie && b?.voie) liste.push({ pieces: [...paire], longueur: (a.longueur ?? 0) + (b.longueur ?? 0) })
+  }
   return liste.filter((b) => b.longueur > 0)
 }
 

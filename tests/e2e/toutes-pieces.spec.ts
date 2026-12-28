@@ -40,3 +40,24 @@ test('le grand pont et la très grande droite paraissent dans les idées, et la 
   const ligne = page.locator('.compte tbody tr').filter({ hasText: 'Grand pont' }).locator('td')
   await expect(ligne).toHaveText(['1', '1', '0'])
 })
+
+const MAISON = { ...PONTS, 'droite-240': 5, 'droite-108': 5, 'droite-72': 2, 'grand-pont': 1, 'aiguillage-y': 2, 'aiguillage-y-boutons': 2, 'plaque-tournante': 1 }
+
+test('les Y et la plaque tournante : dans les idées, sur la fiche et dans le guide', async ({ page }) => {
+  await semer(page, { inventaire: MAISON })
+  await page.goto('/')
+  await expect(page.locator('.idee')).toHaveCount(6)
+  await expect(page.locator('.laissees')).toHaveCount(0)
+  await expect(page.locator('.idee [data-dessous="plaque"]').first()).toHaveCount(1)
+  const avec = page.locator('.idee').filter({ has: page.locator('[data-habit="y-deux"]') }).first()
+  await avec.locator('.apercu').click()
+  for (const nom of ['Y à un bouton', 'Y à deux boutons']) {
+    await expect(page.locator('.compte tbody tr').filter({ hasText: nom }).locator('td')).toHaveText(['2', '1', '1'])
+  }
+})
+
+test('un seul genre de Y : l’écran dit qu’il lui faut l’autre', async ({ page }) => {
+  await semer(page, { inventaire: { ...PONTS, 'aiguillage-y': 2 } })
+  await page.goto('/')
+  await expect(page.locator('[data-laissee="aiguillage-y"]')).toHaveText('Y à un bouton : il ne referme la boucle qu’avec un Y à deux boutons, et la caisse n’en a pas.')
+})

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { piecesEmployees } from '../../src/domaine/couverture'
+import { pasEmployees, piecesEmployees } from '../../src/domaine/couverture'
+import { proposerEchange } from '../../src/domaine/echange'
+import { consigne } from '../../src/domaine/montage'
 import { demandables } from '../../src/domaine/demande'
 import { catalogue, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { proposer, signature, type Proposition } from '../../src/domaine/solveur'
@@ -73,4 +75,78 @@ describe('les grandes droites', () => {
       }
     })
   }
+})
+
+const Y: Inventaire = { 'aiguillage-y': 1, 'aiguillage-y-boutons': 1 }
+const MAISON: Inventaire = {
+  ...RAILS,
+  'droite-240': 5,
+  'droite-108': 5,
+  'droite-72': 2,
+  'droite-54-trous': 2,
+  'droite-54-tenons': 2,
+  rampe: 4,
+  pilier: 4,
+  tunnel: 2,
+  'grand-pont': 1,
+  'pont-arcs': 1,
+  ...{ 'aiguillage-y': 2, 'aiguillage-y-boutons': 2 },
+  'plaque-tournante': 1,
+  'aiguillage-gauche': 1,
+  'aiguillage-droit': 1,
+  'passage-a-niveau': 1,
+  'clochette-brio': 1,
+}
+
+describe('les Y et la plaque tournante', () => {
+  it('les deux Y se posent ensemble, bouts larges l’un contre l’autre : deux creux reçoivent deux boutons', () => {
+    for (const lot of lots({ ...RAILS, ...Y }, 3)) {
+      expect([...employees(lot, { ...RAILS, ...Y })]).toEqual(expect.arrayContaining(['aiguillage-y', 'aiguillage-y-boutons']))
+      eprouver(lot, { ...RAILS, ...Y })
+      for (const { circuit } of lot) {
+        const ids = circuit.elements.map((e) => e.piece)
+        const i = ids.indexOf('aiguillage-y-boutons')
+        if (i < 0) expect(ids).not.toContain('aiguillage-y')
+        // Le bout large à deux boutons entre dans le bout large à deux creux.
+        else expect(ids[(i + 1) % ids.length]).toBe('aiguillage-y')
+      }
+    }
+  })
+
+  it('la plaque tournante se traverse tout droit', () => {
+    const inv: Inventaire = { ...RAILS, 'plaque-tournante': 1 }
+    for (const lot of lots(inv, 3)) {
+      expect([...employees(lot, inv)]).toContain('plaque-tournante')
+      eprouver(lot, inv)
+    }
+  })
+
+  it('un Y sans son partenaire reste dans la caisse, et l’on dit pourquoi', () => {
+    const inv: Inventaire = { ...RAILS, 'aiguillage-y': 2 }
+    const lot = lots(inv, 1)[0]!
+    expect([...employees(lot, inv)]).not.toContain('aiguillage-y')
+    expect(pasEmployees(lot.map((p) => p.circuit), cat, inv)).toEqual([{ id: 'aiguillage-y', raison: 'il ne referme la boucle qu’avec un Y à deux boutons, et la caisse n’en a pas.' }])
+  })
+
+  it('avec toute la caisse, chaque lot emploie chaque pièce à part', () => {
+    for (const lot of lots(MAISON, 6)) {
+      expect(pasEmployees(lot.map((p) => p.circuit), cat, MAISON)).toEqual([])
+      eprouver(lot, MAISON)
+    }
+  })
+
+  it('« Je ne la trouve pas » ne sépare jamais les deux Y', () => {
+    const c = lots({ ...RAILS, ...Y }, 1)[0]!.find((p) => p.circuit.elements.some((e) => e.piece === 'aiguillage-y'))!.circuit
+    const rang = c.elements.findIndex((e) => e.piece === 'aiguillage-y-boutons')
+    const echange = proposerEchange(c, cat, rang, { ...RAILS, ...Y }, new Set())
+    const restent = (echange?.elements ?? c.elements).filter((e) => e.piece.startsWith('aiguillage-y'))
+    expect(restent.length % 2).toBe(0)
+  })
+
+  it('le guide dit par où poser chaque Y et que la plaque se tourne dans le sens de la voie', () => {
+    const c = { id: '', nom: '', elements: [{ piece: 'aiguillage-y-boutons' }, { piece: 'aiguillage-y' }, { piece: 'plaque-tournante' }] }
+    expect(consigne(c, cat, 0)).toBe('Y à deux boutons : le bout étroit d’abord. La voie se sépare en deux.')
+    expect(consigne(c, cat, 1)).toBe('Y à un bouton : le bout large d’abord. Les deux voies se rejoignent.')
+    expect(consigne(c, cat, 2)).toBe('Plaque tournante : tourne le rail du milieu dans le sens de la voie.')
+  })
 })

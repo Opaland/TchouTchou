@@ -65,8 +65,8 @@ test('« Mes rails » compte une plaque tournante, une clochette et deux aiguill
   for (const cote of ['gauche', 'droite']) await page.getByRole('button', { name: `Ajouter une pièce : Aiguillage à ${cote}` }).click()
   await expect(page.getByLabel('Nombre de pièces : Plaque tournante')).toHaveValue('1')
   await expect(page.getByLabel('Nombre de pièces : Rail à clochette')).toHaveValue('1')
-  // La plaque tournante se compte, mais ce n'est pas un rail que les circuits emploient.
-  await expect(page.locator('.chapo')).toHaveText('4\u00a0pièces dans la caisse, dont 3\u00a0rails.')
+  // La plaque tournante est un rail comme un autre : les circuits la traversent tout droit.
+  await expect(page.locator('.chapo')).toHaveText('4\u00a0pièces dans la caisse, dont 4\u00a0rails.')
   expect(await caisse(page)).toEqual({ 'plaque-tournante': 1, 'clochette-brio': 1, 'aiguillage-gauche': 1, 'aiguillage-droit': 1 })
 
   // Une mesure relevée sur photo n'est jamais donnée pour exacte, et aucun fabricant n'est nommé dans la liste.
@@ -143,13 +143,14 @@ test('une idée de circuit emploie le passage à niveau et le rail à clochette,
   // Un circuit proposé se referme toujours : aucune alerte.
   await expect(page.getByText('Ce circuit ne se monte pas tel quel.')).toHaveCount(0)
   await expect(page.getByText('Il manque des pièces dans la caisse')).toHaveCount(0)
-  // La plaque tournante reste dans la caisse.
-  await expect(aSortir).not.toContainText('Plaque tournante')
-  await expect(page.locator('.compte tbody tr').filter({ hasText: 'Plaque tournante' }).locator('td')).toHaveText(['1', '0', '1'])
+  // La plaque tournante de la caisse sert, comptée une fois.
+  await expect(aSortir).toContainText('Plaque tournante')
+  await expect(page.locator('.compte tbody tr').filter({ hasText: 'Plaque tournante' }).locator('td')).toHaveText(['1', '1', '0'])
 
   const plan = page.locator('.tapis:not(.pour-impression) svg.plan')
-  for (const habit of ['passage', 'clochette', 'tunnel']) {
-    const dessin = plan.locator(`[data-habit="${habit}"]`)
+  for (const habit of ['passage', 'clochette', 'plaque', 'tunnel']) {
+    // La plaque se peint sous le rail, rien par-dessus.
+    const dessin = plan.locator(habit === 'plaque' ? '[data-dessous="plaque"]' : `[data-habit="${habit}"]`)
     await expect(dessin, habit).toHaveCount(1)
     const b = (await dessin.boundingBox())!
     expect(Math.min(b.width, b.height), habit).toBeGreaterThan(4)

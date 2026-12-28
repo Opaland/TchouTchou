@@ -25,6 +25,8 @@ const SORTES: Record<string, [string, string]> = {
   'aiguillage-droit': ['aiguillage à droite', 'aiguillages à droite'],
   pilier: ['pilier', 'piliers'],
   'grand-pont': ['grand pont', 'grands ponts'],
+  'aiguillage-y': ['Y à un bouton', 'Y à un bouton'],
+  'aiguillage-y-boutons': ['Y à deux boutons', 'Y à deux boutons'],
   'plaque-tournante': ['plaque tournante', 'plaques tournantes'],
   'passage-a-niveau': ['passage à niveau', 'passages à niveau'],
   'clochette-brio': ['rail à clochette', 'rails à clochette'],

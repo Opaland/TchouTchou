@@ -5,16 +5,13 @@
  */
 import { compter, type Catalogue, type Circuit } from './circuit'
 import { ouPoserLesTunnels } from './decor'
-import { employables } from './equivalences'
+import { employables, PAIRES } from './equivalences'
 import { GRANDES } from './grandes'
 import { LARGEUR_VOIE, PILIER_TUNNEL, supports } from './validation'
 import { RANGEMENT, type Inventaire } from './pieces'
 
 /** Identifiant de pièce → nombre demandé. Vide : tout est autorisé. */
 export type Voulu = Record<string, number>
-
-/** Les mini-droites (deux creux, deux boutons) ne se posent qu’ensemble. */
-const PAIRE = ['droite-54-trous', 'droite-54-tenons']
 
 /** De combien en combien on demande : un pont prend deux rampes, une qui monte et une qui descend. */
 export function pas(id: string): number {
@@ -24,7 +21,9 @@ export function pas(id: string): number {
 /** Le plus qu’on puisse demander : ce que la caisse permet de poser. */
 export function maximum(inv: Inventaire, id: string): number {
   if (id === 'rampe') return (inv[id] ?? 0) - ((inv[id] ?? 0) % 2)
-  if (PAIRE.includes(id)) return Math.min(...PAIRE.map((x) => inv[x] ?? 0))
+  // Les mini-droites et les Y ne se posent qu’à deux.
+  const paire = PAIRES.find((x) => x.includes(id))
+  if (paire) return Math.min(...paire.map((x) => inv[x] ?? 0))
   return inv[id] ?? 0
 }
 
