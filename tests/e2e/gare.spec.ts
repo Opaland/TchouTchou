@@ -84,6 +84,8 @@ test('s’arrêter loin de la gare ne fait monter personne', async ({ page }) =>
   await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
   expect((await gare(page))!.voyageurs).toBe(0)
   await expect(page.locator('.voyage')).toContainText('0 voyageur')
+  // Loin de la gare, le train freine sur place : « Gare » ne s'allume pas.
+  await expect(page.locator('.va-gare')).not.toHaveAttribute('data-en-route', 'true')
 })
 
 test('les voyageurs dessinés sur le quai sont ceux qui attendent : là au départ, partis une fois montés, revenus ensuite', async ({ page }) => {
@@ -235,6 +237,64 @@ test('« Gare » reste allumé jusqu’à ce que le train soit arrêté à quai,
   expect(fin!.allume).toBe(false)
   expect(fin!.vitesse).toBeLessThan(2)
   await expect(page.getByRole('button', { name: 'Arrêt' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('« Arrêt » juste avant la gare : « Gare » s’allume le temps de la glisse, et un appui dessus ne relance pas un tour', async ({ page }) => {
+  await enRelief(page, 'LGGGGLGGGG')
+  const bouton = page.getByRole('button', { name: 'Aller à la gare' })
+  await expect(bouton).not.toHaveAttribute('data-en-route', 'true')
+  await arreterEnGare(page)
+  // Il roule encore vers le quai, et l'écran le dit.
+  await expect(bouton).toHaveAttribute('data-en-route', 'true')
+  await expect(page.locator('.scene [role="status"]')).toHaveText('Le train va à la gare.')
+  // Un petit doigt appuie sur ce qui s'allume, pendant la glisse puis juste après : le train reste à quai.
+  // Les deux appuis partent de la page : d'ici, un aller-retour lent les faisait tomber après les deux secondes de répit.
+  expect(await page.evaluate(() => new Promise<boolean>((fini) => {
+    const b = document.querySelector<HTMLElement>('.va-gare')!
+    const allume = () => b.hasAttribute('data-en-route')
+    const pendant = allume()
+    b.click()
+    const guetter = () => {
+      if (allume()) return requestAnimationFrame(guetter)
+      setTimeout(() => {
+        b.click()
+        fini(pendant)
+      }, 300)
+    }
+    guetter()
+  })), 'le premier appui tombe pendant la glisse').toBe(true)
+  await page.waitForTimeout(800)
+  expect(Math.abs((await gare(page))!.ecart)).toBeLessThan(30)
+  await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
+  await expect(page.getByRole('button', { name: 'Arrêt' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('pendant la glisse, « Doucement » reprend la main et « Gare » s’éteint', async ({ page }) => {
+  await enRelief(page, 'LGGGGLGGGG')
+  const bouton = page.getByRole('button', { name: 'Aller à la gare' })
+  await arreterEnGare(page)
+  await expect(bouton).toHaveAttribute('data-en-route', 'true')
+  await page.getByRole('button', { name: 'Doucement' }).click()
+  await expect(bouton).not.toHaveAttribute('data-en-route', 'true')
+})
+
+test('au poste de conduite, le frein juste avant la gare allume « Gare » aussi', async ({ page }) => {
+  await enRelief(page, 'LGGGGLGGGG')
+  await page.getByRole('button', { name: 'Dans la locomotive' }).click()
+  await page.getByRole('button', { name: /^Pupitre/ }).click()
+  await expect(page.getByRole('slider', { name: 'Manette du train' })).toBeVisible()
+  await page.locator('canvas').evaluate((c) => new Promise<void>((fini) => {
+    const guetter = () => {
+      const e = (c as unknown as { sonde: () => { gare: { ecart: number } } }).sonde().gare.ecart
+      if (e <= -200 || e >= -80) return requestAnimationFrame(guetter)
+      document.querySelector('.manette')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+      fini()
+    }
+    guetter()
+  }))
+  await expect(page.locator('.va-gare')).toHaveAttribute('data-en-route', 'true')
+  await expect(page.locator('.va-gare')).not.toHaveAttribute('data-en-route', 'true', { timeout: 30_000 })
+  expect(Math.abs((await gare(page))!.ecart)).toBeLessThan(30)
 })
 
 test('un petit doigt qui appuie plusieurs fois sur « Gare » ne fait pas repartir le train qui arrive', async ({ page }) => {

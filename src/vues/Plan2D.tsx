@@ -76,6 +76,9 @@ interface Habille {
   k: number
 }
 
+/** Demi-largeur de la clochette du plan : la voie en fait deux fois et demie. */
+const rayonCloche = (largeur: number, k: number) => largeur * 0.56 * k
+
 /**
  * Ce qui passe sous le rail d'une pièce particulière : la route du passage à niveau,
  * la branche de l'aiguillage. Repère : x dans le sens de la marche, y vers la droite du train.
@@ -120,11 +123,17 @@ function Dessous({ habit, longueur, largeur, k, couleur, bord, rayon }: Habille 
       </>
     )
   }
+  if (habit === 'clochette') {
+    // Le pied de la clochette, dans le bois du rail et d'un seul tenant avec lui : sans ce pied, la
+    // cloche posée à côté de la voie se lisait comme un repère sur la carte.
+    const r = rayonCloche(largeur, k)
+    return <rect data-pied x={-1.3 * r} y={0} width={2.6 * r} height={largeur / 2 + 2.5 * r} rx={r * 0.35} fill={couleur} stroke={bord} strokeWidth={5} />
+  }
   return null
 }
 
 /** Ce qui se voit par-dessus : la barrière, la clochette, les arcs d'un pont. Chacun est cerné d'un trait sombre. */
-function Dessus({ habit, longueur, largeur, k }: Habille) {
+function Dessus({ habit, longueur, largeur, k, cap = 0 }: Habille & { cap?: number }) {
   const cote = largeur / 2
   if (habit === 'y-un' || habit === 'y-deux') {
     // Le trapèze de bois, étroit d'un côté, et ses deux rainures : le Y à deux boutons s'ouvre, l'autre se referme.
@@ -165,12 +174,15 @@ function Dessus({ habit, longueur, largeur, k }: Habille) {
     )
   }
   if (habit === 'clochette') {
-    const r = largeur * 0.42 * k
+    // La même cloche que dans « Mes rails », toujours debout quel que soit le sens de la voie.
+    const r = rayonCloche(largeur, k)
+    const { fond, lisere } = HABITS.clochette
     return (
-      <>
-        <circle cy={cote + r * 0.95} r={r} fill={HABITS.clochette.fond} stroke={HABITS.clochette.lisere} strokeWidth={largeur * 0.13 * k} />
-        <circle cy={cote + r * 0.95} r={r * 0.3} fill={HABITS.clochette.lisere} />
-      </>
+      <g transform={`translate(0 ${cote + 1.35 * r}) rotate(${cap.toFixed(1)})`}>
+        <path d={`M0 ${-1.05 * r}V${-1.3 * r}`} stroke={lisere} strokeWidth={r * 0.4} strokeLinecap="round" />
+        <path data-cloche d={`M${-r} ${0.45 * r}V${0.2 * r}C${-r} ${-1.5 * r} ${r} ${-1.5 * r} ${r} ${0.2 * r}V${0.45 * r}Z`} fill={fond} stroke={lisere} strokeWidth={r * 0.24} strokeLinejoin="round" />
+        <circle cy={0.78 * r} r={r * 0.3} fill={lisere} />
+      </g>
     )
   }
   if (habit === 'pont-arcs' || habit === 'grand-pont') {
@@ -268,7 +280,10 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   // Sur une carte, ce qui dépasse du rail (clochette, arcs, barrières) ne devient jamais un point : il grossit avec le circuit.
   const k = vignette ? Math.max(1, largeur / largeurVoie, Math.max(e.largeur, e.profondeur) / PART_HABIT) : 1
   const rayonBranche = cat.get('courbe-grande')?.rayon ?? 182
-  const marge = !pose && (abris.length > 0 || passages.length > 0 || pieces.some(({ el }) => cat.get(el.piece)?.habit)) ? Math.max(84, 30 + 36 * k) : 36
+  const habillee = !pose && (abris.length > 0 || passages.length > 0 || pieces.some(({ el }) => cat.get(el.piece)?.habit)) ? Math.max(84, 30 + 36 * k) : 36
+  // La clochette et son pied dépassent plus loin que le reste sur une grande carte : le cadre ne les coupe pas.
+  const sonne = pieces.some(({ el }) => cat.get(el.piece)?.habit === 'clochette')
+  const marge = sonne ? Math.max(habillee, 2.5 * rayonCloche(largeur, k) + 8) : habillee
   // « Décorer » : de la place autour de la voie pour poser. Sinon, le cadre s'ouvre juste assez pour ce qui est posé.
   const autour = pose ? BORD_POSE : 0
   const taille = Math.max(FIGURE_MIN, PART_FIGURE * (Math.max(e.largeur, e.profondeur) + 2 * autour))
@@ -348,7 +363,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
         const aVenir = etape !== undefined && rang > etape
         const type = cat.get(el.piece)
         const repereDe = (m: { x: number; y: number; cap: number }) => `translate(${m.x.toFixed(1)} ${(-m.y).toFixed(1)}) rotate(${(-m.cap).toFixed(1)})`
-        const repere = type?.habit ? repereDe(avancerPartiel(depart, el, cat, 0.5)) : undefined
+        const milieuDuRail = type?.habit ? avancerPartiel(depart, el, cat, 0.5) : undefined
+        const repere = milieuDuRail && repereDe(milieuDuRail)
         const long = type?.longueur ?? 0
         // Les passages posés à la main sont à leur endroit, pas au milieu du rail : après un échange, il peut y
         // avoir un joint dessous. Leur route garde la taille de celle de la caisse.
@@ -398,7 +414,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
               })}
             {type?.habit && (
               <g transform={repere} data-habit={type.habit}>
-                <Dessus habit={type.habit} longueur={long} largeur={largeur} k={k} />
+                <Dessus habit={type.habit} longueur={long} largeur={largeur} k={k} cap={milieuDuRail?.cap} />
               </g>
             )}
             {poses.map((p, j) => (

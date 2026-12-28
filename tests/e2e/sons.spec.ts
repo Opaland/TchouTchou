@@ -740,6 +740,43 @@ test('tant que la corne enregistrée n’est pas arrivée, c’est la corne calc
     .toBe('fichier')
 })
 
+test('réappuyer sur l’avertisseur pendant qu’il sonne s’entend : un petit « toc », sans second avertisseur', async ({ page }) => {
+  const erreurs = surveiller(page)
+  await ecouter(page)
+  await sansAmbiance(page)
+  await ouvrir(page)
+  await choisir(page, 'Locomotive diesel')
+  await pret(page, 'dieselCorne')
+  await arreter(page)
+  // Trois appuis dans la même image : aucune machine lente ne laisse la corne finir entre deux.
+  const releve = await page.getByRole('button', { name: 'Corne du train' }).evaluate((bouton) => {
+    const toile = document.querySelector('canvas') as unknown as { sondeSon: () => { rappels: number } }
+    const departs = () => (window as unknown as { ecoute: { departs: unknown[] } }).ecoute.departs.length
+    ;(bouton as HTMLButtonElement).click()
+    const apresUn = { departs: departs(), rappels: toile.sondeSon().rappels }
+    ;(bouton as HTMLButtonElement).click()
+    ;(bouton as HTMLButtonElement).click()
+    return { apresUn, departs: departs(), rappels: toile.sondeSon().rappels }
+  })
+  // Deux appuis collés ne font qu'un « toc » : une source de plus, pas deux, et pas une corne.
+  expect(releve.departs - releve.apresUn.departs).toBe(1)
+  expect([releve.apresUn.rappels, releve.rappels]).toEqual([0, 1])
+  expect(erreurs).toEqual([])
+})
+
+test('un son qui n’est pas arrivé est redemandé sans quitter la vue', async ({ page }) => {
+  await ecouter(page)
+  await sansAmbiance(page)
+  let demandes = 0
+  // Le réseau lâche une fois, puis revient.
+  await page.route('**/sons/piles-klaxon.mp3', (route) => (++demandes === 1 ? route.abort() : route.continue()))
+  await ouvrir(page)
+  await pret(page, 'pilesKlaxon')
+  expect(demandes).toBe(2)
+  await page.getByRole('button', { name: 'Klaxon du train' }).click()
+  expect((await sondeSon(page))!.avertisseur).toBe('fichier')
+})
+
 test('un fichier abîmé déjà rangé sur l’appareil en est retiré, et la visite suivante retrouve le vrai son', async ({ page }) => {
   const rangees = () =>
     page.evaluate(async () => (await (await caches.open('sons-du-train')).keys()).map((r) => new URL(r.url).pathname.split('/').pop()!).sort())
@@ -758,6 +795,20 @@ test('un fichier abîmé déjà rangé sur l’appareil en est retiré, et la vi
   await rouvrir(page)
   await expect.poll(() => etats(page), { timeout: 30_000 }).toEqual(['pret'])
   await expect.poll(rangees, { timeout: 30_000 }).toEqual(FICHIERS)
+})
+
+test('Réglages : chaque lien des crédits offre au doigt 44 px de haut', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await arriver(page)
+  await page.getByRole('navigation').getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
+  await ouvrirLesCredits(page)
+  const liens = page.locator('.sons a')
+  await expect(liens).toHaveCount(SONS.length + 1)
+  await page.evaluate(() => document.fonts.ready)
+  // Chaque morceau d'un lien coupé en deux lignes compte : c'est lui que le doigt vise.
+  const hauteurs = await liens.evaluateAll((tous) => tous.flatMap((a) => [...a.getClientRects()].map((r) => r.height)))
+  expect(Math.min(...hauteurs)).toBeGreaterThanOrEqual(44)
 })
 
 for (const fenetre of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
