@@ -40,6 +40,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **La vache brune a la tête brune, et la vache posée en relief est bien plus
   grosse :** on la voit sur un téléphone.
 
+### Le moteur
+
+#### Préparations techniques
+
+- Les tests de la variété des idées ne dépassent plus leurs délais sur une
+  machine chargée.
+
 ## 1.2.0 — 28 décembre 2026
 
 ### L'application
