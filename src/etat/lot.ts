@@ -1,4 +1,5 @@
 import { encoder, LETTRES, MAX_PIECES } from '../domaine/partage'
+import { resigner } from '../domaine/signature'
 import { decoder, type Proposition } from '../domaine/solveur'
 
 /**
@@ -45,7 +46,7 @@ export function relire(brut: unknown): Proposition[] | null {
     if (![e.minX, e.minY, e.maxX, e.maxY].every((v) => typeof v === 'number' && Number.isFinite(v)) || !nombre(e.largeur) || !nombre(e.profondeur)) return null
     if (!Object.values(p.restantes).every(nombre)) return null
     lot.push({
-      circuit: { ...decoder(suite, nom), id },
+      circuit: { ...decoder(suite, nom), id: resigner(id) },
       etiquette: p.etiquette,
       famille: p.famille,
       rails: p.rails,

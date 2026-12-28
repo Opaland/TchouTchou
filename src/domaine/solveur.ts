@@ -7,6 +7,7 @@ import { degagement, habilleur, virtuelle } from './equivalences'
 import { contexte, engendrer } from './formes'
 import { geants } from './grand'
 import { lettre, LETTRES, MAX_PIECES } from './partage'
+import { signature } from './signature'
 import { placer, type Piece } from './piece'
 import { totalVoie, type Inventaire } from './pieces'
 import { MEMOIRE_MAX, RECENTES_MAX } from './sauvegarde'
@@ -54,32 +55,7 @@ export interface Proposition {
   dejaVue?: boolean
 }
 
-// Les lettres absentes de ces tables (les droites de toutes sortes) restent ce qu'elles sont.
-// En miroir, l'aiguillage à gauche devient l'aiguillage à droite.
-export const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N', Y: 'y', y: 'Y' }
-export const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M', F: 'H', H: 'F' }
 const PIECES: Record<string, Element> = LETTRES
-
-function plusPetiteRotation(s: string): string {
-  let meilleur = s
-  for (let i = 1; i < s.length; i++) {
-    const r = s.slice(i) + s.slice(0, i)
-    if (r < meilleur) meilleur = r
-  }
-  return meilleur
-}
-
-/**
- * Signature identique pour deux circuits qui ne diffèrent que par le point de
- * départ, le sens de parcours ou un retournement en miroir.
- */
-export function signature(c: Circuit): string {
-  const s = c.elements.map(lettre).join('')
-  const miroir = [...s].map((x) => MIROIR[x] ?? x).join('')
-  const retour = [...s].reverse().map((x) => RETOUR[x] ?? x).join('')
-  const retourMiroir = [...retour].map((x) => MIROIR[x] ?? x).join('')
-  return [s, miroir, retour, retourMiroir].map(plusPetiteRotation).sort()[0] ?? s
-}
 
 const PAS: Record<string, number> = { G: 2, g: 1, D: -2, d: -1 }
 
@@ -140,6 +116,7 @@ export const ECART_JUMEAUX = 200
 const PATATES = new Set(['galet', 'serpent', 'pont'])
 
 export { MEMOIRE_MAX, RECENTES_MAX }
+export { MIROIR, RETOUR, signature } from './signature'
 
 export interface Memoire {
   dejaVus: string[]

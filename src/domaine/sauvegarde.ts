@@ -7,6 +7,7 @@ import { assainirVoulu, type Voulu } from './demande'
 import { assainirMateriel, MATERIEL_VIDE, type Materiel } from './materiel'
 import { COTES_BRIO, COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
+import { resigner } from './signature'
 import type { Espace } from './validation'
 import { couperNom, decoder, LETTRES, MAX_PIECES, nomPropre } from './partage'
 import { assainirAvancement, type Avancement } from './montage'
@@ -132,7 +133,7 @@ const SIGNATURE = new RegExp(`^[${Object.keys(LETTRES).join('')}]+$`)
 const estSignature = (v: unknown): v is string => typeof v === 'string' && v.length >= 4 && v.length <= MAX_PIECES && SIGNATURE.test(v)
 
 function signatures(v: unknown): string[] {
-  return Array.isArray(v) ? [...new Set(v.filter(estSignature))].slice(-MEMOIRE_MAX) : []
+  return Array.isArray(v) ? [...new Set(v.filter(estSignature).map(resigner))].slice(-MEMOIRE_MAX) : []
 }
 
 function familles(v: unknown): string[] {

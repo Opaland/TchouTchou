@@ -38,6 +38,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Le plafond d’un circuit passe de 400 à 600 pièces. Au-delà de 400 rails dans la
   caisse, le géant essaie aussi des formes plus ramassées, pour ne pas en
   employer moins qu’avant dans une pièce donnée.
+- Les mini-droites d’un circuit pris à l’envers s’échangent : deux creux puis
+  deux boutons, jamais bouton contre bouton. Les étoiles, les circuits déjà vus
+  et les circuits gardés se relisent sans rien perdre.
 
 ## 1.2.0 — 28 décembre 2026
 
