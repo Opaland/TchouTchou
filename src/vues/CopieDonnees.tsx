@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { contenu, COPIE_MAX, ecrireCopie, lireCopie, nomDeFichier, type Contenu, type RaisonRefus } from '../domaine/copie'
 import type { Donnees } from '../domaine/sauvegarde'
 import { copieAnnulable, useMagasin } from '../etat/magasin'
-import { lireJeu, reprendreJeu } from '../jeu/progression'
+import { annulerReprise, lireJeu, reprendreJeu } from '../jeu/progression'
 import { typo } from './typo'
 
 const REFUS: Record<RaisonRefus, string> = {
@@ -178,6 +178,7 @@ export function CopieDonnees() {
               className="bouton"
               onClick={() => {
                 annulerCopie()
+                annulerReprise()
                 const quoi = dire(contenu(useMagasin.getState()))
                 direMessage(true, quoi ? `C’est annulé : cet appareil a retrouvé ${quoi}, et ses mesures.` : 'C’est annulé : cet appareil est de nouveau vide.', true)
               }}

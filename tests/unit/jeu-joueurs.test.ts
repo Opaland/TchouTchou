@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ecrireCopie, lireCopie } from '../../src/domaine/copie'
 import { DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
-import { CLE_JEU, choisirJoueur, garderEtoiles, JOUEURS, lireEtoiles, lireJoueur, lireJeu, reprendreJeu, type Joueur } from '../../src/jeu/progression'
+import { annulerReprise, CLE_JEU, choisirJoueur, garderEtoiles, JOUEURS, lireEtoiles, lireJoueur, lireJeu, reprendreJeu, type Joueur } from '../../src/jeu/progression'
 
 const [PREMIER, SECOND] = JOUEURS.map((j) => j.id) as [Joueur, Joueur]
 
@@ -56,5 +56,18 @@ describe('un profil par joueur', () => {
     reprendreJeu({ dragon: { a: 3 }, [PREMIER]: { a: 9, b: 'x', c: 2 }, __proto__: { d: 1 } })
     reprendreJeu('oups')
     expect(lireJeu()).toEqual({ [PREMIER]: { c: 2 } })
+  })
+})
+
+describe('annuler la reprise d’une copie', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('retire les étoiles venues de la copie, et garde celles gagnées depuis', () => {
+    garderEtoiles('a', 1, PREMIER)
+    reprendreJeu({ [PREMIER]: { a: 3, b: 2, c: 1 }, [SECOND]: { a: 2 } })
+    garderEtoiles('c', 3, PREMIER)
+    annulerReprise()
+    expect(lireEtoiles(PREMIER)).toEqual({ a: 1, c: 3 })
+    expect(lireEtoiles(SECOND)).toEqual({})
   })
 })

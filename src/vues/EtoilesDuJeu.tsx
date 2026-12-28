@@ -2,7 +2,8 @@
  * Remettre à zéro les étoiles d'un joueur du jeu. C'est dans Réglages, derrière la porte des grands,
  * et il faut deux appuis : un doigt d'enfant n'efface rien.
  */
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useMagasin } from '../etat/magasin'
 import { effacerEtoiles, JOUEURS, lireJeu, type Joueur } from '../jeu/progression'
 import { useSansDoubleAppui } from './appui'
 import { typo } from './typo'
@@ -16,7 +17,10 @@ const sansRepetition = (e: KeyboardEvent) => {
 }
 
 export function EtoilesDuJeu() {
-  const [jeu, setJeu] = useState(lireJeu)
+  // Reprendre une copie, ou l'annuler, change aussi les étoiles : on les relit alors.
+  useMagasin((s) => s.avantCopie)
+  const jeu = lireJeu()
+  const retour = useRef<HTMLParagraphElement>(null)
   const [arme, setArme] = useState<Joueur | null>(null)
   const [message, setMessage] = useState('')
   const sansDoubleAppui = useSansDoubleAppui()
@@ -48,8 +52,9 @@ export function EtoilesDuJeu() {
                 }
                 effacerEtoiles(j.id)
                 setArme(null)
-                setJeu(lireJeu())
                 setMessage(`${j.nom} repart de zéro.`)
+                // Le bouton disparaît : le clavier passe à la réponse, pas au début de la page.
+                retour.current?.focus()
               })
             }
           >
@@ -57,7 +62,7 @@ export function EtoilesDuJeu() {
           </button>
         ))}
       </div>
-      <p className="note" role="status">{message && typo(message)}</p>
+      <p ref={retour} className="note" role="status" tabIndex={-1}>{message && typo(message)}</p>
     </div>
   )
 }

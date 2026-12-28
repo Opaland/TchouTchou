@@ -84,13 +84,34 @@ export function lireJeu(): Partial<Record<Joueur, Etoiles>> {
   return Object.fromEntries(JOUEURS.map((j) => [j.id, lireEtoiles(j.id)] as const).filter(([, e]) => Object.keys(e).length > 0))
 }
 
+/** Ce que la dernière reprise a changé, pour pouvoir l'annuler tant que la page reste ouverte. */
+let repris: { joueur: Joueur; niveau: string; avant?: number; apres: number }[] = []
+
 /** Ajoute les étoiles d'une copie à celles de l'appareil : le meilleur de chaque niveau reste, rien n'est retiré. */
 export function reprendreJeu(brut: unknown) {
+  repris = []
   if (typeof brut !== 'object' || brut === null) return
   for (const { id } of JOUEURS) {
     if (!Object.hasOwn(brut, id)) continue
-    for (const [niveau, n] of Object.entries(saines((brut as Record<string, unknown>)[id]))) garderEtoiles(niveau, n, id)
+    for (const [niveau, n] of Object.entries(saines((brut as Record<string, unknown>)[id]))) {
+      const avant = lireEtoiles(id)[niveau]
+      if (n <= (avant ?? 0)) continue
+      garderEtoiles(niveau, n, id)
+      repris.push({ joueur: id, niveau, avant, apres: n })
+    }
   }
+}
+
+/** Retire ce que la reprise avait ajouté ; ce qui a été gagné ou remis à zéro depuis ne bouge pas. */
+export function annulerReprise() {
+  for (const { joueur, niveau, avant, apres } of repris) {
+    const etoiles = lireEtoiles(joueur)
+    if (etoiles[niveau] !== apres) continue
+    if (avant === undefined) delete etoiles[niveau]
+    else etoiles[niveau] = avant
+    ecrireEtoiles(joueur, etoiles)
+  }
+  repris = []
 }
 
 /** Le premier niveau est ouvert ; chacun des autres s'ouvre quand le précédent est réussi. */
