@@ -46,14 +46,17 @@ function plusFaible(a: Confiance | undefined, b: Confiance): Confiance {
   return a && RANG[a] >= RANG[b] ? a : b
 }
 
-function remarque(v: unknown): string | null {
+/** Un texte venu du modèle, rendu inoffensif : une ligne, sans caractères invisibles, coupé. */
+export function texteSain(v: unknown, longueur = LONGUEUR_REMARQUE): string | null {
   if (typeof v !== 'string') return null
   // Caractères de commande, invisibles et de sens d'écriture retirés, blancs réunis : le texte reste du texte.
   // eslint-disable-next-line no-control-regex
   const propre = v.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').trim()
   // Coupée par caractères entiers : jamais une moitié d'émoji en fin de remarque.
-  return propre === '' ? null : Array.from(propre).slice(0, LONGUEUR_REMARQUE).join('')
+  return propre === '' ? null : Array.from(propre).slice(0, longueur).join('')
 }
+
+const remarque = (v: unknown) => texteSain(v)
 
 function validerPhoto(v: Record<string, unknown>, connus: Set<string>): Comptage {
   const quantites: Inventaire = {}

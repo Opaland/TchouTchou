@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes } from '../../src/domaine/calibrage'
 import { COTES_BRIO, COTES_DEFAUT } from '../../src/domaine/pieces'
 import { PALETTE } from '../../src/domaine/atelier'
+import { MAX_PIECES } from '../../src/domaine/partage'
 import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
 
 describe('calibrage', () => {
@@ -131,7 +132,7 @@ describe('brouillon de l’atelier', () => {
   })
   it('borne le nombre de pièces et la longueur du nom', () => {
     const d = assainir({ brouillon: { elements: Array(1000).fill({ piece: 'droite-courte' }), nom: 'x'.repeat(500) } })
-    expect(d.brouillon?.elements).toHaveLength(400)
+    expect(d.brouillon?.elements).toHaveLength(MAX_PIECES)
     expect(d.brouillon?.nom).toHaveLength(40)
   })
   it('rend des pièces à soi : rien n’est partagé avec la palette', () => {
@@ -177,7 +178,7 @@ describe('partage', () => {
     expect(lu?.nom).toBe(pont.nom)
   })
   it('refuse un lien qui ne décrit pas un circuit', () => {
-    for (const f of ['', '#', '#circuit=', '#circuit=GGX', '#autre=GG', `#circuit=${'G'.repeat(401)}`]) {
+    for (const f of ['', '#', '#circuit=', '#circuit=GGX', '#autre=GG', `#circuit=${'G'.repeat(601)}`]) {
       expect(depuisFragment(f), f).toBeNull()
     }
   })

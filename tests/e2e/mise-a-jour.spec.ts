@@ -1,0 +1,197 @@
+/**
+ * La distribution en PWA, avec un vrai service worker : les autres parcours le bloquent.
+ * Chaque test sert sa propre copie de `dist`, pour pouvoir y publier une « nouvelle version ».
+ */
+import { cpSync, mkdtempSync, readFileSync, appendFileSync, readdirSync, rmSync } from 'node:fs'
+import { createServer, type Server } from 'node:http'
+import { tmpdir } from 'node:os'
+import { extname, join, normalize } from 'node:path'
+import { expect, test as base, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
+import { CODES } from '../../src/vues/codeAdulte'
+import { AMBIANCES } from '../../src/jeu/ambiance'
+
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.webmanifest': 'application/manifest+json',
+  '.mp3': 'audio/mpeg',
+}
+
+const test = base.extend<{ site: { adresse: string; publier: () => void; retirer: (debut: string) => void } }>({
+  serviceWorkers: 'allow',
+  // eslint-disable-next-line no-empty-pattern -- Playwright exige le déstructurage, même vide.
+  site: async ({}, fournir) => {
+    const dossier = mkdtempSync(join(tmpdir(), 'tchoutchou-'))
+    cpSync('dist', dossier, { recursive: true })
+    const serveur: Server = createServer((demande, reponse) => {
+      const chemin = normalize(new URL(demande.url!, 'http://x').pathname).replace(/^\/+/, '') || 'index.html'
+      try {
+        const corps = readFileSync(join(dossier, chemin))
+        reponse.writeHead(200, { 'content-type': TYPES[extname(chemin)] ?? 'application/octet-stream', 'cache-control': 'no-cache' })
+        reponse.end(corps)
+      } catch {
+        reponse.writeHead(404).end()
+      }
+    })
+    await new Promise<void>((pret) => serveur.listen(0, '127.0.0.1', pret))
+    const { port } = serveur.address() as { port: number }
+    await fournir({
+      adresse: `http://localhost:${port}/`,
+      // Un octet de plus dans le service worker : c'est ce qu'un navigateur appelle une nouvelle version.
+      publier: () => appendFileSync(join(dossier, 'sw.js'), '\n// version suivante\n'),
+      // La mise en ligne suivante n'a plus les fichiers de la précédente.
+      retirer: (debut) => readdirSync(join(dossier, 'assets')).filter((f) => f.startsWith(debut)).forEach((f) => rmSync(join(dossier, 'assets', f))),
+    })
+    serveur.closeAllConnections()
+    serveur.close()
+    rmSync(dossier, { recursive: true, force: true })
+  },
+})
+
+/** La page est servie par le service worker, comme à la deuxième visite. */
+async function installee(page: Page, adresse: string) {
+  await page.goto(adresse)
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload()
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  await expect(page.locator('h1').first()).toBeVisible()
+}
+
+const retourAuPremierPlan = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+const bandeau = (page: Page) => page.getByRole('region', { name: 'Nouvelle version' })
+
+test('sans réseau, l’application installée s’ouvre quand même', async ({ page, context, site }) => {
+  await installee(page, site.adresse)
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+})
+
+test('sans réseau, « Chef de gare » se dessine par tous les temps, effets au plus fort', async ({ page, context, site }) => {
+  test.setTimeout(240_000)
+  await installee(page, site.adresse)
+  // Le niveau de rendu le plus fin charge tous les effets ; sans carte graphique, le jeu n'en prendrait aucun.
+  await page.evaluate(() => localStorage.setItem('tchoutchou-jeu-qualite', 'maximum'))
+  // Plus rien au bout du fil, et le navigateur hors ligne : seul ce que l'appareil a gardé peut répondre.
+  site.retirer('')
+  await context.setOffline(true)
+  const manques: string[] = []
+  // Les enregistrements (.mp3) ne sont pas gardés hors ligne, et ne l'étaient pas avant ce rendu : ils sont à part.
+  const noter = (adresse: string) => void (adresse.endsWith('.mp3') || manques.push(adresse))
+  page.on('requestfailed', (demande) => noter(demande.url()))
+  page.on('response', (reponse) => reponse.ok() || noter(reponse.url()))
+  page.on('pageerror', (erreur) => manques.push(erreur.message))
+  for (const ambiance of AMBIANCES) {
+    await page.evaluate((a) => localStorage.setItem('tchoutchou-jeu-ambiance', a), ambiance)
+    await page.reload()
+    await page.getByRole('button', { name: 'Jouer', exact: true }).click()
+    await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+    const toile = page.getByRole('img', { name: 'La table de rails en trois dimensions' })
+    // Trente images : le temps que les effets chargés à la demande soient arrivés.
+    await expect
+      .poll(() => toile.evaluate((c) => (c as unknown as { sonde?: () => { images: number } }).sonde?.().images ?? 0), { timeout: 60_000 })
+      .toBeGreaterThan(30)
+    expect(manques, ambiance).toEqual([])
+  }
+})
+
+test('une nouvelle version publiée : un bandeau, rien ne se recharge tant qu’on n’a pas touché', async ({ page, site }) => {
+  await installee(page, site.adresse)
+  await expect(bandeau(page)).toHaveCount(0)
+  await page.evaluate(() => ((window as unknown as { marque: number }).marque = 1))
+  site.publier()
+  // L'application reste ouverte : c'est au retour au premier plan qu'elle demande des nouvelles.
+  await retourAuPremierPlan(page)
+  await expect(bandeau(page)).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { marque?: number }).marque)).toBe(1)
+  await Promise.all([page.waitForEvent('load'), bandeau(page).getByRole('button', { name: 'Mettre à jour' }).click()])
+  expect(await page.evaluate(() => (window as unknown as { marque?: number }).marque)).toBeUndefined()
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+  await expect(bandeau(page)).toHaveCount(0)
+})
+
+test('deux onglets : mettre à jour dans l’un ne recharge pas l’autre', async ({ page, context, site }) => {
+  await installee(page, site.adresse)
+  const autre = await context.newPage()
+  await installee(autre, site.adresse)
+  site.publier()
+  await retourAuPremierPlan(page)
+  await expect(bandeau(page)).toBeVisible()
+  await expect(bandeau(autre)).toBeVisible()
+  await autre.evaluate(() => ((window as unknown as { marque: number }).marque = 1))
+  await Promise.all([page.waitForEvent('load'), bandeau(page).getByRole('button', { name: 'Mettre à jour' }).click()])
+  await autre.waitForTimeout(1000)
+  expect(await autre.evaluate(() => (window as unknown as { marque?: number }).marque)).toBe(1)
+  await Promise.all([autre.waitForEvent('load'), bandeau(autre).getByRole('button', { name: 'Mettre à jour' }).click()])
+})
+
+test('première visite laissée ouverte : « Mettre à jour » recharge quand même', async ({ page, site }) => {
+  await page.clock.install()
+  await page.goto(site.adresse)
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  // Au-delà d'une minute, une nouvelle version n'est plus prise pour la nôtre.
+  await page.clock.fastForward('02:00')
+  site.publier()
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  const bouton = page.getByRole('button', { name: 'Mettre à jour' })
+  await expect(bouton).toBeVisible()
+  await page.evaluate(() => ((window as unknown as { avant: boolean }).avant = true))
+  await bouton.click()
+  await page.waitForFunction(() => !(window as unknown as { avant?: boolean }).avant)
+})
+
+test('une analyse devenue impossible : on demande la nouvelle version, et les photos ne la bloquent pas', async ({ page, site }) => {
+  await page.goto(site.adresse)
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload()
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  await page.getByRole('navigation').getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
+  await page.getByLabel('Clé Anthropic').pressSequentially('sk-ant-essai-0123456789-abcdefghijklmnop')
+  await page.getByRole('button', { name: 'Enregistrer la clé' }).click()
+  await page.getByRole('navigation').getByRole('button', { name: 'Mes rails' }).click()
+  site.retirer('analyse-')
+  site.publier()
+  await page.getByRole('button', { name: 'Compter avec des photos' }).click()
+  await page.getByLabel('Choisir des photos').setInputFiles({ name: 'rails.png', mimeType: 'image/png', buffer: Buffer.from(await page.evaluate(() => Object.assign(document.createElement('canvas'), { width: 40, height: 30 }).toDataURL('image/png').split(',')[1]!), 'base64') })
+  await page.getByRole('button', { name: 'Envoyer et compter' }).click()
+  const mot = await page.locator('.envoi .mot').textContent()
+  await page.getByLabel(/tapez en chiffres/).pressSequentially(String(CODES.find(([l]) => l === mot)![1]))
+  await page.getByRole('button', { name: 'Oui, envoyer et payer' }).click()
+  await expect(page.getByRole('alert')).toContainText('Mettre à jour')
+  await expect(bandeau(page).getByRole('button', { name: 'Mettre à jour' })).toBeEnabled()
+})
+
+test.describe('quoi de neuf', () => {
+  base('après une mise à jour, les nouveautés se montrent une fois', async ({ page }) => {
+    await page.goto('/')
+    const carte = page.getByRole('region', { name: 'Quoi de neuf' })
+    await expect(page.locator('h1').first()).toBeVisible()
+    // Première visite : rien n'est « nouveau ».
+    await expect(carte).toHaveCount(0)
+    await page.evaluate(() => localStorage.setItem('tchoutchou-version-vue', '0.9.0'))
+    await page.reload()
+    // Repliée d'abord : elle ne doit pas pousser le premier train hors de l'écran.
+    expect((await carte.boundingBox())!.height).toBeLessThan(90)
+    await carte.getByText(/Quoi de neuf dans la version/).click()
+    await expect(carte.getByRole('listitem')).toHaveCount(3)
+    await expect(carte.getByRole('listitem').first()).toHaveCSS('list-style-type', 'disc')
+    await carte.getByRole('button', { name: 'J’ai vu' }).click()
+    await expect(carte).toHaveCount(0)
+    await page.reload()
+    await expect(page.locator('h1').first()).toBeVisible()
+    await expect(carte).toHaveCount(0)
+  })
+})

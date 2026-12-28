@@ -14,27 +14,28 @@ export function CompteCaisse({ inventaire, besoin, cat }: { inventaire: Inventai
   return (
     <div className={imprime ? 'compte' : 'compte pas-imprime'}>
       <h2>Ce qui reste dans la caisse</h2>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Rail</th>
-            <th scope="col">{typo('J’ai')}</th>
-            <th scope="col">Il prend</th>
-            <th scope="col">Il reste</th>
+      {/* Les rôles sont écrits : sur un écran étroit, les lignes s'empilent et la feuille de style défait le tableau. */}
+      <table role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Rail</th>
+            <th scope="col" role="columnheader">{typo('J’ai')}</th>
+            <th scope="col" role="columnheader">Il prend</th>
+            <th scope="col" role="columnheader">Il reste</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {compteCaisse(inventaire, besoin).map(({ id, ai, prend, reste }) => (
-            <tr key={id}>
-              <th scope="row">
+            <tr key={id} role="row">
+              <th scope="row" role="rowheader">
                 <span>
                   <Picto id={id} />
                   {cat.get(id)?.nom ?? id}
                 </span>
               </th>
-              <td>{ai}</td>
-              <td>{prend}</td>
-              <td className={reste < 0 ? 'manque' : undefined}>{reste < 0 ? `manque ${-reste}` : reste}</td>
+              <td role="cell" data-colonne={typo('J’ai')}>{ai}</td>
+              <td role="cell" data-colonne="Il prend">{prend}</td>
+              <td role="cell" data-colonne="Il reste" className={reste < 0 ? 'manque' : undefined}>{reste < 0 ? `manque ${-reste}` : reste}</td>
             </tr>
           ))}
         </tbody>

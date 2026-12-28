@@ -204,6 +204,14 @@ test('les idées du coffret d’essai ne passent pas pour « déjà vues » quan
   expect(await memoire(page)).toBe(6)
 })
 
+test('un Y seul ne compte pas parmi les rails des idées', async ({ page }) => {
+  await semer(page, { inventaire: { ...LILLABO_45, 'aiguillage-y': 1 } })
+  await page.goto('/')
+  await expect(page.locator('.chapo')).toContainText('28 rails de votre caisse')
+  await expect(page.locator('.idee')).toHaveCount(6)
+  for (const resume of await page.locator('.idee .mesures-idee').allTextContents()) expect(resume).toMatch(/^\d+\srails sur 28/)
+})
+
 test('une famille qui revient retrouve ses idées, faites avec sa caisse', async ({ page }) => {
   await semer(page, { inventaire: LILLABO_45 })
   await page.goto('/')

@@ -371,6 +371,10 @@ idées ; quand c’est impossible, l’écran dit pourquoi. Une étape par lot.
 En 1.2.0 : les deux Y ne vont que par paire, bouts larges l’un contre l’autre
 (un Y seul reste dans la caisse), et rien n’a été monté avec de vrais rails.
 
+En 1.3.0 : un Y seul ne compte plus parmi les rails des idées, « Je ne l’ai pas »
+est proposé sur les deux Y, et l’atelier pose toutes les pièces de la caisse
+(sans essai avec de vrais rails).
+
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 203 | Une pièce de la caisse absente des idées est nommée, avec la raison | 726 | ✅ |
@@ -401,7 +405,7 @@ encore en ligne.
 | 212 | Le menu des niveaux devient un chemin, avec les vignettes des tables et un train qui roule | 555 | 🔨 |
 | 213 | Autour des gares, des animaux, de l’eau et des choses qui bougent | 556 | ⬜ |
 | 214 | Une vraie fête à la victoire : tour d’honneur, voyageurs qui sautent, visage au train | 556 | ⬜ |
-| 215 | Le ciel, la lumière du jour et les ombres changent | 652 | ⬜ |
+| 215 | Le ciel, la lumière du jour et les ombres changent | 652 | ✅ |
 | 216 | Un paysage autour de la table, avec de l’eau et des plantes qui bougent | 652 | ⬜ |
 | 217 | La neige, le brouillard et le vent au choix, coupés en mode calme (la pluie : lot 19) | 653 | ⬜ |
 
@@ -445,6 +449,8 @@ l’écran : elles n’ont pas de lot.
 Les issues de gravité basse, regroupées par écran : au plus dix par lot, les plus
 gênantes d’abord. Les autres restent dans le suivi GitHub.
 
+En 1.3.0 : l’issue 707 (lot 241) est réglée ; le lot reste à faire pour les autres.
+
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 236 | Jeu, en partie : commandes assez grandes, refus compris, rien à faire défiler | 696, 695, 574, 572, 570, 552, 721, 720, 573, 692 | ⬜ |
@@ -463,6 +469,16 @@ gênantes d’abord. Les autres restent dans le suivi GitHub.
 | 249 | Sauvegarde et mémoire pleine : on est prévenu avant de perdre quelque chose | 677, 679, 680, 611, 610, 388, 623, 678, 681, 612 | ⬜ |
 | 250 | Ma pièce : on la retrouve, et le plan se lit et se règle | 177, 190, 187, 188, 181, 182, 189, 186, 291, 184 | ⬜ |
 | 251 | Texte agrandi et petits écrans : rien ne déborde ni ne passe sous le menu | 387, 487, 130, 129, 390, 497, 484, 485, 431, 513 | ⬜ |
+
+## 32. Claude dans l'application, et les mises à jour (lots 252 à 253)
+
+En 1.4.0. « Demander à Claude » n'a été essayé qu'avec un service simulé, et le
+bandeau de mise à jour pas encore sur un vrai téléphone.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+| --- | --- | --- | --- |
+| 252 | « Demander à Claude » : le parent dit son envie, des circuits de sa caisse répondent | — | ✅ |
+| 253 | Une nouvelle version s'annonce, attend qu'on touche « Mettre à jour », puis dit quoi de neuf | 472 | ✅ |
 
 ## Déjà en ligne
 

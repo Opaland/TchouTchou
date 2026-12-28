@@ -567,8 +567,25 @@ for (const fenetre of [{ nom: 'téléphone', width: 390, height: 844 }, { nom: '
     expect(recouvert).toBe(false)
     expect(boite.x + boite.width).toBeLessThanOrEqual(fenetre.width)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
-    // Un lien assez haut pour un doigt.
-    for (const lien of await credits.getByRole('link').all()) expect((await lien.boundingBox())!.height).toBeGreaterThanOrEqual(24)
+    // Un lien assez haut pour un doigt, et dont la zone tactile ne mord sur aucun texte voisin.
+    for (const lien of await credits.getByRole('link').all()) expect((await lien.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    const mordus = await page.locator('.sons a').evaluateAll((liens) =>
+      liens.flatMap((lien) => {
+        const li = lien.closest('li, p')!
+        const zones = [...lien.getClientRects()]
+        const textes = document.createTreeWalker(li, NodeFilter.SHOW_TEXT)
+        const touches: string[] = []
+        for (let t = textes.nextNode(); t; t = textes.nextNode()) {
+          if (lien.contains(t)) continue
+          const portee = document.createRange()
+          portee.selectNodeContents(t)
+          const mord = [...portee.getClientRects()].some((r) => zones.some((z) => Math.min(r.right, z.right) - Math.max(r.left, z.left) > 1 && Math.min(r.bottom, z.bottom) - Math.max(r.top, z.top) > 1))
+          if (mord) touches.push(`${lien.textContent} / ${t.textContent}`)
+        }
+        return touches
+      }),
+    )
+    expect(mordus).toEqual([])
   })
 }
 

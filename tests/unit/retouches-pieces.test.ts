@@ -1,6 +1,5 @@
-import { catalogueAncien } from './anciennes'
 import { describe, expect, it } from 'vitest'
-import { aPiecesRefaites, droitesManquantes, versGestes } from '../../src/domaine/atelier'
+import { versGestes } from '../../src/domaine/atelier'
 import type { Circuit, Element } from '../../src/domaine/circuit'
 import { consigne } from '../../src/domaine/montage'
 import { catalogue, COTES_DEFAUT, indexer, longueurAffichee, RANGEMENT } from '../../src/domaine/pieces'
@@ -171,30 +170,15 @@ describe('le tunnel sur la fiche', () => {
 describe('« Modifier ce circuit » sur une idée habillée', () => {
   const habille: Element[] = [G, G, G, G, { piece: 'passage-a-niveau' }, { piece: 'droite-72' }, { piece: 'droite-72' }, G, G, G, G, C, C]
 
-  it('sait dire que des pièces spéciales sont devenues des droites ordinaires', () => {
-    expect(aPiecesRefaites(habille, cat)).toBe(true)
-    expect(aPiecesRefaites([G, G, G, G, C, G, G, G, G, C], cat)).toBe(false)
-    // Un tunnel ou un arbre glissés dans un lien ne sont pas des rails : ils ne comptent pas.
-    expect(aPiecesRefaites([G, { piece: 'tunnel' }, { piece: 'arbre' }, C], cat)).toBe(false)
+  it('garde ses pièces spéciales, à leur place', () => {
+    expect(versGestes(habille)).toEqual(habille)
+    // Un tunnel ou un arbre glissés dans un lien ne sont pas des rails : ils sont écartés.
+    expect(versGestes([G, { piece: 'tunnel' }, { piece: 'arbre' }, C])).toEqual([G, C])
   })
 
-  it('compte les droites que la caisse n’a pas', () => {
-    const cat = indexer(catalogueAncien(COTES_DEFAUT))
-    const gestes = versGestes(habille, cat)
-    expect(gestes.filter((e) => e.piece === 'droite-courte')).toHaveLength(4)
-    expect(droitesManquantes(gestes, { 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 1, 'droite-72': 2 })).toEqual({ longues: 0, courtes: 2, phrase: 'Il manque 2 droites courtes dans la caisse.' })
-    expect(droitesManquantes(gestes, { 'courbe-grande': 8, 'droite-courte': 3 }).phrase).toBe('Il manque 1 droite courte dans la caisse.')
-    expect(droitesManquantes(gestes, { 'courbe-grande': 8, 'droite-courte': 4 })).toEqual({ longues: 0, courtes: 0, phrase: null })
-  })
-
-  it('droites longues et courtes manquent ensemble : une seule phrase', () => {
-    const L: Element = { piece: 'droite-longue' }
-    expect(droitesManquantes([L, L, L, C, C], { 'droite-longue': 1, 'droite-courte': 1 }).phrase).toBe('Il manque 2 droites longues et 1 droite courte dans la caisse.')
-  })
-
-  it('le brouillon garde sur l’appareil le souvenir d’avoir été refait', () => {
+  it('un brouillon refait par une version d’avant se relit sans son ancienne mention', () => {
     const lu = assainir({ brouillon: { elements: [{ piece: 'droite-courte' }], nom: 'x', refait: true } })
-    expect(lu.brouillon?.refait).toBe(true)
-    expect(assainir({ brouillon: { elements: [{ piece: 'droite-courte' }], nom: 'x', refait: 'oui' } }).brouillon?.refait).toBeUndefined()
+    expect(lu.brouillon?.elements).toEqual([C])
+    expect(lu.brouillon).not.toHaveProperty('refait')
   })
 })

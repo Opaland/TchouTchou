@@ -2,7 +2,7 @@ import { useRetour } from '../etat/retour'
 import { useDeuxGestes } from './appui'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
-import { bilan, caisseAtelier, completer, droitesManquantes, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
+import { bilan, caisseAtelier, completer, dernierBloc, gestesMaison, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
 import { manqueAuDefi, titreDefi } from '../domaine/defis'
 import { catalogue, indexer } from '../domaine/pieces'
@@ -64,6 +64,10 @@ function phrase(etat: Bilan): [string, string?] {
       return ['Un pilier gêne la voie du dessous.', 'Retire des pièces.']
     case 'tunnel':
       return ['Il faut un tunnel ici, sous le pont.', 'Ajoute-en un dans « Mes rails », ou retire des pièces.']
+    case 'rampe':
+      return ['Cette pièce touche une rampe.', 'Retire des pièces.']
+    case 'deborde':
+      return ['Cette pièce gêne la voie d’à côté.', 'Retire des pièces.']
     case 'impossible':
       return ['Une pièce est à la mauvaise hauteur.', 'Retire-la.']
     case 'ouvert':
@@ -94,7 +98,11 @@ export function Atelier() {
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const elements = useMemo(() => brouillon?.elements ?? [], [brouillon])
   const caisse = useMemo(() => caisseAtelier(inventaire, cat), [inventaire, cat])
-  const choix = useMemo(() => possibilites(elements, caisse.inventaire, cat, caisse.illimitee), [elements, caisse, cat])
+  // Les pièces de la maison ont leur tiroir ; il n'existe que si la caisse en contient, et pas pendant un défi.
+  const maison = useMemo(() => (brouillon?.defi ? [] : gestesMaison(caisse.inventaire)), [brouillon?.defi, caisse])
+  const [tiroir, setTiroir] = useState<'rails' | 'maison'>('rails')
+  const ouvertMaison = tiroir === 'maison' && maison.length > 0
+  const choix = useMemo(() => possibilites(elements, caisse.inventaire, cat, caisse.illimitee, ouvertMaison ? maison : undefined), [elements, caisse, cat, ouvertMaison, maison])
   const etat = useMemo(() => bilan(elements, cat, cotes.largeur, undefined, caisse.inventaire['tunnel'] ?? 0), [elements, cat, cotes.largeur, caisse])
   // Ce que « Finir tout seul » ou un bouton éteint a répondu ; s'efface au geste suivant.
   const [reponse, setReponse] = useState<{ texte: string; echec: boolean } | null>(null)
@@ -110,10 +118,6 @@ export function Atelier() {
     },
     [],
   )
-
-  // Ouvert depuis un circuit à pièces spéciales : elles sont devenues des droites, et la caisse n'en a peut-être pas assez.
-  const manque = useMemo(() => (brouillon?.refait && !caisse.illimitee ? droitesManquantes(elements, caisse.inventaire).phrase : null), [brouillon, elements, caisse])
-  const refait = brouillon?.refait ? typo(`Dans l’atelier, les pièces spéciales deviennent des droites ordinaires.${manque ? ` ${manque}` : ''}`) : null
 
   const circuit: Circuit = useMemo(() => ({ id: 'atelier', nom: 'atelier', elements }), [elements])
   const n = elements.length
@@ -213,6 +217,7 @@ export function Atelier() {
   }
   // Éteints sans `disabled` : au clavier, le bouton qu'on vient d'épuiser garde le focus.
   const rienARetirer = n === 0 || cherche
+  const combien = ajoutees || dernierBloc(elements)
   const effacement = useDeuxGestes(!rienARetirer)
 
   /** La boucle inventée est finie : le petit train part aussitôt dessus, avant tout champ à remplir. */
@@ -250,7 +255,7 @@ export function Atelier() {
   )
 
   return (
-    <section className="page atelier" ref={page}>
+    <section className={`page atelier${maison.length > 0 ? ' a-tiroirs' : ''}`} ref={page}>
       <div className="entete">
         <button type="button" className="retour" onClick={fermerAtelier}>
           <Icone nom="retour" />
@@ -268,7 +273,7 @@ export function Atelier() {
       </div>
 
       <p
-        className={`avis etat ${ferme && !manqueDefi ? 'bravo' : etat.etat === 'chevauche' || etat.etat === 'pilier' || etat.etat === 'tunnel' || etat.etat === 'impossible' || reponse?.echec ? 'alerte' : ''}`}
+        className={`avis etat ${ferme && !manqueDefi ? 'bravo' : 'ou' in etat || etat.etat === 'impossible' || reponse?.echec ? 'alerte' : ''}`}
         role="status"
         data-etat={etat.etat}
         ref={bandeau}
@@ -337,22 +342,26 @@ export function Atelier() {
           largeur={cotes.largeur}
           titre={`Plan du circuit en construction, ${n} ${n > 1 ? 'pièces' : 'pièce'}`}
           etape={n > 0 && !ferme ? n - 1 : undefined}
-          atelier={{ ici: etat.etat === 'chevauche' || etat.etat === 'pilier' || etat.etat === 'tunnel' ? etat.ou : undefined, sansTunnel: etat.etat === 'tunnel' }}
+          atelier={{ ici: 'ou' in etat ? etat.ou : undefined, sansTunnel: etat.etat === 'tunnel' }}
         />
       </div>
       )}
 
-      {/* À l'ouverture, la palette n'est pas là : le message a sa place au-dessus de la consigne, sous les yeux. */}
-      {refait && ferme && intact && (
-        <p className={`avis refait${manque ? ' alerte' : ''}`} role="status">
-          {refait}
-        </p>
-      )}
       {ferme && intact ? (
         <p className="avis consigne">Pour changer ce circuit, retire des pièces par le bout, puis pose-en d’autres.</p>
       ) : manqueDefi || boucle ? null : ferme ? (
         formulaire()
       ) : (
+        <>
+        {maison.length > 0 && (
+          <div className="tiroirs" role="group" aria-label="Sortes de pièces">
+            {(['rails', 'maison'] as const).map((t) => (
+              <button key={t} type="button" className="bouton" aria-pressed={(t === 'maison') === ouvertMaison} onClick={() => setTiroir(t)}>
+                {t === 'rails' ? 'Rails' : 'Autres rails'}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="palette" role="group" aria-label="Pièces à poser">
           {choix.map((c) => (
             <button
@@ -363,7 +372,7 @@ export function Atelier() {
               aria-label={`${c.geste.nom}${c.reste === null ? '' : `, il en reste ${c.reste}`}${c.raison ? `. ${c.raison}` : ''}`}
               onClick={() => {
                 if (cherche) return
-                if (c.possible) agir(() => poser([c.element]))
+                if (c.possible) agir(() => poser(c.elements))
                 // Le bouton éteint garde son nom ; la raison se dit en haut, quand on le touche.
                 else if (c.raison) setReponse({ texte: `${c.raison}.`, echec: false })
               }}
@@ -378,6 +387,7 @@ export function Atelier() {
             </button>
           ))}
         </div>
+        </>
       )}
 
       <div className="actions outils">
@@ -387,11 +397,11 @@ export function Atelier() {
           ref={boutonRetirer}
           aria-disabled={rienARetirer}
           onClick={() => {
-            if (!rienARetirer) agir(() => retirer(ajoutees || 1))
+            if (!rienARetirer) agir(() => retirer(combien))
           }}
         >
           <Icone nom="retirer" />
-          {ajoutees > 1 ? `Retirer les ${ajoutees} pièces ajoutées` : 'Retirer la dernière pièce'}
+          {ajoutees > 1 ? `Retirer les ${ajoutees} pièces ajoutées` : combien > 1 ? 'Retirer les deux dernières' : 'Retirer la dernière pièce'}
         </button>
         {/* Il ne connaît pas la règle du défi, et la réponse ne se donne pas : « La solution » est là pour ça. */}
         {!ferme && !defi && (
@@ -425,12 +435,6 @@ export function Atelier() {
 
       {/* Sous les outils : la note ne pousse aucun bouton hors de l'écran. */}
       {caisse.illimitee && !ferme && <p className="note">La caisse est vide : tu peux poser toutes les pièces.</p>}
-      {/* Une fois la palette revenue, le rappel passe sous les outils : il ne pousse aucun bouton. */}
-      {refait && !(ferme && intact) && (
-        <p className="note refait" role="status">
-          {refait}
-        </p>
-      )}
     </section>
   )
 }
