@@ -672,6 +672,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Jeu : en suivant le train ou dans la cabine, les panneaux ne cachent plus
   la voie.** De près, les panneaux de gare, les numéros d’aiguillage et les
   signes des voyageurs cessent de grossir. Vus d’en haut, rien ne change.
+- **Poste de conduite : « Élan » ne fait plus croire à une panne.** Sur un
+  train arrêté, la poignée s’éteint et le cran « 1 » clignote : c’est lui qu’il
+  faut pousser pour partir.
 - **Quand l'appareil ne peut plus rien enregistrer, l'application le dit** :
   mémoire pleine ou bloquée, ce qu'on fait se voit mais ne serait pas retrouvé.
   Une phrase mène à Réglages, « Enregistrer une copie ».
