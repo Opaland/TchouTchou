@@ -55,6 +55,9 @@ test('le premier niveau se joue jusqu’à la victoire et ouvre le suivant', asy
   await page.setViewportSize({ width: 320, height: 568 })
   const gros = await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
   await expect.poll(() => page.locator('.jeu-bravo').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
+  // Et rien n'est à faire défiler (issue 721).
+  await expect.poll(() => page.locator('.jeu-bravo').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0)
+  for (const nom of ['Niveau suivant', 'Rejouer', 'Retour']) await expect(fini.getByRole('button', { name: nom })).toBeInViewport({ ratio: 1 })
   await gros.evaluate((e) => (e as Element).remove())
   await page.setViewportSize(taille)
   await fini.getByRole('button', { name: 'Niveau suivant' }).click()

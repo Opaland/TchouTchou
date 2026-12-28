@@ -81,6 +81,14 @@
 /* Texte agrandi : la carte ne s'élargit pas au-delà de l'écran, les phrases passent à la ligne. */
 .jeu-bravo { grid-template-columns: minmax(0, 100%); text-align: center; }
 .jeu-bravo > * { max-width: 100%; }
+/* Texte à 200 % sur un petit téléphone : la carte demandait à défiler. Phrases et boutons suivent le texte
+   jusqu'à une part de la largeur d'écran, pas plus loin. « Rejouer » et « Retour » sont côte à côte, à toute taille. */
+.jeu-bilan { font-size: min(1rem, 7.5vw); }
+.jeu-bravo .bouton { font-size: min(1rem, 7vw); min-height: min(3rem, 17vw); padding: min(0.5rem, 2.5vw) min(1.1rem, 6vw); }
+.jeu-bravo .principal { font-size: min(1.15rem, 7.5vw); }
+.jeu-autres .bouton { padding-inline: min(1.1rem, 2.5vw); }
+.jeu-bravo { row-gap: min(0.6rem, 3vw); }
+.jeu-autres { display: flex; flex-wrap: wrap; justify-content: center; gap: min(0.6rem, 3vw); }
 /* Téléphone couché : on se resserre pour que les trois boutons restent à l'écran. */
 @media (max-height: 30rem) {
   .jeu-bravo { gap: 0.3rem; }
