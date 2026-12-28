@@ -36,7 +36,8 @@ export function encoder(c: Circuit): string {
   return c.elements.map(lettre).join('')
 }
 
-export const MAX_PIECES = 400
+/** Le plus de pièces qu'un circuit porte, partout où il se lit : de quoi employer une caisse de 500 rails, avec de la marge. */
+export const MAX_PIECES = 600
 
 /** Un texte borné à `max` caractères entiers : jamais un émoji coupé en deux. Les espaces restent, pour la saisie en cours. */
 export function couperNom(nom: string, max: number): string {

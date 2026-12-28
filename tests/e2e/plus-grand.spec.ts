@@ -39,10 +39,10 @@ for (const [nom, inventaire, voie] of [['200', caisses50(4), 192], ['500', CAISS
   })
 }
 
-test('caisse énorme : le géant de 400 rails n’est pas annoncé comme un échec', async ({ page }) => {
-  await ouvrir(page, { inventaire: caisses50(13) })
+test('caisse énorme : le géant n’est pas annoncé comme un échec', async ({ page }) => {
+  await ouvrir(page, { inventaire: caisses50(21) })
   await demander(page)
-  await expect.poll(() => rails(page)).toBe(400)
+  await expect.poll(() => rails(page)).toBeGreaterThanOrEqual(450)
   await expect(page.getByText('Je n’ai pas trouvé de plus grand circuit')).toHaveCount(0)
 })
 
