@@ -67,6 +67,29 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   plus de côté.** Les cartes, les boutons, la vue en relief et « Ce qui reste
   dans la caisse », empilé rail par rail, tiennent dans la largeur. Au texte
   ordinaire, rien ne change.
+#### Corrections
+
+- **Une copie qui n’a que des étoiles du jeu le dit sans se contredire.** Plus
+  de « que des mesures » suivi de « les étoiles sont avec ».
+- **La vue en relief n’annule plus un réglage « Au calme » fait dans un autre
+  onglet.**
+- **Après un échange de rails, « Mes circuits » compte comme la fiche** tant que
+  le montage est en route, et la carte montre les rails échangés.
+- **« On l’a monté ! » ne fait plus passer un second train** sur la fiche quand
+  le petit train du plan roule déjà.
+- **Sans ce second train, le drapeau de la fête se plante au milieu,** au lieu de
+  laisser un vide à sa droite.
+- **Crédits des sons : toucher un lien ne déborde plus sur le texte voisin.** Le
+  lien a sa propre ligne.
+- **La vache brune a la tête brune, et la vache posée en relief est bien plus
+  grosse :** on la voit sur un téléphone.
+
+### Le moteur
+
+#### Préparations techniques
+
+- Les tests de la variété des idées ne dépassent plus leurs délais sur une
+  machine chargée.
 
 ## 1.2.0 — 28 décembre 2026
 

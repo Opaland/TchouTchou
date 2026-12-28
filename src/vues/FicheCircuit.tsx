@@ -31,7 +31,8 @@ import { AjoutCaisse } from './AjoutCaisse'
 import { combien } from './JeVeux'
 import { useCaisseDesAppuis } from './caisse'
 import { useDeuxGestes, useSansDoubleAppui } from './appui'
-import { PlanAnime } from './PlanAnime'
+import { useTrain } from './PlanAnime'
+import { aUnTour } from './TrainPlan'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
 import { DansLaPiece } from './PlanPiece'
@@ -172,6 +173,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     if (!autre || autre.circuit === code) noterMontage(circuit, aReprendre?.etape ?? 0, aReprendre?.absentes ?? [], elements ?? circuit.elements)
     requestAnimationFrame(() => aSortirTitre.current?.focus())
   }
+  // Le petit train du plan, tant que le plan est à l'écran : la fête ne fait pas passer un second train à côté.
+  const { train, bouton: boutonTrain } = useTrain(!montage && !decorer && mode === 'plan' && aUnTour(suivi, cat))
   if (montage)
     return (
       <Montage
@@ -234,14 +237,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </div>
 
       {mode === 'plan' ? (
-        <PlanAnime circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} decors={decors} origine={circuit}>
-          {(plan, bouton) => (
-            <>
-              <div className="tapis">{plan}</div>
-              <div className="rangee-train seule">{bouton}</div>
-            </>
-          )}
-        </PlanAnime>
+        <>
+          <div className="tapis">
+            <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} train={train} decors={decors} origine={circuit} />
+          </div>
+          <div className="rangee-train seule">{boutonTrain}</div>
+        </>
       ) : (
         <div className="tapis">
           <Suspense fallback={<p className="avis">On pose les rails…</p>}>
@@ -298,7 +299,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </button>
         <BoutonMonte circuit={circuit} monte={monte} />
       </div>
-      <Fete circuit={circuit} />
+      <Fete circuit={circuit} sansTrain={Boolean(train?.roule)} />
       {/* Sous le plan et l'action : au-dessus, il pousserait les commandes du train hors de l'écran. */}
       {recu === circuit.id && (
         <p className="note" role="status">

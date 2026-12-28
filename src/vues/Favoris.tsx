@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { emprise } from '../domaine/circuit'
+import { reprise } from '../domaine/montage'
 import { compteur, etalage, ranger } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
 import { direAppuis } from '../domaine/validation'
@@ -17,7 +18,7 @@ import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
 export function Favoris() {
-  const { favoris, oublies, ecartes, cotes, ouvrir, aller, basculerFavori, basculerEcart, montrerCollection } = useMagasin()
+  const { favoris, oublies, ecartes, cotes, montage, ouvrir, aller, basculerFavori, basculerEcart, montrerCollection } = useMagasin()
   const [dit, setDit] = useState('')
   const resume = useRef<HTMLElement>(null)
   // Venu de l'écran que les écartés ont vidé : la liste promise s'ouvre d'elle-même.
@@ -47,19 +48,22 @@ export function Favoris() {
             {contenu.map((favori) => {
               const { circuit, monte } = favori
               const retire = retires.has(favori)
-              const taille = emprise(circuit, cat, cotes.largeur)
+              // Montage en route avec des rails échangés : la carte montre et compte ceux-là, comme sa fiche.
+              const adapte = reprise(montage, circuit)?.elements
+              const suivi = adapte ? { ...circuit, elements: adapte } : circuit
+              const taille = emprise(suivi, cat, cotes.largeur)
               // Les mêmes appuis que sur sa fiche : la carte ne compte pas moins de pièces qu'elle.
-              const appuis = direAppuis(circuit, cat, caisse, cotes.largeur)
+              const appuis = direAppuis(suivi, cat, caisse, cotes.largeur)
               return (
                 <li key={circuit.id} data-carte={circuit.id} className={retire ? 'idee retire' : 'idee'}>
                   <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
-                    <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} vignette />
+                    <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} vignette />
                   </button>
                   <div className="resume">
                     <h3>{typo(circuit.nom)}</h3>
                     {/* Deux circuits de même nom se distinguent par leur taille au sol. */}
                     <p>
-                      {typo(`${circuit.elements.length} rails${appuis ? ` et ${appuis}` : ''}`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
+                      {typo(`${suivi.elements.length} rails${appuis ? ` et ${appuis}` : ''}`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
                     </p>
                     {monte && <MarqueMonte monte={monte} />}
                   </div>

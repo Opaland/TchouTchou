@@ -304,3 +304,22 @@ test('la boîte pleine le dit, au lieu de fêter un circuit qui ne sera pas gard
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(200)
 })
+
+test('sur la fiche, « On l’a monté ! » ne fait pas passer un second train tant que celui du plan roule', async ({ page }) => {
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+  await expect(page.locator('.train-plan').first()).toHaveAttribute('data-roule', 'oui')
+  await drapeau(page).click()
+  await expect(page.locator('.fete')).toContainText('Bravo')
+  await expect(page.locator('.fete .convoi .icone')).toHaveCount(0)
+  // Le petit train mis en pause pendant la fête ne fait pas surgir un convoi ni bouger le drapeau.
+  await page.getByRole('button', { name: 'Arrêter le petit train' }).click()
+  await expect(page.locator('.train-plan').first()).toHaveAttribute('data-roule', 'non')
+  await expect(page.locator('.fete .convoi .icone')).toHaveCount(0)
+})
+
+test('sur la fiche, train du plan arrêté : le convoi de la fête passe', async ({ page }) => {
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+  await page.getByRole('button', { name: 'Arrêter le petit train' }).click()
+  await drapeau(page).click()
+  await expect(page.locator('.fete .convoi .icone')).toHaveCount(3)
+})

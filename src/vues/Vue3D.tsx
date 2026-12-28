@@ -305,7 +305,9 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
 
   const garder = (changement: Partial<PreferencesTrain>) => {
     const suivant = { ...prefs, ...changement }
-    ecrirePreferences(suivant)
+    // On n'écrit que ce qui change, par-dessus ce qui est gardé : un réglage « Au calme » fait dans un autre
+    // onglet depuis l'ouverture de cette vue ne s'annule pas.
+    ecrirePreferences({ ...lirePreferences(), ...changement })
     setPrefs(suivant)
     return suivant
   }

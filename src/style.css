@@ -489,6 +489,10 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .fete .fanion .icone { width: 1em; height: 1em; }
 .fete .convoi { display: inline-flex; align-items: flex-end; font-size: 3.4rem; line-height: 0; }
 .fete .convoi .icone { width: 1em; height: 1em; margin-right: -0.06em; color: var(--rouge); }
+/* Sans convoi (un petit train roule déjà), le drapeau se plante au milieu : pas de place vide à sa droite. Le
+   convoi vide reste dans la page, hors de la mise en ligne : les confettis se rangent par leur rang. */
+.fete .decor.seul { justify-content: center; }
+.fete .decor.seul .convoi { display: none; }
 .fete .convoi .icone:nth-child(1) { color: var(--jaune); }
 .fete .convoi .icone:nth-child(2) { color: var(--bleu); }
 .fete .confetti { position: absolute; top: 0.2rem; width: 0.7rem; height: 0.7rem; border-radius: 0.15rem; rotate: 20deg; }
@@ -587,8 +591,7 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .question-copie, .retour-copie { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .retour-copie:empty { display: none; }
 .retour-copie:focus { outline: none; }
-/* Crédits des sons : une ligne par enregistrement. Le lien reste dans le fil du texte, pour que la
-   virgule ou le point qui le suit ne passe jamais seul à la ligne sur un écran étroit. */
+/* Crédits des sons : un bloc par enregistrement, le lien sur sa propre ligne. */
 .sons { max-width: 34rem; display: grid; gap: 0.6rem; }
 .calme { max-width: 34rem; display: grid; gap: 0.8rem; }
 .calme fieldset { display: grid; gap: 0.2rem; min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -600,9 +603,9 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .sons summary::before { content: '▸'; margin-right: 0.5rem; }
 .sons details[open] > summary::before { content: '▾'; }
 .sons ul { display: grid; gap: 0.6rem; }
-.sons li { display: grid; gap: 0.5rem; overflow-wrap: anywhere; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
-/* Une marge qui n'écarte pas les lignes : le lien se touche sur 44 px, et la virgule reste collée à son titre. */
-.sons a { padding-block: 0.7rem; }
+.sons li { display: grid; gap: 0; overflow-wrap: anywhere; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
+/* Haut de 44 px, et seul dans ces 44 px : agrandi dans le fil du texte, sa zone débordait sur les lignes voisines. */
+.sons a { justify-self: start; display: flex; align-items: center; width: fit-content; min-height: 2.75rem; }
 /* La version, au bas de Réglages : petite et grise, mais une cible de taille normale. */
 .version { max-width: 34rem; font-size: 0.85rem; color: var(--sourd); scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .version summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; }
