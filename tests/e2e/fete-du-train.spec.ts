@@ -101,7 +101,7 @@ test('guide fini : une fois « On l’a monté ! » touché, le circuit reste à
   await partir(page, { montage: { circuit: 'GGGGGGGG', etape: 7, absentes: [] } }, '#circuit=GGGGGGGG&nom=Le%20rond')
   await page.getByRole('button', { name: /Reprendre|Continuer|Monter/ }).first().click()
   await page.getByRole('button', { name: 'Pièce posée' }).click()
-  await page.waitForTimeout(800)
+  await page.waitForTimeout(1100)
   await page.getByRole('button', { name: 'On l’a monté' }).click()
   await expect(page.getByText('Bravo, tu l’as monté')).toBeVisible()
   await expect(page.locator('.tapis')).toBeInViewport({ ratio: 0.75 })
@@ -140,7 +140,7 @@ for (const attente of [0, 600]) {
     await partir(page, { montage: { circuit: 'GGGGGGGG', etape: 7, absentes: [] } }, '#circuit=GGGGGGGG&nom=Le%20rond')
     await page.getByRole('button', { name: /Reprendre|Continuer|Monter/ }).first().click()
     await page.getByRole('button', { name: 'Pièce posée' }).click()
-    await page.waitForTimeout(800)
+    await page.waitForTimeout(1100)
     // La page un peu défilée, comme après une pièce posée au doigt : « Annuler » arrivait juste là.
     await page.evaluate(() => window.scrollBy(0, document.querySelector('.tapis')!.getBoundingClientRect().top - 18))
     const b = (await page.getByRole('button', { name: 'On l’a monté' }).boundingBox())!
