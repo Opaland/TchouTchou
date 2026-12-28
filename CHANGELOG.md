@@ -1438,7 +1438,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   essayés sur un vrai téléphone.
 - En plein écran, on ne peut pas passer de « En relief » à « Dans la
   locomotive » : il faut d'abord en sortir.
-- La gare est un décor : le train ne s'y arrête pas tout seul.
+- Le train qui passe devant la gare ne s'y arrête pas de lui-même : on appuie
+  sur « Gare », ou sur « Arrêt » un peu avant le quai.
 - La fluidité n'est mesurée que dans le navigateur de test, sans carte
   graphique. Elle reste à mesurer sur un vrai téléphone.
 - En relief, le train reste petit sur un téléphone tenu debout : la voie y
