@@ -3,10 +3,12 @@ import { expect, test, type Page } from '@playwright/test'
 interface Etat {
   images: number
   vue: string
+  ambiance: string
   livres: number
   gagnee: boolean
   aiguilles: Record<string, number>
   aiguillages: Record<string, { x: number; y: number }>
+  trains: Record<string, { x: number; y: number }>
   rames: Array<{ id: string; vitesse: number; cran: number; chemin: string[] }>
 }
 
@@ -68,10 +70,19 @@ test('un aiguillage se bascule au doigt sur la table, au clavier et avec son bou
 test('trois vues, et les deux trains se choisissent', async ({ page }) => {
   await ouvrirLeJeu(page, { depart: 1, 'trois-gares': 1, colline: 1, aiguillage: 1, 'wagon-oublie': 1, 'deux-boucles': 1, 'train-lent': 1, croisement: 1 })
   await page.getByRole('button', { name: /^Niveau 9,/ }).click()
+  await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(2)
+  // Rien n'a roulé : les trains marquent où la table est cadrée.
+  const depart = (await etat(page)).trains
+  expect(Object.keys(depart).length).toBeGreaterThan(1)
   for (const [nom, vue] of [['Vue d’en haut', 'suivre'], ['Suivre le train', 'cabine'], ['Dans la cabine', 'table']] as const) {
     await page.getByRole('button', { name: `Changer de vue (${nom})` }).click()
     await expect.poll(async () => (await etat(page)).vue).toBe(vue)
   }
+  // De retour d'en haut, la table est cadrée comme à l'ouverture.
+  await expect.poll(async () => {
+    const la = (await etat(page)).trains
+    return Math.max(0, ...Object.entries(depart).map(([id, p]) => Math.hypot(la[id]!.x - p.x, la[id]!.y - p.y)))
+  }).toBeLessThan(3)
   await page.getByRole('button', { name: 'Train bleu' }).click()
   await page.getByRole('button', { name: 'Doucement' }).click()
   await expect.poll(async () => (await etat(page)).rames.find((r) => r.id === 'bleu')!.vitesse).toBeGreaterThan(20)
@@ -255,7 +266,7 @@ for (const [largeur, hauteur, taille] of [[390, 844, '100%'], [320, 568, '100%']
     await page.getByRole('button', { name: 'Piloter dans le jeu' }).click()
     await page.addStyleTag({ content: `html { font-size: ${taille} !important }` })
     const ronds = page.locator('.jeu-rond')
-    await expect(ronds).toHaveCount(5)
+    await expect(ronds).toHaveCount(6)
     for (const rond of await ronds.all()) {
       const b = (await rond.boundingBox())!
       expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(60)
@@ -304,4 +315,51 @@ test('de près, en suivant le train et dans la cabine, ni panneau ni pastille ne
     expect(max).toBeLessThan(0.11)
     await page.getByRole('button', { name: `Changer de vue (${nom})` }).click()
   }
+})
+
+test('le temps qu’il fait se choisit sur la table, et se retient', async ({ page }) => {
+  await ouvrirLeJeu(page)
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  await page.getByRole('button', { name: 'Changer le temps (Beau temps)' }).click()
+  await expect.poll(async () => (await etat(page)).ambiance).toBe('soir')
+  await page.keyboard.press('m')
+  await expect.poll(async () => (await etat(page)).ambiance).toBe('nuit')
+  // La scène repeint encore après le changement.
+  const images = (await etat(page)).images
+  await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(images + 2)
+  await page.getByRole('button', { name: 'Retour' }).click()
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  await expect.poll(async () => (await etat(page)).ambiance).toBe('nuit')
+})
+
+test('les dix niveaux s’ouvrent et se regardent depuis la cabine, sans erreur', async ({ page }) => {
+  test.setTimeout(300_000)
+  const erreurs: string[] = []
+  page.on('pageerror', (e) => erreurs.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && !m.text().includes('Service Worker') && erreurs.push(m.text()))
+  await ouvrirLeJeu(page, TOUS)
+  for (let n = 1; n <= 10; n++) {
+    await page.getByRole('button', { name: new RegExp(`^Niveau ${n},`) }).click()
+    await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(1)
+    await page.keyboard.press('c')
+    await page.keyboard.press('c')
+    await expect.poll(async () => (await etat(page)).vue).toBe('cabine')
+    const images = (await etat(page)).images
+    await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(images + 2)
+    await page.getByRole('button', { name: 'Retour' }).click()
+  }
+  expect(erreurs).toEqual([])
+})
+
+test('avec « moins d’animations », sous la neige et train arrêté, rien ne bouge', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await ouvrirLeJeu(page)
+  await page.evaluate(() => localStorage.setItem('tchoutchou-jeu-ambiance', 'neige'))
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(4)
+  // Une capture d'écran : ce qui est peint en 3D ne se relit pas dans le canevas.
+  const avant = await toile(page).screenshot()
+  const images = (await etat(page)).images
+  await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(images + 6)
+  expect((await toile(page).screenshot()).equals(avant)).toBe(true)
 })

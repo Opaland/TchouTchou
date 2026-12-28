@@ -1,29 +1,20 @@
 /** Les rails en bois : une planche à deux rainures qui suit chaque segment, et ses piliers quand elle monte. */
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
-import { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
 import type { Scene } from '@babylonjs/core/scene'
 import { poseSur, type Segment } from '../domaine/reseau'
 import { longueurElement, type Catalogue } from '../../domaine/circuit'
-import { auSol, rouleau, U } from './outils'
+import { auSol, lineaire, peinture, rouleau, U } from './outils'
 
 /** La coupe d'un rail, en millimètres : [écart à l'axe, hauteur]. Les rainures sont à ±13. */
 const COUPE: Array<[number, number]> = [
-  [-20, 0], [-20, 12], [-16.5, 12], [-15.5, 8], [-10.5, 8], [-9.5, 12], [9.5, 12], [10.5, 8], [15.5, 8], [16.5, 12], [20, 12], [20, 0],
+  [-20, 0], [-20, 10.5], [-18.8, 12], [-16.5, 12], [-15.5, 8], [-10.5, 8], [-9.5, 12], [9.5, 12], [10.5, 8], [15.5, 8], [16.5, 12], [18.8, 12], [20, 10.5], [20, 0],
 ]
-const BOIS = ['#e3bd7c', '#d7ab66']
-const RAINURE = '#9c7440'
-
-export function matiereBois(scene: Scene): StandardMaterial {
-  const m = new StandardMaterial('bois-voie', scene)
-  m.diffuseColor = Color3.White()
-  m.specularColor = new Color3(0.06, 0.05, 0.04)
-  return m
-}
+const BOIS = ['#e9bf80', '#dcab68']
+const RAINURE = '#a87a45'
 
 /** La planche du segment, entre `de` et `a` millimètres. */
-export function rail(scene: Scene, seg: Segment, cat: Catalogue, matiere: StandardMaterial, de = 0, a = seg.longueur, surplus = 0, teinte?: string): Mesh {
+export function rail(scene: Scene, seg: Segment, cat: Catalogue, de = 0, a = seg.longueur, surplus = 0, teinte?: string): Mesh {
   const bornes: number[] = []
   let d = 0
   for (const e of seg.elements) bornes.push((d += longueurElement(e, cat)))
@@ -31,6 +22,7 @@ export function rail(scene: Scene, seg: Segment, cat: Catalogue, matiere: Standa
   const positions: number[] = []
   const indices: number[] = []
   const couleurs: number[] = []
+  const uvs: number[] = []
   const stations = Array.from({ length: pas + 1 }, (_, i) => de + ((a - de) * i) / pas)
   // Une fente sombre entre deux pièces : on voit les rails que l'on a assemblés.
   for (const b of bornes.slice(0, -1)) if (b > de + 2 && b < a - 2) stations.push(b - 1.2, b, b + 1.2)
@@ -45,10 +37,11 @@ export function rail(scene: Scene, seg: Segment, cat: Catalogue, matiere: Standa
       const x = p.x - Math.sin(c) * lat
       const y = p.y + Math.cos(c) * lat
       positions.push(x * U, (p.z + h + surplus) * U, y * U)
-      const creux = h === 8 || (h === 12 && Math.abs(lat) < 17 && Math.abs(lat) > 9)
-      const couleur = Color3.FromHexString(teinte ?? (fente ? '#8a6436' : creux ? RAINURE : BOIS[Math.max(0, piece) % 2]!))
-      const ombre = h === 0 ? 0.72 : 1
-      couleurs.push(...new Color4(couleur.r * ombre, couleur.g * ombre, couleur.b * ombre, 1).asArray())
+      uvs.push(s / 160, lat / 50 + Math.max(0, piece) * 0.37)
+      const creux = h === 8
+      const couleur = lineaire(teinte ?? (fente ? '#8a6436' : creux ? RAINURE : BOIS[Math.max(0, piece) % 2]!))
+      const ombre = h === 0 ? 0.55 : 1
+      couleurs.push(couleur.r * ombre, couleur.g * ombre, couleur.b * ombre, 1)
     })
     if (i > 0) {
       const base = (i - 1) * n
@@ -58,10 +51,12 @@ export function rail(scene: Scene, seg: Segment, cat: Catalogue, matiere: Standa
   const normales: number[] = []
   VertexData.ComputeNormals(positions, indices, normales)
   const data = new VertexData()
-  Object.assign(data, { positions, indices, normals: normales, colors: couleurs })
+  Object.assign(data, { positions, indices, normals: normales, colors: couleurs, uvs })
   const mesh = new Mesh(`rail-${seg.id}`, scene)
   data.applyToMesh(mesh)
+  const matiere = peinture(scene, '#ffffff', { genre: 'voie' })
   matiere.backFaceCulling = false
+  matiere.twoSidedLighting = true
   mesh.material = matiere
   mesh.receiveShadows = true
   return mesh
@@ -78,9 +73,9 @@ export function piliers(scene: Scene, seg: Segment): Mesh[] {
       const c = (p.cap * Math.PI) / 180
       const x = p.x - Math.sin(c) * lat
       const y = p.y + Math.cos(c) * lat
-      liste.push(rouleau(scene, '#c2905a', 1.4, p.z * U, { x: x * U, y: (p.z * U) / 2, z: y * U }))
+      liste.push(rouleau(scene, peinture(scene, '#c2905a', { genre: 'bois' }), 1.4, p.z * U, { x: x * U, y: (p.z * U) / 2, z: y * U }))
     }
-    liste.push(rouleau(scene, '#a97f3f', 1.4, 0.4, { x: pied.x, y: 0.2, z: pied.z }))
+    liste.push(rouleau(scene, peinture(scene, '#a97f3f', { genre: 'bois' }), 6, 0.4, { x: pied.x, y: 0.2, z: pied.z }))
   }
   return liste
 }

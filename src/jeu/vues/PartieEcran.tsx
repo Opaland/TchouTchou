@@ -8,6 +8,7 @@ import { aiguillageBloque, avancer, gareSous, basculer, commander, creerPartie, 
 import { sensVoie, type SensVoie } from '../domaine/places'
 import { aiguillages } from '../domaine/reseau'
 import { distanceJusqua, longueurDe } from '../domaine/trains'
+import { AMBIANCES, DESSINS_AMBIANCES, garderAmbiance, lireAmbiance, NOMS_AMBIANCES } from '../ambiance'
 import { creerSceneJeu, VUES, webglDisponible, type SceneJeu, type Vue } from '../rendu/scene'
 import { Forme } from './Forme'
 import { Branche, Picto } from './Picto'
@@ -101,6 +102,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
   }, [aConfirmer])
   const [avecSon, setAvecSon] = useState(() => lirePreferences().son)
   const [panne, setPanne] = useState(() => !webglDisponible())
+  const [ambiance, setAmbiance] = useState(lireAmbiance)
   const gagneRef = useRef(gagne)
   useEffect(() => {
     gagneRef.current = gagne
@@ -137,6 +139,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
       dessin = creerSceneJeu(toile.current, () => partie.current!, cat, {
         calme: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         aiguillage: bascule,
+        ambiance: lireAmbiance(),
         image: (dt) => {
           avancer(p, dt)
           const moi = p.rames.find((r) => r.id === choisi.current)
@@ -251,6 +254,12 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
     scene.current?.definirVue(v)
     setVue(v)
   }, [vue])
+  const changerDAmbiance = useCallback(() => {
+    const a = AMBIANCES[(AMBIANCES.indexOf(ambiance) + 1) % AMBIANCES.length]!
+    garderAmbiance(a)
+    scene.current?.definirAmbiance(a)
+    setAmbiance(a)
+  }, [ambiance])
   const klaxonner = useCallback(() => {
     setAConfirmer(false)
     reveiller()
@@ -283,6 +292,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
       else if (k === 'r') changerDeSens()
       else if (k === 'c') changerDeVue()
       else if (k === 'k') klaxonner()
+      else if (k === 'm') changerDAmbiance()
       else if (/^[1-9]$/.test(k)) {
         const a = partie.current && aiguillages(partie.current.reseau)[Number(k) - 1]
         if (a) bascule(a.id)
@@ -291,7 +301,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
     }
     window.addEventListener('keydown', touche)
     return () => window.removeEventListener('keydown', touche)
-  }, [conduire, changerDeSens, changerDeVue, klaxonner, bascule])
+  }, [conduire, changerDeSens, changerDeVue, changerDAmbiance, klaxonner, bascule])
 
   const moi = tableau.trains.find((t) => t.id === tableau.choisi) ?? tableau.trains[0]!
   const gare = (id: string) => niveau.gares.find((g) => g.id === id)!
@@ -333,6 +343,10 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
       <div className="jeu-outils">
         <button type="button" className="jeu-rond" aria-label={`Changer de vue (${NOMS_VUES[vue]})`} onClick={changerDeVue}><Picto nom="vue" /></button>
         <button type="button" className="jeu-rond" aria-pressed={avecSon} aria-label="Son" onClick={basculerSon}><Picto nom={avecSon ? 'son' : 'muet'} /></button>
+        {/* Dans la rangée des outils, pas sur la table : il y cacherait un aiguillage. */}
+        <button type="button" className="jeu-rond jeu-temps" aria-label={`Changer le temps (${NOMS_AMBIANCES[ambiance]})`} onClick={changerDAmbiance}>
+          <span aria-hidden="true">{DESSINS_AMBIANCES[ambiance]}</span>
+        </button>
         {/* Un doigt qui traîne n'efface pas la partie : il faut appuyer deux fois. */}
         <button type="button" className={aConfirmer ? 'jeu-rond sur' : 'jeu-rond'} aria-label="Recommencer" onClick={() => {
           if (aConfirmer) recommencer()

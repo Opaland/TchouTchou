@@ -18,6 +18,7 @@
 /* 60 px au moins pour un petit doigt, sur tout téléphone. En pixels : à texte agrandi, la rangée tient toujours en largeur. */
 .jeu-rond { width: 60px; height: 60px; flex: none; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 3px solid var(--bois-fonce); background: #fbf1d8; box-shadow: 0 3px 0 var(--bois-fonce); }
 .jeu-rond.sur { background: #ffd54a; }
+.jeu-temps { font-size: 28px; line-height: 1; }
 .jeu-picto { width: 1.6rem; height: 1.6rem; flex: none; }
 .jeu-rond .jeu-picto { width: min(1.6rem, 34px); height: min(1.6rem, 34px); }
 .jeu-mission, .jeu-compte { background: rgb(255 250 238 / 0.93); border: 2px solid var(--bois-fonce); border-radius: 0.9rem; padding: 0.2rem 0.6rem; }
@@ -32,7 +33,7 @@
 .jeu-gares li { display: flex; align-items: center; gap: 0.3rem; background: rgb(255 250 238 / 0.93); border-radius: 2rem; padding: 0.1rem 0.6rem 0.1rem 0.3rem; font-size: 0.8rem; font-weight: 700; }
 .jeu-gares b { background: var(--encre); color: #fff; border-radius: 1rem; padding: 0 0.45rem; }
 .jeu-forme { width: 1.3rem; height: 1.3rem; flex: none; }
-.jeu-outils { display: flex; gap: min(0.6rem, 10px); margin-left: auto; }
+.jeu-outils { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: min(0.6rem, 10px); margin-left: auto; }
 .jeu-bas { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; padding: 0.4rem 0.3rem calc(env(safe-area-inset-bottom) + 0.5rem); background: #fbf1d8; border-top: 4px solid var(--bois-fonce); }
 .jeu-reglages { flex: 0 1 auto; min-height: 0; overflow-y: auto; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
 .jeu-reglages > * { flex: none; padding-bottom: 4px; }

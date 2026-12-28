@@ -21,6 +21,28 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Nouveautés
+
+- **Chef de gare, bien plus beau.** La locomotive est une vraie machine à vapeur
+  en jouet : chaudière cerclée de laiton, roues à rayons, bielles qui tournent,
+  cabine à fenêtres, phare. Les wagons, les gares et les bonshommes sont
+  détaillés. Autour : des collines boisées, de l’eau, de l’herbe et des fleurs.
+  La vue « Dans la cabine » est à l’intérieur de la cabine.
+- **Le temps qu’il fait se choisit** (un bouton de plus à côté de « Vue »,
+  ou la touche M) : beau temps, soleil couchant, nuit avec phare et fenêtres allumées, pluie,
+  neige, brouillard. Le choix est gardé sur l’appareil. Avec « réduire les
+  animations », rien ne tombe et rien ne bouge en plus du train.
+- **Le jeu s’ajuste à l’appareil.** Sur un téléphone ou une machine modeste, il
+  retire d’abord les effets les plus lourds. Le téléchargement du jeu grossit
+  d’environ 180 Ko (compressé).
+
+#### Corrections
+
+- **Chef de gare : revenir à la vue d’en haut cadre à nouveau toute la table.**
+  Après la vue dans la cabine, on restait collé au train.
+
 ## 1.0.0 — 28 décembre 2026
 
 ### L'application
