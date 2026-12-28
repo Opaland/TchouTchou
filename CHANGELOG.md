@@ -28,6 +28,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Au jeu, la carte « Bravo ! » tient à l’écran d’un petit téléphone avec un très
   grand texte.** « Rejouer » et « Retour » sont côte à côte. Sur un petit écran,
   son texte grandit moins que le reste.
+- **Dans l’atelier, au clavier, le contour de « Retour » se voit en entier.**
 
 ## 1.3.0 — 28 décembre 2026
 

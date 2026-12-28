@@ -690,6 +690,8 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .atelier .entete { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .atelier h1 { font-size: 1.6rem; }
 .atelier h1:focus { outline: none; }
+/* « Retour » est tout en haut de la page : son contour se serre contre lui, sinon le bord de l'écran le rogne. */
+.atelier .retour:focus-visible { outline-offset: 0; box-shadow: 0 0 0 4px var(--blanc); }
 /* Deux lignes réservées et un bord toujours là : la palette ne saute pas sous le doigt quand le message change.
    La taille du texte est choisie pour que chaque phrase tienne sur sa ligne, à chaque largeur de téléphone. */
 .atelier .etat {

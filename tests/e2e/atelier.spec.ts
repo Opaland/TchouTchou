@@ -1308,3 +1308,22 @@ test('texte agrandi à 200 % : les deux tiroirs et leurs pièces restent dans l�
   const debords = await page.locator('.geste .quoi, .tiroirs .bouton').evaluateAll((els) => els.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent))
   expect(debords).toEqual([])
 })
+
+test('le contour de focus de « Retour » reste entier en haut de l’écran', async ({ page }) => {
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
+  const retour = page.locator('.atelier .retour')
+  // Au clavier : le contour ne se montre qu'à lui.
+  await retour.focus()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Shift+Tab')
+  await expect(retour).toBeFocused()
+  // Ce qui dépasse du lien : le contour et son liseré blanc.
+  const haut = await retour.evaluate((e) => {
+    const s = getComputedStyle(e)
+    const contour = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth)
+    const lisere = Math.max(0, ...[...s.boxShadow.matchAll(/0px 0px 0px (\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1])))
+    return e.getBoundingClientRect().top + window.scrollY - Math.max(contour, lisere)
+  })
+  expect(haut).toBeGreaterThanOrEqual(0)
+})
