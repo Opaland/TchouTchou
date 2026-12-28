@@ -7,7 +7,8 @@ import type { Circuit, Element } from '../domaine/circuit'
 import { manqueAuDefi, titreDefi } from '../domaine/defis'
 import { catalogue, indexer } from '../domaine/pieces'
 import { NOM_MAX } from '../domaine/sauvegarde'
-import { ATELIER, brouillonEnCours, useMagasin } from '../etat/magasin'
+import { ATELIER, brouillonEnCours, decorsEmportes, useMagasin } from '../etat/magasin'
+import { direSansPlace } from '../domaine/decor-suit'
 import { cm } from './Idees'
 import { Icone } from './Icone'
 import { BOITE_PLEINE } from './Monte'
@@ -215,6 +216,13 @@ export function Atelier() {
   const rienARetirer = n === 0 || cherche
   const effacement = useDeuxGestes(!rienARetirer)
 
+  // Un tunnel ou un passage du circuit qu'on retouche, sans droite où aller : on le dit avant de garder.
+  const decorsGardes = useMagasin((s) => s.decors)
+  const sansPlace = useMemo(() => {
+    const emportes = brouillon && ferme && !intact ? decorsEmportes({ decors: decorsGardes, cotes }, brouillon) : null
+    return emportes && direSansPlace(emportes.avant, emportes.suivis)
+  }, [brouillon, ferme, intact, decorsGardes, cotes])
+
   /** La boucle inventée est finie : le petit train part aussitôt dessus, avant tout champ à remplir. */
   const boucle = ferme && !intact && !defi
   const formulaire = (bouton?: ReactNode) => (
@@ -237,6 +245,12 @@ export function Atelier() {
           onChange={(e) => nommerBrouillon(e.target.value)}
         />
       </label>
+      {sansPlace && (
+        <p className="note avec-picto sans-place" role="status">
+          <Picto id={sansPlace.genre === 'tunnel' ? 'tunnel' : 'passage-a-niveau'} />
+          <span>{typo(`Pas de droite libre pour ${sansPlace.quoi} : ${sansPlace.plusieurs ? 'ils ne suivront' : 'il ne suivra'} pas.`)}</span>
+        </p>
+      )}
       <button type="submit" className={defi ? 'bouton' : 'bouton principal'} ref={defi ? undefined : garder}>
         <Icone nom="coeur" />
         Garder ce circuit

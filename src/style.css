@@ -738,6 +738,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 @media (max-width: 23.5rem) { .garder:has(.bouton-train) label { flex-basis: 100%; } .garder:has(.bouton-train) .bouton { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.15; padding-inline: 0.7rem; } }
 .garder .boite-pleine { flex: 1 1 100%; padding: 0.5rem 0.7rem; border-radius: 0.7rem; background: #fde3df; border: 2px solid var(--rouge); font-weight: 700; }
 .garder .boite-pleine:empty { display: none; }
+.garder .sans-place { flex: 1 1 100%; }
 .garder input { min-height: 3rem; width: 100%; padding: 0 0.7rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); }
 /* Deux outils côte à côte, l'un sous l'autre quand le texte agrandi n'y tient plus. */
 .atelier .outils { margin-top: 0; gap: 0.75rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4rem), 1fr)); align-items: stretch; }

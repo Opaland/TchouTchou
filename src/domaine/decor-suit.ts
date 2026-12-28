@@ -115,3 +115,14 @@ export function suivreRetouche(liste: readonly DecorPose[], ancien: Circuit, neu
     return rang === undefined ? garde : [...garde, { ...d, rang }]
   }, [])
 }
+
+/** Les tunnels et passages gardés qui n'ont trouvé aucune droite, nommés ; `null` si tous ont la leur. */
+export function direSansPlace(gardes: readonly DecorPose[], places: readonly { genre: string }[]): { quoi: string; plusieurs: boolean; genre: 'tunnel' | 'passage' } | null {
+  const manquent = (['tunnel', 'passage'] as const).flatMap((genre) => {
+    const n = gardes.filter((d) => d.genre === genre).length - places.filter((d) => d.genre === genre).length
+    return n > 0 ? [{ genre, n }] : []
+  })
+  if (manquent.length === 0) return null
+  const quoi = manquent.map(({ genre, n }) => (genre === 'tunnel' ? (n > 1 ? `${n} tunnels` : 'le tunnel') : n > 1 ? `${n} passages à niveau` : 'le passage à niveau')).join(' et ')
+  return { quoi, plusieurs: manquent.length > 1 || manquent[0]!.n > 1, genre: manquent[0]!.genre }
+}

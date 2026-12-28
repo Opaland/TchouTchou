@@ -33,6 +33,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - **Après un échange de rails, plus de tunnel ni de passage sur un aiguillage.** Le décor se dessine sur la
   droite libre la plus proche ; ce qui est gardé ne change pas.
+- **Un tunnel ou un passage qui ne trouve plus de droite est dit.** L'atelier l'annonce avant de garder le
+  circuit retouché, et la fiche quand un échange de rails ne lui laisse pas de place.
 
 ### Le moteur
 
