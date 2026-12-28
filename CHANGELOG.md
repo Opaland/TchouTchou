@@ -1277,6 +1277,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Sur le plan, le rail à clochette se reconnaît.** La clochette n’était qu’un point jaune à côté de la
+  voie, qu’on prenait pour un repère. C’est maintenant la petite cloche de « Mes rails », debout sur un
+  pied de bois qui tient au rail.
 - **Un « T » ou un « U » qui se referme à 8 mm tout juste est fermé aussi dans l'atelier** : sa fiche le disait fermé, et « Modifier ce circuit » affichait « Encore 1 cm pour fermer la boucle ». Reçu par un lien, il se range aussi dans « Mes circuits ».
 - **Les longueurs des pièces de la maison ont été relevées au mètre** (lu sur
   des photos) : petite droite 10 cm au lieu de 11, très petite droite et

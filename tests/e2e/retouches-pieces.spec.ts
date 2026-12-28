@@ -122,7 +122,7 @@ test('sur la fiche, le tunnel est à sortir, se reconnaît de « Mes rails » au
   // Ce qui dépasse du rail est cerné d'un trait sombre : il se voit sur le feutre comme sur le bois.
   const trait = (selecteur: string) => plan.locator(selecteur).first().evaluate((e) => getComputedStyle(e).stroke)
   expect(await trait('[data-dessous="passage"] rect')).toBe(ENCRE)
-  expect(await trait('[data-habit="clochette"] circle')).toBe(ENCRE)
+  expect(await trait('[data-habit="clochette"] [data-cloche]')).toBe(ENCRE)
   expect(await trait('[data-habit="pont-arcs"] path')).toBe(ENCRE)
   expect(await trait('[data-habit="tunnel"] [data-toit]')).toBe(ENCRE)
 
@@ -147,13 +147,22 @@ test('sur les cartes des idées, clochette, route et arcs gardent une taille qu�
         return { couleur: style.stroke, trait: parseFloat(style.strokeWidth) * Math.hypot(m.a, m.b), taille: Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height) }
       }),
     )
-  const cloches = await traits('[data-habit="clochette"] circle:first-child')
+  const cloches = await traits('[data-habit="clochette"] [data-cloche]')
   expect(cloches.length).toBeGreaterThan(0)
   for (const c of cloches) {
     expect(c.taille).toBeGreaterThanOrEqual(9)
     expect(c.couleur).toBe(ENCRE)
     expect(c.trait).toBeGreaterThanOrEqual(1)
   }
+  // La cloche et son pied tiennent dans la carte, sur les grands circuits aussi.
+  const coupees = await page.locator('.idee [data-pied]').evaluateAll((pieds) =>
+    pieds.filter((p) => {
+      const c = (p as SVGElement).ownerSVGElement!.getBoundingClientRect()
+      const r = p.getBoundingClientRect()
+      return r.left < c.left - 0.5 || r.right > c.right + 0.5 || r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5
+    }).length,
+  )
+  expect(coupees).toBe(0)
   const arcs = await traits('[data-habit="pont-arcs"] path')
   expect(arcs.length).toBeGreaterThan(0)
   // Le liseré sombre dessous, la couleur dessus : au moins 2,5 pixels de couleur, et un liseré qui dépasse.
@@ -195,4 +204,26 @@ test('« Modifier ce circuit » sur un circuit ordinaire ne dit rien de tel', as
   await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
   await expect(page.getByText('La boucle est fermée !')).toBeVisible()
   await expect(page.locator('.atelier .refait')).toHaveCount(0)
+})
+
+test('sur le plan, la clochette est une cloche debout sur son pied de bois, pas un point posé à côté de la voie', async ({ page }) => {
+  await semer(page, { inventaire: { ...COFFRET_50, 'clochette-brio': 2 } })
+  // Deux clochettes face à face : la voie y court dans un sens puis dans l'autre.
+  await page.goto('/#circuit=GGGGKGGGGK&nom=Deux%20cloches')
+  const plan = page.locator('.tapis:not(.pour-impression) svg.plan')
+  await expect(plan.locator('[data-cloche]')).toHaveCount(2)
+  for (let i = 0; i < 2; i++) {
+    const vue = await plan.locator('[data-cloche]').nth(i).evaluate((e) => {
+      const m = (e as SVGGraphicsElement).getScreenCTM()!
+      const r = e.getBoundingClientRect()
+      return { penche: Math.atan2(m.b, m.a), large: r.width }
+    })
+    expect(Math.abs(vue.penche)).toBeLessThan(0.01)
+    expect(vue.large).toBeGreaterThanOrEqual(12)
+  }
+  // Le pied touche la voie et porte la cloche : ils se lisent d'un seul tenant.
+  const pied = plan.locator('[data-dessous="clochette"] [data-pied]')
+  await expect(pied).toHaveCount(2)
+  const couleur = await pied.first().evaluate((e) => getComputedStyle(e).fill)
+  expect(couleur).toBe('rgb(230, 200, 143)')
 })
