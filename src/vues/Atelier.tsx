@@ -55,17 +55,17 @@ function DessinGeste({ geste }: { geste: Geste }) {
 function phrase(etat: Bilan): [string, string?] {
   switch (etat.etat) {
     case 'vide':
-      return ['Touchez une pièce pour commencer.']
+      return ['Touche une pièce pour commencer.']
     case 'ferme':
       return ['La boucle est fermée !']
     case 'chevauche':
-      return ['Deux voies se touchent ici.', 'Retirez la dernière pièce.']
+      return ['Deux voies se touchent ici.', 'Retire la dernière pièce.']
     case 'pilier':
-      return ['Un pilier gêne la voie du dessous.', 'Retirez des pièces.']
+      return ['Un pilier gêne la voie du dessous.', 'Retire des pièces.']
     case 'tunnel':
-      return ['Il faut un tunnel ici, sous le pont.', 'Ajoutez-en un dans « Mes rails », ou retirez des pièces.']
+      return ['Il faut un tunnel ici, sous le pont.', 'Ajoute-en un dans « Mes rails », ou retire des pièces.']
     case 'impossible':
-      return ['Une pièce est à la mauvaise hauteur.', 'Retirez-la.']
+      return ['Une pièce est à la mauvaise hauteur.', 'Retire-la.']
     case 'ouvert':
       if (etat.deTravers) return ['Presque ! Le bout arrive de travers.']
       return [`Encore ${cm(etat.distance)} pour fermer la boucle.`, etat.enHaut ? 'La voie est en haut.' : undefined]
@@ -79,7 +79,7 @@ const ECHECS: Record<Echec | 'tunnel', string> = {
   tunnel: 'Il manque un tunnel dans la caisse.',
   courbes: 'Il manque des courbes dans la caisse.',
   pieces: 'Il manque des pièces dans la caisse.',
-  autre: 'Retirez des pièces et réessayez.',
+  autre: 'Retire des pièces et réessaie.',
 }
 
 /** Durée pendant laquelle un second appui trop rapide est ignoré, quand les boutons viennent de changer de place. */
@@ -125,7 +125,7 @@ export function Atelier() {
   useEffect(() => {
     if (defi && defiReussi) noterDefi(defi)
   }, [defi, defiReussi, noterDefi])
-  const [principal, complement] = defiReussi ? ['Défi réussi !', 'Une étoile de plus.'] : manqueDefi ? [`Pas encore… ${manqueDefi}`, 'Retire des rails, puis change-les.'] : defi && etat.etat === 'vide' ? ['Touche une pièce pour commencer.'] : phrase(etat)
+  const [principal, complement] = defiReussi ? ['Défi réussi !', 'Une étoile de plus.'] : manqueDefi ? [`Pas encore… ${manqueDefi}`, 'Retire des rails, puis change-les.'] : phrase(etat)
   // La copie intacte d'un circuit ouvert par « Modifier » : rien à garder tant qu'on n'y a rien changé.
   const intact = n > 0 && brouillonEnCours(brouillon) === null
 
@@ -349,7 +349,7 @@ export function Atelier() {
         </p>
       )}
       {ferme && intact ? (
-        <p className="avis consigne">Pour changer ce circuit, retirez des pièces par le bout, puis posez-en d’autres.</p>
+        <p className="avis consigne">Pour changer ce circuit, retire des pièces par le bout, puis pose-en d’autres.</p>
       ) : manqueDefi || boucle ? null : ferme ? (
         formulaire()
       ) : (
@@ -424,7 +424,7 @@ export function Atelier() {
       </div>
 
       {/* Sous les outils : la note ne pousse aucun bouton hors de l'écran. */}
-      {caisse.illimitee && !ferme && <p className="note">La caisse est vide : vous pouvez poser toutes les pièces.</p>}
+      {caisse.illimitee && !ferme && <p className="note">La caisse est vide : tu peux poser toutes les pièces.</p>}
       {/* Une fois la palette revenue, le rappel passe sous les outils : il ne pousse aucun bouton. */}
       {refait && !(ferme && intact) && (
         <p className="note refait" role="status">
