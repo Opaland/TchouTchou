@@ -29,6 +29,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   regroupées, au lieu d'attendre qu'on y pense. Celles des paquets npm sont
   adoptées toutes seules quand toutes les vérifications sont vertes.
 
+### Le moteur
+
+#### Préparations
+
+- **Deux trains sur la même boucle, côté calcul** : un moteur qui les fait
+  rouler sans jamais se toucher, celui qui rattrape l’autre ralentit puis
+  attend. Rien n’est branché à l’écran ; dans le jeu « Chef de gare », les deux
+  trains ont leur propre calcul.
+
 ## 1.0.0 — 28 décembre 2026
 
 ### L'application
