@@ -160,7 +160,9 @@ test('après un échange de rails, les décors restent au même endroit : fiche,
 
   await page.getByRole('button', { name: 'Décorer' }).click()
   await expect(tapis(page).locator('[data-rail]')).toHaveCount(13)
-  expect(await ou('.decorer .plan')).toEqual(avant)
+  // Le cadre de « Décorer » est plus large : les figures y sont dessinées à une autre échelle, au même endroit.
+  const sansEchelle = (l: string[]) => l.map((d) => d.replace(/ scale\(.*\)/, ''))
+  expect(sansEchelle(await ou('.decorer .plan'))).toEqual(sansEchelle(avant))
   await outil(page, 'Fini').click()
 
   await page.getByRole('button', { name: 'En relief' }).click()

@@ -25,6 +25,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Sur la fiche d’un circuit : « J’ai », « Il prend », « Il reste ».** Un
+  tableau, rail par rail, dit ce que la caisse contient, ce que ce circuit prend
+  et ce qui reste (ou ce qui manque). « Un deuxième circuit avec le reste » en
+  cherche un autre avec les seuls rails libres, pour monter les deux à la fois.
+  Après un échange, il part du circuit adapté et laisse de côté les rails qu’on
+  n’a pas trouvés. La place pour les poser côte à côte n’est pas vérifiée.
+  « Imprimer aussi ce tableau » l’ajoute à la feuille. Il faut avoir rempli « Mes rails ».
 - **« Je ne la trouve pas » : l’application propose de remplacer le rail.** Si
   la caisse a de quoi faire la même chose avec ce qui reste (une grande courbe =
   deux petites, par exemple), le guide le montre : « J’échange », et la suite du

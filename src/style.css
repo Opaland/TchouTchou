@@ -359,6 +359,19 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .liste-pieces li { display: flex; align-items: center; gap: 0.5rem; }
 .liste-pieces strong { font-size: 1.35rem; min-width: 1.6rem; text-align: right; }
 .liste-pieces .picto { width: 2.8rem; height: 2.1rem; flex: none; }
+.compte table { width: 100%; max-width: 36rem; border-collapse: collapse; }
+.compte th, .compte td { padding: 0.25rem 0.35rem; border-bottom: 1px solid #d5e4da; text-align: right; }
+.compte thead th { font-size: 0.9rem; color: var(--sourd); vertical-align: bottom; }
+.compte thead th:first-child, .compte tbody th { text-align: left; }
+.compte tbody th { font-weight: 400; }
+.compte tbody th span { display: flex; align-items: center; gap: 0.4rem; }
+.compte .picto { width: 2.4rem; height: 1.8rem; flex: none; }
+.compte td { font-size: 1.15rem; font-weight: 700; }
+.compte td.manque { color: #a3271e; font-size: 1rem; }
+.compte .imprimer-compte { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+.compte .imprimer-compte input { width: 1.4rem; height: 1.4rem; }
+.deuxieme .second .tapis { height: 14rem; }
+@media (max-width: 22rem) { .compte .picto { display: none; } }
 .liste-pieces li:has(.pas-eue) { flex-wrap: wrap; }
 .liste-pieces li:has(.proposition) { grid-column: 1 / -1; }
 .liste-pieces .nom-rail { display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0; }
@@ -937,7 +950,14 @@ main:has(.atelier) { padding-bottom: 0; }
   /* Et s'il faut en plus dire ce qui manque dans la caisse, ils se serrent encore. */
   .fiche:has(.pose):has(.alerte) .tapis { height: 5.5cm; }
   .fiche:has(.alerte) .pose .plan-piece { max-height: 4.5cm !important; }
-  .reste, .fiche .alerte .bouton { display: none; }
+  .compte.pas-imprime, .compte .imprimer-compte, .deuxieme, .fiche .alerte .bouton { display: none; }
+  .compte table { font-size: 9pt; line-height: 1.15; }
+  .compte th, .compte td { padding: 0 0.3rem; }
+  .compte h2 { margin: 0; }
+  .compte .picto { display: none; }
+  .compte td, .compte td.manque { font-size: 9pt; }
+  /* Avec le tableau en plus, le plan se serre pour que la feuille reste unique. */
+  .fiche:has(.compte:not(.pas-imprime)) .tapis { height: 7cm; }
   .fiche .liste-pieces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pied-impression { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1pt solid #9fb8ab; break-inside: avoid; }
   .pied-impression .qr { width: 2.6cm; height: 2.6cm; flex: none; }

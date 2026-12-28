@@ -6,10 +6,13 @@ import { trouver } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
 import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, defautsDeMontage } from '../domaine/validation'
+import { CompteCaisse } from './CompteCaisse'
+import { DeuxiemeCircuit } from './DeuxiemeCircuit'
 
 import { estEcarte } from '../domaine/ecartes'
 import { versGestes } from '../domaine/atelier'
 import { encoder } from '../domaine/partage'
+import { ecartees } from '../domaine/echange'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { reprise } from '../domaine/montage'
@@ -155,6 +158,9 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   )
   // Sans rails saisis (lien reçu d'un proche, circuit du coffret d'essai), on ne sait pas ce qui manque : on ne l'affirme pas.
   const caisseConnue = totalVoie(inventaire, cat) > 0
+  // Ce qui reste pour un deuxième circuit : pas les sortes échangées, la caisse les compte mais on ne les a pas trouvées.
+  const sansElles = new Set(adapte ? ecartees(circuit, suivi) : [])
+  const resteLibre = Object.fromEntries(Object.entries(infos.reste).filter(([id]) => !sansElles.has(id)))
   const manque = caisseConnue && Object.keys(infos.manque).length > 0
   const appliquer = (elements: Element[] | null) => {
     setEchange(elements && { code, elements })
@@ -333,12 +339,10 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
       {liste(infos.besoin)}
 
-      {caisseConnue && !manque && Object.keys(infos.reste).length > 0 && (
-        // Sur la feuille imprimée, seul compte ce qu'il faut sortir : le reste de la caisse n'y va pas.
-        <div className="reste">
-          <h2>Ce qui reste dans la caisse</h2>
-          {liste(infos.reste)}
-        </div>
+      {caisseConnue && <CompteCaisse inventaire={inventaire} besoin={infos.besoin} cat={cat} />}
+      {/* Quand il manque des rails à celui-ci, on n'en propose pas un second. */}
+      {caisseConnue && !manque && totalVoie(resteLibre, cat) > 0 && (
+        <DeuxiemeCircuit key={JSON.stringify([circuit.id, encoder(suivi), resteLibre, cotes, piece])} premier={suivi} reste={resteLibre} cat={cat} cotes={cotes} piece={piece} />
       )}
 
       <div className="actions">
