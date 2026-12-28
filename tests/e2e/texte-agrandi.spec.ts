@@ -56,3 +56,17 @@ test('à 320 px, le tableau empilé garde ses rôles et dit chaque nombre', asyn
   await expect(ligne.getByRole('cell')).toHaveText(['16', '8', '8'])
   expect(await ligne.getByRole('cell').evaluateAll((l) => l.map((e) => getComputedStyle(e, '::before').content))).toEqual(['"J’ai"', '"Il prend"', '"Il reste"'])
 })
+
+test('à 320 px, « Mes rails » reste dans la largeur et le menu répond', async ({ page }) => {
+  await ouvrir(page, 320)
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
+  await expect.poll(() => largeurDePage(page)).toBeLessThanOrEqual(320)
+  // Chaque compteur tient dans sa ligne, et ses deux boutons restent assez grands pour un doigt.
+  const compteurs = await page.locator('.piece, .vehicule').evaluateAll((l) =>
+    l.filter((e) => e.scrollWidth > e.clientWidth || [...e.querySelectorAll('button')].some((b) => Math.min(b.offsetWidth, b.offsetHeight) < 44)).map((e) => e.textContent),
+  )
+  expect(compteurs).toEqual([])
+  await page.locator('nav.train button', { hasText: 'Idées' }).click({ timeout: 5000 })
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+})

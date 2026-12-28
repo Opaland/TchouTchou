@@ -65,7 +65,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Colonnes assez larges pour qu'un nom comme « Aiguillage à gauche » ne soit jamais coupé au milieu d'un mot. */
 .pieces { display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
 /* Les rayons de « Mes rails » : un sous-titre, puis ses pièces. */
-.rayon { display: grid; gap: 0.4rem; }
+/* La colonne de « Mes rails » ne s’élargit pas pour un mot ou un compteur trop long : la page défilerait de côté. */
+.page:has(.rayon) { grid-template-columns: minmax(0, 1fr); }
+.rayon { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
 .rayon h3 { font-size: 1.05rem; line-height: 1.2; font-weight: 700; color: var(--vert); margin-top: 0.25rem; }
 /* Le nom garde au moins dix lettres de large à côté du dessin : quand le compteur ne tient plus sur la même ligne,
    il passe dessous, à droite, quelle que soit la largeur de l'écran ou la taille du texte. */
@@ -96,14 +98,15 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .vehicule.vide { background: transparent; border-style: dashed; }
 .piece small { display: block; font-weight: 400; color: var(--sourd); }
 .picto { width: 3.6rem; height: 2.7rem; background: var(--feutre); border-radius: 0.5rem; }
-.compteur { display: flex; align-items: center; gap: 0.5rem; }
+/* Texte agrandi sur un petit écran : le compteur se serre à la largeur de l’écran au lieu de la dépasser. */
+.compteur { display: flex; align-items: center; gap: min(0.5rem, 2vw); }
 .compteur button {
-  width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0;
-  background: var(--vert); color: var(--blanc); font-size: 1.6rem; font-weight: 700; line-height: 1;
+  width: min(2.75rem, 18vw); height: min(2.75rem, 18vw); flex: none; border-radius: 50%; border: 0;
+  background: var(--vert); color: var(--blanc); font-size: min(1.6rem, 11vw); font-weight: 700; line-height: 1;
 }
 .compteur button:disabled, .compteur button[aria-disabled='true'] { background: #b9cbc1; cursor: not-allowed; }
 .compteur input {
-  width: 3.4rem; height: 2.75rem; text-align: center; font-weight: 800; font-size: 1.25rem;
+  width: min(3.4rem, 22vw); height: min(2.75rem, 18vw); text-align: center; font-weight: 800; font-size: min(1.25rem, 8vw);
   border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); appearance: textfield;
 }
 .compteur input::-webkit-inner-spin-button { appearance: none; }
@@ -900,6 +903,9 @@ main:has(.atelier) { padding-bottom: 0; }
 /* « C'est annulé » tient à côté de « Chercher » sur le plus petit écran : la barre ne change pas de hauteur sous le doigt. */
 @media (max-width: 22.5rem) { .barre-suite.avec-annulation { gap: 0.5rem; } .barre-suite.avec-annulation .bouton { padding-inline: 0.55rem; } }
 @media print { .barre-suite { display: none; } }
+/* Texte à 200 % sur un petit écran : les marges du gros bouton suivent l’écran, sinon il élargit toute la page. */
+.barre-suite > .bouton { padding-inline: min(1.1rem, 4vw); gap: min(0.45rem, 2vw); line-height: 1.15; }
+.barre-suite > .bouton .icone { width: min(1.5em, 10vw); height: min(1.5em, 10vw); }
 
 /* Fiche d'un circuit : la scène laisse la place de son en-tête, pour que vitesses et klaxon tiennent dans l'écran. */
 @media (min-height: 40rem) and (max-width: 36rem) { .fiche:not(.montage) .tapis:has(.scene) { height: max(16rem, min(62dvh, 100dvh - 18rem, 38rem)); min-height: 16rem; } }
