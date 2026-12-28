@@ -229,11 +229,14 @@ test('un seul appui sur « Recommencer » n’efface pas la partie', async ({ pa
   await page.getByRole('button', { name: 'Doucement' }).click()
   await page.getByRole('button', { name: 'Recommencer' }).click()
   await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'true')
-  // La demande de confirmation retombe au bout de 3 s : sur une machine lente, on la redemande.
-  await expect(async () => {
-    await page.getByRole('button', { name: 'Recommencer' }).click()
-    await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'false', { timeout: 1_000 })
-  }).toPass({ timeout: 15_000 })
+  // La demande de confirmation retombe au bout de 3 s. Une machine chargée peut mettre plus entre deux
+  // appuis de Playwright : les deux partent donc de la page, à 100 ms d’écart.
+  await page.getByRole('button', { name: 'Recommencer' }).evaluate(async (bouton: HTMLButtonElement) => {
+    bouton.click()
+    await new Promise((fini) => setTimeout(fini, 100))
+    bouton.click()
+  })
+  await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('au clavier, chaque écran du jeu commence à son titre', async ({ page }) => {
