@@ -30,7 +30,7 @@ const MEME_ENDROIT = 40
 const LE_TEMPS_DE_VOIR = 1200
 
 export function Inventaire() {
-  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, materielAvant, plusAvant, annuler } = useMagasin()
+  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, materielAvant, plusAvant, annuler, montrerReves } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const index = useMemo(() => indexer(pieces), [pieces])
   const rails = totalVoie(inventaire, index)
@@ -278,6 +278,15 @@ export function Inventaire() {
         )}
       </p>
 
+      {/* Du côté des parents, et seulement avec une caisse : sans elle, tout « manquerait ». */}
+      {rails > 0 && (
+        <div className="actions">
+          <button type="button" className="bouton" onClick={() => montrerReves(true)}>
+            <Icone nom="etoile" />
+            Circuits de rêve
+          </button>
+        </div>
+      )}
 
       <h2>Pièce par pièce</h2>
       {RANGEMENT.map((rayon, r) => (

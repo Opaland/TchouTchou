@@ -117,6 +117,9 @@ interface Etat extends Donnees {
   /** La planche à cocher, par-dessus les onglets. */
   collection: boolean
   montrerCollection: (oui: boolean) => void
+  /** Les circuits de rêve, ouverts depuis « Mes rails ». */
+  reves: boolean
+  montrerReves: (oui: boolean) => void
   /** La liste des écartés laissée ouverte : au retour d'une fiche, elle l'est encore. Jamais gardé sur l'appareil. */
   ecartesDeplies: boolean
   /** La vignette qu'on vient d'ouvrir : au retour, la planche s'y replace. */
@@ -381,6 +384,8 @@ export const useMagasin = create<Etat>()(
       montrerDefis: (defis) => set({ defis }),
       collection: false,
       montrerCollection: (collection) => set({ collection, vignette: null }),
+      reves: false,
+      montrerReves: (reves) => set({ reves }),
       vignette: null,
       ecartesDeplies: false,
       marquerMonte: (c) =>
@@ -427,7 +432,7 @@ export const useMagasin = create<Etat>()(
         }),
       aller: (onglet) => {
         oublierFragment()
-        set({ onglet, ouvert: null, defis: false, collection: false, ecartesDeplies: false, marquage: null, oublies: [], dejaGarde: null, recu: null })
+        set({ onglet, ouvert: null, defis: false, collection: false, reves: false, ecartesDeplies: false, marquage: null, oublies: [], dejaGarde: null, recu: null })
       },
       ouvrir: (ouvert, vue = 'plan') => {
         if (!ouvert) oublierFragment()
@@ -478,7 +483,7 @@ export const useMagasin = create<Etat>()(
             ...apres,
             avantCopie: { avant: gardees(s), apres },
             // Tout ce qui se déduisait des données d'avant repart de zéro.
-            atelier: false, defis: false, collection: false, vignette: null, neufs: false, grand: false, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null,
+            atelier: false, defis: false, collection: false, reves: false, vignette: null, neufs: false, grand: false, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null,
             propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
           }
         })
@@ -699,6 +704,7 @@ export function recevoir(circuit: Circuit, ranger = true) {
       atelier: false,
       defis: false,
       collection: false,
+      reves: false,
       favoris,
       onglet: trouver(favoris, circuit) ? 'favoris' : s.onglet,
       marquage: plein ? { id: circuit.id, sens: 'plein', avant: s.favoris, avantOublies: s.oublies, annule: false } : null,
@@ -744,7 +750,7 @@ if (typeof window !== 'undefined') {
     if (caisseProposee) {
       // Le comptage par photos passe devant « Mes rails » : il se range, ce qui est en cours y reste.
       useComptage.getState().fermer()
-      useMagasin.setState({ caisseProposee, onglet: 'rails', ouvert: null, atelier: false, defis: false, collection: false })
+      useMagasin.setState({ caisseProposee, onglet: 'rails', ouvert: null, atelier: false, defis: false, collection: false, reves: false })
     }
   })
 }

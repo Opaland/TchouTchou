@@ -21,6 +21,18 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Nouveautés
+
+- **Des circuits de rêve, dans « Mes rails ».** Quatre grands circuits à
+  regarder ensemble, et pour chacun ce qui manque à la caisse : « il ne manque
+  que : 1 petit pont à arcs ». Le plus proche vient en tête. Deux d’entre eux
+  emploient des pièces d’autres coffrets (ponts à arcs, plaque tournante,
+  passage à niveau, clochette). Ni boutique, ni marque, ni rappel. Pas encore
+  montés avec de vrais rails ; un circuit qui ne se refermerait pas avec vos
+  mesures n’est pas montré.
+
 ## 1.3.0 — 28 décembre 2026
 
 ### L'application
