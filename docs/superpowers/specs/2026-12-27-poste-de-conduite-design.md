@@ -31,6 +31,13 @@ devient orange.
 - Au clavier : flèches haut et bas, Début, Fin. Au lecteur d'écran : un curseur
   qui dit le nom du cran.
 
+## Taille des cibles (28/12)
+
+Pour un doigt de quatre à six ans, chaque cran, le klaxon, « Pupitre » et
+« Gare » font au moins 60 px. Debout, l'image grandit (30rem au moins) ;
+couché, la manette prend toute la hauteur à droite. Pas de second bouton de
+frein : c'est le cran du bas, toujours rouge.
+
 ## Approches écartées
 
 - **Manette continue, sans crans** : plus proche d'un vrai train, mais un petit

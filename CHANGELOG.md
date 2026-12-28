@@ -21,6 +21,18 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Corrections
+
+- **Poste de conduite : la manette à la taille d’un doigt d’enfant.** Chaque
+  cran fait au moins 60 px (ils en faisaient 34 à 48), et le frein est rouge
+  même quand la poignée est ailleurs. Debout, l’image grandit et la page monte
+  pour montrer toute la manette ; couché, les boutons ronds et la petite carte
+  lui laissent la hauteur. Il n’y a plus de chevauchement avec la petite carte
+  ou « Gare » sur les petits téléphones. Pendant qu’on choisit sa locomotive, la
+  manette et le compteur s’effacent.
+
 ## 1.5.0 — 28 décembre 2026
 
 ### L'application
