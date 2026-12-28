@@ -615,6 +615,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
+
+- **Jeu : « Arrêt » près d’un quai ne fait plus « Boum ! »** quand un wagon ou un
+  autre train attend avant le quai : le train freine sur place au lieu de
+  reprendre de l’allure pour aller se ranger.
 - Sur un téléphone, les huit trains s'entendent aussi fort les uns que les
   autres ; plusieurs étaient presque muets.
 - L'avertisseur passe au-dessus du train, qui baisse le temps qu'il sonne, et
