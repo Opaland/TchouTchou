@@ -1277,6 +1277,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **La carte de « Mes circuits » compte aussi les piliers.** Elle disait « 12 rails » là où la fiche du
+  même circuit disait « 12 rails et 1 pilier ». Les deux comptent maintenant pareil, tunnel sous le pont compris.
 - **Un « T » ou un « U » qui se referme à 8 mm tout juste est fermé aussi dans l'atelier** : sa fiche le disait fermé, et « Modifier ce circuit » affichait « Encore 1 cm pour fermer la boucle ». Reçu par un lien, il se range aussi dans « Mes circuits ».
 - **Les longueurs des pièces de la maison ont été relevées au mètre** (lu sur
   des photos) : petite droite 10 cm au lieu de 11, très petite droite et

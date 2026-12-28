@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { emprise } from '../domaine/circuit'
 import { compteur, etalage, ranger } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
+import { direAppuis } from '../domaine/validation'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
@@ -10,6 +11,7 @@ import { MarqueMonte } from './Monte'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { useSansDoubleAppui } from './appui'
+import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
@@ -21,6 +23,7 @@ export function Favoris() {
   const [deplie, setDeplie] = useState(() => useMagasin.getState().propositions?.length === 0)
   const sansDoubleAppui = useSansDoubleAppui()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
+  const caisse = useCaisseDesAppuis(cat)
   // Un circuit qu'on vient de ne plus garder reste à sa place, prêt à être repris : rien ne remonte sous le doigt.
   const piles = useMemo(() => ranger(etalage(favoris, oublies)), [favoris, oublies])
   const retires = useMemo(() => new Set(oublies.map((o) => o.favori)), [oublies])
@@ -43,6 +46,8 @@ export function Favoris() {
               const { circuit, monte } = favori
               const retire = retires.has(favori)
               const taille = emprise(circuit, cat, cotes.largeur)
+              // Les mêmes appuis que sur sa fiche : la carte ne compte pas moins de pièces qu'elle.
+              const appuis = direAppuis(circuit, cat, caisse, cotes.largeur)
               return (
                 <li key={circuit.id} data-carte={circuit.id} className={retire ? 'idee retire' : 'idee'}>
                   <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
@@ -52,7 +57,7 @@ export function Favoris() {
                     <h3>{typo(circuit.nom)}</h3>
                     {/* Deux circuits de même nom se distinguent par leur taille au sol. */}
                     <p>
-                      {typo(`${circuit.elements.length} rails`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
+                      {typo(`${circuit.elements.length} rails${appuis ? ` et ${appuis}` : ''}`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
                     </p>
                     {monte && <MarqueMonte monte={monte} />}
                   </div>
