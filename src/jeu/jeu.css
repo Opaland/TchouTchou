@@ -39,7 +39,7 @@
 .jeu-compte { display: grid; justify-items: center; margin-left: auto; font-size: 0.75rem; }
 .jeu-compte strong { font-size: 1.3rem; line-height: 1.1; }
 .jeu-bandeau { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: space-between; padding: 0.4rem; }
-.jeu-gares { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; flex: 1 1 8rem; }
+.jeu-gares { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; flex: 1 1 5.5rem; }
 .jeu-gares li { display: flex; align-items: center; gap: 0.3rem; background: rgb(255 250 238 / 0.93); border-radius: 2rem; padding: 0.1rem 0.6rem 0.1rem 0.3rem; font-size: 0.8rem; font-weight: 700; }
 .jeu-gares b { background: var(--encre); color: #fff; border-radius: 1rem; padding: 0 0.45rem; }
 .jeu-forme { width: 1.3rem; height: 1.3rem; flex: none; }

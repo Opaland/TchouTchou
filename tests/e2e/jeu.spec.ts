@@ -4,6 +4,7 @@ interface Etat {
   images: number
   vue: string
   ambiance: string
+  voile: number
   livres: number
   gagnee: boolean
   aiguilles: Record<string, number>
@@ -374,4 +375,25 @@ test('avec « moins d’animations », sous la neige et train arrêté, rien ne 
   const images = (await etat(page)).images
   await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(images + 6)
   expect((await toile(page).screenshot()).equals(avant)).toBe(true)
+})
+
+// Debout, la table est haute et la caméra loin : la brume d'un jour de brouillard effaçait rails et train.
+test('par temps de brouillard, la table se lit encore, debout sur un téléphone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await ouvrirLeJeu(page, { depart: 1, 'trois-gares': 1, colline: 1 })
+  await page.evaluate(() => localStorage.setItem('tchoutchou-jeu-ambiance', 'brouillard'))
+  await page.getByRole('button', { name: /^Niveau 4,/ }).click()
+  await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(2)
+  // La part de ce qu'on regarde qui traverse la brume : il en reste, mais on voit les trois quarts.
+  const { voile } = await etat(page)
+  expect(voile).toBeGreaterThan(0.7)
+  expect(voile).toBeLessThan(0.9)
+})
+
+// Le bouton du temps, quatrième de la rangée, la renvoyait sous les gares : la table y perdait une rangée.
+test('téléphone couché : le bouton du temps ne prend pas de hauteur à la table', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 })
+  await ouvrirLeJeu(page)
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  expect((await toile(page).boundingBox())!.height).toBeGreaterThan(205)
 })

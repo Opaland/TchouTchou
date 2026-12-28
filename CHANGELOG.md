@@ -36,7 +36,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   animations », rien ne tombe et rien ne bouge en plus du train.
 - **Le jeu s’ajuste à l’appareil.** Sur un téléphone ou une machine modeste, il
   retire d’abord les effets les plus lourds. Le téléchargement du jeu grossit
-  d’environ 180 Ko (compressé).
+  d’environ 140 Ko (compressé).
 
 #### Corrections
 

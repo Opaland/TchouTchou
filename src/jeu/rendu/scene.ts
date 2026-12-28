@@ -58,7 +58,7 @@ export interface SceneJeu {
   definirAmbiance: (a: Ambiance) => void
   detruire: () => void
   /** Pour les tests : où est à l'écran le bouton d'un aiguillage, et ce que la caméra regarde. */
-  sonde: () => { images: number; fumees: number; vue: Vue; qualite: Qualite; ambiance: Ambiance; ips: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }> }
+  sonde: () => { images: number; fumees: number; vue: Vue; qualite: Qualite; ambiance: Ambiance; ips: number; voile: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }> }
 }
 
 interface Marque {
@@ -280,9 +280,11 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     camera.beta = 0.72
   }
 
-  // D'en haut, la caméra est loin : moins de brume, pour que le jeu reste lisible.
+  // D'en haut, la caméra est loin : moins de brume, et jamais assez pour effacer la table, si loin qu'elle soit
+  // (sur un téléphone debout, ou dézoomée, rails et train disparaissaient dans le brouillard).
   const brumer = () => {
-    scene.fogDensity = TEMPS[ambiance].brume * (vue === 'table' ? 0.4 : 1)
+    const brume = TEMPS[ambiance].brume
+    scene.fogDensity = vue === 'table' ? Math.min(brume * 0.4, 0.5 / camera.radius) : brume
   }
 
   const definirVue = (v: Vue) => {
@@ -548,6 +550,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     o.image(dt)
     animer(dt)
     suivre(dt)
+    // La distance change avec le doigt, et avec la forme de l'écran.
+    brumer()
     if (pluie) (pluie.emitter as Vector3).set(camera.target.x, 0, camera.target.z)
     // Le net est sur ce qu'on regarde ; d'en haut, tout le jeu reste net.
     effets?.nettete(vue === 'suivre' ? Vector3.Distance(camera.position, camera.target) : null)
@@ -607,6 +611,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       qualite,
       ambiance,
       ips,
+      // Ce qui, de la couleur de la cible, arrive à l'œil à travers la brume (brume au carré de Babylon).
+      voile: Math.exp(-((scene.fogDensity * Vector3.Distance(camera.position, camera.target)) ** 2)),
       triangles: Math.round(scene.getActiveIndices() / 3),
       appels: mesures.drawCallsCounter.current,
       aiguillages: projeter(marques.map((m) => [m.aiguillage.id, m.bouton.position])),
