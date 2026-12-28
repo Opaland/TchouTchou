@@ -6,8 +6,9 @@ import { useRetour } from '../../etat/retour'
 import { useMagasin } from '../../etat/magasin'
 import { jouable } from '../domaine/libre'
 import { NIVEAUX, niveauLibre } from '../domaine/niveaux'
-import { garderEtoiles, lireEtoiles, ouvert } from '../progression'
+import { choisirJoueur, garderEtoiles, JOUEURS, lireEtoiles, lireJoueur, ouvert, type Joueur } from '../progression'
 import { useJeu } from '../etat'
+import { Joueurs } from './Joueurs'
 import { PartieEcran } from './PartieEcran'
 import '../jeu.css'
 
@@ -16,7 +17,13 @@ type Choix = { niveau: number } | { libre: Circuit; avecTrain: boolean } | null
 export function Jeu({ circuit }: { circuit: Circuit | null }) {
   const quitter = useJeu((s) => s.quitter)
   const { favoris, cotes } = useMagasin()
-  const [etoiles, setEtoiles] = useState(lireEtoiles)
+  const [joueur, setJoueur] = useState(lireJoueur)
+  const [etoiles, setEtoiles] = useState(() => lireEtoiles(joueur))
+  const changerDeJoueur = (j: Joueur) => {
+    choisirJoueur(j)
+    setJoueur(j)
+    setEtoiles(lireEtoiles(j))
+  }
   const [choix, setChoix] = useState<Choix>(circuit ? { libre: circuit, avecTrain: false } : null)
   // Les niveaux sont faits pour les rails Lillabo ; le jeu libre suit les mesures de l'appareil.
   const catNiveaux = useMemo(() => indexer(catalogue(COTES_DEFAUT)), [])
@@ -47,7 +54,8 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
         niveau={n}
         cat={catNiveaux}
         numero={i + 1}
-        gagne={(e) => setEtoiles(garderEtoiles(n.id, e))}
+        joueur={JOUEURS.find((j) => j.id === joueur)!}
+        gagne={(e) => setEtoiles(garderEtoiles(n.id, e, joueur))}
         suivant={i + 1 < NIVEAUX.length ? () => setChoix({ niveau: i + 1 }) : undefined}
         retour={revenir}
       />
@@ -73,6 +81,7 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
       <p className="chapo">Conduis les trains, bascule les aiguillages, emmène chaque voyageur à sa gare.</p>
       {/* Le bouton du circuit est tout en bas du menu : sans cela, le refus s’écrit hors de l’écran. */}
       {libre && <p className="avis alerte" role="alert" ref={(p) => p?.scrollIntoView({ block: 'nearest' })}>Ce circuit est trop petit pour jouer, ou ne se monte pas tel quel.</p>}
+      <Joueurs joueur={joueur} choisir={changerDeJoueur} />
       <ol className="jeu-niveaux">
         {NIVEAUX.map((n, i) => {
           const libreAcces = ouvert(ids, etoiles, i)

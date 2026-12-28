@@ -18,6 +18,8 @@ interface Props {
   cat: Catalogue
   /** Le numéro affiché ; absent en jeu libre. */
   numero?: number
+  /** Qui joue : ses étoiles sont gardées. Absent en jeu libre. */
+  joueur?: { nom: string; dessin: string }
   gagne: (etoiles: number) => void
   suivant?: () => void
   retour: () => void
@@ -71,7 +73,7 @@ const ENCORE = 'Appuie encore pour tout recommencer.'
 
 const premierTrain = (n: Niveau) => n.trains.find((t) => (t.pilote ?? 'joueur') === 'joueur')!.id
 
-export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autreTrain }: Props) {
+export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retour, autreTrain }: Props) {
   const toile = useRef<HTMLCanvasElement>(null)
   const partie = useRef<Partie | null>(null)
   const scene = useRef<SceneJeu | null>(null)
@@ -318,6 +320,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
           <strong data-testid="livres">{tableau.livres}/{niveau.voyageurs.length}</strong>
           <span>arrivés</span>
           {(niveau.aAtteler ?? 0) > 0 && <span>wagon {tableau.atteles}/{niveau.aAtteler}</span>}
+          {joueur && <span className="jeu-joueur" role="img" aria-label={`Joueur : ${joueur.nom}`}>{joueur.dessin}</span>}
         </div>
       </header>
       <div className="jeu-bandeau" inert={fini}>

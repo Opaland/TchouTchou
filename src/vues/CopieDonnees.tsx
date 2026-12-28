@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { contenu, COPIE_MAX, ecrireCopie, lireCopie, nomDeFichier, type Contenu, type RaisonRefus } from '../domaine/copie'
 import type { Donnees } from '../domaine/sauvegarde'
 import { copieAnnulable, useMagasin } from '../etat/magasin'
+import { lireJeu, reprendreJeu } from '../jeu/progression'
 import { typo } from './typo'
 
 const REFUS: Record<RaisonRefus, string> = {
@@ -30,6 +31,9 @@ export function dire(c: Contenu): string {
   return parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} et ${parts[parts.length - 1]}`
 }
 
+/** « Les étoiles du jeu » : elles ne sont pas dans la caisse, et la reprise les ajoute sans en retirer. */
+const etoilesDuJeu = (jeu: unknown) => (typeof jeu === 'object' && jeu !== null && Object.keys(jeu).length > 0 ? ' Les étoiles du jeu sont avec : elles s’ajoutent à celles de l’appareil, sans rien en retirer.' : '')
+
 const leJour = (date: number) => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
 /**
@@ -40,7 +44,7 @@ export function CopieDonnees() {
   const etat = useMagasin()
   const { reprendreCopie, annulerCopie } = etat
   const annulable = copieAnnulable(etat)
-  const [lue, setLue] = useState<{ donnees: Donnees; date: number | null } | null>(null)
+  const [lue, setLue] = useState<{ donnees: Donnees; date: number | null; jeu: unknown } | null>(null)
   // `tour` change à chaque message, même répété : le même refus deux fois de suite se voit et s'annonce de nouveau.
   const [message, setMessage] = useState<{ ok: boolean; texte: string; tour: number; focus: boolean } | null>(null)
   const fichier = useRef<HTMLInputElement>(null)
@@ -65,7 +69,7 @@ export function CopieDonnees() {
   const enregistrer = () => {
     const maintenant = Date.now()
     const donnees = useMagasin.getState()
-    const adresse = URL.createObjectURL(new Blob([ecrireCopie(donnees, maintenant)], { type: 'application/json' }))
+    const adresse = URL.createObjectURL(new Blob([ecrireCopie(donnees, maintenant, lireJeu())], { type: 'application/json' }))
     const lien = document.createElement('a')
     lien.href = adresse
     lien.download = nomDeFichier(maintenant)
@@ -75,7 +79,7 @@ export function CopieDonnees() {
     window.setTimeout(() => URL.revokeObjectURL(adresse), 10_000)
     setLue(null)
     const quoi = dire(contenu(donnees))
-    direMessage(true, `Le fichier ${lien.download} part avec vos téléchargements. ${quoi ? `Il contient ${quoi}, et vos mesures de rails.` : 'Il ne contient que vos mesures de rails : la caisse est vide.'}`)
+    direMessage(true, `Le fichier ${lien.download} part avec vos téléchargements. ${quoi ? `Il contient ${quoi}, et vos mesures de rails.` : 'Il ne contient que vos mesures de rails : la caisse est vide.'}${Object.keys(lireJeu()).length > 0 ? ' Les étoiles du jeu sont avec.' : ''}`)
   }
 
   const choisir = async (f: File | undefined) => {
@@ -89,12 +93,13 @@ export function CopieDonnees() {
       return
     }
     setMessage(null)
-    setLue({ donnees: lecture.donnees, date: lecture.date })
+    setLue({ donnees: lecture.donnees, date: lecture.date, jeu: lecture.jeu })
   }
 
   const remplacer = () => {
     if (!lue) return
     reprendreCopie(lue.donnees)
+    reprendreJeu(lue.jeu)
     const quoi = dire(contenu(lue.donnees))
     direMessage(true, quoi ? `La copie est en place : ${quoi}, avec ses mesures de rails.` : 'La copie est en place : la caisse est vide.', true)
     setLue(null)
@@ -133,7 +138,7 @@ export function CopieDonnees() {
       {lue && (
         <div ref={question} className="avis question-copie" role="group" aria-label="Reprendre cette copie ?" tabIndex={-1}>
           <p>
-            {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${dedans ? `contient ${dedans}, et ses mesures de rails.` : 'ne contient pas de caisse : seulement des mesures de rails.'}`)}
+            {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${dedans ? `contient ${dedans}, et ses mesures de rails.` : 'ne contient pas de caisse : seulement des mesures de rails.'}${etoilesDuJeu(lue.jeu)}`)}
           </p>
           <p>
             <strong>{typo(ici ? `Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : 'Cet appareil est vide : rien ne sera perdu.')}</strong>

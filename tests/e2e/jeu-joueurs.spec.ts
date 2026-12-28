@@ -1,0 +1,72 @@
+import { readFile } from 'node:fs/promises'
+import { expect, test, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
+
+async function ouvrirLeJeu(page: Page, etoiles?: Record<string, number>) {
+  await page.goto('/')
+  if (etoiles) {
+    await page.evaluate((e) => localStorage.setItem('tchoutchou-jeu-v1', JSON.stringify(e)), etoiles)
+    await page.reload()
+  }
+  await page.getByRole('button', { name: 'Jouer', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Chef de gare' })).toBeVisible()
+}
+
+const joueur = (page: Page, nom: string) => page.getByRole('group', { name: 'Qui joue ?' }).getByRole('button', { name: nom })
+
+test('chacun ses étoiles : la progression d’avant reste au premier joueur, le choix est gardé', async ({ page }) => {
+  await ouvrirLeJeu(page, { depart: 3 })
+  await expect(joueur(page, 'Renard')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: /^Niveau 1, .*3 étoiles/ })).toBeVisible()
+  await joueur(page, 'Grenouille').click()
+  await expect(page.getByRole('button', { name: /^Niveau 1, .*0 étoiles/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Niveau 2, .*fermé/ })).toBeDisabled()
+  await page.reload()
+  await page.getByRole('button', { name: 'Jouer', exact: true }).click()
+  await expect(joueur(page, 'Grenouille')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  await expect(page.getByRole('img', { name: 'Joueur : Grenouille' })).toBeVisible()
+  await page.getByRole('button', { name: 'Retour' }).click()
+  await joueur(page, 'Renard').click()
+  await expect(page.getByRole('button', { name: /^Niveau 2, .*0 étoiles/ })).toBeEnabled()
+})
+
+test('à 320 px, les quatre joueurs tiennent et font au moins 60 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await ouvrirLeJeu(page)
+  const boutons = page.getByRole('group', { name: 'Qui joue ?' }).getByRole('button')
+  await expect(boutons).toHaveCount(4)
+  const hauts = new Set<number>()
+  for (const bouton of await boutons.all()) {
+    const b = (await bouton.boundingBox())!
+    hauts.add(Math.round(b.y))
+    expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(60)
+    expect(b.x + b.width).toBeLessThanOrEqual(321)
+  }
+  // Une seule rangée : le quatrième ne passe pas à la ligne, seul.
+  expect(hauts.size).toBeLessThanOrEqual(2)
+  expect(Math.max(...hauts) - Math.min(...hauts)).toBeLessThan(10)
+})
+
+test('les étoiles partent dans la copie de secours, et la reprendre les rend', async ({ page }) => {
+  await ouvrirLeJeu(page, { depart: 3 })
+  await page.getByRole('button', { name: 'Retour' }).click()
+  await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
+  const [telechargement] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Enregistrer une copie' }).click()])
+  const texte = await readFile(await telechargement.path(), 'utf8')
+  await page.evaluate(() => localStorage.removeItem('tchoutchou-jeu-v1'))
+  await page.getByLabel('Fichier de copie').setInputFiles({ name: 'copie.json', mimeType: 'application/json', buffer: Buffer.from(texte, 'utf8') })
+  await expect(page.getByRole('group', { name: 'Reprendre cette copie ?' })).toContainText('Les étoiles du jeu sont avec')
+  await page.getByRole('button', { name: 'Remplacer par la copie' }).click()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('tchoutchou-jeu-v1'))).toBe('{"depart":3}')
+})
+
+test('à 320 px et texte à 200 %, chaque animal reste dans son bouton', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await ouvrirLeJeu(page)
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  // Quatre pixels de marge : la coche du joueur choisi dépasse exprès du coin.
+  const coupes = await page.getByRole('group', { name: 'Qui joue ?' }).getByRole('button').evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 4).map((b) => b.getAttribute('aria-label')))
+  expect(coupes).toEqual([])
+})
