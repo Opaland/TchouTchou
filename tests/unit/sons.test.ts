@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { LOCOMOTIVES } from '../../src/domaine/locomotives'
-import { avanceDuRythme, boucler, CARILLON, hertz, intervalleEchappement, periodeDuBattement, prochainCoup, SONS, vitesseDeLecture } from '../../src/domaine/sons'
+import { aRedemander, avanceDuRythme, boucler, CARILLON, hertz, intervalleEchappement, periodeDuBattement, prochainCoup, SONS, vitesseDeLecture } from '../../src/domaine/sons'
 
 const racine = join(import.meta.dirname, '..', '..')
 
@@ -286,5 +286,14 @@ describe('le carillon de gare', () => {
     const fin = CARILLON[3]!.debut + CARILLON[3]!.duree
     expect(fin).toBeLessThan(4)
     expect(hertz(69)).toBeCloseTo(440, 6)
+  })
+})
+
+describe('un son resté introuvable', () => {
+  it('se redemande après un délai qui s’allonge, puis toutes les minutes', () => {
+    for (const [echecs, delai] of [[1, 2], [2, 10], [3, 30], [4, 60], [9, 60]] as const) {
+      expect(aRedemander(echecs, delai - 0.1), `${echecs} échecs`).toBe(false)
+      expect(aRedemander(echecs, delai), `${echecs} échecs`).toBe(true)
+    }
   })
 })
