@@ -33,6 +33,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   train glisse vers le quai ne fait plus repartir le train à l’appui suivant.
 - **« Gare » allumé par le frein se reconnaît.** Il est vert pâle cerclé quand
   le train s’arrête devant le quai, et plein vert quand on a appuyé dessus.
+- **La manette dit que le train va seul.** Au frein juste avant la gare, le
+  poste de conduite montre que le train finit son arrêt tout seul.
 
 ## 1.2.0 — 28 décembre 2026
 

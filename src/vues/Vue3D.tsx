@@ -638,7 +638,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
               <Partition scene={scenePrete} melodie={prefs.melodie} mesAirs={prefs.mesAirs} changer={(melodie, aLaMain) => garder(aLaMain ? { melodie, mesAirs: retenir(prefs.mesAirs, prefs.melodie ?? melodie, melodie, MES_AIRS) } : { melodie })} essayer={(note) => reveillerSon()?.clochette(midi(note))} />
             )}
             {auPupitre ? (
-              <Pupitre scene={scenePrete} vitesseMax={loco.vitesseMax} cran={cran} seul={versLaGare} changer={pousserManette} />
+              <Pupitre scene={scenePrete} vitesseMax={loco.vitesseMax} cran={cran} seul={versLaGare || glisse} changer={pousserManette} />
             ) : (
             <div className="levier" role="group" aria-label="Vitesse du train">
               {ALLURES.map((a) => (

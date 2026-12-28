@@ -293,7 +293,11 @@ test('au poste de conduite, le frein juste avant la gare allume « Gare » aussi
     guetter()
   }))
   await expect(page.locator('.va-gare')).toHaveAttribute('data-en-route', 'true')
+  // La manette le dit aussi : le train finit tout seul.
+  const manette = page.getByRole('slider', { name: 'Manette du train' })
+  await expect(manette).toHaveAttribute('aria-valuetext', 'Le train va seul à la gare')
   await expect(page.locator('.va-gare')).not.toHaveAttribute('data-en-route', 'true', { timeout: 30_000 })
+  await expect(manette).toHaveAttribute('aria-valuetext', 'Frein')
   expect(Math.abs((await gare(page))!.ecart)).toBeLessThan(30)
 })
 
