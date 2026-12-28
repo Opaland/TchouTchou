@@ -74,6 +74,24 @@ test('au clavier, le décor se pose tout seul', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Décorer' })).toBeFocused()
 })
 
+test('au clavier, un bouton qui s’éteint garde le focus : « Tunnel », « Passage », « Annuler »', async ({ page }) => {
+  await decorer(page)
+  for (const nom of ['Tunnel', 'Passage']) {
+    const b = outil(page, nom)
+    await b.focus()
+    for (let i = 0; i < 4 && (await b.isEnabled()); i++) await page.keyboard.press('Enter')
+    await expect(b).toBeDisabled()
+    await expect(b).toBeFocused()
+  }
+  await outil(page, 'Annuler').focus()
+  for (let i = 0; i < 20 && (await outil(page, 'Annuler').isEnabled()); i++) await page.keyboard.press('Enter')
+  await expect(outil(page, 'Annuler')).toBeDisabled()
+  await expect(outil(page, 'Annuler')).toBeFocused()
+  // Éteint, il ne fait rien.
+  await page.keyboard.press('Enter')
+  await expect(tapis(page).locator('[data-habit]')).toHaveCount(0)
+})
+
 test('en relief, ce qu’on a posé est là', async ({ page }) => {
   await decorer(page)
   await outil(page, 'Vache').focus()

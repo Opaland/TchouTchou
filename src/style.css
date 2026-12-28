@@ -1137,7 +1137,10 @@ main:has(.atelier) { padding-bottom: 0; }
   background: var(--blanc); color: var(--vert); font-weight: 700; font-size: 0.95rem;
 }
 .decors-a-poser button[aria-pressed='true'] { background: #ffe7a3; box-shadow: inset 0 0 0 3px var(--vert); }
-.decors-a-poser button:disabled { opacity: 0.4; cursor: not-allowed; }
+.decors-a-poser button[aria-disabled='true'] { opacity: 0.4; cursor: not-allowed; }
+/* Le bouton éteint qui a le focus : son dessin reste pâle, pas l'anneau qui dit où l'on est. */
+.decors-a-poser button[aria-disabled='true']:focus-visible { opacity: 1; }
+.decors-a-poser button[aria-disabled='true']:focus-visible > * { opacity: 0.4; }
 .decors-a-poser .figure { width: min(3rem, 100%); height: 3rem; }
 .decors-a-poser .picto { width: 100%; max-width: 4rem; height: 3rem; }
 .decors-a-poser .icone { width: min(3rem, 100%); height: 2.4rem; }

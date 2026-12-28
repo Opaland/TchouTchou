@@ -102,27 +102,26 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
         {typo(mot || consigne)}
       </p>
       <div className="decors-a-poser" role="group" aria-label="Décors à poser">
-        {CHOIX.map((c) => (
-          <button
-            key={c.genre}
-            type="button"
-            aria-pressed={outil === c.genre}
-            // Un rond n'a pas de droite : le tunnel n'y tient pas.
-            disabled={(c.genre === 'tunnel' || c.genre === 'passage') && libres[c.genre].length === 0}
-            onClick={(e) => choisir(e, c.genre)}
-          >
-            <DessinDecor genre={c.genre} />
-            <span>{c.nom}</span>
-          </button>
-        ))}
-        <button type="button" aria-pressed={outil === 'gomme'} disabled={decors.length === 0 && outil !== 'gomme'} onClick={(e) => choisir(e, 'gomme')}>
+        {/* Éteints par `aria-disabled` et non `disabled` : au clavier, le bouton garde le focus. */}
+        {CHOIX.map((c) => {
+          // Un rond n'a pas de droite : le tunnel n'y tient pas.
+          const eteint = (c.genre === 'tunnel' || c.genre === 'passage') && libres[c.genre].length === 0
+          return (
+            <button key={c.genre} type="button" aria-pressed={outil === c.genre} aria-disabled={eteint} onClick={(e) => !eteint && choisir(e, c.genre)}>
+              <DessinDecor genre={c.genre} />
+              <span>{c.nom}</span>
+            </button>
+          )
+        })}
+        <button type="button" aria-pressed={outil === 'gomme'} aria-disabled={decors.length === 0 && outil !== 'gomme'} onClick={(e) => (decors.length > 0 || outil === 'gomme') && choisir(e, 'gomme')}>
           <Icone nom="poubelle" />
           <span>Enlever</span>
         </button>
         <button
           type="button"
-          disabled={avant.length === 0}
+          aria-disabled={avant.length === 0}
           onClick={() => {
+            if (avant.length === 0) return
             definir(origine, avant.at(-1)!)
             setAvant(avant.slice(0, -1))
             setMot('')
