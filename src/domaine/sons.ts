@@ -320,6 +320,9 @@ export function avertisseurLibre(maintenant: number, finDuPrecedent: number): bo
   return maintenant >= finDuPrecedent
 }
 
+/** Le « toc » d'un appui pendant que l'avertisseur sonne : bref, et jamais plus d'un par `ecart` secondes. */
+export const RAPPEL = { hauteur: 1400, duree: 0.05, volume: 1.4, ecart: 0.15 }
+
 /** Le moteur enregistré de chaque train, joué en boucle ; la vapeur, elle, bat à coups séparés. */
 export const MOTEURS: Record<ModeleLoco, IdSon | null> = {
   electrique: 'pilesMoteur',

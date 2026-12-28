@@ -740,6 +740,30 @@ test('tant que la corne enregistrée n’est pas arrivée, c’est la corne calc
     .toBe('fichier')
 })
 
+test('réappuyer sur l’avertisseur pendant qu’il sonne s’entend : un petit « toc », sans second avertisseur', async ({ page }) => {
+  const erreurs = surveiller(page)
+  await ecouter(page)
+  await sansAmbiance(page)
+  await ouvrir(page)
+  await choisir(page, 'Locomotive diesel')
+  await pret(page, 'dieselCorne')
+  await arreter(page)
+  // Trois appuis dans la même image : aucune machine lente ne laisse la corne finir entre deux.
+  const releve = await page.getByRole('button', { name: 'Corne du train' }).evaluate((bouton) => {
+    const toile = document.querySelector('canvas') as unknown as { sondeSon: () => { rappels: number } }
+    const departs = () => (window as unknown as { ecoute: { departs: unknown[] } }).ecoute.departs.length
+    ;(bouton as HTMLButtonElement).click()
+    const apresUn = { departs: departs(), rappels: toile.sondeSon().rappels }
+    ;(bouton as HTMLButtonElement).click()
+    ;(bouton as HTMLButtonElement).click()
+    return { apresUn, departs: departs(), rappels: toile.sondeSon().rappels }
+  })
+  // Deux appuis collés ne font qu'un « toc » : une source de plus, pas deux, et pas une corne.
+  expect(releve.departs - releve.apresUn.departs).toBe(1)
+  expect([releve.apresUn.rappels, releve.rappels]).toEqual([0, 1])
+  expect(erreurs).toEqual([])
+})
+
 test('un fichier abîmé déjà rangé sur l’appareil en est retiré, et la visite suivante retrouve le vrai son', async ({ page }) => {
   const rangees = () =>
     page.evaluate(async () => (await (await caches.open('sons-du-train')).keys()).map((r) => new URL(r.url).pathname.split('/').pop()!).sort())
