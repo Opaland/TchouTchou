@@ -68,7 +68,7 @@ const LONG_MAX = 300
 
 /** Ce que l'atelier sait poser, et ce qui porte ses ponts. */
 const EMPLOYEES = new Set([...PALETTE.map((g) => g.element.piece), 'pilier', 'tunnel'])
-/** La caisse telle que les défis la voient : les pièces spéciales n'y comptent pas, l'atelier ne les pose pas. */
+/** La caisse telle que les défis la voient : les pièces spéciales n'y comptent pas, l'atelier ne les propose pas dans un défi. */
 export const caisseDesDefis = (inventaire: Inventaire): Inventaire => Object.fromEntries(Object.entries(inventaire).filter(([id]) => EMPLOYEES.has(id)))
 
 /** Au-delà, employer tous ses rails sans solution connue n'est plus un jeu. */

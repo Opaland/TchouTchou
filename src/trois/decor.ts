@@ -285,11 +285,22 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
   })
   groupe.add(fleurs)
 
-  /** Les bêtes posées à la main : une vache blanche, une brune, un cochon, un mouton, plus grosses que dans l'enclos. */
-  const bete = (variante: number): THREE.Group => {
-    const [corps, tete, t] = ([['#ffffff', '#3a2a20', 1.9], ['#b0703c', '#ffffff', 1.8], ['#f4a7b9', '#f4a7b9', 1.5], ['#fdfdf6', '#2b2b2b', 1.6]] as const)[variante % 4]!
+  /**
+   * La vache posée à la main, comme sur le bouton et le plan : blanche ou brune, à cornes et museau rose. Bien plus
+   * grosse que dans l'enclos, pour se voir sur un téléphone ; centrée, elle tient dans la place qui lui est réservée.
+   */
+  const vachePosee = (variante: number): THREE.Group => {
+    const [corps, tete, t] = ([['#ffffff', '#3a2a20', 2.8], ['#b0703c', '#b0703c', 2.7]] as const)[variante % 2]!
     const g = animal(corps, tete, t)
-    for (const z of [-2, 2]) g.add(piece(grain, mat('#22302a'), 1.4, 1.4, 1.4, 11.4 * t, 13.4 * t, z * t))
+    for (const z of [-2, 2]) {
+      g.add(piece(grain, mat('#22302a'), 1.4, 1.4, 1.4, 11.4 * t, 13.4 * t, z * t))
+      const corne = piece(cone, mat('#e8d6b0'), 0.9 * t, 3.2 * t, 0.9 * t, 8 * t, 16.2 * t, z * 1.2 * t)
+      corne.rotation.x = Math.sign(z) * 0.6
+      g.add(corne)
+    }
+    g.add(piece(perle, mat('#f4a7b9'), 1.8 * t, 1.6 * t, 2.4 * t, 11.6 * t, 10.8 * t, 0))
+    // La tête et le museau dépassent devant : la bête recule d'autant.
+    for (const o of g.children) o.position.x -= 2.7 * t
     return g
   }
 
@@ -302,7 +313,7 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
       : d.genre === 'moulin' ? moulin()
       : d.genre === 'etang' ? etang(d.x, -d.y)
       : d.genre === 'tunnel' ? tunnel()
-      : d.genre === 'animal' ? bete(d.variante)
+      : d.genre === 'animal' ? vachePosee(d.variante)
       : arbre(d.variante)
     o.position.set(d.x, 0, -d.y)
     o.rotation.y = (d.cap * Math.PI) / 180

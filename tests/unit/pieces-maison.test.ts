@@ -82,9 +82,9 @@ describe('les pièces de la maison : catalogue', () => {
     }
   })
 
-  it('compte comme rails les pièces que le train traverse, pas la plaque tournante, le grand pont ni le tunnel', () => {
+  it('compte comme rails les pièces que le train traverse, le grand pont et la plaque tournante compris, pas le tunnel', () => {
     const inv: Inventaire = { 'droite-72': 2, 'passage-a-niveau': 1, 'clochette-brio': 1, 'plaque-tournante': 1, 'grand-pont': 1, tunnel: 1 }
-    expect(totalVoie(inv, cat)).toBe(4)
+    expect(totalVoie(inv, cat)).toBe(6)
   })
 
   it('décrit chaque pièce nouvelle pour le comptage par photo, sans nom de fabricant dans sa description', () => {
@@ -129,8 +129,8 @@ describe('les pièces de la maison avec des rails Ikea (droite courte de 146 mm)
     const e = habiller(boucle, { 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 1, 'droite-72': 2 })!
     expect(compter(circuit(e))).toEqual({ 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 1, 'droite-72': 2 })
     expect(valider(circuit(e), ikea, {}, opt).problemes.filter((p) => p.code === 'ouvert')).toEqual([])
-    // Et l'atelier les ramène aux droites de sa palette.
-    expect(versGestes(e, ikea).filter((x) => x.piece === 'droite-courte')).toHaveLength(4)
+    // Et l'atelier les garde telles quelles.
+    expect(versGestes(e)).toEqual(e)
   })
 
   it('deux droites de 10,8 cm n’y font pas une droite longue de 20,5 cm', () => {
@@ -230,8 +230,8 @@ describe('les pièces de la maison : l’habillage des circuits', () => {
 
   it('la caisse vue par la fabrique de formes compte les droites qu’on peut composer', () => {
     const v = virtuelle({ 'droite-courte': 2, 'droite-longue': 1, 'droite-72': 5, 'droite-108': 2, 'passage-a-niveau': 1, 'droite-54-trous': 1, 'droite-54-tenons': 3, 'grand-pont': 1, 'plaque-tournante': 1 }, cat)
-    // 2 vraies + 1 passage à niveau + 2 paires de 7,2 cm.
-    expect(v['droite-courte']).toBe(5)
+    // 2 vraies + 1 passage à niveau + 1 plaque tournante + 2 paires de 7,2 cm.
+    expect(v['droite-courte']).toBe(6)
     // 1 vraie + (2 de 10,8 cm et une paire de mini-droites) / 2.
     expect(v['droite-longue']).toBe(2)
   })
@@ -281,12 +281,10 @@ describe('les pièces de la maison : les idées de circuits', () => {
         p.circuit.elements.forEach((e, i) => {
           if (cat.get(e.piece)?.habit) expect(libre(i), `${p.etiquette} (graine ${graine}), pièce ${i}`).toBe(true)
         })
-        // Ni la plaque tournante ni le grand pont : leur mesure ne tombe sur aucune longueur de droite.
-        expect(p.circuit.elements.some((e) => e.piece === 'plaque-tournante' || e.piece === 'grand-pont')).toBe(false)
       }
     }
     expect(total).toBe(30)
-    for (const id of ['passage-a-niveau', 'pont-arcs', 'clochette-brio', 'aiguillage-gauche', 'aiguillage-droit']) expect(employees, id).toContain(id)
+    for (const id of ['plaque-tournante', 'passage-a-niveau', 'pont-arcs', 'clochette-brio', 'aiguillage-gauche', 'aiguillage-droit']) expect(employees, id).toContain(id)
   })
 
   it('une caisse sans une seule droite courte ni longue trouve quand même des circuits à côtés droits', () => {
@@ -299,8 +297,8 @@ describe('les pièces de la maison : les idées de circuits', () => {
   it('sans pièce nouvelle, les idées sont exactement celles d’avant', () => {
     const avant = proposer(COFFRET_50, cat, options).map((p) => p.circuit.id)
     expect(avant.every((id) => /^[GDgdLCMN]+$/.test(id))).toBe(true)
-    // La plaque tournante, le grand pont et le tunnel ne changent rien à la recherche.
-    expect(proposer({ ...COFFRET_50, 'plaque-tournante': 1, 'grand-pont': 1, tunnel: 2 }, cat, options).map((p) => p.circuit.id)).toEqual(avant)
+    // Le tunnel, des décors et un Y sans partenaire ne changent rien à la recherche.
+    expect(proposer({ ...COFFRET_50, 'aiguillage-y': 1, arbre: 3 }, cat, options).map((p) => p.circuit.id)).toEqual(avant)
   })
 
   it('un circuit avec des pièces nouvelles se partage par lien et se relit à l’identique', () => {
@@ -330,16 +328,12 @@ describe('les pièces de la maison : les idées de circuits', () => {
 })
 
 describe('les pièces de la maison : l’atelier et le décor', () => {
-  it('« Modifier ce circuit » ramène les pièces nouvelles aux droites de la palette, à longueur égale', () => {
+  it('« Modifier ce circuit » garde les pièces nouvelles', () => {
     const els: Element[] = [G, G, G, G, { piece: 'passage-a-niveau' }, { piece: 'droite-72' }, { piece: 'clochette-brio' }, G, G, G, G, { piece: 'droite-108' }, { piece: 'droite-54-trous' }, { piece: 'droite-54-tenons' }, { piece: 'droite-72' }]
-    const gestes = versGestes(els, cat)
-    expect(encoder(circuit(gestes))).toBe('GGGGCCGGGGCC')
-    expect(tracer(circuit(gestes), cat).ecart.distance).toBeLessThan(1)
-    // Une longueur qui ne tombe sur aucune droite de la palette : la pièce est écartée, comme avant.
-    expect(encoder(circuit(versGestes([G, { piece: 'droite-72' }, G], cat)))).toBe('GG')
+    expect(versGestes(els)).toEqual(els)
   })
 
-  it('« Finir tout seul » ne se sert que des pièces de la palette', () => {
+  it('« Finir tout seul » prend les pièces de la palette quand elles suffisent', () => {
     const caisse = { 'courbe-grande': 8, 'droite-72': 6, 'droite-54-trous': 4, 'passage-a-niveau': 2, 'droite-courte': 2 }
     const suite = completer([G, G, C], caisse, cat, { largeur: 40 })
     expect(suite).not.toBeNull()

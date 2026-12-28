@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { versGestes } from '../../src/domaine/atelier'
 import { demandables } from '../../src/domaine/demande'
 import { habilleur } from '../../src/domaine/equivalences'
 import { depuisLienCaisse } from '../../src/domaine/lien-caisse'
@@ -22,14 +21,6 @@ describe('« Je veux… » ne propose que ce que la caisse permet de poser', () 
 
   it('avec une très petite droite pour compléter, il l’est', () => {
     expect(demandables({ ...caisse, 'droite-72': 1 }, cat)).toContain('passage-a-niveau')
-  })
-})
-
-describe('« Modifier ce circuit » ne fait pas disparaître le passage à niveau', () => {
-  it('posé seul, il devient une droite courte', () => {
-    const c = indexer(catalogue(COTES_DEFAUT))
-    const gestes = versGestes([{ piece: 'courbe-grande', sens: 1 }, { piece: 'passage-a-niveau' }, { piece: 'courbe-grande', sens: 1 }], c)
-    expect(gestes.map((e) => e.piece)).toEqual(['courbe-grande', 'droite-courte', 'courbe-grande'])
   })
 })
 
@@ -59,10 +50,6 @@ describe('le jeu entre une droite et ce qui la remplace', () => {
     const c = indexer(catalogueAncien({ ...COTES_BRIO, droiteLongue: 205, droiteCourte: 138 }))
     expect(habilleur({ 'droite-courte': 0, 'passage-a-niveau': 1, 'droite-72': 2 }, c)([{ piece: 'droite-courte' }])).toBeNull()
   })
-
-  it('grandit avec le nombre de pièces quand l’atelier refait une ligne', () => {
-    expect(versGestes(Array(4).fill({ piece: 'droite-108' }), cat)).toEqual(Array(2).fill({ piece: 'droite-longue' }))
-  })
 })
 
 describe('un nombre mal écrit dans un lien', () => {
@@ -71,8 +58,3 @@ describe('un nombre mal écrit dans un lien', () => {
   })
 })
 
-describe('l’atelier refait au plus près une droite qui ne tombe pas juste', () => {
-  it('une très grande droite (24 cm) devient une longue, pas une courte', () => {
-    expect(versGestes([{ piece: 'droite-240' }], cat)).toEqual([{ piece: 'droite-longue' }])
-  })
-})

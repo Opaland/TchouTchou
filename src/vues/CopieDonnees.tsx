@@ -3,6 +3,7 @@ import { contenu, COPIE_MAX, ecrireCopie, lireCopie, nomDeFichier, type Contenu,
 import type { Donnees } from '../domaine/sauvegarde'
 import { copieAnnulable, useMagasin } from '../etat/magasin'
 import { copiesAbimees } from '../etat/stockage'
+import { annulerReprise, lireJeu, reprendreJeu } from '../jeu/progression'
 import { typo } from './typo'
 
 const REFUS: Record<RaisonRefus, string> = {
@@ -31,6 +32,11 @@ export function dire(c: Contenu): string {
   return parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} et ${parts[parts.length - 1]}`
 }
 
+const aDesEtoiles = (jeu: unknown) => typeof jeu === 'object' && jeu !== null && Object.keys(jeu).length > 0
+
+/** La reprise ajoute les étoiles du jeu sans en retirer : elle ne les « remplace » pas comme le reste. */
+const AJOUTEES = 's’ajoutent à celles de l’appareil, sans rien en retirer.'
+
 const leJour = (date: number) => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** Propose un texte à enregistrer dans un fichier. */
@@ -53,7 +59,7 @@ export function CopieDonnees() {
   const etat = useMagasin()
   const { reprendreCopie, annulerCopie } = etat
   const annulable = copieAnnulable(etat)
-  const [lue, setLue] = useState<{ donnees: Donnees; date: number | null } | null>(null)
+  const [lue, setLue] = useState<{ donnees: Donnees; date: number | null; jeu: unknown } | null>(null)
   // `tour` change à chaque message, même répété : le même refus deux fois de suite se voit et s'annonce de nouveau.
   const [message, setMessage] = useState<{ ok: boolean; texte: string; tour: number; focus: boolean } | null>(null)
   const fichier = useRef<HTMLInputElement>(null)
@@ -79,10 +85,17 @@ export function CopieDonnees() {
     const maintenant = Date.now()
     const donnees = useMagasin.getState()
     const nom = nomDeFichier(maintenant)
-    telecharger(ecrireCopie(donnees, maintenant), 'application/json', nom)
+    telecharger(ecrireCopie(donnees, maintenant, lireJeu()), 'application/json', nom)
     setLue(null)
     const quoi = dire(contenu(donnees))
-    direMessage(true, `Le fichier ${nom} part avec vos téléchargements. ${quoi ? `Il contient ${quoi}, et vos mesures de rails.` : 'Il ne contient que vos mesures de rails : la caisse est vide.'}`)
+    const etoiles = aDesEtoiles(lireJeu())
+    // « Il ne contient que… » puis « les étoiles sont avec » se contredirait : une seule phrase dit tout.
+    const dedans = quoi
+      ? `Il contient ${quoi}, et vos mesures de rails.${etoiles ? ' Les étoiles du jeu sont avec.' : ''}`
+      : etoiles
+        ? 'Il contient les étoiles du jeu et vos mesures de rails : la caisse est vide.'
+        : 'Il ne contient que vos mesures de rails : la caisse est vide.'
+    direMessage(true, `Le fichier ${nom} part avec vos téléchargements. ${dedans}`)
   }
 
   const choisir = async (f: File | undefined) => {
@@ -96,12 +109,13 @@ export function CopieDonnees() {
       return
     }
     setMessage(null)
-    setLue({ donnees: lecture.donnees, date: lecture.date })
+    setLue({ donnees: lecture.donnees, date: lecture.date, jeu: lecture.jeu })
   }
 
   const remplacer = () => {
     if (!lue) return
     reprendreCopie(lue.donnees)
+    reprendreJeu(lue.jeu)
     const quoi = dire(contenu(lue.donnees))
     direMessage(true, quoi ? `La copie est en place : ${quoi}, avec ses mesures de rails.` : 'La copie est en place : la caisse est vide.', true)
     setLue(null)
@@ -116,6 +130,12 @@ export function CopieDonnees() {
 
   const ici = dire(contenu(etat))
   const dedans = lue ? dire(contenu(lue.donnees)) : ''
+  const etoilesLues = aDesEtoiles(lue?.jeu)
+  const apporte = dedans
+    ? `contient ${dedans}, et ses mesures de rails.${etoilesLues ? ` Les étoiles du jeu sont avec : elles ${AJOUTEES}` : ''}`
+    : etoilesLues
+      ? `ne contient pas de caisse : seulement des mesures de rails et les étoiles du jeu. Ces étoiles ${AJOUTEES}`
+      : 'ne contient pas de caisse : seulement des mesures de rails.'
 
   return (
     <div className="copie">
@@ -161,7 +181,7 @@ export function CopieDonnees() {
       {lue && (
         <div ref={question} className="avis question-copie" role="group" aria-label="Reprendre cette copie ?" tabIndex={-1}>
           <p>
-            {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${dedans ? `contient ${dedans}, et ses mesures de rails.` : 'ne contient pas de caisse : seulement des mesures de rails.'}`)}
+            {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${apporte}`)}
           </p>
           <p>
             <strong>{typo(ici ? `Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : 'Cet appareil est vide : rien ne sera perdu.')}</strong>
@@ -201,6 +221,7 @@ export function CopieDonnees() {
               className="bouton"
               onClick={() => {
                 annulerCopie()
+                annulerReprise()
                 const quoi = dire(contenu(useMagasin.getState()))
                 direMessage(true, quoi ? `C’est annulé : cet appareil a retrouvé ${quoi}, et ses mesures.` : 'C’est annulé : cet appareil est de nouveau vide.', true)
               }}

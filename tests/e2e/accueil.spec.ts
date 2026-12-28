@@ -204,6 +204,14 @@ test('les idées du coffret d’essai ne passent pas pour « déjà vues » quan
   expect(await memoire(page)).toBe(6)
 })
 
+test('un Y seul ne compte pas parmi les rails des idées', async ({ page }) => {
+  await semer(page, { inventaire: { ...LILLABO_45, 'aiguillage-y': 1 } })
+  await page.goto('/')
+  await expect(page.locator('.chapo')).toContainText('28 rails de votre caisse')
+  await expect(page.locator('.idee')).toHaveCount(6)
+  for (const resume of await page.locator('.idee .mesures-idee').allTextContents()) expect(resume).toMatch(/^\d+\srails sur 28/)
+})
+
 test('une famille qui revient retrouve ses idées, faites avec sa caisse', async ({ page }) => {
   await semer(page, { inventaire: LILLABO_45 })
   await page.goto('/')
@@ -330,3 +338,15 @@ test('« Mes circuits » vide tutoie, comme les boutons en dessous (issue 452)',
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await expect(page.locator('.avis')).toHaveText(/Aucun circuit gardé pour l’instant\. Touche «\sGarder\s» sur un circuit qui te plaît, ou invente le tien\./)
 })
+
+for (const [appui, caisse] of [['1 pilier', { pilier: 1 }], ['1 tunnel', { tunnel: 1 }]] as const) {
+  test(`« Mes circuits » : la carte compte les mêmes pièces que la fiche (${appui})`, async ({ page }) => {
+    await semer(page, { inventaire: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, ...caisse } })
+    await page.goto('/#circuit=LLGGGGMNGGGG&nom=Colline')
+    const fiche = page.locator('.fiche .chapo')
+    await expect(fiche).toContainText(`12\u00a0rails et ${appui.replace(' ', '\u00a0')}`)
+    const dit = (await fiche.textContent())!.replace(' au sol.', '')
+    await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+    await expect(page.locator('.idee .resume p').first()).toHaveText(dit)
+  })
+}

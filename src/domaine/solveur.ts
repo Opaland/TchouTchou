@@ -1,10 +1,13 @@
 import { creerAlea } from './alea'
+import { PIECES_A_PART, piecesEmployees, totalUtile } from './couverture'
 import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
 import { contient, respecte, type Voulu } from './demande'
+import { agrandir, GRANDES } from './grandes'
 import { degagement, habilleur, virtuelle } from './equivalences'
 import { contexte, engendrer } from './formes'
 import { geants } from './grand'
 import { lettre, LETTRES, MAX_PIECES } from './partage'
+import { signature } from './signature'
 import { placer, type Piece } from './piece'
 import { totalVoie, type Inventaire } from './pieces'
 import { MEMOIRE_MAX, RECENTES_MAX } from './sauvegarde'
@@ -52,32 +55,7 @@ export interface Proposition {
   dejaVue?: boolean
 }
 
-// Les lettres absentes de ces tables (les droites de toutes sortes) restent ce qu'elles sont.
-// En miroir, l'aiguillage à gauche devient l'aiguillage à droite.
-export const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N', Y: 'y', y: 'Y' }
-export const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M' }
 const PIECES: Record<string, Element> = LETTRES
-
-function plusPetiteRotation(s: string): string {
-  let meilleur = s
-  for (let i = 1; i < s.length; i++) {
-    const r = s.slice(i) + s.slice(0, i)
-    if (r < meilleur) meilleur = r
-  }
-  return meilleur
-}
-
-/**
- * Signature identique pour deux circuits qui ne diffèrent que par le point de
- * départ, le sens de parcours ou un retournement en miroir.
- */
-export function signature(c: Circuit): string {
-  const s = c.elements.map(lettre).join('')
-  const miroir = [...s].map((x) => MIROIR[x] ?? x).join('')
-  const retour = [...s].reverse().map((x) => RETOUR[x] ?? x).join('')
-  const retourMiroir = [...retour].map((x) => MIROIR[x] ?? x).join('')
-  return [s, miroir, retour, retourMiroir].map(plusPetiteRotation).sort()[0] ?? s
-}
 
 const PAS: Record<string, number> = { G: 2, g: 1, D: -2, d: -1 }
 
@@ -128,6 +106,8 @@ export function squelette(c: Circuit, aPlat = false): string {
 
 /** Sans place indiquée, aucun circuit ne dépasse ce côté : au-delà, il ne tient dans aucune pièce. */
 const COTE_MAX = 6000
+/** Le géant, demandé exprès, a droit à un mètre de plus quand il y porte plus de rails : à 6 m, une caisse de 500 en laissait près d'un sur cinq. */
+const COTE_GEANT = 7000
 
 /** Écart d'encombrement en dessous duquel deux circuits de même squelette sont jumeaux. */
 export const ECART_JUMEAUX = 200
@@ -136,6 +116,7 @@ export const ECART_JUMEAUX = 200
 const PATATES = new Set(['galet', 'serpent', 'pont'])
 
 export { MEMOIRE_MAX, RECENTES_MAX }
+export { MIROIR, RETOUR, signature } from './signature'
 
 export interface Memoire {
   dejaVus: string[]
@@ -299,6 +280,7 @@ function* candidats(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Gener
   const ctx = contexte(virtuelle(inv, cat), cat)
   const habiller = habilleur(inv, cat, opt.voulu)
   const tirages = Math.min(opt.essais, voie > 120 ? 200 : 1200)
+  const grandes = lesGrandes(inv, cat, opt.voulu)
   for (const candidat of engendrer(ctx, alea, tirages, Math.min(voie, MAX_PIECES), opt.espace ? { ...opt.espace, voie: opt.largeur } : undefined)) {
     const redresse = redresser(candidat.elements)
     const habille = habiller(redresse, degagement(redresse, cat, opt.largeur))
@@ -307,6 +289,40 @@ function* candidats(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Gener
     const besoin = compter(circuit)
     if (Object.entries(besoin).some(([id, q]) => q > (inv[id] ?? 0))) continue
     yield { circuit, famille: candidat.famille }
+    // Le même, avec les grandes pièces en plus : les deux concourent.
+    const agrandi = grandes(habille)
+    if (agrandi) yield { circuit: { id: '', nom: '', elements: agrandi }, famille: candidat.famille }
+  }
+}
+
+/** Combien de circuits on agrandit par recherche, et combien d'essais manqués on tolère : le calcul reste court. */
+const AGRANDIS_MAX = 40
+const ESSAIS_AGRANDIS = 250
+
+/** Fait entrer dans un circuit les pièces de la caisse qui ne passent qu'après coup ; `null` s'il n'en prend aucune. */
+function lesGrandes(inv: Inventaire, cat: Catalogue, voulu: Voulu = {}): (elements: Element[]) => Element[] | null {
+  const groupes = GRANDES.filter((g) => g.every((id) => (inv[id] ?? 0) > 0))
+  let reussis = 0
+  let manques = 0
+  return (elements) => {
+    if (groupes.length === 0 || reussis >= AGRANDIS_MAX || manques >= ESSAIS_AGRANDIS) return null
+    let courant = elements
+    for (const g of groupes) {
+      courant = agrandir(courant, inv, cat, g) ?? courant
+      // Demandée plusieurs fois par « Je veux… » : on recommence tant qu'elle entre encore.
+      const demandes = Math.max(...g.map((id) => voulu[id] ?? 0))
+      while (courant.filter((e) => e.piece === g[0]).length < demandes) {
+        const encore = agrandir(courant, inv, cat, g)
+        if (!encore) break
+        courant = encore
+      }
+    }
+    if (courant === elements || courant.length > MAX_PIECES) {
+      manques++
+      return null
+    }
+    reussis++
+    return courant
   }
 }
 
@@ -491,11 +507,61 @@ function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
   completer({ memeFamille: true, sosies: true, patates: true })
   if (vues.size > 0) completer({ memeFamille: true, sosies: true, revoir: true, patates: true })
 
+  couvrir(lot, toutes.filter(tient), {
+    inv,
+    cat,
+    nombre: opt.nombre,
+    valide,
+    dejaVue: (f) => vues.has(f.circuit.id),
+    sosie: (f, autres) => autres.some((x) => jumeaux(x, f)) || (formesVues.get(f.squelette) ?? []).some((x) => x.circuit.id !== f.circuit.id && jumeaux(x, f)),
+  })
+
   // Le plus grand ouvre le lot : c'est lui qui donne envie, le petit facile le suit.
   const grand = lot.reduce((m, f, i) => (f.rails > (lot[m]?.rails ?? 0) ? i : m), 0)
   const ordre = lot.length > 0 ? [lot[grand]!, ...lot.filter((_, i) => i !== grand)] : lot
 
   return presenter(ordre, inv, cat, opt)
+}
+
+/**
+ * Que chaque pièce à part de la caisse serve dans le lot : un circuit qui en emploie une qui manque prend la place
+ * du dernier dont les pièces à part servent toutes ailleurs. Jamais un circuit écarté ou déjà monté ; un déjà vu
+ * seulement quand aucun nouveau n'emploie la pièce.
+ */
+function couvrir(
+  lot: Fiche[],
+  candidates: Fiche[],
+  regles: { inv: Inventaire; cat: Catalogue; nombre: number; valide: (f: Fiche) => boolean; dejaVue: (f: Fiche) => boolean; sosie: (f: Fiche, autres: Fiche[]) => boolean },
+): void {
+  const { inv, cat, nombre, valide, dejaVue, sosie } = regles
+  const possedees = PIECES_A_PART.filter((id) => (inv[id] ?? 0) > 0)
+  if (possedees.length === 0 || lot.length === 0) return
+  const memo = new Map<Fiche, Set<string>>()
+  const emploie = (f: Fiche) => {
+    let ids = memo.get(f)
+    if (!ids) memo.set(f, (ids = piecesEmployees(f.circuit, cat, inv)))
+    return ids
+  }
+  const rangees = [...candidates].sort((a, b) => Number(dejaVue(a)) - Number(dejaVue(b)))
+  for (const id of possedees) {
+    if (lot.some((f) => emploie(f).has(id))) continue
+    const libre = (f: Fiche) => !lot.some((x) => x.circuit.id === f.circuit.id) && emploie(f).has(id) && valide(f)
+    // Jamais le jumeau d'un dessin montré : mieux vaut laisser la pièce que proposer deux fois le même.
+    const trouve = rangees.find((f) => libre(f) && !sosie(f, lot))
+    if (!trouve) continue
+    const fiche = dejaVue(trouve) ? { ...trouve, dejaVue: true } : trouve
+    if (lot.length < nombre) {
+      lot.push(fiche)
+      continue
+    }
+    for (let i = lot.length - 1; i >= 0; i--) {
+      const reste = [...lot.filter((_, k) => k !== i), fiche]
+      if (possedees.every((x) => !emploie(lot[i]!).has(x) || reste.some((f) => emploie(f).has(x)))) {
+        lot[i] = fiche
+        break
+      }
+    }
+  }
 }
 
 /** Les fiches retenues, nommées et mesurées, telles que l'écran les reçoit. */
@@ -544,9 +610,10 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
   const bannis = new Set([...(opt.ecartes ?? []), ...(opt.montes ?? [])])
   const vus = new Set(opt.dejaVus ?? [])
   const voulu = opt.voulu ?? {}
-  const cadre = opt.piece ?? opt.espace ?? { largeur: COTE_MAX, profondeur: COTE_MAX }
+  const cadre = opt.piece ?? opt.espace ?? { largeur: COTE_GEANT, profondeur: COTE_GEANT, aise: COTE_MAX }
   const virtuel = virtuelle(inv, cat)
   const habiller = habilleur(inv, cat, voulu)
+  const grandes = lesGrandes(inv, cat, voulu)
   const lot: Fiche[] = []
   const revus: Fiche[] = []
   const dessins = new Set<string>()
@@ -559,8 +626,10 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
       const dessin = `${geant.dents} ${geant.pont}`
       if (dessins.has(dessin)) continue
       const redresse = redresser(geant.elements)
-      const elements = habiller(redresse, degagement(redresse, cat, opt.largeur))
-      if (!elements || elements.length > MAX_PIECES) continue
+      const habille = habiller(redresse, degagement(redresse, cat, opt.largeur))
+      if (!habille) continue
+      const elements = grandes(habille) ?? habille
+      if (elements.length > MAX_PIECES) continue
       const circuit: Circuit = { id: '', nom: '', elements }
       if (!respecte(circuit, cat, voulu) || !valider(circuit, cat, inv, options).ok) continue
       const cle = signature(circuit)
@@ -592,7 +661,7 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
 /** « Le plus grand possible » : les géants, et les formes ordinaires quand aucun n'emploie assez de la caisse. */
 function proposerGrand(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
   const grands = presenter(lesGeants(inv, cat, opt).slice(0, opt.nombre), inv, cat, opt)
-  if (!laisseDeCote(grands.map((p) => p.rails), totalVoie(inv, cat))) return grands
+  if (!laisseDeCote(grands.map((p) => p.rails), totalUtile(inv, cat))) return grands
   const autres = proposerUnLot(inv, cat, { ...opt, nombre: Math.max(opt.nombre, 6) })
   return [...grands, ...autres].sort((a, b) => b.rails - a.rails).slice(0, Math.min(opt.nombre, LOT_GRAND))
 }

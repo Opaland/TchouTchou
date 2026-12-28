@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
 import { emprise } from '../domaine/circuit'
+import { reprise } from '../domaine/montage'
 import { compteur, etalage, ranger } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
+import { direAppuis } from '../domaine/validation'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
@@ -11,17 +13,20 @@ import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { useSansDoubleAppui } from './appui'
 import { Coeur } from './Coeur'
+import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
 export function Favoris() {
-  const { favoris, oublies, ecartes, cotes, ouvrir, aller, basculerFavori, basculerEcart, montrerCollection } = useMagasin()
+  const { favoris, oublies, ecartes, cotes, montage, ouvrir, aller, basculerFavori, basculerEcart, montrerCollection } = useMagasin()
   const [dit, setDit] = useState('')
   const resume = useRef<HTMLElement>(null)
   // Venu de l'écran que les écartés ont vidé : la liste promise s'ouvre d'elle-même.
-  const [deplie, setDeplie] = useState(() => useMagasin.getState().propositions?.length === 0)
+  // Au retour d'une fiche, elle est comme on l'avait laissée.
+  const [deplie, setDeplie] = useState(() => useMagasin.getState().ecartesDeplies || useMagasin.getState().propositions?.length === 0)
   const sansDoubleAppui = useSansDoubleAppui()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
+  const caisse = useCaisseDesAppuis(cat)
   // Un circuit qu'on vient de ne plus garder reste à sa place, prêt à être repris : rien ne remonte sous le doigt.
   const piles = useMemo(() => ranger(etalage(favoris, oublies)), [favoris, oublies])
   const retires = useMemo(() => new Set(oublies.map((o) => o.favori)), [oublies])
@@ -43,17 +48,22 @@ export function Favoris() {
             {contenu.map((favori) => {
               const { circuit, monte } = favori
               const retire = retires.has(favori)
-              const taille = emprise(circuit, cat, cotes.largeur)
+              // Montage en route avec des rails échangés : la carte montre et compte ceux-là, comme sa fiche.
+              const adapte = reprise(montage, circuit)?.elements
+              const suivi = adapte ? { ...circuit, elements: adapte } : circuit
+              const taille = emprise(suivi, cat, cotes.largeur)
+              // Les mêmes appuis que sur sa fiche : la carte ne compte pas moins de pièces qu'elle.
+              const appuis = direAppuis(suivi, cat, caisse, cotes.largeur)
               return (
                 <li key={circuit.id} data-carte={circuit.id} className={retire ? 'idee retire' : 'idee'}>
                   <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
-                    <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} vignette />
+                    <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} vignette />
                   </button>
                   <div className="resume">
                     <h3>{typo(circuit.nom)}</h3>
                     {/* Deux circuits de même nom se distinguent par leur taille au sol. */}
                     <p>
-                      {typo(`${circuit.elements.length} rails`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
+                      {typo(`${suivi.elements.length} rails${appuis ? ` et ${appuis}` : ''}`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
                     </p>
                     {monte && <MarqueMonte monte={monte} />}
                   </div>
@@ -100,7 +110,10 @@ export function Favoris() {
         </>
       )}
       {(ecartes.length > 0 || dit) && (
-        <details className="ecartes" open={deplie} onToggle={(e) => setDeplie(e.currentTarget.open)}>
+        <details className="ecartes" open={deplie} onToggle={(e) => {
+          setDeplie(e.currentTarget.open)
+          useMagasin.setState({ ecartesDeplies: e.currentTarget.open })
+        }}>
           <summary ref={resume}>{typo(`Circuits écartés (${ecartes.length})`)}</summary>
           {ecartes.length > 0 && <p className="note">{typo('Ils ne sont plus proposés dans « Idées ».')}</p>}
           <p className="note" role="status">
@@ -109,7 +122,7 @@ export function Favoris() {
           <ul>
             {/* Deux cents plans repliés ralentiraient la page pour rien. */}
             {deplie && ecartes.map((c) => (
-              <li key={c.id}>
+              <li key={c.id} data-carte={c.id}>
                 <button type="button" className="apercu" onClick={() => ouvrir(c)} aria-label={`Ouvrir le circuit ${c.nom}`}>
                   <Plan2D circuit={c} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${c.nom}`} vignette />
                 </button>

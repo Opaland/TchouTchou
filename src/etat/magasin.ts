@@ -3,7 +3,7 @@ import { defautsDeMontage } from '../domaine/validation'
 import { depuisLienCaisse, type CaisseProposee } from '../domaine/lien-caisse'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { aPiecesRefaites, versGestes } from '../domaine/atelier'
+import { versGestes } from '../domaine/atelier'
 import { tracer, type Circuit, type Element } from '../domaine/circuit'
 import { seRejoignent, TOLERANCE_DEFAUT } from '../domaine/validation'
 import { rangerDecors, type DecorPose } from '../domaine/decor-pose'
@@ -117,6 +117,8 @@ interface Etat extends Donnees {
   /** La planche à cocher, par-dessus les onglets. */
   collection: boolean
   montrerCollection: (oui: boolean) => void
+  /** La liste des écartés laissée ouverte : au retour d'une fiche, elle l'est encore. Jamais gardé sur l'appareil. */
+  ecartesDeplies: boolean
   /** La vignette qu'on vient d'ouvrir : au retour, la planche s'y replace. */
   vignette: { cle: string; numero: number; monte: boolean } | null
   /** Ouvre l'atelier sur ce défi ; le circuit personnel attend à l'écart (`horsDefi`). */
@@ -380,6 +382,7 @@ export const useMagasin = create<Etat>()(
       collection: false,
       montrerCollection: (collection) => set({ collection, vignette: null }),
       vignette: null,
+      ecartesDeplies: false,
       marquerMonte: (c) =>
         set((s) => {
           // Un circuit qu'on vient de ne plus garder revient d'abord avec son compte.
@@ -424,7 +427,7 @@ export const useMagasin = create<Etat>()(
         }),
       aller: (onglet) => {
         oublierFragment()
-        set({ onglet, ouvert: null, defis: false, collection: false, marquage: null, oublies: [], dejaGarde: null, recu: null })
+        set({ onglet, ouvert: null, defis: false, collection: false, ecartesDeplies: false, marquage: null, oublies: [], dejaGarde: null, recu: null })
       },
       ouvrir: (ouvert, vue = 'plan') => {
         if (!ouvert) oublierFragment()
@@ -534,20 +537,16 @@ export const useMagasin = create<Etat>()(
       ouvrirAtelier: (depuis, dOrigine) =>
         set((s) => {
           if (!depuis) return { atelier: true, brouillon: s.brouillon ?? BROUILLON_VIDE }
-          // Les pièces que la palette n'a pas (passage à niveau, très petites droites…) redeviennent des droites de même longueur.
-          const cat = indexer(catalogue(s.cotes))
-          const elements = versGestes(depuis.elements, cat)
+          const elements = versGestes(depuis.elements)
           const origine = lettres(elements)
-          // Les décors sont gardés sous les lettres de la fiche, pièces spéciales comprises ;
+          // Les décors sont gardés sous les lettres de la fiche ;
           // après un échange de rails, sous celles du circuit d'avant l'échange (`dOrigine`).
           const fiche = encoder(dOrigine ?? depuis)
-          // L'atelier le dira : ce circuit-là n'est plus tout à fait celui de la fiche.
-          const refait = aPiecesRefaites(depuis.elements, cat)
           // Retoucher un circuit ne fait pas perdre celui qu'on était en train d'inventer : il est mis de côté.
           const enCours = brouillonEnCours(s.brouillon)
           const perdu = enCours && lettres(enCours.elements) !== origine ? enCours : null
           // S'il n'y a rien de neuf à mettre de côté, celui qui y était (après « Tout effacer ») y reste.
-          return { atelier: true, brouillon: { elements, nom: couperNom(depuis.nom, NOM_MAX), origine, ...(fiche !== origine ? { decorsDe: fiche } : {}), ...(refait ? { refait: true as const } : {}) }, brouillonAvant: perdu ?? s.brouillonAvant }
+          return { atelier: true, brouillon: { elements, nom: couperNom(depuis.nom, NOM_MAX), origine, ...(fiche !== origine ? { decorsDe: fiche } : {}) }, brouillonAvant: perdu ?? s.brouillonAvant }
         }),
       releverDefi: (cle) =>
         set((s) => {

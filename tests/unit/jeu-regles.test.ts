@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { NIVEAUX } from '../../src/jeu/domaine/niveaux'
-import { avancer, basculer, commander, creerPartie, etoiles, gareSous, inverser, rame, type Niveau } from '../../src/jeu/domaine/partie'
+import { avancer, basculer, bilan, commander, creerPartie, etoiles, gareSous, inverser, rame, type Niveau } from '../../src/jeu/domaine/partie'
 import { poseSur } from '../../src/jeu/domaine/reseau'
 import { longueurDe, occupe, poseDuTrain } from '../../src/jeu/domaine/trains'
 
@@ -173,5 +173,28 @@ describe('« Arrêt » près d’un quai, avec un obstacle devant (issue 546)', 
     expect(r.vitesse).toBe(0)
     expect(p.atteles).toBe(0)
     expect(p.boums).toBe(0)
+  })
+})
+
+describe('ce que disent les étoiles', () => {
+  const gagnee = (boums: number, temps: number) => {
+    const p = creerPartie(niveau('depart'), cat)
+    Object.assign(p, { gagnee: true, boums, temps })
+    return p
+  }
+  it('donne les chocs, le temps et celui qu’il fallait', () => {
+    expect(bilan(gagnee(2, 74.3))).toEqual({ boums: 2, temps: 75, limite: 45, sansChoc: false, aTemps: false })
+    expect(bilan(gagnee(0, 45))).toEqual({ boums: 0, temps: 45, limite: 45, sansChoc: true, aTemps: true })
+  })
+  it('n’annonce jamais le temps demandé quand il est dépassé d’un rien', () => {
+    const b = bilan(gagnee(0, 45.2))
+    expect([b.temps, b.aTemps]).toEqual([46, false])
+  })
+  it('compte autant d’étoiles qu’il y a de lignes réussies', () => {
+    for (const [boums, temps] of [[0, 10], [1, 10], [0, 99], [3, 99]] as const) {
+      const p = gagnee(boums, temps)
+      const b = bilan(p)
+      expect(etoiles(p)).toBe(1 + Number(b.sansChoc) + Number(b.aTemps))
+    }
   })
 })

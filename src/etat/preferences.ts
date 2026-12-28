@@ -1,16 +1,26 @@
 import { lireMelodie, type Melodie } from '../domaine/melodie'
 import { locomotive, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
 
+/** Ce qu'on dose à part dans « Au calme ». */
+export type Famille = 'train' | 'voix' | 'ambiance'
+export type Volume = 'normal' | 'doux' | 'coupe'
+/** Le gain de chaque choix : « doux » perd environ 9 dB. */
+export const GAINS: Record<Volume, number> = { normal: 1, doux: 0.35, coupe: 0 }
+
 /**
  * Réglages du train gardés sur l'appareil, à part de la caisse et des favoris :
- * le son, la locomotive choisie, le jour ou la nuit, l'ambiance.
+ * le son, la locomotive choisie, le jour ou la nuit, et ce qu'on a mis au calme.
  */
 export interface PreferencesTrain {
   son: boolean
   modele: ModeleLoco
   nuit: boolean
-  /** Oiseaux le jour, grillons la nuit : réglage à part, dans « Réglages ». */
-  ambiance: boolean
+  /** Le volume de chaque famille de sons. */
+  volumes: Record<Famille, Volume>
+  /** Les mouvements du train, un par un. « Moins d'animations », sur l'appareil, les arrête tous. */
+  penche: boolean
+  secousses: boolean
+  fumee: boolean
   /** Dans la locomotive : le poste de conduite à la place des trois boutons. */
   pupitre: boolean
   /** Les clochettes le long de la voie ; `null` tant que personne ne les a ouvertes. */
@@ -23,7 +33,14 @@ export const CLE_TRAIN = 'tchoutchou-train-v1'
 /** Combien d'airs dessinés on garde. */
 export const MES_AIRS = 3
 
-const DEFAUT: PreferencesTrain = { son: true, modele: MODELE_DEFAUT, nuit: false, ambiance: true, pupitre: false, melodie: null, mesAirs: [] }
+const DEFAUT: PreferencesTrain = { son: true, modele: MODELE_DEFAUT, nuit: false, volumes: { train: 'normal', voix: 'normal', ambiance: 'normal' }, penche: true, secousses: true, fumee: true, pupitre: false, melodie: null, mesAirs: [] }
+
+/** Avant « Au calme », seule l'ambiance se réglait, par une case : décochée, elle reste coupée. */
+function lireVolumes(brut: unknown, ambiance: unknown): Record<Famille, Volume> {
+  const d = (typeof brut === 'object' && brut !== null ? brut : {}) as Record<string, unknown>
+  const lire = (v: unknown, sinon: Volume): Volume => (typeof v === 'string' && Object.hasOwn(GAINS, v) ? (v as Volume) : sinon)
+  return { train: lire(d.train, 'normal'), voix: lire(d.voix, 'normal'), ambiance: lire(d.ambiance, ambiance === false ? 'coupe' : 'normal') }
+}
 
 export function lirePreferences(): PreferencesTrain {
   try {
@@ -35,7 +52,10 @@ export function lirePreferences(): PreferencesTrain {
       son: typeof d.son === 'boolean' ? d.son : DEFAUT.son,
       modele: locomotive(typeof d.modele === 'string' ? d.modele : null).id,
       nuit: typeof d.nuit === 'boolean' ? d.nuit : DEFAUT.nuit,
-      ambiance: typeof d.ambiance === 'boolean' ? d.ambiance : DEFAUT.ambiance,
+      volumes: lireVolumes(d.volumes, d.ambiance),
+      penche: typeof d.penche === 'boolean' ? d.penche : DEFAUT.penche,
+      secousses: typeof d.secousses === 'boolean' ? d.secousses : DEFAUT.secousses,
+      fumee: typeof d.fumee === 'boolean' ? d.fumee : DEFAUT.fumee,
       pupitre: typeof d.pupitre === 'boolean' ? d.pupitre : DEFAUT.pupitre,
       melodie: lireMelodie(d.melodie),
       mesAirs: (Array.isArray(d.mesAirs) ? d.mesAirs : []).map(lireMelodie).filter((m) => m !== null).slice(0, MES_AIRS),

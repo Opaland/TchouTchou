@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { LOCOMOTIVES } from '../../src/domaine/locomotives'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { echantillonner, longueurElement } from '../../src/domaine/circuit'
@@ -17,7 +17,6 @@ import {
   SONS,
   lectureCarillon,
 } from '../../src/domaine/sons'
-import { CLE_TRAIN, lirePreferences } from '../../src/etat/preferences'
 import { VITESSES } from '../../src/domaine/conduite'
 
 const db = (x: number) => 20 * Math.log10(x)
@@ -126,18 +125,6 @@ describe('une boucle dont la fin ressemble au début', () => {
     const boucle = boucler(brut, frequence, 0.2)
     const efficace = (d: number, f: number) => Math.sqrt(boucle.subarray(d, f).reduce((s, v) => s + v * v, 0) / (f - d))
     for (let i = 0; i < 1600; i += 160) expect(db(efficace(i, i + 160) / efficace(3000, 5000)), `à ${i}`).toBeLessThan(0.3)
-  })
-})
-
-describe('le réglage de l’ambiance', () => {
-  beforeEach(() => localStorage.clear())
-
-  it('est allumé au départ, se relit éteint, et ne dérange pas les réglages d’avant', () => {
-    expect(lirePreferences().ambiance).toBe(true)
-    localStorage.setItem(CLE_TRAIN, JSON.stringify({ son: false, modele: 'diesel', nuit: true }))
-    expect(lirePreferences()).toEqual({ son: false, modele: 'diesel', nuit: true, ambiance: true, pupitre: false, melodie: null, mesAirs: [] })
-    localStorage.setItem(CLE_TRAIN, JSON.stringify({ ambiance: false }))
-    expect(lirePreferences().ambiance).toBe(false)
   })
 })
 

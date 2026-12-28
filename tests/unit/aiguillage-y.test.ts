@@ -9,7 +9,7 @@ import { assainirComptage, consignes } from '../../src/ia/comptage'
 import { FEUTRE } from '../../src/vues/couleurs'
 import { Picto } from '../../src/vues/Picto'
 
-/** L'aiguillage en Y : on le compte, les circuits ne l'emploient pas encore. */
+/** L'aiguillage en Y : les circuits les posent à deux (`toutes-pieces.test.ts`). */
 
 const pieces = catalogue(COTES_DEFAUT)
 const cat = indexer(pieces)
@@ -21,14 +21,15 @@ const LES_DEUX = [
 ] as const
 
 describe('les deux aiguillages en Y', () => {
-  it('sont au catalogue Ikea, avec les pièces spéciales, longueur « environ » et hors des circuits', () => {
+  it('sont au catalogue Ikea, avec les pièces spéciales, longueur « environ », comptés comme rails et demandés à deux', () => {
     for (const [id, nom] of LES_DEUX) {
-      expect(cat.get(id)).toEqual({ id, nom, genre: 'special', marque: 'ikea', longueur: 144, aConfirmer: true, voie: false })
+      expect(cat.get(id)).toMatchObject({ id, nom, genre: 'droite', marque: 'ikea', longueur: 144, aConfirmer: true, voie: true })
       expect(longueurAffichee(cat.get(id)!)).toBe('environ 14 cm')
       expect(RANGEMENT.find((r) => r.nom === 'Pièces spéciales')!.pieces).toContain(id)
     }
-    expect(totalVoie({ 'aiguillage-y': 3, 'aiguillage-y-boutons': 2 }, cat)).toBe(0)
-    expect(demandables({ 'aiguillage-y': 3, 'aiguillage-y-boutons': 2 }, cat)).toEqual([])
+    expect(totalVoie({ 'aiguillage-y': 3, 'aiguillage-y-boutons': 2 }, cat)).toBe(5)
+    expect(demandables({ 'aiguillage-y': 3, 'aiguillage-y-boutons': 2 }, cat)).toEqual(['aiguillage-y', 'aiguillage-y-boutons'])
+    expect(demandables({ 'aiguillage-y': 3 }, cat)).toEqual([])
   })
 
   it('ont chacun leur dessin : symétrique, deux voies en X, boutons et creux inversés', () => {

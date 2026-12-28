@@ -29,6 +29,8 @@ export type Vue = 'ensemble' | 'locomotive'
 export interface OptionsScene {
   /** Mouvements réduits : ni tangage, ni fumée, ni décor animé. Le train roule quand même. */
   calme?: boolean
+  /** Les mouvements du train qu'on garde. */
+  animations?: { penche: boolean; secousses: boolean; fumee: boolean }
   /** Les décors posés à la main. */
   decors?: DecorPose[]
   /** Le circuit sous lequel ils sont gardés, quand des rails ont été échangés. */
@@ -69,7 +71,7 @@ export interface Sonde {
   /** Longueur de voie que le train peut occuper : le tour sur une boucle, les rails posés sinon. */
   voie: number
   /** Par véhicule, de la locomotive au dernier : ce qui est dessiné (marque posée avec la forme), cap et roulis de la caisse en degrés, angle des roues en radians. */
-  vehicules: { genre: string; cap: number; roulis: number; roue: number }[]
+  vehicules: { genre: string; cap: number; roulis: number; secousse: number; roue: number }[]
   /** Nombre de bouffées de fumée visibles. */
   fumee: number
   /** Force de l'éclairage des phares. */
@@ -88,6 +90,8 @@ export interface Sonde {
   /** Le jeu de la gare : où s'arrêter, de combien la locomotive a dépassé le milieu du quai, et le voyage. `null` sans gare le long de la voie. */
   gare: (EtatGare & { arret: number; ecart: number; surLeQuai: number; enMontee: number; signal: boolean }) | null
 }
+
+export type EtapeGlisse = 'glisse' | 'arrive' | 'repris'
 
 /** Où en est le jeu de la gare, pour l'écran. */
 export interface EtatGare extends Voyage {
@@ -115,6 +119,11 @@ export interface Scene3D {
   ecouterPassage: (ecoute: (() => void) | null) => void
   /** Le train envoyé à la gare : `freine` quand il n'a plus qu'à s'y arrêter, `arrive` quand il est immobile à quai. */
   ecouterArrivee: (ecoute: ((etape: 'freine' | 'arrive') => void) | null) => void
+  /**
+   * « Arrêt » ou le frein juste avant la gare : `glisse` tant que le train va seul jusqu'au quai, puis `arrive`
+   * quand il y est arrêté, ou `repris` si on l'a relancé entre-temps. Dit tout de suite l'état du moment.
+   */
+  ecouterGlisse: (ecoute: ((etape: EtapeGlisse) => void) | null) => void
   /** Ce que ce point de la toile, en pixels CSS, touche dans le paysage. Chaque cible est au moins grande comme un doigt. */
   toucher: (x: number, y: number) => 'gare' | CoinVivant | null
   /** La vache saute, le moulin s'emballe, les canards filent. */
@@ -258,6 +267,12 @@ const HAUTEUR_REGARD = 75
 
 export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Catalogue, largeur: number, options: OptionsScene = {}): Scene3D {
   const calme = options.calme ?? false
+  // « Au calme » arrête un mouvement à la fois ; « moins d'animations », sur l'appareil, les arrête tous.
+  const bouge = {
+    penche: !calme && (options.animations?.penche ?? true),
+    secousses: !calme && (options.animations?.secousses ?? true),
+    fumee: !calme && (options.animations?.fumee ?? true),
+  }
   const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true })
   // On remet les compteurs à zéro nous-mêmes, une fois par image : la passe des ombres y est comptée.
   rendu.info.autoReset = false
@@ -453,7 +468,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   let prochaine = 0
   const souffler = (force: number) => {
     const sortie = train[0]?.cheminee
-    if (!sortie || calme) return
+    if (!sortie || !bouge.fumee) return
     const b = bouffees[prochaine]!
     prochaine = (prochaine + 1) % bouffees.length
     b.o.position.copy(sortie).applyMatrix4(train[0]!.groupe.matrix)
@@ -560,6 +575,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   /** Envoyé à la gare et déjà dans l'approche du quai : il freine, quoi que dise le levier. */
   let freine = false
   let ecouteArrivee: ((etape: 'freine' | 'arrive') => void) | null = null
+  /** Arrêt demandé dans l'approche du quai : le train roule encore, et l'écran le dit. */
+  let glisse = false
+  let ecouteGlisse: ((etape: EtapeGlisse) => void) | null = null
   let cadre = false
   let allure: Allure = options.allure ?? 'doucement'
   let derniereAllure: Allure = allure === 'arret' ? 'doucement' : allure
@@ -650,10 +668,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       v.groupe.updateMatrix()
       for (const r of v.roues) r.rotation.x = d / RAYON_ROUE
       // Le repère du véhicule a sa gauche vers +x : pencher à gauche, c'est tourner dans le sens négatif.
-      const penche = (-devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180
+      const penche = bouge.penche ? (-devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180 : 0
       v.caisse.rotation.z += (penche - v.caisse.rotation.z) * Math.min(1, dt * 5)
       const saut = i === 0 && sursaut > 0 ? Math.sin((1 - sursaut) * Math.PI) * 3.5 : 0
-      if (calme) {
+      if (!bouge.secousses) {
         v.caisse.position.y = 0
         v.caisse.rotation.x = 0
       } else {
@@ -765,6 +783,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       const versQuai = demandee === 'arret' && arret !== null && aRoule && (freine || vitesse > 1) ? vitesseVersLeQuai(ecartAuQuai(distance, arret, parcours.total), vitesse) : null
       const [pente, courbure] = [parcours.pente(distance), parcours.courbure(distance, 30)]
       vitesse = cran !== null && versQuai === null ? conduire(vitesse, cran, pente, courbure, dt) : approcher(vitesse, versQuai ?? vitesseCible(demandee, pente, courbure), dt)
+      // Commencée dans l'approche, la glisse dure jusqu'à l'immobilité : les derniers millimètres n'en sont plus.
+      const glissait = glisse
+      glisse = !versLaGare && demandee === 'arret' && vitesse >= 1 && (glisse || versQuai !== null)
+      if (glisse !== glissait) ecouteGlisse?.(glisse ? 'glisse' : demandee === 'arret' && vitesse < 1 ? 'arrive' : 'repris')
       if (melodie !== null) {
         for (const place of croisees(distance, distance + vitesse * dt, parcours.total, clochettes.places)) {
           const note = melodie[place]!
@@ -928,6 +950,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
           genre: genreDessine(v),
           cap: (Math.atan2(avantLoco.set(0, 0, 1).applyQuaternion(v.groupe.quaternion).x, avantLoco.z) * 180) / Math.PI,
           roulis: (v.caisse.rotation.z * 180) / Math.PI,
+          secousse: Math.abs(v.caisse.position.y) + Math.abs(v.caisse.rotation.x),
           roue: v.roues[0]?.rotation.x ?? 0,
         })),
         fumee: bouffees.filter((b) => b.o.visible).length,
@@ -980,7 +1003,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     },
     avertir() {
       if (!roulable) return
-      if (!calme) sursaut = 1
+      if (bouge.secousses) sursaut = 1
       for (let i = 0; i < 4; i++) souffler(1.2)
     },
     ecouterVitesse(f) {
@@ -1007,6 +1030,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     },
     ecouterArrivee(f) {
       ecouteArrivee = f
+    },
+    ecouterGlisse(f) {
+      ecouteGlisse = f
+      f?.(glisse ? 'glisse' : 'repris')
     },
     toucher(x, y) {
       if (vue !== 'ensemble') return null

@@ -45,6 +45,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Une note qui montre la pièce dont elle parle. */
 .note.avec-picto { display: flex; align-items: center; gap: 0.6rem; }
 .note.avec-picto .picto { flex: none; width: 2.8rem; height: 2.1rem; }
+.laissees h2 { font-size: 1rem; margin: 0 0 0.3rem; }
+.laissees ul { margin: 0; padding-left: 1.1rem; }
 
 .bouton {
   min-height: 3rem; padding: 0.5rem 1.1rem; border-radius: 0.9rem;
@@ -63,7 +65,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Colonnes assez larges pour qu'un nom comme « Aiguillage à gauche » ne soit jamais coupé au milieu d'un mot. */
 .pieces { display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
 /* Les rayons de « Mes rails » : un sous-titre, puis ses pièces. */
-.rayon { display: grid; gap: 0.4rem; }
+/* La colonne de « Mes rails » ne s’élargit pas pour un mot ou un compteur trop long : la page défilerait de côté. */
+.page:has(.rayon) { grid-template-columns: minmax(0, 1fr); }
+.rayon { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
 .rayon h3 { font-size: 1.05rem; line-height: 1.2; font-weight: 700; color: var(--vert); margin-top: 0.25rem; }
 /* Le nom garde au moins dix lettres de large à côté du dessin : quand le compteur ne tient plus sur la même ligne,
    il passe dessous, à droite, quelle que soit la largeur de l'écran ou la taille du texte. */
@@ -94,14 +98,15 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .vehicule.vide { background: transparent; border-style: dashed; }
 .piece small { display: block; font-weight: 400; color: var(--sourd); }
 .picto { width: 3.6rem; height: 2.7rem; background: var(--feutre); border-radius: 0.5rem; }
-.compteur { display: flex; align-items: center; gap: 0.5rem; }
+/* Texte agrandi sur un petit écran : le compteur se serre à la largeur de l’écran au lieu de la dépasser. */
+.compteur { display: flex; align-items: center; gap: min(0.5rem, 2vw); }
 .compteur button {
-  width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0;
-  background: var(--vert); color: var(--blanc); font-size: 1.6rem; font-weight: 700; line-height: 1;
+  width: min(2.75rem, 18vw); height: min(2.75rem, 18vw); flex: none; border-radius: 50%; border: 0;
+  background: var(--vert); color: var(--blanc); font-size: min(1.6rem, 11vw); font-weight: 700; line-height: 1;
 }
 .compteur button:disabled, .compteur button[aria-disabled='true'] { background: #b9cbc1; cursor: not-allowed; }
 .compteur input {
-  width: 3.4rem; height: 2.75rem; text-align: center; font-weight: 800; font-size: 1.25rem;
+  width: min(3.4rem, 22vw); height: min(2.75rem, 18vw); text-align: center; font-weight: 800; font-size: min(1.25rem, 8vw);
   border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); appearance: textfield;
 }
 .compteur input::-webkit-inner-spin-button { appearance: none; }
@@ -487,6 +492,10 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .fete .fanion .icone { width: 1em; height: 1em; }
 .fete .convoi { display: inline-flex; align-items: flex-end; font-size: 3.4rem; line-height: 0; }
 .fete .convoi .icone { width: 1em; height: 1em; margin-right: -0.06em; color: var(--rouge); }
+/* Sans convoi (un petit train roule déjà), le drapeau se plante au milieu : pas de place vide à sa droite. Le
+   convoi vide reste dans la page, hors de la mise en ligne : les confettis se rangent par leur rang. */
+.fete .decor.seul { justify-content: center; }
+.fete .decor.seul .convoi { display: none; }
 .fete .convoi .icone:nth-child(1) { color: var(--jaune); }
 .fete .convoi .icone:nth-child(2) { color: var(--bleu); }
 .fete .confetti { position: absolute; top: 0.2rem; width: 0.7rem; height: 0.7rem; border-radius: 0.15rem; rotate: 20deg; }
@@ -585,17 +594,21 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .question-copie, .retour-copie { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .retour-copie:empty { display: none; }
 .retour-copie:focus { outline: none; }
-/* Crédits des sons : une ligne par enregistrement. Le lien reste dans le fil du texte, pour que la
-   virgule ou le point qui le suit ne passe jamais seul à la ligne sur un écran étroit. */
+/* Crédits des sons : un bloc par enregistrement, le lien sur sa propre ligne. */
 .sons { max-width: 34rem; display: grid; gap: 0.6rem; }
-.sons .ambiance { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 700; }
-.sons .ambiance input { width: 1.5rem; height: 1.5rem; }
+.calme { max-width: 34rem; display: grid; gap: 0.8rem; }
+.calme fieldset { display: grid; gap: 0.2rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.calme legend { font-weight: 700; padding: 0; }
+.calme .choix { display: flex; flex-wrap: wrap; gap: 0 0.75rem; }
+.calme label { display: flex; align-items: center; gap: 0.4rem; min-height: 44px; }
+.calme input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--vert); }
 .sons summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 700; color: var(--vert); cursor: pointer; }
 .sons summary::before { content: '▸'; margin-right: 0.5rem; }
 .sons details[open] > summary::before { content: '▾'; }
 .sons ul { display: grid; gap: 0.6rem; }
-.sons li { display: grid; gap: 0.1rem; overflow-wrap: anywhere; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
-.sons a { padding-block: 0.15rem; }
+.sons li { display: grid; gap: 0; overflow-wrap: anywhere; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
+/* Haut de 44 px, et seul dans ces 44 px : agrandi dans le fil du texte, sa zone débordait sur les lignes voisines. */
+.sons a { justify-self: start; display: flex; align-items: center; width: fit-content; min-height: 2.75rem; }
 /* La version, au bas de Réglages : petite et grise, mais une cible de taille normale. */
 .version { max-width: 34rem; font-size: 0.85rem; color: var(--sourd); scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .version summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; }
@@ -698,9 +711,10 @@ details.autres > .pieces { margin-top: 0.4rem; }
 /* Le plan prend la hauteur que les pièces et les outils lui laissent : tout tient à l'écran, sans défiler. */
 .atelier .tapis { height: clamp(7rem, calc(100dvh - 32.4rem), 26rem); }
 .atelier .consigne { max-width: none; font-weight: 700; }
-/* Le circuit ouvert avait des pièces spéciales : on le dit en petit, sans prendre la place du plan. */
-.atelier .avis.refait { max-width: none; font-size: 0.9rem; padding-block: 0.5rem; }
-.atelier .note.refait { max-width: none; }
+/* Deux tiroirs, seulement quand la caisse a des pièces spéciales : le plan leur cède leur hauteur. */
+.tiroirs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4rem), 1fr)); gap: 0.75rem; }
+.tiroirs .bouton { justify-content: center; min-height: 3rem; padding: 0.2rem 0.6rem; line-height: 1.15; font-size: 0.95rem; }
+.tiroirs .bouton[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
 /* Quatre colonnes, moins si le texte est agrandi : une colonne ne descend jamais sous la largeur de son mot. */
 .palette {
   --colonnes: 4; --ecart: 0.75rem; display: grid; gap: var(--ecart);
@@ -740,7 +754,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .atelier .outils .rangee .bouton { min-width: 0; justify-self: start; }
 .atelier .outils .rangee .reprise { justify-self: end; }
 /* Les boutons viennent de changer de place : un second appui trop rapide ne déclenche rien. */
-.atelier.gele .palette, .atelier.gele .suite-defi, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
+.atelier.gele .palette, .atelier.gele .tiroirs, .atelier.gele .suite-defi, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
 .fiche .demande { display: grid; gap: 0.5rem; }
 .entree-atelier { margin-top: 0; }
 @media (min-width: 60rem) {
@@ -748,10 +762,13 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .atelier .tapis { height: min(46dvh, 30rem); }
   .atelier .etat { min-height: calc(1.25em + 1rem + 4px); }
   .atelier .etat .suite { display: inline; }
-  .palette { --colonnes: 8; }
+  /* Huit colonnes, moins si le texte est agrandi : « clochette » ne se coupe pas. */
+  .palette { --colonnes: 8; grid-template-columns: repeat(auto-fit, minmax(max(4.6rem, (100% - 7 * var(--ecart)) / 8 - 0.5px), 1fr)); }
   .atelier .outils { display: flex; }
   .atelier .outils .rangee { display: flex; }
 }
+/* Les tiroirs prennent leur place sur le plan, pas sur les outils. */
+@media (min-height: 50.01rem) and (max-width: 59.99rem) { .atelier.a-tiroirs .tapis { height: clamp(7rem, calc(100dvh - 36rem), 26rem); } }
 /* Téléphone étroit : le message et les mots sous les pièces rapetissent juste assez pour garder leurs lignes. */
 @media (max-width: 23.5rem) {
   .atelier .etat { font-size: 0.95rem; padding-inline: 0.6rem; }
@@ -768,6 +785,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .atelier { gap: 0.5rem; padding-bottom: 0.6rem; }
   .atelier .etat { padding-block: 0.35rem; min-height: calc(2.5em + 0.7rem + 4px); }
   .atelier .tapis { height: clamp(7rem, calc(100dvh - 27.8rem), 31dvh); }
+  .atelier.a-tiroirs .tapis { height: clamp(7rem, calc(100dvh - 31.3rem), 31dvh); }
   .palette { row-gap: 0.7rem; }
   .geste { min-height: 0; padding-block: 0.25rem 0.2rem; }
   .geste .picto { height: 2.3rem; }
@@ -778,7 +796,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 @media (max-height: 32rem) and (min-width: 36rem) {
   .atelier { max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 0.75rem; align-items: start; }
   .atelier > * { grid-column: 2; }
-  .atelier .tapis { grid-column: 1; grid-row: 1 / span 5; position: sticky; top: 0.5rem; height: calc(100dvh - 1rem); }
+  .atelier .tapis, .atelier.a-tiroirs .tapis { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 0.5rem; height: calc(100dvh - 1rem); }
   .atelier .etat { position: sticky; top: 0.25rem; z-index: 2; font-size: 0.9rem; }
   .palette { --colonnes: 4; --ecart: 0.5rem; row-gap: 0.75rem; }
   .geste .quoi { font-size: 0.78rem; }
@@ -787,7 +805,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 }
 @media print {
   /* Depuis l'atelier, on n'imprime que le plan : ni palette, ni champ, ni bouton. */
-  .atelier .palette, .atelier .garder, .atelier .consigne, .atelier .refait, .atelier .note { display: none; }
+  .atelier .palette, .atelier .tiroirs, .atelier .garder, .atelier .consigne, .atelier .note { display: none; }
   .atelier .tapis { height: 14cm; position: static; }
 }
 /* Dans l'atelier, le menu est rangé : pas de place à lui garder sous la page, qui tient ainsi sans défiler. */
@@ -886,6 +904,9 @@ main:has(.atelier) { padding-bottom: 0; }
 /* « C'est annulé » tient à côté de « Chercher » sur le plus petit écran : la barre ne change pas de hauteur sous le doigt. */
 @media (max-width: 22.5rem) { .barre-suite.avec-annulation { gap: 0.5rem; } .barre-suite.avec-annulation .bouton { padding-inline: 0.55rem; } }
 @media print { .barre-suite { display: none; } }
+/* Texte à 200 % sur un petit écran : les marges du gros bouton suivent l’écran, sinon il élargit toute la page. */
+.barre-suite > .bouton { padding-inline: min(1.1rem, 4vw); gap: min(0.45rem, 2vw); line-height: 1.15; }
+.barre-suite > .bouton .icone { width: min(1.5em, 10vw); height: min(1.5em, 10vw); }
 
 /* Fiche d'un circuit : la scène laisse la place de son en-tête, pour que vitesses et klaxon tiennent dans l'écran. */
 @media (min-height: 40rem) and (max-width: 36rem) { .fiche:not(.montage) .tapis:has(.scene) { height: max(16rem, min(62dvh, 100dvh - 18rem, 38rem)); min-height: 16rem; } }
@@ -1196,6 +1217,78 @@ main:has(.atelier) { padding-bottom: 0; }
 .sauvegarde-signalee { max-width: 36rem; margin: 0.75rem auto 0; }
 @media (max-width: 38rem) { .sauvegarde-signalee { margin-inline: 1rem; } }
 @media print { .sauvegarde-signalee { display: none; } }
+
+/* Téléphone debout : « Monter ce circuit » et « Piloter dans le jeu » se partagent la ligne (ils passent l'un sous
+   l'autre quand le texte grossit), et le plan cède juste la hauteur qu'il faut pour les voir.
+   La vue 3D garde la sienne : plus basse, la gare du paysage passe sous le bouton « Gare » et le voyageur du quai
+   devient trop petit. */
+@media screen and (max-width: 40rem) {
+  .actions.lancer { flex-wrap: wrap; align-items: stretch; }
+  .lancer .bouton { flex: 1 1 9rem; justify-content: center; line-height: 1.15; padding: 0.2rem 0.6rem; font-size: 1rem; }
+  /* Serrés sous l'image : chaque pixel gagné ici est un pixel de plus pour elle. */
+  .fiche > .actions.lancer { margin-top: -0.5rem; }
+}
+@media screen and (max-width: 40rem) and (min-height: 44rem) {
+  .fiche:not(.montage) > .tapis:not(:has(.scene, .avis)) { max-height: max(16rem, calc(100dvh - 26rem)); }
+}
+
+
+/* À l'écran seulement : la feuille imprimée garde ses marges et ses trois colonnes. */
+@media screen {
+  /*
+   * Idées et fiche à 320 px, texte à 200 % : rien ne défile de côté. La colonne ne s'élargit plus à son plus long
+   * contenu, les rangées se replient et les marges cèdent avant le texte. Au texte ordinaire, rien ne change.
+   */
+  .ecran-idees, .fiche { grid-template-columns: minmax(0, 1fr); padding-inline: min(1rem, 5.7vw); }
+  :where(.ecran-idees) .idee { grid-template-columns: minmax(0, 1fr); }
+  .ecran-idees .rangee-train, .fiche .rangee-train, .fiche .liste-pieces li { flex-wrap: wrap; }
+  /* Faute de place, le nom passe sous le dessin sur toute la largeur, plutôt qu'en colonne d'un mot. */
+  .fiche .liste-pieces .nom-rail { flex: 1 1 7rem; min-width: min-content; }
+  @media (max-width: 59.99rem) { .ecran-idees h1 { font-size: min(2.4rem, 17vw); } }
+  .fiche .avis { padding-inline: min(1rem, 5.7vw); }
+  /* « :where » : les boutons qui ont leurs propres marges (« Je ne l’ai pas », la scène, le guide) les gardent. */
+  :where(.ecran-idees, .fiche) .bouton { max-width: 100%; padding-inline: min(1.1rem, 6.2vw); overflow-wrap: break-word; }
+  .ecran-idees .idee .voir-rouler { min-width: min-content; overflow-wrap: normal; }
+  /* La rangée de « Je veux… » tient sur une ligne tant qu'elle peut ; texte très grossi, elle se replie. */
+  .ecran-idees .je-veux { container-type: inline-size; }
+  @container (max-width: 13rem) { .ecran-idees .je-veux > .actions:has(> [aria-expanded='false']) { flex-wrap: wrap; } }
+  .fiche .qr, .fiche .qr svg { max-width: 100%; height: auto; }
+  /* « Locomotive » prend une ligne à lui quand le texte très grossi ne tient plus dans un tiers : la grille en six
+     donne les mêmes tiers qu'avant le reste du temps. */
+  .fiche .modes { container-type: inline-size; }
+  @media (max-width: 30rem) {
+    .fiche .modes { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .fiche .modes button { grid-column: span 2; }
+    @container (max-width: 13rem) { .fiche .modes button { grid-column: span 3; } .fiche .modes button:last-child { grid-column: 1 / -1; } }
+  }
+  .compte { container-type: inline-size; }
+  /* Quatre colonnes ne tiennent plus : le nom du rail sur sa ligne, les trois nombres dessous, chacun sous son mot. */
+  @container (max-width: 13rem) {
+    .compte table, .compte thead, .compte tbody, .compte tbody th { display: block; }
+    .compte thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .compte tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid #d5e4da; }
+    .compte tbody th { grid-column: 1 / -1; border: 0; }
+    .compte tbody th span { flex-wrap: wrap; }
+    .compte td { border: 0; text-align: left; overflow-wrap: anywhere; }
+    .compte td::before { content: attr(data-colonne); display: block; font-size: 0.8rem; font-weight: 400; color: var(--sourd); }
+  }
+
+  /* Scène étroite pour son texte (très grossi) : les ronds, le compteur, « Gare » et les trois vitesses cessent de
+     grossir, et tiennent dans la scène sans se couvrir. Mesuré en rem : au texte ordinaire, rien ne change. */
+  .fiche .scene { container-type: inline-size; }
+  @container (max-width: 13rem) {
+    .fiche .scene .rond { width: min(2.7rem, 19vw); height: min(2.7rem, 19vw); }
+    .fiche .scene .rond .icone { width: min(1.8rem, 10.2vw); height: min(1.8rem, 10.2vw); }
+    .fiche .scene .rond .dessin-loco { width: min(2.3rem, 15.4vw); height: min(1.6rem, 10.2vw); }
+    .fiche .scene .ligne-voyage { gap: min(0.4rem, 2.3vw); }
+    .fiche .scene .voyage { width: min(7.4rem, 42vw); gap: min(0.8rem, 3vw); padding-inline: min(0.8rem, 3vw); font-size: min(1rem, 5.7vw); }
+    .fiche .scene .voyage .icone { width: min(1.3rem, 7.4vw); height: min(1.3rem, 7.4vw); }
+    .fiche .scene .va-gare { min-width: 0; padding-inline: min(0.6rem, 2.5vw); font-size: min(0.85rem, 4.8vw); }
+    .fiche .scene .va-gare .icone { width: min(1.7rem, 9.6vw); height: min(1.7rem, 9.6vw); }
+    .fiche .scene .levier { max-width: 100%; }
+    .fiche .scene .levier button { min-width: 0; padding-inline: min(0.55rem, 3vw); font-size: min(0.8rem, 4.5vw); }
+  }
+}
 
 /* « Demander à Claude » : un outil de parent, replié. */
 .assistant { margin-top: 1.5rem; max-width: 36rem; }

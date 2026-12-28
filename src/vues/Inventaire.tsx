@@ -33,8 +33,7 @@ export function Inventaire() {
   const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, materielAvant, plusAvant, annuler } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const index = useMemo(() => indexer(pieces), [pieces])
-  // La très grande droite est un rail, même si aucun circuit proposé ne s'en sert encore.
-  const rails = totalVoie(inventaire, index) + (inventaire['droite-240'] ?? 0)
+  const rails = totalVoie(inventaire, index)
   const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
   const vehicules = totalMateriel(materiel)
   const comptage = useComptage()
@@ -297,7 +296,6 @@ export function Inventaire() {
                   <span className="nom">
                     {p.nom}
                     {longueur && <small>{typo(longueur)}</small>}
-                    {p.id === 'droite-240' && <small>pas encore dans les circuits</small>}
                   </span>
                   <span className="compteur">
                     <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} disabled={q === 0} onClick={() => regler(p.id, q - 1)}>
@@ -319,7 +317,7 @@ export function Inventaire() {
         {typo('Les longueurs marquées « environ » ont été mesurées sur une photo, pas à la règle : elles peuvent être fausses d’un centimètre ou deux. Si un circuit ferme mal, mesurez la pièce à la règle : elle est peut-être un peu plus longue ou plus courte que prévu.')}
       </p>
       <p className="note">
-        {typo('Les aiguillages à gauche et à droite sont pris tout droit pour l’instant : leur branche ne sert pas encore. La très grande droite, les deux Y, la plaque tournante et le grand pont se comptent, mais les circuits proposés ne s’en servent pas encore.')}
+        {typo('Les aiguillages à gauche et à droite sont pris tout droit pour l’instant : leur branche ne sert pas encore. Les deux Y se posent ensemble, bouts larges l’un contre l’autre. La plaque tournante est traversée tout droit : ses autres sorties restent libres.')}
       </p>
 
       <h2 id="titre-trains">Mes trains</h2>

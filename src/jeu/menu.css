@@ -1,0 +1,37 @@
+/* Le menu des niveaux : des tables de bois reliées par un bout de voie, dans l'ordre où on les joue. */
+.jeu-chemin { container-type: inline-size; width: 100%; max-width: 30rem; }
+.jeu-niveaux { --lien: 1.5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lien); padding: 0 0 6px; margin: 0; list-style: none; }
+.jeu-niveaux li { position: relative; display: grid; grid-row: var(--rang); }
+/* Le chemin serpente : 1 → 2, puis on descend, 4 ← 3, et ainsi de suite. */
+.jeu-niveaux li:nth-child(4n + 1), .jeu-niveaux li:nth-child(4n) { grid-column: 1; }
+.jeu-niveaux li:nth-child(4n + 2), .jeu-niveaux li:nth-child(4n + 3) { grid-column: 2; }
+.jeu-niveaux button {
+  position: relative; width: 100%; display: grid; grid-template-rows: auto auto auto; justify-items: center; align-content: start; gap: 0.15rem;
+  border: 3px solid var(--bois-fonce); border-radius: 1.2rem; background: #d9ecd9; box-shadow: 0 5px 0 var(--bois-fonce);
+  font-weight: 700; line-height: 1.15; padding: 0.4rem 0.3rem; overflow-wrap: anywhere;
+}
+.jeu-niveaux button[aria-current='step'] { border-color: var(--encre); background: #fff3c4; box-shadow: 0 5px 0 var(--encre), 0 0 0 5px var(--jaune); }
+.jeu-niveaux button[aria-current='step']:focus-visible { outline: 3px solid var(--bleu); outline-offset: 8px; }
+.jeu-niveaux button:disabled { background: #e4e7e4; border-color: #7f8b85; box-shadow: 0 5px 0 #7f8b85; color: var(--sourd); cursor: not-allowed; }
+.jeu-niveaux b { position: absolute; top: -0.5rem; left: -0.4rem; min-width: 1.9rem; height: 1.9rem; display: grid; place-items: center; border-radius: 1rem; background: var(--vert); color: #fff; font-size: 1.1rem; }
+.jeu-niveaux button:disabled b { background: #5d6a64; }
+.jeu-niveaux .jeu-etoiles { color: #9a6400; }
+.jeu-vignette { display: block; width: 100%; aspect-ratio: 3 / 2; }
+.jeu-niveaux button:disabled .jeu-vignette { filter: grayscale(1); opacity: 0.45; }
+.jeu-cadenas { position: absolute; top: 1.2rem; left: calc(50% - 1.4rem); width: 2.8rem; height: 2.8rem; }
+
+/* Le bout de voie vers la table suivante : deux rails ; en bois une fois le niveau réussi, gris avant. */
+.jeu-niveaux li::after { content: ''; position: absolute; box-sizing: border-box; --rail: #9aa59f; }
+.jeu-niveaux li.fait::after { --rail: var(--bois-fonce); }
+.jeu-niveaux li:last-child::after { display: none; }
+.jeu-niveaux li:nth-child(odd)::after { top: calc(50% - 8px); left: 100%; width: var(--lien); height: 16px; border-block: 4px solid var(--rail); }
+.jeu-niveaux li:nth-child(4n + 3)::after { left: auto; right: 100%; }
+.jeu-niveaux li:nth-child(even)::after { left: calc(50% - 8px); top: calc(100% + 5px); width: 16px; height: calc(var(--lien) - 5px); border-inline: 4px solid var(--rail); }
+
+/* Texte très agrandi ou écran très étroit : une seule colonne, la voie descend tout droit. */
+@container (max-width: 14rem) {
+  .jeu-niveaux { grid-template-columns: minmax(0, 1fr); }
+  .jeu-niveaux li:nth-child(n) { grid-column: 1; grid-row: auto; }
+  .jeu-niveaux li:nth-child(n)::after { left: calc(50% - 8px); right: auto; top: calc(100% + 5px); width: 16px; height: calc(var(--lien) - 5px); border-block: 0; border-inline: 4px solid var(--rail); }
+  .jeu-niveaux li:last-child::after { display: none; }
+}

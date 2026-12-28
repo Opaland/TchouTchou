@@ -106,12 +106,12 @@ describe('un circuit retouché dans l’atelier', () => {
     expect(Math.hypot(avant.x - apres.x, avant.y - apres.y)).toBeLessThan(120)
   })
 
-  it('même avec des pièces refaites en droites, et après un rechargement', () => {
-    // Deux droites de 108 mm : l'atelier les refait, les lettres changent.
+  it('un brouillon d’avant, aux pièces refaites en droites, emporte encore les décors après un rechargement', () => {
+    // Une version d'avant refaisait les deux droites de 108 mm en une longue et rappelait les lettres de la fiche.
     const special = circuit('GGGGUUGGGGUU')
     m().definirDecors(special, POSES.slice(0, 2))
-    m().ouvrirAtelier(special)
-    useMagasin.setState({ brouillon: assainir(JSON.parse(JSON.stringify({ brouillon: m().brouillon }))).brouillon })
+    const ancien = { elements: decoder('GGGGLGGGGL')!, nom: 'x', origine: 'GGGGLGGGGL', decorsDe: encoder(special), refait: true }
+    useMagasin.setState({ atelier: true, brouillon: assainir(JSON.parse(JSON.stringify({ brouillon: ancien }))).brouillon })
     expect(m().brouillon!.decorsDe).toBe(encoder(special))
     m().retirer()
     m().poser(decoder('GLGGG')!)

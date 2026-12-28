@@ -1,4 +1,4 @@
-import { echantillonner, longueurElement, type Catalogue, type Element } from './circuit'
+import { echantillonner, longueurElement, tracer, type Catalogue, type Element } from './circuit'
 import type { Inventaire } from './pieces'
 
 /**
@@ -24,6 +24,15 @@ const COURTE = 'droite-courte'
 const TROUS = 'droite-54-trous'
 const TENONS = 'droite-54-tenons'
 
+/**
+ * Les pièces qui ne se posent qu'à deux, dans cet ordre, boutons vers l'avant : les mini-droites (deux creux puis
+ * deux boutons), et les Y, bouts larges l'un contre l'autre (les deux boutons de l'un dans les deux creux de l'autre).
+ */
+export const PAIRES: Array<[string, string]> = [
+  [TROUS, TENONS],
+  ['aiguillage-y-boutons', 'aiguillage-y'],
+]
+
 /** Des pièces qui se posent toujours ensemble, dans cet ordre. */
 interface Bloc {
   pieces: string[]
@@ -38,24 +47,25 @@ interface Bloc {
 export function blocs(cat: Catalogue): Bloc[] {
   const liste: Bloc[] = []
   for (const p of cat.values()) {
-    if (p.genre !== 'droite' || !p.voie || p.id === TROUS || p.id === TENONS) continue
+    if (p.genre !== 'droite' || !p.voie || PAIRES.flat().includes(p.id)) continue
     liste.push({ pieces: [p.id], longueur: p.longueur ?? 0 })
   }
-  const trous = cat.get(TROUS)
-  const tenons = cat.get(TENONS)
-  if (trous?.voie && tenons?.voie) liste.push({ pieces: [TROUS, TENONS], longueur: (trous.longueur ?? 0) + (tenons.longueur ?? 0) })
+  for (const paire of PAIRES) {
+    const [a, b] = paire.map((id) => cat.get(id))
+    if (a?.voie && b?.voie) liste.push({ pieces: [...paire], longueur: (a.longueur ?? 0) + (b.longueur ?? 0) })
+  }
   return liste.filter((b) => b.longueur > 0)
 }
 
 /** Toutes les façons de faire `cible` millimètres avec des blocs, les plus simples d'abord. */
-export function recettes(liste: Bloc[], cible: number, propre: string): string[][] {
+export function recettes(liste: Bloc[], cible: number, propre: string, jeu = JEU_LONGUEUR): string[][] {
   const trouvees: Bloc[][] = []
   const chercher = (depuis: number, reste: number, pris: Bloc[]) => {
-    if (Math.abs(reste) <= JEU_LONGUEUR && pris.length > 0) trouvees.push([...pris])
-    if (pris.length >= MORCEAUX_MAX || reste < -JEU_LONGUEUR) return
+    if (Math.abs(reste) <= jeu && pris.length > 0) trouvees.push([...pris])
+    if (pris.length >= MORCEAUX_MAX || reste < -jeu) return
     for (let i = depuis; i < liste.length; i++) {
       const b = liste[i]!
-      if (b.longueur > reste + JEU_LONGUEUR) continue
+      if (b.longueur > reste + jeu) continue
       pris.push(b)
       chercher(i, reste - b.longueur, pris)
       pris.pop()
@@ -246,7 +256,7 @@ const SUITE = 300
  * voie voisine, ni un pont au-dessus. C'est là seulement qu'on pose un passage à
  * niveau ou un aiguillage, dont la route ou la branche dépasse du rail.
  */
-export function degagement(elements: Element[], cat: Catalogue, largeur: number): (i: number) => boolean {
+export function degagement(elements: Element[], cat: Catalogue, largeur: number, boucle = true): (i: number) => boolean {
   let points: Array<{ x: number; y: number; element: number; t: number; chemin: number }> | null = null
   let debuts: number[] = []
   let tour = 0
@@ -266,13 +276,15 @@ export function degagement(elements: Element[], cat: Catalogue, largeur: number)
     const fin = debut + longueurElement(elements[i]!, cat)
     // Ce qui suit ou précède de près le long de la voie n'est pas un voisin gênant : c'est la même voie qui continue.
     const loin = (chemin: number) => {
-      const avant = (((debut - chemin) % tour) + tour) % tour
-      const apres = (((chemin - fin) % tour) + tour) % tour
+      // Une voie encore ouverte ne se suit pas d'un bout à l'autre : ses deux bouts peuvent être voisins sur le tapis.
+      const avant = boucle ? (((debut - chemin) % tour) + tour) % tour : Math.abs(debut - chemin)
+      const apres = boucle ? (((chemin - fin) % tour) + tour) % tour : Math.abs(chemin - fin)
       return Math.min(avant, apres) > SUITE && (chemin < debut || chemin > fin)
     }
     // La pièce d'un bout à l'autre : ses points, et le début de la suivante, qui est sa fin.
     const suivante = (i + 1) % elements.length
-    const siens = points.filter((p) => p.element === i || (p.element === suivante && p.t === 0))
+    const siens: Array<{ x: number; y: number }> = points.filter((p) => p.element === i || (p.element === suivante && p.t === 0 && (boucle || suivante !== 0)))
+    if (!boucle && suivante === 0) siens.push(tracer({ id: '', nom: '', elements }, cat).fin)
     return points.every((q) => !loin(q.chemin) || siens.every((p) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 >= seuil))
   }
 }

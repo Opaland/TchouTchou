@@ -1,9 +1,9 @@
 {
-  "version": "1.0.0",
+  "version": "1.3.0",
   "date": "2026-12-28",
   "points": [
-    "Un rail manque au montage ? L’application propose par quoi le remplacer.",
-    "Les enfants décorent leur circuit : gare, arbres, vache, tunnel.",
-    "Dans « Je veux… », une case demande le plus grand circuit possible."
+    "L’atelier pose maintenant toutes les pièces de la caisse, sous « Autres rails ».",
+    "« Le plus grand circuit possible » sait employer une grande caisse : jusqu’à 600 pièces par circuit.",
+    "Avec un texte très grand sur un petit téléphone, les idées, la fiche et « Mes rails » ne défilent plus de côté."
   ]
 }

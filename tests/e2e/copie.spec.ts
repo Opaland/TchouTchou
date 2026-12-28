@@ -194,3 +194,18 @@ test('la question dit tout ce qui sera remplacé, sans « contient rien »', asy
   await expect(question).toContainText('3 autres pièces et un circuit en cours dans l’atelier, et vos mesures de rails.')
   await expect(question).not.toContainText('rien.')
 })
+
+test('une copie qui n’a que des étoiles du jeu : aucun message ne dit « que des mesures » avant de parler des étoiles', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tchoutchou-jeu-v1', '{"n1":2}'))
+  await page.goto('/')
+  await reglages(page)
+  const [telechargement] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Enregistrer une copie' }).click()])
+  const retour = page.locator('.copie [role=status]')
+  await expect(retour).toContainText('Il contient les étoiles du jeu et vos mesures de rails : la caisse est vide.')
+  await expect(retour).not.toContainText('que vos mesures')
+
+  await donner(page, await readFile(await telechargement.path(), 'utf8'))
+  const question = page.getByRole('group', { name: 'Reprendre cette copie ?' })
+  await expect(question).toContainText(/ne contient pas de caisse\s: seulement des mesures de rails et les étoiles du jeu\./)
+  await expect(question).toContainText('Ces étoiles s’ajoutent à celles de l’appareil, sans rien en retirer')
+})

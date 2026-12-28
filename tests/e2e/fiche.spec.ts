@@ -121,3 +121,29 @@ test.describe('ordinateur (1280 × 720)', () => {
     expect((await page.locator('.montage .tapis').boundingBox())!.height).toBeGreaterThanOrEqual(250)
   })
 })
+
+// Un Pixel 7 et un iPhone récent : « Piloter dans le jeu » était sous « Monter ce circuit », à y = 930.
+for (const [largeur, hauteur] of [[412, 839], [390, 844]] as const) {
+  test.describe(`lancer le circuit à ${largeur} × ${hauteur}`, () => {
+    test.use({ viewport: { width: largeur, height: hauteur } })
+
+    const nom = (page: Page, n: string) => page.getByRole('button', { name: n })
+
+    test('sur le plan, « Monter ce circuit » et « Piloter dans le jeu » se voient sans défiler', async ({ page }) => {
+      await page.goto(HUIT)
+      for (const n of ['Monter ce circuit', 'Piloter dans le jeu']) await expect(nom(page, n)).toBeInViewport({ ratio: 1 })
+    })
+
+    // La vue 3D ne cède pas de hauteur : le bas des boutons peut dépasser, mais on les voit, côte à côte.
+    test('en relief et dans la locomotive, les deux se devinent sans défiler, sur la même ligne', async ({ page }) => {
+      await page.goto('/#circuit=LGGGGLGGGG&nom=Essai')
+      for (const vue of ['En relief', 'Dans la locomotive']) {
+        await page.getByRole('group', { name: 'Façon de voir le circuit' }).getByRole('button', { name: vue }).click()
+        await attendreLaScene(page)
+        await page.evaluate(() => window.scrollTo(0, 0))
+        for (const n of ['Monter ce circuit', 'Piloter dans le jeu']) await expect(nom(page, n), `${n}, vue ${vue}`).toBeInViewport({ ratio: 0.5 })
+        expect((await nom(page, 'Piloter dans le jeu').boundingBox())!.y).toBe((await nom(page, 'Monter ce circuit').boundingBox())!.y)
+      }
+    })
+  })
+}

@@ -76,7 +76,8 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   enregistrements libres de droits pour les moteurs, les avertisseurs, les
   roues, la clochette, le passage à niveau, les oiseaux le jour et les
   grillons la nuit (crédits dans Réglages et dans `docs/SONS.md`), que le
-  bouton « Son » coupe ; un carillon de gare à l'arrêt ; des voyageurs qui attendent sur le quai et montent quand le
+  bouton « Son » coupe (dans Réglages, « Au calme » règle à part les bruits du
+  train, les voix et l'ambiance, et arrête ses mouvements) ; un carillon de gare à l'arrêt ; des voyageurs qui attendent sur le quai et montent quand le
   train s'arrête devant eux, avec le compte des tours ; un bouton « Gare » qui
   y mène le train tout seul ; depuis la locomotive, une petite carte qui montre
   où l'on roule ; une vache, un moulin et des canards qui répondent
@@ -84,8 +85,10 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   petite partition et que le train joue en passant ; plein écran.
 - **Le jeu « Chef de gare »** (moteur Babylon.js, `src/jeu/`) : conduire les
   trains, basculer les aiguillages, emmener chaque voyageur à sa gare. Dix
-  niveaux à débloquer avec trois étoiles, et le jeu libre sur ses propres
-  circuits (« Piloter dans le jeu »). Trois vues. Les niveaux emploient les
+  niveaux, posés le long d'un chemin, à débloquer avec trois étoiles, et le jeu libre sur ses propres
+  circuits (« Piloter dans le jeu »). Chacun choisit son animal et garde ses
+  étoiles ; le score se voit pendant la partie, « Scores » compare les joueurs de
+  l'appareil, et l'on remet un joueur à zéro dans Réglages. Trois vues. Les niveaux emploient les
   longueurs des vrais rails, mais leurs aiguillages ne sont pas la vraie pièce :
   ce ne sont pas des plans de montage. Chaque niveau est réussi par
   un test ; il n'a pas été essayé sur un vrai téléphone ni par des enfants, et
@@ -110,7 +113,8 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Envoyer ce circuit** sur un autre appareil par lien ou QR code.
 - **Mes circuits** (les circuits gardés), impression du plan, liste des pièces
   à sortir, pièces qui restent, pièces manquantes.
-- **Réglages** : trois mesures à la règle pour caler l'application sur vos rails.
+- **Réglages** : trois mesures à la règle pour caler l'application sur vos rails,
+  et « Au calme » pour baisser les sons et arrêter les mouvements du train.
 
 Ikea ne publie ni le contenu de ses coffrets ni les dimensions de ses rails.
 Les coffrets ont été comptés sur les photos des boîtes et les cotes de départ
@@ -125,10 +129,11 @@ Les longueurs des pièces ajoutées avec le lot « Les pièces de la maison »
 droites courtes, la clochette, le passage à niveau et les grandes pièces ont
 été relus sur un mètre posé à côté, à quelques millimètres près. L'écran les
 dit « environ ».
-La très grande droite, les deux aiguillages en Y, la plaque tournante et le grand pont se comptent
-sans entrer dans les idées (la forme des Y est déduite d'une photo) ;
-la deuxième sortie des aiguillages n'est pas calculée ; tenons et trous ne
-sont pas modélisés (les deux mini-droites vont seulement par paire).
+La très grande droite et le grand pont entrent dans les idées là où la boucle se referme encore ;
+les deux aiguillages en Y vont seulement par paire, bouts larges l'un contre l'autre (leur forme est
+déduite d'une photo, pas encore montée avec de vrais rails) ; la plaque tournante est traversée tout
+droit. La deuxième sortie des aiguillages n'est pas calculée ; tenons et trous ne sont pas modélisés
+(les deux mini-droites vont seulement par paire).
 
 Le comptage par photo n'a été essayé qu'avec une réponse simulée : aucun appel
 réel au service n'a encore été fait. Sa justesse sur de vraies photos de rails

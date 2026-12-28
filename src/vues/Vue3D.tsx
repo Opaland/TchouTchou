@@ -113,6 +113,11 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
   const [gare, setGare] = useState<EtatGare | null>(null)
   // « Va à la gare » : le train y roule tout seul et s'y arrête.
   const [versLaGare, setVersLaGare] = useState(ancien?.versLaGare ?? false)
+  // « Arrêt » juste avant la gare : le train glisse jusqu'au quai, et « Gare » reste allumé le temps qu'il y soit.
+  const [glisse, setGlisse] = useState(false)
+  const enGlisse = useRef(false)
+  /** A-t-on appuyé sur « Gare » pendant la glisse ? Le doigt qui insiste a alors droit au même répit qu'à une arrivée. */
+  const insiste = useRef(false)
   // On entend monter les voyageurs : dans la locomotive, le quai est déjà derrière soi.
   const montes = gare?.montes ?? 0
   useEffect(() => {
@@ -139,7 +144,9 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
   }, [allure, cran, versLaGare])
   const arriveeA = useRef(-Infinity)
   const partirPourLaGare = () => {
-    if (enRoute.current || performance.now() - arriveeA.current < REPIT) return
+    // Il y glisse déjà : appuyer sur ce qui s'allume ne doit pas lui faire refaire un tour.
+    if (enGlisse.current) insiste.current = true
+    if (enRoute.current || enGlisse.current || performance.now() - arriveeA.current < REPIT) return
     enRoute.current = true
     son.current?.definirArretDemande(false)
     setVersLaGare(true)
@@ -175,7 +182,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
     hote.current.append(c)
     toile.current = c
     try {
-      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels, caisse, decors, origine, reprise: souvenir?.circuit === encoder(circuit) ? souvenir.reprise : undefined })
+      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels, caisse, decors, origine, animations: lirePreferences(), reprise: souvenir?.circuit === encoder(circuit) ? souvenir.reprise : undefined })
     } catch {
       // Le navigateur annonce WebGL mais refuse de créer la scène.
       c.remove()
@@ -196,6 +203,13 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
       setVersLaGare(false)
       setAllure('arret')
       setCran(-1)
+    })
+    scene.current.ecouterGlisse((etape) => {
+      enGlisse.current = etape === 'glisse'
+      setGlisse(enGlisse.current)
+      // Sans appui pendant la glisse, « Gare » répond tout de suite, comme après tout arrêt au frein.
+      if (etape === 'arrive' && insiste.current) arriveeA.current = performance.now()
+      if (etape !== 'glisse') insiste.current = false
     })
     // Les parcours de test lisent l'état de la scène par là, sans rien coûter à chaque image.
     Object.assign(c, { sonde: () => scene.current?.sonde(), sondeSon: () => son.current?.sonde() ?? null })
@@ -230,13 +244,14 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
   useEffect(() => scene.current?.definirMelodie(prefs.melodie), [prefs.melodie, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
   useEffect(() => scene.current?.definirCasque(casque && vue === 'locomotive'), [casque, vue, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
 
-  useEffect(() => son.current?.definirAmbiance(prefs.ambiance, prefs.nuit), [prefs.ambiance, prefs.nuit])
+  const ambiance = prefs.volumes.ambiance !== 'coupe'
+  useEffect(() => son.current?.definirAmbiance(ambiance, prefs.nuit), [ambiance, prefs.nuit])
 
   // Le train s'entend dès qu'on le regarde : on est arrivé ici par un appui, le navigateur
   // laisse donc partir le son. Il s'arrête quand on quitte la vue, et se tait quand l'onglet passe derrière.
   useEffect(() => {
     const depart = lirePreferences()
-    if (depart.son && navigator.userActivation?.hasBeenActive) son.current ??= creerSon(depart.modele, { ...depart, clochette: false, passage: false })
+    if (depart.son && navigator.userActivation?.hasBeenActive) son.current ??= creerSon(depart.modele, { ambiance: depart.volumes.ambiance !== 'coupe', nuit: depart.nuit, clochette: false, passage: false })
     const veille = () => son.current?.definirPause(document.hidden || !enVue.current)
     document.addEventListener('visibilitychange', veille)
     // Une scène sortie de l'écran (on a fait défiler la page) se tait : on n'entend pas un train qu'on ne voit pas.
@@ -290,7 +305,9 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
 
   const garder = (changement: Partial<PreferencesTrain>) => {
     const suivant = { ...prefs, ...changement }
-    ecrirePreferences(suivant)
+    // On n'écrit que ce qui change, par-dessus ce qui est gardé : un réglage « Au calme » fait dans un autre
+    // onglet depuis l'ouverture de cette vue ne s'annule pas.
+    ecrirePreferences({ ...lirePreferences(), ...changement })
     setPrefs(suivant)
     return suivant
   }
@@ -298,7 +315,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
   /** À appeler depuis un geste : c'est seulement là que le navigateur autorise le son. */
   const reveillerSon = (reglages = prefs) => {
     if (!reglages.son) return null
-    son.current ??= creerSon(reglages.modele, { ...reglages, clochette, passage })
+    son.current ??= creerSon(reglages.modele, { ambiance: reglages.volumes.ambiance !== 'coupe', nuit: reglages.nuit, clochette, passage })
     son.current?.definirPause(document.hidden || !enVue.current)
     return son.current
   }
@@ -583,7 +600,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
                   type="button"
                   className="va-gare"
                   aria-label="Aller à la gare"
-                  data-en-route={versLaGare || undefined}
+                  data-en-route={versLaGare || glisse || undefined}
                   onClick={() => {
                     reveillerSon()
                     partirPourLaGare()
@@ -594,7 +611,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
                 </button>
                 {/* Le lecteur d'écran entend monter les voyageurs, pas le compte des tours qui change sans cesse. */}
                 <span className="cache" role="status">
-                  {versLaGare ? 'Le train va à la gare.' : gare.montes > 0 ? typo(`${gare.montes} ${gare.montes > 1 ? 'voyageurs montent' : 'voyageur monte'} !`) : ''}
+                  {versLaGare || glisse ? 'Le train va à la gare.' : gare.montes > 0 ? typo(`${gare.montes} ${gare.montes > 1 ? 'voyageurs montent' : 'voyageur monte'} !`) : ''}
                 </span>
                   </>
                 )}
