@@ -116,10 +116,11 @@ Les longueurs des pièces ajoutées avec le lot « Les pièces de la maison »
 droites courtes, la clochette, le passage à niveau et les grandes pièces ont
 été relus sur un mètre posé à côté, à quelques millimètres près. L'écran les
 dit « environ ».
-La très grande droite, les deux aiguillages en Y, la plaque tournante et le grand pont se comptent
-sans entrer dans les idées (la forme des Y est déduite d'une photo) ;
-la deuxième sortie des aiguillages n'est pas calculée ; tenons et trous ne
-sont pas modélisés (les deux mini-droites vont seulement par paire).
+La très grande droite et le grand pont entrent dans les idées là où la boucle se referme encore ;
+les deux aiguillages en Y vont seulement par paire, bouts larges l'un contre l'autre (leur forme est
+déduite d'une photo, pas encore montée avec de vrais rails) ; la plaque tournante est traversée tout
+droit. La deuxième sortie des aiguillages n'est pas calculée ; tenons et trous ne sont pas modélisés
+(les deux mini-droites vont seulement par paire).
 
 Le comptage par photo n'a été essayé qu'avec une réponse simulée : aucun appel
 réel au service n'a encore été fait. Sa justesse sur de vraies photos de rails
