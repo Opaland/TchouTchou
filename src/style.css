@@ -1158,3 +1158,7 @@ main:has(.atelier) { padding-bottom: 0; }
 /* Jusqu'à quatre rails de remplacement, en deux colonnes. */
 .montage .etape .a-prendre.remplacants { grid-template-columns: repeat(2, auto); gap: 0.3rem; }
 .montage .etape .a-prendre.remplacants .picto { width: 3.4rem; height: 2.6rem; }
+/* La sauvegarde mise de côté, signalée en tête d'écran. */
+.sauvegarde-signalee { max-width: 36rem; margin: 0.75rem auto 0; }
+@media (max-width: 38rem) { .sauvegarde-signalee { margin-inline: 1rem; } }
+@media print { .sauvegarde-signalee { display: none; } }
