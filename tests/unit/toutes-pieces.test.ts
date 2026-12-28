@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pasEmployees, piecesEmployees, totalUtile } from '../../src/domaine/couverture'
-import { proposerEchange } from '../../src/domaine/echange'
+import { echangeSansElle, proposerEchange } from '../../src/domaine/echange'
 import { consigne } from '../../src/domaine/montage'
 import { demandables } from '../../src/domaine/demande'
 import { degagement } from '../../src/domaine/equivalences'
@@ -142,6 +142,20 @@ describe('les Y et la plaque tournante', () => {
     const echange = proposerEchange(c, cat, rang, { ...RAILS, ...Y }, new Set())
     const restent = (echange?.elements ?? c.elements).filter((e) => e.piece.startsWith('aiguillage-y'))
     expect(restent.length % 2).toBe(0)
+  })
+
+  it('sans l’un ou l’autre Y, le même échange enlève les deux, tant que le premier n’est pas posé', () => {
+    const inv: Inventaire = { ...RAILS, ...Y }
+    const cote = [{ piece: 'droite-longue' }, { piece: 'aiguillage-y-boutons' }, { piece: 'aiguillage-y' }]
+    const demi = [...cote, ...Array.from({ length: 4 }, () => ({ piece: 'courbe-grande', sens: 1 as const }))]
+    const ovale = { id: '', nom: '', elements: [...demi, ...demi] }
+    const premier = echangeSansElle(ovale, cat, 1, inv, new Set(), 0)
+    expect(premier).not.toBeNull()
+    const second = echangeSansElle(ovale, cat, 2, inv, new Set(), 0)
+    expect(second?.retirees.map((e) => e.piece)).toEqual(['aiguillage-y-boutons', 'aiguillage-y'])
+    expect(second?.posees.map((e) => e.piece)).not.toContain('aiguillage-y')
+    // Le premier Y déjà posé : on ne propose pas de le reprendre.
+    expect(echangeSansElle(ovale, cat, 2, inv, new Set(), 2)).toBeNull()
   })
 
   it('un Y sans partenaire ne compte pas dans les rails qui peuvent servir', () => {

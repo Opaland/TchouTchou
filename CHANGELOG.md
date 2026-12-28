@@ -28,6 +28,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Un Y seul ne compte plus parmi les rails des idées.** Il ne peut servir
   qu’avec son partenaire : l’écran continue de dire pourquoi il reste dans la
   caisse, et « Mes rails » le compte toujours.
+- **« Je ne l’ai pas » est proposé sur les deux Y.** Ils s’échangent ensemble :
+  le bouton manquait sur le Y à un bouton.
 
 ## 1.2.0 — 28 décembre 2026
 
