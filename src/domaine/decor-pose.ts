@@ -54,11 +54,34 @@ function branches(c: Circuit, cat: Catalogue): Point[] {
   })
 }
 
-/** Les droites qui peuvent encore porter ce décor : au sol, et sans autre voie dans son emprise. */
-export function rangsPossibles(genre: 'tunnel' | 'passage', c: Circuit, cat: Catalogue, largeur: number, deja: readonly DecorPose[]): number[] {
+const estAiguillage = (piece: string, cat: Catalogue) => cat.get(piece)?.habit?.startsWith('aiguillage') === true
+
+/**
+ * Un aiguillage passe-t-il sous ce tunnel ou ce passage, par sa voie droite ou par celle qui s'écarte ? Cela
+ * arrive quand un échange en met un là où le décor avait été posé.
+ */
+function surAiguillage(genre: 'tunnel' | 'passage', m: { x: number; y: number; cap: number }, c: Circuit, cat: Catalogue, largeur: number, rails: readonly Point[]): boolean {
+  const cap = (m.cap * Math.PI) / 180
+  // Le toit du tunnel et la route du passage, de part et d'autre du milieu.
+  const long = genre === 'tunnel' ? 55 : 50
+  const travers = genre === 'tunnel' ? largeur + 28 : 50 + DEPASSEMENT_ROUTE + largeur / 2
+  return rails.some(
+    (p) =>
+      estAiguillage(c.elements[p.element % c.elements.length]!.piece, cat) &&
+      Math.abs((p.x - m.x) * Math.cos(cap) + (p.y - m.y) * Math.sin(cap)) < long &&
+      Math.abs(-(p.x - m.x) * Math.sin(cap) + (p.y - m.y) * Math.cos(cap)) < travers,
+  )
+}
+
+/**
+ * Les droites qui peuvent encore porter ce décor : au sol, et sans autre voie dans son emprise. `vu` : le circuit
+ * dessiné, quand des rails de `c` y ont été échangés ; on n'offre pas une place partie sous un aiguillage.
+ */
+export function rangsPossibles(genre: 'tunnel' | 'passage', c: Circuit, cat: Catalogue, largeur: number, deja: readonly DecorPose[], vu: Circuit = c): number[] {
   const voie = [...echantillonner(c, cat, 12), ...branches(c, cat)]
   if (voie.length === 0) return []
   const { poses } = tracer(c, cat)
+  const dessinees = vu === c ? voie : [...echantillonner(vu, cat, 12), ...branches(vu, cat)]
   const pris = new Set(deja.flatMap((d) => (d.rang === undefined ? [] : [d.rang])))
   const n = c.elements.length
   return droitesAuSol(c, cat, poses)
@@ -67,6 +90,8 @@ export function rangsPossibles(genre: 'tunnel' | 'passage', c: Circuit, cat: Cat
       const m = avancerPartiel(poses[i]!, el, cat, 0.5)
       const voisins = new Set([i, (i + 1) % n, (i + n - 1) % n])
       const cap = (m.cap * Math.PI) / 180
+      // La même règle qu'au dessin : ce qu'on accepte de poser n'est pas délogé aussitôt.
+      if (surAiguillage(genre, m, vu, cat, largeur, dessinees)) return false
       return voie.every((p) => {
         if (voisins.has(p.element)) return true
         if (genre === 'tunnel') return Math.hypot(p.x - m.x, p.y - m.y) >= (p.z <= 1 ? 105 : 160)
@@ -189,8 +214,25 @@ export function situerAvec(deja: readonly DecorPose[], c: Circuit, cat: Catalogu
   if (voie.length === 0) return []
   const places: Situe[] = []
   const rails = [...voie, ...branches(c, cat)]
-  for (const d of [...deja.filter((d) => aPiece(d.genre)), ...deja.filter((d) => !aPiece(d.genre))]) {
-    let decor: Decor | null = situerUn(d, origine, cat)
+  const genee = (d: DecorPose) => {
+    const la = situerUn(d, origine, cat)
+    return la !== null && surAiguillage(d.genre as 'tunnel' | 'passage', la, c, cat, largeur, rails)
+  }
+  const tenus = deja.filter((d) => aPiece(d.genre))
+  // Ceux qu'un aiguillage déloge se placent après les autres, pour ne prendre la droite de personne.
+  const deloges = new Set(tenus.filter(genee))
+  /** La droite libre du circuit la plus proche de la place gardée, sans rien changer à ce qui est gardé. */
+  function ailleurs(d: DecorPose, poses: readonly Situe[]): Decor | null {
+    const la = situerUn(d, origine, cat)!
+    const genre = d.genre as 'tunnel' | 'passage'
+    const depart = tracer(c, cat).poses
+    const libre = rangsPossibles(genre, c, cat, largeur, poses.map((p) => ({ ...p.pose, rang: p.rang })))
+      .map((i) => avancerPartiel(depart[i]!, c.elements[i]!, cat, 0.5))
+      .sort((a, b) => Math.hypot(a.x - la.x, a.y - la.y) - Math.hypot(b.x - la.x, b.y - la.y))[0]
+    return libre ? { ...la, x: libre.x, y: libre.y, cap: libre.cap } : null
+  }
+  for (const d of [...tenus.filter((d) => !deloges.has(d)), ...deloges, ...deja.filter((d) => !aPiece(d.genre))]) {
+    let decor: Decor | null = deloges.has(d) ? ailleurs(d, places) : situerUn(d, origine, cat)
     if (!aPiece(d.genre)) {
       const s = sol(c, cat, largeur, places.map((p) => p.decor), rails)
       if (d.genre === 'gare') decor = gare(d, c, cat, largeur, s, voie)
@@ -219,7 +261,7 @@ export function poser(deja: readonly DecorPose[], genre: GenrePose, ou: Ou, c: C
       const m = avancerPartiel(poses[i]!, origine.elements[i]!, cat, 0.5)
       return Math.hypot(m.x - ou.x, m.y - ou.y)
     }
-    const rang = rangsPossibles(genre, origine, cat, largeur, garde).sort((a, b) => loin(a) - loin(b))[0]
+    const rang = rangsPossibles(genre, origine, cat, largeur, garde, c).sort((a, b) => loin(a) - loin(b))[0]
     return rang === undefined ? null : [...garde, { genre, x: 0, y: 0, rang, variante }]
   }
   const voie = echantillonner(c, cat, 12)
@@ -274,7 +316,7 @@ export function pousser(deja: readonly DecorPose[], quoi: DecorPose, vers: Ou, c
   if (aPiece(quoi.genre)) {
     // La droite libre la plus proche de ce côté-là, en comptant double ce qui s'en écarte.
     const { poses } = tracer(origine, cat)
-    const prochaines = rangsPossibles(quoi.genre, origine, cat, largeur, deja.filter((d) => d !== quoi))
+    const prochaines = rangsPossibles(quoi.genre, origine, cat, largeur, deja.filter((d) => d !== quoi), c)
       .map((rang) => ({ rang, m: avancerPartiel(poses[rang]!, origine.elements[rang]!, cat, 0.5) }))
       .filter(({ rang, m }) => rang !== quoi.rang && avance(m) > 5)
       .map(({ rang, m }) => ({ rang, cout: 2 * Math.hypot(m.x - ici.x, m.y - ici.y) - avance(m) }))

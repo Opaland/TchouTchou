@@ -221,3 +221,45 @@ describe('tourner et déplacer un décor posé (#631)', () => {
     expect(lu['GGGGGGGG']).toEqual([{ genre: 'animal', x: 1, y: 2, variante: 0, tour: 3 }, { genre: 'animal', x: 1, y: 2, variante: 0 }])
   })
 })
+
+describe('après un échange, ni tunnel ni passage sur un aiguillage (#634)', () => {
+  /** Le circuit d'origine, et ce qu'il devient quand la droite de rang 4 cède la place à un aiguillage. */
+  const avec = (code: string): Circuit => ({ id: code, nom: code, elements: decoder(code)! })
+  const origine = avec('GGGGCCGGGGCC')
+  const echange = avec('GGGGYCGGGGCC')
+  const milieuDe = (c: Circuit, i: number) => avancerPartiel(tracer(c, cat).poses[i]!, c.elements[i]!, cat, 0.5)
+
+  it.each(['tunnel', 'passage'] as const)('le %s passe sur la droite libre la plus proche, sans rien oublier', (genre) => {
+    const liste: DecorPose[] = [{ genre, x: 0, y: 0, rang: 4, variante: 0 }]
+    const [s] = situerAvec(liste, echange, cat, largeur, origine)
+    expect(s!.rang).toBe(5)
+    expect(Math.hypot(s!.decor.x - milieuDe(echange, 5).x, s!.decor.y - milieuDe(echange, 5).y)).toBeLessThan(1)
+    expect(liste[0]!.rang).toBe(4)
+  })
+
+  it('après l’échange, on ne propose ni ne pose plus sur la droite partie sous l’aiguillage', () => {
+    expect(rangsPossibles('tunnel', origine, cat, largeur, [], echange)).toEqual([5, 10, 11])
+    expect(poser([], 'tunnel', milieuDe(origine, 4), echange, cat, largeur, origine)![0]!.rang).toBe(5)
+  })
+
+  it('ceux qui ne gênent pas restent à leur place, et un décor de trop de droites n’est pas dessiné', () => {
+    const liste: DecorPose[] = [4, 5, 10, 11].map((rang) => ({ genre: 'tunnel', x: 0, y: 0, rang, variante: 0 }))
+    const situes = situerAvec(liste, echange, cat, largeur, origine)
+    expect(situes.map((s) => s.rang).sort((a, b) => a! - b!)).toEqual([5, 10, 11])
+    expect(situes.map((s) => s.pose)).toEqual(expect.arrayContaining(liste.slice(1)))
+  })
+})
+
+describe('poser près d’un aiguillage (#634)', () => {
+  it('ce qu’on vient de poser n’est jamais délogé au dessin', () => {
+    for (const code of ['GGGGYCGGGGCC', 'GGGGCyGGGGCC', 'GGGGLyLLGGGGLYLL', 'CLLDDCggggGGGGY', 'CCYCCGGGGCCCCCGGGG']) {
+      const c: Circuit = { id: code, nom: code, elements: decoder(code)! }
+      for (const genre of ['tunnel', 'passage'] as const) {
+        for (const rang of rangsPossibles(genre, c, cat, largeur, [])) {
+          const [s] = situerAvec([{ genre, x: 0, y: 0, rang, variante: 0 }], c, cat, largeur)
+          expect(s?.rang, `${code} ${genre} ${rang}`).toBe(rang)
+        }
+      }
+    }
+  })
+})

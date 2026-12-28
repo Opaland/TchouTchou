@@ -137,12 +137,12 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
     ajouter(o, { x: c.minX + c.largeur / 2, y: c.minY + c.profondeur / 2 })
   }
 
-  const libres = { tunnel: rangsPossibles('tunnel', origine, cat, largeur, decors), passage: rangsPossibles('passage', origine, cat, largeur, decors) }
+  const libres = { tunnel: rangsPossibles('tunnel', origine, cat, largeur, decors, circuit), passage: rangsPossibles('passage', origine, cat, largeur, decors, circuit) }
   const { poses } = tracer(origine, cat)
   const tenu = outil === 'deplacer' && saisi !== null ? decors[saisi] : undefined
   const ouTenu = tenu && situerAvec(decors, circuit, cat, largeur, origine).find((s) => s.pose === tenu)?.decor
   const surRail = tenu?.genre === 'tunnel' || tenu?.genre === 'passage' ? tenu.genre : outil === 'tunnel' || outil === 'passage' ? outil : null
-  const rangs = !surRail ? [] : tenu ? rangsPossibles(surRail, origine, cat, largeur, decors.filter((d) => d !== tenu)) : libres[surRail]
+  const rangs = !surRail ? [] : tenu ? rangsPossibles(surRail, origine, cat, largeur, decors.filter((d) => d !== tenu), circuit) : libres[surRail]
   const places = rangs.map((i) => avancerPartiel(poses[i]!, origine.elements[i]!, cat, 0.5))
   const consigne =
     outil === 'gomme' ? 'Touche ce qu’il faut enlever.'

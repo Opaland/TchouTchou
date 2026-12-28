@@ -29,6 +29,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   place (les flèches du clavier marchent aussi). « Tourner » : la vache pivote, la gare passe de l'autre
   côté de la voie. Plus besoin d'enlever pour reposer.
 
+#### Corrections
+
+- **Après un échange de rails, plus de tunnel ni de passage sur un aiguillage.** Le décor se dessine sur la
+  droite libre la plus proche ; ce qui est gardé ne change pas.
+
 ### Le moteur
 
 #### Préparations
