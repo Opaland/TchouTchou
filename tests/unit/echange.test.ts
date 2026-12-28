@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { compter, tracer, type Circuit } from '../../src/domaine/circuit'
 import { proposerEchange } from '../../src/domaine/echange'
 import { assainirAvancement, reprise } from '../../src/domaine/montage'
-import { encoder } from '../../src/domaine/partage'
+import { decoder, encoder } from '../../src/domaine/partage'
 import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { defautsDeMontage } from '../../src/domaine/validation'
 
@@ -91,6 +91,28 @@ describe('l’échange exact d’un rail qu’on n’a pas', () => {
     const caisse = { 'droite-108': 4, 'droite-72': 6 }
     expect(proposerEchange(huit, cat, 1, caisse, RIEN)).toBeNull()
     expect(proposerEchange(huit, cat, 2, caisse, RIEN)).toBeNull()
+  })
+})
+
+describe('l’échange autour d’un pont, sur des circuits qui se ferment', () => {
+  const circuit = (code: string): Circuit => ({ id: code, nom: code, elements: decoder(code)! })
+  /** Le huit : ses rails 11 et 12 sont en haut, entre la rampe qui monte et celle qui descend. */
+  const huit = circuit('CCDDCDDCDDMCCNGGCGGCGGLL')
+  /** Un ovale avec une bosse : le premier rail touche la rampe, le dixième non. */
+  const bosse = circuit('CMNGGGGLLCGGGG')
+
+  it('au sol la droite s’échange, en haut du pont non : un joint de plus demanderait un pilier', () => {
+    expect(ferme(huit)).toBe(true)
+    const caisse = { 'droite-108': 9, 'droite-72': 9 }
+    expect(proposerEchange(huit, cat, 0, caisse, RIEN)).not.toBeNull()
+    expect(proposerEchange(huit, cat, 11, caisse, RIEN)).toBeNull()
+  })
+
+  it('pas de passage à niveau contre une rampe', () => {
+    expect(ferme(bosse)).toBe(true)
+    const caisse = { 'passage-a-niveau': 1, 'droite-72': 1 }
+    expect(proposerEchange(bosse, cat, 9, caisse, RIEN)!.posees.map((e) => e.piece).sort()).toEqual(['droite-72', 'passage-a-niveau'])
+    expect(proposerEchange(bosse, cat, 0, caisse, RIEN)).toBeNull()
   })
 })
 
