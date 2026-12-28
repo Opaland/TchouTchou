@@ -44,6 +44,8 @@ export const VUES: Vue[] = ['table', 'suivre', 'cabine']
 export interface OptionsScene {
   /** Mouvements réduits : ni fumée, ni pluie ou neige qui tombent, ni nuages qui passent. */
   calme?: boolean
+  /** `false` : la fumée a été arrêtée dans « Au calme ». */
+  fumee?: boolean
   /** Appelée à chaque image, avec le temps écoulé en secondes. */
   image: (dt: number) => void
   aiguillage: (id: string) => void
@@ -56,7 +58,7 @@ export interface SceneJeu {
   definirAmbiance: (a: Ambiance) => void
   detruire: () => void
   /** Pour les tests : où est à l'écran le bouton d'un aiguillage, et ce que la caméra regarde. */
-  sonde: () => { images: number; vue: Vue; qualite: Qualite; ambiance: Ambiance; ips: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }> }
+  sonde: () => { images: number; fumees: number; vue: Vue; qualite: Qualite; ambiance: Ambiance; ips: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }> }
 }
 
 interface Marque {
@@ -210,7 +212,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     }
     objets.set(id, liste)
     const loco = liste.find((x) => x.cheminee)
-    if (loco && !o.calme) fumees.set(id, fumee(scene, id, loco.cheminee as unknown as Mesh, TEMPS[ambiance].nuit))
+    if (loco && !o.calme && o.fumee !== false) fumees.set(id, fumee(scene, id, loco.cheminee as unknown as Mesh, TEMPS[ambiance].nuit))
   }
 
   const effacerRame = (id: string) => {
@@ -599,6 +601,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       moteur.dispose()
     },
     sonde: () => ({
+      fumees: fumees.size,
       images,
       vue,
       qualite,

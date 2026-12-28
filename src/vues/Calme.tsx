@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import { ecrirePreferences, lirePreferences, type Famille, type PreferencesTrain, type Volume } from '../etat/preferences'
+import { typo } from './typo'
+
+const FAMILLES: { id: Famille; nom: string; aide: string }[] = [
+  { id: 'train', nom: 'Les bruits du train', aide: 'Moteur, roues, avertisseur, clochettes, gare, et les bruits du jeu.' },
+  { id: 'voix', nom: 'Les voix', aide: 'La vache, les canards, et la phrase dite à la porte des grands.' },
+  { id: 'ambiance', nom: 'L’ambiance', aide: 'Les oiseaux, les grillons et le moulin.' },
+]
+const VOLUMES: { id: Volume; nom: string }[] = [
+  { id: 'normal', nom: 'Normal' },
+  { id: 'doux', nom: 'Doux' },
+  { id: 'coupe', nom: 'Coupé' },
+]
+const MOUVEMENTS = [
+  { id: 'penche', nom: 'Le train penche dans les virages' },
+  { id: 'secousses', nom: 'Le train tressaute' },
+  { id: 'fumee', nom: 'La locomotive à vapeur fume' },
+] as const
+
+/** « Au calme » : doser les sons par famille, et arrêter un par un les mouvements du train. */
+export function Calme() {
+  const [prefs, setPrefs] = useState(lirePreferences)
+  // L'appareil demande moins d'animations : il passe avant les réglages d'ici.
+  const [reduit] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const garder = (changement: Partial<PreferencesTrain>) => {
+    const suivant = { ...lirePreferences(), ...changement }
+    ecrirePreferences(suivant)
+    setPrefs(suivant)
+  }
+  return (
+    <div className="calme">
+      <p>{typo('Pour une oreille sensible, ou pour le soir. Ces réglages restent sur cet appareil.')}</p>
+      {FAMILLES.map((f) => (
+        <fieldset key={f.id}>
+          <legend>{f.nom}</legend>
+          <p className="note">{typo(f.aide)}</p>
+          <div className="choix">
+            {VOLUMES.map((v) => (
+              <label key={v.id}>
+                <input type="radio" name={`volume-${f.id}`} checked={prefs.volumes[f.id] === v.id} onChange={() => garder({ volumes: { ...prefs.volumes, [f.id]: v.id } })} />
+                {v.nom}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <fieldset>
+        <legend>Ce qui bouge sur le train</legend>
+        {reduit && <p className="note">{typo('Votre appareil demande moins d’animations : le train reste déjà tranquille.')}</p>}
+        {MOUVEMENTS.map((m) => (
+          <label key={m.id}>
+            <input type="checkbox" disabled={reduit} checked={!reduit && prefs[m.id]} onChange={(e) => garder({ [m.id]: e.target.checked })} />
+            {m.nom}
+          </label>
+        ))}
+      </fieldset>
+    </div>
+  )
+}

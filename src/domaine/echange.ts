@@ -1,5 +1,5 @@
 import { compter, longueurElement, tracer, type Catalogue, type Circuit, type Element } from './circuit'
-import { blocs, degagement, recettes } from './equivalences'
+import { blocs, degagement, PAIRES, recettes } from './equivalences'
 import type { Inventaire } from './pieces'
 import { defautsDeMontage, LARGEUR_VOIE } from './validation'
 
@@ -61,7 +61,7 @@ export function proposerEchange(c: Circuit, cat: Catalogue, rang: number, inv: I
   for (const combien of [1, 2]) {
     const retirees = c.elements.slice(rang, rang + combien)
     // Creux et boutons s'emboîtent l'un dans l'autre : en enlever un seul laisserait l'autre sans partenaire.
-    if (retirees.filter((e) => e.piece === 'droite-54-trous' || e.piece === 'droite-54-tenons').length % 2 !== 0) continue
+    if (PAIRES.some((paire) => retirees.filter((e) => paire.includes(e.piece)).length % 2 !== 0)) continue
     if (retirees.length < combien || !retirees.every((_, i) => auSol(rang + i))) continue
     const reste = c.elements.filter((_, i) => i < rang || i >= rang + combien)
     const prises = compter({ ...c, elements: reste })

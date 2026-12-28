@@ -82,9 +82,9 @@ describe('les pièces de la maison : catalogue', () => {
     }
   })
 
-  it('compte comme rails les pièces que le train traverse, pas la plaque tournante, le grand pont ni le tunnel', () => {
+  it('compte comme rails les pièces que le train traverse, le grand pont et la plaque tournante compris, pas le tunnel', () => {
     const inv: Inventaire = { 'droite-72': 2, 'passage-a-niveau': 1, 'clochette-brio': 1, 'plaque-tournante': 1, 'grand-pont': 1, tunnel: 1 }
-    expect(totalVoie(inv, cat)).toBe(4)
+    expect(totalVoie(inv, cat)).toBe(6)
   })
 
   it('décrit chaque pièce nouvelle pour le comptage par photo, sans nom de fabricant dans sa description', () => {
@@ -230,8 +230,8 @@ describe('les pièces de la maison : l’habillage des circuits', () => {
 
   it('la caisse vue par la fabrique de formes compte les droites qu’on peut composer', () => {
     const v = virtuelle({ 'droite-courte': 2, 'droite-longue': 1, 'droite-72': 5, 'droite-108': 2, 'passage-a-niveau': 1, 'droite-54-trous': 1, 'droite-54-tenons': 3, 'grand-pont': 1, 'plaque-tournante': 1 }, cat)
-    // 2 vraies + 1 passage à niveau + 2 paires de 7,2 cm.
-    expect(v['droite-courte']).toBe(5)
+    // 2 vraies + 1 passage à niveau + 1 plaque tournante + 2 paires de 7,2 cm.
+    expect(v['droite-courte']).toBe(6)
     // 1 vraie + (2 de 10,8 cm et une paire de mini-droites) / 2.
     expect(v['droite-longue']).toBe(2)
   })
@@ -281,12 +281,10 @@ describe('les pièces de la maison : les idées de circuits', () => {
         p.circuit.elements.forEach((e, i) => {
           if (cat.get(e.piece)?.habit) expect(libre(i), `${p.etiquette} (graine ${graine}), pièce ${i}`).toBe(true)
         })
-        // Ni la plaque tournante ni le grand pont : leur mesure ne tombe sur aucune longueur de droite.
-        expect(p.circuit.elements.some((e) => e.piece === 'plaque-tournante' || e.piece === 'grand-pont')).toBe(false)
       }
     }
     expect(total).toBe(30)
-    for (const id of ['passage-a-niveau', 'pont-arcs', 'clochette-brio', 'aiguillage-gauche', 'aiguillage-droit']) expect(employees, id).toContain(id)
+    for (const id of ['plaque-tournante', 'passage-a-niveau', 'pont-arcs', 'clochette-brio', 'aiguillage-gauche', 'aiguillage-droit']) expect(employees, id).toContain(id)
   })
 
   it('une caisse sans une seule droite courte ni longue trouve quand même des circuits à côtés droits', () => {
@@ -299,8 +297,8 @@ describe('les pièces de la maison : les idées de circuits', () => {
   it('sans pièce nouvelle, les idées sont exactement celles d’avant', () => {
     const avant = proposer(COFFRET_50, cat, options).map((p) => p.circuit.id)
     expect(avant.every((id) => /^[GDgdLCMN]+$/.test(id))).toBe(true)
-    // La plaque tournante, le grand pont et le tunnel ne changent rien à la recherche.
-    expect(proposer({ ...COFFRET_50, 'plaque-tournante': 1, 'grand-pont': 1, tunnel: 2 }, cat, options).map((p) => p.circuit.id)).toEqual(avant)
+    // Le tunnel, des décors et un Y sans partenaire ne changent rien à la recherche.
+    expect(proposer({ ...COFFRET_50, 'aiguillage-y': 1, arbre: 3 }, cat, options).map((p) => p.circuit.id)).toEqual(avant)
   })
 
   it('un circuit avec des pièces nouvelles se partage par lien et se relit à l’identique', () => {

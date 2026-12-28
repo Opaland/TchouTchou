@@ -4,21 +4,25 @@ import { VITESSES } from '../../domaine/conduite'
 import type { Catalogue } from '../../domaine/circuit'
 import { lirePreferences, ecrirePreferences } from '../../etat/preferences'
 import { creerSon, type SonTrain } from '../../trois/son'
-import { aiguillageBloque, avancer, gareSous, basculer, commander, creerPartie, etoiles, inverser, type Niveau, type Partie } from '../domaine/partie'
+import { aiguillageBloque, avancer, bilan, gareSous, basculer, commander, creerPartie, etoiles, etoilesEnJeu, inverser, type Niveau, type Partie } from '../domaine/partie'
 import { sensVoie, type SensVoie } from '../domaine/places'
 import { aiguillages } from '../domaine/reseau'
 import { distanceJusqua, longueurDe } from '../domaine/trains'
 import { AMBIANCES, DESSINS_AMBIANCES, garderAmbiance, lireAmbiance, NOMS_AMBIANCES } from '../ambiance'
 import { creerSceneJeu, VUES, webglDisponible, type SceneJeu, type Vue } from '../rendu/scene'
+import { Etoiles } from './Etoiles'
 import { Forme } from './Forme'
 import { Branche, Picto } from './Picto'
 import { jouerChoc, jouerFete, preparerBruits } from './bruits'
+import { typo } from '../../vues/typo'
 
 interface Props {
   niveau: Niveau
   cat: Catalogue
   /** Le numéro affiché ; absent en jeu libre. */
   numero?: number
+  /** Qui joue : ses étoiles sont gardées. Absent en jeu libre. */
+  joueur?: { nom: string; dessin: string }
   gagne: (etoiles: number) => void
   suivant?: () => void
   retour: () => void
@@ -31,8 +35,9 @@ const NOMS_VUES: Record<Vue, string> = { table: 'Vue d’en haut', suivre: 'Suiv
 interface Tableau {
   livres: number
   atteles: number
-  temps: number
+  bilan: ReturnType<typeof bilan>
   etoiles: number
+  score: number
   choisi: string
   /** Au premier niveau : le bouton que la leçon fait clignoter. */
   lecon: 'partir' | 'arreter' | null
@@ -59,8 +64,9 @@ function instantane(p: Partie, choisi: string): Tableau {
     lecon: p.niveau.id === 'depart' ? lecon(p, choisi) : null,
     livres: p.livres,
     atteles: p.atteles,
-    temps: Math.floor(p.temps),
+    bilan: bilan(p),
     etoiles: etoiles(p),
+    score: etoilesEnJeu(p),
     choisi,
     trains: p.rames.filter((r) => r.pilote === 'joueur').map((r) => ({ id: r.id, nom: r.nom, couleur: r.couleur, vitesse: Math.round(r.vitesse), cran: r.cran, aBord: r.aBord.map((v) => v.vers) })),
     quais: Object.fromEntries(p.niveau.gares.map((g) => [g.id, p.quais.filter((v) => v.de === g.id).length])),
@@ -68,11 +74,21 @@ function instantane(p: Partie, choisi: string): Tableau {
   }
 }
 
+/** Des phrases courtes : un enfant qui déchiffre doit pouvoir les lire. */
+function lignes({ boums, temps, limite, sansChoc, aTemps }: Tableau['bilan']): Array<[reussie: boolean, texte: string]> {
+  const s = (n: number) => `${n}\u00a0s`
+  return [
+    [true, 'Mission réussie'],
+    [sansChoc, sansChoc ? 'Aucun « Boum ! »' : `${boums} « Boum ! » : il en faut zéro`],
+    [aTemps, aTemps ? `${s(temps)} : dans les ${s(limite)}` : `${s(temps)} : il fallait ${s(limite)}`],
+  ]
+}
+
 const ENCORE = 'Appuie encore pour tout recommencer.'
 
 const premierTrain = (n: Niveau) => n.trains.find((t) => (t.pilote ?? 'joueur') === 'joueur')!.id
 
-export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autreTrain }: Props) {
+export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retour, autreTrain }: Props) {
   const toile = useRef<HTMLCanvasElement>(null)
   const partie = useRef<Partie | null>(null)
   const scene = useRef<SceneJeu | null>(null)
@@ -138,6 +154,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
     try {
       dessin = creerSceneJeu(toile.current, () => partie.current!, cat, {
         calme: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        fumee: lirePreferences().fumee,
         aiguillage: bascule,
         ambiance: lireAmbiance(),
         image: (dt) => {
@@ -328,6 +345,12 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
           <strong data-testid="livres">{tableau.livres}/{niveau.voyageurs.length}</strong>
           <span>arrivés</span>
           {(niveau.aAtteler ?? 0) > 0 && <span>wagon {tableau.atteles}/{niveau.aAtteler}</span>}
+          {joueur && (
+            <span className="jeu-joueur">
+              <b role="img" aria-label={`Joueur : ${joueur.nom}`}>{joueur.dessin}</b>
+              <Etoiles n={tableau.score} label="Score" />
+            </span>
+          )}
         </div>
       </header>
       <div className="jeu-bandeau" inert={fini}>
@@ -404,7 +427,15 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
           <div className="jeu-bravo">
             <h2 id="jeu-bravo">Bravo !</h2>
             <p className="jeu-etoiles" aria-label={`${tableau.etoiles} étoiles sur 3`}>{'★'.repeat(tableau.etoiles)}<span>{'☆'.repeat(3 - tableau.etoiles)}</span></p>
-            <p>{tableau.temps} s</p>
+            {/* Une ligne par étoile : ce qui l'a donnée, ou ce qu'il fallait faire. */}
+            <ul className="jeu-bilan">
+              {lignes(tableau.bilan).map(([reussie, texte]) => (
+                <li key={texte}>
+                  <span className="jeu-etoiles" role="img" aria-label={reussie ? 'Étoile gagnée' : 'Étoile manquée'}>{reussie ? '★' : <span>☆</span>}</span>
+                  {typo(texte)}
+                </li>
+              ))}
+            </ul>
             {suivant && <button type="button" className="bouton principal" ref={(b) => b?.focus({ preventScroll: true })} onClick={suivant}>Niveau suivant</button>}
             <button type="button" className="bouton" onClick={recommencer}>Rejouer</button>
             <button type="button" className="bouton" onClick={retour}>Retour</button>

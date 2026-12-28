@@ -255,6 +255,27 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} decors={decors} origine={circuit} />
         </div>
       )}
+      {/* L'action principale juste sous le plan : elle ne se cherche plus deux écrans plus bas, après les listes. Les deux façons de lancer le circuit côte à côte, avant la légende : sur un grand téléphone elles se voient sans défiler. */}
+      {infos.defauts.length === 0 && (
+        <div className="actions lancer">
+          <button
+            type="button"
+            className="bouton principal"
+            onClick={() => {
+              // Un nouveau montage commence : la fête du précédent est finie.
+              useMagasin.setState({ marquage: null })
+              setMontage(true)
+            }}
+          >
+            <Icone nom="monter" />
+            {aReprendre?.etape ? typo(`Reprendre le montage : pièce ${aReprendre.etape + 1} sur ${suivi.elements.length}`) : 'Monter ce circuit'}
+          </button>
+          <button type="button" className="bouton" onClick={() => jouer(suivi)}>
+            <Icone nom="locomotive" />
+            Piloter dans le jeu
+          </button>
+        </div>
+      )}
       <Legende presents={infos.presents} />
       {abris > 0 && (
         <p className="note avec-picto">
@@ -270,28 +291,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
       {piece && <DansLaPiece circuit={suivi} cat={cat} piece={piece} largeur={cotes.largeur} />}
 
-      {/* L'action principale juste sous le plan : elle ne se cherche plus deux écrans plus bas, après les listes. */}
       <div className="actions">
-        {infos.defauts.length === 0 && (
-          <button
-            type="button"
-            className="bouton principal"
-            onClick={() => {
-              // Un nouveau montage commence : la fête du précédent est finie.
-              useMagasin.setState({ marquage: null })
-              setMontage(true)
-            }}
-          >
-            <Icone nom="monter" />
-            {aReprendre?.etape ? typo(`Reprendre le montage : pièce ${aReprendre.etape + 1} sur ${suivi.elements.length}`) : 'Monter ce circuit'}
-          </button>
-        )}
-        {infos.defauts.length === 0 && (
-          <button type="button" className="bouton" onClick={() => jouer(suivi)}>
-            <Icone nom="locomotive" />
-            Piloter dans le jeu
-          </button>
-        )}
         <button ref={entreeDecor} type="button" className="bouton entree-decor" onClick={() => setDecorer(true)}>
           <DessinDecor genre="arbre" />
           Décorer

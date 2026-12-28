@@ -6,7 +6,7 @@ export type Genre = 'droite' | 'courbe' | 'rampe' | 'pilier' | 'special'
  * Ce qu'une pièce traversée tout droit a de particulier : c'est une droite pour
  * le calcul, mais on la dessine autrement.
  */
-export type Habit = 'passage' | 'clochette' | 'pont-arcs' | 'grand-pont' | 'aiguillage-gauche' | 'aiguillage-droit'
+export type Habit = 'passage' | 'clochette' | 'pont-arcs' | 'grand-pont' | 'y-un' | 'y-deux' | 'plaque' | 'aiguillage-gauche' | 'aiguillage-droit'
 
 export interface TypePiece {
   id: string
@@ -86,7 +86,7 @@ export const MESURES_A_CONFIRMER: Record<string, number> = {
   'passage-a-niveau': 100,
   'clochette-brio': 50,
   'pont-arcs': 144,
-  // Plus long qu'une droite longue : il reste hors des idées de circuits.
+  // Plus long qu'une droite longue.
   'grand-pont': 240,
   // Entre 145 et 150 mm d'un côté à l'autre.
   'plaque-tournante': 147,
@@ -99,7 +99,8 @@ export const MESURES_A_CONFIRMER: Record<string, number> = {
  * La forme des aiguillages en Y, déduite d'une photo et non mesurée : un trapèze
  * d'un rail de large à l'entrée, les deux voies droites s'écartant chacune de
  * `ecart` degrés, et `entraxe` millimètres entre les centres des deux sorties.
- * Rien ne la lit encore : elle attend que les circuits emploient les Y.
+ * Seul, un Y décale la voie : les circuits posent donc les deux ensemble, bouts
+ * larges l'un contre l'autre, et la boucle se referme quel que soit cet angle.
  */
 export const AIGUILLAGE_Y_A_CONFIRMER = { ecart: 8, entraxe: 41, entree: 40, sortie: 80 }
 
@@ -115,8 +116,8 @@ export function catalogue(c: Cotes): TypePiece[] {
   return [
     { id: 'droite-longue', nom: 'Droite longue', genre: 'droite', marque: 'ikea', longueur: c.droiteLongue, voie: true },
     { id: 'droite-courte', nom: 'Droite courte', genre: 'droite', marque: 'ikea', longueur: c.droiteCourte, voie: true },
-    // Plus longue qu'une droite longue : aucune façon de la remplacer, on la compte, on ne la propose pas.
-    { id: 'droite-240', nom: 'Très grande droite', genre: 'droite', marque: 'ikea', ...relevee('droite-240'), voie: false },
+    // Plus longue qu'une droite longue : elle entre dans les circuits deux côtés à la fois (`grandes.ts`).
+    { id: 'droite-240', nom: 'Très grande droite', genre: 'droite', marque: 'ikea', ...relevee('droite-240'), voie: true },
     { id: 'droite-108', nom: 'Petite droite', genre: 'droite', marque: 'autre', ...relevee('droite-108'), voie: true },
     { id: 'droite-72', nom: 'Très petite droite', genre: 'droite', marque: 'autre', ...relevee('droite-72'), voie: true },
     // Le moteur ne sait pas ce qu'est un tenon : ces deux-là ne servent qu'ensemble, l'une derrière l'autre.
@@ -134,13 +135,13 @@ export function catalogue(c: Cotes): TypePiece[] {
     // L'identifiant date d'avant ce lot : les caisses gardées sur les appareils le portent.
     { id: 'clochette-brio', nom: 'Rail à clochette', genre: 'droite', marque: 'brio', habit: 'clochette', ...relevee('clochette-brio'), voie: true },
     { id: 'pont-arcs', nom: 'Petit pont à arcs', genre: 'droite', marque: 'autre', habit: 'pont-arcs', ...relevee('pont-arcs'), voie: true },
-    // Une droite, au sol ou sur des piliers ; sa longueur ne s'accorde avec aucune autre : on la compte, on ne la propose pas.
-    { id: 'grand-pont', nom: 'Grand pont à trois arcs', genre: 'droite', marque: 'autre', habit: 'grand-pont', ...relevee('grand-pont'), voie: false },
-    // Les Y : deux voies droites en X, aucune sortie tout droit. Le moteur ne les emploie pas encore.
-    { id: 'aiguillage-y', nom: 'Y à un bouton', genre: 'special', marque: 'ikea', ...relevee('aiguillage-y'), voie: false },
-    { id: 'aiguillage-y-boutons', nom: 'Y à deux boutons', genre: 'special', marque: 'ikea', ...relevee('aiguillage-y-boutons'), voie: false },
-    // Six sorties : le moteur ne calcule pas encore les embranchements.
-    { id: 'plaque-tournante', nom: 'Plaque tournante', genre: 'special', marque: 'autre', ...relevee('plaque-tournante'), voie: false },
+    // Une droite ; sa longueur ne vaut ni une longue ni une courte : elle entre comme la très grande droite.
+    { id: 'grand-pont', nom: 'Grand pont à trois arcs', genre: 'droite', marque: 'autre', habit: 'grand-pont', ...relevee('grand-pont'), voie: true },
+    // Les Y : deux voies droites en X, aucune sortie tout droit. Ils ne comptent droits qu'à deux (`equivalences.ts`).
+    { id: 'aiguillage-y', nom: 'Y à un bouton', genre: 'droite', marque: 'ikea', habit: 'y-un', ...relevee('aiguillage-y'), voie: true },
+    { id: 'aiguillage-y-boutons', nom: 'Y à deux boutons', genre: 'droite', marque: 'ikea', habit: 'y-deux', ...relevee('aiguillage-y-boutons'), voie: true },
+    // Six raccords, trois boutons face à trois creux, et deux côtés opposés nus : la boucle la traverse tout droit, les autres restent libres.
+    { id: 'plaque-tournante', nom: 'Plaque tournante', genre: 'droite', marque: 'autre', habit: 'plaque', ...relevee('plaque-tournante'), voie: true },
     { id: 'tunnel', nom: 'Tunnel', genre: 'special', marque: 'ikea', ...relevee('tunnel'), voie: false },
     { id: 'gare', nom: 'Gare ou maison', genre: 'special', marque: 'ikea', voie: false },
     { id: 'arbre', nom: 'Arbre', genre: 'special', marque: 'ikea', voie: false },

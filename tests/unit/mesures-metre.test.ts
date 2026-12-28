@@ -21,12 +21,12 @@ describe('les longueurs relevées au mètre le 27/12/2026', () => {
     expect(cat.get(id)?.longueur).toBe(longueur)
   })
 
-  it('la droite de 24 cm se compte, rangée en tête des droites, sans entrer dans les circuits', () => {
+  it('la droite de 24 cm se compte, rangée en tête des droites, parmi les rails', () => {
     const droite = cat.get('droite-240')!
     expect(RANGEMENT[0]!.pieces[0]).toBe('droite-240')
-    expect(droite.voie).toBe(false)
+    expect(droite.voie).toBe(true)
     expect(longueurAffichee(droite)).toBe('environ 24 cm')
-    expect(totalVoie({ 'droite-240': 3 }, cat)).toBe(0)
+    expect(totalVoie({ 'droite-240': 3 }, cat)).toBe(3)
   })
 
   // 100 + 50 font 150 pour une courte de 146 ; 100 + 100 font 200 pour une longue de 205.

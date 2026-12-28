@@ -18,10 +18,11 @@ export const TUNNEL = '#a37fd6'
 export type Teinte = { fond: string; lisere: string }
 
 /** Ce qui se dessine en plus du rail : sa couleur, et le liseré qui la détache du feutre et du bois. */
-export const HABITS: Record<'passage' | 'clochette' | 'pont-arcs' | 'grand-pont' | 'tunnel', Teinte> = {
+export const HABITS: Record<'passage' | 'clochette' | 'pont-arcs' | 'grand-pont' | 'plaque' | 'tunnel', Teinte> = {
   passage: { fond: BITUME, lisere: ENCRE },
   clochette: { fond: '#f2b632', lisere: ENCRE },
   'pont-arcs': { fond: '#d63a2f', lisere: ENCRE },
+  plaque: { fond: '#2f9e5b', lisere: ENCRE },
   'grand-pont': { fond: '#f07a1c', lisere: ENCRE },
   tunnel: { fond: TUNNEL, lisere: ENCRE },
 }

@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes, type Mesures } from '../domaine/calibrage'
 import { COTES_DEFAUT } from '../domaine/pieces'
 import { ADRESSE_CC0, SONS } from '../domaine/sons'
-import { ecrirePreferences, lirePreferences } from '../etat/preferences'
+import { Calme } from './Calme'
 import { cleAttendue, cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
 import { useSaisies } from '../etat/saisies'
 import { CopieDonnees } from './CopieDonnees'
+import { EtoilesDuJeu } from './EtoilesDuJeu'
 import { PorteAdulte } from './PorteAdulte'
 import { typo } from './typo'
 import { Version } from './Version'
@@ -306,12 +307,17 @@ function ReglagesOuverts() {
       <h2>Une copie de secours</h2>
       <CopieDonnees />
 
+      <h2>Les étoiles du jeu</h2>
+      <EtoilesDuJeu />
+
       <h2>Compter avec des photos</h2>
       <CleAnthropic />
 
+      <h2>Au calme</h2>
+      <Calme />
+
       <h2>Les sons du train</h2>
       <div className="sons">
-        <ChoixAmbiance />
         <p>
           Les moteurs, les avertisseurs, les roues sur les rails, la clochette, le passage à niveau, le carillon et l’ambiance sont de vrais enregistrements, placés
           dans le domaine public par ceux qui les ont publiés sur Freesound. Le carillon de gare joue, sur une cloche enregistrée, quatre notes
@@ -356,24 +362,5 @@ function ReglagesOuverts() {
 
       <Version />
     </section>
-  )
-}
-
-/** Les oiseaux et les grillons de la vue en relief, qu'on peut éteindre à part du son du train. */
-function ChoixAmbiance() {
-  const [prefs, setPrefs] = useState(lirePreferences)
-  return (
-    <label className="ambiance">
-      <input
-        type="checkbox"
-        checked={prefs.ambiance}
-        onChange={(e) => {
-          const suivant = { ...lirePreferences(), ambiance: e.target.checked }
-          ecrirePreferences(suivant)
-          setPrefs(suivant)
-        }}
-      />
-      Oiseaux et grillons
-    </label>
   )
 }

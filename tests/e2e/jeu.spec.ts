@@ -47,6 +47,18 @@ test('le premier niveau se joue jusqu’à la victoire et ouvre le suivant', asy
   const fini = page.getByRole('dialog', { name: 'Bravo !' })
   await expect(fini).toBeVisible()
   await expect(page.getByTestId('livres')).toHaveText('2/2')
+  // Chaque étoile dit à quoi elle tient, avec le temps demandé.
+  const lignes = fini.getByRole('listitem')
+  await expect(lignes).toHaveText([/Mission réussie/, /Aucun «\sBoum\s!\s»/, /\d+\ss\s: (dans les|il fallait) 45\ss/])
+  // Téléphone couché, puis texte à 200 % : la carte garde ses boutons à l'écran et rien n'en sort sur les côtés.
+  const taille = page.viewportSize()!
+  await page.setViewportSize({ width: 667, height: 375 })
+  for (const nom of ['Niveau suivant', 'Rejouer', 'Retour']) await expect(fini.getByRole('button', { name: nom })).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize({ width: 320, height: 568 })
+  const gros = await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  await expect.poll(() => page.locator('.jeu-bravo').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
+  await gros.evaluate((e) => (e as Element).remove())
+  await page.setViewportSize(taille)
   await fini.getByRole('button', { name: 'Niveau suivant' }).click()
   await expect(page.getByRole('heading', { name: '2. Trois gares' })).toBeVisible()
   await page.getByRole('button', { name: 'Retour' }).click()
@@ -287,7 +299,7 @@ test('jeu libre : un circuit gardé qui se recoupe ne se joue pas, et le menu le
   await page.getByRole('button', { name: 'Jouer', exact: true }).click()
   await page.getByRole('button', { name: 'Huit sans pont' }).click()
   await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
-  await expect(page.getByRole('alert')).toContainText('ne se monte pas tel quel')
+  await expect(page.getByRole('alert')).toHaveText('Deux rails se croisent sans pont.')
   await expect(toile(page)).toBeHidden()
 })
 
