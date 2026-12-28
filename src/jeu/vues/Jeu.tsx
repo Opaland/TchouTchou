@@ -10,6 +10,7 @@ import { choisirJoueur, garderEtoiles, JOUEURS, lireEtoiles, lireJoueur, ouvert,
 import { useJeu } from '../etat'
 import { Joueurs } from './Joueurs'
 import { PartieEcran } from './PartieEcran'
+import { Scores } from './Scores'
 import '../jeu.css'
 
 type Choix = { niveau: number } | { libre: Circuit; avecTrain: boolean } | null
@@ -97,6 +98,7 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
           )
         })}
       </ol>
+      <Scores niveaux={NIVEAUX} joueur={joueur} />
       <h2>Jeu libre</h2>
       {favoris.length === 0 ? (
         <p className="note">Garde d’abord un circuit (bouton « Garder ») : il apparaîtra ici.</p>

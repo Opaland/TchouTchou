@@ -28,6 +28,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Dans le jeu, chacun ses étoiles.** « Qui joue ? » : on touche son animal (renard, grenouille, panda
   ou poussin), sans rien écrire. Les étoiles déjà gagnées restent au renard. Elles partent aussi dans la
   copie de secours ; la reprendre ajoute les étoiles sans en retirer.
+- **Le score se voit pendant la partie.** En haut, l’animal du joueur et trois étoiles : une s’éteint au
+  « Boum ! », une autre quand le temps est passé. Au menu du jeu, « Scores » compare les joueurs de
+  l’appareil, niveau par niveau. Rien n’est envoyé nulle part.
 - **Sur la fiche d’un circuit : « J’ai », « Il prend », « Il reste ».** Un
   tableau, rail par rail, dit ce que la caisse contient, ce que ce circuit prend
   et ce qui reste (ou ce qui manque). « Un deuxième circuit avec le reste » en

@@ -325,8 +325,12 @@ export function avancer(p: Partie, dt: number): void {
   }
 }
 
+/** Le score en direct : ce que la partie vaudrait si la mission était faite maintenant. */
+export function etoilesEnJeu(p: Partie): 1 | 2 | 3 {
+  return (1 + (p.boums === 0 ? 1 : 0) + (p.temps <= p.niveau.temps ? 1 : 0)) as 1 | 2 | 3
+}
+
 /** Trois étoiles : la mission, sans « Boum ! », et dans le temps. */
 export function etoiles(p: Partie): 0 | 1 | 2 | 3 {
-  if (!p.gagnee) return 0
-  return (1 + (p.boums === 0 ? 1 : 0) + (p.temps <= p.niveau.temps ? 1 : 0)) as 1 | 2 | 3
+  return p.gagnee ? etoilesEnJeu(p) : 0
 }

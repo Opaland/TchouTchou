@@ -70,3 +70,29 @@ test('à 320 px et texte à 200 %, chaque animal reste dans son bouton', async (
   const coupes = await page.getByRole('group', { name: 'Qui joue ?' }).getByRole('button').evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 4).map((b) => b.getAttribute('aria-label')))
   expect(coupes).toEqual([])
 })
+
+test('le score se voit pendant la partie, aussi sur un petit téléphone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await ouvrirLeJeu(page)
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  const score = page.getByRole('img', { name: 'Score : 3 étoiles sur 3' })
+  await expect(score).toBeInViewport({ ratio: 1 })
+  // La règle qui cache « arrivés » sur petit écran ne doit pas emporter les étoiles.
+  await expect(score).toHaveText('★★★')
+  await expect(page.getByRole('button', { name: 'Klaxon' })).toBeInViewport({ ratio: 1 })
+  await page.screenshot({ path: 'test-results/score-320.png' })
+})
+
+test('le tableau compare les joueurs de l’appareil, niveau par niveau', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await ouvrirLeJeu(page, { depart: 3, 'trois-gares': 2 })
+  await joueur(page, 'Grenouille').click()
+  await page.getByText('Scores').click()
+  const tableau = page.getByRole('table', { name: 'Les étoiles de chaque joueur' })
+  await expect(tableau.getByRole('img', { name: 'Renard : 3 étoiles sur 3' })).toBeVisible()
+  await expect(tableau.getByRole('img', { name: 'Grenouille : 0 étoiles sur 3' }).first()).toBeVisible()
+  await expect(tableau.getByRole('row', { name: /^Total/ })).toContainText('5 ★')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await tableau.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: 'test-results/tableau-320.png' })
+})
