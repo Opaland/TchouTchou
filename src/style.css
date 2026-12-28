@@ -1113,6 +1113,13 @@ main:has(.atelier) { padding-bottom: 0; }
 }
 @media (max-width: 24rem) { .je-veux > .actions { gap: 0.35rem; } }
 
+/* L'appareil n'enregistre pas : en haut de l'écran, où qu'on soit dans la page, sans rien pousser sous le doigt. */
+.memoire-pleine {
+  position: fixed; z-index: 30; top: max(0.5rem, env(safe-area-inset-top)); left: 0.5rem; right: 0.5rem; margin-inline: auto; max-width: 34rem;
+  max-height: 60dvh; overflow: auto; padding: 0.7rem 0.9rem; border-radius: 0.9rem; border: 2px solid var(--rouge); background: #fde3df;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); font-weight: 700;
+}
+@media print { .memoire-pleine { display: none; } }
 /* Jusqu'à quatre rails de remplacement, en deux colonnes. */
 .montage .etape .a-prendre.remplacants { grid-template-columns: repeat(2, auto); gap: 0.3rem; }
 .montage .etape .a-prendre.remplacants .picto { width: 3.4rem; height: 2.6rem; }
