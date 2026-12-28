@@ -367,7 +367,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           Imprimer le plan et la liste des pièces
         </button>
       </div>
-      <Partage circuit={circuit} />
+      <Partage circuit={suivi} />
       {/* La feuille imprimée est signée, et ramène au circuit : on la retrouve sur le frigo, on vise le code. */}
       <footer className="pied-impression">
         {qr && <div className="qr" role="img" aria-label="QR code du circuit" dangerouslySetInnerHTML={{ __html: qr }} />}

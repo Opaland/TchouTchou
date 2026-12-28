@@ -29,7 +29,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   la caisse a de quoi faire la même chose avec ce qui reste (une grande courbe =
   deux petites, par exemple), le guide le montre : « J’échange », et la suite du
   montage suit ; « Passer ce rail » laisse le trou, comme avant. La liste des
-  pièces d’un circuit a le même bouton, « Je ne l’ai pas ». Il faut avoir
+  pièces d’un circuit a le même bouton, « Je ne l’ai pas » ; le code imprimé et
+  le lien à envoyer suivent alors les rails échangés. Il faut avoir
   rempli « Mes rails ». Les droites de remplacement font la même longueur à
   5 mm près, d’après des mesures pas encore toutes vérifiées à la règle : pas
   encore essayé avec de vrais rails.

@@ -52,3 +52,17 @@ test('liste des pièces : « Je ne l’ai pas » change la liste, et cela se dé
   await expect(aSortir).toContainText('8 Grande courbe')
   await expect(page.locator('.chapo')).toContainText('8 rails')
 })
+
+test('le lien envoyé après un échange porte les rails échangés, comme le plan et la feuille', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.share = async (d) => {
+      document.body.dataset.envoye = d?.url ?? ''
+    }
+  })
+  await ouvrirLeRond(page)
+  await page.getByRole('button', { name: 'Je ne l’ai pas : Grande courbe' }).click()
+  await page.locator('.proposition').getByRole('button', { name: 'J’échange' }).click()
+  await page.getByText('Envoyer ce circuit sur un autre appareil').click()
+  await page.getByRole('button', { name: 'Envoyer le lien' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-envoye', /circuit=ggGGGGGGG&/)
+})
