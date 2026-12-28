@@ -109,3 +109,37 @@ describe('un son resté introuvable', () => {
     expect(demandes.length).toBe(avant)
   })
 })
+
+describe('un fichier durablement abîmé', () => {
+  it('n’est plus retéléchargé après trois arrivées illisibles', async () => {
+    decoder = abime
+    await creer()
+    for (let i = 0; i < 6; i++) await attendre(61)
+    expect(klaxons()).toBe(3)
+  })
+
+  it('vide, il compte comme abîmé', async () => {
+    decoder = () => Promise.resolve({ sampleRate: 100, getChannelData: () => new Float32Array(0) })
+    await creer()
+    for (let i = 0; i < 6; i++) await attendre(61)
+    expect(klaxons()).toBe(3)
+  })
+
+  it('au retour du réseau, il a de nouveau sa chance : un portail de connexion répondait peut-être à sa place', async () => {
+    decoder = abime
+    await creer()
+    for (let i = 0; i < 6; i++) await attendre(61)
+    decoder = bonSon
+    window.dispatchEvent(new Event('online'))
+    await attendre(0)
+    expect(klaxons()).toBe(4)
+    expect(son!.sonde().fichiers.pilesKlaxon).toBe('pret')
+  })
+
+  it('un réseau coupé, lui, ne fait jamais renoncer', async () => {
+    reseau = false
+    await creer()
+    for (let i = 0; i < 6; i++) await attendre(61)
+    expect(klaxons()).toBe(7)
+  })
+})

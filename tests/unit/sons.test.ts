@@ -296,4 +296,9 @@ describe('un son resté introuvable', () => {
       expect(aRedemander(echecs, delai), `${echecs} échecs`).toBe(true)
     }
   })
+
+  it('arrivé trois fois illisible, ne se redemande plus', () => {
+    expect(aRedemander(2, 3600, 2)).toBe(true)
+    expect(aRedemander(3, 3600, 3)).toBe(false)
+  })
 })

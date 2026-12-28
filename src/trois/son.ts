@@ -142,6 +142,17 @@ async function ouvrirRangement(): Promise<Cache | null> {
   }
 }
 
+/** Le fichier est arrivé, mais on ne peut rien en faire. */
+class SonAbime extends Error {}
+
+async function decoder(ctx: BaseAudioContext, id: IdSon, octets: ArrayBuffer): Promise<Enregistrement> {
+  const decode = await ctx.decodeAudioData(octets)
+  const brut = decode.getChannelData(0)
+  const echantillons = EN_BOUCLE.has(id) ? boucler(brut, decode.sampleRate) : brut.slice()
+  if (echantillons.length === 0) throw new Error('son vide')
+  return { echantillons: new Float32Array(echantillons), frequence: decode.sampleRate }
+}
+
 async function recevoir(ctx: BaseAudioContext, id: IdSon, fichier: string): Promise<Enregistrement> {
   const deja = recus.get(id)
   if (deja) return deja
@@ -152,11 +163,11 @@ async function recevoir(ctx: BaseAudioContext, id: IdSon, fichier: string): Prom
     const reponse = range ?? (await fetch(adresse))
     if (!reponse.ok) throw new Error(`son introuvable : ${fichier}`)
     const aRanger = range ? null : reponse.clone()
-    const decode = await ctx.decodeAudioData(await reponse.arrayBuffer())
-    const brut = decode.getChannelData(0)
-    const echantillons = EN_BOUCLE.has(id) ? boucler(brut, decode.sampleRate) : brut.slice()
-    if (echantillons.length === 0) throw new Error(`son vide : ${fichier}`)
-    const enregistrement = { echantillons: new Float32Array(echantillons), frequence: decode.sampleRate }
+    // Une connexion coupée en route échoue ici : ce n'est pas le fichier qui est abîmé.
+    const octets = await reponse.arrayBuffer()
+    const enregistrement = await decoder(ctx, id, octets).catch((cause) => {
+      throw new SonAbime(`son illisible : ${fichier}`, { cause })
+    })
     recus.set(id, enregistrement)
     // Rangé seulement une fois décodé : un fichier abîmé ne reste pas sur l'appareil.
     if (aRanger) void rangement?.put(adresse, aRanger).catch(() => undefined)
@@ -262,11 +273,11 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
   let carillons = 0
   let clochettes = 0
   let sonnettes = 0
-  /** Les sons en échec : combien de fois, et depuis quand (infini pendant qu'on les redemande). */
-  const echoues: Partial<Record<IdSon, { echecs: number; depuis: number }>> = {}
+  /** Les sons en échec : combien de fois (dont arrivés illisibles), et depuis quand (infini pendant qu'on les redemande). */
+  const echoues: Partial<Record<IdSon, { echecs: number; abimes: number; depuis: number }>> = {}
   const aReprendre = (id: IdSon) => {
     const rate = echoues[id]
-    return rate !== undefined && aRedemander(rate.echecs, ctx.currentTime - rate.depuis)
+    return rate !== undefined && aRedemander(rate.echecs, ctx.currentTime - rate.depuis, rate.abimes)
   }
   const charger = () => {
     for (const id of sonsUtiles({ modele, ...besoins })) {
@@ -294,10 +305,11 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
           delete echoues[id]
           regler()
         })
-        .catch(() => {
+        .catch((erreur) => {
           // Fichier absent, abîmé, ou réseau coupé : le bruit calculé le remplace.
           etats[id] = 'echec'
-          echoues[id] = { echecs: (echoues[id]?.echecs ?? 0) + 1, depuis: ctx.currentTime }
+          const avant = echoues[id]
+          echoues[id] = { echecs: (avant?.echecs ?? 0) + 1, abimes: (avant?.abimes ?? 0) + (erreur instanceof SonAbime ? 1 : 0), depuis: ctx.currentTime }
         })
     }
   }
@@ -510,6 +522,7 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
   const auRetourDuReseau = () => {
     for (const rate of Object.values(echoues)) {
       rate.echecs = 1
+      rate.abimes = 0
       if (rate.depuis !== Infinity) rate.depuis = -Infinity
     }
   }

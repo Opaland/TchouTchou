@@ -27,6 +27,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - **Les sons reviennent avec le réseau.** Un bruit resté introuvable est
   redemandé dès que la connexion revient, au lieu d’attendre jusqu’à une minute.
+- **Un son abîmé n’est plus retéléchargé sans fin.** Après trois arrivées
+  illisibles, le bruit de remplacement reste, sans user le forfait.
 
 ## 1.2.0 — 28 décembre 2026
 
