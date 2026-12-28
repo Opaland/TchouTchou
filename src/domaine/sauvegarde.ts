@@ -1,4 +1,4 @@
-import { MAX_PIECES_ATELIER, PALETTE } from './atelier'
+import { MAX_PIECES_ATELIER, PALETTE, PIECES_ATELIER } from './atelier'
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
 import { assainirDecors, type DecorPose } from './decor-pose'
@@ -221,19 +221,20 @@ function ancienneEspace(v: unknown): Piece | null {
   return e ? { largeur: e.largeur, profondeur: e.profondeur, meubles: [] } : null
 }
 
-/** Une pièce de l'atelier : un des huit gestes de la palette, rien d'autre. */
+/** Une pièce que l'atelier sait poser, rien d'autre. */
 function geste(v: unknown): Element | null {
   const o = objet(v)
   if (!o) return null
+  if (typeof o.piece !== 'string' || !PIECES_ATELIER.has(o.piece)) return null
   const connus = PALETTE.filter((g) => g.element.piece === o.piece)
-  if (connus.length === 0) return null
+  if (connus.length === 0) return { piece: o.piece }
   // Une droite n'a pas de sens ; une courbe ou une rampe doit en avoir un vrai.
   if (connus[0]!.element.sens === undefined) return { piece: connus[0]!.element.piece }
   const trouve = connus.find((g) => g.element.sens === o.sens)
   return trouve ? { ...trouve.element } : null
 }
 
-const ORIGINE_VALIDE = new RegExp(`^[${PALETTE.map((g) => g.cle).join('')}]{1,${MAX_PIECES_ATELIER}}$`)
+const ORIGINE_VALIDE = new RegExp(`^[${Object.keys(LETTRES).join('')}]{1,${MAX_PIECES_ATELIER}}$`)
 
 function brouillon(v: unknown): Brouillon | null {
   const o = objet(v)

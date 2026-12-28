@@ -708,6 +708,10 @@ details.autres > .pieces { margin-top: 0.4rem; }
 /* Le circuit ouvert avait des pièces spéciales : on le dit en petit, sans prendre la place du plan. */
 .atelier .avis.refait { max-width: none; font-size: 0.9rem; padding-block: 0.5rem; }
 .atelier .note.refait { max-width: none; }
+/* Deux tiroirs, seulement quand la caisse a des pièces spéciales : le plan leur cède leur hauteur. */
+.tiroirs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4rem), 1fr)); gap: 0.75rem; }
+.tiroirs .bouton { justify-content: center; min-height: 3rem; padding: 0.2rem 0.6rem; line-height: 1.15; font-size: 0.95rem; }
+.tiroirs .bouton[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
 /* Quatre colonnes, moins si le texte est agrandi : une colonne ne descend jamais sous la largeur de son mot. */
 .palette {
   --colonnes: 4; --ecart: 0.75rem; display: grid; gap: var(--ecart);
@@ -747,7 +751,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .atelier .outils .rangee .bouton { min-width: 0; justify-self: start; }
 .atelier .outils .rangee .reprise { justify-self: end; }
 /* Les boutons viennent de changer de place : un second appui trop rapide ne déclenche rien. */
-.atelier.gele .palette, .atelier.gele .suite-defi, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
+.atelier.gele .palette, .atelier.gele .tiroirs, .atelier.gele .suite-defi, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
 .fiche .demande { display: grid; gap: 0.5rem; }
 .entree-atelier { margin-top: 0; }
 @media (min-width: 60rem) {
@@ -759,6 +763,8 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .atelier .outils { display: flex; }
   .atelier .outils .rangee { display: flex; }
 }
+/* Les tiroirs prennent leur place sur le plan, pas sur les outils. */
+@media (min-height: 50.01rem) and (max-width: 59.99rem) { .atelier.a-tiroirs .tapis { height: clamp(7rem, calc(100dvh - 36rem), 26rem); } }
 /* Téléphone étroit : le message et les mots sous les pièces rapetissent juste assez pour garder leurs lignes. */
 @media (max-width: 23.5rem) {
   .atelier .etat { font-size: 0.95rem; padding-inline: 0.6rem; }
@@ -775,6 +781,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .atelier { gap: 0.5rem; padding-bottom: 0.6rem; }
   .atelier .etat { padding-block: 0.35rem; min-height: calc(2.5em + 0.7rem + 4px); }
   .atelier .tapis { height: clamp(7rem, calc(100dvh - 27.8rem), 31dvh); }
+  .atelier.a-tiroirs .tapis { height: clamp(7rem, calc(100dvh - 31.3rem), 31dvh); }
   .palette { row-gap: 0.7rem; }
   .geste { min-height: 0; padding-block: 0.25rem 0.2rem; }
   .geste .picto { height: 2.3rem; }
@@ -785,7 +792,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 @media (max-height: 32rem) and (min-width: 36rem) {
   .atelier { max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 0.75rem; align-items: start; }
   .atelier > * { grid-column: 2; }
-  .atelier .tapis { grid-column: 1; grid-row: 1 / span 5; position: sticky; top: 0.5rem; height: calc(100dvh - 1rem); }
+  .atelier .tapis, .atelier.a-tiroirs .tapis { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 0.5rem; height: calc(100dvh - 1rem); }
   .atelier .etat { position: sticky; top: 0.25rem; z-index: 2; font-size: 0.9rem; }
   .palette { --colonnes: 4; --ecart: 0.5rem; row-gap: 0.75rem; }
   .geste .quoi { font-size: 0.78rem; }
@@ -794,7 +801,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 }
 @media print {
   /* Depuis l'atelier, on n'imprime que le plan : ni palette, ni champ, ni bouton. */
-  .atelier .palette, .atelier .garder, .atelier .consigne, .atelier .refait, .atelier .note { display: none; }
+  .atelier .palette, .atelier .tiroirs, .atelier .garder, .atelier .consigne, .atelier .refait, .atelier .note { display: none; }
   .atelier .tapis { height: 14cm; position: static; }
 }
 /* Dans l'atelier, le menu est rangé : pas de place à lui garder sous la page, qui tient ainsi sans défiler. */

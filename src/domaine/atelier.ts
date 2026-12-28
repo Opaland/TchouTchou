@@ -1,4 +1,4 @@
-import { JEU_LONGUEUR } from './equivalences'
+import { degagement, JEU_LONGUEUR, PAIRES } from './equivalences'
 import { avancer, avancerPartiel, compter, longueurElement, ORIGINE, piliersRequis, tracer, type Catalogue, type Circuit, type Element, type Pose } from './circuit'
 import type { Inventaire } from './pieces'
 import { appuisRequis, PILIER_TUNNEL, pilierGene, seRejoignent, supports, TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
@@ -12,6 +12,8 @@ export interface Geste {
   /** Lettre du geste, la même que dans un lien partagé. */
   cle: string
   element: Element
+  /** La pièce qui se pose toujours avec la première, juste après elle (mini-droites, Y). */
+  avec?: Element
   /** Nom complet, lu par les lecteurs d'écran. */
   nom: string
   /** Un ou deux mots sous le dessin, une ligne par mot : aucun bouton ne porte le même texte qu'un autre. */
@@ -30,6 +32,43 @@ export const PALETTE: Geste[] = [
   { cle: 'N', element: { piece: 'rampe', sens: -1 }, nom: 'Rampe qui descend', court: 'descend' },
 ]
 
+/** Les pièces de la maison : le second tiroir de l'atelier, qui ne montre que ce que la caisse contient. */
+export const PALETTE_MAISON: Geste[] = [
+  { cle: 'V', element: { piece: 'droite-240' }, nom: 'Très grande droite', court: 'très\ngrande' },
+  { cle: 'U', element: { piece: 'droite-108' }, nom: 'Petite droite', court: 'petite\ndroite' },
+  { cle: 'T', element: { piece: 'droite-72' }, nom: 'Très petite droite', court: 'très\npetite' },
+  { cle: 'eE', element: { piece: 'droite-54-trous' }, avec: { piece: 'droite-54-tenons' }, nom: 'Les deux mini-droites ensemble', court: 'mini\ndroites' },
+  { cle: 'Y', element: { piece: 'aiguillage-gauche' }, nom: 'Aiguillage à gauche', court: 'branche\nà gauche' },
+  { cle: 'y', element: { piece: 'aiguillage-droit' }, nom: 'Aiguillage à droite', court: 'branche\nà droite' },
+  { cle: 'HF', element: { piece: 'aiguillage-y-boutons' }, avec: { piece: 'aiguillage-y' }, nom: 'Les deux Y ensemble', court: 'les deux\nY' },
+  { cle: 'P', element: { piece: 'passage-a-niveau' }, nom: 'Passage à niveau', court: 'passage' },
+  { cle: 'K', element: { piece: 'clochette-brio' }, nom: 'Rail à clochette', court: 'clochette' },
+  { cle: 'A', element: { piece: 'pont-arcs' }, nom: 'Petit pont à arcs', court: 'petit\npont' },
+  { cle: 'O', element: { piece: 'grand-pont' }, nom: 'Grand pont à trois arcs', court: 'grand\npont' },
+  { cle: 'Q', element: { piece: 'plaque-tournante' }, nom: 'Plaque tournante', court: 'plaque' },
+]
+
+const TOUS_LES_GESTES = [...PALETTE, ...PALETTE_MAISON]
+
+/** Les pièces qu'un geste pose, dans l'ordre. */
+export function elementsDuGeste(g: Geste): Element[] {
+  return g.avec ? [g.element, g.avec] : [g.element]
+}
+
+/** Les pièces que l'atelier sait poser. */
+export const PIECES_ATELIER = new Set(TOUS_LES_GESTES.flatMap(elementsDuGeste).map((e) => e.piece))
+
+/** Combien de pièces « Retirer » enlève : les deux d'une paire partent ensemble. */
+export function dernierBloc(elements: Element[]): number {
+  const [a, b] = [elements.at(-2)?.piece, elements.at(-1)?.piece]
+  return PAIRES.some(([x, y]) => x === a && y === b) ? 2 : 1
+}
+
+/** Les pièces de la maison que la caisse permet de poser. */
+export function gestesMaison(inventaire: Inventaire): Geste[] {
+  return PALETTE_MAISON.filter((g) => elementsDuGeste(g).every((e) => (inventaire[e.piece] ?? 0) > 0))
+}
+
 /** Nombre de pièces au-delà duquel un circuit ne tient plus dans un lien partagé. */
 export const MAX_PIECES_ATELIER = 400
 const ILLIMITE = 999
@@ -46,7 +85,7 @@ export function caisseAtelier(inventaire: Inventaire, cat: Catalogue): { inventa
   const connue = Object.entries(inventaire).some(([id, q]) => q > 0 && cat.get(id)?.voie)
   if (connue) return { inventaire, illimitee: false }
   const libre: Inventaire = { pilier: ILLIMITE, [PILIER_TUNNEL]: ILLIMITE }
-  for (const g of PALETTE) libre[g.element.piece] = ILLIMITE
+  for (const id of PIECES_ATELIER) libre[id] = ILLIMITE
   return { inventaire: libre, illimitee: true }
 }
 
@@ -131,6 +170,8 @@ type Hauteur = 'ok' | 'en-l-air' | 'deja-en-haut' | 'deja-en-bas'
 function hauteurPermise(z: number, e: Element, cat: Catalogue): Hauteur {
   const genre = cat.get(e.piece)?.genre
   const enHaut = z > 1
+  // En haut du pont, comme dans les idées : seules les deux droites ordinaires, chaque joint sur son pilier.
+  if (genre === 'droite') return enHaut && e.piece !== 'droite-longue' && e.piece !== 'droite-courte' ? 'en-l-air' : 'ok'
   if (genre === 'courbe') return enHaut ? 'en-l-air' : 'ok'
   if (genre === 'rampe') {
     if ((e.sens ?? 1) === 1) return enHaut ? 'deja-en-haut' : 'ok'
@@ -144,9 +185,35 @@ function hauteursCorrectes(elements: Element[], cat: Catalogue): boolean {
   return elements.every((e, i) => hauteurPermise(poses[i]?.z ?? 0, e, cat) === 'ok')
 }
 
+/** Une pièce à dessin (route, branche, plaque, arcs) ne se pose pas contre une rampe : la règle des idées. */
+const aDessin = (e: Element | undefined, cat: Catalogue) => e !== undefined && cat.get(e.piece)?.habit !== undefined
+
+/**
+ * La première pièce à dessin posée contre une rampe, ou qui déborde sur une autre voie ; `null` si tout va.
+ * `boucle` : la voie est fermée, la dernière pièce touche la première.
+ */
+function malPosee(elements: Element[], cat: Catalogue, largeur: number, boucle: boolean): { etat: 'rampe' | 'deborde'; ou: { x: number; y: number } } | null {
+  const n = elements.length
+  const rangs = elements.map((_, i) => i).filter((i) => aDessin(elements[i], cat))
+  if (rangs.length === 0) return null
+  const { poses } = tracer(circuit(elements), cat)
+  const ou = (i: number) => {
+    const p = avancerPartiel(poses[i] ?? ORIGINE, elements[i]!, cat, 0.5)
+    return { x: p.x, y: p.y }
+  }
+  const rampe = (k: number) => (boucle ? elements[(k + n) % n] : elements[k])?.piece === 'rampe'
+  const contre = rangs.find((i) => rampe(i - 1) || rampe(i + 1))
+  if (contre !== undefined) return { etat: 'rampe', ou: ou(contre) }
+  const libre = degagement(elements, cat, largeur, boucle)
+  const serre = rangs.find((i) => !libre(i))
+  return serre === undefined ? null : { etat: 'deborde', ou: ou(serre) }
+}
+
 export interface Possibilite {
   geste: Geste
   element: Element
+  /** Les pièces que le geste pose : deux pour une paire. */
+  elements: Element[]
   /** Ce qu'il reste dans la caisse ; `null` si la caisse n'est pas connue. */
   reste: number | null
   possible: boolean
@@ -157,30 +224,34 @@ export interface Possibilite {
 /** Ce qui peut porter un pont : les piliers, et le tunnel des coffrets Ikea. */
 const appuis = (inv: Inventaire) => (inv['pilier'] ?? 0) + (inv[PILIER_TUNNEL] ?? 0)
 
-/** Pour chaque geste de la palette : combien il en reste, et s'il est permis ici. */
-export function possibilites(elements: Element[], inventaire: Inventaire, cat: Catalogue, illimitee = false): Possibilite[] {
+/** Pour chaque geste (ceux de la palette, sauf avis contraire) : combien il en reste, et s'il est permis ici. */
+export function possibilites(elements: Element[], inventaire: Inventaire, cat: Catalogue, illimitee = false, gestes: Geste[] = PALETTE): Possibilite[] {
   const c = circuit(elements)
   const pris = compter(c)
   const { fin } = tracer(c, cat)
   const enHaut = fin.z > 1
   const piliers = Math.max(0, appuis(inventaire) - piliersRequis(c, cat))
-  const plein = elements.length >= MAX_PIECES_ATELIER
-  return PALETTE.map((geste) => {
+  const derniere = elements.at(-1)
+  return gestes.map((geste) => {
     const e = geste.element
-    const reste = Math.max(0, (inventaire[e.piece] ?? 0) - (pris[e.piece] ?? 0))
+    const suite = elementsDuGeste(geste)
+    const reste = Math.max(0, Math.min(...suite.map((x) => (inventaire[x.piece] ?? 0) - (pris[x.piece] ?? 0))))
+    const enCaisse = Math.min(...suite.map((x) => inventaire[x.piece] ?? 0))
     const hauteur = hauteurPermise(fin.z, e, cat)
     const monte = e.piece === 'rampe' && (e.sens ?? 1) === 1
     let raison: string | null = null
-    if (plein) raison = 'Circuit trop long'
-    else if (hauteur === 'en-l-air') raison = 'Pas de virage en haut du pont'
+    if (elements.length + suite.length > MAX_PIECES_ATELIER) raison = 'Circuit trop long'
+    else if (hauteur === 'en-l-air') raison = cat.get(e.piece)?.genre === 'courbe' ? 'Pas de virage en haut du pont' : 'Pas cette pièce en haut du pont'
     else if (hauteur === 'deja-en-haut') raison = 'La voie est déjà en haut'
     else if (hauteur === 'deja-en-bas') raison = 'Il faut d’abord monter'
-    else if (reste === 0) raison = (inventaire[e.piece] ?? 0) > 0 ? 'Il n’y en a plus dans la caisse' : 'Il n’y en a pas dans la caisse'
+    else if (reste === 0) raison = enCaisse > 0 ? 'Il n’y en a plus dans la caisse' : 'Il n’y en a pas dans la caisse'
+    else if (aDessin(e, cat) && derniere?.piece === 'rampe') raison = 'Pas juste après une rampe'
+    else if (e.piece === 'rampe' && aDessin(derniere, cat)) raison = 'Pas de rampe après cette pièce'
     else if (monte && reste < 2) raison = 'Il faut 2 rampes pour faire un pont'
     // En haut, chaque jonction repose sur un pilier, et il en faut encore un pour redescendre.
     else if (monte && piliers < 1) raison = 'Il faut un pilier'
     else if (enHaut && piliers < (e.piece === 'rampe' ? 1 : 2)) raison = 'Il ne reste plus de pilier'
-    return { geste, element: e, reste: illimitee ? null : reste, possible: raison === null, raison }
+    return { geste, element: e, elements: suite, reste: illimitee ? null : reste, possible: raison === null, raison }
   })
 }
 
@@ -193,6 +264,10 @@ export type Bilan =
   | { etat: 'pilier'; ou: { x: number; y: number } }
   /** Le pont enjambe une voie : seul un tunnel le porte là, et la caisse n'en a pas (ou plus). */
   | { etat: 'tunnel'; ou: { x: number; y: number } }
+  /** Une pièce à dessin est posée contre une rampe. */
+  | { etat: 'rampe'; ou: { x: number; y: number } }
+  /** La route, la branche ou les arcs d'une pièce tombent sur une autre voie. */
+  | { etat: 'deborde'; ou: { x: number; y: number } }
   | { etat: 'ouvert'; distance: number; deTravers: boolean; enHaut: boolean }
   | { etat: 'ferme' }
 
@@ -253,7 +328,10 @@ export function bilan(elements: Element[], cat: Catalogue, largeur: number, tol:
   const { ecart, fin } = tracer(circuit(elements), cat)
   const enHaut = fin.z > 1
   const proche = seRejoignent(ecart.distance, tol)
-  if (proche && ecart.angle <= tol.angle && !enHaut && ecart.hauteur <= 1) return { etat: 'ferme' }
+  const ferme = proche && ecart.angle <= tol.angle && !enHaut && ecart.hauteur <= 1
+  const gene = malPosee(elements, cat, largeur, ferme)
+  if (gene) return gene
+  if (ferme) return { etat: 'ferme' }
   return { etat: 'ouvert', distance: ecart.distance, deTravers: proche && ecart.angle > tol.angle, enHaut }
 }
 
@@ -276,7 +354,7 @@ export function raisonEchec(elements: Element[], inventaire: Inventaire, cat: Ca
   }
   let rotation = 0
   let longueur = 0
-  for (const id of new Set(PALETTE.map((g) => g.element.piece))) {
+  for (const id of PIECES_ATELIER) {
     const reste = Math.max(0, (inventaire[id] ?? 0) - (pris[id] ?? 0))
     const p = cat.get(id)
     if (p?.genre === 'courbe') rotation += reste * (p.angle ?? 0)
@@ -362,8 +440,14 @@ function rose(cat: Catalogue): { unite: number; axes: number } | null {
  * direction opposée. Sans hasard : la même entrée donne la même réponse.
  */
 export function completer(elements: Element[], inventaire: Inventaire, cat: Catalogue, options: OptionsCompletion): Element[] | null {
-  const trouve = chercher(elements, inventaire, cat, options)
+  // D'abord avec les huit gestes de base ; les pièces de la maison seulement s'ils n'y suffisent pas.
+  const trouve = chercher(elements, inventaire, cat, options, PALETTE)
   if (trouve) return trouve
+  const maison = gestesMaison(inventaire)
+  if (maison.length > 0) {
+    const avec = chercher(elements, inventaire, cat, options, [...PALETTE, ...maison])
+    if (avec) return avec
+  }
   const etat = bilan(elements, cat, options.largeur, options.tol, inventaire[PILIER_TUNNEL] ?? 0)
   if (etat.etat !== 'ouvert') return null
   const caisse = caisseElargie(elements, inventaire, cat)
@@ -380,7 +464,7 @@ function caisseElargie(elements: Element[], inventaire: Inventaire, cat: Catalog
   return caisse
 }
 
-function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, options: OptionsCompletion): Element[] | null {
+function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, options: OptionsCompletion, palette: Geste[]): Element[] | null {
   const { largeur } = options
   const tol = options.tol ?? TOLERANCE_DEFAUT
   const profondeur = Math.max(1, options.profondeur ?? PROFONDEUR_DEFAUT)
@@ -394,18 +478,20 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
   const besoin = compter(debut)
   besoin['pilier'] = piliersRequis(debut, cat)
   const caisse = caisseElargie(elements, inventaire, cat)
-  const ids = [...new Set(PALETTE.map((g) => g.element.piece))]
+  const ids = [...new Set(palette.flatMap(elementsDuGeste).map((e) => e.piece))]
   const reste = ids.map((id) => (caisse[id] ?? 0) - (besoin[id] ?? 0))
   const piliersLibres = appuis(caisse) - (besoin['pilier'] ?? 0)
-  const gestes = PALETTE.map((g) => {
+  const gestes = palette.map((g) => {
     const p = cat.get(g.element.piece)
+    const suite = elementsDuGeste(g)
     return {
       element: g.element,
-      id: ids.indexOf(g.element.piece),
-      longueur: longueurElement(g.element, cat),
+      suite,
+      id: suite.map((e) => ids.indexOf(e.piece)),
+      longueur: suite.reduce((s, e) => s + longueurElement(e, cat), 0),
       angle: p?.genre === 'courbe' ? (p.angle ?? 0) : 0,
     }
-  }).filter((g) => (reste[g.id] ?? 0) > 0)
+  }).filter((g) => g.id.every((id) => (reste[id] ?? 0) > 0))
   if (gestes.length === 0) return null
   const pasMax = Math.max(...gestes.map((g) => g.longueur))
   const angleMax = Math.max(...gestes.map((g) => g.angle))
@@ -551,12 +637,17 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
       for (let k = 0; k < gestes.length; k++) {
         if (essais <= 0) return nouveaux
         const g = gestes[k]!
-        if ((n.pris[g.id] ?? 0) >= (reste[g.id] ?? 0)) continue
+        if (g.id.some((id) => (n.pris[id] ?? 0) >= (reste[id] ?? 0))) continue
         if (hauteurPermise(n.z, g.element, cat) !== 'ok') continue
         const piliers = n.piliers + (n.z > 1 ? 1 : 0)
         if (piliers > piliersLibres) continue
         essais--
-        const pose = avancer(n, g.element, cat)
+        let pose: Pose = n
+        const pts: Echantillon[] = []
+        for (const e of g.suite) {
+          pts.push(...echantillons(pose, e, cat, pas, -1))
+          pose = avancer(pose, e, cat)
+        }
         // Les élagages qui suivent ne font que gagner du temps : c'est `valider`, dans `rejoindre`, qui a le dernier mot
         // sur chaque fin proposée (stock, hauteurs, piliers, chevauchement).
         // Élagage : trop loin, ou trop de travers, pour ce qu'il reste de pièces.
@@ -573,7 +664,6 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
         const ici = direction(pose.cap)
         const manque = cote.aReculons ? auMoins(axes, directionFin, (ici + (r?.axes ?? 0)) % (tours || 1)) : auMoins(axes, ici, 0)
         if (manque > apres) continue
-        const pts = echantillons(n, g.element, cat, pas, -1)
         if (toucheLeDebut(pts, n.prof === 0 ? cote.voisin : -2)) continue
         // Ses propres pièces, sauf celle qu'on vient de quitter.
         let croise = false
@@ -583,7 +673,7 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
         }
         if (croise) continue
         const pris = n.pris.slice()
-        pris[g.id] = (pris[g.id] ?? 0) + 1
+        for (const id of g.id) pris[id] = (pris[id] ?? 0) + 1
         const cle = numero(Math.round(pose.x), Math.round(pose.y)) * 2880 + (Math.round((((pose.cap % 360) + 360) % 360) * 4) % 1440) * 2 + (pose.z > 1 ? 1 : 0)
         const memes = cote.vues.get(cle)
         if (memes && (memes.length >= VARIANTES || memes.some((m) => cote.noeuds[m]!.pris.every((q, rang) => q === pris[rang])))) continue
@@ -601,9 +691,10 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
     return nouveaux
   }
 
-  const chemin = (cote: Cote, rang: number): Element[] => {
-    const suite: Element[] = []
-    for (let a = rang; a > 0; a = cote.noeuds[a]!.parent) suite.push(gestes[cote.noeuds[a]!.geste]!.element)
+  /** Les gestes d'un côté, du départ de ce côté jusqu'au nœud. */
+  const chemin = (cote: Cote, rang: number): Element[][] => {
+    const suite: Element[][] = []
+    for (let a = rang; a > 0; a = cote.noeuds[a]!.parent) suite.push(gestes[cote.noeuds[a]!.geste]!.suite)
     return suite.reverse()
   }
   let verifications = 0
@@ -633,9 +724,14 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
       verifications++
       const avant = cote.aReculons ? autre : cote
       const arriere = cote.aReculons ? cote : autre
-      const suite = [...chemin(avant, cote.aReculons ? b : a), ...chemin(arriere, cote.aReculons ? a : b).reverse().map(retourne)]
+      // Une paire garde son ordre, même trouvée à reculons : ses boutons et ses creux ne se retournent pas.
+      const suite = [
+        ...chemin(avant, cote.aReculons ? b : a).flat(),
+        ...chemin(arriere, cote.aReculons ? a : b).reverse().flatMap((g) => (g.length > 1 ? g : g.map(retourne))),
+      ]
       if (elements.length + suite.length > MAX_PIECES_ATELIER) continue
-      if (valider(circuit([...elements, ...suite]), cat, caisse, { tol, largeur }).ok) return suite
+      const tout = [...elements, ...suite]
+      if (valider(circuit(tout), cat, caisse, { tol, largeur }).ok && !malPosee(tout, cat, largeur, true)) return suite.map((e) => ({ ...e }))
     }
     return null
   }
@@ -706,7 +802,8 @@ function fermerParSymetrie(elements: Element[], caisse: Inventaire, cat: Catalog
           for (let i = 1; i < copies; i++) suite.push(...elements, ...liaison)
           if (suite.length === 0 || elements.length + suite.length > MAX_PIECES_ATELIER) continue
           verifications++
-          if (valider(circuit([...elements, ...suite]), cat, caisse, { tol, largeur }).ok) return suite.map((e) => ({ ...e }))
+          const tout = [...elements, ...suite]
+          if (valider(circuit(tout), cat, caisse, { tol, largeur }).ok && !malPosee(tout, cat, largeur, true)) return suite.map((e) => ({ ...e }))
         }
       }
     }

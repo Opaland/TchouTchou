@@ -21,6 +21,18 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Nouveautés
+
+- **L'atelier pose toutes les pièces de la caisse.** Sous « Autres rails » : la
+  très grande droite, les petites droites, les aiguillages, les Y, le passage à
+  niveau, la clochette, les deux ponts à arcs et la plaque tournante. Les Y et
+  les mini-droites se posent et se retirent à deux. En haut d'un pont, seules la
+  droite longue et la droite courte vont ; une pièce spéciale ne va ni contre une
+  rampe ni trop près d'une autre voie. « Finir tout seul » s'en sert quand les
+  rails de base ne suffisent pas. Pas encore monté avec de vrais rails.
+
 ## 1.2.0 — 28 décembre 2026
 
 ### L'application
