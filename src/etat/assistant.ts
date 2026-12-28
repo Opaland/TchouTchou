@@ -6,10 +6,12 @@
 import { create } from 'zustand'
 import { borner } from '../domaine/demande'
 import { catalogue, indexer } from '../domaine/pieces'
+import { formesMontees } from '../domaine/montes'
 import { signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import type { Choix } from '../ia/assistant'
 import type { Echec } from '../ia/comptage'
 import type { Demande, Reponse } from '../solveur.worker'
+import { useCle } from './cle'
 import { useMagasin } from './magasin'
 
 interface Etat {
@@ -20,11 +22,12 @@ interface Etat {
   etape: 'saisie' | 'attente' | 'reponse'
   message: string
   choix: Choix[]
-  souci: Echec | 'horsligne' | null
+  souci: Echec | 'horsligne' | 'perime' | null
   ecrire: (envie: string) => void
   lancer: (cle: string) => Promise<void>
   arreter: () => void
   recommencer: () => void
+  revoir: () => void
 }
 
 let enCours: AbortController | null = null
@@ -41,6 +44,7 @@ function calculer<T>(demande: Omit<Demande, 'numero'>, signal: AbortSignal): Pro
       fermer()
       echouer(new Error('abandon'))
     }
+    if (signal.aborted) return abandonner()
     signal.addEventListener('abort', abandonner)
     ouvrier.onmessage = (e: MessageEvent<Reponse>) => {
       fermer()
@@ -72,10 +76,10 @@ export const useAssistant = create<Etat>()((set, get) => ({
     const appel = navigator.onLine === false ? null : await import('../ia/assistant-appel').catch(() => null)
     if (abandon.signal.aborted) return
     if (!appel) {
-      set({ etape: 'saisie', souci: 'horsligne' })
+      set({ etape: 'saisie', souci: navigator.onLine === false ? 'horsligne' : 'perime' })
       return
     }
-    const { inventaire, cotes, piece, ecartes } = useMagasin.getState()
+    const { inventaire, cotes, piece, ecartes, neufs, favoris, montesRetires } = useMagasin.getState()
     const cat = indexer(catalogue(cotes))
     const issue = await appel.demanderConseil(
       cle,
@@ -93,6 +97,7 @@ export const useAssistant = create<Etat>()((set, get) => ({
           voulu: Object.keys(demande).length > 0 ? demande : undefined,
           grand,
           ecartes: ecartes.map(signature),
+          montes: neufs ? formesMontees(favoris, montesRetires) : [],
         }
         const lot = await calculer<Proposition[]>({ inventaire, cotes, options }, abandon.signal)
         if (lot.length > 0) return lot
@@ -110,5 +115,21 @@ export const useAssistant = create<Etat>()((set, get) => ({
     enCours = null
     set({ etape: 'saisie' })
   },
-  recommencer: () => set({ etape: 'saisie', message: '', choix: [], souci: null }),
+  // Les conseils sont payés : une autre envie les garde de côté jusqu'à la réponse suivante.
+  recommencer: () => set({ etape: 'saisie', souci: null }),
+  revoir: () => set((s) => (s.message ? { etape: 'reponse', souci: null } : {})),
 }))
+
+// Une clé effacée ou changée, ici ou dans un autre onglet, ne paie plus rien.
+useCle.subscribe((s, avant) => {
+  if (s.cle !== avant.cle && useAssistant.getState().etape === 'attente') useAssistant.getState().arreter()
+})
+
+// Des conseils donnés pour une autre caisse ou une autre pièce ne se monteraient peut-être plus.
+// On compare le contenu : la même caisse relue d'un autre onglet ne retire rien.
+const donnees = (s: ReturnType<typeof useMagasin.getState>) => JSON.stringify([s.inventaire, s.cotes, s.piece, s.ecartes, s.neufs])
+useMagasin.subscribe((s, avant) => {
+  if (donnees(s) === donnees(avant)) return
+  if (useAssistant.getState().etape === 'attente') useAssistant.getState().arreter()
+  useAssistant.setState({ etape: 'saisie', message: '', choix: [] })
+})

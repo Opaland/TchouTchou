@@ -240,8 +240,8 @@ dans l'application installée.
 
 Deux choses peuvent quitter l'appareil, et seulement quand le parent le demande
 et le confirme. Pour **demander à Claude**, la phrase écrite, la liste des
-rails de la caisse, leurs mesures et les circuits trouvés partent chez
-Anthropic ; n'y écrire aucun nom. Pour **compter la caisse**, les photos choisies, la liste des
+rails de la caisse et les circuits trouvés partent chez Anthropic ; n'y écrire
+aucun nom. Pour **compter la caisse**, les photos choisies, la liste des
 pièces et les mesures des rails partent chez Anthropic, avec sa propre clé.
 Les photos sont réduites et redessinées avant l'envoi, et l'application n'en
 garde aucune. Anthropic les traite, et peut les conserver, selon

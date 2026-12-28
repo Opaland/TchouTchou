@@ -1199,14 +1199,20 @@ main:has(.atelier) { padding-bottom: 0; }
 
 /* « Demander à Claude » : un outil de parent, replié. */
 .assistant { margin-top: 1.5rem; max-width: 36rem; }
-.assistant summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 800; cursor: pointer; text-decoration: underline; }
+.assistant summary, .quoi-de-neuf summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 800; cursor: pointer; }
+.assistant summary::before, .quoi-de-neuf summary::before { content: '▸'; margin-right: 0.5rem; }
+.assistant details[open] > summary::before, .assistant[open] > summary::before, .quoi-de-neuf details[open] > summary::before { content: '▾'; }
+/* Une colonne : en gros caractères, deux cartes côte à côte coupaient « Voir ce circuit ». */
+.idees.conseils-claude { grid-template-columns: minmax(0, 1fr); }
+.assistant .autre-envie { margin-top: 1.25rem; }
 .assistant form, .assistant > p { display: grid; gap: 0.7rem; justify-items: start; margin-block: 0.5rem; }
 .assistant .envie { font-weight: 700; }
 .assistant textarea { width: 100%; padding: 0.6rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font: inherit; }
 .assistant .question .code input { width: 6rem; min-height: 2.75rem; }
 
 /* Ce qui est nouveau : une version qui attend, ou celle qui vient d'arriver. */
-.nouvelle-version, .quoi-de-neuf { display: grid; gap: 0.5rem; justify-items: start; margin: 0 auto 1rem; }
+.nouvelle-version, .quoi-de-neuf { display: grid; gap: 0.5rem; justify-items: start; margin: 0.75rem auto 1rem; }
+@media (max-width: 38rem) { .nouvelle-version, .quoi-de-neuf { margin-inline: 1rem; } }
+@media print { .nouvelle-version, .quoi-de-neuf { display: none; } }
 .nouvelle-version p { margin: 0; font-weight: 700; }
-.quoi-de-neuf h2 { font-size: 1.15rem; }
-.quoi-de-neuf ul { margin: 0; padding-left: 1.2rem; }
+.quoi-de-neuf ul { list-style: disc; margin: 0.3rem 0 0.7rem; padding-left: 1.2rem; display: grid; gap: 0.3rem; }

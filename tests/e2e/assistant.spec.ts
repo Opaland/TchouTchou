@@ -49,6 +49,10 @@ async function ouvrirAssistant(page: Page) {
 async function demander(page: Page) {
   await page.getByLabel('Votre envie').pressSequentially('Un pont pour la petite')
   await page.getByRole('button', { name: 'Demander', exact: true }).click()
+  await confirmer(page)
+}
+
+async function confirmer(page: Page) {
   const ecrit = (await page.locator('.assistant .mot').textContent()) ?? ''
   await page.getByLabel(/Pour envoyer, tapez en chiffres/).pressSequentially(String(CODES.find(([l]) => l === ecrit)![1]))
   await page.getByRole('button', { name: 'Oui, envoyer et payer' }).click()
@@ -59,7 +63,10 @@ test('une envie : Claude cherche avec les rails de la caisse, et le circuit cons
   page.on('pageerror', (e) => erreurs.push(String(e)))
   const recues = await simuler(page, (n) => (n === 1 ? recherche() : conseil()))
   await ouvrirAssistant(page)
-  await demander(page)
+  await page.getByLabel('Votre envie').pressSequentially('Un pont pour la petite')
+  await page.getByRole('button', { name: 'Demander', exact: true }).click()
+  await expect(page.locator('.assistant')).toContainText('les circuits que l’application trouve')
+  await confirmer(page)
 
   const conseils = page.getByRole('list', { name: 'Circuits conseillés par Claude' })
   // L'identifiant inventé est ignoré : un seul circuit, celui que le solveur a rendu.
@@ -113,4 +120,49 @@ test('« Arrêter » ramène à la saisie, sans replier l’encart', async ({ pa
   await expect(page.getByLabel('Votre envie')).toBeVisible()
   await expect(page.getByLabel('Votre envie')).toHaveValue('Un pont pour la petite')
   lacher()
+})
+
+async function obtenirConseils(page: Page) {
+  await simuler(page, (n) => (n === 1 ? recherche() : conseil()))
+  await ouvrirAssistant(page)
+  await demander(page)
+  await expect(page.getByRole('list', { name: 'Circuits conseillés par Claude' })).toBeVisible()
+}
+
+test('en très gros caractères, rien n’est coupé dans les cartes conseillées', async ({ page }) => {
+  await obtenirConseils(page)
+  await page.addStyleTag({ content: 'html { font-size: 200% }' })
+  const carte = page.locator('.conseils-claude .idee').first()
+  const liste = (await page.locator('.conseils-claude').boundingBox())!
+  expect((await carte.boundingBox())!.width).toBeGreaterThan(liste.width * 0.95)
+})
+
+test('« Une autre envie » ne perd pas les conseils payés, et ne colle pas aux autres boutons', async ({ page }) => {
+  await obtenirConseils(page)
+  const voir = (await page.getByRole('button', { name: /Voir le circuit/ }).boundingBox())!
+  const autre = page.getByRole('button', { name: 'Une autre envie' })
+  expect((await autre.boundingBox())!.y - (voir.y + voir.height)).toBeGreaterThanOrEqual(16)
+  await autre.click()
+  await expect(page.getByLabel('Votre envie')).toBeVisible()
+  await page.getByRole('button', { name: 'Revoir les derniers conseils' }).click()
+  await expect(page.getByRole('list', { name: 'Circuits conseillés par Claude' })).toBeVisible()
+})
+
+test('à chaque étape, le clavier reste dans l’encart', async ({ page }) => {
+  await simuler(page, (n) => (n === 1 ? recherche() : conseil()))
+  await ouvrirAssistant(page)
+  await page.getByLabel('Votre envie').pressSequentially('Un pont')
+  await page.getByRole('button', { name: 'Demander', exact: true }).click()
+  await expect(page.getByLabel(/Pour envoyer, tapez en chiffres/)).toBeFocused()
+  await confirmer(page)
+  await expect(page.locator('.assistant [role=status]')).toBeFocused()
+})
+
+test('après une mise à jour qui a retiré le fichier de la demande, on dit de recharger', async ({ page }) => {
+  const recues = await simuler(page, () => conseil())
+  await ouvrirAssistant(page)
+  await page.route('**/assets/assistant-appel-*.js', (route) => route.fulfill({ status: 404 }))
+  await demander(page)
+  await expect(page.locator('.assistant').getByRole('alert')).toContainText('rechargez la page')
+  expect(recues).toHaveLength(0)
 })

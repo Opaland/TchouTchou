@@ -17,11 +17,13 @@ export function Nouvelles() {
   const occupe = useComptage((c) => c.photos.length > 0 || c.etape === 'attente')
   const attendClaude = useAssistant((a) => a.etape === 'attente')
   const attendre = occupe || attendClaude
+  const conseils = useAssistant((a) => a.choix.length > 0)
   return (
     <>
       {prete && (
         <section className="avis nouvelle-version" aria-label="Nouvelle version">
           <p role="status">{attendre ? typo('Une nouvelle version est prête. Terminez d’abord ce qui est en cours.') : 'Une nouvelle version est prête.'}</p>
+          {conseils && !attendre && <p>La mise à jour effacera les conseils de Claude.</p>}
           <button type="button" className="bouton principal" disabled={attendre} onClick={appliquer}>
             Mettre à jour
           </button>
@@ -29,15 +31,18 @@ export function Nouvelles() {
       )}
       {!prete && nouveau && (
         <section className="avis quoi-de-neuf" aria-label="Quoi de neuf">
-          <h2>{typo(`Quoi de neuf dans la version ${version} ?`)}</h2>
-          <ul>
-            {nouveautes.points.map((p) => (
-              <li key={p}>{typo(p)}</li>
-            ))}
-          </ul>
-          <button type="button" className="bouton" onClick={toutVu}>
-            J’ai vu
-          </button>
+          {/* Repliée : elle ne doit pas pousser le premier train hors de l'écran. */}
+          <details>
+            <summary>{typo(`Quoi de neuf dans la version ${version} ?`)}</summary>
+            <ul>
+              {nouveautes.points.map((p) => (
+                <li key={p}>{typo(p)}</li>
+              ))}
+            </ul>
+            <button type="button" className="bouton" onClick={toutVu}>
+              J’ai vu
+            </button>
+          </details>
         </section>
       )}
     </>

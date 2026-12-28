@@ -13,13 +13,16 @@ const CHAQUE_HEURE = 60 * 60 * 1000
 export const useMaj = create(() => ({ prete: false }))
 
 let activer: (() => Promise<void>) | null = null
+let inscrit: ServiceWorkerRegistration | undefined
 /** Cet onglet a demandé la mise à jour : lui seul se recharge de lui-même. */
 let demandee = false
 /** La nouvelle version sert déjà, activée depuis un autre onglet : il ne reste qu'à recharger. */
 let activee = false
 
 export function appliquer() {
-  if (activee) {
+  // Rien n'attend : la nouvelle version sert déjà (autre onglet, ou première visite
+  // jamais rechargée). Lui demander de prendre la place ne ferait rien.
+  if (activee || !inscrit?.waiting) {
     window.location.reload()
     return
   }
@@ -37,6 +40,7 @@ export function surveiller() {
       else useMaj.setState({ prete: true })
     },
     onRegisteredSW: (_adresse, inscription) => {
+      inscrit = inscription
       if (!inscription) return
       const chercher = () => {
         // Hors ligne, la demande échouerait : la suivante la remplacera.

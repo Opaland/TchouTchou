@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useAssistant } from '../etat/assistant'
 import { useCle, viserCle } from '../etat/cle'
@@ -24,6 +24,7 @@ const SOUCIS: Record<Souci, string> = {
   refus: 'Claude n’a pas voulu répondre à cette demande. Écrivez-la autrement.',
   illisible: 'La réponse n’a pas pu être lue. Vous pouvez réessayer.',
   version: 'Le service d’Anthropic a changé : l’application doit être mise à jour.',
+  perime: 'L’application a changé depuis l’ouverture : rechargez la page, puis réessayez.',
   lourd: 'La demande est trop grosse.',
   autre: 'La demande n’a pas abouti.',
 }
@@ -34,13 +35,25 @@ const SOUCIS: Record<Souci, string> = {
  * comptage par photo.
  */
 export function Assistant() {
-  const { envie, ouvert, deplier, etape, message, choix, souci, ecrire, lancer, arreter, recommencer } = useAssistant()
+  const { envie, ouvert, deplier, etape, message, choix, souci, ecrire, lancer, arreter, recommencer, revoir } = useAssistant()
   const cle = useCle((s) => s.cle)
   const { cotes, ouvrir, aller } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const [code, setCode] = useState<ReturnType<typeof tirerCode> | null>(null)
   const [tape, setTape] = useState('')
   const [faux, setFaux] = useState(false)
+
+  // À chaque étape, le clavier et le lecteur d'écran suivent ce qui vient d'apparaître.
+  const corps = useRef<HTMLDivElement>(null)
+  const vue = etape === 'saisie' && code ? 'code' : etape
+  const avant = useRef(vue)
+  useEffect(() => {
+    if (avant.current === vue) return
+    avant.current = vue
+    const cible = corps.current?.querySelector<HTMLElement>(vue === 'code' ? 'input' : vue === 'saisie' ? 'textarea' : '[role=status]')
+    cible?.focus({ preventScroll: true })
+    corps.current?.scrollIntoView({ block: 'nearest' })
+  }, [vue])
 
   const demander = (e: FormEvent) => {
     e.preventDefault()
@@ -65,6 +78,7 @@ export function Assistant() {
   return (
     <details className="assistant" open={ouvert} onToggle={(e) => deplier(e.currentTarget.open)}>
       <summary>Demander à Claude</summary>
+      <div ref={corps}>
       {!cle ? (
         <>
           <p>{typo('Claude peut chercher un circuit d’après votre envie, avec votre compte Anthropic (service payant).')}</p>
@@ -81,8 +95,8 @@ export function Assistant() {
         </>
       ) : etape === 'attente' ? (
         <>
-          <p className="avis attente" role="status">
-            Claude essaie des circuits avec vos rails…
+          <p className="avis attente" role="status" tabIndex={-1}>
+            Claude essaie des circuits avec vos rails… Cela peut prendre une minute ou deux.
           </p>
           <button type="button" className="bouton" onClick={arreter}>
             Arrêter
@@ -91,13 +105,15 @@ export function Assistant() {
         </>
       ) : etape === 'reponse' ? (
         <>
-          <p className="avis" role="status">
+          <p className="avis" role="status" tabIndex={-1}>
             {message}
           </p>
           <ul className="idees conseils-claude" aria-label="Circuits conseillés par Claude">
             {choix.map(({ proposition: p, pourquoi }) => (
               <li key={p.circuit.id} className="idee">
-                <Plan2D circuit={p.circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${p.etiquette}`} vignette />
+                <button type="button" className="apercu" onClick={() => ouvrir(p.circuit, 'ensemble')} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
+                  <Plan2D circuit={p.circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${p.etiquette}`} vignette />
+                </button>
                 <div className="resume">
                   <h2>{typo(p.etiquette)}</h2>
                   <p className="mesures-idee">{typo(`${p.rails} rails, ${cm(p.emprise.largeur)} sur ${cm(p.emprise.profondeur)}`)}</p>
@@ -110,18 +126,18 @@ export function Assistant() {
               </li>
             ))}
           </ul>
-          <button type="button" className="bouton" onClick={recommencer}>
+          <button type="button" className="bouton autre-envie" onClick={recommencer}>
             Une autre envie
           </button>
         </>
       ) : code ? (
         <form className="question" onSubmit={confirmer} noValidate>
           <p>
-            {typo('Votre phrase, la liste de vos rails et leurs mesures partent chez Anthropic, qui peut les conserver selon ')}
+            {typo('Votre phrase, la liste de vos rails et les circuits que l’application trouve partent chez Anthropic, qui peut les conserver selon ')}
             <a href={REGLES_ANTHROPIC} target="_blank" rel="noopener noreferrer">
               ses propres règles
             </a>
-            {typo('. N’y écrivez pas de nom. Une demande fait jusqu’à quatre échanges, facturés sur votre compte : le plus souvent quelques centimes.')}
+            {typo('. Si le modèle prévu décline, un autre de ses modèles peut répondre. N’y écrivez pas de nom. Une demande fait jusqu’à quatre échanges, facturés sur votre compte : le plus souvent quelques centimes.')}
           </p>
           <div className="code">
             <label htmlFor="code-assistant">
@@ -154,11 +170,29 @@ export function Assistant() {
               {typo(SOUCIS[souci])}
             </p>
           )}
+          {souci === 'cle' && (
+            <button
+              type="button"
+              className="bouton"
+              onClick={() => {
+                viserCle()
+                aller('reglages')
+              }}
+            >
+              Vérifier ma clé
+            </button>
+          )}
           <button type="submit" className="bouton" aria-disabled={envie.trim() === ''}>
             Demander
           </button>
+          {message && (
+            <button type="button" className="bouton" onClick={revoir}>
+              Revoir les derniers conseils
+            </button>
+          )}
         </form>
       )}
+      </div>
     </details>
   )
 }

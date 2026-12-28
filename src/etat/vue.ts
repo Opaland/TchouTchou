@@ -8,6 +8,8 @@ import { version } from '../../package.json'
 
 export const NOM_VUE = 'tchoutchou-version-vue'
 const DONNEES = 'tchoutchou-v1'
+/** La version publiée avant que cette carte existe : ceux qui l'ont n'ont rien à y relire. */
+const DEJA_ANNONCEE = '1.0.0'
 
 function noter() {
   try {
@@ -22,7 +24,7 @@ function aMontrer(): boolean {
   try {
     const vue = window.localStorage.getItem(NOM_VUE)
     if (vue === version) return false
-    if (vue === null && window.localStorage.getItem(DONNEES) === null) {
+    if (vue === null && (version === DEJA_ANNONCEE || window.localStorage.getItem(DONNEES) === null)) {
       noter()
       return false
     }

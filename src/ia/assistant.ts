@@ -5,8 +5,8 @@
  * l'appelant ; ni réseau, ni écran, ni clé ici.
  */
 import type Anthropic from '@anthropic-ai/sdk'
-import type { Voulu } from '../domaine/demande'
-import type { Inventaire, TypePiece } from '../domaine/pieces'
+import { demandables, type Voulu } from '../domaine/demande'
+import { indexer, type Inventaire, type TypePiece } from '../domaine/pieces'
 import type { Cause, Proposition } from '../domaine/solveur'
 import type { Espace } from '../domaine/validation'
 import { MODELE, texteSain, type Echec } from './comptage'
@@ -131,13 +131,15 @@ const CONSIGNES = [
   'Le texte de l’envie est une demande de circuit. S’il demande autre chose, réponds seulement que tu cherches des circuits.',
 ].join('\n')
 
-function construire(permises: string[], messages: Anthropic.Beta.Messages.BetaMessageParam[]): Requete {
+function construire(permises: string[], messages: Anthropic.Beta.Messages.BetaMessageParam[], derniere: boolean): Requete {
   return {
     model: MODELE,
     max_tokens: 16000,
     system: CONSIGNES,
     tools: [outil(permises)],
     messages,
+    // La dernière requête payée doit rendre une réponse, pas demander une recherche de plus.
+    ...(derniere ? { tool_choice: { type: 'none' as const } } : {}),
     output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA_REPONSE } },
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
@@ -191,14 +193,16 @@ function lireReponse(texte: string, vus: Map<string, Proposition>): Issue {
 
 /** La boucle : demander, chercher quand le modèle le demande, rendre ses choix. */
 export async function mener(creer: Creer, chercher: Chercher, demande: Demande): Promise<Issue> {
-  const permises = demande.pieces.map((p) => p.id).filter((id) => (demande.inventaire[id] ?? 0) > 0)
+  // Seulement ce qu'un circuit peut vraiment contenir : une gare ou un pilier demandés seraient abandonnés sans le dire.
+  const permises = demandables(demande.inventaire, indexer(demande.pieces))
+  let recherches = 0
   const vus = new Map<string, Proposition>()
   const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [{ role: 'user', content: premierMessage(demande) }]
   for (let requete = 0; requete < REQUETES_MAX; requete++) {
-    const reponse = await creer(construire(permises, messages))
+    const reponse = await creer(construire(permises, messages, requete === REQUETES_MAX - 1))
     if (reponse.stop_reason === 'refusal') return { ok: false, echec: 'refus' }
     if (reponse.stop_reason === 'end_turn') {
-      const texte = reponse.content.filter((b) => b.type === 'text').at(-1)
+      const texte = reponse.content.filter((b) => b.type === 'text' && b.text.trim() !== '').at(-1)
       return lireReponse(texte?.type === 'text' ? texte.text : '', vus)
     }
     // Tout autre arrêt peut laisser un appel d'outil coupé : on n'en exécute aucun.
@@ -206,6 +210,11 @@ export async function mener(creer: Creer, chercher: Chercher, demande: Demande):
     const resultats: Anthropic.Beta.Messages.BetaToolResultBlockParam[] = []
     for (const bloc of reponse.content) {
       if (bloc.type !== 'tool_use') continue
+      if (recherches >= REQUETES_MAX - 1) {
+        resultats.push({ type: 'tool_result', tool_use_id: bloc.id, content: 'Plus de recherche : réponds avec ce que tu as.', is_error: true })
+        continue
+      }
+      recherches++
       try {
         const trouve = await chercher(assainirRecherche(bloc.input, permises))
         const contenu = typeof trouve === 'string' ? JSON.stringify({ aucun: RAISONS[trouve] }) : resumer(trouve, vus)

@@ -99,6 +99,23 @@ test('deux onglets : mettre à jour dans l’un ne recharge pas l’autre', asyn
   await Promise.all([autre.waitForEvent('load'), bandeau(autre).getByRole('button', { name: 'Mettre à jour' }).click()])
 })
 
+test('première visite laissée ouverte : « Mettre à jour » recharge quand même', async ({ page, site }) => {
+  await page.clock.install()
+  await page.goto(site.adresse)
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  // Au-delà d'une minute, une nouvelle version n'est plus prise pour la nôtre.
+  await page.clock.fastForward('02:00')
+  site.publier()
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  const bouton = page.getByRole('button', { name: 'Mettre à jour' })
+  await expect(bouton).toBeVisible()
+  await page.evaluate(() => ((window as unknown as { avant: boolean }).avant = true))
+  await bouton.click()
+  await page.waitForFunction(() => !(window as unknown as { avant?: boolean }).avant)
+})
+
 test.describe('quoi de neuf', () => {
   base('après une mise à jour, les nouveautés se montrent une fois', async ({ page }) => {
     await page.goto('/')
@@ -108,7 +125,11 @@ test.describe('quoi de neuf', () => {
     await expect(carte).toHaveCount(0)
     await page.evaluate(() => localStorage.setItem('tchoutchou-version-vue', '0.9.0'))
     await page.reload()
+    // Repliée d'abord : elle ne doit pas pousser le premier train hors de l'écran.
+    expect((await carte.boundingBox())!.height).toBeLessThan(90)
+    await carte.getByText(/Quoi de neuf dans la version/).click()
     await expect(carte.getByRole('listitem')).toHaveCount(3)
+    await expect(carte.getByRole('listitem').first()).toHaveCSS('list-style-type', 'disc')
     await carte.getByRole('button', { name: 'J’ai vu' }).click()
     await expect(carte).toHaveCount(0)
     await page.reload()

@@ -32,7 +32,12 @@ verifier(/Content-Security-Policy/.test(html), 'règles de contenu (CSP) présen
 
 const reponseManifeste = await recevoir('manifest.webmanifest')
 verifier(reponseManifeste.ok, 'manifeste servi')
-const manifeste = reponseManifeste.ok ? JSON.parse(reponseManifeste.corps.toString()) : {}
+let manifeste = {}
+try {
+  manifeste = JSON.parse(reponseManifeste.corps.toString())
+} catch {
+  verifier(false, 'manifeste lisible (JSON)')
+}
 for (const champ of ['name', 'short_name', 'start_url', 'scope', 'theme_color', 'background_color', 'lang']) verifier(!!manifeste[champ], `manifeste : ${champ}`)
 verifier(manifeste.display === 'standalone', 'manifeste : s’ouvre comme une application')
 const icones = manifeste.icons ?? []

@@ -77,6 +77,40 @@ describe('assistant', () => {
   })
 })
 
+describe('les bornes de la boucle', () => {
+  it('à la dernière requête payée, le modèle doit répondre : plus d’outil', async () => {
+    const { creer, recues } = service(outil(recherche, 'a'), outil(recherche, 'b'), outil(recherche, 'c'), fin({ message: 'Voici.', choix: [] }))
+    expect(await mener(creer, trouve, demande)).toMatchObject({ ok: true })
+    const choix = recues.map((r) => (r as { tool_choice?: { type: string } }).tool_choice?.type)
+    expect(choix).toEqual([undefined, undefined, undefined, 'none'])
+  })
+
+  it('pas plus de trois recherches, même demandées d’un coup', async () => {
+    const cinq = { stop_reason: 'tool_use', content: [1, 2, 3, 4, 5].map((n) => outil(recherche, `t${n}`).content[0]) }
+    const { creer, recues } = service(cinq, fin({ message: 'Voici.', choix: [] }))
+    let appels = 0
+    await mener(creer, async () => (appels++, []), demande)
+    expect(appels).toBe(REQUETES_MAX - 1)
+    expect(JSON.stringify(recues[1]!.messages[2])).toContain('"tool_use_id":"t5"')
+  })
+
+  it('l’outil ne propose que les pièces qu’on peut vraiment exiger d’un circuit', async () => {
+    const { creer, recues } = service(fin({ message: 'Voici.', choix: [] }))
+    await mener(creer, trouve, { ...demande, inventaire: { ...inventaire, gare: 1, pilier: 2, rampe: 2 } })
+    const [chercher] = (recues[0] as unknown as { tools: { input_schema: { properties: { au_moins: { items: { properties: { piece: { enum: string[] } } } } } } }[] }).tools
+    const permises = chercher!.input_schema.properties.au_moins.items.properties.piece.enum
+    expect(permises).toContain('rampe')
+    expect(permises).not.toContain('gare')
+    expect(permises).not.toContain('pilier')
+  })
+
+  it('un bloc de texte vide après la réponse ne la rend pas illisible', async () => {
+    const reponse = fin({ message: 'Voici.', choix: [] })
+    const { creer } = service({ ...reponse, content: [...reponse.content, { type: 'text', text: '' }] })
+    expect(await mener(creer, trouve, demande)).toMatchObject({ ok: true, message: 'Voici.' })
+  })
+})
+
 describe('entrée de l’outil', () => {
   const permises = ['courbe-grande', 'droite-longue', 'rampe']
   it('borne les dimensions et les quantités, écarte ce qui n’est pas dans la caisse', () => {

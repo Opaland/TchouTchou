@@ -23,6 +23,7 @@ const SOUCIS: Record<Souci, { texte: string; reessayer: boolean }> = {
   limite: { texte: 'Votre compte Anthropic a atteint sa limite d’utilisation. Attendez quelques minutes, ou relevez la limite dans la console Anthropic.', reessayer: true },
   surcharge: { texte: 'Le service d’Anthropic est surchargé ou en panne. Réessayez dans quelques minutes : rien n’est à changer de votre côté.', reessayer: true },
   horsligne: { texte: 'Pas de réseau : l’analyse n’est pas partie. Vérifiez la connexion, puis réessayez.', reessayer: true },
+  perime: { texte: 'L’application a changé depuis l’ouverture : rechargez la page, puis réessayez.', reessayer: false },
   reseau: {
     texte: 'La connexion a été coupée en route. L’analyse a pu partir et être comptée sur votre compte Anthropic : vérifiez la connexion avant de réessayer.',
     reessayer: true,
