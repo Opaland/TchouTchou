@@ -15,6 +15,7 @@ import {
   MIX,
   MOTEURS,
   prochainCoup,
+  RAPPEL,
   SONS,
   sonsUtiles,
   vitesseDeLecture,
@@ -39,6 +40,8 @@ export interface SondeSon {
   /** D'où venait le dernier coup d'avertisseur. */
   avertisseur: 'synthese' | 'fichier' | null
   carillons: number
+  /** « Toc » rendus à un appui fait pendant que l'avertisseur sonnait. */
+  rappels: number
   clochettes: number
   sonnettes: number
   /** Bruits du paysage entendus, un par appui. */
@@ -600,6 +603,9 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
   let corne: GainNode | null = null
   let finAvertisseur = 0
   let finSonnette = 0
+  /** Le dernier « toc » d'un appui de trop. */
+  let dernierRappel = -Infinity
+  let rappels = 0
   const baisser = (debut: number, duree: number) => {
     baisse.gain.cancelScheduledValues(debut)
     baisse.gain.setTargetAtTime(BAISSE.niveau, debut, BAISSE.descente)
@@ -681,7 +687,14 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
     avertir() {
       if (ferme) return
       reprendre()
-      if (!avertisseurLibre(ctx.currentTime, finAvertisseur)) return
+      if (!avertisseurLibre(ctx.currentTime, finAvertisseur)) {
+        // Un second avertisseur ne s'empile pas, mais le doigt est entendu : un petit « toc » de bois.
+        if (ctx.state !== 'running' || ctx.currentTime - dernierRappel < RAPPEL.ecart) return
+        dernierRappel = ctx.currentTime
+        coup(ctx.currentTime + 0.01, RAPPEL.hauteur, RAPPEL.duree, RAPPEL.volume)
+        rappels++
+        return
+      }
       const t = ctx.currentTime + 0.02
       const enregistre = tampons[AVERTISSEURS[modele]]
       dernierAvertisseur = enregistre ? 'fichier' : 'synthese'
@@ -770,6 +783,7 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
       echappements,
       avertisseur: dernierAvertisseur,
       carillons,
+      rappels,
       clochettes,
       sonnettes,
       montees,
