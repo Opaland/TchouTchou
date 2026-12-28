@@ -6,7 +6,9 @@ commits, issues, PR.
 
 ## Méthode
 
-- **Un correctif = une PR** depuis une branche partie de `main` à jour.
+- **Une seule PR par passage de la routine** (demande du propriétaire) : une
+  branche locale par correctif, chacun avec son test vu rouge, réunies dans la
+  branche du lot, partie de `main` à jour.
   **Jamais de commit direct sur `main`.** Fusion en squash, CI verte.
 - Avant de pousser : `npm run porte` (lint, types, tests unitaires, build)
   puis `npm run e2e`.
