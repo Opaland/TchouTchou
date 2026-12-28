@@ -638,6 +638,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
+- **« Décorer » : une vache posée reste une vache en relief.** Elle pouvait y devenir un cochon ou un mouton.
+  Elle est blanche ou brune, avec ses cornes et son museau rose.
 - **Quand l'appareil ne peut plus rien enregistrer, l'application le dit** :
   mémoire pleine ou bloquée, ce qu'on fait se voit mais ne serait pas retrouvé.
   Une phrase mène à Réglages, « Enregistrer une copie ».

@@ -17,7 +17,7 @@ const DOIGT = 44
 const CHOIX: { genre: GenrePose; nom: string; un: string }[] = [
   { genre: 'gare', nom: 'Gare', un: 'la gare' },
   { genre: 'arbre', nom: 'Arbre', un: 'un arbre' },
-  { genre: 'animal', nom: 'Vache', un: 'une bête' },
+  { genre: 'animal', nom: 'Vache', un: 'une vache' },
   { genre: 'tunnel', nom: 'Tunnel', un: 'le tunnel' },
   { genre: 'passage', nom: 'Passage', un: 'le passage' },
 ]
