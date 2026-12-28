@@ -27,6 +27,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - **Jeu : sur petit téléphone à texte très grand, la carte « Bravo ! » garde ses
   trois boutons à l’écran.** Le bilan défile au-dessus d’eux.
+- **Jeu : sur petit téléphone, la table est plus grande.** L’animal du joueur passe
+  au-dessus de ses étoiles au lieu d’élargir le compte.
 
 ## 1.3.0 — 28 décembre 2026
 

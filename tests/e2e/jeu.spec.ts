@@ -326,3 +326,13 @@ test('de près, en suivant le train et dans la cabine, ni panneau ni pastille ne
     await page.getByRole('button', { name: `Changer de vue (${nom})` }).click()
   }
 })
+
+test('petit téléphone : le joueur et son score ne rognent pas la table', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await ouvrirLeJeu(page)
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  await expect(page.getByRole('img', { name: /^Joueur :/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: /^Score :/ })).toBeVisible()
+  // 227 px quand l'animal et les étoiles, sur une ligne, faisaient passer la mission à la ligne (issue 751).
+  expect((await toile(page).boundingBox())!.height).toBeGreaterThanOrEqual(255)
+})
