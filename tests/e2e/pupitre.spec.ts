@@ -67,6 +67,28 @@ test('à l’élan, le train roule encore, en perdant de la vitesse', async ({ p
   expect(await vitesse(page)).toBeGreaterThan(50)
 })
 
+test('à l’élan sur un train arrêté, le premier cran clignote : on sait quoi pousser', async ({ page }) => {
+  await auPupitre(page)
+  await manette(page).focus()
+  await page.keyboard.press('Home')
+  await expect.poll(() => vitesse(page), { timeout: 30_000 }).toBe(0)
+  const appel = () => page.locator('.manette [data-cran="1"]').evaluate((e) => getComputedStyle(e).animationName)
+  expect(await appel()).toBe('none')
+  await page.keyboard.press('ArrowUp')
+  await expect(manette(page)).toHaveAttribute('aria-valuetext', 'Élan')
+  await expect.poll(appel).toBe('manette-appel')
+  await expect(manette(page)).toHaveAccessibleDescription(/poussez la manette/)
+  // Dès qu'on tire, il se tait ; et un train qui file à l'élan n'a rien à apprendre.
+  await page.keyboard.press('ArrowUp')
+  await expect.poll(appel).toBe('none')
+  await page.keyboard.press('End')
+  await expect.poll(() => vitesse(page), { timeout: 30_000 }).toBeGreaterThan(200)
+  await page.keyboard.press('Home')
+  await page.keyboard.press('ArrowUp')
+  expect(await appel()).toBe('none')
+  await expect(manette(page)).not.toHaveAttribute('data-sans-elan')
+})
+
 test('le compteur montre la vitesse à l’échelle du train choisi', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('tchoutchou-train-v1', JSON.stringify({ son: false, modele: 'grandeVitesse', nuit: false, pupitre: true })))
   await page.goto(STADE)

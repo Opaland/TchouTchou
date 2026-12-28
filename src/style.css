@@ -290,6 +290,11 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .scene .manette span { position: relative; }
 .scene .manette [data-ici] { flex: none; box-sizing: border-box; align-self: center; width: min(100%, 4rem); height: calc(20% - 1px); border: 2.5px solid var(--encre); border-radius: 1.6rem; background: #f2b632; box-shadow: 0 3px 0 var(--encre); }
 .scene .manette [data-cran='-1'][data-ici] { background: var(--rouge); color: var(--blanc); }
+/* À l'élan et arrêté : la poignée s'éteint, et « 1 » appelle le doigt. Il clignote sans bouger. */
+.scene .manette[data-sans-elan] [data-ici] { background: #e3ddcf; }
+.scene .manette[data-sans-elan] [data-cran='1'] { background: #ffd54a; box-shadow: 0 0 0 2px var(--encre); animation: manette-appel 0.7s ease-in-out infinite alternate; }
+@keyframes manette-appel { to { box-shadow: 0 0 0 5px #ff9d00; } }
+@media (prefers-reduced-motion: reduce) { .scene .manette[data-sans-elan] [data-cran='1'] { animation: none; } }
 /* Les clochettes : une petite partition qu'on dessine au doigt, une colonne par clochette. */
 .scene .partition { box-sizing: border-box; width: min(100%, 23rem); padding: 0.4rem; border-radius: 1.1rem; border: 2px solid var(--vert); background: rgb(255 255 255 / 0.95); }
 .partition .portee { display: flex; height: 7.6rem; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
