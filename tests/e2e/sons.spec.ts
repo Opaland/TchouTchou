@@ -760,6 +760,20 @@ test('un fichier abîmé déjà rangé sur l’appareil en est retiré, et la vi
   await expect.poll(rangees, { timeout: 30_000 }).toEqual(FICHIERS)
 })
 
+test('Réglages : chaque lien des crédits offre au doigt 44 px de haut', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await arriver(page)
+  await page.getByRole('navigation').getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
+  await ouvrirLesCredits(page)
+  const liens = page.locator('.sons a')
+  await expect(liens).toHaveCount(SONS.length + 1)
+  await page.evaluate(() => document.fonts.ready)
+  // Chaque morceau d'un lien coupé en deux lignes compte : c'est lui que le doigt vise.
+  const hauteurs = await liens.evaluateAll((tous) => tous.flatMap((a) => [...a.getClientRects()].map((r) => r.height)))
+  expect(Math.min(...hauteurs)).toBeGreaterThanOrEqual(44)
+})
+
 for (const fenetre of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
   test(`Réglages à ${fenetre.width} px : aucune ligne des crédits ne commence par une virgule ou un point`, async ({ page }) => {
     await page.setViewportSize(fenetre)
