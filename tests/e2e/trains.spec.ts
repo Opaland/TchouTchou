@@ -61,7 +61,8 @@ test('un nombre démesuré est ramené à 99, et le champ le montre en le quitta
 
 test('les coffrets avec un train ajoutent leurs véhicules, à vérifier sur la boîte ; l’annulation les retire', async ({ page }) => {
   await arriver(page)
-  await expect(page.getByText(/trois véhicules.*à vérifier sur votre boîte/)).toBeVisible()
+  await expect(page.getByText(/à vérifier sur votre boîte/)).toBeVisible()
+  await expect(page.getByText(/trois véhicules \(une locomotive et deux wagons\)/)).toBeVisible()
   await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
   await expect(nombre(page, 'Locomotive')).toHaveValue('1')
   await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('2')

@@ -291,6 +291,7 @@ export function Inventaire() {
       )}
 
       <h2>Ajouter un coffret</h2>
+      <p className="note">{typo('Contenu compté sur des photos : à vérifier sur votre boîte.')}</p>
       <ul className="coffrets">
         {COFFRETS.map((c) => (
           <li key={c.id}>
@@ -310,7 +311,7 @@ export function Inventaire() {
       </ul>
       <p className="note">
         {typo(
-          'Ikea ne publie pas le contenu de ses coffrets : il a été compté sur les photos des boîtes. Le tunnel y porte le pont. Les coffrets de 20 et de 45 pièces ajoutent aussi leur train, trois véhicules (une locomotive et deux wagons) : à vérifier sur votre boîte.',
+          'Ikea ne publie pas le contenu de ses coffrets. Le tunnel y porte le pont. Les coffrets de 20 et de 45 pièces ajoutent aussi leur train, trois véhicules (une locomotive et deux wagons).',
         )}
       </p>
 

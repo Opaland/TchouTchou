@@ -28,6 +28,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Lien de caisse abîmé.** La question montre le contenu du lien pièce par pièce, prévient quand une partie ne se lit pas, et un lien entièrement illisible le dit au lieu de ne rien faire.
 - **Au clavier, le compteur arrivé à zéro garde la main** dans « Mes rails », au lieu de renvoyer en haut de la page.
 - **Sans rails dans la caisse,** le bouton du bas de « Mes rails » propose de voir des circuits d’essai, au lieu de rester éteint.
+- **La réserve sur le contenu des coffrets** se lit avant leurs boutons, en une phrase courte.
 
 ## 1.4.0 — 28 décembre 2026
 

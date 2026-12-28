@@ -183,3 +183,12 @@ test('caisse vide, le bouton du bas mène aux circuits d’essai', async ({ page
   await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
   await expect(page.locator('.chapo')).toContainText('en attendant votre caisse')
 })
+
+test('à 360 px, la réserve sur les coffrets se lit avant leurs boutons, dès le premier écran', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await arriver(page)
+  const reserve = (await page.getByText('à vérifier sur votre boîte').first().boundingBox())!
+  const coffret = (await page.getByRole('button', { name: /Ajouter Lillabo/ }).first().boundingBox())!
+  expect(reserve.y + reserve.height).toBeLessThanOrEqual(coffret.y)
+  expect(reserve.y + reserve.height).toBeLessThanOrEqual(640)
+})
