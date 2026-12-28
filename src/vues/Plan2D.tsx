@@ -47,7 +47,7 @@ interface Props {
    * « Décorer » : le cadre laisse de la place autour de la voie, `places` montre où un tunnel ou un passage
    * peut aller, et `toucher` reçoit l'endroit touché et ce que vaut un pixel, en millimètres.
    */
-  pose?: { places: { x: number; y: number }[]; toucher: (ou: { x: number; y: number }, mmParPx: number) => void }
+  pose?: { places: { x: number; y: number }[]; saisi?: { x: number; y: number }; toucher: (ou: { x: number; y: number }, mmParPx: number) => void }
 }
 
 /** La gare, les arbres et les bêtes posés restent lisibles : au moins ce dixième du dessin, et jamais plus petits que ça. */
@@ -265,7 +265,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
     // Les tunnels posés à la main sont ceux de la caisse : on n'en montre d'autres que s'il en reste.
     const restent = Math.max(0, Number(tunnel ?? 0) - couverts.length)
     const abris = [...couverts, ...(restent > 0 ? ouPoserLesTunnels(circuit, cat, restent, pris) : [])]
-    const figures = situes.flatMap(({ decor }) => (decor.genre === 'gare' || decor.genre === 'arbre' || decor.genre === 'animal' ? [{ ...decor, genre: decor.genre }] : []))
+    const figures = situes.flatMap(({ decor, pose }) => (decor.genre === 'gare' || decor.genre === 'arbre' || decor.genre === 'animal' ? [{ ...decor, genre: decor.genre, tour: pose.tour ?? 0 }] : []))
     return { pieces, e, poses, piliers: appuis.filter((p) => p.par === 'pilier'), portent, abris, passages, figures }
   }, [circuit, cat, largeurVoie, tunnel, caisse, decors, origine])
   const absent = (p: { x: number; y: number }) => atelier?.sansTunnel === true && atelier.ici?.x === p.x && atelier.ici.y === p.y
@@ -355,7 +355,14 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       {figures.map((f, i) => (
         <g key={`f${i}`} data-decor={f.genre} transform={`translate(${f.x.toFixed(1)} ${(-f.y).toFixed(1)}) scale(${(taille / 100).toFixed(3)})`}>
           <ellipse cy={42} rx={40} ry={12} fill="#0d3b2a" opacity={0.3} />
-          <Figure genre={f.genre} />
+          {/* La bête tournée penche la tête du même huitième de tour qu'en relief ; son ombre reste au sol. */}
+          {f.tour ? (
+            <g transform={`rotate(${-45 * f.tour})`}>
+              <Figure genre={f.genre} />
+            </g>
+          ) : (
+            <Figure genre={f.genre} />
+          )}
         </g>
       ))}
       {pieces.map(({ el, depart, niveau, rang }, i) => {
@@ -471,6 +478,13 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
           <circle className="ici" r={largeur * 1.6} stroke="#fff" strokeWidth={15} fill="#ffe7a3" fillOpacity={0.6} />
         </g>
       ))}
+      {/* Ce qu'on tient, avec « Déplacer » : un anneau jaune autour. */}
+      {pose?.saisi && (
+        <g data-saisi fill="none" transform={`translate(${pose.saisi.x} ${-pose.saisi.y})`}>
+          <circle r={taille * 0.56} stroke={ENCRE} strokeWidth={18} />
+          <circle className="ici" r={taille * 0.56} stroke="#ffe7a3" strokeWidth={10} />
+        </g>
+      )}
       {couches?.haut}
     </svg>
   )

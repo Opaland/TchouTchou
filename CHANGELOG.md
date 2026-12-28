@@ -21,6 +21,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Nouveautés
+
+- **Décorer : déplacer et tourner ce qui est posé.** « Déplacer » : on touche un décor, puis sa nouvelle
+  place (les flèches du clavier marchent aussi). « Tourner » : la vache pivote, la gare passe de l'autre
+  côté de la voie. Plus besoin d'enlever pour reposer.
+
+### Le moteur
+
+#### Préparations
+
+- Une bête posée garde de combien on l'a tournée ; son regard suit le circuit quand on le tourne ou le
+  retourne. Les décors déjà gardés se relisent sans changement.
+
 ## 1.2.0 — 28 décembre 2026
 
 ### L'application

@@ -19,6 +19,8 @@ export interface DecorPose {
   rang?: number
   /** Couleur de la bête, taille de l'arbre. */
   variante: number
+  /** Huitièmes de tour donnés à la bête par la famille (1 à 7). Absent : elle se présente comme posée. */
+  tour?: number
 }
 
 export const MAXIMA: Record<GenrePose, number> = { gare: 1, arbre: 20, animal: 12, tunnel: 4, passage: 4 }
@@ -76,6 +78,9 @@ export function rangsPossibles(genre: 'tunnel' | 'passage', c: Circuit, cat: Cat
     })
     .map(({ i }) => i)
 }
+
+/** Les bêtes se tournent vers qui ouvre la vue, de face ou de trois quarts : leur cap avant tout tour. */
+export const capBete = (variante: number) => [-90, -45, -135][variante % 3]!
 
 /** Ce décor, à sa place sur le plan et tourné comme il faut ; `null` si sa droite n'existe plus. */
 function situerUn(d: DecorPose, c: Circuit, cat: Catalogue): Decor | null {
@@ -191,8 +196,7 @@ export function situerAvec(deja: readonly DecorPose[], c: Circuit, cat: Catalogu
       if (d.genre === 'gare') decor = gare(d, c, cat, largeur, s, voie)
       else {
         const p = pres(d, RAYONS[d.genre], s)
-        // Les bêtes se tournent vers qui ouvre la vue, de face ou de trois quarts.
-        decor = p && { genre: d.genre, ...p, cap: d.genre === 'animal' ? [-90, -45, -135][d.variante % 3]! : 0, rayon: RAYONS[d.genre], variante: d.variante }
+        decor = p && { genre: d.genre, ...p, cap: d.genre === 'animal' ? capBete(d.variante) + 45 * (d.tour ?? 0) : 0, rayon: RAYONS[d.genre], variante: d.variante }
       }
     }
     if (decor) places.push({ pose: d, decor, ...(aPiece(d.genre) ? { rang: porteur(decor, voie, c.elements.length) } : {}) })
@@ -225,14 +229,91 @@ export function poser(deja: readonly DecorPose[], genre: GenrePose, ou: Ou, c: C
   return place && [...garde, { genre, x: Math.round(place.x), y: Math.round(place.y), variante }]
 }
 
-/** La gomme : enlève le décor le plus proche de l'endroit touché, à `portee` millimètres au plus. */
-export function enleverPres(deja: DecorPose[], c: Circuit, cat: Catalogue, largeur: number, ou: Ou, portee: number, origine: Circuit = c): DecorPose[] {
-  let mieux: { pose: DecorPose; loin: number } | null = null
-  for (const { pose, decor } of situerAvec(deja, c, cat, largeur, origine)) {
-    const loin = Math.hypot(decor.x - ou.x, decor.y - ou.y)
-    if (loin <= portee && (!mieux || loin < mieux.loin)) mieux = { pose, loin }
+/** Le décor le plus proche de l'endroit touché, à `portee` millimètres au plus. */
+export function viser(deja: readonly DecorPose[], c: Circuit, cat: Catalogue, largeur: number, ou: Ou, portee: number, origine: Circuit = c): Situe | null {
+  let mieux: { s: Situe; loin: number } | null = null
+  for (const s of situerAvec(deja, c, cat, largeur, origine)) {
+    const loin = Math.hypot(s.decor.x - ou.x, s.decor.y - ou.y)
+    if (loin <= portee && (!mieux || loin < mieux.loin)) mieux = { s, loin }
   }
-  return mieux ? deja.filter((d) => d !== mieux!.pose) : deja
+  return mieux?.s ?? null
+}
+
+/** La gomme : enlève le décor le plus proche de l'endroit touché. */
+export function enleverPres(deja: DecorPose[], c: Circuit, cat: Catalogue, largeur: number, ou: Ou, portee: number, origine: Circuit = c): DecorPose[] {
+  const vise = viser(deja, c, cat, largeur, ou, portee, origine)
+  return vise ? deja.filter((d) => d !== vise.pose) : deja
+}
+
+const remplacer = (deja: readonly DecorPose[], ancien: DecorPose, neuf: DecorPose) => deja.map((d) => (d === ancien ? neuf : d))
+
+/**
+ * Déplace un décor posé vers l'endroit touché, ou au plus près, sans toucher aux autres. Il garde son rang dans la
+ * liste, sa couleur et son tour. Un tunnel ou un passage va sur la droite la plus proche. `null` : pas de place.
+ */
+export function deplacer(deja: readonly DecorPose[], quoi: DecorPose, ou: Ou, c: Circuit, cat: Catalogue, largeur: number, origine: Circuit = c): DecorPose[] | null {
+  const autres = deja.filter((d) => d !== quoi)
+  const pose = poser(autres, quoi.genre, ou, c, cat, largeur, origine)
+  if (!pose) return null
+  const neuf = pose.at(-1)!
+  return remplacer(deja, quoi, { ...quoi, x: neuf.x, y: neuf.y, ...(neuf.rang === undefined ? {} : { rang: neuf.rang }) })
+}
+
+/** Le pas d'une flèche du clavier, en millimètres. */
+const PAS = 40
+
+/**
+ * Aux flèches du clavier : le décor avance du côté `vers`. Là où la place est prise (la voie, un autre décor), il
+ * saute par-dessus. `null` quand il n'y a plus rien de ce côté.
+ */
+export function pousser(deja: readonly DecorPose[], quoi: DecorPose, vers: Ou, c: Circuit, cat: Catalogue, largeur: number, origine: Circuit = c): DecorPose[] | null {
+  const lieu = (liste: readonly DecorPose[], d: DecorPose) => situerAvec(liste, c, cat, largeur, origine).find((s) => s.pose === d)?.decor
+  const ici = lieu(deja, quoi)
+  if (!ici) return null
+  const avance = (ou: Ou) => (ou.x - ici.x) * vers.x + (ou.y - ici.y) * vers.y
+  if (aPiece(quoi.genre)) {
+    // La droite libre la plus proche de ce côté-là, en comptant double ce qui s'en écarte.
+    const { poses } = tracer(origine, cat)
+    const prochaines = rangsPossibles(quoi.genre, origine, cat, largeur, deja.filter((d) => d !== quoi))
+      .map((rang) => ({ rang, m: avancerPartiel(poses[rang]!, origine.elements[rang]!, cat, 0.5) }))
+      .filter(({ rang, m }) => rang !== quoi.rang && avance(m) > 5)
+      .map(({ rang, m }) => ({ rang, cout: 2 * Math.hypot(m.x - ici.x, m.y - ici.y) - avance(m) }))
+      .sort((a, b) => a.cout - b.cout)
+    return prochaines[0] ? remplacer(deja, quoi, { ...quoi, rang: prochaines[0].rang }) : null
+  }
+  for (let k = 1; k <= 15; k++) {
+    const liste = deplacer(deja, quoi, { x: ici.x + vers.x * PAS * k, y: ici.y + vers.y * PAS * k }, c, cat, largeur, origine)
+    const neuf = liste?.find((d, i) => d !== deja[i])
+    const la = neuf && lieu(liste!, neuf)
+    // Un recalage de quelques millimètres contre le rail n'est pas avancer.
+    if (la && avance(la) >= PAS / 2) return liste
+  }
+  return null
+}
+
+/**
+ * Tourne un décor posé : la bête d'un huitième de tour, la gare de l'autre côté de la voie, quai toujours vers les
+ * rails. `null` pour le reste (un arbre est pareil de tous les côtés, un tunnel suit son rail), ou faute de place.
+ */
+export function tourner(deja: readonly DecorPose[], quoi: DecorPose, c: Circuit, cat: Catalogue, largeur: number, origine: Circuit = c): DecorPose[] | null {
+  if (quoi.genre === 'animal') {
+    const { tour: avant = 0, ...reste } = quoi
+    const tour = (avant + 1) % 8
+    return remplacer(deja, quoi, tour ? { ...reste, tour } : reste)
+  }
+  if (quoi.genre !== 'gare') return null
+  const situes = situerAvec(deja, c, cat, largeur, origine)
+  const ici = situes.find((s) => s.pose === quoi)?.decor
+  const voie = echantillonner(c, cat, 12)
+  if (!ici || voie.length === 0) return null
+  const loin = (p: Point) => Math.hypot(p.x - ici.x, p.y - ici.y)
+  const rail = voie.reduce((a, b) => (loin(b) < loin(a) ? b : a))
+  const enFace = { x: 2 * rail.x - ici.x, y: 2 * rail.y - ici.y }
+  const s = sol(c, cat, largeur, situes.filter((x) => x.pose !== quoi).map((x) => x.decor), [...voie, ...branches(c, cat)])
+  const la = gare(enFace, c, cat, largeur, s, voie)
+  // Seulement en face : pas à l'autre bout du circuit, ni du même côté un peu plus loin.
+  if (!la || Math.cos(((la.cap - ici.cap) * Math.PI) / 180) > -0.5 || Math.hypot(la.x - enFace.x, la.y - enFace.y) > 100) return null
+  return remplacer(deja, quoi, { ...quoi, x: Math.round(la.x), y: Math.round(la.y) })
 }
 
 const CODE = new RegExp(`^[${Object.keys(LETTRES).join('')}]{1,${MAX_PIECES}}$`)
@@ -240,9 +321,10 @@ const nombre = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 
 function pose(v: unknown): DecorPose | null {
   if (typeof v !== 'object' || v === null) return null
-  const { genre, x, y, rang, variante } = v as Record<string, unknown>
+  const { genre, x, y, rang, variante, tour } = v as Record<string, unknown>
   if (!GENRES_POSES.includes(genre as GenrePose) || !nombre(x) || !nombre(y)) return null
   const sain: DecorPose = { genre: genre as GenrePose, x, y, variante: Number.isInteger(variante) && (variante as number) >= 0 ? (variante as number) % 1000 : 0 }
+  if (sain.genre === 'animal' && Number.isInteger(tour) && (tour as number) > 0 && (tour as number) < 8) sain.tour = tour as number
   if (!aPiece(sain.genre)) return sain
   return Number.isInteger(rang) && (rang as number) >= 0 && (rang as number) < MAX_PIECES ? { ...sain, rang: rang as number } : null
 }

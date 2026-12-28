@@ -189,3 +189,73 @@ test('après un échange de rails, les décors restent au même endroit : fiche,
   // L'impression depuis le relief sort le même plan.
   expect(await ou('.fiche .pour-impression .plan')).toEqual(avant)
 })
+
+/** La place à l'écran d'un décor dessiné. */
+const centre = async (page: Page, genre: string) => {
+  const c = (await poses(page, genre).boundingBox())!
+  return { x: c.x + c.width / 2, y: c.y + c.height / 2 }
+}
+/** Deux tapes de suite au même endroit n'en font qu'une : on laisse passer le délai. */
+const toucher = async (page: Page, p: { x: number; y: number }) => {
+  await page.waitForTimeout(500)
+  await page.mouse.click(p.x, p.y)
+}
+
+test('« Déplacer » prend un décor posé et le remet ailleurs, « Tourner » fait tourner la vache', async ({ page }) => {
+  await decorer(page)
+  const c = (await tapis(page).boundingBox())!
+  await outil(page, 'Vache').click()
+  await page.mouse.click(c.x + c.width * 0.2, c.y + c.height * 0.15)
+  const avant = await centre(page, 'animal')
+  await outil(page, 'Déplacer').click()
+  await toucher(page, avant)
+  await expect(tapis(page).locator('[data-saisi]')).toHaveCount(1)
+  await toucher(page, { x: c.x + c.width * 0.8, y: avant.y })
+  await expect(tapis(page).locator('[data-saisi]')).toHaveCount(0)
+  await expect.poll(async () => (await centre(page, 'animal')).x).toBeGreaterThan(avant.x + 100)
+  await expect(poses(page, 'animal')).toHaveCount(1)
+
+  await outil(page, 'Tourner').click()
+  await toucher(page, await centre(page, 'animal'))
+  await expect(poses(page, 'animal').locator('[transform="rotate(-45)"]')).toHaveCount(1)
+  await outil(page, 'Annuler').click()
+  await expect(poses(page, 'animal').locator('[transform="rotate(-45)"]')).toHaveCount(0)
+  await toucher(page, await centre(page, 'animal'))
+  const garde = await poses(page, 'animal').getAttribute('transform')
+
+  await outil(page, 'Fini').click()
+  await page.reload()
+  const fiche = page.locator('.fiche .tapis').first().locator('[data-decor="animal"]')
+  await expect(fiche.locator('[transform="rotate(-45)"]')).toHaveCount(1)
+  expect((await fiche.getAttribute('transform'))!.split(' scale')[0]).toBe(garde!.split(' scale')[0])
+})
+
+test('« Déplacer » un tunnel : les droites libres s’allument, il change de droite', async ({ page }) => {
+  await decorer(page)
+  await outil(page, 'Tunnel').press('Enter')
+  const tunnel = tapis(page).locator('[data-habit="tunnel"]')
+  const avant = await tunnel.getAttribute('transform')
+  await outil(page, 'Déplacer').click()
+  await toucher(page, await tunnel.boundingBox().then((b) => ({ x: b!.x + b!.width / 2, y: b!.y + b!.height / 2 })))
+  await expect(tapis(page).locator('[data-place]')).toHaveCount(4)
+  const places = await tapis(page).locator('[data-place]').all()
+  const loin = await Promise.all(places.map(async (p) => (await p.boundingBox())!))
+  const ici = (await tunnel.boundingBox())!
+  const cible = loin.sort((a, b) => Math.hypot(b.x - ici.x, b.y - ici.y) - Math.hypot(a.x - ici.x, a.y - ici.y))[0]!
+  await toucher(page, { x: cible.x + cible.width / 2, y: cible.y + cible.height / 2 })
+  await expect(tunnel).not.toHaveAttribute('transform', avant!)
+})
+
+test('au clavier : les flèches déplacent le décor tenu', async ({ page }) => {
+  await decorer(page)
+  await outil(page, 'Vache').press('Enter')
+  const avant = await centre(page, 'animal')
+  await outil(page, 'Déplacer').press('Enter')
+  await expect(tapis(page).locator('[data-saisi]')).toHaveCount(1)
+  await expect(page.locator('.decorer .consigne')).toHaveText('Les flèches déplacent une vache.')
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+  await expect.poll(async () => (await centre(page, 'animal')).x).toBeGreaterThan(avant.x + 10)
+  await outil(page, 'Tourner').press('Enter')
+  await outil(page, 'Tourner').press('Enter')
+  await expect(poses(page, 'animal').locator('[transform="rotate(-90)"]')).toHaveCount(1)
+})

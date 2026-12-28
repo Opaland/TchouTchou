@@ -47,6 +47,25 @@ describe('les décors d’un circuit tourné ou retourné', () => {
     expect(liste[2]!.rang).toBeDefined()
   })
 
+  it.each([
+    ['commencé ailleurs', tourne(BOUCLE, 5)],
+    ['en miroir', miroir(BOUCLE)],
+    ['parcouru dans l’autre sens', envers(BOUCLE)],
+  ])('%s : une bête qu’on a tournée regarde toujours le même bout de voie (#631)', (_, code) => {
+    const bete: DecorPose = { genre: 'animal', x: -250, y: 260, variante: 1, tour: 3 }
+    /** L'écart entre le regard de la bête et la direction de chaque rail, au signe près (le miroir l'inverse). */
+    const regard = (lettres: string, l: DecorPose[]) => {
+      const c = circuit(lettres)
+      const d = situer(l, c, cat, largeur)[0]!
+      return c.elements
+        .map((e, i) => avancerPartiel(tracer(c, cat).poses[i]!, e, cat, 0.5))
+        .map((m) => Math.round(Math.cos((d.cap * Math.PI) / 180 - Math.atan2(m.y - d.y, m.x - d.x)) * 20))
+        .sort((a, b) => a - b)
+    }
+    const { liste } = decorsDu({ [BOUCLE]: [bete] }, circuit(code), cat)
+    expect(regard(code, liste)).toEqual(regard(BOUCLE, [bete]))
+  })
+
   it('un autre circuit n’en reçoit aucun', () => {
     expect(decorsDu({ [BOUCLE]: POSES }, circuit('GGGGLLGGGGLL'), cat).liste).toEqual([])
   })
