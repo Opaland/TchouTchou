@@ -258,6 +258,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .scene .va-gare .icone { width: 1.7rem; height: 1.7rem; }
 .scene .va-gare[data-en-route] { background: var(--vert); color: var(--blanc); }
+/* Allumé par le frein et non par un appui : vert pâle cerclé, sans le plein du bouton enfoncé. */
+.scene .va-gare[data-frein] { background: #b9dfca; color: var(--vert); box-shadow: inset 0 0 0 3px var(--vert); }
 .scene .voyage.monte { background: var(--vert); color: var(--blanc); }
 /* Le poste de conduite : un cadran et une manette, à la place des trois boutons. */
 .scene .pile { display: flex; flex-direction: column; justify-content: flex-end; align-self: flex-end; gap: 0.4rem; }

@@ -51,6 +51,18 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Les étoiles du jeu et les réglages du train abîmés sont aussi mis de côté**,
   airs des clochettes compris, avant d’être remplacés. Les Réglages les rendent
   dans un fichier.
+- **Les sons reviennent avec le réseau.** Un bruit resté introuvable est
+  redemandé dès que la connexion revient, au lieu d’attendre jusqu’à une minute.
+- **Un son abîmé n’est plus retéléchargé sans fin.** Après trois arrivées
+  illisibles, le bruit de remplacement reste, sans user le forfait.
+- **« Gare » se souvient qu’on a insisté.** Passer par le plan pendant que le
+  train glisse vers le quai ne fait plus repartir le train à l’appui suivant.
+- **« Gare » allumé par le frein se reconnaît.** Il est vert pâle cerclé quand
+  le train s’arrête devant le quai, et plein vert quand on a appuyé dessus.
+- **La manette dit que le train va seul.** Au frein juste avant la gare, le
+  poste de conduite montre que le train finit son arrêt tout seul.
+- **Un seul véhicule ne fait plus « les trains ».** En vidant la caisse, l’écran
+  dit « Le véhicule est parti aussi ».
 
 ### Le moteur
 

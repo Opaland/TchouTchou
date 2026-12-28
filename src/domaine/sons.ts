@@ -326,9 +326,15 @@ export const RAPPEL = { hauteur: 1400, duree: 0.05, volume: 1.4, ecart: 0.15 }
 /** Secondes d'attente avant de redemander un son resté introuvable ; la dernière vaut pour toutes les suivantes. */
 const REPRISES = [2, 10, 30, 60]
 
-/** Le son a échoué `echecs` fois, la dernière il y a `depuis` secondes : faut-il le redemander ? */
-export function aRedemander(echecs: number, depuis: number): boolean {
-  return depuis >= REPRISES[Math.min(echecs, REPRISES.length) - 1]!
+/** Arrivé autant de fois illisible, le fichier est tenu pour abîmé : le retélécharger n'y changerait rien. */
+const ABIMES = 3
+
+/**
+ * Le son a échoué `echecs` fois, dont `abimes` en arrivant illisible, la dernière il y a `depuis` secondes :
+ * faut-il le redemander ?
+ */
+export function aRedemander(echecs: number, depuis: number, abimes = 0): boolean {
+  return abimes < ABIMES && depuis >= REPRISES[Math.min(echecs, REPRISES.length) - 1]!
 }
 
 /** Le moteur enregistré de chaque train, joué en boucle ; la vapeur, elle, bat à coups séparés. */

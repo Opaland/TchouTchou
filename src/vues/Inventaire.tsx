@@ -141,12 +141,12 @@ export function Inventaire() {
   if (parPhoto) return <ComptagePhoto />
 
   // Vider la caisse emporte aussi les trains, comptés bien plus bas dans la page : le bandeau le dit.
-  const trainsPartis = !toutAnnule && vehicules === 0 && materielAvant !== null && totalMateriel(materielAvant) > 0
+  const partis = !toutAnnule && vehicules === 0 && materielAvant !== null ? totalMateriel(materielAvant) : 0
   const nombreAnnulable = plusAvant.length > 0 ? ` (${plusAvant.length + 1})` : ''
   const annulation = (avant || toutAnnule) && (
     <p className={enBarre ? 'annulation' : 'avis annulation'} role="status" tabIndex={-1} ref={bandeau}>
       <span className="dit">
-        {typo(`${toutAnnule ? 'La caisse est comme avant' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.${trainsPartis ? ' Les trains sont partis aussi.' : ''}`)}
+        {typo(`${toutAnnule ? 'La caisse est comme avant' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.${partis > 1 ? ' Les trains sont partis aussi.' : partis === 1 ? ' Le véhicule est parti aussi.' : ''}`)}
       </span>
       <button
         type="button"
