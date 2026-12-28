@@ -23,8 +23,8 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
   const catLibre = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const libre = choix && 'libre' in choix ? choix : null
   const niveauDuCircuit = useMemo(
-    () => (libre && jouable(libre.libre, catLibre) ? niveauLibre(libre.libre, libre.avecTrain, longueurTotale(libre.libre, catLibre)) : null),
-    [libre, catLibre],
+    () => (libre && jouable(libre.libre, catLibre, cotes.largeur) ? niveauLibre(libre.libre, libre.avecTrain, longueurTotale(libre.libre, catLibre)) : null),
+    [libre, catLibre, cotes.largeur],
   )
   // Au clavier, chaque écran du jeu commence à son titre, pas au début de nulle part.
   const titre = useRef<HTMLHeadingElement>(null)
@@ -71,7 +71,8 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
       <button type="button" className="retour" onClick={revenir}>Retour</button>
       <h1 ref={titre} tabIndex={-1}>Chef de gare</h1>
       <p className="chapo">Conduis les trains, bascule les aiguillages, emmène chaque voyageur à sa gare.</p>
-      {libre && <p className="avis alerte" role="alert">Ce circuit est trop petit ou pas bien fermé pour y jouer.</p>}
+      {/* Le bouton du circuit est tout en bas du menu : sans cela, le refus s’écrit hors de l’écran. */}
+      {libre && <p className="avis alerte" role="alert" ref={(p) => p?.scrollIntoView({ block: 'nearest' })}>Ce circuit est trop petit pour jouer, ou ne se monte pas tel quel.</p>}
       <ol className="jeu-niveaux">
         {NIVEAUX.map((n, i) => {
           const libreAcces = ouvert(ids, etoiles, i)
