@@ -4,11 +4,12 @@ import { VITESSES } from '../../domaine/conduite'
 import type { Catalogue } from '../../domaine/circuit'
 import { lirePreferences, ecrirePreferences } from '../../etat/preferences'
 import { creerSon, type SonTrain } from '../../trois/son'
-import { aiguillageBloque, avancer, bilan, gareSous, basculer, commander, creerPartie, etoiles, inverser, type Niveau, type Partie } from '../domaine/partie'
+import { aiguillageBloque, avancer, bilan, gareSous, basculer, commander, creerPartie, etoiles, etoilesEnJeu, inverser, type Niveau, type Partie } from '../domaine/partie'
 import { sensVoie, type SensVoie } from '../domaine/places'
 import { aiguillages } from '../domaine/reseau'
 import { distanceJusqua, longueurDe } from '../domaine/trains'
 import { creerSceneJeu, VUES, webglDisponible, type SceneJeu, type Vue } from '../rendu/scene'
+import { Etoiles } from './Etoiles'
 import { Forme } from './Forme'
 import { Branche, Picto } from './Picto'
 import { jouerChoc, jouerFete, preparerBruits } from './bruits'
@@ -19,6 +20,8 @@ interface Props {
   cat: Catalogue
   /** Le numéro affiché ; absent en jeu libre. */
   numero?: number
+  /** Qui joue : ses étoiles sont gardées. Absent en jeu libre. */
+  joueur?: { nom: string; dessin: string }
   gagne: (etoiles: number) => void
   suivant?: () => void
   retour: () => void
@@ -33,6 +36,7 @@ interface Tableau {
   atteles: number
   bilan: ReturnType<typeof bilan>
   etoiles: number
+  score: number
   choisi: string
   /** Au premier niveau : le bouton que la leçon fait clignoter. */
   lecon: 'partir' | 'arreter' | null
@@ -61,6 +65,7 @@ function instantane(p: Partie, choisi: string): Tableau {
     atteles: p.atteles,
     bilan: bilan(p),
     etoiles: etoiles(p),
+    score: etoilesEnJeu(p),
     choisi,
     trains: p.rames.filter((r) => r.pilote === 'joueur').map((r) => ({ id: r.id, nom: r.nom, couleur: r.couleur, vitesse: Math.round(r.vitesse), cran: r.cran, aBord: r.aBord.map((v) => v.vers) })),
     quais: Object.fromEntries(p.niveau.gares.map((g) => [g.id, p.quais.filter((v) => v.de === g.id).length])),
@@ -82,7 +87,7 @@ const ENCORE = 'Appuie encore pour tout recommencer.'
 
 const premierTrain = (n: Niveau) => n.trains.find((t) => (t.pilote ?? 'joueur') === 'joueur')!.id
 
-export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autreTrain }: Props) {
+export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retour, autreTrain }: Props) {
   const toile = useRef<HTMLCanvasElement>(null)
   const partie = useRef<Partie | null>(null)
   const scene = useRef<SceneJeu | null>(null)
@@ -330,6 +335,12 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
           <strong data-testid="livres">{tableau.livres}/{niveau.voyageurs.length}</strong>
           <span>arrivés</span>
           {(niveau.aAtteler ?? 0) > 0 && <span>wagon {tableau.atteles}/{niveau.aAtteler}</span>}
+          {joueur && (
+            <span className="jeu-joueur">
+              <b role="img" aria-label={`Joueur : ${joueur.nom}`}>{joueur.dessin}</b>
+              <Etoiles n={tableau.score} label="Score" />
+            </span>
+          )}
         </div>
       </header>
       <div className="jeu-bandeau" inert={fini}>

@@ -77,7 +77,9 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Le jeu « Chef de gare »** (moteur Babylon.js, `src/jeu/`) : conduire les
   trains, basculer les aiguillages, emmener chaque voyageur à sa gare. Dix
   niveaux, posés le long d'un chemin, à débloquer avec trois étoiles, et le jeu libre sur ses propres
-  circuits (« Piloter dans le jeu »). Trois vues. Les niveaux emploient les
+  circuits (« Piloter dans le jeu »). Chacun choisit son animal et garde ses
+  étoiles ; le score se voit pendant la partie, « Scores » compare les joueurs de
+  l'appareil, et l'on remet un joueur à zéro dans Réglages. Trois vues. Les niveaux emploient les
   longueurs des vrais rails, mais leurs aiguillages ne sont pas la vraie pièce :
   ce ne sont pas des plans de montage. Chaque niveau est réussi par
   un test ; il n'a pas été essayé sur un vrai téléphone ni par des enfants, et

@@ -27,6 +27,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Dans le jeu, chacun ses étoiles.** « Qui joue ? » : on touche son animal (renard, grenouille, panda
+  ou poussin), sans rien écrire. Les étoiles déjà gagnées restent au renard. Elles partent aussi dans la
+  copie de secours ; la reprendre ajoute les étoiles sans en retirer, et « Annuler ce remplacement » les
+  retire.
+- **Le score se voit pendant la partie.** En haut, l’animal du joueur et trois étoiles : une s’éteint au
+  « Boum ! », une autre quand le temps est passé. Au menu du jeu, « Scores » compare les joueurs de
+  l’appareil, niveau par niveau. Rien n’est envoyé nulle part.
+- **Remettre les étoiles à zéro.** Dans Réglages, derrière la porte des grands : « Remettre … à zéro »,
+  puis un second appui. Seul ce joueur repart de zéro, et ses niveaux se referment sauf le premier.
 - **Le menu du jeu est un chemin à suivre.** Les dix niveaux sont reliés par un bout de voie, en
   serpentin ; chacun montre sa vraie table (ses rails et ses gares), et un petit train tourne sur celui
   que l’on doit jouer. Les niveaux fermés sont grisés sous un cadenas. Si le téléphone demande moins

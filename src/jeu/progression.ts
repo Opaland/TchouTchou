@@ -1,28 +1,117 @@
-/** Les étoiles gagnées, gardées sur l'appareil à part du reste. */
+/**
+ * Les étoiles gagnées, gardées sur l'appareil à part du reste, joueur par joueur.
+ * Le premier joueur garde sa place d'avant les profils (`CLE_JEU`, même forme) : rien à déplacer, rien à perdre.
+ */
 export const CLE_JEU = 'tchoutchou-jeu-v1'
+/** Qui joue, et les étoiles des autres joueurs. */
+const CLE_JOUEURS = 'tchoutchou-jeu-joueurs-v1'
 
 export type Etoiles = Record<string, number>
 
-export function lireEtoiles(): Etoiles {
+/** Un joueur se reconnaît à son animal : ni prénom à taper, ni photo. */
+export const JOUEURS = [
+  { id: 'renard', nom: 'Renard', dessin: '🦊' },
+  { id: 'grenouille', nom: 'Grenouille', dessin: '🐸' },
+  { id: 'panda', nom: 'Panda', dessin: '🐼' },
+  { id: 'poussin', nom: 'Poussin', dessin: '🐥' },
+] as const
+
+export type Joueur = (typeof JOUEURS)[number]['id']
+
+const PREMIER: Joueur = JOUEURS[0].id
+
+const estJoueur = (x: unknown): x is Joueur => JOUEURS.some((j) => j.id === x)
+
+/** Ne garde d'un contenu douteux que des nombres d'étoiles de 1 à 3. */
+function saines(brut: unknown): Etoiles {
+  if (typeof brut !== 'object' || brut === null || Array.isArray(brut)) return {}
+  return Object.fromEntries(Object.entries(brut).filter((e): e is [string, number] => Number.isInteger(e[1]) && (e[1] as number) >= 1 && (e[1] as number) <= 3))
+}
+
+function lire(cle: string): unknown {
   try {
-    const brut: unknown = JSON.parse(localStorage.getItem(CLE_JEU) ?? '{}')
-    if (typeof brut !== 'object' || brut === null || Array.isArray(brut)) return {}
-    return Object.fromEntries(Object.entries(brut).filter((e): e is [string, number] => Number.isInteger(e[1]) && (e[1] as number) >= 1 && (e[1] as number) <= 3))
+    return JSON.parse(localStorage.getItem(cle) ?? 'null')
   } catch {
-    return {}
+    return null
   }
 }
 
-/** Garde le meilleur résultat. */
-export function garderEtoiles(niveau: string, n: number): Etoiles {
-  const toutes = lireEtoiles()
-  if (n > (toutes[niveau] ?? 0)) toutes[niveau] = n
+function ecrire(cle: string, valeur: unknown) {
   try {
-    localStorage.setItem(CLE_JEU, JSON.stringify(toutes))
+    localStorage.setItem(cle, JSON.stringify(valeur))
   } catch {
-    // Navigation privée : les étoiles valent pour cette visite.
+    // Navigation privée ou mémoire pleine : cela vaut pour cette visite.
   }
+}
+
+function lireAutres(): { courant: Joueur; etoiles: Partial<Record<Joueur, unknown>> } {
+  const brut = lire(CLE_JOUEURS) as { courant?: unknown; etoiles?: unknown } | null
+  return {
+    courant: estJoueur(brut?.courant) ? brut.courant : PREMIER,
+    etoiles: typeof brut?.etoiles === 'object' && brut.etoiles !== null ? brut.etoiles : {},
+  }
+}
+
+export const lireJoueur = (): Joueur => lireAutres().courant
+
+export function choisirJoueur(joueur: Joueur) {
+  ecrire(CLE_JOUEURS, { ...lireAutres(), courant: joueur })
+}
+
+export function lireEtoiles(joueur: Joueur = lireJoueur()): Etoiles {
+  return saines(joueur === PREMIER ? lire(CLE_JEU) : lireAutres().etoiles[joueur])
+}
+
+function ecrireEtoiles(joueur: Joueur, etoiles: Etoiles) {
+  if (joueur === PREMIER) return ecrire(CLE_JEU, etoiles)
+  const autres = lireAutres()
+  ecrire(CLE_JOUEURS, { ...autres, etoiles: { ...autres.etoiles, [joueur]: etoiles } })
+}
+
+/** Garde le meilleur résultat. */
+export function garderEtoiles(niveau: string, n: number, joueur: Joueur = lireJoueur()): Etoiles {
+  const toutes = lireEtoiles(joueur)
+  if (n > (toutes[niveau] ?? 0)) toutes[niveau] = n
+  ecrireEtoiles(joueur, toutes)
   return toutes
+}
+
+/** Remet un joueur à zéro ; les autres ne changent pas. */
+export const effacerEtoiles = (joueur: Joueur) => ecrireEtoiles(joueur, {})
+
+/** Les étoiles de ceux qui en ont : pour la copie de secours et le tableau. */
+export function lireJeu(): Partial<Record<Joueur, Etoiles>> {
+  return Object.fromEntries(JOUEURS.map((j) => [j.id, lireEtoiles(j.id)] as const).filter(([, e]) => Object.keys(e).length > 0))
+}
+
+/** Ce que la dernière reprise a changé, pour pouvoir l'annuler tant que la page reste ouverte. */
+let repris: { joueur: Joueur; niveau: string; avant?: number; apres: number }[] = []
+
+/** Ajoute les étoiles d'une copie à celles de l'appareil : le meilleur de chaque niveau reste, rien n'est retiré. */
+export function reprendreJeu(brut: unknown) {
+  repris = []
+  if (typeof brut !== 'object' || brut === null) return
+  for (const { id } of JOUEURS) {
+    if (!Object.hasOwn(brut, id)) continue
+    for (const [niveau, n] of Object.entries(saines((brut as Record<string, unknown>)[id]))) {
+      const avant = lireEtoiles(id)[niveau]
+      if (n <= (avant ?? 0)) continue
+      garderEtoiles(niveau, n, id)
+      repris.push({ joueur: id, niveau, avant, apres: n })
+    }
+  }
+}
+
+/** Retire ce que la reprise avait ajouté ; ce qui a été gagné ou remis à zéro depuis ne bouge pas. */
+export function annulerReprise() {
+  for (const { joueur, niveau, avant, apres } of repris) {
+    const etoiles = lireEtoiles(joueur)
+    if (etoiles[niveau] !== apres) continue
+    if (avant === undefined) delete etoiles[niveau]
+    else etoiles[niveau] = avant
+    ecrireEtoiles(joueur, etoiles)
+  }
+  repris = []
 }
 
 /** Le premier niveau est ouvert ; chacun des autres s'ouvre quand le précédent est réussi. */

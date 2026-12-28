@@ -382,9 +382,9 @@ En cours sur la branche locale `claude/routine-jeu-raz`, pas encore en ligne.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 209 | Chacun joue sous son profil et garde ses étoiles | 654 | 🔨 |
-| 210 | Le score se voit pendant la partie, et un tableau compare les joueurs | 655 | 🔨 |
-| 211 | Un joueur remet ses étoiles à zéro, en deux appuis | 656 | 🔨 |
+| 209 | Chacun joue sous son profil et garde ses étoiles | 654 | ✅ |
+| 210 | Le score se voit pendant la partie, et un tableau compare les joueurs | 655 | ✅ |
+| 211 | Un joueur remet ses étoiles à zéro, en deux appuis | 656 | ✅ |
 
 ## 28. Le jeu comme un vrai jeu (lots 212 à 217)
 
