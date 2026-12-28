@@ -21,6 +21,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Corrections
+
+- **Une copie qui n’a que des étoiles du jeu le dit sans se contredire.** Plus
+  de « que des mesures » suivi de « les étoiles sont avec ».
+
 ## 1.2.0 — 28 décembre 2026
 
 ### L'application
