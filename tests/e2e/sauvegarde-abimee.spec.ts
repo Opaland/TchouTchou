@@ -51,3 +51,34 @@ test('« Fermer » retire l’avis pour de bon', async ({ page }) => {
   await page.locator('h1').first().waitFor()
   await expect(avis).toHaveCount(0)
 })
+
+test('des étoiles et des airs abîmés sont mis de côté avant d’être remplacés, et Réglages les rend', async ({ page }) => {
+  const jeu = '{"courant":"panda","etoiles":{"panda":{"depart":'
+  const train = '{"mesAirs":[[1'
+  await page.goto('/')
+  await page.evaluate(([j, t]) => {
+    localStorage.setItem('tchoutchou-jeu-joueurs-v1', j!)
+    localStorage.setItem('tchoutchou-train-v1', t!)
+  }, [jeu, train])
+  await page.reload()
+  // Un enfant choisit son animal, un parent touche un réglage : les deux places sont réécrites.
+  await page.getByRole('button', { name: 'Jouer', exact: true }).click()
+  await page.getByRole('group', { name: 'Qui joue ?' }).getByRole('button', { name: 'Grenouille' }).click()
+  await page.getByRole('button', { name: 'Retour' }).click()
+  await ouvrirReglages(page)
+  await page.getByRole('checkbox', { name: 'La locomotive à vapeur fume' }).click()
+  await page.reload()
+  await page.locator('h1').first().waitFor()
+  await expect(page.getByRole('status').filter({ hasText: 'mise de côté' })).toBeVisible()
+  await ouvrirReglages(page)
+  for (const [bouton, fichier, texte] of [
+    ['Enregistrer les étoiles abîmées', 'tchoutchou-etoiles-abimees.txt', jeu],
+    ['Enregistrer les réglages du train abîmés', 'tchoutchou-train-abime.txt', train],
+  ] as const) {
+    const attente = page.waitForEvent('download')
+    await page.getByRole('button', { name: bouton }).click()
+    const rendu = await attente
+    expect(rendu.suggestedFilename()).toBe(fichier)
+    expect(await readFile(await rendu.path(), 'utf8')).toBe(texte)
+  }
+})

@@ -1,6 +1,9 @@
 import type { StateStorage } from 'zustand/middleware'
 import { estAbime } from '../domaine/abime'
+import { copiesAbimees, mettreDeCote } from './decote'
 import { useRefus } from './refus'
+
+export { copiesAbimees }
 
 /**
  * La mémoire de l'appareil, partagée par tous les onglets de l'application. Chacun retient le dernier
@@ -56,33 +59,13 @@ const pareil = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(
 /** Le dernier texte dont on sait qu'on peut écrire par-dessus sans rien perdre. */
 let sur: string | null = null
 
-const nomDeCopie = (nom: string, n: number) => `${nom}-abime${n > 1 ? `-${n}` : ''}`
-
-/** Les sauvegardes abîmées mises de côté, de la plus ancienne à la plus récente. */
-export function copiesAbimees(nom: string): string[] {
-  const copies: string[] = []
-  for (let c = lire(nomDeCopie(nom, 1)); c !== null; c = lire(nomDeCopie(nom, copies.length + 1))) copies.push(c)
-  return copies
-}
-
 /**
- * Avant d'écrire par-dessus un texte : s'il est abîmé, il est d'abord copié à côté, sans clé d'analyse.
+ * Avant d'écrire par-dessus un texte : s'il est abîmé, il est d'abord copié à côté (voir `decote.ts`).
  * Faux : la copie n'a pas pu se faire, il ne faut rien écrire.
  */
 function preserver(nom: string, texte: string | null): boolean {
   if (texte === null || texte === sur) return true
-  if (estAbime(texte)) {
-    const copie = texte.replace(/sk-ant-[A-Za-z0-9_-]+/g, '(clé retirée)')
-    const copies = copiesAbimees(nom)
-    if (!copies.includes(copie)) {
-      try {
-        window.localStorage.setItem(nomDeCopie(nom, copies.length + 1), copie)
-      } catch {
-        useRefus.setState({ refuse: true })
-        return false
-      }
-    }
-  }
+  if (estAbime(texte) && !mettreDeCote(nom, texte)) return false
   sur = texte
   return true
 }

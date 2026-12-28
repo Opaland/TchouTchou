@@ -21,6 +21,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Corrections
+
+- **Les étoiles du jeu et les réglages du train abîmés sont aussi mis de côté**,
+  airs des clochettes compris, avant d’être remplacés. Les Réglages les rendent
+  dans un fichier.
+
 ### Le moteur
 
 #### Corrections

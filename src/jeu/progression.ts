@@ -1,10 +1,12 @@
+import { objet, preserverAvant } from '../etat/decote'
+
 /**
  * Les étoiles gagnées, gardées sur l'appareil à part du reste, joueur par joueur.
  * Le premier joueur garde sa place d'avant les profils (`CLE_JEU`, même forme) : rien à déplacer, rien à perdre.
  */
 export const CLE_JEU = 'tchoutchou-jeu-v1'
 /** Qui joue, et les étoiles des autres joueurs. */
-const CLE_JOUEURS = 'tchoutchou-jeu-joueurs-v1'
+export const CLE_JOUEURS = 'tchoutchou-jeu-joueurs-v1'
 
 export type Etoiles = Record<string, number>
 
@@ -36,7 +38,18 @@ function lire(cle: string): unknown {
   }
 }
 
+/** Une table d'étoiles dont la relecture laisserait quelque chose en route. */
+const etoilesPerdues = (brut: unknown) => !objet(brut) || Object.keys(brut as object).length > Object.keys(saines(brut)).length
+
+function joueursPerdus(brut: unknown): boolean {
+  const o = objet(brut)
+  if (!o || (o.courant !== undefined && !estJoueur(o.courant))) return true
+  return o.etoiles !== undefined && (!objet(o.etoiles) || Object.values(o.etoiles as object).some(etoilesPerdues))
+}
+
 function ecrire(cle: string, valeur: unknown) {
+  // Ce qui est là et ne se lit pas en entier est mis de côté avant d'être remplacé.
+  if (!preserverAvant(cle, cle === CLE_JEU ? etoilesPerdues : joueursPerdus)) return
   try {
     localStorage.setItem(cle, JSON.stringify(valeur))
   } catch {

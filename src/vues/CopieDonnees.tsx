@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { contenu, COPIE_MAX, ecrireCopie, lireCopie, nomDeFichier, type Contenu, type RaisonRefus } from '../domaine/copie'
 import type { Donnees } from '../domaine/sauvegarde'
 import { copieAnnulable, useMagasin } from '../etat/magasin'
-import { copiesAbimees } from '../etat/stockage'
 import { annulerReprise, lireJeu, reprendreJeu } from '../jeu/progression'
+import { sauvegardesDeCote, type Abimee } from './abimees'
 import { typo } from './typo'
 
 const REFUS: Record<RaisonRefus, string> = {
@@ -112,9 +112,8 @@ export function CopieDonnees() {
     setLue(null)
   }
 
-  const abimees = copiesAbimees(useMagasin.persist.getOptions().name!)
-  const enregistrerAbimee = (texte: string, n: number) => {
-    const nom = `tchoutchou-sauvegarde-abimee${n > 1 ? `-${n}` : ''}.txt`
+  const abimees = sauvegardesDeCote()
+  const enregistrerAbimee = ({ texte, fichier: nom }: Abimee) => {
     telecharger(texte, 'text/plain', nom)
     direMessage(true, `Le fichier ${nom} part avec vos téléchargements.`)
   }
@@ -155,9 +154,9 @@ export function CopieDonnees() {
             {typo('Une sauvegarde abîmée a été trouvée sur cet appareil. Elle a été mise de côté, pour ne rien perdre. Enregistrez-la dans un fichier et gardez-le : « Reprendre une copie » ne sait pas le relire.')}
           </p>
           <div className="actions">
-            {abimees.map((texte, i) => (
-              <button key={i} type="button" className="bouton" onClick={() => enregistrerAbimee(texte, i + 1)}>
-                Enregistrer la sauvegarde abîmée{abimees.length > 1 ? ` ${i + 1}` : ''}
+            {abimees.map((a) => (
+              <button key={a.fichier} type="button" className="bouton" onClick={() => enregistrerAbimee(a)}>
+                {a.bouton}
               </button>
             ))}
           </div>

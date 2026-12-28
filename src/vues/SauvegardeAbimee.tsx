@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMagasin } from '../etat/magasin'
-import { copiesAbimees } from '../etat/stockage'
+import { sauvegardesDeCote } from './abimees'
 import { typo } from './typo'
 
 /** Combien de sauvegardes abîmées ont déjà été signalées : une de plus, et l'avis revient. */
@@ -20,7 +20,7 @@ export function SauvegardeAbimee() {
   const aller = useMagasin((s) => s.aller)
   const nom = useMagasin.persist.getOptions().name!
   const cle = `${nom}-abime-vu`
-  const copies = copiesAbimees(nom).length
+  const copies = sauvegardesDeCote().length
   const [ferme, setFerme] = useState(() => vues(cle))
   if (copies <= ferme) return null
   const fermer = () => {
@@ -33,7 +33,7 @@ export function SauvegardeAbimee() {
   }
   return (
     <div className="avis sauvegarde-signalee" role="status">
-      <p>{typo('Une sauvegarde abîmée a été mise de côté : des rails ou des circuits peuvent manquer. Vous pouvez l’enregistrer depuis les Réglages.')}</p>
+      <p>{typo('Une sauvegarde abîmée a été mise de côté : des rails, des circuits, des étoiles ou des réglages peuvent manquer. Vous pouvez l’enregistrer depuis les Réglages.')}</p>
       <div className="actions">
         <button
           type="button"
