@@ -276,7 +276,7 @@ test('jeu libre : un circuit gardé qui se recoupe ne se joue pas, et le menu le
   await page.getByRole('button', { name: 'Jouer', exact: true }).click()
   await page.getByRole('button', { name: 'Huit sans pont' }).click()
   await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
-  await expect(page.getByRole('alert')).toContainText('ne se monte pas tel quel')
+  await expect(page.getByRole('alert')).toHaveText('Deux rails se croisent sans pont.')
   await expect(toile(page)).toBeHidden()
 })
 
