@@ -21,6 +21,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Nouveautés
+
+- **« De près » : en relief, suivez le train d’un grand circuit.** À partir de
+  4 m de côté, ce bouton approche la vue de la locomotive et la suit ; un second
+  appui rend le circuit entier.
+
+#### Corrections
+
+- **Un long circuit ne paraît plus minuscule sur un téléphone debout.** À partir
+  de 4 m, la vue en relief s’ouvre dans le sens qui remplit le mieux l’écran.
+
 ### Le moteur
 
 #### Corrections
