@@ -227,7 +227,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       {fini ? (
         <div className="bilan" ref={bilan}>
           {/* La fête prend la place du bilan, bravo ou pièces manquantes : un seul cadre, un seul train, une seule voix. */}
-          <Fete circuit={circuit} rappel={rappel} />
+          <Fete circuit={circuit} rappel={rappel} sansTrain={Boolean(train)} />
           {!fete && (
             <div className={absentes.length > 0 ? 'avis alerte' : 'avis bravo termine'} role="status">
               {absentes.length === 0 ? (

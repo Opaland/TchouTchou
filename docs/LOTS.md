@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 202 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 252 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -18,11 +18,15 @@ comme le lot 200 (section 7). Les lots 190 à 193 (section 21) viennent de
 l'essai du train en ligne par le propriétaire, le 26/12/2026.
 Les lots 194 et 195 (section 22) sont venus ensuite, à la demande.
 Les lots 196 à 198 (section 23, « Mes trains ») viennent d'une demande du
-26/12/2026, après l'essai du train vivant ; le numéro 199 est réservé.
+26/12/2026, après l'essai du train vivant. Le lot 199 est rangé avec le lot 202
+(section 25).
 Le lot 201 (section 24) vient de l'audit du 26/12/2026 : l'application
 s'ouvrait sur un formulaire.
 Le lot 202 (section 25) vient du même audit : les cotes et les coffrets
 n'étaient pas ceux des rails Lillabo.
+Les lots 203 à 251 (sections 26 à 31, le 205 restant à la section 13)
+viennent des issues ouvertes le 28/12/2026 ; les derniers regroupent les
+finitions par écran.
 
 État : ✅ en ligne · 🔨 en cours · ⬜ à faire.
 
@@ -53,7 +57,7 @@ n'étaient pas ceux des rails Lillabo.
 | 16 | Un étang, des fleurs, un tunnel de verdure | 24 | ✅ |
 | 17 | La nuit : étoiles, lune, fenêtres allumées, phare de la locomotive | 24 | ✅ |
 | 18 | Les saisons : neige, automne, printemps au choix | — | ⬜ |
-| 19 | La météo : pluie et arc-en-ciel | — | ⬜ |
+| 19 | La météo : pluie et arc-en-ciel | 653 | ⬜ |
 | 20 | Des paysages au choix : campagne, bord de mer, montagne, ville | — | ⬜ |
 
 ## 3. Des circuits toujours nouveaux (lots 21 à 30, et 189)
@@ -184,7 +188,7 @@ n'étaient pas ceux des rails Lillabo.
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 101 | L'écran reste allumé pendant tout le montage | 36 | ✅ |
-| 102 | « Je ne l'ai pas » : l'application propose l'échange exact avec ce qui reste dans la caisse | 37 | ⬜ |
+| 102 | « Je ne l'ai pas » : l'application propose l'échange exact avec ce qui reste dans la caisse | 37 | ✅ |
 | 103 | Des étiquettes en images à imprimer et à coller sur les bacs de rails | 52 | ⬜ |
 | 104 | Quatre portiques numérotés à imprimer, à plier et à poser sur le vrai circuit | 53 | ⬜ |
 | 105 | Le coin des parents : trois phrases à dire pendant le montage | 57 | ⬜ |
@@ -198,11 +202,11 @@ n'étaient pas ceux des rails Lillabo.
 | 108 | La fin de séance en douceur : le train rentre au dépôt et la lumière baisse | 38 | ⬜ |
 | 109 | Chaque pièce dit son nom quand on la touche | 42 | ⬜ |
 | 110 | « Jeu tranquille » : un interrupteur qui cache médailles, défis et compteurs | 43 | ⬜ |
-| 111 | L'écran « Calme » : régler à part les sons, la fumée et les secousses | 44 | ⬜ |
+| 111 | L'écran « Calme » : régler à part les sons, la fumée et les secousses | 44 | ✅ |
 | 112 | La « vue douce » depuis la locomotive, pour ne pas avoir mal au cœur | 45 | ⬜ |
-| 113 | Quitter ou tout effacer demande deux gestes | 46 | ⬜ |
+| 113 | Quitter ou tout effacer demande deux gestes | 46 | ✅ |
 | 114 | Une porte pour les grands devant les réglages et les liens qui sortent | 47 | ✅ |
-| 115 | « Revenir à hier », et sa caisse gardée dans un fichier | 51 | ⬜ |
+| 115 | « Revenir à hier », et sa caisse gardée dans un fichier (fait : le fichier ; reste : revenir à hier) | 51 | 🔨 |
 | 116 | Chaque type de rail a son motif et son symbole, lisibles sans la couleur | 62 | ⬜ |
 | 117 | Tout ce qui se glisse se fait aussi en tapant, et aucun bouton au ras du bord de l'écran | 71 | ⬜ |
 
@@ -226,7 +230,7 @@ n'étaient pas ceux des rails Lillabo.
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 127 | Deux bouts pareils face à face : l'application le voit avant lui, dit quelle pièce retourner, et ne propose plus que des circuits qui s'emboîtent | 40 | ⬜ |
-| 128 | Sur chaque circuit : « j'ai, il prend, il reste », rail par rail | 48 | ⬜ |
+| 128 | Sur chaque circuit : « j'ai, il prend, il reste », rail par rail | 48 | ✅ |
 | 129 | L'essai d'emboîtement entre deux marques, que l'application retient | 65 | ⬜ |
 | 130 | Les petits rails à deux tenons ou à deux trous, et « la pièce qui débloque ce circuit » | 73 | ⬜ |
 | 131 | Le bilan de la caisse : ce qu'il a en trop, ce qui le bloque | 78 | ⬜ |
@@ -323,12 +327,13 @@ n'étaient pas ceux des rails Lillabo.
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 190 | De vrais sons de train : la vapeur qui fait « tchou » et siffle, la diesel qui gronde et corne, le souffle du train à grande vitesse | 247 | 🔨 |
-| 191 | Le « train rapide » devient le « Train à grande vitesse » | 248 | 🔨 |
+| 191 | Le « train rapide » devient le « Train à grande vitesse » | 248 | ✅ |
 | 192 | Un carillon de gare à quatre notes quand le train s'arrête | 248 | 🔨 |
-| 193 | Encore des vrais sons : roues sur les rails, cloche du passage à niveau, ambiance de gare | 247 | ⬜ |
+| 193 | Encore des vrais sons : roues sur les rails, cloche du passage à niveau, ambiance de gare | 247 | 🔨 |
 
-Les lots 190 à 192 sont écrits et testés ; ils passent à ✅ quand le
-propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
+Les vrais enregistrements sont en ligne depuis la version 1.0.0. Les lots 190,
+192 et 193 passent à ✅ quand le propriétaire les a écoutés (voir
+`docs/SONS.md`, « Reste à faire »).
 
 ## 22. Des trains comme les vrais (lots 194 à 195)
 
@@ -358,9 +363,108 @@ propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
 | 202 | Avec le coffret de la boîte, le huit de la boîte : un pont posé sur le tunnel, et des tailles qui collent au tapis | — | ✅ |
 | 199 | Sur le plan, le petit train entre dans le tunnel, puis passe au-dessus | 202 | ✅ |
 
+## 26. Toute la caisse dans les idées (lots 203 à 208, sauf le 205)
+
+Demande du propriétaire du 28/12/2026 : chaque pièce possédée apparaît dans des
+idées ; quand c’est impossible, l’écran dit pourquoi. Une étape par lot.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 203 | Une pièce de la caisse absente des idées est nommée, avec la raison | 726 | ⬜ |
+| 204 | Le grand pont à trois arcs apparaît dans des idées, avec un montage qui tient | 726 | ⬜ |
+| 206 | La plaque tournante apparaît dans des idées | 726 | ⬜ |
+| 207 | Le Y à un bouton et le Y à deux boutons apparaissent dans des idées | 726 | ⬜ |
+| 208 | Les piliers de pont et les tunnels que l’on possède se retrouvent dans les idées | 726 | ⬜ |
+
+## 27. Le jeu à plusieurs (lots 209 à 211)
+
+En cours sur la branche locale `claude/routine-jeu-raz`, pas encore en ligne.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 209 | Chacun joue sous son profil et garde ses étoiles | 654 | ✅ |
+| 210 | Le score se voit pendant la partie, et un tableau compare les joueurs | 655 | ✅ |
+| 211 | Un joueur remet ses étoiles à zéro, en deux appuis | 656 | ✅ |
+
+## 28. Le jeu comme un vrai jeu (lots 212 à 217)
+
+Le propriétaire a choisi le 28/12/2026 un rendu Babylon poussé (direction
+étudiée dans l’issue 446). L’issue 652 parle encore de three.js : à accorder
+avec la section suivante. Le menu des niveaux est sur une branche locale, pas
+encore en ligne.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 212 | Le menu des niveaux devient un chemin, avec les vignettes des tables et un train qui roule | 555 | 🔨 |
+| 213 | Autour des gares, des animaux, de l’eau et des choses qui bougent | 556 | ⬜ |
+| 214 | Une vraie fête à la victoire : tour d’honneur, voyageurs qui sautent, visage au train | 556 | ⬜ |
+| 215 | Le ciel, la lumière du jour et les ombres changent | 652 | ⬜ |
+| 216 | Un paysage autour de la table, avec de l’eau et des plantes qui bougent | 652 | ⬜ |
+| 217 | La neige, le brouillard et le vent au choix, coupés en mode calme (la pluie : lot 19) | 653 | ⬜ |
+
+## 29. Un seul moteur Babylon (lots 218 à 228)
+
+Suivi du chantier : issue 646. À faire dans l’ordre, une grosse issue au plus à
+la fois ; l’ancien rendu reste tant que le nouveau n’a pas tout repris.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 218 | Un interrupteur discret compare l’ancienne et la nouvelle vue en 3D | 635 | ⬜ |
+| 219 | La voie, le pont, les piliers et le tunnel dessinés par le nouveau moteur | 636 | ⬜ |
+| 220 | Les mêmes trains, wagons et habits dans les vues et dans le jeu | 637 | ⬜ |
+| 221 | Les décors, les pièces du coffret et les jouets qu’on touche | 638 | ⬜ |
+| 222 | La vue « En relief » : tourner et zoomer au doigt, jour et nuit, voyageurs en gare | 639 | ⬜ |
+| 223 | La petite carte, la partition et le pupitre sur le nouveau rendu | 640 | ⬜ |
+| 224 | « Dans la locomotive » : cabines, levier, freinage et regard vers le quai | 641 | ⬜ |
+| 225 | Les clochettes de couleur, qui sonnent au passage | 642 | ⬜ |
+| 226 | Le mode casque | 643 | ⬜ |
+| 227 | « Voir dans ma pièce », gare et décors compris | 644 | ⬜ |
+| 228 | Une application plus légère : three.js est retiré, après un essai sur téléphone | 645 | ⬜ |
+
+## 30. D’autres envies (lots 229 à 235)
+
+Les autres issues ouvertes sans gravité basse qu’aucun lot ne citait. Les
+issues 245, 424 et 477 (chaîne de tests, coordination, audit) ne changent rien à
+l’écran : elles n’ont pas de lot.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 229 | Un circuit de rêve, et « il ne te manque que… » pour le faire | 447 | ⬜ |
+| 230 | Des circuits de rêve avec des pièces d’autres coffrets | 447 | ⬜ |
+| 231 | Un décor à thème au choix : campagne, ville, métro, Far West, espace | 445 | ⬜ |
+| 232 | Au casque, la vue suit la tête qui tourne | 444 | ⬜ |
+| 233 | « Modifier » un grand circuit prévient que le nombre de pièces change | 511 | ⬜ |
+| 234 | La 3D revient quand le téléphone la coupe, et l’on sort du casque sans accroc | 21 | ⬜ |
+| 235 | Pour une pièce qui manque, où la trouver | 34 | ⬜ |
+
+## 31. Finitions, écran par écran (lots 236 à 251)
+
+Les issues de gravité basse, regroupées par écran : au plus dix par lot, les plus
+gênantes d’abord. Les autres restent dans le suivi GitHub.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 236 | Jeu, en partie : commandes assez grandes, refus compris, rien à faire défiler | 696, 695, 574, 572, 570, 552, 721, 720, 573, 692 | ⬜ |
+| 237 | Jeu, menu et retour : la place, les étoiles et le focus ne se perdent plus | 528, 527, 529, 571, 700, 699, 698, 701, 549, 550 | ⬜ |
+| 238 | Sons : avertisseur, carillon et sonnette reconnaissables, à un niveau juste | 541, 532, 531, 533, 534, 538, 298, 305, 542, 543 | ⬜ |
+| 239 | Atelier : un circuit en cours ou gardé ne se perd plus et porte le bon nom | 158, 160, 482, 161, 153, 493, 155, 152, 491, 171 | ⬜ |
+| 240 | Idées : des cartes justes, et « D’autres idées » qui ne se répète pas | 257, 239, 436, 438, 400, 401, 381, 386, 664, 361 | ⬜ |
+| 241 | Fiche et « Mes circuits » : les boutons à portée et des comptes qui concordent | 602, 719, 718, 450, 224, 707, 220, 229, 362, 604 | ⬜ |
+| 242 | Guide de montage : aucune pièce comptée deux fois, rien d’oublié au retour | 583, 357, 397, 622, 709, 686, 356, 339, 582, 492 | ⬜ |
+| 243 | Échange de rail : l’échange se garde, se défait et se dit partout | 592, 593, 594, 590, 589, 595, 596, 597, 598, 600 | ⬜ |
+| 244 | Décorer : les décors suivent le circuit et l’on voit où ils sont | 671, 670, 672, 631, 634, 630, 620, 618, 629, 673 | ⬜ |
+| 245 | En relief et dans la locomotive : le train et la gare bien visibles | 524, 691, 668, 207, 512, 200, 519, 518, 517, 516 | ⬜ |
+| 246 | Gare : « Gare » et « Arrêt » disent ce que le train va faire | 418, 375, 429, 704, 705, 706, 395, 394, 374 | ⬜ |
+| 247 | Trains : dessins sans défaut, noms sans confusion | 563, 561, 560, 562, 316, 315, 314, 508, 306 | ⬜ |
+| 248 | Caisse et comptage par photos : rien de perdu, des totaux justes | 502, 675, 409, 348, 134, 327, 317, 318, 472, 674 | ⬜ |
+| 249 | Sauvegarde et mémoire pleine : on est prévenu avant de perdre quelque chose | 677, 679, 680, 611, 610, 388, 623, 678, 681, 612 | ⬜ |
+| 250 | Ma pièce : on la retrouve, et le plan se lit et se règle | 177, 190, 187, 188, 181, 182, 189, 186, 291, 184 | ⬜ |
+| 251 | Texte agrandi et petits écrans : rien ne déborde ni ne passe sous le menu | 387, 487, 130, 129, 390, 497, 484, 485, 431, 513 | ⬜ |
+
 ## Déjà en ligne
 
 | Version | Ce qui est arrivé |
 |---|---|
 | 0.1.0 | Caisse, idées de circuits, plan, relief, vue locomotive, mode casque, vue dans la pièce, guide de montage, partage, impression |
 | 0.1.1 | Pilier du pont jamais sur une voie, liens abîmés signalés, dessin des courbes dans le bon sens |
+| 1.0.0 | Le jeu « Chef de gare », les vrais sons, les décors posés par les enfants, l'échange de rail, « J'ai / Il prend / Il reste » |

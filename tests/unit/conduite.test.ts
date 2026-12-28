@@ -127,13 +127,13 @@ describe('réglages du train gardés sur l’appareil', () => {
   it('survivent à une relecture, et un contenu abîmé rend les réglages de départ', async () => {
     const { CLE_TRAIN, ecrirePreferences, lirePreferences } = await import('../../src/etat/preferences')
     localStorage.clear()
-    expect(lirePreferences()).toEqual({ son: true, modele: 'electrique', nuit: false, ambiance: true, pupitre: false, melodie: null, mesAirs: [] })
-    ecrirePreferences({ son: false, modele: 'vapeur', nuit: true, ambiance: true, pupitre: false, melodie: null, mesAirs: [] })
-    expect(lirePreferences()).toEqual({ son: false, modele: 'vapeur', nuit: true, ambiance: true, pupitre: false, melodie: null, mesAirs: [] })
+    expect(lirePreferences()).toEqual({ volumes: { train: 'normal', voix: 'normal', ambiance: 'normal' }, penche: true, secousses: true, fumee: true, son: true, modele: 'electrique', nuit: false, pupitre: false, melodie: null, mesAirs: [] })
+    ecrirePreferences({ volumes: { train: 'normal', voix: 'normal', ambiance: 'normal' }, penche: true, secousses: true, fumee: true, son: false, modele: 'vapeur', nuit: true, pupitre: false, melodie: null, mesAirs: [] })
+    expect(lirePreferences()).toEqual({ volumes: { train: 'normal', voix: 'normal', ambiance: 'normal' }, penche: true, secousses: true, fumee: true, son: false, modele: 'vapeur', nuit: true, pupitre: false, melodie: null, mesAirs: [] })
     localStorage.setItem(CLE_TRAIN, '{"son":"oui","modele":"fusée","nuit":3}')
-    expect(lirePreferences()).toEqual({ son: true, modele: 'electrique', nuit: false, ambiance: true, pupitre: false, melodie: null, mesAirs: [] })
+    expect(lirePreferences()).toEqual({ volumes: { train: 'normal', voix: 'normal', ambiance: 'normal' }, penche: true, secousses: true, fumee: true, son: true, modele: 'electrique', nuit: false, pupitre: false, melodie: null, mesAirs: [] })
     localStorage.setItem(CLE_TRAIN, '{oups')
-    expect(lirePreferences()).toEqual({ son: true, modele: 'electrique', nuit: false, ambiance: true, pupitre: false, melodie: null, mesAirs: [] })
+    expect(lirePreferences()).toEqual({ volumes: { train: 'normal', voix: 'normal', ambiance: 'normal' }, penche: true, secousses: true, fumee: true, son: true, modele: 'electrique', nuit: false, pupitre: false, melodie: null, mesAirs: [] })
   })
 })
 

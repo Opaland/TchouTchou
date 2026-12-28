@@ -1,9 +1,9 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "date": "2026-12-28",
   "points": [
-    "Un rail manque au montage ? L’application propose par quoi le remplacer.",
-    "Les enfants décorent leur circuit : gare, arbres, vache, tunnel.",
-    "Dans « Je veux… », une case demande le plus grand circuit possible."
+    "Dans les Réglages, « Au calme » baisse ou coupe les bruits du train, les voix et l’ambiance.",
+    "Dans le jeu, « Qui joue ? » : chacun choisit son animal et garde ses étoiles.",
+    "Les niveaux du jeu forment un chemin : un petit train montre celui à jouer."
   ]
 }

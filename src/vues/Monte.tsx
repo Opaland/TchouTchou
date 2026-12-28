@@ -63,8 +63,9 @@ const CONFETTIS = ['rouge', 'jaune', 'bleu', 'vert', 'jaune', 'rouge'] as const
  * « Annuler » reste hors de lui pour ne pas être lu avec le bravo. Après
  * « Annuler », le cadre garde sa taille : ce qui est dessous ne remonte pas
  * sous le doigt. `rappel` : une ligne de plus sous le bravo (pièces manquantes).
+ * `sansTrain` : un petit train roule déjà à l'écran, la fête n'en fait pas passer un second.
  */
-export function Fete({ circuit, rappel }: { circuit: Circuit; rappel?: string }) {
+export function Fete({ circuit, rappel, sansTrain }: { circuit: Circuit; rappel?: string; sansTrain?: boolean }) {
   const { marquage, annulerMarquage, collection } = useMagasin()
   const ici = marquage?.id === circuit.id ? marquage : null
   const enFete = ici?.sens === 'monte' && !ici.annule
@@ -82,10 +83,15 @@ export function Fete({ circuit, rappel }: { circuit: Circuit; rappel?: string })
                 <span className={collection ? 'fanion gagnee' : 'fanion'}>
                   <Icone nom={collection ? 'etoile' : 'drapeau'} />
                 </span>
+                {/* Vide, il garde sa place parmi ses voisins : les confettis se rangent par leur rang. */}
                 <span className="convoi">
-                  <Icone nom="wagon" />
-                  <Icone nom="wagon" />
-                  <Icone nom="locomotive" />
+                  {!sansTrain && (
+                    <>
+                      <Icone nom="wagon" />
+                      <Icone nom="wagon" />
+                      <Icone nom="locomotive" />
+                    </>
+                  )}
                 </span>
                 {CONFETTIS.map((teinte, i) => (
                   <span key={i} className={`confetti ${teinte}`} />
