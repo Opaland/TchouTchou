@@ -674,6 +674,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   texte sans chiffre ne retire plus la pièce de la caisse.
 
 - **« 0,5 » dans un champ de nombre ne retire plus la pièce** : le nombre d’avant la saisie revient.
+- **Dans « Mes rails », un deux-points ne commence plus une ligne** dans les avis du comptage par photo (ni le
+  point d’interrogation de « Oublier ce comptage ? »).
 - **Jeu : les boutons ronds sont plus grands** (retour, vue, son, recommencer,
   train qui roule seul) : 60 px sur tous les téléphones. À texte très agrandi,
   le dernier ne sort plus de l’écran.
