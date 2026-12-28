@@ -1,4 +1,4 @@
-import { arriver, recharger, remplirCaisse } from './entree'
+import { arriver, recharger, remplirCaisse, jeNeLaTrouvePas } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 async function remplir(page: Page) {
@@ -86,7 +86,7 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
   await remplir(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
-  await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
+  await jeNeLaTrouvePas(page)
   for (let i = 0; i < 7; i++) {
     await page.waitForTimeout(500)
     await page.getByRole('button', { name: 'Pièce posée' }).click()
