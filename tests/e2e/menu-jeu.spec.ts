@@ -68,3 +68,12 @@ test('à 320 px et texte à 200 %, une colonne et rien ne sort sur les côtés',
     expect(c.deborde).toBeLessThanOrEqual(1)
   }
 })
+
+test('à la première venue, le menu reste en haut : « Retour » et le titre sont à l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await ouvrirLeMenu(page)
+  // Le défilement vers le train attend une image : on en laisse passer deux avant de regarder.
+  await page.evaluate(() => new Promise((fin) => requestAnimationFrame(() => requestAnimationFrame(fin))))
+  await expect(page.locator('.jeu-menu .retour')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('heading', { name: 'Chef de gare' })).toBeInViewport({ ratio: 1 })
+})

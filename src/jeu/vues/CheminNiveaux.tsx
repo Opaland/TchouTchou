@@ -31,10 +31,11 @@ export function CheminNiveaux({ cat, etoiles, choisir, viser }: { cat: Catalogue
   const ici = useRef<HTMLLIElement>(null)
   // Revenu d'une partie, on retrouve son train sans chercher. Après le titre, qui prend le focus.
   useEffect(() => {
-    if (!viser) return
+    // Rien à chercher pour qui n’a encore rien réussi : défiler lui cacherait « Retour » et le titre.
+    if (!viser || courant === 0) return
     const attente = requestAnimationFrame(() => ici.current?.scrollIntoView({ block: 'nearest' }))
     return () => cancelAnimationFrame(attente)
-  }, [viser])
+  }, [viser, courant])
 
   return (
     <div className="jeu-chemin">
