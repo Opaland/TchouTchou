@@ -228,14 +228,13 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           {/* La fête prend la place du bilan, bravo ou pièces manquantes : un seul cadre, un seul train, une seule voix. */}
           <Fete circuit={circuit} rappel={rappel} />
           {!fete && (
-            <div className={absentes.length > 0 ? 'avis alerte' : 'avis bravo'} role="status">
+            <div className={absentes.length > 0 ? 'avis alerte' : 'avis bravo termine'} role="status">
               {absentes.length === 0 ? (
                 <>
-                  {!train && (
-                    <div className="defile" aria-hidden="true">
-                      <Icone nom="locomotive" />
-                    </div>
-                  )}
+                  {/* Le bravo se voit sans lire, même quand le train roule au-dessus : la même image qu'à l'atelier. */}
+                  <span className="image-bravo" aria-hidden="true">
+                    <Icone nom="locomotive" />
+                  </span>
                   <h2>Circuit terminé, toutes les pièces y sont</h2>
                   <p>{typo('À toi ! Fais rouler ton vrai train.')}</p>
                 </>
