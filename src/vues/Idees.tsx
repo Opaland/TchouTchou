@@ -507,7 +507,8 @@ export function Idees() {
       {/* Après le bouton : la suggestion arrive une seconde plus tard, et ne doit pas le pousser sous le doigt. */}
       {!cherche && !toutVu && renfort}
       {/* Tout en bas : un outil de parent, qui ne doit rien pousser au-dessus du premier circuit. */}
-      {!essai && !cherche && <Assistant />}
+      {/* « Je veux… » n'est pas envoyé à Claude : ce qu'il vide (la demande, ou des circuits écartés parmi ceux-là) ne le bloque pas. */}
+      {!essai && !cherche && <Assistant sansCircuit={pourquoi !== null && pourquoi !== 'demande' && !(exige && (pourquoi === 'ecartes' || pourquoi === 'montes'))} />}
     </section>
   )
 }

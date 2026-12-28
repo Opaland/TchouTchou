@@ -32,9 +32,10 @@ const SOUCIS: Record<Souci, string> = {
 /**
  * « Demander à Claude » : le parent écrit son envie, l'agent cherche avec le
  * moteur de l'application. L'envoi se paie : même porte des grands que le
- * comptage par photo.
+ * comptage par photo. `sansCircuit` : l'écran sait déjà qu'aucun circuit n'est
+ * possible, l'agent chercherait avec les mêmes rails et ne ferait que coûter.
  */
-export function Assistant() {
+export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
   const { envie, ouvert, deplier, etape, message, choix, souci, ecrire, lancer, arreter, recommencer, revoir } = useAssistant()
   const cle = useCle((s) => s.cle)
   const { cotes, ouvrir, aller } = useMagasin()
@@ -129,6 +130,15 @@ export function Assistant() {
           <button type="button" className="bouton autre-envie" onClick={recommencer}>
             Une autre envie
           </button>
+        </>
+      ) : sansCircuit ? (
+        <>
+          <p>{typo('L’application ne trouve aucun circuit possible pour l’instant : Claude chercherait avec les mêmes rails et n’en trouverait pas non plus. Rien n’est envoyé, rien n’est facturé. Le message plus haut dit quoi changer.')}</p>
+          {message && (
+            <button type="button" className="bouton" onClick={revoir}>
+              Revoir les derniers conseils
+            </button>
+          )}
         </>
       ) : code ? (
         <form className="question" onSubmit={confirmer} noValidate>

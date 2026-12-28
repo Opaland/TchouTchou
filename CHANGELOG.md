@@ -21,6 +21,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Corrections
+
+- **Demander à Claude** : quand aucun circuit n'est possible (caisse qui ne se
+  ferme pas, pièce trop petite), l'envoi payant n'est plus proposé.
+
 ## 1.4.0 — 28 décembre 2026
 
 ### L'application

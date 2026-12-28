@@ -5,6 +5,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
 import { CODES } from '../../src/vues/codeAdulte'
 import { arriver, remplirCaisse } from './entree'
+import { caisses50 } from '../unit/caisses'
 import { franchirLaPorte } from './porte'
 
 const CLE = 'sk-ant-essai-0123456789-abcdefghijklmnop'
@@ -35,9 +36,9 @@ async function simuler(page: Page, reponse: (n: number) => Reponse | Promise<Rep
 const onglet = (page: Page, nom: string) => page.getByRole('navigation').getByRole('button', { name: nom })
 
 /** Une clé saisie, une caisse remplie, et l'encart ouvert sur l'écran des idées. */
-async function ouvrirAssistant(page: Page) {
+async function ouvrirAssistant(page: Page, retouches: Record<string, number> = {}) {
   await arriver(page)
-  await remplirCaisse(page)
+  await remplirCaisse(page, 1, retouches)
   await onglet(page, 'Réglages').click()
   await franchirLaPorte(page)
   await page.getByLabel('Clé Anthropic').pressSequentially(CLE)
@@ -190,4 +191,16 @@ test('refusée, la clé ne se lit nulle part : ni à l’écran, ni au journal, 
   const traces = await page.evaluate(() => JSON.stringify([document.documentElement.outerHTML, { ...localStorage }, { ...sessionStorage }, location.href, document.cookie]))
   expect(traces).not.toContain(CLE)
   expect(journal.join('\n')).not.toContain(CLE)
+})
+
+test('une caisse qui ne ferme aucun circuit ne propose pas d’envoyer une demande payante', async ({ page }) => {
+  const recues = await simuler(page, () => conseil())
+  // Trois grandes courbes et rien d'autre : aucune boucle ne se ferme.
+  const rien = Object.fromEntries(Object.keys(caisses50(1)).map((id) => [id, 0]))
+  await ouvrirAssistant(page, { ...rien, 'courbe-grande': 3 })
+  await expect(page.locator('.rien')).toBeVisible()
+  await expect(page.locator('.assistant')).toContainText('Rien n’est envoyé')
+  await expect(page.getByRole('button', { name: 'Demander', exact: true })).toHaveCount(0)
+  await expect(page.getByLabel('Votre envie')).toHaveCount(0)
+  expect(recues).toHaveLength(0)
 })
