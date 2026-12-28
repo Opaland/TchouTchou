@@ -136,6 +136,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
     try {
       dessin = creerSceneJeu(toile.current, () => partie.current!, cat, {
         calme: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        fumee: lirePreferences().fumee,
         aiguillage: bascule,
         image: (dt) => {
           avancer(p, dt)

@@ -25,6 +25,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **« Au calme », dans les Réglages.** Les bruits du train, les voix et
+  l'ambiance se règlent chacun à part : normal, doux ou coupé. Et l'on arrête un
+  à un les mouvements du train : pencher, tressauter, fumer. La case « Oiseaux
+  et grillons » est devenue le réglage de l'ambiance.
 - **Sur la fiche d’un circuit : « J’ai », « Il prend », « Il reste ».** Un
   tableau, rail par rail, dit ce que la caisse contient, ce que ce circuit prend
   et ce qui reste (ou ce qui manque). « Un deuxième circuit avec le reste » en
@@ -1277,6 +1281,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **« Moins d’animations » : le train ne penche plus dans les virages.**
 - **Un « T » ou un « U » qui se referme à 8 mm tout juste est fermé aussi dans l'atelier** : sa fiche le disait fermé, et « Modifier ce circuit » affichait « Encore 1 cm pour fermer la boucle ». Reçu par un lien, il se range aussi dans « Mes circuits ».
 - **Les longueurs des pièces de la maison ont été relevées au mètre** (lu sur
   des photos) : petite droite 10 cm au lieu de 11, très petite droite et

@@ -29,6 +29,8 @@ export type Vue = 'ensemble' | 'locomotive'
 export interface OptionsScene {
   /** Mouvements réduits : ni tangage, ni fumée, ni décor animé. Le train roule quand même. */
   calme?: boolean
+  /** Les mouvements du train qu'on garde. */
+  animations?: { penche: boolean; secousses: boolean; fumee: boolean }
   /** Les décors posés à la main. */
   decors?: DecorPose[]
   /** Le circuit sous lequel ils sont gardés, quand des rails ont été échangés. */
@@ -69,7 +71,7 @@ export interface Sonde {
   /** Longueur de voie que le train peut occuper : le tour sur une boucle, les rails posés sinon. */
   voie: number
   /** Par véhicule, de la locomotive au dernier : ce qui est dessiné (marque posée avec la forme), cap et roulis de la caisse en degrés, angle des roues en radians. */
-  vehicules: { genre: string; cap: number; roulis: number; roue: number }[]
+  vehicules: { genre: string; cap: number; roulis: number; secousse: number; roue: number }[]
   /** Nombre de bouffées de fumée visibles. */
   fumee: number
   /** Force de l'éclairage des phares. */
@@ -258,6 +260,12 @@ const HAUTEUR_REGARD = 75
 
 export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Catalogue, largeur: number, options: OptionsScene = {}): Scene3D {
   const calme = options.calme ?? false
+  // « Au calme » arrête un mouvement à la fois ; « moins d'animations », sur l'appareil, les arrête tous.
+  const bouge = {
+    penche: !calme && (options.animations?.penche ?? true),
+    secousses: !calme && (options.animations?.secousses ?? true),
+    fumee: !calme && (options.animations?.fumee ?? true),
+  }
   const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true })
   // On remet les compteurs à zéro nous-mêmes, une fois par image : la passe des ombres y est comptée.
   rendu.info.autoReset = false
@@ -453,7 +461,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   let prochaine = 0
   const souffler = (force: number) => {
     const sortie = train[0]?.cheminee
-    if (!sortie || calme) return
+    if (!sortie || !bouge.fumee) return
     const b = bouffees[prochaine]!
     prochaine = (prochaine + 1) % bouffees.length
     b.o.position.copy(sortie).applyMatrix4(train[0]!.groupe.matrix)
@@ -650,10 +658,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       v.groupe.updateMatrix()
       for (const r of v.roues) r.rotation.x = d / RAYON_ROUE
       // Le repère du véhicule a sa gauche vers +x : pencher à gauche, c'est tourner dans le sens négatif.
-      const penche = (-devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180
+      const penche = bouge.penche ? (-devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180 : 0
       v.caisse.rotation.z += (penche - v.caisse.rotation.z) * Math.min(1, dt * 5)
       const saut = i === 0 && sursaut > 0 ? Math.sin((1 - sursaut) * Math.PI) * 3.5 : 0
-      if (calme) {
+      if (!bouge.secousses) {
         v.caisse.position.y = 0
         v.caisse.rotation.x = 0
       } else {
@@ -928,6 +936,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
           genre: genreDessine(v),
           cap: (Math.atan2(avantLoco.set(0, 0, 1).applyQuaternion(v.groupe.quaternion).x, avantLoco.z) * 180) / Math.PI,
           roulis: (v.caisse.rotation.z * 180) / Math.PI,
+          secousse: Math.abs(v.caisse.position.y) + Math.abs(v.caisse.rotation.x),
           roue: v.roues[0]?.rotation.x ?? 0,
         })),
         fumee: bouffees.filter((b) => b.o.visible).length,
@@ -980,7 +989,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     },
     avertir() {
       if (!roulable) return
-      if (!calme) sursaut = 1
+      if (bouge.secousses) sursaut = 1
       for (let i = 0; i < 4; i++) souffler(1.2)
     },
     ecouterVitesse(f) {

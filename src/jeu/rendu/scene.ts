@@ -38,6 +38,8 @@ export const VUES: Vue[] = ['table', 'suivre', 'cabine']
 export interface OptionsScene {
   /** Mouvements réduits : ni fumée, ni nuages qui passent. */
   calme?: boolean
+  /** `false` : la fumée a été arrêtée dans « Au calme ». */
+  fumee?: boolean
   /** Appelée à chaque image, avec le temps écoulé en secondes. */
   image: (dt: number) => void
   aiguillage: (id: string) => void
@@ -48,7 +50,7 @@ export interface SceneJeu {
   choisir: (rame: string) => void
   detruire: () => void
   /** Pour les tests : où est à l'écran le bouton d'un aiguillage, et ce que la caméra regarde. */
-  sonde: () => { images: number; vue: Vue; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }> }
+  sonde: () => { images: number; fumees: number; vue: Vue; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }> }
 }
 
 interface Marque {
@@ -179,7 +181,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     liste.forEach((x) => x.racine.getChildMeshes().forEach((m) => ombres.addShadowCaster(m)))
     objets.set(id, liste)
     const loco = liste.find((x) => x.cheminee)
-    if (loco && !o.calme) {
+    if (loco && !o.calme && o.fumee !== false) {
       const f = new ParticleSystem(`fumee-${id}`, 80, scene)
       f.particleTexture = texture
       f.emitter = loco.cheminee as unknown as Mesh
@@ -454,6 +456,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       moteur.dispose()
     },
     sonde: () => ({
+      fumees: fumees.size,
       images,
       vue,
       aiguillages: projeter(marques.map((m) => [m.aiguillage.id, m.bouton.position])),

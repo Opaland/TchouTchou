@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { bonCode, enChiffresLatins, tirerCode } from './codeAdulte'
+import { GAINS, lirePreferences } from '../etat/preferences'
 import { Icone } from './Icone'
 import { typo } from './typo'
 
@@ -40,6 +41,8 @@ export function PorteAdulte({ entrer, attendu = false }: { entrer: () => void; a
     if (refus) message.current?.scrollIntoView({ block: 'nearest' })
   }, [refus, code])
   const voix = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'
+  // Les voix coupées dans « Au calme » : pas de bouton qui ne dirait rien.
+  const [volume] = useState(() => GAINS[lirePreferences().volumes.voix])
 
   // Un adulte venu exprès (« Saisir ma clé ») trouve le champ prêt ; sinon rien n'ouvre le clavier.
   useEffect(() => {
@@ -57,6 +60,7 @@ export function PorteAdulte({ entrer, attendu = false }: { entrer: () => void; a
   const dire = () => {
     const phrase = new SpeechSynthesisUtterance(`${PHRASE}.`)
     phrase.lang = 'fr-FR'
+    phrase.volume = volume
     window.speechSynthesis.cancel()
     window.speechSynthesis.speak(phrase)
     setParle(true)
@@ -85,7 +89,7 @@ export function PorteAdulte({ entrer, attendu = false }: { entrer: () => void; a
         <GrandEtPetit />
         <p className="phrase">{PHRASE}</p>
         {/* Pour l'enfant qui ne lit pas encore : la phrase se fait entendre, là où l'appareil sait parler. */}
-        {voix && (
+        {voix && volume > 0 && (
           <button type="button" className="ecouter" aria-label={`Écouter : ${PHRASE}`} data-parle={parle ? 'oui' : 'non'} onClick={dire}>
             <Icone nom="son" />
           </button>
