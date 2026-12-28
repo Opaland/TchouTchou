@@ -115,3 +115,45 @@ test('les très grandes droites comptent parmi les rails, sans réserve sur leur
   await expect(page.locator('.chapo')).toHaveText('3\u00a0pièces dans la caisse, dont 3\u00a0rails.')
   await expect(page.locator('.pieces .piece').filter({ hasText: 'Très grande droite' })).not.toContainText('pas encore dans les circuits')
 })
+
+test('la question dit ce que le lien contient, pièce par pièce', async ({ page }) => {
+  await page.goto(LIEN)
+  await expect(question(page).getByRole('listitem')).toHaveText([/Grande courbe.*12/, /Très grande droite.*3/, /Tunnel.*2/, /Locomotive.*1/])
+  await expect(question(page)).not.toContainText('illisible')
+})
+
+test('un lien lu en partie le dit avant de remplacer', async ({ page }) => {
+  await page.goto('/#caisse=droite-240.3,tunn')
+  await expect(question(page)).toContainText('Une partie du lien est illisible')
+})
+
+const abime = (page: Page) => page.getByRole('group', { name: 'Ce lien de caisse est illisible' })
+
+test('un lien illisible le dit, sans toucher à la caisse', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { arbre: 3 } }, version: 0 })))
+  await page.goto('about:blank')
+  await page.goto('/#caisse=courbe-gr')
+  await expect(abime(page)).toBeFocused()
+  await abime(page).getByRole('button', { name: 'D’accord' }).click()
+  await expect(abime(page)).toBeHidden()
+  await expect(page.locator('h1')).toBeFocused()
+  expect((await garde(page)).inventaire).toEqual({ arbre: 3 })
+  expect(page.url()).not.toContain('caisse=')
+  // Ouvert dans l'application déjà chargée, il le dit aussi, puis un bon lien prend sa place.
+  await page.evaluate(() => (window.location.hash = '#caisse=licorne.2'))
+  await expect(abime(page)).toBeVisible()
+  await ouvrirLien(page)
+  await expect(question(page)).toBeVisible()
+  await expect(abime(page)).toBeHidden()
+})
+
+test('à 360 × 640, un long contenu ne chasse pas la question hors de l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('/#caisse=courbe-grande.12,droite-longue.8,droite-240.3,tunnel.2,grand-pont.1,pilier.4,arbre.3,tunn&trains=locomotive.1,wagon.2')
+  await expect(question(page)).toBeFocused()
+  // Deux images : le défilement vers les réponses est passé.
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))))
+  await expect(question(page).getByRole('heading')).toBeInViewport({ ratio: 1 })
+  await expect(question(page).getByRole('button', { name: 'Non, garder la mienne' })).toBeInViewport({ ratio: 1 })
+})

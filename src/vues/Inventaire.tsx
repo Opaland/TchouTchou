@@ -18,6 +18,12 @@ function pluriel(n: number, mot: string): string {
   return `${n}\u00a0${mot}${n > 1 ? 's' : ''}`
 }
 
+/** Le détail, pour que la famille le compare à sa caisse : un nombre coupé ne se voit qu'ainsi. */
+function detailDe({ inventaire, materiel }: CaisseProposee, noms: (id: string) => string): string[] {
+  const vehicules = VEHICULES.flatMap((v) => (materiel[v.id] ? [`${v.nom} : ${materiel[v.id]}`] : []))
+  return [...Object.entries(inventaire).map(([id, q]) => `${noms(id)} : ${q}`), ...vehicules]
+}
+
 function contenuDe({ inventaire, materiel }: CaisseProposee): string {
   const somme = (o: Record<string, number | undefined>) => Object.values(o).reduce<number>((s, q) => s + (q ?? 0), 0)
   const vehicules = somme(materiel)
@@ -37,7 +43,7 @@ export function Inventaire() {
   const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
   const vehicules = totalMateriel(materiel)
   const comptage = useComptage()
-  const { caisseProposee, repondreCaisse } = useMagasin()
+  const { caisseProposee, lienIllisible, repondreCaisse } = useMagasin()
   const bandeau = useRef<HTMLParagraphElement>(null)
   const parPhoto = comptage.ouvert
   const { verse, accuserVersement, versee, lacherVerse } = comptage
@@ -58,19 +64,19 @@ export function Inventaire() {
 
   // La question du lien prend le focus : elle est annoncée, et le clavier est dessus.
   useEffect(() => {
-    if (!caisseProposee) return
+    if (!caisseProposee && !lienIllisible) return
     demandeLien.current?.focus({ preventScroll: true })
     // Les deux réponses à l'écran, au-dessus de la barre collée : une image plus tard, quand sa hauteur est connue.
     const image = requestAnimationFrame(() => demandeLien.current?.querySelector('.actions')?.scrollIntoView({ block: 'nearest' }))
     return () => cancelAnimationFrame(image)
-  }, [caisseProposee])
+  }, [caisseProposee, lienIllisible])
 
   // La réponse fait disparaître le bouton touché : le focus va à ce qui la suit.
   useEffect(() => {
     if (rendreFocus.current === 'titre') titre.current?.focus()
     else if (rendreFocus.current === 'bandeau') bandeau.current?.focus()
     rendreFocus.current = null
-  }, [caisseProposee, avant])
+  }, [caisseProposee, lienIllisible, avant])
 
   // La caisse a changé autrement depuis le versement : il ne s'annule plus, le comptage versé n'a plus à être gardé.
   useEffect(() => {
@@ -184,6 +190,11 @@ export function Inventaire() {
         <div className="avis alerte question" role="group" aria-labelledby="titre-lien-caisse" tabIndex={-1} ref={demandeLien}>
           <h2 id="titre-lien-caisse">{typo('Remplacer la caisse par celle du lien ?')}</h2>
           <p>{typo(`Ce lien contient ${contenuDe(caisseProposee)}. La caisse d’aujourd’hui sera remplacée, et cela pourra s’annuler.${Object.keys(materiel).some((g) => materiel[g as keyof typeof materiel] > 0 && !(g in caisseProposee.materiel)) ? ' Les véhicules que le lien ne cite pas restent.' : ''}`)}</p>
+          {caisseProposee.illisibles && (
+            <p>
+              <strong>{typo('Une partie du lien est illisible et ne sera pas reprise.')}</strong>{typo(' Vérifiez la liste ci-dessous.')}
+            </p>
+          )}
           <div className="actions">
             <button type="button" className="bouton"
             onClick={() => {
@@ -200,6 +211,31 @@ export function Inventaire() {
             }}
           >
               Non, garder la mienne
+            </button>
+          </div>
+          {/* Après les réponses : une longue caisse ne chasse pas la question hors d'un petit écran. */}
+          <ul className="contenu-lien">
+            {detailDe(caisseProposee, (id) => index.get(id)?.nom ?? id).map((ligne) => (
+              <li key={ligne}>{typo(ligne)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {lienIllisible && (
+        <div className="avis alerte question" role="group" aria-labelledby="titre-lien-illisible" tabIndex={-1} ref={demandeLien}>
+          <h2 id="titre-lien-illisible">Ce lien de caisse est illisible</h2>
+          <p>{typo('Il a peut-être été coupé en le recopiant : redemandez-le, en entier. Votre caisse n’a pas changé.')}</p>
+          <div className="actions">
+            <button
+              type="button"
+              className="bouton"
+              onClick={() => {
+                rendreFocus.current = 'titre'
+                repondreCaisse(false)
+              }}
+            >
+              D’accord
             </button>
           </div>
         </div>

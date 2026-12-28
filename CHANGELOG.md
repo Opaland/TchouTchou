@@ -21,6 +21,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L’application
+
+#### Corrections
+
+- **Lien de caisse abîmé.** La question montre le contenu du lien pièce par pièce, prévient quand une partie ne se lit pas, et un lien entièrement illisible le dit au lieu de ne rien faire.
+
 ## 1.4.0 — 28 décembre 2026
 
 ### L'application
