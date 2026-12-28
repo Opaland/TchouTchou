@@ -4,7 +4,7 @@ import { VITESSES } from '../../domaine/conduite'
 import type { Catalogue } from '../../domaine/circuit'
 import { lirePreferences, ecrirePreferences } from '../../etat/preferences'
 import { creerSon, type SonTrain } from '../../trois/son'
-import { aiguillageBloque, avancer, gareSous, basculer, commander, creerPartie, etoiles, inverser, type Niveau, type Partie } from '../domaine/partie'
+import { aiguillageBloque, avancer, bilan, gareSous, basculer, commander, creerPartie, etoiles, inverser, type Niveau, type Partie } from '../domaine/partie'
 import { sensVoie, type SensVoie } from '../domaine/places'
 import { aiguillages } from '../domaine/reseau'
 import { distanceJusqua, longueurDe } from '../domaine/trains'
@@ -12,6 +12,7 @@ import { creerSceneJeu, VUES, webglDisponible, type SceneJeu, type Vue } from '.
 import { Forme } from './Forme'
 import { Branche, Picto } from './Picto'
 import { jouerChoc, jouerFete, preparerBruits } from './bruits'
+import { typo } from '../../vues/typo'
 
 interface Props {
   niveau: Niveau
@@ -30,7 +31,7 @@ const NOMS_VUES: Record<Vue, string> = { table: 'Vue d’en haut', suivre: 'Suiv
 interface Tableau {
   livres: number
   atteles: number
-  temps: number
+  bilan: ReturnType<typeof bilan>
   etoiles: number
   choisi: string
   /** Au premier niveau : le bouton que la leçon fait clignoter. */
@@ -58,13 +59,23 @@ function instantane(p: Partie, choisi: string): Tableau {
     lecon: p.niveau.id === 'depart' ? lecon(p, choisi) : null,
     livres: p.livres,
     atteles: p.atteles,
-    temps: Math.floor(p.temps),
+    bilan: bilan(p),
     etoiles: etoiles(p),
     choisi,
     trains: p.rames.filter((r) => r.pilote === 'joueur').map((r) => ({ id: r.id, nom: r.nom, couleur: r.couleur, vitesse: Math.round(r.vitesse), cran: r.cran, aBord: r.aBord.map((v) => v.vers) })),
     quais: Object.fromEntries(p.niveau.gares.map((g) => [g.id, p.quais.filter((v) => v.de === g.id).length])),
     aiguillages: aiguillages(p.reseau).map((a) => ({ id: a.id, bloque: aiguillageBloque(p, a.id), voie: p.aiguilles[a.id] ?? 0, voies: a.voies.length, sens: sensVoie(p.reseau, a, p.aiguilles[a.id] ?? 0) })),
   }
+}
+
+/** Des phrases courtes : un enfant qui déchiffre doit pouvoir les lire. */
+function lignes({ boums, temps, limite, sansChoc, aTemps }: Tableau['bilan']): Array<[reussie: boolean, texte: string]> {
+  const s = (n: number) => `${n}\u00a0s`
+  return [
+    [true, 'Mission réussie'],
+    [sansChoc, sansChoc ? 'Aucun « Boum ! »' : `${boums} « Boum ! » : il en faut zéro`],
+    [aTemps, aTemps ? `${s(temps)} : dans les ${s(limite)}` : `${s(temps)} : il fallait ${s(limite)}`],
+  ]
 }
 
 const ENCORE = 'Appuie encore pour tout recommencer.'
@@ -390,7 +401,15 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
           <div className="jeu-bravo">
             <h2 id="jeu-bravo">Bravo !</h2>
             <p className="jeu-etoiles" aria-label={`${tableau.etoiles} étoiles sur 3`}>{'★'.repeat(tableau.etoiles)}<span>{'☆'.repeat(3 - tableau.etoiles)}</span></p>
-            <p>{tableau.temps} s</p>
+            {/* Une ligne par étoile : ce qui l'a donnée, ou ce qu'il fallait faire. */}
+            <ul className="jeu-bilan">
+              {lignes(tableau.bilan).map(([reussie, texte]) => (
+                <li key={texte}>
+                  <span className="jeu-etoiles" role="img" aria-label={reussie ? 'Étoile gagnée' : 'Étoile manquée'}>{reussie ? '★' : <span>☆</span>}</span>
+                  {typo(texte)}
+                </li>
+              ))}
+            </ul>
             {suivant && <button type="button" className="bouton principal" ref={(b) => b?.focus({ preventScroll: true })} onClick={suivant}>Niveau suivant</button>}
             <button type="button" className="bouton" onClick={recommencer}>Rejouer</button>
             <button type="button" className="bouton" onClick={retour}>Retour</button>

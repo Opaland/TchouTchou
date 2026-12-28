@@ -638,6 +638,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
+- **Jeu : la victoire dit à quoi tient chaque étoile** : la mission, les « Boum ! » (il en faut zéro) et le temps
+  mis, à côté du temps qu’il fallait. Texte très agrandi, la carte reste dans l’écran.
 - **Quand l'appareil ne peut plus rien enregistrer, l'application le dit** :
   mémoire pleine ou bloquée, ce qu'on fait se voit mais ne serait pas retrouvé.
   Une phrase mène à Réglages, « Enregistrer une copie ».
