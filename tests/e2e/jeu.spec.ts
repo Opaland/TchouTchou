@@ -279,3 +279,29 @@ test('jeu libre : un circuit gardé qui se recoupe ne se joue pas, et le menu le
   await expect(page.getByRole('alert')).toContainText('ne se monte pas tel quel')
   await expect(toile(page)).toBeHidden()
 })
+
+test('de près, en suivant le train et dans la cabine, ni panneau ni pastille ne couvre la scène', async ({ page }) => {
+  test.setTimeout(150_000)
+  await ouvrirLeJeu(page, { depart: 1, 'trois-gares': 1, colline: 1 })
+  await page.getByRole('button', { name: /^Niveau 4,/ }).click()
+  await page.getByRole('button', { name: 'Changer de vue (Vue d’en haut)' }).click()
+  await page.getByRole('button', { name: 'Vite' }).click()
+  // Un tour entier passe devant les deux gares et les deux aiguillages : on relève le plus gros repère vu.
+  const plusGros = () => toile(page).evaluate((c) => new Promise<number>((fini) => {
+    const sonde = (c as unknown as { sonde: () => { reperes: Array<{ part: number }> } }).sonde
+    let max = 0
+    const debut = performance.now()
+    const voir = () => {
+      for (const r of sonde().reperes) max = Math.max(max, r.part)
+      if (performance.now() - debut > 20_000) fini(max)
+      else setTimeout(voir, 100)
+    }
+    setTimeout(voir, 1500)
+  }))
+  for (const nom of ['Suivre le train', 'Dans la cabine']) {
+    const max = await plusGros()
+    expect(max).toBeGreaterThan(0.04)
+    expect(max).toBeLessThan(0.11)
+    await page.getByRole('button', { name: `Changer de vue (${nom})` }).click()
+  }
+})
