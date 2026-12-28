@@ -213,3 +213,20 @@ test('une caisse qui ne ferme aucun circuit ne propose pas d’envoyer une deman
   await expect(page.getByLabel('Votre envie')).toHaveCount(0)
   expect(recues).toHaveLength(0)
 })
+
+test('le lien des règles d’Anthropic se vise du doigt', async ({ page }) => {
+  await ouvrirAssistant(page)
+  await page.getByLabel('Votre envie').fill('Un pont')
+  await page.getByRole('button', { name: 'Demander', exact: true }).click()
+  expect((await page.getByRole('link', { name: 'ses propres règles' }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+})
+
+test('« Demander » sans rien avoir écrit dit quoi faire', async ({ page }) => {
+  await ouvrirAssistant(page)
+  // Le bouton se dit indisponible (aria-disabled), mais un doigt l’atteint quand même.
+  await page.getByRole('button', { name: 'Demander', exact: true }).click({ force: true })
+  await expect(page.locator('.assistant').getByRole('alert')).toContainText('Écrivez d’abord votre envie')
+  await expect(page.getByLabel('Votre envie')).toBeFocused()
+  await page.getByLabel('Votre envie').pressSequentially('U')
+  await expect(page.locator('.assistant').getByRole('alert')).toHaveCount(0)
+})

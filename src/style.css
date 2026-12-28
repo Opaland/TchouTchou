@@ -1300,6 +1300,8 @@ main:has(.atelier) { padding-bottom: 0; }
 .assistant .autre-envie { margin-top: 1.25rem; }
 .assistant form, .assistant > div > p { display: grid; gap: 0.7rem; justify-items: start; margin-block: 0.5rem; }
 .assistant .envie { font-weight: 700; }
+/* Le lien est dans la phrase : la marge agrandit la cible sans écarter les lignes. */
+.assistant .question a { padding-block: 0.8rem; }
 .assistant textarea { width: 100%; padding: 0.6rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font: inherit; }
 .assistant .question .code input { width: 6rem; min-height: 2.75rem; }
 

@@ -44,6 +44,8 @@ export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
   const [code, setCode] = useState<ReturnType<typeof tirerCode> | null>(null)
   const [tape, setTape] = useState('')
   const [faux, setFaux] = useState(false)
+  // « Demander » touché sans rien d'écrit : on dit quoi faire.
+  const [rien, setRien] = useState(false)
   // La demande est payée : un seul appui, ou un tapotement d'enfant, ne l'abandonne pas.
   const stop = useDeuxGestes(etape === 'attente')
 
@@ -61,7 +63,11 @@ export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
 
   const demander = (e: FormEvent) => {
     e.preventDefault()
-    if (envie.trim() === '') return
+    if (envie.trim() === '') {
+      setRien(true)
+      corps.current?.querySelector('textarea')?.focus()
+      return
+    }
     setTape('')
     setFaux(false)
     setCode(tirerCode())
@@ -177,7 +183,15 @@ export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
           <label className="envie" htmlFor="envie">
             Votre envie
           </label>
-          <textarea id="envie" rows={3} maxLength={ENVIE_MAX} value={envie} placeholder="Un circuit avec un pont, qui tient dans 2 m sur 1 m 50" onChange={(e) => ecrire(e.target.value)} />
+          <textarea id="envie" rows={3} maxLength={ENVIE_MAX} value={envie} placeholder="Un circuit avec un pont, qui tient dans 2 m sur 1 m 50" onChange={(e) => {
+            setRien(false)
+            ecrire(e.target.value)
+          }} />
+          {rien && (
+            <p className="refus" role="alert">
+              {typo('Écrivez d’abord votre envie, par exemple : un circuit avec un pont.')}
+            </p>
+          )}
           {souci && (
             <p className="avis alerte" role="alert">
               {typo(SOUCIS[souci])}
