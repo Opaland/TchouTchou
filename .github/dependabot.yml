@@ -1,6 +1,7 @@
 # Mises à jour automatiques : https://docs.github.com/code-security/dependabot
 # Les montées mineures et correctives arrivent groupées, pour ne pas occuper
-# la chaîne avec une PR par paquet. Une majeure garde sa PR à elle.
+# la chaîne avec une PR par paquet. Une majeure garde sa PR à elle, sauf chez
+# three et react, dont les paquets montent ensemble.
 version: 2
 updates:
   - package-ecosystem: npm

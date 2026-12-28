@@ -194,6 +194,7 @@ describe('le contrôle « build »', () => {
 
 type Groupe = { patterns?: string[]; 'update-types'?: string[] }
 type Suivi = {
+  cooldown?: { 'default-days': number }
   'package-ecosystem': string
   directory: string
   schedule: { interval: string }
@@ -210,7 +211,18 @@ describe('les mises à jour automatiques', () => {
     for (const suivi of updates) {
       expect(suivi.directory).toBe('/')
       expect(suivi.schedule.interval).toBe('weekly')
+      // La fusion se fait sans relecture : la semaine d'attente reste.
+      expect(suivi.cooldown?.['default-days']).toBe(7)
+      // Rien qui éteigne le suivi, change la branche visée ou le nom que la fusion attend.
+      for (const cle of ['ignore', 'target-branch', 'open-pull-requests-limit', 'pull-request-branch-name'])
+        expect(Object.keys(suivi)).not.toContain(cle)
     }
+  })
+
+  it('ne groupent que les montées mineures et correctives, après les familles', () => {
+    const groupes = updates.find((s) => s['package-ecosystem'] === 'npm')?.groups ?? {}
+    expect(Object.keys(groupes)).toEqual(['three', 'react', 'mineures'])
+    expect(groupes.mineures?.['update-types']).toEqual(['minor', 'patch'])
   })
 
   it('font monter ensemble les paquets qui ne marchent qu’à la même version', () => {
@@ -221,39 +233,56 @@ describe('les mises à jour automatiques', () => {
 })
 
 describe('la fusion des PR Dependabot', () => {
-  type Fusion = {
-    on: { workflow_run?: { workflows: string[]; types: string[] } }
-    jobs: Record<string, { if?: string; permissions?: Record<string, string>; steps: Etape[] }>
-  }
-  const lireFusion = () => parse(readFileSync('.github/workflows/dependabot.yml', 'utf8')) as Fusion
-  const fusionner = () => {
-    const t = lireFusion().jobs.fusionner
-    if (!t) throw new Error('Pas de tâche « fusionner ».')
-    return t
-  }
+  const lireFusion = () => parse(readFileSync('.github/workflows/dependabot.yml', 'utf8')) as Record<string, unknown>
 
-  it('n’a lieu qu’après une CI verte, celle de ci.yml et pas son homonyme', () => {
-    expect(lireFusion().on.workflow_run).toEqual({ workflows: ['CI'], types: ['completed'] })
-    const condition = fusionner().if ?? ''
-    expect(condition).toContain("github.event.workflow_run.conclusion == 'success'")
-    // blank.yml s'appelle « CI » aussi et ne vérifie rien : seul le chemin les distingue.
-    expect(condition).toContain("github.event.workflow_run.path == '.github/workflows/ci.yml'")
-    expect(condition).not.toContain('||')
+  // Ce fichier a le droit d'écrire sur « main » : il est comparé en entier. Chercher des
+  // morceaux de texte laissait passer une condition inversée ou une étape de plus.
+  it('est exactement celle-ci : ni étape, ni tâche, ni droit, ni déclencheur de plus', () => {
+    const condition = [
+      "github.event.workflow_run.conclusion == 'success'",
+      "github.event.workflow_run.event == 'pull_request'",
+      // blank.yml s'appelle « CI » aussi et ne vérifie rien : seul le chemin les distingue.
+      "github.event.workflow_run.path == '.github/workflows/ci.yml'",
+      "github.event.workflow_run.actor.login == 'dependabot[bot]'",
+      'github.event.workflow_run.head_repository.full_name == github.repository',
+      // Les fichiers de la chaîne ne se fusionnent pas avec le jeton de la chaîne.
+      "startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/')",
+    ].join(' && ')
+    expect(lireFusion()).toEqual({
+      name: 'Fusion Dependabot',
+      on: { workflow_run: { workflows: ['CI'], types: ['completed'] } },
+      permissions: {},
+      concurrency: { group: 'fusion-dependabot-${{ github.event.workflow_run.head_branch }}' },
+      jobs: {
+        fusionner: {
+          if: condition,
+          'runs-on': 'ubuntu-latest',
+          permissions: { contents: 'write', 'pull-requests': 'write', actions: 'write' },
+          env: {
+            GH_TOKEN: '${{ github.token }}',
+            GH_REPO: '${{ github.repository }}',
+            BRANCHE: '${{ github.event.workflow_run.head_branch }}',
+            COMMIT: '${{ github.event.workflow_run.head_sha }}',
+          },
+          steps: [
+            {
+              name: 'Ne fusionner que vers main',
+              run: 'test "$(gh pr view "$BRANCHE" --json baseRefName --jq .baseRefName)" = main',
+            },
+            {
+              name: 'Fusionner le commit que la CI a vérifié',
+              run: 'gh pr merge "$BRANCHE" --squash --match-head-commit "$COMMIT"',
+            },
+            // Une fusion faite avec le jeton de la chaîne ne déclenche pas « Mise en ligne » d'elle-même.
+            { name: 'Mettre en ligne', run: 'gh workflow run deploy.yml --ref main' },
+          ],
+        },
+      },
+    })
   })
 
-  it('ne touche qu’aux PR que Dependabot a ouvertes depuis ce dépôt', () => {
-    const condition = fusionner().if ?? ''
-    expect(condition).toContain("github.event.workflow_run.actor.login == 'dependabot[bot]'")
-    expect(condition).toContain('github.event.workflow_run.head_repository.full_name == github.repository')
-    // Les fichiers de la chaîne ne se fusionnent pas avec le jeton de la chaîne.
-    expect(condition).toContain("startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/')")
-  })
-
-  it('fusionne le commit vérifié, puis relance la mise en ligne', () => {
-    const commandesFusion = fusionner().steps.map((e) => e.run ?? '').join('\n')
-    expect(commandesFusion).toContain('gh pr merge "$BRANCHE" --squash --match-head-commit "$COMMIT"')
-    // Une fusion faite avec le jeton de la chaîne ne déclenche pas « Mise en ligne » d'elle-même.
-    expect(commandesFusion).toContain('gh workflow run deploy.yml --ref main')
-    expect(fusionner().permissions).toEqual({ contents: 'write', 'pull-requests': 'write', actions: 'write' })
+  it('tient aux deux autres chaînes : le nom qu’elle attend, et la mise en ligne qu’elle relance', () => {
+    expect(porte.name).toBe('CI')
+    expect(Object.keys(ligne.on)).toContain('workflow_dispatch')
   })
 })

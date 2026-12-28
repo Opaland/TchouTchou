@@ -33,6 +33,8 @@ jobs:
       BRANCHE: ${{ github.event.workflow_run.head_branch }}
       COMMIT: ${{ github.event.workflow_run.head_sha }}
     steps:
+      - name: Ne fusionner que vers main
+        run: test "$(gh pr view "$BRANCHE" --json baseRefName --jq .baseRefName)" = main
       - name: Fusionner le commit que la CI a vérifié
         run: gh pr merge "$BRANCHE" --squash --match-head-commit "$COMMIT"
       - name: Mettre en ligne
