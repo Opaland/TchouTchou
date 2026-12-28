@@ -202,7 +202,8 @@ interface MessageRecu {
 export function interpreterMessage(message: MessageRecu, ids: readonly string[], envoyees: number): Resultat {
   if (message.stop_reason === 'refusal') return { ok: false, echec: 'refus' }
   if (message.stop_reason !== 'end_turn') return { ok: false, echec: 'illisible' }
-  const dernier = message.content.filter((b) => b.type === 'text' && typeof b.text === 'string').at(-1)
+  // Un bloc de texte vide en queue de réponse ne cache pas le comptage qui le précède.
+  const dernier = message.content.filter((b) => b.type === 'text' && b.text?.trim()).at(-1)
   const comptage = dernier?.text ? lireReponse(dernier.text, ids, envoyees) : null
   return comptage ? { ok: true, comptage } : { ok: false, echec: 'illisible' }
 }
