@@ -73,6 +73,14 @@ export function ouPoserLeTunnel(c: Circuit, cat: Catalogue): Pose | null {
   return ouPoserLesTunnels(c, cat, 1)[0] ?? null
 }
 
+/** Les droites déjà prises par un tunnel ou un passage à niveau posé à la main. */
+export function droitesPrises(c: Circuit, cat: Catalogue, poses: Pose[], aLaMain: readonly Decor[]): Set<number> {
+  return new Set(droitesAuSol(c, cat, poses).filter(({ el, i }) => {
+    const m = avancerPartiel(poses[i]!, el, cat, 0.5)
+    return aLaMain.some((d) => (d.genre === 'tunnel' || d.genre === 'passage') && Math.hypot(d.x - m.x, d.y - m.y) < 100)
+  }).map(({ i }) => i))
+}
+
 /** `poses` : ce que la famille a posé elle-même. Il reste où elle l'a mis, et le paysage automatique s'arrange autour. */
 export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels = 1, aLaMain: readonly Decor[] = []): Decor[] {
   const voie = echantillonner(c, cat, 12)
@@ -105,10 +113,7 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
   const droites = droitesAuSol(c, cat, poses)
   // Les tunnels posés à la main sont ceux de la caisse : le paysage n'en ajoute que s'il en reste.
   const restent = tunnels - aLaMain.filter((d) => d.genre === 'tunnel').length
-  const dejaSur = new Set(droites.filter(({ el, i }) => {
-    const m = avancerPartiel(poses[i]!, el, cat, 0.5)
-    return aLaMain.some((d) => (d.genre === 'tunnel' || d.genre === 'passage') && Math.hypot(d.x - m.x, d.y - m.y) < 100)
-  }).map(({ i }) => i))
+  const dejaSur = droitesPrises(c, cat, poses, aLaMain)
   for (const t of tunnelsSur(c, cat, poses, voie, restent, dejaSur)) decor.push({ genre: 'tunnel', x: t.x, y: t.y, cap: t.cap, rayon: 100, variante: 0 })
   // Sans droite libre (un rond, un huit serré), la gare longe une courbe : le train a toujours où s'arrêter.
   const courbes = c.elements

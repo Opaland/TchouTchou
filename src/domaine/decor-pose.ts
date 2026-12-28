@@ -150,23 +150,42 @@ function gare(ou: Ou, c: Circuit, cat: Catalogue, largeur: number, s: Sol, voie:
   return mieux?.d ?? null
 }
 
+/** Le rail du circuit que couvre le décor, pris un peu avant son milieu : là où commence la route d'un passage. */
+function porteur(d: Decor, voie: readonly Point[], n: number): number {
+  const cap = (d.cap * Math.PI) / 180
+  const x = d.x - 50 * Math.cos(cap)
+  const y = d.y - 50 * Math.sin(cap)
+  const loin = (p: Point) => Math.hypot(p.x - x, p.y - y) + (p.z > 1 ? 1000 : 0)
+  return voie.reduce((a, b) => (loin(b) < loin(a) ? b : a)).element % n
+}
+
 /**
  * Les décors posés, prêts à dessiner, dans l'ordre où la famille les a posés (tunnels et passages d'abord : les
  * autres s'en écartent). Après de nouvelles mesures, ce qui tomberait sur la voie s'en écarte.
+ *
+ * `origine` : le circuit sous lequel les décors sont gardés, quand `c` en est la version aux rails échangés. Les
+ * rangs des tunnels et des passages sont les siens : un échange ajoute ou enlève des rails, l'endroit ne bouge pas.
  */
-export function situer(deja: readonly DecorPose[], c: Circuit, cat: Catalogue, largeur: number): Decor[] {
-  return situerAvec(deja, c, cat, largeur).map((s) => s.decor)
+export function situer(deja: readonly DecorPose[], c: Circuit, cat: Catalogue, largeur: number, origine: Circuit = c): Decor[] {
+  return situerAvec(deja, c, cat, largeur, origine).map((s) => s.decor)
+}
+
+export interface Situe {
+  pose: DecorPose
+  decor: Decor
+  /** Pour un tunnel ou un passage : le rail de `c` qu'il couvre (ce n'est pas `pose.rang` après un échange). */
+  rang?: number
 }
 
 /** Comme `situer`, avec pour chacun ce qui a été gardé. */
-export function situerAvec(deja: readonly DecorPose[], c: Circuit, cat: Catalogue, largeur: number): { pose: DecorPose; decor: Decor }[] {
+export function situerAvec(deja: readonly DecorPose[], c: Circuit, cat: Catalogue, largeur: number, origine: Circuit = c): Situe[] {
   if (deja.length === 0) return []
   const voie = echantillonner(c, cat, 12)
   if (voie.length === 0) return []
-  const places: { pose: DecorPose; decor: Decor }[] = []
+  const places: Situe[] = []
   const rails = [...voie, ...branches(c, cat)]
   for (const d of [...deja.filter((d) => aPiece(d.genre)), ...deja.filter((d) => !aPiece(d.genre))]) {
-    let decor: Decor | null = situerUn(d, c, cat)
+    let decor: Decor | null = situerUn(d, origine, cat)
     if (!aPiece(d.genre)) {
       const s = sol(c, cat, largeur, places.map((p) => p.decor), rails)
       if (d.genre === 'gare') decor = gare(d, c, cat, largeur, s, voie)
@@ -176,40 +195,40 @@ export function situerAvec(deja: readonly DecorPose[], c: Circuit, cat: Catalogu
         decor = p && { genre: d.genre, ...p, cap: d.genre === 'animal' ? [-90, -45, -135][d.variante % 3]! : 0, rayon: RAYONS[d.genre], variante: d.variante }
       }
     }
-    if (decor) places.push({ pose: d, decor })
+    if (decor) places.push({ pose: d, decor, ...(aPiece(d.genre) ? { rang: porteur(decor, voie, c.elements.length) } : {}) })
   }
   return places
 }
 
 /**
  * Pose un décor à l'endroit touché, ou au plus près. La gare se déplace : il n'y en a qu'une, le train s'y arrête.
- * `null` quand il n'y a plus de place, ou qu'il y en a déjà le maximum.
+ * `null` quand il n'y a plus de place, ou qu'il y en a déjà le maximum. `origine` : voir `situer`.
  */
-export function poser(deja: readonly DecorPose[], genre: GenrePose, ou: Ou, c: Circuit, cat: Catalogue, largeur: number): DecorPose[] | null {
+export function poser(deja: readonly DecorPose[], genre: GenrePose, ou: Ou, c: Circuit, cat: Catalogue, largeur: number, origine: Circuit = c): DecorPose[] | null {
   const garde = genre === 'gare' ? deja.filter((d) => d.genre !== 'gare') : deja
   const combien = garde.filter((d) => d.genre === genre).length
   if (combien >= MAXIMA[genre]) return null
   const variante = garde.length % 12
   if (aPiece(genre)) {
-    const { poses } = tracer(c, cat)
+    const { poses } = tracer(origine, cat)
     const loin = (i: number) => {
-      const m = avancerPartiel(poses[i]!, c.elements[i]!, cat, 0.5)
+      const m = avancerPartiel(poses[i]!, origine.elements[i]!, cat, 0.5)
       return Math.hypot(m.x - ou.x, m.y - ou.y)
     }
-    const rang = rangsPossibles(genre, c, cat, largeur, garde).sort((a, b) => loin(a) - loin(b))[0]
+    const rang = rangsPossibles(genre, origine, cat, largeur, garde).sort((a, b) => loin(a) - loin(b))[0]
     return rang === undefined ? null : [...garde, { genre, x: 0, y: 0, rang, variante }]
   }
   const voie = echantillonner(c, cat, 12)
   if (voie.length === 0) return null
-  const s = sol(c, cat, largeur, situer(garde, c, cat, largeur), [...voie, ...branches(c, cat)])
+  const s = sol(c, cat, largeur, situer(garde, c, cat, largeur, origine), [...voie, ...branches(c, cat)])
   const place = genre === 'gare' ? gare(ou, c, cat, largeur, s, voie) : pres(ou, RAYONS[genre], s)
   return place && [...garde, { genre, x: Math.round(place.x), y: Math.round(place.y), variante }]
 }
 
 /** La gomme : enlève le décor le plus proche de l'endroit touché, à `portee` millimètres au plus. */
-export function enleverPres(deja: DecorPose[], c: Circuit, cat: Catalogue, largeur: number, ou: Ou, portee: number): DecorPose[] {
+export function enleverPres(deja: DecorPose[], c: Circuit, cat: Catalogue, largeur: number, ou: Ou, portee: number, origine: Circuit = c): DecorPose[] {
   let mieux: { pose: DecorPose; loin: number } | null = null
-  for (const { pose, decor } of situerAvec(deja, c, cat, largeur)) {
+  for (const { pose, decor } of situerAvec(deja, c, cat, largeur, origine)) {
     const loin = Math.hypot(decor.x - ou.x, decor.y - ou.y)
     if (loin <= portee && (!mieux || loin < mieux.loin)) mieux = { pose, loin }
   }

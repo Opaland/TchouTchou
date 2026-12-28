@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { avancerPartiel, echantillonner, tracer, type Circuit } from '../../src/domaine/circuit'
 import { ecrireCopie, lireCopie } from '../../src/domaine/copie'
 import { placerDecor } from '../../src/domaine/decor'
-import { assainirDecors, enleverPres, MAXIMA, poser, rangsPossibles, situer, type DecorPose } from '../../src/domaine/decor-pose'
+import { assainirDecors, enleverPres, MAXIMA, poser, rangsPossibles, situer, situerAvec, type DecorPose } from '../../src/domaine/decor-pose'
 import { arretEnGare } from '../../src/domaine/gare'
+import { proposerEchange } from '../../src/domaine/echange'
 import { decoder } from '../../src/domaine/partage'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
@@ -112,6 +113,42 @@ describe('décors posés à la main', () => {
         LLLL: 'rien',
       }),
     ).toEqual({ GGGGGGGG: [{ genre: 'arbre', x: 1, y: 2, variante: 3 }] })
+  })
+})
+
+describe('les décors après un échange de rails', () => {
+  const caisse = { 'courbe-grande': 7, 'courbe-petite': 2, 'droite-108': 1, 'droite-72': 1 }
+  const echanger = (c: Circuit, rang: number): Circuit => ({ ...c, elements: proposerEchange(c, cat, rang, caisse, new Set())!.elements })
+  const decorer = (c: Circuit) => {
+    let liste: DecorPose[] = []
+    for (const [genre, ou] of [['tunnel', milieu(10)], ['passage', milieu(4)], ['arbre', { x: -205, y: 205 }], ['gare', { x: 100, y: -300 }]] as const) liste = poser(liste, genre, ou, c, cat, largeur)!
+    return liste
+  }
+  /** Deux petites droites de chaque côté : une droite courte vaut une 108 et une 72. */
+  const courtes: Circuit = { id: 'c', nom: 'Courtes', elements: decoder('GGGGCLGGGGCL')! }
+  const places = (l: ReturnType<typeof situer>) => l.map((d) => ({ genre: d.genre, x: Math.round(d.x), y: Math.round(d.y), cap: Math.round(d.cap) }))
+
+  it('une courbe devenue deux décale les rails : tunnel et passage restent à leur endroit, rien ne se perd', () => {
+    const liste = decorer(ovale)
+    const suivi = echanger(ovale, 0)
+    expect(suivi.elements).toHaveLength(13)
+    expect(places(situer(liste, suivi, cat, largeur, ovale))).toEqual(places(situer(liste, ovale, cat, largeur)))
+    // Le passage est annoncé sur le rail qu'il traverse dans le circuit adapté : il y sonne.
+    expect(situerAvec(liste, suivi, cat, largeur, ovale).flatMap((s) => (s.pose.genre === 'passage' ? [s.rang] : []))).toEqual([5])
+  })
+
+  it('une droite devenue deux, sous le passage ou le tunnel : ils restent au même endroit', () => {
+    const liste = poser([], 'passage', avancerPartiel(tracer(courtes, cat).poses[4]!, courtes.elements[4]!, cat, 0.5), courtes, cat, largeur)!
+    const suivi = echanger(courtes, 4)
+    expect(suivi.elements).toHaveLength(13)
+    expect(places(situer(liste, suivi, cat, largeur, courtes))).toEqual(places(situer(liste, courtes, cat, largeur)))
+  })
+
+  it('poser et enlever sur le circuit adapté gardent des rangs du circuit d’origine', () => {
+    const suivi = echanger(ovale, 0)
+    const liste = poser([], 'tunnel', milieu(10), suivi, cat, largeur, ovale)!
+    expect(liste[0]!.rang).toBe(10)
+    expect(enleverPres(liste, suivi, cat, largeur, milieu(10), 60, ovale)).toEqual([])
   })
 })
 

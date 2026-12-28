@@ -359,6 +359,14 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .liste-pieces li { display: flex; align-items: center; gap: 0.5rem; }
 .liste-pieces strong { font-size: 1.35rem; min-width: 1.6rem; text-align: right; }
 .liste-pieces .picto { width: 2.8rem; height: 2.1rem; flex: none; }
+.liste-pieces li:has(.pas-eue) { flex-wrap: wrap; }
+.liste-pieces li:has(.proposition) { grid-column: 1 / -1; }
+.liste-pieces .nom-rail { display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0; }
+.liste-pieces .pas-eue { min-height: 2.75rem; padding: 0; }
+.liste-pieces .proposition { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1rem; padding: 0.6rem 0.9rem; }
+.liste-pieces .proposition strong { font-size: inherit; min-width: 0; text-align: left; }
+.echange-fait { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
+@media print { .liste-pieces .pas-eue, .liste-pieces .proposition, .echange-fait { display: none; } }
 
 .mesures { display: grid; gap: 0.9rem; }
 .mesures label { display: grid; gap: 0.1rem; }
@@ -1118,3 +1126,7 @@ main:has(.atelier) { padding-bottom: 0; }
 .plan .ici { animation: ici 1.2s ease-in-out infinite alternate; }
 @keyframes ici { from { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .plan .ici { animation: none; } }
+
+/* Jusqu'à quatre rails de remplacement, en deux colonnes. */
+.montage .etape .a-prendre.remplacants { grid-template-columns: repeat(2, auto); gap: 0.3rem; }
+.montage .etape .a-prendre.remplacants .picto { width: 3.4rem; height: 2.6rem; }

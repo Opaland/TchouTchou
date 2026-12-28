@@ -1,4 +1,4 @@
-import { ajouterCoffret, arriver, recharger, remplirCaisse } from './entree'
+import { ajouterCoffret, arriver, recharger, remplirCaisse, jeNeLaTrouvePas } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { franchirLaPorte } from './porte'
 
@@ -124,7 +124,7 @@ test('le guide de montage avance pièce par pièce et relève ce qui manque', as
   await page.getByRole('button', { name: 'Pièce posée' }).dblclick()
   await expect(page.getByText('Pièce 2 sur 8')).toBeVisible()
   await page.waitForTimeout(500)
-  await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
+  await jeNeLaTrouvePas(page)
   await expect(page.getByText('Pièce 3 sur 8')).toBeVisible()
   await expect(page.locator('[data-etat="pose"]')).toHaveCount(2)
   await expect(page.locator('[data-fleche]')).toHaveCount(1)

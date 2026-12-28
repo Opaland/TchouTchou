@@ -33,9 +33,10 @@ export function useDecors(circuit: Circuit): DecorPose[] {
  * « Décorer » : on choisit une image, on touche le tapis. Rien à lire : de gros boutons à dessin, une gomme, une
  * flèche pour défaire, et la coche pour finir. Ce qui est posé se garde aussitôt.
  */
-export function Decorer({ circuit, cat, largeur, fermer }: { circuit: Circuit; cat: Catalogue; largeur: number; fermer: () => void }) {
+export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: Circuit; origine: Circuit; cat: Catalogue; largeur: number; fermer: () => void }) {
   useRetour(true, fermer)
-  const decors = useDecors(circuit)
+  // `circuit` est celui qu'on monte (rails échangés compris) ; les décors restent gardés sous `origine`.
+  const decors = useDecors(origine)
   const definir = useMagasin((s) => s.definirDecors)
   const [outil, setOutil] = useState<Outil>('arbre')
   /** Les listes d'avant chaque geste, le dernier en queue. */
@@ -50,11 +51,11 @@ export function Decorer({ circuit, cat, largeur, fermer }: { circuit: Circuit; c
 
   const changer = (liste: DecorPose[], dit: string) => {
     setAvant((a) => [...a, decors].slice(-50))
-    definir(circuit, liste)
+    definir(origine, liste)
     setMot(dit)
   }
   const ajouter = (genre: GenrePose, ou: { x: number; y: number }) => {
-    const liste = poser(decors, genre, ou, circuit, cat, largeur)
+    const liste = poser(decors, genre, ou, circuit, cat, largeur, origine)
     const { un } = CHOIX.find((c) => c.genre === genre)!
     if (liste) changer(liste, `Voilà ${un} !`)
     else setMot(decors.filter((d) => d.genre === genre).length >= MAXIMA[genre] ? 'Il y en a déjà assez.' : 'Il n’y a plus de place.')
@@ -66,7 +67,7 @@ export function Decorer({ circuit, cat, largeur, fermer }: { circuit: Circuit; c
     dernier.current = { ...ou, instant: maintenant }
     if (double) return
     if (outil !== 'gomme') return ajouter(outil, ou)
-    const liste = enleverPres(decors, circuit, cat, largeur, ou, DOIGT * mmParPx)
+    const liste = enleverPres(decors, circuit, cat, largeur, ou, DOIGT * mmParPx, origine)
     if (liste !== decors) changer(liste, 'Enlevé.')
   }
   /** Au clavier, on ne vise pas le tapis : le décor choisi se pose tout seul, au milieu ou au plus près. */
@@ -82,9 +83,9 @@ export function Decorer({ circuit, cat, largeur, fermer }: { circuit: Circuit; c
     ajouter(o, { x: c.minX + c.largeur / 2, y: c.minY + c.profondeur / 2 })
   }
 
-  const libres = { tunnel: rangsPossibles('tunnel', circuit, cat, largeur, decors), passage: rangsPossibles('passage', circuit, cat, largeur, decors) }
-  const { poses } = tracer(circuit, cat)
-  const places = outil === 'tunnel' || outil === 'passage' ? libres[outil].map((i) => avancerPartiel(poses[i]!, circuit.elements[i]!, cat, 0.5)) : []
+  const libres = { tunnel: rangsPossibles('tunnel', origine, cat, largeur, decors), passage: rangsPossibles('passage', origine, cat, largeur, decors) }
+  const { poses } = tracer(origine, cat)
+  const places = outil === 'tunnel' || outil === 'passage' ? libres[outil].map((i) => avancerPartiel(poses[i]!, origine.elements[i]!, cat, 0.5)) : []
   const consigne = outil === 'gomme' ? 'Touche ce qu’il faut enlever.' : places.length > 0 ? 'Touche un rond blanc.' : 'Touche le tapis.'
 
   return (
@@ -93,7 +94,7 @@ export function Decorer({ circuit, cat, largeur, fermer }: { circuit: Circuit; c
         Décorer
       </h1>
       <div className="tapis">
-        <Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${circuit.nom}`} decors={decors} pose={{ places, toucher }} />
+        <Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${circuit.nom}`} decors={decors} origine={origine} pose={{ places, toucher }} />
       </div>
       <p className="consigne" role="status">
         {typo(mot || consigne)}
@@ -120,7 +121,7 @@ export function Decorer({ circuit, cat, largeur, fermer }: { circuit: Circuit; c
           type="button"
           disabled={avant.length === 0}
           onClick={() => {
-            definir(circuit, avant.at(-1)!)
+            definir(origine, avant.at(-1)!)
             setAvant(avant.slice(0, -1))
             setMot('')
           }}

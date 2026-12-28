@@ -25,11 +25,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **« Je ne la trouve pas » : l’application propose de remplacer le rail.** Si
+  la caisse a de quoi faire la même chose avec ce qui reste (une grande courbe =
+  deux petites, par exemple), le guide le montre : « J’échange », et la suite du
+  montage suit ; « Passer ce rail » laisse le trou, comme avant. La liste des
+  pièces d’un circuit a le même bouton, « Je ne l’ai pas » ; le code imprimé et
+  le lien à envoyer suivent alors les rails échangés. Il faut avoir
+  rempli « Mes rails ». Les droites de remplacement font la même longueur à
+  5 mm près, d’après des mesures pas encore toutes vérifiées à la règle : pas
+  encore essayé avec de vrais rails.
 - **Les enfants posent eux-mêmes les décors.** Sur la fiche d’un circuit, « Décorer » : on touche une grosse
   image (gare, arbre, vache, tunnel, passage à niveau), puis le tapis. Une poubelle enlève, une flèche annule.
   Ce qu’on pose reste avec le circuit, se voit sur le plan, à l’impression et en relief, et le paysage
   s’arrange autour ; le train s’arrête à la gare qu’on a placée, et le passage à niveau sonne. Les décors ne
-  voyagent pas encore dans les liens partagés (la copie des données les emporte). Pas encore essayé par un
+  voyagent pas encore dans les liens partagés (la copie des données les emporte). Après un échange de
+  rails, ils restent à leur endroit. Pas encore essayé par un
   enfant ni sur un vrai téléphone.
 - **Les huit trains sont redessinés pour qu’on les reconnaisse**, toujours en
   jouets de bois : des caisses arrondies d’un seul bloc, de petites roues
@@ -621,7 +631,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
+- **Taper « 2,5 » dans un nombre de pièces ne donne plus 25** : on garde le
+  nombre avant la virgule. Des chiffres d’une autre écriture sont lus, et un
+  texte sans chiffre ne retire plus la pièce de la caisse.
 
+- **Jeu : les boutons ronds sont plus grands** (retour, vue, son, recommencer,
+  train qui roule seul) : 60 px sur tous les téléphones. À texte très agrandi,
+  le dernier ne sort plus de l’écran.
 - **Jeu : un circuit gardé qui se recoupe ne se joue plus depuis le menu**, pas
   plus que depuis sa fiche : au croisement, les trains se seraient traversés.
   Le refus s’écrit sous les yeux de qui l’a choisi.
@@ -715,6 +731,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans « Ma collection », la vignette dit chaque sorte de rail qui manque, pas
   seulement la première. Et la copie de secours annonce aussi les étoiles et les
   circuits écartés, avant de les remplacer.
+- **« Mes circuits » vide tutoie l'enfant**, comme les boutons en dessous.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
   iPhone, l'icône était en SVG, que l'iPhone ne sait pas lire : il la
   remplaçait par une capture de la page. Sur Android, la même image servait
@@ -1050,6 +1067,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Le moteur sait remplacer un rail qui manque** : deux petites courbes pour
+  une grande (et l’inverse), des droites de même longueur pour une droite, sans
+  toucher au pont, et seulement si la boucle se referme encore. Les longueurs
+  sont celles des réglages : avec les rails Lillabo, deux droites longues ne
+  valent pas trois courtes ; avec les cotes Brio, si.
 - **Les décors posés à la main** : la gare se range au bord de la voie, le tunnel et le passage à niveau sur
   une droite qu’aucun autre rail ne gêne, les arbres et les bêtes à côté de la voie, au plus près du doigt.
   Ils sont gardés avec le circuit et suivent de nouvelles mesures.
@@ -1245,6 +1267,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Un « T » ou un « U » qui se referme à 8 mm tout juste est fermé aussi dans l'atelier** : sa fiche le disait fermé, et « Modifier ce circuit » affichait « Encore 1 cm pour fermer la boucle ». Reçu par un lien, il se range aussi dans « Mes circuits ».
 - **Les longueurs des pièces de la maison ont été relevées au mètre** (lu sur
   des photos) : petite droite 10 cm au lieu de 11, très petite droite et
   mini-droites 5 cm, clochette 5 cm, passage à niveau 10 cm, grand pont 24 cm.

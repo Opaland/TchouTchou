@@ -31,6 +31,8 @@ export interface OptionsScene {
   calme?: boolean
   /** Les décors posés à la main. */
   decors?: DecorPose[]
+  /** Le circuit sous lequel ils sont gardés, quand des rails ont été échangés. */
+  origine?: Circuit
   modele?: ModeleLoco
   nuit?: boolean
   allure?: Allure
@@ -336,18 +338,20 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     }
   })
   // Ce que la famille a posé ; un passage à niveau posé à la main habille sa droite comme la pièce de la caisse.
-  const aLaMain = situerAvec(options.decors ?? [], circuit, cat, largeur)
-  const passagesPoses = aLaMain.flatMap(({ pose }) => (pose.genre === 'passage' ? [pose.rang!] : []))
+  const aLaMain = situerAvec(options.decors ?? [], circuit, cat, largeur, options.origine)
+  const routesPosees = aLaMain.flatMap(({ decor, rang }) => (decor.genre === 'passage' ? [{ ...decor, z: 0, rang: rang! }] : []))
+  const passagesPoses = routesPosees.map((p) => p.rang)
   // Passage à niveau, clochette, arcs de pont, branche d'aiguillage : ce qui dépasse du rail.
-  circuit.elements.forEach((el, i) => {
-    const type = passagesPoses.includes(i) ? cat.get('passage-a-niveau') : cat.get(el.piece)
+  const habiller = (piece: string, ou: { x: number; y: number; z: number; cap: number }) => {
+    const type = cat.get(piece)
     if (!type?.habit) return
-    const milieu = avancerPartiel(poses[i]!, el, cat, 0.5)
     const habit = habitEnRelief(type.habit, type.longueur ?? 0, largeur, EPAISSEUR)
-    habit.position.copy(versTrois(milieu))
-    habit.rotation.y = (milieu.cap * Math.PI) / 180
+    habit.position.copy(versTrois(ou))
+    habit.rotation.y = (ou.cap * Math.PI) / 180
     voie.add(habit)
-  })
+  }
+  circuit.elements.forEach((el, i) => habiller(el.piece, avancerPartiel(poses[i]!, el, cat, 0.5)))
+  for (const p of routesPosees) habiller('passage-a-niveau', p)
   if (circuit.elements.length > 0) {
     const traits = new THREE.Mesh(
       traverses(circuit, cat, poses, largeur),
@@ -485,14 +489,15 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     return [-1, 1].flatMap((cote) => [0, EPAISSEUR + 46].map((h) => versTrois({ x: p.x - (Math.sin(cap) * cote * largeur) / 2, y: p.y + (Math.cos(cap) * cote * largeur) / 2, z: p.z }, h).sub(centre)))
   })
   // La route d'un passage à niveau dépasse de la voie : elle tient aussi dans l'image.
-  circuit.elements.forEach((el, i) => {
+  const routes = circuit.elements.flatMap((el, i) => {
     const type = cat.get(el.piece)
-    if (type?.habit !== 'passage' && !passagesPoses.includes(i)) return
-    const m = avancerPartiel(poses[i]!, el, cat, 0.5)
-    const cap = (m.cap * Math.PI) / 180
-    const travers = (passagesPoses.includes(i) ? (cat.get('passage-a-niveau')?.longueur ?? 100) : (type?.longueur ?? 0)) / 2 + DEPASSEMENT_ROUTE
-    for (const cote of [-1, 1]) coins.push(versTrois({ x: m.x - Math.sin(cap) * cote * travers, y: m.y + Math.cos(cap) * cote * travers, z: m.z }, EPAISSEUR).sub(centre))
+    return type?.habit === 'passage' ? [{ ...avancerPartiel(poses[i]!, el, cat, 0.5), longueur: type.longueur ?? 0 }] : []
   })
+  for (const m of [...routes, ...routesPosees.map((p) => ({ ...p, longueur: cat.get('passage-a-niveau')?.longueur ?? 100 }))]) {
+    const cap = (m.cap * Math.PI) / 180
+    const travers = m.longueur / 2 + DEPASSEMENT_ROUTE
+    for (const cote of [-1, 1]) coins.push(versTrois({ x: m.x - Math.sin(cap) * cote * travers, y: m.y + Math.cos(cap) * cote * travers, z: m.z }, EPAISSEUR).sub(centre))
+  }
   const versDroite = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), DEPART).normalize()
   const versHaut = new THREE.Vector3().crossVectors(DEPART, versDroite)
   const versFond = new THREE.Vector3(-DEPART.x, 0, -DEPART.z).normalize()

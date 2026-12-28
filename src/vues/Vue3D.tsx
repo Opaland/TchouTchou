@@ -22,6 +22,8 @@ import { creerSon, type SonTrain } from '../trois/son'
 
 interface Props {
   circuit: Circuit
+  /** Le circuit sous lequel les décors sont gardés, quand des rails ont été échangés. */
+  origine?: Circuit
   cat: Catalogue
   largeur: number
   vue: Vue
@@ -64,13 +66,13 @@ const suivreCouche = (prevenir: () => void) => {
   return () => guet.removeEventListener('change', prevenir)
 }
 
-export function Vue3D({ circuit, cat, largeur, vue }: Props) {
+export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) {
   /** Les trains comptés dans « Mes rails » : le train qui roule en est fait. */
   const materiel = useMagasin((s) => s.materiel)
   // Le paysage a toujours son tunnel ; il en a davantage quand « Je veux… » en demande.
   const tunnels = useMagasin((s) => Math.max(1, tunnelsVoulus(s.inventaire, s.voulu)))
   const caisse = useCaisseDesAppuis(cat)
-  const decors = useDecors(circuit)
+  const decors = useDecors(origine)
   const hote = useRef<HTMLDivElement>(null)
   const toile = useRef<HTMLCanvasElement | null>(null)
   const surface = useRef<HTMLDivElement>(null)
@@ -170,7 +172,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
     hote.current.append(c)
     toile.current = c
     try {
-      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels, caisse, decors, reprise: souvenir?.circuit === encoder(circuit) ? souvenir.reprise : undefined })
+      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels, caisse, decors, origine, reprise: souvenir?.circuit === encoder(circuit) ? souvenir.reprise : undefined })
     } catch {
       // Le navigateur annonce WebGL mais refuse de créer la scène.
       c.remove()
@@ -201,7 +203,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       toile.current = null
       c.remove()
     }
-  }, [possible, circuit, cat, largeur, materiel, tunnels, caisse, decors])
+  }, [possible, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
 
   useEffect(() => {
     scene.current?.definirVue(vue)
@@ -212,18 +214,18 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
       toile.current.style.touchAction = vue === 'locomotive' && !plein ? 'pan-y' : 'none'
       toile.current.setAttribute('aria-label', vue === 'locomotive' ? 'Le circuit vu depuis la locomotive' : 'Le circuit en trois dimensions')
     }
-  }, [vue, plein, circuit, cat, largeur, materiel, tunnels, caisse, decors])
-  useEffect(() => scene.current?.definirAllure(allure), [allure, circuit, cat, largeur, materiel, tunnels, caisse, decors])
-  useEffect(() => scene.current?.definirManette(auPupitre ? cran : null), [auPupitre, cran, circuit, cat, largeur, materiel, tunnels, caisse, decors])
+  }, [vue, plein, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
+  useEffect(() => scene.current?.definirAllure(allure), [allure, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
+  useEffect(() => scene.current?.definirManette(auPupitre ? cran : null), [auPupitre, cran, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
   // Laissé mort sur son élan, un train ne repart pas tout seul quand on revient aux trois boutons.
   useEffect(() => {
     if (!auPupitre && cran === 0 && (scene.current?.sonde().vitesse ?? 0) < 1) queueMicrotask(() => setAllure('arret'))
   }, [auPupitre, cran])
-  useEffect(() => scene.current?.definirDestination(versLaGare), [versLaGare, circuit, cat, largeur, materiel, tunnels, caisse, decors])
-  useEffect(() => scene.current?.definirModele(prefs.modele), [prefs.modele, circuit, cat, largeur, materiel, tunnels, caisse, decors])
-  useEffect(() => scene.current?.definirNuit(prefs.nuit), [prefs.nuit, circuit, cat, largeur, materiel, tunnels, caisse, decors])
-  useEffect(() => scene.current?.definirMelodie(prefs.melodie), [prefs.melodie, circuit, cat, largeur, materiel, tunnels, caisse, decors])
-  useEffect(() => scene.current?.definirCasque(casque && vue === 'locomotive'), [casque, vue, circuit, cat, largeur, materiel, tunnels, caisse, decors])
+  useEffect(() => scene.current?.definirDestination(versLaGare), [versLaGare, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
+  useEffect(() => scene.current?.definirModele(prefs.modele), [prefs.modele, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
+  useEffect(() => scene.current?.definirNuit(prefs.nuit), [prefs.nuit, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
+  useEffect(() => scene.current?.definirMelodie(prefs.melodie), [prefs.melodie, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
+  useEffect(() => scene.current?.definirCasque(casque && vue === 'locomotive'), [casque, vue, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
 
   useEffect(() => son.current?.definirAmbiance(prefs.ambiance, prefs.nuit), [prefs.ambiance, prefs.nuit])
 

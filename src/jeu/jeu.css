@@ -15,9 +15,11 @@
 .jeu-scene { position: relative; flex: 1 0 7rem; min-height: 7rem; }
 .jeu-toile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
 .jeu-haut { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: flex-start; padding: calc(env(safe-area-inset-top) + 0.4rem) 0.4rem 0; }
-.jeu-rond { width: 3rem; height: 3rem; flex: none; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 3px solid var(--bois-fonce); background: #fbf1d8; box-shadow: 0 3px 0 var(--bois-fonce); }
+/* 60 px au moins pour un petit doigt, sur tout téléphone. En pixels : à texte agrandi, la rangée tient toujours en largeur. */
+.jeu-rond { width: 60px; height: 60px; flex: none; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 3px solid var(--bois-fonce); background: #fbf1d8; box-shadow: 0 3px 0 var(--bois-fonce); }
 .jeu-rond.sur { background: #ffd54a; }
 .jeu-picto { width: 1.6rem; height: 1.6rem; flex: none; }
+.jeu-rond .jeu-picto { width: min(1.6rem, 34px); height: min(1.6rem, 34px); }
 .jeu-mission, .jeu-compte { background: rgb(255 250 238 / 0.93); border: 2px solid var(--bois-fonce); border-radius: 0.9rem; padding: 0.2rem 0.6rem; }
 .jeu-mission { flex: 1 1 9rem; min-width: 0; }
 .jeu-mission h1 { font-size: 1.05rem; }
@@ -30,7 +32,7 @@
 .jeu-gares li { display: flex; align-items: center; gap: 0.3rem; background: rgb(255 250 238 / 0.93); border-radius: 2rem; padding: 0.1rem 0.6rem 0.1rem 0.3rem; font-size: 0.8rem; font-weight: 700; }
 .jeu-gares b { background: var(--encre); color: #fff; border-radius: 1rem; padding: 0 0.45rem; }
 .jeu-forme { width: 1.3rem; height: 1.3rem; flex: none; }
-.jeu-outils { display: flex; gap: 0.6rem; margin-left: auto; }
+.jeu-outils { display: flex; gap: min(0.6rem, 10px); margin-left: auto; }
 .jeu-bas { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; padding: 0.4rem 0.3rem calc(env(safe-area-inset-bottom) + 0.5rem); background: #fbf1d8; border-top: 4px solid var(--bois-fonce); }
 .jeu-reglages { flex: 0 1 auto; min-height: 0; overflow-y: auto; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
 .jeu-reglages > * { flex: none; padding-bottom: 4px; }
@@ -72,7 +74,6 @@
   .jeu-mission h1 { font-size: 0.95rem; }
   .jeu-mission p { font-size: 0.78rem; }
   .jeu-compte strong { font-size: 1.05rem; }
-  .jeu-rond { width: 2.6rem; height: 2.6rem; }
   .jeu-bandeau { padding: 0.2rem 0.3rem; gap: 0.2rem; }
   .jeu-scene { flex-basis: min(12rem, 36vh); min-height: min(12rem, 36vh); }
   /* La forme et le nombre suffisent ; le nom reste lu à voix haute. */

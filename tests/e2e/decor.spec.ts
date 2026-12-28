@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { arriver, remplirCaisse } from './entree'
 
 /** Un ovale reçu par lien : deux droites de chaque côté, pas besoin de caisse. */
 const OVALE = '/#circuit=GGGGLLGGGGLL&nom=Ovale'
@@ -135,3 +136,36 @@ for (const [largeur, hauteur] of [[320, 568], [640, 400]] as const) {
     }
   })
 }
+
+test('après un échange de rails, les décors restent au même endroit : fiche, impression, « Décorer » et relief', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page)
+  await decorer(page)
+  for (const nom of ['Tunnel', 'Passage', 'Vache']) await outil(page, nom).press('Enter')
+  await outil(page, 'Fini').click()
+  /** Où chaque décor est dessiné, sur le plan donné. */
+  const ou = (plan: string) =>
+    page.locator(plan).first().evaluate((svg) => [...svg.querySelectorAll('[data-decor], [data-habit], [data-dessous]')].map((g) => `${g.getAttribute('data-decor') ?? g.getAttribute('data-habit') ?? `sous-${g.getAttribute('data-dessous')}`} ${g.getAttribute('transform')}`).sort())
+  const avant = await ou('.fiche .tapis .plan')
+  expect(avant).toHaveLength(4)
+
+  await page.getByRole('button', { name: 'Je ne l’ai pas : Grande courbe' }).click()
+  await page.locator('.proposition').getByRole('button', { name: 'J’échange' }).click()
+  await expect(page.locator('.chapo')).toContainText('13 rails')
+  expect(await ou('.fiche .tapis .plan')).toEqual(avant)
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.fiche .tapis .plan').first()).toBeVisible()
+  expect(await ou('.fiche .tapis .plan')).toEqual(avant)
+  await page.emulateMedia({ media: 'screen' })
+
+  await page.getByRole('button', { name: 'Décorer' }).click()
+  await expect(tapis(page).locator('[data-rail]')).toHaveCount(13)
+  expect(await ou('.decorer .plan')).toEqual(avant)
+  await outil(page, 'Fini').click()
+
+  await page.getByRole('button', { name: 'En relief' }).click()
+  await expect(page.locator('.scene canvas')).toBeVisible()
+  await expect.poll(() => page.locator('.scene canvas').evaluate((c) => (c as unknown as { sonde: () => { reperes: [string, number, number][] } }).sonde().reperes.filter(([niveau]) => niveau === 'animal').length)).toBe(1)
+  // L'impression depuis le relief sort le même plan.
+  expect(await ou('.fiche .pour-impression .plan')).toEqual(avant)
+})

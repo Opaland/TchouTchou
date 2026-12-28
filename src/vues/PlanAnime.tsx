@@ -19,6 +19,7 @@ interface Props {
   /** L'enfant vient de réussir : le train part à coup sûr. */
   fete?: boolean
   decors?: DecorPose[]
+  origine?: Circuit
   /**
    * Où poser le plan et son bouton. Le bouton ne se pose jamais sur le dessin : sur un téléphone, il
    * y cachait la voie, donc le train qu'il commande.
@@ -57,7 +58,7 @@ export function useTrain(present: boolean, fete = false) {
 }
 
 /** Le plan avec son petit train qui fait le tour, et le bouton pour l'arrêter. */
-export function PlanAnime({ circuit, cat, largeur, titre, vignette, tunnel, fete, decors, children }: Props) {
+export function PlanAnime({ circuit, cat, largeur, titre, vignette, tunnel, fete, decors, origine, children }: Props) {
   const { train, bouton } = useTrain(aUnTour(circuit, cat), fete)
-  return children(<Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={titre} vignette={vignette} tunnel={tunnel} train={train} decors={decors} />, bouton)
+  return children(<Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={titre} vignette={vignette} tunnel={tunnel} train={train} decors={decors} origine={origine} />, bouton)
 }

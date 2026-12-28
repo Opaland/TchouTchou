@@ -1,6 +1,6 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
 import { avancerPartiel, emprise, ORIGINE, tracer, longueurElement, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
-import { ouPoserLesTunnels } from '../domaine/decor'
+import { droitesPrises, ouPoserLesTunnels } from '../domaine/decor'
 import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import { ENCRE, HABITS } from './couleurs'
@@ -41,6 +41,8 @@ interface Props {
   caisse?: Inventaire
   /** Les décors posés à la main. */
   decors?: DecorPose[]
+  /** Le circuit sous lequel ils sont gardés, quand des rails ont été échangés. */
+  origine?: Circuit
   /**
    * « Décorer » : le cadre laisse de la place autour de la voie, `places` montre où un tunnel ou un passage
    * peut aller, et `toucher` reçoit l'endroit touché et ce que vaut un pixel, en millimètres.
@@ -203,7 +205,7 @@ function largeurDessinee(circuit: Circuit, cat: Catalogue, largeurVoie: number, 
 /** En deçà, en millimètres, la flèche du sens de marche recouvrirait la pièce à poser. */
 const PIECE_COURTE = 100
 
-function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, pose }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
+function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
   const sienne = useCaisseDesAppuis(cat)
   const caisse = autreCaisse ?? sienne
   const dessin = useMemo(() => {
@@ -215,16 +217,16 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       .sort((a, b) => a.ordre - b.ordre)
     const appuis = appuisPoses(circuit, cat, caisse, largeurVoie)
     const portent = appuis.filter((p) => p.par === 'tunnel')
-    const situes = situerAvec(decors ?? [], circuit, cat, largeurVoie)
-    const passages = new Set(situes.flatMap(({ pose: d }) => (d.genre === 'passage' ? [d.rang!] : [])))
+    const situes = situerAvec(decors ?? [], circuit, cat, largeurVoie, origine)
+    const passages = situes.flatMap(({ decor, rang }) => (decor.genre === 'passage' ? [{ ...decor, rang: rang! }] : []))
     const couverts = situes.filter(({ decor }) => decor.genre === 'tunnel').map(({ decor }) => decor)
-    const pris = new Set(situes.flatMap(({ pose: d }) => (d.rang === undefined ? [] : [d.rang])))
+    const pris = droitesPrises(circuit, cat, poses, situes.map((s) => s.decor))
     // Les tunnels posés à la main sont ceux de la caisse : on n'en montre d'autres que s'il en reste.
     const restent = Math.max(0, Number(tunnel ?? 0) - couverts.length)
     const abris = [...couverts, ...(restent > 0 ? ouPoserLesTunnels(circuit, cat, restent, pris) : [])]
     const figures = situes.flatMap(({ decor }) => (decor.genre === 'gare' || decor.genre === 'arbre' || decor.genre === 'animal' ? [{ ...decor, genre: decor.genre }] : []))
     return { pieces, e, poses, piliers: appuis.filter((p) => p.par === 'pilier'), portent, abris, passages, figures }
-  }, [circuit, cat, largeurVoie, tunnel, caisse, decors])
+  }, [circuit, cat, largeurVoie, tunnel, caisse, decors, origine])
   const absent = (p: { x: number; y: number }) => atelier?.sansTunnel === true && atelier.ici?.x === p.x && atelier.ici.y === p.y
   /** Dans le guide, un appui reste pâle tant qu'on n'en est pas à la pièce qui va s'y poser. */
   const present = (p: { rang: number }) => (etape !== undefined && p.rang > etape + 1 ? 0.25 : 1)
@@ -237,7 +239,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   // Sur une carte, ce qui dépasse du rail (clochette, arcs, barrières) ne devient jamais un point : il grossit avec le circuit.
   const k = vignette ? Math.max(1, largeur / largeurVoie, Math.max(e.largeur, e.profondeur) / PART_HABIT) : 1
   const rayonBranche = cat.get('courbe-grande')?.rayon ?? 182
-  const marge = !pose && (abris.length > 0 || passages.size > 0 || pieces.some(({ el }) => cat.get(el.piece)?.habit)) ? Math.max(84, 30 + 36 * k) : 36
+  const marge = !pose && (abris.length > 0 || passages.length > 0 || pieces.some(({ el }) => cat.get(el.piece)?.habit)) ? Math.max(84, 30 + 36 * k) : 36
   // « Décorer » : de la place autour de la voie pour poser. Sinon, le cadre s'ouvre juste assez pour ce qui est posé.
   const autour = pose ? BORD_POSE : 0
   const taille = Math.max(FIGURE_MIN, PART_FIGURE * (Math.max(e.largeur, e.profondeur) + 2 * autour))
@@ -315,11 +317,14 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       {pieces.map(({ el, depart, niveau, rang }, i) => {
         const n = NIVEAUX[niveau]
         const aVenir = etape !== undefined && rang > etape
-        const type = passages.has(rang) ? { ...cat.get(el.piece)!, habit: 'passage' as const } : cat.get(el.piece)
-        // La route d'un passage posé à la main garde la taille de celle de la caisse, sur une droite plus longue.
-        const long = passages.has(rang) ? (cat.get('passage-a-niveau')?.longueur ?? 100) : (type?.longueur ?? 0)
-        const milieu = type?.habit ? avancerPartiel(depart, el, cat, 0.5) : null
-        const repere = milieu ? `translate(${milieu.x.toFixed(1)} ${(-milieu.y).toFixed(1)}) rotate(${(-milieu.cap).toFixed(1)})` : undefined
+        const type = cat.get(el.piece)
+        const repereDe = (m: { x: number; y: number; cap: number }) => `translate(${m.x.toFixed(1)} ${(-m.y).toFixed(1)}) rotate(${(-m.cap).toFixed(1)})`
+        const repere = type?.habit ? repereDe(avancerPartiel(depart, el, cat, 0.5)) : undefined
+        const long = type?.longueur ?? 0
+        // Les passages posés à la main sont à leur endroit, pas au milieu du rail : après un échange, il peut y
+        // avoir un joint dessous. Leur route garde la taille de celle de la caisse.
+        const poses = passages.filter((p) => p.rang === rang)
+        const longPose = cat.get('passage-a-niveau')?.longueur ?? 100
         return (
           <Fragment key={i}>
           <g data-rail fill="none" opacity={aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
@@ -335,6 +340,11 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
                 <Dessous habit={type.habit} longueur={long} largeur={largeur} k={k} couleur={n.couleur} bord={n.bord} rayon={rayonBranche} />
               </g>
             )}
+            {poses.map((p, j) => (
+              <g key={j} transform={repereDe(p)} data-dessous="passage">
+                <Dessous habit="passage" longueur={longPose} largeur={largeur} k={k} couleur={n.couleur} bord={n.bord} rayon={rayonBranche} />
+              </g>
+            ))}
             <path d={ligne(depart, el, cat, 0, 1, 0)} stroke={n.bord} strokeWidth={largeur + 5} />
             <path d={ligne(depart, el, cat, 0.015, 0.985, 0)} stroke={n.couleur} strokeWidth={largeur} />
             <path d={ligne(depart, el, cat, 0.015, 0.985, largeur * 0.25)} stroke={n.bord} strokeOpacity={0.55} strokeWidth={largeur * 0.12} />
@@ -362,6 +372,11 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
                 <Dessus habit={type.habit} longueur={long} largeur={largeur} k={k} />
               </g>
             )}
+            {poses.map((p, j) => (
+              <g key={j} transform={repereDe(p)} data-habit="passage">
+                <Dessus habit="passage" longueur={longPose} largeur={largeur} k={k} />
+              </g>
+            ))}
           </g>
           {i === dernierAuSol && couches?.bas}
           {i === dernierAuSol && porteurs}
