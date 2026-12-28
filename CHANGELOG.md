@@ -29,6 +29,106 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   regroupées, au lieu d'attendre qu'on y pense. Celles des paquets npm sont
   adoptées toutes seules quand toutes les vérifications sont vertes.
 
+## 1.2.0 — 28 décembre 2026
+
+### L'application
+
+#### Nouveautés
+
+- **Les deux Y et la plaque tournante entrent dans les idées.** Les Y se posent
+  ensemble, bouts larges l’un contre l’autre : la voie se sépare en deux puis se
+  rejoint. La plaque est traversée tout droit, ses autres sorties restent libres.
+  Un Y seul reste dans la caisse, et l’écran le dit. Pas encore monté avec de
+  vrais rails.
+- **Le grand pont à trois arcs et la très grande droite entrent dans les
+  idées.** Ils ne vont que là où la boucle se referme encore : à la place de
+  deux droites, ou sur deux côtés qui se font face.
+- **Idées de circuits : le tunnel et les piliers servent.** Chaque carte dessine
+  et annonce le tunnel que le circuit sort de la caisse, et non plus seulement
+  quand on le demandait.
+- **Ce qui reste dans la caisse est dit.** Sous les idées, « Pas dans ces
+  idées » nomme les pièces à part qu’aucune n’emploie, et pourquoi.
+
+#### Corrections
+
+- **Les Y, la plaque tournante et le grand pont comptent comme des rails.**
+  « Mes rails » ne dit plus « 0 rail » avec deux Y dans la caisse.
+
+### Le moteur
+
+#### Nouveautés
+
+- Le grand pont, la très grande droite, les deux Y et la plaque tournante
+  comptent parmi les rails et entrent dans la recherche, à leurs cotes du
+  catalogue. Les Y ne sont jamais posés ni échangés l’un sans l’autre.
+- Un lot d’idées emploie chaque pièce à part de la caisse dès qu’une forme y
+  arrive (piliers, tunnel, pièces spéciales traversées tout droit), au lieu de
+  s’en remettre au hasard.
+
+## 1.1.0 — 28 décembre 2026
+
+### L'application
+
+#### Nouveautés
+
+- **Dans le jeu, chacun ses étoiles.** « Qui joue ? » : on touche son animal (renard, grenouille, panda
+  ou poussin), sans rien écrire. Les étoiles déjà gagnées restent au renard. Elles partent aussi dans la
+  copie de secours ; la reprendre ajoute les étoiles sans en retirer, et « Annuler ce remplacement » les
+  retire.
+- **Le score se voit pendant la partie.** En haut, l’animal du joueur et trois étoiles : une s’éteint au
+  « Boum ! », une autre quand le temps est passé. Au menu du jeu, « Scores » compare les joueurs de
+  l’appareil, niveau par niveau. Rien n’est envoyé nulle part.
+- **Remettre les étoiles à zéro.** Dans Réglages, derrière la porte des grands : « Remettre … à zéro »,
+  puis un second appui. Seul ce joueur repart de zéro, et ses niveaux se referment sauf le premier.
+- **Le menu du jeu est un chemin à suivre.** Les dix niveaux sont reliés par un bout de voie, en
+  serpentin ; chacun montre sa vraie table (ses rails et ses gares), et un petit train tourne sur celui
+  que l’on doit jouer. Les niveaux fermés sont grisés sous un cadenas. Si le téléphone demande moins
+  de mouvement, le train reste posé. Pas encore essayé par un enfant ni sur un vrai téléphone.
+- **« Au calme », dans les Réglages.** Les bruits du train, les voix et
+  l'ambiance se règlent chacun à part : normal, doux ou coupé. Et l'on arrête un
+  à un les mouvements du train : pencher, tressauter, fumer. La case « Oiseaux
+  et grillons » est devenue le réglage de l'ambiance.
+
+#### Corrections
+
+- **Jeu libre : le refus d’un circuit tient en une phrase courte, qui dit pourquoi** :
+  « Le circuit ne se ferme pas. », « Deux rails se croisent sans pont. »…
+- **« Moins d’animations » : le train ne penche plus dans les virages.**
+- **Jeu : la victoire dit à quoi tient chaque étoile** : la mission, les « Boum ! » (il en faut zéro) et le temps
+  mis, à côté du temps qu’il fallait. Texte très agrandi, la carte reste dans l’écran.
+- **Sur un grand téléphone, « Piloter dans le jeu » se voit sans faire défiler la fiche.** Il est à côté de
+  « Monter ce circuit », juste sous le plan, qui cède un peu de hauteur. En relief et dans la locomotive, l’image
+  garde la sienne : on voit le haut des deux boutons. Sur un téléphone plus petit (360 × 740 points ou un
+  iPhone SE, par exemple), il reste à faire défiler.
+- **Jeu : « Qui joue ? » reste à l’écran.** Quand le menu descendait jusqu’au niveau à jouer, les animaux
+  sortaient par le haut. Ils restent maintenant collés en haut tant qu’on est sur le chemin.
+- **« Arrêt » juste avant la gare : on voit que le train continue exprès.** Il
+  glissait quelques secondes jusqu’au quai sans rien le dire ; « Gare » s’allume
+  maintenant jusqu’à ce qu’il y soit arrêté (de même avec le frein du poste de
+  conduite). Appuyer dessus à ce moment-là ne lui fait pas refaire un tour.
+- **« Décorer » : une vache posée reste une vache en relief.** Elle pouvait y devenir un cochon ou un mouton.
+  Elle est blanche ou brune, avec ses cornes et son museau rose.
+- **Sur le plan, le rail à clochette se reconnaît.** La clochette n’était qu’un point jaune à côté de la
+  voie, qu’on prenait pour un repère. C’est maintenant la petite cloche de « Mes rails », debout sur un
+  pied de bois qui tient au rail.
+- **À la fin du guide de montage, un seul train à la fois.** Après « On l’a monté ! », un convoi passait
+  dans le bravo pendant que le petit train tournait encore sur le plan. Il ne reste que celui du plan,
+  avec le drapeau et les confettis. Quand un rail manque, le plan n’a pas de train : le bravo garde le sien.
+- **La carte de « Mes circuits » compte aussi les piliers.** Elle disait « 12 rails » là où la fiche du
+  même circuit disait « 12 rails et 1 pilier ». Les deux comptent maintenant pareil, tunnel sous le pont compris.
+- **Les circuits écartés restent ouverts au retour.** Dans « Mes circuits », on ouvrait un circuit
+  écarté, on revenait, et la liste était repliée. Elle est maintenant comme on l’avait laissée.
+- **Réappuyer sur l’avertisseur pendant qu’il sonne s’entend.** Un petit « toc »
+  répond au doigt ; l’avertisseur, lui, ne repart pas par-dessus lui-même.
+- **Un son qui n’est pas arrivé est redemandé.** Après une coupure de réseau,
+  le vrai son revient sans quitter la vue du train.
+- **Les liens des crédits des sons se touchent mieux.** Dans les Réglages,
+  chacun offre au doigt 44 points de haut au lieu de 29.
+
+#### Préparations techniques
+
+- Le journal ne dit plus que la gare n’est qu’un décor : « Gare », ou « Arrêt » un peu avant le quai, y arrête le train.
+
 ### Le moteur
 
 #### Préparations
@@ -37,6 +137,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   rouler sans jamais se toucher, celui qui rattrape l’autre ralentit puis
   attend. Rien n’est branché à l’écran ; dans le jeu « Chef de gare », les deux
   trains ont leur propre calcul.
+
+#### Préparations techniques
+
+- Après chaque mise en ligne, l’étiquette `vX.Y.Z` et la release GitHub sont
+  créées automatiquement à partir des fichiers de la version.
 
 ## 1.0.0 — 28 décembre 2026
 
@@ -1500,7 +1605,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   essayés sur un vrai téléphone.
 - En plein écran, on ne peut pas passer de « En relief » à « Dans la
   locomotive » : il faut d'abord en sortir.
-- La gare est un décor : le train ne s'y arrête pas tout seul.
+- Le train qui passe devant la gare ne s'y arrête pas de lui-même : on appuie
+  sur « Gare », ou sur « Arrêt » un peu avant le quai.
 - La fluidité n'est mesurée que dans le navigateur de test, sans carte
   graphique. Elle reste à mesurer sur un vrai téléphone.
 - En relief, le train reste petit sur un téléphone tenu debout : la voie y

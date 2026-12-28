@@ -96,7 +96,11 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
   const routes = [
     ...c.elements.flatMap((el, i) => {
       const type = cat.get(el.piece)
-      return type?.habit === 'passage' ? [route(avancerPartiel(poses[i]!, el, cat, 0.5), (type.longueur ?? 0) / 2)] : []
+      const demi = (type?.longueur ?? 0) / 2
+      // La plaque et les Y sont plus larges que la voie : rien ne se pose dessus.
+      const large = type?.habit === 'plaque' ? demi : type?.habit === 'y-un' || type?.habit === 'y-deux' ? largeur : null
+      if (large !== null) return [{ m: avancerPartiel(poses[i]!, el, cat, 0.5), long: demi, travers: large }]
+      return type?.habit === 'passage' ? [route(avancerPartiel(poses[i]!, el, cat, 0.5), demi)] : []
     }),
     ...aLaMain.filter((d) => d.genre === 'passage').map((d) => route(d, 50)),
   ]

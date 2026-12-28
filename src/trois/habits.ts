@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
-import { BITUME } from '../vues/couleurs'
+import { BITUME, HABITS } from '../vues/couleurs'
 
 /**
  * Ce qui distingue en relief une pièce traversée tout droit : la route et les
@@ -73,6 +73,30 @@ export function habitEnRelief(habit: Habit, longueur: number, largeur: number, e
     for (const cote of [-1, 1]) {
       g.add(...arcs(longueur, habit === 'pont-arcs' ? 2 : 3, cote * (bord + 4), couleur, epaisseur - 2))
       g.add(boite(longueur, 5, 5, couleur, 0, epaisseur - 1, cote * (bord + 4)))
+    }
+  } else if (habit === 'plaque') {
+    // La plaque à huit côtés, sous le rail du milieu qui dépasse d'elle.
+    const r = longueur / 2 / Math.cos(Math.PI / 8)
+    const plaque = new THREE.Mesh(new THREE.CylinderGeometry(r, r, epaisseur - 3, 8), mat(HABITS.plaque.fond))
+    plaque.position.y = (epaisseur - 3) / 2
+    plaque.rotation.y = Math.PI / 8
+    plaque.receiveShadow = true
+    g.add(plaque)
+    // Le rond qui tourne, plus clair : sur l'herbe verte, l'octogone seul se perdrait.
+    const rond = new THREE.Mesh(new THREE.CylinderGeometry(longueur * 0.42, longueur * 0.42, 1, 24), mat('#9fd8b4'))
+    rond.position.y = epaisseur - 2.5
+    g.add(rond)
+  } else if (habit === 'y-un' || habit === 'y-deux') {
+    // Deux branches de bois en biais, chacune sa rainure : écartées du côté large, réunies du côté étroit.
+    const ouvre = habit === 'y-deux' ? 1 : -1
+    const biais = Math.atan(bord / longueur)
+    const l = Math.hypot(longueur, bord)
+    for (const cote of [-1, 1]) {
+      for (const [h, large, couleur, y] of [[epaisseur, largeur, '#e6c88f', epaisseur / 2 + 0.3], [1, 7, '#a97f3f', epaisseur + 0.9]] as const) {
+        const branche = boite(l, h, large, couleur, 0, y, (cote * bord) / 2)
+        branche.rotation.y = -cote * ouvre * biais
+        g.add(branche)
+      }
     }
   } else {
     // L'aiguillage : le début de la voie qui s'écarte, du côté annoncé.

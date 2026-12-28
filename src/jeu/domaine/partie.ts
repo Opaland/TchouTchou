@@ -325,8 +325,19 @@ export function avancer(p: Partie, dt: number): void {
   }
 }
 
+/** Ce qui a compté : les chocs, le temps mis (arrondi au-dessus : un rien de trop reste trop) et celui qu'il fallait. */
+export function bilan(p: Partie) {
+  const temps = Math.ceil(p.temps)
+  const limite = p.niveau.temps
+  return { boums: p.boums, temps, limite, sansChoc: p.boums === 0, aTemps: p.temps <= limite }
+}
+
+/** Le score en direct : ce que la partie vaudrait si la mission était faite maintenant. */
+export function etoilesEnJeu(p: Partie): 1 | 2 | 3 {
+  return (1 + (p.boums === 0 ? 1 : 0) + (p.temps <= p.niveau.temps ? 1 : 0)) as 1 | 2 | 3
+}
+
 /** Trois étoiles : la mission, sans « Boum ! », et dans le temps. */
 export function etoiles(p: Partie): 0 | 1 | 2 | 3 {
-  if (!p.gagnee) return 0
-  return (1 + (p.boums === 0 ? 1 : 0) + (p.temps <= p.niveau.temps ? 1 : 0)) as 1 | 2 | 3
+  return p.gagnee ? etoilesEnJeu(p) : 0
 }

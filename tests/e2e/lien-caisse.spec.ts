@@ -109,9 +109,9 @@ for (const ecran of [{ width: 360, height: 640 }, { width: 390, height: 664 }]) 
   })
 }
 
-test('les très grandes droites comptent parmi les rails, et leur ligne dit qu’aucun circuit ne s’en sert', async ({ page }) => {
+test('les très grandes droites comptent parmi les rails, sans réserve sur leur ligne', async ({ page }) => {
   await page.goto('/#caisse=droite-240.3')
   await page.getByRole('button', { name: 'Oui, remplacer' }).click()
   await expect(page.locator('.chapo')).toHaveText('3\u00a0pièces dans la caisse, dont 3\u00a0rails.')
-  await expect(page.locator('.pieces .piece').filter({ hasText: 'Très grande droite' })).toContainText('pas encore dans les circuits')
+  await expect(page.locator('.pieces .piece').filter({ hasText: 'Très grande droite' })).not.toContainText('pas encore dans les circuits')
 })

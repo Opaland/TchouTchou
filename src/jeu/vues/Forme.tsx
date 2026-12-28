@@ -1,6 +1,7 @@
 import type { Forme as F } from '../domaine/partie'
 
-const DESSINS: Record<F, React.ReactNode> = {
+/** Sur 24 × 24 : reprises dans les vignettes du menu. */
+export const DESSINS: Record<F, React.ReactNode> = {
   rond: <circle cx="12" cy="12" r="9" />,
   carre: <rect x="4" y="4" width="16" height="16" rx="1.5" />,
   triangle: <path d="M12 3 22 20H2Z" />,
