@@ -1308,3 +1308,10 @@ test('texte agrandi à 200 % : les deux tiroirs et leurs pièces restent dans l�
   const debords = await page.locator('.geste .quoi, .tiroirs .bouton').evaluateAll((els) => els.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent))
   expect(debords).toEqual([])
 })
+
+test('revenue au-dessus du départ, la voie dit de redescendre avant, pas « encore 0 cm »', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LGGGGLLGGGGM')
+  await expect(etat(page)).toHaveAttribute('data-etat', 'ouvert')
+  await expect(etat(page)).toHaveText('La voie revient trop haut. Retire des pièces, puis descends.')
+})

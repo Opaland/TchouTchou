@@ -21,6 +21,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Corrections
+
+- Dans l'atelier, une voie revenue au-dessus du départ ne dit plus « Encore
+  0 cm pour fermer la boucle » : elle dit de retirer des pièces, puis de
+  redescendre.
+
 ## 1.4.0 — 28 décembre 2026
 
 ### L'application

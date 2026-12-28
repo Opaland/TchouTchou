@@ -208,7 +208,8 @@ export type Bilan =
   | { etat: 'rampe'; ou: { x: number; y: number } }
   /** La route, la branche ou les arcs d'une pièce tombent sur une autre voie. */
   | { etat: 'deborde'; ou: { x: number; y: number } }
-  | { etat: 'ouvert'; distance: number; deTravers: boolean; enHaut: boolean }
+  /** `auDepart` : le bout est revenu à l'endroit du départ, de travers ou à une autre hauteur. */
+  | { etat: 'ouvert'; distance: number; deTravers: boolean; enHaut: boolean; auDepart: boolean }
   | { etat: 'ferme' }
 
 interface Echantillon {
@@ -272,7 +273,7 @@ export function bilan(elements: Element[], cat: Catalogue, largeur: number, tol:
   const gene = malPosee(elements, cat, largeur, ferme)
   if (gene) return gene
   if (ferme) return { etat: 'ferme' }
-  return { etat: 'ouvert', distance: ecart.distance, deTravers: proche && ecart.angle > tol.angle, enHaut }
+  return { etat: 'ouvert', distance: ecart.distance, deTravers: proche && ecart.angle > tol.angle, enHaut, auDepart: proche }
 }
 
 /** Ce qui empêche de finir : la caisse n'a plus de quoi tourner, plus de quoi revenir, ou on ne sait pas. */

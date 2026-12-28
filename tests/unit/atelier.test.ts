@@ -519,3 +519,16 @@ describe('une boucle au bord du jeu toléré', () => {
     expect(completer(T, stock, catBrio, { largeur: COTES_BRIO.largeur })).toEqual([])
   })
 })
+
+describe('revenue au-dessus du départ (issue 154)', () => {
+  const elements = [...'LGGGGLLGGGGM'].map((l) => PALETTE.find((g) => g.cle === l)!.element)
+
+  it('dit qu’il faut redescendre avant le départ, pas qu’il manque 0 cm', () => {
+    const etat = bilan(elements, cat, 40)
+    expect(etat).toMatchObject({ etat: 'ouvert', enHaut: true, auDepart: true })
+  })
+
+  it('en haut mais loin du départ, il reste du chemin à faire', () => {
+    expect(bilan([L, M], cat, 40)).toMatchObject({ etat: 'ouvert', enHaut: true, auDepart: false })
+  })
+})

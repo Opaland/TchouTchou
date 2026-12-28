@@ -71,6 +71,8 @@ function phrase(etat: Bilan): [string, string?] {
     case 'impossible':
       return ['Une pièce est à la mauvaise hauteur.', 'Retire-la.']
     case 'ouvert':
+      // Revenue au-dessus du départ : il n'y a plus de chemin pour redescendre (et « 0 cm » ne dirait rien).
+      if (etat.enHaut && etat.auDepart) return ['La voie revient trop haut.', 'Retire des pièces, puis descends.']
       if (etat.deTravers) return ['Presque ! Le bout arrive de travers.']
       return [`Encore ${cm(etat.distance)} pour fermer la boucle.`, etat.enHaut ? 'La voie est en haut.' : undefined]
   }
