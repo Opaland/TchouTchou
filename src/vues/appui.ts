@@ -4,6 +4,12 @@ import { useRef, type MouseEvent } from 'react'
 export const DELAI_DOUBLE_APPUI = 450
 
 /**
+ * Au bout du guide, « On l'a monté ! » arrive sous le doigt qui posait la dernière pièce : un second appui,
+ * même lent, ne doit pas marquer le circuit à la place de l'enfant. En millisecondes.
+ */
+export const DELAI_AVANT_DE_MARQUER = 1000
+
+/**
  * Pour un bouton à deux états : le second appui d'un double appui ne défait pas le premier.
  * Au clavier ou au lecteur d'écran, deux appuis voulus passent toujours : ils n'ont pas de compte de clics.
  */

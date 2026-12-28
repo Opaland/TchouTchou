@@ -5,7 +5,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { aPiecesRefaites, versGestes } from '../domaine/atelier'
 import { tracer, type Circuit, type Element } from '../domaine/circuit'
-import { TOLERANCE_DEFAUT } from '../domaine/validation'
+import { seRejoignent, TOLERANCE_DEFAUT } from '../domaine/validation'
 import { ecarter, estEcarte, retablir } from '../domaine/ecartes'
 import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
@@ -659,7 +659,7 @@ export function recevoir(circuit: Circuit, ranger = true) {
   useMagasin.setState((s) => {
     // Un circuit qui ne se ferme pas n'est pas à monter : il se montre, et n'entre que si on le garde soi-même.
     const { ecart } = tracer(circuit, indexer(catalogue(s.cotes)))
-    const bon = ecart.distance <= TOLERANCE_DEFAUT.distance && ecart.angle <= TOLERANCE_DEFAUT.angle
+    const bon = seRejoignent(ecart.distance) && ecart.angle <= TOLERANCE_DEFAUT.angle
     // Écarté par la famille : un lien le montre, il ne revient pas pour autant.
     const entre = ranger && bon && !estEcarte(s.ecartes, circuit)
     // Retiré tout à l'heure : il revient avec ses dates et son compte.
