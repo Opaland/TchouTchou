@@ -36,6 +36,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Sur petit téléphone, cet avertissement ne couvre plus la moitié de l’écran.**
 - **Sur petit téléphone, « Annuler l’échange », « Il prend » et « Il reste »
   tiennent sur une ligne.**
+- **« Décorer » redit sa réponse à un lecteur d’écran même quand elle ne change
+  pas** (deux arbres de suite).
 
 ## 1.3.0 — 28 décembre 2026
 
