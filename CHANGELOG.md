@@ -628,6 +628,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   nombre avant la virgule. Des chiffres d’une autre écriture sont lus, et un
   texte sans chiffre ne retire plus la pièce de la caisse.
 
+- **Jeu : les boutons ronds sont plus grands** (retour, vue, son, recommencer,
+  train qui roule seul) : 60 px sur tous les téléphones. À texte très agrandi,
+  le dernier ne sort plus de l’écran.
 - **Jeu : un circuit gardé qui se recoupe ne se joue plus depuis le menu**, pas
   plus que depuis sa fiche : au croisement, les trains se seraient traversés.
   Le refus s’écrit sous les yeux de qui l’a choisi.

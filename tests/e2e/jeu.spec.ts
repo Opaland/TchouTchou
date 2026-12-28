@@ -229,11 +229,14 @@ test('un seul appui sur « Recommencer » n’efface pas la partie', async ({ pa
   await page.getByRole('button', { name: 'Doucement' }).click()
   await page.getByRole('button', { name: 'Recommencer' }).click()
   await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'true')
-  // La demande de confirmation retombe au bout de 3 s : sur une machine lente, on la redemande.
-  await expect(async () => {
-    await page.getByRole('button', { name: 'Recommencer' }).click()
-    await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'false', { timeout: 1_000 })
-  }).toPass({ timeout: 15_000 })
+  // La demande de confirmation retombe au bout de 3 s. Une machine chargée peut mettre plus entre deux
+  // appuis de Playwright : les deux partent donc de la page, à 100 ms d’écart.
+  await page.getByRole('button', { name: 'Recommencer' }).evaluate(async (bouton: HTMLButtonElement) => {
+    bouton.click()
+    await new Promise((fini) => setTimeout(fini, 100))
+    bouton.click()
+  })
+  await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('au clavier, chaque écran du jeu commence à son titre', async ({ page }) => {
@@ -243,6 +246,24 @@ test('au clavier, chaque écran du jeu commence à son titre', async ({ page }) 
   await expect(page.getByRole('heading', { name: '1. Premier départ' })).toBeFocused()
 })
 
+for (const [largeur, hauteur, taille] of [[390, 844, '100%'], [320, 568, '100%'], [667, 375, '100%'], [320, 568, '200%']] as const) {
+  test(`à ${largeur} × ${hauteur} (texte à ${taille}), les boutons ronds font au moins 60 px et restent à l'écran`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await page.goto('/')
+    // Avec un circuit à soi, il y a un bouton rond de plus : le train qui roule tout seul.
+    await page.getByRole('button', { name: /^Voir le train rouler/ }).first().click()
+    await page.getByRole('button', { name: 'Piloter dans le jeu' }).click()
+    await page.addStyleTag({ content: `html { font-size: ${taille} !important }` })
+    const ronds = page.locator('.jeu-rond')
+    await expect(ronds).toHaveCount(5)
+    for (const rond of await ronds.all()) {
+      const b = (await rond.boundingBox())!
+      expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(60)
+      expect(b.x).toBeGreaterThanOrEqual(0)
+      expect(b.x + b.width).toBeLessThanOrEqual(largeur + 1)
+    }
+  })
+}
 test('jeu libre : un circuit gardé qui se recoupe ne se joue pas, et le menu le dit sous les yeux', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 })
   await page.goto('/')
