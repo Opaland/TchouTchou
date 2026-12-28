@@ -416,6 +416,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
   const etaitCouche = useRef(couche)
   const pleinDeLuiMeme = useRef(false)
   const derniereVue = useRef<Vue>('ensemble')
+  const etaitAuPupitre = useRef(auPupitre)
   const occupe = plein || casque || dansLaPiece || !possible || panne
   const occupeEnCeMoment = useRef(occupe)
   useEffect(() => {
@@ -426,6 +427,9 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
     etaitCouche.current = couche
     const montee = vue === 'locomotive' && derniereVue.current !== vue
     derniereVue.current = vue
+    // Choisir le pupitre agrandit l'image : sa manette passerait sous le bord.
+    const pupitrePris = auPupitre && !etaitAuPupitre.current
+    etaitAuPupitre.current = auPupitre
     // Qui lit la liste des pièces, plus bas, n'a pas demandé la 3D : elle ne lui saute pas aux yeux.
     if (couche && ((vientDeSeCoucher && regardee.current) || montee) && !occupeEnCeMoment.current) {
       pleinDeLuiMeme.current = true
@@ -434,14 +438,14 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
       pleinDeLuiMeme.current = false
       queueMicrotask(() => setPlein(false))
     }
-    // Petit écran debout : le levier et le klaxon étaient sous le bord. La page remonte d'autant, jamais plus haut
+    // Petit écran debout : le levier, le klaxon ou la manette étaient sous le bord. La page remonte d'autant, jamais plus haut
     // que la scène, pour qu'on freine sans la chercher du doigt.
-    if (montee && !couche) {
+    if ((montee || pupitrePris) && !couche) {
       const cadre = surface.current?.getBoundingClientRect()
       const cache = cadre ? Math.min(cadre.bottom - window.innerHeight, cadre.top) : 0
       if (cache > 0) window.scrollBy(0, Math.ceil(cache))
     }
-  }, [couche, vue])
+  }, [couche, vue, auPupitre])
 
   // Le bouton « retour » du téléphone quitte le plein écran ou le mode casque, pas la fiche.
   useRetour(plein || casque, () => {

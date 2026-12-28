@@ -152,8 +152,8 @@ test('« Gare » conduit tout seul depuis le pupitre ; arrivé, la manette est a
   await expect.poll(() => vitesse(page), { timeout: 30_000 }).toBeGreaterThan(40)
 })
 
-for (const [largeur, hauteur] of [[320, 568], [360, 740], [390, 844], [844, 390], [1024, 768]] as const) {
-  test(`à ${largeur} × ${hauteur}, rien ne se chevauche au pupitre, et chaque cran fait au moins 40 px`, async ({ page }) => {
+for (const [largeur, hauteur] of [[320, 568], [360, 640], [360, 740], [390, 844], [568, 320], [667, 375], [844, 390], [1024, 768]] as const) {
+  test(`à ${largeur} × ${hauteur}, rien ne se chevauche au pupitre, et chaque cran et chaque bouton de conduite fait au moins 60 px`, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: hauteur })
     await auPupitre(page)
     for (const plein of [false, true]) {
@@ -171,10 +171,26 @@ for (const [largeur, hauteur] of [[320, 568], [360, 740], [390, 844], [844, 390]
       if (plein) expect(a.b, a.q).toBeLessThanOrEqual(hauteur)
       for (const c of boites) if (a.q < c.q) expect(Math.min(a.d, c.d) - Math.max(a.g, c.g) > 1 && Math.min(a.b, c.b) - Math.max(a.h, c.h) > 1, `${a.q} et ${c.q}`).toBe(false)
     }
-    expect((await page.locator('.manette [data-cran="0"]').boundingBox())!.height).toBeGreaterThanOrEqual(40)
+    // Un doigt de quatre ans : la poignée comme les autres crans, le klaxon, « Pupitre » et « Gare ».
+    for (const q of [...[-1, 0, 1, 2, 3].map((c) => `.manette [data-cran="${c}"]`), '.avertisseur', '.vers-pupitre', '.va-gare']) {
+      const b = (await page.locator(q).boundingBox())!
+      expect(Math.min(b.width, b.height), q).toBeGreaterThanOrEqual(60)
+    }
     }
   })
 }
+
+test('sur un petit téléphone, choisir le pupitre amène toute la manette à l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await auPupitre(page)
+  await expect.poll(async () => { const b = (await manette(page).boundingBox())!; return b.y >= 0 && b.y + b.height <= 640 }).toBe(true)
+})
+
+test('le frein se reconnaît à son rouge, même quand la poignée est ailleurs', async ({ page }) => {
+  await auPupitre(page)
+  await expect(page.locator('.manette [data-cran="-1"]')).not.toHaveAttribute('data-ici')
+  await expect(page.locator('.manette [data-cran="-1"]')).toHaveCSS('color', 'rgb(214, 58, 47)')
+})
 
 test('texte agrandi de moitié et du double, la manette reste dans la scène et ne couvre pas « Gare »', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -276,3 +292,19 @@ test('un doigt qui tremble entre deux crans ne fait pas trembler la manette', as
   await expect(manette(page)).toHaveAttribute('aria-valuetext', 'Traction 1')
   await page.mouse.up()
 })
+
+for (const [largeur, hauteur] of [[390, 844], [667, 375]] as const) {
+  test(`à ${largeur} × ${hauteur}, choisir sa locomotive au pupitre ne couvre pas les boutons ronds`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await auPupitre(page)
+    if (hauteur < 500) await page.getByRole('button', { name: 'Plein écran' }).click()
+    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    const choix = (await page.locator('.choix-loco').boundingBox())!
+    for (const rond of await page.locator('.scene .rond').all()) {
+      const b = (await rond.boundingBox())!
+      expect(choix.y).toBeGreaterThanOrEqual(b.y + b.height - 1)
+    }
+    await page.getByRole('button', { name: 'Vapeur' }).click()
+    await expect(manette(page)).toBeVisible()
+  })
+}
