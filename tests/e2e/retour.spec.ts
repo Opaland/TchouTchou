@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver } from './entree'
+import { arriver, jeNeLaTrouvePas } from './entree'
 
 /** Une caisse, un lot d'idées à l'écran. */
 async function idees(page: Page) {
@@ -30,7 +30,7 @@ test('retour depuis le guide : on revient à la fiche, puis aux idées, et le gu
   await page.getByRole('button', { name: 'Pièce posée' }).click()
   await expect(page.getByText(/Pièce 2 sur/)).toBeVisible()
   await page.waitForTimeout(500)
-  await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
+  await jeNeLaTrouvePas(page)
   await expect(page.getByText(/Pièce 3 sur/)).toBeVisible()
   await page.goBack()
   // La fiche, pas les idées : un seul écran refermé par appui.
