@@ -29,6 +29,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   trois boutons à l’écran.** Le bilan défile au-dessus d’eux.
 - **Jeu : sur petit téléphone, la table est plus grande.** L’animal du joueur passe
   au-dessus de ses étoiles au lieu d’élargir le compte.
+- **Menu du jeu : le cadenas ne cache plus la gare du haut des tables fermées.** Il
+  prend la place des étoiles, sous le nom.
 
 ## 1.3.0 — 28 décembre 2026
 

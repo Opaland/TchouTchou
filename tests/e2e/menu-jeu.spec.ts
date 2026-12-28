@@ -111,3 +111,18 @@ for (const [largeur, hauteur, reussis, texte] of [[320, 568, 4, 100], [390, 844,
     expect((await ici(page).boundingBox())!.y).toBeGreaterThanOrEqual(bandeau.y + bandeau.height)
   })
 }
+
+test('le cadenas d’un niveau fermé ne recouvre aucune gare de sa table', async ({ page }) => {
+  await ouvrirLeMenu(page)
+  const couvertes = await page.locator('.jeu-niveaux button:disabled').evaluateAll((cartes) =>
+    cartes.map((carte) => {
+      const c = carte.querySelector('.jeu-cadenas')!.getBoundingClientRect()
+      // Le cadenas est peint (il a une taille), et aucune gare n'est dessous.
+      return !c.width ? -1 : [...carte.querySelectorAll('.jeu-gare')].filter((g) => {
+        const r = g.getBoundingClientRect()
+        return r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top
+      }).length
+    }),
+  )
+  expect(couvertes).toEqual(Array(9).fill(0))
+})

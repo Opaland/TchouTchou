@@ -18,7 +18,7 @@
 .jeu-niveaux .jeu-etoiles { color: #9a6400; }
 .jeu-vignette { display: block; width: 100%; aspect-ratio: 3 / 2; }
 .jeu-niveaux button:disabled .jeu-vignette { filter: grayscale(1); opacity: 0.45; }
-.jeu-cadenas { position: absolute; top: 1.2rem; left: calc(50% - 1.4rem); width: 2.8rem; height: 2.8rem; }
+.jeu-cadenas { width: 1.8rem; height: 1.8rem; }
 
 /* Le bout de voie vers la table suivante : deux rails ; en bois une fois le niveau réussi, gris avant. */
 .jeu-niveaux li::after { content: ''; position: absolute; box-sizing: border-box; --rail: #9aa59f; }
