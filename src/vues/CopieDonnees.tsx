@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { contenu, COPIE_MAX, ecrireCopie, lireCopie, nomDeFichier, type Contenu, type RaisonRefus } from '../domaine/copie'
 import type { Donnees } from '../domaine/sauvegarde'
+import type { Effacee } from '../etat/decote'
 import { copieAnnulable, useMagasin } from '../etat/magasin'
 import { annulerReprise, lireJeu, reprendreJeu } from '../jeu/progression'
-import { sauvegardesDeCote, type Abimee } from './abimees'
+import { effacerSauvegardes, remettreSauvegardes, sauvegardesDeCote, type Abimee } from './abimees'
+import { useDeuxGestes } from './appui'
 import { typo } from './typo'
 
 const REFUS: Record<RaisonRefus, string> = {
@@ -118,6 +120,19 @@ export function CopieDonnees() {
     direMessage(true, `Le fichier ${nom} part avec vos téléchargements.`)
   }
 
+  // Les copies effacées restent sous la main tant qu'on reste sur cet écran.
+  const [effacees, setEffacees] = useState<Effacee[]>([])
+  const effacement = useDeuxGestes()
+  const effacer = () => {
+    setEffacees(effacerSauvegardes())
+    direMessage(true, abimees.length > 1 ? `Les ${abimees.length} sauvegardes abîmées sont effacées.` : 'La sauvegarde abîmée est effacée.', true)
+  }
+  const remettre = () => {
+    const toutes = remettreSauvegardes(effacees)
+    if (toutes) setEffacees([])
+    direMessage(toutes, toutes ? 'C’est annulé : rien n’est effacé.' : 'La place manque sur cet appareil pour les remettre. Restez sur cet écran : libérez de la place, puis recommencez.', true)
+  }
+
   const ici = dire(contenu(etat))
   const dedans = lue ? dire(contenu(lue.donnees)) : ''
 
@@ -159,6 +174,19 @@ export function CopieDonnees() {
                 {a.bouton}
               </button>
             ))}
+            <button type="button" className="bouton discret" {...effacement.props} onClick={(e) => effacement.appuyer(e, effacer)}>
+              {effacement.arme ? 'Oui, effacer pour de bon' : abimees.length > 1 ? `Effacer les ${abimees.length} sauvegardes abîmées` : 'Effacer la sauvegarde abîmée'}
+            </button>
+          </div>
+        </div>
+      )}
+      {effacees.length > 0 && (
+        <div className="avis sauvegardes-effacees">
+          <p>{typo('Tant que vous restez sur cet écran, l’effacement se rattrape.')}</p>
+          <div className="actions">
+            <button type="button" className="bouton" onClick={remettre}>
+              Annuler l’effacement
+            </button>
           </div>
         </div>
       )}

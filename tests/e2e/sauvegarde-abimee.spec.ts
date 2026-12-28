@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { arriver, recharger } from './entree'
+import { arriver, deuxAppuis, recharger } from './entree'
 import { franchirLaPorte, ouvrirReglages } from './porte'
 
 test('une sauvegarde abîmée est mise de côté, et Réglages la rend dans un fichier', async ({ page }) => {
@@ -81,4 +81,32 @@ test('des étoiles et des airs abîmés sont mis de côté avant d’être rempl
     expect(rendu.suggestedFilename()).toBe(fichier)
     expect(await readFile(await rendu.path(), 'utf8')).toBe(texte)
   }
+})
+
+test('les sauvegardes abîmées s’effacent en deux appuis, se remettent, et l’avis revient pour une nouvelle', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', '{abime'))
+  await page.reload()
+  await page.getByRole('status').filter({ hasText: 'mise de côté' }).getByRole('button', { name: 'Voir dans les Réglages' }).click()
+  await franchirLaPorte(page)
+  const copie = page.getByRole('button', { name: 'Enregistrer la sauvegarde abîmée' })
+  const effacer = page.getByRole('button', { name: 'Effacer la sauvegarde abîmée' })
+  await effacer.click()
+  // Un seul appui ne fait rien.
+  await expect(copie).toBeVisible()
+  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: 'Oui, effacer' }).click()
+  await expect(copie).toHaveCount(0)
+  await expect(page.locator('.retour-copie')).toContainText('effacée')
+  await page.getByRole('button', { name: 'Annuler l’effacement' }).click()
+  await expect(copie).toBeVisible()
+  await page.waitForTimeout(500)
+  await deuxAppuis(effacer)
+  await expect(copie).toHaveCount(0)
+  await page.reload()
+  await page.locator('h1').first().waitFor()
+  await expect(page.getByRole('status').filter({ hasText: 'mise de côté' })).toHaveCount(0)
+  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', '{autre'))
+  await page.reload()
+  await expect(page.getByRole('status').filter({ hasText: 'mise de côté' })).toBeVisible()
 })

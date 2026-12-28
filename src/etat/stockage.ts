@@ -59,6 +59,11 @@ const pareil = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(
 /** Le dernier texte dont on sait qu'on peut écrire par-dessus sans rien perdre. */
 let sur: string | null = null
 
+/** Les copies viennent d'être effacées : le prochain texte est examiné de nouveau, même déjà vu. */
+export const reexaminer = () => {
+  sur = null
+}
+
 /**
  * Avant d'écrire par-dessus un texte : s'il est abîmé, il est d'abord copié à côté (voir `decote.ts`).
  * Faux : la copie n'a pas pu se faire, il ne faut rien écrire.

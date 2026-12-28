@@ -25,6 +25,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Une sauvegarde abîmée mise de côté peut être effacée** dans les Réglages, en
+  deux appuis, et l’effacement s’annule tant qu’on reste sur l’écran.
 - **Les étoiles du jeu et les réglages du train abîmés sont aussi mis de côté**,
   airs des clochettes compris, avant d’être remplacés. Les Réglages les rendent
   dans un fichier.

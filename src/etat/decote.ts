@@ -39,6 +39,32 @@ export function mettreDeCote(nom: string, texte: string): boolean {
   }
 }
 
+export interface Effacee {
+  place: string
+  texte: string
+}
+
+/** Efface les copies de ces places, et les rend : elles peuvent se remettre tant qu'on les tient. */
+export function effacerCopies(places: string[]): Effacee[] {
+  const effacees: Effacee[] = []
+  for (const place of places) {
+    const copies = copiesAbimees(place)
+    // De la dernière à la première : interrompu en route, ce qui reste se lit encore à la suite.
+    for (let n = copies.length; n > 0; n--) {
+      try {
+        window.localStorage.removeItem(nomDeCopie(place, n))
+      } catch {
+        break
+      }
+    }
+    effacees.push(...copies.map((texte) => ({ place, texte })))
+  }
+  return effacees
+}
+
+/** Remet des copies effacées, à la suite de celles faites depuis. Faux : l'une d'elles n'a pas pu l'être. */
+export const remettreCopies = (effacees: Effacee[]) => effacees.map((e) => mettreDeCote(e.place, e.texte)).every(Boolean)
+
 type Objet = Record<string, unknown>
 export const objet = (v: unknown): Objet | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Objet) : null)
 

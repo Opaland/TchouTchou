@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { copiesAbimees } from '../../src/etat/decote'
+import { copiesAbimees, effacerCopies, mettreDeCote, remettreCopies } from '../../src/etat/decote'
 import { CLE_TRAIN, ecrirePreferences, lirePreferences } from '../../src/etat/preferences'
 import { useRefus } from '../../src/etat/refus'
 import { choisirJoueur, CLE_JEU, effacerEtoiles, garderEtoiles, lireEtoiles } from '../../src/jeu/progression'
@@ -82,5 +82,41 @@ describe('les préférences du train abîmées', () => {
     localStorage.setItem(CLE_TRAIN, '{"note":"sk-ant-api03-FAUSSE_cle-pour-le-test"')
     ecrirePreferences(lirePreferences())
     expect(copiesAbimees(CLE_TRAIN)).toEqual(['{"note":"(clé retirée)"'])
+  })
+})
+
+describe('effacer les copies mises de côté, et les remettre', () => {
+  const remplir = () => {
+    localStorage.setItem('tchoutchou-v1-abime', '{un')
+    localStorage.setItem('tchoutchou-v1-abime-2', '{deux')
+    localStorage.setItem(`${CLE_JEU}-abime`, '{trois')
+    localStorage.setItem('tchoutchou-v1-abime-vu', '3')
+    localStorage.setItem('tchoutchou-v1', '{"state":{},"version":0}')
+  }
+
+  it('n’efface que les copies, et les rend telles quelles', () => {
+    remplir()
+    const effacees = effacerCopies(['tchoutchou-v1', CLE_JEU])
+    expect(Object.keys(localStorage).sort()).toEqual(['tchoutchou-v1', 'tchoutchou-v1-abime-vu'])
+    expect(remettreCopies(effacees)).toBe(true)
+    expect(copiesAbimees('tchoutchou-v1')).toEqual(['{un', '{deux'])
+    expect(copiesAbimees(CLE_JEU)).toEqual(['{trois'])
+  })
+
+  it('une copie faite entre-temps n’est pas écrasée par celle qu’on remet', () => {
+    remplir()
+    const effacees = effacerCopies(['tchoutchou-v1'])
+    mettreDeCote('tchoutchou-v1', '{neuve')
+    remettreCopies(effacees)
+    expect(copiesAbimees('tchoutchou-v1')).toEqual(['{neuve', '{un', '{deux'])
+  })
+
+  it('pas de place pour les remettre : on le dit', () => {
+    remplir()
+    const effacees = effacerCopies(['tchoutchou-v1'])
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('plein', 'QuotaExceededError')
+    })
+    expect(remettreCopies(effacees)).toBe(false)
   })
 })
