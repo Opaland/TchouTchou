@@ -1,0 +1,272 @@
+import { avancerPartiel, echantillonner, emprise, longueurElement, tracer, type Catalogue, type Circuit, type Point } from './circuit'
+import { droitesAuSol, type Decor } from './decor'
+import { LETTRES, MAX_PIECES } from './partage'
+import { DEPASSEMENT_ROUTE } from './pieces'
+
+/**
+ * Les décors que la famille pose elle-même. Le tunnel et le passage à niveau tiennent à une droite (son rang dans
+ * le circuit) : ils la suivent si les rails sont remesurés. La gare, les arbres et les animaux ont leur place au sol.
+ */
+export const GENRES_POSES = ['gare', 'arbre', 'animal', 'tunnel', 'passage'] as const
+export type GenrePose = (typeof GENRES_POSES)[number]
+
+export interface DecorPose {
+  genre: GenrePose
+  /** Millimètres, dans le repère du circuit. Nuls pour ce qui tient à une droite. */
+  x: number
+  y: number
+  /** La droite qui porte le tunnel ou le passage à niveau. */
+  rang?: number
+  /** Couleur de la bête, taille de l'arbre. */
+  variante: number
+}
+
+export const MAXIMA: Record<GenrePose, number> = { gare: 1, arbre: 20, animal: 12, tunnel: 4, passage: 4 }
+/** Au-delà, les décors du circuit décoré il y a le plus longtemps sont oubliés. */
+export const CIRCUITS_DECORES_MAX = 200
+
+/** La place que chacun prend au sol, en millimètres. Un arbre garde celle de son feuillage, pour ne pas couvrir le rail. */
+const RAYONS: Record<GenrePose, number> = { gare: 62, arbre: 48, animal: 40, tunnel: 100, passage: 50 + DEPASSEMENT_ROUTE }
+const MARGE = 6
+/** Comme pour le paysage automatique : le quai d'une gare le long d'une courbe recule de la flèche de celle-ci. */
+const FLECHE = 12
+/** Jusqu'où l'on pose autour du circuit. */
+export const BORD_POSE = 150
+
+type Ou = { x: number; y: number }
+
+const aPiece = (g: GenrePose): g is 'tunnel' | 'passage' => g === 'tunnel' || g === 'passage'
+
+/**
+ * La voie qui s'écarte d'un aiguillage : elle est dessinée et elle est dans la caisse, mais le train ne la prend
+ * pas encore. C'est le début d'une grande courbe, du côté annoncé par la pièce ; rien ne se pose dessus.
+ */
+function branches(c: Circuit, cat: Catalogue): Point[] {
+  const { poses } = tracer(c, cat)
+  return c.elements.flatMap((el, i) => {
+    const habit = cat.get(el.piece)?.habit
+    if (habit !== 'aiguillage-gauche' && habit !== 'aiguillage-droit') return []
+    const courbe = { piece: 'courbe-grande', sens: habit === 'aiguillage-gauche' ? (1 as const) : (-1 as const) }
+    const pas = Math.max(1, Math.ceil(longueurElement(courbe, cat) / 12))
+    return Array.from({ length: pas + 1 }, (_, k) => ({ ...avancerPartiel(poses[i]!, courbe, cat, k / pas), element: i, t: k / pas }))
+  })
+}
+
+/** Les droites qui peuvent encore porter ce décor : au sol, et sans autre voie dans son emprise. */
+export function rangsPossibles(genre: 'tunnel' | 'passage', c: Circuit, cat: Catalogue, largeur: number, deja: readonly DecorPose[]): number[] {
+  const voie = [...echantillonner(c, cat, 12), ...branches(c, cat)]
+  if (voie.length === 0) return []
+  const { poses } = tracer(c, cat)
+  const pris = new Set(deja.flatMap((d) => (d.rang === undefined ? [] : [d.rang])))
+  const n = c.elements.length
+  return droitesAuSol(c, cat, poses)
+    .filter(({ el, i }) => {
+      if (pris.has(i)) return false
+      const m = avancerPartiel(poses[i]!, el, cat, 0.5)
+      const voisins = new Set([i, (i + 1) % n, (i + n - 1) % n])
+      const cap = (m.cap * Math.PI) / 180
+      return voie.every((p) => {
+        if (voisins.has(p.element)) return true
+        if (genre === 'tunnel') return Math.hypot(p.x - m.x, p.y - m.y) >= (p.z <= 1 ? 105 : 160)
+        // La route part en travers : aucun autre rail ne doit la couper.
+        const long = (p.x - m.x) * Math.cos(cap) + (p.y - m.y) * Math.sin(cap)
+        const travers = -(p.x - m.x) * Math.sin(cap) + (p.y - m.y) * Math.cos(cap)
+        return Math.abs(long) > 50 + largeur / 2 || Math.abs(travers) > 50 + DEPASSEMENT_ROUTE + largeur / 2
+      })
+    })
+    .map(({ i }) => i)
+}
+
+/** Ce décor, à sa place sur le plan et tourné comme il faut ; `null` si sa droite n'existe plus. */
+function situerUn(d: DecorPose, c: Circuit, cat: Catalogue): Decor | null {
+  if (!aPiece(d.genre)) return null
+  const el = c.elements[d.rang ?? -1]
+  if (!el || cat.get(el.piece)?.genre !== 'droite') return null
+  const m = avancerPartiel(tracer(c, cat).poses[d.rang!]!, el, cat, 0.5)
+  return { genre: d.genre, x: m.x, y: m.y, cap: m.cap, rayon: RAYONS[d.genre], variante: d.variante }
+}
+
+/** Les passages à niveau couvrent une route : rien ne s'y pose. */
+function surUneRoute(x: number, y: number, rayon: number, situes: readonly Decor[]): boolean {
+  return situes.some((m) => {
+    if (m.genre !== 'passage') return false
+    const cap = (m.cap * Math.PI) / 180
+    const dx = (x - m.x) * Math.cos(cap) + (y - m.y) * Math.sin(cap)
+    const dy = -(x - m.x) * Math.sin(cap) + (y - m.y) * Math.cos(cap)
+    return Math.hypot(Math.max(0, Math.abs(dx) - 50), Math.max(0, Math.abs(dy) - 50 - DEPASSEMENT_ROUTE)) < rayon
+  })
+}
+
+interface Sol {
+  libre: (x: number, y: number, rayon: number) => boolean
+  borner: (ou: Ou) => Ou
+}
+
+function sol(c: Circuit, cat: Catalogue, largeur: number, situes: readonly Decor[], voie: Point[]): Sol {
+  const e = emprise(c, cat, largeur)
+  const borne = (v: number, min: number, max: number) => Math.max(min - BORD_POSE, Math.min(max + BORD_POSE, v))
+  return {
+    borner: (ou) => ({ x: borne(ou.x, e.minX, e.maxX), y: borne(ou.y, e.minY, e.maxY) }),
+    libre: (x, y, rayon) =>
+      voie.every((p) => Math.hypot(p.x - x, p.y - y) >= rayon + largeur / 2 + MARGE) &&
+      !surUneRoute(x, y, rayon, situes) &&
+      // Deux choses posées peuvent se frôler, pas se fondre l'une dans l'autre.
+      situes.every((d) => d.genre === 'passage' || Math.hypot(d.x - x, d.y - y) >= (d.genre === 'tunnel' ? 70 : d.rayon) + rayon),
+  }
+}
+
+/** La place libre la plus proche de l'endroit touché : en cercles de plus en plus larges. */
+function pres(ou: Ou, rayon: number, s: Sol): Ou | null {
+  const depart = s.borner(ou)
+  if (s.libre(depart.x, depart.y, rayon)) return depart
+  for (let r = 10; r <= 600; r += 10) {
+    for (let k = 0; k < 24; k++) {
+      const a = (k * Math.PI) / 12
+      const p = { x: depart.x + r * Math.cos(a), y: depart.y + r * Math.sin(a) }
+      const b = s.borner(p)
+      if (b.x === p.x && b.y === p.y && s.libre(p.x, p.y, rayon)) return p
+    }
+  }
+  return null
+}
+
+/** La gare borde la voie, quai vers les rails : la place libre la plus proche de l'endroit touché. */
+function gare(ou: Ou, c: Circuit, cat: Catalogue, largeur: number, s: Sol, voie: Point[]): Decor | null {
+  const n = c.elements.length
+  let mieux: { d: Decor; loin: number } | null = null
+  for (const p of voie) {
+    const type = cat.get(c.elements[p.element % n]!.piece)
+    if (p.z > 1 || type?.habit) continue
+    const recul = largeur / 2 + MARGE + RAYONS.gare + (type?.genre === 'courbe' ? FLECHE : 0)
+    const cap = (p.cap * Math.PI) / 180
+    for (const cote of [1, -1]) {
+      const x = p.x - Math.sin(cap) * cote * recul
+      const y = p.y + Math.cos(cap) * cote * recul
+      const loin = Math.hypot(x - ou.x, y - ou.y)
+      if ((mieux && loin >= mieux.loin) || !s.libre(x, y, RAYONS.gare)) continue
+      mieux = { d: { genre: 'gare', x, y, cap: p.cap + (cote === 1 ? 180 : 0), rayon: RAYONS.gare, variante: 0 }, loin }
+    }
+  }
+  return mieux?.d ?? null
+}
+
+/** Le rail du circuit que couvre le décor, pris un peu avant son milieu : là où commence la route d'un passage. */
+function porteur(d: Decor, voie: readonly Point[], n: number): number {
+  const cap = (d.cap * Math.PI) / 180
+  const x = d.x - 50 * Math.cos(cap)
+  const y = d.y - 50 * Math.sin(cap)
+  const loin = (p: Point) => Math.hypot(p.x - x, p.y - y) + (p.z > 1 ? 1000 : 0)
+  return voie.reduce((a, b) => (loin(b) < loin(a) ? b : a)).element % n
+}
+
+/**
+ * Les décors posés, prêts à dessiner, dans l'ordre où la famille les a posés (tunnels et passages d'abord : les
+ * autres s'en écartent). Après de nouvelles mesures, ce qui tomberait sur la voie s'en écarte.
+ *
+ * `origine` : le circuit sous lequel les décors sont gardés, quand `c` en est la version aux rails échangés. Les
+ * rangs des tunnels et des passages sont les siens : un échange ajoute ou enlève des rails, l'endroit ne bouge pas.
+ */
+export function situer(deja: readonly DecorPose[], c: Circuit, cat: Catalogue, largeur: number, origine: Circuit = c): Decor[] {
+  return situerAvec(deja, c, cat, largeur, origine).map((s) => s.decor)
+}
+
+export interface Situe {
+  pose: DecorPose
+  decor: Decor
+  /** Pour un tunnel ou un passage : le rail de `c` qu'il couvre (ce n'est pas `pose.rang` après un échange). */
+  rang?: number
+}
+
+/** Comme `situer`, avec pour chacun ce qui a été gardé. */
+export function situerAvec(deja: readonly DecorPose[], c: Circuit, cat: Catalogue, largeur: number, origine: Circuit = c): Situe[] {
+  if (deja.length === 0) return []
+  const voie = echantillonner(c, cat, 12)
+  if (voie.length === 0) return []
+  const places: Situe[] = []
+  const rails = [...voie, ...branches(c, cat)]
+  for (const d of [...deja.filter((d) => aPiece(d.genre)), ...deja.filter((d) => !aPiece(d.genre))]) {
+    let decor: Decor | null = situerUn(d, origine, cat)
+    if (!aPiece(d.genre)) {
+      const s = sol(c, cat, largeur, places.map((p) => p.decor), rails)
+      if (d.genre === 'gare') decor = gare(d, c, cat, largeur, s, voie)
+      else {
+        const p = pres(d, RAYONS[d.genre], s)
+        // Les bêtes se tournent vers qui ouvre la vue, de face ou de trois quarts.
+        decor = p && { genre: d.genre, ...p, cap: d.genre === 'animal' ? [-90, -45, -135][d.variante % 3]! : 0, rayon: RAYONS[d.genre], variante: d.variante }
+      }
+    }
+    if (decor) places.push({ pose: d, decor, ...(aPiece(d.genre) ? { rang: porteur(decor, voie, c.elements.length) } : {}) })
+  }
+  return places
+}
+
+/**
+ * Pose un décor à l'endroit touché, ou au plus près. La gare se déplace : il n'y en a qu'une, le train s'y arrête.
+ * `null` quand il n'y a plus de place, ou qu'il y en a déjà le maximum. `origine` : voir `situer`.
+ */
+export function poser(deja: readonly DecorPose[], genre: GenrePose, ou: Ou, c: Circuit, cat: Catalogue, largeur: number, origine: Circuit = c): DecorPose[] | null {
+  const garde = genre === 'gare' ? deja.filter((d) => d.genre !== 'gare') : deja
+  const combien = garde.filter((d) => d.genre === genre).length
+  if (combien >= MAXIMA[genre]) return null
+  const variante = garde.length % 12
+  if (aPiece(genre)) {
+    const { poses } = tracer(origine, cat)
+    const loin = (i: number) => {
+      const m = avancerPartiel(poses[i]!, origine.elements[i]!, cat, 0.5)
+      return Math.hypot(m.x - ou.x, m.y - ou.y)
+    }
+    const rang = rangsPossibles(genre, origine, cat, largeur, garde).sort((a, b) => loin(a) - loin(b))[0]
+    return rang === undefined ? null : [...garde, { genre, x: 0, y: 0, rang, variante }]
+  }
+  const voie = echantillonner(c, cat, 12)
+  if (voie.length === 0) return null
+  const s = sol(c, cat, largeur, situer(garde, c, cat, largeur, origine), [...voie, ...branches(c, cat)])
+  const place = genre === 'gare' ? gare(ou, c, cat, largeur, s, voie) : pres(ou, RAYONS[genre], s)
+  return place && [...garde, { genre, x: Math.round(place.x), y: Math.round(place.y), variante }]
+}
+
+/** La gomme : enlève le décor le plus proche de l'endroit touché, à `portee` millimètres au plus. */
+export function enleverPres(deja: DecorPose[], c: Circuit, cat: Catalogue, largeur: number, ou: Ou, portee: number, origine: Circuit = c): DecorPose[] {
+  let mieux: { pose: DecorPose; loin: number } | null = null
+  for (const { pose, decor } of situerAvec(deja, c, cat, largeur, origine)) {
+    const loin = Math.hypot(decor.x - ou.x, decor.y - ou.y)
+    if (loin <= portee && (!mieux || loin < mieux.loin)) mieux = { pose, loin }
+  }
+  return mieux ? deja.filter((d) => d !== mieux!.pose) : deja
+}
+
+const CODE = new RegExp(`^[${Object.keys(LETTRES).join('')}]{1,${MAX_PIECES}}$`)
+const nombre = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1e6
+
+function pose(v: unknown): DecorPose | null {
+  if (typeof v !== 'object' || v === null) return null
+  const { genre, x, y, rang, variante } = v as Record<string, unknown>
+  if (!GENRES_POSES.includes(genre as GenrePose) || !nombre(x) || !nombre(y)) return null
+  const sain: DecorPose = { genre: genre as GenrePose, x, y, variante: Number.isInteger(variante) && (variante as number) >= 0 ? (variante as number) % 1000 : 0 }
+  if (!aPiece(sain.genre)) return sain
+  return Number.isInteger(rang) && (rang as number) >= 0 && (rang as number) < MAX_PIECES ? { ...sain, rang: rang as number } : null
+}
+
+/** Relit les décors gardés sur l'appareil ou dans un fichier : rien n'en sort sans être vérifié. */
+export function assainirDecors(v: unknown): Record<string, DecorPose[]> {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return {}
+  const lus = Object.entries(v).flatMap(([code, liste]) => {
+    if (!CODE.test(code) || !Array.isArray(liste)) return []
+    const comptes = new Map<GenrePose, number>()
+    const saine = liste.flatMap((x: unknown) => {
+      const d = pose(x)
+      if (!d) return []
+      const n = (comptes.get(d.genre) ?? 0) + 1
+      comptes.set(d.genre, n)
+      return n <= MAXIMA[d.genre] ? [d] : []
+    })
+    return saine.length > 0 ? [[code, saine] as const] : []
+  })
+  return Object.fromEntries(lus.slice(-CIRCUITS_DECORES_MAX))
+}
+
+/** Range les décors d'un circuit (sous ses lettres) ; une liste vide l'oublie. Le dernier décoré passe en fin de liste. */
+export function rangerDecors(tous: Record<string, DecorPose[]>, code: string, liste: DecorPose[]): Record<string, DecorPose[]> {
+  const autres = Object.entries(tous).filter(([c]) => c !== code)
+  return Object.fromEntries([...autres, ...(liste.length > 0 ? [[code, liste] as const] : [])].slice(-CIRCUITS_DECORES_MAX))
+}

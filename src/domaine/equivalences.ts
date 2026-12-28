@@ -35,7 +35,7 @@ interface Bloc {
  * deux tenons) ne forment qu'un seul bloc : le moteur ne sait pas ce qu'est un
  * tenon, et l'une sans l'autre empêcherait la boucle de s'emboîter.
  */
-function blocs(cat: Catalogue): Bloc[] {
+export function blocs(cat: Catalogue): Bloc[] {
   const liste: Bloc[] = []
   for (const p of cat.values()) {
     if (p.genre !== 'droite' || !p.voie || p.id === TROUS || p.id === TENONS) continue
@@ -48,7 +48,7 @@ function blocs(cat: Catalogue): Bloc[] {
 }
 
 /** Toutes les façons de faire `cible` millimètres avec des blocs, les plus simples d'abord. */
-function recettes(liste: Bloc[], cible: number, propre: string): string[][] {
+export function recettes(liste: Bloc[], cible: number, propre: string): string[][] {
   const trouvees: Bloc[][] = []
   const chercher = (depuis: number, reste: number, pris: Bloc[]) => {
     if (Math.abs(reste) <= JEU_LONGUEUR && pris.length > 0) trouvees.push([...pris])

@@ -72,7 +72,7 @@ export function Favoris() {
       <h1>Mes circuits</h1>
       {favoris.length + oublies.length === 0 ? (
         <>
-          <p className="avis">{typo('Aucun circuit gardé pour l’instant. Touchez « Garder » sur un circuit qui vous plaît, ou inventez le vôtre.')}</p>
+          <p className="avis">{typo('Aucun circuit gardé pour l’instant. Touche « Garder » sur un circuit qui te plaît, ou invente le tien.')}</p>
           <div className="actions">
             <button type="button" className="bouton principal" onClick={() => aller('idees')}>
               Voir les idées

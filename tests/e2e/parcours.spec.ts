@@ -1,4 +1,4 @@
-import { ajouterCoffret, arriver, recharger, remplirCaisse, deuxAppuis } from './entree'
+import { ajouterCoffret, arriver, recharger, remplirCaisse, deuxAppuis, jeNeLaTrouvePas } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { franchirLaPorte } from './porte'
 
@@ -124,7 +124,7 @@ test('le guide de montage avance pièce par pièce et relève ce qui manque', as
   await page.getByRole('button', { name: 'Pièce posée' }).dblclick()
   await expect(page.getByText('Pièce 2 sur 8')).toBeVisible()
   await page.waitForTimeout(500)
-  await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
+  await jeNeLaTrouvePas(page)
   await expect(page.getByText('Pièce 3 sur 8')).toBeVisible()
   await expect(page.locator('[data-etat="pose"]')).toHaveCount(2)
   await expect(page.locator('[data-fleche]')).toHaveCount(1)
@@ -555,6 +555,8 @@ test('un circuit monté, depuis le guide ou depuis la fiche, n’est plus propos
     await page.waitForTimeout(500)
   }
   await expect(page.getByRole('heading', { name: /Circuit terminé/ })).toBeVisible()
+  // « On l'a monté ! » n'obéit pas dans la seconde qui suit la dernière pièce.
+  await page.waitForTimeout(600)
   await page.getByRole('button', { name: 'On l’a monté !' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
   // La sortie n'obéit pas dans la demi-seconde qui suit « On l'a monté ! ».

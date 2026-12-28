@@ -100,9 +100,9 @@ test('sur la fiche, le tunnel est à sortir, se reconnaît de « Mes rails » au
   const aSortir = page.locator('.liste-pieces').first()
   await expect(aSortir.locator('li').filter({ hasText: 'Tunnel' })).toHaveText(/1\s*Tunnel\s*\(à poser par-dessus\)/)
   await expect(page.getByRole('heading', { name: 'Ce qui reste dans la caisse' })).toBeVisible()
-  const reste = page.locator('.liste-pieces').last()
-  await expect(reste).toContainText('Arbre')
-  await expect(reste).not.toContainText('Tunnel')
+  const ligne = (nom: string) => page.locator('.compte tbody tr').filter({ hasText: nom }).locator('td')
+  await expect(ligne('Arbre')).toHaveText(['2', '0', '2'])
+  await expect(ligne('Tunnel')).toHaveText(['1', '1', '0'])
 
   // La même couleur de toit dans la liste et sur le plan, et ce n'est pas le gris de la route.
   const toit = (ou: ReturnType<Page['locator']>) => ou.locator('[data-toit]').evaluate((e) => getComputedStyle(e).fill)

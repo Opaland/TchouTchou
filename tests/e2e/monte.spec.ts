@@ -1,4 +1,4 @@
-import { arriver, recharger, remplirCaisse } from './entree'
+import { arriver, recharger, remplirCaisse, jeNeLaTrouvePas } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 async function remplir(page: Page) {
@@ -86,13 +86,14 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
   await remplir(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
-  await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
+  await jeNeLaTrouvePas(page)
   for (let i = 0; i < 7; i++) {
     await page.waitForTimeout(500)
     await page.getByRole('button', { name: 'Pièce posée' }).click()
   }
   await expect(page.getByRole('status').filter({ hasText: 'il manque 1 pièce' })).toBeVisible()
-  await page.waitForTimeout(500)
+  // « On l'a monté ! » n'obéit pas dans la seconde qui suit la dernière pièce.
+  await page.waitForTimeout(1100)
   await monte(page).click()
   await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
   await expect(monte(page)).toHaveAttribute('aria-disabled', 'true')
@@ -121,7 +122,7 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
   await expect(page.getByRole('status').filter({ hasText: 'toutes les pièces y sont' })).toBeVisible()
   await expect(monte(page)).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toHaveCount(0)
-  await page.waitForTimeout(500)
+  await page.waitForTimeout(1100)
   await monte(page).click()
   await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
   // La sortie n'obéit pas dans la demi-seconde qui suit « On l'a monté ! ».
@@ -167,4 +168,29 @@ test('les circuits gardés avant cette marque restent lus, et le compte est exac
   await expect(page.getByText('2 circuits montés sur 3')).toBeVisible()
   await expect(page.getByRole('list', { name: 'Déjà montés' }).getByRole('heading')).toHaveText(['Ancien tour'])
   await expect(preferes.getByRole('heading')).toHaveText(['Ovale du salon'])
+})
+
+test('au bout du guide, un second appui lent sur « Pièce posée » ne marque pas le circuit (issue 496)', async ({ page }) => {
+  await remplir(page)
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  for (let i = 0; i < 7; i++) {
+    await page.getByRole('button', { name: 'Pièce posée' }).click()
+    await page.waitForTimeout(500)
+  }
+  // Tout se joue dans la page, pour que l'écart ne dépende pas de la machine : la huitième pièce,
+  // puis, six dixièmes de seconde plus tard, le même doigt au même endroit, où « On l'a monté ! » est venu.
+  await page.evaluate(async () => {
+    const bouton = (nom: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.replace(/\s+/g, ' ').trim() === nom)!
+    bouton('Pièce posée').click()
+    await new Promise((r) => setTimeout(r, 600))
+    bouton('On l’a monté !').click()
+  })
+  await expect(page.getByRole('status').filter({ hasText: 'toutes les pièces y sont' })).toBeVisible()
+  await expect(monte(page)).not.toHaveAttribute('aria-disabled')
+  await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toHaveCount(0)
+  // Voulu, il marche toujours : une seconde après la dernière pièce.
+  await page.waitForTimeout(500)
+  await monte(page).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
 })

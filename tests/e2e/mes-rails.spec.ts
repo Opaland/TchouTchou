@@ -128,3 +128,18 @@ test('en 320 px, « C’est annulé » garde sa marge et la barre sa hauteur', a
   expect(fini.x + fini.width).toBeLessThanOrEqual(320 - 12)
   expect((await barre.boundingBox())!.height).toBe(avant)
 })
+
+test('dans un champ de nombre, « 2,5 » ne devient pas 25, et d’autres chiffres ne vident rien', async ({ page }) => {
+  await arriver(page)
+  const champ = page.getByLabel('Nombre de pièces : Droite longue')
+  await champ.click()
+  // Touche à touche, comme au clavier du téléphone.
+  await champ.pressSequentially('2,5')
+  await champ.blur()
+  await expect(champ).toHaveValue('2')
+  for (const [saisie, lu] of [['4.0', '4'], ['1e3', '1'], ['３４', '34'], ['٣٤', '34'], ['abc', '34']] as const) {
+    await champ.fill(saisie)
+    await champ.blur()
+    await expect(champ).toHaveValue(lu)
+  }
+})

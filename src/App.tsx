@@ -11,6 +11,7 @@ import { Favoris } from './vues/Favoris'
 import { FicheCircuit } from './vues/FicheCircuit'
 import { Idees } from './vues/Idees'
 import { Inventaire } from './vues/Inventaire'
+import { MemoirePleine } from './vues/MemoirePleine'
 import { Reglages } from './vues/Reglages'
 
 // Le moteur de jeu ne se charge qu'à la première partie.
@@ -94,6 +95,7 @@ export function App() {
   return (
     <div className={range ? 'appli circuit-ouvert' : 'appli'}>
       <main>
+        <MemoirePleine />
         {lienAbime && !ouvert && !atelier && (
           <p className="avis alerte lien-abime" role="alert">
             Ce lien de circuit est abîmé : il n’a pas pu être ouvert. Demandez qu’on vous le renvoie.

@@ -1,0 +1,85 @@
+import { compter, longueurElement, tracer, type Catalogue, type Circuit, type Element } from './circuit'
+import { blocs, degagement, recettes } from './equivalences'
+import type { Inventaire } from './pieces'
+import { defautsDeMontage, LARGEUR_VOIE } from './validation'
+
+/**
+ * « Je ne la trouve pas » : un rail manque, on en met d'autres à sa place, qui font la même
+ * chose. Deux petites courbes font exactement une grande ; des droites font la même longueur
+ * à 5 mm près, comme ailleurs dans l'application. Rien n'est proposé si la boucle ne se
+ * referme plus, ni en haut d'un pont, où un joint de plus demanderait un pilier.
+ * Les longueurs viennent des réglages : avec les rails Lillabo, deux longues ne valent pas
+ * trois courtes ; avec les cotes Brio, si.
+ */
+export interface Echange {
+  /** Rang du rail qu'on n'a pas. */
+  rang: number
+  /** Ce qu'on enlève : ce rail, parfois avec son voisin. */
+  retirees: Element[]
+  /** Ce qu'on pose à la place. */
+  posees: Element[]
+  /** Le circuit entier, une fois l'échange fait. */
+  elements: Element[]
+}
+
+/** Les courbes de même rayon qui font, à une ou deux, le même virage que ces courbes-là. */
+function virages(cat: Catalogue, retirees: Element[]): Element[][] {
+  const types = retirees.map((e) => cat.get(e.piece))
+  const rayon = types[0]?.rayon
+  const sens = retirees[0]?.sens ?? 1
+  if (types.some((p) => p?.genre !== 'courbe' || p.rayon !== rayon) || retirees.some((e) => (e.sens ?? 1) !== sens)) return []
+  const angle = types.reduce((s, p) => s + (p?.angle ?? 0), 0)
+  const autres = [...cat.values()].filter((p) => p.genre === 'courbe' && p.voie && p.rayon === rayon)
+  const une = autres.filter((p) => p.angle === angle).map((p) => [{ piece: p.id, sens }])
+  const deux = autres.filter((p) => (p.angle ?? 0) * 2 === angle).map((p) => [{ piece: p.id, sens }, { piece: p.id, sens }])
+  return [...une, ...deux]
+}
+
+/** Les façons de poser des droites à la place de ces droites-là. */
+function longueurs(cat: Catalogue, retirees: Element[]): Element[][] {
+  if (retirees.some((e) => cat.get(e.piece)?.genre !== 'droite')) return []
+  const cible = retirees.reduce((s, e) => s + longueurElement(e, cat), 0)
+  const habillees = (r: string[]) => r.filter((id) => cat.get(id)?.habit !== undefined).length
+  return recettes(blocs(cat), cible, '')
+    .sort((a, b) => a.length - b.length || habillees(a) - habillees(b))
+    .map((r) => r.map((piece) => ({ piece })))
+}
+
+/**
+ * L'échange à proposer pour le rail de ce rang, ou `null`. Le rail est remplacé seul si l'on
+ * peut ; sinon avec le suivant (deux petites courbes en une grande, deux droites en trois).
+ * `inv` : la caisse ; vide, rien n'est proposé, on ne sait pas ce qui reste. `introuvables` :
+ * les sortes déjà cherchées sans succès, qu'on ne repropose pas.
+ */
+export function proposerEchange(c: Circuit, cat: Catalogue, rang: number, inv: Inventaire, introuvables: ReadonlySet<string>, largeur = LARGEUR_VOIE): Echange | null {
+  const piece = c.elements[rang]?.piece
+  if (!piece) return null
+  const { poses, fin } = tracer(c, cat)
+  const auSol = (i: number) => (poses[i]?.z ?? 0) <= 1 && (poses[i + 1]?.z ?? fin.z) <= 1
+  const rampe = (i: number) => cat.get(c.elements[(i + c.elements.length) % c.elements.length]?.piece ?? '')?.genre === 'rampe'
+  const place = degagement(c.elements, cat, largeur)
+  for (const combien of [1, 2]) {
+    const retirees = c.elements.slice(rang, rang + combien)
+    // Creux et boutons s'emboîtent l'un dans l'autre : en enlever un seul laisserait l'autre sans partenaire.
+    if (retirees.filter((e) => e.piece === 'droite-54-trous' || e.piece === 'droite-54-tenons').length % 2 !== 0) continue
+    if (retirees.length < combien || !retirees.every((_, i) => auSol(rang + i))) continue
+    const reste = c.elements.filter((_, i) => i < rang || i >= rang + combien)
+    const prises = compter({ ...c, elements: reste })
+    for (const posees of [...virages(cat, retirees), ...longueurs(cat, retirees)]) {
+      const besoin = compter({ ...c, elements: posees })
+      if (Object.entries(besoin).some(([id, n]) => id === piece || introuvables.has(id) || n > (inv[id] ?? 0) - (prises[id] ?? 0))) continue
+      // La route d'un passage à niveau ou la branche d'un aiguillage dépasse du rail : il leur faut de la place.
+      if (posees.some((e) => cat.get(e.piece)?.habit) && (rampe(rang - 1) || rampe(rang + combien) || !place(rang))) continue
+      const elements = [...c.elements.slice(0, rang), ...posees, ...c.elements.slice(rang + combien)]
+      if (defautsDeMontage({ ...c, elements }, cat, largeur).length > 0) continue
+      return { rang, retirees, posees, elements }
+    }
+  }
+  return null
+}
+
+/** Les sortes dont le circuit adapté se passe en partie : on ne les avait pas, on ne les repropose pas. */
+export function ecartees(original: Circuit, adapte: Circuit): string[] {
+  const apres = compter(adapte)
+  return Object.entries(compter(original)).filter(([id, n]) => (apres[id] ?? 0) < n).map(([id]) => id)
+}

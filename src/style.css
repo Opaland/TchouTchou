@@ -359,6 +359,27 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .liste-pieces li { display: flex; align-items: center; gap: 0.5rem; }
 .liste-pieces strong { font-size: 1.35rem; min-width: 1.6rem; text-align: right; }
 .liste-pieces .picto { width: 2.8rem; height: 2.1rem; flex: none; }
+.compte table { width: 100%; max-width: 36rem; border-collapse: collapse; }
+.compte th, .compte td { padding: 0.25rem 0.35rem; border-bottom: 1px solid #d5e4da; text-align: right; }
+.compte thead th { font-size: 0.9rem; color: var(--sourd); vertical-align: bottom; }
+.compte thead th:first-child, .compte tbody th { text-align: left; }
+.compte tbody th { font-weight: 400; }
+.compte tbody th span { display: flex; align-items: center; gap: 0.4rem; }
+.compte .picto { width: 2.4rem; height: 1.8rem; flex: none; }
+.compte td { font-size: 1.15rem; font-weight: 700; }
+.compte td.manque { color: #a3271e; font-size: 1rem; }
+.compte .imprimer-compte { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+.compte .imprimer-compte input { width: 1.4rem; height: 1.4rem; }
+.deuxieme .second .tapis { height: 14rem; }
+@media (max-width: 22rem) { .compte .picto { display: none; } }
+.liste-pieces li:has(.pas-eue) { flex-wrap: wrap; }
+.liste-pieces li:has(.proposition) { grid-column: 1 / -1; }
+.liste-pieces .nom-rail { display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0; }
+.liste-pieces .pas-eue { min-height: 2.75rem; padding: 0; }
+.liste-pieces .proposition { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1rem; padding: 0.6rem 0.9rem; }
+.liste-pieces .proposition strong { font-size: inherit; min-width: 0; text-align: left; }
+.echange-fait { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
+@media print { .liste-pieces .pas-eue, .liste-pieces .proposition, .echange-fait { display: none; } }
 
 .mesures { display: grid; gap: 0.9rem; }
 .mesures label { display: grid; gap: 0.1rem; }
@@ -929,7 +950,14 @@ main:has(.atelier) { padding-bottom: 0; }
   /* Et s'il faut en plus dire ce qui manque dans la caisse, ils se serrent encore. */
   .fiche:has(.pose):has(.alerte) .tapis { height: 5.5cm; }
   .fiche:has(.alerte) .pose .plan-piece { max-height: 4.5cm !important; }
-  .reste, .fiche .alerte .bouton { display: none; }
+  .compte.pas-imprime, .compte .imprimer-compte, .deuxieme, .fiche .alerte .bouton { display: none; }
+  .compte table { font-size: 9pt; line-height: 1.15; }
+  .compte th, .compte td { padding: 0 0.3rem; }
+  .compte h2 { margin: 0; }
+  .compte .picto { display: none; }
+  .compte td, .compte td.manque { font-size: 9pt; }
+  /* Avec le tableau en plus, le plan se serre pour que la feuille reste unique. */
+  .fiche:has(.compte:not(.pas-imprime)) .tapis { height: 7cm; }
   .fiche .liste-pieces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pied-impression { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1pt solid #9fb8ab; break-inside: avoid; }
   .pied-impression .qr { width: 2.6cm; height: 2.6cm; flex: none; }
@@ -1094,3 +1122,49 @@ main:has(.atelier) { padding-bottom: 0; }
   position: absolute; top: calc(100% + 0.2rem); left: 50%; translate: -50% 0; z-index: 2; white-space: nowrap; pointer-events: none;
   padding: 0.1rem 0.5rem; border-radius: 1rem; background: var(--rouge); color: var(--blanc); font-weight: 700; font-size: 0.85rem;
 }
+
+/* « Décorer » : le tapis et, dessous, de grosses images à toucher ; tout tient à l'écran sans défiler. */
+.decorer { gap: 0.5rem; padding-top: 0.6rem; }
+.decorer h1 { font-size: 1.7rem; }
+.decorer .tapis { height: clamp(14rem, calc(100dvh - 19rem), 34rem); }
+.decorer .plan { touch-action: manipulation; cursor: pointer; }
+.decorer .consigne { font-size: 1.15rem; font-weight: 700; color: var(--vert); min-height: 1.5em; }
+/* Quatre par rang ; moins quand le texte est grossi et que les mots n'y tiendraient plus. */
+.decors-a-poser { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(3.7rem, (100% - 1.3rem) / 4), 1fr)); gap: 0.4rem; }
+.decors-a-poser button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem;
+  min-height: 4.75rem; padding: 0.25rem 0.1rem; border-radius: 0.9rem; border: 3px solid var(--vert);
+  background: var(--blanc); color: var(--vert); font-weight: 700; font-size: 0.95rem;
+}
+.decors-a-poser button[aria-pressed='true'] { background: #ffe7a3; box-shadow: inset 0 0 0 3px var(--vert); }
+.decors-a-poser button:disabled { opacity: 0.4; cursor: not-allowed; }
+.decors-a-poser .figure { width: min(3rem, 100%); height: 3rem; }
+.decors-a-poser .picto { width: 100%; max-width: 4rem; height: 3rem; }
+.decors-a-poser .icone { width: min(3rem, 100%); height: 2.4rem; }
+.decors-a-poser .fini { background: var(--vert); color: var(--blanc); }
+@media (max-width: 22.5rem) { .decors-a-poser button { font-size: 0.8rem; } .decorer { padding-inline: 0.5rem; } }
+/* Téléphone couché ou page agrandie : le tapis à gauche, les images à droite, sans défiler. */
+@media (min-width: 34rem) and (max-height: 34rem) {
+  .decorer { max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 0.75rem; }
+  .decorer h1, .decorer .consigne { grid-column: 2; }
+  .decorer .tapis { grid-column: 1; grid-row: 1 / span 3; height: calc(100dvh - 3rem); min-height: min(14rem, calc(100dvh - 1rem)); }
+  .decorer .decors-a-poser { grid-column: 2; align-self: start; }
+  .decorer .decors-a-poser button { font-size: 0.85rem; }
+}
+.entree-decor { min-height: 3.75rem; }
+.entree-decor .figure { width: 2.75rem; height: 2.75rem; }
+.plan .ici { animation: ici 1.2s ease-in-out infinite alternate; }
+@keyframes ici { from { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .plan .ici { animation: none; } }
+
+
+/* L'appareil n'enregistre pas : en haut de l'écran, où qu'on soit dans la page, sans rien pousser sous le doigt. */
+.memoire-pleine {
+  position: fixed; z-index: 30; top: max(0.5rem, env(safe-area-inset-top)); left: 0.5rem; right: 0.5rem; margin-inline: auto; max-width: 34rem;
+  max-height: 60dvh; overflow: auto; padding: 0.7rem 0.9rem; border-radius: 0.9rem; border: 2px solid var(--rouge); background: #fde3df;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); font-weight: 700;
+}
+@media print { .memoire-pleine { display: none; } }
+/* Jusqu'à quatre rails de remplacement, en deux colonnes. */
+.montage .etape .a-prendre.remplacants { grid-template-columns: repeat(2, auto); gap: 0.3rem; }
+.montage .etape .a-prendre.remplacants .picto { width: 3.4rem; height: 2.6rem; }

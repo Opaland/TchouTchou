@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver } from './entree'
+import { arriver, remplirCaisse } from './entree'
 
 /** Plus long qu'un double appui d'enfant : les appuis sont voulus. */
 const poser = (page: Page) => page.waitForTimeout(500)
@@ -154,4 +154,21 @@ test('plein écran quitté autrement pendant qu’il est armé : le bouton ne re
   await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')
   await expect(bouton).not.toHaveAttribute('data-arme')
   await expect(bouton).toHaveAccessibleName('Plein écran')
+})
+
+test('« Ne plus garder le deuxième » demande deux appuis, comme les autres', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page)
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+  await page.getByRole('button', { name: 'Un deuxième circuit avec le reste' }).click()
+  const bouton = page.locator('.second button[aria-pressed]')
+  await bouton.click()
+  await expect(bouton).toHaveAttribute('aria-pressed', 'true')
+  await poser(page)
+  await bouton.click()
+  await expect(bouton).toHaveAttribute('aria-pressed', 'true')
+  await expect(bouton).toHaveText('Oui, retirer le deuxième')
+  await poser(page)
+  await bouton.click()
+  await expect(bouton).toHaveAttribute('aria-pressed', 'false')
 })

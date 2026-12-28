@@ -106,6 +106,9 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
     tunnel: { point: [0, 93, 0], fenetres: [] },
     arbre: { point: [0, 40, 0], fenetres: [] },
     fleurs: { point: [0, 3.5, 0], fenetres: [] },
+    animal: { point: [0, 16, 0], fenetres: [] },
+    // La route et ses barrières se dessinent avec la voie : ici, seulement de quoi la repérer.
+    passage: { point: [0, 12, 0], fenetres: [] },
   }
   /** Ce qu'il reste d'élan à chaque coin touché, de 1 (à l'instant) à 0. */
   const elan: Record<CoinVivant, number> = { ferme: 0, moulin: 0, etang: 0 }
@@ -282,8 +285,16 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
   })
   groupe.add(fleurs)
 
+  /** Les bêtes posées à la main : une vache blanche, une brune, un cochon, un mouton, plus grosses que dans l'enclos. */
+  const bete = (variante: number): THREE.Group => {
+    const [corps, tete, t] = ([['#ffffff', '#3a2a20', 1.9], ['#b0703c', '#ffffff', 1.8], ['#f4a7b9', '#f4a7b9', 1.5], ['#fdfdf6', '#2b2b2b', 1.6]] as const)[variante % 4]!
+    const g = animal(corps, tete, t)
+    for (const z of [-2, 2]) g.add(piece(grain, mat('#22302a'), 1.4, 1.4, 1.4, 11.4 * t, 13.4 * t, z * t))
+    return g
+  }
+
   for (const d of decor) {
-    if (d.genre === 'fleurs') continue
+    if (d.genre === 'fleurs' || d.genre === 'passage') continue
     const o =
       d.genre === 'maison' ? maison(d.variante)
       : d.genre === 'gare' ? gare()
@@ -291,6 +302,7 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
       : d.genre === 'moulin' ? moulin()
       : d.genre === 'etang' ? etang(d.x, -d.y)
       : d.genre === 'tunnel' ? tunnel()
+      : d.genre === 'animal' ? bete(d.variante)
       : arbre(d.variante)
     o.position.set(d.x, 0, -d.y)
     o.rotation.y = (d.cap * Math.PI) / 180
