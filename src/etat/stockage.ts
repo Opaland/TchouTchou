@@ -1,4 +1,5 @@
 import type { StateStorage } from 'zustand/middleware'
+import { estAbime } from '../domaine/abime'
 import { useRefus } from './refus'
 
 /**
@@ -52,11 +53,46 @@ const emballer = (texte: string, state: Etats) => JSON.stringify({ ...(JSON.pars
 
 const pareil = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
+/** Le dernier texte dont on sait qu'on peut écrire par-dessus sans rien perdre. */
+let sur: string | null = null
+
+const nomDeCopie = (nom: string, n: number) => `${nom}-abime${n > 1 ? `-${n}` : ''}`
+
+/** Les sauvegardes abîmées mises de côté, de la plus ancienne à la plus récente. */
+export function copiesAbimees(nom: string): string[] {
+  const copies: string[] = []
+  for (let c = lire(nomDeCopie(nom, 1)); c !== null; c = lire(nomDeCopie(nom, copies.length + 1))) copies.push(c)
+  return copies
+}
+
+/**
+ * Avant d'écrire par-dessus un texte : s'il est abîmé, il est d'abord copié à côté, sans clé d'analyse.
+ * Faux : la copie n'a pas pu se faire, il ne faut rien écrire.
+ */
+function preserver(nom: string, texte: string | null): boolean {
+  if (texte === null || texte === sur) return true
+  if (estAbime(texte)) {
+    const copie = texte.replace(/sk-ant-[A-Za-z0-9_-]+/g, '(clé retirée)')
+    const copies = copiesAbimees(nom)
+    if (!copies.includes(copie)) {
+      try {
+        window.localStorage.setItem(nomDeCopie(nom, copies.length + 1), copie)
+      } catch {
+        useRefus.setState({ refuse: true })
+        return false
+      }
+    }
+  }
+  sur = texte
+  return true
+}
+
 /** Écrit, et le retient ; faux si l'appareil refuse. */
 function ecrire(nom: string, texte: string): boolean {
   try {
     window.localStorage.setItem(nom, texte)
     connu = texte
+    sur = texte
     base = etats(texte)
     // La place est revenue : l'état entier vient d'être écrit, il n'y a plus rien à craindre.
     useRefus.setState({ refuse: false })
@@ -92,12 +128,14 @@ export function noterDepart(etat: object) {
 export const stockage: StateStorage = {
   getItem: (nom) => {
     connu = lire(nom)
+    preserver(nom, connu)
     base = etats(connu)
     return connu
   },
   setItem: (nom, texte) => {
     if (muet) return
     const present = lire(nom)
+    if (!preserver(nom, present)) return
     const avant = base
     const [ici, ailleurs] = present === connu ? [null, null] : [etats(texte), etats(present)]
     const reuni = avant && ici && ailleurs ? emballer(texte, reunir(avant, ici, ailleurs)) : texte
@@ -118,7 +156,7 @@ export const stockage: StateStorage = {
 /** Ce qu'un autre onglet a écrit depuis notre dernier passage ; `null` si rien n'a bougé ou si cela ne se lit pas. */
 export function ecritAilleurs(nom: string): unknown {
   const texte = lire(nom)
-  if (texte === null || texte === connu) return null
+  if (texte === null || texte === connu || !preserver(nom, texte)) return null
   const lu = etats(texte)
   if (!lu) return null
   const ici = base

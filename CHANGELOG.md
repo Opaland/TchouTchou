@@ -645,6 +645,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   nombre avant la virgule. Des chiffres d’une autre écriture sont lus, et un
   texte sans chiffre ne retire plus la pièce de la caisse.
 
+- **Une sauvegarde abîmée n’est plus effacée.** Si ce que l’appareil a gardé ne se relit pas en entier, il
+  est d’abord mis de côté, sans la clé d’analyse ; Réglages permet de l’enregistrer dans un fichier. Si la
+  mémoire est trop pleine pour cette copie, l’application n’écrit rien par-dessus et le dit.
 - **Jeu : les boutons ronds sont plus grands** (retour, vue, son, recommencer,
   train qui roule seul) : 60 px sur tous les téléphones. À texte très agrandi,
   le dernier ne sort plus de l’écran.
