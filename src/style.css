@@ -1091,26 +1091,26 @@ main:has(.atelier) { padding-bottom: 0; }
 .decorer .tapis { height: clamp(14rem, calc(100dvh - 19rem), 34rem); }
 .decorer .plan { touch-action: manipulation; cursor: pointer; }
 .decorer .consigne { font-size: 1.15rem; font-weight: 700; color: var(--vert); min-height: 1.5em; }
-.palette { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
-.palette button {
+.decors-a-poser { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+.decors-a-poser button {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem;
   min-height: 4.75rem; padding: 0.25rem 0.1rem; border-radius: 0.9rem; border: 3px solid var(--vert);
   background: var(--blanc); color: var(--vert); font-weight: 700; font-size: 0.95rem;
 }
-.palette button[aria-pressed='true'] { background: #ffe7a3; box-shadow: inset 0 0 0 3px var(--vert); }
-.palette button:disabled { opacity: 0.4; cursor: not-allowed; }
-.palette .figure { width: 3rem; height: 3rem; }
-.palette .picto { width: 100%; max-width: 4rem; height: 3rem; }
-.palette .icone { width: 3rem; height: 2.4rem; }
-.palette .fini { background: var(--vert); color: var(--blanc); }
-@media (max-width: 22.5rem) { .palette button { font-size: 0.8rem; } .decorer { padding-inline: 0.5rem; } }
+.decors-a-poser button[aria-pressed='true'] { background: #ffe7a3; box-shadow: inset 0 0 0 3px var(--vert); }
+.decors-a-poser button:disabled { opacity: 0.4; cursor: not-allowed; }
+.decors-a-poser .figure { width: 3rem; height: 3rem; }
+.decors-a-poser .picto { width: 100%; max-width: 4rem; height: 3rem; }
+.decors-a-poser .icone { width: 3rem; height: 2.4rem; }
+.decors-a-poser .fini { background: var(--vert); color: var(--blanc); }
+@media (max-width: 22.5rem) { .decors-a-poser button { font-size: 0.8rem; } .decorer { padding-inline: 0.5rem; } }
 /* Téléphone couché ou page agrandie : le tapis à gauche, les images à droite, sans défiler. */
 @media (min-width: 34rem) and (max-height: 34rem) {
   .decorer { max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 0.75rem; }
   .decorer h1, .decorer .consigne { grid-column: 2; }
   .decorer .tapis { grid-column: 1; grid-row: 1 / span 3; height: calc(100dvh - 3rem); min-height: 14rem; }
-  .decorer .palette { grid-column: 2; align-self: start; }
-  .decorer .palette button { font-size: 0.85rem; }
+  .decorer .decors-a-poser { grid-column: 2; align-self: start; }
+  .decorer .decors-a-poser button { font-size: 0.85rem; }
 }
 .entree-decor { min-height: 3.75rem; }
 .entree-decor .figure { width: 2.75rem; height: 2.75rem; }

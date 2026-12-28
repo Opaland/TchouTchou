@@ -98,7 +98,7 @@ export function Decorer({ circuit, cat, largeur, fermer }: { circuit: Circuit; c
       <p className="consigne" role="status">
         {typo(mot || consigne)}
       </p>
-      <div className="palette" role="group" aria-label="Décors à poser">
+      <div className="decors-a-poser" role="group" aria-label="Décors à poser">
         {CHOIX.map((c) => (
           <button
             key={c.genre}
