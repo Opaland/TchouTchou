@@ -35,6 +35,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   le train s’arrête devant le quai, et plein vert quand on a appuyé dessus.
 - **La manette dit que le train va seul.** Au frein juste avant la gare, le
   poste de conduite montre que le train finit son arrêt tout seul.
+- **Un seul véhicule ne fait plus « les trains ».** En vidant la caisse, l’écran
+  dit « Le véhicule est parti aussi ».
 
 ## 1.2.0 — 28 décembre 2026
 
