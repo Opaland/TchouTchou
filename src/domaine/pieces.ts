@@ -140,7 +140,7 @@ export function catalogue(c: Cotes): TypePiece[] {
     // Les Y : deux voies droites en X, aucune sortie tout droit. Ils ne comptent droits qu'à deux (`equivalences.ts`).
     { id: 'aiguillage-y', nom: 'Y à un bouton', genre: 'droite', marque: 'ikea', habit: 'y-un', ...relevee('aiguillage-y'), voie: true },
     { id: 'aiguillage-y-boutons', nom: 'Y à deux boutons', genre: 'droite', marque: 'ikea', habit: 'y-deux', ...relevee('aiguillage-y-boutons'), voie: true },
-    // Huit sorties : la boucle la traverse tout droit, les autres restent libres.
+    // Six raccords, trois boutons face à trois creux, et deux côtés opposés nus : la boucle la traverse tout droit, les autres restent libres.
     { id: 'plaque-tournante', nom: 'Plaque tournante', genre: 'droite', marque: 'autre', habit: 'plaque', ...relevee('plaque-tournante'), voie: true },
     { id: 'tunnel', nom: 'Tunnel', genre: 'special', marque: 'ikea', ...relevee('tunnel'), voie: false },
     { id: 'gare', nom: 'Gare ou maison', genre: 'special', marque: 'ikea', voie: false },

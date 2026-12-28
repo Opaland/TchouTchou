@@ -95,9 +95,10 @@ export function agrandir(elements: Element[], inv: Inventaire, cat: Catalogue, g
     const c = { id: '', nom: '', elements: sortie }
     const { ecart } = tracer(c, cat)
     if (!seRejoignent(ecart.distance) || seCroise(c, cat, LARGEUR_VOIE) || pilierSurVoie(c, cat, LARGEUR_VOIE)) return null
-    // Une pièce qui dépasse du rail ne se pose ni contre une autre voie ni sous le pont.
+    // Une pièce qui dépasse du rail ne se pose ni contre une autre voie ni sous le pont : celle qu'on ajoute, et
+    // celles qui étaient déjà là, que les côtés allongés ont pu rapprocher.
     const libre = degagement(sortie, cat, LARGEUR_VOIE)
-    return sortie.every((e, i) => !groupe.includes(e.piece) || !cat.get(e.piece)?.habit || libre(i)) ? sortie : null
+    return sortie.every((e, i) => !cat.get(e.piece)?.habit || libre(i)) ? sortie : null
   }
 
   const tous = morceaux(elements, cat)

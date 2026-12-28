@@ -57,7 +57,7 @@ export interface Proposition {
 // Les lettres absentes de ces tables (les droites de toutes sortes) restent ce qu'elles sont.
 // En miroir, l'aiguillage à gauche devient l'aiguillage à droite.
 export const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N', Y: 'y', y: 'Y' }
-export const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M' }
+export const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M', F: 'H', H: 'F' }
 const PIECES: Record<string, Element> = LETTRES
 
 function plusPetiteRotation(s: string): string {
@@ -301,7 +301,7 @@ function* candidats(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Gener
   const ctx = contexte(virtuelle(inv, cat), cat)
   const habiller = habilleur(inv, cat, opt.voulu)
   const tirages = Math.min(opt.essais, voie > 120 ? 200 : 1200)
-  const grandes = lesGrandes(inv, cat)
+  const grandes = lesGrandes(inv, cat, opt.voulu)
   for (const candidat of engendrer(ctx, alea, tirages, Math.min(voie, MAX_PIECES), opt.espace ? { ...opt.espace, voie: opt.largeur } : undefined)) {
     const redresse = redresser(candidat.elements)
     const habille = habiller(redresse, degagement(redresse, cat, opt.largeur))
@@ -321,14 +321,23 @@ const AGRANDIS_MAX = 40
 const ESSAIS_AGRANDIS = 250
 
 /** Fait entrer dans un circuit les pièces de la caisse qui ne passent qu'après coup ; `null` s'il n'en prend aucune. */
-function lesGrandes(inv: Inventaire, cat: Catalogue): (elements: Element[]) => Element[] | null {
+function lesGrandes(inv: Inventaire, cat: Catalogue, voulu: Voulu = {}): (elements: Element[]) => Element[] | null {
   const groupes = GRANDES.filter((g) => g.every((id) => (inv[id] ?? 0) > 0))
   let reussis = 0
   let manques = 0
   return (elements) => {
     if (groupes.length === 0 || reussis >= AGRANDIS_MAX || manques >= ESSAIS_AGRANDIS) return null
     let courant = elements
-    for (const g of groupes) courant = agrandir(courant, inv, cat, g) ?? courant
+    for (const g of groupes) {
+      courant = agrandir(courant, inv, cat, g) ?? courant
+      // Demandée plusieurs fois par « Je veux… » : on recommence tant qu'elle entre encore.
+      const demandes = Math.max(...g.map((id) => voulu[id] ?? 0))
+      while (courant.filter((e) => e.piece === g[0]).length < demandes) {
+        const encore = agrandir(courant, inv, cat, g)
+        if (!encore) break
+        courant = encore
+      }
+    }
     if (courant === elements || courant.length > MAX_PIECES) {
       manques++
       return null
@@ -625,7 +634,7 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
   const cadre = opt.piece ?? opt.espace ?? { largeur: COTE_MAX, profondeur: COTE_MAX }
   const virtuel = virtuelle(inv, cat)
   const habiller = habilleur(inv, cat, voulu)
-  const grandes = lesGrandes(inv, cat)
+  const grandes = lesGrandes(inv, cat, voulu)
   const lot: Fiche[] = []
   const revus: Fiche[] = []
   const dessins = new Set<string>()

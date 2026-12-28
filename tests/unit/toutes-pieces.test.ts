@@ -3,8 +3,9 @@ import { pasEmployees, piecesEmployees } from '../../src/domaine/couverture'
 import { proposerEchange } from '../../src/domaine/echange'
 import { consigne } from '../../src/domaine/montage'
 import { demandables } from '../../src/domaine/demande'
-import { catalogue, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
-import { proposer, signature, type Proposition } from '../../src/domaine/solveur'
+import { degagement } from '../../src/domaine/equivalences'
+import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
+import { decoder, proposer, signature, type Proposition } from '../../src/domaine/solveur'
 import { tracer } from '../../src/domaine/circuit'
 import { depuisFragment, versFragment } from '../../src/domaine/partage'
 import { TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
@@ -149,4 +150,47 @@ describe('les Y et la plaque tournante', () => {
     expect(consigne(c, cat, 1)).toBe('Y à un bouton : le bout large d’abord. Les deux voies se rejoignent.')
     expect(consigne(c, cat, 2)).toBe('Plaque tournante : tourne le rail du milieu dans le sens de la voie.')
   })
+})
+
+describe('relecture avant livraison', () => {
+  it('faire entrer une grande pièce ne rapproche pas une autre voie d’une pièce qui dépasse, déjà posée', () => {
+    const brio = indexer(catalogue(COTES_BRIO))
+    const inv: Inventaire = {
+      'droite-longue': 8, 'droite-courte': 8, 'courbe-grande': 28, 'courbe-petite': 8, rampe: 4, pilier: 6, tunnel: 2,
+      'droite-240': 1, 'droite-72': 1, 'grand-pont': 3, 'passage-a-niveau': 3, 'clochette-brio': 1,
+    }
+    for (const { circuit } of proposer(inv, brio, { graine: 4, essais: 2500, nombre: 6, largeur: 40 })) {
+      // Deux millimètres de marge : remplacer une droite par ses morceaux déplace déjà la voie d’autant.
+      const libre = degagement(circuit.elements, brio, 36)
+      expect(circuit.elements.filter((e, i) => brio.get(e.piece)?.habit && !libre(i)), circuit.id).toEqual([])
+    }
+  })
+
+  it('relu depuis sa signature (la collection), le Y à deux boutons précède toujours le Y à un bouton', () => {
+    for (const lot of lots({ ...RAILS, ...Y }, 3)) {
+      for (const { circuit } of lot) {
+        const ids = decoder(circuit.id).elements.map((e) => e.piece)
+        const i = ids.indexOf('aiguillage-y-boutons')
+        if (i >= 0) expect(ids[(i + 1) % ids.length], circuit.id).toBe('aiguillage-y')
+      }
+    }
+  })
+
+  it('« Je veux… » deux paires de Y : la caisse les a, des circuits les prennent', () => {
+    const inv: Inventaire = { ...RAILS, 'aiguillage-y': 2, 'aiguillage-y-boutons': 2 }
+    const lot = proposer(inv, cat, { graine: 1, essais: 2500, nombre: 6, largeur: 40, voulu: { 'aiguillage-y': 2 } })
+    expect(lot.length).toBeGreaterThan(0)
+    for (const p of lot) expect(p.circuit.elements.filter((e) => e.piece === 'aiguillage-y')).toHaveLength(2)
+    eprouver(lot, inv)
+  })
+
+  for (const [nom, inv, raison] of [
+    ['une seule rampe', { ...RAILS, rampe: 1 }, 'un pont demande deux rampes : une qui monte et une qui descend.'],
+    ['des rampes sans pilier ni tunnel', { ...RAILS, rampe: 2 }, 'un pont tient sur des piliers, et la caisse n’en a pas.'],
+  ] as const) {
+    it(`dit pourquoi les rampes restent : ${nom}`, () => {
+      const lot = lots(inv, 1)[0]!
+      expect(pasEmployees(lot.map((p) => p.circuit), cat, inv)).toEqual([{ id: 'rampe', raison }])
+    })
+  }
 })
