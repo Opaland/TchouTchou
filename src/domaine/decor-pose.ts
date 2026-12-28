@@ -1,4 +1,4 @@
-import { avancerPartiel, echantillonner, emprise, tracer, type Catalogue, type Circuit, type Point } from './circuit'
+import { avancerPartiel, echantillonner, emprise, longueurElement, tracer, type Catalogue, type Circuit, type Point } from './circuit'
 import { droitesAuSol, type Decor } from './decor'
 import { LETTRES, MAX_PIECES } from './partage'
 import { DEPASSEMENT_ROUTE } from './pieces'
@@ -37,9 +37,24 @@ type Ou = { x: number; y: number }
 
 const aPiece = (g: GenrePose): g is 'tunnel' | 'passage' => g === 'tunnel' || g === 'passage'
 
+/**
+ * La voie qui s'écarte d'un aiguillage : elle est dessinée et elle est dans la caisse, mais le train ne la prend
+ * pas encore. C'est le début d'une grande courbe, du côté annoncé par la pièce ; rien ne se pose dessus.
+ */
+function branches(c: Circuit, cat: Catalogue): Point[] {
+  const { poses } = tracer(c, cat)
+  return c.elements.flatMap((el, i) => {
+    const habit = cat.get(el.piece)?.habit
+    if (habit !== 'aiguillage-gauche' && habit !== 'aiguillage-droit') return []
+    const courbe = { piece: 'courbe-grande', sens: habit === 'aiguillage-gauche' ? (1 as const) : (-1 as const) }
+    const pas = Math.max(1, Math.ceil(longueurElement(courbe, cat) / 12))
+    return Array.from({ length: pas + 1 }, (_, k) => ({ ...avancerPartiel(poses[i]!, courbe, cat, k / pas), element: i, t: k / pas }))
+  })
+}
+
 /** Les droites qui peuvent encore porter ce décor : au sol, et sans autre voie dans son emprise. */
 export function rangsPossibles(genre: 'tunnel' | 'passage', c: Circuit, cat: Catalogue, largeur: number, deja: readonly DecorPose[]): number[] {
-  const voie = echantillonner(c, cat, 12)
+  const voie = [...echantillonner(c, cat, 12), ...branches(c, cat)]
   if (voie.length === 0) return []
   const { poses } = tracer(c, cat)
   const pris = new Set(deja.flatMap((d) => (d.rang === undefined ? [] : [d.rang])))
@@ -149,10 +164,11 @@ export function situerAvec(deja: readonly DecorPose[], c: Circuit, cat: Catalogu
   const voie = echantillonner(c, cat, 12)
   if (voie.length === 0) return []
   const places: { pose: DecorPose; decor: Decor }[] = []
+  const rails = [...voie, ...branches(c, cat)]
   for (const d of [...deja.filter((d) => aPiece(d.genre)), ...deja.filter((d) => !aPiece(d.genre))]) {
     let decor: Decor | null = situerUn(d, c, cat)
     if (!aPiece(d.genre)) {
-      const s = sol(c, cat, largeur, places.map((p) => p.decor), voie)
+      const s = sol(c, cat, largeur, places.map((p) => p.decor), rails)
       if (d.genre === 'gare') decor = gare(d, c, cat, largeur, s, voie)
       else {
         const p = pres(d, RAYONS[d.genre], s)
@@ -185,7 +201,7 @@ export function poser(deja: readonly DecorPose[], genre: GenrePose, ou: Ou, c: C
   }
   const voie = echantillonner(c, cat, 12)
   if (voie.length === 0) return null
-  const s = sol(c, cat, largeur, situer(garde, c, cat, largeur), voie)
+  const s = sol(c, cat, largeur, situer(garde, c, cat, largeur), [...voie, ...branches(c, cat)])
   const place = genre === 'gare' ? gare(ou, c, cat, largeur, s, voie) : pres(ou, RAYONS[genre], s)
   return place && [...garde, { genre, x: Math.round(place.x), y: Math.round(place.y), variante }]
 }

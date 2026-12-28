@@ -88,6 +88,21 @@ describe('décors posés à la main', () => {
     expect(poser(liste, 'arbre', { x: -205, y: 205 }, ovale, cat, largeur)).toBeNull()
   })
 
+  it('la voie qui s’écarte d’un aiguillage est de la voie : rien ne se pose dessus', () => {
+    // Gauche puis droit : la branche part d'un côté puis de l'autre du rail de rang 4.
+    for (const code of ['GGGGYLGGGGLL', 'GGGGyLGGGGLL']) {
+      const c: Circuit = { id: 'y', nom: 'Aiguillage', elements: decoder(code)! }
+      const cote = code.includes('Y') ? 1 : -1
+      const branche = [0.5, 1].map((t) => avancerPartiel(tracer(c, cat).poses[4]!, { piece: 'courbe-grande', sens: cote }, cat, t))
+      for (const bout of branche) {
+        for (const genre of ['arbre', 'animal', 'gare'] as const) {
+          const [d] = situer(poser([], genre, bout, c, cat, largeur)!, c, cat, largeur)
+          expect(Math.hypot(d!.x - bout.x, d!.y - bout.y), `${code} ${genre}`).toBeGreaterThanOrEqual(d!.rayon + largeur / 2)
+        }
+      }
+    }
+  })
+
   it('les données abîmées sont remises d’aplomb, et les anciennes n’ont aucun décor', () => {
     expect(assainir({ inventaire: {} }).decors).toEqual({})
     expect(
