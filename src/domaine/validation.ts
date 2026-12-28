@@ -10,6 +10,14 @@ export interface Tolerance {
 
 export const TOLERANCE_DEFAUT: Tolerance = { distance: 8, angle: 3 }
 
+/**
+ * Les deux bouts se rejoignent-ils ? Le jeu toléré est compris : 8 mm tout rond se referme, quel que soit le dernier
+ * chiffre du calcul. La fiche, l'atelier et la réception d'un lien posent la même question, ici.
+ */
+export function seRejoignent(distance: number, tol: Tolerance = TOLERANCE_DEFAUT): boolean {
+  return distance <= tol.distance + 1e-6
+}
+
 export interface Espace {
   largeur: number
   profondeur: number
@@ -245,8 +253,7 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
     problemes.push({ code: 'hauteur', detail: 'Une pièce est posée à une hauteur impossible.' })
   }
   const { ecart } = tracer(c, cat)
-  // Le jeu toléré est compris : 8 mm tout rond se referme, quel que soit le dernier chiffre du calcul.
-  if (ecart.distance > opt.tol.distance + 1e-6 || ecart.angle > opt.tol.angle || ecart.hauteur > 1) {
+  if (!seRejoignent(ecart.distance, opt.tol) || ecart.angle > opt.tol.angle || ecart.hauteur > 1) {
     problemes.push({ code: 'ouvert', detail: `Le circuit ne se referme pas (il reste un trou de ${Math.round(ecart.distance / 10)} cm).` })
   }
   if (opt.espace) {

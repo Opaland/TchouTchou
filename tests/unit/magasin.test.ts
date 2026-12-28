@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Circuit, Element } from '../../src/domaine/circuit'
+import { decoder } from '../../src/domaine/partage'
+import { COTES_BRIO } from '../../src/domaine/pieces'
 import { assainir, DONNEES_DEFAUT, FAVORIS_MAX } from '../../src/domaine/sauvegarde'
 import { brouillonEnCours, copieAnnulable, recevoir, useMagasin } from '../../src/etat/magasin'
 
@@ -406,6 +408,12 @@ describe('un circuit reçu par lien', () => {
     m().ouvrir(null)
     expect(m().favoris).toHaveLength(1)
     expect(m().recu).toBeNull()
+  })
+  it('refermé à 8 mm tout rond, que la fiche juge fermé : il se range aussi', () => {
+    const t: Circuit = { id: 'partage-t', nom: 'Le T', elements: decoder('LLLLCCGGLCCGGDDCCCGGLggggLLddddLgGgLCCGG')! }
+    useMagasin.setState({ cotes: COTES_BRIO })
+    recevoir(t)
+    expect(m().favoris.map((f) => f.circuit.nom)).toEqual(['Le T'])
   })
   it('déjà gardé sous un autre nom : pas de second exemplaire, et rien n’est annoncé', () => {
     useMagasin.setState({ favoris: [{ circuit: rond, ajoute: 1 }] })
