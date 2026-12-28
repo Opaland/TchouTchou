@@ -4,7 +4,7 @@
  */
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
 import { CODES } from '../../src/vues/codeAdulte'
-import { arriver, remplirCaisse } from './entree'
+import { arriver, deuxAppuis, remplirCaisse } from './entree'
 import { caisses50 } from '../unit/caisses'
 import { franchirLaPorte } from './porte'
 
@@ -117,7 +117,16 @@ test('« Arrêter » ramène à la saisie, sans replier l’encart', async ({ pa
   })
   await ouvrirAssistant(page)
   await demander(page)
-  await page.getByRole('button', { name: 'Arrêter', exact: true }).click()
+  const arreter = page.locator('.assistant').getByRole('button', { name: /arrêter/i })
+  // Un seul appui, ou un tapotement d’enfant, n’arrête rien : la demande est payée.
+  await arreter.dblclick()
+  await expect(arreter).toHaveText('Oui, arrêter et perdre la réponse')
+  await expect(page.locator('.assistant .attente')).toBeVisible()
+  await page.locator('h1').click()
+  await expect(arreter).toHaveText('Arrêter')
+  // Passé le délai d'un double appui, deux appuis posés arrêtent.
+  await page.waitForTimeout(500)
+  await deuxAppuis(arreter)
   await expect(page.getByLabel('Votre envie')).toBeVisible()
   await expect(page.getByLabel('Votre envie')).toHaveValue('Un pont pour la petite')
   lacher()

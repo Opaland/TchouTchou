@@ -27,6 +27,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - **Demander à Claude** : quand aucun circuit n'est possible (caisse qui ne se
   ferme pas, pièce trop petite), l'envoi payant n'est plus proposé.
+- **Demander à Claude** : « Arrêter » pendant l'attente, et « Mettre à jour »
+  quand des conseils sont à l'écran, demandent un second appui.
 
 ## 1.4.0 — 28 décembre 2026
 

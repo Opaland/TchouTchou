@@ -4,6 +4,7 @@ import { useAssistant } from '../etat/assistant'
 import { useCle, viserCle } from '../etat/cle'
 import { useMagasin } from '../etat/magasin'
 import { ENVIE_MAX } from '../ia/assistant'
+import { useDeuxGestes } from './appui'
 import { bonCode, tirerCode } from './codeAdulte'
 import { REGLES_ANTHROPIC } from './ComptagePhoto'
 import { Icone } from './Icone'
@@ -43,6 +44,8 @@ export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
   const [code, setCode] = useState<ReturnType<typeof tirerCode> | null>(null)
   const [tape, setTape] = useState('')
   const [faux, setFaux] = useState(false)
+  // La demande est payée : un seul appui, ou un tapotement d'enfant, ne l'abandonne pas.
+  const stop = useDeuxGestes(etape === 'attente')
 
   // À chaque étape, le clavier et le lecteur d'écran suivent ce qui vient d'apparaître.
   const corps = useRef<HTMLDivElement>(null)
@@ -99,8 +102,8 @@ export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
           <p className="avis attente" role="status" tabIndex={-1}>
             Claude essaie des circuits avec vos rails… Cela peut prendre une minute ou deux.
           </p>
-          <button type="button" className="bouton" onClick={arreter}>
-            Arrêter
+          <button type="button" className="bouton" onClick={(e) => stop.appuyer(e, arreter)} {...stop.props}>
+            {stop.arme ? 'Oui, arrêter et perdre la réponse' : 'Arrêter'}
           </button>
           <p className="note">Arrêter n’annule pas ce qui est déjà parti : cela peut être facturé.</p>
         </>
