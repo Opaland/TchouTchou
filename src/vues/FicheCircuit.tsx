@@ -101,23 +101,24 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
   // Un tunnel d'ordinaire ; davantage quand « Je veux… » en demande plusieurs.
   const tunnels = tunnelsVoulus(inventaire, useMagasin((s) => s.voulu))
+  const tunnelsALaMain = decors.filter((d) => d.genre === 'tunnel').length
   const caisse = useCaisseDesAppuis(cat)
   const infos = useMemo(() => {
     // Rails, piliers, et les tunnels que le plan montre : ils sont à sortir eux aussi.
-    const besoin = aSortir(suivi, cat, caisse, tunnels)
+    const besoin = aSortir(suivi, cat, caisse, tunnels, tunnelsALaMain)
     return {
       besoin,
       appuis: direAppuis(suivi, cat, caisse, cotes.largeur),
       // Le même tunnel ne sert pas deux fois : ceux qui portent le pont, ceux qu'on pose sur une droite.
       portent: appuisRequis(suivi, cat, caisse, cotes.largeur)['tunnel'] ?? 0,
-      abris: tunnelsPoses(suivi, cat, caisse, tunnels),
+      abris: tunnelsPoses(suivi, cat, caisse, tunnels, tunnelsALaMain),
       taille: emprise(suivi, cat, cotes.largeur),
       manque: manquantes(suivi, cat, inventaire),
-      reste: restantes(suivi, cat, inventaire, tunnels),
+      reste: restantes(suivi, cat, inventaire, tunnels, tunnelsALaMain),
       presents: new Set<string>([...niveaux(suivi, cat), ...appuisPoses(suivi, cat, caisse, cotes.largeur).map((s) => `appui-${s.par}`)]),
       defauts: defautsDeMontage(suivi, cat, cotes.largeur),
     }
-  }, [suivi, cat, cotes.largeur, inventaire, caisse, tunnels])
+  }, [suivi, cat, cotes.largeur, inventaire, caisse, tunnels, tunnelsALaMain])
 
   const { abris, portent } = infos
   const echanges = useEchanges(circuit, suivi, cat, cotes.largeur, inventaire, infos.besoin, aReprendre?.etape ?? 0, (aReprendre?.absentes ?? []).join())

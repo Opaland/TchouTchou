@@ -33,4 +33,16 @@ describe('j’ai, il prend, il reste', () => {
     const deux = aSortir(second!.circuit, cat, reste)
     for (const [id, n] of Object.entries(deux)) expect(n + (aSortir(rond, cat, inv)[id] ?? 0)).toBeLessThanOrEqual((inv as Record<string, number>)[id] ?? 0)
   })
+
+  it('les tunnels posés à la main sont pris dans la caisse, jusqu’à ce qu’elle en a', () => {
+    const ovale: Circuit = { id: 'o', nom: 'Ovale', elements: [...'GGGGLLGGGGLL'].map((l) => (l === 'G' ? { piece: 'courbe-grande', sens: 1 as const } : { piece: 'droite-longue' })) }
+    const inv = { 'courbe-grande': 8, 'droite-longue': 4, tunnel: 3 }
+    expect(aSortir(ovale, cat, inv).tunnel).toBe(1)
+    expect(aSortir(ovale, cat, inv, 1, 2).tunnel).toBe(2)
+    expect(restantes(ovale, cat, inv, 1, 2).tunnel).toBe(1)
+    // La caisse n'en a que trois : un quatrième dessiné n'en fait pas sortir un de plus.
+    expect(aSortir(ovale, cat, inv, 1, 4).tunnel).toBe(3)
+    expect(restantes(ovale, cat, inv, 1, 4).tunnel).toBeUndefined()
+    expect(aSortir(ovale, cat, { ...inv, tunnel: 0 }, 1, 2).tunnel).toBeUndefined()
+  })
 })

@@ -638,6 +638,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
+- **Les tunnels posés dans « Décorer » sont comptés.** Sur la fiche, « Il
+  prend », « Il reste » et la liste des pièces à sortir tiennent compte de
+  chacun d’eux, dans la limite de ce que la caisse contient : le deuxième
+  circuit ne les réutilise plus.
 - **Quand l'appareil ne peut plus rien enregistrer, l'application le dit** :
   mémoire pleine ou bloquée, ce qu'on fait se voit mais ne serait pas retrouvé.
   Une phrase mène à Réglages, « Enregistrer une copie ».
