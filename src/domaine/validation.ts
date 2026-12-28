@@ -214,23 +214,25 @@ export function manquantes(c: Circuit, cat: Catalogue, inv: Inventaire): Inventa
  * (piliers, ou tunnel à cheval sur la voie du dessous), et les tunnels restés libres quand une
  * droite peut les porter (le plan les montre alors).
  * `tunnels` : combien on en veut en tout ; un seul tant qu'on n'en demande pas davantage.
+ * `aLaMain` : ceux que la famille a posés dans « Décorer » ; ils sortent de la même caisse.
  */
-export function aSortir(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1): Inventaire {
+export function aSortir(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1, aLaMain = 0): Inventaire {
   const besoin: Inventaire = { ...compter(c), ...appuisRequis(c, cat, inv) }
-  const abris = tunnelsPoses(c, cat, inv, tunnels)
+  const abris = tunnelsPoses(c, cat, inv, tunnels, aLaMain)
   if (abris > 0) besoin[PILIER_TUNNEL] = (besoin[PILIER_TUNNEL] ?? 0) + abris
   return besoin
 }
 
 /** Les tunnels qui ne portent pas le pont et qu'on pose par-dessus une droite : jamais ceux qui servent déjà d'appui. */
-export function tunnelsPoses(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1): number {
+export function tunnelsPoses(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1, aLaMain = 0): number {
   const portent = appuisRequis(c, cat, inv)[PILIER_TUNNEL] ?? 0
-  const libres = Math.min(inv[PILIER_TUNNEL] ?? 0, tunnels) - portent
-  return libres > 0 ? ouPoserLesTunnels(c, cat, libres).length : 0
+  const libres = Math.min(inv[PILIER_TUNNEL] ?? 0, Math.max(tunnels, portent + aLaMain)) - portent
+  // Ceux posés à la main ont déjà leur droite : ils comptent même là où l'on n'en aurait pas mis de soi-même.
+  return libres > 0 ? Math.max(Math.min(libres, aLaMain), ouPoserLesTunnels(c, cat, libres).length) : 0
 }
 
-export function restantes(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1): Inventaire {
-  const besoin = aSortir(c, cat, inv, tunnels)
+export function restantes(c: Circuit, cat: Catalogue, inv: Inventaire, tunnels = 1, aLaMain = 0): Inventaire {
+  const besoin = aSortir(c, cat, inv, tunnels, aLaMain)
   const reste: Inventaire = {}
   for (const [id, q] of Object.entries(inv)) {
     const r = q - (besoin[id] ?? 0)
