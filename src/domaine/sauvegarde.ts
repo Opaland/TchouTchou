@@ -1,6 +1,7 @@
 import { MAX_PIECES_ATELIER, PALETTE } from './atelier'
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
+import { assainirDecors, type DecorPose } from './decor-pose'
 import { estDefi } from './defis'
 import { assainirVoulu, type Voulu } from './demande'
 import { assainirMateriel, MATERIEL_VIDE, type Materiel } from './materiel'
@@ -76,6 +77,8 @@ export interface Donnees {
   horsDefi: { brouillon: Brouillon | null; brouillonAvant: Brouillon | null } | null
   /** Les défis commencés et quittés, un essai par défi. */
   essais: Brouillon[]
+  /** Les décors posés à la main, rangés sous les lettres de leur circuit. */
+  decors: Record<string, DecorPose[]>
 }
 
 export interface Brouillon {
@@ -117,6 +120,7 @@ export const DONNEES_DEFAUT: Donnees = {
   defisReussis: [],
   horsDefi: null,
   essais: [],
+  decors: {},
 }
 
 const SIGNATURE = new RegExp(`^[${Object.keys(LETTRES).join('')}]+$`)
@@ -274,6 +278,7 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     dejaVus: migre ? [] : signatures(o.dejaVus),
     recentes: migre ? [] : familles(o.recentes),
     montage: assainirAvancement(o.montage),
+    decors: assainirDecors(o.decors),
     // Relus comme des circuits gardés : mêmes règles, même méfiance.
     ecartes: favoris(Array.isArray(o.ecartes) ? o.ecartes.map((circuit: unknown) => ({ circuit })) : [], maintenant).map((f) => f.circuit),
     montesRetires: signatures(o.montesRetires),

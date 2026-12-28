@@ -6,6 +6,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { aPiecesRefaites, versGestes } from '../domaine/atelier'
 import { tracer, type Circuit, type Element } from '../domaine/circuit'
 import { TOLERANCE_DEFAUT } from '../domaine/validation'
+import { rangerDecors, type DecorPose } from '../domaine/decor-pose'
 import { ecarter, estEcarte, retablir } from '../domaine/ecartes'
 import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
@@ -130,6 +131,8 @@ interface Etat extends Donnees {
   /** Retient où en est le guide de montage de ce circuit ; à zéro, il n'y a plus rien à reprendre. */
   noterMontage: (c: Circuit, etape: number, absentes: number[]) => void
   oublierMontage: () => void
+  /** Les décors posés à la main sur ce circuit. */
+  definirDecors: (circuit: Circuit, liste: DecorPose[]) => void
 }
 
 interface MemoireAvant {
@@ -211,10 +214,10 @@ function quitterDefi(s: Pick<Etat, 'horsDefi' | 'essais' | 'brouillon'>): Partia
 }
 
 /** Ce qu'une copie contient. */
-type Copie = Pick<Donnees, 'inventaire' | 'materiel' | 'cotes' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'ecartes' | 'montesRetires' | 'voulu'>
+type Copie = Pick<Donnees, 'inventaire' | 'materiel' | 'cotes' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'ecartes' | 'montesRetires' | 'voulu' | 'decors'>
 const copie = (d: Donnees): Copie => ({
   inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon, defisReussis: d.defisReussis,
-  ecartes: d.ecartes, montesRetires: d.montesRetires,
+  ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors,
   // « Je veux 5 tunnels » valait pour la caisse d'avant : la demande repart de zéro.
   voulu: {},
 })
@@ -225,7 +228,7 @@ const gardees = (s: Gardees): Gardees => ({
   inventaire: s.inventaire, materiel: s.materiel, cotes: s.cotes, cotesRevues: true, favoris: s.favoris, piece: s.piece, voulu: s.voulu,
   avant: s.avant, materielAvant: s.materielAvant, pieceAvant: s.pieceAvant,
   brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: false, graine: s.graine, dejaVus: s.dejaVus, recentes: s.recentes, montage: s.montage,
-  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs,
+  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs, decors: s.decors,
 })
 
 /**
@@ -597,6 +600,7 @@ export const useMagasin = create<Etat>()(
         }),
       noterMontage: (c, etape, absentes) => set({ montage: assainirAvancement({ circuit: encoder(c), etape, absentes }) }),
       oublierMontage: () => set({ montage: null }),
+      definirDecors: (c, liste) => set((s) => ({ decors: rangerDecors(s.decors, encoder(c), liste) })),
     }),
     {
       name: NOM,
@@ -627,6 +631,7 @@ export const useMagasin = create<Etat>()(
         defisReussis: s.defisReussis,
         horsDefi: s.horsDefi,
         essais: s.essais,
+        decors: s.decors,
         // Le lot affiché : rouvrir l'application le remontre, sans en consommer un autre.
         lot: compacter(s.propositions),
       }),

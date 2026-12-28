@@ -10,6 +10,7 @@ import { croisees, SILENCE, type Melodie } from '../domaine/melodie'
 import { creerClochettes } from './clochettes'
 import { aQuai, arretEnGare, avancerVoyage, debutVoyage, ecartAuQuai, passages, retrouver, vitesseVersLeQuai, type Voyage } from '../domaine/gare'
 import { placerDecor } from '../domaine/decor'
+import { situerAvec, type DecorPose } from '../domaine/decor-pose'
 import { locomotive as fiche, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
 import { composerTrain, longueurTrain, MATERIEL_VIDE, voiePortante, type Materiel } from '../domaine/materiel'
 import { APPROCHE_SONNETTE, dureeSonnette, franchit, piecesSonores, type PieceSonore } from '../domaine/sons'
@@ -28,6 +29,8 @@ export type Vue = 'ensemble' | 'locomotive'
 export interface OptionsScene {
   /** Mouvements réduits : ni tangage, ni fumée, ni décor animé. Le train roule quand même. */
   calme?: boolean
+  /** Les décors posés à la main. */
+  decors?: DecorPose[]
   modele?: ModeleLoco
   nuit?: boolean
   allure?: Allure
@@ -332,9 +335,12 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       }
     }
   })
+  // Ce que la famille a posé ; un passage à niveau posé à la main habille sa droite comme la pièce de la caisse.
+  const aLaMain = situerAvec(options.decors ?? [], circuit, cat, largeur)
+  const passagesPoses = aLaMain.flatMap(({ pose }) => (pose.genre === 'passage' ? [pose.rang!] : []))
   // Passage à niveau, clochette, arcs de pont, branche d'aiguillage : ce qui dépasse du rail.
   circuit.elements.forEach((el, i) => {
-    const type = cat.get(el.piece)
+    const type = passagesPoses.includes(i) ? cat.get('passage-a-niveau') : cat.get(el.piece)
     if (!type?.habit) return
     const milieu = avancerPartiel(poses[i]!, el, cat, 0.5)
     const habit = habitEnRelief(type.habit, type.longueur ?? 0, largeur, EPAISSEUR)
@@ -379,7 +385,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   // Le pays autour de la voie : sans repères, on ne sent pas le train avancer.
   // Un tunnel qui porte le pont n'est plus à poser dans le paysage.
   const portent = appuis.filter((p) => p.par === 'tunnel').length
-  const decorPose = placerDecor(circuit, cat, largeur, Math.max(0, (options.tunnels ?? 1) - portent))
+  const decorPose = placerDecor(circuit, cat, largeur, Math.max(0, (options.tunnels ?? 1) - portent), aLaMain.map((d) => d.decor))
   const pays = creerPays(decorPose, centre, taille, calme)
   const decor = pays.groupe
   scene.add(decor)
@@ -392,7 +398,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   // Le chemin du train : points réguliers le long de la voie, sur le dessus du rail.
   const points = echantillonner(circuit, cat, 6)
   const parcours = creerParcours(points.map((p) => ({ x: p.x, y: p.y, z: p.z + EPAISSEUR })))
-  const sonores = piecesSonores(circuit, points, cat)
+  const sonores = piecesSonores(circuit, points, cat, passagesPoses)
   const roulable = parcours.total > 0
   // Sur une voie qui ne se referme pas, le chemin revient au départ par le vide : le train n'a que les rails posés.
   const portante = voiePortante(parcours.total, longueurTotale(circuit, cat), Math.hypot(ecart.distance, ecart.hauteur))
@@ -481,10 +487,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   // La route d'un passage à niveau dépasse de la voie : elle tient aussi dans l'image.
   circuit.elements.forEach((el, i) => {
     const type = cat.get(el.piece)
-    if (type?.habit !== 'passage') return
+    if (type?.habit !== 'passage' && !passagesPoses.includes(i)) return
     const m = avancerPartiel(poses[i]!, el, cat, 0.5)
     const cap = (m.cap * Math.PI) / 180
-    const travers = (type.longueur ?? 0) / 2 + DEPASSEMENT_ROUTE
+    const travers = (passagesPoses.includes(i) ? (cat.get('passage-a-niveau')?.longueur ?? 100) : (type?.longueur ?? 0)) / 2 + DEPASSEMENT_ROUTE
     for (const cote of [-1, 1]) coins.push(versTrois({ x: m.x - Math.sin(cap) * cote * travers, y: m.y + Math.cos(cap) * cote * travers, z: m.z }, EPAISSEUR).sub(centre))
   })
   const versDroite = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), DEPART).normalize()

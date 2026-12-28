@@ -3,7 +3,7 @@ import { creerAlea } from './alea'
 import { DEPASSEMENT_ROUTE } from './pieces'
 
 /** Ce qu'on pose autour de la voie pour que l'enfant ait une histoire à se raconter. */
-export type GenreDecor = 'tunnel' | 'gare' | 'moulin' | 'ferme' | 'etang' | 'maison' | 'arbre' | 'fleurs'
+export type GenreDecor = 'animal' | 'passage' | 'tunnel' | 'gare' | 'moulin' | 'ferme' | 'etang' | 'maison' | 'arbre' | 'fleurs'
 
 export interface Decor {
   genre: GenreDecor
@@ -39,7 +39,7 @@ const ECART_A_L_IMAGE = 150
 const MARGE = 6
 
 /** Les droites nues posées au sol : un tunnel ou une gare ne vont pas sur un passage à niveau. */
-function droitesAuSol(c: Circuit, cat: Catalogue, poses: Pose[]) {
+export function droitesAuSol(c: Circuit, cat: Catalogue, poses: Pose[]) {
   // Assez longues pour porter un tunnel sans qu'il déborde : au moins la droite courte (ou 14 cm si elle est plus longue).
   const assez = Math.min(140, cat.get('droite-courte')?.longueur ?? 140)
   return c.elements
@@ -47,11 +47,12 @@ function droitesAuSol(c: Circuit, cat: Catalogue, poses: Pose[]) {
     .filter(({ piece, i }) => piece?.genre === 'droite' && !piece.habit && (piece.longueur ?? 0) >= assez && (poses[i]?.z ?? 0) <= 1)
 }
 
-function tunnelsSur(c: Circuit, cat: Catalogue, poses: Pose[], voie: Point[], auPlus: number): Pose[] {
+function tunnelsSur(c: Circuit, cat: Catalogue, poses: Pose[], voie: Point[], auPlus: number, sauf?: ReadonlySet<number>): Pose[] {
   const n = c.elements.length
   const pris: Pose[] = []
   for (const { el, i } of droitesAuSol(c, cat, poses)) {
     if (pris.length >= auPlus) break
+    if (sauf?.has(i)) continue
     const m = avancerPartiel(poses[i]!, el, cat, 0.5)
     const voisins = new Set([i, (i + 1) % n, (i + n - 1) % n])
     const degage = voie.every((p) => voisins.has(p.element) || Math.hypot(p.x - m.x, p.y - m.y) >= 105)
@@ -63,31 +64,34 @@ function tunnelsSur(c: Circuit, cat: Catalogue, poses: Pose[], voie: Point[], au
 }
 
 /** Où poser les tunnels, `auPlus` d'entre eux : chacun au milieu d'une droite nue, au sol, dégagée et loin du pont. */
-export function ouPoserLesTunnels(c: Circuit, cat: Catalogue, auPlus: number): Pose[] {
+export function ouPoserLesTunnels(c: Circuit, cat: Catalogue, auPlus: number, sauf?: ReadonlySet<number>): Pose[] {
   const voie = echantillonner(c, cat, 12)
-  return voie.length === 0 ? [] : tunnelsSur(c, cat, tracer(c, cat).poses, voie, auPlus)
+  return voie.length === 0 ? [] : tunnelsSur(c, cat, tracer(c, cat).poses, voie, auPlus, sauf)
 }
 
 export function ouPoserLeTunnel(c: Circuit, cat: Catalogue): Pose | null {
   return ouPoserLesTunnels(c, cat, 1)[0] ?? null
 }
 
-export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels = 1): Decor[] {
+/** `poses` : ce que la famille a posé elle-même. Il reste où elle l'a mis, et le paysage automatique s'arrange autour. */
+export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels = 1, aLaMain: readonly Decor[] = []): Decor[] {
   const voie = echantillonner(c, cat, 12)
   if (voie.length === 0) return []
   const { poses } = tracer(c, cat)
   const e = emprise(c, cat, largeur)
-  const decor: Decor[] = []
+  const decor: Decor[] = [...aLaMain]
   const couloir = largeur / 2 + MARGE
   const loinDeLaVoie = (x: number, y: number, rayon: number) => voie.every((p) => Math.hypot(p.x - x, p.y - y) >= rayon + couloir)
   /** Les passages à niveau : leur route traverse la voie et déborde de la pièce, le pays la laisse libre. */
-  const routes = c.elements.flatMap((el, i) => {
-    const type = cat.get(el.piece)
-    if (type?.habit !== 'passage') return []
-    const demi = (type.longueur ?? 0) / 2
-    // Un peu d'air au bout de la rue : un sapin planté au ras la cacherait, vu de trois quarts.
-    return [{ m: avancerPartiel(poses[i]!, el, cat, 0.5), long: demi, travers: demi + DEPASSEMENT_ROUTE + 40 }]
-  })
+  // Un peu d'air au bout de la rue : un sapin planté au ras la cacherait, vu de trois quarts.
+  const route = (m: { x: number; y: number; cap: number }, demi: number) => ({ m, long: demi, travers: demi + DEPASSEMENT_ROUTE + 40 })
+  const routes = [
+    ...c.elements.flatMap((el, i) => {
+      const type = cat.get(el.piece)
+      return type?.habit === 'passage' ? [route(avancerPartiel(poses[i]!, el, cat, 0.5), (type.longueur ?? 0) / 2)] : []
+    }),
+    ...aLaMain.filter((d) => d.genre === 'passage').map((d) => route(d, 50)),
+  ]
   const horsDesRoutes = (x: number, y: number, rayon: number) =>
     routes.every(({ m, long, travers }) => {
       const cap = (m.cap * Math.PI) / 180
@@ -99,7 +103,13 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
 
   // Le tunnel de verdure et la gare tiennent à la voie : on leur cherche une droite au sol.
   const droites = droitesAuSol(c, cat, poses)
-  for (const t of tunnelsSur(c, cat, poses, voie, tunnels)) decor.push({ genre: 'tunnel', x: t.x, y: t.y, cap: t.cap, rayon: 100, variante: 0 })
+  // Les tunnels posés à la main sont ceux de la caisse : le paysage n'en ajoute que s'il en reste.
+  const restent = tunnels - aLaMain.filter((d) => d.genre === 'tunnel').length
+  const dejaSur = new Set(droites.filter(({ el, i }) => {
+    const m = avancerPartiel(poses[i]!, el, cat, 0.5)
+    return aLaMain.some((d) => (d.genre === 'tunnel' || d.genre === 'passage') && Math.hypot(d.x - m.x, d.y - m.y) < 100)
+  }).map(({ i }) => i))
+  for (const t of tunnelsSur(c, cat, poses, voie, restent, dejaSur)) decor.push({ genre: 'tunnel', x: t.x, y: t.y, cap: t.cap, rayon: 100, variante: 0 })
   // Sans droite libre (un rond, un huit serré), la gare longe une courbe : le train a toujours où s'arrêter.
   const courbes = c.elements
     .map((el, i) => ({ el, i, piece: cat.get(el.piece) }))
@@ -109,7 +119,7 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
   // Le long d'une courbe, la voie tourne autour de la gare : elle recule de la flèche de la courbe, pour que
   // les coins de son quai droit restent hors du rail.
   const FLECHE = 12
-  for (const groupe of [droites, courbes]) {
+  for (const groupe of decor.some((d) => d.genre === 'gare') ? [] : [droites, courbes]) {
     const recul = couloir + 62 + (groupe === courbes ? FLECHE : 0)
     let meilleure: { d: Decor; face: number } | null = null
     for (const { el, i } of groupe) {

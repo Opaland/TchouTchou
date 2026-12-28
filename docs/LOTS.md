@@ -99,7 +99,7 @@ n'étaient pas ceux des rails Lillabo.
 | 46 | « Boucher le trou » : les rails qui manquent pour fermer | 5, 64 | ⬜ |
 | 47 | Faire glisser les rails avec le doigt | — | ⬜ |
 | 48 | Annuler et refaire autant qu'on veut | — | ⬜ |
-| 49 | Poser les décors de la caisse : tunnel, gare, arbres | 11 | ⬜ |
+| 49 | Poser les décors de la caisse : tunnel, gare, arbres | 11 | ✅ |
 | 50 | L'atelier en 3D : construire en voyant le relief | — | ⬜ |
 
 ## 6. Ma pièce (lots 51 à 60)

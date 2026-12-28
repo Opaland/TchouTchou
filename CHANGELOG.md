@@ -25,6 +25,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Les enfants posent eux-mêmes les décors.** Sur la fiche d’un circuit, « Décorer » : on touche une grosse
+  image (gare, arbre, vache, tunnel, passage à niveau), puis le tapis. Une poubelle enlève, une flèche annule.
+  Ce qu’on pose reste avec le circuit, se voit sur le plan, à l’impression et en relief, et le paysage
+  s’arrange autour ; le train s’arrête à la gare qu’on a placée, et le passage à niveau sonne. Les décors ne
+  voyagent pas encore dans les liens partagés (la copie des données les emporte). Pas encore essayé par un
+  enfant ni sur un vrai téléphone.
 - **Les huit trains sont redessinés pour qu’on les reconnaisse**, toujours en
   jouets de bois : des caisses arrondies d’un seul bloc, de petites roues
   cachées sous la caisse, et sur les boutons le même train qu’en relief. La
@@ -1034,6 +1040,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Les décors posés à la main** : la gare se range au bord de la voie, le tunnel et le passage à niveau sur
+  une droite qu’aucun autre rail ne gêne, les arbres et les bêtes à côté de la voie, au plus près du doigt.
+  Ils sont gardés avec le circuit et suivent de nouvelles mesures.
 - **Où poser les jouets du décor** : à côté de la voie, hors du pont, des
   pièces qui débordent, de la gare et du reste du paysage ; les hauts et les
   grands arbres se tiennent à l'écart du rail.

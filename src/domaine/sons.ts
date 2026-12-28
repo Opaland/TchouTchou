@@ -368,7 +368,7 @@ export interface PieceSonore {
 }
 
 /** Les rails à clochette et les passages à niveau, situés sur le chemin que le train suit (`points`). */
-export function piecesSonores(circuit: Circuit, points: Point[], cat: Catalogue): PieceSonore[] {
+export function piecesSonores(circuit: Circuit, points: Point[], cat: Catalogue, passagesPoses: readonly number[] = []): PieceSonore[] {
   const debuts: number[] = []
   let distance = 0
   points.forEach((p, i) => {
@@ -377,7 +377,8 @@ export function piecesSonores(circuit: Circuit, points: Point[], cat: Catalogue)
     debuts[p.element] ??= distance
   })
   return circuit.elements.flatMap((e, i) => {
-    const habit = cat.get(e.piece)?.habit
+    // Un passage à niveau posé à la main sur une droite sonne comme la pièce de la caisse.
+    const habit = passagesPoses.includes(i) ? 'passage' : cat.get(e.piece)?.habit
     if ((habit !== 'clochette' && habit !== 'passage') || debuts[i] === undefined) return []
     return [{ quoi: habit, a: debuts[i] + longueurElement(e, cat) / 2 }]
   })
