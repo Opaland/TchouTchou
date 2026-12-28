@@ -30,6 +30,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   que de pièces à sortir, et « Je ne la trouve pas » peut les signaler.
 - **Un second appui, même lent, sur « Pièce posée » ne compte plus deux
   pièces.** Le bouton s'éteint une seconde, le temps de poser le rail.
+- « On l'a monté ! » paraît éteint pendant la seconde où il ignore l'appui.
 
 ### Le moteur
 

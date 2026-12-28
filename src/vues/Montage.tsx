@@ -57,7 +57,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   const [dePres, setDePres] = useState(grand)
   // Aucun appui encore : le tout premier compte toujours, même juste après l'ouverture de la page.
   const dernierAppui = useRef(Number.NEGATIVE_INFINITY)
-  // Pendant ce délai, « Pièce posée » n'obéit pas : il le montre, éteint.
+  // Pendant ce délai, « Pièce posée » puis « On l'a monté ! » n'obéissent pas : ils le montrent, éteints.
   const [attente, setAttente] = useState(0)
   useEffect(() => {
     if (!attente) return
@@ -351,7 +351,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
                 type="button"
                 ref={boutonMonte}
                 className={vientDEtreMarque ? 'bouton monte' : 'bouton monte principal'}
-                aria-disabled={vientDEtreMarque || undefined}
+                aria-disabled={vientDEtreMarque || attente > 0 || undefined}
                 onClick={(e) => {
                   // Le dernier « Pièce posée » ne doit pas, d'un second appui, marquer le circuit.
                   if (vientDEtreMarque || e.timeStamp - dernierAppui.current < DELAI_AVANT_DE_MARQUER) return
