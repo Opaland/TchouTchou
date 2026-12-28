@@ -98,6 +98,30 @@ test('sur un grand circuit, les figures passent sous les rails : la voie reste e
   expect(await tapis(page).locator('[data-rail]').count()).toBe(20)
 })
 
+// Le texte grossi par la page (zoom) comme par le réglage du navigateur.
+for (const largeur of [320, 390, 640] as const) {
+  test(`texte à 200 % en ${largeur} : ni mots qui se chevauchent ni dessins qui sortent des boutons`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: largeur === 640 ? 400 : 844 })
+    await decorer(page)
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    const debordent = await palette(page)
+      .getByRole('button')
+      .evaluateAll((boutons) =>
+        boutons.flatMap((b) => {
+          const c = b.getBoundingClientRect()
+          return [...b.children].some((f) => {
+            const r = f.getBoundingClientRect()
+            return r.left < c.left - 0.5 || r.right > c.right + 0.5 || r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5
+          })
+            ? [b.textContent]
+            : []
+        }),
+      )
+    expect(debordent).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+  })
+}
+
 for (const [largeur, hauteur] of [[320, 568], [640, 400]] as const) {
   test(`en ${largeur} × ${hauteur}, les images restent de gros boutons, sans déborder ni défiler`, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: hauteur })
