@@ -157,3 +157,22 @@ test('taper « 0,5 » ne retire pas la pièce : le nombre d’avant revient', as
   await recharger(page)
   await expect(champ).toHaveValue('4')
 })
+
+for (const [quoi, moins, nombre] of [
+  ['un rail', 'Retirer une pièce : Tunnel', 'Nombre de pièces : Tunnel'],
+  ['un véhicule', 'Retirer un véhicule : Voiture de voyageurs', 'Nombre de véhicules : Voiture de voyageurs'],
+] as const) {
+  test(`au clavier, le compteur d’${quoi} arrivé à zéro garde le focus`, async ({ page }) => {
+    await arriver(page)
+    await page.getByLabel(nombre).fill('1')
+    const bouton = page.getByRole('button', { name: moins })
+    await bouton.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByLabel(nombre)).toHaveValue('0')
+    await expect(bouton).toBeDisabled()
+    await expect(bouton).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByLabel(nombre)).toHaveValue('0')
+    await expect(bouton).toBeFocused()
+  })
+}

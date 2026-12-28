@@ -334,7 +334,8 @@ export function Inventaire() {
                     {longueur && <small>{typo(longueur)}</small>}
                   </span>
                   <span className="compteur">
-                    <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} disabled={q === 0} onClick={() => regler(p.id, q - 1)}>
+                    {/* À zéro, éteint par `aria-disabled` : un bouton `disabled` perd le focus du clavier. */}
+                    <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && regler(p.id, q - 1)}>
                       −
                     </button>
                     <ChampNombre valeur={q} nom={`Nombre de pièces : ${p.nom}`} regler={(n) => regler(p.id, n)} />
@@ -368,7 +369,7 @@ export function Inventaire() {
                 {v.precision && <small> {v.precision}</small>}
               </span>
               <span className="compteur">
-                <button type="button" aria-label={`Retirer un véhicule : ${v.nom}`} disabled={q === 0} onClick={() => reglerMateriel(v.id, q - 1)}>
+                <button type="button" aria-label={`Retirer un véhicule : ${v.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && reglerMateriel(v.id, q - 1)}>
                   −
                 </button>
                 <ChampNombre valeur={q} nom={`Nombre de véhicules : ${v.nom}`} regler={(n) => reglerMateriel(v.id, n)} />

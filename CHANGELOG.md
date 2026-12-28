@@ -26,6 +26,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 #### Corrections
 
 - **Lien de caisse abîmé.** La question montre le contenu du lien pièce par pièce, prévient quand une partie ne se lit pas, et un lien entièrement illisible le dit au lieu de ne rien faire.
+- **Au clavier, le compteur arrivé à zéro garde la main** dans « Mes rails », au lieu de renvoyer en haut de la page.
 
 ## 1.4.0 — 28 décembre 2026
 
