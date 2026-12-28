@@ -28,6 +28,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans l'atelier, une voie revenue au-dessus du départ ne dit plus « Encore
   0 cm pour fermer la boucle » : elle dit de retirer des pièces, puis de
   redescendre.
+- Quand deux voies se touchent, ou qu'un pilier gêne, les pièces à poser
+  s'éteignent : « Retire la dernière pièce » reste vrai, au lieu de devenir
+  faux à la pièce suivante.
 
 ## 1.4.0 — 28 décembre 2026
 

@@ -295,11 +295,10 @@ test('sans caisse saisie, l’atelier laisse tout poser et le dit', async ({ pag
 
 test('deux voies qui se chevauchent : l’atelier montre où, et ne laisse pas garder', async ({ page }) => {
   await ouvrirAtelier(page)
-  await poser(page, 'LLGGGGGGLL')
+  await poser(page, 'LLGGGGGGL')
   await expect(etat(page)).toHaveText('Deux voies se touchent ici. Retire la dernière pièce.')
   await expect(page.locator('[data-chevauchement]')).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Retirer la dernière pièce' }).click()
   await page.getByRole('button', { name: 'Retirer la dernière pièce' }).click()
   await expect(page.locator('[data-chevauchement]')).toHaveCount(0)
 })
@@ -690,7 +689,7 @@ test('le plan : une flèche de départ à vide, le circuit au milieu du tapis, e
   expect(Math.abs(voies.haut - cadre.y - (cadre.y + cadre.height - voies.bas))).toBeLessThan(6)
 
   await deuxAppuis(page.getByRole('button', { name: 'Tout effacer' }))
-  await poser(page, 'LLGGGGGGLL')
+  await poser(page, 'LLGGGGGGL')
   const rond = (await page.locator('[data-chevauchement] circle').last().boundingBox())!
   const derniere = (await plan.locator('g[data-etat="en-cours"]').boundingBox())!
   const centre = (b: { x: number; y: number; width: number; height: number }) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 })
@@ -714,7 +713,7 @@ test('la palette ne saute pas sous le doigt quand le message change', async ({ p
   const avant = await haut()
   await poser(page, 'L')
   expect(await haut()).toBe(avant)
-  await poser(page, 'LGGGGGGLL')
+  await poser(page, 'LGGGGGGL')
   await expect(etat(page)).toContainText('Deux voies se touchent ici')
   expect(await haut()).toBe(avant)
   // Des cibles espacées d'au moins 12 px, et « Tout effacer » loin de « Retirer ».
@@ -1314,4 +1313,32 @@ test('revenue au-dessus du départ, la voie dit de redescendre avant, pas « enc
   await poser(page, 'LGGGGLLGGGGM')
   await expect(etat(page)).toHaveAttribute('data-etat', 'ouvert')
   await expect(etat(page)).toHaveText('La voie revient trop haut. Retire des pièces, puis descends.')
+})
+
+test('deux voies se touchent : la palette s’éteint, « Retire la dernière pièce » reste vrai (issue 155)', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LLGGGGGGL')
+  await expect(etat(page)).toHaveText('Deux voies se touchent ici. Retire la dernière pièce.')
+  for (const l of Object.keys(GESTES) as Lettre[]) await expect(geste(page, l)).toBeDisabled()
+  // Un doigt insistant ne pose rien : le bandeau dit quoi faire d'abord.
+  await geste(page, 'L').click({ force: true })
+  await expect(etat(page)).toContainText('Retire d’abord une pièce.')
+  await expect(page.getByRole('img', { name: /^Plan du circuit en construction, 9 pièces/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Retirer la dernière pièce' }).click()
+  await expect(etat(page)).toHaveAttribute('data-etat', 'ouvert')
+  await expect(geste(page, 'L')).toBeEnabled()
+})
+
+test('quand la dernière pièce n’est pas seule en cause, le bandeau dit d’en retirer plusieurs (issue 155)', async ({ page }) => {
+  await ouvrirAtelier(page)
+  // Un brouillon gardé d'avant que la palette s'éteigne : une droite posée après le chevauchement.
+  await page.evaluate(() => {
+    const garde = JSON.parse(localStorage.getItem('tchoutchou-v1')!)
+    const L = { piece: 'droite-longue' }
+    const G = { piece: 'courbe-grande', sens: 1 }
+    garde.state.brouillon = { nom: '', elements: [L, L, G, G, G, G, G, G, L, L] }
+    localStorage.setItem('tchoutchou-v1', JSON.stringify(garde))
+  })
+  await page.reload()
+  await expect(etat(page)).toHaveText('Deux voies se touchent ici. Retire des pièces.')
 })

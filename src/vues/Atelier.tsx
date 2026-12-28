@@ -52,14 +52,14 @@ function DessinGeste({ geste }: { geste: Geste }) {
  * Où en est la boucle, en une phrase ; et, s'il y en a un, le complément qui prend la seconde ligne.
  * Chaque phrase tient sur une ligne de téléphone : le bandeau garde sa hauteur, la palette ne bouge pas.
  */
-function phrase(etat: Bilan): [string, string?] {
+function phrase(etat: Bilan, plusieurs: boolean): [string, string?] {
   switch (etat.etat) {
     case 'vide':
       return ['Touche une pièce pour commencer.']
     case 'ferme':
       return ['La boucle est fermée !']
     case 'chevauche':
-      return ['Deux voies se touchent ici.', 'Retire la dernière pièce.']
+      return ['Deux voies se touchent ici.', plusieurs ? 'Retire des pièces.' : 'Retire la dernière pièce.']
     case 'pilier':
       return ['Un pilier gêne la voie du dessous.', 'Retire des pièces.']
     case 'tunnel':
@@ -104,8 +104,18 @@ export function Atelier() {
   const maison = useMemo(() => (brouillon?.defi ? [] : gestesMaison(caisse.inventaire)), [brouillon?.defi, caisse])
   const [tiroir, setTiroir] = useState<'rails' | 'maison'>('rails')
   const ouvertMaison = tiroir === 'maison' && maison.length > 0
-  const choix = useMemo(() => possibilites(elements, caisse.inventaire, cat, caisse.illimitee, ouvertMaison ? maison : undefined), [elements, caisse, cat, ouvertMaison, maison])
   const etat = useMemo(() => bilan(elements, cat, cotes.largeur, undefined, caisse.inventaire['tunnel'] ?? 0), [elements, cat, cotes.largeur, caisse])
+  // Poser plus loin ne sépare pas deux voies qui se touchent et n'écarte pas un pilier : la palette s'éteint.
+  const bouche = etat.etat === 'chevauche' || etat.etat === 'pilier'
+  const choix = useMemo(() => {
+    const tous = possibilites(elements, caisse.inventaire, cat, caisse.illimitee, ouvertMaison ? maison : undefined)
+    return bouche ? tous.map((c) => ({ ...c, possible: false, raison: 'Retire d’abord une pièce' })) : tous
+  }, [elements, caisse, cat, ouvertMaison, maison, bouche])
+  // Retirer la seule dernière pièce ne suffit pas toujours (un brouillon d'avant) : le bandeau ne le promet pas.
+  const plusieurs = useMemo(
+    () => etat.etat === 'chevauche' && bilan(elements.slice(0, -dernierBloc(elements)), cat, cotes.largeur).etat === 'chevauche',
+    [etat, elements, cat, cotes.largeur],
+  )
   // Ce que « Finir tout seul » ou un bouton éteint a répondu ; s'efface au geste suivant.
   const [reponse, setReponse] = useState<{ texte: string; echec: boolean } | null>(null)
   // Le nombre de pièces que « Finir tout seul » vient d'ajouter : elles se retirent d'un seul geste.
@@ -131,7 +141,7 @@ export function Atelier() {
   useEffect(() => {
     if (defi && defiReussi) noterDefi(defi)
   }, [defi, defiReussi, noterDefi])
-  const [principal, complement] = defiReussi ? ['Défi réussi !', 'Une étoile de plus.'] : manqueDefi ? [`Pas encore… ${manqueDefi}`, 'Retire des rails, puis change-les.'] : phrase(etat)
+  const [principal, complement] = defiReussi ? ['Défi réussi !', 'Une étoile de plus.'] : manqueDefi ? [`Pas encore… ${manqueDefi}`, 'Retire des rails, puis change-les.'] : phrase(etat, plusieurs)
   // La copie intacte d'un circuit ouvert par « Modifier » : rien à garder tant qu'on n'y a rien changé.
   const intact = n > 0 && brouillonEnCours(brouillon) === null
 
