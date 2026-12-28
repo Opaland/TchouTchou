@@ -30,7 +30,7 @@ import { Picto } from './Picto'
 import { AjoutCaisse } from './AjoutCaisse'
 import { combien } from './JeVeux'
 import { useCaisseDesAppuis } from './caisse'
-import { useSansDoubleAppui } from './appui'
+import { useDeuxGestes, useSansDoubleAppui } from './appui'
 import { PlanAnime } from './PlanAnime'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
@@ -56,9 +56,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
-  // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
-  const dejaLui = enCours?.origine === encoder({ ...circuit, elements: versGestes(circuit.elements, cat) })
   // « Voir le train rouler » ouvre la fiche en relief ; sinon elle s'ouvre sur le plan.
   const [mode, setMode] = useState<Mode>(() => useMagasin.getState().vueOuverture)
   const [montage, setMontage] = useState(false)
@@ -85,6 +83,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   })
   const adapte = echange?.code === code ? echange.elements : null
   const suivi = useMemo(() => (adapte ? { ...circuit, elements: adapte } : circuit), [circuit, adapte])
+  // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
+  const dejaLui = enCours?.origine === encoder({ ...suivi, elements: versGestes(suivi.elements, cat) })
   // La sorte dont on lit la proposition, sous sa ligne de la liste.
   const [sansElle, setSansElle] = useState<string | null>(null)
   // Le code imprimé rouvre ce que la feuille montre.
@@ -92,6 +92,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.
   const garde = useMemo(() => trouver(favoris, circuit), [favoris, circuit])
   const aime = Boolean(garde)
+  const coeur = useDeuxGestes(aime)
   const { ecartes, basculerEcart } = useMagasin()
   const ecarte = useMemo(() => estEcarte(ecartes, circuit), [ecartes, circuit])
   const monte = garde?.monte
@@ -101,23 +102,24 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
   // Un tunnel d'ordinaire ; davantage quand « Je veux… » en demande plusieurs.
   const tunnels = tunnelsVoulus(inventaire, useMagasin((s) => s.voulu))
+  const tunnelsALaMain = decors.filter((d) => d.genre === 'tunnel').length
   const caisse = useCaisseDesAppuis(cat)
   const infos = useMemo(() => {
     // Rails, piliers, et les tunnels que le plan montre : ils sont à sortir eux aussi.
-    const besoin = aSortir(suivi, cat, caisse, tunnels)
+    const besoin = aSortir(suivi, cat, caisse, tunnels, tunnelsALaMain)
     return {
       besoin,
       appuis: direAppuis(suivi, cat, caisse, cotes.largeur),
       // Le même tunnel ne sert pas deux fois : ceux qui portent le pont, ceux qu'on pose sur une droite.
       portent: appuisRequis(suivi, cat, caisse, cotes.largeur)['tunnel'] ?? 0,
-      abris: tunnelsPoses(suivi, cat, caisse, tunnels),
+      abris: tunnelsPoses(suivi, cat, caisse, tunnels, tunnelsALaMain),
       taille: emprise(suivi, cat, cotes.largeur),
       manque: manquantes(suivi, cat, inventaire),
-      reste: restantes(suivi, cat, inventaire, tunnels),
+      reste: restantes(suivi, cat, inventaire, tunnels, tunnelsALaMain),
       presents: new Set<string>([...niveaux(suivi, cat), ...appuisPoses(suivi, cat, caisse, cotes.largeur).map((s) => `appui-${s.par}`)]),
       defauts: defautsDeMontage(suivi, cat, cotes.largeur),
     }
-  }, [suivi, cat, cotes.largeur, inventaire, caisse, tunnels])
+  }, [suivi, cat, cotes.largeur, inventaire, caisse, tunnels, tunnelsALaMain])
 
   const { abris, portent } = infos
   const echanges = useEchanges(circuit, suivi, cat, cotes.largeur, inventaire, infos.besoin, aReprendre?.etape ?? 0, (aReprendre?.absentes ?? []).join())
@@ -285,7 +287,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           </button>
         )}
         {infos.defauts.length === 0 && (
-          <button type="button" className="bouton" onClick={() => jouer(circuit)}>
+          <button type="button" className="bouton" onClick={() => jouer(suivi)}>
             <Icone nom="locomotive" />
             Piloter dans le jeu
           </button>
@@ -346,11 +348,11 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
 
       <div className="actions">
-        <button type="button" className="bouton" aria-pressed={aime} onClick={(e) => sansDoubleAppui(e, () => basculerFavori(garde?.circuit ?? circuit))}>
+        <button type="button" className="bouton" aria-pressed={aime} {...coeur.props} onClick={(e) => coeur.appuyer(e, () => basculerFavori(garde?.circuit ?? circuit))}>
           <Icone nom="coeur" />
-          {aime ? 'Ne plus garder ce circuit' : 'Garder ce circuit'}
+          {aime ? (coeur.arme ? 'Oui, retirer ce circuit' : 'Ne plus garder ce circuit') : 'Garder ce circuit'}
         </button>
-        <button type="button" className="bouton" onClick={() => (dejaLui ? ouvrirAtelier() : enCours ? setDemande(true) : ouvrirAtelier(circuit))}>
+        <button type="button" className="bouton" onClick={() => (dejaLui ? ouvrirAtelier() : enCours ? setDemande(true) : ouvrirAtelier(suivi, circuit))}>
           <Icone nom="crayon" />
           Modifier ce circuit
         </button>
@@ -379,7 +381,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             <button type="button" className="bouton principal" onClick={() => ouvrirAtelier()}>
               Continuer le mien
             </button>
-            <button type="button" className="bouton" onClick={() => ouvrirAtelier(circuit)}>
+            <button type="button" className="bouton" onClick={() => ouvrirAtelier(suivi, circuit)}>
               Le remplacer par celui-ci
             </button>
           </div>

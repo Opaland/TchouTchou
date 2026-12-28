@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { angleCadran, CRANS, kmh, OUVERTURE_CADRAN, VITESSES, type Cran } from '../domaine/conduite'
 import type { Scene3D } from '../trois/scene'
 
@@ -16,7 +16,7 @@ const TEINTE = 900
  * Le compteur : une aiguille, une zone verte jusqu'à la vitesse conseillée. L'aiguille suit la scène image
  * par image, sans repasser par React.
  */
-function Compteur({ scene, vitesseMax }: { scene: Scene3D | null; vitesseMax: number }) {
+function Compteur({ scene, vitesseMax, arret }: { scene: Scene3D | null; vitesseMax: number; arret: (arrete: boolean) => void }) {
   const cadran = useRef<SVGSVGElement>(null)
   const aiguille = useRef<SVGGElement>(null)
   const vert = useRef<SVGPathElement>(null)
@@ -30,6 +30,8 @@ function Compteur({ scene, vitesseMax }: { scene: Scene3D | null; vitesseMax: nu
     let tropDepuis: number | null = null
     scene.ecouterPupitre((vitesse, conseil) => {
       const part = vitesse / VITESSES.vite
+      // React ne redessine que si la réponse change : on peut le lui dire à chaque image.
+      arret(vitesse < 1)
       const maintenant = performance.now()
       montre += (conseil / VITESSES.vite - montre) * (1 - Math.exp((avant - maintenant) / 250))
       avant = maintenant
@@ -44,7 +46,7 @@ function Compteur({ scene, vitesseMax }: { scene: Scene3D | null; vitesseMax: nu
       cadran.current?.toggleAttribute('data-trop', tropDepuis !== null)
     })
     return () => scene.ecouterPupitre(null)
-  }, [scene, vitesseMax])
+  }, [scene, vitesseMax, arret])
   return (
     <svg ref={cadran} className="compteur" viewBox="0 0 100 100" role="img" aria-label={`Compteur de vitesse, gradué jusqu’à ${vitesseMax} km/h`}>
       <circle cx="50" cy="50" r="48.5" className="fond" />
@@ -93,7 +95,10 @@ function Dessin({ cran }: { cran: Cran }) {
  * La manette : on la pousse, le train tire ; on la lâche au milieu, il file ; on la ramène, il freine.
  * `seul` : le train va tout seul à la gare, la manette attend. La toucher, même sur le cran où elle est, la reprend.
  */
-function Manette({ cran, seul, changer }: { cran: Cran; seul: boolean; changer: (c: Cran) => void }) {
+function Manette({ cran, seul, arrete, changer }: { cran: Cran; seul: boolean; arrete: boolean; changer: (c: Cran) => void }) {
+  // À l'élan, un train arrêté ne part pas : le premier cran clignote, pour qu'on ne croie pas à une panne.
+  const sansElan = arrete && cran === 0 && !seul
+  const aide = useId()
   const rail = useRef<HTMLDivElement>(null)
   const tenue = useRef<number | null>(null)
   const choisi = useRef(cran)
@@ -139,6 +144,8 @@ function Manette({ cran, seul, changer }: { cran: Cran; seul: boolean; changer: 
       aria-valuenow={cran}
       aria-valuetext={seul ? 'Le train va seul à la gare' : NOMS[cran]}
       data-seul={seul || undefined}
+      data-sans-elan={sansElan || undefined}
+      aria-describedby={sansElan ? aide : undefined}
       onKeyDown={auClavier}
       onPointerDown={(e) => {
         // Le premier doigt posé sur la manette la tient, même si un pouce est déjà posé ailleurs sur l'écran.
@@ -160,16 +167,22 @@ function Manette({ cran, seul, changer }: { cran: Cran; seul: boolean; changer: 
           {COURTS[c]}
         </span>
       ))}
+      {sansElan && (
+        <i id={aide} className="cache">
+          Le train est arrêté : poussez la manette vers le haut pour partir.
+        </i>
+      )}
     </div>
   )
 }
 
 /** Le poste de conduite : le compteur et la manette, à la place des trois boutons. */
 export function Pupitre({ scene, vitesseMax, cran, seul, changer }: { scene: Scene3D | null; vitesseMax: number; cran: Cran; seul: boolean; changer: (c: Cran) => void }) {
+  const [arrete, setArrete] = useState(false)
   return (
     <div className="pupitre" role="group" aria-label="Poste de conduite">
-      <Compteur scene={scene} vitesseMax={vitesseMax} />
-      <Manette cran={cran} seul={seul} changer={changer} />
+      <Compteur scene={scene} vitesseMax={vitesseMax} arret={setArrete} />
+      <Manette cran={cran} seul={seul} arrete={arrete} changer={changer} />
     </div>
   )
 }

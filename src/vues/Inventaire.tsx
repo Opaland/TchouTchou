@@ -5,7 +5,7 @@ import { totalMateriel, VEHICULES } from '../domaine/materiel'
 import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
-import { useSansDoubleAppui } from './appui'
+import { useDeuxGestes, useSansDoubleAppui } from './appui'
 import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
 import { ComptagePhoto } from './ComptagePhoto'
@@ -30,7 +30,7 @@ const MEME_ENDROIT = 40
 const LE_TEMPS_DE_VOIR = 1200
 
 export function Inventaire() {
-  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, plusAvant, annuler } = useMagasin()
+  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, materielAvant, plusAvant, annuler } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const index = useMemo(() => indexer(pieces), [pieces])
   // La très grande droite est un rail, même si aucun circuit proposé ne s'en sert encore.
@@ -54,6 +54,7 @@ export function Inventaire() {
   const oubliVu = useRef(false)
   const demandeLien = useRef<HTMLDivElement>(null)
   const titre = useRef<HTMLHeadingElement>(null)
+  const vidage = useDeuxGestes()
   const rendreFocus = useRef<'titre' | 'bandeau' | null>(null)
 
   // La question du lien prend le focus : elle est annoncée, et le clavier est dessus.
@@ -140,11 +141,13 @@ export function Inventaire() {
 
   if (parPhoto) return <ComptagePhoto />
 
+  // Vider la caisse emporte aussi les trains, comptés bien plus bas dans la page : le bandeau le dit.
+  const trainsPartis = !toutAnnule && vehicules === 0 && materielAvant !== null && totalMateriel(materielAvant) > 0
   const nombreAnnulable = plusAvant.length > 0 ? ` (${plusAvant.length + 1})` : ''
   const annulation = (avant || toutAnnule) && (
     <p className={enBarre ? 'annulation' : 'avis annulation'} role="status" tabIndex={-1} ref={bandeau}>
       <span className="dit">
-        {typo(`${toutAnnule ? 'La caisse est comme avant' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.`)}
+        {typo(`${toutAnnule ? 'La caisse est comme avant' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.${trainsPartis ? ' Les trains sont partis aussi.' : ''}`)}
       </span>
       <button
         type="button"
@@ -205,13 +208,12 @@ export function Inventaire() {
 
       {comptage.interrompue === 'rechargement' && (
         <p className="avis alerte" role="status">
-          Une analyse de photos était en cours quand la page s’est fermée : son résultat est perdu, et elle a pu être comptée sur votre compte
-          Anthropic.
+          {typo('Une analyse de photos était en cours quand la page s’est fermée : son résultat est perdu, et elle a pu être comptée sur votre compte Anthropic.')}
         </p>
       )}
       {comptage.resultat && !oubli && (
         <div className="avis" role="status">
-          <p>Un comptage par photo attend d’être relu : il n’est pas encore dans la caisse.</p>
+          <p>{typo('Un comptage par photo attend d’être relu : il n’est pas encore dans la caisse.')}</p>
           <div className="actions">
             <button
               type="button"
@@ -232,7 +234,7 @@ export function Inventaire() {
       )}
       {comptage.resultat && oubli && (
         <div className="avis alerte question" role="group" aria-labelledby="titre-oubli" tabIndex={-1} ref={demande}>
-          <h2 id="titre-oubli">Oublier ce comptage ?</h2>
+          <h2 id="titre-oubli">{typo('Oublier ce comptage ?')}</h2>
           <p>Il a été payé, et il n’est pas encore dans la caisse. Une fois oublié, il faudra une nouvelle analyse, payante, pour le retrouver.</p>
           <div className="actions">
             <button type="button" className="bouton" onClick={() => setOubli(false)}>
@@ -374,8 +376,14 @@ export function Inventaire() {
       {/* À l'écart du gros bouton : un doigt qui tape à côté ne vide pas la caisse. */}
       {(tout > 0 || vehicules > 0) && (
         <div className="actions">
-          <button type="button" className="bouton discret" onClick={viderInventaire}>
-            Vider la caisse
+          <button type="button" className="bouton discret" {...vidage.props} onClick={(e) =>
+              vidage.appuyer(e, () => {
+                // Après un coffret, l'annulation est rangée dans la barre, sans sa phrase : ici elle doit se lire.
+                setEnBarre(false)
+                viderInventaire()
+              })
+            }>
+            {vidage.arme ? typo('Oui, vider la caisse') : 'Vider la caisse'}
           </button>
         </div>
       )}

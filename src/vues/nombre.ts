@@ -9,11 +9,13 @@ function chiffre(c: string): string {
 /**
  * Le nombre entier qu'un champ contient : ce qui précède la virgule, le point ou la première lettre
  * (« 2,5 » en fait 2, pas 25). Les chiffres d'autres écritures (« ３４ », « ٣٤ ») sont lus.
- * Un champ vide vaut 0. `null` : quelque chose est écrit, qui ne commence par aucun chiffre — on ne change rien.
+ * Un champ vide vaut 0. `null` : quelque chose est écrit, qui ne commence par aucun chiffre, ou qui est une
+ * fraction d'un (« 0,5 » ne veut pas dire « aucune ») — on ne change rien.
  */
 export function lireNombre(saisie: string): number | null {
   const texte = saisie.replace(/\p{Nd}/gu, chiffre).replace(/\s/g, '')
   if (texte === '') return 0
+  if (/^0+[.,]\d*[1-9]/.test(texte)) return null
   const debut = /^\d+/.exec(texte)
   return debut ? Number(debut[0].slice(0, 6)) : null
 }

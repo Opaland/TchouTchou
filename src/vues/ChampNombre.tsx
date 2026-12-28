@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { lireNombre } from './nombre'
 
 /**
@@ -7,10 +7,12 @@ import { lireNombre } from './nombre'
  * celui qui la reçoit. En quittant le champ, il montre de nouveau cette valeur.
  * À l'entrée, le nombre est sélectionné : taper le remplace au lieu de s'y ajouter.
  * Ce qui est tapé reste tel quel le temps de la saisie (retirer la virgule ferait de « 2,5 » un 25) ;
- * ce qui ne se lit pas ne change rien.
+ * ce qui ne se lit pas ne change rien : la valeur d'avant la saisie revient, même si le « 0 » de « 0,5 »
+ * l'avait retirée en route.
  */
 export function ChampNombre({ valeur, nom, regler }: { valeur: number; nom: string; regler: (n: number) => void }) {
   const [texte, setTexte] = useState<string | null>(null)
+  const avant = useRef(valeur)
   return (
     <input
       type="text"
@@ -19,12 +21,14 @@ export function ChampNombre({ valeur, nom, regler }: { valeur: number; nom: stri
       autoComplete="off"
       aria-label={nom}
       value={texte ?? String(valeur)}
-      onFocus={(e) => e.target.select()}
+      onFocus={(e) => {
+        avant.current = valeur
+        e.target.select()
+      }}
       onChange={(e) => {
         const saisie = e.target.value.slice(0, 12)
         setTexte(saisie)
-        const n = lireNombre(saisie)
-        if (n !== null) regler(n)
+        regler(lireNombre(saisie) ?? avant.current)
       }}
       onBlur={() => setTexte(null)}
     />

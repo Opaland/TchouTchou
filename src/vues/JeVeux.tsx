@@ -41,6 +41,7 @@ const OUVRIR = 'bouton-je-veux'
 function toutAutoriser() {
   useMagasin.getState().definirVoulu({})
   useMagasin.getState().definirNeufs(false)
+  useMagasin.getState().definirGrand(false)
   document.getElementById(OUVRIR)?.focus()
 }
 
@@ -82,10 +83,11 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
   const [ouvert, setOuvert] = useState(false)
   const sortes = demandables(inventaire, cat)
   const posee = Object.keys(demande).length > 0
-  const { neufs, definirNeufs } = useMagasin()
+  const { neufs, definirNeufs, grand, definirGrand } = useMagasin()
   // Rien de monté encore : la question ne se pose pas.
   const desMontes = useMagasin((s) => s.favoris.some((f) => f.monte))
-  const phrase = [neufs && 'un circuit jamais monté', posee && `au moins : ${liste(demande)}`].filter(Boolean).join(', avec ')
+  const sujet = grand ? `le plus grand circuit possible${neufs ? ', jamais monté' : ''}` : neufs && 'un circuit jamais monté'
+  const phrase = [sujet, posee && `au moins : ${liste(demande)}`].filter(Boolean).join(', avec ')
 
   const voirLesIdees = () => {
     setOuvert(false)
@@ -107,7 +109,7 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
   return (
     <div className="je-veux">
       {/* « Tout autoriser » sur la ligne de ce qu'il défait : dans la rangée du dessous, il poussait « Inventer » et le train plus bas. */}
-      {(posee || neufs) && (
+      {(posee || neufs || grand) && (
         <div className="demande-posee">
           <p>{typo(`Je veux ${phrase}.`)}</p>
           <button type="button" className="bouton" onClick={toutAutoriser}>
@@ -123,6 +125,10 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
       </div>
       {ouvert && (
         <div id="panneau-je-veux" className="panneau">
+          <label className="case">
+            <input type="checkbox" checked={grand} onChange={(e) => definirGrand(e.currentTarget.checked)} />
+            Le plus grand circuit possible
+          </label>
           {(desMontes || neufs) && (
             <label className="case">
               <input type="checkbox" checked={neufs} onChange={(e) => definirNeufs(e.currentTarget.checked)} />

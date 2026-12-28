@@ -81,3 +81,12 @@ export function sensVoie(r: Reseau, a: Aiguillage, voie: number): SensVoie {
   const lateral = -(p.x - n.x) * Math.sin(c) + (p.y - n.y) * Math.cos(c)
   return Math.abs(lateral) < 20 ? 'droit' : lateral > 0 ? 'gauche' : 'droite'
 }
+
+/**
+ * De combien réduire un panneau ou une pastille vus de près : `taille` et `profondeur` (devant l'œil) dans la
+ * même unité, `ouverture` le champ vertical en radians. Au-delà de `part` de la hauteur de l'image, il ne
+ * grossit plus : sinon, en approchant, il couvre le train. De loin, il reste tel quel.
+ */
+export function echelleRepere(taille: number, profondeur: number, ouverture: number, part: number): number {
+  return Math.min(1, (part * 2 * Math.max(0, profondeur) * Math.tan(ouverture / 2)) / taille)
+}

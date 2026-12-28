@@ -205,7 +205,8 @@ part d'une machine restée rouge, par exemple la deuxième :
 porte et les quatre parts le sont ; la mise en ligne attend les quatre parts.
 
 Les règles de travail sont dans `AGENTS.md`, les personas dans
-`docs/PERSONAS.md`.
+`docs/PERSONAS.md`. Les versions, les releases et les maintenances du mois
+sont décrites dans `docs/RELEASES.md` ; le numéro se lit au bas des Réglages.
 
 - `src/domaine/` : géométrie, validation, solveur et atelier, sans interface,
   testés.

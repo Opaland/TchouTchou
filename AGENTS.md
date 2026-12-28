@@ -6,7 +6,9 @@ commits, issues, PR.
 
 ## Méthode
 
-- **Un correctif = une PR** depuis une branche partie de `main` à jour.
+- **Une seule PR par passage de la routine** (demande du propriétaire) : une
+  branche locale par correctif, chacun avec son test vu rouge, réunies dans la
+  branche du lot, partie de `main` à jour.
   **Jamais de commit direct sur `main`.** Fusion en squash, CI verte.
 - Avant de pousser : `npm run porte` (lint, types, tests unitaires, build)
   puis `npm run e2e`.
@@ -16,7 +18,8 @@ commits, issues, PR.
   qu'un parent comprend. Deux parties, « L'application » et « Le moteur »
   (`src/domaine`), et dans chacune quatre rubriques : Nouveautés,
   Préparations, Corrections, Préparations techniques (définies en tête du
-  journal). Une mise en ligne date la section et lui donne un numéro.
+  journal). Une release date la section et lui donne un numéro : numéros,
+  étapes et maintenances du mois dans `docs/RELEASES.md`.
 - La feuille de route est `docs/LOTS.md` : de petits lots, chacun visible à
   l'écran. Une PR qui livre un lot y passe sa ligne à ✅.
 - Conception dans `docs/superpowers/specs/`, plans dans `docs/superpowers/plans/`.

@@ -25,4 +25,10 @@ describe('le nombre tapé dans un champ', () => {
     expect(lireNombre(',5')).toBeNull()
     expect(lireNombre('-3')).toBeNull()
   })
+
+  it('ne prend pas une fraction d’un pour zéro : « 0,5 » ne retire rien', () => {
+    for (const saisie of ['0,5', '0.5', '00,05', '０,５']) expect(lireNombre(saisie)).toBeNull()
+    expect(lireNombre('0,')).toBe(0)
+    expect(lireNombre('0,0')).toBe(0)
+  })
 })

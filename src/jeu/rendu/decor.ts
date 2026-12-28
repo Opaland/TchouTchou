@@ -11,7 +11,7 @@ import { creerAlea } from '../../domaine/alea'
 import type { Reseau } from '../domaine/reseau'
 import type { DefGare } from '../domaine/partie'
 import type { PlaceGare } from '../domaine/places'
-import { bloc, boule, embleme, rouleau, tourner, U } from './outils'
+import { bloc, boule, embleme, marquerRepere, rouleau, tourner, U } from './outils'
 
 export interface Bornes {
   cx: number
@@ -174,6 +174,7 @@ export function quai(scene: Scene, g: DefGare, p: PlaceGare): Quai {
   fond.material = blanc
   fond.parent = blason
   fond.position.z = 0.15
+  marquerRepere(blason, 5.8, 0.09)
   const attente = new TransformNode('attente', scene)
   attente.parent = racine
   attente.position.set(0, 1.4, 0)

@@ -26,9 +26,9 @@ import { aiguillages, poseSur, type Aiguillage } from '../domaine/reseau'
 import { aiguillageBloque, type Partie, type Voyageur } from '../domaine/partie'
 import { endroit, LONGUEURS, longueurDe, poseDuTrain } from '../domaine/trains'
 import type { Catalogue } from '../../domaine/circuit'
-import { placeAiguillage, placeGares } from '../domaine/places'
+import { echelleRepere, placeAiguillage, placeGares } from '../domaine/places'
 import { bornes, ciel, paysage, quai, sol, type Quai } from './decor'
-import { auSol, peinture, rouleau, tourner, U } from './outils'
+import { auSol, marquerRepere, peinture, rouleau, tourner, U, type Repere } from './outils'
 import { bonhomme, vehicule, type Objet } from './vehicules'
 import { matiereBois, piliers, rail } from './voie'
 
@@ -48,7 +48,7 @@ export interface SceneJeu {
   choisir: (rame: string) => void
   detruire: () => void
   /** Pour les tests : où est à l'écran le bouton d'un aiguillage, et ce que la caméra regarde. */
-  sonde: () => { images: number; vue: Vue; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }> }
+  sonde: () => { images: number; vue: Vue; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }> }
 }
 
 interface Marque {
@@ -138,6 +138,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     const p = placeAiguillage(debut.reseau, a)
     bouton.position.copyFrom(auSol(p.x, p.y, p.z))
     bouton.position.y += 0.5
+    marquerRepere(bouton, 7.5, 0.1)
     // Le numéro, le même que sur le bouton du bas.
     const etiquette = MeshBuilder.CreatePlane('numero', { size: 6 }, scene)
     etiquette.parent = bouton
@@ -217,6 +218,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       lettre.billboardMode = 7
       lettre.material = numero(scene, 'AB'[i]!)
       lettre.isPickable = false
+      marquerRepere(lettre, 5.5, 0.08)
       lettres.set(r.id, lettre)
     })
   }
@@ -303,6 +305,21 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     const vise = Vector3.Lerp(camera.target, cible, lisse)
     camera.setTarget(vise)
     camera.setPosition(pos)
+  }
+
+  /** La profondeur d'un point devant l'œil : c'est elle qui fait sa taille à l'écran. */
+  const profondeur = (point: Vector3) => Vector3.Dot(point.subtract(camera.position), camera.target.subtract(camera.position).normalize())
+  const reperes = () => scene.meshes.flatMap((m) => {
+    const r = (m.metadata as { repere?: Repere } | null)?.repere
+    return r ? [{ m, r, loin: profondeur(m.getAbsolutePosition()) }] : []
+  })
+  // En suivant le train ou depuis la cabine, on passe tout près des panneaux : ils cessent alors de grossir.
+  const retenir = () => {
+    for (const { m, r, loin } of reperes()) {
+      // Un bonhomme est agrandi par son parent : la largeur vue est celle-là.
+      const parent = m.parent instanceof TransformNode ? m.parent.absoluteScaling.x : 1
+      m.scaling.setAll(vue === 'table' ? 1 : echelleRepere(r.taille * parent, loin, camera.fov, r.part))
+    }
   }
 
   const dessinerPassagers = (cle: string, racine: TransformNode, liste: Voyageur[], places: (i: number) => [number, number]) => {
@@ -435,6 +452,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     o.image(dt)
     animer(dt)
     suivre(dt)
+    retenir()
     scene.render()
     images++
   }
@@ -460,6 +478,11 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       trains: projeter(partie().rames.map((r) => {
         const p = poseDuTrain(partie().reseau, r, longueurDe(r) / 2)
         return [r.id, auSol(p.x, p.y, p.z + 40)]
+      })),
+      // La part de la hauteur de l'image que prend chaque repère devant l'œil, mesurée sur ce qui est peint.
+      reperes: reperes().filter((x) => x.loin > camera.minZ && x.m.isEnabled()).map(({ m, r, loin }) => ({
+        nom: m.name,
+        part: (r.taille * m.absoluteScaling.x) / (2 * loin * Math.tan(camera.fov / 2)),
       })),
     }),
   }

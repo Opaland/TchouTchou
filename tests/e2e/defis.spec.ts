@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { deuxAppuis } from './entree'
 
 /** Le contenu du premier coffret : douze courbes, deux droites, un pont et le tunnel qui le porte. */
 const COFFRET_20 = { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 }
@@ -32,7 +33,7 @@ test('un défi raté dit ce qui manque ; réussi, il gagne son étoile, gardée 
   await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Retirer la dernière pièce' })).toHaveClass(/principal/)
   await page.waitForTimeout(800)
-  await page.getByRole('button', { name: 'Tout effacer' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Tout effacer' }))
   await expect(page.getByRole('button', { name: 'Finir tout seul' })).toHaveCount(0)
   // Le défi reste : D, cinq G, D, cinq G.
   await page.waitForTimeout(800)

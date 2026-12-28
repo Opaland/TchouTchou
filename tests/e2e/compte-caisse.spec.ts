@@ -97,3 +97,18 @@ test('après un échange, le deuxième circuit ne demande pas le rail qu’on n�
   await expect(page.locator('.chapo')).toContainText('9 rails')
   await expect(page.getByRole('button', { name: 'Un deuxième circuit avec le reste' })).toHaveCount(0)
 })
+
+test('les tunnels posés à la main sont comptés dans « Il prend »', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page, 1, { tunnel: 3 })
+  await page.goto('/#circuit=GGGGLLGGGGLL&nom=Ovale')
+  const tunnel = page.locator('.compte tbody tr').filter({ hasText: /tunnel/i }).locator('td')
+  const ai = Number(await tunnel.first().textContent())
+  await expect(tunnel).toHaveText([String(ai), '1', String(ai - 1)])
+  await page.getByRole('button', { name: 'Décorer' }).click()
+  const palette = page.getByRole('group', { name: 'Décors à poser' })
+  for (let i = 0; i < 3; i++) await palette.getByRole('button', { name: 'Tunnel', exact: true }).press('Enter')
+  await palette.getByRole('button', { name: 'Fini', exact: true }).click()
+  await expect(page.locator('.fiche .tapis').first().locator('[data-habit="tunnel"]')).toHaveCount(3)
+  await expect(tunnel).toHaveText([String(ai), '3', String(ai - 3)])
+})

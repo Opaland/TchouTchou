@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { deuxAppuis } from './entree'
 
 // Un téléphone se touche du doigt : sur un écran d'ordinateur, même très bas, rien ne prend l'écran tout seul.
 const DEBOUT = { width: 390, height: 844 }
@@ -77,7 +78,7 @@ test.describe('au doigt', () => {
   test('qui réduit la vue n’est pas contredit, et le bouton « retour » la réduit aussi sans quitter le circuit', async ({ page }) => {
     await ouvrir(page, DEBOUT)
     await page.setViewportSize(COUCHES[0]!)
-    await page.getByRole('button', { name: 'Quitter le plein écran' }).tap()
+    await deuxAppuis(page.getByRole('button', { name: 'Quitter le plein écran' }), (b) => b.tap())
     await expect(scene(page)).toHaveAttribute('data-plein', 'false')
     await page.waitForTimeout(400)
     await expect(scene(page)).toHaveAttribute('data-plein', 'false')

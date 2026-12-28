@@ -3,6 +3,7 @@ import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Ele
 import { contient, respecte, type Voulu } from './demande'
 import { degagement, habilleur, virtuelle } from './equivalences'
 import { contexte, engendrer } from './formes'
+import { geants } from './grand'
 import { lettre, LETTRES, MAX_PIECES } from './partage'
 import { placer, type Piece } from './piece'
 import { totalVoie, type Inventaire } from './pieces'
@@ -30,6 +31,8 @@ export interface OptionsSolveur {
   recentes?: string[]
   /** « Je veux… » : au moins tant de pièces de chaque sorte, déjà bornées à la caisse. */
   voulu?: Voulu
+  /** « Le plus grand possible » : les idées emploient le plus de rails qu'on sache, la plus fournie en tête. */
+  grand?: boolean
 }
 
 export interface Proposition {
@@ -51,8 +54,8 @@ export interface Proposition {
 
 // Les lettres absentes de ces tables (les droites de toutes sortes) restent ce qu'elles sont.
 // En miroir, l'aiguillage à gauche devient l'aiguillage à droite.
-const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N', Y: 'y', y: 'Y' }
-const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M' }
+export const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N', Y: 'y', y: 'Y' }
+export const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M' }
 const PIECES: Record<string, Element> = LETTRES
 
 function plusPetiteRotation(s: string): string {
@@ -207,6 +210,7 @@ const NOMS: Record<string, string> = {
   pont: 'La colline',
   serpent: 'Le serpent',
   galet: 'Le galet',
+  geant: 'Le géant',
 }
 
 interface Fiche extends Forme {
@@ -236,6 +240,7 @@ function nommer(f: Fiche, e: Emprise): string {
   }
   if (f.famille === 'huit' && Math.max(e.largeur, e.profondeur) >= 1200) return 'Le grand huit'
   if (f.famille === 'stade' && f.rails >= 30) return 'Le grand stade'
+  if (f.famille === 'geant' && f.avecPont) return 'Le géant à ponts'
   return NOMS[f.famille] ?? 'La surprise'
 }
 
@@ -321,6 +326,10 @@ export function avecPromis(lot: Proposition[], promis: Proposition | null): Prop
 }
 
 export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
+  return opt.grand ? proposerGrand(inv, cat, opt) : proposerUnLot(inv, cat, opt)
+}
+
+function proposerUnLot(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
   for (const graine of graines(opt)) {
     const lot = proposerUnTirage(inv, cat, { ...opt, graine })
     if (lot.length > 0) return lot
@@ -486,9 +495,15 @@ function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
   const grand = lot.reduce((m, f, i) => (f.rails > (lot[m]?.rails ?? 0) ? i : m), 0)
   const ordre = lot.length > 0 ? [lot[grand]!, ...lot.filter((_, i) => i !== grand)] : lot
 
+  return presenter(ordre, inv, cat, opt)
+}
+
+/** Les fiches retenues, nommées et mesurées, telles que l'écran les reçoit. */
+function presenter(fiches: Fiche[], inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
   const noms = new Map<string, number>()
-  return ordre.map((f) => {
-    const base = nommer(f, mesurer(f))
+  return fiches.map((f) => {
+    const e = (f.emprise ??= emprise(f.circuit, cat, opt.largeur))
+    const base = nommer(f, e)
     const n = (noms.get(base) ?? 0) + 1
     noms.set(base, n)
     const etiquette = n === 1 ? base : `${base} n° ${n}`
@@ -498,13 +513,88 @@ function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
       famille: f.famille,
       rails: f.rails,
       pieces: f.rails + piliersRequis(f.circuit, cat),
-      emprise: mesurer(f),
+      emprise: e,
       avecPont: f.avecPont,
       difficulte: f.niveau,
-      restantes: restantes(f.circuit, cat, inv, Math.max(1, voulu['tunnel'] ?? 0)),
+      restantes: restantes(f.circuit, cat, inv, Math.max(1, opt.voulu?.['tunnel'] ?? 0)),
       ...(f.dejaVue ? { dejaVue: true } : {}),
     }
   })
+}
+
+/** Combien d'idées quand on demande le plus grand : au-delà, ce sont les mêmes dessins. */
+const LOT_GRAND = 3
+/** La part de la caisse qu'un « grand circuit » doit employer ; en dessous, les formes ordinaires concourent aussi. */
+const PART_GRANDE = 0.75
+
+/**
+ * Vrai si même le plus grand de ces circuits laisse de côté plus du quart de ce qu'un circuit peut porter :
+ * la caisse, ou les `MAX_PIECES` pièces au-delà desquelles aucun ne va.
+ */
+export function laisseDeCote(rails: number[], voie: number): boolean {
+  return Math.max(0, ...rails) < PART_GRANDE * Math.min(voie, MAX_PIECES)
+}
+
+/**
+ * Les géants qui tiennent et se montent, au plus `LOT_GRAND`, de dessins différents. Un géant déjà
+ * montré ne revient que si aucun nouveau n'existe ; écarté ou déjà monté, il ne revient pas.
+ */
+function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[] {
+  const options = { tol: opt.tol ?? TOLERANCE_DEFAUT, largeur: opt.largeur, espace: opt.espace }
+  const bannis = new Set([...(opt.ecartes ?? []), ...(opt.montes ?? [])])
+  const vus = new Set(opt.dejaVus ?? [])
+  const voulu = opt.voulu ?? {}
+  const cadre = opt.piece ?? opt.espace ?? { largeur: COTE_MAX, profondeur: COTE_MAX }
+  const virtuel = virtuelle(inv, cat)
+  const habiller = habilleur(inv, cat, voulu)
+  const lot: Fiche[] = []
+  const revus: Fiche[] = []
+  const dessins = new Set<string>()
+  // La pièce et ses meubles coûtent cher à essayer : on ne s'obstine pas.
+  let placements = 24
+  // La caisse complétée de ses pièces composées d'abord ; si la boucle ne ferme plus, ses seules droites.
+  for (const source of virtuel === inv ? [inv] : [virtuel, inv]) {
+    for (const geant of geants(source, cat, creerAlea(opt.graine), cadre, opt.largeur)) {
+      if (lot.length >= LOT_GRAND || placements <= 0) break
+      const dessin = `${geant.dents} ${geant.pont}`
+      if (dessins.has(dessin)) continue
+      const redresse = redresser(geant.elements)
+      const elements = habiller(redresse, degagement(redresse, cat, opt.largeur))
+      if (!elements || elements.length > MAX_PIECES) continue
+      const circuit: Circuit = { id: '', nom: '', elements }
+      if (!respecte(circuit, cat, voulu) || !valider(circuit, cat, inv, options).ok) continue
+      const cle = signature(circuit)
+      if (bannis.has(cle)) continue
+      if (opt.piece) {
+        placements--
+        if (!placer(circuit, cat, opt.piece, opt.largeur)) continue
+      }
+      const fiche: Fiche = {
+        squelette: squelette(circuit, true),
+        circuit: { ...circuit, id: cle },
+        famille: 'geant',
+        rails: elements.length,
+        avecPont: geant.pont,
+        niveau: 3,
+        ...(vus.has(cle) ? { dejaVue: true } : {}),
+      }
+      if (fiche.dejaVue) revus.push(fiche)
+      else {
+        lot.push(fiche)
+        dessins.add(dessin)
+      }
+    }
+    if (lot.length > 0) break
+  }
+  return lot.length > 0 ? lot : revus.slice(0, LOT_GRAND)
+}
+
+/** « Le plus grand possible » : les géants, et les formes ordinaires quand aucun n'emploie assez de la caisse. */
+function proposerGrand(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
+  const grands = presenter(lesGeants(inv, cat, opt).slice(0, opt.nombre), inv, cat, opt)
+  if (!laisseDeCote(grands.map((p) => p.rails), totalVoie(inv, cat))) return grands
+  const autres = proposerUnLot(inv, cat, { ...opt, nombre: Math.max(opt.nombre, 6) })
+  return [...grands, ...autres].sort((a, b) => b.rails - a.rails).slice(0, Math.min(opt.nombre, LOT_GRAND))
 }
 
 /** Pourquoi `proposer` n'a rien rendu. */

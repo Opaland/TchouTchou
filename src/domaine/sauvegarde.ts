@@ -8,7 +8,7 @@ import { assainirMateriel, MATERIEL_VIDE, type Materiel } from './materiel'
 import { COTES_BRIO, COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
-import { couperNom, LETTRES, MAX_PIECES, nomPropre } from './partage'
+import { couperNom, decoder, LETTRES, MAX_PIECES, nomPropre } from './partage'
 import { assainirAvancement, type Avancement } from './montage'
 
 /**
@@ -54,6 +54,8 @@ export interface Donnees {
   voulu: Voulu
   /** « Je veux… » un circuit jamais monté. */
   neufs: boolean
+  /** « Le plus grand circuit possible » est demandé. */
+  grand: boolean
   /** Les cotes ne sont plus celles de départ d'avant le 27/12/2026, jamais mesurées. */
   cotesRevues: true
   /** Numéro du lot d'idées en cours : gardé, pour qu'une nouvelle visite ne rejoue pas la précédente. */
@@ -86,6 +88,8 @@ export interface Brouillon {
   nom: string
   /** Les lettres du circuit qu'on retouche : sert à savoir si on y a déjà changé quelque chose. */
   origine?: string
+  /** Les lettres du circuit d'avant la retouche, quand `origine` les a refaites : ses décors sont gardés là. */
+  decorsDe?: string
   /** Mis de côté par « Tout effacer » : il attend qu'on le reprenne, et ne revient pas tout seul. */
   efface?: true
   /** Ouvert depuis un circuit à pièces spéciales, refaites en droites ordinaires : l'atelier le dit. */
@@ -110,6 +114,7 @@ export const DONNEES_DEFAUT: Donnees = {
   atelier: false,
   voulu: {},
   neufs: false,
+  grand: false,
   cotesRevues: true,
   graine: 1,
   dejaVus: [],
@@ -236,6 +241,7 @@ function brouillon(v: unknown): Brouillon | null {
   const elements = o.elements.map(geste).filter((e): e is Element => e !== null).slice(0, MAX_PIECES_ATELIER)
   const sain: Brouillon = { elements, nom: typeof o.nom === 'string' ? couperNom(o.nom, NOM_MAX) : '' }
   if (typeof o.origine === 'string' && ORIGINE_VALIDE.test(o.origine)) sain.origine = o.origine
+  if (typeof o.decorsDe === 'string' && decoder(o.decorsDe)) sain.decorsDe = o.decorsDe
   if (o.efface === true) sain.efface = true
   if (o.refait === true) sain.refait = true
   if (estDefi(o.defi)) sain.defi = o.defi
@@ -274,6 +280,7 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     atelier: o.atelier === true,
     voulu: assainirVoulu(o.voulu),
     neufs: o.neufs === true,
+    grand: o.grand === true,
     graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
     dejaVus: migre ? [] : signatures(o.dejaVus),
     recentes: migre ? [] : familles(o.recentes),

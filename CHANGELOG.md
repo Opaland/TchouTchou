@@ -21,10 +21,28 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.0.0 — 28 décembre 2026
+
 ### L'application
 
 #### Nouveautés
 
+- **Ce qui défait quelque chose demande deux appuis** : « Vider la caisse »,
+  « Tout effacer » dans l'atelier, « Recommencer au début » pendant le montage,
+  « Ne plus garder » (le deuxième circuit aussi) et, tant que le train roule, quitter le plein écran. Au
+  premier appui le bouton devient rouge et dit « Oui, … » ; un enfant qui
+  tapote ne fait rien, et toucher ailleurs annule. Au clavier : deux fois
+  Entrée. Échap et le bouton « retour » quittent toujours le plein écran d'un
+  coup.
+- **« Le plus grand circuit possible ».** Une case à cocher dans « Je veux… » :
+  les idées emploient alors le plus de rails que l’application sache placer, la
+  plus fournie en tête. Avec une grosse caisse, un grand mille-pattes à vagues
+  en prend les trois quarts ou plus (400 pièces au maximum), parfois avec deux
+  ponts où la voie repasse sous elle-même. Il faut de la place : souvent plus de
+  4 mètres sur 4. Quand la pièce dessinée ne laisse pas faire mieux, l’écran le
+  dit. Pas encore monté avec de vrais rails.
+- **Le numéro de version, au bas des Réglages.** On le touche : trois
+  nouveautés à retenir, avec leur date.
 - **Sur la fiche d’un circuit : « J’ai », « Il prend », « Il reste ».** Un
   tableau, rail par rail, dit ce que la caisse contient, ce que ce circuit prend
   et ce qui reste (ou ce qui manque). « Un deuxième circuit avec le reste » en
@@ -638,6 +656,29 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
+- **« Vider la caisse » dit que les trains partent aussi** : le bandeau l'écrit,
+  à côté du bouton « Annuler ce changement » qui les rend.
+
+- **Les décors posés à la main suivent leur circuit.** Retouché dans l’atelier, il les emporte, et l’ancien
+  garde les siens ; le même tracé tourné ou retourné les retrouve à leur place par rapport aux rails. Après
+  une retouche, un tunnel ou un passage à niveau va sur la droite libre la plus proche ; s’il n’y en a plus,
+  il ne suit pas.
+- **Les tunnels posés dans « Décorer » sont comptés.** Sur la fiche, « Il
+  prend », « Il reste » et la liste des pièces à sortir tiennent compte de
+  chacun d’eux, dans la limite de ce que la caisse contient : le deuxième
+  circuit ne les réutilise plus.
+- **« Décorer » au clavier : on ne perd plus sa place.** Quand « Tunnel »,
+  « Passage » ou « Annuler » s’éteint, il reste le bouton choisi au lieu de
+  renvoyer en haut de la page.
+
+- « Avec 2 droites longues de plus » : la longueur est écrite sous chaque droite proposée, comme dans
+  « Mes rails ». Le trait seul ne disait pas laquelle chercher.
+- **Jeu : en suivant le train ou dans la cabine, les panneaux ne cachent plus
+  la voie.** De près, les panneaux de gare, les numéros d’aiguillage et les
+  signes des voyageurs cessent de grossir. Vus d’en haut, rien ne change.
+- **Poste de conduite : « Élan » ne fait plus croire à une panne.** Sur un
+  train arrêté, la poignée s’éteint et le cran « 1 » clignote : c’est lui qu’il
+  faut pousser pour partir.
 - **Quand l'appareil ne peut plus rien enregistrer, l'application le dit** :
   mémoire pleine ou bloquée, ce qu'on fait se voit mais ne serait pas retrouvé.
   Une phrase mène à Réglages, « Enregistrer une copie ».
@@ -645,6 +686,22 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   nombre avant la virgule. Des chiffres d’une autre écriture sont lus, et un
   texte sans chiffre ne retire plus la pièce de la caisse.
 
+- **« 0,5 » dans un champ de nombre ne retire plus la pièce** : le nombre d’avant la saisie revient.
+- **Dans « Mes rails », un deux-points ne commence plus une ligne** dans les avis du comptage par photo (ni le
+  point d’interrogation de « Oublier ce comptage ? »).
+- **Une sauvegarde abîmée n’est plus effacée.** Si ce que l’appareil a gardé ne se relit pas en entier, il
+  est d’abord mis de côté, sans la clé d’analyse ; Un avis, qui se ferme, le signale et mène aux Réglages, d’où on l’enregistre dans un fichier. Si la
+  mémoire est trop pleine pour cette copie, l’application n’écrit rien par-dessus et le dit.
+- **L’atelier tutoie l’enfant, comme les défis** : « Touche une pièce pour
+  commencer », « Retire la dernière pièce »…
+- **Le lien « Retour » en haut des écrans est plus haut** (60 px au lieu de 50) :
+  plus facile à viser pour un petit doigt, sans rien déplacer autour.
+- **Au bout du guide de montage, « Circuit terminé » se voit sans lire** : le
+  cadre passe sur fond jaune avec une grande locomotive, comme à l'atelier.
+- **Après un échange de rails, l’atelier et le jeu suivent.** « Modifier ce
+  circuit » et « Piloter dans le jeu » partent des rails échangés, comme le
+  plan, et non plus du circuit d’origine. Gardé depuis l’atelier, le nouveau
+  circuit emporte les décors, et l’ancien garde les siens.
 - **Jeu : les boutons ronds sont plus grands** (retour, vue, son, recommencer,
   train qui roule seul) : 60 px sur tous les téléphones. À texte très agrandi,
   le dernier ne sort plus de l’écran.
@@ -882,6 +939,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- **La façon de publier une version est écrite** dans `docs/RELEASES.md` :
+  numéros, étapes d’une release et maintenances du mois.
 - Trois parcours qui rougissaient par moments sur les machines de mise en
   ligne attendent désormais ce qu'ils mesurent : le niveau des trains
   s'écoute une fois leur enregistrement arrivé, sur dix secondes ; les appuis
@@ -1028,26 +1087,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   régional est maintenant gardée sur ordinateur comme sur téléphone.
 - L'écart entre les véhicules d'un train a ses tests : 62 puis 54 mm pour les
   trains d'origine, et jamais deux véhicules qui se chevauchent.
-- Les parcours automatiques prenaient 19 minutes sur GitHub, et la mise en
-  ligne les rejouait. Ils sont maintenant répartis sur quatre machines qui
-  tournent en même temps, dans la porte comme dans la mise en ligne, et le
-  navigateur de test est gardé d'une fois sur l'autre au lieu d'être
-  retéléchargé. Aucun parcours n'est retiré ni raccourci : tous sont
-  toujours joués, un quart par machine. Un seul contrôle final, « porte », reste
-  rouge dès qu'une machine échoue, et le site n'est publié que si les quatre
-  sont vertes. Un test relit ces réglages à chaque passage.
-- Ce test laissait passer quinze sabotages des réglages de GitHub, essayés
-  exprès : parcours filtrés ou sautés, échec toléré, contrôle « porte »
-  toujours vert. Il joue maintenant pour de bon le script du contrôle
-  « porte » dans ses seize cas (vert seulement si tout a réussi ; une machine
-  rouge, annulée ou sautée bloque) et exige les commandes exactes. Les quinze
-  sabotages le font rougir.
-- Ce que coûte chaque fichier de parcours, mesuré ici sur une machine
-  partagée et chargée (les 348 parcours d'alors, 12 min 24 s à deux à la
-  fois, 1 428 s en les mettant bout à bout) : le train en 3D 877 s pour 46 parcours (61 %
-  du temps, 19 s par parcours), le comptage 189 s pour 112 (13 %), l'atelier
-  155 s pour 110 (11 %), les parcours généraux 117 s pour 42 (8 %), la pièce
-  89 s pour 38 (6 %). Les autres parcours durent 1,4 à 2,8 s chacun.
 - Trois vérifications de plus sur « Ma pièce » : un glissé interrompu par le
   téléphone s'arrête là, le meuble qui reçoit le focus au clavier devient le
   meuble choisi, et l'écran est regardé à la largeur d'une tablette (820 px).
@@ -1077,6 +1116,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Un « géant » fait de deux moitiés identiques** tournées d’un demi-tour : la
+  boucle se referme exactement, quelles que soient les mesures des rails. Il
+  choisit ses dents, ses vagues et un pont d’après la caisse et la pièce.
 - **Le moteur sait remplacer un rail qui manque** : deux petites courbes pour
   une grande (et l’inverse), des droites de même longueur pour une droite, sans
   toucher au pont, et seulement si la boucle se referme encore. Les longueurs
@@ -1312,6 +1354,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Les décors d’un tracé se lisent sous toutes ses écritures (`decor-suit.ts`) ; le circuit en cours retient
+  les lettres de celui qu’on retouche quand l’atelier a refait ses pièces. Rien ne change dans ce qui était
+  déjà gardé.
 - Les deux tests les plus longs (« Finir tout seul » sur vingt-quatre débuts,
   et les piliers du solveur) ont maintenant leur propre délai : ils
   n'échouent plus par simple lenteur de la machine.

@@ -1,0 +1,45 @@
+import { cotesValides } from './calibrage'
+import { assainir } from './sauvegarde'
+
+/**
+ * Une sauvegarde abîmée : relue, elle rendrait moins que ce qu'elle contient. L'écrire de nouveau
+ * effacerait pour de bon ce qui manque : il faut d'abord la mettre de côté.
+ */
+
+type Objet = Record<string, unknown>
+const objet = (v: unknown): Objet | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Objet) : null)
+const absent = (v: unknown) => v === undefined || v === null
+
+/** Une liste dont la relecture a laissé des éléments en route, ou qui n'en est plus une. */
+const ecourtee = (brut: unknown, sain: number) => !absent(brut) && (!Array.isArray(brut) || brut.length > sain)
+
+const brouillonPerdu = (brut: unknown, sain: { elements: unknown[] } | null | undefined) =>
+  !absent(brut) && (!sain || ecourtee(objet(brut)?.elements, sain.elements.length))
+
+const compter = (v: unknown) => Object.values(objet(v) ?? {}).reduce<number>((n, liste) => n + (Array.isArray(liste) ? liste.length : 1), 0)
+
+export function estAbime(texte: string): boolean {
+  let brut: Objet | null
+  try {
+    brut = objet(JSON.parse(texte))
+  } catch {
+    return true
+  }
+  const o = objet(brut?.state)
+  // Une autre version que la nôtre : l'application l'ignorerait tout entière.
+  if (!o || (typeof brut!.version === 'number' && brut!.version !== 0)) return true
+  const sain = assainir(o)
+  const caisse = o.inventaire
+  if (!absent(caisse) && (!objet(caisse) || Object.entries(objet(caisse)!).some(([id, q]) => q !== 0 && !(id in sain.inventaire)))) return true
+  if (!absent(o.materiel) && (!objet(o.materiel) || Object.values(objet(o.materiel)!).some((n) => typeof n !== 'number'))) return true
+  if (!absent(o.cotes) && !cotesValides(o.cotes)) return true
+  if (ecourtee(o.favoris, sain.favoris.length)) return true
+  // Un drapeau « monté » illisible disparaîtrait avec ses dates.
+  if (Array.isArray(o.favoris) && o.favoris.filter((f) => !absent(objet(f)?.monte)).length > sain.favoris.filter((f) => f.monte).length) return true
+  if (!absent(o.piece) && (!sain.piece || ecourtee(objet(o.piece)?.meubles, sain.piece.meubles.length))) return true
+  if (brouillonPerdu(o.brouillon, sain.brouillon) || brouillonPerdu(o.brouillonAvant, sain.brouillonAvant)) return true
+  if (brouillonPerdu(objet(o.horsDefi)?.brouillon, sain.horsDefi?.brouillon) || brouillonPerdu(objet(o.horsDefi)?.brouillonAvant, sain.horsDefi?.brouillonAvant)) return true
+  if (ecourtee(o.essais, sain.essais.length) || ecourtee(o.ecartes, sain.ecartes.length)) return true
+  if (ecourtee(o.montesRetires, sain.montesRetires.length) || ecourtee(o.defisReussis, sain.defisReussis.length)) return true
+  return !absent(o.decors) && (!objet(o.decors) || compter(o.decors) > compter(sain.decors))
+}
