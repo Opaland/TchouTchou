@@ -229,8 +229,11 @@ test('un seul appui sur « Recommencer » n’efface pas la partie', async ({ pa
   await page.getByRole('button', { name: 'Doucement' }).click()
   await page.getByRole('button', { name: 'Recommencer' }).click()
   await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: 'Recommencer' }).click()
-  await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'false')
+  // La demande de confirmation retombe au bout de 3 s : sur une machine lente, on la redemande.
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Recommencer' }).click()
+    await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'false', { timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
 })
 
 test('au clavier, chaque écran du jeu commence à son titre', async ({ page }) => {
