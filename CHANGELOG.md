@@ -21,6 +21,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### Le moteur
+
+#### Corrections
+
+- **« D’autres idées » ne redonne plus le même géant à peine retouché.** Le plus
+  grand circuit prend d’autres silhouettes : en sapin, en escalier, ou une dent
+  longue puis une courte, avec parfois moins de rails (jamais plus de 15 % de
+  moins). Avec une petite caisse, ses deux ou trois dents se ressemblent encore.
+
 ## 1.3.0 — 28 décembre 2026
 
 ### L'application
