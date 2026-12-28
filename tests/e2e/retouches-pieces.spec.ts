@@ -177,33 +177,13 @@ test('sur les cartes des idées, clochette, route et arcs gardent une taille qu�
   }
 })
 
-test('« Modifier ce circuit » sur une idée habillée prévient : pièces spéciales devenues droites, et droites qui manquent', async ({ page }) => {
-  // La caisse a de quoi monter l'ovale habillé, mais deux droites courtes seulement.
+test('« Modifier ce circuit » sur une idée habillée garde ses pièces spéciales', async ({ page }) => {
   await semer(page, { inventaire: { 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 2, 'droite-72': 2 } })
   await page.goto('/#circuit=GGGGPTPTGGGGCC&nom=Ovale%20du%20passage')
-  await expect(page.getByRole('heading', { level: 1, name: 'Ovale du passage' })).toBeVisible()
-  await expect(page.getByText('Il manque des pièces dans la caisse')).toHaveCount(0)
   await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
   await expect(page.getByText('La boucle est fermée !')).toBeVisible()
-  const avis = page.locator('.atelier .refait')
-  await expect(avis).toContainText('Dans l’atelier, les pièces spéciales deviennent des droites ordinaires.')
-  await expect(avis).toContainText('Il manque 2\u00a0droites courtes dans la caisse.')
-  await expect(avis).toBeInViewport({ ratio: 1 })
-  // Le souvenir est gardé avec le brouillon : le message survit à la fermeture de la page.
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.brouillon.refait)).toBe(true)
-  // On retire deux pièces : la palette revient, le manque diminue et reste dit.
-  await page.getByRole('button', { name: 'Retirer la dernière pièce' }).click()
-  await expect(page.locator('.atelier .refait')).toContainText('Il manque 1\u00a0droite courte dans la caisse.')
-  await expect(page.locator('.atelier .palette')).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
-})
-
-test('« Modifier ce circuit » sur un circuit ordinaire ne dit rien de tel', async ({ page }) => {
-  await semer(page, { inventaire: { 'courbe-grande': 8, 'droite-courte': 2 } })
-  await page.goto('/#circuit=GGGGCGGGGC&nom=Ovale')
-  await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
-  await expect(page.getByText('La boucle est fermée !')).toBeVisible()
-  await expect(page.locator('.atelier .refait')).toHaveCount(0)
+  const brouillon = await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.brouillon.elements as Array<{ piece: string }>)
+  expect(brouillon.filter((e) => e.piece === 'passage-a-niveau')).toHaveLength(2)
 })
 
 test('sur le plan, la clochette est une cloche debout sur son pied de bois, pas un point posé à côté de la voie', async ({ page }) => {
