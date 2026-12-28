@@ -42,6 +42,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   droite libre la plus proche ; ce qui est gardé ne change pas.
 - **Un tunnel ou un passage qui ne trouve plus de droite est dit.** L'atelier l'annonce avant de garder le
   circuit retouché, et la fiche quand un échange de rails ne lui laisse pas de place.
+- **« Reprendre une copie » relit une sauvegarde abîmée mise de côté.** Ce qui
+  peut l’être s’ajoute à l’appareil sans rien retirer : la caisse garde le plus
+  grand nombre de chaque pièce, les circuits gardés s’additionnent, et cela
+  s’annule. Les fichiers des étoiles du jeu et du train ne se relisent pas.
+- **Une sauvegarde abîmée mise de côté peut être effacée** dans les Réglages, en
+  deux appuis, et l’effacement s’annule tant qu’on reste sur l’écran.
+- **Les étoiles du jeu et les réglages du train abîmés sont aussi mis de côté**,
+  airs des clochettes compris, avant d’être remplacés. Les Réglages les rendent
+  dans un fichier.
 
 ### Le moteur
 
@@ -54,6 +63,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - **Le paysage ne se pose plus sur la voie qui s'écarte d'un aiguillage** : ni arbre, ni gare, ni moulin, ni
   tunnel.
+- Une sauvegarde abîmée se relit : coupée en route, elle est refermée après sa
+  dernière valeur entière, sans circuit ni nombre à moitié.
+- **Un montage en cours ou un « Je veux… » abîmés sont aussi mis de côté**, avant
+  que l’application n’écrive par-dessus, comme le reste de la sauvegarde.
 
 ## 1.5.0 — 28 décembre 2026
 

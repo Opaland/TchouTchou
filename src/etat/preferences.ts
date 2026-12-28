@@ -1,5 +1,6 @@
 import { lireMelodie, type Melodie } from '../domaine/melodie'
 import { locomotive, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
+import { objet, preserverAvant } from './decote'
 
 /** Ce qu'on dose à part dans « Au calme ». */
 export type Famille = 'train' | 'voix' | 'ambiance'
@@ -66,7 +67,19 @@ export function lirePreferences(): PreferencesTrain {
   }
 }
 
+/** Des réglages ou des airs que la relecture laisserait en route. Un champ absent, ou d'avant, n'est pas perdu. */
+function preferencesPerdues(brut: unknown): boolean {
+  const d = objet(brut)
+  if (!d) return true
+  if (['son', 'nuit', 'penche', 'secousses', 'fumee', 'pupitre'].some((c) => d[c] !== undefined && typeof d[c] !== 'boolean')) return true
+  if (d.volumes !== undefined && !objet(d.volumes)) return true
+  if (d.melodie !== undefined && d.melodie !== null && !lireMelodie(d.melodie)) return true
+  return d.mesAirs !== undefined && (!Array.isArray(d.mesAirs) || d.mesAirs.length > MES_AIRS || d.mesAirs.some((m) => !lireMelodie(m)))
+}
+
 export function ecrirePreferences(p: PreferencesTrain): void {
+  // Ce qui est là et ne se lit pas en entier est mis de côté avant d'être remplacé.
+  if (!preserverAvant(CLE_TRAIN, preferencesPerdues)) return
   try {
     localStorage.setItem(CLE_TRAIN, JSON.stringify(p))
   } catch {

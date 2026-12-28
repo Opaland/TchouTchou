@@ -519,3 +519,19 @@ describe('reprendre une copie des données', () => {
     }
   })
 })
+
+describe('ajouter ce qui a été relu d’une sauvegarde abîmée', () => {
+  const lu = { ...DONNEES_DEFAUT, inventaire: { 'courbe-grande': 8 }, piece: { largeur: 2000, profondeur: 1500, meubles: [] } }
+  it('ne referme ni ne retire rien, et s’annule en rendant tout', () => {
+    useMagasin.setState({ inventaire: { 'droite-longue': 4 }, piece: null, voulu: { 'pilier-tunnel': 1 }, essais: [], montage: { circuit: 'GGGGGGGG', etape: 3, absentes: [] }, dejaVus: ['GGGG'], avantCopie: null })
+    const montage = m().montage
+    m().completerCopie(lu)
+    expect(m().inventaire).toEqual({ 'droite-longue': 4, 'courbe-grande': 8 })
+    expect(m().piece).toEqual(lu.piece)
+    expect([m().montage, m().voulu, m().dejaVus]).toEqual([montage, { 'pilier-tunnel': 1 }, ['GGGG']])
+    expect(copieAnnulable(m())).toBe(true)
+    expect(m().avantCopie?.ajout).toBe(true)
+    m().annulerCopie()
+    expect([m().inventaire, m().piece, m().montage]).toEqual([{ 'droite-longue': 4 }, null, montage])
+  })
+})
