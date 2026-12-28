@@ -21,6 +21,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Préparations techniques
+
+- Les mises à jour des briques logicielles sont proposées chaque lundi,
+  regroupées, au lieu d'attendre qu'on y pense. Celles des paquets npm sont
+  adoptées toutes seules quand toutes les vérifications sont vertes.
+
 ## 1.0.0 — 28 décembre 2026
 
 ### L'application

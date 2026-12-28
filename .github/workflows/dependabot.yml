@@ -1,0 +1,39 @@
+name: Fusion Dependabot
+# Fusionne une PR de paquets npm ouverte par Dependabot dès que sa CI est verte.
+# « main » n'a pas de règle de protection : l'auto-fusion de GitHub n'attendrait rien,
+# c'est donc la fin de la CI qui déclenche la fusion.
+# Les PR qui montent les actions de la chaîne restent à fusionner à la main : le jeton
+# de la chaîne n'a pas le droit de modifier .github/workflows.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+permissions: {}
+# Une seule fusion à la fois pour une même branche.
+concurrency:
+  group: fusion-dependabot-${{ github.event.workflow_run.head_branch }}
+jobs:
+  fusionner:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # Passés par l'environnement, jamais recopiés dans le script.
+      BRANCHE: ${{ github.event.workflow_run.head_branch }}
+      COMMIT: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Fusionner le commit que la CI a vérifié
+        run: gh pr merge "$BRANCHE" --squash --match-head-commit "$COMMIT"
+      - name: Mettre en ligne
+        run: gh workflow run deploy.yml --ref main
