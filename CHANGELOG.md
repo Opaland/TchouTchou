@@ -638,6 +638,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
+- **Sur un téléphone, « Piloter dans le jeu » se voit sans faire défiler la fiche.** Il est à côté de
+  « Monter ce circuit », juste sous le plan, qui cède un peu de hauteur. En relief et dans la locomotive, l’image
+  garde la sienne : on voit le haut des deux boutons. Sur un téléphone très court, il reste à faire défiler.
 - **Quand l'appareil ne peut plus rien enregistrer, l'application le dit** :
   mémoire pleine ou bloquée, ce qu'on fait se voit mais ne serait pas retrouvé.
   Une phrase mène à Réglages, « Enregistrer une copie ».
