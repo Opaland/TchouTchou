@@ -73,6 +73,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - Le journal ne dit plus que la gare n’est qu’un décor : « Gare », ou « Arrêt » un peu avant le quai, y arrête le train.
 
+### Le moteur
+
+#### Préparations techniques
+
+- Après chaque mise en ligne, l’étiquette `vX.Y.Z` et la release GitHub sont
+  créées automatiquement à partir des fichiers de la version.
+
 ## 1.0.0 — 28 décembre 2026
 
 ### L'application
