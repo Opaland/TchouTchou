@@ -77,3 +77,18 @@ test('à la première venue, le menu reste en haut : « Retour » et le titre so
   await expect(page.locator('.jeu-menu .retour')).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('heading', { name: 'Chef de gare' })).toBeInViewport({ ratio: 1 })
 })
+
+test('changer de joueur ne fait pas défiler : son animal reste sous le doigt', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await page.goto('/')
+  const gagnes = Object.fromEntries(['depart', 'trois-gares', 'colline', 'aiguillage', 'wagon-oublie', 'deux-boucles', 'train-lent', 'croisement'].map((n) => [n, 1]))
+  await page.evaluate((e) => localStorage.setItem('tchoutchou-jeu-joueurs-v1', JSON.stringify({ courant: 'renard', etoiles: { grenouille: e } })), gagnes)
+  await page.reload()
+  await page.getByRole('button', { name: 'Jouer', exact: true }).click()
+  const grenouille = page.getByRole('button', { name: 'Grenouille', exact: true })
+  await grenouille.click()
+  await expect(ici(page)).toHaveAccessibleName(/^Niveau 9,/)
+  // Un défilement attendrait une image : on en laisse passer deux avant de regarder.
+  await page.evaluate(() => new Promise((fin) => requestAnimationFrame(() => requestAnimationFrame(fin))))
+  await expect(grenouille).toBeInViewport({ ratio: 1 })
+})

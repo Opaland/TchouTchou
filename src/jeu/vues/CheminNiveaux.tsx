@@ -1,5 +1,5 @@
 /** Les niveaux au menu : un chemin de rails qui serpente d'une table à l'autre, et un train là où l'on en est. */
-import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import type { Catalogue } from '../../domaine/circuit'
 import { NIVEAUX } from '../domaine/niveaux'
 import { niveauCourant, ouvert, type Etoiles } from '../progression'
@@ -30,12 +30,14 @@ export function CheminNiveaux({ cat, etoiles, choisir, viser }: { cat: Catalogue
   const courant = niveauCourant(ids, etoiles)
   const ici = useRef<HTMLLIElement>(null)
   // Revenu d'une partie, on retrouve son train sans chercher. Après le titre, qui prend le focus.
+  // Seulement à l'arrivée : changer de joueur au menu ne doit pas emporter son animal hors de l'écran.
+  const [arrivee] = useState(courant)
   useEffect(() => {
     // Rien à chercher pour qui n’a encore rien réussi : défiler lui cacherait « Retour » et le titre.
-    if (!viser || courant === 0) return
+    if (!viser || arrivee === 0) return
     const attente = requestAnimationFrame(() => ici.current?.scrollIntoView({ block: 'nearest' }))
     return () => cancelAnimationFrame(attente)
-  }, [viser, courant])
+  }, [viser, arrivee])
 
   return (
     <div className="jeu-chemin">
