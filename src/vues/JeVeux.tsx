@@ -9,6 +9,7 @@ import { typo } from './typo'
 
 /** Le nom de chaque sorte dans une phrase : « 1 tunnel », « 5 tunnels ». */
 const SORTES: Record<string, [string, string]> = {
+  'droite-240': ['très grande droite', 'très grandes droites'],
   'droite-longue': ['droite longue', 'droites longues'],
   'droite-courte': ['droite courte', 'droites courtes'],
   'droite-108': ['petite droite', 'petites droites'],

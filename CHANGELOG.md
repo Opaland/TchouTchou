@@ -25,6 +25,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Le grand pont à trois arcs et la très grande droite entrent dans les
+  idées.** Ils ne vont que là où la boucle se referme encore : à la place de
+  deux droites, ou sur deux côtés qui se font face.
 - **Idées de circuits : le tunnel et les piliers servent.** Chaque carte dessine
   et annonce le tunnel que le circuit sort de la caisse, et non plus seulement
   quand on le demandait.
@@ -35,6 +38,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Le grand pont et la très grande droite comptent parmi les rails et entrent dans
+  la recherche, à leurs cotes du catalogue.
 - Un lot d’idées emploie chaque pièce à part de la caisse dès qu’une forme y
   arrive (piliers, tunnel, pièces spéciales traversées tout droit), au lieu de
   s’en remettre au hasard.

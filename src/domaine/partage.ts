@@ -20,6 +20,7 @@ export const LETTRES: Record<string, Element> = {
   K: { piece: 'clochette-brio' },
   A: { piece: 'pont-arcs' },
   O: { piece: 'grand-pont' },
+  V: { piece: 'droite-240' },
 }
 
 export function lettre(e: Element): string {

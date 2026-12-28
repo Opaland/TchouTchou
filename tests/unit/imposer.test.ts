@@ -50,7 +50,7 @@ describe('sans demande, les idées restent celles d’avant', () => {
 describe('ce qu’on peut demander', () => {
   it('les rails et le tunnel de la caisse, dans l’ordre de « Mes rails » ; ni pilier ni décor', () => {
     expect(demandables(GRANDE, cat)).toEqual(['droite-longue', 'droite-courte', 'courbe-grande', 'courbe-petite', 'rampe', 'tunnel'])
-    expect(demandables({ 'grand-pont': 1, 'plaque-tournante': 1, pilier: 2, arbre: 4 }, cat)).toEqual([])
+    expect(demandables({ 'plaque-tournante': 1, pilier: 2, arbre: 4 }, cat)).toEqual([])
   })
   it('jamais plus que la caisse', () => {
     expect(maximum(GRANDE, 'droite-longue')).toBe(6)

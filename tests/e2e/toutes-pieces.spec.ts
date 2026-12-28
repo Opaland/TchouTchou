@@ -29,3 +29,14 @@ test('des piliers sans rampes : l’écran dit pourquoi ils restent dans la cais
   await page.goto('/')
   await expect(page.locator('[data-laissee="pilier"]')).toHaveText('Pilier de pont : les piliers tiennent un pont, et un pont demande deux rampes.')
 })
+
+test('le grand pont et la très grande droite paraissent dans les idées, et la fiche les sort de la caisse', async ({ page }) => {
+  await semer(page, { inventaire: { ...PONTS, 'grand-pont': 1, 'droite-240': 3 } })
+  await page.goto('/')
+  await expect(page.locator('.idee')).toHaveCount(6)
+  await expect(page.locator('.laissees')).toHaveCount(0)
+  const avec = page.locator('.idee').filter({ has: page.locator('[data-habit="grand-pont"]') }).first()
+  await avec.locator('.apercu').click()
+  const ligne = page.locator('.compte tbody tr').filter({ hasText: 'Grand pont' }).locator('td')
+  await expect(ligne).toHaveText(['1', '1', '0'])
+})

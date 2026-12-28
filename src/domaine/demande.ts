@@ -6,6 +6,7 @@
 import { compter, type Catalogue, type Circuit } from './circuit'
 import { ouPoserLesTunnels } from './decor'
 import { employables } from './equivalences'
+import { GRANDES } from './grandes'
 import { LARGEUR_VOIE, PILIER_TUNNEL, supports } from './validation'
 import { RANGEMENT, type Inventaire } from './pieces'
 
@@ -33,7 +34,7 @@ export function maximum(inv: Inventaire, id: string): number {
  */
 export function demandables(inv: Inventaire, cat: Catalogue): string[] {
   const droites = employables(cat, inv)
-  return RANGEMENT.flatMap((r) => r.pieces).filter((id) => (cat.get(id)?.voie || id === 'tunnel') && maximum(inv, id) > 0 && (cat.get(id)?.genre !== 'droite' || droites.has(id)))
+  return RANGEMENT.flatMap((r) => r.pieces).filter((id) => (cat.get(id)?.voie || id === 'tunnel') && maximum(inv, id) > 0 && (cat.get(id)?.genre !== 'droite' || droites.has(id) || GRANDES.some((g) => g.includes(id))))
 }
 
 /** La demande telle qu’elle vaut pour cette caisse : jamais plus qu’elle, et rien qu’elle n’ait pas. */

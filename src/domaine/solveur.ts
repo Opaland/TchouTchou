@@ -2,6 +2,7 @@ import { creerAlea } from './alea'
 import { PIECES_A_PART, piecesEmployees } from './couverture'
 import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
 import { contient, respecte, type Voulu } from './demande'
+import { agrandir, GRANDES } from './grandes'
 import { degagement, habilleur, virtuelle } from './equivalences'
 import { contexte, engendrer } from './formes'
 import { geants } from './grand'
@@ -300,6 +301,7 @@ function* candidats(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Gener
   const ctx = contexte(virtuelle(inv, cat), cat)
   const habiller = habilleur(inv, cat, opt.voulu)
   const tirages = Math.min(opt.essais, voie > 120 ? 200 : 1200)
+  const grandes = lesGrandes(inv, cat)
   for (const candidat of engendrer(ctx, alea, tirages, Math.min(voie, MAX_PIECES), opt.espace ? { ...opt.espace, voie: opt.largeur } : undefined)) {
     const redresse = redresser(candidat.elements)
     const habille = habiller(redresse, degagement(redresse, cat, opt.largeur))
@@ -308,6 +310,31 @@ function* candidats(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Gener
     const besoin = compter(circuit)
     if (Object.entries(besoin).some(([id, q]) => q > (inv[id] ?? 0))) continue
     yield { circuit, famille: candidat.famille }
+    // Le même, avec les grandes pièces en plus : les deux concourent.
+    const agrandi = grandes(habille)
+    if (agrandi) yield { circuit: { id: '', nom: '', elements: agrandi }, famille: candidat.famille }
+  }
+}
+
+/** Combien de circuits on agrandit par recherche, et combien d'essais manqués on tolère : le calcul reste court. */
+const AGRANDIS_MAX = 40
+const ESSAIS_AGRANDIS = 250
+
+/** Fait entrer dans un circuit les pièces de la caisse qui ne passent qu'après coup ; `null` s'il n'en prend aucune. */
+function lesGrandes(inv: Inventaire, cat: Catalogue): (elements: Element[]) => Element[] | null {
+  const groupes = GRANDES.filter((g) => g.every((id) => (inv[id] ?? 0) > 0))
+  let reussis = 0
+  let manques = 0
+  return (elements) => {
+    if (groupes.length === 0 || reussis >= AGRANDIS_MAX || manques >= ESSAIS_AGRANDIS) return null
+    let courant = elements
+    for (const g of groupes) courant = agrandir(courant, inv, cat, g) ?? courant
+    if (courant === elements || courant.length > MAX_PIECES) {
+      manques++
+      return null
+    }
+    reussis++
+    return courant
   }
 }
 
@@ -598,6 +625,7 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
   const cadre = opt.piece ?? opt.espace ?? { largeur: COTE_MAX, profondeur: COTE_MAX }
   const virtuel = virtuelle(inv, cat)
   const habiller = habilleur(inv, cat, voulu)
+  const grandes = lesGrandes(inv, cat)
   const lot: Fiche[] = []
   const revus: Fiche[] = []
   const dessins = new Set<string>()
@@ -610,8 +638,10 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
       const dessin = `${geant.dents} ${geant.pont}`
       if (dessins.has(dessin)) continue
       const redresse = redresser(geant.elements)
-      const elements = habiller(redresse, degagement(redresse, cat, opt.largeur))
-      if (!elements || elements.length > MAX_PIECES) continue
+      const habille = habiller(redresse, degagement(redresse, cat, opt.largeur))
+      if (!habille) continue
+      const elements = grandes(habille) ?? habille
+      if (elements.length > MAX_PIECES) continue
       const circuit: Circuit = { id: '', nom: '', elements }
       if (!respecte(circuit, cat, voulu) || !valider(circuit, cat, inv, options).ok) continue
       const cle = signature(circuit)

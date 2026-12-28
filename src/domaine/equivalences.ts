@@ -48,14 +48,14 @@ export function blocs(cat: Catalogue): Bloc[] {
 }
 
 /** Toutes les façons de faire `cible` millimètres avec des blocs, les plus simples d'abord. */
-export function recettes(liste: Bloc[], cible: number, propre: string): string[][] {
+export function recettes(liste: Bloc[], cible: number, propre: string, jeu = JEU_LONGUEUR): string[][] {
   const trouvees: Bloc[][] = []
   const chercher = (depuis: number, reste: number, pris: Bloc[]) => {
-    if (Math.abs(reste) <= JEU_LONGUEUR && pris.length > 0) trouvees.push([...pris])
-    if (pris.length >= MORCEAUX_MAX || reste < -JEU_LONGUEUR) return
+    if (Math.abs(reste) <= jeu && pris.length > 0) trouvees.push([...pris])
+    if (pris.length >= MORCEAUX_MAX || reste < -jeu) return
     for (let i = depuis; i < liste.length; i++) {
       const b = liste[i]!
-      if (b.longueur > reste + JEU_LONGUEUR) continue
+      if (b.longueur > reste + jeu) continue
       pris.push(b)
       chercher(i, reste - b.longueur, pris)
       pris.pop()
