@@ -21,6 +21,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Corrections
+
+- **Jeu : sur petit téléphone à texte très grand, la carte « Bravo ! » garde ses
+  trois boutons à l’écran.** Le bilan défile au-dessus d’eux.
+
 ## 1.3.0 — 28 décembre 2026
 
 ### L'application
