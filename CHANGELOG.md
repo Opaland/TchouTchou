@@ -21,6 +21,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.3.0 — 28 décembre 2026
+
 ### L'application
 
 #### Nouveautés
@@ -38,13 +40,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **« Modifier ce circuit » garde les pièces spéciales.** Elles ne deviennent
   plus des droites ordinaires : avec le grand pont, la boucle s'ouvrait parfois
   de près de 3 cm.
-#### Corrections
-
 - **« Le plus grand circuit possible » emploie enfin une caisse de 500 rails.**
   Il s’arrêtait à 400 pièces. Un circuit peut maintenant en porter 600, partout :
   idées, atelier, favoris, montage et lien partagé. Sans pièce dessinée, le
   géant peut atteindre 7 m de côté quand il y gagne des rails ; dessinez votre
   pièce pour qu’il y tienne.
+- **« Mes rails » ne défile plus de côté avec un texte très grand sur petit
+  téléphone,** et « Idées » y répond au doigt : la page trop large envoyait
+  l’appui sur « Chercher des circuits ».
+- **Atelier, texte très grand sur grand écran : « clochette » ne se coupe plus
+  au milieu.**
 
 ### Le moteur
 
@@ -56,8 +61,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Les mini-droites d’un circuit pris à l’envers s’échangent : deux creux puis
   deux boutons, jamais bouton contre bouton. Les étoiles, les circuits déjà vus
   et les circuits gardés se relisent sans rien perdre.
-#### Corrections
-
 - **Un Y seul ne compte plus parmi les rails des idées.** Il ne peut servir
   qu’avec son partenaire : l’écran continue de dire pourquoi il reste dans la
   caisse, et « Mes rails » le compte toujours.
@@ -67,8 +70,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   plus de côté.** Les cartes, les boutons, la vue en relief et « Ce qui reste
   dans la caisse », empilé rail par rail, tiennent dans la largeur. Au texte
   ordinaire, rien ne change.
-#### Corrections
-
 - **Une copie qui n’a que des étoiles du jeu le dit sans se contredire.** Plus
   de « que des mesures » suivi de « les étoiles sont avec ».
 - **La vue en relief n’annule plus un réglage « Au calme » fait dans un autre
@@ -83,8 +84,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   lien a sa propre ligne.
 - **La vache brune a la tête brune, et la vache posée en relief est bien plus
   grosse :** on la voit sur un téléphone.
-
-### Le moteur
 
 #### Préparations techniques
 
