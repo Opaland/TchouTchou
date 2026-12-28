@@ -615,6 +615,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
+
+- **Jeu : un circuit gardé qui se recoupe ne se joue plus depuis le menu**, pas
+  plus que depuis sa fiche : au croisement, les trains se seraient traversés.
+  Le menu dit pourquoi le circuit est refusé, sous les yeux de qui l’a choisi.
 - Sur un téléphone, les huit trains s'entendent aussi fort les uns que les
   autres ; plusieurs étaient presque muets.
 - L'avertisseur passe au-dessus du train, qui baisse le temps qu'il sonne, et
