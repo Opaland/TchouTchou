@@ -283,6 +283,15 @@ describe('interpreterMessage', () => {
     expect(r).toEqual({ ok: true, comptage: { quantites: { gare: 1 }, confiances: { gare: 'sure' }, remarques: [] } })
   })
 
+  it('passe un dernier bloc de texte vide : le comptage d’avant n’est pas perdu', () => {
+    for (const vide of ['', '  \n']) {
+      const r = interpreterMessage({ stop_reason: 'end_turn', content: [{ type: 'thinking' }, { type: 'text', text: bon }, { type: 'text', text: vide }] }, ids, 1)
+      expect(r, JSON.stringify(vide)).toEqual({ ok: true, comptage: { quantites: { gare: 1 }, confiances: { gare: 'sure' }, remarques: [] } })
+    }
+    // Que du vide : toujours illisible.
+    expect(interpreterMessage({ stop_reason: 'end_turn', content: [{ type: 'text', text: '' }] }, ids, 1)).toEqual({ ok: false, echec: 'illisible' })
+  })
+
   it('distingue le refus du modèle', () => {
     expect(interpreterMessage({ stop_reason: 'refusal', content: [] }, ids, 1)).toEqual({ ok: false, echec: 'refus' })
   })

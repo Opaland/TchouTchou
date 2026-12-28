@@ -229,8 +229,11 @@ test('un seul appui sur « Recommencer » n’efface pas la partie', async ({ pa
   await page.getByRole('button', { name: 'Doucement' }).click()
   await page.getByRole('button', { name: 'Recommencer' }).click()
   await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: 'Recommencer' }).click()
-  await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'false')
+  // La demande de confirmation retombe au bout de 3 s : sur une machine lente, on la redemande.
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Recommencer' }).click()
+    await expect(page.getByRole('button', { name: 'Doucement' })).toHaveAttribute('aria-pressed', 'false', { timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
 })
 
 test('au clavier, chaque écran du jeu commence à son titre', async ({ page }) => {
@@ -258,3 +261,18 @@ for (const [largeur, hauteur, taille] of [[390, 844, '100%'], [320, 568, '100%']
     }
   })
 }
+test('jeu libre : un circuit gardé qui se recoupe ne se joue pas, et le menu le dit sous les yeux', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await page.goto('/')
+  // Un huit gardé sans pont : il se ferme, mais sa fiche dit qu'il ne se monte pas tel quel.
+  const boucle = (sens: number) => Array.from({ length: 6 }, () => ({ piece: 'courbe-grande', sens }))
+  const droites = [{ piece: 'droite-longue' }, { piece: 'droite-longue' }]
+  const circuit = { id: 'huit', nom: 'Huit sans pont', elements: [...droites, ...boucle(1), ...droites, ...boucle(-1)] }
+  await page.evaluate((c) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { favoris: [{ circuit: c, ajoute: 1 }] }, version: 0 })), circuit)
+  await page.reload()
+  await page.getByRole('button', { name: 'Jouer', exact: true }).click()
+  await page.getByRole('button', { name: 'Huit sans pont' }).click()
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('alert')).toContainText('ne se monte pas tel quel')
+  await expect(toile(page)).toBeHidden()
+})

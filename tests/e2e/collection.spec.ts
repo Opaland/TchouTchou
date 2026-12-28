@@ -46,6 +46,8 @@ test('au bout du guide, « Voir mon étoile » ramène droit sur la vignette gag
     await posee.click()
     await page.waitForTimeout(450)
   }
+  // « On l'a monté ! » n'obéit pas dans la seconde qui suit la dernière pièce.
+  await page.waitForTimeout(650)
   await page.getByRole('button', { name: 'On l’a monté !' }).click()
   await page.waitForTimeout(800)
   await page.getByRole('button', { name: 'Voir mon étoile' }).click()

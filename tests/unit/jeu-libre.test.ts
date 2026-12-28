@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { longueurTotale, type Circuit } from '../../src/domaine/circuit'
 import { catalogue, COFFRET_ESSAI, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { proposer } from '../../src/domaine/solveur'
-import { TOLERANCE_DEFAUT } from '../../src/domaine/validation'
+import { defautsDeMontage, TOLERANCE_DEFAUT } from '../../src/domaine/validation'
 import { niveauLibre } from '../../src/jeu/domaine/niveaux'
 import { creerPartie } from '../../src/jeu/domaine/partie'
 import { jouable } from '../../src/jeu/domaine/libre'
@@ -30,5 +30,14 @@ describe('le jeu libre', () => {
     const ouvert: Circuit = { id: 'o', nom: 'o', elements: [{ piece: 'droite-longue' }, { piece: 'droite-longue' }] }
     expect(jouable(ouvert, cat)).toBe(false)
     expect(jouable({ id: 'v', nom: 'v', elements: [] }, cat)).toBe(false)
+  })
+
+  it('refuse un circuit qui se ferme mais se recoupe à plat', () => {
+    // Un huit : au croisement, deux trains du même tronçon se traverseraient sans « Boum ! ».
+    const boucle = (sens: 1 | -1) => Array.from({ length: 6 }, () => ({ piece: 'courbe-grande', sens }))
+    const droites = [{ piece: 'droite-longue' }, { piece: 'droite-longue' }]
+    const huit: Circuit = { id: 'h', nom: 'Huit', elements: [...droites, ...boucle(1), ...droites, ...boucle(-1)] }
+    expect(defautsDeMontage(huit, cat, COTES_DEFAUT.largeur).map((d) => d.code)).toEqual(['croisement'])
+    expect(jouable(huit, cat)).toBe(false)
   })
 })

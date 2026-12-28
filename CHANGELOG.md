@@ -619,6 +619,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Jeu : les boutons ronds sont plus grands** (retour, vue, son, recommencer,
   train qui roule seul) : 60 px sur tous les téléphones. À texte très agrandi,
   le dernier ne sort plus de l’écran.
+- **Jeu : un circuit gardé qui se recoupe ne se joue plus depuis le menu**, pas
+  plus que depuis sa fiche : au croisement, les trains se seraient traversés.
+  Le refus s’écrit sous les yeux de qui l’a choisi.
+- **Jeu : « Arrêt » près d’un quai ne fait plus « Boum ! »** quand un wagon ou un
+  autre train attend avant le quai : le train freine sur place au lieu de
+  reprendre de l’allure pour aller se ranger.
 - Sur un téléphone, les huit trains s'entendent aussi fort les uns que les
   autres ; plusieurs étaient presque muets.
 - L'avertisseur passe au-dessus du train, qui baisse le temps qu'il sonne, et
@@ -673,6 +679,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **« Je les ai : les ajouter » se rattrape toujours depuis Idées.** Le message
   et son bouton « Annuler ce changement » disparaissaient dès qu'on ouvrait un
   circuit. Ils restent là au retour, tant que la caisse n'a pas rechangé.
+- **« Enlever le drapeau » dit ce qu'il emporte** : pour un circuit monté plusieurs fois, « Tu as enlevé le drapeau et ses 3 montages. », avec « Annuler » à côté.
 - **Quitter un circuit ramène là où l'on en était.** « Retour aux circuits » et
   le bouton retour du téléphone remettaient la liste tout en haut : il fallait
   redescendre jusqu'à la carte pour regarder la suivante. La carte ouverte se
@@ -731,6 +738,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - En 320 px de large, les idées, « Mes circuits » et les listes de pièces ne
   dépassent plus de l'écran.
 
+- **Au bout du guide, un second appui, même lent, ne marque plus le circuit** : « On l’a monté ! » prend la place de « Pièce posée », et un enfant qui retapait une demi-seconde plus tard plantait le drapeau sans le vouloir. Le bouton attend maintenant une seconde après la dernière pièce.
 - « Voir dans ma pièce » (téléphone Android) : la caméra s'ouvrait mais rien ne se posait. Le viseur et le circuit étaient coupés de l'image, car la caméra ne montrait rien à moins de 5 mètres. Ils apparaissent maintenant, et la consigne dit où on en est : sol cherché, sol trouvé, circuit posé. Pas encore essayé sur un vrai téléphone depuis ce correctif.
 - **À l'ouverture, l'écran ne se recompose plus** : il se dessinait d'abord avec
   les lettres de l'appareil, plus larges, puis avec les nôtres dès qu'elles
@@ -764,6 +772,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - En relief, la voie est centrée dans l'image de gauche à droite comme de haut
   en bas : un circuit plus proche d'un côté ne laisse plus une bande vide de
   l'autre, et il s'affiche plus grand.
+- **Compter avec des photos : une réponse qui se termine par un morceau vide n'est plus jugée illisible**, le comptage qu'elle contenait était perdu alors que l'analyse était faite. Vérifié avec des réponses simulées seulement.
 - **Le menu du bas** : sur un téléphone, « Mes circuits » et « Mes rails »
   passaient sous les roues des wagons, et sur un petit écran le mot « rails »
   disparaissait tout entier. Chaque wagon garde maintenant la place de ses
