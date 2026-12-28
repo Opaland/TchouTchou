@@ -9,6 +9,7 @@ import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
 import { useSaisies } from '../etat/saisies'
 import { CopieDonnees } from './CopieDonnees'
+import { EtoilesDuJeu } from './EtoilesDuJeu'
 import { PorteAdulte } from './PorteAdulte'
 import { typo } from './typo'
 
@@ -304,6 +305,9 @@ function ReglagesOuverts() {
 
       <h2>Une copie de secours</h2>
       <CopieDonnees />
+
+      <h2>Les étoiles du jeu</h2>
+      <EtoilesDuJeu />
 
       <h2>Compter avec des photos</h2>
       <CleAnthropic />

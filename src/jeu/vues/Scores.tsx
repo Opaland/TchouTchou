@@ -42,6 +42,7 @@ export function Scores({ niveaux, joueur }: { niveaux: Niveau[]; joueur: Joueur 
           </tfoot>
         </table>
       </div>
+      <p className="note">Pour remettre des étoiles à zéro : « Réglages », avec un adulte.</p>
     </details>
   )
 }

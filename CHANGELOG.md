@@ -31,6 +31,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Le score se voit pendant la partie.** En haut, l’animal du joueur et trois étoiles : une s’éteint au
   « Boum ! », une autre quand le temps est passé. Au menu du jeu, « Scores » compare les joueurs de
   l’appareil, niveau par niveau. Rien n’est envoyé nulle part.
+- **Remettre les étoiles à zéro.** Dans Réglages, derrière la porte des grands : « Remettre … à zéro »,
+  puis un second appui. Seul ce joueur repart de zéro, et ses niveaux se referment sauf le premier.
 - **Sur la fiche d’un circuit : « J’ai », « Il prend », « Il reste ».** Un
   tableau, rail par rail, dit ce que la caisse contient, ce que ce circuit prend
   et ce qui reste (ou ce qui manque). « Un deuxième circuit avec le reste » en

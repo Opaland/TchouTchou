@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
-import { franchirLaPorte } from './porte'
+import { franchirLaPorte, ouvrirReglages } from './porte'
 
 async function ouvrirLeJeu(page: Page, etoiles?: Record<string, number>) {
   await page.goto('/')
@@ -95,4 +95,22 @@ test('le tableau compare les joueurs de l’appareil, niveau par niveau', async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await tableau.scrollIntoViewIfNeeded()
   await page.screenshot({ path: 'test-results/tableau-320.png' })
+})
+
+test('remettre un joueur à zéro : dans Réglages, en deux appuis, sans toucher aux autres', async ({ page }) => {
+  await ouvrirLeJeu(page, { depart: 3 })
+  await joueur(page, 'Grenouille').click()
+  await page.evaluate(() => localStorage.setItem('tchoutchou-jeu-joueurs-v1', JSON.stringify({ courant: 'grenouille', etoiles: { grenouille: { depart: 2 } } })))
+  await page.getByRole('button', { name: 'Retour' }).click()
+  await ouvrirReglages(page)
+  const zero = page.getByRole('button', { name: /Remettre Renard à zéro/ })
+  // Deux appuis collés, comme un doigt d'enfant qui tapote : rien n'est effacé.
+  await zero.dblclick()
+  expect(await page.evaluate(() => localStorage.getItem('tchoutchou-jeu-v1'))).toBe('{"depart":3}')
+  await page.waitForTimeout(600)
+  await page.getByRole('button', { name: /Oui, effacer 3/ }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Renard repart de zéro' })).toBeVisible()
+  await expect(zero).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Remettre Grenouille à zéro \(2/ })).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('tchoutchou-jeu-v1'))).toBe('{}')
 })

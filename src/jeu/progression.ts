@@ -76,6 +76,9 @@ export function garderEtoiles(niveau: string, n: number, joueur: Joueur = lireJo
   return toutes
 }
 
+/** Remet un joueur à zéro ; les autres ne changent pas. */
+export const effacerEtoiles = (joueur: Joueur) => ecrireEtoiles(joueur, {})
+
 /** Les étoiles de ceux qui en ont : pour la copie de secours et le tableau. */
 export function lireJeu(): Partial<Record<Joueur, Etoiles>> {
   return Object.fromEntries(JOUEURS.map((j) => [j.id, lireEtoiles(j.id)] as const).filter(([, e]) => Object.keys(e).length > 0))
