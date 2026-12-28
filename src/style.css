@@ -594,8 +594,9 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .sons summary::before { content: '▸'; margin-right: 0.5rem; }
 .sons details[open] > summary::before { content: '▾'; }
 .sons ul { display: grid; gap: 0.6rem; }
-.sons li { display: grid; gap: 0.1rem; overflow-wrap: anywhere; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
-.sons a { padding-block: 0.15rem; }
+.sons li { display: grid; gap: 0.5rem; overflow-wrap: anywhere; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
+/* Une marge qui n'écarte pas les lignes : le lien se touche sur 44 px, et la virgule reste collée à son titre. */
+.sons a { padding-block: 0.7rem; }
 /* La version, au bas de Réglages : petite et grise, mais une cible de taille normale. */
 .version { max-width: 34rem; font-size: 0.85rem; color: var(--sourd); scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .version summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; }
