@@ -25,9 +25,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
-- **Décorer : déplacer et tourner ce qui est posé.** « Déplacer » : on touche un décor, puis sa nouvelle
-  place (les flèches du clavier marchent aussi). « Tourner » : la vache pivote, la gare passe de l'autre
-  côté de la voie. Plus besoin d'enlever pour reposer.
 - **Des circuits de rêve, dans « Mes rails ».** Quatre grands circuits à
   regarder ensemble, et pour chacun ce qui manque à la caisse : « il ne manque
   que : 1 petit pont à arcs ». Le plus proche vient en tête. Deux d’entre eux
@@ -44,6 +41,52 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Texte très grand : en relief et dans la locomotive, les commandes ne couvrent
   plus le compteur ni « Gare ».** L’image est plus haute, « Glissez pour tourner
   autour » s’efface, et téléphone couché « De près » se réduit à sa loupe.
+- **Un long circuit ne paraît plus minuscule sur un téléphone debout.** À partir
+  de 4 m, la vue en relief s’ouvre dans le sens qui remplit le mieux l’écran.
+- **Jeu : sur petit téléphone à texte très grand, la carte « Bravo ! » garde ses
+  trois boutons à l’écran.** Le bilan défile au-dessus d’eux.
+- **Jeu : sur petit téléphone, la table est plus grande.** L’animal du joueur passe
+  au-dessus de ses étoiles au lieu d’élargir le compte.
+- **Menu du jeu : le cadenas ne cache plus la gare du haut des tables fermées.** Il
+  prend la place des étoiles, sous le nom.
+- **Menu du jeu : sur téléphone couché et grand écran, le chemin des niveaux est au
+  milieu** au lieu de rester collé à gauche.
+- **Au jeu, la carte « Bravo ! » tient à l’écran d’un petit téléphone avec un très
+  grand texte.** « Rejouer » et « Retour » sont côte à côte. Sur un petit écran,
+  son texte grandit moins que le reste.
+- **Dans l’atelier, au clavier, le contour de « Retour » se voit en entier.**
+- **Au bout du guide, le cadre reste jaune après « On l’a monté ! »,** et quand il
+  manque des pièces il montre un grand « ? ».
+- **Appareil qui n’enregistre pas : au clavier, « Compris » ramène là où l’on en
+  était,** au lieu du haut de la page.
+- **Sur petit téléphone, cet avertissement ne couvre plus la moitié de l’écran.**
+- **Sur petit téléphone, « Annuler l’échange », « Il prend » et « Il reste »
+  tiennent sur une ligne.**
+- **« Décorer » redit sa réponse à un lecteur d’écran même quand elle ne change
+  pas** (deux arbres de suite).
+- **Dans un champ de nombre, les lettres ne s’affichent plus.**
+
+### Le moteur
+
+#### Corrections
+
+- **« D’autres idées » ne redonne plus le même géant à peine retouché.** Le plus
+  grand circuit prend d’autres silhouettes : en sapin, en escalier, ou une dent
+  longue puis une courte, avec parfois moins de rails (jamais plus de 15 % de
+  moins). Avec une petite caisse, ses deux ou trois dents se ressemblent encore.
+
+## 1.6.0 — 28 décembre 2026
+
+### L'application
+
+#### Nouveautés
+
+- **Décorer : déplacer et tourner ce qui est posé.** « Déplacer » : on touche un décor, puis sa nouvelle
+  place (les flèches du clavier marchent aussi). « Tourner » : la vache pivote, la gare passe de l'autre
+  côté de la voie. Plus besoin d'enlever pour reposer.
+
+#### Corrections
+
 - **Poste de conduite : la manette à la taille d’un doigt d’enfant.** Chaque
   cran fait au moins 60 px (ils en faisaient 34 à 48), et le frein est rouge
   même quand la poignée est ailleurs. Debout, l’image grandit et la page monte
@@ -76,30 +119,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   poste de conduite montre que le train finit son arrêt tout seul.
 - **Un seul véhicule ne fait plus « les trains ».** En vidant la caisse, l’écran
   dit « Le véhicule est parti aussi ».
-- **Un long circuit ne paraît plus minuscule sur un téléphone debout.** À partir
-  de 4 m, la vue en relief s’ouvre dans le sens qui remplit le mieux l’écran.
-- **Jeu : sur petit téléphone à texte très grand, la carte « Bravo ! » garde ses
-  trois boutons à l’écran.** Le bilan défile au-dessus d’eux.
-- **Jeu : sur petit téléphone, la table est plus grande.** L’animal du joueur passe
-  au-dessus de ses étoiles au lieu d’élargir le compte.
-- **Menu du jeu : le cadenas ne cache plus la gare du haut des tables fermées.** Il
-  prend la place des étoiles, sous le nom.
-- **Menu du jeu : sur téléphone couché et grand écran, le chemin des niveaux est au
-  milieu** au lieu de rester collé à gauche.
-- **Au jeu, la carte « Bravo ! » tient à l’écran d’un petit téléphone avec un très
-  grand texte.** « Rejouer » et « Retour » sont côte à côte. Sur un petit écran,
-  son texte grandit moins que le reste.
-- **Dans l’atelier, au clavier, le contour de « Retour » se voit en entier.**
-- **Au bout du guide, le cadre reste jaune après « On l’a monté ! »,** et quand il
-  manque des pièces il montre un grand « ? ».
-- **Appareil qui n’enregistre pas : au clavier, « Compris » ramène là où l’on en
-  était,** au lieu du haut de la page.
-- **Sur petit téléphone, cet avertissement ne couvre plus la moitié de l’écran.**
-- **Sur petit téléphone, « Annuler l’échange », « Il prend » et « Il reste »
-  tiennent sur une ligne.**
-- **« Décorer » redit sa réponse à un lecteur d’écran même quand elle ne change
-  pas** (deux arbres de suite).
-- **Dans un champ de nombre, les lettres ne s’affichent plus.**
 
 ### Le moteur
 
@@ -116,10 +135,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   dernière valeur entière, sans circuit ni nombre à moitié.
 - **Un montage en cours ou un « Je veux… » abîmés sont aussi mis de côté**, avant
   que l’application n’écrive par-dessus, comme le reste de la sauvegarde.
-- **« D’autres idées » ne redonne plus le même géant à peine retouché.** Le plus
-  grand circuit prend d’autres silhouettes : en sapin, en escalier, ou une dent
-  longue puis une courte, avec parfois moins de rails (jamais plus de 15 % de
-  moins). Avec une petite caisse, ses deux ou trois dents se ressemblent encore.
 
 ## 1.5.0 — 28 décembre 2026
 
