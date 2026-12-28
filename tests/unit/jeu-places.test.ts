@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { NIVEAUX } from '../../src/jeu/domaine/niveaux'
-import { placeAiguillage, placeGares, sensVoie } from '../../src/jeu/domaine/places'
+import { echelleRepere, placeAiguillage, placeGares, sensVoie } from '../../src/jeu/domaine/places'
 import { aiguillages, construireReseau } from '../../src/jeu/domaine/reseau'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
@@ -28,5 +28,16 @@ describe('les places sur la table', () => {
       expect(new Set(sens).size).toBe(sens.length)
       expect(sens).toContain('droit')
     }
+  })
+})
+
+describe('les panneaux et pastilles vus de près', () => {
+  it('ne grossissent plus au-delà de leur part de l’image, et restent tels quels de loin', () => {
+    const ouverture = Math.PI / 2
+    // Champ de 90° : à la profondeur d, l'image fait 2 d de haut.
+    expect(echelleRepere(6, 20, ouverture, 0.075)).toBeCloseTo(0.5)
+    expect(6 * echelleRepere(6, 10, ouverture, 0.075)).toBeCloseTo(0.075 * 20)
+    expect(echelleRepere(6, 400, ouverture, 0.075)).toBe(1)
+    expect(echelleRepere(6, -5, ouverture, 0.075)).toBe(0)
   })
 })

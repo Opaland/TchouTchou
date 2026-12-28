@@ -4,7 +4,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { Scene } from '@babylonjs/core/scene'
 import type { GenreVehicule } from '../domaine/trains'
 import type { Forme } from '../domaine/partie'
-import { bloc, boule, embleme, rouleau } from './outils'
+import { bloc, boule, embleme, marquerRepere, rouleau } from './outils'
 
 export interface Objet {
   racine: TransformNode
@@ -67,5 +67,6 @@ export function bonhomme(scene: Scene, couleur: string, forme: Forme, parent: Tr
   const contour = embleme(scene, forme, '#17251f', 2.05)
   contour.parent = signe
   contour.position.z = 0.05
+  marquerRepere(signe, 2.05, 0.06)
   return b
 }

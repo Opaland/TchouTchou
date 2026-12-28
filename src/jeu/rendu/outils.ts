@@ -87,3 +87,13 @@ export function embleme(scene: Scene, forme: string, couleur: string, taille: nu
   m.material = matiere
   return m
 }
+
+/** Ce qui se lit (panneau de gare, numéro, signe d'un voyageur) : sa largeur, et la part de l'image qu'il ne dépasse pas de près. */
+export interface Repere {
+  taille: number
+  part: number
+}
+
+export function marquerRepere(m: Mesh, taille: number, part: number): void {
+  m.metadata = { repere: { taille, part } satisfies Repere }
+}
