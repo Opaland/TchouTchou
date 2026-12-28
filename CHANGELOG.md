@@ -27,6 +27,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - **Une copie qui n’a que des étoiles du jeu le dit sans se contredire.** Plus
   de « que des mesures » suivi de « les étoiles sont avec ».
+- **La vue en relief n’annule plus un réglage « Au calme » fait dans un autre
+  onglet.**
 
 ## 1.2.0 — 28 décembre 2026
 
