@@ -1,5 +1,5 @@
 import { creerAlea } from './alea'
-import { PIECES_A_PART, piecesEmployees } from './couverture'
+import { PIECES_A_PART, piecesEmployees, totalUtile } from './couverture'
 import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
 import { contient, respecte, type Voulu } from './demande'
 import { agrandir, GRANDES } from './grandes'
@@ -682,7 +682,7 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
 /** « Le plus grand possible » : les géants, et les formes ordinaires quand aucun n'emploie assez de la caisse. */
 function proposerGrand(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
   const grands = presenter(lesGeants(inv, cat, opt).slice(0, opt.nombre), inv, cat, opt)
-  if (!laisseDeCote(grands.map((p) => p.rails), totalVoie(inv, cat))) return grands
+  if (!laisseDeCote(grands.map((p) => p.rails), totalUtile(inv, cat))) return grands
   const autres = proposerUnLot(inv, cat, { ...opt, nombre: Math.max(opt.nombre, 6) })
   return [...grands, ...autres].sort((a, b) => b.rails - a.rails).slice(0, Math.min(opt.nombre, LOT_GRAND))
 }

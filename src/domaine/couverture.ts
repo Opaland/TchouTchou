@@ -4,7 +4,7 @@
  * suit que les pièces à part, celles qu'on remarque quand elles manquent.
  */
 import type { Catalogue, Circuit } from './circuit'
-import { RANGEMENT, type Inventaire } from './pieces'
+import { RANGEMENT, totalVoie, type Inventaire } from './pieces'
 import { aSortir } from './validation'
 
 /** La très grande droite, puis les ponts, le tunnel et les pièces spéciales, dans l'ordre de « Mes rails ». */
@@ -13,6 +13,15 @@ export const PIECES_A_PART: string[] = ['droite-240', ...RANGEMENT.filter((r) =>
 /** Ce qu'il faut sortir de la caisse pour ce circuit, comme la fiche le dit : ses rails, ses appuis et son tunnel. */
 export function piecesEmployees(c: Circuit, cat: Catalogue, inv: Inventaire): Set<string> {
   return new Set(Object.entries(aSortir(c, cat, inv)).filter(([, q]) => q > 0).map(([id]) => id))
+}
+
+/**
+ * Les rails de la caisse qui peuvent entrer dans une idée : les deux Y ne referment la boucle qu'ensemble,
+ * un Y sans partenaire reste dans la caisse et ne se compte pas.
+ */
+export function totalUtile(inv: Inventaire, cat: Catalogue): number {
+  const sans = (id: string) => (cat.get(id)?.voie ? (inv[id] ?? 0) : 0)
+  return totalVoie(inv, cat) - Math.abs(sans('aiguillage-y') - sans('aiguillage-y-boutons'))
 }
 
 export interface Laissee {

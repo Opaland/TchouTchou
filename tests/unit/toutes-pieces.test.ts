@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { pasEmployees, piecesEmployees } from '../../src/domaine/couverture'
+import { pasEmployees, piecesEmployees, totalUtile } from '../../src/domaine/couverture'
 import { proposerEchange } from '../../src/domaine/echange'
 import { consigne } from '../../src/domaine/montage'
 import { demandables } from '../../src/domaine/demande'
 import { degagement } from '../../src/domaine/equivalences'
-import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
+import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, totalVoie, type Inventaire } from '../../src/domaine/pieces'
 import { decoder, proposer, signature, type Proposition } from '../../src/domaine/solveur'
 import { tracer } from '../../src/domaine/circuit'
 import { depuisFragment, versFragment } from '../../src/domaine/partage'
@@ -142,6 +142,12 @@ describe('les Y et la plaque tournante', () => {
     const echange = proposerEchange(c, cat, rang, { ...RAILS, ...Y }, new Set())
     const restent = (echange?.elements ?? c.elements).filter((e) => e.piece.startsWith('aiguillage-y'))
     expect(restent.length % 2).toBe(0)
+  })
+
+  it('un Y sans partenaire ne compte pas dans les rails qui peuvent servir', () => {
+    expect(totalUtile({ 'droite-longue': 4, 'aiguillage-y': 1 }, cat)).toBe(4)
+    expect(totalUtile({ 'droite-longue': 4, 'aiguillage-y': 1, 'aiguillage-y-boutons': 3 }, cat)).toBe(6)
+    expect(totalUtile({ 'droite-longue': 4, ...Y }, cat)).toBe(totalVoie({ 'droite-longue': 4, ...Y }, cat))
   })
 
   it('le guide dit par où poser chaque Y et que la plaque se tourne dans le sens de la voie', () => {

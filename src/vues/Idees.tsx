@@ -3,7 +3,7 @@ import { Coeur } from './Coeur'
 import { useRetour } from '../etat/retour'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Catalogue, Circuit } from '../domaine/circuit'
-import { pasEmployees } from '../domaine/couverture'
+import { pasEmployees, totalUtile } from '../domaine/couverture'
 import { borner, type Voulu } from '../domaine/demande'
 import { estEcarte } from '../domaine/ecartes'
 import { aEcarter, formesMontees, parForme, trouver } from '../domaine/montes'
@@ -255,7 +255,8 @@ export function Idees() {
   const bannis = useMemo(() => ({ ecartes: ecartes.map(signature), montes: jamaisMontes ? formesMontees(favoris, montesRetires) : [] }), [ecartes, jamaisMontes, favoris, montesRetires])
   const desBannis = bannis.ecartes.length + bannis.montes.length > 0
   const caisse = essai ? COFFRET_ESSAI.contenu : inventaire
-  const rails = totalVoie(caisse, cat)
+  // Les rails qui peuvent servir : un Y sans son partenaire n'en est pas.
+  const rails = totalUtile(caisse, cat)
   // Tout le lot a déjà été montré : le bouton ne promet plus « d'autres » idées.
   const toutVu = propositions !== null && propositions.length > 0 && propositions.every((p) => p.dejaVue)
   // La moitié du lot revient : la caisse s'épuise. Un seul circuit revenu parmi des nouveaux ne se commente pas.
@@ -295,8 +296,8 @@ export function Idees() {
 
   // Tant qu'on dessine la pièce, on ne relance pas la recherche à chaque geste.
   useEffect(() => {
-    if (propositions === null && rails > 0 && !edition) chercher(graine)
-  }, [propositions, rails, graine, chercher, edition])
+    if (propositions === null && totalVoie(caisse, cat) > 0 && !edition) chercher(graine)
+  }, [propositions, caisse, cat, graine, chercher, edition])
 
   useEffect(() => abandonner, [])
 
