@@ -115,3 +115,15 @@ test('après un échange puis l’atelier, les décors posés suivent le circuit
   await page.goto(ROND)
   await lesVoit()
 })
+
+test('après un échange de rails, la carte de « Mes circuits » compte comme la fiche', async ({ page }) => {
+  await ouvrirLeRond(page)
+  await page.getByRole('button', { name: 'Je ne l’ai pas : Grande courbe' }).click()
+  await page.locator('.proposition').getByRole('button', { name: 'J’échange' }).click()
+  await expect(page.locator('.chapo')).toContainText('9 rails')
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  const carte = page.locator('li.idee').filter({ hasText: 'Rond' })
+  await expect(carte).toContainText('9 rails')
+  await expect(carte.locator('[data-rail]')).toHaveCount(9)
+})

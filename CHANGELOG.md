@@ -29,6 +29,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   de « que des mesures » suivi de « les étoiles sont avec ».
 - **La vue en relief n’annule plus un réglage « Au calme » fait dans un autre
   onglet.**
+- **Après un échange de rails, « Mes circuits » compte comme la fiche** tant que
+  le montage est en route, et la carte montre les rails échangés.
 
 ## 1.2.0 — 28 décembre 2026
 
