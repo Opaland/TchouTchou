@@ -470,3 +470,27 @@ test('sur un écran de 320 px, rien n’est écrit par-dessus le quai à l’ouv
   await enRelief(page, 'GGGGGGGG')
   await expect(page.getByText('Glissez pour tourner autour.')).toBeHidden()
 })
+
+test('avoir insisté sur « Gare » pendant la glisse ne s’oublie pas avec un détour par le plan', async ({ page }) => {
+  await enRelief(page, 'LGGGGLGGGG')
+  await arreterEnGare(page)
+  await expect(page.locator('.va-gare')).toHaveAttribute('data-en-route', 'true')
+  await page.locator('.va-gare').click()
+  await parLePlan(page)
+  // L'appui juste après l'arrivée part de la page : d'ici, il pouvait tomber après les deux secondes de répit.
+  await page.evaluate(() => new Promise<void>((fini) => {
+    const guetter = () => {
+      const b = document.querySelector<HTMLElement>('.va-gare')!
+      const c = document.querySelector('canvas') as unknown as { sonde: () => { vitesse: number } }
+      if (c.sonde().vitesse >= 1 || b.hasAttribute('data-en-route')) return requestAnimationFrame(guetter)
+      setTimeout(() => {
+        b.click()
+        fini()
+      }, 300)
+    }
+    guetter()
+  }))
+  await page.waitForTimeout(800)
+  await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
+  expect(Math.abs((await gare(page))!.ecart)).toBeLessThan(30)
+})

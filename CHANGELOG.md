@@ -29,6 +29,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   redemandé dès que la connexion revient, au lieu d’attendre jusqu’à une minute.
 - **Un son abîmé n’est plus retéléchargé sans fin.** Après trois arrivées
   illisibles, le bruit de remplacement reste, sans user le forfait.
+- **« Gare » se souvient qu’on a insisté.** Passer par le plan pendant que le
+  train glisse vers le quai ne fait plus repartir le train à l’appui suivant.
 
 ## 1.2.0 — 28 décembre 2026
 
