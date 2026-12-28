@@ -764,6 +764,19 @@ test('réappuyer sur l’avertisseur pendant qu’il sonne s’entend : un petit
   expect(erreurs).toEqual([])
 })
 
+test('un son qui n’est pas arrivé est redemandé sans quitter la vue', async ({ page }) => {
+  await ecouter(page)
+  await sansAmbiance(page)
+  let demandes = 0
+  // Le réseau lâche une fois, puis revient.
+  await page.route('**/sons/piles-klaxon.mp3', (route) => (++demandes === 1 ? route.abort() : route.continue()))
+  await ouvrir(page)
+  await pret(page, 'pilesKlaxon')
+  expect(demandes).toBe(2)
+  await page.getByRole('button', { name: 'Klaxon du train' }).click()
+  expect((await sondeSon(page))!.avertisseur).toBe('fichier')
+})
+
 test('un fichier abîmé déjà rangé sur l’appareil en est retiré, et la visite suivante retrouve le vrai son', async ({ page }) => {
   const rangees = () =>
     page.evaluate(async () => (await (await caches.open('sons-du-train')).keys()).map((r) => new URL(r.url).pathname.split('/').pop()!).sort())

@@ -323,6 +323,14 @@ export function avertisseurLibre(maintenant: number, finDuPrecedent: number): bo
 /** Le « toc » d'un appui pendant que l'avertisseur sonne : bref, et jamais plus d'un par `ecart` secondes. */
 export const RAPPEL = { hauteur: 1400, duree: 0.05, volume: 1.4, ecart: 0.15 }
 
+/** Secondes d'attente avant de redemander un son resté introuvable ; la dernière vaut pour toutes les suivantes. */
+const REPRISES = [2, 10, 30, 60]
+
+/** Le son a échoué `echecs` fois, la dernière il y a `depuis` secondes : faut-il le redemander ? */
+export function aRedemander(echecs: number, depuis: number): boolean {
+  return depuis >= REPRISES[Math.min(echecs, REPRISES.length) - 1]!
+}
+
 /** Le moteur enregistré de chaque train, joué en boucle ; la vapeur, elle, bat à coups séparés. */
 export const MOTEURS: Record<ModeleLoco, IdSon | null> = {
   electrique: 'pilesMoteur',

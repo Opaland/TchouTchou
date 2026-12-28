@@ -1,6 +1,7 @@
 import type { ModeleLoco } from '../domaine/locomotives'
 import type { CoinVivant } from './decor'
 import {
+  aRedemander,
   avanceDuRythme,
   avertisseurLibre,
   AVERTISSEURS,
@@ -255,10 +256,19 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
   let carillons = 0
   let clochettes = 0
   let sonnettes = 0
+  /** Les sons en échec : combien de fois, et depuis quand (infini pendant qu'on les redemande). */
+  const echoues: Partial<Record<IdSon, { echecs: number; depuis: number }>> = {}
+  const aReprendre = (id: IdSon) => {
+    const rate = echoues[id]
+    return rate !== undefined && aRedemander(rate.echecs, ctx.currentTime - rate.depuis)
+  }
   const charger = () => {
     for (const id of sonsUtiles({ modele, ...besoins })) {
-      if (etats[id]) continue
-      etats[id] = 'attente'
+      if (etats[id] && !aReprendre(id)) continue
+      const rate = echoues[id]
+      // Redemandé, il reste « en échec » jusqu'à son arrivée : le repli continue de le remplacer.
+      if (rate) rate.depuis = Infinity
+      else etats[id] = 'attente'
       recevoir(ctx, id, SONS.find((s) => s.id === id)!.fichier)
         .then(({ echantillons, frequence }) => {
           if (ferme) return
@@ -275,11 +285,13 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
             boucles[id] = { source, gain }
           }
           etats[id] = 'pret'
+          delete echoues[id]
           regler()
         })
         .catch(() => {
           // Fichier absent, abîmé, ou réseau coupé : le bruit calculé le remplace.
           etats[id] = 'echec'
+          echoues[id] = { echecs: (echoues[id]?.echecs ?? 0) + 1, depuis: ctx.currentTime }
         })
     }
   }
@@ -488,7 +500,11 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
       }
     }
   }
-  const horloge = window.setInterval(battre, 70)
+  const horloge = window.setInterval(() => {
+    // L'heure du son n'avance pas en pause : on ne redemande rien pour un train qu'on n'écoute pas.
+    if (!ferme && (Object.keys(echoues) as IdSon[]).some(aReprendre)) charger()
+    battre()
+  }, 70)
 
   /** Une note tenue, avec attaque et extinction douces. */
   const note = (vers: AudioNode, type: OscillatorType, frequence: number, debut: number, duree: number, volume: number, glisse = 0) => {
