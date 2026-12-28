@@ -528,6 +528,14 @@ const LOT_GRAND = 3
 const PART_GRANDE = 0.75
 
 /**
+ * Vrai si même le plus grand de ces circuits laisse de côté plus du quart de ce qu'un circuit peut porter :
+ * la caisse, ou les `MAX_PIECES` pièces au-delà desquelles aucun ne va.
+ */
+export function laisseDeCote(rails: number[], voie: number): boolean {
+  return Math.max(0, ...rails) < PART_GRANDE * Math.min(voie, MAX_PIECES)
+}
+
+/**
  * Les géants qui tiennent et se montent, au plus `LOT_GRAND`, de dessins différents. Un géant déjà
  * montré ne revient que si aucun nouveau n'existe ; écarté ou déjà monté, il ne revient pas.
  */
@@ -584,7 +592,7 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
 /** « Le plus grand possible » : les géants, et les formes ordinaires quand aucun n'emploie assez de la caisse. */
 function proposerGrand(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
   const grands = presenter(lesGeants(inv, cat, opt).slice(0, opt.nombre), inv, cat, opt)
-  if ((grands[0]?.rails ?? 0) >= PART_GRANDE * totalVoie(inv, cat)) return grands
+  if (!laisseDeCote(grands.map((p) => p.rails), totalVoie(inv, cat))) return grands
   const autres = proposerUnLot(inv, cat, { ...opt, nombre: Math.max(opt.nombre, 6) })
   return [...grands, ...autres].sort((a, b) => b.rails - a.rails).slice(0, Math.min(opt.nombre, LOT_GRAND))
 }

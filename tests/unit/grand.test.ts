@@ -5,7 +5,7 @@ import { placer, type Piece } from '../../src/domaine/piece'
 import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, totalVoie, type Inventaire } from '../../src/domaine/pieces'
 import { MAX_PIECES } from '../../src/domaine/partage'
 import { assainir } from '../../src/domaine/sauvegarde'
-import { proposer, signature, type OptionsSolveur } from '../../src/domaine/solveur'
+import { laisseDeCote, proposer, signature, type OptionsSolveur } from '../../src/domaine/solveur'
 import { supports, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
@@ -44,6 +44,7 @@ describe('le plus grand circuit possible', () => {
     const plate = Object.fromEntries(Object.entries(CAISSE_190).filter(([id]) => !['rampe', 'pilier', 'tunnel'].includes(id)))
     const lot = grand(plate)
     expect(lot.every((p) => !p.avecPont)).toBe(true)
+    expect(lot.map((p) => p.famille)).toEqual(['geant', 'geant', 'geant'])
     expect(lot[0]!.rails).toBeGreaterThanOrEqual(0.75 * totalVoie(plate, cat))
     expect(valide(plate, lot)).toBe(true)
   })
@@ -51,7 +52,7 @@ describe('le plus grand circuit possible', () => {
   it('tient dans la pièce dessinée, meuble évité', () => {
     const piece: Piece = { largeur: 5000, profondeur: 4000, meubles: [{ id: 'm1', genre: 'autre', x: 0, y: 0, largeur: 500, profondeur: 500 }] }
     const lot = grand(CAISSE_190, { piece })
-    expect(lot.length).toBeGreaterThan(0)
+    expect(lot.map((p) => p.famille)).toContain('geant')
     for (const p of lot) expect(placer(p.circuit, cat, piece, 40)).not.toBeNull()
     expect(lot[0]!.rails).toBeGreaterThan(totalVoie(CAISSE_190, cat) / 2)
   })
@@ -59,6 +60,7 @@ describe('le plus grand circuit possible', () => {
   it('se referme avec d’autres mesures de rails', () => {
     const brio = indexer(catalogue(COTES_BRIO))
     const lot = grand(CAISSE_190, {}, brio)
+    expect(lot[0]!.famille).toBe('geant')
     expect(lot[0]!.rails).toBeGreaterThanOrEqual(0.75 * totalVoie(CAISSE_190, brio))
     expect(valide(CAISSE_190, lot, brio)).toBe(true)
   })
@@ -83,6 +85,17 @@ describe('le plus grand circuit possible', () => {
     const ordinaire = proposer(CAISSE_50, cat, { graine: 1, essais: 2500, nombre: 6, largeur: 40 })
     expect(lot[0]!.rails).toBeGreaterThanOrEqual(ordinaire[0]!.rails)
     expect(lot.map((p) => p.rails)).toEqual([...lot.map((p) => p.rails)].sort((a, b) => b - a))
+  })
+
+  it('au-delà de ce qu’un circuit peut porter, le géant de 400 rails n’est pas « bridé »', () => {
+    const enorme = caisses50(13)
+    expect(0.75 * totalVoie(enorme, cat)).toBeGreaterThan(MAX_PIECES)
+    const lot = grand(enorme)
+    // Les géants suffisent : les formes ordinaires ne s'en mêlent pas.
+    expect(lot.map((p) => p.famille)).toEqual(['geant', 'geant', 'geant'])
+    expect(laisseDeCote(lot.map((p) => p.rails), totalVoie(enorme, cat))).toBe(false)
+    expect(laisseDeCote([200, 400], 480)).toBe(false)
+    expect(laisseDeCote([200], 480)).toBe(true)
   })
 
   it('la demande se garde sur l’appareil', () => {

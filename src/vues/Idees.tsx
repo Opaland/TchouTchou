@@ -6,7 +6,7 @@ import { borner, type Voulu } from '../domaine/demande'
 import { estEcarte } from '../domaine/ecartes'
 import { aEcarter, formesMontees, parForme, trouver } from '../domaine/montes'
 import { catalogue, COFFRET_ESSAI, indexer, totalVoie } from '../domaine/pieces'
-import { avecPromis, diagnostiquer, expliquer, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
+import { avecPromis, diagnostiquer, expliquer, laisseDeCote, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import type { Piece } from '../domaine/piece'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
@@ -318,7 +318,7 @@ export function Idees() {
   const cherche = propositions === null || (sansIdee && pourquoi === null)
 
   // Demandé le plus grand, et même le premier laisse plus du quart de la caisse : on le dit, et ce qui limite.
-  const bride = leplusGrand && !cherche && idees.length > 0 && idees[0]!.p.rails < 0.75 * rails
+  const bride = leplusGrand && !cherche && idees.length > 0 && laisseDeCote(idees.map((i) => i.p.rails), rails)
   const lotMontre = !cherche && !pourquoi && idees.length > 0
   // Les outils du parent. Sous le premier circuit quand un lot est montré : rien ne doit séparer l'enfant du train qui roule.
   const outils = (essai || !piece) && (
