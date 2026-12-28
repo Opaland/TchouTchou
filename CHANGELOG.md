@@ -701,6 +701,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans « Ma collection », la vignette dit chaque sorte de rail qui manque, pas
   seulement la première. Et la copie de secours annonce aussi les étoiles et les
   circuits écartés, avant de les remplacer.
+- **« Mes circuits » vide tutoie l'enfant**, comme les boutons en dessous.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
   iPhone, l'icône était en SVG, que l'iPhone ne sait pas lire : il la
   remplaçait par une capture de la page. Sur Android, la même image servait

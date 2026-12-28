@@ -324,3 +324,9 @@ test('une pièce déjà dessinée est rappelée en tête, avant les idées', asy
   await expect(page.getByRole('button', { name: 'Modifier ma pièce' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Dessiner ma pièce' })).toHaveCount(0)
 })
+
+test('« Mes circuits » vide tutoie, comme les boutons en dessous (issue 452)', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await expect(page.locator('.avis')).toHaveText(/Aucun circuit gardé pour l’instant\. Touche «\sGarder\s» sur un circuit qui te plaît, ou invente le tien\./)
+})
