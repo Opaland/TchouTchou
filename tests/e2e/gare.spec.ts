@@ -246,7 +246,7 @@ test('« Arrêt » juste avant la gare : « Gare » s’allume le temps de la gl
   await arreterEnGare(page)
   // Il roule encore vers le quai, et l'écran le dit.
   await expect(bouton).toHaveAttribute('data-en-route', 'true')
-  await expect(page.locator('.scene [role="status"]')).toHaveText('Le train va à la gare.')
+  await expect(page.locator('.scene [role="status"]')).toHaveText('Le train s’arrête à la gare.')
   // Un petit doigt appuie sur ce qui s'allume, pendant la glisse puis juste après : le train reste à quai.
   // Les deux appuis partent de la page : d'ici, un aller-retour lent les faisait tomber après les deux secondes de répit.
   expect(await page.evaluate(() => new Promise<boolean>((fini) => {
@@ -493,4 +493,31 @@ test('avoir insisté sur « Gare » pendant la glisse ne s’oublie pas avec un 
   await page.waitForTimeout(800)
   await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
   expect(Math.abs((await gare(page))!.ecart)).toBeLessThan(30)
+})
+
+test('« Gare » allumé par le frein ne se peint ni ne se dit comme « Gare » demandé', async ({ page }) => {
+  await enRelief(page, 'LGGGGLGGGG')
+  const bouton = page.locator('.va-gare')
+  const fond = () => bouton.evaluate((b) => getComputedStyle(b).backgroundColor)
+  const etat = page.locator('.scene [role="status"]')
+  await bouton.click()
+  await expect(etat).toHaveText('Le train va à la gare.')
+  await expect(bouton).not.toHaveAttribute('data-frein')
+  const demande = await fond()
+  await page.getByRole('button', { name: 'Doucement' }).click()
+  await expect(bouton).not.toHaveAttribute('data-en-route')
+  const eteint = await fond()
+  // La glisse est courte : la page relève elle-même la couleur et la phrase à l'instant où le frein allume le bouton.
+  await bouton.evaluate((b) => {
+    const releve = window as unknown as { frein?: { fond: string; etat: string } }
+    new MutationObserver(() => {
+      if (b.hasAttribute('data-frein')) releve.frein ??= { fond: getComputedStyle(b).backgroundColor, etat: document.querySelector('.scene [role="status"]')!.textContent! }
+    }).observe(b.parentElement!, { subtree: true, attributes: true, childList: true, characterData: true })
+  })
+  await arreterEnGare(page)
+  const frein = () => page.evaluate(() => (window as unknown as { frein?: { fond: string; etat: string } }).frein)
+  await expect.poll(frein).toBeDefined()
+  expect((await frein())!.etat).toBe('Le train s’arrête à la gare.')
+  expect((await frein())!.fond).not.toBe(demande)
+  expect((await frein())!.fond).not.toBe(eteint)
 })

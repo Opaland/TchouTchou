@@ -599,6 +599,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
                   className="va-gare"
                   aria-label="Aller à la gare"
                   data-en-route={versLaGare || glisse || undefined}
+                  data-frein={glisse || undefined}
                   onClick={() => {
                     reveillerSon()
                     partirPourLaGare()
@@ -609,7 +610,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
                 </button>
                 {/* Le lecteur d'écran entend monter les voyageurs, pas le compte des tours qui change sans cesse. */}
                 <span className="cache" role="status">
-                  {versLaGare || glisse ? 'Le train va à la gare.' : gare.montes > 0 ? typo(`${gare.montes} ${gare.montes > 1 ? 'voyageurs montent' : 'voyageur monte'} !`) : ''}
+                  {versLaGare ? 'Le train va à la gare.' : glisse ? 'Le train s’arrête à la gare.' : gare.montes > 0 ? typo(`${gare.montes} ${gare.montes > 1 ? 'voyageurs montent' : 'voyageur monte'} !`) : ''}
                 </span>
                   </>
                 )}
