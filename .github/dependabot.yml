@@ -1,12 +1,38 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
-
+# Mises à jour automatiques : https://docs.github.com/code-security/dependabot
+# Les montées mineures et correctives arrivent groupées, pour ne pas occuper
+# la chaîne avec une PR par paquet. Une majeure garde sa PR à elle, sauf chez
+# three et react, dont les paquets montent ensemble.
 version: 2
 updates:
-  - package-ecosystem: "" # See documentation for possible values
-    directory: "/" # Location of package manifests
+  - package-ecosystem: npm
+    directory: /
     schedule:
-      interval: "weekly"
+      interval: weekly
+      day: monday
+    # Une version toute neuve attend une semaine : le temps qu'un paquet piégé ou cassé soit retiré.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: Dépendances
+    # Un paquet va dans le premier groupe qui le nomme.
+    groups:
+      three:
+        patterns: [three, "@types/three"]
+      react:
+        patterns: [react, react-dom, "@types/react", "@types/react-dom"]
+      mineures:
+        patterns: ["*"]
+        update-types: [minor, patch]
 
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: Chaîne
+    groups:
+      actions:
+        patterns: ["*"]
