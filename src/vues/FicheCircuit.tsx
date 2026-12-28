@@ -1,5 +1,5 @@
 import { useJeu } from '../jeu/etat'
-import { lazy, Suspense, useMemo, useState, useRef } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, useRef } from 'react'
 import { emprise, type Circuit, type Element } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
@@ -19,10 +19,12 @@ import { reprise } from '../domaine/montage'
 import { cm } from './Idees'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
+import { Decorer, useDecors } from './Decorer'
 import { direRails } from './rails'
 import { useEchanges } from './echanges'
 import { BoutonMonte, Fete, MarqueMonte } from './Monte'
 import { DessinLoco } from './DessinLoco'
+import { DessinDecor } from './DessinDecor'
 import { Partage, useLienCircuit } from './Partage'
 import { Picto } from './Picto'
 import { AjoutCaisse } from './AjoutCaisse'
@@ -61,6 +63,18 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const [mode, setMode] = useState<Mode>(() => useMagasin.getState().vueOuverture)
   const [montage, setMontage] = useState(false)
   const jouer = useJeu((s) => s.jouer)
+  const [decorer, setDecorer] = useState(false)
+  // Au clavier, en sortant de « Décorer », on revient sur le bouton qui y menait.
+  const entreeDecor = useRef<HTMLButtonElement>(null)
+  const sortiDuDecor = useRef(false)
+  useEffect(() => {
+    if (decorer) sortiDuDecor.current = true
+    else if (sortiDuDecor.current) {
+      sortiDuDecor.current = false
+      entreeDecor.current?.focus({ preventScroll: true })
+    }
+  }, [decorer])
+  const decors = useDecors(circuit)
   // Un guide laissé en route sur ce circuit : le bouton le dit, et y ramène.
   const aReprendre = reprise(enRoute, circuit)
   // Les rails mis à la place de ceux qu'on n'a pas : le plan, les listes et le guide les suivent.
@@ -167,6 +181,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         }}
       />
     )
+  if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} fermer={() => setDecorer(false)} />
 
   return (
     <section className="page fiche">
@@ -217,7 +232,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </div>
 
       {mode === 'plan' ? (
-        <PlanAnime circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris}>
+        <PlanAnime circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} decors={decors} origine={circuit}>
           {(plan, bouton) => (
             <>
               <div className="tapis">{plan}</div>
@@ -228,14 +243,14 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       ) : (
         <div className="tapis">
           <Suspense fallback={<p className="avis">On pose les rails…</p>}>
-            <Vue3D circuit={suivi} cat={cat} largeur={cotes.largeur} vue={mode} />
+            <Vue3D circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} />
           </Suspense>
         </div>
       )}
       {mode !== 'plan' && (
         // À l'impression, la vue 3D ne sort pas : on imprime toujours le plan.
         <div className="tapis pour-impression">
-          <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} />
+          <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} decors={decors} origine={circuit} />
         </div>
       )}
       <Legende presents={infos.presents} />
@@ -275,6 +290,10 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             Piloter dans le jeu
           </button>
         )}
+        <button ref={entreeDecor} type="button" className="bouton entree-decor" onClick={() => setDecorer(true)}>
+          <DessinDecor genre="arbre" />
+          Décorer
+        </button>
         <BoutonMonte circuit={circuit} monte={monte} />
       </div>
       <Fete circuit={circuit} />
