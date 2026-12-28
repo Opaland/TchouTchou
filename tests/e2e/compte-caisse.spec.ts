@@ -65,3 +65,35 @@ test('le tableau ne s’imprime que si on le demande, et la feuille tient alors 
   const pdf = (await page.pdf({ format: 'A4' })).toString('latin1')
   expect((pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length).toBe(1)
 })
+
+/** Deux petites courbes et sept grandes : on n'a pas les petites, une grande les remplace et le circuit devient un rond. */
+const AVEC_PETITES = '/#circuit=ggGGGGGGG&nom=Presque'
+
+async function echangerLesPetites(page: Page) {
+  await arriver(page)
+  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 16, 'courbe-petite': 2 } }, version: 0 })))
+  await page.goto(AVEC_PETITES)
+  await page.reload()
+  await page.getByRole('button', { name: 'Je ne l’ai pas : Petite courbe' }).click()
+  await page.locator('.proposition').getByRole('button', { name: 'J’échange' }).click()
+}
+
+test('après un échange, le deuxième circuit se fonde sur le circuit adapté, pas sur celui d’origine', async ({ page }) => {
+  await echangerLesPetites(page)
+  await page.getByRole('button', { name: 'Un deuxième circuit avec le reste' }).click()
+  // Il reste huit grandes courbes : le même rond que celui qu'on monte maintenant.
+  await expect(page.locator('.second')).toContainText('même tracé')
+  await expect(page.locator('.second button')).toHaveCount(0)
+})
+
+test('après un échange, le deuxième circuit ne demande pas le rail qu’on n’a pas', async ({ page }) => {
+  await arriver(page)
+  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 16, 'courbe-petite': 2 } }, version: 0 })))
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+  await page.reload()
+  await page.getByRole('button', { name: 'Je ne l’ai pas : Grande courbe' }).click()
+  await page.locator('.proposition').getByRole('button', { name: 'J’échange' }).click()
+  // La caisse dit seize grandes, mais on n'a pas trouvé la huitième : les neuf « restantes » ne sont pas là.
+  await expect(page.locator('.chapo')).toContainText('9 rails')
+  await expect(page.getByRole('button', { name: 'Un deuxième circuit avec le reste' })).toHaveCount(0)
+})
