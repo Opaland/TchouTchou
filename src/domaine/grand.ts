@@ -1,0 +1,171 @@
+/**
+ * Le très grand circuit, sur demande : un mille-pattes qui prend presque toute la caisse.
+ *
+ * Il est fait de deux moitiés identiques qui tournent chacune d'un demi-tour : mises bout à bout,
+ * elles se referment exactement, quelles que soient les longueurs des rails. Tout ce qui reste à
+ * choisir est donc libre : le nombre de dents, leur profondeur, les vagues qui emploient les courbes
+ * en trop, et un pont. Rien n'est jugé ici : `valider` tranche ensuite, comme pour les autres formes.
+ */
+import { entier, type Alea } from './alea'
+import { emprise, type Catalogue, type Element } from './circuit'
+import { C, D, d, DESCEND, G, g, L, MONTE } from './formes'
+import { MAX_PIECES } from './partage'
+import { PILIER_TUNNEL } from './validation'
+import type { Inventaire } from './pieces'
+
+export interface Geant {
+  elements: Element[]
+  /** Nombre de dents de chaque côté : deux géants de même `dents` et de même `pont` se ressemblent. */
+  dents: number
+  pont: boolean
+}
+
+interface Stock {
+  G: number
+  g: number
+}
+
+const fois = (e: Element, n: number): Element[] => Array<Element>(Math.max(0, n)).fill(e)
+
+/** Un virage de 45° ou de 90°, les petites courbes d'abord : elles font plus de rails posés. */
+function virage(stock: Stock, pas: 2 | 4, sens: 1 | -1): Element[] {
+  const petites = Math.min(pas, stock.g - (stock.g % 2), 2 * pas)
+  const grandes = (pas - petites) / 2
+  stock.g -= petites
+  stock.G -= grandes
+  const [grande, petite] = sens === 1 ? [G, g] : [D, d]
+  return [...fois(petite, petites / 2), ...fois(grande, grandes), ...fois(petite, petites / 2)]
+}
+
+/** Une vague : la voie s'écarte et revient, sans changer de direction. Elle emploie deux virages de 90°. */
+function vague(stock: Stock): Element[] {
+  return [...virage(stock, 2, -1), ...virage(stock, 2, 1), ...virage(stock, 2, 1), ...virage(stock, 2, -1)]
+}
+
+/** Le même côté parcouru dans l'autre sens : ainsi les deux côtés d'une dent restent parallèles. */
+const retour = (els: Element[]): Element[] => [...els].reverse().map((e) => (e.sens ? { piece: e.piece, sens: e.sens === 1 ? -1 : 1 } : e))
+
+/** Partage `total` en `n` parts inégales, tirées au hasard, sans rien perdre. */
+function partager(total: number, n: number, alea: Alea): number[] {
+  const poids = Array.from({ length: n }, () => 3 + entier(alea, 0, 2))
+  const somme = poids.reduce((s, p) => s + p, 0)
+  const parts = poids.map((p) => Math.floor((total * p) / somme))
+  let reste = total - parts.reduce((s, p) => s + p, 0)
+  for (let i = entier(alea, 0, n - 1); reste > 0; i = (i + 1) % n, reste--) parts[i]!++
+  return parts
+}
+
+/** Le pont : la voie finit par un tour de trois virages et repasse sous elle-même. Ce qu'il prend en droites. */
+const PONT = { longues: 9, courtes: 2 }
+
+/**
+ * Une moitié du géant. `budget` : ce que la moitié peut employer. `hauteur` : la part des droites
+ * qui allonge les dents, le reste élargit le circuit. `null` si le budget n'y suffit pas.
+ */
+function moitie(budget: { G: number; g: number; L: number; C: number; max: number }, dents: number, pont: boolean, hauteur: number, alea: Alea): Element[] | null {
+  const stock: Stock = { G: budget.G, g: budget.g }
+  const quarts = Math.floor((2 * stock.G + stock.g - (stock.g % 2)) / 4)
+  // Quatre virages par dent, deux pour revenir, deux de plus pour le tour du pont.
+  const coins = 4 * dents + (pont ? 4 : 2)
+  if (quarts < coins) return null
+  let longues = budget.L - (pont ? PONT.longues : 0)
+  let courtes = budget.C - (pont ? PONT.courtes : 0)
+  if (longues < 0 || courtes < 0) return null
+  // Ce qui reste de courbes après les coins part en vagues, sans dépasser le nombre de pièces permis.
+  const fixes = (pont ? PONT.longues + PONT.courtes + 2 : 0) + coins * 4
+  const vagues = Math.min(Math.floor((quarts - coins) / 2), 3 * dents, Math.max(0, Math.floor((budget.max - fixes) / 8)))
+  const parDent = partager(Math.floor(vagues / 2), dents, alea)
+  const auBout = vagues % 2
+
+  const q = (sens: 1 | -1) => virage(stock, 4, sens)
+  const ondes = (n: number) => Array.from({ length: n }, () => vague(stock)).flat()
+
+  // Les coins d'abord, ils sont indispensables ; les vagues prennent ce qui reste.
+  const coinsDents = Array.from({ length: dents }, () => [q(-1), q(1), q(1), q(-1)])
+  const coinsBout = Array.from({ length: pont ? 4 : 2 }, (_, i) => q(pont && i < 3 ? -1 : 1))
+  const cotes = parDent.map((n) => ondes(n))
+  const boutOndes = ondes(auBout)
+
+  // Trop de droites pour le nombre de pièces permis : on en laisse dans la caisse, les courtes d'abord.
+  const courbes = [...coinsDents.flat(2), ...coinsBout.flat(), ...cotes.flat(), ...cotes.flat(), ...boutOndes].length
+  let place = budget.max - courbes - (pont ? PONT.longues + PONT.courtes + 2 : 0)
+  if (place < 0) return null
+  longues = Math.min(longues, place)
+  place -= longues
+  courtes = Math.min(courtes, place)
+
+  // Les deux côtés d'une dent reçoivent autant de droites l'un que l'autre.
+  const paires = (total: number) => partager(Math.floor((total * hauteur) / 2), dents, alea)
+  const profL = paires(longues)
+  const profC = paires(courtes)
+  const restL = longues - 2 * profL.reduce((s, n) => s + n, 0)
+  const restC = courtes - 2 * profC.reduce((s, n) => s + n, 0)
+  // Le reste élargit : entre les dents et au bout de chacune.
+  const platL = partager(restL, 2 * dents, alea)
+  const platC = partager(restC, 2 * dents, alea)
+
+  const sortie: Element[] = []
+  for (let i = 0; i < dents; i++) {
+    const [a, b, c, e] = coinsDents[i]!
+    const cote = [...cotes[i]!, ...fois(L, profL[i]!), ...fois(C, profC[i]!)]
+    sortie.push(...fois(L, platL[2 * i]!), ...fois(C, platC[2 * i]!), ...a!, ...cote, ...b!, ...fois(L, platL[2 * i + 1]!), ...fois(C, platC[2 * i + 1]!), ...c!, ...retour(cote), ...e!)
+  }
+  if (!pont) {
+    sortie.push(...coinsBout[0]!, ...boutOndes, ...coinsBout[1]!)
+  } else {
+    const [a, b, c, e] = coinsBout
+    // La voie monte, passe, redescend ; fait le tour ; revient en travers, au sol, sous la pièce du milieu.
+    sortie.push(MONTE, L, DESCEND, C, C, ...a!, L, L, ...b!, L, L, ...c!, L, L, L, L, ...boutOndes, ...e!)
+  }
+  return sortie
+}
+
+export interface PlaceGeant {
+  largeur: number
+  profondeur: number
+}
+
+/** Parts du budget essayées, de la plus grande à la plus petite, quand le géant entier ne tient pas. */
+const PARTS = [1, 0.88, 0.76, 0.64, 0.52, 0.42, 0.33]
+const HAUTEURS = [1, 0.8, 0.6, 0.4, 0.2]
+const DENTS_MAX = 14
+/**
+ * Ce qu'un rail posé occupe de sol, en mm² : deux voies voisines sont à deux rayons l'une de l'autre.
+ * Une part qui ne peut visiblement pas tenir dans la place n'est même pas dessinée.
+ */
+const SOL_PAR_RAIL = 45_000
+
+/**
+ * Les géants que la caisse permet et qui tiennent dans le rectangle `place`. Ils viennent par paquets,
+ * d'une part du budget à la suivante, du plus fourni au moins fourni : qui en a assez s'arrête là et
+ * ne paie pas le reste. Dans un paquet, à nombre de rails égal (à 3 % près), avec pont d'abord, puis le
+ * plus ramassé. `inv` est la caisse telle que la fabrique la voit (droites longues et courtes).
+ */
+export function* geants(inv: Inventaire, cat: Catalogue, alea: Alea, place: PlaceGeant, largeurVoie: number): Generator<Geant> {
+  const q = (id: string) => inv[id] ?? 0
+  const rampes = q('rampe')
+  const appuis = q('pilier') + q(PILIER_TUNNEL)
+  const voie = q('courbe-grande') + q('courbe-petite') + q('droite-longue') + q('droite-courte')
+  const [petit, grand] = [Math.min(place.largeur, place.profondeur), Math.max(place.largeur, place.profondeur)]
+  for (const part of PARTS) {
+    if (Math.min(voie * part, MAX_PIECES * part) * SOL_PAR_RAIL > petit * grand) continue
+    const moit = (n: number) => Math.floor((n * part) / 2)
+    const budget = { G: moit(q('courbe-grande')), g: moit(q('courbe-petite')), L: moit(q('droite-longue')), C: moit(q('droite-courte')), max: Math.floor((MAX_PIECES * part) / 2) }
+    const trouves: Array<Geant & { rails: number; aire: number }> = []
+    for (let dents = 1; dents <= DENTS_MAX; dents++) {
+      for (const pont of rampes >= 4 && appuis >= 4 ? [true, false] : [false]) {
+        for (const hauteur of HAUTEURS) {
+          const demi = moitie(budget, dents, pont, hauteur, alea)
+          if (!demi) continue
+          const elements = [...demi, ...demi]
+          const e = emprise({ id: '', nom: '', elements }, cat, largeurVoie)
+          if (Math.min(e.largeur, e.profondeur) > petit || Math.max(e.largeur, e.profondeur) > grand) continue
+          trouves.push({ elements, dents, pont, rails: elements.length, aire: e.largeur * e.profondeur })
+        }
+      }
+    }
+    const record = Math.max(0, ...trouves.map((t) => t.rails))
+    const palier = (t: { rails: number }) => Math.floor((record - t.rails) / Math.max(1, 0.03 * record))
+    yield* trouves.sort((a, b) => palier(a) - palier(b) || Number(b.pont) - Number(a.pont) || a.aire - b.aire)
+  }
+}

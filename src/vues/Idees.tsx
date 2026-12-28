@@ -192,6 +192,7 @@ export function Idees() {
   const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, montesRetires, marquage } = useMagasin()
   const voulu = useMagasin((s) => s.voulu)
   const neufs = useMagasin((s) => s.neufs)
+  const grand = useMagasin((s) => s.grand)
   const pieceVenue = useMagasin((s) => s.pieceVenue)
   const [edition, setEdition] = useState(false)
   const titre = useRef<HTMLHeadingElement>(null)
@@ -233,6 +234,7 @@ export function Idees() {
   const essai = totalVoie(inventaire, cat) === 0
   // Sans caisse, « Je veux… » n'est pas là : sa case ne doit pas agir en cachette.
   const jamaisMontes = neufs && !essai
+  const leplusGrand = grand && !essai
   // Ce que le moteur ne doit pas proposer du tout : les écartés et, à la demande, tout ce qui a déjà été monté.
   const bannis = useMemo(() => ({ ecartes: ecartes.map(signature), montes: jamaisMontes ? formesMontees(favoris, montesRetires) : [] }), [ecartes, jamaisMontes, favoris, montesRetires])
   const desBannis = bannis.ecartes.length + bannis.montes.length > 0
@@ -243,7 +245,7 @@ export function Idees() {
   // La moitié du lot revient : la caisse s'épuise. Un seul circuit revenu parmi des nouveaux ne se commente pas.
   const presqueVu = propositions !== null && propositions.length > 0 && propositions.filter((p) => p.dejaVue).length * 2 >= propositions.length
   // La caisse d'essai n'est pas la leur, et une demande a ses propres réponses : on ne suggère rien là.
-  const renfort = presqueVu && !essai && !exige && <AvecDeuxDePlus inventaire={inventaire} cotes={cotes} piece={piece} apresAjout={noterAjout} />
+  const renfort = presqueVu && !essai && !exige && !leplusGrand && <AvecDeuxDePlus inventaire={inventaire} cotes={cotes} piece={piece} apresAjout={noterAjout} />
 
   const chercher = useCallback(
     (nouvelleGraine: number) => {
@@ -255,6 +257,7 @@ export function Idees() {
         // Le solveur reçoit les deux : la pièce où les circuits doivent tenir, et les formes à écarter.
         piece: piece ?? undefined,
         voulu: exige ? demande : undefined,
+        grand: leplusGrand,
         // Lu au moment de chercher : ce qui a déjà été montré ne revient pas, et
         // les circuits déjà montés sont ceux qui attendent le plus longtemps.
         // Le coffret d'essai a sa propre mémoire, le temps de la visite : elle ne déteint pas sur la vraie caisse.
@@ -271,7 +274,7 @@ export function Idees() {
         () => proposer(caisse, cat, options),
       )
     },
-    [caisse, essai, cotes, piece, cat, demande, exige, bannis, definirPropositions],
+    [caisse, essai, cotes, piece, cat, demande, exige, leplusGrand, bannis, definirPropositions],
   )
 
   // Tant qu'on dessine la pièce, on ne relance pas la recherche à chaque geste.
@@ -314,6 +317,8 @@ export function Idees() {
   const pourquoi: Cause | null = !sansIdee ? null : !piece && !exige && !desBannis ? 'caisse' : (trouvee?.cause ?? null)
   const cherche = propositions === null || (sansIdee && pourquoi === null)
 
+  // Demandé le plus grand, et même le premier laisse plus du quart de la caisse : on le dit, et ce qui limite.
+  const bride = leplusGrand && !cherche && idees.length > 0 && idees[0]!.p.rails < 0.75 * rails
   const lotMontre = !cherche && !pourquoi && idees.length > 0
   // Les outils du parent. Sous le premier circuit quand un lot est montré : rien ne doit séparer l'enfant du train qui roule.
   const outils = (essai || !piece) && (
@@ -432,6 +437,11 @@ export function Idees() {
         </div>
       ) : (
         <>
+          {bride && (
+            <p className="note">
+              {typo(piece ? 'Je n’ai pas trouvé de plus grand circuit qui tienne dans cette pièce.' : 'Je n’ai pas trouvé de plus grand circuit avec ces rails.')}
+            </p>
+          )}
           {presqueVu && (
             <p className="note" role="status">
               {typo(

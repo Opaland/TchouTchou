@@ -25,6 +25,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **« Le plus grand circuit possible ».** Une case à cocher dans « Je veux… » :
+  les idées emploient alors le plus de rails que l’application sache placer, la
+  plus fournie en tête. Avec une grosse caisse, un grand mille-pattes à vagues
+  en prend les trois quarts ou plus (400 pièces au maximum), parfois avec deux
+  ponts où la voie repasse sous elle-même. Il faut de la place : souvent plus de
+  4 mètres sur 4. Quand la pièce dessinée ne laisse pas faire mieux, l’écran le
+  dit. Pas encore monté avec de vrais rails.
 - **Sur la fiche d’un circuit : « J’ai », « Il prend », « Il reste ».** Un
   tableau, rail par rail, dit ce que la caisse contient, ce que ce circuit prend
   et ce qui reste (ou ce qui manque). « Un deuxième circuit avec le reste » en
@@ -1077,6 +1084,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Un « géant » fait de deux moitiés identiques** tournées d’un demi-tour : la
+  boucle se referme exactement, quelles que soient les mesures des rails. Il
+  choisit ses dents, ses vagues et un pont d’après la caisse et la pièce.
 - **Le moteur sait remplacer un rail qui manque** : deux petites courbes pour
   une grande (et l’inverse), des droites de même longueur pour une droite, sans
   toucher au pont, et seulement si la boucle se referme encore. Les longueurs
