@@ -84,6 +84,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### Le moteur
 
+#### Préparations
+
+- **Deux trains sur la même boucle, côté calcul** : un moteur qui les fait
+  rouler sans jamais se toucher, celui qui rattrape l’autre ralentit puis
+  attend. Rien n’est branché à l’écran ; dans le jeu « Chef de gare », les deux
+  trains ont leur propre calcul.
+
 #### Préparations techniques
 
 - Après chaque mise en ligne, l’étiquette `vX.Y.Z` et la release GitHub sont
