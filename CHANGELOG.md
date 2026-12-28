@@ -615,6 +615,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
+
+- **Jeu : les boutons ronds sont plus grands** (retour, vue, son, recommencer,
+  train qui roule seul) : 60 px sur tous les téléphones. À texte très agrandi,
+  le dernier ne sort plus de l’écran.
 - Sur un téléphone, les huit trains s'entendent aussi fort les uns que les
   autres ; plusieurs étaient presque muets.
 - L'avertisseur passe au-dessus du train, qui baisse le temps qu'il sonne, et
