@@ -8,7 +8,7 @@ import { assainirMateriel, MATERIEL_VIDE, type Materiel } from './materiel'
 import { COTES_BRIO, COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
 import type { Espace } from './validation'
-import { couperNom, LETTRES, MAX_PIECES, nomPropre } from './partage'
+import { couperNom, decoder, LETTRES, MAX_PIECES, nomPropre } from './partage'
 import { assainirAvancement, type Avancement } from './montage'
 
 /**
@@ -88,6 +88,8 @@ export interface Brouillon {
   nom: string
   /** Les lettres du circuit qu'on retouche : sert à savoir si on y a déjà changé quelque chose. */
   origine?: string
+  /** Les lettres du circuit d'avant la retouche, quand `origine` les a refaites : ses décors sont gardés là. */
+  decorsDe?: string
   /** Mis de côté par « Tout effacer » : il attend qu'on le reprenne, et ne revient pas tout seul. */
   efface?: true
   /** Ouvert depuis un circuit à pièces spéciales, refaites en droites ordinaires : l'atelier le dit. */
@@ -239,6 +241,7 @@ function brouillon(v: unknown): Brouillon | null {
   const elements = o.elements.map(geste).filter((e): e is Element => e !== null).slice(0, MAX_PIECES_ATELIER)
   const sain: Brouillon = { elements, nom: typeof o.nom === 'string' ? couperNom(o.nom, NOM_MAX) : '' }
   if (typeof o.origine === 'string' && ORIGINE_VALIDE.test(o.origine)) sain.origine = o.origine
+  if (typeof o.decorsDe === 'string' && decoder(o.decorsDe)) sain.decorsDe = o.decorsDe
   if (o.efface === true) sain.efface = true
   if (o.refait === true) sain.refait = true
   if (estDefi(o.defi)) sain.defi = o.defi
