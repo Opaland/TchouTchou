@@ -21,6 +21,24 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Corrections
+
+- **Idées de circuits : le tunnel et les piliers servent.** Chaque carte dessine
+  et annonce le tunnel que le circuit sort de la caisse, et non plus seulement
+  quand on le demandait.
+- **Ce qui reste dans la caisse est dit.** Sous les idées, « Pas dans ces
+  idées » nomme les pièces à part qu’aucune n’emploie, et pourquoi.
+
+### Le moteur
+
+#### Corrections
+
+- Un lot d’idées emploie chaque pièce à part de la caisse dès qu’une forme y
+  arrive (piliers, tunnel, pièces spéciales traversées tout droit), au lieu de
+  s’en remettre au hasard.
+
 ## 1.0.0 — 28 décembre 2026
 
 ### L'application

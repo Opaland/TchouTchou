@@ -1,4 +1,5 @@
 import { creerAlea } from './alea'
+import { PIECES_A_PART, piecesEmployees } from './couverture'
 import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
 import { contient, respecte, type Voulu } from './demande'
 import { degagement, habilleur, virtuelle } from './equivalences'
@@ -491,11 +492,61 @@ function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
   completer({ memeFamille: true, sosies: true, patates: true })
   if (vues.size > 0) completer({ memeFamille: true, sosies: true, revoir: true, patates: true })
 
+  couvrir(lot, toutes.filter(tient), {
+    inv,
+    cat,
+    nombre: opt.nombre,
+    valide,
+    dejaVue: (f) => vues.has(f.circuit.id),
+    sosie: (f, autres) => autres.some((x) => jumeaux(x, f)) || (formesVues.get(f.squelette) ?? []).some((x) => x.circuit.id !== f.circuit.id && jumeaux(x, f)),
+  })
+
   // Le plus grand ouvre le lot : c'est lui qui donne envie, le petit facile le suit.
   const grand = lot.reduce((m, f, i) => (f.rails > (lot[m]?.rails ?? 0) ? i : m), 0)
   const ordre = lot.length > 0 ? [lot[grand]!, ...lot.filter((_, i) => i !== grand)] : lot
 
   return presenter(ordre, inv, cat, opt)
+}
+
+/**
+ * Que chaque pièce à part de la caisse serve dans le lot : un circuit qui en emploie une qui manque prend la place
+ * du dernier dont les pièces à part servent toutes ailleurs. Jamais un circuit écarté ou déjà monté ; un déjà vu
+ * seulement quand aucun nouveau n'emploie la pièce.
+ */
+function couvrir(
+  lot: Fiche[],
+  candidates: Fiche[],
+  regles: { inv: Inventaire; cat: Catalogue; nombre: number; valide: (f: Fiche) => boolean; dejaVue: (f: Fiche) => boolean; sosie: (f: Fiche, autres: Fiche[]) => boolean },
+): void {
+  const { inv, cat, nombre, valide, dejaVue, sosie } = regles
+  const possedees = PIECES_A_PART.filter((id) => (inv[id] ?? 0) > 0)
+  if (possedees.length === 0 || lot.length === 0) return
+  const memo = new Map<Fiche, Set<string>>()
+  const emploie = (f: Fiche) => {
+    let ids = memo.get(f)
+    if (!ids) memo.set(f, (ids = piecesEmployees(f.circuit, cat, inv)))
+    return ids
+  }
+  const rangees = [...candidates].sort((a, b) => Number(dejaVue(a)) - Number(dejaVue(b)))
+  for (const id of possedees) {
+    if (lot.some((f) => emploie(f).has(id))) continue
+    const libre = (f: Fiche) => !lot.some((x) => x.circuit.id === f.circuit.id) && emploie(f).has(id) && valide(f)
+    // Jamais le jumeau d'un dessin montré : mieux vaut laisser la pièce que proposer deux fois le même.
+    const trouve = rangees.find((f) => libre(f) && !sosie(f, lot))
+    if (!trouve) continue
+    const fiche = dejaVue(trouve) ? { ...trouve, dejaVue: true } : trouve
+    if (lot.length < nombre) {
+      lot.push(fiche)
+      continue
+    }
+    for (let i = lot.length - 1; i >= 0; i--) {
+      const reste = [...lot.filter((_, k) => k !== i), fiche]
+      if (possedees.every((x) => !emploie(lot[i]!).has(x) || reste.some((f) => emploie(f).has(x)))) {
+        lot[i] = fiche
+        break
+      }
+    }
+  }
 }
 
 /** Les fiches retenues, nommées et mesurées, telles que l'écran les reçoit. */
