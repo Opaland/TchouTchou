@@ -88,14 +88,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Étiquette et release
+      - name: Étiquettes et releases manquantes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          etiquette=$(node scripts/release.mjs etiquette)
-          node scripts/release.mjs notes > notes.md
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$etiquette" >/dev/null 2>&1; then
-            echo "$etiquette existe déjà."
-          else
-            gh release create "$etiquette" --target "$GITHUB_SHA" --title "$etiquette" --notes-file notes.md
-          fi
+          node scripts/release.mjs > versions.tsv
+          while IFS=$'\t' read -r etiquette commit titre; do
+            if gh release view "$etiquette" >/dev/null 2>&1; then
+              echo "$etiquette existe déjà."
+            else
+              [ "$commit" = "-" ] && commit="$GITHUB_SHA"
+              gh release create "$etiquette" --target "$commit" --title "$titre" --notes-file "notes-$etiquette.md"
+            fi
+          done < versions.tsv

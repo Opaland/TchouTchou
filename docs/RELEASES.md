@@ -15,9 +15,10 @@
 3. Dans `CHANGELOG.md`, « Non publié » prend le numéro et la date
    (`## X.Y.Z — 28 décembre 2026`), sous une section « Non publié » vide.
 4. La documentation est mise à jour.
-5. Une fois le site publié, la « Mise en ligne » crée elle-même l'étiquette
-   `vX.Y.Z` et la release GitHub (tâche `etiquette`, `scripts/release.mjs`). Un
-   numéro qui ne concorde pas entre les trois fichiers fait échouer les tests.
+5. Le texte de la release, écrit pour être lu, dans `docs/releases/X.Y.Z.md` :
+   « L’application » puis « Le moteur », les tickets classés en Nouveautés,
+   Améliorations, Corrections. Une fois le site publié, la « Mise en ligne » crée
+   l'étiquette `vX.Y.Z` et la release GitHub (tâche `etiquette`).
 6. Les issues réglées sont fermées, celles qui restent sont redécrites.
 7. Les worktrees et les branches **fusionnées** sont nettoyés. Jamais un
    travail non fusionné.
