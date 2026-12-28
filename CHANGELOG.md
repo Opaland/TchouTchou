@@ -75,6 +75,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   dit « Le véhicule est parti aussi ».
 - **Un long circuit ne paraît plus minuscule sur un téléphone debout.** À partir
   de 4 m, la vue en relief s’ouvre dans le sens qui remplit le mieux l’écran.
+- **Jeu : sur petit téléphone à texte très grand, la carte « Bravo ! » garde ses
+  trois boutons à l’écran.** Le bilan défile au-dessus d’eux.
+- **Jeu : sur petit téléphone, la table est plus grande.** L’animal du joueur passe
+  au-dessus de ses étoiles au lieu d’élargir le compte.
+- **Menu du jeu : le cadenas ne cache plus la gare du haut des tables fermées.** Il
+  prend la place des étoiles, sous le nom.
+- **Menu du jeu : sur téléphone couché et grand écran, le chemin des niveaux est au
+  milieu** au lieu de rester collé à gauche.
 
 ### Le moteur
 

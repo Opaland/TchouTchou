@@ -40,7 +40,7 @@ export function Vignette({ niveau, cat, roule }: { niveau: Niveau; cat: Catalogu
       {niveau.gares.map((g) => {
         const p = poseSur(reseau.segments.get(g.seg)!, g.s)
         return (
-          <g key={g.id} transform={`translate(${p.x} ${p.y}) scale(8.8) translate(-12 -12)`} fill={g.couleur} stroke="#17251f" strokeWidth="1.8" strokeLinejoin="round">
+          <g key={g.id} className="jeu-gare" transform={`translate(${p.x} ${p.y}) scale(8.8) translate(-12 -12)`} fill={g.couleur} stroke="#17251f" strokeWidth="1.8" strokeLinejoin="round">
             {DESSINS[g.forme]}
           </g>
         )

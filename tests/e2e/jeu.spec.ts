@@ -58,6 +58,15 @@ test('le premier niveau se joue jusqu’à la victoire et ouvre le suivant', asy
   await page.setViewportSize({ width: 320, height: 568 })
   const gros = await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
   await expect.poll(() => page.locator('.jeu-bravo').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
+  // Les boutons restent sous le doigt, sans avoir à découvrir que la carte défile (issue 750).
+  const encore = await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  for (const nom of ['Niveau suivant', 'Rejouer', 'Retour']) await expect(fini.getByRole('button', { name: nom })).toBeInViewport({ ratio: 1 })
+  await expect(fini.getByRole('heading', { name: 'Bravo !' })).toBeInViewport({ ratio: 1 })
+  // Arrivé en bas, la dernière ligne du bilan n'est pas cachée derrière eux.
+  await page.locator('.jeu-bravo').evaluate((e) => e.scrollTo(0, e.scrollHeight))
+  const basDuBilan = (await lignes.last().boundingBox())!
+  expect(basDuBilan.y + basDuBilan.height).toBeLessThanOrEqual((await fini.getByRole('button', { name: 'Niveau suivant' }).boundingBox())!.y)
+  await encore.evaluate((e) => (e as Element).remove())
   await gros.evaluate((e) => (e as Element).remove())
   await page.setViewportSize(taille)
   await fini.getByRole('button', { name: 'Niveau suivant' }).click()
@@ -396,4 +405,14 @@ test('téléphone couché : le bouton du temps ne prend pas de hauteur à la tab
   await ouvrirLeJeu(page)
   await page.getByRole('button', { name: /^Niveau 1,/ }).click()
   expect((await toile(page).boundingBox())!.height).toBeGreaterThan(205)
+})
+
+test('petit téléphone : le joueur et son score ne rognent pas la table', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await ouvrirLeJeu(page)
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  await expect(page.getByRole('img', { name: /^Joueur :/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: /^Score :/ })).toBeVisible()
+  // 227 px quand l'animal et les étoiles, sur une ligne, faisaient passer la mission à la ligne (issue 751).
+  expect((await toile(page).boundingBox())!.height).toBeGreaterThanOrEqual(255)
 })
