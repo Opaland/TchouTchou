@@ -52,6 +52,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   (`scripts/verifier-pwa.mjs`), agents `pwa` et `gardien-ia`, skills
   `verifier-pwa`, `audit-lot` et `release`.
 
+### Le moteur
+
+#### Préparations techniques
+
+- Le parcours « Qui joue ? » à l’arrivée tolère un écart de mesure d’un point, qui bloquait la mise à jour de Playwright (#756).
+
 ## 1.3.0 — 28 décembre 2026
 
 ### L'application

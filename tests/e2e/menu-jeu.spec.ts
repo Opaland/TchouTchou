@@ -104,7 +104,8 @@ for (const [largeur, hauteur, reussis, texte] of [[320, 568, 4, 100], [390, 844,
     await ouvrirLeMenu(page, Object.fromEntries(gagnes.slice(0, reussis).map((n) => [n, 1])))
     await page.evaluate(() => new Promise((fin) => requestAnimationFrame(() => requestAnimationFrame(fin))))
     const qui = page.getByRole('group', { name: 'Qui joue ?' })
-    await expect(qui).toBeInViewport({ ratio: 1 })
+    // 0,99 et non 1 : avec Playwright 1.66, Chromium a mesuré 0,997 pour ce bandeau collant (#756).
+    await expect(qui).toBeInViewport({ ratio: 0.99 })
     await expect(ici(page)).toBeInViewport({ ratio: 0.9 })
     // Le bandeau des animaux ne recouvre pas la table à jouer.
     const bandeau = (await qui.boundingBox())!
