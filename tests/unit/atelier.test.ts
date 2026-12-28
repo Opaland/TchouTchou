@@ -274,13 +274,13 @@ describe('palette de l’atelier', () => {
     expect(mots.filter((m) => /petite/.test(m))).toHaveLength(2)
   })
 
-  it('s’arrête à 400 pièces : au-delà, le circuit ne tient plus dans un lien', () => {
+  it('s’arrête à 600 pièces : au-delà, le circuit ne tient plus dans un lien', () => {
     const libre = caisseAtelier({}, cat)
-    expect(MAX_PIECES_ATELIER).toBe(400)
-    expect(possibilites(Array<Element>(399).fill(C), libre.inventaire, cat, true).some((x) => x.possible)).toBe(true)
-    const plein = possibilites(Array<Element>(400).fill(C), libre.inventaire, cat, true)
+    expect(MAX_PIECES_ATELIER).toBe(600)
+    expect(possibilites(Array<Element>(599).fill(C), libre.inventaire, cat, true).some((x) => x.possible)).toBe(true)
+    const plein = possibilites(Array<Element>(600).fill(C), libre.inventaire, cat, true)
     expect(plein.every((x) => !x.possible && x.raison === 'Circuit trop long')).toBe(true)
-    expect(versGestes(Array<Element>(500).fill(L))).toHaveLength(400)
+    expect(versGestes(Array<Element>(700).fill(L))).toHaveLength(600)
   })
 
   it('ne descend que si la voie est en haut', () => {

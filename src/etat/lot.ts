@@ -1,4 +1,4 @@
-import { encoder, LETTRES } from '../domaine/partage'
+import { encoder, LETTRES, MAX_PIECES } from '../domaine/partage'
 import { decoder, type Proposition } from '../domaine/solveur'
 
 /**
@@ -11,7 +11,7 @@ import { decoder, type Proposition } from '../domaine/solveur'
 export type LotGarde = Array<Omit<Proposition, 'circuit'> & { circuit: { id: string; nom: string; suite: string } }>
 
 /** Une lettre par pièce de voie, la même écriture que les liens partagés. */
-const SUITE = new RegExp(`^[${Object.keys(LETTRES).join('')}]{1,400}$`)
+const SUITE = new RegExp(`^[${Object.keys(LETTRES).join('')}]{1,${MAX_PIECES}}$`)
 
 const LOT_MAX = 12
 

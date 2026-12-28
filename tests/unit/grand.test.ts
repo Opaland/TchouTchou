@@ -29,7 +29,31 @@ describe('le plus grand circuit possible', () => {
     expect(valide(inv, lot)).toBe(true)
     // Aucun ne prend plus que la caisse ne contient.
     for (const p of lot) for (const [id, n] of Object.entries(compter(p.circuit))) expect(n, id).toBeLessThanOrEqual(inv[id] ?? 0)
-    for (const p of lot) expect(Math.max(p.emprise.largeur, p.emprise.profondeur)).toBeLessThanOrEqual(6000)
+    // Un géant a droit à 7 m, pas davantage.
+    for (const p of lot) expect(Math.max(p.emprise.largeur, p.emprise.profondeur)).toBeLessThanOrEqual(7000)
+  })
+
+  it.each([
+    ['Ikea', COTES_DEFAUT],
+    ['Brio', COTES_BRIO],
+  ])('avec 500 rails (%s), dépasse 400 pièces et ne laisse presque rien dans la caisse', (_, cotes) => {
+    const c = indexer(catalogue(cotes))
+    const inv = { ...CAISSE_500, 'droite-longue': 120 }
+    expect(totalVoie(inv, c)).toBe(500)
+    const lot = grand(inv, {}, c)
+    expect(lot[0]!.rails).toBeGreaterThanOrEqual(475)
+    expect(valide(inv, lot, c)).toBe(true)
+  })
+
+  it('n’élargit au-delà de 6 m que si le géant y gagne des rails', () => {
+    for (const p of grand(CAISSE_190)) expect(Math.max(p.emprise.largeur, p.emprise.profondeur)).toBeLessThanOrEqual(6000)
+  })
+
+  it('dans une pièce dessinée, le plafond relevé ne fait rien perdre : les géants bridés restent essayés', () => {
+    const inv = { ...CAISSE_500, 'droite-longue': 120 }
+    const lot = grand(inv, { piece: { largeur: 6000, profondeur: 6000, meubles: [] } })
+    // Avec le seul plafond de 600 pièces, on n'en trouvait que 356 ici.
+    expect(lot[0]!.rails).toBeGreaterThanOrEqual(400)
   })
 
   it('sait faire passer la voie sur elle-même par un pont', () => {
@@ -87,15 +111,16 @@ describe('le plus grand circuit possible', () => {
     expect(lot.map((p) => p.rails)).toEqual([...lot.map((p) => p.rails)].sort((a, b) => b - a))
   })
 
-  it('au-delà de ce qu’un circuit peut porter, le géant de 400 rails n’est pas « bridé »', () => {
-    const enorme = caisses50(13)
+  it('au-delà de ce qu’un circuit peut porter, le géant n’est pas « bridé »', () => {
+    const enorme = caisses50(21)
     expect(0.75 * totalVoie(enorme, cat)).toBeGreaterThan(MAX_PIECES)
     const lot = grand(enorme)
     // Les géants suffisent : les formes ordinaires ne s'en mêlent pas.
     expect(lot.map((p) => p.famille)).toEqual(['geant', 'geant', 'geant'])
     expect(laisseDeCote(lot.map((p) => p.rails), totalVoie(enorme, cat))).toBe(false)
-    expect(laisseDeCote([200, 400], 480)).toBe(false)
+    expect(laisseDeCote([200, 360], 480)).toBe(false)
     expect(laisseDeCote([200], 480)).toBe(true)
+    expect(laisseDeCote([449], 1000)).toBe(true)
   })
 
   it('la demande se garde sur l’appareil', () => {

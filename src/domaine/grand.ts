@@ -123,8 +123,15 @@ function moitie(budget: { G: number; g: number; L: number; C: number; max: numbe
 export interface PlaceGeant {
   largeur: number
   profondeur: number
+  /** Côté au-delà duquel un géant n'est gardé que s'il porte plus de rails que ceux qui tiennent en deçà. */
+  aise?: number
 }
 
+/**
+ * Au-delà de ce nombre de rails, on essaie aussi des géants bridés à moins de pièces : les courbes y restent
+ * entières et les droites restent dans la caisse, ce qui les ramasse assez pour tenir là où le géant entier ne tient pas.
+ */
+const PLAFONDS = [500, 400]
 /** Parts du budget essayées, de la plus grande à la plus petite, quand le géant entier ne tient pas. */
 const PARTS = [1, 0.88, 0.76, 0.64, 0.52, 0.42, 0.33]
 const HAUTEURS = [1, 0.8, 0.6, 0.4, 0.2]
@@ -138,7 +145,8 @@ const SOL_PAR_RAIL = 45_000
 /**
  * Les géants que la caisse permet et qui tiennent dans le rectangle `place`. Ils viennent par paquets,
  * d'une part du budget à la suivante, du plus fourni au moins fourni : qui en a assez s'arrête là et
- * ne paie pas le reste. Dans un paquet, à nombre de rails égal (à 3 % près), avec pont d'abord, puis le
+ * ne paie pas le reste. Une caisse de plus de 400 rails n'en fait qu'un paquet : une petite part peut y
+ * porter plus de rails qu'une grande. Dans un paquet, à nombre de rails égal (à 3 % près), avec pont d'abord, puis le
  * plus ramassé. `inv` est la caisse telle que la fabrique la voit (droites longues et courtes).
  */
 export function* geants(inv: Inventaire, cat: Catalogue, alea: Alea, place: PlaceGeant, largeurVoie: number): Generator<Geant> {
@@ -147,25 +155,34 @@ export function* geants(inv: Inventaire, cat: Catalogue, alea: Alea, place: Plac
   const appuis = q('pilier') + q(PILIER_TUNNEL)
   const voie = q('courbe-grande') + q('courbe-petite') + q('droite-longue') + q('droite-courte')
   const [petit, grand] = [Math.min(place.largeur, place.profondeur), Math.max(place.largeur, place.profondeur)]
-  for (const part of PARTS) {
-    if (Math.min(voie * part, MAX_PIECES * part) * SOL_PAR_RAIL > petit * grand) continue
-    const moit = (n: number) => Math.floor((n * part) / 2)
-    const budget = { G: moit(q('courbe-grande')), g: moit(q('courbe-petite')), L: moit(q('droite-longue')), C: moit(q('droite-courte')), max: Math.floor((MAX_PIECES * part) / 2) }
-    const trouves: Array<Geant & { rails: number; aire: number }> = []
-    for (let dents = 1; dents <= DENTS_MAX; dents++) {
-      for (const pont of rampes >= 4 && appuis >= 4 ? [true, false] : [false]) {
-        for (const hauteur of HAUTEURS) {
-          const demi = moitie(budget, dents, pont, hauteur, alea)
-          if (!demi) continue
-          const elements = [...demi, ...demi]
-          const e = emprise({ id: '', nom: '', elements }, cat, largeurVoie)
-          if (Math.min(e.largeur, e.profondeur) > petit || Math.max(e.largeur, e.profondeur) > grand) continue
-          trouves.push({ elements, dents, pont, rails: elements.length, aire: e.largeur * e.profondeur })
+  const aise = place.aise ?? grand
+  let aLAise = 0
+  const plafonds = [MAX_PIECES, ...PLAFONDS.filter((p) => p < voie)]
+  for (const paquet of plafonds.length > 1 ? [PARTS] : PARTS.map((p) => [p])) {
+    const trouves: Array<Geant & { rails: number; aire: number; cote: number }> = []
+    for (const part of paquet) {
+      for (const plafond of plafonds) {
+        if (Math.min(voie, plafond) * part * SOL_PAR_RAIL > petit * grand) continue
+        const moit = (n: number) => Math.floor((n * part) / 2)
+        const budget = { G: moit(q('courbe-grande')), g: moit(q('courbe-petite')), L: moit(q('droite-longue')), C: moit(q('droite-courte')), max: moit(plafond) }
+        for (let dents = 1; dents <= DENTS_MAX; dents++) {
+          for (const pont of rampes >= 4 && appuis >= 4 ? [true, false] : [false]) {
+            for (const hauteur of HAUTEURS) {
+              const demi = moitie(budget, dents, pont, hauteur, alea)
+              if (!demi) continue
+              const elements = [...demi, ...demi]
+              const e = emprise({ id: '', nom: '', elements }, cat, largeurVoie)
+              if (Math.min(e.largeur, e.profondeur) > petit || Math.max(e.largeur, e.profondeur) > grand) continue
+              trouves.push({ elements, dents, pont, rails: elements.length, aire: e.largeur * e.profondeur, cote: Math.max(e.largeur, e.profondeur) })
+            }
+          }
         }
       }
     }
-    const record = Math.max(0, ...trouves.map((t) => t.rails))
+    aLAise = Math.max(aLAise, ...trouves.filter((t) => t.cote <= aise).map((t) => t.rails))
+    const gardes = trouves.filter((t) => t.cote <= aise || t.rails > aLAise)
+    const record = Math.max(0, ...gardes.map((t) => t.rails))
     const palier = (t: { rails: number }) => Math.floor((record - t.rails) / Math.max(1, 0.03 * record))
-    yield* trouves.sort((a, b) => palier(a) - palier(b) || Number(b.pont) - Number(a.pont) || a.aire - b.aire)
+    yield* gardes.sort((a, b) => palier(a) - palier(b) || Number(b.pont) - Number(a.pont) || a.aire - b.aire)
   }
 }

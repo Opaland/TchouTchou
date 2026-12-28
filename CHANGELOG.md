@@ -21,6 +21,24 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Corrections
+
+- **« Le plus grand circuit possible » emploie enfin une caisse de 500 rails.**
+  Il s’arrêtait à 400 pièces. Un circuit peut maintenant en porter 600, partout :
+  idées, atelier, favoris, montage et lien partagé. Sans pièce dessinée, le
+  géant peut atteindre 7 m de côté quand il y gagne des rails ; dessinez votre
+  pièce pour qu’il y tienne.
+
+### Le moteur
+
+#### Corrections
+
+- Le plafond d’un circuit passe de 400 à 600 pièces. Au-delà de 400 rails dans la
+  caisse, le géant essaie aussi des formes plus ramassées, pour ne pas en
+  employer moins qu’avant dans une pièce donnée.
+
 ## 1.2.0 — 28 décembre 2026
 
 ### L'application

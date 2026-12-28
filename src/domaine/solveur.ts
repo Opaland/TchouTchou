@@ -130,6 +130,8 @@ export function squelette(c: Circuit, aPlat = false): string {
 
 /** Sans place indiquée, aucun circuit ne dépasse ce côté : au-delà, il ne tient dans aucune pièce. */
 const COTE_MAX = 6000
+/** Le géant, demandé exprès, a droit à un mètre de plus quand il y porte plus de rails : à 6 m, une caisse de 500 en laissait près d'un sur cinq. */
+const COTE_GEANT = 7000
 
 /** Écart d'encombrement en dessous duquel deux circuits de même squelette sont jumeaux. */
 export const ECART_JUMEAUX = 200
@@ -631,7 +633,7 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
   const bannis = new Set([...(opt.ecartes ?? []), ...(opt.montes ?? [])])
   const vus = new Set(opt.dejaVus ?? [])
   const voulu = opt.voulu ?? {}
-  const cadre = opt.piece ?? opt.espace ?? { largeur: COTE_MAX, profondeur: COTE_MAX }
+  const cadre = opt.piece ?? opt.espace ?? { largeur: COTE_GEANT, profondeur: COTE_GEANT, aise: COTE_MAX }
   const virtuel = virtuelle(inv, cat)
   const habiller = habilleur(inv, cat, voulu)
   const grandes = lesGrandes(inv, cat, voulu)

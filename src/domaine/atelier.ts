@@ -1,6 +1,7 @@
 import { JEU_LONGUEUR } from './equivalences'
 import { avancer, avancerPartiel, compter, longueurElement, ORIGINE, piliersRequis, tracer, type Catalogue, type Circuit, type Element, type Pose } from './circuit'
 import type { Inventaire } from './pieces'
+import { MAX_PIECES } from './partage'
 import { appuisRequis, PILIER_TUNNEL, pilierGene, seRejoignent, supports, TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
 
 /**
@@ -31,7 +32,7 @@ export const PALETTE: Geste[] = [
 ]
 
 /** Nombre de pièces au-delà duquel un circuit ne tient plus dans un lien partagé. */
-export const MAX_PIECES_ATELIER = 400
+export const MAX_PIECES_ATELIER = MAX_PIECES
 const ILLIMITE = 999
 /** Écart de hauteur à partir duquel une voie passe sous une autre (comme la validation). */
 const GARDE_HAUTEUR = 50

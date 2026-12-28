@@ -35,10 +35,10 @@ describe('le montage en cours, relu sur l’appareil', () => {
     expect(assainirAvancement({ circuit: 'G'.repeat(12), etape: 12, absentes: [10, 2, 0] })?.absentes).toEqual([0, 2, 10])
     expect(assainirAvancement({ circuit: 'GGGGGGGG', etape: 4, absentes: [4] })?.absentes).toEqual([])
   })
-  it('accepte la dernière pièce posée, et un circuit de 400 pièces mais pas de 401', () => {
+  it('accepte la dernière pièce posée, et un circuit de 600 pièces mais pas de 601', () => {
     expect(assainirAvancement({ circuit: 'GGGGGGGG', etape: 8, absentes: [] })).toEqual({ circuit: 'GGGGGGGG', etape: 8, absentes: [] })
-    expect(assainirAvancement({ circuit: 'G'.repeat(400), etape: 1, absentes: [] })).not.toBeNull()
-    expect(assainirAvancement({ circuit: 'G'.repeat(401), etape: 1, absentes: [] })).toBeNull()
+    expect(assainirAvancement({ circuit: 'G'.repeat(600), etape: 1, absentes: [] })).not.toBeNull()
+    expect(assainirAvancement({ circuit: 'G'.repeat(601), etape: 1, absentes: [] })).toBeNull()
   })
   it('passe par la sauvegarde, et son absence ne casse pas les données d’avant', () => {
     expect(assainir({ montage: { circuit: 'GGGGGGGG', etape: 3, absentes: [0] } }).montage).toEqual({ circuit: 'GGGGGGGG', etape: 3, absentes: [0] })
