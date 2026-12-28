@@ -41,8 +41,8 @@ test('« Mes trains » : on compte ses locomotives, wagons et voitures, et c’e
   await expect(nombre(page, 'Locomotive')).toHaveValue('1')
   await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('2')
   expect(await garde(page)).toEqual({ locomotive: 1, wagon: 2, voiture: 4 })
-  // Les véhicules ne sont pas des rails : on ne peut toujours pas chercher de circuit avec eux seuls.
-  await expect(page.getByRole('button', { name: 'Chercher des circuits' })).toBeDisabled()
+  // Les véhicules ne sont pas des rails : sans rail, on ne propose que des circuits d’essai.
+  await expect(page.getByRole('button', { name: 'Voir des circuits d’essai' })).toBeVisible()
   await expect(page.getByText('7 véhicules dans la caisse')).toBeVisible()
 
   await recharger(page)

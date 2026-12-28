@@ -402,9 +402,12 @@ export function Inventaire() {
         ref={barre ? suivreBarre : undefined}
         className={barre ? `actions barre-suite${enBarre ? ' avec-annulation' : ''}` : 'actions'}
       >
-        <button type="button" className="bouton principal" disabled={rails === 0} onClick={(e) => !encoreCoffret(e) && aller('idees')}>
+        {/* Sans rail, les idées montrent des circuits d'essai : le bouton y mène et le dit, au lieu de rester éteint. */}
+        <button type="button" className={rails > 0 ? 'bouton principal' : 'bouton'} onClick={(e) => !encoreCoffret(e) && aller('idees')}>
           <Icone nom="loupe" />
-          <span>Chercher<span className="complement"> des circuits</span></span>
+          {rails > 0
+            ? <span>Chercher<span className="complement"> des circuits</span></span>
+            : <span>Voir<span className="complement"> des circuits d’essai</span></span>}
         </button>
         {enBarre && annulation}
       </div>

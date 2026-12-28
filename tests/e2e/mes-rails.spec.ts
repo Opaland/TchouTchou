@@ -176,3 +176,10 @@ for (const [quoi, moins, nombre] of [
     await expect(bouton).toBeFocused()
   })
 }
+
+test('caisse vide, le bouton du bas mène aux circuits d’essai', async ({ page }) => {
+  await arriver(page)
+  await page.getByRole('button', { name: 'Voir des circuits d’essai' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+  await expect(page.locator('.chapo')).toContainText('en attendant votre caisse')
+})

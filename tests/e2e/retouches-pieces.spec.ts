@@ -53,7 +53,7 @@ test('« Mes rails » range les vingt-trois pièces sous cinq sous-titres, rampe
   // Rien n'est replié, et le bouton de recherche reste après la liste.
   await expect(page.locator('.pieces .piece').last()).toBeVisible()
   const dernier = (await page.locator('.pieces .piece').last().boundingBox())!
-  const chercher = (await page.getByRole('button', { name: 'Chercher des circuits' }).boundingBox())!
+  const chercher = (await page.getByRole('button', { name: 'Voir des circuits d’essai' }).boundingBox())!
   expect(chercher.y).toBeGreaterThan(dernier.y)
 })
 
