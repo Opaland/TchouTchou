@@ -38,6 +38,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   tiennent sur une ligne.**
 - **« Décorer » redit sa réponse à un lecteur d’écran même quand elle ne change
   pas** (deux arbres de suite).
+- **Dans un champ de nombre, les lettres ne s’affichent plus.**
 
 ## 1.3.0 — 28 décembre 2026
 
