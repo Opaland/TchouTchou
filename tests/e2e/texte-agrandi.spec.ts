@@ -94,3 +94,31 @@ test('sur grand écran à 200 %, aucun mot n’est coupé sous les pièces de l�
   )
   expect(coupes).toEqual([])
 })
+
+for (const [largeur, hauteur] of [[320, 568], [390, 664], [390, 844]] as const) {
+  test(`à ${largeur} × ${hauteur} et 200 %, en relief et dans la locomotive, rien ne couvre le compteur ni « Gare »`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await page.goto('/#circuit=MLNDDCDDCDDCCCLGGCGGCGG&nom=Le%20huit')
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    await page.getByRole('button', { name: 'En relief' }).click()
+    await expect(page.getByRole('button', { name: 'Vite' })).toBeVisible()
+    await expect(page.locator('.scene .voyage')).toBeVisible()
+    // Ce qui recouvre le compteur ou « Gare », et ce qui sort de l'image.
+    const couverts = () =>
+      page.locator('.scene').evaluate((scene) => {
+        const boites = (s: string) => [...scene.querySelectorAll(s)].filter((e) => e.getClientRects().length > 0).map((e) => ({ nom: e.className, b: e.getBoundingClientRect() }))
+        const s = scene.getBoundingClientRect()
+        const dessus = boites('.commandes .aide, .levier, .pile button, .rond, .mini-carte')
+        return boites('.voyage, .va-gare').flatMap((g) => [
+          ...(g.b.left < s.left - 1 || g.b.right > s.right + 1 ? [`${g.nom} hors de l’image`] : []),
+          ...dessus
+            .filter(({ b }) => b.bottom > g.b.top + 1 && b.top < g.b.bottom - 1 && b.right > g.b.left + 1 && b.left < g.b.right - 1)
+            .map((d) => `${d.nom} sur ${g.nom}`),
+        ])
+      })
+    await expect.poll(couverts).toEqual([])
+    await page.getByRole('button', { name: 'Locomotive', exact: true }).or(page.getByRole('button', { name: 'Dans la locomotive' })).first().click()
+    await expect(page.locator('.scene .mini-carte')).toBeVisible()
+    await expect.poll(couverts).toEqual([])
+  })
+}

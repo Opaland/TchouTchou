@@ -89,3 +89,19 @@ for (const largeur of [320, 390]) {
     }
   })
 }
+
+test('téléphone couché à 200 % : « De près » ne fait pas descendre « Gare » sous les vitesses ni le klaxon', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telephone')
+  await page.setViewportSize({ width: 667, height: 375 })
+  await ouvrir(page, CAISSE_500)
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  await expect
+    .poll(() =>
+      page.locator('.scene').evaluate((scene) => {
+        const boites = (s: string) => [...scene.querySelectorAll(s)].map((e) => e.getBoundingClientRect())
+        const dessous = boites('.levier, .avertisseur')
+        return boites('.va-gare').filter((g) => dessous.some((b) => b.bottom > g.top + 1 && b.top < g.bottom - 1 && b.right > g.left + 1 && b.left < g.right - 1)).length
+      }),
+    )
+    .toBe(0)
+})

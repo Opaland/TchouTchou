@@ -926,7 +926,7 @@ main:has(.atelier) { padding-bottom: 0; }
 .barre-suite > .bouton .icone { width: min(1.5em, 10vw); height: min(1.5em, 10vw); }
 
 /* Fiche d'un circuit : la scène laisse la place de son en-tête, pour que vitesses et klaxon tiennent dans l'écran. */
-@media (min-height: 40rem) and (max-width: 36rem) { .fiche:not(.montage) .tapis:has(.scene) { height: max(16rem, min(62dvh, 100dvh - 18rem, 38rem)); min-height: 16rem; } }
+@media (min-height: 40rem) and (max-width: 36rem) { .fiche:not(.montage) .tapis:has(.scene) { height: max(20rem, min(62dvh, 100dvh - 18rem, 38rem)); min-height: 20rem; } }
 /* La partition prend la moitié d'un petit écran : l'image grandit, sinon elle couvrirait les boutons, dont celui qui la referme. */
 @media (max-width: 26rem) { .fiche:not(.montage) .tapis:has(.scene .partition) { min-height: 27rem; } }
 @media (max-width: 22.5rem) { .fiche:not(.montage) .tapis:has(.scene .partition) { min-height: 30rem; } }
@@ -1326,11 +1326,21 @@ main:has(.atelier) { padding-bottom: 0; }
     .fiche .scene .va-gare { min-width: 0; padding-inline: min(0.6rem, 2.5vw); font-size: min(0.85rem, 4.8vw); }
     .fiche .scene .va-gare .icone { width: min(1.7rem, 9.6vw); height: min(1.7rem, 9.6vw); }
     /* Avec « De près » en plus, ils ne tiennent que s'il se réduit à sa loupe ; son nom reste lu à voix haute. */
-    .fiche .scene .ligne-voyage:has(.de-pres) .va-gare { min-width: 0; }
-    .fiche .scene .ligne-voyage:has(.de-pres) .voyage { width: min(6.6rem, 36vw); gap: min(0.5rem, 3vw); padding-inline: min(0.5rem, 2vw); }
+    .fiche .scene .ligne-voyage:has(.de-pres, .mini-carte) .va-gare { min-width: 0; }
+    .fiche .scene .ligne-voyage:has(.de-pres, .mini-carte) .voyage { width: min(6.6rem, 36vw); gap: min(0.5rem, 3vw); padding-inline: min(0.5rem, 2vw); }
     .fiche .scene .de-pres span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .fiche .scene .levier { max-width: 100%; }
+    /* Dans la locomotive : la petite carte rétrécit, et le pupitre et le klaxon se mettent côte à côte sous les vitesses. */
+    .fiche .scene .mini-carte { width: min(4.9rem, 25vw); height: min(4.2rem, 21vw); }
+    .fiche .scene .levier + .pile { flex-direction: row; }
+    /* L'aide, sur trois lignes, couvrirait le compteur et « Gare » : on tourne l'image au doigt sans qu'on le dise. */
+    .fiche .scene .commandes .aide { display: none; }
     .fiche .scene .levier button { min-width: 0; padding-inline: min(0.55rem, 3vw); font-size: min(0.8rem, 4.5vw); }
+  }
+  /* Téléphone couché et texte très grossi : « De près » sur deux lignes faisait descendre la rangée sous les
+     vitesses et le klaxon. Il se réduit à sa loupe. */
+  @container (max-width: 20rem) {
+    .fiche .scene .de-pres span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
 }
 

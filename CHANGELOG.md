@@ -41,6 +41,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Texte très grand : en relief et dans la locomotive, les commandes ne couvrent
+  plus le compteur ni « Gare ».** L’image est plus haute, « Glissez pour tourner
+  autour » s’efface, et téléphone couché « De près » se réduit à sa loupe.
 - **Poste de conduite : la manette à la taille d’un doigt d’enfant.** Chaque
   cran fait au moins 60 px (ils en faisaient 34 à 48), et le frein est rouge
   même quand la poignée est ailleurs. Debout, l’image grandit et la page monte
