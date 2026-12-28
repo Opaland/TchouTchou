@@ -1,12 +1,5 @@
 /* Le jeu « Chef de gare » : bois peint, grands boutons pour de petits doigts. */
-.jeu-niveaux, .jeu-libres { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); padding: 0; margin: 0; list-style: none; }
-.jeu-niveaux button {
-  width: 100%; min-height: 8rem; display: grid; justify-items: center; align-content: center; gap: 0.2rem;
-  border: 3px solid var(--bois-fonce); border-radius: 1.2rem; background: linear-gradient(#fbf1d8, #e6c88f);
-  box-shadow: 0 5px 0 var(--bois-fonce); font-weight: 700; padding: 0.6rem;
-}
-.jeu-niveaux button:disabled { background: #d9ddd9; border-color: #9aa59f; box-shadow: 0 5px 0 #9aa59f; cursor: not-allowed; }
-.jeu-niveaux b { font-size: 2rem; line-height: 1; color: var(--vert); }
+.jeu-libres { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); padding: 0; margin: 0; list-style: none; }
 .jeu-etoiles { color: #d08a00; letter-spacing: 0.1em; }
 .jeu-etoiles span { color: #9aa59f; }
 

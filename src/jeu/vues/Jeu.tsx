@@ -6,8 +6,9 @@ import { useRetour } from '../../etat/retour'
 import { useMagasin } from '../../etat/magasin'
 import { refusDeJouer } from '../domaine/libre'
 import { NIVEAUX, niveauLibre } from '../domaine/niveaux'
-import { garderEtoiles, lireEtoiles, ouvert } from '../progression'
+import { garderEtoiles, lireEtoiles } from '../progression'
 import { useJeu } from '../etat'
+import { CheminNiveaux } from './CheminNiveaux'
 import { PartieEcran } from './PartieEcran'
 import '../jeu.css'
 
@@ -35,7 +36,6 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
   // Le « retour » du téléphone referme la partie, puis le jeu.
   useRetour(true, quitter)
   useRetour(choix !== null && libre?.libre !== circuit, () => setChoix(null))
-  const ids = NIVEAUX.map((n) => n.id)
   // Venu d'une fiche, « retour » y ramène ; d'une partie, au menu du jeu ; du menu, il sort du jeu.
   const revenir = () => (choix === null || (circuit && libre?.libre === circuit) ? quitter() : setChoix(null))
 
@@ -74,21 +74,7 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
       <p className="chapo">Conduis les trains, bascule les aiguillages, emmène chaque voyageur à sa gare.</p>
       {/* Le bouton du circuit est tout en bas du menu : sans cela, le refus s’écrit hors de l’écran. */}
       {refus && <p className="avis alerte" role="alert" ref={(p) => p?.scrollIntoView({ block: 'nearest' })}>{refus}</p>}
-      <ol className="jeu-niveaux">
-        {NIVEAUX.map((n, i) => {
-          const libreAcces = ouvert(ids, etoiles, i)
-          const e = etoiles[n.id] ?? 0
-          return (
-            <li key={n.id}>
-              <button type="button" disabled={!libreAcces} onClick={() => setChoix({ niveau: i })} aria-label={`Niveau ${i + 1}, ${n.nom}${libreAcces ? `, ${e} étoiles sur 3` : ', fermé'}`}>
-                <b>{libreAcces ? i + 1 : '🔒'}</b>
-                <span>{n.nom}</span>
-                <span className="jeu-etoiles">{'★'.repeat(e)}<span>{'☆'.repeat(3 - e)}</span></span>
-              </button>
-            </li>
-          )
-        })}
-      </ol>
+      <CheminNiveaux cat={catNiveaux} etoiles={etoiles} choisir={(i) => setChoix({ niveau: i })} viser={!refus} />
       <h2>Jeu libre</h2>
       {favoris.length === 0 ? (
         <p className="note">Garde d’abord un circuit (bouton « Garder ») : il apparaîtra ici.</p>
