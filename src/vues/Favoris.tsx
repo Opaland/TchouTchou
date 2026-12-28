@@ -19,7 +19,8 @@ export function Favoris() {
   const [dit, setDit] = useState('')
   const resume = useRef<HTMLElement>(null)
   // Venu de l'écran que les écartés ont vidé : la liste promise s'ouvre d'elle-même.
-  const [deplie, setDeplie] = useState(() => useMagasin.getState().propositions?.length === 0)
+  // Au retour d'une fiche, elle est comme on l'avait laissée.
+  const [deplie, setDeplie] = useState(() => useMagasin.getState().ecartesDeplies || useMagasin.getState().propositions?.length === 0)
   const sansDoubleAppui = useSansDoubleAppui()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   // Un circuit qu'on vient de ne plus garder reste à sa place, prêt à être repris : rien ne remonte sous le doigt.
@@ -100,7 +101,10 @@ export function Favoris() {
         </>
       )}
       {(ecartes.length > 0 || dit) && (
-        <details className="ecartes" open={deplie} onToggle={(e) => setDeplie(e.currentTarget.open)}>
+        <details className="ecartes" open={deplie} onToggle={(e) => {
+          setDeplie(e.currentTarget.open)
+          useMagasin.setState({ ecartesDeplies: e.currentTarget.open })
+        }}>
           <summary ref={resume}>{typo(`Circuits écartés (${ecartes.length})`)}</summary>
           {ecartes.length > 0 && <p className="note">{typo('Ils ne sont plus proposés dans « Idées ».')}</p>}
           <p className="note" role="status">
@@ -109,7 +113,7 @@ export function Favoris() {
           <ul>
             {/* Deux cents plans repliés ralentiraient la page pour rien. */}
             {deplie && ecartes.map((c) => (
-              <li key={c.id}>
+              <li key={c.id} data-carte={c.id}>
                 <button type="button" className="apercu" onClick={() => ouvrir(c)} aria-label={`Ouvrir le circuit ${c.nom}`}>
                   <Plan2D circuit={c} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${c.nom}`} vignette />
                 </button>

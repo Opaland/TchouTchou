@@ -76,3 +76,35 @@ test('un circuit gardé ne propose pas de l’écarter', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Ne plus garder ce circuit' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Ne plus le proposer' })).toHaveCount(0)
 })
+
+test('ouvrir un circuit depuis la liste des écartés puis revenir : la liste est encore ouverte, à la même place', async ({ page }) => {
+  await ouvrir(page, { 'courbe-grande': 12, 'droite-longue': 4, 'droite-courte': 4 })
+  const nom = (await page.locator('.idee h2').first().textContent())!
+  await page.locator('.idee .apercu').first().click()
+  await page.getByRole('button', { name: 'Ne plus le proposer' }).click()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  const liste = page.locator('details.ecartes')
+  const vignette = liste.getByRole('button', { name: `Ouvrir le circuit ${nom}` })
+  await page.getByText('Circuits écartés (1)').click()
+
+  await vignette.click()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(liste).toHaveAttribute('open', '')
+  await expect(vignette).toBeInViewport()
+  await expect(vignette).toBeFocused()
+
+  // Le bouton « retour » du téléphone rend la même chose.
+  await vignette.click()
+  await expect(page.getByRole('heading', { level: 1, name: nom })).toBeVisible()
+  await page.goBack()
+  await expect(liste).toHaveAttribute('open', '')
+
+  // Refermée à la main, elle le reste ; en changeant d'onglet aussi, elle repart repliée.
+  await page.getByText('Circuits écartés (1)').click()
+  await expect(liste).not.toHaveAttribute('open')
+  await page.getByText('Circuits écartés (1)').click()
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await expect(liste).not.toHaveAttribute('open')
+})
