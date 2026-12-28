@@ -11,6 +11,7 @@ import { useSaisies } from '../etat/saisies'
 import { CopieDonnees } from './CopieDonnees'
 import { PorteAdulte } from './PorteAdulte'
 import { typo } from './typo'
+import { Version } from './Version'
 
 const CHAMPS: Array<{ cle: keyof Mesures; nom: string; aide: string }> = [
   { cle: 'droiteLongue', nom: 'Droite longue', aide: 'D’un bout à l’autre, sans le tenon.' },
@@ -352,6 +353,8 @@ function ReglagesOuverts() {
         </a>
         . L’application, elle, ne garde aucune photo. Tout le reste fonctionne sans réseau une fois l’application ouverte.
       </p>
+
+      <Version />
     </section>
   )
 }

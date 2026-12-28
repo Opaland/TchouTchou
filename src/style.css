@@ -590,6 +590,12 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .sons ul { display: grid; gap: 0.6rem; }
 .sons li { display: grid; gap: 0.1rem; overflow-wrap: anywhere; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .sons a { padding-block: 0.15rem; }
+/* La version, au bas de Réglages : petite et grise, mais une cible de taille normale. */
+.version { max-width: 34rem; font-size: 0.85rem; color: var(--sourd); scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
+.version summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; }
+.version summary::before { content: '▸'; margin-right: 0.5rem; }
+.version[open] > summary::before { content: '▾'; }
+.version ul { list-style: disc; padding-left: 1.2rem; display: grid; gap: 0.3rem; margin-top: 0.3rem; font-size: 1rem; color: var(--encre); }
 .question { display: grid; gap: 0.5rem; scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .question p { margin: 0; }
 .avis.annulation { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }

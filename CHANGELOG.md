@@ -21,10 +21,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.0.0 — 28 décembre 2026
+
 ### L'application
 
 #### Nouveautés
 
+- **Le numéro de version, au bas des Réglages.** On le touche : trois
+  nouveautés à retenir, avec leur date.
 - **Sur la fiche d’un circuit : « J’ai », « Il prend », « Il reste ».** Un
   tableau, rail par rail, dit ce que la caisse contient, ce que ce circuit prend
   et ce qui reste (ou ce qui manque). « Un deuxième circuit avec le reste » en
@@ -882,6 +886,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- **La façon de publier une version est écrite** dans `docs/RELEASES.md` :
+  numéros, étapes d’une release et maintenances du mois.
 - Trois parcours qui rougissaient par moments sur les machines de mise en
   ligne attendent désormais ce qu'ils mesurent : le niveau des trains
   s'écoute une fois leur enregistrement arrivé, sur dix secondes ; les appuis
