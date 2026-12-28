@@ -1277,6 +1277,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **« Arrêt » juste avant la gare : on voit que le train continue exprès.** Il
+  glissait quelques secondes jusqu’au quai sans rien le dire ; « Gare » s’allume
+  maintenant jusqu’à ce qu’il y soit arrêté (de même avec le frein du poste de
+  conduite). Appuyer dessus à ce moment-là ne lui fait pas refaire un tour.
 - **Un « T » ou un « U » qui se referme à 8 mm tout juste est fermé aussi dans l'atelier** : sa fiche le disait fermé, et « Modifier ce circuit » affichait « Encore 1 cm pour fermer la boucle ». Reçu par un lien, il se range aussi dans « Mes circuits ».
 - **Les longueurs des pièces de la maison ont été relevées au mètre** (lu sur
   des photos) : petite droite 10 cm au lieu de 11, très petite droite et

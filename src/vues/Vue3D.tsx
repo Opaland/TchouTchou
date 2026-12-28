@@ -110,6 +110,11 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
   const [gare, setGare] = useState<EtatGare | null>(null)
   // « Va à la gare » : le train y roule tout seul et s'y arrête.
   const [versLaGare, setVersLaGare] = useState(ancien?.versLaGare ?? false)
+  // « Arrêt » juste avant la gare : le train glisse jusqu'au quai, et « Gare » reste allumé le temps qu'il y soit.
+  const [glisse, setGlisse] = useState(false)
+  const enGlisse = useRef(false)
+  /** A-t-on appuyé sur « Gare » pendant la glisse ? Le doigt qui insiste a alors droit au même répit qu'à une arrivée. */
+  const insiste = useRef(false)
   // On entend monter les voyageurs : dans la locomotive, le quai est déjà derrière soi.
   const montes = gare?.montes ?? 0
   useEffect(() => {
@@ -136,7 +141,9 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
   }, [allure, cran, versLaGare])
   const arriveeA = useRef(-Infinity)
   const partirPourLaGare = () => {
-    if (enRoute.current || performance.now() - arriveeA.current < REPIT) return
+    // Il y glisse déjà : appuyer sur ce qui s'allume ne doit pas lui faire refaire un tour.
+    if (enGlisse.current) insiste.current = true
+    if (enRoute.current || enGlisse.current || performance.now() - arriveeA.current < REPIT) return
     enRoute.current = true
     son.current?.definirArretDemande(false)
     setVersLaGare(true)
@@ -193,6 +200,13 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
       setVersLaGare(false)
       setAllure('arret')
       setCran(-1)
+    })
+    scene.current.ecouterGlisse((etape) => {
+      enGlisse.current = etape === 'glisse'
+      setGlisse(enGlisse.current)
+      // Sans appui pendant la glisse, « Gare » répond tout de suite, comme après tout arrêt au frein.
+      if (etape === 'arrive' && insiste.current) arriveeA.current = performance.now()
+      if (etape !== 'glisse') insiste.current = false
     })
     // Les parcours de test lisent l'état de la scène par là, sans rien coûter à chaque image.
     Object.assign(c, { sonde: () => scene.current?.sonde(), sondeSon: () => son.current?.sonde() ?? null })
@@ -578,7 +592,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
                   type="button"
                   className="va-gare"
                   aria-label="Aller à la gare"
-                  data-en-route={versLaGare || undefined}
+                  data-en-route={versLaGare || glisse || undefined}
                   onClick={() => {
                     reveillerSon()
                     partirPourLaGare()
@@ -589,7 +603,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
                 </button>
                 {/* Le lecteur d'écran entend monter les voyageurs, pas le compte des tours qui change sans cesse. */}
                 <span className="cache" role="status">
-                  {versLaGare ? 'Le train va à la gare.' : gare.montes > 0 ? typo(`${gare.montes} ${gare.montes > 1 ? 'voyageurs montent' : 'voyageur monte'} !`) : ''}
+                  {versLaGare || glisse ? 'Le train va à la gare.' : gare.montes > 0 ? typo(`${gare.montes} ${gare.montes > 1 ? 'voyageurs montent' : 'voyageur monte'} !`) : ''}
                 </span>
                   </>
                 )}

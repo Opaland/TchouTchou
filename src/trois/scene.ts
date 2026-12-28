@@ -89,6 +89,8 @@ export interface Sonde {
   gare: (EtatGare & { arret: number; ecart: number; surLeQuai: number; enMontee: number; signal: boolean }) | null
 }
 
+export type EtapeGlisse = 'glisse' | 'arrive' | 'repris'
+
 /** Où en est le jeu de la gare, pour l'écran. */
 export interface EtatGare extends Voyage {
   tours: number
@@ -115,6 +117,11 @@ export interface Scene3D {
   ecouterPassage: (ecoute: (() => void) | null) => void
   /** Le train envoyé à la gare : `freine` quand il n'a plus qu'à s'y arrêter, `arrive` quand il est immobile à quai. */
   ecouterArrivee: (ecoute: ((etape: 'freine' | 'arrive') => void) | null) => void
+  /**
+   * « Arrêt » ou le frein juste avant la gare : `glisse` tant que le train va seul jusqu'au quai, puis `arrive`
+   * quand il y est arrêté, ou `repris` si on l'a relancé entre-temps. Dit tout de suite l'état du moment.
+   */
+  ecouterGlisse: (ecoute: ((etape: EtapeGlisse) => void) | null) => void
   /** Ce que ce point de la toile, en pixels CSS, touche dans le paysage. Chaque cible est au moins grande comme un doigt. */
   toucher: (x: number, y: number) => 'gare' | CoinVivant | null
   /** La vache saute, le moulin s'emballe, les canards filent. */
@@ -560,6 +567,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   /** Envoyé à la gare et déjà dans l'approche du quai : il freine, quoi que dise le levier. */
   let freine = false
   let ecouteArrivee: ((etape: 'freine' | 'arrive') => void) | null = null
+  /** Arrêt demandé dans l'approche du quai : le train roule encore, et l'écran le dit. */
+  let glisse = false
+  let ecouteGlisse: ((etape: EtapeGlisse) => void) | null = null
   let cadre = false
   let allure: Allure = options.allure ?? 'doucement'
   let derniereAllure: Allure = allure === 'arret' ? 'doucement' : allure
@@ -765,6 +775,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       const versQuai = demandee === 'arret' && arret !== null && aRoule && (freine || vitesse > 1) ? vitesseVersLeQuai(ecartAuQuai(distance, arret, parcours.total), vitesse) : null
       const [pente, courbure] = [parcours.pente(distance), parcours.courbure(distance, 30)]
       vitesse = cran !== null && versQuai === null ? conduire(vitesse, cran, pente, courbure, dt) : approcher(vitesse, versQuai ?? vitesseCible(demandee, pente, courbure), dt)
+      // Commencée dans l'approche, la glisse dure jusqu'à l'immobilité : les derniers millimètres n'en sont plus.
+      const glissait = glisse
+      glisse = !versLaGare && demandee === 'arret' && vitesse >= 1 && (glisse || versQuai !== null)
+      if (glisse !== glissait) ecouteGlisse?.(glisse ? 'glisse' : demandee === 'arret' && vitesse < 1 ? 'arrive' : 'repris')
       if (melodie !== null) {
         for (const place of croisees(distance, distance + vitesse * dt, parcours.total, clochettes.places)) {
           const note = melodie[place]!
@@ -1007,6 +1021,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     },
     ecouterArrivee(f) {
       ecouteArrivee = f
+    },
+    ecouterGlisse(f) {
+      ecouteGlisse = f
+      f?.(glisse ? 'glisse' : 'repris')
     },
     toucher(x, y) {
       if (vue !== 'ensemble') return null
