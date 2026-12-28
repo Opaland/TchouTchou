@@ -192,3 +192,16 @@ test('à 360 px, la réserve sur les coffrets se lit avant leurs boutons, dès l
   expect(reserve.y + reserve.height).toBeLessThanOrEqual(coffret.y)
   expect(reserve.y + reserve.height).toBeLessThanOrEqual(640)
 })
+
+test('à 390 px, les trois cartes de véhicules ont la même hauteur, avec des boutons de 48 px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await arriver(page)
+  const cartes = page.locator('.vehicules .vehicule')
+  await expect(cartes).toHaveCount(3)
+  const hauteurs = await cartes.evaluateAll((l) => l.map((c) => c.getBoundingClientRect().height))
+  expect(Math.max(...hauteurs) - Math.min(...hauteurs), String(hauteurs)).toBeLessThan(1)
+  for (const b of await cartes.locator('button').all()) {
+    const cadre = (await b.boundingBox())!
+    expect(Math.min(cadre.width, cadre.height)).toBeGreaterThanOrEqual(48)
+  }
+})
