@@ -92,3 +92,22 @@ test('changer de joueur ne fait pas défiler : son animal reste sous le doigt', 
   await page.evaluate(() => new Promise((fin) => requestAnimationFrame(() => requestAnimationFrame(fin))))
   await expect(grenouille).toBeInViewport({ ratio: 1 })
 })
+
+// Le défilement jusqu'au train emportait « Qui joue ? » : l'enfant qui arrive ne trouvait plus son animal.
+const gagnes = ['depart', 'trois-gares', 'colline', 'aiguillage', 'wagon-oublie', 'deux-boucles', 'train-lent', 'croisement']
+for (const [largeur, hauteur, reussis, texte] of [[320, 568, 4, 100], [390, 844, 8, 100], [360, 740, 4, 100], [320, 568, 2, 200]] as const) {
+  test(`à l’arrivée à ${largeur} × ${hauteur}, ${reussis} niveaux réussis, texte à ${texte} % : « Qui joue ? » et le niveau à jouer sont à l’écran`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    // Sans défilement animé : on regarde l’écran une fois arrivé, pas en route.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    if (texte !== 100) await page.addInitScript((t) => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = `${t}%` }), texte)
+    await ouvrirLeMenu(page, Object.fromEntries(gagnes.slice(0, reussis).map((n) => [n, 1])))
+    await page.evaluate(() => new Promise((fin) => requestAnimationFrame(() => requestAnimationFrame(fin))))
+    const qui = page.getByRole('group', { name: 'Qui joue ?' })
+    await expect(qui).toBeInViewport({ ratio: 1 })
+    await expect(ici(page)).toBeInViewport({ ratio: 0.9 })
+    // Le bandeau des animaux ne recouvre pas la table à jouer.
+    const bandeau = (await qui.boundingBox())!
+    expect((await ici(page).boundingBox())!.y).toBeGreaterThanOrEqual(bandeau.y + bandeau.height)
+  })
+}

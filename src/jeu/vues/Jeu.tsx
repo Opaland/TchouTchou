@@ -83,8 +83,11 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
       <p className="chapo">Conduis les trains, bascule les aiguillages, emmène chaque voyageur à sa gare.</p>
       {/* Le bouton du circuit est tout en bas du menu : sans cela, le refus s’écrit hors de l’écran. */}
       {refus && <p className="avis alerte" role="alert" ref={(p) => p?.scrollIntoView({ block: 'nearest' })}>{refus}</p>}
-      <Joueurs joueur={joueur} choisir={changerDeJoueur} />
-      <CheminNiveaux cat={catNiveaux} etoiles={etoiles} choisir={(i) => setChoix({ niveau: i })} viser={!refus} />
+      {/* Les animaux restent collés en haut tant qu’on est sur le chemin : descendre jusqu’au train ne les emporte pas. */}
+      <div className="jeu-choix">
+        <Joueurs joueur={joueur} choisir={changerDeJoueur} />
+        <CheminNiveaux cat={catNiveaux} etoiles={etoiles} choisir={(i) => setChoix({ niveau: i })} viser={!refus} />
+      </div>
       <Scores niveaux={NIVEAUX} joueur={joueur} />
       <h2>Jeu libre</h2>
       {favoris.length === 0 ? (

@@ -255,7 +255,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} decors={decors} origine={circuit} />
         </div>
       )}
-      {/* L'action principale juste sous le plan : elle ne se cherche plus deux écrans plus bas, après les listes. Les deux façons de lancer le circuit côte à côte, avant la légende : sur un téléphone elles se voient sans défiler. */}
+      {/* L'action principale juste sous le plan : elle ne se cherche plus deux écrans plus bas, après les listes. Les deux façons de lancer le circuit côte à côte, avant la légende : sur un grand téléphone elles se voient sans défiler. */}
       {infos.defauts.length === 0 && (
         <div className="actions lancer">
           <button

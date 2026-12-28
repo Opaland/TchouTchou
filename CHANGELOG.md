@@ -52,9 +52,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **« Moins d’animations » : le train ne penche plus dans les virages.**
 - **Jeu : la victoire dit à quoi tient chaque étoile** : la mission, les « Boum ! » (il en faut zéro) et le temps
   mis, à côté du temps qu’il fallait. Texte très agrandi, la carte reste dans l’écran.
-- **Sur un téléphone, « Piloter dans le jeu » se voit sans faire défiler la fiche.** Il est à côté de
+- **Sur un grand téléphone, « Piloter dans le jeu » se voit sans faire défiler la fiche.** Il est à côté de
   « Monter ce circuit », juste sous le plan, qui cède un peu de hauteur. En relief et dans la locomotive, l’image
-  garde la sienne : on voit le haut des deux boutons. Sur un téléphone très court, il reste à faire défiler.
+  garde la sienne : on voit le haut des deux boutons. Sur un téléphone plus petit (360 × 740 points ou un
+  iPhone SE, par exemple), il reste à faire défiler.
+- **Jeu : « Qui joue ? » reste à l’écran.** Quand le menu descendait jusqu’au niveau à jouer, les animaux
+  sortaient par le haut. Ils restent maintenant collés en haut tant qu’on est sur le chemin.
 - **« Arrêt » juste avant la gare : on voit que le train continue exprès.** Il
   glissait quelques secondes jusqu’au quai sans rien le dire ; « Gare » s’allume
   maintenant jusqu’à ce qu’il y soit arrêté (de même avec le frein du poste de
