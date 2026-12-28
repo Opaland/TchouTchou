@@ -375,3 +375,34 @@ test.describe('le train en relief', () => {
     })
   }
 })
+
+test('vider la caisse : le bandeau dit que les trains sont partis aussi', async ({ page }) => {
+  await arriver(page)
+  await plus(page, 'Voiture de voyageurs').click()
+  await plus(page, 'Voiture de voyageurs').click()
+  await deuxAppuis(page.getByRole('button', { name: 'Vider la caisse' }))
+  const bandeau = page.getByRole('status').filter({ hasText: 'La caisse' })
+  await expect(bandeau).toContainText('Les trains sont partis aussi.')
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await expect(bandeau).not.toContainText('partis')
+})
+
+test('sans train dans la caisse, la vider n’en parle pas', async ({ page }) => {
+  await arriver(page)
+  await page.getByRole('button', { name: 'Ajouter une pièce : Grande courbe' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Vider la caisse' }))
+  const bandeau = page.getByRole('status').filter({ hasText: 'La caisse' })
+  await expect(bandeau).toContainText('0 pièce maintenant.')
+  await expect(bandeau).not.toContainText('partis')
+})
+
+test('vider la caisse juste après un coffret : la phrase se lit, elle n’est pas rangée dans la barre', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await arriver(page)
+  await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
+  await page.waitForTimeout(600)
+  await deuxAppuis(page.getByRole('button', { name: 'Vider la caisse' }))
+  const phrase = page.getByText('Les trains sont partis aussi.')
+  await expect(phrase).toBeInViewport()
+  expect((await phrase.boundingBox())!.width).toBeGreaterThan(100)
+})
