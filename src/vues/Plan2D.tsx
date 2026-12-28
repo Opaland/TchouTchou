@@ -3,7 +3,7 @@ import { avancerPartiel, emprise, ORIGINE, tracer, longueurElement, type Catalog
 import { droitesPrises, ouPoserLesTunnels } from '../domaine/decor'
 import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
 import { NIVEAUX, niveaux } from '../domaine/relief'
-import { ENCRE, HABITS } from './couleurs'
+import { BOIS, BORD_BOIS, ENCRE, HABITS } from './couleurs'
 import { brancheAiguillage } from './formes'
 import { Tunnel } from './Tunnel'
 import type { Inventaire } from '../domaine/pieces'
@@ -108,6 +108,21 @@ function Dessous({ habit, longueur, largeur, k, couleur, bord, rayon }: Habille 
       </>
     )
   }
+  if (habit === 'plaque') {
+    // L'octogone de la plaque, à huit côtés : le rail du milieu est peint par-dessus.
+    const r = longueur / 2 / Math.cos(Math.PI / 8)
+    const coins = Array.from({ length: 8 }, (_, i) => {
+      const a = ((2 * i + 1) * Math.PI) / 8
+      return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`
+    })
+    return (
+      <>
+        <polygon points={coins.join(' ')} fill={HABITS.plaque.fond} stroke={HABITS.plaque.lisere} strokeWidth={largeur * 0.13 * k} />
+        {/* Le rond qui tourne, plus clair : sur le tapis vert, l'octogone seul se perdrait. */}
+        <circle r={longueur * 0.42} fill="#9fd8b4" />
+      </>
+    )
+  }
   if (habit === 'clochette') {
     // Le pied de la clochette, dans le bois du rail et d'un seul tenant avec lui : sans ce pied, la
     // cloche posée à côté de la voie se lisait comme un repère sur la carte.
@@ -120,6 +135,20 @@ function Dessous({ habit, longueur, largeur, k, couleur, bord, rayon }: Habille 
 /** Ce qui se voit par-dessus : la barrière, la clochette, les arcs d'un pont. Chacun est cerné d'un trait sombre. */
 function Dessus({ habit, longueur, largeur, k, cap = 0 }: Habille & { cap?: number }) {
   const cote = largeur / 2
+  if (habit === 'y-un' || habit === 'y-deux') {
+    // Le trapèze de bois, étroit d'un côté, et ses deux rainures : le Y à deux boutons s'ouvre, l'autre se referme.
+    const x = longueur / 2
+    const [debut, fin] = habit === 'y-deux' ? [cote, largeur] : [largeur, cote]
+    const voie = (y: number) => Math.max(0, y - cote)
+    return (
+      <g data-y-pose={habit}>
+        <path d={`M${-x} ${-debut}L${x} ${-fin}V${fin}L${-x} ${debut}Z`} fill={BOIS} stroke={BORD_BOIS} strokeWidth={largeur * 0.1 * Math.min(k, 2)} />
+        {[-1, 1].map((s) => (
+          <path key={s} d={`M${-x} ${s * voie(debut)}L${x} ${s * voie(fin)}`} stroke={BORD_BOIS} strokeWidth={largeur * 0.18 * Math.min(k, 2)} />
+        ))}
+      </g>
+    )
+  }
   if (habit === 'passage') {
     // Une demi-barrière de chaque côté de la voie, en symétrie autour du milieu : son poteau est hors de la
     // chaussée, à droite de qui arrive par la route, et elle ferme sa moitié jusqu'à la ligne blanche.

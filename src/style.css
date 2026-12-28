@@ -45,6 +45,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Une note qui montre la pièce dont elle parle. */
 .note.avec-picto { display: flex; align-items: center; gap: 0.6rem; }
 .note.avec-picto .picto { flex: none; width: 2.8rem; height: 2.1rem; }
+.laissees h2 { font-size: 1rem; margin: 0 0 0.3rem; }
+.laissees ul { margin: 0; padding-left: 1.1rem; }
 
 .bouton {
   min-height: 3rem; padding: 0.5rem 1.1rem; border-radius: 0.9rem;

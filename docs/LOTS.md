@@ -368,13 +368,16 @@ Les vrais enregistrements sont en ligne depuis la version 1.0.0. Les lots 190,
 Demande du propriétaire du 28/12/2026 : chaque pièce possédée apparaît dans des
 idées ; quand c’est impossible, l’écran dit pourquoi. Une étape par lot.
 
+En 1.2.0 : les deux Y ne vont que par paire, bouts larges l’un contre l’autre
+(un Y seul reste dans la caisse), et rien n’a été monté avec de vrais rails.
+
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 203 | Une pièce de la caisse absente des idées est nommée, avec la raison | 726 | ⬜ |
-| 204 | Le grand pont à trois arcs apparaît dans des idées, avec un montage qui tient | 726 | ⬜ |
-| 206 | La plaque tournante apparaît dans des idées | 726 | ⬜ |
-| 207 | Le Y à un bouton et le Y à deux boutons apparaissent dans des idées | 726 | ⬜ |
-| 208 | Les piliers de pont et les tunnels que l’on possède se retrouvent dans les idées | 726 | ⬜ |
+| 203 | Une pièce de la caisse absente des idées est nommée, avec la raison | 726 | ✅ |
+| 204 | Le grand pont à trois arcs apparaît dans des idées, avec un montage qui tient | 726 | ✅ |
+| 206 | La plaque tournante apparaît dans des idées | 726 | ✅ |
+| 207 | Le Y à un bouton et le Y à deux boutons apparaissent dans des idées | 726 | ✅ |
+| 208 | Les piliers de pont et les tunnels que l’on possède se retrouvent dans les idées | 726 | ✅ |
 
 ## 27. Le jeu à plusieurs (lots 209 à 211)
 

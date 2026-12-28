@@ -30,6 +30,9 @@ export function consigne(c: Circuit, cat: Catalogue, etape: number, inv: Inventa
   if (p?.habit === 'aiguillage-gauche' || p?.habit === 'aiguillage-droit') {
     return `Aiguillage : le train passe tout droit. La branche reste libre, du côté ${p.habit === 'aiguillage-gauche' ? 'gauche' : 'droit'}.`
   }
+  if (p?.habit === 'y-deux') return `${nom} : le bout étroit d’abord. La voie se sépare en deux.`
+  if (p?.habit === 'y-un') return `${nom} : le bout large d’abord. Les deux voies se rejoignent.`
+  if (p?.habit === 'plaque') return `${nom} : tourne le rail du milieu dans le sens de la voie.`
   if (z > 1) return `${nom} : en haut.${dessous && ` D’abord, ${dessous} au bout.`}`
   return `${nom} : tout droit.`
 }

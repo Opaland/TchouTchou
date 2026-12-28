@@ -95,7 +95,7 @@ describe('les couleurs du plan', () => {
       // Et le liseré se détache de ce qu'il entoure.
       expect(contraste(t.lisere, t.fond), `${habit} : liseré et fond`).toBeGreaterThanOrEqual(SEUIL)
     }
-    expect(Object.keys(HABITS).sort()).toEqual(['clochette', 'grand-pont', 'passage', 'pont-arcs', 'tunnel'])
+    expect(Object.keys(HABITS).sort()).toEqual(['clochette', 'grand-pont', 'passage', 'plaque', 'pont-arcs', 'tunnel'])
     expect(HABITS.passage.lisere).toBe(ENCRE)
   })
 

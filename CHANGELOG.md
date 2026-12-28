@@ -21,6 +21,42 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.2.0 — 28 décembre 2026
+
+### L'application
+
+#### Nouveautés
+
+- **Les deux Y et la plaque tournante entrent dans les idées.** Les Y se posent
+  ensemble, bouts larges l’un contre l’autre : la voie se sépare en deux puis se
+  rejoint. La plaque est traversée tout droit, ses autres sorties restent libres.
+  Un Y seul reste dans la caisse, et l’écran le dit. Pas encore monté avec de
+  vrais rails.
+- **Le grand pont à trois arcs et la très grande droite entrent dans les
+  idées.** Ils ne vont que là où la boucle se referme encore : à la place de
+  deux droites, ou sur deux côtés qui se font face.
+- **Idées de circuits : le tunnel et les piliers servent.** Chaque carte dessine
+  et annonce le tunnel que le circuit sort de la caisse, et non plus seulement
+  quand on le demandait.
+- **Ce qui reste dans la caisse est dit.** Sous les idées, « Pas dans ces
+  idées » nomme les pièces à part qu’aucune n’emploie, et pourquoi.
+
+#### Corrections
+
+- **Les Y, la plaque tournante et le grand pont comptent comme des rails.**
+  « Mes rails » ne dit plus « 0 rail » avec deux Y dans la caisse.
+
+### Le moteur
+
+#### Nouveautés
+
+- Le grand pont, la très grande droite, les deux Y et la plaque tournante
+  comptent parmi les rails et entrent dans la recherche, à leurs cotes du
+  catalogue. Les Y ne sont jamais posés ni échangés l’un sans l’autre.
+- Un lot d’idées emploie chaque pièce à part de la caisse dès qu’une forme y
+  arrive (piliers, tunnel, pièces spéciales traversées tout droit), au lieu de
+  s’en remettre au hasard.
+
 ## 1.1.0 — 28 décembre 2026
 
 ### L'application

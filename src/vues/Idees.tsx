@@ -1,12 +1,13 @@
-import { direAppuis, tunnelsPoses } from '../domaine/validation'
+import { aSortir, tunnelsPoses } from '../domaine/validation'
 import { Coeur } from './Coeur'
 import { useRetour } from '../etat/retour'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { Catalogue } from '../domaine/circuit'
+import type { Catalogue, Circuit } from '../domaine/circuit'
+import { pasEmployees } from '../domaine/couverture'
 import { borner, type Voulu } from '../domaine/demande'
 import { estEcarte } from '../domaine/ecartes'
 import { aEcarter, formesMontees, parForme, trouver } from '../domaine/montes'
-import { catalogue, COFFRET_ESSAI, indexer, totalVoie } from '../domaine/pieces'
+import { catalogue, COFFRET_ESSAI, indexer, totalVoie, type Inventaire } from '../domaine/pieces'
 import { avecPromis, diagnostiquer, expliquer, laisseDeCote, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import type { Piece } from '../domaine/piece'
 import type { Favori } from '../domaine/sauvegarde'
@@ -18,7 +19,7 @@ import { useCaisseDesAppuis } from './caisse'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { Icone } from './Icone'
-import { Bilan, Contient, JeVeux, RienAvecDemande, type Explication, revoirLesMontes } from './JeVeux'
+import { Bilan, combien, Contient, JeVeux, RienAvecDemande, type Explication, revoirLesMontes } from './JeVeux'
 import { MaPiece } from './MaPiece'
 import { BOITE_PLEINE, MarqueMonte } from './Monte'
 import { PlanAnime } from './PlanAnime'
@@ -30,6 +31,11 @@ export const DIFFICULTES = { 1: 'Facile', 2: 'Moyen', 3: 'Pour les grands' } as 
 
 export function cm(mm: number): string {
   return `${Math.round(mm / 10)}\u00a0cm`
+}
+
+/** « 1 tunnel et 2 piliers » : ce qui accompagne les rails d'un circuit, ou rien. */
+function direAvecLeRail(besoin: Inventaire): string {
+  return ['tunnel', 'pilier'].flatMap((id) => ((besoin[id] ?? 0) > 0 ? [combien(id, besoin[id]!)] : [])).join(' et ')
 }
 
 const CAUSES: Record<Exclude<Cause, 'demande' | 'ecartes'>, string> = {
@@ -73,10 +79,11 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }:
   const sien = garde ?? trouver(oublies.map((o) => o.favori), p.circuit)
   const nom = sien?.circuit.nom ?? p.etiquette
   const monte = garde?.monte
-  const appuis = direAppuis(p.circuit, cat, inventaire, largeur)
-  // Les tunnels demandés, sans ceux qui portent déjà le pont : le même ne se dessine pas deux fois.
-  const demandes = demande['tunnel'] ?? 0
-  const abris = tunnelsPoses(p.circuit, cat, { ...inventaire, tunnel: demandes }, demandes)
+  // Ce que la carte montre et annonce est ce que la fiche sortira de la caisse : un tunnel dès qu'une droite peut
+  // le porter, davantage s'ils sont demandés.
+  const voulus = Math.max(1, demande['tunnel'] ?? 0)
+  const abris = tunnelsPoses(p.circuit, cat, inventaire, voulus)
+  const appuis = direAvecLeRail(aSortir(p.circuit, cat, inventaire, voulus))
   return (
     <li className={vedette ? 'idee vedette' : 'idee'} data-carte={p.circuit.id} data-signature={p.circuit.id} data-famille={p.famille}>
       {vedette ? (
@@ -176,6 +183,24 @@ function AvisPlein({ dit }: { dit: boolean }) {
     <p ref={avis} className="plein" role="status">
       {dit ? BOITE_PLEINE : ''}
     </p>
+  )
+}
+
+/** Les pièces de la caisse qu'aucune de ces idées n'emploie, et pourquoi. */
+function Laissees({ circuits, cat, inventaire }: { circuits: Circuit[]; cat: Catalogue; inventaire: Inventaire }) {
+  const laissees = pasEmployees(circuits, cat, inventaire)
+  if (laissees.length === 0) return null
+  return (
+    <div className="note laissees">
+      <h2>Pas dans ces idées</h2>
+      <ul>
+        {laissees.map(({ id, raison }) => (
+          <li key={id} data-laissee={id}>
+            <strong>{cat.get(id)?.nom ?? id}</strong> : {typo(raison)}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -465,6 +490,7 @@ export function Idees() {
               </Fragment>
             ))}
           </ul>
+          <Laissees circuits={idees.map((i) => i.p.circuit)} cat={cat} inventaire={caisse} />
         </>
       )}
 
