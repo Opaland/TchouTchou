@@ -21,13 +21,80 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.3.0 — 28 décembre 2026
+
 ### L'application
+
+#### Nouveautés
+
+- **L'atelier pose toutes les pièces de la caisse.** Sous « Autres rails » : la
+  très grande droite, les petites droites, les aiguillages, les Y, le passage à
+  niveau, la clochette, les deux ponts à arcs et la plaque tournante. Les Y et
+  les mini-droites se posent et se retirent à deux. En haut d'un pont, seules la
+  droite longue et la droite courte vont ; une pièce spéciale ne va ni contre une
+  rampe ni trop près d'une autre voie. « Finir tout seul » s'en sert quand les
+  rails de base ne suffisent pas. Pas encore monté avec de vrais rails.
+
+#### Corrections
+
+- **« Modifier ce circuit » garde les pièces spéciales.** Elles ne deviennent
+  plus des droites ordinaires : avec le grand pont, la boucle s'ouvrait parfois
+  de près de 3 cm.
+- **« Le plus grand circuit possible » emploie enfin une caisse de 500 rails.**
+  Il s’arrêtait à 400 pièces. Un circuit peut maintenant en porter 600, partout :
+  idées, atelier, favoris, montage et lien partagé. Sans pièce dessinée, le
+  géant peut atteindre 7 m de côté quand il y gagne des rails ; dessinez votre
+  pièce pour qu’il y tienne.
+- **« Mes rails » ne défile plus de côté avec un texte très grand sur petit
+  téléphone,** et « Idées » y répond au doigt : la page trop large envoyait
+  l’appui sur « Chercher des circuits ».
+- **Atelier, texte très grand sur grand écran : « clochette » ne se coupe plus
+  au milieu.**
 
 #### Préparations techniques
 
 - Les mises à jour des briques logicielles sont proposées chaque lundi,
   regroupées, au lieu d'attendre qu'on y pense. Celles des paquets npm sont
   adoptées toutes seules quand toutes les vérifications sont vertes.
+
+### Le moteur
+
+#### Corrections
+
+- Le plafond d’un circuit passe de 400 à 600 pièces. Au-delà de 400 rails dans la
+  caisse, le géant essaie aussi des formes plus ramassées, pour ne pas en
+  employer moins qu’avant dans une pièce donnée.
+- Les mini-droites d’un circuit pris à l’envers s’échangent : deux creux puis
+  deux boutons, jamais bouton contre bouton. Les étoiles, les circuits déjà vus
+  et les circuits gardés se relisent sans rien perdre.
+- **Un Y seul ne compte plus parmi les rails des idées.** Il ne peut servir
+  qu’avec son partenaire : l’écran continue de dire pourquoi il reste dans la
+  caisse, et « Mes rails » le compte toujours.
+- **« Je ne l’ai pas » est proposé sur les deux Y.** Ils s’échangent ensemble :
+  le bouton manquait sur le Y à un bouton.
+- **Texte très grossi sur petit téléphone : les idées et la fiche ne défilent
+  plus de côté.** Les cartes, les boutons, la vue en relief et « Ce qui reste
+  dans la caisse », empilé rail par rail, tiennent dans la largeur. Au texte
+  ordinaire, rien ne change.
+- **Une copie qui n’a que des étoiles du jeu le dit sans se contredire.** Plus
+  de « que des mesures » suivi de « les étoiles sont avec ».
+- **La vue en relief n’annule plus un réglage « Au calme » fait dans un autre
+  onglet.**
+- **Après un échange de rails, « Mes circuits » compte comme la fiche** tant que
+  le montage est en route, et la carte montre les rails échangés.
+- **« On l’a monté ! » ne fait plus passer un second train** sur la fiche quand
+  le petit train du plan roule déjà.
+- **Sans ce second train, le drapeau de la fête se plante au milieu,** au lieu de
+  laisser un vide à sa droite.
+- **Crédits des sons : toucher un lien ne déborde plus sur le texte voisin.** Le
+  lien a sa propre ligne.
+- **La vache brune a la tête brune, et la vache posée en relief est bien plus
+  grosse :** on la voit sur un téléphone.
+
+#### Préparations techniques
+
+- Les tests de la variété des idées ne dépassent plus leurs délais sur une
+  machine chargée.
 
 ## 1.2.0 — 28 décembre 2026
 

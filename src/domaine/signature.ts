@@ -1,0 +1,50 @@
+/**
+ * La signature d'un circuit : sa forme, en lettres, quel que soit le rail de départ, le sens de parcours ou le
+ * retournement en miroir. À part du solveur : les données gardées la relisent aussi.
+ */
+import type { Circuit } from './circuit'
+import { lettre } from './partage'
+
+// Les lettres absentes de ces tables (les droites ordinaires) restent ce qu'elles sont.
+// En miroir, l'aiguillage à gauche devient l'aiguillage à droite.
+export const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N', Y: 'y', y: 'Y' }
+// Pris à l'envers, les pièces qui vont par deux s'échangent : les boutons restent vers l'avant.
+export const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M', F: 'H', H: 'F', e: 'E', E: 'e' }
+
+const traduire = (s: string, table: Record<string, string>) => [...s].map((x) => table[x] ?? x).join('')
+
+function plusPetiteRotation(s: string): string {
+  let meilleur = s
+  for (let i = 1; i < s.length; i++) {
+    const r = s.slice(i) + s.slice(0, i)
+    if (r < meilleur) meilleur = r
+  }
+  return meilleur
+}
+
+function canonique(s: string): string {
+  const retour = traduire([...s].reverse().join(''), RETOUR)
+  return [s, traduire(s, MIROIR), retour, traduire(retour, MIROIR)].map(plusPetiteRotation).sort()[0] ?? s
+}
+
+/**
+ * Signature identique pour deux circuits qui ne diffèrent que par le point de
+ * départ, le sens de parcours ou un retournement en miroir.
+ */
+export function signature(c: Circuit): string {
+  return canonique(c.elements.map(lettre).join(''))
+}
+
+const MINI: Record<string, string> = { e: 'E', E: 'e' }
+
+/**
+ * Une signature gardée sur l'appareil, remise à la règle d'aujourd'hui. Les anciennes lisaient les mini-droites à
+ * l'envers sans les échanger : une suite qui commence par « deux boutons » vient de là, on l'échange. Sans
+ * mini-droite, la signature ne change pas.
+ */
+export function resigner(cle: string): string {
+  const n = cle.length
+  const debut = [...cle].findIndex((x, i) => x in MINI && !(cle[(i + n - 1) % n]! in MINI))
+  if (debut < 0) return cle
+  return canonique(cle[debut] === 'E' ? traduire(cle, MINI) : cle)
+}

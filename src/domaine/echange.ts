@@ -78,6 +78,20 @@ export function proposerEchange(c: Circuit, cat: Catalogue, rang: number, inv: I
   return null
 }
 
+/**
+ * « Je ne l’ai pas », sur la liste des pièces : comme `proposerEchange`, et pour la seconde pièce d'une paire
+ * (le Y à un bouton), qui ne s'enlève qu'avec la première, l'échange part de celle-ci. `etape` : le nombre de
+ * rails déjà posés, qu'on ne reprend pas.
+ */
+export function echangeSansElle(c: Circuit, cat: Catalogue, rang: number, inv: Inventaire, introuvables: ReadonlySet<string>, etape: number, largeur = LARGEUR_VOIE): Echange | null {
+  const ici = proposerEchange(c, cat, rang, inv, introuvables, largeur)
+  if (ici) return ici
+  const id = c.elements[rang]?.piece
+  const avant = c.elements[rang - 1]?.piece
+  if (!id || !avant || rang - 1 < etape || !PAIRES.some((p) => p[0] === avant && p[1] === id)) return null
+  return proposerEchange(c, cat, rang - 1, inv, new Set([...introuvables, id]), largeur)
+}
+
 /** Les sortes dont le circuit adapté se passe en partie : on ne les avait pas, on ne les repropose pas. */
 export function ecartees(original: Circuit, adapte: Circuit): string[] {
   const apres = compter(adapte)

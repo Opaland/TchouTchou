@@ -36,3 +36,45 @@ describe('la vache posée, en relief', () => {
     }
   })
 })
+
+/** Les points des bêtes posées, au sol : ceux qui portent une teinte de vache. */
+function points(variante: number): THREE.Vector3[] {
+  const robes = ['b0703c', 'ffffff', 'f4a7b9', 'e8d6b0']
+  const trouves: THREE.Vector3[] = []
+  const lire = (avec: boolean) => {
+    const vus: THREE.Vector3[] = []
+    const pays = creerPays(avec ? [{ genre: 'animal', x: 0, y: 0, cap: 0, rayon: 40, variante }] : [], new THREE.Vector3(), 1000)
+    pays.groupe.updateMatrixWorld(true)
+    pays.groupe.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return
+      const g = o.geometry as THREE.BufferGeometry
+      const [p, c] = [g.getAttribute('position'), g.getAttribute('color')]
+      for (let i = 0; c && i < c.count; i++) {
+        if (robes.includes(new THREE.Color(c.getX(i), c.getY(i), c.getZ(i)).getHexString())) vus.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld))
+      }
+    })
+    return vus
+  }
+  const deja = new Set(lire(false).map((v) => v.toArray().join()))
+  for (const v of lire(true)) if (!deja.has(v.toArray().join())) trouves.push(v)
+  return trouves
+}
+
+describe('la vache posée, à l’œil d’un téléphone', () => {
+  beforeAll(() => vi.stubGlobal('window', { devicePixelRatio: 1 }))
+
+  it('brune, elle a la tête brune : pas une tache blanche', () => {
+    const sans = teintes([])
+    const avec = teintes([{ genre: 'animal', x: 0, y: 0, cap: 0, rayon: 40, variante: 1 }])
+    expect((avec.get('ffffff') ?? 0) - (sans.get('ffffff') ?? 0)).toBe(0)
+  })
+
+  it('est longue d’au moins 55 mm et tient dans la place qui lui est réservée', () => {
+    for (const variante of [0, 1]) {
+      const vus = points(variante)
+      const longueur = Math.max(...vus.map((v) => v.x)) - Math.min(...vus.map((v) => v.x))
+      expect(longueur, `variante ${variante}`).toBeGreaterThanOrEqual(55)
+      expect(Math.max(...vus.map((v) => Math.hypot(v.x, v.z))), `variante ${variante}`).toBeLessThanOrEqual(40)
+    }
+  })
+})

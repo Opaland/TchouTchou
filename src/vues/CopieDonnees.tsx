@@ -32,8 +32,10 @@ export function dire(c: Contenu): string {
   return parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} et ${parts[parts.length - 1]}`
 }
 
-/** « Les étoiles du jeu » : elles ne sont pas dans la caisse, et la reprise les ajoute sans en retirer. */
-const etoilesDuJeu = (jeu: unknown) => (typeof jeu === 'object' && jeu !== null && Object.keys(jeu).length > 0 ? ' Les étoiles du jeu sont avec : elles s’ajoutent à celles de l’appareil, sans rien en retirer.' : '')
+const aDesEtoiles = (jeu: unknown) => typeof jeu === 'object' && jeu !== null && Object.keys(jeu).length > 0
+
+/** La reprise ajoute les étoiles du jeu sans en retirer : elle ne les « remplace » pas comme le reste. */
+const AJOUTEES = 's’ajoutent à celles de l’appareil, sans rien en retirer.'
 
 const leJour = (date: number) => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -86,7 +88,14 @@ export function CopieDonnees() {
     telecharger(ecrireCopie(donnees, maintenant, lireJeu()), 'application/json', nom)
     setLue(null)
     const quoi = dire(contenu(donnees))
-    direMessage(true, `Le fichier ${nom} part avec vos téléchargements. ${quoi ? `Il contient ${quoi}, et vos mesures de rails.` : 'Il ne contient que vos mesures de rails : la caisse est vide.'}${Object.keys(lireJeu()).length > 0 ? ' Les étoiles du jeu sont avec.' : ''}`)
+    const etoiles = aDesEtoiles(lireJeu())
+    // « Il ne contient que… » puis « les étoiles sont avec » se contredirait : une seule phrase dit tout.
+    const dedans = quoi
+      ? `Il contient ${quoi}, et vos mesures de rails.${etoiles ? ' Les étoiles du jeu sont avec.' : ''}`
+      : etoiles
+        ? 'Il contient les étoiles du jeu et vos mesures de rails : la caisse est vide.'
+        : 'Il ne contient que vos mesures de rails : la caisse est vide.'
+    direMessage(true, `Le fichier ${nom} part avec vos téléchargements. ${dedans}`)
   }
 
   const choisir = async (f: File | undefined) => {
@@ -121,6 +130,12 @@ export function CopieDonnees() {
 
   const ici = dire(contenu(etat))
   const dedans = lue ? dire(contenu(lue.donnees)) : ''
+  const etoilesLues = aDesEtoiles(lue?.jeu)
+  const apporte = dedans
+    ? `contient ${dedans}, et ses mesures de rails.${etoilesLues ? ` Les étoiles du jeu sont avec : elles ${AJOUTEES}` : ''}`
+    : etoilesLues
+      ? `ne contient pas de caisse : seulement des mesures de rails et les étoiles du jeu. Ces étoiles ${AJOUTEES}`
+      : 'ne contient pas de caisse : seulement des mesures de rails.'
 
   return (
     <div className="copie">
@@ -166,7 +181,7 @@ export function CopieDonnees() {
       {lue && (
         <div ref={question} className="avis question-copie" role="group" aria-label="Reprendre cette copie ?" tabIndex={-1}>
           <p>
-            {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${dedans ? `contient ${dedans}, et ses mesures de rails.` : 'ne contient pas de caisse : seulement des mesures de rails.'}${etoilesDuJeu(lue.jeu)}`)}
+            {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${apporte}`)}
           </p>
           <p>
             <strong>{typo(ici ? `Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : 'Cet appareil est vide : rien ne sera perdu.')}</strong>

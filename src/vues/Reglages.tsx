@@ -330,11 +330,11 @@ function ReglagesOuverts() {
             {SONS.map((s) => (
               <li key={s.id}>
                 <strong>{typo(s.role)}</strong>
+                <a href={s.adresse} target="_blank" rel="noopener noreferrer" lang={s.affiche ? undefined : 'en'}>
+                  {s.affiche ?? s.titre}
+                </a>
                 <span>
-                  <a href={s.adresse} target="_blank" rel="noopener noreferrer" lang={s.affiche ? undefined : 'en'}>
-                    {s.affiche ?? s.titre}
-                  </a>
-                  , par {s.auteur}.{' '}
+                  Par {s.auteur}.{' '}
                   <span lang="en">{s.licence}</span>, relue le {s.consulteLe.split('-').reverse().join('/')}.
                 </span>
               </li>
@@ -345,7 +345,7 @@ function ReglagesOuverts() {
           <a href={ADRESSE_CC0} target="_blank" rel="noopener noreferrer">
             Ce que permet la licence Creative Commons 0
           </a>
-          . Ces sons sont servis par l’application elle‑même&nbsp;: les écouter n’envoie rien à Freesound.
+          Ces sons sont servis par l’application elle‑même&nbsp;: les écouter n’envoie rien à Freesound.
         </p>
       </div>
 

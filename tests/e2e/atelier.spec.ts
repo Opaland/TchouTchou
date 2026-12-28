@@ -1203,3 +1203,108 @@ test.describe('petit téléphone (360 × 640), pièce dessinée', () => {
     expect((await page.locator('.idee').first().boundingBox())!.y).toBeLessThan(menu.y - 100)
   })
 })
+
+const MAISON = { ...LILLABO_50, 'droite-240': 2, 'droite-108': 2, 'droite-72': 2, 'droite-54-trous': 1, 'droite-54-tenons': 1, 'aiguillage-gauche': 1, 'aiguillage-droit': 1, 'passage-a-niveau': 1, 'clochette-brio': 1, 'pont-arcs': 1, 'grand-pont': 1, 'aiguillage-y': 1, 'aiguillage-y-boutons': 1, 'plaque-tournante': 1 }
+
+test('les pièces spéciales de la caisse se posent à la main, les Y à deux', async ({ page }) => {
+  await semer(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [], nom: '' } })
+  await arriver(page)
+  const tiroir = (nom: string) => page.getByRole('group', { name: 'Sortes de pièces' }).getByRole('button', { name: nom, exact: true })
+  await expect(tiroir('Rails')).toHaveAttribute('aria-pressed', 'true')
+  await tiroir('Autres rails').click()
+  await page.getByRole('button', { name: /^Les deux Y ensemble, il en reste 1/ }).click()
+  await expect(etat(page)).toContainText('2 pièces posées')
+  await expect(page.getByRole('button', { name: /^Les deux Y ensemble, il en reste 0/ })).toBeDisabled()
+  // Les deux partent ensemble : un Y seul décalerait la voie.
+  await page.getByRole('button', { name: 'Retirer les deux dernières' }).click()
+  await expect(etat(page)).toContainText('Touche une pièce pour commencer')
+  await page.getByRole('button', { name: /^Grand pont à trois arcs/ }).click()
+  await tiroir('Rails').click()
+  await poser(page, 'GGGG')
+  await tiroir('Autres rails').click()
+  await page.getByRole('button', { name: /^Très grande droite/ }).click()
+  await tiroir('Rails').click()
+  await poser(page, 'GGGG')
+  await expect(etat(page)).toContainText('La boucle est fermée !')
+})
+
+test('sans pièce spéciale dans la caisse, l’atelier ne montre pas de tiroir', async ({ page }) => {
+  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: [], nom: '' } })
+  await arriver(page)
+  await expect(etat(page)).toContainText('Touche une pièce pour commencer')
+  await expect(page.getByRole('group', { name: 'Sortes de pièces' })).toHaveCount(0)
+})
+
+for (const largeur of [320, 360, 390]) {
+  test(`à ${largeur} px, les pièces spéciales tiennent dans leurs boutons`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 844 })
+    await semer(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [], nom: '' } })
+    await arriver(page)
+    await page.getByRole('button', { name: 'Autres rails' }).click()
+    await expect(page.locator('.geste')).toHaveCount(12)
+    const mots = await page.locator('.geste .quoi').evaluateAll((els) =>
+      els.map((q) => {
+        const zone = document.createRange()
+        zone.selectNodeContents(q)
+        const t = zone.getBoundingClientRect()
+        const b = q.parentElement!.getBoundingClientRect()
+        return { mot: q.textContent, lignes: Math.round(t.height / parseFloat(getComputedStyle(q).lineHeight)), marge: Math.min(t.left - b.left, b.right - t.right) }
+      }),
+    )
+    for (const m of mots) {
+      expect(m.lignes, m.mot ?? '').toBeLessThanOrEqual(2)
+      expect(m.marge, m.mot ?? '').toBeGreaterThanOrEqual(3)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  })
+}
+
+test('les messages des pièces spéciales tiennent dans les deux lignes du bandeau, sur le plus petit téléphone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await semer(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [], nom: '' } })
+  await arriver(page)
+  await expect(etat(page)).toContainText('Touche une pièce pour commencer')
+  const bandeau = async () => (await etat(page).boundingBox())!.height
+  const haut = await bandeau()
+  const autres = () => page.getByRole('button', { name: 'Autres rails' }).click()
+  const piece = (nom: RegExp) => page.getByRole('button', { name: nom }).click({ force: true })
+  await poser(page, 'M')
+  await autres()
+  await piece(/^Passage à niveau/)
+  await expect(etat(page)).toContainText('Pas cette pièce en haut du pont.')
+  expect(await bandeau()).toBe(haut)
+  await page.getByRole('button', { name: 'Rails', exact: true }).click()
+  await poser(page, 'N')
+  await autres()
+  await piece(/^Passage à niveau/)
+  await expect(etat(page)).toContainText('Pas juste après une rampe.')
+  expect(await bandeau()).toBe(haut)
+  await retirer(page).click()
+  await retirer(page).click()
+  await piece(/^Passage à niveau/)
+  await page.getByRole('button', { name: 'Rails', exact: true }).click()
+  await piece(/^Rampe qui monte/)
+  await expect(etat(page)).toContainText('Pas de rampe après cette pièce.')
+  expect(await bandeau()).toBe(haut)
+})
+
+test('une route qui tombe sur la voie d’à côté, une pièce contre une rampe : l’atelier le dit', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await semer(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [{ piece: 'passage-a-niveau' }, { piece: 'courbe-petite', sens: -1 }, ...pieces('GGGGGGGg')], nom: '' } })
+  await arriver(page)
+  await expect(etat(page)).toHaveAttribute('data-etat', 'deborde')
+  await expect(etat(page)).toHaveText('Cette pièce gêne la voie d’à côté. Retire des pièces.')
+  expect((await etat(page).boundingBox())!.height).toBeLessThanOrEqual(64)
+})
+
+test('texte agrandi à 200 % : les deux tiroirs et leurs pièces restent dans l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await semer(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [], nom: '' } })
+  await arriver(page)
+  await page.addStyleTag({ content: 'html { font-size: 200% }' })
+  await page.getByRole('button', { name: 'Autres rails' }).click()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  // La pastille du compte dépasse exprès : on mesure les mots.
+  const debords = await page.locator('.geste .quoi, .tiroirs .bouton').evaluateAll((els) => els.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent))
+  expect(debords).toEqual([])
+})

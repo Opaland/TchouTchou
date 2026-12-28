@@ -371,6 +371,10 @@ idées ; quand c’est impossible, l’écran dit pourquoi. Une étape par lot.
 En 1.2.0 : les deux Y ne vont que par paire, bouts larges l’un contre l’autre
 (un Y seul reste dans la caisse), et rien n’a été monté avec de vrais rails.
 
+En 1.3.0 : un Y seul ne compte plus parmi les rails des idées, « Je ne l’ai pas »
+est proposé sur les deux Y, et l’atelier pose toutes les pièces de la caisse
+(sans essai avec de vrais rails).
+
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 203 | Une pièce de la caisse absente des idées est nommée, avec la raison | 726 | ✅ |
@@ -444,6 +448,8 @@ l’écran : elles n’ont pas de lot.
 
 Les issues de gravité basse, regroupées par écran : au plus dix par lot, les plus
 gênantes d’abord. Les autres restent dans le suivi GitHub.
+
+En 1.3.0 : l’issue 707 (lot 241) est réglée ; le lot reste à faire pour les autres.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|

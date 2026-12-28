@@ -487,6 +487,8 @@ test('la fête : un drapeau planté, un train de trois voitures, six confettis q
   await semer(page, { inventaire: COFFRET_50 })
   await idees(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  // Le petit train du plan arrêté : sinon la fête n’en fait pas passer un second (issue 708).
+  await page.locator('.bouton-train').click()
   await page.locator('.bouton.monte').click()
   const fete = page.locator('.fete')
   await expect(fete.locator('.fanion svg')).toHaveCount(1)

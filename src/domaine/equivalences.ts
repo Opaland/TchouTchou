@@ -1,4 +1,4 @@
-import { echantillonner, longueurElement, type Catalogue, type Element } from './circuit'
+import { echantillonner, longueurElement, tracer, type Catalogue, type Element } from './circuit'
 import type { Inventaire } from './pieces'
 
 /**
@@ -256,7 +256,7 @@ const SUITE = 300
  * voie voisine, ni un pont au-dessus. C'est là seulement qu'on pose un passage à
  * niveau ou un aiguillage, dont la route ou la branche dépasse du rail.
  */
-export function degagement(elements: Element[], cat: Catalogue, largeur: number): (i: number) => boolean {
+export function degagement(elements: Element[], cat: Catalogue, largeur: number, boucle = true): (i: number) => boolean {
   let points: Array<{ x: number; y: number; element: number; t: number; chemin: number }> | null = null
   let debuts: number[] = []
   let tour = 0
@@ -276,13 +276,15 @@ export function degagement(elements: Element[], cat: Catalogue, largeur: number)
     const fin = debut + longueurElement(elements[i]!, cat)
     // Ce qui suit ou précède de près le long de la voie n'est pas un voisin gênant : c'est la même voie qui continue.
     const loin = (chemin: number) => {
-      const avant = (((debut - chemin) % tour) + tour) % tour
-      const apres = (((chemin - fin) % tour) + tour) % tour
+      // Une voie encore ouverte ne se suit pas d'un bout à l'autre : ses deux bouts peuvent être voisins sur le tapis.
+      const avant = boucle ? (((debut - chemin) % tour) + tour) % tour : Math.abs(debut - chemin)
+      const apres = boucle ? (((chemin - fin) % tour) + tour) % tour : Math.abs(chemin - fin)
       return Math.min(avant, apres) > SUITE && (chemin < debut || chemin > fin)
     }
     // La pièce d'un bout à l'autre : ses points, et le début de la suivante, qui est sa fin.
     const suivante = (i + 1) % elements.length
-    const siens = points.filter((p) => p.element === i || (p.element === suivante && p.t === 0))
+    const siens: Array<{ x: number; y: number }> = points.filter((p) => p.element === i || (p.element === suivante && p.t === 0 && (boucle || suivante !== 0)))
+    if (!boucle && suivante === 0) siens.push(tracer({ id: '', nom: '', elements }, cat).fin)
     return points.every((q) => !loin(q.chemin) || siens.every((p) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 >= seuil))
   }
 }
