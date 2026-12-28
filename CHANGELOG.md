@@ -34,6 +34,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Appareil qui n’enregistre pas : au clavier, « Compris » ramène là où l’on en
   était,** au lieu du haut de la page.
 - **Sur petit téléphone, cet avertissement ne couvre plus la moitié de l’écran.**
+- **Sur petit téléphone, « Annuler l’échange », « Il prend » et « Il reste »
+  tiennent sur une ligne.**
 
 ## 1.3.0 — 28 décembre 2026
 

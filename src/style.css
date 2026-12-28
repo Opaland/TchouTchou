@@ -370,6 +370,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .liste-pieces li { display: flex; align-items: center; gap: 0.5rem; }
 .liste-pieces strong { font-size: 1.35rem; min-width: 1.6rem; text-align: right; }
 .liste-pieces .picto { width: 2.8rem; height: 2.1rem; flex: none; }
+/* « Il prend » et « Il reste » sur une ligne dès que la place y est ; à texte agrandi, ils passent à la ligne. */
+.compte { container-type: inline-size; }
+@container (min-width: 14em) { .compte thead th { white-space: nowrap; } }
 .compte table { width: 100%; max-width: 36rem; border-collapse: collapse; }
 .compte th, .compte td { padding: 0.25rem 0.35rem; border-bottom: 1px solid #d5e4da; text-align: right; }
 .compte thead th { font-size: 0.9rem; color: var(--sourd); vertical-align: bottom; }
@@ -930,6 +933,10 @@ main:has(.atelier) { padding-bottom: 0; }
 .liens-montage { display: flex; justify-content: space-between; gap: 0.5rem; margin: -0.5rem 0; }
 .liens-montage .bouton { padding: 0.5rem 0.15rem; font-size: 0.95rem; }
 .liens-montage .bouton:last-child { margin-left: auto; text-align: right; }
+/* Étroit (320 px), à taille ordinaire : « Annuler l'échange » tient sur une ligne à côté de « Revenir d'une pièce ».
+   En `em`, la règle se retire d'elle-même quand le texte est agrandi : il n'est jamais rapetissé. */
+.liens-montage { container-type: inline-size; }
+@container (min-width: 14em) and (max-width: 17em) { .liens-montage .bouton { font-size: 0.85rem; } }
 /* Sur un téléphone, les deux boutons s'empilent : « Pièce posée » prend la largeur du pouce. Sur un écran large
    ils restent côte à côte, un bouton de mille pixels n'aide personne. */
 @media (max-width: 36rem) {
