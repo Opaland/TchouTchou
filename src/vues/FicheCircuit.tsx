@@ -12,6 +12,8 @@ import { DeuxiemeCircuit } from './DeuxiemeCircuit'
 import { estEcarte } from '../domaine/ecartes'
 import { versGestes } from '../domaine/atelier'
 import { encoder } from '../domaine/partage'
+import { direSansPlace } from '../domaine/decor-suit'
+import { situer } from '../domaine/decor-pose'
 import { ecartees } from '../domaine/echange'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
@@ -103,7 +105,9 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
   // Un tunnel d'ordinaire ; davantage quand « Je veux… » en demande plusieurs.
   const tunnels = tunnelsVoulus(inventaire, useMagasin((s) => s.voulu))
-  const tunnelsALaMain = decors.filter((d) => d.genre === 'tunnel').length
+  // Ce qui est posé et dessiné ; un tunnel sans droite reste gardé, mais ne sort pas de la caisse.
+  const dessines = useMemo(() => situer(decors, suivi, cat, cotes.largeur, circuit), [decors, suivi, cat, cotes.largeur, circuit])
+  const tunnelsALaMain = dessines.filter((d) => d.genre === 'tunnel').length
   const caisse = useCaisseDesAppuis(cat)
   const infos = useMemo(() => {
     // Rails, piliers, et les tunnels que le plan montre : ils sont à sortir eux aussi.
@@ -123,6 +127,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   }, [suivi, cat, cotes.largeur, inventaire, caisse, tunnels, tunnelsALaMain])
 
   const { abris, portent } = infos
+  // Ce qui est posé mais n'a plus de droite (aiguillage mis à sa place) : gardé, pas dessiné.
+  const sansPlace = direSansPlace(decors, dessines)
   const echanges = useEchanges(circuit, suivi, cat, cotes.largeur, inventaire, infos.besoin, aReprendre?.etape ?? 0, (aReprendre?.absentes ?? []).join())
   // Le tunnel n'est pas un rail du circuit : on dit quoi en faire.
   const roleTunnel = portent > 0 && abris > 0 ? `(${portent} sous le pont, ${abris} à poser par-dessus)` : portent > 0 ? '(sous le pont)' : '(à poser par-dessus)'
@@ -288,6 +294,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
                 : 'Le toit violet, sur le plan, c’est le tunnel de la caisse : il se pose par-dessus cette droite, une fois les rails montés.',
             )}
           </span>
+        </p>
+      )}
+      {sansPlace && (
+        <p className="note avec-picto sans-place" role="status">
+          <Picto id={sansPlace.genre === 'tunnel' ? 'tunnel' : 'passage-a-niveau'} />
+          <span>{typo(`Pas de droite libre pour ${sansPlace.quoi} : ${sansPlace.plusieurs ? 'ils ne sont pas dessinés' : 'il n’est pas dessiné'}.`)}</span>
         </p>
       )}
       {piece && <DansLaPiece circuit={suivi} cat={cat} piece={piece} largeur={cotes.largeur} />}

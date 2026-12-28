@@ -1,4 +1,4 @@
-import { avancerPartiel, echantillonner, emprise, tracer, type Catalogue, type Circuit, type Point, type Pose } from './circuit'
+import { avancerPartiel, echantillonner, emprise, longueurElement, tracer, type Catalogue, type Circuit, type Point, type Pose } from './circuit'
 import { creerAlea } from './alea'
 import { DEPASSEMENT_ROUTE } from './pieces'
 
@@ -38,6 +38,26 @@ const ECART_A_L_IMAGE = 150
 /** Distance gardée entre le bord d'un objet et l'axe de la voie, en plus de la demi-largeur du rail. */
 const MARGE = 6
 
+/**
+ * La voie qui s'écarte d'un aiguillage : elle est dessinée et elle est dans la caisse, mais le train ne la prend
+ * pas encore. C'est le début d'une grande courbe, du côté annoncé par la pièce ; rien ne se pose dessus.
+ */
+export function branches(c: Circuit, cat: Catalogue): Point[] {
+  const { poses } = tracer(c, cat)
+  return c.elements.flatMap((el, i) => {
+    const habit = cat.get(el.piece)?.habit
+    if (habit !== 'aiguillage-gauche' && habit !== 'aiguillage-droit') return []
+    const courbe = { piece: 'courbe-grande', sens: habit === 'aiguillage-gauche' ? (1 as const) : (-1 as const) }
+    const pas = Math.max(1, Math.ceil(longueurElement(courbe, cat) / 12))
+    return Array.from({ length: pas + 1 }, (_, k) => ({ ...avancerPartiel(poses[i]!, courbe, cat, k / pas), element: i, t: k / pas }))
+  })
+}
+
+/** La voie que le train prend, et celle qui s'en écarte : le paysage ne se pose sur aucune des deux. */
+function toutesLesVoies(c: Circuit, cat: Catalogue): Point[] {
+  return [...echantillonner(c, cat, 12), ...branches(c, cat)]
+}
+
 /** Les droites nues posées au sol : un tunnel ou une gare ne vont pas sur un passage à niveau. */
 export function droitesAuSol(c: Circuit, cat: Catalogue, poses: Pose[]) {
   // Assez longues pour porter un tunnel sans qu'il déborde : au moins la droite courte (ou 14 cm si elle est plus longue).
@@ -65,7 +85,7 @@ function tunnelsSur(c: Circuit, cat: Catalogue, poses: Pose[], voie: Point[], au
 
 /** Où poser les tunnels, `auPlus` d'entre eux : chacun au milieu d'une droite nue, au sol, dégagée et loin du pont. */
 export function ouPoserLesTunnels(c: Circuit, cat: Catalogue, auPlus: number, sauf?: ReadonlySet<number>): Pose[] {
-  const voie = echantillonner(c, cat, 12)
+  const voie = toutesLesVoies(c, cat)
   return voie.length === 0 ? [] : tunnelsSur(c, cat, tracer(c, cat).poses, voie, auPlus, sauf)
 }
 
@@ -83,7 +103,7 @@ export function droitesPrises(c: Circuit, cat: Catalogue, poses: Pose[], aLaMain
 
 /** `poses` : ce que la famille a posé elle-même. Il reste où elle l'a mis, et le paysage automatique s'arrange autour. */
 export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels = 1, aLaMain: readonly Decor[] = []): Decor[] {
-  const voie = echantillonner(c, cat, 12)
+  const voie = toutesLesVoies(c, cat)
   if (voie.length === 0) return []
   const { poses } = tracer(c, cat)
   const e = emprise(c, cat, largeur)

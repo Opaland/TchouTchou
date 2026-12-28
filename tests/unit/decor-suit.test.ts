@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { avancerPartiel, echantillonner, tracer, type Circuit } from '../../src/domaine/circuit'
 import { situer, type DecorPose } from '../../src/domaine/decor-pose'
-import { decorsDu, ecrireDecors } from '../../src/domaine/decor-suit'
+import { decorsDu, direSansPlace, ecrireDecors } from '../../src/domaine/decor-suit'
 import { decoder, encoder } from '../../src/domaine/partage'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
@@ -45,6 +45,25 @@ describe('les décors d’un circuit tourné ou retourné', () => {
     const { liste } = decorsDu({ [BOUCLE]: POSES }, circuit(code), cat)
     expect(allure(code, liste)).toEqual(allure(BOUCLE, POSES))
     expect(liste[2]!.rang).toBeDefined()
+  })
+
+  it.each([
+    ['commencé ailleurs', tourne(BOUCLE, 5)],
+    ['en miroir', miroir(BOUCLE)],
+    ['parcouru dans l’autre sens', envers(BOUCLE)],
+  ])('%s : une bête qu’on a tournée regarde toujours le même bout de voie (#631)', (_, code) => {
+    const bete: DecorPose = { genre: 'animal', x: -250, y: 260, variante: 1, tour: 3 }
+    /** L'écart entre le regard de la bête et la direction de chaque rail, au signe près (le miroir l'inverse). */
+    const regard = (lettres: string, l: DecorPose[]) => {
+      const c = circuit(lettres)
+      const d = situer(l, c, cat, largeur)[0]!
+      return c.elements
+        .map((e, i) => avancerPartiel(tracer(c, cat).poses[i]!, e, cat, 0.5))
+        .map((m) => Math.round(Math.cos((d.cap * Math.PI) / 180 - Math.atan2(m.y - d.y, m.x - d.x)) * 20))
+        .sort((a, b) => a - b)
+    }
+    const { liste } = decorsDu({ [BOUCLE]: [bete] }, circuit(code), cat)
+    expect(regard(code, liste)).toEqual(regard(BOUCLE, [bete]))
   })
 
   it('un autre circuit n’en reçoit aucun', () => {
@@ -125,5 +144,19 @@ describe('un circuit retouché dans l’atelier', () => {
     retoucher()
     m().garderBrouillon()
     expect(decorsDu(m().decors, m().ouvert!, cat).liste).toEqual(POSES.slice(1, 2))
+  })
+})
+
+describe('les tunnels et passages restés sans droite (#671)', () => {
+  const t = (genre: 'tunnel' | 'passage', rang: number): DecorPose => ({ genre, x: 0, y: 0, rang, variante: 0 })
+
+  it('on les nomme, au singulier comme au pluriel', () => {
+    expect(direSansPlace([t('tunnel', 4)], [])).toEqual({ quoi: 'le tunnel', plusieurs: false, genre: 'tunnel' })
+    expect(direSansPlace([t('tunnel', 4), t('tunnel', 5), t('passage', 10)], [])).toEqual({ quoi: '2 tunnels et le passage à niveau', plusieurs: true, genre: 'tunnel' })
+    expect(direSansPlace([t('passage', 4), t('passage', 5)], [t('passage', 4)])).toEqual({ quoi: 'le passage à niveau', plusieurs: false, genre: 'passage' })
+  })
+
+  it('rien à dire quand tous ont leur droite, ni pour les arbres', () => {
+    expect(direSansPlace([t('tunnel', 4), { genre: 'arbre', x: 0, y: 0, variante: 0 }], [t('tunnel', 7)])).toBeNull()
   })
 })

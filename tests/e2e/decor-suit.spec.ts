@@ -45,3 +45,29 @@ test('un circuit retouché dans l’atelier emporte les décors, et l’ancien g
   await page.goto(OVALE)
   await lesVoit(page)
 })
+
+test('retouché en rond, le circuit n’a plus de droite : l’atelier dit que le tunnel ne suivra pas', async ({ page }) => {
+  await decorer(page)
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
+  const retirer = page.getByRole('button', { name: 'Retirer la dernière pièce' })
+  for (let i = 0; i < 12; i++) await retirer.click()
+  const courbe = page.getByRole('group', { name: 'Pièces à poser' }).locator('button').nth('LCGDgdMN'.indexOf('G'))
+  for (let i = 0; i < 8; i++) await courbe.click()
+  await expect(page.locator('.atelier .sans-place')).toHaveText('Pas de droite libre pour le tunnel : il ne suivra pas.')
+})
+
+test('sur la fiche, un tunnel délogé sans autre droite est signalé', async ({ page }) => {
+  // Quatre tunnels gardés, et un aiguillage là où était le premier : un de trop.
+  await page.goto('/#circuit=GGGGCCGGGGCC&nom=Ovale')
+  await page.getByRole('button', { name: 'Décorer' }).click()
+  await outil(page, 'Tunnel').press('Enter')
+  await outil(page, 'Fini').click()
+  await page.evaluate(() => {
+    const garde = JSON.parse(localStorage.getItem('tchoutchou-v1')!) as { state: { decors: Record<string, unknown[]> } }
+    garde.state.decors = { GGGGYCGGGGCC: [4, 5, 10, 11].map((rang) => ({ genre: 'tunnel', x: 0, y: 0, rang, variante: 0 })) }
+    localStorage.setItem('tchoutchou-v1', JSON.stringify(garde))
+  })
+  await page.goto('about:blank')
+  await page.goto('/#circuit=GGGGYCGGGGCC&nom=Aiguille')
+  await expect(page.locator('.fiche .sans-place')).toHaveText('Pas de droite libre pour le tunnel : il n’est pas dessiné.')
+})

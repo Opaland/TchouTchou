@@ -209,17 +209,22 @@ export function brouillonEnCours(b: Brouillon | null): Brouillon | null {
 
 const lienPresent = () => typeof window !== 'undefined' && /[#&](circuit|caisse)=/.test(window.location.hash)
 
-/** Un circuit retouché emporte les décors de celui d'avant, sauf s'il a déjà les siens. */
-function emporterDecors(s: Pick<Etat, 'decors' | 'cotes'>, b: Brouillon): Partial<Pick<Etat, 'decors'>> {
-  const avant = b.decorsDe ?? b.origine
-  const elements = avant ? decoder(avant) : null
-  if (!elements) return {}
+/** Ce qu'un circuit retouché reprend de celui d'avant ; `null` s'il n'en vient pas, ou s'il a déjà ses décors. */
+export function decorsEmportes(s: Pick<Etat, 'decors' | 'cotes'>, b: Brouillon): { neuf: Circuit; avant: DecorPose[]; suivis: DecorPose[] } | null {
+  const code = b.decorsDe ?? b.origine
+  const elements = code ? decoder(code) : null
+  if (!elements) return null
   const cat = indexer(catalogue(s.cotes))
   const neuf: Circuit = { id: '', nom: '', elements: b.elements }
   const ancien: Circuit = { id: '', nom: '', elements }
-  if (decorsDu(s.decors, neuf, cat).cle !== null) return {}
+  if (decorsDu(s.decors, neuf, cat).cle !== null) return null
   const { liste } = decorsDu(s.decors, ancien, cat)
-  return liste.length > 0 ? { decors: rangerDecors(s.decors, encoder(neuf), suivreRetouche(liste, ancien, neuf, cat, s.cotes.largeur)) } : {}
+  return liste.length > 0 ? { neuf, avant: liste, suivis: suivreRetouche(liste, ancien, neuf, cat, s.cotes.largeur) } : null
+}
+
+function emporterDecors(s: Pick<Etat, 'decors' | 'cotes'>, b: Brouillon): Partial<Pick<Etat, 'decors'>> {
+  const e = decorsEmportes(s, b)
+  return e ? { decors: rangerDecors(s.decors, encoder(e.neuf), e.suivis) } : {}
 }
 
 /** On sort d'un défi : l'essai est retenu, et le circuit personnel retrouve sa place. */

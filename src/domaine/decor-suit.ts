@@ -4,7 +4,7 @@
  * Un circuit retouché dans l'atelier les emporte ; l'ancien garde les siens.
  */
 import { avancer, avancerPartiel, tracer, type Catalogue, type Circuit } from './circuit'
-import { rangerDecors, rangsPossibles, type DecorPose } from './decor-pose'
+import { capBete, rangerDecors, rangsPossibles, type DecorPose } from './decor-pose'
 import { decoder, encoder } from './partage'
 import { MIROIR, RETOUR } from './solveur'
 import { TOLERANCE_DEFAUT } from './validation'
@@ -60,7 +60,16 @@ function replacer(liste: readonly DecorPose[], vers: Circuit, s: Symetrie, cat: 
   return liste.map((d) => {
     if (d.rang !== undefined) return { ...d, rang: rang(d.rang) }
     const y = s.miroir ? -d.y : d.y
-    return { ...d, x: Math.round(fin.x + d.x * Math.cos(cap) - y * Math.sin(cap)), y: Math.round(fin.y + d.x * Math.sin(cap) + y * Math.cos(cap)) }
+    // Une bête qu'on a tournée regarde un bout du circuit : son regard tourne et se retourne avec lui.
+    let tour = d.tour
+    if (tour) {
+      const regard = capBete(d.variante) + 45 * tour
+      const la = (s.miroir ? -regard : regard) + (cap * 180) / Math.PI
+      tour = ((Math.round((la - capBete(d.variante)) / 45) % 8) + 8) % 8
+    }
+    const reste = { ...d }
+    delete reste.tour
+    return { ...reste, ...(tour ? { tour } : {}), x: Math.round(fin.x + d.x * Math.cos(cap) - y * Math.sin(cap)), y: Math.round(fin.y + d.x * Math.sin(cap) + y * Math.cos(cap)) }
   })
 }
 
@@ -105,4 +114,15 @@ export function suivreRetouche(liste: readonly DecorPose[], ancien: Circuit, neu
     const rang = rangsPossibles(d.genre, neuf, cat, largeur, garde).sort((a, b) => loin(a) - loin(b))[0]
     return rang === undefined ? garde : [...garde, { ...d, rang }]
   }, [])
+}
+
+/** Les tunnels et passages gardés qui n'ont trouvé aucune droite, nommés ; `null` si tous ont la leur. */
+export function direSansPlace(gardes: readonly DecorPose[], places: readonly { genre: string }[]): { quoi: string; plusieurs: boolean; genre: 'tunnel' | 'passage' } | null {
+  const manquent = (['tunnel', 'passage'] as const).flatMap((genre) => {
+    const n = gardes.filter((d) => d.genre === genre).length - places.filter((d) => d.genre === genre).length
+    return n > 0 ? [{ genre, n }] : []
+  })
+  if (manquent.length === 0) return null
+  const quoi = manquent.map(({ genre, n }) => (genre === 'tunnel' ? (n > 1 ? `${n} tunnels` : 'le tunnel') : n > 1 ? `${n} passages à niveau` : 'le passage à niveau')).join(' et ')
+  return { quoi, plusieurs: manquent.length > 1 || manquent[0]!.n > 1, genre: manquent[0]!.genre }
 }
