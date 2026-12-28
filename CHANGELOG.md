@@ -25,6 +25,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **« Je ne la trouve pas » : l’application propose de remplacer le rail.** Si
+  la caisse a de quoi faire la même chose avec ce qui reste (une grande courbe =
+  deux petites, par exemple), le guide le montre : « J’échange », et la suite du
+  montage suit ; « Passer ce rail » laisse le trou, comme avant. La liste des
+  pièces d’un circuit a le même bouton, « Je ne l’ai pas » ; le code imprimé et
+  le lien à envoyer suivent alors les rails échangés. Il faut avoir
+  rempli « Mes rails ». Les droites de remplacement font la même longueur à
+  5 mm près, d’après des mesures pas encore toutes vérifiées à la règle : pas
+  encore essayé avec de vrais rails.
 - **Les huit trains sont redessinés pour qu’on les reconnaisse**, toujours en
   jouets de bois : des caisses arrondies d’un seul bloc, de petites roues
   cachées sous la caisse, et sur les boutons le même train qu’en relief. La
@@ -715,6 +724,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Dans « Ma collection », la vignette dit chaque sorte de rail qui manque, pas
   seulement la première. Et la copie de secours annonce aussi les étoiles et les
   circuits écartés, avant de les remplacer.
+- **« Mes circuits » vide tutoie l'enfant**, comme les boutons en dessous.
 - **L'application installée a une vraie icône.** Sur l'écran d'accueil d'un
   iPhone, l'icône était en SVG, que l'iPhone ne sait pas lire : il la
   remplaçait par une capture de la page. Sur Android, la même image servait
@@ -1050,6 +1060,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Le moteur sait remplacer un rail qui manque** : deux petites courbes pour
+  une grande (et l’inverse), des droites de même longueur pour une droite, sans
+  toucher au pont, et seulement si la boucle se referme encore. Les longueurs
+  sont celles des réglages : avec les rails Lillabo, deux droites longues ne
+  valent pas trois courtes ; avec les cotes Brio, si.
 - **Où poser les jouets du décor** : à côté de la voie, hors du pont, des
   pièces qui débordent, de la gare et du reste du paysage ; les hauts et les
   grands arbres se tiennent à l'écart du rail.
@@ -1242,6 +1257,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Un « T » ou un « U » qui se referme à 8 mm tout juste est fermé aussi dans l'atelier** : sa fiche le disait fermé, et « Modifier ce circuit » affichait « Encore 1 cm pour fermer la boucle ». Reçu par un lien, il se range aussi dans « Mes circuits ».
 - **Les longueurs des pièces de la maison ont été relevées au mètre** (lu sur
   des photos) : petite droite 10 cm au lieu de 11, très petite droite et
   mini-droites 5 cm, clochette 5 cm, passage à niveau 10 cm, grand pont 24 cm.
