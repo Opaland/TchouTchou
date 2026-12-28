@@ -1,5 +1,5 @@
-import { avancerPartiel, echantillonner, emprise, longueurElement, tracer, type Catalogue, type Circuit, type Point } from './circuit'
-import { droitesAuSol, type Decor } from './decor'
+import { avancerPartiel, echantillonner, emprise, tracer, type Catalogue, type Circuit, type Point } from './circuit'
+import { branches, droitesAuSol, type Decor } from './decor'
 import { LETTRES, MAX_PIECES } from './partage'
 import { DEPASSEMENT_ROUTE } from './pieces'
 
@@ -38,21 +38,6 @@ export const BORD_POSE = 150
 type Ou = { x: number; y: number }
 
 const aPiece = (g: GenrePose): g is 'tunnel' | 'passage' => g === 'tunnel' || g === 'passage'
-
-/**
- * La voie qui s'écarte d'un aiguillage : elle est dessinée et elle est dans la caisse, mais le train ne la prend
- * pas encore. C'est le début d'une grande courbe, du côté annoncé par la pièce ; rien ne se pose dessus.
- */
-function branches(c: Circuit, cat: Catalogue): Point[] {
-  const { poses } = tracer(c, cat)
-  return c.elements.flatMap((el, i) => {
-    const habit = cat.get(el.piece)?.habit
-    if (habit !== 'aiguillage-gauche' && habit !== 'aiguillage-droit') return []
-    const courbe = { piece: 'courbe-grande', sens: habit === 'aiguillage-gauche' ? (1 as const) : (-1 as const) }
-    const pas = Math.max(1, Math.ceil(longueurElement(courbe, cat) / 12))
-    return Array.from({ length: pas + 1 }, (_, k) => ({ ...avancerPartiel(poses[i]!, courbe, cat, k / pas), element: i, t: k / pas }))
-  })
-}
 
 const estAiguillage = (piece: string, cat: Catalogue) => cat.get(piece)?.habit?.startsWith('aiguillage') === true
 

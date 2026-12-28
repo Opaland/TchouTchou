@@ -43,6 +43,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Une bête posée garde de combien on l'a tournée ; son regard suit le circuit quand on le tourne ou le
   retourne. Les décors déjà gardés se relisent sans changement.
 
+#### Corrections
+
+- **Le paysage ne se pose plus sur la voie qui s'écarte d'un aiguillage** : ni arbre, ni gare, ni moulin, ni
+  tunnel.
+
 ## 1.2.0 — 28 décembre 2026
 
 ### L'application

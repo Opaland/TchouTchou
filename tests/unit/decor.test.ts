@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { echantillonner, type Circuit, type Element } from '../../src/domaine/circuit'
-import { placerDecor } from '../../src/domaine/decor'
+import { avancerPartiel, echantillonner, tracer, type Circuit, type Element } from '../../src/domaine/circuit'
+import { ouPoserLesTunnels, placerDecor } from '../../src/domaine/decor'
+import { decoder } from '../../src/domaine/partage'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
@@ -140,5 +141,41 @@ describe('décor autour de la voie', () => {
 
   it('un circuit vide ne plante pas', () => {
     expect(placerDecor(circuit([]), cat, 40)).toEqual([])
+  })
+})
+
+describe('le paysage et la voie qui s’écarte d’un aiguillage (#627)', () => {
+  const Y: Element = { piece: 'aiguillage-gauche' }
+  const y: Element = { piece: 'aiguillage-droit' }
+  /** La branche, refaite ici : le début d'une grande courbe, du côté de la pièce. */
+  const branches = (c: Circuit) => {
+    const { poses } = tracer(c, cat)
+    return c.elements.flatMap((el, i) =>
+      el.piece.startsWith('aiguillage') ? Array.from({ length: 13 }, (_, k) => avancerPartiel(poses[i]!, { piece: 'courbe-grande', sens: el.piece === Y.piece ? 1 : -1 }, cat, k / 12)) : [],
+    )
+  }
+  const circuits = [
+    ['deux aiguillages vers l’extérieur', circuit([G, G, G, G, y, y, G, G, G, G, y, y])],
+    ['deux aiguillages vers l’intérieur', circuit([G, G, G, G, Y, Y, G, G, G, G, Y, Y])],
+    ['grand ovale', circuit([G, G, G, G, L, y, L, L, G, G, G, G, L, Y, L, L])],
+    ['grand ovale, l’autre main', circuit([G, G, G, G, y, L, L, y, G, G, G, G, Y, L, L, Y])],
+    ['rond coupé', circuit([G, G, y, G, G, G, G, y, G, G])],
+  ] as const
+
+  it.each(circuits)('%s : rien n’est planté sur la branche', (_, c) => {
+    const voie = branches(c)
+    const dessus = placerDecor(c, cat, 40, 4)
+      .filter((d) => d.genre !== 'tunnel')
+      .filter((d) => voie.some((p) => Math.hypot(p.x - d.x, p.y - d.y) < d.rayon + 20))
+    expect(dessus.map((d) => `${d.genre} ${Math.round(d.x)} ${Math.round(d.y)}`)).toEqual([])
+  })
+
+  it('un tunnel ne se pose pas sur une droite que la branche vient longer', () => {
+    // La dernière pièce est un aiguillage : sa branche passe à 94 mm du milieu de la sixième, loin de toute autre voie.
+    const c = circuit(decoder('CLLDDCggggGGGGY')!)
+    const voie = branches(c)
+    const ou = ouPoserLesTunnels(c, cat, 8)
+    expect(ou.length).toBeGreaterThan(0)
+    for (const t of ou) expect(Math.min(...voie.map((p) => Math.hypot(p.x - t.x, p.y - t.y)))).toBeGreaterThanOrEqual(105)
   })
 })
