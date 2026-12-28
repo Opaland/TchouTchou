@@ -66,3 +66,52 @@ test('le lien envoyé après un échange porte les rails échangés, comme le pl
   await page.getByRole('button', { name: 'Envoyer le lien' }).click()
   await expect(page.locator('body')).toHaveAttribute('data-envoye', /circuit=ggGGGGGGG&/)
 })
+
+test('après un échange, « Modifier ce circuit » ouvre dans l’atelier les rails échangés', async ({ page }) => {
+  await ouvrirLeRond(page)
+  await page.getByRole('button', { name: 'Je ne l’ai pas : Grande courbe' }).click()
+  await page.locator('.proposition').getByRole('button', { name: 'J’échange' }).click()
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
+  await expect(page.locator('.atelier [data-rail]')).toHaveCount(9)
+})
+
+test('après un échange, « Piloter dans le jeu » fait rouler sur les rails échangés', async ({ page }) => {
+  await ouvrirLeRond(page)
+  await page.getByRole('button', { name: 'Je ne l’ai pas : Grande courbe' }).click()
+  await page.locator('.proposition').getByRole('button', { name: 'J’échange' }).click()
+  await page.getByRole('button', { name: 'Piloter dans le jeu' }).click()
+  const toile = page.getByRole('img', { name: 'La table de rails en trois dimensions' })
+  // Neuf rails et non huit : la grande courbe est devenue deux petites.
+  await expect.poll(() => toile.evaluate((c) => (c as unknown as { sonde?: () => { rails: number } }).sonde?.().rails)).toBe(9)
+})
+
+test('après un échange puis l’atelier, les décors posés suivent le circuit gardé', async ({ page }) => {
+  await ouvrirLeRond(page)
+  const fiche = page.locator('.fiche .tapis').first()
+  const outil = (nom: string) => page.getByRole('group', { name: 'Décors à poser' }).getByRole('button', { name: nom, exact: true })
+  await page.getByRole('button', { name: 'Décorer' }).click()
+  for (const nom of ['Gare', 'Vache']) await outil(nom).press('Enter')
+  await outil('Fini').click()
+
+  await page.getByRole('button', { name: 'Je ne l’ai pas : Grande courbe' }).click()
+  await page.locator('.proposition').getByRole('button', { name: 'J’échange' }).click()
+  await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
+  // Sans rien changer, il n'y a rien à garder : on allonge l'ovale d'un rail droit de chaque côté.
+  const retirer = page.getByRole('button', { name: 'Retirer la dernière pièce' })
+  for (let i = 0; i < 4; i++) await retirer.click()
+  for (const cle of ['L', 'G', 'G', 'G', 'G', 'L']) {
+    await page.getByRole('group', { name: 'Pièces à poser' }).locator('button').nth('LCGDgdMN'.indexOf(cle)).click()
+  }
+  await page.getByRole('button', { name: 'Garder ce circuit' }).click()
+
+  const lesVoit = async () => {
+    for (const genre of ['gare', 'animal']) await expect(fiche.locator(`[data-decor="${genre}"]`)).toHaveCount(1)
+  }
+  await expect(page.locator('.chapo')).toContainText('11 rails')
+  await lesVoit()
+
+  // Le circuit d'origine garde les siens.
+  await page.goto('about:blank')
+  await page.goto(ROND)
+  await lesVoit()
+})

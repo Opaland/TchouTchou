@@ -109,7 +109,7 @@ interface Etat extends Donnees {
   /** Ce qui a été montré pour le coffret d'essai, caisse vide. Jamais gardé sur l'appareil. */
   memoireEssai: Memoire
   /** Ouvre l'atelier : sur le brouillon en cours, ou sur les pièces d'un circuit à retoucher. */
-  ouvrirAtelier: (depuis?: Circuit) => void
+  ouvrirAtelier: (depuis?: Circuit, origine?: Circuit) => void
   fermerAtelier: () => void
   /** L'écran des défis, par-dessus les onglets. */
   defis: boolean
@@ -531,15 +531,16 @@ export const useMagasin = create<Etat>()(
               : { propositions, graine, ...retenir(s, propositions), memoireAvant: null }
             : { propositions, graine, marquage: null },
         ),
-      ouvrirAtelier: (depuis) =>
+      ouvrirAtelier: (depuis, dOrigine) =>
         set((s) => {
           if (!depuis) return { atelier: true, brouillon: s.brouillon ?? BROUILLON_VIDE }
           // Les pièces que la palette n'a pas (passage à niveau, très petites droites…) redeviennent des droites de même longueur.
           const cat = indexer(catalogue(s.cotes))
           const elements = versGestes(depuis.elements, cat)
           const origine = lettres(elements)
-          // Les décors sont gardés sous les lettres de la fiche, pièces spéciales comprises.
-          const fiche = encoder(depuis)
+          // Les décors sont gardés sous les lettres de la fiche, pièces spéciales comprises ;
+          // après un échange de rails, sous celles du circuit d'avant l'échange (`dOrigine`).
+          const fiche = encoder(dOrigine ?? depuis)
           // L'atelier le dira : ce circuit-là n'est plus tout à fait celui de la fiche.
           const refait = aPiecesRefaites(depuis.elements, cat)
           // Retoucher un circuit ne fait pas perdre celui qu'on était en train d'inventer : il est mis de côté.

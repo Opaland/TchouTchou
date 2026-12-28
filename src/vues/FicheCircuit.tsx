@@ -56,9 +56,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
-  // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
-  const dejaLui = enCours?.origine === encoder({ ...circuit, elements: versGestes(circuit.elements, cat) })
   // « Voir le train rouler » ouvre la fiche en relief ; sinon elle s'ouvre sur le plan.
   const [mode, setMode] = useState<Mode>(() => useMagasin.getState().vueOuverture)
   const [montage, setMontage] = useState(false)
@@ -85,6 +83,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   })
   const adapte = echange?.code === code ? echange.elements : null
   const suivi = useMemo(() => (adapte ? { ...circuit, elements: adapte } : circuit), [circuit, adapte])
+  // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
+  const dejaLui = enCours?.origine === encoder({ ...suivi, elements: versGestes(suivi.elements, cat) })
   // La sorte dont on lit la proposition, sous sa ligne de la liste.
   const [sansElle, setSansElle] = useState<string | null>(null)
   // Le code imprimé rouvre ce que la feuille montre.
@@ -287,7 +287,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           </button>
         )}
         {infos.defauts.length === 0 && (
-          <button type="button" className="bouton" onClick={() => jouer(circuit)}>
+          <button type="button" className="bouton" onClick={() => jouer(suivi)}>
             <Icone nom="locomotive" />
             Piloter dans le jeu
           </button>
@@ -352,7 +352,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <Icone nom="coeur" />
           {aime ? (coeur.arme ? 'Oui, retirer ce circuit' : 'Ne plus garder ce circuit') : 'Garder ce circuit'}
         </button>
-        <button type="button" className="bouton" onClick={() => (dejaLui ? ouvrirAtelier() : enCours ? setDemande(true) : ouvrirAtelier(circuit))}>
+        <button type="button" className="bouton" onClick={() => (dejaLui ? ouvrirAtelier() : enCours ? setDemande(true) : ouvrirAtelier(suivi, circuit))}>
           <Icone nom="crayon" />
           Modifier ce circuit
         </button>
@@ -381,7 +381,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             <button type="button" className="bouton principal" onClick={() => ouvrirAtelier()}>
               Continuer le mien
             </button>
-            <button type="button" className="bouton" onClick={() => ouvrirAtelier(circuit)}>
+            <button type="button" className="bouton" onClick={() => ouvrirAtelier(suivi, circuit)}>
               Le remplacer par celui-ci
             </button>
           </div>

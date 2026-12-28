@@ -692,6 +692,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Une sauvegarde abîmée n’est plus effacée.** Si ce que l’appareil a gardé ne se relit pas en entier, il
   est d’abord mis de côté, sans la clé d’analyse ; Un avis, qui se ferme, le signale et mène aux Réglages, d’où on l’enregistre dans un fichier. Si la
   mémoire est trop pleine pour cette copie, l’application n’écrit rien par-dessus et le dit.
+- **L’atelier tutoie l’enfant, comme les défis** : « Touche une pièce pour
+  commencer », « Retire la dernière pièce »…
+- **Le lien « Retour » en haut des écrans est plus haut** (60 px au lieu de 50) :
+  plus facile à viser pour un petit doigt, sans rien déplacer autour.
+- **Au bout du guide de montage, « Circuit terminé » se voit sans lire** : le
+  cadre passe sur fond jaune avec une grande locomotive, comme à l'atelier.
+- **Après un échange de rails, l’atelier et le jeu suivent.** « Modifier ce
+  circuit » et « Piloter dans le jeu » partent des rails échangés, comme le
+  plan, et non plus du circuit d’origine. Gardé depuis l’atelier, le nouveau
+  circuit emporte les décors, et l’ancien garde les siens.
 - **Jeu : les boutons ronds sont plus grands** (retour, vue, son, recommencer,
   train qui roule seul) : 60 px sur tous les téléphones. À texte très agrandi,
   le dernier ne sort plus de l’écran.
@@ -1077,26 +1087,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   régional est maintenant gardée sur ordinateur comme sur téléphone.
 - L'écart entre les véhicules d'un train a ses tests : 62 puis 54 mm pour les
   trains d'origine, et jamais deux véhicules qui se chevauchent.
-- Les parcours automatiques prenaient 19 minutes sur GitHub, et la mise en
-  ligne les rejouait. Ils sont maintenant répartis sur quatre machines qui
-  tournent en même temps, dans la porte comme dans la mise en ligne, et le
-  navigateur de test est gardé d'une fois sur l'autre au lieu d'être
-  retéléchargé. Aucun parcours n'est retiré ni raccourci : tous sont
-  toujours joués, un quart par machine. Un seul contrôle final, « porte », reste
-  rouge dès qu'une machine échoue, et le site n'est publié que si les quatre
-  sont vertes. Un test relit ces réglages à chaque passage.
-- Ce test laissait passer quinze sabotages des réglages de GitHub, essayés
-  exprès : parcours filtrés ou sautés, échec toléré, contrôle « porte »
-  toujours vert. Il joue maintenant pour de bon le script du contrôle
-  « porte » dans ses seize cas (vert seulement si tout a réussi ; une machine
-  rouge, annulée ou sautée bloque) et exige les commandes exactes. Les quinze
-  sabotages le font rougir.
-- Ce que coûte chaque fichier de parcours, mesuré ici sur une machine
-  partagée et chargée (les 348 parcours d'alors, 12 min 24 s à deux à la
-  fois, 1 428 s en les mettant bout à bout) : le train en 3D 877 s pour 46 parcours (61 %
-  du temps, 19 s par parcours), le comptage 189 s pour 112 (13 %), l'atelier
-  155 s pour 110 (11 %), les parcours généraux 117 s pour 42 (8 %), la pièce
-  89 s pour 38 (6 %). Les autres parcours durent 1,4 à 2,8 s chacun.
 - Trois vérifications de plus sur « Ma pièce » : un glissé interrompu par le
   téléphone s'arrête là, le meuble qui reçoit le focus au clavier devient le
   meuble choisi, et l'écran est regardé à la largeur d'une tablette (820 px).
@@ -1329,12 +1319,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
-- **L’atelier tutoie l’enfant, comme les défis** : « Touche une pièce pour
-  commencer », « Retire la dernière pièce »…
-- **Le lien « Retour » en haut des écrans est plus haut** (60 px au lieu de 50) :
-  plus facile à viser pour un petit doigt, sans rien déplacer autour.
-- **Au bout du guide de montage, « Circuit terminé » se voit sans lire** : le
-  cadre passe sur fond jaune avec une grande locomotive, comme à l'atelier.
 - **Un « T » ou un « U » qui se referme à 8 mm tout juste est fermé aussi dans l'atelier** : sa fiche le disait fermé, et « Modifier ce circuit » affichait « Encore 1 cm pour fermer la boucle ». Reçu par un lien, il se range aussi dans « Mes circuits ».
 - **Les longueurs des pièces de la maison ont été relevées au mètre** (lu sur
   des photos) : petite droite 10 cm au lieu de 11, très petite droite et

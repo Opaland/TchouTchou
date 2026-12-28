@@ -189,7 +189,7 @@ export function PartieEcran({ niveau, cat, numero, gagne, suivant, retour, autre
         const moi = p.rames.find((r) => r.id === choisi.current)!
         return Object.fromEntries(p.niveau.gares.map((g) => [g.id, distanceJusqua(p.reseau, p.aiguilles, moi, g.seg, g.s, 9000)]).map(([id, d]) => [id, d === null ? null : (d as number) + longueurDe(moi) / 2]))
       },
-      sonde: () => ({ ...dessin.sonde(), livres: p.livres, gagnee: p.gagnee, temps: p.temps, aiguilles: p.aiguilles, rames: p.rames.map((r) => ({ id: r.id, vitesse: r.vitesse, cran: r.cran, chemin: r.chemin.map((t) => t.seg) })) }),
+      sonde: () => ({ ...dessin.sonde(), rails: p.niveau.reseau.segments.reduce((n, s) => n + s.elements.length, 0), livres: p.livres, gagnee: p.gagnee, temps: p.temps, aiguilles: p.aiguilles, rames: p.rames.map((r) => ({ id: r.id, vitesse: r.vitesse, cran: r.cran, chemin: r.chemin.map((t) => t.seg) })) }),
     })
     return () => {
       dessin.detruire()
