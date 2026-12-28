@@ -1328,3 +1328,12 @@ main:has(.atelier) { padding-bottom: 0; }
 @media print { .nouvelle-version, .quoi-de-neuf { display: none; } }
 .nouvelle-version p { margin: 0; font-weight: 700; }
 .quoi-de-neuf ul { list-style: disc; margin: 0.3rem 0 0.7rem; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+
+/* Les circuits de rêve : le plan, puis ce qui manquerait. Rien qui presse. */
+.reves { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+.reve { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #c9d6cf; border-radius: 1.2rem; background: var(--blanc); }
+.reve .apercu { padding: 0; border: 0; background: none; }
+.reve .apercu .plan { width: 100%; height: min(30dvh, 14rem); display: block; background: #3f9a6f; }
+.reve .resume { flex: 1; padding: 0.9rem; display: grid; gap: 0.5rem; align-content: start; }
+.reve h2, .reve p, .reve .actions { margin: 0; }
+.reve .manque { font-weight: 700; }

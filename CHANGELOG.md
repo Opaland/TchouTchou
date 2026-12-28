@@ -28,6 +28,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Décorer : déplacer et tourner ce qui est posé.** « Déplacer » : on touche un décor, puis sa nouvelle
   place (les flèches du clavier marchent aussi). « Tourner » : la vache pivote, la gare passe de l'autre
   côté de la voie. Plus besoin d'enlever pour reposer.
+- **Des circuits de rêve, dans « Mes rails ».** Quatre grands circuits à
+  regarder ensemble, et pour chacun ce qui manque à la caisse : « il ne manque
+  que : 1 petit pont à arcs ». Le plus proche vient en tête. Deux d’entre eux
+  emploient des pièces d’autres coffrets (ponts à arcs, plaque tournante,
+  passage à niveau, clochette). Ni boutique, ni marque, ni rappel. Pas encore
+  montés avec de vrais rails ; un circuit qui ne se refermerait pas avec vos
+  mesures n’est pas montré.
 
 #### Corrections
 

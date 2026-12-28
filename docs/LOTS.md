@@ -436,8 +436,8 @@ l’écran : elles n’ont pas de lot.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 229 | Un circuit de rêve, et « il ne te manque que… » pour le faire | 447 | ⬜ |
-| 230 | Des circuits de rêve avec des pièces d’autres coffrets | 447 | ⬜ |
+| 229 | Un circuit de rêve, et « il ne te manque que… » pour le faire | 447 | ✅ |
+| 230 | Des circuits de rêve avec des pièces d’autres coffrets | 447 | ✅ |
 | 231 | Un décor à thème au choix : campagne, ville, métro, Far West, espace | 445 | ⬜ |
 | 232 | Au casque, la vue suit la tête qui tourne | 444 | ⬜ |
 | 233 | « Modifier » un grand circuit prévient que le nombre de pièces change | 511 | ⬜ |
