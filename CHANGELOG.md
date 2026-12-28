@@ -25,6 +25,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Le menu du jeu est un chemin à suivre.** Les dix niveaux sont reliés par un bout de voie, en
+  serpentin ; chacun montre sa vraie table (ses rails et ses gares), et un petit train tourne sur celui
+  que l’on doit jouer. Les niveaux fermés sont grisés sous un cadenas. Si le téléphone demande moins
+  de mouvement, le train reste posé. Pas encore essayé par un enfant ni sur un vrai téléphone.
 - **Sur la fiche d’un circuit : « J’ai », « Il prend », « Il reste ».** Un
   tableau, rail par rail, dit ce que la caisse contient, ce que ce circuit prend
   et ce qui reste (ou ce qui manque). « Un deuxième circuit avec le reste » en

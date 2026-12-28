@@ -27,3 +27,9 @@ export function garderEtoiles(niveau: string, n: number): Etoiles {
 
 /** Le premier niveau est ouvert ; chacun des autres s'ouvre quand le précédent est réussi. */
 export const ouvert = (ids: string[], etoiles: Etoiles, i: number) => i === 0 || (etoiles[ids[i - 1]!] ?? 0) > 0
+
+/** Le niveau où l'on en est : le premier pas encore réussi ; tout réussi, le dernier. */
+export function niveauCourant(ids: string[], etoiles: Etoiles): number {
+  const i = ids.findIndex((id) => !etoiles[id])
+  return i < 0 ? ids.length - 1 : i
+}
