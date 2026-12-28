@@ -139,7 +139,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .coeur[aria-pressed='true'] { background: var(--jaune); }
 
-.retour { justify-self: start; border: 0; background: none; padding: 0.4rem 0; font-weight: 700; color: var(--vert); text-decoration: underline; min-height: 2.75rem; }
+/* 60 px de haut pour les doigts de 4 ans ; la marge négative agrandit la cible sans rien déplacer dessous. */
+.retour { justify-self: start; border: 0; background: none; padding: 0.4rem 0; font-weight: 700; color: var(--vert); text-decoration: underline; min-height: 3.35rem; margin-block: -0.3rem; }
 .modes { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .modes button {
   min-height: 2.9rem; padding: 0.3rem 1rem; border-radius: 2rem; border: 2px solid var(--vert);
