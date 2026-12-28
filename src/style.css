@@ -1217,3 +1217,61 @@ main:has(.atelier) { padding-bottom: 0; }
 @media screen and (max-width: 40rem) and (min-height: 44rem) {
   .fiche:not(.montage) > .tapis:not(:has(.scene, .avis)) { max-height: max(16rem, calc(100dvh - 26rem)); }
 }
+
+
+/* À l'écran seulement : la feuille imprimée garde ses marges et ses trois colonnes. */
+@media screen {
+  /*
+   * Idées et fiche à 320 px, texte à 200 % : rien ne défile de côté. La colonne ne s'élargit plus à son plus long
+   * contenu, les rangées se replient et les marges cèdent avant le texte. Au texte ordinaire, rien ne change.
+   */
+  .ecran-idees, .fiche { grid-template-columns: minmax(0, 1fr); padding-inline: min(1rem, 5.7vw); }
+  :where(.ecran-idees) .idee { grid-template-columns: minmax(0, 1fr); }
+  .ecran-idees .rangee-train, .fiche .rangee-train, .fiche .liste-pieces li { flex-wrap: wrap; }
+  /* Faute de place, le nom passe sous le dessin sur toute la largeur, plutôt qu'en colonne d'un mot. */
+  .fiche .liste-pieces .nom-rail { flex: 1 1 7rem; min-width: min-content; }
+  @media (max-width: 59.99rem) { .ecran-idees h1 { font-size: min(2.4rem, 17vw); } }
+  .fiche .avis { padding-inline: min(1rem, 5.7vw); }
+  /* « :where » : les boutons qui ont leurs propres marges (« Je ne l’ai pas », la scène, le guide) les gardent. */
+  :where(.ecran-idees, .fiche) .bouton { max-width: 100%; padding-inline: min(1.1rem, 6.2vw); overflow-wrap: break-word; }
+  .ecran-idees .idee .voir-rouler { min-width: min-content; overflow-wrap: normal; }
+  /* La rangée de « Je veux… » tient sur une ligne tant qu'elle peut ; texte très grossi, elle se replie. */
+  .ecran-idees .je-veux { container-type: inline-size; }
+  @container (max-width: 13rem) { .ecran-idees .je-veux > .actions:has(> [aria-expanded='false']) { flex-wrap: wrap; } }
+  .fiche .qr, .fiche .qr svg { max-width: 100%; height: auto; }
+  /* « Locomotive » prend une ligne à lui quand le texte très grossi ne tient plus dans un tiers : la grille en six
+     donne les mêmes tiers qu'avant le reste du temps. */
+  .fiche .modes { container-type: inline-size; }
+  @media (max-width: 30rem) {
+    .fiche .modes { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .fiche .modes button { grid-column: span 2; }
+    @container (max-width: 13rem) { .fiche .modes button { grid-column: span 3; } .fiche .modes button:last-child { grid-column: 1 / -1; } }
+  }
+  .compte { container-type: inline-size; }
+  /* Quatre colonnes ne tiennent plus : le nom du rail sur sa ligne, les trois nombres dessous, chacun sous son mot. */
+  @container (max-width: 13rem) {
+    .compte table, .compte thead, .compte tbody, .compte tbody th { display: block; }
+    .compte thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .compte tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid #d5e4da; }
+    .compte tbody th { grid-column: 1 / -1; border: 0; }
+    .compte tbody th span { flex-wrap: wrap; }
+    .compte td { border: 0; text-align: left; overflow-wrap: anywhere; }
+    .compte td::before { content: attr(data-colonne); display: block; font-size: 0.8rem; font-weight: 400; color: var(--sourd); }
+  }
+
+  /* Scène étroite pour son texte (très grossi) : les ronds, le compteur, « Gare » et les trois vitesses cessent de
+     grossir, et tiennent dans la scène sans se couvrir. Mesuré en rem : au texte ordinaire, rien ne change. */
+  .fiche .scene { container-type: inline-size; }
+  @container (max-width: 13rem) {
+    .fiche .scene .rond { width: min(2.7rem, 19vw); height: min(2.7rem, 19vw); }
+    .fiche .scene .rond .icone { width: min(1.8rem, 10.2vw); height: min(1.8rem, 10.2vw); }
+    .fiche .scene .rond .dessin-loco { width: min(2.3rem, 15.4vw); height: min(1.6rem, 10.2vw); }
+    .fiche .scene .ligne-voyage { gap: min(0.4rem, 2.3vw); }
+    .fiche .scene .voyage { width: min(7.4rem, 42vw); gap: min(0.8rem, 3vw); padding-inline: min(0.8rem, 3vw); font-size: min(1rem, 5.7vw); }
+    .fiche .scene .voyage .icone { width: min(1.3rem, 7.4vw); height: min(1.3rem, 7.4vw); }
+    .fiche .scene .va-gare { min-width: 0; padding-inline: min(0.6rem, 2.5vw); font-size: min(0.85rem, 4.8vw); }
+    .fiche .scene .va-gare .icone { width: min(1.7rem, 9.6vw); height: min(1.7rem, 9.6vw); }
+    .fiche .scene .levier { max-width: 100%; }
+    .fiche .scene .levier button { min-width: 0; padding-inline: min(0.55rem, 3vw); font-size: min(0.8rem, 4.5vw); }
+  }
+}

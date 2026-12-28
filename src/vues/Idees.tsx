@@ -363,7 +363,7 @@ export function Idees() {
   )
 
   return (
-    <section className="page">
+    <section className="page ecran-idees">
       <h1 ref={titre} tabIndex={-1}>
         Idées de circuits
       </h1>

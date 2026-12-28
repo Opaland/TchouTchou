@@ -30,6 +30,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   caisse, et « Mes rails » le compte toujours.
 - **« Je ne l’ai pas » est proposé sur les deux Y.** Ils s’échangent ensemble :
   le bouton manquait sur le Y à un bouton.
+- **Texte très grossi sur petit téléphone : les idées et la fiche ne défilent
+  plus de côté.** Les cartes, les boutons, la vue en relief et « Ce qui reste
+  dans la caisse », empilé rail par rail, tiennent dans la largeur. Au texte
+  ordinaire, rien ne change.
 
 ## 1.2.0 — 28 décembre 2026
 
