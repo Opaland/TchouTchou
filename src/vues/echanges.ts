@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import type { Catalogue, Circuit } from '../domaine/circuit'
-import { ecartees, proposerEchange, type Echange } from '../domaine/echange'
+import { ecartees, echangeSansElle, type Echange } from '../domaine/echange'
 import type { Inventaire } from '../domaine/pieces'
 
 /**
  * Pour chaque sorte de rail à sortir, l'échange possible sur le premier rail de cette sorte qui n'est
- * pas encore posé (`etape`). `absentes` : les rangs des rails cherchés sans succès, en texte, pour
+ * pas encore posé (`etape`), avec son partenaire s'il ne s'enlève qu'à deux. `absentes` : les rangs des rails cherchés sans succès, en texte, pour
  * qu'une liste relue à chaque rendu ne relance pas la recherche.
  */
 export function useEchanges(original: Circuit, suivi: Circuit, cat: Catalogue, largeur: number, inv: Inventaire, sortes: Inventaire, etape: number, absentes: string): Map<string, Echange> {
@@ -16,7 +16,7 @@ export function useEchanges(original: Circuit, suivi: Circuit, cat: Catalogue, l
       const rangs = suivi.elements.flatMap((e, i) => (i >= etape && e.piece === id ? [i] : []))
       // Quelques rails suffisent : s'ils ne s'échangent pas, les suivants non plus, le plus souvent.
       for (const rang of rangs.slice(0, 6)) {
-        const trouve = proposerEchange(suivi, cat, rang, inv, introuvables, largeur)
+        const trouve = echangeSansElle(suivi, cat, rang, inv, introuvables, etape, largeur)
         if (!trouve) continue
         trouves.set(id, trouve)
         break

@@ -53,6 +53,16 @@ test('liste des pièces : « Je ne l’ai pas » change la liste, et cela se dé
   await expect(page.locator('.chapo')).toContainText('8 rails')
 })
 
+test('liste des pièces : « Je ne l’ai pas » est proposé sur les deux Y, et les échange ensemble', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page, 1, { 'aiguillage-y': 2, 'aiguillage-y-boutons': 2 })
+  await page.goto('/#circuit=LHFGGGGLHFGGGG&nom=Rond')
+  for (const nom of ['Y à un bouton', 'Y à deux boutons']) {
+    await page.getByRole('button', { name: `Je ne l’ai pas : ${nom}` }).click()
+    await expect(page.locator('.proposition')).toContainText(/1\sY à deux boutons et 1\sY à un bouton/)
+  }
+})
+
 test('le lien envoyé après un échange porte les rails échangés, comme le plan et la feuille', async ({ page }) => {
   await page.addInitScript(() => {
     navigator.share = async (d) => {
