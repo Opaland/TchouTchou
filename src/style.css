@@ -1201,3 +1201,17 @@ main:has(.atelier) { padding-bottom: 0; }
 .sauvegarde-signalee { max-width: 36rem; margin: 0.75rem auto 0; }
 @media (max-width: 38rem) { .sauvegarde-signalee { margin-inline: 1rem; } }
 @media print { .sauvegarde-signalee { display: none; } }
+
+/* Téléphone debout : « Monter ce circuit » et « Piloter dans le jeu » se partagent la ligne (ils passent l'un sous
+   l'autre quand le texte grossit), et le plan cède juste la hauteur qu'il faut pour les voir.
+   La vue 3D garde la sienne : plus basse, la gare du paysage passe sous le bouton « Gare » et le voyageur du quai
+   devient trop petit. */
+@media screen and (max-width: 40rem) {
+  .actions.lancer { flex-wrap: wrap; align-items: stretch; }
+  .lancer .bouton { flex: 1 1 9rem; justify-content: center; line-height: 1.15; padding: 0.2rem 0.6rem; font-size: 1rem; }
+  /* Serrés sous l'image : chaque pixel gagné ici est un pixel de plus pour elle. */
+  .fiche > .actions.lancer { margin-top: -0.5rem; }
+}
+@media screen and (max-width: 40rem) and (min-height: 44rem) {
+  .fiche:not(.montage) > .tapis:not(:has(.scene, .avis)) { max-height: max(16rem, calc(100dvh - 26rem)); }
+}
