@@ -27,7 +27,8 @@ async function finirLeGuide(page: Page) {
     await page.waitForTimeout(500)
     await page.getByRole('button', { name: 'Pièce posée' }).click()
   }
-  await page.waitForTimeout(500)
+  // « On l'a monté ! » n'obéit pas dans la seconde qui suit la dernière pièce.
+  await page.waitForTimeout(1100)
 }
 
 type FavoriLu = { circuit: { id: string }; monte?: { fois: number } }
