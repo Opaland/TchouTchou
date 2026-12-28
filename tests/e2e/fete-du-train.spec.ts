@@ -35,7 +35,7 @@ test('atelier : la boucle se ferme, et le petit train part aussitôt dessus, au-
 
 test('atelier : une copie ouverte pour la retoucher n’est pas fêtée', async ({ page }) => {
   await partir(page, { atelier: true, brouillon: { elements: Array(8).fill(G), nom: 'Le rond', origine: 'GGGGGGGG' } })
-  await expect(page.getByText('retirez des pièces par le bout')).toBeVisible()
+  await expect(page.getByText('retire des pièces par le bout')).toBeVisible()
   await expect(train(page)).toHaveCount(0)
 })
 
