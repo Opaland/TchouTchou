@@ -205,13 +205,12 @@ export function Inventaire() {
 
       {comptage.interrompue === 'rechargement' && (
         <p className="avis alerte" role="status">
-          Une analyse de photos était en cours quand la page s’est fermée : son résultat est perdu, et elle a pu être comptée sur votre compte
-          Anthropic.
+          {typo('Une analyse de photos était en cours quand la page s’est fermée : son résultat est perdu, et elle a pu être comptée sur votre compte Anthropic.')}
         </p>
       )}
       {comptage.resultat && !oubli && (
         <div className="avis" role="status">
-          <p>Un comptage par photo attend d’être relu : il n’est pas encore dans la caisse.</p>
+          <p>{typo('Un comptage par photo attend d’être relu : il n’est pas encore dans la caisse.')}</p>
           <div className="actions">
             <button
               type="button"
@@ -232,7 +231,7 @@ export function Inventaire() {
       )}
       {comptage.resultat && oubli && (
         <div className="avis alerte question" role="group" aria-labelledby="titre-oubli" tabIndex={-1} ref={demande}>
-          <h2 id="titre-oubli">Oublier ce comptage ?</h2>
+          <h2 id="titre-oubli">{typo('Oublier ce comptage ?')}</h2>
           <p>Il a été payé, et il n’est pas encore dans la caisse. Une fois oublié, il faudra une nouvelle analyse, payante, pour le retrouver.</p>
           <div className="actions">
             <button type="button" className="bouton" onClick={() => setOubli(false)}>
