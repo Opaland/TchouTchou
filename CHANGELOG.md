@@ -669,6 +669,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **« Je les ai : les ajouter » se rattrape toujours depuis Idées.** Le message
   et son bouton « Annuler ce changement » disparaissaient dès qu'on ouvrait un
   circuit. Ils restent là au retour, tant que la caisse n'a pas rechangé.
+- **« Enlever le drapeau » dit ce qu'il emporte** : pour un circuit monté plusieurs fois, « Tu as enlevé le drapeau et ses 3 montages. », avec « Annuler » à côté.
 - **Quitter un circuit ramène là où l'on en était.** « Retour aux circuits » et
   le bouton retour du téléphone remettaient la liste tout en haut : il fallait
   redescendre jusqu'à la carte pour regarder la suivante. La carte ouverte se
