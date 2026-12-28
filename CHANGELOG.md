@@ -676,6 +676,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **« 0,5 » dans un champ de nombre ne retire plus la pièce** : le nombre d’avant la saisie revient.
 - **Dans « Mes rails », un deux-points ne commence plus une ligne** dans les avis du comptage par photo (ni le
   point d’interrogation de « Oublier ce comptage ? »).
+- **Une sauvegarde abîmée n’est plus effacée.** Si ce que l’appareil a gardé ne se relit pas en entier, il
+  est d’abord mis de côté, sans la clé d’analyse ; Un avis, qui se ferme, le signale et mène aux Réglages, d’où on l’enregistre dans un fichier. Si la
+  mémoire est trop pleine pour cette copie, l’application n’écrit rien par-dessus et le dit.
 - **Jeu : les boutons ronds sont plus grands** (retour, vue, son, recommencer,
   train qui roule seul) : 60 px sur tous les téléphones. À texte très agrandi,
   le dernier ne sort plus de l’écran.

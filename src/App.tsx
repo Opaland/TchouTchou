@@ -13,6 +13,7 @@ import { Idees } from './vues/Idees'
 import { Inventaire } from './vues/Inventaire'
 import { MemoirePleine } from './vues/MemoirePleine'
 import { Reglages } from './vues/Reglages'
+import { SauvegardeAbimee } from './vues/SauvegardeAbimee'
 
 // Le moteur de jeu ne se charge qu'à la première partie.
 const Jeu = lazy(() => import('./jeu/vues/Jeu').then((m) => ({ default: m.Jeu })))
@@ -96,6 +97,8 @@ export function App() {
     <div className={range ? 'appli circuit-ouvert' : 'appli'}>
       <main>
         <MemoirePleine />
+        {/* Sur les onglets seulement : pas au milieu d'un montage, et les Réglages le disent déjà. */}
+        {!range && onglet !== 'reglages' && <SauvegardeAbimee />}
         {lienAbime && !ouvert && !atelier && (
           <p className="avis alerte lien-abime" role="alert">
             Ce lien de circuit est abîmé : il n’a pas pu être ouvert. Demandez qu’on vous le renvoie.
