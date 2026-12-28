@@ -1,4 +1,4 @@
-import { arriver, recharger, remplirCaisse } from './entree'
+import { arriver, recharger, remplirCaisse, deuxAppuis } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 /** Ce que la vérification de « On l'a monté ! » a trouvé : chaque parcours a été vu rouge avant sa correction. */
@@ -64,7 +64,7 @@ test('un circuit reçu par lien puis monté est reconnu dans Idées : cœur enfo
   await expect(idee.locator('.coeur')).toHaveAttribute('aria-pressed', 'true')
   await expect(idee.locator('.coeur')).toHaveText('Ne plus garder')
   // Le cœur agit sur le circuit gardé, pas sur un double.
-  await idee.locator('.coeur').click()
+  await deuxAppuis(idee.locator('.coeur'))
   await expect(idee.locator('.coeur')).toHaveAttribute('aria-pressed', 'false')
   expect(await gardes(page)).toEqual([])
   // Et se raviser rend le circuit avec son histoire.
@@ -161,7 +161,7 @@ test('la fête s’efface quand on cesse de garder le circuit, et ne revient pas
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await gros(page).click()
   await expect(bravo(page)).toBeVisible()
-  await page.getByRole('button', { name: 'Ne plus garder ce circuit' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder ce circuit' }))
   await expect(bravo(page)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Annuler' })).toHaveCount(0)
 
@@ -184,7 +184,7 @@ test('« Ne plus garder » dans Mes circuits : la carte reste en place et « Gar
   await expect(carte(page, 'Rond').locator('.resume')).toContainText(/8\srails, \d+\scm sur \d+\scm/)
   await page.getByRole('button', { name: 'Ne plus garder le circuit Rond' }).scrollIntoViewIfNeeded()
   const place = await carte(page, 'Rond').boundingBox()
-  await page.getByRole('button', { name: 'Ne plus garder le circuit Rond' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder le circuit Rond' }))
   expect((await gardes(page)).map((f) => f.circuit.id)).toEqual(['seize'])
   await expect(page.getByText('Aucun circuit monté pour l’instant')).toBeVisible()
   // La carte n'a pas bougé : un second appui retombe sur le même bouton, qui reprend le circuit.
@@ -201,8 +201,8 @@ test('« Ne plus garder » dans Mes circuits : la carte reste en place et « Gar
 
   // Retiré pour de bon : en changeant d'onglet, la carte s'en va.
   await unTemps(page)
-  await page.getByRole('button', { name: 'Ne plus garder le circuit Rond' }).click()
-  await page.getByRole('button', { name: 'Ne plus garder le circuit Seize petites' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder le circuit Rond' }))
+  await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder le circuit Seize petites' }))
   await expect(page.locator('.idee')).toHaveCount(2)
   await page.getByRole('button', { name: 'Idées' }).click()
   await page.getByRole('button', { name: 'Mes circuits' }).click()
@@ -213,14 +213,14 @@ test('« Ne plus garder » depuis la fiche se rattrape aussi, compte des fois co
   await semer(page, [rond(7, HIER())])
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Rond' }).click()
-  await page.getByRole('button', { name: 'Ne plus garder ce circuit' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder ce circuit' }))
   expect(await gardes(page)).toEqual([])
   await unTemps(page)
   await page.getByRole('button', { name: 'Garder ce circuit', exact: true }).click()
   expect((await gardes(page)).map((f) => f.monte?.fois)).toEqual([7])
   // Ou bien on le remonte : la huitième fois suit la septième.
   await unTemps(page)
-  await page.getByRole('button', { name: 'Ne plus garder ce circuit' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder ce circuit' }))
   await gros(page).click()
   expect((await gardes(page)).map((f) => f.monte?.fois)).toEqual([8])
 })

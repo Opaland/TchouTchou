@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver, jeNeLaTrouvePas } from './entree'
+import { arriver, deuxAppuis, jeNeLaTrouvePas } from './entree'
 
 /** Une caisse, un lot d'idées à l'écran. */
 async function idees(page: Page) {
@@ -70,7 +70,7 @@ test('le guide reprend à sa pièce après un rechargement, et « Recommencer au
   await page.getByRole('button', { name: `Ouvrir le circuit ${nom}` }).click()
   await page.getByRole('button', { name: /Reprendre le montage : pièce 4 sur/ }).click()
   await expect(page.getByText(/Pièce 4 sur/)).toBeVisible()
-  await page.getByRole('button', { name: 'Recommencer au début' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Recommencer au début' }))
   await expect(page.getByText(/Pièce 1 sur/)).toBeVisible()
   await expect(page.getByText(/On reprend/)).toHaveCount(0)
   await page.goBack()
@@ -195,7 +195,7 @@ test('un circuit reçu par lien se retrouve dans « Mes circuits » après « Re
   await expect(page.getByRole('button', { name: 'Ne plus garder ce circuit' })).toBeVisible()
   // Le même lien, rouvert, puis retiré : recharger la page ne le remet pas.
   await page.goto('/#circuit=DDDDLDDDDL&nom=Autre')
-  await page.getByRole('button', { name: 'Ne plus garder ce circuit' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder ce circuit' }))
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: 'Autre' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toHaveAttribute('aria-pressed', 'false')

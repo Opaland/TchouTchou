@@ -1113,6 +1113,16 @@ main:has(.atelier) { padding-bottom: 0; }
 }
 @media (max-width: 24rem) { .je-veux > .actions { gap: 0.35rem; } }
 
+/* Un geste qui défait quelque chose, armé par un premier appui : le second le fait. */
+.bouton[data-arme], .bouton.discret[data-arme], .coeur[data-arme], .scene .rond[data-arme] {
+  background: var(--rouge); border-color: #a3271e; color: var(--blanc); text-decoration: none;
+}
+.scene .rond[data-arme] { position: relative; }
+.scene .rond .encore {
+  position: absolute; top: calc(100% + 0.2rem); left: 50%; translate: -50% 0; z-index: 2; white-space: nowrap; pointer-events: none;
+  padding: 0.1rem 0.5rem; border-radius: 1rem; background: var(--rouge); color: var(--blanc); font-weight: 700; font-size: 0.85rem;
+}
+
 /* « Décorer » : le tapis et, dessous, de grosses images à toucher ; tout tient à l'écran sans défiler. */
 .decorer { gap: 0.5rem; padding-top: 0.6rem; }
 .decorer h1 { font-size: 1.7rem; }

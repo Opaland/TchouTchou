@@ -25,6 +25,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Ce qui défait quelque chose demande deux appuis** : « Vider la caisse »,
+  « Tout effacer » dans l'atelier, « Recommencer au début » pendant le montage,
+  « Ne plus garder » (le deuxième circuit aussi) et, tant que le train roule, quitter le plein écran. Au
+  premier appui le bouton devient rouge et dit « Oui, … » ; un enfant qui
+  tapote ne fait rien, et toucher ailleurs annule. Au clavier : deux fois
+  Entrée. Échap et le bouton « retour » quittent toujours le plein écran d'un
+  coup.
 - **Sur la fiche d’un circuit : « J’ai », « Il prend », « Il reste ».** Un
   tableau, rail par rail, dit ce que la caisse contient, ce que ce circuit prend
   et ce qui reste (ou ce qui manque). « Un deuxième circuit avec le reste » en

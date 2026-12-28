@@ -30,7 +30,7 @@ import { Picto } from './Picto'
 import { AjoutCaisse } from './AjoutCaisse'
 import { combien } from './JeVeux'
 import { useCaisseDesAppuis } from './caisse'
-import { useSansDoubleAppui } from './appui'
+import { useDeuxGestes, useSansDoubleAppui } from './appui'
 import { PlanAnime } from './PlanAnime'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
@@ -92,6 +92,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.
   const garde = useMemo(() => trouver(favoris, circuit), [favoris, circuit])
   const aime = Boolean(garde)
+  const coeur = useDeuxGestes(aime)
   const { ecartes, basculerEcart } = useMagasin()
   const ecarte = useMemo(() => estEcarte(ecartes, circuit), [ecartes, circuit])
   const monte = garde?.monte
@@ -346,9 +347,9 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
 
       <div className="actions">
-        <button type="button" className="bouton" aria-pressed={aime} onClick={(e) => sansDoubleAppui(e, () => basculerFavori(garde?.circuit ?? circuit))}>
+        <button type="button" className="bouton" aria-pressed={aime} {...coeur.props} onClick={(e) => coeur.appuyer(e, () => basculerFavori(garde?.circuit ?? circuit))}>
           <Icone nom="coeur" />
-          {aime ? 'Ne plus garder ce circuit' : 'Garder ce circuit'}
+          {aime ? (coeur.arme ? 'Oui, retirer ce circuit' : 'Ne plus garder ce circuit') : 'Garder ce circuit'}
         </button>
         <button type="button" className="bouton" onClick={() => (dejaLui ? ouvrirAtelier() : enCours ? setDemande(true) : ouvrirAtelier(circuit))}>
           <Icone nom="crayon" />

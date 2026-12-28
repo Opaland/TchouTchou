@@ -1,4 +1,4 @@
-import { arriver, recharger, remplirCaisse } from './entree'
+import { arriver, recharger, remplirCaisse, deuxAppuis } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 const GENRES = ['Locomotive', 'Wagon de marchandises', 'Voiture de voyageurs'] as const
@@ -86,7 +86,7 @@ test('vider la caisse range aussi les trains, et se rattrape', async ({ page }) 
   await arriver(page)
   await plus(page, 'Locomotive').click()
   // Des trains sans un seul rail : la caisse n'est pas vide, elle se vide.
-  await page.getByRole('button', { name: 'Vider la caisse' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Vider la caisse' }))
   await expect(nombre(page, 'Locomotive')).toHaveValue('0')
   await expect(page.getByText('Pour recevoir des idées de circuits, dites ce qu’il y a dans la caisse.')).toBeVisible()
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
@@ -246,7 +246,7 @@ test('un nombre n’est jamais séparé de son mot, ni un deux-points rejeté en
   const fautes = await page.locator('.page p').evaluateAll((ps) => ps.map((p) => p.textContent ?? '').filter((t) => / [:;!?»]|« /.test(t)))
   expect(fautes, 'espace ordinaire devant une ponctuation double').toEqual([])
   // Les véhicules seuls, sans rail.
-  await page.getByRole('button', { name: 'Vider la caisse' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Vider la caisse' }))
   await nombre(page, 'Locomotive').fill('2')
   expect(await brut('.chapo')).toContain('2\u00a0véhicules dans la caisse')
 })

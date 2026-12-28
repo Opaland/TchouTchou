@@ -1,4 +1,5 @@
 import { direAppuis, tunnelsPoses } from '../domaine/validation'
+import { Coeur } from './Coeur'
 import { useRetour } from '../etat/retour'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Catalogue } from '../domaine/circuit'
@@ -14,7 +15,6 @@ import type { Demande, Reponse } from '../solveur.worker'
 import { AjoutCaisse } from './AjoutCaisse'
 import { AvecDeuxDePlus } from './AvecDeuxDePlus'
 import { useCaisseDesAppuis } from './caisse'
-import { useSansDoubleAppui } from './appui'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { Icone } from './Icone'
@@ -65,7 +65,6 @@ interface CarteIdee {
 
 function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }: CarteIdee) {
   const { basculerFavori, ouvrir, oublies } = useMagasin()
-  const sansDoubleAppui = useSansDoubleAppui()
   const inventaire = useCaisseDesAppuis(cat)
   const { place } = usePose(p.circuit, cat, piece, largeur)
   const aime = Boolean(garde)
@@ -115,15 +114,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }:
         {garde && garde.circuit.nom !== p.etiquette && <p className="deja-garde">{typo(`Déjà gardé : ${garde.circuit.nom}`)}</p>}
         {piece && <DansLaPiece compact circuit={p.circuit} cat={cat} piece={piece} largeur={largeur} />}
       </div>
-      <button
-        type="button"
-        className="coeur"
-        aria-pressed={aime}
-        aria-label={`${aime ? 'Ne plus garder' : 'Garder'} le circuit ${nom}`}
-        onClick={(e) => sansDoubleAppui(e, () => basculerFavori(p.circuit))}
-      >
-        {aime ? 'Ne plus garder' : 'Garder'}
-      </button>
+      <Coeur nom={nom} garde={aime} basculer={() => basculerFavori(p.circuit)} />
       <AvisPlein dit={plein} />
     </li>
   )

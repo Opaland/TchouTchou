@@ -5,7 +5,7 @@ import { totalMateriel, VEHICULES } from '../domaine/materiel'
 import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
-import { useSansDoubleAppui } from './appui'
+import { useDeuxGestes, useSansDoubleAppui } from './appui'
 import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
 import { ComptagePhoto } from './ComptagePhoto'
@@ -54,6 +54,7 @@ export function Inventaire() {
   const oubliVu = useRef(false)
   const demandeLien = useRef<HTMLDivElement>(null)
   const titre = useRef<HTMLHeadingElement>(null)
+  const vidage = useDeuxGestes()
   const rendreFocus = useRef<'titre' | 'bandeau' | null>(null)
 
   // La question du lien prend le focus : elle est annoncée, et le clavier est dessus.
@@ -374,8 +375,8 @@ export function Inventaire() {
       {/* À l'écart du gros bouton : un doigt qui tape à côté ne vide pas la caisse. */}
       {(tout > 0 || vehicules > 0) && (
         <div className="actions">
-          <button type="button" className="bouton discret" onClick={viderInventaire}>
-            Vider la caisse
+          <button type="button" className="bouton discret" {...vidage.props} onClick={(e) => vidage.appuyer(e, viderInventaire)}>
+            {vidage.arme ? typo('Oui, vider la caisse') : 'Vider la caisse'}
           </button>
         </div>
       )}

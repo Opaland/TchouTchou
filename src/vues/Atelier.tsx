@@ -1,4 +1,5 @@
 import { useRetour } from '../etat/retour'
+import { useDeuxGestes } from './appui'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
 import { bilan, caisseAtelier, completer, droitesManquantes, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
@@ -212,6 +213,7 @@ export function Atelier() {
   }
   // Éteints sans `disabled` : au clavier, le bouton qu'on vient d'épuiser garde le focus.
   const rienARetirer = n === 0 || cherche
+  const effacement = useDeuxGestes(!rienARetirer)
 
   /** La boucle inventée est finie : le petit train part aussitôt dessus, avant tout champ à remplir. */
   const boucle = ferme && !intact && !defi
@@ -403,12 +405,13 @@ export function Atelier() {
             type="button"
             className="bouton discret effacer"
             aria-disabled={rienARetirer}
-            onClick={() => {
-              if (!rienARetirer) agir(effacerBrouillon)
+            {...effacement.props}
+            onClick={(e) => {
+              if (!rienARetirer) effacement.appuyer(e, () => agir(effacerBrouillon))
             }}
           >
             <Icone nom="poubelle" />
-            Tout effacer
+            {effacement.arme ? 'Oui, effacer' : 'Tout effacer'}
           </button>
           {brouillonAvant && (
             // À côté de « Tout effacer », là où le regard est déjà : pas sous le pli, et rien ne bouge autour.

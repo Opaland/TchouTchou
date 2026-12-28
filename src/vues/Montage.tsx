@@ -8,7 +8,7 @@ import { useRetour } from '../etat/retour'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
-import { DELAI_AVANT_DE_MARQUER, DELAI_DOUBLE_APPUI } from './appui'
+import { DELAI_AVANT_DE_MARQUER, DELAI_DOUBLE_APPUI, useDeuxGestes } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
 import { useTrain } from './PlanAnime'
@@ -28,6 +28,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   const vientDEtreMarque = Boolean(fete) && !fete?.annule
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const caisse = useCaisseDesAppuis(cat)
+  const remiseAZero = useDeuxGestes()
   // Le guide laissé en route (téléphone verrouillé, « retour », page rechargée) reprend à sa pièce.
   const [repris] = useState(() => reprise(useMagasin.getState().montage, circuit))
   const [etape, setEtape] = useState(repris?.etape ?? 0)
@@ -293,8 +294,8 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       {annonceReprise && !fini && (
         <div className="reprise" role="status">
           <p className="note">{typo(`On reprend où tu t’étais arrêté : pièce ${etape + 1}.`)}</p>
-          <button type="button" className="bouton discret" onClick={recommencer}>
-            Recommencer au début
+          <button type="button" className="bouton discret" {...remiseAZero.props} onClick={(e) => remiseAZero.appuyer(e, recommencer)}>
+            {remiseAZero.arme ? typo('Oui, recommencer au début') : 'Recommencer au début'}
           </button>
         </div>
       )}

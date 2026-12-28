@@ -6,7 +6,7 @@ import type { Cotes, Inventaire } from '../domaine/pieces'
 import { proposer, signature, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
-import { useSansDoubleAppui } from './appui'
+import { useDeuxGestes } from './appui'
 import { cm } from './Idees'
 import { Icone } from './Icone'
 import { BOITE_PLEINE } from './Monte'
@@ -28,7 +28,6 @@ interface Reste {
  */
 export function DeuxiemeCircuit({ premier, reste, cat, cotes, piece }: Reste) {
   const { ecartes, favoris, basculerFavori, ouvrir, marquage } = useMagasin()
-  const sansDoubleAppui = useSansDoubleAppui()
   // `undefined` : pas demandé ; `null` : rien trouvé.
   const [trouve, setTrouve] = useState<Proposition | null | undefined>(undefined)
   const [cherche, setCherche] = useState(false)
@@ -61,6 +60,7 @@ export function DeuxiemeCircuit({ premier, reste, cat, cotes, piece }: Reste) {
 
   const second: Circuit | null = trouve?.circuit ?? null
   const garde = second ? trouver(favoris, second) : undefined
+  const coeur = useDeuxGestes(Boolean(garde))
   // Le même tracé une deuxième fois : le garder ou l'ouvrir, c'est le circuit de la fiche, dont les boutons sont plus bas.
   const jumeau = second !== null && signature(second) === signature(premier)
   return (
@@ -88,9 +88,9 @@ export function DeuxiemeCircuit({ premier, reste, cat, cotes, piece }: Reste) {
             <p>{typo('C’est le même tracé : vos rails suffisent pour le monter deux fois.')}</p>
           ) : (
             <div className="actions">
-              <button type="button" className="bouton" aria-pressed={Boolean(garde)} onClick={(e) => sansDoubleAppui(e, () => basculerFavori(garde?.circuit ?? second))}>
+              <button type="button" className="bouton" aria-pressed={Boolean(garde)} {...coeur.props} onClick={(e) => coeur.appuyer(e, () => basculerFavori(garde?.circuit ?? second))}>
                 <Icone nom="coeur" />
-                {garde ? 'Ne plus garder le deuxième' : 'Garder le deuxième'}
+                {garde ? (coeur.arme ? 'Oui, retirer le deuxième' : 'Ne plus garder le deuxième') : 'Garder le deuxième'}
               </button>
               <button type="button" className="bouton" onClick={() => ouvrir(second)}>
                 Ouvrir le deuxième circuit

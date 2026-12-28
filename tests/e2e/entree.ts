@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { caisses50 } from '../unit/caisses'
 
 /**
@@ -44,6 +44,15 @@ export async function remplirCaisse(page: Page, n = 1, retouches: Record<string,
     localStorage.setItem('tchoutchou-v1', JSON.stringify({ ...garde, state: { ...garde.state, inventaire, graine: 1, dejaVus: [], recentes: [], lot: undefined } }))
   }, { ...caisses50(n), ...retouches })
   await recharger(page)
+}
+
+/** Un geste qui défait quelque chose : un appui l'arme, un second, posé plus tard, le fait. */
+export async function deuxAppuis(bouton: Locator, appuyer: (b: { click(): Promise<void>; tap(): Promise<void> }) => Promise<void> = (b) => b.click()) {
+  // Armé, le bouton change de mot : c'est le même élément qu'on touche une seconde fois.
+  const cible = (await bouton.elementHandle())!
+  await appuyer(cible)
+  await bouton.page().waitForTimeout(500)
+  await appuyer(cible)
 }
 
 /**

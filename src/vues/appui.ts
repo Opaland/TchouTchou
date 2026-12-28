@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 
 /** Un petit doigt tape souvent deux fois : sous ce délai, le second appui est du même geste. En millisecondes. */
 export const DELAI_DOUBLE_APPUI = 450
@@ -21,4 +21,49 @@ export function useSansDoubleAppui() {
     dernier.current = { bouton: e.currentTarget, instant: e.timeStamp }
     if (!double) geste()
   }
+}
+
+/**
+ * Pour un geste qui défait quelque chose : le premier appui l'arme, le bouton dit alors « Oui, … », et le second
+ * le fait. Un enfant qui tapote ne fait rien : des appuis rapprochés comptent pour un seul. Toucher ou viser autre
+ * chose, ou Échap, désarme. Au clavier, ce sont deux fois Entrée (une touche tenue enfoncée ne compte pas).
+ */
+export function useDeuxGestes(aConfirmer = true) {
+  const [demande, setArme] = useState(false)
+  // Plus rien à défaire (le train s'est arrêté, le plein écran s'est quitté autrement) : le bouton se désarme.
+  if (demande && !aConfirmer) setArme(false)
+  const arme = demande && aConfirmer
+  const bouton = useRef<HTMLButtonElement>(null)
+  const dernier = useRef(-Infinity)
+  useEffect(() => {
+    if (!arme) return
+    const ailleurs = (e: Event) => {
+      if (!(e.target instanceof Node) || !bouton.current?.contains(e.target)) setArme(false)
+    }
+    const echap = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setArme(false)
+    }
+    document.addEventListener('pointerdown', ailleurs, true)
+    document.addEventListener('focusin', ailleurs)
+    document.addEventListener('keydown', echap)
+    return () => {
+      document.removeEventListener('pointerdown', ailleurs, true)
+      document.removeEventListener('focusin', ailleurs)
+      document.removeEventListener('keydown', echap)
+    }
+  }, [arme])
+  /** Sans rien à confirmer, un seul appui suffit (un double appui n'en fait toujours qu'un). */
+  const appuyer = (e: MouseEvent, geste: () => void) => {
+    // Un appui fabriqué pour le second doigt n'a pas de compte de clics : il est pourtant d'un doigt.
+    const rapproche = (e.detail > 0 || !e.nativeEvent.isTrusted) && e.timeStamp - dernier.current < DELAI_DOUBLE_APPUI
+    dernier.current = e.timeStamp
+    if (rapproche) return
+    if (aConfirmer && !arme) return setArme(true)
+    setArme(false)
+    geste()
+  }
+  const sansRepetition = (e: KeyboardEvent) => {
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault()
+  }
+  return { arme, appuyer, props: { ref: bouton, onKeyDown: sansRepetition, 'data-arme': arme || undefined } }
 }
