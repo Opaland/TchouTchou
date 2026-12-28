@@ -102,6 +102,8 @@ const IMMOBILE = 1
 /** De combien le quai dépasse le train, de chaque côté, pour qu'on puisse monter. */
 export const MARGE_QUAI = 70
 const ATTENTE_APRES_CHOC = 2
+/** Le pas avec lequel on regarde la voie devant : moins que la largeur d'un train. */
+const PAS_DE_REGARD = 20
 
 export function creerPartie(niveau: Niveau, cat: Catalogue): Partie {
   const reseau = construireReseau(niveau.reseau, cat)
@@ -175,7 +177,28 @@ function vitesseAuQuai(p: Partie, r: Rame): number | null {
     // Le milieu du train se range au milieu du quai.
     if (devant !== null && devant + moitie > 3 && (proche === null || devant + moitie < proche)) proche = devant + moitie
   }
-  return proche === null ? null : vitesseVersLeQuai(-proche, r.vitesse)
+  if (proche === null) return null
+  const vitesse = vitesseVersLeQuai(-proche, r.vitesse)
+  return vitesse !== null && voieLibre(p, r, proche) ? vitesse : null
+}
+
+/** Un wagon ne s'attelle que sur sa propre voie ; entre deux trains, se frôler à l'aiguillage compte aussi. */
+function touche(p: Partie, r: Position, autre: Rame): boolean {
+  return autre.pilote === 'wagon' ? seTouchent(occupe(p.reseau, r), occupe(p.reseau, autre)) : seHeurtent(p.reseau, r, autre)
+}
+
+/** Vrai si le train peut avancer de `distance` sans rencontrer personne, là où chacun se trouve maintenant. */
+function voieLibre(p: Partie, r: Rame, distance: number): boolean {
+  const autres = p.rames.filter((x) => x !== r)
+  if (autres.length === 0) return true
+  const essai: Position = { chemin: [...r.chemin], tete: r.tete, vehicules: r.vehicules }
+  const aiguilles = { ...p.aiguilles }
+  for (let reste = distance; reste > 0; reste -= PAS_DE_REGARD) {
+    essai.tete += Math.min(PAS_DE_REGARD, reste)
+    ajuster(p.reseau, aiguilles, essai)
+    if (autres.some((autre) => touche(p, essai, autre))) return false
+  }
+  return true
 }
 
 function penteEtCourbure(p: Partie, r: Rame): { pente: number; courbure: number } {
@@ -213,13 +236,10 @@ function rouler(p: Partie, r: Rame, dt: number): void {
     if (r.pilote === 'auto') r.attente = ATTENTE_APRES_CHOC
   }
   for (const [cle, v] of Object.entries(p.aiguilles)) if (aiguillesAvant[cle] !== v) p.evenements.push({ genre: 'pousse', aiguillage: cle })
-  const sous = occupe(p.reseau, r)
   for (const autre of p.rames) {
     if (autre === r) continue
     const cle = [r.id, autre.id].sort().join('+')
-    // Un wagon ne s'attelle que sur sa propre voie ; entre deux trains, se frôler à l'aiguillage compte aussi.
-    const touche = autre.pilote === 'wagon' ? seTouchent(sous, occupe(p.reseau, autre)) : seHeurtent(p.reseau, r, autre)
-    if (!touche) {
+    if (!touche(p, r, autre)) {
       p.contacts.delete(cle)
       continue
     }

@@ -452,7 +452,7 @@ test('au bout du guide, le bouton tout en bas de l’écran : la page défile po
   await drapeau.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().bottom - window.innerHeight + 4))
   await expect(sortie).not.toBeInViewport()
   // Le délai du dernier « Pièce posée » est passé.
-  await page.waitForTimeout(500)
+  await page.waitForTimeout(1100)
   // Un doigt qui tape deux fois : le second appui, un dixième de seconde plus tard, tombe sur ce qui
   // est venu dessous. Tout se joue dans la page, pour que l'écart ne dépende pas de la machine.
   const sousLeDoigt = await page.evaluate(async () => {

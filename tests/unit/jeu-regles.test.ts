@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { NIVEAUX } from '../../src/jeu/domaine/niveaux'
-import { avancer, basculer, commander, creerPartie, etoiles, inverser, rame, type Niveau } from '../../src/jeu/domaine/partie'
+import { avancer, basculer, commander, creerPartie, etoiles, gareSous, inverser, rame, type Niveau } from '../../src/jeu/domaine/partie'
 import { poseSur } from '../../src/jeu/domaine/reseau'
 import { longueurDe, occupe, poseDuTrain } from '../../src/jeu/domaine/trains'
 
@@ -133,5 +133,45 @@ describe('à la victoire', () => {
     avancer(p, 0.1)
     expect(p.gagnee).toBe(true)
     expect(p.rames.map((r) => r.vitesse)).toEqual(p.rames.map(() => 0))
+  })
+})
+
+describe('« Arrêt » près d’un quai, avec un obstacle devant (issue 546)', () => {
+  const depart = niveau('depart')
+  const moi = depart.trains[0]!
+  // Le train roule doucement, la gare « ville » est devant, à portée d'approche, et quelque chose est posé entre les deux.
+  const nez = depart.gares.find((g) => g.id === 'ville')!.s - 250
+  const obstacles = [
+    { nom: 'un wagon', train: { ...moi, id: 'obstacle', seg: 'bas', s: nez + 110, vehicules: ['wagon' as const], pilote: 'wagon' as const } },
+    { nom: 'un autre train', train: { ...moi, id: 'obstacle', seg: 'bas', s: nez + 130, vehicules: ['locomotive' as const], pilote: 'joueur' as const } },
+  ]
+  for (const { nom, train } of obstacles) {
+    it(`ne repart pas contre ${nom}`, () => {
+      const p = creerPartie({ ...depart, trains: [{ ...moi, seg: 'bas', s: nez }, train] }, cat)
+      const r = rame(p, 'rouge')
+      r.vitesse = 25
+      commander(p, 'rouge', -1)
+      for (let i = 0; i < 100; i++) {
+        const avant = r.vitesse
+        avancer(p, 0.05)
+        expect(r.vitesse).toBeLessThanOrEqual(avant)
+      }
+      expect(r.vitesse).toBe(0)
+      expect(p.boums).toBe(0)
+      expect(p.atteles).toBe(0)
+    })
+  }
+
+  it('va toujours se ranger au quai quand l’obstacle est au-delà', () => {
+    const wagon = { ...moi, id: 'obstacle', seg: 'bas', s: nez + 560, vehicules: ['wagon' as const], pilote: 'wagon' as const }
+    const p = creerPartie({ ...depart, trains: [{ ...moi, seg: 'bas', s: nez }, wagon] }, cat)
+    const r = rame(p, 'rouge')
+    r.vitesse = 25
+    commander(p, 'rouge', -1)
+    durer(p, 10)
+    expect(gareSous(p, r)?.id).toBe('ville')
+    expect(r.vitesse).toBe(0)
+    expect(p.atteles).toBe(0)
+    expect(p.boums).toBe(0)
   })
 })
