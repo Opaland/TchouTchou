@@ -19,6 +19,12 @@ let demandee = false
 /** La nouvelle version sert déjà, activée depuis un autre onglet : il ne reste qu'à recharger. */
 let activee = false
 
+/** Demande au serveur s'il y a une version suivante. */
+export function chercherNouvelles() {
+  // Hors ligne, la demande échouerait : la suivante la remplacera.
+  if (navigator.onLine !== false) void inscrit?.update().catch(() => undefined)
+}
+
 export function appliquer() {
   // Rien n'attend : la nouvelle version sert déjà (autre onglet, ou première visite
   // jamais rechargée). Lui demander de prendre la place ne ferait rien.
@@ -43,8 +49,7 @@ export function surveiller() {
       inscrit = inscription
       if (!inscription) return
       const chercher = () => {
-        // Hors ligne, la demande échouerait : la suivante la remplacera.
-        if (document.visibilityState === 'visible' && navigator.onLine !== false) void inscription.update().catch(() => undefined)
+        if (document.visibilityState === 'visible') chercherNouvelles()
       }
       document.addEventListener('visibilitychange', chercher)
       window.setInterval(chercher, CHAQUE_HEURE)

@@ -24,7 +24,7 @@ const SOUCIS: Record<Souci, string> = {
   refus: 'Claude n’a pas voulu répondre à cette demande. Écrivez-la autrement.',
   illisible: 'La réponse n’a pas pu être lue. Vous pouvez réessayer.',
   version: 'Le service d’Anthropic a changé : l’application doit être mise à jour.',
-  perime: 'L’application a changé depuis l’ouverture : rechargez la page, puis réessayez.',
+  perime: 'L’application a changé depuis l’ouverture : touchez « Mettre à jour » en haut de l’écran s’il est proposé, sinon rechargez la page, puis réessayez.',
   lourd: 'La demande est trop grosse.',
   autre: 'La demande n’a pas abouti.',
 }

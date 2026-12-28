@@ -2,11 +2,14 @@
  * La distribution en PWA, avec un vrai service worker : les autres parcours le bloquent.
  * Chaque test sert sa propre copie de `dist`, pour pouvoir y publier une « nouvelle version ».
  */
-import { cpSync, mkdtempSync, readFileSync, appendFileSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, appendFileSync, readdirSync, rmSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import { expect, test as base, type Page } from '@playwright/test'
+import { franchirLaPorte } from './porte'
+import { CODES } from '../../src/vues/codeAdulte'
+
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -19,7 +22,7 @@ const TYPES: Record<string, string> = {
   '.mp3': 'audio/mpeg',
 }
 
-const test = base.extend<{ site: { adresse: string; publier: () => void } }>({
+const test = base.extend<{ site: { adresse: string; publier: () => void; retirer: (debut: string) => void } }>({
   serviceWorkers: 'allow',
   // eslint-disable-next-line no-empty-pattern -- Playwright exige le déstructurage, même vide.
   site: async ({}, fournir) => {
@@ -41,6 +44,8 @@ const test = base.extend<{ site: { adresse: string; publier: () => void } }>({
       adresse: `http://localhost:${port}/`,
       // Un octet de plus dans le service worker : c'est ce qu'un navigateur appelle une nouvelle version.
       publier: () => appendFileSync(join(dossier, 'sw.js'), '\n// version suivante\n'),
+      // La mise en ligne suivante n'a plus les fichiers de la précédente.
+      retirer: (debut) => readdirSync(join(dossier, 'assets')).filter((f) => f.startsWith(debut)).forEach((f) => rmSync(join(dossier, 'assets', f))),
     })
     serveur.closeAllConnections()
     serveur.close()
@@ -114,6 +119,30 @@ test('première visite laissée ouverte : « Mettre à jour » recharge quand m�
   await page.evaluate(() => ((window as unknown as { avant: boolean }).avant = true))
   await bouton.click()
   await page.waitForFunction(() => !(window as unknown as { avant?: boolean }).avant)
+})
+
+test('une analyse devenue impossible : on demande la nouvelle version, et les photos ne la bloquent pas', async ({ page, site }) => {
+  await page.goto(site.adresse)
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload()
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  await page.getByRole('navigation').getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
+  await page.getByLabel('Clé Anthropic').pressSequentially('sk-ant-essai-0123456789-abcdefghijklmnop')
+  await page.getByRole('button', { name: 'Enregistrer la clé' }).click()
+  await page.getByRole('navigation').getByRole('button', { name: 'Mes rails' }).click()
+  site.retirer('analyse-')
+  site.publier()
+  await page.getByRole('button', { name: 'Compter avec des photos' }).click()
+  await page.getByLabel('Choisir des photos').setInputFiles({ name: 'rails.png', mimeType: 'image/png', buffer: Buffer.from(await page.evaluate(() => Object.assign(document.createElement('canvas'), { width: 40, height: 30 }).toDataURL('image/png').split(',')[1]!), 'base64') })
+  await page.getByRole('button', { name: 'Envoyer et compter' }).click()
+  const mot = await page.locator('.envoi .mot').textContent()
+  await page.getByLabel(/tapez en chiffres/).pressSequentially(String(CODES.find(([l]) => l === mot)![1]))
+  await page.getByRole('button', { name: 'Oui, envoyer et payer' }).click()
+  await expect(page.getByRole('alert')).toContainText('Mettre à jour')
+  await expect(bandeau(page).getByRole('button', { name: 'Mettre à jour' })).toBeEnabled()
 })
 
 test.describe('quoi de neuf', () => {

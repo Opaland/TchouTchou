@@ -472,6 +472,9 @@ En 1.3.0 : l’issue 707 (lot 241) est réglée ; le lot reste à faire pour les
 
 ## 32. Claude dans l'application, et les mises à jour (lots 252 à 253)
 
+En 1.4.0. « Demander à Claude » n'a été essayé qu'avec un service simulé, et le
+bandeau de mise à jour pas encore sur un vrai téléphone.
+
 | Lot | Ce que l'enfant voit | Issue | État |
 | --- | --- | --- | --- |
 | 252 | « Demander à Claude » : le parent dit son envie, des circuits de sa caisse répondent | — | ✅ |

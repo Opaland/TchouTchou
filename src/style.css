@@ -1298,7 +1298,7 @@ main:has(.atelier) { padding-bottom: 0; }
 /* Une colonne : en gros caractères, deux cartes côte à côte coupaient « Voir ce circuit ». */
 .idees.conseils-claude { grid-template-columns: minmax(0, 1fr); }
 .assistant .autre-envie { margin-top: 1.25rem; }
-.assistant form, .assistant > p { display: grid; gap: 0.7rem; justify-items: start; margin-block: 0.5rem; }
+.assistant form, .assistant > div > p { display: grid; gap: 0.7rem; justify-items: start; margin-block: 0.5rem; }
 .assistant .envie { font-weight: 700; }
 .assistant textarea { width: 100%; padding: 0.6rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font: inherit; }
 .assistant .question .code input { width: 6rem; min-height: 2.75rem; }

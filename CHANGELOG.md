@@ -33,7 +33,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   Anthropic, et le même nombre à taper que pour le comptage. Pas encore essayé
   avec le vrai service.
 - **Une nouvelle version s'annonce** par un bandeau « Mettre à jour » ; rien ne
-  se recharge tant qu'on n'a pas touché.
+  se recharge tant qu'on n'a pas touché. Si un envoi à Claude devient impossible
+  parce que la version a changé, le bandeau le propose même avec des photos
+  choisies, et dit qu'elles seront à reprendre. **Pour passer à la 1.4.0**
+  depuis une application déjà installée, fermez-la complètement, puis
+  rouvrez-la : le bandeau n'apparaîtra qu'aux versions suivantes.
 - **« Quoi de neuf »** : après une mise à jour, les nouveautés se montrent une
   fois.
 

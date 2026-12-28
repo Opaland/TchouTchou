@@ -36,8 +36,9 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   seulement : **pas encore avec la vraie API**.
 - **Mises à jour** : une nouvelle version s'annonce par un bandeau et attend
   qu'on touche « Mettre à jour » ; les nouveautés se montrent ensuite une fois.
-  Pas encore essayé sur un vrai téléphone. Une application installée avec la
-  version 1.0.0 passe à la suivante quand elle a été fermée partout.
+  Pas encore essayé sur un vrai téléphone. Une application installée avec une
+  version 1.0.0 à 1.3.0 n'a pas ce bandeau : elle passe à la 1.4.0 quand elle a
+  été fermée partout, puis rouverte.
 - **Idées** : six circuits par lot, le plus grand d'abord (les trois quarts de
   la caisse quand une forme y arrive), un petit tour facile, un huit ou une
   colline à pont, et des formes qu'un enfant peut nommer (le U, le T, le

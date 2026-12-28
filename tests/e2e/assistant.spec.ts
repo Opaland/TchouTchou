@@ -166,3 +166,28 @@ test('après une mise à jour qui a retiré le fichier de la demande, on dit de 
   await expect(page.locator('.assistant').getByRole('alert')).toContainText('rechargez la page')
   expect(recues).toHaveLength(0)
 })
+
+test('le texte et les boutons de l’encart ne se collent pas', async ({ page }) => {
+  await simuler(page, () => conseil())
+  await arriver(page)
+  await remplirCaisse(page)
+  await onglet(page, 'Idées').click()
+  await page.getByText('Demander à Claude', { exact: true }).click()
+  const texte = (await page.locator('.assistant p').first().boundingBox())!
+  const bouton = (await page.getByRole('button', { name: 'Saisir ma clé' }).boundingBox())!
+  expect(bouton.y - (texte.y + texte.height)).toBeGreaterThanOrEqual(8)
+})
+
+test('refusée, la clé ne se lit nulle part : ni à l’écran, ni au journal, ni dans l’adresse, ni sur l’appareil', async ({ page }) => {
+  const journal: string[] = []
+  page.on('console', (m) => journal.push(m.text()))
+  page.on('pageerror', (e) => journal.push(String(e)))
+  // Un service qui répète la clé dans son message d'erreur : il ne doit remonter nulle part.
+  await simuler(page, () => ({ status: 401, body: { type: 'error', error: { type: 'authentication_error', message: `invalid x-api-key ${CLE}` } } }))
+  await ouvrirAssistant(page)
+  await demander(page)
+  await expect(page.locator('.assistant').getByRole('alert')).toContainText('La clé a été refusée')
+  const traces = await page.evaluate(() => JSON.stringify([document.documentElement.outerHTML, { ...localStorage }, { ...sessionStorage }, location.href, document.cookie]))
+  expect(traces).not.toContain(CLE)
+  expect(journal.join('\n')).not.toContain(CLE)
+})
