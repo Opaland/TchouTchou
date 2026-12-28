@@ -54,6 +54,8 @@ export interface Donnees {
   voulu: Voulu
   /** « Je veux… » un circuit jamais monté. */
   neufs: boolean
+  /** « Le plus grand circuit possible » est demandé. */
+  grand: boolean
   /** Les cotes ne sont plus celles de départ d'avant le 27/12/2026, jamais mesurées. */
   cotesRevues: true
   /** Numéro du lot d'idées en cours : gardé, pour qu'une nouvelle visite ne rejoue pas la précédente. */
@@ -110,6 +112,7 @@ export const DONNEES_DEFAUT: Donnees = {
   atelier: false,
   voulu: {},
   neufs: false,
+  grand: false,
   cotesRevues: true,
   graine: 1,
   dejaVus: [],
@@ -274,6 +277,7 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     atelier: o.atelier === true,
     voulu: assainirVoulu(o.voulu),
     neufs: o.neufs === true,
+    grand: o.grand === true,
     graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
     dejaVus: migre ? [] : signatures(o.dejaVus),
     recentes: migre ? [] : familles(o.recentes),
