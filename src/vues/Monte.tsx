@@ -69,6 +69,9 @@ export function Fete({ circuit, rappel, sansTrain }: { circuit: Circuit; rappel?
   const { marquage, annulerMarquage, collection } = useMagasin()
   const ici = marquage?.id === circuit.id ? marquage : null
   const enFete = ici?.sens === 'monte' && !ici.annule
+  // Décidé quand la fête commence : le petit train mis en pause ensuite n'en fait pas surgir un second.
+  const [choix, setChoix] = useState({ enFete, seul: sansTrain })
+  if (choix.enFete !== enFete) setChoix({ enFete, seul: sansTrain })
   // Le drapeau enlevé emporte le compte des fois : on le dit, tant qu'« Annuler » peut encore le rendre.
   const perdues = ici?.sens === 'retire' ? (trouver(ici.avant, circuit)?.monte?.fois ?? 0) : 0
   const retrait = perdues > 1 ? `Tu as enlevé le drapeau et ses ${perdues} montages.` : 'Tu as enlevé le drapeau.'
@@ -85,7 +88,7 @@ export function Fete({ circuit, rappel, sansTrain }: { circuit: Circuit; rappel?
                 </span>
                 {/* Vide, il garde sa place parmi ses voisins : les confettis se rangent par leur rang. */}
                 <span className="convoi">
-                  {!sansTrain && (
+                  {!choix.seul && (
                     <>
                       <Icone nom="wagon" />
                       <Icone nom="wagon" />

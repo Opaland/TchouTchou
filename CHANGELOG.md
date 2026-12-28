@@ -31,6 +31,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   onglet.**
 - **Après un échange de rails, « Mes circuits » compte comme la fiche** tant que
   le montage est en route, et la carte montre les rails échangés.
+- **« On l’a monté ! » ne fait plus passer un second train** sur la fiche quand
+  le petit train du plan roule déjà.
 
 ## 1.2.0 — 28 décembre 2026
 
