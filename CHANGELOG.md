@@ -638,6 +638,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
+
+- **Les décors posés à la main suivent leur circuit.** Retouché dans l’atelier, il les emporte, et l’ancien
+  garde les siens ; le même tracé tourné ou retourné les retrouve à leur place par rapport aux rails. Après
+  une retouche, un tunnel ou un passage à niveau va sur la droite libre la plus proche ; s’il n’y en a plus,
+  il ne suit pas.
 - **Quand l'appareil ne peut plus rien enregistrer, l'application le dit** :
   mémoire pleine ou bloquée, ce qu'on fait se voit mais ne serait pas retrouvé.
   Une phrase mène à Réglages, « Enregistrer une copie ».
@@ -1312,6 +1317,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- Les décors d’un tracé se lisent sous toutes ses écritures (`decor-suit.ts`) ; le circuit en cours retient
+  les lettres de celui qu’on retouche quand l’atelier a refait ses pièces. Rien ne change dans ce qui était
+  déjà gardé.
 - Les deux tests les plus longs (« Finir tout seul » sur vingt-quatre débuts,
   et les piliers du solveur) ont maintenant leur propre délai : ils
   n'échouent plus par simple lenteur de la machine.

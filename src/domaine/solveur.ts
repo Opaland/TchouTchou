@@ -51,8 +51,8 @@ export interface Proposition {
 
 // Les lettres absentes de ces tables (les droites de toutes sortes) restent ce qu'elles sont.
 // En miroir, l'aiguillage à gauche devient l'aiguillage à droite.
-const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N', Y: 'y', y: 'Y' }
-const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M' }
+export const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N', Y: 'y', y: 'Y' }
+export const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M' }
 const PIECES: Record<string, Element> = LETTRES
 
 function plusPetiteRotation(s: string): string {

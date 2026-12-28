@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { avancerPartiel, emprise, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
 import { enleverPres, MAXIMA, poser, rangsPossibles, type DecorPose, type GenrePose } from '../domaine/decor-pose'
-import { encoder } from '../domaine/partage'
+import { decorsDu } from '../domaine/decor-suit'
+import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { DELAI_DOUBLE_APPUI } from './appui'
@@ -10,7 +11,6 @@ import { Icone } from './Icone'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
-const AUCUN: DecorPose[] = []
 /** À moins de cela d'un décor, en pixels, la gomme l'attrape : un doigt d'enfant vise large. */
 const DOIGT = 44
 
@@ -26,7 +26,9 @@ type Outil = GenrePose | 'gomme'
 
 /** Les décors gardés pour ce circuit. */
 export function useDecors(circuit: Circuit): DecorPose[] {
-  return useMagasin((s) => s.decors[encoder(circuit)] ?? AUCUN)
+  const tous = useMagasin((s) => s.decors)
+  const cotes = useMagasin((s) => s.cotes)
+  return useMemo(() => decorsDu(tous, circuit, indexer(catalogue(cotes))).liste, [tous, circuit, cotes])
 }
 
 /**

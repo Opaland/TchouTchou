@@ -7,12 +7,13 @@ import { aPiecesRefaites, versGestes } from '../domaine/atelier'
 import { tracer, type Circuit, type Element } from '../domaine/circuit'
 import { seRejoignent, TOLERANCE_DEFAUT } from '../domaine/validation'
 import { rangerDecors, type DecorPose } from '../domaine/decor-pose'
+import { decorsDu, ecrireDecors, suivreRetouche } from '../domaine/decor-suit'
 import { ecarter, estEcarte, retablir } from '../domaine/ecartes'
 import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
 import { assainirAvancement, type Avancement } from '../domaine/montage'
-import { couperNom, depuisFragment, encoder, lettre, nomPropre } from '../domaine/partage'
+import { decoder, couperNom, depuisFragment, encoder, lettre, nomPropre } from '../domaine/partage'
 import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
@@ -204,6 +205,19 @@ export function brouillonEnCours(b: Brouillon | null): Brouillon | null {
 }
 
 const lienPresent = () => typeof window !== 'undefined' && /[#&](circuit|caisse)=/.test(window.location.hash)
+
+/** Un circuit retouché emporte les décors de celui d'avant, sauf s'il a déjà les siens. */
+function emporterDecors(s: Pick<Etat, 'decors' | 'cotes'>, b: Brouillon): Partial<Pick<Etat, 'decors'>> {
+  const avant = b.decorsDe ?? b.origine
+  const elements = avant ? decoder(avant) : null
+  if (!elements) return {}
+  const cat = indexer(catalogue(s.cotes))
+  const neuf: Circuit = { id: '', nom: '', elements: b.elements }
+  const ancien: Circuit = { id: '', nom: '', elements }
+  if (decorsDu(s.decors, neuf, cat).cle !== null) return {}
+  const { liste } = decorsDu(s.decors, ancien, cat)
+  return liste.length > 0 ? { decors: rangerDecors(s.decors, encoder(neuf), suivreRetouche(liste, ancien, neuf, cat, s.cotes.largeur)) } : {}
+}
 
 /** On sort d'un défi : l'essai est retenu, et le circuit personnel retrouve sa place. */
 function quitterDefi(s: Pick<Etat, 'horsDefi' | 'essais' | 'brouillon'>): Partial<Pick<Etat, 'horsDefi' | 'essais' | 'brouillon' | 'brouillonAvant'>> {
@@ -522,13 +536,15 @@ export const useMagasin = create<Etat>()(
           const cat = indexer(catalogue(s.cotes))
           const elements = versGestes(depuis.elements, cat)
           const origine = lettres(elements)
+          // Les décors sont gardés sous les lettres de la fiche, pièces spéciales comprises.
+          const fiche = encoder(depuis)
           // L'atelier le dira : ce circuit-là n'est plus tout à fait celui de la fiche.
           const refait = aPiecesRefaites(depuis.elements, cat)
           // Retoucher un circuit ne fait pas perdre celui qu'on était en train d'inventer : il est mis de côté.
           const enCours = brouillonEnCours(s.brouillon)
           const perdu = enCours && lettres(enCours.elements) !== origine ? enCours : null
           // S'il n'y a rien de neuf à mettre de côté, celui qui y était (après « Tout effacer ») y reste.
-          return { atelier: true, brouillon: { elements, nom: couperNom(depuis.nom, NOM_MAX), origine, ...(refait ? { refait: true as const } : {}) }, brouillonAvant: perdu ?? s.brouillonAvant }
+          return { atelier: true, brouillon: { elements, nom: couperNom(depuis.nom, NOM_MAX), origine, ...(fiche !== origine ? { decorsDe: fiche } : {}), ...(refait ? { refait: true as const } : {}) }, brouillonAvant: perdu ?? s.brouillonAvant }
         }),
       releverDefi: (cle) =>
         set((s) => {
@@ -586,6 +602,7 @@ export const useMagasin = create<Etat>()(
           const circuit: Circuit = deja?.circuit ?? { id: `atelier-${maintenant.toString(36)}`, nom, elements: s.brouillon.elements }
           oublierFragment()
           return {
+            ...emporterDecors(s, s.brouillon),
             favoris: deja ? s.favoris : [...s.favoris, { circuit, ajoute: maintenant }],
             ...sansEcart(s, circuit),
             // Un défi rend le circuit personnel comme il l'a trouvé.
@@ -600,7 +617,7 @@ export const useMagasin = create<Etat>()(
         }),
       noterMontage: (c, etape, absentes, adapte) => set({ montage: assainirAvancement({ circuit: encoder(c), etape, absentes, adapte: adapte && lettres(adapte) }) }),
       oublierMontage: () => set({ montage: null }),
-      definirDecors: (c, liste) => set((s) => ({ decors: rangerDecors(s.decors, encoder(c), liste) })),
+      definirDecors: (c, liste) => set((s) => ({ decors: ecrireDecors(s.decors, encoder(c), liste, indexer(catalogue(s.cotes))) })),
     }),
     {
       name: NOM,
