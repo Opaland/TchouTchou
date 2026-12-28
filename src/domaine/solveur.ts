@@ -1,5 +1,5 @@
 import { creerAlea } from './alea'
-import { PIECES_A_PART, piecesEmployees } from './couverture'
+import { PIECES_A_PART, piecesEmployees, totalUtile } from './couverture'
 import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
 import { contient, respecte, type Voulu } from './demande'
 import { agrandir, GRANDES } from './grandes'
@@ -7,6 +7,7 @@ import { degagement, habilleur, virtuelle } from './equivalences'
 import { contexte, engendrer } from './formes'
 import { geants } from './grand'
 import { lettre, LETTRES, MAX_PIECES } from './partage'
+import { signature } from './signature'
 import { placer, type Piece } from './piece'
 import { totalVoie, type Inventaire } from './pieces'
 import { MEMOIRE_MAX, RECENTES_MAX } from './sauvegarde'
@@ -54,32 +55,7 @@ export interface Proposition {
   dejaVue?: boolean
 }
 
-// Les lettres absentes de ces tables (les droites de toutes sortes) restent ce qu'elles sont.
-// En miroir, l'aiguillage à gauche devient l'aiguillage à droite.
-export const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N', Y: 'y', y: 'Y' }
-export const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M', F: 'H', H: 'F' }
 const PIECES: Record<string, Element> = LETTRES
-
-function plusPetiteRotation(s: string): string {
-  let meilleur = s
-  for (let i = 1; i < s.length; i++) {
-    const r = s.slice(i) + s.slice(0, i)
-    if (r < meilleur) meilleur = r
-  }
-  return meilleur
-}
-
-/**
- * Signature identique pour deux circuits qui ne diffèrent que par le point de
- * départ, le sens de parcours ou un retournement en miroir.
- */
-export function signature(c: Circuit): string {
-  const s = c.elements.map(lettre).join('')
-  const miroir = [...s].map((x) => MIROIR[x] ?? x).join('')
-  const retour = [...s].reverse().map((x) => RETOUR[x] ?? x).join('')
-  const retourMiroir = [...retour].map((x) => MIROIR[x] ?? x).join('')
-  return [s, miroir, retour, retourMiroir].map(plusPetiteRotation).sort()[0] ?? s
-}
 
 const PAS: Record<string, number> = { G: 2, g: 1, D: -2, d: -1 }
 
@@ -130,6 +106,8 @@ export function squelette(c: Circuit, aPlat = false): string {
 
 /** Sans place indiquée, aucun circuit ne dépasse ce côté : au-delà, il ne tient dans aucune pièce. */
 const COTE_MAX = 6000
+/** Le géant, demandé exprès, a droit à un mètre de plus quand il y porte plus de rails : à 6 m, une caisse de 500 en laissait près d'un sur cinq. */
+const COTE_GEANT = 7000
 
 /** Écart d'encombrement en dessous duquel deux circuits de même squelette sont jumeaux. */
 export const ECART_JUMEAUX = 200
@@ -138,6 +116,7 @@ export const ECART_JUMEAUX = 200
 const PATATES = new Set(['galet', 'serpent', 'pont'])
 
 export { MEMOIRE_MAX, RECENTES_MAX }
+export { MIROIR, RETOUR, signature } from './signature'
 
 export interface Memoire {
   dejaVus: string[]
@@ -631,7 +610,7 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
   const bannis = new Set([...(opt.ecartes ?? []), ...(opt.montes ?? [])])
   const vus = new Set(opt.dejaVus ?? [])
   const voulu = opt.voulu ?? {}
-  const cadre = opt.piece ?? opt.espace ?? { largeur: COTE_MAX, profondeur: COTE_MAX }
+  const cadre = opt.piece ?? opt.espace ?? { largeur: COTE_GEANT, profondeur: COTE_GEANT, aise: COTE_MAX }
   const virtuel = virtuelle(inv, cat)
   const habiller = habilleur(inv, cat, voulu)
   const grandes = lesGrandes(inv, cat, voulu)
@@ -682,7 +661,7 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
 /** « Le plus grand possible » : les géants, et les formes ordinaires quand aucun n'emploie assez de la caisse. */
 function proposerGrand(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
   const grands = presenter(lesGeants(inv, cat, opt).slice(0, opt.nombre), inv, cat, opt)
-  if (!laisseDeCote(grands.map((p) => p.rails), totalVoie(inv, cat))) return grands
+  if (!laisseDeCote(grands.map((p) => p.rails), totalUtile(inv, cat))) return grands
   const autres = proposerUnLot(inv, cat, { ...opt, nombre: Math.max(opt.nombre, 6) })
   return [...grands, ...autres].sort((a, b) => b.rails - a.rails).slice(0, Math.min(opt.nombre, LOT_GRAND))
 }

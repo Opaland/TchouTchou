@@ -57,7 +57,7 @@ test('les étoiles partent dans la copie de secours, et la reprendre les rend', 
   const texte = await readFile(await telechargement.path(), 'utf8')
   await page.evaluate(() => localStorage.removeItem('tchoutchou-jeu-v1'))
   await page.getByLabel('Fichier de copie').setInputFiles({ name: 'copie.json', mimeType: 'application/json', buffer: Buffer.from(texte, 'utf8') })
-  await expect(page.getByRole('group', { name: 'Reprendre cette copie ?' })).toContainText('Les étoiles du jeu sont avec')
+  await expect(page.getByRole('group', { name: 'Reprendre cette copie ?' })).toContainText('seulement des mesures de rails et les étoiles du jeu')
   await page.getByRole('button', { name: 'Remplacer par la copie' }).click()
   await expect.poll(() => page.evaluate(() => localStorage.getItem('tchoutchou-jeu-v1'))).toBe('{"depart":3}')
 })

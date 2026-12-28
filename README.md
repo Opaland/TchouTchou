@@ -29,6 +29,16 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
 - **Compter avec des photos** : une à six photos des pièces étalées à plat,
   analysées par Claude avec la clé Anthropic du parent, après confirmation ;
   le résultat se relit et se corrige avant d'être ajouté à la caisse.
+- **Demander à Claude**, en bas des idées : le parent écrit son envie, et
+  Claude cherche des circuits avec le moteur de l'application, dans la caisse
+  de la famille. Il faut sa clé Anthropic, et chaque demande est facturée sur
+  son compte (quatre échanges au plus). Essayé avec un service simulé
+  seulement : **pas encore avec la vraie API**.
+- **Mises à jour** : une nouvelle version s'annonce par un bandeau et attend
+  qu'on touche « Mettre à jour » ; les nouveautés se montrent ensuite une fois.
+  Pas encore essayé sur un vrai téléphone. Une application installée avec une
+  version 1.0.0 à 1.3.0 n'a pas ce bandeau : elle passe à la 1.4.0 quand elle a
+  été fermée partout, puis rouverte.
 - **Idées** : six circuits par lot, le plus grand d'abord (les trois quarts de
   la caisse quand une forme y arrive), un petit tour facile, un huit ou une
   colline à pont, et des formes qu'un enfant peut nommer (le U, le T, le
@@ -234,8 +244,10 @@ réussis, les circuits écartés et les circuits gardés, donc leurs noms. L'enr
 n'ont été essayés que dans le navigateur de test, pas sur un vrai téléphone ni
 dans l'application installée.
 
-Une seule chose quitte l'appareil, et seulement quand le parent le demande et
-le confirme : pour **compter la caisse**, les photos choisies, la liste des
+Deux choses peuvent quitter l'appareil, et seulement quand le parent le demande
+et le confirme. Pour **demander à Claude**, la phrase écrite, la liste des
+rails de la caisse et les circuits trouvés partent chez Anthropic ; n'y écrire
+aucun nom. Pour **compter la caisse**, les photos choisies, la liste des
 pièces et les mesures des rails partent chez Anthropic, avec sa propre clé.
 Les photos sont réduites et redessinées avant l'envoi, et l'application n'en
 garde aucune. Anthropic les traite, et peut les conserver, selon
@@ -262,7 +274,7 @@ renvoie jamais d'elle-même. Un comptage versé dans la caisse reste de côté t
 que « Annuler ce changement » est proposé, pour être rendu à relire.
 Le site mis en ligne porte des règles de contenu (CSP) : aucun script venu
 d'ailleurs ne s'exécute, et les requêtes de la page (données, images,
-formulaires, cadres) ne sortent que vers le service du comptage. Une CSP
+formulaires, cadres) ne sortent que vers Anthropic. Une CSP
 n'empêche pas une navigation vers une autre adresse : la protection de la clé
 tient au refus des scripts étrangers, pas à une étanchéité du réseau. Le service worker ne met en cache rien de ce qui part chez Anthropic
 ni de ce qui en revient.

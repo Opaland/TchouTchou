@@ -10,6 +10,10 @@ import * as validation from '../../src/domaine/validation'
 import { seCroise, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 import { useMagasin } from '../../src/etat/magasin'
 
+// Jusqu'à 4 s de calcul pour un test seul, mais plus de 90 s quand quatorze programmes se disputent le même cœur
+// (les 20 s et 60 s d'avant tombaient alors). Ce délai ne ralentit rien ; il arrête encore un calcul sans fin.
+vi.setConfig({ testTimeout: 300_000 })
+
 const cat = indexer(catalogue(COTES_DEFAUT))
 const opt = { tol: TOLERANCE_DEFAUT, largeur: 40 }
 
@@ -239,7 +243,7 @@ describe('tout ce qui sort est montable', () => {
         }
         if (nom === 'une seule rampe') expect(lots.flat().some((p) => p.avecPont)).toBe(false)
       }
-    }, 20_000)
+    })
   }
 
   it('les petites caisses gardent leurs six propositions par lot', () => {
@@ -368,13 +372,13 @@ describe('les règles du choix, une par une', () => {
     const noms = new Set(appuis(CAISSE_50, 6).flat().map((p) => p.etiquette))
     expect([...noms]).toContain('Le U')
     expect([...noms]).toContain('Le T')
-  }, 60_000)
+  })
 
   it('avec les mesures de départ, un U se referme à 8 mm près : le jeu accepté, pas plus', () => {
     const us = appuis(CAISSE_500, 30).flat().filter((p) => p.famille === 'u' || p.famille === 't')
     expect(us.length).toBeGreaterThan(3)
     for (const p of us) expect(valider(p.circuit, cat, CAISSE_500, opt).problemes, p.circuit.id).toEqual([])
-  }, 60_000)
+  })
 })
 
 describe('chevauchement des voies', () => {

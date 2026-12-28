@@ -41,3 +41,20 @@ test('mémoire de l’appareil refusée : un lien reçu montre quand même son c
   await page.goto('/#circuit=LGGGGLGGGG&nom=Chez%20Mamie')
   await expect(page.getByRole('heading', { name: 'Chez Mamie' })).toBeVisible()
 })
+
+test('deux onglets : « Nuit » touché dans la vue 3D n’annule pas un réglage « Au calme » fait dans l’autre', async ({ page, context }) => {
+  test.setTimeout(120_000)
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+  await page.getByRole('button', { name: 'En relief' }).click()
+  const nuit = page.getByRole('button', { name: 'Nuit' })
+  await expect(nuit).toBeVisible({ timeout: 30_000 })
+  // L'autre onglet, ouvert sur les Réglages, coupe les voix et arrête la fumée.
+  const autre = await context.newPage()
+  await autre.goto('/')
+  await autre.evaluate(() => localStorage.setItem('tchoutchou-train-v1', JSON.stringify({ volumes: { train: 'doux', voix: 'coupe', ambiance: 'normal' }, fumee: false })))
+  await nuit.click()
+  const garde = () => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1')!) as { nuit: boolean; fumee: boolean; volumes: Record<string, string> })
+  expect((await garde()).nuit).toBe(true)
+  expect((await garde()).volumes).toEqual({ train: 'doux', voix: 'coupe', ambiance: 'normal' })
+  expect((await garde()).fumee).toBe(false)
+})

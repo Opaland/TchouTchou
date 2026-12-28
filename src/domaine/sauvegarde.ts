@@ -1,4 +1,4 @@
-import { MAX_PIECES_ATELIER, PALETTE } from './atelier'
+import { MAX_PIECES_ATELIER, PALETTE, PIECES_ATELIER } from './atelier'
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
 import { assainirDecors, type DecorPose } from './decor-pose'
@@ -7,6 +7,7 @@ import { assainirVoulu, type Voulu } from './demande'
 import { assainirMateriel, MATERIEL_VIDE, type Materiel } from './materiel'
 import { COTES_BRIO, COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
+import { resigner } from './signature'
 import type { Espace } from './validation'
 import { couperNom, decoder, LETTRES, MAX_PIECES, nomPropre } from './partage'
 import { assainirAvancement, type Avancement } from './montage'
@@ -88,12 +89,10 @@ export interface Brouillon {
   nom: string
   /** Les lettres du circuit qu'on retouche : sert à savoir si on y a déjà changé quelque chose. */
   origine?: string
-  /** Les lettres du circuit d'avant la retouche, quand `origine` les a refaites : ses décors sont gardés là. */
+  /** Les lettres du circuit d'avant la retouche, quand elles diffèrent d'`origine` : ses décors sont gardés là. */
   decorsDe?: string
   /** Mis de côté par « Tout effacer » : il attend qu'on le reprenne, et ne revient pas tout seul. */
   efface?: true
-  /** Ouvert depuis un circuit à pièces spéciales, refaites en droites ordinaires : l'atelier le dit. */
-  refait?: true
   /** Le défi qu'on relève avec ce circuit. */
   defi?: string
 }
@@ -132,7 +131,7 @@ const SIGNATURE = new RegExp(`^[${Object.keys(LETTRES).join('')}]+$`)
 const estSignature = (v: unknown): v is string => typeof v === 'string' && v.length >= 4 && v.length <= MAX_PIECES && SIGNATURE.test(v)
 
 function signatures(v: unknown): string[] {
-  return Array.isArray(v) ? [...new Set(v.filter(estSignature))].slice(-MEMOIRE_MAX) : []
+  return Array.isArray(v) ? [...new Set(v.filter(estSignature).map(resigner))].slice(-MEMOIRE_MAX) : []
 }
 
 function familles(v: unknown): string[] {
@@ -221,19 +220,20 @@ function ancienneEspace(v: unknown): Piece | null {
   return e ? { largeur: e.largeur, profondeur: e.profondeur, meubles: [] } : null
 }
 
-/** Une pièce de l'atelier : un des huit gestes de la palette, rien d'autre. */
+/** Une pièce que l'atelier sait poser, rien d'autre. */
 function geste(v: unknown): Element | null {
   const o = objet(v)
   if (!o) return null
+  if (typeof o.piece !== 'string' || !PIECES_ATELIER.has(o.piece)) return null
   const connus = PALETTE.filter((g) => g.element.piece === o.piece)
-  if (connus.length === 0) return null
+  if (connus.length === 0) return { piece: o.piece }
   // Une droite n'a pas de sens ; une courbe ou une rampe doit en avoir un vrai.
   if (connus[0]!.element.sens === undefined) return { piece: connus[0]!.element.piece }
   const trouve = connus.find((g) => g.element.sens === o.sens)
   return trouve ? { ...trouve.element } : null
 }
 
-const ORIGINE_VALIDE = new RegExp(`^[${PALETTE.map((g) => g.cle).join('')}]{1,${MAX_PIECES_ATELIER}}$`)
+const ORIGINE_VALIDE = new RegExp(`^[${Object.keys(LETTRES).join('')}]{1,${MAX_PIECES_ATELIER}}$`)
 
 function brouillon(v: unknown): Brouillon | null {
   const o = objet(v)
@@ -243,7 +243,6 @@ function brouillon(v: unknown): Brouillon | null {
   if (typeof o.origine === 'string' && ORIGINE_VALIDE.test(o.origine)) sain.origine = o.origine
   if (typeof o.decorsDe === 'string' && decoder(o.decorsDe)) sain.decorsDe = o.decorsDe
   if (o.efface === true) sain.efface = true
-  if (o.refait === true) sain.refait = true
   if (estDefi(o.defi)) sain.defi = o.defi
   return sain
 }

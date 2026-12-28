@@ -1,4 +1,3 @@
-import { catalogueAncien } from './anciennes'
 import { describe, expect, it } from 'vitest'
 import { decoder, depuisFragment } from '../../src/domaine/partage'
 import { bilan, caisseAtelier, completer, MAX_PIECES_ATELIER, PALETTE, possibilites, raisonEchec, versGestes } from '../../src/domaine/atelier'
@@ -274,13 +273,13 @@ describe('palette de l’atelier', () => {
     expect(mots.filter((m) => /petite/.test(m))).toHaveLength(2)
   })
 
-  it('s’arrête à 400 pièces : au-delà, le circuit ne tient plus dans un lien', () => {
+  it('s’arrête à 600 pièces : au-delà, le circuit ne tient plus dans un lien', () => {
     const libre = caisseAtelier({}, cat)
-    expect(MAX_PIECES_ATELIER).toBe(400)
-    expect(possibilites(Array<Element>(399).fill(C), libre.inventaire, cat, true).some((x) => x.possible)).toBe(true)
-    const plein = possibilites(Array<Element>(400).fill(C), libre.inventaire, cat, true)
+    expect(MAX_PIECES_ATELIER).toBe(600)
+    expect(possibilites(Array<Element>(599).fill(C), libre.inventaire, cat, true).some((x) => x.possible)).toBe(true)
+    const plein = possibilites(Array<Element>(600).fill(C), libre.inventaire, cat, true)
     expect(plein.every((x) => !x.possible && x.raison === 'Circuit trop long')).toBe(true)
-    expect(versGestes(Array<Element>(500).fill(L))).toHaveLength(400)
+    expect(versGestes(Array<Element>(700).fill(L))).toHaveLength(600)
   })
 
   it('ne descend que si la voie est en haut', () => {
@@ -498,18 +497,7 @@ describe('finir tout seul, sur des débuts variés', () => {
   })
 })
 
-describe('ce que l’atelier fait des pièces de la maison et d’une caisse vide', () => {
-  const P: Element = { piece: 'passage-a-niveau' }
-  const catAncien = indexer(catalogueAncien(COTES_DEFAUT))
-
-  it('des droites en ligne deviennent la combinaison la plus juste, pas la première trouvée', () => {
-    expect(versGestes([C, C, C, C, C, C, P], catAncien)).toEqual(Array(7).fill(C))
-  })
-
-  it('l’écart admis grandit avec le nombre de pièces : la ligne droite ne disparaît pas', () => {
-    expect(versGestes([P, P, P, { piece: 'droite-108' }, { piece: 'droite-72' }], catAncien)).toEqual(Array(3).fill(L))
-  })
-
+describe('ce que l’atelier fait d’une caisse vide', () => {
   it('caisse vide, pièces à volonté : les tunnels aussi', () => {
     expect(caisseAtelier({}, cat).inventaire['tunnel']).toBeGreaterThan(0)
   })

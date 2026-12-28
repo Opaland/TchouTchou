@@ -12,6 +12,7 @@ import { FicheCircuit } from './vues/FicheCircuit'
 import { Idees } from './vues/Idees'
 import { Inventaire } from './vues/Inventaire'
 import { MemoirePleine } from './vues/MemoirePleine'
+import { Nouvelles } from './vues/Nouvelles'
 import { Reglages } from './vues/Reglages'
 import { SauvegardeAbimee } from './vues/SauvegardeAbimee'
 
@@ -97,6 +98,7 @@ export function App() {
     <div className={range ? 'appli circuit-ouvert' : 'appli'}>
       <main>
         <MemoirePleine />
+        {!range && <Nouvelles />}
         {/* Sur les onglets seulement : pas au milieu d'un montage, et les Réglages le disent déjà. */}
         {!range && onglet !== 'reglages' && <SauvegardeAbimee />}
         {lienAbime && !ouvert && !atelier && (
