@@ -760,6 +760,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - En relief, la voie est centrée dans l'image de gauche à droite comme de haut
   en bas : un circuit plus proche d'un côté ne laisse plus une bande vide de
   l'autre, et il s'affiche plus grand.
+- **Compter avec des photos : une réponse qui se termine par un morceau vide n'est plus jugée illisible**, le comptage qu'elle contenait était perdu alors que l'analyse était faite. Vérifié avec des réponses simulées seulement.
 - **Le menu du bas** : sur un téléphone, « Mes circuits » et « Mes rails »
   passaient sous les roues des wagons, et sur un petit écran le mot « rails »
   disparaissait tout entier. Chaque wagon garde maintenant la place de ses
