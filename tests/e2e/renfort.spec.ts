@@ -18,6 +18,9 @@ test('quand la caisse a presque tout donné, l’écran dit quelles deux pièces
   const renfort = page.locator('.renfort')
   await expect(renfort.getByRole('heading', { name: 'Avec 2 droites longues de plus' })).toBeVisible()
   await expect(renfort).toContainText(/Au moins \d+ circuits nouveaux\. En voici un, de \d+\s?cm sur \d+\s?cm\./)
+  // Issue 413 : sous chaque droite, sa longueur, la même que dans « Mes rails ». Le trait seul ne la dit pas.
+  await expect(renfort.locator('.en-plus .longueur')).toHaveText(['21 cm', '21 cm'])
+  await expect(renfort.getByText('Droite longue : 21 cm.')).toHaveCount(1)
   // L'exemple s'ouvre comme un autre circuit, et sa fiche dit ce qu'il manque.
   await renfort.getByRole('button', { name: 'Voir ce circuit' }).click()
   const manque = page.locator('.avis.alerte', { hasText: 'Il manque des pièces dans la caisse' })

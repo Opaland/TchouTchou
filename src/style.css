@@ -996,8 +996,12 @@ main:has(.atelier) { padding-bottom: 0; }
 .renfort .apercu .plan { width: 100%; height: min(30dvh, 14rem); display: block; background: #3f9a6f; }
 .renfort .tete, .renfort .resume { padding: 0.9rem; display: grid; gap: 0.5rem; }
 .renfort .en-plus { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.renfort .en-plus span { font-size: 1.8rem; font-weight: 800; line-height: 1; color: var(--vert); }
+.renfort .en-plus .signe { font-size: 1.8rem; font-weight: 800; line-height: 1; color: var(--vert); }
+/* Le « + » reste en face des images, pas entre elles et leur longueur. */
+.renfort .en-plus .signe { align-self: start; line-height: 3.45rem; }
 .renfort .en-plus .picto { width: 4.6rem; height: 3.45rem; }
+.renfort .en-plus .trouvaille { display: grid; justify-items: center; align-self: start; }
+.renfort .en-plus .longueur { font-weight: 700; }
 .renfort h2 { margin: 0; }
 .renfort .actions { margin: 0; }
 @media (min-width: 48rem) {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { aEcarter } from '../domaine/montes'
 import { emprise } from '../domaine/circuit'
 import type { Piece } from '../domaine/piece'
-import { additionner, catalogue, indexer, type Cotes, type Inventaire } from '../domaine/pieces'
+import { additionner, catalogue, indexer, longueurAffichee, type Cotes, type Inventaire } from '../domaine/pieces'
 import { renfort, type Renfort } from '../domaine/renfort'
 import { signature, type Proposition } from '../domaine/solveur'
 import { useMagasin } from '../etat/magasin'
@@ -56,6 +56,12 @@ export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inven
   const { circuit, etiquette } = trouve.exemple
   const avec = additionner(inventaire, trouve.ajout)
   const taille = emprise(circuit, cat, cotes.largeur)
+  // Deux droites ne diffèrent que par la longueur du trait : on l'écrit, comme dans « Mes rails ».
+  const droites = Object.keys(trouve.ajout).flatMap((id) => {
+    const p = cat.get(id)!
+    const longueur = p.genre === 'droite' ? longueurAffichee(p) : null
+    return longueur ? [{ id, nom: p.nom, longueur: typo(longueur) }] : []
+  })
   return (
     <>
     {/* Le résultat arrive après coup : la zone, déjà là pendant la recherche, l'annonce. */}
@@ -68,9 +74,19 @@ export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inven
         <h2 id="titre-renfort">{typo(`Avec ${pieces} de plus`)}</h2>
         {/* Une image par pièce à trouver : de quoi la chercher sans lire. */}
         <div className="en-plus" aria-hidden="true">
-          <span>+</span>
-          {Object.entries(trouve.ajout).flatMap(([id, n]) => Array.from({ length: n }, (_, i) => <Picto key={`${id}${i}`} id={id} />))}
+          <span className="signe">+</span>
+          {Object.entries(trouve.ajout).flatMap(([id, n]) => {
+            const droite = droites.find((d) => d.id === id)
+            return Array.from({ length: n }, (_, i) => (
+              <span key={`${id}${i}`} className="trouvaille">
+                <Picto id={id} />
+                {droite && <span className="longueur">{droite.longueur}</span>}
+              </span>
+            ))
+          })}
         </div>
+        {/* Les images sont tues à la lecture vocale : les longueurs y sont dites une fois, avec le nom. */}
+        {droites.length > 0 && <p className="cache">{droites.map((d) => typo(`${d.nom} : ${d.longueur}.`)).join(' ')}</p>}
       </div>
       {/* Le plan se touche, comme celui de toutes les cartes ; au clavier, « Voir ce circuit » suffit. */}
       <button type="button" className="apercu" tabIndex={-1} aria-hidden="true" onClick={() => ouvrir(circuit)}>

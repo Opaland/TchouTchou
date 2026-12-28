@@ -638,6 +638,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si un écran plante malgré tout, l'application le dit et propose de repartir.
 
 #### Corrections
+
+- « Avec 2 droites longues de plus » : la longueur est écrite sous chaque droite proposée, comme dans
+  « Mes rails ». Le trait seul ne disait pas laquelle chercher.
 - **Quand l'appareil ne peut plus rien enregistrer, l'application le dit** :
   mémoire pleine ou bloquée, ce qu'on fait se voit mais ne serait pas retrouvé.
   Une phrase mène à Réglages, « Enregistrer une copie ».
