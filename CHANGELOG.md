@@ -25,6 +25,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **« Reprendre une copie » relit une sauvegarde abîmée mise de côté.** Ce qui
+  peut l’être s’ajoute à l’appareil sans rien retirer : la caisse garde le plus
+  grand nombre de chaque pièce, les circuits gardés s’additionnent, et cela
+  s’annule. Les fichiers des étoiles du jeu et du train ne se relisent pas.
 - **Une sauvegarde abîmée mise de côté peut être effacée** dans les Réglages, en
   deux appuis, et l’effacement s’annule tant qu’on reste sur l’écran.
 - **Les étoiles du jeu et les réglages du train abîmés sont aussi mis de côté**,
@@ -35,6 +39,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- Une sauvegarde abîmée se relit : coupée en route, elle est refermée après sa
+  dernière valeur entière, sans circuit ni nombre à moitié.
 - **Un montage en cours ou un « Je veux… » abîmés sont aussi mis de côté**, avant
   que l’application n’écrive par-dessus, comme le reste de la sauvegarde.
 

@@ -1,5 +1,6 @@
 import { totalMateriel } from './materiel'
 import { catalogue, COTES_DEFAUT, indexer, totalVoie } from './pieces'
+import { reparer, sansCle } from './recuperation'
 import { assainir, DONNEES_DEFAUT, type Donnees } from './sauvegarde'
 
 /**
@@ -19,37 +20,65 @@ export function ecrireCopie(d: Donnees, maintenant: number, jeu?: object): strin
   // Pendant un défi, c'est le circuit personnel mis de côté qui part, pas l'essai du défi.
   const brouillon = d.horsDefi ? d.horsDefi.brouillon : d.brouillon
   const donnees = { inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, jeu }
-  return JSON.stringify({ application: APPLICATION, format: FORMAT, date: new Date(maintenant).toISOString(), donnees }, null, 1)
+  return sansCle(JSON.stringify({ application: APPLICATION, format: FORMAT, date: new Date(maintenant).toISOString(), donnees }, null, 1))
 }
 
-export type RaisonRefus = 'vide' | 'trop-gros' | 'illisible' | 'etranger' | 'trop-recent'
-export type Lecture = { ok: true; donnees: Donnees; date: number | null; jeu: unknown } | { ok: false; raison: RaisonRefus }
+export type RaisonRefus = 'vide' | 'trop-gros' | 'illisible' | 'etranger' | 'trop-recent' | 'rien-a-relire'
+/** `abimee` : ce n'est pas une copie mais une sauvegarde mise de côté, dont voici ce qui a pu être relu. */
+export type Lecture = { ok: true; donnees: Donnees; date: number | null; jeu: unknown; abimee?: true } | { ok: false; raison: RaisonRefus }
 
-/** Relit un fichier choisi par l'utilisateur. Tout y est tenu pour douteux : rien n'en sort sans être remis d'aplomb. */
-export function lireCopie(texte: string, maintenant: number): Lecture {
-  if (texte.length > COPIE_MAX) return { ok: false, raison: 'trop-gros' }
-  if (texte.trim() === '') return { ok: false, raison: 'vide' }
-  let brut: unknown
-  try {
-    brut = JSON.parse(texte)
-  } catch {
-    return { ok: false, raison: 'illisible' }
-  }
-  if (typeof brut !== 'object' || brut === null || Array.isArray(brut)) return { ok: false, raison: 'etranger' }
-  const o = brut as Record<string, unknown>
-  if (o.application !== APPLICATION || typeof o.format !== 'number' || !Number.isInteger(o.format) || o.format < 1 || typeof o.donnees !== 'object' || o.donnees === null) return { ok: false, raison: 'etranger' }
-  if (o.format > FORMAT) return { ok: false, raison: 'trop-recent' }
-  const d = o.donnees as Record<string, unknown>
-  // Seules les choses qu'une copie contient sont relues ; le reste repart de zéro.
-  // Une copie est toujours plus récente que le changement de cotes du 27/12/2026 : les siennes sont les vraies.
-  const sain = assainir({ inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, cotesRevues: true }, maintenant)
+type Objet = Record<string, unknown>
+const objet = (v: unknown): Objet | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Objet) : null)
+
+/** Le début de ce que l'application écrit sur l'appareil, et donc de ce qu'elle met de côté. */
+const SAUVEGARDE = '{"state":{'
+
+/** Remet d'aplomb ce qu'un fichier contient ; seules les choses qu'une copie contient sont relues, le reste repart de zéro. */
+function relire(d: Objet, maintenant: number): Donnees {
+  const sain = assainir({ inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, espace: d.espace, brouillon: d.brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, cotesRevues: d.cotesRevues }, maintenant)
   const inventaire = Object.fromEntries(Object.entries(sain.inventaire).filter(([id, q]) => CATALOGUE.has(id) && q > 0))
   // Un circuit fait de pièces que l'application ne connaît pas ne se dessine ni ne se monte : il n'entre pas.
   const connu = (elements: ReadonlyArray<{ piece: string }>) => elements.every((e) => CATALOGUE.has(e.piece))
   const favoris = sain.favoris.filter((f) => connu(f.circuit.elements))
   const ecartes = sain.ecartes.filter((c) => connu(c.elements))
+  return { ...DONNEES_DEFAUT, ...sain, inventaire, favoris, ecartes, brouillon: sain.brouillon?.defi ? null : sain.brouillon, atelier: false, montage: null }
+}
+
+/** Ce qui se lit d'une sauvegarde mise de côté : la forme de l'appareil, pas celle d'une copie. */
+function lireSauvegarde(brut: Objet, maintenant: number): Lecture {
+  if (typeof brut.version === 'number' && brut.version > 0) return { ok: false, raison: 'trop-recent' }
+  const etat = objet(brut.state)!
+  // Pendant un défi, c'est le circuit personnel mis de côté qui compte, pas l'essai.
+  const hors = objet(etat.horsDefi)
+  const donnees = relire(hors ? { ...etat, brouillon: hors.brouillon } : etat, maintenant)
+  const vide = JSON.stringify(donnees) === JSON.stringify(relire({ cotesRevues: true }, maintenant))
+  return vide ? { ok: false, raison: 'rien-a-relire' } : { ok: true, donnees, date: null, jeu: undefined, abimee: true }
+}
+
+/** Relit un fichier choisi par l'utilisateur. Tout y est tenu pour douteux : rien n'en sort sans être remis d'aplomb. */
+export function lireCopie(texte: string, maintenant: number): Lecture {
+  if (texte.length > COPIE_MAX) return { ok: false, raison: 'trop-gros' }
+  if (texte.trim() === '') return { ok: false, raison: 'vide' }
+  const sauvegarde = texte.startsWith(SAUVEGARDE)
+  // La clé d'analyse ne revient pas par un fichier.
+  const propre = sauvegarde ? sansCle(texte) : texte
+  let brut: unknown
+  try {
+    brut = JSON.parse(propre)
+  } catch {
+    // Seule une sauvegarde de l'appareil est refermée : une copie coupée se refait, elle.
+    brut = sauvegarde ? reparer(propre) : null
+    if (brut === null) return { ok: false, raison: 'illisible' }
+  }
+  const o = objet(brut)
+  if (!o) return { ok: false, raison: 'etranger' }
+  if (o.application === undefined && objet(o.state)) return lireSauvegarde(o, maintenant)
+  if (o.application !== APPLICATION || typeof o.format !== 'number' || !Number.isInteger(o.format) || o.format < 1 || typeof o.donnees !== 'object' || o.donnees === null) return { ok: false, raison: 'etranger' }
+  if (o.format > FORMAT) return { ok: false, raison: 'trop-recent' }
+  // Une copie est toujours plus récente que le changement de cotes du 27/12/2026 : les siennes sont les vraies.
+  const donnees = relire({ ...(o.donnees as Objet), espace: undefined, cotesRevues: true }, maintenant)
   const date = typeof o.date === 'string' ? Date.parse(o.date) : NaN
-  return { ok: true, donnees: { ...DONNEES_DEFAUT, ...sain, inventaire, favoris, ecartes, brouillon: sain.brouillon?.defi ? null : sain.brouillon, atelier: false, montage: null }, jeu: d.jeu, date: Number.isFinite(date) && date <= maintenant + 86_400_000 ? date : null }
+  return { ok: true, donnees, jeu: (o.donnees as Objet).jeu, date: Number.isFinite(date) && date <= maintenant + 86_400_000 ? date : null }
 }
 
 export interface Contenu {

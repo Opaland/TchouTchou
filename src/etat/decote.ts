@@ -1,3 +1,4 @@
+import { sansCle } from '../domaine/recuperation'
 import { useRefus } from './refus'
 
 /**
@@ -21,9 +22,6 @@ export function copiesAbimees(nom: string): string[] {
   for (let c = lire(nomDeCopie(nom, 1)); c !== null; c = lire(nomDeCopie(nom, copies.length + 1))) copies.push(c)
   return copies
 }
-
-/** La clé d'analyse n'entre dans aucune copie. */
-export const sansCle = (texte: string) => texte.replace(/sk-ant-[A-Za-z0-9_-]+/g, '(clé retirée)')
 
 /** Copie un texte à côté, une seule fois. Faux : la copie n'a pas pu se faire, il ne faut rien écrire. */
 export function mettreDeCote(nom: string, texte: string): boolean {

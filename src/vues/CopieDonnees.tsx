@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { contenu, COPIE_MAX, ecrireCopie, lireCopie, nomDeFichier, type Contenu, type RaisonRefus } from '../domaine/copie'
+import { completer, type Completion, type Reste } from '../domaine/recuperation'
 import type { Donnees } from '../domaine/sauvegarde'
 import type { Effacee } from '../etat/decote'
 import { copieAnnulable, useMagasin } from '../etat/magasin'
@@ -14,6 +15,28 @@ const REFUS: Record<RaisonRefus, string> = {
   illisible: 'Ce fichier ne se lit pas : ce n’est pas une copie de TchouTchou, ou elle est abîmée. Rien n’a été changé.',
   etranger: 'Ce fichier n’est pas une copie de TchouTchou. Rien n’a été changé.',
   'trop-recent': 'Cette copie vient d’une version plus récente de l’application. Rechargez la page pour la mettre à jour, puis recommencez. Rien n’a été changé.',
+  'rien-a-relire': 'Plus rien ne peut être relu de cette sauvegarde abîmée. Rien n’a été changé. Gardez tout de même le fichier.',
+}
+
+/** Ce qui ne tient qu'une fois : l'appareil garde le sien. */
+const RESTES: Record<Reste, string> = { piece: 'le plan de la pièce', cotes: 'les mesures des rails', atelier: 'le circuit en cours dans l’atelier' }
+
+const enumerer = (parts: string[]) => (parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} et ${parts[parts.length - 1]}`)
+
+/** Ce que l'ajout apporterait, dit comme le reste ; chaîne vide si tout est déjà là. */
+function apport(ici: Donnees, { donnees }: Completion): string {
+  const a = contenu(ici)
+  const b = contenu(donnees)
+  const plus: Contenu = {
+    rails: b.rails - a.rails, autres: b.autres - a.autres, vehicules: b.vehicules - a.vehicules, circuits: b.circuits - a.circuits,
+    defis: b.defis - a.defis, etoiles: b.etoiles - a.etoiles, ecartes: b.ecartes - a.ecartes, piece: b.piece && !a.piece, enCours: b.enCours && !a.enCours,
+  }
+  const detail = [
+    JSON.stringify(ici.cotes) !== JSON.stringify(donnees.cotes) ? 'vos mesures de rails' : '',
+    donnees.decors !== ici.decors ? 'des décors' : '',
+    donnees.favoris.filter((f) => f.monte).length - ici.favoris.filter((f) => f.monte).length > b.circuits - a.circuits ? 'des marques « monté »' : '',
+  ]
+  return enumerer([dire(plus), ...detail].filter(Boolean))
 }
 
 const pluriel = (n: number, mot: string, suite = '') => `${n} ${mot}${n > 1 ? 's' : ''}${suite && ` ${suite}${n > 1 ? 's' : ''}`}`
@@ -31,7 +54,7 @@ export function dire(c: Contenu): string {
     c.ecartes > 0 ? pluriel(c.ecartes, 'circuit', 'écarté') : '',
     c.enCours ? 'un circuit en cours dans l’atelier' : '',
   ].filter(Boolean)
-  return parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} et ${parts[parts.length - 1]}`
+  return enumerer(parts)
 }
 
 /** « Les étoiles du jeu » : elles ne sont pas dans la caisse, et la reprise les ajoute sans en retirer. */
@@ -57,9 +80,10 @@ function telecharger(texte: string, type: string, nom: string) {
  */
 export function CopieDonnees() {
   const etat = useMagasin()
-  const { reprendreCopie, annulerCopie } = etat
+  const { reprendreCopie, completerCopie, annulerCopie } = etat
   const annulable = copieAnnulable(etat)
-  const [lue, setLue] = useState<{ donnees: Donnees; date: number | null; jeu: unknown } | null>(null)
+  const ajout = etat.avantCopie?.ajout
+  const [lue, setLue] = useState<{ donnees: Donnees; date: number | null; jeu: unknown; abimee?: true } | null>(null)
   // `tour` change à chaque message, même répété : le même refus deux fois de suite se voit et s'annonce de nouveau.
   const [message, setMessage] = useState<{ ok: boolean; texte: string; tour: number; focus: boolean } | null>(null)
   const fichier = useRef<HTMLInputElement>(null)
@@ -102,7 +126,19 @@ export function CopieDonnees() {
       return
     }
     setMessage(null)
-    setLue({ donnees: lecture.donnees, date: lecture.date, jeu: lecture.jeu })
+    setLue({ donnees: lecture.donnees, date: lecture.date, jeu: lecture.jeu, abimee: lecture.abimee })
+  }
+
+  const ajouter = () => {
+    if (!lue) return
+    const ici = useMagasin.getState()
+    const quoi = apport(ici, completer(ici, lue.donnees))
+    const { sansPlace } = completerCopie(lue.donnees)
+    // Rien de la reprise d'avant ne doit s'annuler avec cet ajout : les étoiles du jeu n'y sont pas.
+    reprendreJeu(undefined)
+    const plein = sansPlace > 0 ? ` La boîte est pleine : ${pluriel(sansPlace, 'circuit')} n’y ${sansPlace > 1 ? 'sont' : 'est'} pas entré${sansPlace > 1 ? 's' : ''}. Gardez le fichier.` : ''
+    direMessage(true, `C’est ajouté : ${quoi}.${plein}`, true)
+    setLue(null)
   }
 
   const remplacer = () => {
@@ -134,7 +170,20 @@ export function CopieDonnees() {
   }
 
   const ici = dire(contenu(etat))
+  // Seule la sauvegarde de l'application se relit : les étoiles et les réglages du train, non.
+  const aide = [
+    abimees.some((a) => a.sorte === 'application') ? ' « Reprendre une copie » en relit ce qui peut l’être, sans rien retirer.' : '',
+    abimees.some((a) => a.sorte !== 'application') ? ' Les fichiers des étoiles du jeu et du train, eux, ne se relisent pas.' : '',
+  ].join('')
   const dedans = lue ? dire(contenu(lue.donnees)) : ''
+  const fait = lue?.abimee ? completer(etat, lue.donnees) : null
+  const nouveau = fait ? apport(etat, fait) : ''
+  const restes = fait?.reste.length ? ` Ce que cet appareil a déjà reste tel quel : ${enumerer(fait.reste.map((r) => RESTES[r]))}.` : ''
+  const neRienChanger = () => {
+    setLue(null)
+    direMessage(true, 'Rien n’a été changé.')
+    reprendre.current?.focus()
+  }
 
   return (
     <div className="copie">
@@ -153,7 +202,7 @@ export function CopieDonnees() {
         <input
           ref={fichier}
           type="file"
-          accept="application/json,.json"
+          accept="application/json,.json,text/plain,.txt"
           hidden
           aria-label="Fichier de copie"
           onChange={(e) => {
@@ -166,7 +215,7 @@ export function CopieDonnees() {
       {abimees.length > 0 && (
         <div className="avis sauvegarde-abimee">
           <p>
-            {typo('Une sauvegarde abîmée a été trouvée sur cet appareil. Elle a été mise de côté, pour ne rien perdre. Enregistrez-la dans un fichier et gardez-le : « Reprendre une copie » ne sait pas le relire.')}
+            {typo(`Une sauvegarde abîmée a été mise de côté, pour ne rien perdre. Enregistrez-la dans un fichier et gardez-le.${aide}`)}
           </p>
           <div className="actions">
             {abimees.map((a) => (
@@ -190,7 +239,7 @@ export function CopieDonnees() {
           </div>
         </div>
       )}
-      {lue && (
+      {lue && !fait && (
         <div ref={question} className="avis question-copie" role="group" aria-label="Reprendre cette copie ?" tabIndex={-1}>
           <p>
             {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${dedans ? `contient ${dedans}, et ses mesures de rails.` : 'ne contient pas de caisse : seulement des mesures de rails.'}${etoilesDuJeu(lue.jeu)}`)}
@@ -205,13 +254,27 @@ export function CopieDonnees() {
             <button
               type="button"
               className="bouton discret"
-              onClick={() => {
-                setLue(null)
-                direMessage(true, 'Rien n’a été changé.')
-                reprendre.current?.focus()
-              }}
+              onClick={neRienChanger}
             >
               Ne rien changer
+            </button>
+          </div>
+        </div>
+      )}
+      {fait && (
+        <div ref={question} className="avis question-copie" role="group" aria-label="Reprendre cette sauvegarde abîmée ?" tabIndex={-1}>
+          <p>{typo(`Ce fichier est une sauvegarde abîmée. Tout n’a peut-être pas pu être relu : gardez-le.${restes}`)}</p>
+          <p>
+            <strong>{typo(nouveau ? `Sans rien retirer de cet appareil, elle y ajoutera : ${nouveau}.` : 'Tout ce qui peut y être ajouté est déjà sur cet appareil.')}</strong>
+          </p>
+          <div className="actions">
+            {nouveau && (
+              <button type="button" className="bouton principal" onClick={ajouter}>
+                Ajouter ce qui a été relu
+              </button>
+            )}
+            <button type="button" className="bouton discret" onClick={neRienChanger}>
+              {nouveau ? 'Ne rien changer' : 'Fermer'}
             </button>
           </div>
         </div>
@@ -226,7 +289,7 @@ export function CopieDonnees() {
       </div>
       {annulable && (
         <div className="avis annulation-copie">
-          <p>{typo('Une copie a remplacé ce qu’il y avait sur cet appareil. Tant que vous ne changez rien et que la page reste ouverte, cela se rattrape.')}</p>
+          <p>{typo(`${ajout ? 'Une sauvegarde abîmée a complété' : 'Une copie a remplacé'} ce qu’il y avait sur cet appareil. Tant que vous ne changez rien et que la page reste ouverte, cela se rattrape.`)}</p>
           <div className="actions">
             <button
               type="button"
@@ -238,7 +301,7 @@ export function CopieDonnees() {
                 direMessage(true, quoi ? `C’est annulé : cet appareil a retrouvé ${quoi}, et ses mesures.` : 'C’est annulé : cet appareil est de nouveau vide.', true)
               }}
             >
-              Annuler ce remplacement
+              {ajout ? 'Annuler cet ajout' : 'Annuler ce remplacement'}
             </button>
           </div>
         </div>

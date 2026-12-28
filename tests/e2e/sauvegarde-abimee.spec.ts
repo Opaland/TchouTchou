@@ -110,3 +110,31 @@ test('les sauvegardes abîmées s’effacent en deux appuis, se remettent, et l�
   await page.reload()
   await expect(page.getByRole('status').filter({ hasText: 'mise de côté' })).toBeVisible()
 })
+
+test('la sauvegarde mise de côté se reprend : ce qui se lit s’ajoute, rien n’est retiré, et cela s’annule', async ({ page }) => {
+  // Coupée en route, au milieu d’un second circuit.
+  const rond = JSON.stringify({ circuit: { id: 'rond', nom: 'Mon rond', elements: Array(8).fill({ piece: 'courbe-grande', sens: 1 }) }, ajoute: 1 })
+  const abime = `{"state":{"inventaire":{"droite-longue":12,"courbe-grande":16},"favoris":[${rond},{"circuit":{"id":"b","nom":"B","elements":[{"pie`
+  await page.goto('/')
+  await page.evaluate((t) => localStorage.setItem('tchoutchou-v1', t), abime)
+  await recharger(page)
+  await page.getByRole('button', { name: 'Ajouter une pièce : Grande courbe' }).click()
+  await ouvrirReglages(page)
+  const attente = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Enregistrer la sauvegarde abîmée' }).click()
+  const fichier = await attente
+  const choix = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Reprendre une copie' }).click()
+  const selecteur = await choix
+  // Sur un téléphone, un fichier .txt grisé ne se choisit pas.
+  expect(await selecteur.element().getAttribute('accept')).toContain('.txt')
+  await selecteur.setFiles({ name: fichier.suggestedFilename(), mimeType: 'text/plain', buffer: await readFile(await fichier.path()) })
+  const question = page.getByRole('group', { name: 'Reprendre cette sauvegarde abîmée ?' })
+  await expect(question).toContainText('Sans rien retirer de cet appareil, elle y ajoutera : 27 rails et 1 circuit gardé.')
+  await question.getByRole('button', { name: 'Ajouter ce qui a été relu' }).click()
+  await expect(page.locator('.retour-copie')).toContainText('C’est ajouté')
+  const caisse = () => page.evaluate(() => (JSON.parse(localStorage.getItem('tchoutchou-v1')!) as { state: { inventaire: object } }).state.inventaire)
+  expect(await caisse()).toEqual({ 'courbe-grande': 16, 'droite-longue': 12 })
+  await page.getByRole('button', { name: 'Annuler cet ajout' }).click()
+  expect(await caisse()).toEqual({ 'courbe-grande': 1 })
+})
