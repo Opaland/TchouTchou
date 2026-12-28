@@ -1,3 +1,5 @@
+import { GAINS, lirePreferences } from '../../etat/preferences'
+
 /** Deux bruits propres au jeu : le « toc » de bois du choc, et la petite fanfare de la victoire. */
 let ctx: AudioContext | null = null
 
@@ -12,13 +14,15 @@ export function preparerBruits() {
 }
 
 function notes(liste: Array<[number, number, number]>, forme: OscillatorType) {
-  if (!ctx) return
+  // « Au calme » : ce sont des bruits du train, ils suivent son volume.
+  const volume = 0.18 * GAINS[lirePreferences().volumes.train]
+  if (!ctx || volume === 0) return
   for (const [hauteur, debut, duree] of liste) {
     const o = ctx.createOscillator()
     const g = ctx.createGain()
     o.type = forme
     o.frequency.value = hauteur
-    g.gain.setValueAtTime(0.18, ctx.currentTime + debut)
+    g.gain.setValueAtTime(volume, ctx.currentTime + debut)
     g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + debut + duree)
     o.connect(g).connect(ctx.destination)
     o.start(ctx.currentTime + debut)

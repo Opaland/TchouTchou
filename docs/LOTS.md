@@ -198,7 +198,7 @@ n'étaient pas ceux des rails Lillabo.
 | 108 | La fin de séance en douceur : le train rentre au dépôt et la lumière baisse | 38 | ⬜ |
 | 109 | Chaque pièce dit son nom quand on la touche | 42 | ⬜ |
 | 110 | « Jeu tranquille » : un interrupteur qui cache médailles, défis et compteurs | 43 | ⬜ |
-| 111 | L'écran « Calme » : régler à part les sons, la fumée et les secousses | 44 | ⬜ |
+| 111 | L'écran « Calme » : régler à part les sons, la fumée et les secousses | 44 | ✅ |
 | 112 | La « vue douce » depuis la locomotive, pour ne pas avoir mal au cœur | 45 | ⬜ |
 | 113 | Quitter ou tout effacer demande deux gestes | 46 | ⬜ |
 | 114 | Une porte pour les grands devant les réglages et les liens qui sortent | 47 | ✅ |
