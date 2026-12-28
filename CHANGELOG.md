@@ -37,6 +37,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   laisser un vide à sa droite.
 - **Crédits des sons : toucher un lien ne déborde plus sur le texte voisin.** Le
   lien a sa propre ligne.
+- **La vache brune a la tête brune, et la vache posée en relief est bien plus
+  grosse :** on la voit sur un téléphone.
 
 ## 1.2.0 — 28 décembre 2026
 

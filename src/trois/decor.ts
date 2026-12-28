@@ -285,9 +285,12 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
   })
   groupe.add(fleurs)
 
-  /** La vache posée à la main, comme sur le bouton et le plan : blanche ou brune, à cornes et museau rose, plus grosse que dans l'enclos. */
+  /**
+   * La vache posée à la main, comme sur le bouton et le plan : blanche ou brune, à cornes et museau rose. Bien plus
+   * grosse que dans l'enclos, pour se voir sur un téléphone ; centrée, elle tient dans la place qui lui est réservée.
+   */
   const vachePosee = (variante: number): THREE.Group => {
-    const [corps, tete, t] = ([['#ffffff', '#3a2a20', 1.9], ['#b0703c', '#ffffff', 1.8]] as const)[variante % 2]!
+    const [corps, tete, t] = ([['#ffffff', '#3a2a20', 2.8], ['#b0703c', '#b0703c', 2.7]] as const)[variante % 2]!
     const g = animal(corps, tete, t)
     for (const z of [-2, 2]) {
       g.add(piece(grain, mat('#22302a'), 1.4, 1.4, 1.4, 11.4 * t, 13.4 * t, z * t))
@@ -296,6 +299,8 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
       g.add(corne)
     }
     g.add(piece(perle, mat('#f4a7b9'), 1.8 * t, 1.6 * t, 2.4 * t, 11.6 * t, 10.8 * t, 0))
+    // La tête et le museau dépassent devant : la bête recule d'autant.
+    for (const o of g.children) o.position.x -= 2.7 * t
     return g
   }
 
