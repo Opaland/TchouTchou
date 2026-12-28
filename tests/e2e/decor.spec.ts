@@ -259,3 +259,23 @@ test('au clavier : les flèches déplacent le décor tenu', async ({ page }) => 
   await outil(page, 'Tourner').press('Enter')
   await expect(poses(page, 'animal').locator('[transform="rotate(-90)"]')).toHaveCount(1)
 })
+
+test('deux réponses identiques de suite s’annoncent toutes les deux (issue 617)', async ({ page }) => {
+  await decorer(page)
+  // Ce qu'un lecteur d'écran relit : du contenu qui arrive dans la région annoncée.
+  await page.locator('.decorer .consigne').evaluate((zone) => {
+    const dit: string[] = []
+    Object.assign(window, { dit })
+    new MutationObserver((faits) => {
+      for (const f of faits) if (f.type === 'characterData' || f.addedNodes.length > 0) dit.push(zone.textContent ?? '')
+    }).observe(zone, { childList: true, characterData: true, subtree: true })
+  })
+  const c = (await tapis(page).boundingBox())!
+  await page.mouse.click(c.x + c.width / 2, c.y + c.height * 0.3)
+  await expect(poses(page, 'arbre')).toHaveCount(1)
+  await page.waitForTimeout(500)
+  await page.mouse.click(c.x + c.width / 2, c.y + c.height * 0.7)
+  await expect(poses(page, 'arbre')).toHaveCount(2)
+  const dit = await page.evaluate(() => (window as unknown as { dit: string[] }).dit)
+  expect(dit.filter((d) => d.startsWith('Voilà un arbre'))).toHaveLength(2)
+})

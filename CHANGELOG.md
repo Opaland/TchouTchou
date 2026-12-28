@@ -83,6 +83,20 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   prend la place des étoiles, sous le nom.
 - **Menu du jeu : sur téléphone couché et grand écran, le chemin des niveaux est au
   milieu** au lieu de rester collé à gauche.
+- **Au jeu, la carte « Bravo ! » tient à l’écran d’un petit téléphone avec un très
+  grand texte.** « Rejouer » et « Retour » sont côte à côte. Sur un petit écran,
+  son texte grandit moins que le reste.
+- **Dans l’atelier, au clavier, le contour de « Retour » se voit en entier.**
+- **Au bout du guide, le cadre reste jaune après « On l’a monté ! »,** et quand il
+  manque des pièces il montre un grand « ? ».
+- **Appareil qui n’enregistre pas : au clavier, « Compris » ramène là où l’on en
+  était,** au lieu du haut de la page.
+- **Sur petit téléphone, cet avertissement ne couvre plus la moitié de l’écran.**
+- **Sur petit téléphone, « Annuler l’échange », « Il prend » et « Il reste »
+  tiennent sur une ligne.**
+- **« Décorer » redit sa réponse à un lecteur d’écran même quand elle ne change
+  pas** (deux arbres de suite).
+- **Dans un champ de nombre, les lettres ne s’affichent plus.**
 
 ### Le moteur
 

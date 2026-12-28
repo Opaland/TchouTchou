@@ -241,6 +241,10 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
                 </>
               ) : (
                 <>
+                  {/* Sans lire non plus : le point d'interrogation de « Je ne la trouve pas ». */}
+                  <span className="image-bravo image-manque" aria-hidden="true">
+                    <Icone nom="introuvable" />
+                  </span>
                   <h2>
                     {typo(`Circuit terminé, mais il manque ${absentes.length} ${absentes.length > 1 ? 'pièces' : 'pièce'}`)}
                   </h2>

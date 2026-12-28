@@ -49,7 +49,9 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
   const [outil, setOutil] = useState<Outil>('arbre')
   /** Les listes d'avant chaque geste, le dernier en queue. */
   const [avant, setAvant] = useState<DecorPose[][]>([])
-  const [mot, setMot] = useState('')
+  // `tour` change à chaque réponse : deux « Voilà un arbre ! » de suite s'annoncent tous les deux.
+  const [{ mot, tour }, setDit] = useState({ mot: '', tour: 0 })
+  const setMot = (mot: string) => setDit((d) => ({ mot, tour: d.tour + 1 }))
   /** Avec « Déplacer » : le rang, dans la liste, du décor qu'on tient. */
   const [saisi, setSaisi] = useState<number | null>(null)
   const titre = useRef<HTMLHeadingElement>(null)
@@ -169,7 +171,7 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
         <Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${circuit.nom}`} decors={decors} origine={origine} pose={{ places, saisi: ouTenu, toucher }} />
       </div>
       <p className="consigne" role="status">
-        {typo(mot || consigne)}
+        <span key={mot ? tour : 'consigne'}>{typo(mot || consigne)}</span>
       </p>
       <div className="decors-a-poser" role="group" aria-label="Décors à poser">
         {/* Éteints par `aria-disabled` et non `disabled` : au clavier, le bouton garde le focus. */}

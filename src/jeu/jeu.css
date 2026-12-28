@@ -86,6 +86,11 @@
 .jeu-suite .bouton { min-height: min(3rem, 56px); justify-content: center; font-size: min(1rem, 6vw); padding: min(0.5rem, 8px) min(0.9rem, 4vw); }
 .jeu-suite .principal { flex-basis: 100%; font-size: min(1.15rem, 7vw); }
 .jeu-bravo > * { max-width: 100%; }
+/* Texte à 200 % sur un petit téléphone : la carte demandait à défiler. Les phrases suivent le texte jusqu'à
+   une part de la largeur d'écran ; « Rejouer » et « Retour » tiennent côte à côte, sous « Niveau suivant ». */
+.jeu-bilan { font-size: min(1rem, 7.5vw); }
+.jeu-bravo { row-gap: min(0.6rem, 3vw); }
+.jeu-suite .bouton:not(.principal) { padding-inline: min(1.1rem, 2.5vw); }
 /* Téléphone couché : on se resserre pour que les trois boutons restent à l'écran. */
 @media (max-height: 30rem) {
   .jeu-bravo { gap: 0.3rem; }

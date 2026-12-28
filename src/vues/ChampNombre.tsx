@@ -6,8 +6,9 @@ import { lireNombre } from './nombre'
  * champ vide en cours de frappe) ; c'est la valeur retenue qui est bornée, par
  * celui qui la reçoit. En quittant le champ, il montre de nouveau cette valeur.
  * À l'entrée, le nombre est sélectionné : taper le remplace au lieu de s'y ajouter.
- * Ce qui est tapé reste tel quel le temps de la saisie (retirer la virgule ferait de « 2,5 » un 25) ;
- * ce qui ne se lit pas ne change rien : la valeur d'avant la saisie revient, même si le « 0 » de « 0,5 »
+ * Les chiffres et la virgule restent tels qu'on les tape (retirer la virgule ferait de « 2,5 » un 25) ; les lettres,
+ * elles, ne s'affichent pas : une lettre de trop ne change rien, et ce qui suit la première est coupé.
+ * Ce qui ne se lit pas ne change rien : la valeur d'avant la saisie revient, même si le « 0 » de « 0,5 »
  * l'avait retirée en route.
  */
 export function ChampNombre({ valeur, nom, regler }: { valeur: number; nom: string; regler: (n: number) => void }) {
@@ -27,7 +28,9 @@ export function ChampNombre({ valeur, nom, regler }: { valeur: number; nom: stri
       }}
       onChange={(e) => {
         const saisie = e.target.value.slice(0, 12)
-        setTexte(saisie)
+        // Une lettre tapée au milieu ne coupe pas le nombre ; collée avec un texte, on garde ce qui la précède.
+        if (saisie.replace(/\p{L}/gu, '') === (texte ?? String(valeur))) return
+        setTexte(saisie.replace(/\p{L}.*$/su, ''))
         regler(lireNombre(saisie) ?? avant.current)
       }}
       onBlur={() => setTexte(null)}
