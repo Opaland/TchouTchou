@@ -1,9 +1,9 @@
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "date": "2026-12-28",
   "points": [
-    "L’atelier pose maintenant toutes les pièces de la caisse, sous « Autres rails ».",
-    "« Le plus grand circuit possible » sait employer une grande caisse : jusqu’à 600 pièces par circuit.",
-    "Avec un texte très grand sur un petit téléphone, les idées, la fiche et « Mes rails » ne défilent plus de côté."
+    "« Demander à Claude », en bas des idées : un parent dit son envie, avec sa clé Anthropic (service payant).",
+    "Une nouvelle version s’annonce par un bouton « Mettre à jour » : rien ne se recharge tout seul.",
+    "Après une mise à jour, « Quoi de neuf » montre les nouveautés une fois."
   ]
 }

@@ -484,7 +484,8 @@ test('par défaut la clé ne vit qu’en mémoire : ni sur l’appareil, ni dans
   }))
   expect(etat.garde).toContain('courbe-grande')
   expect(etat.local).not.toContain(CLE)
-  expect(etat.cles).toEqual(['tchoutchou-v1'])
+  // La seconde clé ne dit que la version dont les nouveautés ont été vues.
+  expect(etat.cles).toEqual(['tchoutchou-v1', 'tchoutchou-version-vue'])
   expect(etat.session).not.toContain(CLE)
   expect(etat.biscuits).toBe('')
   expect(etat.adresse).not.toContain(CLE)
@@ -1262,4 +1263,14 @@ test('chaque règle de contenu est en place : ni image, ni formulaire, ni greffo
   expect(await violee('cadre')).toBe('frame-src')
   expect(await violee('base')).toBe('base-uri')
   expect(await violee('formulaire')).toBe('form-action')
+})
+
+test('après une mise à jour qui a retiré le fichier d’analyse, on dit de recharger, pas qu’il n’y a plus de réseau', async ({ page }) => {
+  const recues = await simuler(page, () => comptage([]))
+  await saisirCle(page)
+  await page.route('**/assets/analyse-*.js', (route) => route.fulfill({ status: 404 }))
+  await choisirPhotos(page, 1)
+  await envoyer(page)
+  await expect(page.getByRole('alert')).toContainText('rechargez la page')
+  expect(recues).toHaveLength(0)
 })

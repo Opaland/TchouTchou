@@ -470,6 +470,16 @@ En 1.3.0 : l’issue 707 (lot 241) est réglée ; le lot reste à faire pour les
 | 250 | Ma pièce : on la retrouve, et le plan se lit et se règle | 177, 190, 187, 188, 181, 182, 189, 186, 291, 184 | ⬜ |
 | 251 | Texte agrandi et petits écrans : rien ne déborde ni ne passe sous le menu | 387, 487, 130, 129, 390, 497, 484, 485, 431, 513 | ⬜ |
 
+## 32. Claude dans l'application, et les mises à jour (lots 252 à 253)
+
+En 1.4.0. « Demander à Claude » n'a été essayé qu'avec un service simulé, et le
+bandeau de mise à jour pas encore sur un vrai téléphone.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+| --- | --- | --- | --- |
+| 252 | « Demander à Claude » : le parent dit son envie, des circuits de sa caisse répondent | — | ✅ |
+| 253 | Une nouvelle version s'annonce, attend qu'on touche « Mettre à jour », puis dit quoi de neuf | 472 | ✅ |
+
 ## Déjà en ligne
 
 | Version | Ce qui est arrivé |

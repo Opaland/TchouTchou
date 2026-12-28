@@ -22,7 +22,7 @@ export function genreDuRefus(statut: number | undefined, message: string): Echec
   return 'autre'
 }
 
-function genre(erreur: unknown): Echec | 'abandon' {
+export function genre(erreur: unknown): Echec | 'abandon' {
   if (erreur instanceof Anthropic.APIUserAbortError) return 'abandon'
   if (erreur instanceof Anthropic.APIConnectionTimeoutError) return 'delai'
   if (erreur instanceof Anthropic.APIConnectionError) return 'reseau'

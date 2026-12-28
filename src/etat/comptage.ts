@@ -24,7 +24,7 @@ export interface Photo {
 }
 
 /** « horsligne » : on sait que rien n'est parti. « reseau » : la connexion a lâché en route, on ne le sait pas. */
-export type Souci = Echec | 'photo' | 'horsligne'
+export type Souci = Echec | 'photo' | 'horsligne' | 'perime'
 
 interface Relecture {
   resultat: Comptage
@@ -202,7 +202,8 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
     const analyse = typeof navigator !== 'undefined' && navigator.onLine === false ? null : await import('../ia/analyse').catch(() => null)
     if (abandon.signal.aborted) return
     if (!analyse) {
-      set({ souci: 'horsligne', etape: 'choix', debut: null })
+      // En ligne mais introuvable : une mise à jour a retiré ce fichier sous cet onglet.
+      set({ souci: navigator.onLine === false ? 'horsligne' : 'perime', etape: 'choix', debut: null })
       return
     }
     marquerEnvoi(true)

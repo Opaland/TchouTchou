@@ -14,6 +14,7 @@ import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
 import { AjoutCaisse } from './AjoutCaisse'
+import { Assistant } from './Assistant'
 import { AvecDeuxDePlus } from './AvecDeuxDePlus'
 import { useCaisseDesAppuis } from './caisse'
 import { BoutonInventer } from './BoutonInventer'
@@ -505,6 +506,8 @@ export function Idees() {
       )}
       {/* Après le bouton : la suggestion arrive une seconde plus tard, et ne doit pas le pousser sous le doigt. */}
       {!cherche && !toutVu && renfort}
+      {/* Tout en bas : un outil de parent, qui ne doit rien pousser au-dessus du premier circuit. */}
+      {!essai && !cherche && <Assistant />}
     </section>
   )
 }
