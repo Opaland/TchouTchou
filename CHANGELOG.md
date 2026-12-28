@@ -21,6 +21,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### Le moteur
+
+#### Corrections
+
+- **Un montage en cours ou un « Je veux… » abîmés sont aussi mis de côté**, avant
+  que l’application n’écrive par-dessus, comme le reste de la sauvegarde.
+
 ## 1.2.0 — 28 décembre 2026
 
 ### L'application
