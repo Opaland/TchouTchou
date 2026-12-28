@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Circuit } from '../domaine/circuit'
-import { libelleMonte } from '../domaine/montes'
+import { libelleMonte, trouver } from '../domaine/montes'
 import { FAVORIS_MAX, type Monte } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
@@ -68,6 +68,9 @@ export function Fete({ circuit, rappel }: { circuit: Circuit; rappel?: string })
   const { marquage, annulerMarquage, collection } = useMagasin()
   const ici = marquage?.id === circuit.id ? marquage : null
   const enFete = ici?.sens === 'monte' && !ici.annule
+  // Le drapeau enlevé emporte le compte des fois : on le dit, tant qu'« Annuler » peut encore le rendre.
+  const perdues = ici?.sens === 'retire' ? (trouver(ici.avant, circuit)?.monte?.fois ?? 0) : 0
+  const retrait = perdues > 1 ? `Tu as enlevé le drapeau et ses ${perdues} montages.` : 'Tu as enlevé le drapeau.'
   return (
     <div className={ici ? `avis fete ${ici.sens === 'plein' ? 'alerte' : 'bravo'}` : 'fete'}>
       <div role="status">
@@ -97,7 +100,7 @@ export function Fete({ circuit, rappel }: { circuit: Circuit; rappel?: string })
               <strong>{BOITE_PLEINE}</strong>
             ) : (
               <>
-                <strong>{typo(ici.annule ? 'C’est annulé.' : ici.sens === 'monte' ? 'Bravo, tu l’as monté !' : 'Tu as enlevé le drapeau.')}</strong>
+                <strong>{typo(ici.annule ? 'C’est annulé.' : ici.sens === 'monte' ? 'Bravo, tu l’as monté !' : retrait)}</strong>
                 {ici.sens === 'monte' && !ici.annule && typo(collection ? ' Ton étoile est allumée.' : ' Il est rangé dans « Mes circuits ».')}
               </>
             )}

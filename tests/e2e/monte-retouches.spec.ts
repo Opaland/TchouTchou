@@ -138,12 +138,21 @@ test('un circuit déjà monté : « Monté encore une fois » compte, « Enlever
   await enlever.scrollIntoViewIfNeeded()
   const place = await gros(page).boundingBox()
   await enlever.click()
-  await expect(page.getByRole('status').filter({ hasText: 'Tu as enlevé le drapeau.' })).toBeVisible()
+  // Le compte des fois part avec le drapeau : c'est dit (issue 222).
+  await expect(page.getByRole('status').filter({ hasText: /Tu as enlevé le drapeau et ses\s4\smontages\./ })).toBeVisible()
   expect((await gros(page).boundingBox())!.y).toBe(place!.y)
   expect((await gardes(page)).map((f) => f.monte)).toEqual([undefined])
   await page.getByRole('button', { name: 'Annuler' }).click()
   expect((await gardes(page)).map((f) => f.monte?.fois)).toEqual([4])
   await expect(gros(page)).toHaveText('Monté encore une fois')
+})
+
+test('un circuit monté une seule fois : « Enlever le drapeau » ne parle pas de montages', async ({ page }) => {
+  await semer(page, [rond(1, HIER())])
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Rond' }).click()
+  await page.getByRole('button', { name: 'Enlever le drapeau' }).click()
+  await expect(page.locator('.fete strong')).toHaveText('Tu as enlevé le drapeau.')
 })
 
 test('la fête s’efface quand on cesse de garder le circuit, et ne revient pas à la visite suivante', async ({ page }) => {
