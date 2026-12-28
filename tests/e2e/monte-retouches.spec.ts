@@ -269,8 +269,10 @@ test('au bout du guide, après l’appui : la fête et la sortie sont à l’éc
   await expect(page.getByRole('button', { name: 'Annuler' })).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('button', { name: 'Retour au circuit' })).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('heading', { level: 1, name: 'On monte : Le petit tour' })).toBeVisible()
-  // Un seul train : celui de la fête. Le bravo du guide et son train lui ont laissé la place.
-  await expect(page.locator('.fete .convoi')).toHaveCount(1)
+  // Un seul train : celui du plan, qui fait déjà son tour. La fête garde son drapeau, sans second convoi.
+  await expect(page.locator('.tapis .train-plan').first()).toHaveAttribute('data-roule', 'oui')
+  await expect(page.locator('.fete .fanion')).toBeVisible()
+  await expect(page.locator('.fete .convoi .icone')).toHaveCount(0)
   await expect(page.locator('.defile')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: /Circuit terminé/ })).toHaveCount(0)
   expect((await gardes(page)).map((f) => f.monte?.fois)).toEqual([1])

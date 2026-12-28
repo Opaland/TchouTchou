@@ -1277,6 +1277,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **À la fin du guide de montage, un seul train à la fois.** Après « On l’a monté ! », un convoi passait
+  dans le bravo pendant que le petit train tournait encore sur le plan. Il ne reste que celui du plan,
+  avec le drapeau et les confettis. Quand un rail manque, le plan n’a pas de train : le bravo garde le sien.
 - **Un « T » ou un « U » qui se referme à 8 mm tout juste est fermé aussi dans l'atelier** : sa fiche le disait fermé, et « Modifier ce circuit » affichait « Encore 1 cm pour fermer la boucle ». Reçu par un lien, il se range aussi dans « Mes circuits ».
 - **Les longueurs des pièces de la maison ont été relevées au mètre** (lu sur
   des photos) : petite droite 10 cm au lieu de 11, très petite droite et

@@ -156,3 +156,14 @@ for (const attente of [0, 600]) {
     await expect(page.getByText('C’est annulé')).toBeVisible()
   })
 }
+
+test('guide fini avec un trou : pas de train sur le plan, la fête garde le sien', async ({ page }) => {
+  await partir(page, { montage: { circuit: 'GGGGGGGG', etape: 7, absentes: [0] } }, '#circuit=GGGGGGGG&nom=Le%20rond')
+  await page.getByRole('button', { name: /Reprendre|Continuer|Monter/ }).first().click()
+  await page.getByRole('button', { name: 'Pièce posée' }).click()
+  // Juste après la dernière pièce, le gros bouton n'obéit pas encore.
+  await page.waitForTimeout(2000)
+  await page.getByRole('button', { name: 'On l’a monté' }).click()
+  await expect(page.locator('.tapis .train-plan')).toHaveCount(0)
+  await expect(page.locator('.fete .convoi .icone')).toHaveCount(3)
+})
