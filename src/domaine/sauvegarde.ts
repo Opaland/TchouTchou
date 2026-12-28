@@ -88,12 +88,10 @@ export interface Brouillon {
   nom: string
   /** Les lettres du circuit qu'on retouche : sert à savoir si on y a déjà changé quelque chose. */
   origine?: string
-  /** Les lettres du circuit d'avant la retouche, quand `origine` les a refaites : ses décors sont gardés là. */
+  /** Les lettres du circuit d'avant la retouche, quand elles diffèrent d'`origine` : ses décors sont gardés là. */
   decorsDe?: string
   /** Mis de côté par « Tout effacer » : il attend qu'on le reprenne, et ne revient pas tout seul. */
   efface?: true
-  /** Ouvert depuis un circuit à pièces spéciales, refaites en droites ordinaires : l'atelier le dit. */
-  refait?: true
   /** Le défi qu'on relève avec ce circuit. */
   defi?: string
 }
@@ -244,7 +242,6 @@ function brouillon(v: unknown): Brouillon | null {
   if (typeof o.origine === 'string' && ORIGINE_VALIDE.test(o.origine)) sain.origine = o.origine
   if (typeof o.decorsDe === 'string' && decoder(o.decorsDe)) sain.decorsDe = o.decorsDe
   if (o.efface === true) sain.efface = true
-  if (o.refait === true) sain.refait = true
   if (estDefi(o.defi)) sain.defi = o.defi
   return sain
 }

@@ -2,7 +2,7 @@ import { useRetour } from '../etat/retour'
 import { useDeuxGestes } from './appui'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
-import { bilan, caisseAtelier, completer, dernierBloc, droitesManquantes, gestesMaison, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
+import { bilan, caisseAtelier, completer, dernierBloc, gestesMaison, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
 import { manqueAuDefi, titreDefi } from '../domaine/defis'
 import { catalogue, indexer } from '../domaine/pieces'
@@ -118,10 +118,6 @@ export function Atelier() {
     },
     [],
   )
-
-  // Ouvert depuis un circuit à pièces spéciales : elles sont devenues des droites, et la caisse n'en a peut-être pas assez.
-  const manque = useMemo(() => (brouillon?.refait && !caisse.illimitee ? droitesManquantes(elements, caisse.inventaire).phrase : null), [brouillon, elements, caisse])
-  const refait = brouillon?.refait ? typo(`Dans l’atelier, les pièces spéciales deviennent des droites ordinaires.${manque ? ` ${manque}` : ''}`) : null
 
   const circuit: Circuit = useMemo(() => ({ id: 'atelier', nom: 'atelier', elements }), [elements])
   const n = elements.length
@@ -351,12 +347,6 @@ export function Atelier() {
       </div>
       )}
 
-      {/* À l'ouverture, la palette n'est pas là : le message a sa place au-dessus de la consigne, sous les yeux. */}
-      {refait && ferme && intact && (
-        <p className={`avis refait${manque ? ' alerte' : ''}`} role="status">
-          {refait}
-        </p>
-      )}
       {ferme && intact ? (
         <p className="avis consigne">Pour changer ce circuit, retire des pièces par le bout, puis pose-en d’autres.</p>
       ) : manqueDefi || boucle ? null : ferme ? (
@@ -445,12 +435,6 @@ export function Atelier() {
 
       {/* Sous les outils : la note ne pousse aucun bouton hors de l'écran. */}
       {caisse.illimitee && !ferme && <p className="note">La caisse est vide : tu peux poser toutes les pièces.</p>}
-      {/* Une fois la palette revenue, le rappel passe sous les outils : il ne pousse aucun bouton. */}
-      {refait && !(ferme && intact) && (
-        <p className="note refait" role="status">
-          {refait}
-        </p>
-      )}
     </section>
   )
 }

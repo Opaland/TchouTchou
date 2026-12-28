@@ -1,4 +1,4 @@
-import { degagement, JEU_LONGUEUR, PAIRES } from './equivalences'
+import { degagement, PAIRES } from './equivalences'
 import { avancer, avancerPartiel, compter, longueurElement, ORIGINE, piliersRequis, tracer, type Catalogue, type Circuit, type Element, type Pose } from './circuit'
 import type { Inventaire } from './pieces'
 import { appuisRequis, PILIER_TUNNEL, pilierGene, seRejoignent, supports, TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
@@ -89,79 +89,18 @@ export function caisseAtelier(inventaire: Inventaire, cat: Catalogue): { inventa
   return { inventaire: libre, illimitee: true }
 }
 
-const DE_LA_PALETTE = new Set(PALETTE.map((g) => g.element.piece))
-
 /**
- * Une suite de droites que la palette ne connaît pas toutes (très petite droite,
- * passage à niveau…), refaite à longueur égale en droites longues et courtes.
- * Si la longueur ne tombe pas juste, au plus près.
+ * Les pièces d'un circuit existant, telles que l'atelier les retouche : tous ses rails, à leur place et à leur
+ * longueur, pour que la boucle reste fermée. Ce qui n'est pas un rail est écarté.
  */
-function enDroitesDeLaPalette(suite: Element[], cat: Catalogue): Element[] {
-  const l = cat.get('droite-longue')?.longueur ?? 0
-  const c = cat.get('droite-courte')?.longueur ?? 0
-  const total = suite.reduce((s, e) => s + longueurElement(e, cat), 0)
-  if (!(l > 0) || !(c > 0)) return []
-  // Chaque morceau s'écarte un peu de la droite qu'il remplace : l'écart permis grandit avec leur nombre, et le plus juste l'emporte.
-  let choix: { nl: number; nc: number; ecart: number } | null = null
-  for (let nl = Math.floor((total + JEU_LONGUEUR) / l) + 1; nl >= 0; nl--) {
-    const nc = Math.max(0, Math.round((total - nl * l) / c))
-    const ecart = Math.abs(nl * l + nc * c - total)
-    if (ecart <= JEU_LONGUEUR * (nl + nc) && (!choix || ecart < choix.ecart)) choix = { nl, nc, ecart }
-  }
-  if (choix) return [...Array<Element>(choix.nl).fill({ piece: 'droite-longue' }), ...Array<Element>(choix.nc).fill({ piece: 'droite-courte' })].map((e) => ({ ...e }))
-  // La longueur ne tombe pas juste : le plus proche, pour ne pas laisser un trou béant ; à égalité, le moins de pièces.
-  let proche = { nl: 0, nc: 0, ecart: total }
-  for (let nl = Math.ceil(total / l); nl >= 0; nl--) {
-    const nc = Math.max(0, Math.round((total - nl * l) / c))
-    const ecart = Math.abs(nl * l + nc * c - total)
-    if (ecart < proche.ecart || (ecart === proche.ecart && nl + nc < proche.nl + proche.nc)) proche = { nl, nc, ecart }
-  }
-  return [...Array<Element>(proche.nl).fill({ piece: 'droite-longue' }), ...Array<Element>(proche.nc).fill({ piece: 'droite-courte' })].map((e) => ({ ...e }))
-}
-
-/**
- * Les pièces d'un circuit existant, ramenées aux gestes de la palette ; ce qui n'est pas un rail est écarté.
- * Avec le catalogue, les droites que la palette n'a pas sont refaites en droites longues et courtes.
- */
-export function versGestes(elements: Element[], cat?: Catalogue): Element[] {
-  const gestes: Element[] = []
-  const estDroiteInconnue = (e: Element) => !DE_LA_PALETTE.has(e.piece) && cat?.get(e.piece)?.genre === 'droite'
-  const estDroite = (e: Element) => cat?.get(e.piece)?.genre === 'droite'
-  for (let i = 0; i < elements.length; ) {
-    const e = elements[i]!
-    if (cat && estDroite(e)) {
-      // Toute la ligne droite d'un coup : c'est elle qui doit garder sa longueur.
-      let fin = i
-      while (fin < elements.length && estDroite(elements[fin]!)) fin++
-      const suite = elements.slice(i, fin)
-      gestes.push(...(suite.some(estDroiteInconnue) ? enDroitesDeLaPalette(suite, cat) : suite.map((x) => ({ piece: x.piece }))))
-      i = fin
-      continue
-    }
-    const g = PALETTE.find((x) => x.element.piece === e.piece && (x.element.sens ?? 1) === (e.sens ?? 1))
-    if (g) gestes.push({ ...g.element })
-    i++
-  }
-  return gestes.slice(0, MAX_PIECES_ATELIER)
-}
-
-/** Vrai si le circuit a des rails que la palette n'a pas : ouverts dans l'atelier, ils deviennent des droites ordinaires. */
-export function aPiecesRefaites(elements: Element[], cat: Catalogue): boolean {
-  return elements.some((e) => !DE_LA_PALETTE.has(e.piece) && cat.get(e.piece)?.voie === true)
-}
-
-/**
- * Les droites que le circuit demande et que la caisse n'a pas, avec la phrase qui le dit.
- * `phrase` est `null` quand il n'en manque aucune.
- */
-export function droitesManquantes(elements: Element[], inventaire: Inventaire): { longues: number; courtes: number; phrase: string | null } {
-  const pris = compter(circuit(elements))
-  const manque = (id: string) => Math.max(0, (pris[id] ?? 0) - (inventaire[id] ?? 0))
-  const longues = manque('droite-longue')
-  const courtes = manque('droite-courte')
-  const dire = (n: number, sorte: string) => `${n} ${n > 1 ? 'droites' : 'droite'} ${sorte}${n > 1 ? 's' : ''}`
-  const quoi = [longues > 0 ? dire(longues, 'longue') : null, courtes > 0 ? dire(courtes, 'courte') : null].filter((x) => x !== null)
-  return { longues, courtes, phrase: quoi.length > 0 ? `Il manque ${quoi.join(' et ')} dans la caisse.` : null }
+export function versGestes(elements: Element[]): Element[] {
+  return elements
+    .flatMap((e) => {
+      if (!PIECES_ATELIER.has(e.piece)) return []
+      const g = PALETTE.find((x) => x.element.piece === e.piece && (x.element.sens ?? 1) === (e.sens ?? 1))
+      return [g ? { ...g.element } : { piece: e.piece }]
+    })
+    .slice(0, MAX_PIECES_ATELIER)
 }
 
 type Hauteur = 'ok' | 'en-l-air' | 'deja-en-haut' | 'deja-en-bas'
@@ -775,7 +714,7 @@ function fermerParSymetrie(elements: Element[], caisse: Inventaire, cat: Catalog
     .filter((p) => p.genre === 'courbe' && p.voie)
     .map((p) => ({ piece: p.id, crans: Math.round((p.angle ?? 0) / r.unite) }))
     .sort((a, b) => b.crans - a.crans)
-  const droites = [...cat.values()].filter((p) => p.genre === 'droite' && p.voie && DE_LA_PALETTE.has(p.id)).sort((a, b) => (a.longueur ?? 0) - (b.longueur ?? 0))
+  const droites = [...cat.values()].filter((p) => p.id === 'droite-longue' || p.id === 'droite-courte').sort((a, b) => (a.longueur ?? 0) - (b.longueur ?? 0))
   const rallonges: Element[][] = [[], ...droites.map((p) => [{ piece: p.id }]), ...droites.map((p) => [{ piece: p.id }, { piece: p.id }])]
   const pris = compter(circuit(elements))
   let verifications = 0

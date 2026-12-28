@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bilan, caisseAtelier, completer, dernierBloc, elementsDuGeste, gestesMaison, PALETTE, PALETTE_MAISON, possibilites } from '../../src/domaine/atelier'
+import { bilan, caisseAtelier, completer, dernierBloc, elementsDuGeste, gestesMaison, PALETTE, PALETTE_MAISON, possibilites, versGestes } from '../../src/domaine/atelier'
 import { compter, type Circuit, type Element } from '../../src/domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { assainir } from '../../src/domaine/sauvegarde'
@@ -123,4 +123,19 @@ describe('les pièces de la maison dans l’atelier', () => {
     expect(lu.brouillon?.elements).toEqual(elements)
     expect(lu.brouillon?.origine).toBe('HFOQ')
   })
+})
+
+describe('« Modifier ce circuit » garde les pièces de la maison (issue 741)', () => {
+  it('le grand pont reste un grand pont, et la boucle reste fermée', () => {
+    let essayes = 0
+    for (let graine = 1; graine <= 12; graine++) {
+      for (const p of proposer(MAISON, cat, { graine, essais: 2500, nombre: 6, largeur: 40, voulu: { 'grand-pont': 1 } })) {
+        essayes++
+        const gestes = versGestes(p.circuit.elements)
+        expect(gestes, p.circuit.id).toEqual(p.circuit.elements)
+        expect(bilan(gestes, cat, 40, TOLERANCE_DEFAUT, 2).etat, p.circuit.id).toBe('ferme')
+      }
+    }
+    expect(essayes).toBeGreaterThanOrEqual(36)
+  }, 60_000)
 })

@@ -177,7 +177,7 @@ test('une idée de circuit emploie le passage à niveau et le rail à clochette,
   expect(erreurs).toEqual([])
 })
 
-test('« Modifier ce circuit » sur un circuit à passage à niveau ouvre dans l’atelier une boucle fermée, en droites de la palette', async ({ page }) => {
+test('« Modifier ce circuit » sur un circuit à passage à niveau ouvre dans l’atelier la même boucle, fermée', async ({ page }) => {
   await semer(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'droite-72': 4 } })
   // Un ovale : un passage à niveau, une très petite droite et une droite courte d'un côté, deux droites courtes de l'autre.
   await page.goto('/#circuit=GGGGPTCGGGGCC&nom=Ovale%20du%20passage')
@@ -185,8 +185,7 @@ test('« Modifier ce circuit » sur un circuit à passage à niveau ouvre dans l
   await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
   await expect(page.getByText('La boucle est fermée !')).toBeVisible()
   const brouillon = await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.brouillon.elements as Array<{ piece: string }>)
-  // Le passage à niveau et la très petite droite sont devenus une droite courte.
-  expect(brouillon.map((e) => e.piece).join(' ')).toBe([...Array<string>(4).fill('courbe-grande'), 'droite-courte', 'droite-courte', ...Array<string>(4).fill('courbe-grande'), 'droite-courte', 'droite-courte'].join(' '))
+  expect(brouillon.map((e) => e.piece).slice(4, 7)).toEqual(['passage-a-niveau', 'droite-72', 'droite-courte'])
 })
 
 test('en relief, un circuit à passage à niveau et à pont à arcs s’affiche sans erreur, et se partage par lien', async ({ page }) => {

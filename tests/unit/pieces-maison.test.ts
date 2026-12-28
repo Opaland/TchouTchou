@@ -129,8 +129,8 @@ describe('les pièces de la maison avec des rails Ikea (droite courte de 146 mm)
     const e = habiller(boucle, { 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 1, 'droite-72': 2 })!
     expect(compter(circuit(e))).toEqual({ 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 1, 'droite-72': 2 })
     expect(valider(circuit(e), ikea, {}, opt).problemes.filter((p) => p.code === 'ouvert')).toEqual([])
-    // Et l'atelier les ramène aux droites de sa palette.
-    expect(versGestes(e, ikea).filter((x) => x.piece === 'droite-courte')).toHaveLength(4)
+    // Et l'atelier les garde telles quelles.
+    expect(versGestes(e)).toEqual(e)
   })
 
   it('deux droites de 10,8 cm n’y font pas une droite longue de 20,5 cm', () => {
@@ -328,16 +328,12 @@ describe('les pièces de la maison : les idées de circuits', () => {
 })
 
 describe('les pièces de la maison : l’atelier et le décor', () => {
-  it('« Modifier ce circuit » ramène les pièces nouvelles aux droites de la palette, à longueur égale', () => {
+  it('« Modifier ce circuit » garde les pièces nouvelles', () => {
     const els: Element[] = [G, G, G, G, { piece: 'passage-a-niveau' }, { piece: 'droite-72' }, { piece: 'clochette-brio' }, G, G, G, G, { piece: 'droite-108' }, { piece: 'droite-54-trous' }, { piece: 'droite-54-tenons' }, { piece: 'droite-72' }]
-    const gestes = versGestes(els, cat)
-    expect(encoder(circuit(gestes))).toBe('GGGGCCGGGGCC')
-    expect(tracer(circuit(gestes), cat).ecart.distance).toBeLessThan(1)
-    // Une longueur qui ne tombe sur aucune droite de la palette : la pièce est écartée, comme avant.
-    expect(encoder(circuit(versGestes([G, { piece: 'droite-72' }, G], cat)))).toBe('GG')
+    expect(versGestes(els)).toEqual(els)
   })
 
-  it('« Finir tout seul » ne se sert que des pièces de la palette', () => {
+  it('« Finir tout seul » prend les pièces de la palette quand elles suffisent', () => {
     const caisse = { 'courbe-grande': 8, 'droite-72': 6, 'droite-54-trous': 4, 'passage-a-niveau': 2, 'droite-courte': 2 }
     const suite = completer([G, G, C], caisse, cat, { largeur: 40 })
     expect(suite).not.toBeNull()

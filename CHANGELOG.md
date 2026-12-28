@@ -33,6 +33,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   rampe ni trop près d'une autre voie. « Finir tout seul » s'en sert quand les
   rails de base ne suffisent pas. Pas encore monté avec de vrais rails.
 
+#### Corrections
+
+- **« Modifier ce circuit » garde les pièces spéciales.** Elles ne deviennent
+  plus des droites ordinaires : avec le grand pont, la boucle s'ouvrait parfois
+  de près de 3 cm.
+
 ## 1.2.0 — 28 décembre 2026
 
 ### L'application

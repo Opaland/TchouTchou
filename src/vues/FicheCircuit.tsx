@@ -84,7 +84,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const adapte = echange?.code === code ? echange.elements : null
   const suivi = useMemo(() => (adapte ? { ...circuit, elements: adapte } : circuit), [circuit, adapte])
   // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
-  const dejaLui = enCours?.origine === encoder({ ...suivi, elements: versGestes(suivi.elements, cat) })
+  const dejaLui = enCours?.origine === encoder({ ...suivi, elements: versGestes(suivi.elements) })
   // La sorte dont on lit la proposition, sous sa ligne de la liste.
   const [sansElle, setSansElle] = useState<string | null>(null)
   // Le code imprimé rouvre ce que la feuille montre.
