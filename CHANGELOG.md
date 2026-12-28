@@ -618,6 +618,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Quand l'appareil ne peut plus rien enregistrer, l'application le dit** :
   mémoire pleine ou bloquée, ce qu'on fait se voit mais ne serait pas retrouvé.
   Une phrase mène à Réglages, « Enregistrer une copie ».
+- **Taper « 2,5 » dans un nombre de pièces ne donne plus 25** : on garde le
+  nombre avant la virgule. Des chiffres d’une autre écriture sont lus, et un
+  texte sans chiffre ne retire plus la pièce de la caisse.
 
 - **Jeu : un circuit gardé qui se recoupe ne se joue plus depuis le menu**, pas
   plus que depuis sa fiche : au croisement, les trains se seraient traversés.
