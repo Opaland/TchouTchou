@@ -1,4 +1,4 @@
-import { arriver, recharger } from './entree'
+import { arriver, recharger, deuxAppuis } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 // Ce que la variété des idées, « On l'a monté ! », l'atelier et « Ma pièce » donnent ensemble.
@@ -134,7 +134,7 @@ test('une idée de même forme qu’un circuit inventé et nommé dit son nom : 
   await expect(coeur).toHaveAttribute('aria-pressed', 'true')
   await expect(coeur).toHaveAccessibleName('Ne plus garder le circuit Circuit de Léo')
   // Retiré en connaissance de cause, il se reprend sous son nom tant qu'on ne quitte pas les idées.
-  await coeur.click()
+  await deuxAppuis(coeur)
   expect(await gardes(page)).toEqual([])
   await expect(coeur).toHaveAccessibleName('Garder le circuit Circuit de Léo')
   // Un second appui trop proche serait pris pour un double appui.

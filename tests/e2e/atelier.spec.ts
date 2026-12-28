@@ -1,4 +1,4 @@
-import { arriver, recharger, remplirCaisse } from './entree'
+import { arriver, recharger, remplirCaisse, deuxAppuis } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 /** Vrai si l'élément est réellement peint à l'écran, et non masqué ou rogné. */
@@ -233,7 +233,7 @@ test('le brouillon survit à un rechargement, et « Tout effacer » se rattrape'
   await page.getByRole('button', { name: 'Continuer mon circuit' }).click()
   await expect(etat(page)).toContainText('3 pièces posées')
 
-  await page.getByRole('button', { name: 'Tout effacer' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Tout effacer' }))
   await expect(etat(page)).toContainText('Touchez une pièce pour commencer')
   await page.getByRole('button', { name: 'Reprendre mon circuit' }).click()
   await expect(etat(page)).toContainText('3 pièces posées')
@@ -440,7 +440,7 @@ test('« Tout effacer » se rattrape sans défiler, et encore après avoir posé
   await expect(page.getByRole('button', { name: 'Tout effacer' })).toBeDisabled()
   await expect(reprendre(page)).toHaveCount(0)
   await poser(page, 'LLGGGGLLGGG')
-  await page.getByRole('button', { name: 'Tout effacer' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Tout effacer' }))
   await expect(etat(page)).toContainText('Touchez une pièce pour commencer')
   expect(await dansLaFenetre(page, reprendre(page))).toBe(true)
   await poser(page, 'C')
@@ -634,6 +634,8 @@ test('au clavier, le focus ne retombe jamais sur le corps de la page', async ({ 
 
   await poser(page, 'GG')
   await page.getByRole('button', { name: 'Tout effacer' }).focus()
+  // Deux fois Entrée : la première arme le bouton, la seconde efface.
+  await page.keyboard.press('Enter')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Tout effacer' })).toBeFocused()
   await reprendre(page).focus()
@@ -687,7 +689,7 @@ test('le plan : une flèche de départ à vide, le circuit au milieu du tapis, e
   expect(Math.abs(voies.gauche - cadre.x - (cadre.x + cadre.width - voies.droite))).toBeLessThan(6)
   expect(Math.abs(voies.haut - cadre.y - (cadre.y + cadre.height - voies.bas))).toBeLessThan(6)
 
-  await page.getByRole('button', { name: 'Tout effacer' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Tout effacer' }))
   await poser(page, 'LLGGGGGGLL')
   const rond = (await page.locator('[data-chevauchement] circle').last().boundingBox())!
   const derniere = (await plan.locator('g[data-etat="en-cours"]').boundingBox())!
@@ -839,7 +841,7 @@ const decouvert = (cible: Locator) =>
 test('« Tout effacer » se rattrape encore après « Modifier ce circuit » sur une fiche et « Retour au circuit »', async ({ page }) => {
   await semer(page, { inventaire: LILLABO_50, favoris: [ROND], atelier: true, brouillon: { elements: pieces('LGGCC'), nom: '' } })
   await arriver(page)
-  await page.getByRole('button', { name: 'Tout effacer' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Tout effacer' }))
   await expect(reprendre(page)).toBeVisible()
   await page.getByRole('button', { name: 'Sortir de l’atelier' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le rond' }).click()

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { deuxAppuis } from './entree'
 
 async function ouvrir(page: Page, inventaire: Record<string, number>) {
   await page.addInitScript((i) => {
@@ -63,7 +64,7 @@ test('ne plus garder un circuit monté laisse son étoile allumée', async ({ pa
   await page.getByRole('button', { name: 'On l’a monté !' }).click()
   await page.getByRole('button', { name: 'Retour à la collection' }).click()
   await page.getByRole('button', { name: 'Retour', exact: true }).click()
-  await page.getByRole('button', { name: /^Ne plus garder/ }).click()
+  await deuxAppuis(page.getByRole('button', { name: /^Ne plus garder/ }))
   await page.reload()
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ma collection' }).click()

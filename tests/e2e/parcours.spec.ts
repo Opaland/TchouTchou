@@ -1,4 +1,4 @@
-import { ajouterCoffret, arriver, recharger, remplirCaisse } from './entree'
+import { ajouterCoffret, arriver, recharger, remplirCaisse, deuxAppuis } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { franchirLaPorte } from './porte'
 
@@ -277,7 +277,7 @@ test('un coffret ajouté par erreur, ou une caisse vidée, se rattrape', async (
   await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)
   await page.waitForTimeout(500)
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
-  await page.getByRole('button', { name: 'Vider la caisse' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Vider la caisse' }))
   await expect(courbes).toHaveValue('0')
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await expect(courbes).toHaveValue('10')

@@ -10,6 +10,7 @@ import { MarqueMonte } from './Monte'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { useSansDoubleAppui } from './appui'
+import { Coeur } from './Coeur'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
@@ -56,15 +57,7 @@ export function Favoris() {
                     </p>
                     {monte && <MarqueMonte monte={monte} />}
                   </div>
-                  <button
-                    type="button"
-                    className="coeur"
-                    aria-pressed={!retire}
-                    aria-label={`${retire ? 'Garder' : 'Ne plus garder'} le circuit ${circuit.nom}`}
-                    onClick={(e) => sansDoubleAppui(e, () => basculerFavori(circuit))}
-                  >
-                    {retire ? 'Garder' : 'Ne plus garder'}
-                  </button>
+                  <Coeur nom={circuit.nom} garde={!retire} basculer={() => basculerFavori(circuit)} />
                 </li>
               )
             })}

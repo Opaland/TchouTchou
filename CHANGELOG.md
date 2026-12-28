@@ -25,6 +25,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Ce qui défait quelque chose demande deux appuis** : « Vider la caisse »,
+  « Tout effacer » dans l'atelier, « Recommencer au début » pendant le montage,
+  « Ne plus garder » et, tant que le train roule, quitter le plein écran. Au
+  premier appui le bouton devient rouge et dit « Oui, … » ; un enfant qui
+  tapote ne fait rien, et toucher ailleurs annule. Au clavier : deux fois
+  Entrée. Échap et le bouton « retour » quittent toujours le plein écran d'un
+  coup.
 - **Les huit trains sont redessinés pour qu’on les reconnaisse**, toujours en
   jouets de bois : des caisses arrondies d’un seul bloc, de petites roues
   cachées sous la caisse, et sur les boutons le même train qu’en relief. La

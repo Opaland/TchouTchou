@@ -1,6 +1,6 @@
 import { LOCOMOTIVES } from '../../src/domaine/locomotives'
 import { MOTEURS } from '../../src/domaine/sons'
-import { arriver, recharger, remplirCaisse } from './entree'
+import { arriver, recharger, remplirCaisse, deuxAppuis } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const LEGENDE = { sol: '#e6c88f', pente: '#f39a2b', haut: '#e2483d', pilier: '#2a5fb0' } as const
@@ -1218,7 +1218,7 @@ test('le plein écran couvre la fenêtre, garde les commandes, et se quitte par 
     expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Clochettes', 'Changer de locomotive', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
     await page.getByRole('button', { name: 'Rouler vite' }).click()
     await expect(page.getByRole('button', { name: 'Rouler vite' })).toHaveAttribute('aria-pressed', 'true')
-    if (sortie === 'bouton') await page.getByRole('button', { name: 'Quitter le plein écran' }).click()
+    if (sortie === 'bouton') await deuxAppuis(page.getByRole('button', { name: 'Quitter le plein écran' }))
     else if (sortie === 'echap') await page.keyboard.press('Escape')
     else {
       // Le geste retour du téléphone sort du plein écran sans passer par nos boutons.

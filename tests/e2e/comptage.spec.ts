@@ -1,4 +1,4 @@
-import { arriver, recharger } from './entree'
+import { arriver, recharger, deuxAppuis } from './entree'
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
 import { franchirLaPorte } from './porte'
 import { CODES } from '../../src/vues/codeAdulte'
@@ -894,7 +894,7 @@ test('après « Vider la caisse », l’annulation est sous les yeux', async ({ 
   await arriver(page)
   await page.getByRole('button', { name: /Ajouter Lillabo 50/ }).click()
   await page.getByRole('button', { name: 'Vider la caisse' }).scrollIntoViewIfNeeded()
-  await page.getByRole('button', { name: 'Vider la caisse' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Vider la caisse' }))
   await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toBeVisible()
   await expect.poll(() => sousLesYeux(page, '.annulation')).toBe(true)
 })
@@ -985,7 +985,7 @@ test('un coffret ajouté après le versement : son annulation ne rend pas le com
 test('un versement suivi de « Vider la caisse » et d’un coffret : le comptage n’est rendu qu’au dernier appui, sans être compté deux fois', async ({ page }) => {
   await jusquALaRelecture(page)
   await page.getByRole('button', { name: 'Ajouter à la caisse' }).click()
-  await page.getByRole('button', { name: 'Vider la caisse' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Vider la caisse' }))
   await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()

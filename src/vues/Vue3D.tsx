@@ -15,6 +15,7 @@ import { ecrirePreferences, lirePreferences, MES_AIRS, type PreferencesTrain } f
 import { Icone, type NomIcone } from './Icone'
 import { tunnelsVoulus } from '../domaine/demande'
 import { encoder } from '../domaine/partage'
+import { useDeuxGestes } from './appui'
 import { typo } from './typo'
 import { creerScene, webglDisponible, type EtatGare, type Reprise, type Scene3D, type Vue } from '../trois/scene'
 import { creerSon, type SonTrain } from '../trois/son'
@@ -96,6 +97,8 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   const [panne, setPanne] = useState(false)
   const [casque, setCasque] = useState(false)
   const [plein, setPlein] = useState(false)
+  // Train en route, un doigt qui frôle le bouton ne referme pas le plein écran : il faut deux appuis.
+  const reduction = useDeuxGestes(plein && !(casque && vue === 'locomotive') && allure !== 'arret')
   const [arAndroid, setArAndroid] = useState(false)
   const [iphone] = useState(apercuIphone)
   const [dansLaPiece, setDansLaPiece] = useState(false)
@@ -489,6 +492,7 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
   }
   const casqueActif = casque && vue === 'locomotive'
   const pleinActif = plein && !casqueActif
+  const nomPlein = !pleinActif ? 'Plein écran' : reduction.arme ? 'Oui, quitter le plein écran' : 'Quitter le plein écran'
   const loco = locomotive(prefs.modele)
   return (
     <div
@@ -535,8 +539,9 @@ export function Vue3D({ circuit, cat, largeur, vue }: Props) {
             <button ref={boutonLoco} type="button" className="rond" aria-expanded={choix} aria-label="Changer de locomotive" title="Changer de locomotive" onClick={() => setChoix((c) => !c)}>
               <DessinLoco modele={prefs.modele} />
             </button>
-            <button type="button" className="rond" aria-label={pleinActif ? 'Quitter le plein écran' : 'Plein écran'} title={pleinActif ? 'Quitter le plein écran' : 'Plein écran'} onClick={basculerPlein}>
+            <button type="button" className="rond" aria-label={nomPlein} title={nomPlein} {...reduction.props} onClick={(e) => reduction.appuyer(e, () => void basculerPlein())}>
               <Icone nom={pleinActif ? 'reduire' : 'plein'} />
+              {reduction.arme && <span className="encore" aria-hidden="true">{typo('Encore ?')}</span>}
             </button>
             {/* Couché, c'est ainsi qu'on glisse le téléphone dans le casque : le bouton reste. */}
             {vue === 'locomotive' && (!pleinActif || couche) && (
