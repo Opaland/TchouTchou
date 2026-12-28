@@ -1,4 +1,6 @@
 /* Le menu des niveaux : des tables de bois reliées par un bout de voie, dans l'ordre où on les joue. */
+/* Couché ou sur grand écran, toute la page du menu se resserre et se centre : le titre reste à l’aplomb du chemin. */
+.page.jeu-menu { box-sizing: border-box; width: 100%; max-width: 32rem; margin-inline: auto; }
 .jeu-chemin { container-type: inline-size; width: 100%; max-width: 30rem; }
 .jeu-niveaux { --lien: 1.5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lien); padding: 0 0 6px; margin: 0; list-style: none; }
 .jeu-niveaux li { position: relative; display: grid; grid-row: var(--rang); }

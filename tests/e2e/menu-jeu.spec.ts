@@ -126,3 +126,14 @@ test('le cadenas d’un niveau fermé ne recouvre aucune gare de sa table', asyn
   )
   expect(couvertes).toEqual(Array(9).fill(0))
 })
+
+for (const [largeur, hauteur] of [[844, 390], [1280, 720]] as const) {
+  test(`à ${largeur} × ${hauteur}, le menu et son chemin sont au milieu de l’écran`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await ouvrirLeMenu(page)
+    for (const bloc of [page.locator('.jeu-chemin'), page.getByRole('group', { name: 'Qui joue ?' })]) {
+      const b = (await bloc.boundingBox())!
+      expect(Math.abs(b.x + b.width / 2 - largeur / 2)).toBeLessThanOrEqual(10)
+    }
+  })
+}

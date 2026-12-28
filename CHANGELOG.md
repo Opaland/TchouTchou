@@ -31,6 +31,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   au-dessus de ses étoiles au lieu d’élargir le compte.
 - **Menu du jeu : le cadenas ne cache plus la gare du haut des tables fermées.** Il
   prend la place des étoiles, sous le nom.
+- **Menu du jeu : sur téléphone couché et grand écran, le chemin des niveaux est au
+  milieu** au lieu de rester collé à gauche.
 
 ## 1.3.0 — 28 décembre 2026
 
