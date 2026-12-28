@@ -70,3 +70,27 @@ test('à 320 px, « Mes rails » reste dans la largeur et le menu répond', asyn
   await page.locator('nav.train button', { hasText: 'Idées' }).click({ timeout: 5000 })
   await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
 })
+
+test('sur grand écran à 200 %, aucun mot n’est coupé sous les pièces de l’atelier', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await arriver(page)
+  // Le tiroir bien rempli : huit pièces de front, chacune dans sa colonne.
+  await remplirCaisse(page, 1, { 'droite-240': 1, 'droite-108': 1, 'droite-72': 1, 'passage-a-niveau': 1, 'clochette-brio': 1, 'pont-arcs': 1, 'grand-pont': 1, 'plaque-tournante': 1, 'aiguillage-gauche': 1 })
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Inventer un circuit' }).click()
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  await page.getByRole('button', { name: 'Autres rails' }).click()
+  await expect(page.locator('.geste .quoi').filter({ hasText: 'clochette' })).toBeVisible()
+  const coupes = await page.locator('.geste .quoi').evaluateAll((l) =>
+    l.flatMap((e) => {
+      const texte = e.firstChild!
+      return [...texte.textContent!.matchAll(/\S+/g)].filter((mot) => {
+        const r = document.createRange()
+        r.setStart(texte, mot.index)
+        r.setEnd(texte, mot.index + mot[0].length)
+        return r.getClientRects().length > 1
+      }).map((mot) => mot[0])
+    }),
+  )
+  expect(coupes).toEqual([])
+})

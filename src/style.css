@@ -762,7 +762,8 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .atelier .tapis { height: min(46dvh, 30rem); }
   .atelier .etat { min-height: calc(1.25em + 1rem + 4px); }
   .atelier .etat .suite { display: inline; }
-  .palette { --colonnes: 8; }
+  /* Huit colonnes, moins si le texte est agrandi : « clochette » ne se coupe pas. */
+  .palette { --colonnes: 8; grid-template-columns: repeat(auto-fit, minmax(max(4.6rem, (100% - 7 * var(--ecart)) / 8 - 0.5px), 1fr)); }
   .atelier .outils { display: flex; }
   .atelier .outils .rangee { display: flex; }
 }
