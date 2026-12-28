@@ -21,6 +21,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Corrections
+
+- **Le guide de montage donne au tunnel et aux piliers leur propre étape.** Ils
+  se posent avant le rail, avec leur seule image ; le compteur en compte autant
+  que de pièces à sortir, et « Je ne la trouve pas » peut les signaler.
+
+### Le moteur
+
+#### Corrections
+
+- Le montage en cours retient si l'appui du pont est passé, et les appuis
+  qu'on n'a pas trouvés.
+
 ## 1.4.0 — 28 décembre 2026
 
 ### L'application

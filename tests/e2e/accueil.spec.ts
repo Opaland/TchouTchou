@@ -279,20 +279,20 @@ test('un pont sans croisement, sans pilier dans la caisse : plan, légende et gu
   await expect(page.locator('.fiche .tapis').first().locator('[data-appui="tunnel"]')).toHaveCount(1)
   await expect(page.getByLabel('Code couleur des hauteurs')).not.toContainText('Pilier')
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
-  // Pâle tant que le guide n'y est pas : il se pose avec la rampe qui monte, la septième pièce.
+  // Pâle tant que le guide n'y est pas : il a son étape, la septième, juste avant la rampe qui monte.
   const appui = page.locator('svg.plan [data-appui="tunnel"]')
   await expect(appui).toHaveAttribute('opacity', '0.25')
   for (let i = 0; i < 6; i++) {
     await expect(async () => {
       // Le guide ignore deux appuis trop rapprochés : on tape au rythme d'une main.
       await page.getByRole('button', { name: 'Pièce posée' }).click()
-      await expect(page.getByText(`Pièce ${i + 2} sur 12`)).toBeVisible({ timeout: 300 })
+      await expect(page.getByText(`Pièce ${i + 2} sur 13`)).toBeVisible({ timeout: 300 })
     }).toPass()
   }
-  await expect(page.locator('.consigne')).toContainText('D’abord, le tunnel dessous.')
+  await expect(page.locator('.consigne')).toHaveText('Le tunnel : le rail suivant ira dessus.')
   await expect(appui).toHaveAttribute('opacity', '1')
-  // Et en image, à côté de la rampe, pour qui ne lit pas encore.
-  await expect(page.locator('.etape .picto')).toHaveCount(2)
+  // Et en image, seul, pour qui ne lit pas encore.
+  await expect(page.locator('.etape .picto')).toHaveCount(1)
 })
 
 test('le petit train ne gêne ni le guide de montage ni la page imprimée', async ({ page }) => {

@@ -15,7 +15,7 @@ import { encoder } from '../domaine/partage'
 import { ecartees } from '../domaine/echange'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
-import { reprise } from '../domaine/montage'
+import { compterPas, reprise } from '../domaine/montage'
 import { cm } from './Idees'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
@@ -105,6 +105,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const tunnels = tunnelsVoulus(inventaire, useMagasin((s) => s.voulu))
   const tunnelsALaMain = decors.filter((d) => d.genre === 'tunnel').length
   const caisse = useCaisseDesAppuis(cat)
+  // Le même compte que le guide : les appuis du pont ont leur étape.
+  const pas = aReprendre && compterPas(suivi, cat, caisse, aReprendre.etape, aReprendre.appui)
   const infos = useMemo(() => {
     // Rails, piliers, et les tunnels que le plan montre : ils sont à sortir eux aussi.
     const besoin = aSortir(suivi, cat, caisse, tunnels, tunnelsALaMain)
@@ -170,7 +172,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     setSansElle(null)
     // Retenu avec le montage, sans écraser celui d'un autre circuit laissé en route.
     const { montage: autre, noterMontage } = useMagasin.getState()
-    if (!autre || autre.circuit === code) noterMontage(circuit, aReprendre?.etape ?? 0, aReprendre?.absentes ?? [], elements ?? circuit.elements)
+    if (!autre || autre.circuit === code) noterMontage(circuit, aReprendre?.etape ?? 0, aReprendre?.absentes ?? [], elements ?? circuit.elements, { appui: aReprendre?.appui, sansAppui: aReprendre?.sansAppui })
     requestAnimationFrame(() => aSortirTitre.current?.focus())
   }
   // Le petit train du plan, tant que le plan est à l'écran : la fête ne fait pas passer un second train à côté.
@@ -269,7 +271,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             }}
           >
             <Icone nom="monter" />
-            {aReprendre?.etape ? typo(`Reprendre le montage : pièce ${aReprendre.etape + 1} sur ${suivi.elements.length}`) : 'Monter ce circuit'}
+            {pas && pas.numero > 1 ? typo(`Reprendre le montage : pièce ${pas.numero} sur ${pas.total}`) : 'Monter ce circuit'}
           </button>
           <button type="button" className="bouton" onClick={() => jouer(suivi)}>
             <Icone nom="locomotive" />

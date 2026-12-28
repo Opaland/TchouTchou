@@ -133,7 +133,7 @@ interface Etat extends Donnees {
   /** Range la boucle finie dans « Mes circuits » et l'ouvre. */
   garderBrouillon: () => void
   /** Retient où en est le guide de montage de ce circuit ; à zéro, il n'y a plus rien à reprendre. */
-  noterMontage: (c: Circuit, etape: number, absentes: number[], adapte?: Element[]) => void
+  noterMontage: (c: Circuit, etape: number, absentes: number[], adapte?: Element[], appuis?: Pick<Avancement, 'appui' | 'sansAppui'>) => void
   oublierMontage: () => void
   /** Les décors posés à la main sur ce circuit. */
   definirDecors: (circuit: Circuit, liste: DecorPose[]) => void
@@ -617,7 +617,7 @@ export const useMagasin = create<Etat>()(
             dejaGarde: deja && !meme ? deja.circuit.id : null,
           }
         }),
-      noterMontage: (c, etape, absentes, adapte) => set({ montage: assainirAvancement({ circuit: encoder(c), etape, absentes, adapte: adapte && lettres(adapte) }) }),
+      noterMontage: (c, etape, absentes, adapte, appuis) => set({ montage: assainirAvancement({ circuit: encoder(c), etape, absentes, adapte: adapte && lettres(adapte), ...appuis }) }),
       oublierMontage: () => set({ montage: null }),
       definirDecors: (c, liste) => set((s) => ({ decors: ecrireDecors(s.decors, encoder(c), liste, indexer(catalogue(s.cotes))) })),
     }),
