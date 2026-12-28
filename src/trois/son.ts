@@ -506,6 +506,14 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
       }
     }
   }
+  // Le réseau revient : les sons manquants se redemandent sans attendre la fin du délai, qui repart du début.
+  const auRetourDuReseau = () => {
+    for (const rate of Object.values(echoues)) {
+      rate.echecs = 1
+      if (rate.depuis !== Infinity) rate.depuis = -Infinity
+    }
+  }
+  window.addEventListener('online', auRetourDuReseau)
   const horloge = window.setInterval(() => {
     // L'heure du son n'avance pas en pause : on ne redemande rien pour un train qu'on n'écoute pas.
     if (!ferme && (Object.keys(echoues) as IdSon[]).some(aReprendre)) charger()
@@ -823,6 +831,7 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
       if (ferme) return
       ferme = true
       window.clearInterval(horloge)
+      window.removeEventListener('online', auRetourDuReseau)
       void ctx.close().catch(() => undefined)
     },
   }
