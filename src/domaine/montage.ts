@@ -1,7 +1,7 @@
-import { tracer, type Catalogue, type Circuit } from './circuit'
+import { tracer, type Catalogue, type Circuit, type Element } from './circuit'
 import type { Inventaire } from './pieces'
 import { appuisPoses, type Appui } from './validation'
-import { encoder, LETTRES, MAX_PIECES } from './partage'
+import { decoder, encoder, LETTRES, MAX_PIECES } from './partage'
 
 /** L'appui à mettre en place avant de poser cette pièce : son bout, en l'air, s'y posera. */
 export function appuiAPoser(c: Circuit, cat: Catalogue, etape: number, inv: Inventaire = {}): Appui | undefined {
@@ -43,6 +43,8 @@ export interface Avancement {
   circuit: string
   etape: number
   absentes: number[]
+  /** Le circuit tel qu'on le monte après un échange de rails ; l'étape et les absentes le comptent. */
+  adapte?: string
 }
 
 const LETTRES_CIRCUIT = new RegExp(`^[${Object.keys(LETTRES).join('')}]{1,${MAX_PIECES}}$`)
@@ -50,19 +52,22 @@ const LETTRES_CIRCUIT = new RegExp(`^[${Object.keys(LETTRES).join('')}]{1,${MAX_
 /** Remet d'aplomb un avancement lu sur l'appareil ; `null` s'il n'y a rien à reprendre. */
 export function assainirAvancement(v: unknown): Avancement | null {
   if (typeof v !== 'object' || v === null) return null
-  const { circuit, etape, absentes } = v as Record<string, unknown>
+  const { circuit, etape, absentes, adapte: lu } = v as Record<string, unknown>
   if (typeof circuit !== 'string' || !LETTRES_CIRCUIT.test(circuit)) return null
-  // À zéro, rien n'est posé : ce n'est pas un montage en cours.
-  if (typeof etape !== 'number' || !Number.isInteger(etape) || etape < 1 || etape > circuit.length) return null
+  const adapte = typeof lu === 'string' && LETTRES_CIRCUIT.test(lu) && lu !== circuit ? lu : undefined
+  // À zéro, rien n'est posé : ce n'est pas un montage en cours, sauf si l'on a déjà échangé un rail.
+  if (typeof etape !== 'number' || !Number.isInteger(etape) || etape < (adapte ? 0 : 1) || etape > (adapte ?? circuit).length) return null
   const rangs = Array.isArray(absentes) ? absentes.filter((i): i is number => typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < etape) : []
-  return { circuit, etape, absentes: [...new Set(rangs)].sort((a, b) => a - b) }
+  return { circuit, etape, absentes: [...new Set(rangs)].sort((a, b) => a - b), ...(adapte ? { adapte } : {}) }
 }
 
 /**
  * Ce qu'il faut pour rouvrir le guide de ce circuit là où on l'avait laissé ; `null` si ce n'est pas
  * lui qu'on montait, ou si toutes ses pièces étaient posées : un guide fini se rouvre au début.
  */
-export function reprise(a: Avancement | null, c: Circuit): Pick<Avancement, 'etape' | 'absentes'> | null {
-  if (!a || a.circuit !== encoder(c) || a.etape >= c.elements.length) return null
-  return { etape: a.etape, absentes: a.absentes }
+export function reprise(a: Avancement | null, c: Circuit): (Pick<Avancement, 'etape' | 'absentes'> & { elements?: Element[] }) | null {
+  if (!a || a.circuit !== encoder(c)) return null
+  const elements = a.adapte ? decoder(a.adapte) : null
+  if (a.etape >= (elements ?? c.elements).length) return null
+  return { etape: a.etape, absentes: a.absentes, ...(elements ? { elements } : {}) }
 }
