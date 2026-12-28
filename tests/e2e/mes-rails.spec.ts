@@ -143,3 +143,17 @@ test('dans un champ de nombre, « 2,5 » ne devient pas 25, et d’autres chiffr
     await expect(champ).toHaveValue(lu)
   }
 })
+
+test('taper « 0,5 » ne retire pas la pièce : le nombre d’avant revient', async ({ page }) => {
+  await arriver(page)
+  const champ = page.getByLabel('Nombre de pièces : Droite longue')
+  await champ.fill('4')
+  await champ.blur()
+  await champ.click()
+  // Touche à touche : le « 0 » passe d'abord, puis la virgule et le 5.
+  await champ.pressSequentially('0,5')
+  await champ.blur()
+  await expect(champ).toHaveValue('4')
+  await recharger(page)
+  await expect(champ).toHaveValue('4')
+})
