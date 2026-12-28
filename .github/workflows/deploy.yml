@@ -76,3 +76,26 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@v4
+  # Une fois le site publié : l'étiquette vX.Y.Z et la release GitHub de la
+  # version écrite dans package.json. Si l'étiquette existe déjà, rien ne change.
+  etiquette:
+    needs: publier
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Étiquette et release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          etiquette=$(node scripts/release.mjs etiquette)
+          node scripts/release.mjs notes > notes.md
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$etiquette" >/dev/null 2>&1; then
+            echo "$etiquette existe déjà."
+          else
+            gh release create "$etiquette" --target "$GITHUB_SHA" --title "$etiquette" --notes-file notes.md
+          fi
