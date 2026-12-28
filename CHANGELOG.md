@@ -619,6 +619,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Jeu : un circuit gardé qui se recoupe ne se joue plus depuis le menu**, pas
   plus que depuis sa fiche : au croisement, les trains se seraient traversés.
   Le refus s’écrit sous les yeux de qui l’a choisi.
+- **Jeu : « Arrêt » près d’un quai ne fait plus « Boum ! »** quand un wagon ou un
+  autre train attend avant le quai : le train freine sur place au lieu de
+  reprendre de l’allure pour aller se ranger.
 - Sur un téléphone, les huit trains s'entendent aussi fort les uns que les
   autres ; plusieurs étaient presque muets.
 - L'avertisseur passe au-dessus du train, qui baisse le temps qu'il sonne, et
