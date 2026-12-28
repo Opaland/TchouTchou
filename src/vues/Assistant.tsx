@@ -1,0 +1,164 @@
+import { useMemo, useState, type FormEvent } from 'react'
+import { catalogue, indexer } from '../domaine/pieces'
+import { useAssistant } from '../etat/assistant'
+import { useCle, viserCle } from '../etat/cle'
+import { useMagasin } from '../etat/magasin'
+import { ENVIE_MAX } from '../ia/assistant'
+import { bonCode, tirerCode } from './codeAdulte'
+import { REGLES_ANTHROPIC } from './ComptagePhoto'
+import { Icone } from './Icone'
+import { cm } from './Idees'
+import { Plan2D } from './Plan2D'
+import { typo } from './typo'
+
+type Souci = NonNullable<ReturnType<typeof useAssistant.getState>['souci']>
+
+const SOUCIS: Record<Souci, string> = {
+  cle: 'La clé a été refusée. Vérifiez‑la dans Réglages.',
+  credit: 'Votre compte Anthropic n’a plus de crédit.',
+  limite: 'Votre compte Anthropic a atteint sa limite d’utilisation. Attendez quelques minutes.',
+  surcharge: 'Le service d’Anthropic est surchargé ou en panne. Réessayez dans quelques minutes.',
+  horsligne: 'Pas de réseau : la demande n’est pas partie.',
+  reseau: 'La connexion a été coupée en route. La demande a pu être comptée sur votre compte.',
+  delai: 'La réponse a mis trop longtemps. La demande a pu être comptée sur votre compte.',
+  refus: 'Claude n’a pas voulu répondre à cette demande. Écrivez-la autrement.',
+  illisible: 'La réponse n’a pas pu être lue. Vous pouvez réessayer.',
+  version: 'Le service d’Anthropic a changé : l’application doit être mise à jour.',
+  lourd: 'La demande est trop grosse.',
+  autre: 'La demande n’a pas abouti.',
+}
+
+/**
+ * « Demander à Claude » : le parent écrit son envie, l'agent cherche avec le
+ * moteur de l'application. L'envoi se paie : même porte des grands que le
+ * comptage par photo.
+ */
+export function Assistant() {
+  const { envie, ouvert, deplier, etape, message, choix, souci, ecrire, lancer, arreter, recommencer } = useAssistant()
+  const cle = useCle((s) => s.cle)
+  const { cotes, ouvrir, aller } = useMagasin()
+  const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
+  const [code, setCode] = useState<ReturnType<typeof tirerCode> | null>(null)
+  const [tape, setTape] = useState('')
+  const [faux, setFaux] = useState(false)
+
+  const demander = (e: FormEvent) => {
+    e.preventDefault()
+    if (envie.trim() === '') return
+    setTape('')
+    setFaux(false)
+    setCode(tirerCode())
+  }
+  const confirmer = (e: FormEvent) => {
+    e.preventDefault()
+    if (!cle || !code) return
+    if (!bonCode(tape, code)) {
+      setFaux(true)
+      setCode(tirerCode(Math.random, code))
+      setTape('')
+      return
+    }
+    setCode(null)
+    void lancer(cle)
+  }
+
+  return (
+    <details className="assistant" open={ouvert} onToggle={(e) => deplier(e.currentTarget.open)}>
+      <summary>Demander à Claude</summary>
+      {!cle ? (
+        <>
+          <p>{typo('Claude peut chercher un circuit d’après votre envie, avec votre compte Anthropic (service payant).')}</p>
+          <button
+            type="button"
+            className="bouton"
+            onClick={() => {
+              viserCle()
+              aller('reglages')
+            }}
+          >
+            Saisir ma clé
+          </button>
+        </>
+      ) : etape === 'attente' ? (
+        <>
+          <p className="avis attente" role="status">
+            Claude essaie des circuits avec vos rails…
+          </p>
+          <button type="button" className="bouton" onClick={arreter}>
+            Arrêter
+          </button>
+          <p className="note">Arrêter n’annule pas ce qui est déjà parti : cela peut être facturé.</p>
+        </>
+      ) : etape === 'reponse' ? (
+        <>
+          <p className="avis" role="status">
+            {message}
+          </p>
+          <ul className="idees conseils-claude" aria-label="Circuits conseillés par Claude">
+            {choix.map(({ proposition: p, pourquoi }) => (
+              <li key={p.circuit.id} className="idee">
+                <Plan2D circuit={p.circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${p.etiquette}`} vignette />
+                <div className="resume">
+                  <h2>{typo(p.etiquette)}</h2>
+                  <p className="mesures-idee">{typo(`${p.rails} rails, ${cm(p.emprise.largeur)} sur ${cm(p.emprise.profondeur)}`)}</p>
+                  <p>{pourquoi}</p>
+                </div>
+                <button type="button" className="bouton principal" onClick={() => ouvrir(p.circuit, 'ensemble')} aria-label={`Voir le circuit ${p.etiquette}`}>
+                  <Icone nom="rouler" />
+                  Voir ce circuit
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="bouton" onClick={recommencer}>
+            Une autre envie
+          </button>
+        </>
+      ) : code ? (
+        <form className="question" onSubmit={confirmer} noValidate>
+          <p>
+            {typo('Votre phrase, la liste de vos rails et leurs mesures partent chez Anthropic, qui peut les conserver selon ')}
+            <a href={REGLES_ANTHROPIC} target="_blank" rel="noopener noreferrer">
+              ses propres règles
+            </a>
+            {typo('. N’y écrivez pas de nom. Une demande fait jusqu’à quatre échanges, facturés sur votre compte : le plus souvent quelques centimes.')}
+          </p>
+          <div className="code">
+            <label htmlFor="code-assistant">
+              Pour envoyer, tapez en chiffres : <strong className="mot">{code[0]}</strong>
+            </label>
+            <input id="code-assistant" type="text" inputMode="numeric" autoComplete="off" maxLength={8} value={tape} aria-invalid={faux} onChange={(e) => setTape(e.target.value)} />
+          </div>
+          {faux && (
+            <p className="refus" role="alert">
+              Ce n’est pas le bon nombre. En voici un autre.
+            </p>
+          )}
+          <div className="actions">
+            <button type="submit" className="bouton principal">
+              Oui, envoyer et payer
+            </button>
+            <button type="button" className="bouton" onClick={() => setCode(null)}>
+              Ne pas envoyer
+            </button>
+          </div>
+        </form>
+      ) : (
+        <form onSubmit={demander}>
+          <label className="envie" htmlFor="envie">
+            Votre envie
+          </label>
+          <textarea id="envie" rows={3} maxLength={ENVIE_MAX} value={envie} placeholder="Un circuit avec un pont, qui tient dans 2 m sur 1 m 50" onChange={(e) => ecrire(e.target.value)} />
+          {souci && (
+            <p className="avis alerte" role="alert">
+              {typo(SOUCIS[souci])}
+            </p>
+          )}
+          <button type="submit" className="bouton" aria-disabled={envie.trim() === ''}>
+            Demander
+          </button>
+        </form>
+      )}
+    </details>
+  )
+}

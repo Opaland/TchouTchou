@@ -21,6 +21,31 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L'application
+
+#### Nouveautés
+
+- **Demander à Claude.** En bas des idées, un parent écrit son envie (« un pont,
+  dans 2 m sur 1 m 50 ») : Claude cherche avec les rails de la caisse et
+  propose jusqu'à trois circuits, tous réellement montables. Il faut sa clé
+  Anthropic, et le même nombre à taper que pour le comptage. Pas encore essayé
+  avec le vrai service.
+- **Une nouvelle version s'annonce** par un bandeau « Mettre à jour » ; rien ne
+  se recharge tant qu'on n'a pas touché.
+- **« Quoi de neuf »** : après une mise à jour, les nouveautés se montrent une
+  fois.
+
+#### Corrections
+
+- Une mise à jour ne recharge plus l'application en plein comptage par photo,
+  au risque de perdre les photos.
+
+#### Préparations techniques
+
+- Contrôle de la distribution en application installable
+  (`scripts/verifier-pwa.mjs`), agents `pwa` et `gardien-ia`, skills
+  `verifier-pwa`, `audit-lot` et `release`.
+
 ## 1.0.0 — 28 décembre 2026
 
 ### L'application

@@ -358,6 +358,13 @@ propriétaire les a écoutés (voir `docs/SONS.md`, « Reste à faire »).
 | 202 | Avec le coffret de la boîte, le huit de la boîte : un pont posé sur le tunnel, et des tailles qui collent au tapis | — | ✅ |
 | 199 | Sur le plan, le petit train entre dans le tunnel, puis passe au-dessus | 202 | ✅ |
 
+## 26. Claude dans l'application, et les mises à jour (lots 203 à 204)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+| --- | --- | --- | --- |
+| 203 | « Demander à Claude » : le parent dit son envie, des circuits de sa caisse répondent | — | ✅ |
+| 204 | Une nouvelle version s'annonce, attend qu'on touche « Mettre à jour », puis dit quoi de neuf | 472 | ✅ |
+
 ## Déjà en ligne
 
 | Version | Ce qui est arrivé |

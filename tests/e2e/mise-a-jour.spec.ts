@@ -1,0 +1,118 @@
+/**
+ * La distribution en PWA, avec un vrai service worker : les autres parcours le bloquent.
+ * Chaque test sert sa propre copie de `dist`, pour pouvoir y publier une « nouvelle version ».
+ */
+import { cpSync, mkdtempSync, readFileSync, appendFileSync, rmSync } from 'node:fs'
+import { createServer, type Server } from 'node:http'
+import { tmpdir } from 'node:os'
+import { extname, join, normalize } from 'node:path'
+import { expect, test as base, type Page } from '@playwright/test'
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.webmanifest': 'application/manifest+json',
+  '.mp3': 'audio/mpeg',
+}
+
+const test = base.extend<{ site: { adresse: string; publier: () => void } }>({
+  serviceWorkers: 'allow',
+  // eslint-disable-next-line no-empty-pattern -- Playwright exige le déstructurage, même vide.
+  site: async ({}, fournir) => {
+    const dossier = mkdtempSync(join(tmpdir(), 'tchoutchou-'))
+    cpSync('dist', dossier, { recursive: true })
+    const serveur: Server = createServer((demande, reponse) => {
+      const chemin = normalize(new URL(demande.url!, 'http://x').pathname).replace(/^\/+/, '') || 'index.html'
+      try {
+        const corps = readFileSync(join(dossier, chemin))
+        reponse.writeHead(200, { 'content-type': TYPES[extname(chemin)] ?? 'application/octet-stream', 'cache-control': 'no-cache' })
+        reponse.end(corps)
+      } catch {
+        reponse.writeHead(404).end()
+      }
+    })
+    await new Promise<void>((pret) => serveur.listen(0, '127.0.0.1', pret))
+    const { port } = serveur.address() as { port: number }
+    await fournir({
+      adresse: `http://localhost:${port}/`,
+      // Un octet de plus dans le service worker : c'est ce qu'un navigateur appelle une nouvelle version.
+      publier: () => appendFileSync(join(dossier, 'sw.js'), '\n// version suivante\n'),
+    })
+    serveur.closeAllConnections()
+    serveur.close()
+    rmSync(dossier, { recursive: true, force: true })
+  },
+})
+
+/** La page est servie par le service worker, comme à la deuxième visite. */
+async function installee(page: Page, adresse: string) {
+  await page.goto(adresse)
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload()
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  await expect(page.locator('h1').first()).toBeVisible()
+}
+
+const retourAuPremierPlan = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+const bandeau = (page: Page) => page.getByRole('region', { name: 'Nouvelle version' })
+
+test('sans réseau, l’application installée s’ouvre quand même', async ({ page, context, site }) => {
+  await installee(page, site.adresse)
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+})
+
+test('une nouvelle version publiée : un bandeau, rien ne se recharge tant qu’on n’a pas touché', async ({ page, site }) => {
+  await installee(page, site.adresse)
+  await expect(bandeau(page)).toHaveCount(0)
+  await page.evaluate(() => ((window as unknown as { marque: number }).marque = 1))
+  site.publier()
+  // L'application reste ouverte : c'est au retour au premier plan qu'elle demande des nouvelles.
+  await retourAuPremierPlan(page)
+  await expect(bandeau(page)).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { marque?: number }).marque)).toBe(1)
+  await Promise.all([page.waitForEvent('load'), bandeau(page).getByRole('button', { name: 'Mettre à jour' }).click()])
+  expect(await page.evaluate(() => (window as unknown as { marque?: number }).marque)).toBeUndefined()
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+  await expect(bandeau(page)).toHaveCount(0)
+})
+
+test('deux onglets : mettre à jour dans l’un ne recharge pas l’autre', async ({ page, context, site }) => {
+  await installee(page, site.adresse)
+  const autre = await context.newPage()
+  await installee(autre, site.adresse)
+  site.publier()
+  await retourAuPremierPlan(page)
+  await expect(bandeau(page)).toBeVisible()
+  await expect(bandeau(autre)).toBeVisible()
+  await autre.evaluate(() => ((window as unknown as { marque: number }).marque = 1))
+  await Promise.all([page.waitForEvent('load'), bandeau(page).getByRole('button', { name: 'Mettre à jour' }).click()])
+  await autre.waitForTimeout(1000)
+  expect(await autre.evaluate(() => (window as unknown as { marque?: number }).marque)).toBe(1)
+  await Promise.all([autre.waitForEvent('load'), bandeau(autre).getByRole('button', { name: 'Mettre à jour' }).click()])
+})
+
+test.describe('quoi de neuf', () => {
+  base('après une mise à jour, les nouveautés se montrent une fois', async ({ page }) => {
+    await page.goto('/')
+    const carte = page.getByRole('region', { name: 'Quoi de neuf' })
+    await expect(page.locator('h1').first()).toBeVisible()
+    // Première visite : rien n'est « nouveau ».
+    await expect(carte).toHaveCount(0)
+    await page.evaluate(() => localStorage.setItem('tchoutchou-version-vue', '0.9.0'))
+    await page.reload()
+    await expect(carte.getByRole('listitem')).toHaveCount(3)
+    await carte.getByRole('button', { name: 'J’ai vu' }).click()
+    await expect(carte).toHaveCount(0)
+    await page.reload()
+    await expect(page.locator('h1').first()).toBeVisible()
+    await expect(carte).toHaveCount(0)
+  })
+})

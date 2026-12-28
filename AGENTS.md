@@ -38,6 +38,10 @@ commits, issues, PR.
 3. `relecteur-adverse` : ce que le diff a cassé.
 4. `verificateur-de-tests` sur les tests ajoutés.
 
+Selon le lot s'y ajoutent `pwa` (construction, service worker, icônes) et
+`gardien-ia` (tout ce qui parle à Claude). Les skills de `.claude/skills/`
+déroulent les gestes répétés : `audit-lot`, `release`, `verifier-pwa`.
+
 ## Trois revues par lot
 
 Chaque lot passe, avant fusion, trois revues distinctes de l'audit des personas :

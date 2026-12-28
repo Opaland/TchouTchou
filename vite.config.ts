@@ -43,12 +43,13 @@ export default defineConfig({
     react(),
     reglesDeContenu(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // Une nouvelle version attend un appui (`etat/maj.ts`) : un rechargement imposé perdait les photos à compter.
+      registerType: 'prompt',
       includeAssets: ['icone.svg'],
       // Le client du comptage par photo est lourd et ne sert qu'aux parents qui ont une clé :
       // il n'est pas téléchargé d'avance. Aucune règle de cache à l'exécution : rien de ce qui
       // part chez Anthropic, ni de ce qui en revient, n'est gardé par le service worker.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], globIgnores: ['**/analyse-*.js'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], globIgnores: ['**/analyse-*.js', '**/node.browser-*.js'] },
       manifest: {
         name: 'TchouTchou',
         short_name: 'TchouTchou',

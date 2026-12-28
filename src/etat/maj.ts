@@ -1,0 +1,49 @@
+/**
+ * La mise à jour de l'application installée. Rien ne se recharge tout seul : une
+ * nouvelle version attend qu'on touche « Mettre à jour » (issue 472). On lui
+ * demande des nouvelles au retour au premier plan et chaque heure, car une
+ * application laissée ouverte ne recharge jamais de page.
+ */
+import { create } from 'zustand'
+import { registerSW } from 'virtual:pwa-register'
+
+const CHAQUE_HEURE = 60 * 60 * 1000
+
+/** Vrai quand une nouvelle version attend, ou a déjà pris la place sous cet onglet. */
+export const useMaj = create(() => ({ prete: false }))
+
+let activer: (() => Promise<void>) | null = null
+/** Cet onglet a demandé la mise à jour : lui seul se recharge de lui-même. */
+let demandee = false
+/** La nouvelle version sert déjà, activée depuis un autre onglet : il ne reste qu'à recharger. */
+let activee = false
+
+export function appliquer() {
+  if (activee) {
+    window.location.reload()
+    return
+  }
+  demandee = true
+  void activer?.()
+}
+
+export function surveiller() {
+  activer = registerSW({
+    immediate: true,
+    onNeedRefresh: () => useMaj.setState({ prete: true }),
+    onNeedReload: () => {
+      activee = true
+      if (demandee) window.location.reload()
+      else useMaj.setState({ prete: true })
+    },
+    onRegisteredSW: (_adresse, inscription) => {
+      if (!inscription) return
+      const chercher = () => {
+        // Hors ligne, la demande échouerait : la suivante la remplacera.
+        if (document.visibilityState === 'visible' && navigator.onLine !== false) void inscription.update().catch(() => undefined)
+      }
+      document.addEventListener('visibilitychange', chercher)
+      window.setInterval(chercher, CHAQUE_HEURE)
+    },
+  })
+}

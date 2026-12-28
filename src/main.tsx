@@ -1,12 +1,14 @@
+// En premier : « déjà venu ? » se lit avant que l'application n'écrive sur l'appareil.
+import './etat/vue'
 import '@fontsource-variable/baloo-2'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { registerSW } from 'virtual:pwa-register'
 import { App } from './App'
+import { surveiller } from './etat/maj'
 import { Garde } from './Garde'
 import './style.css'
 
-registerSW({ immediate: true })
+surveiller()
 
 /** Au-delà, on n'attend plus la police : mieux vaut l'écran dans une police de secours que pas d'écran. */
 const ATTENTE_POLICE = 3000
