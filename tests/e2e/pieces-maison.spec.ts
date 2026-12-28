@@ -145,7 +145,7 @@ test('une idée de circuit emploie le passage à niveau et le rail à clochette,
   await expect(page.getByText('Il manque des pièces dans la caisse')).toHaveCount(0)
   // La plaque tournante reste dans la caisse.
   await expect(aSortir).not.toContainText('Plaque tournante')
-  await expect(page.locator('.liste-pieces').last()).toContainText('Plaque tournante')
+  await expect(page.locator('.compte tbody tr').filter({ hasText: 'Plaque tournante' }).locator('td')).toHaveText(['1', '0', '1'])
 
   const plan = page.locator('.tapis:not(.pour-impression) svg.plan')
   for (const habit of ['passage', 'clochette', 'tunnel']) {
