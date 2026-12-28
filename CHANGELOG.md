@@ -29,6 +29,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   grand texte.** « Rejouer » et « Retour » sont côte à côte. Sur un petit écran,
   son texte grandit moins que le reste.
 - **Dans l’atelier, au clavier, le contour de « Retour » se voit en entier.**
+- **Au bout du guide, le cadre reste jaune après « On l’a monté ! »,** et quand il
+  manque des pièces il montre un grand « ? ».
 
 ## 1.3.0 — 28 décembre 2026
 

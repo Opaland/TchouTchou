@@ -1099,9 +1099,15 @@ main:has(.atelier) { padding-bottom: 0; }
 
 .defi .image > svg { height: 4.9rem; max-width: 92%; }
 /* Au bout du guide, le même bravo qu'à l'atelier : fond jaune et grande locomotive (issue 498). */
-.montage .avis.bravo.termine { background: var(--jaune); }
+.montage .avis.bravo.termine, .montage .fete.avis.fetee { background: var(--jaune); }
+/* Sur le jaune, le wagon et les confettis jaunes disparaîtraient : ils passent au blanc. */
+.montage .fete.fetee .convoi .icone:nth-child(1) { color: var(--blanc); }
+.montage .fete.fetee .confetti.jaune { background: var(--blanc); }
 .image-bravo { float: left; margin-right: 0.7rem; font-size: 3.4rem; line-height: 0; }
 .image-bravo .icone { width: 1em; height: 1em; fill: #ffd34d; stroke: var(--encre); stroke-width: 1.6; }
+/* Un « ? » n'est qu'un trait : sans remplissage. */
+.image-manque .icone { fill: none; stroke: var(--rouge); stroke-width: 3; }
+.image-manque ~ ul { clear: both; }
 @media (prefers-reduced-motion: no-preference) { .image-bravo .icone { animation: gagnee 0.7s ease-out both; } }
 /* Une seule étoile dans tout le jeu : dorée, cernée d'encre. Vide, elle attend. */
 .gagnee .icone, .atelier .etoile .icone { fill: #ffd34d; stroke: var(--encre); stroke-width: 1.6; }
