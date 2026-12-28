@@ -40,3 +40,15 @@ test('quand l’appareil enregistre, rien n’est dit', async ({ page }) => {
   await expect(page.getByLabel('Nombre de pièces : Grande courbe')).toHaveValue('1')
   await expect(phrase(page)).toHaveCount(0)
 })
+
+test('au clavier, « Compris » ramène là où l’on en était (issue 609)', async ({ page }) => {
+  await boucher(page)
+  await arriver(page)
+  const courbes = page.getByRole('button', { name: 'Ajouter une pièce : Grande courbe' })
+  await courbes.focus()
+  await page.keyboard.press('Enter')
+  await phrase(page).getByRole('button', { name: 'Compris' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(phrase(page)).toHaveCount(0)
+  await expect(courbes).toBeFocused()
+})

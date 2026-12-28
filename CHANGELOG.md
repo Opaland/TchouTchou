@@ -31,6 +31,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Dans l’atelier, au clavier, le contour de « Retour » se voit en entier.**
 - **Au bout du guide, le cadre reste jaune après « On l’a monté ! »,** et quand il
   manque des pièces il montre un grand « ? ».
+- **Appareil qui n’enregistre pas : au clavier, « Compris » ramène là où l’on en
+  était,** au lieu du haut de la page.
 
 ## 1.3.0 — 28 décembre 2026
 
