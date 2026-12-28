@@ -1,0 +1,67 @@
+import { arriver, remplirCaisse } from './entree'
+import { expect, test, type Page } from '@playwright/test'
+
+const ROND = '/#circuit=GGGGGGGG&nom=Rond'
+
+async function ouvrirLeRond(page: Page) {
+  await arriver(page)
+  await remplirCaisse(page)
+  await page.goto(ROND)
+}
+
+const ligne = (page: Page, nom: string) => page.locator('.compte tbody tr').filter({ hasText: nom }).locator('td')
+
+test('la fiche dit, rail par rail, ce que j’ai, ce qu’il prend et ce qui reste', async ({ page }) => {
+  await ouvrirLeRond(page)
+  await expect(page.locator('.compte thead th')).toHaveText(['Rail', 'J’ai', 'Il prend', 'Il reste'])
+  await expect(ligne(page, 'Grande courbe')).toHaveText(['16', '8', '8'])
+  await expect(ligne(page, 'Droite longue')).toHaveText(['10', '0', '10'])
+})
+
+test('« Un deuxième circuit avec le reste » en propose un autre, qu’on garde et qu’on ouvre', async ({ page }) => {
+  await ouvrirLeRond(page)
+  await page.getByRole('button', { name: 'Un deuxième circuit avec le reste' }).click()
+  const second = page.locator('.second')
+  await expect(second.locator('svg.plan')).toBeVisible()
+  await second.getByRole('button', { name: 'Garder le deuxième', exact: true }).click()
+  await expect(second.getByRole('button', { name: 'Ne plus garder le deuxième' })).toBeVisible()
+  // Le premier reste gardé.
+  await expect(page.getByRole('button', { name: 'Ne plus garder ce circuit' })).toBeVisible()
+  const nom = (await second.locator('h3').textContent())!
+  await second.getByRole('button', { name: 'Ouvrir le deuxième circuit' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(nom)
+})
+
+test('quand il ne reste de quoi faire que le même rond, on le dit, sans second bouton « garder »', async ({ page }) => {
+  await arriver(page)
+  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 16 } }, version: 0 })))
+  await page.goto(ROND)
+  await page.reload()
+  await page.getByRole('button', { name: 'Un deuxième circuit avec le reste' }).click()
+  await expect(page.locator('.second')).toContainText('même tracé')
+  await expect(page.locator('.second button')).toHaveCount(0)
+})
+
+test('le tableau tient sur un petit téléphone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await ouvrirLeRond(page)
+  await expect(page.locator('.compte table')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
+test('le tableau ne s’imprime que si on le demande, et la feuille tient alors sur une page', async ({ page }) => {
+  // Un huit à pont et une caisse de dix sortes : la feuille la plus chargée.
+  await arriver(page)
+  await remplirCaisse(page, 1, { arbre: 4, gare: 1, 'droite-72': 2, 'passage-a-niveau': 1 })
+  await page.goto('/#circuit=CCDDCDDCDDMCCNGGCGGCGGLL&nom=Le%20huit')
+  const imprimer = page.getByRole('checkbox', { name: 'Imprimer aussi ce tableau' })
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.compte table')).toBeHidden()
+  await page.emulateMedia({ media: 'screen' })
+  await imprimer.check()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.compte table')).toBeVisible()
+  await expect(page.locator('.compte input')).toBeHidden()
+  const pdf = (await page.pdf({ format: 'A4' })).toString('latin1')
+  expect((pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length).toBe(1)
+})

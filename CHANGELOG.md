@@ -25,6 +25,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Sur la fiche d’un circuit : « J’ai », « Il prend », « Il reste ».** Un
+  tableau, rail par rail, dit ce que la caisse contient, ce que ce circuit prend
+  et ce qui reste (ou ce qui manque). « Un deuxième circuit avec le reste » en
+  cherche un autre avec les seuls rails libres, pour monter les deux à la fois ;
+  la place pour les poser côte à côte n’est pas vérifiée. « Imprimer aussi ce
+  tableau » l’ajoute à la feuille. Il faut avoir rempli « Mes rails ».
 - **Les huit trains sont redessinés pour qu’on les reconnaisse**, toujours en
   jouets de bois : des caisses arrondies d’un seul bloc, de petites roues
   cachées sous la caisse, et sur les boutons le même train qu’en relief. La

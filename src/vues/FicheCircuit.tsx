@@ -6,6 +6,8 @@ import { trouver } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
 import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, defautsDeMontage } from '../domaine/validation'
+import { CompteCaisse } from './CompteCaisse'
+import { DeuxiemeCircuit } from './DeuxiemeCircuit'
 
 import { estEcarte } from '../domaine/ecartes'
 import { versGestes } from '../domaine/atelier'
@@ -250,12 +252,10 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </h2>
       {liste(infos.besoin)}
 
-      {caisseConnue && !manque && Object.keys(infos.reste).length > 0 && (
-        // Sur la feuille imprimée, seul compte ce qu'il faut sortir : le reste de la caisse n'y va pas.
-        <div className="reste">
-          <h2>Ce qui reste dans la caisse</h2>
-          {liste(infos.reste)}
-        </div>
+      {caisseConnue && <CompteCaisse inventaire={inventaire} besoin={infos.besoin} cat={cat} />}
+      {/* Quand il manque des rails à celui-ci, on n'en propose pas un second. */}
+      {caisseConnue && !manque && totalVoie(infos.reste, cat) > 0 && (
+        <DeuxiemeCircuit key={JSON.stringify([circuit.id, infos.reste, cotes, piece])} premier={circuit} reste={infos.reste} cat={cat} cotes={cotes} piece={piece} />
       )}
 
       <div className="actions">
