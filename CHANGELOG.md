@@ -35,6 +35,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   le petit train du plan roule déjà.
 - **Sans ce second train, le drapeau de la fête se plante au milieu,** au lieu de
   laisser un vide à sa droite.
+- **Crédits des sons : toucher un lien ne déborde plus sur le texte voisin.** Le
+  lien a sa propre ligne.
 
 ## 1.2.0 — 28 décembre 2026
 
