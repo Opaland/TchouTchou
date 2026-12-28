@@ -3,11 +3,11 @@
  * celui qui rattrape l'autre ralentit, et attend s'il le faut : ils ne se
  * touchent jamais. Millimètres, secondes. Pur, sans interface.
  */
-import { longueurTotale, tracer, type Catalogue, type Circuit } from './circuit'
+import { longueurTotale, type Catalogue, type Circuit } from './circuit'
 import { approcher } from './conduite'
 import { locomotive, type ModeleLoco } from './locomotives'
 import { composerTrain, longueurTrain, MARGE_TRAIN, type GenreVehicule, type Materiel } from './materiel'
-import { seCroise, TOLERANCE_DEFAUT } from './validation'
+import { defautsDeMontage } from './validation'
 
 /** Voie toujours libre entre le nez d'un train et la queue de celui qui le précède. */
 export const ECART_SECURITE = MARGE_TRAIN
@@ -76,14 +76,14 @@ export function composerDeuxTrains(materiel: Materiel, modeles: [ModeleLoco, Mod
 }
 
 /**
- * Comme `composerDeuxTrains`, en regardant d'abord la voie : une boucle fermée,
- * qui ne se recoupe pas à plat (les deux trains s'y heurteraient).
+ * Comme `composerDeuxTrains`, en regardant d'abord la voie : une boucle qui se
+ * monte, sans croisement à plat (les deux trains s'y heurteraient).
  */
 export function preparerDeuxTrains(c: Circuit, cat: Catalogue, largeur: number, materiel: Materiel, modeles: [ModeleLoco, ModeleLoco]): CompositionDeuxTrains {
-  const { ecart } = tracer(c, cat)
   const tour = longueurTotale(c, cat)
-  if (!(tour > 0) || Math.hypot(ecart.distance, ecart.hauteur) > TOLERANCE_DEFAUT.distance) return { possible: false, raison: 'voie-ouverte' }
-  if (seCroise(c, cat, largeur)) return { possible: false, raison: 'croisement' }
+  const defauts = defautsDeMontage(c, cat, largeur).map((p) => p.code)
+  if (!(tour > 0) || defauts.includes('ouvert') || defauts.includes('hauteur')) return { possible: false, raison: 'voie-ouverte' }
+  if (defauts.length > 0) return { possible: false, raison: 'croisement' }
   return composerDeuxTrains(materiel, modeles, tour)
 }
 

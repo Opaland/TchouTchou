@@ -72,6 +72,16 @@ describe('deux trains : seulement avec ce que la caisse contient', () => {
 
 describe('deux trains : la voie doit s’y prêter', () => {
   const prep = (c: Circuit) => preparerDeuxTrains(c, cat, LARGE, m(2, 2, 0), ['electrique', 'vapeur'])
+  it('une voie qui revient à son départ mais de travers est ouverte', () => {
+    const droite: Element = { piece: 'droite-longue' }
+    const travers = circuit([...courbes(1), droite, ...courbes(5), droite, ...courbes(1)])
+    expect(prep(travers)).toEqual({ possible: false, raison: 'voie-ouverte' })
+  })
+  it('une voie avec des courbes en l’air ne se monte pas', () => {
+    const rampe = (sens: 1 | -1): Element => ({ piece: 'rampe', sens })
+    const moitie: Element[] = [rampe(1), ...courbes(4), rampe(-1)]
+    expect(prep(circuit([...moitie, ...moitie]))).toEqual({ possible: false, raison: 'voie-ouverte' })
+  })
   it('sur une boucle, oui', () => {
     expect(prep(ROND).possible).toBe(true)
   })
