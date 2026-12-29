@@ -3,6 +3,7 @@ import { useJeu } from './jeu/etat'
 import { dernierAjout, useMagasin, type Onglet } from './etat/magasin'
 import { oublierPlace, rendrePlace, retenirPlace } from './etat/place'
 import { accorder } from './etat/retour'
+import { nommerEcran } from './etat/titre'
 import { Atelier } from './vues/Atelier'
 import { Collection } from './vues/Collection'
 import { Croiser } from './vues/Croiser'
@@ -62,8 +63,7 @@ export function App() {
     if (!veille && !planche) window.scrollTo(0, 0)
     // La carte ne reprend pas le focus : il va au titre, juste au-dessus du message.
     if (ajoute) document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
-    const ecran = atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : reves ? 'Circuits de rêve' : croiser ? 'Croiser deux trains' : ONGLETS.find((o) => o.id === onglet)?.nom
-    document.title = ecran ? `${ecran} · TchouTchou` : 'TchouTchou'
+    nommerEcran(atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : reves ? 'Circuits de rêve' : croiser ? 'Croiser deux trains' : ONGLETS.find((o) => o.id === onglet)?.nom)
     return veille ?? undefined
   }, [onglet, ouvert, atelier, defis, collection, reves, croiser])
   // La hauteur du menu, qui grandit avec la taille du texte : ce qui se colle au-dessus de lui la suit.

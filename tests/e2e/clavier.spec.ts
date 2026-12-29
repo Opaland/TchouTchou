@@ -257,3 +257,188 @@ test('« J’échange » répond tout de suite, sans attendre la seconde (issue 
   await entrer(page, bouton(page, 'J’échange'))
   await expect(page.locator('.etape .rang')).toHaveText('Pièce 1 sur 9')
 })
+
+const defilement = (page: Page) => page.evaluate(() => window.scrollY)
+
+/** Un petit téléphone : le titre d'un écran n'y tient pas avec ses boutons. */
+const PETIT = { width: 320, height: 480 }
+
+test('« D’autres idées » au doigt, petit écran : la page ne file pas en bas de la liste', async ({ page }) => {
+  await page.setViewportSize(PETIT)
+  await idees(page)
+  for (let i = 0; i < 2; i++) {
+    const avant = await page.locator('.idee').first().getAttribute('data-carte')
+    // La page raccourcit pendant la recherche : c'est la place d'où le lot doit se lire.
+    await page.evaluate(() => {
+      new MutationObserver((_, veille) => {
+        if (document.querySelector('.idee')) return
+        veille.disconnect()
+        requestAnimationFrame(() => ((window as unknown as { pendant: number }).pendant = window.scrollY))
+      }).observe(document.querySelector('main')!, { childList: true, subtree: true })
+    })
+    await bouton(page, /^(D’autres|Revoir les) idées$/).click()
+    await expect(page.locator('.idee').first()).not.toHaveAttribute('data-carte', avant!)
+    await expect(page.locator('.idee').first().locator('.apercu')).toBeFocused()
+    // Le temps que la suggestion de pièces arrive aussi.
+    await page.waitForTimeout(1500)
+    const pendant = await page.evaluate(() => (window as unknown as { pendant: number }).pendant)
+    expect(Math.abs((await defilement(page)) - pendant)).toBeLessThan(60)
+  }
+})
+
+test('la personne a touché ailleurs pendant la recherche : le focus ne lui est pas pris', async ({ page }) => {
+  // La réponse de la recherche attend qu'on la laisse passer.
+  await page.addInitScript(() => {
+    const w = window as unknown as { retenir: boolean; lacher: () => void }
+    const enAttente: Array<() => void> = []
+    w.lacher = () => {
+      w.retenir = false
+      enAttente.splice(0).forEach((f) => f())
+    }
+    const envoyer = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function (this: Worker, message: unknown) {
+      const partir = () => envoyer.call(this, message)
+      if (w.retenir) enAttente.push(partir)
+      else partir()
+    }
+  })
+  await idees(page)
+  const relancer = async () => {
+    await page.evaluate(() => ((window as unknown as { retenir: boolean }).retenir = true))
+    await bouton(page, /^(D’autres|Revoir les) idées$/).click()
+    await expect(page.locator('.idee')).toHaveCount(0)
+  }
+  const arrivee = async () => {
+    await page.evaluate(() => (window as unknown as { lacher: () => void }).lacher())
+    await expect(page.locator('.idee')).toHaveCount(6)
+  }
+  await relancer()
+  await page.locator('.chapo').click()
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+  await arrivee()
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+
+  // Safari ne donne pas le focus au bouton touché : il n'est nulle part dès l'appui, et va bien à la première carte.
+  await page.evaluate(() => document.addEventListener('click', () => (document.activeElement as HTMLElement).blur(), { capture: true, once: true }))
+  await relancer()
+  await arrivee()
+  await expect(page.locator('.idee').first().locator('.apercu')).toBeFocused()
+})
+
+test('un lien vers le même circuit, sous un autre nom, ouvert pendant le guide : l’onglet suit', async ({ page }) => {
+  await page.goto(ROND)
+  await entrer(page, bouton(page, 'Monter ce circuit'))
+  await expect(page).toHaveTitle('Montage : Rond · TchouTchou')
+  await page.evaluate(() => (window.location.hash = 'circuit=GGGGGGGG&nom=Boucle'))
+  await expect(titre(page, /^On monte.*Boucle/)).toBeVisible()
+  await expect(page).toHaveTitle('Montage : Boucle · TchouTchou')
+  await entrer(page, bouton(page, 'Quitter le montage'))
+  await expect(titre(page, 'Boucle')).toBeVisible()
+  await expect(page).toHaveTitle('Boucle · TchouTchou')
+})
+
+test('petit écran : le guide, puis la fiche au retour, s’ouvrent par le haut, titre à l’écran', async ({ page }) => {
+  await page.setViewportSize(PETIT)
+  await page.goto(ROND)
+  await bouton(page, 'Monter ce circuit').click()
+  await expect(titre(page, /^On monte/)).toBeFocused()
+  await expect(titre(page, /^On monte/)).toBeInViewport({ ratio: 1 })
+  await bouton(page, 'Pièce posée').click()
+  await expect(page.locator('.etape .rang')).toHaveText('Pièce 2 sur 8')
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  // Le bouton « retour » du téléphone : la page est encore en bas quand le guide se ferme.
+  await page.goBack()
+  await expect(titre(page, 'Rond')).toBeFocused()
+  await expect(titre(page, 'Rond')).toBeInViewport({ ratio: 1 })
+})
+
+test('petit écran : à la fin du guide, le bilan qui a le focus est à l’écran', async ({ page }) => {
+  await page.setViewportSize(PETIT)
+  await page.goto(ROND)
+  await bouton(page, 'Monter ce circuit').click()
+  for (let i = 1; i <= 8; i++) {
+    await expect(page.locator('.etape .rang')).toHaveText(`Pièce ${i} sur 8`)
+    await expect(bouton(page, 'Pièce posée')).not.toHaveAttribute('aria-disabled')
+    await bouton(page, 'Pièce posée').click()
+  }
+  await expect(titre(page, /^Circuit terminé/, 2)).toBeFocused()
+  await expect(titre(page, /^Circuit terminé/, 2)).toBeInViewport()
+  // Le focus le dit déjà : dans une zone annoncée, le bilan se lirait deux fois.
+  expect(await titre(page, /^Circuit terminé/, 2).evaluate((h) => h.closest('[role="status"], [role="alert"], [aria-live]'))).toBeNull()
+})
+
+test('un outil du guide qui disparaît rend le focus au titre', async ({ page }) => {
+  await page.setViewportSize(PETIT)
+  await guideDuRond(page)
+  const auTitre = async () => {
+    await expect(titre(page, /^On monte/)).toBeFocused()
+    await expect(titre(page, /^On monte/)).toBeInViewport()
+  }
+  // « Annuler l'échange ».
+  await entrer(page, bouton(page, 'Je ne la trouve pas'))
+  await page.waitForTimeout(500)
+  await entrer(page, bouton(page, 'J’échange'))
+  await expect(page.locator('.etape .rang')).toHaveText('Pièce 1 sur 9')
+  await entrer(page, bouton(page, 'Annuler l’échange'))
+  await expect(page.locator('.etape .rang')).toHaveText('Pièce 1 sur 8')
+  await auTitre()
+
+  // « Revenir d'une pièce » : il reste sous le doigt tant qu'il sert, puis s'efface à la première.
+  for (let i = 1; i <= 2; i++) {
+    await expect(bouton(page, 'Pièce posée')).not.toHaveAttribute('aria-disabled')
+    await entrer(page, bouton(page, 'Pièce posée'))
+    await expect(page.locator('.etape .rang')).toHaveText(`Pièce ${i + 1} sur 8`)
+  }
+  const revenir = bouton(page, 'Revenir d’une pièce')
+  await entrer(page, revenir)
+  await expect(page.locator('.etape .rang')).toHaveText('Pièce 2 sur 8')
+  await expect(revenir).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.etape .rang')).toHaveText('Pièce 1 sur 8')
+  await auTitre()
+
+  // « Recommencer au début », en deux appuis.
+  await expect(bouton(page, 'Pièce posée')).not.toHaveAttribute('aria-disabled')
+  await entrer(page, bouton(page, 'Pièce posée'))
+  await expect(page.locator('.etape .rang')).toHaveText('Pièce 2 sur 8')
+  await entrer(page, bouton(page, 'Quitter le montage'))
+  await entrer(page, bouton(page, /^Reprendre/))
+  await entrer(page, bouton(page, 'Recommencer au début'))
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.etape .rang')).toHaveText('Pièce 1 sur 8')
+  await auTitre()
+})
+
+test('l’annonce du nombre se tait dès qu’on tape dans un champ ou qu’un lien de caisse arrive, puis s’efface', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page)
+  const annonce = page.locator('.annonce-nombre')
+  const plus = bouton(page, 'Ajouter une pièce : Grande courbe')
+  await plus.click()
+  await expect(annonce).toHaveText(/^Grande courbe\s: 17$/)
+  await page.getByLabel('Nombre de pièces : Grande courbe').press('ControlOrMeta+a')
+  await page.getByLabel('Nombre de pièces : Grande courbe').press('4')
+  expect(await annonce.textContent()).toBe('')
+
+  await plus.click()
+  await expect(annonce).toHaveText(/^Grande courbe\s: 5$/)
+  await page.getByLabel('Nombre de véhicules : Wagon de marchandises').press('ControlOrMeta+a')
+  await page.getByLabel('Nombre de véhicules : Wagon de marchandises').press('2')
+  expect(await annonce.textContent()).toBe('')
+
+  await plus.click()
+  await expect(annonce).toHaveText(/^Grande courbe\s: 6$/)
+  // Dite, la phrase ne reste pas à lire plus bas dans la page.
+  await expect(annonce).toHaveText('', { timeout: 8000 })
+
+  // Un lien arrive juste après un appui : le nombre en attente ne passe pas par-dessus la question.
+  const dits = await ecouter(page)
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('[aria-label="Ajouter une pièce : Grande courbe"]')!.click()
+    window.location.hash = 'caisse=courbe-grande.3'
+  })
+  await expect(page.getByRole('heading', { name: /^Remplacer la caisse/ })).toBeVisible()
+  await page.waitForTimeout(1500)
+  expect((await dits()).filter((d) => d.startsWith('Grande courbe'))).toEqual([])
+})

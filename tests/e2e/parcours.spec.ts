@@ -134,7 +134,7 @@ test('le guide de montage avance pièce par pièce et relève ce qui manque', as
   }
   await expect(page.locator('[data-etat="absente"]')).toHaveCount(1)
   // Le bilan a son cadre annoncé ; la fête de « On l'a monté ! » a le sien, encore vide.
-  const bilan = page.getByRole('status').filter({ hasText: 'il manque 1 pièce' })
+  const bilan = page.locator('.bilan > .avis').filter({ hasText: 'il manque 1 pièce' })
   await expect(bilan).toHaveCount(1)
   await expect(bilan).toContainText('Grande courbe')
   // Un appui collé au dernier « Pièce posée » est un doigt qui tape deux fois : il ne fait rien.

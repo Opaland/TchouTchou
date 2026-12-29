@@ -5,6 +5,7 @@ import { appuiAPoser, compterPas, consigne, consigneAppui, reprise } from '../do
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
+import { direMontage } from '../etat/titre'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
@@ -117,17 +118,21 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   // À la fin, c'est celui du bilan : la suite, « On l'a monté ! », vient juste après.
   const titre = useRef<HTMLHeadingElement>(null)
   const titreFin = useRef<HTMLHeadingElement>(null)
+  // Le guide s'ouvre par le haut : sur un petit écran, le bouton touché était plus bas que son titre.
+  // Entre accolades : les navigateurs récents rendent une promesse, que React prendrait pour un nettoyage.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
   useEffect(() => {
     ;((fini && titreFin.current) || titre.current)?.focus({ preventScroll: true })
   }, [fini])
-  // L'onglet du navigateur dit qu'on monte ; en sortant, il reprend le nom de l'écran d'avant.
-  useEffect(() => {
-    const avant = document.title
-    document.title = `Montage : ${circuit.nom} · TchouTchou`
-    return () => {
-      document.title = avant
-    }
-  }, [circuit.nom])
+  /** Un outil qui s'efface en obéissant rend le focus au titre. Au doigt, la page ne bouge pas ; au clavier, on voit où l'on est. */
+  const auTitre = (auClavier: boolean) => {
+    titre.current?.focus({ preventScroll: true })
+    if (auClavier) titre.current?.scrollIntoView({ block: 'nearest' })
+  }
+  // L'onglet du navigateur dit qu'on monte.
+  useEffect(direMontage, [])
 
   const manque = useMemo(() => {
     const m: Record<string, number> = {}
@@ -187,8 +192,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     setPropose(null)
     noter(etape, absentes, propose.elements, appuiPose)
   }
-  const annulerEchange = () => {
+  const annulerEchange = (auClavier: boolean) => {
     if (!avantEchange) return
+    auTitre(auClavier)
     setElements(avantEchange.elements)
     setAvantEchange(null)
     noter(etape, absentes, avantEchange.elements, appuiPose)
@@ -226,7 +232,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       ? typo(`Il manquait ${manquants} ${manquants > 1 ? 'pièces' : 'pièce'} : ${Object.entries(manque).map(([id, q]) => `${(cat.get(id)?.nom ?? id).toLowerCase()} × ${q}`).join(', ')}.${absentes.length > 0 ? ' Les trous restent entourés sur le plan.' : ''}`)
       : undefined
 
-  const reculer = () => {
+  const reculer = (auClavier: boolean) => {
+    // Au bout du guide, ou de retour à la première pièce, le bouton s'en va.
+    if (fini || pas.numero <= 2) auTitre(auClavier)
     setNotee(0)
     setAnnonceReprise(false)
     setPropose(null)
@@ -248,7 +256,8 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     setAppuiPose(avecAppui)
     noter(avant, restantes, elements, avecAppui, sans)
   }
-  const recommencer = () => {
+  const recommencer = (auClavier: boolean) => {
+    auTitre(auClavier)
     setNotee(0)
     setAbsentes([])
     setSansAppui([])
@@ -302,11 +311,11 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
             </button>
           )}
           {/* Sa place est gardée dès la première pièce : en apparaissant, il ne pousse rien. */}
-          <button type="button" className="bouton discret" style={pas.numero > 1 ? undefined : { visibility: 'hidden' }} onClick={reculer}>
+          <button type="button" className="bouton discret" style={pas.numero > 1 ? undefined : { visibility: 'hidden' }} onClick={(e) => reculer(e.detail === 0)}>
             Revenir d’une pièce
           </button>
           {avantEchange?.rang === etape && !propose && (
-            <button type="button" className="bouton discret" onClick={annulerEchange}>
+            <button type="button" className="bouton discret" onClick={(e) => annulerEchange(e.detail === 0)}>
               Annuler l’échange
             </button>
           )}
@@ -317,8 +326,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
         <div className="bilan" ref={bilan}>
           {/* La fête prend la place du bilan, bravo ou pièces manquantes : un seul cadre, un seul train, une seule voix. */}
           <Fete circuit={circuit} rappel={rappel} sansTrain={Boolean(train)} />
+          {/* Pas une zone annoncée : son titre reçoit le focus, et se lirait deux fois. */}
           {!fete && (
-            <div className={manquants > 0 ? 'avis alerte' : 'avis bravo termine'} role="status">
+            <div className={manquants > 0 ? 'avis alerte' : 'avis bravo termine'}>
               {manquants === 0 ? (
                 <>
                   {/* Le bravo se voit sans lire, même quand le train roule au-dessus : la même image qu'à l'atelier. */}
@@ -387,7 +397,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       {annonceReprise && !fini && (
         <div className="reprise" role="status">
           <p className="note">{typo(`On reprend où tu t’étais arrêté : pièce ${pas.numero}.`)}</p>
-          <button type="button" className="bouton discret" {...remiseAZero.props} onClick={(e) => remiseAZero.appuyer(e, recommencer)}>
+          <button type="button" className="bouton discret" {...remiseAZero.props} onClick={(e) => remiseAZero.appuyer(e, () => recommencer(e.detail === 0))}>
             {remiseAZero.arme ? typo('Oui, recommencer au début') : 'Recommencer au début'}
           </button>
         </div>
@@ -459,7 +469,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
             type="button"
             className="bouton discret"
             onClick={(e) => {
-              if (!vientDeDefiler(e.timeStamp)) reculer()
+              if (!vientDeDefiler(e.timeStamp)) reculer(e.detail === 0)
             }}
           >
             Revenir d’une pièce

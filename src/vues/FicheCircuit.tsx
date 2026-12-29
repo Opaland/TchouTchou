@@ -82,11 +82,14 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       entreeDecor.current?.focus({ preventScroll: true })
     }
   }, [decorer])
-  // En quittant le guide, « Quitter le montage » a disparu : le focus va au titre de la fiche.
+  // En quittant le guide, « Quitter le montage » a disparu : la fiche se rouvre par le haut, le focus sur son titre.
   const titre = useRef<HTMLHeadingElement>(null)
   const sortiDuGuide = useRef(false)
   useEffect(() => {
-    if (sortiDuGuide.current && !montage) titre.current?.focus({ preventScroll: true })
+    if (sortiDuGuide.current && !montage) {
+      window.scrollTo(0, 0)
+      titre.current?.focus({ preventScroll: true })
+    }
     sortiDuGuide.current = montage
   }, [montage])
   const decors = useDecors(circuit)
