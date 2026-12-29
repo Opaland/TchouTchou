@@ -6,7 +6,7 @@ import { consigne } from '../../src/domaine/montage'
 import { COTES_DEFAUT, catalogue, indexer } from '../../src/domaine/pieces'
 import { CLE_TRAIN } from '../../src/etat/preferences'
 import { dire, gainVoix, useVoixFrancaise, voixFrancaise } from '../../src/etat/voix'
-import { lireAppui, lireBilan, lireConsigne, lireEchange } from '../../src/vues/lecture'
+import { lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore } from '../../src/vues/lecture'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
 const lue = (piece: string, sens?: 1 | -1) => {
@@ -21,19 +21,29 @@ describe('ce que dit le haut-parleur', () => {
     expect(lue('droite-longue')).toBe('La droite longue. Tout droit.')
     expect(lue('rampe', 1)).toBe('La rampe de pont. Elle monte.')
     expect(lue('tunnel')).toBe('Le tunnel. Tout droit.')
-    expect(lue('aiguillage-gauche')).toBe('L’aiguillage. Le train passe tout droit. La branche reste libre, du côté gauche.')
-    expect(lue('aiguillage-y')).toMatch(/^Le i grec à un bouton\. /)
+    expect(lue('aiguillage-gauche')).toBe('L’aiguillage. Tout droit, la branche à gauche.')
+    expect(lue('aiguillage-droit')).toBe('L’aiguillage. Tout droit, la branche à droite.')
+    expect(lue('aiguillage-y')).toMatch(/^Le i grec à un bouton\. Le bout (étroit|large) d’abord\.$/)
+    expect(lue('aiguillage-y-boutons')).toMatch(/^Le i grec à deux boutons\. Le bout (étroit|large) d’abord\.$/)
   })
   it('ne laisse à aucune pièce de deux-points, de chiffre ni de « Y » seul', () => {
     for (const p of cat.values()) expect(lue(p.id, 1), p.id).toMatch(/^(Le |La |L’)[^:\dY]+\.$/)
+  })
+  it('la même pièce une fois de plus : « Encore… », et ce qu’il faut pour la poser', () => {
+    const encore = (piece: string, sens?: 1 | -1) => lireEncore(piece, consigne({ id: 'x', nom: 'x', elements: [sens ? { piece, sens } : { piece }] }, cat, 0))
+    expect(encore('courbe-grande', 1)).toBe('Encore une grande courbe, à gauche.')
+    expect(encore('droite-longue')).toBe('Encore une droite longue.')
+    expect(encore('rampe', 1)).toBe('Encore une rampe de pont, elle monte.')
+    expect(encore('aiguillage-droit')).toBe('Encore un aiguillage, la branche à droite.')
+    for (const p of cat.values()) expect(encore(p.id, 1), p.id).toMatch(/^Encore une? [^:\dY]+[^.]\.$/)
   })
   it('dit l’appui du pont, l’échange et le bilan', () => {
     expect(lireAppui('Un pilier : le rail suivant ira dessus.')).toBe('Un pilier. Le rail suivant ira dessus.')
     expect(lireAppui('Le tunnel : pose-le sur la voie. Le pont ira dessus.')).toBe('Le tunnel. Pose-le sur la voie. Le pont ira dessus.')
     const petite = { piece: 'droite-108' }
     const tres = { piece: 'droite-72' }
-    expect(lireEchange([petite], 1)).toBe('Tu ne l’as pas ? À la place, prends une petite droite.')
-    expect(lireEchange([petite, tres, tres], 2)).toBe('Tu ne l’as pas ? À la place, prends une petite droite et 2 très petites droites. Ça remplace aussi le rail suivant.')
+    expect(lireEchange([petite], 1)).toBe('Tu ne l’as pas ? À la place, prends une petite droite. Puis touche le bouton rouge.')
+    expect(lireEchange([petite, tres, tres], 2)).toBe('Tu ne l’as pas ? À la place, prends une petite droite et 2 très petites droites. Ça remplace aussi le rail suivant. Puis touche le bouton rouge.')
     expect(lireBilan({}, false)).toBe('Bravo ! Toutes les pièces y sont. À toi ! Fais rouler ton vrai train.')
     expect(lireBilan({ tunnel: 1 }, false)).toBe('C’est fini ! Il manque un tunnel.')
     expect(lireBilan({ 'courbe-grande': 2 }, true)).toBe('C’est fini ! Il manque 2 grandes courbes. Regarde les trous sur le plan.')
@@ -41,7 +51,7 @@ describe('ce que dit le haut-parleur', () => {
 })
 
 describe('la voix de l’appareil', () => {
-  let voix: Array<{ lang: string; name: string; localService: boolean }> = []
+  let voix: Array<{ lang: string; name: string; localService: boolean; default?: boolean }> = []
   let gestes: string[] = []
   let racine: Root | undefined
   beforeEach(() => {
@@ -72,13 +82,17 @@ describe('la voix de l’appareil', () => {
     return lieu
   }
 
-  it('préfère une voix de France qui parle sans réseau, et reconnaît « fr_CA »', () => {
+  it('ne prend qu’une voix de l’appareil, de préférence de France, et reconnaît « fr_CA »', () => {
     voix = [{ lang: 'en-US', name: 'a', localService: true }, { lang: 'frr', name: 'frison', localService: true }]
     expect(voixFrancaise()).toBeUndefined()
-    voix.push({ lang: 'fr-FR', name: 'réseau', localService: false }, { lang: 'fr_CA', name: 'locale', localService: true })
+    voix.push({ lang: 'fr-FR', name: 'réseau', localService: false, default: true })
+    expect(voixFrancaise()).toBeUndefined()
+    voix.push({ lang: 'fr_CA', name: 'locale', localService: true })
     expect(voixFrancaise()?.name).toBe('locale')
     voix.push({ lang: 'fr-FR', name: 'la bonne', localService: true })
     expect(voixFrancaise()?.name).toBe('la bonne')
+    voix.push({ lang: 'fr-FR', name: 'choisie', localService: true, default: true }, { lang: 'fr-CA', name: 'ailleurs', localService: true, default: true })
+    expect(voixFrancaise()?.name).toBe('choisie')
   })
   it('apparaît quand la voix arrive en retard', async () => {
     const lieu = await montrer()
@@ -99,6 +113,14 @@ describe('la voix de l’appareil', () => {
     dire('Une.', 1)
     dire('Deux.', 0)
     expect(gestes).toEqual(['tait', 'Une. 1', 'tait'])
+  })
+  it('sans voix donnée, laisse l’appareil choisir : la porte des grands parle comme avant', () => {
+    const dites: SpeechSynthesisUtterance[] = []
+    vi.stubGlobal('speechSynthesis', { getVoices: () => voix, cancel: () => {}, speak: (p: SpeechSynthesisUtterance) => void dites.push(p) })
+    voix = [{ lang: 'fr-FR', name: 'a', localService: true }]
+    dire('Va chercher un grand.', 1)
+    expect(dites[0]).toMatchObject({ text: 'Va chercher un grand.', lang: 'fr-FR', volume: 1, rate: 1 })
+    expect(dites[0]!.voice).toBeUndefined()
   })
   it('suit « Au calme » et le bouton « Son »', () => {
     expect(gainVoix()).toBe(1)

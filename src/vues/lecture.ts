@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { compter, type Element } from '../domaine/circuit'
-import { dire, gainVoix, taire, useVoixFrancaise } from '../etat/voix'
+import { dire, gainVoix, taire, useGainVoix, useVoixFrancaise, voixFrancaise } from '../etat/voix'
 import { combien } from './JeVeux'
 
 /** Un peu plus lent que la parole ordinaire : on s'adresse à un petit. */
@@ -11,9 +11,11 @@ const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 /** « Y » se lirait « i » : on écrit la lettre comme elle se dit. */
 const enSons = (t: string) => t.replace(/\bY\b/g, 'i grec')
 
+const nomDit = (nom: string) => (nom.startsWith('Y ') ? enSons(nom) : nom.charAt(0).toLowerCase() + nom.slice(1))
+
 /** « La grande courbe », « L’aiguillage », « Le i grec à un bouton ». */
 function avecArticle(id: string, nom: string): string {
-  const dit = nom.startsWith('Y ') ? enSons(nom) : nom.charAt(0).toLowerCase() + nom.slice(1)
+  const dit = nomDit(nom)
   if (/^[aeouéè]/.test(dit)) return `L’${dit}`
   return `${FEMININ.test(id) ? 'La' : 'Le'} ${dit}`
 }
@@ -27,14 +29,28 @@ function direQuantites(sortes: Record<string, number>): string {
 /** La consigne écrite, dite à un enfant : « Grande courbe : le train tourne à gauche. » → « La grande courbe. Le train tourne à gauche. » */
 export function lireConsigne(id: string, consigne: string): string {
   const [nom, ...suite] = consigne.split(' : ')
-  return `${avecArticle(id, nom ?? '')}. ${majuscule(suite.join(', '))}`
+  return `${avecArticle(id, nom ?? '')}. ${majuscule(aDire(suite.join(', ')))}`
+}
+
+/** Un aiguillage ou un Y s'explique en deux phrases à l'écran ; à l'oreille, une seule suffit pour bien le poser. */
+function aDire(suite: string): string {
+  const branche = /La branche reste libre, du côté (gauche|droit)/.exec(suite)
+  if (branche) return `tout droit, la branche à ${branche[1] === 'droit' ? 'droite' : 'gauche'}.`
+  return suite.replace(/^(le bout (?:étroit|large) d’abord\.).*$/, '$1')
+}
+
+/** La même pièce, posée pareil, une fois de plus : « Encore une grande courbe, à gauche. » */
+export function lireEncore(id: string, consigne: string): string {
+  const [nom, ...suite] = consigne.split(' : ')
+  const reste = aDire(suite.join(', ')).replace(/^le train tourne /, '').replace(/^tout droit(, |\.$)/, '').replace(/\.$/, '')
+  return `Encore ${FEMININ.test(id) ? 'une' : 'un'} ${nomDit(nom ?? '')}${reste ? `, ${reste}` : ''}.`
 }
 
 /** L'appui du pont a déjà son article : « Un pilier : le rail suivant ira dessus. » */
 export const lireAppui = (consigne: string) => consigne.split(' : ').map(majuscule).join('. ')
 
 export function lireEchange(posees: Element[], retirees: number): string {
-  return `Tu ne l’as pas ? À la place, prends ${direQuantites(compter({ id: '', nom: '', elements: posees }))}.${retirees > 1 ? ' Ça remplace aussi le rail suivant.' : ''}`
+  return `Tu ne l’as pas ? À la place, prends ${direQuantites(compter({ id: '', nom: '', elements: posees }))}.${retirees > 1 ? ' Ça remplace aussi le rail suivant.' : ''} Puis touche le bouton rouge.`
 }
 
 export function lireBilan(manque: Record<string, number>, trous: boolean): string {
@@ -42,15 +58,22 @@ export function lireBilan(manque: Record<string, number>, trous: boolean): strin
   return `C’est fini ! Il manque ${direQuantites(manque)}.${trous ? ' Regarde les trous sur le plan.' : ''}`
 }
 
+/** Seulement avec une voix de l'appareil : sans elle, le navigateur en choisirait une, peut-être en ligne. */
+function direAuPetit(phrase: string) {
+  const voix = voixFrancaise()
+  if (voix) dire(phrase, gainVoix(), voix, DEBIT)
+}
+
 /**
  * Le haut-parleur du guide, éteint au départ. Allumé, il dit la phrase de l'étape, puis celle de chaque étape
  * suivante, sans jamais en superposer deux. `etape` change à chaque étape : deux rails pareils de suite se disent
- * deux fois.
+ * deux fois. `phrase` suit l'étape d'avant (« Encore une… ») ; `seule` se comprend sans elle : c'est elle qu'on dit
+ * quand on allume, ou quand on revient d'une autre application.
  */
-export function useLecture(etape: string, phrase: string) {
+export function useLecture(etape: string, phrase: string, seule: string) {
   const voix = useVoixFrancaise()
-  // Coupées dans « Au calme » ou par « Son » : pas de bouton qui ne dirait rien. Ces réglages sont sur d'autres écrans.
-  const [audible] = useState(() => gainVoix() > 0)
+  // Coupées dans « Au calme » ou par « Son » : pas de bouton qui ne dirait rien. Un autre onglet peut les changer.
+  const audible = useGainVoix() > 0
   const [allume, setAllume] = useState(false)
   const possible = voix && audible
   const parle = allume && possible
@@ -58,26 +81,29 @@ export function useLecture(etape: string, phrase: string) {
   useEffect(() => {
     if (!parle || dite.current === etape) return
     dite.current = etape
-    dire(phrase, gainVoix(), DEBIT)
+    direAuPetit(phrase)
   }, [parle, etape, phrase])
+  // Éteinte, coupée d'un autre onglet, ou le guide quitté : la voix s'arrête au milieu de sa phrase.
   useEffect(() => {
-    const cachee = () => {
-      if (document.hidden) taire()
-    }
-    document.addEventListener('visibilitychange', cachee)
+    if (!parle) return
     window.addEventListener('pagehide', taire)
     return () => {
-      document.removeEventListener('visibilitychange', cachee)
       window.removeEventListener('pagehide', taire)
       taire()
     }
-  }, [])
+  }, [parle])
+  useEffect(() => {
+    if (!parle) return
+    // Au retour, on ne sait plus où l'on en était : l'étape se redit.
+    const change = () => (document.hidden ? taire() : direAuPetit(seule))
+    document.addEventListener('visibilitychange', change)
+    return () => document.removeEventListener('visibilitychange', change)
+  }, [parle, seule])
   const basculer = () => {
-    if (parle) taire()
-    else {
+    if (!parle) {
       // Dit pendant le geste même : un iPhone ne laisse pas parler une page qu'on n'a pas touchée.
       dite.current = etape
-      dire(phrase, gainVoix(), DEBIT)
+      direAuPetit(seule)
     }
     setAllume(!parle)
   }

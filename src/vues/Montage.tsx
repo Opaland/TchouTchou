@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { emprise, type Circuit, type Element } from '../domaine/circuit'
 import { ecartees, proposerEchange, type Echange } from '../domaine/echange'
 import { appuiAPoser, compterPas, consigne, consigneAppui, reprise } from '../domaine/montage'
@@ -12,7 +12,7 @@ import { Picto } from './Picto'
 import { DELAI_DOUBLE_APPUI, sansRepetition, useDeuxGestes, useGardeVisible, useSansDoubleAppui } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
-import { lireAppui, lireBilan, lireConsigne, lireEchange, useLecture } from './lecture'
+import { lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, useLecture } from './lecture'
 import { useTrain } from './PlanAnime'
 import { direRails } from './rails'
 import { aUnTour } from './TrainPlan'
@@ -106,7 +106,6 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   }, [])
   const piece = elements[etape]
   // Le bouton touché disparaît à l'ouverture du guide et à sa fin : le focus va au titre, qui dit où l'on est.
-  // À la fin, c'est celui du bilan : la suite, « On l'a monté ! », vient juste après.
   const titre = useRef<HTMLHeadingElement>(null)
   const titreFin = useRef<HTMLHeadingElement>(null)
   // Le guide s'ouvre par le haut : sur un petit écran, le bouton touché était plus bas que son titre.
@@ -114,9 +113,6 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [])
-  useEffect(() => {
-    ;((fini && titreFin.current) || titre.current)?.focus({ preventScroll: true })
-  }, [fini])
   /** Un outil qui s'efface en obéissant rend le focus au titre. Au doigt, la page ne bouge pas ; au clavier, on voit où l'on est. */
   const auTitre = (auClavier: boolean) => {
     titre.current?.focus({ preventScroll: true })
@@ -254,16 +250,38 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     oublierMontage()
   }
 
-  // Une étape, une phrase : celle qu'on lit à l'écran, et celle que dit le haut-parleur.
+  // Une étape, une phrase : celle qu'on lit à l'écran, et celle que dit le haut-parleur (`seule`), un peu changée
+  // quand elle suit une autre étape (`phrase`).
   const texte = fini ? '' : surAppui ? consigneAppui(suivi, cat, etape, caisse) : consigne(suivi, cat, etape)
-  const phrase = fini
-    ? lireBilan(manque, absentes.length > 0)
+  const seule = fini
+    ? fete
+      ? fete.annule
+        ? 'C’est annulé.'
+        : 'Bravo, tu l’as monté !'
+      : lireBilan(manque, absentes.length > 0)
     : propose
       ? lireEchange(propose.posees, propose.retirees.length)
       : surAppui
         ? lireAppui(texte)
-        : lireConsigne(piece?.piece ?? '', texte)
-  const lecture = useLecture(`${etape}|${surAppui}|${Boolean(propose)}|${phrase}`, phrase)
+        : `${lireConsigne(piece?.piece ?? '', texte)}${etape === 0 ? ' Regarde le rail entouré de blanc.' : ''}`
+  const rail = !fini && !propose && !surAppui
+  const encore = rail && !appui && etape > 0 && elements[etape - 1]?.piece === piece?.piece && consigne(suivi, cat, etape - 1) === texte
+  const phrase = [
+    notee > 0 && !fini && 'C’est noté, on continue.',
+    rail && pas.numero === pas.total && pas.total > 1 && 'La dernière !',
+    encore ? lireEncore(piece?.piece ?? '', texte) : seule,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  // La clé vient de `seule` : la note qui s'efface au bout de quatre secondes ne fait rien redire.
+  const lecture = useLecture(`${etape}|${surAppui}|${Boolean(propose)}|${seule}`, phrase, seule)
+  // À la fin, le focus va au titre du bilan : la suite, « On l'a monté ! », vient juste après. Si la voix dit déjà ce
+  // bilan, il va droit à ce bouton : un lecteur d'écran lirait le titre par-dessus elle.
+  const placerFocus = useEffectEvent(() => {
+    const cible = fini ? (lecture.parle ? boutonMonte.current : titreFin.current) : null
+    ;(cible ?? titre.current)?.focus({ preventScroll: true })
+  })
+  useEffect(() => placerFocus(), [fini])
   const sansDouble = useSansDoubleAppui()
   // La voix de l'appareil dit déjà l'étape : un lecteur d'écran ne l'annonce pas par-dessus.
   const annonce = lecture.parle ? 'off' : undefined
@@ -306,7 +324,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           train={train}
         />
         {/* Posée sur le plan : elle ne pousse aucun bouton. Le cadre annoncé est déjà là, vide. */}
-        <div className="note-lieu" role="status">
+        <div className="note-lieu" role="status" aria-live={annonce}>
           {notee > 0 && !fini && (
             <p className="note-absente">
               <Icone nom="introuvable" />
@@ -338,7 +356,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       {fini ? (
         <div className="bilan" ref={bilan}>
           {/* La fête prend la place du bilan, bravo ou pièces manquantes : un seul cadre, un seul train, une seule voix. */}
-          <Fete circuit={circuit} rappel={rappel} sansTrain={Boolean(train)} />
+          <Fete circuit={circuit} rappel={rappel} sansTrain={Boolean(train)} muet={lecture.parle} />
           {/* Pas une zone annoncée : son titre reçoit le focus, et se lirait deux fois. */}
           {!fete && (
             <div className={manquants > 0 ? 'avis alerte' : 'avis bravo termine'}>

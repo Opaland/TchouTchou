@@ -266,6 +266,14 @@ La phrase écrite pour Claude est gardée dans l'onglet le temps de l'attente ; 
 la page est rechargée, elle y reste jusqu'à la demande suivante, ou jusqu'à ce
 que l'avis soit fermé.
 
+**Le guide de montage lu à voix haute** n'envoie rien : la voix est celle de
+l'appareil. Le navigateur propose parfois aussi des voix en ligne, qui
+enverraient le texte à leur fournisseur et se tairaient sans réseau : le guide
+les refuse, et n'a pas de haut-parleur si l'appareil n'a pas sa propre voix
+française. À la porte des grands, la phrase « Va chercher un grand », toujours
+la même, est dite par la voix que le navigateur choisit. Le guide lu à voix
+haute n'a pas encore été essayé sur un vrai téléphone.
+
 La clé Anthropic se saisit dans Réglages. **Par défaut elle n'est gardée qu'en
 mémoire**, le temps de la visite. La case « Se souvenir de la clé sur cet
 appareil » l'écrit en clair dans le navigateur, à part des autres données

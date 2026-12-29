@@ -63,9 +63,10 @@ const CONFETTIS = ['rouge', 'jaune', 'bleu', 'vert', 'jaune', 'rouge'] as const
  * « Annuler » reste hors de lui pour ne pas être lu avec le bravo. Après
  * « Annuler », le cadre garde sa taille : ce qui est dessous ne remonte pas
  * sous le doigt. `rappel` : une ligne de plus sous le bravo (pièces manquantes).
+ * `muet` : la voix de l'appareil dit déjà le bravo, un lecteur d'écran ne le lit pas par-dessus.
  * `sansTrain` : un petit train roule déjà à l'écran, la fête n'en fait pas passer un second.
  */
-export function Fete({ circuit, rappel, sansTrain }: { circuit: Circuit; rappel?: string; sansTrain?: boolean }) {
+export function Fete({ circuit, rappel, sansTrain, muet }: { circuit: Circuit; rappel?: string; sansTrain?: boolean; muet?: boolean }) {
   const { marquage, annulerMarquage, collection } = useMagasin()
   const ici = marquage?.id === circuit.id ? marquage : null
   const enFete = ici?.sens === 'monte' && !ici.annule
@@ -77,7 +78,7 @@ export function Fete({ circuit, rappel, sansTrain }: { circuit: Circuit; rappel?
   const retrait = perdues > 1 ? `Tu as enlevé le drapeau et ses ${perdues} montages.` : 'Tu as enlevé le drapeau.'
   return (
     <div className={ici ? `avis fete ${ici.sens === 'plein' ? 'alerte' : 'bravo'}${enFete ? ' fetee' : ''}` : 'fete'}>
-      <div role="status">
+      <div role="status" aria-live={muet && ici?.sens !== 'plein' ? 'off' : undefined}>
         {ici?.sens === 'monte' && (
           <div className={choix.seul ? 'decor seul' : 'decor'} aria-hidden="true">
             {enFete && (
