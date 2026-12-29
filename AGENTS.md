@@ -72,6 +72,8 @@ Le bilan des audits et des trois revues figure dans la description de la PR.
 - `src/domaine/` : géométrie, validation, solveur. Pur, sans interface.
 - `src/trois/` : scène three.js. `src/vues/` : écrans. `src/etat/` : données
   gardées sur l'appareil (clé `tchoutchou-v1`).
+- `src/babylon/` : le socle Babylon commun au jeu et à la nouvelle vue en
+  relief, en chantier (issue 646).
 - `src/jeu/` : le jeu « Chef de gare » (Babylon.js) ; `domaine/` pur et testé,
   chaque niveau réussi en test.
 - Unités : millimètres et degrés dans le domaine, centimètres à l'écran.
