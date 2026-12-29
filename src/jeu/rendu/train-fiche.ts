@@ -15,10 +15,12 @@ const GROSSIR = 1.7
 /** Au-dessus du point d'appui du véhicule, en centimètres : le dessus du rail. */
 const SUR_LE_RAIL = 0.4
 
-export function trainFiche(scene: Scene, modele: ModeleLoco, genres: readonly GenreVehicule[]): Objet[] {
+export function trainFiche(scene: Scene, modele: ModeleLoco, genres: readonly GenreVehicule[], place = 1): Objet[] {
   const formes: Vehicule[] = genres.map((g, i) => (g === 'locomotive' ? creerLocomotive(modele) : creerWagon(modele, i - 1, g)))
   // Une seule échelle pour toute la rame : la plus grande qui tient dans la place que le jeu donne à chacun.
-  const echelle = Math.min(GROSSIR, ...formes.map((v, i) => (LONGUEURS[genres[i] === 'locomotive' ? 'locomotive' : 'wagon'] - 6) / ((v.avant ?? (i === 0 ? 30 : 24)) + (v.arriere ?? (i === 0 ? 30 : 24)))))
+  // Sur un petit circuit les places sont plus courtes : le grossissement descend jusqu'à la taille d'« En relief ».
+  const tient = formes.map((v, i) => ((LONGUEURS[genres[i] === 'locomotive' ? 'locomotive' : 'wagon'] - 6) * place) / ((v.avant ?? (i === 0 ? 30 : 24)) + (v.arriere ?? (i === 0 ? 30 : 24))))
+  const echelle = Math.max(1, Math.min(GROSSIR, ...tient))
   return formes.map((v, i) => {
     const tete = genres[i] === 'locomotive'
     const racine = new TransformNode(tete ? 'locomotive' : 'wagon', scene)
@@ -68,6 +70,7 @@ export function trainFiche(scene: Scene, modele: ModeleLoco, genres: readonly Ge
       maillages,
       loco: tete,
       assise,
+      gabarit: echelle / GROSSIR,
       ...(tete ? { poste } : {}),
       assis: repere('assis', 0, 0),
       ...(tete ? { phare: repere('phare', ((v.avant ?? 30) + 1) * U, 20 * U) } : {}),

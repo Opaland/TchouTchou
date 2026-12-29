@@ -6,7 +6,8 @@
  */
 import type { Circuit, Element } from '../../domaine/circuit'
 import type { DefSegment } from './reseau'
-import type { DefGare, DefTrain, Forme, Niveau } from './partie'
+import { MARGE_QUAI, type DefGare, type DefTrain, type Forme, type Niveau } from './partie'
+import { longueurDe, LONGUEURS } from './trains'
 
 const L: Element = { piece: 'droite-longue' }
 const C: Element = { piece: 'droite-courte' }
@@ -182,12 +183,25 @@ export const NIVEAUX: Niveau[] = [
   },
 ]
 
+/** La place du train qui roule seul : sa locomotive et son wagon. */
+const LONGUEUR_GRIS = LONGUEURS.locomotive + LONGUEURS.wagon
+
 /** Le jeu libre : n'importe quel circuit fermé, avec une gare à chaque bout et, au choix, un train qui roule seul. */
-export function niveauLibre(circuit: Circuit, avecTrain: boolean, longueur: number, fiche?: { ville: number; plage: number; train: readonly string[] }): Niveau {
+export function niveauLibre(circuit: Circuit, avecTrain: boolean, longueur: number, fiche?: { ville: number; plage: number; train: readonly string[]; echelle?: number }): Niveau {
   const tour: DefSegment = seg('tour', 'a', 'a', circuit.elements)
-  // Les trains partent à la même distance de la gare quelle que soit sa place : jamais déjà à quai.
-  const decalage = fiche ? fiche.ville - longueur * 0.25 : 0
-  const depart = (part: number, plus: number) => (((decalage + longueur * part + plus) % longueur) + longueur) % longueur
+  const vehicules = fiche?.train.map((v) => (v === 'locomotive' ? 'locomotive' as const : 'wagon' as const))
+  const place = vehicules ? longueurDe({ vehicules, echelle: fiche!.echelle }) : 0
+  const sur = (s: number) => ((s % longueur) + longueur) % longueur
+  // Sur le circuit de la famille, le train attend entre les deux gares, du côté où elles sont le plus écartées :
+  // jamais déjà à quai quand la place le permet. Le train gris est au milieu de ce qui reste libre.
+  let nez = longueur * 0.02 + 210
+  let gris = longueur * 0.5 + 105
+  if (fiche) {
+    const avantVille = sur(fiche.ville - fiche.plage)
+    const [cible, arc] = avantVille >= longueur / 2 ? [fiche.ville, avantVille] : [fiche.plage, longueur - avantVille]
+    nez = sur(cible - Math.max(MARGE_QUAI + 10, (arc - place) / 2))
+    gris = sur(nez - place - (longueur - place - LONGUEUR_GRIS) / 2)
+  }
   return {
     id: 'libre',
     nom: circuit.nom,
@@ -195,7 +209,7 @@ export function niveauLibre(circuit: Circuit, avecTrain: boolean, longueur: numb
     reseau: { depart: 'a', segments: [tour] },
     // La première gare est celle de la fiche, et le train a ses wagons.
     gares: [gare('ville', 'tour', fiche?.ville ?? longueur * 0.25), gare('plage', 'tour', fiche?.plage ?? longueur * 0.75)],
-    trains: [rouge('tour', depart(0.02, 210), fiche ? { vehicules: fiche.train.map((v) => (v === 'locomotive' ? 'locomotive' : 'wagon')) } : {}), ...(avecTrain ? [fantome('tour', depart(0.5, 105), 1)] : [])],
+    trains: [rouge('tour', nez, vehicules ? { vehicules, echelle: fiche!.echelle } : {}), ...(avecTrain ? [fantome('tour', gris, 1)] : [])],
     voyageurs: [...fois(3, 'ville', 'plage'), ...fois(3, 'plage', 'ville')],
     temps: Math.round((longueur * 4) / 200),
   }

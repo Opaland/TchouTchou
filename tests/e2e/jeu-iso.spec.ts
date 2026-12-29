@@ -100,3 +100,52 @@ test('ouvert depuis la liste de « Chef de gare », le circuit a les mêmes chos
   await page.getByRole('button', { name: 'Tout', exact: true }).click()
   await verifier(page, plan)
 })
+
+interface Bord {
+  assis: number[]
+  devantOeil: number
+  rames: Array<{ id: string; vitesse: number }>
+  trains: Array<{ aBord: string[] }>
+}
+
+test('après « Demi-tour », chacun est assis une seule fois, et la cabine ne regarde pas à travers eux', async ({ page }) => {
+  test.setTimeout(300_000)
+  await preparer(page)
+  await page.getByRole('button', { name: 'Piloter dans le jeu' }).click()
+  const bord = async () => (await sonde(page)) as unknown as Bord
+  const assis = async () => (await bord()).assis.reduce((s, n) => s + n, 0)
+  // Jusqu'à la première gare : « Arrêt » en approchant, le train se range à quai et des voyageurs montent.
+  await page.getByRole('button', { name: 'Doucement' }).click()
+  const proche = () => toile(page).evaluate((c) => Object.values((c as unknown as { devant: () => Record<string, number | null> }).devant()).some((d) => d !== null && d > 0 && d < 250))
+  await expect.poll(proche, { timeout: 120_000, intervals: [200] }).toBe(true)
+  await page.getByRole('button', { name: /Arrêt/ }).click()
+  await expect.poll(assis, { timeout: 60_000 }).toBeGreaterThan(0)
+  await expect.poll(async () => (await bord()).rames[0]!.vitesse, { timeout: 30_000 }).toBe(0)
+  const montes = await assis()
+  await page.getByRole('button', { name: 'Changer de sens' }).click()
+  const depuis = (await sonde(page)).images
+  await expect.poll(async () => (await sonde(page)).images, { timeout: 30_000 }).toBeGreaterThan(depuis + 2)
+  expect(await assis()).toBe(montes)
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: /Changer de vue/ }).click()
+  const vu = (await sonde(page)).images
+  await expect.poll(async () => (await sonde(page)).images, { timeout: 30_000 }).toBeGreaterThan(vu + 2)
+  expect((await bord()).devantOeil).toBe(0)
+})
+
+test('depuis la liste de « Chef de gare », les rails mis à la place sur la fiche sont gardés', async ({ page }) => {
+  test.setTimeout(150_000)
+  await preparer(page)
+  // Un montage en cours, avec une droite de même longueur à la place du rail à clochette.
+  await page.evaluate(([code]) => {
+    const garde = JSON.parse(localStorage.getItem('tchoutchou-v1')!) as { state: Record<string, unknown> }
+    garde.state.montage = { circuit: code, etape: 1, absentes: [], adapte: code!.replace('K', 'T') }
+    localStorage.setItem('tchoutchou-v1', JSON.stringify(garde))
+  }, [CODE] as const)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Jouer', exact: true }).click()
+  await page.getByRole('button', { name: 'Tout', exact: true }).click()
+  await expect.poll(async () => (await sonde(page)).images, { timeout: 60_000 }).toBeGreaterThan(2)
+  const { iso } = await sonde(page)
+  expect(iso.choses.filter((c) => c.sorte === 'clochette')).toHaveLength(0)
+  expect(iso.choses.filter((c) => c.sorte === 'pont-arcs')).toHaveLength(1)
+})
