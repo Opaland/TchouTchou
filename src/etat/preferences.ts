@@ -106,3 +106,23 @@ export function garderTrainDuPlan(roule: boolean): void {
     // Navigation privée : le choix vaut pour cet écran seulement.
   }
 }
+
+/** « Imprimer aussi ce tableau » : coché sur une fiche, il le reste sur les suivantes. */
+const CLE_COMPTE_IMPRIME = 'tchoutchou-compte-imprime-v1'
+
+export function compteImprime(): boolean {
+  try {
+    return localStorage.getItem(CLE_COMPTE_IMPRIME) === 'oui'
+  } catch {
+    return false
+  }
+}
+
+export function garderCompteImprime(oui: boolean): void {
+  try {
+    if (oui) localStorage.setItem(CLE_COMPTE_IMPRIME, 'oui')
+    else localStorage.removeItem(CLE_COMPTE_IMPRIME)
+  } catch {
+    // Navigation privée : le choix vaut pour cette fiche seulement.
+  }
+}
