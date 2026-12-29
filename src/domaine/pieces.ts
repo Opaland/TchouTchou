@@ -185,8 +185,8 @@ export interface Coffret {
 
 /**
  * Ce que montrent les boîtes Ikea, compté sur les photos officielles
- * (docs/COFFRETS.md). Seuls les rails que l'application sait poser sont
- * comptés ; le reste (aiguillages, mini-droites) attend son lot.
+ * et croisé avec des relevés de tiers (docs/COFFRETS.md). Seules les pièces que
+ * l'application connaît sont comptées ; le reste (maisons, panneaux) attend son lot.
  */
 export const COFFRETS: Coffret[] = [
   {
@@ -204,12 +204,16 @@ export const COFFRETS: Coffret[] = [
   {
     id: 'lillabo-50',
     nom: 'Lillabo 50 pièces (rails seuls)',
-    contenu: { 'courbe-grande': 10, 'courbe-petite': 10, 'droite-longue': 5, 'droite-courte': 5 },
+    contenu: {
+      'droite-240': 5, 'droite-longue': 5, 'droite-courte': 5, 'droite-108': 5,
+      'droite-72': 2, 'droite-54-trous': 2, 'droite-54-tenons': 2,
+      'courbe-grande': 10, 'courbe-petite': 10, 'aiguillage-y': 2, 'aiguillage-y-boutons': 2,
+    },
   },
   {
     id: 'lillabo-10',
     nom: 'Lillabo lot de 10 rails',
-    contenu: { 'courbe-grande': 4, 'droite-longue': 2, 'droite-courte': 2 },
+    contenu: { 'courbe-grande': 4, 'droite-longue': 2, 'droite-courte': 2, 'aiguillage-y': 1, 'aiguillage-y-boutons': 1 },
   },
   {
     id: 'lillabo-pont',

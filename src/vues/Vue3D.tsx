@@ -1,6 +1,6 @@
 import { useCaisseDesAppuis } from './caisse'
-import { consigneRA, type EtatRA } from '../domaine/ra'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { ATTENTE_SOL, consigneRA, type EtatRA } from '../domaine/ra'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useRetour } from '../etat/retour'
 import { emprise, type Catalogue, type Circuit } from '../domaine/circuit'
 import { GRAND_CIRCUIT } from '../domaine/relief'
@@ -114,6 +114,19 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
   const [dansLaPiece, setDansLaPiece] = useState(false)
   const [etatRA, setEtatRA] = useState<EtatRA>('cherche')
   const [message, setMessage] = useState('')
+  const [solIntrouvable, setSolIntrouvable] = useState(false)
+  useEffect(() => {
+    if (!dansLaPiece || etatRA !== 'cherche') return
+    const minuteur = window.setTimeout(() => setSolIntrouvable(true), ATTENTE_SOL)
+    return () => {
+      window.clearTimeout(minuteur)
+      setSolIntrouvable(false)
+    }
+  }, [dansLaPiece, etatRA])
+  /** Sans cela, l'appui sur « Quitter » poserait aussi le circuit : la caméra reçoit les appuis sur l'écran. */
+  const sortieRA = useCallback((bouton: HTMLButtonElement | null) => {
+    bouton?.addEventListener('beforexrselect', (e) => e.preventDefault())
+  }, [])
   const [touche, setTouche] = useState(false)
   // Le jeu de la gare : voyageurs à bord, tours bouclés. `null` quand le circuit n'a pas d'arrêt en gare.
   const [gare, setGare] = useState<EtatGare | null>(null)
@@ -515,6 +528,11 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
     }
   }
 
+  const quitterLaPiece = () => {
+    scene.current?.quitterRA()
+    setDansLaPiece(false)
+  }
+
   if (!possible || panne) {
     return (
       <p className="avis">
@@ -546,7 +564,10 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
       <div ref={hote} className="toile" />
       {dansLaPiece ? (
         <div className="commandes">
-          <p className="aide" role="status">{consigneRA(etatRA)}</p>
+          <p className="aide consigne-ra" role="status">{consigneRA(etatRA, solIntrouvable)}</p>
+          <button ref={sortieRA} type="button" className="bouton" onClick={quitterLaPiece}>
+            Quitter la caméra
+          </button>
         </div>
       ) : casqueActif ? (
         // Dans un casque en carton on ne touche pas l'écran, et un bouton vu d'un seul œil gêne :

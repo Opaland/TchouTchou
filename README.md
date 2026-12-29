@@ -14,8 +14,8 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   relief. Caisse vide, les idées sont faites pour un coffret Lillabo de 45
   pièces, et l'écran le dit.
 - **Mes rails** : coffrets Lillabo en un geste, puis quantités pièce par pièce,
-  y compris les pièces d'autres jeux en bois : droites de 24, 10 et 5 cm,
-  aiguillages (à gauche, à droite, et les deux Y), passage à niveau, rail à
+  y compris les droites de 24, 10 et 5 cm, les aiguillages (à gauche, à
+  droite, et les deux Y), et les pièces d'autres jeux en bois : passage à niveau, rail à
   clochette, ponts à arcs, plaque tournante. Les idées de circuits emploient celles qui se traversent tout
   droit (un passage à niveau et une très petite droite à la place d'une droite
   courte, par exemple) et le plan comme la vue en relief les dessinent. Une
@@ -147,7 +147,10 @@ photos au format HEIC, et l'offre du navigateur de retenir la clé comme un mot
 de passe.
 
 La vue dans la pièce est vérifiée par des tests automatiques (production du
-modèle 3D, affichage du bouton), mais pas encore essayée sur un vrai téléphone.
+modèle 3D, affichage du bouton). Essayée le 29/12/2026 sur un Pixel 7 : le
+circuit se pose sur un sol carrelé et le train roule ; dans un train, le sol n'a pas été trouvé.
+Le bouton « Quitter la caméra » n'y a pas été essayé, et rien ne l'a été sur
+iPhone.
 Le train que l'on conduit, son décor, la nuit, la fumée, le capot vu de la
 cabine et le plein écran sont vérifiés par des captures d'écran automatiques ;
 les roues qui tournent et la caisse qui penche le sont sur les mesures de la

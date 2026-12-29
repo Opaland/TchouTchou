@@ -49,6 +49,18 @@ chaque genre). Ni rampe, ni pilier, ni véhicule.
 
 2 rampes, 2 piles en bois, 1 tablier droit à garde-corps.
 
+### Relevés de tiers lus le 29/12/2026
+
+- 50 pièces : la [page du coffret chez TrackDrawer](https://trackdrawer.com/startset/ikea-lillabo-50)
+  donne les mêmes nombres que ci-dessus. L'application les compte tous.
+- 20 pièces : [TrackDrawer](https://trackdrawer.com/startset/ikea-lillabo-20) et un
+  [décompte de 2010](https://www.ofoghlu.net/mt-blog002/2010/01/ikea_trains.html)
+  concordent sur 12 courbes, 2 droites et le pont.
+- Lot de 10 : la [page « 20 + 10 » de TrackDrawer](https://trackdrawer.com/startset/ikea-lillabo-20-10)
+  donne, par différence, 3 courbes, 2 droites de 205, 3 de 240 et 2 Y. Cela
+  contredit le comptage sur photo (4 courbes) : l'application garde la photo.
+- 45 pièces et ancien coffret de 25 : aucun décompte pièce par pièce trouvé.
+
 ## Cotes
 
 | Grandeur | Lillabo | Brio | Confiance |

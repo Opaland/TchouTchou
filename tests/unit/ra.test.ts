@@ -12,8 +12,19 @@ describe('voir le circuit dans la pièce', () => {
 
   it('la consigne suit ce qui se passe : chercher le sol, poser, déplacer', () => {
     expect(consigneRA('cherche')).toContain('Bougez doucement')
+    // Tenu droit, le téléphone vise le mur : les deux consignes disent de le pencher.
+    expect(consigneRA('cherche')).toContain('Basculez légèrement le téléphone vers le sol')
+    expect(consigneRA('cherche', true)).toContain('Basculez légèrement le téléphone vers le sol')
     expect(consigneRA('sol')).toContain('touchez l’écran pour poser')
     expect(consigneRA('pose')).toContain('déplacer')
     expect(new Set([consigneRA('cherche'), consigneRA('sol'), consigneRA('pose')]).size).toBe(3)
+  })
+
+  it('quand le sol reste introuvable, la consigne dit quoi changer ; trouvé, elle n’en parle plus', () => {
+    const insiste = consigneRA('cherche', true)
+    expect(insiste).toContain('bien éclairé')
+    expect(insiste).toContain('qui roule')
+    expect(consigneRA('sol', true)).toBe(consigneRA('sol'))
+    expect(consigneRA('pose', true)).toBe(consigneRA('pose'))
   })
 })
