@@ -77,3 +77,20 @@ test('pièce dessinée et rails manquants à la fois : toujours une seule page',
   await page.emulateMedia({ media: 'print' })
   expect(await pages(page)).toBe(1)
 })
+
+for (const [cas, caisse] of [
+  ['tableau « Ce qui reste »', { arbre: 4, gare: 1, 'droite-72': 2, 'passage-a-niveau': 1 }],
+  ['tableau et rails manquants', { arbre: 4, gare: 1, 'droite-72': 2, 'passage-a-niveau': 1, 'courbe-grande': 2, 'droite-longue': 1 }],
+] as const) {
+  test(`pièce dessinée, ${cas} à la fois : toujours une seule page`, async ({ page }) => {
+    await arriver(page)
+    await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { piece: { largeur: 3000, profondeur: 2500, meubles: [] } }, version: 0 })))
+    await remplirCaisse(page, 1, caisse)
+    await page.goto('/#circuit=CCDDCDDCDDMCCNGGCGGCGGLL&nom=Le%20huit')
+    await expect(page.locator('.fiche .pose')).toBeVisible()
+    await page.getByRole('checkbox', { name: 'Imprimer aussi ce tableau' }).check()
+    await page.emulateMedia({ media: 'print' })
+    await expect(page.locator('.compte table')).toBeVisible()
+    expect(await pages(page)).toBe(1)
+  })
+}

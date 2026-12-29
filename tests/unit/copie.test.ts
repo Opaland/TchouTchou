@@ -125,11 +125,14 @@ describe('la copie des données dans un fichier', () => {
     expect(lireCopie('x'.repeat(COPIE_MAX), JOUR)).toEqual({ ok: false, raison: 'illisible' })
   })
   it('dit ce qu’elle contient, pour qu’on sache ce qu’on remplace', () => {
-    expect(contenu(pleine)).toEqual({ rails: 20, autres: 0, vehicules: 8, circuits: 1, defis: 0, etoiles: 0, ecartes: 0, piece: true, enCours: true })
-    expect(contenu(DONNEES_DEFAUT)).toEqual({ rails: 0, autres: 0, vehicules: 0, circuits: 0, defis: 0, etoiles: 0, ecartes: 0, piece: false, enCours: false })
+    expect(contenu(pleine)).toEqual({ rails: 20, autres: 0, vehicules: 8, circuits: 1, defis: 0, etoiles: 0, ecartes: 0, decors: 0, piece: true, enCours: true })
+    expect(contenu(DONNEES_DEFAUT)).toEqual({ rails: 0, autres: 0, vehicules: 0, circuits: 0, defis: 0, etoiles: 0, ecartes: 0, decors: 0, piece: false, enCours: false })
     // Des circuits écartés ou des étoiles, seuls : ce n'est pas « rien », les remplacer les perd.
     const reste = { ...DONNEES_DEFAUT, ecartes: pleine.favoris.map((f) => f.circuit), montesRetires: ['GGGGGGGG', 'LGGGGLGGGG'] }
     expect(dire(contenu(reste))).toBe('2 étoiles de circuits retirés et 1 circuit écarté')
+    // Des décors posés, seuls : une copie d'avant « Décorer » les efface, il faut le voir avant de dire oui.
+    const decore = { ...DONNEES_DEFAUT, decors: { GGGGGGGG: [{ genre: 'arbre' as const, variante: 0, x: 0, y: 0 }, { genre: 'gare' as const, variante: 0, x: 9, y: 9 }], LGGGGLGGGG: [{ genre: 'arbre' as const, variante: 0, x: 5, y: 5 }] } }
+    expect(dire(contenu(decore))).toBe('3 décors posés')
     // Une caisse de piliers sans un seul rail n'est pas « rien ».
     expect(contenu({ ...DONNEES_DEFAUT, inventaire: { pilier: 3 } })).toMatchObject({ rails: 0, autres: 3 })
   })

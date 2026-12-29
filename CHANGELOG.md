@@ -47,11 +47,25 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   ramène au circuit. Le bouton n’a pas encore été essayé sur un vrai téléphone.
 - **Voir dans ma pièce : la consigne dit de basculer légèrement le
   téléphone vers le sol.** Tenu droit, il ne trouve rien.
+- **Réglages ouverts dans deux fenêtres : enregistrer une mesure ne remet plus
+  l’ancienne valeur d’une autre.** Seules les mesures retouchées attendent ; les
+  autres suivent ce qui vient d’être enregistré ailleurs. Et une mesure au
+  demi-millimètre n’est plus arrondie quand on en change une autre.
+- **Une mesure refusée garde la raison du refus** quand on change d’écran et
+  qu’on revient, jusqu’à ce qu’on y retouche. Elle se lit au-dessus des mesures :
+  sur téléphone, elle restait cachée sous le menu.
+- **« Imprimer aussi ce tableau » est retenu** d’une fiche à l’autre. Avec la
+  pièce de la maison dessinée, la feuille reste unique.
+- **Copie de secours : les décors posés sont comptés.** Avant de remplacer, la
+  question dit combien il y en a sur l’appareil et dans la copie. Un appareil
+  qui n’avait que des décors passait pour vide, et les perdait sans le dire.
 
 #### Préparations techniques
 
 - **Le jeu et la nouvelle vue partagent le même socle 3D** : choix de la finesse
   selon l’appareil, pauses quand il peine, reprise à la bonne taille.
+- **Les essais de la nouvelle vue attendent que tout soit dessiné** : ils
+  échouaient parfois sans raison, et retenaient la mise en ligne.
 
 ## 1.7.0 — 28 décembre 2026
 
