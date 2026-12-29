@@ -28,7 +28,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **« Demander à Claude » : une page rechargée pendant l’attente le dit.** La
   réponse est perdue et la demande a pu être facturée : un avis en haut des
   idées le signale, et l’envie déjà écrite revient dans son champ. Elle n’est
-  gardée que dans cet onglet, jusqu’à ce que l’avis soit lu.
+  gardée que dans cet onglet, jusqu’à la demande suivante ou « Compris ».
 
 ## 1.7.0 — 28 décembre 2026
 

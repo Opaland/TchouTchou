@@ -31,8 +31,10 @@ interface Etat {
   arreter: () => void
   recommencer: () => void
   revoir: () => void
-  /** L'avis de la demande perdue est lu : l'encart s'ouvre sur l'envie. */
+  /** L'encart s'ouvre sur l'envie perdue. Elle reste de côté : aller chercher sa clé peut encore recharger la page. */
   reprendre: () => void
+  /** « Compris » : l'avis ne reviendra plus. */
+  accuserPerte: () => void
 }
 
 const NOM_ENVOI = 'tchoutchou-envoi-claude'
@@ -47,7 +49,7 @@ function marquerEnvoi(envie: string | null) {
   }
 }
 
-/** L'envie qu'attendait une page d'avant, quand elle s'est fermée. La marque reste tant que l'avis n'est pas lu. */
+/** L'envie qu'attendait une page d'avant, quand elle s'est fermée. La marque reste jusqu'à la demande suivante, ou « Compris ». */
 function envoiPerdu(): string | null {
   try {
     return window.sessionStorage.getItem(NOM_ENVOI)?.slice(0, ENVIE_MAX) ?? null
@@ -152,9 +154,10 @@ export const useAssistant = create<Etat>()((set, get) => ({
   },
   // Les conseils sont payés : une autre envie les garde de côté jusqu'à la réponse suivante.
   recommencer: () => set({ etape: 'saisie', souci: null }),
-  reprendre: () => {
+  reprendre: () => set({ perdue: false, ouvert: true }),
+  accuserPerte: () => {
     marquerEnvoi(null)
-    set({ perdue: false, ouvert: true })
+    set({ perdue: false })
   },
   revoir: () => set((s) => (s.message ? { etape: 'reponse', souci: null } : {})),
 }))

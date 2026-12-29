@@ -256,8 +256,8 @@ prévu décline la demande, le service peut la confier à un autre de ses modèl
 Le comptage à relire (des nombres et des remarques, jamais les photos) est
 gardé jusqu'à la fermeture de l'onglet, pour ne pas perdre une analyse payée.
 La phrase écrite pour Claude est gardée dans l'onglet le temps de l'attente ; si
-la page est rechargée, elle y reste jusqu'à ce que l'avis de la demande perdue
-soit lu.
+la page est rechargée, elle y reste jusqu'à la demande suivante, ou jusqu'à ce
+que l'avis soit fermé.
 
 La clé Anthropic se saisit dans Réglages. **Par défaut elle n'est gardée qu'en
 mémoire**, le temps de la visite. La case « Se souvenir de la clé sur cet

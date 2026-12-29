@@ -31,7 +31,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('la demande à Claude perdue par un rechargement', () => {
-  it('se dit tant que l’avis n’est pas lu, et l’envie revient', async () => {
+  it('se dit jusqu’à « Compris », et l’envie revient', async () => {
     service.demanderConseil.mockReturnValue(new Promise(() => undefined))
     void envoyer(await ouvrirPage())
     await vi.waitFor(() => expect(sessionStorage.getItem(NOM)).not.toBeNull())
@@ -42,6 +42,11 @@ describe('la demande à Claude perdue par un rechargement', () => {
     expect(page.getState()).toMatchObject({ perdue: true, envie: 'un pont' })
     page.getState().reprendre()
     expect(page.getState()).toMatchObject({ perdue: false, ouvert: true, envie: 'un pont' })
+    // Partir chercher sa clé peut recharger la page : l'envie n'est toujours pas perdue.
+    const suivante = await ouvrirPage()
+    expect(suivante.getState()).toMatchObject({ perdue: true, envie: 'un pont' })
+    suivante.getState().accuserPerte()
+    expect(suivante.getState().perdue).toBe(false)
     expect((await ouvrirPage()).getState()).toMatchObject({ perdue: false, envie: '' })
   })
 

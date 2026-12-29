@@ -368,6 +368,8 @@ export function Idees() {
       <h1 ref={titre} tabIndex={-1}>
         Idées de circuits
       </h1>
+      {/* Avant la présentation : en très gros caractères, plus bas, l'avis passerait sous le menu. */}
+      {!essai && !cherche && <DemandePerdue apres={() => titre.current?.focus({ preventScroll: true })} />}
       <p className="chapo">
         {typo(
           essai
@@ -375,7 +377,6 @@ export function Idees() {
             : `Des circuits fermés, faits avec une partie des ${rails} rails de votre caisse.`,
         )}
       </p>
-      {!essai && !cherche && <DemandePerdue />}
       <AjoutCaisse apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
       {/* Pas pendant la recherche : ils passeraient sous le premier circuit une demi-seconde plus tard, et tout sauterait sous le doigt. */}
       {!lotMontre && !cherche && outils}

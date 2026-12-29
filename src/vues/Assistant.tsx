@@ -30,12 +30,12 @@ const SOUCIS: Record<Souci, string> = {
 }
 
 /** En haut des idées : la page s'est fermée pendant l'attente. L'encart est tout en bas, personne ne l'y verrait. */
-export function DemandePerdue() {
-  const { perdue, reprendre } = useAssistant()
+export function DemandePerdue({ apres }: { apres: () => void }) {
+  const { perdue, reprendre, accuserPerte } = useAssistant()
   if (!perdue) return null
   return (
     <div className="avis alerte" role="status">
-      <p>{typo('Une demande à Claude était en cours quand la page s’est fermée : sa réponse est perdue, et elle a pu être comptée sur votre compte Anthropic.')}</p>
+      <p>{typo('La page s’est fermée pendant une demande à Claude : la réponse est perdue, et la demande a pu être facturée.')}</p>
       <div className="actions">
         <button
           type="button"
@@ -51,6 +51,16 @@ export function DemandePerdue() {
           }}
         >
           Revoir ma demande
+        </button>
+        <button
+          type="button"
+          className="bouton discret"
+          onClick={() => {
+            accuserPerte()
+            apres()
+          }}
+        >
+          Compris
         </button>
       </div>
     </div>
@@ -109,7 +119,7 @@ export function Assistant() {
       <div ref={corps}>
       {!cle ? (
         <>
-          <p>{typo('Claude peut chercher un circuit d’après votre envie, avec votre compte Anthropic (service payant).')}{envie.trim() !== '' && ' Votre envie vous attend ici.'}</p>
+          <p>{typo('Claude peut chercher un circuit d’après votre envie, avec votre compte Anthropic (service payant).')}{envie.trim() !== '' && typo(` Votre envie vous attend ici : « ${envie.trim()} ».`)}</p>
           <button
             type="button"
             className="bouton"
