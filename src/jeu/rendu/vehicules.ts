@@ -21,6 +21,8 @@ export interface Objet {
   assis: TransformNode
   /** La hauteur où l'on s'assoit, quand la caisse est plus haute qu'un wagonnet, en centimètres. */
   assise?: number
+  /** Sa taille rapportée à celle des grands trains : les bonshommes se serrent d'autant. */
+  gabarit?: number
   /** D'où l'on regarde depuis la cabine : en avant du milieu et en hauteur, en centimètres. */
   poste?: { avance: number; haut: number }
   maillages: Mesh[]

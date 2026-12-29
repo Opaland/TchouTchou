@@ -5,7 +5,7 @@
  */
 import { echantillonner, longueurTotale, type Catalogue, type Circuit } from '../../domaine/circuit'
 import { placerCoffret, type Jouet } from '../../domaine/coffret'
-import { placerDecor, type Decor } from '../../domaine/decor'
+import { branches, placerDecor, type Decor } from '../../domaine/decor'
 import { situerAvec, type DecorPose } from '../../domaine/decor-pose'
 import { arretEnGare } from '../../domaine/gare'
 import type { ModeleLoco } from '../../domaine/locomotives'
@@ -13,7 +13,7 @@ import { composerTrain, type GenreVehicule, type Materiel } from '../../domaine/
 import type { Melodie } from '../../domaine/melodie'
 import type { Inventaire } from '../../domaine/pieces'
 import { appuisPoses, type Appui } from '../../domaine/validation'
-import { LONGUEURS } from './trains'
+import { longueurDe } from './trains'
 
 export interface ChoixFamille {
   /** Le circuit sous lequel les décors sont gardés, quand des rails ont été échangés sur la fiche. */
@@ -39,6 +39,8 @@ export interface MondeFiche {
   jouets: Jouet[]
   /** Le train, de la locomotive au dernier. */
   train: GenreVehicule[]
+  /** La place que le jeu donne à chaque véhicule, rapportée à celle de ses propres trains. */
+  echelle: number
   modele: ModeleLoco
   melodie: Melodie | null
   /** Où le train s'arrête, le long du circuit : la gare de la fiche, et en face celle où mènent ses voyageurs. */
@@ -66,6 +68,8 @@ function seconde(c: Circuit, cat: Catalogue, largeur: number, pris: ReadonlyArra
   const tour = distances.at(-1) ?? 0
   const ecart = (s: number) => Math.abs(((((s - vise) % tour) + tour * 1.5) % tour) - tour / 2)
   const ordre = voie.map((p, i) => ({ p, s: distances[i]! })).filter(({ s }) => ecart(s) <= tour / 4).sort((a, b) => ecart(a.s) - ecart(b.s))
+  // La voie qui s'écarte d'un aiguillage est posée elle aussi.
+  const posee = [...voie, ...branches(c, cat)]
   for (const { p, s } of ordre) {
     const type = cat.get(c.elements[p.element % n]!.piece)
     if (p.z > 1 || type?.habit) continue
@@ -74,7 +78,7 @@ function seconde(c: Circuit, cat: Catalogue, largeur: number, pris: ReadonlyArra
     for (const cote of [1, -1]) {
       const x = p.x - Math.sin(cap) * cote * recul
       const y = p.y + Math.cos(cap) * cote * recul
-      if (voie.some((q) => Math.hypot(q.x - x, q.y - y) < RAYON_GARE + largeur / 2)) continue
+      if (posee.some((q) => Math.hypot(q.x - x, q.y - y) < RAYON_GARE + largeur / 2)) continue
       if (pris.some((d) => Math.hypot(d.x - x, d.y - y) < RAYON_GARE + d.rayon)) continue
       return { s, gare: { genre: 'gare', x, y, cap: p.cap + (cote === 1 ? 180 : 0), rayon: RAYON_GARE, variante: 0 } }
     }
@@ -82,12 +86,30 @@ function seconde(c: Circuit, cat: Catalogue, largeur: number, pris: ReadonlyArra
   return { s: vise % (tour || 1), gare: null }
 }
 
-/** Le train de la fiche, raccourci s'il ne laissait plus au jeu la place d'aller d'une gare à l'autre. */
-function trainDuJeu(voulu: GenreVehicule[], tour: number): GenreVehicule[] {
+/**
+ * Combien de bonshommes on dessine sur un véhicule. `sienne` : la rame qu'on conduit, en jeu libre ; sans
+ * wagon (l'autorail de la fiche), elle montre ses passagers sur la locomotive.
+ */
+export function siegesDessines(genre: GenreVehicule | 'voiture', vehicules: number, sienne: boolean): number {
+  if (genre !== 'locomotive') return 4
+  return sienne && vehicules === 1 ? 2 : 0
+}
+
+/** La plus petite place par véhicule : en deçà, les wagons se chevaucheraient à l'écran. */
+const SERRE = 0.6
+/** La place du train qui roule seul, et un peu de jeu à chacun de ses bouts. */
+const POUR_LE_GRIS = 290
+
+/**
+ * Le train de la fiche, entier. S'il ne tient pas à l'aise entre les deux gares, ses véhicules se serrent ;
+ * un wagon n'est retiré que s'il n'a physiquement pas sa place sur la boucle.
+ */
+function trainDuJeu(voulu: GenreVehicule[], tour: number): { train: GenreVehicule[]; echelle: number } {
   const train = [...voulu]
-  const longueur = () => train.reduce((s, v) => s + LONGUEURS[v === 'locomotive' ? v : 'wagon'], 0)
-  while (train.length > 2 && longueur() > tour * 0.45) train.pop()
-  return train
+  const place = (echelle: number) => longueurDe({ vehicules: train.map((v) => (v === 'locomotive' ? v : 'wagon')), echelle })
+  const echelle = Math.max(SERRE, Math.min(1, (tour / 2 - 150) / place(1)))
+  while (train.length > 2 && place(echelle) > tour - POUR_LE_GRIS) train.pop()
+  return { train, echelle }
 }
 
 export function mondeFiche(c: Circuit, cat: Catalogue, largeur: number, f: ChoixFamille): MondeFiche {
@@ -110,7 +132,7 @@ export function mondeFiche(c: Circuit, cat: Catalogue, largeur: number, f: Choix
     pays,
     annonces,
     jouets,
-    train: trainDuJeu(composerTrain(f.materiel, f.modele, tour), tour),
+    ...trainDuJeu(composerTrain(f.materiel, f.modele, tour), tour),
     modele: f.modele,
     melodie: f.melodie,
     ville,

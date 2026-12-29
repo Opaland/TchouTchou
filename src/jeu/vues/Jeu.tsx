@@ -7,6 +7,7 @@ import { useMagasin } from '../../etat/magasin'
 import { lirePreferences } from '../../etat/preferences'
 import { decorsDu } from '../../domaine/decor-suit'
 import { tunnelsVoulus } from '../../domaine/demande'
+import { reprise } from '../../domaine/montage'
 import { useCaisseDesAppuis } from '../../vues/caisse'
 import { mondeFiche } from '../domaine/monde-fiche'
 import { refusDeJouer } from '../domaine/libre'
@@ -19,11 +20,11 @@ import { PartieEcran } from './PartieEcran'
 import { Scores } from './Scores'
 import '../jeu.css'
 
-type Choix = { niveau: number } | { libre: Circuit; avecTrain: boolean } | null
+type Choix = { niveau: number } | { libre: Circuit; origine?: Circuit; avecTrain: boolean } | null
 
 export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Circuit | null }) {
   const quitter = useJeu((s) => s.quitter)
-  const { favoris, cotes, decors, materiel, inventaire, voulu } = useMagasin()
+  const { favoris, cotes, decors, materiel, inventaire, voulu, montage } = useMagasin()
   const [joueur, setJoueur] = useState(lireJoueur)
   const [etoiles, setEtoiles] = useState(() => lireEtoiles(joueur))
   const changerDeJoueur = (j: Joueur) => {
@@ -42,7 +43,7 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
   const fiche = useMemo(() => {
     if (!libre || refus) return null
     const c = libre.libre
-    const garde = (libre.libre === circuit && origine) || c
+    const garde = libre.origine ?? ((libre.libre === circuit && origine) || c)
     const prefs = lirePreferences()
     const monde = mondeFiche(c, catLibre, cotes.largeur, {
       origine: garde,
@@ -55,6 +56,11 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
     })
     return { circuit: c, largeur: cotes.largeur, monde }
   }, [libre?.libre, refus, circuit, origine, catLibre, cotes.largeur, decors, caisse, inventaire, voulu, materiel]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Les rails mis à la place de ceux qu'on n'a pas sur la fiche, tant que le montage est en cours.
+  const ouvrirLibre = (garde: Circuit) => {
+    const elements = reprise(montage, garde)?.elements
+    setChoix({ libre: elements ? { ...garde, elements } : garde, origine: garde, avecTrain: false })
+  }
   const niveauDuCircuit = useMemo(
     () => (libre && fiche ? niveauLibre(libre.libre, libre.avecTrain, longueurTotale(libre.libre, catLibre), fiche.monde) : null),
     [libre, fiche, catLibre],
@@ -121,7 +127,7 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
           <ul className="jeu-libres">
             {favoris.map((f) => (
               <li key={f.ajoute}>
-                <button type="button" className="bouton" onClick={() => setChoix({ libre: f.circuit, avecTrain: false })}>{f.circuit.nom}</button>
+                <button type="button" className="bouton" onClick={() => ouvrirLibre(f.circuit)}>{f.circuit.nom}</button>
               </li>
             ))}
           </ul>

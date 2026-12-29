@@ -42,7 +42,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   le pont et ses piliers, les tunnels, ce que vous avez posé (gare, arbres,
   animaux), le paysage et les jouets, les clochettes de votre mélodie, votre
   locomotive et les wagons de « Mes trains ». La gare du quartier Plage, propre
-  au jeu, se met à l’écart de ce qui est posé.
+  au jeu, se met à l’écart de ce qui est posé. Sur un petit circuit, le train
+  est dessiné plus petit pour garder tous ses wagons.
 - **Le guide de montage donne au tunnel et aux piliers leur propre étape.** Ils
   se posent avant le rail, avec leur seule image ; le compteur en compte autant
   que de pièces à sortir, et « Je ne la trouve pas » peut les signaler.

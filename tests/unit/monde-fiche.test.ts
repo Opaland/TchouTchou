@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { longueurTotale, type Circuit } from '../../src/domaine/circuit'
 import { LOCOMOTIVES } from '../../src/domaine/locomotives'
 import { decoder } from '../../src/domaine/partage'
+import { branches } from '../../src/domaine/decor'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
-import { mondeFiche, type ChoixFamille } from '../../src/jeu/domaine/monde-fiche'
+import { mondeFiche, siegesDessines, type ChoixFamille } from '../../src/jeu/domaine/monde-fiche'
 import { niveauLibre } from '../../src/jeu/domaine/niveaux'
 import { avancer, creerPartie } from '../../src/jeu/domaine/partie'
 import { aller } from './jeu-pilote'
@@ -78,5 +79,43 @@ describe('la partie sur le circuit de la famille', () => {
         expect(p.gagnee, `${train.length} véhicule(s), gare à ${Math.round(ville)} mm`).toBe(true)
         expect(p.boums).toBe(0)
       }
+  })
+})
+
+describe('ce que la revue a trouvé', () => {
+  const six = { locomotive: 1, wagon: 3, voiture: 3 }
+  const petit = circuit('GGGGGGGG')
+
+  it('garde tous les wagons de la fiche sur un petit rond', () => {
+    const m = monde(petit, { materiel: six })
+    expect(m.train).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'voiture', 'voiture', 'voiture'])
+  })
+
+  it('ne se heurte pas au départ avec ce long train et le train gris', () => {
+    const m = monde(petit, { materiel: six })
+    const p = creerPartie(niveauLibre(petit, true, longueurTotale(petit, cat), m), cat)
+    for (let i = 0; i < 40; i++) avancer(p, 0.05)
+    expect(p.boums).toBe(0)
+    expect(p.rames[0]!.aBord).toHaveLength(0)
+  })
+
+  it('se gagne avec ce long train sur ce petit rond', () => {
+    const m = monde(petit, { materiel: six })
+    const p = creerPartie(niveauLibre(petit, false, longueurTotale(petit, cat), m), cat)
+    for (let i = 0; i < 6 && !p.gagnee; i++) aller(p, 'rouge', i % 2 ? 'plage' : 'ville')
+    expect(p.gagnee).toBe(true)
+    expect(p.boums).toBe(0)
+  })
+
+  it('ne met pas la seconde gare sur la branche d’un aiguillage', () => {
+    const temoin = circuit('LGGYGGPPGGyGG')
+    const g = monde(temoin).secondeGare
+    for (const q of g ? branches(temoin, cat) : []) expect(Math.hypot(q.x - g!.x, q.y - g!.y)).toBeGreaterThanOrEqual(g!.rayon + COTES_DEFAUT.largeur / 2)
+  })
+
+  it('ne dessine personne sur la locomotive seule d’un niveau', () => {
+    expect(siegesDessines('locomotive', 1, false)).toBe(0)
+    expect(siegesDessines('locomotive', 1, true)).toBe(2)
+    expect(siegesDessines('wagon', 2, false)).toBe(4)
   })
 })
