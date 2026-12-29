@@ -28,11 +28,8 @@ export interface Part {
 
 export interface Recueil {
   lots: Map<string, Lot>
-  /**
-   * Recopie un objet, à l'échelle `echelle` (1 : le millimètre du plan). `parTeinte` : une matière par couleur
-   * au lieu de la couleur des sommets, pour les trains, que le jeu éclaircit à la nuit tombée.
-   */
-  ajouter: (objet: THREE.Object3D, echelle?: number, parTeinte?: boolean) => Part[]
+  /** Recopie un objet du plan. */
+  ajouter: (objet: THREE.Object3D) => Part[]
 }
 
 /** Un centimètre de la scène vaut dix millimètres. */
@@ -50,7 +47,7 @@ export function recueil(): Recueil {
 
   return {
     lots,
-    ajouter(objet, echelle = 1, parTeinte = false) {
+    ajouter(objet) {
       objet.updateMatrixWorld(true)
       const debuts = new Map<string, number>()
       objet.traverse((o) => {
@@ -76,7 +73,7 @@ export function recueil(): Recueil {
             }
           }
           rotation.getNormalMatrix(matrice)
-          const fixe = sorte === 'vitre' || sorte === 'lampe' || parTeinte
+          const fixe = sorte === 'vitre' || sorte === 'lampe'
           // Avec la couleur des sommets, un objet déjà réuni porte plusieurs teintes : on les range une à une.
           const n = index ? index.count : position.count
           const retourne = matrice.determinant() < 0
@@ -92,7 +89,7 @@ export function recueil(): Recueil {
             for (const s of trois) {
               sommet.fromBufferAttribute(position, s).applyMatrix4(matrice)
               // Le plan de three.js a ses y vers -z ; celui du jeu, vers +z.
-              lot.positions.push(sommet.x * U * echelle, sommet.y * U * echelle, -sommet.z * U * echelle)
+              lot.positions.push(sommet.x * U, sommet.y * U, -sommet.z * U)
               if (normal) normale.fromBufferAttribute(normal, s).applyMatrix3(rotation).normalize()
               else normale.set(0, 1, 0)
               lot.normales.push(normale.x, normale.y, -normale.z)
@@ -106,15 +103,15 @@ export function recueil(): Recueil {
   }
 }
 
-/** Les objets du jeu, un par lot. `train` : des matières à part, que la nuit éclaircit. */
-export function mailler(scene: Scene, r: Recueil, prefixe: string, train = false): Map<string, Mesh> {
+/** Les objets du jeu, un par lot. */
+export function mailler(scene: Scene, r: Recueil, prefixe: string): Map<string, Mesh> {
   const maillages = new Map<string, Mesh>()
   for (const [cle, lot] of r.lots) {
     const matiere =
       lot.matiere === 'lampe' ? peinture(scene, '#fff2c4', { genre: 'lampe' })
-      : lot.matiere === 'vitre' ? peinture(scene, lot.teinte!, { genre: 'vitre', train })
+      : lot.matiere === 'vitre' ? peinture(scene, lot.teinte!, { genre: 'vitre' })
       // La couleur est dans les sommets : la matière est blanche.
-      : peinture(scene, lot.teinte ?? (lot.matiere === 'double' ? '#fefefe' : '#ffffff'), { genre: 'mat', train })
+      : peinture(scene, lot.teinte ?? (lot.matiere === 'double' ? '#fefefe' : '#ffffff'), { genre: 'mat' })
     if (lot.matiere === 'double') {
       matiere.backFaceCulling = false
       matiere.twoSidedLighting = true
