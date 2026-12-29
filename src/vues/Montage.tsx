@@ -143,7 +143,12 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     noterMontage(circuit, rang, restantes, rails, { appui: appui || undefined, sansAppui: sans })
 
   const avancer = (trouvee: boolean, instant: number) => {
-    if (instant - dernierAppui.current < (trouvee ? DELAI_ENTRE_DEUX_PIECES : DELAI_DOUBLE_APPUI)) return
+    if (instant - dernierAppui.current < (trouvee || propose ? DELAI_ENTRE_DEUX_PIECES : DELAI_DOUBLE_APPUI)) {
+      // « Passer ce rail » prend la place de « Je ne la trouve pas », sous le doigt : tant qu'il tapote, l'échange
+      // reste là pour être lu, et le délai repart. Une fois posé, l'appui suivant compte (issue 906).
+      if (propose) noterAppui(instant)
+      return
+    }
     noterAppui(instant)
     setNotee(trouvee ? 0 : instant)
     setAnnonceReprise(false)
@@ -432,7 +437,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
               <Icone nom="pose" />
               {typo('J’échange')}
             </button>
-            <button type="button" className="bouton" onClick={(e) => avancer(false, e.timeStamp)}>
+            <button type="button" className="bouton" aria-disabled={attente > 0 || undefined} onClick={(e) => avancer(false, e.timeStamp)}>
               <Icone nom="introuvable" />
               Passer ce rail
             </button>

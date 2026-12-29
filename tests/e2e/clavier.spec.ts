@@ -191,3 +191,69 @@ test('un nombre en attente ne passe pas par-dessus l’annonce d’un coffret (i
   expect(entendu).toHaveLength(1)
   expect(entendu[0]).toMatch(/^La caisse vient de changer/)
 })
+
+/** Le rond, caisse remplie : une grande courbe introuvable s'échange contre deux petites. */
+async function guideDuRond(page: Page) {
+  await arriver(page)
+  await remplirCaisse(page)
+  await page.goto(ROND)
+  await entrer(page, bouton(page, 'Monter ce circuit'))
+  await expect(page.locator('.etape .rang')).toHaveText('Pièce 1 sur 8')
+}
+
+/** L'écart entre deux appuis se mesure à l'heure des appuis eux-mêmes : un test qui a traîné ne prouve rien. */
+async function chronometrer(page: Page) {
+  await page.evaluate(() => {
+    const instants: number[] = []
+    ;(window as unknown as { instants: number[] }).instants = instants
+    document.addEventListener('click', (e) => instants.push(e.timeStamp), true)
+  })
+  return () => page.evaluate(() => (window as unknown as { instants: number[] }).instants)
+}
+
+test('« Je ne la trouve pas », puis des appuis au même point : l’échange reste à lire (issue 906)', async ({ page }) => {
+  await guideDuRond(page)
+  const cible = bouton(page, 'Je ne la trouve pas')
+  await cible.scrollIntoViewIfNeeded()
+  const boite = (await cible.boundingBox())!
+  const instants = await chronometrer(page)
+  const point = [boite.x + boite.width / 2, boite.y + boite.height / 2] as const
+  // Un enfant qui tapote : le délai repart à chaque appui, même au-delà d'une seconde en tout.
+  for (let i = 0; i < 4; i++) {
+    if (i > 0) await page.waitForTimeout(500)
+    await page.mouse.click(...point)
+  }
+  const passer = bouton(page, 'Passer ce rail')
+  await expect(passer).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.locator('.etape .consigne')).toHaveText(/^À la place/)
+  const [premier, ...suite] = await instants()
+  expect(suite.at(-1)! - premier!).toBeGreaterThan(1000)
+  // Voulu, l'appui suivant compte, au même endroit.
+  await expect(passer).not.toHaveAttribute('aria-disabled')
+  await page.mouse.click(...point)
+  await expect(page.locator('.etape .rang')).toHaveText('Pièce 2 sur 8')
+})
+
+test('au clavier aussi : un second Entrée ne passe pas le rail, le suivant oui (issue 906)', async ({ page }) => {
+  await guideDuRond(page)
+  await entrer(page, bouton(page, 'Je ne la trouve pas'))
+  await page.waitForTimeout(500)
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.etape .consigne')).toHaveText(/^À la place/)
+  const passer = bouton(page, 'Passer ce rail')
+  await expect(passer).toBeFocused()
+  await expect(passer).not.toHaveAttribute('aria-disabled')
+  await expect(page.locator('.etape .consigne')).toHaveText(/^À la place/)
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.etape .rang')).toHaveText('Pièce 2 sur 8')
+  // Le rail suivant se cherche de la même façon, sans avoir quitté le bouton.
+  await expect(bouton(page, 'Je ne la trouve pas')).toBeFocused()
+})
+
+test('« J’échange » répond tout de suite, sans attendre la seconde (issue 906)', async ({ page }) => {
+  await guideDuRond(page)
+  await entrer(page, bouton(page, 'Je ne la trouve pas'))
+  await page.waitForTimeout(500)
+  await entrer(page, bouton(page, 'J’échange'))
+  await expect(page.locator('.etape .rang')).toHaveText('Pièce 1 sur 9')
+})
