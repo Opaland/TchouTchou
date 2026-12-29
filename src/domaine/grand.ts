@@ -20,6 +20,13 @@ export interface Geant {
   pont: boolean
 }
 
+/**
+ * La silhouette : des dents à peu près égales, un sapin (les plus longues au milieu), un escalier, ou une dent
+ * longue puis une courte. Sans elle, tous les géants d'une même caisse se ressemblaient.
+ */
+export const PROFILS = ['egales', 'sapin', 'escalier', 'alterne'] as const
+export type Profil = (typeof PROFILS)[number]
+
 interface Stock {
   G: number
   g: number
@@ -45,9 +52,16 @@ function vague(stock: Stock): Element[] {
 /** Le même côté parcouru dans l'autre sens : ainsi les deux côtés d'une dent restent parallèles. */
 const retour = (els: Element[]): Element[] => [...els].reverse().map((e) => (e.sens ? { piece: e.piece, sens: e.sens === 1 ? -1 : 1 } : e))
 
-/** Partage `total` en `n` parts inégales, tirées au hasard, sans rien perdre. */
-function partager(total: number, n: number, alea: Alea): number[] {
-  const poids = Array.from({ length: n }, () => 3 + entier(alea, 0, 2))
+/** La profondeur relative de la dent `i` sur `n`. */
+function poidsDent(profil: Exclude<Profil, 'egales'>, i: number, n: number): number {
+  if (profil === 'sapin') return 1 + 2 * Math.min(i, n - 1 - i)
+  if (profil === 'escalier') return 1 + 2 * i
+  return i % 2 === 0 ? 4 : 1
+}
+
+/** Partage `total` en `n` parts, selon le profil ou inégales au hasard, sans rien perdre. */
+function partager(total: number, n: number, alea: Alea, profil: Profil = 'egales'): number[] {
+  const poids = Array.from({ length: n }, (_, i) => (profil === 'egales' ? 3 + entier(alea, 0, 2) : poidsDent(profil, i, n)))
   const somme = poids.reduce((s, p) => s + p, 0)
   const parts = poids.map((p) => Math.floor((total * p) / somme))
   let reste = total - parts.reduce((s, p) => s + p, 0)
@@ -62,7 +76,7 @@ const PONT = { longues: 9, courtes: 2 }
  * Une moitié du géant. `budget` : ce que la moitié peut employer. `hauteur` : la part des droites
  * qui allonge les dents, le reste élargit le circuit. `null` si le budget n'y suffit pas.
  */
-function moitie(budget: { G: number; g: number; L: number; C: number; max: number }, dents: number, pont: boolean, hauteur: number, alea: Alea): Element[] | null {
+function moitie(budget: { G: number; g: number; L: number; C: number; max: number }, dents: number, pont: boolean, hauteur: number, profil: Profil, alea: Alea): Element[] | null {
   const stock: Stock = { G: budget.G, g: budget.g }
   const quarts = Math.floor((2 * stock.G + stock.g - (stock.g % 2)) / 4)
   // Quatre virages par dent, deux pour revenir, deux de plus pour le tour du pont.
@@ -74,7 +88,7 @@ function moitie(budget: { G: number; g: number; L: number; C: number; max: numbe
   // Ce qui reste de courbes après les coins part en vagues, sans dépasser le nombre de pièces permis.
   const fixes = (pont ? PONT.longues + PONT.courtes + 2 : 0) + coins * 4
   const vagues = Math.min(Math.floor((quarts - coins) / 2), 3 * dents, Math.max(0, Math.floor((budget.max - fixes) / 8)))
-  const parDent = partager(Math.floor(vagues / 2), dents, alea)
+  const parDent = partager(Math.floor(vagues / 2), dents, alea, profil)
   const auBout = vagues % 2
 
   const q = (sens: 1 | -1) => virage(stock, 4, sens)
@@ -95,7 +109,7 @@ function moitie(budget: { G: number; g: number; L: number; C: number; max: numbe
   courtes = Math.min(courtes, place)
 
   // Les deux côtés d'une dent reçoivent autant de droites l'un que l'autre.
-  const paires = (total: number) => partager(Math.floor((total * hauteur) / 2), dents, alea)
+  const paires = (total: number) => partager(Math.floor((total * hauteur) / 2), dents, alea, profil)
   const profL = paires(longues)
   const profC = paires(courtes)
   const restL = longues - 2 * profL.reduce((s, n) => s + n, 0)
@@ -149,7 +163,7 @@ const SOL_PAR_RAIL = 45_000
  * porter plus de rails qu'une grande. Dans un paquet, à nombre de rails égal (à 3 % près), avec pont d'abord, puis le
  * plus ramassé. `inv` est la caisse telle que la fabrique la voit (droites longues et courtes).
  */
-export function* geants(inv: Inventaire, cat: Catalogue, alea: Alea, place: PlaceGeant, largeurVoie: number): Generator<Geant> {
+export function* geants(inv: Inventaire, cat: Catalogue, alea: Alea, place: PlaceGeant, largeurVoie: number, profil: Profil = 'egales'): Generator<Geant> {
   const q = (id: string) => inv[id] ?? 0
   const rampes = q('rampe')
   const appuis = q('pilier') + q(PILIER_TUNNEL)
@@ -165,10 +179,12 @@ export function* geants(inv: Inventaire, cat: Catalogue, alea: Alea, place: Plac
         if (Math.min(voie, plafond) * part * SOL_PAR_RAIL > petit * grand) continue
         const moit = (n: number) => Math.floor((n * part) / 2)
         const budget = { G: moit(q('courbe-grande')), g: moit(q('courbe-petite')), L: moit(q('droite-longue')), C: moit(q('droite-courte')), max: moit(plafond) }
-        for (let dents = 1; dents <= DENTS_MAX; dents++) {
+        // Une dent seule n'a pas de silhouette : elle ne serait que le géant ordinaire.
+        for (let dents = profil === 'egales' ? 1 : 2; dents <= DENTS_MAX; dents++) {
           for (const pont of rampes >= 4 && appuis >= 4 ? [true, false] : [false]) {
-            for (const hauteur of HAUTEURS) {
-              const demi = moitie(budget, dents, pont, hauteur, alea)
+            // Une silhouette ne se voit que si les droites vont dans les dents.
+            for (const hauteur of profil === 'egales' ? HAUTEURS : HAUTEURS.slice(0, 2)) {
+              const demi = moitie(budget, dents, pont, hauteur, profil, alea)
               if (!demi) continue
               const elements = [...demi, ...demi]
               const e = emprise({ id: '', nom: '', elements }, cat, largeurVoie)

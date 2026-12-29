@@ -5,7 +5,7 @@ import { contient, respecte, type Voulu } from './demande'
 import { agrandir, GRANDES } from './grandes'
 import { degagement, habilleur, virtuelle } from './equivalences'
 import { contexte, engendrer } from './formes'
-import { geants } from './grand'
+import { geants, PROFILS, type Geant, type Profil } from './grand'
 import { lettre, LETTRES, MAX_PIECES } from './partage'
 import { signature } from './signature'
 import { placer, type Piece } from './piece'
@@ -592,6 +592,8 @@ function presenter(fiches: Fiche[], inv: Inventaire, cat: Catalogue, opt: Option
 const LOT_GRAND = 3
 /** La part de la caisse qu'un « grand circuit » doit employer ; en dessous, les formes ordinaires concourent aussi. */
 const PART_GRANDE = 0.75
+/** Une silhouette nouvelle ne coûte pas plus de cette part des rails du géant le plus fourni. */
+const PART_DU_RECORD = 0.85
 
 /**
  * Vrai si même le plus grand de ces circuits laisse de côté plus du quart de ce qu'un circuit peut porter :
@@ -617,45 +619,92 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
   const lot: Fiche[] = []
   const revus: Fiche[] = []
   const dessins = new Set<string>()
+  const formes = new Set<string>()
   // La pièce et ses meubles coûtent cher à essayer : on ne s'obstine pas.
-  let placements = 24
+  let placements = 0
+  /** Retient ce géant s'il se monte et si son dessin n'est pas déjà dans le lot. */
+  const essayer = (geant: Geant, profil: Profil): boolean => {
+    const dessin = `${geant.dents} ${geant.pont} ${profil}`
+    if (dessins.has(dessin)) return false
+    const redresse = redresser(geant.elements)
+    const habille = habiller(redresse, degagement(redresse, cat, opt.largeur))
+    if (!habille) return false
+    const elements = grandes(habille) ?? habille
+    if (elements.length > MAX_PIECES) return false
+    const circuit: Circuit = { id: '', nom: '', elements }
+    if (!respecte(circuit, cat, voulu) || !valider(circuit, cat, inv, options).ok) return false
+    const cle = signature(circuit)
+    if (bannis.has(cle) || lot.some((f) => f.circuit.id === cle)) return false
+    if (opt.piece) {
+      placements--
+      if (!placer(circuit, cat, opt.piece, opt.largeur)) return false
+    }
+    const fiche: Fiche = {
+      squelette: squelette(circuit, true),
+      circuit: { ...circuit, id: cle },
+      famille: 'geant',
+      rails: elements.length,
+      avecPont: geant.pont,
+      niveau: 3,
+      ...(vus.has(cle) ? { dejaVue: true } : {}),
+    }
+    if (fiche.dejaVue) {
+      revus.push(fiche)
+      return false
+    }
+    lot.push(fiche)
+    dessins.add(dessin)
+    formes.add(`${geant.dents} ${geant.pont}`)
+    return true
+  }
   // La caisse complétée de ses pièces composées d'abord ; si la boucle ne ferme plus, ses seules droites.
   for (const source of virtuel === inv ? [inv] : [virtuel, inv]) {
-    for (const geant of geants(source, cat, creerAlea(opt.graine), cadre, opt.largeur)) {
+    // Chaque silhouette n'est dessinée qu'une fois, et seulement aussi loin qu'on la lit.
+    const dessines = new Map<Profil, { suite: Generator<Geant>; vus: Geant[] }>()
+    function* paquets(profil: Profil): Generator<Geant> {
+      let p = dessines.get(profil)
+      if (!p) dessines.set(profil, (p = { suite: geants(source, cat, creerAlea(opt.graine), cadre, opt.largeur, profil), vus: [] }))
+      for (let i = 0; ; i++) {
+        if (i === p.vus.length) {
+          const { value, done } = p.suite.next()
+          if (done) return
+          p.vus.push(value)
+        }
+        yield p.vus[i]!
+      }
+    }
+    const record = paquets('egales').next().value?.elements.length ?? 0
+    // D'abord une silhouette par carte, à peu de rails du plus fourni ; la suite de « D'autres idées » commence
+    // par une autre. Puis on complète avec ce qui reste, quelle qu'en soit la silhouette.
+    const tour = PROFILS.map((_, i) => PROFILS[(3 * opt.graine + 1 + i) % PROFILS.length]!)
+    for (const profil of tour) {
+      if (lot.length >= LOT_GRAND) break
+      placements = 8
+      // Autant que possible un autre nombre de dents, ou l'autre choix de pont, que les cartes déjà retenues.
+      const avant = lot.length
+      for (const neuf of [true, false]) {
+        for (const geant of paquets(profil)) {
+          if (geant.elements.length < PART_DU_RECORD * record || placements <= 0) break
+          if (neuf && formes.has(`${geant.dents} ${geant.pont}`)) continue
+          if (essayer(geant, profil)) break
+        }
+        if (lot.length > avant) break
+      }
+    }
+    placements = 24
+    for (const profil of tour) {
       if (lot.length >= LOT_GRAND || placements <= 0) break
-      const dessin = `${geant.dents} ${geant.pont}`
-      if (dessins.has(dessin)) continue
-      const redresse = redresser(geant.elements)
-      const habille = habiller(redresse, degagement(redresse, cat, opt.largeur))
-      if (!habille) continue
-      const elements = grandes(habille) ?? habille
-      if (elements.length > MAX_PIECES) continue
-      const circuit: Circuit = { id: '', nom: '', elements }
-      if (!respecte(circuit, cat, voulu) || !valider(circuit, cat, inv, options).ok) continue
-      const cle = signature(circuit)
-      if (bannis.has(cle)) continue
-      if (opt.piece) {
-        placements--
-        if (!placer(circuit, cat, opt.piece, opt.largeur)) continue
-      }
-      const fiche: Fiche = {
-        squelette: squelette(circuit, true),
-        circuit: { ...circuit, id: cle },
-        famille: 'geant',
-        rails: elements.length,
-        avecPont: geant.pont,
-        niveau: 3,
-        ...(vus.has(cle) ? { dejaVue: true } : {}),
-      }
-      if (fiche.dejaVue) revus.push(fiche)
-      else {
-        lot.push(fiche)
-        dessins.add(dessin)
+      for (const geant of paquets(profil)) {
+        if (lot.length >= LOT_GRAND || placements <= 0) break
+        essayer(geant, profil)
       }
     }
     if (lot.length > 0) break
   }
-  return lot.length > 0 ? lot : revus.slice(0, LOT_GRAND)
+  // Le plus fourni en tête.
+  lot.sort((a, b) => b.rails - a.rails)
+  const anciens = revus.filter((f, i) => revus.findIndex((x) => x.circuit.id === f.circuit.id) === i)
+  return lot.length > 0 ? lot : anciens.slice(0, LOT_GRAND)
 }
 
 /** « Le plus grand possible » : les géants, et les formes ordinaires quand aucun n'emploie assez de la caisse. */

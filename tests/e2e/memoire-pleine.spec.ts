@@ -40,3 +40,26 @@ test('quand l’appareil enregistre, rien n’est dit', async ({ page }) => {
   await expect(page.getByLabel('Nombre de pièces : Grande courbe')).toHaveValue('1')
   await expect(phrase(page)).toHaveCount(0)
 })
+
+test('au clavier, « Compris » ramène là où l’on en était (issue 609)', async ({ page }) => {
+  await boucher(page)
+  await arriver(page)
+  const courbes = page.getByRole('button', { name: 'Ajouter une pièce : Grande courbe' })
+  await courbes.focus()
+  await page.keyboard.press('Enter')
+  await phrase(page).getByRole('button', { name: 'Compris' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(phrase(page)).toHaveCount(0)
+  await expect(courbes).toBeFocused()
+})
+
+test('en 320 px, la phrase laisse voir plus de la moitié de l’écran (issue 612)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await boucher(page)
+  await arriver(page)
+  await page.getByRole('button', { name: 'Ajouter une pièce : Grande courbe' }).click()
+  await expect(phrase(page)).toBeInViewport({ ratio: 1 })
+  const boite = (await phrase(page).boundingBox())!
+  expect(boite.height).toBeLessThanOrEqual(568 * 0.4)
+  for (const b of await phrase(page).getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+})

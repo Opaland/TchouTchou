@@ -257,7 +257,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   border: 2px solid var(--vert); border-radius: 1.1rem; background: rgb(255 255 255 / 0.92); color: var(--vert); font-weight: 700; font-size: 0.85rem;
 }
 .scene .va-gare .icone { width: 1.7rem; height: 1.7rem; }
-.scene .va-gare[data-en-route] { background: var(--vert); color: var(--blanc); }
+.scene .va-gare[data-en-route], .scene .va-gare[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
 /* Allumé par le frein et non par un appui : vert pâle cerclé, sans le plein du bouton enfoncé. */
 .scene .va-gare[data-frein] { background: #b9dfca; color: var(--vert); box-shadow: inset 0 0 0 3px var(--vert); }
 .scene .voyage.monte { background: var(--vert); color: var(--blanc); }
@@ -355,9 +355,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   .scene .manette { width: 68px; }
   .scene .pupitre + .pile :is(.vers-pupitre, .avertisseur) { min-width: 0; width: 68px; padding-inline: 0.1rem; }
   .scene .levier + .pile { flex-direction: row; }
-  .scene .ligne-voyage:has(.mini-carte) { gap: 0.25rem; }
-  .scene .ligne-voyage:has(.mini-carte) .va-gare { flex-direction: column; gap: 0; min-width: 3.6rem; padding-inline: 0.3rem; }
-  .scene .ligne-voyage:has(.mini-carte) .voyage { width: 6.6rem; padding-inline: 0.5rem; gap: 0.5rem; }
+  .scene .ligne-voyage:has(.mini-carte, .de-pres) { gap: 0.25rem; }
+  .scene .ligne-voyage:has(.mini-carte, .de-pres) .va-gare { flex-direction: column; gap: 0; min-width: 3.6rem; padding-inline: 0.3rem; }
+  .scene .ligne-voyage:has(.mini-carte, .de-pres) .voyage { width: 6.6rem; padding-inline: 0.5rem; gap: 0.5rem; }
 }
 .scene .aide.erreur { position: absolute; left: 0.5rem; right: 0.5rem; top: 4rem; background: #fde3df; border: 2px solid var(--rouge); }
 .scene.casque, .scene.plein { position: fixed; inset: 0; z-index: 20; background: #000; }
@@ -381,6 +381,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .liste-pieces li { display: flex; align-items: center; gap: 0.5rem; }
 .liste-pieces strong { font-size: 1.35rem; min-width: 1.6rem; text-align: right; }
 .liste-pieces .picto { width: 2.8rem; height: 2.1rem; flex: none; }
+/* « Il prend » et « Il reste » sur une ligne dès que la place y est ; à texte agrandi, ils passent à la ligne. */
+.compte { container-type: inline-size; }
+@container (min-width: 14em) { .compte thead th { white-space: nowrap; } }
 .compte table { width: 100%; max-width: 36rem; border-collapse: collapse; }
 .compte th, .compte td { padding: 0.25rem 0.35rem; border-bottom: 1px solid #d5e4da; text-align: right; }
 .compte thead th { font-size: 0.9rem; color: var(--sourd); vertical-align: bottom; }
@@ -701,6 +704,8 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .atelier .entete { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .atelier h1 { font-size: 1.6rem; }
 .atelier h1:focus { outline: none; }
+/* « Retour » est tout en haut de la page : son contour se serre contre lui, sinon le bord de l'écran le rogne. */
+.atelier .retour:focus-visible { outline-offset: 0; box-shadow: 0 0 0 4px var(--blanc); }
 /* Deux lignes réservées et un bord toujours là : la palette ne saute pas sous le doigt quand le message change.
    La taille du texte est choisie pour que chaque phrase tienne sur sa ligne, à chaque largeur de téléphone. */
 .atelier .etat {
@@ -921,7 +926,10 @@ main:has(.atelier) { padding-bottom: 0; }
 .barre-suite > .bouton .icone { width: min(1.5em, 10vw); height: min(1.5em, 10vw); }
 
 /* Fiche d'un circuit : la scène laisse la place de son en-tête, pour que vitesses et klaxon tiennent dans l'écran. */
-@media (min-height: 40rem) and (max-width: 36rem) { .fiche:not(.montage) .tapis:has(.scene) { height: max(16rem, min(62dvh, 100dvh - 18rem, 38rem)); min-height: 16rem; } }
+@media (min-height: 40rem) and (max-width: 36rem) { .fiche:not(.montage) .tapis:has(.scene) {
+  /* Texte très grossi (écran de moins de 14 rem de large) : 20 rem de haut, sinon les commandes couvrent le compteur. Ailleurs, ce terme est négatif et ne compte pas. */
+  --haute: min(20rem, (14rem - 100vw) * 999);
+  height: max(16rem, min(62dvh, 100dvh - 18rem, 38rem), var(--haute)); min-height: max(16rem, var(--haute)); } }
 /* La partition prend la moitié d'un petit écran : l'image grandit, sinon elle couvrirait les boutons, dont celui qui la referme. */
 @media (max-width: 26rem) { .fiche:not(.montage) .tapis:has(.scene .partition) { min-height: 27rem; } }
 @media (max-width: 22.5rem) { .fiche:not(.montage) .tapis:has(.scene .partition) { min-height: 30rem; } }
@@ -940,6 +948,10 @@ main:has(.atelier) { padding-bottom: 0; }
 .liens-montage { display: flex; justify-content: space-between; gap: 0.5rem; margin: -0.5rem 0; }
 .liens-montage .bouton { padding: 0.5rem 0.15rem; font-size: 0.95rem; }
 .liens-montage .bouton:last-child { margin-left: auto; text-align: right; }
+/* Étroit (320 px), à taille ordinaire : « Annuler l'échange » tient sur une ligne à côté de « Revenir d'une pièce ».
+   En `em`, la règle se retire d'elle-même quand le texte est agrandi : il n'est jamais rapetissé. */
+.liens-montage { container-type: inline-size; }
+@container (min-width: 14em) and (max-width: 17em) { .liens-montage .bouton { font-size: 0.85rem; } }
 /* Sur un téléphone, les deux boutons s'empilent : « Pièce posée » prend la largeur du pouce. Sur un écran large
    ils restent côte à côte, un bouton de mille pixels n'aide personne. */
 @media (max-width: 36rem) {
@@ -1109,9 +1121,15 @@ main:has(.atelier) { padding-bottom: 0; }
 
 .defi .image > svg { height: 4.9rem; max-width: 92%; }
 /* Au bout du guide, le même bravo qu'à l'atelier : fond jaune et grande locomotive (issue 498). */
-.montage .avis.bravo.termine { background: var(--jaune); }
+.montage .avis.bravo.termine, .montage .fete.avis.fetee { background: var(--jaune); }
+/* Sur le jaune, le wagon et les confettis jaunes disparaîtraient : ils passent au blanc. */
+.montage .fete.fetee .convoi .icone:nth-child(1) { color: var(--blanc); }
+.montage .fete.fetee .confetti.jaune { background: var(--blanc); }
 .image-bravo { float: left; margin-right: 0.7rem; font-size: 3.4rem; line-height: 0; }
 .image-bravo .icone { width: 1em; height: 1em; fill: #ffd34d; stroke: var(--encre); stroke-width: 1.6; }
+/* Un « ? » n'est qu'un trait : sans remplissage. */
+.image-manque .icone { fill: none; stroke: var(--rouge); stroke-width: 3; }
+.image-manque ~ ul { clear: both; }
 @media (prefers-reduced-motion: no-preference) { .image-bravo .icone { animation: gagnee 0.7s ease-out both; } }
 /* Une seule étoile dans tout le jeu : dorée, cernée d'encre. Vide, elle attend. */
 .gagnee .icone, .atelier .etoile .icone { fill: #ffd34d; stroke: var(--encre); stroke-width: 1.6; }
@@ -1229,6 +1247,12 @@ main:has(.atelier) { padding-bottom: 0; }
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); font-weight: 700;
 }
 @media print { .memoire-pleine { display: none; } }
+/* Petit téléphone : texte et boutons se resserrent, sans quoi l'encadré couvrait la moitié de l'écran. */
+@media (max-width: 22.5rem) {
+  .memoire-pleine { font-size: 0.85rem; padding: 0.5rem 0.7rem; }
+  .memoire-pleine .actions { gap: 0.25rem; margin-top: 0.25rem; }
+  .memoire-pleine .bouton { min-height: 2.75rem; padding-inline: 0.7rem; }
+}
 /* Jusqu'à quatre rails de remplacement, en deux colonnes. */
 .montage .etape .a-prendre.remplacants { grid-template-columns: repeat(2, auto); gap: 0.3rem; }
 .montage .etape .a-prendre.remplacants .picto { width: 3.4rem; height: 2.6rem; }
@@ -1304,8 +1328,24 @@ main:has(.atelier) { padding-bottom: 0; }
     .fiche .scene .voyage .icone { width: min(1.3rem, 7.4vw); height: min(1.3rem, 7.4vw); }
     .fiche .scene .va-gare { min-width: 0; padding-inline: min(0.6rem, 2.5vw); font-size: min(0.85rem, 4.8vw); }
     .fiche .scene .va-gare .icone { width: min(1.7rem, 9.6vw); height: min(1.7rem, 9.6vw); }
+    /* Avec « De près » en plus, ils ne tiennent que s'il se réduit à sa loupe ; son nom reste lu à voix haute. */
+    .fiche .scene .ligne-voyage:has(.de-pres, .mini-carte) .va-gare { min-width: 0; }
+    .fiche .scene .ligne-voyage:has(.de-pres, .mini-carte) .voyage { width: min(6.6rem, 36vw); gap: min(0.5rem, 3vw); padding-inline: min(0.5rem, 2vw); }
+    .fiche .scene .de-pres span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .fiche .scene .levier { max-width: 100%; }
+    /* Dans la locomotive : la petite carte rétrécit, et le pupitre et le klaxon se mettent côte à côte sous les vitesses. */
+    .fiche .scene .mini-carte { width: min(4.9rem, 25vw); height: min(4.2rem, 21vw); }
+    .fiche .scene .levier + .pile { flex-direction: row; }
+    /* L'aide, sur trois lignes, couvrirait le compteur et « Gare » : on tourne l'image au doigt sans qu'on le dise. */
+    .fiche .scene .commandes .aide { display: none; }
     .fiche .scene .levier button { min-width: 0; padding-inline: min(0.55rem, 3vw); font-size: min(0.8rem, 4.5vw); }
+  }
+  /* Téléphone couché et texte très grossi : « De près » sur deux lignes faisait descendre la rangée sous les
+     vitesses et le klaxon. Il se réduit à sa loupe. */
+  @media (orientation: landscape) {
+    @container (max-width: 20rem) {
+      .fiche .scene .de-pres span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    }
   }
 }
 
@@ -1328,3 +1368,12 @@ main:has(.atelier) { padding-bottom: 0; }
 @media print { .nouvelle-version, .quoi-de-neuf { display: none; } }
 .nouvelle-version p { margin: 0; font-weight: 700; }
 .quoi-de-neuf ul { list-style: disc; margin: 0.3rem 0 0.7rem; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+
+/* Les circuits de rêve : le plan, puis ce qui manquerait. Rien qui presse. */
+.reves { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+.reve { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #c9d6cf; border-radius: 1.2rem; background: var(--blanc); }
+.reve .apercu { padding: 0; border: 0; background: none; }
+.reve .apercu .plan { width: 100%; height: min(30dvh, 14rem); display: block; background: #3f9a6f; }
+.reve .resume { flex: 1; padding: 0.9rem; display: grid; gap: 0.5rem; align-content: start; }
+.reve h2, .reve p, .reve .actions { margin: 0; }
+.reve .manque { font-weight: 700; }

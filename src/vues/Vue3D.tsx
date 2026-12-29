@@ -2,7 +2,8 @@ import { useCaisseDesAppuis } from './caisse'
 import { consigneRA, type EtatRA } from '../domaine/ra'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useRetour } from '../etat/retour'
-import type { Catalogue, Circuit } from '../domaine/circuit'
+import { emprise, type Catalogue, type Circuit } from '../domaine/circuit'
+import { GRAND_CIRCUIT } from '../domaine/relief'
 import type { Allure, Cran } from '../domaine/conduite'
 import { locomotive, LOCOMOTIVES, type ModeleLoco } from '../domaine/locomotives'
 import { DessinLoco } from './DessinLoco'
@@ -84,6 +85,11 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
   // Ce que la voie a de sonore : ses fichiers ne sont demandés que si elle le porte.
   const clochette = circuit.elements.some((e) => cat.get(e.piece)?.habit === 'clochette')
   const passage = decors.some((d) => d.genre === 'passage') || circuit.elements.some((e) => cat.get(e.piece)?.habit === 'passage')
+  // Vu en entier, un grand circuit paraît minuscule : on peut alors s'approcher du train.
+  const [dePres, setDePres] = useState(false)
+  const etendue = emprise(circuit, cat, largeur)
+  const grandCircuit = Math.max(etendue.largeur, etendue.profondeur) >= GRAND_CIRCUIT
+  const peutSApprocher = vue === 'ensemble' && grandCircuit
   const enVue = useRef(true)
   /** La moitié de la scène au moins est à l'écran : c'est elle qu'on regarde. */
   const regardee = useRef(true)
@@ -239,6 +245,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
     if (!auPupitre && cran === 0 && (scene.current?.sonde().vitesse ?? 0) < 1) queueMicrotask(() => setAllure('arret'))
   }, [auPupitre, cran])
   useEffect(() => scene.current?.definirDestination(versLaGare), [versLaGare, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
+  useEffect(() => scene.current?.definirDePres(dePres && grandCircuit), [dePres, grandCircuit, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
   useEffect(() => scene.current?.definirModele(prefs.modele), [prefs.modele, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
   useEffect(() => scene.current?.definirNuit(prefs.nuit), [prefs.nuit, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
   useEffect(() => scene.current?.definirMelodie(prefs.melodie), [prefs.melodie, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
@@ -574,7 +581,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
                 <Icone nom="casque" />
               </button>
             )}
-            {(gare || vue === 'locomotive') && (
+            {(gare || vue === 'locomotive' || peutSApprocher) && (
               <div className="ligne-voyage">
                 {gare && (
                   <>
@@ -619,6 +626,12 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
                   {versLaGare ? 'Le train va à la gare.' : glisse ? 'Le train s’arrête à la gare.' : gare.montes > 0 ? typo(`${gare.montes} ${gare.montes > 1 ? 'voyageurs montent' : 'voyageur monte'} !`) : ''}
                 </span>
                   </>
+                )}
+                {peutSApprocher && (
+                  <button type="button" className="va-gare de-pres" aria-pressed={dePres} aria-label="Voir le train de près" title={dePres ? 'Revoir tout le circuit' : 'Suivre le train de près'} onClick={() => setDePres((p) => !p)}>
+                    <Icone nom="loupe" />
+                    <span>De près</span>
+                  </button>
                 )}
                 {vue === 'locomotive' && <MiniCarte circuit={circuit} cat={cat} scene={scenePrete} couleur={loco.caisse} />}
               </div>

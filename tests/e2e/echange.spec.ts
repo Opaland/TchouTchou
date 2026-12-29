@@ -137,3 +137,20 @@ test('après un échange de rails, la carte de « Mes circuits » compte comme l
   await expect(carte).toContainText('9 rails')
   await expect(carte.locator('[data-rail]')).toHaveCount(9)
 })
+
+test('en 320 px, « Annuler l’échange » et les en-têtes du compte tiennent sur une ligne (issue 600)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await ouvrirLeRond(page)
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
+  await souffler(page)
+  await page.getByRole('button', { name: 'J’échange' }).click()
+  const lignes = (l: Element) => {
+    const texte = document.createRange()
+    texte.selectNodeContents(l)
+    return texte.getClientRects().length
+  }
+  expect(await page.getByRole('button', { name: 'Annuler l’échange' }).evaluate(lignes)).toBe(1)
+  await page.getByRole('button', { name: 'Quitter le montage' }).click()
+  for (const nom of ['Il prend', 'Il reste']) expect(await page.getByRole('columnheader', { name: nom }).evaluate(lignes)).toBe(1)
+})

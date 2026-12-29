@@ -437,9 +437,12 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
                 </li>
               ))}
             </ul>
-            {suivant && <button type="button" className="bouton principal" ref={(b) => b?.focus({ preventScroll: true })} onClick={suivant}>Niveau suivant</button>}
-            <button type="button" className="bouton" onClick={recommencer}>Rejouer</button>
-            <button type="button" className="bouton" onClick={retour}>Retour</button>
+            {/* Collés au bas de la carte : à texte agrandi, le bilan défile dessous, eux restent sous le doigt. */}
+            <div className="jeu-suite">
+              {suivant && <button type="button" className="bouton principal" ref={(b) => b?.focus({ preventScroll: true })} onClick={suivant}>Niveau suivant</button>}
+              <button type="button" className="bouton" onClick={recommencer}>Rejouer</button>
+              <button type="button" className="bouton" onClick={retour}>Retour</button>
+            </div>
           </div>
         </div>
       )}

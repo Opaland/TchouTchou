@@ -21,6 +21,62 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.7.0 — 28 décembre 2026
+
+### L'application
+
+#### Nouveautés
+
+- **Des circuits de rêve, dans « Mes rails ».** Quatre grands circuits à
+  regarder ensemble, et pour chacun ce qui manque à la caisse : « il ne manque
+  que : 1 petit pont à arcs ». Le plus proche vient en tête. Deux d’entre eux
+  emploient des pièces d’autres coffrets (ponts à arcs, plaque tournante,
+  passage à niveau, clochette). Ni boutique, ni marque, ni rappel. Pas encore
+  montés avec de vrais rails ; un circuit qui ne se refermerait pas avec vos
+  mesures n’est pas montré.
+- **« De près » : en relief, suivez le train d’un grand circuit.** À partir de
+  4 m de côté, ce bouton approche la vue de la locomotive et la suit ; un second
+  appui rend le circuit entier.
+
+#### Corrections
+
+- **Texte très grand : en relief et dans la locomotive, les commandes ne couvrent
+  plus le compteur ni « Gare ».** L’image est plus haute, « Glissez pour tourner
+  autour » s’efface, et téléphone couché « De près » se réduit à sa loupe.
+- **Un long circuit ne paraît plus minuscule sur un téléphone debout.** À partir
+  de 4 m, la vue en relief s’ouvre dans le sens qui remplit le mieux l’écran.
+- **Jeu : sur petit téléphone à texte très grand, la carte « Bravo ! » garde ses
+  trois boutons à l’écran.** Le bilan défile au-dessus d’eux.
+- **Jeu : sur petit téléphone, la table est plus grande.** L’animal du joueur passe
+  au-dessus de ses étoiles au lieu d’élargir le compte.
+- **Menu du jeu : le cadenas ne cache plus la gare du haut des tables fermées.** Il
+  prend la place des étoiles, sous le nom.
+- **Menu du jeu : sur téléphone couché et grand écran, le chemin des niveaux est au
+  milieu** au lieu de rester collé à gauche.
+- **Au jeu, la carte « Bravo ! » tient à l’écran d’un petit téléphone avec un très
+  grand texte.** « Rejouer » et « Retour » sont côte à côte. Sur un petit écran,
+  son texte grandit moins que le reste.
+- **Dans l’atelier, au clavier, le contour de « Retour » se voit en entier.**
+- **Au bout du guide, le cadre reste jaune après « On l’a monté ! »,** et quand il
+  manque des pièces il montre un grand « ? ».
+- **Appareil qui n’enregistre pas : au clavier, « Compris » ramène là où l’on en
+  était,** au lieu du haut de la page.
+- **Sur petit téléphone, cet avertissement ne couvre plus la moitié de l’écran.**
+- **Sur petit téléphone, « Annuler l’échange », « Il prend » et « Il reste »
+  tiennent sur une ligne.**
+- **« Décorer » redit sa réponse à un lecteur d’écran même quand elle ne change
+  pas** (deux arbres de suite).
+- **Dans un champ de nombre, les lettres ne s’affichent plus.**
+
+### Le moteur
+
+#### Corrections
+
+- **« D’autres idées » ne redonne plus le même géant à peine retouché.** Le plus
+  grand circuit prend d’autres silhouettes : en sapin, en escalier, ou une dent
+  longue puis une courte, avec parfois moins de rails (jamais plus de 15 % de
+  moins). Avec une petite caisse, ses deux ou trois dents se ressemblent encore.
+
 ## 1.6.0 — 28 décembre 2026
 
 ### L'application

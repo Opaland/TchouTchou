@@ -157,3 +157,24 @@ test('taper « 0,5 » ne retire pas la pièce : le nombre d’avant revient', as
   await recharger(page)
   await expect(champ).toHaveValue('4')
 })
+
+test('les lettres ne restent pas dans un champ de nombre (issue 614)', async ({ page }) => {
+  await arriver(page)
+  const champ = page.getByLabel('Nombre de pièces : Droite longue')
+  await champ.fill('4')
+  await champ.press('End')
+  await champ.pressSequentially('a')
+  await expect(champ).toHaveValue('4')
+  // Au milieu du nombre non plus, et la suite ne se perd pas.
+  await champ.fill('12')
+  await champ.press('ArrowLeft')
+  await champ.pressSequentially('é')
+  await expect(champ).toHaveValue('12')
+  // Seules : le champ reste vide le temps de la saisie, la valeur d'avant est gardée.
+  await champ.blur()
+  await champ.click()
+  await champ.pressSequentially('abc')
+  await expect(champ).toHaveValue('')
+  await champ.blur()
+  await expect(champ).toHaveValue('12')
+})

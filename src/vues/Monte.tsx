@@ -76,7 +76,7 @@ export function Fete({ circuit, rappel, sansTrain }: { circuit: Circuit; rappel?
   const perdues = ici?.sens === 'retire' ? (trouver(ici.avant, circuit)?.monte?.fois ?? 0) : 0
   const retrait = perdues > 1 ? `Tu as enlevé le drapeau et ses ${perdues} montages.` : 'Tu as enlevé le drapeau.'
   return (
-    <div className={ici ? `avis fete ${ici.sens === 'plein' ? 'alerte' : 'bravo'}` : 'fete'}>
+    <div className={ici ? `avis fete ${ici.sens === 'plein' ? 'alerte' : 'bravo'}${enFete ? ' fetee' : ''}` : 'fete'}>
       <div role="status">
         {ici?.sens === 'monte' && (
           <div className={choix.seul ? 'decor seul' : 'decor'} aria-hidden="true">

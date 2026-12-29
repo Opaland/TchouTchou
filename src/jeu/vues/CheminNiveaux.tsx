@@ -50,9 +50,9 @@ export function CheminNiveaux({ cat, etoiles, choisir, viser }: { cat: Catalogue
               <button type="button" disabled={!acces} aria-current={i === courant ? 'step' : undefined} onClick={() => choisir(i)} aria-label={`Niveau ${i + 1}, ${n.nom}${acces ? `, ${e} étoiles sur 3` : ', fermé'}`}>
                 <b>{i + 1}</b>
                 <Vignette niveau={n} cat={cat} roule={i !== courant ? null : calme ? 'pose' : 'anime'} />
-                {!acces && <Cadenas />}
                 <span>{n.nom}</span>
-                <span className="jeu-etoiles">{'★'.repeat(e)}<span>{'☆'.repeat(3 - e)}</span></span>
+                {/* Fermé, il n’y a pas d’étoiles à montrer : le cadenas prend leur ligne, et ne cache rien de la table. */}
+                {acces ? <span className="jeu-etoiles">{'★'.repeat(e)}<span>{'☆'.repeat(3 - e)}</span></span> : <Cadenas />}
               </button>
             </li>
           )

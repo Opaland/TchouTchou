@@ -22,6 +22,7 @@ import { creerPays, type CoinVivant } from './decor'
 import { fusionner, separerTeintes } from './fusion'
 import { habitEnRelief } from './habits'
 import { DEPASSEMENT_ROUTE } from '../domaine/pieces'
+import { GRAND_CIRCUIT } from '../domaine/relief'
 import { creerLocomotive, creerWagon, genreDessine, liberer, RAYON_ROUE, reculsDeLaRame, type Vehicule } from './vehicules'
 
 export type Vue = 'ensemble' | 'locomotive'
@@ -62,6 +63,8 @@ export interface Reprise {
 
 /** Ce que la scène dit d'elle-même aux parcours de test, lu sur les objets réellement dessinés. */
 export interface Sonde {
+  /** Distance de l'œil à ce qu'il regarde, en mm, et étendue de la voie à l'écran, en pixels. */
+  oeil: { recul: number; largeur: number; hauteur: number }
   /** Vitesse en millimètres par seconde, distance parcourue, longueur d'un tour. */
   vitesse: number
   distance: number
@@ -105,6 +108,8 @@ export interface Scene3D {
   ecouterGare: (ecoute: ((etat: EtatGare) => void) | null) => void
   /** « Va à la gare » : le train roule jusqu'au quai et s'y arrête tout seul. `false` : il redevient libre. */
   definirDestination: (gare: boolean) => void
+  /** Vue d'ensemble : l'œil descend près du train et le suit ; `false` rend la vue d'avant. */
+  definirDePres: (actif: boolean) => void
   /** Où est la locomotive, vue d'en haut, en millimètres : à chaque image. */
   ecouterPosition: (ecoute: ((x: number, y: number, cap: number) => void) | null) => void
   /** Le point de la voie devant le quai ; `null` sans arrêt en gare. */
@@ -263,6 +268,8 @@ export function webglDisponible(): boolean {
 const DUREE_COUP_OEIL = 0.6
 const REGARD = 2.5
 const TETE_TOURNEE = 70
+/** Distance de l'œil au train, de près, en millimètres. */
+const RECUL_DE_PRES = 1100
 /** De combien l'œil s'écarte du quai et monte, en millimètres. */
 const RECUL_REGARD = 85
 const HAUTEUR_REGARD = 75
@@ -515,9 +522,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     const travers = m.longueur / 2 + DEPASSEMENT_ROUTE
     for (const cote of [-1, 1]) coins.push(versTrois({ x: m.x - Math.sin(cap) * cote * travers, y: m.y + Math.cos(cap) * cote * travers, z: m.z }, EPAISSEUR).sub(centre))
   }
-  const versDroite = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), DEPART).normalize()
-  const versHaut = new THREE.Vector3().crossVectors(DEPART, versDroite)
-  const versFond = new THREE.Vector3(-DEPART.x, 0, -DEPART.z).normalize()
+  /** Le même regard, d'un quart de tour : un long circuit tient alors dans la hauteur d'un téléphone debout. */
+  const DE_COTE = DEPART.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2)
   /**
    * Le cadrage d'ouverture : le point regardé et la plus petite distance d'où la
    * voie entière tient dans l'image. Le circuit remplit la scène, le pays déborde.
@@ -526,7 +532,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
    * côté, jusqu'à ce qu'il reste autant de marge en haut qu'en bas, à gauche qu'à
    * droite. Viser le centre gâcherait un bord de l'image.
    */
-  const cadrer = (aspect: number): { cible: THREE.Vector3; recul: number } => {
+  const cadrer = (aspect: number, depuis: THREE.Vector3): { cible: THREE.Vector3; recul: number } => {
+    const versDroite = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), depuis).normalize()
+    const versHaut = new THREE.Vector3().crossVectors(depuis, versDroite)
+    const versFond = new THREE.Vector3(-depuis.x, 0, -depuis.z).normalize()
     const v = Math.tan((OUVERTURE_ENSEMBLE * Math.PI) / 360) * 0.9
     const h = v * aspect
     /** Le recul qu'exige chaque bord de l'image quand on regarde le centre décalé de `avance` vers le fond et de `cote` vers la droite. */
@@ -534,7 +543,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       let [dessus, dessous, droite, gauche] = [150, 150, 150, 150]
       for (const c of coins) {
         const p = c.clone().addScaledVector(versFond, -avance).addScaledVector(versDroite, -cote)
-        const profondeur = p.dot(DEPART)
+        const profondeur = p.dot(depuis)
         dessus = Math.max(dessus, profondeur + p.dot(versHaut) / v)
         dessous = Math.max(dessous, profondeur - p.dot(versHaut) / v)
         droite = Math.max(droite, profondeur + p.dot(versDroite) / h)
@@ -559,8 +568,15 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     const cible = centre.clone().addScaledVector(versFond, avance).addScaledVector(versDroite, cote)
     return { cible, recul: essayer(avance, cote).recul }
   }
-  const depart = cadrer(1)
-  camera.position.copy(depart.cible).addScaledVector(DEPART, depart.recul)
+  /** Un grand circuit paraît minuscule : on le regarde par le côté quand l'œil y gagne au moins un sixième. */
+  const ouvrir = (aspect: number) => {
+    const face = { ...cadrer(aspect, DEPART), depuis: DEPART }
+    if (taille < GRAND_CIRCUIT) return face
+    const travers = { ...cadrer(aspect, DE_COTE), depuis: DE_COTE }
+    return travers.recul * 1.2 < face.recul ? travers : face
+  }
+  const depart = ouvrir(1)
+  camera.position.copy(depart.cible).addScaledVector(depart.depuis, depart.recul)
   const orbite = new OrbitControls(camera, toile)
   orbite.target.copy(depart.cible)
   orbite.maxPolarAngle = Math.PI / 2 - 0.05
@@ -581,6 +597,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   let glisse = options.reprise?.glisse ?? false
   let ecouteGlisse: ((etape: EtapeGlisse) => void) | null = null
   let cadre = false
+  /** « De près » : la vue d'avant, à rendre quand on revient au large. */
+  let dePres: { position: THREE.Vector3; cible: THREE.Vector3 } | null = null
   let allure: Allure = options.allure ?? 'doucement'
   let derniereAllure: Allure = allure === 'arret' ? 'doucement' : allure
   let vitesse = roulable ? (options.reprise?.vitesse ?? 0) : 0
@@ -734,10 +752,11 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     if (!cadre) {
       // Tant que personne n'a tourné la vue, la voie remplit l'image : on recadre
       // à l'ouverture, au plein écran et à la rotation de l'appareil.
-      const { cible, recul } = cadrer(camera.aspect)
-      const oeil = vue === 'ensemble' ? camera.position : memoire.position
-      oeil.copy(cible).addScaledVector(DEPART, recul)
-      ;(vue === 'ensemble' ? orbite.target : memoire.cible).copy(cible)
+      const { cible, recul, depuis } = ouvrir(camera.aspect)
+      // De près, c'est la vue mise de côté qui se recadre ; l'œil, lui, reste sur le train.
+      const vers = dePres ?? (vue === 'ensemble' ? { position: camera.position, cible: orbite.target } : memoire)
+      vers.position.copy(cible).addScaledVector(depuis, recul)
+      vers.cible.copy(cible)
       orbite.maxDistance = Math.max(taille * 4, recul * 2.5)
       // Un grand circuit sur un écran étroit se regarde de loin : la brume recule avec
       // l'œil, sinon elle délave la voie. Un petit circuit garde la brume de toujours.
@@ -883,6 +902,12 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         ar.dire(etat)
       }
     } else if (vue === 'ensemble' || !roulable) {
+      // De près, l'œil avance avec le train : on peut toujours tourner autour.
+      if (dePres) {
+        const pas = devant.copy(train[0]!.groupe.position).sub(orbite.target)
+        camera.position.add(pas)
+        orbite.target.add(pas)
+      }
       orbite.update()
     }
     if (casque && !ar) stereo.render(scene, camera)
@@ -910,6 +935,22 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   }
 
   return {
+    definirDePres(actif) {
+      if (actif === (dePres !== null) || !roulable) return
+      // Depuis la cabine, la vue d'ensemble attend dans `memoire`.
+      const vers = vue === 'ensemble' ? { position: camera.position, cible: orbite.target } : memoire
+      if (actif) {
+        dePres = { position: vers.position.clone(), cible: vers.cible.clone() }
+        const sens = vers.position.clone().sub(vers.cible).normalize()
+        vers.cible.copy(train[0]!.groupe.position)
+        vers.position.copy(vers.cible).addScaledVector(sens, RECUL_DE_PRES)
+      } else {
+        vers.position.copy(dePres!.position)
+        vers.cible.copy(dePres!.cible)
+        dePres = null
+      }
+      if (vue === 'ensemble') orbite.update()
+    },
     definirVue(v) {
       if (v === vue) return
       if (v === 'locomotive') {
@@ -929,6 +970,16 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       ajusterTaille()
     },
     sonde() {
+      /** L'étendue de la voie à l'écran et la distance de l'œil à ce qu'il regarde : pour les parcours. */
+      const regard = () => {
+        const [xs, ys] = [[] as number[], [] as number[]]
+        for (const coin of coins) {
+          projete.copy(coin).add(centre).project(camera)
+          xs.push(((projete.x + 1) / 2) * toile.clientWidth)
+          ys.push(((1 - projete.y) / 2) * toile.clientHeight)
+        }
+        return { recul: camera.position.distanceTo(orbite.target), largeur: Math.max(...xs) - Math.min(...xs), hauteur: Math.max(...ys) - Math.min(...ys) }
+      }
       const versEcran = (niveau: string, point: THREE.Vector3): [string, number, number] => {
         projete.copy(point).project(camera)
         // Derrière l'œil, un point n'est nulle part à l'écran.
@@ -963,6 +1014,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         pointsClochettes: clochettes.points(),
         paysage: { ...pays.mouvements(), sautPx: (pixelsPour100() * pays.mouvements().betes) / 100 },
         coupOeil,
+        oeil: regard(),
         gare: arret === null ? null : { ...voyage, tours: toursFaits, arret, ecart: ecartAuQuai(distance, arret, parcours.total), surLeQuai: pays.voyageursVisibles(), enMontee: pays.voyageursEnMontee(), signal: pays.signalVisible() },
       }
     },
