@@ -1,6 +1,26 @@
 /* Le menu des niveaux : des tables de bois reliées par un bout de voie, dans l'ordre où on les joue. */
 /* Couché ou sur grand écran, toute la page du menu se resserre et se centre : le titre reste à l’aplomb du chemin. */
 .page.jeu-menu { box-sizing: border-box; width: 100%; max-width: 32rem; margin-inline: auto; }
+/* Son circuit, dessiné : on le reconnaît sans lire. */
+.jeu-mon-circuit { display: flex; align-items: center; gap: 0.8rem; width: 100%; max-width: 30rem; min-height: 76px; padding: 0.3rem 0.8rem; text-align: left; border: 3px solid var(--bois-fonce); border-radius: 1.2rem; background: #d8e8fb; box-shadow: 0 5px 0 var(--bois-fonce); }
+.jeu-mon-circuit .jeu-vignette { flex: none; width: clamp(72px, 26vw, 104px); }
+.jeu-mon-circuit > span { min-width: 0; display: grid; line-height: 1.2; overflow-wrap: anywhere; }
+.jeu-mon-circuit b { font-size: 1.2rem; }
+/* Couché, il se met à côté du titre : au-dessous, il chassait les animaux hors de l'écran. */
+@media (max-height: 30rem) and (min-width: 34rem) {
+  .jeu-menu:has(.jeu-raccourci) { grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); }
+  .jeu-menu:has(.jeu-raccourci) > * { grid-column: 1 / -1; }
+  .jeu-menu:has(.jeu-raccourci) > :is(.retour, h1) { grid-column: 1; }
+  .jeu-menu > .jeu-raccourci { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+}
+/* Sur une tablette, il reste collé en haut avec les animaux : l'arrivée au niveau à jouer ne l'emporte pas. */
+@media (min-height: 60rem) {
+  .jeu-raccourci { position: sticky; top: 0; z-index: 3; margin-inline: -10px; padding: 8px 10px 10px; background: var(--page); }
+  .jeu-mon-circuit { height: 84px; }
+  .jeu-mon-circuit > span > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jeu-raccourci ~ .jeu-choix .jeu-joueurs { top: 102px; }
+  .jeu-raccourci ~ .jeu-choix :is(.jeu-niveaux li, .jeu-niveaux button) { scroll-margin-top: 192px; }
+}
 .jeu-chemin { container-type: inline-size; width: 100%; max-width: 30rem; }
 .jeu-niveaux { --lien: 1.5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lien); padding: 0 0 6px; margin: 0; list-style: none; }
 .jeu-niveaux li { position: relative; display: grid; grid-row: var(--rang); }
