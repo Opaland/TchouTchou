@@ -178,3 +178,51 @@ test('les lettres ne restent pas dans un champ de nombre (issue 614)', async ({ 
   await champ.blur()
   await expect(champ).toHaveValue('12')
 })
+
+for (const [quoi, moins, nombre] of [
+  ['un rail', 'Retirer une pièce : Tunnel', 'Nombre de pièces : Tunnel'],
+  ['un véhicule', 'Retirer un véhicule : Voiture de voyageurs', 'Nombre de véhicules : Voiture de voyageurs'],
+] as const) {
+  test(`au clavier, le compteur d’${quoi} arrivé à zéro garde le focus`, async ({ page }) => {
+    await arriver(page)
+    await page.getByLabel(nombre).fill('1')
+    const bouton = page.getByRole('button', { name: moins })
+    await bouton.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByLabel(nombre)).toHaveValue('0')
+    await expect(bouton).toBeDisabled()
+    await expect(bouton).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByLabel(nombre)).toHaveValue('0')
+    await expect(bouton).toBeFocused()
+  })
+}
+
+test('caisse vide, le bouton du bas mène aux circuits d’essai', async ({ page }) => {
+  await arriver(page)
+  await page.getByRole('button', { name: 'Voir des circuits d’essai' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+  await expect(page.locator('.chapo')).toContainText('en attendant votre caisse')
+})
+
+test('à 360 px, la réserve sur les coffrets se lit avant leurs boutons, dès le premier écran', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await arriver(page)
+  const reserve = (await page.getByText('à vérifier sur votre boîte').first().boundingBox())!
+  const coffret = (await page.getByRole('button', { name: /Ajouter Lillabo/ }).first().boundingBox())!
+  expect(reserve.y + reserve.height).toBeLessThanOrEqual(coffret.y)
+  expect(reserve.y + reserve.height).toBeLessThanOrEqual(640)
+})
+
+test('à 390 px, les trois cartes de véhicules ont la même hauteur, avec des boutons de 48 px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await arriver(page)
+  const cartes = page.locator('.vehicules .vehicule')
+  await expect(cartes).toHaveCount(3)
+  const hauteurs = await cartes.evaluateAll((l) => l.map((c) => c.getBoundingClientRect().height))
+  expect(Math.max(...hauteurs) - Math.min(...hauteurs), String(hauteurs)).toBeLessThan(1)
+  for (const b of await cartes.locator('button').all()) {
+    const cadre = (await b.boundingBox())!
+    expect(Math.min(cadre.width, cadre.height)).toBeGreaterThanOrEqual(48)
+  }
+})

@@ -71,7 +71,7 @@ test('de la caisse aux circuits, puis en relief et dans la locomotive', async ({
 
 test('une caisse vide invite à la remplir', async ({ page }) => {
   await arriver(page)
-  await expect(page.getByRole('button', { name: 'Chercher des circuits' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Voir des circuits d’essai' })).toBeEnabled()
   // Les idées ne restent pas vides pour autant : elles montrent des circuits d'essai, et le chemin vers la caisse.
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
   await expect(page.locator('.chapo')).toContainText('en attendant votre caisse')

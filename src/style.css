@@ -121,6 +121,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .avis { padding: 0.9rem 1rem; border-radius: 0.9rem; background: #dcebe2; max-width: 36rem; }
 .avis.alerte { background: #fde3df; border: 2px solid var(--rouge); }
 .avis h2 { margin: 0 0 0.4rem; }
+/* Le contenu d'un lien de caisse : serré, pour que les deux réponses restent proches. */
+.contenu-lien { display: flex; flex-wrap: wrap; gap: 0.15rem 1.2rem; margin: 0.4rem 0; }
 
 /* « min(100%, …) » : sur un écran de 320 px, une carte ne dépasse pas de la page. */
 .idees { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }

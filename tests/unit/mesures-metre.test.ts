@@ -52,6 +52,7 @@ describe('le lien qui remplit « Mes rails »', () => {
     expect(depuisLienCaisse('#caisse=courbe-grande.5000,licorne.3,rampe.0,pilier.x&trains=locomotive.500,avion.1')).toEqual({
       inventaire: { 'courbe-grande': 999 },
       materiel: { locomotive: 99 },
+      illisibles: 3,
     })
   })
 

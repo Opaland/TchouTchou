@@ -1,6 +1,6 @@
 import { useComptage } from './comptage'
 import { defautsDeMontage } from '../domaine/validation'
-import { depuisLienCaisse, type CaisseProposee } from '../domaine/lien-caisse'
+import { depuisLienCaisse, lienCaisseIllisible, type CaisseProposee } from '../domaine/lien-caisse'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { enlever, inserer, versGestes } from '../domaine/atelier'
@@ -93,6 +93,8 @@ interface Etat extends Donnees {
   remplacerInventaire: (contenu: Inventaire) => void
   /** La caisse que propose le lien d'ouverture, tant qu'on n'a pas répondu. */
   caisseProposee: CaisseProposee | null
+  /** Un lien de caisse ouvert dont rien ne se lit : on le dit, jusqu'à la réponse. */
+  lienIllisible: boolean
   repondreCaisse: (oui: boolean) => void
   viderInventaire: () => void
   /** Le dernier changement devient le plus ancien qui s'annule : après un comptage versé, le rendre ne laisse aucun doute. */
@@ -353,19 +355,21 @@ export function suivre(brut: unknown, s: Etat): Partial<Etat> {
 }
 
 const lienCaisse = typeof window === 'undefined' ? null : depuisLienCaisse(window.location.hash)
+const lienIllisible = typeof window !== 'undefined' && lienCaisseIllisible(window.location.hash)
 
 export const useMagasin = create<Etat>()(
   persist(
     (set, get) => ({
       ...DONNEES_DEFAUT,
       // On arrive devant des circuits et un train, pas devant un formulaire : la caisse se remplit depuis son wagon.
-      onglet: lienCaisse ? 'rails' : 'idees',
+      onglet: lienCaisse || lienIllisible ? 'rails' : 'idees',
       caisseProposee: lienCaisse,
+      lienIllisible,
       repondreCaisse: (oui) => {
         oublierFragment()
         set((s) => {
           const lu = s.caisseProposee
-          if (!lu) return {}
+          if (!lu) return { lienIllisible: false }
           if (!oui) return { caisseProposee: null }
           return {
             caisseProposee: null,
@@ -776,10 +780,11 @@ if (typeof window !== 'undefined') {
     const circuit = depuisFragment(window.location.hash)
     if (circuit) recevoir(circuit)
     const caisseProposee = depuisLienCaisse(window.location.hash)
-    if (caisseProposee) {
+    const lienIllisible = lienCaisseIllisible(window.location.hash)
+    if (caisseProposee || lienIllisible) {
       // Le comptage par photos passe devant « Mes rails » : il se range, ce qui est en cours y reste.
       useComptage.getState().fermer()
-      useMagasin.setState({ caisseProposee, onglet: 'rails', ouvert: null, atelier: false, defis: false, collection: false, reves: false })
+      useMagasin.setState({ caisseProposee, lienIllisible, onglet: 'rails', ouvert: null, atelier: false, defis: false, collection: false, reves: false })
     }
   })
 }
