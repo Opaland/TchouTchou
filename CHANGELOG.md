@@ -54,6 +54,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - **Le jeu et la nouvelle vue partagent le même socle 3D** : choix de la finesse
   selon l’appareil, pauses quand il peine, reprise à la bonne taille.
+- **Les essais de la nouvelle vue attendent que tout soit dessiné** : ils
+  échouaient parfois sans raison, et retenaient la mise en ligne.
 
 ## 1.7.0 — 28 décembre 2026
 
