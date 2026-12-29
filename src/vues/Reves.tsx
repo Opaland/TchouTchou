@@ -1,25 +1,14 @@
 import { useMemo } from 'react'
 import { emprise } from '../domaine/circuit'
-import { additionner, catalogue, indexer, type Inventaire } from '../domaine/pieces'
+import { additionner, catalogue, indexer } from '../domaine/pieces'
 import { classerReves, reves } from '../domaine/reves'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { Icone } from './Icone'
 import { cm } from './Idees'
-import { combien } from './JeVeux'
+import { direManque } from './manque'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
-
-/** Jusqu'à trois pièces, on est tout près : au-delà, « il ne manque que » ne serait plus vrai. */
-const PRESQUE = 3
-
-function direManque(manque: Inventaire): string {
-  const lignes = Object.entries(manque).map(([id, n]) => combien(id, n))
-  if (lignes.length === 0) return 'Tout est dans la caisse !'
-  const debut = Object.values(manque).reduce((s, n) => s + n, 0) <= PRESQUE ? 'Il ne manque que' : 'Il manque'
-  const liste = lignes.length > 1 ? `${lignes.slice(0, -1).join(', ')} et ${lignes.at(-1)}` : lignes[0]
-  return `${debut} : ${liste}.`
-}
 
 /** De grands circuits à admirer, et ce qu'il faudrait de plus que dans la caisse (issue 447). */
 export function Reves() {

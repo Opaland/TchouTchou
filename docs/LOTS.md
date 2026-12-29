@@ -480,6 +480,17 @@ bandeau de mise à jour pas encore sur un vrai téléphone.
 | 252 | « Demander à Claude » : le parent dit son envie, des circuits de sa caisse répondent | — | ✅ |
 | 253 | Une nouvelle version s'annonce, attend qu'on touche « Mettre à jour », puis dit quoi de neuf | 472 | ✅ |
 
+## 33. Les Y tels qu'on s'en sert (lots 254 à 256)
+
+Demande du propriétaire (29/12/2026), photos à l'appui. Conception :
+`docs/superpowers/specs/2026-12-29-croisement-en-y-design.md`.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 254 | « Croiser deux trains » : deux Y, deux boucles, et les trains changent de voie | — | ✅ |
+| 255 | Le croisement en Y parmi les idées, avec sa fiche, son guide pas à pas et sa vue en relief | — | ⬜ |
+| 256 | Un Y réunit deux voies en une seule, qui passe sous un pont | — | ⬜ |
+
 ## Déjà en ligne
 
 | Version | Ce qui est arrivé |

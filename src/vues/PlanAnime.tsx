@@ -32,8 +32,9 @@ interface Props {
  * l'appareil demande moins d'animations, le train attend qu'on le lance.
  * `fete` : l'enfant vient de réussir. Le train part même si on l'avait arrêté ailleurs ou la fois
  * d'avant, et l'arrêter ici ne l'arrête pas partout.
+ * `nom` : ce que le bouton commande, tel qu'il est dit.
  */
-export function useTrain(present: boolean, fete = false) {
+export function useTrain(present: boolean, fete = false, nom = 'le petit train') {
   const depart = () => !sansAnimation() && (fete || !trainDuPlanArrete())
   const [roule, setRoule] = useState(depart)
   const [etait, setEtait] = useState(present)
@@ -50,7 +51,7 @@ export function useTrain(present: boolean, fete = false) {
   return {
     train: { roule },
     bouton: (
-      <button type="button" className="bouton-train" aria-label={roule ? 'Arrêter le petit train' : 'Faire rouler le petit train'} onClick={basculer}>
+      <button type="button" className="bouton-train" aria-label={`${roule ? 'Arrêter' : 'Faire rouler'} ${nom}`} onClick={basculer}>
         <Icone nom={roule ? 'pause' : 'rouler'} />
       </button>
     ),
