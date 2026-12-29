@@ -21,6 +21,67 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.6.0 — 28 décembre 2026
+
+### L'application
+
+#### Nouveautés
+
+- **Décorer : déplacer et tourner ce qui est posé.** « Déplacer » : on touche un décor, puis sa nouvelle
+  place (les flèches du clavier marchent aussi). « Tourner » : la vache pivote, la gare passe de l'autre
+  côté de la voie. Plus besoin d'enlever pour reposer.
+
+#### Corrections
+
+- **Poste de conduite : la manette à la taille d’un doigt d’enfant.** Chaque
+  cran fait au moins 60 px (ils en faisaient 34 à 48), et le frein est rouge
+  même quand la poignée est ailleurs. Debout, l’image grandit et la page monte
+  pour montrer toute la manette ; couché, les boutons ronds et la petite carte
+  lui laissent la hauteur. Il n’y a plus de chevauchement avec la petite carte
+  ou « Gare » sur les petits téléphones. Pendant qu’on choisit sa locomotive, la
+  manette et le compteur s’effacent.
+- **Après un échange de rails, plus de tunnel ni de passage sur un aiguillage.** Le décor se dessine sur la
+  droite libre la plus proche ; ce qui est gardé ne change pas.
+- **Un tunnel ou un passage qui ne trouve plus de droite est dit.** L'atelier l'annonce avant de garder le
+  circuit retouché, et la fiche quand un échange de rails ne lui laisse pas de place.
+- **« Reprendre une copie » relit une sauvegarde abîmée mise de côté.** Ce qui
+  peut l’être s’ajoute à l’appareil sans rien retirer : la caisse garde le plus
+  grand nombre de chaque pièce, les circuits gardés s’additionnent, et cela
+  s’annule. Les fichiers des étoiles du jeu et du train ne se relisent pas.
+- **Une sauvegarde abîmée mise de côté peut être effacée** dans les Réglages, en
+  deux appuis, et l’effacement s’annule tant qu’on reste sur l’écran.
+- **Les étoiles du jeu et les réglages du train abîmés sont aussi mis de côté**,
+  airs des clochettes compris, avant d’être remplacés. Les Réglages les rendent
+  dans un fichier.
+- **Les sons reviennent avec le réseau.** Un bruit resté introuvable est
+  redemandé dès que la connexion revient, au lieu d’attendre jusqu’à une minute.
+- **Un son abîmé n’est plus retéléchargé sans fin.** Après trois arrivées
+  illisibles, le bruit de remplacement reste, sans user le forfait.
+- **« Gare » se souvient qu’on a insisté.** Passer par le plan pendant que le
+  train glisse vers le quai ne fait plus repartir le train à l’appui suivant.
+- **« Gare » allumé par le frein se reconnaît.** Il est vert pâle cerclé quand
+  le train s’arrête devant le quai, et plein vert quand on a appuyé dessus.
+- **La manette dit que le train va seul.** Au frein juste avant la gare, le
+  poste de conduite montre que le train finit son arrêt tout seul.
+- **Un seul véhicule ne fait plus « les trains ».** En vidant la caisse, l’écran
+  dit « Le véhicule est parti aussi ».
+
+### Le moteur
+
+#### Préparations
+
+- Une bête posée garde de combien on l'a tournée ; son regard suit le circuit quand on le tourne ou le
+  retourne. Les décors déjà gardés se relisent sans changement.
+
+#### Corrections
+
+- **Le paysage ne se pose plus sur la voie qui s'écarte d'un aiguillage** : ni arbre, ni gare, ni moulin, ni
+  tunnel.
+- Une sauvegarde abîmée se relit : coupée en route, elle est refermée après sa
+  dernière valeur entière, sans circuit ni nombre à moitié.
+- **Un montage en cours ou un « Je veux… » abîmés sont aussi mis de côté**, avant
+  que l’application n’écrive par-dessus, comme le reste de la sauvegarde.
+
 ## 1.5.0 — 28 décembre 2026
 
 ### L'application

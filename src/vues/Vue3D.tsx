@@ -56,7 +56,7 @@ const cranDe = (a: Allure): Cran => (a === 'arret' ? -1 : a === 'doucement' ? 1 
  * Le dernier circuit regardé rouler : passer par le plan défait la scène, et le train repartait de zéro en oubliant
  * qu'on l'envoyait à la gare. Un seul, le temps de la visite.
  */
-let souvenir: { circuit: string; reprise: Reprise; allure: Allure; cran: Cran; versLaGare: boolean } | null = null
+let souvenir: { circuit: string; reprise: Reprise; allure: Allure; cran: Cran; versLaGare: boolean; insiste: boolean } | null = null
 
 /** Un téléphone tenu couché : large, très bas, et qu'on touche du doigt. Ni un écran d'ordinateur bas, ni la moitié d'un écran partagé ne sont concernés. */
 const COUCHE = '(min-aspect-ratio: 3/2) and (max-height: 30rem) and (pointer: coarse)'
@@ -117,7 +117,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
   const [glisse, setGlisse] = useState(false)
   const enGlisse = useRef(false)
   /** A-t-on appuyé sur « Gare » pendant la glisse ? Le doigt qui insiste a alors droit au même répit qu'à une arrivée. */
-  const insiste = useRef(false)
+  const insiste = useRef(ancien?.insiste ?? false)
   // On entend monter les voyageurs : dans la locomotive, le quai est déjà derrière soi.
   const montes = gare?.montes ?? 0
   useEffect(() => {
@@ -214,7 +214,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
     // Les parcours de test lisent l'état de la scène par là, sans rien coûter à chaque image.
     Object.assign(c, { sonde: () => scene.current?.sonde(), sondeSon: () => son.current?.sonde() ?? null })
     return () => {
-      if (scene.current) souvenir = { circuit: encoder(circuit), reprise: scene.current.reprise(), ...demande.current }
+      if (scene.current) souvenir = { circuit: encoder(circuit), reprise: scene.current.reprise(), ...demande.current, insiste: insiste.current }
       scene.current?.detruire()
       scene.current = null
       toile.current = null
@@ -418,6 +418,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
   const etaitCouche = useRef(couche)
   const pleinDeLuiMeme = useRef(false)
   const derniereVue = useRef<Vue>('ensemble')
+  const etaitAuPupitre = useRef(auPupitre)
   const occupe = plein || casque || dansLaPiece || !possible || panne
   const occupeEnCeMoment = useRef(occupe)
   useEffect(() => {
@@ -428,6 +429,9 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
     etaitCouche.current = couche
     const montee = vue === 'locomotive' && derniereVue.current !== vue
     derniereVue.current = vue
+    // Choisir le pupitre agrandit l'image : sa manette passerait sous le bord.
+    const pupitrePris = auPupitre && !etaitAuPupitre.current
+    etaitAuPupitre.current = auPupitre
     // Qui lit la liste des pièces, plus bas, n'a pas demandé la 3D : elle ne lui saute pas aux yeux.
     if (couche && ((vientDeSeCoucher && regardee.current) || montee) && !occupeEnCeMoment.current) {
       pleinDeLuiMeme.current = true
@@ -436,14 +440,14 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
       pleinDeLuiMeme.current = false
       queueMicrotask(() => setPlein(false))
     }
-    // Petit écran debout : le levier et le klaxon étaient sous le bord. La page remonte d'autant, jamais plus haut
+    // Petit écran debout : le levier, le klaxon ou la manette étaient sous le bord. La page remonte d'autant, jamais plus haut
     // que la scène, pour qu'on freine sans la chercher du doigt.
-    if (montee && !couche) {
+    if ((montee || pupitrePris) && !couche) {
       const cadre = surface.current?.getBoundingClientRect()
       const cache = cadre ? Math.min(cadre.bottom - window.innerHeight, cadre.top) : 0
       if (cache > 0) window.scrollBy(0, Math.ceil(cache))
     }
-  }, [couche, vue])
+  }, [couche, vue, auPupitre])
 
   // Le bouton « retour » du téléphone quitte le plein écran ou le mode casque, pas la fiche.
   useRetour(plein || casque, () => {
@@ -601,6 +605,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
                   className="va-gare"
                   aria-label="Aller à la gare"
                   data-en-route={versLaGare || glisse || undefined}
+                  data-frein={glisse || undefined}
                   onClick={() => {
                     reveillerSon()
                     partirPourLaGare()
@@ -611,7 +616,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
                 </button>
                 {/* Le lecteur d'écran entend monter les voyageurs, pas le compte des tours qui change sans cesse. */}
                 <span className="cache" role="status">
-                  {versLaGare || glisse ? 'Le train va à la gare.' : gare.montes > 0 ? typo(`${gare.montes} ${gare.montes > 1 ? 'voyageurs montent' : 'voyageur monte'} !`) : ''}
+                  {versLaGare ? 'Le train va à la gare.' : glisse ? 'Le train s’arrête à la gare.' : gare.montes > 0 ? typo(`${gare.montes} ${gare.montes > 1 ? 'voyageurs montent' : 'voyageur monte'} !`) : ''}
                 </span>
                   </>
                 )}
@@ -639,7 +644,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
               <Partition scene={scenePrete} melodie={prefs.melodie} mesAirs={prefs.mesAirs} changer={(melodie, aLaMain) => garder(aLaMain ? { melodie, mesAirs: retenir(prefs.mesAirs, prefs.melodie ?? melodie, melodie, MES_AIRS) } : { melodie })} essayer={(note) => reveillerSon()?.clochette(midi(note))} />
             )}
             {auPupitre ? (
-              <Pupitre scene={scenePrete} vitesseMax={loco.vitesseMax} cran={cran} seul={versLaGare} changer={pousserManette} />
+              <Pupitre scene={scenePrete} vitesseMax={loco.vitesseMax} cran={cran} seul={versLaGare || glisse} changer={pousserManette} />
             ) : (
             <div className="levier" role="group" aria-label="Vitesse du train">
               {ALLURES.map((a) => (

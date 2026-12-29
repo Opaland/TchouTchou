@@ -387,6 +387,14 @@ test('vider la caisse : le bandeau dit que les trains sont partis aussi', async 
   await expect(bandeau).not.toContainText('partis')
 })
 
+test('vider la caisse d’un seul véhicule : le bandeau ne parle pas « des trains »', async ({ page }) => {
+  await arriver(page)
+  await plus(page, 'Voiture de voyageurs').click()
+  await deuxAppuis(page.getByRole('button', { name: 'Vider la caisse' }))
+  const bandeau = page.getByRole('status').filter({ hasText: 'La caisse' })
+  await expect(bandeau).toContainText('Le véhicule est parti aussi.')
+})
+
 test('sans train dans la caisse, la vider n’en parle pas', async ({ page }) => {
   await arriver(page)
   await page.getByRole('button', { name: 'Ajouter une pièce : Grande courbe' }).click()

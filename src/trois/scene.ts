@@ -56,6 +56,8 @@ export interface Reprise {
   vitesse: number
   aRoule: boolean
   voyage: Voyage
+  /** Il glissait vers le quai : la scène refaite le sait dès sa première image. */
+  glisse: boolean
 }
 
 /** Ce que la scène dit d'elle-même aux parcours de test, lu sur les objets réellement dessinés. */
@@ -576,7 +578,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   let freine = false
   let ecouteArrivee: ((etape: 'freine' | 'arrive') => void) | null = null
   /** Arrêt demandé dans l'approche du quai : le train roule encore, et l'écran le dit. */
-  let glisse = false
+  let glisse = options.reprise?.glisse ?? false
   let ecouteGlisse: ((etape: EtapeGlisse) => void) | null = null
   let cadre = false
   let allure: Allure = options.allure ?? 'doucement'
@@ -974,7 +976,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     definirManette(c) {
       manette = c
     },
-    reprise: () => ({ distance, tour: parcours.total, vitesse, aRoule, voyage }),
+    reprise: () => ({ distance, tour: parcours.total, vitesse, aRoule, voyage, glisse }),
     couvrir(haut, bas) {
       if (haut === couvert.haut && bas === couvert.bas) return
       couvert = { haut, bas }

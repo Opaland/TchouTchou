@@ -23,11 +23,18 @@ describe('reconnaître une sauvegarde abîmée', () => {
     ['une pièce sans mesures', texte({ piece: { largeur: 'x' } })],
     ['un atelier abîmé', texte({ brouillon: { elements: [{ piece: 'inconnue' }] } })],
     ['des circuits qui ne sont plus une liste', texte({ favoris: 'oups' })],
+    ['un montage en cours illisible', texte({ montage: { circuit: '??', etape: 3, absentes: [] } })],
+    ['un montage dont une pièce signalée ne se lit plus', texte({ montage: { circuit: 'LLLL', etape: 3, absentes: [1, 'x'] } })],
+    ['un montage dont l’échange de rails ne se lit plus', texte({ montage: { circuit: 'LLLL', etape: 3, absentes: [], adapte: 12 } })],
+    ['une demande illisible', texte({ voulu: 'oups' })],
+    ['une demande à moitié illisible', texte({ voulu: { 'pilier-tunnel': 1, 'droite-longue': 'deux' } })],
   ])('%s', (_, t) => expect(estAbime(t)).toBe(true))
 
   it.each([
     ['neuve', texte(DONNEES_DEFAUT)],
     ['ancienne et incomplète', texte({ inventaire: { 'droite-longue': 4 }, espace: { largeur: 2000, profondeur: 1500 } })],
+    ['avec un montage et une demande', texte({ montage: { circuit: 'LLLL', etape: 3, absentes: [1] }, voulu: { 'droite-longue': 2 } })],
+    ['sans montage, demande remise à zéro', texte({ montage: null, voulu: { 'droite-longue': 0 } })],
     ['avec ses circuits', texte({ favoris: [{ circuit: CIRCUIT, ajoute: 1, monte: { dernier: 2, fois: 1 } }] })],
   ])('mais pas une sauvegarde %s', (_, t) => expect(estAbime(t)).toBe(false))
 })

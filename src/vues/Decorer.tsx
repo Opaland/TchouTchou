@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { avancerPartiel, emprise, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
-import { enleverPres, MAXIMA, poser, rangsPossibles, type DecorPose, type GenrePose } from '../domaine/decor-pose'
+import { deplacer, enleverPres, MAXIMA, poser, pousser, rangsPossibles, situerAvec, tourner, viser, type DecorPose, type GenrePose } from '../domaine/decor-pose'
 import { decorsDu } from '../domaine/decor-suit'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
@@ -13,6 +13,12 @@ import { typo } from './typo'
 
 /** À moins de cela d'un décor, en pixels, la gomme l'attrape : un doigt d'enfant vise large. */
 const DOIGT = 44
+/** Décor tenu : il faut retoucher près de lui pour le lâcher, sinon on le déplace, même de peu. */
+const DESSUS = 22
+/** Les flèches du clavier, dans le repère du circuit (y vers le haut de l'écran). */
+const FLECHES: Record<string, { x: number; y: number }> = { ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: 1 }, ArrowDown: { x: 0, y: -1 } }
+const SE_TOURNE = (d: DecorPose) => d.genre === 'animal' || d.genre === 'gare'
+const nomDe = (g: GenrePose) => CHOIX.find((c) => c.genre === g)!.un
 
 const CHOIX: { genre: GenrePose; nom: string; un: string }[] = [
   { genre: 'gare', nom: 'Gare', un: 'la gare' },
@@ -22,7 +28,7 @@ const CHOIX: { genre: GenrePose; nom: string; un: string }[] = [
   { genre: 'passage', nom: 'Passage', un: 'le passage' },
 ]
 
-type Outil = GenrePose | 'gomme'
+type Outil = GenrePose | 'gomme' | 'deplacer' | 'tourner'
 
 /** Les décors gardés pour ce circuit. */
 export function useDecors(circuit: Circuit): DecorPose[] {
@@ -32,8 +38,8 @@ export function useDecors(circuit: Circuit): DecorPose[] {
 }
 
 /**
- * « Décorer » : on choisit une image, on touche le tapis. Rien à lire : de gros boutons à dessin, une gomme, une
- * flèche pour défaire, et la coche pour finir. Ce qui est posé se garde aussitôt.
+ * « Décorer » : on choisit une image, on touche le tapis. Rien à lire : de gros boutons à dessin, de quoi déplacer
+ * et tourner, une gomme, une flèche pour défaire, et la coche pour finir. Ce qui est posé se garde aussitôt.
  */
 export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: Circuit; origine: Circuit; cat: Catalogue; largeur: number; fermer: () => void }) {
   useRetour(true, fermer)
@@ -44,6 +50,8 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
   /** Les listes d'avant chaque geste, le dernier en queue. */
   const [avant, setAvant] = useState<DecorPose[][]>([])
   const [mot, setMot] = useState('')
+  /** Avec « Déplacer » : le rang, dans la liste, du décor qu'on tient. */
+  const [saisi, setSaisi] = useState<number | null>(null)
   const titre = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -56,9 +64,20 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
     definir(origine, liste)
     setMot(dit)
   }
+  /** Rien n'a bougé : rien à défaire. */
+  const bouger = (liste: DecorPose[] | null, dit: string, refus: string) => {
+    if (!liste) setMot(refus)
+    else if (JSON.stringify(liste) !== JSON.stringify(decors)) changer(liste, dit)
+  }
+  const pivoter = (d: DecorPose) =>
+    bouger(
+      tourner(decors, d, circuit, cat, largeur, origine),
+      d.genre === 'gare' ? 'La gare a traversé la voie.' : 'La vache a tourné !',
+      d.genre === 'gare' ? 'Pas de place de l’autre côté.' : 'Ça ne se tourne pas.',
+    )
   const ajouter = (genre: GenrePose, ou: { x: number; y: number }) => {
     const liste = poser(decors, genre, ou, circuit, cat, largeur, origine)
-    const { un } = CHOIX.find((c) => c.genre === genre)!
+    const un = nomDe(genre)
     if (liste) changer(liste, `Voilà ${un} !`)
     else setMot(decors.filter((d) => d.genre === genre).length >= MAXIMA[genre] ? 'Il y en a déjà assez.' : 'Il n’y a plus de place.')
   }
@@ -68,6 +87,24 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
     const double = maintenant - dernier.current.instant < DELAI_DOUBLE_APPUI && Math.hypot(ou.x - dernier.current.x, ou.y - dernier.current.y) < DOIGT * mmParPx
     dernier.current = { ...ou, instant: maintenant }
     if (double) return
+    if (outil === 'deplacer') {
+      const tenu = saisi === null ? undefined : decors[saisi]
+      const vise = viser(decors, circuit, cat, largeur, ou, (tenu ? DESSUS : DOIGT) * mmParPx, origine)
+      if (vise) {
+        setSaisi(vise.pose === tenu ? null : decors.indexOf(vise.pose))
+        setMot('')
+      } else if (tenu) {
+        const liste = deplacer(decors, tenu, ou, circuit, cat, largeur, origine)
+        bouger(liste, 'Voilà !', 'Pas de place ici.')
+        if (liste) setSaisi(null)
+      }
+      return
+    }
+    if (outil === 'tourner') {
+      const vise = viser(decors, circuit, cat, largeur, ou, DOIGT * mmParPx, origine)
+      if (vise) pivoter(vise.pose)
+      return
+    }
     if (outil !== 'gomme') return ajouter(outil, ou)
     const liste = enleverPres(decors, circuit, cat, largeur, ou, DOIGT * mmParPx, origine)
     if (liste !== decors) changer(liste, 'Enlevé.')
@@ -76,7 +113,22 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
   const choisir = (e: MouseEvent, o: Outil) => {
     setOutil(o)
     setMot('')
+    setSaisi(null)
     if (e.detail !== 0) return
+    if (o === 'deplacer') {
+      // Au clavier : le dernier posé d'abord, puis le précédent à chaque nouvel appui.
+      if (decors.length === 0) return
+      const rang = ((outil === 'deplacer' && saisi !== null ? saisi : decors.length) - 1 + decors.length) % decors.length
+      setSaisi(rang)
+      // Au clavier, « touche sa nouvelle place » ne dit rien : ce sont les flèches qui le mènent.
+      setMot(`Les flèches déplacent ${nomDe(decors[rang]!.genre)}.`)
+      return
+    }
+    if (o === 'tourner') {
+      const dernierTournable = [...decors].reverse().find(SE_TOURNE)
+      if (dernierTournable) pivoter(dernierTournable)
+      return
+    }
     if (o === 'gomme') {
       if (decors.length > 0) changer(decors.slice(0, -1), 'Enlevé.')
       return
@@ -85,18 +137,36 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
     ajouter(o, { x: c.minX + c.largeur / 2, y: c.minY + c.profondeur / 2 })
   }
 
-  const libres = { tunnel: rangsPossibles('tunnel', origine, cat, largeur, decors), passage: rangsPossibles('passage', origine, cat, largeur, decors) }
+  const libres = { tunnel: rangsPossibles('tunnel', origine, cat, largeur, decors, circuit), passage: rangsPossibles('passage', origine, cat, largeur, decors, circuit) }
   const { poses } = tracer(origine, cat)
-  const places = outil === 'tunnel' || outil === 'passage' ? libres[outil].map((i) => avancerPartiel(poses[i]!, origine.elements[i]!, cat, 0.5)) : []
-  const consigne = outil === 'gomme' ? 'Touche ce qu’il faut enlever.' : places.length > 0 ? 'Touche un rond blanc.' : 'Touche le tapis.'
+  const tenu = outil === 'deplacer' && saisi !== null ? decors[saisi] : undefined
+  const ouTenu = tenu && situerAvec(decors, circuit, cat, largeur, origine).find((s) => s.pose === tenu)?.decor
+  const surRail = tenu?.genre === 'tunnel' || tenu?.genre === 'passage' ? tenu.genre : outil === 'tunnel' || outil === 'passage' ? outil : null
+  const rangs = !surRail ? [] : tenu ? rangsPossibles(surRail, origine, cat, largeur, decors.filter((d) => d !== tenu), circuit) : libres[surRail]
+  const places = rangs.map((i) => avancerPartiel(poses[i]!, origine.elements[i]!, cat, 0.5))
+  const consigne =
+    outil === 'gomme' ? 'Touche ce qu’il faut enlever.'
+    : outil === 'deplacer' && !tenu ? 'Touche ce qu’il faut déplacer.'
+    : outil === 'tourner' ? 'Touche la vache ou la gare.'
+    : places.length > 0 ? 'Touche un rond blanc.'
+    : tenu ? 'Touche sa nouvelle place.'
+    : 'Touche le tapis.'
 
   return (
-    <section className="page decorer">
+    <section
+      className="page decorer"
+      onKeyDown={(e) => {
+        const vers = FLECHES[e.key]
+        if (!vers || !tenu) return
+        e.preventDefault()
+        bouger(pousser(decors, tenu, vers, circuit, cat, largeur, origine), 'Voilà !', 'Rien de libre par là.')
+      }}
+    >
       <h1 ref={titre} tabIndex={-1}>
         Décorer
       </h1>
       <div className="tapis">
-        <Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${circuit.nom}`} decors={decors} origine={origine} pose={{ places, toucher }} />
+        <Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${circuit.nom}`} decors={decors} origine={origine} pose={{ places, saisi: ouTenu, toucher }} />
       </div>
       <p className="consigne" role="status">
         {typo(mot || consigne)}
@@ -113,6 +183,14 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
             </button>
           )
         })}
+        <button type="button" aria-pressed={outil === 'deplacer'} aria-disabled={decors.length === 0 && outil !== 'deplacer'} onClick={(e) => (decors.length > 0 || outil === 'deplacer') && choisir(e, 'deplacer')}>
+          <Icone nom="deplacer" />
+          <span>Déplacer</span>
+        </button>
+        <button type="button" aria-pressed={outil === 'tourner'} aria-disabled={!decors.some(SE_TOURNE) && outil !== 'tourner'} onClick={(e) => (decors.some(SE_TOURNE) || outil === 'tourner') && choisir(e, 'tourner')}>
+          <Icone nom="tourner" />
+          <span>Tourner</span>
+        </button>
         <button type="button" aria-pressed={outil === 'gomme'} aria-disabled={decors.length === 0 && outil !== 'gomme'} onClick={(e) => (decors.length > 0 || outil === 'gomme') && choisir(e, 'gomme')}>
           <Icone nom="poubelle" />
           <span>Enlever</span>
@@ -123,6 +201,7 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
           onClick={() => {
             if (avant.length === 0) return
             definir(origine, avant.at(-1)!)
+              setSaisi(null)
             setAvant(avant.slice(0, -1))
             setMot('')
           }}

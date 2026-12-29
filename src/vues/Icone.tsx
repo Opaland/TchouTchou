@@ -5,12 +5,14 @@ export type NomIcone =
   | 'etoile' | 'crayon' | 'retirer' | 'baguette' | 'poubelle' | 'plus'
   | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'compteur' | 'clochette' | 'note' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire'
   | 'collection'
-  | 'voyageur' | 'tour' | 'gare'
+  | 'voyageur' | 'tour' | 'gare' | 'deplacer' | 'tourner'
 
 const TRAITS: Record<NomIcone, string> = {
   voyageur: 'M12 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 20v-3a6 6 0 0 1 12 0v3',
   gare: 'M2 20h20M4 20v-8h16v8M2 12l4-5h12l4 5zM10 7V3h4v4M10 20v-4h4v4',
   tour: 'M5 12a7 7 0 1 1 2.6 5.4M5 18.5v-5h5',
+  deplacer: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
+  tourner: 'M19 12a7 7 0 1 1-2.6-5.4M17.5 2.5v4.5H13',
   images: 'M3 8h13v12H3zM7 8V4h14v12h-5M6 17l3-4 2 2 2-3 2 5',
   plan: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14',
   relief: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',

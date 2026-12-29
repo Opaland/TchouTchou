@@ -18,6 +18,13 @@ const brouillonPerdu = (brut: unknown, sain: { elements: unknown[] } | null | un
 
 const compter = (v: unknown) => Object.values(objet(v) ?? {}).reduce<number>((n, liste) => n + (Array.isArray(liste) ? liste.length : 1), 0)
 
+/** Le guide laissé en route : illisible, ou relu sans une pièce signalée ou sans l'échange de rails. */
+function montagePerdu(brut: unknown, sain: { absentes: number[]; adapte?: string } | null) {
+  if (absent(brut)) return false
+  if (!sain) return true
+  return ecourtee(objet(brut)?.absentes, sain.absentes.length) || (!absent(objet(brut)?.adapte) && !sain.adapte)
+}
+
 export function estAbime(texte: string): boolean {
   let brut: Objet | null
   try {
@@ -33,6 +40,9 @@ export function estAbime(texte: string): boolean {
   if (!absent(caisse) && (!objet(caisse) || Object.entries(objet(caisse)!).some(([id, q]) => q !== 0 && !(id in sain.inventaire)))) return true
   if (!absent(o.materiel) && (!objet(o.materiel) || Object.values(objet(o.materiel)!).some((n) => typeof n !== 'number'))) return true
   if (!absent(o.cotes) && !cotesValides(o.cotes)) return true
+  if (montagePerdu(o.montage, sain.montage)) return true
+  // « Je veux… » : une ligne à zéro ne demande rien, les autres doivent toutes revenir.
+  if (!absent(o.voulu) && (!objet(o.voulu) || Object.entries(objet(o.voulu)!).some(([id, q]) => q !== 0 && !(id in sain.voulu)))) return true
   if (ecourtee(o.favoris, sain.favoris.length)) return true
   // Un drapeau « monté » illisible disparaîtrait avec ses dates.
   if (Array.isArray(o.favoris) && o.favoris.filter((f) => !absent(objet(f)?.monte)).length > sain.favoris.filter((f) => f.monte).length) return true
