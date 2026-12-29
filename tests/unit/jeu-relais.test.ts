@@ -1,6 +1,6 @@
 /** Jouer à deux : à qui le tour, et ce que la carte de fin dit des étoiles déjà gagnées (issues 908 et 909). */
 import { beforeEach, describe, expect, it } from 'vitest'
-import { autresJoueurs, garderEtoiles, ouvert, recordGarde } from '../../src/jeu/progression'
+import { autresJoueurs, choisirJoueur, effacerEtoiles, garderEtoiles, lireEtoiles, lireRecus, ouvert, recevoir, recordGarde } from '../../src/jeu/progression'
 
 describe('à qui le tour ?', () => {
   beforeEach(() => localStorage.clear())
@@ -45,4 +45,34 @@ describe('le record', () => {
 it('un niveau réussi au relais reste ouvert, même si les précédents ne sont pas faits', () => {
   const ids = ['a', 'b', 'c', 'd', 'e']
   expect(ids.map((_, i) => ouvert(ids, { c: 2 }, i))).toEqual([true, false, true, true, false])
+})
+
+describe('un niveau reçu au relais', () => {
+  beforeEach(() => localStorage.clear())
+  const ids = ['a', 'b', 'c', 'd']
+  const ouverts = (joueur: Parameters<typeof lireRecus>[0]) => ids.filter((_, i) => ouvert(ids, lireEtoiles(joueur), i, lireRecus(joueur)))
+
+  it('reste ouvert à qui l’a reçu, même sans victoire, et à lui seul', () => {
+    recevoir('c', 'panda')
+    // Changer de joueur ou gagner ailleurs réécrit la même place : rien ne s'y perd.
+    choisirJoueur('panda')
+    garderEtoiles('a', 1, 'grenouille')
+    expect(ouverts('panda')).toEqual(['a', 'c'])
+    expect(ouverts('grenouille')).toEqual(['a', 'b'])
+    // Reçu n'est pas réussi : l'animal reste libre, sans étoile.
+    expect(autresJoueurs('renard').libres.map((j) => j.id)).toContain('panda')
+  })
+
+  it('se referme quand on remet le joueur à zéro', () => {
+    recevoir('c', 'renard')
+    recevoir('c', 'panda')
+    effacerEtoiles('renard')
+    expect(ouverts('renard')).toEqual(['a'])
+    expect(ouverts('panda')).toEqual(['a', 'c'])
+  })
+
+  it('un contenu abîmé n’ouvre rien', () => {
+    localStorage.setItem('tchoutchou-jeu-joueurs-v1', '{"courant":"panda","etoiles":{},"recus":{"panda":5}}')
+    expect(lireRecus('panda')).toEqual([])
+  })
 })

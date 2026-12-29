@@ -60,6 +60,8 @@ export interface Niveau {
   /** Le temps, en secondes, qui vaut une étoile. */
   temps: number
   aiguilles?: Aiguilles
+  /** L'aiguillage à toucher avant de partir, quand la consigne le demande. */
+  dAbord?: string
 }
 
 export interface Rame extends Position {
@@ -94,10 +96,12 @@ export interface Partie {
   atteles: number
   temps: number
   /**
-   * Vrai dès le premier geste : basculer un aiguillage, avancer, arrêter ou retourner son train. Regarder
-   * (caméra, temps qu'il fait), le son et le choix du train n'en sont pas. Avant, ni train ni temps ne partent.
+   * Vrai dès le premier geste : basculer un aiguillage, avancer ou retourner son train. « Arrêt » sur un train
+   * arrêté, regarder (caméra, temps qu'il fait), le son et le choix du train n'en sont pas. Avant, rien ne roule.
    */
   commencee: boolean
+  /** Vrai dès qu'un train de l'enfant a roulé : le temps compté part avec lui, pas avec un aiguillage touché avant. */
+  enRoute: boolean
   gagnee: boolean
   evenements: Evenement[]
   /** Les trains qui se touchent déjà : un choc ne compte qu'une fois. */
@@ -128,7 +132,7 @@ export function creerPartie(niveau: Niveau, cat: Catalogue): Partie {
     ...poser(reseau, aiguilles, t.seg, t.s, t.sens, [...t.vehicules], t.echelle),
   }))
   const quais = niveau.voyageurs.map(([de, vers], id) => ({ id, de, vers }))
-  return { niveau, reseau, aiguilles, rames, quais, livres: 0, boums: 0, atteles: 0, temps: 0, commencee: false, gagnee: false, evenements: [], contacts: new Set() }
+  return { niveau, reseau, aiguilles, rames, quais, livres: 0, boums: 0, atteles: 0, temps: 0, commencee: false, enRoute: false, gagnee: false, evenements: [], contacts: new Set() }
 }
 
 export const places = (r: Pick<Rame, 'vehicules'>) => r.vehicules.reduce((s, v) => s + PLACES[v], 0)
@@ -161,7 +165,7 @@ export function commander(p: Partie, id: string, cran: Cran): void {
   const r = rame(p, id)
   if (r.pilote !== 'joueur') return
   r.cran = cran
-  p.commencee = true
+  if (cran > 0 || r.vitesse > 0) p.commencee = true
 }
 
 /** Change de sens : seulement à l'arrêt. */
@@ -322,12 +326,13 @@ export function avancer(p: Partie, dt: number): void {
   const pas = Math.max(1, Math.ceil(dt / 0.02))
   for (let i = 0; i < pas && !p.gagnee; i++) {
     const h = dt / pas
-    if (p.commencee) p.temps += h
     for (const r of [...p.rames]) {
       if (!p.rames.includes(r)) continue
       if (p.commencee) rouler(p, r, h)
+      if (r.pilote === 'joueur' && r.vitesse > 0) p.enRoute = true
       voyager(p, r)
     }
+    if (p.enRoute) p.temps += h
     if (missionFaite(p)) {
       p.gagnee = true
       // La partie se fige : aucun train ne reste « en route » derrière le « Bravo ».

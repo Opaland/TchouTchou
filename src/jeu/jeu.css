@@ -72,6 +72,7 @@
 }
 .jeu-aiguillages button { display: flex; align-items: center; gap: 0.2rem; }
 .jeu-aiguillages b { background: #ffd54a; border-radius: 1rem; min-width: 1.4rem; }
+.jeu-aiguillages .appel b { background: #fff; }
 .jeu-commandes { flex: none; flex-wrap: wrap; gap: 0.5rem; }
 .jeu-commandes button { min-height: 3.75rem; min-width: 3.5rem; display: grid; justify-items: center; align-content: center; gap: 0.1rem; font-size: 0.72rem; padding: 0.2rem 0.3rem; }
 .jeu-trains button { border-color: var(--teinte); box-shadow: 0 4px 0 var(--teinte); }
@@ -79,15 +80,20 @@
 .jeu-trains button[aria-pressed='true'] { background: var(--teinte); color: #fff; }
 .jeu-commandes button[aria-pressed='true'] { background: var(--vert); border-color: #123a2d; color: #fff; }
 .jeu-commandes .stop[aria-pressed='true'] { background: var(--rouge); border-color: #a3271e; }
-.jeu-commandes .appel { background: #ffd54a; animation: jeu-appel 0.7s ease-in-out infinite alternate; }
+:is(.jeu-commandes, .jeu-aiguillages) .appel { background: #ffd54a; animation: jeu-appel 0.7s ease-in-out infinite alternate; }
 /* Il clignote sans bouger : on ne court pas après un bouton. */
 @keyframes jeu-appel { to { box-shadow: 0 0 0 6px #ff9d00; } }
+/* Le bloc des aiguillages défile : un halo au-dehors y serait coupé. */
+.jeu-aiguillages .appel { animation-name: jeu-appel-dedans; }
+@keyframes jeu-appel-dedans { to { box-shadow: inset 0 0 0 5px #ff9d00; } }
 .jeu-partie button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
 .jeu-partie button:disabled, .jeu-partie button[aria-disabled='true'] { opacity: 0.45; }
 .jeu-message { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0.5rem; margin: 0; width: max-content; max-width: calc(100% - 1rem); background: var(--encre); color: #fff; border-radius: 2rem; padding: 0.2rem 0.9rem; font-weight: 700; text-align: center; pointer-events: none; }
 /* En jaune, comme le bouton qui clignote : c'est lui qu'on attend. */
 .jeu-a-toi { display: inline-flex; align-items: center; gap: 0.35rem; }
 .jeu-a-toi .jeu-picto { color: #ffd54a; }
+/* L'aiguillage à toucher : son numéro, comme sur son bouton. */
+.jeu-a-toi b { min-width: 1.4rem; border-radius: 1rem; background: #ffd54a; color: var(--encre); }
 /* Vide, il reste là, sans fond : une annonce qui apparaît n'est pas toujours lue à voix haute. */
 .jeu-message:empty { padding: 0; background: none; }
 .jeu-voile { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(23 37 31 / 0.45); padding: min(1rem, 16px); overflow: hidden; }
@@ -136,13 +142,15 @@
 /* Téléphone couché : on se resserre pour que les trois boutons restent à l'écran. */
 @media (max-height: 30rem) {
   /* Le texte agrandi s'arrête à une part de la hauteur : la carte tient sans défiler. */
-  .jeu-bravo { --marge: min(1rem, 4vh); gap: min(0.3rem, 1.4vh); }
+  .jeu-bravo { --marge: min(1rem, 4vh); gap: min(0.3rem, 1.4vh); padding-inline: min(1.5rem, 24px); }
   .jeu-bravo h2 { font-size: min(1.5rem, 9vh); line-height: 1.2; }
   .jeu-bravo > .jeu-etoiles { font-size: min(2rem, 11vh); }
   .jeu-vainqueur > span { font-size: min(1.8rem, 10vh); }
   .jeu-record { font-size: min(1.05rem, 6vh); line-height: 1.3; }
   .jeu-bilan { gap: 0; font-size: min(0.9rem, 5.6vh); line-height: 1.35; }
   .jeu-bravo .bouton { min-height: min(2.75rem, 52px); padding-block: 0.15rem; font-size: min(1rem, 22px); }
+  /* Une seule rangée, même avec trois animaux : une seconde cacherait le bilan. */
+  .jeu-suite:has(.jeu-relais) .bouton:not(.jeu-relais *) { gap: min(0.45rem, 6px); padding-inline: min(0.9rem, 1.6vw); font-size: min(1rem, 2.6vw); }
   .jeu-suite { gap: min(0.3rem, 6px); }
   .jeu-tour h3 { font-size: min(1.1rem, 6.5vh); }
   .jeu-suite .principal { flex-basis: auto; }
@@ -150,7 +158,7 @@
   .jeu-voile .jeu-bravo { max-height: calc(100dvh - 12px); }
 }
 @keyframes jeu-tombe { to { transform: translateY(110vh) rotate(540deg); } }
-@media (prefers-reduced-motion: reduce) { .jeu-confettis { display: none; } .jeu-commandes .appel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .jeu-confettis { display: none; } :is(.jeu-commandes, .jeu-aiguillages) .appel { animation: none; } }
 
 /* Petit téléphone : tout se resserre, la table garde sa place et les commandes restent à l'écran. */
 @media (max-height: 40rem) and (max-aspect-ratio: 3/2) {

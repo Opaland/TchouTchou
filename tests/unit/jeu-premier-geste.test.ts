@@ -17,12 +17,12 @@ const ou = (p: Partie) => {
   return { x, y }
 }
 
-const GESTES: Array<[string, (p: Partie) => void]> = [
-  ['basculer un aiguillage', (p) => basculer(p, 'p:avant')],
-  ['« Doucement »', (p) => commander(p, 'rouge', 1)],
-  ['« Vite »', (p) => commander(p, 'rouge', 3)],
-  ['« Arrêt »', (p) => commander(p, 'rouge', -1)],
-  ['« Demi-tour »', (p) => inverser(p, 'rouge')],
+/** `lance` : le geste fait rouler le train de l'enfant, et le temps compté part avec lui. */
+const GESTES: Array<[string, lance: boolean, (p: Partie) => void]> = [
+  ['basculer un aiguillage', false, (p) => basculer(p, 'p:avant')],
+  ['« Doucement »', true, (p) => commander(p, 'rouge', 1)],
+  ['« Vite »', true, (p) => commander(p, 'rouge', 3)],
+  ['« Demi-tour »', false, (p) => inverser(p, 'rouge')],
 ]
 
 for (const id of ['train-lent', 'croisement']) {
@@ -37,18 +37,28 @@ for (const id of ['train-lent', 'croisement']) {
       expect(p.boums).toBe(0)
     })
 
-    for (const [nom, geste] of GESTES) {
-      it(`${nom} fait partir le train gris et le temps`, () => {
+    for (const [nom, lance, geste] of GESTES) {
+      it(`${nom} fait partir le train gris${lance ? ' et le temps' : ', mais pas encore le temps'}`, () => {
         const p = partie(id)
         const depart = ou(p)
         durer(p, 5)
         geste(p)
         durer(p, 2)
         expect(p.commencee).toBe(true)
-        expect(p.temps).toBeCloseTo(2, 5)
+        expect(p.temps).toBeCloseTo(lance ? 2 : 0, 5)
+        expect(p.enRoute).toBe(lance)
         expect(Math.hypot(ou(p).x - depart.x, ou(p).y - depart.y)).toBeGreaterThan(50)
       })
     }
+
+    it('« Arrêt », sur un train qui n’est jamais parti, n’est pas un premier geste', () => {
+      const p = partie(id)
+      const depart = ou(p)
+      commander(p, 'rouge', -1)
+      durer(p, 5)
+      expect(p.commencee).toBe(false)
+      expect(ou(p)).toEqual(depart)
+    })
 
     it('toucher un aiguillage qui n’existe pas, ou commander le train gris, n’est pas un geste', () => {
       const p = partie(id)
@@ -88,4 +98,19 @@ it('ceux qui attendent devant un train déjà à quai montent sans attendre le p
   durer(p, 1)
   expect(rame(p, 'bleu').aBord).toHaveLength(3)
   expect(p.temps).toBe(0)
+})
+
+it('au niveau 4, suivre la consigne ne coûte rien : le temps attend que le train parte, puis court même à l’arrêt', () => {
+  const p = partie('aiguillage')
+  expect(p.niveau.dAbord).toBe(aiguillages(p.reseau)[0]!.id)
+  basculer(p, p.niveau.dAbord!)
+  durer(p, 200)
+  expect(p.temps).toBe(0)
+  commander(p, 'rouge', 1)
+  durer(p, 1)
+  commander(p, 'rouge', -1)
+  durer(p, 9)
+  expect(p.temps).toBeCloseTo(10, 5)
+  resoudre(p)
+  expect(etoiles(p)).toBe(3)
 })

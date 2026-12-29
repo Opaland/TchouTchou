@@ -2,10 +2,20 @@
 /* Couché ou sur grand écran, toute la page du menu se resserre et se centre : le titre reste à l’aplomb du chemin. */
 .page.jeu-menu { box-sizing: border-box; width: 100%; max-width: 32rem; margin-inline: auto; }
 /* Son circuit, dessiné : on le reconnaît sans lire. */
-.jeu-mon-circuit { display: flex; align-items: center; gap: 0.8rem; width: 100%; max-width: 30rem; min-height: 76px; padding: 0.3rem 0.8rem; text-align: left; border: 3px solid var(--bois-fonce); border-radius: 1.2rem; background: #d8e8fb; box-shadow: 0 5px 0 var(--bois-fonce); }
-.jeu-mon-circuit .jeu-vignette { flex: none; width: clamp(72px, 26vw, 104px); }
+.jeu-mon-circuit { display: flex; align-items: center; gap: min(0.6rem, 10px); width: 100%; max-width: 30rem; min-height: 76px; padding: 6px min(0.6rem, 10px); text-align: left; border: 3px solid var(--bois-fonce); border-radius: 1.2rem; background: #d8e8fb; box-shadow: 0 5px 0 var(--bois-fonce); }
+.jeu-mon-circuit .jeu-vignette { flex: none; width: 46%; height: auto; }
+/* La flèche des boutons « jouer » : on devine qu'il s'ouvre. */
+.jeu-mon-circuit > .jeu-picto { box-sizing: border-box; flex: none; width: 36px; height: 36px; margin-left: auto; padding: 6px; border-radius: 50%; background: var(--vert); color: #fff; }
 .jeu-mon-circuit > span { min-width: 0; display: grid; line-height: 1.2; overflow-wrap: anywhere; }
 .jeu-mon-circuit b { font-size: 1.2rem; }
+.jeu-raccourci { container-type: inline-size; }
+/* Trop étroit pour le nom à côté du dessin : il passe dessous, et le dessin garde sa taille. */
+@container (max-width: 17rem) {
+  .jeu-mon-circuit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  .jeu-mon-circuit .jeu-vignette { width: 100%; max-height: 110px; }
+  .jeu-mon-circuit > span { grid-area: 2 / 1 / auto / -1; text-align: center; font-size: min(1rem, 22px); }
+  .jeu-mon-circuit b { font-size: min(1.2rem, 26px); }
+}
 /* Couché, il se met à côté du titre : au-dessous, il chassait les animaux hors de l'écran. */
 @media (max-height: 30rem) and (min-width: 34rem) {
   .jeu-menu:has(.jeu-raccourci) { grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); }
@@ -16,10 +26,11 @@
 /* Sur une tablette, il reste collé en haut avec les animaux : l'arrivée au niveau à jouer ne l'emporte pas. */
 @media (min-height: 60rem) {
   .jeu-raccourci { position: sticky; top: 0; z-index: 3; margin-inline: -10px; padding: 8px 10px 10px; background: var(--page); }
-  .jeu-mon-circuit { height: 84px; }
   .jeu-mon-circuit > span > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .jeu-raccourci ~ .jeu-choix .jeu-barre { top: 102px; }
-  .jeu-raccourci ~ .jeu-choix :is(.jeu-niveaux li, .jeu-niveaux button) { scroll-margin-top: 192px; }
+  .jeu-mon-circuit { height: 132px; }
+  .jeu-mon-circuit .jeu-vignette { width: 176px; height: 118px; }
+  .jeu-raccourci ~ .jeu-choix .jeu-barre { top: 150px; }
+  .jeu-raccourci ~ .jeu-choix :is(.jeu-niveaux li, .jeu-niveaux button) { scroll-margin-top: 240px; }
 }
 /* Ailleurs, le grand dessin s'en va avec le titre : un petit prend sa place à côté des animaux. Elle lui est
    gardée dès le début, pour qu'aucun animal ne bouge sous le doigt quand il arrive. */
@@ -30,7 +41,8 @@
 .jeu-petit-circuit { display: grid; place-items: center; min-width: 60px; min-height: 64px; padding: 0 2px; border: 3px solid var(--bois-fonce); border-radius: 1rem; background: #d8e8fb; box-shadow: 0 4px 0 var(--bois-fonce); }
 /* Très étroit : la rangée prend les marges de la page, chaque bouton garde ses 60 px. */
 @media (max-width: 349px) and (max-height: 59.99rem) {
-  .jeu-raccourci ~ .jeu-choix .jeu-barre { gap: 3px; margin-inline: -12px; }
+  .jeu-menu:has(.jeu-raccourci) { grid-template-columns: minmax(0, 1fr); }
+  .jeu-raccourci ~ .jeu-choix .jeu-barre { gap: 3px; margin-inline: calc(50% - 50vw + 4px); }
 }
 .jeu-chemin { container-type: inline-size; width: 100%; max-width: 30rem; }
 .jeu-niveaux { --lien: 1.5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lien); padding: 0 0 6px; margin: 0; list-style: none; }

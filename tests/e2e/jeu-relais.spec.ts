@@ -5,6 +5,8 @@ interface Etat {
   images: number
   temps: number
   commencee: boolean
+  aiguilles: Record<string, number>
+  aiguillages: Record<string, { x: number; y: number }>
   rames: Array<{ id: string; vitesse: number }>
 }
 
@@ -15,6 +17,13 @@ const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom
 const animal = (page: Page, nom: string) => page.getByRole('group', { name: 'Qui joue ?' }).getByRole('button', { name: nom })
 const etoilesGardees = (page: Page) =>
   page.evaluate(() => ({ renard: JSON.parse(localStorage.getItem('tchoutchou-jeu-v1') ?? '{}'), autres: JSON.parse(localStorage.getItem('tchoutchou-jeu-joueurs-v1') ?? '{}') }))
+
+/** Tout écran ouvert ensuite se croit ouvert dans une minute : sa garde contre le second appui dure tout le test. */
+const garderLaGarde = (page: Page) =>
+  page.evaluate(() => {
+    const vraie = performance.now.bind(performance)
+    performance.now = () => vraie() + 60_000
+  })
 
 type Etoiles = Record<string, number>
 async function ouvrirLeJeu(page: Page, renard: Etoiles = {}, etoiles: Record<string, Etoiles> = {}, favoris: unknown[] = []) {
@@ -51,9 +60,11 @@ async function gagner(page: Page) {
 
 test('à deux : une partie moins bonne rappelle le record, puis la main passe et les étoiles vont à l’autre', async ({ page }) => {
   test.setTimeout(240_000)
-  await ouvrirLeJeu(page, { depart: 3 }, { grenouille: { depart: 1 } })
+  await ouvrirLeJeu(page, { depart: 3 }, { grenouille: { depart: 1 }, panda: { depart: 1 } })
   await page.getByRole('button', { name: /^Niveau 1,/ }).click()
-  // Le temps court dès le premier geste : on le laisse passer pour perdre la troisième étoile.
+  // Le temps court dès que le train est parti : on le laisse passer pour perdre la troisième étoile.
+  await bouton(page, 'Doucement').click()
+  await expect.poll(async () => (await etat(page)).temps).toBeGreaterThan(0)
   await bouton(page, 'Arrêt').click()
   await expect.poll(async () => (await etat(page)).temps, { timeout: 120_000 }).toBeGreaterThan(45)
   await gagner(page)
@@ -61,8 +72,11 @@ test('à deux : une partie moins bonne rappelle le record, puis la main passe et
   await expect(carte.getByRole('img', { name: 'Renard', exact: true })).toBeVisible()
   await expect(carte.getByLabel('2 étoiles sur 3', { exact: true })).toBeVisible()
   await expect(carte.getByRole('img', { name: 'Ton record : 3 étoiles sur 3' })).toBeVisible()
-  const relais = carte.getByRole('button', { name: /^Au tour de / })
-  await expect(relais).toHaveCount(1)
+  // Un seul animal est encore libre : il se choisit d'un appui, comme les deux connus.
+  await expect(carte.getByRole('button', { name: /^Au tour de / })).toHaveCount(3)
+  await expect(carte.getByRole('button', { name: 'Au tour de Poussin' })).toBeVisible()
+  await expect(bouton(page, 'Un autre animal')).toHaveCount(0)
+  const relais = carte.getByRole('button', { name: 'Au tour de Grenouille' })
   await toutTient(page, 'carte-record')
   for (const [largeur, hauteur] of [[320, 568], [360, 740], [390, 844], [740, 360], [820, 1180]] as const) {
     await page.setViewportSize({ width: largeur, height: hauteur })
@@ -93,7 +107,7 @@ test('à deux : une partie moins bonne rappelle le record, puis la main passe et
   await expect(animal(page, 'Grenouille')).toHaveAttribute('aria-pressed', 'true')
 })
 
-const ECRANS = [[320, 568, 100], [360, 740, 100], [740, 360, 100], [320, 568, 200], [360, 740, 200], [740, 360, 200]] as const
+const ECRANS = [[320, 568, 100], [360, 740, 100], [740, 360, 100], [390, 844, 100], [820, 1180, 100], [320, 568, 200], [360, 740, 200], [740, 360, 200], [390, 844, 200], [820, 1180, 200]] as const
 
 /** À chaque taille d'écran : tout est visible sans défiler, rien ne se chevauche, chaque animal est assez gros. */
 async function toutTient(page: Page, nom: string) {
@@ -120,6 +134,13 @@ async function toutTient(page: Page, nom: string) {
   await page.evaluate(() => { document.documentElement.style.fontSize = '' })
 }
 
+/** Un appui du doigt sur un bouton, là où il est, sans attendre. */
+const toucher = (page: Page, nom: string | RegExp) =>
+  page.getByRole('button', { name: nom, exact: true }).evaluate((b) => {
+    b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))
+    b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+  })
+
 test('la première fois à deux : la carte de fin montre les animaux, et l’autre enfant prend la main', async ({ page }) => {
   test.setTimeout(240_000)
   await ouvrirLeJeu(page)
@@ -129,6 +150,8 @@ test('la première fois à deux : la carte de fin montre les animaux, et l’aut
   await expect(carte.getByRole('img', { name: /^Ton record/ })).toHaveCount(0)
   // Qui joue seul ne voit qu'un bouton de plus, et Entrée va toujours au niveau suivant.
   const ouvrir = carte.getByRole('button', { name: 'À qui le tour ?' })
+  // Un « + » : derrière, il y a d'autres animaux.
+  await expect(ouvrir.locator('.jeu-picto')).toBeVisible()
   await expect(carte.getByRole('button')).toHaveCount(4)
   await expect(bouton(page, 'Niveau suivant')).toBeFocused()
   await toutTient(page, 'carte-seul')
@@ -140,8 +163,19 @@ test('la première fois à deux : la carte de fin montre les animaux, et l’aut
   await expect(animaux.first()).toBeFocused()
   await toutTient(page, 'carte-animaux')
   // Changer d'avis, au doigt puis au clavier : la carte revient, sans perdre sa place.
-  await page.waitForTimeout(500)
-  await carte.getByRole('button', { name: 'Fermer' }).dblclick()
+  await page.waitForTimeout(1000)
+  // Même lent (700 ms), le second appui sur « Fermer » ne relance pas la partie par le bouton arrivé dessous.
+  await carte.getByRole('button', { name: 'Fermer' }).evaluate(async (fermer) => {
+    const appui = () => new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })
+    const premier = appui()
+    while (performance.now() - premier.timeStamp < 700) { /* l'instant d'un appui est celui de sa création */ }
+    const second = appui()
+    fermer.dispatchEvent(premier)
+    const rejouer = () => [...document.querySelectorAll('.jeu-apres button')][0]
+    while (!rejouer()) await new Promise((r) => requestAnimationFrame(r))
+    rejouer()!.dispatchEvent(second)
+  })
+  await expect(carte).toBeVisible()
   await expect(animaux).toHaveCount(0)
   await expect(ouvrir).toBeFocused()
   await page.keyboard.press('Enter')
@@ -164,6 +198,15 @@ test('la première fois à deux : la carte de fin montre les animaux, et l’aut
   const { renard, autres } = await etoilesGardees(page)
   expect(renard.depart).toBeGreaterThan(0)
   expect(autres.etoiles.panda.depart).toBeGreaterThan(0)
+
+  // « Rejouer » touché deux fois : le second appui tombe sur la partie qui s'ouvre, et ne la lance pas.
+  await page.keyboard.press('Escape')
+  await garderLaGarde(page)
+  await bouton(page, 'Rejouer').press('Enter')
+  await expect(carte).toBeHidden()
+  await toucher(page, 'Doucement')
+  await expect(bouton(page, 'Doucement')).toHaveAttribute('aria-pressed', 'false')
+  expect(await etat(page)).toMatchObject({ commencee: false, temps: 0 })
 })
 
 test('au clavier, « Rejouer » ramène au titre du niveau', async ({ page }) => {
@@ -197,6 +240,12 @@ for (const n of [7, 8]) {
     expect(attente.rames.find((r) => r.id === 'gris')!.vitesse).toBe(0)
     await page.getByRole('button', { name: /^Aiguillage 1 :/ }).click()
     await expect.poll(async () => (await etat(page)).rames.find((r) => r.id === 'gris')!.vitesse).toBeGreaterThan(20)
+    // Son train à lui n'est pas parti : le jeu l'attend encore, et son temps ne court pas.
+    await expect(page.getByRole('status')).toContainText('À toi !')
+    await expect(bouton(page, 'Doucement')).toHaveClass(/appel/)
+    expect((await etat(page)).temps).toBe(0)
+    await bouton(page, 'Doucement').click()
+    await expect.poll(async () => (await etat(page)).temps).toBeGreaterThan(0)
     await expect(page.getByText('À toi !')).toHaveCount(0)
     await expect(bouton(page, 'Doucement')).not.toHaveClass(/appel/)
   })
@@ -276,13 +325,13 @@ test('jeu libre : le train qui roule tout seul dit qu’il attend l’enfant, pu
   await ouvrirLeJeu(page, {}, {}, [ROND])
   await page.getByRole('button', { name: /^Mon circuit/ }).click()
   await expect(page.getByRole('status')).toContainText('À toi !')
-  await expect(page.getByText('Il partira avec toi.')).toHaveCount(0)
+  await expect(page.getByText('L’autre train part avec toi.')).toHaveCount(0)
   await bouton(page, 'Un train qui roule tout seul').click()
-  await expect(page.getByRole('status')).toContainText('Il partira avec toi.')
+  await expect(page.getByRole('status')).toContainText('L’autre train part avec toi.')
   await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 })
   if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/libre-320.png` })
   await bouton(page, 'Doucement').click()
-  await expect(page.getByText('Il partira avec toi.')).toHaveCount(0)
+  await expect(page.getByText('L’autre train part avec toi.')).toHaveCount(0)
 })
 
 test('sans circuit gardé, ou quand aucun ne se joue, pas de raccourci', async ({ page }) => {
@@ -291,4 +340,120 @@ test('sans circuit gardé, ou quand aucun ne se joue, pas de raccourci', async (
   await ouvrirLeJeu(page, {}, {}, [OUVERT])
   await expect(bouton(page, 'Pas fini')).toBeVisible()
   await expect(page.getByRole('button', { name: /^Mon circuit/ })).toHaveCount(0)
+})
+
+const TROIS = { depart: 1, 'trois-gares': 1, colline: 1 }
+
+test('niveau 4 : le jeu appelle l’aiguillage que la consigne demande, puis « Doucement », et le temps attend le train', async ({ page }) => {
+  await ouvrirLeJeu(page, TROIS)
+  await page.getByRole('button', { name: /^Niveau 4,/ }).click()
+  const aiguillage = page.getByRole('button', { name: /^Aiguillage 1 :/ })
+  await expect(aiguillage).toHaveClass(/appel/)
+  await expect(bouton(page, 'Doucement')).not.toHaveClass(/appel/)
+  // « Arrêt » sur un train arrêté n'est pas un départ.
+  await bouton(page, 'Arrêt').click()
+  await expect(page.getByRole('status')).toHaveText(/1À toi !/)
+  await aiguillage.click()
+  await expect(bouton(page, 'Doucement')).toHaveClass(/appel/)
+  await expect(aiguillage).not.toHaveClass(/appel/)
+  await expect(page.getByRole('status')).toContainText('À toi !')
+  const { images } = await etat(page)
+  await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(images + 5)
+  expect((await etat(page)).temps).toBe(0)
+  await bouton(page, 'Doucement').click()
+  await expect(page.getByText('À toi !')).toHaveCount(0)
+  await expect(page.locator('.jeu-bas .appel')).toHaveCount(0)
+  await expect.poll(async () => (await etat(page)).temps).toBeGreaterThan(0)
+})
+
+test('un niveau reçu au relais reste ouvert dans le menu, même quitté sans gagner', async ({ page }) => {
+  test.setTimeout(240_000)
+  await ouvrirLeJeu(page, { depart: 1, 'trois-gares': 1 }, { grenouille: { depart: 1 } })
+  await page.getByRole('button', { name: /^Niveau 3,/ }).click()
+  for (const gare of ['ville', 'colline', 'ville']) await arreterA(page, gare)
+  await bouton(page, 'Au tour de Grenouille').click()
+  await expect(page.getByRole('img', { name: 'Joueur : Grenouille' })).toBeVisible()
+  await bouton(page, 'Retour').click()
+  await expect(page.getByRole('button', { name: /^Niveau 3,/ })).toBeEnabled()
+  await expect(page.getByRole('button', { name: /^Niveau 4, .*fermé/ })).toBeDisabled()
+  // Et encore après avoir fermé l'application.
+  await page.reload()
+  await bouton(page, 'Jouer').click()
+  await expect(page.getByRole('button', { name: /^Niveau 3,/ })).toBeEnabled()
+})
+
+test.describe('au doigt', () => {
+  test.use({ hasTouch: true })
+
+  test('le second appui de celui qui ouvre la partie ne touche ni la table ni les commandes ; le clavier, si', async ({ page }) => {
+    await ouvrirLeJeu(page, TROIS)
+    await garderLaGarde(page)
+    await page.getByRole('button', { name: /^Niveau 4,/ }).click()
+    await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(2)
+    const point = (await etat(page)).aiguillages['p:avant']!
+    const cadre = (await toile(page).boundingBox())!
+    await page.touchscreen.tap(cadre.x + point.x, cadre.y + point.y)
+    await page.getByRole('button', { name: /^Aiguillage 1 :/ }).tap()
+    await bouton(page, 'Doucement').tap()
+    const { images } = await etat(page)
+    await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(images + 2)
+    expect(await etat(page)).toMatchObject({ commencee: false, aiguilles: { 'p:avant': 0 } })
+    await page.keyboard.press('1')
+    await expect.poll(async () => (await etat(page)).aiguilles['p:avant']).toBe(1)
+    await page.keyboard.press('ArrowUp')
+    await expect.poll(async () => (await etat(page)).rames[0]!.vitesse).toBeGreaterThan(20)
+  })
+
+  test('une seconde après l’ouverture, le doigt conduit : la table et les commandes répondent', async ({ page }) => {
+    await ouvrirLeJeu(page, TROIS)
+    await page.getByRole('button', { name: /^Niveau 4,/ }).click()
+    await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(2)
+    await page.waitForTimeout(1000)
+    const point = (await etat(page)).aiguillages['p:avant']!
+    const cadre = (await toile(page).boundingBox())!
+    await page.touchscreen.tap(cadre.x + point.x, cadre.y + point.y)
+    await expect.poll(async () => (await etat(page)).aiguilles['p:avant']).toBe(1)
+    await bouton(page, 'Doucement').tap()
+    await expect.poll(async () => (await etat(page)).rames[0]!.vitesse).toBeGreaterThan(20)
+  })
+
+  test('« Retour » touché deux fois ne choisit pas un niveau dans le menu', async ({ page }) => {
+    await ouvrirLeJeu(page, TROIS)
+    await page.getByRole('button', { name: /^Niveau 4,/ }).click()
+    await expect(toile(page)).toBeVisible()
+    await garderLaGarde(page)
+    await bouton(page, 'Retour').click()
+    const deux = page.getByRole('button', { name: /^Niveau 2,/ })
+    await deux.tap()
+    await expect(page.getByRole('heading', { name: 'Chef de gare' })).toBeVisible()
+    await deux.press('Enter')
+    await expect(page.getByRole('heading', { name: '2. Trois gares' })).toBeVisible()
+  })
+})
+
+test('« Mon circuit » se dessine en grand, avec la flèche « jouer »', async ({ page }) => {
+  for (const [largeur, hauteur] of [[320, 568], [390, 844], [740, 360], [820, 1180]] as const) {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await ouvrirLeJeu(page, {}, {}, [ROND])
+    const raccourci = page.locator('.jeu-mon-circuit')
+    await expect(raccourci.locator('> .jeu-picto')).toBeVisible()
+    const aire = async (l: ReturnType<Page['locator']>) => {
+      const b = (await l.boundingBox())!
+      return b.width * b.height
+    }
+    const [dessin, niveau] = [await aire(raccourci.locator('.jeu-vignette path').first()), await aire(page.locator('.jeu-niveaux .jeu-vignette path').first())]
+    expect(dessin, `${largeur} × ${hauteur}`).toBeGreaterThan(niveau * 0.4)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  }
+})
+
+test('à 320 px et texte à 200 %, le menu avec « Mon circuit » ne déborde pas', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.addInitScript(() => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%' }))
+  await ouvrirLeJeu(page, SEPT, {}, [ROND])
+  const petit = page.locator('.jeu-petit-circuit')
+  await expect(petit).toBeInViewport({ ratio: 0.99 })
+  const b = (await petit.boundingBox())!
+  expect(b.x + b.width).toBeLessThanOrEqual(320)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
 })
