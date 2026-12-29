@@ -189,6 +189,18 @@ describe('les véhicules des huit trains', () => {
     }
   })
 
+  it('aucun train n’a de feu blanc à l’arrière : de dos, on sait qu’il s’éloigne', () => {
+    /** Où sont les phares d’un véhicule, le long de la voie. */
+    const phares = (f: ReturnType<typeof construireLocomotive>) =>
+      f.caisse.filter((lot) => lot.matiere?.sorte === 'phare').flatMap((lot) => lot.positions.filter((_, i) => i % 3 === 2))
+    for (const l of LOCOMOTIVES) {
+      const devant = phares(construireLocomotive(l.id))
+      expect(devant.length, l.nom).toBeGreaterThan(0)
+      expect(Math.min(...devant), l.nom).toBeGreaterThan(20)
+      for (let rang = 0; rang < l.voitures; rang++) expect(phares(construireWagon(l.id, rang)), `${l.nom}, véhicule ${rang + 1}`).toEqual([])
+    }
+  })
+
   it('les roues tournent de ce que le train avance, les petites plus vite que les grandes, et la bielle suit les roues', () => {
     for (const l of LOCOMOTIVES) {
       rame(l.id, l.voitures).forEach((v, i) => {

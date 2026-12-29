@@ -65,6 +65,8 @@ export function reculsDeLaRame(train: Pick<Forme, 'avant' | 'arriere'>[]): numbe
 
 const matiere = (couleur: string, rugosite = 0.55): Matiere => ({ couleur, rugosite, sorte: 'peinte' })
 const lumiere = (): Matiere => ({ couleur: '#fff3b0', rugosite: 0.4, sorte: 'phare' })
+/** À l'arrière, des feux éteints, d'un grenat sombre : le rouge franc est celui de la légende des hauteurs. */
+const feuDeQueue = (): Matiere => matiere('#7c2340', 0.4)
 const vitre = (): Matiere => ({ couleur: '#bfe3f2', rugosite: 0.3, sorte: 'vitre' })
 /** Un grand pare-brise sombre. Il ne s'allume pas : la nuit, ce serait un aplat jaune, et un conducteur roule sans lumière. */
 const pareBrise = (couleur: string): Matiere => matiere(couleur, 0.3)
@@ -337,6 +339,7 @@ function diesel(): Omit<Forme, 'genre'> {
   const nuit = matiere('#26313f', 0.45)
   const noir = matiere('#22302a')
   const feu = lumiere()
+  const queue = feuDeQueue()
   const verre = pareBrise('#1d2f45')
   const c: Solide[] = []
   // Les bandes du flanc, d'en bas : la jupe, le blanc, le bleu-gris, le filet blanc sous le toit.
@@ -357,6 +360,7 @@ function diesel(): Omit<Forme, 'genre'> {
     // Le museau, puis la cabine en porte-à-faux : son dessous, incliné à rebours, est le pare-brise.
     // Ni l'un ni l'autre n'a de fond : depuis le poste de conduite, on regarde au travers.
     const museau: Solide[] = []
+    const lampe = sens === 1 ? feu : queue
     museau.push(
       ...caisseProfilee(
         [
@@ -382,9 +386,9 @@ function diesel(): Omit<Forme, 'genre'> {
       montant(1.4, [20.5, 27], [23.2, 35.5], robe),
       // Le phare du front, lui aussi à une seule face : derrière lui, il y a l'œil.
       pastille(2.4, noir, 0, 37.6, 23.35),
-      pastille(1.6, feu, 0, 37.6, 23.5),
-      ...phares(feu, 19, 31.3, 6.8, 1.9),
-      ...phares(feu, 19, 31.3, 3.4, 1.3),
+      pastille(1.6, lampe, 0, 37.6, 23.5),
+      ...phares(lampe, 19, 31.3, 6.8, 1.9),
+      ...phares(lampe, 19, 31.3, 3.4, 1.3),
       jupe(nuit, 29.5, 22, 7, 11.5),
       ...tampons(nuit, noir, 30.6, 1, 10),
     )
@@ -413,7 +417,7 @@ function diesel(): Omit<Forme, 'genre'> {
 function motrice(tete: boolean): Omit<Forme, 'genre'> {
   const t = peintureDeGrandeVitesse()
   const sombre = matiere('#22302a')
-  const feu = lumiere()
+  const feu = tete ? lumiere() : feuDeQueue()
   const verre = vitreSombre('#203450')
   const devant = pareBrise('#203450')
   const c: Solide[] = []
@@ -446,7 +450,7 @@ function motrice(tete: boolean): Omit<Forme, 'genre'> {
     ...phares(feu, 14.5, 36.2, 3.6, 1.6),
   )
   if (tete) c.push(...caisseProfilee([[-20, 8, 35.5, 37, 1], [-2, 8, 35.5, 37, 1]], () => t.gris), ...pantographe(sombre, 37.6, -16, 6.5))
-  const v = assembler(tete ? c : c.map((s) => pivoter(s, Math.PI)), creerRoues(tete ? [[-24], [-14], [13]] : [[-13], [13]]), tete ? 18 : 15, [feu, verre])
+  const v = assembler(tete ? c : c.map((s) => pivoter(s, Math.PI)), creerRoues(tete ? [[-24], [-14], [13]] : [[-13], [13]]), tete ? 18 : 15, tete ? [feu, verre] : [verre])
   return tete ? v : { ...v, avant: 24, arriere: 36 }
 }
 
@@ -498,7 +502,7 @@ const BAIES_TRAM = [12.5, 20, 29.5, 31]
  */
 function boutDeTram(tete: boolean): Omit<Forme, 'genre'> {
   const t = peintureDeTram()
-  const feu = lumiere()
+  const feu = tete ? lumiere() : feuDeQueue()
   const c: Solide[] = []
   c.push(
     ...caisseProfilee(
@@ -534,7 +538,7 @@ function boutDeTram(tete: boolean): Omit<Forme, 'genre'> {
     ...phares(feu, 14.5, 26.6, 3.8, 1.7),
   )
   if (tete) c.push(...pantographe(t.sombre, 36, -13, 8.8))
-  const v = assembler(tete ? c : c.map((s) => pivoter(s, Math.PI)), creerRoues(tete ? [[-15], [13]] : [[-13], [15]]), 15, [feu, t.verre])
+  const v = assembler(tete ? c : c.map((s) => pivoter(s, Math.PI)), creerRoues(tete ? [[-15], [13]] : [[-13], [15]]), 15, tete ? [feu, t.verre] : [t.verre])
   return { ...v, avant: tete ? 26 : 24, arriere: tete ? 24 : 26 }
 }
 
@@ -603,6 +607,7 @@ function marchandises(): Omit<Forme, 'genre'> {
   const blanc = matiere('#f4f6f8', 0.45)
   const sombre = matiere('#22302a')
   const feu = lumiere()
+  const queue = feuDeQueue()
   const verre = vitreSombre('#24405c')
   const devant = pareBrise('#24405c')
   const c: Solide[] = []
@@ -637,8 +642,8 @@ function marchandises(): Omit<Forme, 'genre'> {
       detail(21, 8.5, 0.8, devant, 0, 29.5, sens * 30.7),
       detail(23, 1.2, 1.6, gris, 0, 34.6, sens * 30.6),
       detail(9, 3.6, 0.8, sombre, 0, 20.5, sens * 30.7),
-      ...phares(feu, 17, sens * 30.9, 8.6, 1.8),
-      ...phares(feu, 17, sens * 30.9, 5.4, 1.2),
+      ...phares(sens === 1 ? feu : queue, 17, sens * 30.9, 8.6, 1.8),
+      ...phares(sens === 1 ? feu : queue, 17, sens * 30.9, 5.4, 1.2),
       jupe(sombre, sens * 29, 22, 6.5, 11.5),
       ...tampons(sombre, gris, sens * 30.6, sens as 1 | -1),
     )
@@ -699,7 +704,7 @@ function autorail(): Omit<Forme, 'genre'> {
     ...[1, -1].map((s) => jupe(fonce, s * 33.5, 20, 6, 11)),
     ...[1, -1].map((s) => detail(6, 4, 3, sombre, 0, 11.5, s * 36.4)),
     ...phares(feu, 18.5, 36.2, 5.6, 1.7),
-    ...phares(feu, 18.5, -36.2, 5.6, 1.7),
+    ...phares(feuDeQueue(), 18.5, -36.2, 5.6, 1.7),
   )
   return assembler(c, creerRoues([[-27], [-17], [17], [27]]), 19, [feu, verre])
 }
