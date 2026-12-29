@@ -18,8 +18,19 @@
   .jeu-raccourci { position: sticky; top: 0; z-index: 3; margin-inline: -10px; padding: 8px 10px 10px; background: var(--page); }
   .jeu-mon-circuit { height: 84px; }
   .jeu-mon-circuit > span > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .jeu-raccourci ~ .jeu-choix .jeu-joueurs { top: 102px; }
+  .jeu-raccourci ~ .jeu-choix .jeu-barre { top: 102px; }
   .jeu-raccourci ~ .jeu-choix :is(.jeu-niveaux li, .jeu-niveaux button) { scroll-margin-top: 192px; }
+}
+/* Ailleurs, le grand dessin s'en va avec le titre : un petit prend sa place à côté des animaux. Elle lui est
+   gardée dès le début, pour qu'aucun animal ne bouge sous le doigt quand il arrive. */
+@media not (min-height: 60rem) {
+  .jeu-raccourci ~ .jeu-choix .jeu-barre { grid-template-columns: repeat(5, minmax(60px, 1fr)); gap: 6px; }
+  .jeu-raccourci ~ .jeu-choix .jeu-joueurs { grid-column: span 4; grid-template-columns: subgrid; }
+}
+.jeu-petit-circuit { display: grid; place-items: center; min-width: 60px; min-height: 64px; padding: 0 2px; border: 3px solid var(--bois-fonce); border-radius: 1rem; background: #d8e8fb; box-shadow: 0 4px 0 var(--bois-fonce); }
+/* Très étroit : la rangée prend les marges de la page, chaque bouton garde ses 60 px. */
+@media (max-width: 349px) and (max-height: 59.99rem) {
+  .jeu-raccourci ~ .jeu-choix .jeu-barre { gap: 3px; margin-inline: -12px; }
 }
 .jeu-chemin { container-type: inline-size; width: 100%; max-width: 30rem; }
 .jeu-niveaux { --lien: 1.5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lien); padding: 0 0 6px; margin: 0; list-style: none; }

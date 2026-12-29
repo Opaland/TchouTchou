@@ -28,7 +28,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Jouer à deux : à qui le tour ?** Dans « Chef de gare », la carte « Bravo ! »
   montre l’animal de celui qui vient de jouer. À côté de « Rejouer », on touche
   l’animal d’un autre joueur : il refait le même niveau, et ses étoiles vont à lui.
-  Un animal y apparaît dès qu’il a gagné sa première étoile.
+  La première fois, un bouton montre tous les animaux : chacun choisit le sien.
 - **« Mon circuit », en haut du menu du jeu.** Le dernier circuit gardé où le train
   peut rouler s’y montre en dessin : on le touche, on le pilote.
 

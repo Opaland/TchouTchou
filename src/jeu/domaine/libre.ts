@@ -35,8 +35,12 @@ export const jouable = (circuit: Circuit, cat: Catalogue, largeur = LARGEUR_VOIE
 
 /**
  * Le dernier circuit gardé sur lequel on peut jouer : celui du raccourci « Mon circuit ».
- * `monte` rend le circuit tel qu'il sera joué, rails échangés compris.
+ * `monter` rend le circuit tel qu'il sera joué, rails échangés compris : c'est `monte` dans la réponse.
  */
-export function dernierJouable(gardes: Circuit[], cat: Catalogue, largeur = LARGEUR_VOIE, monte = (c: Circuit) => c): Circuit | null {
-  return [...gardes].reverse().find((c) => jouable(monte(c), cat, largeur)) ?? null
+export function dernierJouable(gardes: Circuit[], cat: Catalogue, largeur = LARGEUR_VOIE, monter = (c: Circuit) => c): { garde: Circuit; monte: Circuit } | null {
+  for (const garde of [...gardes].reverse()) {
+    const monte = monter(garde)
+    if (jouable(monte, cat, largeur)) return { garde, monte }
+  }
+  return null
 }

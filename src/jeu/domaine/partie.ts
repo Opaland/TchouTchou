@@ -144,12 +144,16 @@ export function aiguillageBloque(p: Partie, id: string): boolean {
   return p.rames.some((r) => surLeNoeud(p.reseau, r, noeud))
 }
 
-/** Bascule l'aiguillage sur la voie suivante ; refusé tant qu'un train est dessus. */
+/**
+ * Bascule l'aiguillage sur la voie suivante ; refusé tant qu'un train est dessus. Même refusé, l'appui est un
+ * premier geste : un train qui attend l'enfant, posé sur l'aiguillage, n'en partirait jamais.
+ */
 export function basculer(p: Partie, id: string): boolean {
   const a = aiguillages(p.reseau).find((x) => x.id === id)
-  if (!a || aiguillageBloque(p, id)) return false
-  p.aiguilles[id] = ((p.aiguilles[id] ?? 0) + 1) % a.voies.length
+  if (!a) return false
   p.commencee = true
+  if (aiguillageBloque(p, id)) return false
+  p.aiguilles[id] = ((p.aiguilles[id] ?? 0) + 1) % a.voies.length
   return true
 }
 

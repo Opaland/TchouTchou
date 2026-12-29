@@ -4,7 +4,7 @@ import { autresJoueurs, garderEtoiles, ouvert, recordGarde } from '../../src/jeu
 
 describe('à qui le tour ?', () => {
   beforeEach(() => localStorage.clear())
-  const noms = (joueur: Parameters<typeof autresJoueurs>[0]) => autresJoueurs(joueur).map((j) => j.id)
+  const noms = (joueur: Parameters<typeof autresJoueurs>[0]) => autresJoueurs(joueur).connus.map((j) => j.id)
 
   it('personne d’autre à proposer quand un seul joueur a des étoiles', () => {
     expect(noms('renard')).toEqual([])
@@ -20,6 +20,16 @@ describe('à qui le tour ?', () => {
     expect(noms('grenouille')).toEqual(['renard', 'poussin'])
     expect(noms('panda')).toEqual(['renard', 'grenouille', 'poussin'])
   })
+})
+
+it('la première fois à deux, tous les autres animaux sont libres ; un animal qui gagne n’est plus libre', () => {
+  localStorage.clear()
+  const libres = (joueur: Parameters<typeof autresJoueurs>[0]) => autresJoueurs(joueur).libres.map((j) => j.id)
+  garderEtoiles('depart', 2, 'renard')
+  expect(libres('renard')).toEqual(['grenouille', 'panda', 'poussin'])
+  garderEtoiles('depart', 1, 'panda')
+  expect(libres('renard')).toEqual(['grenouille', 'poussin'])
+  expect(libres('panda')).toEqual(['grenouille', 'poussin'])
 })
 
 describe('le record', () => {

@@ -11,13 +11,16 @@ const ouvert: Circuit = { id: 'o', nom: 'ouvert', elements: [G, G] }
 
 describe('« Mon circuit »', () => {
   it('est le dernier gardé', () => {
-    expect(dernierJouable([rond('ancien'), rond('nouveau')], cat)?.nom).toBe('nouveau')
+    expect(dernierJouable([rond('ancien'), rond('nouveau')], cat)?.garde.nom).toBe('nouveau')
   })
   it('saute ceux où l’on ne peut pas jouer', () => {
-    expect(dernierJouable([rond('ancien'), ouvert], cat)?.nom).toBe('ancien')
+    expect(dernierJouable([rond('ancien'), ouvert], cat)?.garde.nom).toBe('ancien')
   })
   it('regarde le circuit tel qu’il est monté, rails échangés compris', () => {
-    expect(dernierJouable([ouvert], cat, undefined, (c) => ({ ...c, elements: rond('r').elements }))).toBe(ouvert)
+    const monte = { ...ouvert, elements: rond('r').elements }
+    const trouve = dernierJouable([ouvert], cat, undefined, () => monte)
+    expect(trouve?.garde).toBe(ouvert)
+    expect(trouve?.monte).toBe(monte)
     expect(dernierJouable([rond('r')], cat, undefined, (c) => ({ ...c, elements: ouvert.elements }))).toBeNull()
   })
   it('n’existe pas sans circuit gardé, ni quand aucun ne se joue', () => {
