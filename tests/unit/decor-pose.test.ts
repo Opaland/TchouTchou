@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { avancerPartiel, echantillonner, tracer, type Circuit } from '../../src/domaine/circuit'
 import { ecrireCopie, lireCopie } from '../../src/domaine/copie'
 import { placerDecor } from '../../src/domaine/decor'
-import { assainirDecors, deplacer, enleverPres, MAXIMA, poser, pousser, rangsPossibles, situer, situerAvec, tourner, type DecorPose } from '../../src/domaine/decor-pose'
+import { assainirDecors, deplacer, enlever, enleverPres, MAXIMA, poser, pousser, rangsPossibles, situer, situerAvec, tourner, type DecorPose } from '../../src/domaine/decor-pose'
 import { arretEnGare } from '../../src/domaine/gare'
 import { proposerEchange } from '../../src/domaine/echange'
 import { decoder } from '../../src/domaine/partage'
@@ -87,6 +87,56 @@ describe('décors posés à la main', () => {
     let liste: DecorPose[] = []
     for (let i = 0; i < MAXIMA.arbre; i++) liste = poser(liste, 'arbre', { x: -205, y: 205 }, ovale, cat, largeur) ?? liste
     expect(poser(liste, 'arbre', { x: -205, y: 205 }, ovale, cat, largeur)).toBeNull()
+  })
+
+  it('ceux qui n’ont plus de place après de nouvelles mesures ne comptent pas dans le maximum, et rien n’est perdu en relisant (#625)', () => {
+    // Loin dans un coin : ramenés au bord d'un circuit devenu plus petit, ils n'y tiennent plus tous.
+    const tas = (genre: 'animal' | 'arbre', n: number): DecorPose[] => Array.from({ length: n }, (_, variante) => ({ genre, x: 3000, y: -3000, variante }))
+    const liste = [...tas('animal', MAXIMA.animal), ...tas('arbre', MAXIMA.arbre)]
+    const arbres = (l: DecorPose[]) => situer(l, ovale, cat, largeur).filter((d) => d.genre === 'arbre').length
+    const vus = arbres(liste)
+    expect(vus).toBeLessThan(MAXIMA.arbre)
+    const plus = poser(liste, 'arbre', { x: -205, y: 205 }, ovale, cat, largeur)!
+    expect(plus).toHaveLength(liste.length + 1)
+    expect(arbres(plus)).toBe(vus + 1)
+    expect(assainirDecors({ GGGGLLGGGGLL: plus }).GGGGLLGGGGLL).toEqual(plus)
+    // Les vaches, toutes dessinées, sont bien au complet.
+    expect(poser(liste, 'animal', { x: -205, y: 205 }, ovale, cat, largeur)).toBeNull()
+  })
+
+  it('déplacer n’en ajoute pas : avec des arbres gardés sans place et vingt visibles, chacun bouge encore', () => {
+    const tas = (genre: 'animal' | 'arbre', n: number): DecorPose[] => Array.from({ length: n }, (_, variante) => ({ genre, x: 3000, y: -3000, variante }))
+    let liste = [...tas('animal', MAXIMA.animal), ...tas('arbre', MAXIMA.arbre)]
+    const vus = (l: DecorPose[]) => situerAvec(l, ovale, cat, largeur).filter((s) => s.pose.genre === 'arbre')
+    for (const ou of [{ x: -205, y: 205 }, { x: 0, y: 205 }, { x: 205, y: 205 }, { x: 0, y: 0 }]) while (vus(liste).length < MAXIMA.arbre) {
+      const plus = poser(liste, 'arbre', ou, ovale, cat, largeur)
+      if (!plus) break
+      liste = plus
+    }
+    expect(vus(liste)).toHaveLength(MAXIMA.arbre)
+    expect(liste.filter((d) => d.genre === 'arbre').length).toBeGreaterThan(MAXIMA.arbre)
+    for (const { pose } of vus(liste)) expect(deplacer(liste, pose, { x: -300, y: 300 }, ovale, cat, largeur)).not.toBeNull()
+  })
+
+  it('un arbre enlevé ne laisse pas sa place à un arbre caché : il y en a un de moins à l’œil', () => {
+    const liste: DecorPose[] = Array.from({ length: 32 }, (_, i) => ({ genre: i < 12 ? 'animal' : 'arbre', x: 3000, y: -3000, variante: 0 }))
+    const vus = (l: DecorPose[]) => situerAvec(l, ovale, cat, largeur).filter((s) => s.pose.genre === 'arbre')
+    const avant = vus(liste)
+    expect(avant.length).toBeLessThan(MAXIMA.arbre)
+    const apres = enlever(liste, avant[0]!.pose, ovale, cat, largeur)
+    expect(vus(apres)).toHaveLength(avant.length - 1)
+    expect(apres.filter((d) => d.genre === 'animal')).toHaveLength(12)
+    const { x, y } = avant[0]!.decor
+    expect(vus(enleverPres(liste, ovale, cat, largeur, { x, y }, 10))).toHaveLength(avant.length - 1)
+  })
+
+  it('on ne garde pas plus de quarante arbres, ni deux gares, même sans place pour les dessiner', () => {
+    const arbres: DecorPose[] = Array.from({ length: 2 * MAXIMA.arbre }, () => ({ genre: 'arbre', x: 3000, y: -3000, variante: 0 }))
+    const vaches: DecorPose[] = Array.from({ length: 12 }, () => ({ genre: 'animal', x: 3000, y: -3000, variante: 0 }))
+    expect(situer([...vaches, ...arbres], ovale, cat, largeur).filter((d) => d.genre === 'arbre').length).toBeLessThan(MAXIMA.arbre)
+    expect(poser([...vaches, ...arbres], 'arbre', { x: -205, y: 205 }, ovale, cat, largeur)).toBeNull()
+    const gares = [0, 1].map((x) => ({ genre: 'gare', x, y: 0, variante: 0 }))
+    expect(assainirDecors({ GGGGLLGGGGLL: gares }).GGGGLLGGGGLL).toHaveLength(1)
   })
 
   it('la voie qui s’écarte d’un aiguillage est de la voie : rien ne se pose dessus', () => {
