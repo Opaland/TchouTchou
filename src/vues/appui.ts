@@ -124,3 +124,24 @@ export function useDeuxGestes(aConfirmer = true) {
   }
   return { arme, appuyer, props: { ref: bouton, onKeyDown: sansRepetition, 'data-arme': arme || undefined } }
 }
+
+/**
+ * Un appui franc sur une image qu'on fait aussi tourner : un doigt qui a glissé, ou un second doigt, n'a rien touché.
+ * `appui` reçoit le point visé, en pixels de l'image.
+ */
+export function ecouterAppuis(image: HTMLElement, appui: (x: number, y: number) => void): void {
+  let depart: { id: number; x: number; y: number } | null = null
+  image.addEventListener('pointerdown', (e) => {
+    depart = e.isPrimary && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null
+  })
+  image.addEventListener('pointermove', (e) => {
+    if (depart?.id === e.pointerId && Math.hypot(e.clientX - depart.x, e.clientY - depart.y) > (e.pointerType === 'touch' ? 16 : 8)) depart = null
+  })
+  image.addEventListener('pointerup', (e) => {
+    const pose = depart
+    depart = null
+    if (!pose || pose.id !== e.pointerId) return
+    const r = image.getBoundingClientRect()
+    appui(e.clientX - r.x, e.clientY - r.y)
+  })
+}

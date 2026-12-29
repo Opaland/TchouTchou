@@ -39,6 +39,9 @@ export interface Train {
   maillages: AbstractMesh[]
   readonly vitesse: number
   readonly distance: number
+  /** La longueur d'un tour, et celle du train derrière sa locomotive, en millimètres. */
+  tour: number
+  longueur: number
   definirAllure: (a: Allure) => void
   avancer: (dt: number) => void
   detruire: () => void
@@ -163,6 +166,8 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
     get distance() {
       return distance
     },
+    tour: parcours.total,
+    longueur: reculs.at(-1) ?? 0,
     definirAllure: (a) => {
       allure = a
     },
