@@ -122,6 +122,60 @@ test('« Arrêter » ramène à la saisie, sans replier l’encart', async ({ pa
   lacher()
 })
 
+test('page rechargée pendant l’attente : la demande perdue est dite, et l’envie revient dans son champ (issue 761)', async ({ page }) => {
+  let lacher = () => {}
+  const attente = new Promise<void>((r) => (lacher = r))
+  const recues = await simuler(page, async () => {
+    await attente
+    return conseil()
+  })
+  await ouvrirAssistant(page)
+  await demander(page)
+  await expect.poll(() => recues.length).toBe(1)
+  await page.reload()
+  const avis = page.getByRole('status').filter({ hasText: 'La page s’est fermée pendant une demande à Claude' })
+  await expect(avis).toBeInViewport()
+  await expect(avis).toContainText('la demande a pu être facturée')
+  // Le bouton mène à l'encart ; la clé, elle, n'a pas été gardée.
+  await page.getByRole('button', { name: 'Revoir ma demande' }).click()
+  await expect(avis).toHaveCount(0)
+  await expect(page.locator('.assistant summary')).toBeFocused()
+  await expect(page.locator('.assistant summary')).toBeInViewport()
+  await expect(page.locator('.assistant')).toContainText('Un pont pour la petite')
+  await page.locator('.assistant').getByRole('button', { name: 'Saisir ma clé' }).click()
+  await franchirLaPorte(page)
+  await page.getByLabel('Clé Anthropic').pressSequentially(CLE)
+  await page.getByRole('button', { name: 'Enregistrer la clé' }).click()
+  await onglet(page, 'Idées').click()
+  await expect(page.getByLabel('Votre envie')).toHaveValue('Un pont pour la petite')
+  // Pas renvoyée : elle n'est pas oubliée. « Compris » referme l'avis pour de bon, et le clavier va au titre.
+  await page.reload()
+  await page.getByRole('button', { name: 'Compris', exact: true }).click()
+  await expect(avis).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await page.reload()
+  await expect(page.locator('.assistant')).toBeVisible()
+  await expect(avis).toHaveCount(0)
+  expect(recues).toHaveLength(1)
+  lacher()
+})
+
+for (const [largeur, hauteur] of [[320, 568], [844, 390]] as const) {
+  test(`demande perdue, à ${largeur} × ${hauteur} et 200 % : l’avis commence au-dessus du menu`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await page.addInitScript(() => addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = '200%')))
+    await arriver(page)
+    await remplirCaisse(page)
+    await page.evaluate(() => sessionStorage.setItem('tchoutchou-envoi-claude', 'Un pont'))
+    await page.reload()
+    const avis = page.getByRole('status').filter({ hasText: 'La page s’est fermée pendant une demande à Claude' })
+    await expect(avis).toBeVisible()
+    const menu = (await page.locator('nav.train').boundingBox())!
+    // Son cadre rouge se voit sans défiler.
+    expect((await avis.boundingBox())!.y + 40).toBeLessThanOrEqual(menu.y)
+  })
+}
+
 async function obtenirConseils(page: Page) {
   await simuler(page, (n) => (n === 1 ? recherche() : conseil()))
   await ouvrirAssistant(page)
