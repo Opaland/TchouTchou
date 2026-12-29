@@ -115,3 +115,47 @@ test('deux ajouts de suite s’annulent l’un après l’autre depuis Idées, c
   await expect.poll(caisse).toEqual(depart)
   await expect(page.getByRole('button', { name: 'Annuler ce changement' })).toHaveCount(0)
 })
+
+test('« Je les ai » depuis une fiche : de retour dans Idées, le message est à l’écran, et le clavier au titre', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await epuiser(page)
+  await page.locator('.renfort').getByRole('button', { name: 'Voir ce circuit' }).click()
+  await page.getByRole('button', { name: 'Je les ai' }).click()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  const message = page.getByRole('status').filter({ hasText: 'Dans la caisse' })
+  await expect(message).toContainText('2 droites longues de plus')
+  await expect(message).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('heading', { name: 'Idées de circuits' })).toBeFocused()
+  // Il y reste une fois les idées arrivées.
+  await expect(page.locator('.idee')).toHaveCount(6)
+  await expect(message).toBeInViewport({ ratio: 1 })
+})
+
+test('ajout annulé dans la fiche : la liste rend sa place à la carte', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await epuiser(page)
+  await page.locator('.renfort').getByRole('button', { name: 'Voir ce circuit' }).click()
+  await page.getByRole('button', { name: 'Je les ai' }).click()
+  await page.getByRole('button', { name: 'Annuler ce changement' }).click()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
+  await expect(page.locator('.idee')).toHaveCount(6)
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
+})
+
+test('« Je les ai » ne réveille pas une ancienne demande que la caisse ne permettait plus', async ({ page }) => {
+  await page.goto('/')
+  // Une demande gardée pour une pièce que la caisse n'a plus : celle-là même que la suggestion fait rentrer.
+  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 12 }, voulu: { 'droite-longue': 1 } }, version: 0 })))
+  await page.reload()
+  await expect(page.locator('.idee').first()).toBeVisible()
+  const renfort = page.locator('.renfort')
+  for (let i = 0; i < 6 && (await renfort.count()) === 0; i++) {
+    await page.getByRole('button', { name: /D’autres idées|Revoir les idées/ }).click()
+    await page.waitForTimeout(1500)
+  }
+  await expect(renfort.getByRole('heading')).toContainText(/droites? longues?/)
+  await renfort.getByRole('button', { name: 'Je les ai' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Dans la caisse' })).toBeVisible()
+  await expect(page.locator('.idee').first()).toBeVisible()
+  await expect(page.locator('.demande-posee')).toHaveCount(0)
+})

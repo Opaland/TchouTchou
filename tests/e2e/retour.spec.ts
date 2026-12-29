@@ -65,9 +65,9 @@ test('le guide reprend à sa pièce après un rechargement, et « Recommencer au
     await expect(page.getByText(new RegExp(`Pièce ${i + 2} sur`))).toBeVisible()
     await page.waitForTimeout(500)
   }
+  // La fiche d'un circuit gardé reste ouverte.
   await page.reload()
-  await page.getByRole('button', { name: 'Mes circuits' }).click()
-  await page.getByRole('button', { name: `Ouvrir le circuit ${nom}` }).click()
+  await expect(page.getByRole('heading', { level: 1, name: nom })).toBeVisible()
   await page.getByRole('button', { name: /Reprendre le montage : pièce 4 sur/ }).click()
   await expect(page.getByText(/Pièce 4 sur/)).toBeVisible()
   await deuxAppuis(page.getByRole('button', { name: 'Recommencer au début' }))
@@ -77,8 +77,7 @@ test('le guide reprend à sa pièce après un rechargement, et « Recommencer au
   await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toBeVisible()
   // Et l'appareil l'a oublié aussi : après un rechargement, rien à reprendre.
   await page.reload()
-  await page.getByRole('button', { name: 'Mes circuits' }).click()
-  await page.getByRole('button', { name: `Ouvrir le circuit ${nom}` }).click()
+  await expect(page.getByRole('heading', { level: 1, name: nom })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toBeVisible()
 })
 
