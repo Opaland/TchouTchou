@@ -113,6 +113,21 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     }
   }, [])
   const piece = elements[etape]
+  // Le bouton touché disparaît à l'ouverture du guide et à sa fin : le focus va au titre, qui dit où l'on est.
+  // À la fin, c'est celui du bilan : la suite, « On l'a monté ! », vient juste après.
+  const titre = useRef<HTMLHeadingElement>(null)
+  const titreFin = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    ;((fini && titreFin.current) || titre.current)?.focus({ preventScroll: true })
+  }, [fini])
+  // L'onglet du navigateur dit qu'on monte ; en sortant, il reprend le nom de l'écran d'avant.
+  useEffect(() => {
+    const avant = document.title
+    document.title = `Montage : ${circuit.nom} · TchouTchou`
+    return () => {
+      document.title = avant
+    }
+  }, [circuit.nom])
 
   const manque = useMemo(() => {
     const m: Record<string, number> = {}
@@ -128,7 +143,12 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     noterMontage(circuit, rang, restantes, rails, { appui: appui || undefined, sansAppui: sans })
 
   const avancer = (trouvee: boolean, instant: number) => {
-    if (instant - dernierAppui.current < (trouvee ? DELAI_ENTRE_DEUX_PIECES : DELAI_DOUBLE_APPUI)) return
+    if (instant - dernierAppui.current < (trouvee || propose ? DELAI_ENTRE_DEUX_PIECES : DELAI_DOUBLE_APPUI)) {
+      // « Passer ce rail » prend la place de « Je ne la trouve pas », sous le doigt : tant qu'il tapote, l'échange
+      // reste là pour être lu, et le délai repart. Une fois posé, l'appui suivant compte (issue 906).
+      if (propose) noterAppui(instant)
+      return
+    }
     noterAppui(instant)
     setNotee(trouvee ? 0 : instant)
     setAnnonceReprise(false)
@@ -248,7 +268,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
         <Icone nom="retour" />
         Quitter le montage
       </button>
-      <h1>{typo(`On monte : ${circuit.nom}`)}</h1>
+      <h1 ref={titre} tabIndex={-1}>
+        {typo(`On monte : ${circuit.nom}`)}
+      </h1>
 
       <div className="tapis" ref={tapis}>
         <Plan2D
@@ -303,7 +325,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
                   <span className="image-bravo" aria-hidden="true">
                     <Icone nom="locomotive" />
                   </span>
-                  <h2>Circuit terminé, toutes les pièces y sont</h2>
+                  <h2 ref={titreFin} tabIndex={-1}>
+                    Circuit terminé, toutes les pièces y sont
+                  </h2>
                   <p>{typo('À toi ! Fais rouler ton vrai train.')}</p>
                 </>
               ) : (
@@ -312,7 +336,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
                   <span className="image-bravo image-manque" aria-hidden="true">
                     <Icone nom="introuvable" />
                   </span>
-                  <h2>
+                  <h2 ref={titreFin} tabIndex={-1}>
                     {typo(`Circuit terminé, mais il manque ${manquants} ${manquants > 1 ? 'pièces' : 'pièce'}`)}
                   </h2>
                   <ul className="liste-pieces">
@@ -413,7 +437,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
               <Icone nom="pose" />
               {typo('J’échange')}
             </button>
-            <button type="button" className="bouton" onClick={(e) => avancer(false, e.timeStamp)}>
+            <button type="button" className="bouton" aria-disabled={attente > 0 || undefined} onClick={(e) => avancer(false, e.timeStamp)}>
               <Icone nom="introuvable" />
               Passer ce rail
             </button>
