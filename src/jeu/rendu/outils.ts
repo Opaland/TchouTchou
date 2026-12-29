@@ -180,7 +180,7 @@ interface Place {
   parent?: TransformNode
 }
 
-type Peint = string | Material
+export type Peint = string | Material
 
 function placer(m: Mesh, couleur: Peint, o: Place): Mesh {
   m.position.set(o.x ?? 0, o.y ?? 0, o.z ?? 0)

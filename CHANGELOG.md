@@ -23,6 +23,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### L'application
 
+#### Préparations
+
+- **La nouvelle vue en relief se compare à celle d’aujourd’hui.** Une case dans
+  Réglages, décochée au départ, ajoute deux boutons à « En relief » : « Vue
+  actuelle » et « Nouvelle vue ». La nouvelle, dessinée par le moteur du jeu, ne
+  montre encore que la voie, le pont, les piliers et le tunnel : ni train, ni
+  paysage. Sans la case, rien ne change. Pas encore essayée sur un vrai téléphone.
+
 #### Corrections
 
 - **« Demander à Claude » : une page rechargée pendant l’attente le dit.** La
@@ -39,6 +47,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   ramène au circuit. Le bouton n’a pas encore été essayé sur un vrai téléphone.
 - **Voir dans ma pièce : la consigne dit de basculer légèrement le
   téléphone vers le sol.** Tenu droit, il ne trouve rien.
+
+#### Préparations techniques
+
+- **Le jeu et la nouvelle vue partagent le même socle 3D** : choix de la finesse
+  selon l’appareil, pauses quand il peine, reprise à la bonne taille.
 
 ## 1.7.0 — 28 décembre 2026
 
