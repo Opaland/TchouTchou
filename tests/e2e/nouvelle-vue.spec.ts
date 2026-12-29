@@ -10,11 +10,15 @@ test.describe.configure({ timeout: 120_000 })
 /** « Le huit » : des rails au sol, deux rampes, le pont, un pilier et un tunnel dessous. */
 const HUIT = '/#circuit=MLNDDCDDCDDCCCLGGCGGCGG&nom=Le%20huit'
 const toile = (page: Page) => page.locator('.scene canvas')
-const sonde = (page: Page) => toile(page).evaluate((c) => (c as unknown as { sonde: () => SondeRelief }).sonde())
+const sonde = (page: Page) => toile(page).evaluate((c) => (c as unknown as { sonde: () => SondeRelief | undefined }).sonde()!)
 const comparer = (page: Page) => page.getByRole('group', { name: 'Comparer les deux vues en relief' })
 const demander = (page: Page) => page.addInitScript(() => localStorage.setItem('tchoutchou-nouvelle-vue', 'oui'))
 const enRelief = (page: Page) => page.getByRole('button', { name: 'En relief' }).click()
-const dessinee = (page: Page) => expect.poll(async () => (await sonde(page)).images, { timeout: 60_000 }).toBeGreaterThan(3)
+const ouvrirNouvelle = async (page: Page) => {
+  await enRelief(page)
+  await comparer(page).getByRole('button', { name: 'Nouvelle vue' }).click()
+}
+const dessinee = (page: Page) => expect.poll(async () => (await sonde(page))?.images ?? 0, { timeout: 60_000 }).toBeGreaterThan(3)
 
 /** La couleur peinte à chaque repère, et celle du pré au bord gauche, lues sur une vraie capture : [nom, rouge, vert, bleu]. */
 async function peint(page: Page): Promise<[string, number, number, number][]> {
@@ -31,6 +35,28 @@ async function peint(page: Page): Promise<[string, number, number, number][]> {
     trait.drawImage(image, 0, 0)
     return reperes.map(([nom, x, y]) => [nom, ...trait.getImageData(x, y, 1, 1).data.slice(0, 3)] as [string, number, number, number])
   }, [png, reperes] as const)
+}
+
+/** Le vert contre le bleu, au milieu de l'image, sur une vraie capture : le pré est vert, le ciel et la brume bleus. */
+async function verdeur(page: Page) {
+  const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
+  return page.evaluate(async (png) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${png}`
+    await image.decode()
+    const feuille = document.createElement('canvas')
+    feuille.width = image.width
+    feuille.height = image.height
+    const trait = feuille.getContext('2d')!
+    trait.drawImage(image, 0, 0)
+    const d = trait.getImageData(0, image.height * 0.4, image.width, image.height * 0.2).data
+    let [v, b] = [0, 0]
+    for (let i = 0; i < d.length; i += 4) {
+      v += d[i + 1]!
+      b += d[i + 2]!
+    }
+    return v / b
+  }, png)
 }
 
 test('sans rien demander, « En relief » reste la vue de toujours, et le nouveau moteur n’est pas chargé', async ({ page }) => {
@@ -53,7 +79,10 @@ test('un parent coche la case dans Réglages : deux boutons comparent les deux v
   await page.reload()
   await expect(comparer(page)).toHaveCount(0)
   await enRelief(page)
-  await expect(comparer(page).getByRole('button', { name: 'Nouvelle vue' })).toHaveAttribute('aria-pressed', 'true')
+  // On arrive toujours sur la vue où le train roule : « Voir le train rouler » mène ici.
+  await expect(comparer(page).getByRole('button', { name: 'Vue actuelle' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(toile(page)).toHaveAttribute('data-vitesse', /\d+/, { timeout: 60_000 })
+  await comparer(page).getByRole('button', { name: 'Nouvelle vue' }).click()
   await dessinee(page)
   await expect(page.getByText('En chantier : la voie seule.')).toBeVisible()
 
@@ -79,7 +108,7 @@ for (const nuit of [false, true]) {
     await page.addInitScript((nuit) => localStorage.setItem('tchoutchou-train-v1', JSON.stringify({ nuit })), nuit)
     await demander(page)
     await page.goto(HUIT)
-    await enRelief(page)
+    await ouvrirNouvelle(page)
     await dessinee(page)
     const points = await peint(page)
     const de = (nom: string) => points.filter((p) => p[0] === nom)
@@ -105,34 +134,27 @@ test('un géant de 500 pièces garde ses couleurs : la brume ne le délave pas',
   await page.addInitScript((e) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: e, version: 0 })), { inventaire: CAISSE_500, grand: true })
   await page.goto('/')
   await page.getByRole('button', { name: /^Ouvrir le circuit / }).first().click()
-  await enRelief(page)
+  await ouvrirNouvelle(page)
   await dessinee(page)
   // De si loin, un rail ne fait que quelques pixels : c'est le pré qui se mesure. Sous la brume, il vire au gris bleu.
-  const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
-  const vert = await page.evaluate(async (png) => {
-    const image = new Image()
-    image.src = `data:image/png;base64,${png}`
-    await image.decode()
-    const feuille = document.createElement('canvas')
-    feuille.width = image.width
-    feuille.height = image.height
-    const trait = feuille.getContext('2d')!
-    trait.drawImage(image, 0, 0)
-    const d = trait.getImageData(0, image.height * 0.4, image.width, image.height * 0.2).data
-    let [v, b] = [0, 0]
-    for (let i = 0; i < d.length; i += 4) {
-      v += d[i + 1]!
-      b += d[i + 2]!
-    }
-    return v / b
-  }, png)
-  expect(vert).toBeGreaterThan(1.35)
+  expect(await verdeur(page)).toBeGreaterThan(1.35)
+  // Tout dézoomé, le ciel ne passe pas devant le circuit.
+  const { recul } = await sonde(page)
+  await toile(page).hover()
+  const hauteur = await page.evaluate(() => scrollY)
+  await expect.poll(async () => {
+    for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 400)
+    return (await sonde(page)).recul
+  }, { timeout: 60_000 }).toBeGreaterThan(recul * 2)
+  expect(await page.evaluate(() => scrollY), 'la page ne défile pas en même temps').toBe(hauteur)
+  await page.waitForTimeout(1500)
+  expect(await verdeur(page)).toBeGreaterThan(1.2)
 })
 
 test('tout le circuit tient dans l’image, et le doigt fait tourner la vue', async ({ page }) => {
   await demander(page)
   await page.goto(HUIT)
-  await enRelief(page)
+  await ouvrirNouvelle(page)
   await dessinee(page)
   await toile(page).scrollIntoViewIfNeeded()
   const cadre = (await toile(page).boundingBox())!
@@ -157,12 +179,12 @@ test('passer dix fois d’une vue à l’autre ne casse pas la 3D', async ({ pag
   page.on('console', (m) => /context/i.test(m.text()) && plaintes.push(m.text()))
   page.on('pageerror', (e) => plaintes.push(e.message))
   await page.goto(HUIT)
-  await enRelief(page)
+  await ouvrirNouvelle(page)
   for (let i = 0; i < 10; i++) {
     await comparer(page).getByRole('button', { name: 'Vue actuelle' }).click()
     await expect(toile(page)).toHaveAttribute('data-vitesse', /\d+/, { timeout: 60_000 })
     await comparer(page).getByRole('button', { name: 'Nouvelle vue' }).click()
-    await expect.poll(async () => (await sonde(page)).images, { timeout: 60_000 }).toBeGreaterThan(0)
+    await expect.poll(async () => (await sonde(page))?.images ?? 0, { timeout: 60_000 }).toBeGreaterThan(0)
   }
   expect(plaintes.filter((p) => /too many|oldest/i.test(p))).toEqual([])
   await expect(page.locator('.scene canvas')).toHaveCount(1)

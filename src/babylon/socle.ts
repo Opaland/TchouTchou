@@ -92,6 +92,7 @@ export function creerSocle(toile: HTMLCanvasElement, { toileNeuve = false } = {}
     fenetre = { duree: 0, images: 0 }
     if (!lent) return
     qualite = moinsFin(qualite)
+    // Pour toutes les scènes : l'appareil qui peine sur l'une peinera sur l'autre.
     retenir(qualite)
     resolution()
     alleger()

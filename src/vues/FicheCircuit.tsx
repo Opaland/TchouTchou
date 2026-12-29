@@ -67,7 +67,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // « Voir le train rouler » ouvre la fiche en relief ; sinon elle s'ouvre sur le plan.
   const [mode, setMode] = useState<Mode>(() => useMagasin.getState().vueOuverture)
   const [aComparer] = useState(nouvelleVueVoulue)
-  const [nouvelle, setNouvelle] = useState(aComparer)
+  const [nouvelle, setNouvelle] = useState(false)
   const [montage, setMontage] = useState(false)
   const jouer = useJeu((s) => s.jouer)
   const [decorer, setDecorer] = useState(false)

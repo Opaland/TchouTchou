@@ -139,8 +139,8 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
     camera.alpha = Math.atan2(depuis[2], depuis[0])
     camera.beta = Math.acos(depuis[1])
     camera.radius = recul
-    camera.maxZ = Math.max(2600, recul * 6)
-    // Le ciel suit l'œil : il doit rester derrière le bout du pré.
+    camera.maxZ = Math.max(2600, (camera.upperRadiusLimit + taille) * 2.3)
+    // Le ciel suit l'œil : même tout dézoomé, il doit rester derrière la voie.
     ciel.dome.scaling.setAll(camera.maxZ / 2600)
   }
   /** Vue de loin, la voie ne se perd pas dans la brume ; de près, les rails ne se battent pas pour la même place. */
@@ -164,7 +164,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       m.maxSimultaneousLights = 1
       if (socle.qualite !== 'maximum' && m.clearCoat.isEnabled) m.clearCoat.isEnabled = false
     }
-    effets = creerEffets(scene, camera, ciel.soleil, new Set(fixes), { qualite: socle.qualite, nuit: t.nuit, rayons: false, halos: [], portee: camera.radius * 2 })
+    effets = creerEffets(scene, camera, ciel.soleil, new Set(fixes), { qualite: socle.qualite, nuit: t.nuit, rayons: false, halos: [], portee: camera.upperRadiusLimit! + taille })
     effets.nettete(null)
   }
 
@@ -172,7 +172,8 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   cadrer()
   regler()
   habiller()
-  camera.attachControl(toile, true)
+  // La molette zoome : elle ne fait pas en plus défiler la page.
+  camera.attachControl(toile, false)
   socle.tourner({
     dessiner: (dt) => {
       ciel.animer(o.calme ? 0 : dt)
