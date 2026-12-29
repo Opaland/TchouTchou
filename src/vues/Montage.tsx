@@ -16,6 +16,9 @@ import { direRails } from './rails'
 import { aUnTour } from './TrainPlan'
 import { typo } from './typo'
 
+/** Le temps de lire « C'est noté » avant qu'il ne rende le plan. En millisecondes. */
+const DUREE_NOTE = 4000
+
 /**
  * Guide pas à pas : une pièce à la fois, et on note celles qu'on ne trouve pas.
  * `depart` : les rails échangés sur la fiche ; `fermer` rend ceux avec lesquels on quitte.
@@ -64,6 +67,13 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     const fin = window.setTimeout(() => setAttente(0), DELAI_ENTRE_DEUX_PIECES)
     return () => window.clearTimeout(fin)
   }, [attente])
+  // La pièce qu'on vient de dire introuvable est confirmée sur le moment, quelques secondes : ensuite on a besoin du plan.
+  const [notee, setNotee] = useState(0)
+  useEffect(() => {
+    if (!notee) return
+    const fin = window.setTimeout(() => setNotee(0), DUREE_NOTE)
+    return () => window.clearTimeout(fin)
+  }, [notee])
   const noterAppui = (instant: number) => {
     dernierAppui.current = instant
     setAttente(instant)
@@ -120,6 +130,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   const avancer = (trouvee: boolean, instant: number) => {
     if (instant - dernierAppui.current < (trouvee ? DELAI_ENTRE_DEUX_PIECES : DELAI_DOUBLE_APPUI)) return
     noterAppui(instant)
+    setNotee(trouvee ? 0 : instant)
     setAnnonceReprise(false)
     setPropose(null)
     if (surAppui) {
@@ -145,6 +156,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     if (!trouve) return avancer(false, instant)
     noterAppui(instant)
     setPropose(trouve)
+    setNotee(0)
     setAnnonceReprise(false)
   }
   const echanger = (instant: number) => {
@@ -195,6 +207,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       : undefined
 
   const reculer = () => {
+    setNotee(0)
     setAnnonceReprise(false)
     setPropose(null)
     // Du rail, on revient à son appui ; de l'appui, au rail d'avant.
@@ -216,6 +229,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     noter(avant, restantes, elements, avecAppui, sans)
   }
   const recommencer = () => {
+    setNotee(0)
     setAbsentes([])
     setSansAppui([])
     setAppuiPose(false)
@@ -247,6 +261,15 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           absentes={fini ? absentes : undefined}
           train={train}
         />
+        {/* Posée sur le plan : elle ne pousse aucun bouton. Le cadre annoncé est déjà là, vide. */}
+        <div className="note-lieu" role="status">
+          {notee > 0 && !fini && (
+            <p className="note-absente">
+              <Icone nom="introuvable" />
+              {typo('C’est noté, on continue.')}
+            </p>
+          )}
+        </div>
       </div>
       {/* Les petits liens au-dessus de la consigne : sous les gros boutons, ils allongeaient la page et la faisaient défiler sous le doigt. */}
       {!fini && (
