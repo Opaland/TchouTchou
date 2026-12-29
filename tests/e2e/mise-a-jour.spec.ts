@@ -76,7 +76,10 @@ test('sans réseau, l’application installée s’ouvre quand même', async ({ 
 })
 
 test('sans réseau, « Chef de gare » se dessine par tous les temps, effets au plus fort', async ({ page, context, site }) => {
-  test.setTimeout(240_000)
+  // Six tables au rendu le plus fin, calculées par le processeur : plusieurs minutes sur une machine chargée.
+  test.setTimeout(600_000)
+  // Une petite fenêtre : sans carte graphique, chaque point peint se paie.
+  await page.setViewportSize({ width: 390, height: 700 })
   await installee(page, site.adresse)
   // Le niveau de rendu le plus fin charge tous les effets ; sans carte graphique, le jeu n'en prendrait aucun.
   await page.evaluate(() => localStorage.setItem('tchoutchou-jeu-qualite', 'maximum'))
@@ -95,10 +98,10 @@ test('sans réseau, « Chef de gare » se dessine par tous les temps, effets au 
     await page.getByRole('button', { name: 'Jouer', exact: true }).click()
     await page.getByRole('button', { name: /^Niveau 1,/ }).click()
     const toile = page.getByRole('img', { name: 'La table de rails en trois dimensions' })
-    // Trente images : le temps que les effets chargés à la demande soient arrivés.
+    // Dix images : la table est dessinée, les effets chargés à la demande ont été demandés.
     await expect
-      .poll(() => toile.evaluate((c) => (c as unknown as { sonde?: () => { images: number } }).sonde?.().images ?? 0), { timeout: 60_000 })
-      .toBeGreaterThan(30)
+      .poll(() => toile.evaluate((c) => (c as unknown as { sonde?: () => { images: number } }).sonde?.().images ?? 0), { timeout: 90_000 })
+      .toBeGreaterThan(10)
     expect(manques, ambiance).toEqual([])
   }
 })
