@@ -97,6 +97,18 @@ export function lireJeu(): Partial<Record<Joueur, Etoiles>> {
   return Object.fromEntries(JOUEURS.map((j) => [j.id, lireEtoiles(j.id)] as const).filter(([, e]) => Object.keys(e).length > 0))
 }
 
+/** À qui passer la main : les autres joueurs qui ont déjà des étoiles. Un animal jamais utilisé n'est personne. */
+export function autresJoueurs(joueur: Joueur) {
+  const jeu = lireJeu()
+  return JOUEURS.filter((j) => j.id !== joueur && jeu[j.id])
+}
+
+/** Le record à rappeler après une partie de `n` étoiles ; `null` si elle l'égale ou le bat. */
+export function recordGarde(etoiles: Etoiles, niveau: string, n: number): number | null {
+  const record = etoiles[niveau] ?? 0
+  return record > n ? record : null
+}
+
 /** Ce que la dernière reprise a changé, pour pouvoir l'annuler tant que la page reste ouverte. */
 let repris: { joueur: Joueur; niveau: string; avant?: number; apres: number }[] = []
 
@@ -127,8 +139,11 @@ export function annulerReprise() {
   repris = []
 }
 
-/** Le premier niveau est ouvert ; chacun des autres s'ouvre quand le précédent est réussi. */
-export const ouvert = (ids: string[], etoiles: Etoiles, i: number) => i === 0 || (etoiles[ids[i - 1]!] ?? 0) > 0
+/**
+ * Le premier niveau est ouvert ; chacun des autres s'ouvre quand le précédent est réussi. Un niveau déjà réussi
+ * l'est aussi : au relais, on joue celui de l'autre sans avoir fait les précédents.
+ */
+export const ouvert = (ids: string[], etoiles: Etoiles, i: number) => i === 0 || (etoiles[ids[i - 1]!] ?? 0) > 0 || (etoiles[ids[i]!] ?? 0) > 0
 
 /** Le niveau où l'on en est : le premier pas encore réussi ; tout réussi, le dernier. */
 export function niveauCourant(ids: string[], etoiles: Etoiles): number {

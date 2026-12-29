@@ -6,6 +6,7 @@ import { lirePreferences, ecrirePreferences } from '../../etat/preferences'
 import { creerSon, type SonTrain } from '../../trois/son'
 import { aiguillageBloque, avancer, bilan, gareSous, basculer, commander, creerPartie, etoiles, etoilesEnJeu, inverser, type Niveau, type Partie } from '../domaine/partie'
 import { sensVoie, type SensVoie } from '../domaine/places'
+import { recordGarde, type Etoiles as Records, type Joueur } from '../progression'
 import { aiguillages } from '../domaine/reseau'
 import { distanceJusqua, longueurDe } from '../domaine/trains'
 import { AMBIANCES, DESSINS_AMBIANCES, garderAmbiance, lireAmbiance, NOMS_AMBIANCES } from '../ambiance'
@@ -24,6 +25,10 @@ interface Props {
   numero?: number
   /** Qui joue : ses étoiles sont gardées. Absent en jeu libre. */
   joueur?: { nom: string; dessin: string }
+  /** Ses étoiles déjà gardées : une partie moins bonne rappelle qu'elles restent. Absent en jeu libre. */
+  records?: Records
+  /** À qui passer la main sur la carte de fin : le niveau repart, pour lui. */
+  relais?: { autres: ReadonlyArray<{ id: Joueur; nom: string; dessin: string }>; passer: (j: Joueur) => void }
   gagne: (etoiles: number) => void
   suivant?: () => void
   retour: () => void
@@ -92,9 +97,12 @@ function lignes({ boums, temps, limite, sansChoc, aTemps }: Tableau['bilan']): A
 
 const ENCORE = 'Appuie encore pour tout recommencer.'
 
+/** Le bouton que la carte de fin met sous la touche Entrée : une fois, à son arrivée. */
+const viser = (b: HTMLButtonElement | null) => b?.focus({ preventScroll: true })
+
 const premierTrain = (n: Niveau) => n.trains.find((t) => (t.pilote ?? 'joueur') === 'joueur')!.id
 
-export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retour, autreTrain, fiche }: Props) {
+export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagne, suivant, retour, autreTrain, fiche }: Props) {
   const toile = useRef<HTMLCanvasElement>(null)
   const partie = useRef<Partie | null>(null)
   const scene = useRef<SceneJeu | null>(null)
@@ -331,6 +339,8 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
   const moi = tableau.trains.find((t) => t.id === tableau.choisi) ?? tableau.trains[0]!
   const gare = (id: string) => niveau.gares.find((g) => g.id === id)!
   const fini = tableau.etoiles > 0
+  const record = records && fini ? recordGarde(records, niveau.id, tableau.etoiles) : null
+  const autres = relais?.autres ?? []
 
   if (panne) {
     return (
@@ -434,8 +444,12 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
         <div className="jeu-voile" role="dialog" aria-modal="true" aria-labelledby="jeu-bravo">
           <div className="jeu-confettis" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}</div>
           <div className="jeu-bravo">
-            <h2 id="jeu-bravo">Bravo !</h2>
+            <div className="jeu-vainqueur">
+              {joueur && <span role="img" aria-label={joueur.nom}>{joueur.dessin}</span>}
+              <h2 id="jeu-bravo">Bravo !</h2>
+            </div>
             <p className="jeu-etoiles" aria-label={`${tableau.etoiles} étoiles sur 3`}>{'★'.repeat(tableau.etoiles)}<span>{'☆'.repeat(3 - tableau.etoiles)}</span></p>
+            {record && <p className="jeu-record"><span aria-hidden="true">🏆 Ton record : </span><Etoiles n={record} label="Ton record" /></p>}
             {/* Une ligne par étoile : ce qui l'a donnée, ou ce qu'il fallait faire. */}
             <ul className="jeu-bilan">
               {lignes(tableau.bilan).map(([reussie, texte]) => (
@@ -447,8 +461,19 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
             </ul>
             {/* Collés au bas de la carte : à texte agrandi, le bilan défile dessous, eux restent sous le doigt. */}
             <div className="jeu-suite">
-              {suivant && <button type="button" className="bouton principal" ref={(b) => b?.focus({ preventScroll: true })} onClick={suivant}>Niveau suivant</button>}
-              <button type="button" className="bouton" onClick={recommencer}>Rejouer</button>
+              {suivant && <button type="button" className="bouton principal" ref={viser} onClick={suivant}>Niveau suivant</button>}
+              {/* Sans lire : la même flèche que « Rejouer », et l'animal de celui qui prend la main. */}
+              {autres.length > 0 && (
+                <div className="jeu-relais" role="group" aria-label="À qui le tour ?">
+                  {autres.map((j) => (
+                    <button key={j.id} type="button" className="bouton" aria-label={`Au tour de ${j.nom}`} onClick={() => relais!.passer(j.id)}>
+                      <span aria-hidden="true">{j.dessin}</span>
+                      <Picto nom="encore" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button type="button" className="bouton" ref={suivant ? undefined : viser} onClick={recommencer}>{autres.length > 0 && <Picto nom="encore" />}Rejouer</button>
               <button type="button" className="bouton" onClick={retour}>Retour</button>
             </div>
           </div>

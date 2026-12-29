@@ -12,7 +12,7 @@ import { useCaisseDesAppuis } from '../../vues/caisse'
 import { mondeFiche } from '../domaine/monde-fiche'
 import { dernierJouable, refusDeJouer } from '../domaine/libre'
 import { NIVEAUX, niveauLibre } from '../domaine/niveaux'
-import { choisirJoueur, garderEtoiles, JOUEURS, lireEtoiles, lireJoueur, type Joueur } from '../progression'
+import { autresJoueurs, choisirJoueur, garderEtoiles, JOUEURS, lireEtoiles, lireJoueur, type Joueur } from '../progression'
 import { useJeu } from '../etat'
 import { CheminNiveaux } from './CheminNiveaux'
 import { Joueurs } from './Joueurs'
@@ -93,11 +93,14 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
     const n = NIVEAUX[i]!
     return (
       <PartieEcran
-        key={n.id}
+        // Un autre joueur prend la main : tout repart de zéro, pour lui.
+        key={`${n.id}-${joueur}`}
         niveau={n}
         cat={catNiveaux}
         numero={i + 1}
         joueur={JOUEURS.find((j) => j.id === joueur)!}
+        records={etoiles}
+        relais={{ autres: autresJoueurs(joueur), passer: changerDeJoueur }}
         gagne={(e) => setEtoiles(garderEtoiles(n.id, e, joueur))}
         suivant={i + 1 < NIVEAUX.length ? () => setChoix({ niveau: i + 1 }) : undefined}
         retour={revenir}
@@ -125,9 +128,6 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
       <p className="chapo">Conduis les trains, bascule les aiguillages, emmène chaque voyageur à sa gare.</p>
       {/* Le bouton du circuit est tout en bas du menu : sans cela, le refus s’écrit hors de l’écran. */}
       {refus && <p className="avis alerte" role="alert" ref={(p) => p?.scrollIntoView({ block: 'nearest' })}>{refus}</p>}
-      {/* Les animaux restent collés en haut tant qu’on est sur le chemin : descendre jusqu’au train ne les emporte pas. */}
-      <div className="jeu-choix">
-        <Joueurs joueur={joueur} choisir={changerDeJoueur} />
       {raccourci && (
         <div className="jeu-raccourci">
           <button type="button" className="jeu-mon-circuit" onClick={() => ouvrirLibre(raccourci.garde)}>
@@ -136,6 +136,9 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
           </button>
         </div>
       )}
+      {/* Les animaux restent collés en haut tant qu’on est sur le chemin : descendre jusqu’au train ne les emporte pas. */}
+      <div className="jeu-choix">
+        <Joueurs joueur={joueur} choisir={changerDeJoueur} />
         <CheminNiveaux cat={catNiveaux} etoiles={etoiles} choisir={(i) => setChoix({ niveau: i })} viser={!refus} />
       </div>
       <Scores niveaux={NIVEAUX} joueur={joueur} />
