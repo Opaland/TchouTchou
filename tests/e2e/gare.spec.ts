@@ -479,30 +479,36 @@ test('avoir insisté sur « Gare » pendant la glisse ne s’oublie pas avec un 
   await enRelief(page, 'LGGGGLGGGG')
   await arreterEnGare(page)
   await expect(page.locator('.va-gare')).toHaveAttribute('data-en-route', 'true')
-  // L'appui et le passage au plan partent ensemble de la page : d'ici, la glisse, courte, pouvait finir entre les deux.
+  // Tout se joue dans la page : la glisse est courte, et un aller-retour du test pouvait la manquer.
+  // L'appui et le passage au plan partent ensemble. Au retour, l'appui de trop tombe à l'instant même
+  // où « Gare » s'éteint à l'arrivée : il est dans le répit, si lente que soit la machine.
   const versLePlan = await page.getByRole('button', { name: 'Plan', exact: true }).elementHandle()
-  await page.evaluate((plan) => {
-    document.querySelector<HTMLElement>('.va-gare')!.click()
+  const enGlisse = await page.evaluate((plan) => {
+    const page = window as unknown as { appuiDeTrop?: boolean }
+    const gare = () => document.querySelector<HTMLElement>('.va-gare')
+    const glissait = gare()!.hasAttribute('data-en-route')
+    gare()!.click()
     ;(plan as HTMLElement).click()
+    let parti = false
+    let revu = false
+    const guet = new MutationObserver(() => {
+      const bouton = gare()
+      if (!document.querySelector('canvas')) parti = true
+      if (!parti || !bouton) return
+      if (bouton.hasAttribute('data-en-route')) revu = true
+      else if (revu) {
+        guet.disconnect()
+        bouton.click()
+        page.appuiDeTrop = true
+      }
+    })
+    guet.observe(document.body, { subtree: true, childList: true, attributes: true })
+    return glissait
   }, versLePlan)
+  expect(enGlisse).toBe(true)
   await expect(page.locator('canvas')).toHaveCount(0)
   await page.getByRole('button', { name: 'En relief' }).click()
-  await expect.poll(() => gare(page)).not.toBeNull()
-  // L'appui juste après l'arrivée part de la page : d'ici, il pouvait tomber après les deux secondes de répit.
-  await page.evaluate(() => new Promise<void>((fini) => {
-    const guetter = () => {
-      const b = document.querySelector<HTMLElement>('.va-gare')!
-      const c = document.querySelector('canvas') as unknown as HTMLCanvasElement & { sonde: () => { vitesse: number; gare: { ecart: number } } }
-      // Arrêté pour de bon, à quai : avant la première image d'une scène refaite, la vitesse lue vaut aussi zéro.
-      const { vitesse, gare } = c.sonde()
-      if (c.dataset.vitesse !== '0' || vitesse > 0 || Math.abs(gare.ecart) >= 30 || b.hasAttribute('data-en-route')) return requestAnimationFrame(guetter)
-      setTimeout(() => {
-        b.click()
-        fini()
-      }, 300)
-    }
-    guetter()
-  }))
+  await page.waitForFunction(() => (window as unknown as { appuiDeTrop?: boolean }).appuiDeTrop)
   await page.waitForTimeout(800)
   // Lu une seule fois : une attente laisserait au train reparti le temps de faire son tour et de s'arrêter de nouveau.
   expect(await page.locator('canvas').getAttribute('data-vitesse')).toBe('0')
