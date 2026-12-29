@@ -124,11 +124,11 @@ for (const [width, height] of [[1024, 768], [844, 390], [768, 1024], [390, 844]]
     await partir(page, { montage: { circuit: 'GGGGGGGG', etape: 7, absentes: [] } }, '#circuit=GGGGGGGG&nom=Le%20rond')
     await page.getByRole('button', { name: /Reprendre|Continuer|Monter/ }).first().click()
     await page.getByRole('button', { name: 'Pièce posée' }).click()
-    // Le second appui tombe sur le bouton qui quitte, où que la page l'ait amené.
-    await page.getByRole('button', { name: 'Retour au circuit' }).click()
+    // Le second appui tombe sur le bouton qui quitte, où que la page l'ait amené. Il est éteint une seconde :
+    // sans `force`, le test attendrait qu'il se rallume, et l'appui ne serait plus de trop.
+    await page.getByRole('button', { name: 'Retour au circuit' }).click({ force: true })
     await expect(page.getByRole('heading', { name: 'Circuit terminé' })).toBeVisible()
     await expect(train(page)).toBeVisible()
-    await page.waitForTimeout(800)
     await page.getByRole('button', { name: 'Retour au circuit' }).click()
     await expect(page.getByRole('heading', { name: 'Circuit terminé' })).toHaveCount(0)
   })
