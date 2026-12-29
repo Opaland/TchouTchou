@@ -205,7 +205,7 @@ export function CopieDonnees() {
     <div className="copie">
       <p>
         {typo(
-          'Tout reste sur cet appareil, et nulle part ailleurs. Une copie dans un fichier fait passer la caisse, les mesures, la pièce et les circuits gardés sur un autre appareil, ou les sauve d’un ménage du navigateur.',
+          'Tout reste sur cet appareil, et nulle part ailleurs. Une copie dans un fichier fait passer la caisse, les mesures, la pièce, les circuits gardés et leurs décors sur un autre appareil, ou les sauve d’un ménage du navigateur.',
         )}
       </p>
       <div className="actions">

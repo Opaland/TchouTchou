@@ -37,10 +37,14 @@ import { useTrain } from './PlanAnime'
 import { aUnTour } from './TrainPlan'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
+import { nouvelleVueVoulue } from '../etat/preferences'
 import { DansLaPiece } from './PlanPiece'
 
 // three.js ne se charge qu'à la première vue en relief.
 const Vue3D = lazy(() => import('./Vue3D').then((m) => ({ default: m.Vue3D })))
+
+// Le nouveau moteur, le temps du chantier : chargé seulement si un parent l'a demandé dans Réglages.
+const VueChantier = lazy(() => import('./VueChantier').then((m) => ({ default: m.VueChantier })))
 
 type Mode = VueCircuit
 /** `court` : le mot qui tient sous le dessin quand les trois boutons partagent la largeur d'un téléphone. */
@@ -62,6 +66,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   // « Voir le train rouler » ouvre la fiche en relief ; sinon elle s'ouvre sur le plan.
   const [mode, setMode] = useState<Mode>(() => useMagasin.getState().vueOuverture)
+  const [aComparer] = useState(nouvelleVueVoulue)
+  const [nouvelle, setNouvelle] = useState(false)
   const [montage, setMontage] = useState(false)
   const jouer = useJeu((s) => s.jouer)
   const [decorer, setDecorer] = useState(false)
@@ -242,6 +248,17 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         ))}
       </div>
 
+      {aComparer && mode === 'ensemble' && (
+        <div className="comparer" role="group" aria-label="Comparer les deux vues en relief">
+          <button type="button" aria-pressed={!nouvelle} onClick={() => setNouvelle(false)}>
+            Vue actuelle
+          </button>
+          <button type="button" aria-pressed={nouvelle} onClick={() => setNouvelle(true)}>
+            Nouvelle vue
+          </button>
+        </div>
+      )}
+
       {mode === 'plan' ? (
         <>
           <div className="tapis">
@@ -252,7 +269,11 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       ) : (
         <div className="tapis">
           <Suspense fallback={<p className="avis">On pose les rails…</p>}>
-            <Vue3D circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} />
+            {nouvelle && mode === 'ensemble' ? (
+              <VueChantier circuit={suivi} cat={cat} largeur={cotes.largeur} />
+            ) : (
+              <Vue3D circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} />
+            )}
           </Suspense>
         </div>
       )}
@@ -314,7 +335,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <Fete circuit={circuit} sansTrain={Boolean(train?.roule)} />
       {/* Sous le plan et l'action : au-dessus, il pousserait les commandes du train hors de l'écran. */}
       {recu === circuit.id && (
-        <p className="note" role="status">
+        <p className="note note-recu" role="status">
           {typo('Ce circuit reçu par un lien est rangé dans « Mes circuits ».')}
         </p>
       )}

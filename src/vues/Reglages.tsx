@@ -7,6 +7,7 @@ import { cleAttendue, cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
+import { garderNouvelleVue, nouvelleVueVoulue } from '../etat/preferences'
 import { useSaisies } from '../etat/saisies'
 import { CopieDonnees } from './CopieDonnees'
 import { EtoilesDuJeu } from './EtoilesDuJeu'
@@ -20,10 +21,13 @@ const CHAMPS: Array<{ cle: keyof Mesures; nom: string; aide: string }> = [
   { cle: 'diametreCercle', nom: 'Cercle de 8 grandes courbes', aide: 'Largeur totale du cercle, bord extérieur à bord extérieur.' },
 ]
 
-/** Une mesure en millimètres, écrite en centimètres avec une virgule. */
+/** Une mesure en millimètres, écrite en centimètres avec une virgule, au demi-millimètre près s'il le faut. */
 function enCm(mm: number): string {
-  return String(Math.round(mm) / 10).replace('.', ',')
+  return String(Math.round(mm * 10) / 100).replace('.', ',')
 }
+/** Ce qui est tapé, en millimètres. */
+const enMm = (t: string) => (t.trim() === '' ? Number.NaN : Math.round(Number(t.trim().replace(',', '.')) * 1000) / 100)
+const memeTexte = (a: string, b: string) => a.trim().replace('.', ',') === b
 
 function texteDepuisCotes(c: Parameters<typeof mesuresDepuisCotes>[0]) {
   const m = mesuresDepuisCotes(c)
@@ -189,6 +193,30 @@ function CleAnthropic() {
   )
 }
 
+/** L'interrupteur du chantier : la vue de tous les jours ne change pas, la nouvelle se montre à côté. */
+function NouvelleVue() {
+  const [voulue, setVoulue] = useState(nouvelleVueVoulue)
+  return (
+    <div className="calme">
+      <p className="note" id="aide-nouvelle-vue">
+        {typo('En chantier : elle ne montre que la voie, le pont, ses piliers et le tunnel qui passe dessous, sans train ni paysage. Avec cette case, ouvrez un circuit « En relief » : deux boutons servent à comparer.')}
+      </p>
+      <label>
+        <input
+          type="checkbox"
+          aria-describedby="aide-nouvelle-vue"
+          checked={voulue}
+          onChange={(e) => {
+            garderNouvelleVue(e.target.checked)
+            setVoulue(e.target.checked)
+          }}
+        />
+        Comparer avec la nouvelle vue
+      </label>
+    </div>
+  )
+}
+
 /**
  * Réglages attend derrière la porte des grands. Elle se referme dès qu'on quitte l'onglet :
  * le téléphone rendu à l'enfant ne laisse ni les mesures, ni la copie, ni la clé à sa portée.
@@ -220,24 +248,38 @@ function ReglagesOuverts() {
   const enregistrees = texteDepuisCotes(cotes)
   const attente = useSaisies((s) => s.mesures)
   const saisie = { ...enregistrees, ...attente }
-  const enAttente = CHAMPS.some((c) => saisie[c.cle].trim().replace('.', ',') !== enregistrees[c.cle])
+  const enAttente = CHAMPS.some((c) => !memeTexte(saisie[c.cle], enregistrees[c.cle]))
   // Le refus reste avec la mesure refusée, d'un écran à l'autre ; la réussite ne se dit qu'une fois.
-  const refus = useSaisies((s) => s.refus)
+  const pour = JSON.stringify(enregistrees)
+  const garde = useSaisies((s) => s.refus)
+  const refus = garde?.pour === pour ? garde : null
   const [reussite, setReussite] = useState<string | null>(null)
   const message = refus ? { ok: false, texte: refus.texte } : reussite ? { ok: true, texte: reussite } : null
+  // `essai` change à chaque enregistrement : le même refus deux fois de suite se revoit et s'annonce de nouveau.
+  const [essai, setEssai] = useState(0)
+  const reponse = useRef<HTMLDivElement>(null)
+  const champs = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (essai === 0) return
+    // Le clavier va à la mesure à corriger ; la réponse, au-dessus des champs, vient sous les yeux.
+    champs.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus({ preventScroll: true })
+    reponse.current?.scrollIntoView({ block: 'nearest' })
+  }, [essai])
   const reussir = (nouvelles: Parameters<typeof definirCotes>[0], texte: string) => {
     definirCotes(nouvelles)
     useSaisies.setState({ mesures: {}, refus: null })
     setReussite(texte)
+    setEssai((n) => n + 1)
   }
 
   const enregistrer = () => {
-    const mm = (t: string) => (t.trim() === '' ? Number.NaN : Number(t.trim().replace(',', '.')) * 10)
-    const mesures = { droiteLongue: mm(saisie.droiteLongue), droiteCourte: mm(saisie.droiteCourte), diametreCercle: mm(saisie.diametreCercle) }
+    // Seules les mesures retouchées viennent de l'écran : relire les autres les arrondirait.
+    const mesures = { ...mesuresDepuisCotes(cotes), ...Object.fromEntries(Object.entries(attente).map(([cle, t]) => [cle, enMm(t)])) }
     const erreur = erreurMesures(mesures, cotes.largeur)
     const nouvelles = erreur ? null : cotesDepuisMesures(mesures, cotes)
     if (erreur || !nouvelles) {
-      useSaisies.setState({ refus: { champ: erreur?.champ ?? null, texte: `${erreur?.texte ?? 'Ces mesures ne vont pas ensemble.'} Les mesures sont en centimètres. Rien n’a été changé.` } })
+      useSaisies.setState({ refus: { pour, champ: erreur?.champ ?? null, texte: `${erreur?.texte ?? 'Ces mesures ne vont pas ensemble.'} Les mesures sont en centimètres. Rien n’a été changé.` } })
+      setEssai((n) => n + 1)
       return
     }
     reussir(nouvelles, 'Mesures enregistrées. Les circuits sont recalculés avec vos rails.')
@@ -253,15 +295,23 @@ function ReglagesOuverts() {
         Ikea ne publie pas les dimensions de ses rails. Mesurez trois choses à la règle pour que les circuits tombent juste.
       </p>
       <form
+        ref={champs}
         className="mesures"
         onSubmit={(e) => {
           e.preventDefault()
           enregistrer()
         }}
       >
-        <p className="attente-saisie" role="status">
-          {enAttente && !message ? 'Mesures pas encore enregistrées.' : ''}
-        </p>
+        {/* Au-dessus des champs : en revenant sur l'écran, la raison d'un refus se lit sans défiler. La région existe toujours. */}
+        <div ref={reponse} className="reponse-mesures" role="status" id="reponse-mesures">
+          {message ? (
+            <p key={essai} className={message.ok ? 'avis' : 'avis alerte'}>
+              {typo(message.texte)}
+            </p>
+          ) : (
+            enAttente && <p className="attente-saisie">Mesures pas encore enregistrées.</p>
+          )}
+        </div>
         {CHAMPS.map((c) => (
           <label key={c.cle}>
             <span>{c.nom}</span>
@@ -271,11 +321,12 @@ function ReglagesOuverts() {
                 type="text"
                 inputMode="decimal"
                 aria-invalid={refus?.champ === c.cle}
+                aria-describedby={refus?.champ === c.cle ? 'reponse-mesures' : undefined}
                 value={saisie[c.cle]}
                 onChange={(e) => {
                   // Revenu à la mesure enregistrée, le champ n'est plus en attente : il la suit de nouveau.
                   const mesures = { ...attente, [c.cle]: e.target.value }
-                  if (e.target.value === enregistrees[c.cle]) delete mesures[c.cle]
+                  if (memeTexte(e.target.value, enregistrees[c.cle])) delete mesures[c.cle]
                   useSaisies.setState({ mesures, refus: null })
                   setReussite(null)
                 }}
@@ -296,11 +347,6 @@ function ReglagesOuverts() {
             Remettre les mesures d’origine
           </button>
         </div>
-        {message && (
-          <p className={message.ok ? 'avis' : 'avis alerte'} role="status">
-            {typo(message.texte)}
-          </p>
-        )}
       </form>
 
       <h2>Une copie de secours</h2>
@@ -314,6 +360,9 @@ function ReglagesOuverts() {
 
       <h2>Au calme</h2>
       <Calme />
+
+      <h2>La nouvelle vue en relief</h2>
+      <NouvelleVue />
 
       <h2>Les sons du train</h2>
       <div className="sons">

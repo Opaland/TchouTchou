@@ -107,6 +107,26 @@ export function garderTrainDuPlan(roule: boolean): void {
   }
 }
 
+/** Le temps du chantier (issue 646) : montrer, à côté de la vue en relief, celle que dessine le nouveau moteur. */
+const CLE_NOUVELLE_VUE = 'tchoutchou-nouvelle-vue'
+
+export function nouvelleVueVoulue(): boolean {
+  try {
+    return localStorage.getItem(CLE_NOUVELLE_VUE) === 'oui'
+  } catch {
+    return false
+  }
+}
+
+export function garderNouvelleVue(voulue: boolean): void {
+  try {
+    if (voulue) localStorage.setItem(CLE_NOUVELLE_VUE, 'oui')
+    else localStorage.removeItem(CLE_NOUVELLE_VUE)
+  } catch {
+    // Navigation privée : la vue d'aujourd'hui reste seule.
+  }
+}
+
 /** « Imprimer aussi ce tableau » : coché sur une fiche, il le reste sur les suivantes. */
 const CLE_COMPTE_IMPRIME = 'tchoutchou-compte-imprime-v1'
 
