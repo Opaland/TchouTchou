@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { Catalogue, Circuit } from '../domaine/circuit'
-import { contient, demandables, maximum, pas, type Voulu } from '../domaine/demande'
+import { contient, demandables, maximum, pas, reduites, type Voulu } from '../domaine/demande'
+import { PAIRES } from '../domaine/equivalences'
 import { RANGEMENT, type Inventaire } from '../domaine/pieces'
 import type { Cause } from '../domaine/solveur'
 import { useMagasin } from '../etat/magasin'
@@ -66,12 +67,32 @@ export function Bilan({ trouvees, demande }: { trouvees: number | null; demande:
   )
 }
 
-/** Un rayon du panneau, replié : ouvert d'office s'il porte déjà une demande. */
-function Rayon({ nom, voulus, children }: { nom: string; voulus: number; children: ReactNode }) {
-  const [ouvert, setOuvert] = useState(voulus > 0)
+/**
+ * La caisse ou les mesures ont changé, et la demande n'y tient plus : elle est ramenée à ce qui se peut, et on le dit.
+ * Gardée telle quelle et seulement bornée à l'affichage, elle disparaissait sans un mot, puis revenait filtrer les
+ * idées le jour où la pièce rentrait dans la caisse (issues 381 et 411). Caisse vide comprise.
+ */
+export function DemandeAjustee({ demande }: { demande: Voulu }) {
+  const { voulu, ajustement, ajusterVoulu } = useMagasin()
+  useEffect(() => {
+    if (reduites(voulu, demande).length > 0) ajusterVoulu(demande)
+  }, [voulu, demande, ajusterVoulu])
+  const change = reduites(ajustement?.avant ?? {}, ajustement?.apres ?? {}).filter(({ id }) => SORTES[id])
+  const texte = change.map(({ id, avant, reste }) => (reste > 0 ? `${combien(id, reste)} au lieu de ${avant}` : `sans ${SORTES[id]![0]}`)).join(', ')
+  // La zone reste en place : un lecteur d'écran n'annonce que ce qui change dedans.
+  return (
+    <div role="status" className={texte ? undefined : 'cache'}>
+      {texte && <p className="avis demande-ajustee">{typo(`J’ai ajusté « Je veux… » à vos rails : ${texte}.`)}</p>}
+    </div>
+  )
+}
+
+/** Un rayon du panneau, replié : ouvert d'office s'il porte déjà une demande. Son titre nomme chaque sorte demandée, sans les additionner. */
+function Rayon({ nom, voulu, children }: { nom: string; voulu: Voulu; children: ReactNode }) {
+  const [ouvert, setOuvert] = useState(Object.keys(voulu).length > 0)
   return (
     <details className="rayon" open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)}>
-      <summary>{voulus > 0 ? typo(`${nom} : ${voulus} demandé${voulus > 1 ? 's' : ''}`) : nom}</summary>
+      <summary>{typo([nom, liste(voulu)].filter(Boolean).join(' : '))}</summary>
       <ul className="pieces" aria-label={nom}>
         {children}
       </ul>
@@ -82,8 +103,14 @@ function Rayon({ nom, voulus, children }: { nom: string; voulus: number; childre
 /** « Je veux… » : la demande en une phrase, et le panneau pour la changer. `demande` est déjà bornée à la caisse. */
 /** `children` : ce qui partage la ligne du bouton, « Inventer un circuit ». */
 export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inventaire; cat: Catalogue; demande: Voulu; children?: ReactNode }) {
-  const definirVoulu = useMagasin((s) => s.definirVoulu)
+  const { reglerVoulu, oublierAjustement } = useMagasin()
   const [ouvert, setOuvert] = useState(false)
+  /** Le panneau se referme : si la demande y a changé, l'avis d'ajustement a fait son temps. */
+  const fermer = () => {
+    const { ajustement, voulu } = useMagasin.getState()
+    if (ajustement && ajustement.apres !== voulu) oublierAjustement()
+    setOuvert(false)
+  }
   const sortes = demandables(inventaire, cat)
   const posee = Object.keys(demande).length > 0
   const { neufs, definirNeufs, grand, definirGrand } = useMagasin()
@@ -93,7 +120,7 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
   const phrase = [sujet, posee && `au moins : ${liste(demande)}`].filter(Boolean).join(', avec ')
 
   const voirLesIdees = () => {
-    setOuvert(false)
+    fermer()
     // Une fois le panneau refermé, le bilan est à sa place : on y va, et le clavier y reprend.
     requestAnimationFrame(() => {
       const bilan = document.getElementById('bilan')
@@ -106,7 +133,7 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
     const suite = { ...demande }
     if (n > 0) suite[id] = n
     else delete suite[id]
-    definirVoulu(suite)
+    reglerVoulu(suite)
   }
 
   return (
@@ -121,7 +148,7 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
         </div>
       )}
       <div className="actions">
-        <button id={OUVRIR} type="button" className="bouton" aria-expanded={ouvert} aria-controls="panneau-je-veux" onClick={() => setOuvert(!ouvert)}>
+        <button id={OUVRIR} type="button" className="bouton" aria-expanded={ouvert} aria-controls="panneau-je-veux" onClick={() => (ouvert ? fermer() : setOuvert(true))}>
           {ouvert ? 'Fermer « Je veux… »' : 'Je veux…'}
         </button>
         {children}
@@ -142,13 +169,15 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
           {RANGEMENT.map((rayon) => {
             const ids = rayon.pieces.filter((id) => sortes.includes(id))
             if (ids.length === 0) return null
-            const voulus = ids.reduce((s, id) => s + (demande[id] ?? 0), 0)
+            const voulu = Object.fromEntries(ids.flatMap((id) => (demande[id] ? [[id, demande[id]]] : [])))
             return (
-              <Rayon key={rayon.nom} nom={rayon.nom} voulus={voulus}>
+              <Rayon key={rayon.nom} nom={rayon.nom} voulu={voulu}>
                 {ids.map((id) => {
                   const nom = cat.get(id)?.nom ?? id
                   const q = demande[id] ?? 0
                   const max = maximum(inventaire, id)
+                  // Les mini-droites et les Y ne se posent qu'à deux : l'autre sorte viendra aussi, on la nomme.
+                  const autre = PAIRES.find((p) => p.includes(id))?.find((x) => x !== id)
                   // Éteint, un bouton garde le focus : `aria-disabled`, et l'appui ne fait rien.
                   const bouton = (eteint: boolean, n: number) => ({ type: 'button' as const, 'aria-disabled': eteint, onClick: () => !eteint && regler(id, n) })
                   return (
@@ -156,14 +185,14 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
                       <Picto id={id} />
                       <span className="nom">
                         {nom}
-                        <small>{`${inventaire[id]} dans la caisse`}</small>
+                        <small>{typo(`${inventaire[id]} dans la caisse${autre ? `. Se pose toujours avec : ${SORTES[autre]![0]}` : ''}`)}</small>
                       </span>
                       <span className="compteur">
-                        <button {...bouton(q === 0, q - pas(id))} aria-label={`En vouloir une de moins : ${nom}`}>
+                        <button {...bouton(q === 0, q - pas(id))} aria-label={`En vouloir moins : ${nom}`}>
                           −
                         </button>
                         <output aria-label={`Nombre voulu : ${nom}`}>{q}</output>
-                        <button {...bouton(q >= max, q + pas(id))} aria-label={`En vouloir une de plus : ${nom}`}>
+                        <button {...bouton(q >= max, q + pas(id))} aria-label={`En vouloir davantage : ${nom}`}>
                           +
                         </button>
                       </span>

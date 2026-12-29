@@ -93,6 +93,102 @@ test('garder un défi réussi ramène aux défis, pas à « Mes circuits »', as
   await expect(page.getByRole('heading', { level: 1, name: 'Les défis' })).toBeFocused()
 })
 
+test('recharger la fiche d’un défi gardé y ramène, et « Retour aux défis » aussi', async ({ page }) => {
+  await ouvrir(page)
+  await relever(page, 'Que des virages').click()
+  await poser(page, /^Grande courbe à gauche/, 8)
+  await page.waitForTimeout(800)
+  await page.getByRole('button', { name: 'Garder ce circuit' }).click()
+  const titre = await page.getByRole('heading', { level: 1 }).innerText()
+  await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(titre)
+  // Le bouton « retour » du téléphone referme la fiche, sans quitter l'application.
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1, name: 'Les défis' })).toBeVisible()
+  // Refermée, elle ne revient pas.
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+})
+
+/** Tout ce qui se met à sonner dans la page : la hauteur de chaque cloche enregistrée, et les notes calculées. */
+async function ecouter(page: Page, reglages: Record<string, unknown> = {}) {
+  await page.addInitScript((r) => {
+    localStorage.setItem('tchoutchou-train-v1', JSON.stringify(r))
+    const entendus: number[] = []
+    ;(window as unknown as { entendus: number[] }).entendus = entendus
+    const cloche = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...a: Parameters<typeof cloche>) {
+      entendus.push(Math.round(this.playbackRate.value * 100))
+      return cloche.apply(this, a)
+    }
+    const note = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (...a: Parameters<typeof note>) {
+      entendus.push(-1)
+      return note.apply(this, a)
+    }
+  }, reglages)
+}
+const entendus = (page: Page) => page.evaluate(() => (window as unknown as { entendus: number[] }).entendus)
+
+test('un défi réussi se fête au carillon de gare, une fois ; le rouvrir déjà réussi ne le fait pas sonner', async ({ page }) => {
+  await ecouter(page)
+  const cloche = page.waitForResponse(/carillon-cloche\.mp3/)
+  await ouvrir(page)
+  await relever(page, 'Que des virages').click()
+  await poser(page, /^Grande courbe à gauche/, 7)
+  // La cloche se prépare dès la première pièce.
+  await (await cloche).finished()
+  await page.waitForTimeout(500)
+  expect(await entendus(page)).toEqual([])
+  await poser(page, /^Grande courbe à gauche/, 1)
+  await expect(etat(page)).toContainText('Défi réussi !')
+  // La, do dièse, si, mi : les hauteurs du carillon de gare.
+  await expect.poll(() => entendus(page)).toEqual([168, 212, 189, 252])
+  await page.waitForTimeout(800)
+  await page.getByRole('button', { name: 'Un autre défi' }).click()
+  await relever(page, 'Que des virages').click()
+  await expect(etat(page)).toContainText('Défi réussi !')
+  await page.waitForTimeout(500)
+  expect(await entendus(page)).toHaveLength(4)
+})
+
+test('cloche arrivée trop tard, la boucle déjà rouverte : elle ne sonne pas', async ({ page }) => {
+  await ecouter(page)
+  let laisser = () => {}
+  const attente = new Promise<void>((r) => (laisser = r))
+  await page.route(/assets\/son-.*\.js/, async (route) => {
+    await attente
+    await route.continue()
+  })
+  await ouvrir(page)
+  await relever(page, 'Que des virages').click()
+  await poser(page, /^Grande courbe à gauche/, 8)
+  await expect(etat(page)).toContainText('Défi réussi !')
+  await page.getByRole('button', { name: /Retirer la dernière/ }).click()
+  await expect(etat(page)).not.toContainText('Défi réussi !')
+  const cloche = page.waitForResponse(/carillon-cloche\.mp3/)
+  laisser()
+  await (await cloche).finished()
+  await page.waitForTimeout(700)
+  expect(await entendus(page)).toEqual([])
+})
+
+for (const [quoi, reglages] of [['le son coupé', { son: false }], ['les bruits du train coupés dans « Au calme »', { volumes: { train: 'coupe' } }]] as const)
+  test(`${quoi} : un défi réussi se fête en silence, et rien n’est chargé`, async ({ page }) => {
+    const demandes: string[] = []
+    page.on('request', (r) => r.url().includes('/sons/') && demandes.push(r.url()))
+    await ecouter(page, reglages)
+    await ouvrir(page)
+    await relever(page, 'Que des virages').click()
+    await poser(page, /^Grande courbe à gauche/, 8)
+    await expect(etat(page)).toContainText('Défi réussi !')
+    await page.waitForTimeout(800)
+    expect(await entendus(page)).toEqual([])
+    expect(demandes).toEqual([])
+  })
+
 for (const largeur of [320, 360, 390])
   test(`l’entrée des défis se voit dès l’ouverture, au-dessus du circuit, à ${largeur} pixels`, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: 700 })

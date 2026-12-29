@@ -1,7 +1,7 @@
 import { catalogueAncien } from './anciennes'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { compter, type Circuit, type Element } from '../../src/domaine/circuit'
-import { assainirVoulu, borner, contient, demandables, maximum, respecte } from '../../src/domaine/demande'
+import { assainirVoulu, borner, contient, demandables, maximum, reduites, respecte } from '../../src/domaine/demande'
 import { ouPoserLesTunnels, placerDecor } from '../../src/domaine/decor'
 import { habilleur } from '../../src/domaine/equivalences'
 import { additionner, COTES_BRIO, indexer, type Inventaire } from '../../src/domaine/pieces'
@@ -58,6 +58,11 @@ describe('ce qu’on peut demander', () => {
     // Les deux mini-droites ne se posent qu’ensemble.
     expect(maximum({ 'droite-54-trous': 3, 'droite-54-tenons': 1 }, 'droite-54-trous')).toBe(1)
     expect(borner({ 'droite-longue': 40, tunnel: 5, 'passage-a-niveau': 1 }, GRANDE, cat)).toEqual({ 'droite-longue': 6, tunnel: 1 })
+  })
+  it('dit quelles sortes la caisse a fait baisser, et de combien', () => {
+    const voulu = { tunnel: 5, rampe: 2, 'droite-longue': 2 }
+    expect(reduites(voulu, borner(voulu, { ...GRANDE, tunnel: 1, rampe: 0 }, cat))).toEqual([{ id: 'tunnel', avant: 5, reste: 1 }, { id: 'rampe', avant: 2, reste: 0 }])
+    expect(reduites({ rampe: 1 }, { rampe: 2 })).toEqual([])
   })
   it('relit une demande abîmée sans rien inventer', () => {
     expect(assainirVoulu({ tunnel: 2.7, rampe: 0, 'droite-longue': -3, x: 'a', 'courbe-grande': 5000 })).toEqual({ tunnel: 2, 'courbe-grande': 999 })

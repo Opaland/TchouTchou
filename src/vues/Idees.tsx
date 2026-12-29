@@ -20,7 +20,7 @@ import { useCaisseDesAppuis } from './caisse'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { Icone } from './Icone'
-import { Bilan, combien, Contient, JeVeux, RienAvecDemande, type Explication, revoirLesMontes } from './JeVeux'
+import { Bilan, combien, Contient, DemandeAjustee, JeVeux, RienAvecDemande, type Explication, revoirLesMontes } from './JeVeux'
 import { MaPiece } from './MaPiece'
 import { BOITE_PLEINE, MarqueMonte } from './Monte'
 import { PlanAnime } from './PlanAnime'
@@ -368,7 +368,9 @@ export function Idees() {
       <h1 ref={titre} tabIndex={-1}>
         Idées de circuits
       </h1>
-      {/* Avant la présentation : en très gros caractères, plus bas, l'avis passerait sous le menu. */}
+      {/* Avant la présentation : en très gros caractères, plus bas, les avis passeraient sous le menu. */}
+      <AjoutCaisse apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
+      <DemandeAjustee demande={demande} />
       {!essai && !cherche && <DemandePerdue apres={() => titre.current?.focus({ preventScroll: true })} />}
       <p className="chapo">
         {typo(
@@ -377,7 +379,6 @@ export function Idees() {
             : `Des circuits fermés, faits avec une partie des ${rails} rails de votre caisse.`,
         )}
       </p>
-      <AjoutCaisse apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
       {/* Pas pendant la recherche : ils passeraient sous le premier circuit une demi-seconde plus tard, et tout sauterait sous le doigt. */}
       {!lotMontre && !cherche && outils}
 
