@@ -219,11 +219,17 @@ function ReglagesOuverts() {
   }, [])
   const enregistrees = texteDepuisCotes(cotes)
   const attente = useSaisies((s) => s.mesures)
-  const saisie = attente ?? enregistrees
-  const setSaisie = (mesures: typeof enregistrees | null) => useSaisies.setState({ mesures })
-  const enAttente = attente !== null && CHAMPS.some((c) => attente[c.cle].trim().replace('.', ',') !== enregistrees[c.cle])
-  const [fautif, setFautif] = useState<keyof Mesures | null>(null)
-  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
+  const saisie = { ...enregistrees, ...attente }
+  const enAttente = CHAMPS.some((c) => saisie[c.cle].trim().replace('.', ',') !== enregistrees[c.cle])
+  // Le refus reste avec la mesure refusée, d'un écran à l'autre ; la réussite ne se dit qu'une fois.
+  const refus = useSaisies((s) => s.refus)
+  const [reussite, setReussite] = useState<string | null>(null)
+  const message = refus ? { ok: false, texte: refus.texte } : reussite ? { ok: true, texte: reussite } : null
+  const reussir = (nouvelles: Parameters<typeof definirCotes>[0], texte: string) => {
+    definirCotes(nouvelles)
+    useSaisies.setState({ mesures: {}, refus: null })
+    setReussite(texte)
+  }
 
   const enregistrer = () => {
     const mm = (t: string) => (t.trim() === '' ? Number.NaN : Number(t.trim().replace(',', '.')) * 10)
@@ -231,14 +237,10 @@ function ReglagesOuverts() {
     const erreur = erreurMesures(mesures, cotes.largeur)
     const nouvelles = erreur ? null : cotesDepuisMesures(mesures, cotes)
     if (erreur || !nouvelles) {
-      setFautif(erreur?.champ ?? null)
-      setMessage({ ok: false, texte: `${erreur?.texte ?? 'Ces mesures ne vont pas ensemble.'} Les mesures sont en centimètres. Rien n’a été changé.` })
+      useSaisies.setState({ refus: { champ: erreur?.champ ?? null, texte: `${erreur?.texte ?? 'Ces mesures ne vont pas ensemble.'} Les mesures sont en centimètres. Rien n’a été changé.` } })
       return
     }
-    setFautif(null)
-    definirCotes(nouvelles)
-    setSaisie(null)
-    setMessage({ ok: true, texte: 'Mesures enregistrées. Les circuits sont recalculés avec vos rails.' })
+    reussir(nouvelles, 'Mesures enregistrées. Les circuits sont recalculés avec vos rails.')
   }
 
   return (
@@ -268,12 +270,14 @@ function ReglagesOuverts() {
               <input
                 type="text"
                 inputMode="decimal"
-                aria-invalid={fautif === c.cle}
+                aria-invalid={refus?.champ === c.cle}
                 value={saisie[c.cle]}
                 onChange={(e) => {
-                  setSaisie({ ...saisie, [c.cle]: e.target.value })
-                  setMessage(null)
-                  setFautif(null)
+                  // Revenu à la mesure enregistrée, le champ n'est plus en attente : il la suit de nouveau.
+                  const mesures = { ...attente, [c.cle]: e.target.value }
+                  if (e.target.value === enregistrees[c.cle]) delete mesures[c.cle]
+                  useSaisies.setState({ mesures, refus: null })
+                  setReussite(null)
                 }}
               />
               cm
@@ -287,12 +291,7 @@ function ReglagesOuverts() {
           <button
             type="button"
             className="bouton discret"
-            onClick={() => {
-              definirCotes(COTES_DEFAUT)
-              setSaisie(null)
-              setFautif(null)
-              setMessage({ ok: true, texte: 'Mesures d’origine remises.' })
-            }}
+            onClick={() => reussir(COTES_DEFAUT, 'Mesures d’origine remises.')}
           >
             Remettre les mesures d’origine
           </button>
