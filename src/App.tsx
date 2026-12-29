@@ -5,6 +5,7 @@ import { rendrePlace, retenirPlace } from './etat/place'
 import { accorder } from './etat/retour'
 import { Atelier } from './vues/Atelier'
 import { Collection } from './vues/Collection'
+import { Croiser } from './vues/Croiser'
 import { Defis } from './vues/Defis'
 import { Icone, type NomIcone } from './vues/Icone'
 import { Favoris } from './vues/Favoris'
@@ -31,11 +32,11 @@ const ONGLETS: Array<{ id: Onglet; nom: string; couleur: string; icone: NomIcone
 const laListe = (s: { onglet: Onglet; defis: boolean; collection: boolean; reves: boolean }) => (s.defis ? 'defis' : s.collection ? 'collection' : s.reves ? 'reves' : s.onglet)
 
 export function App() {
-  const { onglet, ouvert, atelier, defis, collection, reves, aller } = useMagasin()
+  const { onglet, ouvert, atelier, defis, collection, reves, croiser, aller } = useMagasin()
   const jeu = useJeu((s) => s.ouvert)
   const jouer = useJeu((s) => s.jouer)
   // Atelier ou circuit ouvert : un écran de travail, où le menu se range.
-  const range = atelier || defis || collection || reves || ouvert !== null
+  const range = atelier || defis || collection || reves || croiser || ouvert !== null
   // Le bouton « retour » du téléphone : l'historique repart d'accord avec ce qui est ouvert.
   useEffect(accorder, [])
   // La place dans la liste se note au moment où l'on ouvre un circuit.
@@ -52,10 +53,10 @@ export function App() {
     const planche = collection && !ouvert && !atelier && useMagasin.getState().vignette !== null
     const veille = !ouvert && !atelier && !planche ? rendrePlace(laListe({ onglet, defis, collection, reves })) : null
     if (!veille && !planche) window.scrollTo(0, 0)
-    const ecran = atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : reves ? 'Circuits de rêve' : ONGLETS.find((o) => o.id === onglet)?.nom
+    const ecran = atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : reves ? 'Circuits de rêve' : croiser ? 'Croiser deux trains' : ONGLETS.find((o) => o.id === onglet)?.nom
     document.title = ecran ? `${ecran} · TchouTchou` : 'TchouTchou'
     return veille ?? undefined
-  }, [onglet, ouvert, atelier, defis, collection, reves])
+  }, [onglet, ouvert, atelier, defis, collection, reves, croiser])
   // La hauteur du menu, qui grandit avec la taille du texte : ce qui se colle au-dessus de lui la suit.
   const menu = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -68,14 +69,14 @@ export function App() {
     return () => veille.disconnect()
   }, [range, jeu])
   // En entrant dans l'atelier ou les défis, ou en les quittant, le bouton touché disparaît : au clavier, le focus va au titre du nouvel écran.
-  const travail = atelier ? 'atelier' : ouvert ? 'fiche' : defis ? 'defis' : collection ? 'collection' : reves ? 'reves' : ''
+  const travail = atelier ? 'atelier' : ouvert ? 'fiche' : defis ? 'defis' : collection ? 'collection' : reves ? 'reves' : croiser ? 'croiser' : ''
   const avant = useRef(travail)
   useEffect(() => {
     const venu = avant.current
     if (venu === travail) return
     avant.current = travail
     // Idées vers fiche et retour : chaque écran place déjà son focus.
-    if (![venu, travail].some((e) => e === 'atelier' || e === 'defis' || e === 'collection' || e === 'reves')) return
+    if (![venu, travail].some((e) => e === 'atelier' || e === 'defis' || e === 'collection' || e === 'reves' || e === 'croiser')) return
     if (travail === 'collection' && useMagasin.getState().vignette) return
     const h1 = document.querySelector<HTMLElement>('main h1')
     if (!h1) return
@@ -117,6 +118,8 @@ export function App() {
           <Collection />
         ) : reves ? (
           <Reves />
+        ) : croiser ? (
+          <Croiser />
         ) : onglet === 'rails' ? (
           <Inventaire />
         ) : onglet === 'idees' ? (

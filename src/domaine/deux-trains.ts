@@ -124,16 +124,17 @@ export function placerDeuxTrains(tour: number, places: [Encombrement, Encombreme
 
 /**
  * Fait avancer les deux trains de `dt` secondes. `cibles` : la vitesse que chacun
- * voudrait à cet endroit de la voie (voir `vitesseCible`), 0 pour l'arrêt.
+ * voudrait à cet endroit de la voie (voir `vitesseCible`), 0 pour l'arrêt. `limites` :
+ * la voie que chacun a le droit de parcourir encore, quand autre chose que l'autre train l'arrête.
  */
-export function avancerDeuxTrains(etat: EtatDeuxTrains, cibles: [number, number], dt: number): EtatDeuxTrains {
+export function avancerDeuxTrains(etat: EtatDeuxTrains, cibles: [number, number], dt: number, limites: [number, number] = [Infinity, Infinity]): EtatDeuxTrains {
   const t = dt > 0 ? Math.min(DT_MAX, dt) : 0
   if (t === 0) return etat
   const avancer = (i: 0 | 1): TrainEnVoie => {
     const train = etat.trains[i]
     const demandee = cibles[i] > 0 ? cibles[i] : 0
     // Ce qu'il reste à parcourir avant l'écart de sécurité, même si l'autre ne bougeait plus.
-    const marge = Math.max(0, ecartDevant(etat, i) - ECART_SECURITE)
+    const marge = Math.max(0, Math.min(ecartDevant(etat, i) - ECART_SECURITE, limites[i]))
     // La plus grande vitesse qui permet encore de s'arrêter dans cette marge, cette image comprise.
     const permise = FREINAGE_VISE * (Math.sqrt(t * t + (2 * marge) / FREINAGE_VISE) - t)
     const visee = Math.min(demandee, permise)

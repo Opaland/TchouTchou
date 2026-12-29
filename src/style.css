@@ -1393,3 +1393,12 @@ main:has(.atelier) { padding-bottom: 0; }
 .reve .resume { flex: 1; padding: 0.9rem; display: grid; gap: 0.5rem; align-content: start; }
 .reve h2, .reve p, .reve .actions { margin: 0; }
 .reve .manque { font-weight: 700; }
+
+/* « Croiser deux trains » : le croisement de près, puis le circuit entier. */
+.croiser { display: grid; gap: 1rem; }
+.croiser > * { margin: 0; }
+.croiser figure { overflow: hidden; border: 1px solid #c9d6cf; border-radius: 1.2rem; background: var(--blanc); }
+.croiser figure > svg { display: block; width: 100%; height: auto; background: var(--feutre); }
+.croiser figcaption { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.9rem; font-weight: 700; }
+.croiser ol, .croiser ul { padding-left: 1.4rem; display: grid; gap: 0.5rem; }
+.croiser .manque { font-weight: 700; }

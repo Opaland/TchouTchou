@@ -23,6 +23,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### L'application
 
+#### Nouveautés
+
+- **« Croiser deux trains », dans « Mes rails »** : deux Y emboîtés par leur bout
+  étroit, une boucle de chaque côté, et deux trains qui passent chacun leur tour
+  en changeant de voie. L’écran donne les rails à sortir, dans l’ordre, et dit
+  ceux qui manquent. Le coffret de 50 rails y suffit. Pas encore monté en entier
+  avec de vrais rails.
+
 #### Préparations
 
 - **La nouvelle vue en relief se compare à celle d’aujourd’hui.** Une case dans
@@ -68,6 +76,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   échouaient parfois sans raison, et retenaient la mise en ligne.
 
 ### Le moteur
+
+#### Nouveautés
+
+- **Le croisement en Y** : dans un Y, le train ne va pas droit, il change de
+  côté. Le moteur cherche dans la caisse les rails qui referment une boucle de
+  chaque côté de deux Y, mini-droites comprises pour que tout s’emboîte, et ne
+  laisse qu’un train à la fois sur les Y.
 
 #### Corrections
 
