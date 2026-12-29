@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { avancerPartiel, emprise, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
-import { deplacer, enleverPres, MAXIMA, poser, pousser, rangsPossibles, situerAvec, tourner, viser, type DecorPose, type GenrePose } from '../domaine/decor-pose'
+import { deplacer, enlever, enleverPres, MAXIMA, poser, pousser, rangsPossibles, situerAvec, tourner, viser, type DecorPose, type GenrePose } from '../domaine/decor-pose'
 import { decorsDu } from '../domaine/decor-suit'
+import { direPlaces, direPoses } from '../domaine/dire-decors'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
@@ -45,6 +46,10 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
   useRetour(true, fermer)
   // `circuit` est celui qu'on monte (rails échangés compris) ; les décors restent gardés sous `origine`.
   const decors = useDecors(origine)
+  const situes = useMemo(() => situerAvec(decors, circuit, cat, largeur, origine), [decors, circuit, cat, largeur, origine])
+  // Un décor resté sans place après de nouvelles mesures est gardé, mais ne se voit pas : ni compté, ni déplacé.
+  const visibles = useMemo(() => decors.filter((d) => situes.some((s) => s.pose === d)), [decors, situes])
+  const assez = (genre: GenrePose) => visibles.filter((d) => d.genre === genre).length >= MAXIMA[genre]
   const definir = useMagasin((s) => s.definirDecors)
   const [outil, setOutil] = useState<Outil>('arbre')
   /** Les listes d'avant chaque geste, le dernier en queue. */
@@ -81,7 +86,7 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
     const liste = poser(decors, genre, ou, circuit, cat, largeur, origine)
     const un = nomDe(genre)
     if (liste) changer(liste, `Voilà ${un} !`)
-    else setMot(decors.filter((d) => d.genre === genre).length >= MAXIMA[genre] ? 'Il y en a déjà assez.' : 'Il n’y a plus de place.')
+    else setMot(assez(genre) ? 'Il y en a déjà assez.' : 'Il n’y a plus de place.')
   }
   const toucher = (ou: { x: number; y: number }, mmParPx: number) => {
     // Un petit doigt tape souvent deux fois au même endroit : un seul décor.
@@ -119,20 +124,21 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
     if (e.detail !== 0) return
     if (o === 'deplacer') {
       // Au clavier : le dernier posé d'abord, puis le précédent à chaque nouvel appui.
-      if (decors.length === 0) return
-      const rang = ((outil === 'deplacer' && saisi !== null ? saisi : decors.length) - 1 + decors.length) % decors.length
-      setSaisi(rang)
+      if (visibles.length === 0) return
+      const tenait = outil === 'deplacer' && saisi !== null ? visibles.indexOf(decors[saisi]!) : -1
+      const suivant = visibles[(tenait > 0 ? tenait : visibles.length) - 1]!
+      setSaisi(decors.indexOf(suivant))
       // Au clavier, « touche sa nouvelle place » ne dit rien : ce sont les flèches qui le mènent.
-      setMot(`Les flèches déplacent ${nomDe(decors[rang]!.genre)}.`)
+      setMot(`Les flèches déplacent ${nomDe(suivant.genre)}.`)
       return
     }
     if (o === 'tourner') {
-      const dernierTournable = [...decors].reverse().find(SE_TOURNE)
+      const dernierTournable = [...visibles].reverse().find(SE_TOURNE)
       if (dernierTournable) pivoter(dernierTournable)
       return
     }
     if (o === 'gomme') {
-      if (decors.length > 0) changer(decors.slice(0, -1), 'Enlevé.')
+      if (visibles.length > 0) changer(enlever(decors, visibles.at(-1)!, circuit, cat, largeur, origine), 'Enlevé.')
       return
     }
     const c = emprise(circuit, cat, largeur)
@@ -142,15 +148,19 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
   const libres = { tunnel: rangsPossibles('tunnel', origine, cat, largeur, decors, circuit), passage: rangsPossibles('passage', origine, cat, largeur, decors, circuit) }
   const { poses } = tracer(origine, cat)
   const tenu = outil === 'deplacer' && saisi !== null ? decors[saisi] : undefined
-  const ouTenu = tenu && situerAvec(decors, circuit, cat, largeur, origine).find((s) => s.pose === tenu)?.decor
+  const ouTenu = tenu && situes.find((s) => s.pose === tenu)?.decor
   const surRail = tenu?.genre === 'tunnel' || tenu?.genre === 'passage' ? tenu.genre : outil === 'tunnel' || outil === 'passage' ? outil : null
-  const rangs = !surRail ? [] : tenu ? rangsPossibles(surRail, origine, cat, largeur, decors.filter((d) => d !== tenu), circuit) : libres[surRail]
+  const rangs = !surRail ? [] : tenu ? rangsPossibles(surRail, origine, cat, largeur, decors.filter((d) => d !== tenu), circuit) : assez(surRail) ? [] : libres[surRail]
   const places = rangs.map((i) => avancerPartiel(poses[i]!, origine.elements[i]!, cat, 0.5))
+  // Le plan est une image : son nom dit ce qu'on y voit, à jour après chaque geste.
+  const cadre = emprise(circuit, cat, largeur)
+  const enMots = [`Plan du circuit ${circuit.nom}.`, direPoses(situes.map((s) => s.decor), cadre), ...(surRail ? [!tenu && assez(surRail) ? 'Il y en a déjà assez.' : direPlaces(surRail, places, cadre)] : [])].join(' ')
   const consigne =
     outil === 'gomme' ? 'Touche ce qu’il faut enlever.'
     : outil === 'deplacer' && !tenu ? 'Touche ce qu’il faut déplacer.'
     : outil === 'tourner' ? 'Touche la vache ou la gare.'
     : places.length > 0 ? 'Touche un rond blanc.'
+    : surRail && !tenu && assez(surRail) ? 'Il y en a déjà assez.'
     : tenu ? 'Touche sa nouvelle place.'
     : 'Touche le tapis.'
 
@@ -168,7 +178,7 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
         Décorer
       </h1>
       <div className="tapis">
-        <Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${circuit.nom}`} decors={decors} origine={origine} pose={{ places, saisi: ouTenu, toucher }} />
+        <Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={enMots} decors={decors} origine={origine} pose={{ places, saisi: ouTenu, toucher }} />
       </div>
       <p className="consigne" role="status">
         <span key={mot ? tour : 'consigne'}>{typo(mot || consigne)}</span>
@@ -185,15 +195,15 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
             </button>
           )
         })}
-        <button type="button" aria-pressed={outil === 'deplacer'} aria-disabled={decors.length === 0 && outil !== 'deplacer'} onClick={(e) => (decors.length > 0 || outil === 'deplacer') && choisir(e, 'deplacer')}>
+        <button type="button" aria-pressed={outil === 'deplacer'} aria-disabled={visibles.length === 0 && outil !== 'deplacer'} onClick={(e) => (visibles.length > 0 || outil === 'deplacer') && choisir(e, 'deplacer')}>
           <Icone nom="deplacer" />
           <span>Déplacer</span>
         </button>
-        <button type="button" aria-pressed={outil === 'tourner'} aria-disabled={!decors.some(SE_TOURNE) && outil !== 'tourner'} onClick={(e) => (decors.some(SE_TOURNE) || outil === 'tourner') && choisir(e, 'tourner')}>
+        <button type="button" aria-pressed={outil === 'tourner'} aria-disabled={!visibles.some(SE_TOURNE) && outil !== 'tourner'} onClick={(e) => (visibles.some(SE_TOURNE) || outil === 'tourner') && choisir(e, 'tourner')}>
           <Icone nom="tourner" />
           <span>Tourner</span>
         </button>
-        <button type="button" aria-pressed={outil === 'gomme'} aria-disabled={decors.length === 0 && outil !== 'gomme'} onClick={(e) => (decors.length > 0 || outil === 'gomme') && choisir(e, 'gomme')}>
+        <button type="button" aria-pressed={outil === 'gomme'} aria-disabled={visibles.length === 0 && outil !== 'gomme'} onClick={(e) => (visibles.length > 0 || outil === 'gomme') && choisir(e, 'gomme')}>
           <Icone nom="poubelle" />
           <span>Enlever</span>
         </button>

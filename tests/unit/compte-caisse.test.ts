@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compteCaisse } from '../../src/domaine/compte-caisse'
+import { compteCaisse, decorsASortir } from '../../src/domaine/compte-caisse'
 import type { Circuit } from '../../src/domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { proposer } from '../../src/domaine/solveur'
@@ -44,5 +44,13 @@ describe('j’ai, il prend, il reste', () => {
     expect(aSortir(ovale, cat, inv, 1, 4).tunnel).toBe(3)
     expect(restantes(ovale, cat, inv, 1, 4).tunnel).toBeUndefined()
     expect(aSortir(ovale, cat, { ...inv, tunnel: 0 }, 1, 2).tunnel).toBeUndefined()
+  })
+
+  it('la gare et les arbres dessinés sortent de la caisse, au plus ce qu’elle en a ; les bêtes ne sont pas des pièces', () => {
+    const poses = ['gare', 'arbre', 'arbre', 'arbre', 'animal', 'tunnel'].map((genre) => ({ genre }))
+    expect(decorsASortir(poses, { gare: 2, arbre: 2, tunnel: 1 })).toEqual({ gare: 1, arbre: 2 })
+    expect(decorsASortir(poses, { arbre: 6 })).toEqual({ arbre: 3 })
+    expect(decorsASortir(poses, {})).toEqual({})
+    expect(decorsASortir([], { gare: 1, arbre: 2 })).toEqual({})
   })
 })
