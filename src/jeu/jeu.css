@@ -84,6 +84,9 @@
 .jeu-partie button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
 .jeu-partie button:disabled, .jeu-partie button[aria-disabled='true'] { opacity: 0.45; }
 .jeu-message { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0.5rem; margin: 0; width: max-content; max-width: calc(100% - 1rem); background: var(--encre); color: #fff; border-radius: 2rem; padding: 0.2rem 0.9rem; font-weight: 700; text-align: center; pointer-events: none; }
+/* En jaune, comme le bouton qui clignote : c'est lui qu'on attend. */
+.jeu-a-toi { display: inline-flex; align-items: center; gap: 0.35rem; }
+.jeu-a-toi .jeu-picto { color: #ffd54a; }
 /* Vide, il reste là, sans fond : une annonce qui apparaît n'est pas toujours lue à voix haute. */
 .jeu-message:empty { padding: 0; background: none; }
 .jeu-voile { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(23 37 31 / 0.45); padding: 1rem; overflow: hidden; }

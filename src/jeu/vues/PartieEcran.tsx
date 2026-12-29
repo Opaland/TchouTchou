@@ -42,7 +42,9 @@ interface Tableau {
   etoiles: number
   score: number
   choisi: string
-  /** Au premier niveau : le bouton que la leçon fait clignoter. */
+  /** Rien n'a encore été touché : le jeu attend l'enfant. */
+  attend: boolean
+  /** Le bouton qui clignote : pour partir, à chaque niveau ; et pour s'arrêter, au premier. */
   lecon: 'partir' | 'arreter' | null
   trains: Array<{ id: string; nom: string; couleur: string; vitesse: number; cran: number; aBord: string[] }>
   quais: Record<string, number>
@@ -64,7 +66,8 @@ function lecon(p: Partie, choisi: string): Tableau['lecon'] {
 
 function instantane(p: Partie, choisi: string): Tableau {
   return {
-    lecon: p.niveau.id === 'depart' ? lecon(p, choisi) : null,
+    attend: !p.commencee,
+    lecon: !p.commencee ? 'partir' : p.niveau.id === 'depart' ? lecon(p, choisi) : null,
     livres: p.livres,
     atteles: p.atteles,
     bilan: bilan(p),
@@ -214,7 +217,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
         const moi = p.rames.find((r) => r.id === choisi.current)!
         return Object.fromEntries(p.niveau.gares.map((g) => [g.id, distanceJusqua(p.reseau, p.aiguilles, moi, g.seg, g.s, 9000)]).map(([id, d]) => [id, d === null ? null : (d as number) + longueurDe(moi) / 2]))
       },
-      sonde: () => ({ ...dessin.sonde(), rails: p.niveau.reseau.segments.reduce((n, s) => n + s.elements.length, 0), livres: p.livres, gagnee: p.gagnee, temps: p.temps, aiguilles: p.aiguilles, rames: p.rames.map((r) => ({ id: r.id, vitesse: r.vitesse, cran: r.cran, chemin: r.chemin.map((t) => t.seg) })) }),
+      sonde: () => ({ ...dessin.sonde(), rails: p.niveau.reseau.segments.reduce((n, s) => n + s.elements.length, 0), livres: p.livres, gagnee: p.gagnee, temps: p.temps, commencee: p.commencee, aiguilles: p.aiguilles, rames: p.rames.map((r) => ({ id: r.id, vitesse: r.vitesse, cran: r.cran, chemin: r.chemin.map((t) => t.seg) })) }),
     })
     return () => {
       dessin.detruire()
@@ -390,7 +393,8 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
       </div>
       <div className="jeu-scene" inert={fini}>
         <canvas ref={toile} className="jeu-toile" role="img" aria-label="La table de rails en trois dimensions" />
-        <p className="jeu-message" role="status">{message}</p>
+        {/* Rien ne bouge avant le premier geste : son animal et la flèche du bouton qui clignote le disent sans lire. */}
+        <p className="jeu-message" role="status">{message || (tableau.attend && <span className="jeu-a-toi">{joueur && <span aria-hidden="true">{joueur.dessin}</span>}<Picto nom="doucement" />À toi !</span>)}</p>
       </div>
       <footer className="jeu-bas" inert={fini}>
         {/* Si la place manque, ce bloc défile : les commandes de conduite, elles, restent à l’écran. */}
