@@ -122,6 +122,40 @@ test('« Arrêter » ramène à la saisie, sans replier l’encart', async ({ pa
   lacher()
 })
 
+test('page rechargée pendant l’attente : la demande perdue est dite, et l’envie revient dans son champ (issue 761)', async ({ page }) => {
+  let lacher = () => {}
+  const attente = new Promise<void>((r) => (lacher = r))
+  const recues = await simuler(page, async () => {
+    await attente
+    return conseil()
+  })
+  await ouvrirAssistant(page)
+  await demander(page)
+  await expect.poll(() => recues.length).toBe(1)
+  await page.reload()
+  const avis = page.getByRole('status').filter({ hasText: 'Une demande à Claude était en cours quand la page s’est fermée' })
+  await expect(avis).toBeInViewport()
+  await expect(avis).toContainText('a pu être comptée sur votre compte Anthropic')
+  // Le bouton mène à l'encart ; la clé, elle, n'a pas été gardée.
+  await page.getByRole('button', { name: 'Revoir ma demande' }).click()
+  await expect(avis).toHaveCount(0)
+  await expect(page.locator('.assistant summary')).toBeFocused()
+  await expect(page.locator('.assistant summary')).toBeInViewport()
+  await page.locator('.assistant').getByRole('button', { name: 'Saisir ma clé' }).click()
+  await franchirLaPorte(page)
+  await page.getByLabel('Clé Anthropic').pressSequentially(CLE)
+  await page.getByRole('button', { name: 'Enregistrer la clé' }).click()
+  await onglet(page, 'Idées').click()
+  await expect(page.getByLabel('Votre envie')).toHaveValue('Un pont pour la petite')
+  // Dite une fois : un second rechargement n'annonce plus rien.
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.locator('.assistant')).toBeVisible()
+  await expect(avis).toHaveCount(0)
+  expect(recues).toHaveLength(1)
+  lacher()
+})
+
 async function obtenirConseils(page: Page) {
   await simuler(page, (n) => (n === 1 ? recherche() : conseil()))
   await ouvrirAssistant(page)

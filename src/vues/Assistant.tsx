@@ -29,6 +29,34 @@ const SOUCIS: Record<Souci, string> = {
   autre: 'La demande n’a pas abouti.',
 }
 
+/** En haut des idées : la page s'est fermée pendant l'attente. L'encart est tout en bas, personne ne l'y verrait. */
+export function DemandePerdue() {
+  const { perdue, reprendre } = useAssistant()
+  if (!perdue) return null
+  return (
+    <div className="avis alerte" role="status">
+      <p>{typo('Une demande à Claude était en cours quand la page s’est fermée : sa réponse est perdue, et elle a pu être comptée sur votre compte Anthropic.')}</p>
+      <div className="actions">
+        <button
+          type="button"
+          className="bouton"
+          onClick={() => {
+            reprendre()
+            // Le bouton disparaît avec l'avis : le clavier et la page vont à l'encart, sans ouvrir le clavier du téléphone.
+            requestAnimationFrame(() => {
+              const titre = document.querySelector<HTMLElement>('.assistant summary')
+              titre?.focus({ preventScroll: true })
+              titre?.scrollIntoView({ block: 'start' })
+            })
+          }}
+        >
+          Revoir ma demande
+        </button>
+      </div>
+    </div>
+  )
+}
+
 /**
  * « Demander à Claude » : le parent écrit son envie, l'agent cherche avec le
  * moteur de l'application. L'envoi se paie : même porte des grands que le

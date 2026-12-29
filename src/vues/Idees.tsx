@@ -14,7 +14,7 @@ import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
 import { AjoutCaisse } from './AjoutCaisse'
-import { Assistant } from './Assistant'
+import { Assistant, DemandePerdue } from './Assistant'
 import { AvecDeuxDePlus } from './AvecDeuxDePlus'
 import { useCaisseDesAppuis } from './caisse'
 import { BoutonInventer } from './BoutonInventer'
@@ -375,6 +375,7 @@ export function Idees() {
             : `Des circuits fermés, faits avec une partie des ${rails} rails de votre caisse.`,
         )}
       </p>
+      {!essai && !cherche && <DemandePerdue />}
       <AjoutCaisse apresAnnulation={() => titre.current?.focus({ preventScroll: true })} />
       {/* Pas pendant la recherche : ils passeraient sous le premier circuit une demi-seconde plus tard, et tout sauterait sous le doigt. */}
       {!lotMontre && !cherche && outils}

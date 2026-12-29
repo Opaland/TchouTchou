@@ -1,14 +1,15 @@
 /**
  * La demande à Claude en cours. Elle vit au-dessus des écrans : ouvrir un des
- * circuits conseillés puis revenir ne perd pas une réponse déjà payée. Rien
- * n'est écrit sur l'appareil.
+ * circuits conseillés puis revenir ne perd pas une réponse déjà payée. Seule
+ * l'envie est mise de côté, dans cet onglet et le temps de l'attente : une page
+ * rechargée peut alors dire la demande perdue, et la rendre à écrire.
  */
 import { create } from 'zustand'
 import { borner } from '../domaine/demande'
 import { catalogue, indexer } from '../domaine/pieces'
 import { formesMontees } from '../domaine/montes'
 import { signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
-import type { Choix } from '../ia/assistant'
+import { ENVIE_MAX, type Choix } from '../ia/assistant'
 import type { Echec } from '../ia/comptage'
 import type { Demande, Reponse } from '../solveur.worker'
 import { useCle } from './cle'
@@ -23,12 +24,41 @@ interface Etat {
   message: string
   choix: Choix[]
   souci: Echec | 'horsligne' | 'perime' | null
+  /** Une demande partie a été perdue par un rechargement : elle a pu être facturée. */
+  perdue: boolean
   ecrire: (envie: string) => void
   lancer: (cle: string) => Promise<void>
   arreter: () => void
   recommencer: () => void
   revoir: () => void
+  /** L'avis de la demande perdue est lu : l'encart s'ouvre sur l'envie. */
+  reprendre: () => void
 }
+
+const NOM_ENVOI = 'tchoutchou-envoi-claude'
+
+/** L'envie de la demande en route, ou rien. */
+function marquerEnvoi(envie: string | null) {
+  try {
+    if (envie === null) window.sessionStorage.removeItem(NOM_ENVOI)
+    else window.sessionStorage.setItem(NOM_ENVOI, envie)
+  } catch {
+    // Sans stockage, un rechargement perd la demande sans pouvoir le dire : rien d'autre ne change.
+  }
+}
+
+/** L'envie qu'attendait la page d'avant, quand elle s'est fermée. Ne se lit qu'une fois. */
+function envoiPerdu(): string | null {
+  try {
+    const envie = window.sessionStorage.getItem(NOM_ENVOI)
+    marquerEnvoi(null)
+    return envie && envie.slice(0, ENVIE_MAX)
+  } catch {
+    return null
+  }
+}
+
+const perdue = envoiPerdu()
 
 let enCours: AbortController | null = null
 
@@ -59,20 +89,21 @@ function calculer<T>(demande: Omit<Demande, 'numero'>, signal: AbortSignal): Pro
 }
 
 export const useAssistant = create<Etat>()((set, get) => ({
-  envie: '',
+  envie: perdue ?? '',
   ouvert: false,
   deplier: (ouvert) => set({ ouvert }),
   etape: 'saisie',
   message: '',
   choix: [],
   souci: null,
+  perdue: perdue !== null,
   ecrire: (envie) => set({ envie }),
   lancer: async (cle) => {
     const { envie, etape } = get()
     if (etape === 'attente' || envie.trim() === '') return
     const abandon = new AbortController()
     enCours = abandon
-    set({ etape: 'attente', souci: null })
+    set({ etape: 'attente', souci: null, perdue: false })
     const appel = navigator.onLine === false ? null : await import('../ia/assistant-appel').catch(() => null)
     if (abandon.signal.aborted) return
     if (!appel) {
@@ -81,6 +112,7 @@ export const useAssistant = create<Etat>()((set, get) => ({
     }
     const { inventaire, cotes, piece, ecartes, neufs, favoris, montesRetires } = useMagasin.getState()
     const cat = indexer(catalogue(cotes))
+    marquerEnvoi(envie)
     const issue = await appel.demanderConseil(
       cle,
       { envie: envie.trim(), inventaire, pieces: catalogue(cotes) },
@@ -107,16 +139,22 @@ export const useAssistant = create<Etat>()((set, get) => ({
       abandon.signal,
     )
     if (abandon.signal.aborted) return
+    if (issue.ok) marquerEnvoi(null)
+    // Comme au comptage : une page qui se recharge coupe la demande, et cela ressemble à une panne de réseau. La
+    // marque reste un instant, pour la page suivante ; si celle-ci est encore là, c'était une panne, déjà dite.
+    else window.setTimeout(() => enCours === abandon && marquerEnvoi(null), 1000)
     if (issue.ok) set({ etape: 'reponse', message: issue.message, choix: issue.choix })
     else set({ etape: 'saisie', souci: issue.echec === 'abandon' ? null : issue.echec })
   },
   arreter: () => {
     enCours?.abort()
     enCours = null
+    marquerEnvoi(null)
     set({ etape: 'saisie' })
   },
   // Les conseils sont payés : une autre envie les garde de côté jusqu'à la réponse suivante.
   recommencer: () => set({ etape: 'saisie', souci: null }),
+  reprendre: () => set({ perdue: false, ouvert: true }),
   revoir: () => set((s) => (s.message ? { etape: 'reponse', souci: null } : {})),
 }))
 
