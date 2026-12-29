@@ -124,3 +124,70 @@ test('« D’autres idées » au doigt : la page reste en haut, sans contour (is
   await expect(premiere.locator('.apercu')).toHaveCSS('outline-style', 'none')
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 })
+
+/** Relève tout ce qu'une zone annoncée dit à partir de maintenant, dans l'ordre. */
+async function ecouter(page: Page) {
+  await page.evaluate(() => {
+    const dits: string[] = []
+    ;(window as unknown as { dits: string[] }).dits = dits
+    const dire = (n: Node | null) => {
+      const zone = (n instanceof Element ? n : n?.parentElement)?.closest('[role="status"], [role="alert"], [aria-live]')
+      const texte = zone?.textContent?.replace(/\s+/g, ' ').trim()
+      if (texte && dits.at(-1) !== texte) dits.push(texte)
+    }
+    new MutationObserver((changements) => {
+      for (const c of changements) {
+        dire(c.target)
+        for (const n of c.addedNodes) {
+          if (!n.isConnected) continue
+          dire(n)
+          // Une zone arrivée dans un bloc entier, comme la barre du bas après un coffret.
+          if (n instanceof Element) n.querySelectorAll('[role="status"]').forEach(dire)
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true })
+  })
+  return () => page.evaluate(() => (window as unknown as { dits: string[] }).dits)
+}
+
+test('« + » et « − » annoncent le nouveau nombre, une seule fois après des appuis rapides (issue 902)', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page)
+  const dits = await ecouter(page)
+  await bouton(page, 'Ajouter une pièce : Grande courbe').focus()
+  // Le rythme d'un doigt pressé : chaque appui laisse à la page le temps de parler trop tôt.
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(120)
+  }
+  await expect.poll(dits).toEqual(['Grande courbe : 20'])
+  await bouton(page, 'Retirer une pièce : Grande courbe').focus()
+  await page.keyboard.press('Space')
+  await expect.poll(dits).toEqual(['Grande courbe : 20', 'Grande courbe : 19'])
+  // Revenu au même nombre : cela se dit encore.
+  await page.keyboard.press('Space')
+  await bouton(page, 'Ajouter une pièce : Grande courbe').focus()
+  await page.keyboard.press('Space')
+  await expect(page.locator('.annonce-nombre')).toHaveText('')
+  await expect(page.locator('.annonce-nombre')).toHaveText(/^Grande courbe\s: 19$/)
+  // Les trains se comptent de la même façon.
+  await bouton(page, 'Ajouter un véhicule : Wagon de marchandises').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.annonce-nombre')).toHaveText(/^Wagon de marchandises\s: 1$/)
+})
+
+test('un nombre en attente ne passe pas par-dessus l’annonce d’un coffret (issue 902)', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page)
+  const dits = await ecouter(page)
+  // D'une traite dans la page : l'écart ne dépend pas de la machine.
+  await page.evaluate(() => {
+    const trouver = (nom: RegExp) => [...document.querySelectorAll('button')].find((b) => nom.test(b.getAttribute('aria-label') ?? b.textContent ?? ''))!
+    trouver(/^Ajouter une pièce : Grande courbe$/).click()
+    trouver(/^Ajouter .*20/).click()
+  })
+  await page.waitForTimeout(1500)
+  const entendu = await dits()
+  expect(entendu).toHaveLength(1)
+  expect(entendu[0]).toMatch(/^La caisse vient de changer/)
+})

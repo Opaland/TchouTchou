@@ -35,6 +35,28 @@ const MEME_ENDROIT = 40
 /** Un second appui posé arrive avant qu'on ait vu la barre surgir à la place du coffret. En millisecondes. */
 const LE_TEMPS_DE_VOIR = 1200
 
+/** Le temps que les appuis rapprochés sur « + » ou « − » se terminent : seul le dernier nombre s'annonce. En millisecondes. */
+const DELAI_ANNONCE = 700
+
+/**
+ * Le nombre changé par « + » ou « − », à dire au lecteur d'écran (issue 902). Rien ne se dit tant que les appuis
+ * s'enchaînent ; vidée à chaque appui, la phrase s'annonce aussi quand elle revient au même nombre.
+ */
+function useAnnonceNombre() {
+  const [annonce, setAnnonce] = useState('')
+  const delai = useRef<number | undefined>(undefined)
+  const taire = () => {
+    window.clearTimeout(delai.current)
+    setAnnonce('')
+  }
+  const annoncer = (nom: string, lire: () => number) => {
+    taire()
+    delai.current = window.setTimeout(() => setAnnonce(typo(`${nom} : ${lire()}`)), DELAI_ANNONCE)
+  }
+  useEffect(() => () => window.clearTimeout(delai.current), [])
+  return { annonce, annoncer, taire }
+}
+
 export function Inventaire() {
   const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, materielAvant, plusAvant, annuler, montrerReves, montrerCroiser } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
@@ -95,12 +117,24 @@ export function Inventaire() {
   // Un enfant qui tapote sur un coffret n'en ajoute qu'un, et le bouton reste sous son doigt : la phrase du haut
   // garde sa hauteur quand elle raccourcit, et la page suit quand elle s'allonge.
   const sansDouble = useSansDoubleAppui()
+  const { annonce, annoncer, taire } = useAnnonceNombre()
+  /** « + » ou « − » sur une pièce : le nombre retenu, borné par le magasin, est celui qui s'annonce. */
+  const compter = (id: string, nom: string, n: number) => {
+    regler(id, n)
+    annoncer(nom, () => useMagasin.getState().inventaire[id] ?? 0)
+  }
+  const compterVehicule = (id: (typeof VEHICULES)[number]['id'], nom: string, n: number) => {
+    reglerMateriel(id, n)
+    annoncer(nom, () => useMagasin.getState().materiel[id])
+  }
   const chapo = useRef<HTMLParagraphElement>(null)
   const touche = useRef<{ bouton: HTMLElement; haut: number } | null>(null)
   /** Ce bouton change la caisse sans bouger à l'écran. */
   const surPlace = (bouton: HTMLElement, geste: () => void) => {
     if (chapo.current) chapo.current.style.minHeight = `${chapo.current.offsetHeight}px`
     touche.current = { bouton, haut: bouton.getBoundingClientRect().top }
+    // Un coffret ou une annulation a sa propre annonce : le nombre d'une pièce ne vient pas par-dessus.
+    taire()
     geste()
   }
   /** Un coffret ajouté : l'annulation se range dans la barre du bas, toujours sous les yeux, et ne pousse rien. */
@@ -330,6 +364,9 @@ export function Inventaire() {
       )}
 
       <h2>Pièce par pièce</h2>
+      <p className="cache annonce-nombre" role="status">
+        {annonce}
+      </p>
       {RANGEMENT.map((rayon, r) => (
         <div key={rayon.nom} className="rayon">
           <h3 id={`rayon-${r}`}>{rayon.nom}</h3>
@@ -349,11 +386,11 @@ export function Inventaire() {
                   </span>
                   <span className="compteur">
                     {/* À zéro, éteint par `aria-disabled` : un bouton `disabled` perd le focus du clavier. */}
-                    <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && regler(p.id, q - 1)}>
+                    <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && compter(p.id, p.nom, q - 1)}>
                       −
                     </button>
                     <ChampNombre valeur={q} nom={`Nombre de pièces : ${p.nom}`} regler={(n) => regler(p.id, n)} />
-                    <button type="button" aria-label={`Ajouter une pièce : ${p.nom}`} onClick={() => regler(p.id, q + 1)}>
+                    <button type="button" aria-label={`Ajouter une pièce : ${p.nom}`} onClick={() => compter(p.id, p.nom, q + 1)}>
                       +
                     </button>
                   </span>
@@ -383,11 +420,11 @@ export function Inventaire() {
                 {v.precision && <small> {v.precision}</small>}
               </span>
               <span className="compteur">
-                <button type="button" aria-label={`Retirer un véhicule : ${v.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && reglerMateriel(v.id, q - 1)}>
+                <button type="button" aria-label={`Retirer un véhicule : ${v.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && compterVehicule(v.id, v.nom, q - 1)}>
                   −
                 </button>
                 <ChampNombre valeur={q} nom={`Nombre de véhicules : ${v.nom}`} regler={(n) => reglerMateriel(v.id, n)} />
-                <button type="button" aria-label={`Ajouter un véhicule : ${v.nom}`} onClick={() => reglerMateriel(v.id, q + 1)}>
+                <button type="button" aria-label={`Ajouter un véhicule : ${v.nom}`} onClick={() => compterVehicule(v.id, v.nom, q + 1)}>
                   +
                 </button>
               </span>
@@ -432,6 +469,7 @@ export function Inventaire() {
               vidage.appuyer(e, () => {
                 // Après un coffret, l'annulation est rangée dans la barre, sans sa phrase : ici elle doit se lire.
                 setEnBarre(false)
+                taire()
                 viderInventaire()
               })
             }>
