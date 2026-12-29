@@ -87,3 +87,40 @@ test('au doigt, le titre qui reçoit le focus ne porte pas de contour (issue 899
   await expect(bouton(page, 'Monter ce circuit')).toBeVisible()
   await sansContour()
 })
+
+test('« D’autres idées » : le focus attend sur le bouton, puis va à la première carte neuve (issue 901)', async ({ page }) => {
+  await idees(page)
+  const avant = await page.locator('.idee').first().getAttribute('data-carte')
+  const autres = bouton(page, 'D’autres idées')
+  await autres.focus()
+  await page.evaluate(() => {
+    const vus: string[] = []
+    ;(window as unknown as { vus: string[] }).vus = vus
+    // Le lot ne change pas dans l'instant : on relève qui a le focus dès que la liste a disparu.
+    new MutationObserver(() => {
+      if (!document.querySelector('.idee')) vus.push(document.activeElement?.textContent?.trim() ?? '')
+    }).observe(document.querySelector('main')!, { childList: true, subtree: true })
+  })
+  await page.keyboard.press('Enter')
+  const premiere = page.locator('.idee').first()
+  await expect(premiere).not.toHaveAttribute('data-carte', avant!)
+  await expect(premiere.locator('.apercu')).toBeFocused()
+  await expect(premiere.locator('.apercu')).toBeInViewport()
+  const vus = await page.evaluate(() => (window as unknown as { vus: string[] }).vus)
+  expect(vus.length).toBeGreaterThan(0)
+  expect(new Set(vus)).toEqual(new Set(['D’autres idées']))
+  // La suite se lit de là : Tab mène au bouton suivant de la même carte.
+  await page.keyboard.press('Tab')
+  await expect(premiere.getByRole('button', { name: /^Voir le train rouler/ })).toBeFocused()
+})
+
+test('« D’autres idées » au doigt : la page reste en haut, sans contour (issue 901)', async ({ page }) => {
+  await idees(page)
+  const avant = await page.locator('.idee').first().getAttribute('data-carte')
+  await bouton(page, 'D’autres idées').click()
+  const premiere = page.locator('.idee').first()
+  await expect(premiere).not.toHaveAttribute('data-carte', avant!)
+  await expect(premiere.locator('.apercu')).toBeFocused()
+  await expect(premiere.locator('.apercu')).toHaveCSS('outline-style', 'none')
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+})

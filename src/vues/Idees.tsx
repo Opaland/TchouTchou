@@ -213,6 +213,7 @@ export function Idees() {
   const pieceVenue = useMagasin((s) => s.pieceVenue)
   const [edition, setEdition] = useState(false)
   const titre = useRef<HTMLHeadingElement>(null)
+  const liste = useRef<HTMLUListElement>(null)
   const fermer = () => {
     setEdition(false)
     // On retrouve les idées par le haut, titre à l'écran, et le clavier y reprend.
@@ -306,6 +307,20 @@ export function Idees() {
   // la recherche encore en cours valait pour l'autre pièce, sa réponse ne doit pas le remplacer.
   useEffect(() => {
     if (propositions !== null) abandonner()
+  }, [propositions])
+
+  // « D'autres idées » : le lot arrive bien au-dessus du bouton. Le focus va à la première carte, d'où la liste se lit
+  // (issue 901) ; sauf si la personne est partie ailleurs pendant la recherche.
+  const autresDemandees = useRef<{ bouton: HTMLElement; auClavier: boolean } | null>(null)
+  useEffect(() => {
+    const venu = autresDemandees.current
+    if (propositions === null || !venu) return
+    autresDemandees.current = null
+    if (document.activeElement !== venu.bouton && document.activeElement !== document.body) return
+    const carte = liste.current?.querySelector<HTMLElement>('.apercu')
+    ;(carte ?? titre.current)?.focus({ preventScroll: true })
+    // Au doigt, la page reste où elle est ; au clavier, on voit où l'on est.
+    if (venu.auClavier) carte?.scrollIntoView({ block: 'nearest' })
   }, [propositions])
 
   // Rien ne tient dans la pièce : on cherche quoi changer (la pièce, un meuble, ou la caisse).
@@ -476,7 +491,7 @@ export function Idees() {
           )}
           {/* Plus rien de nouveau : la réponse suit la question, « Ajoutez des rails », pas six cartes plus bas. */}
           {toutVu && renfort}
-          <ul className="idees">
+          <ul className="idees" ref={liste}>
             {idees.map(({ p, garde }, rang) => (
               <Fragment key={p.circuit.id}>
               <Idee
@@ -502,7 +517,17 @@ export function Idees() {
       {/* Dans une pièce où rien ne tient, un autre tirage ne changerait rien : on ne le propose pas. */}
       {!(piece && sansIdee) && pourquoi !== 'demande' && pourquoi !== 'ecartes' && pourquoi !== 'montes' && (
         <div className="actions">
-          <button type="button" className="bouton principal" disabled={propositions === null} onClick={() => definirPropositions(null, graine + 1)}>
+          {/* Éteint par `aria-disabled` pendant la recherche : un bouton `disabled` perd le focus du clavier. */}
+          <button
+            type="button"
+            className="bouton principal"
+            aria-disabled={propositions === null || undefined}
+            onClick={(e) => {
+              if (propositions === null) return
+              autresDemandees.current = { bouton: e.currentTarget, auClavier: e.detail === 0 }
+              definirPropositions(null, graine + 1)
+            }}
+          >
             {toutVu ? 'Revoir les idées' : 'D’autres idées'}
           </button>
         </div>
