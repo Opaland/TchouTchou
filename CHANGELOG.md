@@ -43,6 +43,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   l’animal d’un autre joueur : il refait le même niveau, et ses étoiles vont à lui.
   La première fois, un bouton « + » montre tous les animaux : chacun choisit le sien.
   Le niveau qu’on a reçu ainsi reste ouvert dans son menu, même sans l’avoir réussi.
+- **Le guide de montage se lit à voix haute.** Un gros haut-parleur jaune, en haut du
+  guide, dit la pièce à poser : « La grande courbe. Le train tourne à gauche. » Une fois
+  allumé, il lit seul chaque étape (« Encore une grande courbe, à gauche. », « La dernière ! »),
+  l’échange proposé, le bilan et le bravo. On le touche de nouveau ou on quitte le guide :
+  il se tait. On change d’application : il se tait aussi, et redit l’étape au retour. Il est
+  éteint au départ, suit « Les voix » de « Au calme » et le bouton « Son ». La voix est celle
+  de l’appareil, rien n’est envoyé : sans voix française à lui, pas de haut-parleur. Pas
+  encore essayé sur un vrai téléphone.
 - **« Mon circuit », en haut du menu du jeu.** Le dernier circuit gardé où le train
   peut rouler s’y montre en dessin : on le touche, on le pilote.
 
