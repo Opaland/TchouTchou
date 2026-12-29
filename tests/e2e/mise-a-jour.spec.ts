@@ -91,7 +91,8 @@ test('« Prêt sans réseau » attend que tout soit gardé, dit vrai, et ne se d
   await page.goto(site.adresse)
   await expect(page.getByRole('button', { name: 'Voir le train rouler', exact: false }).first()).toBeVisible()
   await page.waitForTimeout(1500)
-  await expect(pretSansReseau(page)).toHaveCount(0)
+  // Lu une fois, sans attendre : l'avis s'efface de lui-même, une attente finirait toujours par réussir.
+  expect(await pretSansReseau(page).count()).toBe(0)
   lacher()
   await expect(pretSansReseau(page)).toBeVisible()
   await expect(bandeau(page)).toHaveCount(0)
@@ -101,7 +102,7 @@ test('« Prêt sans réseau » attend que tout soit gardé, dit vrai, et ne se d
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
   await page.waitForTimeout(1500)
-  await expect(pretSansReseau(page)).toHaveCount(0)
+  expect(await pretSansReseau(page).count()).toBe(0)
   await ouvrirReglages(page)
   await expect(pretSansReseau(page)).toBeVisible()
 })
