@@ -2,7 +2,7 @@ import { useRetour } from '../etat/retour'
 import { useDeuxGestes } from './appui'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
-import { bilan, caisseAtelier, completer, dernierBloc, gestesMaison, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
+import { bilan, blocDe, caisseAtelier, completer, dernierBloc, enlever, gestesMaison, possibilites, railPres, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
 import { manqueAuDefi, titreDefi } from '../domaine/defis'
 import { catalogue, indexer } from '../domaine/pieces'
@@ -93,7 +93,7 @@ const GEL = 700
 
 /** L'atelier : on pose les rails un par un, et la boucle se dessine en direct. */
 export function Atelier() {
-  const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, effacerBrouillon, reprendreBrouillon, nommerBrouillon, garderBrouillon, fermerAtelier, marquage, noterDefi, defis } =
+  const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, enleverRail, effacerBrouillon, reprendreBrouillon, nommerBrouillon, garderBrouillon, fermerAtelier, marquage, noterDefi, defis } =
     useMagasin()
   // Le bouton « retour » du téléphone quitte l'atelier ; le circuit en cours y reste gardé.
   useRetour(true, fermerAtelier)
@@ -104,13 +104,20 @@ export function Atelier() {
   const maison = useMemo(() => (brouillon?.defi ? [] : gestesMaison(caisse.inventaire)), [brouillon?.defi, caisse])
   const [tiroir, setTiroir] = useState<'rails' | 'maison'>('rails')
   const ouvertMaison = tiroir === 'maison' && maison.length > 0
+  // Retoucher au milieu : le rail choisi, après lequel on pose (-1 : au départ) ; `null` au bout, comme d'habitude.
+  const [vise, setVise] = useState<number | null>(null)
+  const choisi = vise === null || elements.length === 0 ? null : Math.min(vise, elements.length - 1)
+  const enChoix = choisi !== null
+  // Le « retour » du téléphone revient d'abord au bout de la voie.
+  useRetour(enChoix, () => setVise(null))
   const etat = useMemo(() => bilan(elements, cat, cotes.largeur, undefined, caisse.inventaire['tunnel'] ?? 0), [elements, cat, cotes.largeur, caisse])
   // Poser plus loin ne sépare pas deux voies qui se touchent et n'écarte pas un pilier : la palette s'éteint.
-  const bouche = etat.etat === 'chevauche' || etat.etat === 'pilier'
+  // Au milieu, on pose justement pour écarter les deux voies : la palette reste allumée, sauf sur le dernier rail.
+  const bouche = (choisi === null || choisi === elements.length - 1) && (etat.etat === 'chevauche' || etat.etat === 'pilier')
   const choix = useMemo(() => {
-    const tous = possibilites(elements, caisse.inventaire, cat, caisse.illimitee, ouvertMaison ? maison : undefined)
+    const tous = possibilites(elements, caisse.inventaire, cat, caisse.illimitee, ouvertMaison ? maison : undefined, choisi ?? undefined)
     return bouche ? tous.map((c) => ({ ...c, possible: false, raison: 'Retire d’abord une pièce' })) : tous
-  }, [elements, caisse, cat, ouvertMaison, maison, bouche])
+  }, [elements, caisse, cat, ouvertMaison, maison, bouche, choisi])
   // Retirer la seule dernière pièce ne suffit pas toujours (un brouillon d'avant) : le bandeau ne le promet pas.
   const plusieurs = useMemo(
     () => etat.etat === 'chevauche' && bilan(elements.slice(0, -dernierBloc(elements)), cat, cotes.largeur).etat === 'chevauche',
@@ -145,11 +152,17 @@ export function Atelier() {
   // La copie intacte d'un circuit ouvert par « Modifier » : rien à garder tant qu'on n'y a rien changé.
   const intact = n > 0 && brouillonEnCours(brouillon) === null
 
+  /** La boucle est fermée et on ne retouche pas le milieu : la palette peut laisser la place. */
+  const fini = ferme && !enChoix
+  const boutonAvant = useRef<HTMLButtonElement>(null)
+  const boutonChanger = useRef<HTMLButtonElement>(null)
+
   // Boucle fermée : la palette laisse la place au nom ; au clavier, on arrive sur « Garder ».
   // Les boutons changent alors de place : un second appui trop rapide ne doit rien déclencher.
   const garder = useRef<HTMLButtonElement>(null)
   const boutonRetirer = useRef<HTMLButtonElement>(null)
-  const etaitFerme = useRef(ferme)
+  const etaitFerme = useRef(fini)
+  const etaitEnChoix = useRef(enChoix)
   const page = useRef<HTMLElement>(null)
   const bandeau = useRef<HTMLParagraphElement>(null)
   const degel = useRef<number | undefined>(undefined)
@@ -169,9 +182,14 @@ export function Atelier() {
   }, [])
   // Avant même que l'écran soit repeint : le second appui d'un doigt pressé arrive tout de suite.
   useLayoutEffect(() => {
-    if (ferme === etaitFerme.current) return
-    etaitFerme.current = ferme
-    if (ferme) {
+    const passeAuChoix = enChoix !== etaitEnChoix.current
+    if (fini === etaitFerme.current && !passeAuChoix) return
+    const vientDeFinir = fini && !etaitFerme.current
+    etaitFerme.current = fini
+    etaitEnChoix.current = enChoix
+    // Le bouton touché a disparu : le focus va à son voisin, jamais au corps de la page.
+    if (passeAuChoix && !vientDeFinir) (enChoix ? boutonAvant : boutonChanger).current?.focus({ preventScroll: true })
+    if (vientDeFinir) {
       // La copie refermée à l'identique n'a pas de « Garder » : le focus va à « Retirer », jamais au corps de la page.
       const cible = garder.current ?? boutonRetirer.current
       cible?.focus({ preventScroll: true })
@@ -183,13 +201,27 @@ export function Atelier() {
     section?.classList.add('gele')
     window.clearTimeout(degel.current)
     degel.current = window.setTimeout(() => section?.classList.remove('gele'), GEL)
-  }, [ferme])
+  }, [fini, enChoix])
   useEffect(() => () => window.clearTimeout(degel.current), [])
 
   const agir = (geste: () => void) => {
     setReponse(null)
     setAjoutees(0)
     geste()
+  }
+  /** Choisit un rail ; une paire se choisit par sa seconde moitié, là où l'on pose. */
+  const choisir = (rang: number) => agir(() => setVise(rang < 0 ? -1 : blocDe(elements, rang)[1] - 1))
+  const railChoisi = enChoix && choisi >= 0 ? blocDe(elements, choisi) : undefined
+  const poserIci = (pieces: Element[]) => {
+    if (choisi === null) return poser(pieces)
+    poser(pieces, choisi)
+    setVise(choisi + pieces.length)
+  }
+  const retirerIci = () => {
+    if (!railChoisi) return
+    const reste = enlever(elements, railChoisi[0])
+    enleverRail(railChoisi[0])
+    setVise(reste.elements.length > 0 ? reste.choisi : null)
   }
   const conclure = (suite: Element[] | null) => {
     setCherche(false)
@@ -228,12 +260,12 @@ export function Atelier() {
     boutonRetirer.current?.focus({ preventScroll: true })
   }
   // Éteints sans `disabled` : au clavier, le bouton qu'on vient d'épuiser garde le focus.
-  const rienARetirer = n === 0 || cherche
+  const rienARetirer = n === 0 || cherche || choisi === -1
   const combien = ajoutees || dernierBloc(elements)
   const effacement = useDeuxGestes(!rienARetirer)
 
   /** La boucle inventée est finie : le petit train part aussitôt dessus, avant tout champ à remplir. */
-  const boucle = ferme && !intact && !defi
+  const boucle = fini && !intact && !defi
   const formulaire = (bouton?: ReactNode) => (
     <form
       className="garder"
@@ -312,6 +344,12 @@ export function Atelier() {
         {/* Une seule seconde ligne à la fois : la réponse à un geste, sinon le complément, sinon le compte. */}
         {cherche ? null : reponse ? (
           <span className="suite"> {reponse.texte}</span>
+        ) : enChoix ? (
+          // Au milieu, la seconde ligne dit où l'on est.
+          <span className="suite compte">
+            {' '}
+            {choisi < 0 ? 'Au départ, avant le rail 1.' : `Rail ${choisi + 1} sur ${n}. On pose après.`}
+          </span>
         ) : complement ? (
           <span className="suite"> {complement}</span>
         ) : n > 0 ? (
@@ -322,7 +360,7 @@ export function Atelier() {
         ) : null}
       </p>
 
-      {defiReussi ? (
+      {defiReussi && !enChoix ? (
         <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train" fete>
           {(plan, bouton) => (
             <>
@@ -353,15 +391,27 @@ export function Atelier() {
           cat={cat}
           largeur={cotes.largeur}
           titre={`Plan du circuit en construction, ${n} ${n > 1 ? 'pièces' : 'pièce'}`}
-          etape={n > 0 && !ferme ? n - 1 : undefined}
-          atelier={{ ici: 'ou' in etat ? etat.ou : undefined, sansTunnel: etat.etat === 'tunnel' }}
+          etape={n > 0 && !ferme && !enChoix ? n - 1 : undefined}
+          atelier={{
+            ici: 'ou' in etat ? etat.ou : undefined,
+            sansTunnel: etat.etat === 'tunnel',
+            choisi: choisi === null ? undefined : { rang: choisi, debut: railChoisi?.[0] ?? 0 },
+            toucher:
+              n < 2 || cherche
+                ? undefined
+                : (ou, mmParPx) => {
+                    // Un doigt d'enfant : une vingtaine de pixels autour de la voie.
+                    const rang = railPres(elements, cat, ou, Math.max(cotes.largeur * 1.5, 22 * mmParPx))
+                    if (rang !== null) choisir(rang)
+                  },
+          }}
         />
       </div>
       )}
 
-      {ferme && intact ? (
-        <p className="avis consigne">Pour changer ce circuit, retire des pièces par le bout, puis pose-en d’autres.</p>
-      ) : manqueDefi || boucle ? null : ferme ? (
+      {fini && intact ? (
+        <p className="avis consigne">Pour changer ce circuit, retire des pièces par le bout, puis pose-en d’autres. Au milieu : touche un rail.</p>
+      ) : (manqueDefi && !enChoix) || boucle ? null : fini ? (
         formulaire()
       ) : (
         <>
@@ -384,7 +434,7 @@ export function Atelier() {
               aria-label={`${c.geste.nom}${c.reste === null ? '' : `, il en reste ${c.reste}`}${c.raison ? `. ${c.raison}` : ''}`}
               onClick={() => {
                 if (cherche) return
-                if (c.possible) agir(() => poser(c.elements))
+                if (c.possible) agir(() => poserIci(c.elements))
                 // Le bouton éteint garde son nom ; la raison se dit en haut, quand on le touche.
                 else if (c.raison) setReponse({ texte: `${c.raison}.`, echec: false })
               }}
@@ -405,48 +455,105 @@ export function Atelier() {
       <div className="actions outils">
         <button
           type="button"
-          className={`bouton${(ferme && intact) || manqueDefi ? ' principal' : ''}`}
+          className={`bouton${!enChoix && ((ferme && intact) || manqueDefi) ? ' principal' : ''}`}
           ref={boutonRetirer}
           aria-disabled={rienARetirer}
           onClick={() => {
-            if (!rienARetirer) agir(() => retirer(combien))
+            if (!rienARetirer) agir(() => (enChoix ? retirerIci() : retirer(combien)))
           }}
         >
           <Icone nom="retirer" />
-          {ajoutees > 1 ? `Retirer les ${ajoutees} pièces ajoutées` : combien > 1 ? 'Retirer les deux dernières' : 'Retirer la dernière pièce'}
+          {enChoix
+            ? railChoisi && railChoisi[1] - railChoisi[0] > 1
+              ? 'Retirer ces deux rails'
+              : 'Retirer ce rail'
+            : ajoutees > 1
+              ? `Retirer les ${ajoutees} pièces ajoutées`
+              : combien > 1
+                ? 'Retirer les deux dernières'
+                : 'Retirer la dernière pièce'}
         </button>
-        {/* Il ne connaît pas la règle du défi, et la réponse ne se donne pas : « La solution » est là pour ça. */}
-        {!ferme && !defi && (
-          <button type="button" className="bouton" aria-disabled={cherche} onClick={finir}>
-            <Icone nom="baguette" />
-            Finir tout seul
-          </button>
-        )}
-        <div className="rangee">
-          <button
-            type="button"
-            className="bouton discret effacer"
-            aria-disabled={rienARetirer}
-            {...effacement.props}
-            onClick={(e) => {
-              if (!rienARetirer) effacement.appuyer(e, () => agir(effacerBrouillon))
-            }}
-          >
-            <Icone nom="poubelle" />
-            {effacement.arme ? 'Oui, effacer' : 'Tout effacer'}
-          </button>
-          {brouillonAvant && (
-            // À côté de « Tout effacer », là où le regard est déjà : pas sous le pli, et rien ne bouge autour.
-            <button type="button" className="bouton reprise" aria-disabled={cherche} onClick={() => !cherche && reprendre()}>
-              <Icone nom="retour" />
-              {defi ? 'Remettre mes rails' : 'Reprendre mon circuit'}
+        {enChoix ? (
+          <>
+            <button key="fin" type="button" className="bouton principal" onClick={() => agir(() => setVise(null))}>
+              <Icone nom="pose" />
+              J’ai fini
             </button>
-          )}
-        </div>
+            <div className="rangee">
+              <button
+                key="avant"
+                ref={boutonAvant}
+                type="button"
+                className="bouton"
+                aria-disabled={choisi < 0}
+                onClick={() => choisi >= 0 && choisir(blocDe(elements, choisi)[0] - 1)}
+              >
+                <Icone nom="retour" />
+                Rail d’avant
+              </button>
+              <button
+                key="apres"
+                type="button"
+                className="bouton reprise"
+                aria-disabled={choisi >= n - 1}
+                onClick={() => choisi < n - 1 && choisir(choisi + 1)}
+              >
+                Rail d’après
+                <Icone nom="suivant" />
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Il ne connaît pas la règle du défi, et la réponse ne se donne pas : « La solution » est là pour ça. */}
+            {!ferme && !defi && (
+              <button type="button" className="bouton" aria-disabled={cherche} onClick={finir}>
+                <Icone nom="baguette" />
+                Finir tout seul
+              </button>
+            )}
+            <div className="rangee">
+              <button
+                type="button"
+                className="bouton discret effacer"
+                aria-disabled={rienARetirer}
+                {...effacement.props}
+                onClick={(e) => {
+                  if (!rienARetirer) effacement.appuyer(e, () => agir(effacerBrouillon))
+                }}
+              >
+                <Icone nom="poubelle" />
+                {effacement.arme ? 'Oui, effacer' : 'Tout effacer'}
+              </button>
+              {n > 1 && !(defiReussi && !enChoix) && (
+                // Toucher un rail du plan fait la même chose ; ce bouton le fait découvrir, et sert au clavier.
+                <button
+                  ref={boutonChanger}
+                  type="button"
+                  // Un circuit attend d'être repris : la rangée est pleine sur un petit téléphone. Le bouton reste
+                  // alors pour le clavier et les lecteurs d'écran ; au doigt, on touche un rail du plan.
+                  className={`bouton changer${brouillonAvant ? ' au-clavier' : ''}`}
+                  aria-disabled={cherche}
+                  onClick={() => !cherche && choisir(Math.floor((n - 1) / 2))}
+                >
+                  <Icone nom="crayon" />
+                  Changer un rail
+                </button>
+              )}
+              {brouillonAvant && (
+                // À côté de « Tout effacer », là où le regard est déjà : pas sous le pli, et rien ne bouge autour.
+                <button type="button" className="bouton reprise" aria-disabled={cherche} onClick={() => !cherche && reprendre()}>
+                  <Icone nom="retour" />
+                  {defi ? 'Remettre mes rails' : 'Reprendre mon circuit'}
+                </button>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Sous les outils : la note ne pousse aucun bouton hors de l'écran. */}
-      {caisse.illimitee && !ferme && <p className="note">La caisse est vide : tu peux poser toutes les pièces.</p>}
+      {caisse.illimitee && !fini && <p className="note">La caisse est vide : tu peux poser toutes les pièces.</p>}
     </section>
   )
 }

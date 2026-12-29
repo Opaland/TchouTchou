@@ -107,9 +107,9 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   qui reste dans la caisse et respecte les hauteurs ; « Finir tout seul »
   referme la boucle avec les pièces restantes, et dit pourquoi quand il n'y
   arrive pas. Le circuit en cours reste sur l'appareil ; « Tout effacer » se
-  rattrape, même après avoir ouvert un autre circuit par « Modifier ». On ne
-  retouche que par le bout de la voie : pas encore
-  d'insertion au milieu d'un circuit, et « Modifier » crée toujours un
+  rattrape, même après avoir ouvert un autre circuit par « Modifier ». On touche
+  un rail du plan (ou « Changer un rail ») pour poser ou retirer au milieu, et
+  « Modifier » crée toujours un
   nouveau circuit.
 - **Envoyer ce circuit** sur un autre appareil par lien ou QR code.
 - **Mes circuits** (les circuits gardés), impression du plan, liste des pièces
@@ -198,8 +198,7 @@ Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
 
 ## À venir
 
-- Dans l'atelier : aiguillages et autres pièces nouvelles, placement des décors, retouche au milieu de
-  la voie.
+- Dans l'atelier : aiguillages et autres pièces nouvelles, placement des décors.
 - La pièce et ses meubles dans la vue en relief et dans la vue par la caméra.
 - Vérification du circuit monté à partir d'une photo.
 

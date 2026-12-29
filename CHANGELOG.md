@@ -23,6 +23,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ### L'application
 
+#### Nouveautés
+
+- **Changer un rail au milieu.** Dans l'atelier, on touche un rail du plan (ou
+  « Changer un rail ») : la pièce suivante se pose juste après lui, et
+  « Retirer ce rail » l'enlève, sans tout défaire depuis le bout. Sur un grand
+  circuit, le plan s'approche du rail choisi.
+
 #### Corrections
 
 - Dans l'atelier, une voie revenue au-dessus du départ ne dit plus « Encore
@@ -31,6 +38,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Quand deux voies se touchent, ou qu'un pilier gêne, les pièces à poser
   s'éteignent : « Retire la dernière pièce » reste vrai, au lieu de devenir
   faux à la pièce suivante.
+
+### Le moteur
+
+#### Préparations
+
+- L'atelier sait poser et retirer un rail au milieu d'un circuit, et trouver
+  celui qu'on touche sur le plan.
 
 ## 1.4.0 — 28 décembre 2026
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { decoder, depuisFragment } from '../../src/domaine/partage'
-import { bilan, caisseAtelier, completer, MAX_PIECES_ATELIER, PALETTE, possibilites, raisonEchec, versGestes } from '../../src/domaine/atelier'
+import { bilan, caisseAtelier, completer, MAX_PIECES_ATELIER, PALETTE, blocDe, enlever, inserer, possibilites, railPres, raisonEchec, versGestes } from '../../src/domaine/atelier'
 import { cotesDepuisMesures } from '../../src/domaine/calibrage'
 import { encoder } from '../../src/domaine/partage'
 import { compter, piliersRequis, tracer, type Circuit, type Element } from '../../src/domaine/circuit'
@@ -530,5 +530,59 @@ describe('revenue au-dessus du départ (issue 154)', () => {
 
   it('en haut mais loin du départ, il reste du chemin à faire', () => {
     expect(bilan([L, M], cat, 40)).toMatchObject({ etat: 'ouvert', enHaut: true, auDepart: false })
+  })
+})
+
+describe('retoucher au milieu (issue 171)', () => {
+  const trous: Element = { piece: 'droite-54-trous' }
+  const tenons: Element = { piece: 'droite-54-tenons' }
+  const paire = [L, trous, tenons, C]
+
+  it('le bloc d’un rail : lui seul, ou les deux d’une paire, quelle que soit la moitié touchée', () => {
+    expect(blocDe(paire, 0)).toEqual([0, 1])
+    expect(blocDe(paire, 1)).toEqual([1, 3])
+    expect(blocDe(paire, 2)).toEqual([1, 3])
+    expect(blocDe(paire, 3)).toEqual([3, 4])
+    expect(blocDe([trous, tenons, trous, tenons], 2)).toEqual([2, 4])
+  })
+
+  it('insère après un rail, jamais au milieu d’une paire, et au départ avec -1', () => {
+    expect(inserer([L, C], 0, [G])).toEqual([L, G, C])
+    expect(inserer(paire, 1, [G])).toEqual([L, trous, tenons, G, C])
+    expect(inserer([L, C], -1, [G])).toEqual([G, L, C])
+  })
+
+  it('enlève un rail et rend le rang d’avant : reposer au même endroit remet le circuit', () => {
+    expect(enlever([L, G, C], 1)).toEqual({ elements: [L, C], choisi: 0 })
+    expect(enlever([L, G, C], 0)).toEqual({ elements: [G, C], choisi: -1 })
+    expect(enlever(paire, 2)).toEqual({ elements: [L, C], choisi: 0 })
+  })
+
+  it('juge une pièce insérée à la hauteur de sa place, avec la caisse du circuit entier', () => {
+    const caisse: Inventaire = { 'droite-longue': 1, 'droite-courte': 4, 'courbe-grande': 4, rampe: 2, pilier: 4 }
+    const elements = [C, M, C, N, L]
+    const de = (cle: string, apres: number) => possibilites(elements, caisse, cat, false, PALETTE, apres).find((p) => p.geste.cle === cle)!
+    // Au milieu du pont, pas de virage ; au bout, à plat, oui.
+    expect(de('G', 2)).toMatchObject({ possible: false, raison: 'Pas de virage en haut du pont' })
+    expect(de('G', 4)).toMatchObject({ possible: true })
+    // La droite longue posée plus loin ne se repose pas une seconde fois.
+    expect(de('L', 0)).toMatchObject({ possible: false, reste: 0 })
+  })
+})
+
+describe('le rail touché sur le plan (issue 171)', () => {
+  it('rend le rail le plus proche du doigt, rien au large', () => {
+    const e = [L, L, L]
+    const long = cat.get('droite-longue')!.longueur!
+    expect(railPres(e, cat, { x: long * 1.5, y: 10 }, 60)).toBe(1)
+    expect(railPres(e, cat, { x: long * 2.9, y: -40 }, 60)).toBe(2)
+    expect(railPres(e, cat, { x: long * 1.5, y: 200 }, 60)).toBeNull()
+    expect(railPres([], cat, { x: 0, y: 0 }, 60)).toBeNull()
+  })
+
+  it('sous un pont, c’est le rail du dessus qu’on voit, donc qu’on touche', () => {
+    // Un huit : la voie repasse au-dessus d'elle-même.
+    const e = [...'LGGGGLLGGGGM'].map((l) => PALETTE.find((g) => g.cle === l)!.element)
+    expect(railPres([...e, L], cat, { x: cat.get('droite-longue')!.longueur! / 2, y: 0 }, 60)).toBe(12)
   })
 })
