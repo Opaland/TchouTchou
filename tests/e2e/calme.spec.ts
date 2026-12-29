@@ -154,12 +154,20 @@ test('au calme : les bruits du train « coupés » se taisent, « doux » baisse
       // des fenêtres, sur une machine chargée, faisait passer « doux » au-dessus de « normal ».
       return blocs.sort((a, b) => a - b)[Math.floor(blocs.length / 2)]!
     })
+  const prets = () =>
+    page.locator('canvas').evaluate((c) => {
+      const s = (c as unknown as { sondeSon: () => { fichiers: Record<string, string> } | null }).sondeSon()
+      return !!s && Object.keys(s.fichiers).length > 0 && Object.values(s.fichiers).every((e) => e === 'pret')
+    })
   const ecouterAvec = async (volume: 'Normal' | 'Doux' | 'Coupé') => {
     await page.goto('/')
     await ouvrirReglages(page)
     await page.getByRole('group', { name: 'L’ambiance' }).getByRole('radio', { name: 'Coupé' }).check()
     await page.getByRole('group', { name: 'Les bruits du train' }).getByRole('radio', { name: volume }).check()
     await rouler(page)
+    // Tant qu'un enregistrement manque, un son calculé le remplace, deux fois moins fort : la première
+    // écoute, qui les télécharge, se comparait alors à des suivantes qui les avaient déjà.
+    await expect.poll(prets, { timeout: 30_000 }).toBe(true)
     await page.waitForTimeout(2000)
     return niveau()
   }

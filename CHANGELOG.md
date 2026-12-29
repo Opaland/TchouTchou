@@ -101,6 +101,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   selon l’appareil, pauses quand il peine, reprise à la bonne taille.
 - **Les essais de la nouvelle vue attendent que tout soit dessiné** : ils
   échouaient parfois sans raison, et retenaient la mise en ligne.
+- **Six personnes de plus pour essayer l’application avant chaque version** : un
+  papa aveugle, un enfant qui a besoin de calme, un autre qui ne touche que d’un
+  doigt, un frère et une sœur qui se partagent la tablette, une ludothécaire, et
+  un papa aux rails d’occasion, souvent sans réseau. Elles sont inventées.
 
 ### Le moteur
 
