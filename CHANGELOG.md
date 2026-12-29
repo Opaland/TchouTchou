@@ -85,6 +85,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   ne se recouvrent plus.** Elles se règlent sur la hauteur de l’écran ; leur
   texte grandit alors moins que le reste, et « Glissez pour tourner autour »
   s’efface.
+- **« Demander à Claude » : une page rechargée pendant l’attente le dit.** La
+  réponse est perdue et la demande a pu être facturée : un avis en haut des
+  idées le signale, et l’envie déjà écrite revient dans son champ. Elle n’est
+  gardée que dans cet onglet, jusqu’à la demande suivante ou « Compris ».
 
 ### Le moteur
 

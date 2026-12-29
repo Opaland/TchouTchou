@@ -14,7 +14,7 @@ import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
 import { AjoutCaisse } from './AjoutCaisse'
-import { Assistant } from './Assistant'
+import { Assistant, DemandePerdue } from './Assistant'
 import { AvecDeuxDePlus } from './AvecDeuxDePlus'
 import { useCaisseDesAppuis } from './caisse'
 import { BoutonInventer } from './BoutonInventer'
@@ -368,6 +368,8 @@ export function Idees() {
       <h1 ref={titre} tabIndex={-1}>
         Idées de circuits
       </h1>
+      {/* Avant la présentation : en très gros caractères, plus bas, l'avis passerait sous le menu. */}
+      {!essai && !cherche && <DemandePerdue apres={() => titre.current?.focus({ preventScroll: true })} />}
       <p className="chapo">
         {typo(
           essai
