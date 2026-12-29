@@ -332,9 +332,13 @@ test('sans carte graphique non plus, le pont ne flotte pas : il porte son ombre 
   await ouvrirNouvelle(page)
   await arreter(page)
   await dessinee(page)
+  // Le pré sous le pont, juste à côté du pilier, sur une petite zone : les arbres ont leurs propres sombres.
+  const { reperes, dessin } = await sonde(page)
+  const [pilier, tunnel] = ['pilier', 'tunnel'].map((nom) => reperes.find((r) => r[0] === nom)!) as [[string, number, number], [string, number, number]]
+  const portee = pilier[1] - tunnel[1]
+  const zone = { x: pilier[1] - portee * 0.4, y: pilier[2] - portee * 0.05, l: portee * 0.25, h: portee * 0.13 }
   const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
-  // Des points de pré nettement plus sombres que lui, au milieu de l'image, loin du bord assombri.
-  const sombres = await page.evaluate(async (png) => {
+  const sombres = await page.evaluate(async ([png, zone]) => {
     const image = new Image()
     image.src = `data:image/png;base64,${png}`
     await image.decode()
@@ -343,20 +347,31 @@ test('sans carte graphique non plus, le pont ne flotte pas : il porte son ombre 
     feuille.height = image.height
     const trait = feuille.getContext('2d')!
     trait.drawImage(image, 0, 0)
-    const [l, h] = [image.width, image.height]
-    const d = trait.getImageData(l * 0.2, h * 0.2, l * 0.6, h * 0.5).data
-    const verts: number[] = []
-    for (let i = 0; i < d.length; i += 4) if (d[i + 1]! > d[i]! * 1.3 && d[i + 1]! > d[i + 2]! * 1.25) verts.push(d[i + 1]!)
-    verts.sort((a, b) => a - b)
-    const pre = verts[verts.length >> 1]!
-    return verts.filter((v) => v < pre * 0.8).length / verts.length
-  }, png)
-  // Mesuré : 0,041 avec les ombres, 0,007 sans (les arbres ont leurs propres verts sombres).
-  expect(sombres).toBeGreaterThan(0.02)
+    const verts = (x: number, y: number, l: number, h: number) => {
+      const d = trait.getImageData(x, y, l, h).data
+      const v: number[] = []
+      for (let i = 0; i < d.length; i += 4) if (d[i + 1]! > d[i]! * 1.3 && d[i + 1]! > d[i + 2]! * 1.1) v.push(d[i + 1]!)
+      return v.sort((a, b) => a - b)
+    }
+    const partout = verts(image.width * 0.2, image.height * 0.2, image.width * 0.6, image.height * 0.5)
+    const pre = partout[partout.length >> 1]!
+    const la = verts(zone.x, zone.y, zone.l, zone.h)
+    return { part: la.filter((v) => v < pre * 0.8).length / la.length, points: la.length }
+  }, [png, zone] as const)
+  expect(sombres.points, 'c’est bien du pré').toBeGreaterThan(30)
+  // Mesuré, sur les deux appareils : 0,93 et 0,94 avec les ombres, 0 sans celle du pont.
+  expect(sombres.part).toBeGreaterThan(0.5)
   // Le train arrêté, rien ne bouge : l'ombre se calcule une fois, puis on ne dessine plus que la scène.
-  const arrete = (await sonde(page)).dessin
+  // Un plafond aussi : le téléphone modeste paie chaque triangle à chaque image (30 492 à l'arrêt, 45 610 en marche).
+  expect(dessin.triangles, 'à l’arrêt').toBeLessThan(34_000)
   await page.getByRole('button', { name: 'Rouler doucement' }).click()
-  await expect.poll(async () => (await sonde(page)).dessin.triangles, { timeout: 15000 }).toBeGreaterThan(arrete.triangles + 3000)
+  await expect.poll(async () => (await sonde(page)).dessin.triangles, { timeout: 15000 }).toBeGreaterThan(dessin.triangles + 3000)
+  const enMarche: number[] = []
+  for (let i = 0; i < 10; i++) {
+    enMarche.push((await sonde(page)).dessin.triangles)
+    await page.waitForTimeout(150)
+  }
+  expect(Math.max(...enMarche), 'en marche').toBeLessThan(50_000)
 })
 
 test('deux doigts qui s’écartent approchent la vue, même doucement', async ({ page }, info) => {
@@ -443,7 +458,7 @@ const relever = (page: Page) =>
     suivre()
   })
 const releve = (page: Page) => page.evaluate(() => (window as unknown as { plus: Record<Bouge, number> }).plus)
-const sons = (page: Page) => toile(page).evaluate((c) => (c as unknown as { sondeSon: () => { paysages: number; cri: string } | null }).sondeSon())
+const sons = (page: Page) => toile(page).evaluate((c) => (c as unknown as { sondeSon: () => { paysages: number; cri: string; fichiers: object } | null }).sondeSon())
 /** Le point de la page où se voit ce coin, vu d'assez loin pour qu'il ne soit sous aucun bouton. */
 async function viser(page: Page, coin: string) {
   await toile(page).evaluate((c) => c.scrollIntoView({ block: 'center' }))
@@ -472,6 +487,8 @@ for (const { coin, quoi, lire, vif, cri } of [
   { coin: 'etang', quoi: 'les canards filent et cancanent', lire: 'canards', vif: 1.2, cri: 'coin-coin' },
 ] as const) {
   test(`dans la nouvelle vue aussi, on touche le paysage : ${quoi}`, async ({ page }) => {
+    const recus: string[] = []
+    page.on('request', (r) => /\/sons\//.test(r.url()) && recus.push(r.url()))
     await demander(page)
     await page.goto(OVALE)
     await ouvrirNouvelle(page)
@@ -489,9 +506,25 @@ for (const { coin, quoi, lire, vif, cri } of [
     const q = await viser(page, coin)
     await page.mouse.click(q.x, q.y)
     await expect.poll(async () => (await releve(page))[lire], { timeout: 30_000, intervals: [50] }).toBeGreaterThan(vif)
-    expect(await sons(page)).toMatchObject({ paysages: 1, cri })
+    // Ces bruits-là sont calculés : ni moteur, ni sifflet, ni carillon à télécharger.
+    expect(await sons(page)).toMatchObject({ paysages: 1, cri, fichiers: {} })
+    expect(recus).toEqual([])
   })
 }
+
+test('la vache posée par l’enfant répond aussi : elle saute et meugle', async ({ page }) => {
+  await demander(page)
+  await semerAChaqueChargement(page, { inventaire: {}, decors: { LGGGGLGGGG: [{ genre: 'animal', x: 100, y: 205, variante: 0 }] } })
+  await page.goto(OVALE)
+  await ouvrirNouvelle(page)
+  await arreter(page)
+  await dessinee(page)
+  const p = await viser(page, 'animal')
+  await relever(page)
+  await page.mouse.click(p.x, p.y)
+  await expect.poll(async () => (await sons(page))?.cri).toBe('meuh')
+  await expect.poll(async () => (await releve(page)).betes, { timeout: 30_000, intervals: [50] }).toBeGreaterThan(18)
+})
 
 test('avec moins d’animations, le paysage est là mais ne bouge pas, même touché', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -574,8 +607,8 @@ async function compter(page: Page, [x, y, demi]: [number, number, number], vrai:
   return points.filter(vrai).length / points.length
 }
 
-test('la nuit, les fenêtres du village et la lampe du quai s’allument en jaune chaud', async ({ page }) => {
-  /** Combien de fenêtres montrent du jaune : là où la sonde les situe, sur une vraie capture. */
+test('la nuit, les fenêtres du village et la lampe du quai s’allument en jaune clair', async ({ page }) => {
+  /** Combien de fenêtres montrent un jaune clair, plus vif que celui du train (242, 203, 74) : là où la sonde les situe, sur une vraie capture. */
   const allumees = async (nuit: boolean) => {
     await page.evaluate((nuit) => localStorage.setItem('tchoutchou-train-v1', JSON.stringify({ nuit })), nuit)
     await page.reload()
@@ -586,7 +619,7 @@ test('la nuit, les fenêtres du village et la lampe du quai s’allument en jaun
     let n = 0
     for (const [nom, x, y] of (await sonde(page)).paysage.reperes) {
       if (nom !== 'fenetre' || x < 6 || y < 60 || x > width - 6 || y > height - 90) continue
-      if ((await compter(page, [x, y, 3], ([r, v, b]) => r > 150 && v > r * 0.6 && b < r * 0.65)) > 0.3) n++
+      if ((await compter(page, [x, y, 3], ([r, v, b]) => r > 200 && v > r * 0.88 && b < r * 0.65)) > 0.3) n++
     }
     return n
   }

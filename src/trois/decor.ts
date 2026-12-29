@@ -42,6 +42,7 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
 
   const milieu: V3 = [centre.x, centre.y, centre.z]
   const fixe: Solide[] = poser(formes.lointain(taille), milieu)
+  const troupeau: Solide[] = []
   let betes: THREE.Object3D | null = null
   const ailes: THREE.Object3D[] = []
   const canards: THREE.Object3D[] = []
@@ -51,6 +52,7 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
     const forme = formes.construireDecor(d)
     const { lieu, tour } = formes.placeDe(d)
     fixe.push(...poser(forme.fixe, lieu, tour))
+    troupeau.push(...poser(forme.vache, lieu, tour))
     canards.push(...forme.canards.map((c) => montrer(c.forme)))
     if (forme.betes.length === 0 && forme.ailes.length === 0 && d.genre !== 'gare') continue
     const socle = new THREE.Group()
@@ -70,6 +72,8 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
     }
   }
   montrer(fixe)
+  const vaches = montrer(troupeau)
+  vaches.name = 'vaches'
   const nuages = montrer(formes.nuages(taille))
   nuages.position.copy(centre)
   const ballon = montrer(formes.ballon(taille))
@@ -94,6 +98,7 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
   /** Chaque objet là où la vie du pays dit qu'il est. */
   const placer = () => {
     if (betes) betes.position.y = instant.betes
+    vaches.position.y = instant.vaches
     for (const a of ailes) a.rotation.z = instant.ailes
     canards.forEach((o, i) => {
       const { lieu, tour } = instant.canards[i]!

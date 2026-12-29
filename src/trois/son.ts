@@ -247,7 +247,7 @@ export function preparerCarillon(ctx: AudioContext): () => void {
   }
 }
 
-export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'modele'> = { ambiance: false, nuit: false, clochette: false, passage: false }): SonTrain | null {
+export function creerSon(modeleInitial: ModeleLoco, depart: Partial<Omit<Besoins, 'modele'>> = {}): SonTrain | null {
   const Contexte = fabrique()
   if (!Contexte) return null
   let ctx: AudioContext
@@ -258,7 +258,7 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
   }
   let modele = modeleInitial
   // Champ par champ : `depart` peut porter plus (les préférences entières, avec leur modèle de départ).
-  const besoins = { ambiance: depart.ambiance, nuit: depart.nuit, clochette: depart.clochette, passage: depart.passage }
+  const besoins = { train: depart.train ?? true, ambiance: depart.ambiance ?? false, nuit: depart.nuit ?? false, clochette: depart.clochette ?? false, passage: depart.passage ?? false }
   let vitesse = 0
   let ferme = false
 
@@ -821,7 +821,7 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
     paysage(coin) {
       if (ferme) return
       const t = ctx.currentTime + 0.02
-      if (coin === 'ferme') {
+      if (coin === 'ferme' || coin === 'vache') {
         voix(t, [118, 165, 104], 1.15, 620, 0.5, calcules.ferme)
         cri = 'meuh'
       } else if (coin === 'etang') {

@@ -1,4 +1,5 @@
 /** Le pays de la nouvelle vue en relief : décors, jouets, collines et ciel de `decors.ts` et `coffret.ts`, animés par `vie.ts`. */
+import { Color3 } from '@babylonjs/core/Maths/math.color'
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { Material } from '@babylonjs/core/Materials/material'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
@@ -48,6 +49,16 @@ const NUAGE_NUIT = '#5d6c94'
 /** Les trois matières de peinture du pays. Mat pour l'herbe et les murs ; les jouets gardent leur vernis. */
 export const PEINT = { decor: 'mat', jouet: 'laque' } as const
 
+/**
+ * La teinte du lointain. L'herbe dessinée du pré est plus sombre et moins vive que des collines unies : elles
+ * suivent, pour rester au fond. Le jour, elles grisent un peu, comme dans la brume ; la nuit, elles s'éteignent.
+ */
+export function estomper(c: Color3, nuit: boolean): Color3 {
+  if (nuit) return c.scale(0.55)
+  const gris = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
+  return Color3.Lerp(c, new Color3(gris, gris, gris), 0.28)
+}
+
 export function creerPaysage(scene: Scene, o: OptionsPaysage): Paysage {
   const milieu: V3 = [o.centre.x, 0, -o.centre.y]
   const vie = donnerVie(o.decor, milieu, o.taille, o.calme)
@@ -68,9 +79,9 @@ export function creerPaysage(scene: Scene, o: OptionsPaysage): Paysage {
     return peinture(scene, matiere.couleur, { genre: matiere.sorte === 'eau' ? 'eau' : 'vitre' })
   }
   /** Des solides réunis en un objet par matière. `quai` : les voyageurs, que leur lampe éclaire la nuit. */
-  const montrer = (nom: string, solides: Solide[], parent: TransformNode | null, { genre = PEINT.decor as 'mat' | 'laque', quai = false, menu = false, clarte = 1 } = {}): void => {
+  const montrer = (nom: string, solides: Solide[], parent: TransformNode | null, { genre = PEINT.decor as 'mat' | 'laque', quai = false, menu = false, nuancer = (c: Color3) => c } = {}): void => {
     for (const lot of reunir(solides)) {
-      const m = peindre(scene, nom, lot, matiereDe(lot, genre, quai), { placer: versDroite, teintes: lot.matiere === null, nuancer: (c) => c.scale(clarte) })
+      const m = peindre(scene, nom, lot, matiereDe(lot, genre, quai), { placer: versDroite, teintes: lot.matiere === null, nuancer })
       m.metadata = { ombre: lot.ombre, menu }
       m.parent = parent
       if (!parent) m.freezeWorldMatrix()
@@ -86,6 +97,7 @@ export function creerPaysage(scene: Scene, o: OptionsPaysage): Paysage {
   }
 
   const fixe: Solide[] = []
+  const troupeau: Solide[] = []
   let betes: TransformNode | null = null
   const ailes: TransformNode[] = []
   const canards: TransformNode[] = []
@@ -95,6 +107,7 @@ export function creerPaysage(scene: Scene, o: OptionsPaysage): Paysage {
     const forme = formes.construireDecor(d)
     const { lieu, tour: angle } = formes.placeDe(d)
     fixe.push(...poser(forme.fixe, lieu, angle))
+    troupeau.push(...poser(forme.vache, lieu, angle))
     for (const c of forme.canards) {
       const n = noeud('canard')
       montrer('canard', c.forme, n)
@@ -123,8 +136,10 @@ export function creerPaysage(scene: Scene, o: OptionsPaysage): Paysage {
     }
   }
   montrer('decors', fixe, null)
-  // L'herbe dessinée du pré s'assombrit la nuit plus que des collines unies : elles suivent.
-  montrer('lointain', poser(formes.lointain(o.taille), milieu), null, { clarte: o.nuit ? 0.55 : 1 })
+  // Les vaches posées à la main : un seul objet, quel que soit leur nombre.
+  const vaches = noeud('vaches')
+  montrer('vaches', troupeau, vaches)
+  montrer('lointain', poser(formes.lointain(o.taille), milieu), null, { nuancer: (c) => estomper(c, o.nuit) })
   montrer('jouets', o.jouets.flatMap((j) => jouet(j)), null, { genre: PEINT.jouet })
   const ronde = noeud('ronde', null, milieu)
   montrer('nuages', formes.nuages(o.taille), ronde)
@@ -142,6 +157,7 @@ export function creerPaysage(scene: Scene, o: OptionsPaysage): Paysage {
 
   const placer = () => {
     if (betes) betes.position.y = instant.betes * U
+    vaches.position.y = instant.vaches * U
     for (const a of ailes) a.rotation.z = instant.ailes
     canards.forEach((n, i) => {
       n.position.copyFrom(vers(instant.canards[i]!.lieu))

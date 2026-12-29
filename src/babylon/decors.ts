@@ -41,6 +41,8 @@ export interface FormeDecor {
   fixe: Solide[]
   /** Les bêtes de la ferme : elles sautent toutes ensemble. */
   betes: Solide[]
+  /** La vache posée à la main : on la touche, elle saute. */
+  vache: Solide[]
   /** Les ailes du moulin, autour de leur moyeu (`MOYEU`). */
   ailes: Solide[]
   canards: Canard[]
@@ -111,8 +113,9 @@ const moulin = (): Solide[] => [
   bloc(VITRE, 7, 8, 1.5, 0, 42, -18.4),
 ]
 
+// La toile part du bord de son bâton : devant lui, elle le cachait de dos, et il la perçait d'un pointillé sombre.
 const ailes = (): Solide[] => [
-  ...[0, 1, 2, 3].flatMap((i) => [bloc(BOIS, 2.4, 46, 1.6, 0, 0, 0), bloc('#ffffff', 13, 34, 1, 5.5, 10, 0.6, true)].map((s) => rouler(s, (i * Math.PI) / 2))),
+  ...[0, 1, 2, 3].flatMap((i) => [bloc(BOIS, 2.4, 46, 1.6, 0, 0, 0), bloc('#ffffff', 10.8, 34, 1, 6.6, 10, 0.6, true)].map((s) => rouler(s, (i * Math.PI) / 2))),
   piece(PERLE, OR, [4, 4, 4], [0, 0, 0]),
 ]
 
@@ -202,7 +205,8 @@ const FIXES: Record<GenreDecor, (variante: number) => Solide[]> = {
   arbre,
   tunnel,
   fleurs: bouquet,
-  animal: vachePosee,
+  // Elle bouge : elle est à part, dans `vache`.
+  animal: () => [],
   // La route et ses barrières se dessinent avec la voie.
   passage: () => [],
 }
@@ -211,6 +215,7 @@ export function construireDecor({ genre, variante }: Pick<Decor, 'genre' | 'vari
   return {
     fixe: FIXES[genre](variante),
     betes: genre === 'ferme' ? troupeau() : [],
+    vache: genre === 'animal' ? vachePosee(variante) : [],
     ailes: genre === 'moulin' ? ailes() : [],
     canards: genre === 'etang' ? [0, 1, 2].map(canard) : [],
   }
@@ -227,7 +232,7 @@ export function figurine(d: Decor): Solide[] {
     const ici = surLEau(c, 0)
     return poser(c.forme, ici.lieu, ici.tour)
   })
-  return poser([...f.fixe, ...f.betes, ...poser(f.ailes, MOYEU), ...canards], lieu, tour)
+  return poser([...f.fixe, ...f.betes, ...f.vache, ...poser(f.ailes, MOYEU), ...canards], lieu, tour)
 }
 
 /** Les bonshommes sont plus gros que nature : sur un téléphone, à leur taille de jouet, ils ne faisaient que 15 pixels de haut. */

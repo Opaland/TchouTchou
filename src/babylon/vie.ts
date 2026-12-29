@@ -16,7 +16,7 @@ const MONTEE = 1
 const CHACUN_SON_TOUR = 0.5
 
 /** Les coins du paysage qui répondent au doigt. */
-export type CoinVivant = 'ferme' | 'moulin' | 'etang'
+export type CoinVivant = 'ferme' | 'vache' | 'moulin' | 'etang'
 
 export interface Mobile {
   lieu: V3
@@ -25,8 +25,9 @@ export interface Mobile {
 
 /** Où en est chaque chose, à cet instant. */
 export interface Instant {
-  /** Hauteur du saut des bêtes. */
+  /** Hauteur du saut des bêtes de la ferme, et de celui des vaches posées à la main. */
   betes: number
+  vaches: number
   /** Angle des ailes, autour de l'axe du moulin. */
   ailes: number
   /** Les canards de chaque étang, dans l'ordre des décors. */
@@ -49,9 +50,9 @@ export interface Vie {
   voyageursVisibles: () => number
   voyageursEnMontee: () => number
   signalVisible: () => boolean
-  /** On a touché un coin du paysage : les bêtes sautent (de `haut` millimètres, plus haut quand elles sont loin), les ailes du moulin s'emballent, les canards filent. */
+  /** On a touché un coin du paysage : les bêtes ou la vache sautent (de `haut` millimètres, plus haut quand elles sont loin), les ailes du moulin s'emballent, les canards filent. */
   reagir: (coin: CoinVivant, haut?: number) => void
-  /** Ce qui bouge vraiment : hauteur des bêtes (mm), vitesse des ailes et des canards (radians par seconde). */
+  /** Ce qui bouge vraiment : hauteur des bêtes, celles de la ferme ou la vache posée à la main (mm), vitesse des ailes et des canards (radians par seconde). */
   mouvements: () => { betes: number; ailes: number; canards: number }
 }
 
@@ -65,14 +66,17 @@ export function donnerVie(decor: readonly Decor[], centre: V3, taille: number, c
   /** `part` : secondes écoulées depuis qu'il monte dans le train (0 : il ne monte pas ; négatif : il attend son tour). */
   const voyageurs = gare ? ATTENTE.map(() => ({ attend: true, part: 0 })) : []
   /** Ce qu'il reste d'élan à chaque coin touché, de 1 (à l'instant) à 0. */
-  const elan: Record<CoinVivant, number> = { ferme: 0, moulin: 0, etang: 0 }
-  let hautDuSaut = SAUT
+  const elan: Record<CoinVivant, number> = { ferme: 0, vache: 0, moulin: 0, etang: 0 }
+  const hautDuSaut = { ferme: SAUT, vache: SAUT }
+  /** Touchées : trois sauts, de moins en moins hauts. */
+  const saut = (qui: 'ferme' | 'vache') => (elan[qui] > 0 ? Math.abs(Math.sin((1 - elan[qui]) * Math.PI * 3)) * hautDuSaut[qui] * elan[qui] : 0)
   let ronde = 0
   /** Vitesses relevées d'une image à la suivante. */
   const vitesses = { ailes: 0, canards: 0 }
 
   const instant: Instant = {
     betes: 0,
+    vaches: 0,
     ailes: 0,
     canards: [],
     voyageurs: voyageurs.map((_, i) => ({ visible: true, lieu: [...ATTENTE[i]!], taille: GROS })),
@@ -99,11 +103,11 @@ export function donnerVie(decor: readonly Decor[], centre: V3, taille: number, c
     voyageursVisibles: () => voyageurs.filter((v, i) => instant.voyageurs[i]!.visible && v.part === 0).length,
     signalVisible: () => instant.signal.visible,
     reagir(coin, haut = SAUT) {
-      if (coin === 'ferme') hautDuSaut = Math.max(SAUT, Math.min(3 * SAUT, haut))
+      if (coin === 'ferme' || coin === 'vache') hautDuSaut[coin] = Math.max(SAUT, Math.min(3 * SAUT, haut))
       // En mouvements réduits rien ne s'anime : aucun élan à prendre.
       if (!calme) elan[coin] = 1
     },
-    mouvements: () => ({ betes: instant.betes, ...vitesses }),
+    mouvements: () => ({ betes: Math.max(instant.betes, instant.vaches), ...vitesses }),
     animer(t, dt) {
       const tourAiles = moulin ? 0.9 + elan.moulin * 9 : 0
       const tourCanards = 0.25 + elan.etang * 3
@@ -115,14 +119,16 @@ export function donnerVie(decor: readonly Decor[], centre: V3, taille: number, c
         return { lieu: poserPoint(lieu, c.milieu, 0), tour }
       })
       if (ferme) {
-        // Touchées : trois sauts, de moins en moins hauts. Sinon, un petit bond de temps en temps : elles invitent à les toucher.
+        // Sans qu'on les touche, un petit bond de temps en temps : elles invitent à les toucher.
         const seul = (t + INVITATION - 2.5) % INVITATION
         instant.betes =
-          elan.ferme > 0 ? Math.abs(Math.sin((1 - elan.ferme) * Math.PI * 3)) * hautDuSaut * elan.ferme
+          elan.ferme > 0 ? saut('ferme')
           : seul < 0.45 ? Math.sin((seul / 0.45) * Math.PI) * 14
           : 0
       }
+      instant.vaches = saut('vache')
       elan.ferme = Math.max(0, elan.ferme - dt / 1.6)
+      elan.vache = Math.max(0, elan.vache - dt / 1.6)
       elan.moulin = Math.max(0, elan.moulin - dt / 4)
       elan.etang = Math.max(0, elan.etang - dt / 3)
       if (!calme) instant.signal.lieu[1] = SIGNAL[1] + Math.sin(t * 4) * 5
@@ -159,6 +165,7 @@ export function donnerVie(decor: readonly Decor[], centre: V3, taille: number, c
 const PORTEES: Record<string, { coin: 'gare' | CoinVivant; rayon: number }> = {
   quai: { coin: 'gare', rayon: 75 },
   betes: { coin: 'ferme', rayon: 60 },
+  animal: { coin: 'vache', rayon: 35 },
   moulin: { coin: 'moulin', rayon: 45 },
   etang: { coin: 'etang', rayon: 55 },
 }

@@ -420,9 +420,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   // Distance, en millimètres, où les deux yeux du mode casque se rejoignent.
   camera.focus = 400
   /** D'où l'on regarde le circuit à l'ouverture : de trois quarts, d'assez haut. */
-  /** Combien de pixels font 100 mm de haut, là où sont les bêtes. */
-  const pixelsPour100 = () => {
-    const pre = reperes.find((r) => r.niveau === 'betes')
+  /** Combien de pixels font 100 mm de haut, là où sont les bêtes, ou la vache posée à la main. */
+  const pixelsPour100 = (coin?: CoinVivant) => {
+    const pre = reperes.find((r) => r.niveau === (coin === 'vache' ? 'animal' : 'betes'))
     if (!pre) return 0
     const bas = pre.point.clone().project(camera)
     const haut = pre.point.clone().setY(pre.point.y + 100).project(camera)
@@ -1031,7 +1031,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       }, arret !== null)
     },
     reagir(coin) {
-      pays.reagir(coin, sautVu(pixelsPour100()))
+      pays.reagir(coin, sautVu(pixelsPour100(coin)))
     },
     definirCasque(actif) {
       casque = actif

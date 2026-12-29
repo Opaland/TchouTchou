@@ -78,7 +78,7 @@ export interface Relief {
   definirAllure: (a: Allure) => void
   /** Ce que ce point de la toile, en pixels CSS, touche dans le paysage. Chaque cible est au moins grande comme un doigt. */
   toucher: (x: number, y: number) => CoinVivant | null
-  /** La vache saute, le moulin s'emballe, les canards filent. */
+  /** Les bêtes sautent, le moulin s'emballe, les canards filent. */
   reagir: (coin: CoinVivant) => void
   sonde: () => SondeRelief
   detruire: () => void
@@ -99,8 +99,8 @@ const LAQUE = {
 const LUEUR_TRAIN = new Color3(0.26, 0.28, 0.33)
 /** Le pays en reçoit moins : la voie et le train restent ce qu'on voit d'abord. */
 const LUEUR_PAYS = LUEUR_TRAIN.scale(0.45)
-/** Phares et fenêtres allumés : un jaune chaud, que l'éclairage de la nuit ne doit pas délaver. */
-const FEUX = { lampe: new Color3(0.95, 0.67, 0.08), vitre: new Color3(0.78, 0.52, 0.06) }
+/** Phares et fenêtres allumés : un jaune chaud, que l'éclairage de la nuit ne doit pas délaver. Celles des maisons, petites et loin, brillent plus que celles du train. */
+const FEUX = { lampe: new Color3(0.95, 0.67, 0.08), vitre: new Color3(0.78, 0.52, 0.06), maison: new Color3(1, 0.86, 0.18) }
 /** Une ombre commence à cette distance de ce qui la porte, en centimètres : plus près, une face se ferait de l'ombre à elle-même. */
 const JEU_OMBRE = 0.7
 /** Au-dessus du rail, la place d'un train, en millimètres. */
@@ -268,7 +268,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       m.environmentIntensity = laque.ciel
       if (o.nuit) m.ambientColor = eclaire ? LUEUR_TRAIN : LUEUR_PAYS
     } else if (o.nuit && (genre === 'lampe' || genre === 'vitre')) {
-      m.emissiveColor = FEUX[genre]
+      m.emissiveColor = FEUX[genre === 'vitre' && !eclaire ? 'maison' : genre]
       m.directIntensity = m.environmentIntensity = 0.3
     } else if (o.nuit && genre !== 'eau' && genre !== 'nuage') m.directIntensity = m.environmentIntensity = ECLAT_NUIT
   }
@@ -283,7 +283,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       if (socle.qualite !== 'maximum' && m.clearCoat.isEnabled) m.clearCoat.isEnabled = false
     }
     const portent = new Set([...fixes, ...[...pays.maillages, ...roulants].filter((m) => (m.metadata as { ombre: boolean }).ombre)])
-    effets = creerEffets(scene, camera, ciel.soleil, portent, { qualite: socle.qualite, nuit: t.nuit, rayons: false, halos: halos as Mesh[], fixe: true, portee: camera.upperRadiusLimit! + taille })
+    effets = creerEffets(scene, camera, ciel.soleil, portent, { qualite: socle.qualite, nuit: t.nuit, rayons: false, halos: halos as Mesh[], fixe: true, eclat: o.nuit ?? false, portee: camera.upperRadiusLimit! + taille })
     const ombres = ciel.soleil.getShadowGenerator() as ShadowGenerator | null
     if (ombres && socle.qualite !== 'maximum') ombres.bias = JEU_OMBRE / (2 * epaisseur)
     effets.nettete(null)
@@ -313,9 +313,9 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
 
   /** Un point de la scène, en pixels CSS de la toile ; `z` passe 1 derrière l'œil. */
   const projeter = (p: Vector3) => Vector3.Project(p, Matrix.IdentityReadOnly, scene.getTransformMatrix(), camera.viewport.toGlobal(toile.clientWidth, toile.clientHeight))
-  /** Combien de pixels font 100 mm de haut, là où sont les bêtes. */
-  const pixelsPour100 = () => {
-    const pre = pays.reperes.find((r) => r.niveau === 'betes')?.point
+  /** Combien de pixels font 100 mm de haut, là où sont les bêtes, ou la vache posée à la main. */
+  const pixelsPour100 = (coin?: CoinVivant) => {
+    const pre = pays.reperes.find((r) => r.niveau === (coin === 'vache' ? 'animal' : 'betes'))?.point
     return pre ? Math.abs(projeter(pre).y - projeter(pre.add(new Vector3(0, 100 * U, 0))).y) : 0
   }
 
@@ -334,7 +334,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       return coin === 'gare' ? null : coin
     },
     reagir: (coin) => {
-      pays.vie.reagir(coin, sautVu(pixelsPour100()))
+      pays.vie.reagir(coin, sautVu(pixelsPour100(coin)))
       socle.redessiner()
     },
     sonde: () => {

@@ -43,13 +43,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   vue ». Pas encore essayée sur un vrai téléphone.
 - **Elle montre aussi le paysage et les jouets.** Gare et voyageurs, ferme, moulin,
   étang, maisons, grue, bus, promeneurs, collines, ballon et avion, et tout ce que
-  l’enfant a posé lui-même. On touche les bêtes, le moulin ou l’étang : ils
-  répondent, avec leur bruit. Les voyageurs montent quand le train s’arrête devant
+  l’enfant a posé lui-même. On touche les bêtes, sa vache aussi, le moulin ou
+  l’étang : ils répondent, avec leur bruit. Les voyageurs montent quand le train s’arrête devant
   eux. La nuit, les fenêtres s’allument. Il y manque encore le bruit du train, le
   bouton « Gare », le jour et la nuit au doigt, et les clochettes de couleur.
 
 #### Corrections
 
+- **La vache posée par l’enfant répond au doigt.** Dans « En relief », on la touche :
+  elle saute et meugle, comme celles de la ferme.
+- **Les ailes du moulin montrent leur bâton de bois de dos aussi,** au lieu d’un
+  pointillé sombre.
 - **Le jeu attend l’enfant.** Le train gris ne part plus dès l’ouverture du
   niveau, mais au premier geste : un aiguillage ou une commande du train. Le temps,
   lui, part avec le train de l’enfant. D’ici là, l’écran dit « À toi ! » et

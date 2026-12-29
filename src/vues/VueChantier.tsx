@@ -52,7 +52,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur }: Props)
       if (!coin) return
       scene.current?.reagir(coin)
       // Le navigateur n'accorde le son qu'à un appui : c'en est un.
-      if (reglages.son) son.current ??= creerSon(reglages.modele)
+      if (reglages.son) son.current ??= creerSon(reglages.modele, { train: false })
       son.current?.paysage(coin)
     })
     hote.current.append(c)

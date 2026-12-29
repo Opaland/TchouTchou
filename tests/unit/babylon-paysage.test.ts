@@ -6,7 +6,8 @@ import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { Scene } from '@babylonjs/core/scene'
-import { creerPaysage, type OptionsPaysage } from '../../src/babylon/paysage'
+import { lointain } from '../../src/babylon/decors'
+import { creerPaysage, estomper, type OptionsPaysage } from '../../src/babylon/paysage'
 import { sautVu, viser } from '../../src/babylon/vie'
 import { coinsDesPieces, piecesPosees } from '../../src/babylon/voie'
 import type { Circuit } from '../../src/domaine/circuit'
@@ -69,6 +70,8 @@ describe('le paysage de la nouvelle vue', () => {
     // Le soleil est à part : ici il recule avec le ciel.
     const attendus = () => releverTrois(ancien.groupe).filter((l) => l.teintes[0] !== '#ffe27a')
     const palette = new Map(attendus().flatMap((l) => l.teintes).map((t) => [cle(lineaire(t).asArray()), t]))
+    // Le lointain a ses teintes, un peu éteintes.
+    for (const { matiere } of lointain(600)) palette.set(cle(estomper(lineaire(matiere.couleur), false).asArray()), matiere.couleur)
     expect(new Set(decor.map((d) => d.genre))).toEqual(new Set(['gare', 'ferme', 'moulin', 'etang', 'tunnel', 'maison', 'arbre', 'fleurs', 'animal']))
     const comparer = (quand: string) => {
       const lire = (l: Vrac[]) => empreinte(l).split(' | ').map((t) => t.split(' '))
@@ -104,16 +107,50 @@ describe('le paysage de la nouvelle vue', () => {
     comparer('quai vide')
   })
 
+  it('la vache posée par l’enfant saute quand on la touche, seule : le troupeau de la ferme ne bouge pas', () => {
+    const p = monter()
+    const hauteur = (nom: string) => {
+      const m = p.maillages.find((m) => m.name === nom)!
+      m.computeWorldMatrix(true)
+      return m.getAbsolutePosition().y
+    }
+    p.vie.reagir('vache', 60)
+    for (let i = 0; i < 6; i++) p.animer(0.05)
+    expect(hauteur('vaches')).toBeGreaterThan(20 * U)
+    expect(hauteur('betes')).toBe(0)
+    expect(p.vie.mouvements().betes, 'la sonde le dit').toBeGreaterThan(20)
+    for (let i = 0; i < 40; i++) p.animer(0.05)
+    expect(hauteur('vaches')).toBe(0)
+  })
+
+  it('dans la vue d’aujourd’hui aussi, elle saute', () => {
+    const pays = creerPays([{ genre: 'animal', x: 0, y: 0, cap: 0, rayon: 40, variante: 0 }], new THREE.Vector3(), 600)
+    const haut = () => new THREE.Box3().setFromObject(pays.groupe.getObjectByName('vaches')!).min.y
+    expect(haut()).toBeCloseTo(0, 3)
+    pays.reagir('vache', 60)
+    for (let i = 1; i <= 6; i++) pays.animer(i * 0.05, 0.05)
+    expect(haut()).toBeGreaterThan(20)
+  })
+
   it('reste immobile avec « moins d’animations », même touché ; chacun est quand même à sa place', () => {
     const calme = monter({ calme: true })
     const palette = new Map<string, string>()
     const avant = empreinte(relever(calme.maillages, palette))
-    for (const coin of ['ferme', 'moulin', 'etang'] as const) calme.vie.reagir(coin)
+    for (const coin of ['ferme', 'vache', 'moulin', 'etang'] as const) calme.vie.reagir(coin)
     for (let i = 0; i < 40; i++) calme.animer(0.05)
     expect(empreinte(relever(calme.maillages, palette))).toBe(avant)
     const vivant = monter()
     for (let i = 0; i < 40; i++) vivant.animer(0.05)
     expect(empreinte(relever(vivant.maillages, palette)), 'le témoin').not.toBe(avant)
+  })
+
+  it('le jour, les collines sont peintes moins vives que leur vert : c’est le pré qu’on voit d’abord', () => {
+    const vive = (c: readonly number[]) => (Math.max(...c) - Math.min(...c)) / Math.max(...c)
+    const c = monter().maillages.find((m) => m.name === 'lointain')!.getVerticesData(VertexBuffer.ColorKind)!
+    const verts = Array.from({ length: c.length / 4 }, (_, i) => [...c.slice(i * 4, i * 4 + 3)]).filter(([r, v, b]) => v! > r! * 1.05 && v! > b! * 1.05)
+    expect(verts.length).toBeGreaterThan(1000)
+    const vert = Math.min(...['#5fb060', '#6cbd68', '#4fa458'].map((t) => vive(lineaire(t).asArray())))
+    expect(Math.max(...verts.map(vive))).toBeLessThan(vert * 0.9)
   })
 
   it('coûte peu : tout ce qui ne bouge pas tient en neuf objets, quel que soit le nombre de décors', () => {
@@ -133,7 +170,7 @@ it('un passage à niveau posé à la main habille sa droite, et l’image lui fa
 })
 
 describe('le doigt dans le paysage', () => {
-  const reperes = [{ niveau: 'betes', point: 0 }, { niveau: 'moulin', point: 50 }, { niveau: 'maison', point: 100 }, { niveau: 'quai', point: 200 }, { niveau: 'etang', point: -1 }]
+  const reperes = [{ niveau: 'betes', point: 0 }, { niveau: 'moulin', point: 50 }, { niveau: 'maison', point: 100 }, { niveau: 'quai', point: 200 }, { niveau: 'etang', point: -1 }, { niveau: 'animal', point: 300 }]
   const viserA = (x: number, gare = false) => viser(x, 0, reperes, (p, rayon) => (p < 0 ? null : { x: p, y: 0, rayon: rayon / 10 }), gare)
 
   it('touche le coin le mieux visé, avec une cible large comme un doigt même vue de loin', () => {
@@ -142,6 +179,12 @@ describe('le doigt dans le paysage', () => {
     expect(viserA(28)).toBe('moulin')
     expect(viserA(81)).toBe('moulin')
     expect(viserA(83)).toBeNull()
+  })
+
+  it('la vache posée par l’enfant répond comme celles de la ferme', () => {
+    expect(viserA(300)).toBe('vache')
+    expect(viserA(325)).toBe('vache')
+    expect(viserA(340)).toBeNull()
   })
 
   it('la gare ne répond que si le train peut s’y arrêter ; ce qui est derrière l’œil, jamais', () => {
