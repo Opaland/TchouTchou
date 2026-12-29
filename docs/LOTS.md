@@ -507,7 +507,7 @@ Demande du propriétaire (29/12/2026), photos à l'appui. Conception :
 ## 36. Sur l’écran d’accueil (lot 260)
 
 L’offre du navigateur et les appareils Apple sont imités dans les essais : pas
-encore essayé sur un vrai Android, un vrai iPhone ni un vrai iPad.
+encore essayé sur un vrai Android, un vrai iPhone, un vrai iPad ni un vrai Mac.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 | --- | --- | --- | --- |

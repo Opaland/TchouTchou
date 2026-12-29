@@ -143,7 +143,7 @@ export function App() {
         {!range && (onglet === 'rails' || onglet === 'favoris') && <Installer key={onglet} />}
       </main>
       {/* Réglages le dit déjà, en toutes lettres. */}
-      <PretSansReseau ici={!range && onglet !== 'reglages'} />
+      <PretSansReseau key={onglet} ici={!range && onglet !== 'reglages'} />
       {/*
         Le menu est un petit train : chaque onglet est un wagon. Il se range
         quand un circuit ou l'atelier est ouvert : il recouvrait les commandes du train, et un

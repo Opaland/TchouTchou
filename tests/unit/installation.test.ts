@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { dansSafari, quelAppareil } from '../../src/etat/installation'
+import { dansSafari, quelAppareil, safariMac } from '../../src/etat/installation'
 
 const SAFARI_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'
 const SAFARI_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15'
@@ -16,11 +16,18 @@ describe('sur quoi l’application est ouverte', () => {
     ['un vrai Mac', SAFARI_MAC, 'MacIntel', 0, 900, 'ordinateur'],
     ['Android', ANDROID, 'Linux armv81', 5, 412, 'android'],
     ['un ordinateur tactile', ANDROID.replace('Linux; Android 10; K', 'Windows NT 10.0'), 'Win32', 10, 800, 'ordinateur'],
+    ['tablette Android en « site pour ordinateur »', ANDROID.replace('Linux; Android 10; K', 'X11; Linux x86_64'), 'Linux armv81', 5, 800, 'linux-tactile'],
+    ['un ordinateur sous Linux', ANDROID.replace('Linux; Android 10; K', 'X11; Linux x86_64'), 'Linux x86_64', 0, 900, 'ordinateur'],
   ] as const)('%s', (_nom, userAgent, platform, maxTouchPoints, cote, voulu) => {
     expect(quelAppareil({ userAgent, platform, maxTouchPoints }, cote)).toBe(voulu)
   })
   it('Safari se distingue de Chrome et d’une page ouverte dans une messagerie', () => {
     expect([SAFARI_IPHONE, SAFARI_MAC, CHROME_IPHONE, MESSAGERIE].map((userAgent) => dansSafari({ userAgent }))).toEqual([true, true, false, false])
+  })
+  it('Safari sur Mac ajoute au Dock depuis Safari 17 ; ni Chrome, ni un iPad', () => {
+    const mac = { userAgent: SAFARI_MAC, platform: 'MacIntel', maxTouchPoints: 0 }
+    const chrome = ANDROID.replace('Linux; Android 10; K', 'Macintosh; Intel Mac OS X 10_15_7')
+    expect([mac, { ...mac, userAgent: SAFARI_MAC.replace('26.0', '16.6') }, { ...mac, userAgent: chrome }, { ...mac, maxTouchPoints: 5 }].map(safariMac)).toEqual([true, false, false, false])
   })
 })
 
@@ -53,5 +60,30 @@ describe('l’offre du navigateur', () => {
     expect(m.useInstallation.getState()).toMatchObject({ refuse: false, installee: false })
     window.dispatchEvent(new Event('appinstalled'))
     expect(m.useInstallation.getState()).toMatchObject({ offre: null, installee: true })
+  })
+  it('désinstallée puis réofferte : on peut de nouveau proposer', async () => {
+    const m = await import('../../src/etat/installation')
+    m.capterInstallation()
+    window.dispatchEvent(new Event('appinstalled'))
+    offrir('accepted')
+    expect(m.useInstallation.getState().installee).toBe(false)
+  })
+  it('une offre a existé : on s’en souvient, même usée, et à la visite suivante', async () => {
+    let m = await import('../../src/etat/installation')
+    m.capterInstallation()
+    expect(m.useInstallation.getState().offreVue).toBe(false)
+    offrir('dismissed')
+    await m.installer()
+    expect(m.useInstallation.getState()).toMatchObject({ offre: null, offreVue: true })
+    vi.resetModules()
+    m = await import('../../src/etat/installation')
+    expect(m.useInstallation.getState().offreVue).toBe(true)
+  })
+  it('un refus dans un autre onglet vaut ici aussi', async () => {
+    const m = await import('../../src/etat/installation')
+    m.capterInstallation()
+    localStorage.setItem(m.NOM_REFUS, 'oui')
+    window.dispatchEvent(new StorageEvent('storage', { key: m.NOM_REFUS }))
+    expect(m.useInstallation.getState().refuse).toBe(true)
   })
 })

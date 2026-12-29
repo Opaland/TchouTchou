@@ -37,6 +37,23 @@ export function appliquer() {
   void activer?.()
 }
 
+/** Après une réparation, l'outil d'inscription écoute encore l'ancienne : une version suivante s'annonce d'ici. */
+function suivreNeuve(neuve: ServiceWorkerRegistration) {
+  inscrit = neuve
+  neuve.addEventListener('updatefound', () => {
+    const arrivant = neuve.installing
+    // La première installation est la réparation elle-même.
+    if (!arrivant || !neuve.active) return
+    arrivant.addEventListener('statechange', () => {
+      if (arrivant.state === 'installed') useMaj.setState({ prete: true })
+      if (arrivant.state !== 'activated') return
+      activee = true
+      if (demandee) window.location.reload()
+    })
+  })
+  activer = async () => neuve.waiting?.postMessage({ type: 'SKIP_WAITING' })
+}
+
 export function surveiller() {
   // Sans service worker, rien ne s'inscrit et rien ne le dirait.
   if (!('serviceWorker' in navigator)) suivreInscription(undefined)
@@ -51,7 +68,8 @@ export function surveiller() {
     onRegisterError: inscriptionRatee,
     onRegisteredSW: (_adresse, inscription) => {
       inscrit = inscription
-      suivreInscription(inscription)
+      // La réserve vidée se répare par une inscription neuve : c'est elle qu'on interroge ensuite.
+      suivreInscription(inscription, suivreNeuve)
       if (!inscription) return
       const chercher = () => {
         if (document.visibilityState === 'visible') chercherNouvelles()

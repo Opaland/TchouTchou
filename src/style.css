@@ -1473,7 +1473,11 @@ main:has(.atelier) { padding-bottom: 0; }
 .gestes li { counter-increment: geste; display: grid; gap: 0.4rem; align-content: start; }
 .gestes li p::before { content: counter(geste) '. '; font-weight: 800; color: var(--vert); }
 .gestes svg { display: block; width: min(100%, 13rem); height: auto; border-radius: 0.6rem; background: #cfe3d7; }
-/* « Prêt sans réseau » : au-dessus du menu, le temps d'être lu. */
-.pret-sans-reseau { position: fixed; z-index: 4; inset: auto 0.75rem calc(var(--menu, 5.4rem) + 0.6rem); display: flex; justify-content: center; pointer-events: none; }
-.pret-sans-reseau p { display: flex; align-items: center; gap: 0.4rem; max-width: 30rem; min-height: 2.75rem; padding: 0.3rem 1rem; border-radius: 0.9rem; background: var(--vert); color: var(--blanc); font-weight: 700; box-shadow: 0 2px 10px rgb(0 0 0 / 0.3); pointer-events: auto; }
-@media print { .installer, .pret-sans-reseau { display: none; } }
+/* La ligne en tête d'écran, qui mène à la carte. */
+.acces-installer { justify-self: start; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.2rem 0; border: 0; background: none; color: var(--vert); font: inherit; font-weight: 700; text-align: left; text-decoration: underline; cursor: pointer; }
+.installer:focus { outline: none; }
+/* « Prêt sans réseau » : posé dans la page, le temps d'être lu. Sous le menu et la barre collée quand la page défile. */
+.pret-sans-reseau { position: absolute; z-index: 1; left: 0.75rem; right: 0.75rem; display: flex; justify-content: center; pointer-events: none; }
+.pret-sans-reseau .attend { visibility: hidden; }
+.pret-sans-reseau p { display: flex; align-items: center; gap: 0.4rem; margin: 0; max-width: 30rem; min-height: 2.75rem; padding: 0.3rem 1rem; border-radius: 0.9rem; background: var(--vert); color: var(--blanc); font-weight: 700; box-shadow: 0 2px 10px rgb(0 0 0 / 0.3); pointer-events: auto; }
+@media print { .installer, .acces-installer, .pret-sans-reseau { display: none; } }
