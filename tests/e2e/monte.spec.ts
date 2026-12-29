@@ -109,7 +109,8 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
     await page.waitForTimeout(500)
     await page.getByRole('button', { name: 'Pièce posée' }).click()
   }
-  await page.waitForTimeout(500)
+  // « Pièce posée » n'obéit qu'une seconde après la précédente.
+  await page.waitForTimeout(1100)
   // Le dernier « Pièce posée », tapé deux fois : le second appui, un dixième de seconde
   // plus tard, tombe sur « On l'a monté ! » et ne doit pas marquer le circuit à la place de l'enfant.
   await page.evaluate(async () => {
@@ -178,6 +179,8 @@ test('au bout du guide, un second appui lent sur « Pièce posée » ne marque p
     await page.getByRole('button', { name: 'Pièce posée' }).click()
     await page.waitForTimeout(500)
   }
+  // La septième vient d'être posée : « Pièce posée » n'obéit qu'une seconde après.
+  await page.waitForTimeout(600)
   // Tout se joue dans la page, pour que l'écart ne dépende pas de la machine : la huitième pièce,
   // puis, six dixièmes de seconde plus tard, le même doigt au même endroit, où « On l'a monté ! » est venu.
   await page.evaluate(async () => {

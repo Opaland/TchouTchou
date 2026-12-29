@@ -156,7 +156,7 @@ describe('brouillon de l’atelier', () => {
   })
 })
 
-import { consigne } from '../../src/domaine/montage'
+import { consigne, consigneAppui } from '../../src/domaine/montage'
 import { couperNom, depuisFragment, encoder, versFragment } from '../../src/domaine/partage'
 import { catalogue, indexer } from '../../src/domaine/pieces'
 import type { Circuit } from '../../src/domaine/circuit'
@@ -192,7 +192,7 @@ describe('guide de montage', () => {
   const cat = indexer(catalogue(COTES_DEFAUT))
   it('décrit chaque pièce à poser', () => {
     expect(consigne(pont, cat, 0)).toContain('monte')
-    expect(consigne(pont, cat, 1)).toContain('pilier')
+    expect(consigneAppui(pont, cat, 1)).toContain('pilier')
     expect(consigne(pont, cat, 2)).toContain('descend')
     expect(consigne(pont, cat, 3)).toContain('droite')
     expect(consigne(pont, cat, 4)).toContain('gauche')

@@ -10,6 +10,12 @@ export const DELAI_DOUBLE_APPUI = 450
 export const DELAI_AVANT_DE_MARQUER = 1000
 
 /**
+ * Poser un rail prend plus d'une seconde : un second appui sur « Pièce posée », même lent, est du même geste,
+ * et ne compte pas une deuxième pièce. En millisecondes.
+ */
+export const DELAI_ENTRE_DEUX_PIECES = 1000
+
+/**
  * Pour un bouton à deux états : le second appui d'un double appui ne défait pas le premier.
  * Au clavier ou au lecteur d'écran, deux appuis voulus passent toujours : ils n'ont pas de compte de clics.
  */

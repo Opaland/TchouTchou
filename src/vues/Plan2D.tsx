@@ -32,7 +32,16 @@ interface Props {
    * pièce ne remplisse pas tout l'écran, et entoure l'endroit `ici` où ça se chevauche.
    * `sansTunnel` : le tunnel qu'il y faudrait manque à la caisse, on n'en montre que la place.
    */
-  atelier?: { ici?: { x: number; y: number }; sansTunnel?: boolean }
+  atelier?: {
+    ici?: { x: number; y: number }
+    sansTunnel?: boolean
+    /** Retouche au milieu : les rails `debut` à `rang` sont entourés, la flèche est au bout de `rang` (-1 : au départ). */
+    choisi?: { debut: number; rang: number }
+    /** Un rail se touche sur le plan : où, en millimètres, et ce que vaut un pixel. */
+    toucher?: (ou: { x: number; y: number }, mmParPx: number) => void
+  }
+  /** Un rail se touche aussi sur un plan sans les repères de l'atelier : la boucle finie, avec son train. */
+  toucher?: (ou: { x: number; y: number }, mmParPx: number) => void
   /** Un petit train fait le tour du circuit ; `roule` faux, il attend sur la voie. */
   train?: { roule: boolean }
   /** Les tunnels à poser par-dessus une droite, sans ceux qui portent le pont : `true` pour un seul, ou leur nombre. */
@@ -232,8 +241,11 @@ function largeurDessinee(circuit: Circuit, cat: Catalogue, largeurVoie: number, 
 
 /** En deçà, en millimètres, la flèche du sens de marche recouvrirait la pièce à poser. */
 const PIECE_COURTE = 100
+/** Au-delà, en millimètres, les rails sont trop petits pour le doigt : la retouche regarde de près. */
+const GRAND_CIRCUIT = 1800
+const RAYON_RETOUCHE = 650
 
-function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
+function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose, toucher: auDoigt }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
   const sienne = useCaisseDesAppuis(cat)
   const caisse = autreCaisse ?? sienne
   const dessin = useMemo(() => {
@@ -280,8 +292,10 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   )
   // Le train au sol se glisse après la dernière pièce posée au sol : les rampes et les ponts passent par-dessus lui.
   const dernierAuSol = pieces.reduce((dernier, p, i) => (p.ordre === 0 ? i : dernier), -1)
-  const courante = etape !== undefined ? circuit.elements[etape] : undefined
-  const depart = etape !== undefined ? poses[etape] : undefined
+  const choisi = atelier?.choisi
+  const marque = etape ?? (choisi && choisi.rang >= 0 ? choisi.rang : undefined)
+  const courante = marque !== undefined ? circuit.elements[marque] : undefined
+  const depart = marque !== undefined ? poses[marque] : undefined
   const milieu = courante && depart ? avancerPartiel(depart, courante, cat, 0.5) : undefined
   // Dans l'atelier vide, la flèche part du départ : elle dit dans quel sens ira la première pièce.
   // Le cadre minimal de l'atelier est centré sur le circuit, comme sur la fiche : la boucle reste au milieu du tapis.
@@ -291,13 +305,17 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   const demiY = Math.max((e.maxY - e.minY) / 2, CADRE_ATELIER)
   const cadre = atelier ? { minX: mx - demiX, maxX: mx + demiX, minY: my - demiY, maxY: my + demiY } : boite
   // Le drapeau et la flèche gardent une taille lisible : ils grossissent avec le cadre sur un grand circuit, et à vide.
-  const vide = circuit.elements.length === 0
-  const grossi = atelier ? Math.max(vide ? 1.8 : 1, (PART_MARQUE * (2 * Math.max(demiX, demiY) + 2 * marge)) / (largeur * 1.24)) : 1
+  const vide = circuit.elements.length === 0 || choisi?.rang === -1
+  // Retoucher un grand circuit : le plan s'approche du rail choisi, assez large pour toucher ses voisins.
+  const loupe = choisi && Math.max(e.largeur, e.profondeur) > GRAND_CIRCUIT ? (milieu ?? ORIGINE) : undefined
+  const montre = loupe ? 2 * RAYON_RETOUCHE : 2 * Math.max(demiX, demiY) + 2 * marge
+  const grossi = atelier ? Math.max(vide ? 1.8 : 1, (PART_MARQUE * montre) / (largeur * 1.24)) : 1
   const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : atelier && vide ? { ...ORIGINE, x: largeur * 1.6 * grossi } : undefined
   const RAYON_PROCHE = 420
+  const proche = dePres && milieu ? { ...milieu, rayon: RAYON_PROCHE } : loupe && { ...loupe, rayon: RAYON_RETOUCHE }
   const vue =
-    dePres && milieu
-      ? `${milieu.x - RAYON_PROCHE} ${-milieu.y - RAYON_PROCHE} ${2 * RAYON_PROCHE} ${2 * RAYON_PROCHE}`
+    proche
+      ? `${proche.x - proche.rayon} ${-proche.y - proche.rayon} ${2 * proche.rayon} ${2 * proche.rayon}`
       : `${cadre.minX - marge} ${-cadre.maxY - marge} ${cadre.maxX - cadre.minX + 2 * marge} ${cadre.maxY - cadre.minY + 2 * marge}`
 
   // Autour d'un tunnel absent, le cercle s'écarte : il entoure sa place sans la couvrir.
@@ -318,6 +336,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
     </g>
   ))
 
+  const toucher = pose?.toucher ?? atelier?.toucher ?? auDoigt
   return (
     <svg
       className="plan"
@@ -325,13 +344,14 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       role="img"
       aria-label={titre}
       data-pose={pose ? '' : undefined}
+      data-toucher={atelier?.toucher || auDoigt ? '' : undefined}
       onClick={
-        pose &&
+        toucher &&
         ((ev) => {
           const repere = ev.currentTarget.getScreenCTM()
           if (!repere || ev.detail === 0) return
           const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(repere.inverse())
-          pose.toucher({ x: p.x, y: -p.y }, 1 / repere.a)
+          toucher({ x: p.x, y: -p.y }, 1 / repere.a)
         })
       }
     >
@@ -368,6 +388,9 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
           <Fragment key={i}>
           <g data-rail fill="none" opacity={aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
             {rang === etape && <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 22} strokeLinecap="round" />}
+            {choisi && rang >= choisi.debut && rang <= choisi.rang && (
+              <path data-choisi d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 26} strokeLinecap="round" />
+            )}
             {absentes?.includes(rang) && (
               <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 26} strokeDasharray="18 14" data-etat="absente" />
             )}

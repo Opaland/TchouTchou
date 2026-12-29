@@ -24,11 +24,15 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents'
 import { aiguillages, poseSur, type Aiguillage } from '../domaine/reseau'
 import { aiguillageBloque, type Partie, type Voyageur } from '../domaine/partie'
-import { endroit, LONGUEURS, longueurDe, poseDuTrain } from '../domaine/trains'
-import type { Catalogue } from '../../domaine/circuit'
+import { ajuster, endroit, longueurDe, longueurVehicule, poseDuTrain } from '../domaine/trains'
+import type { Catalogue, Circuit } from '../../domaine/circuit'
 import { echelleRepere, placeAiguillage, placeGares } from '../domaine/places'
 import type { Ambiance } from '../ambiance'
-import { bornes, degager, quai, type Quai } from './decor'
+import { bornes, degager, quai, quaiFiche, type Quai } from './decor'
+import { contenuFiche } from './fiche'
+import { trainFiche } from './train-fiche'
+import { siegesDessines, type MondeFiche } from '../domaine/monde-fiche'
+import { NIVEAUX, niveaux } from '../../domaine/relief'
 import { paysage } from './paysage'
 import { creerCiel, TEMPS } from './ciel'
 import { creerEffets, fumee, precipitations, type Effets } from './effets'
@@ -50,6 +54,8 @@ export interface OptionsScene {
   image: (dt: number) => void
   aiguillage: (id: string) => void
   ambiance: Ambiance
+  /** En jeu libre : le circuit tel que sa fiche le montre. */
+  fiche?: { circuit: Circuit; largeur: number; monde: MondeFiche }
 }
 
 interface Point2 {
@@ -73,7 +79,7 @@ export interface SceneJeu {
   definirAmbiance: (a: Ambiance) => void
   detruire: () => void
   /** Pour les tests : où est à l'écran le bouton d'un aiguillage, et ce que la caméra regarde. */
-  sonde: () => { images: number; fumees: number; vue: Vue; qualite: Qualite; ambiance: Ambiance; ips: number; voile: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }> }
+  sonde: () => { assis: number[]; devantOeil: number; iso?: { choses: Array<{ sorte: string; x: number; y: number; sommets: number }>; modele: string; train: string[] }; images: number; fumees: number; vue: Vue; qualite: Qualite; ambiance: Ambiance; ips: number; voile: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }> }
 }
 
 interface Marque {
@@ -123,12 +129,16 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
 
   const voies: Mesh[] = []
   const portants: Mesh[] = []
+  const { fiche } = o
+  const contenu = fiche ? contenuFiche(scene, fiche.circuit, cat, fiche.largeur, fiche.monde) : null
+  const hauteurs = fiche ? niveaux(fiche.circuit, cat) : []
   for (const seg of debut.reseau.segments.values()) {
-    voies.push(rail(scene, seg, cat))
-    portants.push(...piliers(scene, seg))
+    voies.push(rail(scene, seg, cat, 0, seg.longueur, 0, undefined, (i) => (hauteurs[i] && hauteurs[i] !== 'sol' ? NIVEAUX[hauteurs[i]].couleur : undefined)))
+    // Le circuit de la famille a les piliers de sa fiche.
+    if (!fiche) portants.push(...piliers(scene, seg))
   }
 
-  const places = placeGares(debut.reseau, debut.niveau.gares)
+  const places = fiche ? new Map() : placeGares(debut.reseau, debut.niveau.gares)
   const coeurs: Mesh[][] = []
   const annexes: Mesh[][] = []
   const quais = new Map<string, Quai>(debut.niveau.gares.map((g) => {
@@ -136,18 +146,23 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     const siennes: Mesh[] = []
     coeurs.push(coeur)
     annexes.push(siennes)
+    if (fiche) {
+      const gare = g.id === 'ville' ? fiche.monde.premiereGare : fiche.monde.secondeGare
+      return [g.id, quaiFiche(scene, g, gare, poseSur(debut.reseau.segments.get(g.seg)!, g.s), coeur)]
+    }
     return [g.id, quai(scene, g, places.get(g.id)!, coeur, siennes)]
   }))
   const passage = [...debut.reseau.segments.values()].flatMap((seg) => Array.from({ length: Math.ceil(seg.longueur / 10) + 1 }, (_, i) => {
     const p = poseSur(seg, Math.min(seg.longueur, i * 10))
     return auSol(p.x, p.y, p.z)
   }))
-  const decor = [...coeurs.flat(), ...degager(annexes, passage, coeurs, debut.niveau.gares.map((g) => places.get(g.id)!.signe))]
-  const nature = paysage(scene, debut.reseau, b, [...quais.values()].map((q) => q.centre))
+  const decor = [...coeurs.flat(), ...(fiche ? [] : degager(annexes, passage, coeurs, debut.niveau.gares.map((g) => places.get(g.id)!.signe)))]
+  const nature = paysage(scene, debut.reseau, b, [...quais.values()].map((q) => q.centre), Boolean(fiche))
   const fixes = [...figer(decor), ...(portants.length ? figer(portants) : [])]
-  for (const m of [...fixes, ...voies, ...nature.ombres]) casters.add(m)
+  const siens = contenu?.maillages ?? []
+  for (const m of [...fixes, ...voies, ...nature.ombres, ...siens.filter((m) => (m.metadata as { ombre: boolean }).ombre)]) casters.add(m)
   // Le décor ne bouge jamais : sa place n'est calculée qu'une fois.
-  for (const m of [...fixes, ...voies]) m.freezeWorldMatrix()
+  for (const m of [...fixes, ...voies, ...siens]) m.freezeWorldMatrix()
 
   // Les lanternes des quais et le phare de la locomotive : allumés quand le jour baisse.
   const lanternes = [...quais.values()].map((q, i) => {
@@ -200,8 +215,10 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
   let ambiance = o.ambiance
   let effets: Effets | null = null
 
+  // En jeu libre, le train qu'on conduit est celui de la fiche ; le train qui roule tout seul reste celui du jeu.
+  const sienne = (id: string) => fiche !== undefined && debut.rames.find((r) => r.id === id)?.pilote === 'joueur'
   const nouvelleRame = (id: string, couleur: string, vehicules: string[]) => {
-    const liste = vehicules.map((g) => vehicule(scene, g as 'locomotive' | 'wagon', couleur))
+    const liste = sienne(id) ? trainFiche(scene, fiche!.monde.modele, fiche!.monde.train, fiche!.monde.echelle) : vehicules.map((g) => vehicule(scene, g as 'locomotive' | 'wagon', couleur))
     for (const m of liste.flatMap((x) => x.maillages)) {
       casters.add(m)
       effets?.porterOmbre(m)
@@ -270,6 +287,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       return [-45, 45].flatMap((lat) => [8, 100].map((h) => auSol(q.x - Math.sin(c) * lat, q.y + Math.cos(c) * lat, q.z + h)))
     }).flat(),
   )
+  // Ce que la famille a posé, et la gare, tiennent aussi dans l'image.
+  for (const d of fiche?.monde.annonces ?? []) gabarit.push(auSol(d.x, d.y, 0), auSol(d.x, d.y, 60))
   /** Recule tant qu'un bout du gabarit sort de l'image : le côté proche de l'œil s'élargit avec la perspective. */
   const reculerAuBesoin = () => {
     for (let essai = 0; essai < 30; essai++) {
@@ -343,8 +362,11 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     const p = partie()
     const r = choisi()
     const loco = r.vehicules.indexOf('locomotive')
-    const recul = r.vehicules.slice(0, loco).reduce((s, g) => s + LONGUEURS[g], 0)
-    const moi = poseDuTrain(p.reseau, r, recul + 58)
+    // En jeu libre, quand sa locomotive pousse, on se penche à l'avant du train : ses passagers restent derrière.
+    const pousse = vue === 'cabine' && sienne(r.id) && loco > 0
+    const recul = pousse ? 0 : r.vehicules.slice(0, loco).reduce((s, g) => s + longueurVehicule(r, g), 0)
+    const milieu = 58 * (r.echelle ?? 1)
+    const moi = poseDuTrain(p.reseau, r, recul + milieu)
     const c = (moi.cap * Math.PI) / 180
     const sens = new Vector3(Math.cos(c), 0, Math.sin(c))
     const gauche = new Vector3(-Math.sin(c), 0, Math.cos(c))
@@ -352,8 +374,19 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     if (vue === 'cabine') {
       // Penché à la fenêtre de la cabine : la chaudière passe sur le côté, et la voie qui vient se voit.
       const devant = poseDuTrain(p.reseau, r, Math.max(0, recul - 220))
-      camera.setPosition(ici.subtract(sens.scale(3)).add(gauche.scale(4.8)).add(new Vector3(0, 9.2, 0)))
-      camera.setTarget(Vector3.Lerp(ici.add(sens.scale(22)), auSol(devant.x, devant.y, devant.z), 0.5).add(gauche.scale(1.8)).add(new Vector3(0, 3, 0)))
+      // Les locomotives de la fiche sont plus hautes ou plus longues : on se penche un peu plus loin.
+      const poste = pousse ? { avance: milieu * U + 2, haut: 9.2 } : (objets.get(r.id)?.find((x) => x.loco)?.poste ?? { avance: -3, haut: 9.2 })
+      camera.setPosition(ici.add(sens.scale(poste.avance)).add(gauche.scale(4.8)).add(new Vector3(0, poste.haut, 0)))
+      // À l'avant du train qu'on pousse, la voie qui vient est celle devant son nez.
+      let au = auSol(devant.x, devant.y, devant.z)
+      if (pousse) {
+        const plusLoin = { chemin: [...r.chemin], tete: r.tete + 220, vehicules: r.vehicules, echelle: r.echelle }
+        ajuster(p.reseau, { ...p.aiguilles }, plusLoin)
+        const q = poseDuTrain(p.reseau, plusLoin, 0)
+        au = auSol(q.x, q.y, q.z)
+      }
+      const vise = Vector3.Lerp(ici.add(sens.scale(pousse ? poste.avance + 18 : 22)), au, 0.5)
+      camera.setTarget(vise.add(gauche.scale(1.8)).add(new Vector3(0, 3, 0)))
       return
     }
     // De trois quarts arrière : on voit les bielles tourner et la voie qui vient.
@@ -381,7 +414,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     }
   }
 
-  const dessinerPassagers = (cle: string, racine: TransformNode, liste: Voyageur[], places: (i: number) => [number, number]) => {
+  const dessinerPassagers = (cle: string, racine: TransformNode, liste: Voyageur[], places: (i: number) => [number, number], taille = 1.45) => {
     const marque = liste.map((v) => v.id).join()
     if (passagers.get(cle) === marque) return
     passagers.set(cle, marque)
@@ -392,7 +425,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       const bonne = bonhomme(scene, g.couleur, g.forme, racine)
       const [x, z] = places(i)
       bonne.position.set(x, 0, z)
-      bonne.scaling.setAll(1.45)
+      bonne.scaling.setAll(taille)
     })
   }
 
@@ -414,9 +447,10 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       let assis = 0
       const locoDevant = r.vehicules[0] === 'locomotive' || !r.vehicules.includes('locomotive')
       r.vehicules.forEach((genre, i) => {
-        const long = LONGUEURS[genre]
+        const long = longueurVehicule(r, genre)
+        // Sa rame a des wagons différents : chacun garde son rang, que la locomotive tire ou pousse.
         const k = restes.findIndex((x) => x.racine.name === genre)
-        const objet = restes.splice(k, 1)[0]!
+        const objet = sienne(r.id) ? liste[locoDevant ? i : liste.length - 1 - i]! : restes.splice(k, 1)[0]!
         const a = poseDuTrain(p.reseau, r, recul + long * 0.22)
         const z = poseDuTrain(p.reseau, r, recul + long * 0.78)
         const centre = poseSur(p.reseau.segments.get(endroit(p.reseau, r, recul + long / 2).seg)!, endroit(p.reseau, r, recul + long / 2).s)
@@ -425,10 +459,10 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
         objet.racine.rotation.set(0, tourner((cap * 180) / Math.PI) + (locoDevant ? 0 : Math.PI), 0)
         objet.racine.rotation.z = Math.atan2((a.z - z.z) * U, long * 0.56 * U) * (locoDevant ? 1 : -1)
         objet.rouler(r.vitesse * dt * U * (locoDevant ? 1 : -1))
-        const n = genre === 'locomotive' ? 0 : 4
-        dessinerPassagers(`${r.id}#${i}`, objet.assis, r.aBord.slice(assis, assis + n), (j) => [j * 2.6 - 3.9, j % 2 ? 0.9 : -0.9])
+        const n = siegesDessines(genre, r.vehicules.length, sienne(r.id))
+        dessinerPassagers(`${r.id}#${liste.indexOf(objet)}`, objet.assis, r.aBord.slice(assis, assis + n), (j) => [(j * 2.6 - 3.9) * (objet.gabarit ?? 1), j % 2 ? 0.9 : -0.9], 1.45 * Math.max(0.75, objet.gabarit ?? 1))
         if (n > 0) {
-          objet.assis.position.y = 3
+          objet.assis.position.y = objet.assise ?? 3
           assis += n
         }
         recul += long
@@ -594,7 +628,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
   /** Pour les parcours : ce que l'on voit de sa locomotive et de la voie, en points de la toile (pixels CSS). */
   const scruter = () => {
     const p = partie()
-    const loco = objets.get(choisi().id)!.find((x) => x.cheminee)!
+    const loco = objets.get(choisi().id)!.find((x) => x.loco)!
     const siens = new Set<AbstractMesh>(loco.maillages)
     for (const m of siens) m.computeWorldMatrix(true)
     const coins = [...siens].flatMap((m) => m.getBoundingInfo().boundingBox.vectorsWorld)
@@ -652,6 +686,17 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       socle.detruire()
     },
     sonde: () => ({
+      // Les bonshommes de son train, véhicule par véhicule, et les têtes qu'on voit à l'image, de tout près.
+      assis: (objets.get(choisi().id) ?? []).map((o) => o.assis.getChildren().length),
+      devantOeil: (objets.get(choisi().id) ?? []).flatMap((o) => o.assis.getChildren()).filter((b) => {
+        const corps = b as TransformNode
+        const tete = corps.getAbsolutePosition().add(new Vector3(0, 2.75 * corps.scaling.y, 0))
+        const loin = profondeur(tete)
+        if (loin <= 0 || loin > 30) return false
+        const { x, y } = projeter([['t', tete]])['t']!
+        return x >= 0 && x <= toile.clientWidth && y >= 0 && y <= toile.clientHeight
+      }).length,
+      ...(contenu ? { iso: { choses: contenu.choses(), modele: fiche!.monde.modele, train: fiche!.monde.train.filter((_, i) => objets.get(choisi().id)?.[i]?.maillages.some((m) => m.isEnabled())) } } : {}),
       fumees: fumees.size,
       images: socle.images,
       vue,

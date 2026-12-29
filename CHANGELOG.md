@@ -21,7 +21,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
-### L'application
+## 1.8.0 — 29 décembre 2026
+
+### L’application
 
 #### Nouveautés
 
@@ -30,6 +32,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   en changeant de voie. L’écran donne les rails à sortir, dans l’ordre, et dit
   ceux qui manquent. Le coffret de 50 rails y suffit. Pas encore monté en entier
   avec de vrais rails.
+- **Changer un rail au milieu.** Dans l’atelier, on touche un rail du plan (ou
+  « Changer un rail ») : la pièce suivante se pose juste après lui, et
+  « Retirer ce rail » l’enlève, sans tout défaire depuis le bout. Sur un grand
+  circuit, le plan s’approche du rail choisi. Une boucle qu’on vient de fermer
+  se retouche de la même façon, même si un autre circuit attend d’être repris.
 - **Un défi réussi se fête au carillon de gare.** Quatre notes de cloche, quand la
   boucle se ferme. Il se tait si le son du train est coupé, et suit « Les bruits du
   train » d’« Au calme ».
@@ -44,6 +51,57 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Dans le jeu, votre circuit est le même que sur sa fiche.** « Piloter dans
+  le jeu » et le jeu libre ne montraient que les rails, deux gares du jeu et un
+  paysage au hasard. On y retrouve maintenant, aux mêmes places qu’en relief :
+  la plaque tournante, les passages à niveau, les arcs de pont, les aiguillages,
+  le pont et ses piliers, les tunnels, ce que vous avez posé (gare, arbres,
+  animaux), le paysage et les jouets, les clochettes de votre mélodie, votre
+  locomotive et les wagons de « Mes trains ». La gare du quartier Plage, propre
+  au jeu, se met à l’écart de ce qui est posé. Sur un petit circuit, le train
+  est dessiné plus petit pour garder tous ses wagons.
+- **Le guide de montage donne au tunnel et aux piliers leur propre étape.** Ils
+  se posent avant le rail, avec leur seule image ; le compteur en compte autant
+  que de pièces à sortir, et « Je ne la trouve pas » peut les signaler.
+- **Un second appui, même lent, sur « Pièce posée » ne compte plus deux
+  pièces.** Le bouton s’éteint une seconde, le temps de poser le rail.
+- Guide, texte très grand : la consigne passe sous l’image au lieu de sortir de
+  l’écran.
+- « On l’a monté ! » paraît éteint pendant la seconde où il ignore l’appui.
+- « Je ne la trouve pas » est confirmé sur le moment : « C’est noté, on
+  continue. » s’affiche quelques secondes sur le plan.
+- Dans l’atelier, une voie revenue au-dessus du départ ne dit plus « Encore
+  0 cm pour fermer la boucle » : elle dit de retirer des pièces, puis de
+  redescendre.
+- Quand deux voies se touchent, ou qu’un pilier gêne, les pièces à poser
+  s’éteignent : « Retire la dernière pièce » reste vrai, au lieu de devenir
+  faux à la pièce suivante.
+- **Lien de caisse abîmé.** La question montre le contenu du lien pièce par
+  pièce, prévient quand une partie ne se lit pas, et un lien entièrement
+  illisible le dit au lieu de ne rien faire.
+- Au clavier, le compteur arrivé à zéro garde la main dans « Mes rails », au
+  lieu de renvoyer en haut de la page.
+- Sans rails dans la caisse, le bouton du bas de « Mes rails » propose de voir
+  des circuits d’essai, au lieu de rester éteint.
+- La réserve sur le contenu des coffrets se lit avant leurs boutons, en une
+  phrase courte.
+- Mes trains : les trois cartes ont la même hauteur sur téléphone (« Wagon,
+  marchandises », « Voiture, voyageurs »).
+- **Demander à Claude :** quand aucun circuit n’est possible (caisse qui ne se
+  ferme pas, pièce trop petite), l’envoi payant n’est plus proposé.
+- **Demander à Claude :** « Arrêter » pendant l’attente, et « Mettre à jour »
+  quand des conseils sont à l’écran, demandent un second appui.
+- **Demander à Claude :** le lien vers les règles d’Anthropic se touche plus
+  facilement, et « Demander » sans rien d’écrit dit quoi faire.
+- **Prix des envois à Claude : plus de montant avancé sans mesure.** Aucun envoi
+  réel n’a encore été facturé. « Demander à Claude » dit qu’une demande fait
+  jusqu’à quatre échanges et peut, au pire, dépasser un dollar ; le comptage par
+  photo dit que son prix n’est pas mesuré. Le prix exact se lit dans la console
+  Anthropic.
+- **Texte très grand, téléphone couché : en relief et au pupitre, les commandes
+  ne se recouvrent plus.** Elles se règlent sur la hauteur de l’écran ; leur
+  texte grandit alors moins que le reste, et « Glissez pour tourner autour »
+  s’efface.
 - **« Demander à Claude » : une page rechargée pendant l’attente le dit.** La
   réponse est perdue et la demande a pu être facturée : un avis en haut des
   idées le signale, et l’envie déjà écrite revient dans son champ. Elle n’est
@@ -97,10 +155,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
-- **Le jeu et la nouvelle vue partagent le même socle 3D** : choix de la finesse
-  selon l’appareil, pauses quand il peine, reprise à la bonne taille.
-- **Les essais de la nouvelle vue attendent que tout soit dessiné** : ils
-  échouaient parfois sans raison, et retenaient la mise en ligne.
 - **Six personnes de plus pour essayer l’application avant chaque version** : un
   papa aveugle, un enfant qui a besoin de calme, un autre qui ne touche que d’un
   doigt, un frère et une sœur qui se partagent la tablette, une ludothécaire, et
@@ -115,6 +169,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   chaque côté de deux Y, mini-droites comprises pour que tout s’emboîte, et ne
   laisse qu’un train à la fois sur les Y.
 
+#### Préparations
+
+- L’atelier sait poser et retirer un rail au milieu d’un circuit, et trouver
+  celui qu’on touche sur le plan.
+
 #### Corrections
 
 - **« Le plus grand circuit possible » pose autant de rampes que demandé.** Il
@@ -122,6 +181,17 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   donnait aucun circuit, même avec 209 rails. Les ponts en plus sont des bosses
   sur les lignes droites, là où elles laissent leur place aux tunnels. Pas
   encore monté avec de vrais rails.
+- Le montage en cours retient si l’appui du pont est passé, et les appuis
+  qu’on n’a pas trouvés.
+
+#### Préparations techniques
+
+- La mesure du volume des bruits du train porte sur un son continu, le même à
+  chaque écoute : elle échouait sur une machine chargée et retenait la mise en ligne.
+- **Le jeu et la nouvelle vue partagent le même socle 3D** : choix de la finesse
+  selon l’appareil, pauses quand il peine, reprise à la bonne taille.
+- **Les essais de la nouvelle vue attendent que tout soit dessiné** : ils
+  échouaient parfois sans raison, et retenaient la mise en ligne.
 
 ## 1.7.0 — 28 décembre 2026
 

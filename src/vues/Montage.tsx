@@ -1,20 +1,23 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { emprise, type Circuit, type Element } from '../domaine/circuit'
 import { ecartees, proposerEchange, type Echange } from '../domaine/echange'
-import { appuiAPoser, consigne, reprise } from '../domaine/montage'
+import { appuiAPoser, compterPas, consigne, consigneAppui, reprise } from '../domaine/montage'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
-import { DELAI_AVANT_DE_MARQUER, DELAI_DOUBLE_APPUI, useDeuxGestes } from './appui'
+import { DELAI_AVANT_DE_MARQUER, DELAI_DOUBLE_APPUI, DELAI_ENTRE_DEUX_PIECES, useDeuxGestes } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
 import { useTrain } from './PlanAnime'
 import { direRails } from './rails'
 import { aUnTour } from './TrainPlan'
 import { typo } from './typo'
+
+/** Le temps de lire « C'est noté » avant qu'il ne rende le plan. En millisecondes. */
+const DUREE_NOTE = 4000
 
 /**
  * Guide pas à pas : une pièce à la fois, et on note celles qu'on ne trouve pas.
@@ -42,9 +45,14 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   // Le bouton « retour » du téléphone quitte le guide ; où l'on en est reste gardé.
   useRetour(true, fermer)
   const appui = appuiAPoser(suivi, cat, etape, caisse)
+  // L'appui du pont a son étape, avant le rail qui s'y pose.
+  const [appuiPose, setAppuiPose] = useState(Boolean(repris?.appui))
+  const [sansAppui, setSansAppui] = useState<number[]>(repris?.sansAppui ?? [])
+  const surAppui = Boolean(appui) && !appuiPose
+  const pas = compterPas(suivi, cat, caisse, etape, appuiPose)
   const [absentes, setAbsentes] = useState<number[]>(repris?.absentes ?? [])
   // Dit une fois, tant qu'on n'a pas bougé : « on reprend à la pièce 7 ».
-  const [annonceReprise, setAnnonceReprise] = useState(Boolean(repris?.etape))
+  const [annonceReprise, setAnnonceReprise] = useState(Boolean(repris?.etape || repris?.appui))
   const grand = useMemo(() => {
     const e = emprise(suivi, cat, cotes.largeur)
     return Math.max(e.largeur, e.profondeur) > 1000
@@ -52,6 +60,24 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   const [dePres, setDePres] = useState(grand)
   // Aucun appui encore : le tout premier compte toujours, même juste après l'ouverture de la page.
   const dernierAppui = useRef(Number.NEGATIVE_INFINITY)
+  // Pendant ce délai, « Pièce posée » puis « On l'a monté ! » n'obéissent pas : ils le montrent, éteints.
+  const [attente, setAttente] = useState(0)
+  useEffect(() => {
+    if (!attente) return
+    const fin = window.setTimeout(() => setAttente(0), DELAI_ENTRE_DEUX_PIECES)
+    return () => window.clearTimeout(fin)
+  }, [attente])
+  // La pièce qu'on vient de dire introuvable est confirmée sur le moment, quelques secondes : ensuite on a besoin du plan.
+  const [notee, setNotee] = useState(0)
+  useEffect(() => {
+    if (!notee) return
+    const fin = window.setTimeout(() => setNotee(0), DUREE_NOTE)
+    return () => window.clearTimeout(fin)
+  }, [notee])
+  const noterAppui = (instant: number) => {
+    dernierAppui.current = instant
+    setAttente(instant)
+  }
   /**
    * Instant du dernier « On l'a monté ! » : la page défile alors pour montrer la sortie, et ce qui
    * arrive sous le doigt n'obéit pas au second appui d'un doigt qui tape deux fois.
@@ -90,46 +116,62 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
 
   const manque = useMemo(() => {
     const m: Record<string, number> = {}
-    for (const i of absentes) {
-      const id = elements[i]?.piece
+    const appuis = sansAppui.map((i) => appuiAPoser(suivi, cat, i, caisse)?.par)
+    for (const id of [...appuis, ...absentes.map((i) => elements[i]?.piece)]) {
       if (id) m[id] = (m[id] ?? 0) + 1
     }
     return m
-  }, [absentes, elements])
+  }, [absentes, sansAppui, elements, suivi, cat, caisse])
+  const manquants = absentes.length + sansAppui.length
+  /** Retient où l'on en est, appui du pont compris. */
+  const noter = (rang: number, restantes: number[], rails: Element[], appui = false, sans = sansAppui) =>
+    noterMontage(circuit, rang, restantes, rails, { appui: appui || undefined, sansAppui: sans })
 
   const avancer = (trouvee: boolean, instant: number) => {
-    if (instant - dernierAppui.current < DELAI_DOUBLE_APPUI) return
-    dernierAppui.current = instant
+    if (instant - dernierAppui.current < (trouvee ? DELAI_ENTRE_DEUX_PIECES : DELAI_DOUBLE_APPUI)) return
+    noterAppui(instant)
+    setNotee(trouvee ? 0 : instant)
+    setAnnonceReprise(false)
+    setPropose(null)
+    if (surAppui) {
+      const sans = trouvee ? sansAppui : [...sansAppui, etape]
+      setSansAppui(sans)
+      setAppuiPose(true)
+      noter(etape, absentes, elements, true, sans)
+      return
+    }
     const suivantes = trouvee ? absentes : [...absentes, etape]
     setAbsentes(suivantes)
     setEtape(etape + 1)
-    setAnnonceReprise(false)
-    setPropose(null)
-    noterMontage(circuit, etape + 1, suivantes, elements)
+    setAppuiPose(false)
+    noter(etape + 1, suivantes, elements)
   }
   /** « Je ne la trouve pas » : d'abord voir si d'autres rails de la caisse font la même chose. */
   const chercherEchange = (instant: number) => {
     if (instant - dernierAppui.current < DELAI_DOUBLE_APPUI) return
+    // Un appui ne s'échange pas : on le note et on continue.
+    if (surAppui) return avancer(false, instant)
     const introuvables = new Set([...ecartees(circuit, suivi), ...Object.keys(manque)])
     const trouve = proposerEchange(suivi, cat, etape, inventaire, introuvables, cotes.largeur)
     if (!trouve) return avancer(false, instant)
-    dernierAppui.current = instant
+    noterAppui(instant)
     setPropose(trouve)
+    setNotee(0)
     setAnnonceReprise(false)
   }
   const echanger = (instant: number) => {
     if (!propose || instant - dernierAppui.current < DELAI_DOUBLE_APPUI) return
-    dernierAppui.current = instant
+    noterAppui(instant)
     setAvantEchange({ elements, rang: etape })
     setElements(propose.elements)
     setPropose(null)
-    noterMontage(circuit, etape, absentes, propose.elements)
+    noter(etape, absentes, propose.elements, appuiPose)
   }
   const annulerEchange = () => {
     if (!avantEchange) return
     setElements(avantEchange.elements)
     setAvantEchange(null)
-    noterMontage(circuit, etape, absentes, avantEchange.elements)
+    noter(etape, absentes, avantEchange.elements, appuiPose)
   }
   // Au bout du guide, la fête prend la place du bilan, plus haute que lui. La page défile d'autant : le gros bouton
   // reste sous le doigt, et rien d'autre n'y arrive. Puis juste ce qu'il faut pour montrer la sortie et la fête
@@ -150,7 +192,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     bilan.current?.scrollIntoView({ block: 'nearest' })
   }, [etatFete])
   // Plus rien à poser, rien qui manque : le circuit prend vie, là où l'enfant l'a vu grandir.
-  const { train, bouton: boutonTrain } = useTrain(fini && absentes.length === 0 && aUnTour(suivi, cat), true)
+  const { train, bouton: boutonTrain } = useTrain(fini && manquants === 0 && aUnTour(suivi, cat), true)
   // Le train part : on l'amène à l'écran avec le gros bouton, le train d'abord si tout ne tient pas.
   const tapis = useRef<HTMLDivElement>(null)
   const roule = Boolean(train)
@@ -160,21 +202,37 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     tapis.current?.scrollIntoView({ block: 'nearest' })
   }, [roule])
   const rappel =
-    absentes.length > 0
-      ? typo(`Il manquait ${absentes.length} ${absentes.length > 1 ? 'pièces' : 'pièce'} : ${Object.entries(manque).map(([id, q]) => `${(cat.get(id)?.nom ?? id).toLowerCase()} × ${q}`).join(', ')}. Les trous restent entourés sur le plan.`)
+    manquants > 0
+      ? typo(`Il manquait ${manquants} ${manquants > 1 ? 'pièces' : 'pièce'} : ${Object.entries(manque).map(([id, q]) => `${(cat.get(id)?.nom ?? id).toLowerCase()} × ${q}`).join(', ')}.${absentes.length > 0 ? ' Les trous restent entourés sur le plan.' : ''}`)
       : undefined
 
   const reculer = () => {
-    const avant = Math.max(0, etape - 1)
-    const restantes = absentes.filter((i) => i !== etape - 1)
-    setAbsentes(restantes)
-    setEtape(avant)
+    setNotee(0)
     setAnnonceReprise(false)
     setPropose(null)
-    noterMontage(circuit, avant, restantes, elements)
+    // Du rail, on revient à son appui ; de l'appui, au rail d'avant.
+    if (appui && appuiPose) {
+      const sans = sansAppui.filter((i) => i < etape)
+      setSansAppui(sans)
+      setAppuiPose(false)
+      noter(etape, absentes, elements, false, sans)
+      return
+    }
+    const avant = Math.max(0, etape - 1)
+    const restantes = absentes.filter((i) => i < avant)
+    const sans = sansAppui.filter((i) => i <= avant)
+    const avecAppui = Boolean(appuiAPoser(suivi, cat, avant, caisse))
+    setAbsentes(restantes)
+    setSansAppui(sans)
+    setEtape(avant)
+    setAppuiPose(avecAppui)
+    noter(avant, restantes, elements, avecAppui, sans)
   }
   const recommencer = () => {
+    setNotee(0)
     setAbsentes([])
+    setSansAppui([])
+    setAppuiPose(false)
     setEtape(0)
     setElements(circuit.elements)
     setPropose(null)
@@ -203,6 +261,15 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           absentes={fini ? absentes : undefined}
           train={train}
         />
+        {/* Posée sur le plan : elle ne pousse aucun bouton. Le cadre annoncé est déjà là, vide. */}
+        <div className="note-lieu" role="status">
+          {notee > 0 && !fini && (
+            <p className="note-absente">
+              <Icone nom="introuvable" />
+              {typo('C’est noté, on continue.')}
+            </p>
+          )}
+        </div>
       </div>
       {/* Les petits liens au-dessus de la consigne : sous les gros boutons, ils allongeaient la page et la faisaient défiler sous le doigt. */}
       {!fini && (
@@ -213,7 +280,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
             </button>
           )}
           {/* Sa place est gardée dès la première pièce : en apparaissant, il ne pousse rien. */}
-          <button type="button" className="bouton discret" style={etape > 0 ? undefined : { visibility: 'hidden' }} onClick={reculer}>
+          <button type="button" className="bouton discret" style={pas.numero > 1 ? undefined : { visibility: 'hidden' }} onClick={reculer}>
             Revenir d’une pièce
           </button>
           {avantEchange?.rang === etape && !propose && (
@@ -229,8 +296,8 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           {/* La fête prend la place du bilan, bravo ou pièces manquantes : un seul cadre, un seul train, une seule voix. */}
           <Fete circuit={circuit} rappel={rappel} sansTrain={Boolean(train)} />
           {!fete && (
-            <div className={absentes.length > 0 ? 'avis alerte' : 'avis bravo termine'} role="status">
-              {absentes.length === 0 ? (
+            <div className={manquants > 0 ? 'avis alerte' : 'avis bravo termine'} role="status">
+              {manquants === 0 ? (
                 <>
                   {/* Le bravo se voit sans lire, même quand le train roule au-dessus : la même image qu'à l'atelier. */}
                   <span className="image-bravo" aria-hidden="true">
@@ -246,7 +313,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
                     <Icone nom="introuvable" />
                   </span>
                   <h2>
-                    {typo(`Circuit terminé, mais il manque ${absentes.length} ${absentes.length > 1 ? 'pièces' : 'pièce'}`)}
+                    {typo(`Circuit terminé, mais il manque ${manquants} ${manquants > 1 ? 'pièces' : 'pièce'}`)}
                   </h2>
                   <ul className="liste-pieces">
                     {Object.entries(manque).map(([id, q]) => (
@@ -257,7 +324,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
                     ))}
                   </ul>
                   <p>
-                    {typo(`Les trous sont entourés de pointillés sur le plan.${caisseConnue ? ' Corrigez la caisse dans « Mes rails ».' : ''}`)}
+                    {typo([absentes.length > 0 && 'Les trous sont entourés de pointillés sur le plan.', caisseConnue && 'Corrigez la caisse dans « Mes rails ».'].filter(Boolean).join(' '))}
                   </p>
                   <p>{typo('Monté quand même ? Le drapeau est là pour le dire.')}</p>
                 </>
@@ -282,21 +349,20 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       ) : (
         <div className="etape" role="status">
           <div className="a-prendre">
-            {/* L'appui du pont se pose avant la rampe : son image, en premier, le dit à qui ne lit pas. */}
-            {appui && <Picto id={appui.par} />}
-            <Picto id={piece?.piece ?? ''} sens={piece?.sens} />
+            {/* Une étape, une image : qui ne lit pas sait quoi prendre. */}
+            {surAppui && appui ? <Picto id={appui.par} /> : <Picto id={piece?.piece ?? ''} sens={piece?.sens} />}
           </div>
           <div>
             <p className="rang">
-              Pièce {etape + 1} sur {total}
+              Pièce {pas.numero} sur {pas.total}
             </p>
-            <p className="consigne">{consigne(suivi, cat, etape, caisse)}</p>
+            <p className="consigne">{surAppui ? consigneAppui(suivi, cat, etape, caisse) : consigne(suivi, cat, etape)}</p>
           </div>
         </div>
       )}
       {annonceReprise && !fini && (
         <div className="reprise" role="status">
-          <p className="note">{typo(`On reprend où tu t’étais arrêté : pièce ${etape + 1}.`)}</p>
+          <p className="note">{typo(`On reprend où tu t’étais arrêté : pièce ${pas.numero}.`)}</p>
           <button type="button" className="bouton discret" {...remiseAZero.props} onClick={(e) => remiseAZero.appuyer(e, recommencer)}>
             {remiseAZero.arme ? typo('Oui, recommencer au début') : 'Recommencer au début'}
           </button>
@@ -312,7 +378,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
                 type="button"
                 ref={boutonMonte}
                 className={vientDEtreMarque ? 'bouton monte' : 'bouton monte principal'}
-                aria-disabled={vientDEtreMarque || undefined}
+                aria-disabled={vientDEtreMarque || attente > 0 || undefined}
                 onClick={(e) => {
                   // Le dernier « Pièce posée » ne doit pas, d'un second appui, marquer le circuit.
                   if (vientDEtreMarque || e.timeStamp - dernierAppui.current < DELAI_AVANT_DE_MARQUER) return
@@ -354,7 +420,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           </>
         ) : (
           <>
-            <button type="button" className="bouton principal" onClick={(e) => avancer(true, e.timeStamp)}>
+            <button type="button" className="bouton principal" aria-disabled={attente > 0 || undefined} onClick={(e) => avancer(true, e.timeStamp)}>
               <Icone nom="pose" />
               Pièce posée
             </button>

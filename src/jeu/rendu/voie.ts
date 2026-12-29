@@ -78,7 +78,7 @@ export function coudre(scene: Scene, nom: string, t: Tissu): Mesh {
 }
 
 /** La planche du segment, entre `de` et `a` millimètres. */
-export function rail(scene: Scene, seg: Segment, cat: Catalogue, de = 0, a = seg.longueur, surplus = 0, teinte?: string): Mesh {
+export function rail(scene: Scene, seg: Segment, cat: Catalogue, de = 0, a = seg.longueur, surplus = 0, teinte?: string, teintes?: (piece: number) => string | undefined): Mesh {
   const bornes: number[] = []
   let d = 0
   for (const e of seg.elements) bornes.push((d += longueurElement(e, cat)))
@@ -89,7 +89,9 @@ export function rail(scene: Scene, seg: Segment, cat: Catalogue, de = 0, a = seg
   const stations = places.map((s): Station => {
     const fente = bornes.some((b) => b < seg.longueur - 1 && Math.abs(b - s) < 0.1)
     const piece = Math.max(0, bornes.findIndex((b) => s <= b))
-    return { pose: poseSur(seg, s), s, piece, couleur: (h) => lineaire(teinte ?? (fente ? FENTE : h === CREUX ? RAINURE : BOIS[piece % 2]!)) }
+    // Sur une rampe ou un pont, le rail prend la couleur de sa hauteur, comme sur la fiche.
+    const hauteur = teintes?.(piece)
+    return { pose: poseSur(seg, s), s, piece, couleur: (h) => lineaire(teinte ?? (fente ? FENTE : h === CREUX ? RAINURE : (hauteur ?? BOIS[piece % 2]!))) }
   })
   const t = tissuVide()
   tisser(t, stations, RAIL, surplus)

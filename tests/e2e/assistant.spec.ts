@@ -4,7 +4,8 @@
  */
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
 import { CODES } from '../../src/vues/codeAdulte'
-import { arriver, remplirCaisse } from './entree'
+import { arriver, deuxAppuis, remplirCaisse } from './entree'
+import { caisses50 } from '../unit/caisses'
 import { franchirLaPorte } from './porte'
 
 const CLE = 'sk-ant-essai-0123456789-abcdefghijklmnop'
@@ -35,9 +36,9 @@ async function simuler(page: Page, reponse: (n: number) => Reponse | Promise<Rep
 const onglet = (page: Page, nom: string) => page.getByRole('navigation').getByRole('button', { name: nom })
 
 /** Une clé saisie, une caisse remplie, et l'encart ouvert sur l'écran des idées. */
-async function ouvrirAssistant(page: Page) {
+async function ouvrirAssistant(page: Page, retouches: Record<string, number> = {}) {
   await arriver(page)
-  await remplirCaisse(page)
+  await remplirCaisse(page, 1, retouches)
   await onglet(page, 'Réglages').click()
   await franchirLaPorte(page)
   await page.getByLabel('Clé Anthropic').pressSequentially(CLE)
@@ -87,6 +88,16 @@ test('une envie : Claude cherche avec les rails de la caisse, et le circuit cons
   expect(erreurs).toEqual([])
 })
 
+test('avant de payer, aucun prix n’est avancé sans mesure : quatre échanges, et le pire des cas', async ({ page }) => {
+  await ouvrirAssistant(page)
+  await page.getByLabel('Votre envie').pressSequentially('Un pont')
+  await page.getByRole('button', { name: 'Demander', exact: true }).click()
+  await expect(page.locator('.assistant .question p').first()).toContainText(
+    'Une demande fait jusqu’à quatre échanges, facturés sur votre compte. Le prix n’a pas encore été mesuré : dans le pire des cas, il peut dépasser un dollar. Le prix exact se lit dans la console Anthropic.',
+  )
+  await expect(page.locator('.assistant')).not.toContainText('centime')
+})
+
 test('un refus du service se dit en clair, et l’envie reste écrite', async ({ page }) => {
   await simuler(page, () => ({ status: 401, body: { type: 'error', error: { type: 'authentication_error', message: 'essai' } } }))
   await ouvrirAssistant(page)
@@ -116,7 +127,16 @@ test('« Arrêter » ramène à la saisie, sans replier l’encart', async ({ pa
   })
   await ouvrirAssistant(page)
   await demander(page)
-  await page.getByRole('button', { name: 'Arrêter', exact: true }).click()
+  const arreter = page.locator('.assistant').getByRole('button', { name: /arrêter/i })
+  // Un seul appui, ou un tapotement d’enfant, n’arrête rien : la demande est payée.
+  await arreter.dblclick()
+  await expect(arreter).toHaveText('Oui, arrêter et perdre la réponse')
+  await expect(page.locator('.assistant .attente')).toBeVisible()
+  await page.locator('h1').click()
+  await expect(arreter).toHaveText('Arrêter')
+  // Passé le délai d'un double appui, deux appuis posés arrêtent.
+  await page.waitForTimeout(500)
+  await deuxAppuis(arreter)
   await expect(page.getByLabel('Votre envie')).toBeVisible()
   await expect(page.getByLabel('Votre envie')).toHaveValue('Un pont pour la petite')
   lacher()
@@ -244,4 +264,33 @@ test('refusée, la clé ne se lit nulle part : ni à l’écran, ni au journal, 
   const traces = await page.evaluate(() => JSON.stringify([document.documentElement.outerHTML, { ...localStorage }, { ...sessionStorage }, location.href, document.cookie]))
   expect(traces).not.toContain(CLE)
   expect(journal.join('\n')).not.toContain(CLE)
+})
+
+test('une caisse qui ne ferme aucun circuit ne propose pas d’envoyer une demande payante', async ({ page }) => {
+  const recues = await simuler(page, () => conseil())
+  // Trois grandes courbes et rien d'autre : aucune boucle ne se ferme.
+  const rien = Object.fromEntries(Object.keys(caisses50(1)).map((id) => [id, 0]))
+  await ouvrirAssistant(page, { ...rien, 'courbe-grande': 3 })
+  await expect(page.locator('.rien')).toBeVisible()
+  await expect(page.locator('.assistant')).toContainText('Rien n’est envoyé')
+  await expect(page.getByRole('button', { name: 'Demander', exact: true })).toHaveCount(0)
+  await expect(page.getByLabel('Votre envie')).toHaveCount(0)
+  expect(recues).toHaveLength(0)
+})
+
+test('le lien des règles d’Anthropic se vise du doigt', async ({ page }) => {
+  await ouvrirAssistant(page)
+  await page.getByLabel('Votre envie').fill('Un pont')
+  await page.getByRole('button', { name: 'Demander', exact: true }).click()
+  expect((await page.getByRole('link', { name: 'ses propres règles' }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+})
+
+test('« Demander » sans rien avoir écrit dit quoi faire', async ({ page }) => {
+  await ouvrirAssistant(page)
+  // Le bouton se dit indisponible (aria-disabled), mais un doigt l’atteint quand même.
+  await page.getByRole('button', { name: 'Demander', exact: true }).click({ force: true })
+  await expect(page.locator('.assistant').getByRole('alert')).toContainText('Écrivez d’abord votre envie')
+  await expect(page.getByLabel('Votre envie')).toBeFocused()
+  await page.getByLabel('Votre envie').pressSequentially('U')
+  await expect(page.locator('.assistant').getByRole('alert')).toHaveCount(0)
 })

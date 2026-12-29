@@ -107,9 +107,9 @@ ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
   qui reste dans la caisse et respecte les hauteurs ; « Finir tout seul »
   referme la boucle avec les pièces restantes, et dit pourquoi quand il n'y
   arrive pas. Le circuit en cours reste sur l'appareil ; « Tout effacer » se
-  rattrape, même après avoir ouvert un autre circuit par « Modifier ». On ne
-  retouche que par le bout de la voie : pas encore
-  d'insertion au milieu d'un circuit, et « Modifier » crée toujours un
+  rattrape, même après avoir ouvert un autre circuit par « Modifier ». On touche
+  un rail du plan (ou « Changer un rail ») pour poser ou retirer au milieu, et
+  « Modifier » crée toujours un
   nouveau circuit.
 - **Envoyer ce circuit** sur un autre appareil par lien ou QR code.
 - **Mes circuits** (les circuits gardés), impression du plan, liste des pièces
@@ -138,10 +138,9 @@ droit. La deuxième sortie des aiguillages n'est pas calculée ; tenons et trous
 
 Le comptage par photo n'a été essayé qu'avec une réponse simulée : aucun appel
 réel au service n'a encore été fait. Sa justesse sur de vraies photos de rails
-et son temps de réponse ne sont donc pas connus. Le prix annoncé à l'écran
-(quelques centimes par photo, quelques dizaines de centimes au plus pour six)
-est un ordre de grandeur calculé sur le tarif public du modèle fin 2026, pas
-relevé sur une facture. C'est une aide à relire, pas un verdict.
+et son temps de réponse ne sont donc pas connus. Son prix n'a pas été relevé sur
+une facture : l'écran n'avance aucun montant et renvoie à la console Anthropic.
+C'est une aide à relire, pas un verdict.
 Ne sont pas essayés non plus : la prise de vue sur un vrai téléphone, les
 photos au format HEIC, et l'offre du navigateur de retenir la clé comme un mot
 de passe.
@@ -201,8 +200,7 @@ Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
 
 ## À venir
 
-- Dans l'atelier : aiguillages et autres pièces nouvelles, placement des décors, retouche au milieu de
-  la voie.
+- Dans l'atelier : aiguillages et autres pièces nouvelles, placement des décors.
 - La pièce et ses meubles dans la vue en relief et dans la vue par la caméra.
 - Vérification du circuit monté à partir d'une photo.
 

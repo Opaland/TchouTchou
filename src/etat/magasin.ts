@@ -1,9 +1,9 @@
 import { useComptage } from './comptage'
 import { defautsDeMontage } from '../domaine/validation'
-import { depuisLienCaisse, type CaisseProposee } from '../domaine/lien-caisse'
+import { depuisLienCaisse, lienCaisseIllisible, type CaisseProposee } from '../domaine/lien-caisse'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { versGestes } from '../domaine/atelier'
+import { enlever, inserer, versGestes } from '../domaine/atelier'
 import { tracer, type Circuit, type Element } from '../domaine/circuit'
 import { seRejoignent, TOLERANCE_DEFAUT } from '../domaine/validation'
 import { rangerDecors, type DecorPose } from '../domaine/decor-pose'
@@ -94,6 +94,8 @@ interface Etat extends Donnees {
   remplacerInventaire: (contenu: Inventaire) => void
   /** La caisse que propose le lien d'ouverture, tant qu'on n'a pas répondu. */
   caisseProposee: CaisseProposee | null
+  /** Un lien de caisse ouvert dont rien ne se lit : on le dit, jusqu'à la réponse. */
+  lienIllisible: boolean
   repondreCaisse: (oui: boolean) => void
   viderInventaire: () => void
   /** Le dernier changement devient le plus ancien qui s'annule : après un comptage versé, le rendre ne laisse aucun doute. */
@@ -143,7 +145,10 @@ interface Etat extends Donnees {
   /** Ouvre l'atelier sur ce défi ; le circuit personnel attend à l'écart (`horsDefi`). */
   releverDefi: (cle: string) => void
   noterDefi: (cle: string) => void
-  poser: (pieces: Element[]) => void
+  /** `apres` : le rail après lequel les poser (-1 : avant le premier) ; au bout, sauf avis contraire. */
+  poser: (pieces: Element[], apres?: number) => void
+  /** Enlève un rail au milieu, avec son jumeau s'il est d'une paire. */
+  enleverRail: (rang: number) => void
   /** Retire la dernière pièce, ou les `combien` dernières. */
   retirer: (combien?: number) => void
   effacerBrouillon: () => void
@@ -152,7 +157,7 @@ interface Etat extends Donnees {
   /** Range la boucle finie dans « Mes circuits » et l'ouvre. */
   garderBrouillon: () => void
   /** Retient où en est le guide de montage de ce circuit ; à zéro, il n'y a plus rien à reprendre. */
-  noterMontage: (c: Circuit, etape: number, absentes: number[], adapte?: Element[]) => void
+  noterMontage: (c: Circuit, etape: number, absentes: number[], adapte?: Element[], appuis?: Pick<Avancement, 'appui' | 'sansAppui'>) => void
   oublierMontage: () => void
   /** Les décors posés à la main sur ce circuit. */
   definirDecors: (circuit: Circuit, liste: DecorPose[]) => void
@@ -366,19 +371,21 @@ export function suivre(brut: unknown, s: Etat): Partial<Etat> {
 }
 
 const lienCaisse = typeof window === 'undefined' ? null : depuisLienCaisse(window.location.hash)
+const lienIllisible = typeof window !== 'undefined' && lienCaisseIllisible(window.location.hash)
 
 export const useMagasin = create<Etat>()(
   persist(
     (set, get) => ({
       ...DONNEES_DEFAUT,
       // On arrive devant des circuits et un train, pas devant un formulaire : la caisse se remplit depuis son wagon.
-      onglet: lienCaisse ? 'rails' : 'idees',
+      onglet: lienCaisse || lienIllisible ? 'rails' : 'idees',
       caisseProposee: lienCaisse,
+      lienIllisible,
       repondreCaisse: (oui) => {
         oublierFragment()
         set((s) => {
           const lu = s.caisseProposee
-          if (!lu) return {}
+          if (!lu) return { lienIllisible: false }
           if (!oui) return { caisseProposee: null }
           return {
             caisseProposee: null,
@@ -635,11 +642,13 @@ export const useMagasin = create<Etat>()(
           // Celui qu'on a effacé ne revient pas tout seul : il attend toujours « Reprendre mon circuit ».
           return s.brouillonAvant?.efface ? { atelier: false, brouillon: null, marquage: null } : { atelier: false, brouillon: s.brouillonAvant, brouillonAvant: null, marquage: null }
         }),
-      poser: (pieces) =>
+      poser: (pieces, apres) =>
         set((s) => {
           const b = s.brouillon ?? BROUILLON_VIDE
-          return { brouillon: { ...b, elements: [...b.elements, ...pieces.map((e) => ({ ...e }))] }, marquage: null }
+          return { brouillon: { ...b, elements: inserer(b.elements, apres ?? b.elements.length - 1, pieces) }, marquage: null }
         }),
+      enleverRail: (rang) =>
+        set((s) => (s.brouillon ? { brouillon: { ...s.brouillon, elements: enlever(s.brouillon.elements, rang).elements }, marquage: null } : {})),
       retirer: (combien = 1) =>
         set((s) => (s.brouillon ? { brouillon: { ...s.brouillon, elements: s.brouillon.elements.slice(0, Math.max(0, s.brouillon.elements.length - Math.max(1, combien))) }, marquage: null } : {})),
       effacerBrouillon: () =>
@@ -682,7 +691,7 @@ export const useMagasin = create<Etat>()(
             dejaGarde: deja && !meme ? deja.circuit.id : null,
           }
         }),
-      noterMontage: (c, etape, absentes, adapte) => set({ montage: assainirAvancement({ circuit: encoder(c), etape, absentes, adapte: adapte && lettres(adapte) }) }),
+      noterMontage: (c, etape, absentes, adapte, appuis) => set({ montage: assainirAvancement({ circuit: encoder(c), etape, absentes, adapte: adapte && lettres(adapte), ...appuis }) }),
       oublierMontage: () => set({ montage: null }),
       definirDecors: (c, liste) => set((s) => ({ decors: ecrireDecors(s.decors, encoder(c), liste, indexer(catalogue(s.cotes))) })),
     }),
@@ -828,10 +837,11 @@ if (typeof window !== 'undefined') {
     const circuit = depuisFragment(window.location.hash)
     if (circuit) recevoir(circuit)
     const caisseProposee = depuisLienCaisse(window.location.hash)
-    if (caisseProposee) {
+    const lienIllisible = lienCaisseIllisible(window.location.hash)
+    if (caisseProposee || lienIllisible) {
       // Le comptage par photos passe devant « Mes rails » : il se range, ce qui est en cours y reste.
       useComptage.getState().fermer()
-      useMagasin.setState({ caisseProposee, onglet: 'rails', ouvert: null, atelier: false, defis: false, collection: false, reves: false, croiser: false })
+      useMagasin.setState({ caisseProposee, lienIllisible, onglet: 'rails', ouvert: null, atelier: false, defis: false, collection: false, reves: false, croiser: false })
     }
   })
 }

@@ -32,6 +32,8 @@ export interface DefTrain {
   s: number
   sens: 1 | -1
   vehicules: GenreVehicule[]
+  /** La place de chaque véhicule, rapportée à `LONGUEURS`. */
+  echelle?: number
   /** `auto` : il roule tout seul ; `wagon` : sans locomotive, à atteler. */
   pilote?: 'joueur' | 'auto' | 'wagon'
   /** Le cran d'un train qui roule seul. */
@@ -118,7 +120,7 @@ export function creerPartie(niveau: Niveau, cat: Catalogue): Partie {
     vitesse: 0,
     aBord: [],
     attente: 0,
-    ...poser(reseau, aiguilles, t.seg, t.s, t.sens, [...t.vehicules]),
+    ...poser(reseau, aiguilles, t.seg, t.s, t.sens, [...t.vehicules], t.echelle),
   }))
   const quais = niveau.voyageurs.map(([de, vers], id) => ({ id, de, vers }))
   return { niveau, reseau, aiguilles, rames, quais, livres: 0, boums: 0, atteles: 0, temps: 0, gagnee: false, evenements: [], contacts: new Set() }
@@ -191,7 +193,7 @@ function touche(p: Partie, r: Position, autre: Rame): boolean {
 function voieLibre(p: Partie, r: Rame, distance: number): boolean {
   const autres = p.rames.filter((x) => x !== r)
   if (autres.length === 0) return true
-  const essai: Position = { chemin: [...r.chemin], tete: r.tete, vehicules: r.vehicules }
+  const essai: Position = { chemin: [...r.chemin], tete: r.tete, vehicules: r.vehicules, echelle: r.echelle }
   const aiguilles = { ...p.aiguilles }
   for (let reste = distance; reste > 0; reste -= PAS_DE_REGARD) {
     essai.tete += Math.min(PAS_DE_REGARD, reste)

@@ -9,7 +9,7 @@ import { sensVoie, type SensVoie } from '../domaine/places'
 import { aiguillages } from '../domaine/reseau'
 import { distanceJusqua, longueurDe } from '../domaine/trains'
 import { AMBIANCES, DESSINS_AMBIANCES, garderAmbiance, lireAmbiance, NOMS_AMBIANCES } from '../ambiance'
-import { creerSceneJeu, VUES, type SceneJeu, type Vue } from '../rendu/scene'
+import { creerSceneJeu, VUES, type OptionsScene, type SceneJeu, type Vue } from '../rendu/scene'
 import { webglDisponible } from '../../babylon/socle'
 import { Etoiles } from './Etoiles'
 import { Forme } from './Forme'
@@ -29,6 +29,8 @@ interface Props {
   retour: () => void
   /** En jeu libre : un second train qui roule tout seul, à ajouter ou retirer. La partie repart. */
   autreTrain?: { present: boolean; changer: () => void }
+  /** En jeu libre : le circuit tel que sa fiche le montre. */
+  fiche?: OptionsScene['fiche']
 }
 
 const NOMS_VUES: Record<Vue, string> = { table: 'Vue d’en haut', suivre: 'Suivre le train', cabine: 'Dans la cabine' }
@@ -89,7 +91,7 @@ const ENCORE = 'Appuie encore pour tout recommencer.'
 
 const premierTrain = (n: Niveau) => n.trains.find((t) => (t.pilote ?? 'joueur') === 'joueur')!.id
 
-export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retour, autreTrain }: Props) {
+export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retour, autreTrain, fiche }: Props) {
   const toile = useRef<HTMLCanvasElement>(null)
   const partie = useRef<Partie | null>(null)
   const scene = useRef<SceneJeu | null>(null)
@@ -158,6 +160,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
         fumee: lirePreferences().fumee,
         aiguillage: bascule,
         ambiance: lireAmbiance(),
+        fiche,
         image: (dt) => {
           avancer(p, dt)
           const moi = p.rames.find((r) => r.id === choisi.current)
@@ -217,7 +220,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
       dessin.detruire()
       scene.current = null
     }
-  }, [niveau, cat, essai, panne, bascule])
+  }, [niveau, cat, essai, panne, bascule, fiche])
 
   // Le son : seulement après un appui, le navigateur ne l'autorise pas avant.
   const reveiller = useCallback(() => {

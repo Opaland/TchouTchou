@@ -121,6 +121,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .avis { padding: 0.9rem 1rem; border-radius: 0.9rem; background: #dcebe2; max-width: 36rem; }
 .avis.alerte { background: #fde3df; border: 2px solid var(--rouge); }
 .avis h2 { margin: 0 0 0.4rem; }
+/* Le contenu d'un lien de caisse : serré, pour que les deux réponses restent proches. */
+.contenu-lien { display: flex; flex-wrap: wrap; gap: 0.15rem 1.2rem; margin: 0.4rem 0; }
 
 /* « min(100%, …) » : sur un écran de 320 px, une carte ne dépasse pas de la page. */
 .idees { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
@@ -153,7 +155,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .modes button[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
 .tapis { background: var(--feutre); border-radius: 1.2rem; overflow: hidden; height: min(50dvh, 30rem); padding: 0.5rem; }
-.montage .tapis { height: min(38dvh, 24rem); }
+.montage .tapis { height: min(38dvh, 24rem); position: relative; }
+.note-lieu { position: absolute; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; display: flex; justify-content: center; pointer-events: none; }
+.note-absente { display: flex; align-items: center; gap: 0.4rem; margin: 0; padding: 0.35rem 0.8rem; border-radius: 1rem; background: var(--jaune); font-weight: 700; }
 /* Jamais plus basse que ses commandes : sur un tout petit téléphone, cinq boutons ronds en haut, le levier et l'avertisseur en bas. */
 .tapis:has(.scene) { padding: 0; height: min(62dvh, 38rem); min-height: 22rem; }
 /* Téléphone couché, ou page agrandie à 200 % : la fenêtre est basse, la vue 3D la prend presque entière, sinon les commandes la couvrent à moitié. */
@@ -460,6 +464,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 
 .etape { display: flex; gap: 0.9rem; align-items: center; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1.2rem; padding: 0.7rem 0.9rem; }
 .etape .picto { width: 5.2rem; height: 3.9rem; flex: none; }
+/* Texte très grand : quand le mot le plus long ne tient plus à côté de l'image, la consigne passe dessous. */
+.montage .etape { flex-wrap: wrap; }
+.montage .etape > :last-child { flex: 1 1 0; min-width: min-content; }
 .etape .a-prendre { display: grid; gap: 0.4rem; flex: none; }
 .etape .rang { color: var(--sourd); font-weight: 600; }
 .etape .consigne { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
@@ -496,6 +503,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .bouton.monte .icone { width: 1.8em; height: 1.8em; }
 /* Enfoncé, il reste plein : la règle des boutons éteints (atelier) ne doit pas le pâlir. */
 .bouton.monte[aria-disabled='true'] { background: var(--vert); border-color: var(--vert); color: var(--blanc); cursor: default; opacity: 1; }
+/* Pas encore touché, il attend un instant avant d'obéir : rouge, mais éteint. */
+.bouton.monte.principal[aria-disabled='true'] { background: var(--rouge); border-color: #a3271e; opacity: 0.45; }
 .marque-monte.cachee { visibility: hidden; }
 /* Au bout du guide : le gros bouton sur toute la largeur, la sortie bien à l'écart. */
 .actions.fin { flex-direction: column; align-items: stretch; gap: 1.75rem; }
@@ -783,8 +792,9 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .atelier .outils .rangee { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4rem), 1fr)); align-items: center; gap: 0.75rem; }
 .atelier .outils .rangee .bouton { min-width: 0; justify-self: start; }
 .atelier .outils .rangee .reprise { justify-self: end; }
+.atelier .outils .rangee .au-clavier:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
 /* Les boutons viennent de changer de place : un second appui trop rapide ne déclenche rien. */
-.atelier.gele .palette, .atelier.gele .tiroirs, .atelier.gele .suite-defi, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
+.atelier.gele .tapis, .atelier.gele .palette, .atelier.gele .tiroirs, .atelier.gele .suite-defi, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
 .fiche .demande { display: grid; gap: 0.5rem; }
 .entree-atelier { margin-top: 0; }
 @media (min-width: 60rem) {
@@ -1096,10 +1106,6 @@ main:has(.atelier) { padding-bottom: 0; }
 /* Réglages : ce qui est tapé et pas encore enregistré se dit à côté du champ. */
 .attente-saisie { margin: 0; font-weight: 700; color: #a3271e; }
 .attente-saisie:empty { position: absolute; }
-/* Deux images à prendre, l'appui puis la rampe : à elles deux, la hauteur d'une consigne de trois lignes. */
-.montage .etape .a-prendre .picto:not(:only-child) { width: 3.9rem; height: 2.9rem; }
-.montage .etape .a-prendre:has(.picto + .picto) { gap: 0.3rem; }
-@media (max-width: 36rem) and (max-height: 45rem) { .montage .etape .a-prendre .picto:not(:only-child) { width: 3.6rem; height: 2.7rem; } }
 /* Téléphone : « Je veux… » et « Inventer un circuit » tiennent sur une ligne, le train ne descend pas. */
 @media (max-width: 30rem) {
   .je-veux > .actions { gap: 0.5rem; }
@@ -1368,6 +1374,40 @@ main:has(.atelier) { padding-bottom: 0; }
       .fiche .scene .de-pres span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     }
   }
+  /* Couché avec un texte très grossi, la hauteur manque : aide, vitesses, pupitre et compteur se recouvraient.
+     Deux étages. Partout couché : des plafonds en pixels, sans effet au texte ordinaire (18 px). */
+  @media (orientation: landscape) and (max-height: 34rem) {
+    .fiche .scene .rond { width: min(3.35rem, 64px); height: min(3.35rem, 64px); }
+    .fiche .scene .voyage { font-size: min(1rem, 18px); }
+    .fiche .scene .va-gare { min-height: min(3.4rem, 64px); font-size: min(0.85rem, 17px); }
+    .fiche .scene .vers-pupitre { min-width: min(4.2rem, 76px); min-height: min(3.6rem, 66px); font-size: min(0.85rem, 17px); }
+    .fiche .scene .avertisseur, .fiche .scene .levier button { min-height: min(3.4rem, 64px); font-size: min(0.8rem, 16px); }
+    .fiche .scene :is(.levier, .avertisseur, .vers-pupitre, .va-gare) .icone { width: min(1.7rem, 31px); height: min(1.7rem, 31px); }
+    .fiche .scene .compteur { max-width: max(155px, 34vh); max-height: max(155px, 34vh); }
+    /* Scène étroite pour son texte (29 rem font 522 px au texte ordinaire, sous les 568 px d'un petit téléphone) :
+       les commandes se serrent, à 60 px pour ce qui conduit, et leur texte grandit moins que le reste. */
+    @container (max-width: 29rem) {
+      .fiche .scene .reglages-train, .fiche .scene .ligne-voyage, .fiche .scene .commandes, .fiche .scene .pile { gap: 6px; }
+      .fiche .scene .rond { width: 52px; height: 52px; }
+      .fiche .scene .rond .icone { width: 30px; height: 30px; }
+      .fiche .scene .rond .dessin-loco { width: 42px; height: 28px; }
+      .fiche .scene .voyage { width: auto; min-height: 60px; gap: 0; padding: 2px 10px; font-size: min(1rem, 16px); }
+      .fiche .scene .voyage .icone { width: 20px; height: 20px; }
+      .fiche .scene .va-gare { min-width: 60px; min-height: 60px; padding: 2px 6px; font-size: min(0.85rem, 14px); }
+      .fiche .scene .de-pres span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .fiche .scene .mini-carte { width: 72px; height: 60px; }
+      .fiche .scene .commandes .aide { display: none; }
+      .fiche .scene .levier button, .fiche .scene .avertisseur, .fiche .scene .vers-pupitre { min-width: 62px; min-height: 62px; padding: 2px 6px; font-size: min(0.8rem, 14px); }
+      .fiche .scene :is(.levier, .avertisseur, .vers-pupitre, .va-gare) .icone { width: 26px; height: 26px; }
+      .fiche .scene .compteur { width: min(8.6rem, 34vh); height: min(8.6rem, 34vh); }
+      /* La manette garde ses crans de 60 px : elle descend un peu pour tenir entière dans l'image. */
+      .fiche .scene:has(.commandes .pupitre) .commandes { bottom: 5px; }
+      .fiche .scene .manette { width: 72px; }
+      .fiche .scene .manette span { font-size: 14px; }
+      .fiche .scene .manette svg { width: 30px; height: 11px; }
+      .fiche .scene:has(.commandes .pupitre) .reglages-train { right: calc(max(0.5rem, env(safe-area-inset-right)) + 72px + 6px); }
+    }
+  }
 }
 
 /* « Demander à Claude » : un outil de parent, replié. */
@@ -1380,6 +1420,8 @@ main:has(.atelier) { padding-bottom: 0; }
 .assistant .autre-envie { margin-top: 1.25rem; }
 .assistant form, .assistant > div > p { display: grid; gap: 0.7rem; justify-items: start; margin-block: 0.5rem; }
 .assistant .envie { font-weight: 700; }
+/* Le lien est dans la phrase : la marge agrandit la cible sans écarter les lignes. */
+.assistant .question a { padding-block: 0.8rem; }
 .assistant textarea { width: 100%; padding: 0.6rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font: inherit; }
 .assistant .question .code input { width: 6rem; min-height: 2.75rem; }
 

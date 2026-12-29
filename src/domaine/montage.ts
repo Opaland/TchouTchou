@@ -9,22 +9,34 @@ export function appuiAPoser(c: Circuit, cat: Catalogue, etape: number, inv: Inve
 }
 
 /**
- * Phrase courte qui dit à un enfant quelle pièce poser et comment. L'appui du pont se dit avec la pièce
- * qui va s'y poser, pas avec la suivante : il doit être là avant elle.
+ * Le guide compte les rails et les appuis du pont, chacun à son étape, l'appui juste avant le rail qui va
+ * s'y poser. Le numéro de l'étape en cours (`appuiPose` : celui de ce rail est déjà passé) et leur nombre.
  */
-export function consigne(c: Circuit, cat: Catalogue, etape: number, inv: Inventaire = {}): string {
+export function compterPas(c: Circuit, cat: Catalogue, inv: Inventaire, etape: number, appuiPose = false): { numero: number; total: number } {
+  const rails = appuisPoses(c, cat, inv).map((s) => s.rang - 1).filter((r) => r >= 0 && r < c.elements.length)
+  const passes = rails.filter((r) => r < etape).length + (appuiPose && rails.includes(etape) ? 1 : 0)
+  return { numero: etape + passes + 1, total: c.elements.length + rails.length }
+}
+
+/** Phrase courte qui dit à un enfant quel appui mettre en place avant le rail suivant ; vide s'il n'en faut pas. */
+export function consigneAppui(c: Circuit, cat: Catalogue, etape: number, inv: Inventaire = {}): string {
+  const appui = appuiAPoser(c, cat, etape, inv)
+  if (!appui) return ''
+  if (appui.genre === 'tunnel') return 'Le tunnel : pose-le sur la voie. Le pont ira dessus.'
+  return `${appui.par === 'pilier' ? 'Un pilier' : 'Le tunnel'} : le rail suivant ira dessus.`
+}
+
+/** Phrase courte qui dit à un enfant quel rail poser et comment. */
+export function consigne(c: Circuit, cat: Catalogue, etape: number): string {
   const e = c.elements[etape]
   if (!e) return ''
   const p = cat.get(e.piece)
   const depart = tracer(c, cat).poses[etape]
   const z = depart?.z ?? 0
-  const appui = appuiAPoser(c, cat, etape, inv)
-  // Court : la consigne tient en trois lignes sur un téléphone. Où le mettre au juste, le plan le montre.
-  const dessous = !appui ? '' : appui.par === 'pilier' ? 'un pilier' : 'le tunnel'
   const nom = p?.nom ?? e.piece
   if (p?.genre === 'courbe') return `${nom} : le train tourne à ${e.sens === -1 ? 'droite' : 'gauche'}.`
   if (p?.genre === 'rampe') {
-    return e.sens === -1 ? `${nom} : elle descend jusqu’au sol.` : `${nom} : elle monte.${dessous && ` D’abord, ${dessous} dessous.`}`
+    return e.sens === -1 ? `${nom} : elle descend jusqu’au sol.` : `${nom} : elle monte.`
   }
   // Un aiguillage est pris tout droit : on ne dit pas « à gauche : tout droit », on dit où reste sa branche.
   if (p?.habit === 'aiguillage-gauche' || p?.habit === 'aiguillage-droit') {
@@ -33,7 +45,7 @@ export function consigne(c: Circuit, cat: Catalogue, etape: number, inv: Inventa
   if (p?.habit === 'y-deux') return `${nom} : le bout étroit d’abord. La voie se sépare en deux.`
   if (p?.habit === 'y-un') return `${nom} : le bout large d’abord. Les deux voies se rejoignent.`
   if (p?.habit === 'plaque') return `${nom} : tourne le rail du milieu dans le sens de la voie.`
-  if (z > 1) return `${nom} : en haut.${dessous && ` D’abord, ${dessous} au bout.`}`
+  if (z > 1) return `${nom} : en haut.`
   return `${nom} : tout droit.`
 }
 
@@ -48,6 +60,10 @@ export interface Avancement {
   absentes: number[]
   /** Le circuit tel qu'on le monte après un échange de rails ; l'étape et les absentes le comptent. */
   adapte?: string
+  /** L'appui du pont qui précède le rail de l'étape est déjà passé. */
+  appui?: true
+  /** Les rangs des rails dont l'appui n'a pas été trouvé. */
+  sansAppui?: number[]
 }
 
 const LETTRES_CIRCUIT = new RegExp(`^[${Object.keys(LETTRES).join('')}]{1,${MAX_PIECES}}$`)
@@ -55,22 +71,26 @@ const LETTRES_CIRCUIT = new RegExp(`^[${Object.keys(LETTRES).join('')}]{1,${MAX_
 /** Remet d'aplomb un avancement lu sur l'appareil ; `null` s'il n'y a rien à reprendre. */
 export function assainirAvancement(v: unknown): Avancement | null {
   if (typeof v !== 'object' || v === null) return null
-  const { circuit, etape, absentes, adapte: lu } = v as Record<string, unknown>
+  const { circuit, etape, absentes, adapte: lu, appui: pose, sansAppui: sans } = v as Record<string, unknown>
   if (typeof circuit !== 'string' || !LETTRES_CIRCUIT.test(circuit)) return null
   const adapte = typeof lu === 'string' && LETTRES_CIRCUIT.test(lu) && lu !== circuit ? lu : undefined
-  // À zéro, rien n'est posé : ce n'est pas un montage en cours, sauf si l'on a déjà échangé un rail.
-  if (typeof etape !== 'number' || !Number.isInteger(etape) || etape < (adapte ? 0 : 1) || etape > (adapte ?? circuit).length) return null
-  const rangs = Array.isArray(absentes) ? absentes.filter((i): i is number => typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < etape) : []
-  return { circuit, etape, absentes: [...new Set(rangs)].sort((a, b) => a - b), ...(adapte ? { adapte } : {}) }
+  const appui = pose === true
+  // À zéro, rien n'est posé : ce n'est pas un montage en cours, sauf si l'on a déjà échangé un rail ou passé un appui.
+  if (typeof etape !== 'number' || !Number.isInteger(etape) || etape < (adapte || appui ? 0 : 1) || etape > (adapte ?? circuit).length) return null
+  const rangs = (liste: unknown, fin: number) =>
+    Array.isArray(liste) ? [...new Set(liste.filter((i): i is number => typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < fin))].sort((a, b) => a - b) : []
+  const sansAppui = rangs(sans, appui ? etape + 1 : etape)
+  return { circuit, etape, absentes: rangs(absentes, etape), ...(adapte ? { adapte } : {}), ...(appui ? { appui } : {}), ...(sansAppui.length ? { sansAppui } : {}) }
 }
 
 /**
  * Ce qu'il faut pour rouvrir le guide de ce circuit là où on l'avait laissé ; `null` si ce n'est pas
  * lui qu'on montait, ou si toutes ses pièces étaient posées : un guide fini se rouvre au début.
  */
-export function reprise(a: Avancement | null, c: Circuit): (Pick<Avancement, 'etape' | 'absentes'> & { elements?: Element[] }) | null {
+export function reprise(a: Avancement | null, c: Circuit): (Pick<Avancement, 'etape' | 'absentes' | 'appui' | 'sansAppui'> & { elements?: Element[] }) | null {
   if (!a || a.circuit !== encoder(c)) return null
   const elements = a.adapte ? decoder(a.adapte) : null
   if (a.etape >= (elements ?? c.elements).length) return null
-  return { etape: a.etape, absentes: a.absentes, ...(elements ? { elements } : {}) }
+  const { etape, absentes, appui, sansAppui } = a
+  return { etape, absentes, ...(appui ? { appui } : {}), ...(sansAppui ? { sansAppui } : {}), ...(elements ? { elements } : {}) }
 }

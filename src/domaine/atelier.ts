@@ -65,6 +65,54 @@ export function dernierBloc(elements: Element[]): number {
   return PAIRES.some(([x, y]) => x === a && y === b) ? 2 : 1
 }
 
+const enPaire = (a: Element | undefined, b: Element | undefined) => PAIRES.some(([x, y]) => x === a?.piece && y === b?.piece)
+
+/** Le rail de rang `rang` et, s'il est d'une paire, son jumeau : `[début, fin]`, la fin exclue. */
+export function blocDe(elements: Element[], rang: number): [number, number] {
+  for (let i = 0; i < elements.length; ) {
+    const fin = i + (enPaire(elements[i], elements[i + 1]) ? 2 : 1)
+    if (rang < fin) return [i, fin]
+    i = fin
+  }
+  return [elements.length, elements.length]
+}
+
+/** Pose des pièces après le rail `apres` (après son jumeau s'il est d'une paire) ; -1 : avant le premier. */
+export function inserer(elements: Element[], apres: number, pieces: Element[]): Element[] {
+  const ici = apres < 0 ? 0 : blocDe(elements, apres)[1]
+  return [...elements.slice(0, ici), ...pieces.map((e) => ({ ...e })), ...elements.slice(ici)]
+}
+
+/**
+ * Enlève le rail `rang`, avec son jumeau. `choisi` est le rang du rail d'avant (-1 : le départ) :
+ * ce qu'on repose après lui revient exactement à la place.
+ */
+export function enlever(elements: Element[], rang: number): { elements: Element[]; choisi: number } {
+  const [debut, fin] = blocDe(elements, rang)
+  return { elements: [...elements.slice(0, debut), ...elements.slice(fin)], choisi: debut - 1 }
+}
+
+/**
+ * Le rail peint sous le doigt, à `seuil` millimètres près ; `null` au large de la voie. Deux voies au même
+ * endroit : la plus haute, qui est peinte par-dessus.
+ */
+export function railPres(elements: Element[], cat: Catalogue, ou: { x: number; y: number }, seuil: number): number | null {
+  const { poses } = tracer(circuit(elements), cat)
+  let rang: number | null = null
+  let ecart = seuil
+  let hauteur = -Infinity
+  elements.forEach((e, i) => {
+    for (let k = 0; k <= 10; k++) {
+      const p = avancerPartiel(poses[i] ?? ORIGINE, e, cat, k / 10)
+      const d = Math.hypot(p.x - ou.x, p.y - ou.y)
+      // Deux distances à une largeur de rainure près se valent : la hauteur tranche.
+      const mieux = rang === null ? d <= ecart : d < ecart - 8 || (d < ecart + 8 && p.z > hauteur)
+      if (mieux) [rang, ecart, hauteur] = [i, d, p.z]
+    }
+  })
+  return rang
+}
+
 /** Les pièces de la maison que la caisse permet de poser. */
 export function gestesMaison(inventaire: Inventaire): Geste[] {
   return PALETTE_MAISON.filter((g) => elementsDuGeste(g).every((e) => (inventaire[e.piece] ?? 0) > 0))
@@ -164,14 +212,19 @@ export interface Possibilite {
 /** Ce qui peut porter un pont : les piliers, et le tunnel des coffrets Ikea. */
 const appuis = (inv: Inventaire) => (inv['pilier'] ?? 0) + (inv[PILIER_TUNNEL] ?? 0)
 
-/** Pour chaque geste (ceux de la palette, sauf avis contraire) : combien il en reste, et s'il est permis ici. */
-export function possibilites(elements: Element[], inventaire: Inventaire, cat: Catalogue, illimitee = false, gestes: Geste[] = PALETTE): Possibilite[] {
+/**
+ * Pour chaque geste (ceux de la palette, sauf avis contraire) : combien il en reste, et s'il est permis ici.
+ * `apres` : le rail après lequel la pièce se poserait ; le bout de la voie, sauf avis contraire.
+ */
+export function possibilites(elements: Element[], inventaire: Inventaire, cat: Catalogue, illimitee = false, gestes: Geste[] = PALETTE, apres = elements.length - 1): Possibilite[] {
   const c = circuit(elements)
   const pris = compter(c)
-  const { fin } = tracer(c, cat)
+  // La hauteur et la voisine se lisent à l'endroit de la pose ; les comptes, sur le circuit entier.
+  const avant = elements.slice(0, apres + 1)
+  const { fin } = tracer(circuit(avant), cat)
   const enHaut = fin.z > 1
   const piliers = Math.max(0, appuis(inventaire) - piliersRequis(c, cat))
-  const derniere = elements.at(-1)
+  const derniere = avant.at(-1)
   return gestes.map((geste) => {
     const e = geste.element
     const suite = elementsDuGeste(geste)
@@ -208,7 +261,8 @@ export type Bilan =
   | { etat: 'rampe'; ou: { x: number; y: number } }
   /** La route, la branche ou les arcs d'une pièce tombent sur une autre voie. */
   | { etat: 'deborde'; ou: { x: number; y: number } }
-  | { etat: 'ouvert'; distance: number; deTravers: boolean; enHaut: boolean }
+  /** `auDepart` : le bout est revenu à l'endroit du départ, de travers ou à une autre hauteur. */
+  | { etat: 'ouvert'; distance: number; deTravers: boolean; enHaut: boolean; auDepart: boolean }
   | { etat: 'ferme' }
 
 interface Echantillon {
@@ -272,7 +326,7 @@ export function bilan(elements: Element[], cat: Catalogue, largeur: number, tol:
   const gene = malPosee(elements, cat, largeur, ferme)
   if (gene) return gene
   if (ferme) return { etat: 'ferme' }
-  return { etat: 'ouvert', distance: ecart.distance, deTravers: proche && ecart.angle > tol.angle, enHaut }
+  return { etat: 'ouvert', distance: ecart.distance, deTravers: proche && ecart.angle > tol.angle, enHaut, auDepart: proche }
 }
 
 /** Ce qui empêche de finir : la caisse n'a plus de quoi tourner, plus de quoi revenir, ou on ne sait pas. */

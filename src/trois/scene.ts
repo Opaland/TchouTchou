@@ -1,4 +1,3 @@
-import { tunnelSousPont } from './appuis'
 import { PLANS_RA, type EtatRA } from '../domaine/ra'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -20,7 +19,7 @@ import { appuisPoses } from '../domaine/validation'
 import { creerCoffret } from './coffret'
 import { creerPays, type CoinVivant } from './decor'
 import { fusionner, separerTeintes } from './fusion'
-import { habitEnRelief } from './habits'
+import { bande, EPAISSEUR, ouvrages } from './ouvrages'
 import { DEPASSEMENT_ROUTE } from '../domaine/pieces'
 import { GRAND_CIRCUIT } from '../domaine/relief'
 import { creerLocomotive, creerWagon, genreDessine, liberer, RAYON_ROUE, reculsDeLaRame, type Vehicule } from './vehicules'
@@ -163,8 +162,6 @@ export interface Scene3D {
   detruire: () => void
 }
 
-const EPAISSEUR = 12
-
 /** Ce qui se touche dans le paysage : le repère visé, et la taille du coin en millimètres. */
 const PORTEES: Record<string, { coin: 'gare' | CoinVivant; rayon: number }> = {
   quai: { coin: 'gare', rayon: 75 },
@@ -176,45 +173,6 @@ const PORTEES: Record<string, { coin: 'gare' | CoinVivant; rayon: number }> = {
 /** Du plan (x, y, hauteur z) vers three.js (y vers le haut). */
 function versTrois(p: { x: number; y: number; z: number }, dessus = 0): THREE.Vector3 {
   return new THREE.Vector3(p.x, p.z + dessus, -p.y)
-}
-
-/** Bande de section rectangulaire qui suit une suite de poses. */
-function bande(poses: Pose[], decalage: number, largeur: number, bas: number, haut: number): THREE.BufferGeometry {
-  const sommets: number[] = []
-  const indices: number[] = []
-  poses.forEach((p, i) => {
-    const cap = (p.cap * Math.PI) / 180
-    const nx = -Math.sin(cap)
-    const ny = Math.cos(cap)
-    for (const cote of [-1, 1]) {
-      const x = p.x + nx * (decalage + (cote * largeur) / 2)
-      const y = p.y + ny * (decalage + (cote * largeur) / 2)
-      sommets.push(x, p.z + bas, -y, x, p.z + haut, -y)
-    }
-    if (i > 0) {
-      const a = (i - 1) * 4
-      const b = i * 4
-      // dessus, dessous, flanc droit, flanc gauche
-      indices.push(a + 1, a + 3, b + 3, a + 1, b + 3, b + 1)
-      indices.push(a, b + 2, a + 2, a, b, b + 2)
-      indices.push(a, a + 1, b + 1, a, b + 1, b)
-      indices.push(a + 2, b + 3, a + 3, a + 2, b + 2, b + 3)
-    }
-  })
-  const fin = (poses.length - 1) * 4
-  indices.push(0, 2, 3, 0, 3, 1, fin, fin + 3, fin + 2, fin, fin + 1, fin + 3)
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(sommets, 3))
-  // Les triangles ci-dessus tournaient vers l'intérieur : le rail était rendu à
-  // l'envers, et son dessus restait dans sa propre ombre. On les retourne.
-  for (let i = 0; i < indices.length; i += 3) [indices[i + 1], indices[i + 2]] = [indices[i + 2]!, indices[i + 1]!]
-  g.setIndex(indices)
-  // Faces à plat : avec des sommets partagés, le dessus du rail héritait d'une
-  // normale de biais et sa teinte s'éloignait de celle de la légende.
-  const aPlat = g.toNonIndexed()
-  g.dispose()
-  aPlat.computeVertexNormals()
-  return aPlat
 }
 
 /** Petits traits en travers de la voie, en un seul objet : ils défilent et donnent la vitesse. */
@@ -243,12 +201,6 @@ function traverses(circuit: Circuit, cat: Catalogue, poses: Pose[], largeur: num
   g.setAttribute('position', new THREE.Float32BufferAttribute(sommets, 3))
   g.setAttribute('normal', new THREE.Float32BufferAttribute(normales, 3))
   return g
-}
-
-function boite(l: number, h: number, p: number, matiere: THREE.Material): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), matiere)
-  m.castShadow = true
-  return m
 }
 
 const JOUR = { ciel: '#bfe6fb', haut: 1.45, ambiance: 0.55, soleil: 1.4, teinte: '#fff4dd' }
@@ -367,17 +319,6 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const aLaMain = situerAvec(options.decors ?? [], circuit, cat, largeur, options.origine)
   const routesPosees = aLaMain.flatMap(({ decor, rang }) => (decor.genre === 'passage' ? [{ ...decor, z: 0, rang: rang! }] : []))
   const passagesPoses = routesPosees.map((p) => p.rang)
-  // Passage à niveau, clochette, arcs de pont, branche d'aiguillage : ce qui dépasse du rail.
-  const habiller = (piece: string, ou: { x: number; y: number; z: number; cap: number }) => {
-    const type = cat.get(piece)
-    if (!type?.habit) return
-    const habit = habitEnRelief(type.habit, type.longueur ?? 0, largeur, EPAISSEUR)
-    habit.position.copy(versTrois(ou))
-    habit.rotation.y = (ou.cap * Math.PI) / 180
-    voie.add(habit)
-  }
-  circuit.elements.forEach((el, i) => habiller(el.piece, avancerPartiel(poses[i]!, el, cat, 0.5)))
-  for (const p of routesPosees) habiller('passage-a-niveau', p)
   if (circuit.elements.length > 0) {
     const traits = new THREE.Mesh(
       traverses(circuit, cat, poses, largeur),
@@ -393,20 +334,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   })
   // Les piliers sous chaque jonction en hauteur, avec leur chapeau.
   const appuis = appuisPoses(circuit, cat, options.caisse ?? {}, largeur)
-  appuis.forEach((p) => {
-    reperes.push({ niveau: 'pilier', point: versTrois({ ...p, z: p.z / 2 }) })
-    if (p.par === 'tunnel') {
-      voie.add(tunnelSousPont(p, largeur))
-      return
-    }
-    const pilier = boite(largeur + 8, p.z, 30, bleuPilier)
-    pilier.position.copy(versTrois({ ...p, z: p.z / 2 }))
-    pilier.rotation.y = (p.cap * Math.PI) / 180
-    const pied = boite(largeur + 16, 5, 38, bleuPilier)
-    pied.position.copy(versTrois({ ...p, z: 2.5 }))
-    pied.rotation.y = pilier.rotation.y
-    voie.add(pilier, pied)
-  })
+  for (const p of appuis) reperes.push({ niveau: 'pilier', point: versTrois({ ...p, z: p.z / 2 }) })
+  // Passage à niveau, clochette, arcs de pont, branche d'aiguillage, piliers : ce qui dépasse du rail.
+  for (const o of ouvrages(circuit, cat, largeur, appuis, routesPosees, bleuPilier)) voie.add(o.objet)
   // Tous les bois peints ne diffèrent que par leur teinte : ils partent en un seul objet, avec leur ombre.
   const peintes = new Set<THREE.Material>([...matieres.values(), ...bords.values(), bleuPilier])
   monde.add(fusionner(voie, { peintes, commune: new THREE.MeshStandardMaterial({ roughness: 0.7, vertexColors: true }) }))

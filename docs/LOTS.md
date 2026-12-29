@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 252 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 257 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -456,7 +456,7 @@ En 1.3.0 : l’issue 707 (lot 241) est réglée ; le lot reste à faire pour les
 | 236 | Jeu, en partie : commandes assez grandes, refus compris, rien à faire défiler | 696, 695, 574, 572, 570, 552, 721, 720, 573, 692 | 🔨 |
 | 237 | Jeu, menu et retour : la place, les étoiles et le focus ne se perdent plus | 528, 527, 529, 571, 700, 699, 698, 701, 549, 550 | 🔨 |
 | 238 | Sons : avertisseur, carillon et sonnette reconnaissables, à un niveau juste | 541, 532, 531, 533, 534, 538, 298, 305, 542, 543 | 🔨 |
-| 239 | Atelier : un circuit en cours ou gardé ne se perd plus et porte le bon nom | 158, 160, 482, 161, 153, 493, 155, 152, 491, 171 | ⬜ |
+| 239 | Atelier : un circuit en cours ou gardé ne se perd plus et porte le bon nom | 158, 160, 482, 161, 153, 493, 155, 152, 491 | 🔨 |
 | 240 | Idées : des cartes justes, et « D’autres idées » qui ne se répète pas | 257, 239, 436, 438, 400, 401, 381, 386, 664, 361 | 🔨 |
 | 241 | Fiche et « Mes circuits » : les boutons à portée et des comptes qui concordent | 602, 719, 718, 450, 224, 707, 220, 229, 362, 604 | ⬜ |
 | 242 | Guide de montage : aucune pièce comptée deux fois, rien d’oublié au retour | 583, 357, 397, 622, 709, 686, 356, 339, 582, 492 | 🔨 |
@@ -465,7 +465,7 @@ En 1.3.0 : l’issue 707 (lot 241) est réglée ; le lot reste à faire pour les
 | 245 | En relief et dans la locomotive : le train et la gare bien visibles | 524, 691, 668, 207, 512, 200, 519, 518, 517, 516 | 🔨 |
 | 246 | Gare : « Gare » et « Arrêt » disent ce que le train va faire | 418, 375, 429, 704, 705, 706, 395, 394, 374 | 🔨 |
 | 247 | Trains : dessins sans défaut, noms sans confusion | 563, 561, 560, 562, 316, 315, 314, 508, 306 | ⬜ |
-| 248 | Caisse et comptage par photos : rien de perdu, des totaux justes | 502, 675, 409, 348, 134, 327, 317, 318, 472, 674 | ⬜ |
+| 248 | Caisse et comptage par photos : rien de perdu, des totaux justes | 502, 675, 409, 348, 134, 327, 317, 318, 472, 674 | 🔨 |
 | 249 | Sauvegarde et mémoire pleine : on est prévenu avant de perdre quelque chose | 677, 679, 680, 611, 610, 388, 623, 678, 681, 612 | 🔨 |
 | 250 | Ma pièce : on la retrouve, et le plan se lit et se règle | 177, 190, 187, 188, 181, 182, 189, 186, 291, 184 | ⬜ |
 | 251 | Texte agrandi et petits écrans : rien ne déborde ni ne passe sous le menu | 387, 487, 130, 129, 390, 497, 484, 485, 431, 513 | ⬜ |
@@ -490,6 +490,12 @@ Demande du propriétaire (29/12/2026), photos à l'appui. Conception :
 | 254 | « Croiser deux trains » : deux Y, deux boucles, et les trains changent de voie | — | ✅ |
 | 255 | Le croisement en Y parmi les idées, avec sa fiche, son guide pas à pas et sa vue en relief | — | ⬜ |
 | 256 | Un Y réunit deux voies en une seule, qui passe sous un pont | — | ⬜ |
+
+## 34. L’atelier, au milieu (lot 257)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+| --- | --- | --- | --- |
+| 257 | Atelier : on change un rail au milieu d’un grand circuit sans tout défaire | 171 | ✅ |
 
 ## Déjà en ligne
 

@@ -25,11 +25,15 @@ export interface Position {
   tete: number
   /** Du nez vers la queue, dans le sens de marche du moment. */
   vehicules: GenreVehicule[]
+  /** La place de chaque véhicule, rapportée à `LONGUEURS` : moins de 1 pour un long train sur un petit circuit. */
+  echelle?: number
 }
 
 export type Aiguilles = Record<string, number>
 
-export const longueurDe = (p: Pick<Position, 'vehicules'>) => p.vehicules.reduce((s, v) => s + LONGUEURS[v], 0)
+export const longueurVehicule = (p: Pick<Position, 'echelle'>, v: GenreVehicule) => LONGUEURS[v] * (p.echelle ?? 1)
+
+export const longueurDe = (p: Pick<Position, 'vehicules' | 'echelle'>) => p.vehicules.reduce((s, v) => s + longueurVehicule(p, v), 0)
 
 const total = (r: Reseau, chemin: Troncon[]) => chemin.reduce((s, t) => s + r.segments.get(t.seg)!.longueur, 0)
 
@@ -89,9 +93,9 @@ export function retourner(r: Reseau, p: Position): void {
 }
 
 /** Pose un train le nez à `s` millimètres du début du segment, tourné dans le sens `sens`. */
-export function poser(r: Reseau, aiguilles: Aiguilles, seg: string, s: number, sens: 1 | -1, vehicules: GenreVehicule[]): Position {
+export function poser(r: Reseau, aiguilles: Aiguilles, seg: string, s: number, sens: 1 | -1, vehicules: GenreVehicule[], echelle = 1): Position {
   const l = r.segments.get(seg)!.longueur
-  const p: Position = { chemin: [{ seg, sens }], tete: sens === 1 ? s : l - s, vehicules }
+  const p: Position = { chemin: [{ seg, sens }], tete: sens === 1 ? s : l - s, vehicules, ...(echelle !== 1 ? { echelle } : {}) }
   // Ce qui dépasse derrière se range sur les voies d'avant : on retourne, on allonge, on remet.
   // Les aiguillages ne gardent pas la trace de cette pose.
   const copie = { ...aiguilles }

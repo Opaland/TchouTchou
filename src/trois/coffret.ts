@@ -40,7 +40,7 @@ const VISEES: Record<GenreJouet, [string, number]> = {
   banc: ['banc', 8],
 }
 
-export function creerCoffret(c: Circuit, cat: Catalogue, largeur: number, decor: readonly Decor[]): Coffret {
+export function creerCoffret(c: Circuit, cat: Catalogue, largeur: number, decor: readonly Decor[], recueillir?: (j: Jouet, objet: THREE.Object3D) => void): Coffret {
   const jouets = placerCoffret(c, cat, largeur, decor)
 
   // Peu de facettes : le budget de triangles de la vue est petit, et ces jouets sont petits à l'écran.
@@ -218,6 +218,7 @@ export function creerCoffret(c: Circuit, cat: Catalogue, largeur: number, decor:
     g.position.set(j.x, 0, -j.y)
     g.rotation.y = (j.cap * Math.PI) / 180
     fixe.add(g)
+    recueillir?.(j, g)
     const [niveau, haut] = VISEES[j.genre]
     reperes.push({ niveau, point: new THREE.Vector3(j.x, haut, -j.y) })
   }

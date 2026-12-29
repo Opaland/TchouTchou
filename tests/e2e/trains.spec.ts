@@ -41,8 +41,8 @@ test('« Mes trains » : on compte ses locomotives, wagons et voitures, et c’e
   await expect(nombre(page, 'Locomotive')).toHaveValue('1')
   await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('2')
   expect(await garde(page)).toEqual({ locomotive: 1, wagon: 2, voiture: 4 })
-  // Les véhicules ne sont pas des rails : on ne peut toujours pas chercher de circuit avec eux seuls.
-  await expect(page.getByRole('button', { name: 'Chercher des circuits' })).toBeDisabled()
+  // Les véhicules ne sont pas des rails : sans rail, on ne propose que des circuits d’essai.
+  await expect(page.getByRole('button', { name: 'Voir des circuits d’essai' })).toBeVisible()
   await expect(page.getByText('7 véhicules dans la caisse')).toBeVisible()
 
   await recharger(page)
@@ -61,7 +61,8 @@ test('un nombre démesuré est ramené à 99, et le champ le montre en le quitta
 
 test('les coffrets avec un train ajoutent leurs véhicules, à vérifier sur la boîte ; l’annulation les retire', async ({ page }) => {
   await arriver(page)
-  await expect(page.getByText(/trois véhicules.*à vérifier sur votre boîte/)).toBeVisible()
+  await expect(page.getByText(/à vérifier sur votre boîte/)).toBeVisible()
+  await expect(page.getByText(/trois véhicules \(une locomotive et deux wagons\)/)).toBeVisible()
   await page.getByRole('button', { name: /Ajouter Lillabo 45/ }).click()
   await expect(nombre(page, 'Locomotive')).toHaveValue('1')
   await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('2')
