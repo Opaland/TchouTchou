@@ -9,6 +9,7 @@ import { extname, join, normalize } from 'node:path'
 import { expect, test as base, type Page } from '@playwright/test'
 import { franchirLaPorte } from './porte'
 import { CODES } from '../../src/vues/codeAdulte'
+import { AMBIANCES } from '../../src/jeu/ambiance'
 
 
 const TYPES: Record<string, string> = {
@@ -72,6 +73,37 @@ test('sans réseau, l’application installée s’ouvre quand même', async ({ 
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+})
+
+test('sans réseau, « Chef de gare » se dessine par tous les temps, effets au plus fort', async ({ page, context, site }) => {
+  // Six tables au rendu le plus fin, calculées par le processeur : plusieurs minutes sur une machine chargée.
+  test.setTimeout(600_000)
+  // Une petite fenêtre : sans carte graphique, chaque point peint se paie.
+  await page.setViewportSize({ width: 390, height: 700 })
+  await installee(page, site.adresse)
+  // Le niveau de rendu le plus fin charge tous les effets ; sans carte graphique, le jeu n'en prendrait aucun.
+  await page.evaluate(() => localStorage.setItem('tchoutchou-jeu-qualite', 'maximum'))
+  // Plus rien au bout du fil, et le navigateur hors ligne : seul ce que l'appareil a gardé peut répondre.
+  site.retirer('')
+  await context.setOffline(true)
+  const manques: string[] = []
+  // Les enregistrements (.mp3) ne sont pas gardés hors ligne, et ne l'étaient pas avant ce rendu : ils sont à part.
+  const noter = (adresse: string) => void (adresse.endsWith('.mp3') || manques.push(adresse))
+  page.on('requestfailed', (demande) => noter(demande.url()))
+  page.on('response', (reponse) => reponse.ok() || noter(reponse.url()))
+  page.on('pageerror', (erreur) => manques.push(erreur.message))
+  for (const ambiance of AMBIANCES) {
+    await page.evaluate((a) => localStorage.setItem('tchoutchou-jeu-ambiance', a), ambiance)
+    await page.reload()
+    await page.getByRole('button', { name: 'Jouer', exact: true }).click()
+    await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+    const toile = page.getByRole('img', { name: 'La table de rails en trois dimensions' })
+    // Dix images : la table est dessinée, les effets chargés à la demande ont été demandés.
+    await expect
+      .poll(() => toile.evaluate((c) => (c as unknown as { sonde?: () => { images: number } }).sonde?.().images ?? 0), { timeout: 90_000 })
+      .toBeGreaterThan(10)
+    expect(manques, ambiance).toEqual([])
+  }
 })
 
 test('une nouvelle version publiée : un bandeau, rien ne se recharge tant qu’on n’a pas touché', async ({ page, site }) => {

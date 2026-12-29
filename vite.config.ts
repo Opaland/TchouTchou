@@ -25,6 +25,18 @@ const REGLES = [
   "form-action 'none'",
 ].join('; ')
 
+/**
+ * Babylon porte ses effets en deux langues ; le jeu ne dessine qu'en WebGL (GLSL). Les textes pour WebGPU
+ * seraient mis en cache sur chaque téléphone sans jamais servir : on les vide.
+ */
+function sansWebGPU(): Plugin {
+  return {
+    name: 'sans-webgpu',
+    apply: 'build',
+    load: (id) => (id.includes('/@babylonjs/core/ShadersWGSL/') ? 'export {}' : null),
+  }
+}
+
 function reglesDeContenu(): Plugin {
   return {
     name: 'regles-de-contenu',
@@ -42,6 +54,7 @@ export default defineConfig({
   plugins: [
     react(),
     reglesDeContenu(),
+    sansWebGPU(),
     VitePWA({
       // Une nouvelle version attend un appui (`etat/maj.ts`) : un rechargement imposé perdait les photos à compter.
       registerType: 'prompt',
@@ -49,7 +62,12 @@ export default defineConfig({
       // Le client du comptage par photo est lourd et ne sert qu'aux parents qui ont une clé :
       // il n'est pas téléchargé d'avance. Aucune règle de cache à l'exécution : rien de ce qui
       // part chez Anthropic, ni de ce qui en revient, n'est gardé par le service worker.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], globIgnores: ['**/analyse-*.js', '**/node.browser-*.js'] },
+      // Le moteur du jeu dépasse les 2 Mo que le cache accepte par défaut.
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        globIgnores: ['**/analyse-*.js', '**/node.browser-*.js'],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+      },
       manifest: {
         name: 'TchouTchou',
         short_name: 'TchouTchou',

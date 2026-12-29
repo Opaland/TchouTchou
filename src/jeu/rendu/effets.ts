@@ -1,0 +1,219 @@
+/** Les effets : ombres, traitement de l'image, occlusion, halo, rayons de soleil, pluie, neige et fumée. */
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
+import { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cascadedShadowGenerator'
+import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
+import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline'
+import { SSAO2RenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline'
+import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent'
+import '@babylonjs/core/Rendering/depthRendererSceneComponent'
+import '@babylonjs/core/Rendering/geometryBufferRendererSceneComponent'
+import '@babylonjs/core/Rendering/prePassRendererSceneComponent'
+import { VolumetricLightScatteringPostProcess } from '@babylonjs/core/PostProcesses/volumetricLightScatteringPostProcess'
+import { GlowLayer } from '@babylonjs/core/Layers/glowLayer'
+import '@babylonjs/core/Layers/effectLayerSceneComponent'
+import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem'
+import '@babylonjs/core/Particles/particleSystemComponent'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
+import { Texture } from '@babylonjs/core/Materials/Textures/texture'
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
+import type { Mesh } from '@babylonjs/core/Meshes/mesh'
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
+import type { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera'
+import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
+import type { Scene } from '@babylonjs/core/scene'
+import type { Qualite } from './qualite'
+import { bouffee } from './textures'
+
+export interface Effets {
+  porterOmbre: (m: AbstractMesh) => void
+  nettete: (distance: number | null) => void
+  detruire: () => void
+}
+
+interface Besoins {
+  qualite: Qualite
+  nuit: number
+  rayons: boolean
+  halos: Mesh[]
+}
+
+export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: DirectionalLight, casters: Set<AbstractMesh>, b: Besoins): Effets {
+  const fin = b.qualite === 'maximum'
+  const aJeter: Array<{ dispose: () => void }> = []
+
+  // Économe : pas d'ombres du tout. Sans carte graphique, les lire en chaque point coûte une image sur trois.
+  let ombres: ShadowGenerator | null = null
+  // Allégé : les roues et les bielles ne portent pas d'ombre, autant de dessins en moins à chaque image.
+  const porte = (m: AbstractMesh) => fin || !m.metadata?.menu
+  if (b.qualite !== 'econome') {
+    if (fin) {
+      const csm = new CascadedShadowGenerator(2048, soleil)
+      csm.numCascades = 3
+      csm.stabilizeCascades = true
+      csm.shadowMaxZ = 320
+      csm.lambda = 0.82
+      csm.cascadeBlendPercentage = 0.08
+      csm.usePercentageCloserFiltering = true
+      csm.filteringQuality = ShadowGenerator.QUALITY_HIGH
+      ombres = csm
+    } else {
+      ombres = new ShadowGenerator(1024, soleil)
+      ombres.usePercentageCloserFiltering = true
+      ombres.filteringQuality = ShadowGenerator.QUALITY_MEDIUM
+    }
+    ombres.bias = 0.004
+    ombres.normalBias = 0.12
+    ombres.darkness = 0.08
+    for (const m of casters) if (porte(m)) ombres.addShadowCaster(m, false)
+    aJeter.push(ombres)
+  }
+
+  if (fin && SSAO2RenderingPipeline.IsSupported) {
+    const ssao = new SSAO2RenderingPipeline('occlusion', scene, { ssaoRatio: 0.6, blurRatio: 1 }, [camera])
+    ssao.radius = 1.8
+    ssao.totalStrength = 1.05
+    ssao.base = 0.08
+    ssao.samples = 16
+    ssao.maxZ = 420
+    ssao.minZAspect = 0.5
+    ssao.expensiveBlur = true
+    aJeter.push({ dispose: () => ssao.dispose(true) })
+  }
+
+  let pipeline: DefaultRenderingPipeline | null = null
+  if (b.qualite !== 'econome') {
+    const p = new DefaultRenderingPipeline('image', true, scene, [camera])
+    p.samples = fin ? 4 : 1
+    p.fxaaEnabled = true
+    p.bloomEnabled = true
+    p.bloomThreshold = 0.82
+    p.bloomWeight = 0.22 + 0.25 * b.nuit
+    p.bloomKernel = fin ? 64 : 32
+    p.bloomScale = 0.5
+    if (fin) {
+      p.sharpenEnabled = true
+      p.sharpen.edgeAmount = 0.18
+      p.depthOfFieldBlurLevel = 0
+      p.depthOfField.focalLength = 70
+      p.depthOfField.fStop = 5
+    }
+    pipeline = p
+    aJeter.push(p)
+  }
+
+  if (b.qualite !== 'econome' && b.nuit > 0.3) {
+    const halo = new GlowLayer('halo', scene, { mainTextureRatio: 0.5, blurKernelSize: 40 })
+    halo.intensity = 0.55 * b.nuit
+    for (const m of b.halos) halo.addIncludedOnlyMesh(m)
+    aJeter.push(halo)
+  }
+
+  if (fin && b.rayons) {
+    const disque = MeshBuilder.CreateDisc('astre', { radius: 34, tessellation: 32 }, scene)
+    disque.billboardMode = 7
+    disque.position.copyFrom(camera.target.subtract(soleil.direction.normalizeToNew().scale(900)))
+    const m = new StandardMaterial('astre', scene)
+    m.disableLighting = true
+    m.emissiveColor = new Color3(1, 0.68, 0.34)
+    m.fogEnabled = false
+    disque.material = m
+    disque.isPickable = false
+    const rayons = new VolumetricLightScatteringPostProcess('rayons', 1, camera, disque, 60, Texture.BILINEAR_SAMPLINGMODE, scene.getEngine() as never, false)
+    rayons.exposure = 0.22
+    rayons.decay = 0.965
+    rayons.weight = 0.45
+    rayons.density = 0.85
+    aJeter.push({
+      dispose: () => {
+        rayons.dispose(camera)
+        disque.dispose(false, true)
+      },
+    })
+  }
+
+  return {
+    porterOmbre: (m) => porte(m) && ombres?.addShadowCaster(m, false),
+    nettete(distance) {
+      if (!pipeline || !fin) return
+      pipeline.depthOfFieldEnabled = distance !== null
+      if (distance !== null) pipeline.depthOfField.focusDistance = distance * 1000
+    },
+    detruire() {
+      for (const e of aJeter.reverse()) e.dispose()
+    },
+  }
+}
+
+/** La pluie ou la neige, dans une boîte qui suit le regard. */
+export function precipitations(scene: Scene, genre: 'pluie' | 'neige', qualite: Qualite, centre: Vector3): ParticleSystem {
+  const pluie = genre === 'pluie'
+  const max = (pluie ? 3200 : 3000) * (qualite === 'maximum' ? 1 : qualite === 'allege' ? 0.45 : 0.15)
+  const f = new ParticleSystem(genre, max, scene)
+  f.particleTexture = bouffee(scene, pluie ? 'goutte' : 'flocon')
+  f.emitter = centre
+  f.minEmitBox = new Vector3(-90, pluie ? 40 : 8, -90)
+  f.maxEmitBox = new Vector3(90, pluie ? 70 : 55, 90)
+  if (pluie) {
+    f.billboardMode = ParticleSystem.BILLBOARDMODE_STRETCHED
+    f.direction1 = new Vector3(-9, -95, -2)
+    f.direction2 = new Vector3(-7, -110, 2)
+    f.minSize = 0.55
+    f.maxSize = 0.8
+    f.minScaleX = f.maxScaleX = 1.3
+    f.minScaleY = 4
+    f.maxScaleY = 6
+    f.minLifeTime = f.maxLifeTime = 0.65
+    f.color1 = new Color4(0.82, 0.88, 0.98, 0.95)
+    f.color2 = new Color4(0.9, 0.94, 1, 0.75)
+    f.emitRate = max / 0.65
+  } else {
+    f.direction1 = new Vector3(-2.5, -6, -2)
+    f.direction2 = new Vector3(2.5, -10, 2)
+    f.minSize = 0.3
+    f.maxSize = 0.8
+    f.minLifeTime = 4
+    f.maxLifeTime = 7
+    f.color1 = new Color4(1, 1, 1, 0.95)
+    f.color2 = new Color4(0.93, 0.96, 1, 0.75)
+    f.emitRate = max / 5.5
+  }
+  f.colorDead = new Color4(1, 1, 1, 0)
+  f.blendMode = ParticleSystem.BLENDMODE_STANDARD
+  f.preWarmCycles = 80
+  f.preWarmStepOffset = 5
+  f.start()
+  return f
+}
+
+/** Les bouffées de la cheminée : elles grossissent, pâlissent et montent. */
+export function fumee(scene: Scene, id: string, emetteur: Mesh, nuit: number): ParticleSystem {
+  const f = new ParticleSystem(`fumee-${id}`, 220, scene)
+  f.particleTexture = bouffee(scene, 'fumee')
+  f.emitter = emetteur
+  f.minEmitBox = new Vector3(-0.25, 0, -0.25)
+  f.maxEmitBox = new Vector3(0.25, 0.2, 0.25)
+  f.direction1 = new Vector3(-0.8, 4.5, -0.8)
+  f.direction2 = new Vector3(0.2, 7, 0.8)
+  f.gravity = new Vector3(-0.8, 0.4, 0.3)
+  f.minEmitPower = 0.8
+  f.maxEmitPower = 1.2
+  f.minLifeTime = 1.6
+  f.maxLifeTime = 3
+  f.addSizeGradient(0, 0.9, 1.3)
+  f.addSizeGradient(0.4, 2.4, 3.2)
+  f.addSizeGradient(1, 4.6, 6)
+  const c = 1 - 0.6 * nuit
+  f.addColorGradient(0, new Color4(0.86 * c, 0.86 * c, 0.86 * c, 0.75))
+  f.addColorGradient(0.5, new Color4(0.93 * c, 0.94 * c, 0.96 * c, 0.4))
+  f.addColorGradient(1, new Color4(c, c, c, 0))
+  f.minInitialRotation = 0
+  f.maxInitialRotation = 6.28
+  f.minAngularSpeed = -0.8
+  f.maxAngularSpeed = 0.8
+  f.blendMode = ParticleSystem.BLENDMODE_STANDARD
+  f.emitRate = 0
+  f.start()
+  return f
+}

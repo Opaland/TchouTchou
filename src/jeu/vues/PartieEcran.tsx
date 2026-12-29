@@ -8,6 +8,7 @@ import { aiguillageBloque, avancer, bilan, gareSous, basculer, commander, creerP
 import { sensVoie, type SensVoie } from '../domaine/places'
 import { aiguillages } from '../domaine/reseau'
 import { distanceJusqua, longueurDe } from '../domaine/trains'
+import { AMBIANCES, DESSINS_AMBIANCES, garderAmbiance, lireAmbiance, NOMS_AMBIANCES } from '../ambiance'
 import { creerSceneJeu, VUES, webglDisponible, type SceneJeu, type Vue } from '../rendu/scene'
 import { Etoiles } from './Etoiles'
 import { Forme } from './Forme'
@@ -117,6 +118,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
   }, [aConfirmer])
   const [avecSon, setAvecSon] = useState(() => lirePreferences().son)
   const [panne, setPanne] = useState(() => !webglDisponible())
+  const [ambiance, setAmbiance] = useState(lireAmbiance)
   const gagneRef = useRef(gagne)
   useEffect(() => {
     gagneRef.current = gagne
@@ -154,6 +156,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
         calme: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         fumee: lirePreferences().fumee,
         aiguillage: bascule,
+        ambiance: lireAmbiance(),
         image: (dt) => {
           avancer(p, dt)
           const moi = p.rames.find((r) => r.id === choisi.current)
@@ -201,6 +204,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
     // Les parcours de test lisent l'état par là, sans rien coûter à chaque image.
     const c = toile.current
     Object.assign(c, {
+      scruter: () => dessin.scruter(),
       // `devant` : à combien du milieu du premier train se trouve chaque gare, en suivant les aiguillages.
       devant: () => {
         const moi = p.rames.find((r) => r.id === choisi.current)!
@@ -268,6 +272,12 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
     scene.current?.definirVue(v)
     setVue(v)
   }, [vue])
+  const changerDAmbiance = useCallback(() => {
+    const a = AMBIANCES[(AMBIANCES.indexOf(ambiance) + 1) % AMBIANCES.length]!
+    garderAmbiance(a)
+    scene.current?.definirAmbiance(a)
+    setAmbiance(a)
+  }, [ambiance])
   const klaxonner = useCallback(() => {
     setAConfirmer(false)
     reveiller()
@@ -300,6 +310,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
       else if (k === 'r') changerDeSens()
       else if (k === 'c') changerDeVue()
       else if (k === 'k') klaxonner()
+      else if (k === 'm') changerDAmbiance()
       else if (/^[1-9]$/.test(k)) {
         const a = partie.current && aiguillages(partie.current.reseau)[Number(k) - 1]
         if (a) bascule(a.id)
@@ -308,7 +319,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
     }
     window.addEventListener('keydown', touche)
     return () => window.removeEventListener('keydown', touche)
-  }, [conduire, changerDeSens, changerDeVue, klaxonner, bascule])
+  }, [conduire, changerDeSens, changerDeVue, changerDAmbiance, klaxonner, bascule])
 
   const moi = tableau.trains.find((t) => t.id === tableau.choisi) ?? tableau.trains[0]!
   const gare = (id: string) => niveau.gares.find((g) => g.id === id)!
@@ -356,6 +367,10 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
       <div className="jeu-outils">
         <button type="button" className="jeu-rond" aria-label={`Changer de vue (${NOMS_VUES[vue]})`} onClick={changerDeVue}><Picto nom="vue" /></button>
         <button type="button" className="jeu-rond" aria-pressed={avecSon} aria-label="Son" onClick={basculerSon}><Picto nom={avecSon ? 'son' : 'muet'} /></button>
+        {/* Dans la rangée des outils, pas sur la table : il y cacherait un aiguillage. */}
+        <button type="button" className="jeu-rond jeu-temps" aria-label={`Changer le temps (${NOMS_AMBIANCES[ambiance]})`} onClick={changerDAmbiance}>
+          <span aria-hidden="true">{DESSINS_AMBIANCES[ambiance]}</span>
+        </button>
         {/* Un doigt qui traîne n'efface pas la partie : il faut appuyer deux fois. */}
         <button type="button" className={aConfirmer ? 'jeu-rond sur' : 'jeu-rond'} aria-label="Recommencer" onClick={() => {
           if (aConfirmer) recommencer()

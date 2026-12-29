@@ -21,6 +21,44 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.5.0 — 28 décembre 2026
+
+### L'application
+
+#### Nouveautés
+
+- **Chef de gare, bien plus beau.** La locomotive est une vraie machine à vapeur
+  en jouet : chaudière cerclée de laiton, roues à rayons, bielles qui tournent,
+  cabine à fenêtres, phare. Les wagons, les gares et les bonshommes sont
+  détaillés. Autour : des collines boisées, de l’eau, de l’herbe et des fleurs.
+  Dans la vue « Dans la cabine », on se penche à la fenêtre : la chaudière est
+  sur le côté et la voie qui vient se voit. D’en haut, la locomotive tient
+  entière dans l’image.
+- **Le temps qu’il fait se choisit** (un bouton de plus à côté de « Vue »,
+  ou la touche M) : beau temps, soleil couchant, nuit avec phare et fenêtres allumées, pluie,
+  neige, brouillard. Le choix est gardé sur l’appareil. Avec « réduire les
+  animations », rien ne tombe et rien ne bouge en plus du train. Au soleil
+  couchant, la nuit et sous la pluie, les rails et les trains vus d’en haut
+  s’éclairent un peu, pour ne pas se fondre dans le sol. Sur un téléphone
+  étroit, les gares du haut peuvent se réduire à leur forme et leur nombre, pour
+  que la table garde sa hauteur.
+- **Le jeu s’ajuste à l’appareil.** Sur un téléphone ou une machine modeste, il
+  retire d’abord les effets les plus lourds et arrondit moins les formes. Quand
+  chaque image lui coûte cher, il en dessine moins souvent, pour que les boutons
+  répondent encore. Le téléchargement du jeu grossit
+  d’environ 140 Ko (compressé).
+
+#### Corrections
+
+- **Chef de gare : revenir à la vue d’en haut cadre à nouveau toute la table.**
+  Après la vue dans la cabine, on restait collé au train.
+
+#### Préparations techniques
+
+- Hors ligne, le moteur du jeu reste gardé sur l’appareil : le cache accepte
+  maintenant des fichiers jusqu’à 3 Mo, et les effets écrits pour WebGPU, qui ne
+  serviraient jamais, n’y entrent pas.
+
 ## 1.4.0 — 28 décembre 2026
 
 ### L'application
