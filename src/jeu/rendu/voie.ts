@@ -14,7 +14,7 @@ const BOIS = ['#e9bf80', '#dcab68']
 const RAINURE = '#a87a45'
 
 /** La planche du segment, entre `de` et `a` millimètres. */
-export function rail(scene: Scene, seg: Segment, cat: Catalogue, de = 0, a = seg.longueur, surplus = 0, teinte?: string): Mesh {
+export function rail(scene: Scene, seg: Segment, cat: Catalogue, de = 0, a = seg.longueur, surplus = 0, teinte?: string, teintes?: (piece: number) => string | undefined): Mesh {
   const bornes: number[] = []
   let d = 0
   for (const e of seg.elements) bornes.push((d += longueurElement(e, cat)))
@@ -39,7 +39,9 @@ export function rail(scene: Scene, seg: Segment, cat: Catalogue, de = 0, a = seg
       positions.push(x * U, (p.z + h + surplus) * U, y * U)
       uvs.push(s / 160, lat / 50 + Math.max(0, piece) * 0.37)
       const creux = h === 8
-      const couleur = lineaire(teinte ?? (fente ? '#8a6436' : creux ? RAINURE : BOIS[Math.max(0, piece) % 2]!))
+      // Sur une rampe ou un pont, le rail prend la couleur de sa hauteur, comme sur la fiche.
+      const hauteur = creux ? undefined : teintes?.(Math.max(0, piece))
+      const couleur = lineaire(teinte ?? (fente ? '#8a6436' : creux ? RAINURE : (hauteur ?? BOIS[Math.max(0, piece) % 2]!)))
       const ombre = h === 0 ? 0.55 : 1
       couleurs.push(couleur.r * ombre, couleur.g * ombre, couleur.b * ombre, 1)
     })

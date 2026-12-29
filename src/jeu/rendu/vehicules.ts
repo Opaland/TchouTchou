@@ -12,11 +12,17 @@ export interface Objet {
   racine: TransformNode
   /** Fait tourner les roues et les bielles : le chemin parcouru depuis le dernier appel, négatif en marche arrière. */
   rouler: (distance: number) => void
+  /** La locomotive de la rame. */
+  loco?: boolean
   cheminee?: TransformNode
   /** Le phare, et les pistons d'où sort la vapeur. */
   phare?: TransformNode
   /** Les bonshommes assis, à redessiner quand la liste change. */
   assis: TransformNode
+  /** La hauteur où l'on s'assoit, quand la caisse est plus haute qu'un wagonnet, en centimètres. */
+  assise?: number
+  /** D'où l'on regarde depuis la cabine : en avant du milieu et en hauteur, en centimètres. */
+  poste?: { avance: number; haut: number }
   maillages: Mesh[]
 }
 
@@ -267,7 +273,7 @@ function locomotive(scene: Scene, couleur: string): Objet {
   phare.position.set(6.1, 7.65, 0)
   const assis = new TransformNode('assis', scene)
   assis.parent = racine
-  return { racine, rouler, cheminee, phare, assis, maillages }
+  return { racine, rouler, loco: true, cheminee, phare, assis, maillages }
 }
 
 function wagon(scene: Scene, couleur: string): Objet {

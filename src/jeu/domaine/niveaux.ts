@@ -183,15 +183,19 @@ export const NIVEAUX: Niveau[] = [
 ]
 
 /** Le jeu libre : n'importe quel circuit fermé, avec une gare à chaque bout et, au choix, un train qui roule seul. */
-export function niveauLibre(circuit: Circuit, avecTrain: boolean, longueur: number): Niveau {
+export function niveauLibre(circuit: Circuit, avecTrain: boolean, longueur: number, fiche?: { ville: number; plage: number; train: readonly string[] }): Niveau {
   const tour: DefSegment = seg('tour', 'a', 'a', circuit.elements)
+  // Les trains partent à la même distance de la gare quelle que soit sa place : jamais déjà à quai.
+  const decalage = fiche ? fiche.ville - longueur * 0.25 : 0
+  const depart = (part: number, plus: number) => (((decalage + longueur * part + plus) % longueur) + longueur) % longueur
   return {
     id: 'libre',
     nom: circuit.nom,
     consigne: 'Ton circuit : emmène tout le monde.',
     reseau: { depart: 'a', segments: [tour] },
-    gares: [gare('ville', 'tour', longueur * 0.25), gare('plage', 'tour', longueur * 0.75)],
-    trains: [rouge('tour', longueur * 0.02 + 210), ...(avecTrain ? [fantome('tour', longueur * 0.5 + 105, 1)] : [])],
+    // La première gare est celle de la fiche, et le train a ses wagons.
+    gares: [gare('ville', 'tour', fiche?.ville ?? longueur * 0.25), gare('plage', 'tour', fiche?.plage ?? longueur * 0.75)],
+    trains: [rouge('tour', depart(0.02, 210), fiche ? { vehicules: fiche.train.map((v) => (v === 'locomotive' ? 'locomotive' : 'wagon')) } : {}), ...(avecTrain ? [fantome('tour', depart(0.5, 105), 1)] : [])],
     voyageurs: [...fois(3, 'ville', 'plage'), ...fois(3, 'plage', 'ville')],
     temps: Math.round((longueur * 4) / 200),
   }

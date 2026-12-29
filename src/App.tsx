@@ -89,7 +89,7 @@ export function App() {
       <div className="appli circuit-ouvert">
         <main>
           <Suspense fallback={<p className="avis" role="status">Le jeu arrive…</p>}>
-            <Jeu circuit={jeu.circuit} />
+            <Jeu circuit={jeu.circuit} origine={jeu.origine} />
           </Suspense>
         </main>
       </div>

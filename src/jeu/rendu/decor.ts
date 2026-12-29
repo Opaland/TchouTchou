@@ -249,9 +249,44 @@ export function quai(scene: Scene, g: DefGare, p: PlaceGare, decor: Mesh[], anne
   signature(scene, g.id, atelier(scene, annexes, racine, signe))
 
   const monde = racine.computeWorldMatrix(true)
+  const blason = panneau(scene, g, Vector3.TransformCoordinates(new Vector3(8.4, 12.6, signe * 1), monde))
+  const attente = new TransformNode('attente', scene)
+  attente.parent = racine
+  attente.position.set(0, 1.4, 0)
+  return { attente, centre, blason, lanterne: Vector3.TransformCoordinates(new Vector3(-8.8, 7, -signe * 0.6), monde) }
+}
+
+/**
+ * La gare du circuit de la famille : le bâtiment et son quai sont ceux d'« En relief » (dessinés avec le reste) ;
+ * le jeu n'y ajoute que son panneau, sa lanterne et ceux qui attendent. `gare` nulle : faute de place à côté de
+ * la voie, un petit quai au bord du rail.
+ */
+export function quaiFiche(scene: Scene, g: DefGare, gare: { x: number; y: number; cap: number } | null, voie: { x: number; y: number; cap: number }, coeur: Mesh[]): Quai {
+  const ou = gare ?? voie
+  const racine = new TransformNode(`gare-${g.id}`, scene)
+  racine.position.set(ou.x * U, 0, ou.y * U)
+  racine.rotation.y = tourner(ou.cap)
+  // Le quai d'« En relief » est à 45 mm du milieu de la gare, côté voie (à gauche de son cap).
+  const z = gare ? 4.5 : 5.2
+  const a = atelier(scene, coeur, racine, 1)
+  if (!gare) a.poser(bloc(scene, a.bois('#c9c4b8'), [11.8, 0.6, 2.6], { ...a.ici(0, 0.3, z), rayon: 0.2 }))
+  const hauteur = 0.6
+  a.poser(rouleau(scene, a.bois('#6d5a3a'), 0.5, 9.5, a.ici(6.6, 4.75, z)))
+  a.poser(rouleau(scene, a.fer, 0.3, 5.4, { ...a.ici(-6.6, 3.3, z), pans: 10 }))
+  a.poser(bloc(scene, peinture(scene, '#fff2c4', { genre: 'lampe' }), [0.75, 0.95, 0.75], { ...a.ici(-6.6, 6.4, z), rayon: 0.18 }))
+  const monde = racine.computeWorldMatrix(true)
+  const blason = panneau(scene, g, Vector3.TransformCoordinates(new Vector3(6.6, 11, z), monde))
+  const attente = new TransformNode('attente', scene)
+  attente.parent = racine
+  attente.position.set(0, hauteur, z)
+  return { attente, centre: { x: ou.x * U, z: ou.y * U }, blason, lanterne: Vector3.TransformCoordinates(new Vector3(-6.6, 6.4, z), monde) }
+}
+
+/** Le panneau d'une gare : sa forme et sa couleur, qu'on lit sans savoir lire. */
+function panneau(scene: Scene, g: DefGare, ou: Vector3): Mesh {
   const blason = embleme(scene, g.forme, g.couleur, 3.6)
   // Posé dans le repère de la scène : un panneau qui fait face à la caméra, enfant d'un quai tourné, quittait son poteau.
-  blason.position.copyFrom(Vector3.TransformCoordinates(new Vector3(8.4, 12.6, signe * 1), monde))
+  blason.position.copyFrom(ou)
   blason.billboardMode = 7
   // Un contour sombre : le triangle jaune se voyait mal sur son disque blanc.
   const contour = embleme(scene, g.forme, '#17251f', 4.5)
@@ -261,8 +296,5 @@ export function quai(scene: Scene, g: DefGare, p: PlaceGare, decor: Mesh[], anne
   fond.parent = blason
   fond.position.z = 0.15
   marquerRepere(blason, 5.8, 0.09)
-  const attente = new TransformNode('attente', scene)
-  attente.parent = racine
-  attente.position.set(0, 1.4, 0)
-  return { attente, centre, blason, lanterne: Vector3.TransformCoordinates(new Vector3(-8.8, 7, -signe * 0.6), monde) }
+  return blason
 }
