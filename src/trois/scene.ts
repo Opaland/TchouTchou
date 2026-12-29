@@ -156,6 +156,8 @@ export interface Scene3D {
   definirCasque: (actif: boolean) => void
   /** Android : pose le circuit au sol à taille réelle à travers la caméra. */
   demarrerAR: (surface: HTMLElement, quandFini: () => void, quandEtat?: (etat: EtatRA) => void) => Promise<void>
+  /** Android : referme la caméra et revient à la vue ordinaire. */
+  quitterRA: () => void
   /** iPhone : le circuit à taille réelle, au format lu par l'appareil photo. */
   exporterUSDZ: () => Promise<Blob>
   detruire: () => void
@@ -1160,6 +1162,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       const regard = await session.requestReferenceSpace('viewer')
       const source = await session.requestHitTestSource?.({ space: regard })
       if (ar) ar.source = source ?? null
+    },
+    quitterRA() {
+      void rendu.xr.getSession()?.end().catch(() => undefined)
     },
     async exporterUSDZ() {
       const copie = monde.clone()

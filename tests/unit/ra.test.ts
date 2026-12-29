@@ -16,4 +16,12 @@ describe('voir le circuit dans la pièce', () => {
     expect(consigneRA('pose')).toContain('déplacer')
     expect(new Set([consigneRA('cherche'), consigneRA('sol'), consigneRA('pose')]).size).toBe(3)
   })
+
+  it('quand le sol reste introuvable, la consigne dit quoi changer ; trouvé, elle n’en parle plus', () => {
+    const insiste = consigneRA('cherche', true)
+    expect(insiste).toContain('bien éclairé')
+    expect(insiste).toContain('qui roule')
+    expect(consigneRA('sol', true)).toBe(consigneRA('sol'))
+    expect(consigneRA('pose', true)).toBe(consigneRA('pose'))
+  })
 })
