@@ -2,19 +2,14 @@
  * Remettre à zéro les étoiles d'un joueur du jeu. C'est dans Réglages, derrière la porte des grands,
  * et il faut deux appuis : un doigt d'enfant n'efface rien.
  */
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMagasin } from '../etat/magasin'
 import { effacerEtoiles, JOUEURS, lireJeu, type Joueur } from '../jeu/progression'
-import { useSansDoubleAppui } from './appui'
+import { sansRepetition, useSansDoubleAppui } from './appui'
 import { typo } from './typo'
 
 /** Le temps de lire la question avant que le bouton se désarme. */
 const DUREE_QUESTION = 5000
-
-/** Une touche tenue enfoncée ne compte pas pour le second appui. */
-const sansRepetition = (e: KeyboardEvent) => {
-  if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault()
-}
 
 export function EtoilesDuJeu() {
   // Reprendre une copie, ou l'annuler, change aussi les étoiles : on les relit alors.
