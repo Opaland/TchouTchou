@@ -397,3 +397,55 @@ test('téléphone couché : le bouton du temps ne prend pas de hauteur à la tab
   await page.getByRole('button', { name: /^Niveau 1,/ }).click()
   expect((await toile(page).boundingBox())!.height).toBeGreaterThan(205)
 })
+
+// Les hauteurs de la table en 1.4.0, avant le bouton du temps : il ne doit rien lui prendre.
+for (const [largeur, hauteur, niveau, table] of [[390, 844, 1, 490], [375, 667, 4, 247], [412, 915, 10, 396], [360, 740, 9, 162]] as const) {
+  test(`à ${largeur} × ${hauteur}, niveau ${niveau}, le bouton du temps ne prend pas de hauteur à la table`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await ouvrirLeJeu(page, TOUS)
+    await page.getByRole('button', { name: new RegExp(`^Niveau ${niveau},`) }).click()
+    expect((await toile(page).boundingBox())!.height).toBeGreaterThanOrEqual(table - 1)
+  })
+}
+
+test('à 320 × 568 en jeu libre, les cinq boutons ne prennent pas de hauteur à la table', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Voir le train rouler/ }).first().click()
+  await page.getByRole('button', { name: 'Piloter dans le jeu' }).click()
+  expect((await toile(page).boundingBox())!.height).toBeGreaterThanOrEqual(261)
+})
+
+test('sans carte graphique, la table du dernier niveau reste légère à dessiner', async ({ page }) => {
+  // Chaque sommet est calculé par le processeur : à 400 000 triangles la page ne répondait plus aux appuis.
+  await ouvrirLeJeu(page, TOUS)
+  await page.getByRole('button', { name: /^Niveau 9,/ }).click()
+  await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(2)
+  const { qualite, triangles } = (await etat(page)) as Etat & { qualite: string; triangles: number }
+  expect(qualite).toBe('econome')
+  expect(triangles).toBeLessThan(220_000)
+})
+
+test('quand chaque image coûte cher, la page reste libre entre deux', async ({ page }) => {
+  // La table la plus chargée, en grand : sans carte graphique, une image prend bien plus qu'un battement d'écran.
+  await ouvrirLeJeu(page, TOUS)
+  await page.getByRole('button', { name: /^Niveau 10,/ }).click()
+  await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(5)
+  const battements = await page.evaluate(
+    () =>
+      new Promise<number[]>((fini) => {
+        const ecarts: number[] = []
+        let avant = performance.now()
+        const debut = avant
+        const battre = (t: number) => {
+          ecarts.push(t - avant)
+          avant = t
+          if (t - debut < 4000) requestAnimationFrame(battre)
+          else fini(ecarts)
+        }
+        requestAnimationFrame(battre)
+      }),
+  )
+  // Plus d'un battement sur deux arrive à l'heure.
+  expect(battements.sort((a, b) => a - b)[Math.floor(battements.length / 2)]).toBeLessThan(60)
+})

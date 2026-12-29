@@ -39,13 +39,15 @@ interface Registre {
   plates: Map<string, StandardMaterial>
   etat: EtatMatieres
   vernis: boolean
+  /** Moins de facettes : hors du niveau le plus fin, chaque sommet se paie à chaque image. */
+  sobre: boolean
 }
 
 const registres = new WeakMap<Scene, Registre>()
 
 export function registre(scene: Scene): Registre {
   let r = registres.get(scene)
-  if (!r) registres.set(scene, (r = { matieres: new Map(), plates: new Map(), etat: { neige: 0, mouille: 0, nuit: 0 }, vernis: false }))
+  if (!r) registres.set(scene, (r = { matieres: new Map(), plates: new Map(), etat: { neige: 0, mouille: 0, nuit: 0 }, vernis: false, sobre: false }))
   return r
 }
 
@@ -186,11 +188,16 @@ function placer(m: Mesh, couleur: Peint, o: Place): Mesh {
   return m
 }
 
+/** Le nombre de pans d'une forme ronde, réduit quand le rendu est sobre. */
+const pansDe = (scene: Scene, pans: number, plancher: number) => (registre(scene).sobre && pans > plancher ? Math.max(plancher, Math.round(pans / 2)) : pans)
+
 /** Un bloc aux arêtes arrondies, comme un morceau de bois poncé. */
 export function bloc(scene: Scene, couleur: Peint, taille: [number, number, number], o: Place & { rayon?: number } = {}): Mesh {
   const demi = taille.map((t) => t / 2)
   const r = Math.min(o.rayon ?? 0.22, ...demi.map((d) => d * 0.9))
-  const coupes = demi.map((d) => [-d, -d + r * 0.45, -d + r, d - r, d - r * 0.45, d])
+  const { sobre } = registre(scene)
+  const coupes = demi.map((d) => (sobre ? [-d, -d + r, d - r, d] : [-d, -d + r * 0.45, -d + r, d - r, d - r * 0.45, d]))
+  const n6 = coupes[0]!.length
   const positions: number[] = []
   const normals: number[] = []
   const uvs: number[] = []
@@ -199,8 +206,8 @@ export function bloc(scene: Scene, couleur: Peint, taille: [number, number, numb
     const [i, j] = [(axe + 1) % 3, (axe + 2) % 3]
     for (const cote of [-1, 1]) {
       const base = positions.length / 3
-      for (let a = 0; a < 6; a++) {
-        for (let b = 0; b < 6; b++) {
+      for (let a = 0; a < n6; a++) {
+        for (let b = 0; b < n6; b++) {
           const p = [0, 0, 0]
           p[axe] = cote * demi[axe]!
           p[i] = coupes[i]![a]!
@@ -213,9 +220,9 @@ export function bloc(scene: Scene, couleur: Peint, taille: [number, number, numb
           normals.push(...n)
           // Le fil du bois suit la longueur, quelle que soit la face.
           uvs.push(axe === 0 ? p[2]! / 6 : p[0]! / 6, axe === 1 ? p[2]! / 6 : p[1]! / 6)
-          if (a < 5 && b < 5) {
-            const k = base + a * 6 + b
-            indices.push(k, k + 6, k + 1, k + 1, k + 6, k + 7)
+          if (a < n6 - 1 && b < n6 - 1) {
+            const k = base + a * n6 + b
+            indices.push(k, k + n6, k + 1, k + 1, k + n6, k + n6 + 1)
           }
         }
       }
@@ -225,24 +232,25 @@ export function bloc(scene: Scene, couleur: Peint, taille: [number, number, numb
 }
 
 export function rouleau(scene: Scene, couleur: Peint, diametre: number, hauteur: number, o: Place & { pans?: number; haut?: number } = {}): Mesh {
-  const m = MeshBuilder.CreateCylinder('rouleau', { diameterBottom: diametre, diameterTop: o.haut ?? diametre, height: hauteur, tessellation: o.pans ?? 24 }, scene)
-  if ((o.pans ?? 24) < 9) m.convertToFlatShadedMesh()
+  const pans = pansDe(scene, o.pans ?? 24, 9)
+  const m = MeshBuilder.CreateCylinder('rouleau', { diameterBottom: diametre, diameterTop: o.haut ?? diametre, height: hauteur, tessellation: pans }, scene)
+  if (pans < 9) m.convertToFlatShadedMesh()
   return placer(m, couleur, o)
 }
 
 /** Une forme de révolution, à partir de son profil [rayon, hauteur]. */
 export function tourne(scene: Scene, couleur: Peint, profil: Array<[number, number]>, o: Place & { pans?: number } = {}): Mesh {
-  const m = MeshBuilder.CreateLathe('tourne', { shape: profil.map(([r, h]) => new Vector3(r, h, 0)), tessellation: o.pans ?? 24, sideOrientation: Mesh.DOUBLESIDE }, scene)
+  const m = MeshBuilder.CreateLathe('tourne', { shape: profil.map(([r, h]) => new Vector3(r, h, 0)), tessellation: pansDe(scene, o.pans ?? 24, 9), sideOrientation: Mesh.DOUBLESIDE }, scene)
   return placer(m, couleur, o)
 }
 
 export function anneau(scene: Scene, couleur: Peint, diametre: number, epaisseur: number, o: Place & { pans?: number } = {}): Mesh {
-  const m = MeshBuilder.CreateTorus('anneau', { diameter: diametre, thickness: epaisseur, tessellation: o.pans ?? 20 }, scene)
+  const m = MeshBuilder.CreateTorus('anneau', { diameter: diametre, thickness: epaisseur, tessellation: pansDe(scene, o.pans ?? 20, 10) }, scene)
   return placer(m, couleur, o)
 }
 
 export function boule(scene: Scene, couleur: Peint, diametre: number, o: Place = {}): Mesh {
-  return placer(MeshBuilder.CreateSphere('boule', { diameter: diametre, segments: 10 }, scene), couleur, o)
+  return placer(MeshBuilder.CreateSphere('boule', { diameter: diametre, segments: registre(scene).sobre ? 5 : 10 }, scene), couleur, o)
 }
 
 /** Une toiture à deux pentes, avec ses pignons : faîtage le long de x. */

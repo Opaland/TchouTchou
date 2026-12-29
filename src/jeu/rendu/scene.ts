@@ -77,6 +77,10 @@ export function webglDisponible(): boolean {
   }
 }
 
+/** Au-delà de ce temps par image (en millisecondes), on fait des pauses, d'au plus `PAUSE_MAX`. */
+const LENTE = 80
+const PAUSE_MAX = 500
+
 function numero(scene: Scene, n: number | string): StandardMaterial {
   const texture = new DynamicTexture(`numero-${n}`, 128, scene, true)
   const ctx = texture.getContext() as CanvasRenderingContext2D
@@ -118,6 +122,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
   scene.skipPointerMovePicking = true
   const mesures = new SceneInstrumentation(scene)
   registre(scene).vernis = qualite === 'maximum'
+  registre(scene).sobre = qualite !== 'maximum'
 
   const debut = partie()
   const b = bornes(debut.reseau)
@@ -531,7 +536,14 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     )
   }
 
+  // Quand une image coûte cher (pas de carte graphique, vieux téléphone), la page doit encore répondre au doigt :
+  // on laisse passer autant de temps sans dessiner qu'il en a fallu pour la dernière. Le train, lui, avance.
+  let dessinee = 0
+  let cout = 0
+  let aMesurer = false
   const redimensionner = new ResizeObserver(() => {
+    // La toile vient d'être vidée : à redessiner tout de suite.
+    dessinee = 0
     moteur.resize()
     if (vue === 'table') orienter()
   })
@@ -545,11 +557,18 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
   const dessiner = () => {
     // Onglet caché : rien à dessiner, rien à faire avancer.
     if (document.hidden) return
-    const reel = moteur.getDeltaTime() / 1000
-    const dt = Math.min(reel, 0.1)
+    const maintenant = performance.now()
+    if (aMesurer) {
+      aMesurer = false
+      cout = maintenant - dessinee
+      mesurer(cout / 1000)
+    }
+    const dt = Math.min(moteur.getDeltaTime() / 1000, 0.1)
     o.image(dt)
     animer(dt)
     suivre(dt)
+    if (cout > LENTE && maintenant - dessinee < 2 * Math.min(cout, PAUSE_MAX)) return
+    dessinee = maintenant
     // La distance change avec le doigt, et avec la forme de l'écran.
     brumer()
     if (pluie) (pluie.emitter as Vector3).set(camera.target.x, 0, camera.target.z)
@@ -558,6 +577,10 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     retenir()
     scene.render()
     images++
+    aMesurer = true
+  }
+  /** `reel` : le temps qu'a pris une image, pauses non comprises. */
+  const mesurer = (reel: number) => {
     // Après une mise en veille, l'écart entre deux images ne mesure rien.
     if (reel > 3) fenetre = { duree: 0, images: 0 }
     else {
