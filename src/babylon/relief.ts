@@ -36,6 +36,8 @@ export interface OptionsRelief {
 /** Ce que la scène dit d'elle-même aux parcours de test. */
 export interface SondeRelief {
   images: number
+  /** Tout ce qui se dessine a ses matières prêtes ; avant, Babylon passe sans rien dire ce qui ne l'est pas. */
+  prete: boolean
   ips: number
   qualite: Qualite
   dessin: { appels: number; triangles: number }
@@ -194,6 +196,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       const cadre = camera.viewport.toGlobal(toile.clientWidth, toile.clientHeight)
       return {
         images: socle.images,
+        prete: scene.isReady(),
         ips: socle.ips,
         qualite: socle.qualite,
         dessin: { appels: mesures.drawCallsCounter.current, triangles: Math.round(scene.getActiveIndices() / 3) },
