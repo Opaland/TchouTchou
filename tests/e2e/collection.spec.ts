@@ -1,12 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { deuxAppuis } from './entree'
+import { semerAChaqueChargement, semerAuPremierChargement } from './memoire'
 
 async function ouvrir(page: Page, inventaire: Record<string, number>) {
-  await page.addInitScript((i) => {
-    if (sessionStorage.getItem('deja')) return
-    sessionStorage.setItem('deja', '1')
-    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: i }, version: 0 }))
-  }, inventaire)
+  await semerAuPremierChargement(page, { inventaire })
   await page.goto('/')
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ma collection' }).click()
@@ -94,7 +91,7 @@ for (const largeur of [320, 390, 1280])
   })
 
 test('deux sortes de rails manquent : la vignette montre les deux, sans déborder', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ version: 0, state: { inventaire: { 'courbe-grande': 6, 'droite-longue': 1 }, cotesRevues: true } })))
+  await semerAChaqueChargement(page, { inventaire: { 'courbe-grande': 6, 'droite-longue': 1 }, cotesRevues: true })
   await page.goto('/')
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: /collection/i }).first().click()

@@ -21,6 +21,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L’application
+
+#### Préparations techniques
+
+- **Les parcours de test posent les données gardées d’une seule façon.** La
+  même écriture, recopiée d’un fichier à l’autre, tient maintenant dans un
+  fichier partagé, avec ses trois parcours. Rien ne change dans l’application.
+
 ## 1.8.0 — 29 décembre 2026
 
 ### L’application

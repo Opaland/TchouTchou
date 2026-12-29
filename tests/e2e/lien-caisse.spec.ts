@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ecrireMemoire } from './memoire'
 
 /** Le lien qui remplit « Mes rails » avec une caisse comptée ailleurs. */
 
@@ -8,7 +9,7 @@ const garde = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getIte
 
 test('le lien demande avant de remplacer la caisse, et se rattrape', async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { arbre: 3 }, materiel: { locomotive: 0, wagon: 4, voiture: 0 } }, version: 0 })))
+  await ecrireMemoire(page, { inventaire: { arbre: 3 }, materiel: { locomotive: 0, wagon: 4, voiture: 0 } })
   await page.goto('about:blank')
   await page.goto(LIEN)
 
@@ -47,7 +48,7 @@ test('un lien ouvert dans l’application déjà chargée pose aussi la question
 
 test('la question prend le focus, la réponse ne le perd pas, et les véhicules gardés sont dits', async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { materiel: { locomotive: 0, wagon: 4, voiture: 0 } }, version: 0 })))
+  await ecrireMemoire(page, { materiel: { locomotive: 0, wagon: 4, voiture: 0 } })
   await page.goto('about:blank')
   await page.goto(LIEN)
   const demande = page.getByRole('group', { name: 'Remplacer la caisse par celle du lien ?' })
@@ -94,7 +95,7 @@ for (const ecran of [{ width: 360, height: 640 }, { width: 390, height: 664 }]) 
     await page.setViewportSize(ecran)
     // Une caisse déjà remplie : la barre « Chercher des circuits » est collée en bas.
     await page.goto('/')
-    await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 12 } }, version: 0 })))
+    await ecrireMemoire(page, { inventaire: { 'courbe-grande': 12 } })
     await page.goto('about:blank')
     await page.goto(LIEN)
     await expect(question(page)).toBeFocused()
@@ -131,7 +132,7 @@ const abime = (page: Page) => page.getByRole('group', { name: 'Ce lien de caisse
 
 test('un lien illisible le dit, sans toucher à la caisse', async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { arbre: 3 } }, version: 0 })))
+  await ecrireMemoire(page, { inventaire: { arbre: 3 } })
   await page.goto('about:blank')
   await page.goto('/#caisse=courbe-gr')
   await expect(abime(page)).toBeFocused()

@@ -1,13 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
+import { semerAChaqueChargement, semerAuPremierChargement } from './memoire'
 
 const ROND = { id: 'rond', nom: 'Notre rond', elements: Array.from({ length: 8 }, () => ({ piece: 'courbe-grande', sens: 1 })) }
 
 async function ouvrir(page: Page, etat: object) {
-  await page.addInitScript((e) => {
-    if (sessionStorage.getItem('deja')) return
-    sessionStorage.setItem('deja', '1')
-    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: e, version: 0 }))
-  }, etat)
+  await semerAuPremierChargement(page, etat)
   await page.goto('/')
   await expect(page.locator('.idee').first()).toBeVisible()
 }
@@ -65,7 +62,7 @@ test('un circuit qu’on vient de monter quitte les idées « jamais montées »
 })
 
 test('un circuit écarté vide l’écran : la case « jamais montés » n’est pas accusée', async ({ page }) => {
-  await page.addInitScript((e) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: e, version: 0 })), {
+  await semerAChaqueChargement(page, {
     inventaire: { 'courbe-grande': 8 },
     ecartes: [ROND],
     neufs: true,

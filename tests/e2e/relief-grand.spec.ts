@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { CAISSE_500, caisses50 } from '../unit/caisses'
 import type { Inventaire } from '../../src/domaine/pieces'
+import { semerAChaqueChargement } from './memoire'
 
 // La 3D est calculée sans carte graphique dans le navigateur de test : ces parcours sont lents.
 test.describe.configure({ timeout: 150_000 })
@@ -13,7 +14,7 @@ interface Regard {
 const sonde = (page: Page) => page.locator('canvas').evaluate((c) => (c as unknown as { sonde: () => Regard }).sonde())
 
 async function ouvrir(page: Page, inventaire: Inventaire) {
-  await page.addInitScript((e) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: e, version: 0 })), { inventaire, grand: true })
+  await semerAChaqueChargement(page, { inventaire, grand: true })
   await page.goto('/')
   await page.getByRole('button', { name: /^Ouvrir le circuit / }).first().click()
   await page.getByRole('button', { name: 'En relief' }).click()

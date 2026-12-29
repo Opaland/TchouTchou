@@ -1,5 +1,6 @@
 import { arriver, recharger, remplirCaisse, deuxAppuis } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { semerAuPremierChargement } from './memoire'
 
 /** Vrai si l'élément est réellement peint à l'écran, et non masqué ou rogné. */
 async function estPeint(cible: Locator): Promise<boolean> {
@@ -354,14 +355,6 @@ const PIECES: Record<string, { piece: string; sens?: number }> = {
 }
 const pieces = (lettres: string) => [...lettres].map((l) => PIECES[l]!)
 
-/** Dépose des données sur l'appareil avant le premier chargement, une seule fois. */
-async function semer(page: Page, state: Record<string, unknown>) {
-  await page.addInitScript((s) => {
-    if (sessionStorage.getItem('deja')) return
-    sessionStorage.setItem('deja', '1')
-    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 }))
-  }, state)
-}
 const retirer = (page: Page) => page.getByRole('button', { name: /^Retirer/ })
 const reprendre = (page: Page) => page.getByRole('button', { name: 'Reprendre mon circuit' })
 const titre = (page: Page, nom: string) => page.getByRole('heading', { level: 1, name: nom })
@@ -375,7 +368,7 @@ async function dansLaFenetre(page: Page, cible: Locator): Promise<boolean> {
 
 test('un pont au-dessus d’une voie sans tunnel dans la caisse : l’atelier le dit, et ne laisse pas garder', async ({ page }) => {
   // Des rails mesurés à la maison (20, 10 et 44 cm) : ce pont serré se referme, mais ne se monte pas.
-  await semer(page, {
+  await semerAuPremierChargement(page, {
     inventaire: LILLABO_50,
     cotes: { droiteLongue: 200, droiteCourte: 100, rayon: 200, angleGrande: 45, anglePetite: 22.5, rampe: 200, hauteurPont: 64, largeur: 40 },
     atelier: true,
@@ -468,14 +461,14 @@ test('un lien ouvert pendant que l’atelier est à l’écran s’affiche tout 
 })
 
 test('un lien abîmé le dit, même si l’atelier était resté ouvert', async ({ page }) => {
-  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces('LG'), nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces('LG'), nom: '' } })
   await page.goto('/#circuit=GGXG&nom=Rond')
   await expect(page.locator('.lien-abime')).toHaveCount(1)
   await expect(titre(page, 'L’atelier')).toHaveCount(0)
 })
 
 test('un lien lisible passe devant l’atelier resté ouvert', async ({ page }) => {
-  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces('LG'), nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces('LG'), nom: '' } })
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await expect(titre(page, 'Rond')).toBeVisible()
 })
@@ -508,7 +501,7 @@ test('deux appuis trop rapides sur la pièce qui ferme la boucle ne gardent pas 
 })
 
 test('« Modifier ce circuit » dit quoi faire, et sortir sans rien changer ne laisse ni brouillon ni doublon', async ({ page }) => {
-  await semer(page, { inventaire: LILLABO_50, favoris: [{ circuit: { id: 'f1', nom: 'Le rond', elements: pieces('GGGGGGGG') }, ajoute: 1 }] })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50, favoris: [{ circuit: { id: 'f1', nom: 'Le rond', elements: pieces('GGGGGGGG') }, ajoute: 1 }] })
   await arriver(page)
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le rond' }).click()
@@ -587,7 +580,7 @@ test('« Finir tout seul » dit ce qui manque quand la caisse l’explique', asy
 })
 
 test('« Inventer un circuit » se trouve sans défiler, avec son crayon, dans Idées comme dans Mes circuits', async ({ page }) => {
-  await semer(page, {
+  await semerAuPremierChargement(page, {
     inventaire: LILLABO_50,
     favoris: Array.from({ length: 6 }, (_, i) => ({ circuit: { id: `f${i}`, nom: `Rond ${i}`, elements: pieces('GGGGGGGG') }, ajoute: i })),
   })
@@ -698,7 +691,7 @@ test('le plan : une flèche de départ à vide, le circuit au milieu du tapis, e
 
 test('sur un très grand circuit, le départ et le bout de la voie restent visibles', async ({ page }) => {
   // Une boucle ouverte d'environ 3 m sur 2 m.
-  await semer(page, { atelier: true, brouillon: { elements: pieces('LLLLLLLLLLLLGGGGLLLLLLLLGGGGLLLLLLLLLLGG'), nom: '' } })
+  await semerAuPremierChargement(page, { atelier: true, brouillon: { elements: pieces('LLLLLLLLLLLLGGGGLLLLLLLLGGGGLLLLLLLLLLGG'), nom: '' } })
   await arriver(page)
   const plan = page.getByRole('img', { name: /^Plan du circuit en construction/ })
   for (const marque of ['[data-depart]', '[data-fleche]']) {
@@ -762,7 +755,7 @@ test('zoom à 200 % : le message, le plan et la pièce qu’on pose restent ense
 
 test('pendant que « Finir tout seul » cherche, l’écran reste vivant et le bouton est éteint', async ({ page }) => {
   // Une recherche longue, sur un processeur ralenti quatre fois comme un vieux téléphone.
-  await semer(page, {
+  await semerAuPremierChargement(page, {
     inventaire: { 'courbe-grande': 24, 'courbe-petite': 12, 'droite-longue': 12, 'droite-courte': 12, rampe: 4, pilier: 6 },
     atelier: true,
     brouillon: { elements: pieces('gMLLLLCNGdLDGD'), nom: '' },
@@ -840,7 +833,7 @@ const decouvert = (cible: Locator) =>
   })
 
 test('« Tout effacer » se rattrape encore après « Modifier ce circuit » sur une fiche et « Retour au circuit »', async ({ page }) => {
-  await semer(page, { inventaire: LILLABO_50, favoris: [ROND], atelier: true, brouillon: { elements: pieces('LGGCC'), nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50, favoris: [ROND], atelier: true, brouillon: { elements: pieces('LGGCC'), nom: '' } })
   await arriver(page)
   await deuxAppuis(page.getByRole('button', { name: 'Tout effacer' }))
   await expect(reprendre(page)).toBeVisible()
@@ -865,7 +858,7 @@ test('« Tout effacer » se rattrape encore après « Modifier ce circuit » sur
 })
 
 test('remplacer le circuit en cours quand un autre est déjà mis de côté : la fiche dit lequel sera oublié', async ({ page }) => {
-  await semer(page, {
+  await semerAuPremierChargement(page, {
     inventaire: LILLABO_50,
     favoris: [ROND],
     brouillon: { elements: pieces('LG'), nom: '' },
@@ -880,7 +873,7 @@ test('remplacer le circuit en cours quand un autre est déjà mis de côté : la
 })
 
 test('au clavier, refermer à l’identique un circuit ouvert par « Modifier » laisse le focus sur « Retirer », pas sur le corps de la page', async ({ page }) => {
-  await semer(page, { inventaire: LILLABO_50, favoris: [ROND] })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50, favoris: [ROND] })
   await arriver(page)
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le rond' }).click()
@@ -905,7 +898,7 @@ test('au clavier, refermer à l’identique un circuit ouvert par « Modifier »
 })
 
 test('sortir de l’atelier pendant que « Finir tout seul » cherche : rien ne s’ajoute au circuit après coup', async ({ page }) => {
-  await semer(page, {
+  await semerAuPremierChargement(page, {
     inventaire: { 'courbe-grande': 24, 'courbe-petite': 12, 'droite-longue': 12, 'droite-courte': 12, rampe: 4, pilier: 6 },
     atelier: true,
     brouillon: { elements: pieces('gMLLLLCNGdLDGD'), nom: '' },
@@ -929,7 +922,7 @@ test('sortir de l’atelier pendant que « Finir tout seul » cherche : rien ne 
 
 test('fenêtre basse, au clavier : le bandeau collé ne recouvre ni la pièce qui a le focus ni le champ du nom qu’on tape', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 400 })
-  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces('LLGGGGLLGGG'), nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces('LLGGGGLLGGG'), nom: '' } })
   await arriver(page)
   await expect(etat(page)).toContainText('11 pièces posées')
   // Descendre aux outils fait défiler la page ; remonter sur la première rangée de pièces doit la ressortir de sous le bandeau.
@@ -964,7 +957,7 @@ test('fenêtre basse, au clavier : le bandeau collé ne recouvre ni la pièce qu
 for (const [largeur, hauteur] of [[375, 667], [390, 664], [360, 640]] as const) {
   test(`petit téléphone ${largeur}×${hauteur} : les pièces, « Retirer », « Finir tout seul », « Tout effacer » et « Reprendre » tiennent à l’écran sans défiler`, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: hauteur })
-    await semer(page, {
+    await semerAuPremierChargement(page, {
       inventaire: LILLABO_50,
       atelier: true,
       brouillon: { elements: pieces('LLGGGGLLGGG'), nom: '' },
@@ -994,7 +987,7 @@ for (const largeur of [320, 360, 375, 390]) {
   test(`à ${largeur} px de large, la palette ne saute pas : chaque message tient dans ses deux lignes`, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: 844 })
     // Une seule grande courbe et deux droites dans la caisse : de quoi voir un refus et un échec de « Finir tout seul ».
-    await semer(page, { inventaire: { 'droite-longue': 12, 'courbe-grande': 1, rampe: 2, pilier: 2 }, atelier: true, brouillon: { elements: [], nom: '' } })
+    await semerAuPremierChargement(page, { inventaire: { 'droite-longue': 12, 'courbe-grande': 1, rampe: 2, pilier: 2 }, atelier: true, brouillon: { elements: [], nom: '' } })
     await arriver(page)
     await expect(etat(page)).toContainText('Touche une pièce pour commencer')
     const haut = async () => Math.round((await page.locator('.palette').boundingBox())!.y)
@@ -1044,7 +1037,7 @@ test('la police arrive en retard : l’atelier ne se dessine qu’avec elle, et 
     await new Promise((fini) => setTimeout(fini, 450))
     await route.continue()
   })
-  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: [], nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: [], nom: '' } })
   await page.goto('/')
   await expect(etat(page)).toContainText('Touche une pièce pour commencer')
   // Dès le premier dessin, c'est notre police : rien n'a été peint dans la police de secours de la machine.
@@ -1059,7 +1052,7 @@ test('la police arrive en retard : l’atelier ne se dessine qu’avec elle, et 
 test('la police ne vient jamais : l’atelier s’affiche quand même, dans la police de secours', async ({ page }) => {
   // Le fichier de la police ne répond pas : on n'attend pas plus de trois secondes pour montrer l'écran.
   await page.route('**/*.woff2', () => {})
-  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: [], nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: [], nom: '' } })
   // Le navigateur attend la police pour dire la page « chargée » : on n'attend ici que son arrivée.
   await page.goto('/', { waitUntil: 'commit' })
   await expect(etat(page)).toContainText('Touche une pièce pour commencer', { timeout: 8000 })
@@ -1073,7 +1066,7 @@ test('la police ne vient jamais : l’atelier s’affiche quand même, dans la p
 
 test('un pilier qui gêne et une pièce à la mauvaise hauteur : le message tient aussi dans ses deux lignes', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: [], nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: [], nom: '' } })
   await arriver(page)
   const hauteur = async () => Math.round((await etat(page).boundingBox())!.height)
   const avant = await hauteur()
@@ -1089,7 +1082,7 @@ test('un pilier qui gêne et une pièce à la mauvaise hauteur : le message tien
 
 for (const [cas, avant, auMilieu] of [['un circuit à reprendre', true, false], ['« Changer un rail »', false, false], ['la retouche au milieu', false, true]] as const) test(`texte agrandi à 200 % sur téléphone, ${cas} : rien ne dépasse de l’écran ni de son bouton, et aucun bouton n’en recouvre un autre`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await semer(page, {
+  await semerAuPremierChargement(page, {
     inventaire: LILLABO_50,
     atelier: true,
     brouillon: { elements: pieces('LLGGGGLLGGG'), nom: '' },
@@ -1133,7 +1126,7 @@ for (const [cas, avant, auMilieu] of [['un circuit à reprendre', true, false], 
 
 test('sans caisse saisie, la note sur la caisse vide ne pousse aucun outil hors de l’écran', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await semer(page, { inventaire: {}, atelier: true, brouillon: { elements: pieces('LLG'), nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: {}, atelier: true, brouillon: { elements: pieces('LLG'), nom: '' } })
   await arriver(page)
   await expect(page.getByText('La caisse est vide : tu peux poser toutes les pièces.')).toBeVisible()
   for (const cible of [retirer(page), page.getByRole('button', { name: 'Finir tout seul' }), page.getByRole('button', { name: 'Tout effacer' })]) {
@@ -1154,7 +1147,7 @@ for (const largeur of [320, 360, 390, 768, 900, 1280]) {
     for (const [cas, voulu] of [['sans demande', {}], ['une demande posée', { rampe: 2 }]] as const) {
       test(`${cas} : « Je veux… » et « Inventer un circuit » sur une ligne, et le bouton pause entier dans la carte`, async ({ page }) => {
         const cadre = async (nom: string | RegExp) => (await page.getByRole('button', { name: nom }).first().boundingBox())!
-        await semer(page, { inventaire: LILLABO_50, voulu })
+        await semerAuPremierChargement(page, { inventaire: LILLABO_50, voulu })
         await page.goto('/')
         await expect(page.locator('.idee.vedette')).toBeVisible()
         await expect(page.getByRole('button', { name: 'Tout autoriser' })).toHaveCount(cas === 'sans demande' ? 0 : 1)
@@ -1181,7 +1174,7 @@ const retenirLaRecherche = (page: Page) =>
 test('« Inventer un circuit » ne bouge pas quand les idées arrivent', async ({ page }) => {
   // On mesure pendant la recherche, puis après.
   await retenirLaRecherche(page)
-  await semer(page, { inventaire: LILLABO_50 })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50 })
   await page.goto('/')
   const bouton = page.getByRole('button', { name: 'Inventer un circuit' })
   await expect(page.getByText('On essaie des centaines de circuits…')).toBeVisible()
@@ -1195,7 +1188,7 @@ test.describe('petit téléphone (360 × 640), pièce dessinée', () => {
 
   test('« Voir les idées » appuyé pendant la recherche mène aux idées, pas en haut de la page', async ({ page }) => {
     await retenirLaRecherche(page)
-    await semer(page, { inventaire: LILLABO_50, piece: { largeur: 3000, profondeur: 3000, meubles: [] } })
+    await semerAuPremierChargement(page, { inventaire: LILLABO_50, piece: { largeur: 3000, profondeur: 3000, meubles: [] } })
     await page.goto('/')
     await expect(page.locator('.idee').first()).toBeVisible()
     await page.getByRole('button', { name: 'Je veux…' }).click()
@@ -1211,7 +1204,7 @@ test.describe('petit téléphone (360 × 640), pièce dessinée', () => {
 const MAISON = { ...LILLABO_50, 'droite-240': 2, 'droite-108': 2, 'droite-72': 2, 'droite-54-trous': 1, 'droite-54-tenons': 1, 'aiguillage-gauche': 1, 'aiguillage-droit': 1, 'passage-a-niveau': 1, 'clochette-brio': 1, 'pont-arcs': 1, 'grand-pont': 1, 'aiguillage-y': 1, 'aiguillage-y-boutons': 1, 'plaque-tournante': 1 }
 
 test('les pièces spéciales de la caisse se posent à la main, les Y à deux', async ({ page }) => {
-  await semer(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [], nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [], nom: '' } })
   await arriver(page)
   const tiroir = (nom: string) => page.getByRole('group', { name: 'Sortes de pièces' }).getByRole('button', { name: nom, exact: true })
   await expect(tiroir('Rails')).toHaveAttribute('aria-pressed', 'true')
@@ -1233,7 +1226,7 @@ test('les pièces spéciales de la caisse se posent à la main, les Y à deux', 
 })
 
 test('sans pièce spéciale dans la caisse, l’atelier ne montre pas de tiroir', async ({ page }) => {
-  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: [], nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: [], nom: '' } })
   await arriver(page)
   await expect(etat(page)).toContainText('Touche une pièce pour commencer')
   await expect(page.getByRole('group', { name: 'Sortes de pièces' })).toHaveCount(0)
@@ -1242,7 +1235,7 @@ test('sans pièce spéciale dans la caisse, l’atelier ne montre pas de tiroir'
 for (const largeur of [320, 360, 390]) {
   test(`à ${largeur} px, les pièces spéciales tiennent dans leurs boutons`, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: 844 })
-    await semer(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [], nom: '' } })
+    await semerAuPremierChargement(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [], nom: '' } })
     await arriver(page)
     await page.getByRole('button', { name: 'Autres rails' }).click()
     await expect(page.locator('.geste')).toHaveCount(12)
@@ -1265,7 +1258,7 @@ for (const largeur of [320, 360, 390]) {
 
 test('les messages des pièces spéciales tiennent dans les deux lignes du bandeau, sur le plus petit téléphone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 })
-  await semer(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [], nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [], nom: '' } })
   await arriver(page)
   await expect(etat(page)).toContainText('Touche une pièce pour commencer')
   const bandeau = async () => (await etat(page).boundingBox())!.height
@@ -1294,7 +1287,7 @@ test('les messages des pièces spéciales tiennent dans les deux lignes du bande
 
 test('une route qui tombe sur la voie d’à côté, une pièce contre une rampe : l’atelier le dit', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 })
-  await semer(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [{ piece: 'passage-a-niveau' }, { piece: 'courbe-petite', sens: -1 }, ...pieces('GGGGGGGg')], nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [{ piece: 'passage-a-niveau' }, { piece: 'courbe-petite', sens: -1 }, ...pieces('GGGGGGGg')], nom: '' } })
   await arriver(page)
   await expect(etat(page)).toHaveAttribute('data-etat', 'deborde')
   await expect(etat(page)).toHaveText('Cette pièce gêne la voie d’à côté. Retire des pièces.')
@@ -1303,7 +1296,7 @@ test('une route qui tombe sur la voie d’à côté, une pièce contre une rampe
 
 test('texte agrandi à 200 % : les deux tiroirs et leurs pièces restent dans l’écran', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await semer(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [], nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: MAISON, atelier: true, brouillon: { elements: [], nom: '' } })
   await arriver(page)
   await page.addStyleTag({ content: 'html { font-size: 200% }' })
   await page.getByRole('button', { name: 'Autres rails' }).click()
@@ -1416,7 +1409,7 @@ test('retirer un rail au milieu, puis reposer le même : le circuit revient tel 
 })
 
 test('toucher un rail du plan le choisit, même sur une boucle ouverte par « Modifier » (issue 171)', async ({ page }) => {
-  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces(OVALE), nom: 'Le rond', origine: OVALE } })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces(OVALE), nom: 'Le rond', origine: OVALE } })
   await page.goto('/')
   await expect(page.getByText('Au milieu : touche un rail.')).toBeVisible()
   const rail = (await page.locator('.atelier .plan g[data-rail]').nth(1).boundingBox())!
@@ -1448,7 +1441,7 @@ test('au clavier, choisir un rail et finir sans perdre le focus ; tout reste à 
 })
 
 test('sur un grand circuit, le plan s’approche du rail choisi (issue 171)', async ({ page }) => {
-  await semer(page, { inventaire: {}, atelier: true, brouillon: { elements: pieces('L'.repeat(40)), nom: '' } })
+  await semerAuPremierChargement(page, { inventaire: {}, atelier: true, brouillon: { elements: pieces('L'.repeat(40)), nom: '' } })
   await page.goto('/')
   const vue = async () => Number((await page.locator('.atelier .plan').getAttribute('viewBox'))!.split(' ')[2])
   expect(await vue()).toBeGreaterThan(5000)
@@ -1471,7 +1464,7 @@ test('au milieu, sur le dernier rail d’une voie qui se touche, la palette rest
 })
 
 test('quand un circuit attend d’être repris, « Changer un rail » reste au clavier sans pousser la rangée (issue 171)', async ({ page }) => {
-  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces('LGGCC'), nom: '' }, brouillonAvant: { elements: pieces('LGG'), nom: '', efface: true } })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces('LGGCC'), nom: '' }, brouillonAvant: { elements: pieces('LGG'), nom: '', efface: true } })
   await page.goto('/')
   expect((await changer(page).boundingBox())!.width).toBeLessThanOrEqual(1)
   await reprendre(page).focus()
@@ -1483,7 +1476,7 @@ test('quand un circuit attend d’être repris, « Changer un rail » reste au c
 })
 
 test('boucle neuve fermée, un circuit à reprendre : on peut encore changer un rail, au bouton comme au doigt (issue 171)', async ({ page }) => {
-  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces(OVALE), nom: '' }, brouillonAvant: { elements: pieces('LGG'), nom: '', efface: true } })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces(OVALE), nom: '' }, brouillonAvant: { elements: pieces('LGG'), nom: '', efface: true } })
   await page.goto('/')
   await expect(etat(page)).toContainText('La boucle est fermée !')
   // La palette est partie : sans bouton à l'écran, rien ne permettait de retoucher au doigt.

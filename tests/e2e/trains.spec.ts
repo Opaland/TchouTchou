@@ -1,5 +1,6 @@
 import { arriver, recharger, remplirCaisse, deuxAppuis } from './entree'
 import { expect, test, type Page } from '@playwright/test'
+import { semerAChaqueChargement } from './memoire'
 
 const GENRES = ['Locomotive', 'Wagon de marchandises', 'Voiture de voyageurs'] as const
 const nombre = (page: Page, nom: string) => page.getByLabel(`Nombre de véhicules : ${nom}`)
@@ -109,9 +110,7 @@ test('une sauvegarde d’avant « Mes trains » s’ouvre avec ses rails, et auc
 })
 
 test('des trains abîmés dans la sauvegarde ne bloquent rien', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 8 }, materiel: { locomotive: 'beaucoup', wagon: -3, voiture: 2.7 } }, version: 0 }))
-  })
+  await semerAChaqueChargement(page, { inventaire: { 'courbe-grande': 8 }, materiel: { locomotive: 'beaucoup', wagon: -3, voiture: 2.7 } })
   await arriver(page)
   await expect(nombre(page, 'Locomotive')).toHaveValue('0')
   await expect(nombre(page, 'Wagon de marchandises')).toHaveValue('0')

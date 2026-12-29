@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ecrireMemoire } from './memoire'
 
 /** Le coffret de 50 rails : il suffit à monter le croisement. */
 const CINQUANTE = {
@@ -8,7 +9,7 @@ const CINQUANTE = {
 
 async function avec(page: Page, inventaire: Record<string, number>) {
   await page.goto('/')
-  await page.evaluate((inventaire) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire }, version: 0 })), inventaire)
+  await ecrireMemoire(page, { inventaire })
   await page.reload()
   await page.getByRole('button', { name: 'Mes rails' }).click()
 }
