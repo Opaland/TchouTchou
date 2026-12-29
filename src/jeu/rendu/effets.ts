@@ -37,22 +37,26 @@ interface Besoins {
   nuit: number
   rayons: boolean
   halos: Mesh[]
+  /** Jusqu'où l'œil doit voir les ombres ; la table du jeu tient dans la mesure de départ. */
+  portee?: number
+  /** Rien ne bouge dans la scène : ses ombres se calculent une seule fois, et même un petit appareil peut les porter. */
+  fixe?: boolean
 }
 
 export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: DirectionalLight, casters: Set<AbstractMesh>, b: Besoins): Effets {
   const fin = b.qualite === 'maximum'
   const aJeter: Array<{ dispose: () => void }> = []
 
-  // Économe : pas d'ombres du tout. Sans carte graphique, les lire en chaque point coûte une image sur trois.
+  // Économe : pas d'ombres du tout, sauf si rien ne bouge. Sans carte graphique, les lire en chaque point coûte une image sur trois.
   let ombres: ShadowGenerator | null = null
   // Allégé : les roues et les bielles ne portent pas d'ombre, autant de dessins en moins à chaque image.
   const porte = (m: AbstractMesh) => fin || !m.metadata?.menu
-  if (b.qualite !== 'econome') {
+  if (b.qualite !== 'econome' || b.fixe) {
     if (fin) {
       const csm = new CascadedShadowGenerator(2048, soleil)
       csm.numCascades = 3
       csm.stabilizeCascades = true
-      csm.shadowMaxZ = 320
+      csm.shadowMaxZ = b.portee ?? 320
       csm.lambda = 0.82
       csm.cascadeBlendPercentage = 0.08
       csm.usePercentageCloserFiltering = true
@@ -61,13 +65,16 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
     } else {
       ombres = new ShadowGenerator(1024, soleil)
       ombres.usePercentageCloserFiltering = true
-      ombres.filteringQuality = ShadowGenerator.QUALITY_MEDIUM
+      ombres.filteringQuality = b.qualite === 'econome' ? ShadowGenerator.QUALITY_LOW : ShadowGenerator.QUALITY_MEDIUM
     }
     ombres.bias = 0.004
     ombres.normalBias = 0.12
     ombres.darkness = 0.08
     for (const m of casters) if (porte(m)) ombres.addShadowCaster(m, false)
     aJeter.push(ombres)
+    // En rendu fin, les ombres suivent l'œil : elles se refont à chaque image.
+    const carte = ombres.getShadowMap()
+    if (b.fixe && !fin && carte) scene.executeWhenReady(() => (carte.refreshRate = 0))
   }
 
   if (fin && SSAO2RenderingPipeline.IsSupported) {
@@ -76,7 +83,7 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
     ssao.totalStrength = 1.05
     ssao.base = 0.08
     ssao.samples = 16
-    ssao.maxZ = 420
+    ssao.maxZ = Math.max(420, b.portee ?? 0)
     ssao.minZAspect = 0.5
     ssao.expensiveBlur = true
     aJeter.push({ dispose: () => ssao.dispose(true) })

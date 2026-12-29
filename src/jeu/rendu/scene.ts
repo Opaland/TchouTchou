@@ -2,9 +2,8 @@
  * La table de jeu en Babylon.js : elle montre une partie et dit ce que le doigt a touché. Les règles sont
  * dans `domaine/` ; ici on ne fait que dessiner.
  */
-import { Engine } from '@babylonjs/core/Engines/engine'
 import '@babylonjs/core/Culling/ray'
-import { Scene } from '@babylonjs/core/scene'
+import type { Scene } from '@babylonjs/core/scene'
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation'
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera'
 import '@babylonjs/core/Cameras/Inputs/arcRotateCameraPointersInput'
@@ -33,7 +32,8 @@ import { bornes, degager, quai, type Quai } from './decor'
 import { paysage } from './paysage'
 import { creerCiel, TEMPS } from './ciel'
 import { creerEffets, fumee, precipitations, type Effets } from './effets'
-import { choisirQualite, moinsFin, retenir as retenirQualite, sansCarte, SEUILS, type Qualite } from './qualite'
+import type { Qualite } from './qualite'
+import { creerSocle } from '../../babylon/socle'
 import { auSol, figer, marquerRepere, peinture, lineaire, registre, rouleau, tourner, U, type Repere } from './outils'
 import { allumer, bonhomme, vehicule, type Objet } from './vehicules'
 import { piliers, rail } from './voie'
@@ -83,19 +83,6 @@ interface Marque {
   lumiere: Mesh[]
 }
 
-export function webglDisponible(): boolean {
-  try {
-    const c = document.createElement('canvas')
-    return Boolean(c.getContext('webgl2') ?? c.getContext('webgl'))
-  } catch {
-    return false
-  }
-}
-
-/** Au-delà de ce temps par image (en millisecondes), on fait des pauses, d'au plus `PAUSE_MAX`. */
-const LENTE = 80
-const PAUSE_MAX = 500
-
 function numero(scene: Scene, n: number | string): StandardMaterial {
   const texture = new DynamicTexture(`numero-${n}`, 128, scene, true)
   const ctx = texture.getContext() as CanvasRenderingContext2D
@@ -124,20 +111,9 @@ function numero(scene: Scene, n: number | string): StandardMaterial {
 }
 
 export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, cat: Catalogue, o: OptionsScene): SceneJeu {
-  const moteur = new Engine(toile, true, { stencil: true, preserveDrawingBuffer: false })
-  const choix = choisirQualite(moteur)
-  const { imposee } = choix
-  let { qualite } = choix
-  // Économe : un point par point de la page. Sans carte graphique, moins encore : c'est là le plus gros du coût.
-  const logiciel = sansCarte(moteur)
-  const resolution = () => moteur.setHardwareScalingLevel(qualite === 'econome' ? (logiciel ? 1.6 : 1) : 1 / Math.min(window.devicePixelRatio || 1, qualite === 'maximum' ? 2 : 1.5))
-  resolution()
-  const scene = new Scene(moteur)
-  // Rien ne se vise au survol : inutile de chercher sous le doigt à chaque mouvement.
-  scene.skipPointerMovePicking = true
+  const socle = creerSocle(toile)
+  const { moteur, scene } = socle
   const mesures = new SceneInstrumentation(scene)
-  registre(scene).vernis = qualite === 'maximum'
-  registre(scene).sobre = qualite !== 'maximum'
 
   const debut = partie()
   const b = bornes(debut.reseau)
@@ -507,7 +483,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     for (const eau of nature.eaux) {
       const m = eau.material as PBRMaterial
       m.reflectionTexture = null
-      if (qualite !== 'maximum') continue
+      if (socle.qualite !== 'maximum') continue
       const miroir = new MirrorTexture('miroir', 512, scene, true)
       miroir.mirrorPlane = new Plane(0, -1, 0, eau.position.y)
       miroir.renderList = [ciel.dome, ...fixes, ...nature.reflets]
@@ -522,10 +498,10 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     const t = TEMPS[ambiance]
     effets?.detruire()
     const halos = scene.meshes.filter((m): m is Mesh => /(lampe|vitre|braise)\//.test(m.name))
-    effets = creerEffets(scene, camera, ciel.soleil, casters, { qualite, nuit: t.nuit, rayons: t.rayons, halos })
-    nature.regler(qualite)
+    effets = creerEffets(scene, camera, ciel.soleil, casters, { qualite: socle.qualite, nuit: t.nuit, rayons: t.rayons, halos })
+    nature.regler(socle.qualite)
     pluie?.dispose(false)
-    pluie = (ambiance === 'pluie' || ambiance === 'neige') && !o.calme ? precipitations(scene, ambiance, qualite, camera.target.clone()) : null
+    pluie = (ambiance === 'pluie' || ambiance === 'neige') && !o.calme ? precipitations(scene, ambiance, socle.qualite, camera.target.clone()) : null
   }
 
   /** Le temps choisi : ciel, lumière, matières, lampes et effets. */
@@ -539,14 +515,14 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     for (const m of reg.matieres.values()) {
       const { genre, rugosite } = m.metadata as { genre: string; rugosite: number }
       m.roughness = rugosite * (1 - 0.6 * t.mouille)
-      m.maxSimultaneousLights = qualite === 'maximum' ? 8 : 3
-      if (qualite !== 'maximum' && m.clearCoat.isEnabled) m.clearCoat.isEnabled = false
+      m.maxSimultaneousLights = socle.qualite === 'maximum' ? 8 : 3
+      if (socle.qualite !== 'maximum' && m.clearCoat.isEnabled) m.clearCoat.isEnabled = false
       if (genre === 'vitre') m.emissiveColor = new Color3(1, 0.66, 0.28).scale(t.nuit > 0.3 ? t.nuit * 0.9 : 0)
     }
     allumer(scene, t.nuit)
     for (const l of lanternes) {
       // Une lumière par quai coûte cher en chaque point : au niveau le plus fin seulement.
-      l.setEnabled(t.nuit > 0.3 && qualite === 'maximum')
+      l.setEnabled(t.nuit > 0.3 && socle.qualite === 'maximum')
       l.intensity = 420 * t.nuit
     }
     phare.setEnabled(t.nuit > 0.3)
@@ -586,77 +562,16 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     )
   }
 
-  // Quand une image coûte cher (pas de carte graphique, vieux téléphone), la page doit encore répondre au doigt :
-  // on laisse passer autant de temps sans dessiner qu'il en a fallu pour la dernière. Le train, lui, avance.
-  let dessinee = 0
-  let cout = 0
-  let aMesurer = false
-  let attendu = 0
-  let prete = false
-  const redimensionner = new ResizeObserver(() => {
-    // La toile vient d'être vidée : à redessiner tout de suite.
-    dessinee = 0
-    moteur.resize()
-    if (vue === 'table') orienter()
-  })
-  redimensionner.observe(toile)
-
-  let images = 0
-  let ips = 0
-  let fenetre = { duree: 0, images: 0 }
-  // La première mesure compte la préparation des effets : elle ne dit rien de l'appareil.
-  let chauffe = true
-  const dessiner = () => {
-    // Onglet caché : rien à dessiner, rien à faire avancer.
-    if (document.hidden) return
-    const maintenant = performance.now()
-    if (aMesurer) {
-      aMesurer = false
-      cout = maintenant - dessinee
-      mesurer(cout / 1000)
-    }
-    const dt = Math.min(moteur.getDeltaTime() / 1000, 0.1)
-    o.image(dt)
-    attendu += dt
-    // Tant que tout n'est pas prêt, on enchaîne : chaque image fait avancer la préparation des matières.
-    if (prete && cout > LENTE && maintenant - dessinee < 2 * Math.min(cout, PAUSE_MAX)) return
-    dessinee = maintenant
+  const dessiner = (dt: number) => {
     // Ce que l'on voit ne change qu'au moment de dessiner, de tout le temps passé depuis la dernière fois.
-    animer(attendu)
-    suivre(attendu)
-    attendu = 0
+    animer(dt)
+    suivre(dt)
     // La distance change avec le doigt, et avec la forme de l'écran.
     brumer()
     if (pluie) (pluie.emitter as Vector3).set(camera.target.x, 0, camera.target.z)
     // Le net est sur ce qu'on regarde ; d'en haut, tout le jeu reste net.
     effets?.nettete(vue === 'suivre' ? Vector3.Distance(camera.position, camera.target) : null)
     retenir()
-    scene.render()
-    images++
-    aMesurer = true
-  }
-  /** `reel` : le temps qu'a pris une image, pauses non comprises. */
-  const mesurer = (reel: number) => {
-    // Après une mise en veille, l'écart entre deux images ne mesure rien.
-    if (reel > 3) fenetre = { duree: 0, images: 0 }
-    else {
-      fenetre.duree += reel
-      fenetre.images++
-    }
-    if (fenetre.duree >= 4) {
-      ips = fenetre.images / fenetre.duree
-      const lent = !imposee && !chauffe && ips < SEUILS[qualite]
-      chauffe = false
-      fenetre = { duree: 0, images: 0 }
-      if (lent) {
-        qualite = moinsFin(qualite)
-        retenirQualite(qualite)
-        resolution()
-        miroiter()
-        habiller()
-        chauffe = true
-      }
-    }
   }
   moteur.resize()
   // La locomotive et les wagons existent avant les ombres et les halos.
@@ -664,8 +579,17 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
   miroiter()
   definirVue('table')
   habiller()
-  moteur.runRenderLoop(dessiner)
-  scene.executeWhenReady(() => (prete = true))
+  socle.tourner({
+    chaqueTour: o.image,
+    dessiner,
+    taille: () => {
+      if (vue === 'table') orienter()
+    },
+    alleger: () => {
+      miroiter()
+      habiller()
+    },
+  })
 
   /** Pour les parcours : ce que l'on voit de sa locomotive et de la voie, en points de la toile (pixels CSS). */
   const scruter = () => {
@@ -710,7 +634,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     // Un appui qui change ce que l'on voit n'attend pas la fin d'une pause.
     definirVue: (v) => {
       definirVue(v)
-      dessinee = 0
+      socle.redessiner()
     },
     scruter,
     choisir: (id) => {
@@ -719,23 +643,21 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     definirAmbiance: (a) => {
       ambiance = a
       habiller()
-      dessinee = 0
+      socle.redessiner()
     },
     detruire() {
-      redimensionner.disconnect()
-      moteur.stopRenderLoop()
+      socle.arreter()
       effets?.detruire()
       mesures.dispose()
-      scene.dispose()
-      moteur.dispose()
+      socle.detruire()
     },
     sonde: () => ({
       fumees: fumees.size,
-      images,
+      images: socle.images,
       vue,
-      qualite,
+      qualite: socle.qualite,
       ambiance,
-      ips,
+      ips: socle.ips,
       // Ce qui, de la couleur de la cible, arrive à l'œil à travers la brume (brume au carré de Babylon).
       voile: Math.exp(-((scene.fogDensity * Vector3.Distance(camera.position, camera.target)) ** 2)),
       triangles: Math.round(scene.getActiveIndices() / 3),
