@@ -25,6 +25,15 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **TchouTchou sur l’écran d’accueil.** En bas de « Mes rails » et de « Mes
+  circuits », un bouton l’installe sur Android et sur ordinateur, quand le
+  navigateur le permet. Sur iPhone et iPad, les deux gestes à faire sont montrés
+  en images ; l’icône y ouvre une caisse à part, à remplir avec une copie de
+  secours. « Pas maintenant » suffit pour ne plus le voir : le chemin reste dans
+  Réglages. Pas encore essayé sur un vrai téléphone.
+- **« Prêt sans réseau ».** Un petit mot, une seule fois, quand tout est gardé
+  sur l’appareil : on peut couper Internet et rouvrir l’application. Réglages dit
+  à tout moment si c’est prêt.
 - **Jouer à deux : à qui le tour ?** Dans « Chef de gare », la carte « Bravo ! »
   montre l’animal de celui qui vient de jouer. À côté de « Rejouer », on touche
   l’animal d’un autre joueur : il refait le même niveau, et ses étoiles vont à lui.

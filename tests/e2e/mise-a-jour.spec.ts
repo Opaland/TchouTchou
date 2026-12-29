@@ -7,7 +7,7 @@ import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import { expect, test as base, type Page } from '@playwright/test'
-import { franchirLaPorte } from './porte'
+import { franchirLaPorte, ouvrirReglages } from './porte'
 import { CODES } from '../../src/vues/codeAdulte'
 import { AMBIANCES } from '../../src/jeu/ambiance'
 
@@ -23,14 +23,16 @@ const TYPES: Record<string, string> = {
   '.mp3': 'audio/mpeg',
 }
 
-const test = base.extend<{ site: { adresse: string; publier: () => void; retirer: (debut: string) => void } }>({
+const test = base.extend<{ site: { adresse: string; publier: () => void; retirer: (debut: string) => void; retenir: (debut: string) => () => void } }>({
   serviceWorkers: 'allow',
   // eslint-disable-next-line no-empty-pattern -- Playwright exige le déstructurage, même vide.
   site: async ({}, fournir) => {
     const dossier = mkdtempSync(join(tmpdir(), 'tchoutchou-'))
     cpSync('dist', dossier, { recursive: true })
-    const serveur: Server = createServer((demande, reponse) => {
+    let retenu: { debut: string; suite: Promise<void> } | null = null
+    const serveur: Server = createServer(async (demande, reponse) => {
       const chemin = normalize(new URL(demande.url!, 'http://x').pathname).replace(/^\/+/, '') || 'index.html'
+      if (retenu && chemin.startsWith(`assets/${retenu.debut}`)) await retenu.suite
       try {
         const corps = readFileSync(join(dossier, chemin))
         reponse.writeHead(200, { 'content-type': TYPES[extname(chemin)] ?? 'application/octet-stream', 'cache-control': 'no-cache' })
@@ -46,6 +48,12 @@ const test = base.extend<{ site: { adresse: string; publier: () => void; retirer
       // Un octet de plus dans le service worker : c'est ce qu'un navigateur appelle une nouvelle version.
       publier: () => appendFileSync(join(dossier, 'sw.js'), '\n// version suivante\n'),
       // La mise en ligne suivante n'a plus les fichiers de la précédente.
+      // Un réseau lent : ces fichiers n'arrivent qu'une fois lâchés.
+      retenir: (debut) => {
+        let lacher = () => {}
+        retenu = { debut, suite: new Promise((f) => (lacher = f)) }
+        return () => lacher()
+      },
       retirer: (debut) => readdirSync(join(dossier, 'assets')).filter((f) => f.startsWith(debut)).forEach((f) => rmSync(join(dossier, 'assets', f))),
     })
     serveur.closeAllConnections()
@@ -73,6 +81,50 @@ test('sans réseau, l’application installée s’ouvre quand même', async ({ 
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+})
+
+const pretSansReseau = (page: Page) => page.getByText(/^Prêt sans réseau/)
+
+test('« Prêt sans réseau » attend que tout soit gardé, dit vrai, et ne se dit qu’une fois', async ({ page, context, site }) => {
+  // Le moteur du jeu, que l'écran d'accueil n'attend pas, tarde à arriver.
+  const lacher = site.retenir('Jeu-')
+  await page.goto(site.adresse)
+  await expect(page.getByRole('button', { name: 'Voir le train rouler', exact: false }).first()).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(pretSansReseau(page)).toHaveCount(0)
+  lacher()
+  await expect(pretSansReseau(page)).toBeVisible()
+  await expect(bandeau(page)).toHaveCount(0)
+  // À l'instant où l'avis se montre, plus rien au bout du fil : l'application se rouvre.
+  site.retirer('')
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(pretSansReseau(page)).toHaveCount(0)
+  await ouvrirReglages(page)
+  await expect(pretSansReseau(page)).toBeVisible()
+})
+
+test('« Prêt sans réseau » s’efface seul', async ({ page, site }) => {
+  await page.goto(site.adresse)
+  await expect(pretSansReseau(page)).toBeVisible()
+  await expect(pretSansReseau(page)).toHaveCount(0)
+})
+
+test('« Prêt sans réseau » s’écarte d’un appui, sans rien toucher dessous', async ({ page, site }) => {
+  await page.goto(site.adresse)
+  await pretSansReseau(page).click()
+  await expect(pretSansReseau(page)).toHaveCount(0, { timeout: 2000 })
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+})
+
+test('un fichier n’arrive pas : rien n’est annoncé, et Réglages dit de rouvrir avec du réseau', async ({ page, site }) => {
+  site.retirer('Jeu-')
+  await page.goto(site.adresse)
+  await ouvrirReglages(page)
+  await expect(page.getByText(/tout n’a pas pu être gardé/)).toBeVisible()
+  await expect(pretSansReseau(page)).toHaveCount(0)
 })
 
 test('sans réseau, « Chef de gare » se dessine par tous les temps, effets au plus fort', async ({ page, context, site }) => {

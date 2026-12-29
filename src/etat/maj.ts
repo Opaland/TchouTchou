@@ -6,6 +6,7 @@
  */
 import { create } from 'zustand'
 import { registerSW } from 'virtual:pwa-register'
+import { inscriptionRatee, suivreInscription } from './horsLigne'
 
 const CHAQUE_HEURE = 60 * 60 * 1000
 
@@ -37,6 +38,8 @@ export function appliquer() {
 }
 
 export function surveiller() {
+  // Sans service worker, rien ne s'inscrit et rien ne le dirait.
+  if (!('serviceWorker' in navigator)) suivreInscription(undefined)
   activer = registerSW({
     immediate: true,
     onNeedRefresh: () => useMaj.setState({ prete: true }),
@@ -45,8 +48,10 @@ export function surveiller() {
       if (demandee) window.location.reload()
       else useMaj.setState({ prete: true })
     },
+    onRegisterError: inscriptionRatee,
     onRegisteredSW: (_adresse, inscription) => {
       inscrit = inscription
+      suivreInscription(inscription)
       if (!inscription) return
       const chercher = () => {
         if (document.visibilityState === 'visible') chercherNouvelles()

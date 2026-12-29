@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 259 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 260 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -503,6 +503,15 @@ Demande du propriétaire (29/12/2026), photos à l'appui. Conception :
 | --- | --- | --- | --- |
 | 258 | Au clavier et au lecteur d’écran, on ne perd plus sa place | 899, 901, 902, 906 | ✅ |
 | 259 | Jouer à deux : son animal sur « Bravo ! », on passe la main d’un appui, et rien ne part avant le premier geste | 908, 909, 911, 912, 720 (en partie) | ✅ |
+
+## 36. Sur l’écran d’accueil (lot 260)
+
+L’offre du navigateur et les appareils Apple sont imités dans les essais : pas
+encore essayé sur un vrai Android, un vrai iPhone ni un vrai iPad.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+| --- | --- | --- | --- |
+| 260 | Mettre TchouTchou sur l’écran d’accueil, et savoir quand il marche sans réseau | 922, 923 (voisines : 8, lot 96) | ✅ |
 
 ## Déjà en ligne
 
