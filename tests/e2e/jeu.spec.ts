@@ -1,5 +1,15 @@
 import { expect, test, type Page } from '@playwright/test'
 
+type Points = Array<{ x: number; y: number }>
+interface Scrutee {
+  emprise: { gauche: number; droite: number; haut: number; bas: number }
+  part: number
+  train: Points
+  autour: Points
+  voie: Points
+  sol: Points
+}
+
 interface Etat {
   images: number
   vue: string
@@ -239,9 +249,10 @@ test('arrêté loin d’une gare, le jeu le dit', async ({ page }) => {
   await page.getByRole('button', { name: /^Niveau 1,/ }).click()
   await page.getByRole('button', { name: 'Doucement' }).click()
   // Loin des deux gares : ni l'une juste devant (le train s'y rangerait), ni sous le train.
+  // Une fois la ville passée d'un bon bout : juste derrière, elle serait encore sous le train.
   await expect.poll(async () => {
-    const d = await Promise.all(['ville', 'plage'].map((g) => devant(page, g)))
-    return d.every((x) => x == null || x > 650)
+    const plage = await devant(page, 'plage')
+    return plage != null && plage > 650 && plage < 850
   }, { timeout: 40_000, intervals: [50] }).toBe(true)
   await page.getByRole('button', { name: 'Arrêt' }).click()
   await expect(page.getByRole('status')).toContainText('Pas de gare ici', { timeout: 20_000 })
@@ -419,10 +430,11 @@ test('à 320 × 568 en jeu libre, les cinq boutons ne prennent pas de hauteur à
 test('sans carte graphique, la table du dernier niveau reste légère à dessiner', async ({ page }) => {
   // Chaque sommet est calculé par le processeur : à 400 000 triangles la page ne répondait plus aux appuis.
   await ouvrirLeJeu(page, TOUS)
+  // Figé, pour que le test dise la même chose sur une machine avec carte graphique.
+  await page.evaluate(() => localStorage.setItem('tchoutchou-jeu-qualite', 'econome'))
   await page.getByRole('button', { name: /^Niveau 9,/ }).click()
   await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(2)
-  const { qualite, triangles } = (await etat(page)) as Etat & { qualite: string; triangles: number }
-  expect(qualite).toBe('econome')
+  const { triangles } = (await etat(page)) as Etat & { triangles: number }
   expect(triangles).toBeLessThan(220_000)
 })
 
@@ -449,3 +461,81 @@ test('quand chaque image coûte cher, la page reste libre entre deux', async ({ 
   // Plus d'un battement sur deux arrive à l'heure.
   expect(battements.sort((a, b) => a - b)[Math.floor(battements.length / 2)]).toBeLessThan(60)
 })
+
+const scruter = (page: Page) => toile(page).evaluate((c) => (c as unknown as { scruter: () => Scrutee }).scruter())
+const dessinee = (page: Page, images = 8) => expect.poll(async () => (await etat(page)).images, { timeout: 30_000 }).toBeGreaterThan(images)
+
+/** Les contrastes (au sens des règles d'accessibilité) lus sur une capture : la voie et le train contre le sol. */
+async function contrastes(page: Page) {
+  const s = await scruter(page)
+  const capture = (await toile(page).screenshot()).toString('base64')
+  return page.evaluate(
+    async ([png, s]) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${png}`
+      await image.decode()
+      const feuille = document.createElement('canvas')
+      feuille.width = image.width
+      feuille.height = image.height
+      const trait = feuille.getContext('2d')!
+      trait.drawImage(image, 0, 0)
+      const k = image.width / document.querySelector('.jeu-toile')!.clientWidth
+      const clartes = (points: Array<{ x: number; y: number }>) =>
+        points
+          .filter((p) => p.x >= 0 && p.y >= 0 && p.x * k < image.width && p.y * k < image.height)
+          .map((p) => {
+            const [r, v, b] = [...trait.getImageData(p.x * k, p.y * k, 1, 1).data].map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4))
+            return 0.2126 * r! + 0.7152 * v! + 0.0722 * b!
+          })
+          .sort((a, b) => a - b)
+      const milieu = (l: number[]) => l[l.length >> 1]!
+      const contraste = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+      const fond = milieu(clartes(s.autour))
+      const train = clartes(s.train).map((l) => contraste(l, fond)).sort((a, b) => a - b)
+      // Pour le train, son quart le plus lisible : ses roues et son toit restent sombres, et c'est voulu.
+      return { voie: contraste(milieu(clartes(s.voie)), milieu(clartes(s.sol))), train: train[Math.floor(train.length * 0.75)]! }
+    },
+    [capture, s] as const,
+  )
+}
+
+for (const temps of ['soir', 'nuit', 'pluie']) {
+  test(`sur un téléphone, par temps « ${temps} », les rails et le train se détachent du sol`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await page.evaluate((t) => localStorage.setItem('tchoutchou-jeu-ambiance', t), temps)
+    await ouvrirLeJeu(page, TOUS)
+    await page.getByRole('button', { name: /^Niveau 4,/ }).click()
+    await dessinee(page)
+    await expect.poll(async () => (await contrastes(page)).voie).toBeGreaterThan(1.35)
+    expect((await contrastes(page)).train).toBeGreaterThan(1.5)
+  })
+}
+
+test('dans la cabine, sur un téléphone, sa locomotive ne bouche pas la vue', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await ouvrirLeJeu(page, TOUS)
+  await page.getByRole('button', { name: /^Niveau 4,/ }).click()
+  await page.getByRole('button', { name: /^Changer de vue/ }).click()
+  await page.getByRole('button', { name: /^Changer de vue/ }).click()
+  await expect.poll(async () => (await etat(page)).vue).toBe('cabine')
+  await dessinee(page)
+  // Elle reste visible : on est à bord. La caméra y vient à l'image suivante.
+  await expect.poll(async () => (await scruter(page)).part).toBeGreaterThan(0.1)
+  expect((await scruter(page)).part).toBeLessThan(0.34)
+})
+
+for (const [largeur, hauteur, niveau] of [[1280, 800, 4], [1280, 800, 7], [844, 390, 4]] as const) {
+  test(`à ${largeur} × ${hauteur}, niveau ${niveau}, la locomotive est entière au départ`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await ouvrirLeJeu(page, TOUS)
+    await page.getByRole('button', { name: new RegExp(`^Niveau ${niveau},`) }).click()
+    await dessinee(page, 3)
+    const cadre = (await toile(page).boundingBox())!
+    const { emprise } = await scruter(page)
+    expect(emprise.gauche).toBeGreaterThan(cadre.width * 0.018)
+    expect(emprise.droite).toBeLessThan(cadre.width * 0.982)
+    expect(emprise.haut).toBeGreaterThan(0)
+    expect(emprise.bas).toBeLessThan(cadre.height)
+  })
+}

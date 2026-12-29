@@ -31,13 +31,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   en jouet : chaudière cerclée de laiton, roues à rayons, bielles qui tournent,
   cabine à fenêtres, phare. Les wagons, les gares et les bonshommes sont
   détaillés. Autour : des collines boisées, de l’eau, de l’herbe et des fleurs.
-  La vue « Dans la cabine » est à l’intérieur de la cabine.
+  Dans la vue « Dans la cabine », on se penche à la fenêtre : la chaudière est
+  sur le côté et la voie qui vient se voit. D’en haut, la locomotive tient
+  entière dans l’image.
 - **Le temps qu’il fait se choisit** (un bouton de plus à côté de « Vue »,
   ou la touche M) : beau temps, soleil couchant, nuit avec phare et fenêtres allumées, pluie,
   neige, brouillard. Le choix est gardé sur l’appareil. Avec « réduire les
-  animations », rien ne tombe et rien ne bouge en plus du train.
+  animations », rien ne tombe et rien ne bouge en plus du train. Au soleil
+  couchant, la nuit et sous la pluie, les rails et les trains vus d’en haut
+  s’éclairent un peu, pour ne pas se fondre dans le sol. Sur un téléphone
+  étroit, les gares du haut peuvent se réduire à leur forme et leur nombre, pour
+  que la table garde sa hauteur.
 - **Le jeu s’ajuste à l’appareil.** Sur un téléphone ou une machine modeste, il
-  retire d’abord les effets les plus lourds. Le téléchargement du jeu grossit
+  retire d’abord les effets les plus lourds et arrondit moins les formes. Quand
+  chaque image lui coûte cher, il en dessine moins souvent, pour que les boutons
+  répondent encore. Le téléchargement du jeu grossit
   d’environ 140 Ko (compressé).
 
 #### Corrections

@@ -94,6 +94,8 @@ interface Reglage {
   motif?: Motif
   /** Répétitions de la texture. */
   echelle?: number
+  /** Une matière à part pour les trains : de loin et à la nuit tombée, on l'éclaircit sans toucher au décor. */
+  train?: boolean
 }
 
 const BASE: Record<Genre, { rugosite: number; metal: number; neige: number; motif?: Motif }> = {
@@ -114,7 +116,7 @@ export function peinture(scene: Scene, couleur: string, o: Reglage = {}): PBRMat
   const genre = o.genre ?? 'peint'
   const base = BASE[genre]
   const nom = o.motif ?? base.motif
-  const cle = `${genre}/${couleur}/${nom ?? ''}/${o.echelle ?? 1}`
+  const cle = `${genre}/${couleur}/${nom ?? ''}/${o.echelle ?? 1}${o.train ? '/train' : ''}`
   let m = reg.matieres.get(cle)
   if (m) return m
   m = new PBRMaterial(cle, scene)
@@ -132,7 +134,7 @@ export function peinture(scene: Scene, couleur: string, o: Reglage = {}): PBRMat
     m.clearCoat.roughness = 0.12
   }
   new Meteo(m, reg.etat, base.neige)
-  m.metadata = { genre, rugosite: base.rugosite }
+  m.metadata = { genre, rugosite: base.rugosite, train: o.train }
   reg.matieres.set(cle, m)
   return m
 }
