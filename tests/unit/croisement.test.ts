@@ -70,7 +70,7 @@ describe('le croisement en Y', () => {
   it('de chaque côté, un train a la place d’attendre à côté de l’autre voie', () => {
     const c = croisement(cat, CINQUANTE)!
     for (const boucle of [c.droite, c.gauche]) {
-      const bas = boucle.slice(boucle.findLastIndex((e) => e.piece.startsWith('courbe')) + 1)
+      const bas = boucle.slice(boucle.map((e) => e.piece.startsWith('courbe')).lastIndexOf(true) + 1)
       expect(bas.reduce((s, e) => s + longueurElement(e, cat), 0)).toBeGreaterThanOrEqual(140)
     }
   })
