@@ -8,7 +8,7 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import type { Scene } from '@babylonjs/core/scene'
 import { creerAlea } from '../../domaine/alea'
 import { poseSur, type Reseau } from '../domaine/reseau'
-import { lineaire, maillage, peinture, tourne, rouleau, figer, U } from './outils'
+import { lineaire, maillage, peinture, registre, tourne, rouleau, figer, U } from './outils'
 import { relief } from './textures'
 import type { Qualite } from './qualite'
 import type { Bornes } from './decor'
@@ -93,7 +93,8 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[]): Pay
   }
 
   // Le sol : un quadrillage serré au milieu, large au loin.
-  const n = 150
+  const { sobre } = registre(scene)
+  const n = sobre ? 90 : 150
   const etendue = plaine + 340
   const positions: number[] = []
   const uvs: number[] = []
@@ -205,9 +206,9 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[]): Pay
     rouleau(scene, ecorce, 1.5, 4, { y: 2, pans: fin ? 8 : 4, haut: 1 }),
     houppe('#57973f', 5.4, 0, 5.6, 0, fin), houppe('#67a848', 3.8, 1.9, 6.6, 0.7, fin), houppe('#4b8a39', 3.9, -1.8, 5.2, -0.8, fin), houppe('#72b14e', 3.2, -0.3, 7.7, -0.4, fin),
   ])
-  const pommier = () => modele([
+  const pommier = (fin = true) => modele([
     rouleau(scene, ecorce, 1.4, 3.4, { y: 1.7, pans: 8 }),
-    houppe('#4f9a44', 5.6, 0, 5, 0), houppe('#5ca84a', 3.6, 1.6, 5.8, -0.9),
+    houppe('#4f9a44', 5.6, 0, 5, 0, fin), houppe('#5ca84a', 3.6, 1.6, 5.8, -0.9, fin),
     ...Array.from({ length: 9 }, (_, i) => {
       const pomme = MeshBuilder.CreateIcoSphere('pomme', { radius: 0.38, subdivisions: 1, flat: false }, scene)
       pomme.position.set(Math.cos(i * 2.4) * 2.7, 4.4 + Math.sin(i * 1.9) * 1.4, Math.sin(i * 2.4) * 2.7)
@@ -236,7 +237,7 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[]): Pay
     proches[k % 5 < 2 ? 0 : k % 5 < 4 ? 1 : 2]!.push(matrice(x, hauteur(x, z) - 0.2, z, 0.8 + alea() * 0.55, alea() * 6))
     k++
   }
-  const bosquets = [sapin(), feuillu(), pommier()]
+  const bosquets = [sapin(!sobre), feuillu(!sobre), pommier(!sobre)]
   bosquets.forEach((liste, i) => poser(liste, proches[i]!))
 
   // La forêt des collines, en touffes.

@@ -6,7 +6,7 @@ import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import type { GenreVehicule } from '../domaine/trains'
 import type { Forme } from '../domaine/partie'
-import { anneau, bloc, boule, embleme, figer, maillage, marquerRepere, peinture, rouleau, tourne } from './outils'
+import { anneau, bloc, boule, embleme, figer, maillage, marquerRepere, peinture, rouleau, tourne, type Genre } from './outils'
 
 export interface Objet {
   racine: TransformNode
@@ -21,17 +21,18 @@ export interface Objet {
 }
 
 function matieres(scene: Scene, couleur: string) {
+  const teinte = (c: string, genre?: Genre) => peinture(scene, c, { genre, train: true })
   return {
-    peint: peinture(scene, couleur),
-    creme: peinture(scene, '#f3e3bb'),
-    rouge: peinture(scene, '#b23526'),
-    sombre: peinture(scene, '#27332e'),
-    noir: peinture(scene, '#33383a', { genre: 'metal' }),
-    acier: peinture(scene, '#c9cdd1', { genre: 'metal' }),
-    laiton: peinture(scene, '#e2b04a', { genre: 'metal' }),
-    bois: peinture(scene, '#d9a864', { genre: 'bois' }),
-    lampe: peinture(scene, '#fff2c4', { genre: 'lampe' }),
-    braise: peinture(scene, '#ff7a1e', { genre: 'braise' }),
+    peint: teinte(couleur),
+    creme: teinte('#f3e3bb'),
+    rouge: teinte('#b23526'),
+    sombre: teinte('#27332e'),
+    noir: teinte('#33383a', 'metal'),
+    acier: teinte('#c9cdd1', 'metal'),
+    laiton: teinte('#e2b04a', 'metal'),
+    bois: teinte('#d9a864', 'bois'),
+    lampe: teinte('#fff2c4', 'lampe'),
+    braise: teinte('#ff7a1e', 'braise'),
   }
 }
 

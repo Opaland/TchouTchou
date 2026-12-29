@@ -39,11 +39,26 @@
 .jeu-compte { display: grid; justify-items: center; margin-left: auto; font-size: 0.75rem; }
 .jeu-compte strong { font-size: 1.3rem; line-height: 1.1; }
 .jeu-bandeau { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: space-between; padding: 0.4rem; }
-.jeu-gares { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; flex: 1 1 5.5rem; }
+.jeu-gares { display: flex; flex-wrap: wrap; align-content: center; gap: 0.25rem; margin: 0; padding: 0; list-style: none; flex: 1 1 0; min-width: 4rem; container-type: inline-size; }
 .jeu-gares li { display: flex; align-items: center; gap: 0.3rem; background: rgb(255 250 238 / 0.93); border-radius: 2rem; padding: 0.1rem 0.6rem 0.1rem 0.3rem; font-size: 0.8rem; font-weight: 700; }
 .jeu-gares b { background: var(--encre); color: #fff; border-radius: 1rem; padding: 0 0.45rem; }
 .jeu-forme { width: 1.3rem; height: 1.3rem; flex: none; }
-.jeu-outils { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: min(0.6rem, 10px); margin-left: auto; }
+/* Serrés sur un téléphone : une seconde rangée prendrait sa hauteur à la table. */
+.jeu-outils { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: clamp(4px, 6vw - 18px, 10px); margin-left: auto; }
+/* 320 px et un cinquième bouton (le train qui roule tout seul) : ils tiennent encore sur une rangée. */
+@media (max-width: 22rem) {
+  .jeu-partie .jeu-bandeau { padding-inline: 1px; }
+  .jeu-partie .jeu-outils { gap: 1px; }
+}
+/* Peu de place à côté des outils : la forme et le nombre suffisent, le nom reste lu à voix haute. */
+@container (max-width: 7rem) {
+  .jeu-gares li { padding-right: 0.4rem; }
+  .jeu-gares span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@container (max-width: 12rem) {
+  /* À partir de trois gares, les noms feraient trois rangées. */
+  .jeu-gares li:nth-child(3) ~ li span, .jeu-gares li:has(~ li:nth-child(3)) span, .jeu-gares li:nth-child(3) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 .jeu-bas { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; padding: 0.4rem 0.3rem calc(env(safe-area-inset-bottom) + 0.5rem); background: #fbf1d8; border-top: 4px solid var(--bois-fonce); }
 .jeu-reglages { flex: 0 1 auto; min-height: 0; overflow-y: auto; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
 .jeu-reglages > * { flex: none; padding-bottom: 4px; }
@@ -116,7 +131,6 @@
   /* La forme et le nombre suffisent ; le nom reste lu à voix haute. */
   .jeu-gares li { font-size: 0.72rem; padding-right: 0.4rem; }
   .jeu-gares span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .jeu-gares { flex-basis: 6rem; }
   .jeu-compte > span:first-of-type { display: none; }
   /* L’animal à côté du compte, les étoiles dessous : sur la même ligne qu’elles, il élargissait le compte, la mission passait à la ligne et la table rétrécissait. */
   .jeu-compte { padding-inline: 0.3rem; }
