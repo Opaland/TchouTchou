@@ -204,6 +204,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
     // Les parcours de test lisent l'état par là, sans rien coûter à chaque image.
     const c = toile.current
     Object.assign(c, {
+      scruter: () => dessin.scruter(),
       // `devant` : à combien du milieu du premier train se trouve chaque gare, en suivant les aiguillages.
       devant: () => {
         const moi = p.rames.find((r) => r.id === choisi.current)!
