@@ -131,7 +131,7 @@ describe('la copie des données dans un fichier', () => {
     const reste = { ...DONNEES_DEFAUT, ecartes: pleine.favoris.map((f) => f.circuit), montesRetires: ['GGGGGGGG', 'LGGGGLGGGG'] }
     expect(dire(contenu(reste))).toBe('2 étoiles de circuits retirés et 1 circuit écarté')
     // Des décors posés, seuls : une copie d'avant « Décorer » les efface, il faut le voir avant de dire oui.
-    const decore = { ...DONNEES_DEFAUT, decors: { GGGGGGGG: [{ genre: 'arbre' as const, x: 0, y: 0 }, { genre: 'gare' as const, x: 9, y: 9 }], LGGGGLGGGG: [{ genre: 'arbre' as const, x: 5, y: 5 }] } }
+    const decore = { ...DONNEES_DEFAUT, decors: { GGGGGGGG: [{ genre: 'arbre' as const, variante: 0, x: 0, y: 0 }, { genre: 'gare' as const, variante: 0, x: 9, y: 9 }], LGGGGLGGGG: [{ genre: 'arbre' as const, variante: 0, x: 5, y: 5 }] } }
     expect(dire(contenu(decore))).toBe('3 décors posés')
     // Une caisse de piliers sans un seul rail n'est pas « rien ».
     expect(contenu({ ...DONNEES_DEFAUT, inventaire: { pilier: 3 } })).toMatchObject({ rails: 0, autres: 3 })

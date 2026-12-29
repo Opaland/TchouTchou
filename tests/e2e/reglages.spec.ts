@@ -89,6 +89,8 @@ test('deux fenêtres : enregistrer une mesure ne remet pas l’ancienne valeur d
   await a.bringToFront()
   await expect(a.getByLabel(/Droite courte/)).toHaveValue('14,8')
   await expect(longue).toHaveValue('20,7')
+  // Personne ne passe d'une fenêtre à l'autre en moins d'une demi-seconde : en deçà, elles se croient simultanées.
+  await a.waitForTimeout(600)
   await a.getByRole('button', { name: 'Enregistrer mes mesures' }).click()
   await expect(a.getByText(/Mesures enregistrées/)).toBeVisible()
   await a.reload()
@@ -112,7 +114,9 @@ test('une mesure refusée revient avec la raison du refus, qui part dès qu’on
   await expect(champ).toHaveValue('900')
   await expect(refus).toHaveText(texte)
   await expect(champ).toHaveAttribute('aria-invalid', 'true')
+  await champ.press('End')
   await champ.press('Backspace')
+  await expect(champ).toHaveValue('90')
   await expect(refus).toHaveCount(0)
   await expect(champ).toHaveAttribute('aria-invalid', 'false')
 })

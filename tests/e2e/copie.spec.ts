@@ -212,7 +212,7 @@ test('une copie qui n’a que des étoiles du jeu : aucun message ne dit « que 
 
 test('un appareil qui n’a que des décors posés n’est pas « vide », et l’ajout d’une sauvegarde les compte', async ({ page }) => {
   await page.addInitScript(() => {
-    if (!localStorage.getItem('tchoutchou-v1')) localStorage.setItem('tchoutchou-v1', JSON.stringify({ version: 0, state: { cotesRevues: true, decors: { GGGGGGGG: [{ genre: 'arbre', x: 0, y: 200 }] } } }))
+    if (!localStorage.getItem('tchoutchou-v1')) localStorage.setItem('tchoutchou-v1', JSON.stringify({ version: 0, state: { cotesRevues: true, decors: { GGGGGGGG: [{ genre: 'arbre', variante: 0, x: 0, y: 200 }] } } }))
   })
   await page.goto('/')
   await reglages(page)
@@ -220,7 +220,7 @@ test('un appareil qui n’a que des décors posés n’est pas « vide », et l�
   await expect(page.getByRole('group', { name: 'Reprendre cette copie ?' })).toContainText('Elle remplacera tout ce qu’il y a sur cet appareil : 1 décor posé, et vos mesures de rails.')
   await page.getByRole('button', { name: 'Ne rien changer' }).click()
   // Une sauvegarde abîmée complète sans remplacer : elle dit ce qu'elle apporte, une seule fois.
-  await donner(page, JSON.stringify({ state: { cotesRevues: true, decors: { LGGGGLGGGG: [{ genre: 'arbre', x: 0, y: 0 }, { genre: 'arbre', x: 400, y: 0 }] } }, version: 0 }))
+  await donner(page, JSON.stringify({ state: { cotesRevues: true, decors: { LGGGGLGGGG: [{ genre: 'arbre', variante: 0, x: 0, y: 0 }, { genre: 'arbre', variante: 0, x: 400, y: 0 }] } }, version: 0 }))
   const question = page.getByRole('group', { name: 'Reprendre cette sauvegarde abîmée ?' })
   await expect(question).toContainText('2 décors posés')
   await expect(question).not.toContainText('des décors')
