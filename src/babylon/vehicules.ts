@@ -66,6 +66,8 @@ export function reculsDeLaRame(train: Pick<Forme, 'avant' | 'arriere'>[]): numbe
 const matiere = (couleur: string, rugosite = 0.55): Matiere => ({ couleur, rugosite, sorte: 'peinte' })
 const lumiere = (): Matiere => ({ couleur: '#fff3b0', rugosite: 0.4, sorte: 'phare' })
 const vitre = (): Matiere => ({ couleur: '#bfe3f2', rugosite: 0.3, sorte: 'vitre' })
+/** Un grand pare-brise sombre. Il ne s'allume pas : la nuit, ce serait un aplat jaune, et un conducteur roule sans lumière. */
+const pareBrise = (couleur: string): Matiere => matiere(couleur, 0.3)
 /** Vitres sombres des trains d'aujourd'hui : elles s'allument la nuit comme les autres. */
 const vitreSombre = (couleur = '#35506e'): Matiere => ({ ...vitre(), couleur })
 
@@ -335,7 +337,7 @@ function diesel(): Omit<Forme, 'genre'> {
   const nuit = matiere('#26313f', 0.45)
   const noir = matiere('#22302a')
   const feu = lumiere()
-  const verre = vitreSombre('#1d2f45')
+  const verre = pareBrise('#1d2f45')
   const c: Solide[] = []
   // Les bandes du flanc, d'en bas : la jupe, le blanc, le bleu-gris, le filet blanc sous le toit.
   const P = [15, 18, 32.5, 34]
@@ -400,7 +402,7 @@ function diesel(): Omit<Forme, 'genre'> {
     ...[-11, 7].map((z) => tour([[5.5, 0], [5.5, 1], [0.1, 1]], noir, 0, 39.7, z, 'y', 16)),
     ...bogies(noir, [-17, 17], 19),
   )
-  return assembler(c, creerRoues([[-22.5], [-12], [12], [22.5]]), 20, [feu, verre])
+  return assembler(c, creerRoues([[-22.5], [-12], [12], [22.5]]), 20, [feu])
 }
 
 /**
@@ -413,6 +415,7 @@ function motrice(tete: boolean): Omit<Forme, 'genre'> {
   const sombre = matiere('#22302a')
   const feu = lumiere()
   const verre = vitreSombre('#203450')
+  const devant = pareBrise('#203450')
   const c: Solide[] = []
   const dos = tete ? -32 : -24
   c.push(
@@ -430,7 +433,7 @@ function motrice(tete: boolean): Omit<Forme, 'genre'> {
       (i, j, lieu) => {
         if (j <= 1) return t.gris
         if (j === 2 || (j === 4 && i < 3)) return t.blanc
-        if (lieu === 'toit') return i === 2 ? verre : i < 2 ? t.gris : t.orange
+        if (lieu === 'toit') return i === 2 ? devant : i < 2 ? t.gris : t.orange
         return epaule(j, BANDES_GV.length) && i === 0 ? t.gris : t.orange
       },
     ),
@@ -547,7 +550,7 @@ function regional(): Omit<Forme, 'genre'> {
   const sombre = matiere('#22302a')
   const feu = lumiere()
   const verre = vitreSombre('#8fb4d6')
-  const nez = vitreSombre('#1b2a44')
+  const nez = pareBrise('#1b2a44')
   const c: Solide[] = []
   const P = [17, 23, 26, 32]
   // La bande 2 est la rangée de vitres basse, la bande 4 la haute ; devant la cabine, elles s'écrasent avec le museau.
@@ -585,7 +588,7 @@ function regional(): Omit<Forme, 'genre'> {
     jupe(clair, 27.5, 17, 6, 11),
     ...phares(feu, 16, 30.4, 6, 2),
   )
-  return assembler(c, creerRoues([[-22], [-12], [14]]), 18, [feu, verre, nez])
+  return assembler(c, creerRoues([[-22], [-12], [14]]), 18, [feu, verre])
 }
 
 /**
@@ -601,6 +604,7 @@ function marchandises(): Omit<Forme, 'genre'> {
   const sombre = matiere('#22302a')
   const feu = lumiere()
   const verre = vitreSombre('#24405c')
+  const devant = pareBrise('#24405c')
   const c: Solide[] = []
   const P = [17, 20]
   c.push(
@@ -630,7 +634,7 @@ function marchandises(): Omit<Forme, 'genre'> {
   for (const sens of [1, -1]) {
     c.push(
       // Le pare-brise d'une pièce, sa visière, la grille et les deux paires de phares.
-      detail(21, 8.5, 0.8, verre, 0, 29.5, sens * 30.7),
+      detail(21, 8.5, 0.8, devant, 0, 29.5, sens * 30.7),
       detail(23, 1.2, 1.6, gris, 0, 34.6, sens * 30.6),
       detail(9, 3.6, 0.8, sombre, 0, 20.5, sens * 30.7),
       ...phares(feu, 17, sens * 30.9, 8.6, 1.8),
@@ -660,6 +664,7 @@ function autorail(): Omit<Forme, 'genre'> {
   const sombre = matiere('#22302a')
   const feu = lumiere()
   const verre = vitreSombre('#1c2f4a')
+  const devant = pareBrise('#1c2f4a')
   // Le bas du nez, le menton bleu, le bandeau des phares, le gris, puis la bande des vitres.
   const milieu = [13.5, 16, 21, 24, 32]
   const c: Solide[] = []
@@ -680,7 +685,7 @@ function autorail(): Omit<Forme, 'genre'> {
         const nez = i <= 1 || i >= 5
         if (j <= 1) return fonce
         if (lieu === 'bout') return j === 3 ? sombre : bleu
-        if (lieu === 'toit') return i === 0 || i === 6 ? bleu : nez ? verre : gris
+        if (lieu === 'toit') return i === 0 || i === 6 ? bleu : nez ? devant : gris
         // L'arche bleue : sur les deux nez, le menton, les montants du pare-brise et les épaules.
         if (nez) return j === 3 ? sombre : j === 4 && (i === 1 || i === 5) ? gris : bleu
         return j === 5 ? verre : gris

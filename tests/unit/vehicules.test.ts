@@ -166,6 +166,29 @@ describe('les véhicules des huit trains', () => {
     expect(allumee(new THREE.Vector3(100, 25, -6), new THREE.Vector3(-1, 0, 0)), 'baie').toBe(true)
   })
 
+  it('la nuit, aucun train d’aujourd’hui n’a de pare-brise en grand aplat jaune : seules les fenêtres et les phares s’allument', () => {
+    const [face, dessus] = [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -1, 0)]
+    /** Où toucher chaque pare-brise, de face ou d’en haut ; le train à étage en a trois morceaux. */
+    const pareBrises: [(typeof LOCOMOTIVES)[number]['id'], [number, number, number], THREE.Vector3][] = [
+      ['regional', [0, 25, 100], face],
+      ['regional', [10, 100, 24], dessus],
+      ['regional', [-10, 100, 24], dessus],
+      ['diesel', [6, 31, 100], face],
+      ['grandeVitesse', [0, 100, 15], dessus],
+      ['marchandises', [5, 30, 100], face],
+      ['autorail', [0, 100, 30], dessus],
+    ]
+    for (const [id, depuis, vers] of pareBrises) {
+      const v = creerLocomotive(id)
+      v.groupe.updateMatrixWorld(true)
+      const [t] = new THREE.Raycaster(new THREE.Vector3(...depuis), vers).intersectObject(v.caisse, true)
+      const nom = `${id} en ${depuis.join(', ')}`
+      expect(v.lumieres, nom).not.toContain((t!.object as THREE.Mesh).material)
+      // C’est bien la vitre, sombre, qu’on a touchée.
+      expect(new THREE.Color(teinteTouchee(v.caisse, new THREE.Vector3(...depuis), vers)).getHSL({ h: 0, s: 0, l: 0 }).l, nom).toBeLessThan(0.3)
+    }
+  })
+
   it('les roues tournent de ce que le train avance, les petites plus vite que les grandes, et la bielle suit les roues', () => {
     for (const l of LOCOMOTIVES) {
       rame(l.id, l.voitures).forEach((v, i) => {
