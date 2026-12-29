@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { arriver } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 import { franchirLaPorte } from './porte'
+import { ecrireMemoire } from './memoire'
 
 const reglages = async (page: Page) => {
   await page.getByRole('button', { name: 'Réglages' }).click()
@@ -185,7 +186,7 @@ test('au clavier, le focus suit : sur la question après le choix du fichier, su
 
 test('la question dit tout ce qui sera remplacé, sans « contient rien »', async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { pilier: 3 }, brouillon: { elements: [{ piece: 'droite-longue' }, { piece: 'droite-longue' }], nom: '' } }, version: 0 })))
+  await ecrireMemoire(page, { inventaire: { pilier: 3 }, brouillon: { elements: [{ piece: 'droite-longue' }, { piece: 'droite-longue' }], nom: '' } })
   await page.reload()
   await reglages(page)
   await donner(page, JSON.stringify({ application: 'tchoutchou', format: 1, donnees: {} }))

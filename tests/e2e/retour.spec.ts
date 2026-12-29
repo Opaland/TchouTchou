@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { arriver, deuxAppuis, jeNeLaTrouvePas } from './entree'
+import { ecrireMemoire } from './memoire'
 
 /** Une caisse, un lot d'idées à l'écran. */
 async function idees(page: Page) {
@@ -243,7 +244,7 @@ test('quitter la solution d’un défi ramène à ce défi, même si la liste se
 test('un bloc qui revient au-dessus de la carte ouverte ne la pousse pas hors de l’écran', async ({ page }) => {
   await page.goto('/')
   // Une petite caisse : deux tirages suffisent pour que tout soit « déjà vu », et la suggestion de pièces s'affiche.
-  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 8, 'droite-longue': 2, 'droite-courte': 2 }, graine: 1 }, version: 0 })))
+  await ecrireMemoire(page, { inventaire: { 'courbe-grande': 8, 'droite-longue': 2, 'droite-courte': 2 }, graine: 1 })
   await page.reload()
   await page.getByRole('button', { name: /D.autres idées/ }).click()
   await expect(page.locator('.renfort')).toBeVisible()

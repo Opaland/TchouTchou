@@ -1,5 +1,6 @@
 import { arriver, remplirCaisse } from './entree'
 import { expect, test, type Page } from '@playwright/test'
+import { ecrireMemoire } from './memoire'
 
 const ROND = '/#circuit=GGGGGGGG&nom=Rond'
 
@@ -34,7 +35,7 @@ test('« Un deuxième circuit avec le reste » en propose un autre, qu’on gard
 
 test('quand il ne reste de quoi faire que le même rond, on le dit, sans second bouton « garder »', async ({ page }) => {
   await arriver(page)
-  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 16 } }, version: 0 })))
+  await ecrireMemoire(page, { inventaire: { 'courbe-grande': 16 } })
   await page.goto(ROND)
   await page.reload()
   await page.getByRole('button', { name: 'Un deuxième circuit avec le reste' }).click()
@@ -71,7 +72,7 @@ const AVEC_PETITES = '/#circuit=ggGGGGGGG&nom=Presque'
 
 async function echangerLesPetites(page: Page) {
   await arriver(page)
-  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 16, 'courbe-petite': 2 } }, version: 0 })))
+  await ecrireMemoire(page, { inventaire: { 'courbe-grande': 16, 'courbe-petite': 2 } })
   await page.goto(AVEC_PETITES)
   await page.reload()
   await page.getByRole('button', { name: 'Je ne l’ai pas : Petite courbe' }).click()
@@ -88,7 +89,7 @@ test('après un échange, le deuxième circuit se fonde sur le circuit adapté, 
 
 test('après un échange, le deuxième circuit ne demande pas le rail qu’on n’a pas', async ({ page }) => {
   await arriver(page)
-  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 16, 'courbe-petite': 2 } }, version: 0 })))
+  await ecrireMemoire(page, { inventaire: { 'courbe-grande': 16, 'courbe-petite': 2 } })
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await page.reload()
   await page.getByRole('button', { name: 'Je ne l’ai pas : Grande courbe' }).click()

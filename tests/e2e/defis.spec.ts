@@ -1,15 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
 import { deuxAppuis } from './entree'
+import { ecrireMemoire, semerAChaqueChargement, semerAuPremierChargement } from './memoire'
 
 /** Le contenu du premier coffret : douze courbes, deux droites, un pont et le tunnel qui le porte. */
 const COFFRET_20 = { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 }
 
 async function ouvrir(page: Page, state: Record<string, unknown> = { inventaire: COFFRET_20 }) {
-  await page.addInitScript((s) => {
-    if (sessionStorage.getItem('deja')) return
-    sessionStorage.setItem('deja', '1')
-    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 }))
-  }, state)
+  await semerAuPremierChargement(page, state)
   await page.goto('/')
   await page.getByRole('button', { name: 'Des défis' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Les défis' })).toBeVisible()
@@ -75,7 +72,7 @@ test('caisse vide : les défis sont ceux du coffret d’essai ; trop peu de rail
   await ouvrir(page, {})
   await expect(page.locator('.defi').first()).toBeVisible()
   await page.getByRole('button', { name: 'Retour' }).click()
-  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'droite-longue': 3 } }, version: 0 })))
+  await ecrireMemoire(page, { inventaire: { 'droite-longue': 3 } })
   await page.reload()
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Des défis' }).click()
@@ -192,7 +189,7 @@ for (const [quoi, reglages] of [['le son coupé', { son: false }], ['les bruits 
 for (const largeur of [320, 360, 390])
   test(`l’entrée des défis se voit dès l’ouverture, au-dessus du circuit, à ${largeur} pixels`, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: 700 })
-    await page.addInitScript((c) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: c }, version: 0 })), COFFRET_20)
+    await semerAChaqueChargement(page, { inventaire: COFFRET_20 })
     await page.goto('/')
     const hauts = await Promise.all(['Je veux…', 'Inventer un circuit', 'Des défis'].map(async (name) => (await page.getByRole('button', { name }).boundingBox())!.y))
     expect(new Set(hauts.map(Math.round)).size).toBe(1)
@@ -203,7 +200,7 @@ for (const police of ['Baloo 2 Variable', 'Inter', 'DejaVu Sans'])
     test(`les trois entrées tiennent sur une ligne, mots entiers, en ${police}, à ${largeur} pixels`, async ({ page }) => {
       // La ligne tenait à 1,6 pixel près : la police de secours d'une autre machine la coupait en deux.
       await page.setViewportSize({ width: largeur, height: 700 })
-      await page.addInitScript((c) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: c }, version: 0 })), COFFRET_20)
+      await semerAChaqueChargement(page, { inventaire: COFFRET_20 })
       await page.goto('/')
       await page.addStyleTag({ content: `body, button { font-family: '${police}', 'DejaVu Sans' !important; }` })
       await page.evaluate(() => document.fonts.ready)

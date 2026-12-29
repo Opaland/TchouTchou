@@ -1,4 +1,4 @@
-import { arriver, recharger } from './entree'
+import { arriver, arriverAvec } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 /** Les retouches du lot « Les pièces de la maison », après la revue de code et la revue de design. */
@@ -10,12 +10,6 @@ const ECRANS = [
   { width: 320, height: 568 },
   { width: 1280, height: 800 },
 ]
-
-async function semer(page: Page, state: Record<string, unknown>) {
-  await arriver(page)
-  await page.evaluate((s) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 })), state)
-  await recharger(page)
-}
 
 const ligne = (page: Page, nom: string) => page.locator('.pieces .piece').filter({ has: page.getByRole('button', { name: `Ajouter une pièce : ${nom}`, exact: true }) })
 
@@ -88,7 +82,7 @@ for (const ecran of ECRANS) {
 }
 
 test('sur la fiche, le tunnel est à sortir, se reconnaît de « Mes rails » au plan, et ne ressemble pas à la route du passage à niveau', async ({ page }) => {
-  await semer(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'clochette-brio': 1, 'droite-72': 2, 'pont-arcs': 1, 'aiguillage-gauche': 1, tunnel: 1, arbre: 2 } })
+  await arriverAvec(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'clochette-brio': 1, 'droite-72': 2, 'pont-arcs': 1, 'aiguillage-gauche': 1, tunnel: 1, arbre: 2 } })
   // Un ovale : passage à niveau, clochette, très petite droite et droite courte d'un côté ; petit pont, aiguillage et très petite droite de l'autre.
   await page.goto('/#circuit=GGGGPKTCGGGGAYT&nom=Ovale%20de%20la%20maison')
   await expect(page.getByRole('heading', { level: 1, name: 'Ovale de la maison' })).toBeVisible()
@@ -135,7 +129,7 @@ test('sur la fiche, le tunnel est à sortir, se reconnaît de « Mes rails » au
 
 test('sur les cartes des idées, clochette, route et arcs gardent une taille qu’on voit', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await semer(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'clochette-brio': 1, 'droite-72': 1, 'pont-arcs': 1 } })
+  await arriverAvec(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'clochette-brio': 1, 'droite-72': 1, 'pont-arcs': 1 } })
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
   /** Largeur à l'écran, en pixels, du trait d'un élément du plan. */
@@ -178,7 +172,7 @@ test('sur les cartes des idées, clochette, route et arcs gardent une taille qu�
 })
 
 test('« Modifier ce circuit » sur une idée habillée garde ses pièces spéciales', async ({ page }) => {
-  await semer(page, { inventaire: { 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 2, 'droite-72': 2 } })
+  await arriverAvec(page, { inventaire: { 'courbe-grande': 8, 'droite-courte': 2, 'passage-a-niveau': 2, 'droite-72': 2 } })
   await page.goto('/#circuit=GGGGPTPTGGGGCC&nom=Ovale%20du%20passage')
   await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
   await expect(page.getByText('La boucle est fermée !')).toBeVisible()
@@ -187,7 +181,7 @@ test('« Modifier ce circuit » sur une idée habillée garde ses pièces spéci
 })
 
 test('sur le plan, la clochette est une cloche debout sur son pied de bois, pas un point posé à côté de la voie', async ({ page }) => {
-  await semer(page, { inventaire: { ...COFFRET_50, 'clochette-brio': 2 } })
+  await arriverAvec(page, { inventaire: { ...COFFRET_50, 'clochette-brio': 2 } })
   // Deux clochettes face à face : la voie y court dans un sens puis dans l'autre.
   await page.goto('/#circuit=GGGGKGGGGK&nom=Deux%20cloches')
   const plan = page.locator('.tapis:not(.pour-impression) svg.plan')

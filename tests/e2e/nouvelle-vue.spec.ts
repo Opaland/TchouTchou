@@ -3,6 +3,7 @@ import type { SondeRelief } from '../../src/babylon/relief'
 import { CAISSE_500 } from '../unit/caisses'
 import { arriver } from './entree'
 import { ouvrirReglages } from './porte'
+import { semerAChaqueChargement } from './memoire'
 
 // La 3D est calculée sans carte graphique dans le navigateur de test : ces parcours sont lents.
 test.describe.configure({ timeout: 120_000 })
@@ -147,7 +148,7 @@ for (const nuit of [false, true]) {
 
 test('un géant de 500 pièces garde ses couleurs : la brume ne le délave pas', async ({ page }) => {
   await demander(page)
-  await page.addInitScript((e) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: e, version: 0 })), { inventaire: CAISSE_500, grand: true })
+  await semerAChaqueChargement(page, { inventaire: CAISSE_500, grand: true })
   await page.goto('/')
   await page.getByRole('button', { name: /^Ouvrir le circuit / }).first().click()
   await ouvrirNouvelle(page)

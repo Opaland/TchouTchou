@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { arriver, remplirCaisse } from './entree'
+import { ecrireMemoire } from './memoire'
 
 async function ouvrir(page: Page, nom: string) {
   await arriver(page)
@@ -50,7 +51,7 @@ test('la feuille est signée : le nom de l’application et le code pour rouvrir
 
 test('avec une pièce de la maison dessinée, la feuille tient encore sur une page', async ({ page }) => {
   await arriver(page)
-  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { piece: { largeur: 3000, profondeur: 2500, meubles: [] } }, version: 0 })))
+  await ecrireMemoire(page, { piece: { largeur: 3000, profondeur: 2500, meubles: [] } })
   await ouvrir(page, 'Le huit')
   await expect(page.locator('.fiche .pose')).toBeVisible()
   await page.emulateMedia({ media: 'print' })
@@ -84,7 +85,7 @@ for (const [cas, caisse] of [
 ] as const) {
   test(`pièce dessinée, ${cas} à la fois : toujours une seule page`, async ({ page }) => {
     await arriver(page)
-    await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { piece: { largeur: 3000, profondeur: 2500, meubles: [] } }, version: 0 })))
+    await ecrireMemoire(page, { piece: { largeur: 3000, profondeur: 2500, meubles: [] } })
     await remplirCaisse(page, 1, caisse)
     await page.goto('/#circuit=CCDDCDDCDDMCCNGGCGGCGGLL&nom=Le%20huit')
     await expect(page.locator('.fiche .pose')).toBeVisible()
@@ -100,7 +101,7 @@ for (const tableau of [false, true]) {
     await arriver(page)
     const pose = (genre: string, plus: object) => ({ genre, x: 0, y: 0, variante: 0, ...plus })
     const decors = { CCDDCDDCDDMCCNGGCGGCGGLL: [pose('tunnel', { rang: 0 }), pose('tunnel', { rang: 22 }), pose('gare', {}), pose('arbre', { x: 300 }), pose('arbre', { x: -300 })] }
-    await page.evaluate((decors) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { decors, piece: { largeur: 3000, profondeur: 2500, meubles: [] } }, version: 0 })), decors)
+    await ecrireMemoire(page, { decors, piece: { largeur: 3000, profondeur: 2500, meubles: [] } })
     await remplirCaisse(page, 1, { 'courbe-grande': 16, 'droite-longue': 10, 'droite-courte': 4, rampe: 2, gare: 1, arbre: 2, tunnel: 1 })
     await page.goto('/#circuit=CCDDCDDCDDMCCNGGCGGCGGLL&nom=Le%20huit')
     await expect(page.locator('.fiche .pose')).toBeVisible()

@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ecrireMemoire } from './memoire'
 
 /** De quoi monter « L'étoile aux ponts », à un petit pont à arcs près. */
 const PRESQUE = { 'courbe-grande': 16, 'droite-longue': 8, 'droite-courte': 6, 'droite-72': 1, 'grand-pont': 1, 'pont-arcs': 1 }
 
 async function avec(page: Page, inventaire: Record<string, number>) {
   await page.goto('/')
-  await page.evaluate((inventaire) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire }, version: 0 })), inventaire)
+  await ecrireMemoire(page, { inventaire })
   await page.reload()
   await page.getByRole('button', { name: 'Mes rails' }).click()
 }

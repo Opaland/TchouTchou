@@ -1,9 +1,9 @@
 {
-  "version": "1.8.0",
+  "version": "1.8.1",
   "date": "2026-12-29",
   "points": [
-    "Dans l’atelier, on change un rail au milieu sans tout défaire.",
-    "Au guide de montage, le tunnel et les piliers ont leur étape.",
-    "Dans le jeu, votre circuit garde ses pièces, son décor et son train."
+    "Rien ne change à l’écran dans cette version.",
+    "Vos rails, vos circuits et vos étoiles restent tels quels.",
+    "Les vérifications automatiques de l’application sont mieux rangées."
   ]
 }

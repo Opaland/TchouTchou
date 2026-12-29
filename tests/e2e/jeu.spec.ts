@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ecrireMemoire } from './memoire'
 
 type Points = Array<{ x: number; y: number }>
 interface Scrutee {
@@ -315,7 +316,7 @@ test('jeu libre : un circuit gardé qui se recoupe ne se joue pas, et le menu le
   const boucle = (sens: number) => Array.from({ length: 6 }, () => ({ piece: 'courbe-grande', sens }))
   const droites = [{ piece: 'droite-longue' }, { piece: 'droite-longue' }]
   const circuit = { id: 'huit', nom: 'Huit sans pont', elements: [...droites, ...boucle(1), ...droites, ...boucle(-1)] }
-  await page.evaluate((c) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { favoris: [{ circuit: c, ajoute: 1 }] }, version: 0 })), circuit)
+  await ecrireMemoire(page, { favoris: [{ circuit, ajoute: 1 }] })
   await page.reload()
   await page.getByRole('button', { name: 'Jouer', exact: true }).click()
   await page.getByRole('button', { name: 'Huit sans pont' }).click()

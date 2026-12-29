@@ -1,4 +1,4 @@
-import { arriver, recharger } from './entree'
+import { arriver, recharger, arriverAvec } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 /** Le lot « Les pièces de la maison » : compter les pièces photographiées, et les retrouver dans une idée de circuit. */
@@ -25,12 +25,6 @@ const ECRANS = [
   { width: 320, height: 568 },
   { width: 1280, height: 800 },
 ]
-
-async function semer(page: Page, state: Record<string, unknown>) {
-  await arriver(page)
-  await page.evaluate((s) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 })), state)
-  await recharger(page)
-}
 
 const caisse = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.inventaire as Record<string, number>)
 
@@ -86,7 +80,7 @@ test('« Mes rails » compte une plaque tournante, une clochette et deux aiguill
 })
 
 test('une caisse d’avant, avec sa clochette, se relit : la clochette est devenue un rail', async ({ page }) => {
-  await semer(page, { inventaire: { ...COFFRET_50, 'clochette-brio': 2, tunnel: 1 } })
+  await arriverAvec(page, { inventaire: { ...COFFRET_50, 'clochette-brio': 2, tunnel: 1 } })
   await expect(page.getByLabel('Nombre de pièces : Rail à clochette')).toHaveValue('2')
   await expect(page.locator('.chapo')).toHaveText('53\u00a0pièces dans la caisse, dont 50\u00a0rails.')
 })
@@ -125,7 +119,7 @@ for (const ecran of ECRANS) {
 test('une idée de circuit emploie le passage à niveau et le rail à clochette, et le plan les dessine', async ({ page }) => {
   const erreurs: string[] = []
   page.on('pageerror', (e) => erreurs.push(String(e)))
-  await semer(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'clochette-brio': 1, 'droite-72': 1, 'plaque-tournante': 1, tunnel: 1 } })
+  await arriverAvec(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'clochette-brio': 1, 'droite-72': 1, 'plaque-tournante': 1, tunnel: 1 } })
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
   // Sur les cartes déjà, le passage à niveau se voit.
@@ -178,7 +172,7 @@ test('une idée de circuit emploie le passage à niveau et le rail à clochette,
 })
 
 test('« Modifier ce circuit » sur un circuit à passage à niveau ouvre dans l’atelier la même boucle, fermée', async ({ page }) => {
-  await semer(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'droite-72': 4 } })
+  await arriverAvec(page, { inventaire: { ...COFFRET_50, 'passage-a-niveau': 1, 'droite-72': 4 } })
   // Un ovale : un passage à niveau, une très petite droite et une droite courte d'un côté, deux droites courtes de l'autre.
   await page.goto('/#circuit=GGGGPTCGGGGCC&nom=Ovale%20du%20passage')
   await expect(page.getByRole('heading', { level: 1, name: 'Ovale du passage' })).toBeVisible()
