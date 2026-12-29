@@ -70,6 +70,8 @@ test('sans rien demander, « En relief » reste la vue de toujours, et le nouvea
 })
 
 test('un parent coche la case dans Réglages : deux boutons comparent les deux vues, et la case se décoche', async ({ page }) => {
+  const recus: string[] = []
+  page.on('request', (r) => recus.push(r.url()))
   await arriver(page)
   await ouvrirReglages(page)
   const case_ = page.getByRole('checkbox', { name: 'Comparer avec la nouvelle vue' })
@@ -77,6 +79,7 @@ test('un parent coche la case dans Réglages : deux boutons comparent les deux v
   await case_.check()
   await page.goto(HUIT)
   await page.reload()
+  await expect(page.getByRole('button', { name: 'En relief' })).toBeVisible()
   await expect(comparer(page)).toHaveCount(0)
   await enRelief(page)
   // On arrive toujours sur la vue où le train roule : « Voir le train rouler » mène ici.
@@ -85,6 +88,8 @@ test('un parent coche la case dans Réglages : deux boutons comparent les deux v
   await comparer(page).getByRole('button', { name: 'Nouvelle vue' }).click()
   await dessinee(page)
   await expect(page.getByText('En chantier : la voie seule')).toBeVisible()
+  // Le témoin du test d'avant : ce sont bien ces fichiers-là qui portent le nouveau moteur.
+  for (const f of [/VueChantier/, /voie-/]) expect(recus.some((u) => f.test(u)), String(f)).toBe(true)
 
   await comparer(page).getByRole('button', { name: 'Vue actuelle' }).click()
   await expect(toile(page)).toHaveAttribute('data-vitesse', /\d+/, { timeout: 60_000 })
@@ -127,6 +132,9 @@ for (const nuit of [false, true]) {
       const [r, v, b] = p.slice(1).map((c) => (Number(c) / 255 <= 0.04045 ? Number(c) / 255 / 12.92 : ((Number(c) / 255 + 0.055) / 1.055) ** 2.4))
       return 0.2126 * r! + 0.7152 * v! + 0.0722 * b!
     }
+    // Et il fait bien nuit, ou bien jour.
+    if (nuit) expect(clarte(de('pré')[0]!), 'le pré').toBeLessThan(0.07)
+    else expect(clarte(de('pré')[0]!), 'le pré').toBeGreaterThan(0.07)
     const rails = de('sol').map(clarte).sort((a, b) => a - b)
     expect((rails[rails.length >> 1]! + 0.05) / (clarte(de('pré')[0]!) + 0.05), 'contraste').toBeGreaterThan(1.35)
   })
@@ -261,7 +269,8 @@ test('passer dix fois d’une vue à l’autre ne casse pas la 3D', async ({ pag
   await demander(page)
   const plaintes: string[] = []
   page.on('console', (m) => /context/i.test(m.text()) && plaintes.push(m.text()))
-  page.on('pageerror', (e) => plaintes.push(e.message))
+  const erreurs: string[] = []
+  page.on('pageerror', (e) => erreurs.push(e.message))
   await page.goto(HUIT)
   await ouvrirNouvelle(page)
   for (let i = 0; i < 10; i++) {
@@ -271,5 +280,6 @@ test('passer dix fois d’une vue à l’autre ne casse pas la 3D', async ({ pag
     await expect.poll(async () => (await sonde(page))?.images ?? 0, { timeout: 60_000 }).toBeGreaterThan(0)
   }
   expect(plaintes.filter((p) => /too many|oldest/i.test(p))).toEqual([])
+  expect(erreurs).toEqual([])
   await expect(page.locator('.scene canvas')).toHaveCount(1)
 })

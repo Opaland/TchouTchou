@@ -16,6 +16,8 @@ import { pilier, tissu, tunnel } from '../../src/babylon/voie'
 const cat = indexer(catalogue(COTES_DEFAUT))
 const fois = (e: Element, n: number) => Array<Element>(n).fill(e)
 const HUIT: Circuit = { id: 'h', nom: 'h', elements: [L, L, ...fois(G, 6), MONTE, DESCEND, ...fois(D, 6)] }
+/** Un vrai pont : entre les deux rampes, des rails tout en haut. */
+const PONT: Circuit = { id: 'b', nom: 'b', elements: [L, MONTE, L, L, DESCEND, L] }
 const PLAT: Circuit = { id: 'p', nom: 'p', elements: fois(G, 8) }
 const BASE = COFFRETS.find((c) => c.id === 'lillabo-20')!.contenu
 
@@ -42,6 +44,8 @@ describe('la voie, dessinée par le nouveau moteur', () => {
     const presents = new Set(niveaux(HUIT, cat))
     expect(presents).toEqual(new Set<Niveau>(['sol', 'pente']))
     for (const n of presents) expect(vues(HUIT), n).toContain(teinte(NIVEAUX[n].couleur))
+    expect(new Set(niveaux(PONT, cat))).toEqual(new Set<Niveau>(['sol', 'pente', 'haut']))
+    expect(vues(PONT)).toContain(teinte(NIVEAUX.haut.couleur))
     expect(vues(PLAT)).toContain(teinte(NIVEAUX.sol.couleur))
     expect(vues(PLAT)).not.toContain(teinte(NIVEAUX.pente.couleur))
   })
@@ -54,10 +58,12 @@ describe('la voie, dessinée par le nouveau moteur', () => {
     expect(plafond(HUIT)).toBeLessThan(haut + 13)
   })
 
-  it('seuls les rails en hauteur ont un garde-corps', () => {
+  it('seuls les rails en hauteur ont un garde-corps, des deux côtés', () => {
     const bord = (n: Niveau, c: Circuit) => sommets(c).filter((s) => s.couleur === teinte(NIVEAUX[n].bord))
     expect(bord('pente', HUIT).length).toBeGreaterThan(0)
     expect(bord('sol', HUIT)).toEqual([])
+    // Le pont est droit, le long de y = 0.
+    for (const n of ['pente', 'haut'] as const) expect(new Set(bord(n, PONT).map((s) => Math.sign(s.y))), n).toEqual(new Set([-1, 1]))
   })
 
   it('la voie a la largeur demandée', () => {
@@ -77,7 +83,11 @@ describe('la voie, dessinée par le nouveau moteur', () => {
     for (let i = 0; i < t.indices.length; i += 3) {
       const tri = t.indices.slice(i, i + 3).map((k) => ({ z: t.positions[3 * k + 1]! / U, y: t.positions[3 * k + 2]! / U }))
       if (!tri.every((s) => Math.abs(s.z - 12.3) < 0.01)) continue
-      for (const cote of [-13, 13]) expect(Math.min(...tri.map((s) => s.y)) < cote && Math.max(...tri.map((s) => s.y)) > cote).toBe(false)
+      const [de, a] = [Math.min(...tri.map((s) => s.y)), Math.max(...tri.map((s) => s.y))]
+      for (const cote of [-1, 1]) {
+        const [creux, bord] = [cote * 9.5, cote * 16.5].sort((x, y) => x - y)
+        expect(a <= creux! + 0.01 || de >= bord! - 0.01, `${de} à ${a}`).toBe(true)
+      }
     }
   })
 
@@ -121,14 +131,16 @@ describe('les appuis du pont, dessinés par le nouveau moteur', () => {
 
   it('le train d’en bas passe entre les joues du tunnel, sur toute la largeur de la voie', () => {
     expect(appui!.par).toBe('tunnel')
-    for (const cote of [-19, 0, 19]) for (const h of [15, 30, 45]) expect(touches(objets, ...depuis(appui!.axe, cote), h, appui!.axe), `${cote} mm, ${h} mm`).toBe(0)
+    for (const cote of [-19, 0, 19]) for (let h = 14; h <= 50; h += 2) expect(touches(objets, ...depuis(appui!.axe, cote), h, appui!.axe), `${cote} mm, ${h} mm`).toBe(0)
   })
 
   it('en travers, on rencontre bien les deux joues', () => {
     expect(touches(objets, ...depuis(appui!.axe + 90), 30, appui!.axe + 90)).toBe(2)
   })
 
-  it('le toit du tunnel reste sous les rails du pont', () => {
+  it('le tunnel a un toit, qui reste sous les rails du pont', () => {
+    const chute = new Ray(new Vector3(appui!.x * U, 200 * U, appui!.y * U), new Vector3(0, -1, 0), 200 * U)
+    expect(objets.filter((m) => chute.intersectsMesh(m).hit)).toHaveLength(1)
     expect(haut(objets)).toBeLessThan(appui!.z)
   })
 
