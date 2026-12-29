@@ -130,6 +130,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **« Le plus grand circuit possible » pose autant de rampes que demandé.** Il
+  n’en plaçait jamais plus de quatre : en vouloir dix, avec vingt tunnels, ne
+  donnait aucun circuit, même avec 209 rails. Les ponts en plus sont des bosses
+  sur les lignes droites, là où elles laissent leur place aux tunnels. Pas
+  encore monté avec de vrais rails.
 - Le montage en cours retient si l’appui du pont est passé, et les appuis
   qu’on n’a pas trouvés.
 
@@ -141,16 +146,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   selon l’appareil, pauses quand il peine, reprise à la bonne taille.
 - **Les essais de la nouvelle vue attendent que tout soit dessiné** : ils
   échouaient parfois sans raison, et retenaient la mise en ligne.
-
-### Le moteur
-
-#### Corrections
-
-- **« Le plus grand circuit possible » pose autant de rampes que demandé.** Il
-  n’en plaçait jamais plus de quatre : en vouloir dix, avec vingt tunnels, ne
-  donnait aucun circuit, même avec 209 rails. Les ponts en plus sont des bosses
-  sur les lignes droites, là où elles laissent leur place aux tunnels. Pas
-  encore monté avec de vrais rails.
 
 ## 1.7.0 — 28 décembre 2026
 
