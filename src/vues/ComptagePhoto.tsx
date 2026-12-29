@@ -9,6 +9,7 @@ import { ChampNombre } from './ChampNombre'
 import { tirerCode } from './codeAdulte'
 import { Icone } from './Icone'
 import { Picto } from './Picto'
+import { typo } from './typo'
 
 /** Où Anthropic dit ce qu'il fait de ce qu'on lui envoie. */
 export const REGLES_ANTHROPIC = 'https://www.anthropic.com/legal/privacy'
@@ -473,7 +474,7 @@ export function ComptagePhoto() {
                 ; si le modèle prévu décline, le service peut les confier à un autre de ses modèles.
               </p>
               <p>
-                <strong>Chaque envoi est facturé sur votre compte Anthropic.</strong> {PRIX}
+                <strong>Chaque envoi est facturé sur votre compte Anthropic.</strong> {typo(PRIX)}
               </p>
               {resultat && <p>Le comptage déjà fait, avec vos corrections, sera remplacé par le nouveau.</p>}
               <div className="code">
