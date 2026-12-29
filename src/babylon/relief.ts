@@ -77,6 +77,10 @@ const LAQUE = {
   jour: { teinte: new Color3(1.15, 1, 0.84), soleil: 0.58, ciel: 1.5 },
   nuit: { teinte: new Color3(1.28, 1, 0.7), soleil: 1.4, ciel: 3.4 },
 }
+/** La nuit, les flancs du train à l'ombre de la lune gardent leur couleur : une lueur de partout, à part de celle du ciel. */
+const LUEUR_TRAIN = new Color3(0.26, 0.28, 0.33)
+/** Phares et fenêtres allumés : un jaune chaud, que l'éclairage de la nuit ne doit pas délaver. */
+const FEUX = { lampe: new Color3(0.95, 0.67, 0.08), vitre: new Color3(0.78, 0.52, 0.06) }
 /** Au-dessus du rail, la place d'un train, en millimètres. */
 const TRAIN = 46
 
@@ -199,6 +203,17 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   }
 
   allumer(scene, t.nuit)
+  if (o.nuit) {
+    scene.ambientColor = Color3.White()
+    for (const m of new Set(roulants.map((x) => x.material as PBRMaterial))) {
+      const { genre } = m.metadata as { genre: string }
+      if (genre === 'laque') m.ambientColor = LUEUR_TRAIN
+      else if (genre === 'lampe' || genre === 'vitre') {
+        m.emissiveColor = FEUX[genre]
+        m.directIntensity = m.environmentIntensity = 0.3
+      }
+    }
+  }
   // Les phares ont un halo ; les fenêtres s'allument sans, pour rester nettes de près.
   const halos = roulants.filter((m) => /^lampe\//.test(m.material?.name ?? ''))
 

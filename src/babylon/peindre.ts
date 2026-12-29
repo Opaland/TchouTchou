@@ -1,5 +1,6 @@
 /** Des solides (`solides.ts`) aux objets de Babylon : le jeu et la nouvelle vue en relief peignent ici les mêmes formes. */
 import type { Material } from '@babylonjs/core/Materials/material'
+import type { Color3 } from '@babylonjs/core/Maths/math.color'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import type { Scene } from '@babylonjs/core/scene'
@@ -24,10 +25,12 @@ export interface Pose {
   placer?: (v: V3) => V3
   /** `false` : la matière a sa couleur, celle des sommets n'est pas écrite. */
   teintes?: boolean
+  /** Change une teinte avant de l'écrire dans les sommets, en couleurs linéaires. */
+  nuancer?: (c: Color3) => Color3
 }
 
 /** Un lot devient un objet, la teinte de chaque triangle dans ses sommets. */
-export function peindre(scene: Scene, nom: string, lot: Pick<Lot, 'positions' | 'normales' | 'teintes'>, matiere: Material, { echelle = U, placer = versAvant, teintes = true }: Pose = {}): Mesh {
+export function peindre(scene: Scene, nom: string, lot: Pick<Lot, 'positions' | 'normales' | 'teintes'>, matiere: Material, { echelle = U, placer = versAvant, teintes = true, nuancer = (c) => c }: Pose = {}): Mesh {
   const data = new VertexData()
   data.positions = recopier(lot.positions, placer, echelle)
   data.normals = recopier(lot.normales, placer, 1)
@@ -37,7 +40,7 @@ export function peindre(scene: Scene, nom: string, lot: Pick<Lot, 'positions' | 
     data.colors = lot.teintes.flatMap((t) => {
       let c = lues.get(t)
       if (!c) {
-        const { r, g, b } = lineaire(t)
+        const { r, g, b } = nuancer(lineaire(t))
         lues.set(t, (c = [r, g, b, 1, r, g, b, 1, r, g, b, 1]))
       }
       return c

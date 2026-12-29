@@ -7,7 +7,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { Scene } from '@babylonjs/core/scene'
-import { creerTrain, poserSur, type OptionsTrain } from '../../src/babylon/train'
+import { creerTrain, poserSur, sousLaLune, type OptionsTrain } from '../../src/babylon/train'
 import { construireLocomotive, construireWagon } from '../../src/babylon/vehicules'
 import { coinsDesPieces, habiller, piecesPosees } from '../../src/babylon/voie'
 import { echantillonner, longueurTotale, type Circuit, type Element } from '../../src/domaine/circuit'
@@ -318,5 +318,25 @@ describe('les pièces particulières de la nouvelle vue', () => {
 
   it('un circuit sans pièce particulière n’ajoute rien', () => {
     expect(habiller(new Scene(moteur), piecesPosees(ROND, cat), 40)).toBeNull()
+  })
+})
+
+describe('la nuit', () => {
+  it('le noir s’éclaircit, une teinte claire ne bouge pas, et l’ordre des teintes reste le même', () => {
+    const clarte = (t: string) => {
+      const { r, g, b } = sousLaLune(lineaire(t))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    for (const t of ['#ffffff', '#ff6600', '#1e98f0']) expect(sousLaLune(lineaire(t)).asArray(), t).toEqual(lineaire(t).asArray())
+    const montee = ['#000000', '#22302a', '#3c424c', '#1f5f4a', '#6a8098'].map(clarte)
+    expect(montee).toEqual([...montee].sort((a, b) => a - b))
+    // Trois fois plus clair que le jour.
+    expect(clarte('#22302a')).toBeGreaterThan(0.07)
+  })
+
+  it('seul le train de nuit change de teintes', () => {
+    const noir = ecrite(lineaire(locomotive('vapeur').toit).asArray())
+    expect(teintesDe(monter(ROND, { modele: 'vapeur' }).maillages)).toContain(noir)
+    expect(teintesDe(monter(ROND, { modele: 'vapeur', nuit: true }).maillages)).not.toContain(noir)
   })
 })

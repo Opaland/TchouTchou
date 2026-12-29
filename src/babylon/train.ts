@@ -1,4 +1,5 @@
 /** Le train de la nouvelle vue en relief : la rame choisie, qui roule sur la voie et suit ses pentes et ses courbes. */
+import { Color3 } from '@babylonjs/core/Maths/math.color'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
@@ -49,6 +50,16 @@ const BOUFFEES = 0.5
 /** Le plus raide des ponts monte à 25° ; au bout d'une voie qui finit en l'air, le train ne se dresse pas davantage que ceci, en radians. */
 const TANGAGE_MAX = Math.PI / 6
 
+/** En dessous de cette clarté, une teinte se perd dans le noir de la nuit ; le gris de lune qu'on y ajoute, plein sur du noir. */
+const SOMBRE = 0.14
+const LUNE = new Color3(0.06, 0.078, 0.086)
+
+/** La nuit, le noir d'une chaudière devient un gris qui garde son relief. Une teinte claire ne change pas. Couleurs linéaires. */
+export function sousLaLune(c: Color3): Color3 {
+  const clarte = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+  return c.add(LUNE.scale(Math.max(0, 1 - clarte / SOMBRE)))
+}
+
 /** Où se tient un véhicule dont le milieu est à `distance` : posé par ses deux essieux, comme un vrai. Millimètres, degrés, radians. */
 export function poserSur(parcours: Parcours, distance: number, empattement: number): { x: number; y: number; z: number; cap: number; tangage: number } {
   const [a, b] = [parcours.position(distance + empattement), parcours.position(distance - empattement)]
@@ -81,7 +92,7 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
   const maillages: AbstractMesh[] = []
   const montrer = (cle: string, lot: Lot, parent: TransformNode): void => {
     const deja = modeles.get(cle)
-    const m = deja ? deja.createInstance(cle) : peindre(scene, cle, lot, matiereDe(lot), { teintes: lot.matiere === null })
+    const m = deja ? deja.createInstance(cle) : peindre(scene, cle, lot, matiereDe(lot), { teintes: lot.matiere === null, nuancer: o.nuit ? sousLaLune : undefined })
     if (!deja) modeles.set(cle, m as Mesh)
     m.isPickable = false
     m.metadata = { ombre: lot.ombre }

@@ -226,6 +226,47 @@ for (const [modele, couleur, autre, vehicules] of [['tramtrain', 'bleu', 'orange
   })
 }
 
+/** Tous les points peints autour de la locomotive, sur une vraie capture : rouge, vert, bleu. */
+async function pointsDeLaLoco(page: Page): Promise<[number, number, number][]> {
+  const [loco, wagon] = (await sonde(page)).train!.vehicules
+  // Du milieu de l'une au milieu de l'autre : une locomotive de long, quelle que soit la taille de l'écran.
+  const demi = Math.round(Math.hypot(loco!.x - wagon!.x, loco!.y - wagon!.y) * 0.8)
+  const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
+  return page.evaluate(async ([png, x, y, demi]) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${png}`
+    await image.decode()
+    const feuille = document.createElement('canvas')
+    feuille.width = image.width
+    feuille.height = image.height
+    const trait = feuille.getContext('2d')!
+    trait.drawImage(image, 0, 0)
+    const d = trait.getImageData(x - demi, y - demi, 2 * demi, 2 * demi).data
+    return Array.from({ length: d.length / 4 }, (_, i) => [d[4 * i]!, d[4 * i + 1]!, d[4 * i + 2]!] as [number, number, number])
+  }, [png, loco!.x, loco!.y, demi] as const)
+}
+
+test('la nuit, la chaudière de la locomotive à vapeur n’est pas une tache noire, et ses feux sont d’un jaune chaud', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => localStorage.setItem('tchoutchou-train-v1', JSON.stringify({ modele: 'vapeur', nuit: true })))
+  await demander(page)
+  await page.goto('/#circuit=LL&nom=Droit')
+  await ouvrirNouvelle(page)
+  await dessinee(page)
+  const points = await pointsDeLaLoco(page)
+  // Le noir de la locomotive tire sur le bleu de la nuit, ni vert comme le pré ni brun comme le bois : on le reconnaît, clair ou perdu.
+  const noirs = points.filter(([r, v, b]) => b >= v && b >= r && b < 130)
+  expect(noirs.length / points.length, 'le noir de la locomotive').toBeGreaterThan(0.05)
+  const clartes = noirs.map((p) => Math.max(...p)).sort((a, b) => a - b)
+  // Rapporté au vert du pré, car les bords de l'image s'assombrissent. Mesuré : 0,4 quand il se perd dans la nuit, 0,8 quand on distingue le toit et les roues.
+  const pre = (await peint(page)).find(([nom]) => nom === 'pré')!
+  expect(clartes[clartes.length >> 1]! / pre[2], 'clarté du noir').toBeGreaterThan(0.6)
+  // La fenêtre de la cabine : une quarantaine de points crème avant, une centaine de points jaunes maintenant.
+  const feux = points.filter(([r]) => r > 190)
+  expect(feux.filter(([r, v, b]) => v > r * 0.65 && b < r * 0.5).length, 'points jaune chaud').toBeGreaterThan(30)
+  expect(feux.filter(([r, , b]) => b > r * 0.6).length, 'points crème').toBeLessThan(10)
+})
+
 test('avec moins d’animations, le train attend qu’on le lance', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await demander(page)
