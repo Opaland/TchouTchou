@@ -5,7 +5,7 @@ import { totalMateriel, VEHICULES } from '../domaine/materiel'
 import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
-import { useDeuxGestes, useSansDoubleAppui } from './appui'
+import { sansRepetition, useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
 import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
 import { ComptagePhoto } from './ComptagePhoto'
@@ -87,7 +87,9 @@ export function Inventaire() {
   const demandeLien = useRef<HTMLDivElement>(null)
   const titre = useRef<HTMLHeadingElement>(null)
   const vidage = useDeuxGestes()
-  const rendreFocus = useRef<'titre' | 'bandeau' | null>(null)
+  const rendreFocus = useRef<'titre' | 'bandeau' | 'annuler' | null>(null)
+  // « Annuler » reçoit le focus de « Oui, vider la caisse » : la même touche, encore enfoncée, ne doit pas tout remettre.
+  const { arriver, ignore } = useFocusRecu()
 
   // La question du lien prend le focus : elle est annoncée, et le clavier est dessus.
   useEffect(() => {
@@ -102,8 +104,12 @@ export function Inventaire() {
   useEffect(() => {
     if (rendreFocus.current === 'titre') titre.current?.focus()
     else if (rendreFocus.current === 'bandeau') bandeau.current?.focus()
+    else if (rendreFocus.current === 'annuler') {
+      ;(bandeau.current?.querySelector('button') ?? titre.current)?.focus({ preventScroll: true })
+      arriver()
+    }
     rendreFocus.current = null
-  }, [caisseProposee, lienIllisible, avant])
+  }, [caisseProposee, lienIllisible, avant, arriver])
 
   // La caisse a changé autrement depuis le versement : il ne s'annule plus, le comptage versé n'a plus à être gardé.
   useEffect(() => {
@@ -201,8 +207,9 @@ export function Inventaire() {
         type="button"
         className="bouton"
         aria-disabled={toutAnnule || undefined}
+        onKeyDown={sansRepetition}
         onClick={(e) => {
-          if (toutAnnule || encoreCoffret(e)) return
+          if (toutAnnule || ignore(e) || encoreCoffret(e)) return
           surPlace(e.currentTarget, annuler)
           if (plusAvant.length === 0) setRendue(useMagasin.getState().inventaire)
           if (rendable) comptage.rendre()
@@ -486,6 +493,7 @@ export function Inventaire() {
                 // Après un coffret, l'annulation est rangée dans la barre, sans sa phrase : ici elle doit se lire.
                 setEnBarre(false)
                 taire()
+                rendreFocus.current = 'annuler'
                 viderInventaire()
               })
             }>

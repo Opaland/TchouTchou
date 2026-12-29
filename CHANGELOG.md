@@ -62,6 +62,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Guide de montage : l’échange proposé reste à lire.** Après « Je ne la trouve
   pas », un enfant qui tapote ne passe plus le rail sans le vouloir : « Passer ce
   rail » attend une seconde.
+- **Au dernier rail, un appui de trop ne fait plus quitter le guide avant la fête.**
 
 #### Préparations techniques
 

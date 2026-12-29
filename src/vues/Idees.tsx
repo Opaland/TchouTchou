@@ -1,7 +1,7 @@
 import { aSortir, tunnelsPoses } from '../domaine/validation'
 import { Coeur } from './Coeur'
 import { useRetour } from '../etat/retour'
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import { pasEmployees, totalUtile } from '../domaine/couverture'
 import { borner, type Voulu } from '../domaine/demande'
@@ -14,6 +14,7 @@ import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
 import { AjoutCaisse } from './AjoutCaisse'
+import { sansRepetition, useFocusRecu } from './appui'
 import { Assistant, DemandePerdue } from './Assistant'
 import { AvecDeuxDePlus } from './AvecDeuxDePlus'
 import { useCaisseDesAppuis } from './caisse'
@@ -68,9 +69,11 @@ interface CarteIdee {
   vedette: boolean
   /** « Je veux… », bornée à la caisse. */
   demande: Voulu
+  /** Vrai s'il faut ignorer cet appui sur le plan : le focus vient d'y arriver, et la touche servait à autre chose. */
+  ignore: (e: MouseEvent) => boolean
 }
 
-function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }: CarteIdee) {
+function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande, ignore }: CarteIdee) {
   const { basculerFavori, ouvrir, oublies } = useMagasin()
   const inventaire = useCaisseDesAppuis(cat)
   const { place } = usePose(p.circuit, cat, piece, largeur)
@@ -92,7 +95,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }:
           {(plan, bouton) => (
             <>
               {/* Le plan est la plus grosse cible de l'écran : un enfant le touche d'abord, il mène donc au train qui roule. */}
-              <button type="button" className="apercu" onClick={() => ouvrir(p.circuit, 'ensemble')} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
+              <button type="button" className="apercu" onKeyDown={sansRepetition} onClick={(e) => !ignore(e) && ouvrir(p.circuit, 'ensemble')} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
                 {plan}
               </button>
               <div className="rangee-train">
@@ -106,7 +109,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande }:
           )}
         </PlanAnime>
       ) : (
-        <button type="button" className="apercu" onClick={() => ouvrir(p.circuit)} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
+        <button type="button" className="apercu" onKeyDown={sansRepetition} onClick={(e) => !ignore(e) && ouvrir(p.circuit)} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
           <Plan2D circuit={p.circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${p.etiquette}`} vignette tunnel={abris} />
         </button>
       )}
@@ -313,6 +316,8 @@ export function Idees() {
   // (issue 901) ; sauf si la personne est partie ailleurs pendant la recherche.
   // `la` : où était le focus juste après l'appui. Sur le bouton d'ordinaire ; nulle part dans Safari, qui ne le donne
   // pas au bouton touché. Ailleurs qu'à cet endroit quand le lot arrive, c'est que la personne est partie.
+  // Un second Entrée, ou la touche restée enfoncée, n'ouvre pas la carte où le focus vient d'arriver.
+  const { arriver, ignore } = useFocusRecu()
   const autresDemandees = useRef<{ la: Element | null; auClavier: boolean } | null>(null)
   useEffect(() => {
     const venu = autresDemandees.current
@@ -321,9 +326,10 @@ export function Idees() {
     if (document.activeElement !== venu.la) return
     const carte = liste.current?.querySelector<HTMLElement>('.apercu')
     ;(carte ?? titre.current)?.focus({ preventScroll: true })
+    arriver()
     // Au doigt, la page reste où elle est ; au clavier, on voit où l'on est.
     if (venu.auClavier) carte?.scrollIntoView({ block: 'nearest' })
-  }, [propositions])
+  }, [propositions, arriver])
 
   // Rien ne tient dans la pièce : on cherche quoi changer (la pièce, un meuble, ou la caisse).
   const sansIdee = propositions !== null && propositions.length === 0 && !edition
@@ -507,6 +513,7 @@ export function Idees() {
                 // La boîte est pleine : « Garder » le dit ici, près de la carte touchée, au lieu de ne rien faire.
                 plein={marquage?.sens === 'plein' && marquage.id === p.circuit.id}
                 demande={demande}
+                ignore={ignore}
               />
               {rang === 0 && outils && <li className="entre-idees">{outils}</li>}
               </Fragment>

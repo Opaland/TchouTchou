@@ -442,3 +442,101 @@ test('l’annonce du nombre se tait dès qu’on tape dans un champ ou qu’un l
   await page.waitForTimeout(1500)
   expect((await dits()).filter((d) => d.startsWith('Grande courbe'))).toEqual([])
 })
+
+test('après « Passer ce rail », un appui de trop ne déclare pas la pièce suivante introuvable (issue 906)', async ({ page }) => {
+  await guideDuRond(page)
+  await entrer(page, bouton(page, 'Je ne la trouve pas'))
+  await expect(bouton(page, 'Passer ce rail')).not.toHaveAttribute('aria-disabled')
+  // Le même bouton change de mot sous le doigt : deux appuis de trop, à 600 ms d'écart, plus d'une seconde en tout.
+  const vus = await page.evaluate(async () => {
+    const b = [...document.querySelectorAll('button')].find((x) => x.textContent?.trim() === 'Passer ce rail')!
+    const dits: Array<string | null | undefined> = []
+    b.click()
+    for (let i = 0; i < 2; i++) {
+      await new Promise((r) => setTimeout(r, 600))
+      dits.push(`${b.textContent?.trim()} ${b.getAttribute('aria-disabled')}`)
+      b.click()
+    }
+    return dits
+  })
+  expect(vus).toEqual(Array(2).fill('Je ne la trouve pas true'))
+  await expect(page.locator('.etape .rang')).toHaveText('Pièce 2 sur 8')
+  await expect(page.locator('.etape .consigne')).not.toHaveText(/^À la place/)
+  await expect(bouton(page, 'Je ne la trouve pas')).not.toHaveAttribute('aria-disabled')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.etape .consigne')).toHaveText(/^À la place/)
+})
+
+/** Quand le focus arrive sur ce bouton, un appui au clavier (et non au doigt) part de la page après ce délai. */
+async function appuyerDesLArrivee(page: Page, cible: string, delai: number) {
+  await page.evaluate(
+    ({ cible, delai }) => {
+      const w = window as unknown as { appuye: boolean }
+      w.appuye = false
+      const veille = (e: FocusEvent) => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>(cible)
+        if (!b) return
+        document.removeEventListener('focusin', veille)
+        setTimeout(() => {
+          b.click()
+          w.appuye = true
+        }, delai)
+      }
+      document.addEventListener('focusin', veille)
+    },
+    { cible, delai },
+  )
+  return () => page.waitForFunction(() => (window as unknown as { appuye: boolean }).appuye)
+}
+
+test('double Entrée sur « D’autres idées » : le second n’ouvre pas la carte, le suivant oui (issue 901)', async ({ page }) => {
+  await idees(page)
+  const appuye = await appuyerDesLArrivee(page, '.idee .apercu', 500)
+  await entrer(page, bouton(page, 'D’autres idées'))
+  await appuye()
+  const apercu = page.locator('.idee').first().locator('.apercu')
+  await expect(apercu).toBeFocused()
+  await page.waitForTimeout(1100)
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.fiche h1')).toBeFocused()
+})
+
+test('Entrée tenue sur « D’autres idées » n’ouvre pas la carte, même longtemps (issue 901)', async ({ page }) => {
+  await idees(page)
+  const apercu = page.locator('.idee').first().locator('.apercu')
+  const avant = await page.locator('.idee').first().getAttribute('data-carte')
+  await bouton(page, 'D’autres idées').focus()
+  // Chaque « down » de plus sans « up » est une répétition de la touche tenue.
+  await page.keyboard.down('Enter')
+  await expect(page.locator('.idee').first()).not.toHaveAttribute('data-carte', avant!)
+  await expect(apercu).toBeFocused()
+  await page.waitForTimeout(1200)
+  for (let i = 0; i < 3; i++) await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await expect(apercu).toBeFocused()
+  await expect(page.locator('.fiche')).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.fiche h1')).toBeFocused()
+})
+
+test('« Vider la caisse » au clavier : le focus va à « Annuler ce changement », et une touche tenue n’annule pas', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page)
+  await entrer(page, bouton(page, 'Vider la caisse'))
+  await page.waitForTimeout(500)
+  const appuye = await appuyerDesLArrivee(page, '.annulation button', 500)
+  await page.keyboard.down('Enter')
+  const annuler = bouton(page, /^Annuler ce changement/)
+  await expect(annuler).toBeFocused()
+  await expect(annuler).toBeInViewport({ ratio: 1 })
+  await appuye()
+  await page.waitForTimeout(1100)
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await expect(annuler).toBeFocused()
+  await expect(bouton(page, 'Vider la caisse')).toHaveCount(0)
+  // Voulu, l'appui suivant annule.
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Nombre de pièces : Grande courbe')).toHaveValue('16')
+  await expect(bouton(page, 'C’est annulé')).toBeFocused()
+})
