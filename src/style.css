@@ -413,6 +413,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 @media print { .liste-pieces .pas-eue, .liste-pieces .proposition, .echange-fait { display: none; } }
 
 .mesures { display: grid; gap: 0.9rem; }
+.reponse-mesures { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
+/* Vide, la région reste dans la page sans y prendre de place. */
+.reponse-mesures:empty { position: absolute; }
 .mesures label { display: grid; gap: 0.1rem; }
 .mesures label > span:first-child { font-weight: 700; }
 .mesures small { color: var(--sourd); }
@@ -551,7 +554,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   h2 { break-after: avoid; }
   .idee .coeur { display: none; }
   .train, .actions, .modes, .retour, .partage, .scene { display: none !important; }
-  main { padding: 0; }
+  main { padding: 0 !important; }
   .tapis { height: 14cm; break-inside: avoid; }
   .pose .plan-piece { max-height: 7cm !important; }
   .tapis, .picto, .pastille { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -1013,7 +1016,7 @@ main:has(.atelier) { padding-bottom: 0; }
   /* Et s'il faut en plus dire ce qui manque dans la caisse, ils se serrent encore. */
   .fiche:has(.pose):has(.alerte) .tapis { height: 5.5cm; }
   .fiche:has(.alerte) .pose .plan-piece { max-height: 4.5cm !important; }
-  .compte.pas-imprime, .compte .imprimer-compte, .deuxieme, .fiche .alerte .bouton { display: none; }
+  .compte.pas-imprime, .compte .imprimer-compte, .deuxieme, .fiche .alerte .bouton, .note-recu { display: none; }
   .compte table { font-size: 9pt; line-height: 1.15; }
   .compte th, .compte td { padding: 0 0.3rem; }
   .compte h2 { margin: 0; }
@@ -1021,6 +1024,11 @@ main:has(.atelier) { padding-bottom: 0; }
   .compte td, .compte td.manque { font-size: 9pt; }
   /* Avec le tableau en plus, le plan se serre pour que la feuille reste unique. */
   .fiche:has(.compte:not(.pas-imprime)) .tapis { height: 7cm; }
+  /* Pièce de la maison et tableau à la fois : les deux plans se serrent encore. */
+  .fiche:has(.pose):has(.compte:not(.pas-imprime)) .tapis { height: 4.5cm; }
+  .fiche:has(.compte:not(.pas-imprime)) .pose .plan-piece { max-height: 4cm !important; }
+  .fiche:has(.pose):has(.alerte):has(.compte:not(.pas-imprime)) .tapis { height: 3.4cm; }
+  .fiche:has(.alerte):has(.compte:not(.pas-imprime)) .pose .plan-piece { max-height: 2.5cm !important; }
   .fiche .liste-pieces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pied-impression { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1pt solid #9fb8ab; break-inside: avoid; }
   .pied-impression .qr { width: 2.6cm; height: 2.6cm; flex: none; }

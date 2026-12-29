@@ -83,7 +83,7 @@ export function lireCopie(texte: string, maintenant: number): Lecture {
 
 export interface Contenu {
   rails: number
-  /** Piliers, décors : ce qui est dans la caisse sans être un rail. */
+  /** Piliers, tunnels, arbres : ce qui est dans la caisse sans être un rail. */
   autres: number
   /** Locomotives, wagons et voitures de « Mes trains ». */
   vehicules: number
@@ -94,16 +94,18 @@ export interface Contenu {
   etoiles: number
   /** Les circuits à ne plus proposer. */
   ecartes: number
+  /** Les gares, arbres, vaches, tunnels et passages posés avec « Décorer », tous circuits confondus. */
+  decors: number
   piece: boolean
   /** Un circuit est en cours de construction dans l'atelier. */
   enCours: boolean
 }
 
 /** Ce qu'une copie (ou l'appareil) contient, pour qu'un parent compare d'un coup d'œil ce qu'il remplace. */
-export function contenu(d: Pick<Donnees, 'inventaire' | 'materiel' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'montesRetires' | 'ecartes'>): Contenu {
+export function contenu(d: Pick<Donnees, 'inventaire' | 'materiel' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'montesRetires' | 'ecartes' | 'decors'>): Contenu {
   const rails = totalVoie(d.inventaire, CATALOGUE)
   const tout = Object.values(d.inventaire).reduce((s, q) => s + q, 0)
-  return { rails, autres: tout - rails, vehicules: totalMateriel(d.materiel), circuits: d.favoris.length, defis: d.defisReussis.length, etoiles: d.montesRetires.length, ecartes: d.ecartes.length, piece: d.piece !== null, enCours: (d.brouillon?.elements.length ?? 0) > 0 }
+  return { rails, autres: tout - rails, vehicules: totalMateriel(d.materiel), circuits: d.favoris.length, defis: d.defisReussis.length, etoiles: d.montesRetires.length, ecartes: d.ecartes.length, decors: Object.values(d.decors).reduce((s, l) => s + l.length, 0), piece: d.piece !== null, enCours: (d.brouillon?.elements.length ?? 0) > 0 }
 }
 
 export function nomDeFichier(maintenant: number): string {

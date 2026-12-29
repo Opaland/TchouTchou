@@ -18,7 +18,12 @@ const ouvrirNouvelle = async (page: Page) => {
   await enRelief(page)
   await comparer(page).getByRole('button', { name: 'Nouvelle vue' }).click()
 }
-const dessinee = (page: Page) => expect.poll(async () => (await sonde(page))?.images ?? 0, { timeout: 60_000 }).toBeGreaterThan(3)
+/** Peinte pour de bon : les premières images peuvent manquer du pré ou de la voie, tant que leurs matières se préparent. */
+const dessinee = async (page: Page) => {
+  await expect.poll(async () => (await sonde(page))?.prete ?? false, { timeout: 60_000 }).toBe(true)
+  const { images } = await sonde(page)
+  await expect.poll(async () => (await sonde(page)).images, { timeout: 60_000 }).toBeGreaterThan(images + 2)
+}
 
 /** La couleur peinte à chaque repère, et celle du pré au bord gauche, lues sur une vraie capture : [nom, rouge, vert, bleu]. */
 async function peint(page: Page): Promise<[string, number, number, number][]> {
