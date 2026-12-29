@@ -2,15 +2,16 @@ import { useState } from 'react'
 import type { Catalogue } from '../domaine/circuit'
 import { compteCaisse } from '../domaine/compte-caisse'
 import type { Inventaire } from '../domaine/pieces'
+import { compteImprime, garderCompteImprime } from '../etat/preferences'
 import { Picto } from './Picto'
 import { typo } from './typo'
 
 /**
  * Rail par rail : ce que la caisse contient, ce que ce circuit prend et ce qui reste. Sur la feuille
- * imprimée, il n'y va que si on le coche : au frigo, seul compte ce qu'il faut sortir.
+ * imprimée, il n'y va que si on le coche : au frigo, seul compte ce qu'il faut sortir. Le choix vaut pour les fiches suivantes.
  */
 export function CompteCaisse({ inventaire, besoin, cat }: { inventaire: Inventaire; besoin: Inventaire; cat: Catalogue }) {
-  const [imprime, setImprime] = useState(false)
+  const [imprime, setImprime] = useState(compteImprime)
   return (
     <div className={imprime ? 'compte' : 'compte pas-imprime'}>
       <h2>Ce qui reste dans la caisse</h2>
@@ -41,7 +42,14 @@ export function CompteCaisse({ inventaire, besoin, cat }: { inventaire: Inventai
         </tbody>
       </table>
       <label className="imprimer-compte">
-        <input type="checkbox" checked={imprime} onChange={(e) => setImprime(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={imprime}
+          onChange={(e) => {
+            setImprime(e.target.checked)
+            garderCompteImprime(e.target.checked)
+          }}
+        />
         Imprimer aussi ce tableau
       </label>
     </div>

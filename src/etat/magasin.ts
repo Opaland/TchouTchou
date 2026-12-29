@@ -491,7 +491,7 @@ export const useMagasin = create<Etat>()(
       avantCopie: null,
       reprendreCopie: (d) => {
         // Des mesures tapées sans être enregistrées cacheraient celles de la copie, et les écraseraient ensuite.
-        useSaisies.setState({ mesures: null })
+        useSaisies.setState({ mesures: {}, refus: null })
         set((s) => {
           const apres = copie(d)
           return {
@@ -507,7 +507,7 @@ export const useMagasin = create<Etat>()(
         const s = get()
         const fait = completer(s, lu)
         const d = fait.donnees
-        useSaisies.setState({ mesures: null })
+        useSaisies.setState({ mesures: {}, refus: null })
         // La demande « Je veux… » reste : la caisse d'ici n'a fait que grandir.
         const apres = { ...copie(d), voulu: s.voulu }
         set({
@@ -520,7 +520,7 @@ export const useMagasin = create<Etat>()(
         return fait
       },
       annulerCopie: () => {
-        if (copieAnnulable(get())) useSaisies.setState({ mesures: null })
+        if (copieAnnulable(get())) useSaisies.setState({ mesures: {}, refus: null })
         set((s) => (copieAnnulable(s) ? { ...s.avantCopie!.avant, avantCopie: null, propositions: null, memoireAvant: null, marquage: null, oublies: [], dejaGarde: null } : {}))
       },
       pieceAvant: null,

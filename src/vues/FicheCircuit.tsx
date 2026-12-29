@@ -337,7 +337,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <Fete circuit={circuit} sansTrain={Boolean(train?.roule)} />
       {/* Sous le plan et l'action : au-dessus, il pousserait les commandes du train hors de l'écran. */}
       {recu === circuit.id && (
-        <p className="note" role="status">
+        <p className="note note-recu" role="status">
           {typo('Ce circuit reçu par un lien est rangé dans « Mes circuits ».')}
         </p>
       )}
