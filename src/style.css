@@ -1470,3 +1470,28 @@ main:has(.atelier) { padding-bottom: 0; }
 /* « 2. » puis « 1 droite » : le numéro du dessin se détache du nombre de pièces. */
 .croiser li { padding-left: 0.6rem; }
 .croiser ol > li::marker { font-weight: 800; color: var(--vert); }
+
+/* Mettre TchouTchou sur l'écran d'accueil : une proposition en bas de page, et les gestes de Safari en images. */
+.installer { display: grid; gap: 0.6rem; justify-items: start; margin: 1rem calc(max(0px, (100% - 62rem) / 2) + 1rem); }
+.installer .actions { margin: 0; }
+.installer .suite:focus, .installation .suite:focus { outline: none; }
+.installer summary { text-decoration: none; color: var(--vert); }
+.installer details { width: 100%; }
+.installer summary::before { content: '▸'; margin-right: 0.5rem; }
+.installer details[open] > summary::before { content: '▾'; }
+.installer button, .installer summary, .installation button { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
+.installer summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.installation { max-width: 34rem; display: grid; gap: 0.6rem; justify-items: start; }
+.gestes { display: grid; gap: 0.8rem; max-width: 34rem; }
+.gestes ol { margin: 0; padding: 0; list-style: none; counter-reset: geste; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.gestes li { counter-increment: geste; display: grid; gap: 0.4rem; align-content: start; }
+.gestes li p::before { content: counter(geste) '. '; font-weight: 800; color: var(--vert); }
+.gestes svg { display: block; width: min(100%, 13rem); height: auto; border-radius: 0.6rem; background: #cfe3d7; }
+/* La ligne en tête d'écran, qui mène à la carte. */
+.acces-installer { justify-self: start; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.2rem 0; border: 0; background: none; color: var(--vert); font: inherit; font-weight: 700; text-align: left; text-decoration: underline; cursor: pointer; }
+.installer:focus { outline: none; }
+/* « Prêt sans réseau » : posé dans la page, le temps d'être lu. Sous le menu et la barre collée quand la page défile. */
+.pret-sans-reseau { position: absolute; z-index: 1; left: 0.75rem; right: 0.75rem; display: flex; justify-content: center; pointer-events: none; }
+.pret-sans-reseau .attend { visibility: hidden; }
+.pret-sans-reseau p { display: flex; align-items: center; gap: 0.4rem; margin: 0; max-width: 30rem; min-height: 2.75rem; padding: 0.3rem 1rem; border-radius: 0.9rem; background: var(--vert); color: var(--blanc); font-weight: 700; box-shadow: 0 2px 10px rgb(0 0 0 / 0.3); pointer-events: auto; }
+@media print { .installer, .acces-installer, .pret-sans-reseau { display: none; } }

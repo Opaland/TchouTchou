@@ -25,6 +25,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **TchouTchou sur l’écran d’accueil.** En haut de « Mes rails » et de « Mes
+  circuits », une ligne mène à la carte du bas : un bouton l’installe sur Android
+  et sur ordinateur, quand le navigateur le permet. Sur iPhone et iPad, les deux
+  gestes à faire sont montrés en images ; l’icône y ouvre une caisse à part, et si
+  la vôtre est remplie, on vous dit d’abord d’en faire une copie de secours. Avec
+  Safari sur Mac, Réglages indique « Ajouter au Dock ». « Pas maintenant » suffit
+  pour ne plus le voir : le chemin reste dans Réglages, qui dit comment retrouver
+  le bouton. Pas encore essayé sur un vrai téléphone.
+- **« Prêt sans réseau ».** Un petit mot, une seule fois, quand tout est gardé
+  sur l’appareil : on peut couper Internet et rouvrir l’application. Il se pose
+  sans couvrir de bouton, et revient s’il n’a pas eu le temps d’être lu. Réglages
+  dit à tout moment si c’est prêt. Si le navigateur a fait le ménage, rouvrir
+  TchouTchou avec du réseau suffit à tout remettre.
 - **Jouer à deux : à qui le tour ?** Dans « Chef de gare », la carte « Bravo ! »
   montre l’animal de celui qui vient de jouer. À côté de « Rejouer », on touche
   l’animal d’un autre joueur : il refait le même niveau, et ses étoiles vont à lui.

@@ -11,6 +11,7 @@ import { garderNouvelleVue, nouvelleVueVoulue } from '../etat/preferences'
 import { useSaisies } from '../etat/saisies'
 import { CopieDonnees } from './CopieDonnees'
 import { EtoilesDuJeu } from './EtoilesDuJeu'
+import { InstallerReglages } from './Installer'
 import { PorteAdulte } from './PorteAdulte'
 import { typo } from './typo'
 import { Version } from './Version'
@@ -352,6 +353,8 @@ function ReglagesOuverts() {
       <h2>Une copie de secours</h2>
       <CopieDonnees />
 
+      <InstallerReglages />
+
       <h2>Les étoiles du jeu</h2>
       <EtoilesDuJeu />
 
@@ -405,7 +408,7 @@ function ReglagesOuverts() {
         <a href={REGLES_ANTHROPIC} target="_blank" rel="noopener noreferrer">
           ses propres règles
         </a>
-        . L’application, elle, ne garde aucune photo. Tout le reste fonctionne sans réseau une fois l’application ouverte.
+        . L’application, elle, ne garde aucune photo.
       </p>
 
       <Version />

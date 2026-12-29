@@ -6,6 +6,9 @@ On dit ce qu'il y a dans la caisse, l'application propose des circuits qui se
 ferment vraiment avec ces pièces, et on les regarde de dessus, en relief ou
 depuis la locomotive. Elle s'utilise sur téléphone (iPhone, Android) et sur
 ordinateur, s'installe sur l'écran d'accueil et fonctionne sans réseau.
+L'installation que l'application propose elle-même (Android, iPhone, iPad, Mac)
+n'a pas encore été essayée sur un vrai téléphone ni un vrai Mac : l'offre du
+navigateur est imitée dans les essais.
 
 ## Ce qui est fait
 

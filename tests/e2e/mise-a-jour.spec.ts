@@ -7,7 +7,7 @@ import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import { expect, test as base, type Page } from '@playwright/test'
-import { franchirLaPorte } from './porte'
+import { franchirLaPorte, ouvrirReglages } from './porte'
 import { CODES } from '../../src/vues/codeAdulte'
 import { AMBIANCES } from '../../src/jeu/ambiance'
 
@@ -23,14 +23,16 @@ const TYPES: Record<string, string> = {
   '.mp3': 'audio/mpeg',
 }
 
-const test = base.extend<{ site: { adresse: string; publier: () => void; retirer: (debut: string) => void } }>({
+const test = base.extend<{ site: { adresse: string; publier: () => void; retirer: (debut: string) => void; retenir: (debut: string) => () => void } }>({
   serviceWorkers: 'allow',
   // eslint-disable-next-line no-empty-pattern -- Playwright exige le déstructurage, même vide.
   site: async ({}, fournir) => {
     const dossier = mkdtempSync(join(tmpdir(), 'tchoutchou-'))
     cpSync('dist', dossier, { recursive: true })
-    const serveur: Server = createServer((demande, reponse) => {
+    let retenu: { debut: string; suite: Promise<void> } | null = null
+    const serveur: Server = createServer(async (demande, reponse) => {
       const chemin = normalize(new URL(demande.url!, 'http://x').pathname).replace(/^\/+/, '') || 'index.html'
+      if (retenu && chemin.startsWith(`assets/${retenu.debut}`)) await retenu.suite
       try {
         const corps = readFileSync(join(dossier, chemin))
         reponse.writeHead(200, { 'content-type': TYPES[extname(chemin)] ?? 'application/octet-stream', 'cache-control': 'no-cache' })
@@ -46,6 +48,12 @@ const test = base.extend<{ site: { adresse: string; publier: () => void; retirer
       // Un octet de plus dans le service worker : c'est ce qu'un navigateur appelle une nouvelle version.
       publier: () => appendFileSync(join(dossier, 'sw.js'), '\n// version suivante\n'),
       // La mise en ligne suivante n'a plus les fichiers de la précédente.
+      // Un réseau lent : ces fichiers n'arrivent qu'une fois lâchés.
+      retenir: (debut) => {
+        let lacher = () => {}
+        retenu = { debut, suite: new Promise((f) => (lacher = f)) }
+        return () => lacher()
+      },
       retirer: (debut) => readdirSync(join(dossier, 'assets')).filter((f) => f.startsWith(debut)).forEach((f) => rmSync(join(dossier, 'assets', f))),
     })
     serveur.closeAllConnections()
@@ -73,6 +81,167 @@ test('sans réseau, l’application installée s’ouvre quand même', async ({ 
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+})
+
+const pretSansReseau = (page: Page) => page.getByText(/^Prêt sans réseau/)
+
+test('« Prêt sans réseau » attend que tout soit gardé, dit vrai, et ne se dit qu’une fois', async ({ page, context, site }) => {
+  // Le moteur du jeu, que l'écran d'accueil n'attend pas, tarde à arriver.
+  const lacher = site.retenir('Jeu-')
+  await page.goto(site.adresse)
+  await expect(page.getByRole('button', { name: 'Voir le train rouler', exact: false }).first()).toBeVisible()
+  await page.waitForTimeout(1500)
+  // Lu une fois, sans attendre : l'avis s'efface de lui-même, une attente finirait toujours par réussir.
+  expect(await pretSansReseau(page).count()).toBe(0)
+  lacher()
+  await expect(pretSansReseau(page)).toBeVisible()
+  await expect(bandeau(page)).toHaveCount(0)
+  // À l'instant où l'avis se montre, plus rien au bout du fil : l'application se rouvre.
+  site.retirer('')
+  await context.setOffline(true)
+  // Lu : un appui l'écarte, et il ne reviendra pas.
+  await pretSansReseau(page).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+  await page.waitForTimeout(1500)
+  expect(await pretSansReseau(page).count()).toBe(0)
+  await ouvrirReglages(page)
+  await expect(pretSansReseau(page)).toBeVisible()
+})
+
+test('« Prêt sans réseau » s’efface seul', async ({ page, site }) => {
+  await page.goto(site.adresse)
+  await expect(pretSansReseau(page)).toBeVisible()
+  await expect(pretSansReseau(page)).toHaveCount(0)
+})
+
+test('« Prêt sans réseau » s’écarte d’un appui, sans rien toucher dessous', async ({ page, site }) => {
+  await page.goto(site.adresse)
+  await pretSansReseau(page).click()
+  await expect(pretSansReseau(page)).toHaveCount(0, { timeout: 2000 })
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+})
+
+test('« Prêt sans réseau » interrompu n’est pas perdu : page cachée, il attend ; rouvert avant la fin, il revient', async ({ page, site }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { cachee: boolean }
+    w.cachee = sessionStorage.getItem('vue') === null
+    Object.defineProperty(document, 'visibilityState', { get: () => (w.cachee ? 'hidden' : 'visible') })
+  })
+  await page.goto(site.adresse)
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready))
+  await page.waitForTimeout(2000)
+  expect(await pretSansReseau(page).count()).toBe(0)
+  await page.evaluate(() => {
+    ;(window as unknown as { cachee: boolean }).cachee = false
+    sessionStorage.setItem('vue', 'oui')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(pretSansReseau(page)).toBeVisible()
+  await page.reload()
+  await expect(pretSansReseau(page)).toBeVisible()
+  const debut = Date.now()
+  await expect(pretSansReseau(page)).toHaveCount(0)
+  expect(Date.now() - debut).toBeLessThan(7000)
+  await page.reload()
+  await expect(page.locator('h1').first()).toBeVisible()
+  await page.waitForTimeout(1500)
+  expect(await pretSansReseau(page).count()).toBe(0)
+})
+
+for (const taille of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 740, height: 360 }])
+  test(`« Prêt sans réseau » ne couvre aucun bouton, ni la carte d’installation (${taille.width} px)`, async ({ page, site }) => {
+    await page.setViewportSize(taille)
+    await page.addInitScript(() =>
+      document.addEventListener('DOMContentLoaded', () => window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: async () => {}, userChoice: new Promise(() => {}) }))),
+    )
+    await page.goto(site.adresse)
+    const libre = async (ou: string) => {
+      const couverts = await pretSansReseau(page).evaluate((avis) => {
+        if (getComputedStyle(avis).visibility === 'hidden') return []
+        const a = avis.getBoundingClientRect()
+        return [...document.querySelectorAll('main :is(button, a, summary, input), .installer, nav')]
+          .filter((e) => {
+            const r = e.getBoundingClientRect()
+            return r.width > 0 && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top
+          })
+          .map((e) => e.textContent)
+      })
+      expect(couverts, ou).toEqual([])
+    }
+    const menu = page.getByRole('navigation', { name: 'Menu principal' })
+    for (const nom of ['Idées', 'Mes rails']) {
+      await menu.getByRole('button', { name: nom }).click()
+      await expect(pretSansReseau(page)).toBeVisible()
+      await libre(nom)
+      expect((await pretSansReseau(page).boundingBox())!.y, nom).toBeGreaterThanOrEqual(0)
+    }
+    // En bas de « Mes circuits », des boutons et la carte partout : sans place libre, l'avis attend.
+    await menu.getByRole('button', { name: 'Mes circuits' }).click()
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await page.waitForTimeout(1000)
+    await libre('Mes circuits, en bas')
+    // Il n'est pas perdu pour autant : l'écran suivant le montre.
+    await menu.getByRole('button', { name: 'Idées' }).click()
+    await expect(pretSansReseau(page)).toBeVisible()
+  })
+
+const vider = (page: Page) =>
+  page.evaluate(async () => {
+    for (const nom of await caches.keys()) await caches.delete(nom)
+  })
+const gardee = (page: Page) => page.evaluate(async () => (await caches.match('index.html', { ignoreSearch: true })) !== undefined)
+const marquer = (page: Page) => page.evaluate(() => void ((window as unknown as { marque: number }).marque = 1))
+const marque = (page: Page) => page.evaluate(() => (window as unknown as { marque?: number }).marque)
+
+test('réserve vidée par le navigateur : rouvrir avec du réseau la remplit, sans rechargement imposé ni fausse nouvelle version', async ({ page, context, site }) => {
+  await installee(page, site.adresse)
+  await vider(page)
+  await page.reload()
+  await marquer(page)
+  await ouvrirReglages(page)
+  await expect(page.getByText(/Rouvrez TchouTchou avec du réseau/)).toBeVisible()
+  await page.waitForTimeout(1500)
+  expect(await marque(page)).toBe(1)
+  await expect(bandeau(page)).toHaveCount(0)
+  // Le geste conseillé.
+  await page.reload()
+  await expect.poll(() => gardee(page)).toBe(true)
+  await ouvrirReglages(page)
+  await expect(pretSansReseau(page)).toBeVisible()
+  await expect(bandeau(page)).toHaveCount(0)
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+})
+
+test('réserve vidée, page que l’ancien ne sert pas : réparée dans la visite, et la version suivante s’annonce encore', async ({ page, site }) => {
+  await installee(page, site.adresse)
+  await vider(page)
+  // Un rechargement forcé passe à côté du service worker.
+  const outil = await page.context().newCDPSession(page)
+  await Promise.all([page.waitForEvent('load'), outil.send('Page.reload', { ignoreCache: true })])
+  await marquer(page)
+  await expect.poll(() => gardee(page)).toBe(true)
+  await ouvrirReglages(page)
+  await expect(pretSansReseau(page)).toBeVisible()
+  expect(await marque(page)).toBe(1)
+  await expect(bandeau(page)).toHaveCount(0)
+  site.publier()
+  await retourAuPremierPlan(page)
+  await expect(bandeau(page)).toBeVisible()
+  expect(await marque(page)).toBe(1)
+  await Promise.all([page.waitForEvent('load'), bandeau(page).getByRole('button', { name: 'Mettre à jour' }).click()])
+  await expect(page.locator('h1').first()).toBeVisible()
+  await expect(bandeau(page)).toHaveCount(0)
+})
+
+test('un fichier n’arrive pas : rien n’est annoncé, et Réglages dit de rouvrir avec du réseau', async ({ page, site }) => {
+  site.retirer('Jeu-')
+  await page.goto(site.adresse)
+  await ouvrirReglages(page)
+  await expect(page.getByText(/tout n’a pas pu être gardé/)).toBeVisible()
+  await expect(pretSansReseau(page)).toHaveCount(0)
 })
 
 test('sans réseau, « Chef de gare » se dessine par tous les temps, effets au plus fort', async ({ page, context, site }) => {

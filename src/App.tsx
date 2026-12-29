@@ -12,6 +12,7 @@ import { Icone, type NomIcone } from './vues/Icone'
 import { Favoris } from './vues/Favoris'
 import { FicheCircuit } from './vues/FicheCircuit'
 import { Idees } from './vues/Idees'
+import { Installer, PretSansReseau } from './vues/Installer'
 import { Inventaire } from './vues/Inventaire'
 import { Reves } from './vues/Reves'
 import { MemoirePleine } from './vues/MemoirePleine'
@@ -138,7 +139,11 @@ export function App() {
         ) : (
           <Reglages />
         )}
+        {/* Les écrans du parent, et tout en bas : rien ne bouge sous le doigt quand la proposition arrive. */}
+        {!range && (onglet === 'rails' || onglet === 'favoris') && <Installer key={onglet} />}
       </main>
+      {/* Réglages le dit déjà, en toutes lettres. */}
+      <PretSansReseau key={onglet} ici={!range && onglet !== 'reglages'} />
       {/*
         Le menu est un petit train : chaque onglet est un wagon. Il se range
         quand un circuit ou l'atelier est ouvert : il recouvrait les commandes du train, et un
