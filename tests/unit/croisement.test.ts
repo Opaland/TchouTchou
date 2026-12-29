@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { creerAlea } from '../../src/domaine/alea'
-import { avancer, type Element, type Pose } from '../../src/domaine/circuit'
+import { avancer, longueurElement, type Element, type Pose } from '../../src/domaine/circuit'
 import { allureAuCroisement, avancerAuCroisement, croisement, placerAuCroisement, poseDuTrain, surLesY, type Croisement } from '../../src/domaine/croisement'
 import { ecartDevant } from '../../src/domaine/deux-trains'
 import { catalogue, COFFRETS, COTES_BRIO, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
+import { seCroise } from '../../src/domaine/validation'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
 const CINQUANTE = COFFRETS.find((c) => c.id === 'lillabo-50')!.contenu
@@ -61,6 +62,33 @@ describe('le croisement en Y', () => {
     expect(manque(vide, {})).toEqual(vide.besoin)
   })
 
+  it('choisit les droites que la caisse a : sans droite longue, il se monte quand même', () => {
+    const sans = { ...CINQUANTE, 'droite-longue': 0 }
+    expect(manque(croisement(cat, sans)!, sans)).toEqual({})
+  })
+
+  it('de chaque côté, un train a la place d’attendre à côté de l’autre voie', () => {
+    const c = croisement(cat, CINQUANTE)!
+    for (const boucle of [c.droite, c.gauche]) {
+      const bas = boucle.slice(boucle.findLastIndex((e) => e.piece.startsWith('courbe')) + 1)
+      expect(bas.reduce((s, e) => s + longueurElement(e, cat), 0)).toBeGreaterThanOrEqual(140)
+    }
+  })
+
+  it('aucune boucle ne se chevauche elle-même, quelle que soit la droite qui manque', () => {
+    for (const absente of ['droite-courte', 'droite-longue', 'droite-240', 'droite-108']) {
+      const c = croisement(cat, { ...CINQUANTE, [absente]: 0 })!
+      for (const elements of [c.droite, c.gauche]) expect(seCroise({ id: '', nom: '', elements }, cat, 40)).toBe(false)
+    }
+  })
+
+  it('une petite courbe seule, ou d’un autre angle que la moitié d’une grande, n’en remplace aucune', () => {
+    const seule = { ...CINQUANTE, 'courbe-petite': 1 }
+    expect(croisement(cat, seule)!.besoin['courbe-petite']).toBeUndefined()
+    const autre = indexer(catalogue({ ...COTES_DEFAUT, anglePetite: 30 }))
+    expect(croisement(autre, CINQUANTE)!.besoin['courbe-petite']).toBeUndefined()
+  })
+
   it('deux petites courbes remplacent une grande qui manque', () => {
     const c = croisement(cat, { ...CINQUANTE, 'courbe-grande': 12 })!
     expect(c.besoin['courbe-petite']).toBeUndefined()
@@ -99,6 +127,18 @@ describe('deux trains au croisement', () => {
         for (const i of [0, 1] as const) expect(ecartDevant(e.deux, i)).toBeGreaterThan(30)
       }, dt)
     }
+  })
+
+  it('ne se touchent pas : mesuré sur leurs places, sans se fier à la règle des Y', () => {
+    // Le centre de chaque véhicule : 62 mm entre la locomotive et son wagon. Côte à côte, les voies sont à 41 mm.
+    rouler((e) => {
+      const [a, b] = e.deux.trains.map((t) => [0, 62].map((r) => poseDuTrain(c, cat, t.distance - r)))
+      for (const p of a!) for (const q of b!) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(38)
+    }, 0.0171)
+  })
+
+  it('au départ, sont déjà en vue sur le dessin de près', () => {
+    for (const t of placerAuCroisement(c)!.deux.trains) expect(Math.abs(poseDuTrain(c, cat, t.distance).x)).toBeLessThan(300)
   })
 
   it('à une cadence irrégulière, celle d’un vrai téléphone, non plus', () => {
