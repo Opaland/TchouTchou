@@ -82,6 +82,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- **Le parcours « la liste rend sa place à la carte » attend que la place soit
+  rendue** au lieu de la lire aussitôt : il échouait parfois à la mise en
+  ligne, sur une machine chargée (#927).
 - **Les parcours de test posent les données gardées d’une seule façon.** La
   même écriture, recopiée d’un fichier à l’autre, tient maintenant dans un
   fichier partagé, avec ses trois parcours. Rien ne change dans l’application.
