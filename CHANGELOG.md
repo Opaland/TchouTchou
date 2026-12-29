@@ -21,6 +21,61 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L’application
+
+#### Nouveautés
+
+- **Jouer à deux : à qui le tour ?** Dans « Chef de gare », la carte « Bravo ! »
+  montre l’animal de celui qui vient de jouer. À côté de « Rejouer », on touche
+  l’animal d’un autre joueur : il refait le même niveau, et ses étoiles vont à lui.
+  La première fois, un bouton « + » montre tous les animaux : chacun choisit le sien.
+  Le niveau qu’on a reçu ainsi reste ouvert dans son menu, même sans l’avoir réussi.
+- **« Mon circuit », en haut du menu du jeu.** Le dernier circuit gardé où le train
+  peut rouler s’y montre en dessin : on le touche, on le pilote.
+
+#### Préparations
+
+- **La nouvelle vue en relief, encore en chantier, montre votre train.** La
+  locomotive choisie et les wagons et voitures comptés roulent sur la voie, montent
+  les rampes et penchent dans les courbes. Un levier les arrête ou les lance. Le
+  passage à niveau, la clochette, le pont à arcs, la plaque tournante et les
+  aiguillages y sont aussi. Le paysage viendra ensuite. Pour la voir : Réglages,
+  « Comparer avec la nouvelle vue ». Pas encore essayée sur un vrai téléphone.
+
+#### Corrections
+
+- **Le jeu attend l’enfant.** Le train gris ne part plus dès l’ouverture du
+  niveau, mais au premier geste : un aiguillage ou une commande du train. Le temps,
+  lui, part avec le train de l’enfant. D’ici là, l’écran dit « À toi ! » et
+  « Doucement » clignote ; au niveau 4, c’est d’abord l’aiguillage à toucher.
+- **Un petit doigt qui tape deux fois ne lance plus la partie qui s’ouvre.** Pendant
+  une seconde, le jeu et son menu n’entendent pas le second appui.
+- **Une partie moins bonne n’efface rien, et la carte le dit.** Elle rappelle
+  « Ton record : ★★★ » quand on avait fait mieux.
+- **Au clavier et au lecteur d’écran, on ne perd plus sa place.** En ouvrant un
+  circuit ou le guide de montage, en arrivant au bout du guide ou en le quittant,
+  on se retrouve sur le titre de l’écran au lieu de repartir du haut de la page.
+  En revenant aux idées, on retrouve la carte qu’on avait ouverte. Pendant le
+  guide, l’onglet du navigateur dit « Montage ». Pas encore essayé avec un vrai
+  lecteur d’écran.
+- **« D’autres idées » mène aux nouvelles idées.** Au clavier, on arrive droit sur
+  la première carte du nouveau lot.
+- **Dans « Mes rails », « + » et « − » disent le nouveau nombre** au lecteur
+  d’écran : « Grande courbe : 9 », une seule fois quand on appuie plusieurs fois
+  de suite. Les trains aussi.
+- **Guide de montage : l’échange proposé reste à lire.** Après « Je ne la trouve
+  pas », un enfant qui tapote ne passe plus le rail sans le vouloir : « Passer ce
+  rail » attend une seconde.
+- **Au dernier rail, un appui de trop ne fait plus quitter le guide avant la fête.**
+
+#### Préparations techniques
+
+- Les trains et les pièces particulières sont dessinés une seule fois, pour les
+  deux vues en relief et pour « Mon circuit » dans le jeu ; les trains des niveaux
+  gardent leur dessin.
+- Des parcours de test au clavier et à deux joueurs, et les niveaux 7 et 8 réussis
+  même après une longue attente.
+
 ## 1.8.1 — 29 décembre 2026
 
 ### L’application

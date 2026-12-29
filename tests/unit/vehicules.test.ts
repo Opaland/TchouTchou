@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
+import { construireLocomotive, construireWagon } from '../../src/babylon/vehicules'
 import { locomotive, LOCOMOTIVES } from '../../src/domaine/locomotives'
 import { composerTrain, MARGE_TRAIN, type Materiel } from '../../src/domaine/materiel'
 import { creerLocomotive, creerWagon, genreDessine, reculsDeLaRame } from '../../src/trois/vehicules'
@@ -17,6 +18,21 @@ function teinteTouchee(caisse: THREE.Object3D, depuis: THREE.Vector3, vers: THRE
 }
 
 describe('les véhicules des huit trains', () => {
+  it('la caisse porte une ombre ; ses vitres, ses phares, ses petits détails et les roues n’en portent pas', () => {
+    const vues = new Set<boolean>()
+    for (const l of LOCOMOTIVES) {
+      const formes = [construireLocomotive(l.id), ...Array.from({ length: l.voitures }, (_, rang) => construireWagon(l.id, rang))]
+      rame(l.id, l.voitures).forEach((v, i) => {
+        const ombres = v.caisse.children.map((o) => o.castShadow)
+        expect(ombres, `${l.nom}, véhicule ${i}`).toEqual(formes[i]!.caisse.map((lot) => lot.ombre))
+        expect(ombres, `${l.nom}, véhicule ${i}`).toContain(true)
+        ombres.forEach((o) => vues.add(o))
+        expect(v.roues.some((r) => r.castShadow)).toBe(false)
+      })
+    }
+    expect(vues.size).toBe(2)
+  })
+
   it('aucun ne dépasse 46 mm, pantographe compris : tous passent sous le pont', () => {
     for (const l of LOCOMOTIVES) {
       rame(l.id, l.voitures).forEach((v, rang) => {

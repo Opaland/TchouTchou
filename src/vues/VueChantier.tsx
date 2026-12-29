@@ -2,14 +2,27 @@ import { useEffect, useRef, useState } from 'react'
 import { creerRelief, type Relief } from '../babylon/relief'
 import { webglDisponible } from '../babylon/socle'
 import type { Catalogue, Circuit } from '../domaine/circuit'
+import type { Allure } from '../domaine/conduite'
+import { useMagasin } from '../etat/magasin'
 import { lirePreferences } from '../etat/preferences'
 import { useCaisseDesAppuis } from './caisse'
+import { Icone, type NomIcone } from './Icone'
 import { typo } from './typo'
 
-/** La vue « En relief » du nouveau moteur, pour comparer pendant le chantier : on tourne autour, rien n'y roule encore. */
+const ALLURES: { id: Allure; nom: string; court: string; icone: NomIcone }[] = [
+  { id: 'arret', nom: 'Arrêter le train', court: 'Arrêt', icone: 'arret' },
+  { id: 'doucement', nom: 'Rouler doucement', court: 'Doucement', icone: 'doucement' },
+  { id: 'vite', nom: 'Rouler vite', court: 'Vite', icone: 'vite' },
+]
+const mouvementsReduits = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** La vue « En relief » du nouveau moteur, pour comparer pendant le chantier : on tourne autour, et le train choisi y roule. */
 export function VueChantier({ circuit, cat, largeur }: { circuit: Circuit; cat: Catalogue; largeur: number }) {
   const hote = useRef<HTMLDivElement>(null)
   const caisse = useCaisseDesAppuis(cat)
+  const materiel = useMagasin((s) => s.materiel)
+  const scene = useRef<Relief | null>(null)
+  const [allure, setAllure] = useState<Allure>(() => (mouvementsReduits() ? 'arret' : 'doucement'))
   const [panne, setPanne] = useState(() => !webglDisponible())
   useEffect(() => {
     if (panne || !hote.current) return
@@ -18,32 +31,44 @@ export function VueChantier({ circuit, cat, largeur }: { circuit: Circuit; cat: 
     c.setAttribute('role', 'img')
     c.setAttribute('aria-label', 'Le circuit en trois dimensions, dans la nouvelle vue')
     hote.current.append(c)
-    let scene: Relief
+    const reglages = lirePreferences()
+    let neuve: Relief
     try {
-      scene = creerRelief(c, circuit, cat, largeur, {
-        calme: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-        nuit: lirePreferences().nuit,
-        caisse,
-      })
+      neuve = creerRelief(c, circuit, cat, largeur, { calme: mouvementsReduits(), animations: reglages, nuit: reglages.nuit, modele: reglages.modele, materiel, caisse })
     } catch {
       c.remove()
       queueMicrotask(() => setPanne(true))
       return
     }
-    Object.assign(c, { sonde: scene.sonde })
+    scene.current = neuve
+    Object.assign(c, { sonde: neuve.sonde })
     return () => {
-      scene.detruire()
+      neuve.detruire()
+      scene.current = null
       c.remove()
     }
-  }, [panne, circuit, cat, largeur, caisse])
+  }, [panne, circuit, cat, largeur, materiel, caisse])
+  useEffect(() => scene.current?.definirAllure(allure), [allure, panne, circuit, cat, largeur, materiel, caisse])
   if (panne) return <p className="avis">{typo('Cet appareil ne sait pas afficher la 3D. Le plan vu de dessus montre le même circuit, avec les mêmes couleurs.')}</p>
   return (
     <div className="scene chantier">
       <div ref={hote} className="toile" />
       {/* En haut de l'image : c'est ce qu'on voit d'elle sans défiler, et la seule explication d'un pré vide. */}
       <p className="en-chantier" role="status">
-        {typo('En chantier : la voie seule, sans train ni paysage. Glissez pour tourner autour.')}
+        {typo('En chantier : la voie et le train, sans paysage. Glissez pour tourner autour.')}
       </p>
+      {circuit.elements.length > 0 && (
+        <div className="commandes">
+          <div className="levier" role="group" aria-label="Vitesse du train">
+            {ALLURES.map((a) => (
+              <button key={a.id} type="button" aria-pressed={allure === a.id} aria-label={a.nom} data-allure={a.id} onClick={() => setAllure(a.id)}>
+                <Icone nom={a.icone} />
+                <span>{a.court}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

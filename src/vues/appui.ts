@@ -1,19 +1,73 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 
 /** Un petit doigt tape souvent deux fois : sous ce délai, le second appui est du même geste. En millisecondes. */
 export const DELAI_DOUBLE_APPUI = 450
 
 /**
- * Au bout du guide, « On l'a monté ! » arrive sous le doigt qui posait la dernière pièce : un second appui,
- * même lent, ne doit pas marquer le circuit à la place de l'enfant. En millisecondes.
+ * Quand un geste met autre chose sous le même doigt (ou sous la touche Entrée), un second appui, même lent, est
+ * encore du même geste : poser un rail, lire un échange ou voir la fête prend plus d'une seconde. En millisecondes.
  */
-export const DELAI_AVANT_DE_MARQUER = 1000
+export const DELAI_GARDE = 1000
+
+/** Une touche tenue enfoncée ne compte pas pour plusieurs appuis. */
+export const sansRepetition = (e: KeyboardEvent) => {
+  if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault()
+}
+
+function creerGarde() {
+  let depart = Number.NEGATIVE_INFINITY
+  const depuis = (instant: number) => instant - depart
+  const partir = (instant: number) => {
+    depart = instant
+  }
+  /** Vrai s'il faut ignorer cet appui. Le délai repart alors, sauf avis contraire : tant qu'on tapote, rien ne se passe. */
+  const tropTot = (instant: number, repart = true) => {
+    const trop = depuis(instant) < DELAI_GARDE
+    if (trop && repart) partir(instant)
+    return trop
+  }
+  return { partir, depuis, tropTot }
+}
+
+/** Une garde d'une seconde : `partir` la lance, `tropTot` dit s'il faut ignorer un appui. Les instants sont ceux des événements. */
+export const useGarde = () => useState(creerGarde)[0]
+
+/** La même, pour des boutons qui montrent qu'ils n'obéissent pas : `eteint` est vrai tant qu'elle dure. */
+export function useGardeVisible() {
+  const garde = useGarde()
+  const [attente, setAttente] = useState(0)
+  useEffect(() => {
+    if (!attente) return
+    const fin = window.setTimeout(() => setAttente(0), DELAI_GARDE)
+    return () => window.clearTimeout(fin)
+  }, [attente])
+  const partir = (instant: number) => {
+    garde.partir(instant)
+    setAttente(instant)
+  }
+  const tropTot = (instant: number, repart = true) => {
+    const trop = garde.tropTot(instant, false)
+    if (trop && repart) partir(instant)
+    return trop
+  }
+  return { partir, tropTot, depuis: garde.depuis, eteint: attente > 0 }
+}
 
 /**
- * Poser un rail prend plus d'une seconde : un second appui sur « Pièce posée », même lent, est du même geste,
- * et ne compte pas une deuxième pièce. En millisecondes.
+ * Pour le bouton qui reçoit le focus à la place de celui qu'on vient d'actionner au clavier : une touche tenue, ou un
+ * second Entrée dans la seconde, ne l'actionne pas. `arriver` se dit quand le focus arrive ; au doigt, rien ne change.
  */
-export const DELAI_ENTRE_DEUX_PIECES = 1000
+export function useFocusRecu() {
+  const garde = useGarde()
+  return useMemo(
+    () => ({
+      arriver: () => garde.partir(performance.now()),
+      /** Un appui sans compte de clics vient du clavier ou du lecteur d'écran. */
+      ignore: (e: MouseEvent) => e.detail === 0 && garde.tropTot(e.timeStamp),
+    }),
+    [garde],
+  )
+}
 
 /**
  * Pour un bouton à deux états : le second appui d'un double appui ne défait pas le premier.
@@ -67,9 +121,6 @@ export function useDeuxGestes(aConfirmer = true) {
     if (aConfirmer && !arme) return setArme(true)
     setArme(false)
     geste()
-  }
-  const sansRepetition = (e: KeyboardEvent) => {
-    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault()
   }
   return { arme, appuyer, props: { ref: bouton, onKeyDown: sansRepetition, 'data-arme': arme || undefined } }
 }

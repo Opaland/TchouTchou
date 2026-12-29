@@ -1,5 +1,5 @@
 /** Le jeu « Chef de gare » : le choix du niveau, puis la partie. Chargé à la demande, avec son moteur 3D. */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { longueurTotale, type Circuit } from '../../domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer } from '../../domaine/pieces'
 import { useRetour } from '../../etat/retour'
@@ -10,14 +10,17 @@ import { tunnelsVoulus } from '../../domaine/demande'
 import { reprise } from '../../domaine/montage'
 import { useCaisseDesAppuis } from '../../vues/caisse'
 import { mondeFiche } from '../domaine/monde-fiche'
-import { refusDeJouer } from '../domaine/libre'
+import { dernierJouable, refusDeJouer } from '../domaine/libre'
 import { NIVEAUX, niveauLibre } from '../domaine/niveaux'
-import { choisirJoueur, garderEtoiles, JOUEURS, lireEtoiles, lireJoueur, type Joueur } from '../progression'
+import { autresJoueurs, choisirJoueur, garderEtoiles, JOUEURS, lireEtoiles, lireJoueur, lireRecus, recevoir, type Joueur } from '../progression'
 import { useJeu } from '../etat'
 import { CheminNiveaux } from './CheminNiveaux'
+import { useGarde } from './garde'
 import { Joueurs } from './Joueurs'
 import { PartieEcran } from './PartieEcran'
 import { Scores } from './Scores'
+import { Picto } from './Picto'
+import { Vignette } from './Vignette'
 import '../jeu.css'
 
 type Choix = { niveau: number } | { libre: Circuit; origine?: Circuit; avecTrain: boolean } | null
@@ -57,10 +60,28 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
     return { circuit: c, largeur: cotes.largeur, monde }
   }, [libre?.libre, refus, circuit, origine, catLibre, cotes.largeur, decors, caisse, inventaire, voulu, materiel]) // eslint-disable-line react-hooks/exhaustive-deps
   // Les rails mis à la place de ceux qu'on n'a pas sur la fiche, tant que le montage est en cours.
-  const ouvrirLibre = (garde: Circuit) => {
-    const elements = reprise(montage, garde)?.elements
-    setChoix({ libre: elements ? { ...garde, elements } : garde, origine: garde, avecTrain: false })
-  }
+  const telQueMonte = useCallback(
+    (garde: Circuit): Circuit => {
+      const elements = reprise(montage, garde)?.elements
+      return elements ? { ...garde, elements } : garde
+    },
+    [montage],
+  )
+  const ouvrirLibre = (garde: Circuit, monte = telQueMonte(garde)) => setChoix({ libre: monte, origine: garde, avecTrain: false })
+  // Le raccourci du haut : son circuit, dessiné. Sans gares : leurs vraies places se calculent à l’ouverture.
+  const raccourci = useMemo(() => {
+    const trouve = dernierJouable(favoris.map((f) => f.circuit), catLibre, cotes.largeur, telQueMonte)
+    return trouve && { ...trouve, niveau: { ...niveauLibre(trouve.monte, false, longueurTotale(trouve.monte, catLibre)), gares: [] } }
+  }, [favoris, catLibre, cotes.largeur, telQueMonte])
+  // Le grand dessin parti vers le haut, un petit le remplace parmi les animaux, qui restent collés.
+  const [grand, setGrand] = useState<HTMLElement | null>(null)
+  const [grandVu, setGrandVu] = useState(true)
+  useEffect(() => {
+    if (!grand) return
+    const guet = new IntersectionObserver(([e]) => setGrandVu(e!.intersectionRatio >= 0.5), { threshold: 0.5 })
+    guet.observe(grand)
+    return () => guet.disconnect()
+  }, [grand])
   const niveauDuCircuit = useMemo(
     () => (libre && fiche ? niveauLibre(libre.libre, libre.avecTrain, longueurTotale(libre.libre, catLibre), fiche.monde) : null),
     [libre, fiche, catLibre],
@@ -70,6 +91,8 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
   useEffect(() => {
     if (choix === null) titre.current?.focus()
   }, [choix])
+  // « Retour » touché deux fois ne choisit pas un niveau dans le menu qui revient.
+  const garde = useGarde(choix)
   // Le « retour » du téléphone referme la partie, puis le jeu.
   useRetour(true, quitter)
   useRetour(choix !== null && libre?.libre !== circuit, () => setChoix(null))
@@ -81,11 +104,17 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
     const n = NIVEAUX[i]!
     return (
       <PartieEcran
-        key={n.id}
+        // Un autre joueur prend la main : tout repart de zéro, pour lui.
+        key={`${n.id}-${joueur}`}
         niveau={n}
         cat={catNiveaux}
         numero={i + 1}
         joueur={JOUEURS.find((j) => j.id === joueur)!}
+        records={etoiles}
+        relais={{ ...autresJoueurs(joueur), passer: (j) => {
+          recevoir(n.id, j)
+          changerDeJoueur(j)
+        } }}
         gagne={(e) => setEtoiles(garderEtoiles(n.id, e, joueur))}
         suivant={i + 1 < NIVEAUX.length ? () => setChoix({ niveau: i + 1 }) : undefined}
         retour={revenir}
@@ -107,16 +136,32 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
   }
 
   return (
-    <section className="page jeu-menu">
+    <section className="page jeu-menu" {...garde.props}>
       <button type="button" className="retour" onClick={revenir}>Retour</button>
       <h1 ref={titre} tabIndex={-1}>Chef de gare</h1>
       <p className="chapo">Conduis les trains, bascule les aiguillages, emmène chaque voyageur à sa gare.</p>
       {/* Le bouton du circuit est tout en bas du menu : sans cela, le refus s’écrit hors de l’écran. */}
       {refus && <p className="avis alerte" role="alert" ref={(p) => p?.scrollIntoView({ block: 'nearest' })}>{refus}</p>}
+      {raccourci && (
+        <div className="jeu-raccourci" ref={setGrand}>
+          <button type="button" className="jeu-mon-circuit" onClick={() => ouvrirLibre(raccourci.garde, raccourci.monte)}>
+            <Vignette niveau={raccourci.niveau} cat={catLibre} roule="pose" marge={75} />
+            <span><b>Mon circuit</b> <span>{raccourci.garde.nom}</span></span>
+            <Picto nom="doucement" />
+          </button>
+        </div>
+      )}
       {/* Les animaux restent collés en haut tant qu’on est sur le chemin : descendre jusqu’au train ne les emporte pas. */}
       <div className="jeu-choix">
-        <Joueurs joueur={joueur} choisir={changerDeJoueur} />
-        <CheminNiveaux cat={catNiveaux} etoiles={etoiles} choisir={(i) => setChoix({ niveau: i })} viser={!refus} />
+        <div className="jeu-barre">
+          <Joueurs joueur={joueur} choisir={changerDeJoueur} />
+          {raccourci && !grandVu && (
+            <button type="button" className="jeu-petit-circuit" aria-label={`Mon circuit ${raccourci.garde.nom}`} onClick={() => ouvrirLibre(raccourci.garde, raccourci.monte)}>
+              <Vignette niveau={raccourci.niveau} cat={catLibre} roule="pose" marge={75} />
+            </button>
+          )}
+        </div>
+        <CheminNiveaux cat={catNiveaux} etoiles={etoiles} recus={lireRecus(joueur)} choisir={(i) => setChoix({ niveau: i })} viser={!refus} />
       </div>
       <Scores niveaux={NIVEAUX} joueur={joueur} />
       <h2>Jeu libre</h2>

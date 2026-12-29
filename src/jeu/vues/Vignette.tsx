@@ -21,7 +21,7 @@ function Vehicule({ couleur, loco }: { couleur: string; loco: boolean }) {
   )
 }
 
-export function Vignette({ niveau, cat, roule }: { niveau: Niveau; cat: Catalogue; roule: 'anime' | 'pose' | null }) {
+export function Vignette({ niveau, cat, roule, marge = 130 }: { niveau: Niveau; cat: Catalogue; roule: 'anime' | 'pose' | null; marge?: number }) {
   // La partie telle qu'elle commence : ses trains sont posés sur la voie comme au jeu.
   const { reseau, rames } = useMemo(() => creerPartie(niveau, cat), [niveau, cat])
   const voies = [...reseau.segments.keys()]
@@ -31,7 +31,7 @@ export function Vignette({ niveau, cat, roule }: { niveau: Niveau; cat: Catalogu
   const train = niveau.trains[0]!
   const rails = voies.map((id) => trace(reseau, [id])).join('')
   return (
-    <svg className="jeu-vignette" viewBox={cadre(reseau, 130)} aria-hidden="true">
+    <svg className="jeu-vignette" viewBox={cadre(reseau, marge)} aria-hidden="true">
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path d={rails} stroke="#8a6436" strokeWidth="100" />
         <path d={rails} stroke="#f0d29a" strokeWidth="72" />

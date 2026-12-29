@@ -60,6 +60,8 @@ export interface Niveau {
   /** Le temps, en secondes, qui vaut une étoile. */
   temps: number
   aiguilles?: Aiguilles
+  /** L'aiguillage à toucher avant de partir, quand la consigne le demande. */
+  dAbord?: string
 }
 
 export interface Rame extends Position {
@@ -93,6 +95,13 @@ export interface Partie {
   boums: number
   atteles: number
   temps: number
+  /**
+   * Vrai dès le premier geste : basculer un aiguillage, avancer ou retourner son train. « Arrêt » sur un train
+   * arrêté, regarder (caméra, temps qu'il fait), le son et le choix du train n'en sont pas. Avant, rien ne roule.
+   */
+  commencee: boolean
+  /** Vrai dès qu'un train de l'enfant a roulé : le temps compté part avec lui, pas avec un aiguillage touché avant. */
+  enRoute: boolean
   gagnee: boolean
   evenements: Evenement[]
   /** Les trains qui se touchent déjà : un choc ne compte qu'une fois. */
@@ -123,7 +132,7 @@ export function creerPartie(niveau: Niveau, cat: Catalogue): Partie {
     ...poser(reseau, aiguilles, t.seg, t.s, t.sens, [...t.vehicules], t.echelle),
   }))
   const quais = niveau.voyageurs.map(([de, vers], id) => ({ id, de, vers }))
-  return { niveau, reseau, aiguilles, rames, quais, livres: 0, boums: 0, atteles: 0, temps: 0, gagnee: false, evenements: [], contacts: new Set() }
+  return { niveau, reseau, aiguilles, rames, quais, livres: 0, boums: 0, atteles: 0, temps: 0, commencee: false, enRoute: false, gagnee: false, evenements: [], contacts: new Set() }
 }
 
 export const places = (r: Pick<Rame, 'vehicules'>) => r.vehicules.reduce((s, v) => s + PLACES[v], 0)
@@ -139,17 +148,24 @@ export function aiguillageBloque(p: Partie, id: string): boolean {
   return p.rames.some((r) => surLeNoeud(p.reseau, r, noeud))
 }
 
-/** Bascule l'aiguillage sur la voie suivante ; refusé tant qu'un train est dessus. */
+/**
+ * Bascule l'aiguillage sur la voie suivante ; refusé tant qu'un train est dessus. Même refusé, l'appui est un
+ * premier geste : un train qui attend l'enfant, posé sur l'aiguillage, n'en partirait jamais.
+ */
 export function basculer(p: Partie, id: string): boolean {
   const a = aiguillages(p.reseau).find((x) => x.id === id)
-  if (!a || aiguillageBloque(p, id)) return false
+  if (!a) return false
+  p.commencee = true
+  if (aiguillageBloque(p, id)) return false
   p.aiguilles[id] = ((p.aiguilles[id] ?? 0) + 1) % a.voies.length
   return true
 }
 
 export function commander(p: Partie, id: string, cran: Cran): void {
   const r = rame(p, id)
-  if (r.pilote === 'joueur') r.cran = cran
+  if (r.pilote !== 'joueur') return
+  r.cran = cran
+  if (cran > 0 || r.vitesse > 0) p.commencee = true
 }
 
 /** Change de sens : seulement à l'arrêt. */
@@ -159,6 +175,7 @@ export function inverser(p: Partie, id: string): boolean {
   retourner(p.reseau, r)
   r.cran = -1
   r.vitesse = 0
+  p.commencee = true
   return true
 }
 
@@ -302,19 +319,20 @@ export function missionFaite(p: Partie): boolean {
   return p.livres >= p.niveau.voyageurs.length && p.atteles >= (p.niveau.aAtteler ?? 0)
 }
 
-/** Fait vivre la partie pendant `dt` secondes. */
+/** Fait vivre la partie pendant `dt` secondes. Avant le premier geste, on monte à quai, mais rien ne roule. */
 export function avancer(p: Partie, dt: number): void {
   if (p.gagnee) return
   // Par petits pas : un train rapide ne saute pas par-dessus un autre.
   const pas = Math.max(1, Math.ceil(dt / 0.02))
   for (let i = 0; i < pas && !p.gagnee; i++) {
     const h = dt / pas
-    p.temps += h
     for (const r of [...p.rames]) {
       if (!p.rames.includes(r)) continue
-      rouler(p, r, h)
+      if (p.commencee) rouler(p, r, h)
+      if (r.pilote === 'joueur' && r.vitesse > 0) p.enRoute = true
       voyager(p, r)
     }
+    if (p.enRoute) p.temps += h
     if (missionFaite(p)) {
       p.gagnee = true
       // La partie se fige : aucun train ne reste « en route » derrière le « Bravo ».

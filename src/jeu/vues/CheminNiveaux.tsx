@@ -24,7 +24,7 @@ function Cadenas() {
   )
 }
 
-export function CheminNiveaux({ cat, etoiles, choisir, viser }: { cat: Catalogue; etoiles: Etoiles; choisir: (i: number) => void; viser: boolean }) {
+export function CheminNiveaux({ cat, etoiles, recus, choisir, viser }: { cat: Catalogue; etoiles: Etoiles; recus: readonly string[]; choisir: (i: number) => void; viser: boolean }) {
   const calme = useSyncExternalStore(guetter, estCalme)
   const ids = NIVEAUX.map((n) => n.id)
   const courant = niveauCourant(ids, etoiles)
@@ -43,7 +43,7 @@ export function CheminNiveaux({ cat, etoiles, choisir, viser }: { cat: Catalogue
     <div className="jeu-chemin">
       <ol className="jeu-niveaux">
         {NIVEAUX.map((n, i) => {
-          const acces = ouvert(ids, etoiles, i)
+          const acces = ouvert(ids, etoiles, i, recus)
           const e = etoiles[n.id] ?? 0
           return (
             <li key={n.id} ref={i === courant ? ici : undefined} className={e > 0 ? 'fait' : undefined} style={{ '--rang': Math.floor(i / 2) + 1 } as CSSProperties}>

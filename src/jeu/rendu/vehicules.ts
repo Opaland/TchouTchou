@@ -3,7 +3,6 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { Scene } from '@babylonjs/core/scene'
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
-import { Color3 } from '@babylonjs/core/Maths/math.color'
 import type { GenreVehicule } from '../domaine/trains'
 import type { Forme } from '../domaine/partie'
 import { anneau, bloc, boule, embleme, figer, maillage, marquerRepere, peinture, rouleau, tourne, type Genre } from './outils'
@@ -349,10 +348,4 @@ export function bonhomme(scene: Scene, couleur: string, forme: Forme, parent: Tr
   contour.position.z = 0.05
   marquerRepere(signe, 2.05, 0.06)
   return b
-}
-
-/** La braise et les lampes s'allument selon l'heure. */
-export function allumer(scene: Scene, nuit: number) {
-  peinture(scene, '#ff7a1e', { genre: 'braise' }).emissiveColor = new Color3(1, 0.28, 0.04).scale(0.6 + nuit)
-  peinture(scene, '#fff2c4', { genre: 'lampe' }).emissiveColor = new Color3(1, 0.78, 0.4).scale(0.15 + 1.6 * nuit)
 }

@@ -6,16 +6,18 @@ import { lirePreferences, ecrirePreferences } from '../../etat/preferences'
 import { creerSon, type SonTrain } from '../../trois/son'
 import { aiguillageBloque, avancer, bilan, gareSous, basculer, commander, creerPartie, etoiles, etoilesEnJeu, inverser, type Niveau, type Partie } from '../domaine/partie'
 import { sensVoie, type SensVoie } from '../domaine/places'
+import { recordGarde, type Etoiles as Records } from '../progression'
 import { aiguillages } from '../domaine/reseau'
 import { distanceJusqua, longueurDe } from '../domaine/trains'
 import { AMBIANCES, DESSINS_AMBIANCES, garderAmbiance, lireAmbiance, NOMS_AMBIANCES } from '../ambiance'
 import { creerSceneJeu, VUES, type OptionsScene, type SceneJeu, type Vue } from '../rendu/scene'
 import { webglDisponible } from '../../babylon/socle'
+import { CarteFin, type Relais } from './CarteFin'
 import { Etoiles } from './Etoiles'
 import { Forme } from './Forme'
+import { useGarde } from './garde'
 import { Branche, Picto } from './Picto'
 import { jouerChoc, jouerFete, preparerBruits } from './bruits'
-import { typo } from '../../vues/typo'
 
 interface Props {
   niveau: Niveau
@@ -24,6 +26,10 @@ interface Props {
   numero?: number
   /** Qui joue : ses étoiles sont gardées. Absent en jeu libre. */
   joueur?: { nom: string; dessin: string }
+  /** Ses étoiles déjà gardées : une partie moins bonne rappelle qu'elles restent. Absent en jeu libre. */
+  records?: Records
+  /** À qui passer la main sur la carte de fin. Absent en jeu libre. */
+  relais?: Relais
   gagne: (etoiles: number) => void
   suivant?: () => void
   retour: () => void
@@ -42,8 +48,12 @@ interface Tableau {
   etoiles: number
   score: number
   choisi: string
-  /** Au premier niveau : le bouton que la leçon fait clignoter. */
-  lecon: 'partir' | 'arreter' | null
+  /** Son train n'a encore jamais roulé : le jeu attend l'enfant. */
+  attend: boolean
+  /** Rien n'a encore été touché : le train qui roule tout seul attend aussi. */
+  autreAttend: boolean
+  /** Le bouton qui clignote : l'aiguillage que la consigne demande, puis partir ; et s'arrêter, au premier niveau. */
+  lecon: 'aiguiller' | 'partir' | 'arreter' | null
   trains: Array<{ id: string; nom: string; couleur: string; vitesse: number; cran: number; aBord: string[] }>
   quais: Record<string, number>
   aiguillages: Array<{ id: string; bloque: boolean; voie: number; voies: number; sens: SensVoie }>
@@ -62,9 +72,17 @@ function lecon(p: Partie, choisi: string): Tableau['lecon'] {
   return utile && moi.cran > 0 ? 'arreter' : null
 }
 
+/** Avant le départ : l'aiguillage de la consigne s'il n'est pas encore tourné, puis « Doucement ». */
+function appelDuDepart(p: Partie): Tableau['lecon'] {
+  const id = p.niveau.dAbord
+  return id && p.aiguilles[id] === (p.niveau.aiguilles?.[id] ?? 0) ? 'aiguiller' : 'partir'
+}
+
 function instantane(p: Partie, choisi: string): Tableau {
   return {
-    lecon: p.niveau.id === 'depart' ? lecon(p, choisi) : null,
+    attend: !p.enRoute,
+    autreAttend: !p.commencee,
+    lecon: !p.enRoute ? appelDuDepart(p) : p.niveau.id === 'depart' ? lecon(p, choisi) : null,
     livres: p.livres,
     atteles: p.atteles,
     bilan: bilan(p),
@@ -77,21 +95,11 @@ function instantane(p: Partie, choisi: string): Tableau {
   }
 }
 
-/** Des phrases courtes : un enfant qui déchiffre doit pouvoir les lire. */
-function lignes({ boums, temps, limite, sansChoc, aTemps }: Tableau['bilan']): Array<[reussie: boolean, texte: string]> {
-  const s = (n: number) => `${n}\u00a0s`
-  return [
-    [true, 'Mission réussie'],
-    [sansChoc, sansChoc ? 'Aucun « Boum ! »' : `${boums} « Boum ! » : il en faut zéro`],
-    [aTemps, aTemps ? `${s(temps)} : dans les ${s(limite)}` : `${s(temps)} : il fallait ${s(limite)}`],
-  ]
-}
-
 const ENCORE = 'Appuie encore pour tout recommencer.'
 
 const premierTrain = (n: Niveau) => n.trains.find((t) => (t.pilote ?? 'joueur') === 'joueur')!.id
 
-export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retour, autreTrain, fiche }: Props) {
+export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagne, suivant, retour, autreTrain, fiche }: Props) {
   const toile = useRef<HTMLCanvasElement>(null)
   const partie = useRef<Partie | null>(null)
   const scene = useRef<SceneJeu | null>(null)
@@ -103,8 +111,9 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
   const [message, setMessage] = useState('')
   const [choc, setChoc] = useState(false)
   const [aConfirmer, setAConfirmer] = useState(false)
+  // « Rejouer » ou un animal touchés deux fois : le second appui ne doit pas lancer la partie qui s'ouvre dessous.
+  const garde = useGarde(essai)
   const titre = useRef<HTMLHeadingElement>(null)
-  useEffect(() => titre.current?.focus(), [])
   // Un message dit ce qui vient d'arriver, puis laisse la table libre.
   useEffect(() => {
     if (!message) return
@@ -158,7 +167,9 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
       dessin = creerSceneJeu(toile.current, () => partie.current!, cat, {
         calme: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         fumee: lirePreferences().fumee,
-        aiguillage: bascule,
+        aiguillage: (id) => {
+          if (!garde.ignore()) bascule(id)
+        },
         ambiance: lireAmbiance(),
         fiche,
         image: (dt) => {
@@ -214,13 +225,13 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
         const moi = p.rames.find((r) => r.id === choisi.current)!
         return Object.fromEntries(p.niveau.gares.map((g) => [g.id, distanceJusqua(p.reseau, p.aiguilles, moi, g.seg, g.s, 9000)]).map(([id, d]) => [id, d === null ? null : (d as number) + longueurDe(moi) / 2]))
       },
-      sonde: () => ({ ...dessin.sonde(), rails: p.niveau.reseau.segments.reduce((n, s) => n + s.elements.length, 0), livres: p.livres, gagnee: p.gagnee, temps: p.temps, aiguilles: p.aiguilles, rames: p.rames.map((r) => ({ id: r.id, vitesse: r.vitesse, cran: r.cran, chemin: r.chemin.map((t) => t.seg) })) }),
+      sonde: () => ({ ...dessin.sonde(), rails: p.niveau.reseau.segments.reduce((n, s) => n + s.elements.length, 0), livres: p.livres, gagnee: p.gagnee, temps: p.temps, commencee: p.commencee, aiguilles: p.aiguilles, rames: p.rames.map((r) => ({ id: r.id, vitesse: r.vitesse, cran: r.cran, chemin: r.chemin.map((t) => t.seg) })) }),
     })
     return () => {
       dessin.detruire()
       scene.current = null
     }
-  }, [niveau, cat, essai, panne, bascule, fiche])
+  }, [niveau, cat, essai, panne, bascule, fiche, garde])
 
   // Le son : seulement après un appui, le navigateur ne l'autorise pas avant.
   const reveiller = useCallback(() => {
@@ -327,7 +338,14 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
 
   const moi = tableau.trains.find((t) => t.id === tableau.choisi) ?? tableau.trains[0]!
   const gare = (id: string) => niveau.gares.find((g) => g.id === id)!
+  /** Le rang de l'aiguillage qui clignote ; -1 : aucun. */
+  const appele = tableau.lecon === 'aiguiller' ? tableau.aiguillages.findIndex((a) => a.id === niveau.dAbord) : -1
   const fini = tableau.etoiles > 0
+  const record = records && fini ? recordGarde(records, niveau.id, tableau.etoiles) : null
+  // À l'arrivée, et quand « Rejouer » retire la carte de fin : au clavier, on repart du titre.
+  useEffect(() => {
+    if (!fini) titre.current?.focus()
+  }, [fini])
 
   if (panne) {
     return (
@@ -339,7 +357,10 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
   }
 
   return (
-    <div className="jeu-partie" onPointerDownCapture={reveiller}>
+    <div className="jeu-partie" {...garde.props} onPointerDownCapture={(e) => {
+      garde.props.onPointerDownCapture(e)
+      reveiller()
+    }}>
       <header className="jeu-haut" inert={fini}>
         <button type="button" className="jeu-rond" aria-label="Retour" onClick={retour}>←</button>
         <div className="jeu-mission">
@@ -390,7 +411,8 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
       </div>
       <div className="jeu-scene" inert={fini}>
         <canvas ref={toile} className="jeu-toile" role="img" aria-label="La table de rails en trois dimensions" />
-        <p className="jeu-message" role="status">{message}</p>
+        {/* Rien ne bouge avant le premier geste : son animal et la flèche du bouton qui clignote le disent sans lire. */}
+        <p className="jeu-message" role="status">{message || (tableau.attend && <span className="jeu-a-toi">{joueur && <span aria-hidden="true">{joueur.dessin}</span>}{tableau.lecon === 'aiguiller' ? <b aria-hidden="true">{appele + 1}</b> : <Picto nom="doucement" />}À toi !{autreTrain?.present && tableau.autreAttend && ' L’autre train part avec toi.'}</span>)}</p>
       </div>
       <footer className="jeu-bas" inert={fini}>
         {/* Si la place manque, ce bloc défile : les commandes de conduite, elles, restent à l’écran. */}
@@ -398,7 +420,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
         {tableau.aiguillages.length > 0 && (
           <div className="jeu-aiguillages" role="group" aria-label="Aiguillages">
             {tableau.aiguillages.map((a, i) => (
-              <button key={a.id} type="button" aria-disabled={a.bloque} onClick={() => bascule(a.id)} aria-label={`Aiguillage ${i + 1} : voie ${a.voie + 1} sur ${a.voies}${a.bloque ? ', occupé' : ''}`}>
+              <button key={a.id} type="button" className={i === appele ? 'appel' : undefined} aria-disabled={a.bloque} onClick={() => bascule(a.id)} aria-label={`Aiguillage ${i + 1} : voie ${a.voie + 1} sur ${a.voies}${a.bloque ? ', occupé' : ''}`}>
                 <b>{i + 1}</b>
                 <Branche sens={a.sens} />
               </button>
@@ -427,28 +449,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, gagne, suivant, retou
         </div>
       </footer>
       {fini && (
-        <div className="jeu-voile" role="dialog" aria-modal="true" aria-labelledby="jeu-bravo">
-          <div className="jeu-confettis" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}</div>
-          <div className="jeu-bravo">
-            <h2 id="jeu-bravo">Bravo !</h2>
-            <p className="jeu-etoiles" aria-label={`${tableau.etoiles} étoiles sur 3`}>{'★'.repeat(tableau.etoiles)}<span>{'☆'.repeat(3 - tableau.etoiles)}</span></p>
-            {/* Une ligne par étoile : ce qui l'a donnée, ou ce qu'il fallait faire. */}
-            <ul className="jeu-bilan">
-              {lignes(tableau.bilan).map(([reussie, texte]) => (
-                <li key={texte}>
-                  <span className="jeu-etoiles" role="img" aria-label={reussie ? 'Étoile gagnée' : 'Étoile manquée'}>{reussie ? '★' : <span>☆</span>}</span>
-                  {typo(texte)}
-                </li>
-              ))}
-            </ul>
-            {/* Collés au bas de la carte : à texte agrandi, le bilan défile dessous, eux restent sous le doigt. */}
-            <div className="jeu-suite">
-              {suivant && <button type="button" className="bouton principal" ref={(b) => b?.focus({ preventScroll: true })} onClick={suivant}>Niveau suivant</button>}
-              <button type="button" className="bouton" onClick={recommencer}>Rejouer</button>
-              <button type="button" className="bouton" onClick={retour}>Retour</button>
-            </div>
-          </div>
-        </div>
+        <CarteFin joueur={joueur} etoiles={tableau.etoiles} record={record} bilan={tableau.bilan} relais={relais} suivant={suivant} rejouer={recommencer} retour={retour} />
       )}
     </div>
   )

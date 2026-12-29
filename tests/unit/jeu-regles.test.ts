@@ -104,6 +104,8 @@ describe('ce que la relecture a trouvé', () => {
     const q = base.trains[0]!
     // Le rouge dépasse sur l'évitement, presque à la sortie ; le gris arrive par la voie du milieu.
     const p = creerPartie({ ...base, trains: [{ ...q, seg: 'evitement', s: 610 }, { ...base.trains[1]!, seg: 'bas-est', s: 150, sens: -1 }] }, cat)
+    // Le gris attend un premier geste : un aiguillage en est un, même refusé, et laisse le rouge où il est.
+    basculer(p, 'r:avant')
     durer(p, 8)
     expect(p.boums).toBe(1)
   })

@@ -228,8 +228,10 @@ sont décrites dans `docs/RELEASES.md` ; le numéro se lit au bas des Réglages.
   testés.
 - `src/trois/` : scène three.js.
 - `src/babylon/` : le socle Babylon.js commun au jeu et à la nouvelle vue « En
-  relief », en chantier (voie, pont, piliers et tunnel ; se montre depuis
-  Réglages).
+  relief », en chantier (voie, appuis, pièces particulières et train ; se
+  montre depuis Réglages). Les formes des trains et des pièces y sont écrites
+  une seule fois, pour les deux vues en relief et pour « Mon circuit » dans le
+  jeu ; les trains des niveaux gardent leur dessin.
 - `src/jeu/` : le jeu (règles testées dans `domaine/`, rendu Babylon.js).
 - `src/vues/` : écrans React.
 - `src/ia/` : comptage par photo (demande, lecture stricte de la réponse, appel).

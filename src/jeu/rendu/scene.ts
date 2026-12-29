@@ -38,8 +38,8 @@ import { creerCiel, TEMPS } from './ciel'
 import { creerEffets, fumee, precipitations, type Effets } from './effets'
 import type { Qualite } from './qualite'
 import { creerSocle } from '../../babylon/socle'
-import { auSol, figer, marquerRepere, peinture, lineaire, registre, rouleau, tourner, U, type Repere } from './outils'
-import { allumer, bonhomme, vehicule, type Objet } from './vehicules'
+import { allumer, auSol, figer, marquerRepere, peinture, lineaire, registre, rouleau, tourner, U, type Repere } from './outils'
+import { bonhomme, vehicule, type Objet } from './vehicules'
 import { piliers, rail } from './voie'
 
 export type Vue = 'table' | 'suivre' | 'cabine'
@@ -225,7 +225,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     }
     objets.set(id, liste)
     const loco = liste.find((x) => x.cheminee)
-    if (loco && !o.calme && o.fumee !== false) fumees.set(id, fumee(scene, id, loco.cheminee as unknown as Mesh, TEMPS[ambiance].nuit))
+    if (loco && !o.calme && o.fumee !== false) fumees.set(id, fumee(scene, id, loco.cheminee!, TEMPS[ambiance].nuit))
   }
 
   const effacerRame = (id: string) => {
@@ -547,11 +547,10 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     brumer()
     detacher()
     for (const m of reg.matieres.values()) {
-      const { genre, rugosite } = m.metadata as { genre: string; rugosite: number }
+      const { rugosite } = m.metadata as { rugosite: number }
       m.roughness = rugosite * (1 - 0.6 * t.mouille)
       m.maxSimultaneousLights = socle.qualite === 'maximum' ? 8 : 3
       if (socle.qualite !== 'maximum' && m.clearCoat.isEnabled) m.clearCoat.isEnabled = false
-      if (genre === 'vitre') m.emissiveColor = new Color3(1, 0.66, 0.28).scale(t.nuit > 0.3 ? t.nuit * 0.9 : 0)
     }
     allumer(scene, t.nuit)
     for (const l of lanternes) {
@@ -564,7 +563,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     for (const [id, f] of fumees) {
       f.dispose(false)
       const loco = objets.get(id)!.find((x) => x.cheminee)!
-      fumees.set(id, fumee(scene, id, loco.cheminee as unknown as Mesh, t.nuit))
+      fumees.set(id, fumee(scene, id, loco.cheminee!, t.nuit))
     }
     mettreEffets()
   }

@@ -5,7 +5,7 @@ import { objet, preserverAvant } from '../etat/decote'
  * Le premier joueur garde sa place d'avant les profils (`CLE_JEU`, même forme) : rien à déplacer, rien à perdre.
  */
 export const CLE_JEU = 'tchoutchou-jeu-v1'
-/** Qui joue, et les étoiles des autres joueurs. */
+/** Qui joue, les étoiles des autres joueurs, et les niveaux reçus au relais. */
 export const CLE_JOUEURS = 'tchoutchou-jeu-joueurs-v1'
 
 export type Etoiles = Record<string, number>
@@ -57,11 +57,18 @@ function ecrire(cle: string, valeur: unknown) {
   }
 }
 
-function lireAutres(): { courant: Joueur; etoiles: Partial<Record<Joueur, unknown>> } {
-  const brut = lire(CLE_JOUEURS) as { courant?: unknown; etoiles?: unknown } | null
+interface Autres {
+  courant: Joueur
+  etoiles: Partial<Record<Joueur, unknown>>
+  recus?: Partial<Record<Joueur, unknown>>
+}
+
+function lireAutres(): Autres {
+  const brut = lire(CLE_JOUEURS) as { courant?: unknown; etoiles?: unknown; recus?: unknown } | null
   return {
     courant: estJoueur(brut?.courant) ? brut.courant : PREMIER,
     etoiles: typeof brut?.etoiles === 'object' && brut.etoiles !== null ? brut.etoiles : {},
+    ...(objet(brut?.recus) ? { recus: brut!.recus as Autres['recus'] } : {}),
   }
 }
 
@@ -89,12 +96,43 @@ export function garderEtoiles(niveau: string, n: number, joueur: Joueur = lireJo
   return toutes
 }
 
+/** Les niveaux qu'on a passés à ce joueur : ils restent ouverts pour lui, même sans victoire. */
+export function lireRecus(joueur: Joueur): string[] {
+  const liste = lireAutres().recus?.[joueur]
+  return Array.isArray(liste) ? liste.filter((n): n is string => typeof n === 'string') : []
+}
+
+export function recevoir(niveau: string, joueur: Joueur) {
+  const recus = lireRecus(joueur)
+  if (recus.includes(niveau)) return
+  const autres = lireAutres()
+  ecrire(CLE_JOUEURS, { ...autres, recus: { ...autres.recus, [joueur]: [...recus, niveau] } })
+}
+
 /** Remet un joueur à zéro ; les autres ne changent pas. */
-export const effacerEtoiles = (joueur: Joueur) => ecrireEtoiles(joueur, {})
+export function effacerEtoiles(joueur: Joueur) {
+  ecrireEtoiles(joueur, {})
+  if (lireRecus(joueur).length === 0) return
+  const autres = lireAutres()
+  ecrire(CLE_JOUEURS, { ...autres, recus: { ...autres.recus, [joueur]: [] } })
+}
 
 /** Les étoiles de ceux qui en ont : pour la copie de secours et le tableau. */
 export function lireJeu(): Partial<Record<Joueur, Etoiles>> {
   return Object.fromEntries(JOUEURS.map((j) => [j.id, lireEtoiles(j.id)] as const).filter(([, e]) => Object.keys(e).length > 0))
+}
+
+/** À qui passer la main : les joueurs qui ont déjà des étoiles, et les animaux que personne n'a encore pris. */
+export function autresJoueurs(joueur: Joueur) {
+  const jeu = lireJeu()
+  const autres = JOUEURS.filter((j) => j.id !== joueur)
+  return { connus: autres.filter((j) => jeu[j.id]), libres: autres.filter((j) => !jeu[j.id]) }
+}
+
+/** Le record à rappeler après une partie de `n` étoiles ; `null` si elle l'égale ou le bat. */
+export function recordGarde(etoiles: Etoiles, niveau: string, n: number): number | null {
+  const record = etoiles[niveau] ?? 0
+  return record > n ? record : null
 }
 
 /** Ce que la dernière reprise a changé, pour pouvoir l'annuler tant que la page reste ouverte. */
@@ -127,8 +165,12 @@ export function annulerReprise() {
   repris = []
 }
 
-/** Le premier niveau est ouvert ; chacun des autres s'ouvre quand le précédent est réussi. */
-export const ouvert = (ids: string[], etoiles: Etoiles, i: number) => i === 0 || (etoiles[ids[i - 1]!] ?? 0) > 0
+/**
+ * Le premier niveau est ouvert ; chacun des autres s'ouvre quand le précédent est réussi. Un niveau déjà réussi
+ * ou reçu l'est aussi : au relais, on joue celui de l'autre sans avoir fait les précédents.
+ */
+export const ouvert = (ids: string[], etoiles: Etoiles, i: number, recus: readonly string[] = []) =>
+  i === 0 || (etoiles[ids[i - 1]!] ?? 0) > 0 || (etoiles[ids[i]!] ?? 0) > 0 || recus.includes(ids[i]!)
 
 /** Le niveau où l'on en est : le premier pas encore réussi ; tout réussi, le dernier. */
 export function niveauCourant(ids: string[], etoiles: Etoiles): number {

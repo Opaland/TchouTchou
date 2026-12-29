@@ -5,10 +5,11 @@ import { appuiAPoser, compterPas, consigne, consigneAppui, reprise } from '../do
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
+import { direMontage } from '../etat/titre'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
-import { DELAI_AVANT_DE_MARQUER, DELAI_DOUBLE_APPUI, DELAI_ENTRE_DEUX_PIECES, useDeuxGestes } from './appui'
+import { DELAI_DOUBLE_APPUI, useDeuxGestes, useGardeVisible } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
 import { useTrain } from './PlanAnime'
@@ -58,15 +59,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     return Math.max(e.largeur, e.profondeur) > 1000
   }, [suivi, cat, cotes.largeur])
   const [dePres, setDePres] = useState(grand)
-  // Aucun appui encore : le tout premier compte toujours, même juste après l'ouverture de la page.
-  const dernierAppui = useRef(Number.NEGATIVE_INFINITY)
-  // Pendant ce délai, « Pièce posée » puis « On l'a monté ! » n'obéissent pas : ils le montrent, éteints.
-  const [attente, setAttente] = useState(0)
-  useEffect(() => {
-    if (!attente) return
-    const fin = window.setTimeout(() => setAttente(0), DELAI_ENTRE_DEUX_PIECES)
-    return () => window.clearTimeout(fin)
-  }, [attente])
+  // Après chaque appui qui compte, les boutons du bas changent de rôle sous le doigt : pendant une seconde ils
+  // n'obéissent pas, et le montrent, éteints. Seul « J'échange » répond tout de suite.
+  const garde = useGardeVisible()
   // La pièce qu'on vient de dire introuvable est confirmée sur le moment, quelques secondes : ensuite on a besoin du plan.
   const [notee, setNotee] = useState(0)
   useEffect(() => {
@@ -74,17 +69,13 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     const fin = window.setTimeout(() => setNotee(0), DUREE_NOTE)
     return () => window.clearTimeout(fin)
   }, [notee])
-  const noterAppui = (instant: number) => {
-    dernierAppui.current = instant
-    setAttente(instant)
-  }
   /**
    * Instant du dernier « On l'a monté ! » : la page défile alors pour montrer la sortie, et ce qui
    * arrive sous le doigt n'obéit pas au second appui d'un doigt qui tape deux fois.
    */
   const dernierMarquage = useRef(Number.NEGATIVE_INFINITY)
-  // Pareil après la dernière « Pièce posée » : le second appui ne doit pas quitter le guide.
-  const vientDeDefiler = (instant: number) => instant - Math.max(dernierMarquage.current, dernierAppui.current) < DELAI_DOUBLE_APPUI
+  // Pareil après la dernière pièce, posée ou introuvable : ces boutons arrivent sous le doigt qui la disait.
+  const sortieTropTot = (instant: number) => garde.tropTot(instant) || instant - dernierMarquage.current < DELAI_DOUBLE_APPUI
   const total = elements.length
   const fini = etape >= total
   // L'écran reste allumé pendant le montage : les mains sont sur les rails, pas sur le téléphone.
@@ -113,6 +104,25 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     }
   }, [])
   const piece = elements[etape]
+  // Le bouton touché disparaît à l'ouverture du guide et à sa fin : le focus va au titre, qui dit où l'on est.
+  // À la fin, c'est celui du bilan : la suite, « On l'a monté ! », vient juste après.
+  const titre = useRef<HTMLHeadingElement>(null)
+  const titreFin = useRef<HTMLHeadingElement>(null)
+  // Le guide s'ouvre par le haut : sur un petit écran, le bouton touché était plus bas que son titre.
+  // Entre accolades : les navigateurs récents rendent une promesse, que React prendrait pour un nettoyage.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
+  useEffect(() => {
+    ;((fini && titreFin.current) || titre.current)?.focus({ preventScroll: true })
+  }, [fini])
+  /** Un outil qui s'efface en obéissant rend le focus au titre. Au doigt, la page ne bouge pas ; au clavier, on voit où l'on est. */
+  const auTitre = (auClavier: boolean) => {
+    titre.current?.focus({ preventScroll: true })
+    if (auClavier) titre.current?.scrollIntoView({ block: 'nearest' })
+  }
+  // L'onglet du navigateur dit qu'on monte.
+  useEffect(direMontage, [])
 
   const manque = useMemo(() => {
     const m: Record<string, number> = {}
@@ -128,8 +138,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     noterMontage(circuit, rang, restantes, rails, { appui: appui || undefined, sansAppui: sans })
 
   const avancer = (trouvee: boolean, instant: number) => {
-    if (instant - dernierAppui.current < (trouvee ? DELAI_ENTRE_DEUX_PIECES : DELAI_DOUBLE_APPUI)) return
-    noterAppui(instant)
+    garde.partir(instant)
     setNotee(trouvee ? 0 : instant)
     setAnnonceReprise(false)
     setPropose(null)
@@ -148,27 +157,27 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   }
   /** « Je ne la trouve pas » : d'abord voir si d'autres rails de la caisse font la même chose. */
   const chercherEchange = (instant: number) => {
-    if (instant - dernierAppui.current < DELAI_DOUBLE_APPUI) return
     // Un appui ne s'échange pas : on le note et on continue.
     if (surAppui) return avancer(false, instant)
     const introuvables = new Set([...ecartees(circuit, suivi), ...Object.keys(manque)])
     const trouve = proposerEchange(suivi, cat, etape, inventaire, introuvables, cotes.largeur)
     if (!trouve) return avancer(false, instant)
-    noterAppui(instant)
+    garde.partir(instant)
     setPropose(trouve)
     setNotee(0)
     setAnnonceReprise(false)
   }
   const echanger = (instant: number) => {
-    if (!propose || instant - dernierAppui.current < DELAI_DOUBLE_APPUI) return
-    noterAppui(instant)
+    if (!propose || garde.depuis(instant) < DELAI_DOUBLE_APPUI) return
+    garde.partir(instant)
     setAvantEchange({ elements, rang: etape })
     setElements(propose.elements)
     setPropose(null)
     noter(etape, absentes, propose.elements, appuiPose)
   }
-  const annulerEchange = () => {
+  const annulerEchange = (auClavier: boolean) => {
     if (!avantEchange) return
+    auTitre(auClavier)
     setElements(avantEchange.elements)
     setAvantEchange(null)
     noter(etape, absentes, avantEchange.elements, appuiPose)
@@ -206,7 +215,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       ? typo(`Il manquait ${manquants} ${manquants > 1 ? 'pièces' : 'pièce'} : ${Object.entries(manque).map(([id, q]) => `${(cat.get(id)?.nom ?? id).toLowerCase()} × ${q}`).join(', ')}.${absentes.length > 0 ? ' Les trous restent entourés sur le plan.' : ''}`)
       : undefined
 
-  const reculer = () => {
+  const reculer = (auClavier: boolean) => {
+    // Au bout du guide, ou de retour à la première pièce, le bouton s'en va.
+    if (fini || pas.numero <= 2) auTitre(auClavier)
     setNotee(0)
     setAnnonceReprise(false)
     setPropose(null)
@@ -228,7 +239,8 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     setAppuiPose(avecAppui)
     noter(avant, restantes, elements, avecAppui, sans)
   }
-  const recommencer = () => {
+  const recommencer = (auClavier: boolean) => {
+    auTitre(auClavier)
     setNotee(0)
     setAbsentes([])
     setSansAppui([])
@@ -248,7 +260,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
         <Icone nom="retour" />
         Quitter le montage
       </button>
-      <h1>{typo(`On monte : ${circuit.nom}`)}</h1>
+      <h1 ref={titre} tabIndex={-1}>
+        {typo(`On monte : ${circuit.nom}`)}
+      </h1>
 
       <div className="tapis" ref={tapis}>
         <Plan2D
@@ -280,11 +294,11 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
             </button>
           )}
           {/* Sa place est gardée dès la première pièce : en apparaissant, il ne pousse rien. */}
-          <button type="button" className="bouton discret" style={pas.numero > 1 ? undefined : { visibility: 'hidden' }} onClick={reculer}>
+          <button type="button" className="bouton discret" style={pas.numero > 1 ? undefined : { visibility: 'hidden' }} onClick={(e) => reculer(e.detail === 0)}>
             Revenir d’une pièce
           </button>
           {avantEchange?.rang === etape && !propose && (
-            <button type="button" className="bouton discret" onClick={annulerEchange}>
+            <button type="button" className="bouton discret" onClick={(e) => annulerEchange(e.detail === 0)}>
               Annuler l’échange
             </button>
           )}
@@ -295,15 +309,18 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
         <div className="bilan" ref={bilan}>
           {/* La fête prend la place du bilan, bravo ou pièces manquantes : un seul cadre, un seul train, une seule voix. */}
           <Fete circuit={circuit} rappel={rappel} sansTrain={Boolean(train)} />
+          {/* Pas une zone annoncée : son titre reçoit le focus, et se lirait deux fois. */}
           {!fete && (
-            <div className={manquants > 0 ? 'avis alerte' : 'avis bravo termine'} role="status">
+            <div className={manquants > 0 ? 'avis alerte' : 'avis bravo termine'}>
               {manquants === 0 ? (
                 <>
                   {/* Le bravo se voit sans lire, même quand le train roule au-dessus : la même image qu'à l'atelier. */}
                   <span className="image-bravo" aria-hidden="true">
                     <Icone nom="locomotive" />
                   </span>
-                  <h2>Circuit terminé, toutes les pièces y sont</h2>
+                  <h2 ref={titreFin} tabIndex={-1}>
+                    Circuit terminé, toutes les pièces y sont
+                  </h2>
                   <p>{typo('À toi ! Fais rouler ton vrai train.')}</p>
                 </>
               ) : (
@@ -312,7 +329,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
                   <span className="image-bravo image-manque" aria-hidden="true">
                     <Icone nom="introuvable" />
                   </span>
-                  <h2>
+                  <h2 ref={titreFin} tabIndex={-1}>
                     {typo(`Circuit terminé, mais il manque ${manquants} ${manquants > 1 ? 'pièces' : 'pièce'}`)}
                   </h2>
                   <ul className="liste-pieces">
@@ -363,7 +380,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       {annonceReprise && !fini && (
         <div className="reprise" role="status">
           <p className="note">{typo(`On reprend où tu t’étais arrêté : pièce ${pas.numero}.`)}</p>
-          <button type="button" className="bouton discret" {...remiseAZero.props} onClick={(e) => remiseAZero.appuyer(e, recommencer)}>
+          <button type="button" className="bouton discret" {...remiseAZero.props} onClick={(e) => remiseAZero.appuyer(e, () => recommencer(e.detail === 0))}>
             {remiseAZero.arme ? typo('Oui, recommencer au début') : 'Recommencer au début'}
           </button>
         </div>
@@ -378,10 +395,10 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
                 type="button"
                 ref={boutonMonte}
                 className={vientDEtreMarque ? 'bouton monte' : 'bouton monte principal'}
-                aria-disabled={vientDEtreMarque || attente > 0 || undefined}
+                aria-disabled={vientDEtreMarque || garde.eteint || undefined}
                 onClick={(e) => {
                   // Le dernier « Pièce posée » ne doit pas, d'un second appui, marquer le circuit.
-                  if (vientDEtreMarque || e.timeStamp - dernierAppui.current < DELAI_AVANT_DE_MARQUER) return
+                  if (vientDEtreMarque || garde.tropTot(e.timeStamp)) return
                   dernierMarquage.current = e.timeStamp
                   hautDuBouton.current = e.currentTarget.getBoundingClientRect().top
                   marquerMonte(circuit)
@@ -397,8 +414,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
               type="button"
               ref={sortie}
               className={vientDEtreMarque ? 'bouton principal' : 'bouton discret'}
+              aria-disabled={garde.eteint || undefined}
               onClick={(e) => {
-                if (vientDeDefiler(e.timeStamp)) return
+                if (sortieTropTot(e.timeStamp)) return
                 if (voirEtoile) ouvrir(null)
                 else fermer()
               }}
@@ -413,18 +431,19 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
               <Icone nom="pose" />
               {typo('J’échange')}
             </button>
-            <button type="button" className="bouton" onClick={(e) => avancer(false, e.timeStamp)}>
+            <button type="button" className="bouton" aria-disabled={garde.eteint || undefined} onClick={(e) => !garde.tropTot(e.timeStamp) && avancer(false, e.timeStamp)}>
               <Icone nom="introuvable" />
               Passer ce rail
             </button>
           </>
         ) : (
           <>
-            <button type="button" className="bouton principal" aria-disabled={attente > 0 || undefined} onClick={(e) => avancer(true, e.timeStamp)}>
+            {/* Ici le délai ne repart pas : qui avance d'un bon pas n'est jamais bloqué. */}
+            <button type="button" className="bouton principal" aria-disabled={garde.eteint || undefined} onClick={(e) => !garde.tropTot(e.timeStamp, false) && avancer(true, e.timeStamp)}>
               <Icone nom="pose" />
               Pièce posée
             </button>
-            <button type="button" className="bouton" onClick={(e) => chercherEchange(e.timeStamp)}>
+            <button type="button" className="bouton" aria-disabled={garde.eteint || undefined} onClick={(e) => !garde.tropTot(e.timeStamp) && chercherEchange(e.timeStamp)}>
               <Icone nom="introuvable" />
               Je ne la trouve pas
             </button>
@@ -434,8 +453,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           <button
             type="button"
             className="bouton discret"
+            aria-disabled={garde.eteint || undefined}
             onClick={(e) => {
-              if (!vientDeDefiler(e.timeStamp)) reculer()
+              if (!sortieTropTot(e.timeStamp)) reculer(e.detail === 0)
             }}
           >
             Revenir d’une pièce

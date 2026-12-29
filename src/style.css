@@ -31,6 +31,9 @@ button { cursor: pointer; }
 /* La fin de chaque page s'arrête au-dessus du menu, dont la hauteur est mesurée : elle grandit avec le texte. */
 main { flex: 1; padding-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .circuit-ouvert main { padding-bottom: 1.5rem; }
+/* « D'autres idées » : le lot arrive au-dessus du bouton touché. Calée sur lui, la page filait en bas de la liste.
+   Pas quand « Je veux… » est ouvert : là, c'est le calage qui garde « + » sous le doigt quand un avis s'en va. */
+html:has(.ecran-idees .attente):not(:has(#panneau-je-veux)) { overflow-anchor: none; }
 /* Au bout du guide de montage, ni menu ni barre collée : rien à réserver en bas. */
 html:has(.montage .bilan) { scroll-padding-bottom: 1rem; }
 .icone { width: 1.5em; height: 1.5em; flex: none; }

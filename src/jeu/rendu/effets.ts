@@ -20,6 +20,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera'
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
 import type { Scene } from '@babylonjs/core/scene'
@@ -28,6 +29,8 @@ import { bouffee } from './textures'
 
 export interface Effets {
   porterOmbre: (m: AbstractMesh) => void
+  /** Avec `fixe` : quelque chose s'est mis à bouger, ses ombres se refont à chaque image ; `false`, elles restent. */
+  suivreOmbres: (bouge: boolean) => void
   nettete: (distance: number | null) => void
   detruire: () => void
 }
@@ -39,7 +42,7 @@ interface Besoins {
   halos: Mesh[]
   /** Jusqu'où l'œil doit voir les ombres ; la table du jeu tient dans la mesure de départ. */
   portee?: number
-  /** Rien ne bouge dans la scène : ses ombres se calculent une seule fois, et même un petit appareil peut les porter. */
+  /** Presque rien ne bouge dans la scène : ses ombres se calculent une seule fois (voir `suivreOmbres`), et même un petit appareil peut les porter. */
   fixe?: boolean
 }
 
@@ -49,6 +52,8 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
 
   // Économe : pas d'ombres du tout, sauf si rien ne bouge. Sans carte graphique, les lire en chaque point coûte une image sur trois.
   let ombres: ShadowGenerator | null = null
+  let bouge = false
+  let suivre = () => {}
   // Allégé : les roues et les bielles ne portent pas d'ombre, autant de dessins en moins à chaque image.
   const porte = (m: AbstractMesh) => fin || !m.metadata?.menu
   if (b.qualite !== 'econome' || b.fixe) {
@@ -74,7 +79,13 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
     aJeter.push(ombres)
     // En rendu fin, les ombres suivent l'œil : elles se refont à chaque image.
     const carte = ombres.getShadowMap()
-    if (b.fixe && !fin && carte) scene.executeWhenReady(() => (carte.refreshRate = 0))
+    if (b.fixe && !fin && carte) {
+      const regler = () => {
+        carte.refreshRate = bouge || !scene.isReady() ? 1 : 0
+      }
+      suivre = regler
+      scene.executeWhenReady(regler)
+    }
   }
 
   if (fin && SSAO2RenderingPipeline.IsSupported) {
@@ -142,6 +153,11 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
 
   return {
     porterOmbre: (m) => porte(m) && ombres?.addShadowCaster(m, false),
+    suivreOmbres: (oui) => {
+      if (oui === bouge) return
+      bouge = oui
+      suivre()
+    },
     nettete(distance) {
       if (!pipeline || !fin) return
       pipeline.depthOfFieldEnabled = distance !== null
@@ -194,23 +210,24 @@ export function precipitations(scene: Scene, genre: 'pluie' | 'neige', qualite: 
   return f
 }
 
-/** Les bouffées de la cheminée : elles grossissent, pâlissent et montent. */
-export function fumee(scene: Scene, id: string, emetteur: Mesh, nuit: number): ParticleSystem {
+/** Les bouffées de la cheminée : elles grossissent, pâlissent et montent. `taille` : 1 pour les gros trains du jeu. */
+export function fumee(scene: Scene, id: string, emetteur: TransformNode, nuit: number, taille = 1): ParticleSystem {
   const f = new ParticleSystem(`fumee-${id}`, 220, scene)
   f.particleTexture = bouffee(scene, 'fumee')
-  f.emitter = emetteur
-  f.minEmitBox = new Vector3(-0.25, 0, -0.25)
-  f.maxEmitBox = new Vector3(0.25, 0.2, 0.25)
-  f.direction1 = new Vector3(-0.8, 4.5, -0.8)
-  f.direction2 = new Vector3(0.2, 7, 0.8)
-  f.gravity = new Vector3(-0.8, 0.4, 0.3)
+  // Babylon annonce un maillage, mais ne lit que la place de l'émetteur dans la scène.
+  f.emitter = emetteur as AbstractMesh
+  f.minEmitBox = new Vector3(-0.25, 0, -0.25).scaleInPlace(taille)
+  f.maxEmitBox = new Vector3(0.25, 0.2, 0.25).scaleInPlace(taille)
+  f.direction1 = new Vector3(-0.8, 4.5, -0.8).scaleInPlace(taille)
+  f.direction2 = new Vector3(0.2, 7, 0.8).scaleInPlace(taille)
+  f.gravity = new Vector3(-0.8, 0.4, 0.3).scaleInPlace(taille)
   f.minEmitPower = 0.8
   f.maxEmitPower = 1.2
   f.minLifeTime = 1.6
   f.maxLifeTime = 3
-  f.addSizeGradient(0, 0.9, 1.3)
-  f.addSizeGradient(0.4, 2.4, 3.2)
-  f.addSizeGradient(1, 4.6, 6)
+  f.addSizeGradient(0, 0.9 * taille, 1.3 * taille)
+  f.addSizeGradient(0.4, 2.4 * taille, 3.2 * taille)
+  f.addSizeGradient(1, 4.6 * taille, 6 * taille)
   const c = 1 - 0.6 * nuit
   f.addColorGradient(0, new Color4(0.86 * c, 0.86 * c, 0.86 * c, 0.75))
   f.addColorGradient(0.5, new Color4(0.93 * c, 0.94 * c, 0.96 * c, 0.4))

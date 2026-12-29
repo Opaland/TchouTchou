@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 257 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 259 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -418,7 +418,7 @@ la fois ; l’ancien rendu reste tant que le nouveau n’a pas tout repris.
 |---|---|---|---|
 | 218 | Un interrupteur discret compare l’ancienne et la nouvelle vue en 3D | 635 | ✅ |
 | 219 | La voie, le pont, les piliers et le tunnel dessinés par le nouveau moteur | 636 | ✅ |
-| 220 | Les mêmes trains, wagons et habits dans les vues et dans le jeu | 637 | ⬜ |
+| 220 | Les mêmes trains, wagons et habits dans les vues et dans le jeu | 637 | ✅ |
 | 221 | Les décors, les pièces du coffret et les jouets qu’on touche | 638 | ⬜ |
 | 222 | La vue « En relief » : tourner et zoomer au doigt, jour et nuit, voyageurs en gare | 639 | ⬜ |
 | 223 | La petite carte, la partition et le pupitre sur le nouveau rendu | 640 | ⬜ |
@@ -496,6 +496,13 @@ Demande du propriétaire (29/12/2026), photos à l'appui. Conception :
 | Lot | Ce que l'enfant voit | Issue | État |
 | --- | --- | --- | --- |
 | 257 | Atelier : on change un rail au milieu d’un grand circuit sans tout défaire | 171 | ✅ |
+
+## 35. Au clavier, et à deux joueurs (lots 258 et 259)
+
+| Lot | Ce que l'enfant voit | Issue | État |
+| --- | --- | --- | --- |
+| 258 | Au clavier et au lecteur d’écran, on ne perd plus sa place | 899, 901, 902, 906 | ✅ |
+| 259 | Jouer à deux : son animal sur « Bravo ! », on passe la main d’un appui, et rien ne part avant le premier geste | 908, 909, 911, 912, 720 (en partie) | ✅ |
 
 ## Déjà en ligne
 

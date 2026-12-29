@@ -32,7 +32,7 @@ export interface EtatMatieres {
   nuit: number
 }
 
-export type Genre = 'peint' | 'bois' | 'mat' | 'metal' | 'vitre' | 'lampe' | 'braise' | 'sol' | 'voie'
+export type Genre = 'peint' | 'laque' | 'bois' | 'mat' | 'metal' | 'vitre' | 'lampe' | 'braise' | 'sol' | 'voie'
 
 interface Registre {
   matieres: Map<string, PBRMaterial>
@@ -100,6 +100,8 @@ interface Reglage {
 
 const BASE: Record<Genre, { rugosite: number; metal: number; neige: number; motif?: Motif }> = {
   peint: { rugosite: 0.34, metal: 0, neige: 0.6, motif: 'bois' },
+  // Le vernis lisse des jouets d'« En relief » : la teinte est dans les sommets, sans fil du bois.
+  laque: { rugosite: 0.45, metal: 0, neige: 0.6 },
   bois: { rugosite: 0.5, metal: 0, neige: 0.8, motif: 'bois' },
   mat: { rugosite: 0.82, metal: 0, neige: 1 },
   metal: { rugosite: 0.28, metal: 0.95, neige: 0.25 },
@@ -128,7 +130,7 @@ export function peinture(scene: Scene, couleur: string, o: Reglage = {}): PBRMat
   if (genre === 'sol' || nom === 'tuiles' || nom === 'planches') {
     m.bumpTexture = relief(scene, nom!, nom === 'tuiles' ? 5 : genre === 'sol' ? 1.6 : 2.5, o.echelle)
   }
-  if (reg.vernis && genre === 'peint') {
+  if (reg.vernis && (genre === 'peint' || genre === 'laque')) {
     m.clearCoat.isEnabled = true
     m.clearCoat.intensity = 0.7
     m.clearCoat.roughness = 0.12
@@ -334,4 +336,13 @@ export interface Repere {
 
 export function marquerRepere(m: Mesh, taille: number, part: number): void {
   m.metadata = { repere: { taille, part } satisfies Repere }
+}
+
+/** La braise, les lampes et les fenêtres s'allument selon l'heure. */
+export function allumer(scene: Scene, nuit: number): void {
+  peinture(scene, '#ff7a1e', { genre: 'braise' }).emissiveColor = new Color3(1, 0.28, 0.04).scale(0.6 + nuit)
+  peinture(scene, '#fff2c4', { genre: 'lampe' }).emissiveColor = new Color3(1, 0.78, 0.4).scale(0.15 + 1.6 * nuit)
+  for (const m of registre(scene).matieres.values()) {
+    if ((m.metadata as { genre: Genre }).genre === 'vitre') m.emissiveColor = new Color3(1, 0.66, 0.28).scale(nuit > 0.3 ? nuit * 0.9 : 0)
+  }
 }

@@ -26,6 +26,11 @@ const dessinee = async (page: Page) => {
   await expect.poll(async () => (await sonde(page)).images, { timeout: 60_000 }).toBeGreaterThan(images + 2)
 }
 
+const arreter = async (page: Page) => {
+  await page.getByRole('button', { name: 'Arrêter le train' }).click()
+  await expect.poll(async () => (await sonde(page)).train!.vitesse, { timeout: 60_000 }).toBe(0)
+}
+
 /** La couleur peinte à chaque repère, et celle du pré au bord gauche, lues sur une vraie capture : [nom, rouge, vert, bleu]. */
 async function peint(page: Page): Promise<[string, number, number, number][]> {
   const reperes = [...(await sonde(page)).reperes, ['pré', 8, Math.round((await toile(page).boundingBox())!.height * 0.75)] as [string, number, number]]
@@ -93,13 +98,13 @@ test('un parent coche la case dans Réglages : deux boutons comparent les deux v
   await expect(toile(page)).toHaveAttribute('data-vitesse', /\d+/, { timeout: 60_000 })
   await comparer(page).getByRole('button', { name: 'Nouvelle vue' }).click()
   await dessinee(page)
-  await expect(page.getByText('En chantier : la voie seule')).toBeVisible()
+  await expect(page.getByText('En chantier : la voie et le train')).toBeVisible()
   // Le témoin du test d'avant : ce sont bien ces fichiers-là qui portent le nouveau moteur.
   for (const f of [/VueChantier/, /voie-/]) expect(recus.some((u) => f.test(u)), String(f)).toBe(true)
 
   await comparer(page).getByRole('button', { name: 'Vue actuelle' }).click()
   await expect(toile(page)).toHaveAttribute('data-vitesse', /\d+/, { timeout: 60_000 })
-  await expect(page.getByText('En chantier : la voie seule')).toHaveCount(0)
+  await expect(page.getByText('En chantier : la voie et le train')).toHaveCount(0)
   await comparer(page).getByRole('button', { name: 'Nouvelle vue' }).click()
   await dessinee(page)
 
@@ -120,8 +125,12 @@ for (const nuit of [false, true]) {
     await demander(page)
     await page.goto(HUIT)
     await ouvrirNouvelle(page)
+    await arreter(page)
     await dessinee(page)
-    const points = await peint(page)
+    // Le train à l'arrêt cache un bout de voie : ces points-là ne disent rien d'elle.
+    const { vehicules } = (await sonde(page)).train!
+    const caches = (await sonde(page)).reperes.map(([, x, y]) => vehicules.some((v) => Math.hypot(v.x - x, v.y - y) < 20))
+    const points = (await peint(page)).filter((_, i) => !caches[i])
     const de = (nom: string) => points.filter((p) => p[0] === nom)
     expect(new Set(points.map((p) => p[0]))).toEqual(new Set(['sol', 'pente', 'haut', 'pilier', 'tunnel', 'pré']))
     // Bois clair : du rouge au vert, l'écart est faible. Rampe orange : il est grand. Un rail peut en cacher un autre : on juge la majorité.
@@ -145,6 +154,130 @@ for (const nuit of [false, true]) {
     expect((rails[rails.length >> 1]! + 0.05) / (clarte(de('pré')[0]!) + 0.05), 'contraste').toBeGreaterThan(1.35)
   })
 }
+
+/** La part des points de cette couleur autour de la locomotive, sur une vraie capture. */
+async function autourDuTrain(page: Page, couleur: 'bleu' | 'orange') {
+  const { x, y } = (await sonde(page)).train!.vehicules[0]!
+  const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
+  return page.evaluate(async ([png, x, y, couleur]) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${png}`
+    await image.decode()
+    const feuille = document.createElement('canvas')
+    feuille.width = image.width
+    feuille.height = image.height
+    const trait = feuille.getContext('2d')!
+    trait.drawImage(image, 0, 0)
+    const d = trait.getImageData(x - 20, y - 20, 40, 40).data
+    let n = 0
+    for (let i = 0; i < d.length; i += 4) {
+      const [r, v, b] = [d[i]!, d[i + 1]!, d[i + 2]!]
+      if (couleur === 'bleu' ? b > 140 && b > r * 1.8 && b > v * 1.15 : r > b * 2.5 && r > v * 1.6) n++
+    }
+    return n / (d.length / 4)
+  }, [png, x, y, couleur] as const)
+}
+
+test('le train choisi roule sur la voie : ses roues tournent, il monte la rampe et la redescend, et le levier l’arrête', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tchoutchou-train-v1', JSON.stringify({ modele: 'diesel' }))
+    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: {}, materiel: { locomotive: 1, wagon: 3, voiture: 1 } }, version: 0 }))
+  })
+  await demander(page)
+  await page.goto(HUIT)
+  await ouvrirNouvelle(page)
+  await dessinee(page)
+  const levier = page.getByRole('group', { name: 'Vitesse du train' })
+  await expect(levier.getByRole('button', { name: 'Rouler doucement' })).toHaveAttribute('aria-pressed', 'true')
+  expect((await sonde(page)).train!.vehicules.map((v) => v.genre)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'voiture'])
+  await levier.getByRole('button', { name: 'Rouler vite' }).click()
+  const avant = (await sonde(page)).train!
+  // La pente vue par la locomotive : le nez en l'air dans une rampe, en bas dans l'autre.
+  let [haut, bas, loin] = [0, 0, 0]
+  await expect.poll(async () => {
+    const { tangage, x, y } = (await sonde(page)).train!.vehicules[0]!
+    loin = Math.max(loin, Math.hypot(x - avant.vehicules[0]!.x, y - avant.vehicules[0]!.y))
+    haut = Math.max(haut, tangage)
+    bas = Math.min(bas, tangage)
+    return haut > 0.15 && bas < -0.15
+  }, { timeout: 90_000, intervals: [100] }).toBe(true)
+  const apres = (await sonde(page)).train!
+  expect(apres.distance).toBeGreaterThan(avant.distance + 200)
+  expect(apres.vehicules[0]!.roue).not.toBe(avant.vehicules[0]!.roue)
+  expect(loin, 'à l’écran').toBeGreaterThan(40)
+  await arreter(page)
+  const { distance } = (await sonde(page)).train!
+  await page.waitForTimeout(600)
+  expect((await sonde(page)).train!.distance).toBe(distance)
+})
+
+for (const [modele, couleur, autre, vehicules] of [['tramtrain', 'bleu', 'orange', 4], ['grandeVitesse', 'orange', 'bleu', 3]] as const) {
+  test(`${modele} : la locomotive se voit sur la voie, à sa couleur`, async ({ page }) => {
+    await page.addInitScript((modele) => localStorage.setItem('tchoutchou-train-v1', JSON.stringify({ modele })), modele)
+    await demander(page)
+    await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+    await ouvrirNouvelle(page)
+    await arreter(page)
+    await dessinee(page)
+    expect((await sonde(page)).train!.vehicules).toHaveLength(vehicules)
+    const [vue, pas] = [await autourDuTrain(page, couleur), await autourDuTrain(page, autre)]
+    expect(vue, `${couleur} ${vue}, ${autre} ${pas}`).toBeGreaterThan(0.06)
+    expect(pas).toBeLessThan(0.02)
+  })
+}
+
+/** Tous les points peints autour de la locomotive, sur une vraie capture : rouge, vert, bleu. */
+async function pointsDeLaLoco(page: Page): Promise<[number, number, number][]> {
+  const [loco, wagon] = (await sonde(page)).train!.vehicules
+  // Du milieu de l'une au milieu de l'autre : une locomotive de long, quelle que soit la taille de l'écran.
+  const demi = Math.round(Math.hypot(loco!.x - wagon!.x, loco!.y - wagon!.y) * 0.8)
+  const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
+  return page.evaluate(async ([png, x, y, demi]) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${png}`
+    await image.decode()
+    const feuille = document.createElement('canvas')
+    feuille.width = image.width
+    feuille.height = image.height
+    const trait = feuille.getContext('2d')!
+    trait.drawImage(image, 0, 0)
+    const d = trait.getImageData(x - demi, y - demi, 2 * demi, 2 * demi).data
+    return Array.from({ length: d.length / 4 }, (_, i) => [d[4 * i]!, d[4 * i + 1]!, d[4 * i + 2]!] as [number, number, number])
+  }, [png, loco!.x, loco!.y, demi] as const)
+}
+
+test('la nuit, la chaudière de la locomotive à vapeur n’est pas une tache noire, et ses feux sont d’un jaune chaud', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => localStorage.setItem('tchoutchou-train-v1', JSON.stringify({ modele: 'vapeur', nuit: true })))
+  await demander(page)
+  await page.goto('/#circuit=LL&nom=Droit')
+  await ouvrirNouvelle(page)
+  await dessinee(page)
+  const points = await pointsDeLaLoco(page)
+  // Le noir de la locomotive tire sur le bleu de la nuit, ni vert comme le pré ni brun comme le bois : on le reconnaît, clair ou perdu.
+  const noirs = points.filter(([r, v, b]) => b >= v && b >= r && b < 130)
+  expect(noirs.length / points.length, 'le noir de la locomotive').toBeGreaterThan(0.05)
+  const clartes = noirs.map((p) => Math.max(...p)).sort((a, b) => a - b)
+  // Rapporté au vert du pré, car les bords de l'image s'assombrissent. Mesuré : 0,4 quand il se perd dans la nuit, 0,8 quand on distingue le toit et les roues.
+  const pre = (await peint(page)).find(([nom]) => nom === 'pré')!
+  expect(clartes[clartes.length >> 1]! / pre[2], 'clarté du noir').toBeGreaterThan(0.6)
+  // La fenêtre de la cabine : une quarantaine de points crème avant, une centaine de points jaunes maintenant.
+  const feux = points.filter(([r]) => r > 190)
+  expect(feux.filter(([r, v, b]) => v > r * 0.65 && b < r * 0.5).length, 'points jaune chaud').toBeGreaterThan(30)
+  expect(feux.filter(([r, , b]) => b > r * 0.6).length, 'points crème').toBeLessThan(10)
+})
+
+test('avec moins d’animations, le train attend qu’on le lance', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await demander(page)
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+  await ouvrirNouvelle(page)
+  await dessinee(page)
+  await expect(page.getByRole('button', { name: 'Arrêter le train' })).toHaveAttribute('aria-pressed', 'true')
+  expect((await sonde(page)).train).toMatchObject({ vitesse: 0, distance: 0 })
+  await page.getByRole('button', { name: 'Rouler doucement' }).click()
+  await expect.poll(async () => (await sonde(page)).train!.distance, { timeout: 60_000 }).toBeGreaterThan(20)
+})
 
 test('un géant de 500 pièces garde ses couleurs : la brume ne le délave pas', async ({ page }) => {
   await demander(page)
@@ -194,6 +327,7 @@ test('sans carte graphique non plus, le pont ne flotte pas : il porte son ombre 
   await demander(page)
   await page.goto(HUIT)
   await ouvrirNouvelle(page)
+  await arreter(page)
   await dessinee(page)
   const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
   // Des points de pré nettement plus sombres que lui, au milieu de l'image, loin du bord assombri.
@@ -216,7 +350,7 @@ test('sans carte graphique non plus, le pont ne flotte pas : il porte son ombre 
   }, png)
   // Mesuré : 0,011 à 0,014 avec l'ombre, 0,001 à 0,004 sans.
   expect(sombres).toBeGreaterThan(0.008)
-  // Rien ne bouge : l'ombre se calcule une fois, puis on ne dessine plus que la scène.
+  // Le train arrêté, rien ne bouge : l'ombre se calcule une fois, puis on ne dessine plus que la scène.
   await expect.poll(async () => (await sonde(page)).dessin.triangles, { timeout: 15000 }).toBeLessThan(15000)
 })
 

@@ -3,6 +3,7 @@ import { useJeu } from './jeu/etat'
 import { dernierAjout, useMagasin, type Onglet } from './etat/magasin'
 import { oublierPlace, rendrePlace, retenirPlace } from './etat/place'
 import { accorder } from './etat/retour'
+import { nommerEcran } from './etat/titre'
 import { Atelier } from './vues/Atelier'
 import { Collection } from './vues/Collection'
 import { Croiser } from './vues/Croiser'
@@ -62,8 +63,7 @@ export function App() {
     if (!veille && !planche) window.scrollTo(0, 0)
     // La carte ne reprend pas le focus : il va au titre, juste au-dessus du message.
     if (ajoute) document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
-    const ecran = atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : reves ? 'Circuits de rêve' : croiser ? 'Croiser deux trains' : ONGLETS.find((o) => o.id === onglet)?.nom
-    document.title = ecran ? `${ecran} · TchouTchou` : 'TchouTchou'
+    nommerEcran(atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : reves ? 'Circuits de rêve' : croiser ? 'Croiser deux trains' : ONGLETS.find((o) => o.id === onglet)?.nom)
     return veille ?? undefined
   }, [onglet, ouvert, atelier, defis, collection, reves, croiser])
   // La hauteur du menu, qui grandit avec la taille du texte : ce qui se colle au-dessus de lui la suit.
@@ -77,16 +77,16 @@ export function App() {
     veille.observe(nav)
     return () => veille.disconnect()
   }, [range, jeu])
-  // En entrant dans l'atelier ou les défis, ou en les quittant, le bouton touché disparaît : au clavier, le focus va au titre du nouvel écran.
-  const travail = atelier ? 'atelier' : ouvert ? 'fiche' : defis ? 'defis' : collection ? 'collection' : reves ? 'reves' : croiser ? 'croiser' : ''
+  // En changeant d'écran, le bouton touché disparaît, et le focus avec lui : il va au titre du nouvel écran (issue 899).
+  // Une fiche peut en ouvrir une autre : c'est aussi un nouvel écran.
+  const travail = atelier ? 'atelier' : ouvert ? `fiche ${ouvert.id}` : defis ? 'defis' : collection ? 'collection' : reves ? 'reves' : croiser ? 'croiser' : ''
   const avant = useRef(travail)
   useEffect(() => {
-    const venu = avant.current
-    if (venu === travail) return
+    if (avant.current === travail) return
     avant.current = travail
-    // Idées vers fiche et retour : chaque écran place déjà son focus.
-    if (![venu, travail].some((e) => e === 'atelier' || e === 'defis' || e === 'collection' || e === 'reves' || e === 'croiser')) return
-    if (travail === 'collection' && useMagasin.getState().vignette) return
+    // Déjà placé : la liste a rendu le focus à la carte d'où l'on vient (`rendrePlace`), la planche à sa vignette.
+    const la = document.activeElement
+    if (la && la !== document.body && document.querySelector('main')?.contains(la)) return
     const h1 = document.querySelector<HTMLElement>('main h1')
     if (!h1) return
     h1.tabIndex = -1

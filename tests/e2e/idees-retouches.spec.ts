@@ -49,22 +49,23 @@ async function finirLeGuide(page: Page, ...manquantes: number[]) {
       await expect(page.locator('.rang').filter({ hasText: `Pièce ${i + 1} sur 8` })).toHaveCount(0)
       continue
     }
-    // Le guide ignore un second appui trop rapproché : on appuie jusqu'à ce que la pièce suivante s'affiche.
-    await expect(async () => {
-      await bouton.click()
-      await expect(page.locator('.rang').filter({ hasText: `Pièce ${i + 1} sur 8` })).toHaveCount(0, { timeout: 300 })
-    }).toPass()
+    // Le guide ignore un second appui trop rapproché, et le montre : on attend que le bouton se rallume.
+    await expect(bouton).not.toHaveAttribute('aria-disabled')
+    await bouton.click()
+    await expect(page.locator('.rang').filter({ hasText: `Pièce ${i + 1} sur 8` })).toHaveCount(0)
   }
   await expect(page.getByRole('heading', { name: /Circuit terminé/ })).toBeVisible()
 }
 
-/** « On l'a monté ! » au bout du guide : lui aussi attend la fin du délai de double appui. */
+/**
+ * « On l'a monté ! » au bout du guide : lui aussi attend la fin du délai de double appui. On attend qu'il se rallume :
+ * devant un bouton éteint, le robot fait défiler la page tout seul entre deux essais, et la place mesurée avant ne vaut plus.
+ */
 async function planter(page: Page) {
   const drapeau = page.locator('.bouton.monte')
-  await expect(async () => {
-    await drapeau.click()
-    await expect(drapeau).toHaveAttribute('aria-disabled', 'true', { timeout: 300 })
-  }).toPass()
+  await expect(drapeau).not.toHaveAttribute('aria-disabled')
+  await drapeau.click()
+  await expect(drapeau).toHaveAttribute('aria-disabled', 'true')
 }
 
 /** « Retour au circuit » n'obéit pas dans la demi-seconde qui suit « On l'a monté ! » : on insiste. */
@@ -398,7 +399,7 @@ test('au bout du guide avec des pièces en moins, sur un téléphone : la fête 
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await finirLeGuide(page, 3, 5)
   // À l'enfant, on dit « tu » ; au parent qui corrige la caisse, « vous ».
-  await expect(page.getByRole('status').filter({ hasText: 'il manque 2 pièces' })).toContainText('Corrigez la caisse dans « Mes rails »')
+  await expect(page.locator('.bilan > .avis').filter({ hasText: 'il manque 2 pièces' })).toContainText('Corrigez la caisse dans « Mes rails »')
   const drapeau = page.locator('.bouton.monte')
   const cadre = page.locator('.bilan > .avis')
   // Le bouton au milieu de l'écran, comme après un coup de pouce : la sortie est déjà à l'écran.
