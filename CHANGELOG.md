@@ -21,6 +21,72 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.8.0 — 29 décembre 2026
+
+### L’application
+
+#### Nouveautés
+
+- **Changer un rail au milieu.** Dans l’atelier, on touche un rail du plan (ou
+  « Changer un rail ») : la pièce suivante se pose juste après lui, et
+  « Retirer ce rail » l’enlève, sans tout défaire depuis le bout. Sur un grand
+  circuit, le plan s’approche du rail choisi.
+
+#### Corrections
+
+- **Le guide de montage donne au tunnel et aux piliers leur propre étape.** Ils
+  se posent avant le rail, avec leur seule image ; le compteur en compte autant
+  que de pièces à sortir, et « Je ne la trouve pas » peut les signaler.
+- **Un second appui, même lent, sur « Pièce posée » ne compte plus deux
+  pièces.** Le bouton s’éteint une seconde, le temps de poser le rail.
+- « On l’a monté ! » paraît éteint pendant la seconde où il ignore l’appui.
+- « Je ne la trouve pas » est confirmé sur le moment : « C’est noté, on
+  continue. » s’affiche quelques secondes sur le plan.
+- Dans l’atelier, une voie revenue au-dessus du départ ne dit plus « Encore
+  0 cm pour fermer la boucle » : elle dit de retirer des pièces, puis de
+  redescendre.
+- Quand deux voies se touchent, ou qu’un pilier gêne, les pièces à poser
+  s’éteignent : « Retire la dernière pièce » reste vrai, au lieu de devenir
+  faux à la pièce suivante.
+- **Lien de caisse abîmé.** La question montre le contenu du lien pièce par
+  pièce, prévient quand une partie ne se lit pas, et un lien entièrement
+  illisible le dit au lieu de ne rien faire.
+- Au clavier, le compteur arrivé à zéro garde la main dans « Mes rails », au
+  lieu de renvoyer en haut de la page.
+- Sans rails dans la caisse, le bouton du bas de « Mes rails » propose de voir
+  des circuits d’essai, au lieu de rester éteint.
+- La réserve sur le contenu des coffrets se lit avant leurs boutons, en une
+  phrase courte.
+- Mes trains : les trois cartes ont la même hauteur sur téléphone (« Wagon,
+  marchandises », « Voiture, voyageurs »).
+- **Demander à Claude :** quand aucun circuit n’est possible (caisse qui ne se
+  ferme pas, pièce trop petite), l’envoi payant n’est plus proposé.
+- **Demander à Claude :** « Arrêter » pendant l’attente, et « Mettre à jour »
+  quand des conseils sont à l’écran, demandent un second appui.
+- **Demander à Claude :** le lien vers les règles d’Anthropic se touche plus
+  facilement, et « Demander » sans rien d’écrit dit quoi faire.
+- **Prix des envois à Claude : plus de montant avancé sans mesure.** Aucun envoi
+  réel n’a encore été facturé. « Demander à Claude » dit qu’une demande fait
+  jusqu’à quatre échanges et peut, au pire, dépasser un dollar ; le comptage par
+  photo dit que son prix n’est pas mesuré. Le prix exact se lit dans la console
+  Anthropic.
+- **Texte très grand, téléphone couché : en relief et au pupitre, les commandes
+  ne se recouvrent plus.** Elles se règlent sur la hauteur de l’écran ; leur
+  texte grandit alors moins que le reste, et « Glissez pour tourner autour »
+  s’efface.
+
+### Le moteur
+
+#### Préparations
+
+- L’atelier sait poser et retirer un rail au milieu d’un circuit, et trouver
+  celui qu’on touche sur le plan.
+
+#### Corrections
+
+- Le montage en cours retient si l’appui du pont est passé, et les appuis
+  qu’on n’a pas trouvés.
+
 ## 1.7.0 — 28 décembre 2026
 
 ### L'application
