@@ -1,5 +1,5 @@
 import type { ModeleLoco } from '../domaine/locomotives'
-import type { CoinVivant } from './decor'
+import type { CoinVivant } from '../babylon/vie'
 import { GAINS, lirePreferences } from '../etat/preferences'
 import {
   aRedemander,

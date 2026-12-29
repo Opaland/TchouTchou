@@ -1,20 +1,22 @@
 /**
  * Le circuit de la famille dans le jeu : tout ce que sa fiche et « En relief » montrent autour du rail, aux
- * mêmes places. Les formes sont celles d'« En relief » (`trois/`) ; la place de chacune vient de `monde-fiche`.
+ * mêmes places. Les formes sont celles d'« En relief » (`babylon/`, et `trois/` pour les ouvrages) ; la place de chacune vient de `monde-fiche`.
  */
 import * as THREE from 'three'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
 import type { Scene } from '@babylonjs/core/scene'
 import { avancerPartiel, echantillonner, longueurElement, longueurTotale, tracer, type Catalogue, type Circuit, type Pose } from '../../domaine/circuit'
+import { jouet } from '../../babylon/coffret'
+import { figurine } from '../../babylon/decors'
 import { creerParcours } from '../../domaine/conduite'
+import { placerCoffret } from '../../domaine/coffret'
 import { NIVEAUX, niveaux } from '../../domaine/relief'
 import { creerClochettes } from '../../trois/clochettes'
-import { creerCoffret } from '../../trois/coffret'
-import { figurines } from '../../trois/decor'
 import { bande, EPAISSEUR, ouvrages } from '../../trois/ouvrages'
 import type { MondeFiche } from '../domaine/monde-fiche'
 import { mailler, recueil, type Part } from './trois'
+import type { Solide } from '../../babylon/solides'
 
 /** Une chose dessinée : sa sorte, sa place sur le plan, et jusqu'où ses sommets peuvent aller. */
 interface Chose {
@@ -36,7 +38,7 @@ const teinte = (couleur: string) => new THREE.MeshStandardMaterial({ color: coul
 export function contenuFiche(scene: Scene, circuit: Circuit, cat: Catalogue, largeur: number, monde: MondeFiche): ContenuFiche {
   const r = recueil()
   const choses: Chose[] = []
-  const ajouter = (sorte: string, x: number, y: number, rayon: number, objet: THREE.Object3D) => choses.push({ sorte, x, y, rayon, parts: r.ajouter(objet) })
+  const ajouter = (sorte: string, x: number, y: number, rayon: number, objet: THREE.Object3D | Solide[]) => choses.push({ sorte, x, y, rayon, parts: Array.isArray(objet) ? r.poser(objet) : r.ajouter(objet) })
   const { poses } = tracer(circuit, cat)
 
   // Pièces particulières, passages à niveau posés, piliers et tunnels qui portent le pont.
@@ -65,15 +67,15 @@ export function contenuFiche(scene: Scene, circuit: Circuit, cat: Catalogue, lar
   const gare = monde.secondeGare
   // Faute d'une place libre, la seconde gare a pu prendre celle d'un arbre ou d'un jouet : il s'efface.
   const sousLaGare = (d: { x: number; y: number; rayon: number }) => gare !== null && Math.hypot(d.x - gare.x, d.y - gare.y) < gare.rayon + d.rayon
-  for (const { decor, objet } of figurines(monde.pays)) {
+  for (const decor of monde.pays) {
+    // La route d'un passage posé est déjà là, avec les ouvrages.
+    if (decor.genre === 'passage') continue
     const annonce = monde.annonces.has(decor)
     if (!annonce && sousLaGare(decor)) continue
-    ajouter(`${annonce ? 'decor' : 'paysage'}:${decor.genre}`, decor.x, decor.y, decor.rayon + 30, objet)
+    ajouter(`${annonce ? 'decor' : 'paysage'}:${decor.genre}`, decor.x, decor.y, decor.rayon + 30, figurine(decor))
   }
-  if (gare) for (const { objet } of figurines([gare])) ajouter('jeu:gare', gare.x, gare.y, 100, objet)
-  creerCoffret(circuit, cat, largeur, monde.pays, (j, objet) => {
-    if (!sousLaGare(j)) ajouter(`jouet:${j.genre}`, j.x, j.y, 90, objet)
-  })
+  if (gare) ajouter('jeu:gare', gare.x, gare.y, 100, figurine(gare))
+  for (const j of placerCoffret(circuit, cat, largeur, monde.pays)) if (!sousLaGare(j)) ajouter(`jouet:${j.genre}`, j.x, j.y, 90, jouet(j))
 
   // Les clochettes de sa mélodie, le long de la voie.
   if (monde.melodie) {
