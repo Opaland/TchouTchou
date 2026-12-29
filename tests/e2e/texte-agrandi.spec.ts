@@ -161,3 +161,20 @@ for (const [largeur, hauteur, zoom] of [[568, 320, 200], [667, 375, 200], [844, 
     }
   })
 }
+
+test('à 390 px et texte à 200 %, aucune étape du guide ne sort de la page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#circuit=LLGGGGMNGGGG&nom=Colline')
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '225%'
+  })
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  // Un rail droit, une courbe, l'appui du pont, puis la rampe : les consignes aux mots les plus longs.
+  for (let i = 1; i <= 8; i++) {
+    await expect(page.locator('.etape .rang')).toHaveText(`Pièce ${i} sur 13`)
+    expect(await largeurDePage(page)).toBeLessThanOrEqual(390)
+    if (i === 8) break
+    await page.waitForTimeout(1100)
+    await page.getByRole('button', { name: 'Pièce posée' }).click()
+  }
+})

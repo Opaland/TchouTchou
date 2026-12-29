@@ -40,6 +40,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   que de pièces à sortir, et « Je ne la trouve pas » peut les signaler.
 - **Un second appui, même lent, sur « Pièce posée » ne compte plus deux
   pièces.** Le bouton s’éteint une seconde, le temps de poser le rail.
+- Guide, texte très grand : la consigne passe sous l’image au lieu de sortir de
+  l’écran.
 - « On l’a monté ! » paraît éteint pendant la seconde où il ignore l’appui.
 - « Je ne la trouve pas » est confirmé sur le moment : « C’est noté, on
   continue. » s’affiche quelques secondes sur le plan.
