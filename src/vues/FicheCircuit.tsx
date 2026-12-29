@@ -279,7 +279,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             <Icone nom="monter" />
             {pas && pas.numero > 1 ? typo(`Reprendre le montage : pièce ${pas.numero} sur ${pas.total}`) : 'Monter ce circuit'}
           </button>
-          <button type="button" className="bouton" onClick={() => jouer(suivi)}>
+          <button type="button" className="bouton" onClick={() => jouer(suivi, circuit)}>
             <Icone nom="locomotive" />
             Piloter dans le jeu
           </button>

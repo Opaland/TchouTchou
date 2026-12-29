@@ -3,13 +3,14 @@ import { create } from 'zustand'
 import type { Circuit } from '../domaine/circuit'
 
 interface EtatJeu {
-  ouvert: { circuit: Circuit | null } | null
-  jouer: (circuit?: Circuit) => void
+  /** `origine` : le circuit sous lequel ses décors sont gardés, quand des rails ont été échangés sur la fiche. */
+  ouvert: { circuit: Circuit | null; origine: Circuit | null } | null
+  jouer: (circuit?: Circuit, origine?: Circuit) => void
   quitter: () => void
 }
 
 export const useJeu = create<EtatJeu>((set) => ({
   ouvert: null,
-  jouer: (circuit) => set({ ouvert: { circuit: circuit ?? null } }),
+  jouer: (circuit, origine) => set({ ouvert: { circuit: circuit ?? null, origine: origine ?? circuit ?? null } }),
   quitter: () => set({ ouvert: null }),
 }))

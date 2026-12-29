@@ -4,6 +4,11 @@ import { longueurTotale, type Circuit } from '../../domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer } from '../../domaine/pieces'
 import { useRetour } from '../../etat/retour'
 import { useMagasin } from '../../etat/magasin'
+import { lirePreferences } from '../../etat/preferences'
+import { decorsDu } from '../../domaine/decor-suit'
+import { tunnelsVoulus } from '../../domaine/demande'
+import { useCaisseDesAppuis } from '../../vues/caisse'
+import { mondeFiche } from '../domaine/monde-fiche'
 import { refusDeJouer } from '../domaine/libre'
 import { NIVEAUX, niveauLibre } from '../domaine/niveaux'
 import { choisirJoueur, garderEtoiles, JOUEURS, lireEtoiles, lireJoueur, type Joueur } from '../progression'
@@ -16,9 +21,9 @@ import '../jeu.css'
 
 type Choix = { niveau: number } | { libre: Circuit; avecTrain: boolean } | null
 
-export function Jeu({ circuit }: { circuit: Circuit | null }) {
+export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Circuit | null }) {
   const quitter = useJeu((s) => s.quitter)
-  const { favoris, cotes } = useMagasin()
+  const { favoris, cotes, decors, materiel, inventaire, voulu } = useMagasin()
   const [joueur, setJoueur] = useState(lireJoueur)
   const [etoiles, setEtoiles] = useState(() => lireEtoiles(joueur))
   const changerDeJoueur = (j: Joueur) => {
@@ -32,9 +37,27 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
   const catLibre = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const libre = choix && 'libre' in choix ? choix : null
   const refus = useMemo(() => (libre ? refusDeJouer(libre.libre, catLibre, cotes.largeur) : null), [libre, catLibre, cotes.largeur])
+  const caisse = useCaisseDesAppuis(catLibre)
+  // Le circuit de la famille comme sa fiche le montre : décors, tunnels, piliers, locomotive et wagons.
+  const fiche = useMemo(() => {
+    if (!libre || refus) return null
+    const c = libre.libre
+    const garde = (libre.libre === circuit && origine) || c
+    const prefs = lirePreferences()
+    const monde = mondeFiche(c, catLibre, cotes.largeur, {
+      origine: garde,
+      decors: decorsDu(decors, garde, catLibre).liste,
+      caisse,
+      tunnels: Math.max(1, tunnelsVoulus(inventaire, voulu)),
+      materiel,
+      modele: prefs.modele,
+      melodie: prefs.melodie,
+    })
+    return { circuit: c, largeur: cotes.largeur, monde }
+  }, [libre?.libre, refus, circuit, origine, catLibre, cotes.largeur, decors, caisse, inventaire, voulu, materiel]) // eslint-disable-line react-hooks/exhaustive-deps
   const niveauDuCircuit = useMemo(
-    () => (libre && !refus ? niveauLibre(libre.libre, libre.avecTrain, longueurTotale(libre.libre, catLibre)) : null),
-    [libre, catLibre, refus],
+    () => (libre && fiche ? niveauLibre(libre.libre, libre.avecTrain, longueurTotale(libre.libre, catLibre), fiche.monde) : null),
+    [libre, fiche, catLibre],
   )
   // Au clavier, chaque écran du jeu commence à son titre, pas au début de nulle part.
   const titre = useRef<HTMLHeadingElement>(null)
@@ -69,6 +92,7 @@ export function Jeu({ circuit }: { circuit: Circuit | null }) {
         key={`libre-${libre.avecTrain}`}
         niveau={niveauDuCircuit}
         cat={catLibre}
+        fiche={fiche!}
         gagne={() => undefined}
         retour={revenir}
         autreTrain={{ present: libre.avecTrain, changer: () => setChoix({ ...libre, avecTrain: !libre.avecTrain }) }}

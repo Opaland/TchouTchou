@@ -50,7 +50,8 @@ const rive = (m: Mare, x: number, z: number) => {
   return m.r * (1 + 0.16 * Math.sin(3 * a + 1) + 0.09 * Math.sin(5 * a))
 }
 
-export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[]): Paysage {
+/** `nu` : ni étangs, ni arbres ni fleurs près de la voie — le circuit de la famille apporte les siens. */
+export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], nu = false): Paysage {
   const alea = creerAlea(11)
   const voie: Point[] = []
   for (const s of r.segments.values()) for (let d = 0; d <= s.longueur; d += 20) {
@@ -76,8 +77,10 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[]): Pay
     }
     if (meilleure) mares.push(meilleure)
   }
-  creuser(0, b.rayon + 20, 17)
-  creuser(b.rayon + 20, b.rayon + 50, 30)
+  if (!nu) {
+    creuser(0, b.rayon + 20, 17)
+    creuser(b.rayon + 20, b.rayon + 50, 30)
+  }
   const dansLEau = (x: number, z: number, marge: number) => mares.some((m) => Math.hypot(m.x - x, m.z - z) < rive(m, x, z) + marge)
 
   const hauteur = (x: number, z: number) => {
@@ -228,7 +231,7 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[]): Pay
 
   const prises: Point[] = []
   const proches: Matrix[][] = [[], [], []]
-  for (let essai = 0, k = 0; essai < 1500 && k < 62; essai++) {
+  for (let essai = 0, k = 0; essai < 1500 && k < (nu ? 0 : 62); essai++) {
     const a = alea() * Math.PI * 2
     const d = Math.sqrt(alea()) * (plaine + 12)
     const [x, z] = [b.cx + Math.cos(a) * d, b.cz + Math.sin(a) * d]
@@ -313,7 +316,7 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[]): Pay
   touffe.alwaysSelectAsActiveMesh = true
   touffe.receiveShadows = true
   const pres_fleurs: Matrix[][] = [[], [], []]
-  semer(150, plaine, 4, (x, z) => {
+  semer(nu ? 0 : 150, plaine, 4, (x, z) => {
     const k = Math.floor(bruit(x / 9, z / 9) * 3) % 3
     for (let i = 0; i < 4; i++) pres_fleurs[k]!.push(matrice(x + alea() * 4 - 2, -0.1, z + alea() * 4 - 2, 0.7 + alea() * 0.5, alea() * 6))
   })

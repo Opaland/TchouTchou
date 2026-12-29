@@ -35,6 +35,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **Dans le jeu, votre circuit est le même que sur sa fiche.** « Piloter dans
+  le jeu » et le jeu libre ne montraient que les rails, deux gares du jeu et un
+  paysage au hasard. On y retrouve maintenant, aux mêmes places qu’en relief :
+  la plaque tournante, les passages à niveau, les arcs de pont, les aiguillages,
+  le pont et ses piliers, les tunnels, ce que vous avez posé (gare, arbres,
+  animaux), le paysage et les jouets, les clochettes de votre mélodie, votre
+  locomotive et les wagons de « Mes trains ». La gare du quartier Plage, propre
+  au jeu, se met à l’écart de ce qui est posé.
 - **Le guide de montage donne au tunnel et aux piliers leur propre étape.** Ils
   se posent avant le rail, avec leur seule image ; le compteur en compte autant
   que de pièces à sortir, et « Je ne la trouve pas » peut les signaler.

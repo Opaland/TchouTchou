@@ -38,7 +38,24 @@ export interface Pays {
   mouvements: () => { betes: number; ailes: number; canards: number }
 }
 
+/** Une chose du pays, à sa place, pour la redessiner ailleurs que dans cette vue. */
+export interface Figurine {
+  decor: Decor
+  objet: THREE.Object3D
+}
+
 export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number, calme = false): Pays {
+  return construire(decor, centre, taille, calme)!
+}
+
+/** Les mêmes choses qu'« En relief », une par une et immobiles : le jeu les dessine avec son propre moteur. */
+export function figurines(decor: Decor[]): Figurine[] {
+  const liste: Figurine[] = []
+  construire(decor, new THREE.Vector3(), 400, true, (d, objet) => liste.push({ decor: d, objet }))
+  return liste
+}
+
+function construire(decor: Decor[], centre: THREE.Vector3, taille: number, calme: boolean, recueillir?: (d: Decor, objet: THREE.Object3D) => void): Pays | null {
   const groupe = new THREE.Group()
   const cube = new THREE.BoxGeometry(1, 1, 1)
   const boule = new THREE.SphereGeometry(1, 14, 10)
@@ -225,9 +242,18 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
       const canard = new THREE.Group()
       canard.add(piece(perle, mat(i === 0 ? '#ffffff' : '#f2d02b'), 5, 3.6, 3.6, 0, 4, 0), piece(perle, mat(i === 0 ? '#ffffff' : '#f2d02b'), 2.6, 2.6, 2.6, 4, 7.6, 0), piece(cone, mat('#f2932b'), 1.2, 3, 1.2, 7, 7.4, 0))
       canard.children[2]!.rotation.z = -Math.PI / 2
+      const r = 18 + i * 9
+      const phase = i * 2.1
+      if (recueillir) {
+        // Immobile : là où il se tient à l'ouverture, dans le repère de son étang.
+        canard.position.set(Math.cos(phase) * r, 0.5, Math.sin(phase) * r * 0.8)
+        canard.rotation.y = -phase - Math.PI / 2
+        g.add(canard)
+        continue
+      }
       mobiles.push(() => {
         const o = fondre(canard)
-        canards.push({ o, cx: x, cz: z, r: 18 + i * 9, phase: i * 2.1 })
+        canards.push({ o, cx: x, cz: z, r, phase })
         groupe.add(o)
       })
     }
@@ -304,6 +330,23 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
     return g
   }
 
+  if (recueillir) {
+    bouquets.forEach((d, i) => {
+      const bouquet = new THREE.Group()
+      const pose = new THREE.Matrix4()
+      const teinte = new THREE.Color()
+      for (let k = 0; k < 6; k++) {
+        const o = new THREE.Mesh(grain)
+        fleurs.getMatrixAt(i * 6 + k, pose)
+        fleurs.getColorAt(i * 6 + k, teinte)
+        pose.decompose(o.position, o.quaternion, o.scale)
+        o.material = mat(`#${teinte.getHexString()}`)
+        bouquet.add(o)
+      }
+      recueillir(d, bouquet)
+    })
+  }
+
   for (const d of decor) {
     if (d.genre === 'fleurs' || d.genre === 'passage') continue
     const o =
@@ -317,6 +360,11 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
       : arbre(d.variante)
     o.position.set(d.x, 0, -d.y)
     o.rotation.y = (d.cap * Math.PI) / 180
+    if (recueillir) {
+      for (const k of ['betes', 'mobile']) if (o.userData[k]) o.add(o.userData[k] as THREE.Object3D)
+      recueillir(d, o)
+      continue
+    }
     fixe.add(o)
     if (d.genre === 'gare') {
       // Les voyageurs attendent sur le quai : ils apparaissent et montent, donc ne sont pas fondus avec le reste.
@@ -375,6 +423,8 @@ export function creerPays(decor: Decor[], centre: THREE.Vector3, taille: number,
       })
     }
   }
+  if (recueillir) return null
+
   for (const d of decor) {
     const vers = new THREE.Matrix4().makeRotationY((d.cap * Math.PI) / 180).setPosition(d.x, 0, -d.y)
     const visee = VISEES[d.genre]
