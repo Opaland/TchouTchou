@@ -43,6 +43,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Le jeu et la nouvelle vue partagent le même socle 3D** : choix de la finesse
   selon l’appareil, pauses quand il peine, reprise à la bonne taille.
 
+### Le moteur
+
+#### Corrections
+
+- **« Le plus grand circuit possible » pose autant de rampes que demandé.** Il
+  n’en plaçait jamais plus de quatre : en vouloir dix, avec vingt tunnels, ne
+  donnait aucun circuit, même avec 209 rails. Les ponts en plus sont des bosses
+  sur les lignes droites, là où elles laissent leur place aux tunnels. Pas
+  encore monté avec de vrais rails.
+
 ## 1.7.0 — 28 décembre 2026
 
 ### L'application

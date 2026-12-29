@@ -51,3 +51,19 @@ test('dans une petite pièce, l’écran dit qu’il n’a pas trouvé plus gran
   await demander(page)
   await expect(page.getByText('Je n’ai pas trouvé de plus grand circuit qui tienne dans cette pièce.')).toBeVisible()
 })
+
+test('209 rails : dix rampes et vingt tunnels demandés, le plus grand circuit les a', async ({ page }) => {
+  const voulu = {
+    rampe: 10, 'pont-arcs': 1, 'grand-pont': 1, tunnel: 20, 'aiguillage-y': 4, 'aiguillage-y-boutons': 4,
+    'passage-a-niveau': 1, 'clochette-brio': 1, 'plaque-tournante': 1,
+  }
+  const inventaire = {
+    ...voulu, 'courbe-grande': 64, 'courbe-petite': 20, 'droite-longue': 50, 'droite-courte': 30, pilier: 10, 'aiguillage-gauche': 2,
+    'aiguillage-droit': 2, 'droite-240': 5, 'droite-108': 5, 'droite-72': 4, 'droite-54-trous': 2, 'droite-54-tenons': 2,
+  }
+  await ouvrir(page, { inventaire, voulu, grand: true })
+  const premiere = page.locator('.idee').first()
+  await expect(premiere.locator('.contient')).toContainText(/10\srampes de pont ✓/)
+  await expect(premiere.locator('.contient')).toContainText(/20\stunnels ✓/)
+  expect(await rails(page)).toBeGreaterThanOrEqual(0.75 * 209)
+})

@@ -9,6 +9,7 @@ import { geants, PROFILS, type Geant, type Profil } from './grand'
 import { lettre, LETTRES, MAX_PIECES } from './partage'
 import { signature } from './signature'
 import { placer, type Piece } from './piece'
+import { ajouterPonts } from './ponts'
 import { totalVoie, type Inventaire } from './pieces'
 import { MEMOIRE_MAX, RECENTES_MAX } from './sauvegarde'
 import { restantes, valider, TOLERANCE_DEFAUT, type Espace, type Tolerance } from './validation'
@@ -629,7 +630,9 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
     const redresse = redresser(geant.elements)
     const habille = habiller(redresse, degagement(redresse, cat, opt.largeur))
     if (!habille) return false
-    const elements = grandes(habille) ?? habille
+    const complet = grandes(habille) ?? habille
+    // Plus de rampes demandées que ses deux ponts n'en portent : des bosses en plus, sur ses lignes droites.
+    const elements = ajouterPonts(complet, inv, cat, voulu) ?? complet
     if (elements.length > MAX_PIECES) return false
     const circuit: Circuit = { id: '', nom: '', elements }
     if (!respecte(circuit, cat, voulu) || !valider(circuit, cat, inv, options).ok) return false
