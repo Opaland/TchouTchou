@@ -337,3 +337,12 @@ export interface Repere {
 export function marquerRepere(m: Mesh, taille: number, part: number): void {
   m.metadata = { repere: { taille, part } satisfies Repere }
 }
+
+/** La braise, les lampes et les fenêtres s'allument selon l'heure. */
+export function allumer(scene: Scene, nuit: number): void {
+  peinture(scene, '#ff7a1e', { genre: 'braise' }).emissiveColor = new Color3(1, 0.28, 0.04).scale(0.6 + nuit)
+  peinture(scene, '#fff2c4', { genre: 'lampe' }).emissiveColor = new Color3(1, 0.78, 0.4).scale(0.15 + 1.6 * nuit)
+  for (const m of registre(scene).matieres.values()) {
+    if ((m.metadata as { genre: Genre }).genre === 'vitre') m.emissiveColor = new Color3(1, 0.66, 0.28).scale(nuit > 0.3 ? nuit * 0.9 : 0)
+  }
+}

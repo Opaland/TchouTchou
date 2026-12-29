@@ -1,14 +1,19 @@
 /** La voie d'un circuit dans le nouveau moteur : rails aux couleurs de la légende, garde-corps, piliers et tunnel. */
 import { Color3 } from '@babylonjs/core/Maths/math.color'
+import type { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
-import { avancerPartiel, longueurElement, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
+import { avancerPartiel, longueurElement, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import type { Appui } from '../domaine/validation'
-import { auSol, bloc, lineaire, tourner, U, type Peint } from '../jeu/rendu/outils'
+import { auSol, bloc, lineaire, peinture, tourner, U, type Peint } from '../jeu/rendu/outils'
 import { CREUX, DESSUS, FENTE, RAIL, tisser, tissuVide, type Coupe, type Station, type Tissu } from '../jeu/rendu/voie'
 import { LARGEUR_VOIE } from '../domaine/validation'
+import type { Habit } from '../domaine/pieces'
+import { construireHabit } from './habits'
+import { peindre, versDroite } from './peindre'
+import { bornes, type Solide } from './solides'
 
 const RAINURE = lineaire('#7a5a2a')
 const JOINT = lineaire(FENTE)
@@ -108,4 +113,60 @@ export function tunnel(scene: Scene, couleur: Peint, p: Pick<Appui, 'x' | 'y' | 
   place.rotation.y = tourner(p.axe)
   const morceau = (h: number, prof: number, y: number, z: number) => bloc(scene, couleur, [PASSAGE * U, h * U, prof * U], { y: y * U, z: z * U, parent: place })
   return [...[-1, 1].map((cote) => morceau(haut, PAROI, haut / 2, cote * ecart)), morceau(5, 2 * ecart + PAROI, haut - 2.5, 0)]
+}
+
+/** Une pièce particulière du circuit : ce qu'elle est, et le milieu de son rail. */
+export interface PiecePosee {
+  habit: Habit
+  longueur: number
+  pose: Pose
+}
+
+export function piecesPosees(circuit: Circuit, cat: Catalogue): PiecePosee[] {
+  const { poses } = tracer(circuit, cat)
+  return circuit.elements.flatMap((el, i) => {
+    const type = cat.get(el.piece)
+    return type?.habit ? [{ habit: type.habit, longueur: type.longueur ?? 0, pose: avancerPartiel(poses[i]!, el, cat, 0.5) }] : []
+  })
+}
+
+/**
+ * La hauteur donnée au rail de chaque pièce. Ici les rainures sont creusées pour de bon : une plaque ou une branche
+ * aussi haute que le rail les boucherait, et les roues passeraient à travers. Leur dessus reste sous le fond des rainures.
+ */
+const RAIL_DE: Partial<Record<Habit, number>> = { plaque: CREUX - 0.5, 'y-un': CREUX - 1.5, 'y-deux': CREUX - 1.5, 'aiguillage-gauche': CREUX + 0.5, 'aiguillage-droit': CREUX + 0.5 }
+/** Le bois nu de ces pièces, à la teinte que prend celui de la voie sous son fil. */
+const BOIS_NU: Record<string, string> = { '#e6c88f': '#dcb26c' }
+
+const former = (p: PiecePosee, largeur: number) => construireHabit(p.habit, p.longueur, largeur, RAIL_DE[p.habit] ?? DESSUS)
+
+/** Les coins de chaque pièce, à l'échelle de la scène : une route ou une plaque dépasse de la voie, et doit tenir dans l'image. */
+export function coinsDesPieces(pieces: readonly PiecePosee[], largeur: number): Vector3[] {
+  return pieces.flatMap((piece) => {
+    const { min, max } = bornes(former(piece, largeur))
+    const a = (piece.pose.cap * Math.PI) / 180
+    return [min[0], max[0]].flatMap((x) =>
+      [min[2], max[2]].map((z) => auSol(piece.pose.x + x * Math.cos(a) + z * Math.sin(a), piece.pose.y + x * Math.sin(a) - z * Math.cos(a), piece.pose.z + max[1])),
+    )
+  })
+}
+
+/** Routes et barrières, clochettes, arcs, plaques et aiguillages : tout ce qui dépasse du rail, en un seul objet. */
+export function habiller(scene: Scene, pieces: readonly PiecePosee[], largeur: number): Mesh | null {
+  const tas: Pick<Solide, 'positions' | 'normales'> & { teintes: string[] } = { positions: [], normales: [], teintes: [] }
+  for (const piece of pieces) {
+    const { pose } = piece
+    const a = (pose.cap * Math.PI) / 180
+    const [c, s] = [Math.cos(a), Math.sin(a)]
+    for (const { positions: p, normales: n, matiere } of former(piece, largeur)) {
+      // Du repère de la pièce (z à droite) à celui du plan, y vers le bas de la feuille.
+      for (let i = 0; i < p.length; i += 3) {
+        tas.positions.push(pose.x + p[i]! * c + p[i + 2]! * s, pose.z + p[i + 1]!, -pose.y - p[i]! * s + p[i + 2]! * c)
+        tas.normales.push(n[i]! * c + n[i + 2]! * s, n[i + 1]!, -n[i]! * s + n[i + 2]! * c)
+      }
+      for (let i = 0; i < p.length; i += 9) tas.teintes.push(BOIS_NU[matiere.couleur] ?? matiere.couleur)
+    }
+  }
+  if (tas.positions.length === 0) return null
+  return peindre(scene, 'pieces', tas, peinture(scene, '#ffffff', { genre: 'laque' }), { placer: versDroite })
 }

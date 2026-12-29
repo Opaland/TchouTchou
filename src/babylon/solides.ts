@@ -82,8 +82,6 @@ export function refleter(s: Solide): Solide {
   return s
 }
 
-export const copier = (s: Solide): Solide => ({ ...s, positions: [...s.positions], normales: [...s.normales] })
-
 export function boite(l: number, h: number, p: number, matiere: Matiere, ombre = true): Solide {
   const { solide, triangle } = ebauche(matiere, ombre)
   const demi: V3 = [l / 2, h / 2, p / 2]
