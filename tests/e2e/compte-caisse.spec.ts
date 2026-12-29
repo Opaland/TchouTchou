@@ -113,6 +113,60 @@ test('les tunnels posés à la main sont comptés dans « Il prend »', async ({
   await expect(tunnel).toHaveText([String(ai), '3', String(ai - 3)])
 })
 
+test('la gare et les arbres ont leur partie, « Décor » : ils ne sont pas parmi les rails (issue 603)', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page, 1, { arbre: 4, gare: 1 })
+  await page.goto(ROND)
+  const parties = page.locator('.compte tbody')
+  await expect(parties).toHaveCount(2)
+  await expect(parties.last().getByRole('rowheader')).toHaveText(['Décor', 'Gare ou maison', 'Arbre'])
+  await expect(parties.first()).toContainText('Grande courbe')
+  await expect(parties.first()).not.toContainText('Arbre')
+})
+
+test('la gare et les arbres posés sont à sortir, sans dépasser la caisse (issue 630)', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page, 1, { arbre: 2, gare: 1 })
+  await page.goto('/#circuit=GGGGLLGGGGLL&nom=Ovale')
+  const sortir = page.locator('.fiche > .liste-pieces li')
+  await expect(sortir.filter({ hasText: /Gare|Arbre/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Décorer' }).click()
+  const palette = page.getByRole('group', { name: 'Décors à poser' })
+  for (const nom of ['Gare', 'Arbre', 'Arbre', 'Arbre', 'Vache']) await palette.getByRole('button', { name: nom, exact: true }).press('Enter')
+  await palette.getByRole('button', { name: 'Fini', exact: true }).click()
+  await expect(page.locator('.fiche .tapis').first().locator('[data-decor="arbre"]')).toHaveCount(3)
+  // Trois arbres dessinés, deux dans la caisse ; la vache n'est pas une pièce.
+  await expect(sortir.filter({ hasText: 'Gare ou maison' }).locator('strong')).toHaveText('1')
+  await expect(sortir.filter({ hasText: 'Arbre' }).locator('strong')).toHaveText('2')
+  await expect(sortir.filter({ hasText: /vache|animal/i })).toHaveCount(0)
+  await expect(ligne(page, 'Gare ou maison')).toHaveText(['1', '1', '0'])
+  await expect(ligne(page, 'Arbre')).toHaveText(['2', '2', '0'])
+  await page.emulateMedia({ media: 'print' })
+  await expect(sortir.filter({ hasText: 'Arbre' })).toBeVisible()
+})
+
+test('plus de tunnels posés que la caisse n’en a : la fiche le dit, sans rien enlever (issue 673)', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page, 1, { tunnel: 2 })
+  await page.goto('/#circuit=GGGGLLGGGGLL&nom=Ovale')
+  const poserUnTunnel = async () => {
+    await page.getByRole('button', { name: 'Décorer' }).click()
+    const palette = page.getByRole('group', { name: 'Décors à poser' })
+    await palette.getByRole('button', { name: 'Tunnel', exact: true }).press('Enter')
+    await palette.getByRole('button', { name: 'Fini', exact: true }).click()
+  }
+  const plan = page.locator('.fiche .tapis').first().locator('[data-habit="tunnel"]')
+  const note = page.locator('.fiche .trop-de-tunnels')
+  await poserUnTunnel()
+  await poserUnTunnel()
+  await expect(plan).toHaveCount(2)
+  await expect(note).toHaveCount(0)
+  await poserUnTunnel()
+  await expect(plan).toHaveCount(3)
+  await expect(note).toHaveText('Le plan montre 3 tunnels posés, mais la caisse n’en a que 2 : il en manque 1.')
+  await expect(page.getByText('Les toits violets')).toHaveCount(0)
+})
+
 test('« Imprimer aussi ce tableau » est retenu d’une fiche à l’autre, et décoché de même', async ({ page }) => {
   await ouvrirLeRond(page)
   const imprimer = page.getByRole('checkbox', { name: 'Imprimer aussi ce tableau' })

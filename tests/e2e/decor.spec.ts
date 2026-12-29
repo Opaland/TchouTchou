@@ -279,3 +279,16 @@ test('deux réponses identiques de suite s’annoncent toutes les deux (issue 61
   const dit = await page.evaluate(() => (window as unknown as { dit: string[] }).dit)
   expect(dit.filter((d) => d.startsWith('Voilà un arbre'))).toHaveLength(2)
 })
+
+test('le plan dit au lecteur d’écran ce qui est posé et où, et les places possibles (issue 618)', async ({ page }) => {
+  await decorer(page)
+  const plan = page.getByRole('img', { name: /^Plan du circuit Ovale/ })
+  await expect(plan).toHaveAccessibleName('Plan du circuit Ovale. Rien n’est encore posé.')
+  await outil(page, 'Arbre').press('Enter')
+  await expect(plan).toHaveAccessibleName('Plan du circuit Ovale. Posé : 1 arbre (au milieu).')
+  await outil(page, 'Tunnel').click()
+  await expect(plan).toHaveAccessibleName('Plan du circuit Ovale. Posé : 1 arbre (au milieu). Places possibles pour le tunnel : 4 (2 en haut, 2 en bas).')
+  const c = (await tapis(page).boundingBox())!
+  await page.mouse.click(c.x + c.width * 0.4, c.y + c.height * 0.2)
+  await expect(plan).toHaveAccessibleName(/Posé : 1 arbre \(au milieu\), 1 tunnel \(en haut\)\. Places possibles pour le tunnel : 3 \(1 en haut, 2 en bas\)\.$/)
+})

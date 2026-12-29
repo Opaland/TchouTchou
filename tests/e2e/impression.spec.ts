@@ -94,3 +94,19 @@ for (const [cas, caisse] of [
     expect(await pages(page)).toBe(1)
   })
 }
+
+for (const tableau of [false, true]) {
+  test(`décors posés, tunnels en trop et pièce dessinée, ${tableau ? 'avec' : 'sans'} le tableau : toujours une seule page`, async ({ page }) => {
+    await arriver(page)
+    const pose = (genre: string, plus: object) => ({ genre, x: 0, y: 0, variante: 0, ...plus })
+    const decors = { CCDDCDDCDDMCCNGGCGGCGGLL: [pose('tunnel', { rang: 0 }), pose('tunnel', { rang: 22 }), pose('gare', {}), pose('arbre', { x: 300 }), pose('arbre', { x: -300 })] }
+    await page.evaluate((decors) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { decors, piece: { largeur: 3000, profondeur: 2500, meubles: [] } }, version: 0 })), decors)
+    await remplirCaisse(page, 1, { 'courbe-grande': 16, 'droite-longue': 10, 'droite-courte': 4, rampe: 2, gare: 1, arbre: 2, tunnel: 1 })
+    await page.goto('/#circuit=CCDDCDDCDDMCCNGGCGGCGGLL&nom=Le%20huit')
+    await expect(page.locator('.fiche .pose')).toBeVisible()
+    await expect(page.locator('.fiche .trop-de-tunnels')).toBeVisible()
+    if (tableau) await page.getByRole('checkbox', { name: 'Imprimer aussi ce tableau' }).check()
+    await page.emulateMedia({ media: 'print' })
+    expect(await pages(page)).toBe(1)
+  })
+}

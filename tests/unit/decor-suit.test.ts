@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { avancerPartiel, echantillonner, tracer, type Circuit } from '../../src/domaine/circuit'
 import { situer, type DecorPose } from '../../src/domaine/decor-pose'
-import { decorsDu, direSansPlace, ecrireDecors } from '../../src/domaine/decor-suit'
+import { decorsDu, direFiguresSansPlace, direSansPlace, direTunnelsEnTrop, ecrireDecors } from '../../src/domaine/decor-suit'
 import { decoder, encoder } from '../../src/domaine/partage'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { assainir, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
@@ -158,5 +158,39 @@ describe('les tunnels et passages restés sans droite (#671)', () => {
 
   it('rien à dire quand tous ont leur droite, ni pour les arbres', () => {
     expect(direSansPlace([t('tunnel', 4), { genre: 'arbre', x: 0, y: 0, variante: 0 }], [t('tunnel', 7)])).toBeNull()
+  })
+})
+
+describe('plus de tunnels posés que la caisse n’en a (#673)', () => {
+  it('rien à dire tant que la caisse suffit', () => {
+    expect(direTunnelsEnTrop(0, 0, 0)).toBeNull()
+    expect(direTunnelsEnTrop(2, 2, 0)).toBeNull()
+    expect(direTunnelsEnTrop(1, 2, 1)).toBeNull()
+  })
+
+  it('la caisse n’en a aucun de libre', () => {
+    expect(direTunnelsEnTrop(1, 0, 0)).toBe('Le tunnel posé sur le plan n’est pas dans la caisse.')
+    expect(direTunnelsEnTrop(3, 0, 0)).toBe('Les 3 tunnels posés sur le plan ne sont pas dans la caisse.')
+    expect(direTunnelsEnTrop(1, 1, 1)).toBe('Le tunnel posé sur le plan n’est pas dans la caisse : elle n’en a qu’un, et il tient le pont.')
+    expect(direTunnelsEnTrop(2, 2, 2)).toBe('Les 2 tunnels posés sur le plan ne sont pas dans la caisse : ses 2 tunnels tiennent le pont.')
+  })
+
+  it('elle en a, mais pas assez ; celui du pont ne sert pas deux fois', () => {
+    expect(direTunnelsEnTrop(3, 2, 0)).toBe('Le plan montre 3 tunnels posés, mais la caisse n’en a que 2 : il en manque 1.')
+    expect(direTunnelsEnTrop(4, 2, 1)).toBe('Le plan montre 4 tunnels posés. La caisse en a 2, dont 1 pour le pont : il en manque 3.')
+  })
+})
+
+describe('la gare, les arbres et les bêtes restés sans place (#625)', () => {
+  const n = (genre: DecorPose['genre'], combien: number): DecorPose[] => Array.from({ length: combien }, () => ({ genre, x: 0, y: 0, variante: 0 }))
+
+  it('on les nomme, au singulier comme au pluriel', () => {
+    expect(direFiguresSansPlace(n('gare', 1), [])).toEqual({ quoi: 'la gare', genre: 'gare' })
+    expect(direFiguresSansPlace(n('arbre', 9), n('arbre', 1))).toEqual({ quoi: '8 arbres', genre: 'arbre' })
+    expect(direFiguresSansPlace([...n('gare', 1), ...n('arbre', 1), ...n('animal', 2)], [])).toEqual({ quoi: 'la gare, un arbre et 2 vaches', genre: 'gare' })
+  })
+
+  it('rien à dire quand tous sont dessinés, ni pour les tunnels', () => {
+    expect(direFiguresSansPlace([...n('arbre', 2), ...n('tunnel', 1)], n('arbre', 2))).toBeNull()
   })
 })

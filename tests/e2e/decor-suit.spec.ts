@@ -71,3 +71,46 @@ test('sur la fiche, un tunnel délogé sans autre droite est signalé', async ({
   await page.goto('/#circuit=GGGGYCGGGGCC&nom=Aiguille')
   await expect(page.locator('.fiche .sans-place')).toHaveText('Pas de droite libre pour le tunnel : il n’est pas dessiné.')
 })
+
+test('des arbres devenus sans place : la fiche le dit, et ils n’empêchent plus d’en poser (issue 625)', async ({ page }) => {
+  await page.goto(OVALE)
+  await expect(page.getByRole('button', { name: 'Décorer' })).toBeVisible()
+  // Douze vaches et vingt arbres loin dans un coin, comme après de nouvelles mesures, plus petites : ils n'y tiennent plus tous.
+  await page.evaluate(() => {
+    const garde = JSON.parse(localStorage.getItem('tchoutchou-v1')!) as { state: { decors: Record<string, unknown[]> } }
+    const tas = (genre: string, n: number) => Array.from({ length: n }, (_, variante) => ({ genre, x: 3000, y: -3000, variante }))
+    garde.state.decors = { GGGGLLGGGGLL: [...tas('animal', 12), ...tas('arbre', 20)] }
+    localStorage.setItem('tchoutchou-v1', JSON.stringify(garde))
+  })
+  await page.reload()
+  await expect(fiche(page).locator('[data-decor="arbre"]')).toHaveCount(12)
+  await expect(page.locator('.fiche .sans-place')).toHaveText('Plus assez de place pour dessiner 8 arbres.')
+  // Le dessin de la note a la taille d'un pictogramme, pas celle du plan.
+  expect((await page.locator('.fiche .sans-place svg').boundingBox())!.height).toBeLessThan(60)
+  await page.getByRole('button', { name: 'Décorer' }).click()
+  const plan = page.locator('.decorer .plan')
+  const c = (await plan.boundingBox())!
+  await page.mouse.click(c.x + c.width * 0.2, c.y + c.height * 0.2)
+  await expect(plan.locator('[data-decor="arbre"]')).toHaveCount(13)
+  await expect(page.locator('.decorer .consigne')).toHaveText('Voilà un arbre !')
+  await outil(page, 'Fini').click()
+  await page.reload()
+  await expect(fiche(page).locator('[data-decor="arbre"]')).toHaveCount(13)
+})
+
+test('des arbres gardés sans place : « Enlever » au clavier en ôte un qu’on voit (issue 625)', async ({ page }) => {
+  await page.goto(OVALE)
+  await expect(page.getByRole('button', { name: 'Décorer' })).toBeVisible()
+  await page.evaluate(() => {
+    const garde = JSON.parse(localStorage.getItem('tchoutchou-v1')!) as { state: { decors: Record<string, unknown[]> } }
+    const tas = (genre: string, n: number) => Array.from({ length: n }, (_, variante) => ({ genre, x: 3000, y: -3000, variante }))
+    garde.state.decors = { GGGGLLGGGGLL: [...tas('animal', 12), ...tas('arbre', 20)] }
+    localStorage.setItem('tchoutchou-v1', JSON.stringify(garde))
+  })
+  await page.reload()
+  await page.getByRole('button', { name: 'Décorer' }).click()
+  const arbres = page.locator('.decorer .plan [data-decor="arbre"]')
+  await expect(arbres).toHaveCount(12)
+  await outil(page, 'Enlever').press('Enter')
+  await expect(arbres).toHaveCount(11)
+})
