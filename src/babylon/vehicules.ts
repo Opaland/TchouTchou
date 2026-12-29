@@ -19,11 +19,29 @@ export interface Roue {
   forme: Lot
 }
 
+/** La barre qui relie les grandes roues d'une locomotive à vapeur. Elle ne tourne pas : elle suit en rond leurs boutons. */
+export interface Bielle {
+  /** Autour du point qui suit le bouton de la roue du milieu. */
+  forme: Lot
+  /** L'axe de cette roue, et son rayon. */
+  y: number
+  z: number
+  rayon: number
+  /** Du milieu de la roue à son bouton. */
+  course: number
+}
+
+/** Où est la bielle (hauteur, puis place le long de la voie) quand la locomotive a fait ce chemin. */
+export function placerBielle({ y, z, rayon, course }: Bielle, chemin: number): [y: number, z: number] {
+  return [y + course * Math.cos(chemin / rayon), z + course * Math.sin(chemin / rayon)]
+}
+
 export interface Forme {
   genre: GenreVehicule
   /** La caisse seule : c'est elle qui penche et tangue, pas les roues. */
   caisse: Lot[]
   roues: Roue[]
+  bielle?: Bielle
   /** Demi-distance entre les deux essieux, le long de la voie. */
   empattement: number
   /** Sommet de la cheminée (locomotive à vapeur). */
@@ -293,15 +311,16 @@ function vapeur(): Omit<Forme, 'genre'> {
     // Les deux grands écrans de part et d'autre, à l'avant. Pas plus hauts : depuis la cabine,
     // ils se dresseraient au milieu de la voie.
     ...flancs(12.4, 24, 23, 13, 13, noir, 4.5, 1.6, -2),
-    // La bielle et le cylindre, à l'extérieur des roues.
-    ...flancs(15.6, 7.2, -1.5, 34, 2.4, bordeaux, 1.2, 0.8),
+    // Le cylindre, à l'extérieur des roues : la bielle y entre et en sort.
     ...flancs(15.4, 10, 22.5, 9, 6.5, noir, 2.5, 2.4),
     ...tampons(bordeaux, noir, 30, 1),
     ...phares(feu, 17.5, 31.4, 5.5, 2),
     plot(2.6, 1.4, feu, 0, 34, 31, 'z'),
   )
   const roues = creerRoues([[-17, 7.5], [-1.5, 7.5], [14, 7.5], [26.5, 4.5]], '#22302a', '#c8405f')
-  return assembler(c, roues, 19, [feu, verre], [0, 45, 25])
+  // La bielle et les trois boutons dorés qui la tiennent aux roues.
+  const barre = [...flancs(15.6, 0, 0, 34, 2.4, bordeaux, 1.2, 0.8), ...[-15.5, 0, 15.5].flatMap((z) => flancs(16, 0, z, 3, 3, or, 1.4, 0.2))]
+  return { ...assembler(c, roues, 19, [feu, verre], [0, 45, 25]), bielle: { forme: reunir(barre)[0]!, y: 7.5, z: -1.5, rayon: 7.5, course: 3.8 } }
 }
 
 /**

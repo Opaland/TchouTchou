@@ -166,6 +166,35 @@ describe('les véhicules des huit trains', () => {
     expect(allumee(new THREE.Vector3(100, 25, -6), new THREE.Vector3(-1, 0, 0)), 'baie').toBe(true)
   })
 
+  it('les roues tournent de ce que le train avance, les petites plus vite que les grandes, et la bielle suit les roues', () => {
+    for (const l of LOCOMOTIVES) {
+      rame(l.id, l.voitures).forEach((v, i) => {
+        for (const chemin of [0, 10, 25, -40]) {
+          v.rouler(chemin)
+          for (const r of v.roues) expect(r.rotation.x * r.position.y, `${l.nom}, véhicule ${i}`).toBeCloseTo(chemin, 6)
+        }
+        expect(Boolean(v.bielle), `${l.nom}, véhicule ${i}`).toBe(l.id === 'vapeur' && i === 0)
+      })
+    }
+    const v = creerLocomotive('vapeur')
+    const motrices = v.roues.filter((r) => r.position.x > 0 && r.position.y > 7)
+    expect(motrices).toHaveLength(3)
+    // Un point peint sur une roue, là où la bielle s’accroche : il reste toujours au même endroit de la bielle.
+    v.rouler(0)
+    const bouton = v.bielle!.position.y - motrices[1]!.position.y
+    expect(bouton).toBeGreaterThan(2)
+    for (const chemin of [5, 12, 24, 40]) {
+      v.rouler(chemin)
+      const point = new THREE.Vector3(0, bouton, 0).applyEuler(motrices[1]!.rotation).add(motrices[1]!.position)
+      expect(v.bielle!.position.y, `à ${chemin} mm`).toBeCloseTo(point.y, 6)
+      expect(v.bielle!.position.z, `à ${chemin} mm`).toBeCloseTo(point.z, 6)
+      expect(v.bielle!.rotation.x, 'elle reste couchée').toBe(0)
+      const boite = new THREE.Box3().setFromObject(v.bielle!)
+      expect(boite.min.y, 'au-dessus du rail').toBeGreaterThan(1)
+      expect(boite.max.y, 'sous le tablier').toBeLessThan(15.6)
+    }
+  })
+
   it('les écrans pare-fumée de la vapeur restent bas : depuis la cabine, juste derrière eux, ils ne barrent pas la voie', () => {
     const v = creerLocomotive('vapeur')
     v.groupe.updateMatrixWorld(true)

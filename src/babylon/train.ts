@@ -14,7 +14,7 @@ import { auSol, peinture, tourner, U } from '../jeu/rendu/outils'
 import { CREUX } from '../jeu/rendu/voie'
 import { peindre, versAvant } from './peindre'
 import type { Lot } from './solides'
-import { construireLocomotive, construireWagon, reculsDeLaRame, type Forme } from './vehicules'
+import { construireLocomotive, construireWagon, placerBielle, reculsDeLaRame, type Bielle, type Forme } from './vehicules'
 
 export interface OptionsTrain {
   modele: ModeleLoco
@@ -31,6 +31,7 @@ export interface VehiculePose {
   racine: TransformNode
   caisse: TransformNode
   roues: { noeud: TransformNode; rayon: number }[]
+  bielle: { noeud: TransformNode; forme: Bielle } | null
   empattement: number
 }
 
@@ -118,7 +119,13 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
       montrer(`roue-${rayon}-${[...new Set(forme.teintes)].join('-')}`, forme, noeud)
       return { noeud, rayon }
     })
-    return { genre: f.genre, racine, caisse, roues, empattement: f.empattement }
+    let bielle: VehiculePose['bielle'] = null
+    if (f.bielle) {
+      bielle = { noeud: new TransformNode('bielle', scene), forme: f.bielle }
+      bielle.noeud.parent = racine
+      montrer('bielle', f.bielle.forme, bielle.noeud)
+    }
+    return { genre: f.genre, racine, caisse, roues, bielle, empattement: f.empattement }
   })
   const reculs = reculsDeLaRame(liste)
 
@@ -142,6 +149,10 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
       v.racine.position.copyFrom(auSol(p.x, p.y, p.z))
       v.racine.rotation.set(0, tourner(p.cap), p.tangage)
       for (const r of v.roues) r.noeud.rotation.z = -d / r.rayon
+      if (v.bielle) {
+        const [haut, avance] = placerBielle(v.bielle.forme, d)
+        v.bielle.noeud.position.set(avance * U, haut * U, 0)
+      }
       // Il penche vers l'intérieur de la courbe, sans à-coup d'une courbe à l'autre.
       const penche = o.penche ? (devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180 : 0
       v.caisse.rotation.x += (penche - v.caisse.rotation.x) * Math.min(1, dt * 5)

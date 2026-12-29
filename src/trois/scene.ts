@@ -22,7 +22,7 @@ import { fusionner, separerTeintes } from './fusion'
 import { bande, EPAISSEUR, ouvrages } from './ouvrages'
 import { DEPASSEMENT_ROUTE } from '../domaine/pieces'
 import { GRAND_CIRCUIT } from '../domaine/relief'
-import { creerLocomotive, creerWagon, genreDessine, liberer, RAYON_ROUE, reculsDeLaRame, type Vehicule } from './vehicules'
+import { creerLocomotive, creerWagon, genreDessine, liberer, OEIL, reculsDeLaRame, type Vehicule } from './vehicules'
 
 export type Vue = 'ensemble' | 'locomotive'
 
@@ -591,18 +591,6 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const derriere = new THREE.Vector3()
   const gauche = new THREE.Vector3()
   const memoire = { position: camera.position.clone(), cible: centre.clone() }
-  /** L'œil du conducteur dans le repère de la locomotive : au-dessus du capot, sous le tablier du pont. */
-  const OEIL: Record<ModeleLoco, [number, number, number]> = {
-    electrique: [0, 45, -2],
-    vapeur: [15, 43, -4],
-    // La diesel se conduit derrière son pare-brise en retrait : on voit son museau, comme de la vraie cabine.
-    diesel: [0, 38, 4],
-    grandeVitesse: [0, 45, -6],
-    tramtrain: [0, 40, 2],
-    regional: [0, 40, 10],
-    marchandises: [0, 45, 10],
-    autorail: [0, 44, 6],
-  }
   /** Angle, en degrés sous l'axe de la locomotive, où l'œil voit le bord du capot. */
   // Mesuré sur des captures. La vapeur se conduit à la fenêtre : sa chaudière est à côté, pas dessous.
   const CAPOT: Record<ModeleLoco, number> = { electrique: 26.5, vapeur: 28, diesel: 26.5, grandeVitesse: 24.5, tramtrain: 27, regional: 25.5, marchandises: 24.5, autorail: 26.5 }
@@ -618,7 +606,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       v.groupe.position.copy(devant).add(derriere).multiplyScalar(0.5)
       v.groupe.lookAt(devant)
       v.groupe.updateMatrix()
-      for (const r of v.roues) r.rotation.x = d / RAYON_ROUE
+      v.rouler(d)
       // Le repère du véhicule a sa gauche vers +x : pencher à gauche, c'est tourner dans le sens négatif.
       const penche = bouge.penche ? (-devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180 : 0
       v.caisse.rotation.z += (penche - v.caisse.rotation.z) * Math.min(1, dt * 5)

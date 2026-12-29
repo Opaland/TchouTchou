@@ -17,6 +17,7 @@ import { locomotive, LOCOMOTIVES } from '../../src/domaine/locomotives'
 import { longueurTrain, MATERIEL_VIDE } from '../../src/domaine/materiel'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { lineaire, U } from '../../src/jeu/rendu/outils'
+import { trainFiche } from '../../src/jeu/rendu/train-fiche'
 import { CREUX } from '../../src/jeu/rendu/voie'
 
 // Ici, pas de canevas pour dessiner l'image d'une bouffée : le panache se juge sans elle.
@@ -79,6 +80,33 @@ describe('le train de la nouvelle vue', () => {
     const fin = t.distance
     t.avancer(0.05)
     expect([t.vitesse, t.distance]).toEqual([0, fin])
+  })
+
+  it('la bielle de la vapeur suit le bouton de ses grandes roues, dans la nouvelle vue comme dans le jeu', () => {
+    const bouton = (roue: TransformNode, bielle: TransformNode) => {
+      const [r, b] = [lieu(roue), lieu(bielle)]
+      return { ecart: b.subtract(r), vers: vers(roue, Vector3.Up()) }
+    }
+    const verifier = (roue: TransformNode, bielle: TransformNode, nom: string) => {
+      const { ecart, vers } = bouton(roue, bielle)
+      ecart.z = 0
+      expect(ecart.length(), nom).toBeGreaterThan(2)
+      expect(Vector3.Dot(ecart.normalize(), vers.normalize()), nom).toBeCloseTo(1, 4)
+    }
+    const t = monter(circuit(...fois(L, 8)), { modele: 'vapeur' })
+    for (const jusqua of [0, 5, 17, 31]) {
+      aller(t, jusqua)
+      verifier(t.vehicules[0]!.roues[1]!.noeud, t.vehicules[0]!.bielle!.noeud, `nouvelle vue à ${jusqua} mm`)
+    }
+    expect(t.vehicules.slice(1).every((v) => v.bielle === null)).toBe(true)
+
+    const [loco] = trainFiche(new Scene(moteur), 'vapeur', ['locomotive', 'wagon'])
+    const noeuds = loco!.racine.getChildTransformNodes()
+    const [roue, bielle] = [noeuds.filter((n) => n.name === 'roue')[1]!, noeuds.find((n) => n.name === 'bielle')!]
+    for (const pas of [0, 0.7, 1.3, -0.4]) {
+      loco!.rouler(pas)
+      verifier(roue, bielle, `jeu, ${pas} cm plus loin`)
+    }
   })
 
   it('les roues restent au fond des rainures, à plat, en courbe et sur les pentes', () => {

@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { construireHabit } from '../../src/babylon/habits'
 import { boite, deplacer, refleter, reunir, trianguler, type Solide, type V2 } from '../../src/babylon/solides'
-import { construireLocomotive, construireWagon, type Forme } from '../../src/babylon/vehicules'
+import { construireLocomotive, construireWagon, placerBielle, type Forme } from '../../src/babylon/vehicules'
 import { LOCOMOTIVES, type ModeleLoco } from '../../src/domaine/locomotives'
 import type { GenreVehicule } from '../../src/domaine/materiel'
 import type { Habit } from '../../src/domaine/pieces'
@@ -12,6 +12,7 @@ import { empreinte } from './empreinte'
 /**
  * Relevé sur les trains dessinés par three.js, la veille du portage : teinte (« * » : porte une ombre), nombre de
  * triangles, aire vue de face en mm², et place, gauche et droite distinguées. Le portage ne devait rien changer à ce qu'on voit.
+ * Relevé refait au lot 247 pour ce qu'il a changé exprès : bielle de la vapeur, pare-brise, feux de queue, vert des marchandises.
  */
 const TRAINS: [ModeleLoco, GenreVehicule, number, string][] = [
   ['electrique', 'locomotive', 0, '#12a5a0* 184 6680 8298 | #22302a 332 2194 3191 | #bfe3f2 32 704 1056 | #d9a860 96 472 889 | #f4dc3a 84 194 257 | #fff3b0 80 138 220 | #ffffff 64 369 428 | #ffffff* 168 6479 6474'],
@@ -19,7 +20,7 @@ const TRAINS: [ModeleLoco, GenreVehicule, number, string][] = [
   ['electrique', 'wagon', 1, '#12a5a0* 12 560 309 | #22302a 192 1254 2186 | #d9a860 96 375 700 | #e86aa6* 12 1408 1477 | #f4dc3a* 140 6843 8794 | #f4f6f8* 12 952 671'],
   ['electrique', 'voiture', 0, '#22302a 192 1254 2186 | #bfe3f2 80 451 1392 | #d9a860 96 375 700 | #e86aa6* 92 6211 10595 | #ffffff* 76 3510 5141'],
   ['electrique', 'voiture', 1, '#22302a 192 1254 2186 | #bfe3f2 80 451 1392 | #d9a860 96 375 700 | #f4dc3a* 92 6211 10595 | #ffffff* 76 3510 5141'],
-  ['vapeur', 'locomotive', 0, '#1f5f4a 84 97 129 | #1f5f4a* 124 6078 6272 | #22302a 924 8587 13156 | #22302a* 168 5645 5847 | #a8244c 32 500 972 | #bfe3f2 116 329 590 | #c8405f 192 1009 1997 | #f2b632 252 1706 1600 | #fff3b0 120 141 235'],
+  ['vapeur', 'locomotive', 0, '#1f5f4a 84 97 129 | #1f5f4a* 124 6078 6272 | #22302a 924 8587 13156 | #22302a* 168 5645 5847 | #a8244c 32 500 986 | #bfe3f2 116 329 590 | #c8405f 192 1009 1997 | #f2b632 312 1747 1727 | #fff3b0 120 141 235'],
   ['vapeur', 'wagon', 0, '#22302a 192 1254 2186 | #8a5a2b* 140 6843 8794 | #c99a5b* 240 4925 5012 | #d9a860 96 375 700 | #e8c48a 240 711 576'],
   ['vapeur', 'wagon', 1, '#22302a 192 1254 2186 | #5a7d3a* 140 6843 8794 | #c99a5b* 240 4925 5012 | #d9a860 96 375 700 | #e8c48a 240 711 576'],
   ['vapeur', 'voiture', 0, '#22302a 192 1254 2186 | #22302a* 76 3510 5141 | #8a5a2b* 92 6211 10595 | #bfe3f2 80 451 1392 | #d9a860 96 375 700'],
@@ -67,6 +68,7 @@ function pareil(vu: string, attendu: string, nom: string) {
 
 const entier = (f: Forme) => [
   ...f.caisse,
+  ...(f.bielle ? [{ ...f.bielle.forme, positions: f.bielle.forme.positions.map((v, i) => v + [0, ...placerBielle(f.bielle!, 0)][i % 3]!) }] : []),
   ...f.roues.map(({ x, z, rayon, forme }) => ({ ...forme, positions: forme.positions.map((v, i) => v + [x, rayon, z][i % 3]!) })),
 ]
 

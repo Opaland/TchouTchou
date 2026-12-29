@@ -594,11 +594,11 @@ test('le train est vivant : roues qui tournent, caisse qui penche en courbe, wag
   // … et la locomotive a déjà tourné quand son dernier wagon est encore dans l'alignement d'avant.
   const pli = (s: Sonde) => Math.abs(((s.vehicules[0]!.cap - s.vehicules[2]!.cap + 540) % 360) - 180)
   await expect.poll(async () => pli(await sonde(page)), { timeout: 60_000, intervals: [100] }).toBeGreaterThan(10)
-  // Les roues tournent de ce que le train avance : un tour de roue pour 44 mm.
+  // Les roues tournent de ce que le train avance, chacune selon son rayon : 6,5 mm devant, 5,5 mm derrière.
   const s = await sonde(page)
   expect(s.distance).toBeGreaterThan(200)
-  expect(s.vehicules[0]!.roue).toBeCloseTo(s.distance / 7, 3)
-  expect(s.vehicules[1]!.roue).toBeCloseTo((s.distance - 62) / 7, 3)
+  expect(s.vehicules[0]!.roue).toBeCloseTo(s.distance / 6.5, 3)
+  expect(s.vehicules[1]!.roue).toBeCloseTo((s.distance - 62) / 5.5, 3)
 
   // À l'arrêt le train se redresse, et le pays continue de vivre : l'image change encore.
   await arreter(page)
