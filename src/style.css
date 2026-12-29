@@ -1403,3 +1403,6 @@ main:has(.atelier) { padding-bottom: 0; }
 .croiser ol, .croiser ul { padding-left: 1.4rem; display: grid; gap: 0.5rem; }
 .croiser figcaption span { flex: 1 1 9rem; }
 .croiser .manque { font-weight: 700; }
+/* « 2. » puis « 1 droite » : le numéro du dessin se détache du nombre de pièces. */
+.croiser li { padding-left: 0.6rem; }
+.croiser ol > li::marker { font-weight: 800; color: var(--vert); }
