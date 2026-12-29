@@ -21,8 +21,8 @@ export function empreinte(lots: readonly Vrac[]): string {
       e[0]!++
       // L'aire vue de sa normale : une face à l'envers la ferait baisser.
       e[1]! += face.reduce((s, x, axe) => s + x * normale[axe]!, 0) / 6
-      // Où elle est, et de quel côté elle regarde.
-      e[2]! += (Math.hypot(...face) / 2) * (centre[0]! ** 2 + 2 * centre[1]! + 3 * centre[2]!) + face[0]! * centre[0]! + face[2]! * centre[2]!
+      // Où elle est, et de quel côté elle regarde. Le terme impair en x distingue une pièce de son reflet.
+      e[2]! += (Math.hypot(...face) / 2) * (centre[0]! ** 2 + centre[0]! * (5 + centre[2]! ** 2 / 100) + 2 * centre[1]! + 3 * centre[2]!) + face[0]! * centre[0]! + face[2]! * centre[2]!
     })
   }
   return [...parTeinte].sort(([a], [b]) => (a < b ? -1 : 1)).map(([t, [n, aire, place]]) => `${t} ${n} ${aire!.toFixed(0)} ${(place! / 100).toFixed(0)}`).join(' | ')

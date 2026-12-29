@@ -66,7 +66,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 #### Préparations techniques
 
 - Les trains et les pièces particulières sont dessinés une seule fois, pour les
-  deux vues en relief et pour le jeu : une locomotive corrigée l’est partout.
+  deux vues en relief et pour « Mon circuit » dans le jeu ; les trains des niveaux
+  gardent leur dessin.
 - Des parcours de test au clavier et à deux joueurs, et les niveaux 7 et 8 réussis
   même après une longue attente.
 

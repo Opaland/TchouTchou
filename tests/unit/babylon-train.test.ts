@@ -1,21 +1,26 @@
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { Scene } from '@babylonjs/core/scene'
-import { creerTrain, type OptionsTrain } from '../../src/babylon/train'
+import { creerTrain, poserSur, type OptionsTrain } from '../../src/babylon/train'
 import { construireLocomotive, construireWagon } from '../../src/babylon/vehicules'
 import { coinsDesPieces, habiller, piecesPosees } from '../../src/babylon/voie'
-import { echantillonner, type Circuit, type Element } from '../../src/domaine/circuit'
+import { echantillonner, longueurTotale, type Circuit, type Element } from '../../src/domaine/circuit'
+import { creerParcours } from '../../src/domaine/conduite'
 import { D, DESCEND, G, L, MONTE } from '../../src/domaine/formes'
-import { LOCOMOTIVES } from '../../src/domaine/locomotives'
-import { MATERIEL_VIDE } from '../../src/domaine/materiel'
+import { locomotive, LOCOMOTIVES } from '../../src/domaine/locomotives'
+import { longueurTrain, MATERIEL_VIDE } from '../../src/domaine/materiel'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
-import { U } from '../../src/jeu/rendu/outils'
+import { lineaire, U } from '../../src/jeu/rendu/outils'
 import { CREUX } from '../../src/jeu/rendu/voie'
+
+// Ici, pas de canevas pour dessiner l'image d'une bouffée : le panache se juge sans elle.
+vi.mock('../../src/jeu/rendu/textures', async (original) => ({ ...(await original<object>()), bouffee: () => null }))
 
 const cat = indexer(catalogue(COTES_DEFAUT))
 const moteur = new NullEngine()
@@ -39,6 +44,22 @@ const lieu = (n: TransformNode) => {
 }
 /** Le bout d'un vecteur attaché au véhicule, dans la scène. */
 const vers = (n: TransformNode, v: Vector3) => Vector3.TransformNormal(v, n.computeWorldMatrix(true))
+/** Les teintes écrites dans les sommets, telles que les lit la carte graphique. */
+const ecrite = (c: readonly number[]) => c.map((v) => v.toFixed(3)).join()
+const teintesDe = (ms: readonly AbstractMesh[]) => new Set(ms.flatMap((m) => {
+  const c = m.getVerticesData(VertexBuffer.ColorKind) ?? []
+  return Array.from({ length: c.length / 4 }, (_, i) => ecrite([c[4 * i]!, c[4 * i + 1]!, c[4 * i + 2]!]))
+}))
+const attendues = (teintes: readonly string[]) => new Set(teintes.map((t) => ecrite(lineaire(t).asArray())))
+/** L'écart entre la normale écrite et celle de la face, 1 quand elles se confondent : le pire sommet de l'objet. Au bord d'une pièce tournée, elle s'en écarte beaucoup, sans jamais regarder dedans. */
+const pireNormale = (m: AbstractMesh) => {
+  const [p, n] = [m.getVerticesData(VertexBuffer.PositionKind)!, m.getVerticesData(VertexBuffer.NormalKind)!]
+  const faces: number[] = []
+  VertexData.ComputeNormals(p, m.getIndices()!, faces)
+  let pire = 1
+  for (let i = 0; i < p.length; i += 3) pire = Math.min(pire, n[i]! * faces[i]! + n[i + 1]! * faces[i + 1]! + n[i + 2]! * faces[i + 2]!)
+  return pire
+}
 
 describe('le train de la nouvelle vue', () => {
   it('part et s’arrête en douceur, et ses roues tournent d’autant qu’il avance, petites ou grandes', () => {
@@ -145,6 +166,96 @@ describe('le train de la nouvelle vue', () => {
     }
   })
 
+  it('chaque véhicule porte ses teintes, et les wagons alternent les deux leurs', () => {
+    for (const { id, nom } of LOCOMOTIVES) {
+      const t = monter(circuit(...fois(L, 10)), { modele: id, materiel: { locomotive: 1, wagon: 2, voiture: 0 } })
+      t.vehicules.forEach((v, i) => {
+        const forme = i === 0 ? construireLocomotive(id) : construireWagon(id, i - 1, v.genre as 'wagon' | 'voiture')
+        const peints = forme.caisse.filter((lot) => !lot.matiere).flatMap((lot) => lot.teintes)
+        expect(teintesDe(v.caisse.getChildMeshes()), `${nom}, ${i}`).toEqual(attendues(peints))
+        expect(teintesDe(v.roues.flatMap((r) => r.noeud.getChildMeshes())), `${nom}, roues ${i}`).toEqual(attendues(forme.roues.flatMap((r) => r.forme.teintes)))
+      })
+    }
+    const t = monter(ROND, { modele: 'vapeur', materiel: { locomotive: 1, wagon: 4, voiture: 0 } })
+    const [un, deux] = locomotive('vapeur').wagons.map((c) => ecrite(lineaire(c).asArray()))
+    const vues = t.vehicules.slice(1).map((v) => teintesDe(v.caisse.getChildMeshes()))
+    expect(vues.map((v) => [v.has(un!), v.has(deux!)])).toEqual([[true, false], [false, true], [true, false], [false, true]])
+  })
+
+  it('chaque face est éclairée du côté qu’elle regarde', () => {
+    for (const { id, nom } of LOCOMOTIVES) for (const m of monter(circuit(...fois(L, 10)), { modele: id }).maillages) expect(pireNormale(m), `${nom}, ${m.name}`).toBeGreaterThan(0.1)
+  })
+
+  it('la fumée sort en marche et pas à l’arrêt, juste au-dessus de la locomotive', () => {
+    const t = monter(ROND, { modele: 'vapeur', fumee: true })
+    const [loco] = t.vehicules
+    const scene = loco!.racine.getScene()
+    expect(scene.particleSystems).toHaveLength(1)
+    const [panache] = scene.particleSystems
+    expect(panache!.emitRate).toBe(0)
+    aller(t, 300)
+    expect(panache!.emitRate).toBeGreaterThan(5)
+    // Dans le repère de la locomotive : au-dessus de sa caisse, vers l'avant, au milieu.
+    const bouche = lieu(panache!.emitter as AbstractMesh).subtract(lieu(loco!.racine))
+    const vu = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)].map((axe) => Vector3.Dot(bouche, vers(loco!.caisse, axe)))
+    expect(vu[0]).toBeCloseTo(25, 0)
+    expect(vu[1]).toBeCloseTo(45, 0)
+    expect(vu[2]).toBeCloseTo(0, 0)
+    t.definirAllure('arret')
+    for (let i = 0; i < 100; i++) t.avancer(0.05)
+    expect(panache!.emitRate).toBe(0)
+    t.detruire()
+    expect(scene.particleSystems).toHaveLength(0)
+    // Ni sans cheminée, ni quand on n'en veut pas.
+    for (const o of [{ modele: 'electrique', fumee: true }, { modele: 'vapeur', fumee: false }] as const) expect(monter(ROND, o).vehicules[0]!.racine.getScene().particleSystems).toHaveLength(0)
+  })
+
+  it('la caisse tressaute en roulant, jamais à l’arrêt ni quand on n’en veut pas', () => {
+    const suivre = (secousses: boolean) => {
+      const t = monter(circuit(...fois(L, 10)), { secousses })
+      const { caisse } = t.vehicules[0]!
+      expect([caisse.position.y, caisse.rotation.z].map(Math.abs)).toEqual([0, 0])
+      t.definirAllure('vite')
+      const vus = Array.from({ length: 200 }, () => {
+        t.avancer(0.02)
+        return [caisse.position.y / U, caisse.rotation.z] as const
+      })
+      const large = (k: 0 | 1) => Math.max(...vus.map((v) => v[k])) - Math.min(...vus.map((v) => v[k]))
+      t.definirAllure('arret')
+      for (let i = 0; i < 100; i++) t.avancer(0.05)
+      expect([caisse.position.y, caisse.rotation.z].map(Math.abs)).toEqual([0, 0])
+      return [large(0), large(1)]
+    }
+    const [haut, tangue] = suivre(true)
+    // Un frémissement, pas un saut : moins d'un millimètre, moins de deux degrés.
+    expect(haut).toBeGreaterThan(0.4)
+    expect(haut).toBeLessThan(1)
+    expect(tangue).toBeGreaterThan(0.01)
+    expect(tangue).toBeLessThan(0.035)
+    expect(suivre(false)).toEqual([0, 0])
+  })
+
+  it('sur une voie ouverte, le train est raccourci pour tenir sur ses rails', () => {
+    const materiel = { locomotive: 1, wagon: 6, voiture: 0 }
+    const ouverte = circuit(L, L)
+    const n = monter(ouverte, { materiel }).vehicules.length
+    expect(n).toBeGreaterThan(1)
+    expect(n).toBeLessThan(7)
+    expect(longueurTrain(n)).toBeLessThanOrEqual(longueurTotale(ouverte, cat))
+    expect(monter(ROND, { materiel }).vehicules).toHaveLength(7)
+  })
+
+  it('au bout d’une voie qui finit en l’air, le train ne se dresse pas ; sur un vrai pont, il suit toute la pente', () => {
+    const pire = (c: Circuit) => {
+      const p = creerParcours(echantillonner(c, cat, 6))
+      return Math.max(...Array.from({ length: Math.ceil(p.total) }, (_, d) => Math.abs(poserSur(p, d, 18).tangage))) * (180 / Math.PI)
+    }
+    // Un rond qui monte sans redescendre : le dernier rail finit juste au-dessus du premier.
+    expect(pire(circuit(...fois(G, 4), MONTE, ...fois(G, 4), L))).toBeCloseTo(30, 6)
+    expect(pire(PONT)).toBeGreaterThan(24)
+    expect(pire(PONT)).toBeLessThan(26)
+  })
+
   it('sans voie, pas de train, et rien ne casse', () => {
     expect(creerTrain(new Scene(moteur), circuit(), cat, OPTIONS)).toBeNull()
   })
@@ -190,6 +301,17 @@ describe('les pièces particulières de la nouvelle vue', () => {
             expect(p[i + rang]! / U, id).toBeLessThan(Math.max(...vus) + 0.01)
           }
         }
+      }
+    }
+  })
+
+  it('elles gardent leurs teintes, et chaque face est éclairée du côté qu’elle regarde, tournées ou non', () => {
+    const TEINTES: Record<string, string[]> = { 'clochette-brio': ['#dcb26c', '#22302a', '#f2b632'], 'aiguillage-gauche': ['#dcb26c'], 'pont-arcs': ['#d63a2f'] }
+    for (const { id } of [...cat.values()].filter((t) => t.habit)) {
+      for (const avant of [[], [G], [D, D]]) {
+        const m = habiller(new Scene(moteur), piecesPosees(circuit(...avant, { piece: id }), cat), 40)!
+        expect(pireNormale(m), id).toBeGreaterThan(0.5)
+        if (TEINTES[id]) expect(teintesDe([m]), id).toEqual(attendues(TEINTES[id]))
       }
     }
   })

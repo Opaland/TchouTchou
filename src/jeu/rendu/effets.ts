@@ -20,6 +20,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera'
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
 import type { Scene } from '@babylonjs/core/scene'
@@ -210,10 +211,11 @@ export function precipitations(scene: Scene, genre: 'pluie' | 'neige', qualite: 
 }
 
 /** Les bouffées de la cheminée : elles grossissent, pâlissent et montent. `taille` : 1 pour les gros trains du jeu. */
-export function fumee(scene: Scene, id: string, emetteur: Mesh, nuit: number, taille = 1): ParticleSystem {
+export function fumee(scene: Scene, id: string, emetteur: TransformNode, nuit: number, taille = 1): ParticleSystem {
   const f = new ParticleSystem(`fumee-${id}`, 220, scene)
   f.particleTexture = bouffee(scene, 'fumee')
-  f.emitter = emetteur
+  // Babylon annonce un maillage, mais ne lit que la place de l'émetteur dans la scène.
+  f.emitter = emetteur as AbstractMesh
   f.minEmitBox = new Vector3(-0.25, 0, -0.25).scaleInPlace(taille)
   f.maxEmitBox = new Vector3(0.25, 0.2, 0.25).scaleInPlace(taille)
   f.direction1 = new Vector3(-0.8, 4.5, -0.8).scaleInPlace(taille)

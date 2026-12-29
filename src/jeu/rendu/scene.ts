@@ -225,7 +225,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     }
     objets.set(id, liste)
     const loco = liste.find((x) => x.cheminee)
-    if (loco && !o.calme && o.fumee !== false) fumees.set(id, fumee(scene, id, loco.cheminee as unknown as Mesh, TEMPS[ambiance].nuit))
+    if (loco && !o.calme && o.fumee !== false) fumees.set(id, fumee(scene, id, loco.cheminee!, TEMPS[ambiance].nuit))
   }
 
   const effacerRame = (id: string) => {
@@ -563,7 +563,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     for (const [id, f] of fumees) {
       f.dispose(false)
       const loco = objets.get(id)!.find((x) => x.cheminee)!
-      fumees.set(id, fumee(scene, id, loco.cheminee as unknown as Mesh, t.nuit))
+      fumees.set(id, fumee(scene, id, loco.cheminee!, t.nuit))
     }
     mettreEffets()
   }

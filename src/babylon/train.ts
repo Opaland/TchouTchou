@@ -46,6 +46,9 @@ export interface Train {
 /** Les bouffées du jeu sont faites pour ses gros trains : ici, à la taille du jouet. */
 const BOUFFEES = 0.5
 
+/** Le plus raide des ponts monte à 25° ; au bout d'une voie qui finit en l'air, le train ne se dresse pas davantage que ceci, en radians. */
+const TANGAGE_MAX = Math.PI / 6
+
 /** Où se tient un véhicule dont le milieu est à `distance` : posé par ses deux essieux, comme un vrai. Millimètres, degrés, radians. */
 export function poserSur(parcours: Parcours, distance: number, empattement: number): { x: number; y: number; z: number; cap: number; tangage: number } {
   const [a, b] = [parcours.position(distance + empattement), parcours.position(distance - empattement)]
@@ -54,7 +57,7 @@ export function poserSur(parcours: Parcours, distance: number, empattement: numb
     y: (a.y + b.y) / 2,
     z: (a.z + b.z) / 2,
     cap: (Math.atan2(a.y - b.y, a.x - b.x) * 180) / Math.PI,
-    tangage: Math.atan2(a.z - b.z, Math.hypot(a.x - b.x, a.y - b.y)),
+    tangage: Math.max(-TANGAGE_MAX, Math.min(TANGAGE_MAX, Math.atan2(a.z - b.z, Math.hypot(a.x - b.x, a.y - b.y)))),
   }
 }
 
@@ -114,7 +117,7 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
     const bouche = new TransformNode('bouche', scene)
     bouche.parent = vehicules[0]!.caisse
     bouche.position.set(...(versAvant(cheminee).map((v) => v * U) as [number, number, number]))
-    panache = fumee(scene, 'train', bouche as unknown as Mesh, o.nuit ? 1 : 0, BOUFFEES)
+    panache = fumee(scene, 'train', bouche, o.nuit ? 1 : 0, BOUFFEES)
   }
 
   let allure: Allure = 'arret'
@@ -131,9 +134,10 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
       // Il penche vers l'intérieur de la courbe, sans à-coup d'une courbe à l'autre.
       const penche = o.penche ? (devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180 : 0
       v.caisse.rotation.x += (penche - v.caisse.rotation.x) * Math.min(1, dt * 5)
-      if (!o.secousses) return
-      v.caisse.position.y = Math.sin(d * 0.11 + i) * 0.45 * ratio * U
-      v.caisse.rotation.z = -Math.sin(d * 0.052 + i * 2) * 0.014 * ratio
+      if (o.secousses) {
+        v.caisse.position.y = Math.sin(d * 0.11 + i) * 0.45 * ratio * U
+        v.caisse.rotation.z = -Math.sin(d * 0.052 + i * 2) * 0.014 * ratio
+      }
     })
     if (panache) panache.emitRate = locomotive(o.modele).fumee && vitesse > 4 ? 8 + ratio * 14 : 0
   }

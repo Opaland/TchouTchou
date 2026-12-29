@@ -22,7 +22,7 @@ export function habitEnRelief(habit: Habit, longueur: number, largeur: number, e
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(s.normales, 3))
     const m = new THREE.Mesh(geo, mat(s.matiere.couleur))
     m.castShadow = s.ombre
-    // Seule la plaque, à plat sous le rail, reçoit les ombres : elle est la seule à ne pas en porter.
+    // La plaque et son disque, à plat sous le rail, reçoivent les ombres : ils sont les seuls à ne pas en porter.
     m.receiveShadow = !s.ombre
     g.add(m)
   }

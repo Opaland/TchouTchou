@@ -147,7 +147,7 @@ export function tournage(profil: V2[], pans: number, matiere: Matiere, ombre = f
 
 const aire2 = (a: V2, b: V2, c: V2) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 
-/** Découpe un contour, même creux, en triangles : on lui coupe les oreilles une à une. */
+/** Découpe un contour, même creux, en triangles : on lui coupe les oreilles une à une. Un contour qui se croise ou se répète est refusé : il laisserait un trou. */
 export function trianguler(contour: V2[]): [V2, V2, V2][] {
   const tour = contour.reduce((s, p, i) => s + p[0] * contour[(i + 1) % contour.length]![1] - contour[(i + 1) % contour.length]![0] * p[1], 0)
   const reste = tour < 0 ? [...contour].reverse() : [...contour]
@@ -159,7 +159,7 @@ export function trianguler(contour: V2[]): [V2, V2, V2][] {
       if (aire2(a, b, c) <= 1e-9) return false
       return !reste.some((p) => p !== a && p !== b && p !== c && aire2(a, b, p) >= 0 && aire2(b, c, p) >= 0 && aire2(c, a, p) >= 0)
     })
-    if (i < 0) break
+    if (i < 0) throw new Error(`Ce contour ne se découpe pas : ${JSON.stringify(contour)}`)
     triangles.push([reste[(i + n - 1) % n]!, reste[i]!, reste[(i + 1) % n]!])
     reste.splice(i, 1)
   }
