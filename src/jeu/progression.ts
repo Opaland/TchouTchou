@@ -97,10 +97,11 @@ export function lireJeu(): Partial<Record<Joueur, Etoiles>> {
   return Object.fromEntries(JOUEURS.map((j) => [j.id, lireEtoiles(j.id)] as const).filter(([, e]) => Object.keys(e).length > 0))
 }
 
-/** À qui passer la main : les autres joueurs qui ont déjà des étoiles. Un animal jamais utilisé n'est personne. */
+/** À qui passer la main : les joueurs qui ont déjà des étoiles, et les animaux que personne n'a encore pris. */
 export function autresJoueurs(joueur: Joueur) {
   const jeu = lireJeu()
-  return JOUEURS.filter((j) => j.id !== joueur && jeu[j.id])
+  const autres = JOUEURS.filter((j) => j.id !== joueur)
+  return { connus: autres.filter((j) => jeu[j.id]), libres: autres.filter((j) => !jeu[j.id]) }
 }
 
 /** Le record à rappeler après une partie de `n` étoiles ; `null` si elle l'égale ou le bat. */

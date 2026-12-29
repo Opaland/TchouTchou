@@ -61,8 +61,9 @@ test('à deux : une partie moins bonne rappelle le record, puis la main passe et
   await expect(carte.getByRole('img', { name: 'Renard', exact: true })).toBeVisible()
   await expect(carte.getByLabel('2 étoiles sur 3', { exact: true })).toBeVisible()
   await expect(carte.getByRole('img', { name: 'Ton record : 3 étoiles sur 3' })).toBeVisible()
-  const relais = carte.getByRole('group', { name: 'À qui le tour ?' }).getByRole('button')
+  const relais = carte.getByRole('button', { name: /^Au tour de / })
   await expect(relais).toHaveCount(1)
+  await toutTient(page, 'carte-record')
   for (const [largeur, hauteur] of [[320, 568], [360, 740], [390, 844], [740, 360], [820, 1180]] as const) {
     await page.setViewportSize({ width: largeur, height: hauteur })
     await expect(relais).toBeInViewport({ ratio: 1 })
@@ -92,16 +93,87 @@ test('à deux : une partie moins bonne rappelle le record, puis la main passe et
   await expect(animal(page, 'Grenouille')).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('seul à jouer : la carte de fin ne propose personne d’autre', async ({ page }) => {
-  test.setTimeout(150_000)
+const ECRANS = [[320, 568, 100], [360, 740, 100], [740, 360, 100], [320, 568, 200], [360, 740, 200], [740, 360, 200]] as const
+
+/** À chaque taille d'écran : tout est visible sans défiler, rien ne se chevauche, chaque animal est assez gros. */
+async function toutTient(page: Page, nom: string) {
+  const carte = page.locator('.jeu-bravo')
+  for (const [largeur, hauteur, texte] of ECRANS) {
+    const ou = `${nom}, ${largeur} × ${hauteur}, texte à ${texte} %`
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%` }, texte)
+    expect(await carte.evaluate((e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight]), ou).toEqual([0, 0])
+    const blocs = await carte.locator('h2, .jeu-etoiles:visible, li, h3, button').evaluateAll((es) =>
+      es.map((e) => {
+        const { left, right, top, bottom } = e.getBoundingClientRect()
+        return { nom: e.getAttribute('aria-label') ?? e.textContent, animal: !!e.closest('.jeu-relais'), left, right, top, bottom, dans: es.filter((x) => x !== e && x.contains(e)).length }
+      }).filter((b) => !b.dans),
+    )
+    expect(blocs.length, ou).toBeGreaterThan(4)
+    for (const [i, b] of blocs.entries()) {
+      expect(Math.min(b.left, b.top, largeur - b.right, hauteur - b.bottom), `${ou} : « ${b.nom} » sort de l’écran`).toBeGreaterThanOrEqual(0)
+      if (b.animal) expect(Math.min(b.right - b.left, b.bottom - b.top), `${ou} : « ${b.nom} »`).toBeGreaterThanOrEqual(60)
+      for (const c of blocs.slice(i + 1)) expect(Math.min(b.right, c.right) - Math.max(b.left, c.left) > 1 && Math.min(b.bottom, c.bottom) - Math.max(b.top, c.top) > 1, `${ou} : « ${b.nom} » sur « ${c.nom} »`).toBe(false)
+    }
+    if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/${nom}-${texte}-${largeur}x${hauteur}.png` })
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = '' })
+}
+
+test('la première fois à deux : la carte de fin montre les animaux, et l’autre enfant prend la main', async ({ page }) => {
+  test.setTimeout(240_000)
   await ouvrirLeJeu(page)
   await page.getByRole('button', { name: /^Niveau 1,/ }).click()
   await gagner(page)
   const carte = page.getByRole('dialog', { name: 'Bravo !' })
-  await expect(carte.getByRole('img', { name: 'Renard', exact: true })).toBeVisible()
-  await expect(carte.getByRole('group', { name: 'À qui le tour ?' })).toHaveCount(0)
   await expect(carte.getByRole('img', { name: /^Ton record/ })).toHaveCount(0)
-  await expect(carte.getByRole('button')).toHaveText(['Niveau suivant', 'Rejouer', 'Retour'])
+  // Qui joue seul ne voit qu'un bouton de plus, et Entrée va toujours au niveau suivant.
+  const ouvrir = carte.getByRole('button', { name: 'À qui le tour ?' })
+  await expect(carte.getByRole('button')).toHaveCount(4)
+  await expect(bouton(page, 'Niveau suivant')).toBeFocused()
+  await toutTient(page, 'carte-seul')
+
+  // Un doigt qui tape deux fois ouvre les animaux, sans en choisir un.
+  await ouvrir.dblclick()
+  const animaux = carte.getByRole('button', { name: /^Au tour de / })
+  await expect(animaux).toHaveCount(3)
+  await expect(animaux.first()).toBeFocused()
+  await toutTient(page, 'carte-animaux')
+  // Changer d'avis, au doigt puis au clavier : la carte revient, sans perdre sa place.
+  await page.waitForTimeout(500)
+  await carte.getByRole('button', { name: 'Fermer' }).dblclick()
+  await expect(animaux).toHaveCount(0)
+  await expect(ouvrir).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(animaux).toHaveCount(3)
+  await page.keyboard.press('Escape')
+  await expect(ouvrir).toBeFocused()
+  await page.keyboard.press('Enter')
+  await carte.getByRole('button', { name: 'Au tour de Panda' }).press('Enter')
+
+  await expect(carte).toBeHidden()
+  await expect(page.getByRole('heading', { name: '1. Premier départ' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Joueur : Panda' })).toBeVisible()
+  expect(await etat(page)).toMatchObject({ commencee: false, temps: 0 })
+  await gagner(page)
+  // Désormais le renard se choisit d'un seul appui, et les autres animaux restent à portée.
+  await expect(carte.getByRole('button', { name: 'Au tour de Renard' })).toBeVisible()
+  await toutTient(page, 'carte-un-autre')
+  await carte.getByRole('button', { name: 'Un autre animal' }).click()
+  await expect(animaux).toHaveCount(3)
+  const { renard, autres } = await etoilesGardees(page)
+  expect(renard.depart).toBeGreaterThan(0)
+  expect(autres.etoiles.panda.depart).toBeGreaterThan(0)
+})
+
+test('au clavier, « Rejouer » ramène au titre du niveau', async ({ page }) => {
+  test.setTimeout(150_000)
+  await ouvrirLeJeu(page)
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  await gagner(page)
+  await bouton(page, 'Rejouer').press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Bravo !' })).toBeHidden()
+  await expect(page.getByRole('heading', { name: '1. Premier départ' })).toBeFocused()
 })
 
 const SEPT = { depart: 1, 'trois-gares': 1, colline: 1, aiguillage: 1, 'wagon-oublie': 1, 'deux-boucles': 1, 'train-lent': 1 }
@@ -154,6 +226,63 @@ test('« Mon circuit », en haut du menu, ouvre le dernier circuit gardé où l�
   await raccourci.click()
   await expect(page.getByRole('heading', { name: 'Le rond de Zélie' })).toBeVisible()
   await expect(toile(page)).toBeVisible()
+})
+
+test('au niveau 7, toucher l’aiguillage sous le train gris le fait partir, comme l’écran le promet', async ({ page }) => {
+  await ouvrirLeJeu(page, SEPT)
+  await page.getByRole('button', { name: /^Niveau 7,/ }).click()
+  await page.getByRole('button', { name: /^Aiguillage \d+ : .*occupé/ }).first().click({ force: true })
+  await expect(page.getByRole('status')).toContainText('attends qu’il soit passé')
+  await expect.poll(async () => (await etat(page)).rames.find((r) => r.id === 'gris')!.vitesse).toBeGreaterThan(20)
+})
+
+for (const [largeur, hauteur, texte] of [[1180, 820, 100], [390, 844, 100], [360, 740, 100], [740, 360, 100], [320, 568, 100], [360, 740, 200]] as const) {
+  test(`« Mon circuit » reste sous la main plus loin dans les niveaux, à ${largeur} × ${hauteur}, texte à ${texte} %`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.addInitScript((t) => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = `${t}%` }), texte)
+    await ouvrirLeJeu(page, { ...SEPT, croisement: 1 }, {}, [ROND, OUVERT])
+    await expect.poll(() => page.evaluate(() => document.scrollingElement!.scrollTop)).toBeGreaterThan(100)
+    // Un seul à l'écran : le grand dessin en haut du menu, ou le petit à côté des animaux.
+    const raccourci = page.locator('.jeu-petit-circuit')
+    await expect(raccourci).toHaveAccessibleName('Mon circuit Le rond de Zélie')
+    await expect(raccourci).toBeInViewport({ ratio: 0.99 })
+    const qui = page.getByRole('group', { name: 'Qui joue ?' })
+    await expect(qui).toBeInViewport({ ratio: 0.99 })
+    const boutons = [raccourci, ...(await qui.getByRole('button').all())]
+    const places = await Promise.all(boutons.map(async (b) => (await b.boundingBox())!))
+    for (const [i, b] of places.entries()) {
+      expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(60)
+      expect(b.x).toBeGreaterThanOrEqual(0)
+      expect(b.x + b.width).toBeLessThanOrEqual(largeur)
+      // Sur la même rangée que les animaux, sans en recouvrir un : le chemin garde sa hauteur.
+      expect(Math.abs(b.y - places[1]!.y)).toBeLessThan(10)
+      for (const c of places.slice(i + 1)) expect(Math.min(b.x + b.width, c.x + c.width) - Math.max(b.x, c.x)).toBeLessThanOrEqual(0)
+    }
+    if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/menu-loin-${texte}-${largeur}x${hauteur}.png` })
+    // Remonté en haut, le grand dessin revient et le petit s'efface, sans que les animaux bougent de côté.
+    await page.evaluate(() => scrollTo(0, 0))
+    await expect(page.locator('.jeu-petit-circuit')).toHaveCount(0)
+    expect((await qui.getByRole('button').last().boundingBox())!.x).toBeCloseTo(places[4]!.x, 0)
+    if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/menu-haut-${texte}-${largeur}x${hauteur}.png` })
+    await page.evaluate(() => scrollTo(0, 9999))
+    await raccourci.click()
+    await expect(page.getByRole('heading', { name: 'Le rond de Zélie' })).toBeVisible()
+  })
+}
+
+test('jeu libre : le train qui roule tout seul dit qu’il attend l’enfant, puis part avec lui', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await ouvrirLeJeu(page, {}, {}, [ROND])
+  await page.getByRole('button', { name: /^Mon circuit/ }).click()
+  await expect(page.getByRole('status')).toContainText('À toi !')
+  await expect(page.getByText('Il partira avec toi.')).toHaveCount(0)
+  await bouton(page, 'Un train qui roule tout seul').click()
+  await expect(page.getByRole('status')).toContainText('Il partira avec toi.')
+  await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 })
+  if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/libre-320.png` })
+  await bouton(page, 'Doucement').click()
+  await expect(page.getByText('Il partira avec toi.')).toHaveCount(0)
 })
 
 test('sans circuit gardé, ou quand aucun ne se joue, pas de raccourci', async ({ page }) => {

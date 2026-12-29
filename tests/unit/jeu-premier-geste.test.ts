@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { NIVEAUX } from '../../src/jeu/domaine/niveaux'
-import { avancer, basculer, commander, creerPartie, etoiles, inverser, rame, type Partie } from '../../src/jeu/domaine/partie'
+import { aiguillageBloque, avancer, basculer, commander, creerPartie, etoiles, inverser, rame, type Partie } from '../../src/jeu/domaine/partie'
+import { aiguillages } from '../../src/jeu/domaine/reseau'
 import { poseDuTrain } from '../../src/jeu/domaine/trains'
 import { resoudre } from './jeu-pilote'
 
@@ -68,6 +69,19 @@ for (const id of ['train-lent', 'croisement']) {
     })
   })
 }
+
+it('toucher l’aiguillage sous le train gris est refusé, mais le fait partir : sans cela, il y resterait pour toujours', () => {
+  const p = partie('train-lent')
+  const sousLeGris = aiguillages(p.reseau).find((a) => aiguillageBloque(p, a.id))!
+  expect(sousLeGris).toBeDefined()
+  const voie = p.aiguilles[sousLeGris.id]
+  expect(basculer(p, sousLeGris.id)).toBe(false)
+  expect(p.aiguilles[sousLeGris.id]).toBe(voie)
+  expect(p.commencee).toBe(true)
+  // Il finit par passer : attendre, comme l'écran le demande, suffit.
+  for (let i = 0; i < 400 && aiguillageBloque(p, sousLeGris.id); i++) avancer(p, 0.05)
+  expect(basculer(p, sousLeGris.id)).toBe(true)
+})
 
 it('ceux qui attendent devant un train déjà à quai montent sans attendre le premier geste', () => {
   const p = partie('chef-de-gare')
