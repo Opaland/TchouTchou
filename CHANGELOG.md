@@ -39,8 +39,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   locomotive choisie et les wagons et voitures comptés roulent sur la voie, montent
   les rampes et penchent dans les courbes. Un levier les arrête ou les lance. Le
   passage à niveau, la clochette, le pont à arcs, la plaque tournante et les
-  aiguillages y sont aussi. Le paysage viendra ensuite. Pour la voir : Réglages,
-  « Comparer avec la nouvelle vue ». Pas encore essayée sur un vrai téléphone.
+  aiguillages y sont aussi. Pour la voir : Réglages, « Comparer avec la nouvelle
+  vue ». Pas encore essayée sur un vrai téléphone.
+- **Elle montre aussi le paysage et les jouets.** Gare et voyageurs, ferme, moulin,
+  étang, maisons, grue, bus, promeneurs, collines, ballon et avion, et tout ce que
+  l’enfant a posé lui-même. On touche les bêtes, le moulin ou l’étang : ils
+  répondent, avec leur bruit. Les voyageurs montent quand le train s’arrête devant
+  eux. La nuit, les fenêtres s’allument. Il y manque encore le bruit du train, le
+  bouton « Gare », le jour et la nuit au doigt, et les clochettes de couleur.
 
 #### Corrections
 
@@ -70,6 +76,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- **Les décors et les jouets ne sont plus dessinés qu’une fois** : la même forme sert
+  aux deux vues en relief et au jeu. Rien ne change dans la vue d’aujourd’hui ni dans
+  le jeu : chaque objet a été comparé à celui d’avant.
 - Les trains et les pièces particulières sont dessinés une seule fois, pour les
   deux vues en relief et pour « Mon circuit » dans le jeu ; les trains des niveaux
   gardent leur dessin.
