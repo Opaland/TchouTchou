@@ -4,6 +4,7 @@ import { useAssistant } from '../etat/assistant'
 import { useCle, viserCle } from '../etat/cle'
 import { useMagasin } from '../etat/magasin'
 import { ENVIE_MAX } from '../ia/assistant'
+import { useDeuxGestes } from './appui'
 import { bonCode, tirerCode } from './codeAdulte'
 import { REGLES_ANTHROPIC } from './ComptagePhoto'
 import { Icone } from './Icone'
@@ -32,9 +33,10 @@ const SOUCIS: Record<Souci, string> = {
 /**
  * « Demander à Claude » : le parent écrit son envie, l'agent cherche avec le
  * moteur de l'application. L'envoi se paie : même porte des grands que le
- * comptage par photo.
+ * comptage par photo. `sansCircuit` : l'écran sait déjà qu'aucun circuit n'est
+ * possible, l'agent chercherait avec les mêmes rails et ne ferait que coûter.
  */
-export function Assistant() {
+export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
   const { envie, ouvert, deplier, etape, message, choix, souci, ecrire, lancer, arreter, recommencer, revoir } = useAssistant()
   const cle = useCle((s) => s.cle)
   const { cotes, ouvrir, aller } = useMagasin()
@@ -42,6 +44,10 @@ export function Assistant() {
   const [code, setCode] = useState<ReturnType<typeof tirerCode> | null>(null)
   const [tape, setTape] = useState('')
   const [faux, setFaux] = useState(false)
+  // « Demander » touché sans rien d'écrit : on dit quoi faire.
+  const [rien, setRien] = useState(false)
+  // La demande est payée : un seul appui, ou un tapotement d'enfant, ne l'abandonne pas.
+  const stop = useDeuxGestes(etape === 'attente')
 
   // À chaque étape, le clavier et le lecteur d'écran suivent ce qui vient d'apparaître.
   const corps = useRef<HTMLDivElement>(null)
@@ -57,7 +63,11 @@ export function Assistant() {
 
   const demander = (e: FormEvent) => {
     e.preventDefault()
-    if (envie.trim() === '') return
+    if (envie.trim() === '') {
+      setRien(true)
+      corps.current?.querySelector('textarea')?.focus()
+      return
+    }
     setTape('')
     setFaux(false)
     setCode(tirerCode())
@@ -98,8 +108,8 @@ export function Assistant() {
           <p className="avis attente" role="status" tabIndex={-1}>
             Claude essaie des circuits avec vos rails… Cela peut prendre une minute ou deux.
           </p>
-          <button type="button" className="bouton" onClick={arreter}>
-            Arrêter
+          <button type="button" className="bouton" onClick={(e) => stop.appuyer(e, arreter)} {...stop.props}>
+            {stop.arme ? 'Oui, arrêter et perdre la réponse' : 'Arrêter'}
           </button>
           <p className="note">Arrêter n’annule pas ce qui est déjà parti : cela peut être facturé.</p>
         </>
@@ -129,6 +139,15 @@ export function Assistant() {
           <button type="button" className="bouton autre-envie" onClick={recommencer}>
             Une autre envie
           </button>
+        </>
+      ) : sansCircuit ? (
+        <>
+          <p>{typo('L’application ne trouve aucun circuit possible pour l’instant : Claude chercherait avec les mêmes rails et n’en trouverait pas non plus. Rien n’est envoyé, rien n’est facturé. Le message plus haut dit quoi changer.')}</p>
+          {message && (
+            <button type="button" className="bouton" onClick={revoir}>
+              Revoir les derniers conseils
+            </button>
+          )}
         </>
       ) : code ? (
         <form className="question" onSubmit={confirmer} noValidate>
@@ -164,7 +183,15 @@ export function Assistant() {
           <label className="envie" htmlFor="envie">
             Votre envie
           </label>
-          <textarea id="envie" rows={3} maxLength={ENVIE_MAX} value={envie} placeholder="Un circuit avec un pont, qui tient dans 2 m sur 1 m 50" onChange={(e) => ecrire(e.target.value)} />
+          <textarea id="envie" rows={3} maxLength={ENVIE_MAX} value={envie} placeholder="Un circuit avec un pont, qui tient dans 2 m sur 1 m 50" onChange={(e) => {
+            setRien(false)
+            ecrire(e.target.value)
+          }} />
+          {rien && (
+            <p className="refus" role="alert">
+              {typo('Écrivez d’abord votre envie, par exemple : un circuit avec un pont.')}
+            </p>
+          )}
           {souci && (
             <p className="avis alerte" role="alert">
               {typo(SOUCIS[souci])}

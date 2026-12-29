@@ -5,6 +5,7 @@ import { useComptage } from '../etat/comptage'
 import { appliquer, chercherNouvelles, useMaj } from '../etat/maj'
 import { toutVu, useVue } from '../etat/vue'
 import nouveautes from '../nouveautes.json'
+import { useDeuxGestes } from './appui'
 import { typo } from './typo'
 
 /**
@@ -26,7 +27,9 @@ export function Nouvelles() {
     if (perimee) chercherNouvelles()
   }, [perimee])
   const attendre = (photos && !perimeePhotos) || compte || attendClaude
-  const conseils = useAssistant((a) => a.choix.length > 0)
+  const conseils = useAssistant((a) => a.message !== '')
+  // Des conseils payés à l'écran : la mise à jour les efface, elle se confirme d'un second appui.
+  const maj = useDeuxGestes(conseils && !attendre)
   return (
     <>
       {prete && (
@@ -34,8 +37,8 @@ export function Nouvelles() {
           <p role="status">{attendre ? typo('Une nouvelle version est prête. Terminez d’abord ce qui est en cours.') : 'Une nouvelle version est prête.'}</p>
           {conseils && !attendre && <p>La mise à jour effacera les conseils de Claude.</p>}
           {photos && !attendre && <p>Les photos choisies seront à reprendre.</p>}
-          <button type="button" className="bouton principal" disabled={attendre} onClick={appliquer}>
-            Mettre à jour
+          <button type="button" className="bouton principal" disabled={attendre} onClick={(e) => maj.appuyer(e, appliquer)} {...maj.props}>
+            {maj.arme ? 'Oui, mettre à jour et effacer les conseils' : 'Mettre à jour'}
           </button>
         </section>
       )}
