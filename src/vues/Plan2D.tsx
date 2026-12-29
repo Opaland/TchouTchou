@@ -40,6 +40,8 @@ interface Props {
     /** Un rail se touche sur le plan : où, en millimètres, et ce que vaut un pixel. */
     toucher?: (ou: { x: number; y: number }, mmParPx: number) => void
   }
+  /** Un rail se touche aussi sur un plan sans les repères de l'atelier : la boucle finie, avec son train. */
+  toucher?: (ou: { x: number; y: number }, mmParPx: number) => void
   /** Un petit train fait le tour du circuit ; `roule` faux, il attend sur la voie. */
   train?: { roule: boolean }
   /** Les tunnels à poser par-dessus une droite, sans ceux qui portent le pont : `true` pour un seul, ou leur nombre. */
@@ -256,7 +258,7 @@ const PIECE_COURTE = 100
 const GRAND_CIRCUIT = 1800
 const RAYON_RETOUCHE = 650
 
-function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
+function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose, toucher: auDoigt }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
   const sienne = useCaisseDesAppuis(cat)
   const caisse = autreCaisse ?? sienne
   const dessin = useMemo(() => {
@@ -347,7 +349,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
     </g>
   ))
 
-  const toucher = pose?.toucher ?? atelier?.toucher
+  const toucher = pose?.toucher ?? atelier?.toucher ?? auDoigt
   return (
     <svg
       className="plan"
@@ -355,7 +357,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       role="img"
       aria-label={titre}
       data-pose={pose ? '' : undefined}
-      data-toucher={atelier?.toucher ? '' : undefined}
+      data-toucher={atelier?.toucher || auDoigt ? '' : undefined}
       onClick={
         toucher &&
         ((ev) => {

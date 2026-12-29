@@ -218,6 +218,14 @@ export function Atelier() {
     poser(pieces, choisi)
     setVise(choisi + pieces.length)
   }
+  /** Un rail touché sur le plan, avec une vingtaine de pixels autour de la voie : la largeur d'un doigt d'enfant. */
+  const toucher =
+    n < 2 || cherche
+      ? undefined
+      : (ou: { x: number; y: number }, mmParPx: number) => {
+          const rang = railPres(elements, cat, ou, Math.max(cotes.largeur * 1.5, 22 * mmParPx))
+          if (rang !== null) choisir(rang)
+        }
   const retirerIci = () => {
     if (!railChoisi) return
     const reste = enlever(elements, railChoisi[0])
@@ -390,7 +398,7 @@ export function Atelier() {
           )}
         </PlanAnime>
       ) : boucle ? (
-        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train" fete>
+        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train" fete toucher={toucher}>
           {(plan, bouton) => (
             <>
               <div className="tapis">{plan}</div>
@@ -410,14 +418,7 @@ export function Atelier() {
             ici: 'ou' in etat ? etat.ou : undefined,
             sansTunnel: etat.etat === 'tunnel',
             choisi: choisi === null ? undefined : { rang: choisi, debut: railChoisi?.[0] ?? 0 },
-            toucher:
-              n < 2 || cherche
-                ? undefined
-                : (ou, mmParPx) => {
-                    // Un doigt d'enfant : une vingtaine de pixels autour de la voie.
-                    const rang = railPres(elements, cat, ou, Math.max(cotes.largeur * 1.5, 22 * mmParPx))
-                    if (rang !== null) choisir(rang)
-                  },
+            toucher,
           }}
         />
       </div>
@@ -546,7 +547,8 @@ export function Atelier() {
                   type="button"
                   // Un circuit attend d'être repris : la rangée est pleine sur un petit téléphone. Le bouton reste
                   // alors pour le clavier et les lecteurs d'écran ; au doigt, on touche un rail du plan.
-                  className={`bouton changer${brouillonAvant ? ' au-clavier' : ''}`}
+                  // Boucle finie, la palette est partie et la rangée peut prendre une ligne de plus : il se montre.
+                  className={`bouton changer${brouillonAvant && !boucle ? ' au-clavier' : ''}`}
                   aria-disabled={cherche}
                   onClick={() => !cherche && choisir(Math.floor((n - 1) / 2))}
                 >

@@ -778,7 +778,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .atelier .outils .rangee .reprise { justify-self: end; }
 .atelier .outils .rangee .au-clavier:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
 /* Les boutons viennent de changer de place : un second appui trop rapide ne déclenche rien. */
-.atelier.gele .palette, .atelier.gele .tiroirs, .atelier.gele .suite-defi, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
+.atelier.gele .tapis, .atelier.gele .palette, .atelier.gele .tiroirs, .atelier.gele .suite-defi, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
 .fiche .demande { display: grid; gap: 0.5rem; }
 .entree-atelier { margin-top: 0; }
 @media (min-width: 60rem) {

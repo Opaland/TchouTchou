@@ -1478,3 +1478,14 @@ test('quand un circuit attend d’être repris, « Changer un rail » reste au c
   await page.keyboard.press('Enter')
   await expect(etat(page)).toContainText('Rail 3 sur 5.')
 })
+
+test('boucle neuve fermée, un circuit à reprendre : on peut encore changer un rail, au bouton comme au doigt (issue 171)', async ({ page }) => {
+  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces(OVALE), nom: '' }, brouillonAvant: { elements: pieces('LGG'), nom: '', efface: true } })
+  await page.goto('/')
+  await expect(etat(page)).toContainText('La boucle est fermée !')
+  // La palette est partie : sans bouton à l'écran, rien ne permettait de retoucher au doigt.
+  expect((await changer(page).boundingBox())!.width).toBeGreaterThanOrEqual(60)
+  const rail = (await page.locator('.atelier .plan g[data-rail]').nth(1).boundingBox())!
+  await page.mouse.click(rail.x + rail.width / 2, rail.y + rail.height / 2)
+  await expect(etat(page)).toContainText('Rail 2 sur 12. On pose après.')
+})

@@ -30,7 +30,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Changer un rail au milieu.** Dans l’atelier, on touche un rail du plan (ou
   « Changer un rail ») : la pièce suivante se pose juste après lui, et
   « Retirer ce rail » l’enlève, sans tout défaire depuis le bout. Sur un grand
-  circuit, le plan s’approche du rail choisi.
+  circuit, le plan s’approche du rail choisi. Une boucle qu’on vient de fermer
+  se retouche de la même façon, même si un autre circuit attend d’être repris.
 
 #### Corrections
 
