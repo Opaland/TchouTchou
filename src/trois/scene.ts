@@ -156,6 +156,8 @@ export interface Scene3D {
   definirCasque: (actif: boolean) => void
   /** Android : pose le circuit au sol à taille réelle à travers la caméra. */
   demarrerAR: (surface: HTMLElement, quandFini: () => void, quandEtat?: (etat: EtatRA) => void) => Promise<void>
+  /** Android : referme la caméra et revient à la vue ordinaire. */
+  quitterRA: () => void
   /** iPhone : le circuit à taille réelle, au format lu par l'appareil photo. */
   exporterUSDZ: () => Promise<Blob>
   detruire: () => void
@@ -916,6 +918,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     dessin.triangles = rendu.info.render.triangles
   })
 
+  /** Compte les demandes de caméra : quitter périme celle qui n'a pas encore abouti. */
+  let demandeRA = 0
+
   const quitterAR = () => {
     ar = null
     rendu.xr.enabled = false
@@ -1121,14 +1126,18 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     async demarrerAR(surface, quandFini, quandEtat) {
       const xr = navigator.xr
       if (!xr) throw new Error('WebXR absent')
+      const demande = ++demandeRA
       const session = await xr.requestSession('immersive-ar', {
         requiredFeatures: ['hit-test'],
         optionalFeatures: ['dom-overlay'],
         domOverlay: { root: surface },
       })
+      // « Quitter » a pu être touché pendant que le téléphone ouvrait la caméra.
+      if (demande !== demandeRA) return void session.end()
       rendu.xr.enabled = true
       rendu.xr.setReferenceSpaceType('local')
       await rendu.xr.setSession(session)
+      if (demande !== demandeRA) return void session.end().then(quitterAR)
       ar = { source: null, etat: 'cherche', dire: quandEtat ?? (() => undefined) }
       ar.dire('cherche')
       // En réalité augmentée l'unité est le mètre : le circuit garde sa taille réelle.
@@ -1160,6 +1169,10 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       const regard = await session.requestReferenceSpace('viewer')
       const source = await session.requestHitTestSource?.({ space: regard })
       if (ar) ar.source = source ?? null
+    },
+    quitterRA() {
+      demandeRA++
+      void rendu.xr.getSession()?.end().catch(() => undefined)
     },
     async exporterUSDZ() {
       const copie = monde.clone()

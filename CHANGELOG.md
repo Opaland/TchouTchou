@@ -37,6 +37,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   réponse est perdue et la demande a pu être facturée : un avis en haut des
   idées le signale, et l’envie déjà écrite revient dans son champ. Elle n’est
   gardée que dans cet onglet, jusqu’à la demande suivante ou « Compris ».
+- **« Ajouter Lillabo 50 pièces » ajoute bien 50 rails**, au lieu de 30 : les très
+  grandes droites, les petites et mini-droites et les quatre Y en font partie.
+- **« Ajouter Lillabo lot de 10 rails » ajoute aussi ses deux Y**, soit 10 rails
+  au lieu de 8. Si vous aviez déjà ajouté l’un de ces coffrets, votre caisse ne
+  change pas : complétez-la dans « Mes rails ».
+- **Voir dans ma pièce (Android) : quand le sol reste introuvable, l’écran dit
+  quoi changer** au bout de quinze secondes, et un bouton « Quitter la caméra »
+  ramène au circuit. Le bouton n’a pas encore été essayé sur un vrai téléphone.
+- **Voir dans ma pièce : la consigne dit de basculer légèrement le
+  téléphone vers le sol.** Tenu droit, il ne trouve rien.
 - **Réglages ouverts dans deux fenêtres : enregistrer une mesure ne remet plus
   l’ancienne valeur d’une autre.** Seules les mesures retouchées attendent ; les
   autres suivent ce qui vient d’être enregistré ailleurs. Et une mesure au

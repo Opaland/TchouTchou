@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { bilan, completer } from '../../src/domaine/atelier'
 import { tracer, type Circuit, type Element } from '../../src/domaine/circuit'
 import { C, D, DESCEND, g, G, L, MONTE } from '../../src/domaine/formes'
-import { catalogue, COFFRETS, COTES_BRIO, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
+import { catalogue, COFFRETS, COTES_BRIO, COTES_DEFAUT, indexer, totalVoie, type Inventaire } from '../../src/domaine/pieces'
 import { proposer } from '../../src/domaine/solveur'
 import { CAISSE_50 } from './caisses'
 import { consigne } from '../../src/domaine/montage'
@@ -210,10 +210,19 @@ describe('le contenu des coffrets, tel que relevé dans docs/COFFRETS.md', () =>
   it.each([
     ['lillabo-20', { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 }],
     ['lillabo-45', { 'courbe-grande': 12, 'droite-longue': 4, rampe: 2, tunnel: 1, gare: 1, arbre: 6 }],
-    ['lillabo-50', { 'courbe-grande': 10, 'courbe-petite': 10, 'droite-longue': 5, 'droite-courte': 5 }],
-    ['lillabo-10', { 'courbe-grande': 4, 'droite-longue': 2, 'droite-courte': 2 }],
+    ['lillabo-50', {
+      'droite-240': 5, 'droite-longue': 5, 'droite-courte': 5, 'droite-108': 5,
+      'droite-72': 2, 'droite-54-trous': 2, 'droite-54-tenons': 2,
+      'courbe-grande': 10, 'courbe-petite': 10, 'aiguillage-y': 2, 'aiguillage-y-boutons': 2,
+    }],
+    ['lillabo-10', { 'courbe-grande': 4, 'droite-longue': 2, 'droite-courte': 2, 'aiguillage-y': 1, 'aiguillage-y-boutons': 1 }],
     ['lillabo-pont', { rampe: 2, 'droite-longue': 1, pilier: 2 }],
   ])('%s', (id, contenu) => {
     expect(COFFRETS.find((c) => c.id === id)!.contenu).toEqual(contenu)
+  })
+
+  // Ces deux boîtes ne contiennent que des rails : le nombre écrit dessus doit être celui que la caisse reçoit.
+  it.each([['lillabo-50', 50], ['lillabo-10', 10]])('%s met %i rails dans la caisse', (id, nombre) => {
+    expect(totalVoie(COFFRETS.find((c) => c.id === id)!.contenu, cat)).toBe(nombre)
   })
 })

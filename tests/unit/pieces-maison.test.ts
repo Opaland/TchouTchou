@@ -6,7 +6,7 @@ import { ouPoserLeTunnel, placerDecor } from '../../src/domaine/decor'
 import { degagement, habilleur, virtuelle } from '../../src/domaine/equivalences'
 import { consigne } from '../../src/domaine/montage'
 import { depuisFragment, encoder, versFragment } from '../../src/domaine/partage'
-import { catalogue, COFFRETS, COTES_BRIO, COTES_DEFAUT, indexer, MESURES_A_CONFIRMER, totalVoie, type Inventaire } from '../../src/domaine/pieces'
+import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, MESURES_A_CONFIRMER, totalVoie, type Inventaire } from '../../src/domaine/pieces'
 import { assainir } from '../../src/domaine/sauvegarde'
 import { proposer, signature } from '../../src/domaine/solveur'
 import { TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
@@ -21,7 +21,8 @@ const L: Element = { piece: 'droite-longue' }
 const C: Element = { piece: 'droite-courte' }
 const M: Element = { piece: 'rampe', sens: 1 }
 const N: Element = { piece: 'rampe', sens: -1 }
-const COFFRET_50 = COFFRETS.find((c) => c.id === 'lillabo-50')!.contenu
+/** Cinquante pièces sans aucune des nouvelles : écrite en clair, pour ne pas bouger avec `COFFRETS`. */
+const COFFRET_50 = { 'courbe-grande': 10, 'courbe-petite': 10, 'droite-longue': 5, 'droite-courte': 5 }
 const options = { graine: 1, essais: 1200, nombre: 6, largeur: 40 }
 const opt = { tol: TOLERANCE_DEFAUT, largeur: 40 }
 
