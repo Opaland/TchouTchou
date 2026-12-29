@@ -195,12 +195,13 @@ function NouvelleVue() {
   const [voulue, setVoulue] = useState(nouvelleVueVoulue)
   return (
     <div className="calme">
-      <p className="note">
-        {typo('En chantier. Pour l’instant, elle ne montre que la voie, le pont, les piliers et le tunnel : ni train, ni paysage. Avec cette case, deux boutons apparaissent dans « En relief » pour comparer.')}
+      <p className="note" id="aide-nouvelle-vue">
+        {typo('En chantier : elle ne montre que la voie, le pont, ses piliers et le tunnel qui passe dessous, sans train ni paysage. Avec cette case, ouvrez un circuit « En relief » : deux boutons servent à comparer.')}
       </p>
       <label>
         <input
           type="checkbox"
+          aria-describedby="aide-nouvelle-vue"
           checked={voulue}
           onChange={(e) => {
             garderNouvelleVue(e.target.checked)

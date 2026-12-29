@@ -84,11 +84,11 @@ test('un parent coche la case dans Réglages : deux boutons comparent les deux v
   await expect(toile(page)).toHaveAttribute('data-vitesse', /\d+/, { timeout: 60_000 })
   await comparer(page).getByRole('button', { name: 'Nouvelle vue' }).click()
   await dessinee(page)
-  await expect(page.getByText('En chantier : la voie seule.')).toBeVisible()
+  await expect(page.getByText('En chantier : la voie seule')).toBeVisible()
 
   await comparer(page).getByRole('button', { name: 'Vue actuelle' }).click()
   await expect(toile(page)).toHaveAttribute('data-vitesse', /\d+/, { timeout: 60_000 })
-  await expect(page.getByText('En chantier : la voie seule.')).toHaveCount(0)
+  await expect(page.getByText('En chantier : la voie seule')).toHaveCount(0)
   await comparer(page).getByRole('button', { name: 'Nouvelle vue' }).click()
   await dessinee(page)
 
@@ -119,6 +119,9 @@ for (const nuit of [false, true]) {
     expect(majorite('pente', (r, v, b) => r > b * 1.5 && v < r * 0.8), 'orange').toBeGreaterThan(0.7)
     expect(majorite('haut', (r, v, b) => r > v * 2 && r > b * 2), 'rouge').toBe(1)
     expect(majorite('pilier', (r, v, b) => b > r * 1.5 && b > v), 'bleu').toBe(1)
+    // Le bois garde le miel de la légende : ni beige verdâtre le jour, ni gris de pierre la nuit.
+    const vives = de('sol').map(([, r, v, b]) => (Math.max(r, v, b) - Math.min(r, v, b)) / Math.max(r, v, b)).sort((a, b) => a - b)
+    expect(vives[vives.length >> 1]!, 'chaleur du bois').toBeGreaterThan(nuit ? 0.28 : 0.35)
     // Au sens des règles d'accessibilité : comme dans le jeu, la voie se détache du pré, la nuit aussi.
     const clarte = (p: (typeof points)[number]) => {
       const [r, v, b] = p.slice(1).map((c) => (Number(c) / 255 <= 0.04045 ? Number(c) / 255 / 12.92 : ((Number(c) / 255 + 0.055) / 1.055) ** 2.4))
@@ -171,6 +174,87 @@ test('tout le circuit tient dans l’image, et le doigt fait tourner la vue', as
   await page.mouse.move(x + 90, y, { steps: 6 })
   await page.mouse.up()
   await expect.poll(async () => Math.hypot((await sonde(page)).reperes[0]![1] - avant[0]![1], (await sonde(page)).reperes[0]![2] - avant[0]![2])).toBeGreaterThan(15)
+})
+
+test('sans carte graphique non plus, le pont ne flotte pas : il porte son ombre sur le pré', async ({ page }) => {
+  await demander(page)
+  await page.goto(HUIT)
+  await ouvrirNouvelle(page)
+  await dessinee(page)
+  const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
+  // Des points de pré nettement plus sombres que lui, au milieu de l'image, loin du bord assombri.
+  const sombres = await page.evaluate(async (png) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${png}`
+    await image.decode()
+    const feuille = document.createElement('canvas')
+    feuille.width = image.width
+    feuille.height = image.height
+    const trait = feuille.getContext('2d')!
+    trait.drawImage(image, 0, 0)
+    const [l, h] = [image.width, image.height]
+    const d = trait.getImageData(l * 0.2, h * 0.2, l * 0.6, h * 0.5).data
+    const verts: number[] = []
+    for (let i = 0; i < d.length; i += 4) if (d[i + 1]! > d[i]! * 1.3 && d[i + 1]! > d[i + 2]! * 1.25) verts.push(d[i + 1]!)
+    verts.sort((a, b) => a - b)
+    const pre = verts[verts.length >> 1]!
+    return verts.filter((v) => v < pre * 0.8).length / verts.length
+  }, png)
+  // Mesuré : 0,011 à 0,014 avec l'ombre, 0,001 à 0,004 sans.
+  expect(sombres).toBeGreaterThan(0.008)
+  // Rien ne bouge : l'ombre se calcule une fois, puis on ne dessine plus que la scène.
+  await expect.poll(async () => (await sonde(page)).dessin.triangles, { timeout: 15000 }).toBeLessThan(15000)
+})
+
+test('deux doigts qui s’écartent approchent la vue, même doucement', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telephone')
+  // Le téléphone imité n'annonce qu'un point de contact, et Babylon ignore alors le deuxième doigt : un vrai en annonce cinq.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }))
+  await demander(page)
+  await page.goto(HUIT)
+  await ouvrirNouvelle(page)
+  await dessinee(page)
+  await toile(page).evaluate((c) => c.scrollIntoView({ block: 'center' }))
+  const cadre = (await toile(page).boundingBox())!
+  const [x, y] = [cadre.x + cadre.width / 2, cadre.y + cadre.height / 2]
+  const cdp = await page.context().newCDPSession(page)
+  const doigts = (d: number) => [{ x: x - d, y, id: 0 }, { x: x + d, y, id: 1 }]
+  const { recul } = await sonde(page)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: doigts(30) })
+  for (let d = 35; d <= 130; d += 5) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: doigts(d) })
+    await page.waitForTimeout(40)
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect.poll(async () => (await sonde(page)).recul).toBeLessThan(recul * 0.8)
+})
+
+for (const { nom, taille, texte } of [
+  { nom: 'à 320 px', taille: { width: 320, height: 640 }, texte: 100 },
+  { nom: 'à 390 px et texte à 200 %', taille: { width: 390, height: 844 }, texte: 200 },
+]) {
+  test(`${nom}, la nouvelle vue dit qu’elle est en chantier, et ses deux boutons font la paire`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'telephone')
+    await page.setViewportSize(taille)
+    await demander(page)
+    await page.goto(HUIT)
+    await page.addStyleTag({ content: `html { font-size: ${texte}% !important }` })
+    await enRelief(page)
+    await comparer(page).getByRole('button', { name: 'Nouvelle vue' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'En chantier' })).toBeVisible()
+    const [a, b] = await comparer(page).getByRole('button').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().toJSON() as DOMRect))
+    expect(a!.y).toBe(b!.y)
+    expect(Math.abs(a!.width - b!.width)).toBeLessThan(2)
+    expect(Math.min(a!.height, b!.height)).toBeGreaterThanOrEqual(44)
+  })
+}
+
+test('au clavier, l’image n’est pas un arrêt : Tab suit l’ordre de la page', async ({ page }) => {
+  await demander(page)
+  await page.goto(HUIT)
+  await ouvrirNouvelle(page)
+  await dessinee(page)
+  expect(await toile(page).evaluate((c) => c.tabIndex)).toBe(-1)
 })
 
 test('passer dix fois d’une vue à l’autre ne casse pas la 3D', async ({ page }) => {

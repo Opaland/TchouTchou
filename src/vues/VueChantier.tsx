@@ -40,9 +40,10 @@ export function VueChantier({ circuit, cat, largeur }: { circuit: Circuit; cat: 
   return (
     <div className="scene chantier">
       <div ref={hote} className="toile" />
-      <div className="commandes">
-        <p className="aide">{typo('En chantier : la voie seule. Le train et le paysage viendront.')}</p>
-      </div>
+      {/* En haut de l'image : c'est ce qu'on voit d'elle sans défiler, et la seule explication d'un pré vide. */}
+      <p className="en-chantier" role="status">
+        {typo('En chantier : la voie seule, sans train ni paysage. Glissez pour tourner autour.')}
+      </p>
     </div>
   )
 }

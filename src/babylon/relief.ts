@@ -6,6 +6,7 @@ import '@babylonjs/core/Culling/ray'
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera'
 import '@babylonjs/core/Cameras/Inputs/arcRotateCameraPointersInput'
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation'
+import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
@@ -150,6 +151,9 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   }
 
   // La nuit, la voie et ses appuis prennent mieux la lune que l'herbe : on la suit des yeux, avec ses couleurs.
+  // La lumière du ciel est bleue : la voie est un peu réchauffée, pour que son bois garde le miel de la légende.
+  const bois = fixes[0]?.name === 'voie' ? (fixes[0].material as PBRMaterial) : null
+  if (bois) bois.albedoColor = o.nuit ? new Color3(1, 0.78, 0.5) : new Color3(1.05, 0.86, 0.6)
   if (o.nuit) {
     for (const m of fixes) {
       const matiere = m.material as PBRMaterial
@@ -164,7 +168,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       m.maxSimultaneousLights = 1
       if (socle.qualite !== 'maximum' && m.clearCoat.isEnabled) m.clearCoat.isEnabled = false
     }
-    effets = creerEffets(scene, camera, ciel.soleil, new Set(fixes), { qualite: socle.qualite, nuit: t.nuit, rayons: false, halos: [], portee: camera.upperRadiusLimit! + taille })
+    effets = creerEffets(scene, camera, ciel.soleil, new Set(fixes), { qualite: socle.qualite, nuit: t.nuit, rayons: false, halos: [], fixe: true, portee: camera.upperRadiusLimit! + taille })
     effets.nettete(null)
   }
 
@@ -174,6 +178,8 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   habiller()
   // La molette zoome : elle ne fait pas en plus défiler la page.
   camera.attachControl(toile, false)
+  // L'image ne se commande pas au clavier : elle n'est pas un arrêt sur le chemin de Tab. (Babylon y met 1 dès la scène créée.)
+  moteur.canvasTabIndex = toile.tabIndex = -1
   socle.tourner({
     dessiner: (dt) => {
       ciel.animer(o.calme ? 0 : dt)

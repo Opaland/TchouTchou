@@ -249,7 +249,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </div>
 
       {aComparer && mode === 'ensemble' && (
-        <div className="modes comparer" role="group" aria-label="Comparer les deux vues en relief">
+        <div className="comparer" role="group" aria-label="Comparer les deux vues en relief">
           <button type="button" aria-pressed={!nouvelle} onClick={() => setNouvelle(false)}>
             Vue actuelle
           </button>
