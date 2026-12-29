@@ -27,6 +27,11 @@ export function retenirPlace(liste: string, id: string) {
   }
 }
 
+/** La liste a changé : on y reviendra par le haut. */
+export function oublierPlace() {
+  place = null
+}
+
 /**
  * Rend sa place à cette liste, et l'y garde tant qu'elle finit de se peindre. Rend de quoi arrêter la veille,
  * ou null s'il n'y a rien à rendre. Une place ne sert qu'une fois.

@@ -178,6 +178,75 @@ async function recevoir(ctx: BaseAudioContext, id: IdSon, fichier: string): Prom
   }
 }
 
+/** Une cloche douce, calculée : la note et son octave, plus discrète, qui s'éteignent. */
+function sonnerCloche(ctx: BaseAudioContext, midi: number, debut: number, duree: number, volume: number, vers: AudioNode) {
+  const enveloppe = ctx.createGain()
+  enveloppe.gain.setValueAtTime(0, debut)
+  enveloppe.gain.linearRampToValueAtTime(volume, debut + 0.012)
+  enveloppe.gain.exponentialRampToValueAtTime(0.0001, debut + duree)
+  enveloppe.connect(vers)
+  for (const [rang, part] of [[1, 1], [2, 0.22]] as const) {
+    const o = ctx.createOscillator()
+    o.type = 'sine'
+    o.frequency.value = hertz(midi) * rang
+    const g = ctx.createGain()
+    g.gain.value = part
+    o.connect(g).connect(enveloppe)
+    o.start(debut)
+    o.stop(debut + duree + 0.05)
+  }
+}
+
+/** Le carillon de gare : quatre notes de cloche, composées pour l'application. `bronze` : la cloche enregistrée ; tant qu'elle manque, la cloche calculée. */
+function sonnerCarillon(ctx: BaseAudioContext, bronze: AudioBuffer | undefined, vers: AudioNode, versCalcule: AudioNode) {
+  const t = ctx.currentTime + 0.25
+  for (const n of CARILLON) {
+    const debut = t + n.debut
+    if (!bronze) {
+      sonnerCloche(ctx, n.midi, debut, n.duree, 0.2, versCalcule)
+      continue
+    }
+    const source = ctx.createBufferSource()
+    source.buffer = bronze
+    source.playbackRate.value = lectureCarillon(n.midi)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(VOLUMES.carillon, debut)
+    g.gain.setTargetAtTime(0, debut + n.duree * 0.7, n.duree * 0.2)
+    source.connect(g).connect(vers)
+    source.start(debut)
+    source.stop(debut + n.duree + 0.6)
+  }
+}
+
+/**
+ * Le carillon seul, sans train : pour fêter un défi réussi. `ctx` est créé par qui l'appelle, pendant un geste :
+ * un téléphone ne laisse pas sonner un son né tout seul.
+ */
+export function preparerCarillon(ctx: AudioContext): () => void {
+  let bronze: AudioBuffer | undefined
+  recevoir(ctx, 'carillonCloche', SONS.find((s) => s.id === 'carillonCloche')!.fichier)
+    .then(({ echantillons, frequence }) => {
+      const tampon = ctx.createBuffer(1, echantillons.length, frequence)
+      tampon.copyToChannel(echantillons, 0)
+      bronze = tampon
+    })
+    // Sans réseau, ou page quittée entre-temps : la cloche calculée la remplace.
+    .catch(() => undefined)
+  return () => {
+    // Relu à chaque fois : le bouton muet et « Au calme » se règlent sur un autre écran.
+    const { son, volumes } = lirePreferences()
+    const gain = son ? GAINS[volumes.train] : 0
+    if (gain === 0) return
+    const vers = ctx.createGain()
+    vers.gain.value = gain
+    vers.connect(ctx.destination)
+    const calcule = ctx.createGain()
+    calcule.gain.value = CALCULES.carillon
+    calcule.connect(vers)
+    sonnerCarillon(ctx, bronze, vers, calcule)
+  }
+}
+
 export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'modele'> = { ambiance: false, nuit: false, clochette: false, passage: false }): SonTrain | null {
   const Contexte = fabrique()
   if (!Contexte) return null
@@ -568,46 +637,10 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Omit<Besoins, 'model
     }
   }
 
-  /** Une cloche douce : la note et son octave, plus discrète, qui s'éteignent. */
-  const cloche = (midi: number, debut: number, duree: number, volume: number, vers: AudioNode) => {
-    const enveloppe = ctx.createGain()
-    enveloppe.gain.setValueAtTime(0, debut)
-    enveloppe.gain.linearRampToValueAtTime(volume, debut + 0.012)
-    enveloppe.gain.exponentialRampToValueAtTime(0.0001, debut + duree)
-    enveloppe.connect(vers)
-    for (const [rang, part] of [[1, 1], [2, 0.22]] as const) {
-      const o = ctx.createOscillator()
-      o.type = 'sine'
-      o.frequency.value = hertz(midi) * rang
-      const g = ctx.createGain()
-      g.gain.value = part
-      o.connect(g).connect(enveloppe)
-      o.start(debut)
-      o.stop(debut + duree + 0.05)
-    }
-  }
+  const cloche = (midi: number, debut: number, duree: number, volume: number, vers: AudioNode) => sonnerCloche(ctx, midi, debut, duree, volume, vers)
 
-  /** Le carillon de gare : quatre notes de cloche, composées pour l'application. */
   const carillon = () => {
-    const t = ctx.currentTime + 0.25
-    // La cloche enregistrée ; tant qu'elle manque, la cloche calculée.
-    const bronze = tampons.carillonCloche
-    for (const n of CARILLON) {
-      const debut = t + n.debut
-      if (!bronze) {
-        cloche(n.midi, debut, n.duree, 0.2, calcules.carillon)
-        continue
-      }
-      const source = ctx.createBufferSource()
-      source.buffer = bronze
-      source.playbackRate.value = lectureCarillon(n.midi)
-      const g = ctx.createGain()
-      g.gain.setValueAtTime(VOLUMES.carillon, debut)
-      g.gain.setTargetAtTime(0, debut + n.duree * 0.7, n.duree * 0.2)
-      source.connect(g).connect(roulant)
-      source.start(debut)
-      source.stop(debut + n.duree + 0.6)
-    }
+    sonnerCarillon(ctx, tampons.carillonCloche, roulant, calcules.carillon)
     carillons++
   }
   let montees = 0
