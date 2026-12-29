@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 254 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 257 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -480,11 +480,22 @@ bandeau de mise à jour pas encore sur un vrai téléphone.
 | 252 | « Demander à Claude » : le parent dit son envie, des circuits de sa caisse répondent | — | ✅ |
 | 253 | Une nouvelle version s'annonce, attend qu'on touche « Mettre à jour », puis dit quoi de neuf | 472 | ✅ |
 
-## 33. L’atelier, au milieu (lot 254)
+## 33. Les Y tels qu'on s'en sert (lots 254 à 256)
+
+Demande du propriétaire (29/12/2026), photos à l'appui. Conception :
+`docs/superpowers/specs/2026-12-29-croisement-en-y-design.md`.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+|---|---|---|---|
+| 254 | « Croiser deux trains » : deux Y, deux boucles, et les trains changent de voie | — | ✅ |
+| 255 | Le croisement en Y parmi les idées, avec sa fiche, son guide pas à pas et sa vue en relief | — | ⬜ |
+| 256 | Un Y réunit deux voies en une seule, qui passe sous un pont | — | ⬜ |
+
+## 34. L’atelier, au milieu (lot 257)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 | --- | --- | --- | --- |
-| 254 | Atelier : on change un rail au milieu d’un grand circuit sans tout défaire | 171 | ✅ |
+| 257 | Atelier : on change un rail au milieu d’un grand circuit sans tout défaire | 171 | ✅ |
 
 ## Déjà en ligne
 

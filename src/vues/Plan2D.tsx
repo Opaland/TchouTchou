@@ -1,10 +1,10 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
-import { avancerPartiel, emprise, ORIGINE, tracer, longueurElement, type Catalogue, type Circuit, type Element, type Pose } from '../domaine/circuit'
+import { avancerPartiel, emprise, ORIGINE, tracer, longueurElement, type Catalogue, type Circuit } from '../domaine/circuit'
 import { droitesPrises, ouPoserLesTunnels } from '../domaine/decor'
 import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import { BOIS, BORD_BOIS, ENCRE, HABITS } from './couleurs'
-import { brancheAiguillage } from './formes'
+import { brancheAiguillage, ligne } from './formes'
 import { Tunnel } from './Tunnel'
 import type { Inventaire } from '../domaine/pieces'
 import { appuisPoses } from '../domaine/validation'
@@ -219,19 +219,6 @@ function Dessus({ habit, longueur, largeur, k, cap = 0 }: Habille & { cap?: numb
 const CADRE_ATELIER = 330
 /** Taille minimale du drapeau de départ, en part du plus grand côté du plan : une douzaine de pixels sur un téléphone. */
 const PART_MARQUE = 0.05
-
-function ligne(depart: Pose, e: Element, cat: Catalogue, de: number, a: number, decalage: number): string {
-  const n = 8
-  const pts: string[] = []
-  for (let k = 0; k <= n; k++) {
-    const p = avancerPartiel(depart, e, cat, de + ((a - de) * k) / n)
-    const cap = (p.cap * Math.PI) / 180
-    const x = p.x - Math.sin(cap) * decalage
-    const y = p.y + Math.cos(cap) * decalage
-    pts.push(`${x.toFixed(1)},${(-y).toFixed(1)}`)
-  }
-  return `M${pts.join('L')}`
-}
 
 /** Plan vu de dessus : rails colorés par hauteur, ombre portée sous les ponts. */
 export function Plan2D(props: Props) {

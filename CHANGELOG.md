@@ -27,6 +27,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **« Croiser deux trains », dans « Mes rails »** : deux Y emboîtés par leur bout
+  étroit, une boucle de chaque côté, et deux trains qui passent chacun leur tour
+  en changeant de voie. L’écran donne les rails à sortir, dans l’ordre, et dit
+  ceux qui manquent. Le coffret de 50 rails y suffit. Pas encore monté en entier
+  avec de vrais rails.
 - **Changer un rail au milieu.** Dans l’atelier, on touche un rail du plan (ou
   « Changer un rail ») : la pièce suivante se pose juste après lui, et
   « Retirer ce rail » l’enlève, sans tout défaire depuis le bout. Sur un grand
@@ -148,7 +153,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   question dit combien il y en a sur l’appareil et dans la copie. Un appareil
   qui n’avait que des décors passait pour vide, et les perdait sans le dire.
 
+#### Préparations techniques
+
+- **Six personnes de plus pour essayer l’application avant chaque version** : un
+  papa aveugle, un enfant qui a besoin de calme, un autre qui ne touche que d’un
+  doigt, un frère et une sœur qui se partagent la tablette, une ludothécaire, et
+  un papa aux rails d’occasion, souvent sans réseau. Elles sont inventées.
+
 ### Le moteur
+
+#### Nouveautés
+
+- **Le croisement en Y** : dans un Y, le train ne va pas droit, il change de
+  côté. Le moteur cherche dans la caisse les rails qui referment une boucle de
+  chaque côté de deux Y, mini-droites comprises pour que tout s’emboîte, et ne
+  laisse qu’un train à la fois sur les Y.
 
 #### Préparations
 

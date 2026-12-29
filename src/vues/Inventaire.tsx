@@ -36,7 +36,7 @@ const MEME_ENDROIT = 40
 const LE_TEMPS_DE_VOIR = 1200
 
 export function Inventaire() {
-  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, materielAvant, plusAvant, annuler, montrerReves } = useMagasin()
+  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, materielAvant, plusAvant, annuler, montrerReves, montrerCroiser } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const index = useMemo(() => indexer(pieces), [pieces])
   const rails = totalVoie(inventaire, index)
@@ -321,6 +321,10 @@ export function Inventaire() {
           <button type="button" className="bouton" onClick={() => montrerReves(true)}>
             <Icone nom="etoile" />
             Circuits de rêve
+          </button>
+          <button type="button" className="bouton" onClick={() => montrerCroiser(true)}>
+            <Icone nom="locomotive" />
+            Croiser deux trains
           </button>
         </div>
       )}

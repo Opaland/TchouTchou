@@ -1,4 +1,5 @@
 /** Des formes partagées par le plan et les petits dessins de « Mes rails ». */
+import { avancerPartiel, type Catalogue, type Element, type Pose } from '../domaine/circuit'
 
 export interface Branche {
   /** Angle parcouru par la branche, en degrés, et celui où le bois s'arrête : entre les deux, le liseré de la coupe. */
@@ -32,4 +33,18 @@ export function brancheAiguillage(longueur: number, rayon: number, largeur: numb
     return `M${de.x.toFixed(1)} ${de.y.toFixed(1)}A${rayon + ecart} ${rayon + ecart} 0 0 ${cote === 1 ? 1 : 0} ${a.x.toFixed(1)} ${a.y.toFixed(1)}`
   }
   return { angle, angleBois, bord: arc(angle), bois: arc(angleBois), rainures: [arc(angleBois, -largeur * 0.25), arc(angleBois, largeur * 0.25)], fin: point(angle), coins: [point(angle, -largeur / 2), point(angle, largeur / 2)] }
+}
+
+/** Un trait le long d'une pièce posée, de `de` à `a` (0 à 1), à `decalage` millimètres de son axe. */
+export function ligne(depart: Pose, e: Element, cat: Catalogue, de: number, a: number, decalage: number): string {
+  const n = 8
+  const pts: string[] = []
+  for (let k = 0; k <= n; k++) {
+    const p = avancerPartiel(depart, e, cat, de + ((a - de) * k) / n)
+    const cap = (p.cap * Math.PI) / 180
+    const x = p.x - Math.sin(cap) * decalage
+    const y = p.y + Math.cos(cap) * decalage
+    pts.push(`${x.toFixed(1)},${(-y).toFixed(1)}`)
+  }
+  return `M${pts.join('L')}`
 }
