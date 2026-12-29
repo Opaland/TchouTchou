@@ -126,3 +126,32 @@ export function direSansPlace(gardes: readonly DecorPose[], places: readonly { g
   const quoi = manquent.map(({ genre, n }) => (genre === 'tunnel' ? (n > 1 ? `${n} tunnels` : 'le tunnel') : n > 1 ? `${n} passages à niveau` : 'le passage à niveau')).join(' et ')
   return { quoi, plusieurs: manquent.length > 1 || manquent[0]!.n > 1, genre: manquent[0]!.genre }
 }
+
+const FIGURES = { gare: ['la gare', 'gares'], arbre: ['un arbre', 'arbres'], animal: ['une vache', 'vaches'] } as const
+
+/** De même pour la gare, les arbres et les bêtes gardés, mais que rien ne dessine faute de place ; `null` si tous y sont. */
+export function direFiguresSansPlace(gardes: readonly DecorPose[], places: readonly { genre: string }[]): { quoi: string; genre: keyof typeof FIGURES } | null {
+  const manquent = (['gare', 'arbre', 'animal'] as const).flatMap((genre) => {
+    const n = gardes.filter((d) => d.genre === genre).length - places.filter((d) => d.genre === genre).length
+    return n > 0 ? [{ genre, n }] : []
+  })
+  if (manquent.length === 0) return null
+  const dits = manquent.map(({ genre, n }) => (n > 1 ? `${n} ${FIGURES[genre][1]}` : FIGURES[genre][0]))
+  const quoi = dits.length > 1 ? `${dits.slice(0, -1).join(', ')} et ${dits.at(-1)}` : dits[0]!
+  return { quoi, genre: manquent[0]!.genre }
+}
+
+/**
+ * Plus de tunnels posés à la main (`poses`, dessinés) que la caisse n'en a, une fois servis ceux qui portent le pont.
+ * On le dit, sans rien enlever : le dessin est à l'enfant, et la caisse peut encore se remplir. `null` : elle suffit.
+ */
+export function direTunnelsEnTrop(poses: number, caisse: number, portent: number): string | null {
+  const libres = Math.max(0, caisse - portent)
+  if (poses <= libres) return null
+  if (libres > 0)
+    return portent > 0
+      ? `Le plan montre ${poses} tunnels posés. La caisse en a ${caisse}, dont ${portent} pour le pont : il en manque ${poses - libres}.`
+      : `Le plan montre ${poses} tunnels posés, mais la caisse n’en a que ${caisse} : il en manque ${poses - libres}.`
+  const pris = caisse > 1 ? ` : ses ${caisse} tunnels tiennent le pont` : caisse > 0 ? ' : elle n’en a qu’un, et il tient le pont' : ''
+  return poses > 1 ? `Les ${poses} tunnels posés sur le plan ne sont pas dans la caisse${pris}.` : `Le tunnel posé sur le plan n’est pas dans la caisse${pris}.`
+}

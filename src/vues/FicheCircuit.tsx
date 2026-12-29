@@ -6,13 +6,14 @@ import { trouver } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
 import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, defautsDeMontage } from '../domaine/validation'
+import { decorsASortir } from '../domaine/compte-caisse'
 import { CompteCaisse } from './CompteCaisse'
 import { DeuxiemeCircuit } from './DeuxiemeCircuit'
 
 import { estEcarte } from '../domaine/ecartes'
 import { versGestes } from '../domaine/atelier'
 import { encoder } from '../domaine/partage'
-import { direSansPlace } from '../domaine/decor-suit'
+import { direFiguresSansPlace, direSansPlace, direTunnelsEnTrop } from '../domaine/decor-suit'
 import { situer } from '../domaine/decor-pose'
 import { ecartees } from '../domaine/echange'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
@@ -116,8 +117,9 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const tunnelsALaMain = dessines.filter((d) => d.genre === 'tunnel').length
   const caisse = useCaisseDesAppuis(cat)
   const infos = useMemo(() => {
-    // Rails, piliers, et les tunnels que le plan montre : ils sont à sortir eux aussi.
-    const besoin = aSortir(suivi, cat, caisse, tunnels, tunnelsALaMain)
+    // Rails, piliers, et les tunnels que le plan montre : ils sont à sortir eux aussi. Et la gare et les arbres
+    // posés, s'ils sont dans la caisse de la famille : on ne les suppose pas dans celle du coffret d'essai.
+    const besoin = { ...aSortir(suivi, cat, caisse, tunnels, tunnelsALaMain), ...decorsASortir(dessines, inventaire) }
     return {
       besoin,
       appuis: direAppuis(suivi, cat, caisse, cotes.largeur),
@@ -130,11 +132,13 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       presents: new Set<string>([...niveaux(suivi, cat), ...appuisPoses(suivi, cat, caisse, cotes.largeur).map((s) => `appui-${s.par}`)]),
       defauts: defautsDeMontage(suivi, cat, cotes.largeur),
     }
-  }, [suivi, cat, cotes.largeur, inventaire, caisse, tunnels, tunnelsALaMain])
+  }, [suivi, cat, cotes.largeur, inventaire, caisse, tunnels, tunnelsALaMain, dessines])
 
   const { abris, portent } = infos
   // Ce qui est posé mais n'a plus de droite (aiguillage mis à sa place) : gardé, pas dessiné.
   const sansPlace = direSansPlace(decors, dessines)
+  // De même pour les arbres et les autres, quand de nouvelles mesures ont réduit le circuit.
+  const figuresSansPlace = direFiguresSansPlace(decors, dessines)
   const echanges = useEchanges(circuit, suivi, cat, cotes.largeur, inventaire, infos.besoin, aReprendre?.etape ?? 0, (aReprendre?.absentes ?? []).join())
   // Le tunnel n'est pas un rail du circuit : on dit quoi en faire.
   const roleTunnel = portent > 0 && abris > 0 ? `(${portent} sous le pont, ${abris} à poser par-dessus)` : portent > 0 ? '(sous le pont)' : '(à poser par-dessus)'
@@ -176,6 +180,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Ce qui reste pour un deuxième circuit : pas les sortes échangées, la caisse les compte mais on ne les a pas trouvées.
   const sansElles = new Set(adapte ? ecartees(circuit, suivi) : [])
   const resteLibre = Object.fromEntries(Object.entries(infos.reste).filter(([id]) => !sansElles.has(id)))
+  // Ce que la caisse n'a pas est dit, et reste dessiné : l'enfant l'a posé.
+  const tunnelsEnTrop = caisseConnue ? direTunnelsEnTrop(tunnelsALaMain, inventaire['tunnel'] ?? 0, portent) : null
   const manque = caisseConnue && Object.keys(infos.manque).length > 0
   const appliquer = (elements: Element[] | null) => {
     setEchange(elements && { code, elements })
@@ -305,7 +311,14 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </div>
       )}
       <Legende presents={infos.presents} />
-      {abris > 0 && (
+      {tunnelsEnTrop && (
+        <p className="note avec-picto trop-de-tunnels">
+          <Picto id="tunnel" />
+          <span>{typo(tunnelsEnTrop)}</span>
+        </p>
+      )}
+      {/* « Les toits violets sont les tunnels de la caisse » serait faux quand il y en a trop. */}
+      {abris > 0 && !tunnelsEnTrop && (
         <p className="note avec-picto">
           <Picto id="tunnel" />
           <span>
@@ -321,6 +334,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         <p className="note avec-picto sans-place" role="status">
           <Picto id={sansPlace.genre === 'tunnel' ? 'tunnel' : 'passage-a-niveau'} />
           <span>{typo(`Pas de droite libre pour ${sansPlace.quoi} : ${sansPlace.plusieurs ? 'ils ne sont pas dessinés' : 'il n’est pas dessiné'}.`)}</span>
+        </p>
+      )}
+      {figuresSansPlace && (
+        <p className="note avec-picto sans-place" role="status">
+          <DessinDecor genre={figuresSansPlace.genre} />
+          <span>{typo(`Plus assez de place pour dessiner ${figuresSansPlace.quoi}.`)}</span>
         </p>
       )}
       {piece && <DansLaPiece circuit={suivi} cat={cat} piece={piece} largeur={cotes.largeur} />}

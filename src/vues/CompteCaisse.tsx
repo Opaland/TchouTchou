@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Catalogue } from '../domaine/circuit'
-import { compteCaisse } from '../domaine/compte-caisse'
+import { compteCaisse, estDecor, type LigneCompte } from '../domaine/compte-caisse'
 import type { Inventaire } from '../domaine/pieces'
 import { compteImprime, garderCompteImprime } from '../etat/preferences'
 import { Picto } from './Picto'
@@ -12,6 +12,8 @@ import { typo } from './typo'
  */
 export function CompteCaisse({ inventaire, besoin, cat }: { inventaire: Inventaire; besoin: Inventaire; cat: Catalogue }) {
   const [imprime, setImprime] = useState(compteImprime)
+  const lignes = compteCaisse(inventaire, besoin)
+  const decor = lignes.filter((l) => estDecor(l.id))
   return (
     <div className={imprime ? 'compte' : 'compte pas-imprime'}>
       <h2>Ce qui reste dans la caisse</h2>
@@ -26,20 +28,16 @@ export function CompteCaisse({ inventaire, besoin, cat }: { inventaire: Inventai
           </tr>
         </thead>
         <tbody role="rowgroup">
-          {compteCaisse(inventaire, besoin).map(({ id, ai, prend, reste }) => (
-            <tr key={id} role="row">
-              <th scope="row" role="rowheader">
-                <span>
-                  <Picto id={id} />
-                  {cat.get(id)?.nom ?? id}
-                </span>
-              </th>
-              <td role="cell" data-colonne={typo('J’ai')}>{ai}</td>
-              <td role="cell" data-colonne="Il prend">{prend}</td>
-              <td role="cell" data-colonne="Il reste" className={reste < 0 ? 'manque' : undefined}>{reste < 0 ? `manque ${-reste}` : reste}</td>
-            </tr>
-          ))}
+          <Lignes lignes={lignes.filter((l) => !estDecor(l.id))} cat={cat} />
         </tbody>
+        {decor.length > 0 && (
+          <tbody role="rowgroup">
+            <tr role="row">
+              <th scope="rowgroup" colSpan={4} role="rowheader">Décor</th>
+            </tr>
+            <Lignes lignes={decor} cat={cat} />
+          </tbody>
+        )}
       </table>
       <label className="imprimer-compte">
         <input
@@ -54,4 +52,20 @@ export function CompteCaisse({ inventaire, besoin, cat }: { inventaire: Inventai
       </label>
     </div>
   )
+}
+
+function Lignes({ lignes, cat }: { lignes: LigneCompte[]; cat: Catalogue }) {
+  return lignes.map(({ id, ai, prend, reste }) => (
+    <tr key={id} role="row">
+      <th scope="row" role="rowheader">
+        <span>
+          <Picto id={id} />
+          {cat.get(id)?.nom ?? id}
+        </span>
+      </th>
+      <td role="cell" data-colonne={typo('J’ai')}>{ai}</td>
+      <td role="cell" data-colonne="Il prend">{prend}</td>
+      <td role="cell" data-colonne="Il reste" className={reste < 0 ? 'manque' : undefined}>{reste < 0 ? `manque ${-reste}` : reste}</td>
+    </tr>
+  ))
 }

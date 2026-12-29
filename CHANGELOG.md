@@ -37,6 +37,18 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   réponse est perdue et la demande a pu être facturée : un avis en haut des
   idées le signale, et l’envie déjà écrite revient dans son champ. Elle n’est
   gardée que dans cet onglet, jusqu’à la demande suivante ou « Compris ».
+- **« Ce qui reste dans la caisse » : la gare et les arbres ne sont plus parmi les
+  rails.** Ils ont leur partie, « Décor », en bas du tableau.
+- **La gare et les arbres posés avec « Décorer » sont dans « Les pièces à
+  sortir »,** à l’écran et sur la feuille, et dans « Il prend » : jamais plus que
+  la caisse n’en a. Les vaches ne sont qu’un dessin.
+- **Plus de tunnels posés que la caisse n’en a : la fiche dit combien il en
+  manque.** Rien n’est enlevé du plan.
+- **Des arbres sans place après de nouvelles mesures n’empêchent plus d’en poser
+  d’autres.** « Il y en a déjà assez » ne compte que ce qui se voit, et la fiche
+  dit ce qui n’est pas dessiné (la gare, les arbres, les vaches). Tout est gardé.
+- **« Décorer » avec un lecteur d’écran : le plan dit ce qui est posé, où, et les
+  places possibles** pour un tunnel ou un passage à niveau.
 - **Réglages ouverts dans deux fenêtres : enregistrer une mesure ne remet plus
   l’ancienne valeur d’une autre.** Seules les mesures retouchées attendent ; les
   autres suivent ce qui vient d’être enregistré ailleurs. Et une mesure au

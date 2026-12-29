@@ -24,6 +24,11 @@ export interface DecorPose {
 }
 
 export const MAXIMA: Record<GenrePose, number> = { gare: 1, arbre: 20, animal: 12, tunnel: 4, passage: 4 }
+/**
+ * Le maximum vaut pour ce qui se voit. Après de nouvelles mesures, un décor peut rester gardé sans place où le
+ * dessiner : il ne compte pas, et l'on en garde donc davantage, jusqu'à ce plafond. La gare reste seule.
+ */
+const gardesMax = (genre: GenrePose) => (genre === 'gare' ? 1 : 2 * MAXIMA[genre])
 /** Au-delà, les décors du circuit décoré il y a le plus longtemps sont oubliés. */
 export const CIRCUITS_DECORES_MAX = 200
 
@@ -237,8 +242,14 @@ export function situerAvec(deja: readonly DecorPose[], c: Circuit, cat: Catalogu
  */
 export function poser(deja: readonly DecorPose[], genre: GenrePose, ou: Ou, c: Circuit, cat: Catalogue, largeur: number, origine: Circuit = c): DecorPose[] | null {
   const garde = genre === 'gare' ? deja.filter((d) => d.genre !== 'gare') : deja
-  const combien = garde.filter((d) => d.genre === genre).length
-  if (combien >= MAXIMA[genre]) return null
+  const combien = (l: readonly { genre: string }[]) => l.filter((d) => d.genre === genre).length
+  if (combien(garde) >= gardesMax(genre)) return null
+  if (combien(garde) >= MAXIMA[genre] && combien(situer(garde, c, cat, largeur, origine)) >= MAXIMA[genre]) return null
+  return placer(garde, genre, ou, c, cat, largeur, origine)
+}
+
+/** Une place pour ce décor parmi les autres, sans regarder combien il y en a : en déplacer un n'en ajoute pas. */
+function placer(garde: readonly DecorPose[], genre: GenrePose, ou: Ou, c: Circuit, cat: Catalogue, largeur: number, origine: Circuit): DecorPose[] | null {
   const variante = garde.length % 12
   if (aPiece(genre)) {
     const { poses } = tracer(origine, cat)
@@ -266,10 +277,26 @@ export function viser(deja: readonly DecorPose[], c: Circuit, cat: Catalogue, la
   return mieux?.s ?? null
 }
 
+/**
+ * Enlève ce décor. Un autre de la même sorte, gardé sans place, ne prend pas la sienne : il s'en va aussi, sinon
+ * le tapis resterait pareil sous le doigt et la gomme semblerait en panne.
+ */
+export function enlever(deja: readonly DecorPose[], quoi: DecorPose, c: Circuit, cat: Catalogue, largeur: number, origine: Circuit = c): DecorPose[] {
+  const visibles = (liste: readonly DecorPose[]) => new Set(situerAvec(liste, c, cat, largeur, origine).map((s) => s.pose))
+  const avant = visibles(deja)
+  let reste = deja.filter((d) => d !== quoi)
+  for (;;) {
+    const vus = visibles(reste)
+    const venus = reste.filter((d) => d.genre === quoi.genre && vus.has(d) && !avant.has(d))
+    if (venus.length === 0) return reste
+    reste = reste.filter((d) => !venus.includes(d))
+  }
+}
+
 /** La gomme : enlève le décor le plus proche de l'endroit touché. */
 export function enleverPres(deja: DecorPose[], c: Circuit, cat: Catalogue, largeur: number, ou: Ou, portee: number, origine: Circuit = c): DecorPose[] {
   const vise = viser(deja, c, cat, largeur, ou, portee, origine)
-  return vise ? deja.filter((d) => d !== vise.pose) : deja
+  return vise ? enlever(deja, vise.pose, c, cat, largeur, origine) : deja
 }
 
 const remplacer = (deja: readonly DecorPose[], ancien: DecorPose, neuf: DecorPose) => deja.map((d) => (d === ancien ? neuf : d))
@@ -280,7 +307,7 @@ const remplacer = (deja: readonly DecorPose[], ancien: DecorPose, neuf: DecorPos
  */
 export function deplacer(deja: readonly DecorPose[], quoi: DecorPose, ou: Ou, c: Circuit, cat: Catalogue, largeur: number, origine: Circuit = c): DecorPose[] | null {
   const autres = deja.filter((d) => d !== quoi)
-  const pose = poser(autres, quoi.genre, ou, c, cat, largeur, origine)
+  const pose = placer(autres, quoi.genre, ou, c, cat, largeur, origine)
   if (!pose) return null
   const neuf = pose.at(-1)!
   return remplacer(deja, quoi, { ...quoi, x: neuf.x, y: neuf.y, ...(neuf.rang === undefined ? {} : { rang: neuf.rang }) })
@@ -367,7 +394,7 @@ export function assainirDecors(v: unknown): Record<string, DecorPose[]> {
       if (!d) return []
       const n = (comptes.get(d.genre) ?? 0) + 1
       comptes.set(d.genre, n)
-      return n <= MAXIMA[d.genre] ? [d] : []
+      return n <= gardesMax(d.genre) ? [d] : []
     })
     return saine.length > 0 ? [[code, saine] as const] : []
   })
