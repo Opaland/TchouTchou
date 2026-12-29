@@ -47,6 +47,17 @@ describe('le montage en cours, relu sur l’appareil', () => {
   })
 })
 
+describe('l’appui du pont a son étape, gardée elle aussi', () => {
+  it('retient l’appui posé, même avant le premier rail, et les appuis introuvables', () => {
+    expect(assainirAvancement({ circuit: 'GGGGGGGG', etape: 0, absentes: [], appui: true })).toEqual({ circuit: 'GGGGGGGG', etape: 0, absentes: [], appui: true })
+    expect(assainirAvancement({ circuit: 'GGGGGGGG', etape: 4, absentes: [], appui: true, sansAppui: [4, 1, 1, 6, 'x'] })).toEqual({ circuit: 'GGGGGGGG', etape: 4, absentes: [], appui: true, sansAppui: [1, 4] })
+    expect(assainirAvancement({ circuit: 'GGGGGGGG', etape: 4, absentes: [], appui: 'oui', sansAppui: [4] })).toEqual({ circuit: 'GGGGGGGG', etape: 4, absentes: [] })
+  })
+  it('les rend à la reprise', () => {
+    expect(reprise({ circuit: 'GGGGGGGG', etape: 0, absentes: [], appui: true, sansAppui: [0] }, rond)).toEqual({ etape: 0, absentes: [], appui: true, sansAppui: [0] })
+  })
+})
+
 describe('reprendre le montage', () => {
   it('reprend le circuit qu’on montait, à sa pièce', () => {
     expect(reprise({ circuit: 'GGGGGGGG', etape: 5, absentes: [2] }, rond)).toEqual({ etape: 5, absentes: [2] })

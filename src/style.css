@@ -153,7 +153,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 }
 .modes button[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
 .tapis { background: var(--feutre); border-radius: 1.2rem; overflow: hidden; height: min(50dvh, 30rem); padding: 0.5rem; }
-.montage .tapis { height: min(38dvh, 24rem); }
+.montage .tapis { height: min(38dvh, 24rem); position: relative; }
+.note-lieu { position: absolute; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; display: flex; justify-content: center; pointer-events: none; }
+.note-absente { display: flex; align-items: center; gap: 0.4rem; margin: 0; padding: 0.35rem 0.8rem; border-radius: 1rem; background: var(--jaune); font-weight: 700; }
 /* Jamais plus basse que ses commandes : sur un tout petit téléphone, cinq boutons ronds en haut, le levier et l'avertisseur en bas. */
 .tapis:has(.scene) { padding: 0; height: min(62dvh, 38rem); min-height: 22rem; }
 /* Téléphone couché, ou page agrandie à 200 % : la fenêtre est basse, la vue 3D la prend presque entière, sinon les commandes la couvrent à moitié. */
@@ -483,6 +485,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .bouton.monte .icone { width: 1.8em; height: 1.8em; }
 /* Enfoncé, il reste plein : la règle des boutons éteints (atelier) ne doit pas le pâlir. */
 .bouton.monte[aria-disabled='true'] { background: var(--vert); border-color: var(--vert); color: var(--blanc); cursor: default; opacity: 1; }
+/* Pas encore touché, il attend un instant avant d'obéir : rouge, mais éteint. */
+.bouton.monte.principal[aria-disabled='true'] { background: var(--rouge); border-color: #a3271e; opacity: 0.45; }
 .marque-monte.cachee { visibility: hidden; }
 /* Au bout du guide : le gros bouton sur toute la largeur, la sortie bien à l'écart. */
 .actions.fin { flex-direction: column; align-items: stretch; gap: 1.75rem; }
@@ -1077,9 +1081,6 @@ main:has(.atelier) { padding-bottom: 0; }
 .attente-saisie { margin: 0; font-weight: 700; color: #a3271e; }
 .attente-saisie:empty { position: absolute; }
 /* Deux images à prendre, l'appui puis la rampe : à elles deux, la hauteur d'une consigne de trois lignes. */
-.montage .etape .a-prendre .picto:not(:only-child) { width: 3.9rem; height: 2.9rem; }
-.montage .etape .a-prendre:has(.picto + .picto) { gap: 0.3rem; }
-@media (max-width: 36rem) and (max-height: 45rem) { .montage .etape .a-prendre .picto:not(:only-child) { width: 3.6rem; height: 2.7rem; } }
 /* Téléphone : « Je veux… » et « Inventer un circuit » tiennent sur une ligne, le train ne descend pas. */
 @media (max-width: 30rem) {
   .je-veux > .actions { gap: 0.5rem; }
