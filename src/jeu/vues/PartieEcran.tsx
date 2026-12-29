@@ -15,6 +15,7 @@ import { webglDisponible } from '../../babylon/socle'
 import { CarteFin, type Relais } from './CarteFin'
 import { Etoiles } from './Etoiles'
 import { Forme } from './Forme'
+import { useGarde } from './garde'
 import { Branche, Picto } from './Picto'
 import { jouerChoc, jouerFete, preparerBruits } from './bruits'
 
@@ -47,10 +48,12 @@ interface Tableau {
   etoiles: number
   score: number
   choisi: string
-  /** Rien n'a encore été touché : le jeu attend l'enfant. */
+  /** Son train n'a encore jamais roulé : le jeu attend l'enfant. */
   attend: boolean
-  /** Le bouton qui clignote : pour partir, à chaque niveau ; et pour s'arrêter, au premier. */
-  lecon: 'partir' | 'arreter' | null
+  /** Rien n'a encore été touché : le train qui roule tout seul attend aussi. */
+  autreAttend: boolean
+  /** Le bouton qui clignote : l'aiguillage que la consigne demande, puis partir ; et s'arrêter, au premier niveau. */
+  lecon: 'aiguiller' | 'partir' | 'arreter' | null
   trains: Array<{ id: string; nom: string; couleur: string; vitesse: number; cran: number; aBord: string[] }>
   quais: Record<string, number>
   aiguillages: Array<{ id: string; bloque: boolean; voie: number; voies: number; sens: SensVoie }>
@@ -69,10 +72,17 @@ function lecon(p: Partie, choisi: string): Tableau['lecon'] {
   return utile && moi.cran > 0 ? 'arreter' : null
 }
 
+/** Avant le départ : l'aiguillage de la consigne s'il n'est pas encore tourné, puis « Doucement ». */
+function appelDuDepart(p: Partie): Tableau['lecon'] {
+  const id = p.niveau.dAbord
+  return id && p.aiguilles[id] === (p.niveau.aiguilles?.[id] ?? 0) ? 'aiguiller' : 'partir'
+}
+
 function instantane(p: Partie, choisi: string): Tableau {
   return {
-    attend: !p.commencee,
-    lecon: !p.commencee ? 'partir' : p.niveau.id === 'depart' ? lecon(p, choisi) : null,
+    attend: !p.enRoute,
+    autreAttend: !p.commencee,
+    lecon: !p.enRoute ? appelDuDepart(p) : p.niveau.id === 'depart' ? lecon(p, choisi) : null,
     livres: p.livres,
     atteles: p.atteles,
     bilan: bilan(p),
@@ -101,6 +111,8 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   const [message, setMessage] = useState('')
   const [choc, setChoc] = useState(false)
   const [aConfirmer, setAConfirmer] = useState(false)
+  // « Rejouer » ou un animal touchés deux fois : le second appui ne doit pas lancer la partie qui s'ouvre dessous.
+  const garde = useGarde(essai)
   const titre = useRef<HTMLHeadingElement>(null)
   // Un message dit ce qui vient d'arriver, puis laisse la table libre.
   useEffect(() => {
@@ -155,7 +167,9 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
       dessin = creerSceneJeu(toile.current, () => partie.current!, cat, {
         calme: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         fumee: lirePreferences().fumee,
-        aiguillage: bascule,
+        aiguillage: (id) => {
+          if (!garde.ignore()) bascule(id)
+        },
         ambiance: lireAmbiance(),
         fiche,
         image: (dt) => {
@@ -217,7 +231,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
       dessin.detruire()
       scene.current = null
     }
-  }, [niveau, cat, essai, panne, bascule, fiche])
+  }, [niveau, cat, essai, panne, bascule, fiche, garde])
 
   // Le son : seulement après un appui, le navigateur ne l'autorise pas avant.
   const reveiller = useCallback(() => {
@@ -324,6 +338,8 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
 
   const moi = tableau.trains.find((t) => t.id === tableau.choisi) ?? tableau.trains[0]!
   const gare = (id: string) => niveau.gares.find((g) => g.id === id)!
+  /** Le rang de l'aiguillage qui clignote ; -1 : aucun. */
+  const appele = tableau.lecon === 'aiguiller' ? tableau.aiguillages.findIndex((a) => a.id === niveau.dAbord) : -1
   const fini = tableau.etoiles > 0
   const record = records && fini ? recordGarde(records, niveau.id, tableau.etoiles) : null
   // À l'arrivée, et quand « Rejouer » retire la carte de fin : au clavier, on repart du titre.
@@ -341,7 +357,10 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   }
 
   return (
-    <div className="jeu-partie" onPointerDownCapture={reveiller}>
+    <div className="jeu-partie" {...garde.props} onPointerDownCapture={(e) => {
+      garde.props.onPointerDownCapture(e)
+      reveiller()
+    }}>
       <header className="jeu-haut" inert={fini}>
         <button type="button" className="jeu-rond" aria-label="Retour" onClick={retour}>←</button>
         <div className="jeu-mission">
@@ -393,7 +412,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
       <div className="jeu-scene" inert={fini}>
         <canvas ref={toile} className="jeu-toile" role="img" aria-label="La table de rails en trois dimensions" />
         {/* Rien ne bouge avant le premier geste : son animal et la flèche du bouton qui clignote le disent sans lire. */}
-        <p className="jeu-message" role="status">{message || (tableau.attend && <span className="jeu-a-toi">{joueur && <span aria-hidden="true">{joueur.dessin}</span>}<Picto nom="doucement" />À toi !{autreTrain?.present && ' Il partira avec toi.'}</span>)}</p>
+        <p className="jeu-message" role="status">{message || (tableau.attend && <span className="jeu-a-toi">{joueur && <span aria-hidden="true">{joueur.dessin}</span>}{tableau.lecon === 'aiguiller' ? <b aria-hidden="true">{appele + 1}</b> : <Picto nom="doucement" />}À toi !{autreTrain?.present && tableau.autreAttend && ' L’autre train part avec toi.'}</span>)}</p>
       </div>
       <footer className="jeu-bas" inert={fini}>
         {/* Si la place manque, ce bloc défile : les commandes de conduite, elles, restent à l’écran. */}
@@ -401,7 +420,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
         {tableau.aiguillages.length > 0 && (
           <div className="jeu-aiguillages" role="group" aria-label="Aiguillages">
             {tableau.aiguillages.map((a, i) => (
-              <button key={a.id} type="button" aria-disabled={a.bloque} onClick={() => bascule(a.id)} aria-label={`Aiguillage ${i + 1} : voie ${a.voie + 1} sur ${a.voies}${a.bloque ? ', occupé' : ''}`}>
+              <button key={a.id} type="button" className={i === appele ? 'appel' : undefined} aria-disabled={a.bloque} onClick={() => bascule(a.id)} aria-label={`Aiguillage ${i + 1} : voie ${a.voie + 1} sur ${a.voies}${a.bloque ? ', occupé' : ''}`}>
                 <b>{i + 1}</b>
                 <Branche sens={a.sens} />
               </button>

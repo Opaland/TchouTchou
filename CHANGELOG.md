@@ -28,7 +28,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Jouer à deux : à qui le tour ?** Dans « Chef de gare », la carte « Bravo ! »
   montre l’animal de celui qui vient de jouer. À côté de « Rejouer », on touche
   l’animal d’un autre joueur : il refait le même niveau, et ses étoiles vont à lui.
-  La première fois, un bouton montre tous les animaux : chacun choisit le sien.
+  La première fois, un bouton « + » montre tous les animaux : chacun choisit le sien.
+  Le niveau qu’on a reçu ainsi reste ouvert dans son menu, même sans l’avoir réussi.
 - **« Mon circuit », en haut du menu du jeu.** Le dernier circuit gardé où le train
   peut rouler s’y montre en dessin : on le touche, on le pilote.
 
@@ -43,9 +44,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
-- **Le jeu attend l’enfant.** Le train gris et le temps ne partent plus dès
-  l’ouverture du niveau, mais au premier geste : un aiguillage ou une commande du
-  train. D’ici là, l’écran dit « À toi ! » et « Doucement » clignote.
+- **Le jeu attend l’enfant.** Le train gris ne part plus dès l’ouverture du
+  niveau, mais au premier geste : un aiguillage ou une commande du train. Le temps,
+  lui, part avec le train de l’enfant. D’ici là, l’écran dit « À toi ! » et
+  « Doucement » clignote ; au niveau 4, c’est d’abord l’aiguillage à toucher.
+- **Un petit doigt qui tape deux fois ne lance plus la partie qui s’ouvre.** Pendant
+  une seconde, le jeu et son menu n’entendent pas le second appui.
 - **Une partie moins bonne n’efface rien, et la carte le dit.** Elle rappelle
   « Ton record : ★★★ » quand on avait fait mieux.
 - **Au clavier et au lecteur d’écran, on ne perd plus sa place.** En ouvrant un

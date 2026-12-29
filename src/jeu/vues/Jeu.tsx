@@ -12,12 +12,14 @@ import { useCaisseDesAppuis } from '../../vues/caisse'
 import { mondeFiche } from '../domaine/monde-fiche'
 import { dernierJouable, refusDeJouer } from '../domaine/libre'
 import { NIVEAUX, niveauLibre } from '../domaine/niveaux'
-import { autresJoueurs, choisirJoueur, garderEtoiles, JOUEURS, lireEtoiles, lireJoueur, type Joueur } from '../progression'
+import { autresJoueurs, choisirJoueur, garderEtoiles, JOUEURS, lireEtoiles, lireJoueur, lireRecus, recevoir, type Joueur } from '../progression'
 import { useJeu } from '../etat'
 import { CheminNiveaux } from './CheminNiveaux'
+import { useGarde } from './garde'
 import { Joueurs } from './Joueurs'
 import { PartieEcran } from './PartieEcran'
 import { Scores } from './Scores'
+import { Picto } from './Picto'
 import { Vignette } from './Vignette'
 import '../jeu.css'
 
@@ -89,6 +91,8 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
   useEffect(() => {
     if (choix === null) titre.current?.focus()
   }, [choix])
+  // « Retour » touché deux fois ne choisit pas un niveau dans le menu qui revient.
+  const garde = useGarde(choix)
   // Le « retour » du téléphone referme la partie, puis le jeu.
   useRetour(true, quitter)
   useRetour(choix !== null && libre?.libre !== circuit, () => setChoix(null))
@@ -107,7 +111,10 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
         numero={i + 1}
         joueur={JOUEURS.find((j) => j.id === joueur)!}
         records={etoiles}
-        relais={{ ...autresJoueurs(joueur), passer: changerDeJoueur }}
+        relais={{ ...autresJoueurs(joueur), passer: (j) => {
+          recevoir(n.id, j)
+          changerDeJoueur(j)
+        } }}
         gagne={(e) => setEtoiles(garderEtoiles(n.id, e, joueur))}
         suivant={i + 1 < NIVEAUX.length ? () => setChoix({ niveau: i + 1 }) : undefined}
         retour={revenir}
@@ -129,7 +136,7 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
   }
 
   return (
-    <section className="page jeu-menu">
+    <section className="page jeu-menu" {...garde.props}>
       <button type="button" className="retour" onClick={revenir}>Retour</button>
       <h1 ref={titre} tabIndex={-1}>Chef de gare</h1>
       <p className="chapo">Conduis les trains, bascule les aiguillages, emmène chaque voyageur à sa gare.</p>
@@ -138,8 +145,9 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
       {raccourci && (
         <div className="jeu-raccourci" ref={setGrand}>
           <button type="button" className="jeu-mon-circuit" onClick={() => ouvrirLibre(raccourci.garde, raccourci.monte)}>
-            <Vignette niveau={raccourci.niveau} cat={catLibre} roule="pose" />
+            <Vignette niveau={raccourci.niveau} cat={catLibre} roule="pose" marge={75} />
             <span><b>Mon circuit</b> <span>{raccourci.garde.nom}</span></span>
+            <Picto nom="doucement" />
           </button>
         </div>
       )}
@@ -149,11 +157,11 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
           <Joueurs joueur={joueur} choisir={changerDeJoueur} />
           {raccourci && !grandVu && (
             <button type="button" className="jeu-petit-circuit" aria-label={`Mon circuit ${raccourci.garde.nom}`} onClick={() => ouvrirLibre(raccourci.garde, raccourci.monte)}>
-              <Vignette niveau={raccourci.niveau} cat={catLibre} roule="pose" />
+              <Vignette niveau={raccourci.niveau} cat={catLibre} roule="pose" marge={75} />
             </button>
           )}
         </div>
-        <CheminNiveaux cat={catNiveaux} etoiles={etoiles} choisir={(i) => setChoix({ niveau: i })} viser={!refus} />
+        <CheminNiveaux cat={catNiveaux} etoiles={etoiles} recus={lireRecus(joueur)} choisir={(i) => setChoix({ niveau: i })} viser={!refus} />
       </div>
       <Scores niveaux={NIVEAUX} joueur={joueur} />
       <h2>Jeu libre</h2>

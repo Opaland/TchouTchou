@@ -1,10 +1,10 @@
 /** La carte « Bravo ! » : ce qui a été gagné, et à qui le tour. */
 import { useRef, useState, type MouseEvent } from 'react'
-import { DELAI_DOUBLE_APPUI } from '../../vues/appui'
 import { typo } from '../../vues/typo'
 import type { bilan } from '../domaine/partie'
 import type { Joueur } from '../progression'
 import { Etoiles } from './Etoiles'
+import { DELAI_MEME_GESTE } from './garde'
 import { Picto } from './Picto'
 
 interface Animal {
@@ -57,13 +57,15 @@ export function CarteFin({ joueur, etoiles, record, bilan, relais, suivant, rejo
     setAnimaux(etat)
   }
   const sansDoubleAppui = (e: MouseEvent) => {
-    if (e.detail > 0 && e.timeStamp - change.current < DELAI_DOUBLE_APPUI) {
+    if (e.detail > 0 && e.timeStamp - change.current < DELAI_MEME_GESTE) {
       e.stopPropagation()
       e.preventDefault()
     }
   }
-  const connus = relais?.connus ?? []
-  const libres = relais?.libres ?? []
+  // Un seul animal libre : il se choisit d'un appui comme les autres, sans liste à ouvrir.
+  const seul = relais?.libres.length === 1
+  const connus = [...(relais?.connus ?? []), ...(seul ? relais!.libres : [])]
+  const libres = seul ? [] : (relais?.libres ?? [])
   const arrivee = animaux === 'jamais' ? viser : undefined
   const passerA = (liste: ReadonlyArray<Animal>, premier?: typeof viser) =>
     relais && liste.map((j, i) => (
@@ -111,13 +113,14 @@ export function CarteFin({ joueur, etoiles, record, bilan, relais, suivant, rejo
                   {libres.length > 0 && (
                     <button type="button" className="bouton jeu-autres" ref={animaux === 'refermes' ? viser : undefined} aria-label={connus.length > 0 ? 'Un autre animal' : 'À qui le tour ?'} onClick={(e) => montrer(e, 'ouverts')}>
                       {libres.map((j) => <span key={j.id} aria-hidden="true">{j.dessin}</span>)}
+                      <Picto nom="plus" />
                     </button>
                   )}
                 </div>
               )}
               {/* Ensemble : s'il faut une rangée de plus, « Retour » n'y va pas seul. */}
               <div className="jeu-apres">
-                <button type="button" className="bouton" ref={suivant ? undefined : arrivee} onClick={rejouer}>{relais && <Picto nom="encore" />}Rejouer</button>
+                <button type="button" className="bouton" ref={suivant ? undefined : arrivee} onClick={rejouer}><Picto nom="encore" />Rejouer</button>
                 <button type="button" className="bouton" onClick={retour}>Retour</button>
               </div>
             </div>

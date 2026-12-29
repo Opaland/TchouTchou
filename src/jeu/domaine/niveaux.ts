@@ -117,6 +117,7 @@ export const NIVEAUX: Niveau[] = [
     gares: [gare('ville', 'haut', 497), gare('ferme', 'evitement', 322)],
     trains: [rouge('ouest', 500)],
     voyageurs: [...fois(3, 'ville', 'ferme'), ...fois(3, 'ferme', 'ville')],
+    dAbord: 'p:avant',
     temps: 90,
   },
   {
