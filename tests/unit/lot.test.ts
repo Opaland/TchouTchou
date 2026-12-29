@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { catalogue, COTES_DEFAUT, indexer, inventaireDepuisCoffrets, COTES_BRIO } from '../../src/domaine/pieces'
+import { catalogue, COTES_DEFAUT, indexer, COTES_BRIO } from '../../src/domaine/pieces'
 import { proposer } from '../../src/domaine/solveur'
 import { compacter, relire } from '../../src/etat/lot'
 import { useMagasin } from '../../src/etat/magasin'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
-const lot = proposer(inventaireDepuisCoffrets({ 'lillabo-50': 1 }), cat, { graine: 1, essais: 800, nombre: 6, largeur: 40 }).map((p, i) => (i === 2 ? { ...p, dejaVue: true } : p))
+const lot = proposer({ 'courbe-grande': 10, 'courbe-petite': 10, 'droite-longue': 5, 'droite-courte': 5 }, cat, { graine: 1, essais: 800, nombre: 6, largeur: 40 }).map((p, i) => (i === 2 ? { ...p, dejaVue: true } : p))
 
 describe('le lot d’idées gardé sur l’appareil', () => {
   it('revient tel qu’il était affiché, circuits redessinés d’après leur signature', () => {

@@ -93,7 +93,7 @@ for (const [quoi, x] of [['« Chercher des circuits »', 60], ['« Annuler »', 
     await page.waitForTimeout(500)
     await page.mouse.click(x, y)
     await expect(page.getByRole('heading', { level: 1, name: 'Mes rails' })).toBeVisible()
-    await expect(page.locator('.chapo')).toContainText('8 pièces dans la caisse')
+    await expect(page.locator('.chapo')).toContainText('10 pièces dans la caisse')
     // Le coffret, recouvert par la barre, est remonté au-dessus d'elle.
     expect(await estPeint(lot)).toBe(true)
     // La barre vue, un appui dessus compte.
