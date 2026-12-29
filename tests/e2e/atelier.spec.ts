@@ -295,11 +295,10 @@ test('sans caisse saisie, l’atelier laisse tout poser et le dit', async ({ pag
 
 test('deux voies qui se chevauchent : l’atelier montre où, et ne laisse pas garder', async ({ page }) => {
   await ouvrirAtelier(page)
-  await poser(page, 'LLGGGGGGLL')
+  await poser(page, 'LLGGGGGGL')
   await expect(etat(page)).toHaveText('Deux voies se touchent ici. Retire la dernière pièce.')
   await expect(page.locator('[data-chevauchement]')).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Garder ce circuit' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Retirer la dernière pièce' }).click()
   await page.getByRole('button', { name: 'Retirer la dernière pièce' }).click()
   await expect(page.locator('[data-chevauchement]')).toHaveCount(0)
 })
@@ -690,7 +689,7 @@ test('le plan : une flèche de départ à vide, le circuit au milieu du tapis, e
   expect(Math.abs(voies.haut - cadre.y - (cadre.y + cadre.height - voies.bas))).toBeLessThan(6)
 
   await deuxAppuis(page.getByRole('button', { name: 'Tout effacer' }))
-  await poser(page, 'LLGGGGGGLL')
+  await poser(page, 'LLGGGGGGL')
   const rond = (await page.locator('[data-chevauchement] circle').last().boundingBox())!
   const derniere = (await plan.locator('g[data-etat="en-cours"]').boundingBox())!
   const centre = (b: { x: number; y: number; width: number; height: number }) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 })
@@ -714,7 +713,7 @@ test('la palette ne saute pas sous le doigt quand le message change', async ({ p
   const avant = await haut()
   await poser(page, 'L')
   expect(await haut()).toBe(avant)
-  await poser(page, 'LGGGGGGLL')
+  await poser(page, 'LGGGGGGL')
   await expect(etat(page)).toContainText('Deux voies se touchent ici')
   expect(await haut()).toBe(avant)
   // Des cibles espacées d'au moins 12 px, et « Tout effacer » loin de « Retirer ».
@@ -1085,22 +1084,24 @@ test('un pilier qui gêne et une pièce à la mauvaise hauteur : le message tien
   expect(await hauteur()).toBe(avant)
 })
 
-test('texte agrandi à 200 % sur téléphone : rien ne dépasse de l’écran ni de son bouton, et aucun bouton n’en recouvre un autre', async ({ page }) => {
+for (const [cas, avant, auMilieu] of [['un circuit à reprendre', true, false], ['« Changer un rail »', false, false], ['la retouche au milieu', false, true]] as const) test(`texte agrandi à 200 % sur téléphone, ${cas} : rien ne dépasse de l’écran ni de son bouton, et aucun bouton n’en recouvre un autre`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await semer(page, {
     inventaire: LILLABO_50,
     atelier: true,
     brouillon: { elements: pieces('LLGGGGLLGGG'), nom: '' },
-    brouillonAvant: { elements: pieces('LGG'), nom: '', efface: true },
+    ...(avant ? { brouillonAvant: { elements: pieces('LGG'), nom: '', efface: true } } : {}),
   })
   await arriver(page)
   await expect(etat(page)).toContainText('11 pièces posées')
+  if (auMilieu) await changer(page).click()
   // Le réglage « taille du texte » du téléphone : la police de base double (112,5 % devient 225 %).
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '225%'
   })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  const boutons = await page.locator('.atelier button').evaluateAll((els) =>
+  // Le bouton réservé au clavier n'est pas peint : il n'a rien à faire dépasser.
+  const boutons = await page.locator('.atelier button:not(.au-clavier)').evaluateAll((els) =>
     els.map((b) => {
       const zone = document.createRange()
       // Sur une pièce, la pastille du compte dépasse du coin exprès : c'est le mot sous le dessin qu'on mesure.
@@ -1326,4 +1327,154 @@ test('le contour de focus de « Retour » reste entier en haut de l’écran', a
     return e.getBoundingClientRect().top + window.scrollY - Math.max(contour, lisere)
   })
   expect(haut).toBeGreaterThanOrEqual(0)
+})
+
+test('revenue au-dessus du départ, la voie dit de redescendre avant, pas « encore 0 cm »', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LGGGGLLGGGGM')
+  await expect(etat(page)).toHaveAttribute('data-etat', 'ouvert')
+  await expect(etat(page)).toHaveText('La voie revient trop haut. Retire des pièces, puis descends.')
+})
+
+test('deux voies se touchent : la palette s’éteint, « Retire la dernière pièce » reste vrai (issue 155)', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LLGGGGGGL')
+  await expect(etat(page)).toHaveText('Deux voies se touchent ici. Retire la dernière pièce.')
+  for (const l of Object.keys(GESTES) as Lettre[]) await expect(geste(page, l)).toBeDisabled()
+  // Un doigt insistant ne pose rien : le bandeau dit quoi faire d'abord.
+  await geste(page, 'L').click({ force: true })
+  await expect(etat(page)).toContainText('Retire d’abord une pièce.')
+  await expect(page.getByRole('img', { name: /^Plan du circuit en construction, 9 pièces/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Retirer la dernière pièce' }).click()
+  await expect(etat(page)).toHaveAttribute('data-etat', 'ouvert')
+  await expect(geste(page, 'L')).toBeEnabled()
+})
+
+test('quand la dernière pièce n’est pas seule en cause, le bandeau dit d’en retirer plusieurs (issue 155)', async ({ page }) => {
+  await ouvrirAtelier(page)
+  // Un brouillon gardé d'avant que la palette s'éteigne : une droite posée après le chevauchement.
+  await page.evaluate(() => {
+    const garde = JSON.parse(localStorage.getItem('tchoutchou-v1')!)
+    const L = { piece: 'droite-longue' }
+    const G = { piece: 'courbe-grande', sens: 1 }
+    garde.state.brouillon = { nom: '', elements: [L, L, G, G, G, G, G, G, L, L] }
+    localStorage.setItem('tchoutchou-v1', JSON.stringify(garde))
+  })
+  await page.reload()
+  await expect(etat(page)).toHaveText('Deux voies se touchent ici. Retire des pièces.')
+})
+
+/** Le rond de Lillabo en ovale : deux droites de chaque côté. */
+const OVALE = 'LLGGGGLLGGGG'
+const changer = (page: Page) => page.getByRole('button', { name: 'Changer un rail' })
+/** Le plan de l'atelier en train d'être construit, et le nombre de rails qu'il montre. */
+const rails = (page: Page, n: number) => page.getByRole('img', { name: new RegExp(`^Plan du circuit en construction, ${n} pièces`) })
+
+test('retoucher au milieu : allonger les deux côtés d’un ovale sans tout défaire (issue 171)', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, OVALE)
+  await expect(etat(page)).toContainText('La boucle est fermée !')
+  await changer(page).click()
+  await expect(etat(page)).toContainText('Rail 6 sur 12. On pose après.')
+  await expect(page.locator('[data-choisi]')).toHaveCount(1)
+  await poser(page, 'L')
+  await expect(etat(page)).toContainText('Rail 7 sur 13. On pose après.')
+  await expect(etat(page)).toHaveAttribute('data-etat', 'ouvert')
+  for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Rail d’après' }).click()
+  await expect(etat(page)).toContainText('Rail 13 sur 13.')
+  await expect(page.getByRole('button', { name: 'Rail d’après' })).toBeDisabled()
+  await poser(page, 'L')
+  // La boucle se referme : on reste au milieu tant qu'on n'a pas fini.
+  await expect(etat(page)).toContainText('La boucle est fermée !')
+  await expect(rails(page, 14)).toBeVisible()
+  await page.getByRole('button', { name: 'J’ai fini' }).click()
+  await expect(page.getByLabel('Son nom')).toBeVisible()
+  await expect(page.locator('[data-choisi]')).toHaveCount(0)
+})
+
+test('retirer un rail au milieu, puis reposer le même : le circuit revient tel quel (issue 171)', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LGdCD')
+  const lus = async () => (await garde(page)).brouillon!.elements
+  const avant = await lus()
+  await changer(page).click()
+  await expect(etat(page)).toContainText('Rail 3 sur 5.')
+  await page.getByRole('button', { name: 'Retirer ce rail' }).click()
+  await expect(etat(page)).toContainText('Rail 2 sur 4.')
+  await poser(page, 'd')
+  expect(await lus()).toEqual(avant)
+  // Jusqu'au départ : on peut aussi poser avant le premier rail.
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Rail d’avant' }).click()
+  await expect(etat(page)).toContainText('Au départ, avant le rail 1.')
+  await expect(page.getByRole('button', { name: 'Retirer ce rail' })).toBeDisabled()
+  await poser(page, 'C')
+  await expect(etat(page)).toContainText('Rail 1 sur 6.')
+  expect(await lus()).toEqual([{ piece: 'droite-courte' }, ...avant])
+})
+
+test('toucher un rail du plan le choisit, même sur une boucle ouverte par « Modifier » (issue 171)', async ({ page }) => {
+  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces(OVALE), nom: 'Le rond', origine: OVALE } })
+  await page.goto('/')
+  await expect(page.getByText('Au milieu : touche un rail.')).toBeVisible()
+  const rail = (await page.locator('.atelier .plan g[data-rail]').nth(1).boundingBox())!
+  await page.mouse.click(rail.x + rail.width / 2, rail.y + rail.height / 2)
+  await expect(etat(page)).toContainText('Rail 2 sur 12. On pose après.')
+  await expect(geste(page, 'L')).toBeVisible()
+  // Le « retour » du téléphone revient au bout de la voie, sans quitter l'atelier.
+  await page.goBack()
+  await expect(etat(page)).not.toContainText('On pose après')
+  await expect(page.getByRole('heading', { level: 1, name: 'L’atelier' })).toBeVisible()
+  await expect(page.getByText('Au milieu : touche un rail.')).toBeVisible()
+})
+
+test('au clavier, choisir un rail et finir sans perdre le focus ; tout reste à l’écran (issue 171)', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LGdCD')
+  await changer(page).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Rail d’avant' })).toBeFocused()
+  const hauteur = page.viewportSize()!.height
+  for (const cible of [geste(page, 'L'), geste(page, 'N'), page.getByRole('button', { name: 'Retirer ce rail' }), page.getByRole('button', { name: 'J’ai fini' })]) {
+    const boite = (await cible.boundingBox())!
+    expect(boite.y + boite.height).toBeLessThanOrEqual(hauteur)
+  }
+  await page.getByRole('button', { name: 'J’ai fini' }).focus()
+  await page.waitForTimeout(800)
+  await page.keyboard.press('Enter')
+  await expect(changer(page)).toBeFocused()
+})
+
+test('sur un grand circuit, le plan s’approche du rail choisi (issue 171)', async ({ page }) => {
+  await semer(page, { inventaire: {}, atelier: true, brouillon: { elements: pieces('L'.repeat(40)), nom: '' } })
+  await page.goto('/')
+  const vue = async () => Number((await page.locator('.atelier .plan').getAttribute('viewBox'))!.split(' ')[2])
+  expect(await vue()).toBeGreaterThan(5000)
+  await changer(page).click()
+  expect(await vue()).toBeLessThan(1500)
+  await expect(page.locator('[data-choisi]')).toBeInViewport()
+  // Vus de près, la flèche et le drapeau restent des repères, pas des panneaux qui cachent la voie.
+  expect((await page.locator('.atelier .plan [data-fleche]').boundingBox())!.width).toBeLessThan(40)
+})
+
+test('au milieu, sur le dernier rail d’une voie qui se touche, la palette reste éteinte (issues 155 et 171)', async ({ page }) => {
+  await ouvrirAtelier(page)
+  await poser(page, 'LLGGGGGGL')
+  await changer(page).click()
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Rail d’après' }).click()
+  await expect(etat(page)).toContainText('Rail 9 sur 9.')
+  await expect(geste(page, 'L')).toBeDisabled()
+  await page.getByRole('button', { name: 'Rail d’avant' }).click()
+  await expect(geste(page, 'L')).toBeEnabled()
+})
+
+test('quand un circuit attend d’être repris, « Changer un rail » reste au clavier sans pousser la rangée (issue 171)', async ({ page }) => {
+  await semer(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces('LGGCC'), nom: '' }, brouillonAvant: { elements: pieces('LGG'), nom: '', efface: true } })
+  await page.goto('/')
+  expect((await changer(page).boundingBox())!.width).toBeLessThanOrEqual(1)
+  await reprendre(page).focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(changer(page)).toBeFocused()
+  expect((await changer(page).boundingBox())!.height).toBeGreaterThanOrEqual(60)
+  await page.keyboard.press('Enter')
+  await expect(etat(page)).toContainText('Rail 3 sur 5.')
 })

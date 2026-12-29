@@ -3,7 +3,7 @@ import { defautsDeMontage } from '../domaine/validation'
 import { depuisLienCaisse, type CaisseProposee } from '../domaine/lien-caisse'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { versGestes } from '../domaine/atelier'
+import { enlever, inserer, versGestes } from '../domaine/atelier'
 import { tracer, type Circuit, type Element } from '../domaine/circuit'
 import { seRejoignent, TOLERANCE_DEFAUT } from '../domaine/validation'
 import { rangerDecors, type DecorPose } from '../domaine/decor-pose'
@@ -130,7 +130,10 @@ interface Etat extends Donnees {
   /** Ouvre l'atelier sur ce défi ; le circuit personnel attend à l'écart (`horsDefi`). */
   releverDefi: (cle: string) => void
   noterDefi: (cle: string) => void
-  poser: (pieces: Element[]) => void
+  /** `apres` : le rail après lequel les poser (-1 : avant le premier) ; au bout, sauf avis contraire. */
+  poser: (pieces: Element[], apres?: number) => void
+  /** Enlève un rail au milieu, avec son jumeau s'il est d'une paire. */
+  enleverRail: (rang: number) => void
   /** Retire la dernière pièce, ou les `combien` dernières. */
   retirer: (combien?: number) => void
   effacerBrouillon: () => void
@@ -599,11 +602,13 @@ export const useMagasin = create<Etat>()(
           // Celui qu'on a effacé ne revient pas tout seul : il attend toujours « Reprendre mon circuit ».
           return s.brouillonAvant?.efface ? { atelier: false, brouillon: null, marquage: null } : { atelier: false, brouillon: s.brouillonAvant, brouillonAvant: null, marquage: null }
         }),
-      poser: (pieces) =>
+      poser: (pieces, apres) =>
         set((s) => {
           const b = s.brouillon ?? BROUILLON_VIDE
-          return { brouillon: { ...b, elements: [...b.elements, ...pieces.map((e) => ({ ...e }))] }, marquage: null }
+          return { brouillon: { ...b, elements: inserer(b.elements, apres ?? b.elements.length - 1, pieces) }, marquage: null }
         }),
+      enleverRail: (rang) =>
+        set((s) => (s.brouillon ? { brouillon: { ...s.brouillon, elements: enlever(s.brouillon.elements, rang).elements }, marquage: null } : {})),
       retirer: (combien = 1) =>
         set((s) => (s.brouillon ? { brouillon: { ...s.brouillon, elements: s.brouillon.elements.slice(0, Math.max(0, s.brouillon.elements.length - Math.max(1, combien))) }, marquage: null } : {})),
       effacerBrouillon: () =>

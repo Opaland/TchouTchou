@@ -770,6 +770,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .atelier .outils .rangee { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4rem), 1fr)); align-items: center; gap: 0.75rem; }
 .atelier .outils .rangee .bouton { min-width: 0; justify-self: start; }
 .atelier .outils .rangee .reprise { justify-self: end; }
+.atelier .outils .rangee .au-clavier:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
 /* Les boutons viennent de changer de place : un second appui trop rapide ne déclenche rien. */
 .atelier.gele .palette, .atelier.gele .tiroirs, .atelier.gele .suite-defi, .atelier.gele .garder, .atelier.gele .outils { pointer-events: none; }
 .fiche .demande { display: grid; gap: 0.5rem; }

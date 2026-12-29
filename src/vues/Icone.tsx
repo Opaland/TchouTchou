@@ -2,7 +2,7 @@
 export type NomIcone =
   | 'plan' | 'relief' | 'locomotive' | 'monter' | 'pose' | 'introuvable' | 'retour' | 'coeur'
   | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer' | 'drapeau' | 'wagon' | 'photo' | 'images'
-  | 'etoile' | 'crayon' | 'retirer' | 'baguette' | 'poubelle' | 'plus'
+  | 'etoile' | 'crayon' | 'retirer' | 'suivant' | 'baguette' | 'poubelle' | 'plus'
   | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'compteur' | 'clochette' | 'note' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire'
   | 'collection'
   | 'voyageur' | 'tour' | 'gare' | 'deplacer' | 'tourner'
@@ -21,6 +21,7 @@ const TRAITS: Record<NomIcone, string> = {
   pose: 'M4 12.5l5 5L20 6.5',
   introuvable: 'M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18v.5',
   retour: 'M14 5l-7 7 7 7',
+  suivant: 'M10 5l7 7-7 7',
   coeur: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
   pause: 'M8 5v14M16 5v14',
   rouler: 'M7 5l12 7-12 7z',
