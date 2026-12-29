@@ -16,7 +16,7 @@ async function idees(page: Page, inventaire: Record<string, number>) {
 
 const cartes = (page: Page) => page.locator('.idee')
 const signatures = (page: Page) => cartes(page).evaluateAll((c) => c.map((x) => x.getAttribute('data-signature')))
-const plus = (page: Page, nom: string) => page.getByRole('button', { name: `En vouloir une de plus : ${nom}` })
+const plus = (page: Page, nom: string) => page.getByRole('button', { name: `En vouloir davantage : ${nom}` })
 const toutes = (page: Page, nom: string) => page.getByRole('button', { name: `Tout utiliser : ${nom}` })
 /** Les rayons du panneau sont repliés : on les déplie tous, comme le ferait le parent. */
 async function ouvrirJeVeux(page: Page) {
@@ -111,7 +111,7 @@ test('téléphone : les rayons sont repliés, et « Voir les idées » mène au 
   await page.locator('.je-veux summary').filter({ hasText: 'Ponts et tunnel' }).click()
   await plus(page, 'Tunnel').click()
   await plus(page, 'Tunnel').click()
-  await expect(page.locator('.je-veux summary').filter({ hasText: 'Ponts et tunnel' })).toContainText(/2 demandés/)
+  await expect(page.locator('.je-veux summary').filter({ hasText: 'Ponts et tunnel' })).toHaveText(/^Ponts et tunnel.: 2.tunnels$/)
   await voir.click()
   await expect(page.locator('.panneau')).toHaveCount(0)
   await expect(bilan(page)).toBeFocused()
@@ -133,7 +133,7 @@ test('au clavier : le focus ne se perd jamais', async ({ page }) => {
   await actif(toutes(page, 'Droite courte'))
   await expect(toutes(page, 'Droite courte')).toBeFocused()
   await expect(toutes(page, 'Droite courte')).toHaveAttribute('aria-disabled', 'true')
-  const moins = page.getByRole('button', { name: 'En vouloir une de moins : Droite longue' })
+  const moins = page.getByRole('button', { name: 'En vouloir moins : Droite longue' })
   await plus(page, 'Droite longue').click()
   await actif(moins)
   await expect(moins).toBeFocused()
@@ -182,6 +182,100 @@ test('les rampes se demandent par deux', async ({ page }) => {
   await ouvrirJeVeux(page)
   await plus(page, 'Rampe de pont').click()
   await expect(page.getByLabel('Nombre voulu : Rampe de pont')).toHaveText('2')
-  await page.getByRole('button', { name: 'En vouloir une de moins : Rampe de pont' }).click()
+  await page.getByRole('button', { name: 'En vouloir moins : Rampe de pont' }).click()
   await expect(page.getByLabel('Nombre voulu : Rampe de pont')).toHaveText('0')
+})
+
+const gardee = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.voulu as Record<string, number>)
+async function ideesAvec(page: Page, state: Record<string, unknown>) {
+  await arriver(page)
+  await page.evaluate((s) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 })), state)
+  await page.reload()
+  await expect(page.locator('.idee').first()).toBeVisible()
+}
+
+test('la caisse ne permet plus toute la demande : l’écran le dit, et ce qui est parti ne revient pas seul', async ({ page }) => {
+  await ideesAvec(page, { inventaire: { ...CAISSE, tunnel: 2, rampe: 0 }, voulu: { tunnel: 5, rampe: 2, 'droite-longue': 2 } })
+  const avis = page.locator('.demande-ajustee')
+  await expect(avis).toHaveText(/^J’ai ajusté «.Je veux….» à vos rails.: 2.tunnels au lieu de 5, sans rampe de pont\.$/)
+  await expect(avis).toBeInViewport()
+  await expect(page.locator('.demande-posee')).toContainText(/2.droites longues, 2.tunnels/)
+  expect(await gardee(page)).toEqual({ tunnel: 2, 'droite-longue': 2 })
+  // Un tunnel de plus dans la caisse : la demande reste celle qu'on lit, et l'avis a fait son temps.
+  await page.getByRole('button', { name: 'Mes rails' }).click()
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Ajouter une pièce : Tunnel' }).click()
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await toutesAnnoncent(page, /2.tunnels ✓/)
+  await expect(page.locator('.demande-posee')).toContainText(/2.tunnels/)
+  await expect(avis).toHaveCount(0)
+})
+
+test('changer la demande efface l’avis d’ajustement', async ({ page }) => {
+  await ideesAvec(page, { inventaire: CAISSE, voulu: { tunnel: 9 } })
+  await expect(page.locator('.demande-ajustee')).toBeVisible()
+  await page.getByRole('button', { name: 'Tout autoriser' }).click()
+  await expect(page.locator('.demande-ajustee')).toHaveCount(0)
+})
+
+for (const width of [320, 390]) {
+  test(`${width} px : avec l’avis d’ajustement, deux appuis de suite sur « + » tombent sur « + »`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 })
+    await ideesAvec(page, { inventaire: { ...CAISSE, tunnel: 2 }, voulu: { tunnel: 5 } })
+    await expect(page.locator('.demande-ajustee')).toBeVisible()
+    await ouvrirJeVeux(page)
+    const bouton = plus(page, 'Grande courbe')
+    await bouton.scrollIntoViewIfNeeded()
+    const b = (await bouton.boundingBox())!
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+    await expect(page.getByLabel('Nombre voulu : Grande courbe')).toHaveText('1')
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+    await expect(page.getByLabel('Nombre voulu : Grande courbe')).toHaveText('2')
+    // Le panneau refermé, l'avis a fait son temps.
+    await page.getByRole('button', { name: 'Fermer « Je veux… »' }).click()
+    await expect(page.locator('.demande-ajustee')).toHaveCount(0)
+  })
+}
+
+test('texte à 200 % sur un petit téléphone : l’avis d’ajustement se lit au-dessus du menu', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await ideesAvec(page, { inventaire: { ...CAISSE, tunnel: 2 }, voulu: { tunnel: 5 } })
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const avis = (await page.locator('.demande-ajustee').boundingBox())!
+  const menu = (await page.getByRole('navigation').first().boundingBox())!
+  expect(avis.y + avis.height).toBeLessThanOrEqual(menu.y)
+})
+
+test('caisse vidée : la demande s’en va en le disant, et un coffret ajouté ne la réveille pas', async ({ page }) => {
+  await ideesAvec(page, { inventaire: {}, voulu: { tunnel: 1 } })
+  await expect(page.locator('.demande-ajustee')).toContainText('sans tunnel')
+  await page.getByRole('button', { name: 'Mes rails' }).click()
+  await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
+  await page.getByRole('button', { name: 'Idées', exact: true }).click()
+  await expect(page.locator('.idee').first()).toBeVisible()
+  await expect(page.locator('.demande-posee')).toHaveCount(0)
+})
+
+test('le titre d’un rayon nomme chaque sorte demandée, sans les additionner', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await idees(page, CAISSE)
+  await ouvrirJeVeux(page)
+  await plus(page, 'Droite longue').click()
+  await plus(page, 'Droite longue').click()
+  await plus(page, 'Droite courte').click()
+  const droites = page.locator('.je-veux summary').filter({ hasText: 'Droites' })
+  await expect(droites).toHaveText(/^Droites.: 2.droites longues, 1.droite courte$/)
+  await expect(page.locator('.je-veux summary').filter({ hasText: 'Courbes' })).toHaveText('Courbes')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+})
+
+test('une mini-droite vient toujours avec l’autre sorte : le panneau la nomme', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await idees(page, { ...CAISSE, 'droite-54-trous': 2, 'droite-54-tenons': 2 })
+  await ouvrirJeVeux(page)
+  const ligne = (id: string) => page.locator(`.je-veux [data-sorte="${id}"] .nom`)
+  await expect(ligne('droite-54-trous')).toContainText(/Se pose toujours avec.: mini-droite à deux boutons/)
+  await expect(ligne('droite-54-tenons')).toContainText(/Se pose toujours avec.: mini-droite à deux creux/)
+  await expect(ligne('droite-longue')).not.toContainText('Se pose')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
 })

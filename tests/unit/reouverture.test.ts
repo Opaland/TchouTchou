@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+/** Recharger la page sur la fiche d'un circuit gardé (issue 440). */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const rond = { id: 'atelier-x', nom: 'Que des virages', elements: Array(8).fill({ piece: 'courbe-grande', sens: 1 }) }
+const ovale = { id: 'idee-y', nom: 'Ovale', elements: rond.elements.flatMap((e, i) => (i % 4 === 0 ? [e, { piece: 'droite-longue' }] : [e])) }
+
+/** Une page qui s'ouvre : tous les modules repartent de zéro, les stockages restent. */
+async function ouvrirPage(type: 'navigate' | 'reload') {
+  vi.resetModules()
+  vi.spyOn(window.performance, 'getEntriesByType').mockReturnValue([{ type } as unknown as PerformanceEntry])
+  return (await import('../../src/etat/magasin')).useMagasin
+}
+
+beforeEach(() => {
+  sessionStorage.clear()
+  localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { favoris: [{ circuit: rond, ajoute: 1 }] }, version: 0 }))
+})
+afterEach(() => vi.restoreAllMocks())
+
+describe('recharger la page sur une fiche', () => {
+  it('d’un circuit gardé, ouvert depuis les défis : on y revient, et « Retour » mène toujours aux défis', async () => {
+    const page = await ouvrirPage('navigate')
+    page.setState({ defis: true, onglet: 'favoris', ouvert: rond as never })
+    const s = (await ouvrirPage('reload')).getState()
+    expect(s.ouvert?.nom).toBe('Que des virages')
+    expect(s).toMatchObject({ defis: true, onglet: 'favoris', atelier: false })
+  })
+  it('refermée avant de recharger, elle ne revient pas', async () => {
+    const page = await ouvrirPage('navigate')
+    page.getState().ouvrir(rond as never)
+    page.getState().ouvrir(null)
+    expect((await ouvrirPage('reload')).getState().ouvert).toBeNull()
+  })
+  it('d’une idée jamais gardée, ou dont on ne veut plus : la liste, comme avant', async () => {
+    let page = await ouvrirPage('navigate')
+    page.getState().ouvrir(ovale as never)
+    page = await ouvrirPage('reload')
+    expect(page.getState().ouvert).toBeNull()
+    page.getState().ouvrir(rond as never)
+    page.getState().basculerFavori(rond as never)
+    expect((await ouvrirPage('reload')).getState().ouvert).toBeNull()
+  })
+  it('une visite neuve dans le même onglet s’ouvre sur les idées', async () => {
+    ;(await ouvrirPage('navigate')).getState().ouvrir(rond as never)
+    const s = (await ouvrirPage('navigate')).getState()
+    expect(s.ouvert).toBeNull()
+    expect(s.onglet).toBe('idees')
+  })
+  it('l’atelier ouvert depuis la fiche passe devant elle', async () => {
+    const page = await ouvrirPage('navigate')
+    page.getState().ouvrir(rond as never)
+    page.getState().ouvrirAtelier(rond as never)
+    const s = (await ouvrirPage('reload')).getState()
+    expect(s.atelier).toBe(true)
+    expect(s.ouvert).toBeNull()
+  })
+})

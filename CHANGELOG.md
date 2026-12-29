@@ -32,6 +32,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   « Retirer ce rail » l’enlève, sans tout défaire depuis le bout. Sur un grand
   circuit, le plan s’approche du rail choisi. Une boucle qu’on vient de fermer
   se retouche de la même façon, même si un autre circuit attend d’être repris.
+- **Un défi réussi se fête au carillon de gare.** Quatre notes de cloche, quand la
+  boucle se ferme. Il se tait si le son du train est coupé, et suit « Les bruits du
+  train » d’« Au calme ».
 
 #### Préparations
 
@@ -98,6 +101,18 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   réponse est perdue et la demande a pu être facturée : un avis en haut des
   idées le signale, et l’envie déjà écrite revient dans son champ. Elle n’est
   gardée que dans cet onglet, jusqu’à la demande suivante ou « Compris ».
+- **« Je veux… » : quand la caisse ne permet plus toute la demande, l’écran le
+  dit.** « J’ai ajusté « Je veux… » à vos rails : 2 tunnels au lieu de 5 ». Et une
+  pièce ajoutée plus tard ne réveille plus une demande oubliée. Annuler le
+  changement de caisse rend aussi la demande.
+- **« Je veux… » : chaque rayon nomme ce que vous demandez,** « 2 droites longues,
+  1 droite courte », au lieu de compter ensemble des pièces différentes. Les
+  mini-droites et les Y disent avec quelle autre pièce ils se posent toujours.
+- **« Je les ai » depuis la fiche d’un circuit : de retour dans « Idées », le
+  message est sous les yeux,** avec « Annuler ce changement ». Il était tout en haut,
+  hors de l’écran.
+- **Recharger la page sur la fiche d’un circuit gardé y ramène,** celle d’un défi
+  comprise, au lieu de revenir aux idées.
 - **« Ce qui reste dans la caisse » : la gare et les arbres ne sont plus parmi les
   rails.** Ils ont leur partie, « Décor », en bas du tableau.
 - **La gare et les arbres posés avec « Décorer » sont dans « Les pièces à

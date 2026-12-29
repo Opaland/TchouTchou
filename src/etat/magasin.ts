@@ -18,6 +18,7 @@ import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, t
 import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, changeDeCotes, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
+import { ficheARouvrir, retenirFiche } from './reouverture'
 import { useSaisies } from './saisies'
 import { completer, type Completion } from '../domaine/recuperation'
 import { MEMOIRE_MAX, retenir, signature, type Memoire, type Proposition } from '../domaine/solveur'
@@ -102,6 +103,15 @@ interface Etat extends Donnees {
   definirCotes: (c: Cotes) => void
   /** « Je veux… » ; un objet vide autorise tout de nouveau. */
   definirVoulu: (v: Voulu) => void
+  /** Un « + » ou un « − » du panneau : l'avis d'ajustement reste, sinon les boutons remonteraient sous le doigt. */
+  reglerVoulu: (v: Voulu) => void
+  /** Ce que la caisse a obligé à baisser dans la demande, tant que l'écran le dit. Jamais gardé sur l'appareil. */
+  ajustement: { avant: Voulu; apres: Voulu } | null
+  oublierAjustement: () => void
+  /** Les demandes baissées, chacune avec la caisse qui la permettait : annuler le changement de caisse rend aussi la demande. */
+  demandesDAvant: Array<{ avant: Voulu; apres: Voulu; caisse: Inventaire }>
+  /** La caisse ne permet plus toute la demande : on ne garde que ce qu'elle permet, et ce qui est parti ne revient pas seul. */
+  ajusterVoulu: (borne: Voulu) => void
   definirNeufs: (oui: boolean) => void
   definirGrand: (v: boolean) => void
   /** `rattrapable` faux : la pièce disparaît sans proposer de la remettre (saisie en cours d'une pièce neuve). */
@@ -157,6 +167,9 @@ interface MemoireAvant {
   recentes: string[]
   propositions: Proposition[] | null
 }
+
+/** L'ajout hors de « Mes rails » qui a donné la caisse du moment, tant qu'il peut s'annuler. */
+export const dernierAjout = (s: Pick<Etat, 'avant' | 'ajoutsDits' | 'inventaire'>) => (s.avant ? s.ajoutsDits.find((a) => a.caisse === s.inventaire) : undefined)
 
 /** Un circuit redevient possible : un lot vide, à l'écran ou mis de côté, ne l'est peut-être plus. */
 function relancerSiVide(s: Etat): Pick<Etat, 'propositions' | 'memoireAvant'> {
@@ -291,9 +304,9 @@ interface CaisseDAvant {
 const CHANGEMENTS_MAX = 20
 
 /** À garder avant un grand changement de la caisse : elle-même, au-dessus de celles déjà retenues. */
-function empilerCaisse(s: Etat): Pick<Etat, 'avant' | 'materielAvant' | 'plusAvant'> {
+function empilerCaisse(s: Etat): Pick<Etat, 'avant' | 'materielAvant' | 'plusAvant' | 'ajustement'> {
   const dessous = s.avant ? [...s.plusAvant, { inventaire: s.avant, materiel: s.materielAvant }] : []
-  return { avant: s.inventaire, materielAvant: s.materiel, plusAvant: dessous.slice(-(CHANGEMENTS_MAX - 1)) }
+  return { avant: s.inventaire, materielAvant: s.materiel, plusAvant: dessous.slice(-(CHANGEMENTS_MAX - 1)), ajustement: null }
 }
 
 /** Relit les caisses d'avant gardées sur l'appareil ; celles qui sont abîmées sont laissées de côté. */
@@ -440,14 +453,19 @@ export const useMagasin = create<Etat>()(
         set((s) => {
           if (!s.avant) return {}
           const dessous = s.plusAvant.at(-1)
+          // La demande n'a pas été changée depuis : elle revient avec la caisse qui la permettait.
+          const demande = s.demandesDAvant.at(-1)
+          const rendue = demande && demande.apres === s.voulu && demande.caisse === s.avant
           return {
+            ajustement: null,
+            ...(rendue ? { voulu: demande.avant, demandesDAvant: s.demandesDAvant.slice(0, -1) } : {}),
             inventaire: s.avant, materiel: s.materielAvant ?? s.materiel, propositions: null,
             avant: dessous?.inventaire ?? null, materielAvant: dessous?.materiel ?? null, plusAvant: s.plusAvant.slice(0, -1),
           }
         }),
       aller: (onglet) => {
         oublierFragment()
-        set({ onglet, ouvert: null, defis: false, collection: false, reves: false, ecartesDeplies: false, marquage: null, oublies: [], dejaGarde: null, recu: null })
+        set({ onglet, ouvert: null, defis: false, collection: false, reves: false, ecartesDeplies: false, marquage: null, oublies: [], dejaGarde: null, recu: null, ajustement: null })
       },
       ouvrir: (ouvert, vue = 'plan') => {
         if (!ouvert) oublierFragment()
@@ -461,7 +479,7 @@ export const useMagasin = create<Etat>()(
           if (q === (s.inventaire[id] ?? 0)) return {}
           if (q > 0) inventaire[id] = q
           else delete inventaire[id]
-          return { inventaire, propositions: null, avant: null, materielAvant: null, plusAvant: [] }
+          return { inventaire, propositions: null, avant: null, materielAvant: null, plusAvant: [], ajustement: null }
         }),
       // Les trains ne changent rien aux circuits possibles : les idées déjà cherchées restent.
       reglerMateriel: (genre, quantite) => set((s) => ({ materiel: assainirMateriel({ ...s.materiel, [genre]: quantite }), avant: null, materielAvant: null, plusAvant: [] })),
@@ -485,7 +503,20 @@ export const useMagasin = create<Etat>()(
       definirCotes: (cotes) =>
         set((s) => ((Object.keys(cotes) as Array<keyof Cotes>).every((cle) => cotes[cle] === s.cotes[cle]) ? {} : { cotes, propositions: null, dejaVus: [], recentes: [], memoireAvant: null })),
       // Le lot à l'écran, et celui mis de côté, valaient pour la demande d'avant.
-      definirVoulu: (voulu) => set({ voulu, propositions: null, memoireAvant: null, marquage: null }),
+      definirVoulu: (voulu) => set({ voulu, ajustement: null, propositions: null, memoireAvant: null, marquage: null }),
+      reglerVoulu: (voulu) => set({ voulu, propositions: null, memoireAvant: null, marquage: null }),
+      ajustement: null,
+      oublierAjustement: () => set({ ajustement: null }),
+      demandesDAvant: [],
+      // Le lot à l'écran a déjà été cherché avec la demande bornée : il reste.
+      ajusterVoulu: (borne) =>
+        set((s) => ({
+          voulu: borne,
+          ajustement: { avant: s.voulu, apres: borne },
+          demandesDAvant: s.avant ? [...s.demandesDAvant, { avant: s.voulu, apres: borne, caisse: s.avant }].slice(-CHANGEMENTS_MAX) : [],
+          // Ce n'est pas la personne qui a changé sa demande : la copie qu'elle vient de reprendre s'annule encore.
+          ...(s.avantCopie?.apres.voulu === s.voulu ? { avantCopie: { ...s.avantCopie, apres: { ...s.avantCopie.apres, voulu: borne } } } : {}),
+        })),
       definirNeufs: (neufs) => set({ neufs, propositions: null, memoireAvant: null, marquage: null }),
       definirGrand: (grand) => set({ grand, propositions: null, memoireAvant: null, marquage: null }),
       avantCopie: null,
@@ -763,6 +794,21 @@ export function suivreLesAutresOnglets() {
   if (brut !== null) adopter(brut)
 }
 
+/** Retient la fiche ouverte, si son circuit est gardé : une idée jamais gardée pourrait ne plus exister au retour. */
+function noterFiche(s: Etat) {
+  const garde = s.ouvert && !s.atelier ? trouver(s.favoris, s.ouvert) : undefined
+  retenirFiche(garde ? { id: garde.circuit.id, onglet: s.onglet, defis: s.defis, collection: s.collection, reves: s.reves } : null)
+}
+
+/** La page vient d'être rechargée sur la fiche d'un circuit gardé : on y revient. L'atelier et les liens passent devant. */
+function rouvrirFiche() {
+  const fiche = lienPresent() || useMagasin.getState().atelier ? null : ficheARouvrir()
+  const ouvert = fiche && useMagasin.getState().favoris.find((f) => f.circuit.id === fiche.id)?.circuit
+  if (!fiche || !ouvert) return
+  const onglet = (['rails', 'idees', 'favoris', 'reglages'] as const).find((o) => o === fiche.onglet) ?? 'favoris'
+  useMagasin.setState({ ouvert, onglet, defis: fiche.defis, collection: fiche.collection, reves: fiche.reves })
+}
+
 if (typeof window !== 'undefined') {
   retenirDepart()
   quandReuni(() => adopter(dernierTexte()))
@@ -775,6 +821,11 @@ if (typeof window !== 'undefined') {
   const arrive = useMagasin.getState().ouvert
   const visite = window.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
   if (arrive) recevoir(arrive, visite === undefined || visite.type === 'navigate')
+  else rouvrirFiche()
+  noterFiche(useMagasin.getState())
+  useMagasin.subscribe((s, avant) => {
+    if ((['ouvert', 'atelier', 'favoris', 'onglet', 'defis', 'collection', 'reves'] as const).some((cle) => s[cle] !== avant[cle])) noterFiche(s)
+  })
   // Un second lien ouvert dans l'application déjà chargée montre aussi son circuit.
   window.addEventListener('hashchange', () => {
     const circuit = depuisFragment(window.location.hash)

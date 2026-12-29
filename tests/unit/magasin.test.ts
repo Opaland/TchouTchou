@@ -535,3 +535,44 @@ describe('ajouter ce qui a été relu d’une sauvegarde abîmée', () => {
     expect([m().inventaire, m().piece, m().montage]).toEqual([{ 'droite-longue': 4 }, null, montage])
   })
 })
+
+describe('« Je veux… » ramenée à ce que la caisse permet', () => {
+  const pleine = { 'courbe-grande': 12, tunnel: 3 }
+  beforeEach(() => useMagasin.setState({ inventaire: pleine, voulu: { tunnel: 2 }, avant: null, plusAvant: [], demandesDAvant: [], ajustement: null, avantCopie: null }))
+  it('revient avec la caisse quand on annule ce qui l’avait fait baisser', () => {
+    m().viderInventaire()
+    m().ajusterVoulu({})
+    m().ajouter({ 'courbe-grande': 8 })
+    m().annuler()
+    expect(m().voulu).toEqual({})
+    m().annuler()
+    expect([m().inventaire, m().voulu]).toEqual([pleine, { tunnel: 2 }])
+  })
+  it('ne revient pas si on l’a changée depuis, ni quand la caisse d’avant ne la permettait déjà plus', () => {
+    m().viderInventaire()
+    m().ajusterVoulu({})
+    m().definirVoulu({ 'courbe-grande': 8 })
+    m().annuler()
+    expect(m().voulu).toEqual({ 'courbe-grande': 8 })
+    // Le tunnel retiré à la main ne s'annule pas : annuler l'ajout suivant ne ramène que la caisse sans tunnel.
+    m().definirVoulu({ tunnel: 2 })
+    m().regler('tunnel', 0)
+    m().ajusterVoulu({})
+    m().ajouter({ 'courbe-grande': 8 })
+    m().annuler()
+    expect(m().voulu).toEqual({})
+  })
+  it('l’avis s’en va dès que la caisse change : il ne contredit pas l’ajout qu’on vient de faire', () => {
+    m().ajusterVoulu({})
+    expect(m().ajustement).not.toBeNull()
+    m().ajouter({ tunnel: 1 })
+    expect(m().ajustement).toBeNull()
+  })
+  it('n’empêche pas d’annuler une copie qu’on vient de compléter', () => {
+    m().completerCopie({ ...DONNEES_DEFAUT, inventaire: { 'courbe-grande': 8 } })
+    m().ajusterVoulu({ tunnel: 1 })
+    expect(copieAnnulable(m())).toBe(true)
+    m().annulerCopie()
+    expect(m().voulu).toEqual({ tunnel: 2 })
+  })
+})
