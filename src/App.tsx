@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useJeu } from './jeu/etat'
-import { useMagasin, type Onglet } from './etat/magasin'
-import { rendrePlace, retenirPlace } from './etat/place'
+import { dernierAjout, useMagasin, type Onglet } from './etat/magasin'
+import { oublierPlace, rendrePlace, retenirPlace } from './etat/place'
 import { accorder } from './etat/retour'
 import { Atelier } from './vues/Atelier'
 import { Collection } from './vues/Collection'
@@ -38,11 +38,15 @@ export function App() {
   const range = atelier || defis || collection || reves || ouvert !== null
   // Le bouton « retour » du téléphone : l'historique repart d'accord avec ce qui est ouvert.
   useEffect(accorder, [])
+  // Des pièces ajoutées depuis la fiche : les idées sont cherchées de nouveau, et ce qui est entré dans la caisse se dit en haut
+  // de la liste. On y revient donc par le haut : à la place de la carte, le message restait hors de l'écran (issue 494).
+  const parLeHaut = useRef(false)
   // La place dans la liste se note au moment où l'on ouvre un circuit.
   useEffect(
     () =>
       useMagasin.subscribe((s, avant) => {
         if (s.ouvert && !avant.ouvert && !avant.atelier) retenirPlace(laListe(avant), s.ouvert.id)
+        parLeHaut.current = !s.ouvert && avant.ouvert !== null && laListe(s) === 'idees' && dernierAjout(s)?.fiche === avant.ouvert.id
       }),
     [],
   )
@@ -50,8 +54,13 @@ export function App() {
   useEffect(() => {
     // De retour sur la planche, elle se replace elle-même sur la vignette ouverte.
     const planche = collection && !ouvert && !atelier && useMagasin.getState().vignette !== null
+    const ajoute = parLeHaut.current
+    parLeHaut.current = false
+    if (ajoute) oublierPlace()
     const veille = !ouvert && !atelier && !planche ? rendrePlace(laListe({ onglet, defis, collection, reves })) : null
     if (!veille && !planche) window.scrollTo(0, 0)
+    // La carte ne reprend pas le focus : il va au titre, juste au-dessus du message.
+    if (ajoute) document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
     const ecran = atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : reves ? 'Circuits de rêve' : ONGLETS.find((o) => o.id === onglet)?.nom
     document.title = ecran ? `${ecran} · TchouTchou` : 'TchouTchou'
     return veille ?? undefined

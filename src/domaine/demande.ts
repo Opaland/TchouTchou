@@ -46,6 +46,11 @@ export function borner(voulu: Voulu, inv: Inventaire, cat: Catalogue): Voulu {
   return sortie
 }
 
+/** Les sortes que `borne` ne donne plus autant que `voulu`, et combien il en reste. */
+export function reduites(voulu: Voulu, borne: Voulu): Array<{ id: string; avant: number; reste: number }> {
+  return Object.entries(voulu).flatMap(([id, avant]) => ((borne[id] ?? 0) < avant ? [{ id, avant, reste: borne[id] ?? 0 }] : []))
+}
+
 /** Remet d’aplomb une demande lue sur l’appareil. */
 export function assainirVoulu(v: unknown): Voulu {
   const sortie: Voulu = {}

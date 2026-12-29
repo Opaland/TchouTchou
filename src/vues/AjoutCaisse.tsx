@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMagasin } from '../etat/magasin'
+import { dernierAjout, useMagasin } from '../etat/magasin'
 import { typo } from './typo'
 
 /**
@@ -7,10 +7,10 @@ import { typo } from './typo'
  * Dans une fiche (`fiche`), seulement ce qu'on a ajouté depuis elle ; dans Idées, tout, même après avoir ouvert un circuit.
  */
 export function AjoutCaisse({ fiche, apresAnnulation }: { fiche?: string; apresAnnulation: () => void }) {
-  const { avant, inventaire, ajoutsDits, annuler } = useMagasin()
+  const annuler = useMagasin((s) => s.annuler)
   const [annule, setAnnule] = useState(false)
   // Une annulation rend la caisse d'avant telle quelle : l'ajout qui l'avait donnée se dit, et s'annule, à son tour.
-  const dernier = avant ? ajoutsDits.find((a) => a.caisse === inventaire) : undefined
+  const dernier = useMagasin(dernierAjout)
   const aDire = dernier && (!fiche || dernier.fiche === fiche) ? dernier : null
   // La zone reste en place : un lecteur d'écran n'annonce que ce qui change dedans.
   return (

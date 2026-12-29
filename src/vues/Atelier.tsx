@@ -1,5 +1,6 @@
 import { useRetour } from '../etat/retour'
 import { useDeuxGestes } from './appui'
+import { useCarillonDefi } from './carillon'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
 import { bilan, caisseAtelier, completer, dernierBloc, gestesMaison, possibilites, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
@@ -130,6 +131,7 @@ export function Atelier() {
   useEffect(() => {
     if (defi && defiReussi) noterDefi(defi)
   }, [defi, defiReussi, noterDefi])
+  useCarillonDefi(Boolean(defi), defiReussi)
   const [principal, complement] = defiReussi ? ['Défi réussi !', 'Une étoile de plus.'] : manqueDefi ? [`Pas encore… ${manqueDefi}`, 'Retire des rails, puis change-les.'] : phrase(etat)
   // La copie intacte d'un circuit ouvert par « Modifier » : rien à garder tant qu'on n'y a rien changé.
   const intact = n > 0 && brouillonEnCours(brouillon) === null

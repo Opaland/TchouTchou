@@ -820,8 +820,10 @@ test('un circuit reçu par lien, retouché puis gardé : l’adresse ne garde pa
   await page.getByRole('button', { name: 'Garder ce circuit' }).click()
   await expect(titre(page, 'Rond')).toBeVisible()
   expect(await page.evaluate(() => window.location.hash)).toBe('')
-  await recharger(page)
-  await expect(titre(page, 'Rond')).toHaveCount(0)
+  // Gardé, il reste ouvert au rechargement : le circuit retouché, pas les huit rails du lien.
+  await page.reload()
+  await expect(titre(page, 'Rond')).toBeVisible()
+  await expect(page.locator('.chapo')).toContainText('10 rails')
 })
 
 // ---------------------------------------------------------------------------
@@ -853,8 +855,9 @@ test('« Tout effacer » se rattrape encore après « Modifier ce circuit » sur
   await page.getByRole('button', { name: 'Retour au circuit' }).click()
   await expect(titre(page, 'Le rond')).toBeVisible()
   expect((await garde(page)).brouillonAvant?.elements).toHaveLength(5)
-  await recharger(page)
-  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  // La fiche d'un circuit gardé reste ouverte au rechargement.
+  await page.reload()
+  await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   // Effacé, il ne revient pas tout seul : l'atelier s'ouvre vide, et le bouton le rend.
   await page.getByRole('button', { name: 'Inventer un circuit' }).click()
   await expect(etat(page)).toContainText('Touche une pièce pour commencer')
@@ -1196,7 +1199,7 @@ test.describe('petit téléphone (360 × 640), pièce dessinée', () => {
     await expect(page.locator('.idee').first()).toBeVisible()
     await page.getByRole('button', { name: 'Je veux…' }).click()
     await page.locator('.je-veux summary').filter({ hasText: 'Pont' }).click()
-    await page.getByRole('button', { name: /^En vouloir une de plus : Rampe/ }).click()
+    await page.getByRole('button', { name: /^En vouloir davantage : Rampe/ }).click()
     await page.getByRole('button', { name: 'Voir les idées' }).click()
     await expect(page.locator('.idee').first()).toBeVisible()
     const menu = (await page.getByRole('navigation').boundingBox())!
