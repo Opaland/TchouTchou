@@ -5,7 +5,7 @@ import { combien } from './JeVeux'
 const PRESQUE = 3
 
 /** « 1 droite, 2 courbes et 1 pilier ». */
-export function enumerer(inv: Inventaire): string {
+function enumerer(inv: Inventaire): string {
   const lignes = Object.entries(inv).map(([id, n]) => combien(id, n))
   return lignes.length > 1 ? `${lignes.slice(0, -1).join(', ')} et ${lignes.at(-1)}` : (lignes[0] ?? '')
 }

@@ -1399,6 +1399,7 @@ main:has(.atelier) { padding-bottom: 0; }
 .croiser > * { margin: 0; }
 .croiser figure { overflow: hidden; border: 1px solid #c9d6cf; border-radius: 1.2rem; background: var(--blanc); }
 .croiser figure > svg { display: block; width: 100%; height: auto; background: var(--feutre); }
-.croiser figcaption { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.9rem; font-weight: 700; }
+.croiser figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; padding: 0.7rem 0.9rem; font-weight: 700; }
 .croiser ol, .croiser ul { padding-left: 1.4rem; display: grid; gap: 0.5rem; }
+.croiser figcaption span { flex: 1 1 9rem; }
 .croiser .manque { font-weight: 700; }

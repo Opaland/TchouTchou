@@ -35,10 +35,29 @@ test('avec le coffret de 50 rails, les deux trains se croisent et changent de vo
   // Il a attendu son tour sur la voie d'à côté.
   await expect.poll(async () => (await loco(page, 'jaune')).x, { intervals: [50] }).toBeLessThan(-150)
   // Le petit train s'arrête, et reste arrêté.
-  await page.getByRole('button', { name: 'Arrêter le petit train' }).click()
+  await page.getByRole('button', { name: 'Arrêter les trains' }).click()
   const la = await loco(page, 'violet')
   await page.waitForTimeout(400)
   expect(await loco(page, 'violet')).toEqual(la)
+})
+
+test('chaque boucle a son dessin numéroté, et la liste de ses pièces dans le même ordre, avec leur longueur', async ({ page }) => {
+  await avec(page, CINQUANTE)
+  await ouvrir(page)
+  for (const i of [0, 1]) {
+    const lignes = page.locator('.croiser ol').nth(i).locator('li')
+    const dessin = page.locator('.croiser figure').nth(2 + i)
+    await expect(dessin.locator('[data-numero]')).toHaveCount(await lignes.count())
+    await expect(lignes.first()).toHaveText(/^2\s.* \(\d+\scm chacune\)$/)
+    // Aucun numéro ne sort du dessin, ni n'en recouvre un autre de plus de la moitié.
+    const cadre = (await dessin.locator('svg').boundingBox())!
+    const places = await dessin.locator('[data-numero]').evaluateAll((gs) => gs.map((g) => g.getBoundingClientRect().toJSON() as DOMRect))
+    places.forEach((p, k) => {
+      expect(p.x).toBeGreaterThanOrEqual(cadre.x)
+      expect(p.x + p.width).toBeLessThanOrEqual(cadre.x + cadre.width)
+      for (const q of places.slice(k + 1)) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(p.width / 2)
+    })
+  }
 })
 
 test('sans les Y, l’écran dit ce qui manque, et « retour » ramène à « Mes rails »', async ({ page }) => {
@@ -55,7 +74,11 @@ test('à 320 px en très grand texte, rien ne déborde', async ({ page }) => {
   await avec(page, CINQUANTE)
   await page.addStyleTag({ content: 'html { font-size: 32px !important; }' })
   await ouvrir(page)
-  await expect(page.locator('.croiser ol')).toBeVisible()
+  await expect(page.locator('.croiser ol').first()).toBeVisible()
+  // Le bouton passe sous le texte plutôt que d'être coupé par le bord de sa carte.
+  const bouton = (await page.locator('.croiser .bouton-train').boundingBox())!
+  const carte = (await page.locator('.croiser figure').first().boundingBox())!
+  expect(bouton.x + bouton.width).toBeLessThanOrEqual(carte.x + carte.width)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
 })
 
@@ -71,6 +94,6 @@ test('si l’appareil demande moins d’animations, les trains attendent qu’on
   expect(await loco(page, 'violet')).toEqual(la)
   // Le dessin du bouton n'est pas habillé comme le plan : ni fond vert, ni pleine largeur.
   expect(await page.locator('.croiser .bouton-train svg').evaluate((s) => getComputedStyle(s).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
-  await page.getByRole('button', { name: 'Faire rouler le petit train' }).click()
+  await page.getByRole('button', { name: 'Faire rouler les trains' }).click()
   await expect.poll(async () => (await loco(page, 'violet')).x).toBeGreaterThan(la.x + 20)
 })

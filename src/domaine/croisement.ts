@@ -8,6 +8,7 @@
  * Millimètres et degrés. Pur, sans interface.
  */
 import { avancer, avancerPartiel, longueurElement, type Catalogue, type Element, type Pose } from './circuit'
+import { VITESSES } from './conduite'
 import { avancerDeuxTrains, encombrement, placerDeuxTrains, type EtatDeuxTrains, type TrainEnVoie } from './deux-trains'
 import { AIGUILLAGE_Y_A_CONFIRMER, type Inventaire } from './pieces'
 import { LARGEUR_VOIE, seCroise, seRejoignent } from './validation'
@@ -236,11 +237,21 @@ function avantLesY(c: Croisement, t: TrainEnVoie): number {
 /** Vrai tant qu'un bout du train est sur les Y, ou assez près pour gêner l'autre. */
 export function surLesY(c: Croisement, t: TrainEnVoie): boolean {
   const nez = t.distance + t.avant
-  // Arrêté juste devant, il n'y est pas encore : d'où le millimètre.
+  // Arrêté pile à la limite, il n'y est pas encore. La marge n'est que l'arrondi du calcul : un millimètre
+  // suffisait à perdre le passage quand le nez venait d'entrer, et les deux trains se traversaient.
   return c.passages.some(([debut, fin]) => {
     const entre = modulo(nez - (debut - RECUL), c.tour)
-    return entre > 1 && entre < fin - debut + 2 * RECUL + t.avant + t.arriere
+    return entre > 1e-6 && entre < fin - debut + 2 * RECUL + t.avant + t.arriere
   })
+}
+
+/** Voie libre devant chaque train, au moins, pour presser le pas : de quoi ralentir avant d'être en vue des Y. */
+const AU_LARGE = 500
+
+/** Tout doux près des Y, où l'on regarde ; plus vite quand les deux trains sont loin dans leurs boucles. */
+export function allureAuCroisement(c: Croisement, etat: EtatCroisement): number {
+  const loin = etat.deux.trains.every((t) => !surLesY(c, t) && avantLesY(c, t) > AU_LARGE)
+  return loin ? VITESSES.vite : VITESSES.doucement
 }
 
 /** Les deux trains au départ, chacun d'un côté des Y et tourné vers eux. */

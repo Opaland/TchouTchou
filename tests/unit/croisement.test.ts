@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { creerAlea } from '../../src/domaine/alea'
 import { avancer, type Element, type Pose } from '../../src/domaine/circuit'
-import { avancerAuCroisement, croisement, placerAuCroisement, poseDuTrain, surLesY, type Croisement } from '../../src/domaine/croisement'
+import { allureAuCroisement, avancerAuCroisement, croisement, placerAuCroisement, poseDuTrain, surLesY, type Croisement } from '../../src/domaine/croisement'
 import { ecartDevant } from '../../src/domaine/deux-trains'
 import { catalogue, COFFRETS, COTES_BRIO, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 
@@ -100,10 +101,47 @@ describe('deux trains au croisement', () => {
     }
   })
 
+  it('à une cadence irrégulière, celle d’un vrai téléphone, non plus', () => {
+    for (const cadence of [30, 60, 120]) {
+      let e = placerAuCroisement(c)!
+      const alea = creerAlea(cadence)
+      for (let t = 0; t < 120; ) {
+        const dt = 1 / cadence + (alea() - 0.5) * 0.002
+        t += dt
+        e = avancerAuCroisement(c, e, 150, dt)
+        expect(e.deux.trains.filter((x) => surLesY(c, x)).length).toBeLessThan(2)
+      }
+    }
+  })
+
+  it('le passage ne change pas de main quand le nez vient juste d’entrer', () => {
+    const depart = placerAuCroisement(c)!
+    // Le nez à un demi-millimètre passé la limite, 40 mm avant les Y.
+    const [a, b] = depart.deux.trains
+    const entre = { ...a, distance: c.tour - 40 - a.avant + 0.5, vitesse: 150 }
+    const e = avancerAuCroisement(c, { deux: { ...depart.deux, trains: [entre, b] }, passe: 0 }, 150, 1 / 60)
+    expect(e.passe).toBe(0)
+  })
+
   it('passent chacun à leur tour, encore et encore : aucun ne reste bloqué', () => {
     const depart = placerAuCroisement(c)!
     const fin = rouler(() => {})
     for (const i of [0, 1] as const) expect(fin.deux.trains[i].distance - depart.deux.trains[i].distance).toBeGreaterThan(2 * c.tour)
+  })
+
+  it('pressent le pas au large, et sont revenus à « doucement » quand on les revoit près des Y', () => {
+    let e = placerAuCroisement(c)!
+    let vite = false
+    for (let t = 0; t < 120; t += 1 / 60) {
+      e = avancerAuCroisement(c, e, allureAuCroisement(c, e), 1 / 60)
+      for (const x of e.deux.trains) {
+        const p = poseDuTrain(c, cat, x.distance)
+        if (x.vitesse > 300) vite = true
+        if (Math.abs(p.x) < 370 && Math.abs(p.y) < 130) expect(x.vitesse).toBeLessThanOrEqual(230)
+      }
+      expect(e.deux.trains.filter((x) => surLesY(c, x)).length).toBeLessThan(2)
+    }
+    expect(vite).toBe(true)
   })
 
   it('au premier passage, l’un attend juste devant les Y pendant que l’autre sort à côté', () => {
