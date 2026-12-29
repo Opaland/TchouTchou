@@ -37,6 +37,8 @@ interface Besoins {
   nuit: number
   rayons: boolean
   halos: Mesh[]
+  /** Jusqu'où l'œil doit voir les ombres ; la table du jeu tient dans la mesure de départ. */
+  portee?: number
 }
 
 export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: DirectionalLight, casters: Set<AbstractMesh>, b: Besoins): Effets {
@@ -52,7 +54,7 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
       const csm = new CascadedShadowGenerator(2048, soleil)
       csm.numCascades = 3
       csm.stabilizeCascades = true
-      csm.shadowMaxZ = 320
+      csm.shadowMaxZ = b.portee ?? 320
       csm.lambda = 0.82
       csm.cascadeBlendPercentage = 0.08
       csm.usePercentageCloserFiltering = true
@@ -76,7 +78,7 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
     ssao.totalStrength = 1.05
     ssao.base = 0.08
     ssao.samples = 16
-    ssao.maxZ = 420
+    ssao.maxZ = Math.max(420, b.portee ?? 0)
     ssao.minZAspect = 0.5
     ssao.expensiveBlur = true
     aJeter.push({ dispose: () => ssao.dispose(true) })

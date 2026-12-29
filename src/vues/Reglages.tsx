@@ -7,6 +7,7 @@ import { cleAttendue, cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
+import { garderNouvelleVue, nouvelleVueVoulue } from '../etat/preferences'
 import { useSaisies } from '../etat/saisies'
 import { CopieDonnees } from './CopieDonnees'
 import { EtoilesDuJeu } from './EtoilesDuJeu'
@@ -189,6 +190,29 @@ function CleAnthropic() {
   )
 }
 
+/** L'interrupteur du chantier : la vue de tous les jours ne change pas, la nouvelle se montre à côté. */
+function NouvelleVue() {
+  const [voulue, setVoulue] = useState(nouvelleVueVoulue)
+  return (
+    <div className="calme">
+      <p className="note">
+        {typo('En chantier. Pour l’instant, elle ne montre que la voie, le pont, les piliers et le tunnel : ni train, ni paysage. Avec cette case, deux boutons apparaissent dans « En relief » pour comparer.')}
+      </p>
+      <label>
+        <input
+          type="checkbox"
+          checked={voulue}
+          onChange={(e) => {
+            garderNouvelleVue(e.target.checked)
+            setVoulue(e.target.checked)
+          }}
+        />
+        Comparer avec la nouvelle vue
+      </label>
+    </div>
+  )
+}
+
 /**
  * Réglages attend derrière la porte des grands. Elle se referme dès qu'on quitte l'onglet :
  * le téléphone rendu à l'enfant ne laisse ni les mesures, ni la copie, ni la clé à sa portée.
@@ -315,6 +339,9 @@ function ReglagesOuverts() {
 
       <h2>Au calme</h2>
       <Calme />
+
+      <h2>La nouvelle vue en relief</h2>
+      <NouvelleVue />
 
       <h2>Les sons du train</h2>
       <div className="sons">
