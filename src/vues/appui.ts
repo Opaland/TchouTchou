@@ -14,7 +14,7 @@ export const sansRepetition = (e: KeyboardEvent) => {
   if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault()
 }
 
-function creerGarde() {
+export function creerGarde() {
   let depart = Number.NEGATIVE_INFINITY
   const depuis = (instant: number) => instant - depart
   const partir = (instant: number) => {
