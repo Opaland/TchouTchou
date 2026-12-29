@@ -102,7 +102,7 @@ function CleAnthropic() {
           </a>{' '}
           et créez‑y un compte. Un abonnement à Claude ne suffit pas&nbsp;: la console se paie à part.
         </li>
-        <li>Achetez‑y un peu de crédit, et fixez un plafond de dépense. Une analyse coûte {PRIX}</li>
+        <li>Achetez‑y un peu de crédit, et fixez un plafond de dépense. {PRIX}</li>
         <li>
           Créez une clé réservée à TchouTchou, copiez‑la, puis collez‑la ici. Une clé est un long mot de passe qui donne accès à votre compte&#x202f;; dans
           la console, elle s’appelle {'«\u00a0API key\u00a0»'}.

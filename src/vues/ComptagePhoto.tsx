@@ -13,8 +13,8 @@ import { Picto } from './Picto'
 /** Où Anthropic dit ce qu'il fait de ce qu'on lui envoie. */
 export const REGLES_ANTHROPIC = 'https://www.anthropic.com/legal/privacy'
 
-/** L'ordre de grandeur du prix d'une analyse, calculé sur le tarif public du modèle fin 2026 : à revoir s'il change. */
-export const PRIX = 'le plus souvent quelques centimes pour une photo, quelques dizaines de centimes au plus pour six. Le prix exact se lit dans la console Anthropic.'
+/** Aucune analyse réelle n'a encore été facturée : l'écran n'avance aucun montant. À compléter quand un prix aura été relevé. */
+export const PRIX = 'Le prix n’a pas encore été mesuré : il monte avec le nombre de photos. Le prix exact se lit dans la console Anthropic.'
 
 /** Le message, et s'il sert à quelque chose de renvoyer les mêmes photos. */
 const SOUCIS: Record<Souci, { texte: string; reessayer: boolean }> = {
@@ -473,7 +473,7 @@ export function ComptagePhoto() {
                 ; si le modèle prévu décline, le service peut les confier à un autre de ses modèles.
               </p>
               <p>
-                <strong>Chaque envoi est facturé sur votre compte Anthropic</strong> : {PRIX}
+                <strong>Chaque envoi est facturé sur votre compte Anthropic.</strong> {PRIX}
               </p>
               {resultat && <p>Le comptage déjà fait, avec vos corrections, sera remplacé par le nouveau.</p>}
               <div className="code">

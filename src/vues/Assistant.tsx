@@ -156,7 +156,7 @@ export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
             <a href={REGLES_ANTHROPIC} target="_blank" rel="noopener noreferrer">
               ses propres règles
             </a>
-            {typo('. Si le modèle prévu décline, un autre de ses modèles peut répondre. N’y écrivez pas de nom. Une demande fait jusqu’à quatre échanges, facturés sur votre compte : le plus souvent quelques centimes.')}
+            {typo('. Si le modèle prévu décline, un autre de ses modèles peut répondre. N’y écrivez pas de nom. Une demande fait jusqu’à quatre échanges, facturés sur votre compte. Le prix n’a pas encore été mesuré : dans le pire des cas, il peut dépasser un dollar. Le prix exact se lit dans la console Anthropic.')}
           </p>
           <div className="code">
             <label htmlFor="code-assistant">

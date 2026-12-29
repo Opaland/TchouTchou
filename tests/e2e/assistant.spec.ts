@@ -88,6 +88,16 @@ test('une envie : Claude cherche avec les rails de la caisse, et le circuit cons
   expect(erreurs).toEqual([])
 })
 
+test('avant de payer, aucun prix n’est avancé sans mesure : quatre échanges, et le pire des cas', async ({ page }) => {
+  await ouvrirAssistant(page)
+  await page.getByLabel('Votre envie').pressSequentially('Un pont')
+  await page.getByRole('button', { name: 'Demander', exact: true }).click()
+  await expect(page.locator('.assistant .question p').first()).toContainText(
+    'Une demande fait jusqu’à quatre échanges, facturés sur votre compte. Le prix n’a pas encore été mesuré : dans le pire des cas, il peut dépasser un dollar. Le prix exact se lit dans la console Anthropic.',
+  )
+  await expect(page.locator('.assistant')).not.toContainText('centime')
+})
+
 test('un refus du service se dit en clair, et l’envie reste écrite', async ({ page }) => {
   await simuler(page, () => ({ status: 401, body: { type: 'error', error: { type: 'authentication_error', message: 'essai' } } }))
   await ouvrirAssistant(page)

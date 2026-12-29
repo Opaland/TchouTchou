@@ -1175,10 +1175,13 @@ test('le parent sait ce qu’est une clé et ce que coûte une analyse, avant de
   const reglages = page.locator('.cle')
   await expect(reglages).toContainText('Une clé est un long mot de passe')
   await expect(reglages).toContainText('« API key »')
-  await expect(reglages).toContainText('quelques centimes')
+  // Aucune analyse réelle n'a été facturée : ni l'un ni l'autre écran n'avance un montant.
+  await expect(reglages).toContainText('Le prix n’a pas encore été mesuré')
+  await expect(reglages).not.toContainText('centime')
   await choisirPhotos(page, 1)
   await page.getByRole('button', { name: 'Envoyer et compter' }).click()
-  await expect(page.locator('.envoi')).toContainText('quelques centimes')
+  await expect(page.locator('.envoi')).toContainText('Le prix n’a pas encore été mesuré')
+  await expect(page.locator('.envoi')).not.toContainText('centime')
 })
 
 test('à 320 px de large, ni « Mes rails » ni la relecture ne débordent', async ({ page }) => {

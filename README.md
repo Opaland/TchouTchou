@@ -138,10 +138,9 @@ droit. La deuxième sortie des aiguillages n'est pas calculée ; tenons et trous
 
 Le comptage par photo n'a été essayé qu'avec une réponse simulée : aucun appel
 réel au service n'a encore été fait. Sa justesse sur de vraies photos de rails
-et son temps de réponse ne sont donc pas connus. Le prix annoncé à l'écran
-(quelques centimes par photo, quelques dizaines de centimes au plus pour six)
-est un ordre de grandeur calculé sur le tarif public du modèle fin 2026, pas
-relevé sur une facture. C'est une aide à relire, pas un verdict.
+et son temps de réponse ne sont donc pas connus. Son prix n'a pas été relevé sur
+une facture : l'écran n'avance aucun montant et renvoie à la console Anthropic.
+C'est une aide à relire, pas un verdict.
 Ne sont pas essayés non plus : la prise de vue sur un vrai téléphone, les
 photos au format HEIC, et l'offre du navigateur de retenir la clé comme un mot
 de passe.
