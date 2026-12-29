@@ -91,7 +91,7 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
     await page.waitForTimeout(500)
     await page.getByRole('button', { name: 'Pièce posée' }).click()
   }
-  await expect(page.getByRole('status').filter({ hasText: 'il manque 1 pièce' })).toBeVisible()
+  await expect(page.locator('.bilan > .avis').filter({ hasText: 'il manque 1 pièce' })).toBeVisible()
   // « On l'a monté ! » n'obéit pas dans la seconde qui suit la dernière pièce.
   await page.waitForTimeout(1100)
   await monte(page).click()
@@ -120,7 +120,7 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
     await new Promise((r) => setTimeout(r, 100))
     bouton('On l’a monté !')!.click()
   })
-  await expect(page.getByRole('status').filter({ hasText: 'toutes les pièces y sont' })).toBeVisible()
+  await expect(page.locator('.bilan > .avis').filter({ hasText: 'toutes les pièces y sont' })).toBeVisible()
   await expect(monte(page)).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toHaveCount(0)
   await page.waitForTimeout(1100)
@@ -189,7 +189,7 @@ test('au bout du guide, un second appui lent sur « Pièce posée » ne marque p
     await new Promise((r) => setTimeout(r, 600))
     bouton('On l’a monté !').click()
   })
-  await expect(page.getByRole('status').filter({ hasText: 'toutes les pièces y sont' })).toBeVisible()
+  await expect(page.locator('.bilan > .avis').filter({ hasText: 'toutes les pièces y sont' })).toBeVisible()
   await expect(monte(page)).not.toHaveAttribute('aria-disabled')
   await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toHaveCount(0)
   // Voulu, il marche toujours : une seconde après la dernière pièce.

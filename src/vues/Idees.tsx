@@ -311,12 +311,14 @@ export function Idees() {
 
   // « D'autres idées » : le lot arrive bien au-dessus du bouton. Le focus va à la première carte, d'où la liste se lit
   // (issue 901) ; sauf si la personne est partie ailleurs pendant la recherche.
-  const autresDemandees = useRef<{ bouton: HTMLElement; auClavier: boolean } | null>(null)
+  // `la` : où était le focus juste après l'appui. Sur le bouton d'ordinaire ; nulle part dans Safari, qui ne le donne
+  // pas au bouton touché. Ailleurs qu'à cet endroit quand le lot arrive, c'est que la personne est partie.
+  const autresDemandees = useRef<{ la: Element | null; auClavier: boolean } | null>(null)
   useEffect(() => {
     const venu = autresDemandees.current
     if (propositions === null || !venu) return
     autresDemandees.current = null
-    if (document.activeElement !== venu.bouton && document.activeElement !== document.body) return
+    if (document.activeElement !== venu.la) return
     const carte = liste.current?.querySelector<HTMLElement>('.apercu')
     ;(carte ?? titre.current)?.focus({ preventScroll: true })
     // Au doigt, la page reste où elle est ; au clavier, on voit où l'on est.
@@ -524,7 +526,7 @@ export function Idees() {
             aria-disabled={propositions === null || undefined}
             onClick={(e) => {
               if (propositions === null) return
-              autresDemandees.current = { bouton: e.currentTarget, auClavier: e.detail === 0 }
+              autresDemandees.current = { la: document.activeElement, auClavier: e.detail === 0 }
               definirPropositions(null, graine + 1)
             }}
           >

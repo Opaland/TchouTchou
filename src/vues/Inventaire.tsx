@@ -1,6 +1,6 @@
 import type { CaisseProposee } from '../domaine/lien-caisse'
 import { useRetour } from '../etat/retour'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { totalMateriel, VEHICULES } from '../domaine/materiel'
 import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
@@ -37,6 +37,8 @@ const LE_TEMPS_DE_VOIR = 1200
 
 /** Le temps que les appuis rapprochés sur « + » ou « − » se terminent : seul le dernier nombre s'annonce. En millisecondes. */
 const DELAI_ANNONCE = 700
+/** Dite, la phrase s'efface : au lecteur d'écran, elle se retrouverait plus bas dans la page, périmée. En millisecondes. */
+const DUREE_ANNONCE = 4000
 
 /**
  * Le nombre changé par « + » ou « − », à dire au lecteur d'écran (issue 902). Rien ne se dit tant que les appuis
@@ -45,13 +47,16 @@ const DELAI_ANNONCE = 700
 function useAnnonceNombre() {
   const [annonce, setAnnonce] = useState('')
   const delai = useRef<number | undefined>(undefined)
-  const taire = () => {
+  const taire = useCallback(() => {
     window.clearTimeout(delai.current)
     setAnnonce('')
-  }
+  }, [])
   const annoncer = (nom: string, lire: () => number) => {
     taire()
-    delai.current = window.setTimeout(() => setAnnonce(typo(`${nom} : ${lire()}`)), DELAI_ANNONCE)
+    delai.current = window.setTimeout(() => {
+      setAnnonce(typo(`${nom} : ${lire()}`))
+      delai.current = window.setTimeout(taire, DUREE_ANNONCE)
+    }, DELAI_ANNONCE)
   }
   useEffect(() => () => window.clearTimeout(delai.current), [])
   return { annonce, annoncer, taire }
@@ -127,6 +132,10 @@ export function Inventaire() {
     reglerMateriel(id, n)
     annoncer(nom, () => useMagasin.getState().materiel[id])
   }
+  // Un lien de caisse arrive : sa question a la parole.
+  useEffect(() => {
+    if (caisseProposee || lienIllisible) taire()
+  }, [caisseProposee, lienIllisible, taire])
   const chapo = useRef<HTMLParagraphElement>(null)
   const touche = useRef<{ bouton: HTMLElement; haut: number } | null>(null)
   /** Ce bouton change la caisse sans bouger à l'écran. */
@@ -389,7 +398,11 @@ export function Inventaire() {
                     <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && compter(p.id, p.nom, q - 1)}>
                       −
                     </button>
-                    <ChampNombre valeur={q} nom={`Nombre de pièces : ${p.nom}`} regler={(n) => regler(p.id, n)} />
+                    <ChampNombre valeur={q} nom={`Nombre de pièces : ${p.nom}`} regler={(n) => {
+                      // Le champ dit lui-même ce qu'on y tape.
+                      taire()
+                      regler(p.id, n)
+                    }} />
                     <button type="button" aria-label={`Ajouter une pièce : ${p.nom}`} onClick={() => compter(p.id, p.nom, q + 1)}>
                       +
                     </button>
@@ -423,7 +436,10 @@ export function Inventaire() {
                 <button type="button" aria-label={`Retirer un véhicule : ${v.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && compterVehicule(v.id, v.nom, q - 1)}>
                   −
                 </button>
-                <ChampNombre valeur={q} nom={`Nombre de véhicules : ${v.nom}`} regler={(n) => reglerMateriel(v.id, n)} />
+                <ChampNombre valeur={q} nom={`Nombre de véhicules : ${v.nom}`} regler={(n) => {
+                  taire()
+                  reglerMateriel(v.id, n)
+                }} />
                 <button type="button" aria-label={`Ajouter un véhicule : ${v.nom}`} onClick={() => compterVehicule(v.id, v.nom, q + 1)}>
                   +
                 </button>
