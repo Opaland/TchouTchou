@@ -479,14 +479,23 @@ test('avoir insisté sur « Gare » pendant la glisse ne s’oublie pas avec un 
   await enRelief(page, 'LGGGGLGGGG')
   await arreterEnGare(page)
   await expect(page.locator('.va-gare')).toHaveAttribute('data-en-route', 'true')
-  await page.locator('.va-gare').click()
-  await parLePlan(page)
+  // L'appui et le passage au plan partent ensemble de la page : d'ici, la glisse, courte, pouvait finir entre les deux.
+  const versLePlan = await page.getByRole('button', { name: 'Plan', exact: true }).elementHandle()
+  await page.evaluate((plan) => {
+    document.querySelector<HTMLElement>('.va-gare')!.click()
+    ;(plan as HTMLElement).click()
+  }, versLePlan)
+  await expect(page.locator('canvas')).toHaveCount(0)
+  await page.getByRole('button', { name: 'En relief' }).click()
+  await expect.poll(() => gare(page)).not.toBeNull()
   // L'appui juste après l'arrivée part de la page : d'ici, il pouvait tomber après les deux secondes de répit.
   await page.evaluate(() => new Promise<void>((fini) => {
     const guetter = () => {
       const b = document.querySelector<HTMLElement>('.va-gare')!
-      const c = document.querySelector('canvas') as unknown as { sonde: () => { vitesse: number } }
-      if (c.sonde().vitesse >= 1 || b.hasAttribute('data-en-route')) return requestAnimationFrame(guetter)
+      const c = document.querySelector('canvas') as unknown as HTMLCanvasElement & { sonde: () => { vitesse: number; gare: { ecart: number } } }
+      // Arrêté pour de bon, à quai : avant la première image d'une scène refaite, la vitesse lue vaut aussi zéro.
+      const { vitesse, gare } = c.sonde()
+      if (c.dataset.vitesse !== '0' || vitesse > 0 || Math.abs(gare.ecart) >= 30 || b.hasAttribute('data-en-route')) return requestAnimationFrame(guetter)
       setTimeout(() => {
         b.click()
         fini()
@@ -495,7 +504,8 @@ test('avoir insisté sur « Gare » pendant la glisse ne s’oublie pas avec un 
     guetter()
   }))
   await page.waitForTimeout(800)
-  await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
+  // Lu une seule fois : une attente laisserait au train reparti le temps de faire son tour et de s'arrêter de nouveau.
+  expect(await page.locator('canvas').getAttribute('data-vitesse')).toBe('0')
   expect(Math.abs((await gare(page))!.ecart)).toBeLessThan(30)
 })
 
