@@ -47,12 +47,10 @@ function marquerEnvoi(envie: string | null) {
   }
 }
 
-/** L'envie qu'attendait la page d'avant, quand elle s'est fermée. Ne se lit qu'une fois. */
+/** L'envie qu'attendait une page d'avant, quand elle s'est fermée. La marque reste tant que l'avis n'est pas lu. */
 function envoiPerdu(): string | null {
   try {
-    const envie = window.sessionStorage.getItem(NOM_ENVOI)
-    marquerEnvoi(null)
-    return envie && envie.slice(0, ENVIE_MAX)
+    return window.sessionStorage.getItem(NOM_ENVOI)?.slice(0, ENVIE_MAX) ?? null
   } catch {
     return null
   }
@@ -139,7 +137,7 @@ export const useAssistant = create<Etat>()((set, get) => ({
       abandon.signal,
     )
     if (abandon.signal.aborted) return
-    if (issue.ok) marquerEnvoi(null)
+    if (issue.ok || (issue.echec !== 'reseau' && issue.echec !== 'abandon')) marquerEnvoi(null)
     // Comme au comptage : une page qui se recharge coupe la demande, et cela ressemble à une panne de réseau. La
     // marque reste un instant, pour la page suivante ; si celle-ci est encore là, c'était une panne, déjà dite.
     else window.setTimeout(() => enCours === abandon && marquerEnvoi(null), 1000)
@@ -154,7 +152,10 @@ export const useAssistant = create<Etat>()((set, get) => ({
   },
   // Les conseils sont payés : une autre envie les garde de côté jusqu'à la réponse suivante.
   recommencer: () => set({ etape: 'saisie', souci: null }),
-  reprendre: () => set({ perdue: false, ouvert: true }),
+  reprendre: () => {
+    marquerEnvoi(null)
+    set({ perdue: false, ouvert: true })
+  },
   revoir: () => set((s) => (s.message ? { etape: 'reponse', souci: null } : {})),
 }))
 

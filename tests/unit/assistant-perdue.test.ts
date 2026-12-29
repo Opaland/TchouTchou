@@ -31,12 +31,17 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('la demande à Claude perdue par un rechargement', () => {
-  it('se dit à la page suivante, une seule fois, et l’envie revient', async () => {
+  it('se dit tant que l’avis n’est pas lu, et l’envie revient', async () => {
     service.demanderConseil.mockReturnValue(new Promise(() => undefined))
     void envoyer(await ouvrirPage())
     await vi.waitFor(() => expect(sessionStorage.getItem(NOM)).not.toBeNull())
     expect(JSON.stringify({ ...sessionStorage })).not.toContain(CLE)
     expect((await ouvrirPage()).getState()).toMatchObject({ perdue: true, envie: 'un pont', etape: 'saisie' })
+    // Rechargée deux fois avant qu'on ait vu l'avis : il est toujours là.
+    const page = await ouvrirPage()
+    expect(page.getState()).toMatchObject({ perdue: true, envie: 'un pont' })
+    page.getState().reprendre()
+    expect(page.getState()).toMatchObject({ perdue: false, ouvert: true, envie: 'un pont' })
     expect((await ouvrirPage()).getState()).toMatchObject({ perdue: false, envie: '' })
   })
 
@@ -66,6 +71,12 @@ describe('la demande à Claude perdue par un rechargement', () => {
     expect(page.getState().souci).toBe('reseau')
     expect(sessionStorage.getItem(NOM)).toBe('un pont')
     vi.advanceTimersByTime(1000)
+    expect(sessionStorage.getItem(NOM)).toBeNull()
+  })
+
+  it('une clé refusée n’a rien coûté : la marque s’efface aussitôt', async () => {
+    service.demanderConseil.mockResolvedValue({ ok: false, echec: 'cle' } satisfies Issue)
+    await envoyer(await ouvrirPage())
     expect(sessionStorage.getItem(NOM)).toBeNull()
   })
 

@@ -109,7 +109,7 @@ export function Assistant() {
       <div ref={corps}>
       {!cle ? (
         <>
-          <p>{typo('Claude peut chercher un circuit d’après votre envie, avec votre compte Anthropic (service payant).')}</p>
+          <p>{typo('Claude peut chercher un circuit d’après votre envie, avec votre compte Anthropic (service payant).')}{envie.trim() !== '' && ' Votre envie vous attend ici.'}</p>
           <button
             type="button"
             className="bouton"

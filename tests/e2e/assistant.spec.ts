@@ -141,13 +141,14 @@ test('page rechargée pendant l’attente : la demande perdue est dite, et l’e
   await expect(avis).toHaveCount(0)
   await expect(page.locator('.assistant summary')).toBeFocused()
   await expect(page.locator('.assistant summary')).toBeInViewport()
+  await expect(page.locator('.assistant')).toContainText('Votre envie vous attend ici.')
   await page.locator('.assistant').getByRole('button', { name: 'Saisir ma clé' }).click()
   await franchirLaPorte(page)
   await page.getByLabel('Clé Anthropic').pressSequentially(CLE)
   await page.getByRole('button', { name: 'Enregistrer la clé' }).click()
   await onglet(page, 'Idées').click()
   await expect(page.getByLabel('Votre envie')).toHaveValue('Un pont pour la petite')
-  // Dite une fois : un second rechargement n'annonce plus rien.
+  // L'avis est lu : un second rechargement n'annonce plus rien.
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.locator('.assistant')).toBeVisible()
