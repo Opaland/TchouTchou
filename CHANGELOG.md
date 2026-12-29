@@ -31,6 +31,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   montre encore que la voie, le pont, les piliers et le tunnel : ni train, ni
   paysage. Sans la case, rien ne change. Pas encore essayée sur un vrai téléphone.
 
+#### Corrections
+
+- **« Demander à Claude » : une page rechargée pendant l’attente le dit.** La
+  réponse est perdue et la demande a pu être facturée : un avis en haut des
+  idées le signale, et l’envie déjà écrite revient dans son champ. Elle n’est
+  gardée que dans cet onglet, jusqu’à la demande suivante ou « Compris ».
+
 #### Préparations techniques
 
 - **Le jeu et la nouvelle vue partagent le même socle 3D** : choix de la finesse

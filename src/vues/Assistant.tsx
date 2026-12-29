@@ -29,6 +29,44 @@ const SOUCIS: Record<Souci, string> = {
   autre: 'La demande n’a pas abouti.',
 }
 
+/** En haut des idées : la page s'est fermée pendant l'attente. L'encart est tout en bas, personne ne l'y verrait. */
+export function DemandePerdue({ apres }: { apres: () => void }) {
+  const { perdue, reprendre, accuserPerte } = useAssistant()
+  if (!perdue) return null
+  return (
+    <div className="avis alerte" role="status">
+      <p>{typo('La page s’est fermée pendant une demande à Claude : la réponse est perdue, et la demande a pu être facturée.')}</p>
+      <div className="actions">
+        <button
+          type="button"
+          className="bouton"
+          onClick={() => {
+            reprendre()
+            // Le bouton disparaît avec l'avis : le clavier et la page vont à l'encart, sans ouvrir le clavier du téléphone.
+            requestAnimationFrame(() => {
+              const titre = document.querySelector<HTMLElement>('.assistant summary')
+              titre?.focus({ preventScroll: true })
+              titre?.scrollIntoView({ block: 'start' })
+            })
+          }}
+        >
+          Revoir ma demande
+        </button>
+        <button
+          type="button"
+          className="bouton discret"
+          onClick={() => {
+            accuserPerte()
+            apres()
+          }}
+        >
+          Compris
+        </button>
+      </div>
+    </div>
+  )
+}
+
 /**
  * « Demander à Claude » : le parent écrit son envie, l'agent cherche avec le
  * moteur de l'application. L'envoi se paie : même porte des grands que le
@@ -81,7 +119,7 @@ export function Assistant() {
       <div ref={corps}>
       {!cle ? (
         <>
-          <p>{typo('Claude peut chercher un circuit d’après votre envie, avec votre compte Anthropic (service payant).')}</p>
+          <p>{typo('Claude peut chercher un circuit d’après votre envie, avec votre compte Anthropic (service payant).')}{envie.trim() !== '' && typo(` Votre envie vous attend ici : « ${envie.trim()} ».`)}</p>
           <button
             type="button"
             className="bouton"
