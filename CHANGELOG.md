@@ -34,8 +34,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   quoi changer** au bout de quinze secondes, et un bouton « Quitter la caméra »
   ramène au circuit. Le bouton n’a pas encore été essayé sur un vrai téléphone.
 - **Voir dans ma pièce : la consigne dit de basculer légèrement le
-  téléphone vers le sol.**
-  Tenu droit, il ne trouve rien.
+  téléphone vers le sol.** Tenu droit, il ne trouve rien.
 
 ## 1.7.0 — 28 décembre 2026
 

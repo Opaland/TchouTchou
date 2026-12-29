@@ -148,7 +148,7 @@ de passe.
 
 La vue dans la pièce est vérifiée par des tests automatiques (production du
 modèle 3D, affichage du bouton). Essayée le 29/12/2026 sur un Pixel 7 : le
-circuit se pose sur un sol carrelé ; dans un train, le sol n'a pas été trouvé.
+circuit se pose sur un sol carrelé et le train roule ; dans un train, le sol n'a pas été trouvé.
 Le bouton « Quitter la caméra » n'y a pas été essayé, et rien ne l'a été sur
 iPhone.
 Le train que l'on conduit, son décor, la nuit, la fumée, le capot vu de la
