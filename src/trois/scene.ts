@@ -918,6 +918,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     dessin.triangles = rendu.info.render.triangles
   })
 
+  /** Compte les demandes de caméra : quitter périme celle qui n'a pas encore abouti. */
+  let demandeRA = 0
+
   const quitterAR = () => {
     ar = null
     rendu.xr.enabled = false
@@ -1123,14 +1126,18 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     async demarrerAR(surface, quandFini, quandEtat) {
       const xr = navigator.xr
       if (!xr) throw new Error('WebXR absent')
+      const demande = ++demandeRA
       const session = await xr.requestSession('immersive-ar', {
         requiredFeatures: ['hit-test'],
         optionalFeatures: ['dom-overlay'],
         domOverlay: { root: surface },
       })
+      // « Quitter » a pu être touché pendant que le téléphone ouvrait la caméra.
+      if (demande !== demandeRA) return void session.end()
       rendu.xr.enabled = true
       rendu.xr.setReferenceSpaceType('local')
       await rendu.xr.setSession(session)
+      if (demande !== demandeRA) return void session.end().then(quitterAR)
       ar = { source: null, etat: 'cherche', dire: quandEtat ?? (() => undefined) }
       ar.dire('cherche')
       // En réalité augmentée l'unité est le mètre : le circuit garde sa taille réelle.
@@ -1164,6 +1171,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       if (ar) ar.source = source ?? null
     },
     quitterRA() {
+      demandeRA++
       void rendu.xr.getSession()?.end().catch(() => undefined)
     },
     async exporterUSDZ() {

@@ -564,7 +564,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
       <div ref={hote} className="toile" />
       {dansLaPiece ? (
         <div className="commandes">
-          <p className="aide" role="status">{consigneRA(etatRA, solIntrouvable)}</p>
+          <p className="aide consigne-ra" role="status">{consigneRA(etatRA, solIntrouvable)}</p>
           <button ref={sortieRA} type="button" className="bouton" onClick={quitterLaPiece}>
             Quitter la caméra
           </button>

@@ -12,8 +12,8 @@ export const ATTENTE_SOL = 15_000
 
 /** `insiste` : le sol reste introuvable depuis un moment. */
 export function consigneRA(etat: EtatRA, insiste = false): string {
-  if (etat === 'cherche' && insiste) return 'Toujours pas de sol. Essayez un sol à motifs et bien éclairé, ailleurs que dans un train ou une voiture qui roule.'
-  if (etat === 'cherche') return 'Je cherche le sol. Bougez doucement le téléphone en regardant par terre.'
+  if (etat === 'cherche' && insiste) return 'Toujours pas de sol. Penchez le téléphone vers le sol. Il faut un sol à motifs et bien éclairé, ailleurs que dans un train ou une voiture qui roule.'
+  if (etat === 'cherche') return 'Je cherche le sol. Penchez le téléphone vers le sol. Bougez doucement.'
   if (etat === 'sol') return 'Le rond blanc montre le sol : touchez l’écran pour poser le circuit.'
   return 'Le circuit est posé. Touchez l’écran ailleurs pour le déplacer.'
 }
