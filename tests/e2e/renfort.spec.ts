@@ -140,7 +140,8 @@ test('ajout annulé dans la fiche : la liste rend sa place à la carte', async (
   await page.getByRole('button', { name: 'Annuler ce changement' }).click()
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
+  // La place est rendue à l'image qui suit l'arrivée des cartes, pas dans le même temps : on l'attend.
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
 })
 
 test('« Je les ai » ne réveille pas une ancienne demande que la caisse ne permettait plus', async ({ page }) => {
