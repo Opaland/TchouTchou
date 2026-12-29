@@ -21,10 +21,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
-### L’application
+### L'application
 
 #### Corrections
 
+- **« Demander à Claude » : une page rechargée pendant l’attente le dit.** La
+  réponse est perdue et la demande a pu être facturée : un avis en haut des
+  idées le signale, et l’envie déjà écrite revient dans son champ. Elle n’est
+  gardée que dans cet onglet, jusqu’à la demande suivante ou « Compris ».
 - **« Ajouter Lillabo 50 pièces » ajoute bien 50 rails**, au lieu de 30 : les très
   grandes droites, les petites et mini-droites et les quatre Y en font partie.
 - **« Ajouter Lillabo lot de 10 rails » ajoute aussi ses deux Y**, soit 10 rails
