@@ -29,11 +29,11 @@ function apport(ici: Donnees, { donnees }: Completion): string {
   const b = contenu(donnees)
   const plus: Contenu = {
     rails: b.rails - a.rails, autres: b.autres - a.autres, vehicules: b.vehicules - a.vehicules, circuits: b.circuits - a.circuits,
-    defis: b.defis - a.defis, etoiles: b.etoiles - a.etoiles, ecartes: b.ecartes - a.ecartes, piece: b.piece && !a.piece, enCours: b.enCours && !a.enCours,
+    defis: b.defis - a.defis, etoiles: b.etoiles - a.etoiles, ecartes: b.ecartes - a.ecartes, decors: b.decors - a.decors, piece: b.piece && !a.piece, enCours: b.enCours && !a.enCours,
   }
   const detail = [
     JSON.stringify(ici.cotes) !== JSON.stringify(donnees.cotes) ? 'vos mesures de rails' : '',
-    donnees.decors !== ici.decors ? 'des décors' : '',
+    donnees.decors !== ici.decors && b.decors <= a.decors ? 'des décors' : '',
     donnees.favoris.filter((f) => f.monte).length - ici.favoris.filter((f) => f.monte).length > b.circuits - a.circuits ? 'des marques « monté »' : '',
   ]
   return enumerer([dire(plus), ...detail].filter(Boolean))
@@ -48,6 +48,7 @@ export function dire(c: Contenu): string {
     c.autres > 0 ? pluriel(c.autres, 'autre', 'pièce') : '',
     c.vehicules > 0 ? pluriel(c.vehicules, 'véhicule') : '',
     c.circuits > 0 ? pluriel(c.circuits, 'circuit', 'gardé') : '',
+    c.decors > 0 ? pluriel(c.decors, 'décor', 'posé') : '',
     c.piece ? 'une pièce dessinée' : '',
     c.defis > 0 ? `${c.defis} ${c.defis > 1 ? 'défis réussis' : 'défi réussi'}` : '',
     c.etoiles > 0 ? `${pluriel(c.etoiles, 'étoile')} de circuits retirés` : '',
