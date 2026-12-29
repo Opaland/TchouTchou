@@ -77,16 +77,16 @@ export function App() {
     veille.observe(nav)
     return () => veille.disconnect()
   }, [range, jeu])
-  // En entrant dans l'atelier ou les défis, ou en les quittant, le bouton touché disparaît : au clavier, le focus va au titre du nouvel écran.
-  const travail = atelier ? 'atelier' : ouvert ? 'fiche' : defis ? 'defis' : collection ? 'collection' : reves ? 'reves' : croiser ? 'croiser' : ''
+  // En changeant d'écran, le bouton touché disparaît, et le focus avec lui : il va au titre du nouvel écran (issue 899).
+  // Une fiche peut en ouvrir une autre : c'est aussi un nouvel écran.
+  const travail = atelier ? 'atelier' : ouvert ? `fiche ${ouvert.id}` : defis ? 'defis' : collection ? 'collection' : reves ? 'reves' : croiser ? 'croiser' : ''
   const avant = useRef(travail)
   useEffect(() => {
-    const venu = avant.current
-    if (venu === travail) return
+    if (avant.current === travail) return
     avant.current = travail
-    // Idées vers fiche et retour : chaque écran place déjà son focus.
-    if (![venu, travail].some((e) => e === 'atelier' || e === 'defis' || e === 'collection' || e === 'reves' || e === 'croiser')) return
-    if (travail === 'collection' && useMagasin.getState().vignette) return
+    // Déjà placé : la liste a rendu le focus à la carte d'où l'on vient (`rendrePlace`), la planche à sa vignette.
+    const la = document.activeElement
+    if (la && la !== document.body && document.querySelector('main')?.contains(la)) return
     const h1 = document.querySelector<HTMLElement>('main h1')
     if (!h1) return
     h1.tabIndex = -1
