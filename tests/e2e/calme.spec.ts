@@ -144,15 +144,15 @@ test('au calme : les bruits du train « coupés » se taisent, « doux » baisse
     page.evaluate(async () => {
       const prise = (window as unknown as { prise: AnalyserNode }).prise
       const bloc = new Float32Array(prise.fftSize)
-      let somme = 0
-      let n = 0
+      const blocs: number[] = []
       for (const fin = performance.now() + 4000; performance.now() < fin; ) {
         prise.getFloatTimeDomainData(bloc)
-        for (const v of bloc) somme += v * v
-        n += bloc.length
+        blocs.push(Math.sqrt(bloc.reduce((somme, v) => somme + v * v, 0) / bloc.length))
         await new Promise((r) => setTimeout(r, 40))
       }
-      return Math.sqrt(somme / n)
+      // La médiane des relevés, et non leur moyenne : un coup de sonnette tombé dans une seule
+      // des fenêtres, sur une machine chargée, faisait passer « doux » au-dessus de « normal ».
+      return blocs.sort((a, b) => a - b)[Math.floor(blocs.length / 2)]!
     })
   const ecouterAvec = async (volume: 'Normal' | 'Doux' | 'Coupé') => {
     await page.goto('/')
