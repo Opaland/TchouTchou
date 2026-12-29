@@ -9,9 +9,10 @@ import { direMontage } from '../etat/titre'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
-import { DELAI_DOUBLE_APPUI, useDeuxGestes, useGardeVisible } from './appui'
+import { DELAI_DOUBLE_APPUI, sansRepetition, useDeuxGestes, useGardeVisible, useSansDoubleAppui } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
+import { lireAppui, lireBilan, lireConsigne, lireEchange, useLecture } from './lecture'
 import { useTrain } from './PlanAnime'
 import { direRails } from './rails'
 import { aUnTour } from './TrainPlan'
@@ -253,13 +254,42 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     oublierMontage()
   }
 
+  // Une étape, une phrase : celle qu'on lit à l'écran, et celle que dit le haut-parleur.
+  const texte = fini ? '' : surAppui ? consigneAppui(suivi, cat, etape, caisse) : consigne(suivi, cat, etape)
+  const phrase = fini
+    ? lireBilan(manque, absentes.length > 0)
+    : propose
+      ? lireEchange(propose.posees, propose.retirees.length)
+      : surAppui
+        ? lireAppui(texte)
+        : lireConsigne(piece?.piece ?? '', texte)
+  const lecture = useLecture(`${etape}|${surAppui}|${Boolean(propose)}|${phrase}`, phrase)
+  const sansDouble = useSansDoubleAppui()
+  // La voix de l'appareil dit déjà l'étape : un lecteur d'écran ne l'annonce pas par-dessus.
+  const annonce = lecture.parle ? 'off' : undefined
 
   return (
     <section className="page fiche montage">
-      <button type="button" className="retour" onClick={fermer}>
-        <Icone nom="retour" />
-        Quitter le montage
-      </button>
+      <div className="haut-montage">
+        <button type="button" className="retour" onClick={fermer}>
+          <Icone nom="retour" />
+          Quitter le montage
+        </button>
+        {/* Toujours à la même place, du premier rail au bilan : on sait où faire taire la voix. */}
+        {lecture.possible && (
+          <button
+            type="button"
+            className="ecouter haut-parleur"
+            aria-pressed={lecture.parle}
+            aria-label="Lire à voix haute"
+            title={lecture.parle ? 'Arrêter la voix' : 'Lire à voix haute'}
+            onKeyDown={sansRepetition}
+            onClick={(e) => sansDouble(e, lecture.basculer)}
+          >
+            <Icone nom="son" />
+          </button>
+        )}
+      </div>
       <h1 ref={titre} tabIndex={-1}>
         {typo(`On monte : ${circuit.nom}`)}
       </h1>
@@ -350,7 +380,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           )}
         </div>
       ) : propose ? (
-        <div className="etape" role="status">
+        <div className="etape" role="status" aria-live={annonce}>
           {/* Une image par rail à sortir : qui ne lit pas en compte deux pour deux. */}
           <div className="a-prendre remplacants">
             {propose.posees.map((e, i) => (
@@ -364,7 +394,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           </div>
         </div>
       ) : (
-        <div className="etape" role="status">
+        <div className="etape" role="status" aria-live={annonce}>
           <div className="a-prendre">
             {/* Une étape, une image : qui ne lit pas sait quoi prendre. */}
             {surAppui && appui ? <Picto id={appui.par} /> : <Picto id={piece?.piece ?? ''} sens={piece?.sens} />}
@@ -373,7 +403,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
             <p className="rang">
               Pièce {pas.numero} sur {pas.total}
             </p>
-            <p className="consigne">{surAppui ? consigneAppui(suivi, cat, etape, caisse) : consigne(suivi, cat, etape)}</p>
+            <p className="consigne">{texte}</p>
           </div>
         </div>
       )}
