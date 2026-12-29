@@ -1,6 +1,7 @@
 import { arriver, recharger, remplirCaisse } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { degage, focusDerriereLaBarre } from './barre'
+import { semerAChaqueChargement } from './memoire'
 
 async function remplir(page: Page) {
   await arriver(page)
@@ -467,9 +468,7 @@ test('un circuit gardé qui ne tient plus dans la pièce le dit sur sa fiche', a
 })
 
 test('une caisse sans courbes, avec une pièce : on renvoie aux rails, pas à la pièce', async ({ page }) => {
-  await page.addInitScript(() =>
-    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'droite-longue': 4 }, piece: { largeur: 2000, profondeur: 2000, meubles: [] } }, version: 0 })),
-  )
+  await semerAChaqueChargement(page, { inventaire: { 'droite-longue': 4 }, piece: { largeur: 2000, profondeur: 2000, meubles: [] } })
   await arriver(page)
   await page.getByRole('button', { name: 'Idées' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Je n’ai pas trouvé de circuit avec ces pièces.' })).toBeVisible()

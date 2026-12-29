@@ -1,11 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { semerAChaqueChargement, semerAuPremierChargement } from './memoire'
 
 async function ouvrir(page: Page, inventaire: Record<string, number>) {
-  await page.addInitScript((i) => {
-    if (sessionStorage.getItem('deja')) return
-    sessionStorage.setItem('deja', '1')
-    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: i }, version: 0 }))
-  }, inventaire)
+  await semerAuPremierChargement(page, { inventaire })
   await page.goto('/')
   await expect(page.locator('.idee').first()).toBeVisible()
 }
@@ -44,9 +41,7 @@ test('le seul circuit possible écarté : l’écran dit pourquoi il est vide et
 })
 
 test('le seul circuit écarté répondait à « Je veux… » : c’est dit ainsi', async ({ page }) => {
-  await page.addInitScript(() =>
-    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 8, 'droite-longue': 2 }, voulu: { 'droite-longue': 2 } }, version: 0 })),
-  )
+  await semerAChaqueChargement(page, { inventaire: { 'courbe-grande': 8, 'droite-longue': 2 }, voulu: { 'droite-longue': 2 } })
   await page.goto('/')
   await expect(page.locator('.idee')).toHaveCount(1)
   await page.locator('.idee .apercu').click()
@@ -57,10 +52,8 @@ test('le seul circuit écarté répondait à « Je veux… » : c’est dit ains
 
 test('la liste des écartés tient dans un petit écran, même avec un nom d’un seul tenant', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
-  await page.addInitScript(() => {
-    const elements = Array.from({ length: 8 }, () => ({ piece: 'courbe-grande', sens: 1 }))
-    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 8 }, ecartes: [{ id: 'x', nom: 'W'.repeat(40), elements }] }, version: 0 }))
-  })
+  const elements = Array.from({ length: 8 }, () => ({ piece: 'courbe-grande', sens: 1 }))
+  await semerAChaqueChargement(page, { inventaire: { 'courbe-grande': 8 }, ecartes: [{ id: 'x', nom: 'W'.repeat(40), elements }] })
   await page.goto('/')
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   const liste = page.locator('.ecartes li')

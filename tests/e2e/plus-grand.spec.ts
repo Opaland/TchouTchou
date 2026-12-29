@@ -1,12 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { CAISSE_500, caisses50 } from '../unit/caisses'
+import { semerAuPremierChargement } from './memoire'
 
 async function ouvrir(page: Page, etat: object) {
-  await page.addInitScript((e) => {
-    if (sessionStorage.getItem('deja')) return
-    sessionStorage.setItem('deja', '1')
-    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: e, version: 0 }))
-  }, etat)
+  await semerAuPremierChargement(page, etat)
   await page.goto('/')
   await expect(page.locator('.idee').first()).toBeVisible()
 }

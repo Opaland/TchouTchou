@@ -1,15 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { ecrireMemoire, semerAuPremierChargement } from './memoire'
 
 const LILLABO_45 = { 'courbe-grande': 12, 'courbe-petite': 4, 'droite-longue': 6, 'droite-courte': 4, rampe: 2, pilier: 2, tunnel: 1, gare: 1, arbre: 4 }
-
-/** Dépose des données sur l'appareil avant le premier chargement, une seule fois. */
-async function semer(page: Page, state: Record<string, unknown>) {
-  await page.addInitScript((s) => {
-    if (sessionStorage.getItem('deja')) return
-    sessionStorage.setItem('deja', '1')
-    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 }))
-  }, state)
-}
 
 /** Où est la locomotive du plan : la copie affichée, sous les ponts ou par-dessus. */
 const locomotive = (dans: Locator) => dans.locator('.train-plan [data-voiture="locomotive"]:not([style*="none"])')
@@ -64,7 +56,7 @@ test('caisse remplie, sur un petit téléphone : le premier plan et son bouton r
   for (const [width, height] of [[360, 640], [390, 664]] as const) {
     await page.setViewportSize({ width, height })
     await page.goto('/')
-    await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 16, 'droite-longue': 10, 'droite-courte': 10 } }, version: 0 })))
+    await ecrireMemoire(page, { inventaire: { 'courbe-grande': 16, 'droite-longue': 10, 'droite-courte': 10 } })
     await page.reload()
     await expect(page.locator('.idee')).toHaveCount(6)
     await expect(page.getByRole('button', { name: 'Je veux…' })).toBeVisible()
@@ -101,7 +93,7 @@ test('le petit train du plan s’arrête et repart avec son bouton', async ({ pa
 })
 
 test('le bouton rond ne se pose jamais sur le dessin, et le train se voit même sur un très grand circuit', async ({ page }) => {
-  await semer(page, { inventaire: { 'courbe-grande': 128, 'courbe-petite': 80, 'droite-longue': 80, 'droite-courte': 80, rampe: 16, pilier: 16 } })
+  await semerAuPremierChargement(page, { inventaire: { 'courbe-grande': 128, 'courbe-petite': 80, 'droite-longue': 80, 'droite-courte': 80, rampe: 16, pilier: 16 } })
   await page.goto('/')
   const vedette = page.locator('.idee.vedette')
   await expect(locomotive(vedette)).toHaveCount(1)
@@ -121,7 +113,7 @@ test('le bouton rond ne se pose jamais sur le dessin, et le train se voit même 
 })
 
 test('rouvrir l’application remontre les mêmes idées, tout de suite, sans en consommer d’autres', async ({ page }) => {
-  await semer(page, { inventaire: LILLABO_45 })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_45 })
   // On compte les calculs lancés à chaque chargement.
   await page.addInitScript(() => {
     const Vrai = window.Worker
@@ -205,7 +197,7 @@ test('les idées du coffret d’essai ne passent pas pour « déjà vues » quan
 })
 
 test('un Y seul ne compte pas parmi les rails des idées', async ({ page }) => {
-  await semer(page, { inventaire: { ...LILLABO_45, 'aiguillage-y': 1 } })
+  await semerAuPremierChargement(page, { inventaire: { ...LILLABO_45, 'aiguillage-y': 1 } })
   await page.goto('/')
   await expect(page.locator('.chapo')).toContainText('28 rails de votre caisse')
   await expect(page.locator('.idee')).toHaveCount(6)
@@ -213,7 +205,7 @@ test('un Y seul ne compte pas parmi les rails des idées', async ({ page }) => {
 })
 
 test('une famille qui revient retrouve ses idées, faites avec sa caisse', async ({ page }) => {
-  await semer(page, { inventaire: LILLABO_45 })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_45 })
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
   await expect(page.locator('.chapo')).toContainText('28 rails de votre caisse')
@@ -222,7 +214,7 @@ test('une famille qui revient retrouve ses idées, faites avec sa caisse', async
 })
 
 test('une caisse qui n’a que des arbres : on le dit, et les circuits d’essai sont là', async ({ page }) => {
-  await semer(page, { inventaire: { arbre: 3 } })
+  await semerAuPremierChargement(page, { inventaire: { arbre: 3 } })
   await page.goto('/')
   await expect(page.locator('.chapo')).toContainText('en attendant les rails de votre caisse')
   await expect(page.locator('.idee')).toHaveCount(6)
@@ -256,7 +248,7 @@ test('sur un circuit à pont, chaque véhicule est dessiné une seule fois, et l
 })
 
 test('le huit de la boîte : le tunnel porte le pont, la légende et la liste le disent, sans parler de pilier', async ({ page }) => {
-  await semer(page, { inventaire: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 } })
+  await semerAuPremierChargement(page, { inventaire: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 } })
   await page.goto('/')
   const papillon = page.locator('.idee[data-famille="papillon"]')
   await expect(papillon).toHaveCount(1)
@@ -273,7 +265,7 @@ test('le huit de la boîte : le tunnel porte le pont, la légende et la liste le
 })
 
 test('un pont sans croisement, sans pilier dans la caisse : plan, légende et guide disent le tunnel, comme la liste', async ({ page }) => {
-  await semer(page, { inventaire: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 } })
+  await semerAuPremierChargement(page, { inventaire: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 } })
   await page.goto('/#circuit=LLGGGGMNGGGG&nom=Colline')
   await expect(page.locator('.liste-pieces').first()).toContainText('Tunnel (sous le pont)')
   await expect(page.locator('.fiche .tapis').first().locator('[data-appui="tunnel"]')).toHaveCount(1)
@@ -308,7 +300,7 @@ test('le petit train ne gêne ni le guide de montage ni la page imprimée', asyn
 })
 
 test('sans pièce dessinée, « Dessiner ma pièce » suit le premier circuit, sans se glisser avant le train', async ({ page }) => {
-  await semer(page, { inventaire: LILLABO_45 })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_45 })
   await page.goto('/')
   await expect(page.locator('.idee')).toHaveCount(6)
   const vedette = (await page.locator('.idee.vedette').boundingBox())!
@@ -322,7 +314,7 @@ test('sans pièce dessinée, « Dessiner ma pièce » suit le premier circuit, s
 })
 
 test('une pièce déjà dessinée est rappelée en tête, avant les idées', async ({ page }) => {
-  await semer(page, { inventaire: LILLABO_45, piece: { largeur: 3000, profondeur: 4000, meubles: [] } })
+  await semerAuPremierChargement(page, { inventaire: LILLABO_45, piece: { largeur: 3000, profondeur: 4000, meubles: [] } })
   await page.goto('/')
   await expect(page.locator('.idee').first()).toBeVisible()
   const rappel = (await page.locator('.bloc-piece').boundingBox())!
@@ -341,7 +333,7 @@ test('« Mes circuits » vide tutoie, comme les boutons en dessous (issue 452)',
 
 for (const [appui, caisse] of [['1 pilier', { pilier: 1 }], ['1 tunnel', { tunnel: 1 }]] as const) {
   test(`« Mes circuits » : la carte compte les mêmes pièces que la fiche (${appui})`, async ({ page }) => {
-    await semer(page, { inventaire: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, ...caisse } })
+    await semerAuPremierChargement(page, { inventaire: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, ...caisse } })
     await page.goto('/#circuit=LLGGGGMNGGGG&nom=Colline')
     const fiche = page.locator('.fiche .chapo')
     await expect(fiche).toContainText(`12\u00a0rails et ${appui.replace(' ', '\u00a0')}`)

@@ -1,4 +1,4 @@
-import { arriver, recharger, remplirCaisse, deuxAppuis } from './entree'
+import { arriver, recharger, remplirCaisse, deuxAppuis, arriverAvec } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 /** Ce que la vérification de « On l'a monté ! » a trouvé : chaque parcours a été vu rouge avant sa correction. */
@@ -9,12 +9,6 @@ const L = { piece: 'droite-longue' }
 const HIER = () => Date.now() - 24 * 3600 * 1000
 const rond = (fois: number, dernier: number) => ({ circuit: { id: 'rond', nom: 'Rond', elements: Array(8).fill(G) }, ajoute: 1, monte: { dernier, fois } })
 const seize = { circuit: { id: 'seize', nom: 'Seize petites', elements: Array(16).fill(g) }, ajoute: 2 }
-
-async function semer(page: Page, favoris: unknown[]) {
-  await arriver(page)
-  await page.evaluate((f) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { favoris: f }, version: 0 })), favoris)
-  await recharger(page)
-}
 
 async function remplir(page: Page) {
   await remplirCaisse(page)
@@ -77,7 +71,7 @@ test('un circuit reçu par lien puis monté est reconnu dans Idées : cœur enfo
 })
 
 test('un lien vers un circuit déjà gardé sous un autre nom ouvre une fiche au cœur enfoncé', async ({ page }) => {
-  await semer(page, [rond(2, HIER())])
+  await arriverAvec(page, { favoris: [rond(2, HIER())] })
   // Le même rond, tournant dans l'autre sens.
   await page.goto('/#circuit=DDDDDDDD&nom=Cadeau')
   await recharger(page)
@@ -110,7 +104,7 @@ test('une fois monté, retoucher le gros bouton ne retire rien, ni vite ni lente
 })
 
 test('un circuit déjà monté : « Monté encore une fois » compte, « Enlever le drapeau » se rattrape', async ({ page }) => {
-  await semer(page, [rond(3, HIER())])
+  await arriverAvec(page, { favoris: [rond(3, HIER())] })
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Rond' }).click()
   await expect(page.locator('.fiche .marque-monte')).toHaveText('Monté 3 fois, hier')
@@ -148,7 +142,7 @@ test('un circuit déjà monté : « Monté encore une fois » compte, « Enlever
 })
 
 test('un circuit monté une seule fois : « Enlever le drapeau » ne parle pas de montages', async ({ page }) => {
-  await semer(page, [rond(1, HIER())])
+  await arriverAvec(page, { favoris: [rond(1, HIER())] })
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Rond' }).click()
   await page.getByRole('button', { name: 'Enlever le drapeau' }).click()
@@ -176,7 +170,7 @@ test('la fête s’efface quand on cesse de garder le circuit, et ne revient pas
 })
 
 test('« Ne plus garder » dans Mes circuits : la carte reste en place et « Garder » rend l’histoire', async ({ page }) => {
-  await semer(page, [seize, rond(7, HIER())])
+  await arriverAvec(page, { favoris: [seize, rond(7, HIER())] })
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await expect(page.getByRole('heading', { name: 'À monter (1)' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Tes préférés (1)' })).toBeVisible()
@@ -210,7 +204,7 @@ test('« Ne plus garder » dans Mes circuits : la carte reste en place et « Gar
 })
 
 test('« Ne plus garder » depuis la fiche se rattrape aussi, compte des fois compris', async ({ page }) => {
-  await semer(page, [rond(7, HIER())])
+  await arriverAvec(page, { favoris: [rond(7, HIER())] })
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Rond' }).click()
   await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder ce circuit' }))
@@ -284,7 +278,7 @@ test('au bout du guide, après l’appui : la fête et la sortie sont à l’éc
 
 test('la boîte pleine le dit, au lieu de fêter un circuit qui ne sera pas gardé', async ({ page }) => {
   const plein = Array.from({ length: 200 }, (_, i) => ({ circuit: { id: `c${i}`, nom: `Circuit ${i}`, elements: [...Array(8).fill(G), ...Array(i + 1).fill(L)] }, ajoute: i }))
-  await semer(page, plein)
+  await arriverAvec(page, { favoris: plein })
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await recharger(page)
   await gros(page).click()

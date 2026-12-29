@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ecrireMemoire } from './memoire'
 
 /** Le coffret de vingt pièces : huit circuits en tout, vite montrés. */
 const COFFRET_20 = { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 }
 
 async function epuiser(page: Page) {
   await page.goto('/')
-  await page.evaluate((inventaire) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire }, version: 0 })), COFFRET_20)
+  await ecrireMemoire(page, { inventaire: COFFRET_20 })
   await page.reload()
   await expect(page.locator('.idee')).toHaveCount(6)
   await expect(page.locator('.renfort')).toHaveCount(0)
@@ -145,7 +146,7 @@ test('ajout annulé dans la fiche : la liste rend sa place à la carte', async (
 test('« Je les ai » ne réveille pas une ancienne demande que la caisse ne permettait plus', async ({ page }) => {
   await page.goto('/')
   // Une demande gardée pour une pièce que la caisse n'a plus : celle-là même que la suggestion fait rentrer.
-  await page.evaluate(() => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: { inventaire: { 'courbe-grande': 12 }, voulu: { 'droite-longue': 1 } }, version: 0 })))
+  await ecrireMemoire(page, { inventaire: { 'courbe-grande': 12 }, voulu: { 'droite-longue': 1 } })
   await page.reload()
   await expect(page.locator('.idee').first()).toBeVisible()
   const renfort = page.locator('.renfort')

@@ -1,5 +1,6 @@
 import { arriver, recharger } from './entree'
 import { expect, test, type Page } from '@playwright/test'
+import { ecrireMemoire } from './memoire'
 
 /** Lot 188 : « Je veux… », au moins tant de pièces de chaque sorte dans chaque idée. */
 
@@ -8,7 +9,7 @@ const COFFRET_20 = { 'courbe-grande': 8, 'droite-longue': 2, 'droite-courte': 2,
 
 async function idees(page: Page, inventaire: Record<string, number>) {
   await arriver(page)
-  await page.evaluate((s) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 })), { inventaire })
+  await ecrireMemoire(page, { inventaire })
   await recharger(page)
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
   await expect(page.locator('.idee').first()).toBeVisible()
@@ -189,7 +190,7 @@ test('les rampes se demandent par deux', async ({ page }) => {
 const gardee = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.voulu as Record<string, number>)
 async function ideesAvec(page: Page, state: Record<string, unknown>) {
   await arriver(page)
-  await page.evaluate((s) => localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 })), state)
+  await ecrireMemoire(page, state)
   await page.reload()
   await expect(page.locator('.idee').first()).toBeVisible()
 }

@@ -1,6 +1,7 @@
 import { arriver, jeNeLaTrouvePas } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { franchirLaPorte } from './porte'
+import { semerAuPremierChargement } from './memoire'
 
 /** Ce que les quatre relectures du lot « Idées variées » ont trouvé : chaque parcours a été vu rouge sans sa correction. */
 
@@ -11,11 +12,7 @@ const CAISSE_480 = { 'courbe-grande': 160, 'courbe-petite': 100, 'droite-longue'
 
 async function semer(page: Page, state: Record<string, unknown>) {
   // Les données sont là avant le premier chargement : l'application s'ouvre sur les idées de cette caisse, une seule recherche est lancée.
-  await page.addInitScript((s) => {
-    if (sessionStorage.getItem('deja')) return
-    sessionStorage.setItem('deja', '1')
-    localStorage.setItem('tchoutchou-v1', JSON.stringify({ state: s, version: 0 }))
-  }, state)
+  await semerAuPremierChargement(page, state)
   await page.goto('/')
 }
 

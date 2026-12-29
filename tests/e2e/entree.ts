@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { caisses50 } from '../unit/caisses'
+import { ecrireMemoire } from './memoire'
 
 /**
  * L'application s'ouvre sur les idées. Les parcours qui commencent par remplir la caisse
@@ -23,6 +24,13 @@ export async function arriver(page: Page) {
 export async function recharger(page: Page) {
   await page.reload()
   await versMesRails(page)
+}
+
+/** Ouvre l'application à « Mes rails » avec ces données déjà gardées. */
+export async function arriverAvec(page: Page, etat: object) {
+  await arriver(page)
+  await ecrireMemoire(page, etat)
+  await recharger(page)
 }
 
 /** Le même coffret ajouté `n` fois exprès : des appuis posés, assez espacés pour ne pas passer pour un doigt qui tapote. */
