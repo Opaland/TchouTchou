@@ -647,7 +647,7 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
       circuit: { ...circuit, id: cle },
       famille: 'geant',
       rails: elements.length,
-      avecPont: geant.pont,
+      avecPont: aUnPont(circuit),
       niveau: 3,
       ...(vus.has(cle) ? { dejaVue: true } : {}),
     }

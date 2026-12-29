@@ -46,6 +46,17 @@ describe('« Je veux… » le plus grand circuit, avec beaucoup de rampes', () =
     }
   })
 
+  it('un géant couvert de ponts s’annonce avec ses ponts', () => {
+    const lot = proposer(CAISSES[0]![1], cat, { graine: 1, essais: 2500, nombre: 6, largeur: 40, grand: true, voulu: DEMANDE })
+    for (const p of lot) expect([p.avecPont, p.etiquette.startsWith('Le géant à ponts')]).toEqual([true, true])
+  })
+
+  it('une bosse ne va pas sur la voie qui passe sous un pont : le plus fourni des géants n’est pas perdu', () => {
+    const inv: Inventaire = { 'courbe-grande': 78, 'courbe-petite': 16, 'droite-longue': 20, 'droite-courte': 31, rampe: 14, pilier: 7, tunnel: 7 }
+    const lot = proposer(inv, cat, { graine: 5, essais: 2500, nombre: 6, largeur: 40, grand: true, voulu: { rampe: 8 } })
+    expect(lot[0]!.rails).toBeGreaterThanOrEqual(142)
+  })
+
   it('avec les mesures Brio aussi', () => {
     const brio = indexer(catalogue(COTES_BRIO))
     const inv = CAISSES[0]![1]

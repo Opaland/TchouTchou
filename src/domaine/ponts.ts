@@ -9,7 +9,7 @@ import { tracer, type Catalogue, type Circuit, type Element } from './circuit'
 import { contient, type Voulu } from './demande'
 import { DESCEND, MONTE } from './formes'
 import type { Inventaire } from './pieces'
-import { PILIER_TUNNEL } from './validation'
+import { LARGEUR_VOIE, PILIER_TUNNEL, pilierSurVoie, seCroise } from './validation'
 
 /** Écart de longueur entre une rampe et la droite qu'elle remplace, que les joints absorbent. */
 const JEU_RAMPE = 4
@@ -58,7 +58,10 @@ export function ajouterPonts(elements: Element[], inv: Inventaire, cat: Catalogu
         const essai = [...courant.slice(0, i), MONTE, ...courant.slice(i + 1, i + n - 1), DESCEND, ...courant.slice(i + n)]
         const c: Circuit = { id: '', nom: '', elements: essai }
         const abris = tunnels > 0 ? contient(c, cat, PILIER_TUNNEL, tunnels) : 0
-        if (!meilleur || abris > meilleur.tunnels) meilleur = { elements: essai, tunnels: abris }
+        if (meilleur && abris <= meilleur.tunnels) continue
+        // La voie qui passe sous un pont ne se soulève pas : elle toucherait celle du dessus.
+        if (seCroise(c, cat, LARGEUR_VOIE) || pilierSurVoie(c, cat, LARGEUR_VOIE)) continue
+        meilleur = { elements: essai, tunnels: abris }
         if (abris >= tunnels) break
       }
       if (meilleur && meilleur.tunnels >= tunnels) {
