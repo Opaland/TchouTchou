@@ -122,3 +122,42 @@ for (const [largeur, hauteur] of [[320, 568], [390, 664], [390, 844]] as const) 
     await expect.poll(couverts).toEqual([])
   })
 }
+
+for (const [largeur, hauteur, zoom] of [[568, 320, 200], [667, 375, 200], [844, 390, 200], [844, 390, 150], [932, 430, 200]] as const) {
+  test(`couché à ${largeur} × ${hauteur} et ${zoom} %, aide, vitesses, pupitre et compteur ne se recouvrent pas (issue 809)`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'telephone')
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await page.goto('/#circuit=MLNDDCDDCDDCCCLGGCGGCGG&nom=Le%20huit')
+    await page.addStyleTag({ content: `html { font-size: ${zoom}% !important }` })
+    await page.getByRole('button', { name: 'En relief' }).click()
+    await expect(page.getByRole('button', { name: 'Vite' })).toBeVisible()
+    await expect(page.locator('.scene .voyage')).toBeVisible()
+    // Les commandes peintes deux à deux, et ce qui sort de l'image.
+    const defauts = () =>
+      page.locator('.scene').evaluate((scene) => {
+        const s = scene.getBoundingClientRect()
+        const boites = [...scene.querySelectorAll('.rond, .voyage, .va-gare, .mini-carte, .commandes .aide, .levier, .vers-pupitre, .avertisseur, .compteur, .manette')]
+          .filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden')
+          .map((e) => ({ nom: e.getAttribute('class')!.split(' ')[0], b: e.getBoundingClientRect() }))
+        return boites.flatMap((a, i) => [
+          ...(a.b.left < s.left - 1 || a.b.right > s.right + 1 || a.b.top < s.top - 1 || a.b.bottom > s.bottom + 1 ? [`${a.nom} hors de l’image`] : []),
+          ...boites
+            .slice(i + 1)
+            .filter(({ b }) => b.bottom > a.b.top + 1 && b.top < a.b.bottom - 1 && b.right > a.b.left + 1 && b.left < a.b.right - 1)
+            .map((d) => `${d.nom} sur ${a.nom}`),
+        ])
+      })
+    await expect.poll(defauts).toEqual([])
+    await page.getByRole('button', { name: 'Locomotive', exact: true }).or(page.getByRole('button', { name: 'Dans la locomotive' })).first().click()
+    await expect(page.locator('.scene .mini-carte')).toBeVisible()
+    await expect.poll(defauts).toEqual([])
+    await page.getByRole('button', { name: 'Pupitre : poste de conduite' }).click()
+    await expect(page.locator('.scene .compteur')).toBeVisible()
+    await expect.poll(defauts).toEqual([])
+    // Ce qui conduit reste à la taille d'un doigt d'enfant.
+    for (const q of [...[-1, 0, 1, 2, 3].map((c) => `.manette [data-cran="${c}"]`), '.avertisseur', '.vers-pupitre', '.va-gare']) {
+      const b = (await page.locator(q).boundingBox())!
+      expect(Math.min(b.width, b.height), q).toBeGreaterThanOrEqual(60)
+    }
+  })
+}
