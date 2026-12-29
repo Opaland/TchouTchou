@@ -10,6 +10,7 @@ import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
 import { ComptagePhoto } from './ComptagePhoto'
 import { Icone } from './Icone'
+import { AccesInstaller } from './Installer'
 import { Picto } from './Picto'
 import { typo } from './typo'
 
@@ -226,6 +227,7 @@ export function Inventaire() {
       <h1 tabIndex={-1} ref={titre}>
         Mes rails
       </h1>
+      <AccesInstaller />
       <p className="chapo" ref={chapo}>
         {tout === 0 && vehicules === 0
           ? 'Pour recevoir des idées de circuits, dites ce qu’il y a dans la caisse. Le plus rapide : toucher vos coffrets.'

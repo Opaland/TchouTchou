@@ -4,10 +4,13 @@ import '@fontsource-variable/baloo-2'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { capterInstallation } from './etat/installation'
 import { surveiller } from './etat/maj'
 import { Garde } from './Garde'
 import './style.css'
 
+// Avant la police et le premier dessin : l'offre d'installer peut arriver plus tôt qu'eux, et ne se répète pas.
+capterInstallation()
 surveiller()
 
 /** Au-delà, on n'attend plus la police : mieux vaut l'écran dans une police de secours que pas d'écran. */

@@ -14,6 +14,7 @@ import { BoutonDefis } from './Defis'
 import { useSansDoubleAppui } from './appui'
 import { Coeur } from './Coeur'
 import { useCaisseDesAppuis } from './caisse'
+import { AccesInstaller } from './Installer'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
@@ -80,6 +81,7 @@ export function Favoris() {
   return (
     <section className="page">
       <h1>Mes circuits</h1>
+      <AccesInstaller />
       {favoris.length + oublies.length === 0 ? (
         <>
           <p className="avis">{typo('Aucun circuit gardé pour l’instant. Touche « Garder » sur un circuit qui te plaît, ou invente le tien.')}</p>
