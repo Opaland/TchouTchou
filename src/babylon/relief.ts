@@ -69,7 +69,7 @@ export interface SondeRelief {
   recul: number
   /** Le train, lu sur les objets dessinés : vitesse et chemin en millimètres, et chaque véhicule projeté en pixels CSS. */
   /** Ce que le pays montre, projeté en pixels CSS, et ce qui y bouge ; `sautPx` : le saut des bêtes, en pixels. */
-  paysage: { reperes: [string, number, number][]; betes: number; sautPx: number; ailes: number; canards: number; surLeQuai: number; enMontee: number; signal: boolean }
+  paysage: { reperes: [string, number, number][]; betes: number; vache: number; sautPx: number; ailes: number; canards: number; surLeQuai: number; enMontee: number; signal: boolean }
   train: { vitesse: number; distance: number; vehicules: { genre: GenreVehicule; x: number; y: number; tangage: number; roue: number }[] } | null
 }
 
@@ -348,6 +348,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
         paysage: {
           reperes: pays.reperes.map(({ niveau, point }) => [niveau, Math.round(projeter(point).x), Math.round(projeter(point).y)]),
           ...pays.vie.mouvements(),
+          vache: pays.vie.sautDesVaches(),
           sautPx: (pixelsPour100() * pays.vie.mouvements().betes) / 100,
           surLeQuai: pays.vie.voyageursVisibles(),
           enMontee: pays.vie.voyageursEnMontee(),
