@@ -105,3 +105,10 @@ test('téléphone couché à 200 % : « De près » ne fait pas descendre « Gar
     )
     .toBe(0)
 })
+
+test('au texte ordinaire, sur un téléphone debout, « De près » garde son mot', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telephone')
+  await page.setViewportSize({ width: 390, height: 664 })
+  await ouvrir(page, CAISSE_500)
+  await expect(page.locator('.scene .de-pres span')).toHaveCSS('position', 'static')
+})
