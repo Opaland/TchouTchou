@@ -1,5 +1,5 @@
 import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { type Catalogue, type Circuit } from '../domaine/circuit'
+import { nombreDeRails, type Catalogue, type Circuit } from '../domaine/circuit'
 import { reprise, type Avancement } from '../domaine/montage'
 import { compteur, etalage, ranger, titreDePile } from '../domaine/montes'
 import { catalogue, indexer, type Inventaire } from '../domaine/pieces'
@@ -49,7 +49,7 @@ const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, lar
         <h3>{typo(circuit.nom)}</h3>
         {/* Deux circuits de même nom se distinguent par leur taille au sol. */}
         <p>
-          {typo(`${suivi.elements.length} rails${appuis ? ` et ${appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} origine={circuit} cat={cat} largeur={largeur} />
+          {typo(`${nombreDeRails(suivi.elements)} rails${appuis ? ` et ${appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} origine={circuit} cat={cat} largeur={largeur} />
         </p>
         {monte && <MarqueMonte monte={monte} />}
       </div>

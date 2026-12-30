@@ -3,7 +3,7 @@
  * celui qui rattrape l'autre ralentit, et attend s'il le faut : ils ne se
  * touchent jamais. Millimètres, secondes. Pur, sans interface.
  */
-import { longueurTotale, type Catalogue, type Circuit } from './circuit'
+import { enBiais, longueurTotale, type Catalogue, type Circuit } from './circuit'
 import { approcher } from './conduite'
 import { locomotive, type ModeleLoco } from './locomotives'
 import { composerTrain, longueurTrain, MARGE_TRAIN, type GenreVehicule, type Materiel } from './materiel'
@@ -83,7 +83,8 @@ export function preparerDeuxTrains(c: Circuit, cat: Catalogue, largeur: number, 
   const tour = longueurTotale(c, cat)
   const defauts = defautsDeMontage(c, cat, largeur).map((p) => p.code)
   if (!(tour > 0) || defauts.includes('ouvert') || defauts.includes('hauteur')) return { possible: false, raison: 'voie-ouverte' }
-  if (defauts.length > 0) return { possible: false, raison: 'croisement' }
+  // Dans un croisement en Y, il faut une règle de passage en plus : voir `avancerAuCroisement`.
+  if (defauts.length > 0 || c.elements.some(enBiais)) return { possible: false, raison: 'croisement' }
   return composerDeuxTrains(materiel, modeles, tour)
 }
 

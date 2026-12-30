@@ -3,7 +3,7 @@
  * le construisent ici, pour montrer la même chose aux mêmes places.
  */
 import * as THREE from 'three'
-import { avancerPartiel, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
+import { dejaPoses, enBiais, milieu, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
 import type { Appui } from '../domaine/validation'
 import { tunnelSousPont } from './appuis'
 import { habitEnRelief } from './habits'
@@ -68,15 +68,16 @@ export interface Ouvrage {
 export function ouvrages(c: Circuit, cat: Catalogue, largeur: number, appuis: readonly Appui[], routes: readonly Pose[], bleuPilier: THREE.Material): Ouvrage[] {
   const { poses } = tracer(c, cat)
   const liste: Ouvrage[] = []
-  const habiller = (piece: string, ou: Pose) => {
+  const habiller = (piece: string, ou: Pose, croise = false) => {
     const type = cat.get(piece)
     if (!type?.habit) return
-    const objet = habitEnRelief(type.habit, type.longueur ?? 0, largeur, EPAISSEUR)
+    const objet = habitEnRelief(type.habit, type.longueur ?? 0, largeur, EPAISSEUR, croise)
     objet.position.set(ou.x, ou.z, -ou.y)
     objet.rotation.y = (ou.cap * Math.PI) / 180
     liste.push({ sorte: type.habit, x: ou.x, y: ou.y, objet })
   }
-  c.elements.forEach((el, i) => habiller(el.piece, avancerPartiel(poses[i]!, el, cat, 0.5)))
+  const deja = dejaPoses(c.elements)
+  c.elements.forEach((el, i) => !deja.has(i) && habiller(el.piece, milieu(poses[i]!, el, cat), enBiais(el)))
   for (const p of routes) habiller('passage-a-niveau', p)
   for (const p of appuis) {
     if (p.par === 'tunnel') {

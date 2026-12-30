@@ -370,11 +370,11 @@ export function Inventaire() {
       {/* Du côté des parents, et seulement avec une caisse : sans elle, tout « manquerait ». */}
       {rails > 0 && (
         <div className="actions">
-          <button type="button" className="bouton" onClick={() => montrerReves(true)}>
+          <button type="button" className="bouton" data-carte="ecran-reves" onClick={() => montrerReves(true)}>
             <Icone nom="etoile" />
             Circuits de rêve
           </button>
-          <button type="button" className="bouton" onClick={() => montrerCroiser(true)}>
+          <button type="button" className="bouton" data-carte="ecran-croiser" onClick={() => montrerCroiser(true)}>
             <Icone nom="locomotive" />
             Croiser deux trains
           </button>

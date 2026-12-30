@@ -13,23 +13,27 @@ const VEILLE_MS = 4000
 /** Dès que la personne agit, c'est elle qui décide de ce qu'elle regarde. */
 const GESTES = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const
 
-let place: Place | null = null
+/** Une place par liste : une fiche ouverte depuis « Croiser deux trains » ne fait pas oublier celle de « Mes rails », dessous. */
+const places = new Map<string, Place>()
 
 const chercher = (id: string) => document.querySelector<HTMLElement>(`[data-carte="${CSS.escape(id)}"]`)
+
+/** Les boutons d'une carte ; une carte peut n'être qu'un bouton. */
+const boutons = (carte: HTMLElement) => (carte instanceof HTMLButtonElement ? [carte] : [...carte.querySelectorAll('button')])
 
 /** À appeler au moment du choix, la liste encore peinte : une fois la fiche là, le navigateur a déjà bougé. */
 export function retenirPlace(liste: string, id: string) {
   const carte = chercher(id)
-  place = {
+  places.set(liste, {
     liste,
     y: window.scrollY,
-    carte: carte && { id, haut: carte.getBoundingClientRect().top, bouton: [...carte.querySelectorAll('button')].findIndex((b) => b === document.activeElement) },
-  }
+    carte: carte && { id, haut: carte.getBoundingClientRect().top, bouton: boutons(carte).findIndex((b) => b === document.activeElement) },
+  })
 }
 
-/** La liste a changé : on y reviendra par le haut. */
+/** Les listes ont changé, ou l'on n'y revient pas : elles s'ouvriront par le haut. */
 export function oublierPlace() {
-  place = null
+  places.clear()
 }
 
 /**
@@ -37,9 +41,9 @@ export function oublierPlace() {
  * ou null s'il n'y a rien à rendre. Une place ne sert qu'une fois.
  */
 export function rendrePlace(liste: string): (() => void) | null {
-  const due = place
-  place = null
-  if (due?.liste !== liste) return null
+  const due = places.get(liste)
+  places.delete(liste)
+  if (!due) return null
   let focusRendu = false
   const poser = () => {
     const carte = due.carte && chercher(due.carte.id)
@@ -50,7 +54,7 @@ export function rendrePlace(liste: string): (() => void) | null {
     window.scrollBy(0, carte.getBoundingClientRect().top - due.carte.haut)
     if (focusRendu) return
     focusRendu = true
-    carte.querySelectorAll('button')[due.carte.bouton]?.focus({ preventScroll: true })
+    boutons(carte)[due.carte.bouton]?.focus({ preventScroll: true })
   }
   const veille = new ResizeObserver(poser)
   const finir = () => {

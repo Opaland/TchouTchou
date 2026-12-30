@@ -44,8 +44,8 @@ test('un défi raté dit ce qui manque ; réussi, il gagne son étoile, gardée 
   await expect(page.getByText('1 défi réussi sur 6.')).toBeVisible()
   await expect(page.locator('.collection .gagnee')).toHaveCount(1)
   await expect(page.locator('.defi .image .gagnee')).toHaveCount(1)
+  // La page rechargée reste sur les défis (issue 897).
   await page.reload()
-  await page.getByRole('button', { name: 'Des défis' }).click()
   await expect(relever(page, 'Tourne des deux côtés. Réussi !')).toContainText('Réussi !')
 })
 
@@ -104,9 +104,10 @@ test('recharger la fiche d’un défi gardé y ramène, et « Retour aux défis 
   // Le bouton « retour » du téléphone referme la fiche, sans quitter l'application.
   await page.goBack()
   await expect(page.getByRole('heading', { level: 1, name: 'Les défis' })).toBeVisible()
-  // Refermée, elle ne revient pas.
+  // Refermée, elle ne revient pas : la page rechargée reste sur les défis (issue 897).
   await page.reload()
-  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Les défis' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toHaveCount(0)
 })
 
 /** Tout ce qui se met à sonner dans la page : la hauteur de chaque cloche enregistrée, et les notes calculées. */

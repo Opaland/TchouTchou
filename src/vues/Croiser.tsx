@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { avancerPartiel, type Catalogue, type Element } from '../domaine/circuit'
-import { allureAuCroisement, avancerAuCroisement, croisement, placerAuCroisement, poseDuTrain, VEHICULES_PAR_TRAIN, type Croisement, type EtatCroisement, type Morceau } from '../domaine/croisement'
+import { allureAuCroisement, avancerAuCroisement, croisement, enCircuit, placerAuCroisement, poseDuTrain, VEHICULES_PAR_TRAIN, type Croisement, type EtatCroisement, type Morceau } from '../domaine/croisement'
 import { reculs } from '../domaine/materiel'
 import { AIGUILLAGE_Y_A_CONFIRMER, catalogue, indexer, RANGEMENT, type Inventaire } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
@@ -9,6 +9,7 @@ import { BOIS, BORD_BOIS, ENCRE } from './couleurs'
 import { ligne } from './formes'
 import { Icone } from './Icone'
 import { cm } from './Idees'
+import { taille } from './PlanPiece'
 import { combien } from './JeVeux'
 import { direManque } from './manque'
 import { useTrain } from './PlanAnime'
@@ -200,7 +201,7 @@ function Dessins({ c, cat, largeur, depart }: { c: Croisement; cat: Catalogue; l
           <Voie c={c} cat={cat} largeur={largeur} />
           <Trains c={c} cat={cat} depart={depart} porte={entier} />
         </svg>
-        <figcaption>{typo(`Le circuit entier : ${cm(b.largeur)} sur ${cm(b.profondeur)}. Les mini-droites sont cernées de noir.`)}</figcaption>
+        <figcaption>{typo(`Le circuit entier : ${taille(b.largeur, b.profondeur)}. Les mini-droites sont cernées de noir.`)}</figcaption>
       </figure>
     </>
   )
@@ -212,10 +213,11 @@ function ceQuiManque(besoin: Inventaire, inv: Inventaire): Inventaire {
 
 /** Deux Y tête-bêche entre deux boucles : les trains se croisent et changent de voie. */
 export function Croiser() {
-  const { cotes, inventaire, montrerCroiser } = useMagasin()
+  const { cotes, inventaire, montrerCroiser, ouvrir } = useMagasin()
   useRetour(true, () => montrerCroiser(false))
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const c = useMemo(() => croisement(cat, inventaire), [cat, inventaire])
+  const circuit = useMemo(() => c && enCircuit(c), [c])
   const depart = useMemo(() => c && placerAuCroisement(c), [c])
 
   return (
@@ -225,13 +227,20 @@ export function Croiser() {
         Retour
       </button>
       <h1>Croiser deux trains</h1>
-      {!c || !depart ? (
+      {!c || !circuit || !depart ? (
         <p className="avis">{typo('Avec les longueurs de vos rails, je n’ai pas trouvé de boucle qui revienne dans les Y.')}</p>
       ) : (
         <>
           <p className="chapo">{typo('Dans un Y, le train ne va pas tout droit : il change de côté. Ici, chaque train arrive aux Y par la voie du bas et ressort par la voie du haut.')}</p>
           <Dessins c={c} cat={cat} largeur={cotes.largeur} depart={depart} />
           <p className="manque">{typo(direManque(ceQuiManque(c.besoin, inventaire)))}</p>
+          {/* La fiche mène au guide, au relief et à « Garder » : la même que parmi les idées. */}
+          <div className="actions" data-carte={circuit.id}>
+            <button type="button" className="bouton principal" onClick={() => ouvrir(circuit)}>
+              <Icone nom="monter" />
+              {typo('Le monter pièce par pièce')}
+            </button>
+          </div>
           <p className="note">{typo('Ce circuit n’a pas encore été monté en entier avec de vrais rails. L’écart entre les deux voies d’un Y a été relevé sur une photo.')}</p>
           <h2>{typo(`Les ${Object.values(c.besoin).reduce((s, n) => s + n, 0)} rails à sortir`)}</h2>
           <ul>

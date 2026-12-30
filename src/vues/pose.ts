@@ -1,5 +1,5 @@
 import { meubleEntoure, poserDansLaPiece } from '../domaine/autour'
-import { echantillonner, type Catalogue, type Circuit } from '../domaine/circuit'
+import { echantillonner, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
 import { poser, type Meuble, type Piece, type PoseCircuit } from '../domaine/piece'
 import { useMagasin } from '../etat/magasin'
 
@@ -39,6 +39,16 @@ export function poseDe(circuit: Circuit, cat: Catalogue, piece: Piece | null, la
 export function useSens(circuit: Circuit, cat: Catalogue, largeur: number, droit: boolean, origine?: Circuit): number {
   const piece = useMagasin((s) => (s.atelier ? null : s.piece))
   return droit ? 0 : (poseDe(circuit, cat, piece, largeur, origine).pose?.rotation ?? 0)
+}
+
+/**
+ * De combien tourner la vignette d'un Y, en degrés dans le sens des aiguilles, pour qu'il soit comme sur le plan, lui-même
+ * tourné de `sens` ; rien pour une autre pièce. La vignette a le bout étroit à gauche ; le Y à un bouton finit par lui.
+ */
+export function tourDuY(circuit: Circuit, cat: Catalogue, rang: number, sens: number): number | undefined {
+  const habit = cat.get(circuit.elements[rang]?.piece ?? '')?.habit
+  if (habit !== 'y-un' && habit !== 'y-deux') return undefined
+  return sens - (tracer(circuit, cat).poses[rang]?.cap ?? 0) + (habit === 'y-un' ? 180 : 0)
 }
 
 /** Le cadre de la voie une fois tournée, dans le repère du dessin (y vers le bas). */

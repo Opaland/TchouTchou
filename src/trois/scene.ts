@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { StereoEffect } from 'three/examples/jsm/effects/StereoEffect.js'
 import { USDZExporter } from 'three/examples/jsm/exporters/USDZExporter.js'
-import { avancerPartiel, echantillonner, emprise, longueurElement, longueurTotale, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
+import { avancerPartiel, echantillonner, emprise, enBiais, longueurElement, longueurTotale, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
 import { type Allure, approcher, conduire, conseillee, type Cran, creerParcours, devers, vitesseCible, VITESSES } from '../domaine/conduite'
 import { croisees, SILENCE, type Melodie } from '../domaine/melodie'
 import { creerClochettes } from './clochettes'
@@ -175,6 +175,7 @@ function traverses(circuit: Circuit, cat: Catalogue, poses: Pose[], largeur: num
   const sommets: number[] = []
   const normales: number[] = []
   circuit.elements.forEach((el, i) => {
+    if (enBiais(el)) return
     const longueur = longueurElement(el, cat)
     const n = Math.max(1, Math.round(longueur / 36))
     for (let k = 0; k < n; k++) {
@@ -292,6 +293,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const voie = new THREE.Group()
   const bleuPilier = new THREE.MeshStandardMaterial({ color: '#2a5fb0', roughness: 0.7 })
   circuit.elements.forEach((el, i) => {
+    // Les Y d'un croisement portent deux voies qui se coupent : tout leur bois vient d'`ouvrages`.
+    if (enBiais(el)) return
     // Une droite n'a besoin que de ses deux bouts ; courbes et rampes sont découpées finement.
     const pas = cat.get(el.piece)?.genre === 'droite' ? 1 : Math.max(2, Math.ceil(longueurElement(el, cat) / 14))
     const suite: Pose[] = []

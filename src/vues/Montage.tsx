@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { emprise, type Circuit, type Element } from '../domaine/circuit'
 import { ecartees, proposerEchange, type Echange } from '../domaine/echange'
-import { appuiAPoser, compterPas, consigne, consigneAppui, reprise } from '../domaine/montage'
+import { appuiAPoser, compterPas, consigne, consigneAppui, etapeAPoser, reprise } from '../domaine/montage'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
@@ -16,6 +16,7 @@ import { lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, useLecture
 import { useTrain } from './PlanAnime'
 import { direRails } from './rails'
 import { aUnTour } from './TrainPlan'
+import { tourDuY, useSens } from './pose'
 import { typo } from './typo'
 
 /** Le temps de lire « C'est noté » avant qu'il ne rende le plan. En millisecondes. */
@@ -36,7 +37,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   const remiseAZero = useDeuxGestes()
   // Le guide laissé en route (téléphone verrouillé, « retour », page rechargée) reprend à sa pièce.
   const [repris] = useState(() => reprise(useMagasin.getState().montage, circuit))
-  const [etape, setEtape] = useState(repris?.etape ?? 0)
+  const [etape, setEtape] = useState(() => etapeAPoser(repris?.elements ?? circuit.elements, repris?.etape ?? 0))
   // Les rails qu'on monte : ceux du circuit, ou ceux mis à la place des introuvables.
   const [elements, setElements] = useState(() => depart ?? repris?.elements ?? circuit.elements)
   const suivi = useMemo(() => (elements === circuit.elements ? circuit : { ...circuit, elements }), [circuit, elements])
@@ -105,6 +106,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     }
   }, [])
   const piece = elements[etape]
+  // Le Y à prendre se montre dans le sens où il est sur le plan, tourné comme lui par la pièce.
+  const sensDuPlan = useSens(suivi, cat, cotes.largeur, false)
+  const tour = useMemo(() => tourDuY(suivi, cat, etape, sensDuPlan), [suivi, cat, etape, sensDuPlan])
   // Le bouton touché disparaît à l'ouverture du guide et à sa fin : le focus va au titre, qui dit où l'on est.
   const titre = useRef<HTMLHeadingElement>(null)
   const titreFin = useRef<HTMLHeadingElement>(null)
@@ -147,10 +151,11 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       return
     }
     const suivantes = trouvee ? absentes : [...absentes, etape]
+    const suivante = etapeAPoser(elements, etape + 1)
     setAbsentes(suivantes)
-    setEtape(etape + 1)
+    setEtape(suivante)
     setAppuiPose(false)
-    noter(etape + 1, suivantes, elements)
+    noter(suivante, suivantes, elements)
   }
   /** « Je ne la trouve pas » : d'abord voir si d'autres rails de la caisse font la même chose. */
   const chercherEchange = (instant: number) => {
@@ -228,7 +233,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       noter(etape, absentes, elements, false, sans)
       return
     }
-    const avant = Math.max(0, etape - 1)
+    const avant = etapeAPoser(elements, etape - 1, true)
     const restantes = absentes.filter((i) => i < avant)
     const sans = sansAppui.filter((i) => i <= avant)
     const avecAppui = Boolean(appuiAPoser(suivi, cat, avant, caisse))
@@ -244,7 +249,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     setAbsentes([])
     setSansAppui([])
     setAppuiPose(false)
-    setEtape(0)
+    setEtape(etapeAPoser(circuit.elements, 0))
     setElements(circuit.elements)
     setPropose(null)
     setAvantEchange(null)
@@ -418,13 +423,13 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
         <div className="etape" role="status" aria-live={annonce}>
           <div className="a-prendre">
             {/* Une étape, une image : qui ne lit pas sait quoi prendre. */}
-            {surAppui && appui ? <Picto id={appui.par} /> : <Picto id={piece?.piece ?? ''} sens={piece?.sens} />}
+            {surAppui && appui ? <Picto id={appui.par} /> : <Picto id={piece?.piece ?? ''} sens={piece?.sens} tour={tour} />}
           </div>
           <div>
             <p className="rang">
               Pièce {pas.numero} sur {pas.total}
             </p>
-            <p className="consigne">{texte}</p>
+            <p className="consigne">{typo(texte)}</p>
           </div>
         </div>
       )}

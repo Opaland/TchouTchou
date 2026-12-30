@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Circuit } from '../../src/domaine/circuit'
 import { consigne } from '../../src/domaine/montage'
+import { decoder } from '../../src/domaine/partage'
 import { COTES_DEFAUT, catalogue, indexer } from '../../src/domaine/pieces'
 import { CLE_TRAIN } from '../../src/etat/preferences'
 import { dire, gainVoix, useVoixFrancaise, voixFrancaise } from '../../src/etat/voix'
@@ -25,6 +26,15 @@ describe('ce que dit le haut-parleur', () => {
     expect(lue('aiguillage-droit')).toBe('L’aiguillage. Tout droit, la branche à droite.')
     expect(lue('aiguillage-y')).toMatch(/^Le i grec à un bouton\. Le bout (étroit|large) d’abord\.$/)
     expect(lue('aiguillage-y-boutons')).toMatch(/^Le i grec à deux boutons\. Le bout (étroit|large) d’abord\.$/)
+  })
+  it('dit les Y d’un croisement en une phrase, et d’où repart la seconde boucle', () => {
+    const c: Circuit = { id: 'x', nom: 'x', elements: decoder('XWVVLDDDDDLUeGCwxVVLGGGGggLUEddC')! }
+    const dit = (rang: number) => lireConsigne(c.elements[rang]!.piece, consigne(c, cat, rang))
+    expect(dit(0)).toBe('Le i grec à un bouton. Pose-le le premier.')
+    expect(dit(1)).toBe('Le i grec à deux boutons. Emboîte les deux bouts étroits.')
+    expect(dit(2)).toBe('La très grande droite. Voie de gauche du i grec.')
+    expect(dit(14)).toBe('La droite courte. Rejoins le i grec.')
+    expect(dit(17)).toBe('La très grande droite. Voie de droite de l’autre i grec.')
   })
   it('ne laisse à aucune pièce de deux-points, de chiffre ni de « Y » seul', () => {
     for (const p of cat.values()) expect(lue(p.id, 1), p.id).toMatch(/^(Le |La |L’)[^:\dY]+\.$/)

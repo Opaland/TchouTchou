@@ -1,4 +1,4 @@
-import type { Circuit, Element } from './circuit'
+import { enBiais, type Circuit, type Element } from './circuit'
 
 /** Une lettre par pièce de voie : c'est l'écriture des liens partagés et des circuits déjà montrés. */
 export const LETTRES: Record<string, Element> = {
@@ -24,10 +24,15 @@ export const LETTRES: Record<string, Element> = {
   F: { piece: 'aiguillage-y' },
   H: { piece: 'aiguillage-y-boutons' },
   Q: { piece: 'plaque-tournante' },
+  // Les Y d'un croisement, pris en biais : vers la gauche, puis vers la droite.
+  X: { piece: 'aiguillage-y', sens: 1 },
+  x: { piece: 'aiguillage-y', sens: -1 },
+  W: { piece: 'aiguillage-y-boutons', sens: 1 },
+  w: { piece: 'aiguillage-y-boutons', sens: -1 },
 }
 
 export function lettre(e: Element): string {
-  const trouve = Object.entries(LETTRES).find(([, m]) => m.piece === e.piece && (m.sens ?? 1) === (e.sens ?? 1))
+  const trouve = Object.entries(LETTRES).find(([, m]) => m.piece === e.piece && (m.sens ?? 1) === (e.sens ?? 1) && enBiais(m) === enBiais(e))
   return trouve?.[0] ?? '?'
 }
 

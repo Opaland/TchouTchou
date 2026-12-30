@@ -488,7 +488,7 @@ Demande du propriétaire (29/12/2026), photos à l'appui. Conception :
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 254 | « Croiser deux trains » : deux Y, deux boucles, et les trains changent de voie | — | ✅ |
-| 255 | Le croisement en Y parmi les idées, avec sa fiche, son guide pas à pas et sa vue en relief | — | ⬜ |
+| 255 | Le croisement en Y parmi les idées, avec sa fiche, son guide pas à pas et sa vue en relief | — | ✅ |
 | 256 | Un Y réunit deux voies en une seule, qui passe sous un pont | — | ⬜ |
 
 ## 34. L’atelier, au milieu (lot 257)

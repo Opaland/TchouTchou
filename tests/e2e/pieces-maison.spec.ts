@@ -159,7 +159,7 @@ test('une idée de circuit emploie le passage à niveau et le rail à clochette,
   let vue = false
   for (let i = 0; i < total && !vue; i++) {
     await expect(page.locator('.rang')).toContainText(`Pièce ${i + 1} sur`)
-    vue = (await page.locator('.consigne').textContent()) === 'Passage à niveau : tout droit.'
+    vue = /^Passage à niveau\s: tout droit\.$/.test((await page.locator('.consigne').textContent()) ?? '')
     if (!vue) {
       await expect(async () => {
         await page.getByRole('button', { name: 'Pièce posée' }).click()

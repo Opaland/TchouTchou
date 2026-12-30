@@ -1,6 +1,6 @@
 import { useJeu } from '../jeu/etat'
 import { lazy, Suspense, useEffect, useMemo, useState, useRef } from 'react'
-import { type Circuit, type Element } from '../domaine/circuit'
+import { enBiais, nombreDeRails, type Circuit, type Element } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
@@ -56,7 +56,7 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, reves, vignette, montage: enRoute, ajouter, direAjout, paire, refermer } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, reves, croiser, vignette, montage: enRoute, ajouter, direAjout, paire, refermer } = useMagasin()
   // Ouvert depuis « Un deuxième circuit avec le reste » : on revient au premier, qui n'est peut-être rangé nulle part.
   const second = paire !== null && !paire.revenu
   // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
@@ -121,6 +121,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   })
   const adapte = echange?.code === code ? echange.elements : null
   const suivi = useMemo(() => (adapte ? { ...circuit, elements: adapte } : circuit), [circuit, adapte])
+  const croise = suivi.elements.some(enBiais)
   // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
   const dejaLui = enCours?.origine === encoder({ ...suivi, elements: versGestes(suivi.elements) })
   // Revenu du deuxième circuit, tout est rendu : le reste de la caisse peut changer sans y ramener de nouveau.
@@ -244,7 +245,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     <section className="page fiche">
       <button type="button" className="retour" onClick={refermer}>
         <Icone nom="retour" />
-        {second ? 'Retour au premier circuit' : defis ? 'Retour aux défis' : collection ? 'Retour à la collection' : reves ? 'Retour aux rêves' : 'Retour aux circuits'}
+        {second ? 'Retour au premier circuit' : defis ? 'Retour aux défis' : collection ? 'Retour à la collection' : reves ? 'Retour aux rêves' : croiser ? 'Retour au croisement' : 'Retour aux circuits'}
       </button>
       <h1 ref={titre} tabIndex={-1}>
         {typo(circuit.nom)}
@@ -344,11 +345,16 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <div className="sous-vue">
         <p className="chapo">
           {collection && vignette && !second && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
-          {typo(`${suivi.elements.length} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} /> au sol.
+          {typo(`${nombreDeRails(suivi.elements)} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} /> au sol.
         </p>
         {mode === 'plan' && boutonTrain}
       </div>
       <Legende presents={infos.presents} />
+      {croise && infos.defauts.length === 0 && (
+        <p className="note">
+          {typo('Dans un Y, le train change de côté : à chaque tour, il passe deux fois sur les deux Y. Ce circuit n’a pas encore été monté en entier avec de vrais rails.')}
+        </p>
+      )}
       {tunnelsEnTrop && (
         <p className="note avec-picto trop-de-tunnels">
           <Picto id="tunnel" />
@@ -443,10 +449,13 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <Icone nom="coeur" />
           {aime ? (coeur.arme ? 'Oui, retirer ce circuit' : 'Ne plus garder ce circuit') : 'Garder ce circuit'}
         </button>
-        <button type="button" className="bouton" onClick={() => (dejaLui ? ouvrirAtelier() : enCours ? setDemande(true) : ouvrirAtelier(suivi, circuit))}>
-          <Icone nom="crayon" />
-          Modifier ce circuit
-        </button>
+        {/* L'atelier pose une voie à la fois : il ne sait pas repasser sur les Y d'un croisement. */}
+        {!croise && (
+          <button type="button" className="bouton" onClick={() => (dejaLui ? ouvrirAtelier() : enCours ? setDemande(true) : ouvrirAtelier(suivi, circuit))}>
+            <Icone nom="crayon" />
+            Modifier ce circuit
+          </button>
+        )}
         {/* Un circuit gardé ne s'écarte pas : les deux se contrediraient. */}
         {!aime && (
           <button type="button" className="bouton" onClick={(e) => sansDoubleAppui(e, () => basculerEcart(circuit))}>

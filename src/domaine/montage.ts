@@ -1,4 +1,4 @@
-import { tracer, type Catalogue, type Circuit, type Element } from './circuit'
+import { dejaPoses, enBiais, nombreDeRails, tracer, type Catalogue, type Circuit, type Element } from './circuit'
 import type { Inventaire } from './pieces'
 import { appuisPoses, type Appui } from './validation'
 import { decoder, encoder, LETTRES, MAX_PIECES } from './partage'
@@ -9,13 +9,26 @@ export function appuiAPoser(c: Circuit, cat: Catalogue, etape: number, inv: Inve
 }
 
 /**
+ * L'étape à montrer quand on en est à ce rang : la suivante si le chemin ne fait que repasser sur les Y d'un
+ * croisement, où il n'y a rien à poser. `arriere` : on revient d'une pièce, et on les saute dans l'autre sens.
+ */
+export function etapeAPoser(elements: readonly Element[], rang: number, arriere = false): number {
+  const deja = dejaPoses(elements)
+  let i = Math.max(0, rang)
+  while (arriere && i > 0 && deja.has(i)) i--
+  while (deja.has(i)) i++
+  return i
+}
+
+/**
  * Le guide compte les rails et les appuis du pont, chacun à son étape, l'appui juste avant le rail qui va
  * s'y poser. Le numéro de l'étape en cours (`appuiPose` : celui de ce rail est déjà passé) et leur nombre.
  */
 export function compterPas(c: Circuit, cat: Catalogue, inv: Inventaire, etape: number, appuiPose = false): { numero: number; total: number } {
   const rails = appuisPoses(c, cat, inv).map((s) => s.rang - 1).filter((r) => r >= 0 && r < c.elements.length)
   const passes = rails.filter((r) => r < etape).length + (appuiPose && rails.includes(etape) ? 1 : 0)
-  return { numero: etape + passes + 1, total: c.elements.length + rails.length }
+  const deja = [...dejaPoses(c.elements)].filter((r) => r < etape).length
+  return { numero: etape - deja + passes + 1, total: nombreDeRails(c.elements) + rails.length }
 }
 
 /** Phrase courte qui dit à un enfant quel appui mettre en place avant le rail suivant ; vide s'il n'en faut pas. */
@@ -26,6 +39,24 @@ export function consigneAppui(c: Circuit, cat: Catalogue, etape: number, inv: In
   return `${appui.par === 'pilier' ? 'Un pilier' : 'Le tunnel'} : le rail suivant ira dessus.`
 }
 
+/**
+ * Dans un croisement, le premier et le dernier rail de chaque boucle ; vide pour les autres. Un Y a deux voies côte à
+ * côte à son bout large : on dit de laquelle partir, à gauche ou à droite dans le sens où l'on pose les rails.
+ * Dix mots au plus avec le nom de la pièce, qui en prend jusqu'à quatre.
+ */
+function boucleDuCroisement({ elements }: Circuit, etape: number, courbe: boolean): string {
+  const tourne = courbe ? `tourne à ${elements[etape]?.sens === -1 ? 'droite' : 'gauche'}` : ''
+  const avant = elements[etape - 1]
+  if (enBiais(avant)) {
+    const cote = avant?.sens === -1 ? 'droite' : 'gauche'
+    // La première boucle refermée, la seconde repart de l'autre bout des Y.
+    const y = dejaPoses(elements).has(etape - 1) ? 'de l’autre Y' : 'du Y'
+    return courbe ? `à ${cote} ${y}, ${tourne}` : `voie de ${cote} ${y}`
+  }
+  if (enBiais(elements[(etape + 1) % elements.length])) return courbe ? `${tourne} et rejoins le Y` : 'rejoins le Y'
+  return ''
+}
+
 /** Phrase courte qui dit à un enfant quel rail poser et comment. */
 export function consigne(c: Circuit, cat: Catalogue, etape: number): string {
   const e = c.elements[etape]
@@ -34,9 +65,14 @@ export function consigne(c: Circuit, cat: Catalogue, etape: number): string {
   const depart = tracer(c, cat).poses[etape]
   const z = depart?.z ?? 0
   const nom = p?.nom ?? e.piece
+  const boucle = enBiais(e) ? '' : boucleDuCroisement(c, etape, p?.genre === 'courbe')
+  if (boucle) return `${nom} : ${boucle}.`
   if (p?.genre === 'courbe') return `${nom} : le train tourne à ${e.sens === -1 ? 'droite' : 'gauche'}.`
   if (p?.genre === 'rampe') {
     return e.sens === -1 ? `${nom} : elle descend jusqu’au sol.` : `${nom} : elle monte.`
+  }
+  if (enBiais(e)) {
+    return p?.habit === 'y-un' ? `${nom} : pose-le le premier.` : `${nom} : emboîte les deux bouts étroits.`
   }
   // Un aiguillage est pris tout droit : on ne dit pas « à gauche : tout droit », on dit où reste sa branche.
   if (p?.habit === 'aiguillage-gauche' || p?.habit === 'aiguillage-droit') {

@@ -1,6 +1,7 @@
 import { creerAlea } from './alea'
 import { PIECES_A_PART, piecesEmployees, totalUtile } from './couverture'
-import { compter, emprise, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
+import { compter, emprise, enBiais, nombreDeRails, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
+import { croisement, enCircuit, NOM_CROISEMENT } from './croisement'
 import { contient, respecte, type Voulu } from './demande'
 import { agrandir, GRANDES } from './grandes'
 import { degagement, habilleur, virtuelle } from './equivalences'
@@ -194,6 +195,7 @@ const NOMS: Record<string, string> = {
   serpent: 'Le serpent',
   galet: 'Le galet',
   geant: 'Le géant',
+  croisement: NOM_CROISEMENT,
 }
 
 interface Fiche extends Forme {
@@ -272,6 +274,20 @@ function formeVue(cle: string): Forme {
     squelettesVus.set(cle, sq)
   }
   return { circuit, squelette: sq }
+}
+
+/** Vrai si cette signature est celle d'un croisement en Y. */
+const estUnCroisement = (cle: string) => /[XxWw]/.test(cle)
+
+/**
+ * Le croisement en Y que cette caisse permet, `null` si elle n'y suffit pas. La fabrique de formes ne sait pas le
+ * dessiner : ses deux boucles se cherchent à part. Sans les deux Y, on ne cherche rien.
+ */
+function ficheDuCroisement(inv: Inventaire, cat: Catalogue): Fiche | null {
+  const c = (inv['aiguillage-y'] ?? 0) > 0 && (inv['aiguillage-y-boutons'] ?? 0) > 0 ? croisement(cat, inv) : null
+  if (!c || Object.entries(c.besoin).some(([id, n]) => n > (inv[id] ?? 0))) return null
+  const circuit = enCircuit(c)
+  return { circuit, squelette: squelette(circuit, true), famille: 'croisement', rails: nombreDeRails(circuit.elements), avecPont: false, niveau: 3 }
 }
 
 /** Les circuits que la fabrique tire de la caisse, habillés de ses pièces, sans les juger. */
@@ -498,6 +514,12 @@ function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
   // Puis on complète : des formes jamais montrées, des familles déjà dans le lot s'il le faut.
   completer({})
   completer({ memeFamille: true, parFamilleAuPlus: 2 })
+  // Le croisement en Y : jamais montré, il a sa carte dans ce lot. Déjà montré, il ne revient que s'il reste de la place.
+  const croisementBanni = [...ecartes].some(estUnCroisement)
+  const croisementVu = [...vues].some(estUnCroisement)
+  const enY = croisementBanni || (croisementVu && lot.length >= opt.nombre) ? null : ficheDuCroisement(inv, cat)
+  const permis = enY !== null && respecte(enY.circuit, cat, voulu) && tient(enY)
+  if (permis && croisementVu) toutes.push(enY)
   // Tout a été vu : on reprend depuis le début plutôt que de laisser des cases vides.
   if (vues.size > 0) completer({ memeFamille: true, parFamilleAuPlus: 2, revoir: true })
   completer({ memeFamille: true })
@@ -508,6 +530,12 @@ function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
   // En dernier recours seulement, plusieurs circuits tirés au hasard de la même sorte.
   completer({ memeFamille: true, sosies: true, patates: true })
   if (vues.size > 0) completer({ memeFamille: true, sosies: true, revoir: true, patates: true })
+
+  if (permis && !croisementVu && valide(enY)) {
+    if (lot.length < opt.nombre) lot.push(enY)
+    // Il prend la dernière place ; pas la seule, ni l'une de deux : elles répondent à une autre question.
+    else if (lot.length > 2) lot[lot.length - 1] = enY
+  }
 
   couvrir(lot, toutes.filter(tient), {
     inv,
@@ -559,6 +587,7 @@ function couvrir(
       continue
     }
     for (let i = lot.length - 1; i >= 0; i--) {
+      if (lot[i]!.circuit.elements.some(enBiais)) continue
       const reste = [...lot.filter((_, k) => k !== i), fiche]
       if (possedees.every((x) => !emploie(lot[i]!).has(x) || reste.some((f) => emploie(f).has(x)))) {
         lot[i] = fiche
@@ -570,7 +599,8 @@ function couvrir(
 
 /**
  * Un meuble dont on peut faire le tour : l'une des idées le fait (issue 190). Tirées au hasard, elles se posaient
- * presque toujours à côté. Elle prend la place de la dernière qui n'est pas seule à employer une pièce à part.
+ * presque toujours à côté. Elle prend la place de la dernière qui n'est pas seule à employer une pièce à part,
+ * jamais celle du croisement.
  */
 function entourer(lot: Fiche[], inv: Inventaire, cat: Catalogue, opt: OptionsSolveur, bonne: (f: Fiche) => boolean): void {
   const { piece } = opt
@@ -587,6 +617,7 @@ function entourer(lot: Fiche[], inv: Inventaire, cat: Catalogue, opt: OptionsSol
     }
     const aPart = lot.map((f) => piecesEmployees(f.circuit, cat, inv))
     for (let i = lot.length - 1; i > 0; i--) {
+      if (lot[i]!.circuit.elements.some(enBiais)) continue
       if (PIECES_A_PART.some((id) => aPart[i]!.has(id) && !aPart.some((ids, k) => k !== i && ids.has(id)))) continue
       lot[i] = fiche
       return
