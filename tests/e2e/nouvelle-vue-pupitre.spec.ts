@@ -61,8 +61,10 @@ for (const vue of VUES) {
 
     await page.getByRole('button', { name: 'Aller à la gare' }).click()
     await expect(manette(page)).toHaveAttribute('aria-valuetext', 'Le train va seul à la gare')
+    // Le frein l'a déjà arrêté au quai : « montent » est encore écrit, on attend qu'il soit reparti, puis revenu d'un tour.
+    await expect(page.locator('.voyage')).not.toContainText('mont', lente)
     await expect(page.locator('.voyage')).toContainText('mont', lente)
-    await expect(manette(page)).toHaveAttribute('aria-valuetext', 'Frein')
+    await expect(manette(page)).toHaveAttribute('aria-valuetext', 'Frein', lente)
     const milieux = await page.locator('.mini-carte').evaluate((s) => ['.train', '.quai'].map((q) => {
       const b = s.querySelector(q)!.getBoundingClientRect()
       return [b.x + b.width / 2, b.y + b.height / 2] as const
