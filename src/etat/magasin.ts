@@ -1,6 +1,7 @@
 import { useComptage } from './comptage'
 import { defautsDeMontage } from '../domaine/validation'
 import { depuisLienCaisse, lienCaisseIllisible, type CaisseProposee } from '../domaine/lien-caisse'
+import { caisseNeuve, CLES_CAISSES, memesCaisses, nomLibre, nomPris, ouvrirParmi, toutes, type Caisses } from '../domaine/caisses'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { enlever, inserer, rangApres, versGestes } from '../domaine/atelier'
@@ -18,7 +19,7 @@ import { decoder, couperNom, depuisFragment, encoder, lettre, nomPropre } from '
 import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
-import { assainir, changeDeCotes, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
+import { assainir, avantsSains, CAISSES_MAX, changeDeCotes, CHANGEMENTS_MAX, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, NOM_CAISSE_MAX, NOM_MAX, type Brouillon, type CaisseDAvant, type CaisseRangee, type Donnees, type Favori } from '../domaine/sauvegarde'
 import { ficheARouvrir, pieceARouvrir, retenirFiche, retenirPieceOuverte } from './reouverture'
 import { useSaisies } from './saisies'
 import { completer, type Completion } from '../domaine/recuperation'
@@ -102,7 +103,19 @@ interface Etat extends Donnees {
   caisseProposee: CaisseProposee | null
   /** Un lien de caisse ouvert dont rien ne se lit : on le dit, jusqu'à la réponse. */
   lienIllisible: boolean
-  repondreCaisse: (oui: boolean) => void
+  /** « ajouter » : le lien devient une caisse de plus, celle qui est ouverte ne change pas. */
+  repondreCaisse: (oui: boolean | 'ajouter') => void
+  /** Range la caisse ouverte et en ouvre une neuve, vide. Faux : le nom est déjà pris, ou il y a déjà vingt caisses. */
+  creerCaisse: (nom: string) => boolean
+  /** Range la caisse ouverte et ouvre celle-ci, avec ses rails, ses trains et son « Annuler ». */
+  ouvrirCaisse: (id: number) => void
+  /** Renomme la caisse ouverte. Faux : une autre porte déjà ce nom. */
+  renommerCaisse: (nom: string) => boolean
+  /** Supprime la caisse ouverte et ouvre sa voisine ; la dernière ne se supprime pas. */
+  supprimerCaisse: () => void
+  /** La caisse qu'on vient de supprimer : elle se remet tant qu'on n'a pas changé d'onglet. Jamais gardée sur l'appareil. */
+  caisseSupprimee: CaisseRangee | null
+  remettreCaisse: () => void
   viderInventaire: () => void
   /** Le dernier changement devient le plus ancien qui s'annule : après un comptage versé, le rendre ne laisse aucun doute. */
   arreterAnnulation: () => void
@@ -300,8 +313,9 @@ function quitterDefi(s: Pick<Etat, 'horsDefi' | 'essais' | 'brouillon'>): Partia
 }
 
 /** Ce qu'une copie contient. */
-type Copie = Pick<Donnees, 'inventaire' | 'materiel' | 'cotes' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'ecartes' | 'montesRetires' | 'voulu' | 'decors'>
+type Copie = Pick<Donnees, 'idCaisse' | 'nomCaisse' | 'autresCaisses' | 'inventaire' | 'materiel' | 'cotes' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'ecartes' | 'montesRetires' | 'voulu' | 'decors'>
 const copie = (d: Donnees): Copie => ({
+  idCaisse: d.idCaisse, nomCaisse: d.nomCaisse, autresCaisses: d.autresCaisses,
   inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon, defisReussis: d.defisReussis,
   ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors,
   // « Je veux 5 tunnels » valait pour la caisse d'avant : la demande repart de zéro.
@@ -309,8 +323,9 @@ const copie = (d: Donnees): Copie => ({
 })
 
 /** Tout ce que l'appareil garde : c'est ce qu'une annulation doit rendre, montage en cours et idées déjà vues compris. */
-type Gardees = Donnees & { avant: Inventaire | null; materielAvant: Materiel | null; pieceAvant: Piece | null }
+type Gardees = Donnees & { avant: Inventaire | null; materielAvant: Materiel | null; plusAvant: CaisseDAvant[]; pieceAvant: Piece | null }
 const gardees = (s: Gardees): Gardees => ({
+  idCaisse: s.idCaisse, nomCaisse: s.nomCaisse, autresCaisses: s.autresCaisses, plusAvant: s.plusAvant,
   inventaire: s.inventaire, materiel: s.materiel, cotes: s.cotes, cotesRevues: true, favoris: s.favoris, piece: s.piece, voulu: s.voulu,
   avant: s.avant, materielAvant: s.materielAvant, pieceAvant: s.pieceAvant,
   brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: false, graine: s.graine, dejaVus: s.dejaVus, recentes: s.recentes, montage: s.montage,
@@ -319,11 +334,13 @@ const gardees = (s: Gardees): Gardees => ({
 
 /**
  * Le remplacement se rattrape tant que rien n'a changé depuis : dès qu'on a touché à la caisse, aux mesures,
- * aux circuits ou à la pièce, annuler effacerait ce travail sans prévenir.
+ * aux circuits ou à la pièce, annuler effacerait ce travail sans prévenir. Passer d'une caisse à l'autre pour vérifier ne change rien.
  */
 export function copieAnnulable(s: Copie & { avantCopie: { avant: Gardees; apres: Copie } | null }): boolean {
   const a = s.avantCopie?.apres
-  return Boolean(a) && (Object.keys(a!) as Array<keyof Copie>).every((cle) => a![cle] === s[cle])
+  if (!a) return false
+  const rangees = (c: Copie) => toutes({ ...c, avant: null, materielAvant: null, plusAvant: [] })
+  return (Object.keys(a) as Array<keyof Copie>).every((cle) => (CLES_CAISSES as readonly string[]).includes(cle) || a[cle] === s[cle]) && memesCaisses(rangees(a), rangees(s))
 }
 
 
@@ -334,28 +351,10 @@ function oublierFragment() {
   }
 }
 
-/** Une caisse telle qu'elle était avant un grand changement ; `materiel` null pour une annulation gardée avant « Mes trains ». */
-interface CaisseDAvant {
-  inventaire: Inventaire
-  materiel: Materiel | null
-}
-
-/** Vingt changements de suite se défont un par un : au-delà, on ne se souvient plus d'où l'on partait. */
-const CHANGEMENTS_MAX = 20
-
 /** À garder avant un grand changement de la caisse : elle-même, au-dessus de celles déjà retenues. */
 function empilerCaisse(s: Etat): Pick<Etat, 'avant' | 'materielAvant' | 'plusAvant' | 'ajustement'> {
   const dessous = s.avant ? [...s.plusAvant, { inventaire: s.avant, materiel: s.materielAvant }] : []
   return { avant: s.inventaire, materielAvant: s.materiel, plusAvant: dessous.slice(-(CHANGEMENTS_MAX - 1)), ajustement: null }
-}
-
-/** Relit les caisses d'avant gardées sur l'appareil ; celles qui sont abîmées sont laissées de côté. */
-function relireAvants(brut: unknown): CaisseDAvant[] {
-  if (!Array.isArray(brut)) return []
-  return brut.slice(-(CHANGEMENTS_MAX - 1)).flatMap((c: { inventaire?: unknown; materiel?: unknown } | null) => {
-    const inventaire = inventaireSain(c?.inventaire)
-    return inventaire ? [{ inventaire, materiel: materielSain(c?.materiel) }] : []
-  })
 }
 
 /** Ce qui est gardé en plus des données : les caisses et la pièce d'avant, pour annuler. */
@@ -365,10 +364,18 @@ function relireAnnulations(brut: unknown, sain: Donnees): Pick<Etat, 'avant' | '
   return {
     avant,
     materielAvant: avant ? materielSain(o?.materielAvant) : null,
-    plusAvant: avant ? relireAvants(o?.plusAvant) : [],
+    plusAvant: avant ? avantsSains(o?.plusAvant) : [],
     // La pièce effacée n'est proposée que s'il n'y a pas de pièce, et relue comme elle : bornée, meubles entre les murs.
     pieceAvant: sain.piece ? null : assainirPiece(o?.pieceAvant),
   }
+}
+
+/**
+ * Une autre caisse s'ouvre : les idées se cherchent de nouveau, et « Je veux 5 tunnels » ou « environ 30 rails » valaient pour la caisse d'avant.
+ * Le reste ne bouge pas : circuits gardés, montage en cours, atelier, pièce, et la mémoire des idées déjà vues.
+ */
+function changerDeCaisse(s: Etat, caisses: Caisses): Partial<Etat> {
+  return { ...caisses, propositions: null, memoireAvant: null, voulu: Object.keys(s.voulu).length > 0 ? {} : s.voulu, taille: null, ajustement: null, marquage: null, paire: null }
 }
 
 const NOM = 'tchoutchou-v1'
@@ -424,6 +431,12 @@ export const useMagasin = create<Etat>()(
           const lu = s.caisseProposee
           if (!lu) return { lienIllisible: false }
           if (!oui) return { caisseProposee: null }
+          const caisses = toutes(s)
+          if (oui === 'ajouter') {
+            if (caisses.length >= CAISSES_MAX) return {}
+            const neuve = { ...caisseNeuve(caisses, nomLibre(caisses, 'Caisse reçue'), Date.now()), inventaire: lu.inventaire, materiel: assainirMateriel(lu.materiel) }
+            return { caisseProposee: null, caisseSupprimee: null, ...changerDeCaisse(s, ouvrirParmi([...caisses, neuve], neuve.id)) }
+          }
           return {
             caisseProposee: null,
             inventaire: lu.inventaire,
@@ -433,6 +446,39 @@ export const useMagasin = create<Etat>()(
           }
         })
       },
+      creerCaisse: (saisi) => {
+        const caisses = toutes(get())
+        const nom = nomPropre(saisi, NOM_CAISSE_MAX) || nomLibre(caisses, 'Caisse', caisses.length + 1)
+        if (caisses.length >= CAISSES_MAX || nomPris(caisses, nom)) return false
+        const neuve = caisseNeuve(caisses, nom, Date.now())
+        set((s) => ({ caisseSupprimee: null, ...changerDeCaisse(s, ouvrirParmi([...caisses, neuve], neuve.id)) }))
+        return true
+      },
+      ouvrirCaisse: (id) => set((s) => (id === s.idCaisse || !s.autresCaisses.some((c) => c.id === id) ? {} : changerDeCaisse(s, ouvrirParmi(toutes(s), id)))),
+      renommerCaisse: (saisi) => {
+        const s = get()
+        const nom = nomPropre(saisi, NOM_CAISSE_MAX)
+        if (nomPris(s.autresCaisses, nom)) return false
+        set({ nomCaisse: nom })
+        return true
+      },
+      caisseSupprimee: null,
+      supprimerCaisse: () =>
+        set((s) => {
+          const caisses = toutes(s)
+          const rang = caisses.findIndex((c) => c.id === s.idCaisse)
+          const voisine = caisses[rang - 1] ?? caisses[rang + 1]
+          if (!voisine) return {}
+          return { caisseSupprimee: caisses[rang]!, ...changerDeCaisse(s, ouvrirParmi(caisses.filter((c) => c.id !== s.idCaisse), voisine.id)) }
+        }),
+      remettreCaisse: () =>
+        set((s) => {
+          const remise = s.caisseSupprimee
+          const caisses = toutes(s)
+          if (!remise || caisses.length >= CAISSES_MAX || caisses.some((c) => c.id === remise.id)) return { caisseSupprimee: null }
+          const nom = nomPris(caisses, remise.nom) ? nomLibre(caisses, remise.nom || 'Caisse', 2) : remise.nom
+          return { caisseSupprimee: null, ...changerDeCaisse(s, ouvrirParmi([...caisses, { ...remise, nom }], remise.id)) }
+        }),
       vueOuverture: 'plan',
       memoireEssai: { dejaVus: [], recentes: [] },
       // Un lien partagé ouvre directement son circuit.
@@ -509,7 +555,7 @@ export const useMagasin = create<Etat>()(
         }),
       aller: (onglet) => {
         oublierFragment()
-        set({ onglet, ouvert: null, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, ecartesDeplies: false, marquage: null, paire: null, oublies: [], dejaGarde: null, recu: null, ajustement: null })
+        set({ onglet, ouvert: null, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, ecartesDeplies: false, marquage: null, paire: null, oublies: [], dejaGarde: null, recu: null, ajustement: null, caisseSupprimee: null })
       },
       ouvrir: (ouvert, vue = 'plan') => {
         if (!ouvert) oublierFragment()
@@ -586,7 +632,7 @@ export const useMagasin = create<Etat>()(
             ...apres,
             avantCopie: { avant: gardees(s), apres },
             // Tout ce qui se déduisait des données d'avant repart de zéro.
-            atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, taille: null, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null,
+            atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, taille: null, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null, plusAvant: [], caisseSupprimee: null,
             propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
           }
         })
@@ -603,13 +649,13 @@ export const useMagasin = create<Etat>()(
           horsDefi: d.horsDefi,
           avantCopie: { avant: gardees(s), apres, ajout: true },
           ...(d.piece !== s.piece ? { pieceAvant: null, pieceVenue: s.pieceVenue + 1 } : {}),
-          avant: null, materielAvant: null, propositions: null, memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
+          avant: null, materielAvant: null, plusAvant: [], caisseSupprimee: null, propositions: null, memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
         })
         return fait
       },
       annulerCopie: () => {
         if (copieAnnulable(get())) useSaisies.setState({ mesures: {}, refus: null })
-        set((s) => (copieAnnulable(s) ? { ...s.avantCopie!.avant, avantCopie: null, propositions: null, memoireAvant: null, marquage: null, oublies: [], dejaGarde: null } : {}))
+        set((s) => (copieAnnulable(s) ? { ...s.avantCopie!.avant, avantCopie: null, caisseSupprimee: null, propositions: null, memoireAvant: null, marquage: null, oublies: [], dejaGarde: null } : {}))
       },
       pieceAvant: null,
       pieceVenue: 0,
@@ -771,6 +817,10 @@ export const useMagasin = create<Etat>()(
       storage: createJSONStorage(() => stockage),
       // « avant » et « pieceAvant » sont gardés aussi : l'annulation d'un remplacement et la pièce effacée survivent à un rechargement.
       partialize: (s) => ({
+        // En tête : une sauvegarde coupée en route garde le plus précieux.
+        idCaisse: s.idCaisse,
+        nomCaisse: s.nomCaisse,
+        autresCaisses: s.autresCaisses,
         inventaire: s.inventaire,
         materiel: s.materiel,
         materielAvant: s.materielAvant,

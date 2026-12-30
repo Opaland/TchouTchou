@@ -1645,6 +1645,29 @@ main:has(.atelier) { padding-bottom: 0; }
 .pret-sans-reseau p { display: flex; align-items: center; gap: 0.4rem; margin: 0; max-width: 30rem; min-height: 2.75rem; padding: 0.3rem 1rem; border-radius: 0.9rem; background: var(--vert); color: var(--blanc); font-weight: 700; box-shadow: 0 2px 10px rgb(0 0 0 / 0.3); pointer-events: auto; }
 @media print { .installer, .acces-installer, .pret-sans-reseau { display: none; } }
 
+/* Plusieurs caisses : une ligne pour la famille qui n'en a qu'une, un choix dès qu'il y en a deux. */
+.caisses { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; justify-items: start; max-width: 36rem; }
+.caisses .actions { margin: 0; }
+.choix-caisse { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; margin: 0; max-width: 100%; }
+.choix-caisse label, .nommer-caisse label { font-weight: 700; }
+.choix-caisse select { font: inherit; font-weight: 700; color: inherit; min-height: 3rem; max-width: 100%; padding: 0 0.6rem; border: 2px solid var(--vert); border-radius: 0.9rem; background: var(--blanc); }
+.caisses details { width: 100%; }
+.caisses summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 700; color: var(--vert); cursor: pointer; }
+.caisses summary::before { content: '▸'; margin-right: 0.5rem; }
+.caisses details[open] > summary::before { content: '▾'; }
+.caisses summary, .caisses select, .caisses input, .caisses button { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 6rem); }
+.reglage-caisses { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; justify-items: start; }
+.nommer-caisse { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; width: 100%; }
+.nommer-caisse label, .nommer-caisse .refus { flex: 1 1 100%; margin: 0; }
+.nommer-caisse input { flex: 1 1 12rem; min-width: 0; max-width: 22rem; min-height: 3rem; padding: 0 0.7rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); }
+.nommer-caisse input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
+.nommer-caisse .refus { font-weight: 700; color: #a3271e; }
+/* Une caisse complète fait un code serré : plus grand, il se lit de plus loin. */
+.page > .partage .qr { width: min(100%, 16rem); }
+.page > .partage > * + * { margin-top: 0.7rem; }
+/* Un nom d'un seul tenant, en très gros caractères, passe à la ligne au lieu d'élargir la page. */
+.page > .caisses, .page > .partage { min-width: 0; }
+.caisses, .page > .partage, .question h2, .ecran-idees .chapo, .copie .avis { overflow-wrap: anywhere; }
 /* « Surprends-moi » et « Le circuit du jour » : deux grosses cibles, côte à côte dès que les mots tiennent. */
 .surprise { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); gap: 0.7rem; }
 .surprise .bouton { min-height: 4.25rem; justify-content: center; font-size: 1.1rem; }

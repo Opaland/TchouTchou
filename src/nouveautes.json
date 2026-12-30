@@ -1,9 +1,9 @@
 {
-  "version": "1.13.0",
+  "version": "1.14.0",
   "date": "2026-12-30",
   "points": [
-    "Dans « Ma pièce », on touche un meuble puis l’endroit où il va, sans glisser.",
-    "« Défaire » ramène les meubles déplacés ou retirés, l’un après l’autre.",
-    "« Appuis lents », dans « Au calme », ignore les appuis en double."
+    "On peut avoir plusieurs caisses, leur donner un nom et passer de l’une à l’autre.",
+    "« Envoyer ma caisse » fait un lien et un code à viser, sans le nom de la caisse.",
+    "La copie de secours garde toutes les caisses."
   ]
 }

@@ -29,6 +29,7 @@ function apport(ici: Donnees, { donnees }: Completion): string {
   const a = contenu(ici)
   const b = contenu(donnees)
   const plus: Contenu = {
+    caisses: (b.caisses ?? 1) - (a.caisses ?? 1),
     rails: b.rails - a.rails, autres: b.autres - a.autres, vehicules: b.vehicules - a.vehicules, circuits: b.circuits - a.circuits,
     defis: b.defis - a.defis, etoiles: b.etoiles - a.etoiles, ecartes: b.ecartes - a.ecartes, decors: b.decors - a.decors, piece: b.piece && !a.piece, enCours: b.enCours && !a.enCours,
   }
@@ -45,6 +46,7 @@ const pluriel = (n: number, mot: string, suite = '') => `${n} ${mot}${n > 1 ? 's
 /** « 86 rails, 4 circuits gardés et une pièce dessinée » ; chaîne vide s'il n'y a rien. */
 export function dire(c: Contenu): string {
   const parts = [
+    c.caisses ? pluriel(c.caisses, 'caisse') : '',
     c.rails > 0 ? pluriel(c.rails, 'rail') : '',
     c.autres > 0 ? pluriel(c.autres, 'autre', 'pièce') : '',
     c.vehicules > 0 ? pluriel(c.vehicules, 'véhicule') : '',
@@ -58,6 +60,9 @@ export function dire(c: Contenu): string {
   ].filter(Boolean)
   return enumerer(parts)
 }
+
+/** Vingt caisses au plus : combien, dans la sauvegarde relue, n'ont pas de place ; chaîne vide si toutes entrent. */
+const deTrop = (n: number, une: string, plusieurs: string) => (n > 0 ? ` L’application garde vingt caisses au plus : ${pluriel(n, 'caisse')} ${n > 1 ? plusieurs : une}.` : '')
 
 const aDesEtoiles = (jeu: unknown) => typeof jeu === 'object' && jeu !== null && Object.keys(jeu).length > 0
 
@@ -113,7 +118,7 @@ export function CopieDonnees() {
   const enregistrer = (suite = false) => {
     const maintenant = Date.now()
     const donnees = useMagasin.getState()
-    const nom = nomDeFichier(maintenant)
+    const nom = nomDeFichier(maintenant, { nom: donnees.nomCaisse, autres: donnees.autresCaisses.length })
     telecharger(ecrireCopie(donnees, maintenant, lireJeu(), appuisLents()), 'application/json', nom)
     if (!suite) setLue(null)
     const quoi = dire(contenu(donnees))
@@ -145,12 +150,13 @@ export function CopieDonnees() {
     if (!lue) return
     const ici = useMagasin.getState()
     const quoi = apport(ici, completer(ici, lue.donnees))
-    const { sansPlace } = completerCopie(lue.donnees)
+    const { sansPlace, caissesSansPlace } = completerCopie(lue.donnees)
     // Rien de la reprise d'avant ne doit s'annuler avec cet ajout : les étoiles du jeu n'y sont pas.
     reprendreJeu(undefined)
-    reprendreAppuisLents(false)
-    const plein = sansPlace > 0 ? ` La boîte est pleine : ${pluriel(sansPlace, 'circuit')} n’y ${sansPlace > 1 ? 'sont' : 'est'} pas entré${sansPlace > 1 ? 's' : ''}. Gardez le fichier.` : ''
-    direMessage(true, `C’est ajouté : ${quoi}.${plein}`, true)
+      reprendreAppuisLents(false)
+    const plein = sansPlace > 0 ? ` La boîte est pleine : ${pluriel(sansPlace, 'circuit')} n’y ${sansPlace > 1 ? 'sont' : 'est'} pas entré${sansPlace > 1 ? 's' : ''}.` : ''
+    const refusees = plein + deTrop(caissesSansPlace, 'n’est pas entrée', 'ne sont pas entrées')
+    direMessage(true, `C’est ajouté : ${quoi}.${refusees}${refusees && ' Gardez le fichier.'}`, true)
     setLue(null)
   }
 
@@ -199,6 +205,7 @@ export function CopieDonnees() {
   const fait = lue?.abimee ? completer(etat, lue.donnees) : null
   const nouveau = fait ? apport(etat, fait) : ''
   const restes = fait?.reste.length ? ` Ce que cet appareil a déjà reste tel quel : ${enumerer(fait.reste.map((r) => RESTES[r]))}.` : ''
+  const caissesEnTrop = fait ? deTrop(fait.caissesSansPlace, 'n’entrera pas', 'n’entreront pas') : ''
   const neRienChanger = () => {
     setLue(null)
     direMessage(true, 'Rien n’a été changé.')
@@ -209,7 +216,7 @@ export function CopieDonnees() {
     <div className="copie">
       <p>
         {typo(
-          'Tout reste sur cet appareil, et nulle part ailleurs. Une copie dans un fichier fait passer la caisse, les mesures, la pièce, les circuits gardés et leurs décors sur un autre appareil, ou les sauve d’un ménage du navigateur.',
+          'Tout reste sur cet appareil, et nulle part ailleurs. Une copie dans un fichier fait passer toutes vos caisses et leurs noms, les mesures, la pièce, les circuits gardés et leurs décors sur un autre appareil, ou les sauve d’un ménage du navigateur.',
         )}
       </p>
       <div className="actions">
@@ -265,7 +272,7 @@ export function CopieDonnees() {
             {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${apporte}${lue.appuisLents && !appuisLents() ? ' Elle allumera aussi « Appuis lents ».' : ''}`)}
           </p>
           <p>
-            <strong>{typo(ici ? `Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : 'Cet appareil est vide : rien ne sera perdu.')}</strong>
+            <strong>{typo(ici ? `${etat.autresCaisses.length > 0 && lue.donnees.autresCaisses.length === 0 ? 'Elle ne contient qu’une seule caisse. ' : ''}Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : 'Cet appareil est vide : rien ne sera perdu.')}</strong>
           </p>
           <div className="actions">
             <button type="button" className="bouton principal" onClick={remplacer}>
@@ -288,7 +295,7 @@ export function CopieDonnees() {
       )}
       {fait && (
         <div ref={question} className="avis question-copie" role="group" aria-label="Reprendre cette sauvegarde abîmée ?" tabIndex={-1}>
-          <p>{typo(`Ce fichier est une sauvegarde abîmée. Tout n’a peut-être pas pu être relu : gardez-le.${restes}`)}</p>
+          <p>{typo(`Ce fichier est une sauvegarde abîmée. Tout n’a peut-être pas pu être relu : gardez-le.${restes}${caissesEnTrop}`)}</p>
           <p>
             <strong>{typo(nouveau ? `Sans rien retirer de cet appareil, elle y ajoutera : ${nouveau}.` : 'Tout ce qui peut y être ajouté est déjà sur cet appareil.')}</strong>
           </p>

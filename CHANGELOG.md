@@ -21,6 +21,44 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.14.0 — 30 décembre 2026
+
+### L’application
+
+#### Nouveautés
+
+- **Plusieurs caisses.** En haut de « Mes rails », on donne un nom à sa caisse et on
+  en ajoute d’autres ; un menu passe de l’une à l’autre. Chacune garde ses rails, ses
+  trains et son « Annuler ». Les circuits gardés, le montage en cours, la pièce et les
+  réglages servent à toutes ; les idées se cherchent de nouveau, et « Je veux… » repart
+  de zéro. Supprimer une caisse demande d’abord, et se rattrape tant qu’on reste sur
+  l’écran. Avec une seule caisse, il n’y a qu’une ligne de plus. Un nom tapé et pas
+  encore enregistré l’est avant d’ouvrir une autre caisse. Le comptage par photos nomme
+  la caisse qu’il va changer.
+- **« Envoyer ma caisse ».** Un lien et un code à viser, en bas de « Mes rails ». Le lien
+  ne contient pas le nom de la caisse. À l’arrivée, on remplace sa caisse, ou on en fait
+  une de plus. Pas encore essayé avec l’appareil photo d’un vrai téléphone.
+- **Toutes les caisses dans la copie de secours**, et le nom de celle qui est ouverte dans
+  le nom du fichier. Une ancienne copie se reprend toujours : elle n’a qu’une caisse, et
+  l’écran le dit avant qu’elle remplace les vôtres.
+
+#### Corrections
+
+- Un lien de caisse ouvert quand on était en bas de « Mes rails » montrait ses réponses
+  sans sa question : on voit les deux ; et si le texte agrandi ne laisse pas la place, la
+  question d’abord.
+
+### Le moteur
+
+#### Préparations
+
+- Les caisses de deux fenêtres ouvertes se réunissent une par une : en changer une ici ne
+  perd pas celle qu’on vient d’ajouter là. Une version plus ancienne de l’application lit
+  la caisse ouverte ; si elle réécrit la sauvegarde, les autres caisses se retrouvent.
+  Une copie à plusieurs caisses, elle, lui demande de se mettre à jour.
+- Si la sauvegarde se perd ou s’abîme, les autres caisses reviennent d’un double gardé à
+  côté. Les rails de celle qui était ouverte ne reviennent pas, et l’écran le dit.
+
 ## 1.13.0 — 30 décembre 2026
 
 ### L’application

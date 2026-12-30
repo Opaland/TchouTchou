@@ -38,7 +38,39 @@ export interface Favori {
   monte?: Monte
 }
 
+/** Une caisse telle qu'elle était avant un grand changement ; `materiel` null pour une annulation gardée avant « Mes trains ». */
+export interface CaisseDAvant {
+  inventaire: Inventaire
+  materiel: Materiel | null
+}
+
+/** Vingt changements de suite se défont un par un : au-delà, on ne se souvient plus d'où l'on partait. */
+export const CHANGEMENTS_MAX = 20
+
+/** Une caisse rangée pendant qu'une autre est ouverte : ses rails, ses trains, et de quoi annuler ses derniers changements. */
+export interface CaisseRangee {
+  /** L'ordre des caisses est celui de leurs numéros. Une famille à caisse unique a la numéro 1. */
+  id: number
+  /** Vide tant que la famille ne l'a pas nommée. */
+  nom: string
+  inventaire: Inventaire
+  materiel: Materiel
+  avant: Inventaire | null
+  materielAvant: Materiel | null
+  plusAvant: CaisseDAvant[]
+}
+
+export const CAISSES_MAX = 20
+export const NOM_CAISSE_MAX = 24
+
 export interface Donnees {
+  /**
+   * La caisse ouverte : `inventaire` et `materiel` sont les siens. Ils restent à leur place d'avant les caisses
+   * nommées, pour qu'une ancienne version de l'application lise encore la caisse ouverte.
+   */
+  idCaisse: number
+  nomCaisse: string
+  autresCaisses: CaisseRangee[]
   inventaire: Inventaire
   /** Les trains de la famille : locomotives, wagons, voitures. Absent des anciennes sauvegardes. */
   materiel: Materiel
@@ -106,6 +138,9 @@ export const DEFIS_MAX = 100
 export const ESSAIS_MAX = 20
 
 export const DONNEES_DEFAUT: Donnees = {
+  idCaisse: 1,
+  nomCaisse: '',
+  autresCaisses: [],
   inventaire: {},
   materiel: MATERIEL_VIDE,
   cotes: COTES_DEFAUT,
@@ -219,6 +254,45 @@ export function materielSain(v: unknown): Materiel | null {
   return objet(v) ? assainirMateriel(v) : null
 }
 
+/** Les caisses d'avant `avant`, de la plus ancienne à la plus récente ; celles qui sont abîmées sont laissées de côté. */
+export function avantsSains(v: unknown): CaisseDAvant[] {
+  if (!Array.isArray(v)) return []
+  return v.slice(-(CHANGEMENTS_MAX - 1)).flatMap((c) => {
+    const o = objet(c)
+    const sain = inventaireSain(o?.inventaire)
+    return sain ? [{ inventaire: sain, materiel: materielSain(o?.materiel) }] : []
+  })
+}
+
+/** Au-delà, compter de un en un finit par ne plus rien changer au nombre. Les vrais numéros viennent de l'heure : mille fois plus petits. */
+export const NUMERO_MAX = 1e15
+const numeroSain = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= NUMERO_MAX ? v : null)
+
+/** Le premier numéro libre à partir de celui-ci ; arrivé au plus grand, on repart de 1. */
+export function numeroLibre(pris: Set<number>, depuis: number): number {
+  let id = Math.min(depuis, NUMERO_MAX)
+  while (pris.has(id)) id = id < NUMERO_MAX ? id + 1 : 1
+  return id
+}
+
+const nomDeCaisse = (v: unknown) => (typeof v === 'string' ? nomPropre(v, NOM_CAISSE_MAX) : '')
+
+function caissesRangees(v: unknown, ouverte: number): CaisseRangee[] {
+  if (!Array.isArray(v)) return []
+  const pris = new Set([ouverte])
+  return v
+    .flatMap((c) => {
+      const o = objet(c)
+      if (!o) return []
+      // Deux caisses sous le même numéro : la seconde en change, elle ne se perd pas.
+      const id = numeroLibre(pris, numeroSain(o.id) ?? 1)
+      pris.add(id)
+      const avant = inventaireSain(o.avant)
+      return [{ id, nom: nomDeCaisse(o.nom), inventaire: inventaire(o.inventaire), materiel: assainirMateriel(o.materiel), avant, materielAvant: avant ? materielSain(o.materielAvant) : null, plusAvant: avant ? avantsSains(o.plusAvant) : [] }]
+    })
+    .slice(0, CAISSES_MAX - 1)
+}
+
 function ancienneEspace(v: unknown): Piece | null {
   const e = espace(v)
   return e ? { largeur: e.largeur, profondeur: e.profondeur, meubles: [] } : null
@@ -271,7 +345,11 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
   if (!o) return DONNEES_DEFAUT
   const migre = changeDeCotes(o)
   const hors = objet(o.horsDefi)
+  const idCaisse = numeroSain(o.idCaisse) ?? 1
   return {
+    idCaisse,
+    nomCaisse: nomDeCaisse(o.nomCaisse),
+    autresCaisses: caissesRangees(o.autresCaisses, idCaisse),
     inventaire: inventaire(o.inventaire),
     materiel: assainirMateriel(o.materiel),
     cotes: cotesValides(o.cotes) && !migre ? o.cotes : COTES_DEFAUT,

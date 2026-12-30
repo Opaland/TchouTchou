@@ -2,6 +2,7 @@ import { aSortir, tunnelsPoses } from '../domaine/validation'
 import { Coeur } from './Coeur'
 import { useRetour } from '../etat/retour'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { nomVisible } from '../domaine/caisses'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import { pasEmployees, totalUtile } from '../domaine/couverture'
 import { borner, type Voulu } from '../domaine/demande'
@@ -207,7 +208,7 @@ function Laissees({ circuits, cat, inventaire }: { circuits: Circuit[]; cat: Cat
 }
 
 export function Idees() {
-  const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, montesRetires, marquage } = useMagasin()
+  const { inventaire, nomCaisse, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, montesRetires, marquage } = useMagasin()
   const voulu = useMagasin((s) => s.voulu)
   const neufs = useMagasin((s) => s.neufs)
   const grand = useMagasin((s) => s.grand)
@@ -243,7 +244,8 @@ export function Idees() {
     titre.current?.focus({ preventScroll: true })
   }
   // Pourquoi rien ne tient, et pour quelle recherche on l'a demandé.
-  const [cause, setCause] = useState<({ graine: number; piece: Piece | null; demande: Voulu; taille: number | null } & Explication) | null>(null)
+  const [cause, setCause] = useState<({ inventaire: Inventaire; graine: number; piece: Piece | null; demande: Voulu; taille: number | null } & Explication) | null>(null)
+  const plusieurs = useMagasin((s) => s.autresCaisses.length > 0)
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const demande = useMemo(() => borner(voulu, inventaire, cat), [voulu, inventaire, cat])
   const exige = Object.keys(demande).length > 0
@@ -355,7 +357,7 @@ export function Idees() {
     // Sans pièce dessinée, ni demande, ni circuit écarté, seule la caisse peut être en cause : rien à chercher.
     if (!sansIdee || (!piece && !filtre && !desBannis)) return
     const options: OptionsSolveur = { graine, essais: filtre ? 2500 : 800, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, voulu: exige ? demande : undefined, taille: tailleVoulue ?? undefined, ...bannis }
-    const finir = (e: Cause | Explication) => setCause({ graine, piece, demande, taille: tailleVoulue, ...(typeof e === 'string' ? { cause: e, proche: {} } : e) })
+    const finir = (e: Cause | Explication) => setCause({ inventaire, graine, piece, demande, taille: tailleVoulue, ...(typeof e === 'string' ? { cause: e, proche: {} } : e) })
     const secours = () => finir(filtre ? expliquer(caisse, cat, options) : diagnostiquer(caisse, cat, options))
     let w: Worker | null = null
     try {
@@ -367,12 +369,12 @@ export function Idees() {
       secours()
     }
     return () => w?.terminate()
-  }, [sansIdee, piece, graine, cotes, caisse, cat, demande, exige, filtre, tailleVoulue, bannis, desBannis])
+  }, [sansIdee, inventaire, piece, graine, cotes, caisse, cat, demande, exige, filtre, tailleVoulue, bannis, desBannis])
 
   if (edition) return <MaPiece key={pieceVenue} fermer={fermer} />
 
   // Rien ne tient : tant qu'on ne sait pas pourquoi, on cherche encore, sans phrase provisoire.
-  const trouvee = cause?.graine === graine && cause.piece === piece && cause.demande === demande && cause.taille === tailleVoulue ? cause : null
+  const trouvee = cause?.inventaire === inventaire && cause.graine === graine && cause.piece === piece && cause.demande === demande && cause.taille === tailleVoulue ? cause : null
   const pourquoi: Cause | null = !sansIdee ? null : !piece && !filtre && !desBannis ? 'caisse' : (trouvee?.cause ?? null)
   const cherche = propositions === null || (sansIdee && pourquoi === null)
 
@@ -417,7 +419,7 @@ export function Idees() {
         {typo(
           essai
             ? `Des idées pour un coffret ${COFFRET_ESSAI.nom.replace(/ \(.*/, '')}, en attendant ${Object.keys(inventaire).length === 0 ? 'votre caisse' : 'les rails de votre caisse'}.`
-            : `Des circuits fermés, faits avec une partie des ${rails} rails de votre caisse.`,
+            : `Des circuits fermés, faits avec une partie des ${rails} rails de ${plusieurs ? `« ${nomVisible(nomCaisse)} »` : 'votre caisse'}.`,
         )}
       </p>
       {/* Pas pendant la recherche : ils passeraient sous le premier circuit une demi-seconde plus tard, et tout sauterait sous le doigt. */}

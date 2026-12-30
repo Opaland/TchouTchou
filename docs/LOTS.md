@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 260 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 263 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -522,6 +522,15 @@ ouvertes celles qui demandent un choix du propriétaire, un vrai appareil ou plu
 | --- | --- | --- | --- |
 | 261 | Plus de cent petits défauts réparés, de la caisse au jeu | la liste est dans la PR | ✅ |
 
+## 38. Plusieurs caisses (lot 262)
+
+Le code à viser n’est essayé que dans le navigateur de test : pas encore avec
+l’appareil photo d’un vrai téléphone.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+| --- | --- | --- | --- |
+| 262 | Plusieurs caisses : leur donner un nom, passer de l’une à l’autre, et envoyer la sienne | 917 (voisines : 918, 919) | ✅ |
+
 ## 39. Pour une main lente (lot 263)
 
 Pour Basile et Michel, qui ne glissent pas et touchent parfois deux fois sans le vouloir.
@@ -552,3 +561,4 @@ Essayé dans le navigateur de test seulement : ni vrai téléphone, ni vraie mai
 | 1.11.0 | Annuler et refaire dans l’atelier |
 | 1.12.0 | « Surprends-moi », le circuit du jour et « Combien de rails ? » |
 | 1.13.0 | Un meuble déplacé d’un toucher, et « Appuis lents » |
+| 1.14.0 | Plusieurs caisses nommées, et « Envoyer ma caisse » |
