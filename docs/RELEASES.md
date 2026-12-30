@@ -17,7 +17,8 @@
 4. La documentation est mise à jour.
 5. Le texte de la release, écrit pour être lu, dans `docs/releases/X.Y.Z.md` :
    « L’application » puis « Le moteur », les tickets classés en Nouveautés,
-   Améliorations, Corrections. Une fois le site publié, la « Mise en ligne » crée
+   Améliorations pour les enfants, Préparations, Corrections et Préparations
+   techniques (toute autre rubrique arrête `scripts/release.mjs`). Une fois le site publié, la « Mise en ligne » crée
    l'étiquette `vX.Y.Z` et la release GitHub (tâche `etiquette`).
 6. Les issues réglées sont fermées, celles qui restent sont redécrites.
 7. Les worktrees et les branches **fusionnées** sont nettoyés. Jamais un

@@ -57,6 +57,23 @@ describe('deux trains : seulement avec ce que la caisse contient', () => {
       expect(t.flat().length).toBeLessThanOrEqual(MAX_VEHICULES_A_DEUX)
     }
   })
+  it('huit véhicules en tout, pas un de moins quand la caisse les a', () => {
+    expect(MAX_VEHICULES_A_DEUX).toBe(8)
+    expect(trains(composerDeuxTrains(m(2, 20, 20), ['electrique', 'vapeur'], GRAND)).map((x) => x.length)).toEqual([4, 4])
+  })
+  it('les wagons puis les voitures se distribuent un à un, à chacun son tour', () => {
+    const t = trains(composerDeuxTrains(m(2, 3, 2), ['electrique', 'vapeur'], GRAND))
+    expect(t).toEqual([
+      ['locomotive', 'wagon', 'wagon', 'voiture'],
+      ['locomotive', 'wagon', 'voiture'],
+    ])
+  })
+  it('on décroche un à un, au train le plus long d’abord, et à chaque fois le genre qu’il a en plus grand nombre', () => {
+    const lettre = { locomotive: '', wagon: 'W', voiture: 'V' }
+    const compose = (tour: number) => trains(composerDeuxTrains(m(2, 3, 3), ['electrique', 'vapeur'], tour)).map((t) => t.map((v) => lettre[v]).join('')).join(' / ')
+    // Le tour raccourcit de cinq centimètres et demi, la place d'un véhicule, à chaque fois.
+    expect([700, 645, 590, 535, 480, 425].map(compose)).toEqual(['WWV / WVV', 'WV / WVV', 'WV / WV', 'V / WV', 'V / V', ' / V'])
+  })
   it('sur un petit tour, on décroche des wagons jusqu’à ce que les deux trains tiennent et bougent', () => {
     const tour = 600
     const t = trains(composerDeuxTrains(m(2, 20, 20), ['electrique', 'vapeur'], tour))
@@ -88,6 +105,11 @@ describe('deux trains : la voie doit s’y prêter', () => {
   it('sur une voie qui ne se referme pas, non', () => {
     expect(prep(circuit(courbes(7)))).toEqual({ possible: false, raison: 'voie-ouverte' })
     expect(prep(circuit([]))).toEqual({ possible: false, raison: 'voie-ouverte' })
+  })
+  it('sur une voie qui revient à son départ, mais trop haut, non', () => {
+    // Une rampe montée sans jamais redescendre.
+    const etat = prep(circuit([{ piece: 'rampe', sens: 1 }, ...courbes(4), { piece: 'droite-longue' }, ...courbes(4)]))
+    expect(etat).toEqual({ possible: false, raison: 'voie-ouverte' })
   })
   it('sur une voie qui se recoupe à plat, non : les deux trains s’y heurteraient', () => {
     expect(prep(HUIT_A_PLAT)).toEqual({ possible: false, raison: 'croisement' })
@@ -171,6 +193,10 @@ describe('deux trains : jamais de collision', () => {
     const tour = 2 * (C.avant + C.arriere) + 220
     const e = rouler(placer(tour), [vite, vite], 30, 0.1)
     for (const t of e.trains) expect(t.vitesse).toBeGreaterThan(50)
+  })
+  it('une vitesse demandée négative vaut l’arrêt : aucun train ne recule', () => {
+    const e = rouler(placer(3000), [-200, doux], 3)
+    expect(e.trains[0]).toMatchObject({ vitesse: 0, distance: placer(3000).trains[0].distance, marche: 'arret' })
   })
   it('même lancé trop fort contre l’autre, un train s’arrête à la limite', () => {
     const base = placer(3000)

@@ -29,6 +29,8 @@ import { bouffee } from './textures'
 
 export interface Effets {
   porterOmbre: (m: AbstractMesh) => void
+  /** Un objet né après les effets luit la nuit comme les autres. */
+  porterHalo: (m: Mesh) => void
   /** Avec `fixe` : quelque chose s'est mis à bouger, ses ombres se refont à chaque image ; `false`, elles restent. */
   suivreOmbres: (bouge: boolean) => void
   nettete: (distance: number | null) => void
@@ -123,8 +125,9 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
     aJeter.push(p)
   }
 
+  let halo: GlowLayer | null = null
   if (b.qualite !== 'econome' && b.nuit > 0.3) {
-    const halo = new GlowLayer('halo', scene, { mainTextureRatio: 0.5, blurKernelSize: 40 })
+    halo = new GlowLayer('halo', scene, { mainTextureRatio: 0.5, blurKernelSize: 40 })
     halo.intensity = 0.55 * b.nuit
     for (const m of b.halos) halo.addIncludedOnlyMesh(m)
     aJeter.push(halo)
@@ -154,6 +157,7 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
   }
 
   return {
+    porterHalo: (m) => halo?.addIncludedOnlyMesh(m),
     porterOmbre: (m) => porte(m) && ombres?.addShadowCaster(m, false),
     suivreOmbres: (oui) => {
       if (oui === bouge) return

@@ -79,7 +79,8 @@ describe('trains inspirés de vrais trains', () => {
   it('aucun nom de marque dans ce qui s’affiche ou se dit', () => {
     for (const l of LOCOMOTIVES) {
       for (const texte of [l.nom, l.designation, l.avertisseur]) {
-        expect(texte, l.id).not.toMatch(/sncf|tgv|inoui|ouigo|\bter\b|citadis|dualis|regio|alstom/i)
+        // Sans les accents : « Régiolis » se lit « regiolis ».
+        expect(texte.normalize('NFD').replace(/\p{M}/gu, ''), l.id).not.toMatch(/sncf|tgv|inoui|ouigo|\bter\b|citadis|dualis|regio(?!n)|alstom/i)
       }
     }
   })
@@ -89,4 +90,13 @@ describe('trains inspirés de vrais trains', () => {
     expect(locomotive('inconnu').id).toBe('electrique')
     expect(locomotive(null).id).toBe('electrique')
   })
+})
+
+it('un train inconnu donne le train par défaut, où qu’il soit dans la liste', () => {
+  LOCOMOTIVES.reverse()
+  try {
+    expect(locomotive('fusee').id).toBe(MODELE_DEFAUT)
+  } finally {
+    LOCOMOTIVES.reverse()
+  }
 })

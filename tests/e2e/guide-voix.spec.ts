@@ -146,6 +146,17 @@ test('la voix se tait en quittant le guide, et quand la page passe à l’arriè
   expect(await gestes(page)).toEqual(['(tait)'])
 })
 
+test('voix allumée, toucher la consigne la redit ; éteinte, elle ne dit rien (issue 943)', async ({ page }) => {
+  await simuler(page)
+  await ouvrir(page)
+  await page.locator('.etape').click()
+  expect(await dites(page)).toEqual([])
+  await hautParleur(page).click()
+  await oublier(page)
+  await page.locator('.etape .consigne').click()
+  await expect.poll(() => dites(page)).toEqual(['La droite longue. Tout droit. Regarde le rail entouré de blanc.'])
+})
+
 test('éteint, revenir sur la page ne fait rien dire', async ({ page }) => {
   await simuler(page)
   await ouvrir(page)
@@ -165,7 +176,7 @@ test('huit fois la même courbe : la première dit où regarder, la dernière qu
   await expect(bouton(page, 'On l’a monté !')).not.toHaveAttribute('aria-disabled', 'true')
   await bouton(page, 'On l’a monté !').click()
   await expect(page.locator('.fete strong')).toHaveText('Bravo, tu l’as monté !')
-  await expect.poll(() => dites(page)).toEqual([...jusquAuBilan, 'Bravo, tu l’as monté !'])
+  await expect.poll(() => dites(page)).toEqual([...jusquAuBilan, 'Bravo, tu l’as monté ! Il est rangé dans « Mes circuits ».'])
   await expect(page.locator('.fete [role="status"]')).toHaveAttribute('aria-live', 'off')
 })
 

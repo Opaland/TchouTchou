@@ -20,9 +20,9 @@ const SUR_LE_RAIL = 0.4
 export function trainFiche(scene: Scene, modele: ModeleLoco, genres: readonly GenreVehicule[], place = 1): Objet[] {
   const formes: Forme[] = genres.map((g, i) => (g === 'locomotive' ? construireLocomotive(modele) : construireWagon(modele, i - 1, g)))
   // Une seule échelle pour toute la rame : la plus grande qui tient dans la place que le jeu donne à chacun.
-  // Sur un petit circuit les places sont plus courtes : le grossissement descend jusqu'à la taille d'« En relief ».
+  // Sur un petit circuit les places sont plus courtes : le grossissement descend, au besoin sous la taille d'« En relief ».
   const tient = formes.map((v, i) => ((LONGUEURS[genres[i] === 'locomotive' ? 'locomotive' : 'wagon'] - 6) * place) / ((v.avant ?? (i === 0 ? 30 : 24)) + (v.arriere ?? (i === 0 ? 30 : 24))))
-  const echelle = Math.max(1, Math.min(GROSSIR, ...tient))
+  const echelle = Math.min(GROSSIR, ...tient)
   return formes.map((v, i) => {
     const tete = genres[i] === 'locomotive'
     const racine = new TransformNode(tete ? 'locomotive' : 'wagon', scene)

@@ -184,7 +184,7 @@ test('le mode casque affiche deux images et se quitte', async ({ page }) => {
   expect(cadre?.width).toBe(page.viewportSize()?.width)
   expect(cadre?.height).toBe(page.viewportSize()?.height)
   const double = await ecartEntreMoities(page)
-  await page.getByRole('button', { name: 'Quitter le mode casque' }).click()
+  await deuxAppuis(page.getByRole('button', { name: 'Quitter le mode casque' }))
   await expect(page.locator('.scene')).toHaveAttribute('data-casque', 'false')
   await page.waitForTimeout(300)
   const simple = await ecartEntreMoities(page)

@@ -7,7 +7,7 @@ import { useMagasin } from '../etat/magasin'
 import { sansRepetition, useSansDoubleAppui } from './appui'
 import { Icone } from './Icone'
 import { PictoMeuble } from './PictoMeuble'
-import { suivreBarre } from './barreCollee'
+import { direCollee, suivreBarre } from './barreCollee'
 import { cadrage, cmEntier, DessinMeuble, PieceFantome, Recouvrements, Sol, taille } from './PlanPiece'
 import { typo } from './typo'
 
@@ -61,7 +61,7 @@ function ChampCm({ nom, valeur, min, max, definir }: { nom: string; valeur: numb
       </span>
       {faux && (
         <small id={`${id}-aide`} role="status">
-          {nom} : entre {ecrire(min)} et {ecrire(max)} cm. En attendant, {ecrire(valeur)} cm.
+          {typo(`${nom} : entre ${ecrire(min)} et ${ecrire(max)} cm. En attendant, ${ecrire(valeur)} cm.`)}
         </small>
       )}
     </div>
@@ -263,12 +263,16 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
   }, [])
   // Après un retrait ou un effacement, le clavier arrive sur le bouton qui le rattrape.
   // `retraits` change à chaque retrait : le focus est reporté au deuxième d'affilée comme au premier.
-  const aRattraper = avantRetrait !== null || (!piece && pieceAvant !== null)
+  // Pas pour une pièce effacée lors d'une autre visite : l'écran s'ouvre alors sur son titre (issue 280).
+  const [effacee, setEffacee] = useState(false)
+  const aRattraper = avantRetrait !== null || (effacee && !piece && pieceAvant !== null)
   useEffect(() => {
     if (aRattraper) rattrapage.current?.focus()
   }, [aRattraper, retraits])
   // La barre du bas donne sa hauteur à la page : ce qui reçoit le focus s'arrête au-dessus d'elle.
   useEffect(() => suivreBarre(barre.current), [])
+  // Son filet la détache de ce qui passe dessous : rien n'y passe, pas de filet.
+  useEffect(() => direCollee(barre.current), [])
   // Le clavier se pose sur le meuble arrivé : les flèches le déplacent aussitôt, et le focus ne reste pas
   // sur un bouton sorti de l'écran. Puis on montre ses boutons, et le meuble lui-même, au-dessus de la barre du bas.
   useEffect(() => {
@@ -361,7 +365,7 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
     if (!avantRetrait || !piece) return
     // La pièce a pu changer de taille depuis : on y remet les meubles d'avant, pas la taille d'avant.
     const reste = retraits.slice(0, -1)
-    const encore = reste.length === 0 ? '' : reste.length === 1 ? ' Encore un meuble retiré à remettre.' : ` Encore ${reste.length} meubles retirés à remettre.`
+    const encore = reste.length === 0 ? '' : reste.length === 1 ? ' Encore un meuble retiré à remettre.' : ` Encore ${reste.length}\u00a0meubles retirés à remettre.`
     meubler(redimensionner(avantRetrait, piece.largeur, piece.profondeur), `Le meuble est remis.${encore}`, reste)
     // Le meuble remis est choisi, et le clavier s'y pose : on reprend là où l'on était, pas en haut de l'écran.
     const remis = avantRetrait.meubles.find((m) => !piece.meubles.some((x) => x.id === m.id))
@@ -510,6 +514,7 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
             className="bouton discret"
             onClick={() => {
               definirPiece(null)
+              setEffacee(true)
               voulus.current = []
               setTexte({ largeur: '', profondeur: '' })
               setChoisi(null)

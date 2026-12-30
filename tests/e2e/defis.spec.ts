@@ -88,6 +88,9 @@ test('garder un défi réussi ramène aux défis, pas à « Mes circuits »', as
   await page.getByRole('button', { name: 'Garder ce circuit' }).click()
   await page.getByRole('button', { name: 'Retour aux défis' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Les défis' })).toBeFocused()
+  // Un second retour rend l'écran d'où l'on était parti (issue 887).
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
 })
 
 test('recharger la fiche d’un défi gardé y ramène, et « Retour aux défis » aussi', async ({ page }) => {

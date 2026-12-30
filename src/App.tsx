@@ -120,9 +120,11 @@ export function App() {
         {/* Sur les onglets seulement : pas au milieu d'un montage, et les Réglages le disent déjà. */}
         {!range && onglet !== 'reglages' && <SauvegardeAbimee />}
         {lienAbime && !ouvert && !atelier && (
-          <p className="avis alerte lien-abime" role="alert">
-            Ce lien de circuit est abîmé : il n’a pas pu être ouvert. Demandez qu’on vous le renvoie.
-          </p>
+          <div className="page lien-abime">
+            <p className="avis alerte" role="alert">
+              Ce lien de circuit est abîmé : il n’a pas pu être ouvert. Demandez qu’on vous le renvoie.
+            </p>
+          </div>
         )}
         {atelier ? (
           <Atelier />

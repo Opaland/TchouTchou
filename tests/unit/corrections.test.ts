@@ -3,7 +3,7 @@ import { CAISSE_20, CAISSE_50, CAISSE_500 } from './caisses'
 import { formesMontees, trouver } from '../../src/domaine/montes'
 import { catalogue, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { MAX_PIECES } from '../../src/domaine/partage'
-import { assainir, MEMOIRE_MAX, RECENTES_MAX } from '../../src/domaine/sauvegarde'
+import { assainir, DONNEES_DEFAUT, MEMOIRE_MAX, RECENTES_MAX } from '../../src/domaine/sauvegarde'
 import { proposer, retenir, signature, squelette, type Proposition } from '../../src/domaine/solveur'
 import { orienter, type Espace } from '../../src/domaine/validation'
 import { useMagasin } from '../../src/etat/magasin'
@@ -177,6 +177,16 @@ describe('mémoire gardée sur l’appareil', () => {
     expect(garde.graine).toBe(1)
     expect(garde.dejaVus).toEqual(lot.map((p) => p.circuit.id))
     expect(garde.recentes).toEqual(lot.map((p) => p.famille))
+  })
+
+  it('tout ce qui est relu est d’abord écrit : la pièce, le circuit en construction et l’atelier compris', () => {
+    const piece = { largeur: 2000, profondeur: 1800, meubles: [] }
+    const brouillon = { elements: [{ piece: 'droite-longue' }], nom: 'Mon essai' }
+    useMagasin.setState({ piece, brouillon, atelier: true })
+    const garde = JSON.parse(localStorage.getItem('tchoutchou-v1')!).state
+    expect(garde).toMatchObject({ piece, brouillon, atelier: true })
+    expect(Object.keys(DONNEES_DEFAUT).filter((cle) => !(cle in garde))).toEqual([])
+    useMagasin.setState({ piece: null, brouillon: null, atelier: false })
   })
 
   it('des valeurs abîmées sont écartées à la lecture', () => {

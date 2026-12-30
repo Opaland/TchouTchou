@@ -75,10 +75,11 @@ export function useFocusRecu() {
  */
 export function useSansDoubleAppui() {
   const dernier = useRef<{ bouton: EventTarget | null; instant: number }>({ bouton: null, instant: 0 })
-  return (e: MouseEvent, geste: () => void) => {
+  return (e: MouseEvent, geste: () => void, repart = true) => {
     const double = e.detail > 0 && dernier.current.bouton === e.currentTarget && e.timeStamp - dernier.current.instant < DELAI_DOUBLE_APPUI
-    // Le délai repart à chaque appui, même ignoré : un enfant qui tapote ne change l'état qu'une fois.
-    dernier.current = { bouton: e.currentTarget, instant: e.timeStamp }
+    // Le délai repart à chaque appui, même ignoré : un enfant qui tapote ne change l'état qu'une fois. Sauf avis
+    // contraire, pour un bouton qui avance d'un cran à chaque fois : tapoté, il continue.
+    if (!double || repart) dernier.current = { bouton: e.currentTarget, instant: e.timeStamp }
     if (!double) geste()
   }
 }

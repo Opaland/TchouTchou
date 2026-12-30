@@ -177,7 +177,7 @@ Limites connues de « Ma pièce » :
 - Dans une pièce de 20 m, un petit circuit ne fait que quelques pixels sur le
   plan d'une carte ; une tache de feutre vert dit où il est.
 - Dans une pièce très encombrée (douze meubles serrés), la recherche dure
-  environ deux fois plus longtemps que sans pièce : 5 à 7 secondes mesurées
+  environ trois fois plus longtemps que sans pièce : 5 à 7 secondes mesurées
   dans le navigateur de test, sur une machine occupée, contre 2 à 3 secondes
   sans pièce. Un vrai téléphone n'a pas été chronométré.
 - Sur un écran de moins de 600 px de haut, « Voir les circuits » n'est plus
@@ -203,7 +203,7 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (202 lots).
+`docs/LOTS.md`.
 
 ## À venir
 
@@ -263,6 +263,8 @@ et le confirme. Pour **demander à Claude**, la phrase écrite, la liste des
 rails de la caisse et les circuits trouvés partent chez Anthropic ; n'y écrire
 aucun nom. Pour **compter la caisse**, les photos choisies, la liste des
 pièces et les mesures des rails partent chez Anthropic, avec sa propre clé.
+Comme toute requête web, ces demandes portent aussi le nom et la version du
+navigateur, le type d'appareil et l'adresse du site.
 Les photos sont réduites et redessinées avant l'envoi, et l'application n'en
 garde aucune. Anthropic les traite, et peut les conserver, selon
 [ses propres règles](https://www.anthropic.com/legal/privacy) ; si le modèle

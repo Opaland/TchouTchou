@@ -16,6 +16,7 @@ type Souci = NonNullable<ReturnType<typeof useAssistant.getState>['souci']>
 
 const SOUCIS: Record<Souci, string> = {
   cle: 'La clé a été refusée. Vérifiez‑la dans Réglages.',
+  acces: 'La clé est bonne, mais ce compte Anthropic n’a pas accès au modèle demandé. Regardez les droits de la clé dans la console Anthropic.',
   credit: 'Votre compte Anthropic n’a plus de crédit.',
   limite: 'Votre compte Anthropic a atteint sa limite d’utilisation. Attendez quelques minutes.',
   surcharge: 'Le service d’Anthropic est surchargé ou en panne. Réessayez dans quelques minutes.',
@@ -24,6 +25,7 @@ const SOUCIS: Record<Souci, string> = {
   delai: 'La réponse a mis trop longtemps. La demande a pu être comptée sur votre compte.',
   refus: 'Claude n’a pas voulu répondre à cette demande. Écrivez-la autrement.',
   illisible: 'La réponse n’a pas pu être lue. Vous pouvez réessayer.',
+  demande: 'Le service d’Anthropic a refusé la demande, sans raison que l’application reconnaisse : un réglage du compte, ou une version trop ancienne de l’application.',
   version: 'Le service d’Anthropic a changé : l’application doit être mise à jour.',
   perime: 'L’application a changé depuis l’ouverture : touchez « Mettre à jour » en haut de l’écran s’il est proposé, sinon rechargez la page, puis réessayez.',
   lourd: 'La demande est trop grosse.',
@@ -75,7 +77,7 @@ export function DemandePerdue({ apres }: { apres: () => void }) {
  * possible, l'agent chercherait avec les mêmes rails et ne ferait que coûter.
  */
 export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
-  const { envie, ouvert, deplier, etape, message, choix, souci, ecrire, lancer, arreter, recommencer, revoir } = useAssistant()
+  const { envie, ouvert, deplier, etape, message, choix, souci, viser, chercherCle, ecrire, lancer, arreter, recommencer, revoir } = useAssistant()
   const cle = useCle((s) => s.cle)
   const { cotes, ouvrir, aller } = useMagasin()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
@@ -97,7 +99,24 @@ export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
     const cible = corps.current?.querySelector<HTMLElement>(vue === 'code' ? 'input' : vue === 'saisie' ? 'textarea' : '[role=status]')
     cible?.focus({ preventScroll: true })
     corps.current?.scrollIntoView({ block: 'nearest' })
+    // Sur un petit écran, le texte ne tient pas avec le champ : c'est le champ, et ses boutons, qui restent sous les yeux.
+    if (vue === 'code') {
+      corps.current?.querySelector('.actions')?.scrollIntoView({ block: 'nearest' })
+      cible?.scrollIntoView({ block: 'nearest' })
+    }
   }, [vue])
+
+  // Revenu de Réglages, clé saisie : l'encart est tout en bas des idées, on y mène.
+  const encart = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (!viser) return
+    const tour = requestAnimationFrame(() => {
+      useAssistant.setState({ viser: false })
+      encart.current?.querySelector('summary')?.focus({ preventScroll: true })
+      encart.current?.scrollIntoView({ block: 'start' })
+    })
+    return () => cancelAnimationFrame(tour)
+  }, [viser])
 
   const demander = (e: FormEvent) => {
     e.preventDefault()
@@ -124,7 +143,7 @@ export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
   }
 
   return (
-    <details className="assistant" open={ouvert} onToggle={(e) => deplier(e.currentTarget.open)}>
+    <details className="assistant" ref={encart} open={ouvert} onToggle={(e) => deplier(e.currentTarget.open)}>
       <summary>Demander à Claude</summary>
       <div ref={corps}>
       {!cle ? (
@@ -134,6 +153,7 @@ export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
             type="button"
             className="bouton"
             onClick={() => {
+              chercherCle()
               viserCle()
               aller('reglages')
             }}
@@ -149,7 +169,7 @@ export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
           <button type="button" className="bouton" onClick={(e) => stop.appuyer(e, arreter)} {...stop.props}>
             {stop.arme ? 'Oui, arrêter et perdre la réponse' : 'Arrêter'}
           </button>
-          <p className="note">Arrêter n’annule pas ce qui est déjà parti : cela peut être facturé.</p>
+          <p className="note">Arrêter n’annule pas ce qui est déjà parti&nbsp;: cela peut être facturé.</p>
         </>
       ) : etape === 'reponse' ? (
         <>
@@ -198,7 +218,7 @@ export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
           </p>
           <div className="code">
             <label htmlFor="code-assistant">
-              Pour envoyer, tapez en chiffres : <strong className="mot">{code[0]}</strong>
+              Pour envoyer, tapez en chiffres&nbsp;: <strong className="mot">{code[0]}</strong>
             </label>
             <input id="code-assistant" type="text" inputMode="numeric" autoComplete="off" maxLength={8} value={tape} aria-invalid={faux} onChange={(e) => setTape(e.target.value)} />
           </div>
@@ -235,11 +255,12 @@ export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
               {typo(SOUCIS[souci])}
             </p>
           )}
-          {souci === 'cle' && (
+          {(souci === 'cle' || souci === 'acces') && (
             <button
               type="button"
               className="bouton"
               onClick={() => {
+                chercherCle()
                 viserCle()
                 aller('reglages')
               }}

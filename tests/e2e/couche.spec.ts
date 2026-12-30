@@ -12,15 +12,20 @@ async function ouvrir(page: Page, taille: { width: number; height: number }) {
   await page.getByRole('button', { name: 'En relief' }).click()
   await expect(page.locator('canvas')).toBeVisible()
 }
-/** Les boutons de la scène que le doigt ne peut pas toucher en leur centre. */
-const horsDePortee = (page: Page) =>
-  scene(page).evaluate((s) =>
+/**
+ * Les boutons de la scène que le doigt ne peut pas toucher en leur centre. Un bouton non affiché en est un, sauf
+ * `ranges` : là où l'écran en range exprès (les compteurs, partition ouverte).
+ */
+const horsDePortee = (page: Page, ranges = false) =>
+  scene(page).evaluate((s, ranges) =>
     [...s.querySelectorAll('button')]
+      .filter((b) => !ranges || b.getClientRects().length > 0)
       .filter((b) => {
         const r = b.getBoundingClientRect()
         return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
       })
       .map((b) => b.getAttribute('aria-label') ?? b.textContent),
+    ranges,
   )
 
 test.describe('au doigt', () => {
@@ -35,6 +40,28 @@ test.describe('au doigt', () => {
       expect(await horsDePortee(page)).toEqual([])
       await page.getByRole('button', { name: 'Arrêt' }).tap()
       await expect(page.getByRole('button', { name: 'Arrêt' })).toHaveAttribute('aria-pressed', 'true')
+    })
+  }
+
+  for (const taille of COUCHES) {
+    test(`téléphone couché, ${taille.width} × ${taille.height} : la partition ouverte laisse les boutons ronds à portée, même en choisissant un train`, async ({ page }) => {
+      await ouvrir(page, DEBOUT)
+      await page.setViewportSize(taille)
+      await expect(scene(page)).toHaveAttribute('data-plein', 'true')
+      const clochettes = page.getByRole('button', { name: 'Clochettes', exact: true })
+      await clochettes.tap()
+      const portee = page.locator('.partition .portee')
+      await expect(portee).toBeVisible()
+      expect(await horsDePortee(page, true)).toEqual([])
+      const choisir = page.getByRole('button', { name: 'Changer de train' })
+      await choisir.tap()
+      // Le choix défile : seuls les boutons ronds comptent ici.
+      const ronds = () => scene(page).evaluate((s) => [...s.querySelectorAll('.rond')].filter((b) => b.getClientRects().length > 0).filter((b) => { const r = b.getBoundingClientRect(); return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }).map((b) => b.getAttribute('aria-label')))
+      expect(await ronds()).toEqual([])
+      await choisir.tap()
+      await expect(portee).toBeVisible()
+      await clochettes.tap()
+      await expect(portee).toHaveCount(0)
     })
   }
 
@@ -87,6 +114,39 @@ test.describe('au doigt', () => {
     await page.goBack()
     await expect(scene(page)).toHaveAttribute('data-plein', 'false')
     await expect(page.getByRole('heading', { name: 'Essai' })).toBeVisible()
+  })
+
+  test('couché pendant le mode casque : à la sortie, la scène prend l’écran comme si on venait de coucher le téléphone', async ({ page }) => {
+    await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('refusé')) })
+    await ouvrir(page, DEBOUT)
+    await page.getByRole('button', { name: 'Dans la locomotive' }).tap()
+    await page.getByRole('button', { name: 'Mode casque' }).tap()
+    await page.setViewportSize(COUCHES[0]!)
+    // Train en route, un appui qui frôle le bouton ne fait pas sortir du casque.
+    const sortie = page.getByRole('button', { name: /quitter le mode casque/i })
+    await sortie.tap()
+    await expect(sortie).toHaveText('Oui, quitter le mode casque')
+    await expect(scene(page)).toHaveAttribute('data-casque', 'true')
+    await page.waitForTimeout(500)
+    await sortie.tap()
+    await expect(scene(page)).toHaveAttribute('data-casque', 'false')
+    await expect(scene(page)).toHaveAttribute('data-plein', 'true')
+    // Un nouveau tour dans le casque, commencé en grand, y ramène aussi.
+    await page.getByRole('button', { name: 'Mode casque' }).tap()
+    await deuxAppuis(sortie, (b) => b.tap())
+    await expect(scene(page)).toHaveAttribute('data-plein', 'true')
+    await page.setViewportSize(DEBOUT)
+    await expect(scene(page)).toHaveAttribute('data-plein', 'false')
+  })
+
+  test('monté dans la locomotive téléphone couché, puis redressé sur un tout petit écran : levier et klaxon sont à l’écran', async ({ page }) => {
+    await ouvrir(page, { width: 568, height: 320 })
+    await page.getByRole('button', { name: 'Dans la locomotive' }).tap()
+    await expect(scene(page)).toHaveAttribute('data-plein', 'true')
+    await page.setViewportSize({ width: 320, height: 568 })
+    await expect(scene(page)).toHaveAttribute('data-plein', 'false')
+    await expect(page.getByRole('button', { name: 'Klaxon du train' })).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => horsDePortee(page)).toEqual([])
   })
 
   test('qui lit les pièces à sortir, plus bas, et tourne son téléphone, continue sa lecture', async ({ page }) => {

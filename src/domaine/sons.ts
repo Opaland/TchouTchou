@@ -246,7 +246,8 @@ export interface NoteCarillon {
 }
 
 /**
- * Le carillon de gare de TchouTchou, composé pour l'application. Il ne reprend
+ * Le carillon de gare de TchouTchou. Ses quatre hauteurs, à l'octave près, sont celles d'une phrase du carillon de
+ * Westminster (air du XVIIIe siècle, libre de droits) ; le rythme, lui, est à nous. Il ne reprend
  * ni les notes (do, sol, la bémol, mi bémol), ni les sauts, ni le rythme de
  * l'indicatif de la SNCF, qui est une œuvre protégée : un test le vérifie.
  */
@@ -326,11 +327,11 @@ export const RAPPEL = { hauteur: 1400, duree: 0.05, volume: 1.4, ecart: 0.15 }
 /** Secondes d'attente avant de redemander un son resté introuvable ; la dernière vaut pour toutes les suivantes. */
 const REPRISES = [2, 10, 30, 60]
 
-/** Arrivé autant de fois illisible, le fichier est tenu pour abîmé : le retélécharger n'y changerait rien. */
+/** Arrivé autant de fois illisible, ou absent du site, le fichier est tenu pour perdu : le redemander n'y changerait rien. */
 const ABIMES = 3
 
 /**
- * Le son a échoué `echecs` fois, dont `abimes` en arrivant illisible, la dernière il y a `depuis` secondes :
+ * Le son a échoué `echecs` fois, dont `abimes` en arrivant illisible ou en n'étant pas sur le site, la dernière il y a `depuis` secondes :
  * faut-il le redemander ?
  */
 export function aRedemander(echecs: number, depuis: number, abimes = 0): boolean {

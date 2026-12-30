@@ -73,7 +73,7 @@ test('dans une pièce dessinée, une idée déjà montée garde son drapeau et s
   expect(await memoire(page)).toHaveLength(12)
 })
 
-test('un meuble ajouté fait repartir la mémoire des idées ; le même meuble renommé, non', async ({ page }) => {
+test('un meuble ajouté fait repartir la mémoire des idées ; la pièce rouverte sans rien toucher, non', async ({ page }) => {
   await arriverAvec(page, { inventaire: COFFRET_50, piece: SALON })
   await idees(page)
   expect(await memoire(page)).toHaveLength(6)

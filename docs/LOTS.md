@@ -513,6 +513,15 @@ encore essayé sur un vrai Android, un vrai iPhone, un vrai iPad ni un vrai Mac.
 | --- | --- | --- | --- |
 | 260 | Mettre TchouTchou sur l’écran d’accueil, et savoir quand il marche sans réseau | 922, 923 (voisines : 8, lot 96) | ✅ |
 
+## 37. Les petites issues (lot 261)
+
+Un passage sur les issues « bas » ou de moins de deux heures, zone par zone. Restent
+ouvertes celles qui demandent un choix du propriétaire, un vrai appareil ou plus de temps.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+| --- | --- | --- | --- |
+| 261 | Plus de cent petits défauts réparés, de la caisse au jeu | la liste est dans la PR | ✅ |
+
 ## Déjà en ligne
 
 | Version | Ce qui est arrivé |

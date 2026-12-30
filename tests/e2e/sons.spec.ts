@@ -402,7 +402,7 @@ test('le train à grande vitesse porte son nom, roule et klaxonne en vrai', asyn
   await rouleBien(page)
   await expect.poll(async () => (await sondeSon(page))!.lecture, { timeout: 20_000 }).toBeGreaterThan(0.8)
   await pret(page, 'grandeVitesseDeuxTons')
-  await page.getByRole('button', { name: 'Deux tons du train' }).click()
+  await page.getByRole('button', { name: 'Deux tons : avertisseur du train' }).click()
   expect((await sondeSon(page))!.avertisseur).toBe('fichier')
   // Le choix est gardé sous son nouveau nom.
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1') ?? '{}').modele)).toBe('grandeVitesse')
@@ -458,6 +458,8 @@ test('le carillon de gare : quatre notes à l’arrêt du train, qui ne sont pas
   await expect.poll(async () => (await sondeSon(page))?.fichiers.carillonCloche, { timeout: 30_000 }).toBe('echec')
   expect((await sondeSon(page))!.carillons).toBe(0)
   const avant = await nombreOscillos(page)
+  // Un petit doigt appuie deux fois : le second appui, pendant que le train freine, ne fait pas taire le carillon.
+  await page.getByRole('button', { name: 'Arrêter le train' }).click()
   await arreter(page)
   await expect.poll(async () => (await sondeSon(page))!.carillons, { timeout: 15_000 }).toBe(1)
   const notes = await notesDepuis(page, avant)
@@ -607,7 +609,7 @@ test('hors ligne : les sons déjà entendus se rejouent sans réseau, gardés pa
       for (const nom of noms) for (const r of await (await caches.open(nom)).keys()) adresses.push(new URL(r.url).pathname.split('/').pop()!)
       return adresses.sort()
     })
-  await expect.poll(gardes).toEqual(FICHIERS)
+  await expect.poll(gardes, { timeout: 30_000 }).toEqual(FICHIERS)
 
   // Plus de réseau pour les sons : après un rechargement, ils viennent de l'appareil.
   await page.route('**/sons/*.mp3', (route) => route.abort())

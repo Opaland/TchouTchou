@@ -53,6 +53,8 @@ interface EtatComptage {
   ecartes: number
   /** Une analyse partie a été arrêtée, ou perdue par un rechargement : elle a pu être facturée. */
   interrompue: 'arret' | 'rechargement' | null
+  /** La demande a quitté l'appareil : avant, arrêter ne coûte rien. */
+  parti: boolean
   /** Heure de départ de l'analyse en cours. */
   debut: number | null
   resultat: Comptage | null
@@ -79,6 +81,10 @@ interface EtatComptage {
   /** Le versement ne peut plus s'annuler : le comptage versé n'est plus gardé. */
   lacherVerse: () => void
   accuserVersement: () => void
+  /** « Compris » : l'analyse perdue par un rechargement ne se dit plus. */
+  accuserPerte: () => void
+  /** On sait déjà qu'il n'y a pas de réseau : on le dit avant de parler de payer. */
+  signalerHorsLigne: () => void
 }
 
 const session = (): Storage | null => {
@@ -132,27 +138,25 @@ function relire(nom: string): Verse | null {
   }
 }
 
+/** La marque reste jusqu'à « Compris », ou au comptage suivant : rechargée deux fois, la page le dit encore. */
 function envoiPerdu(): boolean {
   try {
-    const perdu = session()?.getItem(NOM_ENVOI) === '1'
-    session()?.removeItem(NOM_ENVOI)
-    return perdu
+    return session()?.getItem(NOM_ENVOI) === '1'
   } catch {
     return false
   }
 }
 
 /** L'écran de comptage refermé, sans photo ni résultat. */
-const VIDE = { ouvert: false, photos: [], etape: 'choix' as const, souci: null, trop: false, ecartes: 0, interrompue: null, resultat: null, quantites: {}, verse: false }
+const VIDE = { ouvert: false, photos: [], etape: 'choix' as const, souci: null, trop: false, ecartes: 0, interrompue: null, parti: false, resultat: null, quantites: {}, verse: false }
 
 let prochain = 1
 let enCours: AbortController | null = null
-/** Vrai dès que la demande a quitté l'appareil. */
-let parti = false
 const gardee = relire(NOM_RELECTURE)
 const verseeGardee = relire(NOM_VERSE)
 
 export const useComptage = create<EtatComptage>()((set, get) => ({
+  parti: false,
   ouvert: false,
   photos: [],
   etape: 'choix',
@@ -167,13 +171,16 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
   versee: verseeGardee,
   ouvrir: () => set((s) => ({ ouvert: true, etape: s.etape === 'attente' ? 'attente' : s.resultat && s.photos.length === 0 ? 'relecture' : s.etape })),
   fermer: () => set({ ouvert: false }),
-  choisir: (fichiers) =>
+  choisir: (fichiers) => {
+    // Une nouvelle photo efface l'avis de l'analyse perdue : sa marque part avec lui.
+    if (get().interrompue === 'rechargement') marquerEnvoi(false)
     set((s) => {
       const images = fichiers.filter((f) => f.type.startsWith('image/'))
       const place = PHOTOS_MAX - s.photos.length
       const nouvelles = images.slice(0, Math.max(0, place)).map((fichier) => ({ id: prochain++, fichier, apercu: URL.createObjectURL(fichier), illisible: false }))
       return { photos: [...s.photos, ...nouvelles], trop: images.length > place, ecartes: fichiers.length - images.length, souci: null, interrompue: null }
-    }),
+    })
+  },
   retirer: (id) =>
     set((s) => {
       s.photos.filter((p) => p.id === id).forEach((p) => URL.revokeObjectURL(p.apercu))
@@ -185,17 +192,22 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
     if (etape === 'attente' || photos.length === 0 || photos.some((p) => p.illisible)) return
     const abandon = new AbortController()
     enCours = abandon
-    parti = false
-    set({ souci: null, interrompue: null, etape: 'attente', debut: Date.now() })
+    marquerEnvoi(false)
+    set({ souci: null, interrompue: null, parti: false, etape: 'attente', debut: Date.now() })
     const images: ImageEnvoyee[] = []
+    let enMain = photos[0]!
     try {
       // L'une après l'autre : six grandes photos décodées ensemble peuvent manquer de mémoire sur un téléphone.
       for (const p of photos) {
+        enMain = p
         images.push(await reduire(p.fichier))
         if (abandon.signal.aborted) return
       }
     } catch {
-      if (!abandon.signal.aborted) set({ souci: 'photo', etape: 'choix', debut: null })
+      if (abandon.signal.aborted) return
+      // Avec six photos, on ne devine pas laquelle : elle est marquée.
+      get().marquerIllisible(enMain.id)
+      set({ souci: 'photo', etape: 'choix', debut: null })
       return
     }
     // Le client Anthropic est lourd : il n'est chargé que pour une analyse. Sans lui, ou sans réseau, rien ne part.
@@ -207,10 +219,11 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
       return
     }
     marquerEnvoi(true)
-    parti = true
+    set({ parti: true })
     const issue = await analyse.analyser(cle, pieces, images, abandon.signal)
     if (abandon.signal.aborted) return
-    if (issue.ok) marquerEnvoi(false)
+    // Seule une coupure ressemble à un rechargement : une clé refusée ou un compte sans crédit n'ont rien perdu.
+    if (issue.ok || (issue.echec !== 'reseau' && issue.echec !== 'abandon')) marquerEnvoi(false)
     // Une page qui se recharge coupe la demande, et cela ressemble à une panne de réseau : la marque reste un instant,
     // pour que la page suivante dise l'analyse perdue. Si celle-ci est encore là, c'était bien une panne : on l'efface.
     else window.setTimeout(() => enCours === abandon && marquerEnvoi(false), 1000)
@@ -227,7 +240,7 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
     enCours?.abort()
     enCours = null
     marquerEnvoi(false)
-    set({ etape: 'choix', debut: null, interrompue: parti ? 'arret' : null })
+    set({ etape: 'choix', debut: null, interrompue: get().parti ? 'arret' : null })
   },
   allerA: (etape) => set((s) => (etape === 'relecture' && !s.resultat ? {} : { etape })),
   regler: (id, quantite) =>
@@ -240,6 +253,8 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
   oublier: () => {
     get().photos.forEach((p) => URL.revokeObjectURL(p.apercu))
     garder(null)
+    // L'avis d'une analyse perdue part avec le comptage : sa marque aussi.
+    marquerEnvoi(false)
     set({ ...VIDE })
   },
   verser: (avant) => {
@@ -248,6 +263,7 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
     photos.forEach((p) => URL.revokeObjectURL(p.apercu))
     const versee = { resultat, quantites, avant }
     garder(null)
+    marquerEnvoi(false)
     garderVerse(versee)
     set({ ...VIDE, verse: true, versee })
   },
@@ -268,4 +284,9 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
     set({ versee: null })
   },
   accuserVersement: () => set({ verse: false }),
+  accuserPerte: () => {
+    marquerEnvoi(false)
+    set({ interrompue: null })
+  },
+  signalerHorsLigne: () => set({ souci: 'horsligne' }),
 }))

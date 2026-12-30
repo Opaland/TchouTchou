@@ -80,6 +80,22 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   train. Le plan de la pièce est deux fois plus grand sur les cartes d’idées.
 - **De la fiche d’un circuit à « Ma pièce ».** « Modifier ma pièce » est sous le
   plan de la pièce ; on revient ensuite au même circuit.
+- « Décorer » dit quand des arbres, des vaches ou la gare attendent faute de place, et
+  un bouton permet de les oublier.
+- Voix allumée dans le guide de montage, toucher la consigne la fait redire.
+- Réglages : après avoir enregistré la clé, un bouton ramène à « Demander à Claude », là
+  où vous en étiez.
+- Réglages : « Sans réseau » dit la place que l’application prend sur l’appareil.
+- Copie de secours : avant de remplacer ce qu’il y a sur l’appareil, un bouton propose
+  d’en enregistrer une copie.
+- **À quai dans la locomotive, téléphone debout, on voit le train et plus seulement sa
+  locomotive.** Le regard recule davantage pendant que les voyageurs montent.
+- « Chef de gare » : une table encore fermée répond quand on la touche ; elle dit, aussi
+  à voix haute, quel niveau réussir d’abord.
+- Jeu libre : un circuit qui ne se joue pas se reconnaît dans la liste avant qu’on le
+  touche ; touché, il dit pourquoi, juste sous son bouton et à voix haute.
+- Jeu : sur ordinateur, les touches du clavier sont annoncées, au menu et au survol des
+  boutons.
 
 #### Préparations
 
@@ -188,6 +204,105 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   l’une sous l’autre quand deux ne tiennent plus côte à côte.
 - **« Envoyer ce circuit sur un autre appareil » a l’air d’un bouton,** et le code à
   viser vient à l’écran quand on le touche.
+- « Modifier ce circuit » alors qu’un autre est en cours : la question s’ouvre entière à
+  l’écran, prête sur « Continuer le mien ».
+- La marque « Monté aujourd’hui » n’a plus le bord d’un bouton.
+- La fiche et « Mes circuits » comptent les tunnels à sortir, comme la carte des idées.
+  Plus de tunnels posés que dans la caisse : le tableau « Ce qui reste » dit combien il
+  en manque.
+- « Je veux… » : le premier choix ne fait plus descendre les boutons sous le doigt, et
+  un rayon ouvert garde un titre court.
+- Ne plus garder un circuit déjà monté laisse sa carte à sa place dans les idées.
+- Après un défi gardé, un deuxième « retour » ramène à l’écran d’où l’on était parti.
+- « Ma pièce » s’ouvre sur son titre même après une pièce effacée, sans trait au milieu
+  d’une page courte, et ses deux-points ne passent plus seuls à la ligne.
+- « Imprimer » rappelle que le tableau sortira aussi quand on l’a coché.
+- L’arbre des listes de pièces est le même que sur le plan, et se voit mieux sur le
+  vert.
+- Circuits de rêve : la taille s’écrit comme ailleurs, et un rêve déjà gardé le dit.
+- Un lien de circuit abîmé le dit dans l’alignement de la page.
+- Au clavier, on voit en entier le contour du plan choisi sur une carte.
+- Compter par photo : une réponse illisible dit que l’analyse a pu être comptée sur le
+  compte.
+- Atelier : « Le bout arrive de travers » dit maintenant quoi faire ; « Reprendre mon
+  circuit » a son propre dessin ; une note rappelle qu’on touche un rail du plan pour le
+  changer ; les pièces éteintes se voient mieux.
+- Atelier : quand la boucle se ferme, un second appui un peu lent ne retire plus la
+  dernière pièce.
+- Page imprimée : le nom du circuit de l’atelier y est, et ni la phrase d’état ni la
+  question « un circuit est déjà en cours ».
+- Guide de montage : sur les plus petits téléphones, « Je ne la trouve pas » et le bilan
+  tiennent à l’écran, et « C’est noté » cache moins le plan.
+- Guide de montage : toucher deux fois « Revenir d’une pièce » ne recule que d’une
+  pièce ; appuyer encore et encore recule toujours.
+- Fin du guide : sur tablette, la fête ne fait plus descendre les boutons, qui ont la
+  largeur de son cadre ; la voix dit le bravo en entier.
+- « Enlever le drapeau » dit d’avance combien de montages partent avec lui ; ce bouton
+  et « Annuler » sont plus grands, et au clavier on ne perd plus sa place.
+- Demander à Claude : les conseils reçus et payés restent là quand la page se recharge,
+  tant que l’onglet est ouvert et que la caisse n’a pas changé.
+- Compter avec des photos : sans réseau, l’application le dit tout de suite, avant de
+  parler de payer. Et elle n’écrit « chez Anthropic » qu’une fois les photos parties.
+- Compter avec des photos : une photo qui ne se lit pas est désignée, les remarques se
+  lisent photo par photo, et un seul bouton sert à réessayer.
+- Compter avec des photos : quand le compte n’a pas accès au modèle, ou quand la demande
+  est refusée, le message ne dit plus que la clé est mauvaise ni qu’une mise à jour
+  suffira.
+- L’avis « une analyse était en cours » reste jusqu’à « Compris », même si la page se
+  recharge deux fois ; il ne revient pas après un comptage versé ou oublié.
+- Réglages : décocher « Se souvenir de la clé » la retire aussitôt de l’appareil, et le
+  risque se lit avant de cocher, puis en grand. Pendant qu’on tape une autre clé, la
+  case ne touche plus à celle déjà gardée.
+- « Mes circuits » et les idées comptent les tunnels posés à la main, comme la fiche.
+- Réglages : si deux mesures sont fausses, les deux sont dites ensemble.
+- Réglages : un seul bouton rouge à la fois, et les liens ont la couleur de
+  l’application.
+- Crédits des sons : chaque lien dit où il mène au lieu d’afficher un nom de fichier.
+- Mes rails : l’annulation retrouvée plusieurs jours après dit « Dernier changement »,
+  plus « vient de changer ».
+- Mes rails : coller « Rails : 12 » dans un nombre donne 12. Les trois véhicules
+  tiennent sur une ligne sur un grand écran.
+- À sortir de la caisse : les pièces sont dans le même ordre que dans « Mes rails ».
+- Petits écrans : le nombre à taper reste visible dans « Demander à Claude », et l’avis
+  de sauvegarde abîmée prend moins de place.
+- Mémoire pleine : un réglage du train qui ne s’enregistre pas est signalé, lui aussi.
+- Sauvegarde abîmée : quand la place manque pour des décors, l’application n’annonce
+  plus qu’elle les a ajoutés.
+- **Le carillon de gare sonne aussi quand un petit doigt appuie deux fois sur « Arrêt
+  ».** Le second appui le faisait taire.
+- **Tout « Coupé » dans « Au calme » : en relief, le bouton « Son » est éteint.** Le
+  toucher dit où remettre le son.
+- **La vache et les canards ne crient plus plusieurs fois à la fois** quand on les
+  touche sans arrêt : ils sautent toujours, leur cri finit avant de recommencer.
+- **Le sifflet de secours de la vapeur, sans réseau, dure jusqu’au bout.** Il s’arrêtait
+  net, à un moment différent à chaque fois.
+- **Page défilée ou téléphone en veille, le carillon et les voyageurs ne sonnent plus en
+  retard au retour.**
+- **Téléphone couché, on sort du mode casque ou de la caméra sur la vue en grand**, et
+  plus sur un bandeau.
+- **Train en route, le mode casque se quitte en deux appuis**, comme le plein écran :
+  glisser le téléphone dans le casque frôle ce bouton.
+- **Très petit téléphone redressé pendant qu’on conduit : le levier et le klaxon
+  reviennent à l’écran.**
+- **Très petit téléphone couché : les clochettes ouvertes ne couvrent plus les boutons
+  ronds**, on les referme par le même bouton.
+- **Les noms des huit trains sont un peu plus grands** sur un téléphone debout et une
+  fenêtre basse.
+- Jeu : un aiguillage touché deux fois de suite ne revient plus à sa place, et il répond
+  encore à l’enfant qui tapote.
+- Jeu : « Demi-tour » à l’arrêt ne dit plus que le train repart, et le bouton du klaxon
+  s’allume même sans le son.
+- Jeu : le temps qu’il fait dit son nom quand on le change, le brouillard a un dessin
+  bien visible, et « Recommencer » garde le temps choisi.
+- Jeu : dans la cabine, après un demi-tour, on voit la voie et non l’intérieur du train
+  ; couché ou sur ordinateur, la locomotive prend moins de place.
+- Jeu : si l’appareil perd l’image, le jeu le dit et attend qu’elle revienne.
+- En quittant le jeu, on retrouve sa place dans la liste et le bouton d’où l’on venait.
+- Un lien de circuit ou de caisse ouvert pendant une partie se montre tout de suite.
+- Jeu libre : les clochettes ont leur taille normale vues de près, et les voitures du
+  train rapide ne se chevauchent plus sur un petit circuit.
+- Jeu : un train raccroché de nuit garde ses lumières, et ce qui apparaît sous la pluie
+  luit comme le reste.
 
 #### Préparations techniques
 
@@ -200,6 +315,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   gardent leur dessin.
 - Des parcours de test au clavier et à deux joueurs, et les niveaux 7 et 8 réussis
   même après une longue attente.
+- Le README dit ce qu’une demande à Anthropic porte en plus (navigateur, type
+  d’appareil, adresse du site).
+- Les commentaires des contrôles GitHub ne promettent plus quatre parts de même durée.
+- Un son absent du site n’est plus redemandé chaque minute ; pendant un défi, page
+  cachée, le son s’endort ; la carte graphique est rendue quand une vue en relief échoue
+  ; la caméra demandée puis abandonnée se referme.
+- L’application se télécharge un peu plus légèrement pour marcher sans réseau : environ
+  50 fichiers vides ou inutiles en moins.
+- Avant de publier, la chaîne vérifie mieux qu’aucun contrôle n’a été oublié ou coupé
+  trop tôt.
+- De nouveaux essais automatiques gardent le plein écran, le retour du jeu vers son
+  menu, une mesure de pièce à moitié effacée et le bouton « On l’a monté ! ».
+- Deux copies du projet ne peuvent plus se tromper de version pendant les essais.
 
 ### Le moteur
 
@@ -213,6 +341,21 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 - **« Croiser deux trains » trouve ses boucles avec toutes les longueurs de rails
   essayées**, même quand les vôtres sont un peu plus longs ou plus courts.
+- Un fichier de décors modifié à la main ne peut plus mettre un tunnel en haut d’un pont
+  ni deux décors sur une même droite.
+- Demander à Claude : quand la caisse n’a pas assez de pièces pour la demande, Claude
+  l’apprend et peut le dire.
+
+#### Préparations techniques
+
+- Une boîte pleine de grands circuits répond plus vite : leurs formes ne se relisent
+  qu’une fois, et en un seul passage.
+- La collection ne se recalcule plus à chaque retour.
+- Les remarques venues du service perdent tous leurs caractères invisibles ; la garde
+  des décors abîmés a ses tests.
+- De nouveaux essais automatiques gardent la composition des trains, les deux trains sur
+  une même voie, leur vitesse, leurs couleurs et la pièce retenue sur l’appareil.
+
 
 ## 1.8.1 — 29 décembre 2026
 

@@ -62,5 +62,5 @@ const ANCIENS: Record<string, ModeleLoco> = { rapide: 'grandeVitesse' }
 
 export function locomotive(id: string | null | undefined): Locomotive {
   const cherche = (id && Object.hasOwn(ANCIENS, id) ? ANCIENS[id] : id) ?? null
-  return LOCOMOTIVES.find((l) => l.id === cherche) ?? LOCOMOTIVES[0]!
+  return LOCOMOTIVES.find((l) => l.id === cherche) ?? LOCOMOTIVES.find((l) => l.id === MODELE_DEFAUT)!
 }

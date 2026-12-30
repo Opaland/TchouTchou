@@ -13,13 +13,33 @@ export const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', 
 
 const traduire = (s: string, table: Record<string, string>) => [...s].map((x) => table[x] ?? x).join('')
 
-function plusPetiteRotation(s: string): string {
-  let meilleur = s
-  for (let i = 1; i < s.length; i++) {
-    const r = s.slice(i) + s.slice(0, i)
-    if (r < meilleur) meilleur = r
+/**
+ * Le rang où commence la plus petite rotation d'une suite, en un seul passage : essayer chaque départ coûtait
+ * le carré de la longueur (issue 223). Deux départs se comparent ; quand l'un perd, tout ce qu'il a lu est écarté.
+ */
+export function debutDeRotation(s: ArrayLike<string>): number {
+  const n = s.length
+  let i = 0
+  let j = 1
+  let k = 0
+  while (i < n && j < n && k < n) {
+    const a = s[(i + k) % n]!
+    const b = s[(j + k) % n]!
+    if (a === b) {
+      k++
+      continue
+    }
+    if (a > b) i += k + 1
+    else j += k + 1
+    if (i === j) j++
+    k = 0
   }
-  return meilleur
+  return Math.min(i, j)
+}
+
+function plusPetiteRotation(s: string): string {
+  const i = debutDeRotation(s)
+  return s.slice(i) + s.slice(0, i)
 }
 
 function canonique(s: string): string {
@@ -27,12 +47,19 @@ function canonique(s: string): string {
   return [s, traduire(s, MIROIR), retour, traduire(retour, MIROIR)].map(plusPetiteRotation).sort()[0] ?? s
 }
 
+/** La signature de chaque circuit déjà vu : avec une boîte pleine, chaque appui les demandait toutes de nouveau (issue 225). */
+const connues = new WeakMap<Circuit, { elements: Circuit['elements']; cle: string }>()
+
 /**
  * Signature identique pour deux circuits qui ne diffèrent que par le point de
  * départ, le sens de parcours ou un retournement en miroir.
  */
 export function signature(c: Circuit): string {
-  return canonique(c.elements.map(lettre).join(''))
+  const deja = connues.get(c)
+  if (deja?.elements === c.elements) return deja.cle
+  const cle = canonique(c.elements.map(lettre).join(''))
+  connues.set(c, { elements: c.elements, cle })
+  return cle
 }
 
 const MINI: Record<string, string> = { e: 'E', E: 'e' }

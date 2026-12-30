@@ -65,7 +65,11 @@ export default defineConfig({
       // Le moteur du jeu dépasse les 2 Mo que le cache accepte par défaut.
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
-        globIgnores: ['**/analyse-*.js', '**/node.browser-*.js'],
+        // Le reste ne sert jamais ici : les alphabets devanagari et vietnamien de la police, et les lecteurs
+        // de fichiers d'image du moteur du jeu, dont les textures sont toutes dessinées par le code.
+        globIgnores: ['**/analyse-*.js', '**/node.browser-*.js', '**/*-devanagari-*.woff2', '**/*-vietnamese-*.woff2', '**/*TextureLoader-*.js'],
+        // Les effets vidés par `sansWebGPU` laissent chacun un fichier vide : rien à télécharger.
+        manifestTransforms: [(entrees) => ({ manifest: entrees.filter((e) => e.size > 0) })],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
       manifest: {

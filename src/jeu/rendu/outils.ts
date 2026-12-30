@@ -114,6 +114,11 @@ const BASE: Record<Genre, { rugosite: number; metal: number; neige: number; moti
   nuage: { rugosite: 1, metal: 0, neige: 0 },
 }
 
+/** Mouillée, une matière est plus lisse : elle luit. */
+export const mouillee = (rugosite: number, mouille: number) => rugosite * (1 - 0.6 * mouille)
+/** Combien de lumières une matière compte à la fois. */
+export const lumieres = (sobre: boolean) => (sobre ? 3 : 8)
+
 /** Une matière par couleur, genre et motif, et par scène. */
 export function peinture(scene: Scene, couleur: string, o: Reglage = {}): PBRMaterial {
   const reg = registre(scene)
@@ -126,8 +131,9 @@ export function peinture(scene: Scene, couleur: string, o: Reglage = {}): PBRMat
   m = new PBRMaterial(cle, scene)
   m.albedoColor = lineaire(couleur)
   m.metallic = base.metal
-  m.roughness = base.rugosite
-  m.maxSimultaneousLights = 8
+  // Née sous la pluie, elle luit déjà ; hors du niveau le plus fin, elle compte autant de lumières que les autres.
+  m.roughness = mouillee(base.rugosite, reg.etat.mouille)
+  m.maxSimultaneousLights = lumieres(reg.sobre)
   if (nom) m.albedoTexture = motif(scene, nom, o.echelle)
   if (genre === 'sol' || nom === 'tuiles' || nom === 'planches') {
     m.bumpTexture = relief(scene, nom!, nom === 'tuiles' ? 5 : genre === 'sol' ? 1.6 : 2.5, o.echelle)

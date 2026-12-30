@@ -18,6 +18,8 @@ describe('vitesse du train', () => {
     expect(vitesseCible('vite', 5, 1)).toBeGreaterThanOrEqual(plat * 0.66)
     // Une descente ne freine pas.
     expect(vitesseCible('vite', -0.3, 0)).toBeGreaterThanOrEqual(plat)
+    // Et ne lance pas le train : au plus 8 % de mieux, même à pic.
+    expect(vitesseCible('vite', -5, 0)).toBeCloseTo(plat * 1.08, 6)
   })
 
   it('accélère et freine progressivement, sans dépasser la cible', () => {
@@ -44,6 +46,8 @@ describe('vitesse du train', () => {
   it('penche vers l’intérieur de la courbe, plus fort quand ça va vite, sans se coucher', () => {
     expect(devers(300, 0)).toBe(0)
     expect(devers(0, 1 / 182)).toBe(0)
+    // À l'arrêt dans une courbe à droite : zéro, et non « moins zéro ».
+    expect(devers(0, -1 / 182)).toBe(0)
     expect(devers(300, 1 / 182)).toBeGreaterThan(devers(150, 1 / 182))
     expect(devers(300, -1 / 182)).toBe(-devers(300, 1 / 182))
     expect(Math.abs(devers(5000, 1))).toBeLessThanOrEqual(8)
@@ -108,6 +112,14 @@ describe('parcours le long de la voie', () => {
       { x: 10, y: 0, z: 10 },
     ])
     expect(p.pente(p.total / 4)).toBeCloseTo(Math.SQRT1_2, 3)
+  })
+
+  it('sur un tour minuscule, la courbure ne regarde pas plus loin qu’un quart de tour', () => {
+    // Un triangle de 3 cm de tour, regardé à 15 mm : un demi-tour, donc le même point devant et derrière.
+    const p = creerParcours([{ x: 0, y: 0, z: 0 }, { x: 10, y: 0, z: 0 }, { x: 5, y: Math.sqrt(75), z: 0 }])
+    expect(p.total).toBeCloseTo(30, 6)
+    // Au coin (10, 0), on tourne de 120 degrés vers la gauche, vus à 7,5 mm.
+    expect(p.courbure(10)).toBeCloseTo((2 * Math.PI) / 3 / 7.5, 6)
   })
 
   it('donne la pente (positive en montée) et une courbure signée', () => {

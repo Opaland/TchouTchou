@@ -8,6 +8,7 @@ import { lireNombre } from './nombre'
  * À l'entrée, le nombre est sélectionné : taper le remplace au lieu de s'y ajouter.
  * Les chiffres et la virgule restent tels qu'on les tape (retirer la virgule ferait de « 2,5 » un 25) ; les lettres,
  * elles, ne s'affichent pas : une lettre de trop ne change rien, et ce qui suit la première est coupé.
+ * Un texte collé ne compte que s'il contient un seul nombre (« Rails : 12 ») ; sinon rien ne change.
  * Ce qui ne se lit pas ne change rien : la valeur d'avant la saisie revient, même si le « 0 » de « 0,5 »
  * l'avait retirée en route.
  */
@@ -25,6 +26,16 @@ export function ChampNombre({ valeur, nom, regler }: { valeur: number; nom: stri
       onFocus={(e) => {
         avant.current = valeur
         e.target.select()
+      }}
+      onPaste={(e) => {
+        const colle = e.clipboardData.getData('text')
+        if (!/\p{L}/u.test(colle)) return
+        e.preventDefault()
+        const nombres = colle.match(/[-−]?\p{Nd}+(?:[.,]\p{Nd}+)?/gu) ?? []
+        const lu = nombres.length === 1 ? lireNombre(nombres[0]!) : null
+        if (lu === null) return
+        setTexte(String(lu))
+        regler(lu)
       }}
       onChange={(e) => {
         const saisie = e.target.value.slice(0, 12)

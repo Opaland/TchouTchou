@@ -39,7 +39,7 @@ import { creerCiel, TEMPS } from './ciel'
 import { creerEffets, fumee, precipitations, type Effets } from './effets'
 import type { Qualite } from './qualite'
 import { creerSocle } from '../../babylon/socle'
-import { allumer, auSol, figer, marquerRepere, peinture, lineaire, registre, rouleau, tourner, U, type Repere } from './outils'
+import { allumer, auSol, figer, lumieres, marquerRepere, mouillee, peinture, lineaire, registre, rouleau, tourner, U, type Repere } from './outils'
 import { bonhomme, vehicule, type Objet } from './vehicules'
 import { piliers, rail } from './voie'
 
@@ -132,6 +132,9 @@ function numero(scene: Scene, n: number | string): StandardMaterial {
   m.fogEnabled = false
   return m
 }
+
+/** Ce qui luit la nuit, reconnu au nom de sa matière. */
+const LUMINEUX = /(lampe|vitre|braise)\//
 
 /** Ce que saute un voyageur, dans l'échelle de son quai, et sa taille pendant la fête : on doit le voir au téléphone. */
 const HAUTEUR_SAUT = 3
@@ -246,6 +249,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     for (const m of liste.flatMap((x) => x.maillages)) {
       casters.add(m)
       effets?.porterOmbre(m)
+      if (LUMINEUX.test(m.name)) effets?.porterHalo(m)
     }
     objets.set(id, liste)
     // Un wagon attelé au tout dernier moment redessine la rame en pleine fête.
@@ -364,6 +368,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   const definirVue = (v: Vue) => {
     vue = v
     camera.detachControl()
+    contenu?.voirDeLoin(v === 'table')
     brumer()
     detacher()
     // Au ras du sol, les panneaux des gares boucheraient la vue.
@@ -423,8 +428,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     const p = partie()
     const r = choisi()
     const loco = r.vehicules.indexOf('locomotive')
-    // En jeu libre, quand sa locomotive pousse, on se penche à l'avant du train : ses passagers restent derrière.
-    const pousse = vue === 'cabine' && sienne(r.id) && loco > 0
+    // Quand sa locomotive pousse, on se penche à l'avant du train : ses passagers restent derrière.
+    const pousse = vue === 'cabine' && loco > 0
     const recul = pousse ? 0 : r.vehicules.slice(0, loco).reduce((s, g) => s + longueurVehicule(r, g), 0)
     const milieu = 58 * (r.echelle ?? 1)
     const moi = poseDuTrain(p.reseau, r, recul + milieu)
@@ -435,9 +440,11 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     if (vue === 'cabine') {
       // Penché à la fenêtre de la cabine : la chaudière passe sur le côté, et la voie qui vient se voit.
       const devant = poseDuTrain(p.reseau, r, Math.max(0, recul - 220))
+      // Dans une image large, la chaudière en prendrait plus d'un tiers : on se penche davantage.
+      const cote = moteur.getRenderWidth() > 1.2 * moteur.getRenderHeight() ? 6 : 4.8
       // Les locomotives de la fiche sont plus hautes ou plus longues : on se penche un peu plus loin.
       const poste = pousse ? { avance: milieu * U + 2, haut: 9.2 } : (objets.get(r.id)?.find((x) => x.loco)?.poste ?? { avance: -3, haut: 9.2 })
-      camera.setPosition(ici.add(sens.scale(poste.avance)).add(gauche.scale(4.8)).add(new Vector3(0, poste.haut, 0)))
+      camera.setPosition(ici.add(sens.scale(poste.avance)).add(gauche.scale(cote)).add(new Vector3(0, poste.haut, 0)))
       // À l'avant du train qu'on pousse, la voie qui vient est celle devant son nez.
       let au = auSol(devant.x, devant.y, devant.z)
       if (pousse) {
@@ -608,7 +615,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   const mettreEffets = () => {
     const t = TEMPS[ambiance]
     effets?.detruire()
-    const halos = scene.meshes.filter((m): m is Mesh => /(lampe|vitre|braise)\//.test(m.name))
+    const halos = scene.meshes.filter((m): m is Mesh => LUMINEUX.test(m.name))
     effets = creerEffets(scene, camera, ciel.soleil, casters, { qualite: socle.qualite, nuit: t.nuit, rayons: t.rayons, halos })
     nature.regler(socle.qualite)
     pluie?.dispose(false)
@@ -619,14 +626,17 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   const habiller = () => {
     const t = TEMPS[ambiance]
     const reg = registre(scene)
+    // L'appareil a pu descendre d'un cran : ce qui naît ensuite suit.
+    reg.sobre = socle.qualite !== 'maximum'
+    reg.vernis = !reg.sobre
     Object.assign(reg.etat, { neige: t.neige, mouille: t.mouille, nuit: t.nuit })
     ciel.appliquer(ambiance, centre)
     brumer()
     detacher()
     for (const m of reg.matieres.values()) {
       const { rugosite } = m.metadata as { rugosite: number }
-      m.roughness = rugosite * (1 - 0.6 * t.mouille)
-      m.maxSimultaneousLights = socle.qualite === 'maximum' ? 8 : 3
+      m.roughness = mouillee(rugosite, t.mouille)
+      m.maxSimultaneousLights = lumieres(reg.sobre)
       if (socle.qualite !== 'maximum' && m.clearCoat.isEnabled) m.clearCoat.isEnabled = false
     }
     allumer(scene, t.nuit)
