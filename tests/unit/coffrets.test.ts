@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { bilan, completer } from '../../src/domaine/atelier'
 import { tracer, type Circuit, type Element } from '../../src/domaine/circuit'
 import { C, D, DESCEND, g, G, L, MONTE } from '../../src/domaine/formes'
-import { catalogue, COFFRETS, COTES_BRIO, COTES_DEFAUT, indexer, totalVoie, type Inventaire } from '../../src/domaine/pieces'
+import { catalogue, COFFRETS, COTES_BRIO, COTES_DEFAUT, dansLOrdre, indexer, totalVoie, type Inventaire } from '../../src/domaine/pieces'
 import { proposer } from '../../src/domaine/solveur'
 import { CAISSE_50 } from './caisses'
 import { compterPas, consigne, consigneAppui } from '../../src/domaine/montage'
@@ -240,4 +240,8 @@ describe('le contenu des coffrets, tel que relevé dans docs/COFFRETS.md', () =>
   it.each([['lillabo-50', 50], ['lillabo-10', 10]])('%s met %i rails dans la caisse', (id, nombre) => {
     expect(totalVoie(COFFRETS.find((c) => c.id === id)!.contenu, cat)).toBe(nombre)
   })
+})
+
+it('les pièces à sortir suivent l’ordre de « Mes rails », et une pièce inconnue vient à la fin', () => {
+  expect(dansLOrdre({ inconnue: 1, tunnel: 1, 'courbe-petite': 2, rampe: 2, 'droite-courte': 1, 'droite-240': 3 }).map(([id]) => id)).toEqual(['droite-240', 'droite-courte', 'courbe-petite', 'rampe', 'tunnel', 'inconnue'])
 })

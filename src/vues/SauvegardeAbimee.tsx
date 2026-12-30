@@ -18,7 +18,7 @@ export function SauvegardeAbimee() {
   }
   return (
     <div className="avis sauvegarde-signalee" role="status">
-      <p>{typo('Une sauvegarde abîmée a été mise de côté : des rails, des circuits, des étoiles ou des réglages peuvent manquer. Vous pouvez l’enregistrer depuis les Réglages.')}</p>
+      <p>{typo('Une sauvegarde abîmée a été mise de côté : il peut manquer des rails, des circuits ou des étoiles.')}</p>
       <div className="actions">
         <button
           type="button"

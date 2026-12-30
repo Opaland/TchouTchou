@@ -36,6 +36,8 @@ interface EtatCle extends Trace {
   /** Rend faux si l'on voulait garder la clé sur l'appareil et qu'il a refusé : elle ne vaut alors que jusqu'à la fermeture. */
   enregistrer: (cle: string, seSouvenir: boolean) => boolean
   effacer: () => void
+  /** La case « Se souvenir » touchée sans nouvelle clé : celle qu'on a s'écrit sur l'appareil, ou en part tout de suite. Rend faux si l'appareil refuse. */
+  garderSurAppareil: (oui: boolean) => boolean
   retablir: () => void
 }
 
@@ -65,6 +67,13 @@ export const useCle = create<EtatCle>()((set, get) => ({
     const { cle: avant, gardee } = get()
     ecrire(null)
     set({ cle: null, gardee: false, precedente: avant ? { cle: avant, gardee } : null })
+  },
+  garderSurAppareil: (oui) => {
+    const { cle, gardee } = get()
+    if (!cle) return true
+    const faite = ecrire(oui ? cle : null)
+    set({ gardee: faite ? oui : gardee, precedente: null })
+    return faite
   },
   retablir: () => {
     const p = get().precedente

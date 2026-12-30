@@ -91,3 +91,12 @@ describe('trains inspirés de vrais trains', () => {
     expect(locomotive(null).id).toBe('electrique')
   })
 })
+
+it('un train inconnu donne le train par défaut, où qu’il soit dans la liste', () => {
+  LOCOMOTIVES.reverse()
+  try {
+    expect(locomotive('fusee').id).toBe(MODELE_DEFAUT)
+  } finally {
+    LOCOMOTIVES.reverse()
+  }
+})

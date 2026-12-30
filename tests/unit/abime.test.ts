@@ -10,6 +10,8 @@ const texte = (state: object, version = 0) => JSON.stringify({ state, version })
 const NEUF = texte({ inventaire: {} })
 const CIRCUIT = { id: 'a', nom: 'Le huit', elements: [{ piece: 'droite-longue' }] }
 
+const ARBRE = { genre: 'arbre', x: 120, y: 80 }
+
 beforeEach(() => localStorage.clear())
 afterEach(() => vi.restoreAllMocks())
 
@@ -28,6 +30,9 @@ describe('reconnaître une sauvegarde abîmée', () => {
     ['un montage dont l’échange de rails ne se lit plus', texte({ montage: { circuit: 'LLLL', etape: 3, absentes: [], adapte: 12 } })],
     ['une demande illisible', texte({ voulu: 'oups' })],
     ['une demande à moitié illisible', texte({ voulu: { 'pilier-tunnel': 1, 'droite-longue': 'deux' } })],
+    ['des décors qui ne sont plus rangés par circuit', texte({ decors: 'oups' })],
+    ['un décor sur deux illisible', texte({ decors: { GGGGGGGG: [ARBRE, { ...ARBRE, x: 'loin' }] } })],
+    ['les décors d’un circuit illisible', texte({ decors: { GGGGGGGG: [ARBRE], '??': [ARBRE] } })],
   ])('%s', (_, t) => expect(estAbime(t)).toBe(true))
 
   it.each([
@@ -35,6 +40,7 @@ describe('reconnaître une sauvegarde abîmée', () => {
     ['ancienne et incomplète', texte({ inventaire: { 'droite-longue': 4 }, espace: { largeur: 2000, profondeur: 1500 } })],
     ['avec un montage et une demande', texte({ montage: { circuit: 'LLLL', etape: 3, absentes: [1] }, voulu: { 'droite-longue': 2 } })],
     ['sans montage, demande remise à zéro', texte({ montage: null, voulu: { 'droite-longue': 0 } })],
+    ['avec ses décors', texte({ decors: { GGGGGGGG: [ARBRE] } })],
     ['avec ses circuits', texte({ favoris: [{ circuit: CIRCUIT, ajoute: 1, monte: { dernier: 2, fois: 1 } }] })],
   ])('mais pas une sauvegarde %s', (_, t) => expect(estAbime(t)).toBe(false))
 })

@@ -306,13 +306,13 @@ const UN_ARBRE = JSON.stringify({ photos: [{ numero: 1, pieces: [{ id: 'arbre', 
 
 const ECHECS: Array<{ nom: string; reponse: Reponse; texte: string; reessayer?: false }> = [
   { nom: 'clé refusée (401)', reponse: erreur(401, 'authentication_error'), texte: 'La clé a été refusée', reessayer: false },
-  { nom: 'clé sans droit (403)', reponse: erreur(403, 'permission_error'), texte: 'La clé a été refusée', reessayer: false },
+  { nom: 'clé sans droit (403)', reponse: erreur(403, 'permission_error'), texte: 'n’a pas accès au modèle', reessayer: false },
   { nom: 'compte sans crédit (402)', reponse: erreur(402, 'billing_error'), texte: 'n’a plus de crédit' },
   { nom: 'compte sans crédit (400)', reponse: erreur(400, 'invalid_request_error', 'Your credit balance is too low to access the API.'), texte: 'n’a plus de crédit' },
   { nom: 'limite du compte (429)', reponse: erreur(429, 'rate_limit_error'), texte: 'a atteint sa limite' },
   { nom: 'service surchargé (529)', reponse: erreur(529, 'overloaded_error'), texte: 'est surchargé ou en panne' },
   { nom: 'service en panne (500)', reponse: erreur(500, 'api_error'), texte: 'est surchargé ou en panne' },
-  { nom: 'demande que le service ne comprend plus (400)', reponse: erreur(400, 'invalid_request_error'), texte: 'Réessayer n’y changera rien', reessayer: false },
+  { nom: 'demande refusée sans raison connue (400)', reponse: erreur(400, 'invalid_request_error'), texte: 'Le service a refusé la demande', reessayer: false },
   { nom: 'modèle retiré (404)', reponse: erreur(404, 'not_found_error'), texte: 'Réessayer n’y changera rien', reessayer: false },
   { nom: 'photos trop lourdes (413)', reponse: erreur(413, 'request_too_large'), texte: 'trop lourdes pour un seul envoi' },
   { nom: 'refus sans raison connue (409)', reponse: erreur(409, 'conflit'), texte: 'L’analyse n’a pas abouti' },
@@ -343,6 +343,8 @@ for (const echec of ECHECS) {
     await expect(page.locator('body')).not.toContainText('essai')
     await expect(page.locator('body')).not.toContainText('credit balance')
     await expect(page.locator('.photos img')).toHaveCount(2)
+    // Un seul bouton pour renvoyer les mêmes photos.
+    await expect(page.getByRole('button', { name: /^(Réessayer|Envoyer et compter)$/ })).toHaveCount(1)
     // Un appui, une demande : l'application ne renvoie jamais d'elle-même une analyse payante.
     expect(recues).toHaveLength(1)
     // Le message et ses boutons sont sous les yeux, pas deux écrans plus bas.
@@ -406,7 +408,7 @@ test('une réponse hostile est bornée, triée et affichée comme du texte', asy
 
   // La remarque est du texte : la balise se lit, elle ne s'exécute pas.
   await page.getByText('4 remarques').click()
-  await expect(page.getByText('Une réponse a été écartée')).toBeVisible()
+  await expect(page.getByText('Une pièce inconnue n’a pas été comptée.')).toBeVisible()
   const remarques = page.locator('.remarques li')
   await expect(remarques.first()).toHaveText('<script>window.pirate = 1</script><img src=x onerror="window.pirate = 2">')
   expect(await page.locator('.remarques script, .remarques img').count()).toBe(0)
@@ -506,6 +508,9 @@ test('« Se souvenir » garde la clé sur l’appareil, en disant le risque ; un
   await franchirLaPorte(page)
   const caseSouvenir = page.getByLabel('Se souvenir de la clé sur cet appareil')
   await expect(caseSouvenir).not.toBeChecked()
+  // Le risque se dit quand on le prend, en taille normale.
+  await expect(page.locator('.cle')).not.toContainText('en clair')
+  await caseSouvenir.check()
   await expect(page.locator('.cle')).toContainText('les extensions du navigateur, et les autres pages publiées à la même adresse que TchouTchou, peuvent la lire')
 
   await saisirCle(page, { seSouvenir: true })
@@ -673,7 +678,9 @@ test('une photo que le navigateur affiche mais ne sait pas réduire : l’erreur
     window.createImageBitmap = () => Promise.reject(new Error('essai'))
   })
   await envoyer(page)
-  await expect(page.getByRole('alert')).toContainText('Une photo n’a pas pu être lue')
+  await expect(page.getByRole('alert')).toContainText('La photo 1 n’a pas pu être lue')
+  // Elle est montrée : avec six photos, on ne devine pas laquelle.
+  await expect(page.locator('.photos li.illisible')).toContainText('Photo 1 illisible')
   await expect(page.getByRole('alert').getByRole('button', { name: 'Réessayer' })).toHaveCount(0)
   expect(recues).toHaveLength(0)
 })
@@ -1104,10 +1111,19 @@ test('sans réseau avant l’envoi : rien ne part, et le message le dit', async 
   await saisirCle(page)
   await choisirPhotos(page, 1)
   await context.setOffline(true)
-  await envoyer(page)
+  await page.getByRole('button', { name: 'Envoyer et compter' }).click()
+  // Ni question d'argent, ni nombre à taper : on le sait déjà.
   await expect(page.getByRole('alert')).toContainText('Pas de réseau : l’analyse n’est pas partie.')
+  await expect(page.locator('.envoi')).toHaveCount(0)
+  const reessayer = page.getByRole('button', { name: 'Réessayer' })
+  await expect(reessayer).toBeFocused()
+  await reessayer.click()
+  await expect(page.getByRole('alert')).toContainText('Pas de réseau')
   expect(recues).toHaveLength(0)
   await context.setOffline(false)
+  await envoyer(page, 'Réessayer')
+  await expect(page.getByRole('heading', { level: 1, name: 'Relire le comptage' })).toBeVisible()
+  expect(recues).toHaveLength(1)
 })
 
 for (const types of [5, 10]) {

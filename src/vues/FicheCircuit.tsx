@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, useRef } from 'react'
 import { enBiais, nombreDeRails, type Circuit, type Element } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
-import { catalogue, indexer, totalVoie } from '../domaine/pieces'
+import { catalogue, dansLOrdre, indexer, totalVoie } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
 import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, defautsDeMontage } from '../domaine/validation'
 import { decorsASortir } from '../domaine/compte-caisse'
@@ -178,7 +178,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const roleTunnel = portent > 0 && abris > 0 ? `(${portent} sous le pont, ${abris} à poser par-dessus)` : portent > 0 ? '(sous le pont)' : '(à poser par-dessus)'
   const liste = (inv: Record<string, number>) => (
     <ul className="liste-pieces">
-      {Object.entries(inv).map(([id, q]) => (
+      {dansLOrdre(inv).map(([id, q]) => (
         <li key={id}>
           <Picto id={id} />
           <strong>{q}</strong>{' '}

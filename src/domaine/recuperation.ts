@@ -116,7 +116,10 @@ export function completer(ici: Donnees, lu: Donnees): Completion {
   if (perso?.elements.length && lu.brouillon?.elements.length && JSON.stringify(perso.elements) !== JSON.stringify(lu.brouillon.elements)) reste.push('atelier')
   const atelier = !prendre ? {} : ici.horsDefi ? { horsDefi: { ...ici.horsDefi, brouillon: lu.brouillon } } : { brouillon: lu.brouillon }
 
-  const decors = Object.entries(lu.decors).filter(([code]) => !Object.hasOwn(ici.decors, code))
+  // Les décors relus prennent les places libres, les plus récents d'abord ; sans place, rien n'entre et rien ne s'annonce.
+  const libres = Math.max(0, CIRCUITS_DECORES_MAX - Object.keys(ici.decors).length)
+  const relus = Object.entries(lu.decors).filter(([code]) => !Object.hasOwn(ici.decors, code))
+  const decors = relus.slice(Math.max(0, relus.length - libres))
 
   return {
     donnees: {
@@ -130,7 +133,7 @@ export function completer(ici: Donnees, lu: Donnees): Completion {
       ecartes: ajouterEcartes(ici.ecartes, lu.ecartes, favoris),
       montesRetires: reunir(lu.montesRetires, ici.montesRetires, MEMOIRE_MAX),
       defisReussis: reunir(lu.defisReussis, ici.defisReussis, DEFIS_MAX),
-      decors: decors.length === 0 ? ici.decors : Object.fromEntries([...decors, ...Object.entries(ici.decors)].slice(-CIRCUITS_DECORES_MAX)),
+      decors: decors.length === 0 ? ici.decors : Object.fromEntries([...decors, ...Object.entries(ici.decors)]),
     },
     reste,
     sansPlace,
