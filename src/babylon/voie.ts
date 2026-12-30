@@ -122,12 +122,14 @@ export interface PiecePosee {
   pose: Pose
 }
 
-export function piecesPosees(circuit: Circuit, cat: Catalogue): PiecePosee[] {
+/** `routes` : les passages à niveau posés à la main, qui habillent leur droite comme la pièce de la caisse. */
+export function piecesPosees(circuit: Circuit, cat: Catalogue, routes: readonly Pose[] = []): PiecePosee[] {
   const { poses } = tracer(circuit, cat)
-  return circuit.elements.flatMap((el, i) => {
-    const type = cat.get(el.piece)
-    return type?.habit ? [{ habit: type.habit, longueur: type.longueur ?? 0, pose: avancerPartiel(poses[i]!, el, cat, 0.5) }] : []
-  })
+  const habiller = (piece: string, pose: Pose): PiecePosee[] => {
+    const type = cat.get(piece)
+    return type?.habit ? [{ habit: type.habit, longueur: type.longueur ?? 0, pose }] : []
+  }
+  return [...circuit.elements.flatMap((el, i) => habiller(el.piece, avancerPartiel(poses[i]!, el, cat, 0.5))), ...routes.flatMap((r) => habiller('passage-a-niveau', r))]
 }
 
 /**

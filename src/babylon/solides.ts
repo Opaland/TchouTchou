@@ -6,11 +6,11 @@
 export type V3 = [x: number, y: number, z: number]
 export type V2 = [u: number, v: number]
 
-/** `peinte` : une simple teinte, qui se réunit aux autres. Vitres et phares s'allument la nuit : ils restent à part. */
+/** `peinte` : une simple teinte, qui se réunit aux autres. Vitres et phares s'allument la nuit, l'eau brille et les nuages changent de teinte : ils restent à part. */
 export interface Matiere {
   couleur: string
   rugosite: number
-  sorte: 'peinte' | 'vitre' | 'phare'
+  sorte: 'peinte' | 'vitre' | 'phare' | 'eau' | 'nuage'
 }
 
 export interface Solide {

@@ -3,6 +3,7 @@ import { construireLocomotive, construireWagon, placerBielle, type Forme } from 
 import type { Lot } from '../babylon/solides'
 import type { GenreVehicule } from '../domaine/materiel'
 import type { ModeleLoco } from '../domaine/locomotives'
+import { mailler } from './lots'
 
 /**
  * Les véhicules du train pour la vue three.js. Leurs formes sont celles de `babylon/vehicules.ts`, les mêmes que dans
@@ -47,25 +48,6 @@ export const OEIL: Record<ModeleLoco, [number, number, number]> = {
 /** Ce qu'un véhicule est, écrit sur l'objet au moment où sa forme est dessinée : les parcours le relisent là. */
 export function genreDessine(v: Vehicule): string {
   return String(v.groupe.userData.genre ?? 'inconnu')
-}
-
-/** Un lot devient un objet : la peinture porte ses teintes dans ses sommets, une vitre ou un phare a sa matière. */
-function mailler(lot: Lot, matiere: THREE.Material): THREE.Mesh {
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(lot.positions, 3))
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(lot.normales, 3))
-  if (!lot.matiere) {
-    const teinte = new THREE.Color()
-    const couleurs = new Float32Array(lot.positions.length)
-    lot.teintes.forEach((t, i) => {
-      teinte.set(t)
-      for (let k = 0; k < 3; k++) teinte.toArray(couleurs, i * 9 + k * 3)
-    })
-    g.setAttribute('color', new THREE.BufferAttribute(couleurs, 3))
-  }
-  const m = new THREE.Mesh(g, matiere)
-  m.castShadow = lot.ombre
-  return m
 }
 
 const peinte = (rugosite: number) => new THREE.MeshStandardMaterial({ roughness: rugosite, vertexColors: true })

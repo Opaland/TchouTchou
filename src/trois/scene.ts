@@ -1,4 +1,5 @@
 import { PLANS_RA, type EtatRA } from '../domaine/ra'
+import { sautVu, viser, type CoinVivant } from '../babylon/vie'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { StereoEffect } from 'three/examples/jsm/effects/StereoEffect.js'
@@ -17,7 +18,7 @@ import { NIVEAUX, niveaux } from '../domaine/relief'
 import type { Inventaire } from '../domaine/pieces'
 import { appuisPoses } from '../domaine/validation'
 import { creerCoffret } from './coffret'
-import { creerPays, type CoinVivant } from './decor'
+import { creerPays } from './decor'
 import { fusionner, separerTeintes } from './fusion'
 import { bande, EPAISSEUR, ouvrages } from './ouvrages'
 import { DEPASSEMENT_ROUTE } from '../domaine/pieces'
@@ -162,14 +163,6 @@ export interface Scene3D {
   /** iPhone : le circuit à taille réelle, au format lu par l'appareil photo. */
   exporterUSDZ: () => Promise<Blob>
   detruire: () => void
-}
-
-/** Ce qui se touche dans le paysage : le repère visé, et la taille du coin en millimètres. */
-const PORTEES: Record<string, { coin: 'gare' | CoinVivant; rayon: number }> = {
-  quai: { coin: 'gare', rayon: 75 },
-  betes: { coin: 'ferme', rayon: 60 },
-  moulin: { coin: 'moulin', rayon: 45 },
-  etang: { coin: 'etang', rayon: 55 },
 }
 
 /** Du plan (x, y, hauteur z) vers three.js (y vers le haut). */
@@ -429,9 +422,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   // Distance, en millimètres, où les deux yeux du mode casque se rejoignent.
   camera.focus = 400
   /** D'où l'on regarde le circuit à l'ouverture : de trois quarts, d'assez haut. */
-  /** Combien de pixels font 100 mm de haut, là où sont les bêtes. */
-  const pixelsPour100 = () => {
-    const pre = reperes.find((r) => r.niveau === 'betes')
+  /** Combien de pixels font 100 mm de haut, là où sont les bêtes, ou la vache posée à la main. */
+  const pixelsPour100 = (coin?: CoinVivant) => {
+    const pre = reperes.find((r) => r.niveau === (coin === 'vache' ? 'animal' : 'betes'))
     if (!pre) return 0
     const bas = pre.point.clone().project(camera)
     const haut = pre.point.clone().setY(pre.point.y + 100).project(camera)
@@ -1020,27 +1013,18 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     toucher(x, y) {
       if (vue !== 'ensemble') return null
       const cote = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion)
-      const ecran = (p: THREE.Vector3) => {
+      const projeter = (p: THREE.Vector3) => {
         const e = p.clone().project(camera)
         return { x: ((e.x + 1) / 2) * toile.clientWidth, y: ((1 - e.y) / 2) * toile.clientHeight, devant: e.z < 1 }
       }
-      // La cible la mieux visée l'emporte : deux coins voisins ne se volent pas l'appui.
-      let mieux: { coin: 'gare' | CoinVivant; part: number } | null = null
-      for (const { niveau, point } of reperes) {
-        const portee = PORTEES[niveau]
-        if (!portee || (portee.coin === 'gare' && arret === null)) continue
-        const milieu = ecran(point)
-        if (!milieu.devant) continue
-        const bord = ecran(point.clone().addScaledVector(cote, portee.rayon))
-        const rayon = Math.max(32, Math.hypot(bord.x - milieu.x, bord.y - milieu.y))
-        const part = Math.hypot(x - milieu.x, y - milieu.y) / rayon
-        if (part <= 1 && (!mieux || part < mieux.part)) mieux = { coin: portee.coin, part }
-      }
-      return mieux?.coin ?? null
+      return viser(x, y, reperes, (point, rayon) => {
+        const milieu = projeter(point)
+        const bord = projeter(point.clone().addScaledVector(cote, rayon))
+        return milieu.devant ? { x: milieu.x, y: milieu.y, rayon: Math.hypot(bord.x - milieu.x, bord.y - milieu.y) } : null
+      }, arret !== null)
     },
     reagir(coin) {
-      // Vu de loin, un saut ordinaire ne fait que quelques pixels, sous le doigt : on le règle pour qu'il en fasse une vingtaine.
-      pays.reagir(coin, (20 / Math.max(1, pixelsPour100())) * 100)
+      pays.reagir(coin, sautVu(pixelsPour100(coin)))
     },
     definirCasque(actif) {
       casque = actif
