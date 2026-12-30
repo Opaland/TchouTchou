@@ -214,6 +214,15 @@ export function webglDisponible(): boolean {
   }
 }
 
+/** Rend la carte graphique d'une scène qui n'a pas pu se construire : le navigateur n'accorde qu'une poignée de contextes. */
+export function rendreLaCarte(toile: HTMLCanvasElement): void {
+  try {
+    ;(toile.getContext('webgl2') ?? toile.getContext('webgl'))?.getExtension('WEBGL_lose_context')?.loseContext()
+  } catch {
+    // Rien à rendre.
+  }
+}
+
 /** Le coup d'œil vers le quai : sa durée, combien de temps on y reste, en secondes, et à combien de millimètres de l'arrêt il commence. */
 const DUREE_COUP_OEIL = 0.6
 const REGARD = 2.5
@@ -648,9 +657,11 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       if (quaiVu && coupOeil > 0) {
         const part = coupOeil * coupOeil * (3 - 2 * coupOeil)
         surLaVoie.copy(camera.quaternion)
+        // Téléphone debout, l'image est étroite : il recule davantage, pour voir le train à quai et pas la seule locomotive.
+        const large = 1 + Math.max(0, 1 - camera.aspect) * 2.6
         // De son siège il aurait les voyageurs contre la vitre : il se lève et recule, pour les voir par-dessus le toit.
-        camera.position.addScaledVector(devant.copy(camera.position).sub(quaiVu).setY(0).normalize(), RECUL_REGARD * part)
-        camera.position.y += HAUTEUR_REGARD * part
+        camera.position.addScaledVector(devant.copy(camera.position).sub(quaiVu).setY(0).normalize(), RECUL_REGARD * large * part)
+        camera.position.y += HAUTEUR_REGARD * large * part
         camera.lookAt(quaiVu)
         camera.quaternion.slerp(surLaVoie, 1 - part)
       }
@@ -1116,6 +1127,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       rendu.setAnimationLoop(null)
       ecoute = null
       entendre = null
+      // Une caméra demandée, accordée après coup, se referme aussitôt.
+      demandeRA++
       void rendu.xr.getSession()?.end().catch(() => undefined)
       observateur.disconnect()
       orbite.dispose()

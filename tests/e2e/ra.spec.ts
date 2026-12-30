@@ -55,3 +55,11 @@ test('sur un écran étroit, la consigne de la caméra reste lisible', async ({ 
   await ouvrirLaCamera(page)
   await expect(page.getByText('Je cherche le sol.')).toBeVisible()
 })
+
+test('changer de vue pendant que la caméra s’ouvre : accordée ensuite, elle se referme aussitôt', async ({ page }) => {
+  await ouvrirLaCamera(page)
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
+  await expect(page.locator('canvas')).toHaveCount(0)
+  await page.evaluate(() => (window as unknown as { accorder: () => void }).accorder())
+  await expect.poll(() => page.evaluate(() => (window as unknown as { fermee?: boolean }).fermee)).toBe(true)
+})

@@ -19,7 +19,7 @@ import { encoder } from '../domaine/partage'
 import { ecouterAppuis, useDeuxGestes } from './appui'
 import { typo } from './typo'
 import { useDecors } from './Decorer'
-import { creerScene, webglDisponible, type EtatGare, type Reprise, type Scene3D, type Vue } from '../trois/scene'
+import { creerScene, rendreLaCarte, webglDisponible, type EtatGare, type Reprise, type Scene3D, type Vue } from '../trois/scene'
 import { creerSon, type SonTrain } from '../trois/son'
 
 interface Props {
@@ -107,8 +107,12 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
   const [panne, setPanne] = useState(false)
   const [casque, setCasque] = useState(false)
   const [plein, setPlein] = useState(false)
+  /** La scène a pris l'écran parce que le téléphone est couché, sans qu'on touche le bouton. */
+  const pleinDeLuiMeme = useRef(false)
   // Train en route, un doigt qui frôle le bouton ne referme pas le plein écran : il faut deux appuis.
   const reduction = useDeuxGestes(plein && !(casque && vue === 'locomotive') && allure !== 'arret')
+  // Glisser le téléphone dans le casque frôle souvent ce bouton-là : même prudence.
+  const sortieCasque = useDeuxGestes(casque && vue === 'locomotive' && allure !== 'arret')
   const [arAndroid, setArAndroid] = useState(false)
   const [iphone] = useState(apercuIphone)
   const [dansLaPiece, setDansLaPiece] = useState(false)
@@ -193,6 +197,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
       scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels, caisse, decors, origine, animations: lirePreferences(), reprise: souvenir?.circuit === encoder(circuit) ? souvenir.reprise : undefined })
     } catch {
       // Le navigateur annonce WebGL mais refuse de créer la scène.
+      rendreLaCarte(c)
       c.remove()
       toile.current = null
       queueMicrotask(() => setPanne(true))
@@ -287,7 +292,8 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
     const suivre = () => {
       if (document.fullscreenElement) return
       setCasque(false)
-      setPlein(false)
+      // Agrandie parce que le téléphone est couché, la scène n'a pas demandé le vrai plein écran : sa fin ne la concerne pas.
+      if (!pleinDeLuiMeme.current) setPlein(false)
     }
     document.addEventListener('fullscreenchange', suivre)
     return () => document.removeEventListener('fullscreenchange', suivre)
@@ -333,7 +339,18 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
     if (!document.hidden) reveillerSon()
   }
 
+  /** Les trois familles d'« Au calme » sont coupées : allumé, le haut-parleur mentirait. */
+  const toutCoupe = Object.values(prefs.volumes).every((v) => v === 'coupe')
+  const sonAllume = prefs.son && !toutCoupe
+  const [avisSon, setAvisSon] = useState(false)
+  useEffect(() => {
+    if (!avisSon) return
+    const fin = window.setTimeout(() => setAvisSon(false), 6000)
+    return () => window.clearTimeout(fin)
+  }, [avisSon])
+
   const basculerSon = () => {
+    if (toutCoupe) return setAvisSon(true)
     const suivant = garder({ son: !prefs.son })
     if (suivant.son) reveillerSon(suivant)
     else {
@@ -344,7 +361,10 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
 
   const choisirAllure = (a: Allure) => {
     // Un train qu'on arrête entre en gare : le carillon sonne quand il s'immobilise.
-    reveillerSon()?.definirArretDemande(a === 'arret' && allure !== 'arret')
+    const sonne = reveillerSon()
+    if (a !== 'arret') sonne?.definirArretDemande(false)
+    // Un second appui sur « Arrêt » pendant qu'il freine n'efface pas la demande.
+    else if (allure !== 'arret') sonne?.definirArretDemande(true)
     // Reprendre le levier, c'est reprendre la conduite.
     enRoute.current = false
     setVersLaGare(false)
@@ -425,14 +445,14 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
   // remet à sa place. Qui la réduit au bouton n'est pas contredit.
   const couche = useSyncExternalStore(suivreCouche, estCouche)
   const etaitCouche = useRef(couche)
-  const pleinDeLuiMeme = useRef(false)
   const derniereVue = useRef<Vue>('ensemble')
   const etaitAuPupitre = useRef(auPupitre)
-  const occupe = plein || casque || dansLaPiece || !possible || panne
-  const occupeEnCeMoment = useRef(occupe)
-  useEffect(() => {
-    occupeEnCeMoment.current = occupe
-  }, [occupe])
+  const ailleurs = casque || dansLaPiece
+  const occupe = plein || ailleurs || !possible || panne
+  /** Couché pendant le mode casque ou la caméra : la scène prendra l'écran à la sortie. */
+  const aAgrandir = useRef(false)
+  /** Redressé dans la locomotive : le levier est à ramener à l'écran une fois la scène revenue à sa place. */
+  const aPlacer = useRef(false)
   useEffect(() => {
     const vientDeSeCoucher = couche && !etaitCouche.current
     etaitCouche.current = couche
@@ -442,21 +462,27 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
     const pupitrePris = auPupitre && !etaitAuPupitre.current
     etaitAuPupitre.current = auPupitre
     // Qui lit la liste des pièces, plus bas, n'a pas demandé la 3D : elle ne lui saute pas aux yeux.
-    if (couche && ((vientDeSeCoucher && regardee.current) || montee) && !occupeEnCeMoment.current) {
+    if (!couche) aAgrandir.current = false
+    else if (vientDeSeCoucher && ailleurs) aAgrandir.current = true
+    if (couche && ((vientDeSeCoucher && regardee.current) || montee || aAgrandir.current) && !occupe) {
+      aAgrandir.current = false
       pleinDeLuiMeme.current = true
       queueMicrotask(() => setPlein(true))
     } else if (!couche && pleinDeLuiMeme.current) {
       pleinDeLuiMeme.current = false
+      aPlacer.current = plein && vue === 'locomotive'
       queueMicrotask(() => setPlein(false))
     }
     // Petit écran debout : le levier, le klaxon ou la manette étaient sous le bord. La page remonte d'autant, jamais plus haut
     // que la scène, pour qu'on freine sans la chercher du doigt.
-    if ((montee || pupitrePris) && !couche) {
+    const revenue = aPlacer.current && !occupe
+    if (occupe ? couche : revenue) aPlacer.current = false
+    if ((montee || pupitrePris || revenue) && !couche) {
       const cadre = surface.current?.getBoundingClientRect()
       const cache = cadre ? Math.min(cadre.bottom - window.innerHeight, cadre.top) : 0
       if (cache > 0) window.scrollBy(0, Math.ceil(cache))
     }
-  }, [couche, vue, auPupitre])
+  }, [couche, vue, auPupitre, plein, ailleurs, occupe])
 
   // Le bouton « retour » du téléphone quitte le plein écran ou le mode casque, pas la fiche.
   useRetour(plein || casque, () => {
@@ -467,6 +493,8 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
 
   const basculerCasque = async () => {
     const actif = !casque
+    // Sorti du casque, le téléphone toujours couché, on retrouve la scène en grand comme avant d'y entrer.
+    if (actif && plein && pleinDeLuiMeme.current) aAgrandir.current = true
     setCasque(actif)
     setPlein(false)
     setChoix(false)
@@ -561,14 +589,14 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
       ) : casqueActif ? (
         // Dans un casque en carton on ne touche pas l'écran, et un bouton vu d'un seul œil gêne :
         // il n'en reste qu'un, au milieu, là où les deux images se rejoignent.
-        <button type="button" className="bouton sortie-casque" onClick={basculerCasque}>
-          Quitter le mode casque
+        <button type="button" className="bouton sortie-casque" {...sortieCasque.props} onClick={(e) => sortieCasque.appuyer(e, () => void basculerCasque())}>
+          {sortieCasque.arme ? 'Oui, quitter le mode casque' : 'Quitter le mode casque'}
         </button>
       ) : (
         <>
           <div className="reglages-train" role="group" aria-label="Réglages de la vue">
-            <button type="button" className="rond" aria-pressed={prefs.son} aria-label="Son" title={prefs.son ? 'Couper le son' : 'Mettre le son'} onClick={basculerSon}>
-              <Icone nom={prefs.son ? 'son' : 'muet'} />
+            <button type="button" className="rond" aria-pressed={sonAllume} aria-label="Son" title={toutCoupe ? 'Le son est coupé dans Réglages' : prefs.son ? 'Couper le son' : 'Mettre le son'} onClick={basculerSon}>
+              <Icone nom={sonAllume ? 'son' : 'muet'} />
             </button>
             <button type="button" className="rond" aria-pressed={prefs.nuit} aria-label="Nuit" title={prefs.nuit ? 'Revenir au jour' : 'Passer à la nuit'} onClick={() => garder({ nuit: !prefs.nuit })}>
               <Icone nom={prefs.nuit ? 'nuit' : 'jour'} />
@@ -685,7 +713,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
                 <span>Pupitre</span>
               </button>
             )}
-            <button type="button" className="avertisseur" aria-label={`${loco.avertisseur} du train`} onClick={avertir}>
+            <button type="button" className="avertisseur" aria-label={loco.id === 'grandeVitesse' ? 'Deux tons : avertisseur du train' : `${loco.avertisseur} du train`} onClick={avertir}>
               <Icone nom="avertisseur" />
               <span>{loco.avertisseur}</span>
             </button>
@@ -697,6 +725,11 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
             )}
           </div>
         </>
+      )}
+      {avisSon && !casqueActif && (
+        <p className="aide info" role="status">
+          {typo('Le son est coupé dans Réglages, « Au\u00a0calme ».')}
+        </p>
       )}
       {message && (
         <p className="aide erreur" role="status">
