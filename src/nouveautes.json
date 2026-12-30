@@ -1,9 +1,9 @@
 {
-  "version": "1.12.0",
+  "version": "1.13.0",
   "date": "2026-12-30",
   "points": [
-    "« Surprends-moi » ouvre un circuit jamais montré, le train en marche.",
-    "« Le circuit du jour » reste le même jusqu’au soir et change le lendemain.",
-    "Dans « Je veux… », on choisit combien de rails."
+    "Dans « Ma pièce », on touche un meuble puis l’endroit où il va, sans glisser.",
+    "« Défaire » ramène les meubles déplacés ou retirés, l’un après l’autre.",
+    "« Appuis lents », dans « Au calme », ignore les appuis en double."
   ]
 }

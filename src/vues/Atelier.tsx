@@ -1,5 +1,5 @@
 import { useRetour } from '../etat/retour'
-import { DELAI_GARDE, sansRepetition, useDeuxGestes } from './appui'
+import { delaiDappui, DELAI_GARDE, sansRepetition, useDeuxGestes } from './appui'
 import { useCarillonDefi } from './carillon'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
@@ -208,7 +208,7 @@ export function Atelier() {
     const section = page.current
     section?.classList.add('gele')
     window.clearTimeout(degel.current)
-    degel.current = window.setTimeout(() => section?.classList.remove('gele'), GEL)
+    degel.current = window.setTimeout(() => section?.classList.remove('gele'), delaiDappui(GEL))
   }, [fini, enChoix])
   useEffect(() => () => window.clearTimeout(degel.current), [])
   // La boucle qui s'ouvre ou se ferme redessine le plan et ses boutons : celui qu'on touchait a pu disparaître.

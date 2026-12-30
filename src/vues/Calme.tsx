@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ecrirePreferences, lirePreferences, type Famille, type PreferencesTrain, type Volume } from '../etat/preferences'
+import { garderAppuisLents, useAppuisLents } from '../etat/appuisLents'
 import { typo } from './typo'
 
 const FAMILLES: { id: Famille; nom: string; aide: string }[] = [
@@ -21,6 +22,7 @@ const MOUVEMENTS = [
 /** « Au calme » : doser les sons par famille, et arrêter un par un les mouvements du train. */
 export function Calme() {
   const [prefs, setPrefs] = useState(lirePreferences)
+  const lents = useAppuisLents((s) => s.lents)
   // L'appareil demande moins d'animations : il passe avant les réglages d'ici.
   const [reduit] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const garder = (changement: Partial<PreferencesTrain>) => {
@@ -30,7 +32,7 @@ export function Calme() {
   }
   return (
     <div className="calme">
-      <p>{typo('Pour une oreille sensible, ou pour le soir. Ces réglages restent sur cet appareil.')}</p>
+      <p>{typo('Pour une oreille sensible, une main lente, ou pour le soir. Ces réglages restent sur cet appareil ; seul « Appuis lents » part aussi avec la copie de secours.')}</p>
       {FAMILLES.map((f) => (
         <fieldset key={f.id}>
           <legend>{f.nom}</legend>
@@ -55,6 +57,16 @@ export function Calme() {
           </label>
         ))}
         <p className="note">{typo('Sans « Le train tressaute », à la fin d’un niveau de « Chef de gare », le train ne fait pas de tour et personne ne saute.')}</p>
+      </fieldset>
+      <fieldset>
+        <legend>Toucher l’écran</legend>
+        <label data-appuis-lents>
+          <input type="checkbox" checked={lents} aria-describedby="aide-appuis-lents" onChange={(e) => garderAppuisLents(e.target.checked)} />
+          Appuis lents
+        </label>
+        <p className="note" id="aide-appuis-lents">
+          {typo('Pour une main qui touche deux fois sans le vouloir : un second appui au même endroit ne compte pas s’il suit le premier de moins d’une seconde environ. Les « + » et « − » des comptes et le klaxon répondent toujours.')}
+        </p>
       </fieldset>
     </div>
   )

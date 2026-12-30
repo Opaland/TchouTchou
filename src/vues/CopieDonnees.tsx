@@ -3,6 +3,7 @@ import { contenu, COPIE_MAX, ecrireCopie, lireCopie, nomDeFichier, type Contenu,
 import { completer, type Completion, type Reste } from '../domaine/recuperation'
 import type { Donnees } from '../domaine/sauvegarde'
 import type { Effacee } from '../etat/decote'
+import { annulerAppuisLents, appuisLents, reprendreAppuisLents } from '../etat/appuisLents'
 import { copieAnnulable, useMagasin } from '../etat/magasin'
 import { annulerReprise, lireJeu, reprendreJeu } from '../jeu/progression'
 import { effacerSauvegardes, remettreSauvegardes, sauvegardesDeCote, type Abimee } from './abimees'
@@ -86,7 +87,7 @@ export function CopieDonnees() {
   const { reprendreCopie, completerCopie, annulerCopie } = etat
   const annulable = copieAnnulable(etat)
   const ajout = etat.avantCopie?.ajout
-  const [lue, setLue] = useState<{ donnees: Donnees; date: number | null; jeu: unknown; abimee?: true } | null>(null)
+  const [lue, setLue] = useState<{ donnees: Donnees; date: number | null; jeu: unknown; appuisLents?: boolean; abimee?: true } | null>(null)
   // `tour` change à chaque message, même répété : le même refus deux fois de suite se voit et s'annonce de nouveau.
   const [message, setMessage] = useState<{ ok: boolean; texte: string; tour: number; focus: boolean } | null>(null)
   const fichier = useRef<HTMLInputElement>(null)
@@ -113,7 +114,7 @@ export function CopieDonnees() {
     const maintenant = Date.now()
     const donnees = useMagasin.getState()
     const nom = nomDeFichier(maintenant)
-    telecharger(ecrireCopie(donnees, maintenant, lireJeu()), 'application/json', nom)
+    telecharger(ecrireCopie(donnees, maintenant, lireJeu(), appuisLents()), 'application/json', nom)
     if (!suite) setLue(null)
     const quoi = dire(contenu(donnees))
     const etoiles = aDesEtoiles(lireJeu())
@@ -137,7 +138,7 @@ export function CopieDonnees() {
       return
     }
     setMessage(null)
-    setLue({ donnees: lecture.donnees, date: lecture.date, jeu: lecture.jeu, abimee: lecture.abimee })
+    setLue({ donnees: lecture.donnees, date: lecture.date, jeu: lecture.jeu, appuisLents: lecture.appuisLents, abimee: lecture.abimee })
   }
 
   const ajouter = () => {
@@ -147,6 +148,7 @@ export function CopieDonnees() {
     const { sansPlace } = completerCopie(lue.donnees)
     // Rien de la reprise d'avant ne doit s'annuler avec cet ajout : les étoiles du jeu n'y sont pas.
     reprendreJeu(undefined)
+    reprendreAppuisLents(false)
     const plein = sansPlace > 0 ? ` La boîte est pleine : ${pluriel(sansPlace, 'circuit')} n’y ${sansPlace > 1 ? 'sont' : 'est'} pas entré${sansPlace > 1 ? 's' : ''}. Gardez le fichier.` : ''
     direMessage(true, `C’est ajouté : ${quoi}.${plein}`, true)
     setLue(null)
@@ -156,6 +158,7 @@ export function CopieDonnees() {
     if (!lue) return
     reprendreCopie(lue.donnees)
     reprendreJeu(lue.jeu)
+    reprendreAppuisLents(lue.appuisLents === true)
     const quoi = dire(contenu(lue.donnees))
     direMessage(true, quoi ? `La copie est en place : ${quoi}, avec ses mesures de rails.` : 'La copie est en place : la caisse est vide.', true)
     setLue(null)
@@ -259,7 +262,7 @@ export function CopieDonnees() {
       {lue && !fait && (
         <div ref={question} className="avis question-copie" role="group" aria-label="Reprendre cette copie ?" tabIndex={-1}>
           <p>
-            {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${apporte}`)}
+            {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${apporte}${lue.appuisLents && !appuisLents() ? ' Elle allumera aussi « Appuis lents ».' : ''}`)}
           </p>
           <p>
             <strong>{typo(ici ? `Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : 'Cet appareil est vide : rien ne sera perdu.')}</strong>
@@ -319,6 +322,7 @@ export function CopieDonnees() {
               onClick={() => {
                 annulerCopie()
                 annulerReprise()
+                annulerAppuisLents()
                 const quoi = dire(contenu(useMagasin.getState()))
                 direMessage(true, quoi ? `C’est annulé : cet appareil a retrouvé ${quoi}, et ses mesures.` : 'C’est annulé : cet appareil est de nouveau vide.', true)
               }}

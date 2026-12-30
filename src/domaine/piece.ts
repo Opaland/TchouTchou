@@ -167,6 +167,17 @@ export function reglerMeuble(piece: Piece, id: string, reglage: ReglageMeuble): 
 }
 
 /**
+ * Amène le milieu d'un meuble là où l'on a touché, au centimètre, sans le laisser traverser un mur : touché près
+ * d'un bord, le sol le range contre ce bord. La même pièce, telle quelle, s'il n'y a rien à bouger.
+ */
+export function amenerMeuble(piece: Piece, id: string, ou: { x: number; y: number }): Piece {
+  const m = piece.meubles.find((x) => x.id === id)
+  if (!m) return piece
+  const suite = reglerMeuble(piece, id, { x: arrondir(ou.x - m.largeur / 2), y: arrondir(ou.y - m.profondeur / 2) })
+  return memeSol(piece, suite) ? piece : suite
+}
+
+/**
  * Tourne un meuble d'un quart de tour autour de son centre, sans changer sa taille.
  * `null` quand, tourné, il ne tient plus entre les murs : on ne le rabote pas.
  */
