@@ -1,0 +1,8 @@
+/* « Miroir » sur la fiche, et la proposition de retourner dans « Dans ma pièce ». */
+.bloc-miroir { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; min-width: 0; }
+.bloc-miroir .bouton { min-height: 3.75rem; flex: none; max-width: 100%; }
+.bloc-miroir .note { flex: 1 1 12rem; margin: 0; }
+.bloc-miroir .note:empty { flex: 0 0 0; }
+.miroir-propose { display: grid; gap: 0.7rem; justify-items: start; }
+.miroir-propose .bouton { min-height: 3.75rem; max-width: 100%; }
+@media print { .bloc-miroir, .miroir-propose .bouton { display: none; } }

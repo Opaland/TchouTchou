@@ -18,6 +18,7 @@ import { assainirAvancement, type Avancement } from '../domaine/montage'
 import { decoder, couperNom, depuisFragment, encoder, lettre, nomPropre } from '../domaine/partage'
 import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
+import { retourner } from '../domaine/miroir'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, avantsSains, CAISSES_MAX, changeDeCotes, CHANGEMENTS_MAX, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, NOM_CAISSE_MAX, NOM_MAX, type Brouillon, type CaisseDAvant, type CaisseRangee, type Donnees, type Favori } from '../domaine/sauvegarde'
 import { ficheARouvrir, pieceARouvrir, retenirFiche, retenirPieceOuverte } from './reouverture'
@@ -87,6 +88,8 @@ interface Etat extends Donnees {
   remettrePiece: () => void
   aller: (o: Onglet) => void
   ouvrir: (c: Circuit | null, vue?: VueCircuit) => void
+  /** « Miroir » : le circuit ouvert, retourné ; s'il est gardé, c'est retourné qu'on le retrouvera. */
+  retournerOuvert: () => void
   /** Le circuit d'où l'on a ouvert « le deuxième », tant que la fiche de l'un des deux est ouverte. Jamais gardé sur l'appareil. */
   paire: Paire | null
   ouvrirDeuxieme: (paire: Omit<Paire, 'revenu'>) => void
@@ -560,6 +563,15 @@ export const useMagasin = create<Etat>()(
       ouvrir: (ouvert, vue = 'plan') => {
         if (!ouvert) oublierFragment()
         set({ ouvert, vueOuverture: vue, pieceOuverte: false, marquage: null, dejaGarde: null, recu: null, paire: null })
+      },
+      retournerOuvert: () => {
+        const c = get().ouvert
+        if (!c) return
+        const ouvert = retourner(c)
+        const garde = get().favoris.find((f) => f.circuit.id === c.id && encoder(f.circuit) === encoder(c))
+        // L'adresse d'un lien rouvrirait l'ancien côté ; pas gardé, c'est elle seule qui le retrouve : elle reste.
+        if (garde) oublierFragment()
+        set((s) => ({ ouvert, marquage: null, ...(garde ? { favoris: s.favoris.map((f) => (f === garde ? { ...f, circuit: { ...f.circuit, elements: ouvert.elements } } : f)) } : {}) }))
       },
       paire: null,
       ouvrirDeuxieme: (paire) => {

@@ -41,6 +41,8 @@ import { compteImprime, nouvelleVueVoulue } from '../etat/preferences'
 import { MaPiece } from './MaPiece'
 import { DansLaPiece, PlaceAuSol } from './PlanPiece'
 import { NotesCircuit } from './NotesCircuit'
+import { Miroir } from './Miroir'
+import { enMiroir, retourner } from '../domaine/miroir'
 
 // three.js ne se charge qu'à la première vue en relief.
 const Vue3D = lazy(() => import('./Vue3D').then((m) => ({ default: m.Vue3D })))
@@ -240,6 +242,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     if (!autre || autre.circuit === code) noterMontage(circuit, aReprendre?.etape ?? 0, aReprendre?.absentes ?? [], elements ?? circuit.elements, { appui: aReprendre?.appui, sansAppui: aReprendre?.sansAppui })
     requestAnimationFrame(() => aSortirTitre.current?.focus())
   }
+  // Retourné, le circuit garde ses rails échangés.
+  const auMiroir = () => {
+    if (adapte) setEchange({ code: encoder(retourner(circuit)), elements: enMiroir(adapte) })
+    setSansElle(null)
+    useMagasin.getState().retournerOuvert()
+  }
   // Le petit train du plan, tant que le plan est à l'écran : la fête ne fait pas passer un second train à côté.
   const { train, bouton: boutonTrain } = useTrain(!montage && !decorer && mode === 'plan' && aUnTour(suivi, cat))
   if (montage)
@@ -364,6 +372,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </p>
         {mode === 'plan' && boutonTrain}
       </div>
+      <Miroir circuit={suivi} cat={cat} caisse={caisseConnue ? inventaire : null} retourner={auMiroir} />
       <Legende presents={infos.presents} />
       {infos.defauts.length === 0 && <NotesCircuit circuit={suivi} cat={cat} />}
       {croise && infos.defauts.length === 0 && (
@@ -402,7 +411,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <span>{typo(`Plus assez de place pour dessiner ${figuresSansPlace.quoi}.`)}</span>
         </p>
       )}
-      {piece && <DansLaPiece circuit={suivi} origine={circuit} cat={cat} piece={piece} largeur={cotes.largeur} />}
+      {piece && <DansLaPiece circuit={suivi} origine={circuit} cat={cat} piece={piece} largeur={cotes.largeur} auMiroir={auMiroir} />}
 
       <div className="actions">
         <button ref={entreeDecor} type="button" className="bouton entree-decor" onClick={() => setDecorer(true)}>
