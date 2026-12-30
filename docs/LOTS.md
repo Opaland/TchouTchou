@@ -403,7 +403,7 @@ encore en ligne.
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 212 | Le menu des niveaux devient un chemin, avec les vignettes des tables et un train qui roule | 555 | 🔨 |
-| 213 | Autour des gares, des animaux, de l’eau et des choses qui bougent | 556 | ⬜ |
+| 213 | Autour des gares, des animaux, de l’eau et des choses qui bougent | 556 | ✅ |
 | 214 | Une vraie fête à la victoire : tour d’honneur, voyageurs qui sautent, visage au train | 556 | ✅ |
 | 215 | Le ciel, la lumière du jour et les ombres changent | 652 | ✅ |
 | 216 | Un paysage autour de la table, avec de l’eau et des plantes qui bougent | 652 | ⬜ |
@@ -562,3 +562,4 @@ Essayé dans le navigateur de test seulement : ni vrai téléphone, ni vraie mai
 | 1.12.0 | « Surprends-moi », le circuit du jour et « Combien de rails ? » |
 | 1.13.0 | Un meuble déplacé d’un toucher, et « Appuis lents » |
 | 1.14.0 | Plusieurs caisses nommées, et « Envoyer ma caisse » |
+| 1.15.0 | Des animaux, de l’eau et des moulins autour des gares du jeu |

@@ -27,12 +27,14 @@ import { aiguillageBloque, type Partie, type Voyageur } from '../domaine/partie'
 import { ajuster, endroit, longueurDe, longueurVehicule, poseDuTrain } from '../domaine/trains'
 import { saut, type Fete } from '../domaine/fete'
 import type { Catalogue, Circuit } from '../../domaine/circuit'
+import { branches, type GenreDecor } from '../../domaine/decor'
 import { echelleRepere, placeAiguillage, placeGares } from '../domaine/places'
 import type { Ambiance } from '../ambiance'
 import { bornes, degager, quai, quaiFiche, type Quai } from './decor'
 import { contenuFiche } from './fiche'
 import { trainFiche } from './train-fiche'
-import { siegesDessines, type MondeFiche } from '../domaine/monde-fiche'
+import { siegesDessines, sousLaGare, type MondeFiche } from '../domaine/monde-fiche'
+import { arrivees, coinMieuxVise, vieDuCircuit, vieDuNiveau } from '../domaine/vie-gares'
 import { NIVEAUX, niveaux } from '../../domaine/relief'
 import { paysage } from './paysage'
 import { creerCiel, TEMPS } from './ciel'
@@ -41,6 +43,7 @@ import type { Qualite } from './qualite'
 import { creerSocle } from '../../babylon/socle'
 import { allumer, auSol, figer, lumieres, marquerRepere, mouillee, peinture, lineaire, registre, rouleau, silhouette, tourner, U, type Repere } from './outils'
 import { bonhomme, vehicule, type Objet } from './vehicules'
+import { creerVie, type DecorVivant } from './vie'
 import { piliers, rail } from './voie'
 
 export type Vue = 'table' | 'suivre' | 'cabine'
@@ -49,6 +52,8 @@ export const VUES: Vue[] = ['table', 'suivre', 'cabine']
 export interface OptionsScene {
   /** Mouvements réduits : ni fumée, ni pluie ou neige qui tombent, ni nuages qui passent. */
   calme?: boolean
+  /** Rien ne vit autour des gares : « moins d'animations », ou les secousses arrêtées dans « Au calme ». */
+  fige?: boolean
   /** `false` : la fumée a été arrêtée dans « Au calme ». */
   fumee?: boolean
   /** Appelée à chaque image, avec le temps écoulé en secondes. */
@@ -82,7 +87,7 @@ export interface SceneJeu {
   feter: (f: Fete) => void
   detruire: () => void
   /** Pour les tests : où est à l'écran le bouton d'un aiguillage, et ce que la caméra regarde. */
-  sonde: () => { assis: number[]; devantOeil: number; iso?: { choses: Array<{ sorte: string; x: number; y: number; sommets: number }>; modele: string; train: string[] }; images: number; fumees: number; vue: Vue | 'fete'; fete?: SondeFete; qualite: Qualite; ambiance: Ambiance; ips: number; voile: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }> }
+  sonde: () => { vie: Array<{ gare: string; genre: string; x: number; y: number; entier: boolean; reponses: number; saut: number; ailes: number }>; assis: number[]; devantOeil: number; iso?: { choses: Array<{ sorte: string; x: number; y: number; sommets: number }>; modele: string; train: string[] }; images: number; fumees: number; vue: Vue | 'fete'; fete?: SondeFete; qualite: Qualite; ambiance: Ambiance; ips: number; voile: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }> }
 }
 
 /** Pour les parcours : la fête telle qu'elle est peinte. */
@@ -133,6 +138,12 @@ function numero(scene: Scene, n: number | string): StandardMaterial {
   return m
 }
 
+/** Le bouton rond d'un aiguillage, en unités de la scène. */
+const RAYON_BOUTON = 3.75
+
+/** Les décors de la fiche qui remuent. */
+const VIVANTS: ReadonlySet<GenreDecor> = new Set(['moulin', 'etang', 'ferme', 'animal'])
+
 /** Ce qui luit la nuit, reconnu au nom de sa matière. */
 const LUMINEUX = /(lampe|vitre|braise)\//
 
@@ -157,7 +168,17 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   const voies: Mesh[] = []
   const portants: Mesh[] = []
   const { fiche } = o
-  const contenu = fiche ? contenuFiche(scene, fiche.circuit, cat, fiche.largeur, fiche.monde) : null
+  // Ce qui vit dans le pays de la fiche : chacun salue les trains de la gare la plus proche.
+  const garesFiche = fiche ? debut.niveau.gares.map((g) => {
+    const p = poseSur(debut.reseau.segments.get(g.seg)!, g.s)
+    const c = (p.cap * Math.PI) / 180
+    const batie = g.id === 'ville' ? fiche.monde.premiereGare : fiche.monde.secondeGare
+    return { id: g.id, ...(batie ?? { x: p.x - Math.sin(c) * 7, y: p.y + Math.cos(c) * 7, cap: p.cap }) }
+  }) : []
+  const vivants: DecorVivant[] = (fiche?.monde.pays ?? [])
+    .filter((d) => VIVANTS.has(d.genre) && (fiche!.monde.annonces.has(d) || !sousLaGare(fiche!.monde, d)))
+    .map((decor) => ({ decor, gare: [...garesFiche].sort((a, z) => Math.hypot(a.x - decor.x, a.y - decor.y) - Math.hypot(z.x - decor.x, z.y - decor.y))[0]!.id }))
+  const contenu = fiche ? contenuFiche(scene, fiche.circuit, cat, fiche.largeur, fiche.monde, new Set(vivants.map((v) => v.decor))) : null
   const hauteurs = fiche ? niveaux(fiche.circuit, cat) : []
   for (const seg of debut.reseau.segments.values()) {
     voies.push(rail(scene, seg, cat, 0, seg.longueur, 0, undefined, (i) => (hauteurs[i] && hauteurs[i] !== 'sol' ? NIVEAUX[hauteurs[i]].couleur : undefined)))
@@ -166,6 +187,10 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   }
 
   const places = fiche ? new Map() : placeGares(debut.reseau, debut.niveau.gares)
+  const coins = fiche
+    ? vieDuCircuit(debut.reseau, garesFiche, [...fiche.monde.pays, ...fiche.monde.jouets, ...fiche.monde.routes.map((r) => ({ ...r, rayon: 60 }))], vivants.map((v) => v.decor), branches(fiche.circuit, cat))
+    : vieDuNiveau(debut.reseau, places)
+  const vie = creerVie(scene, coins, vivants, Boolean(o.calme || o.fige))
   const coeurs: Mesh[][] = []
   const annexes: Mesh[][] = []
   const quais = new Map<string, Quai>(debut.niveau.gares.map((g) => {
@@ -183,11 +208,17 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     const p = poseSur(seg, Math.min(seg.longueur, i * 10))
     return auSol(p.x, p.y, p.z)
   }))
-  const decor = [...coeurs.flat(), ...(fiche ? [] : degager(annexes, passage, coeurs, debut.niveau.gares.map((g) => places.get(g.id)!.signe)))]
-  const nature = paysage(scene, debut.reseau, b, [...quais.values()].map((q) => q.centre), Boolean(fiche))
+  const prises = coins.map(({ x, y, rayon, hauteur }) => ({ min: auSol(x - rayon, y - rayon), max: auSol(x + rayon, y + rayon, hauteur) }))
+  // Ni sur un bouton d'aiguillage, ni devant lui, pour qui regarde du côté des x ou des y négatifs.
+  for (const a of aiguillages(debut.reseau)) {
+    const { x, y } = placeAiguillage(debut.reseau, a)
+    prises.push({ min: auSol(x - 100, y - 38), max: auSol(x + 38, y + 38, 60) }, { min: auSol(x - 38, y - 100), max: auSol(x + 38, y + 38, 60) })
+  }
+  const decor = [...coeurs.flat(), ...(fiche ? [] : degager(annexes, passage, coeurs, debut.niveau.gares.map((g) => places.get(g.id)!.signe), prises))]
+  const nature = paysage(scene, debut.reseau, b, [...quais.values()].map((q) => q.centre), coins.map((c) => ({ x: c.x * U, z: c.y * U, r: c.rayon * U })), Boolean(fiche))
   const fixes = [...figer(decor), ...(portants.length ? figer(portants) : [])]
   const siens = contenu?.maillages ?? []
-  for (const m of [...fixes, ...voies, ...nature.ombres, ...siens.filter((m) => (m.metadata as { ombre: boolean }).ombre)]) casters.add(m)
+  for (const m of [...fixes, ...voies, ...nature.ombres, ...vie.ombres, ...siens.filter((m) => (m.metadata as { ombre: boolean }).ombre)]) casters.add(m)
   // Le décor ne bouge jamais : sa place n'est calculée qu'une fois.
   for (const m of [...fixes, ...voies, ...siens]) m.freezeWorldMatrix()
   // Une ombre n'a pas de couleur : tout ce qui ne bouge pas la porte d'un seul tenant, au lieu d'un dessin par matière.
@@ -218,13 +249,13 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
 
   // Les aiguillages : un gros bouton rond à toucher, et la voie ouverte qui s'allume.
   const marques: Marque[] = aiguillages(debut.reseau).map((a, i) => {
-    const bouton = rouleau(scene, '#fbf1d8', 7.5, 0.8, { pans: 28 })
+    const bouton = rouleau(scene, '#fbf1d8', RAYON_BOUTON * 2, 0.8, { pans: 28 })
     casters.add(bouton)
     // À côté de la voie, pour ne pas disparaître sous un train.
     const p = placeAiguillage(debut.reseau, a)
     bouton.position.copyFrom(auSol(p.x, p.y, p.z))
     bouton.position.y += 0.5
-    marquerRepere(bouton, 7.5, 0.1)
+    marquerRepere(bouton, RAYON_BOUTON * 2, 0.1)
     // Le numéro, le même que sur le bouton du bas.
     const etiquette = MeshBuilder.CreatePlane('numero', { size: 6 }, scene)
     etiquette.parent = bouton
@@ -294,6 +325,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     })
   }
   let repere: TransformNode | null = null
+  /** Les trains déjà à quai : leur gare les a salués. */
+  let aQuai: ReadonlySet<string> | null = null
   const choisi = () => {
     const p = partie()
     return p.rames.find((r) => r.id === rameChoisie) ?? p.rames.find((r) => r.pilote === 'joueur')!
@@ -331,6 +364,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   )
   // Ce que la famille a posé, et la gare, tiennent aussi dans l'image.
   for (const d of fiche?.monde.annonces ?? []) gabarit.push(auSol(d.x, d.y, 0), auSol(d.x, d.y, 60))
+  // Les coins vivants aussi, jusqu'à leur bord : la moitié d'un troupeau n'est pas un troupeau.
+  for (const { x, y, rayon } of coins) gabarit.push(...[-rayon, rayon].flatMap((e) => [auSol(x + e, y), auSol(x, y + e)]))
   /** Recule tant qu'un bout du gabarit sort de l'image : le côté proche de l'œil s'élargit avec la perspective. */
   const reculerAuBesoin = () => {
     for (let essai = 0; essai < 30; essai++) {
@@ -597,7 +632,11 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
       repere.position.copyFrom(auSol(milieu.x, milieu.y, milieu.z + 185))
     }
     ciel.animer(o.calme ? 0 : dt)
-    if (!o.calme) nature.animer(dt)
+    if (!o.calme && !o.fige) nature.animer(dt)
+    const venus = arrivees(p, aQuai)
+    aQuai = venus.aQuai
+    venus.gares.forEach(vie.saluer)
+    vie.animer(dt)
     const menee = objets.get(choisi().id)?.find((x) => x.phare)
     if (menee && phare.intensity > 0) {
       const m = menee.racine.computeWorldMatrix(true)
@@ -626,7 +665,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
       if (socle.qualite !== 'maximum') continue
       const miroir = new MirrorTexture('miroir', 512, scene, true)
       miroir.mirrorPlane = new Plane(0, -1, 0, eau.position.y)
-      miroir.renderList = [ciel.dome, ...fixes, ...nature.reflets]
+      miroir.renderList = [ciel.dome, ...fixes, ...vie.fixes, ...nature.reflets]
       miroir.level = 0.85
       miroir.refreshRate = 0
       m.reflectionTexture = miroir
@@ -722,12 +761,17 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     const r = toile.getBoundingClientRect()
     const x = info.event.clientX - r.left
     const y = info.event.clientY - r.top
-    let choisi: { id: string; d: number } | null = null
+    let choisi: { id: string; d: number; disque: number } | null = null
+    const flanc = camera.getDirection(Vector3.Right()).scale(RAYON_BOUTON)
+    const bords = projeter(marques.map((m) => [m.aiguillage.id, m.bouton.position.add(flanc)]))
     for (const [id, pt] of Object.entries(projeter(marques.map((m) => [m.aiguillage.id, m.bouton.position])))) {
       const d = Math.hypot(pt.x - x, pt.y - y)
-      if (d < 44 && (!choisi || d < choisi.d)) choisi = { id, d }
+      if (d < 44 && (!choisi || d < choisi.d)) choisi = { id, d, disque: Math.hypot(bords[id]!.x - pt.x, bords[id]!.y - pt.y) }
     }
-    if (choisi) o.aiguillage(choisi.id)
+    // Une vache, une mare, un moulin répond, s'il est là, et s'il n'y a rien à conduire sous le doigt.
+    const cible = choisi
+    const permis = cible ? (d: number) => coinMieuxVise(d, cible.d, cible.disque) : undefined
+    if (!vie.toucher(x, y, (p) => projeter([['p', p]])['p']!, permis) && cible) o.aiguillage(cible.id)
   })
 
   /** La position à l'écran, en pixels CSS. */
@@ -842,6 +886,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
       // Plus rien à toucher : les boutons des aiguillages et la voie allumée laissent la place.
       for (const m of marques) for (const x of [m.bouton, ...m.lumiere]) x.setEnabled(false)
       for (const x of [...objets.values()].flat()) x.visage?.sourire(true)
+      // Toute la table est de la fête.
+      for (const g of quais.keys()) vie.saluer(g)
       socle.redessiner()
     },
     definirAmbiance: (a) => {
@@ -868,7 +914,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
         const { x, y } = projeter([['t', tete]])['t']!
         return x >= 0 && x <= toile.clientWidth && y >= 0 && y <= toile.clientHeight
       }).length,
-      ...(contenu ? { iso: { choses: contenu.choses(), modele: fiche!.monde.modele, train: fiche!.monde.train.filter((_, i) => objets.get(choisi().id)?.[i]?.maillages.some((m) => m.isEnabled())) } } : {}),
+      ...(contenu ? { iso: { choses: [...contenu.choses(), ...vie.choses(fiche!.monde.annonces)], modele: fiche!.monde.modele, train: fiche!.monde.train.filter((_, i) => objets.get(choisi().id)?.[i]?.maillages.some((m) => m.isEnabled())) } } : {}),
       ...(fete ? { fete: {
         genre: fete.genre,
         temps: fete.temps,
@@ -878,6 +924,11 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
         panneaux: [...quais.values()].filter((q) => q.blason.isEnabled()).length,
         camera: camera.position.asArray(),
       } } : {}),
+      vie: vie.coins().map(({ ou, bords, ...c }) => ({
+        ...c,
+        ...projeter([['c', ou]])['c']!,
+        entier: Object.values(projeter(bords.map((p, i) => [String(i), p]))).every((p) => p.x >= 0 && p.x <= toile.clientWidth && p.y >= 0 && p.y <= toile.clientHeight),
+      })),
       fumees: fumees.size,
       images: socle.images,
       vue,

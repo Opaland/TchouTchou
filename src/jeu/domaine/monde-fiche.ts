@@ -52,6 +52,11 @@ export interface MondeFiche {
   secondeGare: Decor | null
 }
 
+/** Faute d'une place libre, la seconde gare a pu prendre celle d'un arbre ou d'un jouet : il s'efface. */
+export function sousLaGare({ secondeGare: g }: Pick<MondeFiche, 'secondeGare'>, d: { x: number; y: number; rayon: number }): boolean {
+  return g !== null && Math.hypot(d.x - g.x, d.y - g.y) < g.rayon + d.rayon
+}
+
 /** La place d'une gare au sol, comme pour celles qu'on pose. */
 const RAYON_GARE = 62
 const FLECHE = 12

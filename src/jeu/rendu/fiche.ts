@@ -11,10 +11,11 @@ import { jouet } from '../../babylon/coffret'
 import { figurine } from '../../babylon/decors'
 import { creerParcours } from '../../domaine/conduite'
 import { placerCoffret } from '../../domaine/coffret'
+import type { Decor } from '../../domaine/decor'
 import { NIVEAUX, niveaux } from '../../domaine/relief'
 import { creerClochettes } from '../../trois/clochettes'
 import { bande, EPAISSEUR, ouvrages } from '../../trois/ouvrages'
-import type { MondeFiche } from '../domaine/monde-fiche'
+import { sousLaGare, type MondeFiche } from '../domaine/monde-fiche'
 import { mailler, recueil, type Part } from './trois'
 import type { Solide } from '../../babylon/solides'
 
@@ -37,7 +38,8 @@ export interface ContenuFiche {
 
 const teinte = (couleur: string) => new THREE.MeshStandardMaterial({ color: couleur })
 
-export function contenuFiche(scene: Scene, circuit: Circuit, cat: Catalogue, largeur: number, monde: MondeFiche): ContenuFiche {
+/** `vivants` : ceux du pays qui bougent, dessinés à part (`vie.ts`). */
+export function contenuFiche(scene: Scene, circuit: Circuit, cat: Catalogue, largeur: number, monde: MondeFiche, vivants: ReadonlySet<Decor> = new Set()): ContenuFiche {
   const r = recueil()
   /** Les clochettes vues de près : peintes à part, montrées à la place des autres. */
   const pres = recueil()
@@ -70,17 +72,15 @@ export function contenuFiche(scene: Scene, circuit: Circuit, cat: Catalogue, lar
 
   // Le pays : ce qui est posé et annoncé porte le nom d'un décor, le reste est le paysage d'« En relief ».
   const gare = monde.secondeGare
-  // Faute d'une place libre, la seconde gare a pu prendre celle d'un arbre ou d'un jouet : il s'efface.
-  const sousLaGare = (d: { x: number; y: number; rayon: number }) => gare !== null && Math.hypot(d.x - gare.x, d.y - gare.y) < gare.rayon + d.rayon
   for (const decor of monde.pays) {
     // La route d'un passage posé est déjà là, avec les ouvrages.
-    if (decor.genre === 'passage') continue
+    if (decor.genre === 'passage' || vivants.has(decor)) continue
     const annonce = monde.annonces.has(decor)
-    if (!annonce && sousLaGare(decor)) continue
+    if (!annonce && sousLaGare(monde, decor)) continue
     ajouter(`${annonce ? 'decor' : 'paysage'}:${decor.genre}`, decor.x, decor.y, decor.rayon + 30, figurine(decor))
   }
   if (gare) ajouter('jeu:gare', gare.x, gare.y, 100, figurine(gare))
-  for (const j of placerCoffret(circuit, cat, largeur, monde.pays)) if (!sousLaGare(j)) ajouter(`jouet:${j.genre}`, j.x, j.y, 90, jouet(j))
+  for (const j of placerCoffret(circuit, cat, largeur, monde.pays)) if (!sousLaGare(monde, j)) ajouter(`jouet:${j.genre}`, j.x, j.y, 90, jouet(j))
 
   // Les clochettes de sa mélodie, le long de la voie.
   if (monde.melodie) {

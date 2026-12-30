@@ -9,6 +9,7 @@ import { Scene } from '@babylonjs/core/scene'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { creerEffets } from '../../src/jeu/rendu/effets'
 import { peinture, registre, silhouette } from '../../src/jeu/rendu/outils'
+import { creerVie } from '../../src/jeu/rendu/vie'
 
 // Les ombres à étages demandent une carte graphique ; ici, des ombres simples suffisent.
 vi.mock('@babylonjs/core/Lights/Shadows/cascadedShadowGenerator', async () => {
@@ -96,4 +97,23 @@ test('les rayons du soir : une seule passe le soir, aucune ensuite, et le traite
     expect(noms()).not.toContain('rayons')
   }
   effets.detruire()
+})
+
+test('l’ombre d’une bête suit ses sauts, et ne se refait pas quand elle est immobile', () => {
+  const camera = new ArcRotateCamera('oeil', 0, 1, 50, Vector3.Zero(), scene)
+  const soleil = new DirectionalLight('soleil', new Vector3(-1, -1, 0), scene)
+  const vie = creerVie(scene, [{ gare: 'ferme', genre: 'vaches', x: 0, y: 0, cap: 0, rayon: 60, hauteur: 40, echelle: 1 }], [], false)
+  const effets = creerEffets(scene, camera, soleil, new Set<AbstractMesh>(vie.ombres), { qualite: 'allege', nuit: 0, rayons: false, halos: [] })
+  vi.spyOn(scene, 'isReady').mockReturnValue(true)
+  const carte = soleil.getShadowGenerator()!.getShadowMap()!
+  const refaite = () => {
+    effets.rafraichir()
+    return carte.refreshRate === 1
+  }
+  expect([refaite(), refaite()]).toEqual([true, false])
+  vie.saluer('ferme')
+  vie.animer(0.1)
+  vie.animer(0.1)
+  expect(vie.coins()[0]!.saut).toBeGreaterThan(0)
+  expect([refaite(), refaite()]).toEqual([true, false])
 })

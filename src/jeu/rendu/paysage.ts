@@ -50,8 +50,8 @@ const rive = (m: Mare, x: number, z: number) => {
   return m.r * (1 + 0.16 * Math.sin(3 * a + 1) + 0.09 * Math.sin(5 * a))
 }
 
-/** `nu` : ni étangs, ni arbres ni fleurs près de la voie — le circuit de la famille apporte les siens. */
-export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], nu = false): Paysage {
+/** `pris` : les places de la vie autour des gares, où rien ne pousse. `nu` : ni étangs, ni arbres ni fleurs près de la voie — le circuit de la famille apporte les siens. */
+export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], pris: readonly Mare[] = [], nu = false): Paysage {
   const alea = creerAlea(11)
   const voie: Point[] = []
   for (const s of r.segments.values()) for (let d = 0; d <= s.longueur; d += 20) {
@@ -60,6 +60,8 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], nu =
   }
   const pres = (x: number, z: number) => voie.reduce((m, p) => Math.min(m, Math.hypot(p.x - x, p.z - z)), Infinity)
   const gareProche = (x: number, z: number) => gares.reduce((m, p) => Math.min(m, Math.hypot(p.x - x, p.z - z)), Infinity)
+  /** L'écart au bord du coin de vie le plus proche ; négatif dedans. */
+  const coinProche = (x: number, z: number) => pris.reduce((m, p) => Math.min(m, Math.hypot(p.x - x, p.z - z) - p.r), Infinity)
   const plaine = b.rayon + 55
 
   // L'eau va là où il reste de la place : un étang près des rails, un lac plus loin.
@@ -70,7 +72,7 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], nu =
       const a = (i * 2.39996) % (Math.PI * 2)
       const d = dMin + (dMax - dMin) * ((i * 0.618) % 1)
       const [x, z] = [b.cx + Math.cos(a) * d, b.cz + Math.sin(a) * d]
-      const libre = Math.min(pres(x, z) - 7, gareProche(x, z) - 17, ...mares.map((m) => Math.hypot(m.x - x, m.z - z) - m.r * 1.6)) / 1.28
+      const libre = Math.min(pres(x, z) - 7, gareProche(x, z) - 17, coinProche(x, z) - 3, ...mares.map((m) => Math.hypot(m.x - x, m.z - z) - m.r * 1.6)) / 1.28
       const taille = Math.min(libre, rMax)
       // À taille égale, le fond de la scène : on le voit d'en haut.
       if (taille > 7 && (!meilleure || taille + (z - b.cz) * 0.01 > meilleure.r + (meilleure.z - b.cz) * 0.01)) meilleure = { x, z, r: taille }
@@ -235,7 +237,7 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], nu =
     const a = alea() * Math.PI * 2
     const d = Math.sqrt(alea()) * (plaine + 12)
     const [x, z] = [b.cx + Math.cos(a) * d, b.cz + Math.sin(a) * d]
-    if (pres(x, z) < 9.5 || gareProche(x, z) < 19 || dansLEau(x, z, 4) || prises.some((p) => Math.hypot(p.x - x, p.z - z) < 7.5)) continue
+    if (pres(x, z) < 9.5 || gareProche(x, z) < 19 || coinProche(x, z) < 4 || dansLEau(x, z, 4) || prises.some((p) => Math.hypot(p.x - x, p.z - z) < 7.5)) continue
     prises.push({ x, z })
     proches[k % 5 < 2 ? 0 : k % 5 < 4 ? 1 : 2]!.push(matrice(x, hauteur(x, z) - 0.2, z, 0.8 + alea() * 0.55, alea() * 6))
     k++
@@ -304,7 +306,7 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], nu =
       const a = alea() * Math.PI * 2
       const d = Math.sqrt(alea()) * rayon
       const [x, z] = [b.cx + Math.cos(a) * d, b.cz + Math.sin(a) * d]
-      if (pres(x, z) < marge || gareProche(x, z) < 12 || dansLEau(x, z, 0.6)) continue
+      if (pres(x, z) < marge || gareProche(x, z) < 12 || coinProche(x, z) < 0.4 || dansLEau(x, z, 0.6)) continue
       faire(x, z)
       k++
     }

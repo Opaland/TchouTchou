@@ -195,6 +195,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
     try {
       dessin = creerSceneJeu(toile.current, () => partie.current!, cat, {
         calme,
+        fige: !lirePreferences().secousses,
         fumee: lirePreferences().fumee,
         aiguillage: (id) => {
           if (!garde.ignore()) bascule(id, { ou: 'table', instant: performance.now() })

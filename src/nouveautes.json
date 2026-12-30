@@ -1,9 +1,9 @@
 {
-  "version": "1.14.0",
+  "version": "1.15.0",
   "date": "2026-12-30",
   "points": [
-    "On peut avoir plusieurs caisses, leur donner un nom et passer de l’une à l’autre.",
-    "« Envoyer ma caisse » fait un lien et un code à viser, sans le nom de la caisse.",
-    "La copie de secours garde toutes les caisses."
+    "Dans « Chef de gare », des vaches, des moutons, des canards et des moulins vivent près des gares.",
+    "Quand un train s’arrête à quai, ils le saluent ; on peut aussi les toucher.",
+    "Sur vos propres circuits, la mare, le moulin et la ferme s’animent."
   ]
 }

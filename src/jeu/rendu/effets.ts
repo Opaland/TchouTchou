@@ -58,9 +58,13 @@ interface Besoins {
 function signature(scene: Scene, camera: ArcRotateCamera, casters: Set<AbstractMesh>): string {
   let place = 0
   let nombre = 0
+  const poses = new Set<string>()
   for (const m of casters) {
     if (!m.isEnabled()) continue
     nombre++
+    // Un modèle répété ne change pas de place quand ses copies bougent : il le dit lui-même.
+    const { pose } = (m.metadata ?? {}) as { pose?: string }
+    if (pose !== undefined) poses.add(pose)
     if (m.isWorldMatrixFrozen) continue
     // Un train arrêté est reposé au même endroit à chaque image : c'est sa place qu'on compare, pas le fait de l'écrire.
     const w = m.computeWorldMatrix(false).m
@@ -68,7 +72,7 @@ function signature(scene: Scene, camera: ArcRotateCamera, casters: Set<AbstractM
     for (let i = 0; i < 15; i++) place = (place * 31 + w[i]!) % 1e9
   }
   const t = scene.getEngine()
-  return [oeil(camera), t.getRenderWidth(), t.getRenderHeight(), nombre, place].join()
+  return [oeil(camera), t.getRenderWidth(), t.getRenderHeight(), nombre, place, ...poses].join()
 }
 
 /** D'où l'on regarde. La projection est récrite à chaque image, même pareille : on compare ses valeurs. */
