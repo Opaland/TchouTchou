@@ -1,20 +1,25 @@
 /**
- * La vue « En relief » dessinée par Babylon, en chantier (issue 646) : pour l'instant la voie, ses pièces
- * particulières, ses piliers, son tunnel et le train qui roule, sur un pré. Le paysage et les décors viendront ; la vue
- * de `src/trois` reste la vraie.
+ * La vue « En relief » dessinée par Babylon, en chantier (issue 646) : la voie, ses pièces particulières, ses piliers,
+ * son tunnel, le train qui roule, et le pays autour, décors posés à la main et jouets compris. Le choix du train, la
+ * nuit, le bouton « Gare » et le reste des commandes viendront ; la vue de `src/trois` reste la vraie.
  */
 import '@babylonjs/core/Culling/ray'
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera'
 import '@babylonjs/core/Cameras/Inputs/arcRotateCameraPointersInput'
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation'
+import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
-import { avancerPartiel, echantillonner, longueurElement, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
+import { avancerPartiel, echantillonner, emprise, longueurElement, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
+import { placerCoffret } from '../domaine/coffret'
 import type { Allure } from '../domaine/conduite'
+import { placerDecor } from '../domaine/decor'
+import { situerAvec, type DecorPose } from '../domaine/decor-pose'
+import { arretEnGare, avancerVoyage, debutVoyage } from '../domaine/gare'
 import { MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
 import { MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import type { Inventaire } from '../domaine/pieces'
@@ -27,9 +32,11 @@ import type { Qualite } from '../jeu/rendu/qualite'
 import { coudre, DESSUS } from '../jeu/rendu/voie'
 import { HABITS } from '../vues/couleurs'
 import { ouvrir, type Point3 } from './cadrage'
+import { creerPaysage } from './paysage'
 import { creerSocle } from './socle'
 import { creerTrain } from './train'
 import { coinsDesPieces, habiller as habillerPieces, piecesPosees, pilier, tissu, tunnel } from './voie'
+import { sautVu, viser, type CoinVivant } from './vie'
 
 export interface OptionsRelief {
   /** Mouvements réduits : ni nuages, ni tangage, ni fumée. Le train ne roule que si on le demande. */
@@ -42,6 +49,11 @@ export interface OptionsRelief {
   nuit?: boolean
   /** La caisse : elle dit si c'est un pilier ou un tunnel qui tient chaque bout de pont. */
   caisse?: Inventaire
+  /** Les décors posés à la main, et le circuit sous lequel ils sont gardés quand des rails ont été échangés. */
+  decors?: DecorPose[]
+  origine?: Circuit
+  /** Les tunnels à poser dans le paysage ; un seul d'ordinaire. */
+  tunnels?: number
 }
 
 /** Ce que la scène dit d'elle-même aux parcours de test. */
@@ -56,12 +68,18 @@ export interface SondeRelief {
   reperes: [string, number, number][]
   recul: number
   /** Le train, lu sur les objets dessinés : vitesse et chemin en millimètres, et chaque véhicule projeté en pixels CSS. */
+  /** Ce que le pays montre, projeté en pixels CSS, et ce qui y bouge ; `sautPx` : le saut des bêtes, en pixels. */
+  paysage: { reperes: [string, number, number][]; betes: number; vache: number; elan: { ferme: number; vache: number }; sautPx: number; ailes: number; canards: number; surLeQuai: number; enMontee: number; signal: boolean }
   train: { vitesse: number; distance: number; vehicules: { genre: GenreVehicule; x: number; y: number; tangage: number; roue: number }[] } | null
 }
 
 export interface Relief {
   /** Arrêt, doucement ou vite : le train y vient progressivement. */
   definirAllure: (a: Allure) => void
+  /** Ce que ce point de la toile, en pixels CSS, touche dans le paysage. Chaque cible est au moins grande comme un doigt. */
+  toucher: (x: number, y: number) => CoinVivant | null
+  /** Les bêtes sautent, le moulin s'emballe, les canards filent. */
+  reagir: (coin: CoinVivant) => void
   sonde: () => SondeRelief
   detruire: () => void
 }
@@ -79,8 +97,12 @@ const LAQUE = {
 }
 /** La nuit, les flancs du train à l'ombre de la lune gardent leur couleur : une lueur de partout, à part de celle du ciel. */
 const LUEUR_TRAIN = new Color3(0.26, 0.28, 0.33)
-/** Phares et fenêtres allumés : un jaune chaud, que l'éclairage de la nuit ne doit pas délaver. */
-const FEUX = { lampe: new Color3(0.95, 0.67, 0.08), vitre: new Color3(0.78, 0.52, 0.06) }
+/** Le pays en reçoit moins : la voie et le train restent ce qu'on voit d'abord. */
+const LUEUR_PAYS = LUEUR_TRAIN.scale(0.45)
+/** Phares et fenêtres allumés : un jaune chaud, que l'éclairage de la nuit ne doit pas délaver. Celles des maisons, petites et loin, brillent plus que celles du train. */
+const FEUX = { lampe: new Color3(0.95, 0.67, 0.08), vitre: new Color3(0.78, 0.52, 0.06), maison: new Color3(1, 0.86, 0.18) }
+/** Une ombre commence à cette distance de ce qui la porte, en centimètres : plus près, une face se ferait de l'ombre à elle-même. */
+const JEU_OMBRE = 0.7
 /** Au-dessus du rail, la place d'un train, en millimètres. */
 const TRAIN = 46
 
@@ -105,7 +127,9 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
     const cap = (p.cap * Math.PI) / 180
     return [-1, 1].flatMap((cote) => [0, DESSUS + TRAIN].map((h) => auSol(p.x - (Math.sin(cap) * cote * largeur) / 2, p.y + (Math.cos(cap) * cote * largeur) / 2, p.z + h).asArray() as Point3))
   })
-  const pieces = piecesPosees(circuit, cat)
+  // Ce que la famille a posé ; un passage à niveau posé à la main habille sa droite comme la pièce de la caisse.
+  const aLaMain = situerAvec(o.decors ?? [], circuit, cat, largeur, o.origine).map((d) => d.decor)
+  const pieces = piecesPosees(circuit, cat, aLaMain.flatMap((d) => (d.genre === 'passage' ? [{ ...d, z: 0 }] : [])))
   coins.push(...coinsDesPieces(pieces, largeur).map((v) => v.asArray() as Point3))
   const depart = ouvrir(coins, OUVERTURE, 1)
   const milieu = Vector3.FromArray(depart.cible)
@@ -125,13 +149,26 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   if (circuit.elements.length > 0) fixes.push(coudre(scene, 'voie', tissu(circuit, cat, largeur)))
   const bleu = peinture(scene, '#2a5fb0')
   const violet = peinture(scene, HABITS.tunnel.fond)
-  const appuis = appuisPoses(circuit, cat, o.caisse ?? {}, largeur).flatMap((p) => {
+  const portants = appuisPoses(circuit, cat, o.caisse ?? {}, largeur)
+  const appuis = portants.flatMap((p) => {
     reperes.push([p.par, auSol(p.x, p.y, p.z / 2)])
     return p.par === 'tunnel' ? tunnel(scene, violet, p, largeur) : pilier(scene, bleu, p, largeur)
   })
   if (appuis.length > 0) fixes.push(...figer(appuis))
   const particulieres = habillerPieces(scene, pieces, largeur)
   if (particulieres) fixes.push(particulieres)
+
+  // Le pays autour de la voie. Un tunnel qui porte le pont n'est plus à poser dans le paysage.
+  const decor = placerDecor(circuit, cat, largeur, Math.max(0, (o.tunnels ?? 1) - portants.filter((p) => p.par === 'tunnel').length), aLaMain)
+  const e = emprise(circuit, cat, largeur)
+  const pays = creerPaysage(scene, {
+    decor,
+    jouets: placerCoffret(circuit, cat, largeur, decor),
+    centre: { x: (e.minX + e.maxX) / 2, y: (e.minY + e.maxY) / 2 },
+    taille: Math.max(e.largeur, e.profondeur, 400),
+    nuit: o.nuit ?? false,
+    calme: o.calme ?? false,
+  })
 
   // Le tapis de jeu : un pré, plus clair que celui d'aujourd'hui, car l'herbe dessinée dessus l'assombrit.
   const pre = MeshBuilder.CreateGround('pre', { width: taille * 8, height: taille * 8 }, scene)
@@ -147,10 +184,36 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   const train = creerTrain(scene, circuit, cat, { ...garde, modele: o.modele ?? MODELE_DEFAUT, materiel: o.materiel ?? MATERIEL_VIDE, nuit: o.nuit ?? false })
   const roulants = train?.maillages ?? []
 
+  // Des voyageurs attendent sur le quai ; ils montent quand le train s'arrête devant eux, et d'autres arrivent quand il est reparti.
+  const arret = train && arretEnGare(circuit, cat, decor)
+  let voyage = debutVoyage()
+  /** Le train a déjà roulé : à l'ouverture, arrêté par hasard devant la gare, personne ne monte encore. */
+  let aRoule = false
+  pays.vie.definirVoyageurs(arret === null ? 0 : voyage.attendent, true)
+  pays.placer()
+  const voyager = () => {
+    if (!train || arret === null) return
+    aRoule ||= train.vitesse > 1
+    if (!aRoule) return
+    const suite = avancerVoyage(voyage, train.distance, train.vitesse, arret, train.tour, train.longueur)
+    if (suite.attendent !== voyage.attendent) {
+      pays.vie.definirVoyageurs(suite.attendent)
+      pays.placer()
+    }
+    voyage = suite
+  }
+  /** Les ombres se refont à chaque image tant que le train roule ou qu'un voyageur monte. */
+  const bouge = () => (train?.vitesse ?? 0) > 0 || pays.vie.voyageursEnMontee() > 0
+
   const ciel = creerCiel(scene)
   ciel.appliquer(o.nuit ? 'nuit' : 'beau', milieu)
   // Un grand circuit dépasse la table du jeu : le soleil recule d'autant, pour que toute la voie porte son ombre.
-  ciel.soleil.position = milieu.subtract(ciel.soleil.direction.scale(Math.max(260, taille * 1.2)))
+  const recul = Math.max(260, taille * 1.2)
+  ciel.soleil.position = milieu.subtract(ciel.soleil.direction.scale(recul))
+  // La profondeur mesurée par les ombres : le circuit et son pays, pas toute la portée de l'œil. Sans cela, une maison ou un arbre, trop bas, n'aurait pas la sienne.
+  const epaisseur = Math.min(recul - 1, taille * 1.2)
+  ciel.soleil.shadowMinZ = recul - epaisseur
+  ciel.soleil.shadowMaxZ = recul + epaisseur
 
   const camera = new ArcRotateCamera('camera', 0, 0, 100, milieu.clone(), scene)
   camera.fov = OUVERTURE
@@ -180,6 +243,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
     camera.maxZ = Math.max(2600, (camera.upperRadiusLimit + taille) * 2.3)
     // Le ciel suit l'œil : même tout dézoomé, il doit rester derrière la voie.
     ciel.dome.scaling.setAll(camera.maxZ / 2600)
+    pays.eloigner(camera.maxZ / 2600)
   }
   /** Vue de loin, la voie ne se perd pas dans la brume ; de près, les rails ne se battent pas pour la même place. */
   const regler = () => {
@@ -191,28 +255,22 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   // La lumière du ciel est bleue : la voie est un peu réchauffée, pour que son bois garde le miel de la légende.
   const bois = fixes[0]?.name === 'voie' ? (fixes[0].material as PBRMaterial) : null
   if (bois) bois.albedoColor = o.nuit ? new Color3(1, 0.78, 0.5) : new Color3(1.05, 0.86, 0.6)
+  allumer(scene, t.nuit)
+  if (o.nuit) scene.ambientColor = Color3.White()
   const laque = LAQUE[o.nuit ? 'nuit' : 'jour']
-  for (const m of new Set([...fixes, ...roulants].map((x) => x.material as PBRMaterial))) {
-    if ((m.metadata as { genre: string }).genre === 'laque') {
+  for (const m of new Set([...fixes, ...pays.maillages, ...roulants].map((x) => x.material as PBRMaterial))) {
+    const { genre, train: eclaire } = m.metadata as { genre: string; train?: boolean }
+    if (genre === 'laque' || genre === 'mat') {
       m.albedoColor = laque.teinte.clone()
       // Un vernis de jouet, pas un miroir : sans cela, le tablier noir de la vapeur se peint en gris au soleil.
       m.metallicF0Factor = 0.5
       m.directIntensity = laque.soleil
       m.environmentIntensity = laque.ciel
-    } else if (o.nuit) m.directIntensity = m.environmentIntensity = ECLAT_NUIT
-  }
-
-  allumer(scene, t.nuit)
-  if (o.nuit) {
-    scene.ambientColor = Color3.White()
-    for (const m of new Set(roulants.map((x) => x.material as PBRMaterial))) {
-      const { genre } = m.metadata as { genre: string }
-      if (genre === 'laque') m.ambientColor = LUEUR_TRAIN
-      else if (genre === 'lampe' || genre === 'vitre') {
-        m.emissiveColor = FEUX[genre]
-        m.directIntensity = m.environmentIntensity = 0.3
-      }
-    }
+      if (o.nuit) m.ambientColor = eclaire ? LUEUR_TRAIN : LUEUR_PAYS
+    } else if (o.nuit && (genre === 'lampe' || genre === 'vitre')) {
+      m.emissiveColor = FEUX[genre === 'vitre' && !eclaire ? 'maison' : genre]
+      m.directIntensity = m.environmentIntensity = 0.3
+    } else if (o.nuit && genre !== 'eau' && genre !== 'nuage') m.directIntensity = m.environmentIntensity = ECLAT_NUIT
   }
   // Les phares ont un halo ; les fenêtres s'allument sans, pour rester nettes de près.
   const halos = roulants.filter((m) => /^lampe\//.test(m.material?.name ?? ''))
@@ -224,10 +282,12 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       m.maxSimultaneousLights = 1
       if (socle.qualite !== 'maximum' && m.clearCoat.isEnabled) m.clearCoat.isEnabled = false
     }
-    const portent = new Set([...fixes, ...roulants.filter((m) => (m.metadata as { ombre: boolean }).ombre)])
-    effets = creerEffets(scene, camera, ciel.soleil, portent, { qualite: socle.qualite, nuit: t.nuit, rayons: false, halos: halos as Mesh[], fixe: true, portee: camera.upperRadiusLimit! + taille })
+    const portent = new Set([...fixes, ...[...pays.maillages, ...roulants].filter((m) => (m.metadata as { ombre: boolean }).ombre)])
+    effets = creerEffets(scene, camera, ciel.soleil, portent, { qualite: socle.qualite, nuit: t.nuit, rayons: false, halos: halos as Mesh[], fixe: true, eclat: o.nuit ?? false, portee: camera.upperRadiusLimit! + taille })
+    const ombres = ciel.soleil.getShadowGenerator() as ShadowGenerator | null
+    if (ombres && socle.qualite !== 'maximum') ombres.bias = JEU_OMBRE / (2 * epaisseur)
     effets.nettete(null)
-    effets.suivreOmbres((train?.vitesse ?? 0) > 0)
+    effets.suivreOmbres(bouge())
   }
 
   moteur.resize()
@@ -242,36 +302,65 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
     dessiner: (dt) => {
       ciel.animer(o.calme ? 0 : dt)
       train?.avancer(dt)
-      effets?.suivreOmbres((train?.vitesse ?? 0) > 0)
+      voyager()
+      pays.animer(dt)
+      effets?.suivreOmbres(bouge())
       regler()
     },
     taille: cadrer,
     alleger: habiller,
   })
 
+  /** Un point de la scène, en pixels CSS de la toile ; `z` passe 1 derrière l'œil. */
+  const projeter = (p: Vector3) => Vector3.Project(p, Matrix.IdentityReadOnly, scene.getTransformMatrix(), camera.viewport.toGlobal(toile.clientWidth, toile.clientHeight))
+  /** Combien de pixels font 100 mm de haut, là où sont les bêtes, ou la vache posée à la main. */
+  const pixelsPour100 = (coin?: CoinVivant) => {
+    const pre = pays.reperes.find((r) => r.niveau === (coin === 'vache' ? 'animal' : 'betes'))?.point
+    return pre ? Math.abs(projeter(pre).y - projeter(pre.add(new Vector3(0, 100 * U, 0))).y) : 0
+  }
+
   return {
     definirAllure: (a) => {
       train?.definirAllure(a)
       socle.redessiner()
     },
+    toucher: (x, y) => {
+      const cote = camera.getDirection(Vector3.Right())
+      // Toucher la gare pour y envoyer le train viendra avec le bouton « Gare » (issue 639).
+      const coin = viser(x, y, pays.reperes, (point, rayon) => {
+        const [milieu, bord] = [projeter(point), projeter(point.add(cote.scale(rayon * U)))]
+        return milieu.z < 1 ? { x: milieu.x, y: milieu.y, rayon: Math.hypot(bord.x - milieu.x, bord.y - milieu.y) } : null
+      }, false)
+      return coin === 'gare' ? null : coin
+    },
+    reagir: (coin) => {
+      pays.vie.reagir(coin, sautVu(pixelsPour100(coin)))
+      socle.redessiner()
+    },
     sonde: () => {
-      const cadre = camera.viewport.toGlobal(toile.clientWidth, toile.clientHeight)
       return {
         images: socle.images,
         prete: scene.isReady(),
         ips: socle.ips,
         qualite: socle.qualite,
         dessin: { appels: mesures.drawCallsCounter.current, triangles: Math.round(scene.getActiveIndices() / 3) },
-        reperes: reperes.map(([nom, p]) => {
-          const q = Vector3.Project(p, Matrix.IdentityReadOnly, scene.getTransformMatrix(), cadre)
-          return [nom, Math.round(q.x), Math.round(q.y)]
-        }),
+        reperes: reperes.map(([nom, p]) => [nom, Math.round(projeter(p).x), Math.round(projeter(p).y)]),
+        paysage: {
+          reperes: pays.reperes.map(({ niveau, point }) => [niveau, Math.round(projeter(point).x), Math.round(projeter(point).y)]),
+          ...pays.vie.mouvements(),
+          vache: pays.vie.sautDesVaches(),
+          elan: pays.vie.elanDesBetes(),
+          sautPx: (pixelsPour100() * pays.vie.mouvements().betes) / 100,
+          surLeQuai: pays.vie.voyageursVisibles(),
+          enMontee: pays.vie.voyageursEnMontee(),
+          signal: pays.vie.signalVisible(),
+        },
         recul: camera.radius / U,
         train: train && {
           vitesse: train.vitesse,
           distance: train.distance,
           vehicules: train.vehicules.map((v) => {
-            const q = Vector3.Project(v.racine.position.add(new Vector3(0, 2, 0)), Matrix.IdentityReadOnly, scene.getTransformMatrix(), cadre)
+            const q = projeter(v.racine.position.add(new Vector3(0, 2, 0)))
             return { genre: v.genre, x: Math.round(q.x), y: Math.round(q.y), tangage: v.racine.rotation.z, roue: v.roues[0]?.noeud.rotation.z ?? 0 }
           }),
         },

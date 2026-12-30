@@ -290,7 +290,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         <div className="tapis">
           <Suspense fallback={<p className="avis">On pose les rails…</p>}>
             {nouvelle && mode === 'ensemble' ? (
-              <VueChantier circuit={suivi} cat={cat} largeur={cotes.largeur} />
+              <VueChantier circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} />
             ) : (
               <Vue3D circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} />
             )}
