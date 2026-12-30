@@ -1,7 +1,7 @@
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { echantillonner, type Catalogue, type Circuit } from '../domaine/circuit'
 import { phraseTour } from '../domaine/autour'
-import { encombrement, NOMS_MEUBLE, phrasePose, type Meuble, type Piece, type PoseCircuit } from '../domaine/piece'
+import { encombrement, NOMS_MEUBLE, phrasePose, recouvrements, type Meuble, type Piece, type PoseCircuit } from '../domaine/piece'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { poseDe } from './pose'
@@ -40,7 +40,24 @@ export function Sol({ piece, grille }: { piece: Piece; grille: boolean }) {
   )
 }
 
-export function DessinMeuble({ meuble, choisi, fin }: { meuble: Meuble; choisi?: boolean; fin?: boolean }) {
+/** Là où deux meubles se recouvrent : des hachures rouges sur blanc, qui se voient sans la couleur. */
+export function Recouvrements({ piece }: { piece: Piece }) {
+  const motif = useId()
+  const pas = Math.max(piece.largeur, piece.profondeur) / 45
+  return (
+    <>
+      <pattern id={motif} width={pas} height={pas} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width={pas} height={pas} fill="#ffffff" />
+        <rect width={pas / 2} height={pas} fill="#b3261e" />
+      </pattern>
+      {recouvrements(piece).map((r) => (
+        <rect key={`${r.a.id} ${r.b.id}`} data-recouvrement x={r.x} y={r.y} width={r.largeur} height={r.profondeur} fill={`url(#${motif})`} fillOpacity={0.85} stroke="#b3261e" strokeWidth={2} vectorEffect="non-scaling-stroke" pointerEvents="none" />
+      ))}
+    </>
+  )
+}
+
+export function DessinMeuble({ meuble, choisi, fin, numero }: { meuble: Meuble; choisi?: boolean; fin?: boolean; numero?: { n: number; rayon: number } }) {
   const { x, y, largeur, profondeur } = meuble
   const cote = Math.min(largeur, profondeur) * 0.6
   const e = cote / 24
@@ -69,6 +86,15 @@ export function DessinMeuble({ meuble, choisi, fin }: { meuble: Meuble; choisi?:
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      {/* Deux « Autre » se ressemblent : leur numéro, celui de la liste, dans le coin. */}
+      {numero && (
+        <g data-numero={numero.n} transform={`translate(${x + largeur - numero.rayon * 0.9} ${y + numero.rayon * 0.9}) scale(${numero.rayon})`}>
+          <circle r={1} fill="#ffffff" stroke="#17251f" strokeWidth={0.14} />
+          <text textAnchor="middle" dominantBaseline="central" y={0.08} fontSize={1.45} fontWeight={700} fill="#17251f">
+            {numero.n}
+          </text>
+        </g>
+      )}
     </>
   )
 }
@@ -113,6 +139,7 @@ export function PlanPiece({ piece, titre, circuit, cat, largeur = 40, pose, gril
           <DessinMeuble meuble={m} fin={!ajuste} />
         </g>
       ))}
+      <Recouvrements piece={piece} />
       {pose && voie && (
         <g transform={`translate(${pose.x.toFixed(1)} ${pose.y.toFixed(1)}) rotate(${pose.rotation})`} fill="none" strokeLinejoin="round" data-voie>
           <path d={voie} stroke="#7a5722" strokeWidth={epaisseur} />

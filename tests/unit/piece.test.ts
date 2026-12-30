@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { echantillonner, type Circuit, type Element } from '../../src/domaine/circuit'
 import {
-  ajouterMeuble, assainirPiece, encombrement, lireCm, MEUBLES_MAX, nomMeuble, phrasePose, placer, poser, recouvreUnAutre, redimensionner,
+  ajouterMeuble, assainirPiece, encombrement, lireCm, MEUBLES_MAX, nomMeuble, phrasePose, placer, poser, recouvreUnAutre, recouvrements, redimensionner,
   reglerMeuble, retirerMeuble, tournerMeuble, type Meuble, type Piece, type PoseCircuit,
 } from '../../src/domaine/piece'
 import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
@@ -288,6 +288,19 @@ describe('meubles', () => {
     expect(recouvreUnAutre(plein, 'm2')).toBe(true)
     expect(recouvreUnAutre(plein, 'm1')).toBe(true)
     expect(recouvreUnAutre(plein, 'absent')).toBe(false)
+  })
+  it('sans place libre, ne les empile pas : chacun va là où il en recouvre le moins', () => {
+    let p = piece(1200, 1500)
+    for (const g of ['lit', 'autre', 'autre', 'autre', 'autre'] as const) p = ajouterMeuble(p, g)
+    const places = p.meubles.slice(1).map((m) => `${m.x} ${m.y}`)
+    expect(new Set(places).size).toBe(4)
+    // Le lit prend tout le sol : les quatre autres sont dessus, mais pas les uns sur les autres.
+    expect(recouvrements(p)).toHaveLength(4)
+  })
+  it('dit où deux meubles se recouvrent', () => {
+    const p = piece(2000, 2000, [{ x: 0, y: 0, largeur: 500, profondeur: 500 }, { x: 400, y: 300, largeur: 500, profondeur: 500 }, { x: 900, y: 300, largeur: 500, profondeur: 500 }])
+    // Côte à côte (le troisième touche le deuxième), ils ne se recouvrent pas.
+    expect(recouvrements(p)).toEqual([expect.objectContaining({ x: 400, y: 300, largeur: 100, profondeur: 200 })])
   })
   it('pose un meuble au centimètre, au milieu de la pièce', () => {
     expect(ajouterMeuble(piece(1234, 1777), 'autre').meubles[0]).toMatchObject({ x: 370, y: 640 })
