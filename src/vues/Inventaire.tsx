@@ -15,6 +15,7 @@ import { Caisses, EnvoyerCaisse, type GestesCaisses } from './Caisses'
 import { ComptagePhoto } from './ComptagePhoto'
 import { Icone } from './Icone'
 import { AccesInstaller } from './Installer'
+import { Nommer, useSaitNommer } from './Nommer'
 import { Picto } from './Picto'
 import { QuellePiece } from './QuellePiece'
 import { typo } from './typo'
@@ -78,6 +79,7 @@ export function Inventaire() {
   const rails = totalVoie(inventaire, index)
   const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
   const vehicules = totalMateriel(materiel)
+  const saitNommer = useSaitNommer()
   const comptage = useComptage()
   const { caisseProposee, lienIllisible, repondreCaisse } = useMagasin()
   const bandeau = useRef<HTMLParagraphElement>(null)
@@ -450,6 +452,7 @@ export function Inventaire() {
       <p className="cache annonce-nombre" role="status">
         {annonce}
       </p>
+      {saitNommer && <p className="note">{typo('Touchez le dessin d’une pièce : elle dit son nom. Cela ne change pas son nombre.')}</p>}
       <QuellePiece pieces={pieces} cotes={cotes} inventaire={inventaire} ajouter={(p) => compter(p.id, p.nom, (inventaire[p.id] ?? 0) + 1)} />
       {RANGEMENT.map((rayon, r) => (
         <div key={rayon.nom} className="rayon">
@@ -463,11 +466,13 @@ export function Inventaire() {
               const longueur = longueurAffichee(p)
               return (
                 <li key={p.id} className={q > 0 ? 'piece' : 'piece vide'}>
-                  <Picto id={p.id} />
-                  <span className="nom">
-                    {p.nom}
-                    {longueur && <small>{typo(longueur)}</small>}
-                  </span>
+                  <Nommer id={p.id} nom={p.nom}>
+                    <Picto id={p.id} />
+                    <span className="nom">
+                      {p.nom}
+                      {longueur && <small>{typo(longueur)}</small>}
+                    </span>
+                  </Nommer>
                   <span className="compteur">
                     {/* À zéro, éteint par `aria-disabled` : un bouton `disabled` perd le focus du clavier. */}
                     <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && compter(p.id, p.nom, q - 1)}>
@@ -502,11 +507,13 @@ export function Inventaire() {
           const q = materiel[v.id]
           return (
             <li key={v.id} className={q > 0 ? 'vehicule' : 'vehicule vide'}>
-              <Picto id={v.id} />
-              <span className="nom">
-                {v.titre}
-                {v.precision && <small> {v.precision}</small>}
-              </span>
+              <Nommer id={v.id} nom={v.nom}>
+                <Picto id={v.id} />
+                <span className="nom">
+                  {v.titre}
+                  {v.precision && <small> {v.precision}</small>}
+                </span>
+              </Nommer>
               <span className="compteur">
                 <button type="button" aria-label={`Retirer un véhicule : ${v.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && compterVehicule(v.id, v.nom, q - 1)}>
                   −
