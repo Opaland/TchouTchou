@@ -71,6 +71,9 @@ function ChampCm({ nom, valeur, min, max, definir }: { nom: string; valeur: numb
 /** À dire quand un meuble en recouvre un autre : le plan le hachure, la voix le dit. */
 const direRecouvre = (p: Piece, id: string) => (recouvreUnAutre(p, id) ? ' Il recouvre un autre meuble : faites-le glisser.' : '')
 
+/** Le plus petit côté de la zone où un meuble s'attrape, en pixels (issues 184 et 291) ; un demi-pixel de plus, pour l'arrondi. */
+const CIBLE = 48.5
+
 /** Le plan à l'échelle : on y fait glisser les meubles, au doigt ou à la souris, ou avec les flèches. */
 function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi: string | null; choisir: (id: string) => void; definir: (p: Piece, dit?: string) => void }) {
   const svg = useRef<SVGSVGElement>(null)
@@ -108,6 +111,14 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
     const m = svg.current?.getScreenCTM()
     return m ? new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()) : null
   }
+  /**
+   * Le meuble qu'on touche. Les zones de deux petits voisins se recouvrent : c'est le dessin sous le doigt qui
+   * compte (le meuble choisi d'abord, sinon celui du dessus), et à défaut le plus proche.
+   */
+  const viser = (pt: { x: number; y: number }): Meuble | undefined => {
+    const ecart = (m: Meuble) => Math.hypot(Math.max(m.x - pt.x, 0, pt.x - m.x - m.largeur), Math.max(m.y - pt.y, 0, pt.y - m.y - m.profondeur))
+    return [...piece.meubles].reverse().sort((a, b) => ecart(a) - ecart(b) || Number(b.id === choisi) - Number(a.id === choisi))[0]
+  }
   /** Le meuble lâché : s'il en recouvre un autre, on le dit (issue 187). Un simple appui, lui, ne dit rien. */
   const lacher = () => {
     const g = glisse.current
@@ -127,8 +138,8 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
     <svg ref={svg} className="plan-piece editable" style={cadrage(piece)} viewBox={`${-marge} ${-marge} ${W + 2 * marge} ${H + 2 * marge}`} role="group" aria-label={`Plan de la pièce, ${taille(W, H)}`}>
       <Sol piece={piece} grille />
       {piece.meubles.map((m) => {
-        // Une cible d'au moins 44 px, même pour un petit meuble dans une grande pièce.
-        const cible = 44 / pxParMm
+        // Une cible d'au moins 48 px, même pour un petit meuble dans une grande pièce.
+        const cible = CIBLE / pxParMm
         const l = Math.max(m.largeur, cible)
         const p = Math.max(m.profondeur, cible)
         return (
@@ -147,14 +158,18 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
               const pt = versPlan(e)
               if (!pt) return
               e.currentTarget.setPointerCapture(e.pointerId)
-              glisse.current = { id: m.id, dx: pt.x - m.x, dy: pt.y - m.y, depart: piece }
-              choisir(m.id)
+              const v = viser(pt) ?? m
+              glisse.current = { id: v.id, dx: pt.x - v.x, dy: pt.y - v.y, depart: piece }
+              choisir(v.id)
+              ;[...(svg.current?.querySelectorAll<SVGGElement>('.meuble') ?? [])].find((g) => g.dataset.meuble === v.id)?.focus({ preventScroll: true })
             }}
+            // Le focus vient d'aller au meuble visé : le navigateur ne le donne pas à celui dont la zone passe au-dessus.
+            onMouseDown={(e) => e.preventDefault()}
             onPointerMove={(e) => {
               const g = glisse.current
               const pt = versPlan(e)
-              if (!g || g.id !== m.id || !pt) return
-              definir(reglerMeuble(piece, m.id, { x: auCentimetre(pt.x - g.dx), y: auCentimetre(pt.y - g.dy) }))
+              if (!g || !pt) return
+              definir(reglerMeuble(piece, g.id, { x: auCentimetre(pt.x - g.dx), y: auCentimetre(pt.y - g.dy) }))
             }}
             onPointerUp={lacher}
             onPointerCancel={lacher}
@@ -269,7 +284,9 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
     const plan = cadre.current?.getBoundingClientRect()
     if (!plan) return
     // Le bas de ce qu'on veut voir : les boutons du meuble (sous le plan au téléphone, à côté sur un écran large).
-    const fond = Math.max(plan.bottom, groupe.current?.getBoundingClientRect().bottom ?? 0)
+    // Un plan plus haut que l'écran (téléphone couché) n'y tiendra pas : ce sont les boutons qu'on montre, à côté de lui.
+    const boutons = groupe.current?.getBoundingClientRect().bottom ?? 0
+    const fond = plan.height > bas - haut && boutons > 0 ? boutons : Math.max(plan.bottom, boutons)
     // Les boutons du meuble au-dessus de la barre ; s'ils y sont déjà, on remonte pour montrer le plan entier.
     let pas = fond > bas ? fond - bas : plan.top < haut ? -Math.min(haut - plan.top, bas - fond) : 0
     // Sur un écran trop petit pour tout montrer, c'est le meuble arrivé qui reste à l'écran.
