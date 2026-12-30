@@ -4,6 +4,7 @@ import { construireLocomotive, construireWagon } from '../../src/babylon/vehicul
 import { locomotive, LOCOMOTIVES } from '../../src/domaine/locomotives'
 import { composerTrain, MARGE_TRAIN, type Materiel } from '../../src/domaine/materiel'
 import { creerLocomotive, creerWagon, genreDessine, reculsDeLaRame } from '../../src/trois/vehicules'
+import { contraste } from '../../src/vues/couleurs'
 
 const rame = (id: (typeof LOCOMOTIVES)[number]['id'], voitures: number) => [creerLocomotive(id), ...Array.from({ length: voitures }, (_, rang) => creerWagon(id, rang))]
 
@@ -228,6 +229,11 @@ describe('les véhicules des huit trains', () => {
       expect(boite.min.y, 'au-dessus du rail').toBeGreaterThan(1)
       expect(boite.max.y, 'sous le tablier').toBeLessThan(15.6)
     }
+  })
+
+  it('la verte locomotive de marchandises ne se fond pas dans le pré', () => {
+    // Le vert du pré, tel que la vue en relief le peint au soleil. L'ancien vert n'avait que 1,2 de contraste avec lui.
+    expect(contraste(locomotive('marchandises').caisse, '#6ab26c')).toBeGreaterThanOrEqual(2.4)
   })
 
   it('les écrans pare-fumée de la vapeur restent bas : depuis la cabine, juste derrière eux, ils ne barrent pas la voie', () => {
