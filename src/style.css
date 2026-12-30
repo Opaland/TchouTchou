@@ -253,6 +253,15 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .comparer button { min-width: 0; min-height: 44px; padding: 0.2rem 0.5rem; border: 2px solid var(--vert); border-radius: 1rem; background: transparent; color: var(--vert); overflow-wrap: anywhere; }
 .comparer button[aria-pressed='true'] { background: var(--blanc); font-weight: 700; box-shadow: inset 0 -4px 0 var(--vert); }
 @media print { .comparer { display: none; } }
+/* « Tout voir » : rond, à droite du levier. Faute de place (texte très grossi), il va au-dessus : le levier ne bouge pas sous le doigt. */
+.scene.chantier .commandes { flex-wrap: wrap-reverse; align-items: flex-start; }
+.scene.chantier .commandes .ligne { order: 1; }
+.scene .tout-voir {
+  flex: none; margin-left: auto; width: min(4.1rem, 20vw, 84px); height: min(4.1rem, 20vw, 84px); min-width: 60px; min-height: 60px; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 2px solid var(--vert); border-radius: 50%; background: rgb(255 255 255 / 0.92); color: var(--vert); font-weight: 700; font-size: min(0.72rem, 3.6vw, 15px); line-height: 1.1; white-space: nowrap;
+}
+.scene .tout-voir .icone { width: 1.5rem; height: 1.5rem; max-width: 32px; max-height: 32px; }
 /* Le jeu de la gare : voyageurs à bord et tours bouclés, en gros chiffres, lisibles sur le pré comme sur la nuit. */
 /* Sous les réglages, en haut à gauche, sur deux lignes : en bas, une rangée de plus cacherait le quai sur un petit
    téléphone. Sa largeur ne saute pas quand le texte change. */
