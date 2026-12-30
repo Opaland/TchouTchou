@@ -1,6 +1,6 @@
 import { useJeu } from '../jeu/etat'
 import { lazy, Suspense, useEffect, useMemo, useState, useRef } from 'react'
-import { emprise, type Circuit, type Element } from '../domaine/circuit'
+import { type Circuit, type Element } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
@@ -19,7 +19,6 @@ import { ecartees } from '../domaine/echange'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { compterPas, reprise } from '../domaine/montage'
-import { cm } from './Idees'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
 import { Decorer, useDecors } from './Decorer'
@@ -40,7 +39,7 @@ import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
 import { nouvelleVueVoulue } from '../etat/preferences'
 import { MaPiece } from './MaPiece'
-import { DansLaPiece } from './PlanPiece'
+import { DansLaPiece, PlaceAuSol } from './PlanPiece'
 
 // three.js ne se charge qu'à la première vue en relief.
 const Vue3D = lazy(() => import('./Vue3D').then((m) => ({ default: m.Vue3D })))
@@ -153,7 +152,6 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       // Le même tunnel ne sert pas deux fois : ceux qui portent le pont, ceux qu'on pose sur une droite.
       portent: appuisRequis(suivi, cat, caisse, cotes.largeur)['tunnel'] ?? 0,
       abris: tunnelsPoses(suivi, cat, caisse, tunnels, tunnelsALaMain),
-      taille: emprise(suivi, cat, cotes.largeur),
       manque: manquantes(suivi, cat, inventaire),
       reste: restantes(suivi, cat, inventaire, tunnels, tunnelsALaMain),
       presents: new Set<string>([...niveaux(suivi, cat), ...appuisPoses(suivi, cat, caisse, cotes.largeur).map((s) => `appui-${s.par}`)]),
@@ -245,7 +243,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </h1>
       <p className="chapo">
         {collection && vignette && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
-        {typo(`${suivi.elements.length} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
+        {typo(`${suivi.elements.length} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} cat={cat} largeur={cotes.largeur} /> au sol.
       </p>
       {/* Le circuit inventé dans l'atelier avait la forme de celui-ci : on n'en a pas rangé un second, et on le dit. */}
       {dejaGarde === circuit.id && (

@@ -7,9 +7,9 @@ import { proposer, signature, type OptionsSolveur, type Proposition } from '../d
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
 import { useDeuxGestes } from './appui'
-import { cm } from './Idees'
 import { Icone } from './Icone'
 import { BOITE_PLEINE } from './Monte'
+import { PlaceAuSol } from './PlanPiece'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
@@ -81,7 +81,7 @@ export function DeuxiemeCircuit({ premier, reste, cat, cotes, piece }: Reste) {
           </div>
           <h3>{typo(trouve.etiquette)}</h3>
           <p>
-            {trouve.rails} rails, {cm(trouve.emprise.largeur)} sur {cm(trouve.emprise.profondeur)} au sol.
+            {trouve.rails} rails, <PlaceAuSol circuit={second} cat={cat} largeur={cotes.largeur} /> au sol.
           </p>
           <p className="note">{typo('La place pour les deux côte à côte n’est pas vérifiée.')}</p>
           {jumeau ? (

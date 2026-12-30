@@ -1,0 +1,50 @@
+import { meubleEntoure, poserDansLaPiece } from '../domaine/autour'
+import { echantillonner, type Catalogue, type Circuit } from '../domaine/circuit'
+import { poser, type Meuble, type Piece, type PoseCircuit } from '../domaine/piece'
+import { useMagasin } from '../etat/magasin'
+
+interface Pose {
+  pose: PoseCircuit | null
+  /** Le meuble dont il fait le tour. */
+  autour: Meuble | null
+}
+interface Retenue extends Pose {
+  cat: Catalogue
+  piece: Piece
+  largeur: number
+}
+
+// La carte, la fiche et le guide posent le même circuit dans la même pièce : une seule recherche pour tous.
+const retenues = new WeakMap<Circuit, Retenue>()
+
+export function poseDe(circuit: Circuit, cat: Catalogue, piece: Piece | null, largeur: number): Pose {
+  if (!piece) return { pose: null, autour: null }
+  const la = retenues.get(circuit)
+  if (la && la.cat === cat && la.piece === piece && la.largeur === largeur) return la
+  const pose = poserDansLaPiece(circuit, cat, piece, largeur)
+  const neuve = { cat, piece, largeur, pose, autour: pose && meubleEntoure(circuit, cat, piece, pose) }
+  retenues.set(circuit, neuve)
+  return neuve
+}
+
+/**
+ * De combien tourner le plan d'un circuit, en degrés, pour qu'il soit dans le sens où il se pose dans la pièce
+ * (issue 190) : la carte, la fiche, le guide et la feuille imprimée le montrent alors tous pareil. Dans l'atelier
+ * et dans « Décorer », on construit dans le sens des rails : rien ne tourne.
+ */
+export function useSens(circuit: Circuit, cat: Catalogue, largeur: number, droit: boolean): number {
+  const piece = useMagasin((s) => (s.atelier ? null : s.piece))
+  return droit ? 0 : (poseDe(circuit, cat, piece, largeur).pose?.rotation ?? 0)
+}
+
+/** Le cadre de la voie une fois tournée, dans le repère du dessin (y vers le bas). */
+export function cadreTourne(circuit: Circuit, cat: Catalogue, largeur: number, rotation: number) {
+  const pts = echantillonner(circuit, cat, 30).map((p) => poser(p, { x: 0, y: 0, rotation }))
+  const r = largeur / 2
+  return {
+    minX: Math.min(...pts.map((p) => p.x)) - r,
+    maxX: Math.max(...pts.map((p) => p.x)) + r,
+    haut: Math.min(...pts.map((p) => p.y)) - r,
+    bas: Math.max(...pts.map((p) => p.y)) + r,
+  }
+}

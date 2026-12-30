@@ -8,6 +8,7 @@ import { contexte, engendrer } from './formes'
 import { geants, PROFILS, type Geant, type Profil } from './grand'
 import { lettre, LETTRES, MAX_PIECES } from './partage'
 import { signature } from './signature'
+import { boucles, placerAutour } from './autour'
 import { placer, type Piece } from './piece'
 import { ajouterPonts } from './ponts'
 import { totalVoie, type Inventaire } from './pieces'
@@ -517,6 +518,8 @@ function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
     sosie: (f, autres) => autres.some((x) => jumeaux(x, f)) || (formesVues.get(f.squelette) ?? []).some((x) => x.circuit.id !== f.circuit.id && jumeaux(x, f)),
   })
 
+  entourer(lot, inv, cat, opt, (f) => !vues.has(f.circuit.id) && !ecartes.has(f.circuit.id) && valide(f))
+
   // Le plus grand ouvre le lot : c'est lui qui donne envie, le petit facile le suit.
   const grand = lot.reduce((m, f, i) => (f.rails > (lot[m]?.rails ?? 0) ? i : m), 0)
   const ordre = lot.length > 0 ? [lot[grand]!, ...lot.filter((_, i) => i !== grand)] : lot
@@ -562,6 +565,33 @@ function couvrir(
         break
       }
     }
+  }
+}
+
+/**
+ * Un meuble dont on peut faire le tour : l'une des idées le fait (issue 190). Tirées au hasard, elles se posaient
+ * presque toujours à côté. Elle prend la place de la dernière qui n'est pas seule à employer une pièce à part.
+ */
+function entourer(lot: Fiche[], inv: Inventaire, cat: Catalogue, opt: OptionsSolveur, bonne: (f: Fiche) => boolean): void {
+  const { piece } = opt
+  if (!piece || piece.meubles.length === 0 || Object.keys(opt.voulu ?? {}).length > 0) return
+  if (lot.some((f) => placerAutour(f.circuit, cat, piece, opt.largeur))) return
+  for (const circuit of boucles(inv, cat, piece, opt.largeur)) {
+    const cle = signature(circuit)
+    const sq = squelette(circuit)
+    const fiche: Fiche = { squelette: sq, circuit: { ...circuit, id: cle }, famille: reconnaitre('rectangle', sq, circuit), rails: circuit.elements.length, avecPont: false, niveau: difficulte(circuit) }
+    if (!bonne(fiche)) continue
+    if (lot.length < opt.nombre) {
+      lot.push(fiche)
+      return
+    }
+    const aPart = lot.map((f) => piecesEmployees(f.circuit, cat, inv))
+    for (let i = lot.length - 1; i > 0; i--) {
+      if (PIECES_A_PART.some((id) => aPart[i]!.has(id) && !aPart.some((ids, k) => k !== i && ids.has(id)))) continue
+      lot[i] = fiche
+      return
+    }
+    return
   }
 }
 

@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from 'react'
-import { emprise } from '../domaine/circuit'
 import { reprise } from '../domaine/montage'
 import { compteur, etalage, ranger } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
@@ -7,7 +6,6 @@ import { direAppuis } from '../domaine/validation'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
-import { cm } from './Idees'
 import { MarqueMonte } from './Monte'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
@@ -15,6 +13,7 @@ import { useSansDoubleAppui } from './appui'
 import { Coeur } from './Coeur'
 import { useCaisseDesAppuis } from './caisse'
 import { AccesInstaller } from './Installer'
+import { PlaceAuSol } from './PlanPiece'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
@@ -52,7 +51,6 @@ export function Favoris() {
               // Montage en route avec des rails échangés : la carte montre et compte ceux-là, comme sa fiche.
               const adapte = reprise(montage, circuit)?.elements
               const suivi = adapte ? { ...circuit, elements: adapte } : circuit
-              const taille = emprise(suivi, cat, cotes.largeur)
               // Les mêmes appuis que sur sa fiche : la carte ne compte pas moins de pièces qu'elle.
               const appuis = direAppuis(suivi, cat, caisse, cotes.largeur)
               return (
@@ -64,7 +62,7 @@ export function Favoris() {
                     <h3>{typo(circuit.nom)}</h3>
                     {/* Deux circuits de même nom se distinguent par leur taille au sol. */}
                     <p>
-                      {typo(`${suivi.elements.length} rails${appuis ? ` et ${appuis}` : ''}`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
+                      {typo(`${suivi.elements.length} rails${appuis ? ` et ${appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} cat={cat} largeur={cotes.largeur} />
                     </p>
                     {monte && <MarqueMonte monte={monte} />}
                   </div>

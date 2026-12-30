@@ -117,7 +117,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande, i
         <h2>{typo(p.etiquette)}</h2>
         <p className="mesures-idee">
           {typo(`${p.rails} rails sur ${rails}${appuis ? ` et ${appuis}` : ''}`)},{' '}
-          {place ? `${taille(place.largeur, place.profondeur)} une fois posé` : `${cm(p.emprise.largeur)} sur ${cm(p.emprise.profondeur)}`}
+          {place ? `${taille(place.largeur, place.profondeur)} une fois posé` : taille(p.emprise.largeur, p.emprise.profondeur)}
         </p>
         <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
         <Contient circuit={p.circuit} cat={cat} demande={demande} />
