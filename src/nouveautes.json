@@ -1,9 +1,9 @@
 {
-  "version": "1.10.0",
+  "version": "1.11.0",
   "date": "2026-12-30",
   "points": [
-    "Dans la nouvelle vue en relief (à cocher dans Réglages), une petite carte montre où roule le train.",
-    "On y conduit au pupitre, on y compose un air de clochettes, et le train s’entend.",
-    "L’angle choisi reste le même en passant d’une vue à l’autre."
+    "Dans l’atelier, « Annuler » et « Refaire » reviennent sur chaque geste, autant de fois qu’on veut.",
+    "Même « Tout effacer » et « Finir tout seul » se rattrapent.",
+    "Sur ordinateur, Ctrl+Z et Ctrl+Y marchent aussi (Cmd+Z sur Mac)."
   ]
 }

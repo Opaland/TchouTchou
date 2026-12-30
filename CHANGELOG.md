@@ -21,6 +21,27 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.11.0 — 30 décembre 2026
+
+### L’application
+
+#### Nouveautés
+
+- **Annuler et refaire dans l’atelier.** Deux boutons à côté du plan reviennent
+  sur chaque geste, autant de fois qu’on veut : une pièce posée ou retirée, un
+  rail changé au milieu, « Finir tout seul », « Tout effacer ». Le message du
+  haut dit ce qui vient d’être annulé ou refait. Au clavier : Ctrl+Z et Ctrl+Y
+  (Cmd+Z et Cmd+Maj+Z sur Mac). On ne revient jamais sur les gestes d’un autre
+  circuit ; recharger la page oublie les gestes, mais garde le circuit. « Retirer la
+  dernière pièce » reste, avec un signe moins : la flèche est pour « Annuler ».
+
+### Le moteur
+
+#### Préparations techniques
+
+- L’histoire des gestes ne retient que ce que chacun a changé, pas le circuit
+  entier : elle reste légère même avec 600 pièces, et n’est pas écrite sur l’appareil.
+
 ## 1.10.0 — 30 décembre 2026
 
 ### L’application

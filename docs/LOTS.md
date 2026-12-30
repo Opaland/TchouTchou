@@ -102,7 +102,7 @@ finitions par écran.
 | 45 | Modifier un circuit proposé | 5 | ✅ |
 | 46 | « Boucher le trou » : les rails qui manquent pour fermer | 5, 64 | ⬜ |
 | 47 | Faire glisser les rails avec le doigt | — | ⬜ |
-| 48 | Annuler et refaire autant qu'on veut | — | ⬜ |
+| 48 | Annuler et refaire autant qu'on veut | — | ✅ |
 | 49 | Poser les décors de la caisse : tunnel, gare, arbres | 11 | ✅ |
 | 50 | L'atelier en 3D : construire en voyant le relief | — | ⬜ |
 
@@ -540,3 +540,4 @@ ouvertes celles qui demandent un choix du propriétaire, un vrai appareil ou plu
 | 1.8.1 | Entretien des vérifications, rien à l'écran |
 | 1.9.0 | Installation et hors ligne, guide lu à voix haute, jeu à deux, fête à la victoire, croisement en Y |
 | 1.10.0 | La nouvelle vue en relief a sa petite carte, sa partition, son pupitre et ses sons |
+| 1.11.0 | Annuler et refaire dans l’atelier |
