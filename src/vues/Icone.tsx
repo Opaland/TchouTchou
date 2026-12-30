@@ -3,7 +3,7 @@ export type NomIcone =
   | 'plan' | 'relief' | 'locomotive' | 'monter' | 'pose' | 'introuvable' | 'retour' | 'coeur'
   | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer' | 'drapeau' | 'wagon' | 'photo' | 'images'
   | 'etoile' | 'crayon' | 'retirer' | 'suivant' | 'baguette' | 'poubelle' | 'plus'
-  | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'compteur' | 'clochette' | 'note' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire'
+  | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'compteur' | 'clochette' | 'note' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire' | 'toutvoir'
   | 'collection'
   | 'voyageur' | 'tour' | 'gare' | 'deplacer' | 'tourner'
 
@@ -54,6 +54,7 @@ const TRAITS: Record<NomIcone, string> = {
   nuit: 'M19 14.5A8 8 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5zM17 4v3M15.5 5.5h3',
   jour: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M5 19l1.7-1.7M17.3 6.7L19 5',
   plein: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  toutvoir: 'M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M9.5 9h5a3 3 0 0 1 0 6h-5a3 3 0 0 1 0-6z',
   reduire: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
 }
 

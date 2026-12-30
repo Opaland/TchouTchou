@@ -61,6 +61,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   jamais le perdre. Un bouton fait tomber la nuit et revenir le jour, le train continue
   sa route. À la gare, on voit combien de voyageurs sont montés et combien de tours sont
   faits ; « Gare », ou un doigt sur la gare, y envoie le train, qui s’arrête tout seul.
+  Le circuit est sorti de l’image ? « Tout voir » le ramène, et « Gare » aussi.
   Pas encore essayé sur un vrai téléphone.
 - **La nouvelle vue en relief, encore en chantier, montre votre train.** La
   locomotive choisie et les wagons et voitures comptés roulent sur la voie, montent
@@ -115,6 +116,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   pas une. L’avertisseur des marchandises s’appelle « Grosse corne ».
 - **Choisir son train ne cache plus la moitié de la vue** sur un téléphone debout : deux
   rangées de quatre au lieu de trois, ou une seule rangée qui défile s’il est étroit.
+  Les noms y sont un peu plus gros, et les boutons mieux séparés.
 - **Le petit train du plan a autant de véhicules que celui du relief** : seul si l’on n’a
   compté qu’une locomotive, quatre caisses pour le tram-train.
 
