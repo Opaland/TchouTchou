@@ -18,11 +18,11 @@ test('« On l’a monté ! » depuis la fiche : la marque se retrouve partout, m
   expect(forme).toBeTruthy()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await expect(monte(page)).not.toHaveAttribute('aria-disabled')
-  // Une cible assez grande pour un doigt d'enfant.
+  // Le gros bouton de l'enfant : plus haut que les 44 px des autres.
   await monte(page).scrollIntoViewIfNeeded()
   const cadre = await monte(page).boundingBox()
-  expect(cadre!.height).toBeGreaterThanOrEqual(44)
-  expect(cadre!.width).toBeGreaterThanOrEqual(44)
+  expect(cadre!.height).toBeGreaterThanOrEqual(56)
+  expect(cadre!.width).toBeGreaterThanOrEqual(56)
 
   // Un petit doigt tape souvent deux fois : le circuit reste marqué.
   const c = (await monte(page).boundingBox())!
@@ -44,11 +44,10 @@ test('« On l’a monté ! » depuis la fiche : la marque se retrouve partout, m
   await expect(page.getByRole('list', { name: 'Déjà montés' }).locator('.idee')).toHaveCount(1)
   await expect(page.getByRole('list', { name: 'À monter' })).toHaveCount(0)
   await expect(carte(page, 'Le petit tour').locator('.marque-monte')).toHaveText('Monté aujourd’hui')
-  // Les idées sont recalculées après le rechargement : un circuit monté n'y est plus proposé
-  // tant qu'il reste autre chose à montrer (quand il revient, sa marque revient : monte-retouches.spec.ts).
   await page.getByRole('button', { name: 'Idées' }).click()
   await expect(page.locator('.idee')).toHaveCount(6)
-  // Le lot d'avant le rechargement est toujours là, le circuit monté y porte sa marque ; c'est aux idées suivantes qu'il ne revient plus.
+  // Le lot d'avant le rechargement est toujours là, le circuit monté y porte sa marque. Aux idées suivantes il ne revient
+  // plus, comme tout ce lot, déjà vu ; qu'un circuit monté soit écarté sans avoir été vu est tenu par parcours.spec.ts.
   await expect(page.locator(`.idee[data-signature="${forme}"] .marque-monte`)).toHaveText('Déjà monté')
   await page.getByRole('button', { name: 'D’autres idées' }).click()
   await expect(page.locator(`.idee[data-signature="${forme}"]`)).toHaveCount(0)
@@ -111,14 +110,17 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
   }
   // « Pièce posée » n'obéit qu'une seconde après la précédente.
   await page.waitForTimeout(1100)
-  // Le dernier « Pièce posée », tapé deux fois : le second appui, un dixième de seconde
-  // plus tard, tombe sur « On l'a monté ! » et ne doit pas marquer le circuit à la place de l'enfant.
+  // Le dernier « Pièce posée », tapé deux fois : le second appui, daté d'un dixième de seconde
+  // plus tard quelle que soit la lenteur de la machine, tombe sur « On l'a monté ! » et ne doit pas marquer le circuit à la place de l'enfant.
   await page.evaluate(async () => {
     // Les espaces du texte affiché sont insécables : on compare à espaces ordinaires.
     const bouton = (nom: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.replace(/\s+/g, ' ').trim() === nom)
-    bouton('Pièce posée')!.click()
-    await new Promise((r) => setTimeout(r, 100))
-    bouton('On l’a monté !')!.click()
+    const premier = new MouseEvent('click', { bubbles: true, cancelable: true })
+    bouton('Pièce posée')!.dispatchEvent(premier)
+    while (!bouton('On l’a monté !')) await new Promise(requestAnimationFrame)
+    const second = new MouseEvent('click', { bubbles: true, cancelable: true })
+    Object.defineProperty(second, 'timeStamp', { value: premier.timeStamp + 100 })
+    bouton('On l’a monté !')!.dispatchEvent(second)
   })
   await expect(page.locator('.bilan > .avis').filter({ hasText: 'toutes les pièces y sont' })).toBeVisible()
   await expect(monte(page)).toBeVisible()
@@ -140,7 +142,8 @@ test('les circuits gardés avant cette marque restent lus, et le compte est exac
     const G = { piece: 'courbe-grande', sens: 1 }
     const g = { piece: 'courbe-petite', sens: 1 }
     const L = { piece: 'droite-longue' }
-    const hier = Date.now() - 24 * 3600 * 1000
+    // À midi : « il y a 24 heures » n'est pas toujours hier, les jours où l'heure change.
+    const hier = new Date(new Date().setDate(new Date().getDate() - 1)).setHours(12, 0, 0, 0)
     const favoris = [
       // Enregistré par l'ancienne version : pas de champ « monte ».
       { circuit: { id: 'ancien', nom: 'Ancien tour', elements: Array(8).fill(G) }, ajoute: 1 },

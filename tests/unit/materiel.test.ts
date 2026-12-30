@@ -46,8 +46,7 @@ describe('les coffrets qui contiennent un train', () => {
     expect(vehicules('lillabo-20')).toBe(3)
     expect(vehicules('lillabo-45')).toBe(3)
     expect(vehicules('lillabo-50')).toBe(0)
-    expect(COFFRETS.find((c) => c.id === 'lillabo-20')!.vehicules?.locomotive).toBe(1)
-    expect(COFFRETS.find((c) => c.id === 'lillabo-45')!.vehicules?.locomotive).toBe(1)
+    for (const id of ['lillabo-20', 'lillabo-45']) expect(COFFRETS.find((c) => c.id === id)!.vehicules, id).toEqual({ locomotive: 1, wagon: 2 })
   })
 })
 
@@ -88,6 +87,8 @@ describe('la composition du train qui roule', () => {
     expect(train).toHaveLength(MAX_VEHICULES)
     expect(train).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'wagon', 'voiture', 'voiture'])
     expect(composerTrain(m(1, 9, 9), 'vapeur', GRAND)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'voiture', 'voiture', 'voiture'])
+    // Une place de trop à autant des deux : c'est un wagon qui reste au garage.
+    expect(composerTrain(m(1, 2, 2), 'vapeur', 286)).toEqual(['locomotive', 'wagon', 'voiture', 'voiture'])
   })
   it('sans rien compter, chacun des huit trains a sa propre suite', () => {
     const suites = Object.fromEntries(LOCOMOTIVES.map((l) => [l.id, composerTrain(MATERIEL_VIDE, l.id, GRAND).slice(1)]))
@@ -137,6 +138,9 @@ describe('la composition du train qui roule', () => {
     expect(composerTrain(m(1, 4, 0), 'vapeur', 280)).toEqual(['locomotive', 'wagon', 'wagon'])
     expect(composerTrain(m(1, 4, 0), 'vapeur', 172 + MARGE_TRAIN)).toHaveLength(3)
     expect(composerTrain(m(1, 4, 0), 'vapeur', 172 + MARGE_TRAIN - 1)).toHaveLength(2)
+    // En chiffres : deux wagons font 172 mm, et il faut six centimètres de voie libre derrière eux.
+    expect(composerTrain(m(1, 4, 0), 'vapeur', 232)).toHaveLength(3)
+    expect(composerTrain(m(1, 4, 0), 'vapeur', 231)).toHaveLength(2)
   })
   it('sur le plus petit rond de huit courbes, le train le plus long tient en entier', () => {
     expect(composerTrain(m(1, 30, 30), 'electrique', PETIT_ROND)).toHaveLength(MAX_VEHICULES)

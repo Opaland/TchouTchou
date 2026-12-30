@@ -64,6 +64,28 @@ describe('marquer un circuit monté', () => {
   })
 })
 
+describe('le bandeau de fête, au magasin', () => {
+  const m = () => useMagasin.getState()
+  const monter = () => {
+    useMagasin.setState({ favoris: [], oublies: [], marquage: null, onglet: 'idees' })
+    m().marquerMonte(cercle)
+  }
+  it('« Annuler » ne vaut qu’une fois : rappelé plus tard, il ne défait pas ce qui a été fait depuis', () => {
+    monter()
+    m().annulerMarquage()
+    expect(m().favoris).toEqual([])
+    useMagasin.setState({ favoris: [{ circuit: ovale, ajoute: 1 }] })
+    m().annulerMarquage()
+    expect(m().favoris.map((f) => f.circuit.id)).toEqual(['ovale'])
+  })
+  it('la fête ne suit pas d’un onglet à l’autre', () => {
+    monter()
+    expect(m().marquage?.sens).toBe('monte')
+    m().aller('favoris')
+    expect(m().marquage).toBeNull()
+  })
+})
+
 describe('la boîte des circuits gardés a un fond', () => {
   const plein: Favori[] = Array.from({ length: FAVORIS_MAX }, (_, i) => ({ circuit: { ...cercle, id: `c${i}`, elements: [...cercle.elements, ...Array(i).fill(L)] }, ajoute: i }))
   it('ne promet pas de garder un circuit de plus que ce qui sera relu', () => {

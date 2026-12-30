@@ -4,6 +4,7 @@ import { construireLocomotive, construireWagon } from '../../src/babylon/vehicul
 import { locomotive, LOCOMOTIVES } from '../../src/domaine/locomotives'
 import { composerTrain, MARGE_TRAIN, type Materiel } from '../../src/domaine/materiel'
 import { creerLocomotive, creerWagon, genreDessine, OEIL, reculsDeLaRame } from '../../src/trois/vehicules'
+import { NIVEAUX } from '../../src/domaine/relief'
 import { contraste } from '../../src/vues/couleurs'
 
 const rame = (id: (typeof LOCOMOTIVES)[number]['id'], voitures: number) => [creerLocomotive(id), ...Array.from({ length: voitures }, (_, rang) => creerWagon(id, rang))]
@@ -54,6 +55,10 @@ describe('les véhicules des huit trains', () => {
     expect([tete!.avant, tete!.arriere]).toEqual([26, 24])
     expect([queue!.avant, queue!.arriere]).toEqual([24, 26])
     expect(milieu!.avant).toBeUndefined()
+    // Et le dessin suit : le nez dépasse devant sur la première caisse, derrière sur la dernière.
+    const boite = (v: typeof tete) => new THREE.Box3().setFromObject(v!.groupe)
+    expect(boite(tete).max.z + boite(tete).min.z).toBeGreaterThan(0.1)
+    expect(boite(queue).max.z + boite(queue).min.z).toBeLessThan(-0.1)
   })
 
   it('le train à grande vitesse a un nez effilé à chaque bout, et un pantographe à l’avant seulement', () => {
@@ -165,6 +170,31 @@ describe('les véhicules des huit trains', () => {
     expect(allumee(new THREE.Vector3(0, 22, 100), new THREE.Vector3(0, 0, -1)), 'face').toBe(false)
     // Les baies des voyageurs, elles, s’allument.
     expect(allumee(new THREE.Vector3(100, 25, -6), new THREE.Vector3(-1, 0, 0)), 'baie').toBe(true)
+  })
+
+  it('la nuit, les fenêtres du train à étage s’allument aux deux étages, sur chaque véhicule', () => {
+    rame('regional', 2).forEach((v, rang) => {
+      v.groupe.updateMatrixWorld(true)
+      // Entre deux portes, au milieu des deux rangées de vitres.
+      for (const y of [20, 29]) {
+        const [t] = new THREE.Raycaster(new THREE.Vector3(100, y, -4), new THREE.Vector3(-1, 0, 0)).intersectObject(v.caisse, true)
+        expect(v.lumieres, `véhicule ${rang}, à ${y} mm`).toContain((t!.object as THREE.Mesh).material)
+      }
+    })
+  })
+
+  it('aucune teinte écrite dans le dessin d’un train n’est une couleur de la légende des hauteurs', () => {
+    // Le bois de la voie au sol n'est pas compté : un tronc sur un wagon est en bois, lui aussi.
+    const legende = [NIVEAUX.pente.couleur, NIVEAUX.haut.couleur, '#2a5fb0']
+    const canaux = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+    const ecart = (a: string, b: string) => Math.max(...canaux(a).map((v, k) => Math.abs(v - canaux(b)[k]!)))
+    const teintes = new Set<string>()
+    for (const l of LOCOMOTIVES) {
+      const formes = [construireLocomotive(l.id), ...[0, 1, 2].flatMap((rang) => [undefined, 'wagon' as const, 'voiture' as const].map((genre) => construireWagon(l.id, rang, genre)))]
+      for (const f of formes) for (const lot of f.caisse) for (const t of lot.teintes) teintes.add(t.toLowerCase())
+    }
+    expect(teintes.size).toBeGreaterThan(20)
+    expect([...teintes].filter((t) => legende.some((l) => ecart(t, l) < 25))).toEqual([])
   })
 
   it('la nuit, aucun train d’aujourd’hui n’a de pare-brise en grand aplat jaune : seules les fenêtres et les phares s’allument', () => {
