@@ -69,6 +69,8 @@ const RAISONS: Record<Cause, string> = {
   taille: 'aucun circuit ne tient dans cette place',
   meubles: 'aucun circuit ne passe entre les meubles de la pièce',
   demande: 'aucun circuit ne contient toutes les pièces demandées',
+  // L'assistant ne demande pas de nombre de rails : la phrase n'est là que pour être complète.
+  nombre: 'aucun circuit n’a ce nombre de rails',
   ecartes: 'les seuls circuits possibles ont été écartés par la famille',
   montes: 'tous les circuits possibles ont déjà été montés',
 }

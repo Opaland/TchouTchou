@@ -56,6 +56,15 @@ export function elementsDuGeste(g: Geste): Element[] {
   return g.avec ? [g.element, g.avec] : [g.element]
 }
 
+/** Le nom, sans majuscule, du geste qui pose exactement ces pièces ; `null` s'il en faut plusieurs. */
+export function nomPose(pieces: Element[]): string | null {
+  const g = TOUS_LES_GESTES.find((x) => {
+    const siennes = elementsDuGeste(x)
+    return siennes.length === pieces.length && siennes.every((e, i) => e.piece === pieces[i]!.piece && (e.sens ?? 1) === (pieces[i]!.sens ?? 1))
+  })
+  return g ? g.nom.charAt(0).toLowerCase() + g.nom.slice(1) : null
+}
+
 /** Les pièces que l'atelier sait poser. */
 export const PIECES_ATELIER = new Set(TOUS_LES_GESTES.flatMap(elementsDuGeste).map((e) => e.piece))
 
@@ -77,9 +86,12 @@ export function blocDe(elements: Element[], rang: number): [number, number] {
   return [elements.length, elements.length]
 }
 
-/** Pose des pièces après le rail `apres` (après son jumeau s'il est d'une paire) ; -1 : avant le premier. */
+/** Le rang que prend ce qu'on pose après le rail `apres` (après son jumeau s'il est d'une paire) ; -1 : avant le premier. */
+export const rangApres = (elements: Element[], apres: number) => (apres < 0 ? 0 : blocDe(elements, apres)[1])
+
+/** Pose des pièces après le rail `apres`. */
 export function inserer(elements: Element[], apres: number, pieces: Element[]): Element[] {
-  const ici = apres < 0 ? 0 : blocDe(elements, apres)[1]
+  const ici = rangApres(elements, apres)
   return [...elements.slice(0, ici), ...pieces.map((e) => ({ ...e })), ...elements.slice(ici)]
 }
 

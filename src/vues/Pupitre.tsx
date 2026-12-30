@@ -1,6 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { angleCadran, CRANS, kmh, OUVERTURE_CADRAN, VITESSES, type Cran } from '../domaine/conduite'
-import type { Scene3D } from '../trois/scene'
+
+/** Ce que le poste de conduite attend de la scène, quel que soit son moteur. */
+export interface SceneConduite {
+  /** La vitesse et la vitesse conseillée, en millimètres par seconde, à chaque image : pour le compteur. */
+  ecouterPupitre: (ecoute: ((vitesse: number, conseil: number) => void) | null) => void
+}
 
 const auBord = (part: number, rayon: number) => {
   const a = ((angleCadran(part) - 90) * Math.PI) / 180
@@ -16,7 +21,7 @@ const TEINTE = 900
  * Le compteur : une aiguille, une zone verte jusqu'à la vitesse conseillée. L'aiguille suit la scène image
  * par image, sans repasser par React.
  */
-function Compteur({ scene, vitesseMax, arret }: { scene: Scene3D | null; vitesseMax: number; arret: (arrete: boolean) => void }) {
+function Compteur({ scene, vitesseMax, arret }: { scene: SceneConduite | null; vitesseMax: number; arret: (arrete: boolean) => void }) {
   const cadran = useRef<SVGSVGElement>(null)
   const aiguille = useRef<SVGGElement>(null)
   const vert = useRef<SVGPathElement>(null)
@@ -177,7 +182,7 @@ function Manette({ cran, seul, arrete, changer }: { cran: Cran; seul: boolean; a
 }
 
 /** Le poste de conduite : le compteur et la manette, à la place des trois boutons. */
-export function Pupitre({ scene, vitesseMax, cran, seul, changer }: { scene: Scene3D | null; vitesseMax: number; cran: Cran; seul: boolean; changer: (c: Cran) => void }) {
+export function Pupitre({ scene, vitesseMax, cran, seul, changer }: { scene: SceneConduite | null; vitesseMax: number; cran: Cran; seul: boolean; changer: (c: Cran) => void }) {
   const [arrete, setArrete] = useState(false)
   return (
     <div className="pupitre" role="group" aria-label="Poste de conduite">

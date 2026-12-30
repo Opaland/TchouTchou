@@ -6,7 +6,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { ParticleSystem } from '@babylonjs/core/Particles/particleSystem'
 import type { Scene } from '@babylonjs/core/scene'
 import { echantillonner, longueurTotale, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
-import { approcher, creerParcours, devers, vitesseCible, VITESSES, type Allure, type Parcours } from '../domaine/conduite'
+import { approcher, conduire, creerParcours, devers, vitesseCible, VITESSES, type Allure, type Cran, type Parcours } from '../domaine/conduite'
 import { locomotive, type ModeleLoco } from '../domaine/locomotives'
 import { composerTrain, voiePortante, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import { fumee } from '../jeu/rendu/effets'
@@ -40,12 +40,17 @@ export interface Train {
   maillages: AbstractMesh[]
   readonly vitesse: number
   readonly distance: number
+  /** Le chemin suivi. */
+  parcours: Parcours
   /** La longueur d'un tour, et celle du train derrière sa locomotive, en millimètres. */
   tour: number
   longueur: number
   definirAllure: (a: Allure) => void
-  /** `ordre` : la conduite reprise en main, l'allure et la vitesse à tenir (`null` : celle de l'allure). */
-  avancer: (dt: number, ordre?: { allure: Allure; vitesse: number | null }) => void
+  /** `ordre` : la conduite reprise en main, l'allure et la vitesse à tenir (`null` : celle de l'allure). Avec un `cran`, c'est la manette du poste de conduite qui tire ou qui freine. */
+  avancer: (dt: number, ordre?: { allure: Allure; vitesse: number | null; cran?: Cran | null }) => void
+  /** Il siffle : la locomotive sursaute, sa cheminée lâche un jet. Vrai tant que cela se voit. */
+  siffler: () => void
+  readonly sursaute: boolean
   /** Le noir du train et sa fumée se règlent sur l'heure. */
   definirNuit: (nuit: boolean) => void
   detruire: () => void
@@ -53,6 +58,10 @@ export interface Train {
 
 /** Les bouffées du jeu sont faites pour ses gros trains : ici, à la taille du jouet. */
 const BOUFFEES = 0.5
+
+/** Quand il siffle : la hauteur du sursaut, en millimètres, et les bouffées du jet, par seconde. */
+const SAUT = 3.5
+const JET = 60
 
 /** Le plus raide des ponts monte à 25° ; au bout d'une voie qui finit en l'air, le train ne se dresse pas davantage que ceci, en radians. */
 const TANGAGE_MAX = Math.PI / 6
@@ -157,6 +166,8 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
   let allure: Allure = 'arret'
   let vitesse = 0
   let distance = 0
+  /** De 1, il vient de siffler, à 0. */
+  let sursaut = 0
   const placer = (dt: number) => {
     const ratio = vitesse / VITESSES.vite
     vehicules.forEach((v, i) => {
@@ -173,11 +184,12 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
       const penche = o.penche ? (devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180 : 0
       v.caisse.rotation.x += (penche - v.caisse.rotation.x) * Math.min(1, dt * 5)
       if (o.secousses) {
-        v.caisse.position.y = Math.sin(d * 0.11 + i) * 0.45 * ratio * U
+        const saut = i === 0 && sursaut > 0 ? Math.sin((1 - sursaut) * Math.PI) * SAUT : 0
+        v.caisse.position.y = (Math.sin(d * 0.11 + i) * 0.45 * ratio + saut) * U
         v.caisse.rotation.z = -Math.sin(d * 0.052 + i * 2) * 0.014 * ratio
       }
     })
-    if (panache) panache.emitRate = locomotive(o.modele).fumee && vitesse > 4 ? 8 + ratio * 14 : 0
+    if (panache) panache.emitRate = sursaut > 0 ? JET : locomotive(o.modele).fumee && vitesse > 4 ? 8 + ratio * 14 : 0
   }
   placer(0)
 
@@ -190,15 +202,27 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
     get distance() {
       return distance
     },
+    parcours,
     tour: parcours.total,
     longueur: reculs.at(-1) ?? 0,
     definirAllure: (a) => {
       allure = a
     },
     avancer: (dt, ordre) => {
-      vitesse = approcher(vitesse, ordre?.vitesse ?? vitesseCible(ordre?.allure ?? allure, parcours.pente(distance), parcours.courbure(distance, 30)), dt)
+      const [pente, courbure] = [parcours.pente(distance), parcours.courbure(distance, 30)]
+      vitesse =
+        ordre?.cran != null && ordre.vitesse === null
+          ? conduire(vitesse, ordre.cran, pente, courbure, dt)
+          : approcher(vitesse, ordre?.vitesse ?? vitesseCible(ordre?.allure ?? allure, pente, courbure), dt)
       distance += vitesse * dt
+      sursaut = Math.max(0, sursaut - dt * 3)
       placer(dt)
+    },
+    siffler: () => {
+      if (o.secousses || panache) sursaut = 1
+    },
+    get sursaute() {
+      return sursaut > 0
     },
     definirNuit: (nuit) => {
       for (const { mesh, teintes } of peints) reteindre(mesh, teintes, nuance(nuit))

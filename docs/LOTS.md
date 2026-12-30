@@ -72,8 +72,8 @@ finitions par écran.
 | 26 | Chaque carte dit « 262 rails sur 480 » | 28 | ✅ |
 | 27 | Les circuits ronds faits de courbes dépareillées | 13 | ⬜ |
 | 28 | Le circuit à deux étages | — | ⬜ |
-| 29 | « Fais-moi un circuit de 30 rails » : choisir la taille | — | ⬜ |
-| 30 | « Surprends-moi » et le circuit du jour | — | ⬜ |
+| 29 | « Fais-moi un circuit de 30 rails » : choisir la taille | — | ✅ |
+| 30 | « Surprends-moi » et le circuit du jour | — | ✅ |
 | 189 | Plusieurs étages : deux ou trois montées de suite sur des supports, et l'on redescend d'autant | 242 | ⬜ |
 
 ## 4. Mon carnet de circuits (lots 31 à 40)
@@ -102,7 +102,7 @@ finitions par écran.
 | 45 | Modifier un circuit proposé | 5 | ✅ |
 | 46 | « Boucher le trou » : les rails qui manquent pour fermer | 5, 64 | ⬜ |
 | 47 | Faire glisser les rails avec le doigt | — | ⬜ |
-| 48 | Annuler et refaire autant qu'on veut | — | ⬜ |
+| 48 | Annuler et refaire autant qu'on veut | — | ✅ |
 | 49 | Poser les décors de la caisse : tunnel, gare, arbres | 11 | ✅ |
 | 50 | L'atelier en 3D : construire en voyant le relief | — | ⬜ |
 
@@ -421,7 +421,7 @@ la fois ; l’ancien rendu reste tant que le nouveau n’a pas tout repris.
 | 220 | Les mêmes trains, wagons et habits dans les vues et dans le jeu | 637 | ✅ |
 | 221 | Les décors, les pièces du coffret et les jouets qu’on touche | 638 | ✅ |
 | 222 | La vue « En relief » : tourner et zoomer au doigt, jour et nuit, voyageurs en gare | 639 | ✅ |
-| 223 | La petite carte, la partition et le pupitre sur le nouveau rendu | 640 | ⬜ |
+| 223 | La petite carte, la partition et le pupitre sur le nouveau rendu | 640 (voisines : 821, 823) | ✅ |
 | 224 | « Dans la locomotive » : cabines, levier, freinage et regard vers le quai | 641 | ⬜ |
 | 225 | Les clochettes de couleur, qui sonnent au passage | 642 | ⬜ |
 | 226 | Le mode casque | 643 | ⬜ |
@@ -548,3 +548,6 @@ Essayé dans le navigateur de test seulement : ni vrai téléphone, ni vraie mai
 | 1.8.0 | « Croiser deux trains », le jeu montre le circuit de la fiche, atelier retouchable au doigt |
 | 1.8.1 | Entretien des vérifications, rien à l'écran |
 | 1.9.0 | Installation et hors ligne, guide lu à voix haute, jeu à deux, fête à la victoire, croisement en Y |
+| 1.10.0 | La nouvelle vue en relief a sa petite carte, sa partition, son pupitre et ses sons |
+| 1.11.0 | Annuler et refaire dans l’atelier |
+| 1.12.0 | « Surprends-moi », le circuit du jour et « Combien de rails ? » |

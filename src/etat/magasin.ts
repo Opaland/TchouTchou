@@ -3,12 +3,13 @@ import { defautsDeMontage } from '../domaine/validation'
 import { depuisLienCaisse, lienCaisseIllisible, type CaisseProposee } from '../domaine/lien-caisse'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { enlever, inserer, versGestes } from '../domaine/atelier'
+import { enlever, inserer, rangApres, versGestes } from '../domaine/atelier'
 import { tracer, type Circuit, type Element } from '../domaine/circuit'
 import { seRejoignent, TOLERANCE_DEFAUT } from '../domaine/validation'
 import { rangerDecors, type DecorPose } from '../domaine/decor-pose'
 import { decorsDu, ecrireDecors, suivreRetouche } from '../domaine/decor-suit'
 import { ecarter, estEcarte, retablir } from '../domaine/ecartes'
+import { effacer, HISTORIQUE_VIDE, noter, rejouer, reprendAnnule, type Historique, type Quoi, type Sens } from '../domaine/historique'
 import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
@@ -119,6 +120,8 @@ interface Etat extends Donnees {
   ajusterVoulu: (borne: Voulu) => void
   definirNeufs: (oui: boolean) => void
   definirGrand: (v: boolean) => void
+  /** « Environ 30 rails » ; `null` : la taille importe peu. */
+  definirTaille: (taille: number | null) => void
   /** `rattrapable` faux : la pièce disparaît sans proposer de la remettre (saisie en cours d'une pièce neuve). */
   definirPiece: (p: Piece | null, rattrapable?: boolean) => void
   basculerFavori: (c: Circuit) => void
@@ -126,6 +129,8 @@ interface Etat extends Donnees {
   basculerEcart: (c: Circuit) => void
   /** `essai` : le lot est fait pour le coffret d'essai, la caisse étant vide. Il n'entre pas dans la mémoire de ce qui a été montré. */
   definirPropositions: (p: Proposition[] | null, graine: number, essai?: boolean) => void
+  /** Un circuit ouvert sans passer par la liste (« Surprends-moi », « Le circuit du jour ») : il compte comme montré. */
+  noterMontre: (p: Proposition, essai: boolean) => void
   /** Ce qui a été montré pour le coffret d'essai, caisse vide. Jamais gardé sur l'appareil. */
   memoireEssai: Memoire
   /** Ouvre l'atelier : sur le brouillon en cours, ou sur les pièces d'un circuit à retoucher. */
@@ -153,13 +158,20 @@ interface Etat extends Donnees {
   /** Ouvre l'atelier sur ce défi ; le circuit personnel attend à l'écart (`horsDefi`). */
   releverDefi: (cle: string) => void
   noterDefi: (cle: string) => void
-  /** `apres` : le rail après lequel les poser (-1 : avant le premier) ; au bout, sauf avis contraire. */
-  poser: (pieces: Element[], apres?: number) => void
+  /**
+   * `apres` : le rail après lequel les poser (-1 : avant le premier) ; au bout, sauf avis contraire.
+   * `quoi` : le nom du geste pour l'annuler, quand c'est « Finir tout seul » qui pose.
+   */
+  poser: (pieces: Element[], apres?: number, quoi?: Quoi) => void
   /** Enlève un rail au milieu, avec son jumeau s'il est d'une paire. */
   enleverRail: (rang: number) => void
   /** Retire la dernière pièce, ou les `combien` dernières. */
   retirer: (combien?: number) => void
   effacerBrouillon: () => void
+  /** Les gestes faits sur le circuit de l'atelier. Jamais gardés sur l'appareil : un rechargement les oublie, pas le circuit. */
+  historique: Historique
+  /** Annule le dernier geste de l'atelier, ou refait le dernier annulé. */
+  rejouerGeste: (sens: Sens) => void
   reprendreBrouillon: () => void
   nommerBrouillon: (nom: string) => void
   /** Range la boucle finie dans « Mes circuits » et l'ouvre. */
@@ -273,6 +285,12 @@ function emporterDecors(s: Pick<Etat, 'decors' | 'cotes'>, b: Brouillon): Partia
   return e ? { decors: rangerDecors(s.decors, encoder(e.neuf), e.suivis) } : {}
 }
 
+/** Le circuit de l'atelier change au rang `ici`, et le geste se retient pour l'annuler. */
+function geste(s: Pick<Etat, 'brouillon' | 'brouillonAvant' | 'historique'>, elements: Element[], quoi: Quoi, ici?: number): Pick<Etat, 'brouillon' | 'historique' | 'marquage'> {
+  const brouillon: Brouillon = { ...(s.brouillon ?? BROUILLON_VIDE), elements }
+  return { brouillon, historique: noter(s.historique, s, { brouillon, brouillonAvant: s.brouillonAvant }, quoi, ici), marquage: null }
+}
+
 /** On sort d'un défi : l'essai est retenu, et le circuit personnel retrouve sa place. */
 function quitterDefi(s: Pick<Etat, 'horsDefi' | 'essais' | 'brouillon'>): Partial<Pick<Etat, 'horsDefi' | 'essais' | 'brouillon' | 'brouillonAvant'>> {
   if (!s.horsDefi) return {}
@@ -296,7 +314,7 @@ const gardees = (s: Gardees): Gardees => ({
   inventaire: s.inventaire, materiel: s.materiel, cotes: s.cotes, cotesRevues: true, favoris: s.favoris, piece: s.piece, voulu: s.voulu,
   avant: s.avant, materielAvant: s.materielAvant, pieceAvant: s.pieceAvant,
   brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: false, graine: s.graine, dejaVus: s.dejaVus, recentes: s.recentes, montage: s.montage,
-  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs, grand: s.grand, decors: s.decors,
+  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs, grand: s.grand, taille: s.taille, decors: s.decors,
 })
 
 /**
@@ -356,7 +374,7 @@ function relireAnnulations(brut: unknown, sain: Donnees): Pick<Etat, 'avant' | '
 const NOM = 'tchoutchou-v1'
 
 /** Un lot d'idées ne vaut que pour ce qui a servi à le chercher. */
-const DEMANDE = ['inventaire', 'cotes', 'piece', 'voulu', 'neufs', 'grand', 'ecartes'] as const
+const DEMANDE = ['inventaire', 'cotes', 'piece', 'voulu', 'neufs', 'grand', 'taille', 'ecartes'] as const
 
 /**
  * Un autre onglet a changé ce que l'appareil garde. Celui-ci prend les données (caisse, circuits, étoiles…)
@@ -555,7 +573,9 @@ export const useMagasin = create<Etat>()(
           ...(s.avantCopie?.apres.voulu === s.voulu ? { avantCopie: { ...s.avantCopie, apres: { ...s.avantCopie.apres, voulu: borne } } } : {}),
         })),
       definirNeufs: (neufs) => set({ neufs, propositions: null, memoireAvant: null, marquage: null }),
-      definirGrand: (grand) => set({ grand, propositions: null, memoireAvant: null, marquage: null }),
+      // « Le plus grand » et une taille se contredisent : le dernier choisi l'emporte.
+      definirGrand: (grand) => set((s) => ({ grand, taille: grand ? null : s.taille, propositions: null, memoireAvant: null, marquage: null })),
+      definirTaille: (taille) => set((s) => ({ taille, grand: taille === null && s.grand, propositions: null, memoireAvant: null, marquage: null })),
       avantCopie: null,
       reprendreCopie: (d) => {
         // Des mesures tapées sans être enregistrées cacheraient celles de la copie, et les écraseraient ensuite.
@@ -566,7 +586,7 @@ export const useMagasin = create<Etat>()(
             ...apres,
             avantCopie: { avant: gardees(s), apres },
             // Tout ce qui se déduisait des données d'avant repart de zéro.
-            atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null,
+            atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, taille: null, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null,
             propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
           }
         })
@@ -638,6 +658,7 @@ export const useMagasin = create<Etat>()(
               : { propositions, graine, ...retenir(s, propositions), memoireAvant: null }
             : { propositions, graine, marquage: null },
         ),
+      noterMontre: (p, essai) => set((s) => (essai ? { memoireEssai: retenir(s.memoireEssai, [p]) } : retenir(s, [p]))),
       ouvrirAtelier: (depuis, dOrigine) =>
         set((s) => {
           if (!depuis) return { atelier: true, brouillon: s.brouillon ?? BROUILLON_VIDE }
@@ -674,21 +695,37 @@ export const useMagasin = create<Etat>()(
           // Celui qu'on a effacé ne revient pas tout seul : il attend toujours « Reprendre mon circuit ».
           return s.brouillonAvant?.efface ? { atelier: false, brouillon: null, marquage: null } : { atelier: false, brouillon: s.brouillonAvant, brouillonAvant: null, marquage: null }
         }),
-      poser: (pieces, apres) =>
+      historique: HISTORIQUE_VIDE,
+      poser: (pieces, apres, quoi = 'pose') =>
         set((s) => {
           const b = s.brouillon ?? BROUILLON_VIDE
-          return { brouillon: { ...b, elements: inserer(b.elements, apres ?? b.elements.length - 1, pieces) }, marquage: null }
+          const rail = apres ?? b.elements.length - 1
+          return geste(s, inserer(b.elements, rail, pieces), quoi, rangApres(b.elements, rail))
         }),
       enleverRail: (rang) =>
-        set((s) => (s.brouillon ? { brouillon: { ...s.brouillon, elements: enlever(s.brouillon.elements, rang).elements }, marquage: null } : {})),
+        set((s) => {
+          if (!s.brouillon) return {}
+          const { elements, choisi } = enlever(s.brouillon.elements, rang)
+          return geste(s, elements, 'retrait', choisi + 1)
+        }),
       retirer: (combien = 1) =>
-        set((s) => (s.brouillon ? { brouillon: { ...s.brouillon, elements: s.brouillon.elements.slice(0, Math.max(0, s.brouillon.elements.length - Math.max(1, combien))) }, marquage: null } : {})),
+        set((s) => (s.brouillon ? geste(s, s.brouillon.elements.slice(0, Math.max(0, s.brouillon.elements.length - Math.max(1, combien))), 'retrait') : {})),
       effacerBrouillon: () =>
-        set((s) => (s.brouillon && s.brouillon.elements.length > 0 ? { brouillon: { ...BROUILLON_VIDE, ...(s.brouillon.defi ? { defi: s.brouillon.defi } : {}) }, brouillonAvant: { ...s.brouillon, efface: true } } : {})),
+        set((s) => {
+          if (!s.brouillon || s.brouillon.elements.length === 0) return {}
+          const apres = effacer(s.brouillon)
+          return { ...apres, historique: noter(s.historique, s, apres, 'effacer') }
+        }),
+      rejouerGeste: (sens) =>
+        set((s) => {
+          const apres = rejouer(s.historique, s, sens)
+          return apres ? { ...apres, marquage: null } : {}
+        }),
       // Un échange : ce qu'on quitte prend la place de ce qu'on reprend, rien n'est perdu.
       reprendreBrouillon: () =>
         set((s) => {
           if (!s.brouillonAvant) return {}
+          if (reprendAnnule(s.historique, s)) return rejouer(s.historique, s, 'annuler') ?? {}
           const repris: Brouillon = { ...s.brouillonAvant }
           delete repris.efface
           return { brouillon: repris, brouillonAvant: s.brouillon && s.brouillon.elements.length > 0 ? { ...s.brouillon, efface: true } : null }
@@ -750,6 +787,7 @@ export const useMagasin = create<Etat>()(
         voulu: s.voulu,
         neufs: s.neufs,
         grand: s.grand,
+        taille: s.taille,
         graine: s.graine,
         dejaVus: s.dejaVus,
         recentes: s.recentes,
