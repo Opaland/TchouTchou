@@ -157,9 +157,10 @@ test('au doigt : faire défiler la page sur le plan ne déplace rien, un appui l
 
 test('avec « Appuis lents », le second appui à 600 ms, un peu à côté, ne redéplace pas le meuble', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('tchoutchou-appuis-lents-v1', 'oui'))
-  await maPiece(page)
+  // Un petit meuble : à 34 px de son milieu, le doigt est déjà retombé sur le sol.
+  await maPiece(page, { ...SALON, meubles: [{ ...SALON.meubles[1], largeur: 200, profondeur: 200 }] })
   const petit = meuble(page, 'b')
-  await toucher(page, 2650, 250)
+  await toucher(page, 2500, 100)
   await expect(petit).toHaveAttribute('aria-pressed', 'true')
   await toucher(page, 1500, 1500)
   await expect.poll(async () => (await ou(petit)).y).toBeGreaterThan(1000)
@@ -169,6 +170,7 @@ test('avec « Appuis lents », le second appui à 600 ms, un peu à côté, ne r
   await page.evaluate(async ({ x, y }) => {
     await new Promise((r) => setTimeout(r, 300))
     const sol = document.elementFromPoint(x, y)!
+    if (sol.closest('.meuble')) throw new Error('Le second appui est retombé sur le meuble : il ne prouverait rien.')
     for (const type of ['pointerdown', 'pointerup']) sol.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 9, pointerType: 'touch', button: 0, clientX: x, clientY: y }))
   }, await point(page, 1500 + 34 / px, 1500))
   expect(await ou(petit)).toEqual(pose)
