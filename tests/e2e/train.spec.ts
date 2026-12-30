@@ -939,7 +939,7 @@ test('sans les enregistrements, les quatre avertisseurs d’origine gardent leur
   for (const t of ORIGINE) {
     await page.getByRole('button', { name: 'Changer de train' }).click()
     await page.getByRole('button', { name: t.titre, exact: true }).click()
-    const avertisseur = page.getByRole('button', { name: `${t.avertisseur} du train`, exact: true })
+    const avertisseur = page.getByRole('button', { name: t.avertisseur === 'Deux tons' ? 'Deux tons : avertisseur du train' : `${t.avertisseur} du train`, exact: true })
     await expect(avertisseur).toBeVisible()
     const avant = await nombreOscillos(page)
     await avertisseur.click()
@@ -981,7 +981,7 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
     await expect(choix).toHaveCount(0)
     // Le train est recomposé : le tram-train a quatre caisses, l'autorail roule seul.
     await expect.poll(async () => (await sonde(page)).vehicules.length, { timeout: 15_000 }).toBe(t.vehicules)
-    const avertisseur = page.getByRole('button', { name: `${t.avertisseur} du train`, exact: true })
+    const avertisseur = page.getByRole('button', { name: t.avertisseur === 'Deux tons' ? 'Deux tons : avertisseur du train' : `${t.avertisseur} du train`, exact: true })
     await expect(avertisseur).toBeVisible()
     const avant = await oscillos()
     await avertisseur.click()
