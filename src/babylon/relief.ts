@@ -83,7 +83,11 @@ export interface Relief {
   definirAllure: (a: Allure) => void
   /** Le jour ou la nuit, sans rien reconstruire : le train garde sa place, et l'œil la sienne. */
   definirNuit: (nuit: boolean) => void
-  /** « Va à la gare. » `false` : pas de gare, ou il y va déjà. */
+  /** Recadre tout le circuit, comme à l'ouverture : en douceur, ou d'un coup quand les mouvements sont réduits. */
+  toutVoir: () => void
+  /** Reçoit `true` quand l'image n'est plus celle de l'ouverture, `false` quand elle l'est de nouveau. */
+  ecouterVue: (ecoute: (bougee: boolean) => void) => void
+  /** « Va à la gare », et la vue avec lui si la gare ou la locomotive est hors de l'image. `false` : pas de gare, ou il y va déjà. */
   allerALaGare: () => boolean
   /** Le levier reprend la main sur un train envoyé à la gare. */
   reprendre: () => void
@@ -98,6 +102,8 @@ export interface Relief {
 }
 
 const OUVERTURE = (50 * Math.PI) / 180
+/** Le temps que met la vue à revenir sur tout le circuit, en secondes. */
+const RETOUR = 0.6
 /** De combien la voie est plus éclairée que le pré, la nuit. */
 const ECLAT_NUIT = 2.4
 /**
@@ -250,19 +256,68 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
 
   /** Tant que personne n'a tourné la vue, la voie remplit l'image : à l'ouverture, et à la rotation de l'appareil. */
   let touchee = false
+  /** La vue d'ouverture pour la forme d'image du moment, et le chemin pour y revenir. */
+  let repos = { cible: milieu.clone(), alpha: 0, beta: 0, recul: 100 }
+  let retour: { depuis: typeof repos; part: number } | null = null
   const toucher = () => {
     touchee = true
+    // Un doigt qui se pose reprend la main.
+    retour = null
+  }
+  const vue = (): typeof repos => ({ cible: camera.target.clone(), alpha: camera.alpha, beta: camera.beta, recul: camera.radius })
+  const poser = (v: typeof repos) => {
+    camera.target.copyFrom(v.cible)
+    camera.alpha = v.alpha
+    camera.beta = v.beta
+    camera.radius = v.recul
+  }
+  const bougee = () => {
+    const tour = Math.abs(Math.sin((camera.alpha - repos.alpha) / 2)) + Math.abs(camera.beta - repos.beta)
+    return tour > 0.02 || Math.abs(camera.radius / repos.recul - 1) > 0.02 || Vector3.Distance(camera.target, repos.cible) > taille * 0.01
+  }
+  let direVue: (bougee: boolean) => void = () => {}
+  let vueDite = false
+  const suivreVue = () => {
+    const b = bougee()
+    if (b === vueDite) return
+    vueDite = b
+    direVue(b)
+  }
+  const toutVoir = () => {
+    touchee = false
+    // L'élan d'un doigt ne contrarie pas le retour.
+    camera.movement.resetRotationVelocity()
+    camera.movement.resetPanVelocity()
+    camera.movement.resetZoomVelocity()
+    if (o.calme) poser(repos)
+    else {
+      // Par le plus court : une vue qui a fait trois tours ne les défait pas.
+      camera.alpha = repos.alpha + Math.atan2(Math.sin(camera.alpha - repos.alpha), Math.cos(camera.alpha - repos.alpha))
+      retour = { depuis: vue(), part: 0 }
+    }
+    suivreVue()
+    socle.redessiner()
+  }
+  const revenir = (dt: number) => {
+    if (!retour) return
+    retour.part = Math.min(1, retour.part + dt / RETOUR)
+    const { depuis, part } = retour
+    const t = part * part * (3 - 2 * part)
+    const entre = (a: number, b: number) => a + (b - a) * t
+    poser({ cible: Vector3.Lerp(depuis.cible, repos.cible, t), alpha: entre(depuis.alpha, repos.alpha), beta: entre(depuis.beta, repos.beta), recul: entre(depuis.recul, repos.recul) })
+    if (part === 1) retour = null
   }
   toile.addEventListener('pointerdown', toucher)
   toile.addEventListener('wheel', toucher, { passive: true })
   const cadrer = () => {
-    if (touchee || toile.clientWidth === 0 || toile.clientHeight === 0) return
+    if (toile.clientWidth === 0 || toile.clientHeight === 0) return
     const { cible, recul, depuis } = ouvrir(coins, OUVERTURE, toile.clientWidth / toile.clientHeight)
     camera.upperRadiusLimit = Math.max(taille * 4, recul * 2.5)
-    camera.setTarget(Vector3.FromArray(cible))
-    camera.alpha = Math.atan2(depuis[2], depuis[0])
-    camera.beta = Math.acos(depuis[1])
-    camera.radius = recul
+    repos = { cible: Vector3.FromArray(cible), alpha: Math.atan2(depuis[2], depuis[0]), beta: Math.acos(depuis[1]), recul }
+    if (!touchee) {
+      retour = null
+      poser(repos)
+    }
     camera.maxZ = Math.max(2600, (camera.upperRadiusLimit + taille) * 2.3)
     // Le ciel suit l'œil : même tout dézoomé, il doit rester derrière la voie.
     ciel.dome.scaling.setAll(camera.maxZ / 2600)
@@ -338,7 +393,9 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       rouler(dt)
       pays.animer(dt)
       effets?.suivreOmbres(bouge())
+      revenir(dt)
       regler()
+      suivreVue()
     },
     taille: cadrer,
     alleger: habiller,
@@ -346,6 +403,10 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
 
   /** Un point de la scène, en pixels CSS de la toile ; `z` passe 1 derrière l'œil. */
   const projeter = (p: Vector3) => Vector3.Project(p, Matrix.IdentityReadOnly, scene.getTransformMatrix(), camera.viewport.toGlobal(toile.clientWidth, toile.clientHeight))
+  const dansLImage = (p: Vector3) => {
+    const { x, y, z } = projeter(p)
+    return z < 1 && x > 0 && y > 0 && x < toile.clientWidth && y < toile.clientHeight
+  }
   /** Combien de pixels font 100 mm de haut, là où sont les bêtes, ou la vache posée à la main. */
   const pixelsPour100 = (coin?: CoinVivant) => {
     const pre = pays.reperes.find((r) => r.niveau === (coin === 'vache' ? 'animal' : 'betes'))?.point
@@ -367,7 +428,14 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       habiller()
       socle.redessiner()
     },
+    toutVoir,
+    ecouterVue: (f) => {
+      direVue = f
+      f(vueDite)
+    },
     allerALaGare: () => {
+      const quai = pays.reperes.find((r) => r.niveau === 'quai')?.point
+      if (service && [quai, train?.vehicules[0]?.racine.position].some((p) => p && !dansLImage(p))) toutVoir()
       if (!service?.demander()) return false
       direGare(service.etat, false)
       return true

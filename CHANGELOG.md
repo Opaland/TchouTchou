@@ -71,6 +71,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   jamais le perdre. Un bouton fait tomber la nuit et revenir le jour, le train continue
   sa route. À la gare, on voit combien de voyageurs sont montés et combien de tours sont
   faits ; « Gare », ou un doigt sur la gare, y envoie le train, qui s’arrête tout seul.
+  Le circuit est sorti de l’image ? « Tout voir » le ramène, et « Gare » aussi.
   Pas encore essayé sur un vrai téléphone.
 - **La nouvelle vue en relief, encore en chantier, montre votre train.** La
   locomotive choisie et les wagons et voitures comptés roulent sur la voie, montent
@@ -143,6 +144,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   pas une. L’avertisseur des marchandises s’appelle « Grosse corne ».
 - **Choisir son train ne cache plus la moitié de la vue** sur un téléphone debout : deux
   rangées de quatre au lieu de trois, ou une seule rangée qui défile s’il est étroit.
+  Les noms y sont un peu plus gros, et les boutons mieux séparés.
 - **Le petit train du plan a autant de véhicules que celui du relief** : seul si l’on n’a
   compté qu’une locomotive, quatre caisses pour le tram-train.
 
@@ -151,12 +153,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   vues. Le nombre de rails et la place au sol passent sous l’image.
 - **« Un deuxième circuit avec le reste » ne fait plus perdre le premier.** Un bouton
   « Retour au premier circuit » y ramène, avec ses rails échangés, et le deuxième
-  y est toujours.
+  y est toujours, même en venant de « Ma collection ».
 - **« Mes circuits » : les comptes disent ce qu’on voit.** Un circuit qu’on vient de
   ne plus garder est annoncé « 1 retiré », au lieu de « Déjà montés (0) ».
 - **« Mes circuits », boîte bien remplie : « À monter » et « Déjà montés » s’atteignent
   d’un appui,** leurs titres se voient mieux, et toucher un cœur répond tout de suite,
   même avec 200 circuits.
+- **« Mes circuits » avec un texte agrandi : rien n’est plus coupé.** Les cartes passent
+  l’une sous l’autre quand deux ne tiennent plus côte à côte.
 - **« Envoyer ce circuit sur un autre appareil » a l’air d’un bouton,** et le code à
   viser vient à l’écran quand on le touche.
 
