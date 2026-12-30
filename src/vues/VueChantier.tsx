@@ -47,6 +47,9 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur }: Props)
   const [gare, setGare] = useState<EtatGare | null>(null)
   /** Le premier doigt posé sur l'image a compris : le mode d'emploi s'en va. */
   const [touche, setTouche] = useState(false)
+  /** L'image n'est plus celle de l'ouverture : « Tout voir » y ramène. */
+  const [bougee, setBougee] = useState(false)
+  const boutonToutVoir = useRef<HTMLButtonElement>(null)
   const allerALaGare = () => {
     if (scene.current?.allerALaGare()) setAllure((a) => (a === 'arret' ? 'doucement' : a))
   }
@@ -78,6 +81,11 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur }: Props)
       return
     }
     scene.current = neuve
+    neuve.ecouterVue((b) => {
+      // Tout est recadré, le bouton s'en va : le focus passe à l'image, au lieu de se perdre.
+      if (!b && boutonToutVoir.current && document.activeElement === boutonToutVoir.current) c.focus({ preventScroll: true })
+      setBougee(b)
+    })
     neuve.ecouterGare((etat, arrive) => {
       setGare(etat)
       if (arrive) setAllure('arret')
@@ -142,6 +150,12 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur }: Props)
               </button>
             ))}
           </div>
+          {bougee && (
+            <button ref={boutonToutVoir} type="button" className="tout-voir" onClick={(e) => uneFois(e, () => scene.current?.toutVoir())}>
+              <Icone nom="toutvoir" />
+              <span>Tout voir</span>
+            </button>
+          )}
         </div>
       )}
     </div>

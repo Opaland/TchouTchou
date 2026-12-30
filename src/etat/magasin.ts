@@ -844,7 +844,10 @@ function noterFiche(s: Etat) {
 
 /** La page vient d'être rechargée pendant qu'on dessinait la pièce : on y revient, par-dessus la fiche ou les idées. */
 function rouvrirPiece() {
-  if (lienPresent() || useMagasin.getState().atelier || !pieceARouvrir()) return
+  const { atelier, ouvert, defis, collection, reves, croiser } = useMagasin.getState()
+  if (lienPresent() || atelier || !pieceARouvrir()) return
+  // Elle s'ouvrait depuis une fiche qui n'est pas revenue : c'est l'écran d'où venait la fiche qu'on retrouve, pas elle dessous.
+  if (!ouvert && (defis || collection || reves || croiser)) return
   useMagasin.setState((s) => ({ pieceOuverte: true, ...(s.ouvert ? {} : { onglet: 'idees' }) }))
 }
 

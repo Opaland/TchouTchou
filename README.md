@@ -58,8 +58,8 @@ navigateur est imitée dans les essais.
   même après un rechargement). Seuls les circuits qui y
   tiennent sans toucher un mur ni un meuble sont proposés, et chacun est montré
   posé à l'endroit trouvé, tourné si besoin, avec la place qu'il prend une fois
-  posé. Si un meuble laisse assez de place autour de lui, l'une des idées en fait
-  le tour. « Ma pièce » s'ouvre aussi depuis la fiche d'un circuit, et se
+  posé. Si un meuble laisse assez de place autour de lui et que la caisse a assez de
+  rails, l'une des idées en fait le tour. « Ma pièce » s'ouvre aussi depuis la fiche d'un circuit, et se
   retrouve après un rechargement.
 - **On l'a monté !** : un bouton sur la fiche et à la fin du guide, avec une
   petite fête (drapeau, train, confettis). Le circuit est gardé, daté et
@@ -136,7 +136,8 @@ droites courtes, la clochette, le passage à niveau et les grandes pièces ont
 été relus sur un mètre posé à côté, à quelques millimètres près. L'écran les
 dit « environ ».
 La très grande droite et le grand pont entrent dans les idées là où la boucle se referme encore ;
-les deux aiguillages en Y vont seulement par paire, bouts larges l'un contre l'autre (leur forme est
+les deux aiguillages en Y vont seulement par paire, bouts larges l'un contre l'autre, sauf dans « Le croisement », où ils
+s'emboîtent par leur bout étroit et où le train passe deux fois (leur forme est
 déduite d'une photo, pas encore montée avec de vrais rails) ; la plaque tournante est traversée tout
 droit. La deuxième sortie des aiguillages n'est pas calculée ; tenons et trous ne sont pas modélisés
 (les deux mini-droites vont seulement par paire).

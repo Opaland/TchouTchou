@@ -8,7 +8,7 @@ import { signature, type Proposition } from '../domaine/solveur'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
 import { Icone } from './Icone'
-import { cm } from './Idees'
+import { taille as direTaille } from './PlanPiece'
 import { combien } from './JeVeux'
 import { Picto } from './Picto'
 import { Plan2D } from './Plan2D'
@@ -93,7 +93,7 @@ export function AvecDeuxDePlus({ inventaire, cotes, piece, apresAjout }: { inven
         <Plan2D circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${etiquette}`} vignette caisse={avec} />
       </button>
       <div className="resume">
-        <p>{typo(trouve.nouveaux > 1 ? `Au moins ${trouve.nouveaux} circuits nouveaux. En voici un, de ${cm(taille.largeur)} sur ${cm(taille.profondeur)}.` : 'Ce circuit nouveau devient possible.')}</p>
+        <p>{typo(trouve.nouveaux > 1 ? `Au moins ${trouve.nouveaux} circuits nouveaux. En voici un, de ${direTaille(taille.largeur, taille.profondeur)}.` : 'Ce circuit nouveau devient possible.')}</p>
         <div className="actions">
           <button type="button" className="bouton" onClick={() => ouvrir(circuit)}>
             <Icone nom="plan" />

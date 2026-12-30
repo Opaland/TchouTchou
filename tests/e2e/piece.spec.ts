@@ -110,7 +110,7 @@ test('un meuble au milieu : on l’explique, puis les circuits le contournent', 
   await page.getByRole('button', { name: 'Ajouter : Table' }).click()
   await expect(page.locator('.plan-piece.editable .meuble')).toHaveCount(1)
   await page.getByRole('button', { name: 'Voir les circuits' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Aucun circuit ne passe entre les meubles. Retirez ou déplacez un meuble.' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Aucun circuit ne passe entre les meubles. Il faut en retirer ou en déplacer un.' })).toBeVisible()
   await expect(page.locator('.idee')).toHaveCount(0)
   // Un autre tirage n'y changerait rien : on ne le propose pas, et « Modifier ma pièce » n'est là qu'une fois.
   await expect(page.getByRole('button', { name: 'D’autres idées' })).toHaveCount(0)

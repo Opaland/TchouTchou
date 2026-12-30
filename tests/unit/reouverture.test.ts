@@ -55,6 +55,24 @@ describe('recharger la page sur une fiche', () => {
     expect(s.atelier).toBe(true)
     expect(s.ouvert).toBeNull()
   })
+  it.each(['defis', 'collection', 'reves', 'croiser'] as const)('« Ma pièce », ouverte depuis une fiche non gardée de l’écran « %s » : on retrouve cet écran, sans elle', async (ecran) => {
+    let page = await ouvrirPage('navigate')
+    page.setState({ [ecran]: true, onglet: 'rails', ouvert: ovale as never })
+    page.setState({ pieceOuverte: true })
+    page = await ouvrirPage('reload')
+    expect(page.getState()).toMatchObject({ [ecran]: true, onglet: 'rails', ouvert: null, pieceOuverte: false })
+    // Et elle ne revient pas au rechargement d'après.
+    page.setState({ [ecran]: false })
+    expect((await ouvrirPage('reload')).getState().pieceOuverte).toBe(false)
+  })
+  it('« Ma pièce », ouverte depuis une fiche gardée ou depuis les idées, revient toujours', async () => {
+    let page = await ouvrirPage('navigate')
+    page.setState({ defis: true, ouvert: rond as never, pieceOuverte: true })
+    page = await ouvrirPage('reload')
+    expect(page.getState()).toMatchObject({ defis: true, pieceOuverte: true })
+    page.setState({ defis: false, ouvert: null })
+    expect((await ouvrirPage('reload')).getState()).toMatchObject({ onglet: 'idees', pieceOuverte: true })
+  })
   it.each(['defis', 'collection', 'reves', 'croiser'] as const)('l’écran « %s », ouvert sans fiche, revient aussi (issue 897) ; refermé, non', async (ecran) => {
     let page = await ouvrirPage('navigate')
     page.setState({ [ecran]: true, onglet: 'rails' })

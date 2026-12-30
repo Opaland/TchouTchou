@@ -280,9 +280,9 @@ interface Obstacle {
  * On teste la voie elle-même (points de l'axe et demi-largeur), pas seulement
  * sa boîte englobante : un circuit peut contourner un meuble.
  * Déterministe : préfère ne pas tourner, puis rester près du centre, puis une
- * position de la grille à une position collée à un meuble.
+ * position de la grille à une position collée à un meuble. `rotations` : les sens essayés, tous d'ordinaire.
  */
-export function placer(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVoie: number): PoseCircuit | null {
+export function placer(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVoie: number, rotations = ROTATIONS): PoseCircuit | null {
   if (circuit.elements.length === 0) return null
   const pts = echantillonner(circuit, cat, PAS_VOIE)
   const n = pts.length
@@ -305,8 +305,8 @@ export function placer(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVo
   const moitie = e.length / 2
   const symetrique = e.length % 2 === 0 && e.every((x, i) => i >= moitie || (x.piece === e[i + moitie]!.piece && (x.sens ?? 1) === (e[i + moitie]!.sens ?? 1)))
 
-  for (const rotation of ROTATIONS) {
-    if (symetrique && rotation >= 180) continue
+  for (const rotation of rotations) {
+    if (symetrique && rotation >= 180 && rotations.length > 1) continue
     const a = (rotation * Math.PI) / 180
     // Valeurs exactes aux quarts de tour : pas de 1e-16 qui ferait déborder d'un mur.
     const cos = rotation % 180 === 90 ? 0 : Math.cos(a)

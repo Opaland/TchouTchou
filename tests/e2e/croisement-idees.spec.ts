@@ -68,8 +68,64 @@ test('le guide compte trente pièces, les deux Y d’abord', async ({ page }) =>
   await expect(page.locator('svg.plan [data-halo-y]')).toHaveCount(1)
   await page.getByRole('button', { name: 'Pièce posée' }).click()
   await expect(page.locator('.etape .rang')).toHaveText('Pièce 2 sur 30')
-  await expect(page.locator('.etape .consigne')).toHaveText(/emboîte les deux Y par leur bout étroit/)
+  await expect(page.locator('.etape .consigne')).toHaveText(/emboîte les deux bouts étroits/)
 })
+
+/** Vers où pointe le bout étroit d'un Y, à l'écran, en degrés : sur le plan (`[data-y-pose]`) ou sur la vignette. */
+const boutEtroit = (page: Page, ou: string) =>
+  page.locator(ou).first().evaluate((g) => {
+    const plan = g.getAttribute('data-y-pose')
+    // Sur le plan, le Y à un bouton finit par son bout étroit ; la vignette l'a toujours à gauche de son dessin.
+    const x = plan === 'y-un' ? 1 : -1
+    const m = (g as SVGGraphicsElement).getScreenCTM()!
+    return Math.round((Math.atan2(m.b * x, m.a * x) * 180) / Math.PI)
+  })
+
+for (const [nom, piece] of [
+  ['sans pièce', null],
+  ['tourné par la pièce', { largeur: 1100, profondeur: 3000, meubles: [] }],
+] as const) {
+  test(`la vignette de chaque Y a le sens du plan, ${nom}`, async ({ page }) => {
+    await page.goto('/')
+    await ecrireMemoire(page, { inventaire: CINQUANTE, ...(piece ? { piece } : {}) })
+    await page.goto(`/#circuit=${LETTRES}&nom=Le%20croisement`)
+    await page.reload()
+    await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+    const vus: number[] = []
+    for (const [rang, y] of [[1, 'y-un'], [2, 'y-deux']] as const) {
+      await expect(page.locator('.etape .rang')).toHaveText(`Pièce ${rang} sur 30`)
+      const plan = await boutEtroit(page, `svg.plan [data-etat="en-cours"] [data-y-pose="${y}"]`)
+      const vignette = await boutEtroit(page, '.a-prendre .picto [data-rainure]')
+      expect(Math.abs(((vignette - plan + 540) % 360) - 180), `${y} : ${vignette}° et ${plan}°`).toBeLessThanOrEqual(2)
+      // Tourné, le dessin tient encore dans son cadre.
+      const deborde = await page.locator('.a-prendre .picto').evaluate((s) => {
+        const [c, d] = [s.getBoundingClientRect(), s.querySelector('g')!.getBoundingClientRect()]
+        return Math.max(c.left - d.left, c.top - d.top, d.right - c.right, d.bottom - c.bottom)
+      })
+      expect(deborde).toBeLessThanOrEqual(1)
+      vus.push(plan)
+      await page.getByRole('button', { name: 'Pièce posée' }).click()
+    }
+    if (piece) expect(vus.some((a) => Math.abs(a) % 180 !== 0)).toBe(true)
+  })
+}
+
+for (const largeur of [390, 320]) {
+  test(`« Le croisement » ne se coupe pas au milieu d’un mot, à ${largeur} px et texte à 200 %`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 844 })
+    await page.goto(`/#circuit=${LETTRES}&nom=Le%20croisement`)
+    await page.addStyleTag({ content: 'html{font-size:200% !important}' })
+    const lignes = await page.getByRole('heading', { level: 1, name: 'Le croisement' }).evaluate((h) => {
+      const texte = document.createTreeWalker(h, NodeFilter.SHOW_TEXT).nextNode()!
+      const mot = document.createRange()
+      mot.setStart(texte, 3)
+      mot.setEnd(texte, texte.textContent!.length)
+      return new Set([...mot.getClientRects()].map((r) => Math.round(r.top))).size
+    })
+    expect(lignes).toBe(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  })
+}
 
 test('la première boucle refermée, le guide repart de l’autre côté sans redemander les Y', async ({ page }) => {
   await page.goto('/')
@@ -81,7 +137,7 @@ test('la première boucle refermée, le guide repart de l’autre côté sans re
   await expect(page.locator('.etape .rang')).toHaveText('Pièce 15 sur 30')
   await page.getByRole('button', { name: 'Pièce posée' }).click()
   await expect(page.locator('.etape .rang')).toHaveText('Pièce 16 sur 30')
-  await expect(page.locator('.etape .consigne')).toHaveText(/repars du Y à un bouton, de l’autre côté/)
+  await expect(page.locator('.etape .consigne')).toHaveText(/voie de droite de l’autre Y/)
   // Dans l'autre sens aussi, les Y sont sautés.
   await page.getByRole('button', { name: 'Revenir d’une pièce' }).click()
   await expect(page.locator('.etape .rang')).toHaveText('Pièce 15 sur 30')

@@ -18,7 +18,7 @@ test('quand la caisse a presque tout donné, l’écran dit quelles deux pièces
   await epuiser(page)
   const renfort = page.locator('.renfort')
   await expect(renfort.getByRole('heading', { name: 'Avec 2 droites longues de plus' })).toBeVisible()
-  await expect(renfort).toContainText(/Au moins \d+ circuits nouveaux\. En voici un, de \d+\s?cm sur \d+\s?cm\./)
+  await expect(renfort).toContainText(/Au moins \d+ circuits nouveaux\. En voici un, de \d+\s×\s\d+\scm\./)
   // Issue 413 : sous chaque droite, sa longueur, la même que dans « Mes rails ». Le trait seul ne la dit pas.
   await expect(renfort.locator('.en-plus .longueur')).toHaveText(['21 cm', '21 cm'])
   await expect(renfort.getByText('Droite longue : 21 cm.')).toHaveCount(1)
@@ -41,7 +41,7 @@ test('« Je les ai » les met dans la caisse, montre aussitôt des circuits jama
   // Le bouton « D'autres idées » est au-dessus : la suggestion, arrivée après, ne le pousse pas sous le doigt.
   const encart = page.locator('.renfort')
   expect((await page.getByRole('button', { name: 'D’autres idées' }).boundingBox())!.y).toBeLessThan((await encart.boundingBox())!.y)
-  const promis = (await encart.locator('.resume p').textContent())!.match(/\d+\s?cm sur \d+\s?cm/)![0]
+  const promis = (await encart.locator('.resume p').textContent())!.match(/\d+\s×\s\d+\scm/)![0]
   await encart.getByRole('button', { name: 'Je les ai' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Dans la caisse' })).toContainText('2 droites longues de plus')
   expect(await longues()).toBe(4)

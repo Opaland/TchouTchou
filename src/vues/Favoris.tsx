@@ -43,13 +43,13 @@ const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, lar
   return (
     <li data-carte={circuit.id} className={retire ? 'idee retire' : 'idee'}>
       <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
-        <Plan2D circuit={suivi} cat={cat} largeur={largeur} titre={`Plan du circuit ${circuit.nom}`} vignette />
+        <Plan2D circuit={suivi} origine={circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${circuit.nom}`} vignette />
       </button>
       <div className="resume">
         <h3>{typo(circuit.nom)}</h3>
         {/* Deux circuits de même nom se distinguent par leur taille au sol. */}
         <p>
-          {typo(`${nombreDeRails(suivi.elements)} rails${appuis ? ` et ${appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} cat={cat} largeur={largeur} />
+          {typo(`${nombreDeRails(suivi.elements)} rails${appuis ? ` et ${appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} origine={circuit} cat={cat} largeur={largeur} />
         </p>
         {monte && <MarqueMonte monte={monte} />}
       </div>
@@ -109,7 +109,7 @@ export function Favoris() {
   }
 
   return (
-    <section className="page">
+    <section className="page ecran-favoris">
       <h1>Mes circuits</h1>
       <AccesInstaller />
       {favoris.length + oublies.length === 0 ? (

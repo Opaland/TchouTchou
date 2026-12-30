@@ -42,12 +42,17 @@ function places(min: number, max: number, centree: number): number[] {
 }
 
 /** Où poser ce circuit pour qu'il fasse le tour d'un meuble, le plus centré possible ; `null` s'il ne le peut pas. */
-export function placerAutour(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVoie: number, meubles = parTaille(piece)): PoseCircuit | null {
+export function placerAutour(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVoie: number, meubles = parTaille(piece), quarts = QUARTS): PoseCircuit | null {
   if (circuit.elements.length === 0 || meubles.length === 0) return null
   const r = largeurVoie / 2
   const garde = r + (r - Math.sqrt(Math.max(0, r * r - (PAS_VOIE / 2) ** 2)))
   const pts = echantillonner(circuit, cat, PAS_VOIE)
-  for (const rotation of QUARTS) {
+  // Deux moitiés identiques : le demi-tour redonne le même circuit, inutile de le chercher deux fois.
+  const e = circuit.elements
+  const moitie = e.length / 2
+  const symetrique = e.every((x, i) => i >= moitie || (x.piece === e[i + moitie]?.piece && (x.sens ?? 1) === (e[i + moitie]?.sens ?? 1)))
+  for (const rotation of quarts) {
+    if (symetrique && rotation >= 180 && quarts.length > 1) break
     const voie = pts.map((p) => poser(p, { x: 0, y: 0, rotation }))
     const minU = Math.min(...voie.map((p) => p.x))
     const maxU = Math.max(...voie.map((p) => p.x))
@@ -80,47 +85,69 @@ export function placerAutour(circuit: Circuit, cat: Catalogue, piece: Piece, lar
   return null
 }
 
-/** Où l'écran montre le circuit : autour d'un meuble s'il peut en faire le tour, sinon là où il tient. */
-export function poserDansLaPiece(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVoie: number): PoseCircuit | null {
+/**
+ * Où l'écran montre le circuit : autour d'un meuble s'il peut en faire le tour, sinon là où il tient.
+ * `sens` : la rotation à garder tant qu'il tient encore ainsi, celle d'avant l'échange d'un rail.
+ */
+export function poserDansLaPiece(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVoie: number, sens?: number): PoseCircuit | null {
+  const garde = sens === undefined ? null : ((QUARTS.includes(sens) ? placerAutour(circuit, cat, piece, largeurVoie, undefined, [sens]) : null) ?? placer(circuit, cat, piece, largeurVoie, [sens]))
+  if (garde) return garde
   return placerAutour(circuit, cat, piece, largeurVoie) ?? placer(circuit, cat, piece, largeurVoie)
 }
 
 /** Au plus tant de boucles rendues par meuble : la recherche les juge une à une. */
 const BOUCLES_MAX = 6
+/** Au plus tant de côtés gardés pour chaque sens d'un meuble, les plus courts qui le dépassent. */
+const COTES_MAX = 80
+/** Les droites d'un côté, et combien au plus sur un même côté : les petites ne servent qu'à ajuster. */
+const DROITES: Array<[string, number]> = [['droite-240', Infinity], ['droite-longue', Infinity], ['droite-courte', 5], ['droite-108', 3]]
+
+/** Un côté de boucle : combien de droites de chaque sorte, dans l'ordre de `DROITES`. */
+interface Cote {
+  combien: number[]
+  rails: number
+  mm: number
+}
 
 /**
  * Les boucles les plus courtes qui font le tour d'un meuble : quatre coins de grandes courbes, et des droites
- * longues et courtes entre eux. Vide quand la caisse ou la pièce n'y suffisent pas.
+ * entre eux. Vide quand la caisse ou la pièce n'y suffisent pas.
  */
 export function boucles(inv: Inventaire, cat: Catalogue, piece: Piece, largeurVoie: number): Circuit[] {
   const G: Element = { piece: 'courbe-grande', sens: 1 }
   const courbe = cat.get('courbe-grande')
-  const longue = cat.get('droite-longue')?.longueur ?? 0
-  const courte = cat.get('droite-courte')?.longueur ?? 0
   if (!courbe?.rayon || courbe.angle !== 45 || (inv['courbe-grande'] ?? 0) < 8) return []
-  const paires = { longues: Math.floor((inv['droite-longue'] ?? 0) / 2), courtes: Math.floor((inv['droite-courte'] ?? 0) / 2) }
-  const cotes: Array<{ longues: number; courtes: number; mm: number }> = []
-  for (let longues = 0; longues <= paires.longues; longues++) {
-    for (let courtes = 0; courtes <= Math.min(5, paires.courtes); courtes++) {
-      const mm = longues * longue + courtes * courte
-      if (mm + 2 * courbe.rayon + largeurVoie <= Math.max(piece.largeur, piece.profondeur)) cotes.push({ longues, courtes, mm })
-    }
-  }
-  const droites = (c: { longues: number; courtes: number }): Element[] => [
-    ...Array.from({ length: c.longues }, () => ({ piece: 'droite-longue' })),
-    ...Array.from({ length: c.courtes }, () => ({ piece: 'droite-courte' })),
-  ]
-  const essais = cotes
-    .flatMap((a) => cotes.filter((b) => b.mm <= a.mm && a.longues + b.longues <= paires.longues && a.courtes + b.courtes <= paires.courtes).map((b) => ({ a, b, rails: 8 + 2 * (a.longues + a.courtes + b.longues + b.courtes) })))
-    .sort((x, y) => x.rails - y.rails || x.a.mm + x.b.mm - y.a.mm - y.b.mm)
+  const coins = 2 * courbe.rayon + largeurVoie
+  const [court, long] = [Math.min(piece.largeur, piece.profondeur), Math.max(piece.largeur, piece.profondeur)]
+  // Chaque droite sert deux fois, sur deux côtés opposés.
+  const paires = DROITES.map(([id]) => Math.floor((inv[id] ?? 0) / 2))
+  let cotes: Cote[] = [{ combien: [], rails: 0, mm: 0 }]
+  DROITES.forEach(([id, max], i) => {
+    const l = cat.get(id)?.longueur ?? 0
+    const n = l > 0 ? Math.min(max, paires[i]!) : 0
+    cotes = cotes.flatMap((c) => {
+      const suite: Cote[] = []
+      for (let k = 0; k <= n && c.mm + k * l + coins <= long; k++) suite.push({ combien: [...c.combien, k], rails: c.rails + k, mm: c.mm + k * l })
+      return suite
+    })
+  })
+  cotes.sort((a, b) => a.rails - b.rails || a.mm - b.mm)
+  const droites = (c: Cote): Element[] => c.combien.flatMap((k, i) => Array.from({ length: k }, () => ({ piece: DROITES[i]![0] })))
   const trouvees: Circuit[] = []
   for (const m of parTaille(piece)) {
-    const [petit, grand] = [Math.min(m.largeur, m.profondeur), Math.max(m.largeur, m.profondeur)]
+    const depasse = (mm: number) => cotes.filter((c) => c.mm + coins - 2 * largeurVoie > mm).slice(0, COTES_MAX)
+    const petits = depasse(Math.min(m.largeur, m.profondeur))
+    const essais = depasse(Math.max(m.largeur, m.profondeur))
+      .flatMap((a) => petits.filter((b) => b.mm <= a.mm && b.mm + coins <= court && a.combien.every((k, i) => k + b.combien[i]! <= paires[i]!)).map((b) => ({ a, b, rails: a.rails + b.rails })))
+      .sort((x, y) => x.rails - y.rails || x.a.mm + x.b.mm - y.a.mm - y.b.mm)
+    // Deux boucles de mêmes mesures se posent pareil : on n'essaie que la première, qui a le moins de rails.
+    const vues = new Set<string>()
     let n = 0
     for (const { a, b } of essais) {
       if (n >= BOUCLES_MAX) break
-      const dehors = 2 * courbe.rayon - largeurVoie
-      if (a.mm + dehors <= grand || b.mm + dehors <= petit) continue
+      const mesures = `${a.mm} ${b.mm}`
+      if (vues.has(mesures)) continue
+      vues.add(mesures)
       const circuit: Circuit = { id: '', nom: '', elements: [...droites(a), G, G, ...droites(b), G, G, ...droites(a), G, G, ...droites(b), G, G] }
       if (!placerAutour(circuit, cat, piece, largeurVoie, [m])) continue
       trouvees.push(circuit)

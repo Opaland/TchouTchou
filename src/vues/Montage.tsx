@@ -16,6 +16,7 @@ import { lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, useLecture
 import { useTrain } from './PlanAnime'
 import { direRails } from './rails'
 import { aUnTour } from './TrainPlan'
+import { tourDuY, useSens } from './pose'
 import { typo } from './typo'
 
 /** Le temps de lire « C'est noté » avant qu'il ne rende le plan. En millisecondes. */
@@ -26,7 +27,7 @@ const DUREE_NOTE = 4000
  * `depart` : les rails échangés sur la fiche ; `fermer` rend ceux avec lesquels on quitte.
  */
 export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit; depart?: Element[]; fermer: (elements: Element[]) => void }) {
-  const { cotes, marquage, marquerMonte, noterMontage, oublierMontage, inventaire, collection, ouvrir } = useMagasin()
+  const { cotes, marquage, marquerMonte, noterMontage, oublierMontage, inventaire, collection, ouvrir, paire } = useMagasin()
   // Qui a reçu le circuit par lien n'a pas de caisse à corriger.
   const caisseConnue = Object.keys(inventaire).length > 0
   const fete = marquage?.id === circuit.id && marquage.sens === 'monte' ? marquage : null
@@ -105,6 +106,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     }
   }, [])
   const piece = elements[etape]
+  // Le Y à prendre se montre dans le sens où il est sur le plan, tourné comme lui par la pièce.
+  const sensDuPlan = useSens(suivi, cat, cotes.largeur, false)
+  const tour = useMemo(() => tourDuY(suivi, cat, etape, sensDuPlan), [suivi, cat, etape, sensDuPlan])
   // Le bouton touché disparaît à l'ouverture du guide et à sa fin : le focus va au titre, qui dit où l'on est.
   const titre = useRef<HTMLHeadingElement>(null)
   const titreFin = useRef<HTMLHeadingElement>(null)
@@ -188,7 +192,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   const bilan = useRef<HTMLDivElement>(null)
   const sortie = useRef<HTMLButtonElement>(null)
   // Venu de la collection : l'étoile gagnée se voit sur la planche, on y va tout droit.
-  const voirEtoile = collection && Boolean(vientDEtreMarque)
+  // Sauf le deuxième circuit, trouvé avec le reste : il ramène au premier.
+  const second = paire !== null && !paire.revenu
+  const voirEtoile = collection && !second && Boolean(vientDEtreMarque)
   const etatFete = fete ? `monte-${fete.annule}` : ''
   useLayoutEffect(() => {
     if (!etatFete) return
@@ -316,6 +322,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       <div className="tapis" ref={tapis}>
         <Plan2D
           circuit={suivi}
+          origine={circuit}
           cat={cat}
           largeur={cotes.largeur}
           titre={train ? `Le circuit ${circuit.nom}, terminé, avec son petit train` : `Montage du circuit ${circuit.nom}`}
@@ -416,7 +423,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
         <div className="etape" role="status" aria-live={annonce}>
           <div className="a-prendre">
             {/* Une étape, une image : qui ne lit pas sait quoi prendre. */}
-            {surAppui && appui ? <Picto id={appui.par} /> : <Picto id={piece?.piece ?? ''} sens={piece?.sens} />}
+            {surAppui && appui ? <Picto id={appui.par} /> : <Picto id={piece?.piece ?? ''} sens={piece?.sens} tour={tour} />}
           </div>
           <div>
             <p className="rang">

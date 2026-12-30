@@ -1,4 +1,5 @@
 import { arriver, remplirCaisse } from './entree'
+import { semerAuPremierChargement } from './memoire'
 import { expect, test, type Page } from '@playwright/test'
 
 /** Un petit téléphone, texte à 200 % : les idées et la fiche ne défilent pas de côté (issues 745 et 734). */
@@ -23,6 +24,53 @@ for (const largeur of [320, 390]) {
     expect(debordent).toEqual([])
   })
 }
+
+// La taille grossie par la page (`html`), ou par le réglage du navigateur, que les largeurs en `rem` des `@media` suivent.
+for (const [largeur, comment, taille] of [[390, 'de la page', 200], [412, 'de la page', 200], [390, 'de la page', 130], [352, 'de la page', 115], [320, 'du navigateur', 200], [390, 'du navigateur', 200]] as const) {
+  test(`« Mes circuits » à ${largeur} px, texte ${comment} à ${taille} % : plans, noms et cœurs tiennent dans leur carte`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'telephone')
+    await page.setViewportSize({ width: largeur, height: 844 })
+    if (comment === 'du navigateur') await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: (16 * taille) / 100 } })
+    const rails = (n: number) => Array.from({ length: n }, () => ({ piece: 'courbe-grande', sens: 1 }))
+    const droites = Array.from({ length: 2 }, () => ({ piece: 'droite-longue' }))
+    await semerAuPremierChargement(page, {
+      inventaire: { 'courbe-grande': 16, 'droite-longue': 4 },
+      favoris: [
+        { circuit: { id: 'a', nom: 'Le petit tour', elements: rails(8) }, ajoute: 1 },
+        { circuit: { id: 'b', nom: 'Le grand contournement', elements: [...droites, ...rails(4), ...droites, ...rails(4)] }, ajoute: 2, monte: { dernier: 1764547200000, fois: 2 } },
+      ],
+    })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Mes circuits' }).click()
+    if (comment === 'de la page') await page.addStyleTag({ content: `html { font-size: ${taille}% !important }` })
+    await expect(page.locator('.idee')).toHaveCount(2)
+    const coupes = () =>
+      page.locator('.idee').evaluateAll((cartes) =>
+        cartes.flatMap((c) => {
+          const { left, right } = c.getBoundingClientRect()
+          return [...c.querySelectorAll('.apercu, .resume, .resume *, .coeur')].flatMap((e) => {
+            const b = e.getBoundingClientRect()
+            return b.right > right + 0.5 || b.left < left - 0.5 || e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 ? [`${e.className || e.tagName} : ${Math.round(b.right - right)}`] : []
+          })
+        }),
+      )
+    await expect.poll(coupes).toEqual([])
+    expect(await largeurDePage(page)).toBeLessThanOrEqual(largeur)
+  })
+}
+
+test('« Mes circuits » au texte ordinaire : deux cartes de front sur un téléphone', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telephone')
+  const G = { piece: 'courbe-grande', sens: 1 }
+  await semerAuPremierChargement(page, { inventaire: { 'courbe-grande': 16 }, favoris: ['a', 'b'].map((id) => ({ circuit: { id, nom: id, elements: Array(8).fill(G) }, ajoute: 1 })) })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  for (const width of [352, 390, 412, 540]) {
+    await page.setViewportSize({ width, height: 844 })
+    const [a, b] = await page.locator('.idee').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().top))
+    expect(b, `à ${width} px`).toBe(a)
+  }
+})
 
 test('à 320 px, la fiche, ses listes et la vue en relief restent dans la largeur', async ({ page }) => {
   await ouvrir(page, 320)
