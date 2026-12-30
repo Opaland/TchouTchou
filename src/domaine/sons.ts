@@ -362,6 +362,8 @@ export const AVERTISSEURS: Record<ModeleLoco, IdSon> = {
 
 export interface Besoins {
   modele: ModeleLoco
+  /** `false` : on n'entend que le paysage, dont les bruits sont calculés ; rien à demander pour le train. */
+  train?: boolean
   ambiance: boolean
   nuit: boolean
   /** La voie a un rail à clochette, un passage à niveau. */
@@ -371,7 +373,7 @@ export interface Besoins {
 
 /** Les seuls fichiers à demander au réseau pour ce qu'on est en train de regarder. */
 export function sonsUtiles(b: Besoins): IdSon[] {
-  const ids: IdSon[] = ['rouesJoint', 'carillonCloche', AVERTISSEURS[b.modele], MOTEURS[b.modele] ?? 'vapeurEchappement']
+  const ids: IdSon[] = b.train === false ? [] : ['rouesJoint', 'carillonCloche', AVERTISSEURS[b.modele], MOTEURS[b.modele] ?? 'vapeurEchappement']
   if (b.ambiance) ids.push(b.nuit ? 'ambianceGrillons' : 'ambianceOiseaux')
   if (b.clochette) ids.push('clochette')
   if (b.passage) ids.push('passageANiveau')

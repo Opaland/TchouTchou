@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { emprise, type Circuit, type Element } from '../domaine/circuit'
 import { ecartees, proposerEchange, type Echange } from '../domaine/echange'
-import { appuiAPoser, compterPas, consigne, consigneAppui, reprise } from '../domaine/montage'
+import { appuiAPoser, compterPas, consigne, consigneAppui, etapeAPoser, reprise } from '../domaine/montage'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
@@ -36,7 +36,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   const remiseAZero = useDeuxGestes()
   // Le guide laissé en route (téléphone verrouillé, « retour », page rechargée) reprend à sa pièce.
   const [repris] = useState(() => reprise(useMagasin.getState().montage, circuit))
-  const [etape, setEtape] = useState(repris?.etape ?? 0)
+  const [etape, setEtape] = useState(() => etapeAPoser(repris?.elements ?? circuit.elements, repris?.etape ?? 0))
   // Les rails qu'on monte : ceux du circuit, ou ceux mis à la place des introuvables.
   const [elements, setElements] = useState(() => depart ?? repris?.elements ?? circuit.elements)
   const suivi = useMemo(() => (elements === circuit.elements ? circuit : { ...circuit, elements }), [circuit, elements])
@@ -147,10 +147,11 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       return
     }
     const suivantes = trouvee ? absentes : [...absentes, etape]
+    const suivante = etapeAPoser(elements, etape + 1)
     setAbsentes(suivantes)
-    setEtape(etape + 1)
+    setEtape(suivante)
     setAppuiPose(false)
-    noter(etape + 1, suivantes, elements)
+    noter(suivante, suivantes, elements)
   }
   /** « Je ne la trouve pas » : d'abord voir si d'autres rails de la caisse font la même chose. */
   const chercherEchange = (instant: number) => {
@@ -226,7 +227,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       noter(etape, absentes, elements, false, sans)
       return
     }
-    const avant = Math.max(0, etape - 1)
+    const avant = etapeAPoser(elements, etape - 1, true)
     const restantes = absentes.filter((i) => i < avant)
     const sans = sansAppui.filter((i) => i <= avant)
     const avecAppui = Boolean(appuiAPoser(suivi, cat, avant, caisse))
@@ -242,7 +243,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     setAbsentes([])
     setSansAppui([])
     setAppuiPose(false)
-    setEtape(0)
+    setEtape(etapeAPoser(circuit.elements, 0))
     setElements(circuit.elements)
     setPropose(null)
     setAvantEchange(null)
@@ -421,7 +422,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
             <p className="rang">
               Pièce {pas.numero} sur {pas.total}
             </p>
-            <p className="consigne">{texte}</p>
+            <p className="consigne">{typo(texte)}</p>
           </div>
         </div>
       )}

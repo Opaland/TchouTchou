@@ -40,7 +40,20 @@ On cherche les droites qui referment à 8 mm près, en manquant le moins de piè
 Les trains roulent dans le même sens sur la seule voie que cela forme, et
 arrivent en face l'un de l'autre aux Y. Le premier à moins de 25 cm passe, l'autre s'arrête.
 
-## Pas dans ce lot
+## Parmi les idées (lot 255)
 
-Fiche, guide pas à pas, relief, partage, impression, « Idées » (lot 255) ; le Y
-qui réunit deux voies sous un pont (lot 256).
+Le croisement est un `Circuit` comme les autres, donc il se garde, se partage, s'imprime
+et se monte sans format nouveau. Son chemin repasse sur les deux Y :
+
+- Un Y pris en biais porte un `sens` (vers la gauche ou la droite). Sans `sens`, c'est le
+  Y tout droit d'avant : les anciens circuits et liens ne changent pas. Lettres `X x W w`.
+- Le second passage (`dejaPoses`) n'est ni compté, ni dessiné, ni demandé par le guide.
+- `yBienPoses` refuse deux Y qui ne se retrouvent pas l'un sur l'autre.
+- Jamais montré, il prend la dernière carte du lot d'idées ; déjà montré, il ne revient que
+  s'il reste de la place ; écarté, il ne revient pas.
+- L'atelier et les deux trains de la vue en relief ne le prennent pas : ils ne savent pas
+  repasser sur un Y, ni faire attendre un train.
+
+## Pas dans ces lots
+
+Le Y qui réunit deux voies sous un pont (lot 256).

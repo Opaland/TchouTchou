@@ -32,7 +32,7 @@ export interface EtatMatieres {
   nuit: number
 }
 
-export type Genre = 'peint' | 'laque' | 'bois' | 'mat' | 'metal' | 'vitre' | 'lampe' | 'braise' | 'sol' | 'voie'
+export type Genre = 'peint' | 'laque' | 'bois' | 'mat' | 'metal' | 'vitre' | 'lampe' | 'braise' | 'sol' | 'voie' | 'eau' | 'nuage'
 
 interface Registre {
   matieres: Map<string, PBRMaterial>
@@ -110,6 +110,8 @@ const BASE: Record<Genre, { rugosite: number; metal: number; neige: number; moti
   braise: { rugosite: 0.8, metal: 0, neige: 0 },
   sol: { rugosite: 0.92, metal: 0, neige: 1, motif: 'herbe' },
   voie: { rugosite: 0.46, metal: 0, neige: 0.3, motif: 'bois' },
+  eau: { rugosite: 0.18, metal: 0, neige: 0 },
+  nuage: { rugosite: 1, metal: 0, neige: 0 },
 }
 
 /** Une matière par couleur, genre et motif, et par scène. */

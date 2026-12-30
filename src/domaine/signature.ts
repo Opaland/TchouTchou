@@ -7,9 +7,9 @@ import { lettre } from './partage'
 
 // Les lettres absentes de ces tables (les droites ordinaires) restent ce qu'elles sont.
 // En miroir, l'aiguillage à gauche devient l'aiguillage à droite.
-export const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N', Y: 'y', y: 'Y' }
+export const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'M', N: 'N', Y: 'y', y: 'Y', X: 'x', x: 'X', W: 'w', w: 'W' }
 // Pris à l'envers, les pièces qui vont par deux s'échangent : les boutons restent vers l'avant.
-export const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M', F: 'H', H: 'F', e: 'E', E: 'e' }
+export const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M', F: 'H', H: 'F', e: 'E', E: 'e', X: 'W', W: 'X', x: 'w', w: 'x' }
 
 const traduire = (s: string, table: Record<string, string>) => [...s].map((x) => table[x] ?? x).join('')
 
@@ -43,6 +43,8 @@ const MINI: Record<string, string> = { e: 'E', E: 'e' }
  * mini-droite, la signature ne change pas.
  */
 export function resigner(cle: string): string {
+  // Un croisement n'a qu'une mini-droite par boucle, et il est venu après : rien à échanger.
+  if (/[XxWw]/.test(cle)) return cle
   const n = cle.length
   const debut = [...cle].findIndex((x, i) => x in MINI && !(cle[(i + n - 1) % n]! in MINI))
   if (debut < 0) return cle

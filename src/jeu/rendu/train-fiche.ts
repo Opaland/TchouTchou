@@ -6,7 +6,7 @@ import type { GenreVehicule } from '../../domaine/materiel'
 import type { ModeleLoco } from '../../domaine/locomotives'
 import { parTeinte, peindre, versAvant } from '../../babylon/peindre'
 import { bornes, type Lot } from '../../babylon/solides'
-import { construireLocomotive, construireWagon, type Forme } from '../../babylon/vehicules'
+import { construireLocomotive, construireWagon, placerBielle, type Forme } from '../../babylon/vehicules'
 import { LONGUEURS } from '../domaine/trains'
 import { peinture, U as MM } from './outils'
 import type { Objet } from './vehicules'
@@ -56,6 +56,18 @@ export function trainFiche(scene: Scene, modele: ModeleLoco, genres: readonly Ge
       montrer(forme, essieu)
       return { essieu, rayon: rayon * U }
     })
+    const { bielle } = v
+    const barre = bielle && new TransformNode('bielle', scene)
+    const suivre = (chemin: number) => {
+      if (!bielle || !barre) return
+      const [haut, avance] = placerBielle(bielle, chemin)
+      barre.position.set(avance * U, haut * U, 0)
+    }
+    if (bielle && barre) {
+      barre.parent = caisse
+      montrer(bielle.forme, barre)
+      suivre(0)
+    }
     for (const m of maillages) m.metadata = { menu: true }
     for (const lot of v.caisse) montrer(lot, caisse)
     const nez = tete ? placeVisage(maillages) : null
@@ -80,6 +92,7 @@ export function trainFiche(scene: Scene, modele: ModeleLoco, genres: readonly Ge
       rouler: (distance: number) => {
         chemin += distance
         for (const { essieu, rayon } of roues) essieu.rotation.z = -chemin / rayon
+        suivre(chemin / U)
       },
     }
   })

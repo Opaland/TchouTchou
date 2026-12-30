@@ -55,4 +55,12 @@ describe('recharger la page sur une fiche', () => {
     expect(s.atelier).toBe(true)
     expect(s.ouvert).toBeNull()
   })
+  it.each(['defis', 'collection', 'reves', 'croiser'] as const)('l’écran « %s », ouvert sans fiche, revient aussi (issue 897) ; refermé, non', async (ecran) => {
+    let page = await ouvrirPage('navigate')
+    page.setState({ [ecran]: true, onglet: 'rails' })
+    page = await ouvrirPage('reload')
+    expect(page.getState()).toMatchObject({ [ecran]: true, onglet: 'rails', ouvert: null })
+    page.setState({ [ecran]: false })
+    expect((await ouvrirPage('reload')).getState()[ecran]).toBe(false)
+  })
 })

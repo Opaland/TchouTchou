@@ -4,7 +4,7 @@ import type { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
-import { avancerPartiel, longueurElement, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
+import { avancerPartiel, dejaPoses, enBiais, longueurElement, milieu as milieuDe, tracer, type Catalogue, type Circuit, type Pose } from '../domaine/circuit'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import type { Appui } from '../domaine/validation'
 import { auSol, bloc, lineaire, peinture, tourner, U, type Peint } from '../jeu/rendu/outils'
@@ -54,6 +54,8 @@ export function tissu(circuit: Circuit, cat: Catalogue, largeur: number): Tissu 
     if (!(longueur > 0)) return
     const debut = parcouru
     parcouru += longueur
+    // Les Y d'un croisement portent deux voies qui se coupent : tout leur bois vient de `habiller`.
+    if (enBiais(el)) return
     const bois = lineaire(NIVEAUX[niv[i]!].couleur)
     const a = (d: number, couleur: Station['couleur']): Station => ({ pose: avancerPartiel(poses[i]!, el, cat, d / longueur), s: debut + d, piece: i, couleur })
     const corps = (h: number) => (h === CREUX ? RAINURE : bois)
@@ -120,14 +122,19 @@ export interface PiecePosee {
   habit: Habit
   longueur: number
   pose: Pose
+  /** Un Y de croisement : pas de rail dessous, il fait la voie à lui seul. */
+  croise?: true
 }
 
-export function piecesPosees(circuit: Circuit, cat: Catalogue): PiecePosee[] {
+/** `routes` : les passages à niveau posés à la main, qui habillent leur droite comme la pièce de la caisse. */
+export function piecesPosees(circuit: Circuit, cat: Catalogue, routes: readonly Pose[] = []): PiecePosee[] {
   const { poses } = tracer(circuit, cat)
-  return circuit.elements.flatMap((el, i) => {
-    const type = cat.get(el.piece)
-    return type?.habit ? [{ habit: type.habit, longueur: type.longueur ?? 0, pose: avancerPartiel(poses[i]!, el, cat, 0.5) }] : []
-  })
+  const deja = dejaPoses(circuit.elements)
+  const habiller = (piece: string, pose: Pose, croise = false): PiecePosee[] => {
+    const type = cat.get(piece)
+    return type?.habit ? [{ habit: type.habit, longueur: type.longueur ?? 0, pose, ...(croise ? { croise: true as const } : {}) }] : []
+  }
+  return [...circuit.elements.flatMap((el, i) => (deja.has(i) ? [] : habiller(el.piece, milieuDe(poses[i]!, el, cat), enBiais(el)))), ...routes.flatMap((r) => habiller('passage-a-niveau', r))]
 }
 
 /**
@@ -138,7 +145,7 @@ const RAIL_DE: Partial<Record<Habit, number>> = { plaque: CREUX - 0.5, 'y-un': C
 /** Le bois nu de ces pièces, à la teinte que prend celui de la voie sous son fil. */
 const BOIS_NU: Record<string, string> = { '#e6c88f': '#dcb26c' }
 
-const former = (p: PiecePosee, largeur: number) => construireHabit(p.habit, p.longueur, largeur, RAIL_DE[p.habit] ?? DESSUS)
+const former = (p: PiecePosee, largeur: number) => construireHabit(p.habit, p.longueur, largeur, p.croise ? DESSUS - 0.3 : (RAIL_DE[p.habit] ?? DESSUS), p.croise)
 
 /** Les coins de chaque pièce, à l'échelle de la scène : une route ou une plaque dépasse de la voie, et doit tenir dans l'image. */
 export function coinsDesPieces(pieces: readonly PiecePosee[], largeur: number): Vector3[] {

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { emprise, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
 import { locomotive } from '../domaine/locomotives'
-import { creerTrajet, type PointDeTrajet } from '../domaine/trajet'
+import { creerTrajet, trainSurLaVoie, type PointDeTrajet } from '../domaine/trajet'
+import { useMagasin } from '../etat/magasin'
 import { lirePreferences } from '../etat/preferences'
 
 /** Allure du petit train sur le plan, en millimètres par seconde : celle de « doucement » en relief. */
@@ -23,13 +24,15 @@ export function aUnTour(circuit: Circuit, cat: Catalogue): boolean {
 }
 
 /**
- * Le petit train vu de dessus : une locomotive et deux wagons aux couleurs de la locomotive choisie.
+ * Le petit train vu de dessus : le train choisi, avec autant de véhicules qu'en relief, à ses couleurs.
  * Il est dessiné deux fois, sous les ponts et par-dessus tout : chaque véhicule ne se montre que dans
  * la couche où il roule, pour passer sous le pont quand il est au sol et dessus quand il y est monté.
  */
 export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, roule: boolean): { bas: ReactNode; haut: ReactNode } {
   const trajet = useMemo(() => creerTrajet(circuit, cat), [circuit, cat])
   const [modele] = useState(() => locomotive(lirePreferences().modele))
+  const materiel = useMagasin((m) => m.materiel)
+  const suivent = useMemo(() => trainSurLaVoie(circuit, cat, materiel, modele.id).length - 1, [circuit, cat, materiel, modele])
   const distance = useRef(0)
   const couches = useRef<{ bas: SVGGElement | null; haut: SVGGElement | null }>({ bas: null, haut: null })
 
@@ -43,7 +46,7 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
   const large = gabarit * 0.8
   // Longueur de chaque véhicule, et recul de son milieu par rapport au nez de la locomotive.
   const { longs, reculs } = useMemo(() => {
-    const longs = [gabarit * 1.7, gabarit * 1.45, gabarit * 1.45]
+    const longs = [gabarit * 1.7, ...Array<number>(suivent).fill(gabarit * 1.45)]
     const reculs: number[] = []
     let nez = 0
     for (const l of longs) {
@@ -51,7 +54,7 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
       nez += l + gabarit * 0.22
     }
     return { longs, reculs }
-  }, [gabarit])
+  }, [gabarit, suivent])
 
   useEffect(() => {
     const placer = () => {
@@ -116,7 +119,7 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
         // Place de départ : dès l'affichage, l'effet remet chaque véhicule où le train en était.
         const p = trajet.a(-recul, longs[i]! / 2)
         const l = longs[i]!
-        const teinte = i === 0 ? modele.caisse : modele.wagons[i - 1]!
+        const teinte = i === 0 ? modele.caisse : modele.wagons[(i - 1) % 2]!
         return (
           <g key={i} data-voiture={i === 0 ? 'locomotive' : 'wagon'} transform={place(p)} style={{ display: (nom === 'haut') === p.enLAir ? undefined : 'none' }}>
             {/* Un liseré clair sous le contour sombre : le train se détache du bois comme du rouge du pont. */}

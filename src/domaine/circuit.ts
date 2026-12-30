@@ -1,4 +1,4 @@
-import type { Inventaire, TypePiece } from './pieces'
+import { AIGUILLAGE_Y_A_CONFIRMER, type Inventaire, type TypePiece } from './pieces'
 
 /** Position sur le plan. `cap` en degrés, sens trigonométrique, 0 = vers +x. */
 export interface Pose {
@@ -10,7 +10,9 @@ export interface Pose {
 
 /**
  * Une pièce posée. `sens` : pour une courbe, 1 tourne à gauche et -1 à droite ;
- * pour une rampe, 1 monte et -1 descend.
+ * pour une rampe, 1 monte et -1 descend ; pour un Y, il est pris en biais et
+ * le train y passe sur la voie de gauche (1) ou de droite (-1). Sans `sens`, un Y
+ * compte tout droit, posé avec son jumeau bouts larges l'un contre l'autre.
  */
 export interface Element {
   piece: string
@@ -26,6 +28,25 @@ export interface Circuit {
 export type Catalogue = Map<string, TypePiece>
 
 const RAD = Math.PI / 180
+/** D'un bout à l'autre d'un Y, le train s'écarte de la moitié de ce qui sépare les deux voies. */
+const ECART_Y = AIGUILLAGE_Y_A_CONFIRMER.entraxe / 2
+const Y_UN = 'aiguillage-y'
+
+/** Un Y pris en biais, comme dans un croisement : le train y passe deux fois, une dans chaque sens. */
+export const enBiais = (e: Element | undefined): boolean => e?.sens !== undefined && (e.piece === Y_UN || e.piece === 'aiguillage-y-boutons')
+
+const AUCUN: ReadonlySet<number> = new Set()
+/**
+ * Dans un croisement, le chemin repasse sur les deux Y : les rangs de ce second passage, où il n'y a plus rien à
+ * poser. Au premier, le Y à un bouton vient d'abord, bouts étroits au milieu ; au second, c'est l'inverse.
+ */
+export function dejaPoses(elements: readonly Element[]): ReadonlySet<number> {
+  if (!elements.some(enBiais)) return AUCUN
+  return new Set(elements.flatMap((e, i) => (enBiais(e) && (e.piece === Y_UN) !== enBiais(elements[(i + 1) % elements.length]) ? [i] : [])))
+}
+
+/** Les rails à poser : ceux du chemin, sans compter deux fois les Y d'un croisement. */
+export const nombreDeRails = (elements: readonly Element[]): number => elements.length - dejaPoses(elements).size
 export const ORIGINE: Pose = { x: 0, y: 0, z: 0, cap: 0 }
 
 function lisse(t: number): number {
@@ -50,10 +71,26 @@ export function avancerPartiel(pose: Pose, e: Element, cat: Catalogue, t: number
   }
   if (p.genre === 'droite' || p.genre === 'rampe') {
     const l = (p.longueur ?? 0) * t
+    if (enBiais(e)) {
+      const d = (e.sens ?? 1) * ECART_Y
+      // Aux deux bouts, les voies sont droites : le biais n'est qu'entre les deux.
+      const biais = t > 0 && t < 1 ? Math.atan2(d, p.longueur ?? 0) / RAD : 0
+      return { x: pose.x + l * Math.cos(c) - d * t * Math.sin(c), y: pose.y + l * Math.sin(c) + d * t * Math.cos(c), z: pose.z, cap: pose.cap + biais }
+    }
     const dz = p.genre === 'rampe' ? (e.sens ?? 1) * (p.hauteur ?? 0) * lisse(t) : 0
     return { x: pose.x + l * Math.cos(c), y: pose.y + l * Math.sin(c), z: pose.z + dz, cap: pose.cap }
   }
   return pose
+}
+
+/** Le milieu d'un rail posé, où va son dessin. Celui d'un Y pris en biais est sur l'axe de la pièce, pas sur la voie du train. */
+export function milieu(pose: Pose, e: Element, cat: Catalogue): Pose {
+  if (!enBiais(e)) return avancerPartiel(pose, e, cat, 0.5)
+  const c = pose.cap * RAD
+  // Le Y à un bouton se prend par son bout large, sur l'une des deux voies ; l'autre par son bout étroit, sur l'axe.
+  const d = e.piece === Y_UN ? (e.sens ?? 1) * ECART_Y : 0
+  const l = (cat.get(e.piece)?.longueur ?? 0) / 2
+  return { x: pose.x + l * Math.cos(c) - d * Math.sin(c), y: pose.y + l * Math.sin(c) + d * Math.cos(c), z: pose.z, cap: pose.cap }
 }
 
 export function avancer(pose: Pose, e: Element, cat: Catalogue): Pose {
@@ -64,7 +101,7 @@ export function longueurElement(e: Element, cat: Catalogue): number {
   const p = cat.get(e.piece)
   if (!p) return 0
   if (p.genre === 'courbe') return (p.rayon ?? 0) * (p.angle ?? 0) * RAD
-  return p.longueur ?? 0
+  return enBiais(e) ? Math.hypot(p.longueur ?? 0, ECART_Y) : (p.longueur ?? 0)
 }
 
 export interface Ecart {
@@ -151,7 +188,10 @@ export function emprise(c: Circuit, cat: Catalogue, largeurVoie = 40): Emprise {
 
 export function compter(c: Circuit): Inventaire {
   const inv: Inventaire = {}
-  for (const e of c.elements) inv[e.piece] = (inv[e.piece] ?? 0) + 1
+  const deja = dejaPoses(c.elements)
+  c.elements.forEach((e, i) => {
+    if (!deja.has(i)) inv[e.piece] = (inv[e.piece] ?? 0) + 1
+  })
   return inv
 }
 

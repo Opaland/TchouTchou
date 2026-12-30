@@ -123,7 +123,7 @@ const TRAINS = [
   ['Train à grande vitesse', 'Deux tons'],
   ['Tram-train de l’Ouest lyonnais', 'Cloche'],
   ['Train régional à étage', 'Trompe'],
-  ['Locomotive de marchandises', 'Corne'],
+  ['Locomotive de marchandises', 'Grosse corne'],
   ['Petit autorail bleu', 'Tut-tut'],
 ] as const
 
@@ -135,7 +135,7 @@ test('les huit trains s’entendent à des niveaux voisins sur un téléphone, e
   const moteurs: number[] = []
   const lignes: string[] = []
   for (const [train, avertisseur] of TRAINS) {
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Changer de train' }).click()
     await page.getByRole('button', { name: train, exact: true }).click()
     await expect.poll(() => prets(page), { timeout: 30_000 }).toBe(true)
     // C'est bien l'enregistrement de ce train qu'on mesure, pas le bruit calculé qui l'attend.

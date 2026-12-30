@@ -462,7 +462,7 @@ test('un lien ouvert pendant que l’atelier est à l’écran s’affiche tout 
 
 test('un lien abîmé le dit, même si l’atelier était resté ouvert', async ({ page }) => {
   await semerAuPremierChargement(page, { inventaire: LILLABO_50, atelier: true, brouillon: { elements: pieces('LG'), nom: '' } })
-  await page.goto('/#circuit=GGXG&nom=Rond')
+  await page.goto('/#circuit=GGZG&nom=Rond')
   await expect(page.locator('.lien-abime')).toHaveCount(1)
   await expect(titre(page, 'L’atelier')).toHaveCount(0)
 })

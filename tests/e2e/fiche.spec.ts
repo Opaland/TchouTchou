@@ -40,7 +40,7 @@ test.describe('téléphone (390 × 844)', () => {
     }
   })
 
-  test('« Monter ce circuit » vient juste sous le plan, avant les listes de pièces', async ({ page }) => {
+  test('« Monter ce circuit » vient avant les listes de pièces', async ({ page }) => {
     await page.goto(HUIT)
     const y = (l: ReturnType<Page['locator']>) => l.evaluate((e) => e.getBoundingClientRect().top + window.scrollY)
     const monter = await y(page.getByRole('button', { name: 'Monter ce circuit' }))
@@ -134,14 +134,13 @@ for (const [largeur, hauteur] of [[412, 839], [390, 844]] as const) {
       for (const n of ['Monter ce circuit', 'Piloter dans le jeu']) await expect(nom(page, n)).toBeInViewport({ ratio: 1 })
     })
 
-    // La vue 3D ne cède pas de hauteur : le bas des boutons peut dépasser, mais on les voit, côte à côte.
-    test('en relief et dans la locomotive, les deux se devinent sans défiler, sur la même ligne', async ({ page }) => {
+    test('en relief et dans la locomotive, les deux se voient sans défiler, sur la même ligne', async ({ page }) => {
       await page.goto('/#circuit=LGGGGLGGGG&nom=Essai')
       for (const vue of ['En relief', 'Dans la locomotive']) {
         await page.getByRole('group', { name: 'Façon de voir le circuit' }).getByRole('button', { name: vue }).click()
         await attendreLaScene(page)
         await page.evaluate(() => window.scrollTo(0, 0))
-        for (const n of ['Monter ce circuit', 'Piloter dans le jeu']) await expect(nom(page, n), `${n}, vue ${vue}`).toBeInViewport({ ratio: 0.5 })
+        for (const n of ['Monter ce circuit', 'Piloter dans le jeu']) await expect(nom(page, n), `${n}, vue ${vue}`).toBeInViewport({ ratio: 1 })
         expect((await nom(page, 'Piloter dans le jeu').boundingBox())!.y).toBe((await nom(page, 'Monter ce circuit').boundingBox())!.y)
       }
     })

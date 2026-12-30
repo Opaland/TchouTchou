@@ -432,13 +432,13 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     expect(aPlat).toBeLessThanOrEqual(plafond)
 
     // On change de locomotive : le capot change de couleur avec elle. Plus de turquoise, du bleu-gris.
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Changer de train' }).click()
     await page.getByRole('button', { name: 'Locomotive diesel' }).click()
     await expect.poll(() => partDuCapot(page, 'turquoise'), { timeout: 20_000 }).toBeLessThan(0.02)
     const diesel = await partDuCapot(page, 'ardoise')
     expect(diesel).toBeGreaterThan(0.05)
     expect(diesel).toBeLessThanOrEqual(plafond)
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Changer de train' }).click()
     await page.getByRole('button', { name: 'Locomotive à piles' }).click()
 
     // En pleine montée vers le pont, le regard se relève avec la locomotive : le capot ne grandit pas.
@@ -455,7 +455,7 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
   test('depuis la cabine du train régional à étage, son nez bleu marine se voit au bas de l’image sans la manger', async ({ page }) => {
     const erreurs = surveiller(page)
     await ouvrir(page, 'Le huit', 'Dans la locomotive')
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Changer de train' }).click()
     await page.getByRole('button', { name: 'Train régional à étage' }).click()
     await cacherCommandes(page)
     const debout = page.viewportSize()!.height > page.viewportSize()!.width
@@ -476,7 +476,7 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
   test('depuis la cabine du tram-train, son nez bleu vif se voit au bas de l’image sans la manger', async ({ page }) => {
     const erreurs = surveiller(page)
     await ouvrir(page, 'Le huit', 'Dans la locomotive')
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Changer de train' }).click()
     await page.getByRole('button', { name: 'Tram-train de l’Ouest lyonnais' }).click()
     await cacherCommandes(page)
     const debout = page.viewportSize()!.height > page.viewportSize()!.width
@@ -495,7 +495,7 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
 
   test('la liste des trains ouverte, la locomotive choisie se détache encore sur son bouton rond', async ({ page }) => {
     await ouvrirLeHuitParSonLien(page)
-    const bouton = page.getByRole('button', { name: 'Changer de locomotive' })
+    const bouton = page.getByRole('button', { name: 'Changer de train' })
     for (const nom of ['Tram-train de l’Ouest lyonnais', 'Train régional à étage', 'Locomotive vapeur']) {
       await bouton.click()
       await page.getByRole('button', { name: nom }).click()
@@ -594,11 +594,11 @@ test('le train est vivant : roues qui tournent, caisse qui penche en courbe, wag
   // … et la locomotive a déjà tourné quand son dernier wagon est encore dans l'alignement d'avant.
   const pli = (s: Sonde) => Math.abs(((s.vehicules[0]!.cap - s.vehicules[2]!.cap + 540) % 360) - 180)
   await expect.poll(async () => pli(await sonde(page)), { timeout: 60_000, intervals: [100] }).toBeGreaterThan(10)
-  // Les roues tournent de ce que le train avance : un tour de roue pour 44 mm.
+  // Les roues tournent de ce que le train avance, chacune selon son rayon : 6,5 mm devant, 5,5 mm derrière.
   const s = await sonde(page)
   expect(s.distance).toBeGreaterThan(200)
-  expect(s.vehicules[0]!.roue).toBeCloseTo(s.distance / 7, 3)
-  expect(s.vehicules[1]!.roue).toBeCloseTo((s.distance - 62) / 7, 3)
+  expect(s.vehicules[0]!.roue).toBeCloseTo(s.distance / 6.5, 3)
+  expect(s.vehicules[1]!.roue).toBeCloseTo((s.distance - 62) / 5.5, 3)
 
   // À l'arrêt le train se redresse, et le pays continue de vivre : l'image change encore.
   await arreter(page)
@@ -608,10 +608,38 @@ test('le train est vivant : roues qui tournent, caisse qui penche en courbe, wag
   expect(erreurs).toEqual([])
 })
 
+test('au coup de klaxon, l’œil du conducteur saute avec sa locomotive : il ne passe pas au travers du toit', async ({ page }) => {
+  await ouvrir(page, 'Le huit', 'Dans la locomotive')
+  await page.getByRole('button', { name: 'Changer de train' }).click()
+  await page.getByRole('button', { name: 'Tram-train de l’Ouest lyonnais' }).click()
+  await arreter(page)
+  // Chaque image peinte pendant le saut : de combien la caisse monte, et l'œil au-dessus d'elle.
+  const releve = await page.evaluate(async () => {
+    const toile = document.querySelector('canvas') as unknown as { sonde: () => { oeilSurCaisse: number; vehicules: { secousse: number }[] } }
+    const lire = () => ({ saut: toile.sonde().vehicules[0]!.secousse, oeil: toile.sonde().oeilSurCaisse })
+    const images = [lire()]
+    document.querySelector<HTMLButtonElement>('.avertisseur')!.click()
+    let saute = false
+    await new Promise<void>((fini) => {
+      const suivre = () => {
+        const i = lire()
+        images.push(i)
+        saute ||= i.saut > 1
+        if (saute && i.saut === 0) fini()
+        else requestAnimationFrame(suivre)
+      }
+      requestAnimationFrame(suivre)
+    })
+    return images
+  })
+  expect(Math.max(...releve.map((i) => i.saut)), 'la locomotive saute').toBeGreaterThan(1)
+  for (const { oeil } of releve) expect(oeil).toBeCloseTo(releve[0]!.oeil, 2)
+})
+
 test('la locomotive à vapeur fume quand elle roule et quand elle siffle', async ({ page }) => {
   const erreurs = surveiller(page)
   await ouvrir(page)
-  await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+  await page.getByRole('button', { name: 'Changer de train' }).click()
   await page.getByRole('button', { name: 'Locomotive vapeur' }).click()
   await arreter(page)
   await cacherCommandes(page)
@@ -645,7 +673,7 @@ test('la vue 3D reste légère : peu d’objets à dessiner, peu de triangles', 
 test('les commandes du train sont assez grosses pour un doigt de quatre ans', async ({ page }) => {
   const erreurs = surveiller(page)
   await ouvrir(page, 'Le petit tour', 'Dans la locomotive')
-  await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+  await page.getByRole('button', { name: 'Changer de train' }).click()
   const boutons = page.locator('.scene button')
   const nombre = await boutons.count()
   expect(nombre).toBeGreaterThanOrEqual(13)
@@ -682,8 +710,8 @@ for (const fenetre of [
     // La scène prend presque toute la hauteur de la fenêtre.
     expect(fermee.hauteur).toBeGreaterThanOrEqual(fenetre.height - 40)
     expect(fermee.part).toBeLessThan(0.2)
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
-    await expect(page.getByRole('group', { name: 'Choisir la locomotive' }).getByRole('button')).toHaveCount(8)
+    await page.getByRole('button', { name: 'Changer de train' }).click()
+    await expect(page.getByRole('group', { name: 'Choisir le train' }).getByRole('button')).toHaveCount(8)
     expect((await couverte()).part).toBeLessThan(0.3)
   })
 }
@@ -765,7 +793,7 @@ const INSPIRES = [
   // Trompe : la grave puis l'aiguë.
   { titre: 'Train régional à étage', court: 'À étage', avertisseur: 'Trompe', vehicules: 3, notes: ['sawtooth 370', 'sawtooth 466'] },
   // Corne : deux notes très graves ensemble.
-  { titre: 'Locomotive de marchandises', court: 'Marchandises', avertisseur: 'Corne', vehicules: 3, notes: ['sawtooth 196', 'sawtooth 247'] },
+  { titre: 'Locomotive de marchandises', court: 'Marchandises', avertisseur: 'Grosse corne', vehicules: 3, notes: ['sawtooth 196', 'sawtooth 247'] },
   // Tut-tut : deux coups brefs, à deux notes chacun.
   { titre: 'Petit autorail bleu', court: 'Autorail', avertisseur: 'Tut-tut', vehicules: 1, notes: ['sawtooth 392', 'sawtooth 392', 'sawtooth 494', 'sawtooth 494'] },
 ]
@@ -803,7 +831,7 @@ async function niveauxDesTrains(page: Page, titres: string[]): Promise<Record<st
   await expect(page.getByRole('button', { name: 'Rouler doucement' })).toHaveAttribute('aria-pressed', 'true')
   const niveaux: Record<string, number> = {}
   for (const titre of titres) {
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Changer de train' }).click()
     await page.getByRole('button', { name: titre, exact: true }).click()
     await expect.poll(() => vitesse(page), { timeout: 15_000 }).toBeGreaterThan(100)
     // Ce sont les enregistrements qu'on compare. Tant que celui du train n'est pas arrivé, le bruit calculé le
@@ -854,15 +882,15 @@ for (const serie of [
 test('on choisit sa locomotive par un dessin, et elle est gardée', async ({ page }) => {
   const erreurs = surveiller(page)
   await ouvrir(page)
-  const choix = page.getByRole('group', { name: 'Choisir la locomotive' })
+  const choix = page.getByRole('group', { name: 'Choisir le train' })
   await expect(choix).toHaveCount(0)
-  await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+  await page.getByRole('button', { name: 'Changer de train' }).click()
   await expect(choix.getByRole('button')).toHaveCount(8)
   await expect(choix.getByRole('button', { name: 'Locomotive à piles' })).toHaveAttribute('aria-pressed', 'true')
   await choix.getByRole('button', { name: 'Locomotive diesel' }).click()
   await expect(choix).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Corne du train' })).toBeVisible()
-  await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+  await page.getByRole('button', { name: 'Changer de train' }).click()
   await choix.getByRole('button', { name: 'Locomotive vapeur' }).click()
   await expect(page.getByRole('button', { name: 'Sifflet du train' })).toBeVisible()
   await page.getByRole('button', { name: 'Sifflet du train' }).click()
@@ -901,7 +929,7 @@ test('sans les enregistrements, les quatre avertisseurs d’origine gardent leur
   // À l'arrêt : un train qui roule fait tinter la gare, et ses notes se mêleraient à celles de l'avertisseur.
   await arreter(page)
   for (const t of ORIGINE) {
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Changer de train' }).click()
     await page.getByRole('button', { name: t.titre, exact: true }).click()
     const avertisseur = page.getByRole('button', { name: `${t.avertisseur} du train`, exact: true })
     await expect(avertisseur).toBeVisible()
@@ -923,8 +951,8 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
   await page.route('**/sons/*.mp3', (route) => route.fulfill({ status: 200, contentType: 'audio/mpeg', body: 'ceci n’est pas un son' }))
   await ouvrir(page)
   await expect.poll(() => etatsAudio(page)).toEqual(['running'])
-  const choix = page.getByRole('group', { name: 'Choisir la locomotive' })
-  await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+  const choix = page.getByRole('group', { name: 'Choisir le train' })
+  await page.getByRole('button', { name: 'Changer de train' }).click()
   // Huit dessins, tous différents : on choisit sans lire. Le tram-train vient juste après les quatre du début.
   const dessins = await choix.locator('svg').evaluateAll((svgs) => svgs.map((s) => s.innerHTML))
   expect(dessins).toHaveLength(8)
@@ -938,7 +966,7 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
   // À l'arrêt : un train qui roule fait tinter la gare, et ses notes se mêleraient à celles de l'avertisseur.
   await arreter(page)
   for (const t of INSPIRES) {
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Changer de train' }).click()
     const bouton = choix.getByRole('button', { name: t.titre, exact: true })
     await expect(bouton).toHaveText(t.court)
     await bouton.click()
@@ -966,12 +994,13 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
   await expect(page.getByRole('button', { name: 'Tut-tut du train' })).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1')!).modele)).toBe('autorail')
   await expect.poll(async () => (await sonde(page)).vehicules.length, { timeout: 15_000 }).toBe(1)
-  expect(await page.getByRole('button', { name: 'Changer de locomotive' }).locator('svg').evaluate((s) => s.innerHTML)).toBe(dessins[7])
+  expect(await page.getByRole('button', { name: 'Changer de train' }).locator('svg').evaluate((s) => s.innerHTML)).toBe(dessins[7])
   expect(erreurs).toEqual([])
 })
 
 for (const fenetre of [
-  { nom: 'téléphone debout', width: 390, height: 844, rangees: 3, defile: false },
+  { nom: 'téléphone debout', width: 390, height: 844, rangees: 2, defile: false },
+  { nom: 'téléphone debout, haut et étroit', width: 360, height: 800, rangees: 1, defile: true },
   { nom: 'téléphone couché', width: 844, height: 390, rangees: 1, defile: false },
   { nom: 'ordinateur', width: 1280, height: 800, rangees: 1, defile: false },
   // Entre le téléphone et l'ordinateur : quatre trains par rangée.
@@ -986,9 +1015,9 @@ for (const fenetre of [
     const erreurs = surveiller(page)
     await page.setViewportSize({ width: fenetre.width, height: fenetre.height })
     await ouvrir(page, 'Le petit tour', 'Dans la locomotive')
-    const ouvreur = page.getByRole('button', { name: 'Changer de locomotive' })
+    const ouvreur = page.getByRole('button', { name: 'Changer de train' })
     await ouvreur.click()
-    const groupe = page.getByRole('group', { name: 'Choisir la locomotive' })
+    const groupe = page.getByRole('group', { name: 'Choisir le train' })
     const boutons = groupe.getByRole('button')
     await expect(boutons).toHaveCount(8)
 
@@ -1004,7 +1033,7 @@ for (const fenetre of [
     // Au doigt, téléphone couché, la scène a pris tout l'écran d'elle-même : on y trouve de quoi la réduire.
     const enGrand = (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) && fenetre.width > fenetre.height && fenetre.height <= 480
     await expect(page.locator('.scene')).toHaveAttribute('data-plein', String(enGrand))
-    expect(ronds).toEqual(['Son', 'Nuit', 'Changer de locomotive', enGrand ? 'Quitter le plein écran' : 'Plein écran', 'Mode casque'].map((nom) => ({ nom, libre: true })))
+    expect(ronds).toEqual(['Son', 'Nuit', 'Changer de train', enGrand ? 'Quitter le plein écran' : 'Plein écran', 'Mode casque'].map((nom) => ({ nom, libre: true })))
 
     // Téléphone couché, la scène est plus haute que ce qui reste au-dessus du menu : la page défile jusqu'au choix.
     await page.locator('.choix-loco').evaluate((el) => el.scrollIntoView({ block: 'center' }))
@@ -1081,6 +1110,12 @@ for (const fenetre of [
     const aire = visibles.reduce((s, r) => s + (r.d - r.g) * (r.b - r.h), 0)
     expect(aire / ((mesures.scene.d - mesures.scene.g) * (mesures.scene.b - mesures.scene.h))).toBeLessThan(1 / 3)
 
+    // Debout, le choix et les commandes laissent voir plus de la moitié de la scène.
+    if (fenetre.height > 700) {
+      const commandes = (await page.locator('.scene .commandes').boundingBox())!.height
+      expect(commandes / (mesures.scene.b - mesures.scene.h)).toBeLessThan(0.5)
+    }
+
     if (fenetre.defile) {
       // Le premier train est entier, et un train coupé par le bord dit qu'il y en a d'autres à faire glisser.
       expect(mesures.entiers[0]!.g).toBeGreaterThanOrEqual(mesures.cadre.g - 0.5)
@@ -1134,8 +1169,8 @@ test('au clavier : après le choix d’une locomotive on reste sur son bouton, e
     Element.prototype.requestFullscreen = () => Promise.reject(new TypeError('plein écran refusé'))
   })
   await ouvrir(page)
-  const bouton = page.getByRole('button', { name: 'Changer de locomotive' })
-  const choix = page.getByRole('group', { name: 'Choisir la locomotive' })
+  const bouton = page.getByRole('button', { name: 'Changer de train' })
+  const choix = page.getByRole('group', { name: 'Choisir le train' })
   await bouton.focus()
   await page.keyboard.press('Enter')
   await expect(choix.getByRole('button')).toHaveCount(8)
@@ -1215,7 +1250,7 @@ test('le plein écran couvre la fenêtre, garde les commandes, et se quitte par 
       .toBeLessThan(0.01)
     // Le mode casque ne s'y mêle pas.
     await expect(scene).toHaveAttribute('data-casque', 'false')
-    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Clochettes', 'Changer de locomotive', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
+    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Clochettes', 'Changer de train', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
     await page.getByRole('button', { name: 'Rouler vite' }).click()
     await expect(page.getByRole('button', { name: 'Rouler vite' })).toHaveAttribute('aria-pressed', 'true')
     if (sortie === 'bouton') await deuxAppuis(page.getByRole('button', { name: 'Quitter le plein écran' }))
@@ -1253,7 +1288,7 @@ test('là où le vrai plein écran est refusé, le plein cadre suit la rotation 
     await expect
       .poll(() => page.locator('canvas').evaluate((c: HTMLCanvasElement) => Math.abs(c.width / c.height - c.clientWidth / c.clientHeight)))
       .toBeLessThan(0.01)
-    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de locomotive', 'Quitter le plein écran', ...(couche ? ['Mode casque'] : []), 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Pupitre : poste de conduite', 'Klaxon du train'])
+    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de train', 'Quitter le plein écran', ...(couche ? ['Mode casque'] : []), 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Pupitre : poste de conduite', 'Klaxon du train'])
   }
   await page.keyboard.press('Escape')
   await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')

@@ -25,6 +25,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Le croisement en Y, parmi les idées.** Avec les deux Y et de quoi faire deux
+  boucles, « Le croisement » a sa carte dans « Idées » et sa fiche : on le garde,
+  on l’envoie, on le voit en relief, le train change de côté dans les Y. Le guide
+  fait poser les deux Y d’abord, puis une boucle, puis l’autre. « Croiser deux
+  trains » y mène aussi. Pas encore monté en entier avec de vrais rails.
 - **TchouTchou sur l’écran d’accueil.** En haut de « Mes rails » et de « Mes
   circuits », une ligne mène à la carte du bas : un bouton l’installe sur Android
   et sur ordinateur, quand le navigateur le permet. Sur iPhone et iPad, les deux
@@ -61,17 +66,59 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **« Mon circuit », en haut du menu du jeu.** Le dernier circuit gardé où le train
   peut rouler s’y montre en dessin : on le touche, on le pilote.
 
+- **Un circuit qui fait le tour de la table.** Quand un meuble laisse assez de
+  place, l’une des idées en fait le tour, et sa carte le dit.
+- **« Ma pièce » en couleurs.** Un parquet dont chaque carreau fait 50 cm, une
+  couleur par sorte de meuble, le circuit posé sur du feutre vert avec son petit
+  train. Le plan de la pièce est deux fois plus grand sur les cartes d’idées.
+- **De la fiche d’un circuit à « Ma pièce ».** « Modifier ma pièce » est sous le
+  plan de la pièce ; on revient ensuite au même circuit.
+
 #### Préparations
 
+- **La nouvelle vue en relief, encore en chantier, se manie et vit sa journée.** Deux
+  doigts approchent le circuit et le déplacent (à la souris : le bouton droit), sans
+  jamais le perdre. Un bouton fait tomber la nuit et revenir le jour, le train continue
+  sa route. À la gare, on voit combien de voyageurs sont montés et combien de tours sont
+  faits ; « Gare », ou un doigt sur la gare, y envoie le train, qui s’arrête tout seul.
+  Pas encore essayé sur un vrai téléphone.
 - **La nouvelle vue en relief, encore en chantier, montre votre train.** La
   locomotive choisie et les wagons et voitures comptés roulent sur la voie, montent
   les rampes et penchent dans les courbes. Un levier les arrête ou les lance. Le
   passage à niveau, la clochette, le pont à arcs, la plaque tournante et les
-  aiguillages y sont aussi. Le paysage viendra ensuite. Pour la voir : Réglages,
-  « Comparer avec la nouvelle vue ». Pas encore essayée sur un vrai téléphone.
+  aiguillages y sont aussi. Pour la voir : Réglages, « Comparer avec la nouvelle
+  vue ». Pas encore essayée sur un vrai téléphone.
+- **Elle montre aussi le paysage et les jouets.** Gare et voyageurs, ferme, moulin,
+  étang, maisons, grue, bus, promeneurs, collines, ballon et avion, et tout ce que
+  l’enfant a posé lui-même. On touche les bêtes, sa vache aussi, le moulin ou
+  l’étang : ils répondent, avec leur bruit. Les voyageurs montent quand le train s’arrête devant
+  eux. La nuit, les fenêtres s’allument. Il y manque encore le bruit du train, le
+  bouton « Gare », le jour et la nuit au doigt, et les clochettes de couleur.
 
 #### Corrections
 
+- **« Mes rails » garde sa place.** En revenant de « Croiser deux trains » ou de
+  « Circuits de rêve », on retrouve le bouton qu’on avait touché, pas le haut de la page.
+- **Une page rechargée reste où l’on était** : « Croiser deux trains », « Circuits de
+  rêve », les défis et la collection ne renvoient plus aux idées.
+- **On retrouve « Ma pièce ».** Recharger la page n’en fait plus sortir.
+- **Le circuit est dessiné dans le même sens partout.** S’il faut le tourner pour
+  qu’il tienne dans la pièce, la carte, la fiche, le guide et la feuille imprimée
+  le montrent tourné aussi. L’atelier et « Décorer » gardent le sens des rails.
+- **Deux meubles qui se recouvrent se voient.** Le plan hachure l’endroit et un
+  message le dit. Un double appui n’ajoute plus deux meubles, et deux « Autre »
+  portent leur numéro sur le plan.
+- **Régler un meuble en le regardant.** Ses mesures sont juste sous le plan, qui
+  reste à l’écran. Une mesure fausse est nommée : « Largeur » ou « Longueur ».
+- **Les petits meubles s’attrapent mieux**, surtout téléphone couché : au moins
+  48 pixels à toucher, et c’est le meuble sous le doigt qui bouge, pas son voisin.
+- **« Ma pièce » avec un très gros texte** ne sort plus de l’écran.
+- **Des mots plus simples dans « Ma pièce »** : plus de vouvoiement, et « pièce »
+  n’y veut dire que la salle.
+- **La vache posée par l’enfant répond au doigt.** Dans « En relief », on la touche :
+  elle saute et meugle, comme celles de la ferme.
+- **Les ailes du moulin montrent leur bâton de bois de dos aussi,** au lieu d’un
+  pointillé sombre.
 - **Le jeu attend l’enfant.** Le train gris ne part plus dès l’ouverture du
   niveau, mais au premier geste : un aiguillage ou une commande du train. Le temps,
   lui, part avec le train de l’enfant. D’ici là, l’écran dit « À toi ! » et
@@ -95,14 +142,57 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   pas », un enfant qui tapote ne passe plus le rail sans le vouloir : « Passer ce
   rail » attend une seconde.
 - **Au dernier rail, un appui de trop ne fait plus quitter le guide avant la fête.**
+- **Des trains mieux dessinés, en relief et dans « Mon circuit ».** La bielle de la
+  locomotive à vapeur suit ses roues, et les petites roues ne glissent plus. La nuit,
+  les pare-brise restent sombres. À l’arrière, les phares blancs laissent la place à
+  des feux éteints : on voit dans quel sens va le train. La locomotive de marchandises
+  passe au vert sapin et se détache du pré.
+- **Dans la locomotive, on voit mieux la voie.** À la vapeur, la chaudière en cache
+  moins. Au klaxon, l’œil ne passe plus au travers du toit.
+- **« Changer de train »** remplace « Changer de locomotive » : un tram-train n’en est
+  pas une. L’avertisseur des marchandises s’appelle « Grosse corne ».
+- **Choisir son train ne cache plus la moitié de la vue** sur un téléphone debout : deux
+  rangées de quatre au lieu de trois, ou une seule rangée qui défile s’il est étroit.
+- **Le petit train du plan a autant de véhicules que celui du relief** : seul si l’on n’a
+  compté qu’une locomotive, quatre caisses pour le tram-train.
+
+- **Fiche d’un circuit : « Monter ce circuit » et « Piloter dans le jeu » se voient
+  dès l’ouverture,** au-dessus de l’image, sur tous les écrans et dans les trois
+  vues. Le nombre de rails et la place au sol passent sous l’image.
+- **« Un deuxième circuit avec le reste » ne fait plus perdre le premier.** Un bouton
+  « Retour au premier circuit » y ramène, avec ses rails échangés, et le deuxième
+  y est toujours.
+- **« Mes circuits » : les comptes disent ce qu’on voit.** Un circuit qu’on vient de
+  ne plus garder est annoncé « 1 retiré », au lieu de « Déjà montés (0) ».
+- **« Mes circuits », boîte bien remplie : « À monter » et « Déjà montés » s’atteignent
+  d’un appui,** leurs titres se voient mieux, et toucher un cœur répond tout de suite,
+  même avec 200 circuits.
+- **« Envoyer ce circuit sur un autre appareil » a l’air d’un bouton,** et le code à
+  viser vient à l’écran quand on le touche.
 
 #### Préparations techniques
 
+- **Les décors et les jouets ne sont plus dessinés qu’une fois** : la même forme sert
+  aux deux vues en relief et au jeu. Rien ne change dans la vue d’aujourd’hui ni dans
+  le jeu : chaque objet a été comparé à celui d’avant.
 - Les trains et les pièces particulières sont dessinés une seule fois, pour les
   deux vues en relief et pour « Mon circuit » dans le jeu ; les trains des niveaux
   gardent leur dessin.
 - Des parcours de test au clavier et à deux joueurs, et les niveaux 7 et 8 réussis
   même après une longue attente.
+
+### Le moteur
+
+#### Nouveautés
+
+- **La recherche sait repasser deux fois sur les mêmes Y.** Chaque Y ne compte
+  qu’une fois dans les pièces à sortir. Sans deux Y dans la caisse, les idées
+  restent les mêmes.
+
+#### Corrections
+
+- **« Croiser deux trains » trouve ses boucles avec toutes les longueurs de rails
+  essayées**, même quand les vôtres sont un peu plus longs ou plus courts.
 
 ## 1.8.1 — 29 décembre 2026
 
@@ -260,6 +350,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Faire le tour d’un meuble.** La recherche dessine exprès des boucles pour les
+  meubles de la pièce, et sait poser un circuit autour de l’un d’eux.
 - **Le croisement en Y** : dans un Y, le train ne va pas droit, il change de
   côté. Le moteur cherche dans la caisse les rails qui referment une boucle de
   chaque côté de deux Y, mini-droites comprises pour que tout s’emboîte, et ne
