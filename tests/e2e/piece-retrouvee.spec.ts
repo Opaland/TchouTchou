@@ -1,4 +1,4 @@
-import { arriver, remplirCaisse } from './entree'
+import { arriver } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 import { degage } from './barre'
 import { ecrireMemoire } from './memoire'
