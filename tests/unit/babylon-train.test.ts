@@ -239,6 +239,18 @@ describe('le train de la nouvelle vue', () => {
     for (const o of [{ modele: 'electrique', fumee: true }, { modele: 'vapeur', fumee: false }] as const) expect(monter(ROND, o).vehicules[0]!.racine.getScene().particleSystems).toHaveLength(0)
   })
 
+  it('du jour à la nuit et retour, un seul panache : celui d’avant est rendu', () => {
+    const t = monter(ROND, { modele: 'vapeur', fumee: true })
+    const scene = t.vehicules[0]!.racine.getScene()
+    for (let i = 0; i < 6; i++) {
+      const avant = scene.particleSystems[0]
+      t.definirNuit(i % 2 === 0)
+      expect(scene.particleSystems).toHaveLength(1)
+      expect(scene.particleSystems[0]).not.toBe(avant)
+    }
+    t.detruire()
+  })
+
   it('la caisse tressaute en roulant, jamais à l’arrêt ni quand on n’en veut pas', () => {
     const suivre = (secousses: boolean) => {
       const t = monter(circuit(...fois(L, 10)), { secousses })
@@ -375,6 +387,17 @@ describe('la nuit', () => {
     expect(montee).toEqual([...montee].sort((a, b) => a - b))
     // Trois fois plus clair que le jour.
     expect(clarte('#22302a')).toBeGreaterThan(0.07)
+  })
+
+  it('un train sur qui la nuit tombe prend les teintes du train de nuit, puis les rend, sans bouger', () => {
+    const [jour, nuit, train] = [monter(ROND, { modele: 'vapeur' }), monter(ROND, { modele: 'vapeur', nuit: true }), monter(ROND, { modele: 'vapeur' })]
+    aller(train, 200)
+    const { distance } = train
+    train.definirNuit(true)
+    expect(teintesDe(train.maillages)).toEqual(teintesDe(nuit.maillages))
+    train.definirNuit(false)
+    expect(teintesDe(train.maillages)).toEqual(teintesDe(jour.maillages))
+    expect(train.distance).toBe(distance)
   })
 
   it('seul le train de nuit change de teintes', () => {

@@ -199,3 +199,37 @@ describe('le doigt dans le paysage', () => {
     expect(sautVu(0)).toBe(2000)
   })
 })
+
+describe('le jour et la nuit, dans une même scène', () => {
+  /** Tout ce que l'heure change dans le pays, objet par objet. */
+  const heure = (p: ReturnType<typeof monter>, scene: Scene) => {
+    const m = (x: Mesh) => x.material as PBRMaterial
+    return {
+      objets: scene.meshes.length,
+      sommets: p.maillages.map((x) => cle(Array.from(x.getVerticesData(VertexBuffer.ColorKind) ?? []))),
+      nuages: p.maillages.filter((x) => x.name === 'nuages').map((x) => [m(x).albedoColor.toHexString(), m(x).emissiveColor.toHexString(), m(x).directIntensity]),
+      astre: (scene.getMeshByName('astre') as Mesh).getVerticesData(VertexBuffer.PositionKind)!.slice(0, 3).map((v) => Math.round(v)),
+    }
+  }
+  const ouvrir = (nuit: boolean) => {
+    const scene = new Scene(moteur)
+    const pays = creerPaysage(scene, { ...OPTIONS, nuit })
+    return { scene, pays, lire: () => heure(pays, scene) }
+  }
+
+  it('la nuit qui tombe donne le même pays qu’une vue ouverte la nuit, et le jour revient tel quel', () => {
+    const [jour, nuit, essai] = [ouvrir(false).lire(), ouvrir(true).lire(), ouvrir(false)]
+    for (const k of ['sommets', 'nuages', 'astre'] as const) expect(nuit[k], k).not.toEqual(jour[k])
+    essai.pays.definirNuit(true)
+    expect(essai.lire()).toEqual(nuit)
+    essai.pays.definirNuit(false)
+    expect(essai.lire()).toEqual(jour)
+  })
+
+  it('la lune reste au fond du ciel, à l’échelle déjà donnée', () => {
+    const { scene, pays } = ouvrir(false)
+    pays.eloigner(3)
+    pays.definirNuit(true)
+    expect(scene.getMeshByName('astre')!.scaling.x).toBe(3)
+  })
+})

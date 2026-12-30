@@ -12,7 +12,7 @@ import { composerTrain, voiePortante, type GenreVehicule, type Materiel } from '
 import { fumee } from '../jeu/rendu/effets'
 import { auSol, peinture, tourner, U } from '../jeu/rendu/outils'
 import { CREUX } from '../jeu/rendu/voie'
-import { peindre, versAvant } from './peindre'
+import { peindre, reteindre, versAvant } from './peindre'
 import type { Lot } from './solides'
 import { construireLocomotive, construireWagon, placerBielle, reculsDeLaRame, type Bielle, type Forme } from './vehicules'
 
@@ -44,7 +44,10 @@ export interface Train {
   tour: number
   longueur: number
   definirAllure: (a: Allure) => void
-  avancer: (dt: number) => void
+  /** `ordre` : la conduite reprise en main, l'allure et la vitesse à tenir (`null` : celle de l'allure). */
+  avancer: (dt: number, ordre?: { allure: Allure; vitesse: number | null }) => void
+  /** Le noir du train et sa fumée se règlent sur l'heure. */
+  definirNuit: (nuit: boolean) => void
   detruire: () => void
 }
 
@@ -93,11 +96,16 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
     return f
   }
   const modeles = new Map<string, Mesh>()
+  const peints: { mesh: Mesh; teintes: string[] }[] = []
+  const nuance = (nuit: boolean) => (nuit ? sousLaLune : (c: Color3) => c)
   const maillages: AbstractMesh[] = []
   const montrer = (cle: string, lot: Lot, parent: TransformNode): void => {
     const deja = modeles.get(cle)
-    const m = deja ? deja.createInstance(cle) : peindre(scene, cle, lot, matiereDe(lot), { teintes: lot.matiere === null, nuancer: o.nuit ? sousLaLune : undefined })
-    if (!deja) modeles.set(cle, m as Mesh)
+    const m = deja ? deja.createInstance(cle) : peindre(scene, cle, lot, matiereDe(lot), { teintes: lot.matiere === null, nuancer: nuance(o.nuit) })
+    if (!deja) {
+      modeles.set(cle, m as Mesh)
+      if (!lot.matiere) peints.push({ mesh: m as Mesh, teintes: lot.teintes })
+    }
     m.isPickable = false
     m.metadata = { ombre: lot.ombre }
     m.parent = parent
@@ -133,12 +141,17 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
   const reculs = reculsDeLaRame(liste)
 
   let panache: ParticleSystem | null = null
+  let souffler: (nuit: boolean) => void = () => {}
   const { cheminee } = liste[0]!
   if (cheminee && o.fumee) {
     const bouche = new TransformNode('bouche', scene)
     bouche.parent = vehicules[0]!.caisse
     bouche.position.set(...(versAvant(cheminee).map((v) => v * U) as [number, number, number]))
-    panache = fumee(scene, 'train', bouche, o.nuit ? 1 : 0, BOUFFEES)
+    souffler = (nuit) => {
+      panache?.dispose(false)
+      panache = fumee(scene, 'train', bouche, nuit ? 1 : 0, BOUFFEES)
+    }
+    souffler(o.nuit)
   }
 
   let allure: Allure = 'arret'
@@ -182,10 +195,15 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
     definirAllure: (a) => {
       allure = a
     },
-    avancer: (dt) => {
-      vitesse = approcher(vitesse, vitesseCible(allure, parcours.pente(distance), parcours.courbure(distance, 30)), dt)
+    avancer: (dt, ordre) => {
+      vitesse = approcher(vitesse, ordre?.vitesse ?? vitesseCible(ordre?.allure ?? allure, parcours.pente(distance), parcours.courbure(distance, 30)), dt)
       distance += vitesse * dt
       placer(dt)
+    },
+    definirNuit: (nuit) => {
+      for (const { mesh, teintes } of peints) reteindre(mesh, teintes, nuance(nuit))
+      souffler(nuit)
+      placer(0)
     },
     detruire: () => panache?.dispose(false),
   }

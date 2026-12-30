@@ -252,11 +252,20 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Sauf la consigne de la caméra : sans elle, on ne saurait pas quoi faire. Elle l'emporte aussi sur la fiche à très gros texte. */
 .fiche .scene .commandes .aide.consigne-ra, .scene .commandes .aide.consigne-ra { display: block; }
 /* Le temps du chantier Babylon : ce que la nouvelle vue ne montre pas encore, et les deux boutons qui comparent, plus discrets que les modes. */
-.scene .en-chantier { position: absolute; top: 0.5rem; left: 0.5rem; right: 0.5rem; width: fit-content; background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: 0.85rem; pointer-events: none; }
+.scene .en-chantier { flex: 0 1 auto; max-width: calc(100% - min(4.2rem, 90px)); box-sizing: border-box; margin: 0 auto 0 0; align-self: center; background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: min(0.85rem, 18px); line-height: 1.3; pointer-events: none; }
 .comparer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; max-width: 22rem; }
 .comparer button { min-width: 0; min-height: 44px; padding: 0.2rem 0.5rem; border: 2px solid var(--vert); border-radius: 1rem; background: transparent; color: var(--vert); overflow-wrap: anywhere; }
 .comparer button[aria-pressed='true'] { background: var(--blanc); font-weight: 700; box-shadow: inset 0 -4px 0 var(--vert); }
 @media print { .comparer { display: none; } }
+/* « Tout voir » : rond, à droite du levier. Faute de place (texte très grossi), il va au-dessus : le levier ne bouge pas sous le doigt. */
+.scene.chantier .commandes { flex-wrap: wrap-reverse; align-items: flex-start; }
+.scene.chantier .commandes .ligne { order: 1; }
+.scene .tout-voir {
+  flex: none; margin-left: auto; width: min(4.1rem, 20vw, 84px); height: min(4.1rem, 20vw, 84px); min-width: 60px; min-height: 60px; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 2px solid var(--vert); border-radius: 50%; background: rgb(255 255 255 / 0.92); color: var(--vert); font-weight: 700; font-size: min(0.72rem, 3.6vw, 15px); line-height: 1.1; white-space: nowrap;
+}
+.scene .tout-voir .icone { width: 1.5rem; height: 1.5rem; max-width: 32px; max-height: 32px; }
 /* Le jeu de la gare : voyageurs à bord et tours bouclés, en gros chiffres, lisibles sur le pré comme sur la nuit. */
 /* Sous les réglages, en haut à gauche, sur deux lignes : en bas, une rangée de plus cacherait le quai sur un petit
    téléphone. Sa largeur ne saute pas quand le texte change. */

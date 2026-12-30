@@ -2,6 +2,7 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { Material } from '@babylonjs/core/Materials/material'
+import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
@@ -11,7 +12,7 @@ import { auSol, lineaire, peinture, tourner, U, unie } from '../jeu/rendu/outils
 import { poser } from './atelier'
 import { jouet, reperesDesJouets } from './coffret'
 import * as formes from './decors'
-import { peindre, versDroite } from './peindre'
+import { peindre, reteindre, versDroite } from './peindre'
 import { reunir, type Lot, type Solide, type V3 } from './solides'
 import { donnerVie, type Vie } from './vie'
 
@@ -36,6 +37,8 @@ export interface Paysage {
   /** Met chaque objet là où la vie du pays dit qu'il est ; à appeler après avoir changé les voyageurs. */
   placer: () => void
   animer: (dt: number) => void
+  /** Les nuages, le lointain et l'astre du ciel passent du jour à la nuit, ou l'inverse. Les matières communes s'éclairent ailleurs. */
+  definirNuit: (nuit: boolean) => void
 }
 
 /** Du repère des formes à celui de la scène. */
@@ -64,24 +67,25 @@ export function creerPaysage(scene: Scene, o: OptionsPaysage): Paysage {
   const vie = donnerVie(o.decor, milieu, o.taille, o.calme)
   const { instant } = vie
   const maillages: Mesh[] = []
+  const nuages = new Map<PBRMaterial, string>()
+  const lointains: { mesh: Mesh; teintes: string[] }[] = []
 
   const matiereDe = (lot: Lot, genre: 'mat' | 'laque', deQuai: boolean): Material => {
     const { matiere } = lot
     if (!matiere) return peinture(scene, '#ffffff', { genre, train: deQuai })
     if (matiere.sorte === 'nuage') {
-      const m = peinture(scene, o.nuit ? NUAGE_NUIT : matiere.couleur, { genre: 'nuage' })
+      const m = peinture(scene, matiere.couleur, { genre: 'nuage' })
       m.fogEnabled = false
-      // Un nuage laisse passer la lumière : sans cela, son ventre prend le vert du pré, et le noir de la nuit.
-      m.emissiveColor = lineaire(o.nuit ? NUAGE_NUIT : '#dfe9f5').scale(o.nuit ? 0.35 : 0.6)
-      m.directIntensity = m.environmentIntensity = o.nuit ? 1 : 0.5
+      nuages.set(m, matiere.couleur)
       return m
     }
     return peinture(scene, matiere.couleur, { genre: matiere.sorte === 'eau' ? 'eau' : 'vitre' })
   }
   /** Des solides réunis en un objet par matière. `quai` : les voyageurs, que leur lampe éclaire la nuit. */
-  const montrer = (nom: string, solides: Solide[], parent: TransformNode | null, { genre = PEINT.decor as 'mat' | 'laque', quai = false, menu = false, nuancer = (c: Color3) => c } = {}): void => {
+  const montrer = (nom: string, solides: Solide[], parent: TransformNode | null, { genre = PEINT.decor as 'mat' | 'laque', quai = false, menu = false, loin = false } = {}): void => {
     for (const lot of reunir(solides)) {
-      const m = peindre(scene, nom, lot, matiereDe(lot, genre, quai), { placer: versDroite, teintes: lot.matiere === null, nuancer })
+      const m = peindre(scene, nom, lot, matiereDe(lot, genre, quai), { placer: versDroite, teintes: lot.matiere === null })
+      if (loin && !lot.matiere) lointains.push({ mesh: m, teintes: lot.teintes })
       m.metadata = { ombre: lot.ombre, menu }
       m.parent = parent
       if (!parent) m.freezeWorldMatrix()
@@ -139,7 +143,7 @@ export function creerPaysage(scene: Scene, o: OptionsPaysage): Paysage {
   // Les vaches posées à la main : un seul objet, quel que soit leur nombre.
   const vaches = noeud('vaches')
   montrer('vaches', troupeau, vaches)
-  montrer('lointain', poser(formes.lointain(o.taille), milieu), null, { nuancer: (c) => estomper(c, o.nuit) })
+  montrer('lointain', poser(formes.lointain(o.taille), milieu), null, { loin: true })
   montrer('jouets', o.jouets.flatMap((j) => jouet(j)), null, { genre: PEINT.jouet })
   const ronde = noeud('ronde', null, milieu)
   montrer('nuages', formes.nuages(o.taille), ronde)
@@ -149,11 +153,24 @@ export function creerPaysage(scene: Scene, o: OptionsPaysage): Paysage {
   montrer('avion', formes.avion(o.taille), avion)
 
   // Le soleil ou la lune : un disque de lumière, toujours au fond du ciel, où que soit l'œil.
-  const forme = formes.astre(o.nuit ? 'lune' : 'soleil', 1)
-  const [lot] = reunir([forme])
-  const disque = peindre(scene, 'astre', lot!, unie(scene, forme.matiere.couleur), { echelle: LOIN_DANS_LE_CIEL / 6, placer: versDroite, teintes: false })
-  disque.receiveShadows = false
-  disque.infiniteDistance = true
+  let disque: Mesh | null = null
+  const definirNuit = (nuit: boolean) => {
+    for (const [m, couleur] of nuages) {
+      m.albedoColor = lineaire(nuit ? NUAGE_NUIT : couleur)
+      // Un nuage laisse passer la lumière : sans cela, son ventre prend le vert du pré, et le noir de la nuit.
+      m.emissiveColor = lineaire(nuit ? NUAGE_NUIT : '#dfe9f5').scale(nuit ? 0.35 : 0.6)
+      m.directIntensity = m.environmentIntensity = nuit ? 1 : 0.5
+    }
+    for (const { mesh, teintes } of lointains) reteindre(mesh, teintes, (c) => estomper(c, nuit))
+    const forme = formes.astre(nuit ? 'lune' : 'soleil', 1)
+    const neuf = peindre(scene, 'astre', reunir([forme])[0]!, unie(scene, forme.matiere.couleur), { echelle: LOIN_DANS_LE_CIEL / 6, placer: versDroite, teintes: false })
+    neuf.receiveShadows = false
+    neuf.infiniteDistance = true
+    if (disque) neuf.scaling.copyFrom(disque.scaling)
+    disque?.dispose()
+    disque = neuf
+  }
+  definirNuit(o.nuit)
 
   const placer = () => {
     if (betes) betes.position.y = instant.betes * U
@@ -184,9 +201,10 @@ export function creerPaysage(scene: Scene, o: OptionsPaysage): Paysage {
   return {
     vie,
     maillages,
-    eloigner: (ciel) => disque.scaling.setAll(ciel),
+    eloigner: (ciel) => disque?.scaling.setAll(ciel),
     reperes: [...formes.reperesDuPays(o.decor), ...reperesDesJouets(o.jouets)].map(({ niveau, point }) => ({ niveau, point: vers(point) })),
     placer,
+    definirNuit,
     animer(dt) {
       if (o.calme) return
       temps += dt
