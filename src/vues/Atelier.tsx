@@ -1,5 +1,5 @@
 import { useRetour } from '../etat/retour'
-import { useDeuxGestes } from './appui'
+import { DELAI_GARDE, useDeuxGestes } from './appui'
 import { useCarillonDefi } from './carillon'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
@@ -75,7 +75,7 @@ function phrase(etat: Bilan, plusieurs: boolean): [string, string?] {
     case 'ouvert':
       // Revenue au-dessus du départ : il n'y a plus de chemin pour redescendre (et « 0 cm » ne dirait rien).
       if (etat.enHaut && etat.auDepart) return ['La voie revient trop haut.', 'Retire des pièces, puis descends.']
-      if (etat.deTravers) return ['Presque ! Le bout arrive de travers.']
+      if (etat.deTravers) return ['Presque ! Le bout arrive de travers.', 'Retire une pièce, essaie une autre courbe.']
       return [`Encore ${cm(etat.distance)} pour fermer la boucle.`, etat.enHaut ? 'La voie est en haut.' : undefined]
   }
 }
@@ -91,7 +91,7 @@ const ECHECS: Record<Echec | 'tunnel', string> = {
 }
 
 /** Durée pendant laquelle un second appui trop rapide est ignoré, quand les boutons viennent de changer de place. */
-const GEL = 700
+const GEL = DELAI_GARDE
 
 /** L'atelier : on pose les rails un par un, et la boucle se dessine en direct. */
 export function Atelier() {
@@ -338,6 +338,8 @@ export function Atelier() {
           )}
           {defi ? typo(`Défi : ${titreDefi(defi)}`) : 'L’atelier'}
         </h1>
+        {/* Sur le papier, le nom donné au circuit prend la place du titre de l'écran. */}
+        {!defi && brouillon?.nom && <p className="nom-imprime">{typo(brouillon.nom)}</p>}
       </div>
 
       <p
@@ -561,7 +563,8 @@ export function Atelier() {
               {brouillonAvant && (
                 // À côté de « Tout effacer », là où le regard est déjà : pas sous le pli, et rien ne bouge autour.
                 <button type="button" className="bouton reprise" aria-disabled={cherche} onClick={() => !cherche && reprendre()}>
-                  <Icone nom="retour" />
+                  {/* Une flèche en rond : le chevron est celui de la sortie, tout en haut. */}
+                  <Icone nom="tour" />
                   {defi ? 'Remettre mes rails' : 'Reprendre mon circuit'}
                 </button>
               )}
@@ -571,6 +574,8 @@ export function Atelier() {
       </div>
 
       {/* Sous les outils : la note ne pousse aucun bouton hors de l'écran. */}
+      {/* « Changer un rail » a laissé sa place à « Reprendre mon circuit » : on dit que le plan se touche. */}
+      {brouillonAvant && n > 1 && !fini && !enChoix && <p className="note">Pour changer un rail, touche-le sur le plan.</p>}
       {caisse.illimitee && !fini && <p className="note">La caisse est vide : tu peux poser toutes les pièces.</p>}
     </section>
   )

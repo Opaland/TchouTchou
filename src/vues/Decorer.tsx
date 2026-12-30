@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { avancerPartiel, emprise, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
 import { deplacer, enlever, enleverPres, MAXIMA, poser, pousser, rangsPossibles, situerAvec, tourner, viser, type DecorPose, type GenrePose } from '../domaine/decor-pose'
-import { decorsDu } from '../domaine/decor-suit'
+import { decorsDu, direFiguresSansPlace } from '../domaine/decor-suit'
 import { direPlaces, direPoses } from '../domaine/dire-decors'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
@@ -50,6 +50,8 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
   // Un décor resté sans place après de nouvelles mesures est gardé, mais ne se voit pas : ni compté, ni déplacé.
   const visibles = useMemo(() => decors.filter((d) => situes.some((s) => s.pose === d)), [decors, situes])
   const assez = (genre: GenrePose) => visibles.filter((d) => d.genre === genre).length >= MAXIMA[genre]
+  /** Les gares, arbres et bêtes gardés sans place : la fiche le dit, ici on peut aussi les oublier. */
+  const attendent = direFiguresSansPlace(decors, situes.map((s) => s.decor))
   const definir = useMagasin((s) => s.definirDecors)
   const [outil, setOutil] = useState<Outil>('arbre')
   /** Les listes d'avant chaque geste, le dernier en queue. */
@@ -226,6 +228,23 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
           <span>Fini</span>
         </button>
       </div>
+      {/* Sous les images : la note ne les pousse pas. */}
+      {attendent && (
+        <div className="en-attente">
+          <p className="note">{typo(`Plus assez de place pour dessiner ${attendent.quoi}.`)}</p>
+          <button
+            type="button"
+            className="bouton discret"
+            onClick={() => {
+              changer(decors.filter((d) => visibles.includes(d) || d.rang !== undefined), 'Oubliés.')
+              setSaisi(null)
+              titre.current?.focus({ preventScroll: true })
+            }}
+          >
+            Les oublier
+          </button>
+        </div>
+      )}
     </section>
   )
 }
