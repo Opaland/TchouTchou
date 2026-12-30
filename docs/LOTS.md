@@ -520,3 +520,13 @@ encore essayé sur un vrai Android, un vrai iPhone, un vrai iPad ni un vrai Mac.
 | 0.1.0 | Caisse, idées de circuits, plan, relief, vue locomotive, mode casque, vue dans la pièce, guide de montage, partage, impression |
 | 0.1.1 | Pilier du pont jamais sur une voie, liens abîmés signalés, dessin des courbes dans le bon sens |
 | 1.0.0 | Le jeu « Chef de gare », les vrais sons, les décors posés par les enfants, l'échange de rail, « J'ai / Il prend / Il reste » |
+| 1.1.0 | « Au calme », un joueur par animal dans le jeu, le chemin des niveaux |
+| 1.2.0 | Grand pont, plaque tournante, tunnel, piliers et les deux Y dans les idées |
+| 1.3.0 | L'atelier pose toutes les pièces ; circuits jusqu'à 600 pièces |
+| 1.4.0 | « Demander à Claude » et l'annonce des mises à jour |
+| 1.5.0 | Nouveau rendu de « Chef de gare » et le temps qu'il fait |
+| 1.6.0 | Décors à déplacer et tourner, poste de conduite, copies de secours |
+| 1.7.0 | Circuits de rêve et vue « De près » |
+| 1.8.0 | Le jeu montre le circuit de la fiche ; atelier retouchable au doigt |
+| 1.8.1 | Entretien des vérifications, rien à l'écran |
+| 1.9.0 | Installation et hors ligne, guide lu à voix haute, jeu à deux, fête à la victoire |
