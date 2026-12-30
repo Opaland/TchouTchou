@@ -225,6 +225,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
    du bouton, et ne descend pas sous 12 px. Un nom de plusieurs mots, « Train à grande vitesse », passe à la ligne entre deux mots. */
 .scene .choix-loco button { container-type: inline-size; }
 .scene .choix-loco button span { font-size: 12px; font-size: max(12px, min(0.8rem, 13cqi)); max-width: 100%; text-align: center; overflow-wrap: normal; hyphens: none; text-wrap: balance; }
+/* Lettres un rien serrées : « Train à grande » garde du blanc de chaque côté, même avec une police plus large. */
+.scene .choix-loco button[data-long] span { letter-spacing: -0.025em; }
 /* Fenêtre basse : une ligne de plus cacherait trop de la voie. La rangée défile de toute façon : le bouton au
    nom long prend deux places, et son nom reste sur une ligne. */
 @media (max-width: 47.99rem) and (max-height: 34rem) {
