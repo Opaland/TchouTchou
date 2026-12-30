@@ -120,6 +120,8 @@ interface Etat extends Donnees {
   ajusterVoulu: (borne: Voulu) => void
   definirNeufs: (oui: boolean) => void
   definirGrand: (v: boolean) => void
+  /** « Environ 30 rails » ; `null` : la taille importe peu. */
+  definirTaille: (taille: number | null) => void
   /** `rattrapable` faux : la pièce disparaît sans proposer de la remettre (saisie en cours d'une pièce neuve). */
   definirPiece: (p: Piece | null, rattrapable?: boolean) => void
   basculerFavori: (c: Circuit) => void
@@ -127,6 +129,8 @@ interface Etat extends Donnees {
   basculerEcart: (c: Circuit) => void
   /** `essai` : le lot est fait pour le coffret d'essai, la caisse étant vide. Il n'entre pas dans la mémoire de ce qui a été montré. */
   definirPropositions: (p: Proposition[] | null, graine: number, essai?: boolean) => void
+  /** Un circuit ouvert sans passer par la liste (« Surprends-moi », « Le circuit du jour ») : il compte comme montré. */
+  noterMontre: (p: Proposition, essai: boolean) => void
   /** Ce qui a été montré pour le coffret d'essai, caisse vide. Jamais gardé sur l'appareil. */
   memoireEssai: Memoire
   /** Ouvre l'atelier : sur le brouillon en cours, ou sur les pièces d'un circuit à retoucher. */
@@ -310,7 +314,7 @@ const gardees = (s: Gardees): Gardees => ({
   inventaire: s.inventaire, materiel: s.materiel, cotes: s.cotes, cotesRevues: true, favoris: s.favoris, piece: s.piece, voulu: s.voulu,
   avant: s.avant, materielAvant: s.materielAvant, pieceAvant: s.pieceAvant,
   brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: false, graine: s.graine, dejaVus: s.dejaVus, recentes: s.recentes, montage: s.montage,
-  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs, grand: s.grand, decors: s.decors,
+  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs, grand: s.grand, taille: s.taille, decors: s.decors,
 })
 
 /**
@@ -370,7 +374,7 @@ function relireAnnulations(brut: unknown, sain: Donnees): Pick<Etat, 'avant' | '
 const NOM = 'tchoutchou-v1'
 
 /** Un lot d'idées ne vaut que pour ce qui a servi à le chercher. */
-const DEMANDE = ['inventaire', 'cotes', 'piece', 'voulu', 'neufs', 'grand', 'ecartes'] as const
+const DEMANDE = ['inventaire', 'cotes', 'piece', 'voulu', 'neufs', 'grand', 'taille', 'ecartes'] as const
 
 /**
  * Un autre onglet a changé ce que l'appareil garde. Celui-ci prend les données (caisse, circuits, étoiles…)
@@ -569,7 +573,9 @@ export const useMagasin = create<Etat>()(
           ...(s.avantCopie?.apres.voulu === s.voulu ? { avantCopie: { ...s.avantCopie, apres: { ...s.avantCopie.apres, voulu: borne } } } : {}),
         })),
       definirNeufs: (neufs) => set({ neufs, propositions: null, memoireAvant: null, marquage: null }),
-      definirGrand: (grand) => set({ grand, propositions: null, memoireAvant: null, marquage: null }),
+      // « Le plus grand » et une taille se contredisent : le dernier choisi l'emporte.
+      definirGrand: (grand) => set((s) => ({ grand, taille: grand ? null : s.taille, propositions: null, memoireAvant: null, marquage: null })),
+      definirTaille: (taille) => set((s) => ({ taille, grand: taille === null && s.grand, propositions: null, memoireAvant: null, marquage: null })),
       avantCopie: null,
       reprendreCopie: (d) => {
         // Des mesures tapées sans être enregistrées cacheraient celles de la copie, et les écraseraient ensuite.
@@ -580,7 +586,7 @@ export const useMagasin = create<Etat>()(
             ...apres,
             avantCopie: { avant: gardees(s), apres },
             // Tout ce qui se déduisait des données d'avant repart de zéro.
-            atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null,
+            atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, taille: null, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null,
             propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
           }
         })
@@ -652,6 +658,7 @@ export const useMagasin = create<Etat>()(
               : { propositions, graine, ...retenir(s, propositions), memoireAvant: null }
             : { propositions, graine, marquage: null },
         ),
+      noterMontre: (p, essai) => set((s) => (essai ? { memoireEssai: retenir(s.memoireEssai, [p]) } : retenir(s, [p]))),
       ouvrirAtelier: (depuis, dOrigine) =>
         set((s) => {
           if (!depuis) return { atelier: true, brouillon: s.brouillon ?? BROUILLON_VIDE }
@@ -780,6 +787,7 @@ export const useMagasin = create<Etat>()(
         voulu: s.voulu,
         neufs: s.neufs,
         grand: s.grand,
+        taille: s.taille,
         graine: s.graine,
         dejaVus: s.dejaVus,
         recentes: s.recentes,

@@ -72,8 +72,8 @@ finitions par écran.
 | 26 | Chaque carte dit « 262 rails sur 480 » | 28 | ✅ |
 | 27 | Les circuits ronds faits de courbes dépareillées | 13 | ⬜ |
 | 28 | Le circuit à deux étages | — | ⬜ |
-| 29 | « Fais-moi un circuit de 30 rails » : choisir la taille | — | ⬜ |
-| 30 | « Surprends-moi » et le circuit du jour | — | ⬜ |
+| 29 | « Fais-moi un circuit de 30 rails » : choisir la taille | — | ✅ |
+| 30 | « Surprends-moi » et le circuit du jour | — | ✅ |
 | 189 | Plusieurs étages : deux ou trois montées de suite sur des supports, et l'on redescend d'autant | 242 | ⬜ |
 
 ## 4. Mon carnet de circuits (lots 31 à 40)
@@ -541,3 +541,4 @@ ouvertes celles qui demandent un choix du propriétaire, un vrai appareil ou plu
 | 1.9.0 | Installation et hors ligne, guide lu à voix haute, jeu à deux, fête à la victoire, croisement en Y |
 | 1.10.0 | La nouvelle vue en relief a sa petite carte, sa partition, son pupitre et ses sons |
 | 1.11.0 | Annuler et refaire dans l’atelier |
+| 1.12.0 | « Surprends-moi », le circuit du jour et « Combien de rails ? » |
