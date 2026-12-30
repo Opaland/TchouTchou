@@ -62,6 +62,22 @@ test('« Appuis lents » se règle dans « Au calme », reste sur l’appareil, 
   expect(await page.evaluate((cle) => localStorage.getItem(cle), LENTS)).toBeNull()
 })
 
+test('la copie de secours emporte « Appuis lents » : reprise, elle l’allume, et l’annuler l’éteint', async ({ page }) => {
+  await page.goto('/')
+  await ouvrirReglages(page)
+  const reglage = page.getByRole('checkbox', { name: 'Appuis lents' })
+  await reglage.check()
+  const [fichier] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Enregistrer une copie' }).click()])
+  const chemin = await fichier.path()
+  await reglage.uncheck()
+  await page.getByLabel('Fichier de copie').setInputFiles(chemin)
+  await expect(page.getByRole('group', { name: 'Reprendre cette copie ?' })).toContainText('Elle allumera aussi « Appuis lents ».')
+  await page.getByRole('button', { name: 'Remplacer par la copie' }).click()
+  await expect(reglage).toBeChecked()
+  await page.getByRole('button', { name: 'Annuler ce remplacement' }).click()
+  await expect(reglage).not.toBeChecked()
+})
+
 test('un coffret touché deux fois ne s’ajoute qu’une ; les « + » comptent chaque appui ; vider la caisse attend un appui posé', async ({ page }) => {
   await allumer(page)
   await arriver(page)
