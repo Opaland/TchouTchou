@@ -42,6 +42,7 @@ import { MaPiece } from './MaPiece'
 import { DansLaPiece, PlaceAuSol } from './PlanPiece'
 import { NotesCircuit } from './NotesCircuit'
 import { Miroir } from './Miroir'
+import { JusquOu } from './JusquOu'
 import { enMiroir, retourner } from '../domaine/miroir'
 
 // three.js ne se charge qu'à la première vue en relief.
@@ -427,6 +428,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           {typo('Ce circuit reçu par un lien est rangé dans « Mes circuits ».')}
         </p>
       )}
+
+      {infos.defauts.length === 0 && <JusquOu key={encoder(suivi)} circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} />}
 
       {manque && (
         <div className="avis alerte" role="status">
