@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type { Catalogue, Circuit, Element } from '../domaine/circuit'
 import { trouver } from '../domaine/montes'
 import type { Piece } from '../domaine/piece'
@@ -52,8 +52,22 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
     return () => cancelAnimationFrame(image)
   }, [revenu])
 
-  const chercher = () => {
+  // Le bouton qui cherchait s'efface quand la réponse arrive : le focus qu'il avait va au titre du circuit trouvé.
+  // Au doigt, la page ne bouge pas ; au clavier, on voit où l'on est.
+  const chercheur = useRef<HTMLButtonElement>(null)
+  const auClavier = useRef(false)
+  const titre = useRef<HTMLHeadingElement>(null)
+  const versTitre = useRef(false)
+  useEffect(() => {
+    if (!trouve || !versTitre.current) return
+    versTitre.current = false
+    titre.current?.focus({ preventScroll: true })
+    if (auClavier.current) titre.current?.scrollIntoView({ block: 'nearest' })
+  }, [trouve])
+
+  const chercher = (e: MouseEvent) => {
     if (cherche) return
+    auClavier.current = e.detail === 0
     setCherche(true)
     const options: OptionsSolveur = { graine: 1, essais: 2500, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, ecartes: ecartes.map(signature),
       // Le tracé de la fiche ne revient que s'il n'y en a pas d'autre.
@@ -61,6 +75,7 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
     const finir = (p: Proposition[]) => {
       ouvrier.current?.terminate()
       ouvrier.current = null
+      versTitre.current = document.activeElement === chercheur.current
       setTrouve(p[0] ?? null)
       setCherche(false)
     }
@@ -84,7 +99,7 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
   return (
     <div className="deuxieme">
       {!trouve && (
-        <button type="button" className="bouton" aria-disabled={cherche || undefined} onClick={chercher}>
+        <button ref={chercheur} type="button" className="bouton" aria-disabled={cherche || undefined} onClick={chercher}>
           <Icone nom="rouler" />
           Un deuxième circuit avec le reste
         </button>
@@ -97,7 +112,7 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
           <div className="tapis">
             <Plan2D circuit={second} cat={cat} largeur={cotes.largeur} titre={`Plan du deuxième circuit : ${trouve.etiquette}`} vignette />
           </div>
-          <h3>{typo(trouve.etiquette)}</h3>
+          <h3 ref={titre} tabIndex={-1}>{typo(trouve.etiquette)}</h3>
           <p>
             {trouve.rails} rails, {cm(trouve.emprise.largeur)} sur {cm(trouve.emprise.profondeur)} au sol.
           </p>

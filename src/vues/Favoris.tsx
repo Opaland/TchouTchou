@@ -110,7 +110,7 @@ export function Favoris() {
   }
 
   return (
-    <section className="page">
+    <section className="page ecran-favoris">
       <h1>Mes circuits</h1>
       <AccesInstaller />
       {favoris.length + oublies.length === 0 ? (
