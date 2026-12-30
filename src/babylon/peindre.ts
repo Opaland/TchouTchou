@@ -1,6 +1,7 @@
 /** Des solides (`solides.ts`) aux objets de Babylon : le jeu et la nouvelle vue en relief peignent ici les mêmes formes. */
 import type { Material } from '@babylonjs/core/Materials/material'
 import type { Color3 } from '@babylonjs/core/Maths/math.color'
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import type { Scene } from '@babylonjs/core/scene'
@@ -29,23 +30,31 @@ export interface Pose {
   nuancer?: (c: Color3) => Color3
 }
 
+/** La couleur de chaque sommet, en couleurs linéaires : une teinte par triangle. */
+function couleurs(teintes: readonly string[], nuancer: (c: Color3) => Color3): number[] {
+  const lues = new Map<string, number[]>()
+  return teintes.flatMap((t) => {
+    let c = lues.get(t)
+    if (!c) {
+      const { r, g, b } = nuancer(lineaire(t))
+      lues.set(t, (c = [r, g, b, 1, r, g, b, 1, r, g, b, 1]))
+    }
+    return c
+  })
+}
+
+/** Change les teintes d'un objet déjà peint : la nuit tombe sans rien reconstruire. */
+export function reteindre(mesh: Mesh, teintes: readonly string[], nuancer: (c: Color3) => Color3): void {
+  mesh.setVerticesData(VertexBuffer.ColorKind, couleurs(teintes, nuancer))
+}
+
 /** Un lot devient un objet, la teinte de chaque triangle dans ses sommets. */
 export function peindre(scene: Scene, nom: string, lot: Pick<Lot, 'positions' | 'normales' | 'teintes'>, matiere: Material, { echelle = U, placer = versAvant, teintes = true, nuancer = (c) => c }: Pose = {}): Mesh {
   const data = new VertexData()
   data.positions = recopier(lot.positions, placer, echelle)
   data.normals = recopier(lot.normales, placer, 1)
   data.indices = Array.from({ length: lot.positions.length / 3 }, (_, i) => i)
-  if (teintes) {
-    const lues = new Map<string, number[]>()
-    data.colors = lot.teintes.flatMap((t) => {
-      let c = lues.get(t)
-      if (!c) {
-        const { r, g, b } = nuancer(lineaire(t))
-        lues.set(t, (c = [r, g, b, 1, r, g, b, 1, r, g, b, 1]))
-      }
-      return c
-    })
-  }
+  if (teintes) data.colors = couleurs(lot.teintes, nuancer)
   const mesh = new Mesh(nom, scene)
   data.applyToMesh(mesh)
   mesh.material = matiere

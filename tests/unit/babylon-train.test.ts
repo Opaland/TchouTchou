@@ -334,6 +334,17 @@ describe('la nuit', () => {
     expect(clarte('#22302a')).toBeGreaterThan(0.07)
   })
 
+  it('un train sur qui la nuit tombe prend les teintes du train de nuit, puis les rend, sans bouger', () => {
+    const [jour, nuit, train] = [monter(ROND, { modele: 'vapeur' }), monter(ROND, { modele: 'vapeur', nuit: true }), monter(ROND, { modele: 'vapeur' })]
+    aller(train, 200)
+    const { distance } = train
+    train.definirNuit(true)
+    expect(teintesDe(train.maillages)).toEqual(teintesDe(nuit.maillages))
+    train.definirNuit(false)
+    expect(teintesDe(train.maillages)).toEqual(teintesDe(jour.maillages))
+    expect(train.distance).toBe(distance)
+  })
+
   it('seul le train de nuit change de teintes', () => {
     const noir = ecrite(lineaire(locomotive('vapeur').toit).asArray())
     expect(teintesDe(monter(ROND, { modele: 'vapeur' }).maillages)).toContain(noir)

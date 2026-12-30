@@ -56,6 +56,12 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
+- **La nouvelle vue en relief, encore en chantier, se manie et vit sa journée.** Deux
+  doigts approchent le circuit et le déplacent (à la souris : le bouton droit), sans
+  jamais le perdre. Un bouton fait tomber la nuit et revenir le jour, le train continue
+  sa route. À la gare, on voit combien de voyageurs sont montés et combien de tours sont
+  faits ; « Gare », ou un doigt sur la gare, y envoie le train, qui s’arrête tout seul.
+  Pas encore essayé sur un vrai téléphone.
 - **La nouvelle vue en relief, encore en chantier, montre votre train.** La
   locomotive choisie et les wagons et voitures comptés roulent sur la voie, montent
   les rampes et penchent dans les courbes. Un levier les arrête ou les lance. Le

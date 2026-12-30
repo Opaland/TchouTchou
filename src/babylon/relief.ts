@@ -1,7 +1,7 @@
 /**
  * La vue « En relief » dessinée par Babylon, en chantier (issue 646) : la voie, ses pièces particulières, ses piliers,
- * son tunnel, le train qui roule, et le pays autour, décors posés à la main et jouets compris. Le choix du train, la
- * nuit, le bouton « Gare » et le reste des commandes viendront ; la vue de `src/trois` reste la vraie.
+ * son tunnel, le train qui roule, le pays autour, décors posés à la main et jouets compris, le jour et la nuit, et le
+ * jeu de la gare. Le choix du train et le reste des commandes viendront ; la vue de `src/trois` reste la vraie.
  */
 import '@babylonjs/core/Culling/ray'
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera'
@@ -19,11 +19,12 @@ import { placerCoffret } from '../domaine/coffret'
 import type { Allure } from '../domaine/conduite'
 import { placerDecor } from '../domaine/decor'
 import { situerAvec, type DecorPose } from '../domaine/decor-pose'
-import { arretEnGare, avancerVoyage, debutVoyage } from '../domaine/gare'
+import { arretEnGare } from '../domaine/gare'
 import { MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
 import { MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import type { Inventaire } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
+import { creerServiceGare, type EtatGare } from '../domaine/service-gare'
 import { appuisPoses } from '../domaine/validation'
 import { creerCiel, TEMPS } from '../jeu/rendu/ciel'
 import { creerEffets, type Effets } from '../jeu/rendu/effets'
@@ -63,10 +64,14 @@ export interface SondeRelief {
   prete: boolean
   ips: number
   qualite: Qualite
-  dessin: { appels: number; triangles: number }
+  dessin: { appels: number; triangles: number; maillages: number }
   /** Des points de bois nu par niveau, et le milieu des appuis, projetés en pixels CSS. */
   reperes: [string, number, number][]
   recul: number
+  nuit: boolean
+  /** Le point regardé, et de combien il peut s'éloigner du milieu, en millimètres. */
+  cible: { x: number; y: number; portee: number }
+  gare: EtatGare | null
   /** Le train, lu sur les objets dessinés : vitesse et chemin en millimètres, et chaque véhicule projeté en pixels CSS. */
   /** Ce que le pays montre, projeté en pixels CSS, et ce qui y bouge ; `sautPx` : le saut des bêtes, en pixels. */
   paysage: { reperes: [string, number, number][]; betes: number; vache: number; sautPx: number; ailes: number; canards: number; surLeQuai: number; enMontee: number; signal: boolean }
@@ -76,8 +81,16 @@ export interface SondeRelief {
 export interface Relief {
   /** Arrêt, doucement ou vite : le train y vient progressivement. */
   definirAllure: (a: Allure) => void
+  /** Le jour ou la nuit, sans rien reconstruire : le train garde sa place, et l'œil la sienne. */
+  definirNuit: (nuit: boolean) => void
+  /** « Va à la gare. » `false` : pas de gare, ou il y va déjà. */
+  allerALaGare: () => boolean
+  /** Le levier reprend la main sur un train envoyé à la gare. */
+  reprendre: () => void
+  /** Reçoit le jeu de la gare à chaque changement, et tout de suite son état du moment (`null` : pas d'arrêt en gare). `arrive` : le train qu'on y envoyait vient de s'arrêter. */
+  ecouterGare: (ecoute: (etat: EtatGare | null, arrive: boolean) => void) => void
   /** Ce que ce point de la toile, en pixels CSS, touche dans le paysage. Chaque cible est au moins grande comme un doigt. */
-  toucher: (x: number, y: number) => CoinVivant | null
+  toucher: (x: number, y: number) => 'gare' | CoinVivant | null
   /** Les bêtes sautent, le moulin s'emballe, les canards filent. */
   reagir: (coin: CoinVivant) => void
   sonde: () => SondeRelief
@@ -119,8 +132,8 @@ export function creerRelief(toile: HTMLCanvasElement, circuit: Circuit, cat: Cat
 function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement, circuit: Circuit, cat: Catalogue, largeur: number, o: OptionsRelief): Relief {
   const { moteur, scene } = socle
   const mesures = new SceneInstrumentation(scene)
-  const t = TEMPS[o.nuit ? 'nuit' : 'beau']
-  Object.assign(registre(scene).etat, { neige: 0, mouille: 0, nuit: t.nuit })
+  let nuit = o.nuit ?? false
+  const temps = () => TEMPS[nuit ? 'nuit' : 'beau']
 
   // Ce qui doit tenir dans l'image : la voie, d'un bord à l'autre, et la place du train dessus.
   const coins = echantillonner(circuit, cat, 30).flatMap((p) => {
@@ -166,7 +179,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
     jouets: placerCoffret(circuit, cat, largeur, decor),
     centre: { x: (e.minX + e.maxX) / 2, y: (e.minY + e.maxY) / 2 },
     taille: Math.max(e.largeur, e.profondeur, 400),
-    nuit: o.nuit ?? false,
+    nuit,
     calme: o.calme ?? false,
   })
 
@@ -181,35 +194,34 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   }
 
   const garde = o.calme ? { penche: false, secousses: false, fumee: false } : (o.animations ?? { penche: true, secousses: true, fumee: true })
-  const train = creerTrain(scene, circuit, cat, { ...garde, modele: o.modele ?? MODELE_DEFAUT, materiel: o.materiel ?? MATERIEL_VIDE, nuit: o.nuit ?? false })
+  const train = creerTrain(scene, circuit, cat, { ...garde, modele: o.modele ?? MODELE_DEFAUT, materiel: o.materiel ?? MATERIEL_VIDE, nuit })
   const roulants = train?.maillages ?? []
 
   // Des voyageurs attendent sur le quai ; ils montent quand le train s'arrête devant eux, et d'autres arrivent quand il est reparti.
   const arret = train && arretEnGare(circuit, cat, decor)
-  let voyage = debutVoyage()
-  /** Le train a déjà roulé : à l'ouverture, arrêté par hasard devant la gare, personne ne monte encore. */
-  let aRoule = false
-  pays.vie.definirVoyageurs(arret === null ? 0 : voyage.attendent, true)
+  const service = train && arret !== null ? creerServiceGare(arret, train.tour, train.longueur) : null
+  let allure: Allure = 'arret'
+  let direGare: (etat: EtatGare | null, arrive: boolean) => void = () => {}
+  pays.vie.definirVoyageurs(service?.etat.attendent ?? 0, true)
   pays.placer()
-  const voyager = () => {
-    if (!train || arret === null) return
-    aRoule ||= train.vitesse > 1
-    if (!aRoule) return
-    const suite = avancerVoyage(voyage, train.distance, train.vitesse, arret, train.tour, train.longueur)
-    if (suite.attendent !== voyage.attendent) {
-      pays.vie.definirVoyageurs(suite.attendent)
+  const rouler = (dt: number) => {
+    if (!train || !service) return train?.avancer(dt)
+    const { attendent } = service.etat
+    train.avancer(dt, service.conduire(train.distance, train.vitesse, allure))
+    const { change, arrive } = service.constater(train.distance, train.vitesse, dt)
+    if (arrive) allure = 'arret'
+    if (service.etat.attendent !== attendent) {
+      pays.vie.definirVoyageurs(service.etat.attendent)
       pays.placer()
     }
-    voyage = suite
+    if (change) direGare(service.etat, arrive)
   }
   /** Les ombres se refont à chaque image tant que le train roule ou qu'un voyageur monte. */
   const bouge = () => (train?.vitesse ?? 0) > 0 || pays.vie.voyageursEnMontee() > 0
 
   const ciel = creerCiel(scene)
-  ciel.appliquer(o.nuit ? 'nuit' : 'beau', milieu)
   // Un grand circuit dépasse la table du jeu : le soleil recule d'autant, pour que toute la voie porte son ombre.
   const recul = Math.max(260, taille * 1.2)
-  ciel.soleil.position = milieu.subtract(ciel.soleil.direction.scale(recul))
   // La profondeur mesurée par les ombres : le circuit et son pays, pas toute la portée de l'œil. Sans cela, une maison ou un arbre, trop bas, n'aurait pas la sienne.
   const epaisseur = Math.min(recul - 1, taille * 1.2)
   ciel.soleil.shadowMinZ = recul - epaisseur
@@ -218,12 +230,23 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   const camera = new ArcRotateCamera('camera', 0, 0, 100, milieu.clone(), scene)
   camera.fov = OUVERTURE
   camera.inputs.removeByType('ArcRotateCameraKeyboardMoveInput')
-  camera.panningSensibility = 0
   camera.lowerRadiusLimit = 15
   camera.lowerBetaLimit = 0.05
   camera.upperBetaLimit = Math.PI / 2 - 0.05
   camera.wheelDeltaPercentage = 0.01
-  camera.pinchDeltaPercentage = 0.01
+  // Deux doigts tiennent l'image : écartés, elle grossit d'autant ; glissés, elle les suit, sans élan. À la souris : le bouton droit, ou Ctrl ou Maj et le gauche.
+  camera.useNaturalPinchZoom = true
+  camera.mapPanning = true
+  camera.panningInertia = 0
+  camera.movement.input.inputMap.unshift({ source: 'pointer', button: 0, modifiers: { shift: true }, interaction: 'pan' })
+  // On se promène au-dessus du circuit, jamais plus loin : une main qui balaie l'écran ne le perd pas.
+  const portee = taille / 2
+  const retenirCible = () => {
+    const { target } = camera
+    target.x = Math.max(milieu.x - portee, Math.min(milieu.x + portee, target.x))
+    target.z = Math.max(milieu.z - portee, Math.min(milieu.z + portee, target.z))
+  }
+  camera.onAfterCheckInputsObservable.add(retenirCible)
 
   /** Tant que personne n'a tourné la vue, la voie remplit l'image : à l'ouverture, et à la rotation de l'appareil. */
   let touchee = false
@@ -247,31 +270,42 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   }
   /** Vue de loin, la voie ne se perd pas dans la brume ; de près, les rails ne se battent pas pour la même place. */
   const regler = () => {
-    scene.fogDensity = Math.min(t.brume * 0.4, 0.12 / camera.radius)
+    scene.fogDensity = Math.min(temps().brume * 0.4, 0.12 / camera.radius)
     camera.minZ = Math.max(0.5, camera.radius * 0.02)
+    // Le sol suit les doigts : ce qu'un pixel couvre à la distance du point regardé ; vers le fond, le sol est vu de biais.
+    camera.panningSensibility = Math.max(1, toile.clientHeight) / (2 * camera.radius * Math.tan(OUVERTURE / 2))
+    camera.panningAxis.set(1, Math.min(6, 1 / Math.cos(camera.beta) ** 2), 0)
   }
 
-  // La nuit, la voie et ses appuis prennent mieux la lune que l'herbe : on la suit des yeux, avec ses couleurs.
-  // La lumière du ciel est bleue : la voie est un peu réchauffée, pour que son bois garde le miel de la légende.
   const bois = fixes[0]?.name === 'voie' ? (fixes[0].material as PBRMaterial) : null
-  if (bois) bois.albedoColor = o.nuit ? new Color3(1, 0.78, 0.5) : new Color3(1.05, 0.86, 0.6)
-  allumer(scene, t.nuit)
-  if (o.nuit) scene.ambientColor = Color3.White()
-  const laque = LAQUE[o.nuit ? 'nuit' : 'jour']
-  for (const m of new Set([...fixes, ...pays.maillages, ...roulants].map((x) => x.material as PBRMaterial))) {
-    const { genre, train: eclaire } = m.metadata as { genre: string; train?: boolean }
-    if (genre === 'laque' || genre === 'mat') {
-      m.albedoColor = laque.teinte.clone()
-      // Un vernis de jouet, pas un miroir : sans cela, le tablier noir de la vapeur se peint en gris au soleil.
-      m.metallicF0Factor = 0.5
-      m.directIntensity = laque.soleil
-      m.environmentIntensity = laque.ciel
-      if (o.nuit) m.ambientColor = eclaire ? LUEUR_TRAIN : LUEUR_PAYS
-    } else if (o.nuit && (genre === 'lampe' || genre === 'vitre')) {
-      m.emissiveColor = FEUX[genre === 'vitre' && !eclaire ? 'maison' : genre]
-      m.directIntensity = m.environmentIntensity = 0.3
-    } else if (o.nuit && genre !== 'eau' && genre !== 'nuage') m.directIntensity = m.environmentIntensity = ECLAT_NUIT
+  const matieres = new Set([...fixes, ...pays.maillages, ...roulants].map((x) => x.material as PBRMaterial))
+  /** Le ciel, la lumière et ce que chaque matière en prend. Tout est écrit dans les deux sens : on passe du jour à la nuit et retour. */
+  const eclairer = () => {
+    registre(scene).etat.nuit = temps().nuit
+    ciel.appliquer(nuit ? 'nuit' : 'beau', milieu)
+    ciel.soleil.position = milieu.subtract(ciel.soleil.direction.scale(recul))
+    // La nuit, la voie et ses appuis prennent mieux la lune que l'herbe : on la suit des yeux, avec ses couleurs.
+    // La lumière du ciel est bleue : la voie est un peu réchauffée, pour que son bois garde le miel de la légende.
+    if (bois) bois.albedoColor = nuit ? new Color3(1, 0.78, 0.5) : new Color3(1.05, 0.86, 0.6)
+    allumer(scene, temps().nuit)
+    scene.ambientColor = nuit ? Color3.White() : Color3.Black()
+    const laque = LAQUE[nuit ? 'nuit' : 'jour']
+    for (const m of matieres) {
+      const { genre, train: eclaire } = m.metadata as { genre: string; train?: boolean }
+      if (genre === 'laque' || genre === 'mat') {
+        m.albedoColor = laque.teinte.clone()
+        // Un vernis de jouet, pas un miroir : sans cela, le tablier noir de la vapeur se peint en gris au soleil.
+        m.metallicF0Factor = 0.5
+        m.directIntensity = laque.soleil
+        m.environmentIntensity = laque.ciel
+        m.ambientColor = !nuit ? Color3.Black() : eclaire ? LUEUR_TRAIN : LUEUR_PAYS
+      } else if (genre === 'lampe' || genre === 'vitre') {
+        if (nuit) m.emissiveColor = FEUX[genre === 'vitre' && !eclaire ? 'maison' : genre]
+        m.directIntensity = m.environmentIntensity = nuit ? 0.3 : 1
+      } else if (genre !== 'eau' && genre !== 'nuage') m.directIntensity = m.environmentIntensity = nuit ? ECLAT_NUIT : 1
+    }
   }
+  eclairer()
   // Les phares ont un halo ; les fenêtres s'allument sans, pour rester nettes de près.
   const halos = roulants.filter((m) => /^lampe\//.test(m.material?.name ?? ''))
 
@@ -283,7 +317,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       if (socle.qualite !== 'maximum' && m.clearCoat.isEnabled) m.clearCoat.isEnabled = false
     }
     const portent = new Set([...fixes, ...[...pays.maillages, ...roulants].filter((m) => (m.metadata as { ombre: boolean }).ombre)])
-    effets = creerEffets(scene, camera, ciel.soleil, portent, { qualite: socle.qualite, nuit: t.nuit, rayons: false, halos: halos as Mesh[], fixe: true, eclat: o.nuit ?? false, portee: camera.upperRadiusLimit! + taille })
+    effets = creerEffets(scene, camera, ciel.soleil, portent, { qualite: socle.qualite, nuit: temps().nuit, rayons: false, halos: halos as Mesh[], fixe: true, eclat: nuit, portee: camera.upperRadiusLimit! + taille })
     const ombres = ciel.soleil.getShadowGenerator() as ShadowGenerator | null
     if (ombres && socle.qualite !== 'maximum') ombres.bias = JEU_OMBRE / (2 * epaisseur)
     effets.nettete(null)
@@ -301,8 +335,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   socle.tourner({
     dessiner: (dt) => {
       ciel.animer(o.calme ? 0 : dt)
-      train?.avancer(dt)
-      voyager()
+      rouler(dt)
       pays.animer(dt)
       effets?.suivreOmbres(bouge())
       regler()
@@ -321,17 +354,39 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
 
   return {
     definirAllure: (a) => {
+      allure = a
       train?.definirAllure(a)
       socle.redessiner()
     },
+    definirNuit: (n) => {
+      if (n === nuit) return
+      nuit = n
+      eclairer()
+      pays.definirNuit(n)
+      train?.definirNuit(n)
+      habiller()
+      socle.redessiner()
+    },
+    allerALaGare: () => {
+      if (!service?.demander()) return false
+      direGare(service.etat, false)
+      return true
+    },
+    reprendre: () => {
+      if (service?.etat.route !== 'va') return
+      service.liberer()
+      direGare(service.etat, false)
+    },
+    ecouterGare: (f) => {
+      direGare = f
+      f(service?.etat ?? null, false)
+    },
     toucher: (x, y) => {
       const cote = camera.getDirection(Vector3.Right())
-      // Toucher la gare pour y envoyer le train viendra avec le bouton « Gare » (issue 639).
-      const coin = viser(x, y, pays.reperes, (point, rayon) => {
+      return viser(x, y, pays.reperes, (point, rayon) => {
         const [milieu, bord] = [projeter(point), projeter(point.add(cote.scale(rayon * U)))]
         return milieu.z < 1 ? { x: milieu.x, y: milieu.y, rayon: Math.hypot(bord.x - milieu.x, bord.y - milieu.y) } : null
-      }, false)
-      return coin === 'gare' ? null : coin
+      }, service !== null)
     },
     reagir: (coin) => {
       pays.vie.reagir(coin, sautVu(pixelsPour100(coin)))
@@ -343,7 +398,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
         prete: scene.isReady(),
         ips: socle.ips,
         qualite: socle.qualite,
-        dessin: { appels: mesures.drawCallsCounter.current, triangles: Math.round(scene.getActiveIndices() / 3) },
+        dessin: { appels: mesures.drawCallsCounter.current, triangles: Math.round(scene.getActiveIndices() / 3), maillages: scene.meshes.length },
         reperes: reperes.map(([nom, p]) => [nom, Math.round(projeter(p).x), Math.round(projeter(p).y)]),
         paysage: {
           reperes: pays.reperes.map(({ niveau, point }) => [niveau, Math.round(projeter(point).x), Math.round(projeter(point).y)]),
@@ -355,6 +410,9 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
           signal: pays.vie.signalVisible(),
         },
         recul: camera.radius / U,
+        nuit,
+        cible: { x: (camera.target.x - milieu.x) / U, y: (camera.target.z - milieu.z) / U, portee: portee / U },
+        gare: service?.etat ?? null,
         train: train && {
           vitesse: train.vitesse,
           distance: train.distance,
