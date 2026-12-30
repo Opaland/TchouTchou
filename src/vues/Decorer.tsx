@@ -6,7 +6,7 @@ import { direPlaces, direPoses } from '../domaine/dire-decors'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
-import { DELAI_DOUBLE_APPUI } from './appui'
+import { delaiDappui } from './appui'
 import { DessinDecor } from './DessinDecor'
 import { Icone } from './Icone'
 import { Plan2D } from './Plan2D'
@@ -103,7 +103,7 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
   const toucher = (ou: { x: number; y: number }, mmParPx: number) => {
     // Un petit doigt tape souvent deux fois au même endroit : un seul décor.
     const maintenant = performance.now()
-    const double = maintenant - dernier.current.instant < DELAI_DOUBLE_APPUI && Math.hypot(ou.x - dernier.current.x, ou.y - dernier.current.y) < DOIGT * mmParPx
+    const double = maintenant - dernier.current.instant < delaiDappui() && Math.hypot(ou.x - dernier.current.x, ou.y - dernier.current.y) < DOIGT * mmParPx
     dernier.current = { ...ou, instant: maintenant }
     if (double) return
     if (outil === 'deplacer') {

@@ -1,8 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import { AIRS, muette, NOTES, pareils, PLACES, SILENCE, type Melodie } from '../domaine/melodie'
-import { TEINTES } from '../trois/clochettes'
-import type { Scene3D } from '../trois/scene'
+import { TEINTES_NOTES } from './couleurs'
 import { Icone } from './Icone'
+
+/** Ce que la partition attend de la scène, quel que soit son moteur. */
+export interface SceneQuiChante {
+  /** Le train vient de croiser une clochette : sa place et sa note. Chaque écoute a son nom, `null` la retire. */
+  ecouterClochettes: (nom: string, ecoute: ((place: number, note: number) => void) | null) => void
+  /** Un panneau couvre la vue d'ensemble : ce qui est pris en haut (boutons) et en bas (panneau), en pixels. */
+  couvrir: (haut: number, bas: number) => void
+}
 
 /** Une rangée par note, et tout en bas celle du silence. */
 const RANGEES = NOTES.length + 1
@@ -13,7 +20,7 @@ const SAUT = 260
  * La mélodie des clochettes, dessinée au doigt : une colonne par clochette, plus on touche haut, plus la note
  * est aiguë. Glisser d'un bord à l'autre dessine tout l'air.
  */
-export function Partition({ scene, melodie, mesAirs, changer, essayer }: { scene: Scene3D | null; melodie: Melodie; mesAirs: readonly Melodie[]; changer: (m: Melodie, aLaMain: boolean) => void; essayer: (note: number) => void }) {
+export function Partition({ scene, melodie, mesAirs, changer, essayer }: { scene: SceneQuiChante | null; melodie: Melodie; mesAirs: readonly Melodie[]; changer: (m: Melodie, aLaMain: boolean) => void; essayer: (note: number) => void }) {
   const grille = useRef<HTMLDivElement>(null)
   const panneau = useRef<HTMLDivElement>(null)
   /** Le doigt posé, et où il était au dernier relevé. */
@@ -148,7 +155,7 @@ export function Partition({ scene, melodie, mesAirs, changer, essayer }: { scene
             aria-valuetext={note === SILENCE ? 'Silence' : NOTES[note]}
             onKeyDown={(e) => auClavier(e, i)}
           >
-            <span style={{ bottom: `${((note + 1) / RANGEES) * 100}%`, ...(note === SILENCE ? {} : { background: TEINTES[note], color: note >= 5 ? '#fff' : undefined }) }} data-silence={note === SILENCE || undefined}>
+            <span style={{ bottom: `${((note + 1) / RANGEES) * 100}%`, ...(note === SILENCE ? {} : { background: TEINTES_NOTES[note], color: note >= 5 ? '#fff' : undefined }) }} data-silence={note === SILENCE || undefined}>
               {note === SILENCE ? '' : NOTES[note]}
             </span>
           </div>

@@ -1,9 +1,9 @@
 {
-  "version": "1.9.0",
+  "version": "1.14.0",
   "date": "2026-12-30",
   "points": [
-    "TchouTchou peut s’installer sur l’écran d’accueil et dit quand on peut couper Internet.",
-    "Le guide de montage se lit à voix haute, et le plan de « Ma pièce » passe en couleurs.",
-    "Dans « Chef de gare », on joue chacun son tour, et la victoire devient une vraie fête."
+    "On peut avoir plusieurs caisses, leur donner un nom et passer de l’une à l’autre.",
+    "« Envoyer ma caisse » fait un lien et un code à viser, sans le nom de la caisse.",
+    "La copie de secours garde toutes les caisses."
   ]
 }

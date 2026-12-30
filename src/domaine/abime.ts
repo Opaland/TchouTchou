@@ -25,6 +25,9 @@ function montagePerdu(brut: unknown, sain: { absentes: number[]; adapte?: string
   return ecourtee(objet(brut)?.absentes, sain.absentes.length) || (!absent(objet(brut)?.adapte) && !sain.adapte)
 }
 
+const caissePerdue = (brut: unknown, sain: object) => !absent(brut) && (!objet(brut) || Object.entries(objet(brut)!).some(([id, q]) => q !== 0 && !(id in sain)))
+const trainsPerdus = (brut: unknown) => !absent(brut) && (!objet(brut) || Object.values(objet(brut)!).some((n) => typeof n !== 'number'))
+
 export function estAbime(texte: string): boolean {
   let brut: Objet | null
   try {
@@ -36,9 +39,12 @@ export function estAbime(texte: string): boolean {
   // Une autre version que la nôtre : l'application l'ignorerait tout entière.
   if (!o || (typeof brut!.version === 'number' && brut!.version !== 0)) return true
   const sain = assainir(o)
-  const caisse = o.inventaire
-  if (!absent(caisse) && (!objet(caisse) || Object.entries(objet(caisse)!).some(([id, q]) => q !== 0 && !(id in sain.inventaire)))) return true
-  if (!absent(o.materiel) && (!objet(o.materiel) || Object.values(objet(o.materiel)!).some((n) => typeof n !== 'number'))) return true
+  if (caissePerdue(o.inventaire, sain.inventaire) || trainsPerdus(o.materiel)) return true
+  if (ecourtee(o.autresCaisses, sain.autresCaisses.length)) return true
+  if (sain.autresCaisses.some((c, i) => {
+    const brute = objet((o.autresCaisses as unknown[])[i])
+    return caissePerdue(brute?.inventaire, c.inventaire) || trainsPerdus(brute?.materiel)
+  })) return true
   if (!absent(o.cotes) && !cotesValides(o.cotes)) return true
   if (montagePerdu(o.montage, sain.montage)) return true
   // « Je veux… » : une ligne à zéro ne demande rien, les autres doivent toutes revenir.

@@ -5,6 +5,8 @@ import type { SondeRelief } from '../../src/babylon/relief'
 test.describe.configure({ timeout: 120_000 })
 
 const OVALE = '/#circuit=LGGGGLGGGG&nom=Essai'
+/** Les boutons posés sur l'image ne comptent pas dans ses couleurs. */
+const SANS_BOUTONS = '.scene > :not(.toile) { visibility: hidden !important }'
 const toile = (page: Page) => page.locator('.scene canvas')
 const sonde = (page: Page) => toile(page).evaluate((c) => (c as unknown as { sonde: () => SondeRelief }).sonde())
 
@@ -64,7 +66,7 @@ const ecart = ({ cible }: SondeRelief) => Math.max(Math.abs(cible.x), Math.abs(c
 
 /** La clarté du pré, au bord gauche de l'image, sur une vraie capture : de 0 à 255. */
 async function clarteDuPre(page: Page) {
-  const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
+  const png = (await toile(page).screenshot({ scale: 'css', style: SANS_BOUTONS })).toString('base64')
   return page.evaluate(async (png) => {
     const image = new Image()
     image.src = `data:image/png;base64,${png}`
@@ -284,8 +286,8 @@ for (const { nom, taille, texte } of [
     await page.mouse.up()
     await expect(toutVoir(page)).toBeVisible()
     expect(await page.locator('.levier').boundingBox()).toEqual(levier)
-    const [cadre, ...boites] = await page.locator('.scene, .scene .en-chantier, .scene .rond, .scene .voyage, .scene .va-gare, .scene .levier, .scene .tout-voir').evaluateAll((l) => l.map((e) => ({ nom: e.className, ...(e.getBoundingClientRect().toJSON() as DOMRect) })))
-    expect(boites).toHaveLength(6)
+    const [cadre, ...boites] = await page.locator('.scene, .scene .en-chantier, .scene .rond, .scene .voyage, .scene .va-gare, .scene .mini-carte, .scene .levier, .scene .vers-pupitre, .scene .avertisseur, .scene .tout-voir').evaluateAll((l) => l.map((e) => ({ nom: e.getAttribute('class')!, ...(e.getBoundingClientRect().toJSON() as DOMRect) })))
+    expect(boites).toHaveLength(11)
     const bouton = boites.find((b) => b.nom === 'tout-voir')!
     expect(Math.min(bouton.width, bouton.height)).toBeGreaterThanOrEqual(48)
     expect(await page.locator('.tout-voir').evaluate((e) => e.scrollWidth - e.clientWidth), 'le mot tient dans le rond').toBeLessThanOrEqual(0)

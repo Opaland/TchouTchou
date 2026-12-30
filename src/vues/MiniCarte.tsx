@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { echantillonner, type Catalogue, type Circuit } from '../domaine/circuit'
-import type { Scene3D } from '../trois/scene'
+
+/** Ce que la petite carte attend de la scène, quel que soit son moteur. */
+export interface SceneSituee {
+  /** Où est la locomotive, vue d'en haut, en millimètres : à chaque image. */
+  ecouterPosition: (ecoute: ((x: number, y: number, cap: number) => void) | null) => void
+  /** Le point de la voie devant le quai ; `null` sans arrêt en gare. */
+  quai: { x: number; y: number } | null
+}
 
 /** Marge autour du tracé, en part de sa plus grande dimension : le rond du train n'est jamais coupé. */
 const MARGE = 0.14
@@ -12,7 +19,7 @@ const EN_HAUTEUR = 45
  * Le circuit vu d'en haut, tout petit, avec un rond qui avance : depuis la locomotive, on sait où l'on est
  * et si la gare approche. Le rond suit la scène image par image, sans repasser par React.
  */
-export function MiniCarte({ circuit, cat, scene, couleur }: { circuit: Circuit; cat: Catalogue; scene: Scene3D | null; couleur: string }) {
+export function MiniCarte({ circuit, cat, scene, couleur }: { circuit: Circuit; cat: Catalogue; scene: SceneSituee | null; couleur: string }) {
   const train = useRef<SVGGElement>(null)
   const { trace, ponts, cadre, unite } = useMemo(() => {
     const points = echantillonner(circuit, cat, 25)

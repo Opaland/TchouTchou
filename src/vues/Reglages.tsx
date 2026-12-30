@@ -239,7 +239,7 @@ function NouvelleVue() {
   return (
     <div className="calme">
       <p className="note" id="aide-nouvelle-vue">
-        {typo('En chantier : elle montre la voie, le paysage et votre train qui roule, le jour, la nuit et jusqu’à la gare ; des boutons manquent encore. Avec cette case, ouvrez un circuit « En relief » : deux boutons servent à comparer.')}
+        {typo('En chantier : elle montre la voie, le paysage et votre train qui roule et s’entend, avec sa petite carte, son pupitre et l’air des clochettes ; elles ne s’y voient pas encore, et des boutons manquent. Avec cette case, ouvrez un circuit « En relief » : deux boutons servent à comparer.')}
       </p>
       <label>
         <input

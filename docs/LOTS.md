@@ -7,7 +7,7 @@ sur le site, pour qu'un enfant constate le changement en rouvrant l'application.
 L'ordre est celui prévu ; il change quand un essai sur le tapis en décide
 autrement. La colonne « Issue » renvoie au suivi GitHub quand il existe.
 
-Il y a 260 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
+Il y a 263 lots. Les lots 1 à 100 sont la feuille de route d'origine. Les
 lots 101 à 187 rangent les idées de la veille du 26/12/2026, à confirmer
 avant d'être lancées : les plus utiles dans les sections 11 à 16, les
 suivantes dans les sections 17 à 20, et dans chaque section les plus utiles
@@ -72,8 +72,8 @@ finitions par écran.
 | 26 | Chaque carte dit « 262 rails sur 480 » | 28 | ✅ |
 | 27 | Les circuits ronds faits de courbes dépareillées | 13 | ⬜ |
 | 28 | Le circuit à deux étages | — | ⬜ |
-| 29 | « Fais-moi un circuit de 30 rails » : choisir la taille | — | ⬜ |
-| 30 | « Surprends-moi » et le circuit du jour | — | ⬜ |
+| 29 | « Fais-moi un circuit de 30 rails » : choisir la taille | — | ✅ |
+| 30 | « Surprends-moi » et le circuit du jour | — | ✅ |
 | 189 | Plusieurs étages : deux ou trois montées de suite sur des supports, et l'on redescend d'autant | 242 | ⬜ |
 
 ## 4. Mon carnet de circuits (lots 31 à 40)
@@ -102,7 +102,7 @@ finitions par écran.
 | 45 | Modifier un circuit proposé | 5 | ✅ |
 | 46 | « Boucher le trou » : les rails qui manquent pour fermer | 5, 64 | ⬜ |
 | 47 | Faire glisser les rails avec le doigt | — | ⬜ |
-| 48 | Annuler et refaire autant qu'on veut | — | ⬜ |
+| 48 | Annuler et refaire autant qu'on veut | — | ✅ |
 | 49 | Poser les décors de la caisse : tunnel, gare, arbres | 11 | ✅ |
 | 50 | L'atelier en 3D : construire en voyant le relief | — | ⬜ |
 
@@ -421,7 +421,7 @@ la fois ; l’ancien rendu reste tant que le nouveau n’a pas tout repris.
 | 220 | Les mêmes trains, wagons et habits dans les vues et dans le jeu | 637 | ✅ |
 | 221 | Les décors, les pièces du coffret et les jouets qu’on touche | 638 | ✅ |
 | 222 | La vue « En relief » : tourner et zoomer au doigt, jour et nuit, voyageurs en gare | 639 | ✅ |
-| 223 | La petite carte, la partition et le pupitre sur le nouveau rendu | 640 | ⬜ |
+| 223 | La petite carte, la partition et le pupitre sur le nouveau rendu | 640 (voisines : 821, 823) | ✅ |
 | 224 | « Dans la locomotive » : cabines, levier, freinage et regard vers le quai | 641 | ⬜ |
 | 225 | Les clochettes de couleur, qui sonnent au passage | 642 | ⬜ |
 | 226 | Le mode casque | 643 | ⬜ |
@@ -522,6 +522,24 @@ ouvertes celles qui demandent un choix du propriétaire, un vrai appareil ou plu
 | --- | --- | --- | --- |
 | 261 | Plus de cent petits défauts réparés, de la caisse au jeu | la liste est dans la PR | ✅ |
 
+## 38. Plusieurs caisses (lot 262)
+
+Le code à viser n’est essayé que dans le navigateur de test : pas encore avec
+l’appareil photo d’un vrai téléphone.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+| --- | --- | --- | --- |
+| 262 | Plusieurs caisses : leur donner un nom, passer de l’une à l’autre, et envoyer la sienne | 917 (voisines : 918, 919) | ✅ |
+
+## 39. Pour une main lente (lot 263)
+
+Pour Basile et Michel, qui ne glissent pas et touchent parfois deux fois sans le vouloir.
+Essayé dans le navigateur de test seulement : ni vrai téléphone, ni vraie main lente.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+| --- | --- | --- | --- |
+| 263 | Un meuble se déplace d'un toucher, et les appuis en double ne défont plus rien | 907, 905 (voisines : 493, 607, 845, 848) | ✅ |
+
 ## Déjà en ligne
 
 | Version | Ce qui est arrivé |
@@ -539,3 +557,8 @@ ouvertes celles qui demandent un choix du propriétaire, un vrai appareil ou plu
 | 1.8.0 | « Croiser deux trains », le jeu montre le circuit de la fiche, atelier retouchable au doigt |
 | 1.8.1 | Entretien des vérifications, rien à l'écran |
 | 1.9.0 | Installation et hors ligne, guide lu à voix haute, jeu à deux, fête à la victoire, croisement en Y |
+| 1.10.0 | La nouvelle vue en relief a sa petite carte, sa partition, son pupitre et ses sons |
+| 1.11.0 | Annuler et refaire dans l’atelier |
+| 1.12.0 | « Surprends-moi », le circuit du jour et « Combien de rails ? » |
+| 1.13.0 | Un meuble déplacé d’un toucher, et « Appuis lents » |
+| 1.14.0 | Plusieurs caisses nommées, et « Envoyer ma caisse » |

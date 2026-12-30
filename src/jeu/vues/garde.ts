@@ -1,3 +1,4 @@
+import { delaiDappui } from '../../vues/appui'
 import { useLayoutEffect, useMemo, useRef, type MouseEvent, type PointerEvent } from 'react'
 
 /** Le second appui d'un double appui, même lent, est du même geste que le premier. En millisecondes. */
@@ -15,7 +16,7 @@ export function creerGardeAiguillage() {
   let dernier = { cle: '', instant: -Infinity }
   return (id: string, doigt: { ou: string; instant: number } | undefined, tourner: () => boolean): 'ignore' | 'tourne' | 'refuse' => {
     const cle = doigt ? `${doigt.ou} ${id}` : ''
-    if (doigt && dernier.cle === cle && doigt.instant - dernier.instant < MEME_APPUI) return 'ignore'
+    if (doigt && dernier.cle === cle && doigt.instant - dernier.instant < delaiDappui(MEME_APPUI)) return 'ignore'
     if (!tourner()) return 'refuse'
     dernier = { cle, instant: doigt?.instant ?? 0 }
     return 'tourne'
@@ -34,7 +35,7 @@ export function useGarde(ouverture: unknown) {
   }, [ouverture])
   return useMemo(() => {
     // L'instant est celui du doigt, pas celui où une machine occupée traite enfin l'appui.
-    const tot = (e: { timeStamp: number }) => e.timeStamp - depuis.current < DELAI_MEME_GESTE
+    const tot = (e: { timeStamp: number }) => e.timeStamp - depuis.current < delaiDappui(DELAI_MEME_GESTE)
     return {
       /** L'appui en cours est à ignorer : pour ce qui n'écoute pas les clics, comme la table en 3D. */
       ignore: () => sourd.current,

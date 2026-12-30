@@ -23,7 +23,11 @@ navigateur est imitée dans les essais.
   droit (un passage à niveau et une très petite droite à la place d'une droite
   courte, par exemple) et le plan comme la vue en relief les dessinent. Une
   caisse comptée ailleurs s'y verse par un lien (`#caisse=…`), après
-  confirmation.
+  confirmation, ou devient une caisse de plus ; « Envoyer ma caisse » fabrique ce
+  lien et son QR code (pas encore visé avec un vrai téléphone).
+- **Plusieurs caisses**, jusqu'à vingt : chacune a son nom, ses rails, ses trains et
+  son « Annuler ». Les circuits gardés, le montage en cours, l'atelier, la pièce, les
+  mesures, les réglages et la mémoire des idées déjà vues sont communs.
 - **Mes trains**, dans « Mes rails » : le nombre de locomotives, de wagons de
   marchandises et de voitures de voyageurs ; en relief, la caisse dit combien
   de véhicules suivent et le train choisi à quoi ils ressemblent (sept au
@@ -53,9 +57,10 @@ navigateur est imitée dans les essais.
   changent vraiment ; une caisse qui change ne l'efface pas, et se raviser dans
   « Ma pièce » (un chiffre retapé, un meuble remis à sa place) non plus.
 - **Ma pièce** : on dessine la pièce et jusqu'à douze meubles (plan à
-  l'échelle, meubles que l'on fait glisser, déplace aux flèches, tourne ou
-  retire ; les retraits se rattrapent l'un après l'autre, un effacement aussi,
-  même après un rechargement). Seuls les circuits qui y
+  l'échelle, meubles que l'on touche puis envoie là où l'on touche, fait
+  glisser, déplace aux flèches, tourne ou retire ; les retraits et les
+  déplacements d'un toucher se rattrapent l'un après l'autre, un effacement
+  aussi, même après un rechargement). Seuls les circuits qui y
   tiennent sans toucher un mur ni un meuble sont proposés, et chacun est montré
   posé à l'endroit trouvé, tourné si besoin, avec la place qu'il prend une fois
   posé. Si un meuble laisse assez de place autour de lui et que la caisse a assez de
@@ -112,7 +117,9 @@ navigateur est imitée dans les essais.
   qui reste dans la caisse et respecte les hauteurs ; « Finir tout seul »
   referme la boucle avec les pièces restantes, et dit pourquoi quand il n'y
   arrive pas. Le circuit en cours reste sur l'appareil ; « Tout effacer » se
-  rattrape, même après avoir ouvert un autre circuit par « Modifier ». On touche
+  rattrape, même après avoir ouvert un autre circuit par « Modifier ».
+  « Annuler » et « Refaire » (Ctrl+Z, Ctrl+Y) reviennent sur chaque geste,
+  jusqu'au rechargement de la page. On touche
   un rail du plan (ou « Changer un rail ») pour poser ou retirer au milieu, et
   « Modifier » crée toujours un
   nouveau circuit.
@@ -120,7 +127,8 @@ navigateur est imitée dans les essais.
 - **Mes circuits** (les circuits gardés), impression du plan, liste des pièces
   à sortir, pièces qui restent, pièces manquantes.
 - **Réglages** : trois mesures à la règle pour caler l'application sur vos rails,
-  et « Au calme » pour baisser les sons et arrêter les mouvements du train.
+  et « Au calme » pour baisser les sons, arrêter les mouvements du train et
+  ignorer les appuis en double d'une main lente (« Appuis lents »).
 
 Ikea ne publie ni le contenu de ses coffrets ni les dimensions de ses rails.
 Les coffrets ont été comptés sur les photos des boîtes et les cotes de départ
@@ -165,8 +173,9 @@ mesurés (le train s'entend dès l'ouverture, les huit trains à des
 niveaux voisins, le moteur monte avec la vitesse) mais n'ont été écoutés par
 personne : on ne sait pas encore s'ils sont agréables.
 
-Le glisser des meubles est vérifié par les tests automatiques, à la souris et
-avec un toucher simulé, mais pas encore essayé au doigt sur un vrai téléphone.
+Le glisser et le toucher des meubles, comme « Appuis lents », sont vérifiés par
+les tests automatiques, à la souris et avec un toucher simulé, mais pas encore
+essayés au doigt sur un vrai téléphone.
 
 Limites connues de « Ma pièce » :
 
@@ -252,11 +261,14 @@ traceur.
 
 La **copie de secours** (Réglages) est un fichier que l'application écrit sur
 l'appareil et ne transmet à personne : c'est à la famille de le garder ou de
-le passer. Il contient la caisse, les trains, les mesures, le plan de la pièce, les défis
+le passer. Il contient toutes les caisses et leurs noms, les trains, les mesures, le plan de la pièce, les défis
 réussis, les étoiles du jeu, les circuits écartés, les décors posés et les circuits
 gardés, donc leurs noms. L'enregistrement et la reprise du fichier
 n'ont été essayés que dans le navigateur de test, pas sur un vrai téléphone ni
 dans l'application installée.
+
+Le **nom d'une caisse** reste sur l'appareil et dans cette copie : le lien « Envoyer ma
+caisse » ne le contient pas, et il ne part jamais chez Anthropic.
 
 Deux choses peuvent quitter l'appareil, et seulement quand le parent le demande
 et le confirme. Pour **demander à Claude**, la phrase écrite, la liste des

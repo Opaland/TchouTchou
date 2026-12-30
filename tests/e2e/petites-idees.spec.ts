@@ -83,7 +83,8 @@ test('« Ne plus garder » un circuit déjà monté laisse sa carte à sa place 
 })
 
 test('« Je veux… » : le premier choix ne fait pas descendre le panneau, et un rayon ouvert ne répète pas ses nombres (issues 442 et 884)', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+  // Assez haut pour que « + » soit à l'écran sans défiler, « Combien de rails ? » au-dessus.
+  await page.setViewportSize({ width: 390, height: 1100 })
   await ouvrir(page, { inventaire: CAISSE })
   await expect(page.locator('.idee').first()).toBeVisible()
   await bouton(page, 'Je veux…').click()

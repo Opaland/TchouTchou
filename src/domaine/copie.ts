@@ -1,5 +1,6 @@
+import { nomVisible } from './caisses'
 import { totalMateriel } from './materiel'
-import { catalogue, COTES_DEFAUT, indexer, totalVoie } from './pieces'
+import { catalogue, COTES_DEFAUT, indexer, totalVoie, type Inventaire } from './pieces'
 import { reparer, sansCle } from './recuperation'
 import { assainir, DONNEES_DEFAUT, type Donnees } from './sauvegarde'
 
@@ -9,23 +10,28 @@ import { assainir, DONNEES_DEFAUT, type Donnees } from './sauvegarde'
  */
 
 const APPLICATION = 'tchoutchou'
-const FORMAT = 1
+/**
+ * 2 : la copie contient plusieurs caisses. Une version d'avant les caisses nommées n'en lirait qu'une sans le dire :
+ * elle répond que la copie vient d'une version plus récente. Avec une seule caisse, la copie reste au format 1, qu'elle lit.
+ */
+const FORMAT = 2
 /** Au-delà, ce n'est pas une copie de l'application : deux cents circuits gardés tiennent en bien moins. */
 export const COPIE_MAX = 2_000_000
 
 const CATALOGUE = indexer(catalogue(COTES_DEFAUT))
 
 /** Le texte du fichier. Ce qui tient à l'appareil (idées déjà montrées, demandes « Je veux… », montage en cours, atelier ouvert, défis commencés) n'y va pas. */
-export function ecrireCopie(d: Donnees, maintenant: number, jeu?: object): string {
+export function ecrireCopie(d: Donnees, maintenant: number, jeu?: object, appuisLents = false): string {
   // Pendant un défi, c'est le circuit personnel mis de côté qui part, pas l'essai du défi.
   const brouillon = d.horsDefi ? d.horsDefi.brouillon : d.brouillon
-  const donnees = { inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, jeu }
-  return sansCle(JSON.stringify({ application: APPLICATION, format: FORMAT, date: new Date(maintenant).toISOString(), donnees }, null, 1))
+  const autresCaisses = d.autresCaisses.map(({ id, nom, inventaire, materiel }) => ({ id, nom, inventaire, materiel }))
+  const donnees = { idCaisse: d.idCaisse, nomCaisse: d.nomCaisse, autresCaisses, inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, jeu, appuisLents: appuisLents || undefined }
+  return sansCle(JSON.stringify({ application: APPLICATION, format: autresCaisses.length > 0 ? FORMAT : 1, date: new Date(maintenant).toISOString(), donnees }, null, 1))
 }
 
 export type RaisonRefus = 'vide' | 'trop-gros' | 'illisible' | 'etranger' | 'trop-recent' | 'rien-a-relire'
 /** `abimee` : ce n'est pas une copie mais une sauvegarde mise de côté, dont voici ce qui a pu être relu. */
-export type Lecture = { ok: true; donnees: Donnees; date: number | null; jeu: unknown; abimee?: true } | { ok: false; raison: RaisonRefus }
+export type Lecture = { ok: true; donnees: Donnees; date: number | null; jeu: unknown; appuisLents?: boolean; abimee?: true } | { ok: false; raison: RaisonRefus }
 
 type Objet = Record<string, unknown>
 const objet = (v: unknown): Objet | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Objet) : null)
@@ -35,13 +41,16 @@ const SAUVEGARDE = '{"state":{'
 
 /** Remet d'aplomb ce qu'un fichier contient ; seules les choses qu'une copie contient sont relues, le reste repart de zéro. */
 function relire(d: Objet, maintenant: number): Donnees {
-  const sain = assainir({ inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, espace: d.espace, brouillon: d.brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, cotesRevues: d.cotesRevues }, maintenant)
-  const inventaire = Object.fromEntries(Object.entries(sain.inventaire).filter(([id, q]) => CATALOGUE.has(id) && q > 0))
+  const sain = assainir({ idCaisse: d.idCaisse, nomCaisse: d.nomCaisse, autresCaisses: d.autresCaisses, inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, espace: d.espace, brouillon: d.brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, cotesRevues: d.cotesRevues }, maintenant)
+  const connues = (inv: Inventaire): Inventaire => Object.fromEntries(Object.entries(inv).filter(([id, q]) => CATALOGUE.has(id) && q > 0))
+  const inventaire = connues(sain.inventaire)
+  // « Annuler » ne passe pas par un fichier : ce qu'il rendrait n'y est pas.
+  const autresCaisses = sain.autresCaisses.map((c) => ({ ...c, inventaire: connues(c.inventaire), avant: null, materielAvant: null, plusAvant: [] }))
   // Un circuit fait de pièces que l'application ne connaît pas ne se dessine ni ne se monte : il n'entre pas.
   const connu = (elements: ReadonlyArray<{ piece: string }>) => elements.every((e) => CATALOGUE.has(e.piece))
   const favoris = sain.favoris.filter((f) => connu(f.circuit.elements))
   const ecartes = sain.ecartes.filter((c) => connu(c.elements))
-  return { ...DONNEES_DEFAUT, ...sain, inventaire, favoris, ecartes, brouillon: sain.brouillon?.defi ? null : sain.brouillon, atelier: false, montage: null }
+  return { ...DONNEES_DEFAUT, ...sain, inventaire, autresCaisses, favoris, ecartes, brouillon: sain.brouillon?.defi ? null : sain.brouillon, atelier: false, montage: null }
 }
 
 /** Ce qui se lit d'une sauvegarde mise de côté : la forme de l'appareil, pas celle d'une copie. */
@@ -78,10 +87,12 @@ export function lireCopie(texte: string, maintenant: number): Lecture {
   // Une copie est toujours plus récente que le changement de cotes du 27/12/2026 : les siennes sont les vraies.
   const donnees = relire({ ...(o.donnees as Objet), espace: undefined, cotesRevues: true }, maintenant)
   const date = typeof o.date === 'string' ? Date.parse(o.date) : NaN
-  return { ok: true, donnees, jeu: (o.donnees as Objet).jeu, date: Number.isFinite(date) && date <= maintenant + 86_400_000 ? date : null }
+  return { ok: true, donnees, jeu: (o.donnees as Objet).jeu, appuisLents: (o.donnees as Objet).appuisLents === true, date: Number.isFinite(date) && date <= maintenant + 86_400_000 ? date : null }
 }
 
 export interface Contenu {
+  /** Le nombre de caisses, dès qu'il y en a deux ; les rails, les pièces et les véhicules sont alors ceux de toutes. */
+  caisses?: number
   rails: number
   /** Piliers, tunnels, arbres : ce qui est dans la caisse sans être un rail. */
   autres: number
@@ -102,14 +113,22 @@ export interface Contenu {
 }
 
 /** Ce qu'une copie (ou l'appareil) contient, pour qu'un parent compare d'un coup d'œil ce qu'il remplace. */
-export function contenu(d: Pick<Donnees, 'inventaire' | 'materiel' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'montesRetires' | 'ecartes' | 'decors'>): Contenu {
-  const rails = totalVoie(d.inventaire, CATALOGUE)
-  const tout = Object.values(d.inventaire).reduce((s, q) => s + q, 0)
-  return { rails, autres: tout - rails, vehicules: totalMateriel(d.materiel), circuits: d.favoris.length, defis: d.defisReussis.length, etoiles: d.montesRetires.length, ecartes: d.ecartes.length, decors: Object.values(d.decors).reduce((s, l) => s + l.length, 0), piece: d.piece !== null, enCours: (d.brouillon?.elements.length ?? 0) > 0 }
+export function contenu(d: Pick<Donnees, 'inventaire' | 'materiel' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'montesRetires' | 'ecartes' | 'decors'> & Partial<Pick<Donnees, 'autresCaisses'>>): Contenu {
+  const caisses = [{ inventaire: d.inventaire, materiel: d.materiel }, ...(d.autresCaisses ?? [])]
+  const somme = (compter: (c: (typeof caisses)[number]) => number) => caisses.reduce((s, c) => s + compter(c), 0)
+  const rails = somme((c) => totalVoie(c.inventaire, CATALOGUE))
+  const tout = somme((c) => Object.values(c.inventaire).reduce((s, q) => s + q, 0))
+  return { ...(caisses.length > 1 ? { caisses: caisses.length } : {}), rails, autres: tout - rails, vehicules: somme((c) => totalMateriel(c.materiel)), circuits: d.favoris.length, defis: d.defisReussis.length, etoiles: d.montesRetires.length, ecartes: d.ecartes.length, decors: Object.values(d.decors).reduce((s, l) => s + l.length, 0), piece: d.piece !== null, enCours: (d.brouillon?.elements.length ?? 0) > 0 }
 }
 
-export function nomDeFichier(maintenant: number): string {
+/** « Caisse n° 2 (été) » devient « caisse-n-2-ete » : un nom que tous les appareils acceptent. */
+const pourFichier = (nom: string) => nom.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')
+
+/** `caisses` : le nom de la caisse ouverte et le nombre des autres, qui sont dans le fichier aussi. */
+export function nomDeFichier(maintenant: number, caisses: { nom: string; autres: number } = { nom: '', autres: 0 }): string {
+  const nom = pourFichier(caisses.autres > 0 ? nomVisible(caisses.nom) : caisses.nom)
+  const suite = caisses.autres > 0 ? `et-${caisses.autres}-autre${caisses.autres > 1 ? 's' : ''}-` : ''
   const j = new Date(maintenant)
   const deux = (n: number) => String(n).padStart(2, '0')
-  return `tchoutchou-${j.getFullYear()}-${deux(j.getMonth() + 1)}-${deux(j.getDate())}.json`
+  return `tchoutchou-${nom && `${nom}-`}${suite}${j.getFullYear()}-${deux(j.getMonth() + 1)}-${deux(j.getDate())}.json`
 }

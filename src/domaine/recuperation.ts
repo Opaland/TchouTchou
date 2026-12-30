@@ -1,3 +1,4 @@
+import { completerCaisses, ouvrirParmi, toutes, type Caisses } from './caisses'
 import type { Circuit } from './circuit'
 import { CIRCUITS_DECORES_MAX } from './decor-pose'
 import { ECARTES_MAX, estEcarte } from './ecartes'
@@ -58,6 +59,8 @@ export interface Completion {
   reste: Reste[]
   /** Les circuits relus qui n'ont pas trouvé de place : la boîte est pleine. */
   sansPlace: number
+  /** Les caisses relues qui n'ont pas trouvé de place : l'appareil en a déjà vingt. */
+  caissesSansPlace: number
 }
 
 /** Pour chaque pièce, le plus grand des deux nombres : on ne sait pas lequel des deux a compté, on ne retire rien. */
@@ -101,9 +104,21 @@ function ajouterEcartes(ici: Circuit[], lus: Circuit[], favoris: Favori[]): Circ
 /** Les anciens d'abord : au-delà du fond, ce sont eux qui sortent, jamais ceux d'ici. */
 const reunir = (lus: string[], ici: string[], max: number) => [...new Set([...lus.filter((x) => !ici.includes(x)), ...ici])].slice(-max)
 
+/** Les caisses de même numéro se réunissent, les autres s'ajoutent. Un appareil encore vide prend celles du fichier telles quelles. */
+function ajouterCaisses(ici: Donnees, lu: Donnees) {
+  const liste = (d: Donnees) => toutes({ ...(d as Donnees & Partial<Caisses>), avant: null, materielAvant: null, plusAvant: [] })
+  const vide = ici.autresCaisses.length === 0 && !ici.nomCaisse && Object.keys(ici.inventaire).length === 0 && Object.values(ici.materiel).every((n) => n === 0)
+  const { caisses, sansPlace } = vide
+    ? { caisses: liste(lu), sansPlace: 0 }
+    : completerCaisses(liste(ici), liste(lu), (a, b) => ({ ...a, nom: a.nom || b.nom, inventaire: plusGrand(a.inventaire, b.inventaire), materiel: plusGrand(a.materiel, b.materiel), avant: null, materielAvant: null, plusAvant: [] }))
+  const { idCaisse, nomCaisse, inventaire, materiel, autresCaisses } = ouvrirParmi(caisses, vide ? lu.idCaisse : ici.idCaisse)
+  return { caisses: { idCaisse, nomCaisse, inventaire, materiel, autresCaisses }, sansPlace }
+}
+
 export function completer(ici: Donnees, lu: Donnees): Completion {
   const reste: Reste[] = []
   const { favoris, sansPlace } = ajouterFavoris(ici.favoris, lu.favoris)
+  const { caisses, sansPlace: caissesSansPlace } = ajouterCaisses(ici, lu)
 
   if (ici.piece && lu.piece && JSON.stringify(ici.piece) !== JSON.stringify(lu.piece)) reste.push('piece')
 
@@ -125,8 +140,7 @@ export function completer(ici: Donnees, lu: Donnees): Completion {
     donnees: {
       ...ici,
       ...atelier,
-      inventaire: plusGrand(ici.inventaire, lu.inventaire),
-      materiel: plusGrand(ici.materiel, lu.materiel),
+      ...caisses,
       cotes: mesurees ? ici.cotes : lu.cotes,
       favoris,
       piece: ici.piece ?? lu.piece,
@@ -137,5 +151,6 @@ export function completer(ici: Donnees, lu: Donnees): Completion {
     },
     reste,
     sansPlace,
+    caissesSansPlace,
   }
 }
