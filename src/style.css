@@ -873,6 +873,14 @@ main:has(.atelier) { padding-bottom: 0; }
 @media (min-width: 36rem) {
   .etabli { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; }
 }
+/* Écran assez haut : le plan reste en vue pendant qu'on règle le meuble choisi, et ce qui reçoit le focus s'arrête sous lui. */
+@media (min-height: 601px) {
+  .etabli .cadre-piece { position: sticky; top: 0; z-index: 1; }
+}
+@media (max-width: 35.99rem) and (min-height: 601px) {
+  .etabli { display: flex; flex-direction: column; }
+  .etabli .a-cote :is(input, button) { scroll-margin-top: calc(var(--plan-max) + 3.5rem); }
+}
 /* Téléphone, barre du bas collée : le plan laisse la place du message et des boutons du meuble au-dessus d'elle. */
 @media (max-width: 35.99rem) and (min-height: 601px) {
   .ma-piece { --a-cote: 18.5rem; --plan-max: min(55dvh, 30rem, max(12rem, calc(100dvh - var(--menu, 5.4rem) - var(--a-cote)))); }

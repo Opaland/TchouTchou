@@ -302,6 +302,8 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
   const mesure = (cle: Cle) => lireCm(texte[cle])
   const fausse = (cle: Cle) => !dimensionValide(mesure(cle))
   const incomplet = fausse('largeur') || fausse('profondeur')
+  // Le message nomme le champ à corriger, pas les deux quand un seul est faux.
+  const aCorriger = !fausse('profondeur') ? 'Largeur' : !fausse('largeur') ? 'Longueur' : 'Largeur et longueur'
   const vide = texte.largeur.trim() === '' && texte.profondeur.trim() === ''
   const meuble = piece?.meubles.find((m) => m.id === choisi) ?? null
   // Un petit doigt tape deux fois : un seul meuble. Au clavier, une touche tenue n'en pose qu'un aussi.
@@ -382,7 +384,7 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
         })}
         {incomplet && !(vide && !piece) && (
           <p className="note" role="status" id={`${id}-aide`}>
-            {typo(`Indiquez les deux mesures, entre ${PIECE_MIN / 10} et ${PIECE_MAX / 10} cm.`)}{' '}
+            {typo(`${aCorriger} : entre ${PIECE_MIN / 10} et ${PIECE_MAX / 10} cm.`)}{' '}
             {piece ? `En attendant, la pièce reste à ${taille(piece.largeur, piece.profondeur)}.` : 'En attendant, les circuits ne sont pas limités.'}
           </p>
         )}
@@ -420,6 +422,8 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
                   </button>
                 </div>
               )}
+              {/* Tout près du plan : on tape une mesure en regardant le meuble bouger. */}
+              {meuble && <ReglageMeuble key={meuble.id} piece={piece} meuble={meuble} definir={(p) => meubler(p)} />}
             </div>
           </div>
 
@@ -447,7 +451,6 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
               ))}
             </ul>
           )}
-          {meuble && <ReglageMeuble key={meuble.id} piece={piece} meuble={meuble} definir={(p) => meubler(p)} />}
         </>
       )}
 
