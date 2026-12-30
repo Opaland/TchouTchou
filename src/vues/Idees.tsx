@@ -242,8 +242,8 @@ export function Idees() {
     window.scrollTo(0, 0)
     titre.current?.focus({ preventScroll: true })
   }
-  // Pourquoi rien ne tient, et pour quelle pièce on l'a cherché.
-  const [cause, setCause] = useState<({ piece: Piece | null; demande: Voulu; taille: number | null } & Explication) | null>(null)
+  // Pourquoi rien ne tient, et pour quelle recherche on l'a demandé.
+  const [cause, setCause] = useState<({ graine: number; piece: Piece | null; demande: Voulu; taille: number | null } & Explication) | null>(null)
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const demande = useMemo(() => borner(voulu, inventaire, cat), [voulu, inventaire, cat])
   const exige = Object.keys(demande).length > 0
@@ -355,7 +355,7 @@ export function Idees() {
     // Sans pièce dessinée, ni demande, ni circuit écarté, seule la caisse peut être en cause : rien à chercher.
     if (!sansIdee || (!piece && !filtre && !desBannis)) return
     const options: OptionsSolveur = { graine, essais: filtre ? 2500 : 800, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, voulu: exige ? demande : undefined, taille: tailleVoulue ?? undefined, ...bannis }
-    const finir = (e: Cause | Explication) => setCause({ piece, demande, taille: tailleVoulue, ...(typeof e === 'string' ? { cause: e, proche: {} } : e) })
+    const finir = (e: Cause | Explication) => setCause({ graine, piece, demande, taille: tailleVoulue, ...(typeof e === 'string' ? { cause: e, proche: {} } : e) })
     const secours = () => finir(filtre ? expliquer(caisse, cat, options) : diagnostiquer(caisse, cat, options))
     let w: Worker | null = null
     try {
@@ -372,7 +372,7 @@ export function Idees() {
   if (edition) return <MaPiece key={pieceVenue} fermer={fermer} />
 
   // Rien ne tient : tant qu'on ne sait pas pourquoi, on cherche encore, sans phrase provisoire.
-  const trouvee = cause?.piece === piece && cause.demande === demande && cause.taille === tailleVoulue ? cause : null
+  const trouvee = cause?.graine === graine && cause.piece === piece && cause.demande === demande && cause.taille === tailleVoulue ? cause : null
   const pourquoi: Cause | null = !sansIdee ? null : !piece && !filtre && !desBannis ? 'caisse' : (trouvee?.cause ?? null)
   const cherche = propositions === null || (sansIdee && pourquoi === null)
 
@@ -464,7 +464,7 @@ export function Idees() {
       ) : pourquoi === 'demande' ? (
         <RienAvecDemande demande={demande} proche={trouvee?.proche ?? {}} dansLaPiece={Boolean(piece)} />
       ) : pourquoi === 'nombre' && tailleVoulue !== null ? (
-        <RienDeCetteTaille taille={tailleVoulue} proche={trouvee?.rails} exige={exige} dansLaPiece={Boolean(piece)} />
+        <RienDeCetteTaille taille={tailleVoulue} utiles={rails} encore={() => definirPropositions(null, graine + 1)} proche={trouvee?.rails} exige={exige} dansLaPiece={Boolean(piece)} />
       ) : pourquoi ? (
         <div className="rien">
           <p className="avis" role="status">

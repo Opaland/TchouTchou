@@ -27,7 +27,8 @@ const JOURS_PAR_TIRAGE = 28
  * en permet deux. `instant` donne la date, à l'heure de l'appareil.
  *
  * Tous les 28 jours, la date tire un lot, et chaque jour prend le suivant. Écarté, le circuit d'un jour est remplacé
- * par un autre du même lot ; écarter un autre circuit ne change donc pas celui d'aujourd'hui.
+ * par un autre du même lot ; écarter un autre circuit ne change donc pas celui d'aujourd'hui. Sauf quand il n'en reste
+ * que deux : ils alternent alors, un jour sur deux, seule façon de ne jamais montrer le même deux jours de suite.
  */
 export function circuitDuJour(inv: Inventaire, cat: Catalogue, opt: OptionsDuJour, instant: number): Proposition | null {
   // Seulement ces trois-là : ni « Je veux… » ni la mémoire des idées ne changent le circuit du jour.
@@ -49,6 +50,9 @@ export function circuitDuJour(inv: Inventaire, cat: Catalogue, opt: OptionsDuJou
     const lot = lotDe(tirage)
     // Tout le lot est écarté : on en cherche un qui ne l'est pas.
     if (!lot.some(permis)) return proposer(inv, cat, { largeur, piece, ecartes, graine: jour, essais: 2500, nombre: 1 })[0] ?? null
+    const restants = lot.filter(permis)
+    // Rangés par signature : le lot suivant, mélangé autrement, continue la même alternance.
+    if (restants.length === 2) return restants.sort((a, b) => (a.circuit.id < b.circuit.id ? -1 : 1))[jour % 2]!
     const prevu = lot[rang % lot.length]!
     // D'un jour au suivant, le lot ne se répète pas ; d'un lot au suivant, il faut regarder la veille.
     if (permis(prevu) && rang > 0) return prevu

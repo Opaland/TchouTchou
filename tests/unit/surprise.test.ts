@@ -54,6 +54,20 @@ describe('le circuit du jour', () => {
     const ecartes = lot.filter((c) => ![hier, demain, autre].includes(c))
     expect([1, 2, 3].map((n) => duJour(debut + n, { ecartes }, CAISSE_20))).toEqual([hier, autre, demain])
   })
+  it('il ne reste que deux circuits, écartés ou petite caisse : ils alternent, jamais deux jours de suite le même', () => {
+    const lot = [...new Set(Array.from({ length: 28 }, (_, n) => duJour(debut + n, {}, CAISSE_20)!))]
+    const OVALE: Inventaire = { 'courbe-grande': 8, 'droite-longue': 4 }
+    const ovales = [...new Set(Array.from({ length: 28 }, (_, n) => duJour(debut + n, {}, OVALE)!))]
+    const cas: Array<[Inventaire, string[]]> = [
+      ...[0, 2, 4].map((i): [Inventaire, string[]] => [CAISSE_20, lot.filter((_, k) => k !== i && k !== i + 1)]),
+      [OVALE, ovales.slice(2)],
+    ]
+    for (const [inv, ecartes] of cas) {
+      const suite = Array.from({ length: 60 }, (_, n) => duJour(n, { ecartes }, inv))
+      expect(new Set(suite).size).toBe(2)
+      suite.forEach((c, n) => n > 0 && expect(c, `jour ${n}`).not.toBe(suite[n - 1]))
+    }
+  })
   it('ni « Je veux… » ni ce qui a déjà été montré ne le changent', () => {
     const seul = duJour(2)!
     expect(duJour(2, { voulu: { tunnel: 1 }, taille: 30, dejaVus: [seul], montes: [seul], graine: 99 })).toBe(seul)

@@ -302,6 +302,7 @@ const colonnes = (alea: Alea, n: number, min: number, max: number) => Array.from
 
 /** Formes qui s'étalent : on ne les agrandit pas autant que celles qui se replient. */
 const ETENDUES = new Set(['stade', 'rectangle', 'l', 'u', 't', 'croix', 'h', 'escalier'])
+const tailleMax = (famille: string) => (ETENDUES.has(famille) ? 8 : 19)
 
 /** Les formes faites de cases : `t` grossit la forme. */
 export const GRILLES: Record<string, Dessin> = {
@@ -593,7 +594,7 @@ export function engendrer(ctx: Contexte, alea: Alea, essais: number, maxRails: n
 
   // Les formes à angles droits, de la plus petite à la plus grande.
   for (const [famille, dessin] of Object.entries(GRILLES)) {
-    for (let t = 0; t <= (ETENDUES.has(famille) ? 8 : 19); t++) {
+    for (let t = 0; t <= tailleMax(famille); t++) {
       const grille = dessin(alea, t)
       const sommets = grille ? contour(grille.cases, grille.lw, grille.lh) : null
       if (!sommets) continue
@@ -667,4 +668,35 @@ export function engendrer(ctx: Contexte, alea: Alea, essais: number, maxRails: n
     if (tour && rampes >= 2 && i % 3 === 0) ajouter('pont', ponter(tour, ctx, alea))
   }
   return sortie
+}
+
+/** Un contour un peu plus grand que la place y tient parfois : les vraies longueurs l'arrondissent, et il peut se poser en biais. */
+const JEU_DU_CADRE = 80
+
+/**
+ * Les formes à angles droits, dessinées `tours` fois au lieu d'une, sans celles qui débordent à l'évidence de la place.
+ * C'est elles qui remplissent une pièce : `engendrer` n'en tire qu'une par taille, et tout un tirage peut la manquer.
+ */
+export function* fouiller(ctx: Contexte, alea: Alea, tours: number, place: { largeur: number; profondeur: number; voie: number }): Generator<Candidat> {
+  const unite = ctx.l / 3
+  const petit = Math.min(place.largeur, place.profondeur) + JEU_DU_CADRE - place.voie
+  const grand = Math.max(place.largeur, place.profondeur) + JEU_DU_CADRE - place.voie
+  const vus = new Set<string>()
+  for (let tour = 0; tour < tours; tour++) {
+    for (const [famille, dessin] of Object.entries(GRILLES)) {
+      for (let t = 0; t <= tailleMax(famille); t++) {
+        const grille = dessin(alea, t)
+        const style = { riche: alea() < 0.5, longues: alea() < 0.5 }
+        if (!grille) continue
+        const [a, b] = [grille.lw, grille.lh].map((cotes) => cotes.reduce((s, x) => s + x, 0) * unite) as [number, number]
+        if (Math.min(a, b) > petit || Math.max(a, b) > grand) continue
+        const cle = JSON.stringify([grille, style])
+        if (vus.has(cle)) continue
+        vus.add(cle)
+        const sommets = contour(grille.cases, grille.lw, grille.lh)
+        const elements = sommets && realiser(sommets, ctx, style)
+        if (elements) yield { famille, elements }
+      }
+    }
+  }
 }

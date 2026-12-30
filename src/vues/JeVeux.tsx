@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import { contient, demandables, maximum, pas, reduites, type Voulu } from '../domaine/demande'
 import { PAIRES } from '../domaine/equivalences'
 import { RANGEMENT, type Inventaire } from '../domaine/pieces'
 import type { Cause } from '../domaine/solveur'
-import { bornes, davantage, moins, TAILLE_MIN } from '../domaine/taille'
+import { bornes, davantage, moins, TAILLE_MIN, tailleMax } from '../domaine/taille'
 import { totalUtile } from '../domaine/couverture'
 import { useMagasin } from '../etat/magasin'
 import { Picto } from './Picto'
@@ -110,8 +110,18 @@ function Rayon({ nom, voulu, children }: { nom: string; voulu: Voulu; children: 
   )
 }
 
-/** « environ 30 rails, de 27 à 33 » : l'écart accepté se dit avec le nombre. */
-const direTaille = (taille: number) => `environ ${taille} rails, de ${bornes(taille).join('\u00a0à\u00a0')}`
+/** « environ 30 rails, de 27 à 33 » : l'écart accepté se dit avec le nombre. `max` : ce que la caisse permet, voir `tailleMax`. */
+function direTaille(taille: number, max: number): string {
+  const [min, plus] = bornes(taille, max)
+  return `environ ${taille} rails${min < plus ? `, de ${min}\u00a0à\u00a0${plus}` : ''}`
+}
+
+/** Va au bilan : la recherche y répond, et le clavier y reprend. */
+export function allerAuBilan() {
+  const bilan = document.getElementById('bilan')
+  bilan?.scrollIntoView({ block: 'start' })
+  bilan?.focus({ preventScroll: true })
+}
 
 /** Combien de rails, à peu près : deux gros boutons, qu'un enfant touche lui-même. Le mot dessous garde sa place, les boutons ne bougent pas. */
 function Taille({ max }: { max: number }) {
@@ -132,7 +142,7 @@ function Taille({ max }: { max: number }) {
           +
         </button>
       </span>
-      <p className="note">{typo(taille === null ? 'Peu importe.' : `${direTaille(taille).replace(/^e/, 'E')}.`)}</p>
+      <p className="note">{typo(taille === null ? 'Peu importe.' : `${direTaille(taille, max).replace(/^e/, 'E')}.`)}</p>
     </div>
   )
 }
@@ -149,21 +159,18 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
     setOuvert(false)
   }
   const sortes = demandables(inventaire, cat)
+  const max = tailleMax(totalUtile(inventaire, cat))
   const posee = Object.keys(demande).length > 0
   const { neufs, definirNeufs, grand, definirGrand, taille } = useMagasin()
   // Rien de monté encore : la question ne se pose pas.
   const desMontes = useMagasin((s) => s.favoris.some((f) => f.monte))
-  const sujet = grand ? `le plus grand circuit possible${neufs ? ', jamais monté' : ''}` : taille !== null ? `un circuit ${neufs ? 'jamais monté ' : ''}d’${direTaille(taille)}` : neufs && 'un circuit jamais monté'
+  const sujet = grand ? `le plus grand circuit possible${neufs ? ', jamais monté' : ''}` : taille !== null ? `un circuit ${neufs ? 'jamais monté ' : ''}d’${direTaille(taille, max)}` : neufs && 'un circuit jamais monté'
   const phrase = [sujet, posee && `au moins : ${liste(demande)}`].filter(Boolean).join(', avec ')
 
   const voirLesIdees = () => {
     fermer()
     // Une fois le panneau refermé, le bilan est à sa place : on y va, et le clavier y reprend.
-    requestAnimationFrame(() => {
-      const bilan = document.getElementById('bilan')
-      bilan?.scrollIntoView({ block: 'start' })
-      bilan?.focus({ preventScroll: true })
-    })
+    requestAnimationFrame(allerAuBilan)
   }
 
   const regler = (id: string, n: number) => {
@@ -199,7 +206,7 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
             <input type="checkbox" checked={grand} onChange={(e) => definirGrand(e.currentTarget.checked)} />
             Le plus grand circuit possible
           </label>
-          <Taille max={totalUtile(inventaire, cat)} />
+          <Taille max={max} />
           {(desMontes || neufs) && (
             <label className="case">
               <input type="checkbox" checked={neufs} onChange={(e) => definirNeufs(e.currentTarget.checked)} />
@@ -311,15 +318,24 @@ export function RienAvecDemande({ demande, proche, dansLaPiece }: { demande: Vou
   )
 }
 
-/** Aucun circuit n'a le nombre de rails demandé : le plus proche qu'on sache faire. */
-export function RienDeCetteTaille({ taille, proche, exige, dansLaPiece }: { taille: number; proche: number | undefined; exige: boolean; dansLaPiece: boolean }) {
+/**
+ * Aucun circuit trouvé du nombre de rails demandé : le plus proche qu'on ait trouvé. La recherche n'essaie pas tout : on
+ * ne dit pas que c'est impossible, et `encore` en lance une autre. `utiles` : les rails de la caisse.
+ */
+export function RienDeCetteTaille({ taille, utiles, proche, exige, dansLaPiece, encore }: { taille: number; utiles: number; proche: number | undefined; exige: boolean; dansLaPiece: boolean; encore: () => void }) {
   const definirTaille = useMagasin((s) => s.definirTaille)
+  const max = tailleMax(utiles)
+  const bloc = useRef<HTMLDivElement>(null)
+  // La réponse arrive après l'appui sur « Voir les idées » : on l'amène en entier au-dessus du menu, sauf si la personne est ailleurs.
+  useEffect(() => {
+    if (document.activeElement?.id === 'bilan') bloc.current?.scrollIntoView({ block: 'nearest' })
+  }, [])
   return (
-    <div className="rien">
+    <div className="rien" ref={bloc}>
       <p className="avis">
         {typo(
-          `Avec vos rails, je n’ai pas trouvé de circuit d’${direTaille(taille)}${exige ? ', avec tout ce que vous demandez' : ''}${dansLaPiece ? ', qui tienne dans cette pièce' : ''}.` +
-            (proche === undefined ? '' : ` Le plus proche : ${proche} rails.`),
+          `Avec vos rails, je n’ai pas trouvé de circuit d’${direTaille(taille, max)}${exige ? ', avec tout ce que vous demandez' : ''}${dansLaPiece ? ', qui tienne dans cette pièce' : ''}.` +
+            (proche === undefined ? '' : ` Le plus proche que j’aie trouvé : ${proche} rails.`),
         )}
       </p>
       <div className="actions">
@@ -333,6 +349,19 @@ export function RienDeCetteTaille({ taille, proche, exige, dansLaPiece }: { tail
             }}
           >
             {typo(`Chercher environ ${proche} rails`)}
+          </button>
+        )}
+        {/* Plus de rails que la caisse n'en a : chercher encore n'y ferait rien. */}
+        {bornes(taille)[0] <= max && (
+          <button
+            type="button"
+            className="bouton"
+            onClick={() => {
+              encore()
+              allerAuBilan()
+            }}
+          >
+            Chercher encore
           </button>
         )}
         <button type="button" className={proche === undefined ? 'bouton principal' : 'bouton'} onClick={toutAutoriser}>

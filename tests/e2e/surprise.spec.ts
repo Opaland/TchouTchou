@@ -127,13 +127,54 @@ test('une taille impossible : l’écran dit le plus proche, et un appui le mont
   // Une taille demandée du temps d'une plus grande caisse : elle n'est ni oubliée ni changée en silence.
   await ouvrir(page, { inventaire: CAISSE_45, taille: 100 })
   const rien = page.locator('.rien')
-  await expect(rien).toContainText(/je n’ai pas trouvé de circuit d’environ\s100\srails, de 90\sà\s110\. Le plus proche\s: \d+\srails\./)
-  const proche = Number(/plus proche\s: (\d+)/.exec(await rien.innerText())![1])
+  await expect(rien).toContainText(/je n’ai pas trouvé de circuit d’environ\s100\srails, de 90\sà\s110\. Le plus proche que j’aie trouvé\s: \d+\srails\./)
+  const proche = Number(/que j’aie trouvé\s: (\d+)/.exec(await rien.innerText())![1])
   expect(proche).toBeGreaterThanOrEqual(20)
   expect(proche).toBeLessThanOrEqual(28)
   await expect(bouton(page, 'D’autres idées')).toHaveCount(0)
+  // La caisse n'a pas cent rails : chercher encore n'y ferait rien.
+  await expect(bouton(page, 'Chercher encore')).toHaveCount(0)
   await bouton(page, /^Chercher environ\s\d+\srails$/).click()
   await expect(page.locator('.idee').first()).toBeVisible()
   expect((await rails(page))[0]).toBe(proche)
   await expect(bouton(page, 'Je veux…')).toBeFocused()
+})
+
+test('rien trouvé d’une taille que la caisse permet : « Chercher encore » essaie d’autres circuits', async ({ page }) => {
+  // Cette recherche-ci s'arrête à vingt-quatre rails ; la suivante en trouve vingt-six.
+  await ouvrir(page, { inventaire: CAISSE_45, taille: 28, graine: 3 })
+  await expect(page.locator('.rien')).toContainText(/Le plus proche que j’aie trouvé\s: 24\srails\./)
+  await bouton(page, 'Chercher encore').click()
+  await expect(page.locator('.idee').first()).toBeVisible()
+  expect((await rails(page))[0]).toBe(26)
+  await expect(page.locator('#bilan')).toBeFocused()
+})
+
+test('rien de cette taille, sur téléphone : tout le message et ses boutons arrivent au-dessus du menu', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await ouvrir(page, { inventaire: CAISSE_50, taille: 45, piece: { largeur: 1200, profondeur: 1500, meubles: [] } })
+  await expect(page.locator('.rien')).toBeVisible()
+  // Au chargement, personne n'a rien demandé : la page reste en haut.
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  const entier = async () => {
+    const b = await cadre(page, '.rien')
+    const menu = await cadre(page, 'nav')
+    return b.y >= 0 && b.y + b.height <= menu.y
+  }
+  await bouton(page, 'Je veux…').click()
+  await bouton(page, 'Voir les idées').click()
+  await expect.poll(entier).toBe(true)
+  // La réponse qui arrive après l'appui, aussi.
+  await bouton(page, 'Je veux…').click()
+  await bouton(page, 'Un circuit plus grand').click()
+  await bouton(page, 'Voir les idées').click()
+  await expect(page.locator('.rien')).toContainText(/environ\s48\srails/)
+  await expect.poll(entier).toBe(true)
+})
+
+test('« Combien de rails ? » : l’écart annoncé ne dépasse pas la caisse', async ({ page }) => {
+  await ouvrir(page, { inventaire: CAISSE_50, taille: 45 })
+  await bouton(page, 'Je veux…').click()
+  await bouton(page, 'Un circuit plus grand').click()
+  await expect(page.locator('.taille-voulue')).toContainText(/Environ\s48\srails, de 43\sà\s48\./)
 })

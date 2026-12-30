@@ -5,7 +5,7 @@ import { catalogue, COTES_DEFAUT, indexer, type Inventaire } from '../../src/dom
 import { DONNEES_DEFAUT, assainir } from '../../src/domaine/sauvegarde'
 import { placer } from '../../src/domaine/piece'
 import { expliquer, proposer, type OptionsSolveur } from '../../src/domaine/solveur'
-import { assainirTaille, bornes, convient, davantage, moins } from '../../src/domaine/taille'
+import { assainirTaille, bornes, convient, davantage, moins, tailleMax } from '../../src/domaine/taille'
 
 import { useMagasin } from '../../src/etat/magasin'
 import { CAISSE_20, CAISSE_45, CAISSE_50, CAISSE_500, caisses50 } from './caisses'
@@ -19,6 +19,20 @@ describe('le compteur de taille', () => {
   it('l’écart accepté : un rail sur dix, jamais moins de deux', () => {
     expect([10, 30, 200].map(bornes)).toEqual([[8, 12], [27, 33], [180, 220]])
     expect([26, 27, 33, 34].map((n) => convient(n, 30))).toEqual([false, true, true, false])
+  })
+  it('l’écart annoncé ne dépasse pas la caisse', () => {
+    expect(bornes(48, 48)).toEqual([43, 48])
+    expect(bornes(8, 8)).toEqual([8, 8])
+    // Une taille demandée du temps d'une plus grande caisse garde son écart.
+    expect(bornes(100, 45)).toEqual([90, 110])
+  })
+  it('le compteur s’arrête à ce qui se garde sur l’appareil, même avec une caisse immense', () => {
+    expect([48, 5000].map(tailleMax)).toEqual([48, 600])
+    let n: number | null = null
+    for (let i = 0; i < 100; i++) n = davantage(n, tailleMax(5000))
+    expect(n).toBe(600)
+    expect(assainir({ taille: n }).taille).toBe(n)
+    expect(assainirTaille(601)).toBeNull()
   })
   it('« + » monte par pas ronds jusqu’à la caisse, « − » redescend jusqu’à « peu importe »', () => {
     const suite = (depart: number | null, geste: (n: number | null) => number | null) => {
@@ -96,8 +110,35 @@ describe('« environ 30 rails »', () => {
       const lot = chercher(inv, { ...o, taille: e.rails })
       expect(lot.map((p) => p.rails), `${o.taille} puis ${e.rails}`).toContain(e.rails)
     }
-    // Quarante-cinq pièces, vingt-huit rails : vingt-quatre au mieux.
+    // Quarante-cinq pièces, vingt-huit rails : vingt-quatre avec cette graine ; d'autres trouvent vingt-six.
     expect(pourquoi(CAISSE_45, { taille: 28 }).rails).toBe(24)
+  })
+  // Une pièce presque pleine : un tirage sur trois seulement y trouve un circuit de cette taille (caisse d'une famille, 66 rails).
+  it('une pièce presque pleine : la recherche ne dit pas « rien » sur un mauvais tirage', () => {
+    const cotes = { ...COTES_DEFAUT, droiteLongue: 205, droiteCourte: 146, rayon: 205, rampe: 205 }
+    const inv: Inventaire = {
+      'droite-240': 5, 'droite-longue': 8, 'droite-courte': 5, 'droite-108': 5, 'droite-72': 2, 'droite-54-trous': 2, 'droite-54-tenons': 2,
+      'courbe-grande': 21, 'courbe-petite': 10, 'aiguillage-y': 2, 'aiguillage-y-boutons': 2, rampe: 2, tunnel: 1,
+    }
+    const piece = { largeur: 1200, profondeur: 1500, meubles: [] }
+    const mesures = indexer(catalogue(cotes))
+    const lot = proposer(inv, mesures, { graine: 1, essais: 2500, nombre: 6, largeur: cotes.largeur, piece, taille: 40 })
+    expect(lot.length).toBeGreaterThan(0)
+    for (const p of lot) {
+      expect(convient(p.rails, 40)).toBe(true)
+      expect(placer(p.circuit, mesures, piece, cotes.largeur)).not.toBeNull()
+    }
+  })
+  it('ce n’est pas un cas isolé : d’autres caisses, d’autres pièces, cinq graines chacune', () => {
+    const cas: Array<[string, Inventaire, number, number, number]> = [
+      ['50 pièces, 120 × 150', CAISSE_50, 1200, 1500, 40],
+      ['50 pièces, 100 × 140', CAISSE_50, 1000, 1400, 35],
+      ['100 pièces, 150 × 200', caisses50(2), 1500, 2000, 70],
+    ]
+    for (const [nom, inv, l, profondeur, taille] of cas) {
+      const rates = [1, 2, 3, 4, 5].filter((graine) => chercher(inv, { graine, taille, piece: { largeur: l, profondeur, meubles: [] } }).length === 0)
+      expect(rates, nom).toEqual([])
+    }
   })
   it('la taille n’est pas accusée quand la caisse ou les pièces demandées sont en cause', () => {
     expect(pourquoi({ 'courbe-grande': 4 }, { taille: 10 }).cause).toBe('caisse')

@@ -5,7 +5,7 @@ import { croisement, enCircuit, NOM_CROISEMENT } from './croisement'
 import { contient, respecte, type Voulu } from './demande'
 import { agrandir, GRANDES } from './grandes'
 import { degagement, habilleur, virtuelle } from './equivalences'
-import { contexte, engendrer } from './formes'
+import { contexte, engendrer, fouiller } from './formes'
 import { geants, PROFILS, type Geant, type Profil } from './grand'
 import { lettre, LETTRES, MAX_PIECES } from './partage'
 import { debutDeRotation, signature } from './signature'
@@ -292,8 +292,15 @@ function ficheDuCroisement(inv: Inventaire, cat: Catalogue): Fiche | null {
   return { circuit, squelette: squelette(circuit, true), famille: 'croisement', rails: nombreDeRails(circuit.elements), avecPont: false, niveau: 3 }
 }
 
+/** Un tirage de la recherche. `fouille` : beaucoup de formes à angles droits qui tiennent dans la place, au lieu d'un peu de tout. */
+interface Tirage extends OptionsSolveur {
+  fouille?: boolean
+}
+/** Combien de fois une fouille redessine chaque forme : un à deux dixièmes de seconde. */
+const TOURS_DE_FOUILLE = 40
+
 /** Les circuits que la fabrique tire de la caisse, habillés de ses pièces, sans les juger. */
-function* candidats(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Generator<{ circuit: Circuit; famille: string }> {
+function* candidats(inv: Inventaire, cat: Catalogue, opt: Tirage): Generator<{ circuit: Circuit; famille: string }> {
   const alea = creerAlea(opt.graine)
   const voie = totalVoie(inv, cat)
   // La fabrique dessine en droites longues et courtes ; les autres pièces de la caisse les remplacent ensuite.
@@ -301,7 +308,11 @@ function* candidats(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Gener
   const habiller = habilleur(inv, cat, opt.voulu)
   const tirages = Math.min(opt.essais, voie > 120 ? 200 : 1200)
   const grandes = lesGrandes(inv, cat, opt.voulu)
-  for (const candidat of engendrer(ctx, alea, tirages, Math.min(voie, MAX_PIECES), opt.espace ? { ...opt.espace, voie: opt.largeur } : undefined)) {
+  const { largeur, profondeur } = opt.piece ?? opt.espace ?? { largeur: COTE_MAX, profondeur: COTE_MAX }
+  const formes = opt.fouille
+    ? fouiller(ctx, alea, TOURS_DE_FOUILLE, { largeur, profondeur, voie: opt.largeur })
+    : engendrer(ctx, alea, tirages, Math.min(voie, MAX_PIECES), opt.espace ? { ...opt.espace, voie: opt.largeur } : undefined)
+  for (const candidat of formes) {
     const redresse = redresser(candidat.elements)
     const habille = habiller(redresse, degagement(redresse, cat, opt.largeur))
     if (!habille || habille.length > MAX_PIECES) continue
@@ -313,7 +324,7 @@ function* candidats(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Gener
     const agrandi = grandes(habille)
     if (agrandi) yield { circuit: { id: '', nom: '', elements: agrandi }, famille: candidat.famille }
   }
-  if (opt.taille === undefined || opt.taille < TAILLE_DES_GEANTS) return
+  if (opt.fouille || opt.taille === undefined || opt.taille < TAILLE_DES_GEANTS) return
   // Les formes ordinaires n'emploient pas les trois quarts d'une grande caisse : au-delà, on taille des géants
   // dans une caisse réduite au nombre demandé, marge comprise.
   const source = virtuelle(inv, cat)
@@ -372,10 +383,15 @@ function lesGrandes(inv: Inventaire, cat: Catalogue, voulu: Voulu = {}): (elemen
 /**
  * Une demande tient parfois à un tirage : quand le premier n'en trouve aucun, on en essaie
  * quelques autres avant de dire « rien ». Toujours les mêmes, et pas davantage.
+ * Une taille demandée a droit en plus à une fouille : dans une pièce presque pleine, un tirage sur trois
+ * seulement trouve un circuit, et les huit peuvent tous manquer.
  */
 const TIRAGES_DE_SECOURS = 7
-const graines = (opt: OptionsSolveur) =>
-  Object.keys(opt.voulu ?? {}).length === 0 && opt.taille === undefined ? [opt.graine] : Array.from({ length: 1 + TIRAGES_DE_SECOURS }, (_, k) => opt.graine + k * 1009)
+function tirages(opt: OptionsSolveur): Tirage[] {
+  if (Object.keys(opt.voulu ?? {}).length === 0 && opt.taille === undefined) return [opt]
+  const secours: Tirage[] = Array.from({ length: 1 + TIRAGES_DE_SECOURS }, (_, k) => ({ ...opt, graine: opt.graine + k * 1009 }))
+  return opt.taille === undefined ? secours : [...secours, { ...opt, fouille: true }]
+}
 
 /** Le lot, avec en tête le circuit promis avant l'ajout des pièces : il y est toujours, une seule fois, sans allonger le lot. */
 export function avecPromis(lot: Proposition[], promis: Proposition | null): Proposition[] {
@@ -391,8 +407,8 @@ export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): 
 function proposerUnLot(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
   const { taille } = opt
   let meilleur: Proposition[] = []
-  for (const graine of graines(opt)) {
-    const lot = proposerUnTirage(inv, cat, { ...opt, graine })
+  for (const tirage of tirages(opt)) {
+    const lot = proposerUnTirage(inv, cat, tirage)
     if (lot.length === 0) continue
     if (taille === undefined) return lot
     // Un autre tirage en a peut-être un plus juste : celui qu'« expliquer » vient d'annoncer, par exemple. Un
@@ -413,7 +429,7 @@ function tientDansLeCadre(e: Emprise, famille: string, opt: OptionsSolveur): boo
   return petit <= Math.min(opt.espace.largeur, opt.espace.profondeur) && grand <= Math.max(opt.espace.largeur, opt.espace.profondeur)
 }
 
-function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
+function proposerUnTirage(inv: Inventaire, cat: Catalogue, opt: Tirage): Proposition[] {
   const tol = opt.tol ?? TOLERANCE_DEFAUT
   const options = { tol, largeur: opt.largeur, espace: opt.espace }
   const voie = totalVoie(inv, cat)
@@ -852,8 +868,8 @@ function leProche(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Voulu {
   const voulu = Object.entries(opt.voulu ?? {})
   let meilleur: Voulu = {}
   let record = 0
-  for (const graine of graines(opt)) {
-    for (const { circuit } of candidats(inv, cat, { ...opt, graine })) {
+  for (const tirage of tirages(opt)) {
+    for (const { circuit } of candidats(inv, cat, tirage)) {
       const obtenu = voulu.map(([id, n]) => [id, Math.min(n, contient(circuit, cat, id, n))] as const)
       const note = obtenu.reduce((s, [id, q]) => s + q / opt.voulu![id]!, 0)
       if (note <= record || !valider(circuit, cat, inv, { tol: opt.tol ?? TOLERANCE_DEFAUT, largeur: opt.largeur, espace: opt.espace }).ok) continue
@@ -866,14 +882,14 @@ function leProche(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Voulu {
 }
 
 /**
- * Aucun circuit n'a le nombre de rails demandé : le nombre le plus proche qu'on sache faire, parmi les mêmes tirages et
+ * Aucun circuit n'a le nombre de rails demandé : le nombre le plus proche qu'on ait trouvé, parmi les mêmes tirages et
  * avec la même demande. Le demander donne donc bien un circuit. `undefined` : pas un seul.
  */
 function leNombreProche(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur, taille: number): number | undefined {
   const bannis = new Set([...(opt.ecartes ?? []), ...(opt.montes ?? [])])
   let meilleur: number | undefined
-  for (const graine of graines(opt)) {
-    for (const { circuit, famille } of candidats(inv, cat, { ...opt, graine })) {
+  for (const tirage of tirages(opt)) {
+    for (const { circuit, famille } of candidats(inv, cat, tirage)) {
       const rails = circuit.elements.length
       if (meilleur !== undefined && Math.abs(rails - taille) >= Math.abs(meilleur - taille)) continue
       if (!respecte(circuit, cat, opt.voulu ?? {}) || bannis.has(signature(circuit)) || !tientDansLeCadre(emprise(circuit, cat, opt.largeur), famille, opt)) continue
