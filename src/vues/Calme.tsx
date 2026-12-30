@@ -54,6 +54,7 @@ export function Calme() {
             {m.nom}
           </label>
         ))}
+        <p className="note">{typo('Sans « Le train tressaute », à la fin d’un niveau de « Chef de gare », le train ne fait pas de tour et personne ne saute.')}</p>
       </fieldset>
     </div>
   )

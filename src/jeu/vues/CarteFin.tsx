@@ -1,5 +1,6 @@
 /** La carte « Bravo ! » : ce qui a été gagné, et à qui le tour. */
 import { useRef, useState, type MouseEvent } from 'react'
+import { lirePreferences } from '../../etat/preferences'
 import { typo } from '../../vues/typo'
 import type { bilan } from '../domaine/partie'
 import type { Joueur } from '../progression'
@@ -29,6 +30,8 @@ interface Props {
   record: number | null
   bilan: ReturnType<typeof bilan>
   relais?: Relais
+  /** Combien de secondes dure la fête : les confettis s'arrêtent avec elle. */
+  duree: number
   suivant?: () => void
   rejouer: () => void
   retour: () => void
@@ -44,10 +47,14 @@ function lignes({ boums, temps, limite, sansChoc, aTemps }: Props['bilan']): Arr
   ]
 }
 
+/** Une chute dure 2,6 s ; chaque confetti part 0,23 s plus avancé que le précédent (voir jeu.css). */
+const chutes = (duree: number, i: number) => Math.max(1, Math.floor((duree + i * 0.23) / 2.6))
+
 /** Le bouton que la carte met sous la touche Entrée : une fois, quand il arrive. */
 const viser = (b: HTMLButtonElement | null) => b?.focus({ preventScroll: true })
 
-export function CarteFin({ joueur, etoiles, record, bilan, relais, suivant, rejouer, retour }: Props) {
+export function CarteFin({ joueur, etoiles, record, bilan, relais, duree, suivant, rejouer, retour }: Props) {
+  const [confettis] = useState(() => lirePreferences().secousses)
   const [animaux, setAnimaux] = useState<'jamais' | 'ouverts' | 'refermes'>('jamais')
   // Les boutons changent sous le doigt : le second appui d'un double appui ne doit pas en toucher un autre,
   // ni emporter le foyer du clavier.
@@ -77,7 +84,8 @@ export function CarteFin({ joueur, etoiles, record, bilan, relais, suivant, rejo
 
   return (
     <div className="jeu-voile" role="dialog" aria-modal="true" aria-labelledby="jeu-bravo">
-      <div className="jeu-confettis" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}</div>
+      {/* « Le train tressaute » arrêté dans « Au calme » : la fête du jeu ne remue pas non plus. */}
+      {confettis && <div className="jeu-confettis" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ '--i': i, '--chutes': chutes(duree, i) } as React.CSSProperties} />)}</div>}
       <div className="jeu-bravo" onMouseDownCapture={sansDoubleAppui} onClickCapture={sansDoubleAppui}>
         <div className="jeu-vainqueur">
           {joueur && <span role="img" aria-label={joueur.nom}>{joueur.dessin}</span>}

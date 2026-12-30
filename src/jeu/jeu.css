@@ -10,7 +10,7 @@
 .jeu-joueurs button[aria-pressed='true'] { background: #ffd54a; border-color: var(--encre); box-shadow: 0 0 0 3px var(--encre); }
 .jeu-joueurs button[aria-pressed='true']::after { content: '✓'; position: absolute; top: -8px; right: -4px; width: 20px; line-height: 20px; border-radius: 50%; background: var(--encre); color: #fff; font-weight: 800; font-size: 13px; }
 .jeu-compte .jeu-joueur { display: flex; align-items: center; gap: 0.2rem; font-size: 1rem; line-height: 1.2; }
-.jeu-compte .jeu-etoiles { color: #9a6300; letter-spacing: 0; white-space: nowrap; }
+.jeu-compte .jeu-etoiles { letter-spacing: 0; white-space: nowrap; }
 /* Sans `min-width: 0`, quatre joueurs élargissent toute la page au lieu de faire défiler le seul tableau. */
 .jeu-scores { margin-top: 1rem; min-width: 0; }
 .jeu-scores summary { min-height: 48px; display: flex; align-items: center; gap: 0.4rem; font-weight: 800; font-size: 1.15rem; cursor: pointer; }
@@ -18,7 +18,7 @@
 .jeu-scores table { border-collapse: collapse; background: #fbf1d8; }
 .jeu-scores th, .jeu-scores td { border: 1px solid var(--bois-fonce); padding: 0.2rem 0.4rem; text-align: center; white-space: nowrap; }
 .jeu-scores thead span { font-size: 1.5rem; }
-.jeu-etoiles { color: #d08a00; letter-spacing: 0.1em; }
+.jeu-etoiles { color: #9a6300; letter-spacing: 0.1em; }
 .jeu-etoiles span { color: #9aa59f; }
 
 /* La partie : le bandeau, la table, les commandes. Rien ne recouvre la table ; si le texte grossit, la page défile. */
@@ -96,7 +96,12 @@
 .jeu-a-toi b { min-width: 1.4rem; border-radius: 1rem; background: #ffd54a; color: var(--encre); }
 /* Vide, il reste là, sans fond : une annonce qui apparaît n'est pas toujours lue à voix haute. */
 .jeu-message:empty { padding: 0; background: none; }
-.jeu-voile { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(23 37 31 / 0.45); padding: min(1rem, 16px); overflow: hidden; }
+/* La mission est faite : la table prend tout l'écran sauf la carte, qui ne cache donc rien de la fête. */
+.jeu-partie.finie { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); overflow: hidden; }
+.jeu-partie.finie :is(.jeu-haut, .jeu-bandeau, .jeu-bas, .jeu-message) { display: none; }
+.jeu-partie.finie > .jeu-scene { grid-area: 1 / 1; min-height: 0; }
+.jeu-voile { grid-area: 2 / 1; min-width: 0; min-height: 0; display: grid; place-items: center; padding: 0 min(1rem, 16px) calc(env(safe-area-inset-bottom) + min(1rem, 16px)); }
+
 .jeu-bravo { --marge: min(1rem, 4vw); position: relative; background: #fbf1d8; border: 4px solid var(--bois-fonce); border-radius: 1.5rem; padding: var(--marge) min(1.5rem, 5vw); display: flex; flex-direction: column; align-items: center; gap: 0.6rem; max-width: 100%; max-height: calc(100dvh - 2 * min(1rem, 16px)); box-sizing: border-box; overflow: auto; }
 .jeu-bravo h2 { margin: 0; font-size: min(2.2rem, 13vw); }
 .jeu-bravo > .jeu-etoiles { font-size: min(3rem, 15vw); line-height: 1; max-width: none; }
@@ -104,11 +109,12 @@
 .jeu-vainqueur { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 0.5rem; }
 .jeu-vainqueur > span { font-size: min(3rem, 14vw); line-height: 1; }
 .jeu-record { margin: 0; padding: 0.1rem min(0.8rem, 3vw); border-radius: 2rem; background: #ffe9a3; font-weight: 800; font-size: min(1.05rem, 6.2vw); }
-.jeu-record .jeu-etoiles { color: #9a6300; white-space: nowrap; }
+.jeu-record .jeu-etoiles { white-space: nowrap; }
 .jeu-bilan { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; font-weight: 700; text-align: left; }
 .jeu-bilan li { display: flex; gap: 0.4rem; align-items: baseline; }
-.jeu-confettis { position: absolute; inset: 0; pointer-events: none; }
-.jeu-confettis i { position: absolute; top: -1rem; left: calc(var(--i) * 4.1%); width: 0.6rem; height: 1rem; background: hsl(calc(var(--i) * 67) 80% 55%); animation: jeu-tombe 2.6s calc(var(--i) * -0.23s) linear infinite; }
+.jeu-confettis { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+/* `--chutes` : autant de chutes entières que la fête en laisse le temps ; ensuite, ils restent au-dessus de l'écran. */
+.jeu-confettis i { position: absolute; top: -1rem; left: calc(var(--i) * 4.1%); width: 0.6rem; height: 1rem; background: hsl(calc(var(--i) * 67) 80% 55%); animation: jeu-tombe 2.6s calc(var(--i) * -0.23s) linear var(--chutes); }
 /* Texte agrandi : la carte ne s'élargit pas au-delà de l'écran, les phrases passent à la ligne. */
 .jeu-bravo { text-align: center; }
 /* Leur texte grossit moins que le reste : les trois boutons doivent laisser de la place au bilan. */
@@ -156,6 +162,20 @@
   .jeu-suite .principal { flex-basis: auto; }
   .jeu-voile { padding: 6px; }
   .jeu-voile .jeu-bravo { max-height: calc(100dvh - 12px); }
+}
+/* Écran large : la fête à gauche, la carte à droite. */
+@media (min-aspect-ratio: 4/3) {
+  .jeu-partie.finie { grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  .jeu-voile { grid-area: 1 / 2; padding: min(1rem, 16px); }
+  .jeu-bravo { max-width: min(28rem, 62vw); }
+}
+/* Téléphone couché : « Bravo ! » et ses étoiles sur une ligne, pour que les boutons tiennent sur deux rangées. */
+@media (max-height: 30rem) and (min-aspect-ratio: 4/3) {
+  .jeu-bravo { flex-flow: row wrap; justify-content: center; max-width: min(19rem, 62vw); }
+  /* Trois animaux à qui passer la main : il faut la largeur pour une seule rangée. */
+  .jeu-bravo:has(.jeu-apres):has(.jeu-relais > :nth-child(3)) { max-width: min(28rem, 62vw); }
+  .jeu-bravo > :is(.jeu-bilan, .jeu-suite) { flex: 1 0 100%; }
+  .jeu-bilan { justify-content: center; }
 }
 @keyframes jeu-tombe { to { transform: translateY(110vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .jeu-confettis { display: none; } :is(.jeu-commandes, .jeu-aiguillages) .appel { animation: none; } }

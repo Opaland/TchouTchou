@@ -5,6 +5,7 @@ import type { Scene } from '@babylonjs/core/scene'
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import type { GenreVehicule } from '../domaine/trains'
 import type { Forme } from '../domaine/partie'
+import { visage, type Visage } from './visage'
 import { anneau, bloc, boule, embleme, figer, maillage, marquerRepere, peinture, rouleau, tourne, type Genre } from './outils'
 
 export interface Objet {
@@ -24,6 +25,8 @@ export interface Objet {
   gabarit?: number
   /** D'où l'on regarde depuis la cabine : en avant du milieu et en hauteur, en centimètres. */
   poste?: { avance: number; haut: number }
+  /** Celui de la locomotive. */
+  visage?: Visage
   maillages: Mesh[]
 }
 
@@ -274,7 +277,8 @@ function locomotive(scene: Scene, couleur: string): Objet {
   phare.position.set(6.1, 7.65, 0)
   const assis = new TransformNode('assis', scene)
   assis.parent = racine
-  return { racine, rouler, loco: true, cheminee, phare, assis, maillages }
+  // Sur la porte ronde de la boîte à fumée.
+  return { racine, rouler, loco: true, cheminee, phare, assis, maillages, visage: visage(scene, racine, { x: 6.05, y: 5.5, rayon: 1.75 }) }
 }
 
 function wagon(scene: Scene, couleur: string): Objet {

@@ -5,6 +5,7 @@ import type { Catalogue } from '../../domaine/circuit'
 import { lirePreferences, ecrirePreferences } from '../../etat/preferences'
 import { creerSon, type SonTrain } from '../../trois/son'
 import { aiguillageBloque, avancer, bilan, gareSous, basculer, commander, creerPartie, etoiles, etoilesEnJeu, inverser, type Niveau, type Partie } from '../domaine/partie'
+import { avancerFete, creerFete, type Fete } from '../domaine/fete'
 import { sensVoie, type SensVoie } from '../domaine/places'
 import { recordGarde, type Etoiles as Records } from '../progression'
 import { aiguillages } from '../domaine/reseau'
@@ -111,8 +112,11 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   const [message, setMessage] = useState('')
   const [choc, setChoc] = useState(false)
   const [aConfirmer, setAConfirmer] = useState(false)
+  const [dureeFete, setDureeFete] = useState(0)
+  const fini = tableau.etoiles > 0
   // « Rejouer » ou un animal touchés deux fois : le second appui ne doit pas lancer la partie qui s'ouvre dessous.
-  const garde = useGarde(essai)
+  // Et la carte de fin vient sous le doigt qui appuyait sur « Arrêt » : cet appui-là n'est pas pour elle.
+  const garde = useGarde(`${essai}-${fini}`)
   const titre = useRef<HTMLHeadingElement>(null)
   // Un message dit ce qui vient d'arriver, puis laisse la table libre.
   useEffect(() => {
@@ -163,9 +167,13 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
     let depuis = 1
     let roulait = false
     let dessin: SceneJeu
+    let fete: Fete | null = null
+    /** Le dernier train qui a amené quelqu'un : c'est lui qu'on fête. */
+    let vainqueur = ''
+    const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     try {
       dessin = creerSceneJeu(toile.current, () => partie.current!, cat, {
-        calme: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        calme,
         fumee: lirePreferences().fumee,
         aiguillage: (id) => {
           if (!garde.ignore()) bascule(id)
@@ -174,8 +182,16 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
         fiche,
         image: (dt) => {
           avancer(p, dt)
+          if (fete) {
+            const avant = fete.temps
+            avancerFete(fete, dt)
+            son.current?.definirVitesse(Math.min(1, Math.abs(fete.vue.rames.find((r) => r.id === fete!.heros)!.vitesse) / VITESSES.vite))
+            // Un coup de klaxon, et le tour d'honneur part.
+            if (fete.distance > 0 && avant < 1 && fete.temps >= 1) son.current?.avertir()
+            return
+          }
           const moi = p.rames.find((r) => r.id === choisi.current)
-          son.current?.definirVitesse(moi && !p.gagnee ? moi.vitesse / VITESSES.vite : 0)
+          son.current?.definirVitesse(moi ? moi.vitesse / VITESSES.vite : 0)
           // Arrêté loin de toute gare : le dire, sinon rien ne se passe et on ne sait pas pourquoi.
           const arrete = Boolean(moi && roulait && moi.vitesse === 0 && moi.cran < 0 && !gareSous(p, moi))
           roulait = Boolean(moi && moi.vitesse > 0)
@@ -195,12 +211,17 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
               son.current?.monter(e.combien)
             }
             if (e.genre === 'arrive') {
+              vainqueur = e.rame
               setMessage(`${e.combien} ${e.combien > 1 ? 'voyageurs sont arrivés' : 'voyageur est arrivé'} !`)
               son.current?.tinter()
             }
             if (e.genre === 'gagne') {
+              // Les étoiles d'abord : elles sont gardées, quoi que fasse la fête.
               gagneRef.current(etoiles(p))
               if (sonPermis.current) jouerFete()
+              fete = creerFete(p, vainqueur || choisi.current, calme || !lirePreferences().secousses)
+              dessin.feter(fete)
+              setDureeFete(fete.duree)
             }
           }
           depuis += dt
@@ -340,7 +361,6 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   const gare = (id: string) => niveau.gares.find((g) => g.id === id)!
   /** Le rang de l'aiguillage qui clignote ; -1 : aucun. */
   const appele = tableau.lecon === 'aiguiller' ? tableau.aiguillages.findIndex((a) => a.id === niveau.dAbord) : -1
-  const fini = tableau.etoiles > 0
   const record = records && fini ? recordGarde(records, niveau.id, tableau.etoiles) : null
   // À l'arrivée, et quand « Rejouer » retire la carte de fin : au clavier, on repart du titre.
   useEffect(() => {
@@ -357,7 +377,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   }
 
   return (
-    <div className="jeu-partie" {...garde.props} onPointerDownCapture={(e) => {
+    <div className={fini ? 'jeu-partie finie' : 'jeu-partie'} {...garde.props} onPointerDownCapture={(e) => {
       garde.props.onPointerDownCapture(e)
       reveiller()
     }}>
@@ -449,7 +469,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
         </div>
       </footer>
       {fini && (
-        <CarteFin joueur={joueur} etoiles={tableau.etoiles} record={record} bilan={tableau.bilan} relais={relais} suivant={suivant} rejouer={recommencer} retour={retour} />
+        <CarteFin joueur={joueur} etoiles={tableau.etoiles} record={record} bilan={tableau.bilan} relais={relais} duree={dureeFete} suivant={suivant} rejouer={recommencer} retour={retour} />
       )}
     </div>
   )

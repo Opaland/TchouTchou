@@ -10,6 +10,7 @@ import { construireLocomotive, construireWagon, placerBielle, type Forme } from 
 import { LONGUEURS } from '../domaine/trains'
 import { peinture, U as MM } from './outils'
 import type { Objet } from './vehicules'
+import { placeVisage, visage } from './visage'
 
 /** Les jouets d'« En relief » sont à la taille du bois ; les trains du jeu, plus gros pour se voir. */
 const GROSSIR = 1.7
@@ -69,6 +70,7 @@ export function trainFiche(scene: Scene, modele: ModeleLoco, genres: readonly Ge
     }
     for (const m of maillages) m.metadata = { menu: true }
     for (const lot of v.caisse) montrer(lot, caisse)
+    const nez = tete ? placeVisage(maillages) : null
     const repere = (nom: string, x: number, y: number) => {
       const n = new TransformNode(nom, scene)
       n.parent = caisse
@@ -83,6 +85,7 @@ export function trainFiche(scene: Scene, modele: ModeleLoco, genres: readonly Ge
       assise,
       gabarit: echelle / GROSSIR,
       ...(tete ? { poste } : {}),
+      ...(nez ? { visage: visage(scene, racine, nez) } : {}),
       assis: repere('assis', 0, 0),
       ...(tete ? { phare: repere('phare', ((v.avant ?? 30) + 1) * U, 20 * U) } : {}),
       ...(v.cheminee ? { cheminee: repere('bouche', v.cheminee[2] * U, v.cheminee[1] * U) } : {}),
