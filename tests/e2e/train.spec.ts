@@ -1075,6 +1075,15 @@ for (const fenetre of [
           const bord = parseFloat(getComputedStyle(b).borderLeftWidth)
           return mot.left < r.left + bord || mot.right > r.right - bord || mot.bottom > r.bottom - bord
         }),
+        // Le mot lui-même, pas la boîte qui l'entoure : ce qu'il reste de blanc de chaque côté.
+        bords: choix.map((b) => {
+          const mot = document.createRange()
+          mot.selectNodeContents(b.querySelector('span')!)
+          const [m, r] = [mot.getBoundingClientRect(), b.getBoundingClientRect()]
+          const bord = parseFloat(getComputedStyle(b).borderLeftWidth)
+          return Math.min(m.left - r.left, r.right - m.right) - bord
+        }),
+        ecart: choix[1]!.getBoundingClientRect().left - choix[0]!.getBoundingClientRect().right,
         // Le dessin non plus ne sort pas de son bouton.
         dessinsDehors: choix.map((b) => {
           const d = b.querySelector('svg')!.getBoundingClientRect()
@@ -1090,8 +1099,11 @@ for (const fenetre of [
     expect(mesures.defile).toBe(fenetre.defile)
     expect(mesures.debords).toEqual(Array(8).fill(false))
     expect(mesures.dessinsDehors).toEqual(Array(8).fill(false))
-    // Un enfant qui commence à lire déchiffre le nom : jamais plus petit que 11 px.
-    expect(Math.min(...mesures.polices), `tailles des noms : ${mesures.polices.join(', ')}`).toBeGreaterThanOrEqual(11)
+    // Un enfant qui commence à lire déchiffre le nom : jamais plus petit que 12 px, et il garde un peu de bord.
+    expect(Math.min(...mesures.polices), `tailles des noms : ${mesures.polices.join(', ')}`).toBeGreaterThanOrEqual(12)
+    if (fenetre.width >= 384) expect(Math.min(...mesures.bords), `du nom au bord : ${mesures.bords.map((b) => b.toFixed(1)).join(', ')}`).toBeGreaterThanOrEqual(3)
+    // Un petit doigt qui vise un train ne touche pas son voisin.
+    if (!fenetre.defile) expect(mesures.ecart).toBeGreaterThanOrEqual(8)
     type Boite = { g: number; h: number; d: number; b: number }
     const seChevauchent = (a: Boite, b: Boite) => a.g < b.d - 0.5 && b.g < a.d - 0.5 && a.h < b.b - 0.5 && b.h < a.b - 0.5
     const visibles = mesures.choix.filter((r) => r.d - r.g > 0.5)
@@ -1109,6 +1121,8 @@ for (const fenetre of [
     // Ce qu'on voit des huit trains ne prend pas plus du tiers de la scène : on voit encore la voie.
     const aire = visibles.reduce((s, r) => s + (r.d - r.g) * (r.b - r.h), 0)
     expect(aire / ((mesures.scene.d - mesures.scene.g) * (mesures.scene.b - mesures.scene.h))).toBeLessThan(1 / 3)
+
+    if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/trains-${fenetre.width}x${fenetre.height}.png` })
 
     // Debout, le choix et les commandes laissent voir plus de la moitié de la scène.
     if (fenetre.height > 700) {
