@@ -1,6 +1,7 @@
 /** La carte « Bravo ! » : ce qui a été gagné, et à qui le tour. */
 import { useRef, useState, type MouseEvent } from 'react'
 import { lirePreferences } from '../../etat/preferences'
+import { delaiDappui } from '../../vues/appui'
 import { typo } from '../../vues/typo'
 import type { bilan } from '../domaine/partie'
 import type { Joueur } from '../progression'
@@ -64,7 +65,7 @@ export function CarteFin({ joueur, etoiles, record, bilan, relais, duree, suivan
     setAnimaux(etat)
   }
   const sansDoubleAppui = (e: MouseEvent) => {
-    if (e.detail > 0 && e.timeStamp - change.current < DELAI_MEME_GESTE) {
+    if (e.detail > 0 && e.timeStamp - change.current < delaiDappui(DELAI_MEME_GESTE)) {
       e.stopPropagation()
       e.preventDefault()
     }

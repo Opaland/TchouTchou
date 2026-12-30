@@ -15,6 +15,9 @@ export const BITUME = '#6b7078'
 /** Le tunnel : un violet que rien d'autre ne porte, pour ne pas le prendre pour la route grise. */
 export const TUNNEL = '#a37fd6'
 
+/** Une couleur par clochette, du do au si. Ce n'est pas elle qui les distingue : la grave est grosse, l'aiguë petite et haut perchée. */
+export const TEINTES_NOTES = ['#d6453d', '#ef8a2b', '#f2cf3b', '#58a94a', '#2f9fb3', '#3f63b8', '#8a55b5']
+
 export type Teinte = { fond: string; lisere: string }
 
 /** Ce qui se dessine en plus du rail : sa couleur, et le liseré qui la détache du feutre et du bois. */

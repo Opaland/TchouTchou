@@ -9,7 +9,7 @@ import { direMontage } from '../etat/titre'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
-import { DELAI_DOUBLE_APPUI, sansRepetition, useDeuxGestes, useGardeVisible, useSansDoubleAppui } from './appui'
+import { delaiDappui, sansRepetition, useDeuxGestes, useGardeVisible, useSansDoubleAppui } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
 import { lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, lireFete, useLecture } from './lecture'
@@ -77,7 +77,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
    */
   const dernierMarquage = useRef(Number.NEGATIVE_INFINITY)
   // Pareil après la dernière pièce, posée ou introuvable : ces boutons arrivent sous le doigt qui la disait.
-  const sortieTropTot = (instant: number) => garde.tropTot(instant) || instant - dernierMarquage.current < DELAI_DOUBLE_APPUI
+  const sortieTropTot = (instant: number) => garde.tropTot(instant) || instant - dernierMarquage.current < delaiDappui()
   const total = elements.length
   const fini = etape >= total
   // L'écran reste allumé pendant le montage : les mains sont sur les rails, pas sur le téléphone.
@@ -170,7 +170,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     setAnnonceReprise(false)
   }
   const echanger = (instant: number) => {
-    if (!propose || garde.depuis(instant) < DELAI_DOUBLE_APPUI) return
+    if (!propose || garde.depuis(instant) < delaiDappui()) return
     garde.partir(instant)
     setAvantEchange({ elements, rang: etape })
     setElements(propose.elements)

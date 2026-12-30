@@ -57,6 +57,103 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Si la sauvegarde se perd ou s’abîme, les autres caisses reviennent d’un double gardé à
   côté. Les rails de celle qui était ouverte ne reviennent pas, et l’écran le dit.
 
+## 1.13.0 — 30 décembre 2026
+
+### L’application
+
+#### Nouveautés
+
+- **Déplacer un meuble sans glisser.** Dans « Ma pièce », on touche un meuble, puis
+  l’endroit où il va : il s’y pose, contre le mur si l’on touche tout au bord. Une phrase
+  dit à chaque fois quoi toucher ensuite. « Défaire » le ramène, même après l’avoir un peu
+  poussé, et les meubles retirés reviennent aussi, l’un après l’autre. Au téléphone, la
+  phrase et « Défaire » sont au-dessus du plan, en vue dès qu’il l’est. Faire défiler la
+  page ne bouge pas le meuble, un doigt qui tremble non plus. Le glisser et les flèches du
+  clavier marchent toujours.
+- **« Appuis lents », pour une main qui touche deux fois sans le vouloir.** Dans Réglages,
+  « Au calme », cette case fait ignorer un second appui au même endroit pendant un peu plus
+  d’une seconde, dans toute l’application et dans le jeu : l’aiguillage ne revient pas,
+  « Demi-tour », « Nuit » et « Son » ne se défont pas, un coffret ne s’ajoute pas deux fois,
+  « Vider la caisse » et « Recommencer » attendent un second appui posé, et une case à
+  cocher, celle-ci comprise, ne se décoche pas aussitôt. Les « + » et « − »
+  des comptes et le klaxon répondent toujours. La case part avec la copie de secours. Sans
+  elle, rien ne change. Pas encore essayé sur un vrai téléphone.
+
+### Le moteur
+
+#### Préparations
+
+- Un meuble sait se ranger autour du point touché, sans traverser un mur.
+
+## 1.12.0 — 30 décembre 2026
+
+### L’application
+
+#### Nouveautés
+
+- **« Surprends-moi ».** Dans « Idées », sous le premier circuit, un gros bouton
+  ouvre tout de suite un circuit faisable avec la caisse, le train en marche. Tant
+  qu’il en reste, c’est un circuit jamais montré. Il suit « Je veux… », la pièce
+  dessinée et les circuits écartés.
+- **« Le circuit du jour ».** À côté, un circuit qui reste le même toute la journée
+  pour une même caisse et une même pièce, et change le lendemain. Si vous l’écartez,
+  un autre prend sa place. Quand il n’en reste que deux, ils alternent.
+- **« Combien de rails ? »** Dans « Je veux… », deux gros boutons, moins et plus,
+  choisissent la taille du circuit. L’écart accepté est écrit : « environ 30 rails,
+  de 27 à 33 », sans dépasser les rails de la caisse, ni 600. Quand rien n’est trouvé,
+  l’écran dit le nombre le plus proche trouvé et le propose d’un appui ; un autre
+  bouton cherche encore.
+
+### Le moteur
+
+#### Nouveautés
+
+- **Chercher un circuit d’une taille donnée**, d’un rond de 8 rails à presque toute
+  une caisse de 500 pièces. Dans une petite pièce, la recherche essaie beaucoup plus
+  de formes avant de répondre qu’elle n’a rien trouvé.
+
+## 1.11.0 — 30 décembre 2026
+
+### L’application
+
+#### Nouveautés
+
+- **Annuler et refaire dans l’atelier.** Deux boutons à côté du plan reviennent
+  sur chaque geste, autant de fois qu’on veut : une pièce posée ou retirée, un
+  rail changé au milieu, « Finir tout seul », « Tout effacer ». Le message du
+  haut dit ce qui vient d’être annulé ou refait. Au clavier : Ctrl+Z et Ctrl+Y
+  (Cmd+Z et Cmd+Maj+Z sur Mac). On ne revient jamais sur les gestes d’un autre
+  circuit ; recharger la page oublie les gestes, mais garde le circuit. « Retirer la
+  dernière pièce » reste, avec un signe moins : la flèche est pour « Annuler ».
+
+### Le moteur
+
+#### Préparations techniques
+
+- L’histoire des gestes ne retient que ce que chacun a changé, pas le circuit
+  entier : elle reste légère même avec 600 pièces, et n’est pas écrite sur l’appareil.
+
+## 1.10.0 — 30 décembre 2026
+
+### L’application
+
+#### Préparations
+
+- **La nouvelle vue en relief, encore en chantier, se conduit et s’écoute.** La petite
+  carte montre où roule le train. « Pupitre » met le compteur et la manette à la place
+  des trois boutons. « Clochettes » ouvre la partition : le train joue l’air en roulant,
+  chaque note saute quand il la joue. Les clochettes elles-mêmes ne se voient pas encore
+  le long de la voie. Le train s’entend, avec un bouton pour le faire taire et son
+  klaxon. Pas encore essayé sur un vrai téléphone.
+- **On compare plus facilement les deux vues en relief.** L’angle choisi dans l’une se
+  retrouve dans l’autre. Téléphone couché, l’image et les deux boutons qui comparent
+  tiennent ensemble dans l’écran.
+
+#### Préparations techniques
+
+- **La petite carte, la partition et le pupitre ne dépendent plus du moteur 3D** : un
+  même parcours les vérifie dans les deux vues.
+
 ## 1.9.0 — 30 décembre 2026
 
 ### L’application

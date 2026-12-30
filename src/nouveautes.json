@@ -1,9 +1,9 @@
 {
-  "version": "1.9.0",
+  "version": "1.13.0",
   "date": "2026-12-30",
   "points": [
-    "TchouTchou peut s’installer sur l’écran d’accueil et dit quand on peut couper Internet.",
-    "Le guide de montage se lit à voix haute, et le plan de « Ma pièce » passe en couleurs.",
-    "Dans « Chef de gare », on joue chacun son tour, et la victoire devient une vraie fête."
+    "Dans « Ma pièce », on touche un meuble puis l’endroit où il va, sans glisser.",
+    "« Défaire » ramène les meubles déplacés ou retirés, l’un après l’autre.",
+    "« Appuis lents », dans « Au calme », ignore les appuis en double."
   ]
 }

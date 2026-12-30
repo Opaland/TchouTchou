@@ -258,7 +258,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Sauf la consigne de la caméra : sans elle, on ne saurait pas quoi faire. Elle l'emporte aussi sur la fiche à très gros texte. */
 .fiche .scene .commandes .aide.consigne-ra, .scene .commandes .aide.consigne-ra { display: block; }
 /* Le temps du chantier Babylon : ce que la nouvelle vue ne montre pas encore, et les deux boutons qui comparent, plus discrets que les modes. */
-.scene .en-chantier { flex: 0 1 auto; max-width: calc(100% - min(4.2rem, 90px)); box-sizing: border-box; margin: 0 auto 0 0; align-self: center; background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: min(0.85rem, 18px); line-height: 1.3; pointer-events: none; }
+.scene .en-chantier { flex: 0 1 auto; max-width: max(6rem, 100% - 11.4rem); box-sizing: border-box; margin: 0 auto 0 0; align-self: center; background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: min(0.85rem, 18px); line-height: 1.3; pointer-events: none; }
 .comparer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; max-width: 22rem; }
 .comparer button { min-width: 0; min-height: 44px; padding: 0.2rem 0.5rem; border: 2px solid var(--vert); border-radius: 1rem; background: transparent; color: var(--vert); overflow-wrap: anywhere; }
 .comparer button[aria-pressed='true'] { background: var(--blanc); font-weight: 700; box-shadow: inset 0 -4px 0 var(--vert); }
@@ -266,6 +266,20 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* « Tout voir » : rond, à droite du levier. Faute de place (texte très grossi), il va au-dessus : le levier ne bouge pas sous le doigt. */
 .scene.chantier .commandes { flex-wrap: wrap-reverse; align-items: flex-start; }
 .scene.chantier .commandes .ligne { order: 1; }
+.scene.chantier .pile { align-self: flex-start; }
+/* La partition s'ouvre au-dessus des vitesses : elles restent sous le doigt. */
+.scene.chantier .partition { order: 1; }
+/* Au pupitre, la ligne est pleine : « Tout voir » se pose au-dessus de la pile, ou à côté sur un écran bas, sans rien pousser. */
+.scene.chantier .pupitre + .pile { position: relative; }
+.scene.chantier .pile .tout-voir { position: absolute; left: 50%; bottom: calc(100% + 0.4rem); transform: translateX(-50%); }
+@media (max-width: 22.5rem) { .scene .en-chantier { max-width: max(5.1rem, 100% - 8.9rem); padding-inline: 0.4rem; } }
+@media (max-height: 34rem) {
+  .scene.chantier .levier + .pile { flex-direction: row; }
+  .scene.chantier .pile .tout-voir { left: calc(100% + 0.5rem); bottom: 0; transform: none; }
+  /* Couché, l'image et les deux boutons qui comparent tiennent ensemble dans l'écran. */
+  .fiche:not(.montage) .tapis:has(.scene.chantier):not(:has(.pupitre, .partition)) { height: calc(100dvh - 1.5rem - 62px); min-height: 238px; }
+}
+@media (max-height: 23rem) { .scene.chantier .aide:not(.info) { display: none; } }
 .scene .tout-voir {
   flex: none; margin-left: auto; width: min(4.1rem, 20vw, 84px); height: min(4.1rem, 20vw, 84px); min-width: 60px; min-height: 60px; padding: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -795,6 +809,12 @@ details.autres > .pieces { margin-top: 0.4rem; }
 /* Le plan prend la hauteur que les pièces et les outils lui laissent : tout tient à l'écran, sans défiler. */
 .atelier .tapis { height: clamp(7rem, calc(100dvh - 32.4rem), 26rem); }
 .atelier .consigne { max-width: none; font-weight: 700; }
+/* « Annuler » et « Refaire » se tiennent à côté du plan : ni la palette ni les outils ne descendent.
+   Texte agrandi : ils passent dessous, côte à côte. */
+.atelier .plan-et-gestes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.atelier .plan-et-gestes .tapis { flex: 999 1 10.5rem; min-width: 0; }
+.histoire { flex: 1 0 4.9rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr)); gap: 0.5rem; align-content: end; }
+.histoire .bouton { flex-direction: column; justify-content: center; gap: 0.1rem; min-height: 3.35rem; padding: 0.2rem; font-size: 0.95rem; line-height: 1.15; }
 /* Deux tiroirs, seulement quand la caisse a des pièces spéciales : le plan leur cède leur hauteur. */
 .tiroirs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4rem), 1fr)); gap: 0.75rem; }
 .tiroirs .bouton { justify-content: center; min-height: 3rem; padding: 0.2rem 0.6rem; line-height: 1.15; font-size: 0.95rem; }
@@ -866,6 +886,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .palette { --ecart: 0.45rem; }
   .geste { padding-inline: 0.1rem; }
 }
+@media (max-width: 21.5rem) and (max-height: 50rem) { .atelier .palette { row-gap: 0.45rem; } .histoire { gap: 0.35rem; } }
 /* Téléphone court (petit écran, barres du navigateur) : tout se resserre pour que les outils restent à l'écran. */
 @media (max-height: 50rem) and (max-width: 35.99rem) {
   .atelier { gap: 0.5rem; padding-bottom: 0.6rem; }
@@ -882,7 +903,12 @@ details.autres > .pieces { margin-top: 0.4rem; }
 @media (max-height: 32rem) and (min-width: 36rem) {
   .atelier { max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 0.75rem; align-items: start; }
   .atelier > * { grid-column: 2; }
-  .atelier .tapis, .atelier.a-tiroirs .tapis { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 0.5rem; height: calc(100dvh - 1rem); }
+  .atelier .plan-et-gestes { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 0.5rem; height: calc(100dvh - 1rem); }
+  /* Le dessin ne compte pas dans la hauteur : texte agrandi, les deux boutons restent à l’écran sous le plan collé. */
+  .atelier .plan-et-gestes .tapis, .atelier.a-tiroirs .plan-et-gestes .tapis { position: relative; height: auto; min-height: 5rem; }
+  .histoire { grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr)); gap: 0.35rem; }
+  .histoire .bouton { font-size: 0.9rem; }
+  .atelier .plan-et-gestes .plan { position: absolute; inset: 0.5rem; width: calc(100% - 1rem); height: calc(100% - 1rem); }
   .atelier .etat { position: sticky; top: 0.25rem; z-index: 2; font-size: 0.9rem; }
   .palette { --colonnes: 4; --ecart: 0.5rem; row-gap: 0.75rem; }
   .geste .quoi { font-size: 0.78rem; }
@@ -894,7 +920,9 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .atelier .palette, .atelier .tiroirs, .atelier .garder, .atelier .consigne, .atelier .note, .atelier .etat, .fiche .demande { display: none; }
   .atelier .entete:has(.nom-imprime) h1 { display: none; }
   .atelier .nom-imprime { display: block; font-size: 2rem; font-weight: 800; }
-  .atelier .tapis { height: 14cm; position: static; }
+  .atelier .plan-et-gestes { display: block; position: static; height: auto; }
+  .atelier .histoire { display: none; }
+  .atelier .plan-et-gestes .tapis { height: 14cm; }
 }
 /* Dans l'atelier, le menu est rangé : pas de place à lui garder sous la page, qui tient ainsi sans défiler. */
 main:has(.atelier) { padding-bottom: 0; }
@@ -908,15 +936,33 @@ main:has(.atelier) { padding-bottom: 0; }
 .cadre-piece .plan-piece { height: auto; }
 /* L'anneau de focus d'un meuble collé au mur dépasse du plan : il n'est pas rogné. */
 .plan-piece.editable { overflow: visible; }
+.plan-piece.editable[data-choisi] { cursor: pointer; }
 .plan-piece.editable .meuble { cursor: grab; outline: none; }
 .plan-piece.editable .meuble, .plan-piece.editable .meuble * { touch-action: none; }
 .plan-piece.editable .meuble:active { cursor: grabbing; }
 .plan-piece.editable .meuble .anneau { display: none; }
 .plan-piece.editable .meuble:focus-visible .anneau { display: inline; }
 .etabli, .a-cote { display: grid; gap: 1rem; align-content: start; }
+.mot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 /* Écran large : le message et les boutons du meuble choisi à côté du plan, jamais sous la barre du bas. */
 @media (min-width: 36rem) {
-  .etabli { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; }
+  .etabli { grid-template: 'plan mot' auto 'plan cote' 1fr / minmax(0, 1fr) 17rem; align-items: start; }
+  .etabli > .suivi { grid-area: mot; }
+  .etabli > .cadre-piece { grid-area: plan; }
+  .etabli > .a-cote { grid-area: cote; }
+}
+/*
+ * Téléphone : le message et « Défaire » au-dessus du plan, collés en haut de l'écran, dans une place toujours gardée. Ils se
+ * voient dès qu'on voit le plan, et leur arrivée ne le fait bouger ni sous le doigt ni ailleurs. Trop long, un message descend sur le plan.
+ */
+@media (max-width: 35.99rem) {
+  .ma-piece { --mot: 5.6rem; container-type: inline-size; }
+  .etabli { gap: 0.6rem; }
+  .etabli > .suivi { position: sticky; top: 0; z-index: 2; height: var(--mot); display: block; }
+  .etabli .mot { min-height: 100%; flex-wrap: nowrap; background: var(--page); }
+  .mot p { flex: 1 1 0; }
+  .mot .bouton { flex: none; }
+  .en-toutes-lettres { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* Écran bas (téléphone couché) : le plan dépasse l'écran plutôt que de rapetisser, sinon ses meubles ne s'attrapent plus au doigt. En pixels aussi : un texte grossi n'agrandit pas les doigts. */
 @media (max-height: 600px) {
@@ -929,14 +975,12 @@ main:has(.atelier) { padding-bottom: 0; }
   .etabli .cadre-piece { position: sticky; top: var(--plan-haut); z-index: 1; }
 }
 @media (max-width: 35.99rem) and (min-height: 601px) {
-  .etabli { display: flex; flex-direction: column; }
+  .etabli { display: flex; flex-direction: column; --plan-haut: calc(var(--mot) + 0.6rem + min(0px, 100dvh - var(--menu, 5.4rem) - var(--barre, 0px) - var(--plan-max, 30rem) - var(--mot) - 5.6rem)); }
   .etabli .a-cote :is(input, button) { scroll-margin-top: calc(var(--plan-max) + 3.5rem + var(--plan-haut)); }
 }
 /* Téléphone, barre du bas collée : le plan laisse la place du message et des boutons du meuble au-dessus d'elle. */
 @media (max-width: 35.99rem) and (min-height: 601px) {
   .ma-piece { --a-cote: 18.5rem; --plan-max: min(55dvh, 30rem, max(12rem, calc(100dvh - var(--menu, 5.4rem) - var(--a-cote)))); }
-  /* Un meuble remis alors qu'il en reste à remettre : « Remettre le meuble » s'ajoute aux boutons du meuble choisi, le plan lui fait place. */
-  .ma-piece:has(.suivi .bouton):has(.meuble-choisi) { --a-cote: 22.7rem; }
 }
 .ajout-meuble, .meubles { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 /* Les boutons qu'un enfant touche : 60 px de haut, 12 px d'écart. */
@@ -971,6 +1015,19 @@ main:has(.atelier) { padding-bottom: 0; }
 /* Écran bas (portable zoomé à 200 %, petit téléphone) : collée, la barre cacherait les champs et les boutons du meuble ; elle reprend sa place en fin de page. */
 @media (max-height: 600px) {
   .barre-bas { position: static; border-top: 0; }
+}
+/*
+ * Texte très grossi au téléphone : le message, « Défaire » et le plan prennent tout l'écran. La barre reprend sa place en fin de
+ * page, le message garde plus de place et son bouton passe dessous.
+ */
+@media (max-width: 35.99rem) {
+  @container (max-width: 13rem) {
+    .ma-piece > .barre-bas { position: static; border-top: 0; }
+    .etabli { --mot: 6.4rem; gap: 0.3rem; }
+    .etabli .mot { flex-wrap: wrap; align-content: center; gap: 0.2rem 0.75rem; }
+    .mot p { flex: 1 1 100%; line-height: 1.2; }
+    .etabli .mot .bouton { min-height: 60px; padding-block: 0; }
+  }
 }
 /* Ouverte depuis une fiche, le menu est rangé : la barre va jusqu'en bas. */
 .circuit-ouvert .ma-piece { --menu: 0px; }
@@ -1464,7 +1521,8 @@ main:has(.atelier) { padding-bottom: 0; }
     /* Avec « De près » en plus, ils ne tiennent que s'il se réduit à sa loupe ; son nom reste lu à voix haute. */
     .fiche .scene .ligne-voyage:has(.de-pres, .mini-carte) .va-gare { min-width: 0; }
     .fiche .scene .ligne-voyage:has(.de-pres, .mini-carte) .voyage { width: min(6.6rem, 36vw); gap: min(0.5rem, 3vw); padding-inline: min(0.5rem, 2vw); }
-    .fiche .scene .de-pres span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .fiche .scene .de-pres span, .fiche .scene .ligne-voyage:has(.mini-carte) .mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .fiche .scene.chantier .pile .tout-voir { left: auto; right: calc(100% + 0.2rem); transform: none; }
     .fiche .scene .levier { max-width: 100%; }
     /* Le choix des trains couvrait les ronds : une seule rangée, qui défile. */
     .fiche .scene .choix-loco { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 40%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
@@ -1610,3 +1668,14 @@ main:has(.atelier) { padding-bottom: 0; }
 /* Un nom d'un seul tenant, en très gros caractères, passe à la ligne au lieu d'élargir la page. */
 .page > .caisses, .page > .partage { min-width: 0; }
 .caisses, .page > .partage, .question h2, .ecran-idees .chapo, .copie .avis { overflow-wrap: anywhere; }
+/* « Surprends-moi » et « Le circuit du jour » : deux grosses cibles, côte à côte dès que les mots tiennent. */
+.surprise { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); gap: 0.7rem; }
+.surprise .bouton { min-height: 4.25rem; justify-content: center; font-size: 1.1rem; }
+.surprise > p { grid-column: 1 / -1; margin: 0; }
+.surprise > p:empty { position: absolute; }
+/* « Combien de rails ? » : les boutons font 60 px, un enfant les touche. Texte très grossi, ils cèdent à la largeur de l’écran. */
+.taille-voulue { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; justify-items: start; }
+.taille-voulue p { margin: 0; }
+.taille-voulue > p:first-child { font-weight: 700; }
+.je-veux .taille-voulue .compteur button { width: min(3.75rem, 26vw); height: min(3.75rem, 26vw); }
+.taille-voulue .compteur output { min-width: min(3.5rem, 22vw); font-size: 1.6rem; }

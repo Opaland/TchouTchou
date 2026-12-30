@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { VITESSES } from '../../domaine/conduite'
 import type { Catalogue } from '../../domaine/circuit'
 import { lirePreferences, ecrirePreferences } from '../../etat/preferences'
+import { appuisLents } from '../../etat/appuisLents'
+import { delaiDappui } from '../../vues/appui'
 import { creerSon, type SonTrain } from '../../trois/son'
 import { aiguillageBloque, avancer, bilan, gareSous, basculer, commander, creerPartie, etoiles, etoilesEnJeu, inverser, type Niveau, type Partie } from '../domaine/partie'
 import { avancerFete, creerFete, type Fete } from '../domaine/fete'
@@ -112,6 +114,8 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   const [message, setMessage] = useState('')
   const [choc, setChoc] = useState(false)
   const [aConfirmer, setAConfirmer] = useState(false)
+  /** L'instant où « Recommencer » a été armé : avec « Appuis lents », deux touches rapprochées ne le confirment pas. */
+  const arme = useRef(-Infinity)
   const [dureeFete, setDureeFete] = useState(0)
   /** Le klaxon vient de sonner : son bouton s'allume, même le son coupé. */
   const [sonne, setSonne] = useState(0)
@@ -135,7 +139,8 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
     const t = setTimeout(() => {
       setAConfirmer(false)
       setMessage((m) => (m === ENCORE ? '' : m))
-    }, 3000)
+      // Une main lente a besoin de plus de temps pour le second appui.
+    }, appuisLents() ? 6000 : 3000)
     return () => clearTimeout(t)
   }, [aConfirmer])
   useEffect(() => {
@@ -448,9 +453,11 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
           {ambiance === 'brouillard' ? <Picto nom="brouillard" /> : <span aria-hidden="true">{DESSINS_AMBIANCES[ambiance]}</span>}
         </button>
         {/* Un doigt qui traîne n'efface pas la partie : il faut appuyer deux fois. */}
-        <button type="button" className={aConfirmer ? 'jeu-rond sur' : 'jeu-rond'} aria-label="Recommencer" onClick={() => {
-          if (aConfirmer) recommencer()
-          else {
+        <button type="button" className={aConfirmer ? 'jeu-rond sur' : 'jeu-rond'} data-arme={aConfirmer || undefined} aria-label="Recommencer" onClick={(e) => {
+          if (aConfirmer) {
+            if (e.timeStamp - arme.current >= delaiDappui(0)) recommencer()
+          } else {
+            arme.current = e.timeStamp
             setAConfirmer(true)
             setMessage(ENCORE)
           }

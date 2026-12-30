@@ -2,9 +2,8 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Parcours } from '../domaine/conduite'
 import { choisirClochettes, pointClochette, SILENCE, type Melodie } from '../domaine/melodie'
+import { TEINTES_NOTES } from '../vues/couleurs'
 
-/** Une couleur par note. Ce n'est pas elle qui les distingue : la clochette grave est grosse, l'aiguë petite et haut perchée. */
-export const TEINTES = ['#d6453d', '#ef8a2b', '#f2cf3b', '#58a94a', '#2f9fb3', '#3f63b8', '#8a55b5']
 /** Du poteau à la cloche. */
 const BRAS = 13
 const DUREE = 0.9
@@ -84,7 +83,7 @@ export function creerClochettes(monde: THREE.Group, parcours: Parcours, depart: 
       cloches.visible = poteaux.visible = visible
       if (!visible) return
       toutPoser()
-      places.forEach((_, i) => cloches.setColorAt(i, new THREE.Color(TEINTES[Math.max(0, notes[i]!)]!)))
+      places.forEach((_, i) => cloches.setColorAt(i, new THREE.Color(TEINTES_NOTES[Math.max(0, notes[i]!)]!)))
       if (cloches.instanceColor) cloches.instanceColor.needsUpdate = true
     },
     frapper(place) {

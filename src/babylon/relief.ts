@@ -1,7 +1,8 @@
 /**
  * La vue « En relief » dessinée par Babylon, en chantier (issue 646) : la voie, ses pièces particulières, ses piliers,
- * son tunnel, le train qui roule, le pays autour, décors posés à la main et jouets compris, le jour et la nuit, et le
- * jeu de la gare. Le choix du train et le reste des commandes viendront ; la vue de `src/trois` reste la vraie.
+ * son tunnel, le train qui roule, le pays autour, décors posés à la main et jouets compris, le jour et la nuit, le jeu
+ * de la gare, et de quoi nourrir la petite carte, la partition et le pupitre. La cabine et les clochettes dessinées
+ * viendront ; la vue de `src/trois` reste la vraie.
  */
 import '@babylonjs/core/Culling/ray'
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera'
@@ -14,17 +15,19 @@ import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
-import { avancerPartiel, echantillonner, emprise, longueurElement, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
+import { avancerPartiel, echantillonner, emprise, longueurElement, longueurTotale, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
 import { placerCoffret } from '../domaine/coffret'
-import type { Allure } from '../domaine/conduite'
+import type { Allure, Cran } from '../domaine/conduite'
 import { placerDecor } from '../domaine/decor'
 import { situerAvec, type DecorPose } from '../domaine/decor-pose'
 import { arretEnGare } from '../domaine/gare'
 import { MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
 import { MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
+import { choisirClochettes, type Melodie } from '../domaine/melodie'
 import type { Inventaire } from '../domaine/pieces'
-import { niveaux } from '../domaine/relief'
+import { niveaux, type Regard } from '../domaine/relief'
 import { creerServiceGare, type EtatGare } from '../domaine/service-gare'
+import { piecesSonores } from '../domaine/sons'
 import { appuisPoses } from '../domaine/validation'
 import { creerCiel, TEMPS } from '../jeu/rendu/ciel'
 import { creerEffets, type Effets } from '../jeu/rendu/effets'
@@ -33,6 +36,7 @@ import type { Qualite } from '../jeu/rendu/qualite'
 import { coudre, DESSUS } from '../jeu/rendu/voie'
 import { HABITS } from '../vues/couleurs'
 import { ouvrir, type Point3 } from './cadrage'
+import { creerConduite, type Conduite, type Oreille } from './conduite'
 import { creerPaysage } from './paysage'
 import { creerSocle } from './socle'
 import { creerTrain } from './train'
@@ -55,6 +59,8 @@ export interface OptionsRelief {
   origine?: Circuit
   /** Les tunnels à poser dans le paysage ; un seul d'ordinaire. */
   tunnels?: number
+  /** L'angle choisi dans l'autre vue, à retrouver dans celle-ci ; sans lui, le cadrage d'ouverture. */
+  regard?: Regard | null
 }
 
 /** Ce que la scène dit d'elle-même aux parcours de test. */
@@ -91,6 +97,24 @@ export interface Relief {
   allerALaGare: () => boolean
   /** Le levier reprend la main sur un train envoyé à la gare. */
   reprendre: () => void
+  /** Le cran de la manette du poste de conduite ; `null` : ce sont les trois boutons qui commandent. */
+  definirManette: (cran: Cran | null) => void
+  /** La vitesse et la vitesse conseillée, en millimètres par seconde, à chaque image : pour le compteur. */
+  ecouterPupitre: Conduite['ecouterPupitre']
+  /** Où est la locomotive, vue d'en haut, en millimètres : à chaque image. */
+  ecouterPosition: Conduite['ecouterPosition']
+  /** Le point de la voie devant le quai ; `null` sans arrêt en gare. */
+  quai: { x: number; y: number } | null
+  /** L'air que le train joue en roulant ; `null` : aucun. Les clochettes elles-mêmes ne se voient pas encore. */
+  definirMelodie: (melodie: Melodie | null) => void
+  ecouterClochettes: Conduite['ecouterClochettes']
+  /** Un panneau couvre l'image : ce qui est pris en haut (boutons) et en bas (panneau), en pixels. Le circuit se cadre entre les deux. */
+  couvrir: (haut: number, bas: number) => void
+  ecouterBruits: (oreille: Oreille | null) => void
+  /** Ce qui se voit quand on siffle : un sursaut, et un jet de vapeur s'il y en a. */
+  avertir: () => void
+  /** D'où l'on regarde, si l'on a bougé la vue ; `null` : c'est le cadrage d'ouverture. */
+  regard: () => Regard | null
   /** Reçoit le jeu de la gare à chaque changement, et tout de suite son état du moment (`null` : pas d'arrêt en gare). `arrive` : le train qu'on y envoyait vient de s'arrêter. */
   ecouterGare: (ecoute: (etat: EtatGare | null, arrive: boolean) => void) => void
   /** Ce que ce point de la toile, en pixels CSS, touche dans le paysage. Chaque cible est au moins grande comme un doigt. */
@@ -100,6 +124,8 @@ export interface Relief {
   sonde: () => SondeRelief
   detruire: () => void
 }
+
+const versPlan = (p: Vector3) => ({ x: p.x / U, y: p.z / U, z: p.y / U })
 
 const OUVERTURE = (50 * Math.PI) / 180
 /** Le temps que met la vue à revenir sur tout le circuit, en secondes. */
@@ -147,7 +173,8 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
     return [-1, 1].flatMap((cote) => [0, DESSUS + TRAIN].map((h) => auSol(p.x - (Math.sin(cap) * cote * largeur) / 2, p.y + (Math.cos(cap) * cote * largeur) / 2, p.z + h).asArray() as Point3))
   })
   // Ce que la famille a posé ; un passage à niveau posé à la main habille sa droite comme la pièce de la caisse.
-  const aLaMain = situerAvec(o.decors ?? [], circuit, cat, largeur, o.origine).map((d) => d.decor)
+  const situes = situerAvec(o.decors ?? [], circuit, cat, largeur, o.origine)
+  const aLaMain = situes.map((d) => d.decor)
   const pieces = piecesPosees(circuit, cat, aLaMain.flatMap((d) => (d.genre === 'passage' ? [{ ...d, z: 0 }] : [])))
   coins.push(...coinsDesPieces(pieces, largeur).map((v) => v.asArray() as Point3))
   const depart = ouvrir(coins, OUVERTURE, 1)
@@ -206,24 +233,29 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   // Des voyageurs attendent sur le quai ; ils montent quand le train s'arrête devant eux, et d'autres arrivent quand il est reparti.
   const arret = train && arretEnGare(circuit, cat, decor)
   const service = train && arret !== null ? creerServiceGare(arret, train.tour, train.longueur) : null
-  let allure: Allure = 'arret'
+  /** Les fichiers de la sonnette et de la clochette du rail suivent le même chemin que le train. */
+  const passagesPoses = situes.flatMap(({ decor, rang }) => (decor.genre === 'passage' && rang !== undefined ? [rang] : []))
+  const conduite = train && creerConduite(train, {
+    service,
+    arret,
+    sonores: piecesSonores(circuit, echantillonner(circuit, cat, 6), cat, passagesPoses),
+    clochettes: () => choisirClochettes(train.parcours, arret ?? 0, decor, longueurTotale(circuit, cat)).map((c) => c.place),
+  })
   let direGare: (etat: EtatGare | null, arrive: boolean) => void = () => {}
   pays.vie.definirVoyageurs(service?.etat.attendent ?? 0, true)
   pays.placer()
   const rouler = (dt: number) => {
-    if (!train || !service) return train?.avancer(dt)
-    const { attendent } = service.etat
-    train.avancer(dt, service.conduire(train.distance, train.vitesse, allure))
-    const { change, arrive } = service.constater(train.distance, train.vitesse, dt)
-    if (arrive) allure = 'arret'
+    const attendent = service?.etat.attendent
+    const constat = conduite?.avancer(dt)
+    if (!service || !constat) return
     if (service.etat.attendent !== attendent) {
       pays.vie.definirVoyageurs(service.etat.attendent)
       pays.placer()
     }
-    if (change) direGare(service.etat, arrive)
+    if (constat.change) direGare(service.etat, constat.arrive)
   }
   /** Les ombres se refont à chaque image tant que le train roule ou qu'un voyageur monte. */
-  const bouge = () => (train?.vitesse ?? 0) > 0 || pays.vie.voyageursEnMontee() > 0
+  const bouge = () => (train?.vitesse ?? 0) > 0 || (train?.sursaute ?? false) || pays.vie.voyageursEnMontee() > 0
 
   const ciel = creerCiel(scene)
   // Un grand circuit dépasse la table du jeu : le soleil recule d'autant, pour que toute la voie porte son ombre.
@@ -309,9 +341,15 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   }
   toile.addEventListener('pointerdown', toucher)
   toile.addEventListener('wheel', toucher, { passive: true })
+  /** Ce que prennent les boutons du haut et un panneau du bas, en pixels, et de combien l'image monte pour se tenir entre les deux. */
+  let couvert = { haut: 0, bas: 0 }
+  let montee = 0
   const cadrer = () => {
-    if (toile.clientWidth === 0 || toile.clientHeight === 0) return
-    const { cible, recul, depuis } = ouvrir(coins, OUVERTURE, toile.clientWidth / toile.clientHeight)
+    const [l, h] = [toile.clientWidth, toile.clientHeight]
+    if (l === 0 || h === 0) return
+    const libre = Math.max(h * 0.2, h - couvert.haut - couvert.bas)
+    montee = libre < h ? h / 2 - couvert.haut - libre / 2 : 0
+    const { cible, recul, depuis } = ouvrir(coins, 2 * Math.atan((Math.tan(OUVERTURE / 2) * libre) / h), l / libre)
     camera.upperRadiusLimit = Math.max(taille * 4, recul * 2.5)
     repos = { cible: Vector3.FromArray(cible), alpha: Math.atan2(depuis[2], depuis[0]), beta: Math.acos(depuis[1]), recul }
     if (!touchee) {
@@ -329,6 +367,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
     camera.minZ = Math.max(0.5, camera.radius * 0.02)
     // Le sol suit les doigts : ce qu'un pixel couvre à la distance du point regardé ; vers le fond, le sol est vu de biais.
     camera.panningSensibility = Math.max(1, toile.clientHeight) / (2 * camera.radius * Math.tan(OUVERTURE / 2))
+    camera.targetScreenOffset.y = (montee * 2 * camera.radius * Math.tan(OUVERTURE / 2)) / Math.max(1, toile.clientHeight)
     camera.panningAxis.set(1, Math.min(6, 1 / Math.cos(camera.beta) ** 2), 0)
   }
 
@@ -381,6 +420,11 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
 
   moteur.resize()
   cadrer()
+  if (o.regard) {
+    touchee = true
+    camera.target.copyFrom(auSol(o.regard.cible.x, o.regard.cible.y, o.regard.cible.z))
+    camera.setPosition(auSol(o.regard.oeil.x, o.regard.oeil.y, o.regard.oeil.z))
+  }
   regler()
   habiller()
   // La molette zoome : elle ne fait pas en plus défiler la page.
@@ -415,10 +459,30 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
 
   return {
     definirAllure: (a) => {
-      allure = a
-      train?.definirAllure(a)
+      conduite?.definirAllure(a)
       socle.redessiner()
     },
+    definirManette: (c) => {
+      conduite?.definirManette(c)
+      socle.redessiner()
+    },
+    ecouterPupitre: (f) => conduite?.ecouterPupitre(f),
+    ecouterPosition: (f) => conduite?.ecouterPosition(f),
+    quai: train && arret !== null ? train.parcours.position(arret) : null,
+    definirMelodie: (m) => conduite?.definirMelodie(m),
+    ecouterClochettes: (nom, f) => conduite?.ecouterClochettes(nom, f),
+    couvrir: (haut, bas) => {
+      if (haut === couvert.haut && bas === couvert.bas) return
+      couvert = { haut, bas }
+      cadrer()
+      socle.redessiner()
+    },
+    ecouterBruits: (f) => conduite?.ecouterBruits(f),
+    avertir: () => {
+      train?.siffler()
+      socle.redessiner()
+    },
+    regard: () => (bougee() ? { oeil: versPlan(camera.position), cible: versPlan(camera.target) } : null),
     definirNuit: (n) => {
       if (n === nuit) return
       nuit = n

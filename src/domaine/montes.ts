@@ -107,7 +107,7 @@ export function aEcarter(dejaVus: string[], favoris: Favori[], retires: string[]
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 
 /** Numéro du jour au calendrier de l'appareil : deux instants du même jour donnent le même. */
-function jourCalendaire(instant: number): number {
+export function jourCalendaire(instant: number): number {
   const d = new Date(instant)
   return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000)
 }

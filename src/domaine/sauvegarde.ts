@@ -1,3 +1,4 @@
+import { assainirTaille } from './taille'
 import { MAX_PIECES_ATELIER, PALETTE, PIECES_ATELIER } from './atelier'
 import { cotesValides } from './calibrage'
 import type { Circuit, Element } from './circuit'
@@ -89,6 +90,8 @@ export interface Donnees {
   neufs: boolean
   /** « Le plus grand circuit possible » est demandé. */
   grand: boolean
+  /** « Environ 30 rails » : la taille demandée, ou `null`. Absente des anciennes sauvegardes. */
+  taille: number | null
   /** Les cotes ne sont plus celles de départ d'avant le 27/12/2026, jamais mesurées. */
   cotesRevues: true
   /** Numéro du lot d'idées en cours : gardé, pour qu'une nouvelle visite ne rejoue pas la précédente. */
@@ -149,6 +152,7 @@ export const DONNEES_DEFAUT: Donnees = {
   voulu: {},
   neufs: false,
   grand: false,
+  taille: null,
   cotesRevues: true,
   graine: 1,
   dejaVus: [],
@@ -358,6 +362,8 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     voulu: assainirVoulu(o.voulu),
     neufs: o.neufs === true,
     grand: o.grand === true,
+    // « Le plus grand » et une taille ne vont pas ensemble.
+    taille: o.grand === true ? null : assainirTaille(o.taille),
     graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,
     dejaVus: migre ? [] : signatures(o.dejaVus),
     recentes: migre ? [] : familles(o.recentes),

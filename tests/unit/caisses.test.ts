@@ -69,11 +69,11 @@ describe('passer d’une caisse à l’autre', () => {
     m().noterMontage(rond, 3, [])
     m().ajouter({ 'droite-longue': 4 }, { locomotive: 1 })
     m().ajouter({ 'droite-longue': 4 })
-    useMagasin.setState({ propositions: [], voulu: { tunnel: 2 }, dejaVus: ['GGGGGGGG'], brouillon: { elements: [G], nom: 'En cours' } })
+    useMagasin.setState({ propositions: [], voulu: { tunnel: 2 }, taille: 30, dejaVus: ['GGGGGGGG'], brouillon: { elements: [G], nom: 'En cours' } })
     expect(m().creerCaisse('Rouge')).toBe(true)
     expect(m()).toMatchObject({ nomCaisse: 'Rouge', materiel: MATERIEL_VIDE, avant: null, plusAvant: [], propositions: null })
     // `toMatchObject` accepterait n'importe quoi à la place d'un objet vide.
-    expect([m().inventaire, m().voulu]).toEqual([{}, {}])
+    expect([m().inventaire, m().voulu, m().taille]).toEqual([{}, {}, null])
     // Ni les circuits, ni le montage, ni l'atelier, ni la mémoire des idées ne bougent.
     expect(m().favoris).toHaveLength(1)
     expect(m().montage?.etape).toBe(3)

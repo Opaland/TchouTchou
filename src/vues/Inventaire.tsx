@@ -7,7 +7,7 @@ import { totalMateriel, VEHICULES } from '../domaine/materiel'
 import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
-import { sansRepetition, useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
+import { MEME_ENDROIT, sansRepetition, useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
 import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
 import { Caisses, EnvoyerCaisse, type GestesCaisses } from './Caisses'
@@ -39,8 +39,6 @@ const avantOuverture = useMagasin.getState().avant
 /** De même pour les annulations retrouvées en passant d'une caisse à l'autre. */
 const retrouvees = new WeakSet<object>(avantOuverture ? [avantOuverture] : [])
 
-/** Un doigt qui tapote ne retombe pas au pixel près. */
-const MEME_ENDROIT = 40
 /** Un second appui posé arrive avant qu'on ait vu la barre surgir à la place du coffret. En millisecondes. */
 const LE_TEMPS_DE_VOIR = 1200
 
