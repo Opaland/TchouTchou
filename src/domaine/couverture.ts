@@ -30,7 +30,7 @@ export interface Laissee {
 }
 
 /** Ce qui l'empêche à coup sûr, avec cette caisse ; `null` si ce sont seulement ces idées-ci. */
-function empechement(id: string, inv: Inventaire): string | null {
+export function empechement(id: string, inv: Inventaire): string | null {
   if (id === 'pilier' && (inv['rampe'] ?? 0) < 2) return 'les piliers tiennent un pont, et un pont demande deux rampes.'
   if (id === 'rampe' && (inv['rampe'] ?? 0) < 2) return 'un pont demande deux rampes : une qui monte et une qui descend.'
   // Sans pilier, un tunnel ne tient le pont que là où une voie passe dessous.

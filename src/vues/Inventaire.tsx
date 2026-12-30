@@ -8,6 +8,7 @@ import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } 
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
 import { MEME_ENDROIT, sansRepetition, useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
+import { BilanCaisse } from './BilanCaisse'
 import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
 import { Caisses, EnvoyerCaisse, type GestesCaisses } from './Caisses'
@@ -525,6 +526,8 @@ export function Inventaire() {
           'En relief, ce compte dit combien de véhicules suivent la locomotive, et le train choisi dit à quoi ils ressemblent. Le train s’arrête à sept véhicules, et à moins sur une voie très courte, pour ne jamais rattraper sa propre queue. Le tram-train, le train à grande vitesse et l’autorail ne se défont pas : ils gardent leurs véhicules à eux. Tant que rien n’est compté ici, chaque train reste comme il est dessiné.',
         )}
       </p>
+
+      {rails > 0 && <BilanCaisse inventaire={inventaire} cotes={cotes} />}
 
       <h2>Autre façon de compter</h2>
       <div className="actions">
