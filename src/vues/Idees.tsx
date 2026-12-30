@@ -41,7 +41,7 @@ function direAvecLeRail(besoin: Inventaire): string {
 }
 
 const CAUSES: Record<Exclude<Cause, 'demande' | 'ecartes'>, string> = {
-  caisse: 'Je n’ai pas trouvé de circuit avec ces pièces. Avec 8 grandes courbes, ou 16 petites, il y en a toujours un.',
+  caisse: 'Je n’ai pas trouvé de circuit avec ces rails. Avec 8 grandes courbes, ou 16 petites, il y en a toujours un.',
   taille: typo('Aucun circuit ne tient dans cette pièce, même vide : elle est trop petite. Agrandissez-la, ou effacez-la pour ne plus limiter les circuits.'),
   montes: 'Vous avez déjà monté tous les circuits que j’ai trouvés. Bravo !',
   meubles: 'Aucun circuit ne passe entre les meubles. Retirez ou déplacez un meuble.',

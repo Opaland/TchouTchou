@@ -256,14 +256,14 @@ export function DansLaPiece({ circuit, cat, piece, largeur, compact }: { circuit
   }
   return (
     <div className="pose">
-      <h2>Dans votre pièce</h2>
+      <h2>Dans ma pièce</h2>
       {pose && place ? (
         <p>
           {phrase ? `${phrase} Ainsi posé, il prend ${taille(place.largeur, place.profondeur)}.` : 'Il tient tel quel.'} Pièce de {taille(piece.largeur, piece.profondeur)}.
         </p>
       ) : (
         <p className="avis alerte" role="status">
-          Ce circuit ne tient pas dans votre pièce de {taille(piece.largeur, piece.profondeur)}
+          Ce circuit ne tient pas dans la pièce de {taille(piece.largeur, piece.profondeur)}
           {piece.meubles.length > 0 ? ' sans toucher un meuble' : ''}.
         </p>
       )}

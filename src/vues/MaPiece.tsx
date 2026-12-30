@@ -69,7 +69,7 @@ function ChampCm({ nom, valeur, min, max, definir }: { nom: string; valeur: numb
 }
 
 /** À dire quand un meuble en recouvre un autre : le plan le hachure, la voix le dit. */
-const direRecouvre = (p: Piece, id: string) => (recouvreUnAutre(p, id) ? ' Il recouvre un autre meuble : faites-le glisser.' : '')
+const direRecouvre = (p: Piece, id: string) => (recouvreUnAutre(p, id) ? ' Il recouvre un autre meuble : il faut le déplacer.' : '')
 
 /** Le plus petit côté de la zone où un meuble s'attrape, en pixels (issues 184 et 291) ; un demi-pixel de plus, pour l'arrondi. */
 const CIBLE = 48.5
@@ -149,7 +149,7 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
             role="button"
             tabIndex={0}
             aria-pressed={choisi === m.id}
-            aria-label={`${nomMeuble(piece, m)}, ${taille(m.largeur, m.profondeur)}, à ${cmEntier(m.x)} cm du mur de gauche et ${cmEntier(m.y)} cm du mur du haut. Glissez-le, ou déplacez-le avec les flèches.`}
+            aria-label={`${nomMeuble(piece, m)}, ${taille(m.largeur, m.profondeur)}, à ${cmEntier(m.x)} cm du mur de gauche et ${cmEntier(m.y)} cm du mur du haut. Il se glisse, ou se déplace avec les flèches.`}
             data-meuble={m.id}
             data-x={m.x}
             data-y={m.y}
@@ -376,7 +376,7 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
       <h1 ref={titre} tabIndex={-1}>
         Ma pièce
       </h1>
-      <p className="chapo">{typo('Dessinez la pièce et ce qui gêne : les circuits proposés y tiendront.')}</p>
+      <p className="chapo">{typo('La taille de la pièce, puis les meubles : les circuits tiendront entre eux.')}</p>
 
       <fieldset className="espace taille-piece">
         <legend>Taille de la pièce</legend>
@@ -402,7 +402,7 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
         {incomplet && !(vide && !piece) && (
           <p className="note" role="status" id={`${id}-aide`}>
             {typo(`${aCorriger} : entre ${PIECE_MIN / 10} et ${PIECE_MAX / 10} cm.`)}{' '}
-            {piece ? `En attendant, la pièce reste à ${taille(piece.largeur, piece.profondeur)}.` : 'En attendant, les circuits ne sont pas limités.'}
+            {piece ? `En attendant, la pièce reste à ${taille(piece.largeur, piece.profondeur)}.` : 'En attendant, tous les circuits sont proposés.'}
           </p>
         )}
       </fieldset>
@@ -412,7 +412,7 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
       {piece && (
         <>
           {/* La consigne avant le plan : dessous, le meuble choisi et ses boutons suivent le plan sans rien entre eux. */}
-          <p className="note">{typo('Un carreau fait 50 cm.')} Faites glisser un meuble, ou choisissez-le et déplacez-le avec les flèches du clavier.</p>
+          <p className="note">{typo('Un carreau fait 50 cm.')} Un meuble se glisse avec le doigt, ou avec les flèches du clavier une fois choisi.</p>
           {/* Le plan, et ce qu'on fait du meuble choisi : dessous au téléphone, à côté sur un écran large. */}
           <div className="etabli">
             <div className="cadre-piece" ref={cadre}>
@@ -455,7 +455,7 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
               </button>
             ))}
           </div>
-          {plein && <p className="note" role="status">{typo(`${MEUBLES_MAX}\u00a0meubles au plus : retirez-en un pour en ajouter.`)}</p>}
+          {plein && <p className="note" role="status">{typo(`${MEUBLES_MAX}\u00a0meubles au plus : en retirer un fait de la place.`)}</p>}
 
           {piece.meubles.length > 0 && <h2 id={`${id}-poses`}>Meubles posés</h2>}
           {piece.meubles.length > 0 && (
