@@ -176,7 +176,7 @@ Limites connues de « Ma pièce » :
 - Dans une pièce de 20 m, un petit circuit ne fait que quelques pixels sur le
   plan d'une carte ; une tache de feutre vert dit où il est.
 - Dans une pièce très encombrée (douze meubles serrés), la recherche dure
-  environ deux fois plus longtemps que sans pièce : 5 à 7 secondes mesurées
+  environ trois fois plus longtemps que sans pièce : 5 à 7 secondes mesurées
   dans le navigateur de test, sur une machine occupée, contre 2 à 3 secondes
   sans pièce. Un vrai téléphone n'a pas été chronométré.
 - Sur un écran de moins de 600 px de haut, « Voir les circuits » n'est plus
@@ -202,7 +202,7 @@ sous le doigt d'un enfant, le cadrage de la vue en relief pour un grand
 circuit, et la vitesse des idées (mesurée sur ordinateur seulement).
 
 Le détail de chaque version est dans `CHANGELOG.md`, la suite prévue dans
-`docs/LOTS.md` (202 lots).
+`docs/LOTS.md`.
 
 ## À venir
 

@@ -79,7 +79,8 @@ describe('trains inspirés de vrais trains', () => {
   it('aucun nom de marque dans ce qui s’affiche ou se dit', () => {
     for (const l of LOCOMOTIVES) {
       for (const texte of [l.nom, l.designation, l.avertisseur]) {
-        expect(texte, l.id).not.toMatch(/sncf|tgv|inoui|ouigo|\bter\b|citadis|dualis|regio|alstom/i)
+        // Sans les accents : « Régiolis » se lit « regiolis ».
+        expect(texte.normalize('NFD').replace(/\p{M}/gu, ''), l.id).not.toMatch(/sncf|tgv|inoui|ouigo|\bter\b|citadis|dualis|regio(?!n)|alstom/i)
       }
     }
   })

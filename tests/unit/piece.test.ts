@@ -219,16 +219,18 @@ describe('temps de calcul', () => {
     const damier = piece(4000, 3000, Array.from({ length: 12 }, (_, i) => ({ x: 30 + (i % 4) * 1000, y: 30 + Math.floor(i / 4) * 1000, largeur: 700, profondeur: 700 })))
     const reglages = { graine: 1, essais: 2500, nombre: 6, largeur: 40 }
     const duree = (p?: Piece) => {
-      let meilleure = Infinity
-      for (let i = 0; i < 3; i++) {
-        const debut = performance.now()
-        expect(proposer(inv, cat, { ...reglages, piece: p }).length).toBeGreaterThan(0)
-        meilleure = Math.min(meilleure, performance.now() - debut)
-      }
-      return meilleure
+      const debut = performance.now()
+      expect(proposer(inv, cat, { ...reglages, piece: p }).length).toBeGreaterThan(0)
+      return performance.now() - debut
+    }
+    // Tour à tour, et le meilleur de chacun : une machine qui se charge en cours de route ralentit les deux.
+    let [avec, sans] = [Infinity, Infinity]
+    for (let i = 0; i < 4; i++) {
+      sans = Math.min(sans, duree())
+      avec = Math.min(avec, duree(damier))
     }
     // Mesuré : 5 fois le temps sans pièce (13 fois avant la correction). La même machine sert d'étalon.
-    expect(duree(damier) / duree()).toBeLessThan(9)
+    expect(avec / sans).toBeLessThan(9)
   }, 60_000)
 })
 
