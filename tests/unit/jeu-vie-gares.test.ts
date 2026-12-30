@@ -12,7 +12,7 @@ import { NIVEAUX, niveauLibre } from '../../src/jeu/domaine/niveaux'
 import { creerPartie } from '../../src/jeu/domaine/partie'
 import { placeAiguillage, placeGares } from '../../src/jeu/domaine/places'
 import { aiguillages, construireReseau } from '../../src/jeu/domaine/reseau'
-import { arrivees, brouter, cache, ecartA, rondsDansLEau, TROUPEAU, vieDuCircuit, vieDuNiveau, type CoinDeVie } from '../../src/jeu/domaine/vie-gares'
+import { arrivees, brouter, cache, ecartA, placerVie, rondsDansLEau, TROUPEAU, vieDuCircuit, vieDuNiveau, type CoinDeVie } from '../../src/jeu/domaine/vie-gares'
 import { bornes, degager, quai } from '../../src/jeu/rendu/decor'
 import { U } from '../../src/jeu/rendu/outils'
 import { paysage } from '../../src/jeu/rendu/paysage'
@@ -97,6 +97,17 @@ describe('la vie autour des gares de chaque niveau', () => {
       scene.dispose()
     })
   }
+
+  it('un bouton posé là où un coin serait allé le fait partir ailleurs', () => {
+    const tour = Array.from({ length: 200 }, (_, i) => ({ x: 600 * Math.cos(i / 31.8), y: 600 * Math.sin(i / 31.8) }))
+    const ici = { x: 0, y: 0, cap: 0 }
+    const gares = [{ id: 'g', quai: { ...ici, long: [-90, 90] as [number, number], cote: [-20, 20] as [number, number] }, coeur: { ...ici, long: [-90, 90] as [number, number], cote: [-20, 80] as [number, number] }, voulus: ['moutons'] as const }]
+    const [seul] = placerVie({ voie: tour, gares, boutons: [], pris: [] })
+    // Juste devant lui, le bouton n'est pas caché : il est couvert.
+    const bouton = { x: seul!.x - 5, y: seul!.y - 5 }
+    const [apres] = placerVie({ voie: tour, gares, boutons: [bouton], pris: [] })
+    expect(loin(apres!, bouton)).toBeGreaterThan(apres!.rayon + 37.5)
+  })
 
   it('le même niveau a toujours les mêmes places', () => {
     const r = construireReseau(NIVEAUX[9]!.reseau, cat)
