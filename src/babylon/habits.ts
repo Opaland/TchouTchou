@@ -20,7 +20,8 @@ function arcs(longueur: number, nombre: number, z: number, couleur: string, base
   return Array.from({ length: nombre }, (_, i) => deplacer(arche(rayon - 4, 4, 6, 16, 0.62, bois(couleur)), -longueur / 2 + rayon * (2 * i + 1), base, z))
 }
 
-export function construireHabit(habit: Habit, longueur: number, largeur: number, epaisseur: number): Solide[] {
+/** `croise` : un Y de croisement. Le train le prend en biais : chaque branche porte les deux rainures où passent ses roues. */
+export function construireHabit(habit: Habit, longueur: number, largeur: number, epaisseur: number, croise = false): Solide[] {
   const g: Solide[] = []
   const bord = largeur / 2
   if (habit === 'passage') {
@@ -62,9 +63,10 @@ export function construireHabit(habit: Habit, longueur: number, largeur: number,
     const biais = Math.atan(bord / longueur)
     const l = Math.hypot(longueur, bord)
     for (const cote of [-1, 1]) {
-      for (const [h, large, couleur, y] of [[epaisseur, largeur, '#e6c88f', epaisseur / 2 + 0.3], [1, 7, '#a97f3f', epaisseur + 0.9]] as const) {
-        g.push(boite(l, h, large, couleur, 0, y, (cote * bord) / 2, -cote * ouvre * biais))
-      }
+      const rainure = (z: number, large: number, couleur: string) => boite(l, 1, large, couleur, 0, epaisseur + 0.9, (cote * bord) / 2 + z, -cote * ouvre * biais)
+      g.push(boite(l, epaisseur, largeur, '#e6c88f', 0, epaisseur / 2 + 0.3, (cote * bord) / 2, -cote * ouvre * biais))
+      if (croise) for (const r of [-1, 1]) g.push(rainure(r * largeur * 0.25, largeur * 0.14, '#7a5a2a'))
+      else g.push(rainure(0, 7, '#a97f3f'))
     }
   } else {
     // L'aiguillage : le début de la voie qui s'écarte, du côté annoncé.

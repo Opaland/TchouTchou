@@ -31,7 +31,7 @@ const ONGLETS: Array<{ id: Onglet; nom: string; couleur: string; icone: NomIcone
 ]
 
 /** La liste d'où l'on ouvre une fiche : l'onglet, les défis, la collection ou les circuits de rêve. */
-const laListe = (s: { onglet: Onglet; defis: boolean; collection: boolean; reves: boolean }) => (s.defis ? 'defis' : s.collection ? 'collection' : s.reves ? 'reves' : s.onglet)
+const laListe = (s: { onglet: Onglet; defis: boolean; collection: boolean; reves: boolean; croiser: boolean }) => (s.defis ? 'defis' : s.collection ? 'collection' : s.reves ? 'reves' : s.croiser ? 'croiser' : s.onglet)
 
 export function App() {
   const { onglet, ouvert, atelier, defis, collection, reves, croiser, aller } = useMagasin()
@@ -49,6 +49,8 @@ export function App() {
     () =>
       useMagasin.subscribe((s, avant) => {
         if (s.ouvert && !avant.ouvert && !avant.atelier) retenirPlace(laListe(avant), s.ouvert.id)
+        // Ouverts du bas de « Mes rails » : en refermant, on y retrouve le bouton (issue 894).
+        for (const ecran of ['reves', 'croiser'] as const) if (s[ecran] && !avant[ecran]) retenirPlace(avant.onglet, `ecran-${ecran}`)
         parLeHaut.current = !s.ouvert && avant.ouvert !== null && laListe(s) === 'idees' && dernierAjout(s)?.fiche === avant.ouvert.id
       }),
     [],
@@ -60,7 +62,9 @@ export function App() {
     const ajoute = parLeHaut.current
     parLeHaut.current = false
     if (ajoute) oublierPlace()
-    const veille = !ouvert && !atelier && !planche ? rendrePlace(laListe({ onglet, defis, collection, reves })) : null
+    const veille = !ouvert && !atelier && !planche ? rendrePlace(laListe({ onglet, defis, collection, reves, croiser })) : null
+    // De retour sur un onglet : ce qui n'a pas servi ne servira plus.
+    if (!ouvert && !atelier && !defis && !collection && !reves && !croiser) oublierPlace()
     if (!veille && !planche) window.scrollTo(0, 0)
     // La carte ne reprend pas le focus : il va au titre, juste au-dessus du message.
     if (ajoute) document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })

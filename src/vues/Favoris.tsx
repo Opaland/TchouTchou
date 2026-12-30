@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { emprise } from '../domaine/circuit'
+import { emprise, nombreDeRails } from '../domaine/circuit'
 import { reprise } from '../domaine/montage'
 import { compteur, etalage, ranger } from '../domaine/montes'
 import { catalogue, indexer } from '../domaine/pieces'
@@ -64,7 +64,7 @@ export function Favoris() {
                     <h3>{typo(circuit.nom)}</h3>
                     {/* Deux circuits de même nom se distinguent par leur taille au sol. */}
                     <p>
-                      {typo(`${suivi.elements.length} rails${appuis ? ` et ${appuis}` : ''}`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
+                      {typo(`${nombreDeRails(suivi.elements)} rails${appuis ? ` et ${appuis}` : ''}`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
                     </p>
                     {monte && <MarqueMonte monte={monte} />}
                   </div>

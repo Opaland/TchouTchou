@@ -1,6 +1,6 @@
 /** Le jeu « Chef de gare » : le choix du niveau, puis la partie. Chargé à la demande, avec son moteur 3D. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { longueurTotale, type Circuit } from '../../domaine/circuit'
+import { enBiais, longueurTotale, type Circuit } from '../../domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer } from '../../domaine/pieces'
 import { useRetour } from '../../etat/retour'
 import { useMagasin } from '../../etat/magasin'
@@ -130,7 +130,8 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
         fiche={fiche!}
         gagne={() => undefined}
         retour={revenir}
-        autreTrain={{ present: libre.avecTrain, changer: () => setChoix({ ...libre, avecTrain: !libre.avecTrain }) }}
+        // Dans un croisement en Y, le train qui roule tout seul traverserait le vôtre : le jeu ne règle pas ce passage.
+        autreTrain={libre.libre.elements.some(enBiais) ? undefined : { present: libre.avecTrain, changer: () => setChoix({ ...libre, avecTrain: !libre.avecTrain }) }}
       />
     )
   }

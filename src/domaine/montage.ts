@@ -1,4 +1,4 @@
-import { tracer, type Catalogue, type Circuit, type Element } from './circuit'
+import { dejaPoses, enBiais, nombreDeRails, tracer, type Catalogue, type Circuit, type Element } from './circuit'
 import type { Inventaire } from './pieces'
 import { appuisPoses, type Appui } from './validation'
 import { decoder, encoder, LETTRES, MAX_PIECES } from './partage'
@@ -9,13 +9,26 @@ export function appuiAPoser(c: Circuit, cat: Catalogue, etape: number, inv: Inve
 }
 
 /**
+ * L'étape à montrer quand on en est à ce rang : la suivante si le chemin ne fait que repasser sur les Y d'un
+ * croisement, où il n'y a rien à poser. `arriere` : on revient d'une pièce, et on les saute dans l'autre sens.
+ */
+export function etapeAPoser(elements: readonly Element[], rang: number, arriere = false): number {
+  const deja = dejaPoses(elements)
+  let i = Math.max(0, rang)
+  while (arriere && i > 0 && deja.has(i)) i--
+  while (deja.has(i)) i++
+  return i
+}
+
+/**
  * Le guide compte les rails et les appuis du pont, chacun à son étape, l'appui juste avant le rail qui va
  * s'y poser. Le numéro de l'étape en cours (`appuiPose` : celui de ce rail est déjà passé) et leur nombre.
  */
 export function compterPas(c: Circuit, cat: Catalogue, inv: Inventaire, etape: number, appuiPose = false): { numero: number; total: number } {
   const rails = appuisPoses(c, cat, inv).map((s) => s.rang - 1).filter((r) => r >= 0 && r < c.elements.length)
   const passes = rails.filter((r) => r < etape).length + (appuiPose && rails.includes(etape) ? 1 : 0)
-  return { numero: etape + passes + 1, total: c.elements.length + rails.length }
+  const deja = [...dejaPoses(c.elements)].filter((r) => r < etape).length
+  return { numero: etape - deja + passes + 1, total: nombreDeRails(c.elements) + rails.length }
 }
 
 /** Phrase courte qui dit à un enfant quel appui mettre en place avant le rail suivant ; vide s'il n'en faut pas. */
@@ -38,6 +51,11 @@ export function consigne(c: Circuit, cat: Catalogue, etape: number): string {
   if (p?.genre === 'rampe') {
     return e.sens === -1 ? `${nom} : elle descend jusqu’au sol.` : `${nom} : elle monte.`
   }
+  if (enBiais(e)) {
+    return p?.habit === 'y-un' ? `${nom} : pose-le le premier. L’autre Y ira contre son bout étroit.` : `${nom} : emboîte les deux Y par leur bout étroit.`
+  }
+  // Dans un croisement, la première boucle est refermée : la seconde repart de l'autre bout des Y.
+  if (etape > 0 && dejaPoses(c.elements).has(etape - 1)) return `${nom} : repars du Y à un bouton, de l’autre côté.`
   // Un aiguillage est pris tout droit : on ne dit pas « à gauche : tout droit », on dit où reste sa branche.
   if (p?.habit === 'aiguillage-gauche' || p?.habit === 'aiguillage-droit') {
     return `Aiguillage : le train passe tout droit. La branche reste libre, du côté ${p.habit === 'aiguillage-gauche' ? 'gauche' : 'droit'}.`

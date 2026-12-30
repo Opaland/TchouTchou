@@ -1,5 +1,5 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
-import { avancerPartiel, emprise, ORIGINE, tracer, longueurElement, type Catalogue, type Circuit } from '../domaine/circuit'
+import { avancerPartiel, dejaPoses, emprise, enBiais, milieu as milieuDe, ORIGINE, tracer, longueurElement, type Catalogue, type Circuit } from '../domaine/circuit'
 import { droitesPrises, ouPoserLesTunnels } from '../domaine/decor'
 import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
 import { NIVEAUX, niveaux } from '../domaine/relief'
@@ -141,8 +141,15 @@ function Dessous({ habit, longueur, largeur, k, couleur, bord, rayon }: Habille 
   return null
 }
 
+/** Le trapèze d'un Y, étroit d'un côté : le Y à deux boutons s'ouvre, l'autre se referme. */
+function trapeze(habit: Habit | undefined, longueur: number, largeur: number): string {
+  const x = longueur / 2
+  const [debut, fin] = habit === 'y-deux' ? [largeur / 2, largeur] : [largeur, largeur / 2]
+  return `M${-x} ${-debut}L${x} ${-fin}V${fin}L${-x} ${debut}Z`
+}
+
 /** Ce qui se voit par-dessus : la barrière, la clochette, les arcs d'un pont. Chacun est cerné d'un trait sombre. */
-function Dessus({ habit, longueur, largeur, k, cap = 0 }: Habille & { cap?: number }) {
+function Dessus({ habit, longueur, largeur, k, cap = 0, croise }: Habille & { cap?: number; croise?: boolean }) {
   const cote = largeur / 2
   if (habit === 'y-un' || habit === 'y-deux') {
     // Le trapèze de bois, étroit d'un côté, et ses deux rainures : le Y à deux boutons s'ouvre, l'autre se referme.
@@ -151,10 +158,13 @@ function Dessus({ habit, longueur, largeur, k, cap = 0 }: Habille & { cap?: numb
     const voie = (y: number) => Math.max(0, y - cote)
     return (
       <g data-y-pose={habit}>
-        <path d={`M${-x} ${-debut}L${x} ${-fin}V${fin}L${-x} ${debut}Z`} fill={BOIS} stroke={BORD_BOIS} strokeWidth={largeur * 0.1 * Math.min(k, 2)} />
-        {[-1, 1].map((s) => (
-          <path key={s} d={`M${-x} ${s * voie(debut)}L${x} ${s * voie(fin)}`} stroke={BORD_BOIS} strokeWidth={largeur * 0.18 * Math.min(k, 2)} />
-        ))}
+        <path d={trapeze(habit, longueur, largeur)} fill={BOIS} stroke={BORD_BOIS} strokeWidth={largeur * 0.1 * Math.min(k, 2)} />
+        {/* Dans un croisement, les roues passent d'une voie à l'autre : deux rainures par voie, qui se coupent. */}
+        {[-1, 1].flatMap((s) =>
+          (croise ? [-0.25, 0.25] : [0]).map((r) => (
+            <path key={`${s}${r}`} data-rainure d={`M${-x} ${s * voie(debut) + r * largeur}L${x} ${s * voie(fin) + r * largeur}`} stroke={BORD_BOIS} strokeWidth={largeur * (croise ? 0.12 : 0.18 * Math.min(k, 2))} />
+          )),
+        )}
       </g>
     )
   }
@@ -252,8 +262,11 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
     const { poses } = tracer(circuit, cat)
     const niv = niveaux(circuit, cat)
     const e = emprise(circuit, cat, largeurVoie)
+    const deja = dejaPoses(circuit.elements)
     const pieces = circuit.elements
       .map((el, i) => ({ el, rang: i, depart: poses[i]!, niveau: niv[i]!, ordre: niv[i] === 'sol' ? 0 : niv[i] === 'pente' ? 1 : 2 }))
+      // Un croisement repasse sur ses Y : ils ne se dessinent qu'une fois.
+      .filter(({ rang }) => !deja.has(rang))
       .sort((a, b) => a.ordre - b.ordre)
     const appuis = appuisPoses(circuit, cat, caisse, largeurVoie)
     const portent = appuis.filter((p) => p.par === 'tunnel')
@@ -377,7 +390,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
         const aVenir = etape !== undefined && rang > etape
         const type = cat.get(el.piece)
         const repereDe = (m: { x: number; y: number; cap: number }) => `translate(${m.x.toFixed(1)} ${(-m.y).toFixed(1)}) rotate(${(-m.cap).toFixed(1)})`
-        const milieuDuRail = type?.habit ? avancerPartiel(depart, el, cat, 0.5) : undefined
+        const milieuDuRail = type?.habit ? milieuDe(depart, el, cat) : undefined
         const repere = milieuDuRail && repereDe(milieuDuRail)
         const long = type?.longueur ?? 0
         // Les passages posés à la main sont à leur endroit, pas au milieu du rail : après un échange, il peut y
@@ -387,7 +400,10 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
         return (
           <Fragment key={i}>
           <g data-rail fill="none" opacity={aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
-            {rang === etape && <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 22} strokeLinecap="round" />}
+            {rang === etape && enBiais(el) && (
+              <path data-halo-y transform={repere} d={trapeze(type?.habit, long, largeur)} fill="#fff" stroke="#fff" strokeWidth={26} strokeLinejoin="round" />
+            )}
+            {rang === etape && !enBiais(el) && <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 22} strokeLinecap="round" />}
             {choisi && rang >= choisi.debut && rang <= choisi.rang && (
               <path data-choisi d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 26} strokeLinecap="round" />
             )}
@@ -407,10 +423,14 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
                 <Dessous habit="passage" longueur={longPose} largeur={largeur} k={k} couleur={n.couleur} bord={n.bord} rayon={rayonBranche} />
               </g>
             ))}
-            <path d={ligne(depart, el, cat, 0, 1, 0)} stroke={n.bord} strokeWidth={largeur + 5} />
-            <path d={ligne(depart, el, cat, 0.015, 0.985, 0)} stroke={n.couleur} strokeWidth={largeur} />
-            <path d={ligne(depart, el, cat, 0.015, 0.985, largeur * 0.25)} stroke={n.bord} strokeOpacity={0.55} strokeWidth={largeur * 0.12} />
-            <path d={ligne(depart, el, cat, 0.015, 0.985, -largeur * 0.25)} stroke={n.bord} strokeOpacity={0.55} strokeWidth={largeur * 0.12} />
+            {!enBiais(el) && (
+              <>
+                <path d={ligne(depart, el, cat, 0, 1, 0)} stroke={n.bord} strokeWidth={largeur + 5} />
+                <path d={ligne(depart, el, cat, 0.015, 0.985, 0)} stroke={n.couleur} strokeWidth={largeur} />
+                <path d={ligne(depart, el, cat, 0.015, 0.985, largeur * 0.25)} stroke={n.bord} strokeOpacity={0.55} strokeWidth={largeur * 0.12} />
+                <path d={ligne(depart, el, cat, 0.015, 0.985, -largeur * 0.25)} stroke={n.bord} strokeOpacity={0.55} strokeWidth={largeur * 0.12} />
+              </>
+            )}
             {niveau === 'haut' && <path d={ligne(depart, el, cat, 0.06, 0.94, 0)} stroke="#fff" strokeWidth={largeur * 0.16} strokeDasharray="26 16" />}
             {niveau === 'pente' &&
               [0.25, 0.5, 0.75].map((t) => {
@@ -431,7 +451,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
               })}
             {type?.habit && (
               <g transform={repere} data-habit={type.habit}>
-                <Dessus habit={type.habit} longueur={long} largeur={largeur} k={k} cap={milieuDuRail?.cap} />
+                <Dessus habit={type.habit} longueur={long} largeur={largeur} k={k} cap={milieuDuRail?.cap} croise={enBiais(el)} />
               </g>
             )}
             {poses.map((p, j) => (

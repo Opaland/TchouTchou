@@ -800,19 +800,21 @@ export function suivreLesAutresOnglets() {
   if (brut !== null) adopter(brut)
 }
 
-/** Retient la fiche ouverte, si son circuit est gardé : une idée jamais gardée pourrait ne plus exister au retour. */
+/** Retient l'écran ouvert, et sa fiche si son circuit est gardé : une idée jamais gardée pourrait ne plus exister au retour. */
 function noterFiche(s: Etat) {
   const garde = s.ouvert && !s.atelier ? trouver(s.favoris, s.ouvert) : undefined
-  retenirFiche(garde ? { id: garde.circuit.id, onglet: s.onglet, defis: s.defis, collection: s.collection, reves: s.reves } : null)
+  const ecran = !s.atelier && (s.defis || s.collection || s.reves || s.croiser)
+  retenirFiche(garde || ecran ? { id: garde?.circuit.id ?? null, onglet: s.onglet, defis: s.defis, collection: s.collection, reves: s.reves, croiser: s.croiser } : null)
 }
 
-/** La page vient d'être rechargée sur la fiche d'un circuit gardé : on y revient. L'atelier et les liens passent devant. */
+/** La page vient d'être rechargée sur la fiche d'un circuit gardé, ou sur un écran ouvert par-dessus les onglets : on y revient. L'atelier et les liens passent devant. */
 function rouvrirFiche() {
   const fiche = lienPresent() || useMagasin.getState().atelier ? null : ficheARouvrir()
-  const ouvert = fiche && useMagasin.getState().favoris.find((f) => f.circuit.id === fiche.id)?.circuit
-  if (!fiche || !ouvert) return
+  if (!fiche) return
+  const ouvert = useMagasin.getState().favoris.find((f) => f.circuit.id === fiche.id)?.circuit ?? null
+  if (fiche.id !== null && !ouvert) return
   const onglet = (['rails', 'idees', 'favoris', 'reglages'] as const).find((o) => o === fiche.onglet) ?? 'favoris'
-  useMagasin.setState({ ouvert, onglet, defis: fiche.defis, collection: fiche.collection, reves: fiche.reves })
+  useMagasin.setState({ ouvert, onglet, defis: fiche.defis, collection: fiche.collection, reves: fiche.reves, croiser: fiche.croiser })
 }
 
 if (typeof window !== 'undefined') {
@@ -830,7 +832,7 @@ if (typeof window !== 'undefined') {
   else rouvrirFiche()
   noterFiche(useMagasin.getState())
   useMagasin.subscribe((s, avant) => {
-    if ((['ouvert', 'atelier', 'favoris', 'onglet', 'defis', 'collection', 'reves'] as const).some((cle) => s[cle] !== avant[cle])) noterFiche(s)
+    if ((['ouvert', 'atelier', 'favoris', 'onglet', 'defis', 'collection', 'reves', 'croiser'] as const).some((cle) => s[cle] !== avant[cle])) noterFiche(s)
   })
   // Un second lien ouvert dans l'application déjà chargée montre aussi son circuit.
   window.addEventListener('hashchange', () => {

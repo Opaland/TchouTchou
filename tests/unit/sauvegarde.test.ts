@@ -178,7 +178,7 @@ describe('partage', () => {
     expect(lu?.nom).toBe(pont.nom)
   })
   it('refuse un lien qui ne décrit pas un circuit', () => {
-    for (const f of ['', '#', '#circuit=', '#circuit=GGX', '#autre=GG', `#circuit=${'G'.repeat(601)}`]) {
+    for (const f of ['', '#', '#circuit=', '#circuit=GGZ', '#autre=GG', `#circuit=${'G'.repeat(601)}`]) {
       expect(depuisFragment(f), f).toBeNull()
     }
   })

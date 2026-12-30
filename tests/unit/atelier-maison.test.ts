@@ -86,6 +86,8 @@ describe('les pièces de la maison dans l’atelier', () => {
     const vues = new Set<string>()
     for (let graine = 1; graine <= 12; graine++) {
       for (const p of proposer(MAISON, cat, { graine, essais: 2500, nombre: 6, largeur: 40 })) {
+        // Le croisement en Y repasse sur ses Y : l'atelier ne sait pas le faire, et sa fiche n'y mène pas (lot 255).
+        if (p.famille === 'croisement') continue
         const els = p.circuit.elements
         els.forEach((x) => vues.add(x.piece))
         for (let i = 0; i < els.length; ) {

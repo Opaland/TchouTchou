@@ -1,6 +1,6 @@
-import { compter, echantillonner, emprise, tracer, type Catalogue, type Circuit, type Point } from './circuit'
+import { avancer, compter, dejaPoses, echantillonner, emprise, enBiais, tracer, type Catalogue, type Circuit, type Point } from './circuit'
 import { placer, type Piece } from './piece'
-import type { Inventaire } from './pieces'
+import { AIGUILLAGE_Y_A_CONFIRMER, type Inventaire } from './pieces'
 import { ouPoserLesTunnels } from './decor'
 
 export interface Tolerance {
@@ -42,6 +42,30 @@ export interface Probleme {
 const GARDE_HAUTEUR = 50
 
 /**
+ * Les deux Y d'un croisement sont-ils bien posés ? Le chemin y passe deux fois, une dans chaque sens : le second
+ * passage doit retomber sur le premier, par l'autre voie du bout large. Vrai aussi quand il n'y a pas de croisement.
+ */
+export function yBienPoses(c: Circuit, cat: Catalogue, tol: Tolerance = TOLERANCE_DEFAUT): boolean {
+  const rangs = c.elements.flatMap((e, i) => (enBiais(e) ? [i] : []))
+  if (rangs.length === 0) return true
+  const deja = dejaPoses(c.elements)
+  if (rangs.length !== 4 || deja.size !== 2) return false
+  const { poses } = tracer(c, cat)
+  return rangs.filter((i) => !deja.has(i)).every((i) => {
+    const encore = rangs.find((j) => deja.has(j) && c.elements[j]!.piece === c.elements[i]!.piece)
+    if (encore === undefined) return false
+    const bouts = [i, encore].map((k) => [poses[k]!, avancer(poses[k]!, c.elements[k]!, cat)] as const)
+    // Le premier passage du Y à un bouton finit au bout étroit, là où le second commence ; l'autre Y, l'inverse.
+    const finit = c.elements[i]!.piece === 'aiguillage-y'
+    const etroits = [bouts[0]![finit ? 1 : 0], bouts[1]![finit ? 0 : 1]]
+    const larges = [bouts[0]![finit ? 0 : 1], bouts[1]![finit ? 1 : 0]]
+    const ecart = ([a, b]: Array<{ x: number; y: number }>) => Math.hypot(a!.x - b!.x, a!.y - b!.y)
+    const face = Math.abs(((((bouts[0]![0].cap - bouts[1]![0].cap) % 360) + 360) % 360) - 180)
+    return seRejoignent(ecart(etroits), tol) && seRejoignent(Math.abs(ecart(larges) - AIGUILLAGE_Y_A_CONFIRMER.entraxe), tol) && face <= tol.angle
+  })
+}
+
+/**
  * Vrai si deux portions de voie non voisines se chevauchent. Les points sont
  * rangés dans une grille de la largeur d'une voie : chacun n'est comparé qu'à
  * ceux des cases d'à côté, ce qui garde le calcul court pour 300 rails.
@@ -51,7 +75,13 @@ const GARDE_HAUTEUR = 50
 export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = false, mesure?: { comparaisons: number }): boolean {
   const pts = echantillonner(c, cat, largeur * 0.6)
   const n = c.elements.length
-  const seuil = largeur * largeur
+  // Devant les Y d'un croisement, deux voies vont côte à côte, à un rail l'une de l'autre et au jeu près. Les Y
+  // eux-mêmes portent deux voies qui se coupent : `yBienPoses` les juge.
+  const biais = c.elements.map(enBiais)
+  const croise = biais.includes(true)
+  const voisin = (i: number) => biais[i] || biais[(i + 1) % n] || biais[(i + n - 1) % n]
+  const permis = (i: number, j: number) => croise && voisin(i) && voisin(j)
+  const seuil = (croise ? Math.min(largeur, AIGUILLAGE_Y_A_CONFIRMER.entraxe - TOLERANCE_DEFAUT.distance) : largeur) ** 2
   const grille = new Map<number, Point[]>()
   const DECALAGE = 1 << 15
   for (const a of pts) {
@@ -62,7 +92,7 @@ export function seCroise(c: Circuit, cat: Catalogue, largeur: number, aPlat = fa
         for (const b of grille.get((i + DECALAGE) * 65536 + j + DECALAGE) ?? []) {
           if (mesure) mesure.comparaisons++
           const d = Math.abs(a.element - b.element)
-          if (d <= 1 || d >= n - 1) continue
+          if (d <= 1 || d >= n - 1 || permis(a.element, b.element)) continue
           const dx = a.x - b.x
           const dy = a.y - b.y
           if (dx * dx + dy * dy < seuil && (aPlat || Math.abs(a.z - b.z) < GARDE_HAUTEUR)) return true
@@ -267,7 +297,9 @@ export function valider(c: Circuit, cat: Catalogue, inv: Inventaire, opt: Option
   if (opt.piece && !placer(c, cat, opt.piece, opt.largeur)) {
     problemes.push({ code: 'trop-grand', detail: 'Le circuit ne tient pas dans la pièce.' })
   }
-  if (seCroise(c, cat, opt.largeur)) {
+  if (!yBienPoses(c, cat, opt.tol)) {
+    problemes.push({ code: 'croisement', detail: 'Les deux Y ne s’emboîtent pas comme dans un croisement.' })
+  } else if (seCroise(c, cat, opt.largeur)) {
     problemes.push({ code: 'croisement', detail: 'Deux voies se chevauchent sans pont.' })
   }
   if (pilierSurVoie(c, cat, opt.largeur)) {

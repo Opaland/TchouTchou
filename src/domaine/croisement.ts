@@ -3,15 +3,19 @@
  * côte de chaque côté. Dans un Y, le train ne va pas tout droit : celui qui arrive à droite ressort à gauche, et
  * inversement. Deux trains venus en face changent donc forcément de voie, l'un après l'autre.
  *
- * Ici, chaque côté se referme par une boucle : le tout fait une seule voie, qui passe deux fois sur les Y. Un
- * `Circuit` ne sait pas dire cela (une pièce y est parcourue une fois) : ce montage a son propre dessin.
+ * Ici, chaque côté se referme par une boucle : le tout fait une seule voie, qui passe deux fois sur les Y.
+ * `enCircuit` la dit dans les mots de l'application : la suite des rails du chemin, les deux Y y venant deux fois.
  * Millimètres et degrés. Pur, sans interface.
  */
-import { avancer, avancerPartiel, longueurElement, type Catalogue, type Element, type Pose } from './circuit'
+import { avancer, avancerPartiel, longueurElement, type Catalogue, type Circuit, type Element, type Pose } from './circuit'
 import { VITESSES } from './conduite'
 import { avancerDeuxTrains, encombrement, placerDeuxTrains, type EtatDeuxTrains, type TrainEnVoie } from './deux-trains'
 import { AIGUILLAGE_Y_A_CONFIRMER, type Inventaire } from './pieces'
+import { signature } from './signature'
 import { LARGEUR_VOIE, seCroise, seRejoignent } from './validation'
+
+/** Le nom du circuit, parmi les idées et sur sa fiche. */
+export const NOM_CROISEMENT = 'Le croisement'
 
 const GRANDE = 'courbe-grande'
 const PETITE = 'courbe-petite'
@@ -38,9 +42,13 @@ const RETENUES = 120
 /** Une boucle : la voie du haut, le grand virage, une droite en biais, une courbe, la voie du bas. */
 interface Boucle {
   haut: string[]
+  /** Des droites au milieu du grand virage : seulement quand aucune boucle ne revient sans elles. */
+  travers: string[]
   biais: string[]
   bas: string[]
-  ecart: number
+  /** De combien la boucle manque les Y, le long de la voie et en travers. Une boucle vide n'en manque rien. */
+  dx: number
+  dy: number
   note: number
 }
 
@@ -83,18 +91,19 @@ function assortiments(ids: string[], max: number): string[][] {
 /** Les pièces d'une boucle, dans l'ordre. `sens` : -1 à droite des Y, 1 à gauche, où elle est vue en miroir. */
 function elementsDe(b: Boucle, sens: 1 | -1, courbes: (sens: 1 | -1, n: number) => Element[]): Element[] {
   const droites = (ids: string[]) => ids.map((piece) => ({ piece }))
-  return [...droites(b.haut), ...courbes(sens, COURBES_RETOUR), ...droites(b.biais), ...courbes(sens === 1 ? -1 : 1, COURBES_FIN), ...droites(b.bas)]
+  const virage = b.travers.length > 0 ? [...courbes(sens, 2), ...droites(b.travers), ...courbes(sens, COURBES_RETOUR - 2)] : courbes(sens, COURBES_RETOUR)
+  return [...droites(b.haut), ...virage, ...droites(b.biais), ...courbes(sens === 1 ? -1 : 1, COURBES_FIN), ...droites(b.bas)]
 }
 
 const enGrandes = (sens: 1 | -1, n: number): Element[] => Array.from({ length: n }, () => ({ piece: GRANDE, sens }))
 
-/** Les boucles qui repartent de la voie du haut et reviennent, à 8 mm près, dans celle du bas. */
-function boucles(cat: Catalogue, mini: string, manque: (ids: string[]) => number): Boucle[] {
+/** Les boucles qui repartent de la voie du haut et reviennent, à 8 mm près, dans celle du bas. `large` : avec des droites au milieu du virage. */
+function boucles(cat: Catalogue, mini: string, manque: (ids: string[]) => number, large: boolean): Boucle[] {
   const long = (ids: string[]) => ids.reduce((s, id) => s + (cat.get(id)?.longueur ?? 0), 0)
   const ids = DROITES.filter((id) => (cat.get(id)?.longueur ?? 0) > 0)
   const { entraxe } = AIGUILLAGE_Y_A_CONFIRMER
   // Sans aucune droite, où finit la boucle ? Chaque droite la décale ensuite d'autant.
-  const nue = elementsDe({ haut: [], biais: [], bas: [], ecart: 0, note: 0 }, -1, enGrandes).reduce((p, e) => avancer(p, e, cat), { x: 0, y: 0, z: 0, cap: 0 })
+  const nue = elementsDe({ haut: [], travers: [], biais: [], bas: [], dx: 0, dy: 0, note: 0 }, -1, enGrandes).reduce((p, e) => avancer(p, e, cat), { x: 0, y: 0, z: 0, cap: 0 })
   const biais45 = ((180 + nue.cap + (cat.get(GRANDE)?.angle ?? 45)) * Math.PI) / 180
   // Le virage doit ramener le train droit vers les Y : avec d'autres angles de courbe, cette forme n'existe pas.
   if (Math.abs(nue.cap + 180) > 1) return []
@@ -102,36 +111,38 @@ function boucles(cat: Catalogue, mini: string, manque: (ids: string[]) => number
   const hauts = avecMini(assortiments(ids, 5)).map((h) => ({ ...h, d: long(h.l) }))
   const bas = avecMini(assortiments(ids, 2)).map((b) => ({ ...b, d: long(b.l) })).filter((b) => b.d >= COTE_A_COTE)
   const sortie: Boucle[] = []
+  const traverses = large ? assortiments(ids, 2).filter((t) => t.length > 0) : [[]]
   for (const b of avecMini(assortiments(ids, 3))) {
     const d = long(b.l)
-    const dy = nue.y + d * Math.abs(Math.sin(biais45)) + entraxe
-    if (!seRejoignent(Math.abs(dy))) continue
     const recul = nue.x - d * Math.abs(Math.cos(biais45))
-    for (const v of bas) {
-      if (b.mini && v.mini) continue
-      for (const h of hauts) {
-        // Une mini-droite, et une seule.
-        if (Number(b.mini) + Number(v.mini) + Number(h.mini) !== 1) continue
-        const ecart = Math.hypot(h.d + recul - v.d, dy)
-        if (!seRejoignent(ecart)) continue
-        const pieces = [...h.l, ...b.l, ...v.l]
-        sortie.push({ haut: h.l, biais: b.l, bas: v.l, ecart, note: 1000 * manque(pieces) + 4 * ecart + 6 * pieces.length + (h.d + v.d) / 40 })
+    for (const t of traverses) {
+      const dy = nue.y - long(t) + d * Math.abs(Math.sin(biais45)) + entraxe
+      if (!seRejoignent(Math.abs(dy))) continue
+      for (const v of bas) {
+        if (b.mini && v.mini) continue
+        for (const h of hauts) {
+          // Une mini-droite, et une seule.
+          if (Number(b.mini) + Number(v.mini) + Number(h.mini) !== 1) continue
+          const dx = h.d + recul - v.d
+          const ecart = Math.hypot(dx, dy)
+          if (!seRejoignent(ecart)) continue
+          const pieces = [...h.l, ...t, ...b.l, ...v.l]
+          sortie.push({ haut: h.l, travers: t, biais: b.l, bas: v.l, dx, dy, note: 1000 * manque(pieces) + 4 * ecart + 6 * pieces.length + (h.d + v.d) / 40 })
+        }
       }
     }
   }
   return sortie.sort((x, y) => x.note - y.note)
 }
 
-/**
- * Le croisement que cette caisse peut monter ; s'il lui manque des pièces, celui où il en manque le moins.
- * `null` quand, avec ces longueurs de rails, aucune boucle ne revient dans les Y.
- */
-export function croisement(cat: Catalogue, inv: Inventaire): Croisement | null {
-  const manque = (ids: string[]) => Object.entries(compte(ids)).reduce((s, [id, n]) => s + Math.max(0, n - (inv[id] ?? 0)), 0)
+const piecesDe = (b: Boucle) => [...b.haut, ...b.travers, ...b.biais, ...b.bas]
+
+/** Les deux boucles qui vont le mieux ensemble, `null` s'il n'y en a pas : elles se referment chacune, et à elles deux. */
+function choisir(cat: Catalogue, manque: (ids: string[]) => number, large: boolean): { g: Boucle; d: Boucle; note: number } | null {
   // Le dessin ne se chevauche pas : une boucle est jugée comme une voie ordinaire, une fois pour toutes.
   const saines = (mini: string) => {
     const gardees: Boucle[] = []
-    for (const b of boucles(cat, mini, manque)) {
+    for (const b of boucles(cat, mini, manque, large)) {
       if (!seCroise({ id: '', nom: '', elements: elementsDe(b, -1, enGrandes) }, cat, LARGEUR_VOIE)) gardees.push(b)
       if (gardees.length >= RETENUES) break
     }
@@ -140,15 +151,28 @@ export function croisement(cat: Catalogue, inv: Inventaire): Croisement | null {
   const aDroite = saines(MINI_DROITE)
   const aGauche = saines(MINI_GAUCHE)
   let choix: { g: Boucle; d: Boucle; note: number } | null = null
-  const pieces = (b: Boucle) => [...b.haut, ...b.biais, ...b.bas]
   for (const d of aDroite) {
     for (const g of aGauche) {
+      // Ensemble, il manque au moins autant de pièces qu'à chacune : passé la meilleure note, rien ne fera mieux.
+      if (choix && d.note + g.note >= choix.note) break
+      // Le chemin fait les deux boucles à la suite : leurs jeux s'ajoutent, et lui aussi doit se refermer.
+      if (!seRejoignent(Math.hypot(d.dx - g.dx, d.dy + g.dy))) continue
       // Les notes comptent déjà ce qui manque à chaque boucle seule ; ici, ce qui manque aux deux ensemble.
-      const seules = 1000 * (manque(pieces(d)) + manque(pieces(g)))
-      const note = d.note + g.note - seules + 1000 * manque([...pieces(d), ...pieces(g)])
+      const seules = 1000 * (manque(piecesDe(d)) + manque(piecesDe(g)))
+      const note = d.note + g.note - seules + 1000 * manque([...piecesDe(d), ...piecesDe(g)])
       if (!choix || note < choix.note) choix = { g, d, note }
     }
   }
+  return choix
+}
+
+/**
+ * Le croisement que cette caisse peut monter ; s'il lui manque des pièces, celui où il en manque le moins.
+ * `null` quand, avec ces longueurs de rails, aucune boucle ne revient dans les Y.
+ */
+export function croisement(cat: Catalogue, inv: Inventaire): Croisement | null {
+  const manque = (ids: string[]) => Object.entries(compte(ids)).reduce((s, [id, n]) => s + Math.max(0, n - (inv[id] ?? 0)), 0)
+  const choix = choisir(cat, manque, false) ?? choisir(cat, manque, true)
   if (!choix) return null
 
   // Les grandes courbes d'abord ; deux petites font une grande, s'il en manque.
@@ -196,6 +220,17 @@ export function croisement(cat: Catalogue, inv: Inventaire): Croisement | null {
     besoin: compte([Y_GAUCHE, Y_DROIT, ...droite.map((e) => e.piece), ...gauche.map((e) => e.piece)]),
     demi,
   }
+}
+
+/**
+ * Le même croisement, dit comme tous les circuits : une suite de rails qui se referme. Elle suit le chemin des trains,
+ * dans l'ordre où l'on monte : les deux Y, la boucle de droite, puis celle de gauche. Entre les deux boucles, le
+ * chemin repasse sur les Y, sans rien à poser (`dejaPoses`).
+ */
+export function enCircuit(c: Croisement): Circuit {
+  const elements: Element[] = [{ piece: Y_GAUCHE, sens: 1 }, { piece: Y_DROIT, sens: 1 }, ...c.droite, { piece: Y_DROIT, sens: -1 }, { piece: Y_GAUCHE, sens: -1 }, ...c.gauche]
+  const circuit = { id: '', nom: NOM_CROISEMENT, elements: elements.map((e) => ({ ...e })) }
+  return { ...circuit, id: signature(circuit) }
 }
 
 const modulo = (a: number, n: number) => ((a % n) + n) % n

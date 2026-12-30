@@ -25,6 +25,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Le croisement en Y, parmi les idées.** Avec les deux Y et de quoi faire deux
+  boucles, « Le croisement » a sa carte dans « Idées » et sa fiche : on le garde,
+  on l’envoie, on le voit en relief, le train change de côté dans les Y. Le guide
+  fait poser les deux Y d’abord, puis une boucle, puis l’autre. « Croiser deux
+  trains » y mène aussi. Pas encore monté en entier avec de vrais rails.
 - **TchouTchou sur l’écran d’accueil.** En haut de « Mes rails » et de « Mes
   circuits », une ligne mène à la carte du bas : un bouton l’installe sur Android
   et sur ordinateur, quand le navigateur le permet. Sur iPhone et iPad, les deux
@@ -65,6 +70,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **« Mes rails » garde sa place.** En revenant de « Croiser deux trains » ou de
+  « Circuits de rêve », on retrouve le bouton qu’on avait touché, pas le haut de la page.
+- **Une page rechargée reste où l’on était** : « Croiser deux trains », « Circuits de
+  rêve », les défis et la collection ne renvoient plus aux idées.
 - **Le jeu attend l’enfant.** Le train gris ne part plus dès l’ouverture du
   niveau, mais au premier geste : un aiguillage ou une commande du train. Le temps,
   lui, part avec le train de l’enfant. D’ici là, l’écran dit « À toi ! » et
@@ -96,6 +105,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   gardent leur dessin.
 - Des parcours de test au clavier et à deux joueurs, et les niveaux 7 et 8 réussis
   même après une longue attente.
+
+### Le moteur
+
+#### Nouveautés
+
+- **La recherche sait repasser deux fois sur les mêmes Y.** Chaque Y ne compte
+  qu’une fois dans les pièces à sortir. Sans deux Y dans la caisse, les idées
+  restent les mêmes.
+
+#### Corrections
+
+- **« Croiser deux trains » trouve ses boucles avec toutes les longueurs de rails
+  essayées**, même quand les vôtres sont un peu plus longs ou plus courts.
 
 ## 1.8.1 — 29 décembre 2026
 
