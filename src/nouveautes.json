@@ -1,9 +1,9 @@
 {
-  "version": "1.9.0",
+  "version": "1.10.0",
   "date": "2026-12-30",
   "points": [
-    "TchouTchou peut s’installer sur l’écran d’accueil et dit quand on peut couper Internet.",
-    "Le guide de montage se lit à voix haute, et le plan de « Ma pièce » passe en couleurs.",
-    "Dans « Chef de gare », on joue chacun son tour, et la victoire devient une vraie fête."
+    "Dans la nouvelle vue en relief (à cocher dans Réglages), une petite carte montre où roule le train.",
+    "On y conduit au pupitre, on y compose un air de clochettes, et le train s’entend.",
+    "L’angle choisi reste le même en passant d’une vue à l’autre."
   ]
 }

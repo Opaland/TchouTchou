@@ -539,3 +539,4 @@ ouvertes celles qui demandent un choix du propriétaire, un vrai appareil ou plu
 | 1.8.0 | « Croiser deux trains », le jeu montre le circuit de la fiche, atelier retouchable au doigt |
 | 1.8.1 | Entretien des vérifications, rien à l'écran |
 | 1.9.0 | Installation et hors ligne, guide lu à voix haute, jeu à deux, fête à la victoire, croisement en Y |
+| 1.10.0 | La nouvelle vue en relief a sa petite carte, sa partition, son pupitre et ses sons |
