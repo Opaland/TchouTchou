@@ -8,10 +8,12 @@ import { brancheAiguillage, ligne } from './formes'
 import { Tunnel } from './Tunnel'
 import type { Inventaire } from '../domaine/pieces'
 import { appuisPoses } from '../domaine/validation'
+import { poser } from '../domaine/piece'
 import { useCaisseDesAppuis } from './caisse'
 import { BORD_POSE, situerAvec, type DecorPose } from '../domaine/decor-pose'
 import { Figure } from './DessinDecor'
 import { useTrainPlan } from './TrainPlan'
+import { cadreTourne, useSens } from './pose'
 import { typo } from './typo'
 
 interface Props {
@@ -255,6 +257,7 @@ const PIECE_COURTE = 100
 const GRAND_CIRCUIT = 1800
 const RAYON_RETOUCHE = 650
 
+/** Le dessin, tourné comme le circuit l'est dans la pièce. */
 function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose, toucher: auDoigt }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
   const sienne = useCaisseDesAppuis(cat)
   const caisse = autreCaisse ?? sienne
@@ -283,6 +286,11 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   const absent = (p: { x: number; y: number }) => atelier?.sansTunnel === true && atelier.ici?.x === p.x && atelier.ici.y === p.y
   /** Dans le guide, un appui reste pâle tant qu'on n'en est pas à la pièce qui va s'y poser. */
   const present = (p: { rang: number }) => (etape !== undefined && p.rang > etape + 1 ? 0.25 : 1)
+
+  const sens = useSens(circuit, cat, largeurVoie, Boolean(pose || atelier))
+  const cadreSens = useMemo(() => (sens === 0 ? null : cadreTourne(circuit, cat, largeurVoie, sens)), [circuit, cat, largeurVoie, sens])
+  /** Un point du dessin (y vers le bas), là où le plan tourné le montre. */
+  const vu = (x: number, y: number) => poser({ x, y: -y }, { x: 0, y: 0, rotation: sens })
 
   const { e, pieces, piliers, portent, poses, abris, passages, figures } = dessin
   const longueurTunnel = cat.get('tunnel')?.longueur ?? 100
@@ -326,9 +334,18 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : atelier && vide ? { ...ORIGINE, x: largeur * 1.6 * grossi } : undefined
   const RAYON_PROCHE = 420
   const proche = dePres && milieu ? { ...milieu, rayon: RAYON_PROCHE } : loupe && { ...loupe, rayon: RAYON_RETOUCHE }
+  const centre = proche && vu(proche.x, -proche.y)
+  const tournee =
+    cadreSens &&
+    figures.reduce((b, f) => {
+      const p = vu(f.x, -f.y)
+      return { minX: Math.min(b.minX, p.x - taille / 2), maxX: Math.max(b.maxX, p.x + taille / 2), haut: Math.min(b.haut, p.y - taille / 2), bas: Math.max(b.bas, p.y + taille / 2) }
+    }, cadreSens)
   const vue =
-    proche
-      ? `${proche.x - proche.rayon} ${-proche.y - proche.rayon} ${2 * proche.rayon} ${2 * proche.rayon}`
+    proche && centre
+      ? `${centre.x - proche.rayon} ${centre.y - proche.rayon} ${2 * proche.rayon} ${2 * proche.rayon}`
+      : tournee
+      ? `${tournee.minX - marge} ${tournee.haut - marge} ${tournee.maxX - tournee.minX + 2 * marge} ${tournee.bas - tournee.haut + 2 * marge}`
       : `${cadre.minX - marge} ${-cadre.maxY - marge} ${cadre.maxX - cadre.minX + 2 * marge} ${cadre.maxY - cadre.minY + 2 * marge}`
 
   // Autour d'un tunnel absent, le cercle s'écarte : il entoure sa place sans la couvrir.
@@ -350,30 +367,14 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   ))
 
   const toucher = pose?.toucher ?? atelier?.toucher ?? auDoigt
-  return (
-    <svg
-      className="plan"
-      viewBox={vue}
-      role="img"
-      aria-label={titre}
-      data-pose={pose ? '' : undefined}
-      data-toucher={atelier?.toucher || auDoigt ? '' : undefined}
-      onClick={
-        toucher &&
-        ((ev) => {
-          const repere = ev.currentTarget.getScreenCTM()
-          if (!repere || ev.detail === 0) return
-          const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(repere.inverse())
-          toucher({ x: p.x, y: -p.y }, 1 / repere.a)
-        })
-      }
-    >
+  const dedans = (
+    <>
       {piliers.map((p, i) => (
         <circle key={`o${i}`} cx={p.x + 16} cy={-p.y + 16} r={largeur * 0.75} fill="#0d3b2a" opacity={0.3 * present(p)} />
       ))}
       {/* Les figures passent sous les rails : grossies pour se voir, elles ne doivent jamais cacher la voie. */}
       {figures.map((f, i) => (
-        <g key={`f${i}`} data-decor={f.genre} transform={`translate(${f.x.toFixed(1)} ${(-f.y).toFixed(1)}) scale(${(taille / 100).toFixed(3)})`}>
+        <g key={`f${i}`} data-decor={f.genre} transform={`translate(${f.x.toFixed(1)} ${(-f.y).toFixed(1)}) rotate(${-sens}) scale(${(taille / 100).toFixed(3)})`}>
           <ellipse cy={42} rx={40} ry={12} fill="#0d3b2a" opacity={0.3} />
           {/* La bête tournée penche la tête du même huitième de tour qu'en relief ; son ombre reste au sol. */}
           {f.tour ? (
@@ -451,7 +452,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
               })}
             {type?.habit && (
               <g transform={repere} data-habit={type.habit}>
-                <Dessus habit={type.habit} longueur={long} largeur={largeur} k={k} cap={milieuDuRail?.cap} croise={enBiais(el)} />
+                <Dessus habit={type.habit} longueur={long} largeur={largeur} k={k} cap={milieuDuRail && milieuDuRail.cap - sens} croise={enBiais(el)} />
               </g>
             )}
             {poses.map((p, j) => (
@@ -516,6 +517,28 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
         </g>
       )}
       {couches?.haut}
+    </>
+  )
+  return (
+    <svg
+      className="plan"
+      viewBox={vue}
+      role="img"
+      aria-label={titre}
+      data-sens={sens}
+      data-pose={pose ? '' : undefined}
+      data-toucher={atelier?.toucher || auDoigt ? '' : undefined}
+      onClick={
+        toucher &&
+        ((ev) => {
+          const repere = ev.currentTarget.getScreenCTM()
+          if (!repere || ev.detail === 0) return
+          const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(repere.inverse())
+          toucher({ x: p.x, y: -p.y }, 1 / repere.a)
+        })
+      }
+    >
+      {sens === 0 ? dedans : <g transform={`rotate(${sens})`}>{dedans}</g>}
     </svg>
   )
 }

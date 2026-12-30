@@ -1,6 +1,6 @@
 import { useJeu } from '../jeu/etat'
 import { lazy, Suspense, useEffect, useMemo, useState, useRef } from 'react'
-import { emprise, enBiais, nombreDeRails, type Circuit, type Element } from '../domaine/circuit'
+import { enBiais, nombreDeRails, type Circuit, type Element } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
@@ -19,7 +19,6 @@ import { ecartees } from '../domaine/echange'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { compterPas, reprise } from '../domaine/montage'
-import { cm } from './Idees'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
 import { Decorer, useDecors } from './Decorer'
@@ -39,7 +38,8 @@ import { aUnTour } from './TrainPlan'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
 import { nouvelleVueVoulue } from '../etat/preferences'
-import { DansLaPiece } from './PlanPiece'
+import { MaPiece } from './MaPiece'
+import { DansLaPiece, PlaceAuSol } from './PlanPiece'
 
 // three.js ne se charge qu'à la première vue en relief.
 const Vue3D = lazy(() => import('./Vue3D').then((m) => ({ default: m.Vue3D })))
@@ -56,9 +56,11 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, reves, croiser, vignette, montage: enRoute, ajouter, direAjout } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, reves, croiser, vignette, montage: enRoute, ajouter, direAjout, paire, refermer } = useMagasin()
+  // Ouvert depuis « Un deuxième circuit avec le reste » : on revient au premier, qui n'est peut-être rangé nulle part.
+  const second = paire !== null && !paire.revenu
   // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
-  useRetour(true, () => ouvrir(null))
+  useRetour(true, refermer)
   const aSortirTitre = useRef<HTMLHeadingElement>(null)
   const sansDoubleAppui = useSansDoubleAppui()
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
@@ -92,13 +94,27 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     }
     sortiDuGuide.current = montage
   }, [montage])
+  // « Ma pièce », ouverte d'ici : on en revient au même endroit de la fiche (issue 177).
+  const { pieceOuverte, montrerPiece, pieceVenue } = useMagasin()
+  useRetour(pieceOuverte, () => montrerPiece(false))
+  const dansPiece = useRef(pieceOuverte)
+  useEffect(() => {
+    if (dansPiece.current && !pieceOuverte) {
+      const lien = document.querySelector<HTMLElement>('[data-vers-piece]')
+      // Le haut du bloc à l'écran : sa réponse (« il tient », ou non) et son plan. Pièce effacée : la fiche par le haut.
+      if (lien) lien.closest('.pose')?.scrollIntoView({ block: 'start' })
+      else window.scrollTo(0, 0)
+      ;(lien ?? titre.current)?.focus({ preventScroll: true })
+    }
+    dansPiece.current = pieceOuverte
+  }, [pieceOuverte])
   const decors = useDecors(circuit)
   // Un guide laissé en route sur ce circuit : le bouton le dit, et y ramène.
   const aReprendre = reprise(enRoute, circuit)
   // Les rails mis à la place de ceux qu'on n'a pas : le plan, les listes et le guide les suivent.
   const code = encoder(circuit)
   const [echange, setEchange] = useState<{ code: string; elements: Element[] } | null>(() => {
-    const repris = reprise(useMagasin.getState().montage, circuit)?.elements
+    const repris = reprise(useMagasin.getState().montage, circuit)?.elements ?? (paire?.revenu ? paire.adapte : null)
     return repris ? { code, elements: repris } : null
   })
   const adapte = echange?.code === code ? echange.elements : null
@@ -106,6 +122,10 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const croise = suivi.elements.some(enBiais)
   // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
   const dejaLui = enCours?.origine === encoder({ ...suivi, elements: versGestes(suivi.elements) })
+  // Revenu du deuxième circuit, tout est rendu : le reste de la caisse peut changer sans y ramener de nouveau.
+  useEffect(() => {
+    if (useMagasin.getState().paire?.revenu) useMagasin.setState({ paire: null })
+  }, [])
   // La sorte dont on lit la proposition, sous sa ligne de la liste.
   const [sansElle, setSansElle] = useState<string | null>(null)
   // Le code imprimé rouvre ce que la feuille montre.
@@ -139,7 +159,6 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       // Le même tunnel ne sert pas deux fois : ceux qui portent le pont, ceux qu'on pose sur une droite.
       portent: appuisRequis(suivi, cat, caisse, cotes.largeur)['tunnel'] ?? 0,
       abris: tunnelsPoses(suivi, cat, caisse, tunnels, tunnelsALaMain),
-      taille: emprise(suivi, cat, cotes.largeur),
       manque: manquantes(suivi, cat, inventaire),
       reste: restantes(suivi, cat, inventaire, tunnels, tunnelsALaMain),
       presents: new Set<string>([...niveaux(suivi, cat), ...appuisPoses(suivi, cat, caisse, cotes.largeur).map((s) => `appui-${s.par}`)]),
@@ -217,21 +236,18 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         }}
       />
     )
+  if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} fermer={() => setDecorer(false)} />
 
   return (
     <section className="page fiche">
-      <button type="button" className="retour" onClick={() => ouvrir(null)}>
+      <button type="button" className="retour" onClick={refermer}>
         <Icone nom="retour" />
-        {defis ? 'Retour aux défis' : collection ? 'Retour à la collection' : reves ? 'Retour aux rêves' : croiser ? 'Retour au croisement' : 'Retour aux circuits'}
+        {second ? 'Retour au premier circuit' : defis ? 'Retour aux défis' : collection ? 'Retour à la collection' : reves ? 'Retour aux rêves' : croiser ? 'Retour au croisement' : 'Retour aux circuits'}
       </button>
       <h1 ref={titre} tabIndex={-1}>
         {typo(circuit.nom)}
       </h1>
-      <p className="chapo">
-        {collection && vignette && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
-        {typo(`${nombreDeRails(suivi.elements)} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
-      </p>
       {/* Le circuit inventé dans l'atelier avait la forme de celui-ci : on n'en a pas rangé un second, et on le dit. */}
       {dejaGarde === circuit.id && (
         <p className="note" role="status">
@@ -259,14 +275,37 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </div>
       )}
 
-      <div className="modes" role="group" aria-label="Façon de voir le circuit">
-        {MODES.map((m) => (
-          <button key={m.id} type="button" aria-pressed={mode === m.id} aria-label={m.nom} onClick={() => setMode(m.id)}>
-            <Icone nom={m.icone} />
-            <span className="nom-long">{m.nom}</span>
-            <span className="nom-court">{m.court}</span>
-          </button>
-        ))}
+      {/* Au-dessus de l'image : dessous, les deux façons de lancer le circuit passaient sous le bas de l'écran dès qu'il est un peu court. */}
+      <div className="tete-vue">
+        {infos.defauts.length === 0 && (
+          <div className="actions lancer">
+            <button
+              type="button"
+              className="bouton principal"
+              onClick={() => {
+                // Un nouveau montage commence : la fête du précédent est finie.
+                useMagasin.setState({ marquage: null })
+                setMontage(true)
+              }}
+            >
+              <Icone nom="monter" />
+              {pas && pas.numero > 1 ? typo(`Reprendre le montage : pièce ${pas.numero} sur ${pas.total}`) : 'Monter ce circuit'}
+            </button>
+            <button type="button" className="bouton" onClick={() => jouer(suivi, circuit)}>
+              <Icone nom="locomotive" />
+              Piloter dans le jeu
+            </button>
+          </div>
+        )}
+        <div className="modes" role="group" aria-label="Façon de voir le circuit">
+          {MODES.map((m) => (
+            <button key={m.id} type="button" aria-pressed={mode === m.id} aria-label={m.nom} onClick={() => setMode(m.id)}>
+              <Icone nom={m.icone} />
+              <span className="nom-long">{m.nom}</span>
+              <span className="nom-court">{m.court}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {aComparer && mode === 'ensemble' && (
@@ -281,17 +320,14 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
 
       {mode === 'plan' ? (
-        <>
-          <div className="tapis">
-            <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} train={train} decors={decors} origine={circuit} />
-          </div>
-          <div className="rangee-train seule">{boutonTrain}</div>
-        </>
+        <div className="tapis">
+          <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} train={train} decors={decors} origine={circuit} />
+        </div>
       ) : (
         <div className="tapis">
           <Suspense fallback={<p className="avis">On pose les rails…</p>}>
             {nouvelle && mode === 'ensemble' ? (
-              <VueChantier circuit={suivi} cat={cat} largeur={cotes.largeur} />
+              <VueChantier circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} />
             ) : (
               <Vue3D circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} />
             )}
@@ -304,27 +340,13 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} decors={decors} origine={circuit} />
         </div>
       )}
-      {/* L'action principale juste sous le plan : elle ne se cherche plus deux écrans plus bas, après les listes. Les deux façons de lancer le circuit côte à côte, avant la légende : sur un grand téléphone elles se voient sans défiler. */}
-      {infos.defauts.length === 0 && (
-        <div className="actions lancer">
-          <button
-            type="button"
-            className="bouton principal"
-            onClick={() => {
-              // Un nouveau montage commence : la fête du précédent est finie.
-              useMagasin.setState({ marquage: null })
-              setMontage(true)
-            }}
-          >
-            <Icone nom="monter" />
-            {pas && pas.numero > 1 ? typo(`Reprendre le montage : pièce ${pas.numero} sur ${pas.total}`) : 'Monter ce circuit'}
-          </button>
-          <button type="button" className="bouton" onClick={() => jouer(suivi, circuit)}>
-            <Icone nom="locomotive" />
-            Piloter dans le jeu
-          </button>
-        </div>
-      )}
+      <div className="sous-vue">
+        <p className="chapo">
+          {collection && vignette && !second && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
+          {typo(`${nombreDeRails(suivi.elements)} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} cat={cat} largeur={cotes.largeur} /> au sol.
+        </p>
+        {mode === 'plan' && boutonTrain}
+      </div>
       <Legende presents={infos.presents} />
       {croise && infos.defauts.length === 0 && (
         <p className="note">
@@ -417,7 +439,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       {caisseConnue && <CompteCaisse inventaire={inventaire} besoin={infos.besoin} cat={cat} />}
       {/* Quand il manque des rails à celui-ci, on n'en propose pas un second. */}
       {caisseConnue && !manque && totalVoie(resteLibre, cat) > 0 && (
-        <DeuxiemeCircuit key={JSON.stringify([circuit.id, encoder(suivi), resteLibre, cotes, piece])} premier={suivi} reste={resteLibre} cat={cat} cotes={cotes} piece={piece} />
+        <DeuxiemeCircuit key={JSON.stringify([circuit.id, encoder(suivi), resteLibre, cotes, piece])} premier={suivi} origine={circuit} adapte={adapte} reste={resteLibre} cat={cat} cotes={cotes} piece={piece} />
       )}
 
       <div className="actions">

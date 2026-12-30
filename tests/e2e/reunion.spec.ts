@@ -45,7 +45,7 @@ test('dans une pièce dessinée, une idée déjà montée garde son drapeau et s
   await carte.locator('.apercu').click()
 
   // La fiche réunit tout : le dessin dans la pièce, « On l'a monté ! » et l'entrée de l'atelier.
-  await expect(page.getByRole('heading', { name: 'Dans votre pièce' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dans ma pièce' })).toBeVisible()
   await expect(page.locator('.pose .plan-piece [data-voie]')).toBeVisible()
   await expect(page.locator('.pose .plan-piece [data-meuble]')).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Modifier ce circuit' })).toBeVisible()
@@ -260,7 +260,7 @@ test('les espaces du français tiennent aussi dans « Ma pièce », sur les idé
   await expect(page.locator('.idee .tourne').first()).toBeVisible()
   await relever('Idées dans la pièce')
   await page.locator('.idee').filter({ has: page.locator('.tourne') }).first().locator('.apercu').click()
-  await expect(page.getByRole('heading', { name: 'Dans votre pièce' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dans ma pièce' })).toBeVisible()
   await relever('Fiche dans la pièce')
   // Une pièce où rien ne tient, puis une pièce effacée : leurs messages aussi.
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()

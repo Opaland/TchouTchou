@@ -42,6 +42,8 @@ interface Besoins {
   halos: Mesh[]
   /** Jusqu'où l'œil doit voir les ombres ; la table du jeu tient dans la mesure de départ. */
   portee?: number
+  /** `false` : les blancs ne débordent pas sur ce qui les entoure. En plein jour, une porte de ferme n'est pas une lampe. */
+  eclat?: boolean
   /** Presque rien ne bouge dans la scène : ses ombres se calculent une seule fois (voir `suivreOmbres`), et même un petit appareil peut les porter. */
   fixe?: boolean
 }
@@ -105,7 +107,7 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
     const p = new DefaultRenderingPipeline('image', true, scene, [camera])
     p.samples = fin ? 4 : 1
     p.fxaaEnabled = true
-    p.bloomEnabled = true
+    p.bloomEnabled = b.eclat ?? true
     p.bloomThreshold = 0.82
     p.bloomWeight = 0.22 + 0.25 * b.nuit
     p.bloomKernel = fin ? 64 : 32

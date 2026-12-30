@@ -23,10 +23,36 @@ export function retenirFiche(fiche: FicheOuverte | null): void {
   }
 }
 
+/** « Ma pièce » se retrouve aussi après un rechargement (issue 177) ; même règle : cet onglet seulement. */
+const PIECE = 'tchoutchou-ma-piece'
+
+export function retenirPieceOuverte(ouverte: boolean): void {
+  try {
+    if (ouverte) window.sessionStorage.setItem(PIECE, '1')
+    else window.sessionStorage.removeItem(PIECE)
+  } catch {
+    // Stockage refusé : la page rechargée s'ouvrira sur les idées.
+  }
+}
+
+/** Vrai si la page vient d'être rechargée pendant qu'on dessinait la pièce. */
+export function pieceARouvrir(): boolean {
+  if (!vientDEtreRechargee()) return false
+  try {
+    return window.sessionStorage.getItem(PIECE) === '1'
+  } catch {
+    return false
+  }
+}
+
+function vientDEtreRechargee(): boolean {
+  const visite = window.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
+  return visite?.type === 'reload'
+}
+
 /** La fiche à rouvrir, si la page vient d'être rechargée. */
 export function ficheARouvrir(): FicheOuverte | null {
-  const visite = window.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
-  if (visite?.type !== 'reload') return null
+  if (!vientDEtreRechargee()) return null
   try {
     const lu = JSON.parse(window.sessionStorage.getItem(NOM) ?? 'null') as Partial<FicheOuverte> | null
     if (!lu || (typeof lu.id !== 'string' && lu.id !== null)) return null

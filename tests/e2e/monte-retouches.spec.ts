@@ -182,7 +182,10 @@ test('« Ne plus garder » dans Mes circuits : la carte reste en place et « Gar
   expect((await gardes(page)).map((f) => f.circuit.id)).toEqual(['seize'])
   await expect(page.getByText('Aucun circuit monté pour l’instant')).toBeVisible()
   // La carte n'a pas bougé : un second appui retombe sur le même bouton, qui reprend le circuit.
-  expect(await carte(page, 'Rond').boundingBox()).toEqual(place)
+  // Au pixel près : les titres du dessus se sont allongés, et le défilement qui compense s'arrondit.
+  const apres = (await carte(page, 'Rond').boundingBox())!
+  expect({ ...apres, y: 0 }).toEqual({ ...place!, y: 0 })
+  expect(Math.abs(apres.y - place!.y)).toBeLessThan(1)
   const reprendre = page.getByRole('button', { name: 'Garder le circuit Rond', exact: true })
   await expect(reprendre).toHaveAttribute('aria-pressed', 'false')
   await unTemps(page)

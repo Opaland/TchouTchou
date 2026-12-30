@@ -298,7 +298,7 @@ for (const [largeur, hauteur] of [[390, 844], [667, 375]] as const) {
     await page.setViewportSize({ width: largeur, height: hauteur })
     await auPupitre(page)
     if (hauteur < 500) await page.getByRole('button', { name: 'Plein écran' }).click()
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Changer de train' }).click()
     const choix = (await page.locator('.choix-loco').boundingBox())!
     for (const rond of await page.locator('.scene .rond').all()) {
       const b = (await rond.boundingBox())!

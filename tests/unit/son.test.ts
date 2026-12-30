@@ -71,6 +71,16 @@ async function creer() {
   return son
 }
 
+it('pour les seuls bruits du paysage, rien n’est demandé au réseau : la vache est calculée', async () => {
+  const { creerSon } = await import('../../src/trois/son')
+  son = creerSon('vapeur', { train: false })!
+  await attendre(0)
+  son.paysage('vache')
+  await attendre(1)
+  expect(son.sonde()).toMatchObject({ paysages: 1, cri: 'meuh', fichiers: {} })
+  expect(demandes).toEqual([])
+})
+
 describe('un son resté introuvable', () => {
   it('au retour du réseau, est redemandé tout de suite', async () => {
     reseau = false

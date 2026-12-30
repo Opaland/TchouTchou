@@ -19,7 +19,7 @@ async function rouler(page: Page, locomotive: 'vapeur' | 'piles' = 'vapeur') {
   await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', /\d+/, { timeout: 30_000 })
   await page.locator('.scene').scrollIntoViewIfNeeded()
   if (locomotive === 'vapeur') {
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    await page.getByRole('button', { name: 'Changer de train' }).click()
     await page.getByRole('button', { name: 'Locomotive vapeur' }).click()
   }
   await page.getByRole('button', { name: 'Rouler vite' }).click()

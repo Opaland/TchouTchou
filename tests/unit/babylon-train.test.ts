@@ -16,7 +16,9 @@ import { D, DESCEND, G, L, MONTE } from '../../src/domaine/formes'
 import { locomotive, LOCOMOTIVES } from '../../src/domaine/locomotives'
 import { longueurTrain, MATERIEL_VIDE } from '../../src/domaine/materiel'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
+import { trainSurLaVoie } from '../../src/domaine/trajet'
 import { lineaire, U } from '../../src/jeu/rendu/outils'
+import { trainFiche } from '../../src/jeu/rendu/train-fiche'
 import { CREUX } from '../../src/jeu/rendu/voie'
 
 // Ici, pas de canevas pour dessiner l'image d'une bouffée : le panache se juge sans elle.
@@ -79,6 +81,33 @@ describe('le train de la nouvelle vue', () => {
     const fin = t.distance
     t.avancer(0.05)
     expect([t.vitesse, t.distance]).toEqual([0, fin])
+  })
+
+  it('la bielle de la vapeur suit le bouton de ses grandes roues, dans la nouvelle vue comme dans le jeu', () => {
+    const bouton = (roue: TransformNode, bielle: TransformNode) => {
+      const [r, b] = [lieu(roue), lieu(bielle)]
+      return { ecart: b.subtract(r), vers: vers(roue, Vector3.Up()) }
+    }
+    const verifier = (roue: TransformNode, bielle: TransformNode, nom: string) => {
+      const { ecart, vers } = bouton(roue, bielle)
+      ecart.z = 0
+      expect(ecart.length(), nom).toBeGreaterThan(2)
+      expect(Vector3.Dot(ecart.normalize(), vers.normalize()), nom).toBeCloseTo(1, 4)
+    }
+    const t = monter(circuit(...fois(L, 8)), { modele: 'vapeur' })
+    for (const jusqua of [0, 5, 17, 31]) {
+      aller(t, jusqua)
+      verifier(t.vehicules[0]!.roues[1]!.noeud, t.vehicules[0]!.bielle!.noeud, `nouvelle vue à ${jusqua} mm`)
+    }
+    expect(t.vehicules.slice(1).every((v) => v.bielle === null)).toBe(true)
+
+    const [loco] = trainFiche(new Scene(moteur), 'vapeur', ['locomotive', 'wagon'])
+    const noeuds = loco!.racine.getChildTransformNodes()
+    const [roue, bielle] = [noeuds.filter((n) => n.name === 'roue')[1]!, noeuds.find((n) => n.name === 'bielle')!]
+    for (const pas of [0, 0.7, 1.3, -0.4]) {
+      loco!.rouler(pas)
+      verifier(roue, bielle, `jeu, ${pas} cm plus loin`)
+    }
   })
 
   it('les roues restent au fond des rainures, à plat, en courbe et sur les pentes', () => {
@@ -235,6 +264,20 @@ describe('le train de la nouvelle vue', () => {
     expect(suivre(false)).toEqual([0, 0])
   })
 
+  it('le plan compte les mêmes véhicules que le relief, sur une boucle comme sur une voie ouverte', () => {
+    const vus = new Set<number>()
+    for (const c of [ROND, PONT, circuit(...fois(L, 10))]) {
+      for (const materiel of [MATERIEL_VIDE, { locomotive: 2, wagon: 0, voiture: 0 }, { locomotive: 1, wagon: 9, voiture: 3 }]) {
+        for (const { id } of LOCOMOTIVES) {
+          const plan = trainSurLaVoie(c, cat, materiel, id)
+          expect(plan, id).toEqual(monter(c, { modele: id, materiel }).vehicules.map((v) => v.genre))
+          vus.add(plan.length)
+        }
+      }
+    }
+    expect(vus.size, 'des trains de plusieurs longueurs').toBeGreaterThan(3)
+  })
+
   it('sur une voie ouverte, le train est raccourci pour tenir sur ses rails', () => {
     const materiel = { locomotive: 1, wagon: 6, voiture: 0 }
     const ouverte = circuit(L, L)
@@ -332,6 +375,17 @@ describe('la nuit', () => {
     expect(montee).toEqual([...montee].sort((a, b) => a - b))
     // Trois fois plus clair que le jour.
     expect(clarte('#22302a')).toBeGreaterThan(0.07)
+  })
+
+  it('un train sur qui la nuit tombe prend les teintes du train de nuit, puis les rend, sans bouger', () => {
+    const [jour, nuit, train] = [monter(ROND, { modele: 'vapeur' }), monter(ROND, { modele: 'vapeur', nuit: true }), monter(ROND, { modele: 'vapeur' })]
+    aller(train, 200)
+    const { distance } = train
+    train.definirNuit(true)
+    expect(teintesDe(train.maillages)).toEqual(teintesDe(nuit.maillages))
+    train.definirNuit(false)
+    expect(teintesDe(train.maillages)).toEqual(teintesDe(jour.maillages))
+    expect(train.distance).toBe(distance)
   })
 
   it('seul le train de nuit change de teintes', () => {
