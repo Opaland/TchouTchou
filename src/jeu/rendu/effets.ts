@@ -187,10 +187,16 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
     })
     return { rayons, disque, mis: true }
   }
+  /** De près, les couleurs, la netteté et le lissage se traitent après les rayons : on les remet derrière. */
+  const ranger = () => {
+    if (pipeline?.depthOfFieldEnabled) pipeline.prepare()
+  }
   const reglerRayons = (voulus: boolean) => {
     if (!fin) return
     if (!astre) {
-      if (voulus) astre = creerRayons()
+      if (!voulus) return
+      astre = creerRayons()
+      ranger()
       return
     }
     const { rayons, disque } = astre
@@ -199,13 +205,14 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
     if (astre.mis === voulus) return
     astre.mis = voulus
     disque.setEnabled(voulus)
-    const passes = scene.customRenderTargets
+    // Babylon range leur dessin préparatoire sur la caméra : laissé là, il se referait à chaque image, même le jour.
     if (voulus) {
       camera.attachPostProcess(rayons)
-      passes.push(rayons.getPass())
+      camera.customRenderTargets.push(rayons.getPass())
+      ranger()
     } else {
       camera.detachPostProcess(rayons)
-      passes.splice(passes.indexOf(rayons.getPass()), 1)
+      camera.customRenderTargets = camera.customRenderTargets.filter((c) => c !== rayons.getPass())
     }
   }
   reglerHalo()

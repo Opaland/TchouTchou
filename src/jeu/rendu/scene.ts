@@ -702,7 +702,11 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     const suivante = averse(ambiance)
     if (suivante !== pluie) {
       if (pluie) scene.removeParticleSystem(pluie)
-      if (suivante) scene.addParticleSystem(suivante)
+      if (suivante) {
+        // Sans les gouttes de la dernière fois, restées là où l'on regardait alors.
+        suivante.reset()
+        scene.addParticleSystem(suivante)
+      }
       pluie = suivante
     }
   }
@@ -848,6 +852,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     detruire() {
       socle.arreter()
       effets?.detruire()
+      // Hors de la scène, l'averse qui ne tombe pas ne partirait pas avec elle.
+      for (const f of averses.values()) f.dispose(false)
       mesures.dispose()
       socle.detruire()
     },

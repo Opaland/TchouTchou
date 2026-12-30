@@ -10,11 +10,20 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { creerEffets } from '../../src/jeu/rendu/effets'
 import { peinture, registre, silhouette } from '../../src/jeu/rendu/outils'
 
+// Les ombres à étages demandent une carte graphique ; ici, des ombres simples suffisent.
+vi.mock('@babylonjs/core/Lights/Shadows/cascadedShadowGenerator', async () => {
+  const { ShadowGenerator } = await import('@babylonjs/core/Lights/Shadows/shadowGenerator')
+  return { CascadedShadowGenerator: class extends ShadowGenerator { splitFrustum() {} } }
+})
+
 let scene: Scene
 beforeEach(() => {
   scene = new Scene(new NullEngine())
 })
-afterEach(() => scene.getEngine().dispose())
+afterEach(() => {
+  vi.restoreAllMocks()
+  scene.getEngine().dispose()
+})
 
 test('les ombres ne se refont que si l’œil, un objet ou le temps a changé', () => {
   const camera = new ArcRotateCamera('oeil', 0, 1, 50, Vector3.Zero(), scene)
@@ -66,4 +75,25 @@ test('une matière née en cours de partie compte autant de lumières que les au
   expect(peinture(scene, '#123456', { genre: 'laque' }).maxSimultaneousLights).toBe(4)
   registre(scene).sobre = true
   expect(peinture(scene, '#654321', { genre: 'laque' }).maxSimultaneousLights).toBe(3)
+})
+
+test('les rayons du soir : une seule passe le soir, aucune ensuite, et le traitement de l’image vient après eux', () => {
+  const camera = new ArcRotateCamera('oeil', 0, 1, 50, Vector3.Zero(), scene)
+  scene.activeCamera = camera
+  const soleil = new DirectionalLight('soleil', new Vector3(-1, -1, 0), scene)
+  const effets = creerEffets(scene, camera, soleil, new Set<AbstractMesh>(), { qualite: 'maximum', nuit: 0, rayons: false, halos: [] })
+  effets.nettete(30)
+  const passes = () => scene.customRenderTargets.length + camera.customRenderTargets.length
+  const jour = passes()
+  const noms = () => camera._postProcesses.filter((p) => p !== null).map((p) => p.name)
+  for (let tour = 0; tour < 2; tour++) {
+    effets.regler({ nuit: 0.45, rayons: true })
+    expect(passes()).toBe(jour + 1)
+    expect(noms().at(-1)).not.toBe('rayons')
+    expect(noms()).toContain('rayons')
+    effets.regler({ nuit: 1, rayons: false })
+    expect(passes()).toBe(jour)
+    expect(noms()).not.toContain('rayons')
+  }
+  effets.detruire()
 })
