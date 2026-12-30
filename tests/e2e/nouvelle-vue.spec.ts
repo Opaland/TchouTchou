@@ -159,9 +159,12 @@ for (const nuit of [false, true]) {
 
 /** La part des points de cette couleur autour de la locomotive, sur une vraie capture. */
 async function autourDuTrain(page: Page, couleur: 'bleu' | 'orange') {
-  const { x, y } = (await sonde(page)).train!.vehicules[0]!
+  const { vehicules } = (await sonde(page)).train!
+  const [{ x, y }, suivant] = [vehicules[0]!, vehicules[1]!]
+  // Un carré à la taille de la locomotive : arrêtée tout près, un petit carré ne montrerait que son toit.
+  const demi = Math.max(20, Math.round(Math.hypot(suivant.x - x, suivant.y - y) * 0.45))
   const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
-  return page.evaluate(async ([png, x, y, couleur]) => {
+  return page.evaluate(async ([png, x, y, demi, couleur]) => {
     const image = new Image()
     image.src = `data:image/png;base64,${png}`
     await image.decode()
@@ -170,14 +173,14 @@ async function autourDuTrain(page: Page, couleur: 'bleu' | 'orange') {
     feuille.height = image.height
     const trait = feuille.getContext('2d')!
     trait.drawImage(image, 0, 0)
-    const d = trait.getImageData(x - 20, y - 20, 40, 40).data
+    const d = trait.getImageData(x - demi, y - demi, demi * 2, demi * 2).data
     let n = 0
     for (let i = 0; i < d.length; i += 4) {
       const [r, v, b] = [d[i]!, d[i + 1]!, d[i + 2]!]
       if (couleur === 'bleu' ? b > 140 && b > r * 1.8 && b > v * 1.15 : r > b * 2.5 && r > v * 1.6) n++
     }
     return n / (d.length / 4)
-  }, [png, x, y, couleur] as const)
+  }, [png, x, y, demi, couleur] as const)
 }
 
 test('le train choisi roule sur la voie : ses roues tournent, il monte la rampe et la redescend, et le levier l’arrête', async ({ page }) => {
