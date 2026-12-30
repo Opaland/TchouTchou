@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from 'react'
-import { emprise } from '../domaine/circuit'
-import { reprise } from '../domaine/montage'
+import { Fragment, memo, useMemo, useRef, useState } from 'react'
+import { emprise, type Catalogue } from '../domaine/circuit'
+import { reprise, type Avancement } from '../domaine/montage'
 import { compteur, etalage, ranger } from '../domaine/montes'
-import { catalogue, indexer } from '../domaine/pieces'
+import { catalogue, indexer, type Inventaire } from '../domaine/pieces'
 import { direAppuis } from '../domaine/validation'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
@@ -18,8 +18,44 @@ import { AccesInstaller } from './Installer'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
+interface Carte {
+  favori: Favori
+  retire: boolean
+  cat: Catalogue
+  largeur: number
+  caisse: Inventaire
+  montage: Avancement | null
+}
+
+/** La carte d'un circuit gardé. Mémorisée : avec deux cents circuits, un cœur touché redessinait tous les plans. */
+const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, largeur, caisse, montage }: Carte) {
+  const { ouvrir, basculerFavori } = useMagasin.getState()
+  // Montage en route avec des rails échangés : la carte montre et compte ceux-là, comme sa fiche.
+  const adapte = reprise(montage, circuit)?.elements
+  const suivi = adapte ? { ...circuit, elements: adapte } : circuit
+  const taille = emprise(suivi, cat, largeur)
+  // Les mêmes appuis que sur sa fiche : la carte ne compte pas moins de pièces qu'elle.
+  const appuis = direAppuis(suivi, cat, caisse, largeur)
+  return (
+    <li data-carte={circuit.id} className={retire ? 'idee retire' : 'idee'}>
+      <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
+        <Plan2D circuit={suivi} cat={cat} largeur={largeur} titre={`Plan du circuit ${circuit.nom}`} vignette />
+      </button>
+      <div className="resume">
+        <h3>{typo(circuit.nom)}</h3>
+        {/* Deux circuits de même nom se distinguent par leur taille au sol. */}
+        <p>
+          {typo(`${suivi.elements.length} rails${appuis ? ` et ${appuis}` : ''}`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
+        </p>
+        {monte && <MarqueMonte monte={monte} />}
+      </div>
+      <Coeur nom={circuit.nom} garde={!retire} basculer={() => basculerFavori(circuit)} />
+    </li>
+  )
+})
+
 export function Favoris() {
-  const { favoris, oublies, ecartes, cotes, montage, ouvrir, aller, basculerFavori, basculerEcart, montrerCollection } = useMagasin()
+  const { favoris, oublies, ecartes, cotes, montage, ouvrir, aller, basculerEcart, montrerCollection } = useMagasin()
   const [dit, setDit] = useState('')
   const resume = useRef<HTMLElement>(null)
   // Venu de l'écran que les écartés ont vidé : la liste promise s'ouvre d'elle-même.
@@ -39,44 +75,16 @@ export function Favoris() {
     </button>
   )
 
-  const pile = (nom: string, contenu: Favori[]) => {
-    const titre = `${nom} (${contenu.filter((f) => !retires.has(f)).length})`
-    return (
-      contenu.length > 0 && (
-        <>
-          <h2>{titre}</h2>
-          <ul className="idees" aria-label={titre}>
-            {contenu.map((favori) => {
-              const { circuit, monte } = favori
-              const retire = retires.has(favori)
-              // Montage en route avec des rails échangés : la carte montre et compte ceux-là, comme sa fiche.
-              const adapte = reprise(montage, circuit)?.elements
-              const suivi = adapte ? { ...circuit, elements: adapte } : circuit
-              const taille = emprise(suivi, cat, cotes.largeur)
-              // Les mêmes appuis que sur sa fiche : la carte ne compte pas moins de pièces qu'elle.
-              const appuis = direAppuis(suivi, cat, caisse, cotes.largeur)
-              return (
-                <li key={circuit.id} data-carte={circuit.id} className={retire ? 'idee retire' : 'idee'}>
-                  <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
-                    <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} vignette />
-                  </button>
-                  <div className="resume">
-                    <h3>{typo(circuit.nom)}</h3>
-                    {/* Deux circuits de même nom se distinguent par leur taille au sol. */}
-                    <p>
-                      {typo(`${suivi.elements.length} rails${appuis ? ` et ${appuis}` : ''}`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
-                    </p>
-                    {monte && <MarqueMonte monte={monte} />}
-                  </div>
-                  <Coeur nom={circuit.nom} garde={!retire} basculer={() => basculerFavori(circuit)} />
-                </li>
-              )
-            })}
-          </ul>
-        </>
-      )
-    )
-  }
+  const lesPiles = [
+    { cle: 'preferes', nom: 'Tes préférés', contenu: piles.preferes },
+    { cle: 'a-monter', nom: 'À monter', contenu: piles.aMonter },
+    { cle: 'montes', nom: 'Déjà montés', contenu: piles.montes },
+  ]
+    .filter((p) => p.contenu.length > 0)
+    .map((p) => {
+      const partis = p.contenu.filter((f) => retires.has(f)).length
+      return { ...p, titre: `${p.nom} (${p.contenu.length - partis})` }
+    })
 
   return (
     <section className="page">
@@ -106,9 +114,16 @@ export function Favoris() {
             <BoutonDefis />
             {collection}
           </div>
-          {pile('Tes préférés', piles.preferes)}
-          {pile('À monter', piles.aMonter)}
-          {pile('Déjà montés', piles.montes)}
+          {lesPiles.map((p) => (
+            <Fragment key={p.cle}>
+              <h2>{p.titre}</h2>
+              <ul className="idees" aria-label={p.titre}>
+                {p.contenu.map((f) => (
+                  <Carte key={f.circuit.id} favori={f} retire={retires.has(f)} cat={cat} largeur={cotes.largeur} caisse={caisse} montage={montage} />
+                ))}
+              </ul>
+            </Fragment>
+          ))}
         </>
       )}
       {(ecartes.length > 0 || dit) && (
