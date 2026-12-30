@@ -36,7 +36,9 @@ export interface Emprise extends Point {
 
 export interface Alentours {
   voie: readonly Point[]
-  gares: ReadonlyArray<{ id: string; coeur: Emprise; quai: Emprise; agrement?: Emprise; voulus: readonly GenreVie[] }>
+  /** Les voies dessinées que le train ne prend pas : rien ne s'y pose, mais l'image ne se cadre pas sur elles. */
+  deviee?: readonly Point[]
+  gares: ReadonlyArray<{ id: string; coeur: Emprise; quai: Emprise; agrement?: Emprise; clocher?: Point & { rayon: number; hauteur: number }; voulus: readonly GenreVie[] }>
   /** Les boutons d'aiguillage : ni couverts ni cachés. */
   boutons: readonly Point[]
   /** Ce qui est déjà posé au sol. */
@@ -57,10 +59,11 @@ const TAILLES: Record<GenreVie, { rayon: number; hauteur: number; echelle: numbe
   moulin: { rayon: 46, hauteur: 112, echelle: 1.1 },
   etang: { rayon: 60, hauteur: 30, echelle: 1.2 },
   vaches: { rayon: 68, hauteur: 48, echelle: 0.95 },
-  moutons: { rayon: 60, hauteur: 38, echelle: 1 },
+  moutons: { rayon: 60, hauteur: 38, echelle: 1.4 },
 }
-/** Faute de place, on rapetisse un peu, jamais plus. */
+/** Faute de place, on rapetisse un peu, jamais plus ; les moutons partent de plus gros. */
 const REDUCTIONS = [1, 0.85, 0.7]
+const reductionsDe = (genre: GenreVie, second: boolean) => (genre === 'moutons' ? (second ? REDUCTIONS : [...REDUCTIONS, 0.6, 0.5]) : second ? [1] : REDUCTIONS)
 /** Bien assez de choses à regarder : au-delà, la table se remplit et le téléphone peine. */
 const AU_PLUS = 6
 const MARES_AU_PLUS = 2
@@ -108,6 +111,9 @@ export const cache = (c: Point & { rayon: number; hauteur: number }, p: Point): 
     return derriere > 0 && derriere < c.hauteur * CACHE + c.rayon * 0.5 && cote < c.rayon + 14
   })
 
+/** Vrai si le milieu d'un coin de ce rayon disparaît derrière une chose haute et mince. */
+const derriereLui = (h: Point & { rayon: number; hauteur: number }, p: Point, rayon: number): boolean => cache({ ...h, rayon: h.rayon + rayon * 0.3 }, p)
+
 /**
  * Au moins un coin vivant par gare, puis un second là où il reste de la place : au plus près de la gare, sans
  * toucher ni cacher la voie, un quai ou un aiguillage. Toujours les mêmes places pour le même réseau.
@@ -116,7 +122,8 @@ export function placerVie(a: Alentours): CoinDeVie[] {
   const xs = a.voie.map((p) => p.x)
   const ys = a.voie.map((p) => p.y)
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const aVoir = [...a.voie, ...a.boutons, ...a.gares.flatMap((g) => semis(g.quai))]
+  const rails = [...a.voie, ...(a.deviee ?? [])]
+  const aVoir = [...rails, ...a.boutons, ...a.gares.flatMap((g) => semis(g.quai))]
   const poses: CoinDeVie[] = []
   /** Le cap d'un moulin dont les ailes se voient des deux côtés d'où la table s'ouvre : entre les deux yeux, plus près du premier, le plus courant. */
   const deFace = (p: Point) => {
@@ -142,10 +149,11 @@ export function placerVie(a: Alentours): CoinDeVie[] {
         if (dehors > BORD || d >= note) continue
         // Derrière une maison, ou à la place du décor de la gare : seulement s'il n'y a pas mieux.
         const derriere = a.gares.some(({ coeur }) => REGARDS.some((r) => ecartA(coeur, { x: p.x - r.x * HAUTEUR_GARE * 0.8, y: p.y - r.y * HAUTEUR_GARE * 0.8 }) < rayon * 0.5))
+        const clocher = a.gares.some(({ clocher: h }) => h && derriereLui(h, p, rayon))
         const genant = a.gares.filter(({ agrement }) => agrement && ecartA(agrement, p) < rayon + AIR).length
-        const n = d + dehors * 2 + (derriere ? 90 : 0) + genant * 150
+        const n = d + dehors * 2 + (derriere || clocher ? 90 : 0) + genant * 150
         if (n >= note) continue
-        if (a.voie.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < rayon + GABARIT)) continue
+        if (rails.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < rayon + GABARIT)) continue
         if (a.boutons.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < rayon + BOUTON + AIR)) continue
         if (a.gares.some(({ coeur }) => ecartA(coeur, p) < rayon + AIR)) continue
         if (a.pris.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < rayon + q.rayon + AIR)) continue
@@ -159,20 +167,20 @@ export function placerVie(a: Alentours): CoinDeVie[] {
     return meilleur && { gare: g.id, genre, ...meilleur, cap: genre === 'moulin' ? deFace(meilleur) : 0, rayon, hauteur, echelle }
   }
 
-  const ajouter = (g: Alentours['gares'][number], genres: readonly GenreVie[], reductions: readonly number[], large = 0) => {
+  const ajouter = (g: Alentours['gares'][number], genres: readonly GenreVie[], second = false) => {
     for (const genre of genres) {
       if (genre === 'etang' && poses.filter((c) => c.genre === 'etang').length >= MARES_AU_PLUS) continue
-      for (const r of reductions) {
-        const coin = chercher(g, genre, r, large)
+      for (const r of reductionsDe(genre, second)) {
+        const coin = chercher(g, genre, r, second ? ECART : 0)
         if (coin) return void poses.push(coin)
       }
     }
   }
-  for (const g of a.gares) ajouter(g, g.voulus, REDUCTIONS)
+  for (const g of a.gares) ajouter(g, g.voulus)
   for (const g of a.gares) {
     if (poses.length >= AU_PLUS) break
     const deja = poses.find((c) => c.gare === g.id)?.genre
-    ajouter(g, g.voulus.filter((v) => v !== deja), [1], ECART)
+    ajouter(g, g.voulus.filter((v) => v !== deja), true)
   }
   return poses
 }
@@ -190,11 +198,18 @@ const deGare = (p: PlaceGare): { quai: Emprise; coeur: Emprise; agrement: Empris
 
 const pointsDe = (r: Reseau): Point[] => [...r.segments.values()].flatMap((s) => s.points)
 
+/** Le clocher de la ville, plus haut que sa gare et à côté d'elle (voir `rendu/decor.ts`). */
+const clocherDe = (p: PlaceGare) => {
+  const c = (p.cap * Math.PI) / 180
+  const [long, cote] = [-90, p.signe * 85]
+  return { x: p.x + long * Math.cos(c) - cote * Math.sin(c), y: p.y + long * Math.sin(c) + cote * Math.cos(c), rayon: 25, hauteur: 155 }
+}
+
 /** La vie autour des gares d'un niveau. */
 export function vieDuNiveau(r: Reseau, places: ReadonlyMap<string, PlaceGare>): CoinDeVie[] {
   return placerVie({
     voie: pointsDe(r),
-    gares: [...places].map(([id, p]) => ({ id, ...deGare(p), voulus: VOULUS[id] ?? ['moutons', 'etang'] })),
+    gares: [...places].map(([id, p]) => ({ id, ...deGare(p), ...(id === 'ville' ? { clocher: clocherDe(p) } : {}), voulus: VOULUS[id] ?? ['moutons', 'etang'] })),
     boutons: aiguillages(r).map((a) => placeAiguillage(r, a)),
     pris: [],
   })
@@ -211,9 +226,9 @@ const VOISIN = 260
 
 /**
  * En jeu libre, le pays de la fiche vit déjà : on n'ajoute un coin qu'à la gare qui n'a rien de vivant à côté,
- * et jamais sur ce que la famille a posé.
+ * et jamais sur ce que la famille a posé. `deviee` : la voie qui s'écarte des aiguillages, que le train ne prend pas.
  */
-export function vieDuCircuit(r: Reseau, gares: readonly GareLibre[], pris: Alentours['pris'], vivants: ReadonlyArray<Point & { genre: string }>): CoinDeVie[] {
+export function vieDuCircuit(r: Reseau, gares: readonly GareLibre[], pris: Alentours['pris'], vivants: ReadonlyArray<Point & { genre: string }>, deviee: readonly Point[] = []): CoinDeVie[] {
   const seules = gares.filter((g) => !vivants.some((v) => Math.hypot(v.x - g.x, v.y - g.y) < VOISIN))
   // Ce que le pays n'a pas encore d'abord : deux moulins côte à côte n'apprennent rien.
   const deja = (v: GenreVie) => Number(vivants.some((d) => d.genre === v))
@@ -223,6 +238,7 @@ export function vieDuCircuit(r: Reseau, gares: readonly GareLibre[], pris: Alent
   })
   const coins = placerVie({
     voie: pointsDe(r),
+    deviee,
     gares: emprises.map((e) => ({ ...e, voulus: seules.some((s) => s.id === e.id) ? [...new Set<GenreVie>([...VOULUS[e.id]!, 'moutons'])].sort((v, w) => deja(v) - deja(w)) : [] })),
     boutons: [],
     pris,
@@ -236,6 +252,15 @@ export const TROUPEAU: ReadonlyArray<Point & { cap: number }> = [
   { x: -33, y: -12, cap: 20 },
   { x: 32, y: -20, cap: 200 },
 ]
+
+/** Un bouton garde au moins cette place autour de lui, en pixels, même s'il est dessiné plus petit : 44 de large. */
+const CIBLE = 22
+
+/**
+ * Un coin et un bouton d'aiguillage sont tous deux sous le doigt. Le coin ne répond que s'il est deux fois mieux
+ * visé, et loin du bouton : un appui maladroit tourne l'aiguillage. Distances au doigt et `disque` dessiné, en pixels.
+ */
+export const coinMieuxVise = (coin: number, bouton: number, disque: number): boolean => bouton > Math.max(CIBLE, disque) && coin < bouton / 2
 
 /** Combien une bête a la tête dans l'herbe, de 0 (elle regarde) à 1 ; chacune à son tour. */
 export function brouter(t: number, rang: number): number {

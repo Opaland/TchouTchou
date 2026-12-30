@@ -31,9 +31,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   le moulin s’emballe, les canards filent. On peut aussi les toucher du doigt. Rien ne passe
   devant les rails, les quais ni les aiguillages. Sur vos propres circuits, le moulin, la
   mare et la ferme de la fiche s’animent enfin ; une gare où rien ne vit reçoit un coin à
-  elle, jamais sur ce que vous avez posé. Avec « moins d’animations », ou « Le train
-  tressaute » arrêté dans « Au calme », tout est là, immobile. Les bêtes ne font pas de
-  bruit. Pas encore essayé sur un vrai téléphone.
+  elle, s’il y a la place, jamais sur ce que vous avez posé. Avec « moins d’animations »,
+  ou « Le train tressaute » arrêté dans « Au calme », tout est là, immobile. Les bêtes ne
+  font pas de bruit. Pas encore essayé sur un vrai téléphone.
 
 ## 1.9.0 — 30 décembre 2026
 

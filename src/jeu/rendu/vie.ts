@@ -30,11 +30,11 @@ export interface VieDuJeu {
   ombres: Mesh[]
   /** Un train est à quai : les bêtes sautent, le moulin s'emballe, les canards filent. */
   saluer: (gare: string) => void
-  /** Ce que le doigt touche dans la scène : le coin le mieux visé répond. `ecran` : un point de la scène, en pixels. */
-  toucher: (x: number, y: number, ecran: (p: Vector3) => { x: number; y: number }) => boolean
+  /** Ce que le doigt touche dans la scène : le coin le mieux visé répond, si `permis` à cette distance. `ecran` : un point de la scène, en pixels. */
+  toucher: (x: number, y: number, ecran: (p: Vector3) => { x: number; y: number }, permis?: (d: number) => boolean) => boolean
   animer: (dt: number) => void
-  /** Pour les parcours : chaque coin, combien de fois il a répondu, et jusqu'où ses bêtes sautent (mm). */
-  coins: () => Array<{ gare: string; genre: string; ou: Vector3; reponses: number; saut: number; ailes: number }>
+  /** Pour les parcours : chaque coin et ses quatre bords au sol, combien de fois il a répondu, et jusqu'où ses bêtes sautent (mm). */
+  coins: () => Array<{ gare: string; genre: string; ou: Vector3; bords: Vector3[]; reponses: number; saut: number; ailes: number }>
   /** Pour les parcours : ce qui vient de la fiche, avec les sommets peints autour de sa place. */
   choses: (annonces: ReadonlySet<Decor>) => Array<{ sorte: string; x: number; y: number; sommets: number }>
 }
@@ -205,15 +205,16 @@ export function creerVie(scene: Scene, coins: readonly CoinDeVie[], pays: readon
     fixes,
     ombres: [...fixes, ...modeles.flatMap((m) => m.maillages)].filter((m) => (m.metadata as { ombre?: boolean } | null)?.ombre),
     saluer: (gare) => tous.filter((c) => c.gare === gare).forEach(repondre),
-    toucher(x, y, ecran) {
+    toucher(x, y, ecran, permis = () => true) {
       let vise: { coin: Coin; d: number } | null = null
       for (const coin of tous) {
         const p = ecran(milieu(coin))
         const d = Math.hypot(p.x - x, p.y - y)
         if (d < DOIGT && (!vise || d < vise.d)) vise = { coin, d }
       }
-      if (vise) repondre(vise.coin)
-      return vise !== null
+      if (!vise || !permis(vise.d)) return false
+      repondre(vise.coin)
+      return true
     },
     animer(dt) {
       if (fige || tous.length === 0) return
@@ -221,7 +222,7 @@ export function creerVie(scene: Scene, coins: readonly CoinDeVie[], pays: readon
       for (const { vie } of tous) vie.animer(heure, dt)
       mettreEnPlace()
     },
-    coins: () => tous.map((c) => ({ gare: c.gare, genre: c.genre, ou: milieu(c), reponses: c.reponses, saut: c.genre === 'ferme' ? c.vie.instant.betes : BETES.has(c.genre) ? c.vie.instant.vaches : 0, ailes: c.vie.instant.ailes })),
+    coins: () => tous.map((c) => ({ gare: c.gare, genre: c.genre, ou: milieu(c), bords: [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => auSol(c.decor.x + x! * c.decor.rayon, c.decor.y + y! * c.decor.rayon)), reponses: c.reponses, saut: c.genre === 'ferme' ? c.vie.instant.betes : BETES.has(c.genre) ? c.vie.instant.vaches : 0, ailes: c.vie.instant.ailes })),
     choses(annonces) {
       const peints = fixes.filter((m) => m.isEnabled()).map((m) => m.getVerticesData(VertexBuffer.PositionKind)!)
       return pays.map(({ decor: d }) => {

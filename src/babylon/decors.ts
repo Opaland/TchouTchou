@@ -212,6 +212,8 @@ export function bete(espece: Espece): Bete {
     espece === 'mouton' ?
       poser([...animal('#fdfdf6', '#2b2b2b', taille), piece(PERLE, '#fdfdf6', [2.4 * taille, 1.8 * taille, 2.6 * taille], [7.6 * taille, 15 * taille, 0])], [-2.7 * taille, 0, 0])
     : vachePosee(espece === 'brune' ? 1 : 0)
+  // Vue d'en haut au téléphone, la tête noire dit que c'est un mouton, pas un caillou.
+  if (espece === 'mouton') tout[1] = piece(PERLE, '#2b2b2b', [4.9 * taille, 4.4 * taille, 4.4 * taille], [(9.2 - 2.7) * taille, 12 * taille, 0])
   // `animal` donne le corps, la tête, puis les pattes ; tout ce qu'on lui ajoute tient à la tête.
   const taches = espece === 'tachetee' ? ([[-3.4, 1.8, 3.2], [1.2, -2, 2.8], [-6, -1.6, 2.2]] as const).map(([x, z, r]) => piece(PERLE, '#3a2a20', [r * taille, 2 * taille, r * 0.9 * taille], [(x - 2.7) * taille, 13.2 * taille, z * taille])) : []
   return { corps: [tout[0]!, tout[2]!, ...taches], tete: tout.filter((_, i) => i !== 0 && i !== 2), cou: [3.6 * taille, 10 * taille, 0], taille }

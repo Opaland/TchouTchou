@@ -3,16 +3,17 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { Scene } from '@babylonjs/core/scene'
+import { branches } from '../../src/domaine/decor'
 import { decoder } from '../../src/domaine/partage'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
-import type { Circuit } from '../../src/domaine/circuit'
+import { longueurTotale, type Circuit } from '../../src/domaine/circuit'
 import { MATERIEL_VIDE } from '../../src/domaine/materiel'
 import { mondeFiche } from '../../src/jeu/domaine/monde-fiche'
 import { NIVEAUX, niveauLibre } from '../../src/jeu/domaine/niveaux'
 import { creerPartie } from '../../src/jeu/domaine/partie'
 import { placeAiguillage, placeGares } from '../../src/jeu/domaine/places'
-import { aiguillages, construireReseau } from '../../src/jeu/domaine/reseau'
-import { arrivees, brouter, cache, ecartA, placerVie, rondsDansLEau, TROUPEAU, vieDuCircuit, vieDuNiveau, type CoinDeVie } from '../../src/jeu/domaine/vie-gares'
+import { aiguillages, construireReseau, poseSur } from '../../src/jeu/domaine/reseau'
+import { arrivees, brouter, cache, coinMieuxVise, ecartA, placerVie, rondsDansLEau, TROUPEAU, vieDuCircuit, vieDuNiveau, type CoinDeVie } from '../../src/jeu/domaine/vie-gares'
 import { bornes, degager, quai } from '../../src/jeu/rendu/decor'
 import { U } from '../../src/jeu/rendu/outils'
 import { paysage } from '../../src/jeu/rendu/paysage'
@@ -109,6 +110,24 @@ describe('la vie autour des gares de chaque niveau', () => {
     expect(loin(apres!, bouton)).toBeGreaterThan(apres!.rayon + 37.5)
   })
 
+  it('au téléphone, les moutons se voient : plus gros que ceux de la fiche, sauf au niveau 2 où la place manque', () => {
+    for (const n of NIVEAUX) {
+      const r = construireReseau(n.reseau, cat)
+      const moutons = vieDuNiveau(r, placeGares(r, n.gares)).filter((k) => k.genre === 'moutons')
+      for (const c of moutons) expect(c.echelle, `${n.id}, ${c.gare}`).toBeGreaterThanOrEqual(n.id === 'trois-gares' ? 0.95 : 1.15)
+    }
+  })
+
+  it('au niveau 5, aucune mare n’est derrière le clocher de la ville', () => {
+    const n = NIVEAUX[4]!
+    const r = construireReseau(n.reseau, cat)
+    const places = placeGares(r, n.gares)
+    const { x, y, cap, signe } = places.get('ville')!
+    const c = (cap * Math.PI) / 180
+    const clocher = { x: x - 90 * Math.cos(c) - signe * 85 * Math.sin(c), y: y - 90 * Math.sin(c) + signe * 85 * Math.cos(c), rayon: 25, hauteur: 155 }
+    for (const m of vieDuNiveau(r, places).filter((k) => k.genre === 'etang')) expect(cache(clocher, m), m.gare).toBe(false)
+  })
+
   it('le même niveau a toujours les mêmes places', () => {
     const r = construireReseau(NIVEAUX[9]!.reseau, cat)
     const places = () => vieDuNiveau(r, placeGares(r, NIVEAUX[9]!.gares))
@@ -140,7 +159,39 @@ describe('la vie en jeu libre', () => {
   }
 })
 
+describe('en jeu libre, la voie qui s’écarte d’un aiguillage', () => {
+  for (const code of ['CGCGCGCGyGCGYGYG', 'LLLLCCCyggggggggLGCCDDYYGLGGGG']) {
+    it(`${code} : ne reçoit aucun coin, même si le train ne la prend pas`, () => {
+      const c: Circuit = { id: code, nom: 'essai', elements: decoder(code)! }
+      const m = mondeFiche(c, cat, COTES_DEFAUT.largeur, { origine: c, decors: [], caisse: {}, tunnels: 1, materiel: { locomotive: 1, wagon: 2, voiture: 0 }, modele: 'vapeur', melodie: null })
+      const n = niveauLibre(c, false, longueurTotale(c, cat), m)
+      const r = construireReseau(n.reseau, cat)
+      const gares = n.gares.map((g) => {
+        const p = poseSur(r.segments.get(g.seg)!, g.s)
+        return { id: g.id, ...((g.id === 'ville' ? m.premiereGare : m.secondeGare) ?? { x: p.x, y: p.y, cap: p.cap }) }
+      })
+      const vivants = m.pays.filter((d) => ['moulin', 'etang', 'ferme', 'animal'].includes(d.genre))
+      const deviee = branches(c, cat)
+      const coins = vieDuCircuit(r, gares, [...m.pays, ...m.jouets, ...m.routes.map((p) => ({ ...p, rayon: 60 }))], vivants, deviee)
+      expect(deviee.length).toBeGreaterThan(0)
+      expect(coins.length).toBeGreaterThan(0)
+      for (const k of coins) expect(Math.min(...deviee.map((p) => loin(p, k))) - k.rayon, k.genre).toBeGreaterThan(30)
+    })
+  }
+})
+
 describe('les gestes', () => {
+  it('entre un coin et un bouton d’aiguillage, le coin ne répond que nettement mieux visé, et hors du bouton', () => {
+    // En plein sur la mare, le bouton à 27 pixels.
+    expect(coinMieuxVise(0, 27, 10)).toBe(true)
+    // À mi-chemin, ou un appui maladroit près du bouton.
+    expect(coinMieuxVise(13.5, 13.5, 10)).toBe(false)
+    expect(coinMieuxVise(7, 20, 10)).toBe(false)
+    expect(coinMieuxVise(20, 30, 10)).toBe(false)
+    // De près, le bouton est dessiné grand : tout son disque est à lui.
+    expect(coinMieuxVise(0, 35, 40)).toBe(false)
+  })
+
   it('une gare salue le train qui s’y arrête : une fois par arrêt, ni au passage, ni à l’ouverture, ni pour un wagon seul', () => {
     const p = creerPartie(NIVEAUX[0]!, cat)
     const g = p.niveau.gares[0]!
