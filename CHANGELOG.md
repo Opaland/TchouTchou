@@ -89,6 +89,20 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   rail » attend une seconde.
 - **Au dernier rail, un appui de trop ne fait plus quitter le guide avant la fête.**
 
+- **Fiche d’un circuit : « Monter ce circuit » et « Piloter dans le jeu » se voient
+  dès l’ouverture,** au-dessus de l’image, sur tous les écrans et dans les trois
+  vues. Le nombre de rails et la place au sol passent sous l’image.
+- **« Un deuxième circuit avec le reste » ne fait plus perdre le premier.** Un bouton
+  « Retour au premier circuit » y ramène, avec ses rails échangés, et le deuxième
+  y est toujours.
+- **« Mes circuits » : les comptes disent ce qu’on voit.** Un circuit qu’on vient de
+  ne plus garder est annoncé « 1 retiré », au lieu de « Déjà montés (0) ».
+- **« Mes circuits », boîte bien remplie : « À monter » et « Déjà montés » s’atteignent
+  d’un appui,** leurs titres se voient mieux, et toucher un cœur répond tout de suite,
+  même avec 200 circuits.
+- **« Envoyer ce circuit sur un autre appareil » a l’air d’un bouton,** et le code à
+  viser vient à l’écran quand on le touche.
+
 #### Préparations techniques
 
 - Les trains et les pièces particulières sont dessinés une seule fois, pour les

@@ -449,7 +449,7 @@ l’écran : elles n’ont pas de lot.
 Les issues de gravité basse, regroupées par écran : au plus dix par lot, les plus
 gênantes d’abord. Les autres restent dans le suivi GitHub.
 
-En 1.3.0 : l’issue 707 (lot 241) est réglée ; le lot reste à faire pour les autres.
+En 1.3.0 : l’issue 707 (lot 241) a été réglée, avant le reste du lot.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
@@ -458,7 +458,7 @@ En 1.3.0 : l’issue 707 (lot 241) est réglée ; le lot reste à faire pour les
 | 238 | Sons : avertisseur, carillon et sonnette reconnaissables, à un niveau juste | 541, 532, 531, 533, 534, 538, 298, 305, 542, 543 | 🔨 |
 | 239 | Atelier : un circuit en cours ou gardé ne se perd plus et porte le bon nom | 158, 160, 482, 161, 153, 493, 155, 152, 491 | 🔨 |
 | 240 | Idées : des cartes justes, et « D’autres idées » qui ne se répète pas | 257, 239, 436, 438, 400, 401, 381, 386, 664, 361 | 🔨 |
-| 241 | Fiche et « Mes circuits » : les boutons à portée et des comptes qui concordent | 602, 719, 718, 450, 224, 707, 220, 229, 362, 604 | ⬜ |
+| 241 | Fiche et « Mes circuits » : les boutons à portée et des comptes qui concordent | 602, 719, 718, 450, 224, 707, 220, 229, 362, 604 | ✅ |
 | 242 | Guide de montage : aucune pièce comptée deux fois, rien d’oublié au retour | 583, 357, 397, 622, 709, 686, 356, 339, 582, 492 | 🔨 |
 | 243 | Échange de rail : l’échange se garde, se défait et se dit partout | 592, 593, 594, 590, 589, 595, 596, 597, 598, 600 | 🔨 |
 | 244 | Décorer : les décors suivent le circuit et l’on voit où ils sont | 671, 670, 672, 631, 634, 630, 620, 618, 629, 673 | 🔨 |
