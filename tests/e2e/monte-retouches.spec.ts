@@ -175,7 +175,7 @@ test('« Ne plus garder » dans Mes circuits : la carte reste en place et « Gar
   await expect(page.getByRole('heading', { name: 'À monter (1)' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Tes préférés (1)' })).toBeVisible()
   // Deux circuits de même nom se distinguent par leur taille au sol.
-  await expect(carte(page, 'Rond').locator('.resume')).toContainText(/8\srails, \d+\scm sur \d+\scm/)
+  await expect(carte(page, 'Rond').locator('.resume')).toContainText(/8\srails, \d+\s×\s\d+\scm/)
   await page.getByRole('button', { name: 'Ne plus garder le circuit Rond' }).scrollIntoViewIfNeeded()
   const place = await carte(page, 'Rond').boundingBox()
   await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder le circuit Rond' }))

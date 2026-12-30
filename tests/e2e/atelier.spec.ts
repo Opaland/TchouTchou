@@ -75,7 +75,7 @@ test('inventer un circuit pièce par pièce, le nommer et le garder', async ({ p
   // Le circuit s'ouvre comme n'importe quel autre : plan, relief, montage.
   await expect(page.getByRole('heading', { level: 1, name: 'Le tour de Nora' })).toBeVisible()
   expect(await estPeint(page.getByRole('img', { name: 'Plan du circuit Le tour de Nora' }))).toBe(true)
-  await expect(page.getByText('12 rails, 86 cm sur 45 cm au sol.')).toBeVisible()
+  await expect(page.getByText(/^12\srails, 86\s×\s45\scm au sol\.$/)).toBeVisible()
   await expect(page.getByText('ne se referme pas')).toHaveCount(0)
   await page.getByRole('button', { name: 'En relief' }).click()
   await expect(page.locator('canvas')).toHaveAttribute('data-vue', 'ensemble')
