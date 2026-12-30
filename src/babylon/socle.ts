@@ -6,6 +6,7 @@ import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { registre } from '../jeu/rendu/outils'
 import { choisirQualite, mesurable, moinsFin, retenir, sansCarte, SEUILS, type Qualite } from '../jeu/rendu/qualite'
+import { remplacerSansAttendre } from './tampons'
 
 /** Au-delà de ce temps par image (en millisecondes), on fait des pauses, d'au plus `PAUSE_MAX`. */
 const LENTE = 80
@@ -51,6 +52,7 @@ export interface Socle {
 /** `toileNeuve` : la toile ne resservira pas, son contexte WebGL est rendu au navigateur avec la scène. */
 export function creerSocle(toile: HTMLCanvasElement, { toileNeuve = false } = {}): Socle {
   const moteur = new Engine(toile, true, { stencil: true, preserveDrawingBuffer: false, loseContextOnDispose: toileNeuve })
+  remplacerSansAttendre(moteur)
   const choix = choisirQualite(moteur)
   let { qualite } = choix
   // Économe : un point par point de la page. Sans carte graphique, moins encore : c'est là le plus gros du coût.
