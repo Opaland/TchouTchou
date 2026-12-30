@@ -92,3 +92,22 @@ test('après le deuxième circuit, le premier garde ses rails échangés, même 
   expect(await page.locator('.fiche .chapo').innerText()).toBe(rails)
   await expect(nom(page, 'Ouvrir le deuxième circuit')).toBeFocused()
 })
+
+test.describe('« Envoyer ce circuit sur un autre appareil » (issue 362)', () => {
+  for (const [largeur, hauteur] of [[390, 844], [320, 568], [740, 360]] as const) {
+    test(`a l’air d’un bouton, et le code vient à l’écran, à ${largeur} × ${hauteur}`, async ({ page }) => {
+      await page.setViewportSize({ width: largeur, height: hauteur })
+      await page.goto(HUIT)
+      const bouton = page.locator('.partage summary')
+      const { bord, haut } = await bouton.evaluate((e) => ({ bord: parseFloat(getComputedStyle(e).borderTopWidth), haut: e.getBoundingClientRect().height }))
+      expect(bord).toBeGreaterThanOrEqual(2)
+      expect(haut).toBeGreaterThanOrEqual(44)
+      // Au clavier : le code vient à l'écran, le focus reste sur le bouton.
+      await bouton.focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('.partage .qr')).toBeInViewport({ ratio: 1 })
+      await expect(bouton).toBeFocused()
+      await expect(page.locator('.partage')).toHaveAttribute('open')
+    })
+  }
+})

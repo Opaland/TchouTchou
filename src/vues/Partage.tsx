@@ -1,5 +1,5 @@
 import qrcode from 'qrcode-generator'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { Circuit } from '../domaine/circuit'
 import { versFragment } from '../domaine/partage'
 import { typo } from './typo'
@@ -24,6 +24,7 @@ export function useLienCircuit(circuit: Circuit): { lien: string; qr: string | n
 export function Partage({ circuit }: { circuit: Circuit }) {
   const [etat, setEtat] = useState<'' | 'copie' | 'echec'>('')
   const { lien, qr } = useLienCircuit(circuit)
+  const code = useRef<HTMLDivElement>(null)
 
   const envoyer = async () => {
     try {
@@ -39,10 +40,18 @@ export function Partage({ circuit }: { circuit: Circuit }) {
   }
 
   return (
-    <details className="partage">
-      <summary>Envoyer ce circuit sur un autre appareil</summary>
+    <details
+      className="partage"
+      // Tout en bas de la fiche, ce qui se déplie s'ouvrait sous le bas de l'écran : il y monte, le code d'abord quand l'écran est bas.
+      onToggle={(e) => {
+        if (!e.currentTarget.open) return
+        e.currentTarget.scrollIntoView({ block: 'nearest' })
+        code.current?.scrollIntoView({ block: 'nearest' })
+      }}
+    >
+      <summary className="bouton">Envoyer ce circuit sur un autre appareil</summary>
       <p>Visez ce code avec l’appareil photo d’un téléphone, ou envoyez le lien.</p>
-      {qr && <div className="qr" role="img" aria-label="QR code du circuit" dangerouslySetInnerHTML={{ __html: qr }} />}
+      {qr && <div ref={code} className="qr" role="img" aria-label="QR code du circuit" dangerouslySetInnerHTML={{ __html: qr }} />}
       <button type="button" className="bouton" onClick={envoyer}>
         Envoyer le lien
       </button>

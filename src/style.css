@@ -474,7 +474,11 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .etape .rang { color: var(--sourd); font-weight: 600; }
 .etape .consigne { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
 .partage { border-top: 2px solid #d5e4da; padding-top: 0.8rem; }
-.partage summary { font-weight: 700; color: var(--vert); cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
+/* La mine des autres boutons de la fiche, et le chevron de ce qui se déplie. */
+.partage summary { width: fit-content; max-width: 100%; list-style: none; }
+.partage summary::-webkit-details-marker { display: none; }
+.partage summary::before { content: '▸'; }
+.partage[open] > summary::before { content: '▾'; }
 .partage[open] { display: grid; gap: 0.7rem; justify-items: start; }
 .partage .qr { width: 11rem; background: var(--blanc); border-radius: 0.6rem; padding: 0.3rem; }
 .partage .qr svg { display: block; width: 100%; height: auto; }
