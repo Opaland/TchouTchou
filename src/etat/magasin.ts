@@ -18,7 +18,7 @@ import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, t
 import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, changeDeCotes, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, NOM_MAX, type Brouillon, type Donnees, type Favori } from '../domaine/sauvegarde'
-import { ficheARouvrir, retenirFiche } from './reouverture'
+import { ficheARouvrir, pieceARouvrir, retenirFiche, retenirPieceOuverte } from './reouverture'
 import { useSaisies } from './saisies'
 import { completer, type Completion } from '../domaine/recuperation'
 import { MEMOIRE_MAX, retenir, signature, type Memoire, type Proposition } from '../domaine/solveur'
@@ -143,6 +143,9 @@ interface Etat extends Donnees {
   /** « Croiser deux trains », ouvert depuis « Mes rails ». */
   croiser: boolean
   montrerCroiser: (oui: boolean) => void
+  /** « Ma pièce », ouverte depuis les idées ou depuis la fiche d'un circuit : on revient d'où l'on venait. Retenue pour l'onglet seulement. */
+  pieceOuverte: boolean
+  montrerPiece: (oui: boolean) => void
   /** La liste des écartés laissée ouverte : au retour d'une fiche, elle l'est encore. Jamais gardé sur l'appareil. */
   ecartesDeplies: boolean
   /** La vignette qu'on vient d'ouvrir : au retour, la planche s'y replace. */
@@ -435,6 +438,8 @@ export const useMagasin = create<Etat>()(
       montrerReves: (reves) => set({ reves }),
       croiser: false,
       montrerCroiser: (croiser) => set({ croiser }),
+      pieceOuverte: false,
+      montrerPiece: (pieceOuverte) => set({ pieceOuverte }),
       vignette: null,
       ecartesDeplies: false,
       marquerMonte: (c) =>
@@ -486,11 +491,11 @@ export const useMagasin = create<Etat>()(
         }),
       aller: (onglet) => {
         oublierFragment()
-        set({ onglet, ouvert: null, defis: false, collection: false, reves: false, croiser: false, ecartesDeplies: false, marquage: null, paire: null, oublies: [], dejaGarde: null, recu: null, ajustement: null })
+        set({ onglet, ouvert: null, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, ecartesDeplies: false, marquage: null, paire: null, oublies: [], dejaGarde: null, recu: null, ajustement: null })
       },
       ouvrir: (ouvert, vue = 'plan') => {
         if (!ouvert) oublierFragment()
-        set({ ouvert, vueOuverture: vue, marquage: null, dejaGarde: null, recu: null, paire: null })
+        set({ ouvert, vueOuverture: vue, pieceOuverte: false, marquage: null, dejaGarde: null, recu: null, paire: null })
       },
       paire: null,
       ouvrirDeuxieme: (paire) => {
@@ -561,7 +566,7 @@ export const useMagasin = create<Etat>()(
             ...apres,
             avantCopie: { avant: gardees(s), apres },
             // Tout ce qui se déduisait des données d'avant repart de zéro.
-            atelier: false, defis: false, collection: false, reves: false, croiser: false, vignette: null, neufs: false, grand: false, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null,
+            atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null,
             propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
           }
         })
@@ -804,6 +809,7 @@ export function recevoir(circuit: Circuit, ranger = true) {
       collection: false,
       reves: false,
       croiser: false,
+      pieceOuverte: false,
       favoris,
       onglet: trouver(favoris, circuit) ? 'favoris' : s.onglet,
       marquage: plein ? { id: circuit.id, sens: 'plein', avant: s.favoris, avantOublies: s.oublies, annule: false } : null,
@@ -835,6 +841,12 @@ function noterFiche(s: Etat) {
   retenirFiche(garde ? { id: garde.circuit.id, onglet: s.onglet, defis: s.defis, collection: s.collection, reves: s.reves } : null)
 }
 
+/** La page vient d'être rechargée pendant qu'on dessinait la pièce : on y revient, par-dessus la fiche ou les idées. */
+function rouvrirPiece() {
+  if (lienPresent() || useMagasin.getState().atelier || !pieceARouvrir()) return
+  useMagasin.setState((s) => ({ pieceOuverte: true, ...(s.ouvert ? {} : { onglet: 'idees' }) }))
+}
+
 /** La page vient d'être rechargée sur la fiche d'un circuit gardé : on y revient. L'atelier et les liens passent devant. */
 function rouvrirFiche() {
   const fiche = lienPresent() || useMagasin.getState().atelier ? null : ficheARouvrir()
@@ -856,9 +868,14 @@ if (typeof window !== 'undefined') {
   const arrive = useMagasin.getState().ouvert
   const visite = window.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
   if (arrive) recevoir(arrive, visite === undefined || visite.type === 'navigate')
-  else rouvrirFiche()
+  else {
+    rouvrirFiche()
+    rouvrirPiece()
+  }
   noterFiche(useMagasin.getState())
+  retenirPieceOuverte(useMagasin.getState().pieceOuverte)
   useMagasin.subscribe((s, avant) => {
+    if (s.pieceOuverte !== avant.pieceOuverte) retenirPieceOuverte(s.pieceOuverte)
     if ((['ouvert', 'atelier', 'favoris', 'onglet', 'defis', 'collection', 'reves'] as const).some((cle) => s[cle] !== avant[cle])) noterFiche(s)
   })
   // Un second lien ouvert dans l'application déjà chargée montre aussi son circuit.
@@ -870,7 +887,7 @@ if (typeof window !== 'undefined') {
     if (caisseProposee || lienIllisible) {
       // Le comptage par photos passe devant « Mes rails » : il se range, ce qui est en cours y reste.
       useComptage.getState().fermer()
-      useMagasin.setState({ caisseProposee, lienIllisible, onglet: 'rails', ouvert: null, atelier: false, defis: false, collection: false, reves: false, croiser: false })
+      useMagasin.setState({ caisseProposee, lienIllisible, onglet: 'rails', ouvert: null, atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false })
     }
   })
 }

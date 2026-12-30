@@ -467,7 +467,7 @@ En 1.3.0 : l’issue 707 (lot 241) a été réglée, avant le reste du lot.
 | 247 | Trains : dessins sans défaut, noms sans confusion | 563, 561, 560, 562, 316, 315, 314, 508, 306 | ✅ |
 | 248 | Caisse et comptage par photos : rien de perdu, des totaux justes | 502, 675, 409, 348, 134, 327, 317, 318, 472, 674 | 🔨 |
 | 249 | Sauvegarde et mémoire pleine : on est prévenu avant de perdre quelque chose | 677, 679, 680, 611, 610, 388, 623, 678, 681, 612 | 🔨 |
-| 250 | Ma pièce : on la retrouve, et le plan se lit et se règle | 177, 190, 187, 188, 181, 182, 189, 186, 291, 184 | ⬜ |
+| 250 | Ma pièce : on la retrouve, et le plan se lit et se règle | 177, 190, 187, 188, 181, 182, 189, 186, 291, 184 | ✅ |
 | 251 | Texte agrandi et petits écrans : rien ne déborde ni ne passe sous le menu | 387, 487, 130, 129, 390, 497, 484, 485, 431, 513 | ⬜ |
 
 ## 32. Claude dans l'application, et les mises à jour (lots 252 à 253)

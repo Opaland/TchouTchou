@@ -113,7 +113,19 @@ function chevauche(a: Meuble, b: Meuble): boolean {
   return a.x < b.x + b.largeur && b.x < a.x + a.largeur && a.y < b.y + b.profondeur && b.y < a.y + a.profondeur
 }
 
-/** Ajoute un meuble à un endroit libre s'il y en a un, sinon au milieu. */
+/** Les bouts de sol que deux meubles prennent en même temps. */
+export function recouvrements(piece: Piece): Array<{ a: Meuble; b: Meuble; x: number; y: number; largeur: number; profondeur: number }> {
+  return piece.meubles.flatMap((a, i) =>
+    piece.meubles.slice(i + 1).flatMap((b) => {
+      if (!chevauche(a, b)) return []
+      const x = Math.max(a.x, b.x)
+      const y = Math.max(a.y, b.y)
+      return [{ a, b, x, y, largeur: Math.min(a.x + a.largeur, b.x + b.largeur) - x, profondeur: Math.min(a.y + a.profondeur, b.y + b.profondeur) - y }]
+    }),
+  )
+}
+
+/** Ajoute un meuble à un endroit libre s'il y en a un, sinon là où il en recouvre le moins : jamais tous en pile au milieu. */
 export function ajouterMeuble(piece: Piece, genre: GenreMeuble): Piece {
   if (piece.meubles.length >= MEUBLES_MAX) return piece
   const id = identifiantLibre(new Set(piece.meubles.map((m) => m.id)))
@@ -122,12 +134,17 @@ export function ajouterMeuble(piece: Piece, genre: GenreMeuble): Piece {
   let choisi = contenir(milieu, piece.largeur, piece.profondeur)
   if (piece.meubles.some((m) => chevauche(m, choisi))) {
     const pas = 100
+    const couvert = (m: Meuble) =>
+      piece.meubles.reduce((s, o) => s + Math.max(0, Math.min(m.x + m.largeur, o.x + o.largeur) - Math.max(m.x, o.x)) * Math.max(0, Math.min(m.y + m.profondeur, o.y + o.profondeur) - Math.max(m.y, o.y)), 0)
+    let moins = couvert(choisi)
     recherche: for (let y = 0; y + base.profondeur <= piece.profondeur; y += pas) {
       for (let x = 0; x + base.largeur <= piece.largeur; x += pas) {
         const essai = { ...base, x, y }
-        if (!piece.meubles.some((m) => chevauche(m, essai))) {
+        const cache = couvert(essai)
+        if (cache < moins) {
           choisi = essai
-          break recherche
+          moins = cache
+          if (cache === 0) break recherche
         }
       }
     }
@@ -166,11 +183,17 @@ export function recouvreUnAutre(piece: Piece, id: string): boolean {
   return m !== undefined && piece.meubles.some((x) => x.id !== id && chevauche(x, m))
 }
 
-/** « Table », ou « Table 2 » quand la pièce en compte plusieurs : chaque meuble a un nom à lui. */
-export function nomMeuble(piece: Piece, meuble: Meuble): string {
+/** Son rang parmi les meubles du même genre, à partir de 1 ; `null` s'il est seul du sien. */
+export function rangMeuble(piece: Piece, meuble: Meuble): number | null {
   const memes = piece.meubles.filter((m) => m.genre === meuble.genre)
   const rang = memes.findIndex((m) => m.id === meuble.id)
-  return memes.length > 1 && rang >= 0 ? `${NOMS_MEUBLE[meuble.genre]} ${rang + 1}` : NOMS_MEUBLE[meuble.genre]
+  return memes.length > 1 && rang >= 0 ? rang + 1 : null
+}
+
+/** « Table », ou « Table 2 » quand la pièce en compte plusieurs : chaque meuble a un nom à lui. */
+export function nomMeuble(piece: Piece, meuble: Meuble): string {
+  const rang = rangMeuble(piece, meuble)
+  return rang ? `${NOMS_MEUBLE[meuble.genre]} ${rang}` : NOMS_MEUBLE[meuble.genre]
 }
 
 export function retirerMeuble(piece: Piece, id: string): Piece {
@@ -257,9 +280,9 @@ interface Obstacle {
  * On teste la voie elle-même (points de l'axe et demi-largeur), pas seulement
  * sa boîte englobante : un circuit peut contourner un meuble.
  * Déterministe : préfère ne pas tourner, puis rester près du centre, puis une
- * position de la grille à une position collée à un meuble.
+ * position de la grille à une position collée à un meuble. `rotations` : les sens essayés, tous d'ordinaire.
  */
-export function placer(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVoie: number): PoseCircuit | null {
+export function placer(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVoie: number, rotations = ROTATIONS): PoseCircuit | null {
   if (circuit.elements.length === 0) return null
   const pts = echantillonner(circuit, cat, PAS_VOIE)
   const n = pts.length
@@ -282,8 +305,8 @@ export function placer(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVo
   const moitie = e.length / 2
   const symetrique = e.length % 2 === 0 && e.every((x, i) => i >= moitie || (x.piece === e[i + moitie]!.piece && (x.sens ?? 1) === (e[i + moitie]!.sens ?? 1)))
 
-  for (const rotation of ROTATIONS) {
-    if (symetrique && rotation >= 180) continue
+  for (const rotation of rotations) {
+    if (symetrique && rotation >= 180 && rotations.length > 1) continue
     const a = (rotation * Math.PI) / 180
     // Valeurs exactes aux quarts de tour : pas de 1e-16 qui ferait déborder d'un mur.
     const cos = rotation % 180 === 90 ? 0 : Math.cos(a)

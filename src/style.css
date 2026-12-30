@@ -879,7 +879,7 @@ main:has(.atelier) { padding-bottom: 0; }
 
 /* Ma pièce : le plan à l'échelle et ses meubles. */
 .bloc-piece { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; border: 2px solid #d5e4da; border-radius: 0.9rem; padding: 0.6rem 0.8rem; }
-.bloc-piece .vignette { width: 4.5rem; height: 4.5rem; flex: none; }
+.bloc-piece .vignette { width: 6.5rem; height: 6.5rem; flex: none; }
 .bloc-piece p { flex: 1 1 9rem; }
 .plan-piece { display: block; width: 100%; height: 100%; }
 .cadre-piece { background: #dcebe2; border-radius: 1.2rem; padding: 0.6rem; }
@@ -896,6 +896,20 @@ main:has(.atelier) { padding-bottom: 0; }
 @media (min-width: 36rem) {
   .etabli { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; }
 }
+/* Écran bas (téléphone couché) : le plan dépasse l'écran plutôt que de rapetisser, sinon ses meubles ne s'attrapent plus au doigt. En pixels aussi : un texte grossi n'agrandit pas les doigts. */
+@media (max-height: 600px) {
+  .ma-piece { --plan-max: max(55dvh, min(22rem, 396px)); }
+}
+/* Écran assez haut : le plan reste en vue pendant qu'on règle le meuble choisi, et ce qui reçoit le focus s'arrête sous lui. */
+@media (min-height: 601px) {
+  /* Texte très grossi : le plan remonte assez pour laisser voir un champ sous lui. */
+  .ma-piece { --plan-haut: min(0px, 100dvh - var(--menu, 5.4rem) - var(--barre, 0px) - var(--plan-max, 30rem) - 13rem); }
+  .etabli .cadre-piece { position: sticky; top: var(--plan-haut); z-index: 1; }
+}
+@media (max-width: 35.99rem) and (min-height: 601px) {
+  .etabli { display: flex; flex-direction: column; }
+  .etabli .a-cote :is(input, button) { scroll-margin-top: calc(var(--plan-max) + 3.5rem + var(--plan-haut)); }
+}
 /* Téléphone, barre du bas collée : le plan laisse la place du message et des boutons du meuble au-dessus d'elle. */
 @media (max-width: 35.99rem) and (min-height: 601px) {
   .ma-piece { --a-cote: 18.5rem; --plan-max: min(55dvh, 30rem, max(12rem, calc(100dvh - var(--menu, 5.4rem) - var(--a-cote)))); }
@@ -911,11 +925,20 @@ main:has(.atelier) { padding-bottom: 0; }
 .suivi p:empty { display: none; }
 .suivi p { font-weight: 600; }
 .meubles .bouton[aria-pressed='true'] { background: var(--jaune); border-color: var(--encre); color: var(--encre); }
-.espace.reglage-meuble { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1.25rem; align-items: start; }
+/* Les colonnes suivent la taille du texte : à 200 %, une seule, et rien ne sort de l'écran (issue 186). */
+.ma-piece { grid-template-columns: minmax(0, 1fr); }
+.ma-piece .etabli > *, .ma-piece .a-cote > *, .ma-piece .meubles li { min-width: 0; max-width: 100%; }
+.ma-piece > *, .ma-piece .bouton { min-width: 0; max-width: 100%; overflow-wrap: break-word; }
+.ma-piece .bouton { padding-inline: min(1.1rem, 4vw); gap: min(0.45rem, 2vw); }
+.ma-piece > .barre-bas { max-width: none; }
+.espace.reglage-meuble { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.6rem), 1fr)); gap: 0.75rem 1.25rem; align-items: start; }
 .reglage-meuble input { width: 100%; max-width: 7rem; }
-.espace.taille-piece { display: grid; grid-template-columns: max-content max-content 1fr; gap: 0.75rem 0.5rem; align-items: center; }
-.espace.taille-piece .mesure { display: contents; }
-.taille-piece label { font-weight: 600; }
+.espace.taille-piece { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.espace.taille-piece .mesure { flex-wrap: wrap; }
+.taille-piece label { font-weight: 600; flex: 0 0 4.8rem; }
+.ma-piece .saisie { white-space: nowrap; min-width: 0; }
+.taille-piece .saisie { flex: 1 1 8.5rem; }
+.ma-piece .saisie input { flex: 0 1 7rem; width: 7rem; min-width: 0; }
 .taille-piece .note { grid-column: 1 / -1; }
 .taille-piece input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
 /* « Voir les circuits » reste à portée de main, au-dessus du menu, aussi longue que soit la page. */
@@ -925,6 +948,8 @@ main:has(.atelier) { padding-bottom: 0; }
 @media (max-height: 600px) {
   .barre-bas { position: static; border-top: 0; }
 }
+/* Ouverte depuis une fiche, le menu est rangé : la barre va jusqu'en bas. */
+.circuit-ouvert .ma-piece { --menu: 0px; }
 .actions.a-part { margin-top: 1.5rem; }
 /* La recherche en cours : un train qui va et vient. */
 .attente { display: grid; gap: 0.3rem; overflow: hidden; }
@@ -941,8 +966,10 @@ main:has(.atelier) { padding-bottom: 0; }
 .champ-cm input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
 .champ-cm small { color: #a3271e; }
 .pose { display: grid; gap: 0.5rem; }
-.pose.compact { grid-template-columns: 4.5rem 1fr; align-items: center; gap: 0.6rem; margin-top: 0.4rem; }
-.pose.compact .plan-piece { height: 4.5rem; }
+/* Assez grande pour y trouver un petit tour : toute la largeur de la carte, la phrase dessous. */
+.pose.compact { gap: 0.4rem; margin-top: 0.4rem; justify-items: start; }
+.pose.compact .plan-piece { height: 9rem; max-width: 14rem; }
+.piece-fantome { display: block; width: min(100%, 22rem); margin-inline: auto; opacity: 0.75; }
 .pose .tourne { font-weight: 600; color: var(--encre); line-height: 1.2; }
 .avis .actions { margin-top: 0.6rem; }
 @media print {

@@ -317,6 +317,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       <div className="tapis" ref={tapis}>
         <Plan2D
           circuit={suivi}
+          origine={circuit}
           cat={cat}
           largeur={cotes.largeur}
           titre={train ? `Le circuit ${circuit.nom}, terminé, avec son petit train` : `Montage du circuit ${circuit.nom}`}

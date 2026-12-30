@@ -1,6 +1,6 @@
 import { useJeu } from '../jeu/etat'
 import { lazy, Suspense, useEffect, useMemo, useState, useRef } from 'react'
-import { emprise, type Circuit, type Element } from '../domaine/circuit'
+import { type Circuit, type Element } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
 import { catalogue, indexer, totalVoie } from '../domaine/pieces'
@@ -8,7 +8,7 @@ import { niveaux } from '../domaine/relief'
 import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, defautsDeMontage } from '../domaine/validation'
 import { decorsASortir } from '../domaine/compte-caisse'
 import { CompteCaisse } from './CompteCaisse'
-import { DeuxiemeCircuit } from './DeuxiemeCircuit'
+import { DeuxiemeCircuit, type DejaTrouve } from './DeuxiemeCircuit'
 
 import { estEcarte } from '../domaine/ecartes'
 import { versGestes } from '../domaine/atelier'
@@ -19,7 +19,6 @@ import { ecartees } from '../domaine/echange'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { compterPas, reprise } from '../domaine/montage'
-import { cm } from './Idees'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
 import { Decorer, useDecors } from './Decorer'
@@ -39,7 +38,8 @@ import { aUnTour } from './TrainPlan'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
 import { nouvelleVueVoulue } from '../etat/preferences'
-import { DansLaPiece } from './PlanPiece'
+import { MaPiece } from './MaPiece'
+import { DansLaPiece, PlaceAuSol } from './PlanPiece'
 
 // three.js ne se charge qu'à la première vue en relief.
 const Vue3D = lazy(() => import('./Vue3D').then((m) => ({ default: m.Vue3D })))
@@ -94,6 +94,22 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     }
     sortiDuGuide.current = montage
   }, [montage])
+  // « Ma pièce », ouverte d'ici : on en revient au même endroit de la fiche (issue 177).
+  const { pieceOuverte, montrerPiece, pieceVenue } = useMagasin()
+  useRetour(pieceOuverte, () => montrerPiece(false))
+  const dansPiece = useRef(pieceOuverte)
+  useEffect(() => {
+    if (dansPiece.current && !pieceOuverte) {
+      const lien = document.querySelector<HTMLElement>('[data-vers-piece]')
+      // Le haut du bloc à l'écran : sa réponse (« il tient », ou non) et son plan. Pièce effacée : la fiche par le haut.
+      if (lien) lien.closest('.pose')?.scrollIntoView({ block: 'start' })
+      else window.scrollTo(0, 0)
+      ;(lien ?? titre.current)?.focus({ preventScroll: true })
+    }
+    dansPiece.current = pieceOuverte
+  }, [pieceOuverte])
+  // Le deuxième circuit trouvé : un détour par « Ma pièce » ne l'oublie pas.
+  const [deuxieme, retenirDeuxieme] = useState<DejaTrouve | null>(null)
   const decors = useDecors(circuit)
   // Un guide laissé en route sur ce circuit : le bouton le dit, et y ramène.
   const aReprendre = reprise(enRoute, circuit)
@@ -144,7 +160,6 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       // Le même tunnel ne sert pas deux fois : ceux qui portent le pont, ceux qu'on pose sur une droite.
       portent: appuisRequis(suivi, cat, caisse, cotes.largeur)['tunnel'] ?? 0,
       abris: tunnelsPoses(suivi, cat, caisse, tunnels, tunnelsALaMain),
-      taille: emprise(suivi, cat, cotes.largeur),
       manque: manquantes(suivi, cat, inventaire),
       reste: restantes(suivi, cat, inventaire, tunnels, tunnelsALaMain),
       presents: new Set<string>([...niveaux(suivi, cat), ...appuisPoses(suivi, cat, caisse, cotes.largeur).map((s) => `appui-${s.par}`)]),
@@ -222,6 +237,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         }}
       />
     )
+  if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} fermer={() => setDecorer(false)} />
 
   return (
@@ -328,7 +344,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <div className="sous-vue">
         <p className="chapo">
           {collection && vignette && !second && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
-          {typo(`${suivi.elements.length} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
+          {typo(`${suivi.elements.length} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} /> au sol.
         </p>
         {mode === 'plan' && boutonTrain}
       </div>
@@ -364,7 +380,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <span>{typo(`Plus assez de place pour dessiner ${figuresSansPlace.quoi}.`)}</span>
         </p>
       )}
-      {piece && <DansLaPiece circuit={suivi} cat={cat} piece={piece} largeur={cotes.largeur} />}
+      {piece && <DansLaPiece circuit={suivi} origine={circuit} cat={cat} piece={piece} largeur={cotes.largeur} />}
 
       <div className="actions">
         <button ref={entreeDecor} type="button" className="bouton entree-decor" onClick={() => setDecorer(true)}>
@@ -419,7 +435,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       {caisseConnue && <CompteCaisse inventaire={inventaire} besoin={infos.besoin} cat={cat} />}
       {/* Quand il manque des rails à celui-ci, on n'en propose pas un second. */}
       {caisseConnue && !manque && totalVoie(resteLibre, cat) > 0 && (
-        <DeuxiemeCircuit key={JSON.stringify([circuit.id, encoder(suivi), resteLibre, cotes, piece])} premier={suivi} origine={circuit} adapte={adapte} reste={resteLibre} cat={cat} cotes={cotes} piece={piece} />
+        <DeuxiemeCircuit key={JSON.stringify([circuit.id, encoder(suivi), resteLibre, cotes, piece])} premier={suivi} origine={circuit} adapte={adapte} reste={resteLibre} cat={cat} cotes={cotes} piece={piece} deja={deuxieme} retenir={retenirDeuxieme} />
       )}
 
       <div className="actions">

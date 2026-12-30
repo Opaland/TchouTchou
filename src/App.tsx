@@ -34,7 +34,7 @@ const ONGLETS: Array<{ id: Onglet; nom: string; couleur: string; icone: NomIcone
 const laListe = (s: { onglet: Onglet; defis: boolean; collection: boolean; reves: boolean }) => (s.defis ? 'defis' : s.collection ? 'collection' : s.reves ? 'reves' : s.onglet)
 
 export function App() {
-  const { onglet, ouvert, atelier, defis, collection, reves, croiser, aller } = useMagasin()
+  const { onglet, ouvert, atelier, defis, collection, reves, croiser, pieceOuverte, aller } = useMagasin()
   const jeu = useJeu((s) => s.ouvert)
   const jouer = useJeu((s) => s.jouer)
   // Atelier ou circuit ouvert : un écran de travail, où le menu se range.
@@ -64,9 +64,11 @@ export function App() {
     if (!veille && !planche) window.scrollTo(0, 0)
     // La carte ne reprend pas le focus : il va au titre, juste au-dessus du message.
     if (ajoute) document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
-    nommerEcran(atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : reves ? 'Circuits de rêve' : croiser ? 'Croiser deux trains' : ONGLETS.find((o) => o.id === onglet)?.nom)
     return veille ?? undefined
   }, [onglet, ouvert, atelier, defis, collection, reves, croiser])
+  useEffect(() => {
+    nommerEcran(pieceOuverte && (ouvert || onglet === 'idees') ? 'Ma pièce' : atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : reves ? 'Circuits de rêve' : croiser ? 'Croiser deux trains' : ONGLETS.find((o) => o.id === onglet)?.nom)
+  }, [onglet, ouvert, atelier, defis, collection, reves, croiser, pieceOuverte])
   // La hauteur du menu, qui grandit avec la taille du texte : ce qui se colle au-dessus de lui la suit.
   const menu = useRef<HTMLElement>(null)
   useEffect(() => {

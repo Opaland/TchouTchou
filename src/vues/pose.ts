@@ -1,0 +1,54 @@
+import { meubleEntoure, poserDansLaPiece } from '../domaine/autour'
+import { echantillonner, type Catalogue, type Circuit } from '../domaine/circuit'
+import { poser, type Meuble, type Piece, type PoseCircuit } from '../domaine/piece'
+import { useMagasin } from '../etat/magasin'
+
+interface Pose {
+  pose: PoseCircuit | null
+  /** Le meuble dont il fait le tour. */
+  autour: Meuble | null
+}
+interface Retenue extends Pose {
+  cat: Catalogue
+  piece: Piece
+  largeur: number
+  /** Le sens à garder, celui du circuit d'avant l'échange de ses rails. */
+  sens: number | undefined
+}
+
+// La carte, la fiche et le guide posent le même circuit dans la même pièce : une seule recherche pour tous.
+const retenues = new WeakMap<Circuit, Retenue>()
+
+/** `origine` : le même circuit avant l'échange de ses rails. Il en garde le sens tant qu'il tient encore ainsi. */
+export function poseDe(circuit: Circuit, cat: Catalogue, piece: Piece | null, largeur: number, origine: Circuit = circuit): Pose {
+  if (!piece) return { pose: null, autour: null }
+  const sens = origine === circuit ? undefined : poseDe(origine, cat, piece, largeur).pose?.rotation
+  const la = retenues.get(circuit)
+  if (la && la.cat === cat && la.piece === piece && la.largeur === largeur && la.sens === sens) return la
+  const pose = poserDansLaPiece(circuit, cat, piece, largeur, sens)
+  const neuve = { cat, piece, largeur, sens, pose, autour: pose && meubleEntoure(circuit, cat, piece, pose) }
+  retenues.set(circuit, neuve)
+  return neuve
+}
+
+/**
+ * De combien tourner le plan d'un circuit, en degrés, pour qu'il soit dans le sens où il se pose dans la pièce
+ * (issue 190) : la carte, la fiche, le guide et la feuille imprimée le montrent alors tous pareil. Dans l'atelier
+ * et dans « Décorer », on construit dans le sens des rails : rien ne tourne.
+ */
+export function useSens(circuit: Circuit, cat: Catalogue, largeur: number, droit: boolean, origine?: Circuit): number {
+  const piece = useMagasin((s) => (s.atelier ? null : s.piece))
+  return droit ? 0 : (poseDe(circuit, cat, piece, largeur, origine).pose?.rotation ?? 0)
+}
+
+/** Le cadre de la voie une fois tournée, dans le repère du dessin (y vers le bas). */
+export function cadreTourne(circuit: Circuit, cat: Catalogue, largeur: number, rotation: number) {
+  const pts = echantillonner(circuit, cat, 30).map((p) => poser(p, { x: 0, y: 0, rotation }))
+  const r = largeur / 2
+  return {
+    minX: Math.min(...pts.map((p) => p.x)) - r,
+    maxX: Math.max(...pts.map((p) => p.x)) + r,
+    haut: Math.min(...pts.map((p) => p.y)) - r,
+    bas: Math.max(...pts.map((p) => p.y)) + r,
+  }
+}

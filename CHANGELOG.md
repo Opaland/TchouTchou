@@ -54,6 +54,16 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **« Mon circuit », en haut du menu du jeu.** Le dernier circuit gardé où le train
   peut rouler s’y montre en dessin : on le touche, on le pilote.
 
+- **Un circuit qui fait le tour de la table.** Quand un meuble laisse assez de
+  place et que la caisse a assez de rails, l’une des idées en fait le tour, et sa
+  carte le dit. Le coffret de 50 suffit pour une table de 120 × 60 cm, pas pour une
+  de 120 × 80 cm.
+- **« Ma pièce » en couleurs.** Un parquet dont chaque carreau fait 50 cm, une
+  couleur par sorte de meuble, le circuit posé sur du feutre vert avec son petit
+  train. Le plan de la pièce est deux fois plus grand sur les cartes d’idées.
+- **De la fiche d’un circuit à « Ma pièce ».** « Modifier ma pièce » est sous le
+  plan de la pièce ; on revient ensuite au même circuit.
+
 #### Préparations
 
 - **La nouvelle vue en relief, encore en chantier, se manie et vit sa journée.** Deux
@@ -78,6 +88,24 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **On retrouve « Ma pièce ».** Recharger la page n’en fait plus sortir.
+- **Le circuit est dessiné dans le même sens partout.** S’il faut le tourner pour
+  qu’il tienne dans la pièce, la carte, la fiche, le guide et la feuille imprimée
+  le montrent tourné aussi. Un rail échangé en plein montage ne le fait plus
+  pivoter s’il tient encore ainsi. L’atelier et « Décorer » gardent le sens des rails.
+- **Deux meubles qui se recouvrent se voient.** Le plan hachure l’endroit et un
+  message le dit. Un double appui n’ajoute plus deux meubles, et deux « Autre »
+  portent leur numéro sur le plan.
+- **Régler un meuble en le regardant.** Ses mesures sont juste sous le plan, qui
+  reste en vue sur un écran assez haut, avec un texte de taille ordinaire. Une
+  mesure fausse est nommée : « Largeur » ou « Longueur ».
+- **Les petits meubles s’attrapent mieux**, surtout téléphone couché : au moins
+  48 pixels à toucher, et c’est le meuble sous le doigt qui bouge, pas son voisin.
+- **« Ma pièce » avec un très gros texte** ne sort plus de l’écran.
+- **Le deuxième circuit reste sur la fiche** après un passage par « Ma pièce » sans
+  rien y changer.
+- **Des mots plus simples dans « Ma pièce »** : plus de vouvoiement, et « pièce »
+  n’y veut dire que la salle.
 - **La vache posée par l’enfant répond au doigt.** Dans « En relief », on la touche :
   elle saute et meugle, comme celles de la ferme.
 - **Les ailes du moulin montrent leur bâton de bois de dos aussi,** au lieu d’un
@@ -303,6 +331,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
+- **Faire le tour d’un meuble.** La recherche dessine exprès des boucles pour les
+  meubles de la pièce, et sait poser un circuit autour de l’un d’eux.
 - **Le croisement en Y** : dans un Y, le train ne va pas droit, il change de
   côté. Le moteur cherche dans la caisse les rails qui referment une boucle de
   chaque côté de deux Y, mini-droites comprises pour que tout s’emboîte, et ne

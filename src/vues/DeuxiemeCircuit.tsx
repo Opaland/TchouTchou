@@ -7,11 +7,17 @@ import { proposer, signature, type OptionsSolveur, type Proposition } from '../d
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
 import { useDeuxGestes } from './appui'
-import { cm } from './Idees'
 import { Icone } from './Icone'
 import { BOITE_PLEINE } from './Monte'
+import { PlaceAuSol } from './PlanPiece'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
+
+/** Une recherche déjà faite, et ce pour quoi elle vaut. `trouve` nul : rien trouvé. */
+export interface DejaTrouve {
+  cle: string
+  trouve: Proposition | null
+}
 
 interface Reste {
   /** Le circuit de la fiche : on en cherche un autre. */
@@ -23,13 +29,16 @@ interface Reste {
   cat: Catalogue
   cotes: Cotes
   piece: Piece | null
+  /** La fiche retient la dernière recherche : cet écran-ci se démonte quand « Ma pièce » s'ouvre. */
+  deja: DejaTrouve | null
+  retenir: (deja: DejaTrouve) => void
 }
 
 /**
  * « Un deuxième circuit avec le reste » : le moteur cherche avec les seuls rails que le premier
  * laisse dans la caisse, pour monter les deux à la fois. À remonter (`key`) quand le reste change.
  */
-export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, piece }: Reste) {
+export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, piece, deja, retenir }: Reste) {
   const { ecartes, favoris, basculerFavori, ouvrirDeuxieme, marquage } = useMagasin()
   // Ce pour quoi le deuxième vaut : si la caisse a changé entre-temps, il est à chercher de nouveau.
   const cle = JSON.stringify([signature(premier), reste, cotes, piece])
@@ -39,7 +48,7 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
     return paire?.revenu && paire.reste === cle ? paire.trouve : null
   })
   // `undefined` : pas demandé ; `null` : rien trouvé.
-  const [trouve, setTrouve] = useState<Proposition | null | undefined>(revenu ?? undefined)
+  const [trouve, setTrouve] = useState<Proposition | null | undefined>(revenu ?? (deja?.cle === cle ? deja.trouve : undefined))
   const [cherche, setCherche] = useState(false)
   const ouvrier = useRef<Worker | null>(null)
   useEffect(() => () => ouvrier.current?.terminate(), [])
@@ -77,6 +86,7 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
       ouvrier.current = null
       versTitre.current = document.activeElement === chercheur.current
       setTrouve(p[0] ?? null)
+      retenir({ cle, trouve: p[0] ?? null })
       setCherche(false)
     }
     const secours = () => finir(proposer(reste, cat, options))
@@ -114,7 +124,7 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
           </div>
           <h3 ref={titre} tabIndex={-1}>{typo(trouve.etiquette)}</h3>
           <p>
-            {trouve.rails} rails, {cm(trouve.emprise.largeur)} sur {cm(trouve.emprise.profondeur)} au sol.
+            {trouve.rails} rails, <PlaceAuSol circuit={second} cat={cat} largeur={cotes.largeur} /> au sol.
           </p>
           <p className="note">{typo('La place pour les deux côte à côte n’est pas vérifiée.')}</p>
           {jumeau ? (

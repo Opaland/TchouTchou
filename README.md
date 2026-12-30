@@ -58,7 +58,9 @@ navigateur est imitée dans les essais.
   même après un rechargement). Seuls les circuits qui y
   tiennent sans toucher un mur ni un meuble sont proposés, et chacun est montré
   posé à l'endroit trouvé, tourné si besoin, avec la place qu'il prend une fois
-  posé.
+  posé. Si un meuble laisse assez de place autour de lui et que la caisse a assez de
+  rails, l'une des idées en fait le tour. « Ma pièce » s'ouvre aussi depuis la fiche d'un circuit, et se
+  retrouve après un rechargement.
 - **On l'a monté !** : un bouton sur la fiche et à la fin du guide, avec une
   petite fête (drapeau, train, confettis). Le circuit est gardé, daté et
   compté ; « Mes circuits » montre d'abord les préférés (montés au moins deux
@@ -167,10 +169,12 @@ avec un toucher simulé, mais pas encore essayé au doigt sur un vrai téléphon
 
 Limites connues de « Ma pièce » :
 
-- Les meubles sont des rectangles droits ; ils peuvent se recouvrir, l'écran le
-  dit à l'ajout mais ne le montre pas sur le plan.
-- Sur les cartes d'idées, le plan de la pièce fait 81 px de côté : un petit
-  circuit dans une grande pièce y est à peine visible.
+- Les meubles sont des rectangles droits ; ils peuvent se recouvrir, le plan le
+  hachure et l'écran le dit.
+- L'atelier et « Décorer » montrent le circuit dans le sens des rails, pas
+  tourné comme il l'est dans la pièce.
+- Dans une pièce de 20 m, un petit circuit ne fait que quelques pixels sur le
+  plan d'une carte ; une tache de feutre vert dit où il est.
 - Dans une pièce très encombrée (douze meubles serrés), la recherche dure
   environ deux fois plus longtemps que sans pièce : 5 à 7 secondes mesurées
   dans le navigateur de test, sur une machine occupée, contre 2 à 3 secondes
@@ -179,8 +183,7 @@ Limites connues de « Ma pièce » :
   collé en bas : il est en fin de page. Sur un très petit téléphone
   (320 × 568), le plan et les boutons du meuble choisi ne tiennent pas
   ensemble à l'écran.
-- L'écran n'a pas été lu avec un vrai lecteur d'écran. Avec le texte seul
-  agrandi à 200 %, il déborde en largeur, comme les autres écrans.
+- L'écran n'a pas été lu avec un vrai lecteur d'écran.
 
 « Finir tout seul » a été mesuré sur vingt-quatre débuts de circuits variés
 avec une grande caisse (`tests/unit/atelier.test.ts`) : vingt-deux refermés,

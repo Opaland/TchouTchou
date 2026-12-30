@@ -1,5 +1,5 @@
 import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { emprise, type Catalogue, type Circuit } from '../domaine/circuit'
+import { type Catalogue, type Circuit } from '../domaine/circuit'
 import { reprise, type Avancement } from '../domaine/montage'
 import { compteur, etalage, ranger, titreDePile } from '../domaine/montes'
 import { catalogue, indexer, type Inventaire } from '../domaine/pieces'
@@ -7,7 +7,6 @@ import { direAppuis } from '../domaine/validation'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
-import { cm } from './Idees'
 import { MarqueMonte } from './Monte'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
@@ -15,6 +14,7 @@ import { useSansDoubleAppui } from './appui'
 import { Coeur } from './Coeur'
 import { useCaisseDesAppuis } from './caisse'
 import { AccesInstaller } from './Installer'
+import { PlaceAuSol } from './PlanPiece'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
@@ -38,19 +38,18 @@ const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, lar
   // Montage en route avec des rails échangés : la carte montre et compte ceux-là, comme sa fiche.
   const adapte = reprise(montage, circuit)?.elements
   const suivi = adapte ? { ...circuit, elements: adapte } : circuit
-  const taille = emprise(suivi, cat, largeur)
   // Les mêmes appuis que sur sa fiche : la carte ne compte pas moins de pièces qu'elle.
   const appuis = direAppuis(suivi, cat, caisse, largeur)
   return (
     <li data-carte={circuit.id} className={retire ? 'idee retire' : 'idee'}>
       <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
-        <Plan2D circuit={suivi} cat={cat} largeur={largeur} titre={`Plan du circuit ${circuit.nom}`} vignette />
+        <Plan2D circuit={suivi} origine={circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${circuit.nom}`} vignette />
       </button>
       <div className="resume">
         <h3>{typo(circuit.nom)}</h3>
         {/* Deux circuits de même nom se distinguent par leur taille au sol. */}
         <p>
-          {typo(`${suivi.elements.length} rails${appuis ? ` et ${appuis}` : ''}`)}, {cm(taille.largeur)} sur {cm(taille.profondeur)}
+          {typo(`${suivi.elements.length} rails${appuis ? ` et ${appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} origine={circuit} cat={cat} largeur={largeur} />
         </p>
         {monte && <MarqueMonte monte={monte} />}
       </div>
