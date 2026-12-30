@@ -4,7 +4,7 @@ import { enBiais, nombreDeRails, type Circuit, type Element } from '../domaine/c
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
 import { catalogue, dansLOrdre, indexer, totalVoie } from '../domaine/pieces'
-import { niveaux } from '../domaine/relief'
+import { niveaux, type Regard } from '../domaine/relief'
 import { appuisPoses, appuisRequis, aSortir, manquantes, restantes, tunnelsPoses, defautsDeMontage } from '../domaine/validation'
 import { decorsASortir } from '../domaine/compte-caisse'
 import { CompteCaisse } from './CompteCaisse'
@@ -82,6 +82,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const [aComparer] = useState(nouvelleVueVoulue)
   const [compteAussi, setCompteAussi] = useState(compteImprime)
   const [nouvelle, setNouvelle] = useState(false)
+  /** L'angle choisi dans l'une des deux vues en relief, retrouvé dans l'autre. */
+  const regard = useRef<Regard | null>(null)
   const [montage, setMontage] = useState(false)
   const jouer = useJeu((s) => s.jouer)
   const [decorer, setDecorer] = useState(false)
@@ -341,9 +343,9 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         <div className="tapis">
           <Suspense fallback={<p className="avis">On pose les rails…</p>}>
             {nouvelle && mode === 'ensemble' ? (
-              <VueChantier circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} />
+              <VueChantier circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} regard={regard} />
             ) : (
-              <Vue3D circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} />
+              <Vue3D circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} regard={aComparer ? regard : undefined} />
             )}
           </Suspense>
         </div>

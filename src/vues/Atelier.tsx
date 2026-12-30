@@ -1,11 +1,12 @@
 import { useRetour } from '../etat/retour'
-import { DELAI_GARDE, useDeuxGestes } from './appui'
+import { DELAI_GARDE, sansRepetition, useDeuxGestes } from './appui'
 import { useCarillonDefi } from './carillon'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
 import { bilan, blocDe, caisseAtelier, completer, dernierBloc, enlever, gestesMaison, possibilites, railPres, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
 import { manqueAuDefi, titreDefi } from '../domaine/defis'
+import { direPas, prochain, railDuPas, type Sens } from '../domaine/historique'
 import { catalogue, indexer } from '../domaine/pieces'
 import { NOM_MAX } from '../domaine/sauvegarde'
 import { ATELIER, brouillonEnCours, decorsEmportes, useMagasin } from '../etat/magasin'
@@ -95,7 +96,7 @@ const GEL = DELAI_GARDE
 
 /** L'atelier : on pose les rails un par un, et la boucle se dessine en direct. */
 export function Atelier() {
-  const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, enleverRail, effacerBrouillon, reprendreBrouillon, nommerBrouillon, garderBrouillon, fermerAtelier, marquage, noterDefi, defis } =
+  const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, enleverRail, effacerBrouillon, reprendreBrouillon, historique, rejouerGeste, nommerBrouillon, garderBrouillon, fermerAtelier, marquage, noterDefi, defis } =
     useMagasin()
   // Le bouton « retour » du téléphone quitte l'atelier ; le circuit en cours y reste gardé.
   useRetour(true, fermerAtelier)
@@ -167,6 +168,9 @@ export function Atelier() {
   const etaitFerme = useRef(fini)
   const etaitEnChoix = useRef(enChoix)
   const page = useRef<HTMLElement>(null)
+  /** « Annuler » ou « Refaire » vient d'agir : le bouton à qui rendre le focus si l'écran a changé sous lui. */
+  const rejoue = useRef<Sens | null>(null)
+  const boutonsHistoire = useRef<Partial<Record<Sens, HTMLButtonElement | null>>>({})
   const bandeau = useRef<HTMLParagraphElement>(null)
   const degel = useRef<number | undefined>(undefined)
   // En fenêtre basse le bandeau reste collé en haut : la page doit savoir sa hauteur pour ne rien faire défiler dessous.
@@ -192,7 +196,8 @@ export function Atelier() {
     etaitEnChoix.current = enChoix
     // Le bouton touché a disparu : le focus va à son voisin, jamais au corps de la page.
     if (passeAuChoix && !vientDeFinir) (enChoix ? boutonAvant : boutonChanger).current?.focus({ preventScroll: true })
-    if (vientDeFinir) {
+    // Refaire a fermé la boucle : le focus reste sur « Refaire », un second appui ne doit pas tomber sur « Garder ».
+    if (vientDeFinir && !rejoue.current) {
       // La copie refermée à l'identique n'a pas de « Garder » : le focus va à « Retirer », jamais au corps de la page.
       const cible = garder.current ?? boutonRetirer.current
       cible?.focus({ preventScroll: true })
@@ -206,6 +211,12 @@ export function Atelier() {
     degel.current = window.setTimeout(() => section?.classList.remove('gele'), GEL)
   }, [fini, enChoix])
   useEffect(() => () => window.clearTimeout(degel.current), [])
+  // La boucle qui s'ouvre ou se ferme redessine le plan et ses boutons : celui qu'on touchait a pu disparaître.
+  useLayoutEffect(() => {
+    const sens = rejoue.current
+    rejoue.current = null
+    if (sens && document.activeElement === document.body) boutonsHistoire.current[sens]?.focus({ preventScroll: true })
+  }, [historique])
 
   const agir = (geste: () => void) => {
     setReponse(null)
@@ -237,7 +248,7 @@ export function Atelier() {
   const conclure = (suite: Element[] | null) => {
     setCherche(false)
     if (suite && suite.length > 0) {
-      poser(suite)
+      poser(suite, undefined, 'fin')
       setAjoutees(suite.length)
       setReponse({ texte: `J’ai ajouté ${suite.length} ${suite.length > 1 ? 'pièces' : 'pièce'}.`, echec: false })
     } else if (!suite) {
@@ -270,6 +281,55 @@ export function Atelier() {
     // Le bouton peut disparaître avec ce qu'il reprenait : le focus va au geste voisin.
     boutonRetirer.current?.focus({ preventScroll: true })
   }
+  const revenir = (sens: Sens) => {
+    const pas = cherche ? undefined : prochain(historique, brouillon, sens)
+    if (!pas) return
+    rejoue.current = sens
+    agir(() => rejouerGeste(sens))
+    // Au milieu, on suit le geste : le rail choisi est celui qui vient de revenir, ou celui d'avant.
+    if (enChoix) setVise(n + (sens === 'annuler' ? pas.avant.length - pas.apres.length : pas.apres.length - pas.avant.length) > 0 ? railDuPas(pas, sens) : null)
+    setReponse({ texte: typo(direPas(pas, sens)), echec: false })
+  }
+  // Ctrl+Z, Ctrl+Y et Ctrl+Maj+Z (Cmd sur Mac), sauf dans un champ : là, ils défont ce qu'on tape.
+  const raccourci = useRef(revenir)
+  useEffect(() => {
+    raccourci.current = revenir
+  })
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey === e.metaKey) return
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')) return
+      const lettre = e.key.toLowerCase()
+      const sens: Sens | null = lettre === 'z' ? (e.shiftKey ? 'refaire' : 'annuler') : lettre === 'y' && e.ctrlKey && !e.shiftKey ? 'refaire' : null
+      if (!sens) return
+      e.preventDefault()
+      raccourci.current(sens)
+    }
+    window.addEventListener('keydown', touche)
+    return () => window.removeEventListener('keydown', touche)
+  }, [])
+  // À côté du plan, jamais sous la palette : rien ne descend sur un petit téléphone, et les deux boutons ne bougent pas.
+  const histoire = (
+    <div className="histoire" role="group" aria-label="Annuler ou refaire un geste">
+      {(['annuler', 'refaire'] as const).map((sens) => (
+        <button
+          key={sens}
+          type="button"
+          className="bouton"
+          ref={(b) => {
+            boutonsHistoire.current[sens] = b
+          }}
+          aria-disabled={cherche || !prochain(historique, brouillon, sens)}
+          aria-keyshortcuts={sens === 'annuler' ? 'Control+Z Meta+Z' : 'Control+Y Control+Shift+Z Meta+Shift+Z'}
+          onKeyDown={sansRepetition}
+          onClick={() => revenir(sens)}
+        >
+          <Icone nom={sens === 'annuler' ? 'retirer' : 'refaire'} />
+          {sens === 'annuler' ? 'Annuler' : 'Refaire'}
+        </button>
+      ))}
+    </div>
+  )
   // Éteints sans `disabled` : au clavier, le bouton qu'on vient d'épuiser garde le focus.
   const rienARetirer = n === 0 || cherche || choisi === -1
   const combien = ajoutees || dernierBloc(elements)
@@ -390,7 +450,10 @@ export function Atelier() {
         <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train" fete>
           {(plan, bouton) => (
             <>
-              <div className="tapis">{plan}</div>
+              <div className="plan-et-gestes">
+                <div className="tapis">{plan}</div>
+                {histoire}
+              </div>
               <div className="actions suite-defi">
                 <button type="button" className="bouton principal" ref={garder} onClick={fermerAtelier}>
                   <Icone nom="etoile" />
@@ -405,26 +468,32 @@ export function Atelier() {
         <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train" fete toucher={toucher}>
           {(plan, bouton) => (
             <>
-              <div className="tapis">{plan}</div>
+              <div className="plan-et-gestes">
+                <div className="tapis">{plan}</div>
+                {histoire}
+              </div>
               {formulaire(bouton)}
             </>
           )}
         </PlanAnime>
       ) : (
-      <div className="tapis">
-        <Plan2D
-          circuit={circuit}
-          cat={cat}
-          largeur={cotes.largeur}
-          titre={`Plan du circuit en construction, ${n} ${n > 1 ? 'pièces' : 'pièce'}`}
-          etape={n > 0 && !ferme && !enChoix ? n - 1 : undefined}
-          atelier={{
-            ici: 'ou' in etat ? etat.ou : undefined,
-            sansTunnel: etat.etat === 'tunnel',
-            choisi: choisi === null ? undefined : { rang: choisi, debut: railChoisi?.[0] ?? 0 },
-            toucher,
-          }}
-        />
+      <div className="plan-et-gestes">
+        <div className="tapis">
+          <Plan2D
+            circuit={circuit}
+            cat={cat}
+            largeur={cotes.largeur}
+            titre={`Plan du circuit en construction, ${n} ${n > 1 ? 'pièces' : 'pièce'}`}
+            etape={n > 0 && !ferme && !enChoix ? n - 1 : undefined}
+            atelier={{
+              ici: 'ou' in etat ? etat.ou : undefined,
+              sansTunnel: etat.etat === 'tunnel',
+              choisi: choisi === null ? undefined : { rang: choisi, debut: railChoisi?.[0] ?? 0 },
+              toucher,
+            }}
+          />
+        </div>
+        {histoire}
       </div>
       )}
 
@@ -481,7 +550,7 @@ export function Atelier() {
             if (!rienARetirer) agir(() => (enChoix ? retirerIci() : retirer(combien)))
           }}
         >
-          <Icone nom="retirer" />
+          <Icone nom="moins" />
           {enChoix
             ? railChoisi && railChoisi[1] - railChoisi[0] > 1
               ? 'Retirer ces deux rails'

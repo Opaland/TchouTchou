@@ -112,7 +112,9 @@ navigateur est imitée dans les essais.
   qui reste dans la caisse et respecte les hauteurs ; « Finir tout seul »
   referme la boucle avec les pièces restantes, et dit pourquoi quand il n'y
   arrive pas. Le circuit en cours reste sur l'appareil ; « Tout effacer » se
-  rattrape, même après avoir ouvert un autre circuit par « Modifier ». On touche
+  rattrape, même après avoir ouvert un autre circuit par « Modifier ».
+  « Annuler » et « Refaire » (Ctrl+Z, Ctrl+Y) reviennent sur chaque geste,
+  jusqu'au rechargement de la page. On touche
   un rail du plan (ou « Changer un rail ») pour poser ou retirer au milieu, et
   « Modifier » crée toujours un
   nouveau circuit.

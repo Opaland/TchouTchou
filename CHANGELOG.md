@@ -46,6 +46,48 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   une caisse de 500 pièces. Dans une petite pièce, la recherche essaie beaucoup plus
   de formes avant de répondre qu’elle n’a rien trouvé.
 
+## 1.11.0 — 30 décembre 2026
+
+### L’application
+
+#### Nouveautés
+
+- **Annuler et refaire dans l’atelier.** Deux boutons à côté du plan reviennent
+  sur chaque geste, autant de fois qu’on veut : une pièce posée ou retirée, un
+  rail changé au milieu, « Finir tout seul », « Tout effacer ». Le message du
+  haut dit ce qui vient d’être annulé ou refait. Au clavier : Ctrl+Z et Ctrl+Y
+  (Cmd+Z et Cmd+Maj+Z sur Mac). On ne revient jamais sur les gestes d’un autre
+  circuit ; recharger la page oublie les gestes, mais garde le circuit. « Retirer la
+  dernière pièce » reste, avec un signe moins : la flèche est pour « Annuler ».
+
+### Le moteur
+
+#### Préparations techniques
+
+- L’histoire des gestes ne retient que ce que chacun a changé, pas le circuit
+  entier : elle reste légère même avec 600 pièces, et n’est pas écrite sur l’appareil.
+
+## 1.10.0 — 30 décembre 2026
+
+### L’application
+
+#### Préparations
+
+- **La nouvelle vue en relief, encore en chantier, se conduit et s’écoute.** La petite
+  carte montre où roule le train. « Pupitre » met le compteur et la manette à la place
+  des trois boutons. « Clochettes » ouvre la partition : le train joue l’air en roulant,
+  chaque note saute quand il la joue. Les clochettes elles-mêmes ne se voient pas encore
+  le long de la voie. Le train s’entend, avec un bouton pour le faire taire et son
+  klaxon. Pas encore essayé sur un vrai téléphone.
+- **On compare plus facilement les deux vues en relief.** L’angle choisi dans l’une se
+  retrouve dans l’autre. Téléphone couché, l’image et les deux boutons qui comparent
+  tiennent ensemble dans l’écran.
+
+#### Préparations techniques
+
+- **La petite carte, la partition et le pupitre ne dépendent plus du moteur 3D** : un
+  même parcours les vérifie dans les deux vues.
+
 ## 1.9.0 — 30 décembre 2026
 
 ### L’application
