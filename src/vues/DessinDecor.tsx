@@ -1,4 +1,5 @@
 import type { GenrePose } from '../domaine/decor-pose'
+import { Arbre } from './Arbre'
 import { ENCRE } from './couleurs'
 import { Picto } from './Picto'
 
@@ -20,16 +21,7 @@ export function Figure({ genre }: { genre: 'gare' | 'arbre' | 'animal' }) {
       </>
     )
   }
-  if (genre === 'arbre') {
-    return (
-      <>
-        <rect x="-8" y="10" width="16" height="34" rx="3" fill="#a97f3f" {...trait} />
-        <circle cy="-12" r="32" fill="#57b860" {...trait} />
-        <circle cx="-12" cy="-20" r="6" fill="#d63a2f" />
-        <circle cx="13" cy="-6" r="6" fill="#d63a2f" />
-      </>
-    )
-  }
+  if (genre === 'arbre') return <Arbre />
   // La tête d'une vache : on la reconnaît à ses cornes et à son museau rose.
   return (
     <>

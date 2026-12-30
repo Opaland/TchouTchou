@@ -165,6 +165,9 @@ test('plus de tunnels posés que la caisse n’en a : la fiche le dit, sans rien
   await poserUnTunnel()
   await expect(plan).toHaveCount(3)
   await expect(note).toHaveText('Le plan montre 3 tunnels posés, mais la caisse n’en a que 2 : il en manque 1.')
+  // Le tableau dit la même chose que la note (issue 876) ; on n'en sort que deux de la caisse.
+  await expect(ligne(page, 'Tunnel')).toHaveText(['2', '3', 'manque 1'])
+  await expect(page.locator('.fiche > .liste-pieces li').filter({ hasText: 'Tunnel' }).locator('strong')).toHaveText('2')
   await expect(page.getByText('Les toits violets')).toHaveCount(0)
 })
 
@@ -172,7 +175,11 @@ test('« Imprimer aussi ce tableau » est retenu d’une fiche à l’autre, et 
   await ouvrirLeRond(page)
   const imprimer = page.getByRole('checkbox', { name: 'Imprimer aussi ce tableau' })
   await expect(imprimer).not.toBeChecked()
+  const lancer = page.getByRole('button', { name: /^Imprimer le plan/ })
+  await expect(lancer).toHaveText('Imprimer le plan et la liste des pièces')
   await imprimer.check()
+  // Le bouton rappelle que le tableau sortira aussi (issue 869).
+  await expect(lancer).toHaveText('Imprimer le plan, la liste des pièces et le tableau')
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await page.goto('/#circuit=GGGGLLGGGGLL&nom=Ovale')
   await expect(page.getByRole('heading', { level: 1, name: 'Ovale' })).toBeVisible()

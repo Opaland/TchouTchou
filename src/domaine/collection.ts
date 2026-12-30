@@ -100,15 +100,23 @@ export interface Case {
   circuit: Circuit
 }
 
+/** Il n'y a que deux types de rails : chacun ne se calcule qu'une fois, pas à chaque retour sur l'écran (issue 469). */
+const calculees = new Map<Cotes, Planche[]>()
+
 /** Les planches de la collection, chacune sans les circuits des précédentes ; numérotés à la suite. */
 export function planches(cotes: Cotes): Planche[] {
-  const cat = indexer(catalogue(cotesDeReference(cotes)))
+  const reference = cotesDeReference(cotes)
+  const deja = calculees.get(reference)
+  if (deja) return deja
+  const cat = indexer(catalogue(reference))
   const vus = new Set<string>()
-  return JEUX.map((rails) => {
+  const pages = JEUX.map((rails) => {
     const cases = tousLesCircuits(rails, cat, LARGEUR)
       .filter((c) => !vus.has(c.id))
       .map((c, i) => ({ numero: vus.size + i + 1, circuit: { ...c, nom: nommer(c) } }))
     for (const c of cases) vus.add(c.circuit.id)
     return { rails, cases }
   })
+  calculees.set(reference, pages)
+  return pages
 }

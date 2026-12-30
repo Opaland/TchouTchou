@@ -1,8 +1,7 @@
-import { useState } from 'react'
 import type { Catalogue } from '../domaine/circuit'
 import { compteCaisse, estDecor, type LigneCompte } from '../domaine/compte-caisse'
 import type { Inventaire } from '../domaine/pieces'
-import { compteImprime, garderCompteImprime } from '../etat/preferences'
+import { garderCompteImprime } from '../etat/preferences'
 import { Picto } from './Picto'
 import { typo } from './typo'
 
@@ -10,8 +9,7 @@ import { typo } from './typo'
  * Rail par rail : ce que la caisse contient, ce que ce circuit prend et ce qui reste. Sur la feuille
  * imprimée, il n'y va que si on le coche : au frigo, seul compte ce qu'il faut sortir. Le choix vaut pour les fiches suivantes.
  */
-export function CompteCaisse({ inventaire, besoin, cat }: { inventaire: Inventaire; besoin: Inventaire; cat: Catalogue }) {
-  const [imprime, setImprime] = useState(compteImprime)
+export function CompteCaisse({ inventaire, besoin, cat, imprime, choisir }: { inventaire: Inventaire; besoin: Inventaire; cat: Catalogue; imprime: boolean; choisir: (imprime: boolean) => void }) {
   const lignes = compteCaisse(inventaire, besoin)
   const decor = lignes.filter((l) => estDecor(l.id))
   return (
@@ -44,7 +42,7 @@ export function CompteCaisse({ inventaire, besoin, cat }: { inventaire: Inventai
           type="checkbox"
           checked={imprime}
           onChange={(e) => {
-            setImprime(e.target.checked)
+            choisir(e.target.checked)
             garderCompteImprime(e.target.checked)
           }}
         />

@@ -112,6 +112,9 @@ test('téléphone : les rayons sont repliés, et « Voir les idées » mène au 
   await page.locator('.je-veux summary').filter({ hasText: 'Ponts et tunnel' }).click()
   await plus(page, 'Tunnel').click()
   await plus(page, 'Tunnel').click()
+  // Ouvert, le rayon garde son titre court ; replié, il dit ce qu'on y a demandé (issue 884).
+  await expect(page.locator('.je-veux summary').filter({ hasText: 'Ponts et tunnel' })).toHaveText('Ponts et tunnel')
+  await page.locator('.je-veux summary').filter({ hasText: 'Ponts et tunnel' }).click()
   await expect(page.locator('.je-veux summary').filter({ hasText: 'Ponts et tunnel' })).toHaveText(/^Ponts et tunnel.: 2.tunnels$/)
   await voir.click()
   await expect(page.locator('.panneau')).toHaveCount(0)
@@ -265,6 +268,8 @@ test('le titre d’un rayon nomme chaque sorte demandée, sans les additionner',
   await plus(page, 'Droite longue').click()
   await plus(page, 'Droite courte').click()
   const droites = page.locator('.je-veux summary').filter({ hasText: 'Droites' })
+  // Replié : ouvert, ses nombres sont juste dessous.
+  await droites.click()
   await expect(droites).toHaveText(/^Droites.: 2.droites longues, 1.droite courte$/)
   await expect(page.locator('.je-veux summary').filter({ hasText: 'Courbes' })).toHaveText('Courbes')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)

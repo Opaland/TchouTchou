@@ -134,6 +134,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .idee { background: var(--blanc); border-radius: 1.2rem; overflow: hidden; border: 2px solid #d5e4da; display: grid; grid-template-columns: minmax(0, 1fr); }
 .apercu { display: block; border: 0; padding: 0.5rem; background: var(--feutre); width: 100%; }
 .apercu .plan { height: 11rem; }
+/* La carte coupe ce qui dépasse d'elle : le contour du clavier se dessine en dedans (issue 368). */
+.apercu:focus-visible { outline-offset: -3px; box-shadow: inset 0 0 0 7px var(--blanc); }
 .plan { display: block; width: 100%; height: 100%; }
 .resume { padding: 0.6rem 0.9rem 0; }
 .resume h2, .resume h3 { margin: 0; font-size: 1.3rem; line-height: 1.2; font-weight: 700; color: var(--vert); }
@@ -517,10 +519,10 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   @keyframes passage { from { transform: translateX(-4rem); } to { transform: translateX(calc(100% - 4rem)); } }
 }
 
-/* « On l'a monté ! » : la marque se lit au drapeau et au mot, pas à la couleur. */
+/* « On l'a monté ! » : la marque se lit au drapeau et au mot, pas à la couleur. Sans bord : un bord, ici, se touche (issue 228). */
 .marque-monte {
   display: inline-flex; align-items: center; gap: 0.35rem; justify-self: start; width: fit-content;
-  padding: 0.1rem 0.7rem 0.1rem 0.5rem; border-radius: 2rem; border: 2px solid var(--vert);
+  padding: 0.1rem 0.7rem 0.1rem 0.5rem; border-radius: 0.4rem;
   background: #dcebe2; color: var(--vert); font-weight: 700;
 }
 .resume .marque-monte { color: var(--vert); margin-top: 0.3rem; overflow-wrap: anywhere; }
@@ -606,7 +608,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   .tapis, .picto, .pastille { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
-.lien-abime { margin: 1rem; }
+/* L'avis s'aligne sur la page qu'il précède (issue 275). */
+.lien-abime { padding-bottom: 0; }
 
 h1, h2, h3 { overflow-wrap: anywhere; }
 /* Comptage par photo. */
@@ -960,7 +963,9 @@ main:has(.atelier) { padding-bottom: 0; }
 .taille-piece input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
 /* « Voir les circuits » reste à portée de main, au-dessus du menu, aussi longue que soit la page. */
 /* Fond plein : la page qui défile dessous ne se lit pas à travers le bouton. */
-.barre-bas { position: sticky; bottom: var(--menu, 5.6rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: var(--page); border-top: 2px solid #d5e4da; }
+.barre-bas { position: sticky; bottom: var(--menu, 5.6rem); z-index: 2; margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; background: var(--page); border-top: 2px solid transparent; }
+/* Le filet ne se trace que si la page défile dessous : ailleurs il barrait l'écran pour rien (issue 289). */
+.barre-bas[data-collee] { border-top-color: #d5e4da; }
 /* Écran bas (portable zoomé à 200 %, petit téléphone) : collée, la barre cacherait les champs et les boutons du meuble ; elle reprend sa place en fin de page. */
 @media (max-height: 600px) {
   .barre-bas { position: static; border-top: 0; }

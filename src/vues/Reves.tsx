@@ -1,18 +1,19 @@
 import { useMemo } from 'react'
 import { emprise } from '../domaine/circuit'
+import { trouver } from '../domaine/montes'
 import { additionner, catalogue, indexer } from '../domaine/pieces'
 import { classerReves, reves } from '../domaine/reves'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { Icone } from './Icone'
-import { cm } from './Idees'
 import { direManque } from './manque'
 import { Plan2D } from './Plan2D'
+import { taille } from './PlanPiece'
 import { typo } from './typo'
 
 /** De grands circuits à admirer, et ce qu'il faudrait de plus que dans la caisse (issue 447). */
 export function Reves() {
-  const { cotes, inventaire, montrerReves, ouvrir } = useMagasin()
+  const { cotes, inventaire, favoris, montrerReves, ouvrir } = useMagasin()
   useRetour(true, () => montrerReves(false))
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const liste = useMemo(() => classerReves(reves(cat, cotes.largeur), cat, inventaire), [cat, cotes.largeur, inventaire])
@@ -33,7 +34,7 @@ export function Reves() {
       </p>
       <ul className="reves">
         {liste.map(({ cle, circuit, manque }) => {
-          const taille = emprise(circuit, cat, cotes.largeur)
+          const place = emprise(circuit, cat, cotes.largeur)
           return (
             <li key={cle} className="reve" data-carte={circuit.id}>
               {/* Le plan se touche, comme celui des autres cartes ; au clavier, « Voir ce circuit » suffit. */}
@@ -42,7 +43,8 @@ export function Reves() {
               </button>
               <div className="resume">
                 <h2>{typo(circuit.nom)}</h2>
-                <p>{typo(`${circuit.elements.length} rails, ${cm(taille.largeur)} sur ${cm(taille.profondeur)}.`)}</p>
+                <p>{typo(`${circuit.elements.length} rails, ${taille(place.largeur, place.profondeur)}.`)}</p>
+                {trouver(favoris, circuit) && <p className="marque">Déjà gardé</p>}
                 <p className="manque">{typo(direManque(manque))}</p>
                 <div className="actions">
                   <button type="button" className="bouton" aria-label={typo(`Voir ce circuit : ${circuit.nom}`)} onClick={() => ouvrir(circuit)}>
