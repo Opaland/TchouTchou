@@ -26,14 +26,18 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 #### Nouveautés
 
 - **Déplacer un meuble sans glisser.** Dans « Ma pièce », on touche un meuble, puis
-  l’endroit où il va : il s’y pose, contre le mur si l’on touche tout au bord. « Défaire
-  le déplacement » le ramène. Faire défiler la page ne le bouge pas, un doigt qui tremble
-  non plus. Le glisser et les flèches du clavier marchent toujours.
+  l’endroit où il va : il s’y pose, contre le mur si l’on touche tout au bord. Une phrase
+  dit à chaque fois quoi toucher ensuite. « Défaire » le ramène, même après l’avoir un peu
+  poussé, et les meubles retirés reviennent aussi, l’un après l’autre. Au téléphone, la
+  phrase et « Défaire » sont au-dessus du plan, en vue dès qu’il l’est. Faire défiler la
+  page ne bouge pas le meuble, un doigt qui tremble non plus. Le glisser et les flèches du
+  clavier marchent toujours.
 - **« Appuis lents », pour une main qui touche deux fois sans le vouloir.** Dans Réglages,
   « Au calme », cette case fait ignorer un second appui au même endroit pendant un peu plus
   d’une seconde, dans toute l’application et dans le jeu : l’aiguillage ne revient pas,
   « Demi-tour », « Nuit » et « Son » ne se défont pas, un coffret ne s’ajoute pas deux fois,
-  « Vider la caisse » et « Recommencer » attendent un second appui posé. Les « + » et « − »
+  « Vider la caisse » et « Recommencer » attendent un second appui posé, et une case à
+  cocher, celle-ci comprise, ne se décoche pas aussitôt. Les « + » et « − »
   des comptes et le klaxon répondent toujours. La case part avec la copie de secours. Sans
   elle, rien ne change. Pas encore essayé sur un vrai téléphone.
 

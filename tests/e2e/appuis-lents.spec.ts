@@ -14,9 +14,9 @@ const allumer = (page: Page) => page.addInitScript((cle) => localStorage.setItem
 /**
  * Deux appuis du doigt au même endroit, à `ecart` ms l'un de l'autre ; rend l'écart que la page a mesuré. L'instant
  * de chaque appui voyage avec lui, comme celui d'un vrai doigt : une page figée un moment (le jeu qui change de temps)
- * les reçoit en retard, mais à la bonne distance.
+ * les reçoit en retard, mais à la bonne distance. `clics` : ceux que la page voit, un de plus par texte de case obéi.
  */
-async function deuxFois(bouton: Locator, ecart = 600) {
+async function deuxFois(bouton: Locator, ecart = 600, clics = 2) {
   const page = bouton.page()
   await bouton.scrollIntoViewIfNeeded()
   const b = (await bouton.boundingBox())!
@@ -37,9 +37,9 @@ async function deuxFois(bouton: Locator, ecart = 600) {
   await appuyer(depart)
   await appuyer(depart + ecart / 1000)
   const instants = () => page.evaluate(() => (window as unknown as { instants: number[] }).instants)
-  await expect.poll(async () => (await instants()).length).toBe(2)
-  const [un, deux] = await instants()
-  return deux! - un!
+  await expect.poll(async () => (await instants()).length).toBe(clics)
+  const vus = await instants()
+  return vus.at(-1)! - vus[0]!
 }
 /** Un appui posé, une fois passé le délai du précédent. */
 async function pose(bouton: Locator) {
@@ -61,6 +61,23 @@ test('« Appuis lents » se règle dans « Au calme », reste sur l’appareil, 
   await reglage.uncheck()
   expect(await page.evaluate((cle) => localStorage.getItem(cle), LENTS)).toBeNull()
 })
+
+for (const ecart of [400, 600])
+  test(`les cases aussi : deux touchers à ${ecart} ms n’en font qu’un, même pour allumer « Appuis lents »`, async ({ page }) => {
+    await page.goto('/')
+    await ouvrirReglages(page)
+    const lents = page.getByRole('checkbox', { name: 'Appuis lents' })
+    expect(await deuxFois(lents, ecart)).toBeCloseTo(ecart, -2)
+    await expect(lents).toBeChecked()
+    // Sur le texte de la case : l'appui que l'étiquette transmet à sa case n'est pas un double.
+    const fumee = page.getByRole('checkbox', { name: 'La locomotive à vapeur fume' })
+    await expect(fumee).toBeChecked()
+    await deuxFois(page.locator('label', { has: fumee }), ecart, 3)
+    await expect(fumee).not.toBeChecked()
+    await deuxFois(lents, ecart)
+    await expect(lents).not.toBeChecked()
+    expect(await page.evaluate((cle) => localStorage.getItem(cle), LENTS)).toBeNull()
+  })
 
 test('la copie de secours emporte « Appuis lents » : reprise, elle l’allume, et l’annuler l’éteint', async ({ page }) => {
   await page.goto('/')

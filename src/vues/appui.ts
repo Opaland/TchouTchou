@@ -19,7 +19,18 @@ export const delaiDappui = (ordinaire = DELAI_DOUBLE_APPUI) => (appuisLents() ? 
 /** Un doigt qui tremble ne retombe pas au pixel près. En pixels. */
 export const MEME_ENDROIT = 40
 
-const ACTIONNABLE = 'button, a, summary, [role="button"]'
+const ACTIONNABLE = 'button, a, summary, [role="button"], input[type="checkbox"], input[type="radio"], label'
+/** La case « Appuis lents » elle-même : sa main tremble déjà quand le réglage est encore éteint. */
+const CASE_LENTS = '[data-appuis-lents]'
+/** Une case et son texte ne font qu'un. L'étiquette d'un champ à remplir, elle, n'actionne rien. */
+function actionne(cible: EventTarget | null): Element | null {
+  const el = cible instanceof Element ? cible.closest(ACTIONNABLE) : null
+  const etiquette = el?.closest('label')
+  if (!etiquette) return el
+  const champ = etiquette.control
+  if (el !== etiquette && el !== champ) return el
+  return champ instanceof HTMLInputElement && ['checkbox', 'radio', 'file'].includes(champ.type) ? etiquette : null
+}
 /** Ce qu'on touche exprès plusieurs fois de suite : les « + » et « − » d'un compte, le klaxon et l'avertisseur. Rien ne s'y défait. */
 const REPETE = '.compteur button, .klaxon, .avertisseur'
 
@@ -27,17 +38,20 @@ const REPETE = '.compteur button, .klaxon, .avertisseur'
  * La garde commune des « Appuis lents » : sur toute la page, le second appui d'un doigt n'arrive à aucun bouton s'il
  * retombe sur le même, ou sur un autre venu se mettre au même endroit entre-temps. Le délai part de l'appui qui a
  * compté : qui touche d'un pas régulier avance toujours. Sauf pour un bouton armé (« Oui, … »), qui attend un vrai
- * repos. Le clavier et les lecteurs d'écran passent. Réglage éteint, elle n'existe pas.
+ * repos. Le clavier et les lecteurs d'écran passent. Réglage éteint, elle ne garde que la case qui l'allume.
  */
 export function poserGardeCommune(page: Document): () => void {
   let compte: { bouton: Element | null; x: number; y: number; instant: number; places: Map<Element, string> } | null = null
+  // Toucher le texte d'une case en fabrique aussitôt un second, sur la case : c'est le même appui.
+  let relais: Element | null = null
   const place = (b: Element) => {
     const r = b.getBoundingClientRect()
     return `${Math.round(r.x)} ${Math.round(r.y)}`
   }
   const surClic = (e: globalThis.MouseEvent) => {
-    if (!appuisLents()) return void (compte = null)
-    const bouton = e.target instanceof Element ? e.target.closest(ACTIONNABLE) : null
+    if (relais && e.target === relais) return void (relais = null)
+    const bouton = actionne(e.target)
+    if (!appuisLents() && !bouton?.matches(CASE_LENTS)) return void (compte = null)
     // Sans compte de clics : le clavier, un lecteur d'écran, ou un téléchargement lancé par la page. Le second doigt
     // de la vue en relief, lui, passe par un appui fabriqué sur un bouton.
     if (e.detail === 0 && (e.isTrusted || !bouton?.matches('button'))) return
@@ -50,6 +64,10 @@ export function poserGardeCommune(page: Document): () => void {
         if (bouton.hasAttribute('data-arme')) d.instant = e.timeStamp
         return
       }
+    }
+    if (bouton instanceof HTMLLabelElement && e.target !== bouton.control) {
+      relais = bouton.control
+      setTimeout(() => (relais = null))
     }
     compte = { bouton, x: e.clientX, y: e.clientY, instant: e.timeStamp, places: new Map([...page.querySelectorAll(ACTIONNABLE)].map((b) => [b, place(b)])) }
   }

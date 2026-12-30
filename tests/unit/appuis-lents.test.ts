@@ -156,6 +156,56 @@ describe('« Appuis lents » : la garde commune de la page', () => {
     expect(vus).toEqual(['doucement', 'arret', 'arrive'])
   })
 
+  const poserCase = (lents = false) => {
+    const etiquette = document.body.appendChild(document.createElement('label'))
+    if (lents) etiquette.setAttribute('data-appuis-lents', '')
+    const texte = etiquette.appendChild(document.createElement('span'))
+    const coche = etiquette.appendChild(document.createElement('input'))
+    coche.type = 'checkbox'
+    if (lents) coche.addEventListener('change', () => garderAppuisLents(coche.checked))
+    return { texte, coche }
+  }
+
+  it.each([400, 600])('une case touchée deux fois à %i ms, sur elle ou sur son texte, ne change qu’une fois', (ecart) => {
+    let t = 0
+    for (const [un, deux] of [['coche', 'coche'], ['texte', 'texte'], ['texte', 'coche'], ['coche', 'texte']] as const) {
+      const c = poserCase()
+      appuyer(c[un], (t += 3000))
+      expect(c.coche.checked, `${un} : le premier appui compte`).toBe(true)
+      appuyer(c[deux], t + ecart)
+      expect(c.coche.checked, `${un} puis ${deux}`).toBe(true)
+      appuyer(c[deux], t + 1700)
+      expect(c.coche.checked).toBe(false)
+    }
+  })
+
+  it.each([400, 600])('la case « Appuis lents » se protège elle-même, à l’allumage comme à l’extinction (%i ms)', (ecart) => {
+    garderAppuisLents(false)
+    let t = 0
+    for (const quoi of ['coche', 'texte'] as const) {
+      const c = poserCase(true)
+      appuyer(c[quoi], (t += 3000))
+      appuyer(c[quoi], t + ecart)
+      expect([c.coche.checked, appuisLents()]).toEqual([true, true])
+      appuyer(c[quoi], (t += 3000))
+      appuyer(c[quoi], t + ecart)
+      expect([c.coche.checked, appuisLents()]).toEqual([false, false])
+    }
+    // Réglage éteint, une autre case obéit à chaque appui.
+    const autre = poserCase()
+    appuyer(autre.coche, t + 3000)
+    appuyer(autre.coche, t + 3000 + ecart)
+    expect(autre.coche.checked).toBe(false)
+  })
+
+  it('l’étiquette d’un champ à remplir n’est pas gardée', () => {
+    const etiquette = document.body.appendChild(document.createElement('label'))
+    etiquette.appendChild(document.createElement('input')).addEventListener('click', () => vus.push('champ'))
+    appuyer(etiquette, 0)
+    appuyer(etiquette, 300)
+    expect(vus).toEqual(['champ', 'champ'])
+  })
+
   it('les « + » et « − » d’un compte, et le klaxon passent toujours', () => {
     const compteur = document.body.appendChild(document.createElement('span'))
     compteur.className = 'compteur'

@@ -60,7 +60,7 @@ export function Calme() {
       </fieldset>
       <fieldset>
         <legend>Toucher l’écran</legend>
-        <label>
+        <label data-appuis-lents>
           <input type="checkbox" checked={lents} aria-describedby="aide-appuis-lents" onChange={(e) => garderAppuisLents(e.target.checked)} />
           Appuis lents
         </label>

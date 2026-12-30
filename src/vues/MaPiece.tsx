@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import {
   ajouterMeuble, amenerMeuble, dimensionValide, GENRES_MEUBLE, lireCm, MEUBLE_MIN, MEUBLES_MAX, NOMS_MEUBLE, nomMeuble, PIECE_MAX, PIECE_MIN,
   rangMeuble, recouvreUnAutre, redimensionner, reglerMeuble, retirerMeuble, TAILLES_MEUBLE, tournerMeuble, type Meuble, type Piece,
@@ -79,13 +79,26 @@ const TREMBLE = { doigt: 12, souris: 3 }
 /** Un doigt qui arrête la page lancée ne vise rien : juste après un défilement, un appui sur le sol ne compte pas. En millisecondes. */
 const APRES_DEFILEMENT = 150
 
-/** « à 50 cm du mur de gauche et 155 cm du mur du haut » */
-const direOu = (m: Meuble) => `à ${cmEntier(m.x)} cm du mur de gauche et ${cmEntier(m.y)} cm du mur du haut`
+/** Où le meuble est arrivé. Au téléphone, la place exacte n'est que lue à voix haute (`en-toutes-lettres`) : on la voit sur le plan, et la phrase reste courte. */
+const direDeplace = (p: Piece, m: Meuble) => (
+  <>
+    {typo(`Déplacé : ${nomMeuble(p, m)}`)}
+    <span className="en-toutes-lettres">{typo(`, à ${cmEntier(m.x)} cm du mur de gauche et ${cmEntier(m.y)} cm du mur du haut`)}</span>
+    {typo(`.${direRecouvre(p, m.id)}`)}
+  </>
+)
+
+const TOUCHER_DABORD = 'Touche d’abord le meuble à déplacer.'
+/** « Canapé choisi. », « Table choisie. » : et ce qu'il reste à faire. */
+function direChoisi(p: Piece, m: Meuble, deja = false): string {
+  const [e, il] = m.genre === 'table' ? ['e', 'elle'] : ['', 'il']
+  return deja ? `${nomMeuble(p, m)} est déjà choisi${e}. Touche le sol, là où ${il} va.` : `${nomMeuble(p, m)} choisi${e}. Touche l’endroit où ${il} va.`
+}
 
 /** Le plan à l'échelle : un meuble choisi va là où l'on touche ; on y fait aussi glisser les meubles, au doigt ou à la souris, ou avec les flèches. */
-function PlanMeubles({ piece, choisi, choisir, definir, amener }: { piece: Piece; choisi: string | null; choisir: (id: string) => void; definir: (p: Piece, dit?: string) => void; amener: (ou: { x: number; y: number }) => void }) {
+function PlanMeubles({ piece, choisi, choisir, definir, amener }: { piece: Piece; choisi: string | null; choisir: (id: string, dit?: string) => void; definir: (p: Piece, dit?: ReactNode) => void; amener: (ou: { x: number; y: number }) => void }) {
   const svg = useRef<SVGSVGElement>(null)
-  const glisse = useRef<{ id: string; dx: number; dy: number; depart: Piece; pose: { x: number; y: number } | null } | null>(null)
+  const glisse = useRef<{ id: string; dx: number; dy: number; depart: Piece; pose: { x: number; y: number } | null; dit?: string } | null>(null)
   // Un appui sur le sol : où le doigt s'est posé, et le dernier appui sur le plan, pour ne pas compter deux fois le même geste.
   const vise = useRef<{ doigt: number; x: number; y: number } | null>(null)
   const dernier = useRef({ x: 0, y: 0, instant: -Infinity })
@@ -130,10 +143,14 @@ function PlanMeubles({ piece, choisi, choisir, definir, amener }: { piece: Piece
 
   const tremble = (e: React.PointerEvent, d: { x: number; y: number }) => Math.hypot(e.clientX - d.x, e.clientY - d.y) <= (e.pointerType === 'touch' ? TREMBLE.doigt : TREMBLE.souris)
   /** Le second appui d'un double appui, presque au même endroit : il ne déplace rien. */
-  const memeAppui = (e: React.PointerEvent) => {
+  const enDouble = (e: React.PointerEvent) => {
     const d = dernier.current
-    dernier.current = { x: e.clientX, y: e.clientY, instant: e.timeStamp }
     return e.timeStamp - d.instant < delaiDappui() && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= MEME_ENDROIT
+  }
+  const memeAppui = (e: React.PointerEvent) => {
+    const double = enDouble(e)
+    dernier.current = { x: e.clientX, y: e.clientY, instant: e.timeStamp }
+    return double
   }
 
   const versPlan = (e: React.PointerEvent) => {
@@ -148,10 +165,11 @@ function PlanMeubles({ piece, choisi, choisir, definir, amener }: { piece: Piece
     const ecart = (m: Meuble) => Math.hypot(Math.max(m.x - pt.x, 0, pt.x - m.x - m.largeur), Math.max(m.y - pt.y, 0, pt.y - m.y - m.profondeur))
     return [...piece.meubles].reverse().sort((a, b) => ecart(a) - ecart(b) || Number(b.id === choisi) - Number(a.id === choisi))[0]
   }
-  /** Le meuble lâché : s'il en recouvre un autre, on le dit (issue 187). Un simple appui, lui, ne dit rien. */
-  const lacher = () => {
+  /** Le meuble lâché : s'il en recouvre un autre, on le dit (issue 187). Un simple appui l'a choisi : on dit quoi faire ensuite. */
+  const lacher = (leve: boolean) => {
     const g = glisse.current
     glisse.current = null
+    if (g?.pose && g.dit && leve) return choisir(g.id, g.dit)
     if (!g || g.depart === piece || !recouvreUnAutre(piece, g.id)) return
     const m = piece.meubles.find((x) => x.id === g.id)!
     definir(piece, `Déplacé : ${nomMeuble(piece, m)}.${direRecouvre(piece, m.id)}`)
@@ -213,7 +231,7 @@ function PlanMeubles({ piece, choisi, choisir, definir, amener }: { piece: Piece
               if (!pt) return
               e.currentTarget.setPointerCapture(e.pointerId)
               const v = viser(pt) ?? m
-              glisse.current = { id: v.id, dx: pt.x - v.x, dy: pt.y - v.y, depart: piece, pose: { x: e.clientX, y: e.clientY } }
+              glisse.current = { id: v.id, dx: pt.x - v.x, dy: pt.y - v.y, depart: piece, pose: { x: e.clientX, y: e.clientY }, dit: enDouble(e) ? undefined : direChoisi(piece, v, v.id === choisi) }
               choisir(v.id)
               dessinDe(v.id)?.focus({ preventScroll: true })
             }}
@@ -227,8 +245,8 @@ function PlanMeubles({ piece, choisi, choisir, definir, amener }: { piece: Piece
               g.pose = null
               definir(reglerMeuble(piece, g.id, { x: auCentimetre(pt.x - g.dx), y: auCentimetre(pt.y - g.dy) }))
             }}
-            onPointerUp={lacher}
-            onPointerCancel={lacher}
+            onPointerUp={() => lacher(true)}
+            onPointerCancel={() => lacher(false)}
             onKeyDown={(e) => {
               const pas = e.shiftKey ? 10 : 50
               const d = { ArrowLeft: [-pas, 0], ArrowRight: [pas, 0], ArrowUp: [0, -pas], ArrowDown: [0, pas] }[e.key]
@@ -242,7 +260,7 @@ function PlanMeubles({ piece, choisi, choisir, definir, amener }: { piece: Piece
                 suite,
                 n.x === m.x && n.y === m.y
                   ? `${nom} est contre le mur : il ne va pas plus loin.`
-                  : `Déplacé : ${nom}, ${direOu(n)}.${direRecouvre(suite, m.id)}`,
+                  : direDeplace(suite, n),
               )
             }}
           >
@@ -289,6 +307,9 @@ function ReglageMeuble({ piece, meuble, definir }: { piece: Piece; meuble: Meubl
 
 type Cle = 'largeur' | 'profondeur'
 
+/** Ce qui se rattrape : un meuble retiré, avec son rang dans la liste, ou la place d'un meuble avant un déplacement d'un toucher. */
+type Geste = { fait: 'retrait'; meuble: Meuble; rang: number } | { fait: 'deplacement'; id: string; x: number; y: number }
+
 /** Écran « Ma pièce » : ses dimensions, puis les meubles posés dessus. `circuit` : on vient de la fiche d'un circuit, on y retourne. */
 export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circuit?: boolean }) {
   const { piece, pieceAvant, definirPiece, remettrePiece } = useMagasin()
@@ -297,15 +318,19 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
     profondeur: piece ? ecrire(piece.profondeur) : '',
   })
   const [choisi, setChoisi] = useState<string | null>(null)
-  // Ce qui vient de se passer, dit à voix haute par un lecteur d'écran ; et la pièce d'avant chaque retrait, le dernier en fin de pile.
-  const [annonce, setAnnonce] = useState('')
-  const [retraits, setRetraits] = useState<Piece[]>([])
-  const avantRetrait = retraits.at(-1) ?? null
-  // La pièce d'avant chaque déplacement d'un toucher, le dernier en fin de pile : chacun se défait.
-  const [deplacements, setDeplacements] = useState<Piece[]>([])
+  // Ce qui vient de se passer, dit à voix haute par un lecteur d'écran .
+  const [annonce, setAnnonce] = useState<ReactNode>('')
+  // Les retraits et les déplacements d'un toucher, le dernier en fin de pile : ils se rattrapent l'un après l'autre.
+  const [gestes, setGestes] = useState<Geste[]>([])
+  const dernier = gestes.at(-1)
+  // Le dernier retrait fait ici : le clavier va au bouton qui le rattrape.
+  const [retire, setRetire] = useState<Geste | null>(null)
+  // Un geste qui ôte des boutons de l'écran en fait remonter d'autres sous le doigt : où il a eu lieu, et quand.
+  const remue = useRef({ x: 0, y: 0, instant: -Infinity })
   const id = useId()
   const titre = useRef<HTMLHeadingElement>(null)
   const cadre = useRef<HTMLDivElement>(null)
+  const mot = useRef<HTMLDivElement>(null)
   const rattrapage = useRef<HTMLButtonElement>(null)
   const groupe = useRef<HTMLDivElement>(null)
   const barre = useRef<HTMLDivElement>(null)
@@ -320,13 +345,16 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
     titre.current?.focus({ preventScroll: true })
   }, [])
   // Après un retrait ou un effacement, le clavier arrive sur le bouton qui le rattrape.
-  // `retraits` change à chaque retrait : le focus est reporté au deuxième d'affilée comme au premier.
+  // `retire` change à chaque retrait : le focus est reporté au deuxième d'affilée comme au premier.
   // Pas pour une pièce effacée lors d'une autre visite : l'écran s'ouvre alors sur son titre (issue 280).
   const [effacee, setEffacee] = useState(false)
-  const aRattraper = avantRetrait !== null || (effacee && !piece && pieceAvant !== null)
+  const pieceARemettre = effacee && !piece && pieceAvant !== null
   useEffect(() => {
-    if (aRattraper) rattrapage.current?.focus()
-  }, [aRattraper, retraits])
+    if (retire) rattrapage.current?.focus()
+  }, [retire])
+  useEffect(() => {
+    if (pieceARemettre) rattrapage.current?.focus()
+  }, [pieceARemettre])
   // La barre du bas donne sa hauteur à la page : ce qui reçoit le focus s'arrête au-dessus d'elle.
   useEffect(() => suivreBarre(barre.current), [])
   // Son filet la détache de ce qui passe dessous : rien n'y passe, pas de filet.
@@ -341,13 +369,15 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
     // Ce qui reste visible : du haut de l'écran à la barre du bas si elle est collée, sinon au menu.
     const collee = barre.current && getComputedStyle(barre.current).position === 'sticky'
     const menu = parseFloat(getComputedStyle(cadre.current ?? document.documentElement).getPropertyValue('--menu')) || 0
-    const haut = 12
     const bas = (collee && barre.current ? barre.current.getBoundingClientRect().top : window.innerHeight - menu) - 4
     const cadrePlan = cadre.current?.getBoundingClientRect()
     const etabli = cadre.current?.parentElement?.getBoundingClientRect()
     if (!cadrePlan || !etabli) return
+    // Au téléphone, le message a sa place au-dessus du plan, et y reste collé.
+    const message = mot.current && cadrePlan.width > etabli.width - 1 ? mot.current.offsetHeight + (parseFloat(getComputedStyle(mot.current.parentElement!).rowGap) || 0) : 0
+    const haut = message || 12
     // Le plan peut être collé en haut de l'écran, par-dessus les boutons : on raisonne sur sa place dans la page.
-    const plan = { top: etabli.top, bottom: etabli.top + cadrePlan.height, height: cadrePlan.height }
+    const plan = { top: etabli.top + message, bottom: etabli.top + message + cadrePlan.height, height: cadrePlan.height }
     // Le bas de ce qu'on veut voir : les boutons du meuble (sous le plan au téléphone, à côté sur un écran large).
     // Un plan plus haut que l'écran (téléphone couché) n'y tiendra pas : ce sont les boutons qu'on montre, à côté de lui.
     const boutons = groupe.current?.getBoundingClientRect().bottom ?? plan.bottom
@@ -360,13 +390,25 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
     if (Math.abs(pas) >= 1) window.scrollBy(0, pas)
   }, [arrive])
 
-  /** Un geste sur les meubles : il devient ce qu'on veut, et les retraits d'avant ne se rattrapent plus (sauf ceux qu'on lui confie). */
-  const meubler = (suite: Piece, dit = '', aRemettre: Piece[] = [], aDefaire: Piece[] = []) => {
+  /** Un geste sur les meubles : il devient ce qu'on veut. Ceux d'avant se rattrapent toujours, sauf si on lui confie une autre pile. */
+  const meubler = (suite: Piece, dit: ReactNode = '', pile = gestes) => {
     voulus.current = suite.meubles
     definirPiece(suite)
     setAnnonce(dit)
-    setRetraits(aRemettre)
-    setDeplacements(aDefaire)
+    setGestes(pile)
+  }
+  /** Rattraper un geste : on repart des meubles tels qu'on les voulait, pas tels qu'une pièce rétrécie les a serrés. */
+  const rattraper = (p: Piece, meubles: Meuble[], dit: string) => {
+    meubler(redimensionner({ ...p, meubles }, p.largeur, p.profondeur), dit, gestes.slice(0, -1))
+    voulus.current = meubles
+  }
+  const dessin = (id: string) => [...(cadre.current?.querySelectorAll<SVGGElement>('.meuble') ?? [])].find((g) => g.dataset.meuble === id)
+  /** Un meuble choisi, sur le plan ou dans la liste. Choisi au clavier, il se lit déjà : seule une consigne périmée change. */
+  const choisir = (id: string, dit?: string) => {
+    const m = piece?.meubles.find((x) => x.id === id)
+    if (!piece || !m) return
+    setChoisi(id)
+    if (dit || annonce === TOUCHER_DABORD) setAnnonce(dit ?? direChoisi(piece, m))
   }
 
   const changer = (cle: Cle, valeur: string) => {
@@ -404,6 +446,8 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
     meubler(
       suite,
       `Ajouté : ${decrire(suite, m)}.${reduit ? ' Réduit pour tenir dans la pièce.' : ''}${direRecouvre(suite, m.id)}`,
+      // Un meuble de plus a pris la place de ceux qu'on a retirés : eux ne reviennent plus.
+      gestes.filter((g) => g.fait === 'deplacement' && piece.meubles.some((x) => x.id === g.id)),
     )
     setChoisi(m.id)
     setArrive({ id: m.id })
@@ -411,21 +455,28 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
   /** Le sol touché : le meuble choisi y va. Sans meuble choisi, on dit par où commencer. */
   const amener = (ou: { x: number; y: number }) => {
     if (!piece || piece.meubles.length === 0) return
-    if (!meuble) return avantRetrait ? undefined : setAnnonce('Touche d’abord le meuble à déplacer.')
+    if (!meuble) return dernier?.fait === 'retrait' ? undefined : setAnnonce(TOUCHER_DABORD)
     const suite = amenerMeuble(piece, meuble.id, ou)
     const n = suite.meubles.find((m) => m.id === meuble.id)!
     if (suite === piece) return setAnnonce(`${nomMeuble(piece, meuble)} est déjà là.`)
-    meubler(suite, `Déplacé : ${nomMeuble(piece, meuble)}, ${direOu(n)}.${direRecouvre(suite, n.id)}`, [], [...deplacements, piece].slice(-20))
+    const { x, y } = voulus.current.find((m) => m.id === meuble.id) ?? meuble
+    meubler(suite, direDeplace(suite, n), [...gestes, { fait: 'deplacement', id: meuble.id, x, y }])
   }
-  const defaireDeplacement = () => {
-    const avant = deplacements.at(-1)
-    if (!avant || !piece) return
-    const revenu = avant.meubles.find((m) => piece.meubles.some((x) => x.id === m.id && (x.x !== m.x || x.y !== m.y)))
-    // La pièce a pu changer de taille depuis : les meubles reviennent, pas la taille d'avant.
-    meubler(redimensionner(avant, piece.largeur, piece.profondeur), `${revenu ? nomMeuble(avant, revenu) : 'Le meuble'} est revenu à sa place d’avant.`, [], deplacements.slice(0, -1))
-    if (revenu) setChoisi(revenu.id)
-    // Le dernier déplacement défait, le bouton s'en va : le clavier retourne au meuble.
-    if (revenu && deplacements.length === 1) [...(cadre.current?.querySelectorAll<SVGGElement>('.meuble') ?? [])].find((g) => g.dataset.meuble === revenu.id)?.focus({ preventScroll: true })
+  const noterRemue = (e: MouseEvent) => (remue.current = { x: e.clientX, y: e.clientY, instant: e.timeStamp })
+  /** Le second appui d'un double appui, retombé sur un bouton venu prendre la place du premier : il ne fait rien. */
+  const ignorerRemue = (e: MouseEvent) => {
+    const r = remue.current
+    if (e.detail > 0 && e.timeStamp - r.instant < delaiDappui() && Math.hypot(e.clientX - r.x, e.clientY - r.y) <= MEME_ENDROIT) e.stopPropagation()
+    else remue.current.instant = -Infinity
+  }
+  const defaireDeplacement = (e: MouseEvent, g: Geste & { fait: 'deplacement' }) => {
+    const m = piece?.meubles.find((x) => x.id === g.id)
+    if (!piece || !m) return
+    noterRemue(e)
+    rattraper(piece, voulus.current.map((x) => (x.id === g.id ? { ...x, x: g.x, y: g.y } : x)), `${nomMeuble(piece, m)} est revenu${m.genre === 'table' ? 'e' : ''} à sa place d’avant.`)
+    setChoisi(m.id)
+    // Le dernier geste rattrapé, le bouton s'en va : le clavier retourne au meuble.
+    if (gestes.length === 1) dessin(m.id)?.focus({ preventScroll: true })
   }
   const tourner = (m: Meuble) => {
     if (!piece) return
@@ -435,25 +486,26 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
   }
   const retirer = (m: Meuble) => {
     if (!piece) return
-    // Plusieurs retraits d'affilée se rattrapent tous, du dernier au premier.
-    meubler(retirerMeuble(piece, m.id), `Retiré : ${nomMeuble(piece, m)}.`, [...retraits, piece])
+    const rang = piece.meubles.findIndex((x) => x.id === m.id)
+    const geste: Geste = { fait: 'retrait', meuble: voulus.current.find((x) => x.id === m.id) ?? m, rang }
+    meubler(retirerMeuble(piece, m.id), `Retiré : ${nomMeuble(piece, m)}.`, [...gestes, geste])
+    setRetire(geste)
     setChoisi(null)
   }
-  const remettreMeuble = () => {
-    if (!avantRetrait || !piece) return
-    // La pièce a pu changer de taille depuis : on y remet les meubles d'avant, pas la taille d'avant.
-    const reste = retraits.slice(0, -1)
-    const encore = reste.length === 0 ? '' : reste.length === 1 ? ' Encore un meuble retiré à remettre.' : ` Encore ${reste.length}\u00a0meubles retirés à remettre.`
-    meubler(redimensionner(avantRetrait, piece.largeur, piece.profondeur), `Le meuble est remis.${encore}`, reste)
+  const remettreMeuble = (e: MouseEvent, { meuble: remis, rang }: Geste & { fait: 'retrait' }) => {
+    if (!piece) return
+    // Le bouton devient « Défaire le déplacement » : un double appui ne le défait pas aussi.
+    if (gestes.at(-2)?.fait === 'deplacement') noterRemue(e)
+    const reste = gestes.slice(0, -1).filter((g) => g.fait === 'retrait').length
+    const encore = reste === 0 ? '' : reste === 1 ? ' Encore un meuble retiré à remettre.' : ` Encore ${reste}\u00a0meubles retirés à remettre.`
+    rattraper(piece, [...voulus.current.slice(0, rang), remis, ...voulus.current.slice(rang)], `Le meuble est remis.${encore}`)
     // Le meuble remis est choisi, et le clavier s'y pose : on reprend là où l'on était, pas en haut de l'écran.
-    const remis = avantRetrait.meubles.find((m) => !piece.meubles.some((x) => x.id === m.id))
-    if (!remis) return titre.current?.focus()
     setChoisi(remis.id)
     setArrive({ id: remis.id })
   }
 
   return (
-    <section className="page ma-piece">
+    <section className="page ma-piece" onClickCapture={ignorerRemue}>
       <button type="button" className="retour" onClick={fermer}>
         <Icone nom="retour" />
         {circuit ? 'Retour au circuit' : 'Retour aux idées'}
@@ -498,27 +550,29 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
 
       {piece && (
         <>
-          {/* La consigne avant le plan : dessous, le meuble choisi et ses boutons suivent le plan sans rien entre eux. */}
-          <p className="note">{typo('Un carreau fait 50 cm.')} Pour déplacer un meuble : touche-le, puis touche l’endroit où il va. Il se glisse aussi, avec le doigt ou avec les flèches du clavier.</p>
-          {/* Le plan, et ce qu'on fait du meuble choisi : dessous au téléphone, à côté sur un écran large. */}
+          <p className="note">{typo('Un carreau fait 50 cm.')} Un meuble se glisse aussi, avec le doigt ou avec les flèches du clavier.</p>
+          {/* Le message, le plan, et ce qu'on fait du meuble choisi : l'un sous l'autre au téléphone, à côté du plan sur un écran large. */}
           <div className="etabli">
-            <div className="cadre-piece" ref={cadre}>
-              <PlanMeubles piece={piece} choisi={choisi} choisir={setChoisi} definir={meubler} amener={amener} />
-            </div>
-            <div className="a-cote">
-              <div className="suivi">
-                <p role="status">{typo(annonce)}</p>
-                {avantRetrait && (
-                  <button type="button" className="bouton" ref={rattrapage} onClick={remettreMeuble}>
-                    Remettre le meuble
-                  </button>
-                )}
-                {deplacements.length > 0 && (
-                  <button type="button" className="bouton defaire" onKeyDown={sansRepetition} onClick={(e) => sansDouble(e, defaireDeplacement)}>
-                    Défaire le déplacement
+            {/* Au téléphone, une place toujours gardée au-dessus du plan : un message qui arrive ne fait rien bouger sous le doigt. */}
+            <div className="suivi" ref={mot}>
+              <div className="mot">
+                <p role="status">{typeof annonce === 'string' ? typo(annonce) : annonce}</p>
+                {!annonce && !dernier && !meuble && <p className="note">{typo('Pour déplacer un meuble : touche-le, puis touche l’endroit où il va.')}</p>}
+                {/* Un seul bouton, qui change de nom selon le dernier geste. */}
+                {dernier && (
+                  <button type="button" className="bouton" ref={rattrapage} onKeyDown={sansRepetition} onClick={(e) => (dernier.fait === 'retrait' ? remettreMeuble(e, dernier) : sansDouble(e, () => defaireDeplacement(e, dernier)))}>
+                    <span>
+                      {dernier.fait === 'retrait' ? 'Remettre' : 'Défaire'}
+                      <span className="en-toutes-lettres">{dernier.fait === 'retrait' ? ' le meuble' : ' le déplacement'}</span>
+                    </span>
                   </button>
                 )}
               </div>
+            </div>
+            <div className="cadre-piece" ref={cadre}>
+              <PlanMeubles piece={piece} choisi={choisi} choisir={choisir} definir={(p, dit) => meubler(p, dit)} amener={amener} />
+            </div>
+            <div className="a-cote">
               {meuble && (
                 <div className="meuble-choisi" ref={groupe} role="group" aria-label={`Meuble choisi : ${decrire(piece, meuble)}`}>
                   <p>
@@ -528,7 +582,10 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
                   <button type="button" className="bouton" onClick={() => tourner(meuble)}>
                     Tourner
                   </button>
-                  <button type="button" className="bouton" onClick={() => retirer(meuble)}>
+                  <button type="button" className="bouton" onClick={(e) => {
+                      noterRemue(e)
+                      retirer(meuble)
+                    }}>
                     Retirer ce meuble
                   </button>
                 </div>
@@ -554,7 +611,7 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
             <ul className="meubles" aria-labelledby={`${id}-poses`}>
               {piece.meubles.map((m) => (
                 <li key={m.id}>
-                  <button type="button" className="bouton" aria-pressed={choisi === m.id} onClick={() => setChoisi(m.id)}>
+                  <button type="button" className="bouton" aria-pressed={choisi === m.id} onClick={() => choisir(m.id, direChoisi(piece, m))}>
                     <PictoMeuble genre={m.genre} />
                     {decrire(piece, m)}
                   </button>
@@ -602,8 +659,7 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
               setTexte({ largeur: '', profondeur: '' })
               setChoisi(null)
               setAnnonce('')
-              setRetraits([])
-              setDeplacements([])
+              setGestes([])
             }}
           >
             Effacer la pièce

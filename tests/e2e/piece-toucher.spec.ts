@@ -62,6 +62,11 @@ test('au toucher seul : le meuble choisi va là où l’on touche, contre le mur
 
   await toucher(page, 800, 400)
   await expect(canape).toHaveAttribute('aria-pressed', 'true')
+  await expect(suivi(page)).toHaveText('Canapé choisi. Touche l’endroit où il va.')
+  expect(await ou(canape)).toEqual({ x: 0, y: 0 })
+  // Touché de nouveau, il ne bouge pas, et on dit pourquoi.
+  await toucher(page, 1300, 600)
+  await expect(suivi(page)).toHaveText('Canapé est déjà choisi. Touche le sol, là où il va.')
   expect(await ou(canape)).toEqual({ x: 0, y: 0 })
   const cadre = await page.locator('.plan-piece.editable').boundingBox()
   await toucher(page, 1500, 2000)
@@ -175,3 +180,110 @@ test('avec « Appuis lents », le second appui à 600 ms, un peu à côté, ne r
   }, await point(page, 1500 + 34 / px, 1500))
   expect(await ou(petit)).toEqual(pose)
 })
+
+const defaire = (page: Page) => page.getByRole('button', { name: 'Défaire le déplacement' })
+const remettre = (page: Page) => page.getByRole('button', { name: 'Remettre le meuble' })
+const gardes = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.piece.meubles)
+
+test('un double appui sur « Défaire le déplacement » ne tourne ni ne retire le meuble monté sous le doigt', async ({ page }, info) => {
+  await maPiece(page)
+  await toucher(page, 800, 400)
+  await toucher(page, 1500, 2000)
+  await defaire(page).scrollIntoViewIfNeeded()
+  await calmer(page)
+  const b = (await defaire(page).boundingBox())!
+  // Un peu à gauche du milieu : c'est là que « Tourner » remontait.
+  const [x, y] = [b.x + b.width * 0.35, b.y + b.height / 2]
+  const appuyer = () => (info.project.name === 'telephone' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
+  await appuyer()
+  await expect(defaire(page)).toHaveCount(0)
+  await appuyer()
+  await expect(suivi(page)).toHaveText('Canapé est revenu à sa place d’avant.')
+  expect(await gardes(page)).toEqual(SALON.meubles)
+})
+
+test('« Défaire » reste après une flèche et un glisser, et rend la place d’avant le toucher', async ({ page }) => {
+  await maPiece(page)
+  await toucher(page, 800, 400)
+  await toucher(page, 1500, 2000)
+  await page.keyboard.press('ArrowRight')
+  await expect(suivi(page)).toContainText('Déplacé : Canapé, à ')
+  await expect(defaire(page)).toBeVisible()
+  // Un glisser à la souris, sur les deux écrans.
+  const m = await ou(meuble(page, 'a'))
+  const [p, q] = [await point(page, m.x + 800, m.y + 400), await point(page, m.x + 800, m.y - 200)]
+  await page.mouse.move(p.x, p.y)
+  await page.mouse.down()
+  await page.mouse.move(q.x, q.y, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(async () => (await ou(meuble(page, 'a'))).y).toBeLessThan(m.y - 300)
+  await defaire(page).click()
+  await expect.poll(() => gardes(page)).toEqual(SALON.meubles)
+})
+
+test('défaire dans une pièce rétrécie : agrandie de nouveau, le meuble retrouve sa vraie place', async ({ page }) => {
+  await maPiece(page)
+  await toucher(page, 2650, 250)
+  await toucher(page, 1000, 2000)
+  const largeur = page.getByLabel('Largeur', { exact: true })
+  await largeur.fill('200')
+  await defaire(page).click()
+  await expect.poll(async () => (await ou(meuble(page, 'b'))).x).toBe(1500)
+  await largeur.fill('300')
+  await expect.poll(() => gardes(page)).toEqual(SALON.meubles)
+})
+
+test('un retrait puis un déplacement se rattrapent l’un après l’autre', async ({ page }) => {
+  await maPiece(page)
+  await toucher(page, 2650, 250)
+  await page.getByRole('button', { name: 'Retirer ce meuble' }).click()
+  await expect(remettre(page)).toBeFocused()
+  await page.locator('.plan-piece.editable').scrollIntoViewIfNeeded()
+  await toucher(page, 800, 400)
+  await toucher(page, 1500, 2000)
+  await defaire(page).click()
+  await expect.poll(() => ou(meuble(page, 'a'))).toEqual({ x: 0, y: 0 })
+  await expect(remettre(page)).toBeVisible()
+  await calmer(page)
+  // Le même bouton a changé de nom : un appui posé, passé le délai d'un double appui.
+  await expect(async () => {
+    await remettre(page).click({ timeout: 1000 })
+    await expect(remettre(page)).toHaveCount(0, { timeout: 200 })
+  }).toPass()
+  expect(await gardes(page)).toEqual(SALON.meubles)
+})
+
+for (const [largeur, hauteur, gros] of [[390, 844, false], [320, 640, false], [390, 844, true], [320, 640, true]] as const)
+  test(`${largeur} × ${hauteur}${gros ? ', texte à 200 %' : ''} : dès qu’on voit le plan, on voit le message et « Défaire », et rien ne bouge`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await maPiece(page)
+    if (gros) await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    // Défilé juste assez : le bas du plan affleure la barre du bas, ou le menu.
+    const affleurer = () =>
+      page.evaluate(() => {
+        const barre = document.querySelector('.barre-bas')!
+        const bas = (getComputedStyle(barre).position === 'sticky' ? barre : document.querySelector('nav.train')!).getBoundingClientRect().top
+        const ecart = document.querySelector('.cadre-piece')!.getBoundingClientRect().bottom - bas
+        scrollBy(0, ecart)
+        return Math.abs(ecart)
+      })
+    await page.evaluate(() => scrollTo(0, 0))
+    await expect.poll(affleurer).toBeLessThan(2)
+    await calmer(page)
+    const etat = () => page.evaluate(() => [scrollY, ...(({ x, y, width, height }) => [x, y, width, height])(document.querySelector('.plan-piece.editable')!.getBoundingClientRect())].map(Math.round))
+    const visible = (l: Locator) =>
+      l.evaluate((e) => {
+        const r = e.getBoundingClientRect()
+        return [r.top + 2, r.bottom - 2].every((y) => y > 0 && e.contains(document.elementFromPoint(r.x + 4 + (e.matches('button') ? r.width / 2 : 0), y)))
+      })
+    const depart = await etat()
+    for (const [x, y, dit] of [[2700, 2700, 'Touche d’abord'], [800, 400, 'Canapé choisi.'], [1500, 2000, 'Déplacé : Canapé']] as const) {
+      await toucher(page, x, y)
+      await expect(suivi(page)).toContainText(dit)
+      expect(await visible(suivi(page)), dit).toBe(true)
+      expect(await etat(), dit).toEqual(depart)
+    }
+    expect(await visible(defaire(page))).toBe(true)
+    // Rien de ce qu'on vient de déplacer n'est sous le message.
+    expect((await page.locator('.mot').boundingBox())!.y + (await page.locator('.mot').boundingBox())!.height).toBeLessThanOrEqual((await page.locator('.cadre-piece').boundingBox())!.y)
+  })
