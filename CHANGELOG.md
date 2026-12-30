@@ -38,6 +38,13 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   sans couvrir de bouton, et revient s’il n’a pas eu le temps d’être lu. Réglages
   dit à tout moment si c’est prêt. Si le navigateur a fait le ménage, rouvrir
   TchouTchou avec du réseau suffit à tout remettre.
+- **Une vraie fête à la victoire.** Dans « Chef de gare », la locomotive a un visage.
+  Quand la mission est réussie, il sourit en grand : le train donne un coup de klaxon,
+  fait un tour d’honneur et revient à sa gare, pendant que les voyageurs arrivés sautent
+  sur leur quai. La carte « Bravo ! » se range à côté et ne cache rien ; on peut
+  continuer ou rejouer sans attendre la fin. Avec « moins d’animations », ou « Le train
+  tressaute » arrêté dans « Au calme », la fête est une image immobile. Pas encore
+  essayé sur un vrai téléphone.
 - **Jouer à deux : à qui le tour ?** Dans « Chef de gare », la carte « Bravo ! »
   montre l’animal de celui qui vient de jouer. À côté de « Rejouer », on touche
   l’animal d’un autre joueur : il refait le même niveau, et ses étoiles vont à lui.

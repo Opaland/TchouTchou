@@ -404,7 +404,7 @@ encore en ligne.
 |---|---|---|---|
 | 212 | Le menu des niveaux devient un chemin, avec les vignettes des tables et un train qui roule | 555 | 🔨 |
 | 213 | Autour des gares, des animaux, de l’eau et des choses qui bougent | 556 | ⬜ |
-| 214 | Une vraie fête à la victoire : tour d’honneur, voyageurs qui sautent, visage au train | 556 | ⬜ |
+| 214 | Une vraie fête à la victoire : tour d’honneur, voyageurs qui sautent, visage au train | 556 | ✅ |
 | 215 | Le ciel, la lumière du jour et les ombres changent | 652 | ✅ |
 | 216 | Un paysage autour de la table, avec de l’eau et des plantes qui bougent | 652 | ⬜ |
 | 217 | La neige, le brouillard et le vent au choix, coupés en mode calme (la pluie : lot 19) | 653 | ⬜ |

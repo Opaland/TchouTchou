@@ -25,6 +25,7 @@ import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents'
 import { aiguillages, poseSur, type Aiguillage } from '../domaine/reseau'
 import { aiguillageBloque, type Partie, type Voyageur } from '../domaine/partie'
 import { ajuster, endroit, longueurDe, longueurVehicule, poseDuTrain } from '../domaine/trains'
+import { saut, type Fete } from '../domaine/fete'
 import type { Catalogue, Circuit } from '../../domaine/circuit'
 import { echelleRepere, placeAiguillage, placeGares } from '../domaine/places'
 import type { Ambiance } from '../ambiance'
@@ -77,9 +78,23 @@ export interface SceneJeu {
   definirVue: (v: Vue) => void
   choisir: (rame: string) => void
   definirAmbiance: (a: Ambiance) => void
+  /** La mission est faite : la table montre la fête, vue de devant le train, et n'écoute plus le doigt. */
+  feter: (f: Fete) => void
   detruire: () => void
   /** Pour les tests : où est à l'écran le bouton d'un aiguillage, et ce que la caméra regarde. */
-  sonde: () => { assis: number[]; devantOeil: number; iso?: { choses: Array<{ sorte: string; x: number; y: number; sommets: number }>; modele: string; train: string[] }; images: number; fumees: number; vue: Vue; qualite: Qualite; ambiance: Ambiance; ips: number; voile: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }> }
+  sonde: () => { assis: number[]; devantOeil: number; iso?: { choses: Array<{ sorte: string; x: number; y: number; sommets: number }>; modele: string; train: string[] }; images: number; fumees: number; vue: Vue | 'fete'; fete?: SondeFete; qualite: Qualite; ambiance: Ambiance; ips: number; voile: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }> }
+}
+
+/** Pour les parcours : la fête telle qu'elle est peinte. */
+export interface SondeFete {
+  genre: string
+  temps: number
+  duree: number
+  /** La hauteur de chaque voyageur au-dessus de son quai. */
+  sauts: number[]
+  /** Le visage du train fêté, en points de la toile. */
+  visage: { x: number; y: number }
+  camera: number[]
 }
 
 interface Marque {
@@ -116,9 +131,16 @@ function numero(scene: Scene, n: number | string): StandardMaterial {
   return m
 }
 
-export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, cat: Catalogue, o: OptionsScene): SceneJeu {
+/** Ce que saute un voyageur, dans l'échelle de son quai, et sa taille pendant la fête : on doit le voir au téléphone. */
+const HAUTEUR_SAUT = 3
+const TAILLE_FETE = 1.6
+
+export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat: Catalogue, o: OptionsScene): SceneJeu {
   const socle = creerSocle(toile)
   const { moteur, scene } = socle
+  let fete: Fete | null = null
+  /** Ce que la table montre : la partie, puis sa fête. */
+  const partie = () => fete?.vue ?? enJeu()
   const mesures = new SceneInstrumentation(scene)
 
   const debut = partie()
@@ -224,6 +246,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
       effets?.porterOmbre(m)
     }
     objets.set(id, liste)
+    // Un wagon attelé au tout dernier moment redessine la rame en pleine fête.
+    if (fete) for (const x of liste) x.visage?.sourire(true)
     const loco = liste.find((x) => x.cheminee)
     if (loco && !o.calme && o.fumee !== false) fumees.set(id, fumee(scene, id, loco.cheminee!, TEMPS[ambiance].nuit))
   }
@@ -258,7 +282,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
   }
   let rameChoisie = ''
 
-  let vue: Vue = 'table'
+  let vue: Vue | 'fete' = 'table'
   const camera = new ArcRotateCamera('camera', -Math.PI / 2, 0.82, 200, new Vector3(b.cx, 0, b.cz), scene)
   camera.fov = 0.7
   camera.lowerBetaLimit = 0.15
@@ -326,7 +350,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
 
   /** D'en haut, à la nuit tombée ou sous la pluie, les rails et les trains se détachent du sol. */
   const detacher = () => {
-    const eclat = vue === 'table' ? TEMPS[ambiance].detache : 0
+    const eclat = vue === 'table' || vue === 'fete' ? TEMPS[ambiance].detache : 0
     for (const m of registre(scene).matieres.values()) {
       const { genre, train } = m.metadata as { genre: string; train?: boolean }
       // La voie tient sa couleur de ses sommets : sa matière est blanche, on lui rend le ton du bois.
@@ -357,7 +381,42 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     camera.setTarget(camera.target.clone())
   }
 
+  /** Le cap de la caméra de la fête, qui tourne moins vite que le train. */
+  let capFete: number | null = null
+  let coteFete = 1
+  /** Devant le train, un peu de côté et d'en haut : on voit son visage, et ceux du quai. */
+  const regarderLaFete = (f: Fete, dt: number) => {
+    const p = f.vue
+    const r = p.rames.find((x) => x.id === f.heros)!
+    const loco = Math.max(0, r.vehicules.indexOf('locomotive'))
+    const recul = r.vehicules.slice(0, loco).reduce((s, g) => s + longueurVehicule(r, g), 0)
+    const la = poseDuTrain(p.reseau, r, recul + longueurVehicule(r, r.vehicules[loco]!) / 2)
+    // Une locomotive qui pousse regarde vers l'arrière.
+    const cap = (la.cap * Math.PI) / 180 + (loco > 0 ? Math.PI : 0)
+    const ici = auSol(la.x, la.y, la.z + 8)
+    const premiere = capFete === null
+    if (capFete === null) {
+      capFete = cap
+      // Du côté du quai : ceux qui sautent sont devant le train, pas cachés derrière.
+      const gare = [...quais.values()].map((q) => ({ x: q.centre.x - ici.x, z: q.centre.z - ici.z })).sort((u, v) => Math.hypot(u.x, u.z) - Math.hypot(v.x, v.z))[0]
+      if (gare) coteFete = Math.cos(cap) * gare.z - Math.sin(cap) * gare.x > 0 ? 1 : -1
+    }
+    const ecart = Math.atan2(Math.sin(cap - capFete), Math.cos(cap - capFete))
+    capFete += ecart * Math.min(1, dt * 3)
+    // Dans une image haute et étroite, on recule pour que le train tienne en largeur.
+    const loin = Math.max(1, 1.15 / (moteur.getRenderWidth() / Math.max(1, moteur.getRenderHeight())))
+    const angle = capFete + coteFete * 0.55
+    const oeil = ici.add(new Vector3(Math.cos(angle) * 34, 17, Math.sin(angle) * 34).scale(loin))
+    const cible = ici.add(new Vector3(0, 4.5, 0))
+    // Sobre : l'image se pose d'un coup, et ne bouge plus.
+    const lisse = f.genre === 'sobre' ? 1 : Math.min(1, dt * (premiere ? 0 : 3))
+    const pos = Vector3.Lerp(camera.position, oeil, lisse)
+    camera.setTarget(Vector3.Lerp(camera.target, cible, lisse))
+    camera.setPosition(pos)
+  }
+
   const suivre = (dt: number) => {
+    if (fete) return regarderLaFete(fete, dt)
     if (vue === 'table') return
     const p = partie()
     const r = choisi()
@@ -429,6 +488,19 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     })
   }
 
+  /** Sur les quais : ils sautent, plus grands, et tournés vers qui les regarde. Chacun est arrivé : plus besoin du signe de sa gare. */
+  const celebrer = (f: Fete, attente: TransformNode) => {
+    const tourne = (attente.parent as TransformNode | null)?.rotation.y ?? 0
+    attente.getChildren().forEach((n, i) => {
+      const b = n as TransformNode
+      const ici = b.getAbsolutePosition()
+      b.scaling.setAll(TAILLE_FETE)
+      b.position.y = HAUTEUR_SAUT * saut(f, i)
+      b.rotation.y = -Math.atan2(camera.position.z - ici.z, camera.position.x - ici.x) - tourne
+      b.getChildMeshes(true, (m) => m.name.startsWith('embleme')).forEach((m) => m.setEnabled(false))
+    })
+  }
+
   const animer = (dt: number) => {
     const p = partie()
     for (const id of [...objets.keys()]) {
@@ -472,8 +544,9 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     }
     for (const [id, q] of quais) {
       dessinerPassagers(`quai#${id}`, q.attente, p.quais.filter((v) => v.de === id), (i) => [(i % 4) * 4 - 6, Math.floor(i / 4) * 2.6 - 1.2])
+      if (fete) celebrer(fete, q.attente)
     }
-    for (const m of marques) {
+    if (!fete) for (const m of marques) {
       const ouverte = p.aiguilles[m.aiguillage.id] ?? 0
       m.lumiere.forEach((l, i) => l.setEnabled(i === ouverte))
       const bloque = aiguillageBloque(p, m.aiguillage.id)
@@ -488,7 +561,9 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     }
     const joueurs = p.rames.filter((r) => r.pilote === 'joueur')
     repere.setEnabled(joueurs.length > 1 && vue === 'table')
-    for (const [id, lettre] of lettres) {
+    // Pendant la fête, rien devant les visages.
+    if (fete) for (const lettre of lettres.values()) lettre.setEnabled(false)
+    else for (const [id, lettre] of lettres) {
       const r = p.rames.find((x) => x.id === id)!
       const ou = poseDuTrain(p.reseau, r, longueurDe(r) / 2)
       lettre.position.copyFrom(auSol(ou.x, ou.y, ou.z + 105))
@@ -569,7 +644,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
   }
 
   scene.onPointerObservable.add((info) => {
-    if (info.type !== PointerEventTypes.POINTERTAP) return
+    if (fete || info.type !== PointerEventTypes.POINTERTAP) return
     // Le bouton le plus proche du doigt, dans un rayon généreux : viser à côté compte encore.
     const r = toile.getBoundingClientRect()
     const x = info.event.clientX - r.left
@@ -673,6 +748,21 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
     choisir: (id) => {
       rameChoisie = id
     },
+    feter: (f) => {
+      fete = f
+      vue = 'fete'
+      camera.detachControl()
+      camera.minZ = 1
+      camera.fov = 0.8
+      camera.lowerRadiusLimit = camera.upperRadiusLimit = null
+      camera.lowerBetaLimit = camera.upperBetaLimit = null
+      brumer()
+      detacher()
+      // Plus rien à toucher : les boutons des aiguillages et la voie allumée laissent la place.
+      for (const m of marques) for (const x of [m.bouton, ...m.lumiere]) x.setEnabled(false)
+      for (const x of [...objets.values()].flat()) x.visage?.sourire(true)
+      socle.redessiner()
+    },
     definirAmbiance: (a) => {
       ambiance = a
       habiller()
@@ -696,6 +786,14 @@ export function creerSceneJeu(toile: HTMLCanvasElement, partie: () => Partie, ca
         return x >= 0 && x <= toile.clientWidth && y >= 0 && y <= toile.clientHeight
       }).length,
       ...(contenu ? { iso: { choses: contenu.choses(), modele: fiche!.monde.modele, train: fiche!.monde.train.filter((_, i) => objets.get(choisi().id)?.[i]?.maillages.some((m) => m.isEnabled())) } } : {}),
+      ...(fete ? { fete: {
+        genre: fete.genre,
+        temps: fete.temps,
+        duree: fete.duree,
+        sauts: [...quais.values()].flatMap((q) => q.attente.getChildren().map((b) => (b as TransformNode).position.y)),
+        visage: projeter([['v', (objets.get(fete.heros)!.find((x) => x.loco)!.racine.getChildren((n) => n.name === 'visage')[0] as TransformNode).getAbsolutePosition()]])['v']!,
+        camera: camera.position.asArray(),
+      } } : {}),
       fumees: fumees.size,
       images: socle.images,
       vue,

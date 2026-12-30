@@ -1,5 +1,6 @@
 /** La carte « Bravo ! » : ce qui a été gagné, et à qui le tour. */
 import { useRef, useState, type MouseEvent } from 'react'
+import { lirePreferences } from '../../etat/preferences'
 import { typo } from '../../vues/typo'
 import type { bilan } from '../domaine/partie'
 import type { Joueur } from '../progression'
@@ -48,6 +49,7 @@ function lignes({ boums, temps, limite, sansChoc, aTemps }: Props['bilan']): Arr
 const viser = (b: HTMLButtonElement | null) => b?.focus({ preventScroll: true })
 
 export function CarteFin({ joueur, etoiles, record, bilan, relais, suivant, rejouer, retour }: Props) {
+  const [confettis] = useState(() => lirePreferences().secousses)
   const [animaux, setAnimaux] = useState<'jamais' | 'ouverts' | 'refermes'>('jamais')
   // Les boutons changent sous le doigt : le second appui d'un double appui ne doit pas en toucher un autre,
   // ni emporter le foyer du clavier.
@@ -77,7 +79,8 @@ export function CarteFin({ joueur, etoiles, record, bilan, relais, suivant, rejo
 
   return (
     <div className="jeu-voile" role="dialog" aria-modal="true" aria-labelledby="jeu-bravo">
-      <div className="jeu-confettis" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}</div>
+      {/* « Le train tressaute » arrêté dans « Au calme » : la fête du jeu ne remue pas non plus. */}
+      {confettis && <div className="jeu-confettis" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}</div>}
       <div className="jeu-bravo" onMouseDownCapture={sansDoubleAppui} onClickCapture={sansDoubleAppui}>
         <div className="jeu-vainqueur">
           {joueur && <span role="img" aria-label={joueur.nom}>{joueur.dessin}</span>}
