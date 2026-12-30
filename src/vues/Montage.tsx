@@ -356,7 +356,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
             </button>
           )}
           {/* Sa place est gardée dès la première pièce : en apparaissant, il ne pousse rien. */}
-          <button type="button" className="bouton discret" style={pas.numero > 1 ? undefined : { visibility: 'hidden' }} onClick={(e) => sansDouble(e, () => reculer(e.detail === 0))}>
+          <button type="button" className="bouton discret" style={pas.numero > 1 ? undefined : { visibility: 'hidden' }} onClick={(e) => sansDouble(e, () => reculer(e.detail === 0), false)}>
             Revenir d’une pièce
           </button>
           {avantEchange?.rang === etape && !propose && (

@@ -79,7 +79,7 @@ test('Réglages : la case « Se souvenir » agit tout de suite sur la clé déj�
   expect(await cleGardee(page)).toBeNull()
   await expect(page.locator('#cle-retour')).toContainText('La clé n’est plus sur cet appareil')
   await expect(page.locator('#cle-etat')).toContainText('Une clé est en mémoire')
-  await expect(page.locator('#cle-en-clair')).not.toContainText('en clair')
+  await expect(page.locator('#cle-en-clair')).toContainText('Cochée, la clé est écrite en clair dans ce navigateur.')
   await caseSouvenir.check()
   expect(await cleGardee(page)).toBe(CLE)
   await expect(page.locator('#cle-etat')).toContainText('Une clé est enregistrée sur cet appareil.')

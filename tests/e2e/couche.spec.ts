@@ -12,17 +12,20 @@ async function ouvrir(page: Page, taille: { width: number; height: number }) {
   await page.getByRole('button', { name: 'En relief' }).click()
   await expect(page.locator('canvas')).toBeVisible()
 }
-/** Les boutons de la scène que le doigt ne peut pas toucher en leur centre. */
-const horsDePortee = (page: Page) =>
-  scene(page).evaluate((s) =>
+/**
+ * Les boutons de la scène que le doigt ne peut pas toucher en leur centre. Un bouton non affiché en est un, sauf
+ * `ranges` : là où l'écran en range exprès (les compteurs, partition ouverte).
+ */
+const horsDePortee = (page: Page, ranges = false) =>
+  scene(page).evaluate((s, ranges) =>
     [...s.querySelectorAll('button')]
-      // Un bouton que l'écran a rangé (les compteurs, partition ouverte) n'est pas à toucher.
-      .filter((b) => b.getClientRects().length > 0)
+      .filter((b) => !ranges || b.getClientRects().length > 0)
       .filter((b) => {
         const r = b.getBoundingClientRect()
         return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
       })
       .map((b) => b.getAttribute('aria-label') ?? b.textContent),
+    ranges,
   )
 
 test.describe('au doigt', () => {
@@ -49,7 +52,7 @@ test.describe('au doigt', () => {
       await clochettes.tap()
       const portee = page.locator('.partition .portee')
       await expect(portee).toBeVisible()
-      expect(await horsDePortee(page)).toEqual([])
+      expect(await horsDePortee(page, true)).toEqual([])
       const choisir = page.getByRole('button', { name: 'Changer de train' })
       await choisir.tap()
       // Le choix défile : seuls les boutons ronds comptent ici.

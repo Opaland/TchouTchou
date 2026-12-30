@@ -508,8 +508,8 @@ test('« Se souvenir » garde la clé sur l’appareil, en disant le risque ; un
   await franchirLaPorte(page)
   const caseSouvenir = page.getByLabel('Se souvenir de la clé sur cet appareil')
   await expect(caseSouvenir).not.toBeChecked()
-  // Le risque se dit quand on le prend, en taille normale.
-  await expect(page.locator('.cle')).not.toContainText('en clair')
+  // Le risque se dit d'une phrase avant de cocher, puis en entier.
+  await expect(page.locator('#cle-en-clair')).toContainText('Cochée, la clé est écrite en clair dans ce navigateur.')
   await caseSouvenir.check()
   await expect(page.locator('.cle')).toContainText('les extensions du navigateur, et les autres pages publiées à la même adresse que TchouTchou, peuvent la lire')
 

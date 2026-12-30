@@ -232,7 +232,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Guide de montage : sur les plus petits téléphones, « Je ne la trouve pas » et le bilan
   tiennent à l’écran, et « C’est noté » cache moins le plan.
 - Guide de montage : toucher deux fois « Revenir d’une pièce » ne recule que d’une
-  pièce.
+  pièce ; appuyer encore et encore recule toujours.
 - Fin du guide : sur tablette, la fête ne fait plus descendre les boutons, qui ont la
   largeur de son cadre ; la voix dit le bravo en entier.
 - « Enlever le drapeau » dit d’avance combien de montages partent avec lui ; ce bouton
@@ -247,9 +247,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   est refusée, le message ne dit plus que la clé est mauvaise ni qu’une mise à jour
   suffira.
 - L’avis « une analyse était en cours » reste jusqu’à « Compris », même si la page se
-  recharge deux fois.
+  recharge deux fois ; il ne revient pas après un comptage versé ou oublié.
 - Réglages : décocher « Se souvenir de la clé » la retire aussitôt de l’appareil, et le
-  risque se lit en grand quand la case est cochée.
+  risque se lit avant de cocher, puis en grand. Pendant qu’on tape une autre clé, la
+  case ne touche plus à celle déjà gardée.
+- « Mes circuits » et les idées comptent les tunnels posés à la main, comme la fiche.
 - Réglages : si deux mesures sont fausses, les deux sont dites ensemble.
 - Réglages : un seul bouton rouge à la fois, et les liens ont la couleur de
   l’application.
@@ -284,7 +286,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   ronds**, on les referme par le même bouton.
 - **Les noms des huit trains sont un peu plus grands** sur un téléphone debout et une
   fenêtre basse.
-- Jeu : un aiguillage touché deux fois de suite ne revient plus à sa place.
+- Jeu : un aiguillage touché deux fois de suite ne revient plus à sa place, et il répond
+  encore à l’enfant qui tapote.
 - Jeu : « Demi-tour » à l’arrêt ne dit plus que le train repart, et le bouton du klaxon
   s’allume même sans le son.
 - Jeu : le temps qu’il fait dit son nom quand on le change, le brouillard a un dessin

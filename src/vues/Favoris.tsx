@@ -14,6 +14,7 @@ import { BoutonDefis } from './Defis'
 import { useSansDoubleAppui } from './appui'
 import { Coeur } from './Coeur'
 import { useCaisseDesAppuis } from './caisse'
+import { useTunnelsALaMain } from './Decorer'
 import { AccesInstaller } from './Installer'
 import { direAvecLeRail } from './JeVeux'
 import { PlaceAuSol } from './PlanPiece'
@@ -40,10 +41,11 @@ interface Carte {
 const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, largeur, caisse, tunnels, montage, toucher }: Carte) {
   const { ouvrir } = useMagasin.getState()
   // Montage en route avec des rails échangés : la carte montre et compte ceux-là, comme sa fiche.
-  const adapte = reprise(montage, circuit)?.elements
-  const suivi = adapte ? { ...circuit, elements: adapte } : circuit
+  const adapte = useMemo(() => reprise(montage, circuit)?.elements, [montage, circuit])
+  const suivi = useMemo(() => (adapte ? { ...circuit, elements: adapte } : circuit), [circuit, adapte])
   // Les mêmes appuis que sur sa fiche : la carte ne compte pas moins de pièces qu'elle.
-  const appuis = direAvecLeRail(aSortir(suivi, cat, caisse, tunnels))
+  const aLaMain = useTunnelsALaMain(circuit, suivi, cat, largeur)
+  const appuis = direAvecLeRail(aSortir(suivi, cat, caisse, tunnels, aLaMain))
   return (
     <li data-carte={circuit.id} className={retire ? 'idee retire' : 'idee'}>
       <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>

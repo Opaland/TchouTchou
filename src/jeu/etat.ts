@@ -8,6 +8,8 @@ interface EtatJeu {
   ouvert: { circuit: Circuit | null; origine: Circuit | null } | null
   jouer: (circuit?: Circuit, origine?: Circuit) => void
   quitter: () => void
+  /** Un lien arrive pendant la partie : l'écran qu'il ouvre se place tout seul, l'ancienne hauteur ne vaut plus. */
+  ceder: () => void
 }
 
 /** L'écran d'où l'on est venu jouer, et le bouton touché : tout se repeint au retour, on les retrouve à ce qu'ils disent. */
@@ -38,4 +40,5 @@ export const useJeu = create<EtatJeu>((set) => ({
     set({ ouvert: null })
     if (typeof document !== 'undefined') requestAnimationFrame(revenir)
   },
+  ceder: () => set({ ouvert: null }),
 }))

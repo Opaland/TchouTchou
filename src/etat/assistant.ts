@@ -212,6 +212,11 @@ useCle.subscribe((s, avant) => {
   if (s.cle !== avant.cle && useAssistant.getState().etape === 'attente') useAssistant.getState().arreter()
 })
 
+// Parti de Réglages par le menu, on ne cherche plus sa clé pour Claude : le bouton pour en revenir ne reste pas.
+useMagasin.subscribe((s, avant) => {
+  if (avant.onglet === 'reglages' && s.onglet !== 'reglages' && useAssistant.getState().attendCle) useAssistant.setState({ attendCle: false })
+})
+
 // Des conseils donnés pour une autre caisse ou une autre pièce ne se monteraient peut-être plus.
 // On compare le contenu : la même caisse relue d'un autre onglet ne retire rien.
 useMagasin.subscribe((s, avant) => {

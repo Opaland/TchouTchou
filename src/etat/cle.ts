@@ -72,7 +72,8 @@ export const useCle = create<EtatCle>()((set, get) => ({
     const { cle, gardee } = get()
     if (!cle) return true
     const faite = ecrire(oui ? cle : null)
-    set({ gardee: faite ? oui : gardee, precedente: null })
+    // Un remplacement de clé s'annule encore : la case ne parle que de la clé d'aujourd'hui.
+    set({ gardee: faite ? oui : gardee })
     return faite
   },
   retablir: () => {

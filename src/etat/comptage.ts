@@ -253,6 +253,8 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
   oublier: () => {
     get().photos.forEach((p) => URL.revokeObjectURL(p.apercu))
     garder(null)
+    // L'avis d'une analyse perdue part avec le comptage : sa marque aussi.
+    marquerEnvoi(false)
     set({ ...VIDE })
   },
   verser: (avant) => {
@@ -261,6 +263,7 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
     photos.forEach((p) => URL.revokeObjectURL(p.apercu))
     const versee = { resultat, quantites, avant }
     garder(null)
+    marquerEnvoi(false)
     garderVerse(versee)
     set({ ...VIDE, verse: true, versee })
   },

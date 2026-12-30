@@ -16,7 +16,7 @@ import { webglDisponible } from '../../babylon/socle'
 import { CarteFin, type Relais } from './CarteFin'
 import { Etoiles } from './Etoiles'
 import { Forme } from './Forme'
-import { useGarde } from './garde'
+import { creerGardeAiguillage, useGarde } from './garde'
 import { Branche, Picto } from './Picto'
 import { jouerChoc, jouerFete, preparerBruits } from './bruits'
 
@@ -96,9 +96,6 @@ function instantane(p: Partie, choisi: string): Tableau {
   }
 }
 
-/** Un petit doigt tape souvent deux fois : sous ce délai, le même aiguillage ne revient pas à sa place. En millisecondes. */
-const MEME_APPUI = 700
-
 const ENCORE = 'Appuie encore pour tout recommencer.'
 
 const premierTrain = (n: Niveau) => n.trains.find((t) => (t.pilote ?? 'joueur') === 'joueur')!.id
@@ -121,7 +118,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   /** La carte graphique a lâché l'image : la partie attend qu'elle revienne. */
   const [perdue, setPerdue] = useState(false)
   const imagePerdue = useRef(false)
-  const dernierAiguillage = useRef({ cle: '', instant: -Infinity })
+  const [unAppui] = useState(creerGardeAiguillage)
   const fini = tableau.etoiles > 0
   // « Rejouer » ou un animal touchés deux fois : le second appui ne doit pas lancer la partie qui s'ouvre dessous.
   // Et la carte de fin vient sous le doigt qui appuyait sur « Arrêt » : cet appui-là n'est pas pour elle.
@@ -170,15 +167,12 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
     (id: string, doigt?: { ou: string; instant: number }) => {
       const p = partie.current
       if (!p || p.gagnee) return
-      const cle = doigt ? `${doigt.ou} ${id}` : ''
-      const double = doigt && dernierAiguillage.current.cle === cle && doigt.instant - dernierAiguillage.current.instant < MEME_APPUI
-      // Le délai repart à chaque appui : l'enfant qui tapote ne bascule qu'une fois.
-      dernierAiguillage.current = { cle, instant: doigt?.instant ?? 0 }
-      if (double) return
-      if (!basculer(p, id)) setMessage('Un train est dessus : attends qu’il soit passé.')
+      const issue = unAppui(id, doigt, () => basculer(p, id))
+      if (issue === 'ignore') return
+      if (issue === 'refuse') setMessage('Un train est dessus : attends qu’il soit passé.')
       rafraichir()
     },
-    [rafraichir],
+    [rafraichir, unAppui],
   )
 
   useEffect(() => {

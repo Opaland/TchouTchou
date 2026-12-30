@@ -191,6 +191,24 @@ test('au retour d’une partie pilotée depuis une fiche, le focus est sur « Pi
   await expect(page.getByRole('button', { name: 'Piloter dans le jeu' })).toBeFocused()
 })
 
+test('un lien de caisse reçu en jouant depuis « Mes rails » défilé montre sa question à l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Mes rails' }).click()
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(400)
+  await page.getByRole('button', { name: 'Jouer', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Chef de gare' })).toBeVisible()
+  await page.evaluate(() => {
+    window.location.hash = '#caisse=courbe-grande.12,droite-240.3'
+  })
+  const question = page.getByRole('group', { name: 'Remplacer la caisse par celle du lien ?' })
+  await expect(question).toBeFocused()
+  // Les veilles qui rendent une place durent un instant : la question reste à l'écran après elles.
+  await page.waitForTimeout(500)
+  await expect(question.getByRole('button', { name: 'Oui, remplacer' })).toBeInViewport({ ratio: 1 })
+})
+
 test('un lien de caisse ouvert pendant une partie se montre tout de suite', async ({ page }) => {
   await ouvrirNiveau(page, 1)
   await page.evaluate(() => {

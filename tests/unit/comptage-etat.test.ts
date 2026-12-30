@@ -44,6 +44,14 @@ describe('l’analyse perdue par un rechargement (issue 818)', () => {
     expect(sessionStorage.getItem(NOM)).toBeNull()
   })
 
+  it.each(['verser', 'oublier'] as const)('%s le comptage relu l’efface aussi', async (geste) => {
+    sessionStorage.setItem(NOM, '1')
+    const page = await ouvrirPage(0)
+    page.setState({ resultat: { quantites: { tunnel: 1 }, confiances: {}, remarques: [] }, quantites: { tunnel: 1 } })
+    page.getState()[geste]({})
+    expect((await ouvrirPage(0)).getState().interrompue).toBeNull()
+  })
+
   it.each([['cle', null], ['credit', null], ['reseau', '1']])('panne « %s » : la marque vaut aussitôt %s', async (echec, marque) => {
     service.analyser.mockResolvedValue({ ok: false, echec })
     const page = await ouvrirPage()

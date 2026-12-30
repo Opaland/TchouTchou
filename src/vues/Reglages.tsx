@@ -94,12 +94,11 @@ function CleAnthropic() {
 
   /** La case touchée agit tout de suite sur la clé qu'on a déjà : décochée, elle laisserait croire que la clé est partie. */
   const cocher = (oui: boolean) => {
-    // Une clé est tapée : c'est pour elle que l'on coche, et rien ne s'écrit avant « Enregistrer ».
-    if (!cle || (oui && saisie.trim() !== '')) return setSeSouvenir(oui)
-    if (oui === gardee) return setSeSouvenir(oui)
+    // Une clé est tapée : c'est pour elle que l'on coche, et rien ne change avant « Enregistrer ».
+    if (!cle || saisie.trim() !== '') return setSeSouvenir(oui)
+    setSeSouvenir(null)
+    if (oui === gardee) return
     const faite = garderSurAppareil(oui)
-    setSeSouvenir(saisie.trim() === '' ? null : oui)
-    if (saisie.trim() !== '') return
     if (!oui) dire(faite ? { ok: true, texte: 'La clé n’est plus sur cet appareil : elle sert encore jusqu’à la fermeture de l’application.' } : { ok: false, texte: 'Cet appareil refuse d’effacer la clé.' })
     else dire(faite ? { ok: true, texte: 'Clé enregistrée sur cet appareil.' } : { ok: false, texte: 'Cet appareil refuse de garder la clé : elle servira jusqu’à la fermeture de l’application.' })
   }
@@ -145,6 +144,8 @@ function CleAnthropic() {
           value={saisie}
           onChange={(e) => {
             setSaisie(e.target.value)
+            // Plus rien de tapé : la case parle de nouveau de la clé qu'on a.
+            if (cle && e.target.value.trim() === '') setSeSouvenir(null)
             // Le message d'avant ne parle plus de ce qui est tapé là.
             setMessage(null)
           }}
@@ -173,16 +174,17 @@ function CleAnthropic() {
         <input type="checkbox" checked={seSouvenir} aria-describedby="cle-en-clair" onChange={(e) => cocher(e.target.checked)} />
         Se souvenir de la clé sur cet appareil
       </label>
-      {/* Le risque se dit quand on le prend, en taille normale ; la région existe toujours, un lecteur d'écran l'annonce. */}
+      {/* Le risque se dit en une phrase avant de cocher, puis en entier, en taille normale ; la région existe toujours, un lecteur d'écran l'annonce. */}
       <div id="cle-en-clair" role="status">
         {seSouvenir ? (
           <p className="avis">
-            La clé est écrite en clair dans le navigateur&nbsp;: les extensions du navigateur, et les autres pages publiées à la même adresse que
+            {gardee ? 'La clé est écrite' : 'Une fois enregistrée, la clé sera écrite'} en clair dans le navigateur&nbsp;: les extensions du navigateur, et les autres pages publiées à la même adresse que
             TchouTchou, peuvent la lire. Prenez une clé qui ne sert qu’ici, avec un plafond de dépense.
           </p>
         ) : (
           <p className="note">
-            Sans cette case, la clé est oubliée à la fermeture de l’application&nbsp;: il faudra la recoller.
+            Sans cette case, la clé est oubliée à la fermeture de l’application&nbsp;: il faudra la recoller. Cochée, la clé est écrite en clair dans ce
+            navigateur.
           </p>
         )}
       </div>

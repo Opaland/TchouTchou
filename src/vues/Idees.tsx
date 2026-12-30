@@ -18,6 +18,7 @@ import { sansRepetition, useFocusRecu } from './appui'
 import { Assistant, DemandePerdue } from './Assistant'
 import { AvecDeuxDePlus } from './AvecDeuxDePlus'
 import { useCaisseDesAppuis } from './caisse'
+import { useTunnelsALaMain } from './Decorer'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { Icone } from './Icone'
@@ -79,10 +80,11 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande, i
   const nom = sien?.circuit.nom ?? p.etiquette
   const monte = garde?.monte
   // Ce que la carte montre et annonce est ce que la fiche sortira de la caisse : un tunnel dès qu'une droite peut
-  // le porter, davantage s'ils sont demandés.
+  // le porter, davantage s'ils sont demandés ou déjà posés à la main.
   const voulus = Math.max(1, demande['tunnel'] ?? 0)
-  const abris = tunnelsPoses(p.circuit, cat, inventaire, voulus)
-  const appuis = direAvecLeRail(aSortir(p.circuit, cat, inventaire, voulus))
+  const aLaMain = useTunnelsALaMain(p.circuit, p.circuit, cat, largeur)
+  const abris = tunnelsPoses(p.circuit, cat, inventaire, voulus, aLaMain)
+  const appuis = direAvecLeRail(aSortir(p.circuit, cat, inventaire, voulus, aLaMain))
   return (
     <li className={vedette ? 'idee vedette' : 'idee'} data-carte={p.circuit.id} data-signature={p.circuit.id} data-famille={p.famille}>
       {vedette ? (

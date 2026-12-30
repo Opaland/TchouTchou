@@ -59,7 +59,7 @@ function phrase(etat: Bilan, plusieurs: boolean): [string, string?] {
     case 'vide':
       return ['Touche une pièce pour commencer.']
     case 'ferme':
-      return ['La boucle est fermée !']
+      return [typo('La boucle est fermée !')]
     case 'chevauche':
       return ['Deux voies se touchent ici.', plusieurs ? 'Retire des pièces.' : 'Retire la dernière pièce.']
     case 'pilier':
@@ -381,7 +381,7 @@ export function Atelier() {
         ) : n > 0 ? (
           <span className="suite compte">
             {' '}
-            {n} {n > 1 ? 'pièces posées' : 'pièce posée'}.
+            {typo(`${n} ${n > 1 ? 'pièces posées' : 'pièce posée'}.`)}
           </span>
         ) : null}
       </p>

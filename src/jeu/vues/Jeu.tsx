@@ -34,6 +34,7 @@ type Choix = { niveau: number } | { libre: Circuit; origine?: Circuit; avecTrain
 
 export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Circuit | null }) {
   const quitter = useJeu((s) => s.quitter)
+  const ceder = useJeu((s) => s.ceder)
   const { favoris, cotes, decors, materiel, inventaire, voulu, montage } = useMagasin()
   const [joueur, setJoueur] = useState(lireJoueur)
   const [etoiles, setEtoiles] = useState(() => lireEtoiles(joueur))
@@ -78,8 +79,8 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
   useEffect(() => useMagasin.subscribe((s, avant) => {
     const circuitRecu = s.ouvert && s.ouvert !== avant.ouvert
     const caisseRecue = (s.caisseProposee && s.caisseProposee !== avant.caisseProposee) || (s.lienIllisible && !avant.lienIllisible)
-    if (circuitRecu || caisseRecue) quitter()
-  }), [quitter])
+    if (circuitRecu || caisseRecue) ceder()
+  }), [ceder])
   /** Le circuit de la liste qu'on vient de toucher et qui ne se joue pas : par sa date, deux peuvent être le même. */
   const [touche, setTouche] = useState<number | null>(null)
   const ouvrirLibre = (garde: Circuit, monte = telQueMonte(garde)) => {
