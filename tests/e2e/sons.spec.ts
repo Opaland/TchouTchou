@@ -394,7 +394,8 @@ test('le train à grande vitesse porte son nom, roule et klaxonne en vrai', asyn
     const b = (await bouton.boundingBox())!
     expect(b.x).toBeGreaterThanOrEqual(scene.x)
     expect(b.x + b.width).toBeLessThanOrEqual(scene.x + scene.width + 0.5)
-    expect(await bouton.evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight)).toBe(true)
+    // À un pixel près : le navigateur arrondit chaque hauteur de son côté.
+    expect(await bouton.evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight + 1)).toBe(true)
   }
   await choix.getByRole('button', { name: 'Train à grande vitesse', exact: true }).click()
   await expect.poll(async () => (await sondeSon(page))?.moteur, { timeout: 30_000 }).toBe('fichier')
