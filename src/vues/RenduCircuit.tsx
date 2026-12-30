@@ -15,7 +15,7 @@ const VEINE = '#b98a4c'
 const FEUILLAGE = '#57b860'
 
 /** La couleur de chaque forme d'un morceau, en bois peint. */
-function teinter(m: Morceau, f: Forme, etage: 'dessous' | 'rail' | 'dessus', i: number): string {
+export function teinter(m: Morceau, f: Forme, etage: 'dessous' | 'rail' | 'dessus', i: number): string {
   const bois = PLANCHES[(m.rang ?? 0) % PLANCHES.length]!
   if (m.quoi === 'gare') return ['#f2b632', '#d63a2f', '#8a4a2b', '#ffffff'][i] ?? 'none'
   if (m.quoi === 'arbre') return ['#a97f3f', FEUILLAGE, '#d63a2f', '#d63a2f'][i] ?? 'none'

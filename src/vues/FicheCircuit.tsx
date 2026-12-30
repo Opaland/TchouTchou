@@ -28,6 +28,7 @@ import { BoutonMonte, Fete, MarqueMonte } from './Monte'
 import { DessinLoco } from './DessinLoco'
 import { DessinDecor } from './DessinDecor'
 import { ImageCircuit } from './ImageCircuit'
+import { CleDesNumeros, hauteurDuPlan, usePlanImprime } from './PlanImprime'
 import { Partage, useLienCircuit } from './Partage'
 import { Picto } from './Picto'
 import { AjoutCaisse } from './AjoutCaisse'
@@ -37,6 +38,7 @@ import { useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
 import { useTrain } from './PlanAnime'
 import { aUnTour } from './TrainPlan'
 import { Legende, Plan2D } from './Plan2D'
+import { poseDe } from './pose'
 import { typo } from './typo'
 import { compteImprime, nouvelleVueVoulue } from '../etat/preferences'
 import { MaPiece } from './MaPiece'
@@ -243,6 +245,10 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Ce que la caisse n'a pas est dit, et reste dessiné : l'enfant l'a posé.
   const tunnelsEnTrop = caisseConnue ? direTunnelsEnTrop(tunnelsALaMain, inventaire['tunnel'] ?? 0, portent) : null
   const manque = caisseConnue && Object.keys(infos.manque).length > 0
+  // La feuille imprimée : ce qu'elle porte d'autre décide de la place du plan.
+  const sansPlaceDansLaPiece = piece !== null && !poseDe(suivi, cat, piece, cotes.largeur, circuit).pose
+  const hauteurPlan = hauteurDuPlan({ piece: piece !== null, alerte: manque || infos.defauts.length > 0 || sansPlaceDansLaPiece, compte: caisseConnue && compteAussi })
+  const imprime = usePlanImprime({ circuit: suivi, origine: circuit, cat, largeur: cotes.largeur, tunnel: abris, decors, hauteur: hauteurPlan })
   const appliquer = (elements: Element[] | null) => {
     setEchange(elements && { code, elements })
     setSansElle(null)
@@ -269,6 +275,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   if (image) return <ImageCircuit circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} decors={decors} fermer={() => setImage(false)} />
 
   return (
+    <>
     <section className="page fiche">
       <button type="button" className="retour" onClick={refermer}>
         <Icone nom="retour" />
@@ -363,12 +370,11 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           </Suspense>
         </div>
       )}
-      {mode !== 'plan' && (
-        // À l'impression, la vue 3D ne sort pas : on imprime toujours le plan.
-        <div className="tapis pour-impression">
-          <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} decors={decors} origine={circuit} />
-        </div>
-      )}
+      {/* À l'impression, ni la vue en relief ni le plan de l'écran : le plan numéroté, sur fond blanc. */}
+      <div className={mode === 'plan' ? 'pour-impression plan-imprime' : 'tapis pour-impression plan-imprime'} data-ensemble={imprime.feuille ? '' : undefined}>
+        {imprime.petit}
+      </div>
+      <CleDesNumeros avecAppuis={imprime.avecAppuis} ailleurs={imprime.feuille !== null} />
       <div className="sous-vue">
         <p className="chapo">
           {collection && vignette && !second && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
@@ -537,5 +543,13 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </p>
       </footer>
     </section>
+    {imprime.feuille && (
+      <div className="feuille-plan">
+        <h2>{typo(circuit.nom)}</h2>
+        <CleDesNumeros avecAppuis={imprime.avecAppuis} />
+        {imprime.feuille}
+      </div>
+    )}
+    </>
   )
 }
