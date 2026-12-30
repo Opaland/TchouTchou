@@ -8,7 +8,7 @@ import { sansRepetition, useSansDoubleAppui } from './appui'
 import { Icone } from './Icone'
 import { PictoMeuble } from './PictoMeuble'
 import { suivreBarre } from './barreCollee'
-import { cadrage, cmEntier, DessinMeuble, Recouvrements, Sol, taille } from './PlanPiece'
+import { cadrage, cmEntier, DessinMeuble, PieceFantome, Recouvrements, Sol, taille } from './PlanPiece'
 import { typo } from './typo'
 
 function ecrire(mm: number): string {
@@ -406,6 +406,8 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
           </p>
         )}
       </fieldset>
+
+      {!piece && <PieceFantome />}
 
       {piece && (
         <>

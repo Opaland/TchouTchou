@@ -5,6 +5,7 @@ import { encombrement, NOMS_MEUBLE, phrasePose, recouvrements, type Meuble, type
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { poseDe } from './pose'
+import { useTrainPlan } from './TrainPlan'
 import { TRAITS_MEUBLE } from './PictoMeuble'
 
 export function cmEntier(mm: number): number {
@@ -21,24 +22,35 @@ export function resumePiece(piece: Piece): string {
   return `${taille(piece.largeur, piece.profondeur)}, ${n === 0 ? 'sans meuble' : n === 1 ? '1\u00a0meuble' : `${n}\u00a0meubles`}`
 }
 
-/** Le sol, ses murs et une grille discrète tous les 50 cm. */
+/** Un parquet en damier : un carreau fait 50 cm, et chaque teinte laisse les meubles et le feutre à 3 pour 1 au moins. */
+const PARQUET = { clair: '#f8e9cd', fonce: '#f1ddb8' }
+/** Feutre vert un ton plus soutenu que celui des cartes : la voie en bois s'y détache à 3 pour 1. */
+const FEUTRE = '#236848'
+
+/** Le sol en parquet et ses murs. Le damier se tait sur la petite carte d'une idée : il y ferait du bruit. */
 export function Sol({ piece, grille }: { piece: Piece; grille: boolean }) {
+  const motif = useId()
   const { largeur: W, profondeur: H } = piece
   const trait = Math.max(W, H) / 400
-  const lignes: string[] = []
-  if (grille) {
-    for (let x = 500; x < W; x += 500) lignes.push(`M${x} 0V${H}`)
-    for (let y = 500; y < H; y += 500) lignes.push(`M0 ${y}H${W}`)
-  }
   return (
     <>
-      <rect width={W} height={H} fill="#fbf7ee" />
-      {grille && <path d={lignes.join('')} stroke="#d9cfb8" strokeWidth={trait} fill="none" data-grille />}
+      <rect data-sol width={W} height={H} fill={grille ? PARQUET.clair : PARQUET.fonce} />
+      {grille && (
+        <>
+          <pattern id={motif} width={1000} height={1000} patternUnits="userSpaceOnUse">
+            <path d="M0 0H500V500H0zM500 500H1000V1000H500z" fill={PARQUET.fonce} />
+          </pattern>
+          <rect width={W} height={H} fill={`url(#${motif})`} data-grille />
+        </>
+      )}
       {/* Le mur est tracé à l'extérieur du sol : ce qui touche le trait touche vraiment le mur. */}
       <rect x={-trait * 2.5} y={-trait * 2.5} width={W + trait * 5} height={H + trait * 5} fill="none" stroke="#17251f" strokeWidth={trait * 5} />
     </>
   )
 }
+
+/** Une couleur de jouet par meuble : on le reconnaît sans lire, et il se détache du parquet. */
+const TEINTES: Record<Meuble['genre'], string> = { canape: '#3f6fb5', table: '#a85a22', lit: '#7a5cb5', meuble: '#1f7a6d', autre: '#5f6f68' }
 
 /** Là où deux meubles se recouvrent : des hachures rouges sur blanc, qui se voient sans la couleur. */
 export function Recouvrements({ piece }: { piece: Piece }) {
@@ -47,11 +59,11 @@ export function Recouvrements({ piece }: { piece: Piece }) {
   return (
     <>
       <pattern id={motif} width={pas} height={pas} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <rect width={pas} height={pas} fill="#ffffff" />
-        <rect width={pas / 2} height={pas} fill="#b3261e" />
+        <rect width={pas} height={pas} fill="#ffffff" fillOpacity={0.45} />
+        <rect width={pas * 0.35} height={pas} fill="#b3261e" />
       </pattern>
       {recouvrements(piece).map((r) => (
-        <rect key={`${r.a.id} ${r.b.id}`} data-recouvrement x={r.x} y={r.y} width={r.largeur} height={r.profondeur} fill={`url(#${motif})`} fillOpacity={0.85} stroke="#b3261e" strokeWidth={2} vectorEffect="non-scaling-stroke" pointerEvents="none" />
+        <rect key={`${r.a.id} ${r.b.id}`} data-recouvrement x={r.x} y={r.y} width={r.largeur} height={r.profondeur} fill={`url(#${motif})`} stroke="#b3261e" strokeWidth={2} vectorEffect="non-scaling-stroke" pointerEvents="none" />
       ))}
     </>
   )
@@ -63,6 +75,7 @@ export function DessinMeuble({ meuble, choisi, fin, numero }: { meuble: Meuble; 
   const e = cote / 24
   return (
     <>
+      {choisi && <rect x={x} y={y} width={largeur} height={profondeur} rx={Math.min(largeur, profondeur) * 0.08} fill="none" stroke="#f2b632" strokeWidth={13} vectorEffect="non-scaling-stroke" />}
       <rect
         className="contour"
         x={x}
@@ -70,10 +83,10 @@ export function DessinMeuble({ meuble, choisi, fin, numero }: { meuble: Meuble; 
         width={largeur}
         height={profondeur}
         rx={Math.min(largeur, profondeur) * 0.08}
-        fill={choisi ? '#f2b632' : '#c3d3ca'}
-        stroke={choisi ? '#17251f' : '#4a5f56'}
-        strokeWidth={choisi ? 5 : fin ? 1 : 3}
-        // Le meuble choisi se reconnaît aussi sans la couleur : son contour est en tirets.
+        fill={TEINTES[meuble.genre]}
+        stroke="#17251f"
+        strokeWidth={choisi ? 5 : fin ? 1 : 2.5}
+        // Le meuble choisi se reconnaît aussi sans la couleur : son contour est en tirets, sur un liseré jaune.
         strokeDasharray={choisi ? '10 6' : undefined}
         vectorEffect="non-scaling-stroke"
       />
@@ -81,7 +94,7 @@ export function DessinMeuble({ meuble, choisi, fin, numero }: { meuble: Meuble; 
         d={TRAITS_MEUBLE[meuble.genre]}
         transform={`translate(${x + largeur / 2 - cote / 2} ${y + profondeur / 2 - cote / 2}) scale(${e})`}
         fill="none"
-        stroke="#17251f"
+        stroke="#ffffff"
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -107,6 +120,31 @@ export function cadrage(piece: Piece): React.CSSProperties {
   return { aspectRatio: `${piece.largeur} / ${piece.profondeur}`, maxHeight: 'var(--plan-max, min(55dvh, 30rem))' }
 }
 
+/** Le petit train, à l'arrêt : celui qui roule est sur le grand plan, un seul bouge à la fois. */
+function TrainQuiAttend({ circuit, cat, largeur }: { circuit: Circuit; cat: Catalogue; largeur: number }) {
+  const { bas, haut } = useTrainPlan(circuit, cat, largeur, false)
+  return (
+    <>
+      {bas}
+      {haut}
+    </>
+  )
+}
+
+/** Avant les deux mesures : une pièce en pointillés, avec ce qui viendra dedans. */
+export function PieceFantome() {
+  return (
+    <svg className="piece-fantome" viewBox="0 0 240 150" role="img" aria-label="Une pièce vue de dessus : un canapé, une table, et un circuit autour.">
+      <rect x={4} y={4} width={232} height={142} rx={4} fill={PARQUET.clair} stroke="#4a5f56" strokeWidth={4} strokeDasharray="12 8" />
+      <rect x={76} y={40} width={136} height={86} rx={36} fill="none" stroke={FEUTRE} strokeWidth={18} />
+      <rect x={76} y={40} width={136} height={86} rx={36} fill="none" stroke="#e6c88f" strokeWidth={6} />
+      {([['canape', 12, 12, 56, 30], ['table', 120, 66, 48, 34]] as const).map(([genre, x, y, largeur, profondeur]) => (
+        <DessinMeuble key={genre} meuble={{ id: genre, genre, x, y, largeur, profondeur }} fin />
+      ))}
+    </svg>
+  )
+}
+
 interface Props {
   piece: Piece
   titre: string
@@ -130,9 +168,25 @@ export function PlanPiece({ piece, titre, circuit, cat, largeur = 40, pose, gril
   // La voie est tracée à sa vraie largeur : ce qui semble toucher un meuble le touche. Dans une très
   // grande pièce, ou sur le petit plan d'une carte, elle ne ferait pas un pixel : on lui garde un trait visible.
   const epaisseur = Math.max(largeur, Math.max(W, H) / (ajuste ? 250 : 60))
+  const sol = useId()
+  const place = pose ? `translate(${pose.x.toFixed(1)} ${pose.y.toFixed(1)}) rotate(${pose.rotation})` : undefined
+  // Autour de la voie, assez de feutre pour qu'un petit tour se repère même dans une très grande pièce.
+  const tapis = ajuste ? 170 : Math.max(W, H) / 16
   return (
-    <svg className="plan-piece" style={ajuste ? cadrage(piece) : undefined} viewBox={`${-marge} ${-marge} ${W + 2 * marge} ${H + 2 * marge}`} role="img" aria-label={titre} data-rotation={pose ? pose.rotation : undefined}>
+    <svg className="plan-piece" style={ajuste ? cadrage(piece) : undefined} viewBox={`${-marge} ${-marge} ${W + 2 * marge} ${H + 2 * marge}`} preserveAspectRatio={ajuste ? undefined : 'xMinYMid'} role="img" aria-label={titre} data-rotation={pose ? pose.rotation : undefined}>
       <Sol piece={piece} grille={grille} />
+      <clipPath id={sol}>
+        <rect width={W} height={H} />
+      </clipPath>
+      {/* Le tapis de feutre sous la voie, comme sur les cartes. Sous les meubles : il ne les couvre pas. */}
+      {pose && voie && (
+        // Taillé au ras des murs.
+        <g clipPath={`url(#${sol})`}>
+          <g transform={place} fill="none" strokeLinejoin="round">
+            <path data-feutre d={voie} stroke={FEUTRE} strokeWidth={Math.max(tapis, epaisseur * 3.2)} />
+          </g>
+        </g>
+      )}
       {piece.meubles.map((m) => (
         <g key={m.id} data-meuble={m.genre}>
           <title>{NOMS_MEUBLE[m.genre]}</title>
@@ -141,9 +195,13 @@ export function PlanPiece({ piece, titre, circuit, cat, largeur = 40, pose, gril
       ))}
       <Recouvrements piece={piece} />
       {pose && voie && (
-        <g transform={`translate(${pose.x.toFixed(1)} ${pose.y.toFixed(1)}) rotate(${pose.rotation})`} fill="none" strokeLinejoin="round" data-voie>
-          <path d={voie} stroke="#7a5722" strokeWidth={epaisseur} />
-          <path d={voie} stroke="#e6c88f" strokeWidth={epaisseur * 0.66} />
+        <g transform={place} fill="none" strokeLinejoin="round">
+          {/* La voie à part du train : c'est elle qu'on mesure. */}
+          <g data-voie>
+            <path d={voie} stroke="#4a3414" strokeWidth={epaisseur} />
+            <path d={voie} stroke="#e6c88f" strokeWidth={epaisseur * 0.72} />
+          </g>
+          {ajuste && circuit && cat && <TrainQuiAttend circuit={circuit} cat={cat} largeur={Math.max(largeur, epaisseur)} />}
         </g>
       )}
     </svg>
