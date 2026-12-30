@@ -21,6 +21,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L’application
+
+#### Corrections
+
+- **« Chef de gare » ne se fige plus quand le temps change.** Au premier soleil
+  couchant, l’image restait arrêtée une à plusieurs secondes : les lampes sont
+  maintenant prêtes dès l’ouverture du niveau. La toute première ouverture sur un
+  appareil demande donc un peu plus longtemps.
+- **« Chef de gare » est plus fluide, avec exactement les mêmes images.** Les ombres et
+  les reflets de l’eau ne se redessinent que lorsqu’il le faut.
+- **La qualité de l’image ne baisse plus à tort** quand le navigateur ralentit une page
+  cachée derrière une autre fenêtre.
+
 ## 1.14.0 — 30 décembre 2026
 
 ### L’application

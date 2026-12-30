@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Engine } from '@babylonjs/core/Engines/engine'
-import { choisirQualite, moinsFin, retenir } from '../../src/jeu/rendu/qualite'
+import { choisirQualite, mesurable, moinsFin, retenir } from '../../src/jeu/rendu/qualite'
 
 const moteur = (renderer = 'Apple GPU', webGLVersion = 2) => ({ webGLVersion, getGlInfo: () => ({ renderer }) }) as unknown as Engine
 
@@ -40,4 +40,13 @@ test('une fois descendu, le niveau suivant repart du même cran', () => {
   expect(choisirQualite(moteur())).toEqual({ qualite: 'econome', imposee: false })
   retenir(null)
   expect(choisirQualite(moteur()).qualite).toBe('allege')
+})
+
+test('une page que le navigateur ralentit à un battement par seconde ne passe pas pour un appareil lent', () => {
+  expect(mesurable(1.001, 0.02)).toBe(false)
+  expect(mesurable(5, 0.02)).toBe(false)
+  // Une seconde de vrai travail, ou une carte graphique à la peine : l'appareil est lent.
+  expect(mesurable(1, 0.9)).toBe(true)
+  expect(mesurable(0.3, 0.02)).toBe(true)
+  expect(mesurable(1.4, 0.02)).toBe(true)
 })

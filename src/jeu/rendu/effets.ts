@@ -33,6 +33,10 @@ export interface Effets {
   porterHalo: (m: Mesh) => void
   /** Avec `fixe` : quelque chose s'est mis à bouger, ses ombres se refont à chaque image ; `false`, elles restent. */
   suivreOmbres: (bouge: boolean) => void
+  /** Le temps change : les mêmes effets, réglés autrement. Les recréer figeait l'image. */
+  regler: (t: { nuit: number; rayons: boolean }) => void
+  /** À appeler avant de dessiner : les ombres ne se refont que si quelque chose a bougé. */
+  rafraichir: () => void
   nettete: (distance: number | null) => void
   detruire: () => void
 }
@@ -50,9 +54,30 @@ interface Besoins {
   fixe?: boolean
 }
 
+/** Ce qui change les ombres : l'œil, et la place de ce qui les porte. */
+function signature(scene: Scene, camera: ArcRotateCamera, casters: Set<AbstractMesh>): string {
+  let place = 0
+  let nombre = 0
+  for (const m of casters) {
+    if (!m.isEnabled()) continue
+    nombre++
+    if (m.isWorldMatrixFrozen) continue
+    // Un train arrêté est reposé au même endroit à chaque image : c'est sa place qu'on compare, pas le fait de l'écrire.
+    const w = m.computeWorldMatrix(false).m
+    // Un reste, pas une somme : deux mouvements opposés ne doivent pas s'annuler.
+    for (let i = 0; i < 15; i++) place = (place * 31 + w[i]!) % 1e9
+  }
+  const t = scene.getEngine()
+  return [oeil(camera), t.getRenderWidth(), t.getRenderHeight(), nombre, place].join()
+}
+
+/** D'où l'on regarde. La projection est récrite à chaque image, même pareille : on compare ses valeurs. */
+export const oeil = (camera: ArcRotateCamera) => `${camera.getViewMatrix().updateFlag},${camera.getProjectionMatrix().m.join()}`
+
 export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: DirectionalLight, casters: Set<AbstractMesh>, b: Besoins): Effets {
   const fin = b.qualite === 'maximum'
   const aJeter: Array<{ dispose: () => void }> = []
+  let { nuit } = b
 
   // Économe : pas d'ombres du tout, sauf si rien ne bouge. Sans carte graphique, les lire en chaque point coûte une image sur trois.
   let ombres: ShadowGenerator | null = null
@@ -81,7 +106,6 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
     ombres.darkness = 0.08
     for (const m of casters) if (porte(m)) ombres.addShadowCaster(m, false)
     aJeter.push(ombres)
-    // En rendu fin, les ombres suivent l'œil : elles se refont à chaque image.
     const carte = ombres.getShadowMap()
     if (b.fixe && !fin && carte) {
       const regler = () => {
@@ -111,7 +135,7 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
     p.fxaaEnabled = true
     p.bloomEnabled = b.eclat ?? true
     p.bloomThreshold = 0.82
-    p.bloomWeight = 0.22 + 0.25 * b.nuit
+    p.bloomWeight = 0.22 + 0.25 * nuit
     p.bloomKernel = fin ? 64 : 32
     p.bloomScale = 0.5
     if (fin) {
@@ -125,15 +149,22 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
     aJeter.push(p)
   }
 
+  // Le halo et les rayons se créent au premier soir, puis se gardent, éteints le jour.
   let halo: GlowLayer | null = null
-  if (b.qualite !== 'econome' && b.nuit > 0.3) {
-    halo = new GlowLayer('halo', scene, { mainTextureRatio: 0.5, blurKernelSize: 40 })
-    halo.intensity = 0.55 * b.nuit
-    for (const m of b.halos) halo.addIncludedOnlyMesh(m)
-    aJeter.push(halo)
+  const reglerHalo = () => {
+    if (b.qualite === 'econome') return
+    if (!halo && nuit > 0.3) {
+      halo = new GlowLayer('halo', scene, { mainTextureRatio: 0.5, blurKernelSize: 40 })
+      for (const m of b.halos) halo.addIncludedOnlyMesh(m)
+      aJeter.push(halo)
+    }
+    if (!halo) return
+    halo.isEnabled = nuit > 0.3
+    halo.intensity = 0.55 * nuit
   }
 
-  if (fin && b.rayons) {
+  let astre: { rayons: VolumetricLightScatteringPostProcess; disque: Mesh; mis: boolean } | null = null
+  const creerRayons = () => {
     const disque = MeshBuilder.CreateDisc('astre', { radius: 34, tessellation: 32 }, scene)
     disque.billboardMode = 7
     disque.position.copyFrom(camera.target.subtract(soleil.direction.normalizeToNew().scale(900)))
@@ -154,10 +185,59 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
         disque.dispose(false, true)
       },
     })
+    return { rayons, disque, mis: true }
   }
+  const reglerRayons = (voulus: boolean) => {
+    if (!fin) return
+    if (!astre) {
+      if (voulus) astre = creerRayons()
+      return
+    }
+    const { rayons, disque } = astre
+    // Le soleil est là où on regarde au moment où le soir tombe, comme à sa création.
+    disque.position.copyFrom(camera.target.subtract(soleil.direction.normalizeToNew().scale(900)))
+    if (astre.mis === voulus) return
+    astre.mis = voulus
+    disque.setEnabled(voulus)
+    const passes = scene.customRenderTargets
+    if (voulus) {
+      camera.attachPostProcess(rayons)
+      passes.push(rayons.getPass())
+    } else {
+      camera.detachPostProcess(rayons)
+      passes.splice(passes.indexOf(rayons.getPass()), 1)
+    }
+  }
+  reglerHalo()
+  reglerRayons(b.rayons)
 
+  let vues = ''
+  let prete = false
   return {
-    porterHalo: (m) => halo?.addIncludedOnlyMesh(m),
+    porterHalo: (m) => {
+      b.halos.push(m)
+      halo?.addIncludedOnlyMesh(m)
+    },
+    regler(t) {
+      nuit = t.nuit
+      if (pipeline) pipeline.bloomWeight = 0.22 + 0.25 * nuit
+      reglerHalo()
+      reglerRayons(t.rayons)
+      // Les étages de l'ombre se découpent sur la portée de l'œil, qui change avec la vue.
+      if (ombres instanceof CascadedShadowGenerator) ombres.splitFrustum()
+      prete = false
+    },
+    rafraichir() {
+      const carte = ombres?.getShadowMap()
+      if (!carte || b.fixe) return
+      const etat = signature(scene, camera, casters)
+      // Tant que tout n'est pas prêt, une ombre peut manquer : on refait.
+      const refaire = !prete || etat !== vues
+      prete ||= scene.isReady()
+      vues = etat
+      // La régler, même pareille, la fait redessiner.
+      if (carte.refreshRate !== Number(refaire)) carte.refreshRate = Number(refaire)
+    },
     porterOmbre: (m) => porte(m) && ombres?.addShadowCaster(m, false),
     suivreOmbres: (oui) => {
       if (oui === bouge) return
@@ -210,10 +290,22 @@ export function precipitations(scene: Scene, genre: 'pluie' | 'neige', qualite: 
   }
   f.colorDead = new Color4(1, 1, 1, 0)
   f.blendMode = ParticleSystem.BLENDMODE_STANDARD
-  f.preWarmCycles = 80
   f.preWarmStepOffset = 5
   f.start()
   return f
+}
+
+/** Ce qu'il faut de tours pour que la pluie ou la neige soit déjà tombée jusqu'en bas. */
+export const TOURS_DE_PLUIE = 80
+
+const teintesFumee = (nuit: number): Array<[number, Color4]> => {
+  const c = 1 - 0.6 * nuit
+  return [[0, new Color4(0.86 * c, 0.86 * c, 0.86 * c, 0.75)], [0.5, new Color4(0.93 * c, 0.94 * c, 0.96 * c, 0.4)], [1, new Color4(c, c, c, 0)]]
+}
+
+/** La même fumée, plus sombre à la nuit tombée. */
+export function teinterFumee(f: ParticleSystem, nuit: number) {
+  teintesFumee(nuit).forEach(([, teinte], i) => f.getColorGradients()?.[i]?.color1.copyFrom(teinte))
 }
 
 /** Les bouffées de la cheminée : elles grossissent, pâlissent et montent. `taille` : 1 pour les gros trains du jeu. */
@@ -234,10 +326,7 @@ export function fumee(scene: Scene, id: string, emetteur: TransformNode, nuit: n
   f.addSizeGradient(0, 0.9 * taille, 1.3 * taille)
   f.addSizeGradient(0.4, 2.4 * taille, 3.2 * taille)
   f.addSizeGradient(1, 4.6 * taille, 6 * taille)
-  const c = 1 - 0.6 * nuit
-  f.addColorGradient(0, new Color4(0.86 * c, 0.86 * c, 0.86 * c, 0.75))
-  f.addColorGradient(0.5, new Color4(0.93 * c, 0.94 * c, 0.96 * c, 0.4))
-  f.addColorGradient(1, new Color4(c, c, c, 0))
+  for (const [quand, teinte] of teintesFumee(nuit)) f.addColorGradient(quand, teinte)
   f.minInitialRotation = 0
   f.maxInitialRotation = 6.28
   f.minAngularSpeed = -0.8
