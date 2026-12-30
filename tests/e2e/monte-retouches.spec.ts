@@ -6,7 +6,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 const G = { piece: 'courbe-grande', sens: 1 }
 const g = { piece: 'courbe-petite', sens: 1 }
 const L = { piece: 'droite-longue' }
-const HIER = () => Date.now() - 24 * 3600 * 1000
+/** Hier à midi, heure de l'appareil : « il y a 24 heures » tombe avant-hier ou aujourd'hui les jours où l'heure change. */
+const HIER = () => new Date(new Date().setDate(new Date().getDate() - 1)).setHours(12, 0, 0, 0)
 const rond = (fois: number, dernier: number) => ({ circuit: { id: 'rond', nom: 'Rond', elements: Array(8).fill(G) }, ajoute: 1, monte: { dernier, fois } })
 const seize = { circuit: { id: 'seize', nom: 'Seize petites', elements: Array(16).fill(g) }, ajoute: 2 }
 
@@ -78,6 +79,12 @@ test('un lien vers un circuit déjà gardé sous un autre nom ouvre une fiche au
   await expect(page.getByRole('heading', { level: 1, name: 'Cadeau' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Ne plus garder ce circuit' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.fiche .marque-monte')).toHaveText('Monté 2 fois, hier')
+  // Le cœur défait et refait le circuit gardé : il revient sous son nom à lui, pas sous celui du lien.
+  await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder ce circuit' }))
+  expect(await gardes(page)).toEqual([])
+  await unTemps(page)
+  await page.getByRole('button', { name: 'Garder ce circuit', exact: true }).click()
+  expect((await gardes(page)).map((f) => [f.circuit.id, f.monte?.fois])).toEqual([['rond', 2]])
 })
 
 test('une fois monté, retoucher le gros bouton ne retire rien, ni vite ni lentement', async ({ page }) => {
@@ -175,7 +182,7 @@ test('« Ne plus garder » dans Mes circuits : la carte reste en place et « Gar
   await expect(page.getByRole('heading', { name: 'À monter (1)' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Tes préférés (1)' })).toBeVisible()
   // Deux circuits de même nom se distinguent par leur taille au sol.
-  await expect(carte(page, 'Rond').locator('.resume')).toContainText(/8\srails, \d+\scm sur \d+\scm/)
+  await expect(carte(page, 'Rond').locator('.resume')).toContainText(/8\srails, \d+\s×\s\d+\scm/)
   await page.getByRole('button', { name: 'Ne plus garder le circuit Rond' }).scrollIntoViewIfNeeded()
   const place = await carte(page, 'Rond').boundingBox()
   await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder le circuit Rond' }))
@@ -188,9 +195,12 @@ test('« Ne plus garder » dans Mes circuits : la carte reste en place et « Gar
   expect(Math.abs(apres.y - place!.y)).toBeLessThan(1)
   const reprendre = page.getByRole('button', { name: 'Garder le circuit Rond', exact: true })
   await expect(reprendre).toHaveAttribute('aria-pressed', 'false')
+  // Retiré, il pâlit : on voit qu'il partira. Repris, il retrouve ses couleurs.
+  await expect(carte(page, 'Rond').locator('.apercu')).toHaveCSS('opacity', '0.55')
   await unTemps(page)
   await reprendre.click()
   await expect(carte(page, 'Rond').locator('.marque-monte')).toHaveText('Monté 7 fois, hier')
+  await expect(carte(page, 'Rond').locator('.apercu')).toHaveCSS('opacity', '1')
   await expect(page.getByText('1 circuit monté sur 2')).toBeVisible()
   const f = await gardes(page)
   expect(f.map((x) => x.circuit.id)).toEqual(['seize', 'rond'])

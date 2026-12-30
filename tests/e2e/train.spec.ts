@@ -1270,6 +1270,26 @@ test('le plein écran couvre la fenêtre, garde les commandes, et se quitte par 
   expect(erreurs).toEqual([])
 })
 
+test('le plein écran laisse l’écran dans son sens ; seul le mode casque demande le paysage', async ({ page }) => {
+  // Le navigateur de test ne tourne pas : on note ce qui lui est demandé.
+  await page.addInitScript(() => {
+    const sens: string[] = []
+    Object.assign(window, { sens })
+    Object.defineProperty(ScreenOrientation.prototype, 'lock', { value: async (o: string) => void sens.push(o) })
+  })
+  const demandes = () => page.evaluate(() => (window as unknown as { sens: string[] }).sens)
+  await ouvrir(page, 'Le petit tour', 'Dans la locomotive')
+  await page.getByRole('button', { name: 'Plein écran', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true)
+  // Train en route, le plein écran se quitte en deux appuis.
+  await deuxAppuis(page.getByRole('button', { name: 'Quitter le plein écran' }))
+  await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(false)
+  expect(await demandes()).toEqual([])
+  await page.getByRole('button', { name: 'Mode casque' }).click()
+  await expect.poll(demandes).toEqual(['landscape'])
+})
+
 test('là où le vrai plein écran est refusé, le plein cadre suit la rotation de l’appareil', async ({ page }) => {
   // Comme sur iPhone : le navigateur refuse le plein écran, la scène s'étale par CSS. Ce refus ne doit lever aucune erreur.
   const erreurs = surveiller(page)
