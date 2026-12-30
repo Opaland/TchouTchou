@@ -56,6 +56,8 @@ export interface Vie {
   mouvements: () => { betes: number; ailes: number; canards: number }
   /** Le saut des seules vaches posées à la main, en millimètres. */
   sautDesVaches: () => number
+  /** Ce qu'il reste de leur élan aux bêtes touchées, de 1 (à l'instant) à 0 : celles de la ferme ne sautent pas que touchées. */
+  elanDesBetes: () => { ferme: number; vache: number }
 }
 
 /** `centre` : le milieu du circuit ; `taille` : son étendue, qui règle celle du ciel. `calme` : personne n'anime, chacun reste à sa place. */
@@ -111,6 +113,7 @@ export function donnerVie(decor: readonly Decor[], centre: V3, taille: number, c
     },
     mouvements: () => ({ betes: Math.max(instant.betes, instant.vaches), ...vitesses }),
     sautDesVaches: () => instant.vaches,
+    elanDesBetes: () => ({ ferme: elan.ferme, vache: elan.vache }),
     animer(t, dt) {
       const tourAiles = moulin ? 0.9 + elan.moulin * 9 : 0
       const tourCanards = 0.25 + elan.etang * 3

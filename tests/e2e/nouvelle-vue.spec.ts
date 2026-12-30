@@ -444,15 +444,15 @@ test('passer dix fois d’une vue à l’autre ne casse pas la 3D', async ({ pag
   await expect(page.locator('.scene canvas')).toHaveCount(1)
 })
 
-type Bouge = 'sautPx' | 'betes' | 'vache' | 'ailes' | 'canards'
+type Bouge = 'sautPx' | 'betes' | 'vache' | 'elan' | 'ailes' | 'canards'
 /** Relève, image après image, le plus grand mouvement : lu de loin en loin, un saut s'échappe. */
 const relever = (page: Page) =>
   toile(page).evaluate((c) => {
     const w = window as unknown as { plus: Record<Bouge, number> }
-    w.plus = { sautPx: 0, betes: 0, vache: 0, ailes: 0, canards: 0 }
+    w.plus = { sautPx: 0, betes: 0, vache: 0, elan: 0, ailes: 0, canards: 0 }
     const suivre = () => {
       const m = (c as unknown as { sonde: () => SondeRelief }).sonde().paysage
-      for (const k of Object.keys(w.plus) as Bouge[]) w.plus[k] = Math.max(w.plus[k], m[k])
+      for (const k of Object.keys(w.plus) as Bouge[]) w.plus[k] = Math.max(w.plus[k], k === 'elan' ? Math.max(m.elan.ferme, m.elan.vache) : m[k])
       requestAnimationFrame(suivre)
     }
     suivre()
@@ -481,9 +481,10 @@ async function viser(page: Page, coin: string) {
   return { x: cadre.x + x, y: cadre.y + y }
 }
 
-// Seules, les bêtes font déjà des bonds de 14 mm.
+// Les bêtes sautillent aussi toutes seules, et une machine lente ne peint pas toujours le haut du saut : on lit l'élan
+// que le doigt leur donne. La hauteur du saut, elle, se mesure dans babylon-paysage.test.ts.
 for (const { coin, quoi, lire, vif, cri } of [
-  { coin: 'betes', quoi: 'les bêtes sautent et la vache meugle', lire: 'betes', vif: 15, cri: 'meuh' },
+  { coin: 'betes', quoi: 'les bêtes sautent et la vache meugle', lire: 'elan', vif: 0, cri: 'meuh' },
   { coin: 'moulin', quoi: 'les ailes du moulin s’emballent', lire: 'ailes', vif: 3, cri: 'souffle' },
   { coin: 'etang', quoi: 'les canards filent et cancanent', lire: 'canards', vif: 1.2, cri: 'coin-coin' },
 ] as const) {
@@ -524,9 +525,8 @@ test('la vache posée par l’enfant répond aussi : elle saute et meugle', asyn
   await relever(page)
   await page.mouse.click(p.x, p.y)
   await expect.poll(async () => (await sons(page))?.cri).toBe('meuh')
-  // Elle ne bouge que touchée, au contraire de celles de la ferme. Sur une machine lente, on ne voit pas toujours le
-  // haut du saut : 8 mm suffisent.
-  await expect.poll(async () => (await releve(page)).vache, { timeout: 30_000, intervals: [50] }).toBeGreaterThan(8)
+  // Elle ne bouge que touchée, au contraire de celles de la ferme ; la hauteur se mesure dans babylon-paysage.test.ts.
+  await expect.poll(async () => (await releve(page)).vache, { timeout: 30_000, intervals: [50] }).toBeGreaterThan(0)
 })
 
 test('avec moins d’animations, le paysage est là mais ne bouge pas, même touché', async ({ page }) => {
@@ -540,7 +540,7 @@ test('avec moins d’animations, le paysage est là mais ne bouge pas, même tou
   await page.mouse.click(p.x, p.y)
   await expect.poll(async () => (await sons(page))?.cri).toBe('souffle')
   await page.waitForTimeout(1500)
-  expect(await releve(page)).toEqual({ sautPx: 0, betes: 0, vache: 0, ailes: 0, canards: 0 })
+  expect(await releve(page)).toEqual({ sautPx: 0, betes: 0, vache: 0, elan: 0, ailes: 0, canards: 0 })
   expect((await sonde(page)).paysage).toMatchObject({ surLeQuai: 2, signal: true })
 })
 
