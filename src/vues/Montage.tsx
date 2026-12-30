@@ -12,7 +12,7 @@ import { Picto } from './Picto'
 import { DELAI_DOUBLE_APPUI, sansRepetition, useDeuxGestes, useGardeVisible, useSansDoubleAppui } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
-import { lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, useLecture } from './lecture'
+import { lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, lireFete, useLecture } from './lecture'
 import { useTrain } from './PlanAnime'
 import { direRails } from './rails'
 import { aUnTour } from './TrainPlan'
@@ -208,6 +208,12 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     boutonMonte.current?.scrollIntoView({ block: 'nearest' })
     tapis.current?.scrollIntoView({ block: 'nearest' })
   }, [roule])
+  // Au bilan, sans train : le cadre et son gros bouton tiennent souvent ensemble à l'écran, le plan défile d'autant.
+  useEffect(() => {
+    if (!fini || roule) return
+    boutonMonte.current?.scrollIntoView({ block: 'nearest' })
+    bilan.current?.scrollIntoView({ block: 'nearest' })
+  }, [fini, roule])
   const rappel =
     manquants > 0
       ? typo(`Il manquait ${manquants} ${manquants > 1 ? 'pièces' : 'pièce'} : ${Object.entries(manque).map(([id, q]) => `${(cat.get(id)?.nom ?? id).toLowerCase()} × ${q}`).join(', ')}.${absentes.length > 0 ? ' Les trous restent entourés sur le plan.' : ''}`)
@@ -258,7 +264,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     ? fete
       ? fete.annule
         ? 'C’est annulé.'
-        : 'Bravo, tu l’as monté !'
+        : lireFete(manque, collection)
       : lireBilan(manque, absentes.length > 0)
     : propose
       ? lireEchange(propose.posees, propose.retirees.length)
@@ -343,7 +349,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
             </button>
           )}
           {/* Sa place est gardée dès la première pièce : en apparaissant, il ne pousse rien. */}
-          <button type="button" className="bouton discret" style={pas.numero > 1 ? undefined : { visibility: 'hidden' }} onClick={(e) => reculer(e.detail === 0)}>
+          <button type="button" className="bouton discret" style={pas.numero > 1 ? undefined : { visibility: 'hidden' }} onClick={(e) => sansDouble(e, () => reculer(e.detail === 0))}>
             Revenir d’une pièce
           </button>
           {avantEchange?.rang === etape && !propose && (
@@ -413,7 +419,8 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           </div>
         </div>
       ) : (
-        <div className="etape" role="status" aria-live={annonce}>
+        // Voix allumée, toucher la consigne la redit ; au clavier, le haut-parleur éteint puis rallumé fait pareil.
+        <div className="etape" role="status" aria-live={annonce} data-redit={lecture.parle || undefined} onClick={(e) => sansDouble(e, lecture.redire)}>
           <div className="a-prendre">
             {/* Une étape, une image : qui ne lit pas sait quoi prendre. */}
             {surAppui && appui ? <Picto id={appui.par} /> : <Picto id={piece?.piece ?? ''} sens={piece?.sens} />}

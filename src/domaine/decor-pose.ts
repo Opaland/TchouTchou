@@ -103,6 +103,8 @@ function situerUn(d: DecorPose, c: Circuit, cat: Catalogue): Decor | null {
   const el = c.elements[d.rang ?? -1]
   if (!el || cat.get(el.piece)?.genre !== 'droite') return null
   const m = avancerPartiel(tracer(c, cat).poses[d.rang!]!, el, cat, 0.5)
+  // Un fichier retouché à la main peut le dire en haut d'un pont : il n'y est pas dessiné.
+  if (m.z > 1) return null
   return { genre: d.genre, x: m.x, y: m.y, cap: m.cap, rayon: RAYONS[d.genre], variante: d.variante }
 }
 
@@ -389,9 +391,12 @@ export function assainirDecors(v: unknown): Record<string, DecorPose[]> {
   const lus = Object.entries(v).flatMap(([code, liste]) => {
     if (!CODE.test(code) || !Array.isArray(liste)) return []
     const comptes = new Map<GenrePose, number>()
+    const pris = new Set<number>()
     const saine = liste.flatMap((x: unknown) => {
       const d = pose(x)
-      if (!d) return []
+      // Une droite ne porte qu'un décor.
+      if (!d || (d.rang !== undefined && pris.has(d.rang))) return []
+      if (d.rang !== undefined) pris.add(d.rang)
       const n = (comptes.get(d.genre) ?? 0) + 1
       comptes.set(d.genre, n)
       return n <= gardesMax(d.genre) ? [d] : []

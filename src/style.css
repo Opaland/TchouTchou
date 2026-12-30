@@ -520,7 +520,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .bouton.monte.principal[aria-disabled='true'] { background: var(--rouge); border-color: #a3271e; opacity: 0.45; }
 .marque-monte.cachee { visibility: hidden; }
 /* Au bout du guide : le gros bouton sur toute la largeur, la sortie bien à l'écart. */
-.actions.fin { flex-direction: column; align-items: stretch; gap: 1.75rem; }
+.actions.fin { max-width: 36rem; flex-direction: column; align-items: stretch; gap: 1.75rem; }
 .actions.fin .bouton { justify-content: center; }
 .monte-et-train { display: flex; align-items: center; gap: 0.75rem; }
 .monte-et-train .monte { flex: 1; }
@@ -534,6 +534,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Il arrive parfois sous un doigt qui tape deux fois : il attend un instant avant d'obéir. */
 .montage .fete > .bouton { animation: attends 0.8s; }
 @keyframes attends { from, to { pointer-events: none; } }
+.fete > .bouton, .bouton.enlever-drapeau { min-height: 3.4rem; }
 .fete .rappel { font-size: 0.95rem; }
 /* La fête : le drapeau planté, un train entier qui passe, six confettis. Sans animation, tout est posé. */
 .fete .decor { position: relative; display: flex; align-items: flex-end; gap: 0.8rem; height: 4.6rem; }
@@ -739,6 +740,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .atelier .entete { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .atelier h1 { font-size: 1.6rem; }
 .atelier h1:focus { outline: none; }
+.nom-imprime { display: none; }
 /* « Retour » est tout en haut de la page : son contour se serre contre lui, sinon le bord de l'écran le rogne. */
 .atelier .retour:focus-visible { outline-offset: 0; box-shadow: 0 0 0 4px var(--blanc); }
 /* Deux lignes réservées et un bord toujours là : la palette ne saute pas sous le doigt quand le message change.
@@ -785,8 +787,8 @@ details.autres > .pieces { margin-top: 0.4rem; }
   font-weight: 800; font-size: 0.95rem; border: 2px solid var(--page);
 }
 /* Éteint : bord en pointillé, fond de page, dessin grisé mais encore lisible ; le nom de la pièce reste. */
-.geste[aria-disabled='true'] { cursor: not-allowed; border-style: dashed; border-color: #6f8a7c; box-shadow: none; background: transparent; color: var(--sourd); }
-.geste[aria-disabled='true'] .picto { filter: grayscale(1); opacity: 0.7; }
+.geste[aria-disabled='true'] { cursor: not-allowed; border-style: dashed; border-color: #557062; box-shadow: none; background: transparent; color: var(--sourd); }
+.geste[aria-disabled='true'] .picto { filter: grayscale(1) brightness(0.85) contrast(1.7); opacity: 0.7; }
 .geste[aria-disabled='true'] .reste { background: var(--sourd); }
 .bouton[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 .bouton[aria-disabled='true']:active { transform: none; }
@@ -858,7 +860,9 @@ details.autres > .pieces { margin-top: 0.4rem; }
 }
 @media print {
   /* Depuis l'atelier, on n'imprime que le plan : ni palette, ni champ, ni bouton. */
-  .atelier .palette, .atelier .tiroirs, .atelier .garder, .atelier .consigne, .atelier .note { display: none; }
+  .atelier .palette, .atelier .tiroirs, .atelier .garder, .atelier .consigne, .atelier .note, .atelier .etat, .fiche .demande { display: none; }
+  .atelier .entete:has(.nom-imprime) h1 { display: none; }
+  .atelier .nom-imprime { display: block; font-size: 2rem; font-weight: 800; }
   .atelier .tapis { height: 14cm; position: static; }
 }
 /* Dans l'atelier, le menu est rangé : pas de place à lui garder sous la page, qui tient ainsi sans défiler. */
@@ -1022,6 +1026,19 @@ main:has(.atelier) { padding-bottom: 0; }
   .haut-montage .haut-parleur { position: fixed; z-index: 5; margin: 0; top: max(0.7rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); }
 }
 .montage h1 { font-size: 1.7rem; }
+.etape[data-redit] { cursor: pointer; }
+/* Petit téléphone : le guide se resserre pour que « Je ne la trouve pas » tienne à l'écran, et la note laisse voir le plan. */
+@media screen and (max-width: 22.5rem) and (max-height: 40rem) {
+  .montage:not(:has(.bilan)) { gap: 0.6rem; padding-block: 0.4rem 0.6rem; }
+  .montage:not(:has(.bilan)) .actions { gap: 0.8rem; margin-top: 0; }
+  .note-lieu { bottom: 0.2rem; }
+  .note-absente { padding: 0 0.6rem; font-size: 0.9rem; }
+}
+/* Écran haut, où rien ne défile : le bilan garde d'avance la place de la fête, et les boutons ne descendent pas. */
+@media screen and (min-height: 60rem) and (min-width: 36.01rem) {
+  .montage .bilan { min-height: 14.2rem; align-content: stretch; }
+  .montage .bilan > .avis { align-content: center; }
+}
 .liens-montage { display: flex; justify-content: space-between; gap: 0.5rem; margin: -0.5rem 0; }
 .liens-montage .bouton { padding: 0.5rem 0.15rem; font-size: 0.95rem; }
 .liens-montage .bouton:last-child { margin-left: auto; text-align: right; }
@@ -1313,6 +1330,7 @@ main:has(.atelier) { padding-bottom: 0; }
   .decorer .decors-a-poser { grid-column: 2; align-self: start; }
   .decorer .decors-a-poser button { font-size: 0.85rem; }
 }
+.en-attente { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
 .entree-decor { min-height: 3.75rem; }
 .entree-decor .figure { width: 2.75rem; height: 2.75rem; }
 .plan .ici { animation: ici 1.2s ease-in-out infinite alternate; }

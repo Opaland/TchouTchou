@@ -58,6 +58,12 @@ export function lireBilan(manque: Record<string, number>, trous: boolean): strin
   return `C’est fini ! Il manque ${direQuantites(manque)}.${trous ? ' Regarde les trous sur le plan.' : ''}`
 }
 
+/** La fête, dite en entier : la voix allumée, un lecteur d'écran se tait. */
+export function lireFete(manque: Record<string, number>, etoile: boolean): string {
+  const manquait = Object.keys(manque).length > 0 ? ` Il manquait ${direQuantites(manque)}.` : ''
+  return `Bravo, tu l’as monté ! ${etoile ? 'Ton étoile est allumée.' : 'Il est rangé dans « Mes circuits ».'}${manquait}`
+}
+
 /** Seulement avec une voix de l'appareil : sans elle, le navigateur en choisirait une, peut-être en ligne. */
 function direAuPetit(phrase: string) {
   const voix = voixFrancaise()
@@ -107,5 +113,9 @@ export function useLecture(etape: string, phrase: string, seule: string) {
     }
     setAllume(!parle)
   }
-  return { possible, parle, basculer }
+  /** Redit l'étape, si la voix est allumée. */
+  const redire = () => {
+    if (parle) direAuPetit(seule)
+  }
+  return { possible, parle, basculer, redire }
 }
