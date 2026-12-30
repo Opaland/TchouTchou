@@ -10,6 +10,7 @@ import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { MarqueMonte } from './Monte'
+import { NomCircuit } from './NomCircuit'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { useSansDoubleAppui } from './appui'
@@ -61,6 +62,7 @@ const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, lar
         {monte && <MarqueMonte monte={monte} />}
       </div>
       <Coeur nom={circuit.nom} garde={!retire} basculer={() => toucher(circuit)} />
+      <NomCircuit circuit={circuit} retire={retire} />
     </li>
   )
 })

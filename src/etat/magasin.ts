@@ -11,6 +11,7 @@ import { rangerDecors, type DecorPose } from '../domaine/decor-pose'
 import { decorsDu, ecrireDecors, suivreRetouche } from '../domaine/decor-suit'
 import { ecarter, estEcarte, retablir } from '../domaine/ecartes'
 import { effacer, HISTORIQUE_VIDE, noter, rejouer, reprendAnnule, type Historique, type Quoi, type Sens } from '../domaine/historique'
+import { avecSonNom, renommer } from '../domaine/nommer'
 import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
@@ -138,6 +139,8 @@ interface Etat extends Donnees {
   /** `rattrapable` faux : la pièce disparaît sans proposer de la remettre (saisie en cours d'une pièce neuve). */
   definirPiece: (p: Piece | null, rattrapable?: boolean) => void
   basculerFavori: (c: Circuit) => void
+  /** Donne un nom à un circuit gardé ; sa fiche, si elle est ouverte, le prend aussi. Rien d'écrit : il garde le sien. */
+  renommerCircuit: (c: Circuit, nom: string) => void
   /** « Ne plus le proposer », et son contraire. */
   basculerEcart: (c: Circuit) => void
   /** `essai` : le lot est fait pour le coffret d'essai, la caisse étant vide. Il n'entre pas dans la mémoire de ce qui a été montré. */
@@ -408,6 +411,8 @@ export function suivre(brut: unknown, s: Etat): Partial<Etat> {
   return {
     ...lu,
     ...(perime || s.propositions === null ? { propositions: changeDeCotes(brut) ? null : relire((brut as { lot?: unknown }).lot), graine: sain.graine, memoireAvant: null } : {}),
+    // Renommé dans l'autre onglet : la fiche ouverte ici le suit.
+    ...(lu.favoris?.some((f) => f.circuit.id === s.ouvert?.id) ? { ouvert: avecSonNom(lu.favoris, s.ouvert!) } : {}),
     ...('piece' in lu ? { pieceVenue: s.pieceVenue + 1 } : {}),
     // « Annuler » remettrait les circuits d'avant, sans ce que l'autre onglet vient d'y ranger.
     ...('favoris' in lu || 'ecartes' in lu || 'montesRetires' in lu ? { marquage: null } : {}),
@@ -559,6 +564,9 @@ export const useMagasin = create<Etat>()(
       },
       ouvrir: (ouvert, vue = 'plan') => {
         if (!ouvert) oublierFragment()
+        const { favoris, defis, collection } = get()
+        // Gardé sous un nom à lui, il le porte aussi quand on l'ouvre depuis les idées. Un défi et une vignette gardent leur titre.
+        if (ouvert && !defis && !collection) ouvert = avecSonNom(favoris, ouvert)
         set({ ouvert, vueOuverture: vue, pieceOuverte: false, marquage: null, dejaGarde: null, recu: null, paire: null })
       },
       paire: null,
@@ -686,6 +694,13 @@ export const useMagasin = create<Etat>()(
           const favoris = garder(s.favoris, c, Date.now())
           if (favoris !== s.favoris) return { favoris, ...ecart, marquage: null }
           return { marquage: { id: c.id, sens: 'plein', avant: s.favoris, avantOublies: s.oublies, annule: false } }
+        }),
+      renommerCircuit: (c, saisi) =>
+        set((s) => {
+          const favoris = renommer(s.favoris, c, saisi)
+          const ouvert = s.ouvert?.id === c.id ? avecSonNom(favoris, s.ouvert) : s.ouvert
+          // « Annuler » un drapeau remettrait la liste d'avant, et l'ancien nom avec elle.
+          return favoris === s.favoris ? { ouvert } : { favoris, marquage: null, ouvert }
         }),
       basculerEcart: (c) =>
         set((s) => {

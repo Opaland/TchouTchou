@@ -26,6 +26,7 @@ import { Decorer, useDecors } from './Decorer'
 import { direRails } from './rails'
 import { useEchanges } from './echanges'
 import { BoutonMonte, Fete, MarqueMonte } from './Monte'
+import { NomCircuit } from './NomCircuit'
 import { DessinLoco } from './DessinLoco'
 import { DessinDecor } from './DessinDecor'
 import { Partage, useLienCircuit } from './Partage'
@@ -480,6 +481,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           </button>
         )}
       </div>
+      {garde && <NomCircuit circuit={circuit} />}
       <p className="note note-ecart" role="status">
         {ecarte ? typo('Circuit écarté : ce tracé ne sera plus proposé. Vous le retrouvez en bas de « Mes circuits ».') : ''}
       </p>
