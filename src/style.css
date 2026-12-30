@@ -225,6 +225,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
    du bouton, et ne descend pas sous 12 px. Un nom de plusieurs mots, « Train à grande vitesse », passe à la ligne entre deux mots. */
 .scene .choix-loco button { container-type: inline-size; }
 .scene .choix-loco button span { font-size: 12px; font-size: max(12px, min(0.8rem, 13cqi)); max-width: 100%; text-align: center; overflow-wrap: normal; hyphens: none; text-wrap: balance; }
+/* Lettres un rien serrées : « Train à grande » garde du blanc de chaque côté, même avec une police plus large. */
+.scene .choix-loco button[data-long] span { letter-spacing: -0.025em; }
 /* Fenêtre basse : une ligne de plus cacherait trop de la voie. La rangée défile de toute façon : le bouton au
    nom long prend deux places, et son nom reste sur une ligne. */
 @media (max-width: 47.99rem) and (max-height: 34rem) {
@@ -1380,7 +1382,7 @@ main:has(.atelier) { padding-bottom: 0; }
   .fiche .liste-pieces .nom-rail { flex: 1 1 7rem; min-width: min-content; }
   @media (max-width: 59.99rem) { .ecran-idees h1 { font-size: min(2.4rem, 17vw); } }
   /* « croisement », en un seul mot. */
-  @media (max-width: 59.99rem) { .fiche h1 { font-size: min(2.4rem, 14.5vw); } }
+  @media (max-width: 59.99rem) { .fiche:not(.montage) h1 { font-size: min(2.4rem, 14.5vw); } }
   .fiche .avis { padding-inline: min(1rem, 5.7vw); }
   /* « :where » : les boutons qui ont leurs propres marges (« Je ne l’ai pas », la scène, le guide) les gardent. */
   :where(.ecran-idees, .ecran-favoris, .fiche) .bouton { max-width: 100%; padding-inline: min(1.1rem, 6.2vw); overflow-wrap: break-word; }
