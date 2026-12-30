@@ -281,17 +281,20 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
     const menu = parseFloat(getComputedStyle(cadre.current ?? document.documentElement).getPropertyValue('--menu')) || 0
     const haut = 12
     const bas = (collee && barre.current ? barre.current.getBoundingClientRect().top : window.innerHeight - menu) - 4
-    const plan = cadre.current?.getBoundingClientRect()
-    if (!plan) return
+    const cadrePlan = cadre.current?.getBoundingClientRect()
+    const etabli = cadre.current?.parentElement?.getBoundingClientRect()
+    if (!cadrePlan || !etabli) return
+    // Le plan peut être collé en haut de l'écran, par-dessus les boutons : on raisonne sur sa place dans la page.
+    const plan = { top: etabli.top, bottom: etabli.top + cadrePlan.height, height: cadrePlan.height }
     // Le bas de ce qu'on veut voir : les boutons du meuble (sous le plan au téléphone, à côté sur un écran large).
     // Un plan plus haut que l'écran (téléphone couché) n'y tiendra pas : ce sont les boutons qu'on montre, à côté de lui.
-    const boutons = groupe.current?.getBoundingClientRect().bottom ?? 0
-    const fond = plan.height > bas - haut && boutons > 0 ? boutons : Math.max(plan.bottom, boutons)
+    const boutons = groupe.current?.getBoundingClientRect().bottom ?? plan.bottom
+    const fond = plan.height > bas - haut ? boutons : Math.max(plan.bottom, boutons)
     // Les boutons du meuble au-dessus de la barre ; s'ils y sont déjà, on remonte pour montrer le plan entier.
     let pas = fond > bas ? fond - bas : plan.top < haut ? -Math.min(haut - plan.top, bas - fond) : 0
     // Sur un écran trop petit pour tout montrer, c'est le meuble arrivé qui reste à l'écran.
-    const pose = dessin.getBoundingClientRect()
-    if (pose.top - pas < haut) pas = pose.top - haut
+    const pose = dessin.getBoundingClientRect().top - cadrePlan.top + plan.top
+    if (pose - pas < haut) pas = pose - haut
     if (Math.abs(pas) >= 1) window.scrollBy(0, pas)
   }, [arrive])
 
@@ -385,17 +388,19 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
           return (
             <div key={cle} className="mesure">
               <label htmlFor={`${id}-${cle}`}>{cle === 'largeur' ? 'Largeur' : 'Longueur'}</label>
-              <input
-                id={`${id}-${cle}`}
-                type="text"
-                inputMode="decimal"
-                value={texte[cle]}
-                aria-invalid={signale || undefined}
-                aria-describedby={signale ? `${id}-aide` : undefined}
-                onFocus={() => (avantSaisie.current = piece ? { largeur: piece.largeur, profondeur: piece.profondeur } : null)}
-                onChange={(e) => changer(cle, e.target.value)}
-              />
-              <span>cm</span>
+              <span className="saisie">
+                <input
+                  id={`${id}-${cle}`}
+                  type="text"
+                  inputMode="decimal"
+                  value={texte[cle]}
+                  aria-invalid={signale || undefined}
+                  aria-describedby={signale ? `${id}-aide` : undefined}
+                  onFocus={() => (avantSaisie.current = piece ? { largeur: piece.largeur, profondeur: piece.profondeur } : null)}
+                  onChange={(e) => changer(cle, e.target.value)}
+                />
+                cm
+              </span>
             </div>
           )
         })}

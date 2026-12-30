@@ -879,11 +879,13 @@ main:has(.atelier) { padding-bottom: 0; }
 }
 /* Écran assez haut : le plan reste en vue pendant qu'on règle le meuble choisi, et ce qui reçoit le focus s'arrête sous lui. */
 @media (min-height: 601px) {
-  .etabli .cadre-piece { position: sticky; top: 0; z-index: 1; }
+  /* Texte très grossi : le plan remonte assez pour laisser voir un champ sous lui. */
+  .ma-piece { --plan-haut: min(0px, 100dvh - var(--menu, 5.4rem) - var(--barre, 0px) - var(--plan-max, 30rem) - 13rem); }
+  .etabli .cadre-piece { position: sticky; top: var(--plan-haut); z-index: 1; }
 }
 @media (max-width: 35.99rem) and (min-height: 601px) {
   .etabli { display: flex; flex-direction: column; }
-  .etabli .a-cote :is(input, button) { scroll-margin-top: calc(var(--plan-max) + 3.5rem); }
+  .etabli .a-cote :is(input, button) { scroll-margin-top: calc(var(--plan-max) + 3.5rem + var(--plan-haut)); }
 }
 /* Téléphone, barre du bas collée : le plan laisse la place du message et des boutons du meuble au-dessus d'elle. */
 @media (max-width: 35.99rem) and (min-height: 601px) {
@@ -900,11 +902,20 @@ main:has(.atelier) { padding-bottom: 0; }
 .suivi p:empty { display: none; }
 .suivi p { font-weight: 600; }
 .meubles .bouton[aria-pressed='true'] { background: var(--jaune); border-color: var(--encre); color: var(--encre); }
-.espace.reglage-meuble { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1.25rem; align-items: start; }
+/* Les colonnes suivent la taille du texte : à 200 %, une seule, et rien ne sort de l'écran (issue 186). */
+.ma-piece { grid-template-columns: minmax(0, 1fr); }
+.ma-piece .etabli > *, .ma-piece .a-cote > *, .ma-piece .meubles li { min-width: 0; max-width: 100%; }
+.ma-piece > *, .ma-piece .bouton { min-width: 0; max-width: 100%; overflow-wrap: break-word; }
+.ma-piece .bouton { padding-inline: min(1.1rem, 4vw); gap: min(0.45rem, 2vw); }
+.ma-piece > .barre-bas { max-width: none; }
+.espace.reglage-meuble { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.6rem), 1fr)); gap: 0.75rem 1.25rem; align-items: start; }
 .reglage-meuble input { width: 100%; max-width: 7rem; }
-.espace.taille-piece { display: grid; grid-template-columns: max-content max-content 1fr; gap: 0.75rem 0.5rem; align-items: center; }
-.espace.taille-piece .mesure { display: contents; }
-.taille-piece label { font-weight: 600; }
+.espace.taille-piece { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.espace.taille-piece .mesure { flex-wrap: wrap; }
+.taille-piece label { font-weight: 600; flex: 0 0 4.8rem; }
+.ma-piece .saisie { white-space: nowrap; min-width: 0; }
+.taille-piece .saisie { flex: 1 1 8.5rem; }
+.ma-piece .saisie input { flex: 0 1 7rem; width: 7rem; min-width: 0; }
 .taille-piece .note { grid-column: 1 / -1; }
 .taille-piece input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
 /* « Voir les circuits » reste à portée de main, au-dessus du menu, aussi longue que soit la page. */

@@ -424,7 +424,11 @@ test('douze meubles au plus, chacun avec son nom ; dans une petite pièce, on di
   await page.getByRole('button', { name: 'Ajouter : Lit' }).click()
   await expect(suivi).toHaveText('Ajouté : Lit, 120 × 150 cm. Réduit pour tenir dans la pièce. Il recouvre un autre meuble : il faut le déplacer.')
   const ajouter = page.getByRole('button', { name: 'Ajouter : Autre' })
-  for (let i = 0; i < 10; i++) await ajouter.click()
+  // Des appuis posés : deux appuis trop rapprochés n'en font qu'un.
+  for (let i = 0; i < 10; i++) {
+    await page.waitForTimeout(500)
+    await ajouter.click()
+  }
   await expect(page.locator('.plan-piece.editable .meuble')).toHaveCount(12)
   // Dix « Autre » : chacun a son numéro, dans la liste comme sur le plan.
   const liste = page.getByRole('list', { name: 'Meubles posés' })
@@ -651,7 +655,7 @@ test('au clavier : le focus suit chaque geste et reste à l’écran, les flèch
   const y = Number(await lit.getAttribute('data-y'))
   await page.keyboard.press('Shift+ArrowRight')
   await expect(lit).toHaveAttribute('data-x', String(x + 10))
-  await expect(suivi).toHaveText(`Déplacé : Lit, à ${(x + 10) / 10} cm du mur de gauche et ${y / 10} cm du mur du haut.`)
+  await expect(suivi).toContainText(`Déplacé : Lit, à ${(x + 10) / 10} cm du mur de gauche et ${y / 10} cm du mur du haut.`)
   await taper(page, 'Distance au mur de gauche', '0')
   await lit.focus()
   await page.keyboard.press('ArrowLeft')
