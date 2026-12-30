@@ -4,6 +4,8 @@ import { contient, demandables, maximum, pas, reduites, type Voulu } from '../do
 import { PAIRES } from '../domaine/equivalences'
 import { RANGEMENT, type Inventaire } from '../domaine/pieces'
 import type { Cause } from '../domaine/solveur'
+import { bornes, davantage, moins, TAILLE_MIN } from '../domaine/taille'
+import { totalUtile } from '../domaine/couverture'
 import { useMagasin } from '../etat/magasin'
 import { Picto } from './Picto'
 import { typo } from './typo'
@@ -52,6 +54,7 @@ function toutAutoriser() {
   useMagasin.getState().definirVoulu({})
   useMagasin.getState().definirNeufs(false)
   useMagasin.getState().definirGrand(false)
+  useMagasin.getState().definirTaille(null)
   document.getElementById(OUVRIR)?.focus()
 }
 
@@ -62,8 +65,8 @@ export function revoirLesMontes() {
 }
 
 /** Ce que l'écran annonce une fois la recherche finie. La zone reste en place : sinon elle n'est pas lue. */
-export function Bilan({ trouvees, demande }: { trouvees: number | null; demande: Voulu }) {
-  const exige = Object.keys(demande).length > 0
+export function Bilan({ trouvees, demande, taille }: { trouvees: number | null; demande: Voulu; taille: number | null }) {
+  const exige = Object.keys(demande).length > 0 || taille !== null
   const texte =
     trouvees === null ? '' : trouvees === 0 ? 'Rien ne convient.' : `${trouvees} idée${trouvees > 1 ? 's' : ''}${exige ? ' avec votre demande' : ''}.`
   return (
@@ -107,6 +110,33 @@ function Rayon({ nom, voulu, children }: { nom: string; voulu: Voulu; children: 
   )
 }
 
+/** « environ 30 rails, de 27 à 33 » : l'écart accepté se dit avec le nombre. */
+const direTaille = (taille: number) => `environ ${taille} rails, de ${bornes(taille).join('\u00a0à\u00a0')}`
+
+/** Combien de rails, à peu près : deux gros boutons, qu'un enfant touche lui-même. Le mot dessous garde sa place, les boutons ne bougent pas. */
+function Taille({ max }: { max: number }) {
+  const { taille, definirTaille } = useMagasin()
+  if (max < TAILLE_MIN && taille === null) return null
+  const plus = davantage(taille, max)
+  // Éteint, un bouton garde le focus : `aria-disabled`, et l'appui ne fait rien.
+  const bouton = (eteint: boolean, n: number | null) => ({ type: 'button' as const, 'aria-disabled': eteint, onClick: () => !eteint && definirTaille(n) })
+  return (
+    <div className="taille-voulue" role="group" aria-labelledby="titre-taille">
+      <p id="titre-taille">{typo('Combien de rails ?')}</p>
+      <span className="compteur">
+        <button {...bouton(taille === null, moins(taille))} aria-label="Un circuit plus petit">
+          −
+        </button>
+        <output aria-label="Nombre de rails voulu">{taille ?? <span aria-label="Peu importe">?</span>}</output>
+        <button {...bouton(plus === taille, plus)} aria-label="Un circuit plus grand">
+          +
+        </button>
+      </span>
+      <p className="note">{typo(taille === null ? 'Peu importe.' : `${direTaille(taille).replace(/^e/, 'E')}.`)}</p>
+    </div>
+  )
+}
+
 /** « Je veux… » : la demande en une phrase, et le panneau pour la changer. `demande` est déjà bornée à la caisse. */
 /** `children` : ce qui partage la ligne du bouton, « Inventer un circuit ». */
 export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inventaire; cat: Catalogue; demande: Voulu; children?: ReactNode }) {
@@ -120,10 +150,10 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
   }
   const sortes = demandables(inventaire, cat)
   const posee = Object.keys(demande).length > 0
-  const { neufs, definirNeufs, grand, definirGrand } = useMagasin()
+  const { neufs, definirNeufs, grand, definirGrand, taille } = useMagasin()
   // Rien de monté encore : la question ne se pose pas.
   const desMontes = useMagasin((s) => s.favoris.some((f) => f.monte))
-  const sujet = grand ? `le plus grand circuit possible${neufs ? ', jamais monté' : ''}` : neufs && 'un circuit jamais monté'
+  const sujet = grand ? `le plus grand circuit possible${neufs ? ', jamais monté' : ''}` : taille !== null ? `un circuit ${neufs ? 'jamais monté ' : ''}d’${direTaille(taille)}` : neufs && 'un circuit jamais monté'
   const phrase = [sujet, posee && `au moins : ${liste(demande)}`].filter(Boolean).join(', avec ')
 
   const voirLesIdees = () => {
@@ -145,7 +175,7 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
 
   // « Tout autoriser » sur la ligne de ce qu'il défait : dans la rangée du dessous, il poussait « Inventer » et le train plus bas.
   // Panneau ouvert, elle est sous les compteurs : au-dessus, le premier choix les faisait descendre sous le doigt (issue 442).
-  const laDemande = (posee || neufs || grand) && (
+  const laDemande = (posee || neufs || grand || taille !== null) && (
     <div className="demande-posee">
       <p>{typo(`Je veux ${phrase}.`)}</p>
       <button type="button" className="bouton" onClick={toutAutoriser}>
@@ -169,6 +199,7 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
             <input type="checkbox" checked={grand} onChange={(e) => definirGrand(e.currentTarget.checked)} />
             Le plus grand circuit possible
           </label>
+          <Taille max={totalUtile(inventaire, cat)} />
           {(desMontes || neufs) && (
             <label className="case">
               <input type="checkbox" checked={neufs} onChange={(e) => definirNeufs(e.currentTarget.checked)} />
@@ -280,4 +311,36 @@ export function RienAvecDemande({ demande, proche, dansLaPiece }: { demande: Vou
   )
 }
 
-export type Explication = { cause: Cause; proche: Voulu }
+/** Aucun circuit n'a le nombre de rails demandé : le plus proche qu'on sache faire. */
+export function RienDeCetteTaille({ taille, proche, exige, dansLaPiece }: { taille: number; proche: number | undefined; exige: boolean; dansLaPiece: boolean }) {
+  const definirTaille = useMagasin((s) => s.definirTaille)
+  return (
+    <div className="rien">
+      <p className="avis">
+        {typo(
+          `Avec vos rails, je n’ai pas trouvé de circuit d’${direTaille(taille)}${exige ? ', avec tout ce que vous demandez' : ''}${dansLaPiece ? ', qui tienne dans cette pièce' : ''}.` +
+            (proche === undefined ? '' : ` Le plus proche : ${proche} rails.`),
+        )}
+      </p>
+      <div className="actions">
+        {proche !== undefined && (
+          <button
+            type="button"
+            className="bouton principal"
+            onClick={() => {
+              definirTaille(proche)
+              document.getElementById(OUVRIR)?.focus()
+            }}
+          >
+            {typo(`Chercher environ ${proche} rails`)}
+          </button>
+        )}
+        <button type="button" className={proche === undefined ? 'bouton principal' : 'bouton'} onClick={toutAutoriser}>
+          Tout autoriser
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export type Explication = { cause: Cause; proche: Voulu; rails?: number }

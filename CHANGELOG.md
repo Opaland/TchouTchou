@@ -21,6 +21,29 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L’application
+
+#### Nouveautés
+
+- **« Surprends-moi ».** Dans « Idées », sous le premier circuit, un gros bouton
+  ouvre tout de suite un circuit faisable avec la caisse, le train en marche. Tant
+  qu’il en reste, c’est un circuit jamais montré. Il suit « Je veux… », la pièce
+  dessinée et les circuits écartés.
+- **« Le circuit du jour ».** À côté, un circuit qui reste le même toute la journée
+  pour une même caisse et une même pièce, et change le lendemain. Si vous l’écartez,
+  un autre prend sa place.
+- **« Combien de rails ? »** Dans « Je veux… », deux gros boutons, moins et plus,
+  choisissent la taille du circuit. L’écart accepté est écrit : « environ 30 rails,
+  de 27 à 33 ». Quand c’est impossible, l’écran dit le nombre le plus proche et le
+  propose d’un appui.
+
+### Le moteur
+
+#### Nouveautés
+
+- **Chercher un circuit d’une taille donnée**, d’un rond de 8 rails à presque toute
+  une caisse de 500 pièces.
+
 ## 1.9.0 — 30 décembre 2026
 
 ### L’application

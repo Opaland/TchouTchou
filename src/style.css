@@ -1586,3 +1586,15 @@ main:has(.atelier) { padding-bottom: 0; }
 .pret-sans-reseau .attend { visibility: hidden; }
 .pret-sans-reseau p { display: flex; align-items: center; gap: 0.4rem; margin: 0; max-width: 30rem; min-height: 2.75rem; padding: 0.3rem 1rem; border-radius: 0.9rem; background: var(--vert); color: var(--blanc); font-weight: 700; box-shadow: 0 2px 10px rgb(0 0 0 / 0.3); pointer-events: auto; }
 @media print { .installer, .acces-installer, .pret-sans-reseau { display: none; } }
+
+/* « Surprends-moi » et « Le circuit du jour » : deux grosses cibles, côte à côte dès que les mots tiennent. */
+.surprise { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); gap: 0.7rem; }
+.surprise .bouton { min-height: 4.25rem; justify-content: center; font-size: 1.1rem; }
+.surprise > p { grid-column: 1 / -1; margin: 0; }
+.surprise > p:empty { position: absolute; }
+/* « Combien de rails ? » : les boutons font 60 px, un enfant les touche. Texte très grossi, ils cèdent à la largeur de l’écran. */
+.taille-voulue { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; justify-items: start; }
+.taille-voulue p { margin: 0; }
+.taille-voulue > p:first-child { font-weight: 700; }
+.je-veux .taille-voulue .compteur button { width: min(3.75rem, 26vw); height: min(3.75rem, 26vw); }
+.taille-voulue .compteur output { min-width: min(3.5rem, 22vw); font-size: 1.6rem; }
