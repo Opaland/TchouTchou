@@ -15,9 +15,9 @@ import { Plane } from '@babylonjs/core/Maths/math.plane'
 import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector'
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
-import type { Mesh } from '@babylonjs/core/Meshes/mesh'
+import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
-import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import type { ParticleSystem } from '@babylonjs/core/Particles/particleSystem'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
@@ -36,10 +36,10 @@ import { siegesDessines, type MondeFiche } from '../domaine/monde-fiche'
 import { NIVEAUX, niveaux } from '../../domaine/relief'
 import { paysage } from './paysage'
 import { creerCiel, TEMPS } from './ciel'
-import { creerEffets, fumee, precipitations, type Effets } from './effets'
+import { creerEffets, fumee, oeil, precipitations, teinterFumee, TOURS_DE_PLUIE, type Effets } from './effets'
 import type { Qualite } from './qualite'
 import { creerSocle } from '../../babylon/socle'
-import { allumer, auSol, figer, lumieres, marquerRepere, mouillee, peinture, lineaire, registre, rouleau, tourner, U, type Repere } from './outils'
+import { allumer, auSol, figer, lumieres, marquerRepere, mouillee, peinture, lineaire, registre, rouleau, silhouette, tourner, U, type Repere } from './outils'
 import { bonhomme, vehicule, type Objet } from './vehicules'
 import { piliers, rail } from './voie'
 
@@ -190,8 +190,24 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   for (const m of [...fixes, ...voies, ...nature.ombres, ...siens.filter((m) => (m.metadata as { ombre: boolean }).ombre)]) casters.add(m)
   // Le décor ne bouge jamais : sa place n'est calculée qu'une fois.
   for (const m of [...fixes, ...voies, ...siens]) m.freezeWorldMatrix()
+  // Une ombre n'a pas de couleur : tout ce qui ne bouge pas la porte d'un seul tenant, au lieu d'un dessin par matière.
+  const poses = [...fixes, ...voies].filter((m) => casters.has(m) && !m.hasThinInstances && m.isEnabled() && m.material?.backFaceCulling === true && !m.material.needAlphaBlending())
+  if (poses.length > 1) {
+    const bloc = silhouette(scene, 'ombre-du-decor', poses)
+    // Hors de vue de l'œil comme du miroir : seule l'ombre s'en sert.
+    bloc.layerMask = 0
+    bloc.isPickable = false
+    bloc.freezeWorldMatrix()
+    for (const m of poses) casters.delete(m)
+    casters.add(bloc)
+  }
 
   // Les lanternes des quais et le phare de la locomotive : allumés quand le jour baisse.
+  // Le phare d'abord : dans un autre ordre, chaque matière aurait deux calculs à préparer au lieu d'un.
+  const phare = new SpotLight('phare', Vector3.Zero(), new Vector3(1, -0.2, 0), 1.1, 6, scene)
+  phare.diffuse = new Color3(1, 0.9, 0.65)
+  phare.range = 110
+  phare.setEnabled(false)
   const lanternes = [...quais.values()].map((q, i) => {
     const l = new PointLight(`lanterne-${i}`, q.lanterne, scene)
     l.diffuse = new Color3(1, 0.72, 0.38)
@@ -199,10 +215,6 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     l.setEnabled(false)
     return l
   })
-  const phare = new SpotLight('phare', Vector3.Zero(), new Vector3(1, -0.2, 0), 1.1, 6, scene)
-  phare.diffuse = new Color3(1, 0.9, 0.65)
-  phare.range = 110
-  phare.setEnabled(false)
 
   // Les aiguillages : un gros bouton rond à toucher, et la voie ouverte qui s'allume.
   const marques: Marque[] = aiguillages(debut.reseau).map((a, i) => {
@@ -587,7 +599,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     ciel.animer(o.calme ? 0 : dt)
     if (!o.calme) nature.animer(dt)
     const menee = objets.get(choisi().id)?.find((x) => x.phare)
-    if (menee && phare.isEnabled()) {
+    if (menee && phare.intensity > 0) {
       const m = menee.racine.computeWorldMatrix(true)
       phare.position = Vector3.TransformCoordinates(menee.phare!.position, m)
       phare.direction = Vector3.TransformNormal(new Vector3(1, -0.16, 0), m).normalize()
@@ -596,6 +608,16 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
 
   // Le miroir de l'eau, seulement au niveau le plus fin.
   const miroirs: MirrorTexture[] = []
+  // Rien de ce qui se reflète ne bouge, sauf l'œil et les nuages, très lents : le miroir ne se refait que pour eux.
+  let reflet = { vue: '', brume: -1, age: 0, prete: false }
+  const refleter = (dt: number) => {
+    if (!miroirs.length) return
+    const vueCamera = oeil(camera)
+    reflet.age += dt
+    if (reflet.prete && reflet.vue === vueCamera && reflet.brume === scene.fogDensity && reflet.age < 0.25) return
+    reflet = { vue: vueCamera, brume: scene.fogDensity, age: 0, prete: reflet.prete || scene.isReady(false) }
+    for (const m of miroirs) m.resetRefreshCounter()
+  }
   const miroiter = () => {
     while (miroirs.length) miroirs.pop()!.dispose()
     for (const eau of nature.eaux) {
@@ -606,25 +628,60 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
       miroir.mirrorPlane = new Plane(0, -1, 0, eau.position.y)
       miroir.renderList = [ciel.dome, ...fixes, ...nature.reflets]
       miroir.level = 0.85
+      miroir.refreshRate = 0
       m.reflectionTexture = miroir
       miroirs.push(miroir)
     }
   }
 
+  // La pluie et la neige se gardent d'une fois sur l'autre : hors de la scène, elles ne coûtent rien.
+  const averses = new Map<Ambiance, ParticleSystem>()
   let pluie: ParticleSystem | null = null
+  const averse = (a: Ambiance): ParticleSystem | null => {
+    if ((a !== 'pluie' && a !== 'neige') || o.calme) return null
+    let f = averses.get(a)
+    if (!f) {
+      f = precipitations(scene, a, socle.qualite, camera.target.clone())
+      scene.removeParticleSystem(f)
+      averses.set(a, f)
+    }
+    return f
+  }
+  /** Tout refaire : à l'ouverture, et quand le niveau de rendu descend. */
   const mettreEffets = () => {
     const t = TEMPS[ambiance]
     effets?.detruire()
     const halos = scene.meshes.filter((m): m is Mesh => LUMINEUX.test(m.name))
     effets = creerEffets(scene, camera, ciel.soleil, casters, { qualite: socle.qualite, nuit: t.nuit, rayons: t.rayons, halos })
     nature.regler(socle.qualite)
-    pluie?.dispose(false)
-    pluie = (ambiance === 'pluie' || ambiance === 'neige') && !o.calme ? precipitations(scene, ambiance, socle.qualite, camera.target.clone()) : null
+    for (const f of averses.values()) f.dispose(false)
+    averses.clear()
+    pluie = null
+    // Une lumière de moins à prévoir, c'est un calcul plus court à préparer : juste celles de ce niveau.
+    const reg = registre(scene)
+    reg.lumieres = scene.lights.length
+    reg.sobre = socle.qualite !== 'maximum'
+    for (const m of scene.materials) if (m instanceof PBRMaterial) m.maxSimultaneousLights = lumieres(reg)
   }
 
+  /**
+   * Les lampes restent dans la scène, à force nulle le jour : les allumer changeait le nombre de lumières, et chaque
+   * matière refaisait son calcul d'un coup. L'image se figeait plusieurs secondes au premier soir. Au niveau économe,
+   * chaque lumière se paie trop cher en chaque point : elles ne s'y allument que le soir.
+   */
+  const allumerLampes = () => {
+    const { nuit } = TEMPS[ambiance]
+    const voulues = nuit > 0.3
+    for (const l of [phare, ...lanternes]) {
+      // Une lumière par quai coûte cher en chaque point : au niveau le plus fin seulement.
+      l.setEnabled(socle.qualite === 'maximum' || (l === phare && (voulues || socle.qualite === 'allege')))
+      l.intensity = voulues ? (l === phare ? 6000 : 420) * nuit : 0
+    }
+  }
   /** Le temps choisi : ciel, lumière, matières, lampes et effets. */
   const habiller = () => {
     const t = TEMPS[ambiance]
+    reflet.prete = false
     const reg = registre(scene)
     // L'appareil a pu descendre d'un cran : ce qui naît ensuite suit.
     reg.sobre = socle.qualite !== 'maximum'
@@ -636,23 +693,27 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     for (const m of reg.matieres.values()) {
       const { rugosite } = m.metadata as { rugosite: number }
       m.roughness = mouillee(rugosite, t.mouille)
-      m.maxSimultaneousLights = lumieres(reg.sobre)
       if (socle.qualite !== 'maximum' && m.clearCoat.isEnabled) m.clearCoat.isEnabled = false
     }
     allumer(scene, t.nuit)
-    for (const l of lanternes) {
-      // Une lumière par quai coûte cher en chaque point : au niveau le plus fin seulement.
-      l.setEnabled(t.nuit > 0.3 && socle.qualite === 'maximum')
-      l.intensity = 420 * t.nuit
+    allumerLampes()
+    for (const f of fumees.values()) teinterFumee(f, t.nuit)
+    effets?.regler({ nuit: t.nuit, rayons: t.rayons })
+    const suivante = averse(ambiance)
+    if (suivante !== pluie) {
+      if (pluie) scene.removeParticleSystem(pluie)
+      if (suivante) {
+        // Sans les gouttes de la dernière fois, restées là où l'on regardait alors.
+        suivante.reset()
+        scene.addParticleSystem(suivante)
+      }
+      pluie = suivante
     }
-    phare.setEnabled(t.nuit > 0.3)
-    phare.intensity = 6000 * t.nuit
-    for (const [id, f] of fumees) {
-      f.dispose(false)
-      const loco = objets.get(id)!.find((x) => x.cheminee)!
-      fumees.set(id, fumee(scene, id, loco.cheminee!, t.nuit))
-    }
-    mettreEffets()
+  }
+
+  /** À l'ouverture, il pleut ou il neige déjà : rien à montrer en attendant. */
+  const tomber = () => {
+    if (pluie) for (let i = 0; i < TOURS_DE_PLUIE; i++) pluie.animate(true)
   }
 
   scene.onPointerObservable.add((info) => {
@@ -688,6 +749,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     suivre(dt)
     // La distance change avec le doigt, et avec la forme de l'écran.
     brumer()
+    refleter(dt)
+    effets?.rafraichir()
     if (pluie) (pluie.emitter as Vector3).set(camera.target.x, 0, camera.target.z)
     // Le net est sur ce qu'on regarde ; d'en haut, tout le jeu reste net.
     effets?.nettete(vue === 'suivre' ? Vector3.Distance(camera.position, camera.target) : null)
@@ -698,7 +761,9 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   animer(0)
   miroiter()
   definirVue('table')
+  mettreEffets()
   habiller()
+  tomber()
   socle.tourner({
     chaqueTour: o.image,
     dessiner,
@@ -707,7 +772,9 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     },
     alleger: () => {
       miroiter()
+      mettreEffets()
       habiller()
+      tomber()
     },
   })
 
@@ -785,6 +852,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     detruire() {
       socle.arreter()
       effets?.detruire()
+      // Hors de la scène, l'averse qui ne tombe pas ne partirait pas avec elle.
+      for (const f of averses.values()) f.dispose(false)
       mesures.dispose()
       socle.detruire()
     },

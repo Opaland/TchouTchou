@@ -41,13 +41,15 @@ interface Registre {
   vernis: boolean
   /** Moins de facettes : hors du niveau le plus fin, chaque sommet se paie à chaque image. */
   sobre: boolean
+  /** Combien de lumières il y a dans la scène : une matière née plus tard compte comme les autres, et partage leur calcul. */
+  lumieres: number
 }
 
 const registres = new WeakMap<Scene, Registre>()
 
 export function registre(scene: Scene): Registre {
   let r = registres.get(scene)
-  if (!r) registres.set(scene, (r = { matieres: new Map(), plates: new Map(), etat: { neige: 0, mouille: 0, nuit: 0 }, vernis: false, sobre: false }))
+  if (!r) registres.set(scene, (r = { matieres: new Map(), plates: new Map(), etat: { neige: 0, mouille: 0, nuit: 0 }, vernis: false, sobre: false, lumieres: 8 }))
   return r
 }
 
@@ -117,7 +119,7 @@ const BASE: Record<Genre, { rugosite: number; metal: number; neige: number; moti
 /** Mouillée, une matière est plus lisse : elle luit. */
 export const mouillee = (rugosite: number, mouille: number) => rugosite * (1 - 0.6 * mouille)
 /** Combien de lumières une matière compte à la fois. */
-export const lumieres = (sobre: boolean) => (sobre ? 3 : 8)
+export const lumieres = ({ sobre, lumieres }: Registre) => Math.min(sobre ? 3 : 8, lumieres)
 
 /** Une matière par couleur, genre et motif, et par scène. */
 export function peinture(scene: Scene, couleur: string, o: Reglage = {}): PBRMaterial {
@@ -133,7 +135,7 @@ export function peinture(scene: Scene, couleur: string, o: Reglage = {}): PBRMat
   m.metallic = base.metal
   // Née sous la pluie, elle luit déjà ; hors du niveau le plus fin, elle compte autant de lumières que les autres.
   m.roughness = mouillee(base.rugosite, reg.etat.mouille)
-  m.maxSimultaneousLights = lumieres(reg.sobre)
+  m.maxSimultaneousLights = lumieres(reg)
   if (nom) m.albedoTexture = motif(scene, nom, o.echelle)
   if (genre === 'sol' || nom === 'tuiles' || nom === 'planches') {
     m.bumpTexture = relief(scene, nom!, nom === 'tuiles' ? 5 : genre === 'sol' ? 1.6 : 2.5, o.echelle)
@@ -310,6 +312,33 @@ export function figer(maillages: Mesh[], parent?: TransformNode): Mesh[] {
     if (parent) fondu.parent = parent
     return fondu
   })
+}
+
+/** La forme seule de plusieurs objets posés, d'un seul tenant : ni couleur ni motif, juste de quoi porter une ombre. */
+export function silhouette(scene: Scene, nom: string, maillages: Mesh[]): Mesh {
+  const positions: number[] = []
+  const normals: number[] = []
+  const indices: number[] = []
+  for (const m of maillages) {
+    const base = positions.length / 3
+    const w = m.computeWorldMatrix(true)
+    const p = m.getVerticesData('position')!
+    const n = m.getVerticesData('normal')!
+    for (let i = 0; i < p.length; i += 3) {
+      positions.push(...Vector3.TransformCoordinates(new Vector3(p[i], p[i + 1], p[i + 2]), w).asArray())
+      normals.push(...Vector3.TransformNormal(new Vector3(n[i], n[i + 1], n[i + 2]), w).normalize().asArray())
+    }
+    const ind = m.getIndices()!
+    // Un objet en miroir tourne ses triangles à l'envers.
+    const [b, c] = w.determinant() < 0 ? [2, 1] : [1, 2]
+    for (let i = 0; i < ind.length; i += 3) indices.push(base + ind[i]!, base + ind[i + b]!, base + ind[i + c]!)
+  }
+  const data = new VertexData()
+  Object.assign(data, { positions, normals, indices })
+  const un = new Mesh(nom, scene)
+  data.applyToMesh(un)
+  un.material = maillages[0]!.material
+  return un
 }
 
 /** La forme d'une gare, à plat dans un carré d'une unité : la couleur ne dit jamais tout. */

@@ -35,3 +35,10 @@ export const moinsFin = (q: Qualite): Qualite => NIVEAUX[Math.min(NIVEAUX.length
 
 /** En dessous de ce nombre d'images par seconde, on allège. */
 export const SEUILS: Record<Qualite, number> = { maximum: 28, allege: 22, econome: 0 }
+
+/**
+ * L'écart entre deux images (`reel`, en secondes) dit-il quelque chose de l'appareil ? Pas après une mise en veille, ni
+ * quand le navigateur ne donne plus qu'un battement par seconde à une page couverte : l'image, elle, n'a demandé
+ * qu'un court `travail`.
+ */
+export const mesurable = (reel: number, travail: number) => reel <= 3 && !(Math.abs(reel - 1) < 0.06 && travail < 0.1)
