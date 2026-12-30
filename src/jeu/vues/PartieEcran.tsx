@@ -112,6 +112,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   const [message, setMessage] = useState('')
   const [choc, setChoc] = useState(false)
   const [aConfirmer, setAConfirmer] = useState(false)
+  const [dureeFete, setDureeFete] = useState(0)
   const fini = tableau.etoiles > 0
   // « Rejouer » ou un animal touchés deux fois : le second appui ne doit pas lancer la partie qui s'ouvre dessous.
   // Et la carte de fin vient sous le doigt qui appuyait sur « Arrêt » : cet appui-là n'est pas pour elle.
@@ -220,6 +221,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
               if (sonPermis.current) jouerFete()
               fete = creerFete(p, vainqueur || choisi.current, calme || !lirePreferences().secousses)
               dessin.feter(fete)
+              setDureeFete(fete.duree)
             }
           }
           depuis += dt
@@ -467,7 +469,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
         </div>
       </footer>
       {fini && (
-        <CarteFin joueur={joueur} etoiles={tableau.etoiles} record={record} bilan={tableau.bilan} relais={relais} suivant={suivant} rejouer={recommencer} retour={retour} />
+        <CarteFin joueur={joueur} etoiles={tableau.etoiles} record={record} bilan={tableau.bilan} relais={relais} duree={dureeFete} suivant={suivant} rejouer={recommencer} retour={retour} />
       )}
     </div>
   )

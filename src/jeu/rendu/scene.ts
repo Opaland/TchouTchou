@@ -94,6 +94,8 @@ export interface SondeFete {
   sauts: number[]
   /** Le visage du train fêté, en points de la toile. */
   visage: { x: number; y: number }
+  /** Combien de panneaux de gare se voient encore. */
+  panneaux: number
   camera: number[]
 }
 
@@ -758,6 +760,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
       camera.lowerBetaLimit = camera.upperBetaLimit = null
       brumer()
       detacher()
+      // Le panneau de la gare passait devant ceux qui sautent.
+      for (const q of quais.values()) q.blason.setEnabled(false)
       // Plus rien à toucher : les boutons des aiguillages et la voie allumée laissent la place.
       for (const m of marques) for (const x of [m.bouton, ...m.lumiere]) x.setEnabled(false)
       for (const x of [...objets.values()].flat()) x.visage?.sourire(true)
@@ -792,6 +796,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
         duree: fete.duree,
         sauts: [...quais.values()].flatMap((q) => q.attente.getChildren().map((b) => (b as TransformNode).position.y)),
         visage: projeter([['v', (objets.get(fete.heros)!.find((x) => x.loco)!.racine.getChildren((n) => n.name === 'visage')[0] as TransformNode).getAbsolutePosition()]])['v']!,
+        panneaux: [...quais.values()].filter((q) => q.blason.isEnabled()).length,
         camera: camera.position.asArray(),
       } } : {}),
       fumees: fumees.size,

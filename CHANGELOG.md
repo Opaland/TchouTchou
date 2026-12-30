@@ -47,9 +47,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   Quand la mission est réussie, il sourit en grand : le train donne un coup de klaxon,
   fait un tour d’honneur et revient à sa gare, pendant que les voyageurs arrivés sautent
   sur leur quai. La carte « Bravo ! » se range à côté et ne cache rien ; on peut
-  continuer ou rejouer sans attendre la fin. Avec « moins d’animations », ou « Le train
-  tressaute » arrêté dans « Au calme », la fête est une image immobile. Pas encore
-  essayé sur un vrai téléphone.
+  continuer ou rejouer sans attendre la fin. Les confettis s’arrêtent avec elle. Avec
+  « moins d’animations », la fête est une image immobile ; avec « Le train tressaute »
+  arrêté dans « Au calme », le train ne fait pas de tour et personne ne saute. Pas
+  encore essayé sur un vrai téléphone.
 - **Jouer à deux : à qui le tour ?** Dans « Chef de gare », la carte « Bravo ! »
   montre l’animal de celui qui vient de jouer. À côté de « Rejouer », on touche
   l’animal d’un autre joueur : il refait le même niveau, et ses étoiles vont à lui.

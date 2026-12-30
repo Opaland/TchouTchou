@@ -6,7 +6,7 @@ interface Etat {
   vue: string
   gagnee: boolean
   rames: Array<{ vitesse: number }>
-  fete?: { genre: string; temps: number; duree: number; sauts: number[]; visage: { x: number; y: number }; camera: number[] }
+  fete?: { genre: string; temps: number; duree: number; sauts: number[]; visage: { x: number; y: number }; panneaux: number; camera: number[] }
 }
 
 const toile = (page: Page) => page.getByRole('img', { name: 'La table de rails en trois dimensions' })
@@ -41,6 +41,23 @@ test('la fête : le train roule, on voit son visage et ceux qui sautent, la cart
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-jeu-v1') ?? '{}').depart)).toBeGreaterThan(0)
   await expect.poll(async () => (await fete(page))?.genre).toBe('boucle')
   await expect.poll(async () => Math.max(...(await fete(page))!.sauts), { intervals: [50] }).toBeGreaterThan(0.5)
+  // Le panneau de la gare ne passe pas devant ceux qu'on fête.
+  expect((await fete(page))!.panneaux).toBe(0)
+  // Les confettis tombent le temps de la fête, puis plus rien : le dernier a fini sa chute avant elle.
+  const { duree } = (await fete(page))!
+  const fins = await page.locator('.jeu-confettis i').evaluateAll((es) => es.map((e) => Number(e.getAnimations()[0]!.effect!.getComputedTiming().endTime) / 1000))
+  expect(fins).toHaveLength(24)
+  expect(Math.max(...fins)).toBeLessThanOrEqual(duree + 0.01)
+  expect(Math.min(...fins)).toBeGreaterThan(duree - 2.7)
+  // Les étoiles gagnées se voient sur la carte crème : 3 pour 1 au moins.
+  const contraste = await page.locator('.jeu-bravo > .jeu-etoiles').evaluate((e) => {
+    const clarte = (c: string) => {
+      const [r, v, b] = c.match(/[\d.]+/g)!.slice(0, 3).map((n) => (Number(n) / 255 <= 0.03928 ? Number(n) / 255 / 12.92 : ((Number(n) / 255 + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r! + 0.7152 * v! + 0.0722 * b!
+    }
+    return (clarte(getComputedStyle(e.parentElement!).backgroundColor) + 0.05) / (clarte(getComputedStyle(e).color) + 0.05)
+  })
+  expect(contraste).toBeGreaterThanOrEqual(3)
   // La table et la carte se partagent l'écran, à toutes les tailles.
   const taille = page.viewportSize()!
   for (const [largeur, hauteur] of [[390, 844], [320, 568], [740, 360], [820, 1180]] as const) {
@@ -48,6 +65,9 @@ test('la fête : le train roule, on voit son visage et ceux qui sautent, la cart
     const [table, bravo] = [(await toile(page).boundingBox())!, (await page.locator('.jeu-bravo').boundingBox())!]
     expect(table.y + table.height <= bravo.y + 1 || table.x + table.width <= bravo.x + 1, `${largeur} × ${hauteur} : la carte couvre la table`).toBe(true)
     expect(table.width * table.height, `${largeur} × ${hauteur}`).toBeGreaterThan(largeur * hauteur * 0.28)
+    // Téléphone couché : la carte n'est pas plus large que la fête.
+    if (hauteur === 360) expect(table.width, 'la fête, téléphone couché').toBeGreaterThan(bravo.width)
+    if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/fete-${largeur}x${hauteur}.png` })
   }
   await page.setViewportSize(taille)
   // Tout au long du tour, le visage reste dans l'image.

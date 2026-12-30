@@ -119,6 +119,21 @@ describe('le tour d’honneur', () => {
     memePlace(f.vue, p)
   })
 
+  it('au retour il recule : ses roues tournent à l’envers', () => {
+    const f = creerFete(creerPartie(impasse(4), cat), 'rouge')
+    const r = f.vue.rames[0]!
+    const sens = new Set<string>()
+    while (f.temps < f.duree) {
+      const avant = r.tete
+      avancerFete(f, PAS)
+      // En pleine marche : au changement de sens, un même pas de temps porte un peu des deux.
+      if (Math.abs(r.tete - avant) < 5) continue
+      expect(Math.sign(r.vitesse), `à ${f.temps.toFixed(2)} s`).toBe(Math.sign(r.tete - avant))
+      sens.add(r.tete > avant ? 'aller' : 'retour')
+    }
+    expect([...sens]).toEqual(['aller', 'retour'])
+  })
+
   it('sans la place de bouger, il reste et les autres sautent quand même', () => {
     const p = creerPartie(impasse(2, { trains: [{ ...niveau('depart').trains[0]!, seg: 'voie', s: 405, vehicules: ['locomotive', 'wagon', 'wagon', 'wagon'] }] }), cat)
     expect(longueurDe(p.rames[0]!)).toBeGreaterThan(p.reseau.segments.get('voie')!.longueur - 80)
