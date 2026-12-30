@@ -673,18 +673,26 @@ test('la vue 3D reste légère : peu d’objets à dessiner, peu de triangles', 
 test('les commandes du train sont assez grosses pour un doigt de quatre ans', async ({ page }) => {
   const erreurs = surveiller(page)
   await ouvrir(page, 'Le petit tour', 'Dans la locomotive')
-  await page.getByRole('button', { name: 'Changer de train' }).click()
-  const boutons = page.locator('.scene button')
-  const nombre = await boutons.count()
-  expect(nombre).toBeGreaterThanOrEqual(13)
-  for (let i = 0; i < nombre; i++) {
-    const b = boutons.nth(i)
-    const t = await taille(b)
-    const nom = (await b.getAttribute('aria-label')) ?? (await b.textContent())
-    expect(t.largeur, `largeur de « ${nom} »`).toBeGreaterThanOrEqual(60)
-    expect(t.hauteur, `hauteur de « ${nom} »`).toBeGreaterThanOrEqual(60)
-    expect(await estPeint(b), `« ${nom} » est atteignable`).toBe(true)
+  /** Chaque bouton visible de la scène, mesuré ; rend leur nombre. */
+  const mesurer = async () => {
+    const boutons = page.locator('.scene button').filter({ visible: true })
+    const nombre = await boutons.count()
+    for (let i = 0; i < nombre; i++) {
+      const b = boutons.nth(i)
+      const t = await taille(b)
+      const nom = (await b.getAttribute('aria-label')) ?? (await b.textContent())
+      expect(t.largeur, `largeur de « ${nom} »`).toBeGreaterThanOrEqual(60)
+      expect(t.hauteur, `hauteur de « ${nom} »`).toBeGreaterThanOrEqual(60)
+      expect(await estPeint(b), `« ${nom} » est atteignable`).toBe(true)
+    }
+    return nombre
   }
+  // Fermé, puis ouvert : le bouton « Pupitre » s'efface pendant qu'on choisit son train.
+  await expect(page.getByRole('button', { name: 'Pupitre' })).toBeVisible()
+  const fermes = await mesurer()
+  await page.getByRole('button', { name: 'Changer de train' }).click()
+  await expect(page.getByRole('group', { name: 'Choisir le train' }).getByRole('button')).toHaveCount(8)
+  expect(await mesurer()).toBeGreaterThanOrEqual(fermes - 1 + 8)
   expect(erreurs).toEqual([])
 })
 
