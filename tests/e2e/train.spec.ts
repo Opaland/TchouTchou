@@ -1003,6 +1003,7 @@ for (const fenetre of [
   { nom: 'téléphone debout, haut et étroit', width: 360, height: 800, rangees: 1, defile: true },
   { nom: 'téléphone couché', width: 844, height: 390, rangees: 1, defile: false },
   { nom: 'ordinateur', width: 1280, height: 800, rangees: 1, defile: false },
+  { nom: 'fenêtre basse, juste avant la rangée de huit', width: 768, height: 400, rangees: 1, defile: true },
   // Entre le téléphone et l'ordinateur : quatre trains par rangée.
   { nom: 'tablette debout', width: 600, height: 900, rangees: 2, defile: false },
   // Trop petits pour une grille : une seule rangée, qui défile sous le doigt.
@@ -1090,8 +1091,8 @@ for (const fenetre of [
     expect(mesures.defile).toBe(fenetre.defile)
     expect(mesures.debords).toEqual(Array(8).fill(false))
     expect(mesures.dessinsDehors).toEqual(Array(8).fill(false))
-    // Un enfant qui commence à lire déchiffre le nom : jamais plus petit que 11 px.
-    expect(Math.min(...mesures.polices), `tailles des noms : ${mesures.polices.join(', ')}`).toBeGreaterThanOrEqual(11)
+    // Un enfant qui commence à lire déchiffre le nom : jamais plus petit que 12 px.
+    expect(Math.min(...mesures.polices), `tailles des noms : ${mesures.polices.join(', ')}`).toBeGreaterThanOrEqual(12)
     type Boite = { g: number; h: number; d: number; b: number }
     const seChevauchent = (a: Boite, b: Boite) => a.g < b.d - 0.5 && b.g < a.d - 0.5 && a.h < b.b - 0.5 && b.h < a.b - 0.5
     const visibles = mesures.choix.filter((r) => r.d - r.g > 0.5)
@@ -1224,7 +1225,7 @@ test('en mode casque il ne reste qu’un bouton, au milieu, pour en sortir', asy
   expect(await estPeint(boutons)).toBe(true)
   // Le train continue à l'allure choisie.
   await expect.poll(() => vitesse(page), { timeout: 15_000 }).toBeGreaterThan(200)
-  await boutons.click()
+  await deuxAppuis(boutons)
   await expect(page.locator('.scene')).toHaveAttribute('data-casque', 'false')
   await expect(page.getByRole('button', { name: 'Rouler vite' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: 'Mode casque' })).toBeVisible()
@@ -1339,4 +1340,32 @@ test('ouvrir et refermer la vue en relief douze fois rend chaque fois la carte g
   await page.getByRole('button', { name: 'Plan', exact: true }).click()
   await expect.poll(vivants).toBe(0)
   expect(erreurs).toEqual([])
+})
+
+test('une scène qui échoue à se construire rend la carte graphique, et l’écran le dit', async ({ page }) => {
+  await page.addInitScript(() => {
+    const contextes: WebGLRenderingContext[] = []
+    const origine = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+      const ctx = (origine as (...a: unknown[]) => unknown).apply(this, args)
+      if (ctx && String(args[0]).startsWith('webgl') && !contextes.includes(ctx as WebGLRenderingContext)) contextes.push(ctx as WebGLRenderingContext)
+      return ctx
+    } as typeof origine
+    // La scène suit la taille de sa toile : le navigateur le lui refuse, une fois la carte graphique prise.
+    const Vrai = window.ResizeObserver
+    window.ResizeObserver = class extends Vrai {
+      observe(cible: Element, options?: ResizeObserverOptions) {
+        if (cible instanceof HTMLCanvasElement) throw new Error('refusé')
+        super.observe(cible, options)
+      }
+    }
+    Object.assign(window, { contextesPerdus: () => contextes.map((c) => c.isContextLost()) })
+  })
+  await page.goto('/#circuit=LGGGGLGGGG&nom=Essai')
+  await page.getByRole('button', { name: 'En relief' }).click()
+  await expect(page.getByText('ne sait pas afficher la 3D')).toBeVisible({ timeout: 30_000 })
+  const perdus = () => page.evaluate(() => (window as unknown as { contextesPerdus: () => boolean[] }).contextesPerdus())
+  // Celui de l'essai, et celui de la scène.
+  await expect.poll(async () => (await perdus()).length).toBeGreaterThanOrEqual(2)
+  await expect.poll(async () => (await perdus()).every(Boolean)).toBe(true)
 })

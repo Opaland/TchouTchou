@@ -177,3 +177,17 @@ test('au calme : les bruits du train « coupés » se taisent, « doux » baisse
   expect(doux).toBeLessThan(normal * 0.6)
   expect(coupe).toBeLessThan(0.0001)
 })
+
+test('tout « coupé » au calme : en relief, « Son » est éteint, et le toucher dit où le remettre', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tchoutchou-train-v1', JSON.stringify({ son: true, volumes: { train: 'coupe', voix: 'coupe', ambiance: 'coupe' } })))
+  await page.goto('/#circuit=LGGGGLGGGG&nom=Essai')
+  await page.getByRole('button', { name: 'En relief' }).click()
+  const son = page.getByRole('button', { name: 'Son', exact: true })
+  await expect(son).toHaveAttribute('aria-pressed', 'false')
+  await son.click()
+  await expect(page.getByText('Le son est coupé dans Réglages')).toBeVisible()
+  await expect(son).toHaveAttribute('aria-pressed', 'false')
+  // Le réglage du son, lui, n'a pas bougé : le remettre au calme suffit.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1')!).son)).toBe(true)
+  await expect(page.getByText('Le son est coupé dans Réglages')).toHaveCount(0)
+})
