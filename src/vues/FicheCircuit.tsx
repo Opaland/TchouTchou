@@ -16,6 +16,7 @@ import { encoder } from '../domaine/partage'
 import { direFiguresSansPlace, direSansPlace, direTunnelsEnTrop } from '../domaine/decor-suit'
 import { situer } from '../domaine/decor-pose'
 import { ecartees } from '../domaine/echange'
+import { useJeuTranquille } from '../etat/jeuTranquille'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { compterPas, reprise } from '../domaine/montage'
@@ -57,6 +58,7 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const { cotes, inventaire, favoris, basculerFavori, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, reves, croiser, vignette, montage: enRoute, ajouter, direAjout, paire, refermer } = useMagasin()
+  const tranquille = useJeuTranquille()
   // Ouvert depuis « Un deuxième circuit avec le reste » : on revient au premier, qui n'est peut-être rangé nulle part.
   const second = paire !== null && !paire.revenu
   // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
@@ -270,7 +272,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           {typo('Vous aviez déjà gardé ce circuit : le voici, avec son nom et ses dates. Il n’a pas été rangé une seconde fois.')}
         </p>
       )}
-      {placeMarque &&
+      {placeMarque && !tranquille &&
         (monte ? (
           <MarqueMonte monte={monte} />
         ) : (

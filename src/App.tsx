@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useJeu } from './jeu/etat'
 import { dernierAjout, useMagasin, type Onglet } from './etat/magasin'
 import { oublierPlace, rendrePlace, retenirPlace } from './etat/place'
+import { rangerRecompenses, useJeuTranquille } from './etat/jeuTranquille'
 import { accorder } from './etat/retour'
 import { nommerEcran } from './etat/titre'
 import { Atelier } from './vues/Atelier'
@@ -39,6 +40,11 @@ export function App() {
   const jouer = useJeu((s) => s.jouer)
   // Atelier ou circuit ouvert : un écran de travail, où le menu se range.
   const range = atelier || defis || collection || reves || croiser || ouvert !== null
+  // « Jeu tranquille » : un défi ou la collection encore ouverts se referment avant d'être peints.
+  const tranquille = useJeuTranquille()
+  useLayoutEffect(() => {
+    if (tranquille) rangerRecompenses()
+  }, [tranquille, atelier, defis, collection])
   // Le bouton « retour » du téléphone : l'historique repart d'accord avec ce qui est ouvert.
   useEffect(accorder, [])
   // Des pièces ajoutées depuis la fiche : les idées sont cherchées de nouveau, et ce qui est entré dans la caisse se dit en haut

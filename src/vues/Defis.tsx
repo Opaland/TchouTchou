@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { defis, type Defi } from '../domaine/defis'
 import { catalogue, indexer } from '../domaine/pieces'
+import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import type { Demande, Reponse } from '../solveur.worker'
@@ -96,6 +97,7 @@ export function Defis() {
 /** L'entrée des défis, la même dans « Idées » et dans « Mes circuits ». */
 export function BoutonDefis({ court = false }: { court?: boolean }) {
   const montrerDefis = useMagasin((s) => s.montrerDefis)
+  if (useJeuTranquille()) return null
   return (
     <button type="button" className="bouton" aria-label="Des défis" onClick={() => montrerDefis(true)}>
       <Icone nom="etoile" />

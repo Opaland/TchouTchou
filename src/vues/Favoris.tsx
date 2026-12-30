@@ -6,6 +6,7 @@ import { catalogue, indexer, type Inventaire } from '../domaine/pieces'
 import { tunnelsVoulus } from '../domaine/demande'
 import { aSortir } from '../domaine/validation'
 import type { Favori } from '../domaine/sauvegarde'
+import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { MarqueMonte } from './Monte'
@@ -66,6 +67,7 @@ const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, lar
 
 export function Favoris() {
   const { favoris, oublies, ecartes, cotes, montage, ouvrir, aller, basculerEcart, montrerCollection } = useMagasin()
+  const tranquille = useJeuTranquille()
   const [dit, setDit] = useState('')
   const resume = useRef<HTMLElement>(null)
   // Venu de l'écran que les écartés ont vidé : la liste promise s'ouvre d'elle-même.
@@ -76,10 +78,11 @@ export function Favoris() {
   const caisse = useCaisseDesAppuis(cat)
   const tunnels = tunnelsVoulus(useMagasin((s) => s.inventaire), useMagasin((s) => s.voulu))
   // Un circuit qu'on vient de ne plus garder reste à sa place, prêt à être repris : rien ne remonte sous le doigt.
-  const piles = useMemo(() => ranger(etalage(favoris, oublies)), [favoris, oublies])
+  const etales = useMemo(() => etalage(favoris, oublies), [favoris, oublies])
+  const piles = useMemo(() => ranger(etales), [etales])
   const retires = useMemo(() => new Set(oublies.map((o) => o.favori)), [oublies])
 
-  const collection = (
+  const collection = !tranquille && (
     <button type="button" className="bouton" onClick={() => montrerCollection(true)}>
       <Icone nom="collection" />
       Ma collection
@@ -99,7 +102,8 @@ export function Favoris() {
     if (t?.carte.isConnected) window.scrollBy(0, t.carte.getBoundingClientRect().top - t.haut)
   }, [oublies])
 
-  const lesPiles = [
+  // « Jeu tranquille » : une seule liste, sans compte ni ce qui reste à monter.
+  const lesPiles = tranquille ? [{ cle: 'gardes', nom: 'Gardés', contenu: etales, titre: 'Circuits gardés' }] : [
     { cle: 'preferes', nom: 'Tes préférés', contenu: piles.preferes },
     { cle: 'a-monter', nom: 'À monter', contenu: piles.aMonter },
     { cle: 'montes', nom: 'Déjà montés', contenu: piles.montes },
@@ -133,10 +137,12 @@ export function Favoris() {
         </>
       ) : (
         <>
-          <p className="chapo bilan-montes">
-            <Icone nom="drapeau" />
-            {typo(compteur(favoris, oublies.length))}
-          </p>
+          {!tranquille && (
+            <p className="chapo bilan-montes">
+              <Icone nom="drapeau" />
+              {typo(compteur(favoris, oublies.length))}
+            </p>
+          )}
           {/* En tête de liste : on n'a pas à défiler tous ses circuits pour en inventer un autre. */}
           <div className="actions entree-atelier">
             <BoutonInventer />

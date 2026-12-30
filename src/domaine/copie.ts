@@ -20,18 +20,24 @@ export const COPIE_MAX = 2_000_000
 
 const CATALOGUE = indexer(catalogue(COTES_DEFAUT))
 
+/** Les réglages oui ou non de l'appareil qui voyagent avec la copie : présents seulement s'ils sont allumés. */
+export const CONFORTS = ['jeuTranquille'] as const
+export type Conforts = Partial<Record<(typeof CONFORTS)[number], boolean>>
+/** Seul un vrai « oui » compte : absent, d'une version d'avant ou abîmé, le réglage est éteint. */
+const lireConforts = (d: Record<string, unknown>): Conforts => Object.fromEntries(CONFORTS.filter((c) => d[c] === true).map((c) => [c, true]))
+
 /** Le texte du fichier. Ce qui tient à l'appareil (idées déjà montrées, demandes « Je veux… », montage en cours, atelier ouvert, défis commencés) n'y va pas. */
-export function ecrireCopie(d: Donnees, maintenant: number, jeu?: object, appuisLents = false): string {
+export function ecrireCopie(d: Donnees, maintenant: number, jeu?: object, appuisLents = false, conforts: Conforts = {}): string {
   // Pendant un défi, c'est le circuit personnel mis de côté qui part, pas l'essai du défi.
   const brouillon = d.horsDefi ? d.horsDefi.brouillon : d.brouillon
   const autresCaisses = d.autresCaisses.map(({ id, nom, inventaire, materiel }) => ({ id, nom, inventaire, materiel }))
-  const donnees = { idCaisse: d.idCaisse, nomCaisse: d.nomCaisse, autresCaisses, inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, jeu, appuisLents: appuisLents || undefined }
+  const donnees = { idCaisse: d.idCaisse, nomCaisse: d.nomCaisse, autresCaisses, inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, jeu, appuisLents: appuisLents || undefined, ...lireConforts(conforts) }
   return sansCle(JSON.stringify({ application: APPLICATION, format: autresCaisses.length > 0 ? FORMAT : 1, date: new Date(maintenant).toISOString(), donnees }, null, 1))
 }
 
 export type RaisonRefus = 'vide' | 'trop-gros' | 'illisible' | 'etranger' | 'trop-recent' | 'rien-a-relire'
 /** `abimee` : ce n'est pas une copie mais une sauvegarde mise de côté, dont voici ce qui a pu être relu. */
-export type Lecture = { ok: true; donnees: Donnees; date: number | null; jeu: unknown; appuisLents?: boolean; abimee?: true } | { ok: false; raison: RaisonRefus }
+export type Lecture = { ok: true; donnees: Donnees; date: number | null; jeu: unknown; appuisLents?: boolean; conforts?: Conforts; abimee?: true } | { ok: false; raison: RaisonRefus }
 
 type Objet = Record<string, unknown>
 const objet = (v: unknown): Objet | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Objet) : null)
@@ -87,7 +93,7 @@ export function lireCopie(texte: string, maintenant: number): Lecture {
   // Une copie est toujours plus récente que le changement de cotes du 27/12/2026 : les siennes sont les vraies.
   const donnees = relire({ ...(o.donnees as Objet), espace: undefined, cotesRevues: true }, maintenant)
   const date = typeof o.date === 'string' ? Date.parse(o.date) : NaN
-  return { ok: true, donnees, jeu: (o.donnees as Objet).jeu, appuisLents: (o.donnees as Objet).appuisLents === true, date: Number.isFinite(date) && date <= maintenant + 86_400_000 ? date : null }
+  return { ok: true, donnees, jeu: (o.donnees as Objet).jeu, appuisLents: (o.donnees as Objet).appuisLents === true, conforts: lireConforts(o.donnees as Objet), date: Number.isFinite(date) && date <= maintenant + 86_400_000 ? date : null }
 }
 
 export interface Contenu {

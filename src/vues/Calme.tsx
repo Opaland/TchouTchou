@@ -32,7 +32,7 @@ export function Calme() {
   }
   return (
     <div className="calme">
-      <p>{typo('Pour une oreille sensible, une main lente, ou pour le soir. Ces réglages restent sur cet appareil ; seul « Appuis lents » part aussi avec la copie de secours.')}</p>
+      <p>{typo('Pour une oreille sensible, une main lente, ou pour le soir. Ces réglages restent sur cet appareil ; « Appuis lents » part aussi avec la copie de secours.')}</p>
       {FAMILLES.map((f) => (
         <fieldset key={f.id}>
           <legend>{f.nom}</legend>

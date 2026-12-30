@@ -3,6 +3,7 @@ import { emprise, type Circuit, type Element } from '../domaine/circuit'
 import { ecartees, proposerEchange, type Echange } from '../domaine/echange'
 import { appuiAPoser, compterPas, consigne, consigneAppui, etapeAPoser, reprise } from '../domaine/montage'
 import { catalogue, indexer } from '../domaine/pieces'
+import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { direMontage } from '../etat/titre'
@@ -194,6 +195,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   // Venu de la collection : l'étoile gagnée se voit sur la planche, on y va tout droit.
   // Sauf le deuxième circuit, trouvé avec le reste : il ramène au premier.
   const second = paire !== null && !paire.revenu
+  const tranquille = useJeuTranquille()
   const voirEtoile = collection && !second && Boolean(vientDEtreMarque)
   const etatFete = fete ? `monte-${fete.annule}` : ''
   useLayoutEffect(() => {
@@ -405,7 +407,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
                   <p>
                     {typo([absentes.length > 0 && 'Les trous sont entourés de pointillés sur le plan.', caisseConnue && 'Corrigez la caisse dans « Mes rails ».'].filter(Boolean).join(' '))}
                   </p>
-                  <p>{typo('Monté quand même ? Le drapeau est là pour le dire.')}</p>
+                  {!tranquille && <p>{typo('Monté quand même ? Le drapeau est là pour le dire.')}</p>}
                 </>
               )}
             </div>
@@ -454,7 +456,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           <>
             {/* Une fois touché, le bouton reste à sa place, enfoncé et sans effet : un second appui ne fait rien. */}
             <div className="monte-et-train">
-              <button
+              {!tranquille && <button
                 type="button"
                 ref={boutonMonte}
                 className={vientDEtreMarque ? 'bouton monte' : 'bouton monte principal'}
@@ -469,14 +471,14 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
               >
                 <Icone nom={vientDEtreMarque ? 'pose' : 'drapeau'} />
                 {typo('On l’a monté !')}
-              </button>
+              </button>}
               {boutonTrain}
             </div>
             {/* Loin du gros bouton et discret tant que rien n'est dit : un appui à côté ne quitte pas le guide. */}
             <button
               type="button"
               ref={sortie}
-              className={vientDEtreMarque ? 'bouton principal' : 'bouton discret'}
+              className={vientDEtreMarque || tranquille ? 'bouton principal' : 'bouton discret'}
               aria-disabled={garde.eteint || undefined}
               onClick={(e) => {
                 if (sortieTropTot(e.timeStamp)) return
