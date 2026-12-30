@@ -338,7 +338,7 @@ test('sans circuit gardé, ou quand aucun ne se joue, pas de raccourci', async (
   await ouvrirLeJeu(page)
   await expect(page.getByRole('button', { name: /^Mon circuit/ })).toHaveCount(0)
   await ouvrirLeJeu(page, {}, {}, [OUVERT])
-  await expect(bouton(page, 'Pas fini')).toBeVisible()
+  await expect(bouton(page, 'Pas fini, ne se joue pas')).toBeVisible()
   await expect(page.getByRole('button', { name: /^Mon circuit/ })).toHaveCount(0)
 })
 

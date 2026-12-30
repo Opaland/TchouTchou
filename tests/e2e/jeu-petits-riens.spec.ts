@@ -170,11 +170,12 @@ test('au clavier, le menu qui a défilé donne le focus au niveau à jouer', asy
 })
 
 test('au retour du jeu, la liste est où on l’avait laissée et le focus sur « Jouer »', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 568 })
   await page.goto('/')
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
-  await expect(page.getByRole('button', { name: /^Voir le train rouler/ }).nth(3)).toBeAttached()
-  await page.evaluate(() => window.scrollTo(0, 900))
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(800)
+  await expect(page.getByRole('button', { name: /^Voir le train rouler/ }).first()).toBeAttached()
+  await page.evaluate(() => window.scrollTo(0, 400))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
   const avant = await page.evaluate(() => window.scrollY)
   await page.getByRole('button', { name: 'Jouer', exact: true }).click()
   await page.getByRole('button', { name: 'Retour' }).click()
