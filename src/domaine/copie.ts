@@ -21,7 +21,7 @@ export const COPIE_MAX = 2_000_000
 const CATALOGUE = indexer(catalogue(COTES_DEFAUT))
 
 /** Les réglages oui ou non de l'appareil qui voyagent avec la copie : présents seulement s'ils sont allumés. */
-export const CONFORTS = ['jeuTranquille'] as const
+export const CONFORTS = ['jeuTranquille', 'lectureConfortable'] as const
 export type Conforts = Partial<Record<(typeof CONFORTS)[number], boolean>>
 /** Seul un vrai « oui » compte : absent, d'une version d'avant ou abîmé, le réglage est éteint. */
 const lireConforts = (d: Record<string, unknown>): Conforts => Object.fromEntries(CONFORTS.filter((c) => d[c] === true).map((c) => [c, true]))
