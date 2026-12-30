@@ -16,7 +16,11 @@ import { composerTrain, longueurTrain, MATERIEL_VIDE, voiePortante, type Materie
 import { APPROCHE_SONNETTE, dureeSonnette, franchit, piecesSonores, type PieceSonore } from '../domaine/sons'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import type { Inventaire } from '../domaine/pieces'
+import { placerCoffret } from '../domaine/coffret'
+import { donnerSurprises, placerSurprise, type GenreSurprise } from '../domaine/surprises'
 import { adoucir, CHAMP } from '../domaine/vue-douce'
+import { PLAFOND, TRIANGLES, viseeDe } from '../babylon/surprises'
+import { montrerSurprises } from './surprises'
 import { appuisPoses } from '../domaine/validation'
 import { creerCoffret } from './coffret'
 import { creerPays } from './decor'
@@ -101,6 +105,8 @@ export interface Sonde {
   paysage: { betes: number; sautPx: number; ailes: number; canards: number }
   /** Dans la locomotive : le champ de vision en degrés, et où tombe l'horizon, de 0 (en haut de l'image) à 1. */
   cabine: { douce: boolean; champ: number; horizon: number }
+  /** La surprise du paysage, s'il y en a une : ce qu'on en voit, de 0 à 1, et où, en pixels CSS. */
+  surprise: { genre: GenreSurprise; part: number; x: number; y: number } | null
   /** Le jeu de la gare : où s'arrêter, de combien la locomotive a dépassé le milieu du quai, et le voyage. `null` sans gare le long de la voie. */
   gare: (EtatGare & { arret: number; ecart: number; surLeQuai: number; enMontee: number; signal: boolean }) | null
 }
@@ -372,6 +378,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const coffret = creerCoffret(circuit, cat, largeur, decorPose)
   decor.add(coffret.groupe)
   reperes.push(...coffret.reperes)
+  // De temps en temps, une surprise ; aucune si les mouvements sont réduits, ou les secousses arrêtées dans « Au calme ».
+  const vueSurprises = montrerSurprises(decor)
+  const surprises = donnerSurprises(vueSurprises, (genre, alea) => placerSurprise(genre, circuit, cat, largeur, decorPose, placerCoffret(circuit, cat, largeur, decorPose), alea), !bouge.secousses)
 
   // Le chemin du train : points réguliers le long de la voie, sur le dessus du rail.
   const points = echantillonner(circuit, cat, 6)
@@ -567,6 +576,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const projete = new THREE.Vector3()
   const avantLoco = new THREE.Vector3()
   const dessin = { appels: 0, triangles: 0 }
+  /** L'image la plus coûteuse vue jusqu'ici, sans surprise : depuis la locomotive, on n'en voit qu'une partie. */
+  let plusLourde = 0
   let ecoute: ((ratio: number) => void) | null = null
   let entendre: Parameters<Scene3D['ecouterSonores']>[0] = null
   // Le jeu de la gare : des voyageurs sur le quai, qui montent quand le train s'arrête devant eux.
@@ -739,6 +750,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     soleil.color.set(a.teinte)
     pays.definirNuit(nuit)
     coffret.definirNuit(nuit)
+    vueSurprises.eclairer(nuit)
     clochettes.definirAspect(vue === 'ensemble', nuit)
     allumer()
   }
@@ -839,6 +851,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       b.o.scale.setScalar(3.5 + part * 11)
       b.o.material.opacity = (vue === 'locomotive' ? 0.5 : 0.85) * (1 - part)
     }
+    // Dans la pièce, on ne montre que le circuit.
+    if (!ar) surprises.avancer(dt, nuit, plusLourde + TRIANGLES <= PLAFOND)
     if (!calme) {
       temps += dt
       pays.animer(temps, dt)
@@ -874,6 +888,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     else rendu.render(scene, camera)
     dessin.appels = rendu.info.render.calls
     dessin.triangles = rendu.info.render.triangles
+    if (!surprises.etat()) plusLourde = Math.max(plusLourde, dessin.triangles)
   })
 
   /** Compte les demandes de caméra : quitter périme celle qui n'a pas encore abouti. */
@@ -953,6 +968,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         return [niveau, Math.round(((projete.x + 1) / 2) * toile.clientWidth), Math.round(((1 - projete.y) / 2) * toile.clientHeight)]
       }
       const points = reperes.map((r) => versEcran(r.niveau, r.point))
+      const surprise = surprises.etat()
+      const vuSurprise = surprise && versEcran(surprise.genre, new THREE.Vector3(...viseeDe(surprise)))
       const loco = train[0]
       if (loco && roulable) {
         points.push(versEcran('locomotive', new THREE.Vector3(0, 24, 0).applyMatrix4(loco.groupe.matrix)))
@@ -982,6 +999,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         paysage: { ...pays.mouvements(), sautPx: (pixelsPour100() * pays.mouvements().betes) / 100 },
         coupOeil,
         cabine: { douce: adoucie(), champ: camera.fov, horizon: 0.5 + (Math.tan(Math.asin(camera.getWorldDirection(projete).y)) / Math.tan((camera.fov * Math.PI) / 360)) / 2 },
+        surprise: surprise && { genre: surprise.genre, part: surprise.part, x: vuSurprise![1], y: vuSurprise![2] },
         oeil: regard(),
         gare: arret === null ? null : { ...voyage, tours: toursFaits, arret, ecart: ecartAuQuai(distance, arret, parcours.total), surLeQuai: pays.voyageursVisibles(), enMontee: pays.voyageursEnMontee(), signal: pays.signalVisible() },
       }
