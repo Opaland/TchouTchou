@@ -608,6 +608,34 @@ test('le train est vivant : roues qui tournent, caisse qui penche en courbe, wag
   expect(erreurs).toEqual([])
 })
 
+test('au coup de klaxon, l’œil du conducteur saute avec sa locomotive : il ne passe pas au travers du toit', async ({ page }) => {
+  await ouvrir(page, 'Le huit', 'Dans la locomotive')
+  await page.getByRole('button', { name: 'Changer de train' }).click()
+  await page.getByRole('button', { name: 'Tram-train de l’Ouest lyonnais' }).click()
+  await arreter(page)
+  // Chaque image peinte pendant le saut : de combien la caisse monte, et l'œil au-dessus d'elle.
+  const releve = await page.evaluate(async () => {
+    const toile = document.querySelector('canvas') as unknown as { sonde: () => { oeilSurCaisse: number; vehicules: { secousse: number }[] } }
+    const lire = () => ({ saut: toile.sonde().vehicules[0]!.secousse, oeil: toile.sonde().oeilSurCaisse })
+    const images = [lire()]
+    document.querySelector<HTMLButtonElement>('.avertisseur')!.click()
+    let saute = false
+    await new Promise<void>((fini) => {
+      const suivre = () => {
+        const i = lire()
+        images.push(i)
+        saute ||= i.saut > 1
+        if (saute && i.saut === 0) fini()
+        else requestAnimationFrame(suivre)
+      }
+      requestAnimationFrame(suivre)
+    })
+    return images
+  })
+  expect(Math.max(...releve.map((i) => i.saut)), 'la locomotive saute').toBeGreaterThan(1)
+  for (const { oeil } of releve) expect(oeil).toBeCloseTo(releve[0]!.oeil, 2)
+})
+
 test('la locomotive à vapeur fume quand elle roule et quand elle siffle', async ({ page }) => {
   const erreurs = surveiller(page)
   await ouvrir(page)
