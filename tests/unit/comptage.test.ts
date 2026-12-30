@@ -51,7 +51,7 @@ describe('validerReponse', () => {
   it('écarte un identifiant inconnu sans le recopier, et le signale', () => {
     const r = parPhoto({ photos: [photo([{ id: 'aiguillage-<b>x</b>', quantite: 3, confiance: 'sure' }, { id: 'pilier', quantite: 2, confiance: 'sure' }])] })!
     expect(r[0]!.quantites).toEqual({ pilier: 2 })
-    expect(r[0]!.remarques).toEqual(['Une réponse a été écartée : elle ne correspondait à aucune pièce connue.'])
+    expect(r[0]!.remarques).toEqual(['Une pièce inconnue n’a pas été comptée.'])
     expect(JSON.stringify(r)).not.toContain('aiguillage')
   })
 
@@ -120,6 +120,13 @@ describe('validerReponse', () => {
     expect(r[0]!.remarques).toEqual(['a b c d', 'abc gpj.exe x fin'])
   })
 
+  it('retire aussi les invisibles que l’on oublie, sans couper les mots, et borne les accents empilés', () => {
+    const r = parPhoto({ photos: [photo([], ['a\u061cb\u180ec\u{e0041}\u{e0042}d', 'loco\u00admo\u2060ti\u2061ve', `e${'\u0301'.repeat(199)} fin`])] })!
+    expect(r[0]!.remarques).toEqual(['a b c d', 'locomotive', `e${'\u0301'.repeat(3)} fin`])
+    // Les accents ordinaires, même décomposés, et les émojis restent.
+    expect(parPhoto({ photos: [photo([], ['e\u0301te\u0301 ❤️'])] })![0]!.remarques).toEqual(['e\u0301te\u0301 ❤️'])
+  })
+
   it('ne coupe pas une remarque au milieu d’un caractère', () => {
     const r = parPhoto({ photos: [photo([], ['x'.repeat(199) + '🚂🚂'])] })!
     expect(r[0]!.remarques).toEqual(['x'.repeat(199) + '🚂'])
@@ -127,7 +134,7 @@ describe('validerReponse', () => {
 
   it('laisse une place à la mention des réponses écartées', () => {
     const r = parPhoto({ photos: [photo([{ id: 'inconnue', quantite: 1, confiance: 'sure' }], ['a', 'b', 'c', 'd', 'e', 'f'])] })!
-    expect(r[0]!.remarques).toEqual(['a', 'b', 'c', 'd', 'Une réponse a été écartée : elle ne correspondait à aucune pièce connue.'])
+    expect(r[0]!.remarques).toEqual(['a', 'b', 'c', 'd', 'Une pièce inconnue n’a pas été comptée.'])
   })
 
   it('garde une remarque hostile comme simple texte, sans la transformer', () => {
@@ -218,7 +225,8 @@ describe('fusionner', () => {
     const remarques = fusionner({ parPhoto: [bavard, bavard, bavard, bavard, bavard, bavard], douteux: false }).remarques
     expect(remarques).toHaveLength(12)
     // Chaque photo a son tour, la dernière comme la première ; ce qui est tu est compté.
-    expect(remarques.slice(0, 7)).toEqual(['Photo 1 : a', 'Photo 2 : a', 'Photo 3 : a', 'Photo 4 : a', 'Photo 5 : a', 'Photo 6 : a', 'Photo 1 : b'])
+    // Chaque photo a sa part, et elles se lisent photo par photo.
+    expect(remarques.slice(0, 11)).toEqual(['Photo 1 : a', 'Photo 1 : b', 'Photo 2 : a', 'Photo 2 : b', 'Photo 3 : a', 'Photo 3 : b', 'Photo 4 : a', 'Photo 4 : b', 'Photo 5 : a', 'Photo 5 : b', 'Photo 6 : a'])
     expect(remarques[11]).toBe('Et 19 autres remarques, non affichées.')
     const juste: Comptage = { quantites: {}, confiances: {}, remarques: ['a', 'b', 'c', 'd'] }
     expect(fusionner({ parPhoto: [juste, juste, juste], douteux: false }).remarques).toHaveLength(12)
@@ -245,12 +253,14 @@ describe('assainirComptage', () => {
 describe('genreDuRefus', () => {
   it('range chaque refus du service selon ce que le parent peut y faire', () => {
     expect(genreDuRefus(401, '')).toBe('cle')
-    expect(genreDuRefus(403, '')).toBe('cle')
+    // La clé est bonne : c'est le compte qui n'a pas droit au modèle.
+    expect(genreDuRefus(403, '')).toBe('acces')
     expect(genreDuRefus(402, '')).toBe('credit')
     expect(genreDuRefus(400, 'Your credit balance is too low to access the API.')).toBe('credit')
     expect(genreDuRefus(429, '')).toBe('limite')
     expect(genreDuRefus(413, '')).toBe('lourd')
-    expect(genreDuRefus(400, 'Unexpected value(s) for the `anthropic-beta` header')).toBe('version')
+    expect(genreDuRefus(400, 'Unexpected value(s) for the `anthropic-beta` header')).toBe('demande')
+    expect(genreDuRefus(400, 'image exceeds 5 MB maximum')).toBe('demande')
     expect(genreDuRefus(404, 'model: claude-opus-5-6')).toBe('version')
     expect(genreDuRefus(500, '')).toBe('surcharge')
     expect(genreDuRefus(529, '')).toBe('surcharge')

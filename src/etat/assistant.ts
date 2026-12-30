@@ -10,9 +10,10 @@ import { catalogue, indexer } from '../domaine/pieces'
 import { formesMontees } from '../domaine/montes'
 import { signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import { ENVIE_MAX, type Choix } from '../ia/assistant'
-import type { Echec } from '../ia/comptage'
+import { texteSain, type Echec } from '../ia/comptage'
 import type { Demande, Reponse } from '../solveur.worker'
 import { useCle } from './cle'
+import { compacter, relire } from './lot'
 import { useMagasin } from './magasin'
 
 interface Etat {
@@ -26,6 +27,12 @@ interface Etat {
   souci: Echec | 'horsligne' | 'perime' | null
   /** Une demande partie a été perdue par un rechargement : elle a pu être facturée. */
   perdue: boolean
+  /** On est parti saisir une clé pour demander à Claude : Réglages propose d'en revenir. */
+  attendCle: boolean
+  /** En revenant, l'encart, tout en bas des idées, vient sous les yeux une fois. */
+  viser: boolean
+  chercherCle: () => void
+  revenirDeLaCle: () => void
   ecrire: (envie: string) => void
   lancer: (cle: string) => Promise<void>
   arreter: () => void
@@ -58,7 +65,38 @@ function envoiPerdu(): string | null {
   }
 }
 
+/** Les conseils reçus, tant que l'onglet reste ouvert : ils sont payés, un rechargement ne les perd pas. */
+const NOM_CONSEILS = 'tchoutchou-conseils-claude'
+
+/** Des conseils ne valent que pour la caisse, les mesures et la pièce qui ont servi à les chercher. */
+const donnees = (s: ReturnType<typeof useMagasin.getState>) => JSON.stringify([s.inventaire, s.cotes, s.piece, s.ecartes, s.neufs])
+
+function garderConseils(conseils: { message: string; choix: Choix[] } | null) {
+  try {
+    const lot = conseils && compacter(conseils.choix.map((c) => c.proposition))
+    if (!conseils || !lot) window.sessionStorage.removeItem(NOM_CONSEILS)
+    else window.sessionStorage.setItem(NOM_CONSEILS, JSON.stringify({ message: conseils.message, lot, pourquoi: conseils.choix.map((c) => c.pourquoi), pour: donnees(useMagasin.getState()) }))
+  } catch {
+    // Sans stockage, un rechargement perd les conseils : rien d'autre ne change.
+  }
+}
+
+/** Les conseils d'avant le rechargement ; rien s'ils sont abîmés ou s'ils valaient pour une autre caisse. */
+function relireConseils(): { message: string; choix: Choix[] } | null {
+  try {
+    const o = JSON.parse(window.sessionStorage.getItem(NOM_CONSEILS) ?? 'null') as { message?: unknown; lot?: unknown; pourquoi?: unknown; pour?: unknown } | null
+    const message = texteSain(o?.message, 500)
+    if (!o || !message || o.pour !== donnees(useMagasin.getState()) || !Array.isArray(o.pourquoi)) return null
+    const lot = Array.isArray(o.lot) && o.lot.length === 0 ? [] : relire(o.lot)
+    const raisons = o.pourquoi as unknown[]
+    return lot && { message, choix: lot.map((proposition, i) => ({ proposition, pourquoi: texteSain(raisons[i]) ?? '' })) }
+  } catch {
+    return null
+  }
+}
+
 const perdue = envoiPerdu()
+const conseils = relireConseils()
 
 let enCours: AbortController | null = null
 
@@ -90,13 +128,18 @@ function calculer<T>(demande: Omit<Demande, 'numero'>, signal: AbortSignal): Pro
 
 export const useAssistant = create<Etat>()((set, get) => ({
   envie: perdue ?? '',
-  ouvert: false,
+  // Les conseils retrouvés se voient : l'encart était ouvert quand ils sont arrivés.
+  ouvert: conseils !== null && perdue === null,
   deplier: (ouvert) => set({ ouvert }),
-  etape: 'saisie',
-  message: '',
-  choix: [],
+  etape: conseils && perdue === null ? 'reponse' : 'saisie',
+  message: conseils?.message ?? '',
+  choix: conseils?.choix ?? [],
   souci: null,
   perdue: perdue !== null,
+  attendCle: false,
+  viser: false,
+  chercherCle: () => set({ attendCle: true }),
+  revenirDeLaCle: () => set({ attendCle: false, ouvert: true, viser: true }),
   ecrire: (envie) => set({ envie }),
   lancer: async (cle) => {
     const { envie, etape } = get()
@@ -132,9 +175,9 @@ export const useAssistant = create<Etat>()((set, get) => ({
           montes: neufs ? formesMontees(favoris, montesRetires) : [],
         }
         const lot = await calculer<Proposition[]>({ inventaire, cotes, options }, abandon.signal)
-        if (lot.length > 0) return lot
+        if (lot.length > 0) return { trouve: lot, retenu: demande }
         const cause = await calculer<Cause | { cause: Cause }>({ inventaire, cotes, options, diagnostic: true }, abandon.signal)
-        return typeof cause === 'string' ? cause : cause.cause
+        return { trouve: typeof cause === 'string' ? cause : cause.cause, retenu: demande }
       },
       abandon.signal,
     )
@@ -143,8 +186,10 @@ export const useAssistant = create<Etat>()((set, get) => ({
     // Comme au comptage : une page qui se recharge coupe la demande, et cela ressemble à une panne de réseau. La
     // marque reste un instant, pour la page suivante ; si celle-ci est encore là, c'était une panne, déjà dite.
     else window.setTimeout(() => enCours === abandon && marquerEnvoi(null), 1000)
-    if (issue.ok) set({ etape: 'reponse', message: issue.message, choix: issue.choix })
-    else set({ etape: 'saisie', souci: issue.echec === 'abandon' ? null : issue.echec })
+    if (issue.ok) {
+      garderConseils(issue)
+      set({ etape: 'reponse', message: issue.message, choix: issue.choix })
+    } else set({ etape: 'saisie', souci: issue.echec === 'abandon' ? null : issue.echec })
   },
   arreter: () => {
     enCours?.abort()
@@ -169,9 +214,9 @@ useCle.subscribe((s, avant) => {
 
 // Des conseils donnés pour une autre caisse ou une autre pièce ne se monteraient peut-être plus.
 // On compare le contenu : la même caisse relue d'un autre onglet ne retire rien.
-const donnees = (s: ReturnType<typeof useMagasin.getState>) => JSON.stringify([s.inventaire, s.cotes, s.piece, s.ecartes, s.neufs])
 useMagasin.subscribe((s, avant) => {
   if (donnees(s) === donnees(avant)) return
   if (useAssistant.getState().etape === 'attente') useAssistant.getState().arreter()
+  garderConseils(null)
   useAssistant.setState({ etape: 'saisie', message: '', choix: [] })
 })

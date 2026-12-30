@@ -32,7 +32,7 @@ describe('la clé', () => {
     const journal = ecouter()
     const reseau = vi.fn<typeof fetch>(panne)
     vi.stubGlobal('fetch', reseau)
-    const issue = await demanderConseil(CLE, demande, async () => 'caisse', new AbortController().signal)
+    const issue = await demanderConseil(CLE, demande, async () => ({ trouve: 'caisse', retenu: {} }), new AbortController().signal)
     expect(issue.ok).toBe(false)
     expect(reseau).toHaveBeenCalledTimes(1)
     expect(JSON.stringify(issue)).not.toContain(CLE)
@@ -42,7 +42,7 @@ describe('la clé', () => {
   it('elle ne voyage qu’en en-tête : ni dans l’adresse, ni dans la demande', async () => {
     const reseau = vi.fn<typeof fetch>(async () => recherche())
     vi.stubGlobal('fetch', reseau)
-    await demanderConseil(CLE, demande, async () => 'caisse', new AbortController().signal)
+    await demanderConseil(CLE, demande, async () => ({ trouve: 'caisse', retenu: {} }), new AbortController().signal)
     for (const [adresse, options] of reseau.mock.calls) {
       expect(String(adresse)).toMatch(/^https:\/\/api\.anthropic\.com\//)
       expect(String(adresse)).not.toContain(CLE)
@@ -55,7 +55,7 @@ describe('le coût', () => {
   it(`un modèle qui cherche sans fin est arrêté à ${REQUETES_MAX} échanges`, async () => {
     const reseau = vi.fn<typeof fetch>(async () => recherche())
     vi.stubGlobal('fetch', reseau)
-    await demanderConseil(CLE, demande, async () => 'caisse', new AbortController().signal)
+    await demanderConseil(CLE, demande, async () => ({ trouve: 'caisse', retenu: {} }), new AbortController().signal)
     expect(reseau).toHaveBeenCalledTimes(REQUETES_MAX)
   })
 

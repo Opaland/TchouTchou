@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes, type Mesures } from '../domaine/calibrage'
+import { cotesDepuisMesures, erreursMesures, mesuresDepuisCotes, type Mesures } from '../domaine/calibrage'
 import { COTES_DEFAUT } from '../domaine/pieces'
 import { ADRESSE_CC0, SONS } from '../domaine/sons'
 import { Calme } from './Calme'
+import { useAssistant } from '../etat/assistant'
 import { cleAttendue, cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
 import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
@@ -36,7 +37,8 @@ function texteDepuisCotes(c: Parameters<typeof mesuresDepuisCotes>[0]) {
 }
 
 function CleAnthropic() {
-  const { cle, gardee, precedente, enregistrer, effacer, retablir } = useCle()
+  const { cle, gardee, precedente, enregistrer, effacer, garderSurAppareil, retablir } = useCle()
+  const { attendCle, revenirDeLaCle } = useAssistant()
   const comptageOuvert = useComptage((c) => c.ouvert)
   const aller = useMagasin((m) => m.aller)
   const saisie = useSaisies((s) => s.cle)
@@ -54,6 +56,9 @@ function CleAnthropic() {
     const tour = requestAnimationFrame(() => champ.current?.focus())
     return () => cancelAnimationFrame(tour)
   }, [])
+
+  /** Clé enregistrée, plus rien à taper : la suite attendue est de retourner là d'où l'on venait. */
+  const suite = cle && saisie.trim() === '' ? 'bouton principal' : 'bouton'
 
   const dire = (m: { ok: boolean; texte: string }) => {
     setMessage(m)
@@ -85,6 +90,18 @@ function CleAnthropic() {
           ? { ok: true, texte: 'Clé enregistrée sur cet appareil.' }
           : { ok: false, texte: 'Cet appareil refuse de garder la clé : elle servira jusqu’à la fermeture de l’application.' },
     )
+  }
+
+  /** La case touchée agit tout de suite sur la clé qu'on a déjà : décochée, elle laisserait croire que la clé est partie. */
+  const cocher = (oui: boolean) => {
+    // Une clé est tapée : c'est pour elle que l'on coche, et rien ne s'écrit avant « Enregistrer ».
+    if (!cle || (oui && saisie.trim() !== '')) return setSeSouvenir(oui)
+    if (oui === gardee) return setSeSouvenir(oui)
+    const faite = garderSurAppareil(oui)
+    setSeSouvenir(saisie.trim() === '' ? null : oui)
+    if (saisie.trim() !== '') return
+    if (!oui) dire(faite ? { ok: true, texte: 'La clé n’est plus sur cet appareil : elle sert encore jusqu’à la fermeture de l’application.' } : { ok: false, texte: 'Cet appareil refuse d’effacer la clé.' })
+    else dire(faite ? { ok: true, texte: 'Clé enregistrée sur cet appareil.' } : { ok: false, texte: 'Cet appareil refuse de garder la clé : elle servira jusqu’à la fermeture de l’application.' })
   }
 
   return (
@@ -153,14 +170,22 @@ function CleAnthropic() {
         </p>
       </div>
       <label className="case">
-        <input type="checkbox" checked={seSouvenir} onChange={(e) => setSeSouvenir(e.target.checked)} />
+        <input type="checkbox" checked={seSouvenir} aria-describedby="cle-en-clair" onChange={(e) => cocher(e.target.checked)} />
         Se souvenir de la clé sur cet appareil
       </label>
-      <p className="note">
-        Sans cette case, la clé est oubliée à la fermeture de l’application&nbsp;: il faudra la recoller. Avec elle, la clé est écrite en clair dans
-        le navigateur&nbsp;: les extensions du navigateur, et les autres pages publiées à la même adresse que TchouTchou, peuvent la lire. Dans les
-        deux cas, prenez une clé qui ne sert qu’ici, avec un plafond de dépense.
-      </p>
+      {/* Le risque se dit quand on le prend, en taille normale ; la région existe toujours, un lecteur d'écran l'annonce. */}
+      <div id="cle-en-clair" role="status">
+        {seSouvenir ? (
+          <p className="avis">
+            La clé est écrite en clair dans le navigateur&nbsp;: les extensions du navigateur, et les autres pages publiées à la même adresse que
+            TchouTchou, peuvent la lire. Prenez une clé qui ne sert qu’ici, avec un plafond de dépense.
+          </p>
+        ) : (
+          <p className="note">
+            Sans cette case, la clé est oubliée à la fermeture de l’application&nbsp;: il faudra la recoller.
+          </p>
+        )}
+      </div>
       <p className="note" id="cle-etat">
         {!cle ? 'Aucune clé.' : gardee ? 'Une clé est enregistrée sur cet appareil.' : 'Une clé est en mémoire, jusqu’à la fermeture de l’application.'} Elle
         n’est ni dans les liens de partage, ni envoyée ailleurs que chez Anthropic, au moment d’une analyse. Vous pouvez l’effacer ici à tout moment&#x202f;;
@@ -185,8 +210,20 @@ function CleAnthropic() {
           </button>
         )}
         {comptageOuvert && (
-          <button type="button" className="bouton" onClick={() => aller('rails')}>
+          <button type="button" className={suite} onClick={() => aller('rails')}>
             Reprendre le comptage
+          </button>
+        )}
+        {cle && attendCle && !comptageOuvert && (
+          <button
+            type="button"
+            className={suite}
+            onClick={() => {
+              revenirDeLaCle()
+              aller('idees')
+            }}
+          >
+            {typo('Revenir à « Demander à Claude »')}
           </button>
         )}
       </div>
@@ -254,8 +291,9 @@ function ReglagesOuverts() {
   const pour = JSON.stringify(enregistrees)
   const garde = useSaisies((s) => s.refus)
   const refus = garde?.pour === pour ? garde : null
+  const fautive = (champ: keyof Mesures) => refus?.erreurs.some((e) => e.champ === champ) ?? false
   const [reussite, setReussite] = useState<string | null>(null)
-  const message = refus ? { ok: false, texte: refus.texte } : reussite ? { ok: true, texte: reussite } : null
+  const message = refus ? { ok: false, texte: `${refus.erreurs.map((e) => e.texte).join(' ')} Les mesures sont en centimètres. Rien n’a été changé.` } : reussite ? { ok: true, texte: reussite } : null
   // `essai` change à chaque enregistrement : le même refus deux fois de suite se revoit et s'annonce de nouveau.
   const [essai, setEssai] = useState(0)
   const reponse = useRef<HTMLDivElement>(null)
@@ -276,10 +314,10 @@ function ReglagesOuverts() {
   const enregistrer = () => {
     // Seules les mesures retouchées viennent de l'écran : relire les autres les arrondirait.
     const mesures = { ...mesuresDepuisCotes(cotes), ...Object.fromEntries(Object.entries(attente).map(([cle, t]) => [cle, enMm(t)])) }
-    const erreur = erreurMesures(mesures, cotes.largeur)
-    const nouvelles = erreur ? null : cotesDepuisMesures(mesures, cotes)
-    if (erreur || !nouvelles) {
-      useSaisies.setState({ refus: { pour, champ: erreur?.champ ?? null, texte: `${erreur?.texte ?? 'Ces mesures ne vont pas ensemble.'} Les mesures sont en centimètres. Rien n’a été changé.` } })
+    const erreurs = erreursMesures(mesures, cotes.largeur)
+    const nouvelles = erreurs.length > 0 ? null : cotesDepuisMesures(mesures, cotes)
+    if (!nouvelles) {
+      useSaisies.setState({ refus: { pour, erreurs } })
       setEssai((n) => n + 1)
       return
     }
@@ -321,14 +359,16 @@ function ReglagesOuverts() {
               <input
                 type="text"
                 inputMode="decimal"
-                aria-invalid={refus?.champ === c.cle}
-                aria-describedby={refus?.champ === c.cle ? 'reponse-mesures' : undefined}
+                aria-invalid={fautive(c.cle)}
+                aria-describedby={fautive(c.cle) ? 'reponse-mesures' : undefined}
                 value={saisie[c.cle]}
                 onChange={(e) => {
                   // Revenu à la mesure enregistrée, le champ n'est plus en attente : il la suit de nouveau.
                   const mesures = { ...attente, [c.cle]: e.target.value }
                   if (memeTexte(e.target.value, enregistrees[c.cle])) delete mesures[c.cle]
-                  useSaisies.setState({ mesures, refus: null })
+                  // La raison d'une autre mesure reste : elle est toujours vraie.
+                  const erreurs = refus?.erreurs.filter((x) => x.champ !== c.cle && x.avec !== c.cle) ?? []
+                  useSaisies.setState({ mesures, refus: erreurs.length > 0 ? { pour, erreurs } : null })
                   setReussite(null)
                 }}
               />
@@ -337,7 +377,7 @@ function ReglagesOuverts() {
           </label>
         ))}
         <div className="actions">
-          <button type="submit" className="bouton principal">
+          <button type="submit" className={enAttente ? 'bouton principal' : 'bouton'}>
             Enregistrer mes mesures
           </button>
           <button
@@ -381,12 +421,13 @@ function ReglagesOuverts() {
             {SONS.map((s) => (
               <li key={s.id}>
                 <strong>{typo(s.role)}</strong>
-                <a href={s.adresse} target="_blank" rel="noopener noreferrer" lang={s.affiche ? undefined : 'en'}>
-                  {s.affiche ?? s.titre}
+                <a href={s.adresse} target="_blank" rel="noopener noreferrer" aria-label={typo(`Voir sur Freesound (nouvel onglet) : ${s.role}`)}>
+                  Voir sur Freesound (nouvel onglet)
                 </a>
                 <span>
-                  Par {s.auteur}.{' '}
-                  <span lang="en">{s.licence}</span>, relue le {s.consulteLe.split('-').reverse().join('/')}.
+                  {/* Un titre d'origine est souvent un nom de fichier : il se lit, il n'est pas le lien. */}
+                  «&nbsp;<span lang={s.affiche ? undefined : 'en'}>{s.affiche ?? s.titre}</span>&nbsp;», par {s.auteur}.{' '}
+                  <span lang="en">{s.licence.replace(' 0', '\u00a00')}</span>, relue le {s.consulteLe.split('-').reverse().join('/')}.
                 </span>
               </li>
             ))}
@@ -394,7 +435,7 @@ function ReglagesOuverts() {
         </details>
         <p className="note">
           <a href={ADRESSE_CC0} target="_blank" rel="noopener noreferrer">
-            Ce que permet la licence Creative Commons 0
+            Ce que permet la licence Creative Commons&nbsp;0
           </a>
           Ces sons sont servis par l’application elle‑même&nbsp;: les écouter n’envoie rien à Freesound.
         </p>

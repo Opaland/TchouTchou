@@ -20,6 +20,7 @@ export const PRIX = 'Le prix n’a pas encore été mesuré : il monte avec le n
 /** Le message, et s'il sert à quelque chose de renvoyer les mêmes photos. */
 const SOUCIS: Record<Souci, { texte: string; reessayer: boolean }> = {
   cle: { texte: 'La clé a été refusée. Vérifiez‑la dans Réglages.', reessayer: false },
+  acces: { texte: 'La clé est bonne, mais ce compte Anthropic n’a pas accès au modèle qui compte les pièces. Regardez les droits de la clé dans la console Anthropic, ou comptez à la main.', reessayer: false },
   credit: { texte: 'Votre compte Anthropic n’a plus de crédit. Ajoutez‑en dans la console Anthropic, puis réessayez.', reessayer: true },
   limite: { texte: 'Votre compte Anthropic a atteint sa limite d’utilisation. Attendez quelques minutes, ou relevez la limite dans la console Anthropic.', reessayer: true },
   surcharge: { texte: 'Le service d’Anthropic est surchargé ou en panne. Réessayez dans quelques minutes : rien n’est à changer de votre côté.', reessayer: true },
@@ -33,9 +34,10 @@ const SOUCIS: Record<Souci, { texte: string; reessayer: boolean }> = {
   refus: { texte: 'Le modèle a refusé d’analyser ces photos. Essayez avec des photos où l’on ne voit que les rails.', reessayer: true },
   illisible: { texte: 'La réponse était illisible. Vous pouvez réessayer.', reessayer: true },
   version: { texte: 'Le service ne comprend plus la demande de cette version de l’application. Réessayer n’y changera rien : mettez l’application à jour, ou comptez à la main.', reessayer: false },
+  demande: { texte: 'Le service a refusé la demande, sans raison que l’application reconnaisse : une photo, un réglage du compte Anthropic ou une version trop ancienne de l’application. Essayez avec d’autres photos ; sinon, comptez à la main.', reessayer: false },
   lourd: { texte: 'Ces photos sont trop lourdes pour un seul envoi. Retirez‑en, puis réessayez.', reessayer: true },
   autre: { texte: 'L’analyse n’a pas abouti, sans que le service dise pourquoi. Vous pouvez réessayer une fois ; sinon, comptez à la main.', reessayer: true },
-  photo: { texte: 'Une photo n’a pas pu être lue. Retirez‑la ou reprenez‑la.', reessayer: false },
+  photo: { texte: 'n’a pas pu être lue : rien n’est parti. Retirez‑la ou reprenez‑la.', reessayer: false },
 }
 
 const CONFIANCES: Record<Confiance, string> = {
@@ -179,7 +181,21 @@ export function ComptagePhoto() {
     if (refusCode && demande.current) montrer(demande.current)
   }, [refusCode])
 
+  /** Compte les appuis restés sans réseau : le même message se redit. */
+  const [essai, setEssai] = useState(0)
+  const alerte = useRef<HTMLDivElement>(null)
+
   const demander = (q: 'envoi' | 'remplacer') => {
+    // Sans réseau, inutile de parler de payer ni de demander le nombre : rien ne partirait.
+    if (q === 'envoi' && navigator.onLine === false) {
+      c.signalerHorsLigne()
+      setEssai((n) => n + 1)
+      requestAnimationFrame(() => {
+        alerte.current?.scrollIntoView({ block: 'nearest' })
+        alerte.current?.querySelector('button')?.focus({ preventScroll: true })
+      })
+      return
+    }
     origine.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     if (q === 'envoi') {
       setCode(tirerCode())
@@ -222,19 +238,20 @@ export function ComptagePhoto() {
           </span>
         </div>
         <p className="avis attente" role="status">
-          Le train compte les rails… {photos.length > 1 ? `Vos ${photos.length} photos sont` : 'Votre photo est'} chez Anthropic. Le plus souvent, c’est fait en
-          moins d’une minute.
+          {c.parti
+            ? `Le train compte les rails… ${photos.length > 1 ? `Vos ${photos.length} photos sont` : 'Votre photo est'} chez Anthropic. Le plus souvent, c’est fait en moins d’une minute.`
+            : `Préparation ${photos.length > 1 ? 'des photos' : 'de la photo'}… Rien n’est encore parti.`}
         </p>
         <p className="note chrono">
           Depuis {secondes} s.
-          {secondes >= 60 && ' C’est plus long que d’habitude : vous pouvez encore attendre, trois minutes au plus.'}
+          {secondes >= 60 && typo(' C’est plus long que d’habitude : vous pouvez encore attendre, trois minutes au plus.')}
         </p>
         <div className="actions">
           <button type="button" className="bouton" onClick={c.arreter}>
             Arrêter
           </button>
         </div>
-        <p className="note">Arrêter n’annule pas la dépense : une analyse déjà partie peut être comptée sur votre compte.</p>
+        {c.parti && <p className="note">{typo('Arrêter n’annule pas la dépense : une analyse déjà partie peut être comptée sur votre compte.')}</p>}
       </section>
     )
   }
@@ -275,25 +292,27 @@ export function ComptagePhoto() {
             <summary>{pluriel(resultat.remarques.length, 'remarque')}</summary>
             <ul className="remarques">
               {resultat.remarques.map((r, i) => (
-                <li key={i}>{r}</li>
+                <li key={i}>{typo(r)}</li>
               ))}
             </ul>
           </details>
         )}
         {vues.length > 0 && <ul className="pieces relues">{vues.map(ligne)}</ul>}
-        <details className="autres" open={vues.length === 0}>
-          <summary>
-            Pièces pas vues sur les photos ({autres.length})
-          </summary>
-          <ul className="pieces relues">{autres.map(ligne)}</ul>
-        </details>
+        {autres.length > 0 && (
+          <details className="autres" open={vues.length === 0}>
+            <summary>
+              Pièces pas vues sur les photos ({autres.length})
+            </summary>
+            <ul className="pieces relues">{autres.map(ligne)}</ul>
+          </details>
+        )}
         {question === 'remplacer' ? (
           <div className="avis alerte question" role="group" aria-labelledby="titre-remplacer" tabIndex={-1} ref={demande}>
-            <h2 id="titre-remplacer">Remplacer toute la caisse ?</h2>
+            <h2 id="titre-remplacer">{typo('Remplacer toute la caisse ?')}</h2>
             <p>
-              {dansLaCaisse === 0
+              {typo(dansLaCaisse === 0
                 ? `La caisse est vide : elle recevra les ${pluriel(trouve, 'pièce')} de ce comptage.`
-                : `La caisse contient ${pluriel(dansLaCaisse, 'pièce')} : tout sera retiré, et remplacé par les ${pluriel(trouve, 'pièce')} de ce comptage.`}
+                : `La caisse contient ${pluriel(dansLaCaisse, 'pièce')} : tout sera retiré, et remplacé par les ${pluriel(trouve, 'pièce')} de ce comptage.`)}
             </p>
             <div className="actions">
               <button type="button" className="bouton" onClick={renoncer}>
@@ -347,6 +366,8 @@ export function ComptagePhoto() {
   const pleine = photos.length >= PHOTOS_MAX
   const illisibles = photos.map((p, i) => (p.illisible ? i + 1 : 0)).filter((n) => n > 0)
   const s = souci ? SOUCIS[souci] : null
+  /** Après un échec, « Réessayer », sous le message, est la seule façon de renvoyer les mêmes photos. */
+  const renvoiEnHaut = Boolean(cle && s?.reessayer) && photos.length > 0 && illisibles.length === 0
   return (
     <section className="page">
       <button type="button" className="retour" onClick={c.fermer}>
@@ -357,19 +378,19 @@ export function ComptagePhoto() {
         Compter avec des photos
       </h1>
       {cle && s && (
-        <div className="avis alerte" role="alert">
-          <p>
-            {s.texte} {photos.length > 0 && 'Vos photos sont toujours là, et la caisse n’a pas changé.'}
+        <div className="avis alerte" role="alert" ref={alerte}>
+          <p key={essai}>
+            {typo(souci === 'photo' ? `${illisibles.length === 1 ? `La photo ${illisibles[0]}` : 'Une photo'} ${s.texte}` : s.texte)} {photos.length > 0 && 'Vos photos sont toujours là, et la caisse n’a pas changé.'}
           </p>
           <div className="actions">
-            {souci === 'cle' && (
+            {(souci === 'cle' || souci === 'acces') && (
               <button type="button" className="bouton" onClick={versReglages}>
                 <Icone nom="reglages" />
                 Ouvrir Réglages
               </button>
             )}
-            {s.reessayer && photos.length > 0 && illisibles.length === 0 && (
-              <button type="button" className="bouton" onClick={() => demander('envoi')}>
+            {renvoiEnHaut && (
+              <button type="button" className="bouton principal" onClick={() => demander('envoi')}>
                 <Icone nom="loupe" />
                 Réessayer
               </button>
@@ -379,7 +400,7 @@ export function ComptagePhoto() {
       )}
       {c.interrompue && (
         <p className="avis" role="status">
-          {c.interrompue === 'arret' ? 'L’analyse a été interrompue.' : 'Une analyse était en cours quand la page s’est fermée : son résultat est perdu.'} Elle
+          {c.interrompue === 'arret' ? 'L’analyse a été interrompue.' : typo('Une analyse était en cours quand la page s’est fermée : son résultat est perdu.')} Elle
           a pu être comptée sur votre compte Anthropic.
         </p>
       )}
@@ -390,11 +411,12 @@ export function ComptagePhoto() {
           </button>
         </div>
       )}
-      {photos.length === 0 && (
+      {/* Sans clé, la première chose à savoir est qu'il en manque une. */}
+      {cle && photos.length === 0 && (
         <ul className="conseils">
           <li>Posez les pièces à plat, sans qu’elles se chevauchent.</li>
           <li>Un type de pièce par tas, si possible.</li>
-          <li>Un fond uni : sol, table ou drap.</li>
+          <li>{typo('Un fond uni : sol, table ou drap.')}</li>
           <li>Pas besoin de règle ni de pièce de monnaie.</li>
         </ul>
       )}
@@ -403,8 +425,7 @@ export function ComptagePhoto() {
         <div className="avis">
           <h2>Il manque une clé</h2>
           <p>
-            Les photos sont analysées par Claude, avec votre compte Anthropic : c’est un service payant, à part de l’application. Sa clé se saisit
-            dans Réglages, où tout est expliqué.{photos.length > 0 && ' Vos photos vous attendent ici.'}
+            {typo('Les photos sont analysées par Claude, avec votre compte Anthropic : c’est un service payant, à part de l’application. Sa clé se saisit dans Réglages, où tout est expliqué.')}{photos.length > 0 && ' Vos photos vous attendent ici.'}
           </p>
           <div className="actions">
             <button type="button" className="bouton principal" onClick={versReglages}>
@@ -429,18 +450,18 @@ export function ComptagePhoto() {
           </div>
           <p className="note" role="status">
             {photos.length === 0 ? `De 1 à ${PHOTOS_MAX} photos.` : `${pluriel(photos.length, 'photo')} sur ${PHOTOS_MAX}.`}
-            {c.trop && ` Pas plus de ${PHOTOS_MAX} photos à la fois : les autres n’ont pas été gardées.`}
-            {c.ecartes === 1 && ' Un fichier n’est pas une photo : il n’a pas été gardé.'}
-            {c.ecartes > 1 && ` ${c.ecartes} fichiers ne sont pas des photos : ils n’ont pas été gardés.`}
+            {c.trop && typo(` Pas plus de ${PHOTOS_MAX} photos à la fois : les autres n’ont pas été gardées.`)}
+            {c.ecartes === 1 && typo(' Un fichier n’est pas une photo : il n’a pas été gardé.')}
+            {c.ecartes > 1 && typo(` ${c.ecartes} fichiers ne sont pas des photos : ils n’ont pas été gardés.`)}
           </p>
           <Vignettes retirable />
-          {illisibles.length > 0 && (
+          {illisibles.length > 0 && souci !== 'photo' && (
             <p className="avis alerte" role="alert">
-              {illisibles.length === 1 ? `La photo ${illisibles[0]} est illisible` : `Les photos ${illisibles.join(', ')} sont illisibles`} : retirez‑
+              {illisibles.length === 1 ? `La photo ${illisibles[0]} est illisible` : `Les photos ${illisibles.join(', ')} sont illisibles`}&nbsp;: retirez‑
               {illisibles.length === 1 ? 'la' : 'les'} avant d’envoyer.
             </p>
           )}
-          {photos.length > 0 && question !== 'envoi' && (
+          {photos.length > 0 && question !== 'envoi' && !renvoiEnHaut && (
             <div className="actions collante" ref={suivreBarre}>
               <button type="button" className="bouton principal" ref={boutonEnvoi} disabled={illisibles.length > 0} onClick={() => demander('envoi')}>
                 <Icone nom="loupe" />
@@ -461,7 +482,7 @@ export function ComptagePhoto() {
                 partir()
               }}
             >
-              <h2 id="titre-envoi">Envoyer chez Anthropic ? C’est payant.</h2>
+              <h2 id="titre-envoi">{typo('Envoyer chez Anthropic ? C’est payant.')}</h2>
               <p>
                 {photos.length > 1 ? `Vos ${photos.length} photos` : 'Votre photo'}, la liste des pièces et les mesures de vos rails partent chez
                 Anthropic pour être analysées par Claude. Rien d’autre de la caisse ne part.
@@ -470,8 +491,8 @@ export function ComptagePhoto() {
                 Anthropic les traite, et peut les conserver, selon{' '}
                 <a href={REGLES_ANTHROPIC} target="_blank" rel="noopener noreferrer">
                   ses propres règles
-                </a>{' '}
-                ; si le modèle prévu décline, le service peut les confier à un autre de ses modèles.
+                </a>
+                &#x202f;; si le modèle prévu décline, le service peut les confier à un autre de ses modèles.
               </p>
               <p>
                 <strong>Chaque envoi est facturé sur votre compte Anthropic.</strong> {typo(PRIX)}
@@ -479,7 +500,7 @@ export function ComptagePhoto() {
               {resultat && <p>Le comptage déjà fait, avec vos corrections, sera remplacé par le nouveau.</p>}
               <div className="code">
                 <label htmlFor="code-adulte">
-                  Pour confirmer qu’un adulte envoie, tapez en chiffres : <strong className="mot">{code[0]}</strong>
+                  Pour confirmer qu’un adulte envoie, tapez en chiffres&nbsp;: <strong className="mot">{code[0]}</strong>
                 </label>
                 <input
                   id="code-adulte"

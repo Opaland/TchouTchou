@@ -35,7 +35,7 @@ export interface ImageEnvoyee {
   donnees: string
 }
 
-export type Echec = 'cle' | 'credit' | 'limite' | 'surcharge' | 'reseau' | 'delai' | 'refus' | 'illisible' | 'version' | 'lourd' | 'autre'
+export type Echec = 'cle' | 'acces' | 'credit' | 'limite' | 'surcharge' | 'reseau' | 'delai' | 'refus' | 'illisible' | 'version' | 'demande' | 'lourd' | 'autre'
 export type Resultat = { ok: true; comptage: Comptage } | { ok: false; echec: Echec }
 
 function objet(v: unknown): Record<string, unknown> | null {
@@ -49,9 +49,10 @@ function plusFaible(a: Confiance | undefined, b: Confiance): Confiance {
 /** Un texte venu du modèle, rendu inoffensif : une ligne, sans caractères invisibles, coupé. */
 export function texteSain(v: unknown, longueur = LONGUEUR_REMARQUE): string | null {
   if (typeof v !== 'string') return null
-  // Caractères de commande, invisibles et de sens d'écriture retirés, blancs réunis : le texte reste du texte.
-  // eslint-disable-next-line no-control-regex
-  const propre = v.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').trim()
+  // Caractères de commande (Cc), invisibles et de sens d'écriture (Cf) retirés, blancs réunis : le texte reste du texte.
+  // Les accents empilés s'arrêtent à trois par lettre : au-delà, ils débordent sur les lignes voisines.
+  // Un trait d'union invisible ou un joint sans largeur est au milieu d'un mot : il part sans laisser de blanc.
+  const propre = v.replace(/[\u00ad\u2060-\u2064]/g, '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ').replace(/(\p{M}{3})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()
   // Coupée par caractères entiers : jamais une moitié d'émoji en fin de remarque.
   return propre === '' ? null : Array.from(propre).slice(0, longueur).join('')
 }
@@ -82,8 +83,8 @@ function validerPhoto(v: Record<string, unknown>, connus: Set<string>): Comptage
     .map(remarque)
     .filter((t): t is string => t !== null)
     .slice(0, REMARQUES_PAR_PHOTO - (ecartees > 0 ? 1 : 0))
-  if (ecartees === 1) remarques.push('Une réponse a été écartée : elle ne correspondait à aucune pièce connue.')
-  if (ecartees > 1) remarques.push(`${ecartees} réponses ont été écartées : elles ne correspondaient à aucune pièce connue.`)
+  if (ecartees === 1) remarques.push('Une pièce inconnue n’a pas été comptée.')
+  if (ecartees > 1) remarques.push(`${ecartees} pièces inconnues n’ont pas été comptées.`)
   return { quantites, confiances, remarques }
 }
 
@@ -151,17 +152,18 @@ export function fusionner(lecture: Lecture): Comptage {
   const sans = parPhoto.map((c, i) => (c ? 0 : i + 1)).filter((i) => i > 0)
   if (sans.length === 1 && parPhoto.length > 1) toutes.push(`La photo ${sans[0]} n’a reçu aucun résultat : vérifiez que ses pièces sont comptées.`)
   if (sans.length > 1) toutes.push(`Les photos ${sans.join(', ')} n’ont reçu aucun résultat : vérifiez que leurs pièces sont comptées.`)
-  // Les remarques à tour de rôle : la dernière photo a droit aux siennes autant que la première.
-  const plusLongue = Math.max(0, ...parPhoto.map((c) => c?.remarques.length ?? 0))
-  for (let rang = 0; rang < plusLongue; rang++) {
-    parPhoto.forEach((c, i) => {
-      const r = c?.remarques[rang]
-      if (r !== undefined) toutes.push(parPhoto.length > 1 ? `Photo ${i + 1} : ${r}` : r)
-    })
-  }
-  if (toutes.length <= REMARQUES_EN_TOUT) return { quantites, confiances, remarques: toutes }
-  const tues = toutes.length - (REMARQUES_EN_TOUT - 1)
-  return { quantites, confiances, remarques: [...toutes.slice(0, REMARQUES_EN_TOUT - 1), `Et ${tues} autres remarques, non affichées.`] }
+  // Les places se donnent à tour de rôle : la dernière photo a droit aux siennes autant que la première.
+  const parRang = parPhoto
+    .flatMap((c, photo) => (c?.remarques ?? []).map((texte, rang) => ({ photo, rang, texte })))
+    .sort((a, b) => a.rang - b.rang || a.photo - b.photo)
+  const place = REMARQUES_EN_TOUT - toutes.length
+  const gardees = parRang.length <= place ? parRang : parRang.slice(0, place - 1)
+  const tues = parRang.length - gardees.length
+  // Elles se lisent ensuite photo par photo.
+  gardees.sort((a, b) => a.photo - b.photo || a.rang - b.rang)
+  toutes.push(...gardees.map((r) => (parPhoto.length > 1 ? `Photo ${r.photo + 1} : ${r.texte}` : r.texte)))
+  if (tues > 0) toutes.push(`Et ${tues} autres remarques, non affichées.`)
+  return { quantites, confiances, remarques: toutes }
 }
 
 /**

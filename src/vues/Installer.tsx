@@ -212,8 +212,9 @@ export function Installer() {
   )
 }
 
+/** La place : la réserve que la construction annonce (« precache … KiB »), à revoir quand elle change nettement. */
 const ETATS: Record<HorsLigne, string> = {
-  pret: 'Prêt sans réseau : TchouTchou s’ouvre et marche sans Internet. Il en faut seulement pour compter avec des photos, demander à Claude et entendre les vrais sons du train ; sans réseau, l’application fabrique les siens.',
+  pret: 'Prêt sans réseau : TchouTchou s’ouvre et marche sans Internet. Il en faut seulement pour compter avec des photos, demander à Claude et entendre les vrais sons du train ; sans réseau, l’application fabrique les siens. Il occupe environ 4,5 Mo sur cet appareil.',
   encours: 'Pas encore prêt : TchouTchou se garde sur cet appareil. Laissez-le ouvert encore un peu, avec du réseau.',
   manque: 'Pas encore prêt : tout n’a pas pu être gardé sur cet appareil. Rouvrez TchouTchou avec du réseau : il recommencera.',
   impossible: 'Ce navigateur ne garde pas TchouTchou : il faut du réseau pour l’ouvrir.',

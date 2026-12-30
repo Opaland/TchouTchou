@@ -13,19 +13,27 @@ function entre(v: unknown, min: number, max: number): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max
 }
 
-/** Dit quelle mesure cloche, ou `null` si les trois sont plausibles. Valeurs en millimètres. */
-export function erreurMesures(m: Mesures, largeur = COTES_DEFAUT.largeur): { champ: keyof Mesures; texte: string } | null {
+/** `avec` : l'autre mesure en cause ; retoucher l'une ou l'autre peut lever le refus. */
+export interface ErreurMesure {
+  champ: keyof Mesures
+  avec?: keyof Mesures
+  texte: string
+}
+
+/** Dit toutes les mesures qui clochent, dans l'ordre de l'écran. Valeurs en millimètres. */
+export function erreursMesures(m: Mesures, largeur = COTES_DEFAUT.largeur): ErreurMesure[] {
   const nombre = (v: number) => typeof v === 'number' && Number.isFinite(v)
-  if (!nombre(m.droiteLongue)) return { champ: 'droiteLongue', texte: 'Droite longue : écrivez un nombre, par exemple 20,5.' }
-  if (!entre(m.droiteLongue, 80, 400)) return { champ: 'droiteLongue', texte: 'Droite longue : la mesure doit être entre 8 et 40 cm.' }
-  if (!nombre(m.droiteCourte)) return { champ: 'droiteCourte', texte: 'Droite courte : écrivez un nombre, par exemple 14,6.' }
-  if (!entre(m.droiteCourte, 40, 400)) return { champ: 'droiteCourte', texte: 'Droite courte : la mesure doit être entre 4 et 40 cm.' }
-  if (m.droiteCourte >= m.droiteLongue) return { champ: 'droiteCourte', texte: 'La droite courte doit être plus petite que la droite longue.' }
-  if (!nombre(m.diametreCercle)) return { champ: 'diametreCercle', texte: 'Cercle : écrivez un nombre, par exemple 45.' }
-  if (!entre(m.diametreCercle, 200, 900) || (m.diametreCercle - largeur) / 2 < 80) {
-    return { champ: 'diametreCercle', texte: 'Cercle : la largeur doit être entre 20 et 90 cm.' }
-  }
-  return null
+  const erreurs: ErreurMesure[] = []
+  const longue = entre(m.droiteLongue, 80, 400)
+  if (!nombre(m.droiteLongue)) erreurs.push({ champ: 'droiteLongue', texte: 'Droite longue : écrivez un nombre, par exemple 20,5.' })
+  else if (!longue) erreurs.push({ champ: 'droiteLongue', texte: 'Droite longue : la mesure doit être entre 8 et 40 cm.' })
+  if (!nombre(m.droiteCourte)) erreurs.push({ champ: 'droiteCourte', texte: 'Droite courte : écrivez un nombre, par exemple 14,6.' })
+  else if (!entre(m.droiteCourte, 40, 400)) erreurs.push({ champ: 'droiteCourte', texte: 'Droite courte : la mesure doit être entre 4 et 40 cm.' })
+  // Une droite longue déjà refusée ne sert pas à juger la courte.
+  else if (longue && m.droiteCourte >= m.droiteLongue) erreurs.push({ champ: 'droiteCourte', avec: 'droiteLongue', texte: 'La droite courte doit être plus petite que la droite longue.' })
+  if (!nombre(m.diametreCercle)) erreurs.push({ champ: 'diametreCercle', texte: 'Cercle : écrivez un nombre, par exemple 45.' })
+  else if (!entre(m.diametreCercle, 200, 900) || (m.diametreCercle - largeur) / 2 < 80) erreurs.push({ champ: 'diametreCercle', texte: 'Cercle : la largeur doit être entre 20 et 90 cm.' })
+  return erreurs
 }
 
 /** Cotes déduites de trois mesures à la règle ; `null` si elles sont invraisemblables. */

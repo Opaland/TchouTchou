@@ -25,6 +25,8 @@ h1, h2, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
+/* Un lien dans une phrase est au vert de la charte (7,5:1 sur blanc), pas au bleu du navigateur. */
+a { color: var(--vert); }
 :focus-visible { outline: 3px solid var(--bleu); outline-offset: 3px; box-shadow: 0 0 0 7px var(--blanc); }
 
 .appli { min-height: 100dvh; display: flex; flex-direction: column; }
@@ -83,8 +85,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .piece .compteur { margin-left: auto; }
 .piece.vide { background: transparent; border-style: dashed; }
 .piece .nom { font-weight: 600; line-height: 1.15; min-width: 0; overflow-wrap: break-word; }
-/* Les véhicules de « Mes trains » : un nom plus long qu'un nom de rail, donc des colonnes larges. */
-.vehicules { display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+/* Les trois véhicules de « Mes trains » : tous sur une ligne dès 40rem, sinon un par ligne ; jamais une carte seule après deux autres. */
+.vehicules { display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(clamp(100% / 3 - 0.4rem, (40rem - 100%) * 999, 100%), 1fr)); }
 /*
  * Aucune largeur d'écran ne coupe un mot du nom : la ligne se replie. Tant que
  * le nom a sa place (5,3rem, ou son mot le plus long s'il est plus large), le
@@ -606,7 +608,7 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
   position: absolute; left: 0.25rem; bottom: 0.25rem; min-width: 1.5rem; padding: 0 0.3rem; border-radius: 0.75rem;
   background: var(--blanc); color: var(--encre); font-weight: 800; text-align: center; font-size: 0.9rem;
 }
-.photos .cassee { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.2rem; padding: 0.3rem; text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--blanc); }
+.photos .cassee { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.2rem; padding: 0.3rem; text-align: center; font-size: 0.9rem; font-weight: 700; color: var(--blanc); background: var(--vert); }
 .photos .cassee svg { font-size: 1.8rem; }
 .photos .illisible .cadre { border-color: var(--rouge); }
 /* Le bouton de retrait est sous la photo : il ne cache plus rien de l'image. */
@@ -668,10 +670,17 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .question p { margin: 0; }
 .avis.annulation { scroll-margin-bottom: calc(var(--menu, 5.4rem) + 1rem); }
 .actions.secondaires { gap: 0.25rem 1rem; }
+/* Sans cadre visible, leur texte s'aligne sur le reste de la page. */
+.actions.secondaires .bouton { padding-inline: 0; }
 details.avis summary, details.autres summary { min-height: 2.75rem; display: flex; align-items: center; font-weight: 700; cursor: pointer; text-decoration: underline; }
+details.avis summary::before, details.autres summary::before { content: '▸'; margin-right: 0.5rem; }
+details.avis[open] > summary::before, details.autres[open] > summary::before { content: '▾'; }
 details.autres > .pieces { margin-top: 0.4rem; }
 .cle input { width: min(100%, 24rem); min-height: 2.75rem; padding: 0 0.5rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); }
 .cle input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
+.cle input::placeholder { color: var(--sourd); opacity: 1; }
+/* Un lien au milieu d'une phrase : la marge agrandit la cible du doigt sans écarter les lignes. Exception assumée aux 44 px d'un bouton. */
+.etapes a, .donnees a, .envoi a { padding-block: 0.8rem; }
 /* À la relecture, le nom porte aussi la confiance : des colonnes plus larges que dans « Mes rails ». */
 .pieces.relues { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
 /* L'action voulue reste collée au-dessus du menu, quelle que soit la longueur de l'écran. */

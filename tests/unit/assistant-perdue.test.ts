@@ -93,3 +93,36 @@ describe('la demande à Claude perdue par un rechargement', () => {
     expect(page.getState().perdue).toBe(false)
   })
 })
+
+describe('les conseils reçus et payés (issue 817)', () => {
+  /** Un rond que l'application sait relire : le même format que le lot d'idées gardé. */
+  const conseil = async () => {
+    const { proposer } = await import('../../src/domaine/solveur')
+    const { catalogue, COTES_DEFAUT, indexer } = await import('../../src/domaine/pieces')
+    const [proposition] = proposer({ 'courbe-grande': 8 }, indexer(catalogue(COTES_DEFAUT)), { graine: 1, essais: 200, nombre: 1, largeur: COTES_DEFAUT.largeur })
+    return { ok: true, message: 'Voici.', choix: [{ proposition: proposition!, pourquoi: 'Petit.' }] } satisfies Issue
+  }
+
+  it('survivent à un rechargement, avec leur raison et leur circuit', async () => {
+    const recu = await conseil()
+    service.demanderConseil.mockResolvedValue(recu)
+    await envoyer(await ouvrirPage())
+    const { etape, message, choix } = (await ouvrirPage()).getState()
+    expect({ etape, message }).toEqual({ etape: 'reponse', message: 'Voici.' })
+    expect(choix.map((c) => c.pourquoi)).toEqual(['Petit.'])
+    expect(choix[0]!.proposition.circuit.elements).toEqual(recu.choix[0]!.proposition.circuit.elements)
+  })
+
+  it('ne reviennent pas quand la caisse a changé, ni abîmés', async () => {
+    service.demanderConseil.mockResolvedValue(await conseil())
+    await envoyer(await ouvrirPage())
+    const garde = sessionStorage.getItem('tchoutchou-conseils-claude')!
+    sessionStorage.setItem('tchoutchou-conseils-claude', garde.slice(0, -5))
+    expect((await ouvrirPage()).getState()).toMatchObject({ etape: 'saisie', message: '', choix: [] })
+    sessionStorage.setItem('tchoutchou-conseils-claude', garde)
+    await ouvrirPage()
+    const { useMagasin } = await import('../../src/etat/magasin')
+    useMagasin.setState({ inventaire: { 'courbe-grande': 4 } })
+    expect(sessionStorage.getItem('tchoutchou-conseils-claude')).toBeNull()
+  })
+})

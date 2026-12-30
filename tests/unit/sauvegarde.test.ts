@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cotesDepuisMesures, erreurMesures, mesuresDepuisCotes } from '../../src/domaine/calibrage'
+import { cotesDepuisMesures, erreursMesures, mesuresDepuisCotes } from '../../src/domaine/calibrage'
 import { COTES_BRIO, COTES_DEFAUT } from '../../src/domaine/pieces'
 import { PALETTE } from '../../src/domaine/atelier'
 import { MAX_PIECES } from '../../src/domaine/partage'
@@ -26,14 +26,14 @@ describe('calibrage', () => {
 describe('message de mesure fausse', () => {
   const bon = { droiteLongue: 216, droiteCourte: 144, diametreCercle: 404 }
   it('désigne le champ fautif', () => {
-    expect(erreurMesures(bon)).toBeNull()
-    expect(erreurMesures({ ...bon, droiteLongue: Number.NaN })?.champ).toBe('droiteLongue')
-    expect(erreurMesures({ ...bon, droiteCourte: 300 })?.texte).toContain('plus petite')
-    expect(erreurMesures({ ...bon, diametreCercle: 50 })?.champ).toBe('diametreCercle')
+    expect(erreursMesures(bon)).toEqual([])
+    expect(erreursMesures({ ...bon, droiteLongue: Number.NaN })[0]?.champ).toBe('droiteLongue')
+    expect(erreursMesures({ ...bon, droiteCourte: 300 })[0]?.texte).toContain('plus petite')
+    expect(erreursMesures({ ...bon, diametreCercle: 50 })[0]?.champ).toBe('diametreCercle')
   })
   it('refuse exactement ce que le calcul des cotes refuse', () => {
     for (const m of [bon, { ...bon, droiteLongue: 0 }, { ...bon, droiteCourte: -5 }, { ...bon, diametreCercle: 190 }, { ...bon, diametreCercle: 2000 }]) {
-      expect(erreurMesures(m) === null, JSON.stringify(m)).toBe(cotesDepuisMesures(m) !== null)
+      expect(erreursMesures(m).length === 0, JSON.stringify(m)).toBe(cotesDepuisMesures(m) !== null)
     }
   })
 })
