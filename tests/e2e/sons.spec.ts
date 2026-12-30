@@ -78,7 +78,7 @@ async function rouvrir(page: Page) {
   await enRelief(page)
 }
 async function choisir(page: Page, designation: string) {
-  await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+  await page.getByRole('button', { name: 'Changer de train' }).click()
   await page.getByRole('button', { name: designation, exact: true }).click()
 }
 async function arreter(page: Page) {
@@ -384,8 +384,8 @@ test('le train à grande vitesse porte son nom, roule et klaxonne en vrai', asyn
   const erreurs = surveiller(page)
   await ecouter(page)
   await ouvrir(page)
-  await page.getByRole('button', { name: 'Changer de locomotive' }).click()
-  const choix = page.getByRole('group', { name: 'Choisir la locomotive' })
+  await page.getByRole('button', { name: 'Changer de train' }).click()
+  const choix = page.getByRole('group', { name: 'Choisir le train' })
   await expect(choix.getByRole('button')).toHaveText(['À piles', 'Vapeur', 'Diesel', 'Train à grande vitesse', 'Tram-train', 'À étage', 'Marchandises', 'Autorail'])
   await expect(choix).not.toContainText(/rapide|TGV|inOui|Ouigo/i)
   // Le nom, plus long que les autres, tient dans son bouton et dans la scène.
@@ -394,7 +394,8 @@ test('le train à grande vitesse porte son nom, roule et klaxonne en vrai', asyn
     const b = (await bouton.boundingBox())!
     expect(b.x).toBeGreaterThanOrEqual(scene.x)
     expect(b.x + b.width).toBeLessThanOrEqual(scene.x + scene.width + 0.5)
-    expect(await bouton.evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight)).toBe(true)
+    // À un pixel près : le navigateur arrondit chaque hauteur de son côté.
+    expect(await bouton.evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight + 1)).toBe(true)
   }
   await choix.getByRole('button', { name: 'Train à grande vitesse', exact: true }).click()
   await expect.poll(async () => (await sondeSon(page))?.moteur, { timeout: 30_000 }).toBe('fichier')

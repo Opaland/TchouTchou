@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { construireLocomotive, construireWagon, type Forme } from '../babylon/vehicules'
+import { construireLocomotive, construireWagon, placerBielle, type Forme } from '../babylon/vehicules'
 import type { Lot } from '../babylon/solides'
 import type { GenreVehicule } from '../domaine/materiel'
 import type { ModeleLoco } from '../domaine/locomotives'
@@ -14,6 +14,10 @@ export interface Vehicule {
   /** La caisse seule : c'est elle qui penche et tangue, pas les roues. */
   caisse: THREE.Group
   roues: THREE.Object3D[]
+  /** La barre qui relie les grandes roues (locomotive à vapeur). */
+  bielle?: THREE.Object3D
+  /** Roues et bielle à leur place quand le véhicule est à ce chemin du départ : chaque roue tourne selon sa taille. */
+  rouler: (chemin: number) => void
   /** Demi-distance entre les deux essieux, le long de la voie. */
   empattement: number
   /** Sommet de la cheminée, dans le repère du véhicule (locomotive à vapeur). */
@@ -27,13 +31,24 @@ export interface Vehicule {
 
 export { reculsDeLaRame } from '../babylon/vehicules'
 
+/** L'œil du conducteur dans le repère de la locomotive : au-dessus du capot, sous le tablier du pont. */
+export const OEIL: Record<ModeleLoco, [number, number, number]> = {
+  electrique: [0, 45, -2],
+  // Penché à la fenêtre, assez dehors et assez haut pour que la chaudière ne barre pas la voie.
+  vapeur: [19, 45, 2],
+  // La diesel se conduit derrière son pare-brise en retrait : on voit son museau, comme de la vraie cabine.
+  diesel: [0, 38, 4],
+  grandeVitesse: [0, 45, -6],
+  tramtrain: [0, 40, 2],
+  regional: [0, 40, 10],
+  marchandises: [0, 45, 10],
+  autorail: [0, 44, 6],
+}
+
 /** Ce qu'un véhicule est, écrit sur l'objet au moment où sa forme est dessinée : les parcours le relisent là. */
 export function genreDessine(v: Vehicule): string {
   return String(v.groupe.userData.genre ?? 'inconnu')
 }
-
-/** Le rayon sur lequel la scène règle la rotation de toutes les roues, petites ou grandes. */
-export const RAYON_ROUE = 7
 
 const peinte = (rugosite: number) => new THREE.MeshStandardMaterial({ roughness: rugosite, vertexColors: true })
 
@@ -56,7 +71,15 @@ function monter(forme: Forme): Vehicule {
   groupe.add(caisse, ...roues)
   groupe.userData.genre = forme.genre
   const { empattement, cheminee, avant, arriere } = forme
-  return { groupe, caisse, roues, empattement, lumieres: [...lumieres.values()], cheminee: cheminee && new THREE.Vector3(...cheminee), avant, arriere }
+  const barre = forme.bielle
+  const bielle = barre && mailler(barre.forme, bois)
+  if (bielle) groupe.add(bielle)
+  const rouler = (chemin: number) => {
+    for (const r of roues) r.rotation.x = chemin / r.position.y
+    if (bielle) bielle.position.set(0, ...placerBielle(barre, chemin))
+  }
+  rouler(0)
+  return { groupe, caisse, roues, bielle, rouler, empattement, lumieres: [...lumieres.values()], cheminee: cheminee && new THREE.Vector3(...cheminee), avant, arriere }
 }
 
 export const creerLocomotive = (modele: ModeleLoco): Vehicule => monter(construireLocomotive(modele))

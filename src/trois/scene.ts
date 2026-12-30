@@ -23,7 +23,7 @@ import { fusionner, separerTeintes } from './fusion'
 import { bande, EPAISSEUR, ouvrages } from './ouvrages'
 import { DEPASSEMENT_ROUTE } from '../domaine/pieces'
 import { GRAND_CIRCUIT } from '../domaine/relief'
-import { creerLocomotive, creerWagon, genreDessine, liberer, RAYON_ROUE, reculsDeLaRame, type Vehicule } from './vehicules'
+import { creerLocomotive, creerWagon, genreDessine, liberer, OEIL, reculsDeLaRame, type Vehicule } from './vehicules'
 
 export type Vue = 'ensemble' | 'locomotive'
 
@@ -77,6 +77,8 @@ export interface Sonde {
   voie: number
   /** Par véhicule, de la locomotive au dernier : ce qui est dessiné (marque posée avec la forme), cap et roulis de la caisse en degrés, angle des roues en radians. */
   vehicules: { genre: string; cap: number; roulis: number; secousse: number; roue: number }[]
+  /** Hauteur de l'œil au-dessus du bas de la caisse de tête, en mm : dans la locomotive, elle ne change pas. */
+  oeilSurCaisse: number
   /** Nombre de bouffées de fumée visibles. */
   fumee: number
   /** Force de l'éclairage des phares. */
@@ -584,18 +586,6 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const derriere = new THREE.Vector3()
   const gauche = new THREE.Vector3()
   const memoire = { position: camera.position.clone(), cible: centre.clone() }
-  /** L'œil du conducteur dans le repère de la locomotive : au-dessus du capot, sous le tablier du pont. */
-  const OEIL: Record<ModeleLoco, [number, number, number]> = {
-    electrique: [0, 45, -2],
-    vapeur: [15, 43, -4],
-    // La diesel se conduit derrière son pare-brise en retrait : on voit son museau, comme de la vraie cabine.
-    diesel: [0, 38, 4],
-    grandeVitesse: [0, 45, -6],
-    tramtrain: [0, 40, 2],
-    regional: [0, 40, 10],
-    marchandises: [0, 45, 10],
-    autorail: [0, 44, 6],
-  }
   /** Angle, en degrés sous l'axe de la locomotive, où l'œil voit le bord du capot. */
   // Mesuré sur des captures. La vapeur se conduit à la fenêtre : sa chaudière est à côté, pas dessous.
   const CAPOT: Record<ModeleLoco, number> = { electrique: 26.5, vapeur: 28, diesel: 26.5, grandeVitesse: 24.5, tramtrain: 27, regional: 25.5, marchandises: 24.5, autorail: 26.5 }
@@ -603,6 +593,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const placer = (dt: number) => {
     if (!roulable) return
     const ratio = vitesse / VITESSES.vite
+    // Le coup de klaxon fait sauter la locomotive. Pas dans le casque : c'est la tête de l'enfant qui sauterait avec elle.
+    const saut = sursaut > 0 && !(casque && vue === 'locomotive') ? Math.sin((1 - sursaut) * Math.PI) * 3.5 : 0
     train.forEach((v, i) => {
       // Chaque véhicule suit la voie par ses deux essieux : le train se plie dans les courbes.
       const d = distance - reculs[i]!
@@ -611,16 +603,15 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       v.groupe.position.copy(devant).add(derriere).multiplyScalar(0.5)
       v.groupe.lookAt(devant)
       v.groupe.updateMatrix()
-      for (const r of v.roues) r.rotation.x = d / RAYON_ROUE
+      v.rouler(d)
       // Le repère du véhicule a sa gauche vers +x : pencher à gauche, c'est tourner dans le sens négatif.
       const penche = bouge.penche ? (-devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180 : 0
       v.caisse.rotation.z += (penche - v.caisse.rotation.z) * Math.min(1, dt * 5)
-      const saut = i === 0 && sursaut > 0 ? Math.sin((1 - sursaut) * Math.PI) * 3.5 : 0
       if (!bouge.secousses) {
         v.caisse.position.y = 0
         v.caisse.rotation.x = 0
       } else {
-        v.caisse.position.y = Math.sin(d * 0.11 + i) * 0.45 * ratio + saut
+        v.caisse.position.y = Math.sin(d * 0.11 + i) * 0.45 * ratio + (i === 0 ? saut : 0)
         v.caisse.rotation.x = Math.sin(d * 0.052 + i * 2) * 0.014 * ratio
       }
     })
@@ -632,7 +623,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       if (Math.abs(virage) > 0.002) cote = virage > 0 ? 1 : -1
       penchee += (cote - penchee) * Math.min(1, dt * 4)
       const ox = largeurOeil * penchee
-      camera.position.set(ox, oy, oz).applyMatrix4(loco.groupe.matrix)
+      // L'œil saute avec la caisse : resté en bas, il passait au travers du toit.
+      camera.position.set(ox, oy + saut, oz).applyMatrix4(loco.groupe.matrix)
       gauche.set(1, 0, 0).applyQuaternion(loco.groupe.quaternion)
       surChemin(distance + 230, devant).addScaledVector(gauche, ox)
       const recul = Math.hypot(devant.x - camera.position.x, devant.z - camera.position.z)
@@ -934,6 +926,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
           secousse: Math.abs(v.caisse.position.y) + Math.abs(v.caisse.rotation.x),
           roue: v.roues[0]?.rotation.x ?? 0,
         })),
+        oeilSurCaisse: loco ? camera.position.clone().applyMatrix4(loco.groupe.matrix.clone().invert()).y - loco.caisse.position.y : 0,
         fumee: bouffees.filter((b) => b.o.visible).length,
         phares: loco?.lumieres[0]?.emissiveIntensity ?? 0,
         reperes: points,
