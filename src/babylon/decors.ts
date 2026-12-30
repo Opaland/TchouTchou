@@ -196,6 +196,27 @@ function vachePosee(variante: number): Solide[] {
   return poser(g, [-2.7 * t, 0, 0])
 }
 
+/** Une bête du jeu en deux morceaux, pour qu'elle baisse la tête et broute : `cou` est le point qui la fait pivoter, `taille` son pas de dessin. */
+export interface Bete {
+  corps: Solide[]
+  tete: Solide[]
+  cou: V3
+  taille: number
+}
+export type Espece = 'blanche' | 'brune' | 'tachetee' | 'mouton'
+
+/** Les vaches qu'on pose à la main (`tachetee` : la blanche, avec des taches qui la distinguent d'un mouton vue d'en haut), et le mouton de l'enclos, agrandi comme elles et avec sa houppe. */
+export function bete(espece: Espece): Bete {
+  const taille = espece === 'mouton' ? 2.4 : espece === 'brune' ? 2.7 : 2.8
+  const tout =
+    espece === 'mouton' ?
+      poser([...animal('#fdfdf6', '#2b2b2b', taille), piece(PERLE, '#fdfdf6', [2.4 * taille, 1.8 * taille, 2.6 * taille], [7.6 * taille, 15 * taille, 0])], [-2.7 * taille, 0, 0])
+    : vachePosee(espece === 'brune' ? 1 : 0)
+  // `animal` donne le corps, la tête, puis les pattes ; tout ce qu'on lui ajoute tient à la tête.
+  const taches = espece === 'tachetee' ? ([[-3.4, 1.8, 3.2], [1.2, -2, 2.8], [-6, -1.6, 2.2]] as const).map(([x, z, r]) => piece(PERLE, '#3a2a20', [r * taille, 2 * taille, r * 0.9 * taille], [(x - 2.7) * taille, 13.2 * taille, z * taille])) : []
+  return { corps: [tout[0]!, tout[2]!, ...taches], tete: tout.filter((_, i) => i !== 0 && i !== 2), cou: [3.6 * taille, 10 * taille, 0], taille }
+}
+
 const FIXES: Record<GenreDecor, (variante: number) => Solide[]> = {
   maison,
   gare,

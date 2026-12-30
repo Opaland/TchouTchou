@@ -66,11 +66,6 @@ function atelier(scene: Scene, liste: Mesh[], racine: TransformNode, sens: numbe
     }
   }
 
-  const barriere = (x0: number, x1: number, z: number) => {
-    for (let x = x0; x <= x1 + 0.01; x += 1.6) poser(bloc(scene, bois('#c58a4e'), [0.28, 1.5, 0.28], { ...ici(x, 0.75, z), rayon: 0.09 }))
-    for (const y of [0.65, 1.2]) poser(bloc(scene, bois('#c58a4e'), [x1 - x0, 0.2, 0.14], { ...ici((x0 + x1) / 2, y, z), rayon: 0.05 }))
-  }
-
   const sapin = (x: number, z: number, t: number) => {
     poser(rouleau(scene, bois('#7a5232'), 1.1 * t, 2 * t, { ...ici(x, t, z), pans: 8 }))
     for (const [y, d, c] of [[3.4, 5.6, '#2f7a48'], [5.2, 4.4, '#368a52'], [6.9, 3.2, '#3f9a5a']] as const) {
@@ -78,12 +73,12 @@ function atelier(scene: Scene, liste: Mesh[], racine: TransformNode, sens: numbe
     }
   }
 
-  return { ici, poser, bois, mur, tuiles, vitre, laiton, fer, maison, fenetre, barriere, sapin }
+  return { ici, poser, bois, mur, tuiles, vitre, laiton, fer, maison, fenetre, sapin }
 }
 
 /** Ce qui fait reconnaître chaque gare sans lire : la mer, la ferme, la forêt, la colline, le clocher. */
 function signature(scene: Scene, id: string, a: ReturnType<typeof atelier>) {
-  const { ici, poser, bois, mur, tuiles, laiton, fer, maison, barriere, sapin } = a
+  const { ici, poser, bois, mur, tuiles, laiton, fer, maison, sapin } = a
   if (id === 'plage') {
     poser(bloc(scene, mur('#f0d593'), [13, 0.35, 6.5], { ...ici(0.5, 0.18, 10.8), rayon: 0.16 }))
     poser(rouleau(scene, bois('#e8d3a8'), 0.35, 5.4, ici(-4, 2.7, 10)))
@@ -106,16 +101,7 @@ function signature(scene: Scene, id: string, a: ReturnType<typeof atelier>) {
     maison(-9.5, 9.5, 6.5, 5, 4.4, '#b5452f', '#5b3a2c', -1)
     poser(tourne(scene, mur('#d9d3c4'), [[1.7, 0], [1.7, 7], [0, 7]], ici(-14.5, 0, 9)))
     poser(tourne(scene, peinture(scene, '#8a3f2c'), [[2, 0], [1.4, 1.1], [0, 1.8]], ici(-14.5, 7, 9)))
-    for (const [x, z] of [[-0.5, 10], [5, 12]] as const) {
-      poser(bloc(scene, peinture(scene, '#f7f3ea'), [2.8, 1.7, 1.6], { ...ici(x, 1.9, z), rayon: 0.6 }))
-      for (const dx of [-0.9, 0.9]) for (const dz of [-0.45, 0.45]) poser(rouleau(scene, peinture(scene, '#4a3a30'), 0.35, 1.1, { ...ici(x + dx, 0.55, z + dz), pans: 8 }))
-      poser(bloc(scene, peinture(scene, '#f7f3ea'), [1.2, 1.1, 1], { ...ici(x + 1.8, 2.8, z), rayon: 0.4 }))
-      poser(bloc(scene, peinture(scene, '#e8a5a0'), [0.45, 0.55, 0.7], { ...ici(x + 2.4, 2.6, z), rayon: 0.2 }))
-      poser(boule(scene, peinture(scene, '#33302c'), 1, ici(x - 0.3, 2.45, z + 0.55)))
-      poser(boule(scene, peinture(scene, '#33302c'), 0.8, ici(x + 0.6, 2.4, z - 0.6)))
-    }
-    barriere(-4, 9, 7.4)
-    barriere(-4, 9, 14.5)
+    // Ses vaches sont vivantes : elles broutent à côté (`vie.ts`).
   } else if (id === 'foret') {
     for (const [x, z, t] of [[-11, 9, 1.15], [-6, 12, 0.9], [2, 10, 1.05], [8, 9, 0.85], [-1, 14, 1.2], [6, 14, 0.95], [-13, 13, 0.8]] as const) sapin(x, z, t)
     for (let i = 0; i < 5; i++) poser(rouleau(scene, bois('#b98a55'), 0.9, 4, { ...ici(-4 + (i % 3) * 0.95, 0.5 + Math.floor(i / 3) * 0.8, 7.5) , pans: 12 })).rotation.x = Math.PI / 2
@@ -141,7 +127,7 @@ function signature(scene: Scene, id: string, a: ReturnType<typeof atelier>) {
   }
 }
 
-interface Boite {
+export interface Boite {
   min: Vector3
   max: Vector3
 }
@@ -163,11 +149,11 @@ const PLACES_LIBRES: Array<[number, number, boolean]> = [false, true].flatMap((a
 /**
  * Le décor d'agrément ne doit ni barrer la voie ni traverser un voisin : sur les petits réseaux, la place
  * manque. Les maillages qui se touchent forment un objet (une maison, un troupeau) ; on le garde entier ou pas du tout.
- * `coeurs` : le quai et la gare de chacun, qui restent toujours ; l'agrément d'une gare peut toucher la sienne.
+ * `pris` : la vie autour des gares, déjà posée. `coeurs` : le quai et la gare de chacun, qui restent toujours ; l'agrément d'une gare peut toucher la sienne.
  */
-export function degager(annexes: Mesh[][], voie: Vector3[], coeurs: Mesh[][], signes: number[]): Mesh[] {
+export function degager(annexes: Mesh[][], voie: Vector3[], coeurs: Mesh[][], signes: number[], pris: readonly Boite[] = []): Mesh[] {
   const centraux = coeurs.map((c) => c.map(boite))
-  const agrements: Boite[] = []
+  const agrements: Boite[] = [...pris]
   const gardes: Mesh[] = []
   for (const [rang, liste] of annexes.entries()) {
     const occupe = [...centraux.filter((_, i) => i !== rang).flat(), ...agrements]
