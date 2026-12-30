@@ -908,6 +908,7 @@ main:has(.atelier) { padding-bottom: 0; }
 .cadre-piece .plan-piece { height: auto; }
 /* L'anneau de focus d'un meuble collé au mur dépasse du plan : il n'est pas rogné. */
 .plan-piece.editable { overflow: visible; }
+.plan-piece.editable[data-choisi] { cursor: pointer; }
 .plan-piece.editable .meuble { cursor: grab; outline: none; }
 .plan-piece.editable .meuble, .plan-piece.editable .meuble * { touch-action: none; }
 .plan-piece.editable .meuble:active { cursor: grabbing; }
@@ -935,8 +936,8 @@ main:has(.atelier) { padding-bottom: 0; }
 /* Téléphone, barre du bas collée : le plan laisse la place du message et des boutons du meuble au-dessus d'elle. */
 @media (max-width: 35.99rem) and (min-height: 601px) {
   .ma-piece { --a-cote: 18.5rem; --plan-max: min(55dvh, 30rem, max(12rem, calc(100dvh - var(--menu, 5.4rem) - var(--a-cote)))); }
-  /* Un meuble remis alors qu'il en reste à remettre : « Remettre le meuble » s'ajoute aux boutons du meuble choisi, le plan lui fait place. */
-  .ma-piece:has(.suivi .bouton):has(.meuble-choisi) { --a-cote: 22.7rem; }
+  /* Un meuble remis alors qu'il en reste à remettre : « Remettre le meuble » s'ajoute aux boutons du meuble choisi, le plan lui fait place. Pas pour « Défaire le déplacement » : le plan ne change pas de taille sous le doigt qui vient de le toucher. */
+  .ma-piece:has(.suivi .bouton:not(.defaire)):has(.meuble-choisi) { --a-cote: 22.7rem; }
 }
 .ajout-meuble, .meubles { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 /* Les boutons qu'un enfant touche : 60 px de haut, 12 px d'écart. */

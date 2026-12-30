@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import {
-  ajouterMeuble, dimensionValide, GENRES_MEUBLE, lireCm, MEUBLE_MIN, MEUBLES_MAX, NOMS_MEUBLE, nomMeuble, PIECE_MAX, PIECE_MIN,
+  ajouterMeuble, amenerMeuble, dimensionValide, GENRES_MEUBLE, lireCm, MEUBLE_MIN, MEUBLES_MAX, NOMS_MEUBLE, nomMeuble, PIECE_MAX, PIECE_MIN,
   rangMeuble, recouvreUnAutre, redimensionner, reglerMeuble, retirerMeuble, TAILLES_MEUBLE, tournerMeuble, type Meuble, type Piece,
 } from '../domaine/piece'
 import { useMagasin } from '../etat/magasin'
-import { sansRepetition, useSansDoubleAppui } from './appui'
+import { delaiDappui, MEME_ENDROIT, sansRepetition, useSansDoubleAppui } from './appui'
 import { Icone } from './Icone'
 import { PictoMeuble } from './PictoMeuble'
 import { direCollee, suivreBarre } from './barreCollee'
@@ -74,10 +74,22 @@ const direRecouvre = (p: Piece, id: string) => (recouvreUnAutre(p, id) ? ' Il re
 /** Le plus petit côté de la zone où un meuble s'attrape, en pixels (issues 184 et 291) ; un demi-pixel de plus, pour l'arrondi. */
 const CIBLE = 48.5
 
-/** Le plan à l'échelle : on y fait glisser les meubles, au doigt ou à la souris, ou avec les flèches. */
-function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi: string | null; choisir: (id: string) => void; definir: (p: Piece, dit?: string) => void }) {
+/** Un doigt qui tremble n'a pas glissé : en deçà, un appui reste un appui. En pixels. */
+const TREMBLE = { doigt: 12, souris: 3 }
+/** Un doigt qui arrête la page lancée ne vise rien : juste après un défilement, un appui sur le sol ne compte pas. En millisecondes. */
+const APRES_DEFILEMENT = 150
+
+/** « à 50 cm du mur de gauche et 155 cm du mur du haut » */
+const direOu = (m: Meuble) => `à ${cmEntier(m.x)} cm du mur de gauche et ${cmEntier(m.y)} cm du mur du haut`
+
+/** Le plan à l'échelle : un meuble choisi va là où l'on touche ; on y fait aussi glisser les meubles, au doigt ou à la souris, ou avec les flèches. */
+function PlanMeubles({ piece, choisi, choisir, definir, amener }: { piece: Piece; choisi: string | null; choisir: (id: string) => void; definir: (p: Piece, dit?: string) => void; amener: (ou: { x: number; y: number }) => void }) {
   const svg = useRef<SVGSVGElement>(null)
-  const glisse = useRef<{ id: string; dx: number; dy: number; depart: Piece } | null>(null)
+  const glisse = useRef<{ id: string; dx: number; dy: number; depart: Piece; pose: { x: number; y: number } | null } | null>(null)
+  // Un appui sur le sol : où le doigt s'est posé, et le dernier appui sur le plan, pour ne pas compter deux fois le même geste.
+  const vise = useRef<{ doigt: number; x: number; y: number } | null>(null)
+  const dernier = useRef({ x: 0, y: 0, instant: -Infinity })
+  const defile = useRef(-Infinity)
   const [pxParMm, setPxParMm] = useState(0.1)
   const { largeur: W, profondeur: H } = piece
   const marge = Math.max(W, H) / 60
@@ -107,6 +119,23 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
     return () => el.removeEventListener('touchstart', retenir)
   }, [])
 
+  useEffect(() => {
+    const noter = () => {
+      defile.current = performance.now()
+      vise.current = null
+    }
+    window.addEventListener('scroll', noter, { passive: true })
+    return () => window.removeEventListener('scroll', noter)
+  }, [])
+
+  const tremble = (e: React.PointerEvent, d: { x: number; y: number }) => Math.hypot(e.clientX - d.x, e.clientY - d.y) <= (e.pointerType === 'touch' ? TREMBLE.doigt : TREMBLE.souris)
+  /** Le second appui d'un double appui, presque au même endroit : il ne déplace rien. */
+  const memeAppui = (e: React.PointerEvent) => {
+    const d = dernier.current
+    dernier.current = { x: e.clientX, y: e.clientY, instant: e.timeStamp }
+    return e.timeStamp - d.instant < delaiDappui() && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= MEME_ENDROIT
+  }
+
   const versPlan = (e: React.PointerEvent) => {
     const m = svg.current?.getScreenCTM()
     return m ? new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()) : null
@@ -127,6 +156,7 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
     const m = piece.meubles.find((x) => x.id === g.id)!
     definir(piece, `Déplacé : ${nomMeuble(piece, m)}.${direRecouvre(piece, m.id)}`)
   }
+  const dessinDe = (id: string) => [...(svg.current?.querySelectorAll<SVGGElement>('.meuble') ?? [])].find((g) => g.dataset.meuble === id)
   const auCentimetre = (mm: number) => Math.round(mm / 10) * 10
 
   const numero = (m: Meuble) => {
@@ -135,7 +165,31 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
   }
 
   return (
-    <svg ref={svg} className="plan-piece editable" style={cadrage(piece)} viewBox={`${-marge} ${-marge} ${W + 2 * marge} ${H + 2 * marge}`} role="group" aria-label={`Plan de la pièce, ${taille(W, H)}`}>
+    <svg ref={svg} className="plan-piece editable" style={cadrage(piece)} viewBox={`${-marge} ${-marge} ${W + 2 * marge} ${H + 2 * marge}`} role="group" aria-label={`Plan de la pièce, ${taille(W, H)}`}
+      data-choisi={choisi !== null || undefined}
+      // Le doigt se pose, se lève au même endroit : le meuble choisi y va. S'il a glissé, c'est la page qui défile.
+      onPointerDown={(e) => {
+        vise.current = null
+        const surMeuble = e.target instanceof Element && e.target.closest('.meuble')
+        if (!surMeuble && e.timeStamp - defile.current < APRES_DEFILEMENT) return
+        if (memeAppui(e) || surMeuble || !e.isPrimary || e.button !== 0) return
+        vise.current = { doigt: e.pointerId, x: e.clientX, y: e.clientY }
+      }}
+      onPointerMove={(e) => {
+        if (vise.current && !tremble(e, vise.current)) vise.current = null
+      }}
+      onPointerUp={(e) => {
+        const v = vise.current
+        vise.current = null
+        const pt = v?.doigt === e.pointerId ? versPlan(e) : null
+        if (!pt) return
+        amener(pt)
+        if (choisi) dessinDe(choisi)?.focus({ preventScroll: true })
+      }}
+      onPointerCancel={() => (vise.current = null)}
+      // Le meuble choisi garde le clavier : les flèches finissent de le placer.
+      onMouseDown={(e) => choisi && e.preventDefault()}
+    >
       <Sol piece={piece} grille />
       {piece.meubles.map((m) => {
         // Une cible d'au moins 48 px, même pour un petit meuble dans une grande pièce.
@@ -159,9 +213,9 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
               if (!pt) return
               e.currentTarget.setPointerCapture(e.pointerId)
               const v = viser(pt) ?? m
-              glisse.current = { id: v.id, dx: pt.x - v.x, dy: pt.y - v.y, depart: piece }
+              glisse.current = { id: v.id, dx: pt.x - v.x, dy: pt.y - v.y, depart: piece, pose: { x: e.clientX, y: e.clientY } }
               choisir(v.id)
-              ;[...(svg.current?.querySelectorAll<SVGGElement>('.meuble') ?? [])].find((g) => g.dataset.meuble === v.id)?.focus({ preventScroll: true })
+              dessinDe(v.id)?.focus({ preventScroll: true })
             }}
             // Le focus vient d'aller au meuble visé : le navigateur ne le donne pas à celui dont la zone passe au-dessus.
             onMouseDown={(e) => e.preventDefault()}
@@ -169,6 +223,8 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
               const g = glisse.current
               const pt = versPlan(e)
               if (!g || !pt) return
+              if (g.pose && tremble(e, g.pose)) return
+              g.pose = null
               definir(reglerMeuble(piece, g.id, { x: auCentimetre(pt.x - g.dx), y: auCentimetre(pt.y - g.dy) }))
             }}
             onPointerUp={lacher}
@@ -186,7 +242,7 @@ function PlanMeubles({ piece, choisi, choisir, definir }: { piece: Piece; choisi
                 suite,
                 n.x === m.x && n.y === m.y
                   ? `${nom} est contre le mur : il ne va pas plus loin.`
-                  : `Déplacé : ${nom}, à ${cmEntier(n.x)} cm du mur de gauche et ${cmEntier(n.y)} cm du mur du haut.${direRecouvre(suite, m.id)}`,
+                  : `Déplacé : ${nom}, ${direOu(n)}.${direRecouvre(suite, m.id)}`,
               )
             }}
           >
@@ -245,6 +301,8 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
   const [annonce, setAnnonce] = useState('')
   const [retraits, setRetraits] = useState<Piece[]>([])
   const avantRetrait = retraits.at(-1) ?? null
+  // La pièce d'avant chaque déplacement d'un toucher, le dernier en fin de pile : chacun se défait.
+  const [deplacements, setDeplacements] = useState<Piece[]>([])
   const id = useId()
   const titre = useRef<HTMLHeadingElement>(null)
   const cadre = useRef<HTMLDivElement>(null)
@@ -303,11 +361,12 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
   }, [arrive])
 
   /** Un geste sur les meubles : il devient ce qu'on veut, et les retraits d'avant ne se rattrapent plus (sauf ceux qu'on lui confie). */
-  const meubler = (suite: Piece, dit = '', aRemettre: Piece[] = []) => {
+  const meubler = (suite: Piece, dit = '', aRemettre: Piece[] = [], aDefaire: Piece[] = []) => {
     voulus.current = suite.meubles
     definirPiece(suite)
     setAnnonce(dit)
     setRetraits(aRemettre)
+    setDeplacements(aDefaire)
   }
 
   const changer = (cle: Cle, valeur: string) => {
@@ -348,6 +407,25 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
     )
     setChoisi(m.id)
     setArrive({ id: m.id })
+  }
+  /** Le sol touché : le meuble choisi y va. Sans meuble choisi, on dit par où commencer. */
+  const amener = (ou: { x: number; y: number }) => {
+    if (!piece || piece.meubles.length === 0) return
+    if (!meuble) return avantRetrait ? undefined : setAnnonce('Touche d’abord le meuble à déplacer.')
+    const suite = amenerMeuble(piece, meuble.id, ou)
+    const n = suite.meubles.find((m) => m.id === meuble.id)!
+    if (suite === piece) return setAnnonce(`${nomMeuble(piece, meuble)} est déjà là.`)
+    meubler(suite, `Déplacé : ${nomMeuble(piece, meuble)}, ${direOu(n)}.${direRecouvre(suite, n.id)}`, [], [...deplacements, piece].slice(-20))
+  }
+  const defaireDeplacement = () => {
+    const avant = deplacements.at(-1)
+    if (!avant || !piece) return
+    const revenu = avant.meubles.find((m) => piece.meubles.some((x) => x.id === m.id && (x.x !== m.x || x.y !== m.y)))
+    // La pièce a pu changer de taille depuis : les meubles reviennent, pas la taille d'avant.
+    meubler(redimensionner(avant, piece.largeur, piece.profondeur), `${revenu ? nomMeuble(avant, revenu) : 'Le meuble'} est revenu à sa place d’avant.`, [], deplacements.slice(0, -1))
+    if (revenu) setChoisi(revenu.id)
+    // Le dernier déplacement défait, le bouton s'en va : le clavier retourne au meuble.
+    if (revenu && deplacements.length === 1) [...(cadre.current?.querySelectorAll<SVGGElement>('.meuble') ?? [])].find((g) => g.dataset.meuble === revenu.id)?.focus({ preventScroll: true })
   }
   const tourner = (m: Meuble) => {
     if (!piece) return
@@ -421,11 +499,11 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
       {piece && (
         <>
           {/* La consigne avant le plan : dessous, le meuble choisi et ses boutons suivent le plan sans rien entre eux. */}
-          <p className="note">{typo('Un carreau fait 50 cm.')} Un meuble se glisse avec le doigt, ou avec les flèches du clavier une fois choisi.</p>
+          <p className="note">{typo('Un carreau fait 50 cm.')} Pour déplacer un meuble : touche-le, puis touche l’endroit où il va. Il se glisse aussi, avec le doigt ou avec les flèches du clavier.</p>
           {/* Le plan, et ce qu'on fait du meuble choisi : dessous au téléphone, à côté sur un écran large. */}
           <div className="etabli">
             <div className="cadre-piece" ref={cadre}>
-              <PlanMeubles piece={piece} choisi={choisi} choisir={setChoisi} definir={meubler} />
+              <PlanMeubles piece={piece} choisi={choisi} choisir={setChoisi} definir={meubler} amener={amener} />
             </div>
             <div className="a-cote">
               <div className="suivi">
@@ -433,6 +511,11 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
                 {avantRetrait && (
                   <button type="button" className="bouton" ref={rattrapage} onClick={remettreMeuble}>
                     Remettre le meuble
+                  </button>
+                )}
+                {deplacements.length > 0 && (
+                  <button type="button" className="bouton defaire" onKeyDown={sansRepetition} onClick={(e) => sansDouble(e, defaireDeplacement)}>
+                    Défaire le déplacement
                   </button>
                 )}
               </div>
@@ -520,6 +603,7 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
               setChoisi(null)
               setAnnonce('')
               setRetraits([])
+              setDeplacements([])
             }}
           >
             Effacer la pièce

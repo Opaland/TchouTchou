@@ -7,11 +7,13 @@ import { App } from './App'
 import { capterInstallation } from './etat/installation'
 import { surveiller } from './etat/maj'
 import { Garde } from './Garde'
+import { poserGardeCommune } from './vues/appui'
 import './style.css'
 
 // Avant la police et le premier dessin : l'offre d'installer peut arriver plus tôt qu'eux, et ne se répète pas.
 capterInstallation()
 surveiller()
+poserGardeCommune(document)
 
 /** Au-delà, on n'attend plus la police : mieux vaut l'écran dans une police de secours que pas d'écran. */
 const ATTENTE_POLICE = 3000

@@ -16,16 +16,16 @@ export const COPIE_MAX = 2_000_000
 const CATALOGUE = indexer(catalogue(COTES_DEFAUT))
 
 /** Le texte du fichier. Ce qui tient à l'appareil (idées déjà montrées, demandes « Je veux… », montage en cours, atelier ouvert, défis commencés) n'y va pas. */
-export function ecrireCopie(d: Donnees, maintenant: number, jeu?: object): string {
+export function ecrireCopie(d: Donnees, maintenant: number, jeu?: object, appuisLents = false): string {
   // Pendant un défi, c'est le circuit personnel mis de côté qui part, pas l'essai du défi.
   const brouillon = d.horsDefi ? d.horsDefi.brouillon : d.brouillon
-  const donnees = { inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, jeu }
+  const donnees = { inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, jeu, appuisLents: appuisLents || undefined }
   return sansCle(JSON.stringify({ application: APPLICATION, format: FORMAT, date: new Date(maintenant).toISOString(), donnees }, null, 1))
 }
 
 export type RaisonRefus = 'vide' | 'trop-gros' | 'illisible' | 'etranger' | 'trop-recent' | 'rien-a-relire'
 /** `abimee` : ce n'est pas une copie mais une sauvegarde mise de côté, dont voici ce qui a pu être relu. */
-export type Lecture = { ok: true; donnees: Donnees; date: number | null; jeu: unknown; abimee?: true } | { ok: false; raison: RaisonRefus }
+export type Lecture = { ok: true; donnees: Donnees; date: number | null; jeu: unknown; appuisLents?: boolean; abimee?: true } | { ok: false; raison: RaisonRefus }
 
 type Objet = Record<string, unknown>
 const objet = (v: unknown): Objet | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Objet) : null)
@@ -78,7 +78,7 @@ export function lireCopie(texte: string, maintenant: number): Lecture {
   // Une copie est toujours plus récente que le changement de cotes du 27/12/2026 : les siennes sont les vraies.
   const donnees = relire({ ...(o.donnees as Objet), espace: undefined, cotesRevues: true }, maintenant)
   const date = typeof o.date === 'string' ? Date.parse(o.date) : NaN
-  return { ok: true, donnees, jeu: (o.donnees as Objet).jeu, date: Number.isFinite(date) && date <= maintenant + 86_400_000 ? date : null }
+  return { ok: true, donnees, jeu: (o.donnees as Objet).jeu, appuisLents: (o.donnees as Objet).appuisLents === true, date: Number.isFinite(date) && date <= maintenant + 86_400_000 ? date : null }
 }
 
 export interface Contenu {

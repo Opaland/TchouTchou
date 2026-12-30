@@ -5,7 +5,7 @@ import { totalMateriel, VEHICULES } from '../domaine/materiel'
 import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
-import { sansRepetition, useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
+import { MEME_ENDROIT, sansRepetition, useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
 import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
 import { ComptagePhoto } from './ComptagePhoto'
@@ -34,8 +34,6 @@ function contenuDe({ inventaire, materiel }: CaisseProposee): string {
 /** L'annulation retrouvée en ouvrant l'application : ce changement-là peut dater de plusieurs jours. */
 const avantOuverture = useMagasin.getState().avant
 
-/** Un doigt qui tapote ne retombe pas au pixel près. */
-const MEME_ENDROIT = 40
 /** Un second appui posé arrive avant qu'on ait vu la barre surgir à la place du coffret. En millisecondes. */
 const LE_TEMPS_DE_VOIR = 1200
 

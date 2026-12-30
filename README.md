@@ -53,9 +53,10 @@ navigateur est imitée dans les essais.
   changent vraiment ; une caisse qui change ne l'efface pas, et se raviser dans
   « Ma pièce » (un chiffre retapé, un meuble remis à sa place) non plus.
 - **Ma pièce** : on dessine la pièce et jusqu'à douze meubles (plan à
-  l'échelle, meubles que l'on fait glisser, déplace aux flèches, tourne ou
-  retire ; les retraits se rattrapent l'un après l'autre, un effacement aussi,
-  même après un rechargement). Seuls les circuits qui y
+  l'échelle, meubles que l'on touche puis envoie là où l'on touche, fait
+  glisser, déplace aux flèches, tourne ou retire ; les retraits et les
+  déplacements d'un toucher se rattrapent l'un après l'autre, un effacement
+  aussi, même après un rechargement). Seuls les circuits qui y
   tiennent sans toucher un mur ni un meuble sont proposés, et chacun est montré
   posé à l'endroit trouvé, tourné si besoin, avec la place qu'il prend une fois
   posé. Si un meuble laisse assez de place autour de lui et que la caisse a assez de
@@ -120,7 +121,8 @@ navigateur est imitée dans les essais.
 - **Mes circuits** (les circuits gardés), impression du plan, liste des pièces
   à sortir, pièces qui restent, pièces manquantes.
 - **Réglages** : trois mesures à la règle pour caler l'application sur vos rails,
-  et « Au calme » pour baisser les sons et arrêter les mouvements du train.
+  et « Au calme » pour baisser les sons, arrêter les mouvements du train et
+  ignorer les appuis en double d'une main lente (« Appuis lents »).
 
 Ikea ne publie ni le contenu de ses coffrets ni les dimensions de ses rails.
 Les coffrets ont été comptés sur les photos des boîtes et les cotes de départ
@@ -165,8 +167,9 @@ mesurés (le train s'entend dès l'ouverture, les huit trains à des
 niveaux voisins, le moteur monte avec la vitesse) mais n'ont été écoutés par
 personne : on ne sait pas encore s'ils sont agréables.
 
-Le glisser des meubles est vérifié par les tests automatiques, à la souris et
-avec un toucher simulé, mais pas encore essayé au doigt sur un vrai téléphone.
+Le glisser et le toucher des meubles, comme « Appuis lents », sont vérifiés par
+les tests automatiques, à la souris et avec un toucher simulé, mais pas encore
+essayés au doigt sur un vrai téléphone.
 
 Limites connues de « Ma pièce » :
 

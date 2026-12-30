@@ -522,6 +522,15 @@ ouvertes celles qui demandent un choix du propriétaire, un vrai appareil ou plu
 | --- | --- | --- | --- |
 | 261 | Plus de cent petits défauts réparés, de la caisse au jeu | la liste est dans la PR | ✅ |
 
+## 39. Pour une main lente (lot 263)
+
+Pour Basile et Michel, qui ne glissent pas et touchent parfois deux fois sans le vouloir.
+Essayé dans le navigateur de test seulement : ni vrai téléphone, ni vraie main lente.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+| --- | --- | --- | --- |
+| 263 | Un meuble se déplace d'un toucher, et les appuis en double ne défont plus rien | 907, 905 (voisines : 493, 607, 845, 848) | ✅ |
+
 ## Déjà en ligne
 
 | Version | Ce qui est arrivé |

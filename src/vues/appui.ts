@@ -1,3 +1,4 @@
+import { appuisLents } from '../etat/appuisLents'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 
 /** Un petit doigt tape souvent deux fois : sous ce délai, le second appui est du même geste. En millisecondes. */
@@ -8,6 +9,53 @@ export const DELAI_DOUBLE_APPUI = 450
  * encore du même geste : poser un rail, lire un échange ou voir la fête prend plus d'une seconde. En millisecondes.
  */
 export const DELAI_GARDE = 1000
+
+/** « Appuis lents » allumé (Réglages, « Au calme ») : le second appui d'une main lente vient jusque-là. En millisecondes. */
+export const DELAI_LENT = 1200
+
+/** Le délai d'une garde : le sien d'ordinaire, celui d'une main lente quand le réglage est allumé. Toutes les gardes passent par ici. */
+export const delaiDappui = (ordinaire = DELAI_DOUBLE_APPUI) => (appuisLents() ? Math.max(ordinaire, DELAI_LENT) : ordinaire)
+
+/** Un doigt qui tremble ne retombe pas au pixel près. En pixels. */
+export const MEME_ENDROIT = 40
+
+const ACTIONNABLE = 'button, a, summary, [role="button"]'
+/** Ce qu'on touche exprès plusieurs fois de suite : les « + » et « − » d'un compte, le klaxon et l'avertisseur. Rien ne s'y défait. */
+const REPETE = '.compteur button, .klaxon, .avertisseur'
+
+/**
+ * La garde commune des « Appuis lents » : sur toute la page, le second appui d'un doigt n'arrive à aucun bouton s'il
+ * retombe sur le même, ou sur un autre venu se mettre au même endroit entre-temps. Le délai part de l'appui qui a
+ * compté : qui touche d'un pas régulier avance toujours. Sauf pour un bouton armé (« Oui, … »), qui attend un vrai
+ * repos. Le clavier et les lecteurs d'écran passent. Réglage éteint, elle n'existe pas.
+ */
+export function poserGardeCommune(page: Document): () => void {
+  let compte: { bouton: Element | null; x: number; y: number; instant: number; places: Map<Element, string> } | null = null
+  const place = (b: Element) => {
+    const r = b.getBoundingClientRect()
+    return `${Math.round(r.x)} ${Math.round(r.y)}`
+  }
+  const surClic = (e: globalThis.MouseEvent) => {
+    if (!appuisLents()) return void (compte = null)
+    const bouton = e.target instanceof Element ? e.target.closest(ACTIONNABLE) : null
+    // Sans compte de clics : le clavier, un lecteur d'écran, ou un téléchargement lancé par la page. Le second doigt
+    // de la vue en relief, lui, passe par un appui fabriqué sur un bouton.
+    if (e.detail === 0 && (e.isTrusted || !bouton?.matches('button'))) return
+    const d = compte
+    if (bouton && d && !bouton.matches(REPETE) && e.timeStamp - d.instant < DELAI_LENT) {
+      const arriveSousLeDoigt = e.detail > 0 && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= MEME_ENDROIT && d.places.get(bouton) !== place(bouton)
+      if (d.bouton === bouton || arriveSousLeDoigt) {
+        e.preventDefault()
+        e.stopPropagation()
+        if (bouton.hasAttribute('data-arme')) d.instant = e.timeStamp
+        return
+      }
+    }
+    compte = { bouton, x: e.clientX, y: e.clientY, instant: e.timeStamp, places: new Map([...page.querySelectorAll(ACTIONNABLE)].map((b) => [b, place(b)])) }
+  }
+  page.addEventListener('click', surClic, true)
+  return () => page.removeEventListener('click', surClic, true)
+}
 
 /** Une touche tenue enfoncée ne compte pas pour plusieurs appuis. */
 export const sansRepetition = (e: KeyboardEvent) => {
@@ -22,7 +70,7 @@ export function creerGarde() {
   }
   /** Vrai s'il faut ignorer cet appui. Le délai repart alors, sauf avis contraire : tant qu'on tapote, rien ne se passe. */
   const tropTot = (instant: number, repart = true) => {
-    const trop = depuis(instant) < DELAI_GARDE
+    const trop = depuis(instant) < delaiDappui(DELAI_GARDE)
     if (trop && repart) partir(instant)
     return trop
   }
@@ -38,7 +86,7 @@ export function useGardeVisible() {
   const [attente, setAttente] = useState(0)
   useEffect(() => {
     if (!attente) return
-    const fin = window.setTimeout(() => setAttente(0), DELAI_GARDE)
+    const fin = window.setTimeout(() => setAttente(0), delaiDappui(DELAI_GARDE))
     return () => window.clearTimeout(fin)
   }, [attente])
   const partir = (instant: number) => {
@@ -76,7 +124,7 @@ export function useFocusRecu() {
 export function useSansDoubleAppui() {
   const dernier = useRef<{ bouton: EventTarget | null; instant: number }>({ bouton: null, instant: 0 })
   return (e: MouseEvent, geste: () => void, repart = true) => {
-    const double = e.detail > 0 && dernier.current.bouton === e.currentTarget && e.timeStamp - dernier.current.instant < DELAI_DOUBLE_APPUI
+    const double = e.detail > 0 && dernier.current.bouton === e.currentTarget && e.timeStamp - dernier.current.instant < delaiDappui()
     // Le délai repart à chaque appui, même ignoré : un enfant qui tapote ne change l'état qu'une fois. Sauf avis
     // contraire, pour un bouton qui avance d'un cran à chaque fois : tapoté, il continue.
     if (!double || repart) dernier.current = { bouton: e.currentTarget, instant: e.timeStamp }
@@ -116,7 +164,8 @@ export function useDeuxGestes(aConfirmer = true) {
   /** Sans rien à confirmer, un seul appui suffit (un double appui n'en fait toujours qu'un). */
   const appuyer = (e: MouseEvent, geste: () => void) => {
     // Un appui fabriqué pour le second doigt n'a pas de compte de clics : il est pourtant d'un doigt.
-    const rapproche = (e.detail > 0 || !e.nativeEvent.isTrusted) && e.timeStamp - dernier.current < DELAI_DOUBLE_APPUI
+    // Avec « Appuis lents », deux touches rapprochées ne confirment pas non plus.
+    const rapproche = (e.detail > 0 || !e.nativeEvent.isTrusted || appuisLents()) && e.timeStamp - dernier.current < delaiDappui()
     dernier.current = e.timeStamp
     if (rapproche) return
     if (aConfirmer && !arme) return setArme(true)
