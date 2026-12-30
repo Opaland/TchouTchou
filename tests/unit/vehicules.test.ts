@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { construireLocomotive, construireWagon } from '../../src/babylon/vehicules'
 import { locomotive, LOCOMOTIVES } from '../../src/domaine/locomotives'
 import { composerTrain, MARGE_TRAIN, type Materiel } from '../../src/domaine/materiel'
-import { creerLocomotive, creerWagon, genreDessine, reculsDeLaRame } from '../../src/trois/vehicules'
+import { creerLocomotive, creerWagon, genreDessine, OEIL, reculsDeLaRame } from '../../src/trois/vehicules'
 import { contraste } from '../../src/vues/couleurs'
 
 const rame = (id: (typeof LOCOMOTIVES)[number]['id'], voitures: number) => [creerLocomotive(id), ...Array.from({ length: voitures }, (_, rang) => creerWagon(id, rang))]
@@ -234,6 +234,26 @@ describe('les véhicules des huit trains', () => {
   it('la verte locomotive de marchandises ne se fond pas dans le pré', () => {
     // Le vert du pré, tel que la vue en relief le peint au soleil. L'ancien vert n'avait que 1,2 de contraste avec lui.
     expect(contraste(locomotive('marchandises').caisse, '#6ab26c')).toBeGreaterThanOrEqual(2.4)
+  })
+
+  it('à la fenêtre de la locomotive à vapeur, la chaudière laisse voir la voie', () => {
+    const v = creerLocomotive('vapeur')
+    v.groupe.updateMatrixWorld(true)
+    const demi = Math.tan((34 * Math.PI) / 180)
+    // Le regard baissé de la scène, dans la largeur d’une tablette debout puis d’un téléphone couché.
+    for (const [aspect, permis] of [[0.8, 0.2], [1.4, 0.35], [2.17, 0.35]] as const) {
+      const pique = new THREE.Euler((9 * Math.PI) / 180, 0, 0)
+      let [caches, tous] = [0, 0]
+      // La moitié de l’image du côté de la chaudière : la gauche du train est vers +x.
+      for (let i = 0; i < 24; i++) {
+        for (let j = -11.5; j < 12; j++) {
+          const vers = new THREE.Vector3(-((i + 0.5) / 24) * demi * aspect, (j / 12) * demi, 1).applyEuler(pique).normalize()
+          tous++
+          if (new THREE.Raycaster(new THREE.Vector3(...OEIL.vapeur), vers, 5).intersectObject(v.caisse, true).length > 0) caches++
+        }
+      }
+      expect(caches / tous, `image ${aspect} fois plus large que haute`).toBeLessThanOrEqual(permis)
+    }
   })
 
   it('les écrans pare-fumée de la vapeur restent bas : depuis la cabine, juste derrière eux, ils ne barrent pas la voie', () => {

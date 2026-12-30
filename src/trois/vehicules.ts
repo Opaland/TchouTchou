@@ -33,7 +33,8 @@ export { reculsDeLaRame } from '../babylon/vehicules'
 /** L'œil du conducteur dans le repère de la locomotive : au-dessus du capot, sous le tablier du pont. */
 export const OEIL: Record<ModeleLoco, [number, number, number]> = {
   electrique: [0, 45, -2],
-  vapeur: [15, 43, -4],
+  // Penché à la fenêtre, assez dehors et assez haut pour que la chaudière ne barre pas la voie.
+  vapeur: [19, 45, 2],
   // La diesel se conduit derrière son pare-brise en retrait : on voit son museau, comme de la vraie cabine.
   diesel: [0, 38, 4],
   grandeVitesse: [0, 45, -6],
