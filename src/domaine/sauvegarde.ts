@@ -260,7 +260,17 @@ export function avantsSains(v: unknown): CaisseDAvant[] {
   })
 }
 
-const numeroSain = (v: unknown): number | null => (typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 ? v : null)
+/** Au-delà, compter de un en un finit par ne plus rien changer au nombre. Les vrais numéros viennent de l'heure : mille fois plus petits. */
+export const NUMERO_MAX = 1e15
+const numeroSain = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= NUMERO_MAX ? v : null)
+
+/** Le premier numéro libre à partir de celui-ci ; arrivé au plus grand, on repart de 1. */
+export function numeroLibre(pris: Set<number>, depuis: number): number {
+  let id = Math.min(depuis, NUMERO_MAX)
+  while (pris.has(id)) id = id < NUMERO_MAX ? id + 1 : 1
+  return id
+}
+
 const nomDeCaisse = (v: unknown) => (typeof v === 'string' ? nomPropre(v, NOM_CAISSE_MAX) : '')
 
 function caissesRangees(v: unknown, ouverte: number): CaisseRangee[] {
@@ -271,8 +281,7 @@ function caissesRangees(v: unknown, ouverte: number): CaisseRangee[] {
       const o = objet(c)
       if (!o) return []
       // Deux caisses sous le même numéro : la seconde en change, elle ne se perd pas.
-      let id = numeroSain(o.id) ?? 1
-      while (pris.has(id)) id++
+      const id = numeroLibre(pris, numeroSain(o.id) ?? 1)
       pris.add(id)
       const avant = inventaireSain(o.avant)
       return [{ id, nom: nomDeCaisse(o.nom), inventaire: inventaire(o.inventaire), materiel: assainirMateriel(o.materiel), avant, materielAvant: avant ? materielSain(o.materielAvant) : null, plusAvant: avant ? avantsSains(o.plusAvant) : [] }]

@@ -60,6 +60,9 @@ export function dire(c: Contenu): string {
   return enumerer(parts)
 }
 
+/** Vingt caisses au plus : combien, dans la sauvegarde relue, n'ont pas de place ; chaîne vide si toutes entrent. */
+const deTrop = (n: number, une: string, plusieurs: string) => (n > 0 ? ` L’application garde vingt caisses au plus : ${pluriel(n, 'caisse')} ${n > 1 ? plusieurs : une}.` : '')
+
 const aDesEtoiles = (jeu: unknown) => typeof jeu === 'object' && jeu !== null && Object.keys(jeu).length > 0
 
 /** La reprise ajoute les étoiles du jeu sans en retirer : elle ne les « remplace » pas comme le reste. */
@@ -146,11 +149,12 @@ export function CopieDonnees() {
     if (!lue) return
     const ici = useMagasin.getState()
     const quoi = apport(ici, completer(ici, lue.donnees))
-    const { sansPlace } = completerCopie(lue.donnees)
+    const { sansPlace, caissesSansPlace } = completerCopie(lue.donnees)
     // Rien de la reprise d'avant ne doit s'annuler avec cet ajout : les étoiles du jeu n'y sont pas.
     reprendreJeu(undefined)
-    const plein = sansPlace > 0 ? ` La boîte est pleine : ${pluriel(sansPlace, 'circuit')} n’y ${sansPlace > 1 ? 'sont' : 'est'} pas entré${sansPlace > 1 ? 's' : ''}. Gardez le fichier.` : ''
-    direMessage(true, `C’est ajouté : ${quoi}.${plein}`, true)
+    const plein = sansPlace > 0 ? ` La boîte est pleine : ${pluriel(sansPlace, 'circuit')} n’y ${sansPlace > 1 ? 'sont' : 'est'} pas entré${sansPlace > 1 ? 's' : ''}.` : ''
+    const refusees = plein + deTrop(caissesSansPlace, 'n’est pas entrée', 'ne sont pas entrées')
+    direMessage(true, `C’est ajouté : ${quoi}.${refusees}${refusees && ' Gardez le fichier.'}`, true)
     setLue(null)
   }
 
@@ -198,6 +202,7 @@ export function CopieDonnees() {
   const fait = lue?.abimee ? completer(etat, lue.donnees) : null
   const nouveau = fait ? apport(etat, fait) : ''
   const restes = fait?.reste.length ? ` Ce que cet appareil a déjà reste tel quel : ${enumerer(fait.reste.map((r) => RESTES[r]))}.` : ''
+  const caissesEnTrop = fait ? deTrop(fait.caissesSansPlace, 'n’entrera pas', 'n’entreront pas') : ''
   const neRienChanger = () => {
     setLue(null)
     direMessage(true, 'Rien n’a été changé.')
@@ -287,7 +292,7 @@ export function CopieDonnees() {
       )}
       {fait && (
         <div ref={question} className="avis question-copie" role="group" aria-label="Reprendre cette sauvegarde abîmée ?" tabIndex={-1}>
-          <p>{typo(`Ce fichier est une sauvegarde abîmée. Tout n’a peut-être pas pu être relu : gardez-le.${restes}`)}</p>
+          <p>{typo(`Ce fichier est une sauvegarde abîmée. Tout n’a peut-être pas pu être relu : gardez-le.${restes}${caissesEnTrop}`)}</p>
           <p>
             <strong>{typo(nouveau ? `Sans rien retirer de cet appareil, elle y ajoutera : ${nouveau}.` : 'Tout ce qui peut y être ajouté est déjà sur cet appareil.')}</strong>
           </p>

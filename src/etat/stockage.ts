@@ -1,8 +1,8 @@
 import type { StateStorage } from 'zustand/middleware'
 import { estAbime } from '../domaine/abime'
-import { CLES_CAISSES, departApres, reunirCaisses } from '../domaine/caisses'
+import { CLES_CAISSES, departApres, nomVisible, reunirCaisses } from '../domaine/caisses'
 import { copiesAbimees, mettreDeCote } from './decote'
-import { useRefus } from './refus'
+import { useRefus, useRetrouvees } from './refus'
 
 export { copiesAbimees }
 
@@ -51,27 +51,32 @@ let nomConnu = ''
 
 /** Un texte écrit par une ancienne version ne parle pas des autres caisses : elles viennent du double. */
 function completer(etat: Etats): Etats {
-  if ('autresCaisses' in etat) return etat
+  return 'autresCaisses' in etat ? etat : { ...etat, ...lireDouble() }
+}
+
+function lireDouble(): { idCaisse: unknown; nomCaisse: unknown; autresCaisses: unknown[] } | null {
   try {
     const double = JSON.parse(lire(doubleDe(nomConnu)) ?? 'null') as Etats | null
-    return double && Array.isArray(double.autresCaisses) ? { ...etat, idCaisse: double.idCaisse, nomCaisse: double.nomCaisse, autresCaisses: double.autresCaisses } : etat
+    return double && Array.isArray(double.autresCaisses) ? { idCaisse: double.idCaisse, nomCaisse: double.nomCaisse, autresCaisses: double.autresCaisses } : null
   } catch {
-    return etat
+    return null
   }
 }
 
-/** Tient le double à jour ; une famille à caisse unique et sans nom n'en a pas. */
-function doubler(nom: string, etat: Etats | null) {
-  if (!etat) return
+/** Tient le double à jour ; une famille à caisse unique et sans nom n'en a pas. Faux : il n'a pas pu s'écrire. */
+function doubler(nom: string, etat: Etats | null): boolean {
+  if (!etat) return true
   const { idCaisse, nomCaisse, autresCaisses } = etat
   const utile = Boolean(nomCaisse) || (Array.isArray(autresCaisses) && autresCaisses.length > 0)
   const texte = utile ? JSON.stringify({ idCaisse, nomCaisse, autresCaisses }) : null
-  if (texte === lire(doubleDe(nom))) return
+  if (texte === lire(doubleDe(nom))) return true
   try {
     if (texte === null) window.localStorage.removeItem(doubleDe(nom))
     else window.localStorage.setItem(doubleDe(nom), texte)
+    return true
   } catch {
     // La sauvegarde, elle, vient d'être écrite avec toutes les caisses : il ne manque que la précaution.
+    return false
   }
 }
 
@@ -115,9 +120,9 @@ function ecrire(nom: string, texte: string): boolean {
     connu = texte
     sur = texte
     base = etats(texte)
-    doubler(nom, base)
-    // La place est revenue : l'état entier vient d'être écrit, il n'y a plus rien à craindre.
-    useRefus.setState({ refuse: false })
+    // La place est revenue : l'état entier vient d'être écrit, il n'y a plus rien à craindre. Sauf si le double, lui,
+    // n'a pas trouvé la sienne : l'appareil est au bord, et cela se dit pareil.
+    useRefus.setState({ refuse: !doubler(nom, base) })
     return true
   } catch {
     // Mémoire pleine ou refusée : l'écran continue, et le dit. S'arrêter ici laissait une page blanche.
@@ -156,6 +161,16 @@ export const stockage: StateStorage = {
     connu = lire(nom)
     preserver(nom, connu)
     base = etats(connu)
+    if (!base) {
+      // Sauvegarde absente ou illisible, mais double sain : on repart de lui, sinon la prochaine écriture l'effacerait.
+      // L'application, elle, les écrit et les efface toujours ensemble : un appareil vidé exprès n'a pas de double.
+      const double = lireDouble()
+      if (double) {
+        base = { ...double }
+        useRetrouvees.setState({ caisse: nomVisible(typeof double.nomCaisse === 'string' ? double.nomCaisse : ''), autres: double.autresCaisses.length })
+        return JSON.stringify({ state: base, version: 0 })
+      }
+    }
     return connu !== null && base ? emballer(connu, base) : connu
   },
   setItem: (nom, texte) => {
@@ -173,6 +188,7 @@ export const stockage: StateStorage = {
   removeItem: (nom) => {
     try {
       window.localStorage.removeItem(nom)
+      window.localStorage.removeItem(doubleDe(nom))
     } catch {
       // Rien à retirer d'une mémoire refusée.
     }

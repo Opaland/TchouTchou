@@ -1,5 +1,5 @@
 import { MATERIEL_VIDE } from './materiel'
-import { CAISSES_MAX, type CaisseRangee, type Donnees } from './sauvegarde'
+import { CAISSES_MAX, numeroLibre, type CaisseRangee, type Donnees } from './sauvegarde'
 
 /**
  * Plusieurs caisses : l'une est ouverte (ses rails sont ceux de l'état), les autres sont rangées à côté.
@@ -31,7 +31,8 @@ export function ouvrirParmi(caisses: CaisseRangee[], id: number): Caisses {
 
 /** Une caisse vide, numérotée après toutes les autres. Le numéro vient de l'heure : deux onglets n'en font pas deux pareils. */
 export function caisseNeuve(caisses: CaisseRangee[], nom: string, maintenant: number): CaisseRangee {
-  return { id: Math.max(maintenant, ...caisses.map((c) => c.id + 1)), nom, inventaire: {}, materiel: MATERIEL_VIDE, avant: null, materielAvant: null, plusAvant: [] }
+  const id = numeroLibre(new Set(caisses.map((c) => c.id)), Math.max(maintenant, ...caisses.map((c) => c.id + 1)))
+  return { id, nom, inventaire: {}, materiel: MATERIEL_VIDE, avant: null, materielAvant: null, plusAvant: [] }
 }
 
 const cle = (nom: string) => nomVisible(nom.trim()).toLocaleLowerCase('fr')
@@ -52,15 +53,17 @@ export function memesCaisses(a: CaisseRangee[], b: CaisseRangee[]): boolean {
   return a.length === b.length && a.every((c, i) => c.id === b[i]!.id && c.nom === b[i]!.nom && c.inventaire === b[i]!.inventaire && c.materiel === b[i]!.materiel)
 }
 
-/** Ajoute à ces caisses celles d'une sauvegarde relue : `unir` réunit deux caisses de même numéro, rien n'est retiré. */
-export function completerCaisses(ici: CaisseRangee[], lues: CaisseRangee[], unir: (ici: CaisseRangee, lue: CaisseRangee) => CaisseRangee): CaisseRangee[] {
+/** Ajoute à ces caisses celles d'une sauvegarde relue : `unir` réunit deux caisses de même numéro, rien n'est retiré. `sansPlace` : combien n'entrent pas. */
+export function completerCaisses(ici: CaisseRangee[], lues: CaisseRangee[], unir: (ici: CaisseRangee, lue: CaisseRangee) => CaisseRangee): { caisses: CaisseRangee[]; sansPlace: number } {
   const r = [...ici]
+  let sansPlace = 0
   for (const lue of lues) {
     const i = r.findIndex((c) => c.id === lue.id)
     if (i >= 0) r[i] = unir(r[i]!, lue)
     else if (r.length < CAISSES_MAX) r.push({ ...lue, nom: nomPris(r, lue.nom) ? nomLibre(r, nomVisible(lue.nom)) : lue.nom, avant: null, materielAvant: null, plusAvant: [] })
+    else sansPlace++
   }
-  return r.sort(parNumero)
+  return { caisses: r.sort(parNumero), sansPlace }
 }
 
 type Brut = Record<string, unknown>

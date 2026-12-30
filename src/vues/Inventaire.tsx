@@ -10,7 +10,7 @@ import { memeCaisse, useComptage } from '../etat/comptage'
 import { sansRepetition, useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
 import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
-import { Caisses, EnvoyerCaisse } from './Caisses'
+import { Caisses, EnvoyerCaisse, type GestesCaisses } from './Caisses'
 import { ComptagePhoto } from './ComptagePhoto'
 import { Icone } from './Icone'
 import { AccesInstaller } from './Installer'
@@ -96,6 +96,7 @@ export function Inventaire() {
   const oubliVu = useRef(false)
   const demandeLien = useRef<HTMLDivElement>(null)
   const titre = useRef<HTMLHeadingElement>(null)
+  const caisses = useRef<GestesCaisses>(null)
   const vidage = useDeuxGestes()
   const rendreFocus = useRef<'titre' | 'bandeau' | 'annuler' | null>(null)
   // « Annuler » reçoit le focus de « Oui, vider la caisse » : la même touche, encore enfoncée, ne doit pas tout remettre.
@@ -110,6 +111,9 @@ export function Inventaire() {
     const image = requestAnimationFrame(() => {
       demandeLien.current?.scrollIntoView({ block: 'nearest' })
       demandeLien.current?.querySelector('.actions')?.scrollIntoView({ block: 'nearest' })
+      // Tout ne tient pas (texte agrandi) : la question passe avant ses réponses, « Oui, remplacer » ne se lit pas seul.
+      const intitule = demandeLien.current?.querySelector('h2')
+      if (intitule && intitule.getBoundingClientRect().top < 0) intitule.scrollIntoView({ block: 'start' })
     })
     return () => cancelAnimationFrame(image)
   }, [caisseProposee, lienIllisible])
@@ -261,6 +265,7 @@ export function Inventaire() {
       </p>
 
       <Caisses
+        ref={caisses}
         change={() => {
           const a = useMagasin.getState().avant
           if (a) retrouvees.add(a)
@@ -302,8 +307,11 @@ export function Inventaire() {
             {(tout > 0 || vehicules > 0) && autresCaisses.length < CAISSES_MAX - 1 && (
               <button type="button" className="bouton"
               onClick={() => {
+                // Un nom tapé pour la caisse d'aujourd'hui s'enregistre d'abord ; refusé, on reste sur elle.
+                if (!caisses.current?.enregistrerNom()) return
                 rendreFocus.current = 'titre'
                 repondreCaisse('ajouter')
+                caisses.current.direRecue()
               }}
             >
                 En faire une caisse de plus

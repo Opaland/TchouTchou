@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from 'react'
 import { nomVisible, toutes } from '../domaine/caisses'
 import { depuisLienCaisse, versLienCaisse } from '../domaine/lien-caisse'
 import { totalMateriel } from '../domaine/materiel'
-import { couperNom } from '../domaine/partage'
+import { couperNom, nomPropre } from '../domaine/partage'
 import { CAISSES_MAX, NOM_CAISSE_MAX, type CaisseRangee } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import { sansRepetition, useFocusRecu } from './appui'
@@ -18,18 +18,44 @@ function dedans({ inventaire, materiel }: Pick<CaisseRangee, 'inventaire' | 'mat
   return [pieces > 0 ? pluriel(pieces, 'pièce') : '', vehicules > 0 ? pluriel(vehicules, 'véhicule') : ''].filter(Boolean).join(' et ')
 }
 
-/** Un nom à taper, puis à valider : le champ garde ce qu'on tape, un nom déjà pris se dit et ne change rien. */
-function Nommer({ nom, depart, bouton, valider }: { nom: string; depart: string; bouton: string; valider: (nom: string) => boolean }) {
+/** Le nom tapé et pas encore enregistré : `garder` l'enregistre, faux s'il est refusé (le champ le dit et prend le focus). */
+interface NomEnAttente {
+  garder: () => boolean
+}
+
+/**
+ * Un nom à taper, puis à valider : le champ garde ce qu'on tape, un nom déjà pris se dit et ne change rien.
+ * `avant` : ce qui doit se faire d'abord ; faux, on ne valide pas.
+ */
+function Nommer({ nom, depart, bouton, valider, avant, ref }: { nom: string; depart: string; bouton: string; valider: (nom: string) => boolean; avant?: () => boolean; ref?: Ref<NomEnAttente> }) {
   const [texte, setTexte] = useState(depart)
   const [refus, setRefus] = useState(false)
+  // Le nom gardé a changé : le champ le montre, sauf si l'on est en train d'en taper un autre.
+  const [departVu, setDepartVu] = useState(depart)
+  if (departVu !== depart) {
+    setDepartVu(depart)
+    if (texte === departVu || nomPropre(texte, NOM_CAISSE_MAX) === depart) setTexte(depart)
+  }
   const id = useId()
   const champ = useRef<HTMLInputElement>(null)
-  const envoyer = (e: FormEvent) => {
-    e.preventDefault()
+  const tenter = () => {
     const pris = !valider(texte)
     setRefus(pris)
     if (pris) champ.current?.focus()
+    return !pris
   }
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault()
+    if (avant && !avant()) return
+    tenter()
+  }
+  useImperativeHandle(ref, () => ({
+    garder: () => {
+      const tape = nomPropre(texte, NOM_CAISSE_MAX)
+      // Un champ vidé n'est pas un nom : la caisse garde le sien.
+      return tape === '' || tape === depart || tenter()
+    },
+  }))
   return (
     <form className="nommer-caisse" onSubmit={envoyer}>
       <label htmlFor={id}>{nom}</label>
@@ -59,11 +85,19 @@ function Nommer({ nom, depart, bouton, valider }: { nom: string; depart: string;
   )
 }
 
+/** Ce que le reste de « Mes rails » demande à ce bloc quand il ouvre lui-même une autre caisse. */
+export interface GestesCaisses {
+  /** Enregistre le nom tapé pour la caisse ouverte. Faux : il est refusé, et le champ le dit ; il faut rester sur cette caisse. */
+  enregistrerNom: () => boolean
+  /** Une caisse reçue vient de s'ouvrir : son nom et son contenu s'affichent. */
+  direRecue: () => void
+}
+
 /**
  * En haut de « Mes rails » : une seule ligne pour la famille à caisse unique ; le choix de la caisse ouverte dès qu'il
  * y en a deux. `change` : une autre caisse vient de s'ouvrir.
  */
-export function Caisses({ change }: { change: () => void }) {
+export function Caisses({ change, ref }: { change: () => void; ref?: Ref<GestesCaisses> }) {
   const etat = useMagasin()
   const { idCaisse, nomCaisse, autresCaisses, inventaire, materiel, caisseSupprimee, creerCaisse, ouvrirCaisse, renommerCaisse, supprimerCaisse, remettreCaisse } = etat
   const caisses = toutes(etat)
@@ -71,14 +105,21 @@ export function Caisses({ change }: { change: () => void }) {
   const nom = nomVisible(nomCaisse)
   const [deplie, setDeplie] = useState(false)
   const [dit, setDit] = useState('')
+  /** La phrase se montre aussi à l'écran ; sinon elle ne s'adresse qu'au lecteur d'écran, le reste de la page la disant déjà. */
+  const [montre, setMontre] = useState(false)
   /** La caisse que la question propose de supprimer : une autre ouverte entre-temps, la question tombe. */
   const [aSupprimer, setASupprimer] = useState<number | null>(null)
   const demande = aSupprimer === idCaisse && plusieurs
   const question = useRef<HTMLDivElement>(null)
   const choix = useRef<HTMLSelectElement>(null)
   const resume = useRef<HTMLElement>(null)
+  const avis = useRef<HTMLDivElement>(null)
+  const volet = useRef<HTMLDetailsElement>(null)
+  const nomEnAttente = useRef<NomEnAttente>(null)
   const boutonSupprimer = useRef<HTMLButtonElement>(null)
   const boutonRemettre = useRef<HTMLButtonElement>(null)
+  /** Ce qui se dit du nom enregistré juste avant d'ajouter une caisse. */
+  const nomGarde = useRef('')
   const rendre = useRef<'choix' | 'remettre' | 'supprimer' | null>(null)
   // « La remettre » reçoit le focus de « Oui, la supprimer » : la même touche, encore enfoncée, ne doit pas tout défaire.
   const { arriver, ignore } = useFocusRecu()
@@ -95,8 +136,14 @@ export function Caisses({ change }: { change: () => void }) {
     if (vers === 'choix') (choix.current ?? resume.current)?.focus()
     else if (vers === 'supprimer') boutonSupprimer.current?.focus()
     else if (vers === 'remettre') {
-      boutonRemettre.current?.focus()
+      boutonRemettre.current?.focus({ preventScroll: true })
       arriver()
+      // Une image plus tard : le bandeau de la caisse voisine, juste dessous, a fini d'arriver.
+      const image = requestAnimationFrame(() => {
+        boutonRemettre.current?.scrollIntoView({ block: 'nearest' })
+        avis.current?.scrollIntoView({ block: 'nearest' })
+      })
+      return () => cancelAnimationFrame(image)
     }
   }, [idCaisse, demande, caisseSupprimee, arriver])
 
@@ -104,9 +151,29 @@ export function Caisses({ change }: { change: () => void }) {
   const direOuverte = (debut = '') => {
     const s = useMagasin.getState()
     setDit(typo(`${debut}« ${nomVisible(s.nomCaisse)} » est ouverte : ${dedans(s)}.`))
+    setMontre(false)
     setASupprimer(null)
     change()
   }
+
+  /** Avant d'ouvrir une autre caisse : le nom tapé pour celle-ci, ou `null` s'il est refusé et qu'il faut rester. */
+  const garderNom = (): string | null => {
+    const nomDAvant = useMagasin.getState().nomCaisse
+    // Un volet replié cacherait le refus, et son champ ne prendrait pas le focus.
+    const replie = volet.current && !volet.current.open
+    if (replie) volet.current!.open = true
+    if (!nomEnAttente.current?.garder()) return null
+    if (replie) volet.current!.open = false
+    const nomGarde = useMagasin.getState().nomCaisse
+    return nomGarde === nomDAvant ? '' : `Le nom « ${nomGarde} » est enregistré. `
+  }
+  useImperativeHandle(ref, () => ({
+    enregistrerNom: () => garderNom() !== null,
+    direRecue: () => {
+      direOuverte()
+      setMontre(true)
+    },
+  }))
 
   return (
     <div className="caisses">
@@ -118,9 +185,12 @@ export function Caisses({ change }: { change: () => void }) {
             ref={choix}
             value={idCaisse}
             onChange={(e) => {
-              ouvrirCaisse(Number(e.target.value))
+              const id = Number(e.target.value)
+              const garde = garderNom()
+              if (garde === null) return
+              ouvrirCaisse(id)
               useMagasin.setState({ caisseSupprimee: null })
-              direOuverte()
+              direOuverte(garde)
             }}
           >
             {caisses.map((c) => (
@@ -131,7 +201,7 @@ export function Caisses({ change }: { change: () => void }) {
           </select>
         </p>
       )}
-      <div className={dit && (caisseSupprimee || !plusieurs) ? 'avis' : 'cache'} role="status">
+      <div className={dit && (montre || caisseSupprimee || !plusieurs) ? 'avis' : 'cache'} role="status" ref={avis}>
         {dit}
       </div>
       {caisseSupprimee && (
@@ -152,11 +222,12 @@ export function Caisses({ change }: { change: () => void }) {
           </button>
         </div>
       )}
-      <details open={deplie} onToggle={(e) => setDeplie(e.currentTarget.open)}>
-        <summary ref={resume}>{plusieurs ? 'Renommer, ajouter ou supprimer' : 'Nommer ma caisse, en ajouter une'}</summary>
+      <details ref={volet} open={deplie} onToggle={(e) => setDeplie(e.currentTarget.open)}>
+        <summary ref={resume}>{plusieurs ? 'Renommer, ajouter ou supprimer' : nomCaisse ? typo(`« ${nomCaisse} » : la renommer, en ajouter une`) : 'Nommer ma caisse, en ajouter une'}</summary>
         <div className="reglage-caisses">
           <Nommer
-            key={`${idCaisse}-${nomCaisse}`}
+            key={idCaisse}
+            ref={nomEnAttente}
             nom="Nom de cette caisse"
             depart={nomCaisse}
             bouton="Enregistrer le nom"
@@ -172,11 +243,16 @@ export function Caisses({ change }: { change: () => void }) {
               nom="Nom de la nouvelle caisse"
               depart=""
               bouton="Ajouter une caisse"
+              avant={() => {
+                const garde = garderNom()
+                nomGarde.current = garde ?? ''
+                return garde !== null
+              }}
               valider={(n) => {
                 if (!creerCaisse(n)) return false
                 rendre.current = 'choix'
                 setDeplie(false)
-                direOuverte()
+                direOuverte(nomGarde.current)
                 return true
               }}
             />

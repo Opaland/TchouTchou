@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { nomVisible } from '../domaine/caisses'
 import { catalogue, type TypePiece } from '../domaine/pieces'
 import { useCle, viserCle } from '../etat/cle'
 import { useComptage, type Souci } from '../etat/comptage'
@@ -137,7 +138,7 @@ function Ligne({ piece, quantite, confiance, regler }: { piece: TypePiece; quant
 }
 
 export function ComptagePhoto() {
-  const { cotes, inventaire, idCaisse, ajouter, remplacerInventaire, arreterAnnulation, aller } = useMagasin()
+  const { cotes, inventaire, idCaisse, nomCaisse, autresCaisses, ajouter, remplacerInventaire, arreterAnnulation, aller } = useMagasin()
   const { cle } = useCle()
   const c = useComptage()
   const { photos, etape, souci, resultat, quantites } = c
@@ -156,6 +157,15 @@ export function ComptagePhoto() {
   /** Le bouton qui a ouvert la question, et la question refermée par « Non » : le focus lui revient. */
   const origine = useRef<HTMLElement | null>(null)
   const refermee = useRef<'envoi' | 'remplacer' | null>(null)
+  /** Dès deux caisses, celle qui va changer se nomme : un autre onglet a pu en ouvrir une autre. */
+  const nommee = autresCaisses.length > 0 ? `« ${nomVisible(nomCaisse)} »` : null
+  // La question parlait de la caisse d'avant : elle se referme, et se repose sur celle-ci si l'on veut.
+  const [caisseVue, setCaisseVue] = useState(idCaisse)
+  if (caisseVue !== idCaisse) {
+    setCaisseVue(idCaisse)
+    if (question === 'remplacer') setQuestion(null)
+  }
+  const derniere = useRef<'envoi' | 'remplacer' | null>(null)
   const secondes = useSecondes(etape === 'attente' ? c.debut : null)
 
   // Chaque étape s'ouvre par le haut, et s'annonce.
@@ -164,12 +174,15 @@ export function ComptagePhoto() {
     titre.current?.focus()
   }, [etape])
   useEffect(() => {
+    const avant = derniere.current
+    derniere.current = question
     if (question && demande.current) {
       demande.current.focus({ preventScroll: true })
       montrer(demande.current)
       return
     }
-    const fermee = refermee.current
+    // Refermée d'elle-même, elle a pu emporter le focus.
+    const fermee = refermee.current ?? (avant === 'remplacer' && document.activeElement === document.body ? avant : null)
     refermee.current = null
     if (!fermee) return
     const cible = origine.current?.isConnected ? origine.current : fermee === 'envoi' ? boutonEnvoi.current : boutonRemplacer.current
@@ -308,11 +321,11 @@ export function ComptagePhoto() {
         )}
         {question === 'remplacer' ? (
           <div className="avis alerte question" role="group" aria-labelledby="titre-remplacer" tabIndex={-1} ref={demande}>
-            <h2 id="titre-remplacer">{typo('Remplacer toute la caisse ?')}</h2>
+            <h2 id="titre-remplacer">{typo(nommee ? `Remplacer toute la caisse ${nommee} ?` : 'Remplacer toute la caisse ?')}</h2>
             <p>
               {typo(dansLaCaisse === 0
-                ? `La caisse est vide : elle recevra les ${pluriel(trouve, 'pièce')} de ce comptage.`
-                : `La caisse contient ${pluriel(dansLaCaisse, 'pièce')} : tout sera retiré, et remplacé par les ${pluriel(trouve, 'pièce')} de ce comptage.`)}
+                ? `La caisse ${nommee ? `${nommee} ` : ''}est vide : elle recevra les ${pluriel(trouve, 'pièce')} de ce comptage.`
+                : `La caisse ${nommee ? `${nommee} ` : ''}contient ${pluriel(dansLaCaisse, 'pièce')} : tout sera retiré, et remplacé par les ${pluriel(trouve, 'pièce')} de ce comptage.`)}
             </p>
             <div className="actions">
               <button type="button" className="bouton" onClick={renoncer}>
@@ -334,7 +347,7 @@ export function ComptagePhoto() {
         ) : (
           <div className="actions secondaires">
             <button type="button" className="bouton discret" ref={boutonRemplacer} disabled={trouve === 0} onClick={() => demander('remplacer')}>
-              Remplacer la caisse…
+              {nommee ? typo(`Remplacer ${nommee}…`) : 'Remplacer la caisse…'}
             </button>
             <button type="button" className="bouton discret" onClick={() => c.allerA('choix')}>
               Reprendre les photos (une nouvelle analyse sera facturée)
@@ -355,7 +368,7 @@ export function ComptagePhoto() {
               }}
             >
               <Icone nom="caisse" />
-              Ajouter à la caisse
+              {nommee ? typo(`Ajouter à ${nommee}`) : 'Ajouter à la caisse'}
             </button>
           </div>
         )}

@@ -30,7 +30,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   trains et son « Annuler ». Les circuits gardés, le montage en cours, la pièce et les
   réglages servent à toutes ; les idées se cherchent de nouveau, et « Je veux… » repart
   de zéro. Supprimer une caisse demande d’abord, et se rattrape tant qu’on reste sur
-  l’écran. Avec une seule caisse, il n’y a qu’une ligne de plus.
+  l’écran. Avec une seule caisse, il n’y a qu’une ligne de plus. Un nom tapé et pas
+  encore enregistré l’est avant d’ouvrir une autre caisse. Le comptage par photos nomme
+  la caisse qu’il va changer.
 - **« Envoyer ma caisse ».** Un lien et un code à viser, en bas de « Mes rails ». Le lien
   ne contient pas le nom de la caisse. À l’arrivée, on remplace sa caisse, ou on en fait
   une de plus. Pas encore essayé avec l’appareil photo d’un vrai téléphone.
@@ -41,7 +43,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 #### Corrections
 
 - Un lien de caisse ouvert quand on était en bas de « Mes rails » montrait ses réponses
-  sans sa question : on voit les deux.
+  sans sa question : on voit les deux ; et si le texte agrandi ne laisse pas la place, la
+  question d’abord.
 
 ### Le moteur
 
@@ -51,6 +54,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   perd pas celle qu’on vient d’ajouter là. Une version plus ancienne de l’application lit
   la caisse ouverte ; si elle réécrit la sauvegarde, les autres caisses se retrouvent.
   Une copie à plusieurs caisses, elle, lui demande de se mettre à jour.
+- Si la sauvegarde se perd ou s’abîme, les autres caisses reviennent d’un double gardé à
+  côté. Les rails de celle qui était ouverte ne reviennent pas, et l’écran le dit.
 
 ## 1.9.0 — 30 décembre 2026
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { estAbime } from '../../src/domaine/abime'
-import { departApres, reunirCaisses, toutes } from '../../src/domaine/caisses'
+import { caisseNeuve, departApres, reunirCaisses, toutes } from '../../src/domaine/caisses'
 import type { Circuit, Element } from '../../src/domaine/circuit'
 import { contenu, ecrireCopie, lireCopie, nomDeFichier } from '../../src/domaine/copie'
 import { depuisLienCaisse, versLienCaisse } from '../../src/domaine/lien-caisse'
@@ -8,7 +8,8 @@ import { MATERIEL_VIDE } from '../../src/domaine/materiel'
 import { completer } from '../../src/domaine/recuperation'
 import { assainir, CAISSES_MAX, DONNEES_DEFAUT, NOM_CAISSE_MAX, type CaisseRangee, type Donnees } from '../../src/domaine/sauvegarde'
 import { copieAnnulable, useMagasin } from '../../src/etat/magasin'
-import { useRefus } from '../../src/etat/refus'
+import { useRefus, useRetrouvees } from '../../src/etat/refus'
+import { stockage } from '../../src/etat/stockage'
 import { dire } from '../../src/vues/CopieDonnees'
 
 const NOM = 'tchoutchou-v1'
@@ -19,6 +20,14 @@ const m = () => useMagasin.getState()
 const garde = () => JSON.parse(localStorage.getItem(NOM)!).state
 const noms = () => toutes(m()).map((c) => c.nom)
 const rangee = (id: number, nom: string, inventaire = {}): CaisseRangee => ({ id, nom, inventaire, materiel: MATERIEL_VIDE, avant: null, materielAvant: null, plusAvant: [] })
+
+/** L'application se rouvre : rien n'est écrit, tout est relu de l'appareil. */
+async function repartir() {
+  const texte = [localStorage.getItem(NOM), localStorage.getItem(DOUBLE)]
+  useMagasin.setState({ ...DONNEES_DEFAUT, avant: null, materielAvant: null, plusAvant: [] })
+  ;[NOM, DOUBLE].forEach((cle, i) => (texte[i] == null ? localStorage.removeItem(cle) : localStorage.setItem(cle, texte[i])))
+  await useMagasin.persist.rehydrate()
+}
 
 function ailleurs(change: (etat: Record<string, unknown>) => Record<string, unknown>, prevenir = true) {
   vi.setSystemTime(Date.now() + 5000)
@@ -232,7 +241,73 @@ describe('une ancienne version réécrit la sauvegarde', () => {
   })
 })
 
+describe('la sauvegarde manque ou ne se lit plus, le double est sain', () => {
+  beforeEach(() => useRetrouvees.setState({ caisse: null, autres: 0 }))
+  for (const [cas, texte] of [['absente', null], ['coupée', '{"state":'], ['vide', '{}']] as const) {
+    it(`${cas} : les autres caisses reviennent, et le double n’est pas effacé à l’écriture suivante`, async () => {
+      m().renommerCaisse('Bleue')
+      m().regler('arbre', 1)
+      m().creerCaisse('Rouge')
+      m().regler('tunnel', 2)
+      const double = localStorage.getItem(DOUBLE)
+      if (texte === null) localStorage.removeItem(NOM)
+      else localStorage.setItem(NOM, texte)
+      await repartir()
+      expect(toutes(m()).map((c) => [c.nom, c.inventaire])).toEqual([['Bleue', { arbre: 1 }], ['Rouge', {}]])
+      expect(useRetrouvees.getState()).toEqual({ caisse: 'Rouge', autres: 1 })
+      m().regler('arbre', 9)
+      expect(localStorage.getItem(DOUBLE)).toBe(double)
+      expect(toutes(garde()).map((c) => c.inventaire)).toEqual([{ arbre: 1 }, { arbre: 9 }])
+    })
+  }
+  it('un appareil vidé exprès ne ressuscite aucune caisse', async () => {
+    m().creerCaisse('Rouge')
+    m().reprendreCopie(DONNEES_DEFAUT)
+    expect(localStorage.getItem(DOUBLE)).toBeNull()
+    await repartir()
+    expect(noms()).toEqual([''])
+
+    m().creerCaisse('Rouge')
+    await stockage.removeItem(NOM)
+    await repartir()
+    expect([noms(), useRetrouvees.getState().caisse]).toEqual([[''], null])
+  })
+})
+
 describe('mémoire pleine ou abîmée', () => {
+  it('la sauvegarde s’écrit mais pas le double : cela se dit comme une mémoire pleine, jusqu’à ce qu’il passe', () => {
+    m().creerCaisse('Rouge')
+    const ecrire = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, cle: string, texte: string) {
+      if (cle === DOUBLE) throw new DOMException('plein', 'QuotaExceededError')
+      ecrire.call(this, cle, texte)
+    })
+    m().renommerCaisse('Verte')
+    expect(garde().nomCaisse).toBe('Verte')
+    expect(useRefus.getState().refuse).toBe(true)
+    vi.restoreAllMocks()
+    m().regler('arbre', 1)
+    expect(useRefus.getState().refuse).toBe(false)
+    expect(localStorage.getItem(DOUBLE)).toContain('Verte')
+  })
+  it('un numéro démesuré est refusé : la lecture finit, et aucun numéro n’est en double', () => {
+    for (const grand of [Number.MAX_SAFE_INTEGER, 1e15 + 1]) {
+      // À deux seulement : sans la borne, trois au plus grand entier tournaient sans fin.
+      const lu = assainir({ idCaisse: grand, autresCaisses: [rangee(grand, 'B')] })
+      const ids = [lu.idCaisse, ...lu.autresCaisses.map((c) => c.id)]
+      expect(new Set(ids).size).toBe(2)
+      expect(Math.max(...ids)).toBeLessThanOrEqual(1e15)
+    }
+  })
+  it('au plus grand numéro permis, les caisses suivantes en trouvent un libre, qui se relit', () => {
+    const lu = assainir({ idCaisse: 1e15, autresCaisses: [rangee(1e15, 'B'), rangee(1e15, 'C')] })
+    let caisses = toutes({ ...lu, avant: null, materielAvant: null, plusAvant: [] })
+    caisses = [...caisses, caisseNeuve(caisses, 'D', Date.now())]
+    caisses = [...caisses, caisseNeuve(caisses, 'E', Date.now())]
+    const ids = caisses.map((c) => c.id)
+    expect(new Set(ids).size).toBe(5)
+    expect(Math.max(...ids)).toBeLessThanOrEqual(1e15)
+  })
   it('une caisse créée quand rien ne s’écrit : la sauvegarde d’avant reste entière, et tout est dans la copie', () => {
     m().regler('arbre', 1)
     const avant = localStorage.getItem(NOM)
@@ -304,6 +379,13 @@ describe('la copie de secours', () => {
     expect(nomDeFichier(JOUR, { nom: 'Rouge', autres: 2 })).toBe('tchoutchou-rouge-et-2-autres-2026-12-30.json')
     expect(nomDeFichier(JOUR, { nom: '', autres: 1 })).toBe('tchoutchou-ma-caisse-et-1-autre-2026-12-30.json')
     expect(nomDeFichier(JOUR, { nom: '../../🚂', autres: 0 })).toBe('tchoutchou-2026-12-30.json')
+  })
+  it('compléter au-delà de vingt caisses compte celles qui n’entrent pas', () => {
+    const ici: Donnees = { ...DONNEES_DEFAUT, nomCaisse: 'x', inventaire: { arbre: 1 }, autresCaisses: Array.from({ length: 18 }, (_, i) => rangee(i + 2, `n${i}`)) }
+    const fait = completer(ici, { ...DONNEES_DEFAUT, nomCaisse: 'x', autresCaisses: [rangee(100, 'a'), rangee(101, 'b'), rangee(102, 'c')] })
+    expect(fait.donnees.autresCaisses).toHaveLength(CAISSES_MAX - 1)
+    expect(fait.caissesSansPlace).toBe(2)
+    expect(completer(DONNEES_DEFAUT, trois).caissesSansPlace).toBe(0)
   })
   it('une sauvegarde abîmée rend aussi ses caisses, sans rien retirer', () => {
     const ici: Donnees = { ...DONNEES_DEFAUT, inventaire: { arbre: 3 }, autresCaisses: [rangee(8, 'Mienne', { tunnel: 4 })] }

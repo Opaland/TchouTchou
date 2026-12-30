@@ -227,3 +227,141 @@ test('un lien reçu en bas de « Mes rails » montre sa question, titre et répo
   await expect(question.getByRole('heading')).toBeInViewport({ ratio: 1 })
   await expect(question.getByRole('button', { name: 'En faire une caisse de plus' })).toBeInViewport({ ratio: 1 })
 })
+
+test('la question du lien, texte à 200 % : elle ne montre pas « Oui, remplacer » sans son titre', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await arriverAvec(page, TROIS)
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  await page.evaluate(() => (location.hash = '#caisse=courbe-grande.12'))
+  const question = page.getByRole('group', { name: 'Remplacer « Caisse rouge » par la caisse du lien ?' })
+  await expect(question).toBeFocused()
+  await expect(question.getByRole('heading')).toBeInViewport({ ratio: 0.6 })
+  expect((await question.getByRole('heading').boundingBox())!.y).toBeGreaterThanOrEqual(-1)
+})
+
+test('« En faire une caisse de plus » dit ce qui est ouvert', async ({ page }) => {
+  await arriverAvec(page, TROIS)
+  await page.evaluate(() => (location.hash = '#caisse=courbe-grande.16,droite-longue.10&trains=locomotive.1,wagon.2'))
+  await page.getByRole('button', { name: 'En faire une caisse de plus' }).click()
+  const dit = page.locator('.caisses [role=status]')
+  await expect(dit).toHaveText('« Caisse reçue » est ouverte : 26 pièces et 3 véhicules.')
+  await expect(dit).toHaveClass('avis')
+  await expect(dit).toBeInViewport({ ratio: 1 })
+})
+
+test('un nom tapé sans être enregistré l’est avant d’ouvrir une autre caisse ; déjà pris, on reste sur place', async ({ page }) => {
+  await arriverAvec(page, TROIS)
+  await deplier(page)
+  const nom = page.getByLabel('Nom de cette caisse')
+  const alerte = page.locator('.caisses [role=alert]')
+  await nom.fill('')
+  await nom.pressSequentially('Petite caisse')
+  // Changer de caisse, volet replié : il se rouvre sur le refus.
+  await deplier(page)
+  await expect(nom).toBeHidden()
+  await choix(page).selectOption('Caisse bleue')
+  await expect(alerte).toContainText('porte déjà ce nom')
+  await expect(nom).toBeFocused()
+  await expect(nom).toHaveValue('Petite caisse')
+  await expect(choix(page).locator('option:checked')).toHaveText('Caisse rouge')
+  // En ajouter une, ou en recevoir une par un lien : pareil.
+  await page.getByLabel('Nom de la nouvelle caisse').fill('Verte')
+  await page.getByRole('button', { name: 'Ajouter une caisse' }).click()
+  await expect(alerte).toHaveCount(1)
+  await expect(nom).toBeFocused()
+  await page.evaluate(() => (location.hash = '#caisse=courbe-grande.12'))
+  await page.getByRole('button', { name: 'En faire une caisse de plus' }).click()
+  await expect(nom).toBeFocused()
+  await page.getByRole('button', { name: 'Non, garder la mienne' }).click()
+  await expect(choix(page).locator('option')).toHaveCount(3)
+
+  await nom.fill('Grenier')
+  await choix(page).selectOption('Caisse bleue')
+  await expect(page.locator('.caisses [role=status]')).toHaveText('Le nom « Grenier » est enregistré. « Caisse bleue » est ouverte : 8 pièces.')
+  await nom.fill('Salon')
+  await page.getByRole('button', { name: 'Ajouter une caisse' }).click()
+  await expect(choix(page).locator('option')).toHaveText(['Salon', 'Grenier', 'Petite caisse', 'Verte'])
+  await expect(choix(page).locator('option:checked')).toHaveText('Verte')
+})
+
+test('« Enregistrer le nom » garde le focus ; seule et nommée, la caisse se lit sur sa ligne', async ({ page }) => {
+  await arriverAvec(page, { inventaire: { 'courbe-grande': 16 } })
+  await deplier(page)
+  const nom = page.getByLabel('Nom de cette caisse')
+  await nom.pressSequentially(' Rouge ')
+  const bouton = page.getByRole('button', { name: 'Enregistrer le nom' })
+  await bouton.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.caisses [role=status]')).toContainText('« Rouge »')
+  await expect(bouton).toBeFocused()
+  await expect(nom).toHaveValue('Rouge')
+  await expect(page.locator('.caisses summary')).toHaveText('« Rouge » : la renommer, en ajouter une')
+})
+
+for (const [largeur, hauteur] of [[390, 664], [740, 360]] as const) {
+  test(`${largeur} × ${hauteur} : après une suppression, le message et « Remettre » sont ensemble à l’écran`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    const bleue = { ...TROIS.autresCaisses[0]!, avant: { arbre: 1 } }
+    await arriverAvec(page, { ...TROIS, autresCaisses: [bleue, TROIS.autresCaisses[1]] })
+    await deplier(page)
+    await page.getByRole('button', { name: /^Supprimer « Caisse rouge »/ }).click()
+    await page.getByRole('button', { name: 'Oui, la supprimer' }).click()
+    const remettre = page.getByRole('button', { name: /Remettre « Caisse rouge »/ })
+    await expect(remettre).toBeFocused()
+    await expect(page.locator('.caisses [role=status]')).toBeInViewport({ ratio: 1 })
+    await expect(remettre).toBeInViewport({ ratio: 1 })
+    const menu = (await page.locator('nav.train').boundingBox())!
+    const b = (await remettre.boundingBox())!
+    // En paysage, le menu peut être sur le côté.
+    expect(b.y + b.height <= menu.y || menu.y < 10).toBe(true)
+  })
+}
+
+test('comptage par photo : la caisse visée est nommée, et la question se referme si un autre onglet en ouvre une autre', async ({ page, context }) => {
+  await arriver(page)
+  await ecrireMemoire(page, TROIS)
+  await page.evaluate(() => sessionStorage.setItem('tchoutchou-relecture', JSON.stringify({ resultat: { quantites: { tunnel: 3 }, confiances: { tunnel: 'sure' }, remarques: [] }, quantites: { tunnel: 3 } })))
+  await recharger(page)
+  await page.getByRole('button', { name: 'Relire le comptage' }).click()
+  await expect(page.getByRole('button', { name: 'Ajouter à « Caisse rouge »' })).toBeVisible()
+  await page.getByRole('button', { name: 'Remplacer « Caisse rouge »…' }).click()
+  await expect(page.getByRole('group', { name: 'Remplacer toute la caisse « Caisse rouge » ?' })).toContainText('La caisse « Caisse rouge » contient 20 pièces')
+
+  const autre = await context.newPage()
+  await arriver(autre)
+  await choix(autre).selectOption('Caisse bleue')
+  await page.bringToFront()
+  await expect(page.getByRole('button', { name: 'Remplacer « Caisse bleue »…' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Oui, remplacer' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Ajouter à « Caisse bleue »' }).click()
+  await expect.poll(async () => (await garde(page)).inventaire).toEqual({ 'courbe-grande': 8, tunnel: 3 })
+})
+
+test('sauvegarde disparue, double sain : les autres caisses reviennent, et l’écran dit ce qui manque', async ({ page }) => {
+  await arriverAvec(page, TROIS)
+  // Un changement écrit le double, puis la sauvegarde se perd.
+  await page.getByRole('button', { name: 'Ajouter une pièce : Grande courbe' }).click()
+  await page.evaluate(() => localStorage.removeItem('tchoutchou-v1'))
+  await recharger(page)
+  await expect(choix(page).locator('option')).toHaveText(['Caisse bleue', 'Caisse rouge', 'Petite caisse'])
+  const avis = page.locator('.sauvegarde-signalee')
+  await expect(avis).toContainText('Vos autres caisses sont revenues. Les rails de « Caisse rouge », eux, ne sont pas revenus')
+  await avis.getByRole('button', { name: 'Fermer' }).click()
+  await expect(avis).toHaveCount(0)
+  await choix(page).selectOption('Caisse bleue')
+  await expect(courbes(page)).toHaveValue('8')
+})
+
+test('une sauvegarde abîmée de trop de caisses dit combien n’entrent pas', async ({ page }) => {
+  const rangee = (id: number) => ({ ...RANGEE, id, nom: `Caisse n${id}`, inventaire: { arbre: 1 } })
+  await arriverAvec(page, { inventaire: { arbre: 1 }, autresCaisses: Array.from({ length: 18 }, (_, i) => rangee(i + 2)), cotesRevues: true })
+  await page.getByRole('button', { name: 'Réglages' }).click()
+  await franchirLaPorte(page)
+  // Coupée en route, après trois caisses de plus.
+  const texte = JSON.stringify({ state: { inventaire: { arbre: 1 }, autresCaisses: [rangee(100), rangee(101), rangee(102)], favoris: [] } }).slice(0, -3)
+  await page.getByLabel('Fichier de copie').setInputFiles({ name: 'abimee.txt', mimeType: 'text/plain', buffer: Buffer.from(texte) })
+  await expect(page.getByRole('group', { name: 'Reprendre cette sauvegarde abîmée ?' })).toContainText('vingt caisses au plus : 2 caisses n’entreront pas')
+  await page.getByRole('button', { name: 'Ajouter ce qui a été relu' }).click()
+  await expect(page.locator('.copie [role=status]')).toContainText('2 caisses ne sont pas entrées. Gardez le fichier.')
+})
