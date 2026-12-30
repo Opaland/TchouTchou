@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type { Catalogue, Circuit, Element } from '../domaine/circuit'
 import { trouver } from '../domaine/montes'
 import type { Piece } from '../domaine/piece'
@@ -13,6 +13,12 @@ import { PlaceAuSol } from './PlanPiece'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
+/** Une recherche déjà faite, et ce pour quoi elle vaut. `trouve` nul : rien trouvé. */
+export interface DejaTrouve {
+  cle: string
+  trouve: Proposition | null
+}
+
 interface Reste {
   /** Le circuit de la fiche : on en cherche un autre. */
   premier: Circuit
@@ -23,13 +29,16 @@ interface Reste {
   cat: Catalogue
   cotes: Cotes
   piece: Piece | null
+  /** La fiche retient la dernière recherche : cet écran-ci se démonte quand « Ma pièce » s'ouvre. */
+  deja: DejaTrouve | null
+  retenir: (deja: DejaTrouve) => void
 }
 
 /**
  * « Un deuxième circuit avec le reste » : le moteur cherche avec les seuls rails que le premier
  * laisse dans la caisse, pour monter les deux à la fois. À remonter (`key`) quand le reste change.
  */
-export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, piece }: Reste) {
+export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, piece, deja, retenir }: Reste) {
   const { ecartes, favoris, basculerFavori, ouvrirDeuxieme, marquage } = useMagasin()
   // Ce pour quoi le deuxième vaut : si la caisse a changé entre-temps, il est à chercher de nouveau.
   const cle = JSON.stringify([signature(premier), reste, cotes, piece])
@@ -39,7 +48,7 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
     return paire?.revenu && paire.reste === cle ? paire.trouve : null
   })
   // `undefined` : pas demandé ; `null` : rien trouvé.
-  const [trouve, setTrouve] = useState<Proposition | null | undefined>(revenu ?? undefined)
+  const [trouve, setTrouve] = useState<Proposition | null | undefined>(revenu ?? (deja?.cle === cle ? deja.trouve : undefined))
   const [cherche, setCherche] = useState(false)
   const ouvrier = useRef<Worker | null>(null)
   useEffect(() => () => ouvrier.current?.terminate(), [])
@@ -52,8 +61,22 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
     return () => cancelAnimationFrame(image)
   }, [revenu])
 
-  const chercher = () => {
+  // Le bouton qui cherchait s'efface quand la réponse arrive : le focus qu'il avait va au titre du circuit trouvé.
+  // Au doigt, la page ne bouge pas ; au clavier, on voit où l'on est.
+  const chercheur = useRef<HTMLButtonElement>(null)
+  const auClavier = useRef(false)
+  const titre = useRef<HTMLHeadingElement>(null)
+  const versTitre = useRef(false)
+  useEffect(() => {
+    if (!trouve || !versTitre.current) return
+    versTitre.current = false
+    titre.current?.focus({ preventScroll: true })
+    if (auClavier.current) titre.current?.scrollIntoView({ block: 'nearest' })
+  }, [trouve])
+
+  const chercher = (e: MouseEvent) => {
     if (cherche) return
+    auClavier.current = e.detail === 0
     setCherche(true)
     const options: OptionsSolveur = { graine: 1, essais: 2500, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, ecartes: ecartes.map(signature),
       // Le tracé de la fiche ne revient que s'il n'y en a pas d'autre.
@@ -61,7 +84,9 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
     const finir = (p: Proposition[]) => {
       ouvrier.current?.terminate()
       ouvrier.current = null
+      versTitre.current = document.activeElement === chercheur.current
       setTrouve(p[0] ?? null)
+      retenir({ cle, trouve: p[0] ?? null })
       setCherche(false)
     }
     const secours = () => finir(proposer(reste, cat, options))
@@ -84,7 +109,7 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
   return (
     <div className="deuxieme">
       {!trouve && (
-        <button type="button" className="bouton" aria-disabled={cherche || undefined} onClick={chercher}>
+        <button ref={chercheur} type="button" className="bouton" aria-disabled={cherche || undefined} onClick={chercher}>
           <Icone nom="rouler" />
           Un deuxième circuit avec le reste
         </button>
@@ -97,7 +122,7 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
           <div className="tapis">
             <Plan2D circuit={second} cat={cat} largeur={cotes.largeur} titre={`Plan du deuxième circuit : ${trouve.etiquette}`} vignette />
           </div>
-          <h3>{typo(trouve.etiquette)}</h3>
+          <h3 ref={titre} tabIndex={-1}>{typo(trouve.etiquette)}</h3>
           <p>
             {trouve.rails} rails, <PlaceAuSol circuit={second} cat={cat} largeur={cotes.largeur} /> au sol.
           </p>

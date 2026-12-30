@@ -27,7 +27,7 @@ const DUREE_NOTE = 4000
  * `depart` : les rails échangés sur la fiche ; `fermer` rend ceux avec lesquels on quitte.
  */
 export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit; depart?: Element[]; fermer: (elements: Element[]) => void }) {
-  const { cotes, marquage, marquerMonte, noterMontage, oublierMontage, inventaire, collection, ouvrir } = useMagasin()
+  const { cotes, marquage, marquerMonte, noterMontage, oublierMontage, inventaire, collection, ouvrir, paire } = useMagasin()
   // Qui a reçu le circuit par lien n'a pas de caisse à corriger.
   const caisseConnue = Object.keys(inventaire).length > 0
   const fete = marquage?.id === circuit.id && marquage.sens === 'monte' ? marquage : null
@@ -192,7 +192,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   const bilan = useRef<HTMLDivElement>(null)
   const sortie = useRef<HTMLButtonElement>(null)
   // Venu de la collection : l'étoile gagnée se voit sur la planche, on y va tout droit.
-  const voirEtoile = collection && Boolean(vientDEtreMarque)
+  // Sauf le deuxième circuit, trouvé avec le reste : il ramène au premier.
+  const second = paire !== null && !paire.revenu
+  const voirEtoile = collection && !second && Boolean(vientDEtreMarque)
   const etatFete = fete ? `monte-${fete.annule}` : ''
   useLayoutEffect(() => {
     if (!etatFete) return
@@ -320,6 +322,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
       <div className="tapis" ref={tapis}>
         <Plan2D
           circuit={suivi}
+          origine={circuit}
           cat={cat}
           largeur={cotes.largeur}
           titre={train ? `Le circuit ${circuit.nom}, terminé, avec son petit train` : `Montage du circuit ${circuit.nom}`}

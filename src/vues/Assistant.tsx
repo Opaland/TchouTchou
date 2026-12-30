@@ -8,7 +8,7 @@ import { useDeuxGestes } from './appui'
 import { bonCode, tirerCode } from './codeAdulte'
 import { REGLES_ANTHROPIC } from './ComptagePhoto'
 import { Icone } from './Icone'
-import { cm } from './Idees'
+import { taille } from './PlanPiece'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
@@ -164,7 +164,7 @@ export function Assistant({ sansCircuit = false }: { sansCircuit?: boolean }) {
                 </button>
                 <div className="resume">
                   <h2>{typo(p.etiquette)}</h2>
-                  <p className="mesures-idee">{typo(`${p.rails} rails, ${cm(p.emprise.largeur)} sur ${cm(p.emprise.profondeur)}`)}</p>
+                  <p className="mesures-idee">{typo(`${p.rails} rails, ${taille(p.emprise.largeur, p.emprise.profondeur)}`)}</p>
                   <p>{pourquoi}</p>
                 </div>
                 <button type="button" className="bouton principal" onClick={() => ouvrir(p.circuit, 'ensemble')} aria-label={`Voir le circuit ${p.etiquette}`}>

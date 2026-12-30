@@ -9,6 +9,7 @@ import { BOIS, BORD_BOIS, ENCRE } from './couleurs'
 import { ligne } from './formes'
 import { Icone } from './Icone'
 import { cm } from './Idees'
+import { taille } from './PlanPiece'
 import { combien } from './JeVeux'
 import { direManque } from './manque'
 import { useTrain } from './PlanAnime'
@@ -200,7 +201,7 @@ function Dessins({ c, cat, largeur, depart }: { c: Croisement; cat: Catalogue; l
           <Voie c={c} cat={cat} largeur={largeur} />
           <Trains c={c} cat={cat} depart={depart} porte={entier} />
         </svg>
-        <figcaption>{typo(`Le circuit entier : ${cm(b.largeur)} sur ${cm(b.profondeur)}. Les mini-droites sont cernées de noir.`)}</figcaption>
+        <figcaption>{typo(`Le circuit entier : ${taille(b.largeur, b.profondeur)}. Les mini-droites sont cernées de noir.`)}</figcaption>
       </figure>
     </>
   )

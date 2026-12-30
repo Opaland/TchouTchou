@@ -8,7 +8,7 @@ import { niveaux } from '../domaine/relief'
 import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, defautsDeMontage } from '../domaine/validation'
 import { decorsASortir } from '../domaine/compte-caisse'
 import { CompteCaisse } from './CompteCaisse'
-import { DeuxiemeCircuit } from './DeuxiemeCircuit'
+import { DeuxiemeCircuit, type DejaTrouve } from './DeuxiemeCircuit'
 
 import { estEcarte } from '../domaine/ecartes'
 import { versGestes } from '../domaine/atelier'
@@ -108,6 +108,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     }
     dansPiece.current = pieceOuverte
   }, [pieceOuverte])
+  // Le deuxième circuit trouvé : un détour par « Ma pièce » ne l'oublie pas.
+  const [deuxieme, retenirDeuxieme] = useState<DejaTrouve | null>(null)
   const decors = useDecors(circuit)
   // Un guide laissé en route sur ce circuit : le bouton le dit, et y ramène.
   const aReprendre = reprise(enRoute, circuit)
@@ -343,7 +345,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <div className="sous-vue">
         <p className="chapo">
           {collection && vignette && !second && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
-          {typo(`${nombreDeRails(suivi.elements)} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} cat={cat} largeur={cotes.largeur} /> au sol.
+          {typo(`${nombreDeRails(suivi.elements)} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} /> au sol.
         </p>
         {mode === 'plan' && boutonTrain}
       </div>
@@ -384,7 +386,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <span>{typo(`Plus assez de place pour dessiner ${figuresSansPlace.quoi}.`)}</span>
         </p>
       )}
-      {piece && <DansLaPiece circuit={suivi} cat={cat} piece={piece} largeur={cotes.largeur} />}
+      {piece && <DansLaPiece circuit={suivi} origine={circuit} cat={cat} piece={piece} largeur={cotes.largeur} />}
 
       <div className="actions">
         <button ref={entreeDecor} type="button" className="bouton entree-decor" onClick={() => setDecorer(true)}>
@@ -439,7 +441,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       {caisseConnue && <CompteCaisse inventaire={inventaire} besoin={infos.besoin} cat={cat} />}
       {/* Quand il manque des rails à celui-ci, on n'en propose pas un second. */}
       {caisseConnue && !manque && totalVoie(resteLibre, cat) > 0 && (
-        <DeuxiemeCircuit key={JSON.stringify([circuit.id, encoder(suivi), resteLibre, cotes, piece])} premier={suivi} origine={circuit} adapte={adapte} reste={resteLibre} cat={cat} cotes={cotes} piece={piece} />
+        <DeuxiemeCircuit key={JSON.stringify([circuit.id, encoder(suivi), resteLibre, cotes, piece])} premier={suivi} origine={circuit} adapte={adapte} reste={resteLibre} cat={cat} cotes={cotes} piece={piece} deja={deuxieme} retenir={retenirDeuxieme} />
       )}
 
       <div className="actions">

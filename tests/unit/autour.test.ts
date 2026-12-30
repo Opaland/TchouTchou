@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { boucles, meubleEntoure, phraseTour, placerAutour, poserDansLaPiece } from '../../src/domaine/autour'
 import { echantillonner, type Circuit, type Element } from '../../src/domaine/circuit'
 import { placer, poser, type GenreMeuble, type Piece } from '../../src/domaine/piece'
-import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
+import { catalogue, COFFRETS, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { proposer } from '../../src/domaine/solveur'
 import { TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
+import { poseDe } from '../../src/vues/pose'
 import { CAISSE_20, CAISSE_50, caisses50 } from './caisses'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
@@ -45,8 +46,37 @@ describe('faire le tour d’un meuble', () => {
   })
   it('ne passe pas sur le meuble voisin pour entourer le premier', () => {
     const serre = piece(2500, 2500, [['autre', 1000, 1000, 400, 200], ['autre', 1000, 1220, 400, 200], ['autre', 1000, 780, 400, 200]])
-    const pose = placerAutour(stade, cat, serre, 40)
-    if (pose) expect(libre(stade, serre, pose)).toBe(true)
+    // Seul, le meuble du milieu s'entoure ; ses deux voisins bouchent la place de la voie.
+    expect(placerAutour(stade, cat, { ...serre, meubles: serre.meubles.slice(0, 1) }, 40)).not.toBeNull()
+    expect(placerAutour(stade, cat, serre, 40)).toBeNull()
+    // Un voisin plus loin : la voie passe entre les deux, sans toucher ni l'un ni l'autre.
+    const large = piece(2500, 2500, [['autre', 1000, 1000, 400, 200], ['autre', 1000, 1400, 400, 200]])
+    const pose = placerAutour(stade, cat, large, 40)
+    expect(pose && libre(stade, large, pose)).toBe(true)
+  })
+  it('avec le vrai coffret de 50, chaque lot fait le tour d’une table de 120 × 60, de 100 × 60 ou de 80 × 80', () => {
+    const coffret = COFFRETS.find((c) => c.id === 'lillabo-50')!.contenu
+    for (const [l, p] of [[1200, 600], [1000, 600], [800, 800]] as const) {
+      const chambre = piece(3000, 4000, [['table', 1500 - l / 2, 2000 - p / 2, l, p]])
+      for (const c of boucles(coffret, cat, chambre, 40)) expect(valider(c, cat, coffret, { tol: TOLERANCE_DEFAUT, largeur: 40, piece: chambre }).ok).toBe(true)
+      for (const graine of [1, 2, 3, 4, 5]) {
+        const lot = proposer(coffret, cat, { graine, essais: 2500, nombre: 6, largeur: 40, piece: chambre })
+        const tours = lot.map((q) => ({ c: q.circuit, pose: poserDansLaPiece(q.circuit, cat, chambre, 40)! })).filter(({ c, pose }) => meubleEntoure(c, cat, chambre, pose))
+        expect(tours.length, `${l} × ${p}, graine ${graine}`).toBeGreaterThan(0)
+        for (const { c, pose } of tours) expect(libre(c, chambre, pose)).toBe(true)
+      }
+    }
+  })
+  it('après l’échange d’un rail, garde le sens d’origine tant qu’il tient encore', () => {
+    const debout = piece(800, 1200, [])
+    const avec = (droite: string): Circuit => ({ ...stade, elements: [G, G, G, G, { piece: droite }, { piece: droite }, G, G, G, G, { piece: droite }, { piece: droite }] })
+    const [longues, courtes] = [avec('droite-longue'), avec('droite-courte')]
+    expect(poseDe(longues, cat, debout, 40).pose?.rotation).toBe(90)
+    // Seul, il se poserait en travers ; monté à la place de l'autre, il reste debout.
+    expect(poseDe(courtes, cat, debout, 40).pose?.rotation).toBe(0)
+    expect(poseDe(courtes, cat, debout, 40, longues).pose?.rotation).toBe(90)
+    // L'inverse : le sens d'origine ne tient plus, on tourne.
+    expect(poseDe(longues, cat, debout, 40, courtes).pose?.rotation).toBe(90)
   })
   it('dessine des boucles qui se montent et tiennent autour de la table', () => {
     const l = boucles(CAISSE_50, cat, salon, 40)

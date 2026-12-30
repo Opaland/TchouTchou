@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { arriver, remplirCaisse } from './entree'
+import { semerAuPremierChargement } from './memoire'
 
 /** Les boutons de la fiche se voient dès l'ouverture, et le premier circuit se retrouve après le deuxième (lot 241). */
 
@@ -110,4 +111,44 @@ test.describe('« Envoyer ce circuit sur un autre appareil » (issue 362)', () =
       await expect(page.locator('.partage')).toHaveAttribute('open')
     })
   }
+})
+
+test('venu de la collection, le deuxième circuit monté ramène au premier, sans promettre d’étoile', async ({ page }) => {
+  await semerAuPremierChargement(page, { inventaire: { 'courbe-grande': 24, 'droite-longue': 6 } })
+  await page.goto('/')
+  await nom(page, 'Mes circuits').click()
+  await nom(page, 'Ma collection').click()
+  await page.getByRole('button', { name: /^Circuit n°\s2,/ }).click()
+  const titre = page.locator('.fiche h1')
+  const premier = await titre.innerText()
+  await nom(page, 'Un deuxième circuit avec le reste').click()
+  await nom(page, 'Ouvrir le deuxième circuit').click()
+  await nom(page, 'Monter ce circuit').click()
+  const posee = nom(page, 'Pièce posée')
+  while (await posee.isVisible()) {
+    await posee.click()
+    await page.waitForTimeout(450)
+  }
+  await page.waitForTimeout(650)
+  await nom(page, 'On l’a monté !').click()
+  await page.waitForTimeout(800)
+  await expect(nom(page, 'Voir mon étoile')).toHaveCount(0)
+  await nom(page, 'Retour au circuit').click()
+  await nom(page, 'Retour au premier circuit').click()
+  await expect(titre).toHaveText(premier)
+})
+
+test('au clavier, le deuxième circuit trouvé reçoit le focus sur son titre', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page)
+  await nom(page, 'Chercher des circuits').click()
+  await nom(page, 'Ouvrir le circuit Le petit tour').click()
+  await nom(page, 'Un deuxième circuit avec le reste').press('Enter')
+  const titre = page.locator('.second h3')
+  await expect(titre).toBeVisible()
+  await expect(titre).toBeFocused()
+  await expect(titre).toBeInViewport({ ratio: 1 })
+  // La suite du chemin de Tab : les boutons du deuxième.
+  await page.keyboard.press('Tab')
+  await expect(nom(page, 'Garder le deuxième')).toBeFocused()
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Circuit } from '../../src/domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
-import { creerTrajet } from '../../src/domaine/trajet'
+import { creerTrajet, trainSurLaVoie } from '../../src/domaine/trajet'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
 const rond: Circuit = { id: 'rond', nom: 'Rond', elements: Array.from({ length: 8 }, () => ({ piece: 'courbe-grande' })) }
@@ -89,5 +89,25 @@ describe('le trajet du petit train sur le plan', () => {
     const fantome = creerTrajet({ id: 'f', nom: '', elements: [{ piece: 'inconnue' }] }, cat)
     expect(fantome.total).toBe(0)
     expect(fantome.a(12)).toMatchObject({ x: 0, y: 0, element: 0 })
+  })
+})
+
+describe('le train compté sur la voie', () => {
+  /** Un tout petit ovale à qui il manque `trou` mm d'un côté pour se refermer ; `rails` mm de voie en tout. */
+  const presqueOvale = (rails: number, trou: number) => {
+    const cotes = { ...COTES_DEFAUT, droiteCourte: 40, droiteLongue: 40 + trou, rayon: (rails - 80 - trou) / (2 * Math.PI) }
+    const demiTour = Array.from({ length: 4 }, () => ({ piece: 'courbe-grande' }))
+    const ovale: Circuit = { id: 'ovale', nom: 'Ovale', elements: [{ piece: 'droite-courte' }, ...demiTour, { piece: 'droite-longue' }, ...demiTour] }
+    return trainSurLaVoie(ovale, indexer(catalogue(cotes)), { locomotive: 1, wagon: 6, voiture: 0 }, 'vapeur').length
+  }
+
+  // Trois wagons demandent 286 mm de voie : ici, il y en a moins en rails, et plus en comptant le trou.
+  it.each([9, 12, 19])('un trou de %i mm n’est pas de la voie : seuls les rails portent le train', (trou) => {
+    expect(presqueOvale(286 - trou / 2, trou)).toBe(3)
+    expect(presqueOvale(287, trou)).toBe(4)
+  })
+
+  it('sous 8 mm, c’est le jeu des raccords : la voie se referme, le tour entier compte', () => {
+    expect(presqueOvale(286 - 3.5, 7)).toBe(4)
   })
 })

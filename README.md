@@ -58,8 +58,8 @@ navigateur est imitée dans les essais.
   même après un rechargement). Seuls les circuits qui y
   tiennent sans toucher un mur ni un meuble sont proposés, et chacun est montré
   posé à l'endroit trouvé, tourné si besoin, avec la place qu'il prend une fois
-  posé. Si un meuble laisse assez de place autour de lui, l'une des idées en fait
-  le tour. « Ma pièce » s'ouvre aussi depuis la fiche d'un circuit, et se
+  posé. Si un meuble laisse assez de place autour de lui et que la caisse a assez de
+  rails, l'une des idées en fait le tour. « Ma pièce » s'ouvre aussi depuis la fiche d'un circuit, et se
   retrouve après un rechargement.
 - **On l'a monté !** : un bouton sur la fiche et à la fin du guide, avec une
   petite fête (drapeau, train, confettis). Le circuit est gardé, daté et

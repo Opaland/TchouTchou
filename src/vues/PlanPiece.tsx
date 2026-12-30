@@ -209,27 +209,27 @@ export function PlanPiece({ piece, titre, circuit, cat, largeur = 40, pose, gril
 }
 
 /** « 104 × 146 cm » : la place au sol, dans le sens où le plan montre le circuit. */
-export function PlaceAuSol({ circuit, cat, largeur }: { circuit: Circuit; cat: Catalogue; largeur: number }) {
+export function PlaceAuSol({ circuit, cat, largeur, origine }: { circuit: Circuit; cat: Catalogue; largeur: number; origine?: Circuit }) {
   const piece = useMagasin((s) => s.piece)
-  const { pose } = usePose(circuit, cat, piece, largeur)
+  const { pose } = usePose(circuit, cat, piece, largeur, origine)
   const { largeur: l, profondeur: p } = encombrement(circuit, cat, pose?.rotation ?? 0, largeur)
   return <>{taille(l, p)}</>
 }
 
 /** Où le circuit se pose dans la pièce, et la place qu'il y prend une fois tourné. */
-export function usePose(circuit: Circuit, cat: Catalogue, piece: Piece | null, largeur: number) {
+export function usePose(circuit: Circuit, cat: Catalogue, piece: Piece | null, largeur: number, origine?: Circuit) {
   return useMemo(() => {
-    const { pose, autour } = poseDe(circuit, cat, piece, largeur)
+    const { pose, autour } = poseDe(circuit, cat, piece, largeur, origine)
     return { pose, autour, place: pose ? encombrement(circuit, cat, pose.rotation, largeur) : null }
-  }, [circuit, cat, piece, largeur])
+  }, [circuit, cat, piece, largeur, origine])
 }
 
 /**
  * Le circuit posé dans la pièce, et ce qu'il a fallu faire pour qu'il tienne.
- * `compact` : sur la carte d'une idée ; sinon sur la fiche du circuit.
+ * `compact` : sur la carte d'une idée ; sinon sur la fiche du circuit. `origine` : le circuit avant l'échange de ses rails.
  */
-export function DansLaPiece({ circuit, cat, piece, largeur, compact }: { circuit: Circuit; cat: Catalogue; piece: Piece; largeur: number; compact?: boolean }) {
-  const { pose, place, autour } = usePose(circuit, cat, piece, largeur)
+export function DansLaPiece({ circuit, cat, piece, largeur, compact, origine }: { circuit: Circuit; cat: Catalogue; piece: Piece; largeur: number; compact?: boolean; origine?: Circuit }) {
+  const { pose, place, autour } = usePose(circuit, cat, piece, largeur, origine)
   const montrerPiece = useMagasin((s) => s.montrerPiece)
   // Autour d'un meuble, c'est le tour qui décide du sens : « pour tenir » serait faux.
   const tourne = pose ? phrasePose(pose.rotation) : null

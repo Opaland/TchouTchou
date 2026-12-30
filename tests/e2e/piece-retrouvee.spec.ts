@@ -1,6 +1,7 @@
 import { arriver } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 import { degage } from './barre'
+import { encoder } from '../../src/domaine/partage'
 import { ecrireMemoire } from './memoire'
 
 // Lot 250 : « Ma pièce » se retrouve, et le circuit posé se montre dans le même sens partout.
@@ -120,4 +121,41 @@ test('une table dans la pièce : une des idées en fait le tour, et le dit', asy
   expect(voie.y + voie.height).toBeGreaterThan(table.y + table.height)
   await idee.locator('.apercu').click()
   await expect(page.locator('.pose')).toContainText('Il fait le tour de la table.')
+})
+
+test('un rail échangé pendant le montage : le plan garde le sens du circuit d’origine', async ({ page }) => {
+  // 86 cm de long dans 80 : debout. Échangé contre des droites courtes, il tiendrait aussi en travers.
+  const C = { piece: 'droite-courte' }
+  const montage = { circuit: encoder(STADE), etape: 2, absentes: [], adapte: encoder({ ...STADE, elements: [G, G, G, G, C, C, G, G, G, G, C, C] }) }
+  await ouvrir(page, { piece: { largeur: 800, profondeur: 1200, meubles: [] }, favoris: [{ circuit: STADE, ajoute: 1 }], montage })
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  const carte = page.getByRole('button', { name: 'Ouvrir le circuit Le stade' })
+  expect(await allure(carte.locator('[data-rail]'))).toBeLessThan(0.8)
+  await carte.click()
+  expect(await allure(page.locator('.tapis .plan').first().locator('[data-rail]'))).toBeLessThan(0.8)
+  expect(await allure(page.locator('.pose [data-voie]'))).toBeLessThan(0.8)
+  await page.getByRole('button', { name: /^Reprendre/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: /^On monte/ })).toBeVisible()
+  expect(await allure(page.locator('.tapis .plan [data-rail]'))).toBeLessThan(0.8)
+})
+
+test('le deuxième circuit trouvé reste sur la fiche après un passage par « Ma pièce » ; la pièce changée, il est à chercher de nouveau', async ({ page }) => {
+  await ouvrir(page, { piece: { largeur: 3000, profondeur: 4000, meubles: [] }, favoris: [{ circuit: STADE, ajoute: 1 }] })
+  await page.getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le stade' }).click()
+  await page.getByRole('button', { name: 'Un deuxième circuit avec le reste' }).click()
+  await expect(page.locator('.second h3')).toBeVisible()
+  const nom = (await page.locator('.second h3').textContent())!
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  await expect(titre(page, 'Ma pièce')).toBeFocused()
+  await page.getByRole('button', { name: 'Revoir le circuit' }).click()
+  await expect(page.locator('.second h3')).toHaveText(nom)
+  await expect(page.getByRole('button', { name: 'Modifier ma pièce' })).toBeFocused()
+  await page.getByRole('button', { name: 'Modifier ma pièce' }).click()
+  const largeur = page.getByLabel('Largeur', { exact: true })
+  await largeur.fill('')
+  await largeur.pressSequentially('250')
+  await page.getByRole('button', { name: 'Revoir le circuit' }).click()
+  await expect(page.getByRole('button', { name: 'Un deuxième circuit avec le reste' })).toBeVisible()
+  await expect(page.locator('.second')).toHaveCount(0)
 })
