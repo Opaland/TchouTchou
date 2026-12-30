@@ -22,7 +22,7 @@ import { creerPays } from './decor'
 import { fusionner, separerTeintes } from './fusion'
 import { bande, EPAISSEUR, ouvrages } from './ouvrages'
 import { DEPASSEMENT_ROUTE } from '../domaine/pieces'
-import { GRAND_CIRCUIT } from '../domaine/relief'
+import { GRAND_CIRCUIT, type Regard } from '../domaine/relief'
 import { creerLocomotive, creerWagon, genreDessine, liberer, OEIL, reculsDeLaRame, type Vehicule } from './vehicules'
 
 export type Vue = 'ensemble' | 'locomotive'
@@ -47,6 +47,8 @@ export interface OptionsScene {
   caisse?: Inventaire
   /** Où en était le jeu quand on a quitté la vue : le train repart de là. */
   reprise?: Reprise
+  /** L'angle choisi dans la nouvelle vue, à retrouver dans celle-ci ; sans lui, le cadrage d'ouverture. */
+  regard?: Regard | null
 }
 
 /** De quoi retrouver le train où on l'a laissé. */
@@ -116,6 +118,8 @@ export interface Scene3D {
   ecouterPosition: (ecoute: ((x: number, y: number, cap: number) => void) | null) => void
   /** Le point de la voie devant le quai ; `null` sans arrêt en gare. */
   quai: { x: number; y: number } | null
+  /** D'où l'on regarde le circuit en vue d'ensemble, si l'on a bougé la vue ; `null` : c'est le cadrage d'ouverture. */
+  regard: () => Regard | null
   /** Où en est le jeu, pour le retrouver en revenant. */
   reprise: () => Reprise
   /** Un panneau couvre la vue d'ensemble : ce qui est pris en haut (boutons) et en bas (panneau), en pixels. */
@@ -701,6 +705,12 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const observateur = new ResizeObserver(ajusterTaille)
   observateur.observe(toile)
   ajusterTaille()
+  if (options.regard) {
+    cadre = true
+    camera.position.copy(versTrois(options.regard.oeil))
+    orbite.target.copy(versTrois(options.regard.cible))
+    orbite.update()
+  }
 
   const appliquerNuit = () => {
     const a = nuit ? NUIT : JOUR
@@ -962,6 +972,12 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     },
     definirManette(c) {
       manette = c
+    },
+    regard() {
+      if (!cadre) return null
+      const { position, cible } = dePres ?? (vue === 'ensemble' ? { position: camera.position, cible: orbite.target } : memoire)
+      const versPlan = (p: THREE.Vector3) => ({ x: p.x, y: -p.z, z: p.y })
+      return { oeil: versPlan(position), cible: versPlan(cible) }
     },
     reprise: () => ({ distance, tour: parcours.total, vitesse, aRoule, voyage, glisse }),
     couvrir(haut, bas) {

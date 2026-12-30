@@ -421,7 +421,7 @@ la fois ; l’ancien rendu reste tant que le nouveau n’a pas tout repris.
 | 220 | Les mêmes trains, wagons et habits dans les vues et dans le jeu | 637 | ✅ |
 | 221 | Les décors, les pièces du coffret et les jouets qu’on touche | 638 | ✅ |
 | 222 | La vue « En relief » : tourner et zoomer au doigt, jour et nuit, voyageurs en gare | 639 | ✅ |
-| 223 | La petite carte, la partition et le pupitre sur le nouveau rendu | 640 | ⬜ |
+| 223 | La petite carte, la partition et le pupitre sur le nouveau rendu | 640 (voisines : 821, 823) | ✅ |
 | 224 | « Dans la locomotive » : cabines, levier, freinage et regard vers le quai | 641 | ⬜ |
 | 225 | Les clochettes de couleur, qui sonnent au passage | 642 | ⬜ |
 | 226 | Le mode casque | 643 | ⬜ |

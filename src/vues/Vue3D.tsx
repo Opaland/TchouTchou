@@ -3,7 +3,7 @@ import { ATTENTE_SOL, consigneRA, type EtatRA } from '../domaine/ra'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useRetour } from '../etat/retour'
 import { emprise, type Catalogue, type Circuit } from '../domaine/circuit'
-import { GRAND_CIRCUIT } from '../domaine/relief'
+import { GRAND_CIRCUIT, type Regard } from '../domaine/relief'
 import type { Allure, Cran } from '../domaine/conduite'
 import { locomotive, LOCOMOTIVES, type ModeleLoco } from '../domaine/locomotives'
 import { DessinLoco } from './DessinLoco'
@@ -29,6 +29,8 @@ interface Props {
   cat: Catalogue
   largeur: number
   vue: Vue
+  /** L'angle choisi dans la nouvelle vue, le temps de comparer les deux ; repris à l'ouverture, rendu à la fermeture. */
+  regard?: { current: Regard | null }
 }
 
 const ALLURES: { id: Allure; nom: string; court: string; icone: NomIcone }[] = [
@@ -68,7 +70,7 @@ const suivreCouche = (prevenir: () => void) => {
   return () => guet.removeEventListener('change', prevenir)
 }
 
-export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) {
+export function Vue3D({ circuit, origine = circuit, cat, largeur, vue, regard }: Props) {
   /** Les trains comptés dans « Mes rails » : le train qui roule en est fait. */
   const materiel = useMagasin((s) => s.materiel)
   // Le paysage a toujours son tunnel ; il en a davantage quand « Je veux… » en demande.
@@ -194,7 +196,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
     hote.current.append(c)
     toile.current = c
     try {
-      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels, caisse, decors, origine, animations: lirePreferences(), reprise: souvenir?.circuit === encoder(circuit) ? souvenir.reprise : undefined })
+      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels, caisse, decors, origine, animations: lirePreferences(), reprise: souvenir?.circuit === encoder(circuit) ? souvenir.reprise : undefined, regard: regard?.current })
     } catch {
       // Le navigateur annonce WebGL mais refuse de créer la scène.
       rendreLaCarte(c)
@@ -228,12 +230,13 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
     Object.assign(c, { sonde: () => scene.current?.sonde(), sondeSon: () => son.current?.sonde() ?? null })
     return () => {
       if (scene.current) souvenir = { circuit: encoder(circuit), reprise: scene.current.reprise(), ...demande.current, insiste: insiste.current }
+      if (regard && scene.current) regard.current = scene.current.regard()
       scene.current?.detruire()
       scene.current = null
       toile.current = null
       c.remove()
     }
-  }, [possible, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
+  }, [possible, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine, regard])
 
   useEffect(() => {
     scene.current?.definirVue(vue)

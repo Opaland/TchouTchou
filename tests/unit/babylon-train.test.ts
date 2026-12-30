@@ -64,6 +64,24 @@ const pireNormale = (m: AbstractMesh) => {
 }
 
 describe('le train de la nouvelle vue', () => {
+  it('il siffle : la locomotive seule sursaute, puis retombe ; sans secousses ni fumée, rien ne bouge', () => {
+    const t = monter(ROND, { secousses: true })
+    t.siffler()
+    t.avancer(0.15)
+    expect(t.sursaute).toBe(true)
+    expect(t.vehicules[0]!.caisse.position.y / U).toBeGreaterThan(2)
+    expect(t.vehicules[1]!.caisse.position.y / U).toBeLessThan(0.5)
+    t.avancer(0.3)
+    t.avancer(0.01)
+    expect(t.sursaute).toBe(false)
+    expect(t.vehicules[0]!.caisse.position.y / U).toBeLessThan(0.5)
+    const calme = monter(ROND)
+    calme.siffler()
+    calme.avancer(0.15)
+    expect(calme.sursaute).toBe(false)
+    expect(calme.vehicules[0]!.caisse.position.y).toBe(0)
+  })
+
   it('part et s’arrête en douceur, et ses roues tournent d’autant qu’il avance, petites ou grandes', () => {
     const t = monter(ROND, { modele: 'vapeur' })
     t.avancer(0.1)
