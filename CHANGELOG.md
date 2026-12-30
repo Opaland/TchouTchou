@@ -325,6 +325,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - De nouveaux essais automatiques gardent le plein écran, le retour du jeu vers son
   menu, une mesure de pièce à moitié effacée et le bouton « On l’a monté ! ».
 - Deux copies du projet ne peuvent plus se tromper de version pendant les essais.
+- Un essai automatique du jeu, qui échouait de temps en temps sans raison et bloquait la
+  mise en ligne, attend maintenant le bon moment.
 
 ### Le moteur
 

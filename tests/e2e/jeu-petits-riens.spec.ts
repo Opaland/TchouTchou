@@ -27,6 +27,8 @@ const dits = (page: Page) => page.evaluate(() => (window as unknown as { dits: s
 
 async function ouvrirLeJeu(page: Page, etoiles: Record<string, number> = {}) {
   await page.goto('/')
+  // Jeu resté ouvert : l'application recule l'historique au démarrage, et ce recul couperait le rechargement (issue 962).
+  await page.waitForFunction(() => !(history.state as { tchou?: number } | null)?.tchou)
   await page.evaluate((e) => localStorage.setItem('tchoutchou-jeu-v1', JSON.stringify(e)), etoiles)
   await page.reload()
   await page.getByRole('button', { name: 'Jouer', exact: true }).click()

@@ -28,6 +28,8 @@ const garderLaGarde = (page: Page) =>
 type Etoiles = Record<string, number>
 async function ouvrirLeJeu(page: Page, renard: Etoiles = {}, etoiles: Record<string, Etoiles> = {}, favoris: unknown[] = []) {
   await page.goto('/')
+  // Jeu resté ouvert : l'application recule l'historique au démarrage, et ce recul couperait le rechargement (issue 962).
+  await page.waitForFunction(() => !(history.state as { tchou?: number } | null)?.tchou)
   await page.evaluate(
     ([renard, etoiles, favoris]) => {
       localStorage.setItem('tchoutchou-jeu-v1', JSON.stringify(renard))
