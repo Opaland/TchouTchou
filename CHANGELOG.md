@@ -21,6 +21,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.15.0 — 30 décembre 2026
+
 ### L’application
 
 #### Nouveautés

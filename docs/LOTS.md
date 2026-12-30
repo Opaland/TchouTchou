@@ -562,3 +562,4 @@ Essayé dans le navigateur de test seulement : ni vrai téléphone, ni vraie mai
 | 1.12.0 | « Surprends-moi », le circuit du jour et « Combien de rails ? » |
 | 1.13.0 | Un meuble déplacé d’un toucher, et « Appuis lents » |
 | 1.14.0 | Plusieurs caisses nommées, et « Envoyer ma caisse » |
+| 1.15.0 | Des animaux, de l’eau et des moulins autour des gares du jeu |
