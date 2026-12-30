@@ -1,4 +1,5 @@
 /** Catalogue des pièces. Longueurs en millimètres, angles en degrés. */
+import type { Materiel } from './materiel'
 
 export type Genre = 'droite' | 'courbe' | 'rampe' | 'pilier' | 'special'
 
@@ -167,6 +168,13 @@ export const RANGEMENT: Array<{ nom: string; pieces: string[] }> = [
   { nom: 'Décor', pieces: ['gare', 'arbre'] },
 ]
 
+/** Des pièces et leurs nombres, dans l'ordre de « Mes rails » : on les cherche dans la caisse comme on les y a comptées. */
+export function dansLOrdre(inv: Inventaire): Array<[id: string, quantite: number]> {
+  const ordre = RANGEMENT.flatMap((r) => r.pieces)
+  const place = (id: string) => (ordre.includes(id) ? ordre.indexOf(id) : ordre.length)
+  return Object.entries(inv).sort(([a], [b]) => place(a) - place(b))
+}
+
 export function indexer(pieces: TypePiece[]): Map<string, TypePiece> {
   return new Map(pieces.map((p) => [p.id, p]))
 }
@@ -180,7 +188,7 @@ export interface Coffret {
    * Le train du coffret, s'il en a un. Trois véhicules d'après des décomptes de
    * tiers ; leur répartition (une locomotive, deux wagons) reste à vérifier sur la boîte.
    */
-  vehicules?: { locomotive?: number; wagon?: number; voiture?: number }
+  vehicules?: Partial<Materiel>
 }
 
 /**

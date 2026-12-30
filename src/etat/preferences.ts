@@ -1,3 +1,4 @@
+import { useRefus } from './refus'
 import { lireMelodie, type Melodie } from '../domaine/melodie'
 import { locomotive, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
 import { objet, preserverAvant } from './decote'
@@ -83,7 +84,8 @@ export function ecrirePreferences(p: PreferencesTrain): void {
   try {
     localStorage.setItem(CLE_TRAIN, JSON.stringify(p))
   } catch {
-    // Navigation privée : le réglage vaut pour cette visite seulement.
+    // Mémoire pleine ou refusée : le réglage vaut pour cette visite seulement, et l'écran le dit.
+    useRefus.setState({ refuse: true })
   }
 }
 
