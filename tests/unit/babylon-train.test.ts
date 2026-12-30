@@ -16,6 +16,7 @@ import { D, DESCEND, G, L, MONTE } from '../../src/domaine/formes'
 import { locomotive, LOCOMOTIVES } from '../../src/domaine/locomotives'
 import { longueurTrain, MATERIEL_VIDE } from '../../src/domaine/materiel'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
+import { trainSurLaVoie } from '../../src/domaine/trajet'
 import { lineaire, U } from '../../src/jeu/rendu/outils'
 import { trainFiche } from '../../src/jeu/rendu/train-fiche'
 import { CREUX } from '../../src/jeu/rendu/voie'
@@ -261,6 +262,20 @@ describe('le train de la nouvelle vue', () => {
     expect(tangue).toBeGreaterThan(0.01)
     expect(tangue).toBeLessThan(0.035)
     expect(suivre(false)).toEqual([0, 0])
+  })
+
+  it('le plan compte les mêmes véhicules que le relief, sur une boucle comme sur une voie ouverte', () => {
+    const vus = new Set<number>()
+    for (const c of [ROND, PONT, circuit(...fois(L, 10))]) {
+      for (const materiel of [MATERIEL_VIDE, { locomotive: 2, wagon: 0, voiture: 0 }, { locomotive: 1, wagon: 9, voiture: 3 }]) {
+        for (const { id } of LOCOMOTIVES) {
+          const plan = trainSurLaVoie(c, cat, materiel, id)
+          expect(plan, id).toEqual(monter(c, { modele: id, materiel }).vehicules.map((v) => v.genre))
+          vus.add(plan.length)
+        }
+      }
+    }
+    expect(vus.size, 'des trains de plusieurs longueurs').toBeGreaterThan(3)
   })
 
   it('sur une voie ouverte, le train est raccourci pour tenir sur ses rails', () => {
