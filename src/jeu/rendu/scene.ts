@@ -615,7 +615,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     const vueCamera = oeil(camera)
     reflet.age += dt
     if (reflet.prete && reflet.vue === vueCamera && reflet.brume === scene.fogDensity && reflet.age < 0.25) return
-    reflet = { vue: vueCamera, brume: scene.fogDensity, age: 0, prete: reflet.prete || scene.isReady() }
+    reflet = { vue: vueCamera, brume: scene.fogDensity, age: 0, prete: reflet.prete || scene.isReady(false) }
     for (const m of miroirs) m.resetRefreshCounter()
   }
   const miroiter = () => {

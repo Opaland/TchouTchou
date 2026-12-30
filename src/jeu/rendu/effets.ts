@@ -240,7 +240,8 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
       const etat = signature(scene, camera, casters)
       // Tant que tout n'est pas prêt, une ombre peut manquer : on refait.
       const refaire = !prete || etat !== vues
-      prete ||= scene.isReady()
+      // Sans passer les cibles de rendu en revue : Babylon irait chercher un outil de débogage. Les ombres sont comptées quand même.
+      prete ||= scene.isReady(false)
       vues = etat
       // La régler, même pareille, la fait redessiner.
       if (carte.refreshRate !== Number(refaire)) carte.refreshRate = Number(refaire)
