@@ -999,7 +999,8 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
 })
 
 for (const fenetre of [
-  { nom: 'téléphone debout', width: 390, height: 844, rangees: 3, defile: false },
+  { nom: 'téléphone debout', width: 390, height: 844, rangees: 2, defile: false },
+  { nom: 'téléphone debout, haut et étroit', width: 360, height: 800, rangees: 1, defile: true },
   { nom: 'téléphone couché', width: 844, height: 390, rangees: 1, defile: false },
   { nom: 'ordinateur', width: 1280, height: 800, rangees: 1, defile: false },
   // Entre le téléphone et l'ordinateur : quatre trains par rangée.
@@ -1108,6 +1109,12 @@ for (const fenetre of [
     // Ce qu'on voit des huit trains ne prend pas plus du tiers de la scène : on voit encore la voie.
     const aire = visibles.reduce((s, r) => s + (r.d - r.g) * (r.b - r.h), 0)
     expect(aire / ((mesures.scene.d - mesures.scene.g) * (mesures.scene.b - mesures.scene.h))).toBeLessThan(1 / 3)
+
+    // Debout, le choix et les commandes laissent voir plus de la moitié de la scène.
+    if (fenetre.height > 700) {
+      const commandes = (await page.locator('.scene .commandes').boundingBox())!.height
+      expect(commandes / (mesures.scene.b - mesures.scene.h)).toBeLessThan(0.5)
+    }
 
     if (fenetre.defile) {
       // Le premier train est entier, et un train coupé par le bord dit qu'il y en a d'autres à faire glisser.
