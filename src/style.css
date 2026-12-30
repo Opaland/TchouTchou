@@ -1074,7 +1074,6 @@ main:has(.atelier) { padding-bottom: 0; }
 
 /* Le petit train du plan, et le bouton rond qui l'arrête ou le relance. */
 .rangee-train { display: flex; align-items: center; gap: 0.75rem; margin: 0.7rem 0.9rem 0.2rem; }
-.rangee-train.seule { justify-content: flex-end; margin: 0.5rem 0 0; }
 .bouton-train {
   flex: none; margin-left: auto; width: 3.75rem; height: 3.75rem; border-radius: 50%;
   display: grid; place-items: center; border: 2px solid var(--vert); background: var(--blanc); color: var(--vert);
@@ -1133,7 +1132,7 @@ main:has(.atelier) { padding-bottom: 0; }
 /* Le bouton pause reste entier dans la carte, quelle que soit la largeur : c'est « Voir le train rouler » qui cède, sur deux lignes s'il le faut. */
 .idee .voir-rouler { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.15; }
 .rangee-train .bouton-train { flex: none; }
-@media (max-width: 23.5rem) { .rangee-train:not(.seule) { gap: 0.5rem; margin-inline: 0.5rem; } .idee .voir-rouler { font-size: 1rem; gap: 0.4rem; padding-inline: 0.5rem; } }
+@media (max-width: 23.5rem) { .rangee-train { gap: 0.5rem; margin-inline: 0.5rem; } .idee .voir-rouler { font-size: 1rem; gap: 0.4rem; padding-inline: 0.5rem; } }
 .demande-posee { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; }
 .demande-posee p { flex: 1 1 9rem; }
 .demande-posee .bouton { flex: none; min-height: 2.75rem; padding: 0.4rem 0.8rem; font-size: 0.95rem; }
@@ -1305,20 +1304,20 @@ main:has(.atelier) { padding-bottom: 0; }
 @media (max-width: 38rem) { .sauvegarde-signalee { margin-inline: 1rem; } }
 @media print { .sauvegarde-signalee { display: none; } }
 
-/* Téléphone debout : « Monter ce circuit » et « Piloter dans le jeu » se partagent la ligne (ils passent l'un sous
-   l'autre quand le texte grossit), et le plan cède juste la hauteur qu'il faut pour les voir.
-   La vue 3D garde la sienne : plus basse, la gare du paysage passe sous le bouton « Gare » et le voyageur du quai
-   devient trop petit. */
+/* « Monter ce circuit » et « Piloter dans le jeu », au-dessus de l'image : à l'écran dès l'ouverture, sans barre collée.
+   Sur un écran large, le choix de la vue vient sur leur ligne ; sur un téléphone, ils se partagent la leur, et passent
+   l'un sous l'autre quand le texte grossit. */
+.tete-vue { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.tete-vue > .lancer { margin-top: 0; }
+.tete-vue > .modes { max-width: 100%; }
 @media screen and (max-width: 40rem) {
-  .actions.lancer { flex-wrap: wrap; align-items: stretch; }
-  .lancer .bouton { flex: 1 1 9rem; justify-content: center; line-height: 1.15; padding: 0.2rem 0.6rem; font-size: 1rem; }
-  /* Serrés sous l'image : chaque pixel gagné ici est un pixel de plus pour elle. */
-  .fiche > .actions.lancer { margin-top: -0.5rem; }
+  .tete-vue { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .actions.lancer { align-items: stretch; gap: 0.6rem; }
+  .lancer .bouton { flex: 1 1 7.4rem; justify-content: center; line-height: 1.15; padding: 0.2rem 0.6rem; font-size: 1rem; }
 }
-@media screen and (max-width: 40rem) and (min-height: 44rem) {
-  .fiche:not(.montage) > .tapis:not(:has(.scene, .avis)) { max-height: max(16rem, calc(100dvh - 26rem)); }
-}
-
+/* Sous l'image : le nombre de rails et la place au sol, et le bouton du petit train au bout de la ligne. */
+.sous-vue { display: flex; align-items: center; gap: 0.75rem; margin-top: -0.5rem; }
+.sous-vue .chapo { flex: 1; min-width: 0; }
 
 /* À l'écran seulement : la feuille imprimée garde ses marges et ses trois colonnes. */
 @media screen {
@@ -1328,7 +1327,7 @@ main:has(.atelier) { padding-bottom: 0; }
    */
   .ecran-idees, .fiche { grid-template-columns: minmax(0, 1fr); padding-inline: min(1rem, 5.7vw); }
   :where(.ecran-idees) .idee { grid-template-columns: minmax(0, 1fr); }
-  .ecran-idees .rangee-train, .fiche .rangee-train, .fiche .liste-pieces li { flex-wrap: wrap; }
+  .ecran-idees .rangee-train, .fiche .liste-pieces li { flex-wrap: wrap; }
   /* Faute de place, le nom passe sous le dessin sur toute la largeur, plutôt qu'en colonne d'un mot. */
   .fiche .liste-pieces .nom-rail { flex: 1 1 7rem; min-width: min-content; }
   @media (max-width: 59.99rem) { .ecran-idees h1 { font-size: min(2.4rem, 17vw); } }
@@ -1342,8 +1341,8 @@ main:has(.atelier) { padding-bottom: 0; }
   .fiche .qr, .fiche .qr svg { max-width: 100%; height: auto; }
   /* « Locomotive » prend une ligne à lui quand le texte très grossi ne tient plus dans un tiers : la grille en six
      donne les mêmes tiers qu'avant le reste du temps. */
-  .fiche .modes { container-type: inline-size; }
   @media (max-width: 30rem) {
+    .fiche .modes { container-type: inline-size; }
     .fiche .modes { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .fiche .modes button { grid-column: span 2; }
     @container (max-width: 13rem) { .fiche .modes button { grid-column: span 3; } .fiche .modes button:last-child { grid-column: 1 / -1; } }

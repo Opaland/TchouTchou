@@ -233,10 +233,6 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <h1 ref={titre} tabIndex={-1}>
         {typo(circuit.nom)}
       </h1>
-      <p className="chapo">
-        {collection && vignette && !second && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
-        {typo(`${suivi.elements.length} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
-      </p>
       {/* Le circuit inventé dans l'atelier avait la forme de celui-ci : on n'en a pas rangé un second, et on le dit. */}
       {dejaGarde === circuit.id && (
         <p className="note" role="status">
@@ -264,14 +260,37 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </div>
       )}
 
-      <div className="modes" role="group" aria-label="Façon de voir le circuit">
-        {MODES.map((m) => (
-          <button key={m.id} type="button" aria-pressed={mode === m.id} aria-label={m.nom} onClick={() => setMode(m.id)}>
-            <Icone nom={m.icone} />
-            <span className="nom-long">{m.nom}</span>
-            <span className="nom-court">{m.court}</span>
-          </button>
-        ))}
+      {/* Au-dessus de l'image : dessous, les deux façons de lancer le circuit passaient sous le bas de l'écran dès qu'il est un peu court. */}
+      <div className="tete-vue">
+        {infos.defauts.length === 0 && (
+          <div className="actions lancer">
+            <button
+              type="button"
+              className="bouton principal"
+              onClick={() => {
+                // Un nouveau montage commence : la fête du précédent est finie.
+                useMagasin.setState({ marquage: null })
+                setMontage(true)
+              }}
+            >
+              <Icone nom="monter" />
+              {pas && pas.numero > 1 ? typo(`Reprendre le montage : pièce ${pas.numero} sur ${pas.total}`) : 'Monter ce circuit'}
+            </button>
+            <button type="button" className="bouton" onClick={() => jouer(suivi, circuit)}>
+              <Icone nom="locomotive" />
+              Piloter dans le jeu
+            </button>
+          </div>
+        )}
+        <div className="modes" role="group" aria-label="Façon de voir le circuit">
+          {MODES.map((m) => (
+            <button key={m.id} type="button" aria-pressed={mode === m.id} aria-label={m.nom} onClick={() => setMode(m.id)}>
+              <Icone nom={m.icone} />
+              <span className="nom-long">{m.nom}</span>
+              <span className="nom-court">{m.court}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {aComparer && mode === 'ensemble' && (
@@ -286,12 +305,9 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
 
       {mode === 'plan' ? (
-        <>
-          <div className="tapis">
-            <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} train={train} decors={decors} origine={circuit} />
-          </div>
-          <div className="rangee-train seule">{boutonTrain}</div>
-        </>
+        <div className="tapis">
+          <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} train={train} decors={decors} origine={circuit} />
+        </div>
       ) : (
         <div className="tapis">
           <Suspense fallback={<p className="avis">On pose les rails…</p>}>
@@ -309,27 +325,13 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} decors={decors} origine={circuit} />
         </div>
       )}
-      {/* L'action principale juste sous le plan : elle ne se cherche plus deux écrans plus bas, après les listes. Les deux façons de lancer le circuit côte à côte, avant la légende : sur un grand téléphone elles se voient sans défiler. */}
-      {infos.defauts.length === 0 && (
-        <div className="actions lancer">
-          <button
-            type="button"
-            className="bouton principal"
-            onClick={() => {
-              // Un nouveau montage commence : la fête du précédent est finie.
-              useMagasin.setState({ marquage: null })
-              setMontage(true)
-            }}
-          >
-            <Icone nom="monter" />
-            {pas && pas.numero > 1 ? typo(`Reprendre le montage : pièce ${pas.numero} sur ${pas.total}`) : 'Monter ce circuit'}
-          </button>
-          <button type="button" className="bouton" onClick={() => jouer(suivi, circuit)}>
-            <Icone nom="locomotive" />
-            Piloter dans le jeu
-          </button>
-        </div>
-      )}
+      <div className="sous-vue">
+        <p className="chapo">
+          {collection && vignette && !second && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
+          {typo(`${suivi.elements.length} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
+        </p>
+        {mode === 'plan' && boutonTrain}
+      </div>
       <Legende presents={infos.presents} />
       {tunnelsEnTrop && (
         <p className="note avec-picto trop-de-tunnels">

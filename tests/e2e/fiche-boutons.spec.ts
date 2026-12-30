@@ -1,10 +1,43 @@
 import { expect, test, type Page } from '@playwright/test'
 import { arriver, remplirCaisse } from './entree'
 
-/** Le premier circuit se retrouve après le deuxième (lot 241). */
+/** Les boutons de la fiche se voient dès l'ouverture, et le premier circuit se retrouve après le deuxième (lot 241). */
 
 const HUIT = '/#circuit=CCDDCDDCDDMCCNGGCGGCGGLL&nom=Le%20huit'
 const nom = (page: Page, n: string) => page.getByRole('button', { name: n })
+const grossir = (page: Page) => page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+
+// Téléphones debout et couché, page raccourcie par les barres du navigateur, tablette, ordinateurs (issues 450, 718 et 719).
+for (const [largeur, hauteur] of [[390, 844], [390, 664], [360, 640], [320, 568], [740, 360], [820, 1180], [1024, 768], [1280, 720], [1366, 650]] as const) {
+  test(`« Monter » et « Piloter » se voient sans défiler, dans les trois vues, à ${largeur} × ${hauteur}`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await page.goto(HUIT)
+    for (const vue of ['Plan', 'En relief', 'Dans la locomotive']) {
+      await page.getByRole('group', { name: 'Façon de voir le circuit' }).getByRole('button', { name: vue }).click()
+      if (vue !== 'Plan') await expect(page.locator('.scene canvas')).toBeVisible()
+      await page.evaluate(() => window.scrollTo(0, 0))
+      for (const n of ['Monter ce circuit', 'Piloter dans le jeu']) await expect(nom(page, n), `${n}, vue ${vue}`).toBeInViewport({ ratio: 1 })
+    }
+    // Rien ne se recouvre : les deux boutons, puis le choix de la vue, puis l'image.
+    const bas = (s: string) => page.locator(s).first().evaluate((e) => e.getBoundingClientRect().bottom)
+    const haut = (s: string) => page.locator(s).first().evaluate((e) => e.getBoundingClientRect().top)
+    expect(await bas('.lancer')).toBeLessThanOrEqual(await haut('.fiche .tapis'))
+    expect(await bas('.modes')).toBeLessThanOrEqual(await haut('.fiche .tapis'))
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(largeur)
+  })
+}
+
+for (const [largeur, hauteur] of [[390, 844], [320, 568], [740, 360], [1280, 720]] as const) {
+  test(`texte à 200 % : « Monter ce circuit » se voit sans défiler à ${largeur} × ${hauteur}`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await page.goto(HUIT)
+    await grossir(page)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    // Couché, au plus gros texte, son liseré du bas peut dépasser : le bouton se lit et se touche.
+    await expect(nom(page, 'Monter ce circuit')).toBeInViewport({ ratio: hauteur < 400 ? 0.9 : 1 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(largeur)
+  })
+}
 
 test('après le deuxième circuit, on revient au premier, jamais gardé, avec le deuxième toujours là (issue 602)', async ({ page }) => {
   await arriver(page)
