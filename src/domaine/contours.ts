@@ -20,6 +20,8 @@ export interface Forme {
   fin?: boolean
   /** Les rainures du rail : on les saute quand le dessin est trop petit pour elles. */
   rainure?: boolean
+  /** De même pour les boutons d'un circuit entier. */
+  menu?: boolean
 }
 
 export interface Boite {

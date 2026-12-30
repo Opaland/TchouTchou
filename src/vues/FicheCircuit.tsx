@@ -27,6 +27,7 @@ import { useEchanges } from './echanges'
 import { BoutonMonte, Fete, MarqueMonte } from './Monte'
 import { DessinLoco } from './DessinLoco'
 import { DessinDecor } from './DessinDecor'
+import { ImageCircuit } from './ImageCircuit'
 import { Partage, useLienCircuit } from './Partage'
 import { Picto } from './Picto'
 import { AjoutCaisse } from './AjoutCaisse'
@@ -97,6 +98,17 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       entreeDecor.current?.focus({ preventScroll: true })
     }
   }, [decorer])
+  // « Image et coloriage » : un écran à part, d'où l'on revient sur son bouton.
+  const [image, setImage] = useState(false)
+  const versImage = useRef<HTMLButtonElement>(null)
+  const sortiDeLImage = useRef(false)
+  useEffect(() => {
+    if (!image && sortiDeLImage.current) {
+      versImage.current?.scrollIntoView({ block: 'center' })
+      versImage.current?.focus({ preventScroll: true })
+    }
+    sortiDeLImage.current = image
+  }, [image])
   // En quittant le guide, « Quitter le montage » a disparu : la fiche se rouvre par le haut, le focus sur son titre.
   const titre = useRef<HTMLHeadingElement>(null)
   const sortiDuGuide = useRef(false)
@@ -240,7 +252,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     requestAnimationFrame(() => aSortirTitre.current?.focus())
   }
   // Le petit train du plan, tant que le plan est à l'écran : la fête ne fait pas passer un second train à côté.
-  const { train, bouton: boutonTrain } = useTrain(!montage && !decorer && mode === 'plan' && aUnTour(suivi, cat))
+  const { train, bouton: boutonTrain } = useTrain(!montage && !decorer && !image && mode === 'plan' && aUnTour(suivi, cat))
   if (montage)
     return (
       <Montage
@@ -254,6 +266,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     )
   if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} fermer={() => setDecorer(false)} />
+  if (image) return <ImageCircuit circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} decors={decors} fermer={() => setImage(false)} />
 
   return (
     <section className="page fiche">
@@ -505,6 +518,10 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <div className="actions">
         <button type="button" className="bouton" onClick={() => window.print()}>
           {caisseConnue && compteAussi ? 'Imprimer le plan, la liste des pièces et le tableau' : 'Imprimer le plan et la liste des pièces'}
+        </button>
+        <button type="button" className="bouton" ref={versImage} onClick={() => setImage(true)}>
+          <Icone nom="images" />
+          Image et coloriage
         </button>
       </div>
       <Partage circuit={suivi} />

@@ -1,16 +1,15 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
-import { avancerPartiel, dejaPoses, emprise, enBiais, milieu as milieuDe, ORIGINE, tracer, longueurElement, type Catalogue, type Circuit } from '../domaine/circuit'
-import { droitesPrises, ouPoserLesTunnels } from '../domaine/decor'
+import { avancerPartiel, emprise, enBiais, milieu as milieuDe, ORIGINE, longueurElement, type Catalogue, type Circuit } from '../domaine/circuit'
 import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
-import { NIVEAUX, niveaux } from '../domaine/relief'
+import { composer } from './composition'
+import { NIVEAUX } from '../domaine/relief'
 import { BOIS, BORD_BOIS, ENCRE, HABITS } from './couleurs'
 import { brancheAiguillage, ligne } from './formes'
 import { Tunnel } from './Tunnel'
 import type { Inventaire } from '../domaine/pieces'
-import { appuisPoses } from '../domaine/validation'
 import { poser } from '../domaine/piece'
 import { useCaisseDesAppuis } from './caisse'
-import { BORD_POSE, situerAvec, type DecorPose } from '../domaine/decor-pose'
+import { BORD_POSE, type DecorPose } from '../domaine/decor-pose'
 import { Figure } from './DessinDecor'
 import { useTrainPlan } from './TrainPlan'
 import { cadreTourne, useSens } from './pose'
@@ -261,28 +260,7 @@ const RAYON_RETOUCHE = 650
 function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose, toucher: auDoigt }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
   const sienne = useCaisseDesAppuis(cat)
   const caisse = autreCaisse ?? sienne
-  const dessin = useMemo(() => {
-    const { poses } = tracer(circuit, cat)
-    const niv = niveaux(circuit, cat)
-    const e = emprise(circuit, cat, largeurVoie)
-    const deja = dejaPoses(circuit.elements)
-    const pieces = circuit.elements
-      .map((el, i) => ({ el, rang: i, depart: poses[i]!, niveau: niv[i]!, ordre: niv[i] === 'sol' ? 0 : niv[i] === 'pente' ? 1 : 2 }))
-      // Un croisement repasse sur ses Y : ils ne se dessinent qu'une fois.
-      .filter(({ rang }) => !deja.has(rang))
-      .sort((a, b) => a.ordre - b.ordre)
-    const appuis = appuisPoses(circuit, cat, caisse, largeurVoie)
-    const portent = appuis.filter((p) => p.par === 'tunnel')
-    const situes = situerAvec(decors ?? [], circuit, cat, largeurVoie, origine)
-    const passages = situes.flatMap(({ decor, rang }) => (decor.genre === 'passage' ? [{ ...decor, rang: rang! }] : []))
-    const couverts = situes.filter(({ decor }) => decor.genre === 'tunnel').map(({ decor }) => decor)
-    const pris = droitesPrises(circuit, cat, poses, situes.map((s) => s.decor))
-    // Les tunnels posés à la main sont ceux de la caisse : on n'en montre d'autres que s'il en reste.
-    const restent = Math.max(0, Number(tunnel ?? 0) - couverts.length)
-    const abris = [...couverts, ...(restent > 0 ? ouPoserLesTunnels(circuit, cat, restent, pris) : [])]
-    const figures = situes.flatMap(({ decor, pose }) => (decor.genre === 'gare' || decor.genre === 'arbre' || decor.genre === 'animal' ? [{ ...decor, genre: decor.genre, tour: pose.tour ?? 0 }] : []))
-    return { pieces, e, poses, piliers: appuis.filter((p) => p.par === 'pilier'), portent, abris, passages, figures }
-  }, [circuit, cat, largeurVoie, tunnel, caisse, decors, origine])
+  const dessin = useMemo(() => composer({ circuit, cat, largeur: largeurVoie, tunnel, caisse, decors, origine }), [circuit, cat, largeurVoie, tunnel, caisse, decors, origine])
   const absent = (p: { x: number; y: number }) => atelier?.sansTunnel === true && atelier.ici?.x === p.x && atelier.ici.y === p.y
   /** Dans le guide, un appui reste pâle tant qu'on n'en est pas à la pièce qui va s'y poser. */
   const present = (p: { rang: number }) => (etape !== undefined && p.rang > etape + 1 ? 0.25 : 1)

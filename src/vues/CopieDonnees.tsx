@@ -8,6 +8,7 @@ import { copieAnnulable, useMagasin } from '../etat/magasin'
 import { annulerReprise, lireJeu, reprendreJeu } from '../jeu/progression'
 import { effacerSauvegardes, remettreSauvegardes, sauvegardesDeCote, type Abimee } from './abimees'
 import { useDeuxGestes } from './appui'
+import { telecharger } from './telecharger'
 import { typo } from './typo'
 
 const REFUS: Record<RaisonRefus, string> = {
@@ -70,18 +71,6 @@ const aDesEtoiles = (jeu: unknown) => typeof jeu === 'object' && jeu !== null &&
 const AJOUTEES = 's’ajoutent à celles de l’appareil, sans rien en retirer.'
 
 const leJour = (date: number) => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-
-/** Propose un texte à enregistrer dans un fichier. */
-function telecharger(texte: string, type: string, nom: string) {
-  const adresse = URL.createObjectURL(new Blob([texte], { type }))
-  const lien = document.createElement('a')
-  lien.href = adresse
-  lien.download = nom
-  document.body.append(lien)
-  lien.click()
-  lien.remove()
-  window.setTimeout(() => URL.revokeObjectURL(adresse), 10_000)
-}
 
 /**
  * Tout est gardé sur l'appareil, et nulle part ailleurs : sans copie, un ménage du navigateur ou un
