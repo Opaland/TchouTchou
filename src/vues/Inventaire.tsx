@@ -16,6 +16,7 @@ import { ComptagePhoto } from './ComptagePhoto'
 import { Icone } from './Icone'
 import { AccesInstaller } from './Installer'
 import { Picto } from './Picto'
+import { QuellePiece } from './QuellePiece'
 import { typo } from './typo'
 
 function pluriel(n: number, mot: string): string {
@@ -449,6 +450,7 @@ export function Inventaire() {
       <p className="cache annonce-nombre" role="status">
         {annonce}
       </p>
+      <QuellePiece pieces={pieces} cotes={cotes} inventaire={inventaire} ajouter={(p) => compter(p.id, p.nom, (inventaire[p.id] ?? 0) + 1)} />
       {RANGEMENT.map((rayon, r) => (
         <div key={rayon.nom} className="rayon">
           <h3 id={`rayon-${r}`}>{rayon.nom}</h3>
