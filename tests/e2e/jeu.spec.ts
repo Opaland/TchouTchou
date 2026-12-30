@@ -561,3 +561,32 @@ for (const [largeur, hauteur, niveau] of [[1280, 800, 4], [1280, 800, 7], [844, 
     expect(emprise.bas).toBeLessThan(cadre.height)
   })
 }
+
+test('au premier soir, les matières sont déjà prêtes : rien à recalculer, donc pas d’image figée', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tchoutchou-jeu-qualite', 'allege')
+    const compte = window as unknown as { matieres: number }
+    compte.matieres = 0
+    const proto = WebGL2RenderingContext.prototype
+    const lier = proto.linkProgram
+    proto.linkProgram = function (p) {
+      if (this.getAttachedShaders(p)?.some((s) => this.getShaderSource(s)?.includes('SHADER_NAME fragment:pbr'))) compte.matieres++
+      return lier.call(this, p)
+    }
+  })
+  await ouvrirLeJeu(page)
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  const matieres = () => page.evaluate(() => (window as unknown as { matieres: number }).matieres)
+  // Le niveau est prêt quand plus aucune matière ne s'ajoute.
+  let avant = 0
+  await expect.poll(async () => {
+    const vues = avant
+    avant = await matieres()
+    return avant > 0 && avant === vues
+  }, { intervals: [1500] }).toBe(true)
+  await page.locator('button.jeu-temps').click()
+  await expect.poll(async () => (await etat(page)).ambiance).toBe('soir')
+  const { images } = await etat(page)
+  await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(images + 5)
+  expect(await matieres()).toBe(avant)
+})

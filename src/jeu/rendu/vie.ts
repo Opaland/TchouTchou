@@ -159,6 +159,7 @@ export function creerVie(scene: Scene, coins: readonly CoinDeVie[], pays: readon
   let heure = 0
 
   const mettreEnPlace = () => {
+    const pose: number[] = []
     moulins.forEach(({ decor: d, echelle: e, vie }, i) => {
       const moyeu = Matrix.RotationAxis(COTE, vie.instant.ailes).multiply(Matrix.Translation(MOYEU[0] * U, MOYEU[1] * U, -MOYEU[2] * U))
       ecrire(ailes, i, placer(d.x, d.y, 0, d.cap, e, moyeu))
@@ -177,12 +178,17 @@ export function creerVie(scene: Scene, coins: readonly CoinDeVie[], pays: readon
         ecrire(ronds, i * RONDS + j, Matrix.Scaling(EAU.x * U * k, 1, EAU.z * U * k).multiply(placer(d.x, d.y, y * e, d.cap, e)))
       })
     })
-    fermes.forEach(({ decor: d, vie }, i) => ecrire(enclos, i, placer(d.x, d.y, vie.instant.betes, d.cap, 1)))
+    fermes.forEach(({ decor: d, vie }, i) => {
+      pose.push(vie.instant.betes)
+      ecrire(enclos, i, placer(d.x, d.y, vie.instant.betes, d.cap, 1))
+    })
     for (const { siennes, forme: { cou, taille }, corps, tete } of troupeaux) {
       siennes.forEach(({ coin, x, y, cap }, i) => {
         const saut = coin.vie.instant.vaches
         // Qui saute de joie ne broute pas. Immobile, l'une broute et les autres regardent.
         const k = saut > 0 ? 0 : brouter(fige ? 1.5 : heure, betes.findIndex((b) => b.coin === coin && b.x === x && b.y === y))
+        // L'ombre suit chaque saut, mais la tête seulement par paliers : à mâcher sans cesse, elle la referait à chaque image.
+        pose.push(saut, Math.round(k * 2))
         const penchee = Matrix.Translation(-cou[0] * U, -cou[1] * U, 0)
           .multiply(Matrix.RotationAxis(COTE, -0.95 * k))
           .multiply(Matrix.Translation((cou[0] + 1.1 * taille * k) * U, (cou[1] - 2.9 * taille * k) * U, 0))
@@ -190,7 +196,12 @@ export function creerVie(scene: Scene, coins: readonly CoinDeVie[], pays: readon
         ecrire(tete, i, placer(x, y, saut, cap, coin.echelle, penchee))
       })
     }
-    for (const { maillages } of modeles) for (const m of maillages) m.thinInstanceBufferUpdated('matrix')
+    const cle = pose.join()
+    for (const { maillages } of modeles) for (const m of maillages) {
+      m.thinInstanceBufferUpdated('matrix')
+      const donnees = m.metadata as { ombre?: boolean; pose?: string } | null
+      if (donnees?.ombre) donnees.pose = cle
+    }
   }
   mettreEnPlace()
 

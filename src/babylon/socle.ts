@@ -5,7 +5,7 @@
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { registre } from '../jeu/rendu/outils'
-import { choisirQualite, moinsFin, retenir, sansCarte, SEUILS, type Qualite } from '../jeu/rendu/qualite'
+import { choisirQualite, mesurable, moinsFin, retenir, sansCarte, SEUILS, type Qualite } from '../jeu/rendu/qualite'
 
 /** Au-delà de ce temps par image (en millisecondes), on fait des pauses, d'au plus `PAUSE_MAX`. */
 const LENTE = 80
@@ -67,6 +67,7 @@ export function creerSocle(toile: HTMLCanvasElement, { toileNeuve = false } = {}
   // on laisse passer autant de temps sans dessiner qu'il en a fallu pour la dernière. Le temps, lui, avance.
   let dessinee = 0
   let cout = 0
+  let travail = 0
   let aMesurer = false
   let attendu = 0
   let prete = false
@@ -79,8 +80,7 @@ export function creerSocle(toile: HTMLCanvasElement, { toileNeuve = false } = {}
 
   /** `reel` : le temps qu'a pris une image, pauses non comprises. */
   const mesurer = (reel: number, alleger: () => void) => {
-    // Après une mise en veille, l'écart entre deux images ne mesure rien.
-    if (reel > 3) fenetre = { duree: 0, images: 0 }
+    if (!mesurable(reel, travail)) fenetre = { duree: 0, images: 0 }
     else {
       fenetre.duree += reel
       fenetre.images++
@@ -125,6 +125,7 @@ export function creerSocle(toile: HTMLCanvasElement, { toileNeuve = false } = {}
       t.dessiner(attendu)
       attendu = 0
       scene.render()
+      travail = (performance.now() - maintenant) / 1000
       images++
       aMesurer = true
     })
