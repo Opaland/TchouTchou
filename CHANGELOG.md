@@ -88,6 +88,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   pas », un enfant qui tapote ne passe plus le rail sans le vouloir : « Passer ce
   rail » attend une seconde.
 - **Au dernier rail, un appui de trop ne fait plus quitter le guide avant la fête.**
+- **Des trains mieux dessinés, en relief et dans « Mon circuit ».** La bielle de la
+  locomotive à vapeur suit ses roues, et les petites roues ne glissent plus. La nuit,
+  les pare-brise restent sombres. À l’arrière, les phares blancs laissent la place à
+  des feux éteints : on voit dans quel sens va le train. La locomotive de marchandises
+  passe au vert sapin et se détache du pré.
+- **Dans la locomotive, on voit mieux la voie.** À la vapeur, la chaudière en cache
+  moins. Au klaxon, l’œil ne passe plus au travers du toit.
+- **« Changer de train »** remplace « Changer de locomotive » : un tram-train n’en est
+  pas une. L’avertisseur des marchandises s’appelle « Grosse corne ».
+- **Choisir son train ne cache plus la moitié de la vue** sur un téléphone debout : deux
+  rangées de quatre au lieu de trois, ou une seule rangée qui défile s’il est étroit.
+- **Le petit train du plan a autant de véhicules que celui du relief** : seul si l’on n’a
+  compté qu’une locomotive, quatre caisses pour le tram-train.
 
 #### Préparations techniques
 
