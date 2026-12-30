@@ -45,11 +45,14 @@ const valable = (h: Historique, b: Brouillon | null) => h.sur !== null && h.sur 
 
 const pareils = (a: Element | undefined, b: Element | undefined) => a !== undefined && b !== undefined && a.piece === b.piece && (a.sens ?? 1) === (b.sens ?? 1)
 
-/** Ce qui a changé d'un circuit à l'autre, d'un seul tenant ; `null` si rien n'a changé. */
-function difference(avant: Element[], apres: Element[]): Pick<Pas, 'rang' | 'avant' | 'apres'> | null {
+/**
+ * Ce qui a changé d'un circuit à l'autre, d'un seul tenant ; `null` si rien n'a changé. Le changement commence au plus
+ * tard à `ici`, le rang du geste : entre des rails identiques, comparer les circuits ne dirait pas lequel a bougé.
+ */
+function difference(avant: Element[], apres: Element[], ici: number): Pick<Pas, 'rang' | 'avant' | 'apres'> | null {
   const court = Math.min(avant.length, apres.length)
   let rang = 0
-  while (rang < court && pareils(avant[rang], apres[rang])) rang++
+  while (rang < Math.min(court, ici) && pareils(avant[rang], apres[rang])) rang++
   let fin = 0
   while (fin < court - rang && pareils(avant.at(-1 - fin), apres.at(-1 - fin))) fin++
   if (rang + fin === avant.length && rang + fin === apres.length) return null
@@ -61,11 +64,14 @@ export function effacer(b: Brouillon): Table {
   return { brouillon: { elements: [], nom: '', ...(b.defi ? { defi: b.defi } : {}) }, brouillonAvant: { ...b, efface: true } }
 }
 
-/** Retient un geste. Ce qui avait été annulé ne se refait plus ; l'histoire d'un autre circuit est oubliée. */
-export function noter(h: Historique, avant: Table, apres: Table, quoi: Quoi): Historique {
+/**
+ * Retient un geste, fait au rang `ici` (au bout, sauf avis contraire). Ce qui avait été annulé ne se refait plus ;
+ * l'histoire d'un autre circuit est oubliée.
+ */
+export function noter(h: Historique, avant: Table, apres: Table, quoi: Quoi, ici = Infinity): Historique {
   const suite = valable(h, avant.brouillon) ? h : HISTORIQUE_VIDE
   const sur = apres.brouillon?.elements ?? null
-  const change = difference(avant.brouillon?.elements ?? [], sur ?? [])
+  const change = difference(avant.brouillon?.elements ?? [], sur ?? [], ici)
   if (!change) return { ...suite, sur }
   const pas: Pas = { quoi, ...change, ...(quoi === 'effacer' && avant.brouillon ? { efface: { brouillon: avant.brouillon, cote: avant.brouillonAvant } } : {}) }
   return { faits: [...suite.faits, pas].slice(-PAS_MAX), annules: [], sur }
@@ -93,14 +99,26 @@ export function rejouer(h: Historique, table: Table, sens: Sens): (Table & { his
   }
 }
 
+/** « Reprendre mon circuit » juste après « Tout effacer », sans rien sur la table : c'est l'effacement qu'on annule. */
+export function reprendAnnule(h: Historique, { brouillon, brouillonAvant }: Table): boolean {
+  const efface = prochain(h, brouillon, 'annuler')?.efface
+  return efface !== undefined && efface.brouillon.elements === brouillonAvant?.elements
+}
+
 function changer(elements: Element[], pas: Pas, annule: boolean): Element[] {
   const [ote, mis] = annule ? [pas.apres, pas.avant] : [pas.avant, pas.apres]
   return [...elements.slice(0, pas.rang), ...mis, ...elements.slice(pas.rang + ote.length)]
 }
 
-/** Le circuit effacé revient, et ce qui attendait à côté avant lui aussi, sauf si autre chose y a été mis depuis. */
+/**
+ * Le circuit effacé revient, et ce qui attendait à côté avant lui aussi, sauf si autre chose y a été mis depuis.
+ * S'il est encore à côté, c'est cette copie-là qui revient : elle porte le nom tapé entre-temps.
+ */
 function rendre({ brouillon, cote }: NonNullable<Pas['efface']>, { brouillonAvant }: Table): Table {
-  return { brouillon, brouillonAvant: brouillonAvant?.elements === brouillon.elements ? cote : brouillonAvant }
+  if (brouillonAvant?.elements !== brouillon.elements) return { brouillon, brouillonAvant }
+  const rendu = { ...brouillonAvant }
+  delete rendu.efface
+  return { brouillon: rendu, brouillonAvant: cote }
 }
 
 /** Le rail à montrer après ce pas, quand on retouche au milieu : le dernier revenu, sinon celui d'avant (-1 : le départ). */

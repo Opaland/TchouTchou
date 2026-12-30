@@ -74,6 +74,33 @@ test('au milieu : le rail revient à sa place, et c’est lui qui est choisi', a
   await expect(etat(page)).toContainText('Rail 2 sur 5.')
 })
 
+for (const [nom, agir] of [
+  ['poser', (page: Page) => geste(page, 'G').click()],
+  ['retirer', (page: Page) => bouton(page, 'Retirer ce rail').click()],
+] as const) {
+  test(`au milieu de rails identiques, annuler ${nom} revient au rail choisi`, async ({ page }) => {
+    await ouvrir(page, atelier('GGGGGG'))
+    await bouton(page, 'Changer un rail').click()
+    await expect(etat(page)).toContainText('Rail 3 sur 6.')
+    await agir(page)
+    await annuler(page).click()
+    await expect(etat(page)).toContainText('Annulé')
+    // La pièce suivante se pose là où l'on était.
+    await geste(page, 'L').click()
+    expect(await lettres(page)).toBe('GGGLGGG')
+  })
+}
+
+test('« Reprendre mon circuit » juste après « Tout effacer » laisse « Annuler » allumé', async ({ page }) => {
+  await ouvrir(page, atelier(''))
+  for (const l of 'LGC') await geste(page, l).click()
+  await deuxAppuis(bouton(page, 'Tout effacer'))
+  await bouton(page, 'Reprendre mon circuit').click()
+  await expect.poll(() => lettres(page)).toBe('LGC')
+  await annuler(page).click()
+  await expect.poll(() => lettres(page)).toBe('LG')
+})
+
 test('au clavier : Ctrl+Z, Ctrl+Y, Cmd+Maj+Z, sauf dans le champ du nom', async ({ page }) => {
   await ouvrir(page, atelier('GGGGGG'))
   await geste(page, 'G').click()

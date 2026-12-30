@@ -86,9 +86,12 @@ export function blocDe(elements: Element[], rang: number): [number, number] {
   return [elements.length, elements.length]
 }
 
-/** Pose des pièces après le rail `apres` (après son jumeau s'il est d'une paire) ; -1 : avant le premier. */
+/** Le rang que prend ce qu'on pose après le rail `apres` (après son jumeau s'il est d'une paire) ; -1 : avant le premier. */
+export const rangApres = (elements: Element[], apres: number) => (apres < 0 ? 0 : blocDe(elements, apres)[1])
+
+/** Pose des pièces après le rail `apres`. */
 export function inserer(elements: Element[], apres: number, pieces: Element[]): Element[] {
-  const ici = apres < 0 ? 0 : blocDe(elements, apres)[1]
+  const ici = rangApres(elements, apres)
   return [...elements.slice(0, ici), ...pieces.map((e) => ({ ...e })), ...elements.slice(ici)]
 }
 

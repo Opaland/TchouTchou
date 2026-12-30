@@ -3,13 +3,13 @@ import { defautsDeMontage } from '../domaine/validation'
 import { depuisLienCaisse, lienCaisseIllisible, type CaisseProposee } from '../domaine/lien-caisse'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { enlever, inserer, versGestes } from '../domaine/atelier'
+import { enlever, inserer, rangApres, versGestes } from '../domaine/atelier'
 import { tracer, type Circuit, type Element } from '../domaine/circuit'
 import { seRejoignent, TOLERANCE_DEFAUT } from '../domaine/validation'
 import { rangerDecors, type DecorPose } from '../domaine/decor-pose'
 import { decorsDu, ecrireDecors, suivreRetouche } from '../domaine/decor-suit'
 import { ecarter, estEcarte, retablir } from '../domaine/ecartes'
-import { effacer, HISTORIQUE_VIDE, noter, rejouer, type Historique, type Quoi, type Sens } from '../domaine/historique'
+import { effacer, HISTORIQUE_VIDE, noter, rejouer, reprendAnnule, type Historique, type Quoi, type Sens } from '../domaine/historique'
 import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
@@ -281,10 +281,10 @@ function emporterDecors(s: Pick<Etat, 'decors' | 'cotes'>, b: Brouillon): Partia
   return e ? { decors: rangerDecors(s.decors, encoder(e.neuf), e.suivis) } : {}
 }
 
-/** Le circuit de l'atelier change, et le geste se retient pour l'annuler. */
-function geste(s: Pick<Etat, 'brouillon' | 'brouillonAvant' | 'historique'>, elements: Element[], quoi: Quoi): Pick<Etat, 'brouillon' | 'historique' | 'marquage'> {
+/** Le circuit de l'atelier change au rang `ici`, et le geste se retient pour l'annuler. */
+function geste(s: Pick<Etat, 'brouillon' | 'brouillonAvant' | 'historique'>, elements: Element[], quoi: Quoi, ici?: number): Pick<Etat, 'brouillon' | 'historique' | 'marquage'> {
   const brouillon: Brouillon = { ...(s.brouillon ?? BROUILLON_VIDE), elements }
-  return { brouillon, historique: noter(s.historique, s, { brouillon, brouillonAvant: s.brouillonAvant }, quoi), marquage: null }
+  return { brouillon, historique: noter(s.historique, s, { brouillon, brouillonAvant: s.brouillonAvant }, quoi, ici), marquage: null }
 }
 
 /** On sort d'un défi : l'essai est retenu, et le circuit personnel retrouve sa place. */
@@ -692,9 +692,15 @@ export const useMagasin = create<Etat>()(
       poser: (pieces, apres, quoi = 'pose') =>
         set((s) => {
           const b = s.brouillon ?? BROUILLON_VIDE
-          return geste(s, inserer(b.elements, apres ?? b.elements.length - 1, pieces), quoi)
+          const rail = apres ?? b.elements.length - 1
+          return geste(s, inserer(b.elements, rail, pieces), quoi, rangApres(b.elements, rail))
         }),
-      enleverRail: (rang) => set((s) => (s.brouillon ? geste(s, enlever(s.brouillon.elements, rang).elements, 'retrait') : {})),
+      enleverRail: (rang) =>
+        set((s) => {
+          if (!s.brouillon) return {}
+          const { elements, choisi } = enlever(s.brouillon.elements, rang)
+          return geste(s, elements, 'retrait', choisi + 1)
+        }),
       retirer: (combien = 1) =>
         set((s) => (s.brouillon ? geste(s, s.brouillon.elements.slice(0, Math.max(0, s.brouillon.elements.length - Math.max(1, combien))), 'retrait') : {})),
       effacerBrouillon: () =>
@@ -712,6 +718,7 @@ export const useMagasin = create<Etat>()(
       reprendreBrouillon: () =>
         set((s) => {
           if (!s.brouillonAvant) return {}
+          if (reprendAnnule(s.historique, s)) return rejouer(s.historique, s, 'annuler') ?? {}
           const repris: Brouillon = { ...s.brouillonAvant }
           delete repris.efface
           return { brouillon: repris, brouillonAvant: s.brouillon && s.brouillon.elements.length > 0 ? { ...s.brouillon, efface: true } : null }
