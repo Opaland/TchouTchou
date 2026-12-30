@@ -258,7 +258,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Sauf la consigne de la caméra : sans elle, on ne saurait pas quoi faire. Elle l'emporte aussi sur la fiche à très gros texte. */
 .fiche .scene .commandes .aide.consigne-ra, .scene .commandes .aide.consigne-ra { display: block; }
 /* Le temps du chantier Babylon : ce que la nouvelle vue ne montre pas encore, et les deux boutons qui comparent, plus discrets que les modes. */
-.scene .en-chantier { flex: 0 1 auto; max-width: calc(100% - min(4.2rem, 90px)); box-sizing: border-box; margin: 0 auto 0 0; align-self: center; background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: min(0.85rem, 18px); line-height: 1.3; pointer-events: none; }
+.scene .en-chantier { flex: 0 1 auto; max-width: max(6rem, 100% - 11.4rem); box-sizing: border-box; margin: 0 auto 0 0; align-self: center; background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: min(0.85rem, 18px); line-height: 1.3; pointer-events: none; }
 .comparer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; max-width: 22rem; }
 .comparer button { min-width: 0; min-height: 44px; padding: 0.2rem 0.5rem; border: 2px solid var(--vert); border-radius: 1rem; background: transparent; color: var(--vert); overflow-wrap: anywhere; }
 .comparer button[aria-pressed='true'] { background: var(--blanc); font-weight: 700; box-shadow: inset 0 -4px 0 var(--vert); }
@@ -266,6 +266,20 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* « Tout voir » : rond, à droite du levier. Faute de place (texte très grossi), il va au-dessus : le levier ne bouge pas sous le doigt. */
 .scene.chantier .commandes { flex-wrap: wrap-reverse; align-items: flex-start; }
 .scene.chantier .commandes .ligne { order: 1; }
+.scene.chantier .pile { align-self: flex-start; }
+/* La partition s'ouvre au-dessus des vitesses : elles restent sous le doigt. */
+.scene.chantier .partition { order: 1; }
+/* Au pupitre, la ligne est pleine : « Tout voir » se pose au-dessus de la pile, ou à côté sur un écran bas, sans rien pousser. */
+.scene.chantier .pupitre + .pile { position: relative; }
+.scene.chantier .pile .tout-voir { position: absolute; left: 50%; bottom: calc(100% + 0.4rem); transform: translateX(-50%); }
+@media (max-width: 22.5rem) { .scene .en-chantier { max-width: max(5.1rem, 100% - 8.9rem); padding-inline: 0.4rem; } }
+@media (max-height: 34rem) {
+  .scene.chantier .levier + .pile { flex-direction: row; }
+  .scene.chantier .pile .tout-voir { left: calc(100% + 0.5rem); bottom: 0; transform: none; }
+  /* Couché, l'image et les deux boutons qui comparent tiennent ensemble dans l'écran. */
+  .fiche:not(.montage) .tapis:has(.scene.chantier):not(:has(.pupitre, .partition)) { height: calc(100dvh - 1.5rem - 62px); min-height: 238px; }
+}
+@media (max-height: 23rem) { .scene.chantier .aide:not(.info) { display: none; } }
 .scene .tout-voir {
   flex: none; margin-left: auto; width: min(4.1rem, 20vw, 84px); height: min(4.1rem, 20vw, 84px); min-width: 60px; min-height: 60px; padding: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -1478,7 +1492,8 @@ main:has(.atelier) { padding-bottom: 0; }
     /* Avec « De près » en plus, ils ne tiennent que s'il se réduit à sa loupe ; son nom reste lu à voix haute. */
     .fiche .scene .ligne-voyage:has(.de-pres, .mini-carte) .va-gare { min-width: 0; }
     .fiche .scene .ligne-voyage:has(.de-pres, .mini-carte) .voyage { width: min(6.6rem, 36vw); gap: min(0.5rem, 3vw); padding-inline: min(0.5rem, 2vw); }
-    .fiche .scene .de-pres span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .fiche .scene .de-pres span, .fiche .scene .ligne-voyage:has(.mini-carte) .mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .fiche .scene.chantier .pile .tout-voir { left: auto; right: calc(100% + 0.2rem); transform: none; }
     .fiche .scene .levier { max-width: 100%; }
     /* Le choix des trains couvrait les ronds : une seule rangée, qui défile. */
     .fiche .scene .choix-loco { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 40%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }

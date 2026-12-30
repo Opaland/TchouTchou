@@ -1,5 +1,11 @@
 import { tracer, avancer, type Catalogue, type Circuit } from './circuit'
 
+/** D'où l'on regarde le circuit, en millimètres du plan (`z` : la hauteur) : la même chose pour les deux vues en relief, le temps de les comparer. */
+export interface Regard {
+  oeil: { x: number; y: number; z: number }
+  cible: { x: number; y: number; z: number }
+}
+
 /** Code couleur du relief : chaque niveau a une couleur et un nom lisible. */
 export type Niveau = 'sol' | 'pente' | 'haut'
 
