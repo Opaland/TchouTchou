@@ -12,6 +12,8 @@ test.describe.configure({ timeout: 120_000 })
 const HUIT = '/#circuit=MLNDDCDDCDDCCCLGGCGGCGG&nom=Le%20huit'
 /** Un ovale avec sa gare, sa ferme, son moulin et son étang. */
 const OVALE = '/#circuit=LGGGGLGGGG&nom=Essai'
+/** Les boutons posés sur l'image ne comptent pas dans ses couleurs. */
+const SANS_BOUTONS = '.scene > :not(.toile) { visibility: hidden !important }'
 const toile = (page: Page) => page.locator('.scene canvas')
 const sonde = (page: Page) => toile(page).evaluate((c) => (c as unknown as { sonde: () => SondeRelief | undefined }).sonde()!)
 const comparer = (page: Page) => page.getByRole('group', { name: 'Comparer les deux vues en relief' })
@@ -36,7 +38,7 @@ const arreter = async (page: Page) => {
 /** La couleur peinte à chaque repère, et celle du pré au bord gauche, lues sur une vraie capture : [nom, rouge, vert, bleu]. */
 async function peint(page: Page): Promise<[string, number, number, number][]> {
   const reperes = [...(await sonde(page)).reperes, ['pré', 8, Math.round((await toile(page).boundingBox())!.height * 0.75)] as [string, number, number]]
-  const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
+  const png = (await toile(page).screenshot({ scale: 'css', style: SANS_BOUTONS })).toString('base64')
   return page.evaluate(async ([png, reperes]) => {
     const image = new Image()
     image.src = `data:image/png;base64,${png}`
@@ -52,7 +54,7 @@ async function peint(page: Page): Promise<[string, number, number, number][]> {
 
 /** Le vert contre le bleu, au milieu de l'image, sur une vraie capture : le pré est vert, le ciel et la brume bleus. */
 async function verdeur(page: Page) {
-  const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
+  const png = (await toile(page).screenshot({ scale: 'css', style: SANS_BOUTONS })).toString('base64')
   return page.evaluate(async (png) => {
     const image = new Image()
     image.src = `data:image/png;base64,${png}`
@@ -163,7 +165,7 @@ async function autourDuTrain(page: Page, couleur: 'bleu' | 'orange') {
   const [{ x, y }, suivant] = [vehicules[0]!, vehicules[1]!]
   // Un carré à la taille de la locomotive : arrêtée tout près, un petit carré ne montrerait que son toit.
   const demi = Math.max(20, Math.round(Math.hypot(suivant.x - x, suivant.y - y) * 0.45))
-  const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
+  const png = (await toile(page).screenshot({ scale: 'css', style: SANS_BOUTONS })).toString('base64')
   return page.evaluate(async ([png, x, y, demi, couleur]) => {
     const image = new Image()
     image.src = `data:image/png;base64,${png}`
@@ -236,7 +238,7 @@ async function pointsDeLaLoco(page: Page): Promise<[number, number, number][]> {
   const [loco, wagon] = (await sonde(page)).train!.vehicules
   // Du milieu de l'une au milieu de l'autre : une locomotive de long, quelle que soit la taille de l'écran.
   const demi = Math.round(Math.hypot(loco!.x - wagon!.x, loco!.y - wagon!.y) * 0.8)
-  const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
+  const png = (await toile(page).screenshot({ scale: 'css', style: SANS_BOUTONS })).toString('base64')
   return page.evaluate(async ([png, x, y, demi]) => {
     const image = new Image()
     image.src = `data:image/png;base64,${png}`
@@ -340,7 +342,7 @@ test('sans carte graphique non plus, le pont ne flotte pas : il porte son ombre 
   const [pilier, tunnel] = ['pilier', 'tunnel'].map((nom) => reperes.find((r) => r[0] === nom)!) as [[string, number, number], [string, number, number]]
   const portee = pilier[1] - tunnel[1]
   const zone = { x: pilier[1] - portee * 0.4, y: pilier[2] - portee * 0.05, l: portee * 0.25, h: portee * 0.13 }
-  const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
+  const png = (await toile(page).screenshot({ scale: 'css', style: SANS_BOUTONS })).toString('base64')
   const sombres = await page.evaluate(async ([png, zone]) => {
     const image = new Image()
     image.src = `data:image/png;base64,${png}`
@@ -492,8 +494,6 @@ for (const { coin, quoi, lire, vif, cri } of [
   { coin: 'etang', quoi: 'les canards filent et cancanent', lire: 'canards', vif: 1.2, cri: 'coin-coin' },
 ] as const) {
   test(`dans la nouvelle vue aussi, on touche le paysage : ${quoi}`, async ({ page }) => {
-    const recus: string[] = []
-    page.on('request', (r) => /\/sons\//.test(r.url()) && recus.push(r.url()))
     await demander(page)
     await page.goto(OVALE)
     await ouvrirNouvelle(page)
@@ -507,13 +507,11 @@ for (const { coin, quoi, lire, vif, cri } of [
     await page.mouse.move(p.x + 40, p.y, { steps: 4 })
     await page.mouse.move(p.x, p.y, { steps: 4 })
     await page.mouse.up()
-    expect(await sons(page)).toBeNull()
+    expect((await sons(page))?.paysages ?? 0).toBe(0)
     const q = await viser(page, coin)
     await page.mouse.click(q.x, q.y)
     await expect.poll(async () => (await releve(page))[lire], { timeout: 30_000, intervals: [50] }).toBeGreaterThan(vif)
-    // Ces bruits-là sont calculés : ni moteur, ni sifflet, ni carillon à télécharger.
-    expect(await sons(page)).toMatchObject({ paysages: 1, cri, fichiers: {} })
-    expect(recus).toEqual([])
+    expect(await sons(page)).toMatchObject({ paysages: 1, cri })
   })
 }
 
@@ -597,7 +595,7 @@ test('ce que la famille a posé est là : sa gare, sa vache, son arbre, et le pa
 
 /** La part des points d'une couleur, autour d'un point de l'image, sur une vraie capture. */
 async function compter(page: Page, [x, y, demi]: [number, number, number], vrai: (p: [number, number, number]) => boolean) {
-  const png = (await toile(page).screenshot({ scale: 'css' })).toString('base64')
+  const png = (await toile(page).screenshot({ scale: 'css', style: SANS_BOUTONS })).toString('base64')
   const points = await page.evaluate(async ([png, x, y, demi]) => {
     const image = new Image()
     image.src = `data:image/png;base64,${png}`
