@@ -5,6 +5,11 @@ import type { SonTrain } from '../../src/trois/son'
 let heure = 0
 let decoder: () => Promise<unknown>
 
+let etat: AudioContextState
+/** Les bruits soufflés et les notes lancés depuis le dernier relevé. */
+let souffles: { boucle: boolean; duree: number }[]
+let notes: number
+
 /** Un nœud qui accepte tout : le son n'est pas écouté ici, on compte seulement ce qui est demandé. */
 function muet(): unknown {
   return new Proxy(function () {}, {
@@ -20,6 +25,13 @@ class Contexte {
       get: (_, nom) => {
         if (nom === 'currentTime') return heure
         if (nom === 'sampleRate') return 100
+        if (nom === 'state') return etat
+        if (nom === 'createOscillator') return () => { notes++; return muet() }
+        if (nom === 'createBufferSource')
+          return () => {
+            const source = { loop: false, buffer: null, debut: 0, playbackRate: muet(), connect: () => muet(), start(quand = 0) { this.debut = quand }, stop(fin: number) { souffles.push({ boucle: this.loop, duree: fin - this.debut }) } }
+            return source
+          }
         if (nom === 'createBuffer') return (_c: number, n: number) => ({ getChannelData: () => new Float32Array(n), copyToChannel: () => {} })
         if (nom === 'decodeAudioData') return () => decoder()
         return muet()
@@ -48,6 +60,9 @@ beforeEach(() => {
   heure = 0
   demandes = []
   reseau = true
+  etat = 'running'
+  souffles = []
+  notes = 0
   decoder = bonSon
   vi.stubGlobal('AudioContext', Contexte)
   vi.stubGlobal('fetch', async (adresse: string) => {
@@ -152,4 +167,61 @@ describe('un fichier durablement abîmé', () => {
     for (let i = 0; i < 6; i++) await attendre(61)
     expect(klaxons()).toBe(7)
   })
+})
+
+it('un fichier absent du site n’est plus redemandé après trois essais ; une panne du serveur, si', async () => {
+  let statut = 404
+  vi.stubGlobal('fetch', async (adresse: string) => {
+    demandes.push(adresse)
+    return new Response('', { status: statut })
+  })
+  await creer()
+  for (let i = 0; i < 6; i++) await attendre(61)
+  expect(klaxons()).toBe(3)
+  statut = 503
+  window.dispatchEvent(new Event('online'))
+  for (let i = 0; i < 6; i++) await attendre(61)
+  expect(klaxons()).toBe(9)
+})
+
+it('le souffle du sifflet calculé dure jusqu’au bout, où que commence le tirage', async () => {
+  reseau = false
+  const { creerSon } = await import('../../src/trois/son')
+  son = creerSon('vapeur')!
+  await attendre(0)
+  souffles = []
+  son.avertir()
+  // Le tampon dure une seconde et se lit à partir d'un point tiré au hasard : seul un tampon qui boucle suffit toujours.
+  expect(souffles.filter((s) => s.duree > 0.8)).toEqual([{ boucle: true, duree: expect.any(Number) }])
+})
+
+it('des appuis répétés n’empilent pas les cris ; chaque bête a le sien', async () => {
+  const s = await creer()
+  for (let i = 0; i < 5; i++) s.paysage('ferme')
+  s.paysage('vache')
+  s.paysage('etang')
+  s.paysage('etang')
+  expect(s.sonde().paysages).toBe(2)
+  await attendre(1.3)
+  s.paysage('vache')
+  expect(s.sonde()).toMatchObject({ paysages: 3, cri: 'meuh' })
+})
+
+it('son en pause, ni les voyageurs ni le carillon ne s’entassent pour le retour', async () => {
+  const s = await creer()
+  const arriver = () => {
+    s.definirVitesse(0.5)
+    s.definirArretDemande(true)
+    s.definirVitesse(0)
+    s.monter(3)
+  }
+  etat = 'suspended'
+  notes = 0
+  arriver()
+  expect(notes).toBe(0)
+  expect(s.sonde()).toMatchObject({ carillons: 0, montees: 0 })
+  etat = 'running'
+  arriver()
+  expect(notes).toBeGreaterThan(0)
+  expect(s.sonde()).toMatchObject({ carillons: 1, montees: 1 })
 })

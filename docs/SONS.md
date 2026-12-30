@@ -150,9 +150,11 @@ couvrait. Le moulin, un souffle grave, reste à peine audible sur un téléphone
 
 ## Le carillon de gare
 
-Quatre notes composées pour TchouTchou, jouées sur la cloche enregistrée quand
-le train s'arrête : **la, do dièse, si, mi**, sur un rythme long, bref, bref,
-long.
+Quatre notes jouées sur la cloche enregistrée quand le train s'arrête :
+**la, do dièse, si, mi**, sur un rythme à nous : long, bref, bref, long. À
+l'octave près, ces quatre hauteurs sont celles d'une phrase du carillon de
+Westminster, un air du XVIIIe siècle libre de droits (rapprochement fait de
+mémoire, pas sur une partition).
 
 L'indicatif sonore de la SNCF (do, sol, la bémol, mi bémol) est une œuvre
 protégée : le carillon n'en reprend ni les notes, ni les intervalles (ce n'est
