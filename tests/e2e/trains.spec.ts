@@ -272,8 +272,8 @@ test.describe('le train en relief', () => {
     await nombre(page, 'Voiture de voyageurs').fill('1')
     await enRelief(page, 'Le huit')
     expect(await genres(page)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'voiture'])
-    // Changer de locomotive garde la composition comptée.
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    // Changer de train garde la composition comptée.
+    await page.getByRole('button', { name: 'Changer de train' }).click()
     await page.getByRole('button', { name: 'Locomotive vapeur' }).click()
     await expect.poll(() => genres(page)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'voiture'])
     // Depuis la cabine aussi.
@@ -295,7 +295,7 @@ test.describe('le train en relief', () => {
     await expect(page.locator('.note', { hasText: 'combien de véhicules suivent la locomotive' })).toContainText('ne se défont pas\u00a0: ils gardent leurs véhicules à eux')
     await enRelief(page, 'Le huit')
     const choisir = async (train: string) => {
-      await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+      await page.getByRole('button', { name: 'Changer de train' }).click()
       await page.getByRole('button', { name: train, exact: true }).click()
     }
     // Quatre véhicules comptés : quatre voitures à étage derrière le train régional, quatre wagons derrière la locomotive de marchandises.
@@ -322,6 +322,26 @@ test.describe('le train en relief', () => {
     await plus(page, 'Locomotive').click()
     await enRelief(page, 'Le huit')
     expect(await genres(page)).toEqual(['locomotive'])
+  })
+
+  test('le petit train du plan a autant de véhicules que celui du relief', async ({ page }) => {
+    const surLePlan = page.locator('.tapis .train-plan [data-voiture]:not([style*="none"])')
+    await arriver(page)
+    await remplirCaisse(page)
+    // Une locomotive et aucun wagon : elle roule seule, sur le plan aussi.
+    await plus(page, 'Locomotive').click()
+    await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+    await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
+    await expect(surLePlan).toHaveCount(1)
+    await page.getByRole('button', { name: 'En relief' }).click()
+    await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', /\d+/, { timeout: 30_000 })
+    expect(await genres(page)).toHaveLength(1)
+    // Le tram-train ne se défait pas : quatre caisses, ici comme là.
+    await page.getByRole('button', { name: 'Changer de train' }).click()
+    await page.getByRole('button', { name: 'Tram-train de l’Ouest lyonnais' }).click()
+    await expect.poll(() => genres(page)).toHaveLength(4)
+    await page.getByRole('button', { name: 'Plan', exact: true }).click()
+    await expect(surLePlan).toHaveCount(4)
   })
 
   test('cinquante wagons comptés : le train s’arrête à sept véhicules et ne se mord pas la queue, même sur le plus petit circuit', async ({ page }) => {

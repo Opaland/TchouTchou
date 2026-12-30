@@ -193,20 +193,19 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .scene .levier button[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
 .scene .levier button[data-allure='arret'][aria-pressed='true'] { background: var(--rouge); }
 .scene .avertisseur { border: 2px solid #a97f3f; border-radius: 1.1rem; background: var(--jaune); color: var(--encre); box-shadow: 0 3px 0 #a97f3f; }
+/* « Grosse corne » passe à la ligne entre ses deux mots, pour rester à côté des vitesses sur un téléphone. */
+.scene .avertisseur { max-width: 5.4rem; }
 .scene .avertisseur:active { transform: translateY(2px); box-shadow: 0 1px 0 #a97f3f; }
-/* Huit trains : trois par rangée sur un téléphone debout, quatre sur un écran moyen,
-   une seule rangée quand l'écran est large. */
-.scene .choix-loco { flex-basis: 100%; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 6.5rem)); gap: 0.4rem; }
-@media (min-width: 30rem) {
-  .scene .choix-loco { grid-template-columns: repeat(4, minmax(0, 6.5rem)); }
-}
+/* Huit trains : deux rangées de quatre sur un grand téléphone debout et un écran moyen (à trois par rangée, le choix
+   cachait plus de la moitié de la vue), une seule rangée quand l'écran est large. */
+.scene .choix-loco { flex-basis: 100%; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 6.5rem)); gap: 0.4rem 0.25rem; }
 @media (min-width: 48rem) {
   .scene .choix-loco { grid-template-columns: repeat(8, minmax(0, 5.75rem)); }
 }
-/* Petit téléphone, ou fenêtre basse et pas assez large pour huit : la grille boucherait les boutons ronds
+/* Téléphone trop étroit pour quatre noms lisibles, ou fenêtre basse et pas assez large pour huit : la grille boucherait les boutons ronds
    et la voie. Les trains se rangent sur une seule ligne qui défile sous le doigt ; deux et demi tiennent
    dans la largeur d'un petit téléphone, et celui que le bord coupe dit qu'il y en a d'autres. */
-@media (max-width: 21rem), (max-width: 29.99rem) and (max-height: 46rem), (max-width: 47.99rem) and (max-height: 34rem) {
+@media (max-width: 23.99rem), (max-width: 29.99rem) and (max-height: 46rem), (max-width: 47.99rem) and (max-height: 34rem) {
   .scene .choix-loco {
     grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: clamp(5.4rem, calc((100% - 0.8rem) / 2.5), 7rem);
     overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
@@ -218,7 +217,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   /* En grand, cinq places et demie quelle que soit la largeur : il y a toujours un train coupé au bord pour dire que ça défile. */
   .scene.plein .choix-loco { grid-auto-columns: calc((100% - 2rem) / 5.5); }
 }
-.scene .choix-loco button { border: 2px solid var(--vert); border-radius: 1rem; min-width: 0; padding-inline: 0.1rem; color: var(--encre); }
+.scene .choix-loco button { border: 2px solid var(--vert); border-radius: 1rem; min-width: 0; padding-inline: 0; color: var(--encre); }
 .scene .choix-loco button[aria-pressed='true'] { background: var(--jaune); border-color: var(--encre); }
 /* Le mot le plus long, « Marchandises », tient aussi sur un bouton étroit : le texte ne dépasse jamais la largeur
    du bouton. Un nom de plusieurs mots, « Train à grande vitesse », passe à la ligne entre deux mots. */
@@ -230,7 +229,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   .scene .choix-loco button[data-long] { grid-column: span 2; }
   .scene .choix-loco button[data-long] span { white-space: nowrap; }
 }
-.scene .choix-loco .dessin-loco { width: 3.4rem; height: 2.1rem; }
+.scene .choix-loco .dessin-loco { width: 3.4rem; max-width: 100%; height: 2.1rem; }
 .scene .reglages-train { position: absolute; top: 0.5rem; right: 0.5rem; left: 0.5rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; pointer-events: none; }
 /* Cinq ronds sur une seule rangée, sur un téléphone de 375 px aussi. */
 @media (max-width: 24rem) { .scene .reglages-train { gap: 0.2rem; } }
@@ -249,7 +248,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Sauf la consigne de la caméra : sans elle, on ne saurait pas quoi faire. Elle l'emporte aussi sur la fiche à très gros texte. */
 .fiche .scene .commandes .aide.consigne-ra, .scene .commandes .aide.consigne-ra { display: block; }
 /* Le temps du chantier Babylon : ce que la nouvelle vue ne montre pas encore, et les deux boutons qui comparent, plus discrets que les modes. */
-.scene .en-chantier { position: absolute; top: 0.5rem; left: 0.5rem; right: 0.5rem; width: fit-content; background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: 0.85rem; pointer-events: none; }
+.scene .en-chantier { flex: 0 1 auto; max-width: calc(100% - min(4.2rem, 90px)); box-sizing: border-box; margin: 0 auto 0 0; align-self: center; background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: min(0.85rem, 18px); line-height: 1.3; pointer-events: none; }
 .comparer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; max-width: 22rem; }
 .comparer button { min-width: 0; min-height: 44px; padding: 0.2rem 0.5rem; border: 2px solid var(--vert); border-radius: 1rem; background: transparent; color: var(--vert); overflow-wrap: anywhere; }
 .comparer button[aria-pressed='true'] { background: var(--blanc); font-weight: 700; box-shadow: inset 0 -4px 0 var(--vert); }
@@ -289,6 +288,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .scene .pupitre + .pile { order: 2; }
 /* Pendant qu'on choisit sa locomotive, le pupitre s'efface : sa haute manette poussait le choix sur les boutons. */
 .scene:has(.choix-loco) .pupitre > * { display: none; }
+/* Debout, son bouton aussi : empilé sur le klaxon, il remontait le choix d'une rangée. */
+@media (min-height: 34.01rem) { .scene:has(.choix-loco) .vers-pupitre { display: none; } }
 /* Cinq crans de 60 px font une manette haute. Debout, l'image du pupitre grandit ; couché, les boutons ronds et la
    petite carte lui laissent toute la hauteur, à droite. */
 @media (min-height: 34.01rem) { .tapis:has(.scene .pupitre), .fiche:not(.montage) .tapis:has(.scene .pupitre) { min-height: 30rem; } }
@@ -474,7 +475,11 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .etape .rang { color: var(--sourd); font-weight: 600; }
 .etape .consigne { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
 .partage { border-top: 2px solid #d5e4da; padding-top: 0.8rem; }
-.partage summary { font-weight: 700; color: var(--vert); cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
+/* La mine des autres boutons de la fiche, et le chevron de ce qui se déplie. */
+.partage summary { width: fit-content; max-width: 100%; list-style: none; }
+.partage summary::-webkit-details-marker { display: none; }
+.partage summary::before { content: '▸'; }
+.partage[open] > summary::before { content: '▾'; }
 .partage[open] { display: grid; gap: 0.7rem; justify-items: start; }
 .partage .qr { width: 11rem; background: var(--blanc); border-radius: 0.6rem; padding: 0.3rem; }
 .partage .qr svg { display: block; width: 100%; height: auto; }
@@ -502,6 +507,11 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .resume .marque-monte { color: var(--vert); margin-top: 0.3rem; }
 .marque-monte .icone { width: 1.2em; height: 1.2em; }
 .bilan-montes { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; color: var(--vert); }
+/* Le titre d'une pile se distingue des noms de circuits, dessous. */
+.titre-pile { font-size: 1.7rem; color: var(--vert); margin-top: 1.2rem; scroll-margin-top: 0.5rem; }
+.vers-piles { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.vers-piles .bouton::after { content: '↓' / ''; }
+.vers-piles .bouton { min-height: 2.75rem; padding: 0.3rem 0.9rem; font-size: 1rem; }
 .bouton.monte { min-height: 3.5rem; font-size: 1.15rem; border-width: 3px; }
 .bouton.monte .icone { width: 1.8em; height: 1.8em; }
 /* Enfoncé, il reste plein : la règle des boutons éteints (atelier) ne doit pas le pâlir. */
@@ -1101,7 +1111,6 @@ main:has(.atelier) { padding-bottom: 0; }
 
 /* Le petit train du plan, et le bouton rond qui l'arrête ou le relance. */
 .rangee-train { display: flex; align-items: center; gap: 0.75rem; margin: 0.7rem 0.9rem 0.2rem; }
-.rangee-train.seule { justify-content: flex-end; margin: 0.5rem 0 0; }
 .bouton-train {
   flex: none; margin-left: auto; width: 3.75rem; height: 3.75rem; border-radius: 50%;
   display: grid; place-items: center; border: 2px solid var(--vert); background: var(--blanc); color: var(--vert);
@@ -1160,7 +1169,7 @@ main:has(.atelier) { padding-bottom: 0; }
 /* Le bouton pause reste entier dans la carte, quelle que soit la largeur : c'est « Voir le train rouler » qui cède, sur deux lignes s'il le faut. */
 .idee .voir-rouler { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.15; }
 .rangee-train .bouton-train { flex: none; }
-@media (max-width: 23.5rem) { .rangee-train:not(.seule) { gap: 0.5rem; margin-inline: 0.5rem; } .idee .voir-rouler { font-size: 1rem; gap: 0.4rem; padding-inline: 0.5rem; } }
+@media (max-width: 23.5rem) { .rangee-train { gap: 0.5rem; margin-inline: 0.5rem; } .idee .voir-rouler { font-size: 1rem; gap: 0.4rem; padding-inline: 0.5rem; } }
 .demande-posee { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; }
 .demande-posee p { flex: 1 1 9rem; }
 .demande-posee .bouton { flex: none; min-height: 2.75rem; padding: 0.4rem 0.8rem; font-size: 0.95rem; }
@@ -1332,20 +1341,20 @@ main:has(.atelier) { padding-bottom: 0; }
 @media (max-width: 38rem) { .sauvegarde-signalee { margin-inline: 1rem; } }
 @media print { .sauvegarde-signalee { display: none; } }
 
-/* Téléphone debout : « Monter ce circuit » et « Piloter dans le jeu » se partagent la ligne (ils passent l'un sous
-   l'autre quand le texte grossit), et le plan cède juste la hauteur qu'il faut pour les voir.
-   La vue 3D garde la sienne : plus basse, la gare du paysage passe sous le bouton « Gare » et le voyageur du quai
-   devient trop petit. */
+/* « Monter ce circuit » et « Piloter dans le jeu », au-dessus de l'image : à l'écran dès l'ouverture, sans barre collée.
+   Sur un écran large, le choix de la vue vient sur leur ligne ; sur un téléphone, ils se partagent la leur, et passent
+   l'un sous l'autre quand le texte grossit. */
+.tete-vue { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.tete-vue > .lancer { margin-top: 0; }
+.tete-vue > .modes { max-width: 100%; }
 @media screen and (max-width: 40rem) {
-  .actions.lancer { flex-wrap: wrap; align-items: stretch; }
-  .lancer .bouton { flex: 1 1 9rem; justify-content: center; line-height: 1.15; padding: 0.2rem 0.6rem; font-size: 1rem; }
-  /* Serrés sous l'image : chaque pixel gagné ici est un pixel de plus pour elle. */
-  .fiche > .actions.lancer { margin-top: -0.5rem; }
+  .tete-vue { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .actions.lancer { align-items: stretch; gap: 0.6rem; }
+  .lancer .bouton { flex: 1 1 7.4rem; justify-content: center; line-height: 1.15; padding: 0.2rem 0.6rem; font-size: 1rem; }
 }
-@media screen and (max-width: 40rem) and (min-height: 44rem) {
-  .fiche:not(.montage) > .tapis:not(:has(.scene, .avis)) { max-height: max(16rem, calc(100dvh - 26rem)); }
-}
-
+/* Sous l'image : le nombre de rails et la place au sol, et le bouton du petit train au bout de la ligne. */
+.sous-vue { display: flex; align-items: center; gap: 0.75rem; margin-top: -0.5rem; }
+.sous-vue .chapo { flex: 1; min-width: 0; }
 
 /* À l'écran seulement : la feuille imprimée garde ses marges et ses trois colonnes. */
 @media screen {
@@ -1355,7 +1364,7 @@ main:has(.atelier) { padding-bottom: 0; }
    */
   .ecran-idees, .fiche { grid-template-columns: minmax(0, 1fr); padding-inline: min(1rem, 5.7vw); }
   :where(.ecran-idees) .idee { grid-template-columns: minmax(0, 1fr); }
-  .ecran-idees .rangee-train, .fiche .rangee-train, .fiche .liste-pieces li { flex-wrap: wrap; }
+  .ecran-idees .rangee-train, .fiche .liste-pieces li { flex-wrap: wrap; }
   /* Faute de place, le nom passe sous le dessin sur toute la largeur, plutôt qu'en colonne d'un mot. */
   .fiche .liste-pieces .nom-rail { flex: 1 1 7rem; min-width: min-content; }
   @media (max-width: 59.99rem) { .ecran-idees h1 { font-size: min(2.4rem, 17vw); } }
@@ -1369,8 +1378,8 @@ main:has(.atelier) { padding-bottom: 0; }
   .fiche .qr, .fiche .qr svg { max-width: 100%; height: auto; }
   /* « Locomotive » prend une ligne à lui quand le texte très grossi ne tient plus dans un tiers : la grille en six
      donne les mêmes tiers qu'avant le reste du temps. */
-  .fiche .modes { container-type: inline-size; }
   @media (max-width: 30rem) {
+    .fiche .modes { container-type: inline-size; }
     .fiche .modes { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .fiche .modes button { grid-column: span 2; }
     @container (max-width: 13rem) { .fiche .modes button { grid-column: span 3; } .fiche .modes button:last-child { grid-column: 1 / -1; } }
@@ -1404,6 +1413,8 @@ main:has(.atelier) { padding-bottom: 0; }
     .fiche .scene .ligne-voyage:has(.de-pres, .mini-carte) .voyage { width: min(6.6rem, 36vw); gap: min(0.5rem, 3vw); padding-inline: min(0.5rem, 2vw); }
     .fiche .scene .de-pres span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .fiche .scene .levier { max-width: 100%; }
+    /* Le choix des trains couvrait les ronds : une seule rangée, qui défile. */
+    .fiche .scene .choix-loco { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 40%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
     /* Dans la locomotive : la petite carte rétrécit, et le pupitre et le klaxon se mettent côte à côte sous les vitesses. */
     .fiche .scene .mini-carte { width: min(4.9rem, 25vw); height: min(4.2rem, 21vw); }
     .fiche .scene .levier + .pile { flex-direction: row; }

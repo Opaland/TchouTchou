@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Circuit } from '../../src/domaine/circuit'
 import { creerAlea, entier } from '../../src/domaine/alea'
-import { compteur, etalage, garder, libelleDate, libelleMonte, marquer, oublier, parForme, ranger, reprendre, retirer, trouver, type Oubli } from '../../src/domaine/montes'
+import { compteur, etalage, garder, libelleDate, libelleMonte, marquer, oublier, parForme, ranger, reprendre, retirer, titreDePile, trouver, type Oubli } from '../../src/domaine/montes'
 import { assainir, FAVORIS_MAX, type Favori } from '../../src/domaine/sauvegarde'
 import { signature } from '../../src/domaine/solveur'
 import { useMagasin } from '../../src/etat/magasin'
@@ -192,6 +192,15 @@ describe('mes circuits, montés ou non', () => {
     expect(compteur(favoris.slice(1, 2))).toBe('Aucun circuit monté pour l’instant')
     expect(compteur([favoris[0]!, favoris[2]!])).toBe('Les 2 circuits sont montés')
     expect(compteur([favoris[0]!])).toBe('Ton circuit est monté')
+  })
+
+  it('un circuit retiré, encore à l’écran, se dit : le compte ne contredit pas les cartes (issue 220)', () => {
+    expect(compteur(favoris.slice(1, 2), 1)).toBe('Aucun circuit monté pour l’instant, 1 retiré')
+    expect(compteur(favoris, 2)).toBe('2 circuits montés sur 4, 2 retirés')
+    expect(compteur([], 1)).toBe('Plus aucun circuit gardé, 1 retiré')
+    expect(titreDePile('Déjà montés', 3, 0)).toBe('Déjà montés (3)')
+    expect(titreDePile('Déjà montés', 3, 1)).toBe('Déjà montés (3, 1 retiré)')
+    expect(titreDePile('Déjà montés', 0, 2)).toBe('Déjà montés (2 retirés)')
   })
   it('range les préférés, puis à monter, puis les montés une fois ; chaque circuit dans une seule pile', () => {
     const refait = (id: string, fois: number, dernier: number): Favori => ({ circuit: { ...cercle, id }, ajoute: 5, monte: m(fois, dernier) })

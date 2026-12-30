@@ -419,8 +419,8 @@ la fois ; l’ancien rendu reste tant que le nouveau n’a pas tout repris.
 | 218 | Un interrupteur discret compare l’ancienne et la nouvelle vue en 3D | 635 | ✅ |
 | 219 | La voie, le pont, les piliers et le tunnel dessinés par le nouveau moteur | 636 | ✅ |
 | 220 | Les mêmes trains, wagons et habits dans les vues et dans le jeu | 637 | ✅ |
-| 221 | Les décors, les pièces du coffret et les jouets qu’on touche | 638 | ⬜ |
-| 222 | La vue « En relief » : tourner et zoomer au doigt, jour et nuit, voyageurs en gare | 639 | ⬜ |
+| 221 | Les décors, les pièces du coffret et les jouets qu’on touche | 638 | ✅ |
+| 222 | La vue « En relief » : tourner et zoomer au doigt, jour et nuit, voyageurs en gare | 639 | ✅ |
 | 223 | La petite carte, la partition et le pupitre sur le nouveau rendu | 640 | ⬜ |
 | 224 | « Dans la locomotive » : cabines, levier, freinage et regard vers le quai | 641 | ⬜ |
 | 225 | Les clochettes de couleur, qui sonnent au passage | 642 | ⬜ |
@@ -449,7 +449,7 @@ l’écran : elles n’ont pas de lot.
 Les issues de gravité basse, regroupées par écran : au plus dix par lot, les plus
 gênantes d’abord. Les autres restent dans le suivi GitHub.
 
-En 1.3.0 : l’issue 707 (lot 241) est réglée ; le lot reste à faire pour les autres.
+En 1.3.0 : l’issue 707 (lot 241) a été réglée, avant le reste du lot.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
@@ -458,13 +458,13 @@ En 1.3.0 : l’issue 707 (lot 241) est réglée ; le lot reste à faire pour les
 | 238 | Sons : avertisseur, carillon et sonnette reconnaissables, à un niveau juste | 541, 532, 531, 533, 534, 538, 298, 305, 542, 543 | 🔨 |
 | 239 | Atelier : un circuit en cours ou gardé ne se perd plus et porte le bon nom | 158, 160, 482, 161, 153, 493, 155, 152, 491 | 🔨 |
 | 240 | Idées : des cartes justes, et « D’autres idées » qui ne se répète pas | 257, 239, 436, 438, 400, 401, 381, 386, 664, 361 | 🔨 |
-| 241 | Fiche et « Mes circuits » : les boutons à portée et des comptes qui concordent | 602, 719, 718, 450, 224, 707, 220, 229, 362, 604 | ⬜ |
+| 241 | Fiche et « Mes circuits » : les boutons à portée et des comptes qui concordent | 602, 719, 718, 450, 224, 707, 220, 229, 362, 604 | ✅ |
 | 242 | Guide de montage : aucune pièce comptée deux fois, rien d’oublié au retour | 583, 357, 397, 622, 709, 686, 356, 339, 582, 492 | 🔨 |
 | 243 | Échange de rail : l’échange se garde, se défait et se dit partout | 592, 593, 594, 590, 589, 595, 596, 597, 598, 600 | 🔨 |
 | 244 | Décorer : les décors suivent le circuit et l’on voit où ils sont | 671, 670, 672, 631, 634, 630, 620, 618, 629, 673 | 🔨 |
 | 245 | En relief et dans la locomotive : le train et la gare bien visibles | 524, 691, 668, 207, 512, 200, 519, 518, 517, 516 | 🔨 |
 | 246 | Gare : « Gare » et « Arrêt » disent ce que le train va faire | 418, 375, 429, 704, 705, 706, 395, 394, 374 | 🔨 |
-| 247 | Trains : dessins sans défaut, noms sans confusion | 563, 561, 560, 562, 316, 315, 314, 508, 306 | ⬜ |
+| 247 | Trains : dessins sans défaut, noms sans confusion | 563, 561, 560, 562, 316, 315, 314, 508, 306 | ✅ |
 | 248 | Caisse et comptage par photos : rien de perdu, des totaux justes | 502, 675, 409, 348, 134, 327, 317, 318, 472, 674 | 🔨 |
 | 249 | Sauvegarde et mémoire pleine : on est prévenu avant de perdre quelque chose | 677, 679, 680, 611, 610, 388, 623, 678, 681, 612 | 🔨 |
 | 250 | Ma pièce : on la retrouve, et le plan se lit et se règle | 177, 190, 187, 188, 181, 182, 189, 186, 291, 184 | ✅ |

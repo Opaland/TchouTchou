@@ -16,7 +16,7 @@ import { ecrirePreferences, lirePreferences, MES_AIRS, type PreferencesTrain } f
 import { Icone, type NomIcone } from './Icone'
 import { tunnelsVoulus } from '../domaine/demande'
 import { encoder } from '../domaine/partage'
-import { useDeuxGestes } from './appui'
+import { ecouterAppuis, useDeuxGestes } from './appui'
 import { typo } from './typo'
 import { useDecors } from './Decorer'
 import { creerScene, webglDisponible, type EtatGare, type Reprise, type Scene3D, type Vue } from '../trois/scene'
@@ -178,20 +178,9 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
     const c = document.createElement('canvas')
     c.setAttribute('role', 'img')
     // Toucher la gare y envoie le train ; un doigt qui a glissé a fait tourner la vue, il n'a rien touché.
-    let appui: { id: number; x: number; y: number } | null = null
-    c.addEventListener('pointerdown', (e) => {
-      setTouche(true)
-      appui = e.isPrimary && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null
-    })
-    c.addEventListener('pointermove', (e) => {
-      if (appui?.id === e.pointerId && Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > (e.pointerType === 'touch' ? 16 : 8)) appui = null
-    })
-    c.addEventListener('pointerup', (e) => {
-      const depart = appui
-      appui = null
-      if (!depart || depart.id !== e.pointerId) return
-      const r = c.getBoundingClientRect()
-      const touche = scene.current?.toucher(e.clientX - r.x, e.clientY - r.y)
+    c.addEventListener('pointerdown', () => setTouche(true))
+    ecouterAppuis(c, (x, y) => {
+      const touche = scene.current?.toucher(x, y)
       if (touche === 'gare') partirPourLaGare()
       else if (touche) {
         scene.current?.reagir(touche)
@@ -589,7 +578,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
                 <Icone nom="clochette" />
               </button>
             )}
-            <button ref={boutonLoco} type="button" className="rond" aria-expanded={choix} aria-label="Changer de locomotive" title="Changer de locomotive" onClick={() => setChoix((c) => !c)}>
+            <button ref={boutonLoco} type="button" className="rond" aria-expanded={choix} aria-label="Changer de train" title="Changer de train" onClick={() => setChoix((c) => !c)}>
               <DessinLoco modele={prefs.modele} />
             </button>
             <button type="button" className="rond" aria-label={nomPlein} title={nomPlein} {...reduction.props} onClick={(e) => reduction.appuyer(e, () => void basculerPlein())}>
@@ -665,7 +654,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
               </div>
             )}
             {choix && (
-              <div ref={rangeeDuChoix} className="choix-loco" role="group" aria-label="Choisir la locomotive">
+              <div ref={rangeeDuChoix} className="choix-loco" role="group" aria-label="Choisir le train">
                 {LOCOMOTIVES.map((l) => (
                   <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={l.designation} data-long={l.nom.length > 12 || undefined} onFocus={(e) => montrerEnEntier(e.currentTarget)} onClick={() => choisirLoco(l.id)}>
                     <DessinLoco modele={l.id} />
