@@ -541,3 +541,4 @@ ouvertes celles qui demandent un choix du propriétaire, un vrai appareil ou plu
 | 1.9.0 | Installation et hors ligne, guide lu à voix haute, jeu à deux, fête à la victoire, croisement en Y |
 | 1.10.0 | La nouvelle vue en relief a sa petite carte, sa partition, son pupitre et ses sons |
 | 1.11.0 | Annuler et refaire dans l’atelier |
+| 1.12.0 | « Surprends-moi », le circuit du jour et « Combien de rails ? » |
