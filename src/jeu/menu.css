@@ -57,12 +57,12 @@
 }
 .jeu-niveaux button[aria-current='step'] { border-color: var(--encre); background: #fff3c4; box-shadow: 0 5px 0 var(--encre), 0 0 0 5px var(--jaune); }
 .jeu-niveaux button[aria-current='step']:focus-visible { outline: 3px solid var(--bleu); outline-offset: 8px; }
-.jeu-niveaux button:disabled { background: #e4e7e4; border-color: #7f8b85; box-shadow: 0 5px 0 #7f8b85; color: var(--sourd); cursor: not-allowed; }
+.jeu-niveaux button[aria-disabled='true'] { background: #e4e7e4; border-color: #7f8b85; box-shadow: 0 5px 0 #7f8b85; color: var(--sourd); cursor: not-allowed; }
 .jeu-niveaux b { position: absolute; top: -0.5rem; left: -0.4rem; min-width: 1.9rem; height: 1.9rem; display: grid; place-items: center; border-radius: 1rem; background: var(--vert); color: #fff; font-size: 1.1rem; }
-.jeu-niveaux button:disabled b { background: #5d6a64; }
+.jeu-niveaux button[aria-disabled='true'] b { background: #5d6a64; }
 .jeu-niveaux .jeu-etoiles { color: #9a6400; }
 .jeu-vignette { display: block; width: 100%; aspect-ratio: 3 / 2; }
-.jeu-niveaux button:disabled .jeu-vignette { filter: grayscale(1); opacity: 0.45; }
+.jeu-niveaux button[aria-disabled='true'] .jeu-vignette { filter: grayscale(1); opacity: 0.45; }
 .jeu-cadenas { width: 1.8rem; height: 1.8rem; }
 
 /* Le bout de voie vers la table suivante : deux rails ; en bois une fois le niveau réussi, gris avant. */
@@ -80,3 +80,21 @@
   .jeu-niveaux li:nth-child(n)::after { left: calc(50% - 8px); right: auto; top: calc(100% + 5px); width: 16px; height: calc(var(--lien) - 5px); border-block: 0; border-inline: 4px solid var(--rail); }
   .jeu-niveaux li:last-child::after { display: none; }
 }
+
+/* Une table fermée, touchée : elle se secoue un peu, son cadenas grossit. */
+.jeu-niveaux .secoue [role='alert'] { color: var(--encre); }
+.jeu-niveaux .secoue .jeu-cadenas { animation: jeu-secoue 0.4s ease-in-out 2; }
+@keyframes jeu-secoue { 25% { transform: rotate(-14deg) scale(1.2); } 75% { transform: rotate(14deg) scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { .jeu-niveaux .secoue .jeu-cadenas { animation: none; } }
+/* Un circuit qui ne se joue pas le montre avant qu'on le touche ; touché, il dit pourquoi, juste dessous. */
+.jeu-libres .bouton { width: 100%; }
+.jeu-libres .injouable { background: #e4e7e4; border-color: #7f8b85; color: #3f4a45; box-shadow: none; }
+.jeu-libres .injouable .jeu-picto { color: var(--rouge); }
+.jeu-libres .avis { margin: 0.4rem 0 0; }
+/* Le clavier du jeu : seulement là où il y en a sans doute un. */
+.jeu-touches { display: none; margin-top: 1rem; }
+.jeu-touches summary { min-height: 48px; display: flex; align-items: center; font-weight: 800; cursor: pointer; }
+.jeu-touches dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.3rem 0.8rem; margin: 0; }
+.jeu-touches dd { margin: 0; }
+.jeu-touches kbd { padding: 0.1rem 0.5rem; border: 2px solid var(--bois-fonce); border-radius: 0.4rem; background: #fbf1d8; font: inherit; font-weight: 700; }
+@media (hover: hover) and (pointer: fine) { .jeu-touches { display: block; } }

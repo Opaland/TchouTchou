@@ -31,12 +31,17 @@ export interface ContenuFiche {
   maillages: Mesh[]
   /** Pour les parcours : chaque chose, avec les sommets peints autour de sa place. */
   choses: () => Array<{ sorte: string; x: number; y: number; sommets: number }>
+  /** D'en haut, les clochettes sont plus grosses ; de près, à leur taille, comme dans « En relief ». */
+  voirDeLoin: (oui: boolean) => void
 }
 
 const teinte = (couleur: string) => new THREE.MeshStandardMaterial({ color: couleur })
 
 export function contenuFiche(scene: Scene, circuit: Circuit, cat: Catalogue, largeur: number, monde: MondeFiche): ContenuFiche {
   const r = recueil()
+  /** Les clochettes vues de près : peintes à part, montrées à la place des autres. */
+  const pres = recueil()
+  const loin = recueil()
   const choses: Chose[] = []
   const ajouter = (sorte: string, x: number, y: number, rayon: number, objet: THREE.Object3D | Solide[]) => choses.push({ sorte, x, y, rayon, parts: Array.isArray(objet) ? r.poser(objet) : r.ajouter(objet) })
   const { poses } = tracer(circuit, cat)
@@ -85,13 +90,21 @@ export function contenuFiche(scene: Scene, circuit: Circuit, cat: Catalogue, lar
     clochettes.definir(monde.melodie)
     if (clochettes.visibles() > 0) {
       const centre = clochettes.points()[0]!
-      ajouter('clochettes', centre.x, centre.y, 4000, groupe)
+      choses.push({ sorte: 'clochettes', x: centre.x, y: centre.y, rayon: 4000, parts: loin.ajouter(groupe).map((p) => ({ ...p, lot: `loin/${p.lot}` })) })
+      clochettes.definirAspect(false, false)
+      pres.ajouter(groupe)
     }
   }
 
-  const maillages = mailler(scene, r, 'fiche')
+  const deLoin = mailler(scene, loin, 'clochettes-loin')
+  const dePres = mailler(scene, pres, 'clochettes-pres')
+  const maillages = new Map([...mailler(scene, r, 'fiche'), ...[...deLoin].map(([cle, m]) => [`loin/${cle}`, m] as const)])
   return {
-    maillages: [...maillages.values()],
+    maillages: [...maillages.values(), ...dePres.values()],
+    voirDeLoin(oui) {
+      for (const m of deLoin.values()) m.setEnabled(oui)
+      for (const m of dePres.values()) m.setEnabled(!oui)
+    },
     choses: () => {
       const positions = new Map([...maillages].map(([cle, m]) => [cle, m.isEnabled() && !m.isDisposed() ? m.getVerticesData(VertexBuffer.PositionKind)! : []]))
       return choses.map(({ sorte, x, y, rayon, parts }) => {

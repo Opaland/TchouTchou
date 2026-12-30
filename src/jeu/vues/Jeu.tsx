@@ -1,10 +1,11 @@
 /** Le jeu « Chef de gare » : le choix du niveau, puis la partie. Chargé à la demande, avec son moteur 3D. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { enBiais, longueurTotale, type Circuit } from '../../domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer } from '../../domaine/pieces'
 import { useRetour } from '../../etat/retour'
 import { useMagasin } from '../../etat/magasin'
 import { lirePreferences } from '../../etat/preferences'
+import { dire, gainVoix } from '../../etat/voix'
 import { decorsDu } from '../../domaine/decor-suit'
 import { tunnelsVoulus } from '../../domaine/demande'
 import { reprise } from '../../domaine/montage'
@@ -22,6 +23,12 @@ import { Scores } from './Scores'
 import { Picto } from './Picto'
 import { Vignette } from './Vignette'
 import '../jeu.css'
+
+/** Les mêmes que dans `PartieEcran`. */
+const TOUCHES = [
+  ['↑', 'Doucement, puis vite'], ['↓', 'Arrêt'], ['R', 'Demi-tour'], ['K', 'Klaxon'],
+  ['1 à 9', 'Aiguillages'], ['C', 'Changer de vue'], ['M', 'Changer le temps'],
+] as const
 
 type Choix = { niveau: number } | { libre: Circuit; origine?: Circuit; avecTrain: boolean } | null
 
@@ -67,7 +74,23 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
     },
     [montage],
   )
-  const ouvrirLibre = (garde: Circuit, monte = telQueMonte(garde)) => setChoix({ libre: monte, origine: garde, avecTrain: false })
+  // Un circuit reçu par un lien, ou une caisse : on quitte la partie pour les montrer, au lieu de les taire dessous.
+  useEffect(() => useMagasin.subscribe((s, avant) => {
+    const circuitRecu = s.ouvert && s.ouvert !== avant.ouvert
+    const caisseRecue = (s.caisseProposee && s.caisseProposee !== avant.caisseProposee) || (s.lienIllisible && !avant.lienIllisible)
+    if (circuitRecu || caisseRecue) quitter()
+  }), [quitter])
+  /** Le circuit de la liste qu'on vient de toucher et qui ne se joue pas : par sa date, deux peuvent être le même. */
+  const [touche, setTouche] = useState<number | null>(null)
+  const ouvrirLibre = (garde: Circuit, monte = telQueMonte(garde)) => {
+    setTouche(null)
+    setChoix({ libre: monte, origine: garde, avecTrain: false })
+  }
+  const auMenu = choix === null || refus !== null
+  const refusDesGardes = useMemo(
+    () => new Map(auMenu ? favoris.map((f) => [f.ajoute, refusDeJouer(telQueMonte(f.circuit), catLibre, cotes.largeur)] as const) : []),
+    [auMenu, favoris, telQueMonte, catLibre, cotes.largeur],
+  )
   // Le raccourci du haut : son circuit, dessiné. Sans gares : leurs vraies places se calculent à l’ouverture.
   const raccourci = useMemo(() => {
     const trouve = dernierJouable(favoris.map((f) => f.circuit), catLibre, cotes.largeur, telQueMonte)
@@ -171,14 +194,31 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
       ) : (
         <>
           <ul className="jeu-libres">
-            {favoris.map((f) => (
-              <li key={f.ajoute}>
-                <button type="button" className="bouton" onClick={() => ouvrirLibre(f.circuit)}>{f.circuit.nom}</button>
-              </li>
-            ))}
+            {favoris.map((f) => {
+              const non = refusDesGardes.get(f.ajoute)
+              return (
+                <li key={f.ajoute}>
+                  {non ? (
+                    <button type="button" className="bouton injouable" aria-label={`${f.circuit.nom}, ne se joue pas`} onClick={() => {
+                      setTouche(f.ajoute)
+                      dire(non, gainVoix())
+                    }}><Picto nom="interdit" />{f.circuit.nom}</button>
+                  ) : (
+                    <button type="button" className="bouton" onClick={() => ouvrirLibre(f.circuit)}>{f.circuit.nom}</button>
+                  )}
+                  {non && touche === f.ajoute && <p className="avis alerte" role="alert" ref={(p) => p?.scrollIntoView({ block: 'nearest' })}>{non}</p>}
+                </li>
+              )
+            })}
           </ul>
         </>
       )}
+      <details className="jeu-touches">
+        <summary>Jouer au clavier</summary>
+        <dl>
+          {TOUCHES.map(([touche, effet]) => <Fragment key={touche}><dt><kbd>{touche}</kbd></dt><dd>{effet}</dd></Fragment>)}
+        </dl>
+      </details>
     </section>
   )
 }

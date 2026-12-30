@@ -125,7 +125,7 @@ for (const [largeur, hauteur, reussis, texte] of [[320, 568, 4, 100], [390, 844,
 
 test('le cadenas d’un niveau fermé ne recouvre aucune gare de sa table', async ({ page }) => {
   await ouvrirLeMenu(page)
-  const couvertes = await page.locator('.jeu-niveaux button:disabled').evaluateAll((cartes) =>
+  const couvertes = await page.locator('.jeu-niveaux button[aria-disabled="true"]').evaluateAll((cartes) =>
     cartes.map((carte) => {
       const c = carte.querySelector('.jeu-cadenas')!.getBoundingClientRect()
       // Le cadenas est peint (il a une taille), et aucune gare n'est dessous.

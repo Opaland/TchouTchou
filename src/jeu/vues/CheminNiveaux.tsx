@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import type { Catalogue } from '../../domaine/circuit'
 import { NIVEAUX } from '../domaine/niveaux'
 import { niveauCourant, ouvert, type Etoiles } from '../progression'
+import { gainVoix, dire } from '../../etat/voix'
 import { Vignette } from './Vignette'
 import '../menu.css'
 
@@ -35,9 +36,26 @@ export function CheminNiveaux({ cat, etoiles, recus, choisir, viser }: { cat: Ca
   useEffect(() => {
     // Rien à chercher pour qui n’a encore rien réussi : défiler lui cacherait « Retour » et le titre.
     if (!viser || arrivee === 0) return
-    const attente = requestAnimationFrame(() => ici.current?.scrollIntoView({ block: 'nearest' }))
+    const attente = requestAnimationFrame(() => {
+      ici.current?.scrollIntoView({ block: 'nearest' })
+      // Le titre qui avait le focus est parti vers le haut : au clavier, on repart du niveau à jouer.
+      const la = document.activeElement
+      if (la?.tagName === 'H1' && la.getBoundingClientRect().bottom <= 0) ici.current?.querySelector('button')?.focus({ preventScroll: true })
+    })
     return () => cancelAnimationFrame(attente)
   }, [viser, arrivee])
+
+  // Une table fermée répond : elle dit laquelle réussir d'abord, sur elle-même et à voix haute.
+  const [ferme, setFerme] = useState<number | null>(null)
+  useEffect(() => {
+    if (ferme === null) return
+    const t = setTimeout(() => setFerme(null), 5000)
+    return () => clearTimeout(t)
+  }, [ferme])
+  const refuser = (i: number) => {
+    setFerme(i)
+    dire(`D’abord, réussis le niveau ${courant + 1}.`, gainVoix())
+  }
 
   return (
     <div className="jeu-chemin">
@@ -47,10 +65,10 @@ export function CheminNiveaux({ cat, etoiles, recus, choisir, viser }: { cat: Ca
           const e = etoiles[n.id] ?? 0
           return (
             <li key={n.id} ref={i === courant ? ici : undefined} className={e > 0 ? 'fait' : undefined} style={{ '--rang': Math.floor(i / 2) + 1 } as CSSProperties}>
-              <button type="button" disabled={!acces} aria-current={i === courant ? 'step' : undefined} onClick={() => choisir(i)} aria-label={`Niveau ${i + 1}, ${n.nom}${acces ? `, ${e} étoiles sur 3` : ', fermé'}`}>
+              <button type="button" aria-disabled={!acces || undefined} className={ferme === i && !acces ? 'secoue' : undefined} aria-current={i === courant ? 'step' : undefined} onClick={() => (acces ? choisir(i) : refuser(i))} aria-label={`Niveau ${i + 1}, ${n.nom}${acces ? `, ${e} étoiles sur 3` : ', fermé'}`}>
                 <b>{i + 1}</b>
                 <Vignette niveau={n} cat={cat} roule={i !== courant ? null : calme ? 'pose' : 'anime'} />
-                <span>{n.nom}</span>
+                {ferme === i && !acces ? <span role="alert">D’abord le niveau {courant + 1} !</span> : <span>{n.nom}</span>}
                 {/* Fermé, il n’y a pas d’étoiles à montrer : le cadenas prend leur ligne, et ne cache rien de la table. */}
                 {acces ? <span className="jeu-etoiles">{'★'.repeat(e)}<span>{'☆'.repeat(3 - e)}</span></span> : <Cadenas />}
               </button>
