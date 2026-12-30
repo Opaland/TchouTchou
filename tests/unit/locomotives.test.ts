@@ -72,6 +72,10 @@ describe('trains inspirés de vrais trains', () => {
     expect(LOCOMOTIVES.filter((l) => l.fumee).map((l) => l.id)).toEqual(['vapeur'])
   })
 
+  it('deux trains qui ne sonnent pas pareil n’ont pas le même avertisseur', () => {
+    expect(new Set(LOCOMOTIVES.map((l) => l.avertisseur)).size).toBe(LOCOMOTIVES.length)
+  })
+
   it('aucun nom de marque dans ce qui s’affiche ou se dit', () => {
     for (const l of LOCOMOTIVES) {
       for (const texte of [l.nom, l.designation, l.avertisseur]) {

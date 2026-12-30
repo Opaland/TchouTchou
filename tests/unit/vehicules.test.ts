@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { construireLocomotive, construireWagon } from '../../src/babylon/vehicules'
 import { locomotive, LOCOMOTIVES } from '../../src/domaine/locomotives'
 import { composerTrain, MARGE_TRAIN, type Materiel } from '../../src/domaine/materiel'
-import { creerLocomotive, creerWagon, genreDessine, reculsDeLaRame } from '../../src/trois/vehicules'
+import { creerLocomotive, creerWagon, genreDessine, OEIL, reculsDeLaRame } from '../../src/trois/vehicules'
+import { contraste } from '../../src/vues/couleurs'
 
 const rame = (id: (typeof LOCOMOTIVES)[number]['id'], voitures: number) => [creerLocomotive(id), ...Array.from({ length: voitures }, (_, rang) => creerWagon(id, rang))]
 
@@ -164,6 +165,95 @@ describe('les véhicules des huit trains', () => {
     expect(allumee(new THREE.Vector3(0, 22, 100), new THREE.Vector3(0, 0, -1)), 'face').toBe(false)
     // Les baies des voyageurs, elles, s’allument.
     expect(allumee(new THREE.Vector3(100, 25, -6), new THREE.Vector3(-1, 0, 0)), 'baie').toBe(true)
+  })
+
+  it('la nuit, aucun train d’aujourd’hui n’a de pare-brise en grand aplat jaune : seules les fenêtres et les phares s’allument', () => {
+    const [face, dessus] = [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -1, 0)]
+    /** Où toucher chaque pare-brise, de face ou d’en haut ; le train à étage en a trois morceaux. */
+    const pareBrises: [(typeof LOCOMOTIVES)[number]['id'], [number, number, number], THREE.Vector3][] = [
+      ['regional', [0, 25, 100], face],
+      ['regional', [10, 100, 24], dessus],
+      ['regional', [-10, 100, 24], dessus],
+      ['diesel', [6, 31, 100], face],
+      ['grandeVitesse', [0, 100, 15], dessus],
+      ['marchandises', [5, 30, 100], face],
+      ['autorail', [0, 100, 30], dessus],
+    ]
+    for (const [id, depuis, vers] of pareBrises) {
+      const v = creerLocomotive(id)
+      v.groupe.updateMatrixWorld(true)
+      const [t] = new THREE.Raycaster(new THREE.Vector3(...depuis), vers).intersectObject(v.caisse, true)
+      const nom = `${id} en ${depuis.join(', ')}`
+      expect(v.lumieres, nom).not.toContain((t!.object as THREE.Mesh).material)
+      // C’est bien la vitre, sombre, qu’on a touchée.
+      expect(new THREE.Color(teinteTouchee(v.caisse, new THREE.Vector3(...depuis), vers)).getHSL({ h: 0, s: 0, l: 0 }).l, nom).toBeLessThan(0.3)
+    }
+  })
+
+  it('aucun train n’a de feu blanc à l’arrière : de dos, on sait qu’il s’éloigne', () => {
+    /** Où sont les phares d’un véhicule, le long de la voie. */
+    const phares = (f: ReturnType<typeof construireLocomotive>) =>
+      f.caisse.filter((lot) => lot.matiere?.sorte === 'phare').flatMap((lot) => lot.positions.filter((_, i) => i % 3 === 2))
+    for (const l of LOCOMOTIVES) {
+      const devant = phares(construireLocomotive(l.id))
+      expect(devant.length, l.nom).toBeGreaterThan(0)
+      expect(Math.min(...devant), l.nom).toBeGreaterThan(20)
+      for (let rang = 0; rang < l.voitures; rang++) expect(phares(construireWagon(l.id, rang)), `${l.nom}, véhicule ${rang + 1}`).toEqual([])
+    }
+  })
+
+  it('les roues tournent de ce que le train avance, les petites plus vite que les grandes, et la bielle suit les roues', () => {
+    for (const l of LOCOMOTIVES) {
+      rame(l.id, l.voitures).forEach((v, i) => {
+        for (const chemin of [0, 10, 25, -40]) {
+          v.rouler(chemin)
+          for (const r of v.roues) expect(r.rotation.x * r.position.y, `${l.nom}, véhicule ${i}`).toBeCloseTo(chemin, 6)
+        }
+        expect(Boolean(v.bielle), `${l.nom}, véhicule ${i}`).toBe(l.id === 'vapeur' && i === 0)
+      })
+    }
+    const v = creerLocomotive('vapeur')
+    const motrices = v.roues.filter((r) => r.position.x > 0 && r.position.y > 7)
+    expect(motrices).toHaveLength(3)
+    // Un point peint sur une roue, là où la bielle s’accroche : il reste toujours au même endroit de la bielle.
+    v.rouler(0)
+    const bouton = v.bielle!.position.y - motrices[1]!.position.y
+    expect(bouton).toBeGreaterThan(2)
+    for (const chemin of [5, 12, 24, 40]) {
+      v.rouler(chemin)
+      const point = new THREE.Vector3(0, bouton, 0).applyEuler(motrices[1]!.rotation).add(motrices[1]!.position)
+      expect(v.bielle!.position.y, `à ${chemin} mm`).toBeCloseTo(point.y, 6)
+      expect(v.bielle!.position.z, `à ${chemin} mm`).toBeCloseTo(point.z, 6)
+      expect(v.bielle!.rotation.x, 'elle reste couchée').toBe(0)
+      const boite = new THREE.Box3().setFromObject(v.bielle!)
+      expect(boite.min.y, 'au-dessus du rail').toBeGreaterThan(1)
+      expect(boite.max.y, 'sous le tablier').toBeLessThan(15.6)
+    }
+  })
+
+  it('la verte locomotive de marchandises ne se fond pas dans le pré', () => {
+    // Le vert du pré, tel que la vue en relief le peint au soleil. L'ancien vert n'avait que 1,2 de contraste avec lui.
+    expect(contraste(locomotive('marchandises').caisse, '#6ab26c')).toBeGreaterThanOrEqual(2.4)
+  })
+
+  it('à la fenêtre de la locomotive à vapeur, la chaudière laisse voir la voie', () => {
+    const v = creerLocomotive('vapeur')
+    v.groupe.updateMatrixWorld(true)
+    const demi = Math.tan((34 * Math.PI) / 180)
+    // Le regard baissé de la scène, dans la largeur d’une tablette debout puis d’un téléphone couché.
+    for (const [aspect, permis] of [[0.8, 0.2], [1.4, 0.35], [2.17, 0.35]] as const) {
+      const pique = new THREE.Euler((9 * Math.PI) / 180, 0, 0)
+      let [caches, tous] = [0, 0]
+      // La moitié de l’image du côté de la chaudière : la gauche du train est vers +x.
+      for (let i = 0; i < 24; i++) {
+        for (let j = -11.5; j < 12; j++) {
+          const vers = new THREE.Vector3(-((i + 0.5) / 24) * demi * aspect, (j / 12) * demi, 1).applyEuler(pique).normalize()
+          tous++
+          if (new THREE.Raycaster(new THREE.Vector3(...OEIL.vapeur), vers, 5).intersectObject(v.caisse, true).length > 0) caches++
+        }
+      }
+      expect(caches / tous, `image ${aspect} fois plus large que haute`).toBeLessThanOrEqual(permis)
+    }
   })
 
   it('les écrans pare-fumée de la vapeur restent bas : depuis la cabine, juste derrière eux, ils ne barrent pas la voie', () => {

@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import type { Scene } from '@babylonjs/core/scene'
+import type { Solide } from '../../babylon/solides'
 import { peinture } from './outils'
 
 /** Des triangles à réunir : une seule matière, avec ou sans ombre portée. */
@@ -30,6 +31,8 @@ export interface Recueil {
   lots: Map<string, Lot>
   /** Recopie un objet du plan. */
   ajouter: (objet: THREE.Object3D) => Part[]
+  /** Des formes communes (`babylon/solides.ts`), déjà à leur place : rien à convertir que leur teinte et leur échelle. */
+  poser: (solides: readonly Solide[]) => Part[]
 }
 
 /** Un centimètre de la scène vaut dix millimètres. */
@@ -44,9 +47,31 @@ export function recueil(): Recueil {
   const rotation = new THREE.Matrix3()
   const teinte = new THREE.Color()
   const propre = new THREE.Color()
+  const lotDe = (matiere: Lot['matiere'], ombre: boolean, nom: string | null, debuts: Map<string, number>): Lot => {
+    const cle = `${matiere}/${ombre}/${nom ?? ''}`
+    let lot = lots.get(cle)
+    if (!lot) lots.set(cle, (lot = { matiere, ombre, teinte: nom, positions: [], normales: [], couleurs: [] }))
+    if (!debuts.has(cle)) debuts.set(cle, lot.positions.length / 3)
+    return lot
+  }
+  const parts = (debuts: Map<string, number>): Part[] => [...debuts].map(([lot, de]) => ({ lot, de, a: lots.get(lot)!.positions.length / 3 }))
 
   return {
     lots,
+    poser(solides) {
+      const debuts = new Map<string, number>()
+      for (const { positions: p, normales: n, matiere, ombre } of solides) {
+        const vitre = matiere.sorte === 'vitre'
+        const lot = lotDe(vitre ? 'vitre' : 'peint', ombre, vitre ? matiere.couleur : null, debuts)
+        const { r, g, b } = teinte.set(matiere.couleur)
+        for (let i = 0; i < p.length; i += 3) {
+          lot.positions.push(p[i]! * U, p[i + 1]! * U, -p[i + 2]! * U)
+          lot.normales.push(n[i]!, n[i + 1]!, -n[i + 2]!)
+          if (!vitre) lot.couleurs.push(r, g, b, 1)
+        }
+      }
+      return parts(debuts)
+    },
     ajouter(objet) {
       objet.updateMatrixWorld(true)
       const debuts = new Map<string, number>()
@@ -82,10 +107,7 @@ export function recueil(): Recueil {
             if (retourne) trois.reverse()
             const couleur = couleurs ? teinte.fromBufferAttribute(couleurs, trois[0]!).multiply(propre) : propre
             const nom = fixe ? `#${couleur.getHexString()}` : null
-            const cle = `${sorte}/${o.castShadow}/${nom ?? ''}`
-            let lot = lots.get(cle)
-            if (!lot) lots.set(cle, (lot = { matiere: sorte, ombre: o.castShadow, teinte: nom, positions: [], normales: [], couleurs: [] }))
-            if (!debuts.has(cle)) debuts.set(cle, lot.positions.length / 3)
+            const lot = lotDe(sorte, o.castShadow, nom, debuts)
             for (const s of trois) {
               sommet.fromBufferAttribute(position, s).applyMatrix4(matrice)
               // Le plan de three.js a ses y vers -z ; celui du jeu, vers +z.
@@ -98,7 +120,7 @@ export function recueil(): Recueil {
           }
         }
       })
-      return [...debuts].map(([lot, de]) => ({ lot, de, a: lots.get(lot)!.positions.length / 3 }))
+      return parts(debuts)
     },
   }
 }

@@ -91,7 +91,7 @@ issues, que personne ne portait.
 - Choisit sa locomotive à la couleur, veut entendre le train et klaxonner.
 - Réussite : en trente secondes de vue « Dans la locomotive », croiser au
   moins cinq choses différentes à nommer (une gare, une vache, un moulin…),
-  changer de locomotive et passer du jour à la nuit sans aide, faire jouer un
+  changer de train et passer du jour à la nuit sans aide, faire jouer un
   air aux clochettes.
 
 ## Karim, 42 ans, papa aveugle

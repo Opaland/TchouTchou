@@ -1,4 +1,13 @@
-import { avancerPartiel, longueurElement, ORIGINE, tracer, type Catalogue, type Circuit } from './circuit'
+import { avancerPartiel, echantillonner, longueurElement, longueurTotale, ORIGINE, tracer, type Catalogue, type Circuit } from './circuit'
+import { creerParcours } from './conduite'
+import type { ModeleLoco } from './locomotives'
+import { composerTrain, voiePortante, type GenreVehicule, type Materiel } from './materiel'
+
+/** Le train qui roule sur ce circuit : le même sur le plan qu'en relief, compté et raccourci de la même façon. */
+export function trainSurLaVoie(c: Circuit, cat: Catalogue, materiel: Materiel, modele: ModeleLoco): GenreVehicule[] {
+  const { ecart } = tracer(c, cat)
+  return composerTrain(materiel, modele, voiePortante(creerParcours(echantillonner(c, cat, 6)).total, longueurTotale(c, cat), Math.hypot(ecart.distance, ecart.hauteur)))
+}
 
 /** Où se trouve un véhicule sur le plan, vu de dessus. */
 export interface PointDeTrajet {

@@ -419,8 +419,8 @@ la fois ; l’ancien rendu reste tant que le nouveau n’a pas tout repris.
 | 218 | Un interrupteur discret compare l’ancienne et la nouvelle vue en 3D | 635 | ✅ |
 | 219 | La voie, le pont, les piliers et le tunnel dessinés par le nouveau moteur | 636 | ✅ |
 | 220 | Les mêmes trains, wagons et habits dans les vues et dans le jeu | 637 | ✅ |
-| 221 | Les décors, les pièces du coffret et les jouets qu’on touche | 638 | ⬜ |
-| 222 | La vue « En relief » : tourner et zoomer au doigt, jour et nuit, voyageurs en gare | 639 | ⬜ |
+| 221 | Les décors, les pièces du coffret et les jouets qu’on touche | 638 | ✅ |
+| 222 | La vue « En relief » : tourner et zoomer au doigt, jour et nuit, voyageurs en gare | 639 | ✅ |
 | 223 | La petite carte, la partition et le pupitre sur le nouveau rendu | 640 | ⬜ |
 | 224 | « Dans la locomotive » : cabines, levier, freinage et regard vers le quai | 641 | ⬜ |
 | 225 | Les clochettes de couleur, qui sonnent au passage | 642 | ⬜ |
@@ -464,7 +464,7 @@ En 1.3.0 : l’issue 707 (lot 241) a été réglée, avant le reste du lot.
 | 244 | Décorer : les décors suivent le circuit et l’on voit où ils sont | 671, 670, 672, 631, 634, 630, 620, 618, 629, 673 | 🔨 |
 | 245 | En relief et dans la locomotive : le train et la gare bien visibles | 524, 691, 668, 207, 512, 200, 519, 518, 517, 516 | 🔨 |
 | 246 | Gare : « Gare » et « Arrêt » disent ce que le train va faire | 418, 375, 429, 704, 705, 706, 395, 394, 374 | 🔨 |
-| 247 | Trains : dessins sans défaut, noms sans confusion | 563, 561, 560, 562, 316, 315, 314, 508, 306 | ⬜ |
+| 247 | Trains : dessins sans défaut, noms sans confusion | 563, 561, 560, 562, 316, 315, 314, 508, 306 | ✅ |
 | 248 | Caisse et comptage par photos : rien de perdu, des totaux justes | 502, 675, 409, 348, 134, 327, 317, 318, 472, 674 | 🔨 |
 | 249 | Sauvegarde et mémoire pleine : on est prévenu avant de perdre quelque chose | 677, 679, 680, 611, 610, 388, 623, 678, 681, 612 | 🔨 |
 | 250 | Ma pièce : on la retrouve, et le plan se lit et se règle | 177, 190, 187, 188, 181, 182, 189, 186, 291, 184 | ⬜ |

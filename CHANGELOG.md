@@ -56,15 +56,31 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations
 
+- **La nouvelle vue en relief, encore en chantier, se manie et vit sa journée.** Deux
+  doigts approchent le circuit et le déplacent (à la souris : le bouton droit), sans
+  jamais le perdre. Un bouton fait tomber la nuit et revenir le jour, le train continue
+  sa route. À la gare, on voit combien de voyageurs sont montés et combien de tours sont
+  faits ; « Gare », ou un doigt sur la gare, y envoie le train, qui s’arrête tout seul.
+  Pas encore essayé sur un vrai téléphone.
 - **La nouvelle vue en relief, encore en chantier, montre votre train.** La
   locomotive choisie et les wagons et voitures comptés roulent sur la voie, montent
   les rampes et penchent dans les courbes. Un levier les arrête ou les lance. Le
   passage à niveau, la clochette, le pont à arcs, la plaque tournante et les
-  aiguillages y sont aussi. Le paysage viendra ensuite. Pour la voir : Réglages,
-  « Comparer avec la nouvelle vue ». Pas encore essayée sur un vrai téléphone.
+  aiguillages y sont aussi. Pour la voir : Réglages, « Comparer avec la nouvelle
+  vue ». Pas encore essayée sur un vrai téléphone.
+- **Elle montre aussi le paysage et les jouets.** Gare et voyageurs, ferme, moulin,
+  étang, maisons, grue, bus, promeneurs, collines, ballon et avion, et tout ce que
+  l’enfant a posé lui-même. On touche les bêtes, sa vache aussi, le moulin ou
+  l’étang : ils répondent, avec leur bruit. Les voyageurs montent quand le train s’arrête devant
+  eux. La nuit, les fenêtres s’allument. Il y manque encore le bruit du train, le
+  bouton « Gare », le jour et la nuit au doigt, et les clochettes de couleur.
 
 #### Corrections
 
+- **La vache posée par l’enfant répond au doigt.** Dans « En relief », on la touche :
+  elle saute et meugle, comme celles de la ferme.
+- **Les ailes du moulin montrent leur bâton de bois de dos aussi,** au lieu d’un
+  pointillé sombre.
 - **Le jeu attend l’enfant.** Le train gris ne part plus dès l’ouverture du
   niveau, mais au premier geste : un aiguillage ou une commande du train. Le temps,
   lui, part avec le train de l’enfant. D’ici là, l’écran dit « À toi ! » et
@@ -88,6 +104,19 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   pas », un enfant qui tapote ne passe plus le rail sans le vouloir : « Passer ce
   rail » attend une seconde.
 - **Au dernier rail, un appui de trop ne fait plus quitter le guide avant la fête.**
+- **Des trains mieux dessinés, en relief et dans « Mon circuit ».** La bielle de la
+  locomotive à vapeur suit ses roues, et les petites roues ne glissent plus. La nuit,
+  les pare-brise restent sombres. À l’arrière, les phares blancs laissent la place à
+  des feux éteints : on voit dans quel sens va le train. La locomotive de marchandises
+  passe au vert sapin et se détache du pré.
+- **Dans la locomotive, on voit mieux la voie.** À la vapeur, la chaudière en cache
+  moins. Au klaxon, l’œil ne passe plus au travers du toit.
+- **« Changer de train »** remplace « Changer de locomotive » : un tram-train n’en est
+  pas une. L’avertisseur des marchandises s’appelle « Grosse corne ».
+- **Choisir son train ne cache plus la moitié de la vue** sur un téléphone debout : deux
+  rangées de quatre au lieu de trois, ou une seule rangée qui défile s’il est étroit.
+- **Le petit train du plan a autant de véhicules que celui du relief** : seul si l’on n’a
+  compté qu’une locomotive, quatre caisses pour le tram-train.
 
 - **Fiche d’un circuit : « Monter ce circuit » et « Piloter dans le jeu » se voient
   dès l’ouverture,** au-dessus de l’image, sur tous les écrans et dans les trois
@@ -105,6 +134,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- **Les décors et les jouets ne sont plus dessinés qu’une fois** : la même forme sert
+  aux deux vues en relief et au jeu. Rien ne change dans la vue d’aujourd’hui ni dans
+  le jeu : chaque objet a été comparé à celui d’avant.
 - Les trains et les pièces particulières sont dessinés une seule fois, pour les
   deux vues en relief et pour « Mon circuit » dans le jeu ; les trains des niveaux
   gardent leur dessin.
