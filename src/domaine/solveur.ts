@@ -599,7 +599,8 @@ function couvrir(
 
 /**
  * Un meuble dont on peut faire le tour : l'une des idées le fait (issue 190). Tirées au hasard, elles se posaient
- * presque toujours à côté. Elle prend la place de la dernière qui n'est pas seule à employer une pièce à part.
+ * presque toujours à côté. Elle prend la place de la dernière qui n'est pas seule à employer une pièce à part,
+ * jamais celle du croisement.
  */
 function entourer(lot: Fiche[], inv: Inventaire, cat: Catalogue, opt: OptionsSolveur, bonne: (f: Fiche) => boolean): void {
   const { piece } = opt
@@ -616,6 +617,7 @@ function entourer(lot: Fiche[], inv: Inventaire, cat: Catalogue, opt: OptionsSol
     }
     const aPart = lot.map((f) => piecesEmployees(f.circuit, cat, inv))
     for (let i = lot.length - 1; i > 0; i--) {
+      if (lot[i]!.circuit.elements.some(enBiais)) continue
       if (PIECES_A_PART.some((id) => aPart[i]!.has(id) && !aPart.some((ids, k) => k !== i && ids.has(id)))) continue
       lot[i] = fiche
       return
