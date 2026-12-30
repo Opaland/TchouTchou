@@ -8,7 +8,7 @@ import { degagement, habilleur, virtuelle } from './equivalences'
 import { contexte, engendrer } from './formes'
 import { geants, PROFILS, type Geant, type Profil } from './grand'
 import { lettre, LETTRES, MAX_PIECES } from './partage'
-import { signature } from './signature'
+import { debutDeRotation, signature } from './signature'
 import { boucles, placerAutour } from './autour'
 import { placer, type Piece } from './piece'
 import { ajouterPonts } from './ponts'
@@ -99,10 +99,9 @@ export function squelette(c: Circuit, aPlat = false): string {
   const retourMiroir = retour.map((x) => (x[0] === 'a' ? `b${x.slice(1)}` : x[0] === 'b' ? `a${x.slice(1)}` : x))
   let meilleur = ''
   for (const variante of [v, miroir, retour, retourMiroir]) {
-    for (let i = 0; i < variante.length; i++) {
-      const s = [...variante.slice(i), ...variante.slice(0, i)].join(' ')
-      if (meilleur === '' || s < meilleur) meilleur = s
-    }
+    const i = debutDeRotation(variante)
+    const s = [...variante.slice(i), ...variante.slice(0, i)].join(' ')
+    if (meilleur === '' || s < meilleur) meilleur = s
   }
   return meilleur
 }
