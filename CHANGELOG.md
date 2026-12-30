@@ -21,6 +21,8 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.9.0 — 30 décembre 2026
+
 ### L’application
 
 #### Nouveautés
@@ -304,6 +306,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Préparations techniques
 
+- La liste des versions de la feuille de route (`docs/LOTS.md`) est complétée (#808).
 - **Les décors et les jouets ne sont plus dessinés qu’une fois** : la même forme sert
   aux deux vues en relief et au jeu. Rien ne change dans la vue d’aujourd’hui ni dans
   le jeu : chaque objet a été comparé à celui d’avant.
