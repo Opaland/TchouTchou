@@ -502,6 +502,11 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .resume .marque-monte { color: var(--vert); margin-top: 0.3rem; }
 .marque-monte .icone { width: 1.2em; height: 1.2em; }
 .bilan-montes { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; color: var(--vert); }
+/* Le titre d'une pile se distingue des noms de circuits, dessous. */
+.titre-pile { font-size: 1.7rem; color: var(--vert); margin-top: 1.2rem; scroll-margin-top: 0.5rem; }
+.vers-piles { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.vers-piles .bouton::after { content: '↓' / ''; }
+.vers-piles .bouton { min-height: 2.75rem; padding: 0.3rem 0.9rem; font-size: 1rem; }
 .bouton.monte { min-height: 3.5rem; font-size: 1.15rem; border-width: 3px; }
 .bouton.monte .icone { width: 1.8em; height: 1.8em; }
 /* Enfoncé, il reste plein : la règle des boutons éteints (atelier) ne doit pas le pâlir. */

@@ -18,6 +18,9 @@ import { AccesInstaller } from './Installer'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
+/** Au-delà, une pile ne se voit plus d'un coup d'œil : des raccourcis mènent à chacune. */
+const BEAUCOUP = 10
+
 interface Carte {
   favori: Favori
   retire: boolean
@@ -100,6 +103,11 @@ export function Favoris() {
       const partis = p.contenu.filter((f) => retires.has(f)).length
       return { ...p, titre: titreDePile(p.nom, p.contenu.length - partis, partis) }
     })
+  const versPile = (cle: string) => {
+    const titre = document.getElementById(`pile-${cle}`)
+    titre?.focus({ preventScroll: true })
+    titre?.scrollIntoView({ block: 'start' })
+  }
 
   return (
     <section className="page">
@@ -129,9 +137,21 @@ export function Favoris() {
             <BoutonDefis />
             {collection}
           </div>
+          {/* Boîte pleine : « Déjà montés » était à des dizaines d'écrans plus bas. */}
+          {lesPiles.length > 1 && favoris.length + oublies.length > BEAUCOUP && (
+            <nav className="vers-piles" aria-label="Aller à">
+              {lesPiles.map((p) => (
+                <button key={p.cle} type="button" className="bouton" onClick={() => versPile(p.cle)}>
+                  {p.nom}
+                </button>
+              ))}
+            </nav>
+          )}
           {lesPiles.map((p) => (
             <Fragment key={p.cle}>
-              <h2>{p.titre}</h2>
+              <h2 id={`pile-${p.cle}`} className="titre-pile" tabIndex={-1}>
+                {p.titre}
+              </h2>
               <ul className="idees" aria-label={p.titre}>
                 {p.contenu.map((f) => (
                   <Carte key={f.circuit.id} favori={f} retire={retires.has(f)} cat={cat} largeur={cotes.largeur} caisse={caisse} montage={montage} toucher={toucher} />

@@ -32,6 +32,24 @@ test('un circuit qu’on vient de ne plus garder est compté comme retiré, pas 
   await expect(page.getByRole('heading', { name: 'Déjà montés (1)' })).toBeVisible()
 })
 
+for (const [largeur, hauteur] of [[390, 844], [320, 568], [1280, 720]] as const) {
+  test(`boîte pleine : on va droit à « Déjà montés », et les titres se distinguent des noms, à ${largeur} × ${hauteur} (issue 229)`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await ouvrir(page, boite(60))
+    const taille = (s: string) => page.locator(s).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+    expect(await taille('main h2')).toBeGreaterThanOrEqual((await taille('.idee h3')) * 1.2)
+    const saut = page.getByRole('navigation', { name: 'Aller à' }).getByRole('button', { name: 'Déjà montés' })
+    expect((await saut.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    await saut.focus()
+    await page.keyboard.press('Enter')
+    const titre = page.getByRole('heading', { name: 'Déjà montés (20)' })
+    await expect(titre).toBeInViewport({ ratio: 1 })
+    await expect(titre).toBeFocused()
+    expect((await titre.boundingBox())!.y).toBeLessThan(hauteur / 2)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(largeur)
+  })
+}
+
 test('à 320 × 568, la carte reste sous le doigt quand « 1 retiré » fait passer les titres à la ligne (issue 220)', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   // Un navigateur qui ne retient pas la page de lui-même, comme Safari.
@@ -43,6 +61,12 @@ test('à 320 × 568, la carte reste sous le doigt quand « 1 retiré » fait pas
   await deuxAppuis(coeur)
   await expect(page.getByRole('heading', { name: 'Déjà montés (1, 1 retiré)' })).toBeAttached()
   expect(Math.abs((await coeur.boundingBox())!.y - avant)).toBeLessThanOrEqual(1)
+})
+
+test('quelques circuits seulement : pas de raccourci, tout est à portée (issue 229)', async ({ page }) => {
+  await ouvrir(page, boite(4))
+  await expect(page.getByRole('heading', { name: 'Déjà montés (2)' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Aller à' })).toHaveCount(0)
 })
 
 test('200 circuits gardés : un cœur touché ne redessine pas les 199 autres (issue 224)', async ({ page }) => {
