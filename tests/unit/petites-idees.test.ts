@@ -33,8 +33,8 @@ describe('la plus petite rotation', () => {
     expect(debutDeRotation('')).toBe(0)
   })
 
-  it('le dessin de 300 circuits de 400 rails se lit en un instant (issue 223)', () => {
-    const circuits = Array.from({ length: 300 }, (_, g) => circuit(lettres(400, g + 1, 'GDgdLCMN')))
+  it('le dessin de 300 circuits de 600 rails se lit en un instant (issue 223)', () => {
+    const circuits = Array.from({ length: 300 }, (_, g) => circuit(lettres(600, g + 1, 'GDgdLCMN')))
     const debut = performance.now()
     for (const c of circuits) squelette(c)
     expect(performance.now() - debut).toBeLessThan(3000)
