@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriverAvec } from './entree'
+import { arriverAvec, deuxAppuis } from './entree'
 
 /** « Mes circuits » : des comptes qui concordent, un raccourci quand la boîte est pleine, et des appuis rapides (lot 241). */
 
@@ -17,6 +17,33 @@ const ouvrir = async (page: Page, favoris: object[]) => {
   await page.getByRole('button', { name: 'Mes circuits' }).click()
   await expect(page.locator('.idee')).toHaveCount(favoris.length)
 }
+
+test('un circuit qu’on vient de ne plus garder est compté comme retiré, pas comme absent (issue 220)', async ({ page }) => {
+  await ouvrir(page, boite(2))
+  await expect(page.getByRole('heading', { name: 'Déjà montés (1)' })).toBeVisible()
+  await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder le circuit Circuit 0' }))
+  await expect(page.getByRole('heading', { name: 'Déjà montés (1 retiré)' })).toBeVisible()
+  await expect(page.locator('.bilan-montes')).toHaveText('Aucun circuit monté pour l’instant, 1 retiré')
+  await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder le circuit Circuit 1' }))
+  await expect(page.getByRole('heading', { name: 'À monter (1 retiré)' })).toBeVisible()
+  await expect(page.locator('.bilan-montes')).toHaveText('Plus aucun circuit gardé, 2 retirés')
+  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: 'Garder le circuit Circuit 0' }).click()
+  await expect(page.getByRole('heading', { name: 'Déjà montés (1)' })).toBeVisible()
+})
+
+test('à 320 × 568, la carte reste sous le doigt quand « 1 retiré » fait passer les titres à la ligne (issue 220)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  // Un navigateur qui ne retient pas la page de lui-même, comme Safari.
+  await page.addInitScript(() => addEventListener('DOMContentLoaded', () => (document.documentElement.style.overflowAnchor = 'none')))
+  await ouvrir(page, boite(4))
+  const coeur = page.locator('[data-carte="c3"] .coeur')
+  await coeur.scrollIntoViewIfNeeded()
+  const avant = (await coeur.boundingBox())!.y
+  await deuxAppuis(coeur)
+  await expect(page.getByRole('heading', { name: 'Déjà montés (1, 1 retiré)' })).toBeAttached()
+  expect(Math.abs((await coeur.boundingBox())!.y - avant)).toBeLessThanOrEqual(1)
+})
 
 test('200 circuits gardés : un cœur touché ne redessine pas les 199 autres (issue 224)', async ({ page }) => {
   await ouvrir(page, boite(200))

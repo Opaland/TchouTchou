@@ -129,8 +129,18 @@ export function libelleMonte(monte: Monte, maintenant: number): string {
   return monte.fois > 1 ? `Monté ${monte.fois} fois, ${quand}` : `Monté ${quand}`
 }
 
-/** Le compte des circuits montés, en mots d'enfant. */
-export function compteur(favoris: Favori[]): string {
+/** « 1 retiré » : les circuits qu'on vient de ne plus garder, dont la carte est encore à l'écran. */
+const direRetires = (n: number) => `${n} ${n > 1 ? 'retirés' : 'retiré'}`
+
+/** Le titre d'une pile et son compte. Une carte retirée se voit encore : elle est dite, plutôt que « (0) » au-dessus d'elle. */
+export function titreDePile(nom: string, gardes: number, retires: number): string {
+  const comptes = [...(gardes > 0 || retires === 0 ? [String(gardes)] : []), ...(retires > 0 ? [direRetires(retires)] : [])]
+  return `${nom} (${comptes.join(', ')})`
+}
+
+/** Le compte des circuits montés, en mots d'enfant. `retires` : ceux qu'on vient de ne plus garder, encore à l'écran. */
+export function compteur(favoris: Favori[], retires = 0): string {
+  if (retires > 0) return `${favoris.length === 0 ? 'Plus aucun circuit gardé' : compteur(favoris)}, ${direRetires(retires)}`
   const total = favoris.length
   const faits = favoris.filter((f) => f.monte).length
   if (faits === 0) return 'Aucun circuit monté pour l’instant'

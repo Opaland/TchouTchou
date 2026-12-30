@@ -1,7 +1,7 @@
-import { Fragment, memo, useMemo, useRef, useState } from 'react'
-import { emprise, type Catalogue } from '../domaine/circuit'
+import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { emprise, type Catalogue, type Circuit } from '../domaine/circuit'
 import { reprise, type Avancement } from '../domaine/montage'
-import { compteur, etalage, ranger } from '../domaine/montes'
+import { compteur, etalage, ranger, titreDePile } from '../domaine/montes'
 import { catalogue, indexer, type Inventaire } from '../domaine/pieces'
 import { direAppuis } from '../domaine/validation'
 import type { Favori } from '../domaine/sauvegarde'
@@ -25,11 +25,13 @@ interface Carte {
   largeur: number
   caisse: Inventaire
   montage: Avancement | null
+  /** Son cœur vient d'être touché. */
+  toucher: (circuit: Circuit) => void
 }
 
 /** La carte d'un circuit gardé. Mémorisée : avec deux cents circuits, un cœur touché redessinait tous les plans. */
-const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, largeur, caisse, montage }: Carte) {
-  const { ouvrir, basculerFavori } = useMagasin.getState()
+const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, largeur, caisse, montage, toucher }: Carte) {
+  const { ouvrir } = useMagasin.getState()
   // Montage en route avec des rails échangés : la carte montre et compte ceux-là, comme sa fiche.
   const adapte = reprise(montage, circuit)?.elements
   const suivi = adapte ? { ...circuit, elements: adapte } : circuit
@@ -49,7 +51,7 @@ const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, lar
         </p>
         {monte && <MarqueMonte monte={monte} />}
       </div>
-      <Coeur nom={circuit.nom} garde={!retire} basculer={() => basculerFavori(circuit)} />
+      <Coeur nom={circuit.nom} garde={!retire} basculer={() => toucher(circuit)} />
     </li>
   )
 })
@@ -75,6 +77,19 @@ export function Favoris() {
     </button>
   )
 
+  // « 1 retiré » peut faire passer un titre à la ligne, au-dessus : la carte touchée reste sous le doigt.
+  const touchee = useRef<{ carte: Element; haut: number } | null>(null)
+  const toucher = useCallback((circuit: Circuit) => {
+    const carte = document.querySelector(`[data-carte="${CSS.escape(circuit.id)}"]`)
+    touchee.current = carte && { carte, haut: carte.getBoundingClientRect().top }
+    useMagasin.getState().basculerFavori(circuit)
+  }, [])
+  useLayoutEffect(() => {
+    const t = touchee.current
+    touchee.current = null
+    if (t?.carte.isConnected) window.scrollBy(0, t.carte.getBoundingClientRect().top - t.haut)
+  }, [oublies])
+
   const lesPiles = [
     { cle: 'preferes', nom: 'Tes préférés', contenu: piles.preferes },
     { cle: 'a-monter', nom: 'À monter', contenu: piles.aMonter },
@@ -83,7 +98,7 @@ export function Favoris() {
     .filter((p) => p.contenu.length > 0)
     .map((p) => {
       const partis = p.contenu.filter((f) => retires.has(f)).length
-      return { ...p, titre: `${p.nom} (${p.contenu.length - partis})` }
+      return { ...p, titre: titreDePile(p.nom, p.contenu.length - partis, partis) }
     })
 
   return (
@@ -106,7 +121,7 @@ export function Favoris() {
         <>
           <p className="chapo bilan-montes">
             <Icone nom="drapeau" />
-            {typo(compteur(favoris))}
+            {typo(compteur(favoris, oublies.length))}
           </p>
           {/* En tête de liste : on n'a pas à défiler tous ses circuits pour en inventer un autre. */}
           <div className="actions entree-atelier">
@@ -119,7 +134,7 @@ export function Favoris() {
               <h2>{p.titre}</h2>
               <ul className="idees" aria-label={p.titre}>
                 {p.contenu.map((f) => (
-                  <Carte key={f.circuit.id} favori={f} retire={retires.has(f)} cat={cat} largeur={cotes.largeur} caisse={caisse} montage={montage} />
+                  <Carte key={f.circuit.id} favori={f} retire={retires.has(f)} cat={cat} largeur={cotes.largeur} caisse={caisse} montage={montage} toucher={toucher} />
                 ))}
               </ul>
             </Fragment>
