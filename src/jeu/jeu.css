@@ -25,11 +25,15 @@
 .jeu-partie { position: fixed; inset: 0; z-index: 20; overflow: auto; background: #bbdef8; user-select: none; display: flex; flex-direction: column; }
 .jeu-scene { position: relative; flex: 1 0 7rem; min-height: 7rem; }
 .jeu-toile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+/* L'image perdue laisserait le blanc du navigateur. */
+.jeu-toile.perdue { visibility: hidden; }
+.jeu-perdue { position: absolute; inset: 0; margin: auto; height: fit-content; max-width: 22rem; padding: 0.6rem 1rem; text-align: center; font-weight: 700; color: var(--encre); }
 .jeu-haut { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: flex-start; padding: calc(env(safe-area-inset-top) + 0.4rem) 0.4rem 0; }
 /* 60 px au moins pour un petit doigt, sur tout téléphone. En pixels : à texte agrandi, la rangée tient toujours en largeur. */
 .jeu-rond { width: 60px; height: 60px; flex: none; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 3px solid var(--bois-fonce); background: #fbf1d8; box-shadow: 0 3px 0 var(--bois-fonce); }
 .jeu-rond.sur { background: #ffd54a; }
 .jeu-temps { font-size: 28px; line-height: 1; }
+.jeu-temps .jeu-picto { color: #4a5b66; }
 .jeu-picto { width: 1.6rem; height: 1.6rem; flex: none; }
 .jeu-rond .jeu-picto { width: min(1.6rem, 34px); height: min(1.6rem, 34px); }
 .jeu-mission, .jeu-compte { background: rgb(255 250 238 / 0.93); border: 2px solid var(--bois-fonce); border-radius: 0.9rem; padding: 0.2rem 0.6rem; }
@@ -86,6 +90,8 @@
 /* Le bloc des aiguillages défile : un halo au-dehors y serait coupé. */
 .jeu-aiguillages .appel { animation-name: jeu-appel-dedans; }
 @keyframes jeu-appel-dedans { to { box-shadow: inset 0 0 0 5px #ff9d00; } }
+/* Le klaxon se voit, même le son coupé. */
+.jeu-commandes .klaxon.sonne { background: #ffd54a; box-shadow: 0 0 0 5px #ff9d00; }
 .jeu-partie button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
 .jeu-partie button:disabled, .jeu-partie button[aria-disabled='true'] { opacity: 0.45; }
 .jeu-message { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0.5rem; margin: 0; width: max-content; max-width: calc(100% - 1rem); background: var(--encre); color: #fff; border-radius: 2rem; padding: 0.2rem 0.9rem; font-weight: 700; text-align: center; pointer-events: none; }

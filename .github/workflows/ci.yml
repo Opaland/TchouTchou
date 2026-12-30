@@ -24,7 +24,7 @@ jobs:
       - run: npm ci
       - run: npm run porte
   # Les parcours de bout en bout, répartis sur quatre machines : Playwright coupe
-  # lui-même la liste des parcours en quatre parts égales, aucun n'est retiré.
+  # lui-même la liste des parcours en quatre parts (autant de parcours, pas autant de minutes), aucun n'est retiré.
   parcours:
     name: parcours (${{ matrix.part }}/4)
     runs-on: ubuntu-latest

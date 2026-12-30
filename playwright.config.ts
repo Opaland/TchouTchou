@@ -21,7 +21,8 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npx vite preview --port ${port} --strictPort`,
     url: `http://localhost:${port}`,
-    reuseExistingServer: true,
+    // Un port choisi exprès doit être libre : s'il sert déjà la copie d'un autre, les parcours jugeraient le mauvais build.
+    reuseExistingServer: process.env.PORT_E2E === undefined,
     timeout: 120_000,
   },
 })

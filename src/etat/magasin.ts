@@ -719,7 +719,8 @@ export const useMagasin = create<Etat>()(
             ouvert: circuit,
             paire: null,
             vueOuverture: 'plan',
-            onglet: 'favoris',
+            // Venu des défis, on y retourne, puis à l'onglet d'où l'on était parti (issue 887).
+            onglet: s.defis ? s.onglet : 'favoris',
             marquage: null,
             dejaGarde: deja && !meme ? deja.circuit.id : null,
           }

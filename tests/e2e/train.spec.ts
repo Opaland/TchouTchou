@@ -939,7 +939,7 @@ test('sans les enregistrements, les quatre avertisseurs d’origine gardent leur
   for (const t of ORIGINE) {
     await page.getByRole('button', { name: 'Changer de train' }).click()
     await page.getByRole('button', { name: t.titre, exact: true }).click()
-    const avertisseur = page.getByRole('button', { name: `${t.avertisseur} du train`, exact: true })
+    const avertisseur = page.getByRole('button', { name: t.avertisseur === 'Deux tons' ? 'Deux tons : avertisseur du train' : `${t.avertisseur} du train`, exact: true })
     await expect(avertisseur).toBeVisible()
     const avant = await nombreOscillos(page)
     await avertisseur.click()
@@ -981,7 +981,7 @@ test('quatre trains inspirés de vrais trains : chacun son dessin, ses caisses e
     await expect(choix).toHaveCount(0)
     // Le train est recomposé : le tram-train a quatre caisses, l'autorail roule seul.
     await expect.poll(async () => (await sonde(page)).vehicules.length, { timeout: 15_000 }).toBe(t.vehicules)
-    const avertisseur = page.getByRole('button', { name: `${t.avertisseur} du train`, exact: true })
+    const avertisseur = page.getByRole('button', { name: t.avertisseur === 'Deux tons' ? 'Deux tons : avertisseur du train' : `${t.avertisseur} du train`, exact: true })
     await expect(avertisseur).toBeVisible()
     const avant = await oscillos()
     await avertisseur.click()
@@ -1011,6 +1011,7 @@ for (const fenetre of [
   { nom: 'téléphone debout, haut et étroit', width: 360, height: 800, rangees: 1, defile: true },
   { nom: 'téléphone couché', width: 844, height: 390, rangees: 1, defile: false },
   { nom: 'ordinateur', width: 1280, height: 800, rangees: 1, defile: false },
+  { nom: 'fenêtre basse, juste avant la rangée de huit', width: 768, height: 400, rangees: 1, defile: true },
   // Entre le téléphone et l'ordinateur : quatre trains par rangée.
   { nom: 'tablette debout', width: 600, height: 900, rangees: 2, defile: false },
   // Trop petits pour une grille : une seule rangée, qui défile sous le doigt.
@@ -1246,7 +1247,7 @@ test('en mode casque il ne reste qu’un bouton, au milieu, pour en sortir', asy
   expect(await estPeint(boutons)).toBe(true)
   // Le train continue à l'allure choisie.
   await expect.poll(() => vitesse(page), { timeout: 15_000 }).toBeGreaterThan(200)
-  await boutons.click()
+  await deuxAppuis(boutons)
   await expect(page.locator('.scene')).toHaveAttribute('data-casque', 'false')
   await expect(page.getByRole('button', { name: 'Rouler vite' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: 'Mode casque' })).toBeVisible()
@@ -1290,6 +1291,26 @@ test('le plein écran couvre la fenêtre, garde les commandes, et se quitte par 
     await expect(page.getByRole('button', { name: 'Plein écran', exact: true })).toBeVisible()
   }
   expect(erreurs).toEqual([])
+})
+
+test('le plein écran laisse l’écran dans son sens ; seul le mode casque demande le paysage', async ({ page }) => {
+  // Le navigateur de test ne tourne pas : on note ce qui lui est demandé.
+  await page.addInitScript(() => {
+    const sens: string[] = []
+    Object.assign(window, { sens })
+    Object.defineProperty(ScreenOrientation.prototype, 'lock', { value: async (o: string) => void sens.push(o) })
+  })
+  const demandes = () => page.evaluate(() => (window as unknown as { sens: string[] }).sens)
+  await ouvrir(page, 'Le petit tour', 'Dans la locomotive')
+  await page.getByRole('button', { name: 'Plein écran', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true)
+  // Train en route, le plein écran se quitte en deux appuis.
+  await deuxAppuis(page.getByRole('button', { name: 'Quitter le plein écran' }))
+  await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(false)
+  expect(await demandes()).toEqual([])
+  await page.getByRole('button', { name: 'Mode casque' }).click()
+  await expect.poll(demandes).toEqual(['landscape'])
 })
 
 test('là où le vrai plein écran est refusé, le plein cadre suit la rotation de l’appareil', async ({ page }) => {
@@ -1361,4 +1382,32 @@ test('ouvrir et refermer la vue en relief douze fois rend chaque fois la carte g
   await page.getByRole('button', { name: 'Plan', exact: true }).click()
   await expect.poll(vivants).toBe(0)
   expect(erreurs).toEqual([])
+})
+
+test('une scène qui échoue à se construire rend la carte graphique, et l’écran le dit', async ({ page }) => {
+  await page.addInitScript(() => {
+    const contextes: WebGLRenderingContext[] = []
+    const origine = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+      const ctx = (origine as (...a: unknown[]) => unknown).apply(this, args)
+      if (ctx && String(args[0]).startsWith('webgl') && !contextes.includes(ctx as WebGLRenderingContext)) contextes.push(ctx as WebGLRenderingContext)
+      return ctx
+    } as typeof origine
+    // La scène suit la taille de sa toile : le navigateur le lui refuse, une fois la carte graphique prise.
+    const Vrai = window.ResizeObserver
+    window.ResizeObserver = class extends Vrai {
+      observe(cible: Element, options?: ResizeObserverOptions) {
+        if (cible instanceof HTMLCanvasElement) throw new Error('refusé')
+        super.observe(cible, options)
+      }
+    }
+    Object.assign(window, { contextesPerdus: () => contextes.map((c) => c.isContextLost()) })
+  })
+  await page.goto('/#circuit=LGGGGLGGGG&nom=Essai')
+  await page.getByRole('button', { name: 'En relief' }).click()
+  await expect(page.getByText('ne sait pas afficher la 3D')).toBeVisible({ timeout: 30_000 })
+  const perdus = () => page.evaluate(() => (window as unknown as { contextesPerdus: () => boolean[] }).contextesPerdus())
+  // Celui de l'essai, et celui de la scène.
+  await expect.poll(async () => (await perdus()).length).toBeGreaterThanOrEqual(2)
+  await expect.poll(async () => (await perdus()).every(Boolean)).toBe(true)
 })

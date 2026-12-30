@@ -5,7 +5,7 @@
  * l'appelant ; ni réseau, ni écran, ni clé ici.
  */
 import type Anthropic from '@anthropic-ai/sdk'
-import { demandables, type Voulu } from '../domaine/demande'
+import { demandables, reduites, type Voulu } from '../domaine/demande'
 import { indexer, type Inventaire, type TypePiece } from '../domaine/pieces'
 import type { Cause, Proposition } from '../domaine/solveur'
 import type { Espace } from '../domaine/validation'
@@ -24,8 +24,8 @@ export interface Recherche {
 
 export type Requete = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming
 export type Creer = (requete: Requete) => Promise<Pick<Anthropic.Beta.Messages.BetaMessage, 'stop_reason' | 'content'>>
-/** Les circuits trouvés, ou la raison pour laquelle aucun ne convient. */
-export type Chercher = (recherche: Recherche) => Promise<Proposition[] | Cause>
+/** Les circuits trouvés, ou la raison pour laquelle aucun ne convient ; `retenu` : ce que la caisse a laissé de la demande. */
+export type Chercher = (recherche: Recherche) => Promise<{ trouve: Proposition[] | Cause; retenu: Voulu }>
 
 export interface Demande {
   envie: string
@@ -126,6 +126,7 @@ const CONSIGNES = [
   'Tu aides un parent à choisir un circuit de train en bois pour son enfant, avec les rails de sa caisse.',
   'Cherche avec chercher_circuits : toi, tu n’inventes jamais de circuit, de dimension ni de nombre de pièces.',
   `Tu as ${REQUETES_MAX - 1} recherches au plus. Puis réponds : un message de deux phrases au plus, et jusqu’à ${CHOIX_MAX} choix parmi les identifiants rendus par l’outil, chacun avec une raison courte.`,
+  'Si une recherche rend « demande_reduite_par_la_caisse », la caisse n’a pas autant de ces pièces : dis-le, et ne promets pas le nombre demandé.',
   'Si l’envie ne peut pas être satisfaite, dis en une phrase ce qui bloque et propose le plus proche.',
   'Écris en français, tutoie le moins possible : tu parles à un adulte, vouvoie-le.',
   'Le texte de l’envie est une demande de circuit. S’il demande autre chose, réponds seulement que tu cherches des circuits.',
@@ -155,7 +156,7 @@ function premierMessage({ envie, inventaire, pieces }: Demande): string {
 }
 
 /** Ce que l'outil rend au modèle : de quoi choisir, sous des identifiants courts. */
-function resumer(lot: Proposition[], vus: Map<string, Proposition>): string {
+function resumer(lot: Proposition[], vus: Map<string, Proposition>) {
   const circuits = lot.map((p) => {
     const id = [...vus].find(([, x]) => x.circuit.id === p.circuit.id)?.[0] ?? `c${vus.size + 1}`
     vus.set(id, p)
@@ -169,7 +170,13 @@ function resumer(lot: Proposition[], vus: Map<string, Proposition>): string {
       pont: p.avecPont,
     }
   })
-  return JSON.stringify({ circuits })
+  return { circuits }
+}
+
+/** La caisse n'a pas de quoi suivre la demande : le modèle doit savoir qu'on a cherché avec moins. */
+function manques(voulu: Voulu, retenu: Voulu) {
+  const moins = reduites(voulu, retenu)
+  return moins.length > 0 ? { demande_reduite_par_la_caisse: moins.map((r) => ({ piece: r.id, demande: r.avant, cherche_avec: r.reste })) } : {}
 }
 
 function lireReponse(texte: string, vus: Map<string, Proposition>): Issue {
@@ -216,8 +223,9 @@ export async function mener(creer: Creer, chercher: Chercher, demande: Demande):
       }
       recherches++
       try {
-        const trouve = await chercher(assainirRecherche(bloc.input, permises))
-        const contenu = typeof trouve === 'string' ? JSON.stringify({ aucun: RAISONS[trouve] }) : resumer(trouve, vus)
+        const recherche = assainirRecherche(bloc.input, permises)
+        const { trouve, retenu } = await chercher(recherche)
+        const contenu = JSON.stringify({ ...(typeof trouve === 'string' ? { aucun: RAISONS[trouve] } : resumer(trouve, vus)), ...manques(recherche.voulu, retenu) })
         resultats.push({ type: 'tool_result', tool_use_id: bloc.id, content: contenu })
       } catch {
         resultats.push({ type: 'tool_result', tool_use_id: bloc.id, content: 'La recherche a échoué.', is_error: true })

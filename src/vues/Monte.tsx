@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Circuit } from '../domaine/circuit'
 import { libelleMonte, trouver } from '../domaine/montes'
 import { FAVORIS_MAX, type Monte } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
+import { useFocusRecu } from './appui'
 import { typo } from './typo'
 
 /** La marque « déjà monté » : un drapeau et des mots, jamais la couleur seule. */
@@ -27,22 +28,36 @@ export function BoutonMonte({ circuit, monte }: { circuit: Circuit; monte: Monte
   const { marquage, marquerMonte, retirerMonte } = useMagasin()
   const vientDeMarquer = marquage?.id === circuit.id && marquage.sens === 'monte' && !marquage.annule
   const encore = Boolean(monte) && !vientDeMarquer
+  const gros = useRef<HTMLButtonElement>(null)
+  const recu = useFocusRecu()
+  const fois = monte?.fois ?? 0
   return (
     <>
       <button
         type="button"
+        ref={gros}
         className="bouton monte"
         aria-disabled={vientDeMarquer || undefined}
-        onClick={() => {
-          if (!vientDeMarquer) marquerMonte(circuit)
+        onClick={(e) => {
+          if (!vientDeMarquer && !recu.ignore(e)) marquerMonte(circuit)
         }}
       >
         <Icone nom={vientDeMarquer ? 'pose' : 'drapeau'} />
         {encore ? 'Monté encore une fois' : typo('On l’a monté !')}
       </button>
       {encore && (
-        <button type="button" className="bouton discret" onClick={() => retirerMonte(circuit)}>
-          Enlever le drapeau
+        <button
+          type="button"
+          className="bouton discret enlever-drapeau"
+          onClick={() => {
+            retirerMonte(circuit)
+            // Ce bouton s'en va : au clavier, le focus va à son voisin, qui n'obéit pas au second Entrée du même geste.
+            recu.arriver()
+            gros.current?.focus({ preventScroll: true })
+          }}
+        >
+          {/* Les montages partent avec le drapeau : on le dit avant, pas seulement après. */}
+          {fois > 1 ? typo(`Enlever le drapeau et ses ${fois} montages`) : 'Enlever le drapeau'}
         </button>
       )}
     </>
@@ -119,7 +134,7 @@ export function Fete({ circuit, rappel, sansTrain, muet }: { circuit: Circuit; r
         {ici?.sens === 'monte' && rappel && <p className="rappel">{rappel}</p>}
       </div>
       {ici && ici.sens !== 'plein' && (
-        <button type="button" className="bouton" disabled={ici.annule} onClick={annulerMarquage}>
+        <button type="button" className="bouton" aria-disabled={ici.annule || undefined} onClick={() => !ici.annule && annulerMarquage()}>
           Annuler
         </button>
       )}

@@ -12,12 +12,16 @@ import { construireRequete, interpreterMessage, type Echec, type ImageEnvoyee, t
  * pour une surcharge ou une limite passagère.
  */
 export function genreDuRefus(statut: number | undefined, message: string): Echec {
-  if (statut === 401 || statut === 403) return 'cle'
+  if (statut === 401) return 'cle'
+  // La clé est bonne, mais ce compte n'a pas droit à ce modèle.
+  if (statut === 403) return 'acces'
   // Le service n'a pas de code à part pour un compte sans crédit : il le dit dans son message.
   if (statut === 402 || (statut === 400 && /credit balance/i.test(message))) return 'credit'
   if (statut === 429) return 'limite'
   if (statut === 413) return 'lourd'
-  if (statut === 400 || statut === 404) return 'version'
+  if (statut === 404) return 'version'
+  // Photo refusée, réglage du compte, demande périmée : le service ne dit pas laquelle, on ne promet rien.
+  if (statut === 400) return 'demande'
   if (statut !== undefined && statut >= 500) return 'surcharge'
   return 'autre'
 }

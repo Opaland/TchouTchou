@@ -1,3 +1,4 @@
+import { Arbre } from './Arbre'
 import { BOIS, BORD_BOIS, ENCRE, FEUTRE, HABITS } from './couleurs'
 import { brancheAiguillage } from './formes'
 import { Tunnel } from './Tunnel'
@@ -116,7 +117,8 @@ export function Picto({ id, sens, tour }: { id: string; sens?: 1 | -1; tour?: nu
       case 'gare':
         return (<><path d="M10 22 32 6l22 16z" fill="#d63a2f" /><rect x="14" y="22" width="36" height="20" fill="#f2b632" /></>)
       case 'arbre':
-        return (<><rect x="29" y="30" width="6" height="12" fill="#a97f3f" /><circle cx="32" cy="20" r="14" fill="#1f5f4a" /></>)
+        // Cerné de sombre, comme sur le plan : le feuillage seul se fondait dans le feutre (issue 878).
+        return <g transform="translate(32 24) scale(0.48)"><Arbre /></g>
       // Les véhicules, vus de côté, l'avant à droite.
       case 'locomotive':
         return (<><rect x="10" y="20" width="44" height="15" rx="3" fill="#12a5a0" /><rect x="10" y="9" width="19" height="14" rx="2" fill="#12a5a0" /><rect x="8" y="7" width="23" height="4" rx="2" fill="#ffffff" /><rect x="14" y="13" width="11" height="7" rx="1" fill="#bfe3f2" /><rect x="36" y="15" width="9" height="5" rx="2" fill="#f4dc3a" /><circle cx="52" cy="26" r="2.5" fill="#fff3b0" /><circle cx="19" cy="39" r="5" fill="#22302a" /><circle cx="19" cy="39" r="1.8" fill="#f2b632" /><circle cx="45" cy="39" r="5" fill="#22302a" /><circle cx="45" cy="39" r="1.8" fill="#f2b632" /></>)

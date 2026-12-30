@@ -347,6 +347,22 @@ test('corriger la taille d’une pièce meublée, touche par touche, ne rabote p
   await expect(liste.getByRole('button', { name: 'Canapé, 200 × 90 cm' })).toBeVisible()
 })
 
+test('une mesure à moitié effacée sur une pièce neuve : la pièce, et les circuits, restent à la dernière mesure', async ({ page }) => {
+  await remplir(page)
+  await dessiner(page, '200', '300')
+  const largeur = page.getByLabel('Largeur', { exact: true })
+  await largeur.blur()
+  await largeur.press('End')
+  await largeur.press('Backspace')
+  await largeur.press('Backspace')
+  await expect(largeur).toHaveValue('2')
+  await expect(page.getByText('En attendant, la pièce reste à 200 × 300 cm.')).toBeVisible()
+  expect(await gardee(page)).toMatchObject({ largeur: 2000, profondeur: 3000 })
+  await page.getByRole('button', { name: 'Voir les circuits' }).click()
+  await expect(page.locator('.idee .plan-piece').first()).toBeVisible()
+  expect(await gardee(page)).toMatchObject({ largeur: 2000, profondeur: 3000 })
+})
+
 test('un champ de meuble ne retient pas le début d’un nombre trop grand', async ({ page }) => {
   await remplir(page)
   await dessiner(page, '120', '150')

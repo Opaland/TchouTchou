@@ -3,7 +3,8 @@ import { nombreDeRails, type Catalogue, type Circuit } from '../domaine/circuit'
 import { reprise, type Avancement } from '../domaine/montage'
 import { compteur, etalage, ranger, titreDePile } from '../domaine/montes'
 import { catalogue, indexer, type Inventaire } from '../domaine/pieces'
-import { direAppuis } from '../domaine/validation'
+import { tunnelsVoulus } from '../domaine/demande'
+import { aSortir } from '../domaine/validation'
 import type { Favori } from '../domaine/sauvegarde'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
@@ -13,7 +14,9 @@ import { BoutonDefis } from './Defis'
 import { useSansDoubleAppui } from './appui'
 import { Coeur } from './Coeur'
 import { useCaisseDesAppuis } from './caisse'
+import { useTunnelsALaMain } from './Decorer'
 import { AccesInstaller } from './Installer'
+import { direAvecLeRail } from './JeVeux'
 import { PlaceAuSol } from './PlanPiece'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
@@ -27,19 +30,22 @@ interface Carte {
   cat: Catalogue
   largeur: number
   caisse: Inventaire
+  /** Les tunnels à montrer sur un circuit : ceux que « Je veux… » demande, un sinon. */
+  tunnels: number
   montage: Avancement | null
   /** Son cœur vient d'être touché. */
   toucher: (circuit: Circuit) => void
 }
 
 /** La carte d'un circuit gardé. Mémorisée : avec deux cents circuits, un cœur touché redessinait tous les plans. */
-const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, largeur, caisse, montage, toucher }: Carte) {
+const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, largeur, caisse, tunnels, montage, toucher }: Carte) {
   const { ouvrir } = useMagasin.getState()
   // Montage en route avec des rails échangés : la carte montre et compte ceux-là, comme sa fiche.
-  const adapte = reprise(montage, circuit)?.elements
-  const suivi = adapte ? { ...circuit, elements: adapte } : circuit
+  const adapte = useMemo(() => reprise(montage, circuit)?.elements, [montage, circuit])
+  const suivi = useMemo(() => (adapte ? { ...circuit, elements: adapte } : circuit), [circuit, adapte])
   // Les mêmes appuis que sur sa fiche : la carte ne compte pas moins de pièces qu'elle.
-  const appuis = direAppuis(suivi, cat, caisse, largeur)
+  const aLaMain = useTunnelsALaMain(circuit, suivi, cat, largeur)
+  const appuis = direAvecLeRail(aSortir(suivi, cat, caisse, tunnels, aLaMain))
   return (
     <li data-carte={circuit.id} className={retire ? 'idee retire' : 'idee'}>
       <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
@@ -68,6 +74,7 @@ export function Favoris() {
   const sansDoubleAppui = useSansDoubleAppui()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const caisse = useCaisseDesAppuis(cat)
+  const tunnels = tunnelsVoulus(useMagasin((s) => s.inventaire), useMagasin((s) => s.voulu))
   // Un circuit qu'on vient de ne plus garder reste à sa place, prêt à être repris : rien ne remonte sous le doigt.
   const piles = useMemo(() => ranger(etalage(favoris, oublies)), [favoris, oublies])
   const retires = useMemo(() => new Set(oublies.map((o) => o.favori)), [oublies])
@@ -153,7 +160,7 @@ export function Favoris() {
               </h2>
               <ul className="idees" aria-label={p.titre}>
                 {p.contenu.map((f) => (
-                  <Carte key={f.circuit.id} favori={f} retire={retires.has(f)} cat={cat} largeur={cotes.largeur} caisse={caisse} montage={montage} toucher={toucher} />
+                  <Carte key={f.circuit.id} favori={f} retire={retires.has(f)} cat={cat} largeur={cotes.largeur} caisse={caisse} tunnels={tunnels} montage={montage} toucher={toucher} />
                 ))}
               </ul>
             </Fragment>

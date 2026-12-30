@@ -46,7 +46,7 @@ export interface SondeSon {
   rappels: number
   clochettes: number
   sonnettes: number
-  /** Bruits du paysage entendus, un par appui. */
+  /** Bruits du paysage entendus : un appui pendant que la bête crie encore n'en ajoute pas. */
   paysages: number
   /** Le dernier bruit du paysage joué. */
   cri: string
@@ -142,7 +142,7 @@ async function ouvrirRangement(): Promise<Cache | null> {
   }
 }
 
-/** Le fichier est arrivé, mais on ne peut rien en faire. */
+/** La réponse est arrivée, mais on ne peut rien en faire : fichier illisible, ou absent du site. */
 class SonAbime extends Error {}
 
 async function decoder(ctx: BaseAudioContext, id: IdSon, octets: ArrayBuffer): Promise<Enregistrement> {
@@ -161,6 +161,8 @@ async function recevoir(ctx: BaseAudioContext, id: IdSon, fichier: string): Prom
   const range = await rangement?.match(adresse).catch(() => undefined)
   try {
     const reponse = range ?? (await fetch(adresse))
+    // Le site répond que le fichier n'existe pas : insister chaque minute n'y changerait rien.
+    if (reponse.status === 404 || reponse.status === 410) throw new SonAbime(`son absent du site : ${fichier}`)
     if (!reponse.ok) throw new Error(`son introuvable : ${fichier}`)
     const aRanger = range ? null : reponse.clone()
     // Une connexion coupée en route échoue ici : ce n'est pas le fichier qui est abîmé.
@@ -197,7 +199,7 @@ function sonnerCloche(ctx: BaseAudioContext, midi: number, debut: number, duree:
   }
 }
 
-/** Le carillon de gare : quatre notes de cloche, composées pour l'application. `bronze` : la cloche enregistrée ; tant qu'elle manque, la cloche calculée. */
+/** Le carillon de gare : quatre notes de cloche, au rythme de TchouTchou. `bronze` : la cloche enregistrée ; tant qu'elle manque, la cloche calculée. */
 function sonnerCarillon(ctx: BaseAudioContext, bronze: AudioBuffer | undefined, vers: AudioNode, versCalcule: AudioNode) {
   const t = ctx.currentTime + 0.25
   for (const n of CARILLON) {
@@ -342,7 +344,7 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Partial<Omit<Besoins
   let carillons = 0
   let clochettes = 0
   let sonnettes = 0
-  /** Les sons en échec : combien de fois (dont arrivés illisibles), et depuis quand (infini pendant qu'on les redemande). */
+  /** Les sons en échec : combien de fois (dont arrivés illisibles, ou absents du site), et depuis quand (infini pendant qu'on les redemande). */
   const echoues: Partial<Record<IdSon, { echecs: number; abimes: number; depuis: number }>> = {}
   const aReprendre = (id: IdSon) => {
     const rate = echoues[id]
@@ -501,6 +503,8 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Partial<Omit<Besoins
   const coup = (quand: number, frequence: number, duree: number, volume: number, q = 4, vers: AudioNode = roulant) => {
     const source = ctx.createBufferSource()
     source.buffer = tampon
+    // Le départ est tiré au hasard : sans boucle, un long souffle (le sifflet) s'arrêtait net au bout du tampon.
+    source.loop = true
     const filtre = ctx.createBiquadFilter()
     filtre.type = 'bandpass'
     filtre.frequency.value = frequence
@@ -570,7 +574,7 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Partial<Omit<Besoins
     }
     if (modele === 'vapeur') {
       const tchou = tampons.vapeurEchappement
-      const intervalle = intervalleEchappement(v) ?? 1
+      const intervalle = intervalleEchappement(v)!
       prochainTeuf = prochainCoup(prochainTeuf, t, intervalle)
       while (prochainTeuf < horizon) {
         if (tchou) {
@@ -640,6 +644,8 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Partial<Omit<Besoins
   const cloche = (midi: number, debut: number, duree: number, volume: number, vers: AudioNode) => sonnerCloche(ctx, midi, debut, duree, volume, vers)
 
   const carillon = () => {
+    // En pause, il attendrait le retour pour sonner, longtemps après l'arrêt.
+    if (ctx.state !== 'running') return
     sonnerCarillon(ctx, tampons.carillonCloche, roulant, calcules.carillon)
     carillons++
   }
@@ -649,6 +655,8 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Partial<Omit<Besoins
   const notes: number[] = []
   let paysages = 0
   let cri = ''
+  /** L'heure où chaque bête se tait. */
+  const finCris: Record<string, number> = {}
   /** Une voix de bête, calculée : une corde vocale (dents de scie) qui glisse d'une hauteur à l'autre, dans une bouche (filtre). */
   const voix = (debut: number, hauteurs: [number, number, number], duree: number, bouche: number, volume: number, vers: AudioNode) => {
     const o = ctx.createOscillator()
@@ -821,15 +829,15 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Partial<Omit<Besoins
     paysage(coin) {
       if (ferme) return
       const t = ctx.currentTime + 0.02
-      if (coin === 'ferme' || coin === 'vache') {
-        voix(t, [118, 165, 104], 1.15, 620, 0.5, calcules.ferme)
-        cri = 'meuh'
-      } else if (coin === 'etang') {
-        for (const i of [0, 1, 2]) voix(t + i * 0.2, [430, 390, 300], 0.14, 1500, 0.3, calcules.etang)
-        cri = 'coin-coin'
-      } else {
+      // Des appuis répétés font sauter la vache, mais son cri ne s'empile pas sur lui-même.
+      const [vise, duree] = coin === 'ferme' || coin === 'vache' ? (['meuh', 1.15] as const) : coin === 'etang' ? (['coin-coin', 0.54] as const) : (['souffle', 1.36] as const)
+      if (t < (finCris[vise] ?? 0)) return
+      finCris[vise] = t + duree
+      cri = vise
+      if (vise === 'meuh') voix(t, [118, 165, 104], duree, 620, 0.5, calcules.ferme)
+      else if (vise === 'coin-coin') for (const i of [0, 1, 2]) voix(t + i * 0.2, [430, 390, 300], 0.14, 1500, 0.3, calcules.etang)
+      else {
         for (const i of [0, 1, 2, 3, 4]) coup(t + i * (0.16 + i * 0.03), 420 - i * 30, 0.24, 0.3 - i * 0.04, 1.2, calcules.moulin)
-        cri = 'souffle'
       }
       paysages++
     },
@@ -847,7 +855,7 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Partial<Omit<Besoins
       if (notes.length > 32) notes.shift()
     },
     monter(combien) {
-      if (ferme || combien <= 0) return
+      if (ferme || combien <= 0 || ctx.state !== 'running') return
       const t = ctx.currentTime + 0.05
       for (let i = 0; i < Math.min(3, combien); i++) note(calcules.hop, 'triangle', hertz([81, 85, 88][i]!), t + i * 0.2, 0.17, 0.16)
       montees++

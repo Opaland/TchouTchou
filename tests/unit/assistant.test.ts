@@ -33,7 +33,7 @@ function service(...reponses: unknown[]) {
   return { creer, recues }
 }
 
-const trouve: Chercher = async () => [proposition('vrai')]
+const trouve: Chercher = async () => ({ trouve: [proposition('vrai')], retenu: {} })
 
 describe('assistant', () => {
   it('cherche avec le solveur puis ne rend que des circuits qu’il a vus', async () => {
@@ -59,7 +59,7 @@ describe('assistant', () => {
   ])('n’exécute aucun outil sur un arrêt %s', async (stop_reason, echec) => {
     const { creer } = service({ ...outil(recherche), stop_reason })
     let appels = 0
-    const issue = await mener(creer, async () => (appels++, []), demande)
+    const issue = await mener(creer, async () => (appels++, { trouve: [], retenu: {} }), demande)
     expect(issue).toEqual({ ok: false, echec })
     expect(appels).toBe(0)
   })
@@ -89,7 +89,7 @@ describe('les bornes de la boucle', () => {
     const cinq = { stop_reason: 'tool_use', content: [1, 2, 3, 4, 5].map((n) => outil(recherche, `t${n}`).content[0]) }
     const { creer, recues } = service(cinq, fin({ message: 'Voici.', choix: [] }))
     let appels = 0
-    await mener(creer, async () => (appels++, []), demande)
+    await mener(creer, async () => (appels++, { trouve: [], retenu: {} }), demande)
     expect(appels).toBe(REQUETES_MAX - 1)
     expect(JSON.stringify(recues[1]!.messages[2])).toContain('"tool_use_id":"t5"')
   })
@@ -102,6 +102,22 @@ describe('les bornes de la boucle', () => {
     expect(permises).toContain('rampe')
     expect(permises).not.toContain('gare')
     expect(permises).not.toContain('pilier')
+  })
+
+  it.each([
+    ['trouvés', [proposition('vrai')]],
+    ['introuvables', 'taille' as const],
+  ])('la caisse n’a pas autant de pièces que demandé : le modèle l’apprend, circuits %s', async (_nom, resultat) => {
+    const { creer, recues } = service(outil({ ...recherche, au_moins: [{ piece: 'rampe', nombre: 6 }, { piece: 'droite-longue', nombre: 2 }] }), fin({ message: 'Voici.', choix: [] }))
+    await mener(creer, async () => ({ trouve: resultat, retenu: { rampe: 2, 'droite-longue': 2 } }), { ...demande, inventaire: { ...inventaire, rampe: 2 } })
+    const rendu = JSON.parse((recues[1]!.messages[2] as { content: { content: string }[] }).content[0]!.content) as Record<string, unknown>
+    expect(rendu.demande_reduite_par_la_caisse).toEqual([{ piece: 'rampe', demande: 6, cherche_avec: 2 }])
+  })
+
+  it('la demande tient dans la caisse : rien de plus à dire', async () => {
+    const { creer, recues } = service(outil({ ...recherche, au_moins: [{ piece: 'droite-longue', nombre: 2 }] }), fin({ message: 'Voici.', choix: [] }))
+    await mener(creer, async () => ({ trouve: [proposition('vrai')], retenu: { 'droite-longue': 2 } }), demande)
+    expect(JSON.stringify(recues[1]!.messages[2])).not.toContain('reduite')
   })
 
   it('un bloc de texte vide après la réponse ne la rend pas illisible', async () => {

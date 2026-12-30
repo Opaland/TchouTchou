@@ -3,9 +3,9 @@ import { lazy, Suspense, useEffect, useMemo, useState, useRef } from 'react'
 import { enBiais, nombreDeRails, type Circuit, type Element } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
-import { catalogue, indexer, totalVoie } from '../domaine/pieces'
+import { catalogue, dansLOrdre, indexer, totalVoie } from '../domaine/pieces'
 import { niveaux } from '../domaine/relief'
-import { appuisPoses, appuisRequis, aSortir, direAppuis, manquantes, restantes, tunnelsPoses, defautsDeMontage } from '../domaine/validation'
+import { appuisPoses, appuisRequis, aSortir, manquantes, restantes, tunnelsPoses, defautsDeMontage } from '../domaine/validation'
 import { decorsASortir } from '../domaine/compte-caisse'
 import { CompteCaisse } from './CompteCaisse'
 import { DeuxiemeCircuit, type DejaTrouve } from './DeuxiemeCircuit'
@@ -30,14 +30,14 @@ import { DessinDecor } from './DessinDecor'
 import { Partage, useLienCircuit } from './Partage'
 import { Picto } from './Picto'
 import { AjoutCaisse } from './AjoutCaisse'
-import { combien } from './JeVeux'
+import { combien, direAvecLeRail } from './JeVeux'
 import { useCaisseDesAppuis } from './caisse'
-import { useDeuxGestes, useSansDoubleAppui } from './appui'
+import { useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
 import { useTrain } from './PlanAnime'
 import { aUnTour } from './TrainPlan'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
-import { nouvelleVueVoulue } from '../etat/preferences'
+import { compteImprime, nouvelleVueVoulue } from '../etat/preferences'
 import { MaPiece } from './MaPiece'
 import { DansLaPiece, PlaceAuSol } from './PlanPiece'
 
@@ -66,10 +66,21 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
   const enCours = brouillonEnCours(brouillon)
   const [demande, setDemande] = useState(false)
+  // La question s'ouvre tout entière à l'écran, le focus sur la réponse qui ne perd rien (issue 156).
+  const question = useRef<HTMLDivElement>(null)
+  const focusQuestion = useFocusRecu()
+  const arriverQuestion = focusQuestion.arriver
+  useEffect(() => {
+    if (!demande) return
+    question.current?.scrollIntoView({ block: 'nearest' })
+    question.current?.querySelector('button')?.focus({ preventScroll: true })
+    arriverQuestion()
+  }, [demande, arriverQuestion])
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   // « Voir le train rouler » ouvre la fiche en relief ; sinon elle s'ouvre sur le plan.
   const [mode, setMode] = useState<Mode>(() => useMagasin.getState().vueOuverture)
   const [aComparer] = useState(nouvelleVueVoulue)
+  const [compteAussi, setCompteAussi] = useState(compteImprime)
   const [nouvelle, setNouvelle] = useState(false)
   const [montage, setMontage] = useState(false)
   const jouer = useJeu((s) => s.jouer)
@@ -157,7 +168,6 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     const besoin = { ...aSortir(suivi, cat, caisse, tunnels, tunnelsALaMain), ...decorsASortir(dessines, inventaire) }
     return {
       besoin,
-      appuis: direAppuis(suivi, cat, caisse, cotes.largeur),
       // Le même tunnel ne sert pas deux fois : ceux qui portent le pont, ceux qu'on pose sur une droite.
       portent: appuisRequis(suivi, cat, caisse, cotes.largeur)['tunnel'] ?? 0,
       abris: tunnelsPoses(suivi, cat, caisse, tunnels, tunnelsALaMain),
@@ -169,6 +179,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   }, [suivi, cat, cotes.largeur, inventaire, caisse, tunnels, tunnelsALaMain, dessines])
 
   const { abris, portent } = infos
+  // Les tunnels et les piliers à sortir : le même compte que sur la carte, et que dans la liste (issues 788 et 866).
+  const avecLesRails = direAvecLeRail(infos.besoin)
   // Ce qui est posé mais n'a plus de droite (aiguillage mis à sa place) : gardé, pas dessiné.
   const sansPlace = direSansPlace(decors, dessines)
   // De même pour les arbres et les autres, quand de nouvelles mesures ont réduit le circuit.
@@ -178,7 +190,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const roleTunnel = portent > 0 && abris > 0 ? `(${portent} sous le pont, ${abris} à poser par-dessus)` : portent > 0 ? '(sous le pont)' : '(à poser par-dessus)'
   const liste = (inv: Record<string, number>) => (
     <ul className="liste-pieces">
-      {Object.entries(inv).map(([id, q]) => (
+      {dansLOrdre(inv).map(([id, q]) => (
         <li key={id}>
           <Picto id={id} />
           <strong>{q}</strong>{' '}
@@ -345,7 +357,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <div className="sous-vue">
         <p className="chapo">
           {collection && vignette && !second && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
-          {typo(`${nombreDeRails(suivi.elements)} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} /> au sol.
+          {typo(`${nombreDeRails(suivi.elements)} rails${avecLesRails ? ` et ${avecLesRails}` : ''}`)}, <PlaceAuSol circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} /> au sol.
         </p>
         {mode === 'plan' && boutonTrain}
       </div>
@@ -438,7 +450,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
       {liste(infos.besoin)}
 
-      {caisseConnue && <CompteCaisse inventaire={inventaire} besoin={infos.besoin} cat={cat} />}
+      {/* Trop de tunnels posés : le tableau le compte comme la note, et dit ce qu'il en manque (issue 876). */}
+      {caisseConnue && <CompteCaisse inventaire={inventaire} besoin={tunnelsEnTrop ? { ...infos.besoin, tunnel: portent + tunnelsALaMain } : infos.besoin} cat={cat} imprime={compteAussi} choisir={setCompteAussi} />}
       {/* Quand il manque des rails à celui-ci, on n'en propose pas un second. */}
       {caisseConnue && !manque && totalVoie(resteLibre, cat) > 0 && (
         <DeuxiemeCircuit key={JSON.stringify([circuit.id, encoder(suivi), resteLibre, cotes, piece])} premier={suivi} origine={circuit} adapte={adapte} reste={resteLibre} cat={cat} cotes={cotes} piece={piece} deja={deuxieme} retenir={retenirDeuxieme} />
@@ -467,7 +480,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         {ecarte ? typo('Circuit écarté : ce tracé ne sera plus proposé. Vous le retrouvez en bas de « Mes circuits ».') : ''}
       </p>
       {demande && enCours && (
-        <div className="avis demande" role="alert">
+        <div className="avis demande" role="alert" ref={question}>
           <p>
             Un circuit est déjà en cours dans l’atelier ({enCours.elements.length} {enCours.elements.length > 1 ? 'pièces' : 'pièce'}).
           </p>
@@ -478,7 +491,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             </p>
           )}
           <div className="actions">
-            <button type="button" className="bouton principal" onClick={() => ouvrirAtelier()}>
+            <button type="button" className="bouton principal" onClick={(e) => !focusQuestion.ignore(e) && ouvrirAtelier()}>
               Continuer le mien
             </button>
             <button type="button" className="bouton" onClick={() => ouvrirAtelier(suivi, circuit)}>
@@ -489,7 +502,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
       <div className="actions">
         <button type="button" className="bouton" onClick={() => window.print()}>
-          Imprimer le plan et la liste des pièces
+          {caisseConnue && compteAussi ? 'Imprimer le plan, la liste des pièces et le tableau' : 'Imprimer le plan et la liste des pièces'}
         </button>
       </div>
       <Partage circuit={suivi} />

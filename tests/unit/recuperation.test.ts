@@ -113,6 +113,22 @@ describe('ajouter ce qui a été relu, sans rien retirer', () => {
   })
 })
 
+describe('les décors relus d’une sauvegarde abîmée', () => {
+  const code = (i: number) => i.toString(2).padStart(9, '0').replace(/0/g, 'G').replace(/1/g, 'L')
+  const decors = (de: number, a: number) => Object.fromEntries(Array.from({ length: a - de }, (_, i) => [code(de + i), [{ genre: 'arbre', x: 0, y: 0 }]])) as unknown as Donnees['decors']
+
+  it('200 circuits déjà décorés : rien n’entre, et rien n’est annoncé', () => {
+    const ici = { ...DONNEES_DEFAUT, decors: decors(0, 200) }
+    expect(completer(ici, { ...DONNEES_DEFAUT, decors: decors(200, 203) }).donnees.decors).toBe(ici.decors)
+  })
+
+  it('une seule place libre : le plus récent entre, ceux d’ici restent', () => {
+    const ici = { ...DONNEES_DEFAUT, decors: decors(0, 199) }
+    const r = completer(ici, { ...DONNEES_DEFAUT, decors: decors(200, 203) }).donnees.decors
+    expect(Object.keys(r).sort()).toEqual([...Object.keys(ici.decors), code(202)].sort())
+  })
+})
+
 describe('la clé d’analyse et les copies', () => {
   it('tapée par mégarde dans un nom, elle ne part pas dans la copie', () => {
     const d: Donnees = { ...DONNEES_DEFAUT, favoris: [fav('a', G(8), 'sk-ant-api03-FAUSSE')] }

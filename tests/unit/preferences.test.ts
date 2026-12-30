@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CLE_TRAIN, ecrirePreferences, lirePreferences } from '../../src/etat/preferences'
 
 const CALME_DE_DEPART = { volumes: { train: 'normal', voix: 'normal', ambiance: 'normal' }, penche: true, secousses: true, fumee: true } as const
@@ -28,6 +28,22 @@ describe('réglages du train gardés sur l’appareil', () => {
 
   it('un modèle inconnu ramène à la locomotive de départ', () => {
     localStorage.setItem(CLE_TRAIN, JSON.stringify({ modele: 'fusee' }))
+    expect(lirePreferences().modele).toBe('electrique')
+  })
+})
+
+describe('navigation privée : l’appareil refuse d’écrire', () => {
+  it('un réglage changé ne fait pas tomber la page, et vaut pour cette visite', () => {
+    localStorage.clear()
+    const refus = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('refusé', 'QuotaExceededError')
+    })
+    try {
+      expect(() => ecrirePreferences({ ...CALME_DE_DEPART, son: false, modele: 'vapeur', nuit: true, pupitre: false, melodie: null, mesAirs: [] })).not.toThrow()
+      expect(refus).toHaveBeenCalled()
+    } finally {
+      refus.mockRestore()
+    }
     expect(lirePreferences().modele).toBe('electrique')
   })
 })

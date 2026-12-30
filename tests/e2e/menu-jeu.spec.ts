@@ -50,9 +50,19 @@ test('le chemin serpente sur deux colonnes, dans l’ordre des niveaux', async (
   expect(quatre!.x).toBe(un!.x)
 })
 
-test('au retour, le niveau à jouer est à l’écran', async ({ page }) => {
+test('à l’arrivée, le niveau à jouer est à l’écran', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 })
   await ouvrirLeMenu(page, { depart: 1, 'trois-gares': 1, colline: 1, aiguillage: 1, 'wagon-oublie': 1, 'deux-boucles': 1, 'train-lent': 1, croisement: 1 })
+  await expect(ici(page)).toBeInViewport({ ratio: 1 })
+})
+
+test('après une vraie partie, « Retour » ramène au menu sur le niveau à jouer', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await ouvrirLeMenu(page, { depart: 1, 'trois-gares': 1, colline: 1, aiguillage: 1, 'wagon-oublie': 1, 'deux-boucles': 1, 'train-lent': 1, croisement: 1 })
+  await ici(page).getByRole('button').or(ici(page)).first().click()
+  await expect(page.locator('.jeu-toile')).toBeVisible()
+  await expect(page.locator('.jeu-niveaux')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Retour', exact: true }).first().click()
   await expect(ici(page)).toBeInViewport({ ratio: 1 })
 })
 
@@ -115,7 +125,7 @@ for (const [largeur, hauteur, reussis, texte] of [[320, 568, 4, 100], [390, 844,
 
 test('le cadenas d’un niveau fermé ne recouvre aucune gare de sa table', async ({ page }) => {
   await ouvrirLeMenu(page)
-  const couvertes = await page.locator('.jeu-niveaux button:disabled').evaluateAll((cartes) =>
+  const couvertes = await page.locator('.jeu-niveaux button[aria-disabled="true"]').evaluateAll((cartes) =>
     cartes.map((carte) => {
       const c = carte.querySelector('.jeu-cadenas')!.getBoundingClientRect()
       // Le cadenas est peint (il a une taille), et aucune gare n'est dessous.

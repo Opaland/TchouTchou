@@ -31,9 +31,16 @@ export function useCarillonDefi(enDefi: boolean, reussi: boolean) {
         // Pas de son sur cet appareil : l'étoile et le train suffisent.
       }
     }
+    // Page cachée, le contexte s'endort : il garderait le haut-parleur éveillé pour rien.
+    const veiller = () => {
+      if (!ctx || ctx.state === 'closed') return
+      void (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => undefined)
+    }
     window.addEventListener('click', preparer, true)
+    document.addEventListener('visibilitychange', veiller)
     return () => {
       window.removeEventListener('click', preparer, true)
+      document.removeEventListener('visibilitychange', veiller)
       sonner.current = null
       const quitte = ctx
       if (quitte) window.setTimeout(() => void quitte.close().catch(() => undefined), FIN_DU_CARILLON)

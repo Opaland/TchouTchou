@@ -11,6 +11,8 @@ const DESSINS = {
   son: <path d="M3 10v4h4l5 4V6l-5 4ZM15 9c1.5 2 1.5 4 0 6M18 6.5c3 3.5 3 7.5 0 11" />,
   muet: <path d="M3 10v4h4l5 4V6l-5 4ZM15 9l6 6M21 9l-6 6" />,
   encore: <path d="M5 12a7 7 0 1 0 2.5-5.4M7 2v5h5" />,
+  brouillard: <path d="M4 7h12M8 11.5h12M3 16h9M15 16h5M7 20.5h10" />,
+  interdit: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM5.7 5.7l12.6 12.6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   train: <path d="M4 16V8h6V4h7v4h3v8ZM8 19a1.5 1.5 0 1 0 0-3M16 19a1.5 1.5 0 1 0 0-3" />,
 } as const

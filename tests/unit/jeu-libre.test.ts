@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { longueurTotale, type Circuit } from '../../src/domaine/circuit'
 import { catalogue, COFFRET_ESSAI, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
+import { depuisFragment } from '../../src/domaine/partage'
 import { proposer } from '../../src/domaine/solveur'
 import { defautsDeMontage, TOLERANCE_DEFAUT } from '../../src/domaine/validation'
 import { niveauLibre } from '../../src/jeu/domaine/niveaux'
@@ -48,10 +49,18 @@ describe('le jeu libre', () => {
     // Un rond de rails mesurés tout petits : il se ferme, mais le train se mordrait la queue.
     const petit: Circuit['elements'] = Array(8).fill(G)
     const catMini = indexer(catalogue({ ...COTES_DEFAUT, rayon: 100 }))
+    // Deux droites courtes en face d'une longue, 8 mm plus courtes au dernier chiffre près : la fiche arrondit, le jeu non.
+    const C = { piece: 'droite-courte' }
+    const catCourt = indexer(catalogue({ ...COTES_DEFAUT, droiteCourte: COTES_DEFAUT.droiteLongue / 2 - 4.0000004 }))
+    const lire = (lettres: string) => depuisFragment(`#circuit=${lettres}`)!.elements
     const cas: Array<[Circuit['elements'], typeof cat, string]> = [
       [[L, L], cat, 'Le circuit ne se ferme pas.'],
       [huit, cat, 'Deux rails se croisent sans pont.'],
       [petit, catMini, 'Circuit trop petit pour le train.'],
+      // L'appui du pont tombe au ras de la voie du dessous ; des courbes entre deux rampes seraient en l'air.
+      [lire('LLGGCCCGGGGLLMNCCCDDDDLLDD'), cat, 'Un pilier du pont barre la voie.'],
+      [lire('MGGGGNMGGGGN'), cat, 'La hauteur d’un rail est impossible.'],
+      [[...Array(4).fill(G), L, ...Array(4).fill(G), C, C], catCourt, 'Deux rails se raccordent mal.'],
     ]
     for (const [elements, catalogueDuCas, phrase] of cas) {
       const refus = refusDeJouer({ id: 'c', nom: 'c', elements }, catalogueDuCas)

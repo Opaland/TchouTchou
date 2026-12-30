@@ -54,6 +54,14 @@ describe('décors posés à la main', () => {
     expect(rangsPossibles('tunnel', ovale, cat, largeur, liste)).not.toContain(4)
   })
 
+  it('un fichier retouché à la main : ni deux décors sur une droite, ni tunnel en haut d’un pont (issue 624)', () => {
+    const tunnel = (rang: number) => ({ genre: 'tunnel' as const, x: 0, y: 0, rang, variante: 0 })
+    expect(assainirDecors({ GGGGLLGGGGLL: [tunnel(4), { ...tunnel(4), genre: 'passage' }, tunnel(5)] })['GGGGLLGGGGLL']).toEqual([tunnel(4), tunnel(5)])
+    const pont: Circuit = { id: 'p', nom: 'Pont', elements: decoder('MLNGGGGLLLGGGG')! }
+    expect(situer([tunnel(1)], pont, cat, largeur)).toEqual([])
+    expect(situer([tunnel(8)], pont, cat, largeur)).toHaveLength(1)
+  })
+
   it('sans droite (un rond), pas de tunnel ni de passage', () => {
     expect(rangsPossibles('tunnel', rond, cat, largeur, [])).toEqual([])
     expect(poser([], 'passage', { x: 0, y: 0 }, rond, cat, largeur)).toBeNull()

@@ -108,12 +108,13 @@ export function CopieDonnees() {
     if (message.focus) retour.current?.focus()
   }, [message])
 
-  const enregistrer = () => {
+  /** `suite` : la question d'une copie à reprendre reste posée, on met seulement cet appareil à l'abri avant d'y répondre. */
+  const enregistrer = (suite = false) => {
     const maintenant = Date.now()
     const donnees = useMagasin.getState()
     const nom = nomDeFichier(maintenant)
     telecharger(ecrireCopie(donnees, maintenant, lireJeu()), 'application/json', nom)
-    setLue(null)
+    if (!suite) setLue(null)
     const quoi = dire(contenu(donnees))
     const etoiles = aDesEtoiles(lireJeu())
     // « Il ne contient que… » puis « les étoiles sont avec » se contredirait : une seule phrase dit tout.
@@ -209,7 +210,7 @@ export function CopieDonnees() {
         )}
       </p>
       <div className="actions">
-        <button type="button" className="bouton" onClick={enregistrer}>
+        <button type="button" className="bouton" onClick={() => enregistrer()}>
           Enregistrer une copie
         </button>
         <button ref={reprendre} type="button" className="bouton" onClick={() => fichier.current?.click()}>
@@ -267,6 +268,11 @@ export function CopieDonnees() {
             <button type="button" className="bouton principal" onClick={remplacer}>
               Remplacer par la copie
             </button>
+            {ici && (
+              <button type="button" className="bouton" onClick={() => enregistrer(true)}>
+                Enregistrer d’abord cet appareil
+              </button>
+            )}
             <button
               type="button"
               className="bouton discret"

@@ -360,7 +360,7 @@ test('les idées ouvrent par le grand circuit, et le même dessin a le même tra
 })
 
 test('les espaces du français tiennent : pas de « ! », de « cm » ni de guillemet seul en bout de ligne', async ({ page }) => {
-  const rond = { circuit: { id: 'rond', nom: 'Rond', elements: Array(8).fill(G) }, ajoute: 1, monte: { dernier: Date.now() - 24 * 3600 * 1000, fois: 7 } }
+  const rond = { circuit: { id: 'rond', nom: 'Rond', elements: Array(8).fill(G) }, ajoute: 1, monte: { dernier: new Date(new Date().setDate(new Date().getDate() - 1)).setHours(12, 0, 0, 0), fois: 7 } }
   await semer(page, { inventaire: { 'courbe-grande': 8, 'droite-longue': 2, 'droite-courte': 2, rampe: 2, pilier: 2 }, favoris: [rond] })
   expect(await espacesFautives(page), 'Mes rails').toEqual([])
   await idees(page)

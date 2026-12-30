@@ -31,6 +31,9 @@ function contenuDe({ inventaire, materiel }: CaisseProposee): string {
   return `${pluriel(somme(inventaire), 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''}`
 }
 
+/** L'annulation retrouvée en ouvrant l'application : ce changement-là peut dater de plusieurs jours. */
+const avantOuverture = useMagasin.getState().avant
+
 /** Un doigt qui tapote ne retombe pas au pixel près. */
 const MEME_ENDROIT = 40
 /** Un second appui posé arrive avant qu'on ait vu la barre surgir à la place du coffret. En millisecondes. */
@@ -145,6 +148,17 @@ export function Inventaire() {
   }, [caisseProposee, lienIllisible, taire])
   const chapo = useRef<HTMLParagraphElement>(null)
   const touche = useRef<{ bouton: HTMLElement; haut: number } | null>(null)
+  // L'écran tourné ou élargi : la hauteur retenue ne vaut plus rien, et le doigt n'est plus sur un coffret.
+  useEffect(() => {
+    let largeur = window.innerWidth
+    const liberer = () => {
+      if (window.innerWidth === largeur) return
+      largeur = window.innerWidth
+      if (chapo.current) chapo.current.style.minHeight = ''
+    }
+    window.addEventListener('resize', liberer)
+    return () => window.removeEventListener('resize', liberer)
+  }, [])
   /** Ce bouton change la caisse sans bouger à l'écran. */
   const surPlace = (bouton: HTMLElement, geste: () => void) => {
     if (chapo.current) chapo.current.style.minHeight = `${chapo.current.offsetHeight}px`
@@ -202,7 +216,7 @@ export function Inventaire() {
   const annulation = (avant || toutAnnule) && (
     <p className={enBarre ? 'annulation' : 'avis annulation'} role="status" tabIndex={-1} ref={bandeau}>
       <span className="dit">
-        {typo(`${toutAnnule ? 'La caisse est comme avant' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.${partis > 1 ? ' Les trains sont partis aussi.' : partis === 1 ? ' Le véhicule est parti aussi.' : ''}`)}
+        {typo(`${toutAnnule ? 'La caisse est comme avant' : avant === avantOuverture ? 'Dernier changement de la caisse' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.${partis > 1 ? ' Les trains sont partis aussi.' : partis === 1 ? ' Le véhicule est parti aussi.' : ''}`)}
       </span>
       <button
         type="button"
@@ -294,9 +308,21 @@ export function Inventaire() {
       )}
 
       {comptage.interrompue === 'rechargement' && (
-        <p className="avis alerte" role="status">
-          {typo('Une analyse de photos était en cours quand la page s’est fermée : son résultat est perdu, et elle a pu être comptée sur votre compte Anthropic.')}
-        </p>
+        <div className="avis alerte" role="status">
+          <p>{typo('Une analyse de photos était en cours quand la page s’est fermée : son résultat est perdu, et elle a pu être comptée sur votre compte Anthropic.')}</p>
+          <div className="actions">
+            <button
+              type="button"
+              className="bouton"
+              onClick={() => {
+                comptage.accuserPerte()
+                titre.current?.focus({ preventScroll: true })
+              }}
+            >
+              Compris
+            </button>
+          </div>
+        </div>
       )}
       {comptage.resultat && !oubli && (
         <div className="avis" role="status">

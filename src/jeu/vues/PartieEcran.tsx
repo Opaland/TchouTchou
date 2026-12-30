@@ -16,7 +16,7 @@ import { webglDisponible } from '../../babylon/socle'
 import { CarteFin, type Relais } from './CarteFin'
 import { Etoiles } from './Etoiles'
 import { Forme } from './Forme'
-import { useGarde } from './garde'
+import { creerGardeAiguillage, useGarde } from './garde'
 import { Branche, Picto } from './Picto'
 import { jouerChoc, jouerFete, preparerBruits } from './bruits'
 
@@ -113,6 +113,12 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   const [choc, setChoc] = useState(false)
   const [aConfirmer, setAConfirmer] = useState(false)
   const [dureeFete, setDureeFete] = useState(0)
+  /** Le klaxon vient de sonner : son bouton s'allume, même le son coupé. */
+  const [sonne, setSonne] = useState(0)
+  /** La carte graphique a lâché l'image : la partie attend qu'elle revienne. */
+  const [perdue, setPerdue] = useState(false)
+  const imagePerdue = useRef(false)
+  const [unAppui] = useState(creerGardeAiguillage)
   const fini = tableau.etoiles > 0
   // « Rejouer » ou un animal touchés deux fois : le second appui ne doit pas lancer la partie qui s'ouvre dessous.
   // Et la carte de fin vient sous le doigt qui appuyait sur « Arrêt » : cet appui-là n'est pas pour elle.
@@ -132,9 +138,16 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
     }, 3000)
     return () => clearTimeout(t)
   }, [aConfirmer])
+  useEffect(() => {
+    if (!sonne) return
+    const t = setTimeout(() => setSonne(0), 700)
+    return () => clearTimeout(t)
+  }, [sonne])
   const [avecSon, setAvecSon] = useState(() => lirePreferences().son)
   const [panne, setPanne] = useState(() => !webglDisponible())
   const [ambiance, setAmbiance] = useState(lireAmbiance)
+  /** Le temps choisi, même si l'appareil refuse de le garder : « Recommencer » ne le change pas. */
+  const ambianceRef = useRef(ambiance)
   const gagneRef = useRef(gagne)
   useEffect(() => {
     gagneRef.current = gagne
@@ -150,13 +163,16 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   }, [])
 
   const bascule = useCallback(
-    (id: string) => {
+    /** `doigt` : d'où vient l'appui, sur la table ou sur le bouton du bas ; absent au clavier, où chaque appui compte. */
+    (id: string, doigt?: { ou: string; instant: number }) => {
       const p = partie.current
       if (!p || p.gagnee) return
-      if (!basculer(p, id)) setMessage('Un train est dessus : attends qu’il soit passé.')
+      const issue = unAppui(id, doigt, () => basculer(p, id))
+      if (issue === 'ignore') return
+      if (issue === 'refuse') setMessage('Un train est dessus : attends qu’il soit passé.')
       rafraichir()
     },
-    [rafraichir],
+    [rafraichir, unAppui],
   )
 
   useEffect(() => {
@@ -176,11 +192,12 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
         calme,
         fumee: lirePreferences().fumee,
         aiguillage: (id) => {
-          if (!garde.ignore()) bascule(id)
+          if (!garde.ignore()) bascule(id, { ou: 'table', instant: performance.now() })
         },
-        ambiance: lireAmbiance(),
+        ambiance: ambianceRef.current,
         fiche,
         image: (dt) => {
+          if (imagePerdue.current) return
           avancer(p, dt)
           if (fete) {
             const avant = fete.temps
@@ -239,6 +256,15 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
     dessin.choisir(choisi.current)
     // Les parcours de test lisent l'état par là, sans rien coûter à chaque image.
     const c = toile.current
+    // L'appareil reprend parfois la mémoire de l'image ; le moteur la redessine dès qu'elle lui est rendue.
+    const guetter = (oui: boolean) => () => {
+      imagePerdue.current = oui
+      setPerdue(oui)
+      if (oui) son.current?.definirVitesse(0)
+    }
+    const [lachee, rendue] = [guetter(true), guetter(false)]
+    c.addEventListener('webglcontextlost', lachee)
+    c.addEventListener('webglcontextrestored', rendue)
     Object.assign(c, {
       scruter: () => dessin.scruter(),
       // `devant` : à combien du milieu du premier train se trouve chaque gare, en suivant les aiguillages.
@@ -249,6 +275,8 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
       sonde: () => ({ ...dessin.sonde(), rails: p.niveau.reseau.segments.reduce((n, s) => n + s.elements.length, 0), livres: p.livres, gagnee: p.gagnee, temps: p.temps, commencee: p.commencee, aiguilles: p.aiguilles, rames: p.rames.map((r) => ({ id: r.id, vitesse: r.vitesse, cran: r.cran, chemin: r.chemin.map((t) => t.seg) })) }),
     })
     return () => {
+      c.removeEventListener('webglcontextlost', lachee)
+      c.removeEventListener('webglcontextrestored', rendue)
       dessin.detruire()
       scene.current = null
     }
@@ -290,7 +318,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
     if (!p) return
     if (!inverser(p, choisi.current)) setMessage('Arrête d’abord le train.')
     else {
-      setMessage('Le train repart dans l’autre sens.')
+      setMessage('Demi-tour ! Touche « Doucement ».')
       setChoc(false)
     }
     rafraichir()
@@ -312,11 +340,14 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
     const a = AMBIANCES[(AMBIANCES.indexOf(ambiance) + 1) % AMBIANCES.length]!
     garderAmbiance(a)
     scene.current?.definirAmbiance(a)
+    ambianceRef.current = a
     setAmbiance(a)
+    setMessage(NOMS_AMBIANCES[a])
   }, [ambiance])
   const klaxonner = useCallback(() => {
     setAConfirmer(false)
     reveiller()
+    setSonne((n) => n + 1)
     son.current?.avertir()
   }, [reveiller])
   const recommencer = () => {
@@ -410,11 +441,11 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
         ))}
       </ul>
       <div className="jeu-outils">
-        <button type="button" className="jeu-rond" aria-label={`Changer de vue (${NOMS_VUES[vue]})`} onClick={changerDeVue}><Picto nom="vue" /></button>
+        <button type="button" className="jeu-rond" aria-label={`Changer de vue (${NOMS_VUES[vue]})`} aria-keyshortcuts="c" title="Changer de vue (touche C)" onClick={changerDeVue}><Picto nom="vue" /></button>
         <button type="button" className="jeu-rond" aria-pressed={avecSon} aria-label="Son" onClick={basculerSon}><Picto nom={avecSon ? 'son' : 'muet'} /></button>
         {/* Dans la rangée des outils, pas sur la table : il y cacherait un aiguillage. */}
-        <button type="button" className="jeu-rond jeu-temps" aria-label={`Changer le temps (${NOMS_AMBIANCES[ambiance]})`} onClick={changerDAmbiance}>
-          <span aria-hidden="true">{DESSINS_AMBIANCES[ambiance]}</span>
+        <button type="button" className="jeu-rond jeu-temps" aria-label={`Changer le temps (${NOMS_AMBIANCES[ambiance]})`} aria-keyshortcuts="m" title="Changer le temps (touche M)" onClick={changerDAmbiance}>
+          {ambiance === 'brouillard' ? <Picto nom="brouillard" /> : <span aria-hidden="true">{DESSINS_AMBIANCES[ambiance]}</span>}
         </button>
         {/* Un doigt qui traîne n'efface pas la partie : il faut appuyer deux fois. */}
         <button type="button" className={aConfirmer ? 'jeu-rond sur' : 'jeu-rond'} aria-label="Recommencer" onClick={() => {
@@ -430,9 +461,10 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
       </div>
       </div>
       <div className="jeu-scene" inert={fini}>
-        <canvas ref={toile} className="jeu-toile" role="img" aria-label="La table de rails en trois dimensions" />
+        <canvas ref={toile} className={perdue ? 'jeu-toile perdue' : 'jeu-toile'} role="img" aria-label="La table de rails en trois dimensions" />
+        {perdue && <p className="jeu-perdue" role="alert">L’image s’est arrêtée. Elle revient toute seule ; sinon, touche la flèche en haut et rouvre la partie.</p>}
         {/* Rien ne bouge avant le premier geste : son animal et la flèche du bouton qui clignote le disent sans lire. */}
-        <p className="jeu-message" role="status">{message || (tableau.attend && <span className="jeu-a-toi">{joueur && <span aria-hidden="true">{joueur.dessin}</span>}{tableau.lecon === 'aiguiller' ? <b aria-hidden="true">{appele + 1}</b> : <Picto nom="doucement" />}À toi !{autreTrain?.present && tableau.autreAttend && ' L’autre train part avec toi.'}</span>)}</p>
+        <p className="jeu-message" role="status">{!perdue && (message || (tableau.attend && <span className="jeu-a-toi">{joueur && <span aria-hidden="true">{joueur.dessin}</span>}{tableau.lecon === 'aiguiller' ? <b aria-hidden="true">{appele + 1}</b> : <Picto nom="doucement" />}À toi !{autreTrain?.present && tableau.autreAttend && ' L’autre train part avec toi.'}</span>))}</p>
       </div>
       <footer className="jeu-bas" inert={fini}>
         {/* Si la place manque, ce bloc défile : les commandes de conduite, elles, restent à l’écran. */}
@@ -440,7 +472,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
         {tableau.aiguillages.length > 0 && (
           <div className="jeu-aiguillages" role="group" aria-label="Aiguillages">
             {tableau.aiguillages.map((a, i) => (
-              <button key={a.id} type="button" className={i === appele ? 'appel' : undefined} aria-disabled={a.bloque} onClick={() => bascule(a.id)} aria-label={`Aiguillage ${i + 1} : voie ${a.voie + 1} sur ${a.voies}${a.bloque ? ', occupé' : ''}`}>
+              <button key={a.id} type="button" className={i === appele ? 'appel' : undefined} aria-disabled={a.bloque} aria-keyshortcuts={i < 9 ? String(i + 1) : undefined} title={i < 9 ? `Aiguillage ${i + 1} (touche ${i + 1})` : undefined} onClick={(e) => bascule(a.id, e.detail > 0 ? { ou: 'bouton', instant: e.timeStamp } : undefined)} aria-label={`Aiguillage ${i + 1} : voie ${a.voie + 1} sur ${a.voies}${a.bloque ? ', occupé' : ''}`}>
                 <b>{i + 1}</b>
                 <Branche sens={a.sens} />
               </button>
@@ -461,11 +493,11 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
         </div>
         </div>
         <div className="jeu-commandes" role="group" aria-label="Conduire le train">
-          <button type="button" className={tableau.lecon === 'arreter' ? 'stop appel' : 'stop'} aria-pressed={moi.cran < 0} onClick={() => conduire(-1)}><Picto nom="arret" />Arrêt</button>
-          <button type="button" className={tableau.lecon === 'partir' ? 'appel' : undefined} aria-pressed={moi.cran === 1} onClick={() => conduire(1)}><Picto nom="doucement" />Doucement</button>
-          <button type="button" aria-pressed={moi.cran === 3} onClick={() => conduire(3)}><Picto nom="vite" />Vite</button>
-          <button type="button" className={choc ? 'sens appel' : 'sens'} aria-label="Changer de sens" disabled={moi.vitesse > 0} onClick={changerDeSens}><Picto nom="sens" />Demi-tour</button>
-          <button type="button" className="klaxon" aria-label="Klaxon" onClick={klaxonner}><Picto nom="klaxon" />Klaxon</button>
+          <button type="button" className={tableau.lecon === 'arreter' ? 'stop appel' : 'stop'} aria-pressed={moi.cran < 0} aria-keyshortcuts="ArrowDown" title="Arrêt (flèche vers le bas)" onClick={() => conduire(-1)}><Picto nom="arret" />Arrêt</button>
+          <button type="button" className={tableau.lecon === 'partir' ? 'appel' : undefined} aria-pressed={moi.cran === 1} aria-keyshortcuts="ArrowUp" title="Doucement (flèche vers le haut)" onClick={() => conduire(1)}><Picto nom="doucement" />Doucement</button>
+          <button type="button" aria-pressed={moi.cran === 3} aria-keyshortcuts="ArrowUp" title="Vite (flèche vers le haut, deux fois)" onClick={() => conduire(3)}><Picto nom="vite" />Vite</button>
+          <button type="button" className={choc ? 'sens appel' : 'sens'} aria-label="Changer de sens" aria-keyshortcuts="r" title="Demi-tour (touche R)" disabled={moi.vitesse > 0} onClick={changerDeSens}><Picto nom="sens" />Demi-tour</button>
+          <button type="button" className={sonne ? 'klaxon sonne' : 'klaxon'} aria-label="Klaxon" aria-keyshortcuts="k" title="Klaxon (touche K)" onClick={klaxonner}><Picto nom="klaxon" />Klaxon</button>
         </div>
       </footer>
       {fini && (

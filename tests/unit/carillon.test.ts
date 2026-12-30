@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 /** Le carillon d'un défi réussi suit le bouton muet et « Au calme » (issue 426). */
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CARILLON, lectureCarillon } from '../../src/domaine/sons'
 import { preparerCarillon } from '../../src/trois/son'
+import { useCarillonDefi } from '../../src/vues/carillon'
 
 interface Noeud {
   gain: { value: number }
@@ -74,4 +77,38 @@ describe('le carillon d’un défi réussi', () => {
     }
     expect(departs.length + notes).toBe(0)
   })
+})
+
+it('pendant un défi, page cachée, le contexte s’endort ; page revue, il se réveille', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const gestes: string[] = []
+  vi.stubGlobal('AudioContext', class {
+    constructor() {
+      return { ...contexte(), state: 'running', suspend: async () => void gestes.push('dort'), resume: async () => void gestes.push('veille'), close: async () => {} }
+    }
+  })
+  const racine = createRoot(document.createElement('div'))
+  const Defi = () => {
+    useCarillonDefi(true, false)
+    return null
+  }
+  await act(async () => racine.render(createElement(Defi)))
+  let cachee = false
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => cachee })
+  const montrer = (oui: boolean) => {
+    cachee = !oui
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+  // Rien n'a encore été touché : aucun contexte à endormir.
+  montrer(false)
+  montrer(true)
+  expect(gestes).toEqual([])
+  document.body.click()
+  montrer(false)
+  montrer(true)
+  expect(gestes).toEqual(['dort', 'veille'])
+  await act(async () => racine.unmount())
+  montrer(false)
+  expect(gestes).toHaveLength(2)
+  Reflect.deleteProperty(document, 'hidden')
 })

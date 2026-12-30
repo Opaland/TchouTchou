@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
 // La chaîne de GitHub ne tourne pas ici : ces tests lisent ses fichiers et
@@ -14,12 +15,16 @@ type Tache = {
   needs?: string | string[]
   strategy?: { 'fail-fast'?: boolean; matrix?: Record<string, unknown> }
   'runs-on'?: string
+  'timeout-minutes'?: number
   steps: Etape[]
 }
 type Chaine = { name: string; on: Record<string, unknown>; concurrency?: Record<string, unknown>; jobs: Record<string, Tache> }
 
 const PARTS = 4
-const lire = (fichier: string) => parse(readFileSync(`.github/workflows/${fichier}`, 'utf8')) as Chaine
+// Depuis ce fichier, et non depuis le dossier d'où les tests sont lancés.
+const GITHUB = join(import.meta.dirname, '../../.github')
+const lireYaml = (chemin: string) => parse(readFileSync(join(GITHUB, chemin), 'utf8')) as unknown
+const lire = (fichier: string) => lireYaml(`workflows/${fichier}`) as Chaine
 const tache = (chaine: Chaine, nom: string): Tache => {
   const t = chaine.jobs[nom]
   if (!t) throw new Error(`La chaîne « ${chaine.name} » n'a pas de tâche « ${nom} ».`)
@@ -55,7 +60,11 @@ describe.each([
   ['la porte', porte],
   ['la mise en ligne', ligne],
 ])('les parcours de %s', (_nom, chaine) => {
-  const parcours = tache(chaine, 'parcours')
+  // Cherchée dans chaque test, pas à la collecte : une tâche renommée rougit ses propres tests et laisse parler les autres.
+  let parcours: Tache
+  beforeEach(() => {
+    parcours = tache(chaine, 'parcours')
+  })
 
   it(`sont répartis sur ${PARTS} machines, toutes menées au bout`, () => {
     expect(parcours.strategy?.matrix?.part).toEqual([1, 2, 3, 4])
@@ -87,10 +96,20 @@ describe.each([
     expect(parcours.if).toBeUndefined()
   })
 
+  it('ont le temps de finir : aucune durée maximale plus courte qu’une part lente', () => {
+    // Relevé sur GitHub le 29/12/2026 : 14 à 29 minutes quand tout est vert, 44 pour une part rouge.
+    // Sans la ligne, GitHub coupe au bout de six heures.
+    expect(parcours['timeout-minutes'] ?? 360).toBeGreaterThanOrEqual(60)
+  })
+
   it('gardent les navigateurs en cache, sous une clé qui suit la version de Playwright', () => {
     const cache = parcours.steps.find((e) => e.uses?.startsWith('actions/cache@'))
     expect(cache?.with?.path).toBe('~/.cache/ms-playwright')
-    expect(String(cache?.with?.key)).toMatch(/\$\{\{ steps\.\w+\.outputs\.version \}\}/)
+    const source = /\$\{\{ steps\.(\w+)\.outputs\.version \}\}/.exec(String(cache?.with?.key))?.[1]
+    expect(source).toBeDefined()
+    // La version vient du paquet installé : écrite en dur, elle garderait l'ancien navigateur après une montée.
+    const lecture = parcours.steps.filter((e) => e.id === source).map((e) => e.run)
+    expect(lecture).toEqual([`echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"`])
     const installe = parcours.steps.find((e) => e.run?.includes('playwright install --with-deps chromium'))
     expect(installe?.if).toBe(`steps.${cache?.id}.outputs.cache-hit != 'true'`)
     // Le cache ne garde pas les bibliothèques du système : on les remet quand il a servi.
@@ -175,9 +194,9 @@ describe('la file d’attente', () => {
   })
 
   it('main n’est vérifiée qu’une fois : par la mise en ligne, avant de publier', () => {
-    expect(Object.keys(porte.on)).toContain('pull_request')
-    expect(Object.keys(porte.on)).not.toContain('push')
-    expect(ligne.on.push).toEqual({ branches: ['main'] })
+    // Sans filtre de branche ni de chemin : une PR écartée attendrait sans fin le contrôle « porte ».
+    expect(porte.on).toEqual({ pull_request: null, workflow_dispatch: null })
+    expect(ligne.on).toEqual({ push: { branches: ['main'] }, workflow_dispatch: null })
   })
 
   it('une mise en ligne commencée va au bout : la fusion suivante attend au lieu de l’arrêter', () => {
@@ -189,6 +208,12 @@ describe('la file d’attente', () => {
 describe('le contrôle « build »', () => {
   it('existe toujours sous ce nom, pour la règle de fusion', () => {
     expect(tache(lire('blank.yml'), 'build').name ?? 'build').toBe('build')
+  })
+
+  it('vient d’une chaîne qui a son propre nom : « Fusion Dependabot » ne se réveille que pour la vraie CI', () => {
+    const chaines = readdirSync(join(GITHUB, 'workflows')).map((f) => lire(f).name)
+    expect(chaines.filter((nom) => nom === 'CI')).toHaveLength(1)
+    expect(new Set(chaines).size).toBe(chaines.length)
   })
 })
 
@@ -202,7 +227,7 @@ type Suivi = {
 }
 
 describe('les mises à jour automatiques', () => {
-  const { version, updates } = parse(readFileSync('.github/dependabot.yml', 'utf8')) as { version: number; updates: Suivi[] }
+  const { version, updates } = lireYaml('dependabot.yml') as { version: number; updates: Suivi[] }
 
   it('suivent les paquets npm et les actions de la chaîne, chaque semaine', () => {
     // Un écosystème laissé vide, comme dans le modèle de GitHub, et plus rien n'est suivi.
@@ -233,7 +258,7 @@ describe('les mises à jour automatiques', () => {
 })
 
 describe('la fusion des PR Dependabot', () => {
-  const lireFusion = () => parse(readFileSync('.github/workflows/dependabot.yml', 'utf8')) as Record<string, unknown>
+  const lireFusion = () => lireYaml('workflows/dependabot.yml') as Record<string, unknown>
 
   // Ce fichier a le droit d'écrire sur « main » : il est comparé en entier. Chercher des
   // morceaux de texte laissait passer une condition inversée ou une étape de plus.
@@ -241,7 +266,7 @@ describe('la fusion des PR Dependabot', () => {
     const condition = [
       "github.event.workflow_run.conclusion == 'success'",
       "github.event.workflow_run.event == 'pull_request'",
-      // blank.yml s'appelle « CI » aussi et ne vérifie rien : seul le chemin les distingue.
+      // Le nom d'une chaîne se copie, son chemin non : une autre « CI » ne fusionnerait rien.
       "github.event.workflow_run.path == '.github/workflows/ci.yml'",
       "github.event.workflow_run.actor.login == 'dependabot[bot]'",
       'github.event.workflow_run.head_repository.full_name == github.repository',
