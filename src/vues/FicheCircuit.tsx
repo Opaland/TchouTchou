@@ -40,6 +40,7 @@ import { typo } from './typo'
 import { compteImprime, nouvelleVueVoulue } from '../etat/preferences'
 import { MaPiece } from './MaPiece'
 import { DansLaPiece, PlaceAuSol } from './PlanPiece'
+import { NotesCircuit } from './NotesCircuit'
 
 // three.js ne se charge qu'à la première vue en relief.
 const Vue3D = lazy(() => import('./Vue3D').then((m) => ({ default: m.Vue3D })))
@@ -364,6 +365,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         {mode === 'plan' && boutonTrain}
       </div>
       <Legende presents={infos.presents} />
+      {infos.defauts.length === 0 && <NotesCircuit circuit={suivi} cat={cat} />}
       {croise && infos.defauts.length === 0 && (
         <p className="note">
           {typo('Dans un Y, le train change de côté : à chaque tour, il passe deux fois sur les deux Y. Ce circuit n’a pas encore été monté en entier avec de vrais rails.')}
