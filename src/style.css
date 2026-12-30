@@ -795,6 +795,12 @@ details.autres > .pieces { margin-top: 0.4rem; }
 /* Le plan prend la hauteur que les pièces et les outils lui laissent : tout tient à l'écran, sans défiler. */
 .atelier .tapis { height: clamp(7rem, calc(100dvh - 32.4rem), 26rem); }
 .atelier .consigne { max-width: none; font-weight: 700; }
+/* « Annuler » et « Refaire » se tiennent à côté du plan : ni la palette ni les outils ne descendent.
+   Texte agrandi : ils passent dessous, côte à côte. */
+.atelier .plan-et-gestes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.atelier .plan-et-gestes .tapis { flex: 999 1 10.5rem; min-width: 0; }
+.histoire { flex: 1 0 4.9rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr)); gap: 0.5rem; align-content: end; }
+.histoire .bouton { flex-direction: column; justify-content: center; gap: 0.1rem; min-height: 3.35rem; padding: 0.2rem; font-size: 0.95rem; line-height: 1.15; }
 /* Deux tiroirs, seulement quand la caisse a des pièces spéciales : le plan leur cède leur hauteur. */
 .tiroirs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4rem), 1fr)); gap: 0.75rem; }
 .tiroirs .bouton { justify-content: center; min-height: 3rem; padding: 0.2rem 0.6rem; line-height: 1.15; font-size: 0.95rem; }
@@ -866,6 +872,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .palette { --ecart: 0.45rem; }
   .geste { padding-inline: 0.1rem; }
 }
+@media (max-width: 21.5rem) and (max-height: 50rem) { .atelier .palette { row-gap: 0.45rem; } .histoire { gap: 0.35rem; } }
 /* Téléphone court (petit écran, barres du navigateur) : tout se resserre pour que les outils restent à l'écran. */
 @media (max-height: 50rem) and (max-width: 35.99rem) {
   .atelier { gap: 0.5rem; padding-bottom: 0.6rem; }
@@ -882,7 +889,12 @@ details.autres > .pieces { margin-top: 0.4rem; }
 @media (max-height: 32rem) and (min-width: 36rem) {
   .atelier { max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 0.75rem; align-items: start; }
   .atelier > * { grid-column: 2; }
-  .atelier .tapis, .atelier.a-tiroirs .tapis { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 0.5rem; height: calc(100dvh - 1rem); }
+  .atelier .plan-et-gestes { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 0.5rem; height: calc(100dvh - 1rem); }
+  /* Le dessin ne compte pas dans la hauteur : texte agrandi, les deux boutons restent à l’écran sous le plan collé. */
+  .atelier .plan-et-gestes .tapis, .atelier.a-tiroirs .plan-et-gestes .tapis { position: relative; height: auto; min-height: 5rem; }
+  .histoire { grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr)); gap: 0.35rem; }
+  .histoire .bouton { font-size: 0.9rem; }
+  .atelier .plan-et-gestes .plan { position: absolute; inset: 0.5rem; width: calc(100% - 1rem); height: calc(100% - 1rem); }
   .atelier .etat { position: sticky; top: 0.25rem; z-index: 2; font-size: 0.9rem; }
   .palette { --colonnes: 4; --ecart: 0.5rem; row-gap: 0.75rem; }
   .geste .quoi { font-size: 0.78rem; }
@@ -894,7 +906,9 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .atelier .palette, .atelier .tiroirs, .atelier .garder, .atelier .consigne, .atelier .note, .atelier .etat, .fiche .demande { display: none; }
   .atelier .entete:has(.nom-imprime) h1 { display: none; }
   .atelier .nom-imprime { display: block; font-size: 2rem; font-weight: 800; }
-  .atelier .tapis { height: 14cm; position: static; }
+  .atelier .plan-et-gestes { display: block; position: static; height: auto; }
+  .atelier .histoire { display: none; }
+  .atelier .plan-et-gestes .tapis { height: 14cm; }
 }
 /* Dans l'atelier, le menu est rangé : pas de place à lui garder sous la page, qui tient ainsi sans défiler. */
 main:has(.atelier) { padding-bottom: 0; }

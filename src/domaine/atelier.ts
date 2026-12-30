@@ -56,6 +56,15 @@ export function elementsDuGeste(g: Geste): Element[] {
   return g.avec ? [g.element, g.avec] : [g.element]
 }
 
+/** Le nom, sans majuscule, du geste qui pose exactement ces pièces ; `null` s'il en faut plusieurs. */
+export function nomPose(pieces: Element[]): string | null {
+  const g = TOUS_LES_GESTES.find((x) => {
+    const siennes = elementsDuGeste(x)
+    return siennes.length === pieces.length && siennes.every((e, i) => e.piece === pieces[i]!.piece && (e.sens ?? 1) === (pieces[i]!.sens ?? 1))
+  })
+  return g ? g.nom.charAt(0).toLowerCase() + g.nom.slice(1) : null
+}
+
 /** Les pièces que l'atelier sait poser. */
 export const PIECES_ATELIER = new Set(TOUS_LES_GESTES.flatMap(elementsDuGeste).map((e) => e.piece))
 

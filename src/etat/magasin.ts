@@ -9,6 +9,7 @@ import { seRejoignent, TOLERANCE_DEFAUT } from '../domaine/validation'
 import { rangerDecors, type DecorPose } from '../domaine/decor-pose'
 import { decorsDu, ecrireDecors, suivreRetouche } from '../domaine/decor-suit'
 import { ecarter, estEcarte, retablir } from '../domaine/ecartes'
+import { effacer, HISTORIQUE_VIDE, noter, rejouer, type Historique, type Quoi, type Sens } from '../domaine/historique'
 import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
@@ -153,13 +154,20 @@ interface Etat extends Donnees {
   /** Ouvre l'atelier sur ce défi ; le circuit personnel attend à l'écart (`horsDefi`). */
   releverDefi: (cle: string) => void
   noterDefi: (cle: string) => void
-  /** `apres` : le rail après lequel les poser (-1 : avant le premier) ; au bout, sauf avis contraire. */
-  poser: (pieces: Element[], apres?: number) => void
+  /**
+   * `apres` : le rail après lequel les poser (-1 : avant le premier) ; au bout, sauf avis contraire.
+   * `quoi` : le nom du geste pour l'annuler, quand c'est « Finir tout seul » qui pose.
+   */
+  poser: (pieces: Element[], apres?: number, quoi?: Quoi) => void
   /** Enlève un rail au milieu, avec son jumeau s'il est d'une paire. */
   enleverRail: (rang: number) => void
   /** Retire la dernière pièce, ou les `combien` dernières. */
   retirer: (combien?: number) => void
   effacerBrouillon: () => void
+  /** Les gestes faits sur le circuit de l'atelier. Jamais gardés sur l'appareil : un rechargement les oublie, pas le circuit. */
+  historique: Historique
+  /** Annule le dernier geste de l'atelier, ou refait le dernier annulé. */
+  rejouerGeste: (sens: Sens) => void
   reprendreBrouillon: () => void
   nommerBrouillon: (nom: string) => void
   /** Range la boucle finie dans « Mes circuits » et l'ouvre. */
@@ -271,6 +279,12 @@ export function decorsEmportes(s: Pick<Etat, 'decors' | 'cotes'>, b: Brouillon):
 function emporterDecors(s: Pick<Etat, 'decors' | 'cotes'>, b: Brouillon): Partial<Pick<Etat, 'decors'>> {
   const e = decorsEmportes(s, b)
   return e ? { decors: rangerDecors(s.decors, encoder(e.neuf), e.suivis) } : {}
+}
+
+/** Le circuit de l'atelier change, et le geste se retient pour l'annuler. */
+function geste(s: Pick<Etat, 'brouillon' | 'brouillonAvant' | 'historique'>, elements: Element[], quoi: Quoi): Pick<Etat, 'brouillon' | 'historique' | 'marquage'> {
+  const brouillon: Brouillon = { ...(s.brouillon ?? BROUILLON_VIDE), elements }
+  return { brouillon, historique: noter(s.historique, s, { brouillon, brouillonAvant: s.brouillonAvant }, quoi), marquage: null }
 }
 
 /** On sort d'un défi : l'essai est retenu, et le circuit personnel retrouve sa place. */
@@ -674,17 +688,26 @@ export const useMagasin = create<Etat>()(
           // Celui qu'on a effacé ne revient pas tout seul : il attend toujours « Reprendre mon circuit ».
           return s.brouillonAvant?.efface ? { atelier: false, brouillon: null, marquage: null } : { atelier: false, brouillon: s.brouillonAvant, brouillonAvant: null, marquage: null }
         }),
-      poser: (pieces, apres) =>
+      historique: HISTORIQUE_VIDE,
+      poser: (pieces, apres, quoi = 'pose') =>
         set((s) => {
           const b = s.brouillon ?? BROUILLON_VIDE
-          return { brouillon: { ...b, elements: inserer(b.elements, apres ?? b.elements.length - 1, pieces) }, marquage: null }
+          return geste(s, inserer(b.elements, apres ?? b.elements.length - 1, pieces), quoi)
         }),
-      enleverRail: (rang) =>
-        set((s) => (s.brouillon ? { brouillon: { ...s.brouillon, elements: enlever(s.brouillon.elements, rang).elements }, marquage: null } : {})),
+      enleverRail: (rang) => set((s) => (s.brouillon ? geste(s, enlever(s.brouillon.elements, rang).elements, 'retrait') : {})),
       retirer: (combien = 1) =>
-        set((s) => (s.brouillon ? { brouillon: { ...s.brouillon, elements: s.brouillon.elements.slice(0, Math.max(0, s.brouillon.elements.length - Math.max(1, combien))) }, marquage: null } : {})),
+        set((s) => (s.brouillon ? geste(s, s.brouillon.elements.slice(0, Math.max(0, s.brouillon.elements.length - Math.max(1, combien))), 'retrait') : {})),
       effacerBrouillon: () =>
-        set((s) => (s.brouillon && s.brouillon.elements.length > 0 ? { brouillon: { ...BROUILLON_VIDE, ...(s.brouillon.defi ? { defi: s.brouillon.defi } : {}) }, brouillonAvant: { ...s.brouillon, efface: true } } : {})),
+        set((s) => {
+          if (!s.brouillon || s.brouillon.elements.length === 0) return {}
+          const apres = effacer(s.brouillon)
+          return { ...apres, historique: noter(s.historique, s, apres, 'effacer') }
+        }),
+      rejouerGeste: (sens) =>
+        set((s) => {
+          const apres = rejouer(s.historique, s, sens)
+          return apres ? { ...apres, marquage: null } : {}
+        }),
       // Un échange : ce qu'on quitte prend la place de ce qu'on reprend, rien n'est perdu.
       reprendreBrouillon: () =>
         set((s) => {
