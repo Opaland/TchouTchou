@@ -42,12 +42,15 @@ async function tapoter(page: Page, nom: string, delais: number[]) {
 
 const ETEINT = { eteint: 'true', opacite: '0.45' }
 
-for (const [width, height] of [[1180, 820], [820, 1180]] as const) {
+// Écran haut : le bilan garde la place de la fête, et le doigt tombe sur lui, sans aucun bouton dessous.
+const RIEN = { nom: undefined, eteint: undefined, opacite: undefined }
+
+for (const [width, height, dessous] of [[1180, 820, { nom: 'Retour au circuit', ...ETEINT }], [820, 1180, RIEN]] as const) {
   test(`tablette ${width} × ${height} : à la dernière pièce, tapoter ne quitte pas le guide avant la fête`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await monter(page, 7)
     // Le délai repart à chaque appui ignoré : au-delà d'une seconde en tout, le guide tient encore.
-    expect(await tapoter(page, 'Pièce posée', [500, 700, 700])).toEqual(Array(3).fill({ nom: 'Retour au circuit', ...ETEINT }))
+    expect(await tapoter(page, 'Pièce posée', [500, 700, 700])).toEqual(Array(3).fill(dessous))
     await expect(page.getByRole('heading', { level: 2, name: /^Circuit terminé/ })).toBeVisible()
     // Voulu, l'appui suivant compte : la fête d'abord, puis la sortie, au clavier aussi.
     const retour = bouton(page, 'Retour au circuit')
