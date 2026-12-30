@@ -274,7 +274,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   /** Dans le guide, un appui reste pâle tant qu'on n'en est pas à la pièce qui va s'y poser. */
   const present = (p: { rang: number }) => (etape !== undefined && p.rang > etape + 1 ? 0.25 : 1)
 
-  const sens = useSens(circuit, cat, largeurVoie, Boolean(pose || atelier))
+  const sens = useSens(circuit, cat, largeurVoie, Boolean(pose || atelier), origine)
   const cadreSens = useMemo(() => (sens === 0 ? null : cadreTourne(circuit, cat, largeurVoie, sens)), [circuit, cat, largeurVoie, sens])
   /** Un point du dessin (y vers le bas), là où le plan tourné le montre. */
   const vu = (x: number, y: number) => poser({ x, y: -y }, { x: 0, y: 0, rotation: sens })

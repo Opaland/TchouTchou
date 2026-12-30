@@ -125,6 +125,18 @@ test('téléphone couché : le plan est dessiné assez grand pour qu’un meuble
   expect((await dessine(page, 'a').locator('.contour').boundingBox())!.width).toBeGreaterThanOrEqual(40)
 })
 
+test('téléphone couché, police du navigateur à 200 % : le plan ne grandit pas avec le texte', async ({ page }) => {
+  // Le vrai réglage du navigateur, et non un style : les largeurs de bascule en `rem` le suivent aussi.
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32 } })
+  await page.setViewportSize({ width: 740, height: 360 })
+  await maPiece(page, 3000, 4000, [meuble('a', 'autre', 1000, 1000, 500, 500)])
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('36px')
+  await expect.poll(async () => (await page.locator('.plan-piece.editable').boundingBox())!.height).toBeLessThanOrEqual(397)
+  // Ses meubles s'attrapent toujours.
+  await expect.poll(async () => (await dessine(page, 'a').locator('rect').first().boundingBox())!.width).toBeGreaterThanOrEqual(48)
+})
+
 /** Contraste WCAG de deux couleurs « rgb(…) ». */
 function contraste(a: string, b: string): number {
   const l = (c: string) => {

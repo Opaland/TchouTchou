@@ -883,9 +883,9 @@ main:has(.atelier) { padding-bottom: 0; }
 @media (min-width: 36rem) {
   .etabli { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; }
 }
-/* Écran bas (téléphone couché) : le plan dépasse l'écran plutôt que de rapetisser, sinon ses meubles ne s'attrapent plus au doigt. */
+/* Écran bas (téléphone couché) : le plan dépasse l'écran plutôt que de rapetisser, sinon ses meubles ne s'attrapent plus au doigt. En pixels aussi : un texte grossi n'agrandit pas les doigts. */
 @media (max-height: 600px) {
-  .ma-piece { --plan-max: max(55dvh, 22rem); }
+  .ma-piece { --plan-max: max(55dvh, min(22rem, 396px)); }
 }
 /* Écran assez haut : le plan reste en vue pendant qu'on règle le meuble choisi, et ce qui reçoit le focus s'arrête sous lui. */
 @media (min-height: 601px) {
