@@ -589,7 +589,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
                 <Icone nom="clochette" />
               </button>
             )}
-            <button ref={boutonLoco} type="button" className="rond" aria-expanded={choix} aria-label="Changer de locomotive" title="Changer de locomotive" onClick={() => setChoix((c) => !c)}>
+            <button ref={boutonLoco} type="button" className="rond" aria-expanded={choix} aria-label="Changer de train" title="Changer de train" onClick={() => setChoix((c) => !c)}>
               <DessinLoco modele={prefs.modele} />
             </button>
             <button type="button" className="rond" aria-label={nomPlein} title={nomPlein} {...reduction.props} onClick={(e) => reduction.appuyer(e, () => void basculerPlein())}>
@@ -665,7 +665,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue }: Props) 
               </div>
             )}
             {choix && (
-              <div ref={rangeeDuChoix} className="choix-loco" role="group" aria-label="Choisir la locomotive">
+              <div ref={rangeeDuChoix} className="choix-loco" role="group" aria-label="Choisir le train">
                 {LOCOMOTIVES.map((l) => (
                   <button key={l.id} type="button" aria-pressed={prefs.modele === l.id} aria-label={l.designation} data-long={l.nom.length > 12 || undefined} onFocus={(e) => montrerEnEntier(e.currentTarget)} onClick={() => choisirLoco(l.id)}>
                     <DessinLoco modele={l.id} />

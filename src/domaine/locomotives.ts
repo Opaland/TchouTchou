@@ -49,7 +49,7 @@ const FICHES: Fiche[] = [
   { id: 'tramtrain', nom: 'Tram-train', designation: 'Tram-train de l’Ouest lyonnais', avertisseur: 'Cloche', vitesseMax: 100, voitures: 3, indivisible: true, caisse: '#1e98f0', toit: '#123a5e', wagons: ['#1e98f0', '#1e98f0'], fumee: false },
   { id: 'regional', nom: 'À étage', designation: 'Train régional à étage', avertisseur: 'Trompe', vitesseMax: 160, caisse: '#1e1e8c', toit: '#dfe3ea', wagons: ['#1e1e8c', '#1e1e8c'], fumee: false },
   // Un vert de sapin : plus clair, il se fondait dans le pré ; plus bleu, il serait celui de la vapeur.
-  { id: 'marchandises', nom: 'Marchandises', designation: 'Locomotive de marchandises', avertisseur: 'Corne', vitesseMax: 140, caisse: '#226a08', toit: '#8a9199', wagons: ['#8a9199', '#3d4652'], fumee: false },
+  { id: 'marchandises', nom: 'Marchandises', designation: 'Locomotive de marchandises', avertisseur: 'Grosse corne', vitesseMax: 140, caisse: '#226a08', toit: '#8a9199', wagons: ['#8a9199', '#3d4652'], fumee: false },
   { id: 'autorail', nom: 'Autorail', designation: 'Petit autorail bleu', avertisseur: 'Tut-tut', vitesseMax: 140, voitures: 0, indivisible: true, caisse: '#b4bad0', toit: '#1c1eb4', wagons: ['#b4bad0', '#b4bad0'], fumee: false },
 ]
 

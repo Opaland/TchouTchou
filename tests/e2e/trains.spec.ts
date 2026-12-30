@@ -272,8 +272,8 @@ test.describe('le train en relief', () => {
     await nombre(page, 'Voiture de voyageurs').fill('1')
     await enRelief(page, 'Le huit')
     expect(await genres(page)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'voiture'])
-    // Changer de locomotive garde la composition comptée.
-    await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+    // Changer de train garde la composition comptée.
+    await page.getByRole('button', { name: 'Changer de train' }).click()
     await page.getByRole('button', { name: 'Locomotive vapeur' }).click()
     await expect.poll(() => genres(page)).toEqual(['locomotive', 'wagon', 'wagon', 'wagon', 'voiture'])
     // Depuis la cabine aussi.
@@ -295,7 +295,7 @@ test.describe('le train en relief', () => {
     await expect(page.locator('.note', { hasText: 'combien de véhicules suivent la locomotive' })).toContainText('ne se défont pas\u00a0: ils gardent leurs véhicules à eux')
     await enRelief(page, 'Le huit')
     const choisir = async (train: string) => {
-      await page.getByRole('button', { name: 'Changer de locomotive' }).click()
+      await page.getByRole('button', { name: 'Changer de train' }).click()
       await page.getByRole('button', { name: train, exact: true }).click()
     }
     // Quatre véhicules comptés : quatre voitures à étage derrière le train régional, quatre wagons derrière la locomotive de marchandises.
