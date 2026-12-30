@@ -6,6 +6,7 @@ import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { direMontage } from '../etat/titre'
+import { CoinParents } from './CoinParents'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
@@ -525,6 +526,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           </button>
         )}
       </div>
+      {!fini && <CoinParents circuit={suivi} cat={cat} largeur={cotes.largeur} />}
     </section>
   )
 }
