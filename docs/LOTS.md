@@ -551,3 +551,4 @@ Essayé dans le navigateur de test seulement : ni vrai téléphone, ni vraie mai
 | 1.10.0 | La nouvelle vue en relief a sa petite carte, sa partition, son pupitre et ses sons |
 | 1.11.0 | Annuler et refaire dans l’atelier |
 | 1.12.0 | « Surprends-moi », le circuit du jour et « Combien de rails ? » |
+| 1.13.0 | Un meuble déplacé d’un toucher, et « Appuis lents » |
