@@ -23,6 +23,8 @@ export interface PreferencesTrain {
   penche: boolean
   secousses: boolean
   fumee: boolean
+  /** La « vue douce » depuis la locomotive ; absent tant que personne n'a choisi : l'appareil décide. */
+  vueDouce?: boolean
   /** Dans la locomotive : le poste de conduite à la place des trois boutons. */
   pupitre: boolean
   /** Les clochettes le long de la voie ; `null` tant que personne ne les a ouvertes. */
@@ -58,6 +60,7 @@ export function lirePreferences(): PreferencesTrain {
       penche: typeof d.penche === 'boolean' ? d.penche : DEFAUT.penche,
       secousses: typeof d.secousses === 'boolean' ? d.secousses : DEFAUT.secousses,
       fumee: typeof d.fumee === 'boolean' ? d.fumee : DEFAUT.fumee,
+      ...(typeof d.vueDouce === 'boolean' && { vueDouce: d.vueDouce }),
       pupitre: typeof d.pupitre === 'boolean' ? d.pupitre : DEFAUT.pupitre,
       melodie: lireMelodie(d.melodie),
       mesAirs: (Array.isArray(d.mesAirs) ? d.mesAirs : []).map(lireMelodie).filter((m) => m !== null).slice(0, MES_AIRS),
@@ -72,7 +75,7 @@ export function lirePreferences(): PreferencesTrain {
 function preferencesPerdues(brut: unknown): boolean {
   const d = objet(brut)
   if (!d) return true
-  if (['son', 'nuit', 'penche', 'secousses', 'fumee', 'pupitre'].some((c) => d[c] !== undefined && typeof d[c] !== 'boolean')) return true
+  if (['son', 'nuit', 'penche', 'secousses', 'fumee', 'vueDouce', 'pupitre'].some((c) => d[c] !== undefined && typeof d[c] !== 'boolean')) return true
   if (d.volumes !== undefined && !objet(d.volumes)) return true
   if (d.melodie !== undefined && d.melodie !== null && !lireMelodie(d.melodie)) return true
   return d.mesAirs !== undefined && (!Array.isArray(d.mesAirs) || d.mesAirs.length > MES_AIRS || d.mesAirs.some((m) => !lireMelodie(m)))

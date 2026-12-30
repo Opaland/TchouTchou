@@ -203,7 +203,7 @@ for (const [largeur, hauteur, zoom] of [[568, 320, 200], [667, 375, 200], [844, 
     await expect(page.locator('.scene .compteur')).toBeVisible()
     await expect.poll(defauts).toEqual([])
     // Ce qui conduit reste à la taille d'un doigt d'enfant.
-    for (const q of [...[-1, 0, 1, 2, 3].map((c) => `.manette [data-cran="${c}"]`), '.avertisseur', '.vers-pupitre', '.va-gare']) {
+    for (const q of [...[-1, 0, 1, 2, 3].map((c) => `.manette [data-cran="${c}"]`), '.avertisseur', '.vers-pupitre:not(.vers-vue-douce)', '.vers-vue-douce', '.va-gare']) {
       const b = (await page.locator(q).boundingBox())!
       expect(Math.min(b.width, b.height), q).toBeGreaterThanOrEqual(60)
     }

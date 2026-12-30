@@ -4,7 +4,7 @@ export type NomIcone =
   | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer' | 'drapeau' | 'wagon' | 'photo' | 'images'
   | 'etoile' | 'crayon' | 'retirer' | 'refaire' | 'moins' | 'suivant' | 'baguette' | 'poubelle' | 'plus'
   | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'compteur' | 'clochette' | 'note' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire' | 'toutvoir'
-  | 'collection'
+  | 'collection' | 'escargot'
   | 'voyageur' | 'tour' | 'gare' | 'deplacer' | 'tourner'
 
 const TRAITS: Record<NomIcone, string> = {
@@ -49,6 +49,7 @@ const TRAITS: Record<NomIcone, string> = {
   vite: 'M4 5.5l7 6.5-7 6.5zM13 5.5l7 6.5-7 6.5z',
   note: 'M9 18V5l10-2v12M9 18a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0zM19 15a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0z',
   clochette: 'M6 17c1.5-1.5 1.5-3 1.5-6a4.5 4.5 0 0 1 9 0c0 3 0 4.5 1.5 6zM12 4v2.5M10.5 20a1.7 1.7 0 0 0 3 0',
+  escargot: 'M3 19h13c2.6 0 4-1.6 4-4V9.5M20 9.5L18.4 6M20 9.5L22 6.5M5.6 19a6 6 0 1 1 10.4-4c0 2.4-1.6 4-3.8 4M12.6 15a2.6 2.6 0 1 0-2.6 2.4',
   compteur: 'M5 18a9 9 0 1 1 14 0M12 13l4-5M12 12a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM6.5 12H8M16 12h1.5M12 6.5V8',
   avertisseur: 'M4 10v4l9 4V6zM13 9h3a3 3 0 0 1 0 6h-3M19.5 5.5l1.5-1.5M21 12h2M19.5 18.5l1.5 1.5',
   son: 'M4 10v4h3l5 4V6l-5 4zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11',
