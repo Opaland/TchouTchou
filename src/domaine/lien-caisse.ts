@@ -31,9 +31,12 @@ function lire(liste: string | null, connus: Set<string>, max: number): { lus: Re
 
 const ecrire = (o: Record<string, number>) => Object.entries(o).map(([id, q]) => `${id}.${q}`).join(',')
 
+/** Le nom de la caisse n'y est pas : il reste sur l'appareil, et une version d'avant les noms lit le lien en entier. */
 export function versLienCaisse({ inventaire, materiel }: CaisseProposee): string {
-  const trains = ecrire(materiel as Record<string, number>)
-  return `#caisse=${ecrire(inventaire)}${trains ? `&trains=${trains}` : ''}`
+  // Seulement ce que le lien sait relire : une pièce inconnue ou un zéro le ferait dire « illisible » à l'arrivée.
+  const utiles = (o: Record<string, number>, connus: Set<string>) => ecrire(Object.fromEntries(Object.entries(o).filter(([id, q]) => connus.has(id) && q > 0)))
+  const trains = utiles(materiel as Record<string, number>, GENRES)
+  return `#caisse=${utiles(inventaire, PIECES)}${trains ? `&trains=${trains}` : ''}`
 }
 
 /** `null` si l'adresse ne propose pas de caisse, ou aucune pièce connue. */

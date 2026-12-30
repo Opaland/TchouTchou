@@ -522,6 +522,15 @@ ouvertes celles qui demandent un choix du propriétaire, un vrai appareil ou plu
 | --- | --- | --- | --- |
 | 261 | Plus de cent petits défauts réparés, de la caisse au jeu | la liste est dans la PR | ✅ |
 
+## 38. Plusieurs caisses (lot 262)
+
+Le code à viser n’est essayé que dans le navigateur de test : pas encore avec
+l’appareil photo d’un vrai téléphone.
+
+| Lot | Ce que l'enfant voit | Issue | État |
+| --- | --- | --- | --- |
+| 262 | Plusieurs caisses : leur donner un nom, passer de l’une à l’autre, et envoyer la sienne | 917 (voisines : 918, 919) | ✅ |
+
 ## Déjà en ligne
 
 | Version | Ce qui est arrivé |

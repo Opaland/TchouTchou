@@ -1,5 +1,6 @@
 import type { StateStorage } from 'zustand/middleware'
 import { estAbime } from '../domaine/abime'
+import { CLES_CAISSES, departApres, reunirCaisses } from '../domaine/caisses'
 import { copiesAbimees, mettreDeCote } from './decote'
 import { useRefus } from './refus'
 
@@ -28,7 +29,6 @@ type Etats = Record<string, unknown>
 /** Ces données se tiennent : elles viennent toutes du même onglet, jamais moitié-moitié. */
 const ENSEMBLES = [
   ['brouillon', 'brouillonAvant', 'horsDefi', 'essais'],
-  ['inventaire', 'materiel', 'avant', 'materielAvant', 'plusAvant'],
   ['piece', 'pieceAvant'],
   ['lot', 'graine'],
 ]
@@ -42,11 +42,44 @@ const lire = (nom: string): string | null => {
   }
 }
 
+/**
+ * Le double des caisses rangées. Une version de l'application d'avant les caisses nommées (un onglet resté ouvert,
+ * un retour en arrière) lit la caisse ouverte, mais réécrit la sauvegarde sans les autres : on les retrouve ici.
+ */
+const doubleDe = (nom: string) => `${nom}-caisses`
+let nomConnu = ''
+
+/** Un texte écrit par une ancienne version ne parle pas des autres caisses : elles viennent du double. */
+function completer(etat: Etats): Etats {
+  if ('autresCaisses' in etat) return etat
+  try {
+    const double = JSON.parse(lire(doubleDe(nomConnu)) ?? 'null') as Etats | null
+    return double && Array.isArray(double.autresCaisses) ? { ...etat, idCaisse: double.idCaisse, nomCaisse: double.nomCaisse, autresCaisses: double.autresCaisses } : etat
+  } catch {
+    return etat
+  }
+}
+
+/** Tient le double à jour ; une famille à caisse unique et sans nom n'en a pas. */
+function doubler(nom: string, etat: Etats | null) {
+  if (!etat) return
+  const { idCaisse, nomCaisse, autresCaisses } = etat
+  const utile = Boolean(nomCaisse) || (Array.isArray(autresCaisses) && autresCaisses.length > 0)
+  const texte = utile ? JSON.stringify({ idCaisse, nomCaisse, autresCaisses }) : null
+  if (texte === lire(doubleDe(nom))) return
+  try {
+    if (texte === null) window.localStorage.removeItem(doubleDe(nom))
+    else window.localStorage.setItem(doubleDe(nom), texte)
+  } catch {
+    // La sauvegarde, elle, vient d'être écrite avec toutes les caisses : il ne manque que la précaution.
+  }
+}
+
 const etats = (texte: string | null): Etats | null => {
   if (texte === null) return null
   try {
     const o = (JSON.parse(texte) as { state?: unknown } | null)?.state
-    return typeof o === 'object' && o !== null ? (o as Etats) : null
+    return typeof o === 'object' && o !== null ? completer(o as Etats) : null
   } catch {
     return null
   }
@@ -82,6 +115,7 @@ function ecrire(nom: string, texte: string): boolean {
     connu = texte
     sur = texte
     base = etats(texte)
+    doubler(nom, base)
     // La place est revenue : l'état entier vient d'être écrit, il n'y a plus rien à craindre.
     useRefus.setState({ refuse: false })
     return true
@@ -95,12 +129,15 @@ function ecrire(nom: string, texte: string): boolean {
 /** Deux onglets partis du même texte : ce qui n'a pas bougé ici prend la valeur de l'autre. */
 export function reunir(depart: Etats, ici: Etats, ailleurs: Etats): Etats {
   const uni = { ...ici }
+  // Les caisses se réunissent une par une : changer l'une ici ne perd pas celle créée ailleurs.
+  const caisses = [ici, ailleurs].some((e) => CLES_CAISSES.some((c) => c in e)) ? reunirCaisses(depart, ici, ailleurs) : {}
   const cles = new Set([...Object.keys(ici), ...Object.keys(ailleurs)])
   for (const cle of cles) {
+    if (cle in caisses) continue
     const ensemble = ENSEMBLES.find((e) => e.includes(cle)) ?? [cle]
     if (ensemble.every((c) => pareil(ici[c], depart[c]))) uni[cle] = ailleurs[cle]
   }
-  return uni
+  return { ...uni, ...caisses }
 }
 
 /** Appelé quand une écriture a repris ce qu'un autre onglet avait changé : l'écran doit le montrer. */
@@ -115,10 +152,11 @@ export function noterDepart(etat: object) {
 
 export const stockage: StateStorage = {
   getItem: (nom) => {
+    nomConnu = nom
     connu = lire(nom)
     preserver(nom, connu)
     base = etats(connu)
-    return connu
+    return connu !== null && base ? emballer(connu, base) : connu
   },
   setItem: (nom, texte) => {
     if (muet) return
@@ -153,7 +191,7 @@ export function ecritAilleurs(nom: string): unknown {
   if (!depart || !ici || Date.now() - ecritA > RETARD) return lu
   const reuni = reunir(depart, ici, lu)
   // Ce qu'on vient de prendre à l'autre n'est pas un changement d'ici.
-  depart = Object.fromEntries(Object.keys(reuni).map((cle) => [cle, pareil(reuni[cle], lu[cle]) ? lu[cle] : depart![cle]]))
+  depart = { ...Object.fromEntries(Object.keys(reuni).map((cle) => [cle, pareil(reuni[cle], lu[cle]) ? lu[cle] : depart![cle]])), ...departApres(depart, reuni, lu) }
   // L'autre n'avait pas vu notre dernier appui : on le remet sur l'appareil.
   if (!pareil(reuni, { ...reuni, ...lu })) ecrire(nom, emballer(texte, reuni))
   return reuni

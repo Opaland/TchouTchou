@@ -28,6 +28,7 @@ function apport(ici: Donnees, { donnees }: Completion): string {
   const a = contenu(ici)
   const b = contenu(donnees)
   const plus: Contenu = {
+    caisses: (b.caisses ?? 1) - (a.caisses ?? 1),
     rails: b.rails - a.rails, autres: b.autres - a.autres, vehicules: b.vehicules - a.vehicules, circuits: b.circuits - a.circuits,
     defis: b.defis - a.defis, etoiles: b.etoiles - a.etoiles, ecartes: b.ecartes - a.ecartes, decors: b.decors - a.decors, piece: b.piece && !a.piece, enCours: b.enCours && !a.enCours,
   }
@@ -44,6 +45,7 @@ const pluriel = (n: number, mot: string, suite = '') => `${n} ${mot}${n > 1 ? 's
 /** « 86 rails, 4 circuits gardés et une pièce dessinée » ; chaîne vide s'il n'y a rien. */
 export function dire(c: Contenu): string {
   const parts = [
+    c.caisses ? pluriel(c.caisses, 'caisse') : '',
     c.rails > 0 ? pluriel(c.rails, 'rail') : '',
     c.autres > 0 ? pluriel(c.autres, 'autre', 'pièce') : '',
     c.vehicules > 0 ? pluriel(c.vehicules, 'véhicule') : '',
@@ -112,7 +114,7 @@ export function CopieDonnees() {
   const enregistrer = (suite = false) => {
     const maintenant = Date.now()
     const donnees = useMagasin.getState()
-    const nom = nomDeFichier(maintenant)
+    const nom = nomDeFichier(maintenant, { nom: donnees.nomCaisse, autres: donnees.autresCaisses.length })
     telecharger(ecrireCopie(donnees, maintenant, lireJeu()), 'application/json', nom)
     if (!suite) setLue(null)
     const quoi = dire(contenu(donnees))
@@ -206,7 +208,7 @@ export function CopieDonnees() {
     <div className="copie">
       <p>
         {typo(
-          'Tout reste sur cet appareil, et nulle part ailleurs. Une copie dans un fichier fait passer la caisse, les mesures, la pièce, les circuits gardés et leurs décors sur un autre appareil, ou les sauve d’un ménage du navigateur.',
+          'Tout reste sur cet appareil, et nulle part ailleurs. Une copie dans un fichier fait passer toutes vos caisses et leurs noms, les mesures, la pièce, les circuits gardés et leurs décors sur un autre appareil, ou les sauve d’un ménage du navigateur.',
         )}
       </p>
       <div className="actions">
@@ -262,7 +264,7 @@ export function CopieDonnees() {
             {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${apporte}`)}
           </p>
           <p>
-            <strong>{typo(ici ? `Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : 'Cet appareil est vide : rien ne sera perdu.')}</strong>
+            <strong>{typo(ici ? `${etat.autresCaisses.length > 0 && lue.donnees.autresCaisses.length === 0 ? 'Elle ne contient qu’une seule caisse. ' : ''}Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : 'Cet appareil est vide : rien ne sera perdu.')}</strong>
           </p>
           <div className="actions">
             <button type="button" className="bouton principal" onClick={remplacer}>

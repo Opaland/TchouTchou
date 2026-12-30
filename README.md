@@ -23,7 +23,11 @@ navigateur est imitée dans les essais.
   droit (un passage à niveau et une très petite droite à la place d'une droite
   courte, par exemple) et le plan comme la vue en relief les dessinent. Une
   caisse comptée ailleurs s'y verse par un lien (`#caisse=…`), après
-  confirmation.
+  confirmation, ou devient une caisse de plus ; « Envoyer ma caisse » fabrique ce
+  lien et son QR code (pas encore visé avec un vrai téléphone).
+- **Plusieurs caisses**, jusqu'à vingt : chacune a son nom, ses rails, ses trains et
+  son « Annuler ». Les circuits gardés, le montage en cours, l'atelier, la pièce, les
+  mesures, les réglages et la mémoire des idées déjà vues sont communs.
 - **Mes trains**, dans « Mes rails » : le nombre de locomotives, de wagons de
   marchandises et de voitures de voyageurs ; en relief, la caisse dit combien
   de véhicules suivent et le train choisi à quoi ils ressemblent (sept au
@@ -252,11 +256,14 @@ traceur.
 
 La **copie de secours** (Réglages) est un fichier que l'application écrit sur
 l'appareil et ne transmet à personne : c'est à la famille de le garder ou de
-le passer. Il contient la caisse, les trains, les mesures, le plan de la pièce, les défis
+le passer. Il contient toutes les caisses et leurs noms, les trains, les mesures, le plan de la pièce, les défis
 réussis, les étoiles du jeu, les circuits écartés, les décors posés et les circuits
 gardés, donc leurs noms. L'enregistrement et la reprise du fichier
 n'ont été essayés que dans le navigateur de test, pas sur un vrai téléphone ni
 dans l'application installée.
+
+Le **nom d'une caisse** reste sur l'appareil et dans cette copie : le lien « Envoyer ma
+caisse » ne le contient pas, et il ne part jamais chez Anthropic.
 
 Deux choses peuvent quitter l'appareil, et seulement quand le parent le demande
 et le confirme. Pour **demander à Claude**, la phrase écrite, la liste des

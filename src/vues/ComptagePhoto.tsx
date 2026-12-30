@@ -137,7 +137,7 @@ function Ligne({ piece, quantite, confiance, regler }: { piece: TypePiece; quant
 }
 
 export function ComptagePhoto() {
-  const { cotes, inventaire, ajouter, remplacerInventaire, arreterAnnulation, aller } = useMagasin()
+  const { cotes, inventaire, idCaisse, ajouter, remplacerInventaire, arreterAnnulation, aller } = useMagasin()
   const { cle } = useCle()
   const c = useComptage()
   const { photos, etape, souci, resultat, quantites } = c
@@ -324,7 +324,7 @@ export function ComptagePhoto() {
                 onClick={() => {
                   remplacerInventaire(contenu)
                   arreterAnnulation()
-                  c.verser(inventaire)
+                  c.verser(inventaire, idCaisse)
                 }}
               >
                 Oui, remplacer
@@ -351,7 +351,7 @@ export function ComptagePhoto() {
               onClick={() => {
                 ajouter(contenu)
                 arreterAnnulation()
-                c.verser(inventaire)
+                c.verser(inventaire, idCaisse)
               }}
             >
               <Icone nom="caisse" />

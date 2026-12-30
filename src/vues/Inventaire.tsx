@@ -1,6 +1,8 @@
 import type { CaisseProposee } from '../domaine/lien-caisse'
 import { useRetour } from '../etat/retour'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { nomVisible } from '../domaine/caisses'
+import { CAISSES_MAX } from '../domaine/sauvegarde'
 import { totalMateriel, VEHICULES } from '../domaine/materiel'
 import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
@@ -8,6 +10,7 @@ import { memeCaisse, useComptage } from '../etat/comptage'
 import { sansRepetition, useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
 import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
+import { Caisses, EnvoyerCaisse } from './Caisses'
 import { ComptagePhoto } from './ComptagePhoto'
 import { Icone } from './Icone'
 import { AccesInstaller } from './Installer'
@@ -33,6 +36,8 @@ function contenuDe({ inventaire, materiel }: CaisseProposee): string {
 
 /** L'annulation retrouvée en ouvrant l'application : ce changement-là peut dater de plusieurs jours. */
 const avantOuverture = useMagasin.getState().avant
+/** De même pour les annulations retrouvées en passant d'une caisse à l'autre. */
+const retrouvees = new WeakSet<object>(avantOuverture ? [avantOuverture] : [])
 
 /** Un doigt qui tapote ne retombe pas au pixel près. */
 const MEME_ENDROIT = 40
@@ -67,7 +72,7 @@ function useAnnonceNombre() {
 }
 
 export function Inventaire() {
-  const { inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, materielAvant, plusAvant, annuler, montrerReves, montrerCroiser } = useMagasin()
+  const { idCaisse, nomCaisse, autresCaisses, inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, materielAvant, plusAvant, annuler, montrerReves, montrerCroiser } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const index = useMemo(() => indexer(pieces), [pieces])
   const rails = totalVoie(inventaire, index)
@@ -79,7 +84,8 @@ export function Inventaire() {
   const parPhoto = comptage.ouvert
   const { verse, accuserVersement, versee, lacherVerse } = comptage
   /** Annuler ce changement, c'est annuler le versement du comptage : il sera rendu à relire. */
-  const versementRetenu = versee !== null && memeCaisse(plusAvant[0]?.inventaire ?? avant, versee.avant)
+  const verseeIci = versee !== null && (versee.caisse === undefined || versee.caisse === idCaisse)
+  const versementRetenu = verseeIci && memeCaisse(plusAvant[0]?.inventaire ?? avant, versee.avant)
   const rendable = versementRetenu && plusAvant.length === 0
   /** La caisse rendue par la dernière annulation : tant qu'elle n'a pas changé, le bandeau garde sa place sous le doigt. */
   const [rendue, setRendue] = useState<typeof inventaire | null>(null)
@@ -100,7 +106,11 @@ export function Inventaire() {
     if (!caisseProposee && !lienIllisible) return
     demandeLien.current?.focus({ preventScroll: true })
     // Les deux réponses à l'écran, au-dessus de la barre collée : une image plus tard, quand sa hauteur est connue.
-    const image = requestAnimationFrame(() => demandeLien.current?.querySelector('.actions')?.scrollIntoView({ block: 'nearest' }))
+    // La question d'abord : reçue en bas de la page, elle montrait ses réponses et cachait son titre.
+    const image = requestAnimationFrame(() => {
+      demandeLien.current?.scrollIntoView({ block: 'nearest' })
+      demandeLien.current?.querySelector('.actions')?.scrollIntoView({ block: 'nearest' })
+    })
     return () => cancelAnimationFrame(image)
   }, [caisseProposee, lienIllisible])
 
@@ -117,8 +127,8 @@ export function Inventaire() {
 
   // La caisse a changé autrement depuis le versement : il ne s'annule plus, le comptage versé n'a plus à être gardé.
   useEffect(() => {
-    if (versee && !versementRetenu) lacherVerse()
-  }, [versee, versementRetenu, lacherVerse])
+    if (verseeIci && !versementRetenu) lacherVerse()
+  }, [verseeIci, versementRetenu, lacherVerse])
 
   // La question s'ouvre sous les yeux ; refermée par « Non », elle rend le focus au bouton qui l'a ouverte.
   useEffect(() => {
@@ -216,7 +226,7 @@ export function Inventaire() {
   const annulation = (avant || toutAnnule) && (
     <p className={enBarre ? 'annulation' : 'avis annulation'} role="status" tabIndex={-1} ref={bandeau}>
       <span className="dit">
-        {typo(`${toutAnnule ? 'La caisse est comme avant' : avant === avantOuverture ? 'Dernier changement de la caisse' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.${partis > 1 ? ' Les trains sont partis aussi.' : partis === 1 ? ' Le véhicule est parti aussi.' : ''}`)}
+        {typo(`${toutAnnule ? 'La caisse est comme avant' : avant && retrouvees.has(avant) ? 'Dernier changement de la caisse' : 'La caisse vient de changer'} : ${pluriel(tout, 'pièce')}${vehicules > 0 ? ` et ${pluriel(vehicules, 'véhicule')}` : ''} maintenant.${partis > 1 ? ' Les trains sont partis aussi.' : partis === 1 ? ' Le véhicule est parti aussi.' : ''}`)}
       </span>
       <button
         type="button"
@@ -250,11 +260,21 @@ export function Inventaire() {
             : `${pluriel(tout, 'pièce')} dans la caisse, dont ${pluriel(rails, 'rail')}${vehicules > 0 ? `, et ${pluriel(vehicules, 'véhicule')}` : ''}.`)}
       </p>
 
+      <Caisses
+        change={() => {
+          const a = useMagasin.getState().avant
+          if (a) retrouvees.add(a)
+          setEnBarre(false)
+          setRendue(null)
+          taire()
+        }}
+      />
+
       {!enBarre && annulation}
 
       {caisseProposee && (
         <div className="avis alerte question" role="group" aria-labelledby="titre-lien-caisse" tabIndex={-1} ref={demandeLien}>
-          <h2 id="titre-lien-caisse">{typo('Remplacer la caisse par celle du lien ?')}</h2>
+          <h2 id="titre-lien-caisse">{typo(autresCaisses.length > 0 ? `Remplacer « ${nomVisible(nomCaisse)} » par la caisse du lien ?` : 'Remplacer la caisse par celle du lien ?')}</h2>
           <p>{typo(`Ce lien contient ${contenuDe(caisseProposee)}. La caisse d’aujourd’hui sera remplacée, et cela pourra s’annuler.${Object.keys(materiel).some((g) => materiel[g as keyof typeof materiel] > 0 && !(g in caisseProposee.materiel)) ? ' Les véhicules que le lien ne cite pas restent.' : ''}`)}</p>
           {caisseProposee.illisibles && (
             <p>
@@ -278,6 +298,17 @@ export function Inventaire() {
           >
               Non, garder la mienne
             </button>
+            {/* Sur une caisse vide, il n'y a rien à mettre de côté. */}
+            {(tout > 0 || vehicules > 0) && autresCaisses.length < CAISSES_MAX - 1 && (
+              <button type="button" className="bouton"
+              onClick={() => {
+                rendreFocus.current = 'titre'
+                repondreCaisse('ajouter')
+              }}
+            >
+                En faire une caisse de plus
+              </button>
+            )}
           </div>
           {/* Après les réponses : une longue caisse ne chasse pas la question hors d'un petit écran. */}
           <ul className="contenu-lien">
@@ -326,7 +357,7 @@ export function Inventaire() {
       )}
       {comptage.resultat && !oubli && (
         <div className="avis" role="status">
-          <p>{typo('Un comptage par photo attend d’être relu : il n’est pas encore dans la caisse.')}</p>
+          <p>{typo(`Un comptage par photo attend d’être relu : il n’est pas encore dans la caisse.${autresCaisses.length > 0 ? ` Il ira dans celle qui est ouverte, « ${nomVisible(nomCaisse)} ».` : ''}`)}</p>
           <div className="actions">
             <button
               type="button"
@@ -497,6 +528,8 @@ export function Inventaire() {
         </button>
       </div>
       <p className="note">{typo('Une analyse par photo est un service payant, à part de l’application : elle demande une clé, à saisir dans Réglages.')}</p>
+
+      <EnvoyerCaisse />
 
       {/* Un compteur atteint au clavier s'arrête au-dessus de la barre, pas dessous. */}
       <div

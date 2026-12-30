@@ -2,6 +2,7 @@ import { aSortir, tunnelsPoses } from '../domaine/validation'
 import { Coeur } from './Coeur'
 import { useRetour } from '../etat/retour'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { nomVisible } from '../domaine/caisses'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import { pasEmployees, totalUtile } from '../domaine/couverture'
 import { borner, type Voulu } from '../domaine/demande'
@@ -206,7 +207,7 @@ function Laissees({ circuits, cat, inventaire }: { circuits: Circuit[]; cat: Cat
 }
 
 export function Idees() {
-  const { inventaire, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, montesRetires, marquage } = useMagasin()
+  const { inventaire, nomCaisse, cotes, piece, pieceAvant, propositions, graine, definirPropositions, definirPiece, remettrePiece, aller, favoris, ecartes, montesRetires, marquage } = useMagasin()
   const voulu = useMagasin((s) => s.voulu)
   const neufs = useMagasin((s) => s.neufs)
   const grand = useMagasin((s) => s.grand)
@@ -242,6 +243,7 @@ export function Idees() {
   }
   // Pourquoi rien ne tient, et pour quelle pièce on l'a cherché.
   const [cause, setCause] = useState<({ piece: Piece | null; demande: Voulu } & Explication) | null>(null)
+  const plusieurs = useMagasin((s) => s.autresCaisses.length > 0)
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const demande = useMemo(() => borner(voulu, inventaire, cat), [voulu, inventaire, cat])
   const exige = Object.keys(demande).length > 0
@@ -406,7 +408,7 @@ export function Idees() {
         {typo(
           essai
             ? `Des idées pour un coffret ${COFFRET_ESSAI.nom.replace(/ \(.*/, '')}, en attendant ${Object.keys(inventaire).length === 0 ? 'votre caisse' : 'les rails de votre caisse'}.`
-            : `Des circuits fermés, faits avec une partie des ${rails} rails de votre caisse.`,
+            : `Des circuits fermés, faits avec une partie des ${rails} rails de ${plusieurs ? `« ${nomVisible(nomCaisse)} »` : 'votre caisse'}.`,
         )}
       </p>
       {/* Pas pendant la recherche : ils passeraient sous le premier circuit une demi-seconde plus tard, et tout sauterait sous le doigt. */}

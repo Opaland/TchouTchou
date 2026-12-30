@@ -34,6 +34,8 @@ interface Relecture {
 /** Un comptage versé, et la caisse telle qu'elle était juste avant : c'est à elle qu'on reconnaît son annulation. */
 export interface Verse extends Relecture {
   avant: Inventaire
+  /** Le numéro de la caisse où il a été versé : regarder une autre caisse ne le fait pas oublier. */
+  caisse?: number
 }
 
 /** Deux caisses au même contenu, quel que soit l'ordre des pièces ; une pièce à zéro vaut une pièce absente. */
@@ -75,7 +77,7 @@ interface EtatComptage {
   /** Le comptage est abandonné : plus rien n'est gardé. */
   oublier: () => void
   /** Le comptage vient d'être versé dans la caisse, qui valait `avant` : il reste de côté tant que cela peut s'annuler. */
-  verser: (avant: Inventaire) => void
+  verser: (avant: Inventaire, caisse?: number) => void
   /** Le versement est annulé : le comptage attend de nouveau d'être relu. */
   rendre: () => void
   /** Le versement ne peut plus s'annuler : le comptage versé n'est plus gardé. */
@@ -132,7 +134,7 @@ function relire(nom: string): Verse | null {
     const resultat = assainirComptage(o.resultat, ids)
     const nombres = (v: unknown) => assainirComptage({ quantites: v, confiances: {}, remarques: [] }, ids)?.quantites
     const quantites = nombres(o.quantites)
-    return resultat && quantites ? { resultat, quantites, avant: nombres(o.avant) ?? {} } : null
+    return resultat && quantites ? { resultat, quantites, avant: nombres(o.avant) ?? {}, ...(typeof o.caisse === 'number' ? { caisse: o.caisse } : {}) } : null
   } catch {
     return null
   }
@@ -257,11 +259,11 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
     marquerEnvoi(false)
     set({ ...VIDE })
   },
-  verser: (avant) => {
+  verser: (avant, caisse) => {
     const { resultat, quantites, photos } = get()
     if (!resultat) return
     photos.forEach((p) => URL.revokeObjectURL(p.apercu))
-    const versee = { resultat, quantites, avant }
+    const versee = { resultat, quantites, avant, caisse }
     garder(null)
     marquerEnvoi(false)
     garderVerse(versee)

@@ -1,3 +1,4 @@
+import { completerCaisses, ouvrirParmi, toutes, type Caisses } from './caisses'
 import type { Circuit } from './circuit'
 import { CIRCUITS_DECORES_MAX } from './decor-pose'
 import { ECARTES_MAX, estEcarte } from './ecartes'
@@ -101,6 +102,19 @@ function ajouterEcartes(ici: Circuit[], lus: Circuit[], favoris: Favori[]): Circ
 /** Les anciens d'abord : au-delà du fond, ce sont eux qui sortent, jamais ceux d'ici. */
 const reunir = (lus: string[], ici: string[], max: number) => [...new Set([...lus.filter((x) => !ici.includes(x)), ...ici])].slice(-max)
 
+/** Les caisses de même numéro se réunissent, les autres s'ajoutent. Un appareil encore vide prend celles du fichier telles quelles. */
+function ajouterCaisses(ici: Donnees, lu: Donnees) {
+  const liste = (d: Donnees) => toutes({ ...(d as Donnees & Partial<Caisses>), avant: null, materielAvant: null, plusAvant: [] })
+  const vide = ici.autresCaisses.length === 0 && !ici.nomCaisse && Object.keys(ici.inventaire).length === 0 && Object.values(ici.materiel).every((n) => n === 0)
+  const { idCaisse, nomCaisse, inventaire, materiel, autresCaisses } = vide
+    ? ouvrirParmi(liste(lu), lu.idCaisse)
+    : ouvrirParmi(
+        completerCaisses(liste(ici), liste(lu), (a, b) => ({ ...a, nom: a.nom || b.nom, inventaire: plusGrand(a.inventaire, b.inventaire), materiel: plusGrand(a.materiel, b.materiel), avant: null, materielAvant: null, plusAvant: [] })),
+        ici.idCaisse,
+      )
+  return { idCaisse, nomCaisse, inventaire, materiel, autresCaisses }
+}
+
 export function completer(ici: Donnees, lu: Donnees): Completion {
   const reste: Reste[] = []
   const { favoris, sansPlace } = ajouterFavoris(ici.favoris, lu.favoris)
@@ -125,8 +139,7 @@ export function completer(ici: Donnees, lu: Donnees): Completion {
     donnees: {
       ...ici,
       ...atelier,
-      inventaire: plusGrand(ici.inventaire, lu.inventaire),
-      materiel: plusGrand(ici.materiel, lu.materiel),
+      ...ajouterCaisses(ici, lu),
       cotes: mesurees ? ici.cotes : lu.cotes,
       favoris,
       piece: ici.piece ?? lu.piece,
