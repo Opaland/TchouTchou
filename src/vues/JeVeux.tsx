@@ -42,6 +42,12 @@ const liste = (voulu: Voulu) => Object.entries(voulu).map(([id, n]) => combien(i
 
 /** Le bouton qui ouvre le panneau reste toujours là : le focus y revient quand un bouton s'en va. */
 const OUVRIR = 'bouton-je-veux'
+
+/** « 1 tunnel et 2 piliers » : ce qui accompagne les rails d'un circuit, ou rien. */
+export function direAvecLeRail(besoin: Inventaire): string {
+  return ['tunnel', 'pilier'].flatMap((id) => ((besoin[id] ?? 0) > 0 ? [combien(id, besoin[id]!)] : [])).join(' et ')
+}
+
 function toutAutoriser() {
   useMagasin.getState().definirVoulu({})
   useMagasin.getState().definirNeufs(false)
@@ -92,7 +98,8 @@ function Rayon({ nom, voulu, children }: { nom: string; voulu: Voulu; children: 
   const [ouvert, setOuvert] = useState(Object.keys(voulu).length > 0)
   return (
     <details className="rayon" open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)}>
-      <summary>{typo([nom, liste(voulu)].filter(Boolean).join(' : '))}</summary>
+      {/* Ouvert, les nombres sont dessous : le titre ne les répète pas (issue 884). */}
+      <summary>{typo([nom, !ouvert && liste(voulu)].filter(Boolean).join(' : '))}</summary>
       <ul className="pieces" aria-label={nom}>
         {children}
       </ul>
@@ -136,17 +143,20 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
     reglerVoulu(suite)
   }
 
+  // « Tout autoriser » sur la ligne de ce qu'il défait : dans la rangée du dessous, il poussait « Inventer » et le train plus bas.
+  // Panneau ouvert, elle est sous les compteurs : au-dessus, le premier choix les faisait descendre sous le doigt (issue 442).
+  const laDemande = (posee || neufs || grand) && (
+    <div className="demande-posee">
+      <p>{typo(`Je veux ${phrase}.`)}</p>
+      <button type="button" className="bouton" onClick={toutAutoriser}>
+        Tout autoriser
+      </button>
+    </div>
+  )
+
   return (
     <div className="je-veux">
-      {/* « Tout autoriser » sur la ligne de ce qu'il défait : dans la rangée du dessous, il poussait « Inventer » et le train plus bas. */}
-      {(posee || neufs || grand) && (
-        <div className="demande-posee">
-          <p>{typo(`Je veux ${phrase}.`)}</p>
-          <button type="button" className="bouton" onClick={toutAutoriser}>
-            Tout autoriser
-          </button>
-        </div>
-      )}
+      {!ouvert && laDemande}
       <div className="actions">
         <button id={OUVRIR} type="button" className="bouton" aria-expanded={ouvert} aria-controls="panneau-je-veux" onClick={() => (ouvert ? fermer() : setOuvert(true))}>
           {ouvert ? 'Fermer « Je veux… »' : 'Je veux…'}
@@ -205,6 +215,7 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
               </Rayon>
             )
           })}
+          {laDemande}
           <div className="actions">
             <button type="button" className="bouton principal" onClick={voirLesIdees}>
               Voir les idées

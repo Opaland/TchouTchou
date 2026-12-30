@@ -31,7 +31,7 @@ const SOUCIS: Record<Souci, { texte: string; reessayer: boolean }> = {
   },
   delai: { texte: 'Le service n’a pas répondu à temps. L’analyse a pu être comptée sur votre compte Anthropic.', reessayer: true },
   refus: { texte: 'Le modèle a refusé d’analyser ces photos. Essayez avec des photos où l’on ne voit que les rails.', reessayer: true },
-  illisible: { texte: 'La réponse était illisible. Vous pouvez réessayer.', reessayer: true },
+  illisible: { texte: 'La réponse était illisible. L’analyse a pu être comptée sur votre compte Anthropic. Vous pouvez réessayer.', reessayer: true },
   version: { texte: 'Le service ne comprend plus la demande de cette version de l’application. Réessayer n’y changera rien : mettez l’application à jour, ou comptez à la main.', reessayer: false },
   lourd: { texte: 'Ces photos sont trop lourdes pour un seul envoi. Retirez‑en, puis réessayez.', reessayer: true },
   autre: { texte: 'L’analyse n’a pas abouti, sans que le service dise pourquoi. Vous pouvez réessayer une fois ; sinon, comptez à la main.', reessayer: true },

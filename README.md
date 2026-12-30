@@ -262,6 +262,8 @@ et le confirme. Pour **demander à Claude**, la phrase écrite, la liste des
 rails de la caisse et les circuits trouvés partent chez Anthropic ; n'y écrire
 aucun nom. Pour **compter la caisse**, les photos choisies, la liste des
 pièces et les mesures des rails partent chez Anthropic, avec sa propre clé.
+Comme toute requête web, ces demandes portent aussi le nom et la version du
+navigateur, le type d'appareil et l'adresse du site.
 Les photos sont réduites et redessinées avant l'envoi, et l'application n'en
 garde aucune. Anthropic les traite, et peut les conserver, selon
 [ses propres règles](https://www.anthropic.com/legal/privacy) ; si le modèle

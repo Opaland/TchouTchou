@@ -21,7 +21,7 @@ import { useCaisseDesAppuis } from './caisse'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { Icone } from './Icone'
-import { Bilan, combien, Contient, DemandeAjustee, JeVeux, RienAvecDemande, type Explication, revoirLesMontes } from './JeVeux'
+import { Bilan, Contient, DemandeAjustee, direAvecLeRail, JeVeux, RienAvecDemande, type Explication, revoirLesMontes } from './JeVeux'
 import { MaPiece } from './MaPiece'
 import { BOITE_PLEINE, MarqueMonte } from './Monte'
 import { PlanAnime } from './PlanAnime'
@@ -33,11 +33,6 @@ export const DIFFICULTES = { 1: 'Facile', 2: 'Moyen', 3: 'Pour les grands' } as 
 
 export function cm(mm: number): string {
   return `${Math.round(mm / 10)}\u00a0cm`
-}
-
-/** « 1 tunnel et 2 piliers » : ce qui accompagne les rails d'un circuit, ou rien. */
-function direAvecLeRail(besoin: Inventaire): string {
-  return ['tunnel', 'pilier'].flatMap((id) => ((besoin[id] ?? 0) > 0 ? [combien(id, besoin[id]!)] : [])).join(' et ')
 }
 
 const CAUSES: Record<Exclude<Cause, 'demande' | 'ecartes'>, string> = {
@@ -250,11 +245,17 @@ export function Idees() {
   const exige = Object.keys(demande).length > 0
   // Une idée déjà gardée ou déjà montée se reconnaît à sa forme, même sortie d'un nouveau tirage ou venue d'un lien.
   const gardes = useMemo(() => parForme(favoris), [favoris])
-  // Ce qui est déjà monté passe après ce qui reste à découvrir.
+  // Ce qui est déjà monté passe après ce qui reste à découvrir : rangé à l'arrivée du lot. « Ne plus garder » un circuit
+  // monté ne déplace pas sa carte, un second appui tomberait sur une autre (issue 415).
+  const [range, setRange] = useState<{ lot: typeof propositions; montes: Set<string> }>({ lot: null, montes: new Set() })
+  if (range.lot !== propositions) {
+    setRange({ lot: propositions, montes: new Set((propositions ?? []).filter((p) => gardes.get(signature(p.circuit))?.monte).map((p) => p.circuit.id)) })
+  }
   const idees = useMemo(() => {
     const avecGarde = (propositions ?? []).filter((p) => !estEcarte(ecartes, p.circuit)).map((p) => ({ p, garde: gardes.get(signature(p.circuit)) }))
-    return [...avecGarde.filter((i) => !i.garde?.monte), ...(neufs && totalVoie(inventaire, cat) > 0 ? [] : avecGarde.filter((i) => i.garde?.monte))]
-  }, [propositions, gardes, ecartes, neufs, inventaire, cat])
+    const montres = neufs && totalVoie(inventaire, cat) > 0 ? avecGarde.filter((i) => !i.garde?.monte) : avecGarde
+    return [...montres.filter((i) => !range.montes.has(i.p.circuit.id)), ...montres.filter((i) => range.montes.has(i.p.circuit.id))]
+  }, [propositions, gardes, ecartes, neufs, inventaire, cat, range])
   // Caisse sans rails : plutôt qu'un écran vide, des circuits pour un coffret courant, et on le dit.
   const essai = totalVoie(inventaire, cat) === 0
   // Sans caisse, « Je veux… » n'est pas là : sa case ne doit pas agir en cachette.
