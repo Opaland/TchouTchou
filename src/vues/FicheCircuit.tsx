@@ -56,9 +56,11 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, ouvrir, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, reves, vignette, montage: enRoute, ajouter, direAjout } = useMagasin()
+  const { cotes, inventaire, favoris, basculerFavori, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, reves, vignette, montage: enRoute, ajouter, direAjout, paire, refermer } = useMagasin()
+  // Ouvert depuis « Un deuxième circuit avec le reste » : on revient au premier, qui n'est peut-être rangé nulle part.
+  const second = paire !== null && !paire.revenu
   // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
-  useRetour(true, () => ouvrir(null))
+  useRetour(true, refermer)
   const aSortirTitre = useRef<HTMLHeadingElement>(null)
   const sansDoubleAppui = useSansDoubleAppui()
   // Un circuit déjà en cours dans l'atelier : on demande avant de le remplacer.
@@ -98,13 +100,17 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Les rails mis à la place de ceux qu'on n'a pas : le plan, les listes et le guide les suivent.
   const code = encoder(circuit)
   const [echange, setEchange] = useState<{ code: string; elements: Element[] } | null>(() => {
-    const repris = reprise(useMagasin.getState().montage, circuit)?.elements
+    const repris = reprise(useMagasin.getState().montage, circuit)?.elements ?? (paire?.revenu ? paire.adapte : null)
     return repris ? { code, elements: repris } : null
   })
   const adapte = echange?.code === code ? echange.elements : null
   const suivi = useMemo(() => (adapte ? { ...circuit, elements: adapte } : circuit), [circuit, adapte])
   // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
   const dejaLui = enCours?.origine === encoder({ ...suivi, elements: versGestes(suivi.elements) })
+  // Revenu du deuxième circuit, tout est rendu : le reste de la caisse peut changer sans y ramener de nouveau.
+  useEffect(() => {
+    if (useMagasin.getState().paire?.revenu) useMagasin.setState({ paire: null })
+  }, [])
   // La sorte dont on lit la proposition, sous sa ligne de la liste.
   const [sansElle, setSansElle] = useState<string | null>(null)
   // Le code imprimé rouvre ce que la feuille montre.
@@ -220,15 +226,15 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
   return (
     <section className="page fiche">
-      <button type="button" className="retour" onClick={() => ouvrir(null)}>
+      <button type="button" className="retour" onClick={refermer}>
         <Icone nom="retour" />
-        {defis ? 'Retour aux défis' : collection ? 'Retour à la collection' : reves ? 'Retour aux rêves' : 'Retour aux circuits'}
+        {second ? 'Retour au premier circuit' : defis ? 'Retour aux défis' : collection ? 'Retour à la collection' : reves ? 'Retour aux rêves' : 'Retour aux circuits'}
       </button>
       <h1 ref={titre} tabIndex={-1}>
         {typo(circuit.nom)}
       </h1>
       <p className="chapo">
-        {collection && vignette && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
+        {collection && vignette && !second && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
         {typo(`${suivi.elements.length} rails${infos.appuis ? ` et ${infos.appuis}` : ''}`)}, {cm(infos.taille.largeur)} sur {cm(infos.taille.profondeur)} au sol.
       </p>
       {/* Le circuit inventé dans l'atelier avait la forme de celui-ci : on n'en a pas rangé un second, et on le dit. */}
@@ -411,7 +417,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       {caisseConnue && <CompteCaisse inventaire={inventaire} besoin={infos.besoin} cat={cat} />}
       {/* Quand il manque des rails à celui-ci, on n'en propose pas un second. */}
       {caisseConnue && !manque && totalVoie(resteLibre, cat) > 0 && (
-        <DeuxiemeCircuit key={JSON.stringify([circuit.id, encoder(suivi), resteLibre, cotes, piece])} premier={suivi} reste={resteLibre} cat={cat} cotes={cotes} piece={piece} />
+        <DeuxiemeCircuit key={JSON.stringify([circuit.id, encoder(suivi), resteLibre, cotes, piece])} premier={suivi} origine={circuit} adapte={adapte} reste={resteLibre} cat={cat} cotes={cotes} piece={piece} />
       )}
 
       <div className="actions">

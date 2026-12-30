@@ -85,6 +85,11 @@ interface Etat extends Donnees {
   remettrePiece: () => void
   aller: (o: Onglet) => void
   ouvrir: (c: Circuit | null, vue?: VueCircuit) => void
+  /** Le circuit d'où l'on a ouvert « le deuxième », tant que la fiche de l'un des deux est ouverte. Jamais gardé sur l'appareil. */
+  paire: Paire | null
+  ouvrirDeuxieme: (paire: Omit<Paire, 'revenu'>) => void
+  /** Referme la fiche : celle du deuxième circuit rend le premier, les autres rendent la liste. */
+  refermer: () => void
   regler: (id: string, quantite: number) => void
   /** Compte ses locomotives, ses wagons ou ses voitures. */
   reglerMateriel: (genre: GenreVehicule, quantite: number) => void
@@ -161,6 +166,17 @@ interface Etat extends Donnees {
   oublierMontage: () => void
   /** Les décors posés à la main sur ce circuit. */
   definirDecors: (circuit: Circuit, liste: DecorPose[]) => void
+}
+
+export interface Paire {
+  premier: Circuit
+  /** Ses rails échangés, s'il en a : le montage du deuxième prend la place où ils étaient retenus. */
+  adapte: Element[] | null
+  /** Le deuxième circuit tel qu'il a été trouvé, et le reste de la caisse pour lequel il vaut. */
+  trouve: Proposition
+  reste: string
+  /** On est de retour sur le premier. */
+  revenu: boolean
 }
 
 interface MemoireAvant {
@@ -470,11 +486,22 @@ export const useMagasin = create<Etat>()(
         }),
       aller: (onglet) => {
         oublierFragment()
-        set({ onglet, ouvert: null, defis: false, collection: false, reves: false, croiser: false, ecartesDeplies: false, marquage: null, oublies: [], dejaGarde: null, recu: null, ajustement: null })
+        set({ onglet, ouvert: null, defis: false, collection: false, reves: false, croiser: false, ecartesDeplies: false, marquage: null, paire: null, oublies: [], dejaGarde: null, recu: null, ajustement: null })
       },
       ouvrir: (ouvert, vue = 'plan') => {
         if (!ouvert) oublierFragment()
-        set({ ouvert, vueOuverture: vue, marquage: null, dejaGarde: null, recu: null })
+        set({ ouvert, vueOuverture: vue, marquage: null, dejaGarde: null, recu: null, paire: null })
+      },
+      paire: null,
+      ouvrirDeuxieme: (paire) => {
+        get().ouvrir(paire.trouve.circuit)
+        set({ paire: { ...paire, revenu: false } })
+      },
+      refermer: () => {
+        const { paire, ouvrir } = get()
+        const retour = paire && !paire.revenu
+        ouvrir(retour ? paire.premier : null)
+        if (retour) set({ paire: { ...paire, revenu: true } })
       },
       regler: (id, quantite) =>
         set((s) => {
@@ -685,6 +712,7 @@ export const useMagasin = create<Etat>()(
             ...(s.horsDefi ? { ...quitterDefi(s), essais: s.essais.filter((b) => b.defi !== s.brouillon?.defi) } : { brouillon: null, brouillonAvant: null }),
             atelier: false,
             ouvert: circuit,
+            paire: null,
             vueOuverture: 'plan',
             onglet: 'favoris',
             marquage: null,
@@ -769,6 +797,7 @@ export function recevoir(circuit: Circuit, ranger = true) {
       ...quitterDefi(s),
       ...(repris ? { oublies: repris.oublies } : {}),
       ouvert: circuit,
+      paire: null,
       vueOuverture: 'plan',
       atelier: false,
       defis: false,
