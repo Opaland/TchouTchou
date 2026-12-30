@@ -214,22 +214,26 @@ export function Idees() {
   const neufs = useMagasin((s) => s.neufs)
   const grand = useMagasin((s) => s.grand)
   const pieceVenue = useMagasin((s) => s.pieceVenue)
-  const [edition, setEdition] = useState(false)
+  // « Ma pièce » est dans le magasin : on la retrouve après un rechargement (issue 177).
+  const edition = useMagasin((s) => s.pieceOuverte)
+  const montrerPiece = useMagasin((s) => s.montrerPiece)
   const titre = useRef<HTMLHeadingElement>(null)
   const liste = useRef<HTMLUListElement>(null)
-  const fermer = () => {
-    setEdition(false)
-    // On retrouve les idées par le haut, titre à l'écran, et le clavier y reprend.
-    requestAnimationFrame(() => {
+  const fermer = () => montrerPiece(false)
+  // On retrouve les idées par le haut, titre à l'écran, et le clavier y reprend ; fermée par le wagon « Idées », il reste sur lui.
+  const editait = useRef(edition)
+  useEffect(() => {
+    if (editait.current && !edition) {
       window.scrollTo(0, 0)
-      titre.current?.focus({ preventScroll: true })
-    })
-  }
+      if (document.activeElement === document.body) titre.current?.focus({ preventScroll: true })
+    }
+    editait.current = edition
+  }, [edition])
   useRetour(edition, fermer)
   /** Ouvre « Ma pièce ». La recherche en cours vaut pour la pièce d'avant : on l'arrête, elle repartira au retour. */
   const editer = () => {
     abandonner()
-    setEdition(true)
+    montrerPiece(true)
   }
   /** L'exemple montré avant l'ajout : il ouvre le lot suivant, promesse tenue. */
   const promis = useRef<Proposition | null>(null)

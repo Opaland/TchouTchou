@@ -200,8 +200,8 @@ function ReglageMeuble({ piece, meuble, definir }: { piece: Piece; meuble: Meubl
 
 type Cle = 'largeur' | 'profondeur'
 
-/** Écran « Ma pièce » : ses dimensions, puis les meubles posés dessus. */
-export function MaPiece({ fermer }: { fermer: () => void }) {
+/** Écran « Ma pièce » : ses dimensions, puis les meubles posés dessus. `circuit` : on vient de la fiche d'un circuit, on y retourne. */
+export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circuit?: boolean }) {
   const { piece, pieceAvant, definirPiece, remettrePiece } = useMagasin()
   const [texte, setTexte] = useState({
     largeur: piece ? ecrire(piece.largeur) : '',
@@ -245,7 +245,7 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
     dessin.focus({ preventScroll: true })
     // Ce qui reste visible : du haut de l'écran à la barre du bas si elle est collée, sinon au menu.
     const collee = barre.current && getComputedStyle(barre.current).position === 'sticky'
-    const menu = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--menu')) || 0
+    const menu = parseFloat(getComputedStyle(cadre.current ?? document.documentElement).getPropertyValue('--menu')) || 0
     const haut = 12
     const bas = (collee && barre.current ? barre.current.getBoundingClientRect().top : window.innerHeight - menu) - 4
     const plan = cadre.current?.getBoundingClientRect()
@@ -332,7 +332,7 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
     <section className="page ma-piece">
       <button type="button" className="retour" onClick={fermer}>
         <Icone nom="retour" />
-        Retour aux idées
+        {circuit ? 'Retour au circuit' : 'Retour aux idées'}
       </button>
       <h1 ref={titre} tabIndex={-1}>
         Ma pièce
@@ -453,7 +453,7 @@ export function MaPiece({ fermer }: { fermer: () => void }) {
 
       <div className="actions barre-bas" ref={barre}>
         <button type="button" className={piece ? 'bouton principal' : 'bouton'} onClick={fermer}>
-          Voir les circuits
+          {circuit ? 'Revoir le circuit' : 'Voir les circuits'}
         </button>
       </div>
       {piece && (

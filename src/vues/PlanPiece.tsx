@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import { echantillonner, type Catalogue, type Circuit } from '../domaine/circuit'
 import { encombrement, NOMS_MEUBLE, phrasePose, placer, type Meuble, type Piece, type PoseCircuit } from '../domaine/piece'
+import { useMagasin } from '../etat/magasin'
+import { Icone } from './Icone'
 import { TRAITS_MEUBLE } from './PictoMeuble'
 
 export function cmEntier(mm: number): number {
@@ -133,6 +135,7 @@ export function usePose(circuit: Circuit, cat: Catalogue, piece: Piece | null, l
  */
 export function DansLaPiece({ circuit, cat, piece, largeur, compact }: { circuit: Circuit; cat: Catalogue; piece: Piece; largeur: number; compact?: boolean }) {
   const { pose, place } = usePose(circuit, cat, piece, largeur)
+  const montrerPiece = useMagasin((s) => s.montrerPiece)
   const phrase = pose ? phrasePose(pose.rotation) : null
   const plan = (
     <PlanPiece
@@ -168,6 +171,12 @@ export function DansLaPiece({ circuit, cat, piece, largeur, compact }: { circuit
         </p>
       )}
       <div className="cadre-piece">{plan}</div>
+      <div className="actions">
+        <button type="button" className="bouton" data-vers-piece onClick={() => montrerPiece(true)}>
+          <Icone nom="plan" />
+          Modifier ma pièce
+        </button>
+      </div>
     </div>
   )
 }

@@ -39,6 +39,7 @@ import { aUnTour } from './TrainPlan'
 import { Legende, Plan2D } from './Plan2D'
 import { typo } from './typo'
 import { nouvelleVueVoulue } from '../etat/preferences'
+import { MaPiece } from './MaPiece'
 import { DansLaPiece } from './PlanPiece'
 
 // three.js ne se charge qu'à la première vue en relief.
@@ -92,6 +93,20 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     }
     sortiDuGuide.current = montage
   }, [montage])
+  // « Ma pièce », ouverte d'ici : on en revient au même endroit de la fiche (issue 177).
+  const { pieceOuverte, montrerPiece, pieceVenue } = useMagasin()
+  useRetour(pieceOuverte, () => montrerPiece(false))
+  const dansPiece = useRef(pieceOuverte)
+  useEffect(() => {
+    if (dansPiece.current && !pieceOuverte) {
+      const lien = document.querySelector<HTMLElement>('[data-vers-piece]')
+      // Le haut du bloc à l'écran : sa réponse (« il tient », ou non) et son plan. Pièce effacée : la fiche par le haut.
+      if (lien) lien.closest('.pose')?.scrollIntoView({ block: 'start' })
+      else window.scrollTo(0, 0)
+      ;(lien ?? titre.current)?.focus({ preventScroll: true })
+    }
+    dansPiece.current = pieceOuverte
+  }, [pieceOuverte])
   const decors = useDecors(circuit)
   // Un guide laissé en route sur ce circuit : le bouton le dit, et y ramène.
   const aReprendre = reprise(enRoute, circuit)
@@ -216,6 +231,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         }}
       />
     )
+  if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} fermer={() => setDecorer(false)} />
 
   return (

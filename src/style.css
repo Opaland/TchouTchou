@@ -902,6 +902,8 @@ main:has(.atelier) { padding-bottom: 0; }
 @media (max-height: 600px) {
   .barre-bas { position: static; border-top: 0; }
 }
+/* Ouverte depuis une fiche, le menu est rangé : la barre va jusqu'en bas. */
+.circuit-ouvert .ma-piece { --menu: 0px; }
 .actions.a-part { margin-top: 1.5rem; }
 /* La recherche en cours : un train qui va et vient. */
 .attente { display: grid; gap: 0.3rem; overflow: hidden; }
