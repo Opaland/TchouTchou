@@ -41,6 +41,7 @@ import { compteImprime, nouvelleVueVoulue } from '../etat/preferences'
 import { MaPiece } from './MaPiece'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { Rangement } from './Rangement'
+import { Mission } from './Mission'
 import { rangementDe } from '../domaine/rangement'
 import { DansLaPiece, PlaceAuSol } from './PlanPiece'
 
@@ -268,6 +269,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         }}
       />
     )
+  if (suite === 'mission') return <Mission circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (suite === 'ranger') return <Rangement circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} fermer={() => setDecorer(false)} />

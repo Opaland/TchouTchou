@@ -1,14 +1,14 @@
 import '../styles/rangement.css'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Catalogue, Circuit } from '../domaine/circuit'
-import { aRanger, basculerRange, circuitARanger, commencerRangement, rangementDe, toutRange } from '../domaine/rangement'
+import { aRanger, basculerRange, toutRange } from '../domaine/rangement'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { sansRepetition, useSansDoubleAppui } from './appui'
 import { Icone } from './Icone'
 import { combien } from './JeVeux'
 import { Picto } from './Picto'
-import { useSorties } from './sorties'
+import { useTapis } from './sorties'
 import { typo } from './typo'
 
 /** Le décor n'est pas un rail : « Je veux… » ne sait pas le dire. */
@@ -21,11 +21,8 @@ const dire = (id: string, n: number) => (DECOR[id] ? `${n}\u00a0${DECOR[id][n > 
  */
 export function Rangement({ circuit, suivi, cat, fermer }: { circuit: Circuit; suivi: Circuit; cat: Catalogue; fermer: () => void }) {
   useRetour(true, fermer)
-  const garde = useMagasin((s) => rangementDe(s.rangement, circuit))
   const noter = useMagasin((s) => s.noterRangement)
-  const r = useMemo(() => garde ?? commencerRangement(circuit, suivi.elements), [garde, circuit, suivi])
-  const monte = useMemo(() => circuitARanger(r, circuit), [r, circuit])
-  const sorties = useSorties(circuit, monte, cat)
+  const { rangement: r, sorties } = useTapis(circuit, suivi, cat)
   const liste = aRanger(sorties, r?.manque)
   const faites = liste.filter(([id]) => r?.faits.includes(id))
   const pieces = liste.reduce((s, [, n]) => s + n, 0)
@@ -80,7 +77,7 @@ export function Rangement({ circuit, suivi, cat, fermer }: { circuit: Circuit; s
               <p>{typo(pieces > 1 ? `Les ${pieces} pièces sont dans la caisse.` : 'La pièce est dans la caisse.')}</p>
             </div>
           ) : (
-            <p className="rangement-compte">{typo(`${faites.length} sur ${liste.length} ${faites.length > 1 ? 'rangées' : 'rangée'}`)}</p>
+            <p className="rangement-compte">{typo(`${faites.length} ${faites.length > 1 ? 'rangées' : 'rangée'} sur ${liste.length}`)}</p>
           )}
         </div>
         {fini && (

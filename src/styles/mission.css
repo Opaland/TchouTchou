@@ -1,0 +1,34 @@
+/* La mission : une étape par ligne, une grande image et une case. Faite, elle se voit à la coche et au cadre plein, pas à la couleur seule. */
+.mission-etapes { display: grid; gap: 0.7rem; margin: 0; padding: 0; list-style: none; max-width: 40rem; }
+.mission-etapes li { container-type: inline-size; }
+.mission-etapes button {
+  width: 100%; min-height: max(5.4rem, 60px); display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; padding: 0.6rem 0.8rem; text-align: left;
+  border: 3px dashed var(--bois-fonce); border-radius: 1.2rem; background: var(--blanc); color: var(--encre); font-size: 1.15rem; font-weight: 700; line-height: 1.2;
+}
+.mission-etapes button[aria-pressed='true'] { border: 3px solid var(--vert); background: #dcebe2; }
+.mission-numero { flex: none; display: grid; place-items: center; min-width: 2rem; height: 2rem; border-radius: 1rem; background: var(--encre); color: var(--blanc); }
+.mission-images { display: flex; flex-wrap: wrap; gap: 0.25rem; min-width: 0; }
+.mission-images .picto { width: 4rem; height: 3rem; }
+.mission-signe { display: grid; place-items: center; width: 4rem; height: 3rem; border-radius: 0.5rem; background: var(--jaune); color: var(--encre); }
+.mission-signe .icone { width: 2.3rem; height: 2.3rem; }
+/* Texte très grossi : le numéro et la case se partagent la première ligne, l'étape a toute la largeur dessous. */
+.mission-quoi { order: 1; flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; }
+@container (min-width: 15em) { .mission-etapes button { flex-wrap: nowrap; } .mission-quoi { order: 0; flex: 1 1 0; } }
+.mission-texte { flex: 1 1 8.5rem; min-width: min(100%, min-content); overflow-wrap: break-word; }
+.mission-case { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; margin-left: auto; border: 3px solid var(--bois-fonce); border-radius: 0.6rem; background: var(--blanc); }
+.mission-etapes [aria-pressed='true'] .mission-case { background: var(--vert); border-color: var(--vert); color: var(--blanc); }
+.mission-case .icone { width: 1.7rem; height: 1.7rem; }
+.mission-fin { display: grid; gap: 1rem; scroll-margin-bottom: 1rem; }
+.mission-fin .bouton { min-height: max(3.5rem, 60px); }
+.mission-fin .avis.bravo { background: var(--jaune); }
+
+/* Sur la feuille : les images en grand et des cases vides, à cocher au crayon. */
+@media print {
+  .mission-fin { display: none; }
+  .mission-etapes { gap: 0.5cm; max-width: none; }
+  .mission-etapes button, .mission-etapes button[aria-pressed='true'] { border: 1.5pt solid var(--encre); background: none; min-height: 3.6cm; font-size: 16pt; break-inside: avoid; }
+  .mission-images .picto, .mission-signe { width: 2.8cm; height: 2.1cm; }
+  .mission-images .picto, .mission-signe, .mission-numero { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .mission-case, .mission-etapes [aria-pressed='true'] .mission-case { width: 1.4cm; height: 1.4cm; border-color: var(--encre); background: none; }
+  .mission-case .icone { display: none; }
+}

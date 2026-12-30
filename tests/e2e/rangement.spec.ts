@@ -36,7 +36,7 @@ test('au bout du guide, on range : sans la pièce introuvable, repris après un 
   await expect(images(page)).toHaveText(['2\u00a0droites longues', '1\u00a0droite courte', '8\u00a0grandes courbes'])
   await images(page).nth(2).click()
   await expect(images(page).nth(2)).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.rangement-compte')).toHaveText('1 sur 3 rangée')
+  await expect(page.locator('.rangement-compte')).toHaveText('1 rangée sur 3')
 
   // Le téléphone se verrouille, la page se recharge : ce qui est coché l'est toujours, et la pièce introuvable reste absente.
   await ouvrirGarde(page)
