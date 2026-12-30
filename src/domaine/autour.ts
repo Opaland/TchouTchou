@@ -53,20 +53,26 @@ export function placerAutour(circuit: Circuit, cat: Catalogue, piece: Piece, lar
     const maxU = Math.max(...voie.map((p) => p.x))
     const minV = Math.min(...voie.map((p) => p.y))
     const maxV = Math.max(...voie.map((p) => p.y))
+    /** Vrai si la voie, posée là, touche un meuble. `pas` : un point sur huit d'abord écarte presque tout à peu de frais. */
+    const touche = (x: number, y: number, pas: number) =>
+      piece.meubles.some((o) => {
+        if (o.x >= x + maxU + garde || o.x + o.largeur <= x + minU - garde || o.y >= y + maxV + garde || o.y + o.profondeur <= y + minV - garde) return false
+        for (let i = 0; i < voie.length; i += pas) {
+          const px = x + voie[i]!.x
+          const py = y + voie[i]!.y
+          const dx = Math.max(o.x - px, 0, px - (o.x + o.largeur))
+          const dy = Math.max(o.y - py, 0, py - (o.y + o.profondeur))
+          if (dx * dx + dy * dy < garde * garde) return true
+        }
+        return false
+      })
     for (const m of meubles) {
       const xs = places(Math.max(r - minU, m.x + m.largeur + garde - maxU), Math.min(piece.largeur - r - maxU, m.x - garde - minU), m.x + m.largeur / 2 - (minU + maxU) / 2)
       const ys = places(Math.max(r - minV, m.y + m.profondeur + garde - maxV), Math.min(piece.profondeur - r - maxV, m.y - garde - minV), m.y + m.profondeur / 2 - (minV + maxV) / 2)
       for (const x of xs) {
         for (const y of ys) {
-          if (!dedans(voie, m.x + m.largeur / 2 - x, m.y + m.profondeur / 2 - y)) continue
-          const touche = piece.meubles.some((o) =>
-            voie.some((p) => {
-              const dx = Math.max(o.x - (x + p.x), 0, x + p.x - (o.x + o.largeur))
-              const dy = Math.max(o.y - (y + p.y), 0, y + p.y - (o.y + o.profondeur))
-              return dx * dx + dy * dy < garde * garde
-            }),
-          )
-          if (!touche) return { x, y, rotation }
+          if (touche(x, y, 8) || touche(x, y, 1)) continue
+          if (dedans(voie, m.x + m.largeur / 2 - x, m.y + m.profondeur / 2 - y)) return { x, y, rotation }
         }
       }
     }
