@@ -39,6 +39,24 @@ export function consigneAppui(c: Circuit, cat: Catalogue, etape: number, inv: In
   return `${appui.par === 'pilier' ? 'Un pilier' : 'Le tunnel'} : le rail suivant ira dessus.`
 }
 
+/**
+ * Dans un croisement, le premier et le dernier rail de chaque boucle ; vide pour les autres. Un Y a deux voies côte à
+ * côte à son bout large : on dit de laquelle partir, à gauche ou à droite dans le sens où l'on pose les rails.
+ * Dix mots au plus avec le nom de la pièce, qui en prend jusqu'à quatre.
+ */
+function boucleDuCroisement({ elements }: Circuit, etape: number, courbe: boolean): string {
+  const tourne = courbe ? `tourne à ${elements[etape]?.sens === -1 ? 'droite' : 'gauche'}` : ''
+  const avant = elements[etape - 1]
+  if (enBiais(avant)) {
+    const cote = avant?.sens === -1 ? 'droite' : 'gauche'
+    // La première boucle refermée, la seconde repart de l'autre bout des Y.
+    const y = dejaPoses(elements).has(etape - 1) ? 'de l’autre Y' : 'du Y'
+    return courbe ? `à ${cote} ${y}, ${tourne}` : `voie de ${cote} ${y}`
+  }
+  if (enBiais(elements[(etape + 1) % elements.length])) return courbe ? `${tourne} et rejoins le Y` : 'rejoins le Y'
+  return ''
+}
+
 /** Phrase courte qui dit à un enfant quel rail poser et comment. */
 export function consigne(c: Circuit, cat: Catalogue, etape: number): string {
   const e = c.elements[etape]
@@ -47,15 +65,15 @@ export function consigne(c: Circuit, cat: Catalogue, etape: number): string {
   const depart = tracer(c, cat).poses[etape]
   const z = depart?.z ?? 0
   const nom = p?.nom ?? e.piece
+  const boucle = enBiais(e) ? '' : boucleDuCroisement(c, etape, p?.genre === 'courbe')
+  if (boucle) return `${nom} : ${boucle}.`
   if (p?.genre === 'courbe') return `${nom} : le train tourne à ${e.sens === -1 ? 'droite' : 'gauche'}.`
   if (p?.genre === 'rampe') {
     return e.sens === -1 ? `${nom} : elle descend jusqu’au sol.` : `${nom} : elle monte.`
   }
   if (enBiais(e)) {
-    return p?.habit === 'y-un' ? `${nom} : pose-le le premier. L’autre Y ira contre son bout étroit.` : `${nom} : emboîte les deux Y par leur bout étroit.`
+    return p?.habit === 'y-un' ? `${nom} : pose-le le premier.` : `${nom} : emboîte les deux bouts étroits.`
   }
-  // Dans un croisement, la première boucle est refermée : la seconde repart de l'autre bout des Y.
-  if (etape > 0 && dejaPoses(c.elements).has(etape - 1)) return `${nom} : repars du Y à un bouton, de l’autre côté.`
   // Un aiguillage est pris tout droit : on ne dit pas « à gauche : tout droit », on dit où reste sa branche.
   if (p?.habit === 'aiguillage-gauche' || p?.habit === 'aiguillage-droit') {
     return `Aiguillage : le train passe tout droit. La branche reste libre, du côté ${p.habit === 'aiguillage-gauche' ? 'gauche' : 'droit'}.`

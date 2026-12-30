@@ -44,8 +44,17 @@ function AiguillageY({ id }: { id: 'aiguillage-y' | 'aiguillage-y-boutons' }) {
   )
 }
 
-/** Petit dessin de chaque pièce, pour la reconnaître sans lire. */
-export function Picto({ id, sens }: { id: string; sens?: 1 | -1 }) {
+/** Un dessin tourné sur lui-même, réduit juste assez pour tenir dans le cadre de 64 sur 48. */
+function tourner(degres: number): string {
+  const a = (degres * Math.PI) / 180
+  const [c, s] = [Math.abs(Math.cos(a)), Math.abs(Math.sin(a))]
+  // La moitié d'un Y : 32 de long avec ses boutons, 18 de large.
+  const taille = Math.min(1, 32 / (32 * c + 18 * s), 24 / (32 * s + 18 * c))
+  return `translate(32 24) rotate(${degres.toFixed(1)}) scale(${taille.toFixed(3)}) translate(-32 -24)`
+}
+
+/** Petit dessin de chaque pièce, pour la reconnaître sans lire. `tour` : tourné d'autant de degrés, comme sur le plan. */
+export function Picto({ id, sens, tour }: { id: string; sens?: 1 | -1; tour?: number }) {
   const bois = { fill: 'none', stroke: BOIS, strokeWidth: 12, strokeLinecap: 'butt' as const }
   const bord = { fill: 'none', stroke: BORD_BOIS, strokeWidth: 15, strokeLinecap: 'butt' as const }
   const dessin = () => {
@@ -123,7 +132,7 @@ export function Picto({ id, sens }: { id: string; sens?: 1 | -1 }) {
     <svg className="picto" viewBox="0 0 64 48" aria-hidden="true">
       {/* Les courbes se lisent du bas vers le haut, comme le train avance : la gauche part à gauche.
           Une courbe à droite ou une rampe qui descend : le même dessin, retourné. */}
-      <g transform={sens === -1 ? 'translate(64 0) scale(-1 1)' : undefined}>{dessin()}</g>
+      <g transform={tour !== undefined ? tourner(tour) : sens === -1 ? 'translate(64 0) scale(-1 1)' : undefined}>{dessin()}</g>
     </svg>
   )
 }

@@ -16,6 +16,7 @@ import { lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, useLecture
 import { useTrain } from './PlanAnime'
 import { direRails } from './rails'
 import { aUnTour } from './TrainPlan'
+import { tourDuY, useSens } from './pose'
 import { typo } from './typo'
 
 /** Le temps de lire « C'est noté » avant qu'il ne rende le plan. En millisecondes. */
@@ -105,6 +106,9 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     }
   }, [])
   const piece = elements[etape]
+  // Le Y à prendre se montre dans le sens où il est sur le plan, tourné comme lui par la pièce.
+  const sensDuPlan = useSens(suivi, cat, cotes.largeur, false)
+  const tour = useMemo(() => tourDuY(suivi, cat, etape, sensDuPlan), [suivi, cat, etape, sensDuPlan])
   // Le bouton touché disparaît à l'ouverture du guide et à sa fin : le focus va au titre, qui dit où l'on est.
   const titre = useRef<HTMLHeadingElement>(null)
   const titreFin = useRef<HTMLHeadingElement>(null)
@@ -416,7 +420,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
         <div className="etape" role="status" aria-live={annonce}>
           <div className="a-prendre">
             {/* Une étape, une image : qui ne lit pas sait quoi prendre. */}
-            {surAppui && appui ? <Picto id={appui.par} /> : <Picto id={piece?.piece ?? ''} sens={piece?.sens} />}
+            {surAppui && appui ? <Picto id={appui.par} /> : <Picto id={piece?.piece ?? ''} sens={piece?.sens} tour={tour} />}
           </div>
           <div>
             <p className="rang">

@@ -36,7 +36,7 @@ export function lireConsigne(id: string, consigne: string): string {
 function aDire(suite: string): string {
   const branche = /La branche reste libre, du côté (gauche|droit)/.exec(suite)
   if (branche) return `tout droit, la branche à ${branche[1] === 'droit' ? 'droite' : 'gauche'}.`
-  return enSons(suite.replace(/^(le bout (?:étroit|large) d’abord\.|pose-le le premier\.).*$/, '$1'))
+  return enSons(suite.replace(/^(le bout (?:étroit|large) d’abord\.).*$/, '$1'))
 }
 
 /** La même pièce, posée pareil, une fois de plus : « Encore une grande courbe, à gauche. » */

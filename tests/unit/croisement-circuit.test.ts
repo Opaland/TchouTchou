@@ -4,6 +4,7 @@ import { croisement, enCircuit } from '../../src/domaine/croisement'
 import { preparerDeuxTrains } from '../../src/domaine/deux-trains'
 import { proposerEchange } from '../../src/domaine/echange'
 import { compterPas, consigne, etapeAPoser, reprise } from '../../src/domaine/montage'
+import { placerAutour } from '../../src/domaine/autour'
 import { creerTrajet } from '../../src/domaine/trajet'
 import { decoder, depuisFragment, encoder, versFragment } from '../../src/domaine/partage'
 import { catalogue, COFFRETS, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
@@ -166,6 +167,17 @@ describe('le croisement parmi les idées', () => {
     for (let graine = 1; graine <= 8; graine++) expect(proposer(riche, cat, { ...options, graine }).filter((p) => p.famille === 'croisement')).toHaveLength(1)
   })
 
+  it('l’idée qui fait le tour d’un meuble ne le chasse pas non plus', () => {
+    const piece = { largeur: 4000, profondeur: 3500, meubles: [{ id: 'm1', genre: 'table' as const, x: 1500, y: 1500, largeur: 1200, profondeur: 400 }] }
+    // Deux paires de Y : une autre idée les emploie aussi, et rien d'autre ne retiendrait le croisement.
+    const caisse = { ...CINQUANTE, 'aiguillage-y': 2, 'aiguillage-y-boutons': 2, 'droite-longue': 8 }
+    for (let graine = 1; graine <= 6; graine++) {
+      const idees = proposer(caisse, cat, { ...options, graine, piece })
+      expect(idees.filter((p) => p.famille === 'croisement'), `graine ${graine}`).toHaveLength(1)
+      expect(idees.some((p) => placerAutour(p.circuit, cat, piece, 40)), `graine ${graine}`).toBe(true)
+    }
+  })
+
   it('« Je veux… » et la place au sol comptent pour lui aussi', () => {
     expect(proposer({ ...CINQUANTE, rampe: 2, tunnel: 1, pilier: 4 }, cat, { ...options, voulu: { rampe: 2 } }).some((p) => p.famille === 'croisement')).toBe(false)
     expect(proposer(CINQUANTE, cat, { ...options, espace: { largeur: 1200, profondeur: 1200 } }).some((p) => p.famille === 'croisement')).toBe(false)
@@ -203,10 +215,45 @@ describe('le croisement, pièce par pièce', () => {
   it('les deux Y d’abord, par leur bout étroit ; puis on dit où repart la seconde boucle', () => {
     const [un, deux] = suite(c)
     expect(c.elements[un!]!.piece).toBe('aiguillage-y')
-    expect(consigne(c, cat, un!)).toContain('L’autre Y ira contre son bout étroit.')
-    expect(consigne(c, cat, deux!)).toBe('Y à deux boutons : emboîte les deux Y par leur bout étroit.')
+    expect(consigne(c, cat, un!)).toBe('Y à un bouton : pose-le le premier.')
+    expect(consigne(c, cat, deux!)).toBe('Y à deux boutons : emboîte les deux bouts étroits.')
     const reprend = suite(c).find((i, k) => k > 0 && i !== suite(c)[k - 1]! + 1)!
-    expect(consigne(c, cat, reprend)).toContain('repars du Y à un bouton, de l’autre côté.')
+    expect(consigne(c, cat, deux! + 1)).toBe('Très grande droite : voie de gauche du Y.')
+    expect(consigne(c, cat, reprend)).toBe('Très grande droite : voie de droite de l’autre Y.')
+    // Le dernier rail de chaque boucle.
+    expect(consigne(c, cat, reprend - 3)).toBe('Droite courte : rejoins le Y.')
+    expect(consigne(c, cat, c.elements.length - 1)).toBe('Droite courte : rejoins le Y.')
+  })
+
+  it('le côté annoncé au départ de chaque boucle est celui du plan, en miroir aussi ; dix mots au plus', () => {
+    const miroir = (x: Circuit): Circuit => ({ ...x, elements: x.elements.map((e): Element => (e.sens ? { ...e, sens: e.sens === 1 ? -1 : 1 } : e)) })
+    const caisses = [CINQUANTE, { ...CINQUANTE, 'droite-240': 0 }, { ...CINQUANTE, 'droite-240': 0, 'droite-longue': 2 }, { 'droite-108': 40, 'droite-54-trous': 2, 'droite-54-tenons': 2 }]
+    // Et des boucles qui partent d'un Y, ou y reviennent, par une courbe ou par le nom le plus long.
+    const bords = (['courbe-grande', 'droite-54-tenons'] as const).map((piece): Circuit => {
+      const bord: Element = piece === 'courbe-grande' ? { piece, sens: -1 } : { piece }
+      const [y, z] = [c.elements.slice(0, 2), c.elements.slice(15, 17)]
+      return { ...c, elements: [...y, bord, { piece: 'droite-courte' }, bord, ...z, bord, { piece: 'droite-courte' }, bord] }
+    })
+    const tous = [...caisses.map((k) => enCircuit(croisement(cat, k)!)), ...bords]
+    for (const x of [...tous, ...tous.map(miroir)]) {
+      const { poses } = tracer(x, cat)
+      const cotes: string[] = []
+      suite(x).forEach((i) => {
+        const dit = consigne(x, cat, i)
+        expect(dit.split(/\s+/).filter((m) => m !== ':').length, dit).toBeLessThanOrEqual(10)
+        const avant = x.elements[i - 1]
+        if (!avant || !Y.includes(avant.piece) || Y.includes(x.elements[i]!.piece)) return
+        // On est entré dans ce Y par son bout étroit, sur son axe : le rail part à gauche ou à droite de cet axe.
+        const axe = poses[i - 1]!
+        const cap = (poses[i]!.cap * Math.PI) / 180
+        const ecart = -(poses[i]!.x - axe.x) * Math.sin(cap) + (poses[i]!.y - axe.y) * Math.cos(cap)
+        expect(Math.abs(ecart)).toBeCloseTo(20.5, 0)
+        const cote = ecart > 0 ? 'gauche' : 'droite'
+        expect(dit).toMatch(new RegExp(`(de|à) ${cote} (du Y|de l’autre Y)`))
+        cotes.push(cote)
+      })
+      expect(cotes).toHaveLength(2)
+    }
   })
 
   it('reculer saute aussi les Y déjà posés, et un guide laissé en route reprend au bon rail', () => {

@@ -29,7 +29,9 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   boucles, « Le croisement » a sa carte dans « Idées » et sa fiche : on le garde,
   on l’envoie, on le voit en relief, le train change de côté dans les Y. Le guide
   fait poser les deux Y d’abord, puis une boucle, puis l’autre. « Croiser deux
-  trains » y mène aussi. Pas encore monté en entier avec de vrais rails.
+  trains » y mène aussi. Le guide dit de quelle voie du Y part chaque boucle, à
+  gauche ou à droite, et montre chaque Y dans le même sens que le plan.
+  Pas encore monté en entier avec de vrais rails.
 - **TchouTchou sur l’écran d’accueil.** En haut de « Mes rails » et de « Mes
   circuits », une ligne mène à la carte du bas : un bouton l’installe sur Android
   et sur ordinateur, quand le navigateur le permet. Sur iPhone et iPad, les deux
@@ -90,6 +92,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Corrections
 
+- **« Ma pièce » ne prend plus la place d’un autre écran.** Ouverte depuis un circuit
+  pas encore gardé des défis, de la collection, des rêves ou de « Croiser deux trains »,
+  puis la page rechargée : on retrouve cet écran, avec son bon titre.
+- **Gros texte : le titre d’une fiche** ne se coupe plus au milieu d’un mot comme « croisement ».
 - **« Mes rails » garde sa place.** En revenant de « Croiser deux trains » ou de
   « Circuits de rêve », on retrouve le bouton qu’on avait touché, pas le haut de la page.
 - **Une page rechargée reste où l’on était** : « Croiser deux trains », « Circuits de

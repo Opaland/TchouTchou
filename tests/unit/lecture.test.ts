@@ -31,8 +31,10 @@ describe('ce que dit le haut-parleur', () => {
     const c: Circuit = { id: 'x', nom: 'x', elements: decoder('XWVVLDDDDDLUeGCwxVVLGGGGggLUEddC')! }
     const dit = (rang: number) => lireConsigne(c.elements[rang]!.piece, consigne(c, cat, rang))
     expect(dit(0)).toBe('Le i grec à un bouton. Pose-le le premier.')
-    expect(dit(1)).toBe('Le i grec à deux boutons. Emboîte les deux i grec par leur bout étroit.')
-    expect(dit(17)).toBe('La très grande droite. Repars du i grec à un bouton, de l’autre côté.')
+    expect(dit(1)).toBe('Le i grec à deux boutons. Emboîte les deux bouts étroits.')
+    expect(dit(2)).toBe('La très grande droite. Voie de gauche du i grec.')
+    expect(dit(14)).toBe('La droite courte. Rejoins le i grec.')
+    expect(dit(17)).toBe('La très grande droite. Voie de droite de l’autre i grec.')
   })
   it('ne laisse à aucune pièce de deux-points, de chiffre ni de « Y » seul', () => {
     for (const p of cat.values()) expect(lue(p.id, 1), p.id).toMatch(/^(Le |La |L’)[^:\dY]+\.$/)
