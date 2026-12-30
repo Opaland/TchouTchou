@@ -1,10 +1,12 @@
 import '@babylonjs/core/Culling/ray'
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera'
+import { Constants } from '@babylonjs/core/Engines/constants'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
+import { SSAO2RenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline'
 import { Scene } from '@babylonjs/core/scene'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { creerEffets } from '../../src/jeu/rendu/effets'
@@ -96,6 +98,19 @@ test('les rayons du soir : une seule passe le soir, aucune ensuite, et le traite
     expect(passes()).toBe(jour)
     expect(noms()).not.toContain('rayons')
   }
+  effets.detruire()
+})
+
+test('l’occlusion ne fait pas préparer les matières deux fois, et garde la précision de l’image', () => {
+  vi.spyOn(SSAO2RenderingPipeline, 'IsSupported', 'get').mockReturnValue(true)
+  const camera = new ArcRotateCamera('oeil', 0, 1, 50, Vector3.Zero(), scene)
+  const soleil = new DirectionalLight('soleil', new Vector3(-1, -1, 0), scene)
+  const effets = creerEffets(scene, camera, soleil, new Set<AbstractMesh>(), { qualite: 'maximum', nuit: 0, rayons: false, halos: [] })
+  // Mêlé à l'image, le relief changeait la forme de chaque programme : la carte les refaisait en se figeant.
+  const occlusion = scene.postProcessRenderPipelineManager.supportedPipelines.find((p) => p._name === 'occlusion')
+  expect(occlusion).toHaveProperty('_forceGeometryBuffer', true)
+  const image = camera._postProcesses.find((p) => p?.name === 'SSAOOriginalSceneColor')
+  expect(image).toHaveProperty('_textureType', Constants.TEXTURETYPE_HALF_FLOAT)
   effets.detruire()
 })
 

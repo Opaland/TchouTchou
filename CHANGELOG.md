@@ -21,6 +21,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L’application
+
+#### Corrections
+
+- **La première ouverture de « Chef de gare » ne se fige plus.** Au niveau de
+  qualité maximum, le tout premier lancement pouvait bloquer l'image une vingtaine
+  de secondes sur un ordinateur portable. L'image reste la même.
+
 ## 1.15.0 — 30 décembre 2026
 
 ### L’application

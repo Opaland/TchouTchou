@@ -18,6 +18,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture'
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
+import { Constants } from '@babylonjs/core/Engines/constants'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
@@ -121,7 +122,11 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
   }
 
   if (fin && SSAO2RenderingPipeline.IsSupported) {
-    const ssao = new SSAO2RenderingPipeline('occlusion', scene, { ssaoRatio: 0.6, blurRatio: 1 }, [camera])
+    // Le relief se dessine à part (`true`) : mêlé à l'image, chaque matière se préparait deux fois,
+    // la seconde en figeant tout, vingt secondes sur un portable.
+    const ssao = new SSAO2RenderingPipeline('occlusion', scene, { ssaoRatio: 0.6, blurRatio: 1 }, [camera], true)
+    // L'image d'origine garde sa précision, sinon les halos de la nuit s'arrondissent. Babylon n'offre pas ce réglage.
+    Object.assign((ssao as unknown as { _originalColorPostProcess: object })._originalColorPostProcess, { _textureType: Constants.TEXTURETYPE_HALF_FLOAT })
     ssao.radius = 1.8
     ssao.totalStrength = 1.05
     ssao.base = 0.08
