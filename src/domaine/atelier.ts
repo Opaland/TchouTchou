@@ -470,15 +470,23 @@ function caisseElargie(elements: Element[], inventaire: Inventaire, cat: Catalog
   return caisse
 }
 
-function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, options: OptionsCompletion, palette: Geste[]): Element[] | null {
+const chercher = (elements: Element[], inventaire: Inventaire, cat: Catalogue, options: OptionsCompletion, palette: Geste[]): Element[] | null =>
+  chercherPlusieurs(elements, inventaire, cat, options, palette, 1)[0] ?? null
+
+/** Ce qui distingue deux raccords : leurs pièces, quel que soit l'ordre où elles se posent. */
+const contenu = (suite: Element[]) => suite.map((e) => `${e.piece}${e.sens ?? ''}`).sort().join(' ')
+
+/** Les premières fins trouvées, `combien` au plus, les plus courtes d'abord ; jamais deux fois les mêmes pièces dans un autre ordre. */
+function chercherPlusieurs(elements: Element[], inventaire: Inventaire, cat: Catalogue, options: OptionsCompletion, palette: Geste[], combien: number): Element[][] {
+  const trouves = new Map<string, Element[]>()
   const { largeur } = options
   const tol = options.tol ?? TOLERANCE_DEFAUT
   const profondeur = Math.max(1, options.profondeur ?? PROFONDEUR_DEFAUT)
   let essais = Math.max(0, options.essais ?? ESSAIS_DEFAUT)
 
   const etat = bilan(elements, cat, largeur, tol, inventaire[PILIER_TUNNEL] ?? 0)
-  if (etat.etat === 'ferme') return []
-  if (etat.etat !== 'ouvert' && etat.etat !== 'vide') return null
+  if (etat.etat === 'ferme') return [[]]
+  if (etat.etat !== 'ouvert' && etat.etat !== 'vide') return []
 
   const debut = circuit(elements)
   const besoin = compter(debut)
@@ -498,7 +506,7 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
       angle: p?.genre === 'courbe' ? (p.angle ?? 0) : 0,
     }
   }).filter((g) => g.id.every((id) => (reste[id] ?? 0) > 0))
-  if (gestes.length === 0) return null
+  if (gestes.length === 0) return []
   const pasMax = Math.max(...gestes.map((g) => g.longueur))
   const angleMax = Math.max(...gestes.map((g) => g.angle))
   const droiteMax = Math.max(0, ...gestes.filter((g) => g.angle === 0).map((g) => g.longueur))
@@ -704,8 +712,8 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
     return suite.reverse()
   }
   let verifications = 0
-  /** Cherche, pour les nœuds neufs d'un côté, ceux d'en face qui les rejoignent. */
-  const rejoindre = (cote: Cote, autre: Cote, neufs: number[]): Element[] | null => {
+  /** Cherche, pour les nœuds neufs d'un côté, ceux d'en face qui les rejoignent, et retient les fins qui tiennent. */
+  const rejoindre = (cote: Cote, autre: Cote, neufs: number[]): void => {
     const paires: Array<{ a: number; b: number; pieces: number }> = []
     for (const a of neufs) {
       const n = cote.noeuds[a]!
@@ -726,8 +734,7 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
     }
     paires.sort((p, q) => p.pieces - q.pieces || p.a - q.a || p.b - q.b)
     for (const { a, b } of paires) {
-      if (verifications >= VERIFICATIONS_MAX) return null
-      verifications++
+      if (verifications >= VERIFICATIONS_MAX) return
       const avant = cote.aReculons ? autre : cote
       const arriere = cote.aReculons ? cote : autre
       // Une paire garde son ordre, même trouvée à reculons : ses boutons et ses creux ne se retournent pas.
@@ -735,11 +742,15 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
         ...chemin(avant, cote.aReculons ? b : a).flat(),
         ...chemin(arriere, cote.aReculons ? a : b).reverse().flatMap((g) => (g.length > 1 ? g : g.map(retourne))),
       ]
+      const cle = contenu(suite)
+      if (trouves.has(cle)) continue
+      verifications++
       if (elements.length + suite.length > MAX_PIECES_ATELIER) continue
       const tout = [...elements, ...suite]
-      if (valider(circuit(tout), cat, caisse, { tol, largeur }).ok && !malPosee(tout, cat, largeur, true)) return suite.map((e) => ({ ...e }))
+      if (!valider(circuit(tout), cat, caisse, { tol, largeur }).ok || malPosee(tout, cat, largeur, true)) continue
+      trouves.set(cle, suite.map((e) => ({ ...e })))
+      if (trouves.size >= combien) return
     }
-    return null
   }
 
   // D'abord les fins les plus courtes : `total` pièces, moitié depuis le bout, moitié depuis le départ.
@@ -748,7 +759,7 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
     const avant = creer(false, Math.ceil(total / 2))
     const arriere = creer(true, Math.floor(total / 2))
     for (;;) {
-      if (essais <= 0 || verifications >= VERIFICATIONS_MAX) return null
+      if (essais <= 0 || verifications >= VERIFICATIONS_MAX) return [...trouves.values()]
       const peutAvant = avant.prof < avant.profMax && avant.front.length > 0
       const peutArriere = arriere.prof < arriere.profMax && arriere.front.length > 0
       if (!peutAvant && !peutArriere) break
@@ -756,11 +767,72 @@ function chercher(elements: Element[], inventaire: Inventaire, cat: Catalogue, o
       const autre = cote === avant ? arriere : avant
       const neufs = etendre(cote, total)
       cote.front = neufs
-      const trouve = rejoindre(cote, autre, neufs)
-      if (trouve) return trouve
+      rejoindre(cote, autre, neufs)
+      if (trouves.size >= combien) return [...trouves.values()]
     }
   }
-  return null
+  return [...trouves.values()]
+}
+
+/** Combien de façons de boucher le trou on montre à la fois : le choix d'un enfant tient sur un écran. */
+export const RACCORDS_MAX = 3
+
+/** De quoi fermer sans compter : bien plus de rails ordinaires qu'il n'en faut pour tout raccord que la recherche sait trouver. */
+const SANS_COMPTER = 2 * PROFONDEUR_DEFAUT
+
+export type Raccords =
+  /** Une à trois façons de fermer avec la caisse, la plus courte d'abord. */
+  | { etat: 'trouves'; suites: Element[][] }
+  /** La caisse ne suffit pas : `suite` fermerait, s'il y avait `manque` en plus. */
+  | { etat: 'manque'; suite: Element[]; manque: Inventaire }
+  /** Même avec d'autres courbes et droites, rien ne va dans ce trou. */
+  | { etat: 'rien' }
+
+/**
+ * « Boucher le trou » : la recherche de « Finir tout seul », qui rend plusieurs réponses au lieu d'une ; et, quand la
+ * caisse n'en permet aucune, les rails qu'il faudrait en plus. Sans hasard, comme elle.
+ */
+export function raccords(elements: Element[], inventaire: Inventaire, cat: Catalogue, options: OptionsCompletion): Raccords {
+  const etat = bilan(elements, cat, options.largeur, options.tol, inventaire[PILIER_TUNNEL] ?? 0)
+  if (etat.etat !== 'ouvert') return { etat: 'rien' }
+  const suites = new Map(chercherPlusieurs(elements, inventaire, cat, options, PALETTE, RACCORDS_MAX).map((s) => [contenu(s), s]))
+  const maison = gestesMaison(inventaire)
+  if (suites.size < RACCORDS_MAX && maison.length > 0) {
+    for (const s of chercherPlusieurs(elements, inventaire, cat, options, [...PALETTE, ...maison], RACCORDS_MAX + suites.size)) {
+      if (suites.size < RACCORDS_MAX) suites.set(contenu(s), s)
+    }
+  }
+  // Les zigzags que la recherche ne sait pas rattraper : « Finir tout seul » y arrive, ce bouton-ci aussi.
+  if (suites.size === 0) {
+    const seule = completer(elements, inventaire, cat, options)
+    if (seule) suites.set('', seule)
+  }
+  if (suites.size > 0) return { etat: 'trouves', suites: [...suites.values()].sort((a, b) => a.length - b.length) }
+
+  // Avec autant de courbes et de droites qu'on veut : ni rampe ni pièce rare, personne n'irait les chercher pour ça.
+  const large: Inventaire = { ...inventaire }
+  const ordinaires = PALETTE.filter((g) => g.element.piece !== 'rampe')
+  const pris = compter(circuit(elements))
+  for (const { element } of ordinaires) large[element.piece] = (pris[element.piece] ?? 0) + SANS_COMPTER
+  const reste = (id: string) => Math.max(0, (inventaire[id] ?? 0) - (pris[id] ?? 0))
+  const avec = chercherPlusieurs(elements, large, cat, options, tracer(circuit(elements), cat).fin.z > 1 ? PALETTE : ordinaires, 2 * RACCORDS_MAX).map((suite) => {
+    const manque: Inventaire = {}
+    for (const [id, n] of Object.entries(compter(circuit(suite)))) if (n > reste(id)) manque[id] = n - reste(id)
+    return { suite, manque, combien: Object.values(manque).reduce((s, n) => s + n, 0) }
+  })
+  // Le moins de rails à trouver, puis le raccord le plus court.
+  const mieux = avec.sort((a, b) => a.combien - b.combien || a.suite.length - b.suite.length)[0]
+  return mieux ? { etat: 'manque', suite: mieux.suite, manque: mieux.manque } : { etat: 'rien' }
+}
+
+/** Le doigt est-il dans le vide entre les deux bouts de la voie, à `seuil` millimètres près ? */
+export function dansLeTrou(elements: Element[], cat: Catalogue, ou: { x: number; y: number }, seuil: number): boolean {
+  if (elements.length === 0) return false
+  const { fin } = tracer(circuit(elements), cat)
+  const long = Math.hypot(fin.x, fin.y)
+  if (long < 1) return false
+  const t = Math.max(0, Math.min(1, (ou.x * fin.x + ou.y * fin.y) / long ** 2))
+  return Math.hypot(ou.x - t * fin.x, ou.y - t * fin.y) <= seuil
 }
 
 /**
