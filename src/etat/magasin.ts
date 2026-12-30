@@ -15,6 +15,7 @@ import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
 import { assainirAvancement, type Avancement } from '../domaine/montage'
+import { commencerRangement, rangementDe, type Rangement } from '../domaine/rangement'
 import { decoder, couperNom, depuisFragment, encoder, lettre, nomPropre } from '../domaine/partage'
 import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
@@ -61,10 +62,11 @@ interface Etat extends Donnees {
    * Une fois annulé il reste affiché : rien ne doit bouger sous un doigt qui tape deux fois.
    * « plein » : la boîte est pleine, le circuit n'a pas pu y entrer. Dans l'atelier, `id` vaut `ATELIER`.
    */
-  marquage: { id: string; sens: 'monte' | 'retire' | 'plein'; avant: Favori[]; avantOublies: Oubli[]; annule: boolean; avantMontage?: Avancement | null; avantEcartes?: Circuit[]; avantRetires?: string[] } | null
+  marquage: { id: string; sens: 'monte' | 'retire' | 'plein'; avant: Favori[]; avantOublies: Oubli[]; annule: boolean; avantMontage?: Avancement | null; avantRangement?: Rangement | null; avantEcartes?: Circuit[]; avantRetires?: string[] } | null
   /** Les circuits qu'on vient de ne plus garder : « Garder » les reprend avec leur histoire, tant qu'on ne change pas d'onglet. */
   oublies: Oubli[]
-  marquerMonte: (c: Circuit) => void
+  /** `sorti` : au bout du guide, les rails vraiment posés et les pièces introuvables, pour le rangement. */
+  marquerMonte: (c: Circuit, sorti?: { elements: Element[]; manque: Inventaire }) => void
   retirerMonte: (c: Circuit) => void
   annulerMarquage: () => void
   annuler: () => void
@@ -192,6 +194,8 @@ interface Etat extends Donnees {
   /** Retient où en est le guide de montage de ce circuit ; à zéro, il n'y a plus rien à reprendre. */
   noterMontage: (c: Circuit, etape: number, absentes: number[], adapte?: Element[], appuis?: Pick<Avancement, 'appui' | 'sansAppui'>) => void
   oublierMontage: () => void
+  /** Retient ce qui est déjà remis dans la caisse ; `null` : tout est rangé. La caisse, elle, ne change jamais. */
+  noterRangement: (r: Rangement | null) => void
   /** Les décors posés à la main sur ce circuit. */
   definirDecors: (circuit: Circuit, liste: DecorPose[]) => void
 }
@@ -328,7 +332,7 @@ const gardees = (s: Gardees): Gardees => ({
   idCaisse: s.idCaisse, nomCaisse: s.nomCaisse, autresCaisses: s.autresCaisses, plusAvant: s.plusAvant,
   inventaire: s.inventaire, materiel: s.materiel, cotes: s.cotes, cotesRevues: true, favoris: s.favoris, piece: s.piece, voulu: s.voulu,
   avant: s.avant, materielAvant: s.materielAvant, pieceAvant: s.pieceAvant,
-  brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: false, graine: s.graine, dejaVus: s.dejaVus, recentes: s.recentes, montage: s.montage,
+  brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: false, graine: s.graine, dejaVus: s.dejaVus, recentes: s.recentes, montage: s.montage, rangement: s.rangement,
   defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs, grand: s.grand, taille: s.taille, decors: s.decors,
 })
 
@@ -506,16 +510,18 @@ export const useMagasin = create<Etat>()(
       montrerPiece: (pieceOuverte) => set({ pieceOuverte }),
       vignette: null,
       ecartesDeplies: false,
-      marquerMonte: (c) =>
+      marquerMonte: (c, sorti) =>
         set((s) => {
           // Un circuit qu'on vient de ne plus garder revient d'abord avec son compte.
           const base = reprendre(s.favoris, s.oublies, c) ?? { favoris: s.favoris, oublies: s.oublies }
           const favoris = marquer(base.favoris, c, Date.now())
           const marquage = { id: c.id, avant: s.favoris, avantOublies: s.oublies, annule: false }
-          if (favoris === base.favoris) return { marquage: { ...marquage, sens: 'plein' } }
+          // Un nouveau montage : le rangement de ce circuit repart de zéro, avec ce que le guide sait des pièces sorties.
+          const rangement = sorti ? commencerRangement(c, sorti.elements, sorti.manque) : rangementDe(s.rangement, c) ? null : s.rangement
+          if (favoris === base.favoris) return { rangement, marquage: { ...marquage, sens: 'plein' } }
           // Monté : son guide n'est plus à reprendre.
           const montage = s.montage?.circuit === encoder(c) ? null : s.montage
-          return { favoris, ...sansEcart(s, c), ...relancerSiEpuise(s, s.ecartes, favoris), oublies: base.oublies, montage, marquage: { ...marquage, sens: 'monte', avantMontage: s.montage, avantEcartes: s.ecartes } }
+          return { favoris, ...sansEcart(s, c), ...relancerSiEpuise(s, s.ecartes, favoris), oublies: base.oublies, montage, rangement, marquage: { ...marquage, sens: 'monte', avantMontage: s.montage, avantRangement: s.rangement, avantEcartes: s.ecartes } }
         }),
       retirerMonte: (c) =>
         set((s) => ({
@@ -533,6 +539,7 @@ export const useMagasin = create<Etat>()(
                 oublies: s.marquage.avantOublies,
                 // « Annuler » rend aussi le guide laissé en route.
                 montage: s.marquage.avantMontage !== undefined ? s.marquage.avantMontage : s.montage,
+                rangement: s.marquage.avantRangement !== undefined ? s.marquage.avantRangement : s.rangement,
                 ecartes: s.marquage.avantEcartes ?? s.ecartes,
                 montesRetires: s.marquage.avantRetires ?? s.montesRetires,
                 marquage: { ...s.marquage, annule: true },
@@ -632,7 +639,7 @@ export const useMagasin = create<Etat>()(
             ...apres,
             avantCopie: { avant: gardees(s), apres },
             // Tout ce qui se déduisait des données d'avant repart de zéro.
-            atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, taille: null, horsDefi: null, essais: [], ouvert: null, montage: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null, plusAvant: [], caisseSupprimee: null,
+            atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, taille: null, horsDefi: null, essais: [], ouvert: null, montage: null, rangement: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null, plusAvant: [], caisseSupprimee: null,
             propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
           }
         })
@@ -810,6 +817,7 @@ export const useMagasin = create<Etat>()(
         }),
       noterMontage: (c, etape, absentes, adapte, appuis) => set({ montage: assainirAvancement({ circuit: encoder(c), etape, absentes, adapte: adapte && lettres(adapte), ...appuis }) }),
       oublierMontage: () => set({ montage: null }),
+      noterRangement: (rangement) => set({ rangement }),
       definirDecors: (c, liste) => set((s) => ({ decors: ecrireDecors(s.decors, encoder(c), liste, indexer(catalogue(s.cotes))) })),
     }),
     {
@@ -842,6 +850,7 @@ export const useMagasin = create<Etat>()(
         dejaVus: s.dejaVus,
         recentes: s.recentes,
         montage: s.montage,
+        rangement: s.rangement,
         ecartes: s.ecartes,
         montesRetires: s.montesRetires,
         defisReussis: s.defisReussis,
