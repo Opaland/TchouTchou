@@ -1,0 +1,10 @@
+/* Un rail se tire hors du tapis : rien ne s'y sélectionne pendant ce temps. */
+.tapis.a-jeter { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tapis[data-glisse='dehors'] { outline: 4px dashed var(--jaune); outline-offset: -4px; }
+/* Le rail tenu suit le doigt, au-dessus de lui pour rester visible. */
+.rail-tire { position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none; }
+.rail-tire > * { position: absolute; left: 0; transform: translateX(-50%); }
+.rail-tire .picto { bottom: 3.6rem; width: 4.4rem; height: 3.3rem; filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.35)); }
+.rail-tire span { bottom: 1.6rem; display: flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.6rem; border: 2px solid var(--encre); border-radius: 1rem; background: var(--blanc); color: var(--encre); font-weight: 700; font-size: 0.95rem; white-space: nowrap; }
+.rail-tire[data-dehors] span { background: var(--jaune); }
+@media print { .rail-tire { display: none; } }

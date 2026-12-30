@@ -3,7 +3,7 @@ import { delaiDappui, DELAI_GARDE, sansRepetition, useDeuxGestes } from './appui
 import { useCarillonDefi } from './carillon'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
-import { bilan, blocDe, caisseAtelier, completer, dansLeTrou, dernierBloc, enlever, gestesMaison, possibilites, railPres, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
+import { bilan, blocDe, caisseAtelier, completer, dansLeTrou, dernierBloc, enlever, gestesMaison, nomPose, possibilites, railPres, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
 import { manqueAuDefi, titreDefi } from '../domaine/defis'
 import { direPas, prochain, railDuPas, type Sens } from '../domaine/historique'
@@ -20,6 +20,8 @@ import { Picto } from './Picto'
 import { ImageDefi } from './ImageDefi'
 import { Plan2D } from './Plan2D'
 import { PlanAnime } from './PlanAnime'
+import { TapisAJeter } from './TapisAJeter'
+import { clac } from './clac'
 import { typo } from './typo'
 
 /**
@@ -254,12 +256,29 @@ export function Atelier() {
           if (rang !== null) choisir(rang)
           else if (trouOuvrable && dansLeTrou(elements, cat, ou, 22 * mmParPx)) setPanneau('trou')
         }
-  const retirerIci = () => {
-    if (!railChoisi) return
-    const reste = enlever(elements, railChoisi[0])
-    enleverRail(railChoisi[0])
-    setVise(reste.elements.length > 0 ? reste.choisi : null)
+  const enleverIci = (rang: number) => {
+    const reste = enlever(elements, rang)
+    enleverRail(rang)
+    setVise(enChoix && reste.elements.length > 0 ? reste.choisi : null)
   }
+  const retirerIci = () => {
+    if (railChoisi) enleverIci(railChoisi[0])
+  }
+  /** Le rail sous le doigt, d'un peu plus près que pour le choisir : à côté de la voie, la page doit pouvoir défiler. */
+  const railATirer = cherche
+    ? undefined
+    : (ou: { x: number; y: number }, mmParPx: number) => {
+        const rang = railPres(elements, cat, ou, Math.max(cotes.largeur * 0.75, 16 * mmParPx))
+        return rang === null ? null : { rang, pieces: elements.slice(...blocDe(elements, rang)) }
+      }
+  /** Un rail tiré hors du tapis retombe dans la caisse. « Annuler » le remet à sa place. */
+  const jeter = (rang: number) =>
+    agir(() => {
+      const pieces = elements.slice(...blocDe(elements, rang))
+      enleverIci(rang)
+      clac()
+      setReponse({ texte: typo(`Dans la caisse : ${nomPose(pieces) ?? 'ce rail'}.`), echec: false })
+    })
   const conclure = (suite: Element[] | null, quoi: 'fin' | 'raccord' = 'fin') => {
     setCherche(false)
     if (suite && suite.length > 0) {
@@ -502,7 +521,7 @@ export function Atelier() {
           {(plan, bouton) => (
             <>
               <div className="plan-et-gestes">
-                <div className="tapis">{plan}</div>
+                <TapisAJeter rail={railATirer} jeter={jeter}>{plan}</TapisAJeter>
                 {colonne}
               </div>
               {formulaire(bouton)}
@@ -511,7 +530,7 @@ export function Atelier() {
         </PlanAnime>
       ) : (
       <div className="plan-et-gestes">
-        <div className="tapis">
+        <TapisAJeter rail={railATirer} jeter={jeter}>
           <Plan2D
             circuit={circuit}
             cat={cat}
@@ -525,7 +544,7 @@ export function Atelier() {
               toucher,
             }}
           />
-        </div>
+        </TapisAJeter>
         {colonne}
       </div>
       )}
@@ -682,6 +701,7 @@ export function Atelier() {
       {!aidesEnColonne && aides}
       {/* Sous les outils : la note ne pousse aucun bouton hors de l'écran. */}
       {/* « Changer un rail » a laissé sa place à « Reprendre mon circuit » : on dit que le plan se touche. */}
+      {n > 0 && !fini && !enChoix && <p className="note">Pour enlever un rail, tire-le hors du tapis.{n > 1 ? typo(' Ou touche-le, puis « Retirer ce rail ».') : ''}</p>}
       {brouillonAvant && n > 1 && !fini && !enChoix && <p className="note">Pour changer un rail, touche-le sur le plan.</p>}
       {caisse.illimitee && !fini && <p className="note">La caisse est vide : tu peux poser toutes les pièces.</p>}
       </>
