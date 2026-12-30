@@ -7,6 +7,7 @@ import { catalogue, dansLOrdre, indexer, totalVoie } from '../domaine/pieces'
 import { niveaux, type Regard } from '../domaine/relief'
 import { appuisPoses, appuisRequis, aSortir, manquantes, restantes, tunnelsPoses, defautsDeMontage } from '../domaine/validation'
 import { decorsASortir } from '../domaine/compte-caisse'
+import { CadranDeLaFiche } from './Cadran'
 import { CompteCaisse } from './CompteCaisse'
 import { DeuxiemeCircuit, type DejaTrouve } from './DeuxiemeCircuit'
 
@@ -364,6 +365,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         {mode === 'plan' && boutonTrain}
       </div>
       <Legende presents={infos.presents} />
+      <CadranDeLaFiche elements={suivi.elements} cat={cat} />
       {croise && infos.defauts.length === 0 && (
         <p className="note">
           {typo('Dans un Y, le train change de côté : à chaque tour, il passe deux fois sur les deux Y. Ce circuit n’a pas encore été monté en entier avec de vrais rails.')}

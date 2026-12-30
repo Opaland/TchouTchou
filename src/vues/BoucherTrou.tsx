@@ -3,15 +3,13 @@ import type { DemandeFin } from '../atelier.worker'
 import { raccords, type Bilan, type Raccords } from '../domaine/atelier'
 import type { Catalogue, Element } from '../domaine/circuit'
 import type { Cotes, Inventaire } from '../domaine/pieces'
+import { cmJuste } from './cmJuste'
 import { Icone } from './Icone'
 import { direManque } from './manque'
 import { Plan2D } from './Plan2D'
 import { direRails } from './rails'
 import { typo } from './typo'
 import '../styles/boucher-trou.css'
-
-/** « 12,6 cm » : ici le vide se mesure au millimètre, une règle à la main. */
-const cmJuste = (mm: number) => `${(Math.round(mm) / 10).toString().replace('.', ',')}\u00a0cm`
 
 /** « à gauche », « à droite », ou rien quand le raccord tourne des deux côtés ou pas du tout. */
 function cote(suite: Element[]): string {

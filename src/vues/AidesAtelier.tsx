@@ -1,29 +1,32 @@
 import { useSyncExternalStore, type ReactNode } from 'react'
 import '../styles/aides-atelier.css'
 
-/** Assez de hauteur pour que la colonne, à côté du plan, porte quatre boutons. */
-const HAUT = '(min-height: 52.4rem), (min-width: 60rem) and (min-height: 46rem)'
+/**
+ * La hauteur d'écran qu'il faut pour que la colonne, à côté du plan, porte une aide, ou deux, au-dessus d'« Annuler » et
+ * de « Refaire » sans devenir plus haute que le plan : sinon la palette sauterait à la première pièce. Les deux tiroirs
+ * raccourcissent le plan. Sur un écran d'ordinateur, il est toujours assez haut.
+ */
+const LARGE = '(min-width: 60rem) and (min-height: 40rem)'
+const PLACES = { sans: ['(min-height: 49.5rem)', '(min-height: 54rem)'], avec: ['(min-height: 53.6rem)', '(min-height: 58rem)'] }
 const suivre = (dire: () => void) => {
-  const guet = window.matchMedia(HAUT)
-  guet.addEventListener('change', dire)
-  return () => guet.removeEventListener('change', dire)
+  const guets = [LARGE, ...PLACES.sans, ...PLACES.avec].map((q) => window.matchMedia(q))
+  guets.forEach((g) => g.addEventListener('change', dire))
+  return () => guets.forEach((g) => g.removeEventListener('change', dire))
 }
+const tient = (q: string) => window.matchMedia(q).matches
 
-/** Les aides vont-elles dans la colonne du plan ? Sinon elles passent sous les outils : elles ne poussent jamais la palette. */
-export const useAidesEnColonne = () => useSyncExternalStore(suivre, () => window.matchMedia(HAUT).matches)
+/** Combien d'aides vont dans la colonne du plan : zéro, une ou deux. Les autres passent sous les outils. */
+export const useAidesEnColonne = (tiroirs: boolean) => useSyncExternalStore(suivre, () => (tient(LARGE) ? 2 : PLACES[tiroirs ? 'avec' : 'sans'].filter(tient).length))
 
 /** La colonne à côté du plan : les aides en haut, « Annuler » et « Refaire » toujours à la même place, en bas. */
-export function ColonneAtelier({ aides, children }: { aides: ReactNode; children: ReactNode }) {
+export function ColonneAtelier({ children }: { children: ReactNode }) {
   return (
-    <div className="colonne-atelier">
-      {aides}
-      {children}
-    </div>
+    <div className="colonne-atelier">{children}</div>
   )
 }
 
 /** Les boutons d'aide, là où il y a de la place pour eux. */
-export function AidesAtelier({ colonne, children }: { colonne: boolean; children: ReactNode }) {
+export function AidesAtelier({ colonne = false, children }: { colonne?: boolean; children: ReactNode }) {
   return (
     <div className={colonne ? 'aides-atelier aides-a-cote' : 'aides-atelier aides-dessous'} role="group" aria-label="Aides">
       {children}
