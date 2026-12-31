@@ -63,18 +63,18 @@ describe('les passagers du train de la fiche (issue 828)', () => {
 
 describe('ce qui vient, pour qui ne voit pas la table (issue 916)', () => {
   it('la gare s’annonce assez tôt pour qu’« Arrêt » y mène, puis « à quai »', () => {
-    for (const cran of [1, 3] as const) {
+    // Celui qui appuie aussitôt, et celui qui met une seconde.
+    for (const [cran, attente] of [[1, 0], [3, 0], [1, 50], [3, 50]] as const) {
       const p = creerPartie(niveau('depart'), cat)
       const r = rame(p, 'rouge')
       commander(p, 'rouge', cran)
       let i = 0
       while (!aVenir(p, r).some((a) => a.texte === 'Gare Ville, bientôt.') && i++ < 2000) avancer(p, 0.02)
       expect(i).toBeLessThan(2000)
-      // Le temps d'entendre et d'appuyer.
-      for (let k = 0; k < 50; k++) avancer(p, 0.02)
+      for (let k = 0; k < attente; k++) avancer(p, 0.02)
       commander(p, 'rouge', -1)
       for (let k = 0; k < 500; k++) avancer(p, 0.02)
-      expect(gareSous(p, r)?.id, `cran ${cran}`).toBe('ville')
+      expect(gareSous(p, r)?.id, `cran ${cran}, ${attente}`).toBe('ville')
       expect(aVenir(p, r).map((a) => a.texte)).toEqual(['Gare Ville, à quai.'])
     }
   })

@@ -11,9 +11,7 @@ export interface Annonce {
   texte: string
 }
 
-/** Le temps d'entendre la phrase et d'appuyer, en secondes. « Arrêt » mène au quai dès qu'il est à portée d'approche. */
-const POUR_ENTENDRE = 1.2
-/** Pour changer un aiguillage, il faut aussi trouver son bouton. */
+/** Pour changer un aiguillage, il faut entendre, puis trouver son bouton : en secondes. */
 const POUR_CHOISIR = 3
 const VOIES: Record<SensVoie, string> = { droit: 'tout droit', gauche: 'à gauche', droite: 'à droite' }
 
@@ -43,7 +41,8 @@ export function aVenir(p: Partie, r: Rame): Annonce[] {
   }
   const dites: Annonce[] = []
   const moitie = longueurDe(r) / 2
-  const portee = APPROCHE + r.vitesse * POUR_ENTENDRE
+  // Pas plus tôt : « Arrêt » demandé dès l'annonce doit mener au quai, pas s'arrêter avant.
+  const portee = APPROCHE - 10
   let proche: { nom: string; id: string; d: number } | null = null
   for (const g of p.niveau.gares) {
     const d = distanceJusqua(p.reseau, p.aiguilles, r, g.seg, g.s, portee)
