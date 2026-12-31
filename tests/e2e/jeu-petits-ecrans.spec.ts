@@ -30,3 +30,14 @@ for (const [largeur, hauteur] of [[320, 568], [360, 640], [375, 667], [360, 740]
     await expect.poll(() => page.locator('.jeu-reglages').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0)
   })
 }
+
+// Les gares, empilées une par une à côté des outils, laissaient 126 px à la table (issue 780).
+for (const [largeur, hauteur, table] of [[375, 667, 250], [360, 740, 300], [360, 640, 250]] as const) {
+  test(`à ${largeur} × ${hauteur}, niveau 10, la table fait au moins ${table} px de haut`, async ({ page }) => {
+    await ouvrirLeDernierNiveau(page, largeur, hauteur)
+    await expect.poll(async () => (await page.getByRole('img', { name: 'La table de rails en trois dimensions' }).boundingBox())!.height).toBeGreaterThanOrEqual(table)
+    // Deux par rangée, pas l'une sous l'autre.
+    const rangees = await page.getByRole('list', { name: 'Les gares et ceux qui attendent' }).getByRole('listitem').evaluateAll((l) => new Set(l.map((e) => Math.round(e.getBoundingClientRect().y))).size)
+    expect(rangees).toBeLessThanOrEqual(2)
+  })
+}

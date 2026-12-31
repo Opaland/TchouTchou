@@ -227,6 +227,28 @@
   .jeu-partie.aiguillee .jeu-aiguillages button { min-width: 60px; min-height: 60px; justify-content: center; padding: 0; gap: 0; }
   .jeu-partie.aiguillee .jeu-commandes button { flex: 1 1 60px; min-width: min-content; min-height: 60px; padding-inline: 0; font-size: 0.64rem; }
   .jeu-partie.aiguillee .jeu-trains button { min-height: 3rem; }
+  /* La table prend la place libre d'abord ; ce qu'elle refuse (voir plus bas) va au bloc du bas. */
+  .jeu-partie.aiguillee:not(.finie) .jeu-scene { flex-grow: 1000; }
+  .jeu-partie.aiguillee .jeu-bas { flex-grow: 1; justify-content: flex-end; }
+  /* Quatre gares l'une sous l'autre à côté des outils prenaient 130 px à la table (issue 780) : la forme et le
+     nombre, serrés, tiennent deux par deux, même à 320 px. */
+  .jeu-partie.aiguillee .jeu-bandeau { gap: 2px; }
+  .jeu-partie.aiguillee .jeu-gares { min-width: 66px; }
+  @container (max-width: 7rem) {
+    .jeu-partie.aiguillee .jeu-gares li { gap: 2px; padding-inline: 2px; }
+    .jeu-partie.aiguillee .jeu-gares b { padding-inline: 4px; }
+    .jeu-partie.aiguillee .jeu-gares .jeu-forme { width: 1.1rem; height: 1.1rem; }
+  }
+  @container (max-width: 5rem) {
+    .jeu-partie.aiguillee .jeu-gares li { gap: 1px; padding-inline: 1px; }
+    .jeu-partie.aiguillee .jeu-gares b { padding-inline: 3px; }
+    .jeu-partie.aiguillee .jeu-gares .jeu-forme { width: 16px; height: 16px; }
+  }
+}
+/* Une table à peine plus haute que large ferait pivoter le réseau, et deux pastilles d'aiguillage se touchaient
+   presque (14 px au niveau 10, à 390 × 844). Sur ces téléphones, elle reste au plus carrée. */
+@media (max-width: 30rem) and (max-aspect-ratio: 3/2) and (max-height: 53rem) {
+  .jeu-partie.aiguillee:not(.finie) .jeu-scene { max-height: 100vw; }
 }
 /* 320 px : « Doucement » tient encore dans ses 60 px, et les cinq commandes sur une rangée. */
 @media (max-width: 22rem) and (max-aspect-ratio: 3/2) {
@@ -235,6 +257,10 @@
 /* La table cède la place qu'il faut aux trois rangées, sur les téléphones les plus courts. */
 @media (max-height: 40rem) and (max-aspect-ratio: 3/2) {
   .jeu-partie.aiguillee:not(.finie) .jeu-scene { flex-basis: 6.8rem; min-height: 6.8rem; }
+}
+/* Sur un téléphone pas plus haut que 48rem, le compte se resserre aussi : « arrivés » prenait une ligne (issue 780). */
+@media (max-height: 48rem) and (max-aspect-ratio: 3/2) {
+  .jeu-partie.aiguillee .jeu-compte > span:first-of-type { display: none; }
 }
 
 /* Écran large et bas (téléphone couché, petit ordinateur) : la table à gauche, les commandes à droite. */
