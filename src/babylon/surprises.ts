@@ -2,9 +2,9 @@
  * Les formes des surprises du paysage (`domaine/surprises.ts`), sans moteur 3D : la vue « En relief » et la nouvelle
  * les dessinent toutes deux. Millimètres, mêmes axes que `decors.ts` ; de face, elles regardent vers +z, le bas du plan.
  */
-import type { GenreSurprise, Surprise } from '../domaine/surprises'
+import { RAYON, type GenreSurprise, type Surprise } from '../domaine/surprises'
 import { bloc, boule, piece, poser, teinte, tronc } from './atelier'
-import { feuille, pivoter, type Solide, type V2, type V3 } from './solides'
+import { agrandir, feuille, pivoter, type Solide, type V2, type V3 } from './solides'
 
 const CORPS = boule(10, 7)
 const PERLE = boule(7, 5)
@@ -89,7 +89,11 @@ function arcEnCiel(rayon: number): Solide[] {
 
 const FORMES: Record<GenreSurprise, (rayon: number) => Solide[]> = { robot, dinosaure, ours, 'arc-en-ciel': arcEnCiel }
 
-export const construireSurprise = (genre: GenreSurprise, rayon: number): Solide[] => FORMES[genre](rayon)
+/** Dessinées pour `RAYON`, elles suivent la taille de leur place ; l'arc-en-ciel se construit à la sienne. */
+export const construireSurprise = (genre: GenreSurprise, rayon: number): Solide[] => {
+  const solides = FORMES[genre](rayon)
+  return genre === 'arc-en-ciel' || rayon === RAYON ? solides : solides.map((s) => agrandir(s, rayon / RAYON))
+}
 
 /** À sa place dans le pays. */
 export const surpriseEnPlace = (s: Surprise): Solide[] => poser(construireSurprise(s.genre, s.rayon), [s.x, 0, -s.y], (s.cap * Math.PI) / 180)
@@ -98,7 +102,7 @@ export const surpriseEnPlace = (s: Surprise): Solide[] => poser(construireSurpri
 export const opacite = (genre: GenreSurprise): number => (genre === 'arc-en-ciel' ? 0.72 : 1)
 
 /** Le point que les parcours visent, à mi-hauteur. */
-export const viseeDe = (s: Surprise): V3 => [s.x, s.genre === 'arc-en-ciel' ? s.rayon * 0.76 : 34, -s.y]
+export const viseeDe = (s: Surprise): V3 => [s.x, s.genre === 'arc-en-ciel' ? s.rayon * 0.76 : s.rayon, -s.y]
 
 /** Ce qu'une surprise ajoute au plus à l'image, en triangles ; au-delà de `PLAFOND` avec elle, elle attend une autre fois. */
 export const TRIANGLES = 1000

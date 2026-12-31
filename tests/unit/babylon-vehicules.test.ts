@@ -109,7 +109,7 @@ describe('les trains portés dans le nouveau moteur', () => {
     const suivre = (fichier: string) => {
       if (vus.has(fichier)) return
       vus.add(fichier)
-      for (const [, de] of readFileSync(fichier, 'utf8').matchAll(/^(?:import|export)\s(?!type\s)[^'"]*?['"]([^'"]+)['"]/gm)) {
+      for (const [, de] of readFileSync(fichier, 'utf8').matchAll(/^(?:import|export)\s(?!type\s)(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]/gm)) {
         expect(de, fichier).not.toMatch(/^three/)
         if (de!.startsWith('.')) suivre(resolve(dirname(fichier), `${de}.ts`))
       }
