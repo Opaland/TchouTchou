@@ -39,6 +39,7 @@ import { ouvrir, type Point3 } from './cadrage'
 import { creerConduite, type Conduite, type Oreille } from './conduite'
 import { brumeVue, creerAverses, habillerMeteo, tempsDe } from './meteo'
 import type { Meteo } from '../jeu/ambiance'
+import { creerNature } from './nature'
 import { creerPaysage } from './paysage'
 import { aLEcran, bienVue, commandesPosees, type Projection, type Rectangle } from './bien-vue'
 import { donnerSurprises, placerSurprise, type GenreSurprise } from '../domaine/surprises'
@@ -239,6 +240,18 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   pre.position.set(milieu.x, -0.05, milieu.z)
   pre.material = peinture(scene, '#86c878', { genre: 'sol', echelle: (taille * 8) / 40 })
   pre.receiveShadows = true
+  const nature = creerNature(scene, {
+    circuit,
+    cat,
+    largeur,
+    decor,
+    jouets,
+    centre: { x: (e.minX + e.maxX) / 2, y: (e.minY + e.maxY) / 2 },
+    taille: Math.max(e.largeur, e.profondeur, 400),
+    sol: pre,
+    nuit,
+    calme: o.calme ?? false,
+  })
   for (const m of [...fixes, pre]) {
     m.freezeWorldMatrix()
     m.isPickable = false
@@ -396,7 +409,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   }
 
   const bois = fixes[0]?.name === 'voie' ? (fixes[0].material as PBRMaterial) : null
-  const matieres = new Set([...fixes, ...pays.maillages, ...roulants].map((x) => x.material as PBRMaterial))
+  const matieres = new Set([...fixes, ...pays.maillages, ...nature.maillages, ...roulants].map((x) => x.material as PBRMaterial))
   /** Le ciel, la lumière et ce que chaque matière en prend. Tout est écrit dans les deux sens : on passe du jour à la nuit et retour. */
   const eclairer = () => {
     registre(scene).etat.nuit = temps().nuit
@@ -466,6 +479,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       averses.suivre()
       rouler(dt)
       pays.animer(dt)
+      nature.animer(dt)
       surprises.avancer(dt, nuit, scene.getActiveIndices() / 3 + TRIANGLES <= PLAFOND[bouge() ? 'enMarche' : 'arret'])
       effets?.suivreOmbres(bouge())
       revenir(dt)
@@ -527,6 +541,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       nuit = n
       eclairer()
       pays.definirNuit(n)
+      nature.definirNuit(n)
       train?.definirNuit(n)
       habiller()
       socle.redessiner()
