@@ -3,7 +3,7 @@ import { arriver, arriverAvec } from './entree'
 
 /** « Quelle est cette pièce ? » (issue 81) : une longueur donne la pièce, une courbe se pose sur un gabarit imprimé. */
 const panneau = (page: Page) => page.locator('.quelle-piece')
-const champ = (page: Page) => page.getByLabel('Longueur du rail, en millimètres')
+const champ = (page: Page) => page.getByLabel('Longueur du rail, en centimètres')
 const mot = (page: Page) => panneau(page).getByRole('status')
 const ouvrir = (page: Page) => panneau(page).locator('summary').click()
 
@@ -12,7 +12,7 @@ test('touche par touche, le champ garde ce qu’on tape, et la pièce se dit une
   await ouvrir(page)
   await champ(page).click()
   let attendu = ''
-  for (const touche of '146,5') {
+  for (const touche of '14,65') {
     await page.keyboard.type(touche)
     attendu += touche
     await expect(champ(page)).toHaveValue(attendu)
@@ -34,7 +34,7 @@ test('touche par touche, le champ garde ce qu’on tape, et la pièce se dit une
 test('deux pièces de la même longueur : les deux sont montrées, et celle qu’on ajoute est comptée', async ({ page }) => {
   await arriver(page)
   await ouvrir(page)
-  await champ(page).pressSequentially('240')
+  await champ(page).pressSequentially('24')
   await expect(mot(page)).toHaveText('2 pièces possibles : regardez leur forme.')
   await expect(panneau(page).locator('.quelle-nom strong')).toHaveText(['Très grande droite', 'Grand pont à trois arcs'])
   const ajouter = panneau(page).getByRole('button', { name: 'Ajouter à la caisse : Très grande droite' })
@@ -48,17 +48,41 @@ test('deux pièces de la même longueur : les deux sont montrées, et celle qu�
   await expect(page.locator('.annonce-nombre')).toHaveText('Très grande droite : 1')
 })
 
-test('rien ne tombe juste : on ne l’affirme pas ; des centimètres : on le dit', async ({ page }) => {
+test('un rail d’une autre marque : on ne l’affirme pas, on prévient de ne pas le mélanger, et « Ajouter » le dit', async ({ page }) => {
   await arriver(page)
   await ouvrir(page)
-  await champ(page).pressSequentially('216')
-  await expect(mot(page)).toContainText('Aucun rail ne fait tout à fait 216')
-  await expect(panneau(page).locator('.quelle-liste li').first()).toContainText('votre mesure a 11 mm de plus')
+  await champ(page).pressSequentially('21,6')
+  await expect(mot(page)).toContainText('Aucun rail ne fait tout à fait 21,6 cm')
+  await expect(panneau(page).locator('.quelle-liste li').first()).toContainText('votre mesure a 1,1 cm de plus')
+  await expect(panneau(page)).toContainText('Ne le mélangez pas')
+  const quandMeme = panneau(page).getByRole('button', { name: 'Ajouter quand même à la caisse : Droite longue' })
+  await expect(quandMeme).toHaveText('Ajouter quand même')
+  await quandMeme.click()
+  await expect(page.getByLabel('Nombre de pièces : Droite longue')).toHaveValue('1')
+  // Un rail à la bonne longueur n'a pas cette mise en garde.
   await champ(page).press('ControlOrMeta+a')
-  await champ(page).pressSequentially('14')
+  await champ(page).pressSequentially('20,5')
+  await expect(mot(page)).toContainText('possibles')
+  await expect(panneau(page)).not.toContainText('Ne le mélangez pas')
+  await expect(panneau(page).getByRole('button', { name: 'Ajouter à la caisse : Droite longue' })).toHaveText('Ajouter')
+  await champ(page).press('ControlOrMeta+a')
+  await champ(page).pressSequentially('21,6')
+  await panneau(page).getByRole('button', { name: 'Voir les mesures dans Réglages' }).click()
+  await expect(page.getByRole('heading', { name: 'Réglages', level: 1 })).toBeVisible()
+})
+
+test('une mesure qui ne peut être qu’en millimètres est comprise, et l’écran le dit ; le texte tapé reste', async ({ page }) => {
+  await arriver(page)
+  await ouvrir(page)
+  await champ(page).pressSequentially('144')
+  await expect(mot(page)).toContainText('J’ai compris des millimètres : 144 mm font 14,4 cm.')
+  await expect(champ(page)).toHaveValue('144')
+  await expect(panneau(page).locator('.quelle-liste li').first()).toContainText('Droite courte')
+  await champ(page).press('ControlOrMeta+a')
+  await champ(page).pressSequentially('2')
   // Entrée n'attend pas.
   await champ(page).press('Enter')
-  await expect(mot(page)).toContainText('La mesure est-elle en centimètres')
+  await expect(mot(page)).toHaveText('2 cm, c’est trop court pour un rail. Vérifiez la mesure.')
   await expect(panneau(page).locator('.quelle-liste')).toHaveCount(0)
 })
 
@@ -95,7 +119,7 @@ for (const taille of ['100%', '200%']) {
     await arriver(page)
     await page.evaluate((t) => void (document.documentElement.style.fontSize = t), taille)
     await ouvrir(page)
-    await champ(page).pressSequentially('50')
+    await champ(page).pressSequentially('5')
     await expect(panneau(page).locator('.quelle-liste li')).toHaveCount(4)
     const deborde = await panneau(page).evaluate((s) => [...s.querySelectorAll('*')].filter((e) => !e.closest('svg') && e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.outerHTML.slice(0, 80)))
     expect(deborde).toEqual([])
@@ -103,5 +127,11 @@ for (const taille of ['100%', '200%']) {
     const bouton = (await panneau(page).getByRole('button', { name: /^Ajouter à la caisse/ }).first().boundingBox())!
     expect(bouton.height).toBeGreaterThanOrEqual(60)
     if (process.env.CAPTURES) await panneau(page).screenshot({ path: `/tmp/caisse/quelle-${taille}.png` })
+    // La mise en garde et « Ajouter quand même » tiennent aussi.
+    await champ(page).press('ControlOrMeta+a')
+    await champ(page).pressSequentially('216')
+    await expect(panneau(page)).toContainText('Ne le mélangez pas')
+    expect(await panneau(page).evaluate((s) => [...s.querySelectorAll('*')].filter((e) => !e.closest('svg') && e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.outerHTML.slice(0, 80)))).toEqual([])
+    if (process.env.CAPTURES) await panneau(page).screenshot({ path: `/tmp/caisse/quelle-ecart-${taille}.png` })
   })
 }

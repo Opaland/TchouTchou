@@ -61,7 +61,7 @@ export function BilanCaisse({ inventaire, cotes }: { inventaire: Inventaire; cot
   return (
     <section className="bilan-caisse" aria-labelledby="titre-bilan-caisse">
       <h2 id="titre-bilan-caisse">Le bilan de la caisse</h2>
-      <p className="note">{typo('Pour les parents : ce qui reste toujours de côté, et ce qui empêche le reste de servir.')}</p>
+      <p className="note">{typo('Pour les parents : ce qui est resté de côté dans les circuits essayés, et les rails qui en feraient entrer davantage.')}</p>
       <div className="actions">
         {/* Un seul bouton, qui change de mot : le focus du clavier ne se perd pas. */}
         <button type="button" className="bouton" onClick={(e) => sansDouble(e, () => {

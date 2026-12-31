@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { Element } from '../domaine/circuit'
+import { appuisLents } from '../etat/appuisLents'
 import { Icone } from './Icone'
 import { Picto } from './Picto'
 import '../styles/tapis-a-jeter.css'
 
-/** En deçà, en pixels, le doigt tremble : c'est un appui, qui choisit le rail. */
+/** En deçà, en pixels, la main tremble : c'est un appui, qui choisit le rail. Un doigt tremble plus qu'une souris. */
 const SEUIL = 10
+const SEUIL_DOIGT = 16
 /** Le doigt qui file aussitôt fait défiler la page, même parti d'un rail : pour tirer un rail, on le tient d'abord un instant. */
 const TENIR = 120
 
@@ -18,6 +20,8 @@ interface Prise {
   rang: number
   pieces: Element[]
   tenu: boolean
+  /** « Appuis lents » allumé : on ne tire pas, on touche. */
+  fixe: boolean
 }
 
 /**
@@ -45,8 +49,8 @@ export function TapisAJeter({ rail, jeter, children }: { rail?: (ou: { x: number
     const p = prise.current
     if (!p) return false
     if (!p.tenu) {
-      if (Math.hypot(x - p.x, y - p.y) <= SEUIL) return p.toucher && instant - p.instant >= TENIR
-      if (p.toucher && instant - p.instant < TENIR) {
+      if (Math.hypot(x - p.x, y - p.y) < (p.toucher ? SEUIL_DOIGT : SEUIL)) return p.toucher && instant - p.instant >= TENIR
+      if (p.fixe || (p.toucher && instant - p.instant < TENIR)) {
         lacher()
         return false
       }
@@ -83,7 +87,7 @@ export function TapisAJeter({ rail, jeter, children }: { rail?: (ou: { x: number
     const ou = new DOMPoint(e.clientX, e.clientY).matrixTransform(repere.inverse())
     const trouve = rail({ x: ou.x, y: -ou.y }, 1 / repere.a)
     if (!trouve) return
-    prise.current = { doigt: e.pointerId, toucher: e.pointerType === 'touch', x: e.clientX, y: e.clientY, instant: e.timeStamp, ...trouve, tenu: false }
+    prise.current = { doigt: e.pointerId, toucher: e.pointerType === 'touch', x: e.clientX, y: e.clientY, instant: e.timeStamp, ...trouve, tenu: false, fixe: appuisLents() }
     const bouge = (m: globalThis.PointerEvent) => {
       if (m.pointerId !== prise.current?.doigt) return
       // Le bouton de la souris a été relâché hors de la fenêtre.
@@ -94,10 +98,13 @@ export function TapisAJeter({ rail, jeter, children }: { rail?: (ou: { x: number
       const p = prise.current
       if (m.pointerId !== p?.doigt) return
       lacher()
-      if (!p.tenu) return
+      const tremble = p.toucher && !p.tenu && Math.hypot(m.clientX - p.x, m.clientY - p.y) > SEUIL
+      if (!p.tenu && !tremble) return
       // Ce glissé n'est pas un appui : le clic qui le suit ne choisit rien.
       avale.current = true
       window.setTimeout(() => (avale.current = false), 50)
+      // Le navigateur, lui, ne voit pas toujours un appui dans un doigt qui tremble : on le fait à sa place, là où il s'est posé.
+      if (tremble) return void document.elementFromPoint(p.x, p.y)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: p.x, clientY: p.y }))
       if (dehors(m.clientX, m.clientY)) jeter(p.rang)
     }
     const touche = (k: KeyboardEvent) => k.key === 'Escape' && lacher()
@@ -121,7 +128,8 @@ export function TapisAJeter({ rail, jeter, children }: { rail?: (ou: { x: number
       data-glisse={glisse ? (glisse.dehors ? 'dehors' : 'dedans') : undefined}
       onPointerDown={prendre}
       onClickCapture={(e) => {
-        if (avale.current) e.stopPropagation()
+        if (!avale.current || !e.isTrusted) return
+        e.stopPropagation()
         avale.current = false
       }}
     >

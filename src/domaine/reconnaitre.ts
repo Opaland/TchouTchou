@@ -16,15 +16,27 @@ export interface Candidate {
   ecart: number
 }
 
+export interface MesureLue {
+  mm: number
+  /** Comprise en millimètres : l'écran, qui parle en centimètres, le dit. */
+  enMillimetres: boolean
+}
+
+/** En dessous, en millimètres, aucun rail n'est si court. */
+export const TROP_COURT = 30
+
 /**
- * Texte tapé → millimètres, ou `null` si ce n'est pas (encore) une mesure : « 144 », « 144,5 », « 144 mm ».
- * Une mesure écrite en centimètres (« 14,4 cm ») se convertit : elle dit elle-même son unité.
+ * Texte tapé → mesure, au millimètre près, ou `null` si ce n'en est pas (encore) une. Sans unité, ce sont des
+ * centimètres (« 14,4 »), sauf si aucun rail n'est aussi long : « 144 » ne peut être que des millimètres.
  */
-export function lireMm(texte: string): number | null {
+export function lireMesure(texte: string, cat: Catalogue): MesureLue | null {
   const lu = /^(\d{1,4}(?:[.,]\d*)?)\s*(mm|cm)?$/i.exec(texte.trim())
   if (!lu) return null
-  const n = Number(lu[1]!.replace(',', '.')) * (lu[2]?.toLowerCase() === 'cm' ? 10 : 1)
-  return n > 0 ? Math.round(n * 10) / 10 : null
+  const n = Number(lu[1]!.replace(',', '.'))
+  const plusLong = Math.max(...mesurables(cat).map((p) => p.longueur!))
+  const enMillimetres = lu[2] ? lu[2].toLowerCase() === 'mm' : n >= TROP_COURT && n * 10 > plusLong + VOISINE
+  const mm = Math.round(enMillimetres ? n : n * 10)
+  return mm > 0 ? { mm, enMillimetres } : null
 }
 
 const tolerance = (p: TypePiece) => (p.aConfirmer ? TOLERANCE_PHOTO : TOLERANCE_REGLE)

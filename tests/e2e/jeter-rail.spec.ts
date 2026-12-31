@@ -124,6 +124,52 @@ test('au doigt : tenu puis tiré, le rail part ; un doigt qui file fait défiler
   expect(await codes(page)).toBe('LCL')
 })
 
+for (const lents of [false, true]) {
+  test(`au doigt${lents ? ', « Appuis lents » allumé' : ''} : trembler choisit le rail sans le jeter, même au bord`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'telephone')
+    if (lents) await page.addInitScript(() => localStorage.setItem('tchoutchou-appuis-lents-v1', 'oui'))
+    await page.setViewportSize({ width: 390, height: 640 })
+    await ouvrir(page, 'LCL')
+    const doigt = await page.context().newCDPSession(page)
+    const debut = Date.now()
+    let passe = 0
+    const glisser = async (de: { x: number; y: number }, dx: number, dy: number) => {
+      passe += 2000
+      const envoyer = (type: 'touchStart' | 'touchMove' | 'touchEnd', p?: { x: number; y: number }) => {
+        passe += 60
+        return doigt.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [], timestamp: (debut + passe) / 1000 })
+      }
+      await envoyer('touchStart', de)
+      for (let i = 1; i <= 4; i++) await envoyer('touchMove', { x: de.x + (dx * i) / 4, y: de.y + (dy * i) / 4 })
+      await envoyer('touchEnd')
+    }
+    for (const [dx, dy] of [[12, 0], [0, 14], [-15.5, 0]] as const) {
+      // Rechargée, la page n'a plus de rail choisi : chaque essai prouve le sien.
+      await page.reload()
+      await expect(page.locator('.atelier .plan')).toBeVisible()
+      await expect(page.locator('.atelier .plan [data-choisi]')).toHaveCount(0)
+      await glisser(await point(page, 278, 0), dx, dy)
+      await expect(etat(page), `${dx} ${dy}`).toContainText('Rail 2 sur 3.')
+      await expect(page.locator('.atelier .plan [data-choisi]')).toHaveCount(1)
+    }
+    await page.reload()
+    if (lents) await expect(page.locator('.atelier .note').first()).toContainText('Pour enlever un rail, touche-le')
+    // Le tapis rogné juste sous le rail : le doigt posé dessus dépasse le bord en tremblant.
+    const p = await point(page, 278, 0)
+    const haut = (await page.locator('.atelier .tapis').boundingBox())!.y
+    await page.addStyleTag({ content: `.atelier .tapis { height: ${p.y - haut + 6}px !important; min-height: 0 !important; overflow: hidden }` })
+    const bord = await point(page, 278, 0)
+    await glisser(bord, 0, 13)
+    await page.waitForTimeout(300)
+    expect(await codes(page)).toBe('LCL')
+    if (!lents) return
+    // On ne tire pas : un vrai glissé ne jette rien non plus.
+    await glisser(bord, 0, 120)
+    await expect(page.locator('.rail-tire')).toHaveCount(0)
+    expect(await codes(page)).toBe('LCL')
+  })
+}
+
 test('« Décorer » : la vache et la gare posées tournent d’un toucher, sans choisir « Tourner », et ça s’annule', async ({ page }) => {
   await page.goto('/#circuit=GGGGLLGGGGLL&nom=Ovale')
   await page.getByRole('button', { name: 'Décorer' }).click()

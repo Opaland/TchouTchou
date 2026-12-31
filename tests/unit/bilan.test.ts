@@ -61,6 +61,23 @@ describe('le bilan de la caisse', () => {
     expect(dort(b, 'aiguillage-y')?.raison).toContain('Y à deux boutons')
   })
 
+  it('ce que « Je veux… » sait employer ne dort pas : quatre Y, dix rampes, toutes les grandes courbes', () => {
+    const inv: Inventaire = { 'droite-240': 5, 'droite-longue': 22, 'droite-courte': 19, 'droite-108': 5, 'droite-72': 2, 'droite-54-trous': 2, 'droite-54-tenons': 2, 'courbe-grande': 48, 'courbe-petite': 22, rampe: 10, pilier: 12, 'pont-arcs': 1, 'grand-pont': 1, tunnel: 20, 'aiguillage-gauche': 3, 'aiguillage-droit': 3, 'aiguillage-y': 4, 'aiguillage-y-boutons': 4, 'passage-a-niveau': 1, 'clochette-brio': 1, 'plaque-tournante': 1, gare: 1, arbre: 6 }
+    const b = de(inv)
+    expect(b.dorment.filter((d) => d.id !== 'pilier')).toEqual([])
+  }, 60_000)
+
+  it('dans une très grosse caisse aussi : dix rampes et vingt très grandes droites trouvent leur place', () => {
+    const b = de({ 'courbe-grande': 200, 'courbe-petite': 60, 'droite-longue': 120, 'droite-courte': 90, rampe: 10, pilier: 10, 'droite-240': 20 })
+    for (const id of ['rampe', 'droite-240']) expect(dort(b, id), id).toBeUndefined()
+  }, 60_000)
+
+  it('une mini-droite sans sa partenaire a son explication', () => {
+    const base = { 'courbe-grande': 12, 'droite-longue': 6 }
+    expect(dort(de({ ...base, 'droite-54-trous': 2 }), 'droite-54-trous')?.raison).toContain('mini-droite à deux boutons')
+    expect(dort(de({ ...base, 'droite-54-tenons': 1 }), 'droite-54-tenons')?.raison).toContain('mini-droite à deux creux')
+  })
+
   it('ni la gare, ni l’arbre, ni le tunnel ne « dorment »', () => {
     const b = de({ ...caisses50(1), gare: 3, arbre: 9, tunnel: 12 })
     for (const id of ['gare', 'arbre', 'tunnel']) expect(dort(b, id)).toBeUndefined()

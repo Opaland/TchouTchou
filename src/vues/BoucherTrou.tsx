@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DemandeFin } from '../atelier.worker'
-import { raccords, type Bilan, type Raccords } from '../domaine/atelier'
+import { coteDuRaccord, raccords, type Bilan, type Raccords } from '../domaine/atelier'
 import type { Catalogue, Element } from '../domaine/circuit'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { cmJuste } from './cmJuste'
 import { Icone } from './Icone'
-import { direManque } from './manque'
+import { enumerer } from './manque'
 import { Plan2D } from './Plan2D'
 import { direRails } from './rails'
 import { typo } from './typo'
 import '../styles/boucher-trou.css'
 
-/** « à gauche », « à droite », ou rien quand le raccord tourne des deux côtés ou pas du tout. */
+/** Le côté d'un raccord, à la suite de ses rails ; rien quand il tourne des deux côtés ou pas du tout. */
 function cote(suite: Element[]): string {
-  const sens = new Set(suite.flatMap((e) => (e.piece.startsWith('courbe') ? [e.sens ?? 1] : [])))
-  return sens.size !== 1 ? '' : sens.has(1) ? ', en tournant à gauche' : ', en tournant à droite'
+  const sens = coteDuRaccord(suite)
+  return sens === null ? '' : sens === 1 ? ', en tournant à gauche' : ', en tournant à droite'
 }
 
 interface Props {
@@ -75,7 +75,7 @@ export function BoucherTrou({ elements, etat, inventaire, cat, cotes, choisir, f
   const suite =
     reponse === null ? 'Je cherche…'
     : reponse.etat === 'trouves' ? (combien > 1 ? `Voici ${combien} façons de le boucher. Touche celle que tu veux.` : 'Voici comment le boucher. Touche l’image pour poser les rails.')
-    : reponse.etat === 'manque' ? `La caisse ne suffit pas. ${direManque(reponse.manque)}`
+    : reponse.etat === 'manque' ? `La caisse ne suffit pas. ${reponse.auMoins ? `Il ne manque que : ${enumerer(reponse.manque)}.` : `Par exemple, avec ${enumerer(reponse.manque)} de plus, la boucle se ferme.`}`
     : 'Rien ne va dans ce trou. Retire des pièces, rapproche les deux bouts, puis réessaie.'
   return (
     <section className="trou" aria-labelledby="trou-titre">

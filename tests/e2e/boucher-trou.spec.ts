@@ -41,6 +41,19 @@ test('la caisse ne suffit pas : on dit quels rails il faudrait, et où ils iraie
   await expect(page.locator('.palette')).toBeVisible()
 })
 
+test('« Il ne manque que » deux rails : un détour prend ceux de la caisse', async ({ page }) => {
+  await ouvrir(page, 'LGDL', { 'courbe-grande': 8, 'droite-longue': 8 })
+  await bouton(page, 'Boucher le trou').click()
+  await expect(trou(page)).toContainText('Il ne manque que : 2 grandes courbes.', { timeout: 20_000 })
+})
+
+test('beaucoup de rails manquent : « par exemple »', async ({ page }) => {
+  await ouvrir(page, 'GG', { 'courbe-grande': 2 })
+  await bouton(page, 'Boucher le trou').click()
+  await expect(trou(page)).toContainText('Par exemple, avec 6 grandes courbes de plus, la boucle se ferme.', { timeout: 20_000 })
+  await expect(trou(page)).not.toContainText('ne manque que')
+})
+
 test('toucher le vide sur le plan ouvre les raccords ; toucher un rail le choisit toujours', async ({ page }) => {
   await ouvrir(page, 'GGGG')
   // Le départ est en bas à gauche du demi-tour, l'autre bout 41 cm plus haut : on touche entre les deux.
