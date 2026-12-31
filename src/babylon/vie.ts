@@ -181,19 +181,39 @@ const DOIGT = 32
 /**
  * Ce qu'un appui au point (x, y) de l'image touche. `ecran` projette un repère : sa place en pixels, et le nombre de
  * pixels qu'y occupent `rayon` millimètres ; `null` quand il est derrière l'œil. `gare` : le train peut s'y arrêter.
+ * `cachee` : une butte est devant ce repère, vu de l'œil : la toucher n'envoie pas le train à une gare qu'on ne voit pas.
  */
-export function viser<P>(x: number, y: number, reperes: readonly { niveau: string; point: P }[], ecran: (point: P, rayon: number) => { x: number; y: number; rayon: number } | null, gare: boolean): 'gare' | CoinVivant | null {
+export function viser<P>(x: number, y: number, reperes: readonly { niveau: string; point: P }[], ecran: (point: P, rayon: number) => { x: number; y: number; rayon: number } | null, gare: boolean, cachee: (point: P) => boolean = () => false): 'gare' | CoinVivant | null {
   // La cible la mieux visée l'emporte : deux coins voisins ne se volent pas l'appui.
   let mieux: { coin: 'gare' | CoinVivant; part: number } | null = null
   for (const { niveau, point } of reperes) {
     const portee = PORTEES[niveau]
     if (!portee || (portee.coin === 'gare' && !gare)) continue
     const vu = ecran(point, portee.rayon)
-    if (!vu) continue
+    if (!vu || (portee.coin === 'gare' && cachee(point))) continue
     const part = Math.hypot(x - vu.x, y - vu.y) / Math.max(DOIGT, vu.rayon)
     if (part <= 1 && (!mieux || part < mieux.part)) mieux = { coin: portee.coin, part }
   }
   return mieux?.coin ?? null
+}
+
+/** La butte d'un tunnel : un demi-cylindre couché le long de sa droite, en millimètres. */
+const BUTTE = { rayon: 88, demi: 56 }
+
+/** Une butte est-elle entre l'œil et ce point ? Tout est en millimètres du plan, `z` vers le haut ; `cap` en degrés. */
+export function derriereUneButte(oeil: { x: number; y: number; z: number }, point: { x: number; y: number; z: number }, buttes: readonly { x: number; y: number; cap: number }[]): boolean {
+  return buttes.some((b) => {
+    const cap = (b.cap * Math.PI) / 180
+    const local = (p: { x: number; y: number }) => [(p.x - b.x) * Math.cos(cap) + (p.y - b.y) * Math.sin(cap), -(p.x - b.x) * Math.sin(cap) + (p.y - b.y) * Math.cos(cap)] as const
+    const [[l0, t0], [l1, t1]] = [local(oeil), local(point)]
+    // On marche de l'œil au point, un centimètre à la fois.
+    const pas = Math.ceil(Math.hypot(point.x - oeil.x, point.y - oeil.y, point.z - oeil.z) / 10)
+    for (let i = 0; i < pas; i++) {
+      const u = i / pas
+      if (Math.abs(l0 + (l1 - l0) * u) <= BUTTE.demi && Math.hypot(t0 + (t1 - t0) * u, oeil.z + (point.z - oeil.z) * u) <= BUTTE.rayon) return true
+    }
+    return false
+  })
 }
 
 /** De combien les bêtes sautent quand on les touche, si 100 mm font `pixels` à l'écran : vu de loin, un saut ordinaire passe inaperçu sous le doigt, on le règle pour qu'il en fasse une vingtaine. */

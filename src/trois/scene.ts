@@ -1,5 +1,5 @@
 import { PLANS_RA, type EtatRA } from '../domaine/ra'
-import { sautVu, viser, type CoinVivant } from '../babylon/vie'
+import { derriereUneButte, sautVu, viser, type CoinVivant } from '../babylon/vie'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { StereoEffect } from 'three/examples/jsm/effects/StereoEffect.js'
@@ -187,6 +187,9 @@ export interface Scene3D {
 function versTrois(p: { x: number; y: number; z: number }, dessus = 0): THREE.Vector3 {
   return new THREE.Vector3(p.x, p.z + dessus, -p.y)
 }
+
+/** Et retour. */
+const versPlan = (p: THREE.Vector3) => ({ x: p.x, y: -p.z, z: p.y })
 
 /** Petits traits en travers de la voie, en un seul objet : ils défilent et donnent la vitesse. */
 function traverses(circuit: Circuit, cat: Catalogue, poses: Pose[], largeur: number): THREE.BufferGeometry {
@@ -1032,7 +1035,6 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     regard() {
       if (!cadre) return null
       const { position, cible } = dePres ?? (vue === 'ensemble' ? { position: camera.position, cible: orbite.target } : memoire)
-      const versPlan = (p: THREE.Vector3) => ({ x: p.x, y: -p.z, z: p.y })
       return { oeil: versPlan(position), cible: versPlan(cible) }
     },
     reprise: () => ({ distance, tour: parcours.total, vitesse, aRoule, voyage, glisse }),
@@ -1107,7 +1109,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         const milieu = projeter(point)
         const bord = projeter(point.clone().addScaledVector(cote, rayon))
         return milieu.devant ? { x: milieu.x, y: milieu.y, rayon: Math.hypot(bord.x - milieu.x, bord.y - milieu.y) } : null
-      }, arret !== null)
+      }, arret !== null, (p) => derriereUneButte(versPlan(camera.position), versPlan(p), decorPose.filter((d) => d.genre === 'tunnel')))
     },
     reagir(coin) {
       pays.reagir(coin, sautVu(pixelsPour100(coin)))
@@ -1127,6 +1129,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       })
       // « Quitter » a pu être touché pendant que le téléphone ouvrait la caméra.
       if (demande !== demandeRA) return void session.end()
+      // La caméra est ouverte : c'est d'ici que se compte le temps passé à chercher le sol.
+      quandEtat?.('cherche')
       rendu.xr.enabled = true
       rendu.xr.setReferenceSpaceType('local')
       await rendu.xr.setSession(session)

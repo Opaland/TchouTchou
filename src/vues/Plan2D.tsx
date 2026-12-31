@@ -5,6 +5,8 @@ import { composer } from './composition'
 import { NIVEAUX } from '../domaine/relief'
 import { BOIS, BORD_BOIS, ENCRE, HABITS } from './couleurs'
 import { brancheAiguillage, ligne } from './formes'
+import { Picto } from './Picto'
+import type { Speciale } from './speciales'
 import { Tunnel } from './Tunnel'
 import type { Inventaire } from '../domaine/pieces'
 import { poser } from '../domaine/piece'
@@ -590,7 +592,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
 }
 
 /** `relief` : la légende d'une vue en relief. La feuille imprimée porte toujours le plan : elle garde celle du plan. */
-export function Legende({ presents, relief = false }: { presents: Set<string>; relief?: boolean }) {
+export function Legende({ presents, pieces = [], relief = false }: { presents: Set<string>; pieces?: readonly Speciale[]; relief?: boolean }) {
   return (
     <ul className="legende" aria-label="Code couleur des hauteurs">
       {Object.entries(NIVEAUX)
@@ -620,6 +622,12 @@ export function Legende({ presents, relief = false }: { presents: Set<string>; r
           Tunnel, sous le pont
         </li>
       ) : null}
+      {pieces.map((p) => (
+        <li key={p.id} className="piece-speciale">
+          <Picto id={p.id} />
+          {typo(p.nom)}
+        </li>
+      ))}
     </ul>
   )
 }

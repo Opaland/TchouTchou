@@ -189,6 +189,18 @@ export function ComptagePhoto() {
     cible?.focus()
   }, [question])
 
+  // Échap vaut « Non » : la question se referme, sans rien envoyer ni remplacer (issue 129).
+  useEffect(() => {
+    if (!question) return
+    const echap = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      refermee.current = question
+      setQuestion(null)
+    }
+    document.addEventListener('keydown', echap)
+    return () => document.removeEventListener('keydown', echap)
+  }, [question])
+
   // Le refus du nombre allonge la question : ses boutons ne doivent pas glisser sous le menu.
   useEffect(() => {
     if (refusCode && demande.current) montrer(demande.current)
@@ -250,6 +262,12 @@ export function ComptagePhoto() {
             <Icone nom="locomotive" />
           </span>
         </div>
+        {/* Avant le texte : sur un petit écran, ou en gros caractères, « Arrêter » passait sous le menu (issue 129). */}
+        <div className="actions">
+          <button type="button" className="bouton" onClick={c.arreter}>
+            Arrêter
+          </button>
+        </div>
         <p className="avis attente" role="status">
           {c.parti
             ? `Le train compte les rails… ${photos.length > 1 ? `Vos ${photos.length} photos sont` : 'Votre photo est'} chez Anthropic. Le plus souvent, c’est fait en moins d’une minute.`
@@ -259,11 +277,6 @@ export function ComptagePhoto() {
           Depuis {secondes} s.
           {secondes >= 60 && typo(' C’est plus long que d’habitude : vous pouvez encore attendre, trois minutes au plus.')}
         </p>
-        <div className="actions">
-          <button type="button" className="bouton" onClick={c.arreter}>
-            Arrêter
-          </button>
-        </div>
         {c.parti && <p className="note">{typo('Arrêter n’annule pas la dépense : une analyse déjà partie peut être comptée sur votre compte.')}</p>}
       </section>
     )

@@ -45,7 +45,7 @@ import { TRIANGLES, viseeDe } from './surprises'
 import { creerSocle } from './socle'
 import { creerTrain } from './train'
 import { coinsDesPieces, habiller as habillerPieces, piecesPosees, pilier, tissu, tunnel } from './voie'
-import { sautVu, viser, type CoinVivant } from './vie'
+import { derriereUneButte, sautVu, viser, type CoinVivant } from './vie'
 
 export interface OptionsRelief {
   /** Mouvements réduits : ni nuages, ni tangage, ni fumée. Le train ne roule que si on le demande. */
@@ -215,6 +215,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   // Le pays autour de la voie. Un tunnel qui porte le pont n'est plus à poser dans le paysage.
   const decor = placerDecor(circuit, cat, largeur, Math.max(0, (o.tunnels ?? 1) - portants.filter((p) => p.par === 'tunnel').length), aLaMain)
   const e = emprise(circuit, cat, largeur)
+  const buttes = decor.filter((d) => d.genre === 'tunnel')
   const jouets = placerCoffret(circuit, cat, largeur, decor)
   const pays = creerPaysage(scene, {
     decor,
@@ -546,7 +547,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       return viser(x, y, pays.reperes, (point, rayon) => {
         const [milieu, bord] = [projeter(point), projeter(point.add(cote.scale(rayon * U)))]
         return milieu.z < 1 ? { x: milieu.x, y: milieu.y, rayon: Math.hypot(bord.x - milieu.x, bord.y - milieu.y) } : null
-      }, service !== null)
+      }, service !== null, (p) => derriereUneButte(versPlan(camera.position), versPlan(p), buttes))
     },
     reagir: (coin) => {
       pays.vie.reagir(coin, sautVu(pixelsPour100(coin)))

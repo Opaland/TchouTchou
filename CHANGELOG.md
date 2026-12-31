@@ -405,7 +405,6 @@ imprimante.
   encore essayé sur un vrai téléphone.
 - **« Mon circuit », en haut du menu du jeu.** Le dernier circuit gardé où le train
   peut rouler s’y montre en dessin : on le touche, on le pilote.
-
 - **Un circuit qui fait le tour de la table.** Quand un meuble laisse assez de
   place et que la caisse a assez de rails, l’une des idées en fait le tour, et sa
   carte le dit. Le coffret de 50 suffit pour une table de 120 × 60 cm, pas pour une
@@ -523,7 +522,6 @@ imprimante.
   Les noms y sont un peu plus gros, et les boutons mieux séparés.
 - **Le petit train du plan a autant de véhicules que celui du relief** : seul si l’on n’a
   compté qu’une locomotive, quatre caisses pour le tram-train.
-
 - **Fiche d’un circuit : « Monter ce circuit » et « Piloter dans le jeu » se voient
   dès l’ouverture,** au-dessus de l’image, sur tous les écrans et dans les trois
   vues. Le nombre de rails et la place au sol passent sous l’image.
@@ -692,7 +690,6 @@ imprimante.
   des décors abîmés a ses tests.
 - De nouveaux essais automatiques gardent la composition des trains, les deux trains sur
   une même voie, leur vitesse, leurs couleurs et la pièce retenue sur l’appareil.
-
 
 ## 1.8.1 — 29 décembre 2026
 
@@ -1899,7 +1896,6 @@ imprimante.
 #### Corrections
 - **« Vider la caisse » dit que les trains partent aussi** : le bandeau l'écrit,
   à côté du bouton « Annuler ce changement » qui les rend.
-
 - **Les décors posés à la main suivent leur circuit.** Retouché dans l’atelier, il les emporte, et l’ancien
   garde les siens ; le même tracé tourné ou retourné les retrouve à leur place par rapport aux rails. Après
   une retouche, un tunnel ou un passage à niveau va sur la droite libre la plus proche ; s’il n’y en a plus,
@@ -1911,7 +1907,6 @@ imprimante.
 - **« Décorer » au clavier : on ne perd plus sa place.** Quand « Tunnel »,
   « Passage » ou « Annuler » s’éteint, il reste le bouton choisi au lieu de
   renvoyer en haut de la page.
-
 - « Avec 2 droites longues de plus » : la longueur est écrite sous chaque droite proposée, comme dans
   « Mes rails ». Le trait seul ne disait pas laquelle chercher.
 - **Jeu : en suivant le train ou dans la cabine, les panneaux ne cachent plus
@@ -1926,12 +1921,11 @@ imprimante.
 - **Taper « 2,5 » dans un nombre de pièces ne donne plus 25** : on garde le
   nombre avant la virgule. Des chiffres d’une autre écriture sont lus, et un
   texte sans chiffre ne retire plus la pièce de la caisse.
-
 - **« 0,5 » dans un champ de nombre ne retire plus la pièce** : le nombre d’avant la saisie revient.
 - **Dans « Mes rails », un deux-points ne commence plus une ligne** dans les avis du comptage par photo (ni le
   point d’interrogation de « Oublier ce comptage ? »).
 - **Une sauvegarde abîmée n’est plus effacée.** Si ce que l’appareil a gardé ne se relit pas en entier, il
-  est d’abord mis de côté, sans la clé d’analyse ; Un avis, qui se ferme, le signale et mène aux Réglages, d’où on l’enregistre dans un fichier. Si la
+  est d’abord mis de côté, sans la clé d’analyse ; un avis, qui se ferme, le signale et mène aux Réglages, d’où on l’enregistre dans un fichier. Si la
   mémoire est trop pleine pour cette copie, l’application n’écrit rien par-dessus et le dit.
 - **L’atelier tutoie l’enfant, comme les défis** : « Touche une pièce pour
   commencer », « Retire la dernière pièce »…
@@ -2065,7 +2059,6 @@ imprimante.
   qu'on ne voit pas.
 - En 320 px de large, les idées, « Mes circuits » et les listes de pièces ne
   dépassent plus de l'écran.
-
 - **Au bout du guide, un second appui, même lent, ne marque plus le circuit** : « On l’a monté ! » prend la place de « Pièce posée », et un enfant qui retapait une demi-seconde plus tard plantait le drapeau sans le vouloir. Le bouton attend maintenant une seconde après la dernière pièce.
 - « Voir dans ma pièce » (téléphone Android) : la caméra s'ouvrait mais rien ne se posait. Le viseur et le circuit étaient coupés de l'image, car la caméra ne montrait rien à moins de 5 mètres. Ils apparaissent maintenant, et la consigne dit où on en est : sol cherché, sol trouvé, circuit posé. Pas encore essayé sur un vrai téléphone depuis ce correctif.
 - **À l'ouverture, l'écran ne se recompose plus** : il se dessinait d'abord avec
@@ -2213,7 +2206,6 @@ imprimante.
   `docs/audits/2026-12-26-audit-complet.md`.
 - Parcours ajoutés : Mes rails, fiche et guide, idées par deux, impression. Chacun a été vu rouge sur la
   version d'avant.
-
 - `docs/SONS.md` tient la liste des sons : titre, auteur, adresse, licence,
   jour où la licence a été relue, extrait gardé. `outils/preparer-sons.sh`
   refait les fichiers. Des tests vérifient que cette liste, les fichiers et les
@@ -2373,7 +2365,6 @@ imprimante.
   grands arbres se tiennent à l'écart du rail.
 - Le jeu de la gare : où s'arrêter le long de la voie, qui monte et quand le
   quai se remplit à nouveau.
-
 - Le moteur sait chercher ce qui manque à une caisse : il essaie d'ajouter deux
   droites, deux courbes, deux rampes, un tunnel ou des piliers, et retient ce qui
   donne le plus de formes différentes. Des rampes qui dorment faute d'appui
@@ -2531,10 +2522,10 @@ imprimante.
 - Chaque train connaît **sa vitesse la plus grande**, en kilomètres à l'heure,
   pour un futur compteur de vitesse : 100 pour le tram-train, 160 pour le
   régional à étage, 140 pour la locomotive de marchandises et l'autorail
-  (vitesses des trains qui les inspirent), 320 pour le train à grande
-  vitesse. Celles de
-  la locomotive à piles (80), de la vapeur (120) et de la diesel (140) sont
-  des ordres de grandeur choisis, pas des relevés. Rien ne l'affiche encore.
+  (vitesses des trains qui les inspirent). Celles de la locomotive à piles
+  (80), de la vapeur (120), de la diesel (140) et du train à grande vitesse
+  (320) sont des ordres de grandeur choisis, pas des relevés. Rien ne
+  l'affiche encore.
 - Chaque train connaît aussi son nombre de voitures : trois derrière la
   cabine du tram-train, aucune derrière l'autorail, deux pour les autres.
 - Un appareil qui avait gardé le « train rapide » retrouve le train à grande

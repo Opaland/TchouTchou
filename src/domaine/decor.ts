@@ -191,9 +191,9 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
 
   const alea = creerAlea(20261226)
   const bord = BORD_DECOR
-  /** Un arbre ou une maison juste devant un coin vivant le cacherait à l'ouverture. */
+  /** Un arbre ou une maison juste devant un coin vivant, ou devant le quai et ses voyageurs, les cacherait à l'ouverture. */
   const cacheUnCoin = (genre: GenreDecor, x: number, y: number, rayon: number) =>
-    (genre === 'arbre' || genre === 'maison') && decor.some((d) => VIVANTS.has(d.genre) && Math.abs(d.x - x) < d.rayon * 0.6 + rayon && d.y > y && d.y - y < d.rayon + 130)
+    (genre === 'arbre' || genre === 'maison') && decor.some((d) => (VIVANTS.has(d.genre) || d.genre === 'gare') && Math.abs(d.x - x) < d.rayon * 0.6 + rayon && d.y > y && d.y - y < d.rayon + 130)
   /**
    * Le feuillage d'un arbre, dont la largeur dépend de sa variante comme au dessin, est plus large que la place
    * qu'il prend au sol : au ras de la voie, il passait au-dessus du rail et bouchait la vue de la locomotive.
