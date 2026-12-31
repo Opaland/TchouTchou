@@ -20,7 +20,7 @@ import { commencerRangement, rangementDe, type Rangement } from '../domaine/rang
 import { decoder, couperNom, depuisFragment, encoder, lettre, nomPropre } from '../domaine/partage'
 import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
-import { retourner } from '../domaine/miroir'
+import { memeCote, montageEnMiroir, rangementEnMiroir, retourner } from '../domaine/miroir'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, avantsSains, CAISSES_MAX, changeDeCotes, CHANGEMENTS_MAX, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, NOM_CAISSE_MAX, NOM_MAX, type Brouillon, type CaisseDAvant, type CaisseRangee, type Donnees, type Favori } from '../domaine/sauvegarde'
 import { ficheARouvrir, pieceARouvrir, retenirFiche, retenirPieceOuverte } from './reouverture'
@@ -316,6 +316,19 @@ function geste(s: Pick<Etat, 'brouillon' | 'brouillonAvant' | 'historique'>, ele
   return { brouillon, historique: noter(s.historique, s, { brouillon, brouillonAvant: s.brouillonAvant }, quoi, ici), marquage: null }
 }
 
+/** Un montage ou un rangement est commencé pour ce circuit, écrit ainsi. */
+const enRoute = (s: Pick<Etat, 'montage' | 'rangement'>, c: Circuit) => s.montage?.circuit === encoder(c) || rangementDe(s.rangement, c) !== null
+
+/**
+ * Gardé puis retourné, un circuit s'ouvre retourné, même depuis une idée qui le montre à l'endroit ; et commencé sous
+ * l'écriture du circuit gardé, il s'ouvre sous elle, là où l'on en était. Sinon il s'ouvre comme sa carte le dessine.
+ */
+function duBonCote(s: Pick<Etat, 'favoris' | 'montage' | 'rangement'>, c: Circuit): Circuit {
+  const garde = trouver(s.favoris, c)?.circuit
+  if (!garde || garde === c || enRoute(s, c) || (memeCote(garde, c) && !enRoute(s, garde))) return c
+  return { ...c, elements: garde.elements }
+}
+
 /** On sort d'un défi : l'essai est retenu, et le circuit personnel retrouve sa place. */
 function quitterDefi(s: Pick<Etat, 'horsDefi' | 'essais' | 'brouillon'>): Partial<Pick<Etat, 'horsDefi' | 'essais' | 'brouillon' | 'brouillonAvant'>> {
   if (!s.horsDefi) return {}
@@ -578,17 +591,37 @@ export const useMagasin = create<Etat>()(
         if (!ouvert) oublierFragment()
         const { favoris, defis, collection } = get()
         // Gardé sous un nom à lui, il le porte aussi quand on l'ouvre depuis les idées. Un défi et une vignette gardent leur titre.
-        if (ouvert && !defis && !collection) ouvert = avecSonNom(favoris, ouvert)
+        if (ouvert && !defis && !collection) ouvert = duBonCote(get(), avecSonNom(favoris, ouvert))
         set({ ouvert, vueOuverture: vue, pieceOuverte: false, marquage: null, dejaGarde: null, recu: null, paire: null })
       },
       retournerOuvert: () => {
         const c = get().ouvert
         if (!c) return
-        const ouvert = retourner(c)
-        const garde = get().favoris.find((f) => f.circuit.id === c.id && encoder(f.circuit) === encoder(c))
         // L'adresse d'un lien rouvrirait l'ancien côté ; pas gardé, c'est elle seule qui le retrouve : elle reste.
-        if (garde) oublierFragment()
-        set((s) => ({ ouvert, marquage: null, ...(garde ? { favoris: s.favoris.map((f) => (f === garde ? { ...f, circuit: { ...f.circuit, elements: ouvert.elements } } : f)) } : {}) }))
+        if (trouver(get().favoris, c)) oublierFragment()
+        set((s) => {
+          const ouvert = retourner(c)
+          // Les écritures sous lesquelles ce circuit est retenu, et qui se retournent avec lui.
+          const siennes = new Set([encoder(c)])
+          const suivreLeMiroir = (f: Favori): Favori => {
+            // Le circuit gardé prend les rails affichés. Sauf si son montage est retenu sous une autre écriture que celle-ci : il garde la sienne.
+            if (siennes.has(encoder(f.circuit)) || !enRoute(s, f.circuit)) return { ...f, circuit: { ...f.circuit, elements: ouvert.elements } }
+            if (memeCote(f.circuit, ouvert)) return f
+            siennes.add(encoder(f.circuit))
+            return { ...f, circuit: retourner(f.circuit) }
+          }
+          const garde = trouver(s.favoris, c)
+          // Retiré à l'instant : « Garder » le reprendra tel qu'il est affiché.
+          const retire = trouver(s.oublies.map((o) => o.favori), c)
+          return {
+            ouvert,
+            marquage: null,
+            ...(garde ? { favoris: s.favoris.map((f) => (f === garde ? suivreLeMiroir(f) : f)) } : {}),
+            ...(retire ? { oublies: s.oublies.map((o) => (o.favori === retire ? { ...o, favori: suivreLeMiroir(retire) } : o)) } : {}),
+            ...(s.montage && siennes.has(s.montage.circuit) ? { montage: montageEnMiroir(s.montage) } : {}),
+            ...(s.rangement && siennes.has(s.rangement.circuit) ? { rangement: rangementEnMiroir(s.rangement) } : {}),
+          }
+        })
       },
       paire: null,
       ouvrirDeuxieme: (paire) => {

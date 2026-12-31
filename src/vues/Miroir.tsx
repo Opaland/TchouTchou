@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import { manqueEnMiroir, pareilEnMiroir } from '../domaine/miroir'
 import { encoder } from '../domaine/partage'
@@ -20,32 +20,42 @@ export function DessinMiroir() {
 
 /**
  * « Miroir » : le même circuit, retourné. Absent quand le miroir redonne le même (un rond, un ovale). `caisse` : ce
- * que la famille a ; `null` si on ne le sait pas, et alors on ne dit pas ce qui manquerait.
+ * que la famille a ; `null` si on ne le sait pas, et alors on ne dit pas ce qui manquerait. `children` : les boutons
+ * de la même rangée.
  */
-export function Miroir({ circuit, cat, caisse, retourner }: { circuit: Circuit; cat: Catalogue; caisse: Inventaire | null; retourner: () => void }) {
+export function Miroir({ circuit, cat, caisse, retourner, children }: { circuit: Circuit; cat: Catalogue; caisse: Inventaire | null; retourner: () => void; children?: ReactNode }) {
   const [fait, setFait] = useState<string | null>(null)
   const sansDouble = useSansDoubleAppui()
   const pareil = useMemo(() => pareilEnMiroir(circuit), [circuit])
   const manque = useMemo(() => (caisse ? Object.entries(manqueEnMiroir(circuit, cat, caisse)) : []), [circuit, cat, caisse])
-  if (pareil) return null
   // La phrase vaut pour le circuit qu'on vient de retourner : un autre rail échangé, et elle s'en va.
-  const dit = fait !== null && fait !== encoder(circuit)
+  const dit = !pareil && fait !== null && fait !== encoder(circuit)
+  // La phrase arrive sous les boutons : si le bas de l'écran la cache, la page avance juste assez pour la montrer.
+  const phrase = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    if (dit) phrase.current?.scrollIntoView({ block: 'nearest' })
+  }, [dit, fait])
   return (
     <div className="bloc-miroir">
-      <button
-        type="button"
-        className="bouton"
-        onClick={(e) =>
-          sansDouble(e, () => {
-            setFait(encoder(circuit))
-            retourner()
-          })
-        }
-      >
-        <DessinMiroir />
-        Miroir
-      </button>
-      <p className="note" role="status">
+      <div className="actions">
+        {!pareil && (
+          <button
+            type="button"
+            className="bouton miroir"
+            onClick={(e) =>
+              sansDouble(e, () => {
+                setFait(encoder(circuit))
+                retourner()
+              })
+            }
+          >
+            <DessinMiroir />
+            Miroir
+          </button>
+        )}
+        {children}
+      </div>
+      <p className="note" role="status" ref={phrase}>
         {dit
           ? typo('Retourné : ce qui tournait à gauche tourne à droite.')
           : manque.length > 0

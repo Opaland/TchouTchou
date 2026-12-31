@@ -3,7 +3,7 @@ import { Coeur } from './Coeur'
 import { useRetour } from '../etat/retour'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { nomVisible } from '../domaine/caisses'
-import { longueurTotale, type Catalogue, type Circuit } from '../domaine/circuit'
+import { longueurDeVoie, type Catalogue, type Circuit } from '../domaine/circuit'
 import { direMetres, ranger, type Tri } from '../domaine/notes'
 import { pasEmployees, totalUtile } from '../domaine/couverture'
 import { borner, type Voulu } from '../domaine/demande'
@@ -119,7 +119,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande, t
       <div className="resume">
         <h2>{typo(p.etiquette)}</h2>
         <p className="mesures-idee">
-          {typo(`${p.rails} rails sur ${rails}${appuis ? ` et ${appuis}` : ''}${tri === 'ordre' ? '' : `, ${direMetres(longueurTotale(p.circuit, cat))} de voie`}`)},{' '}
+          {typo(`${p.rails} rails sur ${rails}${appuis ? ` et ${appuis}` : ''}${tri === 'ordre' ? '' : `, ${direMetres(longueurDeVoie(p.circuit, cat))} de voie`}`)},{' '}
           {place ? `${taille(place.largeur, place.profondeur)} une fois posé` : taille(p.emprise.largeur, p.emprise.profondeur)}
         </p>
         <div className="niveau-et-notes">

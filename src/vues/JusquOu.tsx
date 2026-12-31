@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import { MODELE_DEFAUT } from '../domaine/locomotives'
-import { devinette, LOCOMOTIVE_MM, type Devinette } from '../domaine/portee'
+import { contreLeMur, devinette, LOCOMOTIVE_MM, type Devinette } from '../domaine/portee'
 import { useMagasin } from '../etat/magasin'
+import { useSansDoubleAppui } from './appui'
 import { DessinLoco } from './DessinLoco'
 import { Icone } from './Icone'
+import { useLecture } from './lecture'
 import { PlanBlanc } from './PlanImprime'
 import { usePose } from './PlanPiece'
 import { typo } from './typo'
@@ -40,15 +42,40 @@ export function JusquOu({ circuit, origine, cat, largeur }: Props) {
     if (enCm) reponse.current?.focus({ preventScroll: true })
   }, [enCm])
   const n = d.portee.locomotives
+  const question = `Plus ou moins de ${d.repere} locomotives ?`
+  const verdict = `Il en faut ${n} : c’est ${n > d.repere ? 'plus' : 'moins'} que ${d.repere}.`
+  // Le haut-parleur du guide : il lit la question, que le dessin explique, puis la réponse.
+  const dit = devine ? verdict.replace(' :', ',') : `Du mur au rail le plus loin. ${question}`
+  const lecture = useLecture(devine ?? 'question', dit, dit)
+  const sansDouble = useSansDoubleAppui()
   return (
     <div className="jusquou">
-      <button type="button" className="bouton" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>
+      <button type="button" className="bouton" aria-expanded={ouvert} onClick={() => {
+          // La carte se referme : la voix se tait avec elle.
+          if (ouvert && lecture.parle) lecture.basculer()
+          setOuvert(!ouvert)
+        }}>
         <DessinRuban />
         {typo('Jusqu’où va ton circuit ?')}
       </button>
       {ouvert && (
         <div className="carte-jusquou">
-          <p className="question">{typo(`Pousse ton circuit contre un mur, par son petit côté. Du mur au rail le plus loin, il y a plus ou moins de ${d.repere} locomotives ?`)}</p>
+          <DessinDuMur circuit={circuit} cat={cat} largeur={largeur} rotation={pose?.rotation} />
+          <div className="question-dite">
+            <p className="question">{typo(question)}</p>
+            {lecture.possible && (
+              <button
+                type="button"
+                className="ecouter haut-parleur"
+                aria-pressed={lecture.parle}
+                aria-label="Lire à voix haute"
+                title={lecture.parle ? 'Arrêter la voix' : 'Lire à voix haute'}
+                onClick={(e) => sansDouble(e, lecture.basculer)}
+              >
+                <Icone nom="son" />
+              </button>
+            )}
+          </div>
           <div className="reponses" role="group" aria-label="Devine">
             {(['plus', 'moins'] as const).map((r) => (
               <button key={r} type="button" className="bouton" aria-pressed={devine === r} onClick={() => setDevine(r)}>
@@ -56,10 +83,10 @@ export function JusquOu({ circuit, origine, cat, largeur }: Props) {
               </button>
             ))}
           </div>
-          <div role="status">
+          <div role="status" aria-live={lecture.parle ? 'off' : undefined}>
             {devine && (
               <>
-                <p className="verdict">{typo(`Il en faut ${n} : c’est ${n > d.repere ? 'plus' : 'moins'} que ${d.repere}.`)}</p>
+                <p className="verdict">{typo(verdict)}</p>
                 {n <= FILE_MAX && (
                   <div className="file-locos" aria-hidden="true">
                     {Array.from({ length: n }, (_, i) => (
@@ -93,6 +120,31 @@ export function JusquOu({ circuit, origine, cat, largeur }: Props) {
       )}
       {feuille && <FeuilleReleve circuit={circuit} origine={origine} cat={cat} largeur={largeur} d={d} fini={() => setFeuille(false)} />}
     </div>
+  )
+}
+
+/** Ce qu'on mesure, sans lire : le mur, le circuit poussé contre lui, et une flèche jusqu'au rail le plus loin. */
+function DessinDuMur({ circuit, cat, largeur, rotation }: { circuit: Circuit; cat: Catalogue; largeur: number; rotation?: number }) {
+  const { points, longueur, hauteur } = useMemo(() => contreLeMur(circuit, cat, largeur, rotation), [circuit, cat, largeur, rotation])
+  // Tout se mesure en centièmes de la longueur : le dessin garde ses traits, du petit rond au grand circuit.
+  const u = longueur / 100
+  const voie = `M${points.map((p) => `${p.x.toFixed(0)},${p.y.toFixed(0)}`).join('L')}Z`
+  const loin = points.reduce((a, b) => (b.x > a.x ? b : a))
+  const fleche = hauteur + 9 * u
+  const bas = hauteur + 15 * u
+  return (
+    <svg className="dessin-mur" viewBox={`${-9 * u} ${-3 * u} ${112 * u} ${bas + 4 * u}`} role="img" aria-label="Le circuit est poussé contre un mur. Une flèche va du mur jusqu’au rail le plus loin.">
+      <g data-mur stroke="#17251f" strokeWidth={0.8 * u}>
+        <rect x={-8 * u} y={-2 * u} width={8 * u} height={bas + 2 * u} fill="#c9714f" />
+        <path d={Array.from({ length: Math.ceil((bas + 2 * u) / (5 * u)) }, (_, i) => `M${-8 * u} ${(5 * i - 2) * u}h${8 * u}M${(i % 2 ? -5.5 : -2.5) * u} ${(5 * i - 2) * u}V${Math.min(bas, (5 * i + 3) * u)}`).join('')} fill="none" />
+      </g>
+      <g fill="none" strokeLinejoin="round">
+        <path d={voie} stroke="#4a3414" strokeWidth={Math.max(largeur, 3 * u)} />
+        <path d={voie} stroke="#e6c88f" strokeWidth={Math.max(largeur, 3 * u) * 0.65} />
+      </g>
+      <path d={`M${longueur} ${loin.y}V${bas}`} stroke="#17251f" strokeWidth={0.8 * u} strokeDasharray={`${2 * u} ${1.5 * u}`} fill="none" />
+      <path data-fleche d={`M${u} ${fleche}H${longueur - 2 * u}M${longueur - 7 * u} ${fleche - 4 * u}L${longueur - 1.5 * u} ${fleche}L${longueur - 7 * u} ${fleche + 4 * u}`} stroke="#b3261e" strokeWidth={2.2 * u} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </svg>
   )
 }
 

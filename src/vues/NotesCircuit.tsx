@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { longueurTotale, type Catalogue, type Circuit } from '../domaine/circuit'
+import { longueurDeVoie, type Catalogue, type Circuit } from '../domaine/circuit'
 import { direDuree, direMetres, dureeDuTour, NOMS_NOTES, notes, TRIS, type NomNote, type Tri } from '../domaine/notes'
 import { typo } from './typo'
 import '../styles/notes.css'
@@ -55,7 +55,7 @@ export function NotesCircuit({ circuit, cat }: { circuit: Circuit; cat: Catalogu
   return (
     <div className="bloc-notes">
       <p className="mesures-tour">
-        <strong>{typo(`${direMetres(longueurTotale(circuit, cat))} de voie`)}</strong>
+        <strong>{typo(`${direMetres(longueurDeVoie(circuit, cat))} de voie`)}</strong>
         {duree !== null && typo(`, ${direDuree(duree)} le tour en roulant « Doucement ».`)}
       </p>
       <Notes circuit={circuit} cat={cat} />
