@@ -1,5 +1,5 @@
 import { degagement, PAIRES } from './equivalences'
-import { avancer, avancerPartiel, compter, longueurElement, ORIGINE, piliersRequis, tracer, type Catalogue, type Circuit, type Element, type Pose } from './circuit'
+import { avancer, avancerPartiel, compter, etage, longueurElement, ORIGINE, piliersRequis, PLAFOND, tracer, type Catalogue, type Circuit, type Element, type Pose } from './circuit'
 import type { Inventaire } from './pieces'
 import { MAX_PIECES } from './partage'
 import { appuisRequis, PILIER_TUNNEL, pilierGene, seRejoignent, supports, TOLERANCE_DEFAUT, valider, type Tolerance } from './validation'
@@ -164,9 +164,13 @@ export function versGestes(elements: Element[]): Element[] {
     .slice(0, MAX_PIECES_ATELIER)
 }
 
-type Hauteur = 'ok' | 'en-l-air' | 'deja-en-haut' | 'deja-en-bas'
+type Hauteur = 'ok' | 'en-l-air' | 'trop-haut' | 'deja-en-bas'
 
-/** Règle de hauteur : pas de courbe en l'air, on monte du sol, on descend du haut. */
+/** Ce qu'on dit quand les rampes qui restent doivent servir à redescendre. */
+export const direADescendre = (etages: number) => `Il reste ${etages} étage${etages > 1 ? 's' : ''} à descendre`
+const TROP_HAUT = `Pas plus de ${PLAFOND} étages`
+
+/** Règle de hauteur : pas de courbe en l'air, on monte jusqu'au plafond, on descend jusqu'au sol. */
 function hauteurPermise(z: number, e: Element, cat: Catalogue): Hauteur {
   const genre = cat.get(e.piece)?.genre
   const enHaut = z > 1
@@ -174,7 +178,7 @@ function hauteurPermise(z: number, e: Element, cat: Catalogue): Hauteur {
   if (genre === 'droite') return enHaut && e.piece !== 'droite-longue' && e.piece !== 'droite-courte' ? 'en-l-air' : 'ok'
   if (genre === 'courbe') return enHaut ? 'en-l-air' : 'ok'
   if (genre === 'rampe') {
-    if ((e.sens ?? 1) === 1) return enHaut ? 'deja-en-haut' : 'ok'
+    if ((e.sens ?? 1) === 1) return etage(z, cat) >= PLAFOND ? 'trop-haut' : 'ok'
     return enHaut ? 'ok' : 'deja-en-bas'
   }
   return 'ok'
@@ -234,8 +238,13 @@ export function possibilites(elements: Element[], inventaire: Inventaire, cat: C
   // La hauteur et la voisine se lisent à l'endroit de la pose ; les comptes, sur le circuit entier.
   const avant = elements.slice(0, apres + 1)
   const { fin } = tracer(circuit(avant), cat)
-  const enHaut = fin.z > 1
+  const ici = etage(fin.z, cat)
   const piliers = Math.max(0, appuis(inventaire) - piliersRequis(c, cat))
+  // Au milieu de la voie, une rampe de plus soulève tout ce qui la suit.
+  const entier = tracer(c, cat)
+  const sommet = Math.max(ici, ...[...entier.poses.slice(apres + 1), entier.fin].map((p) => etage(p.z, cat)))
+  const auRetour = etage(entier.fin.z, cat)
+  const aDescendre = Math.max(ici, auRetour)
   const derniere = avant.at(-1)
   return gestes.map((geste) => {
     const e = geste.element
@@ -244,18 +253,22 @@ export function possibilites(elements: Element[], inventaire: Inventaire, cat: C
     const enCaisse = Math.min(...suite.map((x) => inventaire[x.piece] ?? 0))
     const hauteur = hauteurPermise(fin.z, e, cat)
     const monte = e.piece === 'rampe' && (e.sens ?? 1) === 1
+    // Les piliers de la jonction qu'on pose, puis ceux de la descente qui reste à faire.
+    const apresElle = ici + (e.piece === 'rampe' ? (e.sens ?? 1) : 0)
+    // Au milieu d'une voie déjà redescendue, ses piliers sont déjà comptés.
+    const redescendu = e.piece !== 'rampe' && apres < elements.length - 1 && auRetour <= 0
+    const besoin = ici + (redescendu ? 0 : (apresElle * (apresElle + 1)) / 2)
     let raison: string | null = null
     if (elements.length + suite.length > MAX_PIECES_ATELIER) raison = 'Circuit trop long'
     else if (hauteur === 'en-l-air') raison = cat.get(e.piece)?.genre === 'courbe' ? 'Pas de virage en haut du pont' : 'Pas cette pièce en haut du pont'
-    else if (hauteur === 'deja-en-haut') raison = 'La voie est déjà en haut'
+    else if (hauteur === 'trop-haut' || (monte && sommet >= PLAFOND)) raison = TROP_HAUT
     else if (hauteur === 'deja-en-bas') raison = 'Il faut d’abord monter'
     else if (reste === 0) raison = enCaisse > 0 ? 'Il n’y en a plus dans la caisse' : 'Il n’y en a pas dans la caisse'
     else if (aDessin(e, cat) && derniere?.piece === 'rampe') raison = 'Pas juste après une rampe'
     else if (e.piece === 'rampe' && aDessin(derniere, cat)) raison = 'Pas de rampe après cette pièce'
-    else if (monte && reste < 2) raison = 'Il faut 2 rampes pour faire un pont'
-    // En haut, chaque jonction repose sur un pilier, et il en faut encore un pour redescendre.
-    else if (monte && piliers < 1) raison = 'Il faut un pilier'
-    else if (enHaut && piliers < (e.piece === 'rampe' ? 1 : 2)) raison = 'Il ne reste plus de pilier'
+    else if (monte && reste < aDescendre + 2) raison = aDescendre > 0 ? direADescendre(aDescendre) : 'Il faut 2 rampes pour faire un pont'
+    // En haut, chaque jonction repose sur ses piliers, et il en faut encore pour redescendre.
+    else if ((monte || ici > 0) && piliers < besoin) raison = monte ? (besoin === 1 ? 'Il faut un pilier' : 'Il n’y a pas assez de piliers') : 'Il ne reste plus de pilier'
     return { geste, element: e, elements: suite, reste: illimitee ? null : reste, possible: raison === null, raison }
   })
 }
@@ -565,6 +578,8 @@ function chercherPlusieurs(elements: Element[], inventaire: Inventaire, cat: Cat
   }, 0)
 
   const { poses: posesDebut, fin } = tracer(debut, cat)
+  // La recherche ne monte pas plus haut que la voie déjà posée : un seul étage pour un pont ordinaire.
+  const monteeMax = Math.max(1, ...[...posesDebut, fin].map((p) => etage(p.z, cat)))
 
   // --- Ce qu'il reste à rattraper, direction par direction ---
   const r = rose(cat)
@@ -700,8 +715,9 @@ function chercherPlusieurs(elements: Element[], inventaire: Inventaire, cat: Cat
         const g = gestes[k]!
         if (g.id.some((id) => (n.pris[id] ?? 0) >= (reste[id] ?? 0))) continue
         if (hauteurPermise(n.z, g.element, cat) !== 'ok') continue
-        const piliers = n.piliers + (n.z > 1 ? 1 : 0)
+        const piliers = n.piliers + etage(n.z, cat)
         if (piliers > piliersLibres) continue
+        if (g.element.piece === 'rampe' && etage(n.z, cat) + (g.element.sens ?? 1) > monteeMax) continue
         essais--
         let pose: Pose = n
         const pts: Echantillon[] = []
@@ -735,7 +751,7 @@ function chercherPlusieurs(elements: Element[], inventaire: Inventaire, cat: Cat
         if (croise) continue
         const pris = n.pris.slice()
         for (const id of g.id) pris[id] = (pris[id] ?? 0) + 1
-        const cle = numero(Math.round(pose.x), Math.round(pose.y)) * 2880 + (Math.round((((pose.cap % 360) + 360) % 360) * 4) % 1440) * 2 + (pose.z > 1 ? 1 : 0)
+        const cle = numero(Math.round(pose.x), Math.round(pose.y)) * (1440 * (PLAFOND + 1)) + (Math.round((((pose.cap % 360) + 360) % 360) * 4) % 1440) * (PLAFOND + 1) + etage(pose.z, cat)
         const memes = cote.vues.get(cle)
         if (memes && (memes.length >= VARIANTES || memes.some((m) => cote.noeuds[m]!.pris.every((q, rang) => q === pris[rang])))) continue
         const rang = cote.noeuds.length
@@ -773,7 +789,7 @@ function chercherPlusieurs(elements: Element[], inventaire: Inventaire, cat: Cat
             if (Math.abs(n.z - m.z) > 1 || ecartAngle(n.cap, m.cap + 180) > 1) continue
             if (Math.hypot(n.x - m.x, n.y - m.y) > tol.distance * 0.75) continue
             if (n.pris.some((q, rang) => q + (m.pris[rang] ?? 0) > (reste[rang] ?? 0))) continue
-            if (n.piliers + m.piliers + (n.z > 1 ? 1 : 0) > piliersLibres) continue
+            if (n.piliers + m.piliers + etage(n.z, cat) > piliersLibres) continue
             paires.push({ a, b, pieces: n.prof + m.prof })
           }
         }

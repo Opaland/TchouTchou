@@ -76,7 +76,14 @@ function Dessin({ plan, titre, barree = true }: { plan: PlanNumerote; titre: str
       )}
       {/* Après les traits de rappel : le rond bleu du pilier reste entier au bout du sien. */}
       {plan.piliers.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={plan.voie * 0.24} fill="#2a5fb0" stroke="#ffffff" strokeWidth={trait} />
+        <g key={i}>
+          <circle cx={p.x} cy={p.y} r={plan.voie * ((p.etages ?? 1) > 1 ? 0.4 : 0.24)} fill="#2a5fb0" stroke="#ffffff" strokeWidth={trait} />
+          {(p.etages ?? 1) > 1 && (
+            <text x={p.x} y={p.y + plan.voie * 0.21} textAnchor="middle" fontSize={plan.voie * 0.6} fontWeight={700} fill="#ffffff">
+              {p.etages}
+            </text>
+          )}
+        </g>
       ))}
       {plan.numeros.map((n) => {
         const premier = n.n === 1

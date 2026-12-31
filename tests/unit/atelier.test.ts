@@ -247,16 +247,17 @@ describe('palette de l’atelier', () => {
     expect(choix([L, L, L], { ...stock, 'droite-longue': 2 }, L).reste).toBe(0)
   })
 
-  it('interdit les courbes et une seconde montée quand la voie est en haut', () => {
-    for (const e of [G, D, g, M]) {
+  it('interdit les courbes quand la voie est en haut', () => {
+    for (const e of [G, D, g]) {
       const p = choix([M], stock, e)
       expect(p.possible, e.piece).toBe(false)
       expect(p.raison).toBeTruthy()
     }
     expect(choix([M], stock, N).possible).toBe(true)
     expect(choix([M], stock, L).possible).toBe(true)
-    // Même avec des rampes et des piliers à revendre, on ne monte pas deux fois.
-    expect(choix([M], { ...stock, rampe: 4, pilier: 4 }, M).raison).toBe('La voie est déjà en haut')
+    // Avec des rampes et des piliers à revendre, on monte encore d'un étage (issue 242).
+    expect(choix([M], { ...stock, rampe: 4, pilier: 4 }, M).possible).toBe(true)
+    expect(choix([M], stock, M).raison).toBe('Il reste 1 étage à descendre')
     expect(choix([M], stock, G).raison).toBe('Pas de virage en haut du pont')
     expect(choix([], stock, N).raison).toBe('Il faut d’abord monter')
   })

@@ -48,7 +48,7 @@ export interface Numero extends Etape {
 export interface PlanNumerote {
   morceaux: Morceau[]
   numeros: Numero[]
-  piliers: Array<{ x: number; y: number }>
+  piliers: Array<{ x: number; y: number; etages?: number }>
   /** Le cadre du dessin, au plus près du circuit et de ses numéros : la feuille l'agrandit autant que sa place le permet, tout ensemble. */
   boite: Boite
   /** Combien de millimètres au sol fait un millimètre sur la feuille. */
@@ -311,7 +311,7 @@ function serrer(place: Boite, dessin: Boite, numeros: readonly Numero[], k: numb
 }
 
 /** Le plan et ses numéros pour une place de `place` millimètres sur la feuille. `numeros` faux : le plan seul. */
-export function planNumerote(c: Circuit, cat: Catalogue, inv: Inventaire, largeur: number, poses: Poses & { piliers?: readonly { x: number; y: number }[] }, sens: number, place: { largeur: number; hauteur: number }, numeros = true): PlanNumerote {
+export function planNumerote(c: Circuit, cat: Catalogue, inv: Inventaire, largeur: number, poses: Poses & { piliers?: readonly { x: number; y: number; etages?: number }[] }, sens: number, place: { largeur: number; hauteur: number }, numeros = true): PlanNumerote {
   const [lDispo, hDispo] = [place.largeur - 2 * BORD, place.hauteur - 2 * BORD - BANDE]
   const echelleDe = (m: Morceau[]) => {
     const { boite } = cadreImage(m)
@@ -325,7 +325,7 @@ export function planNumerote(c: Circuit, cat: Catalogue, inv: Inventaire, largeu
   const milieuX = (b.minX + b.maxX) / 2
   const haut = (b.minY + b.maxY) / 2 - (hDispo / 2 + BORD) * k
   const boite = { minX: milieuX - (place.largeur / 2) * k, maxX: milieuX + (place.largeur / 2) * k, minY: haut, maxY: haut + place.hauteur * k }
-  const base = { morceaux: tous, boite, echelle: k, trait: 0.25 * k, voie, piliers: (poses.piliers ?? []).map((p) => surFeuille(p.x, p.y, sens)) }
+  const base = { morceaux: tous, boite, echelle: k, trait: 0.25 * k, voie, piliers: (poses.piliers ?? []).map((p) => ({ ...surFeuille(p.x, p.y, sens), etages: p.etages })) }
   if (!numeros) return { ...base, boite: serrer(boite, b, [], k), numeros: [], corps: 0, lisible: false }
   const etapes = etapesDeMontage(c, cat, inv)
   // À trois au moins par hauteur de chiffre.
