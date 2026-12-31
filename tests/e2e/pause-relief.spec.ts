@@ -77,6 +77,8 @@ test('relief en pause : les idées, la surprise, mes circuits, un lien et un rec
   await expect(page.locator('li.idee').first()).toBeVisible()
   await expect(page.getByRole('button', { name: /Voir le train rouler/ })).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('idees-320.png') })
+  // Aucune carte n'annonce un relief qui n'est plus là.
+  await expect(page.locator('li.idee [aria-description*="relief"]')).toHaveCount(0)
   // La carte vedette : son gros bouton mène au circuit, en plan.
   await page.getByRole('button', { name: /^Voir le circuit / }).click()
   await ficheEnPlan(page)
@@ -98,6 +100,18 @@ test('relief en pause : les idées, la surprise, mes circuits, un lien et un rec
   await page.goto('about:blank')
   await page.goto(`/#circuit=${encoder(ROND)}`)
   await ficheEnPlan(page)
+})
+
+test('relief en pause : « Mes rails » ne parle plus du relief', async ({ page }) => {
+  await arriverAvec(page, ETAT)
+  await onglet(page, 'Mes rails')
+  const note = page.getByText(/En relief, ce compte dit/)
+  await expect(note).toBeVisible()
+  await mettreEnPause(page, SANS_RELIEF)
+  await onglet(page, 'Mes rails')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('list', { name: /train/i })).toBeVisible()
+  await expect(note).toHaveCount(0)
 })
 
 test('« Chef de gare » en pause : ni wagon « Jouer » ni bouton sur la fiche, le relief reste', async ({ page }, info) => {

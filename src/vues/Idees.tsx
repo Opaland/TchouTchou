@@ -123,7 +123,7 @@ function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, dema
         </PlanAnime>
       ) : (
         // Son train est posé sur la voie, sans rouler : un seul bouge à l'écran. L'appui mène au relief, comme sur la première (issue 361).
-        <button type="button" className="apercu" onKeyDown={sansRepetition} onClick={(e) => !ignore(e) && ouvrir(p.circuit, 'ensemble')} aria-label={`Ouvrir le circuit ${p.etiquette}`} aria-description="Le montre en relief.">
+        <button type="button" className="apercu" onKeyDown={sansRepetition} onClick={(e) => !ignore(e) && ouvrir(p.circuit, 'ensemble')} aria-label={`Ouvrir le circuit ${p.etiquette}`} aria-description={coupe ? undefined : 'Le montre en relief.'}>
           <Plan2D circuit={p.circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${p.etiquette}`} vignette tunnel={abris} train={POSE} />
         </button>
       )}

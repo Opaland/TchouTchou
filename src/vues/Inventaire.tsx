@@ -7,6 +7,7 @@ import { MAX_PAR_GENRE, totalMateriel, VEHICULES } from '../domaine/materiel'
 import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
+import { useSansRelief } from '../etat/pause'
 import { MEME_ENDROIT, sansRepetition, useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
 import { BilanCaisse } from './BilanCaisse'
 import { ChampNombre } from './ChampNombre'
@@ -75,6 +76,7 @@ function useAnnonceNombre() {
 }
 
 export function Inventaire() {
+  const sansRelief = useSansRelief()
   const { idCaisse, nomCaisse, autresCaisses, inventaire, materiel, cotes, regler, reglerMateriel, ajouter, viderInventaire, aller, avant, materielAvant, plusAvant, annuler, montrerReves, montrerCroiser } = useMagasin()
   const pieces = useMemo(() => catalogue(cotes), [cotes])
   const index = useMemo(() => indexer(pieces), [pieces])
@@ -545,11 +547,13 @@ export function Inventaire() {
           )
         })}
       </ul>
-      <p className="note">
-        {typo(
-          'En relief, ce compte dit combien de véhicules suivent la locomotive, et le train choisi dit à quoi ils ressemblent. Une locomotive comptée sans rien d’autre roule donc seule : ajoutez ses wagons ou ses voitures. Le train s’arrête à sept véhicules, et à moins sur une voie très courte, pour ne jamais rattraper sa propre queue. Le tram-train, le train à grande vitesse et l’autorail ne se défont pas : ils gardent leurs véhicules à eux. Tant que rien n’est compté ici, chaque train reste comme il est dessiné.',
-        )}
-      </p>
+      {!sansRelief && (
+        <p className="note">
+          {typo(
+            'En relief, ce compte dit combien de véhicules suivent la locomotive, et le train choisi dit à quoi ils ressemblent. Une locomotive comptée sans rien d’autre roule donc seule : ajoutez ses wagons ou ses voitures. Le train s’arrête à sept véhicules, et à moins sur une voie très courte, pour ne jamais rattraper sa propre queue. Le tram-train, le train à grande vitesse et l’autorail ne se défont pas : ils gardent leurs véhicules à eux. Tant que rien n’est compté ici, chaque train reste comme il est dessiné.',
+          )}
+        </p>
+      )}
 
       <h2>Autre façon de compter</h2>
       <div className="actions">
