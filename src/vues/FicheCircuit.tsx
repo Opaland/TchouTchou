@@ -308,7 +308,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   if (suite === 'mission') return <Mission circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (suite === 'ranger') return <Rangement circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
-  if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} fermer={() => setDecorer(false)} />
+  if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} fermer={() => setDecorer(false)} />
   if (image) return <ImageCircuit circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} decors={decors} fermer={() => setImage(false)} />
 
   return (
@@ -421,9 +421,14 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           {collection && vignette && !second && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
           {typo(`${nombreDeRails(suivi.elements)} rails${avecLesRails ? ` et ${avecLesRails}` : ''}`)}, <PlaceAuSol circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} /> au sol.
         </p>
+        {/* Tout près de l'image : plus bas, un enfant devait faire défiler pour le trouver. */}
+        <button ref={entreeDecor} type="button" className="bouton entree-decor" onClick={() => setDecorer(true)}>
+          <DessinDecor genre="arbre" />
+          Décorer
+        </button>
         {mode === 'plan' && boutonTrain}
       </div>
-      <Legende presents={infos.presents} />
+      <Legende presents={infos.presents} relief={mode !== 'plan'} />
       {croise && infos.defauts.length === 0 && (
         <p className="note">
           {typo('Dans un Y, le train change de côté : à chaque tour, il passe deux fois sur les deux Y. Ce circuit n’a pas encore été monté en entier avec de vrais rails.')}
@@ -462,10 +467,6 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
 
       <Miroir circuit={suivi} cat={cat} caisse={caisseConnue ? inventaire : null} retourner={auMiroir}>
-        <button ref={entreeDecor} type="button" className="bouton entree-decor" onClick={() => setDecorer(true)}>
-          <DessinDecor genre="arbre" />
-          Décorer
-        </button>
         <BoutonMonte circuit={circuit} monte={monte} />
       </Miroir>
       <Fete circuit={circuit} sansTrain={Boolean(train?.roule)} />

@@ -2,6 +2,11 @@
 .pour-jouer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
 .pour-jouer > h2 { margin: 0; }
 .pour-jouer > .actions { margin-top: 0; }
+/* « Décorer », tout près de l'image, à côté du bouton du petit train. */
+.sous-vue { flex-wrap: wrap; }
+.sous-vue .chapo { min-width: min(7rem, 100%); }
+.sous-vue .entree-decor { flex-direction: column; gap: 0; padding: 0.2rem 0.7rem; font-size: 0.85rem; line-height: 1.1; }
+.sous-vue .entree-decor .figure { width: 2.2rem; height: 2.2rem; }
 @media print {
   .pour-jouer { display: none; }
   /* Sur la feuille, la pièce reste sous le plan : ce qui la précède à l'écran passe après elle. */
