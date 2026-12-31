@@ -1,0 +1,50 @@
+/* Retouches des deux vues en relief, trouvées en revue. Les règles de base sont dans `src/style.css`. */
+
+/* Un bouton rond qui manque laisse sa place : les autres ne glissent pas sous le doigt. */
+.scene .place-vide { visibility: hidden; }
+
+/* « Un doigt… deux doigts… » se pose à gauche de « Pupitre », juste au-dessus des vitesses : au-dessus de tout, elle couvrait la voie. */
+.scene.chantier .commandes .ligne { position: absolute; left: 0; bottom: 4.6rem; max-width: min(calc(100% - 6.2rem), 12.8rem); }
+.scene.chantier .commandes .aide { font-size: 0.8rem; line-height: 1.25; }
+
+/* Texte à 200 % : « Effacer » passe à la ligne au lieu de sortir du panneau, et les notes tiennent dans leur colonne. */
+.partition .airs { flex-wrap: wrap; }
+.partition .airs strong { min-width: 5rem; }
+.partition .place span { font-size: min(0.8rem, 4.2vw); }
+
+/* Scène étroite pour son texte : la partition se tasse, sinon elle couvre les boutons ronds, dont celui qui la referme. */
+@container (max-width: 13rem) {
+  .partition .portee { height: 5rem; }
+  .partition .airs button { min-height: max(60px, 1.9rem); padding-inline: 0.25rem; gap: 0.1rem; font-size: min(0.85rem, 4.6vw); }
+  .partition .airs .icone { width: min(1.3rem, 6vw); height: min(1.3rem, 6vw); }
+}
+
+/* Très bas et large (petit téléphone couché) : la partition à gauche, le circuit et les boutons ronds à droite. */
+@media (max-height: 23rem) and (min-width: 30rem) {
+  .scene .partition { width: min(calc(100% - 18rem), 23rem); margin-right: calc(100% - min(calc(100% - 18rem), 23rem)); padding: 0.3rem; }
+  .partition .airs { gap: 0.25rem; margin-top: 0.2rem; }
+  .partition .airs button { padding-inline: 0.4rem; }
+  .partition .airs strong { display: none; }
+  .scene:has(.partition) .en-chantier { visibility: hidden; }
+}
+
+/* Page agrandie à 400 % : la scène grandit et la page défile, plutôt que d'empiler les commandes les unes sur les autres. */
+@media (max-height: 18rem) and (max-width: 26rem) {
+  .fiche:not(.montage) .tapis:has(.scene):not(:has(.scene.plein, .scene.casque)) { height: 27rem; min-height: 27rem; }
+  .fiche:not(.montage) .tapis:has(.scene :is(.pupitre, .partition)):not(:has(.scene.plein, .scene.casque)) { height: 32rem; min-height: 32rem; }
+  /* La manette est alors bien plus bas que les boutons ronds : ils n'ont plus à s'écarter d'elle. */
+  .fiche .scene:has(.commandes .pupitre) .reglages-train { right: max(0.5rem, env(safe-area-inset-right)); }
+}
+
+/* Sous une vue en relief, la légende ne parle pas des flèches et du trait blanc du plan. */
+.legende-papier { display: none; }
+@media print {
+  .legende-relief { display: none; }
+  .legende-papier { display: inline; }
+}
+/* La nuit, le bois et la peinture s'assombrissent : les pastilles aussi, pour qu'on les reconnaisse. */
+@media screen { .fiche:has(.scene[data-nuit]) .legende .pastille { filter: brightness(0.62); } }
+
+/* Mouvements réduits : la bête touchée ne saute pas, une note immobile dit qu'on l'a entendue. */
+.scene .note-touchee { position: absolute; transform: translate(-50%, -140%); display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 2px solid var(--vert); border-radius: 50%; background: var(--blanc); color: var(--vert); pointer-events: none; }
+.scene .note-touchee .icone { width: 1.6rem; height: 1.6rem; }

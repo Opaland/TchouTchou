@@ -32,15 +32,17 @@ test('les pièces à sortir viennent juste après l’action ; ce qui se joue et
   expect(y.every((v) => v >= 0), JSON.stringify(y)).toBe(true)
   expect(y).toEqual([...y].sort((a, b) => a - b))
   // Une seule rangée d'actions, dans cet ordre.
-  await expect(page.locator('.bloc-miroir .actions button')).toHaveText(['Miroir', 'Décorer', /On l’a monté/])
+  await expect(page.locator('.bloc-miroir .actions button')).toHaveText(['Miroir', /On l’a monté/])
+  // « Décorer » est tout près de l'image, à côté du petit train.
+  await expect(page.locator('.sous-vue').getByRole('button', { name: 'Décorer' })).toBeVisible()
   // Le clavier suit l'écran.
   const vus: string[] = []
-  await page.getByRole('button', { name: 'Miroir' }).focus()
+  await page.getByRole('button', { name: 'Décorer' }).focus()
   for (let i = 0; i < 40; i++) {
     vus.push(await page.evaluate(() => document.activeElement!.textContent!.replace(/\s/g, ' ').trim()))
     await page.keyboard.press('Tab')
   }
-  const rangs = ['Miroir', 'Décorer', 'Donne-moi une mission', 'Je les ai : les ajouter', 'Modifier ma pièce', 'Jusqu’où va ton circuit ?', 'Image et coloriage', 'Ne plus garder ce circuit', 'Modifier ce circuit'].map((t) => vus.findIndex((v) => v.includes(t)))
+  const rangs = ['Décorer', 'Miroir', 'Donne-moi une mission', 'Je les ai : les ajouter', 'Modifier ma pièce', 'Jusqu’où va ton circuit ?', 'Image et coloriage', 'Ne plus garder ce circuit', 'Modifier ce circuit'].map((t) => vus.findIndex((v) => v.includes(t)))
   expect(rangs.every((r) => r >= 0), vus.join(' | ')).toBe(true)
   expect(rangs).toEqual([...rangs].sort((a, b) => a - b))
 })

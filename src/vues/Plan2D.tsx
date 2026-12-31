@@ -1,5 +1,5 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
-import { avancerPartiel, emprise, enBiais, milieu as milieuDe, ORIGINE, longueurElement, type Catalogue, type Circuit } from '../domaine/circuit'
+import { avancerPartiel, echantillonner, emprise, enBiais, milieu as milieuDe, ORIGINE, longueurElement, type Catalogue, type Circuit, type Point } from '../domaine/circuit'
 import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
 import { composer } from './composition'
 import { NIVEAUX } from '../domaine/relief'
@@ -92,6 +92,35 @@ interface Habille {
 
 /** Demi-largeur de la clochette du plan : la voie en fait deux fois et demie. */
 const rayonCloche = (largeur: number, k: number) => largeur * 0.56 * k
+
+/** Sur une carte, une clochette grossit moins que le reste au-delà de cela : sur un géant, son pied couvrait un mètre de voie. */
+const K_CLOCHE = 6
+
+/**
+ * De combien grossir une clochette posée à côté du rail `rang` : autant que la carte le demande, mais jamais au point
+ * de mordre sur une autre voie. `points` : toute la voie, en millimètres ;
+ * `trait` : la largeur dessinée du bois, plus gros que nature sur la carte d'un géant.
+ */
+export function grossirCloche(m: { x: number; y: number; cap: number }, rang: number, points: readonly Point[], n: number, largeur: number, k: number, trait = largeur): number {
+  const cap = (m.cap * Math.PI) / 180
+  const voisins = new Set([rang, (rang + 1) % n, (rang + n - 1) % n])
+  // Les autres rails du côté de la clochette (la droite du train), dans le repère de sa pièce.
+  const autres = points.flatMap((p) => {
+    if (voisins.has(p.element % n)) return []
+    const [dx, dy] = [p.x - m.x, p.y - m.y]
+    const y = dx * Math.sin(cap) - dy * Math.cos(cap)
+    return y > 0 ? [{ x: Math.abs(dx * Math.cos(cap) + dy * Math.sin(cap)), y }] : []
+  })
+  const libre = (k: number) => {
+    const r = rayonCloche(largeur, k)
+    // Le pied, le bois de la voie d'à côté, et un filet de tapis entre les deux.
+    const air = trait / 2 + 4
+    return autres.every((p) => p.x > 1.3 * r + air || p.y > trait / 2 + 2.5 * r + air)
+  }
+  let la = Math.min(k, K_CLOCHE)
+  while (la > 1 && !libre(la)) la = Math.max(1, la - 0.25)
+  return la
+}
 
 /**
  * Ce qui passe sous le rail d'une pièce particulière : la route du passage à niveau,
@@ -287,9 +316,15 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   const k = vignette ? Math.max(1, largeur / largeurVoie, Math.max(e.largeur, e.profondeur) / PART_HABIT) : 1
   const rayonBranche = cat.get('courbe-grande')?.rayon ?? 182
   const habillee = !pose && (abris.length > 0 || passages.length > 0 || pieces.some(({ el }) => cat.get(el.piece)?.habit)) ? Math.max(84, 30 + 36 * k) : 36
+  const cloches = new Map<number, number>()
+  if (k > 1) {
+    const points = echantillonner(circuit, cat, 20)
+    for (const { el, depart, rang } of pieces) if (cat.get(el.piece)?.habit === 'clochette') cloches.set(rang, grossirCloche(milieuDe(depart, el, cat), rang, points, circuit.elements.length, largeurVoie, k, largeur))
+  }
+  const kDe = (habit: Habit, rang: number) => (habit === 'clochette' ? (cloches.get(rang) ?? k) * (largeurVoie / largeur) : k)
   // La clochette et son pied dépassent plus loin que le reste sur une grande carte : le cadre ne les coupe pas.
   const sonne = pieces.some(({ el }) => cat.get(el.piece)?.habit === 'clochette')
-  const marge = sonne ? Math.max(habillee, 2.5 * rayonCloche(largeur, k) + 8) : habillee
+  const marge = sonne ? Math.max(habillee, 2.5 * rayonCloche(largeurVoie, Math.max(...cloches.values(), 1)) + largeur / 2 + 8) : habillee
   // « Décorer » : de la place autour de la voie pour poser. Sinon, le cadre s'ouvre juste assez pour ce qui est posé.
   const autour = pose ? BORD_POSE : 0
   const taille = Math.max(FIGURE_MIN, PART_FIGURE * (Math.max(e.largeur, e.profondeur) + 2 * autour))
@@ -416,7 +451,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
             )}
             {type?.habit && (
               <g transform={repere} data-dessous={type.habit}>
-                <Dessous habit={type.habit} longueur={long} largeur={largeur} k={k} couleur={n.couleur} bord={n.bord} rayon={rayonBranche} />
+                <Dessous habit={type.habit} longueur={long} largeur={largeur} k={kDe(type.habit, rang)} couleur={n.couleur} bord={n.bord} rayon={rayonBranche} />
               </g>
             )}
             {poses.map((p, j) => (
@@ -452,7 +487,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
               })}
             {type?.habit && (
               <g transform={repere} data-habit={type.habit}>
-                <Dessus habit={type.habit} longueur={long} largeur={largeur} k={k} cap={milieuDuRail && milieuDuRail.cap - sens} croise={enBiais(el)} />
+                <Dessus habit={type.habit} longueur={long} largeur={largeur} k={kDe(type.habit, rang)} cap={milieuDuRail && milieuDuRail.cap - sens} croise={enBiais(el)} />
               </g>
             )}
             {poses.map((p, j) => (
@@ -554,7 +589,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   )
 }
 
-export function Legende({ presents }: { presents: Set<string> }) {
+/** `relief` : la légende d'une vue en relief. La feuille imprimée porte toujours le plan : elle garde celle du plan. */
+export function Legende({ presents, relief = false }: { presents: Set<string>; relief?: boolean }) {
   return (
     <ul className="legende" aria-label="Code couleur des hauteurs">
       {Object.entries(NIVEAUX)
@@ -562,7 +598,14 @@ export function Legende({ presents }: { presents: Set<string> }) {
         .map(([k, v]) => (
           <li key={k}>
             <span className="pastille" style={{ background: v.couleur, borderColor: v.bord }} />
-            {typo(v.nom)}
+            {relief && v.enRelief !== v.nom ? (
+              <>
+                <span className="legende-relief">{v.enRelief}</span>
+                <span className="legende-papier">{typo(v.nom)}</span>
+              </>
+            ) : (
+              typo(v.nom)
+            )}
           </li>
         ))}
       {presents.has('appui-pilier') ? (

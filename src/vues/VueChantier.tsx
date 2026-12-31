@@ -20,6 +20,10 @@ import { MiniCarte } from './MiniCarte'
 import { Partition } from './Partition'
 import { Pupitre } from './Pupitre'
 import { typo } from './typo'
+import { useNoteTouchee } from './NoteTouchee'
+import { allureGardee, garderAllure } from './allureGardee'
+import { encoder } from '../domaine/partage'
+import '../styles/relief.css'
 
 const ALLURES: { id: Allure; nom: string; court: string; icone: NomIcone }[] = [
   { id: 'arret', nom: 'Arrêter le train', court: 'Arrêt', icone: 'arret' },
@@ -59,9 +63,11 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
   const enVue = useRef(true)
   const [prefs, setPrefs] = useState<PreferencesTrain>(lirePreferences)
   const { nuit, pupitre, melodie } = prefs
-  const [allure, setAllure] = useState<Allure>(() => (mouvementsReduits() ? 'arret' : 'doucement'))
+  const [gardee] = useState(() => allureGardee(encoder(circuit)))
+  const [allure, setAllure] = useState<Allure>(() => gardee?.allure ?? (mouvementsReduits() ? 'arret' : 'doucement'))
   // Le pupitre reprend là où en sont les trois boutons, et leur rend la main de même.
-  const [cran, setCran] = useState<Cran>(() => cranDe(allure))
+  const [cran, setCran] = useState<Cran>(() => gardee?.cran ?? cranDe(allure))
+  useEffect(() => garderAllure(encoder(circuit), allure, cran), [circuit, allure, cran])
   const [partition, setPartition] = useState(false)
   // Les deux panneaux ne tiennent pas ensemble sur un téléphone : la partition ouverte, le pupitre s'efface.
   const auPupitre = pupitre && !partition
@@ -70,6 +76,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
   const [gare, setGare] = useState<EtatGare | null>(null)
   const route = gare?.route ?? 'libre'
   /** Le premier doigt posé sur l'image a compris : le mode d'emploi s'en va. */
+  const { note, montrer: montrerNote } = useNoteTouchee()
   const [touche, setTouche] = useState(false)
   /** L'image n'est plus celle de l'ouverture : « Tout voir » y ramène. */
   const [bougee, setBougee] = useState(false)
@@ -99,6 +106,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
       if (coin === 'gare') return allerALaGare()
       scene.current?.reagir(coin)
       son.current?.paysage(coin)
+      if (mouvementsReduits()) montrerNote(x, y)
     })
     hote.current.append(c)
     let neuve: Relief
@@ -136,7 +144,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
       scene.current = null
       c.remove()
     }
-  }, [panne, circuit, cat, largeur, materiel, caisse, tunnels, decors, origine, regard, allerALaGare])
+  }, [panne, circuit, cat, largeur, materiel, caisse, tunnels, decors, origine, regard, allerALaGare, montrerNote])
   // Une scène neuve lit la préférence, que le bouton vient d'écrire : elle naît à la bonne heure.
   useEffect(() => relief?.definirNuit(nuit), [relief, nuit])
   useEffect(() => relief?.definirAllure(allure), [relief, allure])
@@ -249,8 +257,12 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
     </button>
   )
   return (
-    <div ref={surface} className="scene chantier" onPointerDownCapture={auPremierGeste} onPointerUpCapture={auPremierGeste} onKeyDownCapture={auPremierGeste}>
+    <div ref={surface} className="scene chantier" data-nuit={nuit || undefined} onPointerDownCapture={auPremierGeste} onPointerUpCapture={() => {
+      auPremierGeste()
+      setTouche(true)
+    }} onKeyDownCapture={auPremierGeste}>
       <div ref={hote} className="toile" />
+      {note}
       <div className="reglages-train" role="group" aria-label="Réglages de la vue">
         {/* En haut de l'image : c'est ce qu'on voit d'elle sans défiler. */}
         <p className="en-chantier" role="status">{typo('En chantier : des boutons manquent.')}</p>

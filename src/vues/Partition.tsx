@@ -7,8 +7,8 @@ import { Icone } from './Icone'
 export interface SceneQuiChante {
   /** Le train vient de croiser une clochette : sa place et sa note. Chaque écoute a son nom, `null` la retire. */
   ecouterClochettes: (nom: string, ecoute: ((place: number, note: number) => void) | null) => void
-  /** Un panneau couvre la vue d'ensemble : ce qui est pris en haut (boutons) et en bas (panneau), en pixels. */
-  couvrir: (haut: number, bas: number) => void
+  /** Un panneau couvre la vue d'ensemble : ce qui est pris en haut (boutons), en bas (panneau) et à gauche, en pixels. */
+  couvrir: (haut: number, bas: number, gauche?: number) => void
 }
 
 /** Une rangée par note, et tout en bas celle du silence. */
@@ -58,7 +58,13 @@ export function Partition({ scene, melodie, mesAirs, changer, essayer }: { scene
       const cadre = p.closest('.scene')!.getBoundingClientRect()
       const boite = p.getBoundingClientRect()
       const ronds = p.closest('.scene')!.querySelector('.reglages-train')?.getBoundingClientRect()
-      if (boite.width > cadre.width * 0.7) scene.couvrir(ronds ? ronds.bottom - cadre.top : 0, cadre.bottom - boite.top)
+      const haut = ronds ? ronds.bottom - cadre.top : 0
+      if (boite.width > cadre.width * 0.7) scene.couvrir(haut, cadre.bottom - boite.top + 12)
+      // Téléphone couché : le panneau prend la gauche de l'image sur presque toute sa hauteur, le circuit se cadre à sa droite.
+      else if (boite.height > cadre.height * 0.4) {
+        const levier = p.closest('.scene')!.querySelector('.levier')?.getBoundingClientRect()
+        scene.couvrir(haut, levier && levier.left >= boite.right ? cadre.bottom - levier.top : 0, boite.right - cadre.left)
+      }
       else scene.couvrir(0, 0)
     }
     const guet = new ResizeObserver(mesurer)

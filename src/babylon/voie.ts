@@ -23,6 +23,9 @@ const DEMI_FENTE = 1.2
 /** Un trait en travers tous les 36 mm environ : ils défilent, et donnent la vitesse. */
 const ENTRE_TRAITS = 36
 
+/** Au-delà de ce nombre de pièces, la voie se dessine plus simplement. */
+const GEANT = 150
+
 /** Ferme la planche, debout en travers de la voie : du sol jusqu'au contour de la coupe. */
 function boucher(t: Tissu, bout: Station, coupe: Coupe): void {
   const { pose: p } = bout
@@ -48,6 +51,10 @@ export function tissu(circuit: Circuit, cat: Catalogue, largeur: number): Tissu 
   const planche: Coupe = RAIL.map(([lat, h]) => [lat * k, h])
   // Le trait est peint sur le bois : il s'arrête au bord de chaque rainure.
   const traits: Coupe[] = [[-18.8, -16.5], [-9.5, 9.5], [16.5, 18.8]].map((bords) => bords.map((lat): [number, number] => [lat * k, DESSUS + 0.3]))
+  // Un géant se regarde de loin : des courbes moins finement découpées, une coupe sans ses chanfreins et un trait d'un seul tenant l'allègent de plus de moitié.
+  const geant = circuit.elements.length > GEANT
+  if (geant) planche.splice(0, planche.length, ...planche.filter(([, h]) => h !== 10.5))
+  if (geant) traits.splice(0, traits.length, traits[1]!)
   let parcouru = 0
   circuit.elements.forEach((el, i) => {
     const longueur = longueurElement(el, cat)
@@ -60,7 +67,7 @@ export function tissu(circuit: Circuit, cat: Catalogue, largeur: number): Tissu 
     const a = (d: number, couleur: Station['couleur']): Station => ({ pose: avancerPartiel(poses[i]!, el, cat, d / longueur), s: debut + d, piece: i, couleur })
     const corps = (h: number) => (h === CREUX ? RAINURE : bois)
     // Une droite n'a besoin que de ses deux bouts ; courbes et rampes sont découpées finement.
-    const pas = cat.get(el.piece)?.genre === 'droite' ? 1 : Math.max(2, Math.ceil(longueur / 8))
+    const pas = cat.get(el.piece)?.genre === 'droite' ? 1 : Math.max(2, Math.ceil(longueur / (geant ? 24 : 8)))
     const milieu = Array.from({ length: pas + 1 }, (_, j) => a(DEMI_FENTE + ((longueur - 2 * DEMI_FENTE) * j) / pas, corps))
     tisser(t, [a(0, () => JOINT), ...milieu, a(longueur, () => JOINT)], planche)
     // Aux deux bouts du chemin, le bois est plein : une voie qui ne se referme pas n'a pas l'air d'un tuyau.
@@ -145,7 +152,7 @@ const RAIL_DE: Partial<Record<Habit, number>> = { plaque: CREUX - 0.5, 'y-un': C
 /** Le bois nu de ces pièces, à la teinte que prend celui de la voie sous son fil. */
 const BOIS_NU: Record<string, string> = { '#e6c88f': '#dcb26c' }
 
-const former = (p: PiecePosee, largeur: number) => construireHabit(p.habit, p.longueur, largeur, p.croise ? DESSUS - 0.3 : (RAIL_DE[p.habit] ?? DESSUS), p.croise)
+const former = (p: PiecePosee, largeur: number) => construireHabit(p.habit, p.longueur, largeur, p.croise ? DESSUS - 0.3 : (RAIL_DE[p.habit] ?? DESSUS), p.croise, p.pose.z <= 1)
 
 /** Les coins de chaque pièce, à l'échelle de la scène : une route ou une plaque dépasse de la voie, et doit tenir dans l'image. */
 export function coinsDesPieces(pieces: readonly PiecePosee[], largeur: number): Vector3[] {

@@ -1,6 +1,6 @@
 import { avancerPartiel, echantillonner, emprise, longueurElement, tracer, type Catalogue, type Circuit, type Point, type Pose } from './circuit'
 import { creerAlea } from './alea'
-import { DEPASSEMENT_ROUTE } from './pieces'
+import { DEMI_RIVIERE, DEPASSEMENT_ROUTE } from './pieces'
 
 /** Ce qu'on pose autour de la voie pour que l'enfant ait une histoire à se raconter. */
 export type GenreDecor = 'animal' | 'passage' | 'tunnel' | 'gare' | 'moulin' | 'ferme' | 'etang' | 'maison' | 'arbre' | 'fleurs'
@@ -16,6 +16,9 @@ export interface Decor {
   /** Numéro de variante : couleur de maison, taille d'arbre. */
   variante: number
 }
+
+/** Jusqu'où le paysage se pose autour du circuit, en millimètres. */
+export const BORD_DECOR = 230
 
 /** Combien de chaque chose, au plus, et la place de chacune : le téléphone doit rester fluide. */
 const VOULUS: [GenreDecor, number, number][] = [
@@ -133,6 +136,8 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
       // La plaque et les Y sont plus larges que la voie : rien ne se pose dessus.
       const large = type?.habit === 'plaque' ? demi : type?.habit === 'y-un' || type?.habit === 'y-deux' ? largeur : null
       if (large !== null) return [{ m: avancerPartiel(poses[i]!, el, cat, 0.5), long: demi, travers: large }]
+      // L'eau passe sous le petit pont : ni arbre ni maison dedans.
+      if (type?.habit === 'pont-arcs' && (poses[i]?.z ?? 0) <= 1) return [{ m: avancerPartiel(poses[i]!, el, cat, 0.5), long: demi, travers: DEMI_RIVIERE }]
       return type?.habit === 'passage' ? [route(avancerPartiel(poses[i]!, el, cat, 0.5), demi)] : []
     }),
     ...aLaMain.filter((d) => d.genre === 'passage').map((d) => route(d, 50)),
@@ -185,7 +190,7 @@ export function placerDecor(c: Circuit, cat: Catalogue, largeur: number, tunnels
   }
 
   const alea = creerAlea(20261226)
-  const bord = 230
+  const bord = BORD_DECOR
   /** Un arbre ou une maison juste devant un coin vivant le cacherait à l'ouverture. */
   const cacheUnCoin = (genre: GenreDecor, x: number, y: number, rayon: number) =>
     (genre === 'arbre' || genre === 'maison') && decor.some((d) => VIVANTS.has(d.genre) && Math.abs(d.x - x) < d.rayon * 0.6 + rayon && d.y > y && d.y - y < d.rayon + 130)
