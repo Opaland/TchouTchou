@@ -156,7 +156,8 @@ export function catalogue(c: Cotes): TypePiece[] {
  */
 export function longueurAffichee(p: TypePiece): string | null {
   if (!p.longueur || !(p.aConfirmer || p.genre === 'droite')) return null
-  return `${p.aConfirmer ? 'environ ' : ''}${Math.round(p.longueur / 10)} cm`
+  // Une plaque ronde n'a pas de longueur, et un tunnel n'est pas un rail : on dit ce qui est mesuré (issue 355).
+  return `${p.aConfirmer ? 'environ ' : ''}${Math.round(p.longueur / 10)} cm${p.habit === 'plaque' ? ' de large' : p.id === 'tunnel' ? ' de long' : ''}`
 }
 
 /** Les rayons de « Mes rails » : la liste se lit par sortes de pièces, rampe et pilier avec les ponts. */

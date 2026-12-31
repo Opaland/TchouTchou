@@ -5,6 +5,8 @@ import { composer } from './composition'
 import { NIVEAUX } from '../domaine/relief'
 import { BOIS, BORD_BOIS, ENCRE, HABITS } from './couleurs'
 import { brancheAiguillage, ligne } from './formes'
+import { Picto } from './Picto'
+import type { Speciale } from './speciales'
 import { Tunnel } from './Tunnel'
 import type { Inventaire } from '../domaine/pieces'
 import { poser } from '../domaine/piece'
@@ -523,7 +525,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   )
 }
 
-export function Legende({ presents }: { presents: Set<string> }) {
+export function Legende({ presents, pieces = [] }: { presents: Set<string>; pieces?: readonly Speciale[] }) {
   return (
     <ul className="legende" aria-label="Code couleur des hauteurs">
       {Object.entries(NIVEAUX)
@@ -546,6 +548,12 @@ export function Legende({ presents }: { presents: Set<string> }) {
           Tunnel, sous le pont
         </li>
       ) : null}
+      {pieces.map((p) => (
+        <li key={p.id} className="piece-speciale">
+          <Picto id={p.id} />
+          {typo(p.nom)}
+        </li>
+      ))}
     </ul>
   )
 }

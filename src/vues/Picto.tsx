@@ -58,6 +58,7 @@ function tourner(degres: number): string {
 export function Picto({ id, sens, tour }: { id: string; sens?: 1 | -1; tour?: number }) {
   const bois = { fill: 'none', stroke: BOIS, strokeWidth: 12, strokeLinecap: 'butt' as const }
   const bord = { fill: 'none', stroke: BORD_BOIS, strokeWidth: 15, strokeLinecap: 'butt' as const }
+  const cerne = { stroke: ENCRE, strokeWidth: 1.8, strokeLinejoin: 'round' as const }
   const dessin = () => {
     switch (id) {
       case 'droite-240':
@@ -102,7 +103,7 @@ export function Picto({ id, sens, tour }: { id: string; sens?: 1 | -1; tour?: nu
         return (<><path d="M3 36H61" {...bord} stroke="#b0610c" /><path d="M4 36H60" {...bois} stroke="#f39a2b" /><path d={arcs} fill="none" stroke={HABITS['grand-pont'].lisere} strokeWidth={7.5} strokeLinecap="round" /><path d={arcs} fill="none" stroke={HABITS['grand-pont'].fond} strokeWidth={4.5} strokeLinecap="round" /></>)
       }
       case 'plaque-tournante':
-        return (<><path d="M23.3 3h17.4L53 15.3v17.4L40.7 45H23.3L11 32.7V15.3z" fill="#2f9e5b" stroke="#1f6b3d" strokeWidth={2.5} /><circle cx="32" cy="24" r="15" fill="#57b97c" /><g transform="rotate(-22 32 24)"><path d="M17 24H47" {...bord} strokeWidth={12} /><path d="M18 24H46" {...bois} strokeWidth={9} /></g><circle cx="32" cy="24" r="2.5" fill="#22302a" /></>)
+        return (<><path d="M23.3 3h17.4L53 15.3v17.4L40.7 45H23.3L11 32.7V15.3z" fill="#7ccf9b" {...cerne} /><circle cx="32" cy="24" r="15" fill="#c9ecd6" stroke={ENCRE} strokeWidth={1.2} /><g transform="rotate(-22 32 24)"><path d="M17 24H47" {...bord} strokeWidth={12} /><path d="M18 24H46" {...bois} strokeWidth={9} /></g><circle cx="32" cy="24" r="2.5" fill="#22302a" /></>)
       case 'courbe-grande':
         return (<><path d="M54 45A44 44 0 0 0 41 13" {...bord} /><path d="M54 44A44 44 0 0 0 41.5 14" {...bois} /></>)
       case 'courbe-petite':
@@ -120,12 +121,14 @@ export function Picto({ id, sens, tour }: { id: string; sens?: 1 | -1; tour?: nu
         // Cerné de sombre, comme sur le plan : le feuillage seul se fondait dans le feutre (issue 878).
         return <g transform="translate(32 24) scale(0.48)"><Arbre /></g>
       // Les véhicules, vus de côté, l'avant à droite.
+      // Cernés de sombre, comme l'arbre : le corps bleu ou rose se fondait dans le feutre (issue 325).
       case 'locomotive':
-        return (<><rect x="10" y="20" width="44" height="15" rx="3" fill="#12a5a0" /><rect x="10" y="9" width="19" height="14" rx="2" fill="#12a5a0" /><rect x="8" y="7" width="23" height="4" rx="2" fill="#ffffff" /><rect x="14" y="13" width="11" height="7" rx="1" fill="#bfe3f2" /><rect x="36" y="15" width="9" height="5" rx="2" fill="#f4dc3a" /><circle cx="52" cy="26" r="2.5" fill="#fff3b0" /><circle cx="19" cy="39" r="5" fill="#22302a" /><circle cx="19" cy="39" r="1.8" fill="#f2b632" /><circle cx="45" cy="39" r="5" fill="#22302a" /><circle cx="45" cy="39" r="1.8" fill="#f2b632" /></>)
+        return (<><path d="M10 9h19v11h25v15H10z" fill="#12a5a0" {...cerne} /><rect x="7.5" y="6" width="24" height="5" rx="2" fill="#ffffff" {...cerne} /><rect x="14" y="14" width="11" height="7" rx="1" fill="#bfe3f2" /><rect x="37" y="14" width="9" height="6" rx="2" fill="#f4dc3a" {...cerne} /><circle cx="49.5" cy="26" r="2.5" fill="#fff3b0" /><circle cx="19" cy="39" r="5" fill="#22302a" /><circle cx="19" cy="39" r="1.8" fill="#f2b632" /><circle cx="45" cy="39" r="5" fill="#22302a" /><circle cx="45" cy="39" r="1.8" fill="#f2b632" /></>)
       case 'wagon':
-        return (<><circle cx="23" cy="20" r="6" fill="#c99a5b" /><circle cx="41" cy="20" r="6" fill="#c99a5b" /><circle cx="32" cy="13" r="6" fill="#c99a5b" /><path d="M9 20h46v15H9z" fill="#8a5a2b" /><path d="M9 20h46v4H9z" fill="#6f4520" /><circle cx="20" cy="39" r="5" fill="#22302a" /><circle cx="20" cy="39" r="1.8" fill="#f2b632" /><circle cx="44" cy="39" r="5" fill="#22302a" /><circle cx="44" cy="39" r="1.8" fill="#f2b632" /></>)
+        // Un wagon peint chargé de caisses, comme derrière la locomotive de départ en relief (issue 329).
+        return (<><path d="M16 11h13v11H16zM31 7h16v15H31z" fill="#c99a5b" {...cerne} /><path d="M19 16.5h7M34.5 14.5h9" stroke={BORD_BOIS} strokeWidth={2} /><path data-bords d="M9 20h46v15H9z" fill="#f4dc3a" {...cerne} /><path d="M10.5 25h43" stroke={ENCRE} strokeOpacity={0.35} strokeWidth={1.5} /><circle cx="20" cy="39" r="5" fill="#22302a" /><circle cx="20" cy="39" r="1.8" fill="#f2b632" /><circle cx="44" cy="39" r="5" fill="#22302a" /><circle cx="44" cy="39" r="1.8" fill="#f2b632" /></>)
       case 'voiture':
-        return (<><rect x="8" y="12" width="48" height="23" rx="3" fill="#e86aa6" /><rect x="6" y="9" width="52" height="5" rx="2.5" fill="#ffffff" /><rect x="13" y="18" width="9" height="8" rx="1" fill="#bfe3f2" /><rect x="27.5" y="18" width="9" height="8" rx="1" fill="#bfe3f2" /><rect x="42" y="18" width="9" height="8" rx="1" fill="#bfe3f2" /><circle cx="20" cy="39" r="5" fill="#22302a" /><circle cx="20" cy="39" r="1.8" fill="#f2b632" /><circle cx="44" cy="39" r="5" fill="#22302a" /><circle cx="44" cy="39" r="1.8" fill="#f2b632" /></>)
+        return (<><rect x="8" y="12" width="48" height="23" rx="3" fill="#e86aa6" {...cerne} /><rect x="6" y="8" width="52" height="6" rx="2.5" fill="#ffffff" {...cerne} /><rect x="13" y="19" width="9" height="8" rx="1" fill="#bfe3f2" /><rect x="27.5" y="19" width="9" height="8" rx="1" fill="#bfe3f2" /><rect x="42" y="19" width="9" height="8" rx="1" fill="#bfe3f2" /><circle cx="20" cy="39" r="5" fill="#22302a" /><circle cx="20" cy="39" r="1.8" fill="#f2b632" /><circle cx="44" cy="39" r="5" fill="#22302a" /><circle cx="44" cy="39" r="1.8" fill="#f2b632" /></>)
       default:
         return (<><path d="M20 30a12 12 0 0 1 24 0v6H20z" fill="#f2b632" /><circle cx="32" cy="40" r="4" fill="#a97f3f" /><rect x="29" y="8" width="6" height="12" fill="#22302a" /></>)
     }

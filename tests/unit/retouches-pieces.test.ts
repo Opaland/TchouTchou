@@ -23,7 +23,7 @@ describe('les longueurs de « Mes rails »', () => {
     expect(longueur('droite-108')).toBe('environ 10 cm')
     expect(longueur('droite-72')).toBe('environ 5 cm')
     expect(longueur('droite-54-trous')).toBe('environ 5 cm')
-    expect(longueur('plaque-tournante')).toBe('environ 15 cm')
+    expect(longueur('plaque-tournante')).toBe('environ 15 cm de large')
     expect(longueur('grand-pont')).toBe('environ 24 cm')
   })
 
