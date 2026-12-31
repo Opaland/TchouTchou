@@ -122,9 +122,10 @@ export function Atelier() {
   // Le « retour » du téléphone revient d'abord au bout de la voie.
   useRetour(enChoix, () => setVise(null))
   const etat = useMemo(() => bilan(elements, cat, cotes.largeur, undefined, caisse.inventaire['tunnel'] ?? 0), [elements, cat, cotes.largeur, caisse])
-  // Poser plus loin ne sépare pas deux voies qui se touchent et n'écarte pas un pilier : la palette s'éteint.
+  // Poser plus loin ne sépare pas deux voies qui se touchent, n'écarte pas un pilier et ne redescend pas une pièce
+  // restée en l'air : la palette s'éteint. Un tunnel qui manque, lui, peut s'ajouter à la caisse.
   // Au milieu, on pose justement pour écarter les deux voies : la palette reste allumée, sauf sur le dernier rail.
-  const bouche = (choisi === null || choisi === elements.length - 1) && (etat.etat === 'chevauche' || etat.etat === 'pilier')
+  const bouche = (choisi === null || choisi === elements.length - 1) && ['chevauche', 'pilier', 'rampe', 'deborde', 'impossible'].includes(etat.etat)
   const choix = useMemo(() => {
     const tous = possibilites(elements, caisse.inventaire, cat, caisse.illimitee, ouvertMaison ? maison : undefined, choisi ?? undefined)
     return bouche ? tous.map((c) => ({ ...c, possible: false, raison: 'Retire d’abord une pièce' })) : tous
@@ -289,6 +290,9 @@ export function Atelier() {
     })
   const conclure = (suite: Element[] | null, quoi: 'fin' | 'raccord' = 'fin') => {
     setCherche(false)
+    // Il a répondu : plus rien à chercher, il ne reste pas à attendre.
+    ouvrier.current?.terminate()
+    ouvrier.current = null
     if (suite && suite.length > 0) {
       poser(suite, undefined, quoi)
       setAjoutees(suite.length)
@@ -483,7 +487,7 @@ export function Atelier() {
       </div>
 
       <p
-        className={`avis etat ${ferme && !manqueDefi ? 'bravo' : 'ou' in etat || etat.etat === 'impossible' || reponse?.echec ? 'alerte' : ''}`}
+        className={`avis etat ${ferme && !manqueDefi ? 'bravo' : 'ou' in etat || reponse?.echec ? 'alerte' : ''}`}
         role="status"
         data-etat={etat.etat}
         ref={bandeau}
