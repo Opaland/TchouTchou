@@ -1,0 +1,27 @@
+/* Petits écrans et texte très agrandi : ce qui se colle en bas laisse voir la page. */
+
+/* Un texte déjà agrandi ne pousse plus le dernier wagon hors de l'écran (issue 387). */
+.wagon { font-size: max(min(0.7rem, 5.4vw), min(0.95rem, 4.4vw)); }
+.train { gap: min(0.25rem, 1.2vw); padding-inline: min(0.5rem, 2.4vw); }
+.porte .code .mot { font-size: min(1.15rem, 8.5vw); }
+
+/* Le menu prend déjà le sixième de l'écran : la barre du bas défile avec la page (issues 793 et 985). */
+:root[data-menu-haut] .barre-suite { position: static; border-top: 0; }
+/* L'annulation reste sous les yeux, sur une seule rangée. */
+:root[data-menu-haut] .barre-suite.avec-annulation { position: sticky; border-top: 2px solid #d5e4da; flex-wrap: nowrap; padding-block: 0.3rem; }
+:root[data-menu-haut] .barre-suite.avec-annulation .bouton { font-size: min(1.05rem, 4.6vw); padding: 0.3rem 2vw; min-height: 2.75rem; }
+
+/* La porte des grands sur un écran très bas : le champ d'abord, le haut-parleur à côté (issue 390). */
+@media (max-height: 17rem) {
+  main:has(.porte) { padding-top: 0.3rem; }
+  .page:has(.porte) { gap: 0; padding-top: 0; }
+  .page:has(.porte) > h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .porte { grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.6rem; row-gap: 0.2rem; padding: 0.4rem 0.6rem; }
+  .porte .pour-enfant { display: contents; }
+  .porte .grand-et-petit { display: none; }
+  .porte .phrase { grid-column: 1 / -1; font-size: 1.15rem; }
+  .porte .ecouter { grid-area: 2 / 2; align-self: center; }
+  .porte .code { grid-area: 2 / 1; }
+  .porte .code .mot { font-size: 1rem; }
+  .porte .refus { grid-column: 1 / -1; }
+}
