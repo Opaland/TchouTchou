@@ -9,6 +9,8 @@ import { AIRS, midi, retenir, type Melodie } from '../domaine/melodie'
 import type { Regard } from '../domaine/relief'
 import type { EtatGare } from '../domaine/service-gare'
 import { useMagasin } from '../etat/magasin'
+import { DESSINS_AMBIANCES, NOMS_AMBIANCES } from '../jeu/ambiance'
+import { meteoSuivante } from '../babylon/meteo'
 import { ecrirePreferences, lirePreferences, MES_AIRS, type PreferencesTrain } from '../etat/preferences'
 import { creerSon, type SonTrain } from '../trois/son'
 import { ecouterAppuis, useSansDoubleAppui } from './appui'
@@ -58,7 +60,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
   /** Une scène sortie de l'écran se tait : on n'entend pas un train qu'on ne voit pas. */
   const enVue = useRef(true)
   const [prefs, setPrefs] = useState<PreferencesTrain>(lirePreferences)
-  const { nuit, pupitre, melodie } = prefs
+  const { nuit, pupitre, melodie, meteo = 'beau' } = prefs
   const [allure, setAllure] = useState<Allure>(() => (mouvementsReduits() ? 'arret' : 'doucement'))
   // Le pupitre reprend là où en sont les trois boutons, et leur rend la main de même.
   const [cran, setCran] = useState<Cran>(() => cranDe(allure))
@@ -103,7 +105,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
     hote.current.append(c)
     let neuve: Relief
     try {
-      neuve = creerRelief(c, circuit, cat, largeur, { calme: mouvementsReduits(), animations: reglages, nuit: reglages.nuit, modele: reglages.modele, materiel, caisse, tunnels, decors, origine, regard: regard?.current })
+      neuve = creerRelief(c, circuit, cat, largeur, { calme: mouvementsReduits(), animations: reglages, nuit: reglages.nuit, meteo: reglages.meteo, modele: reglages.modele, materiel, caisse, tunnels, decors, origine, regard: regard?.current })
     } catch {
       c.remove()
       queueMicrotask(() => setPanne(true))
@@ -139,6 +141,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
   }, [panne, circuit, cat, largeur, materiel, caisse, tunnels, decors, origine, regard, allerALaGare])
   // Une scène neuve lit la préférence, que le bouton vient d'écrire : elle naît à la bonne heure.
   useEffect(() => relief?.definirNuit(nuit), [relief, nuit])
+  useEffect(() => relief?.definirMeteo(meteo), [relief, meteo])
   useEffect(() => relief?.definirAllure(allure), [relief, allure])
   useEffect(() => relief?.definirManette(auPupitre ? cran : null), [relief, auPupitre, cran])
   useEffect(() => relief?.definirMelodie(melodie), [relief, melodie])
@@ -192,14 +195,20 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
   /** Les trois familles d'« Au calme » sont coupées : allumé, le haut-parleur mentirait. */
   const toutCoupe = Object.values(prefs.volumes).every((v) => v === 'coupe')
   const sonAllume = prefs.son && !toutCoupe
-  const [avisSon, setAvisSon] = useState(false)
+  /** Ce qu'on vient de dire sur l'image : le son coupé ailleurs, ou le temps qu'on vient de choisir. */
+  const [avis, setAvis] = useState<string | null>(null)
   useEffect(() => {
-    if (!avisSon) return
-    const fin = window.setTimeout(() => setAvisSon(false), 6000)
+    if (!avis) return
+    const fin = window.setTimeout(() => setAvis(null), 6000)
     return () => window.clearTimeout(fin)
-  }, [avisSon])
+  }, [avis])
+  const changerLeTemps = () => {
+    const suivant = meteoSuivante(meteo)
+    garder({ meteo: suivant })
+    setAvis(NOMS_AMBIANCES[suivant])
+  }
   const basculerSon = () => {
-    if (toutCoupe) return setAvisSon(true)
+    if (toutCoupe) return setAvis('Le son est coupé dans Réglages, « Au\u00a0calme ».')
     garder({ son: !prefs.son })
     if (!prefs.son) return void reveillerSon(true)
     son.current?.fermer()
@@ -260,6 +269,9 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
         <button type="button" className="rond" aria-pressed={nuit} aria-label="Nuit" title={nuit ? 'Revenir au jour' : 'Passer à la nuit'} onClick={(e) => uneFois(e, () => garder({ nuit: !nuit }))}>
           <Icone nom={nuit ? 'nuit' : 'jour'} />
         </button>
+        <button type="button" className="rond vers-meteo" aria-label={`Changer le temps (${NOMS_AMBIANCES[meteo]})`} title="Changer le temps" onClick={(e) => uneFois(e, changerLeTemps)}>
+          {meteo === 'brouillard' ? <Icone nom="brouillard" /> : <span aria-hidden="true">{DESSINS_AMBIANCES[meteo]}</span>}
+        </button>
         {circuit.elements.length > 0 && (
           <button type="button" className="rond vers-clochettes" aria-expanded={partition} aria-label="Clochettes" title="L’air que le train joue en roulant" onClick={(e) => uneFois(e, basculerPartition)}>
             <Icone nom="clochette" />
@@ -308,9 +320,9 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
           {!auPupitre && toutVoir}
         </div>
       )}
-      {avisSon && (
+      {avis && (
         <p className="aide info" role="status">
-          {typo('Le son est coupé dans Réglages, « Au\u00a0calme ».')}
+          {typo(avis)}
         </p>
       )}
     </div>

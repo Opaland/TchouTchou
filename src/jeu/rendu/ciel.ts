@@ -44,6 +44,7 @@ export const TEMPS: Record<Ambiance, Temps> = {
   pluie: { soleil: [-0.3, -0.85, 0.3], couleurSoleil: '#cfd8e2', force: 1.1, haut: '#59687a', horizon: '#9aa8b4', terre: '#4b5347', reflet: 1.05, nuages: 0.95, couleurNuages: '#8793a2', etoiles: 0, brume: 0.0038, exposition: 1.08, contraste: 1.1, neige: 0, mouille: 1, nuit: 0.35, rayons: false, detache: 0.24 },
   neige: { soleil: [-0.45, -0.6, 0.5], couleurSoleil: '#fdf2e6', force: 1.6, haut: '#8fa6c4', horizon: '#cdd9e6', terre: '#aeb8c8', reflet: 0.7, nuages: 0.75, couleurNuages: '#eef2f7', etoiles: 0, brume: 0.0034, exposition: 0.82, contraste: 1.3, neige: 1, mouille: 0, nuit: 0.2, rayons: false, detache: 0 },
   brouillard: { soleil: [-0.4, -0.7, 0.4], couleurSoleil: '#f5ead8', force: 1.3, haut: '#b9c4cb', horizon: '#c9d0d3', terre: '#8b9084', reflet: 0.95, nuages: 0.6, couleurNuages: '#d5dadc', etoiles: 0, brume: 0.0092, exposition: 1, contraste: 1.05, neige: 0, mouille: 0.35, nuit: 0.3, rayons: false, detache: 0 },
+  vent: { soleil: [-0.55, -0.62, 0.45], couleurSoleil: '#fff3dc', force: 3.2, haut: '#4f8fd0', horizon: '#c9deea', terre: '#7d8a55', reflet: 1, nuages: 0.72, couleurNuages: '#f4f7fa', etoiles: 0, brume: 0.0016, exposition: 1.12, contraste: 1.16, neige: 0, mouille: 0, nuit: 0, rayons: false, detache: 0 },
 }
 
 Effect.ShadersStore['cielJeuVertexShader'] = `

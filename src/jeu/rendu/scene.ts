@@ -677,7 +677,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   const averses = new Map<Ambiance, ParticleSystem>()
   let pluie: ParticleSystem | null = null
   const averse = (a: Ambiance): ParticleSystem | null => {
-    if ((a !== 'pluie' && a !== 'neige') || o.calme) return null
+    if ((a !== 'pluie' && a !== 'neige' && a !== 'vent') || o.calme) return null
     let f = averses.get(a)
     if (!f) {
       f = precipitations(scene, a, socle.qualite, camera.target.clone())
