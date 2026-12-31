@@ -1,0 +1,122 @@
+import { expect, test, type Page } from '@playwright/test'
+import { arriver, remplirCaisse } from './entree'
+
+const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true })
+const images = process.env.IMAGES_TRANSFORME
+
+async function photo(page: Page, nom: string) {
+  if (images) await page.screenshot({ path: `${images}/${test.info().project.name}-${nom}.png`, fullPage: true })
+}
+
+async function monter(page: Page) {
+  await arriver(page)
+  await remplirCaisse(page)
+  await page.getByRole('button', { name: 'Chercher des circuits' }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await bouton(page, 'On l’a monté !').click()
+}
+
+test('« Transforme-le » : on enlève puis on pose, rail par rail, jusqu’au nouveau circuit', async ({ page }) => {
+  await monter(page)
+  await bouton(page, 'Transforme-le').click()
+  await expect(page.getByRole('heading', { name: 'Transforme-le', level: 1 })).toBeFocused()
+  const resume = page.locator('.transforme .consigne')
+  await expect(resume).toHaveText(/^Laisse \d+\srails? en place\. Tu en enlèves \d+, puis tu en poses \d+\.$/)
+  const [gardes, enleves, poses] = (await resume.textContent())!.match(/\d+/g)!.map(Number) as [number, number, number]
+  expect(gardes).toBeGreaterThan(0)
+  const rails = (etat: string) => page.locator(`.plan-transforme [data-rail="${etat}"]`)
+  await expect(rails('reste')).toHaveCount(gardes)
+  await expect(rails('present')).toHaveCount(enleves)
+  await expect(rails('futur')).toHaveCount(poses)
+  // Tout le tapis est dans le cadre : aucun rail ne dépasse du dessin.
+  const dehors = () =>
+    page.locator('.plan-transforme').evaluate((svg) => {
+      const c = svg.getBoundingClientRect()
+      return [...svg.querySelectorAll('[data-rail]')].filter((r) => {
+        const b = r.getBoundingClientRect()
+        return b.left < c.left - 1 || b.right > c.right + 1 || b.top < c.top - 1 || b.bottom > c.bottom + 1
+      }).length
+    })
+  expect(await dehors()).toBe(0)
+  await photo(page, '1-apercu')
+
+  await bouton(page, 'C’est parti').click()
+  const rang = page.locator('.transforme .rang').first()
+  const total = enleves + poses
+  await expect(rang).toHaveText(`Geste 1 sur ${total}`)
+  await expect(rails('ici')).toHaveCount(1)
+  await expect(resume).toHaveText('Enlève le rail marqué d’une croix.')
+  await photo(page, '2-enleve')
+  const fait = bouton(page, 'C’est fait')
+  expect((await fait.boundingBox())!.height).toBeGreaterThanOrEqual(60)
+  // Un petit doigt tape deux fois : un seul geste passe.
+  await expect(fait).not.toHaveAttribute('aria-disabled')
+  await fait.dblclick()
+  await expect(rang).toHaveText(`Geste 2 sur ${total}`)
+  for (let i = 2; i <= total; i++) {
+    await expect(rang).toHaveText(`Geste ${i} sur ${total}`)
+    await expect(rails('reste')).toHaveCount(gardes)
+    if (i === enleves + 1) {
+      await expect(rails('present')).toHaveCount(0)
+      await expect(resume).toHaveText('Pose ce rail à la place marquée d’un plus.')
+      await photo(page, '3-pose')
+    }
+    await expect(fait).not.toHaveAttribute('aria-disabled')
+    await fait.click()
+  }
+  await expect(resume).toHaveText('C’est transformé ! Fais rouler ton train.')
+  await expect(rails('reste')).toHaveCount(gardes)
+  await expect(rails('present')).toHaveCount(poses)
+  await photo(page, '4-fini')
+  const voir = bouton(page, 'Voir le nouveau circuit')
+  await expect(voir).not.toHaveAttribute('aria-disabled')
+  await voir.click()
+  await expect(page.locator('.fiche h1')).not.toHaveText('Le petit tour')
+  await expect(bouton(page, 'Monter ce circuit')).toBeVisible()
+})
+
+test('à 320 px et texte à 200 %, rien ne déborde et les boutons gardent 60 px ; le retour ramène à son bouton', async ({ page }) => {
+  await monter(page)
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  await bouton(page, 'Transforme-le').click()
+  for (const nom of ['C’est parti', 'C’est fait']) {
+    const b = bouton(page, nom)
+    await expect(b).not.toHaveAttribute('aria-disabled')
+    const cadre = (await b.boundingBox())!
+    expect(cadre.height).toBeGreaterThanOrEqual(60)
+    expect(cadre.x + cadre.width).toBeLessThanOrEqual(320)
+    expect(await page.evaluate(() => [...document.querySelectorAll('.transforme *')].filter((e) => e.getBoundingClientRect().right > 321 && !e.closest('svg')).map((e) => `${e.tagName}.${e.getAttribute('class')} ${Math.round(e.getBoundingClientRect().right)}`))).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    await photo(page, `5-petit-${nom === 'C’est parti' ? 'apercu' : 'geste'}`)
+    if (nom === 'C’est parti') await b.click()
+  }
+  await page.getByRole('button', { name: 'Retour au circuit' }).click()
+  await expect(bouton(page, 'Transforme-le')).toBeFocused()
+})
+
+/** Un circuit reçu par lien, marqué monté, puis transformé. */
+async function transformerLeLien(page: Page, code: string) {
+  await page.goto(`/#circuit=${code}&nom=Essai`)
+  await page.reload()
+  await bouton(page, 'On l’a monté !').click()
+  await bouton(page, 'Transforme-le').click()
+}
+
+test('sans autre circuit possible avec ces rails, on le dit, et le retour reste là', async ({ page }) => {
+  await transformerLeLien(page, 'GGGGGGGG')
+  await expect(page.locator('.transforme .consigne')).toHaveText('Je ne trouve pas d’autre circuit qui garde des rails en place.')
+  await expect(page.locator('.plan-transforme')).toHaveCount(0)
+  await expect(page.locator('.transforme .actions button')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Retour au circuit' }).click()
+  await expect(page.locator('.fiche h1')).toHaveText('Essai')
+})
+
+test('un aiguillage montre sa branche sur le tapis : on voit de quel côté le poser', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page, 1, { 'aiguillage-gauche': 2 })
+  await transformerLeLien(page, 'GGGGYGGGGY')
+  await expect(page.locator('.transforme .consigne')).toHaveText(/^Laisse /)
+  await expect(page.locator('.plan-transforme [data-branche]').first()).toBeVisible()
+  await photo(page, '6-aiguillage')
+})
