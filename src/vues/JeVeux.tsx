@@ -306,7 +306,10 @@ export function Contient({ circuit, cat, demande }: { circuit: Circuit; cat: Cat
   return (
     <p className="contient">
       {Object.entries(demande).map(([id, n]) => (
-        <span key={id}>{`${combien(id, contient(circuit, cat, id, n))} ✓`}</span>
+        <span key={id} className="mot-dessine">
+          <Picto id={id} />
+          {`${combien(id, contient(circuit, cat, id, n))} ✓`}
+        </span>
       ))}
     </p>
   )
