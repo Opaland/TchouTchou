@@ -120,6 +120,34 @@ test('un circuit qu’on vient de ne plus garder ne se renomme pas ; repris, il 
   await expect(carte(page, 'a').getByRole('button', { name: 'Renommer le circuit Le mien' })).toBeVisible()
 })
 
+test('retiré avec le champ ouvert puis repris, le circuit ne ressort pas le vieux texte', async ({ page }) => {
+  await ouvrir(page)
+  await carte(page, 'a').getByRole('button', { name: /^Renommer/ }).click()
+  await taper(page, 'Vieux brouillon')
+  await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder le circuit Le rond' }))
+  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: 'Garder le circuit Le rond' }).click()
+  await expect(page.getByRole('textbox', { name: 'Nom du circuit' })).toHaveCount(0)
+  await carte(page, 'a').getByRole('button', { name: 'Renommer le circuit Le rond' }).click()
+  await expect(page.getByRole('textbox', { name: 'Nom du circuit' })).toHaveValue('Le rond')
+})
+
+test('après une copie remise à la place des données, le vieux texte ne revient pas', async ({ page }) => {
+  await ouvrir(page)
+  await ouvrirReglages(page)
+  const [fichier] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Enregistrer une copie' }).click()])
+  const onglet = (nom: string) => page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: nom }).click()
+  await onglet('Mes circuits')
+  await carte(page, 'a').getByRole('button', { name: /^Renommer/ }).click()
+  await taper(page, 'Vieux brouillon')
+  await ouvrirReglages(page)
+  await page.getByLabel('Fichier de copie').setInputFiles(await fichier.path())
+  await page.getByRole('button', { name: 'Remplacer par la copie' }).click()
+  await onglet('Mes circuits')
+  await expect(carte(page, 'a').getByRole('heading')).toHaveText('Le rond')
+  await expect(page.getByRole('textbox', { name: 'Nom du circuit' })).toHaveCount(0)
+})
+
 for (const taille of [100, 200])
   test(`un nom très long, sans espace, tient à 320 px, texte à ${taille} %`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 })
