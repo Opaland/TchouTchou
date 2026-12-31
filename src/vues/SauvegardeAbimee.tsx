@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMagasin } from '../etat/magasin'
 import { useRetrouvees } from '../etat/refus'
 import { lireVues, noterVues, sauvegardesDeCote } from './abimees'
+import { viserSection } from '../etat/section'
 import { typo } from './typo'
 
 /**
@@ -36,6 +37,7 @@ export function SauvegardeAbimee() {
           className="bouton"
           onClick={() => {
             fermer()
+            viserSection('copie')
             aller('reglages')
           }}
         >

@@ -10,6 +10,7 @@ import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
 import { garderNouvelleVue, nouvelleVueVoulue } from '../etat/preferences'
 import { useSaisies } from '../etat/saisies'
+import { oublierSection, sectionVisee } from '../etat/section'
 import { CopieDonnees } from './CopieDonnees'
 import { EtoilesDuJeu } from './EtoilesDuJeu'
 import { InstallerReglages } from './Installer'
@@ -20,8 +21,8 @@ import { typo } from './typo'
 import { Version } from './Version'
 
 const CHAMPS: Array<{ cle: keyof Mesures; nom: string; aide: string }> = [
-  { cle: 'droiteLongue', nom: 'Droite longue', aide: 'D’un bout à l’autre, sans le tenon.' },
-  { cle: 'droiteCourte', nom: 'Droite courte', aide: 'D’un bout à l’autre, sans le tenon.' },
+  { cle: 'droiteLongue', nom: 'Droite longue', aide: 'D’un bout à l’autre, sans le bouton.' },
+  { cle: 'droiteCourte', nom: 'Droite courte', aide: 'D’un bout à l’autre, sans le bouton.' },
   { cle: 'diametreCercle', nom: 'Cercle de 8 grandes courbes', aide: 'Largeur totale du cercle, bord extérieur à bord extérieur.' },
 ]
 
@@ -268,7 +269,10 @@ export function Reglages() {
   // Venu de « Saisir ma clé » : un adulte arrive exprès, le champ de la porte l'attend.
   const [attendu] = useState(cleAttendue)
   // Reparti sans entrer : la demande d'aller à la clé ne vaut plus pour la visite suivante.
-  useEffect(() => () => void cleVisee(), [])
+  useEffect(() => () => {
+    cleVisee()
+    oublierSection()
+  }, [])
   if (entre) return <ReglagesOuverts />
   return (
     <section className="page">
@@ -285,7 +289,11 @@ function ReglagesOuverts() {
   useEffect(() => {
     // Et la page repart du haut : la porte a pu être défilée (texte agrandi, clavier ouvert).
     window.scrollTo(0, 0)
-    titre.current?.focus({ preventScroll: true })
+    // Venu pour les mesures ou pour la copie : on arrive sur leur titre. De même quand une mesure refusée attend sa correction.
+    const section = sectionVisee() ?? (useSaisies.getState().refus ? 'mesures' : null)
+    const intitule = section && document.getElementById(`reglages-${section}`)
+    if (intitule) intitule.scrollIntoView({ block: 'start' })
+    ;(intitule || titre.current)?.focus({ preventScroll: true })
   }, [])
   const enregistrees = texteDepuisCotes(cotes)
   const attente = useSaisies((s) => s.mesures)
@@ -333,7 +341,17 @@ function ReglagesOuverts() {
       <h1 ref={titre} tabIndex={-1}>
         Réglages
       </h1>
-      <h2>Mesurer mes rails</h2>
+      {/* Ce qui rend l'application lisible et supportable d'abord : on ne le cherche pas sous une clé payante. */}
+      <h2>Pour mieux lire</h2>
+      <LectureConfortable />
+
+      <h2>Au calme</h2>
+      <Calme />
+
+      <h2>Sans rien à gagner</h2>
+      <JeuTranquille />
+
+      <h2 id="reglages-mesures" tabIndex={-1}>Mesurer mes rails</h2>
       <p className="chapo">
         Ikea ne publie pas les dimensions de ses rails. Mesurez trois choses à la règle pour que les circuits tombent juste.
       </p>
@@ -394,7 +412,7 @@ function ReglagesOuverts() {
         </div>
       </form>
 
-      <h2>Une copie de secours</h2>
+      <h2 id="reglages-copie" tabIndex={-1}>Une copie de secours</h2>
       <CopieDonnees />
 
       <InstallerReglages />
@@ -404,15 +422,6 @@ function ReglagesOuverts() {
 
       <h2>Compter avec des photos</h2>
       <CleAnthropic />
-
-      <h2>Au calme</h2>
-      <Calme />
-
-      <h2>Pour mieux lire</h2>
-      <LectureConfortable />
-
-      <h2>Sans rien à gagner</h2>
-      <JeuTranquille />
 
       <h2>La nouvelle vue en relief</h2>
       <NouvelleVue />

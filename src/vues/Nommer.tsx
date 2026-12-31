@@ -17,9 +17,11 @@ export function useSaitNommer(): boolean {
 export function Nommer({ id, nom, seul = false, children }: { id: string; nom: string; seul?: boolean; children: ReactNode }) {
   if (!useSaitNommer()) return <>{children}</>
   return (
-    <button type="button" className="nommer" data-nomme={id} onClick={() => direNom(id, nom)}>
-      <span className="cache">Écouter le nom : {seul && nom}</span>
-      {children}
-    </button>
+    <span className="nommer-place">
+      <button type="button" className="nommer" data-nomme={id} onClick={() => direNom(id, nom)}>
+        <span className="cache">Écouter le nom : {seul && nom}</span>
+        {children}
+      </button>
+    </span>
   )
 }

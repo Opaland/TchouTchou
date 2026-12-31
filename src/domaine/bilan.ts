@@ -4,7 +4,7 @@ import { maximum, pas } from './demande'
 import { PAIRES } from './equivalences'
 import { MAX_PIECES } from './partage'
 import { additionner, dansLOrdre, totalVoie, type Inventaire } from './pieces'
-import { proposer, type OptionsSolveur, type Proposition } from './solveur'
+import { proposer, type GeantsDessines, type OptionsSolveur, type Proposition } from './solveur'
 import { aSortir, manquantes } from './validation'
 
 /**
@@ -53,6 +53,8 @@ function ajouts(inv: Inventaire, n: number): Inventaire[] {
 export function bilan(inv: Inventaire, cat: Catalogue, opt: Pick<OptionsSolveur, 'essais' | 'largeur'>): Bilan {
   const voie = totalVoie(inv, cat)
   const graines = voie > GROSSE ? [1] : [1, 2]
+  // Une vingtaine de recherches sur presque la même caisse : les géants ne se dessinent qu'une fois.
+  const dessines = new Map<string, GeantsDessines>()
   const connus = new Map<string, Proposition>()
   let record = 0
   /** Ce que la caisse sait déjà faire enrichit le bilan, même trouvé en essayant un ajout. */
@@ -63,7 +65,7 @@ export function bilan(inv: Inventaire, cat: Catalogue, opt: Pick<OptionsSolveur,
       record = Math.max(record, p.rails)
       return false
     })
-  const chercher = (caisse: Inventaire, plus: Partial<OptionsSolveur>) => retenir(proposer(caisse, cat, { ...opt, graine: 1, nombre: 6, ...plus }))
+  const chercher = (caisse: Inventaire, plus: Partial<OptionsSolveur>) => retenir(proposer(caisse, cat, { ...opt, graine: 1, nombre: 6, dessines, ...plus }))
 
   for (const graine of graines) {
     chercher(inv, { graine, grand: true })

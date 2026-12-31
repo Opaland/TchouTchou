@@ -35,6 +35,7 @@ test('un avis le dit dès l’ouverture, mène aux Réglages, et ne revient pas 
   await avis.getByRole('button', { name: 'Voir dans les Réglages' }).click()
   await franchirLaPorte(page)
   await expect(page.getByRole('button', { name: 'Enregistrer la sauvegarde abîmée' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Une copie de secours' })).toBeInViewport()
   await page.reload()
   await page.locator('h1').first().waitFor()
   await expect(avis).toHaveCount(0)

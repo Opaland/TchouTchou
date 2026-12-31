@@ -49,6 +49,33 @@ test('dans « Mes rails », toucher une pièce la nomme sans changer son nombre'
   expect(await dites(page)).toHaveLength(4)
 })
 
+test('toucher le vide entre le nom et le « − » ne fait pas parler l’appareil, et le compteur reste à sa place', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 900 })
+  await simuler(page, null)
+  await arriverAvec(page, CAISSE)
+  const places = () => page.locator(':is(.piece, .vehicule) .compteur').evaluateAll((l) => l.map((c) => { const r = c.getBoundingClientRect(); const li = c.closest('li')!.getBoundingClientRect(); return [Math.round(r.left - li.left), Math.round(r.top - li.top)] }))
+  const sansVoix = await places()
+  await simuler(page)
+  await page.reload()
+  await page.getByRole('navigation').getByRole('button', { name: 'Mes rails' }).click()
+  const ligne = page.locator('.piece', { hasText: 'Droite longue' })
+  await expect(ligne.locator('.nommer')).toBeVisible()
+  // Une ligne plus haute (la cible fait 60 px) décale le compteur de quelques pixels, jamais d'un rang.
+  const avecVoix = await places()
+  for (const [i, [x, y]] of avecVoix.entries()) {
+    expect(Math.abs(x! - sansVoix[i]![0]!), `compteur ${i}`).toBeLessThanOrEqual(1)
+    expect(Math.abs(y! - sansVoix[i]![1]!), `compteur ${i}`).toBeLessThanOrEqual(12)
+  }
+  // Sous les yeux : un appui hors de l'écran ne toucherait rien, et le test passerait toujours.
+  await ligne.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  const moins = (await ligne.getByRole('button', { name: /^Retirer/ }).boundingBox())!
+  await page.mouse.click(moins.x - 14, moins.y + moins.height / 2)
+  await page.mouse.click(moins.x - 80, moins.y + moins.height / 2)
+  expect(await dites(page)).toEqual([])
+  await ligne.locator('.nom').click()
+  expect(await dites(page)).toEqual(['La droite longue.'])
+})
+
 for (const [cas, voix, preferences] of [
   ['sans voix française', { lang: 'en-US', localService: true }, undefined],
   ['avec une voix en ligne seulement', { lang: 'fr-FR', localService: false }, undefined],
@@ -100,7 +127,7 @@ for (const [largeur, taille] of [[320, '100%'], [390, '100%'], [320, '200%']] as
     const mesures = await page.locator('.nommer').evaluateAll((l) => l.map((b) => {
       const r = b.getBoundingClientRect()
       const nom = b.querySelector('.nom')!
-      const compteur = b.parentElement!.querySelector('.compteur')!.getBoundingClientRect()
+      const compteur = b.closest('li')!.querySelector('.compteur')!.getBoundingClientRect()
       return { h: r.height, l: r.width, droite: r.right, deborde: nom.scrollWidth > nom.clientWidth + 1, chevauche: compteur.top < r.bottom - 1 && compteur.left < r.right - 1, texte: nom.textContent }
     }))
     for (const m of mesures) {

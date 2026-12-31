@@ -156,6 +156,10 @@ const DENTS_MAX = 14
  */
 const SOL_PAR_RAIL = 45_000
 
+/** Ce que `geants` lit de la caisse, et rien d'autre : deux caisses qui ont la même clé ont les mêmes géants. */
+export const cleDesGeants = (inv: Inventaire): number[] =>
+  ['courbe-grande', 'courbe-petite', 'droite-longue', 'droite-courte', 'rampe', 'pilier', PILIER_TUNNEL].map((id) => inv[id] ?? 0)
+
 /**
  * Les géants que la caisse permet et qui tiennent dans le rectangle `place`. Ils viennent par paquets,
  * d'une part du budget à la suivante, du plus fourni au moins fourni : qui en a assez s'arrête là et
