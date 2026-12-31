@@ -66,7 +66,7 @@ interface CarteIdee {
   rails: number
   /** Vrai quand « Garder » vient d'être refusé sur cette carte : la boîte est pleine. */
   plein: boolean
-  /** La première carte du lot : son plan est plus grand, un petit train y roule, et un bouton mène droit au relief. */
+  /** La première carte du lot : son plan est plus grand, son petit train roule, et un bouton dit où mène l'appui. */
   vedette: boolean
   /** « Je veux… », bornée à la caisse. */
   demande: Voulu
@@ -75,6 +75,9 @@ interface CarteIdee {
   /** Vrai s'il faut ignorer cet appui sur le plan : le focus vient d'y arriver, et la touche servait à autre chose. */
   ignore: (e: MouseEvent) => boolean
 }
+
+/** Le train des cartes suivantes : sur la voie, à l'arrêt. */
+const POSE = { roule: false }
 
 function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, demande, tri, ignore }: CarteIdee) {
   const { basculerFavori, ouvrir, oublies, favoris, montage, rangement } = useMagasin()
@@ -115,8 +118,9 @@ function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, dema
           )}
         </PlanAnime>
       ) : (
-        <button type="button" className="apercu" onKeyDown={sansRepetition} onClick={(e) => !ignore(e) && ouvrir(p.circuit)} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
-          <Plan2D circuit={p.circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${p.etiquette}`} vignette tunnel={abris} />
+        // Son train est posé sur la voie, sans rouler : un seul bouge à l'écran. L'appui mène au relief, comme sur la première (issue 361).
+        <button type="button" className="apercu" onKeyDown={sansRepetition} onClick={(e) => !ignore(e) && ouvrir(p.circuit, 'ensemble')} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
+          <Plan2D circuit={p.circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${p.etiquette}`} vignette tunnel={abris} train={POSE} />
         </button>
       )}
       <div className="resume">
