@@ -40,8 +40,10 @@ async function part(page: Page, couleur: 'bois' | 'capot', haut: number, bas: nu
     let n = 0
     for (let i = 0; i < d.length; i += 4) {
       const [r, v, b] = [d[i]!, d[i + 1]!, d[i + 2]!]
-      // Le bois du cadre : un brun chaud. Le capot de la locomotive à piles : un bleu-vert franc.
-      if (couleur === 'bois' ? r > 90 && r > v * 1.2 && v > b * 1.2 : v > 100 && v > r * 1.8 && b > r * 1.8) n++
+      // Le bois du cadre : un brun chaud. Le capot de la locomotive à piles : un bleu-vert franc et un dôme jaune, dont
+      // la part de chacun dépend de la courbe où le train s’arrête.
+      const capot = (v > 100 && v > r * 1.8 && b > r * 1.8) || (r > 170 && v > 170 && b < 90)
+      if (couleur === 'bois' ? r > 90 && r > v * 1.2 && v > b * 1.2 : capot) n++
     }
     return n / (d.length / 4)
   }, [png, couleur, haut, bas, gauche, droite] as const)
