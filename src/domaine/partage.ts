@@ -49,8 +49,8 @@ export function couperNom(nom: string, max: number): string {
   return Array.from(nom.replace(/\p{Surrogate}/gu, '')).slice(0, max).join('')
 }
 
-/** Ce qui ne se voit pas et dérange : un sens d'écriture forcé retourne la suite de la page, un espace de largeur nulle fait deux noms pareils. */
-const INVISIBLES = /[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff\p{Surrogate}]/gu
+/** Ce qui ne se voit pas et dérange : un sens d'écriture forcé retourne la suite de la page, un espace de largeur nulle fait deux noms pareils, U+FFFE et U+FFFF rendent un SVG illisible. */
+const INVISIBLES = /[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufffe\uffff\p{Surrogate}]/gu
 /** De quoi voir quelque chose : ni un espace, ni un liant d'émoji, ni un accent seul, ni une lettre blanche. */
 const VISIBLE = /[^\s\p{Cc}\p{Cf}\p{M}\u115f\u1160\u2800\u3164\uffa0]/u
 

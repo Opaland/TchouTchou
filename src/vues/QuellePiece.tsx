@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import type { Catalogue } from '../domaine/circuit'
 import { indexer, type Cotes, type Inventaire, type TypePiece } from '../domaine/pieces'
 import { contour, estSimple, gabarits, LARGEUR_FEUILLE, lireMesure, reconnaitre, TROP_COURT, type Candidate, type Gabarit } from '../domaine/reconnaitre'
 import { useMagasin } from '../etat/magasin'
+import { viserSection } from '../etat/section'
 import { cmJuste } from './cmJuste'
 import { Picto } from './Picto'
 import { typo } from './typo'
@@ -42,7 +44,7 @@ function imprimer() {
   window.print()
 }
 
-function GabaritCourbes({ cotes }: { cotes: Cotes }) {
+function GabaritCourbes({ cotes, cat, inventaire, ajouter }: { cotes: Cotes; cat: Catalogue; inventaire: Inventaire; ajouter: (p: TypePiece) => void }) {
   const toutes = useMemo(() => gabarits(cotes), [cotes])
   const tiennent = toutes.filter((g) => g.largeur <= LARGEUR_FEUILLE)
   const trop = toutes.filter((g) => g.largeur > LARGEUR_FEUILLE)
@@ -52,15 +54,26 @@ function GabaritCourbes({ cotes }: { cotes: Cotes }) {
       <h3>Il tourne : le gabarit des courbes</h3>
       <p>{typo('Une courbe se reconnaît à son arrondi. Imprimez cette feuille, puis posez votre rail sur chaque dessin : le bon est celui qu’il couvre bord à bord, boutons à part.')}</p>
       <ul className="gabarit-apercu">
-        {tiennent.map((g) => (
-          <li key={g.id ?? 'serree'}>
-            <Contour g={g} />
-            <span>
-              <strong>{ficheDe(g).nom}</strong>
-              <small>{typo(ficheDe(g).aide)}</small>
-            </span>
-          </li>
-        ))}
+        {tiennent.map((g) => {
+          const p = g.id === null ? undefined : cat.get(g.id)
+          return (
+            <li key={g.id ?? 'serree'}>
+              <span className="gabarit-dessin">
+                <Contour g={g} />
+              </span>
+              <span className="gabarit-nom">
+                <strong>{ficheDe(g).nom}</strong>
+                <small>{typo(ficheDe(g).aide)}</small>
+                {p && <small>{dejaLa(inventaire[p.id] ?? 0)}</small>}
+              </span>
+              {p && (
+                <button type="button" className="bouton" aria-label={typo(`Ajouter à la caisse : ${p.nom}`)} onClick={() => ajouter(p)}>
+                  Ajouter
+                </button>
+              )}
+            </li>
+          )
+        })}
       </ul>
       {trop.length > 0 && <p className="note">{typo(`Avec vos mesures, ${trop.map((g) => ficheDe(g).nom.toLowerCase()).join(' et ')} : le dessin ne tient pas sur une feuille.`)}</p>}
       <div className="actions">
@@ -76,21 +89,24 @@ function GabaritCourbes({ cotes }: { cotes: Cotes }) {
           <svg className="gabarit-regle" viewBox="-1 0 102 6" width="102mm" height="6mm" aria-hidden="true">
             <path d="M0 0V6M0 3H100M100 0V6M50 1.5V4.5" />
           </svg>
+          <p>{typo('Puis posez votre rail sur chaque dessin : le bon est celui qu’il couvre bord à bord, boutons à part.')}</p>
           {tiennent.map((g) => (
             <div key={g.id ?? 'serree'} className="gabarit-courbe">
               <p>
-                <strong>{ficheDe(g).nom}</strong> {typo(ficheDe(g).aide)}
+                <strong>{typo(`${ficheDe(g).nom} :`)}</strong> {typo(minuscule(ficheDe(g).aide))}
               </p>
               <Contour g={g} reel />
             </div>
           ))}
-          <p>{typo('Posez le rail sur chaque dessin : le bon est celui qu’il couvre bord à bord, boutons à part.')}</p>
         </div>,
         document.body,
       )}
     </div>
   )
 }
+
+const dejaLa = (nombre: number) => (nombre > 0 ? `Déjà ${nombre} dans la caisse` : 'Pas encore dans la caisse')
+const minuscule = (t: string) => t.charAt(0).toLowerCase() + t.slice(1)
 
 function Trouvee({ p, c, juste, nombre, ajouter }: { p: TypePiece; c: Candidate; juste: boolean; nombre: number; ajouter: () => void }) {
   return (
@@ -99,10 +115,10 @@ function Trouvee({ p, c, juste, nombre, ajouter }: { p: TypePiece; c: Candidate;
       <span className="quelle-nom">
         <strong>{p.nom}</strong>
         <small>{typo(`${p.aConfirmer ? 'environ ' : ''}${cmJuste(p.longueur!)}${juste && p.aConfirmer ? '' : `, ${direEcart(c.ecart)}`}`)}</small>
-        <small>{nombre > 0 ? `Déjà ${nombre} dans la caisse` : 'Pas encore dans la caisse'}</small>
+        <small>{dejaLa(nombre)}</small>
       </span>
       <button type="button" className="bouton" aria-label={typo(`${juste ? 'Ajouter à la caisse' : 'Ajouter quand même à la caisse'} : ${p.nom}`)} onClick={ajouter}>
-        {juste ? 'Ajouter' : 'Ajouter quand même'}
+        Ajouter{!juste && <span className="quelle-meme"> quand même</span>}
       </button>
     </li>
   )
@@ -135,7 +151,7 @@ export function QuellePiece({ pieces, cotes, inventaire, ajouter }: { pieces: Ty
     else if (noms.length === 0) mot = `Aucun rail droit de l’application ne fait ${cmJuste(mm)}. Vérifiez la mesure, sans compter le bouton qui dépasse.`
     else if (!trouve!.juste) mot = `Aucun rail ne fait tout à fait ${cmJuste(mm)}. Il est peut-être d’une autre marque. ${noms.length > 1 ? 'Les plus proches' : 'Le plus proche'} : ${noms.join(', ')}.`
     else if (noms.length === 1) mot = `C’est sans doute : ${noms[0]}.`
-    else mot = `${noms.length} pièces possibles : regardez leur forme.`
+    else mot = `${noms.length} pièces possibles : ${noms[0]}, et ${noms.length === 2 ? 'une autre' : `${noms.length - 1} autres`} à la suite. Regardez leur forme.`
     if (lue?.enMillimetres) mot = `J’ai compris des millimètres : ${pose.trim().replace(/\s*mm$/i, '')} mm font ${cmJuste(lue.mm)}. ${mot}`
   }
   const montrer = trouve !== null && mm !== null && mm >= TROP_COURT && noms.length > 0
@@ -186,7 +202,10 @@ export function QuellePiece({ pieces, cotes, inventaire, ajouter }: { pieces: Ty
           {montrer && !trouve.juste && (
             <div className="avis alerte quelle-ecart">
               <p>{typo('Ne le mélangez pas avec vos autres rails : la boucle ne se refermerait plus comme sur le dessin. Si toute votre caisse est de cette marque, donnez plutôt ses mesures à l’application.')}</p>
-              <button type="button" className="bouton" onClick={() => aller('reglages')}>
+              <button type="button" className="bouton" onClick={() => {
+                viserSection('mesures')
+                aller('reglages')
+              }}>
                 Voir les mesures dans Réglages
               </button>
             </div>
@@ -198,7 +217,7 @@ export function QuellePiece({ pieces, cotes, inventaire, ajouter }: { pieces: Ty
               {liste(autres)}
             </>
           )}
-          <GabaritCourbes cotes={cotes} />
+          <GabaritCourbes cotes={cotes} cat={cat} inventaire={inventaire} ajouter={ajouter} />
         </div>
       )}
     </details>

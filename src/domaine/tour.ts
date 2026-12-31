@@ -41,13 +41,7 @@ export function direHuitiemes(h: number): string {
   return petit ? `${entiers} et ${petit}` : entiers
 }
 
-/** « d’un quart de tour », « de trois huitièmes de tour ». */
-export const deHuitiemes = (h: number) => {
-  const dit = direHuitiemes(h)
-  return `${dit.startsWith('un') ? 'd’' : 'de '}${dit}`
-}
-
-/** « 3/8 », « 2,5/8 » : ce que montre le cadran en petit. */
+/** « 3/8 » : ce que montre le cadran en petit. Un compte qui n'est pas entier ne s'écrit pas ainsi à l'écran. */
 export const ecrireHuitiemes = (h: number) => `${Math.abs(h).toString().replace('.', ',')}/8`
 
 export interface Fermeture extends Tour {

@@ -84,7 +84,7 @@ test('à 320 px et texte à 200 %, au clavier : tout se coche, rien ne dépasse,
   for (const taille of ['100%', '200%']) {
     await page.addStyleTag({ content: `html { font-size: ${taille} !important }` })
     for (const b of await etapes(page).all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(60)
-    const deborde = await page.locator('.mission').evaluate((c) => [...c.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).map((e) => e.className.toString()))
+    const deborde = await page.locator('.mission').evaluate((c) => [...c.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > 320.5).map((e) => e.className.toString()))
     expect(deborde).toEqual([])
   }
   for (let i = 0; i < 4; i++) {

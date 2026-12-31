@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import type { Element } from '../domaine/circuit'
 import { appuisLents } from '../etat/appuisLents'
 import { Icone } from './Icone'
@@ -26,9 +26,9 @@ interface Prise {
 
 /**
  * Le tapis d'où l'on jette un rail : on le tire, on le lâche dehors, il retombe dans la caisse. Lâché sur le tapis, il
- * n'a pas bougé. Un appui sans glisser choisit toujours le rail, et « Retirer ce rail » fait la même chose sans glisser.
+ * n'a pas bougé. `tirer` reçoit les rails tenus, puis rien quand on lâche. Un appui sans glisser choisit toujours le rail, et « Retirer ce rail » fait la même chose sans glisser.
  */
-export function TapisAJeter({ rail, jeter, children }: { rail?: (ou: { x: number; y: number }, mmParPx: number) => { rang: number; pieces: Element[] } | null; jeter: (rang: number) => void; children: ReactNode }) {
+export function TapisAJeter({ rail, jeter, tirer, children }: { rail?: (ou: { x: number; y: number }, mmParPx: number) => { rang: number; pieces: Element[] } | null; jeter: (rang: number) => void; tirer: (rails: [number, number] | undefined) => void; children: ReactNode }) {
   const tapis = useRef<HTMLDivElement>(null)
   const prise = useRef<Prise | null>(null)
   const oublier = useRef<() => void>(() => undefined)
@@ -40,6 +40,7 @@ export function TapisAJeter({ rail, jeter, children }: { rail?: (ou: { x: number
     return x < r.left || x > r.right || y < r.top || y > r.bottom
   }
   const lacher = () => {
+    if (prise.current?.tenu) tirer(undefined)
     prise.current = null
     oublier.current()
     setGlisse(null)
@@ -55,6 +56,7 @@ export function TapisAJeter({ rail, jeter, children }: { rail?: (ou: { x: number
         return false
       }
       p.tenu = true
+      tirer([p.rang, p.rang + p.pieces.length - 1])
     }
     setGlisse({ x, y, dehors: dehors(x, y), piece: p.pieces[0]! })
     return true
@@ -135,7 +137,7 @@ export function TapisAJeter({ rail, jeter, children }: { rail?: (ou: { x: number
     >
       {children}
       {glisse && (
-        <div className="rail-tire" data-dehors={glisse.dehors || undefined} style={{ transform: `translate(${glisse.x}px, ${glisse.y}px)` }} aria-hidden="true">
+        <div className="rail-tire" data-dehors={glisse.dehors || undefined} style={{ '--doigt': `${glisse.x}px`, '--haut': `${glisse.y}px`, '--cote': glisse.x < window.innerWidth / 2 ? 1 : -1 } as CSSProperties} aria-hidden="true">
           <Picto id={glisse.piece.piece} sens={glisse.piece.sens} />
           <span>
             {glisse.dehors && <Icone nom="caisse" />}

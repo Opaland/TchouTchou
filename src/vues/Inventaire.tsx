@@ -550,8 +550,6 @@ export function Inventaire() {
         )}
       </p>
 
-      {rails > 0 && <BilanCaisse inventaire={inventaire} cotes={cotes} />}
-
       <h2>Autre façon de compter</h2>
       <div className="actions">
         <button type="button" className="bouton" onClick={comptage.ouvrir}>
@@ -560,6 +558,9 @@ export function Inventaire() {
         </button>
       </div>
       <p className="note">{typo('Une analyse par photo est un service payant, à part de l’application : elle demande une clé, à saisir dans Réglages.')}</p>
+
+      {/* La caisse comptée, par une façon ou une autre : ce qu'on en tire vient après. */}
+      {rails > 0 && <BilanCaisse inventaire={inventaire} cotes={cotes} />}
 
       {tout > 0 && (
         <>

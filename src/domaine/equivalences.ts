@@ -187,10 +187,11 @@ export function habilleur(inv: Inventaire, cat: Catalogue, voulu: Record<string,
     const habilles = new Set<number>()
     for (const i of enAttente) {
       // Une pièce qui dépasse du rail (route du passage à niveau, branche d'aiguillage) ne va que là où il y a de la place.
-      const large = !enHaut[i] && !contreUneRampe(i) && degage(i)
+      // Mesurer cette place coûte cher : on ne la demande que pour une façon qui dépasse et que la caisse permet.
+      const large = () => !enHaut[i] && !contreUneRampe(i) && degage(i)
       // Avec une demande, la façon qui en pose le plus passe d'abord ; sans demande, l'ordre ne change pas.
       const utiles = (r: string[]) => Object.entries(voulu).reduce((s, [id, q]) => s + Math.max(0, Math.min(r.filter((x) => x === id).length, q - posees(id))), 0)
-      const recette = (facons[elements[i]!.piece] ?? []).filter((r) => suffit(r) && (large || !depasse(r))).sort((a, b) => utiles(b) - utiles(a))[0]
+      const recette = (facons[elements[i]!.piece] ?? []).filter((r) => suffit(r) && (!depasse(r) || large())).sort((a, b) => utiles(b) - utiles(a))[0]
       if (!recette) return null
       for (const id of recette) prendre(id)
       sortie[i] = recette.map((piece) => ({ piece }))
@@ -204,11 +205,11 @@ export function habilleur(inv: Inventaire, cat: Catalogue, voulu: Record<string,
         if (posees(id) >= combien) break
         const propre = elements[i]!.piece
         if (enHaut[i] || habilles.has(i) || propre === id || indispensable(propre)) continue
-        const large = !contreUneRampe(i) && degage(i)
+        const large = () => !contreUneRampe(i) && degage(i)
         prendre(propre, -1)
         const fois = (r: string[]) => r.filter((x) => x === id).length
         // La façon qui en pose le plus à la fois.
-        const recette = (facons[propre] ?? []).filter((r) => r.includes(id) && suffit(r) && (large || !depasse(r))).sort((a, b) => fois(b) - fois(a))[0]
+        const recette = (facons[propre] ?? []).filter((r) => r.includes(id) && suffit(r) && (!depasse(r) || large())).sort((a, b) => fois(b) - fois(a))[0]
         if (!recette) {
           prendre(propre)
           continue
@@ -228,11 +229,11 @@ export function habilleur(inv: Inventaire, cat: Catalogue, voulu: Record<string,
       const voisine = (i: number) => habilles.has((i + 1) % n) || habilles.has((i + n - 1) % n)
       for (const i of [...tour.filter((j) => !voisine(j)), ...tour.filter(voisine)]) {
         const propre = elements[i]!.piece
-        if (indispensable(propre) || !(facons[propre] ?? []).some((r) => r.includes(amusante)) || !degage(i)) continue
+        if (indispensable(propre)) continue
         // La droite qu'on enlève retourne dans la caisse : la recette peut s'en resservir.
         prendre(propre, -1)
         const recette = (facons[propre] ?? []).find((r) => r.includes(amusante) && suffit(r))
-        if (!recette) {
+        if (!recette || !degage(i)) {
           prendre(propre)
           continue
         }
@@ -285,6 +286,7 @@ export function degagement(elements: Element[], cat: Catalogue, largeur: number,
     const suivante = (i + 1) % elements.length
     const siens: Array<{ x: number; y: number }> = points.filter((p) => p.element === i || (p.element === suivante && p.t === 0 && (boucle || suivante !== 0)))
     if (!boucle && suivante === 0) siens.push(tracer({ id: '', nom: '', elements }, cat).fin)
-    return points.every((q) => !loin(q.chemin) || siens.every((p) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 >= seuil))
+    // La distance d'abord : presque tous les points sont hors de portée, et suivre la voie jusqu'à eux coûte plus cher.
+    return points.every((q) => siens.every((p) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 >= seuil) || !loin(q.chemin))
   }
 }

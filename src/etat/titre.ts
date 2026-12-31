@@ -1,12 +1,12 @@
 /**
  * Le titre de l'onglet du navigateur, écrit d'ici seulement : l'application donne le nom de l'écran, le guide dit
- * qu'on monte. Chacun de son côté, ils se recouvraient quand le circuit changeait de nom pendant le guide.
+ * qu'on monte, la mission et le rangement disent ce qu'ils sont. Chacun de son côté, ils se recouvraient quand le circuit changeait de nom pendant le guide.
  */
 let ecran: string | undefined
-let montage = false
+let sur = ''
 
 const ecrire = () => {
-  document.title = ecran ? `${montage ? 'Montage : ' : ''}${ecran} · TchouTchou` : 'TchouTchou'
+  document.title = ecran ? `${sur && `${sur} : `}${ecran} · TchouTchou` : 'TchouTchou'
 }
 
 /** L'écran affiché ; pour une fiche, le nom de son circuit. */
@@ -15,12 +15,12 @@ export function nommerEcran(nom: string | undefined) {
   ecrire()
 }
 
-/** Le guide s'ouvre sur le circuit affiché. Rend de quoi dire qu'il se ferme. */
-export function direMontage(): () => void {
-  montage = true
+/** Le guide, la mission ou le rangement s'ouvre sur le circuit affiché. Rend de quoi dire qu'il se ferme. */
+export function direSurCircuit(quoi: 'Montage' | 'Mission' | 'Rangement'): () => void {
+  sur = quoi
   ecrire()
   return () => {
-    montage = false
+    sur = ''
     ecrire()
   }
 }

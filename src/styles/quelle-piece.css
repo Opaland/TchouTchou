@@ -9,16 +9,27 @@
 .quelle-mesure input { width: min(8rem, 60vw); min-height: max(3.35rem, 60px); padding: 0 0.6rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font-size: 1.25rem; font-weight: 700; }
 .quelle-mot { font-weight: 700; }
 .quelle-mot:empty { position: absolute; }
-.quelle-liste { display: grid; gap: 0.4rem; }
+.quelle-liste { display: grid; gap: 0.4rem; max-width: 34rem; }
 .quelle-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; padding: 0.35rem 0.5rem; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 0.9rem; }
 .quelle-liste .picto { flex: none; }
-.quelle-liste .bouton { margin-left: auto; min-height: max(3.35rem, 60px); }
-.quelle-nom { flex: 1 1 9rem; min-width: 0; line-height: 1.2; }
+:is(.quelle-liste, .gabarit-apercu) .bouton { margin-left: auto; min-height: max(3.35rem, 60px); }
+:is(.quelle-nom, .gabarit-nom) { flex: 1 1 7rem; min-width: 0; line-height: 1.2; }
+
+/* Téléphone : le nom et « Ajouter » tiennent sur une rangée ; « quand même » reste dit au lecteur d'écran, et l'écart est écrit sous le nom. */
+@media (max-width: 27rem) {
+  .quelle-meme { display: none; }
+  .quelle-liste li { gap: 0.35rem; }
+  .quelle-liste .picto { width: 2.6rem; height: auto; }
+  .quelle-liste .quelle-nom { flex-basis: 5rem; }
+  .quelle-liste .bouton { padding-inline: 0.6rem; }
+}
 
 .gabarit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .gabarit .actions { margin-top: 0; }
 .gabarit-apercu { display: grid; gap: 0.6rem; max-width: 34rem; }
-.gabarit-apercu li { display: grid; gap: 0.2rem; }
+.gabarit-apercu li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; }
+/* Le dessin a sa ligne ; le nom et le bouton vont dessous. */
+.gabarit-dessin { flex: 0 0 100%; }
 .gabarit-apercu svg { display: block; height: auto; }
 .gabarit-apercu path { fill: #f3e3c2; stroke: var(--bois-fonce); stroke-width: 1.5; }
 

@@ -4,6 +4,8 @@ import { typo } from './typo'
 
 /** « grandes courbes » : le nom au pluriel, sans son nombre. */
 const plusieurs = (id: string) => combien(id, 2).replace(/^2\u00a0/, '')
+/** « a, b ou c ». */
+const ou = (mots: string[]) => [mots.slice(0, -1).join(', '), ...mots.slice(-1)].filter(Boolean).join(' ou ')
 const rails = (n: number) => `${n} rail${n > 1 ? 's' : ''}`
 
 /** Le bilan en phrases de parent : rien n'y est dit que le calcul n'ait montré. */
@@ -31,6 +33,6 @@ export function direBilan(b: Bilan): { titre: string; dorment: Array<{ id: strin
       : `Surtout les ${plusieurs(id!)}. Avec ${pieces} de plus, le plus grand circuit trouvé passe de ${b.record} à ${rails(total)} : ${reveille > 1 ? `${reveille} de vos rails qui restaient` : 'un de vos rails qui restait'} de côté y ${reveille > 1 ? 'entrent' : 'entre'}.`
   } else if (b.record > 0 && b.record >= b.voie) bloque = 'Rien : tout peut servir à la fois.'
   else bloque = 'Aucune sorte de rail ne bloque à elle seule, dans ces essais.'
-  const sansEffet = b.sansEffet.length === 0 ? null : `Quelques ${b.sansEffet.map(plusieurs).join(' ou ')} de plus n’ont pas agrandi le plus grand circuit.`
+  const sansEffet = b.sansEffet.length === 0 ? null : `Quelques ${ou(b.sansEffet.map(plusieurs))} de plus n’ont pas agrandi le plus grand circuit.`
   return { titre: typo(titre), dorment, bloque: typo(bloque), sansEffet: sansEffet && typo(sansEffet) }
 }

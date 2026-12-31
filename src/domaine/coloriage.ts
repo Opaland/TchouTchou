@@ -89,6 +89,17 @@ export function morceaux(c: Circuit, cat: Catalogue, largeur: number, poses: Pos
   ]
 }
 
+/** Le trait pointillé qui dit « tout en haut du pont » : sa largeur, en part de la voie, et ses tirets en millimètres. Le même sur tous les plans. */
+export const PART_FIL = 0.16
+export const POINTILLE = '26 16'
+/** Ce trait, au milieu d'un rail du haut, entre ses deux rainures ; rien pour les autres morceaux. */
+export function filDuHaut(m: Morceau): Forme[] {
+  if (m.niveau !== 'haut' || m.rang === undefined) return []
+  const [g, d] = m.rail.filter((f) => f.rainure)
+  if (!g || !d) return []
+  return [{ points: g.points.map(([x, y], i) => [(x + d.points[i]![0]) / 2, (y + d.points[i]![1]) / 2] as const), ouvert: true, fin: true }]
+}
+
 export const formesDe = (m: Morceau): Forme[] => [...m.dessous, ...m.rail, ...m.dessus]
 
 /** Le cadre de l'image, avec un peu de blanc autour, et l'épaisseur du trait qui s'y verra une fois imprimée sur une feuille. */

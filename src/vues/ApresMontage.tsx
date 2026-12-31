@@ -10,6 +10,7 @@ export type Suite = 'mission' | 'ranger'
 /** Le circuit est monté : ce qu'on peut faire ensuite. Le même bloc sur la fiche et au bout du guide. `eteint` : il vient d'arriver sous le doigt, il n'obéit pas encore. */
 export function ApresMontage({ circuit, eteint, choisir }: { circuit: Circuit; eteint?: boolean; choisir: (s: Suite, instant: number) => void }) {
   const enCours = useMagasin((s) => (rangementDe(s.rangement, circuit)?.faits.length ?? 0) > 0)
+  const range = useMagasin((s) => rangementDe(s.rangement, circuit)?.fini === true)
   return (
     <div className="apres-montage">
       <h2>{typo('Et maintenant ?')}</h2>
@@ -18,11 +19,20 @@ export function ApresMontage({ circuit, eteint, choisir }: { circuit: Circuit; e
           <Icone nom="locomotive" />
           Donne-moi une mission
         </button>
-        <button type="button" className="bouton" data-suite="ranger" aria-disabled={eteint || undefined} onClick={(e) => choisir('ranger', e.timeStamp)}>
-          <Icone nom="caisse" />
-          {enCours ? 'Reprendre le rangement' : 'Ranger les pièces'}
-        </button>
+        {!range && (
+          <button type="button" className="bouton" data-suite="ranger" aria-disabled={eteint || undefined} onClick={(e) => choisir('ranger', e.timeStamp)}>
+            <Icone nom="caisse" />
+            {enCours ? 'Reprendre le rangement' : 'Ranger les pièces'}
+          </button>
+        )}
       </div>
+      {/* À la place du bouton, jusqu'au prochain montage. Le focus y revient du rangement. */}
+      {range && (
+        <p className="note deja-range" data-suite="ranger" tabIndex={-1}>
+          <Icone nom="caisse" />
+          {typo('C’est rangé : les pièces sont dans la caisse.')}
+        </p>
+      )}
     </div>
   )
 }

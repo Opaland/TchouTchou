@@ -6,7 +6,7 @@ import { contient, respecte, type Voulu } from './demande'
 import { agrandir, GRANDES } from './grandes'
 import { degagement, habilleur, virtuelle } from './equivalences'
 import { contexte, engendrer, fouiller } from './formes'
-import { geants, PROFILS, type Geant, type Profil } from './grand'
+import { cleDesGeants, geants, PROFILS, type Geant, type Profil } from './grand'
 import { lettre, LETTRES, MAX_PIECES } from './partage'
 import { debutDeRotation, signature } from './signature'
 import { boucles, placerAutour } from './autour'
@@ -42,8 +42,19 @@ export interface OptionsSolveur {
   bref?: boolean
   /** « Le plus grand possible » : les idées emploient le plus de rails qu'on sache, la plus fournie en tête. */
   grand?: boolean
+  /**
+   * Les géants déjà dessinés, à partager entre plusieurs recherches sur le même catalogue : ce que chacune demande
+   * ne change pas leur dessin, qui coûte cher. Sans elle, chaque recherche redessine les siens.
+   */
+  dessines?: Map<string, GeantsDessines>
   /** « Environ 30 rails » : chaque idée en a autant, à la marge de `taille.ts` près. Ne va pas avec `grand`. */
   taille?: number
+}
+
+/** Les géants d'une silhouette, dessinés seulement aussi loin qu'on les a lus. */
+export interface GeantsDessines {
+  suite: Generator<Geant>
+  vus: Geant[]
 }
 
 export interface Proposition {
@@ -783,13 +794,15 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
     formes.add(`${geant.dents} ${geant.pont}`)
     return true
   }
+  // Chaque silhouette n'est dessinée qu'une fois, et seulement aussi loin qu'on la lit.
+  const dessines = opt.dessines ?? new Map<string, GeantsDessines>()
   // La caisse complétée de ses pièces composées d'abord ; si la boucle ne ferme plus, ses seules droites.
   for (const source of virtuel === inv ? [inv] : [virtuel, inv]) {
-    // Chaque silhouette n'est dessinée qu'une fois, et seulement aussi loin qu'on la lit.
-    const dessines = new Map<Profil, { suite: Generator<Geant>; vus: Geant[] }>()
+    const caisse = cleDesGeants(source)
     function* paquets(profil: Profil): Generator<Geant> {
-      let p = dessines.get(profil)
-      if (!p) dessines.set(profil, (p = { suite: geants(source, cat, creerAlea(opt.graine), cadre, opt.largeur, profil), vus: [] }))
+      const cle = JSON.stringify([profil, caisse, opt.graine, cadre, opt.largeur])
+      let p = dessines.get(cle)
+      if (!p) dessines.set(cle, (p = { suite: geants(source, cat, creerAlea(opt.graine), cadre, opt.largeur, profil), vus: [] }))
       for (let i = 0; ; i++) {
         if (i === p.vus.length) {
           const { value, done } = p.suite.next()

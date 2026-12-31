@@ -16,7 +16,7 @@ import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
 import { assainirAvancement, type Avancement } from '../domaine/montage'
-import { commencerRangement, rangementDe, type Rangement } from '../domaine/rangement'
+import { commencerRangement, rangementDe, resteARanger, type Rangement } from '../domaine/rangement'
 import { decoder, couperNom, depuisFragment, encoder, lettre, nomPropre, versFragment } from '../domaine/partage'
 import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
@@ -317,13 +317,13 @@ function geste(s: Pick<Etat, 'brouillon' | 'brouillonAvant' | 'historique'>, ele
 }
 
 /** Un montage ou un rangement est commencé pour ce circuit, écrit ainsi. */
-const enRoute = (s: Pick<Etat, 'montage' | 'rangement'>, c: Circuit) => s.montage?.circuit === encoder(c) || rangementDe(s.rangement, c) !== null
+const enRoute = (s: Pick<Etat, 'montage' | 'rangement'>, c: Circuit) => s.montage?.circuit === encoder(c) || resteARanger(s.rangement, c)
 
 /**
  * Gardé puis retourné, un circuit s'ouvre retourné, même depuis une idée qui le montre à l'endroit ; et commencé sous
- * l'écriture du circuit gardé, il s'ouvre sous elle, là où l'on en était. Sinon il s'ouvre comme sa carte le dessine.
+ * l'écriture du circuit gardé, il s'ouvre sous elle, là où l'on en était. Sinon il s'ouvre comme il a été trouvé. Sa carte, dans les idées, suit la même règle.
  */
-function duBonCote(s: Pick<Etat, 'favoris' | 'montage' | 'rangement'>, c: Circuit): Circuit {
+export function duBonCote(s: Pick<Etat, 'favoris' | 'montage' | 'rangement'>, c: Circuit): Circuit {
   const garde = trouver(s.favoris, c)?.circuit
   if (!garde || garde === c || enRoute(s, c) || (memeCote(garde, c) && !enRoute(s, garde))) return c
   return { ...c, elements: garde.elements }
@@ -878,7 +878,12 @@ export const useMagasin = create<Etat>()(
             dejaGarde: deja && !meme ? deja.circuit.id : null,
           }
         }),
-      noterMontage: (c, etape, absentes, adapte, appuis) => set({ montage: assainirAvancement({ circuit: encoder(c), etape, absentes, adapte: adapte && lettres(adapte), ...appuis }) }),
+      noterMontage: (c, etape, absentes, adapte, appuis) =>
+        set((s) => ({
+          montage: assainirAvancement({ circuit: encoder(c), etape, absentes, adapte: adapte && lettres(adapte), ...appuis }),
+          // Ses pièces ressortent de la caisse : « C'est rangé » n'est plus vrai.
+          rangement: rangementDe(s.rangement, c)?.fini ? null : s.rangement,
+        })),
       oublierMontage: () => set({ montage: null }),
       preparerRangement: (c, elements, manque) => set({ rangement: commencerRangement(c, elements, manque) }),
       noterRangement: (rangement) => set({ rangement }),

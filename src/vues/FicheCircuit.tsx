@@ -1,5 +1,5 @@
 import { useJeu } from '../jeu/etat'
-import { lazy, Suspense, useEffect, useMemo, useState, useRef } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, useRef, type CSSProperties } from 'react'
 import { enBiais, nombreDeRails, type Circuit, type Element } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
@@ -50,7 +50,7 @@ import { MaPiece } from './MaPiece'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { Rangement } from './Rangement'
 import { Mission } from './Mission'
-import { rangementDe } from '../domaine/rangement'
+import { resteARanger } from '../domaine/rangement'
 import { DansLaPiece, PlaceAuSol } from './PlanPiece'
 import { NotesCircuit } from './NotesCircuit'
 import { Miroir } from './Miroir'
@@ -113,7 +113,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     bouton?.scrollIntoView({ block: 'center' })
     ;(bouton ?? titre.current)?.focus({ preventScroll: true })
   }, [suite])
-  const aRangerIci = useMagasin((s) => rangementDe(s.rangement, circuit) !== null)
+  const aRangerIci = useMagasin((s) => resteARanger(s.rangement, circuit))
   const jouer = useJeu((s) => s.jouer)
   const [decorer, setDecorer] = useState(false)
   // Au clavier, en sortant de « Décorer », on revient sur le bouton qui y menait.
@@ -410,7 +410,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       {/* À l'impression, ni la vue en relief ni le plan de l'écran : le plan numéroté, sur fond blanc. */}
       {imprime && (
         <>
-          <div className={mode === 'plan' ? 'pour-impression plan-imprime' : 'tapis pour-impression plan-imprime'} data-ensemble={imprime.feuille ? '' : undefined}>
+          <div className={mode === 'plan' ? 'pour-impression plan-imprime' : 'tapis pour-impression plan-imprime'} data-ensemble={imprime.feuille ? '' : undefined} style={{ '--haut-plan': `${imprime.haut}mm` } as CSSProperties}>
             {imprime.petit}
           </div>
           <CleDesNumeros avecAppuis={imprime.avecAppuis} ailleurs={imprime.feuille !== null} />

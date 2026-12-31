@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { Catalogue, Element } from '../domaine/circuit'
-import { deHuitiemes, direHuitiemes, ecrireHuitiemes, fermeture, HUITIEME, longueursDuTour, tourDe, type Fermeture } from '../domaine/tour'
+import { direHuitiemes, ecrireHuitiemes, fermeture, HUITIEME, longueursDuTour, tourDe } from '../domaine/tour'
 import { TOLERANCE_DEFAUT } from '../domaine/validation'
 import { cmJuste } from './cmJuste'
+import { direTour, REGLES } from './direTour'
 import { Icone } from './Icone'
 import { typo } from './typo'
 import '../styles/cadran.css'
@@ -31,21 +32,6 @@ export function Cadran({ net }: { net: number }) {
   )
 }
 
-/** Où en est le train, en deux ou trois phrases courtes. */
-function direOuOnEst(f: Fermeture): string[] {
-  const cote = f.net > 0 ? 'à gauche' : 'à droite'
-  const dit = [
-    f.net !== 0 ? `Le train a tourné ${deHuitiemes(f.net)} ${cote}.`
-    : f.gauche > 0 ? 'Le train a tourné autant à gauche qu’à droite.'
-    : 'Le train n’a pas encore tourné.',
-  ]
-  if (f.gauche > 0 && f.droite > 0) dit.push(`Il a pris ${ecrireHuitiemes(f.gauche)} à gauche et ${ecrireHuitiemes(f.droite)} à droite : l’un se retire de l’autre.`)
-  if (f.ferme) dit.push('L’aiguille est revenue en haut et le train est revenu au même endroit : ça ferme !')
-  else if (!f.face) dit.push(`Encore ${direHuitiemes(8 - (Math.abs(f.net) % 8))}, et l’aiguille reviendra en haut.`)
-  else if (f.gauche + f.droite > 0) dit.push(f.ecart > TOLERANCE_DEFAUT.distance ? `L’aiguille est en haut, mais le train est à ${cmJuste(f.ecart)} du départ : il reste à le ramener au même endroit.` : 'L’aiguille est en haut, mais la voie n’est pas redescendue du pont.')
-  return dit
-}
-
 /** Les phrases de « Pourquoi ça ferme ? », les mêmes dans l'atelier et sur la fiche. */
 function Explication({ elements, cat }: { elements: Element[]; cat: Catalogue }) {
   const f = useMemo(() => fermeture(elements, cat), [elements, cat])
@@ -56,7 +42,7 @@ function Explication({ elements, cat }: { elements: Element[]; cat: Catalogue })
       <div className="cadran-carte">
         <Cadran net={f.net} />
         <div>
-          {direOuOnEst(f).map((d) => (
+          {direTour(f).map((d) => (
             <p key={d}>{typo(d)}</p>
           ))}
         </div>
@@ -67,8 +53,9 @@ function Explication({ elements, cat }: { elements: Element[]; cat: Catalogue })
             ? 'Une grande courbe, c’est un huitième de tour. Deux font un quart, huit font un rond.'
             : `Une grande courbe tourne de ${angle.toFixed(1).replace(/\.0$/, '').replace('.', ',')} degrés. Un rond en fait 360.`}
         </li>
-        <li>{typo('Une boucle se ferme quand le train regarde comme au départ : l’aiguille est en haut.')}</li>
-        <li>{typo('Et quand il est revenu au même endroit : autant de chemin à l’aller qu’au retour.')}</li>
+        {REGLES.map((r) => (
+          <li key={r}>{typo(r)}</li>
+        ))}
       </ul>
       <details className="autres">
         <summary>{typo('Pour les grands : les longueurs')}</summary>
@@ -82,17 +69,25 @@ function Explication({ elements, cat }: { elements: Element[]; cat: Catalogue })
 
 const TITRE = typo('Pourquoi ça ferme ?')
 
-/** Le petit cadran de l'atelier, à jour à chaque pièce ; le toucher ouvre l'explication. `court` : la place manque pour écrire la question. */
-export function BoutonCadran({ elements, cat, court, ouvrir }: { elements: Element[]; cat: Catalogue; court: boolean; ouvrir: () => void }) {
+/**
+ * Le petit cadran de l'atelier, à jour à chaque pièce ; le toucher ouvre l'explication. `court` : la place manque pour
+ * écrire la question ; `muet` : pour écrire quoi que ce soit. Un compte qui n'est pas entier ne s'écrit jamais en
+ * huitièmes : l'aiguille le montre, et seul le lecteur d'écran le dit, en mots.
+ */
+export function BoutonCadran({ elements, cat, court, muet, ouvrir }: { elements: Element[]; cat: Catalogue; court: boolean; muet: boolean; ouvrir: () => void }) {
   const { net } = useMemo(() => tourDe(elements, cat), [elements, cat])
-  const valeur = `${ecrireHuitiemes(net)} de tour`
+  const entier = Number.isInteger(net)
+  const dit = entier ? `${ecrireHuitiemes(net)} de tour` : direHuitiemes(net).replace(/^./, (l) => l.toUpperCase())
+  const ecrit = entier && !muet
   return (
-    <button type="button" className="bouton bouton-cadran" data-aide="tour" aria-label={court ? `${valeur}. ${TITRE}` : undefined} onClick={ouvrir}>
+    <button type="button" className="bouton bouton-cadran" data-aide="tour" aria-label={court || !ecrit ? `${dit}. ${TITRE}` : undefined} onClick={ouvrir}>
       <Cadran net={net} />
-      <span>
-        {valeur}
-        {!court && <span className="cadran-titre"> {TITRE}</span>}
-      </span>
+      {(ecrit || !court) && (
+        <span>
+          {ecrit && dit}
+          {!court && <span className="cadran-titre"> {TITRE}</span>}
+        </span>
+      )}
     </button>
   )
 }

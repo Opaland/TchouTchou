@@ -17,8 +17,8 @@
 @media print and (orientation: portrait) {
   .page.fiche { display: flex; flex-direction: column; min-height: 250mm; }
   .page.fiche > * { flex: none; }
-  .page.fiche > .plan-imprime { flex: 1 1 34mm; height: auto !important; min-height: 34mm; max-height: 135mm; position: relative; }
-  .page.fiche > .plan-imprime[data-ensemble] { max-height: 70mm; }
+  .page.fiche > .plan-imprime { flex: 1 1 34mm; height: auto !important; min-height: 34mm; max-height: min(135mm, var(--haut-plan, 135mm)); position: relative; }
+  .page.fiche > .plan-imprime[data-ensemble] { max-height: min(70mm, var(--haut-plan, 70mm)); }
   .fiche .plan-imprime svg { position: absolute; inset: 0; }
 }
 /* Couché : le grand plan se tourne d'un quart de tour avec la feuille, sinon ses numéros ne se liraient plus. */

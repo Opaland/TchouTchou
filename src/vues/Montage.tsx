@@ -6,7 +6,7 @@ import { catalogue, indexer } from '../domaine/pieces'
 import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
-import { direMontage } from '../etat/titre'
+import { direSurCircuit } from '../etat/titre'
 import { rangementDe } from '../domaine/rangement'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { CoinParents } from './CoinParents'
@@ -23,6 +23,9 @@ import { direRails } from './rails'
 import { aUnTour } from './TrainPlan'
 import { tourDuY, useSens } from './pose'
 import { typo } from './typo'
+
+/** Amène à l'écran le titre « Et maintenant ? », s'il est là. */
+const montrerSuite = () => document.querySelector('.montage .apres-montage h2')?.scrollIntoView({ block: 'nearest' })
 
 /** Le temps de lire « C'est noté » avant qu'il ne rende le plan. En millisecondes. */
 const DUREE_NOTE = 4000
@@ -128,7 +131,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     if (auClavier) titre.current?.scrollIntoView({ block: 'nearest' })
   }
   // L'onglet du navigateur dit qu'on monte.
-  useEffect(direMontage, [])
+  useEffect(() => direSurCircuit('Montage'), [])
 
   const manque = useMemo(() => {
     const m: Record<string, number> = {}
@@ -202,7 +205,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   }
   // Au bout du guide, la fête prend la place du bilan, plus haute que lui. La page défile d'autant : le gros bouton
   // reste sous le doigt, et rien d'autre n'y arrive. Puis juste ce qu'il faut pour montrer la sortie et la fête
-  // (la fête d'abord si l'écran est petit). « Et maintenant ? » vient dessous, sans rien déplacer.
+  // (la fête d'abord si l'écran est petit), et s'il reste de la place, le titre « Et maintenant ? » juste dessous.
   const boutonMonte = useRef<HTMLButtonElement>(null)
   const hautDuBouton = useRef<number | null>(null)
   const bilan = useRef<HTMLDivElement>(null)
@@ -217,6 +220,8 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     const avant = hautDuBouton.current
     hautDuBouton.current = null
     if (avant !== null && boutonMonte.current) window.scrollBy(0, boutonMonte.current.getBoundingClientRect().top - avant)
+    // Le titre d'abord : ce qui vient après lui l'emporte quand l'écran est trop court pour tout.
+    montrerSuite()
     sortie.current?.scrollIntoView({ block: 'nearest' })
     bilan.current?.scrollIntoView({ block: 'nearest' })
   }, [etatFete])
@@ -227,12 +232,15 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   const roule = Boolean(train)
   useEffect(() => {
     if (!roule) return
+    montrerSuite()
     boutonMonte.current?.scrollIntoView({ block: 'nearest' })
     tapis.current?.scrollIntoView({ block: 'nearest' })
   }, [roule])
   // Au bilan, sans train : le cadre et son gros bouton tiennent souvent ensemble à l'écran, le plan défile d'autant.
   useEffect(() => {
     if (!fini || roule) return
+    // « Jeu tranquille » : ni drapeau ni fête, la suite est déjà là.
+    montrerSuite()
     boutonMonte.current?.scrollIntoView({ block: 'nearest' })
     bilan.current?.scrollIntoView({ block: 'nearest' })
   }, [fini, roule])
@@ -491,6 +499,8 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
               <Icone nom={voirEtoile ? 'etoile' : 'retour'} />
               {voirEtoile ? 'Voir mon étoile' : 'Retour au circuit'}
             </button>
+            {/* Juste sous la sortie, avant « Revenir d'une pièce » : son titre se voit sans défiler dès que l'écran le permet. */}
+            {(vientDEtreMarque || tranquille) && <ApresMontage circuit={circuit} eteint={garde.eteint} choisir={(suite, instant) => !sortieTropTot(instant) && sortir(elements, suite)} />}
           </>
         ) : propose ? (
           <>
@@ -529,7 +539,6 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           </button>
         )}
       </div>
-      {fini && (vientDEtreMarque || tranquille) && <ApresMontage circuit={circuit} eteint={garde.eteint} choisir={(suite, instant) => !sortieTropTot(instant) && sortir(elements, suite)} />}
       {!fini && <CoinParents circuit={suivi} cat={cat} largeur={cotes.largeur} />}
     </section>
   )

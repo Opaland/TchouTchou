@@ -1,5 +1,5 @@
 /* Le rangement : de grandes images à cocher, au moins 60 px chacune. Coché se voit à la coche et au cadre plein, pas à la couleur seule. */
-.rangement-liste { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); max-width: 48rem; }
+.rangement-liste { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr)); max-width: 48rem; }
 .rangement-liste button {
   position: relative; width: 100%; height: 100%; min-height: max(8.5rem, 60px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem;
   padding: 0.7rem 0.5rem; border: 3px dashed var(--bois-fonce); border-radius: 1.2rem; background: var(--blanc); color: var(--encre); font-weight: 700; line-height: 1.15;
@@ -21,6 +21,22 @@
 .apres-montage h2 { margin: 0; }
 .apres-montage-choix { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .apres-montage .bouton { flex: 1 1 14rem; justify-content: center; min-height: max(3.5rem, 60px); line-height: 1.15; }
+.deja-range { display: flex; align-items: center; gap: 0.5rem; }
+.deja-range .icone { flex: none; width: 1.6rem; height: 1.6rem; }
 /* Sans repli de la colonne : le bloc gardait sinon la hauteur de deux boutons l'un sous l'autre, même côte à côte. */
 .actions.fin:has(.apres-montage) { flex-wrap: nowrap; }
+/* Téléphone couché, au bout du guide : on se resserre une fois le circuit monté, pour que le titre se voie sous la sortie. */
+@media screen and (max-height: 34rem) and (min-width: 36rem) {
+  .montage:has(.bilan) > .actions:has(.apres-montage) { gap: 0.4rem; }
+  /* Avec des pièces en moins, la fête est plus haute : sans cela, elle coupait la sortie en deux. */
+  .montage:has(.apres-montage) .fete.avis { padding-block: 0.25rem; gap: 0.25rem; }
+  /* Drapeau et train plus petits : c'est leur hauteur qui cachait la sortie sur les téléphones les plus bas. */
+  .montage:has(.apres-montage) .fete .decor { height: 3.25rem; align-items: center; margin-right: 7.5rem; }
+  /* « Annuler » reste en haut à droite ; le texte passe dessous et prend toute la largeur. */
+  .montage:has(.apres-montage) .fete.avis { display: block; }
+  .montage:has(.apres-montage) .fete > .bouton { position: absolute; top: 0.25rem; right: 1rem; }
+  .montage:has(.apres-montage) .fete .fanion { font-size: 2.1rem; }
+  .montage:has(.apres-montage) .fete .convoi { font-size: 1.9rem; }
+  html:has(.montage .actions .apres-montage) { scroll-padding-block: 0; }
+}
 @media print { .apres-montage { display: none; } }

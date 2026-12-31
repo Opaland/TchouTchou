@@ -65,7 +65,8 @@ export function phrasesDesParents(c: Circuit, cat: Catalogue, largeur = LARGEUR_
 
   // De quoi compléter un circuit tout simple : vrai pour toute boucle.
   const rails = nombreDeRails(elements)
-  if (!croise) phrases.push({ geste: 'Montrez le premier rail, puis demandez', phrase: 'Quelle pièce viendra se poser juste derrière lui, tout à la fin ?', reponse: nomDuRail(n - 1) })
+  // Si ce premier rail est la rampe, la première question a déjà demandé ce qui la suit.
+  if (!croise && monte !== 0) phrases.push({ geste: 'Montrez le premier rail, puis demandez', phrase: 'Quelle pièce vient juste après ?', reponse: nomDuRail(1) })
   phrases.push({ geste: 'Demandez', phrase: `Il y a ${rails} rails. Sommes-nous avant ou après la moitié ?`, reponse: `la moitié, c’est ${Math.floor(rails / 2)} rails posés` })
   return phrases.slice(0, PHRASES)
 }

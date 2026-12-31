@@ -4,7 +4,7 @@ import { estAbime } from '../../src/domaine/abime'
 import type { Circuit } from '../../src/domaine/circuit'
 import { ecrireCopie, lireCopie } from '../../src/domaine/copie'
 import { decoder } from '../../src/domaine/partage'
-import { aRanger, assainirRangement, basculerRange, circuitARanger, commencerRangement, rangementDe, toutRange } from '../../src/domaine/rangement'
+import { aRanger, assainirRangement, basculerRange, circuitARanger, commencerRangement, rangementDe, resteARanger, toutRange } from '../../src/domaine/rangement'
 import { assainir, DONNEES_DEFAUT, FAVORIS_MAX } from '../../src/domaine/sauvegarde'
 import { suivre, useMagasin } from '../../src/etat/magasin'
 
@@ -49,6 +49,14 @@ describe('la liste à remettre dans la caisse', () => {
     expect(basculerRange(un, 'courbe-grande').faits).toEqual([])
     expect(toutRange(null, [])).toBe(false)
   })
+  it('« C’est fini » se retient, se relit, et ne laisse plus rien à ranger ; une valeur abîmée ne finit rien', () => {
+    const r = { ...commencerRangement(ovale)!, faits: ['courbe-grande', 'droite-longue'] }
+    expect(resteARanger(r, ovale)).toBe(true)
+    expect(resteARanger({ ...r, fini: true }, ovale)).toBe(false)
+    expect(resteARanger(null, ovale)).toBe(false)
+    expect(assainirRangement({ ...r, fini: true })?.fini).toBe(true)
+    expect(assainirRangement({ ...r, fini: 'oui' })).toEqual(r)
+  })
   it('suit les rails échangés pendant le montage', () => {
     const r = commencerRangement(ovale, c('GGGGCGGGGC').elements)
     expect(circuitARanger(r, ovale).elements.filter((e) => e.piece === 'droite-courte')).toHaveLength(2)
@@ -74,6 +82,16 @@ describe('le rangement et le magasin', () => {
     expect(m().rangement).toEqual(EN_ROUTE)
     m().marquerMonte(ovale)
     expect(m().rangement).toBeNull()
+  })
+  it('rangé, puis une pièce reposée dans le guide : il est de nouveau à ranger ; un rangement en route ou celui d’un autre circuit reste', () => {
+    m().noterRangement({ ...EN_ROUTE, fini: true })
+    m().noterMontage(rond, 1, [])
+    expect(m().rangement?.fini).toBe(true)
+    m().noterMontage(ovale, 1, [])
+    expect(m().rangement).toBeNull()
+    m().noterRangement(EN_ROUTE)
+    m().noterMontage(ovale, 2, [])
+    expect(m().rangement).toEqual(EN_ROUTE)
   })
   it('la boîte à circuits pleine n’empêche pas de ranger', () => {
     useMagasin.setState({ favoris: Array.from({ length: FAVORIS_MAX }, (_, i) => ({ circuit: { ...rond, id: `f${i}` }, ajoute: i })) })

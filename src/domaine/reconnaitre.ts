@@ -58,7 +58,10 @@ export function reconnaitre(mm: number, cat: Catalogue): { juste: boolean; candi
   const justes = toutes.filter(({ p, ecart }) => Math.abs(ecart) <= tolerance(p))
   if (justes.length > 0) return { juste: true, candidates: ranger(justes) }
   const moins = Math.min(...toutes.map((t) => Math.abs(t.ecart)))
-  return { juste: false, candidates: moins <= VOISINE ? ranger(toutes.filter((t) => Math.abs(t.ecart) === moins)) : [] }
+  // Un rail droit tout simple est bien plus courant qu'une pièce à dessin : le plus proche est toujours du nombre.
+  const simple = Math.min(...toutes.filter((t) => estSimple(t.p)).map((t) => Math.abs(t.ecart)))
+  const proche = (t: (typeof toutes)[number]) => Math.abs(t.ecart) === moins || (estSimple(t.p) && Math.abs(t.ecart) === simple && simple <= VOISINE)
+  return { juste: false, candidates: moins <= VOISINE ? ranger(toutes.filter(proche)) : [] }
 }
 
 /**

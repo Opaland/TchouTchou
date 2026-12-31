@@ -55,6 +55,12 @@ export function deplacer(s: Solide, x: number, y: number, z: number): Solide {
   return s
 }
 
+/** La même chose, `fois` plus grande. */
+export function agrandir(s: Solide, fois: number): Solide {
+  for (let i = 0; i < s.positions.length; i++) s.positions[i]! *= fois
+  return s
+}
+
 /** Autour de x : un quart de tour couche vers l'avant (+z) ce qui était debout. */
 export function basculer(s: Solide, angle: number): Solide {
   const [c, d] = [Math.cos(angle), Math.sin(angle)]

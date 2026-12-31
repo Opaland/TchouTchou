@@ -51,10 +51,19 @@ test('au bout du guide, on range : sans la pièce introuvable, repris après un 
   await expect(page.locator('.rangement-fin [role=status]')).toContainText('Les 11 pièces sont dans la caisse.')
   await expect(page.getByRole('button', { name: 'C’est fini' })).toBeInViewport()
   await page.getByRole('button', { name: 'C’est fini' }).click()
-  await expect(page.getByRole('button', { name: 'Ranger les pièces' })).toBeFocused()
+  // La fiche dit que c'est rangé, et ne le redemande plus : ni maintenant, ni la page rouverte.
+  await expect(page.getByText('C’est rangé : les pièces sont dans la caisse.')).toBeFocused()
+  await expect(page.getByRole('button', { name: /rangement|Ranger/ })).toHaveCount(0)
   const apres = await gardes(page)
-  expect(apres.rangement).toBeNull()
+  expect(apres.rangement.fini).toBe(true)
   expect(apres.inventaire).toEqual(CAISSE)
+  await ouvrirGarde(page)
+  await expect(page.getByText('C’est rangé')).toBeVisible()
+  // Remonté : les pièces sont de nouveau à ranger, aucune n'est cochée.
+  await page.getByRole('button', { name: 'Monté encore une fois' }).click()
+  await expect(page.getByText('C’est rangé')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Ranger les pièces' }).click()
+  await expect(page.locator('.rangement-compte')).toHaveText('0 rangée sur 3')
 })
 
 test('un doigt qui tape deux fois ne décoche pas ; le bouton « retour » rend la fiche', async ({ page }) => {
@@ -83,7 +92,7 @@ test('à 320 px et texte à 200 %, au clavier : tout se coche, rien ne dépasse,
       const boite = (await b.boundingBox())!
       expect(Math.min(boite.width, boite.height)).toBeGreaterThanOrEqual(60)
     }
-    const deborde = await page.locator('.rangement').evaluate((c) => [...c.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).length)
+    const deborde = await page.locator('.rangement').evaluate((c) => [...c.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > 320.5).length)
     expect(deborde).toBe(0)
   }
   for (let i = 0; i < 3; i++) {
@@ -92,5 +101,5 @@ test('à 320 px et texte à 200 %, au clavier : tout se coche, rien ne dépasse,
   }
   await page.getByRole('button', { name: 'C’est fini' }).focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('button', { name: 'Ranger les pièces' })).toBeFocused()
+  await expect(page.getByText('C’est rangé')).toBeFocused()
 })

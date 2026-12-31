@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import type { Catalogue, Circuit } from '../domaine/circuit'
-import { cadreImage, formesDe, morceaux, TRAIT_SANS_RAINURE, type Morceau } from '../domaine/coloriage'
+import { cadreImage, filDuHaut, formesDe, morceaux, PART_FIL, POINTILLE, TRAIT_SANS_RAINURE, type Morceau } from '../domaine/coloriage'
 import { chemin, type Forme } from '../domaine/contours'
 import type { DecorPose } from '../domaine/decor-pose'
 import { useCaisseDesAppuis } from './caisse'
@@ -38,7 +38,7 @@ function veines(m: Morceau): Forme[] {
   return [-0.35, 0.3, 0.62, 1.38].map((t) => ({ points: g.points.map(([x, y], i) => [x + (d.points[i]![0] - x) * t, y + (d.points[i]![1] - y) * t] as const), ouvert: true }))
 }
 
-function Bois({ tous, trait }: { tous: Morceau[]; trait: number }) {
+function Bois({ tous, trait, voie }: { tous: Morceau[]; trait: number; voie: number }) {
   return tous.map((m, k) => (
     <g key={k} strokeLinejoin="round" strokeLinecap="round">
       {m.niveau !== 'sol' && m.rail.length > 0 && <path d={chemin(m.rail[0]!)} fill="#3a2a10" fillOpacity={0.28} transform="translate(13 13)" />}
@@ -51,8 +51,14 @@ function Bois({ tous, trait }: { tous: Morceau[]; trait: number }) {
           return <path key={`${etage}${i}`} d={chemin(f)} fill={teinter(m, f, etage, i)} stroke={contour} strokeWidth={creux ? 5 : chevron || blanc ? 4 : trait} strokeOpacity={creux ? 0.65 : 1} />
         }),
       ).concat(veines(m).map((f, i) => <path key={`v${i}`} d={chemin(f)} fill="none" stroke={VEINE} strokeWidth={1} strokeOpacity={0.45} />))}
+      <Fil m={m} teinte="#ffffff" voie={voie} />
     </g>
   ))
+}
+
+/** Tout en haut du pont : le trait pointillé du plan. Noir sur une feuille à colorier, où le blanc ne se verrait pas. */
+function Fil({ m, teinte, voie }: { m: Morceau; teinte: string; voie: number }) {
+  return filDuHaut(m).map((f, i) => <path key={i} data-haut d={chemin(f)} fill="none" stroke={teinte} strokeWidth={voie * PART_FIL} strokeDasharray={POINTILLE} strokeLinecap="butt" />)
 }
 
 interface Props {
@@ -76,7 +82,13 @@ export function RenduCircuit({ circuit, origine, cat, largeur, tunnel, decors, t
   }, [circuit, cat, largeur, tunnel, caisse, decors, origine, sens])
   return (
     <svg data-image={style} viewBox={`${cadre.boite.minX.toFixed(1)} ${cadre.boite.minY.toFixed(1)} ${cadre.largeur.toFixed(1)} ${cadre.hauteur.toFixed(1)}`} role="img" aria-label={titre}>
-      {style === 'bois' ? <Bois tous={tous} trait={Math.min(cadre.trait, 3)} /> : <Traits formes={tous.flatMap(formesDe)} trait={cadre.trait} sansDetails={cadre.trait > TRAIT_SANS_RAINURE} />}
+      {style === 'bois' ? <Bois tous={tous} trait={Math.min(cadre.trait, 3)} voie={largeur} /> : tous.map((m, i) => (
+        // Morceau par morceau : ce qui passe par-dessus le pont cache aussi son trait.
+        <Fragment key={i}>
+          <Traits formes={formesDe(m)} trait={cadre.trait} sansDetails={cadre.trait > TRAIT_SANS_RAINURE} />
+          <Fil m={m} teinte="#000000" voie={largeur} />
+        </Fragment>
+      ))}
     </svg>
   )
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { avancerPartiel, compter, dejaPoses, nombreDeRails, tracer, type Circuit } from '../../src/domaine/circuit'
 import { RIEN } from '../../src/domaine/coloriage'
+import { boiteDe } from '../../src/domaine/contours'
 import { barreEchelle, etapesDeMontage, planNumerote, tropFin, VOIE_MIN } from '../../src/domaine/numeros'
 import { compterPas } from '../../src/domaine/montage'
 import { decoder } from '../../src/domaine/partage'
@@ -49,6 +50,27 @@ describe('les numéros du plan imprimé', () => {
     // Au moins cinq points d'imprimerie, et une voie qu'on voit.
     expect(p.corps / p.echelle).toBeGreaterThanOrEqual(1.7)
     expect(p.voie / p.echelle).toBeGreaterThan(VOIE_MIN * 0.9)
+  })
+
+  it.each([['le huit', HUIT], ['le croisement', CROISEMENT], ['toutes les pièces', TOUT], ['le rond', circuit('GGGGGGGG')]])('%s : le cadre serre le dessin et ses numéros, sans bande blanche ; les chiffres font plus de 8 points', (_, c) => {
+    const p = planNumerote(c, cat, CAISSE, 40, RIEN, 0, { largeur: 186, hauteur: 105 })
+    const d = boiteDe(p.morceaux.flatMap((m) => [...m.dessous, ...m.rail, ...m.dessus]))
+    const blanc = (a: number, b: number) => Math.abs(a - b) / p.echelle
+    // Un numéro peut dépasser du rail de deux ou trois millimètres ; en bas, il y a aussi l'échelle.
+    for (const [a, b] of [[p.boite.minX, d.minX], [p.boite.maxX, d.maxX], [p.boite.minY, d.minY]] as const) expect(blanc(a, b)).toBeLessThan(5)
+    expect(blanc(p.boite.maxY, d.maxY)).toBeLessThan(5 + 7)
+    expect(((p.corps / p.echelle) * 72) / 25.4).toBeGreaterThan(8)
+  })
+
+  it('compter les étapes d’un circuit deux fois plus long ne demande pas quatre fois plus de lectures', () => {
+    const lectures = (fois: number) => {
+      let n = 0
+      const compte = new Map(cat)
+      compte.get = (id) => (n++, cat.get(id))
+      etapesDeMontage(circuit(HUIT.id.repeat(fois)), compte, CAISSE)
+      return n
+    }
+    expect(lectures(12) / lectures(6)).toBeLessThan(2.5)
   })
 
   it('un grand circuit a droit à sa feuille, le huit partage celle de la liste', () => {
