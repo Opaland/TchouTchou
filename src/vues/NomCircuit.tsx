@@ -8,23 +8,33 @@ import { sansRepetition } from './appui'
 import { Icone } from './Icone'
 import { typo } from './typo'
 
+/** Les noms en cours de frappe, par circuit : changer d'onglet ou ouvrir une fiche ne les perd pas. Oubliés quand la page se ferme. */
+const enCours = new Map<string, string>()
+
 /**
  * « Renommer », pour un circuit gardé : sur sa carte de « Mes circuits » et sur sa fiche. Le champ garde ce qu'on tape ;
  * le nom ne change qu'à la validation. Vidé, le circuit garde le sien. Deux circuits peuvent porter le même nom, et cela se dit.
  * `retire` : il n'est plus gardé ; le bouton s'efface mais garde sa place, rien ne remonte sous le doigt.
  */
 export function NomCircuit({ circuit, retire = false }: { circuit: Circuit; retire?: boolean }) {
-  const [texte, setTexte] = useState<string | null>(null)
+  const [texte, setTexte] = useState<string | null>(() => enCours.get(circuit.id) ?? null)
   const [dit, setDit] = useState('')
   const champ = useRef<HTMLInputElement>(null)
   const bouton = useRef<HTMLButtonElement>(null)
   const rendre = useRef(false)
   const id = useId()
   const ouvert = texte !== null && !retire
+  // Retrouvé ouvert en revenant sur l'écran : ni le focus ni la page ne bougent, on n'a rien touché ici.
+  const retrouve = useRef(ouvert)
+  const formulaire = useRef<HTMLFormElement>(null)
   useEffect(() => {
+    if (ouvert && retrouve.current) return
+    retrouve.current = false
     if (ouvert) {
       champ.current?.focus({ preventScroll: true })
       champ.current?.select()
+      // Les boutons aussi sortent de sous le menu ; le champ l'emporte si l'écran est trop court.
+      formulaire.current?.scrollIntoView({ block: 'nearest' })
       champ.current?.scrollIntoView({ block: 'nearest' })
     } else if (rendre.current) {
       rendre.current = false
@@ -32,9 +42,15 @@ export function NomCircuit({ circuit, retire = false }: { circuit: Circuit; reti
     }
   }, [ouvert])
 
+  const ecrire = (nouveau: string | null) => {
+    setTexte(nouveau)
+    // Ouvert sans rien changer : rien à retenir.
+    if (nouveau === null || nouveau === circuit.nom) enCours.delete(circuit.id)
+    else enCours.set(circuit.id, nouveau)
+  }
   const fermer = (message: string) => {
     rendre.current = true
-    setTexte(null)
+    ecrire(null)
     setDit(typo(message))
   }
   const valider = (e: FormEvent) => {
@@ -49,6 +65,7 @@ export function NomCircuit({ circuit, retire = false }: { circuit: Circuit; reti
     <div className={retire ? 'nom-circuit efface' : 'nom-circuit'}>
       {ouvert ? (
         <form
+          ref={formulaire}
           onSubmit={valider}
           onKeyDown={(e) => {
             if (e.key === 'Escape') fermer('')
@@ -65,7 +82,7 @@ export function NomCircuit({ circuit, retire = false }: { circuit: Circuit; reti
             // « Renommer » vient de donner le focus au champ : la touche Entrée encore enfoncée ne valide pas.
             onKeyDown={sansRepetition}
             aria-describedby={`${id}-aide`}
-            onChange={(e) => setTexte(couperNom(e.target.value, longueurDuNom(circuit.nom)))}
+            onChange={(e) => ecrire(couperNom(e.target.value, longueurDuNom(circuit.nom)))}
           />
           <p className="note" id={`${id}-aide`}>
             {typo('Le nom part aussi avec le lien du circuit : pas de nom d’enfant, par prudence.')}
