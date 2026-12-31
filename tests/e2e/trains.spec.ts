@@ -332,6 +332,7 @@ test.describe('le train en relief', () => {
     await plus(page, 'Locomotive').click()
     await page.getByRole('button', { name: 'Chercher des circuits' }).click()
     await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
+    await page.getByRole('button', { name: 'Plan', exact: true }).click()
     await expect(surLePlan).toHaveCount(1)
     await page.getByRole('button', { name: 'En relief' }).click()
     await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', /\d+/, { timeout: 30_000 })
