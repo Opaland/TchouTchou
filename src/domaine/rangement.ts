@@ -15,6 +15,8 @@ export interface Rangement {
   manque?: Inventaire
   /** Les sortes déjà remises dans la caisse. */
   faits: string[]
+  /** « C'est fini » : tout est dans la caisse, et ce circuit n'est plus à ranger avant d'être remonté. */
+  fini?: true
 }
 
 const CONNUES = new Set(catalogue(COTES_DEFAUT).map((p) => p.id))
@@ -30,7 +32,7 @@ function manqueSain(v: unknown): Inventaire | undefined {
 /** Remet d'aplomb un rangement lu sur l'appareil ; `null` s'il n'y a rien à reprendre. */
 export function assainirRangement(v: unknown): Rangement | null {
   if (typeof v !== 'object' || v === null) return null
-  const { circuit, adapte, manque: lu, faits } = v as Record<string, unknown>
+  const { circuit, adapte, manque: lu, faits, fini } = v as Record<string, unknown>
   if (typeof circuit !== 'string' || !decoder(circuit)) return null
   const manque = manqueSain(lu)
   return {
@@ -38,6 +40,7 @@ export function assainirRangement(v: unknown): Rangement | null {
     ...(typeof adapte === 'string' && adapte !== circuit && decoder(adapte) ? { adapte } : {}),
     ...(manque ? { manque } : {}),
     faits: Array.isArray(faits) ? [...new Set(faits.filter(connue))] : [],
+    ...(fini === true ? { fini } : {}),
   }
 }
 
@@ -48,6 +51,12 @@ export function commencerRangement(c: Circuit, elements: Element[] = c.elements,
 
 /** Ce rangement, s'il est bien celui de ce circuit. */
 export const rangementDe = (r: Rangement | null, c: Circuit): Rangement | null => (r?.circuit === encoder(c) ? r : null)
+
+/** Il reste de quoi ranger : commencé ou non, mais pas fini. */
+export const resteARanger = (r: Rangement | null, c: Circuit): boolean => {
+  const sien = rangementDe(r, c)
+  return sien !== null && !sien.fini
+}
 
 /** Le circuit tel qu'il est sur le tapis. */
 export function circuitARanger(r: Rangement | null, c: Circuit): Circuit {

@@ -6,7 +6,6 @@ import { avancerPartiel, dejaPoses, longueurElement, milieu, tracer, type Catalo
 import { cadreImage, morceaux, type Morceau, type Poses } from './coloriage'
 import type { Boite } from './contours'
 import { branches } from './decor'
-import { compterPas } from './montage'
 import type { Inventaire } from './pieces'
 import { appuisPoses, type Appui } from './validation'
 
@@ -22,10 +21,16 @@ export function etapesDeMontage(c: Circuit, cat: Catalogue, inv: Inventaire): Et
   const deja = dejaPoses(c.elements)
   const avecAppui = new Set(appuisPoses(c, cat, inv).map((s) => s.rang - 1))
   const etapes: Etape[] = []
+  // Le compte de `compterPas`, tenu d'un rail au suivant : le redemander à chaque rail relisait tout le circuit à chaque fois.
+  let n = 1
   c.elements.forEach((_, rang) => {
-    if (deja.has(rang)) return
-    if (avecAppui.has(rang)) etapes.push({ n: compterPas(c, cat, inv, rang, false).numero, rang, appui: true })
-    etapes.push({ n: compterPas(c, cat, inv, rang, avecAppui.has(rang)).numero, rang, appui: false })
+    const appui = avecAppui.has(rang)
+    if (deja.has(rang)) {
+      if (appui) n++
+      return
+    }
+    if (appui) etapes.push({ n: n++, rang, appui: true })
+    etapes.push({ n: n++, rang, appui: false })
   })
   return etapes
 }
@@ -44,7 +49,7 @@ export interface PlanNumerote {
   morceaux: Morceau[]
   numeros: Numero[]
   piliers: Array<{ x: number; y: number }>
-  /** Le cadre du dessin : ses proportions sont exactement celles de la place offerte. */
+  /** Le cadre du dessin, au plus près du circuit et de ses numéros : la feuille l'agrandit autant que sa place le permet, tout ensemble. */
   boite: Boite
   /** Combien de millimètres au sol fait un millimètre sur la feuille. */
   echelle: number
@@ -57,13 +62,16 @@ export interface PlanNumerote {
   lisible: boolean
 }
 
-/** Sur la feuille, en millimètres : la voie la plus fine, les chiffres voulus (7 points et demi) et les plus petits (5 points). */
+/** Sur la feuille, en millimètres : la voie la plus fine, les chiffres voulus (près de 9 points) et les plus petits (5 points). */
 export const VOIE_MIN = 2.4
-export const CORPS = 2.65
+export const CORPS = 3.1
 const CORPS_MIN = 1.75
 /** Le blanc autour du circuit, pour les numéros posés à côté, et la bande du bas où va l'échelle. */
 const BORD = 5
 export const BANDE = 7
+/** Le blanc laissé autour du dessin une fois ses numéros placés, et la largeur qu'il faut à l'échelle et à ses mots. */
+const MARGE = 1.5
+const LARGEUR_MIN = 60
 /** Une voie grossie davantage toucherait sa voisine. */
 const GROSSI_MAX = 1.6
 
@@ -102,8 +110,40 @@ interface Axe extends Point {
 const MAILLE = 100
 const maille = (i: number, j: number) => i * 10_000 + j
 
+/** Des numéros ou des traits déjà posés, rangés par carreaux : on ne compare une place qu'à ceux d'à côté. */
+class Casier<T> {
+  private readonly carreaux = new Map<number, T[]>()
+  constructor(private readonly cote: number) {}
+  private parcourir({ x, y, l, h }: Cadre, voir: (cle: number) => boolean): boolean {
+    for (let i = Math.floor((x - l / 2) / this.cote); i <= Math.floor((x + l / 2) / this.cote); i++)
+      for (let j = Math.floor((y - h / 2) / this.cote); j <= Math.floor((y + h / 2) / this.cote); j++) if (voir(maille(i, j))) return true
+    return false
+  }
+  ranger(cadre: Cadre, chose: T) {
+    this.parcourir(cadre, (cle) => {
+      const la = this.carreaux.get(cle)
+      if (la) la.push(chose)
+      else this.carreaux.set(cle, [chose])
+      return false
+    })
+  }
+  /** L'un de ceux qui sont dans ces carreaux répond-il oui ? */
+  un(cadre: Cadre, test: (chose: T) => boolean): boolean {
+    return this.parcourir(cadre, (cle) => this.carreaux.get(cle)?.some(test) ?? false)
+  }
+}
+const autour = (a: Point, b: Point): Cadre => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, l: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) })
+
+interface Axes {
+  /** Y a-t-il dans ce cadre l'axe d'un rail pour lequel `oui` ? */
+  un(cadre: Cadre, oui?: (rang: number) => boolean): boolean
+  /** Combien de points d'axes pour lesquels `oui` dans ce cadre, et de combien de rails. */
+  compte(cadre: Cadre, oui?: (rang: number) => boolean): { points: number; rails: number }
+}
+const tous = () => true
+
 /** L'axe de chaque rail sur la feuille, un point tous les `pas`. Un Y repris par un croisement garde ses deux voies ; la voie qui s'écarte d'un aiguillage compte aussi. */
-function axesDesRails(c: Circuit, cat: Catalogue, sens: number, pas: number): (cadre: Cadre) => Axe[] {
+function axesDesRails(c: Circuit, cat: Catalogue, sens: number, pas: number): Axes {
   const { poses } = tracer(c, cat)
   const deja = dejaPoses(c.elements)
   const milieux = c.elements.map((el, i) => milieu(poses[i]!, el, cat))
@@ -130,12 +170,34 @@ function axesDesRails(c: Circuit, cat: Catalogue, sens: number, pas: number): (c
     }
   })
   for (const p of branches(c, cat)) ranger(p.element, p.x, p.y)
-  return ({ x, y, l, h }) => {
-    const dedans: Axe[] = []
+  // Un rail déjà compté dans ce cadre porte le numéro du tour : pas de liste à refaire des centaines de milliers de fois.
+  const vus = new Int32Array(c.elements.length)
+  let tour = 0
+  /** Passe chaque point du cadre à `voir`, qui dit s'il faut s'arrêter. */
+  const parcourir = ({ x, y, l, h }: Cadre, voir: (rang: number) => boolean): boolean => {
     for (let i = Math.floor((x - l / 2) / MAILLE); i <= Math.floor((x + l / 2) / MAILLE); i++)
-      for (let j = Math.floor((y - h / 2) / MAILLE); j <= Math.floor((y + h / 2) / MAILLE); j++)
-        for (const p of mailles.get(maille(i, j)) ?? []) if (Math.abs(p.x - x) < l / 2 && Math.abs(p.y - y) < h / 2) dedans.push(p)
-    return dedans
+      for (let j = Math.floor((y - h / 2) / MAILLE); j <= Math.floor((y + h / 2) / MAILLE); j++) {
+        const la = mailles.get(maille(i, j))
+        if (la) for (const p of la) if (Math.abs(p.x - x) < l / 2 && Math.abs(p.y - y) < h / 2 && voir(p.rang)) return true
+      }
+    return false
+  }
+  return {
+    un: (cadre, oui = tous) => parcourir(cadre, oui),
+    compte: (cadre, oui = tous) => {
+      let [points, rails] = [0, 0]
+      tour++
+      parcourir(cadre, (rang) => {
+        if (!oui(rang)) return false
+        points++
+        if (vus[rang] !== tour) {
+          vus[rang] = tour
+          rails++
+        }
+        return false
+      })
+      return { points, rails }
+    },
   }
 }
 
@@ -145,23 +207,28 @@ const INTERDIT = 1000
 const SORTIR = 8
 const TOURS = 16
 
-function placer(etapes: Etape[], axes: (cadre: Cadre) => Axe[], c: Circuit, cat: Catalogue, appuis: Appui[], voie: number, corps: number, sens: number, cadre: Boite, pas: number): { numeros: Numero[]; serres: number; sortis: number } {
+function placer(etapes: Etape[], axes: Axes, c: Circuit, cat: Catalogue, appuis: Appui[], voie: number, corps: number, sens: number, cadre: Boite, pas: number): { numeros: Numero[]; serres: number; sortis: number } {
   const { poses } = tracer(c, cat)
   const places: Numero[] = []
-  const traits: Array<[Point, Point]> = []
   let [serres, sortis] = [0, 0]
   const n = c.elements.length
   const h = corps * 1.3
   const fin = voie / 4
+  const dejaMis = new Casier<Numero>(h * 2)
+  const traits = new Casier<[Point, Point]>(h * 2)
   const longTunnel = cat.get('tunnel')?.longueur ?? 100
   const tunnels = appuis.filter((s) => s.par === 'tunnel').map((s) => ({ ...surFeuille(s.x, s.y, sens), l: longTunnel, h: longTunnel }))
   const poserUn = (e: Etape, dessus: Point[], ancres: Point[]) => {
     const l = Math.max(h, corps * (0.62 * String(e.n).length + 0.45))
-    const voisin = (rang: number) => !e.appui && [1, n - 1].includes(Math.abs(rang - e.rang))
-    const autres = (l_: Axe[]) => new Set(l_.filter((p) => e.appui || p.rang !== e.rang).map((p) => p.rang))
+    const autre = (rang: number) => e.appui || rang !== e.rang
+    /** Ni le sien, ni celui d'avant ou d'après. */
+    const etranger = (rang: number) => {
+      const d = Math.abs(rang - e.rang)
+      return e.appui ? true : d > 1 && d !== n - 1
+    }
     /** Hors du cadre, sur un autre numéro ou sur son trait de rappel. */
     const pris = (ici: Cadre) =>
-      ici.x - l / 2 < cadre.minX || ici.x + l / 2 > cadre.maxX || ici.y - h / 2 < cadre.minY || ici.y + h / 2 > cadre.maxY || places.some((o) => touche(o, ici)) || traits.some(([a, b]) => traverse(a, b, ici))
+      ici.x - l / 2 < cadre.minX || ici.x + l / 2 > cadre.maxX || ici.y - h / 2 < cadre.minY || ici.y + h / 2 > cadre.maxY || dejaMis.un(ici, (o) => touche(o, ici)) || traits.un(ici, ([a, b]) => traverse(a, b, ici))
     let mieux: Numero | null = null
     let prixMieux = Infinity
     const essayer = (ici: Numero, prix: number) => {
@@ -171,12 +238,11 @@ function placer(etapes: Etape[], axes: (cadre: Cadre) => Axe[], c: Circuit, cat:
     }
     dessus.forEach((p, i) => {
       const ici = { ...e, ...p, l, h }
-      const couverts = axes(ici).filter((a) => a.rang !== e.rang)
       let prix = i * 0.25 + (pris(ici) ? INTERDIT : 0)
       // Déborder un peu sur le rail d'avant ou d'après ne trompe pas ; couvrir l'axe d'un autre, si.
-      if (axes({ ...p, l: l + pas, h: h + pas }).some((a) => a.rang !== e.rang && !voisin(a.rang))) prix += INTERDIT
-      prix += (couverts.length * pas * 12) / l
-      prix += 2 * [...autres(axes({ ...p, l: l + voie * 0.7, h: h + voie * 0.7 }))].filter((r) => !voisin(r)).length
+      if (axes.un({ ...p, l: l + pas, h: h + pas }, etranger)) prix += INTERDIT
+      prix += (axes.compte(ici, autre).points * pas * 12) / l
+      prix += 2 * axes.compte({ ...p, l: l + voie * 0.7, h: h + voie * 0.7 }, etranger).rails
       // Un tunnel dépasse de sous le pont : un peu plus loin, le numéro du rail le laisse voir.
       if (tunnels.some((s) => touche(s, ici))) prix += 3
       essayer(ici, prix)
@@ -186,27 +252,26 @@ function placer(etapes: Etape[], axes: (cadre: Cadre) => Axe[], c: Circuit, cat:
         for (let r = (l + h) / 4 + voie / 2, k = 0; k < 9; k++, r += h * 0.7)
           for (let t = 0; t < TOURS; t++) {
             const [dx, dy] = [Math.cos((t / TOURS) * 2 * Math.PI), Math.sin((t / TOURS) * 2 * Math.PI)]
-            const ici: Numero = { ...e, x: but.x + dx * r, y: but.y + dy * r, l, h, rappel: but }
             let prix = SORTIR + k + (t % (TOURS / 4) === 0 ? 0 : 0.2)
             if (prix >= prixMieux) continue
-            if (axes({ ...ici, l: l + pas, h: h + pas }).length > 0 || pris(ici)) prix += INTERDIT
+            const ici: Numero = { ...e, x: but.x + dx * r, y: but.y + dy * r, l, h, rappel: but }
+            if (pris(ici) || axes.un({ ...ici, l: l + pas, h: h + pas })) prix += INTERDIT
             if (prix >= prixMieux) continue
-            prix += 2.5 * new Set(axes({ ...ici, l: l + voie, h: h + voie }).map((p) => p.rang)).size
+            prix += 2.5 * axes.compte({ ...ici, l: l + voie, h: h + voie }).rails
             // Le trait ne passe ni sur un numéro ni, s'il le peut, sur un autre rail.
-            for (let d = voie * 0.6; d < r; d += fin) {
-              prix += 1.5 * autres(axes({ x: but.x + dx * d, y: but.y + dy * d, l: fin, h: fin })).size
-            }
+            for (let d = voie * 0.6; d < r && prix < prixMieux; d += fin) prix += 1.5 * axes.compte({ x: but.x + dx * d, y: but.y + dy * d, l: fin, h: fin }, autre).rails
             if (prix >= prixMieux) continue
-            if (places.some((o) => traverse(but, ici, o))) prix += INTERDIT
+            if (dejaMis.un(autour(but, ici), (o) => traverse(but, ici, o))) prix += INTERDIT
             essayer(ici, prix)
           }
     if (prixMieux >= INTERDIT) serres++
     const pose = mieux as Numero | null
     if (!pose) return
     places.push(pose)
+    dejaMis.ranger(pose, pose)
     if (!pose.rappel) return
     if (!e.appui) sortis++
-    traits.push([pose.rappel, pose])
+    traits.ranger(autour(pose.rappel, pose), [pose.rappel, pose])
   }
   // Les rails d'abord, chacun sur sa pièce ; les appuis ensuite, dans le blanc qui reste.
   for (const e of etapes) {
@@ -228,6 +293,23 @@ function placer(etapes: Etape[], axes: (cadre: Cadre) => Axe[], c: Circuit, cat:
   return { numeros: places.sort((a, b) => a.n - b.n), serres, sortis }
 }
 
+/** Le cadre ramené au plus près de ce qui est dessiné : le blanc de trop rapetissait le plan sur la feuille. Il ne sort jamais de `place`, et garde la bande du bas. */
+function serrer(place: Boite, dessin: Boite, numeros: readonly Numero[], k: number): Boite {
+  const cotes = (cote: (n: Numero, sens: 1 | -1) => number, sens: 1 | -1) => numeros.map((n) => cote(n, sens))
+  const [enX, enY] = [(n: Numero, s: 1 | -1) => n.x + (s * n.l) / 2, (n: Numero, s: 1 | -1) => n.y + (s * n.h) / 2]
+  const marge = MARGE * k
+  let minX = Math.min(dessin.minX, ...cotes(enX, -1)) - marge
+  let maxX = Math.max(dessin.maxX, ...cotes(enX, 1)) + marge
+  const manque = (LARGEUR_MIN * k - (maxX - minX)) / 2
+  if (manque > 0) [minX, maxX] = [minX - manque, maxX + manque]
+  return {
+    minX: Math.max(place.minX, minX),
+    maxX: Math.min(place.maxX, maxX),
+    minY: Math.max(place.minY, Math.min(dessin.minY, ...cotes(enY, -1)) - marge),
+    maxY: Math.min(place.maxY, Math.max(dessin.maxY, ...cotes(enY, 1)) + marge + BANDE * k),
+  }
+}
+
 /** Le plan et ses numéros pour une place de `place` millimètres sur la feuille. `numeros` faux : le plan seul. */
 export function planNumerote(c: Circuit, cat: Catalogue, inv: Inventaire, largeur: number, poses: Poses & { piliers?: readonly { x: number; y: number }[] }, sens: number, place: { largeur: number; hauteur: number }, numeros = true): PlanNumerote {
   const [lDispo, hDispo] = [place.largeur - 2 * BORD, place.hauteur - 2 * BORD - BANDE]
@@ -244,7 +326,7 @@ export function planNumerote(c: Circuit, cat: Catalogue, inv: Inventaire, largeu
   const haut = (b.minY + b.maxY) / 2 - (hDispo / 2 + BORD) * k
   const boite = { minX: milieuX - (place.largeur / 2) * k, maxX: milieuX + (place.largeur / 2) * k, minY: haut, maxY: haut + place.hauteur * k }
   const base = { morceaux: tous, boite, echelle: k, trait: 0.25 * k, voie, piliers: (poses.piliers ?? []).map((p) => surFeuille(p.x, p.y, sens)) }
-  if (!numeros) return { ...base, numeros: [], corps: 0, lisible: false }
+  if (!numeros) return { ...base, boite: serrer(boite, b, [], k), numeros: [], corps: 0, lisible: false }
   const etapes = etapesDeMontage(c, cat, inv)
   // À trois au moins par hauteur de chiffre.
   const pas = Math.max(6, 0.5 * k)
@@ -261,7 +343,7 @@ export function planNumerote(c: Circuit, cat: Catalogue, inv: Inventaire, largeu
     // Très loin du compte, on va droit au plus petit.
     corps = corps > CORPS_MIN && essai.serres > etapes.length * 0.15 ? CORPS_MIN : corps * 0.92
   }
-  return { ...base, numeros: mieux!.numeros, corps: mieux!.corps, lisible: mieux!.serres === 0 }
+  return { ...base, boite: serrer(boite, b, mieux!.numeros, k), numeros: mieux!.numeros, corps: mieux!.corps, lisible: mieux!.serres === 0 }
 }
 
 /** Une longueur ronde pour la barre d'échelle : entre un sixième et un tiers de la feuille à peu près, en millimètres au sol. */

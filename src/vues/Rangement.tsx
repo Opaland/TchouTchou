@@ -4,9 +4,11 @@ import type { Catalogue, Circuit } from '../domaine/circuit'
 import { aRanger, basculerRange, toutRange } from '../domaine/rangement'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
+import { direSurCircuit } from '../etat/titre'
 import { sansRepetition, useSansDoubleAppui } from './appui'
 import { Icone } from './Icone'
 import { combien } from './JeVeux'
+import { direAuPetit, lireCompte } from './lecture'
 import { Picto } from './Picto'
 import { useTapis } from './sorties'
 import { typo } from './typo'
@@ -28,12 +30,19 @@ export function Rangement({ circuit, suivi, cat, fermer }: { circuit: Circuit; s
   const pieces = liste.reduce((s, [, n]) => s + n, 0)
   const fini = toutRange(r, liste)
   const sansDouble = useSansDoubleAppui()
+  const toucher = (id: string, n: number, fait: boolean) => {
+    if (!r) return
+    noter(basculerRange(r, id))
+    // En cochant, l'image se nomme et se compte, comme dans « Mes rails ». Dit pendant le geste : un iPhone ne parle pas autrement.
+    if (!fait) direAuPetit(`${lireCompte(id, dire(id, n))}.`)
+  }
 
   const titre = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     window.scrollTo(0, 0)
     titre.current?.focus({ preventScroll: true })
   }, [])
+  useEffect(() => direSurCircuit('Rangement'), [])
   // La dernière image cochée : la fin arrive sous la liste, on l'amène à l'écran sans rien déplacer.
   const fin = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -55,7 +64,7 @@ export function Rangement({ circuit, suivi, cat, fermer }: { circuit: Circuit; s
           const fait = Boolean(r?.faits.includes(id))
           return (
             <li key={id}>
-              <button type="button" aria-pressed={fait} onKeyDown={sansRepetition} onClick={(e) => sansDouble(e, () => r && noter(basculerRange(r, id)))}>
+              <button type="button" aria-pressed={fait} onKeyDown={sansRepetition} onClick={(e) => sansDouble(e, () => toucher(id, n, fait))}>
                 <Picto id={id} />
                 <span className="rangement-nom">{dire(id, n)}</span>
                 <span className="rangement-case" aria-hidden="true">
@@ -85,8 +94,9 @@ export function Rangement({ circuit, suivi, cat, fermer }: { circuit: Circuit; s
             type="button"
             className="bouton principal"
             onClick={() => {
-              noter(null)
-              // « Jeu tranquille » : plus rien à ranger, le bouton d'où l'on venait s'en va. La fiche se rouvre par le haut.
+              // La fiche dira que c'est rangé, jusqu'au prochain montage. « Jeu tranquille » : le bloc d'où l'on venait
+              // peut s'en aller avec son bouton, elle se rouvre alors par le haut.
+              if (r) noter({ ...r, fini: true })
               window.scrollTo(0, 0)
               fermer()
             }}

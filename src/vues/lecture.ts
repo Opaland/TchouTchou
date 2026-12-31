@@ -6,7 +6,7 @@ import { combien } from './JeVeux'
 /** Un peu plus lent que la parole ordinaire : on s'adresse à un petit. */
 const DEBIT = 0.9
 
-const FEMININ = /^(droite|courbe|rampe|plaque)/
+const FEMININ = /^(droite|courbe|rampe|plaque|gare)/
 const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 /** « Y » se lirait « i » : on écrit la lettre comme elle se dit. */
 const enSons = (t: string) => t.replace(/\bY\b/g, 'i grec')
@@ -20,9 +20,12 @@ export function avecArticle(id: string, nom: string): string {
   return `${FEMININ.test(id) ? 'La' : 'Le'} ${dit}`
 }
 
-/** « une petite droite et 2 très petites droites » : écrit « 1 », la voix dirait « un petite droite ». */
+/** « 1 droite longue », dit « une droite longue » : écrit « 1 », la voix dirait « un droite longue ». */
+export const lireCompte = (id: string, compte: string) => enSons(compte.replace(/^1\u00a0/, FEMININ.test(id) ? 'une ' : 'un ').replace('\u00a0', ' '))
+
+/** « une petite droite et 2 très petites droites ». */
 function direQuantites(sortes: Record<string, number>): string {
-  const dits = Object.entries(sortes).map(([id, n]) => enSons(combien(id, n).replace(/^1\u00a0/, FEMININ.test(id) ? 'une ' : 'un ').replace('\u00a0', ' ')))
+  const dits = Object.entries(sortes).map(([id, n]) => lireCompte(id, combien(id, n)))
   return dits.length > 1 ? `${dits.slice(0, -1).join(', ')} et ${dits.at(-1)}` : (dits[0] ?? '')
 }
 

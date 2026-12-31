@@ -5,6 +5,7 @@ import { lieuxDuCircuit, missions } from '../domaine/missions'
 import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
+import { direSurCircuit } from '../etat/titre'
 import { sansRepetition, useGardeVisible, useSansDoubleAppui } from './appui'
 import { HautParleur } from './HautParleur'
 import { Icone } from './Icone'
@@ -39,6 +40,7 @@ export function Mission({ circuit, suivi, cat, fermer }: { circuit: Circuit; sui
     window.scrollTo(0, 0)
     titre.current?.focus({ preventScroll: true })
   }, [rang])
+  useEffect(() => direSurCircuit('Mission'), [])
   const fin = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (fini) fin.current?.scrollIntoView({ block: 'nearest' })

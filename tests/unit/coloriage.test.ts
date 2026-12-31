@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emprise, nombreDeRails } from '../../src/domaine/circuit'
-import { cadreImage, morceaux, RIEN } from '../../src/domaine/coloriage'
+import { cadreImage, filDuHaut, morceaux, RIEN } from '../../src/domaine/coloriage'
 import { boiteDe, type Forme } from '../../src/domaine/contours'
 import { croisement, enCircuit } from '../../src/domaine/croisement'
 import { decoder } from '../../src/domaine/partage'
@@ -31,6 +31,18 @@ describe('le circuit en contours', () => {
     expect(niveaux.lastIndexOf('sol')).toBeLessThan(niveaux.indexOf('tunnel'))
     expect(niveaux.indexOf('tunnel')).toBeLessThan(niveaux.indexOf('pente'))
     expect(niveaux.lastIndexOf('pente')).toBeLessThan(niveaux.indexOf('haut'))
+  })
+
+  it('tout en haut du pont, un trait court au milieu de chaque rail, et sur aucun autre', () => {
+    const ms = morceaux(HUIT, cat, 40)
+    const avec = ms.filter((m) => filDuHaut(m).length > 0)
+    expect(avec.length).toBeGreaterThan(0)
+    expect(avec).toEqual(ms.filter((m) => m.niveau === 'haut' && m.rang !== undefined))
+    for (const m of avec) {
+      const [b, f] = [boiteDe([m.rail[0]!]), boiteDe(filDuHaut(m))]
+      expect((f.minX + f.maxX) / 2).toBeCloseTo((b.minX + b.maxX) / 2, 3)
+      expect((f.minY + f.maxY) / 2).toBeCloseTo((b.minY + b.maxY) / 2, 3)
+    }
   })
 
   it('tourné d’un quart de tour, il échange largeur et hauteur, et la gare reste debout', () => {

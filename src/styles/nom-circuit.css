@@ -13,6 +13,8 @@
 .nom-circuit .dit-nom { overflow-wrap: anywhere; }
 /* Toujours là, sinon un lecteur d'écran n'annonce pas ce qui y arrive ; vide, elle ne prend pas de place. */
 .nom-circuit .dit-nom:empty { margin-top: -0.4rem; }
+/* Le champ ouvert allonge toute la rangée : la carte d'à côté garde son contenu en haut, rien n'y descend. */
+.ecran-favoris .idee { align-content: start; }
 .idee .nom-circuit { padding: 0 0.55rem 0.6rem; }
 .idee .nom-circuit > .bouton { padding: 0.2rem 0.4rem; font-size: 0.95rem; }
 /* Un nom très long passe à la ligne au lieu d'élargir la page. */

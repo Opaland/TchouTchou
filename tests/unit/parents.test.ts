@@ -21,7 +21,7 @@ describe('le coin des parents : trois phrases tirées du circuit', () => {
   it('un rond tout simple en a déjà trois', () => {
     expect(phrases('GGGGGGGG')).toEqual([
       { geste: 'Demandez', phrase: 'Les 8 courbes tournent-elles toutes du même côté ?', reponse: 'oui, à gauche, dans le sens où l’on pose les rails' },
-      { geste: 'Montrez le premier rail, puis demandez', phrase: 'Quelle pièce viendra se poser juste derrière lui, tout à la fin ?', reponse: 'grande courbe' },
+      { geste: 'Montrez le premier rail, puis demandez', phrase: 'Quelle pièce vient juste après ?', reponse: 'grande courbe' },
       { geste: 'Demandez', phrase: 'Il y a 8 rails. Sommes-nous avant ou après la moitié ?', reponse: 'la moitié, c’est 4 rails posés' },
     ])
     expect(texte('DDDDDDDD')).toContain('oui, à droite')
@@ -57,6 +57,14 @@ describe('le coin des parents : trois phrases tirées du circuit', () => {
   it('en donne trois, toutes différentes, à chaque circuit proposé', () => {
     expect(proposes.length).toBeGreaterThan(10)
     for (const x of proposes) expect(new Set(phrasesDesParents(x, cat).map((p) => p.phrase)).size, x.nom).toBe(3)
+  })
+
+  it('demande ce qui suit le premier rail en une question courte, et pas deux fois quand c’est la rampe', () => {
+    expect(texte('LGGGGLGGGG')).toContain('puis demandez : Quelle pièce vient juste après ? (grande courbe)')
+    expect(texte('GLGGGLGGGG')).not.toContain('juste derrière')
+    const rampe = texte('MNGGGGLLGGGG')
+    expect(rampe).toContain('après la première rampe qui monte')
+    expect(rampe).not.toContain('vient juste après')
   })
 
   it('se tait devant un circuit vide', () => {
