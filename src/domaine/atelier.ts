@@ -476,9 +476,56 @@ const chercher = (elements: Element[], inventaire: Inventaire, cat: Catalogue, o
 /** Ce qui distingue deux raccords : leurs pièces, quel que soit l'ordre où elles se posent. */
 const contenu = (suite: Element[]) => suite.map((e) => `${e.piece}${e.sens ?? ''}`).sort().join(' ')
 
-/** Les premières fins trouvées, `combien` au plus, les plus courtes d'abord ; jamais deux fois les mêmes pièces dans un autre ordre. */
+/** « à gauche », « à droite », ou `null` quand un raccord tourne des deux côtés ou pas du tout. */
+export function coteDuRaccord(suite: Element[]): 1 | -1 | null {
+  const sens = new Set(suite.flatMap((e) => (e.piece.startsWith('courbe') ? [e.sens ?? 1] : [])))
+  return sens.size !== 1 ? null : sens.has(1) ? 1 : -1
+}
+
+const enTexte = (nombres: Inventaire, suite: Element[]) => `${Object.entries(nombres).filter(([, n]) => n > 0).map(([id, n]) => `${id}×${n}`).sort().join(' ')} ${coteDuRaccord(suite)}`
+
+/** Ce que l'écran dit d'un raccord : ses rails et son côté. Deux boutons ne portent jamais le même nom. */
+const nomDuRaccord = (suite: Element[]) => enTexte(compter(circuit(suite)), suite)
+
+/** Le dessin d'un raccord, à peu près : deux petites courbes de même sens y valent une grande, si elles tournent autant. */
+function dessinDuRaccord(suite: Element[], cat: Catalogue): string {
+  const nombres = compter(circuit(suite))
+  const [grande, petite] = [cat.get('courbe-grande'), cat.get('courbe-petite')]
+  if (grande?.angle && petite?.angle && grande.angle === 2 * petite.angle && grande.rayon === petite.rayon) {
+    for (const sens of [1, -1]) {
+      const paires = Math.floor(suite.filter((e) => e.piece === 'courbe-petite' && (e.sens ?? 1) === sens).length / 2)
+      nombres['courbe-petite'] = (nombres['courbe-petite'] ?? 0) - 2 * paires
+      nombres['courbe-grande'] = (nombres['courbe-grande'] ?? 0) + paires
+    }
+  }
+  return enTexte(nombres, suite)
+}
+
+/** Au plus `combien` raccords de noms différents : d'abord des dessins différents, et leurs variantes faute d'autre chose. */
+function choisirRaccords(suites: Element[][], cat: Catalogue, combien: number): Element[][] {
+  const noms = new Set<string>()
+  const dessins = new Set<string>()
+  const pris: Element[][] = []
+  for (const variantes of [false, true]) {
+    for (const s of suites) {
+      if (pris.length >= combien) return pris
+      const [nom, dessin] = [nomDuRaccord(s), dessinDuRaccord(s, cat)]
+      if (noms.has(nom) || (!variantes && dessins.has(dessin))) continue
+      noms.add(nom)
+      dessins.add(dessin)
+      pris.push(s)
+    }
+  }
+  return pris
+}
+
+/**
+ * Les premières fins trouvées, les plus courtes d'abord, jusqu'à en avoir `combien` de dessins différents ; jamais deux
+ * fois les mêmes pièces dans un autre ordre.
+ */
 function chercherPlusieurs(elements: Element[], inventaire: Inventaire, cat: Catalogue, options: OptionsCompletion, palette: Geste[], combien: number): Element[][] {
   const trouves = new Map<string, Element[]>()
+  const dessins = new Set<string>()
   const { largeur } = options
   const tol = options.tol ?? TOLERANCE_DEFAUT
   const profondeur = Math.max(1, options.profondeur ?? PROFONDEUR_DEFAUT)
@@ -749,7 +796,8 @@ function chercherPlusieurs(elements: Element[], inventaire: Inventaire, cat: Cat
       const tout = [...elements, ...suite]
       if (!valider(circuit(tout), cat, caisse, { tol, largeur }).ok || malPosee(tout, cat, largeur, true)) continue
       trouves.set(cle, suite.map((e) => ({ ...e })))
-      if (trouves.size >= combien) return
+      dessins.add(dessinDuRaccord(suite, cat))
+      if (dessins.size >= combien) return
     }
   }
 
@@ -768,7 +816,7 @@ function chercherPlusieurs(elements: Element[], inventaire: Inventaire, cat: Cat
       const neufs = etendre(cote, total)
       cote.front = neufs
       rejoindre(cote, autre, neufs)
-      if (trouves.size >= combien) return [...trouves.values()]
+      if (dessins.size >= combien) return [...trouves.values()]
     }
   }
   return [...trouves.values()]
@@ -780,11 +828,19 @@ export const RACCORDS_MAX = 3
 /** De quoi fermer sans compter : bien plus de rails ordinaires qu'il n'en faut pour tout raccord que la recherche sait trouver. */
 const SANS_COMPTER = 2 * PROFONDEUR_DEFAUT
 
+/** « Il ne manque que… » s'affirme jusque-là : la recherche a essayé tous les nombres plus petits. */
+const DE_PLUS_MAX = 2
+/** Quatorze caisses à peine plus fournies s'essaient l'une après l'autre : chacune a droit à moins de poses. */
+const ESSAIS_UN_DE_PLUS = 20000
+
 export type Raccords =
   /** Une à trois façons de fermer avec la caisse, la plus courte d'abord. */
   | { etat: 'trouves'; suites: Element[][] }
-  /** La caisse ne suffit pas : `suite` fermerait, s'il y avait `manque` en plus. */
-  | { etat: 'manque'; suite: Element[]; manque: Inventaire }
+  /**
+   * La caisse ne suffit pas : `suite` fermerait, s'il y avait `manque` en plus. `auMoins` : avec moins de rails
+   * ordinaires, la recherche n'a rien trouvé ; sinon, `manque` n'est qu'un exemple.
+   */
+  | { etat: 'manque'; suite: Element[]; manque: Inventaire; auMoins: boolean }
   /** Même avec d'autres courbes et droites, rien ne va dans ce trou. */
   | { etat: 'rien' }
 
@@ -795,19 +851,16 @@ export type Raccords =
 export function raccords(elements: Element[], inventaire: Inventaire, cat: Catalogue, options: OptionsCompletion): Raccords {
   const etat = bilan(elements, cat, options.largeur, options.tol, inventaire[PILIER_TUNNEL] ?? 0)
   if (etat.etat !== 'ouvert') return { etat: 'rien' }
-  const suites = new Map(chercherPlusieurs(elements, inventaire, cat, options, PALETTE, RACCORDS_MAX).map((s) => [contenu(s), s]))
+  const suites = chercherPlusieurs(elements, inventaire, cat, options, PALETTE, RACCORDS_MAX)
   const maison = gestesMaison(inventaire)
-  if (suites.size < RACCORDS_MAX && maison.length > 0) {
-    for (const s of chercherPlusieurs(elements, inventaire, cat, options, [...PALETTE, ...maison], RACCORDS_MAX + suites.size)) {
-      if (suites.size < RACCORDS_MAX) suites.set(contenu(s), s)
-    }
-  }
+  const dessins = new Set(suites.map((s) => dessinDuRaccord(s, cat))).size
+  if (dessins < RACCORDS_MAX && maison.length > 0) suites.push(...chercherPlusieurs(elements, inventaire, cat, options, [...PALETTE, ...maison], RACCORDS_MAX + dessins))
   // Les zigzags que la recherche ne sait pas rattraper : « Finir tout seul » y arrive, ce bouton-ci aussi.
-  if (suites.size === 0) {
+  if (suites.length === 0) {
     const seule = completer(elements, inventaire, cat, options)
-    if (seule) suites.set('', seule)
+    if (seule) suites.push(seule)
   }
-  if (suites.size > 0) return { etat: 'trouves', suites: [...suites.values()].sort((a, b) => a.length - b.length) }
+  if (suites.length > 0) return { etat: 'trouves', suites: choisirRaccords(suites, cat, RACCORDS_MAX).sort((a, b) => a.length - b.length) }
 
   // Avec autant de courbes et de droites qu'on veut : ni rampe ni pièce rare, personne n'irait les chercher pour ça.
   const large: Inventaire = { ...inventaire }
@@ -815,14 +868,30 @@ export function raccords(elements: Element[], inventaire: Inventaire, cat: Catal
   const pris = compter(circuit(elements))
   for (const { element } of ordinaires) large[element.piece] = (pris[element.piece] ?? 0) + SANS_COMPTER
   const reste = (id: string) => Math.max(0, (inventaire[id] ?? 0) - (pris[id] ?? 0))
-  const avec = chercherPlusieurs(elements, large, cat, options, tracer(circuit(elements), cat).fin.z > 1 ? PALETTE : ordinaires, 2 * RACCORDS_MAX).map((suite) => {
+  const chiffrer = (suite: Element[]) => {
     const manque: Inventaire = {}
     for (const [id, n] of Object.entries(compter(circuit(suite)))) if (n > reste(id)) manque[id] = n - reste(id)
     return { suite, manque, combien: Object.values(manque).reduce((s, n) => s + n, 0) }
-  })
-  // Le moins de rails à trouver, puis le raccord le plus court.
-  const mieux = avec.sort((a, b) => a.combien - b.combien || a.suite.length - b.suite.length)[0]
-  return mieux ? { etat: 'manque', suite: mieux.suite, manque: mieux.manque } : { etat: 'rien' }
+  }
+  type Chiffre = ReturnType<typeof chiffrer>
+  /** Le moins de rails à trouver, puis le raccord le plus court. */
+  const lePlusProche = (l: Chiffre[]): Chiffre | undefined => [...l].sort((a, b) => a.combien - b.combien || a.suite.length - b.suite.length)[0]
+  let mieux = lePlusProche(chercherPlusieurs(elements, large, cat, options, tracer(circuit(elements), cat).fin.z > 1 ? PALETTE : ordinaires, 2 * RACCORDS_MAX).map(chiffrer))
+  // Cette fin-là est la plus courte, pas la plus économe : un détour qui prend les rails de la caisse demande souvent
+  // moins. On essaie donc la caisse avec un rail ordinaire de plus, puis avec deux.
+  const sortes = ordinaires.map((g) => g.element.piece).filter((id, i, l) => l.indexOf(id) === i)
+  const essais = Math.min(options.essais ?? ESSAIS_DEFAUT, ESSAIS_UN_DE_PLUS)
+  for (const plus of [sortes.map((id) => [id]), sortes.flatMap((a, i) => sortes.slice(i).map((b) => [a, b]))]) {
+    if (mieux && mieux.combien <= plus[0]!.length) break
+    const trouves = plus.flatMap((ids) => {
+      const caisse: Inventaire = { ...inventaire }
+      for (const id of ids) caisse[id] = Math.max(caisse[id] ?? 0, pris[id] ?? 0) + 1
+      const suite = completer(elements, caisse, cat, { ...options, essais })
+      return suite ? [chiffrer(suite)] : []
+    })
+    if (trouves.length > 0) mieux = lePlusProche(trouves)
+  }
+  return mieux ? { etat: 'manque', suite: mieux.suite, manque: mieux.manque, auMoins: mieux.combien <= DE_PLUS_MAX } : { etat: 'rien' }
 }
 
 /** Le doigt est-il dans le vide entre les deux bouts de la voie, à `seuil` millimètres près ? */
