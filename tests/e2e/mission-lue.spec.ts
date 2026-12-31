@@ -154,6 +154,8 @@ test('jeu tranquille : au bout du guide, mission et rangement s’offrent, sans 
   await bouton(page, 'Retour au circuit').click()
 
   // Tout est rangé : la suite s'en va, et la fiche se rouvre par le haut, sur son titre.
+  // Petit écran : la fin du rangement a fait défiler la page.
+  await page.setViewportSize({ width: 320, height: 480 })
   await bouton(page, 'Reprendre le rangement').click()
   for (const i of [1, 2, 3]) await page.locator('.rangement-liste button').nth(i).click()
   await bouton(page, 'C’est fini').click()
