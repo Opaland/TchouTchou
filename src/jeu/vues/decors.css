@@ -1,7 +1,8 @@
 /* Le choix du décor : de gros boutons de bois, comme ceux des joueurs. */
-/* Sur la rangée de « Retour », sans rien pousser dessous : ses marges rendent la hauteur qu'il a en plus. */
+/* Sur la rangée de « Retour », sans rien pousser dessous : ses marges rendent la hauteur qu'il a en plus. À texte
+   agrandi, son nom passe sur deux lignes plutôt que lui à la rangée suivante, qui chassait « Mon circuit » sous l'écran. */
 .jeu-entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 8px; }
-.jeu-ouvrir-decor { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 60px; min-height: 60px; margin-left: auto; margin-block: -8px; padding: 0 0.8rem; border: 3px solid var(--bois-fonce); border-radius: 1rem; background: #fbf1d8; box-shadow: 0 4px 0 var(--bois-fonce); font-weight: 800; }
+.jeu-ouvrir-decor { display: inline-flex; align-items: center; gap: 0.4rem; flex: 1 1 0; min-width: max(60px, min-content); max-width: max-content; justify-content: center; min-height: 60px; margin-left: auto; margin-block: -8px; padding: 0 0.8rem; border: 3px solid var(--bois-fonce); border-radius: 1rem; background: #fbf1d8; box-shadow: 0 4px 0 var(--bois-fonce); font-weight: 800; }
 .jeu-ouvrir-decor span { font-size: min(1.6rem, 36px); line-height: 1; }
 .jeu-ouvrir-decor[aria-expanded='true'] { background: #ffd54a; border-color: var(--encre); }
 .jeu-entete .jeu-decors { flex-basis: 100%; margin: 0; }

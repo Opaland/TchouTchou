@@ -260,21 +260,16 @@
      nombre, serrés, tiennent deux par deux, même à 320 px. */
   .jeu-partie.aiguillee .jeu-bandeau { gap: 2px; }
   .jeu-partie.aiguillee .jeu-gares { min-width: 66px; }
-  @container (max-width: 7rem) {
-    .jeu-partie.aiguillee .jeu-gares li { gap: 2px; padding-inline: 2px; }
-    .jeu-partie.aiguillee .jeu-gares b { padding-inline: 4px; }
-    .jeu-partie.aiguillee .jeu-gares .jeu-forme { width: 1.1rem; height: 1.1rem; }
-  }
   @container (max-width: 5rem) {
     .jeu-partie.aiguillee .jeu-gares li { gap: 1px; padding-inline: 1px; }
     .jeu-partie.aiguillee .jeu-gares b { padding-inline: 3px; }
     .jeu-partie.aiguillee .jeu-gares .jeu-forme { width: 16px; height: 16px; }
   }
 }
-/* Une table à peine plus haute que large ferait pivoter le réseau, et deux pastilles d'aiguillage se touchaient
-   presque (14 px au niveau 10, à 390 × 844). Sur ces téléphones, elle reste au plus carrée. */
+/* Sous 0,85 de large pour 1 de haut, la scène fait pivoter le réseau, et deux pastilles d'aiguillage se touchaient
+   presque (14 px au niveau 10, à 390 × 844). Sur ces téléphones, la table ne monte pas jusque-là. */
 @media (max-width: 30rem) and (max-aspect-ratio: 3/2) and (max-height: 53rem) {
-  .jeu-partie.aiguillee:not(.finie) .jeu-scene { max-height: 100vw; }
+  .jeu-partie.aiguillee:not(.finie) .jeu-scene { max-height: calc(100vw / 0.86); }
 }
 /* 320 px : « Doucement » tient encore dans ses 60 px, et les cinq commandes sur une rangée. */
 @media (max-width: 22rem) and (max-aspect-ratio: 3/2) {
