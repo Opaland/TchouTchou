@@ -1,4 +1,7 @@
 /* Les étiquettes des bacs : à l'écran, des feuilles réduites ; à l'impression, des millimètres. */
+/* À très grand texte, les blancs du bouton cèdent avant ses mots. */
+.vers-etiquettes { max-width: 100%; padding-inline: min(1.1rem, 4vw); gap: min(0.45rem, 2vw); }
+.vers-etiquettes .icone { width: min(1.5em, 10vw); height: min(1.5em, 10vw); }
 .etiquettes-feuilles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
 .etiquettes-feuille { background: #ffffff; border: 2px solid #d5e4da; border-radius: 0.6rem; padding: 0.6rem; }
 .etiquettes-feuille svg { display: block; width: 100%; height: auto; }

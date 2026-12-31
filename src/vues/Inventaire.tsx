@@ -565,7 +565,7 @@ export function Inventaire() {
         <>
           <h2>Ranger les rails</h2>
           <div className="actions">
-            <button type="button" className="bouton" ref={versEtiquettes} onClick={() => setEtiquettes(true)}>
+            <button type="button" className="bouton vers-etiquettes" ref={versEtiquettes} onClick={() => setEtiquettes(true)}>
               <Icone nom="caisse" />
               Étiquettes pour les bacs
             </button>
