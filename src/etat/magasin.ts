@@ -16,7 +16,7 @@ import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
 import { assainirAvancement, type Avancement } from '../domaine/montage'
-import { commencerRangement, rangementDe, type Rangement } from '../domaine/rangement'
+import { commencerRangement, rangementDe, resteARanger, type Rangement } from '../domaine/rangement'
 import { decoder, couperNom, depuisFragment, encoder, lettre, nomPropre, versFragment } from '../domaine/partage'
 import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
@@ -317,7 +317,7 @@ function geste(s: Pick<Etat, 'brouillon' | 'brouillonAvant' | 'historique'>, ele
 }
 
 /** Un montage ou un rangement est commencé pour ce circuit, écrit ainsi. */
-const enRoute = (s: Pick<Etat, 'montage' | 'rangement'>, c: Circuit) => s.montage?.circuit === encoder(c) || rangementDe(s.rangement, c) !== null
+const enRoute = (s: Pick<Etat, 'montage' | 'rangement'>, c: Circuit) => s.montage?.circuit === encoder(c) || resteARanger(s.rangement, c)
 
 /**
  * Gardé puis retourné, un circuit s'ouvre retourné, même depuis une idée qui le montre à l'endroit ; et commencé sous
