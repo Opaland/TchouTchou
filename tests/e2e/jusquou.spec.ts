@@ -66,7 +66,8 @@ test('la feuille de mesures s’imprime seule, sur une page, puis la fiche s’i
   await page.screenshot({ path: test.info().outputPath('feuille.png'), fullPage: true })
   // Le dessin est sur fond blanc : pas d'aplat de vert à imprimer. Et rien n'y souffle les mesures.
   const plan = feuille.getByRole('img', { name: 'Plan du circuit Ovale' })
-  expect(await partDeCouleur(page, await feuille.screenshot())).toBeLessThan(0.05)
+  // Les rails en couleur font environ 6 % du dessin ; un aplat le couvrirait presque en entier.
+  expect(await partDeCouleur(page, await plan.screenshot())).toBeLessThan(0.3)
   await expect(plan.locator('[data-etape], [data-echelle]')).toHaveCount(0)
   // `page.pdf` déclenche aussi la fin d'impression : la feuille s'en va, la fiche revient.
   const pdf = (await page.pdf({ format: 'A4' })).toString('latin1')

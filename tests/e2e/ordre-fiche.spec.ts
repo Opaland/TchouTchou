@@ -55,6 +55,8 @@ test('au téléphone, « Les pièces à sortir » se trouve à moins d’un écr
 test('la feuille imprimée garde son ordre : le plan, la pièce, ce qui manque, la liste, puis le code', async ({ page }) => {
   await ouvrir(page, { inventaire: { 'courbe-grande': 8, 'droite-longue': 14 }, piece: PIECE })
   await page.emulateMedia({ media: 'print' })
+  // Le plan numéroté ne se calcule qu'à l'impression : on l'attend avant de mesurer.
+  await expect(page.locator('.plan-imprime')).toBeVisible()
   const y = await page.evaluate(() => ['h1', '.plan-imprime', '.pose', '.avis.alerte:has(.liste-pieces)', '.fiche > .liste-pieces', '.pied-impression'].map((q) => Math.round(document.querySelector(q)!.getBoundingClientRect().top)))
   expect(y).toEqual([...y].sort((a, b) => a - b))
   expect(new Set(y).size).toBe(y.length)
