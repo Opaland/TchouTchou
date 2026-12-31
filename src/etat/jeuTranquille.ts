@@ -10,11 +10,13 @@ import { useMagasin } from './magasin'
  * - le drapeau « Monté… », partout où il s'affiche, le bouton « On l'a monté ! » et sa fête ;
  * - l'étoile et le « bravo » d'une mission finie : elle dit « La mission est finie. » ;
  * - le compte des circuits montés et les trois piles de « Mes circuits » ;
+ * - dans « Chef de gare » (src/jeu), les étoiles des niveaux, le score pendant la partie, et sur la carte de fin les étoiles,
+ *   le record et le temps à battre ; le tableau des scores. Les étoiles se gagnent toujours, en silence : elles ouvrent les niveaux ;
  * - « Seulement des circuits jamais montés », sauf s'il est déjà coché : il faut pouvoir l'enlever.
  *
  * « Et maintenant ? » (une mission, le rangement) n'est pas une récompense : le guide fini le montre, sans rien marquer.
  *
- * « Chef de gare » (src/jeu) garde ses étoiles.
+ * « Étoiles du jeu », dans Réglages derrière la porte des grands, reste : c'est là qu'un parent les remet à zéro.
  */
 export const jeuTranquille = creerInterrupteur('tchoutchou-jeu-tranquille-v1')
 export const useJeuTranquille = () => jeuTranquille.use((s) => s.actif)

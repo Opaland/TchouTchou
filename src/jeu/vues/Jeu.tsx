@@ -4,6 +4,7 @@ import { enBiais, longueurTotale, type Circuit } from '../../domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer } from '../../domaine/pieces'
 import { useRetour } from '../../etat/retour'
 import { useMagasin } from '../../etat/magasin'
+import { useJeuTranquille } from '../../etat/jeuTranquille'
 import { lirePreferences } from '../../etat/preferences'
 import { dire, gainVoix } from '../../etat/voix'
 import { decorsDu } from '../../domaine/decor-suit'
@@ -35,6 +36,7 @@ type Choix = { niveau: number } | { libre: Circuit; origine?: Circuit; avecTrain
 export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Circuit | null }) {
   const quitter = useJeu((s) => s.quitter)
   const ceder = useJeu((s) => s.ceder)
+  const tranquille = useJeuTranquille()
   const { favoris, cotes, decors, materiel, inventaire, voulu, montage } = useMagasin()
   const [joueur, setJoueur] = useState(lireJoueur)
   const [etoiles, setEtoiles] = useState(() => lireEtoiles(joueur))
@@ -188,7 +190,7 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
         </div>
         <CheminNiveaux cat={catNiveaux} etoiles={etoiles} recus={lireRecus(joueur)} choisir={(i) => setChoix({ niveau: i })} viser={!refus} />
       </div>
-      <Scores niveaux={NIVEAUX} joueur={joueur} />
+      {!tranquille && <Scores niveaux={NIVEAUX} joueur={joueur} />}
       <h2>Jeu libre</h2>
       {favoris.length === 0 ? (
         <p className="note">Garde d’abord un circuit (bouton « Garder ») : il apparaîtra ici.</p>
