@@ -26,6 +26,10 @@ interface Props {
   dePres?: boolean
   /** Indices des pièces signalées introuvables. */
   absentes?: number[]
+  /** Guide de montage : c'est l'appui de la pièce `etape + 1` qu'on met en place, pas encore le rail de l'étape. */
+  surAppui?: boolean
+  /** Guide de montage : les jonctions dont l'appui n'a pas été trouvé ; on n'en montre que la place. */
+  sansAppuis?: number[]
   /** Petite carte : le trait s'épaissit pour qu'un circuit de trois cents rails reste lisible. */
   vignette?: boolean
   /**
@@ -41,8 +45,6 @@ interface Props {
     /** Un rail se touche sur le plan : où, en millimètres, et ce que vaut un pixel. */
     toucher?: (ou: { x: number; y: number }, mmParPx: number) => void
   }
-  /** Un rail se touche aussi sur un plan sans les repères de l'atelier : la boucle finie, avec son train. */
-  toucher?: (ou: { x: number; y: number }, mmParPx: number) => void
   /** Les rails, du premier au dernier, qu'on est en train de tirer hors du plan : ils pâlissent, le doigt tient le vrai. */
   tire?: [number, number]
   /** Un petit train fait le tour du circuit ; `roule` faux, il attend sur la voie. */
@@ -259,11 +261,13 @@ const GRAND_CIRCUIT = 1800
 const RAYON_RETOUCHE = 650
 
 /** Le dessin, tourné comme le circuit l'est dans la pièce. */
-function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose, toucher: auDoigt, tire }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
+function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, surAppui, sansAppuis, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose, tire }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
   const sienne = useCaisseDesAppuis(cat)
   const caisse = autreCaisse ?? sienne
   const dessin = useMemo(() => composer({ circuit, cat, largeur: largeurVoie, tunnel, caisse, decors, origine }), [circuit, cat, largeurVoie, tunnel, caisse, decors, origine])
-  const absent = (p: { x: number; y: number }) => atelier?.sansTunnel === true && atelier.ici?.x === p.x && atelier.ici.y === p.y
+  const absent = (p: { x: number; y: number; rang: number }) => sansAppuis?.includes(p.rang) || (atelier?.sansTunnel === true && atelier.ici?.x === p.x && atelier.ici.y === p.y)
+  /** L'appui à mettre en place maintenant. */
+  const aPoser = (p: { rang: number }) => surAppui === true && etape !== undefined && p.rang === etape + 1
   /** Dans le guide, un appui reste pâle tant qu'on n'en est pas à la pièce qui va s'y poser. */
   const present = (p: { rang: number }) => (etape !== undefined && p.rang > etape + 1 ? 0.25 : 1)
 
@@ -304,7 +308,10 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   const my = (e.minY + e.maxY) / 2
   const demiX = Math.max((e.maxX - e.minX) / 2, CADRE_ATELIER)
   const demiY = Math.max((e.maxY - e.minY) / 2, CADRE_ATELIER)
-  const cadre = atelier ? { minX: mx - demiX, maxX: mx + demiX, minY: my - demiY, maxY: my + demiY } : boite
+  // Les décors qui suivent la boucle finie peuvent dépasser de ce cadre : il s'ouvre pour eux.
+  const cadre = atelier
+    ? { minX: Math.min(mx - demiX, boite.minX), maxX: Math.max(mx + demiX, boite.maxX), minY: Math.min(my - demiY, boite.minY), maxY: Math.max(my + demiY, boite.maxY) }
+    : boite
   // Le drapeau et la flèche gardent une taille lisible : ils grossissent avec le cadre sur un grand circuit, et à vide.
   const vide = circuit.elements.length === 0 || choisi?.rang === -1
   // Retoucher un grand circuit : le plan s'approche du rail choisi, assez large pour toucher ses voisins.
@@ -341,16 +348,19 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
           <rect x={-55} y={largeur / 2 + 6} width={110} height={22} rx={5} />
         </g>
       ) : (
-        <Tunnel longueur={longueurTunnel} largeur={largeur} />
+        <>
+          {aPoser(p) && <rect data-halo-appui x={-longueurTunnel / 2 - 14} y={-largeur / 2 - 42} width={longueurTunnel + 28} height={largeur + 84} rx={14} fill="none" stroke="#fff" strokeWidth={16} />}
+          <Tunnel longueur={longueurTunnel} largeur={largeur} />
+        </>
       )}
     </g>
   ))
 
-  const toucher = pose?.toucher ?? atelier?.toucher ?? auDoigt
+  const toucher = pose?.toucher ?? atelier?.toucher
   const dedans = (
     <>
       {piliers.map((p, i) => (
-        <circle key={`o${i}`} cx={p.x + 16} cy={-p.y + 16} r={largeur * 0.75} fill="#0d3b2a" opacity={0.3 * present(p)} />
+        absent(p) ? null : <circle key={`o${i}`} cx={p.x + 16} cy={-p.y + 16} r={largeur * 0.75} fill="#0d3b2a" opacity={0.3 * present(p)} />
       ))}
       {/* Les figures passent sous les rails : grossies pour se voir, elles ne doivent jamais cacher la voie. */}
       {figures.map((f, i) => (
@@ -368,7 +378,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       ))}
       {pieces.map(({ el, depart, niveau, rang }, i) => {
         const n = NIVEAUX[niveau]
-        const aVenir = etape !== undefined && rang > etape
+        const aVenir = etape !== undefined && (surAppui ? rang >= etape : rang > etape)
+        const enCours = rang === etape && !surAppui
         const type = cat.get(el.piece)
         const repereDe = (m: { x: number; y: number; cap: number }) => `translate(${m.x.toFixed(1)} ${(-m.y).toFixed(1)}) rotate(${(-m.cap).toFixed(1)})`
         const milieuDuRail = type?.habit ? milieuDe(depart, el, cat) : undefined
@@ -380,11 +391,11 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
         const longPose = cat.get('passage-a-niveau')?.longueur ?? 100
         return (
           <Fragment key={i}>
-          <g data-rail fill="none" opacity={tire && rang >= tire[0] && rang <= tire[1] ? 0.35 : aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
-            {rang === etape && enBiais(el) && (
+          <g data-rail fill="none" opacity={tire && rang >= tire[0] && rang <= tire[1] ? 0.35 : aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : enCours ? 'en-cours' : 'pose'}>
+            {enCours && enBiais(el) && (
               <path data-halo-y transform={repere} d={trapeze(type?.habit, long, largeur)} fill="#fff" stroke="#fff" strokeWidth={26} strokeLinejoin="round" />
             )}
-            {rang === etape && !enBiais(el) && <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 22} strokeLinecap="round" />}
+            {enCours && !enBiais(el) && <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 22} strokeLinecap="round" />}
             {choisi && rang >= choisi.debut && rang <= choisi.rang && (
               <path data-choisi d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 26} strokeLinecap="round" />
             )}
@@ -454,6 +465,10 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
           <Tunnel longueur={longueurTunnel} largeur={largeur} />
         </g>
       ))}
+      {atelier && circuit.elements.length === 0 && (
+        // Rien n'est posé : la première droite, en pointillé, invite au premier geste.
+        <path data-premiere d={ligne(ORIGINE, { piece: 'droite-longue' }, cat, 0, 1, 0)} fill="none" stroke="#fff" strokeOpacity={0.75} strokeWidth={largeur} strokeDasharray="6 9" />
+      )}
       {atelier && (
         // Le départ : un rond blanc et son drapeau, là où la boucle doit revenir.
         <g data-depart transform={`scale(${grossi.toFixed(2)})`}>
@@ -461,7 +476,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
           <path d="M-7 14V-15L13 -7L-7 1" fill="#d63a2f" stroke="#17251f" strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" />
         </g>
       )}
-      {bout && (
+      {bout && !surAppui && (
         // Le sens de marche du train sur la pièce à poser.
         <path
           d="M-30 -24L14 0L-30 24Z"
@@ -480,7 +495,14 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
         </g>
       )}
       {piliers.map((p, i) => (
-        <circle key={`p${i}`} cx={p.x} cy={-p.y} r={largeur * 0.22} fill="#2a5fb0" stroke="#fff" strokeWidth={3} opacity={present(p)} />
+        <Fragment key={`p${i}`}>
+          {aPoser(p) && <circle data-halo-appui cx={p.x} cy={-p.y} r={largeur * 0.6} fill="#fff" stroke="#2a5fb0" strokeWidth={6} />}
+          {absent(p) ? (
+            <circle data-appui="pilier-absent" cx={p.x} cy={-p.y} r={largeur * 0.42} fill="none" stroke="#2a5fb0" strokeWidth={6} strokeDasharray="8 7" />
+          ) : (
+            <circle data-appui="pilier" cx={p.x} cy={-p.y} r={largeur * (aPoser(p) ? 0.36 : 0.22)} fill="#2a5fb0" stroke="#fff" strokeWidth={3} opacity={present(p)} />
+          )}
+        </Fragment>
       ))}
       {pose?.places.map((p, i) => (
         // « Ici » : les droites qui peuvent porter le tunnel ou le passage qu'on tient.
@@ -507,7 +529,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       aria-label={titre}
       data-sens={sens}
       data-pose={pose ? '' : undefined}
-      data-toucher={atelier?.toucher || auDoigt ? '' : undefined}
+      data-toucher={atelier?.toucher ? '' : undefined}
       onClick={
         toucher &&
         ((ev) => {

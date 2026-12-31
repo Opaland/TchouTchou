@@ -52,12 +52,16 @@ export function lireEncore(id: string, consigne: string): string {
 /** L'appui du pont a déjà son article : « Un pilier : le rail suivant ira dessus. » */
 export const lireAppui = (consigne: string) => consigne.split(' : ').map(majuscule).join('. ')
 
-export function lireEchange(posees: Element[], retirees: number): string {
-  return `Tu ne l’as pas ? À la place, prends ${direQuantites(compter({ id: '', nom: '', elements: posees }))}.${retirees > 1 ? ' Ça remplace aussi le rail suivant.' : ''} Puis touche le bouton rouge.`
+/** `avant` : l'échange reprend le rail d'avant, déjà posé. */
+export function lireEchange(posees: Element[], retirees: number, avant = false): string {
+  return `Tu ne l’as pas ? ${avant ? 'Reprends le rail d’avant. ' : ''}À la place, prends ${direQuantites(compter({ id: '', nom: '', elements: posees }))}.${retirees > 1 && !avant ? ' Ça remplace aussi le rail suivant.' : ''} Puis touche le bouton rouge.`
 }
 
-export function lireBilan(manque: Record<string, number>, trous: boolean): string {
-  if (Object.keys(manque).length === 0) return 'Bravo ! Toutes les pièces y sont. À toi ! Fais rouler ton vrai train.'
+/** `tunnels` : ceux qui se posent par-dessus la voie, une fois les rails montés. */
+export const direAToi = (tunnels = 0) => (tunnels > 0 ? `À toi ! Pose ${tunnels > 1 ? 'les tunnels' : 'le tunnel'} sur la voie, et fais rouler ton train.` : 'À toi ! Fais rouler ton vrai train.')
+
+export function lireBilan(manque: Record<string, number>, trous: boolean, tunnels = 0): string {
+  if (Object.keys(manque).length === 0) return `Bravo ! Toutes les pièces y sont. ${direAToi(tunnels)}`
   return `C’est fini ! Il manque ${direQuantites(manque)}.${trous ? ' Regarde les trous sur le plan.' : ''}`
 }
 

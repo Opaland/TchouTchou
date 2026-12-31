@@ -23,7 +23,7 @@ import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque
 import { memeCote, montageEnMiroir, rangementEnMiroir, retourner } from '../domaine/miroir'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, avantsSains, CAISSES_MAX, changeDeCotes, CHANGEMENTS_MAX, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, NOM_CAISSE_MAX, NOM_MAX, type Brouillon, type CaisseDAvant, type CaisseRangee, type Donnees, type Favori } from '../domaine/sauvegarde'
-import { ficheARouvrir, pieceARouvrir, retenirFiche, retenirPieceOuverte } from './reouverture'
+import { atelierARouvrir, ficheARouvrir, pieceARouvrir, retenirAtelier, retenirFiche, retenirPieceOuverte } from './reouverture'
 import { useSaisies } from './saisies'
 import { completer, type Completion } from '../domaine/recuperation'
 import { MEMOIRE_MAX, retenir, signature, type Memoire, type Proposition } from '../domaine/solveur'
@@ -935,7 +935,8 @@ export const useMagasin = create<Etat>()(
       merge: (lu, actuel) => {
         const sain = assainir(lu)
         // Un lien partagé, lisible ou abîmé, passe devant l'atelier resté ouvert.
-        const atelier = sain.atelier && !lienPresent()
+        // Et cet onglet s'y rouvre même si un autre a écrit, entre-temps, qu'il n'y était pas.
+        const atelier = (sain.atelier || (typeof window !== 'undefined' && atelierARouvrir(sain.brouillon?.defi ?? ''))) && !lienPresent()
         // L'atelier retrouvé au rechargement se quitte vers « Mes circuits », là où le brouillon attend.
         const brut = lu as { lot?: unknown } | null
         // Un lot gardé avant un changement de longueurs peut ne plus se refermer : il sera recalculé.
@@ -1013,6 +1014,8 @@ function noterFiche(s: Etat) {
   retenirFiche(garde || ecran ? { id: garde?.circuit.id ?? null, onglet: s.onglet, defis: s.defis, collection: s.collection, reves: s.reves, croiser: s.croiser } : null)
 }
 
+const noterAtelier = (s: Etat) => retenirAtelier(s.atelier ? (s.brouillon?.defi ?? '') : null)
+
 /** La page vient d'être rechargée pendant qu'on dessinait la pièce : on y revient, par-dessus la fiche ou les idées. */
 function rouvrirPiece() {
   const { atelier, ouvert, defis, collection, reves, croiser } = useMagasin.getState()
@@ -1049,8 +1052,10 @@ if (typeof window !== 'undefined') {
     rouvrirPiece()
   }
   noterFiche(useMagasin.getState())
+  noterAtelier(useMagasin.getState())
   retenirPieceOuverte(useMagasin.getState().pieceOuverte)
   useMagasin.subscribe((s, avant) => {
+    if (s.atelier !== avant.atelier || s.brouillon?.defi !== avant.brouillon?.defi) noterAtelier(s)
     if (s.pieceOuverte !== avant.pieceOuverte) retenirPieceOuverte(s.pieceOuverte)
     if ((['ouvert', 'atelier', 'favoris', 'onglet', 'defis', 'collection', 'reves', 'croiser'] as const).some((cle) => s[cle] !== avant[cle])) noterFiche(s)
   })
