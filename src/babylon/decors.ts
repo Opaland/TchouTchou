@@ -12,6 +12,8 @@ const BOULE = boule(14, 10)
 // Les petites boules n'ont pas besoin d'être aussi rondes : bêtes et nuages, puis fleurs et pommes, plus petites encore.
 const PERLE = boule(7, 5)
 const GRAIN = boule(6, 4)
+/** Une fleur aplatie, grosse comme un pois : douze triangles de moins, et la vue reste légère. */
+const PETALES = boule(6, 3)
 const FEUILLAGE = boule(10, 7)
 const CONE = tronc(0, 10)
 const PYRAMIDE = tronc(0, 4)
@@ -173,16 +175,16 @@ const tunnel = (): Solide[] => [
 ]
 
 const FLEURS = ['#ffffff', '#f48fb1', '#ffd54a', '#e2483d', '#b48be8']
-/** Un coussin de feuilles, et six fleurs aplaties au cœur jaune (orange sur les jaunes) : des boules nues passaient pour des billes. */
+/** Un coussin de feuilles, et quatre fleurs aplaties au cœur jaune (orange sur les jaunes) : des boules nues passaient pour des billes. */
 const bouquet = (variante: number): Solide[] => [
   piece(GRAIN, '#4f9a4a', [13, 5, 13], [0, 0.5, 0]),
-  ...Array.from({ length: 6 }, (_, k) => {
-    const a = k * 1.05 + variante
+  ...Array.from({ length: 4 }, (_, k) => {
+    const a = k * 1.57 + variante
     const r = k === 0 ? 0 : 7 + ((variante + k * 13) % 5)
     const t = 3 + ((variante + k) % 3) * 0.6
     const petales = FLEURS[(variante + k) % FLEURS.length]!
     const [x, y, z] = [Math.cos(a) * r, 4.2 + (k === 0 ? 3.5 : (k % 2) * 1.6), Math.sin(a) * r]
-    return [piece(GRAIN, petales, [t * 1.2, t * 0.6, t * 1.2], [x, y, z]), bloc(petales === '#ffd54a' ? '#e8862e' : '#ffd54a', t * 0.8, t * 0.5, t * 0.8, x, y + t * 0.35, z)]
+    return [piece(PETALES, petales, [t * 1.2, t * 0.6, t * 1.2], [x, y, z]), bloc(petales === '#ffd54a' ? '#e8862e' : '#ffd54a', t * 0.8, t * 0.5, t * 0.8, x, y + t * 0.35, z)]
   }).flat(),
 ]
 

@@ -120,7 +120,7 @@ export function grossirCloche(m: { x: number; y: number; cap: number }, rang: nu
     return autres.every((p) => p.x > 1.3 * r + air || p.y > trait / 2 + 2.5 * r + air)
   }
   let la = Math.min(k, K_CLOCHE)
-  while (la > 1 && !libre(la)) la = Math.max(1, la - 0.25)
+  while (la > 1 && !libre(la)) la = Math.max(1, la - 0.05)
   return la
 }
 

@@ -58,8 +58,8 @@ describe('les formes du paysage', () => {
       expect(feuilles).toHaveLength(1)
       expect(bornes(feuilles).y.min).toBeLessThanOrEqual(0)
       const fleurs = fixe.filter((s) => s !== feuilles[0])
-      expect(fleurs).toHaveLength(12)
-      for (let i = 0; i < 12; i += 2) {
+      expect(fleurs).toHaveLength(8)
+      for (let i = 0; i < 8; i += 2) {
         const [petales, coeur] = [fleurs[i]!, fleurs[i + 1]!]
         expect(coeur.matiere.couleur).not.toBe(petales.matiere.couleur)
         expect(bornes([coeur]).y.max).toBeGreaterThan(bornes([petales]).y.max)

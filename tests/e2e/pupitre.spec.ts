@@ -160,8 +160,9 @@ for (const [largeur, hauteur] of [[320, 568], [360, 640], [360, 740], [390, 844]
     if (plein) await page.getByRole('button', { name: 'Plein écran' }).click()
     await page.locator('.scene').scrollIntoViewIfNeeded()
     const boites = await page.locator('.scene').evaluate((s) =>
-      ['.compteur', '.manette', '.vers-pupitre:not(.vers-vue-douce)', '.vers-vue-douce', '.avertisseur', '.voyage', '.va-gare', '.mini-carte', ...Array.from(s.querySelectorAll('.rond'), (_, i) => `.rond:nth-of-type(${i + 1})`)].map((q) => {
-        const b = s.querySelector(q)!.getBoundingClientRect()
+      ['.compteur', '.manette', '.vers-pupitre:not(.vers-vue-douce)', '.vers-vue-douce', '.avertisseur', '.voyage', '.va-gare', '.mini-carte', ...s.querySelectorAll('.rond:not(.place-vide)')].map((quoi, i) => {
+        const [q, e] = typeof quoi === 'string' ? [quoi, s.querySelector(quoi)!] : [`rond ${i} ${quoi.getAttribute('aria-label')}`, quoi]
+        const b = e.getBoundingClientRect()
         return { q, g: b.left, d: b.right, h: b.top, b: b.bottom }
       }),
     )

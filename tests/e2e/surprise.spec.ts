@@ -137,7 +137,8 @@ test('une taille impossible : l’écran dit le plus proche, et un appui le mont
   await bouton(page, /^Chercher environ\s\d+\srails$/).click()
   await expect(page.locator('.idee').first()).toBeVisible()
   expect((await rails(page))[0]).toBe(proche)
-  await expect(bouton(page, 'Je veux…')).toBeFocused()
+  // Le clavier reprend au bilan, où la recherche a répondu.
+  await expect(page.locator('#bilan')).toBeFocused()
 })
 
 test('rien trouvé d’une taille que la caisse permet : « Chercher encore » essaie d’autres circuits', async ({ page }) => {
