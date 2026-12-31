@@ -1,7 +1,10 @@
+import type { CSSProperties } from 'react'
+import { catalogue, COTES_DEFAUT } from '../domaine/pieces'
 import { Arbre } from './Arbre'
-import { BOIS, BORD_BOIS, ENCRE, FEUTRE, HABITS } from './couleurs'
+import { BOIS, BORD_DESSIN, ENCRE, FEUTRE, HABITS } from './couleurs'
 import { brancheAiguillage } from './formes'
 import { Tunnel } from './Tunnel'
+import '../styles/picto.css'
 
 /**
  * L'aiguillage en Y vu de dessus : un trapèze, étroit à l'entrée, et deux voies droites dont les
@@ -20,23 +23,23 @@ function AiguillageY({ id }: { id: 'aiguillage-y' | 'aiguillage-y-boutons' }) {
     if (genre === 'bouton') {
       return (
         <g key={`${cote}${y}`}>
-          <path d={`M${x} ${y}H${x - dedans * 3}`} stroke={BORD_BOIS} strokeWidth={5} />
-          <circle {...marque} cx={x - dedans * 4.5} cy={y} r={5} fill={BOIS} stroke={BORD_BOIS} strokeWidth={2} />
+          <path d={`M${x} ${y}H${x - dedans * 3}`} stroke={BORD_DESSIN} strokeWidth={5} />
+          <circle {...marque} cx={x - dedans * 4.5} cy={y} r={5} fill={BOIS} stroke={BORD_DESSIN} strokeWidth={2} />
         </g>
       )
     }
     const col = x + dedans * 1.5
     const d = `M${x - dedans} ${y - 2}H${col}A4 4 0 1 ${dedans === 1 ? 1 : 0} ${col} ${y + 2}H${x - dedans}`
-    return <path key={`${cote}${y}`} {...marque} d={d} fill={FEUTRE} stroke={BORD_BOIS} strokeWidth={1.5} />
+    return <path key={`${cote}${y}`} {...marque} d={d} fill={FEUTRE} stroke={BORD_DESSIN} strokeWidth={1.5} />
   }
   const unBouton = id === 'aiguillage-y'
   return (
     <>
-      <path d={`M${gauche} ${24 - etroit}L${droite} ${24 - large}V${24 + large}L${gauche} ${24 + etroit}Z`} fill={BOIS} stroke={BORD_BOIS} strokeWidth={1.5} />
+      <path d={`M${gauche} ${24 - etroit}L${droite} ${24 - large}V${24 + large}L${gauche} ${24 + etroit}Z`} fill={BOIS} stroke={BORD_DESSIN} strokeWidth={1.5} />
       {[-1, 1].flatMap((voie) =>
         [-1, 1].map((rainure) => {
           const y = 24 + rainure * 4
-          return <path key={`${voie}${rainure}`} data-rainure d={`M${gauche} ${y}L${droite} ${y + voie * sortie}`} fill="none" stroke={BORD_BOIS} strokeWidth={1.3} />
+          return <path key={`${voie}${rainure}`} data-rainure d={`M${gauche} ${y}L${droite} ${y + voie * sortie}`} fill="none" stroke={BORD_DESSIN} strokeWidth={1.3} />
         }),
       )}
       {bout(unBouton ? 'bouton' : 'creux', 'etroit', 24)}
@@ -54,28 +57,46 @@ function tourner(degres: number): string {
   return `translate(32 24) rotate(${degres.toFixed(1)}) scale(${taille.toFixed(3)}) translate(-32 -24)`
 }
 
+/** La longueur de chaque droite ordinaire, en millimètres : toutes sont dessinées à la même échelle. */
+const LONGUEURS = new Map(catalogue(COTES_DEFAUT).map((p) => [p.id, p.longueur ?? 0]))
+const LA_PLUS_GRANDE = LONGUEURS.get('droite-240')!
+
+/**
+ * Une droite à l'échelle des autres. Dans une liste, elle part du même bord que toutes, et la place de la plus grande se
+ * voit en pointillé derrière elle : on compare d'un coup d'œil, sans lire (voir `picto.css`).
+ */
+function Droite({ longueur }: { longueur: number }) {
+  const entiere = 60
+  const l = (entiere * longueur) / LA_PLUS_GRANDE
+  return (
+    <>
+      <path className="etalon" d={`M2 16.5H${2 + entiere}V31.5H2Z`} fill="none" stroke="#ffffff" strokeWidth={1.4} strokeDasharray="3 2.6" />
+      <g className="droite" style={{ '--bord': `${((l - entiere) / 2).toFixed(2)}px` } as CSSProperties}>
+        <path d={`M${32 - l / 2} 24H${32 + l / 2}`} fill="none" stroke={BORD_DESSIN} strokeWidth={15} />
+        <path d={`M${32 - l / 2 + 1.5} 24H${32 + l / 2 - 1.5}`} fill="none" stroke={BOIS} strokeWidth={12} />
+      </g>
+    </>
+  )
+}
+
 /** Petit dessin de chaque pièce, pour la reconnaître sans lire. `tour` : tourné d'autant de degrés, comme sur le plan. */
 export function Picto({ id, sens, tour }: { id: string; sens?: 1 | -1; tour?: number }) {
   const bois = { fill: 'none', stroke: BOIS, strokeWidth: 12, strokeLinecap: 'butt' as const }
-  const bord = { fill: 'none', stroke: BORD_BOIS, strokeWidth: 15, strokeLinecap: 'butt' as const }
+  const bord = { fill: 'none', stroke: BORD_DESSIN, strokeWidth: 15, strokeLinecap: 'butt' as const }
   const dessin = () => {
     switch (id) {
       case 'droite-240':
-        return (<><path d="M1 24H63" {...bord} /><path d="M2 24H62" {...bois} /></>)
       case 'droite-longue':
-        return (<><path d="M4 24H60" {...bord} /><path d="M5 24H59" {...bois} /></>)
       case 'droite-courte':
-        return (<><path d="M16 24H48" {...bord} /><path d="M17 24H47" {...bois} /></>)
       case 'droite-108':
-        return (<><path d="M20 24H44" {...bord} /><path d="M21 24H43" {...bois} /></>)
       case 'droite-72':
-        return (<><path d="M24 24H40" {...bord} /><path d="M25 24H39" {...bois} /></>)
+        return <Droite longueur={LONGUEURS.get(id)!} />
       case 'droite-54-trous':
         // Deux creux : un rond sombre à chaque bout.
         return (<><path d="M21 24H43" {...bord} strokeWidth={19} /><path d="M22 24H42" {...bois} strokeWidth={16} /><circle cx="26" cy="24" r="3.6" fill="#22302a" /><circle cx="38" cy="24" r="3.6" fill="#22302a" /></>)
       case 'droite-54-tenons':
         // Deux tenons : un bouton de bois qui dépasse à chaque bout.
-        return (<><path d="M17 24H47" stroke="#a97f3f" strokeWidth={5} /><circle cx="17" cy="24" r="5" fill="#e6c88f" stroke="#a97f3f" strokeWidth={2} /><circle cx="47" cy="24" r="5" fill="#e6c88f" stroke="#a97f3f" strokeWidth={2} /><path d="M24 24H40" {...bord} strokeWidth={19} /><path d="M25 24H39" {...bois} strokeWidth={16} /></>)
+        return (<><path d="M17 24H47" stroke={BORD_DESSIN} strokeWidth={5} /><circle cx="17" cy="24" r="5" fill="#e6c88f" stroke={BORD_DESSIN} strokeWidth={2} /><circle cx="47" cy="24" r="5" fill="#e6c88f" stroke={BORD_DESSIN} strokeWidth={2} /><path d="M24 24H40" {...bord} strokeWidth={19} /><path d="M25 24H39" {...bois} strokeWidth={16} /></>)
       case 'aiguillage-gauche':
       case 'aiguillage-droit': {
         // Vu de dessus, le train va vers la droite du dessin : « à gauche » part vers le haut.
@@ -99,7 +120,7 @@ export function Picto({ id, sens, tour }: { id: string; sens?: 1 | -1; tour?: nu
       }
       case 'grand-pont': {
         const arcs = 'M5 29a9 16 0 0 1 18 0a9 16 0 0 1 18 0a9 16 0 0 1 18 0'
-        return (<><path d="M3 36H61" {...bord} stroke="#b0610c" /><path d="M4 36H60" {...bois} stroke="#f39a2b" /><path d={arcs} fill="none" stroke={HABITS['grand-pont'].lisere} strokeWidth={7.5} strokeLinecap="round" /><path d={arcs} fill="none" stroke={HABITS['grand-pont'].fond} strokeWidth={4.5} strokeLinecap="round" /></>)
+        return (<><path d="M3 36H61" {...bord} stroke={BORD_DESSIN} /><path d="M4 36H60" {...bois} stroke="#f39a2b" /><path d={arcs} fill="none" stroke={HABITS['grand-pont'].lisere} strokeWidth={7.5} strokeLinecap="round" /><path d={arcs} fill="none" stroke={HABITS['grand-pont'].fond} strokeWidth={4.5} strokeLinecap="round" /></>)
       }
       case 'plaque-tournante':
         return (<><path d="M23.3 3h17.4L53 15.3v17.4L40.7 45H23.3L11 32.7V15.3z" fill="#2f9e5b" stroke="#1f6b3d" strokeWidth={2.5} /><circle cx="32" cy="24" r="15" fill="#57b97c" /><g transform="rotate(-22 32 24)"><path d="M17 24H47" {...bord} strokeWidth={12} /><path d="M18 24H46" {...bois} strokeWidth={9} /></g><circle cx="32" cy="24" r="2.5" fill="#22302a" /></>)
@@ -108,7 +129,7 @@ export function Picto({ id, sens, tour }: { id: string; sens?: 1 | -1; tour?: nu
       case 'courbe-petite':
         return (<><path d="M40 45A60 60 0 0 0 35.4 21" {...bord} /><path d="M40 44A60 60 0 0 0 35.6 22" {...bois} /></>)
       case 'rampe':
-        return (<><path d="M4 40C26 40 38 14 60 14" {...bord} stroke="#b0610c" /><path d="M5 40C26 40 38 14 59 14" {...bois} stroke="#f39a2b" /></>)
+        return (<><path d="M4 40C26 40 38 14 60 14" {...bord} stroke={BORD_DESSIN} /><path d="M5 40C26 40 38 14 59 14" {...bois} stroke="#f39a2b" /></>)
       case 'pilier':
         return <rect x="20" y="8" width="24" height="34" rx="3" fill="#2a5fb0" />
       case 'tunnel':
