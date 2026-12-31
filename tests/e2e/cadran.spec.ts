@@ -74,6 +74,6 @@ for (const [largeur, hauteur, texte] of [[320, 568, 100], [320, 568, 200], [412,
     }
     await cadran(page).click()
     await expect(carte(page)).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(largeur)
   })
 }

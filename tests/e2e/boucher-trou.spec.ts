@@ -123,6 +123,6 @@ for (const [largeur, hauteur, texte] of [[320, 568, 100], [320, 568, 200], [390,
       expect(Math.min(c.width, c.height)).toBeGreaterThanOrEqual(60)
       expect(await b.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(largeur)
   })
 }

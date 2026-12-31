@@ -115,11 +115,14 @@ test('une idée déjà montée ne porte plus son drapeau', async ({ page }) => {
   await carte.getByRole('button', { name: /^Ouvrir le circuit/ }).click()
   await page.getByRole('button', { name: 'On l’a monté !' }).click()
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
-  await expect(page.locator('.idee .marque-monte').first()).toHaveText('Déjà monté')
-  await regler(page, true)
-  await onglet(page, 'Idées')
-  await expect(page.locator('.idee').first()).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator('.marque-monte')).toHaveCount(0)
+  // Rechargée sans le réglage, la même liste le porte encore : ce n'est pas le rechargement qui l'enlève.
+  for (const tranquille of [false, true, false]) {
+    await regler(page, tranquille)
+    await onglet(page, 'Idées')
+    await expect(page.locator('.idee').first()).toBeVisible({ timeout: 30_000 })
+    if (tranquille) await expect(page.locator('.marque-monte')).toHaveCount(0)
+    else await expect(page.locator('.idee .marque-monte').first()).toHaveText('Déjà monté')
+  }
 })
 
 test('la fiche : ni drapeau, ni « On l’a monté ! », ni retrait ; monter, piloter et décorer restent', async ({ page }) => {

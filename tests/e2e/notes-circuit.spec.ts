@@ -3,7 +3,7 @@ import { arriver, remplirCaisse } from './entree'
 
 // Lot 134 : longueur de voie, durée du tour, trois notes, et l'ordre des idées.
 
-const deborde = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+const deborde = async (page: Page) => (await page.evaluate(() => document.documentElement.scrollWidth)) - page.viewportSize()!.width
 
 test('la fiche dit la longueur, la durée du tour et trois notes', async ({ page }) => {
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
