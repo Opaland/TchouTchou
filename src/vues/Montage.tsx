@@ -6,6 +6,8 @@ import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { direMontage } from '../etat/titre'
+import { ApresMontage, type Suite } from './ApresMontage'
+import { CoinParents } from './CoinParents'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
@@ -24,9 +26,9 @@ const DUREE_NOTE = 4000
 
 /**
  * Guide pas à pas : une pièce à la fois, et on note celles qu'on ne trouve pas.
- * `depart` : les rails échangés sur la fiche ; `fermer` rend ceux avec lesquels on quitte.
+ * `depart` : les rails échangés sur la fiche ; `fermer` rend ceux avec lesquels on quitte, et ce qu'on a choisi de faire ensuite.
  */
-export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit; depart?: Element[]; fermer: (elements: Element[]) => void }) {
+export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit; depart?: Element[]; fermer: (elements: Element[], suite?: Suite) => void }) {
   const { cotes, marquage, marquerMonte, noterMontage, oublierMontage, inventaire, collection, ouvrir, paire } = useMagasin()
   // Qui a reçu le circuit par lien n'a pas de caisse à corriger.
   const caisseConnue = Object.keys(inventaire).length > 0
@@ -464,7 +466,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
                   if (vientDEtreMarque || garde.tropTot(e.timeStamp)) return
                   dernierMarquage.current = e.timeStamp
                   hautDuBouton.current = e.currentTarget.getBoundingClientRect().top
-                  marquerMonte(circuit)
+                  marquerMonte(circuit, { elements, manque })
                 }}
               >
                 <Icone nom={vientDEtreMarque ? 'pose' : 'drapeau'} />
@@ -525,6 +527,8 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           </button>
         )}
       </div>
+      {fini && vientDEtreMarque && <ApresMontage circuit={circuit} choisir={(suite, instant) => !sortieTropTot(instant) && sortir(elements, suite)} />}
+      {!fini && <CoinParents circuit={suivi} cat={cat} largeur={cotes.largeur} />}
     </section>
   )
 }

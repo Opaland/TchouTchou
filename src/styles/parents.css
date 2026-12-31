@@ -1,0 +1,12 @@
+/* Le coin des parents, sous les boutons du guide : replié, une ligne discrète ; il ne pousse rien. */
+.parents { max-width: 36rem; min-width: 0; margin-top: 0.5rem; overflow-wrap: break-word; }
+.parents summary { min-height: 2.75rem; width: fit-content; max-width: 100%; display: flex; align-items: center; color: var(--vert); font-size: 0.95rem; font-weight: 700; cursor: pointer; text-decoration: underline; list-style: none; }
+.parents summary::-webkit-details-marker { display: none; }
+.parents summary::before { content: '▸' / ''; flex: none; margin-right: 0.5rem; }
+.parents[open] > summary::before { content: '▾' / ''; }
+.parents-phrases { display: grid; gap: 0.6rem; }
+.parents-phrases li { padding: 0.6rem 0.9rem; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 1rem; }
+.parents-reponse { color: var(--sourd); font-size: 0.95rem; }
+@media print { .parents { display: none; } }
+/* La carte fait défiler le guide sur un écran court. Il n'a ni menu ni barre collée : rien à réserver en bas, sinon viser un bouton déplace la page. */
+html:has(.montage .parents) { scroll-padding-bottom: 1rem; }

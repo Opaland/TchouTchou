@@ -44,6 +44,10 @@ import { poseDe } from './pose'
 import { typo } from './typo'
 import { compteImprime, nouvelleVueVoulue } from '../etat/preferences'
 import { MaPiece } from './MaPiece'
+import { ApresMontage, type Suite } from './ApresMontage'
+import { Rangement } from './Rangement'
+import { Mission } from './Mission'
+import { rangementDe } from '../domaine/rangement'
 import { DansLaPiece, PlaceAuSol } from './PlanPiece'
 
 // three.js ne se charge qu'à la première vue en relief.
@@ -90,6 +94,18 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   /** L'angle choisi dans l'une des deux vues en relief, retrouvé dans l'autre. */
   const regard = useRef<Regard | null>(null)
   const [montage, setMontage] = useState(false)
+  // Une fois monté : l'écran choisi ensuite. En le refermant, on revient au bouton qui y menait.
+  const [suite, setSuite] = useState<Suite | null>(null)
+  const derniereSuite = useRef<Suite | null>(null)
+  useEffect(() => {
+    const venait = derniereSuite.current
+    derniereSuite.current = suite
+    if (suite || !venait) return
+    const bouton = document.querySelector<HTMLElement>(`[data-suite="${venait}"]`)
+    bouton?.scrollIntoView({ block: 'center' })
+    ;(bouton ?? titre.current)?.focus({ preventScroll: true })
+  }, [suite])
+  const aRangerIci = useMagasin((s) => rangementDe(s.rangement, circuit) !== null)
   const jouer = useJeu((s) => s.jouer)
   const [decorer, setDecorer] = useState(false)
   // Au clavier, en sortant de « Décorer », on revient sur le bouton qui y menait.
@@ -262,18 +278,21 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     requestAnimationFrame(() => aSortirTitre.current?.focus())
   }
   // Le petit train du plan, tant que le plan est à l'écran : la fête ne fait pas passer un second train à côté.
-  const { train, bouton: boutonTrain } = useTrain(!montage && !decorer && !image && mode === 'plan' && aUnTour(suivi, cat))
+  const { train, bouton: boutonTrain } = useTrain(!montage && !decorer && !image && !suite && mode === 'plan' && aUnTour(suivi, cat))
   if (montage)
     return (
       <Montage
         circuit={circuit}
         depart={adapte ?? undefined}
-        fermer={(elements) => {
+        fermer={(elements, ensuite) => {
+          setSuite(ensuite ?? null)
           setEchange(elements === circuit.elements ? null : { code, elements })
           setMontage(false)
         }}
       />
     )
+  if (suite === 'mission') return <Mission circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
+  if (suite === 'ranger') return <Rangement circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} fermer={() => setDecorer(false)} />
   if (image) return <ImageCircuit circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} decors={decors} fermer={() => setImage(false)} />
@@ -434,6 +453,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         <BoutonMonte circuit={circuit} monte={monte} />
       </div>
       <Fete circuit={circuit} sansTrain={Boolean(train?.roule)} />
+      {(monte || aRangerIci) && <ApresMontage circuit={circuit} choisir={setSuite} />}
       {/* Sous le plan et l'action : au-dessus, il pousserait les commandes du train hors de l'écran. */}
       {recu === circuit.id && (
         <p className="note note-recu" role="status">
