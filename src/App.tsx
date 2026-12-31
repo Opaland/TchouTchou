@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useJeu } from './jeu/etat'
 import { dernierAjout, useMagasin, type Onglet } from './etat/magasin'
+import { useSansJeu } from './etat/pause'
 import { oublierPlace, rendrePlace, retenirPlace } from './etat/place'
 import { rangerRecompenses, useJeuTranquille } from './etat/jeuTranquille'
 import { accorder } from './etat/retour'
@@ -39,6 +40,11 @@ export function App() {
   const { onglet, ouvert, atelier, defis, collection, reves, croiser, pieceOuverte, aller } = useMagasin()
   const jeu = useJeu((s) => s.ouvert)
   const jouer = useJeu((s) => s.jouer)
+  // « Chef de gare » en pause (issue 1078) : une partie ouverte se referme, même mise en pause depuis un autre onglet.
+  const sansJeu = useSansJeu()
+  useLayoutEffect(() => {
+    if (sansJeu && jeu) useJeu.getState().quitter()
+  }, [sansJeu, jeu])
   // Atelier ou circuit ouvert : un écran de travail, où le menu se range.
   const range = atelier || defis || collection || reves || croiser || ouvert !== null
   // « Jeu tranquille » : un défi ou la collection encore ouverts se referment avant d'être peints.
@@ -118,7 +124,7 @@ export function App() {
   }, [travail])
   // Un lien de circuit illisible : on le dit, au lieu d'ouvrir l'application sans un mot.
   const [lienAbime] = useState(() => /[#&]circuit=/.test(window.location.hash) && !ouvert)
-  if (jeu) {
+  if (jeu && !sansJeu) {
     return (
       <div className="appli circuit-ouvert">
         <main>
@@ -190,10 +196,12 @@ export function App() {
             <span className="nom-wagon">{o.nom}</span>
           </button>
         ))}
-        <button type="button" className="wagon" style={{ '--teinte': '#8a4fbf' } as React.CSSProperties} onClick={() => jouer()}>
-          <Icone nom="locomotive" />
-          <span className="nom-wagon">Jouer</span>
-        </button>
+        {!sansJeu && (
+          <button type="button" className="wagon" style={{ '--teinte': '#8a4fbf' } as React.CSSProperties} onClick={() => jouer()}>
+            <Icone nom="locomotive" />
+            <span className="nom-wagon">Jouer</span>
+          </button>
+        )}
       </nav>}
     </div>
   )
