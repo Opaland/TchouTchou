@@ -110,8 +110,8 @@ test('le titre de la page dit la mission et le rangement, puis de nouveau la fic
   await expect(page).toHaveTitle('L’ovale · TchouTchou')
 })
 
-test('rangé en « Jeu tranquille », sans drapeau : la fiche le dit aussi ; une pièce reposée, on peut de nouveau ranger', async ({ page }) => {
-  await semerAuPremierChargement(page, { inventaire: CAISSE, favoris: [{ circuit: ROND, ajoute: 1 }], rangement: { circuit: 'GGGGGGGG', faits: ['courbe-grande'], fini: true } })
+test('rangé, puis remonté sans finir : la fiche ne dit plus « C’est rangé », on peut de nouveau ranger', async ({ page }) => {
+  await semerAuPremierChargement(page, { inventaire: CAISSE, favoris: [{ circuit: ROND, ajoute: 1, monte }], rangement: { circuit: 'GGGGGGGG', faits: ['courbe-grande'], fini: true } })
   await page.goto('/')
   await bouton(page, 'Mes circuits').click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le rond' }).click()
@@ -122,6 +122,7 @@ test('rangé en « Jeu tranquille », sans drapeau : la fiche le dit aussi ; une
   await bouton(page, 'Quitter le montage').click()
   await expect(bouton(page, 'Monter ce circuit').or(page.getByRole('button', { name: /^Reprendre le montage/ })).first()).toBeVisible()
   await expect(page.locator('.deja-range')).toHaveCount(0)
+  await expect(bouton(page, 'Ranger les pièces')).toBeVisible()
 })
 
 for (const largeur of [360, 390])
