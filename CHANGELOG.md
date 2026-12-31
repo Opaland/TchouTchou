@@ -50,6 +50,7 @@ en relief qui vit : temps qu’il fait, nature et poste de conduite.
 
 - **Dernier niveau sur petit téléphone** : les boutons d’aiguillage ne sont plus coupés, et la
   table de jeu est bien plus grande (issues 774 et 780).
+- **Dernier niveau, téléphone couché** : le train bleu n’est plus caché sous les commandes.
 - **Idées : chaque circuit a son petit train**, et le toucher l’ouvre en relief. Le bouton
   « Plan » reste là (issue 361).
 - **« Enregistrer » ne se coupe plus** sur la carte d’un circuit, et « Annuler » ne se cache
