@@ -253,7 +253,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .scene .rond[aria-expanded='true']:has(.dessin-loco) { background: var(--blanc); border-width: 4px; }
 .scene .rond .icone { width: 1.8rem; height: 1.8rem; }
 /* Le temps qu'il fait : une cible d'enfant à toute largeur. */
-.scene .rond.vers-meteo { min-width: 60px; min-height: 60px; font-size: 1.6rem; line-height: 1; }
+.scene .rond.vers-meteo { font-size: 1.6rem; line-height: 1; }
+/* Au doigt d’un enfant : 60 px, même là où les autres ronds rétrécissent pour tenir sur une rangée. */
+.scene.chantier .rond { min-width: 60px; min-height: 60px; }
 .scene .aide { background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: 0.85rem; }
 /* Sur un tout petit écran, elle couvrirait le quai et ses voyageurs : on tourne l'image au doigt sans qu'on le dise. */
 @media (max-width: 21rem) { .scene .commandes .aide { display: none; } }

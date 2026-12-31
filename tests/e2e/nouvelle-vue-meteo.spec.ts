@@ -128,3 +128,16 @@ test('de jour, par beau temps, le bouton du temps ne montre pas un second soleil
   await ouvrir(page)
   await expect(temps(page)).toHaveText('🌈')
 })
+
+test('à 320 px, les boutons voisins du temps font 60 px eux aussi, sans rien pousser hors de l’image (issue 1069)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telephone')
+  await page.setViewportSize({ width: 320, height: 640 })
+  await ouvrir(page)
+  const image = (await page.locator('.scene').boundingBox())!
+  for (const nom of ['Son', 'Nuit', /^Changer le temps/, 'Clochettes'] as const) {
+    const b = (await page.locator('.reglages-train').getByRole('button', { name: nom, exact: typeof nom === 'string' }).boundingBox())!
+    expect(Math.min(b.width, b.height), String(nom)).toBeGreaterThanOrEqual(59.5)
+    expect(b.x, String(nom)).toBeGreaterThanOrEqual(image.x)
+    expect(b.x + b.width, String(nom)).toBeLessThanOrEqual(image.x + image.width + 0.5)
+  }
+})
