@@ -1217,7 +1217,8 @@ main:has(.atelier) { padding-bottom: 0; }
 
 /* La feuille imprimée : une seule page, signée, avec le code qui ramène au circuit. */
 .pied-impression { display: none; }
-@page { margin: 12mm; }
+/* La feuille est pensée debout : une imprimante réglée en paysage la coupait en deux (issue 920). */
+@page { size: portrait; margin: 12mm; }
 @media print {
   :root { font-size: 11pt; background: none; }
   .page { padding: 0; gap: 0.5rem; max-width: none; }
