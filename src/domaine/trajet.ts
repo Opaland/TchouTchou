@@ -1,5 +1,6 @@
 import { avancerPartiel, echantillonner, longueurElement, longueurTotale, ORIGINE, tracer, type Catalogue, type Circuit } from './circuit'
 import { creerParcours } from './conduite'
+import { couches } from './relief'
 import type { ModeleLoco } from './locomotives'
 import { composerTrain, voiePortante, type GenreVehicule, type Materiel } from './materiel'
 
@@ -19,6 +20,8 @@ export interface PointDeTrajet {
   element: number
   /** Vrai dès qu'il touche une rampe ou un pont : il passe alors par-dessus les voies, rampe comprise. */
   enLAir: boolean
+  /** L'étage le plus haut qu'il touche, rampe comprise : 0 au sol. Les voies des étages au-dessus passent par-dessus lui. */
+  etage: number
 }
 
 export interface Trajet {
@@ -56,15 +59,19 @@ export function creerTrajet(c: Circuit, cat: Catalogue): Trajet {
     }
     return bas
   }
+  // Une rampe compte pour l'étage qu'elle atteint.
+  const etages = couches(c, cat).map((o) => Math.ceil(o / 2))
+  const etageA = (distance: number) => etages[pieceA(surLaBoucle(distance))] ?? 0
   const enPente = (distance: number) => cat.get(c.elements[pieceA(surLaBoucle(distance))]!.piece)?.genre === 'rampe'
   const a = (distance: number, demiLongueur = 0): PointDeTrajet => {
-    if (!(total > 0)) return { x: ORIGINE.x, y: ORIGINE.y, cap: ORIGINE.cap, element: 0, enLAir: false }
+    if (!(total > 0)) return { x: ORIGINE.x, y: ORIGINE.y, cap: ORIGINE.cap, element: 0, enLAir: false, etage: 0 }
     const d = surLaBoucle(distance)
     const element = pieceA(d)
     const l = longueurs[element]!
     const p = avancerPartiel(poses[element]!, c.elements[element]!, cat, l > 0 ? (d - debuts[element]!) / l : 0)
     const enLAir = p.z > DECOLLE || enPente(d - demiLongueur) || enPente(d) || enPente(d + demiLongueur)
-    return { x: p.x, y: p.y, cap: p.cap, element, enLAir }
+    const etage = enLAir ? Math.max(1, etageA(d - demiLongueur), etageA(d), etageA(d + demiLongueur)) : 0
+    return { x: p.x, y: p.y, cap: p.cap, element, enLAir, etage }
   }
   return { total, a }
 }
