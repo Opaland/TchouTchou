@@ -78,7 +78,7 @@ describe('un semis vide reste éteint', () => {
   const reseau = construireReseau(NIVEAUX[0]!.reseau, cat)
   const monter = (theme: 'metro' | 'espace' | 'campagne', nu: boolean) => {
     const scene = new Scene(moteur)
-    const decor = paysage(scene, reseau, { cx: 0, cz: 0, rayon: 60 }, [], [], nu, theme)
+    const decor = paysage(scene, reseau, { cx: 0, cz: 0, rayon: 60, largeur: 100, profondeur: 100 }, [], [], nu, theme)
     return { scene, decor }
   }
 

@@ -107,3 +107,24 @@ test('« Le train tressaute » décoché dans « Au calme » : rien ne tombe non
   await ouvrir(page)
   expect(await sonde(page)).toMatchObject({ meteo: 'pluie', averse: 0 })
 })
+
+for (const meteo of ['beau', 'brouillard']) {
+  test(`à 390 × 700, temps « ${meteo} », l’aide au doigt ne couvre pas « En chantier »`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 })
+    await choisir(page, meteo)
+    await ouvrir(page)
+    const chantier = (await page.getByText('En chantier : des boutons manquent.').boundingBox())!
+    // Faute de place, l'aide peut se taire ; montrée, elle ne mord pas sur l'avis.
+    for (const aide of await page.getByText('Un doigt : tourner').all()) {
+      if (!(await aide.isVisible())) continue
+      const a = (await aide.boundingBox())!
+      const couverts = a.y < chantier.y + chantier.height && chantier.y < a.y + a.height && a.x < chantier.x + chantier.width && chantier.x < a.x + a.width
+      expect(couverts, JSON.stringify({ a, chantier })).toBe(false)
+    }
+  })
+}
+
+test('de jour, par beau temps, le bouton du temps ne montre pas un second soleil à côté de « Nuit »', async ({ page }) => {
+  await ouvrir(page)
+  await expect(temps(page)).toHaveText('🌈')
+})
