@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compter, dejaPoses, nombreDeRails, type Circuit } from '../../src/domaine/circuit'
+import { avancerPartiel, compter, dejaPoses, nombreDeRails, tracer, type Circuit } from '../../src/domaine/circuit'
 import { RIEN } from '../../src/domaine/coloriage'
 import { barreEchelle, etapesDeMontage, planNumerote, tropFin, VOIE_MIN } from '../../src/domaine/numeros'
 import { compterPas } from '../../src/domaine/montage'
@@ -76,5 +76,41 @@ describe('les numéros du plan imprimé', () => {
     const debut = performance.now()
     planNumerote(c, cat, CAISSE, 40, RIEN, 0, PAGE)
     expect(performance.now() - debut).toBeLessThan(3000)
+  })
+
+  /** Les axes de tous les rails sur la feuille, tous les cinq millimètres environ, lus à part du placement. */
+  const axes = (c: Circuit, sens: number) => {
+    const { poses } = tracer(c, cat)
+    const [co, si] = [Math.cos((sens * Math.PI) / 180), Math.sin((sens * Math.PI) / 180)]
+    return c.elements.flatMap((el, rang) => Array.from({ length: 41 }, (_, i) => {
+      const p = avancerPartiel(poses[rang]!, el, cat, i / 40)
+      return { rang, x: p.x * co + p.y * si, y: p.x * si - p.y * co }
+    }))
+  }
+  const LONG_PONT = circuit('CCDDLLCDDCDDMCLLCNGGCGGCGGLL')
+  describe.each([['le huit', HUIT], ['le huit allongé', LONG_PONT], ['le croisement', CROISEMENT], ['toutes les pièces', TOUT], ['soixante-huit rails', GRAND]])('%s', (_, c) => {
+    it.each([[0, 105], [90, 105], [37, 238], [0, 238]])('tourné de %i degrés, sur %i mm : aucun numéro ne désigne le rail d’un autre', (sens, hauteur) => {
+      const p = planNumerote(c, cat, CAISSE, 40, RIEN, sens, { largeur: 186, hauteur })
+      // Illisible à côté de la liste, le grand circuit a sa feuille : ce plan-là ne s'imprime pas.
+      if (hauteur === 105 && c === GRAND && !p.lisible) return
+      expect(p.lisible).toBe(true)
+      const tous = axes(c, sens)
+      const deja = dejaPoses(c.elements)
+      const n = c.elements.length
+      expect(p.numeros).toHaveLength(etapesDeMontage(c, cat, CAISSE).length)
+      for (const m of p.numeros) {
+        const couverts = tous.filter((a) => Math.abs(a.x - m.x) < m.l / 2 && Math.abs(a.y - m.y) < m.h / 2)
+        if (m.appui) {
+          expect(couverts, `l’appui ${m.n}`).toEqual([])
+          expect(m.rappel, `l’appui ${m.n} a son trait`).toBeDefined()
+          continue
+        }
+        // Un Y repris au second passage est la même pièce que celui du premier.
+        const etrangers = couverts.filter((a) => !deja.has(a.rang) && a.rang !== m.rang && ![1, n - 1].includes(Math.abs(a.rang - m.rang)))
+        expect(etrangers, `le rail ${m.n}`).toEqual([])
+        const surSaPiece = m.rappel ?? m
+        expect(Math.min(...tous.filter((a) => a.rang === m.rang).map((a) => Math.hypot(a.x - surSaPiece.x, a.y - surSaPiece.y))), `le rail ${m.n} sur sa pièce`).toBeLessThan(20)
+      }
+    })
   })
 })

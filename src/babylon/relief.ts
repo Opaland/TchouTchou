@@ -38,6 +38,7 @@ import { HABITS } from '../vues/couleurs'
 import { ouvrir, type Point3 } from './cadrage'
 import { creerConduite, type Conduite, type Oreille } from './conduite'
 import { creerPaysage } from './paysage'
+import { aLEcran, bienVue, commandesPosees, type Projection, type Rectangle } from './bien-vue'
 import { donnerSurprises, placerSurprise, type GenreSurprise } from '../domaine/surprises'
 import { montrerSurprises } from './surprendre'
 import { TRIANGLES, viseeDe } from './surprises'
@@ -81,8 +82,8 @@ export interface SondeRelief {
   /** Le point regardé, et de combien il peut s'éloigner du milieu, en millimètres. */
   cible: { x: number; y: number; portee: number }
   gare: EtatGare | null
-  /** La surprise du paysage, s'il y en a une : ce qu'on en voit, de 0 à 1, et où, en pixels CSS. */
-  surprise: { genre: GenreSurprise; part: number; x: number; y: number } | null
+  /** La surprise du paysage, s'il y en a une : ce qu'on en voit, de 0 à 1, où elle est et la place qu'elle prend, en pixels CSS. */
+  surprise: { genre: GenreSurprise; part: number; x: number; y: number; cadres: Rectangle[] } | null
   /** Le train, lu sur les objets dessinés : vitesse et chemin en millimètres, et chaque véhicule projeté en pixels CSS. */
   /** Ce que le pays montre, projeté en pixels CSS, et ce qui y bouge ; `sautPx` : le saut des bêtes, en pixels. */
   paysage: { reperes: [string, number, number][]; betes: number; vache: number; elan: { ferme: number; vache: number }; sautPx: number; ailes: number; canards: number; surLeQuai: number; enMontee: number; signal: boolean }
@@ -238,7 +239,11 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   const train = creerTrain(scene, circuit, cat, { ...garde, modele: o.modele ?? MODELE_DEFAUT, materiel: o.materiel ?? MATERIEL_VIDE, nuit })
   const roulants = train?.maillages ?? []
   // De temps en temps, une surprise ; aucune si les mouvements sont réduits, ou les secousses arrêtées dans « Au calme ».
-  const surprises = donnerSurprises(montrerSurprises(scene), (genre, alea) => placerSurprise(genre, circuit, cat, largeur, decor, jouets, alea), !garde.secousses)
+  const surprises = donnerSurprises(montrerSurprises(scene), (genre, alea) => {
+    const commandes = commandesPosees(toile)
+    const image = { largeur: toile.clientWidth, hauteur: toile.clientHeight }
+    return placerSurprise(genre, circuit, cat, largeur, decor, jouets, alea, (s) => bienVue(s, image, commandes, projeterMm))
+  }, !garde.secousses)
 
   // Des voyageurs attendent sur le quai ; ils montent quand le train s'arrête devant eux, et d'autres arrivent quand il est reparti.
   const arret = train && arretEnGare(circuit, cat, decor)
@@ -458,6 +463,11 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
 
   /** Un point de la scène, en pixels CSS de la toile ; `z` passe 1 derrière l'œil. */
   const projeter = (p: Vector3) => Vector3.Project(p, Matrix.IdentityReadOnly, scene.getTransformMatrix(), camera.viewport.toGlobal(toile.clientWidth, toile.clientHeight))
+  /** La même, pour un point donné en millimètres, hauteur au milieu. */
+  const projeterMm: Projection = ([x, haut, z]) => {
+    const p = projeter(auSol(x, -z, haut))
+    return p.z < 1 ? p : null
+  }
   const dansLImage = (p: Vector3) => {
     const { x, y, z } = projeter(p)
     return z < 1 && x > 0 && y > 0 && x < toile.clientWidth && y < toile.clientHeight
@@ -540,7 +550,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       const [sx, sy, sz] = surprise ? viseeDe(surprise) : [0, 0, 0]
       const vue = projeter(auSol(sx, -sz, sy))
       return {
-        surprise: surprise && { genre: surprise.genre, part: surprise.part, x: Math.round(vue.x), y: Math.round(vue.y) },
+        surprise: surprise && { genre: surprise.genre, part: surprise.part, x: Math.round(vue.x), y: Math.round(vue.y), cadres: aLEcran(surprise, projeterMm) ?? [] },
         images: socle.images,
         prete: scene.isReady(),
         ips: socle.ips,

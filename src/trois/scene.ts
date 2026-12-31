@@ -19,6 +19,7 @@ import type { Inventaire } from '../domaine/pieces'
 import { placerCoffret } from '../domaine/coffret'
 import { donnerSurprises, placerSurprise, type GenreSurprise } from '../domaine/surprises'
 import { adoucir, CHAMP } from '../domaine/vue-douce'
+import { aLEcran, bienVue, commandesPosees, type Projection, type Rectangle } from '../babylon/bien-vue'
 import { PLAFOND, TRIANGLES, viseeDe } from '../babylon/surprises'
 import { montrerSurprises } from './surprises'
 import { appuisPoses } from '../domaine/validation'
@@ -105,8 +106,8 @@ export interface Sonde {
   paysage: { betes: number; sautPx: number; ailes: number; canards: number }
   /** Dans la locomotive : le champ de vision en degrés, et où tombe l'horizon, de 0 (en haut de l'image) à 1. */
   cabine: { douce: boolean; champ: number; horizon: number }
-  /** La surprise du paysage, s'il y en a une : ce qu'on en voit, de 0 à 1, et où, en pixels CSS. */
-  surprise: { genre: GenreSurprise; part: number; x: number; y: number } | null
+  /** La surprise du paysage, s'il y en a une : ce qu'on en voit, de 0 à 1, où elle est et la place qu'elle prend, en pixels CSS. */
+  surprise: { genre: GenreSurprise; part: number; x: number; y: number; cadres: Rectangle[] } | null
   /** Le jeu de la gare : où s'arrêter, de combien la locomotive a dépassé le milieu du quai, et le voyage. `null` sans gare le long de la voie. */
   gare: (EtatGare & { arret: number; ecart: number; surLeQuai: number; enMontee: number; signal: boolean }) | null
 }
@@ -380,7 +381,12 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   reperes.push(...coffret.reperes)
   // De temps en temps, une surprise ; aucune si les mouvements sont réduits, ou les secousses arrêtées dans « Au calme ».
   const vueSurprises = montrerSurprises(decor)
-  const surprises = donnerSurprises(vueSurprises, (genre, alea) => placerSurprise(genre, circuit, cat, largeur, decorPose, placerCoffret(circuit, cat, largeur, decorPose), alea), !bouge.secousses)
+  const surprises = donnerSurprises(vueSurprises, (genre, alea) => {
+    // Depuis la locomotive, l'image change à chaque mètre : la place se juge en vue d'ensemble seulement.
+    const commandes = vue === 'ensemble' ? commandesPosees(toile) : null
+    const image = { largeur: toile.clientWidth, hauteur: toile.clientHeight }
+    return placerSurprise(genre, circuit, cat, largeur, decorPose, placerCoffret(circuit, cat, largeur, decorPose), alea, (s) => commandes === null || bienVue(s, image, commandes, projeterMm))
+  }, !bouge.secousses)
 
   // Le chemin du train : points réguliers le long de la voie, sur le dessus du rail.
   const points = echantillonner(circuit, cat, 6)
@@ -574,6 +580,11 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   let cote = 1
   let penchee = 1
   const projete = new THREE.Vector3()
+  /** Un point en millimètres, là où il tombe sur la toile en ce moment, en pixels CSS. */
+  const projeterMm: Projection = (p) => {
+    projete.set(...p).project(camera)
+    return projete.z > 1 ? null : { x: ((projete.x + 1) / 2) * toile.clientWidth, y: ((1 - projete.y) / 2) * toile.clientHeight }
+  }
   const avantLoco = new THREE.Vector3()
   const dessin = { appels: 0, triangles: 0 }
   /** L'image la plus coûteuse vue jusqu'ici, sans surprise : depuis la locomotive, on n'en voit qu'une partie. */
@@ -999,7 +1010,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         paysage: { ...pays.mouvements(), sautPx: (pixelsPour100() * pays.mouvements().betes) / 100 },
         coupOeil,
         cabine: { douce: adoucie(), champ: camera.fov, horizon: 0.5 + (Math.tan(Math.asin(camera.getWorldDirection(projete).y)) / Math.tan((camera.fov * Math.PI) / 360)) / 2 },
-        surprise: surprise && { genre: surprise.genre, part: surprise.part, x: vuSurprise![1], y: vuSurprise![2] },
+        surprise: surprise && { genre: surprise.genre, part: surprise.part, x: vuSurprise![1], y: vuSurprise![2], cadres: aLEcran(surprise, projeterMm) ?? [] },
         oeil: regard(),
         gare: arret === null ? null : { ...voyage, tours: toursFaits, arret, ecart: ecartAuQuai(distance, arret, parcours.total), surLeQuai: pays.voyageursVisibles(), enMontee: pays.voyageursEnMontee(), signal: pays.signalVisible() },
       }

@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import type { Morceau } from '../domaine/coloriage'
 import { chemin } from '../domaine/contours'
@@ -32,7 +33,7 @@ function filBlanc(m: Morceau): string {
   return g && d ? chemin({ points: g.points.map(([x, y], i) => [(x + d.points[i]![0]) / 2, (y + d.points[i]![1]) / 2] as const), ouvert: true }) : ''
 }
 
-function Dessin({ plan, place, titre }: { plan: PlanNumerote; place: { largeur: number; hauteur: number }; titre: string }) {
+function Dessin({ plan, place, titre, barree = true }: { plan: PlanNumerote; place: { largeur: number; hauteur: number }; titre: string; barree?: boolean }) {
   const { boite, echelle: k, trait, corps } = plan
   const barre = barreEchelle(k, place.largeur)
   const [bx, by] = [boite.minX + 3 * k, boite.maxY - (BANDE - 4.5) * k]
@@ -57,6 +58,16 @@ function Dessin({ plan, place, titre }: { plan: PlanNumerote; place: { largeur: 
           {m.niveau === 'haut' && m.rang !== undefined && <path d={filBlanc(m)} fill="none" stroke="#ffffff" strokeWidth={plan.voie * 0.16} strokeDasharray="26 16" strokeLinecap="butt" />}
         </g>
       ))}
+      {plan.numeros.map((n) =>
+        n.rappel ? (
+          <g key={n.n} data-rappel={n.n}>
+            <path d={`M${n.x.toFixed(1)} ${n.y.toFixed(1)}L${n.rappel.x.toFixed(1)} ${n.rappel.y.toFixed(1)}`} stroke="#ffffff" strokeWidth={trait * 3.4} />
+            <path d={`M${n.x.toFixed(1)} ${n.y.toFixed(1)}L${n.rappel.x.toFixed(1)} ${n.rappel.y.toFixed(1)}`} stroke="#000000" strokeWidth={trait * 1.2} />
+            <circle cx={n.rappel.x} cy={n.rappel.y} r={trait * 2.4} fill="#000000" stroke="#ffffff" strokeWidth={trait * 0.8} />
+          </g>
+        ) : null,
+      )}
+      {/* Après les traits de rappel : le rond bleu du pilier reste entier au bout du sien. */}
       {plan.piliers.map((p, i) => (
         <circle key={i} cx={p.x} cy={p.y} r={plan.voie * 0.24} fill="#2a5fb0" stroke="#ffffff" strokeWidth={trait} />
       ))}
@@ -71,12 +82,14 @@ function Dessin({ plan, place, titre }: { plan: PlanNumerote; place: { largeur: 
           </g>
         )
       })}
-      <g data-echelle={barre}>
-        <path d={`M${bx} ${by - 1.2 * k}V${by}H${bx + barre}V${by - 1.2 * k}`} fill="none" stroke="#000000" strokeWidth={0.35 * k} />
-        <text x={bx + barre + 1.5 * k} y={by} fontSize={2.8 * k} fill="#000000">
-          {barre >= 1000 ? `${barre / 1000}\u00a0m au sol` : `${barre / 10}\u00a0cm au sol`}
-        </text>
-      </g>
+      {barree && (
+        <g data-echelle={barre}>
+          <path d={`M${bx} ${by - 1.2 * k}V${by}H${bx + barre}V${by - 1.2 * k}`} fill="none" stroke="#000000" strokeWidth={0.35 * k} />
+          <text x={bx + barre + 1.5 * k} y={by} fontSize={2.8 * k} fill="#000000">
+            {barre >= 1000 ? `${barre / 1000}\u00a0m au sol` : `${barre / 10}\u00a0cm au sol`}
+          </text>
+        </g>
+      )}
     </svg>
   )
 }
@@ -93,13 +106,41 @@ interface Props {
 }
 
 /**
+ * Vrai le temps d'imprimer. Le navigateur prévient juste avant de mettre en page, que l'impression vienne du bouton,
+ * du clavier ou d'un PDF : ce qui ne sert qu'à la feuille se dessine à ce moment-là, avant de rendre la main. Une autre
+ * feuille de la page (`data-imprime`) ne le demande pas.
+ */
+function useImpression(): boolean {
+  const [imprime, setImprime] = useState(false)
+  useEffect(() => {
+    const papier = window.matchMedia('print')
+    const avant = () => {
+      if (!document.documentElement.dataset.imprime) flushSync(() => setImprime(true))
+    }
+    const suivre = () => (papier.matches ? avant() : setImprime(false))
+    window.addEventListener('beforeprint', avant)
+    window.addEventListener('afterprint', suivre)
+    papier.addEventListener('change', suivre)
+    return () => {
+      window.removeEventListener('beforeprint', avant)
+      window.removeEventListener('afterprint', suivre)
+      papier.removeEventListener('change', suivre)
+    }
+  }, [])
+  return imprime
+}
+
+/**
  * Le plan de la feuille imprimée, chaque pièce avec son numéro dans le guide. Un circuit trop grand pour partager la
  * feuille avec la liste y garde un petit plan d'ensemble, et `feuille` donne la sienne, à mettre après.
+ * `null` tant qu'on n'imprime pas : sur un grand circuit, placer les numéros prend plusieurs secondes à un vieux téléphone.
  */
 export function usePlanImprime({ circuit, origine, cat, largeur, tunnel, decors, hauteur }: Props) {
   const caisse = useCaisseDesAppuis(cat)
   const sens = useSens(circuit, cat, largeur, false, origine)
+  const enCours = useImpression()
   return useMemo(() => {
+    if (!enCours) return null
     const poses = composer({ circuit, cat, largeur, tunnel, caisse, decors, origine })
     const dessiner = (haut: number, tour: number, numeros = true) => planNumerote(circuit, cat, caisse, largeur, poses, tour, { largeur: LARGEUR, hauteur: haut }, numeros)
     const titre = `Plan numéroté du circuit ${circuit.nom}`
@@ -116,7 +157,16 @@ export function usePlanImprime({ circuit, origine, cat, largeur, tunnel, decors,
       feuille: cadre(dessiner(HAUTEUR, tourne < droit * 0.9 ? sens + 90 : sens), HAUTEUR),
       avecAppuis: poses.piliers.length + poses.portent.length > 0,
     }
-  }, [circuit, origine, cat, largeur, tunnel, decors, hauteur, caisse, sens])
+  }, [enCours, circuit, origine, cat, largeur, tunnel, decors, hauteur, caisse, sens])
+}
+
+/** Le même dessin sur fond blanc, sans numéros ni échelle : pour une feuille où l'enfant mesure lui-même. `hauteur` en millimètres. */
+export function PlanBlanc({ circuit, origine, cat, largeur, hauteur }: Pick<Props, 'circuit' | 'origine' | 'cat' | 'largeur' | 'hauteur'>) {
+  const caisse = useCaisseDesAppuis(cat)
+  const sens = useSens(circuit, cat, largeur, false, origine)
+  const place = { largeur: LARGEUR, hauteur }
+  const plan = planNumerote(circuit, cat, caisse, largeur, composer({ circuit, cat, largeur, caisse, origine }), sens, place, false)
+  return <Dessin plan={plan} place={place} titre={`Plan du circuit ${circuit.nom}`} barree={false} />
 }
 
 /** Comment lire les numéros. */
