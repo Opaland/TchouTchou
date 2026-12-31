@@ -149,7 +149,9 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
 
   const ambiance = prefs.volumes.ambiance !== 'coupe'
   // On est arrivé ici par un appui : le navigateur laisse partir le son, et le train s'entend dès qu'on le regarde.
+  // Sans image 3D, pas de son : aucun bouton ne le ferait taire (issue 966).
   useEffect(() => {
+    if (panne) return
     const depart = lirePreferences()
     if (depart.son && navigator.userActivation?.hasBeenActive) son.current ??= creerSon(depart.modele, { ambiance: depart.volumes.ambiance !== 'coupe', nuit: depart.nuit })
     const veille = () => son.current?.definirPause(document.hidden || !enVue.current)
@@ -165,7 +167,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
       son.current?.fermer()
       son.current = null
     }
-  }, [])
+  }, [panne])
   useEffect(() => son.current?.definirAmbiance(ambiance, nuit), [ambiance, nuit])
   useEffect(() => son.current?.definirVoie({ clochette, passage }), [clochette, passage])
   // On entend monter les voyageurs.

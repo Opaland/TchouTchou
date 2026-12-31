@@ -1,5 +1,5 @@
 import type { Allure } from './conduite'
-import { avancerVoyage, debutVoyage, ecartAuQuai, passages, vitesseVersLeQuai, type Voyage } from './gare'
+import { avancerVoyage, debutVoyage, ecartAuQuai, justePasse, passages, vitesseVersLeQuai, type Voyage } from './gare'
 
 /**
  * Le service de la gare, image après image : le train envoyé à la gare y va et s'y arrête tout seul ; celui qu'on
@@ -17,6 +17,8 @@ export interface EtatGare extends Voyage {
   tours: number
   /** `va` : envoyé à la gare. `glisse` : on l'a arrêté juste avant, il finit le long du quai. */
   route: 'libre' | 'va' | 'glisse'
+  /** Envoyé à la gare alors qu'il y était déjà : il fait un tour entier, et on le dit (issue 418). */
+  tourEntier?: true
 }
 
 export interface ServiceGare {
@@ -42,6 +44,8 @@ export function creerServiceGare(arret: number, tour: number, longueur: number):
   let insiste = false
   let allure: Allure = 'arret'
   let versQuai: number | null = null
+  /** Immobile au quai, ou juste après, à la dernière image. */
+  let dejaPasse = false
 
   return {
     get etat() {
@@ -50,12 +54,12 @@ export function creerServiceGare(arret: number, tour: number, longueur: number):
     demander() {
       if (etat.route === 'glisse') insiste = true
       if (etat.route !== 'libre' || repit > 0) return false
-      etat = { ...etat, route: 'va' }
+      etat = { ...etat, route: 'va', ...(dejaPasse && { tourEntier: true }) }
       return true
     },
     liberer() {
       freine = false
-      if (etat.route === 'va') etat = { ...etat, route: 'libre' }
+      if (etat.route === 'va') etat = { ...etat, route: 'libre', tourEntier: undefined }
     },
     conduire(distance, vitesse, demandee) {
       const approche = vitesseVersLeQuai(ecartAuQuai(distance, arret, tour), vitesse)
@@ -68,6 +72,7 @@ export function creerServiceGare(arret: number, tour: number, longueur: number):
     constater(distance, vitesse, dt) {
       const avant = etat
       repit = Math.max(0, repit - dt)
+      dejaPasse = vitesse < IMMOBILE && justePasse(ecartAuQuai(distance, arret, tour), longueur)
       aRoule ||= vitesse > IMMOBILE
       const arrive = freine && versQuai === null && vitesse < IMMOBILE
       let { route } = etat
@@ -84,10 +89,10 @@ export function creerServiceGare(arret: number, tour: number, longueur: number):
         }
         route = glisse ? 'glisse' : 'libre'
       }
-      const { voyageurs, attendent, montes } = aRoule ? avancerVoyage(etat, distance, vitesse, arret, tour, longueur) : etat
+      const { voyageurs, attendent, montes, depasse } = aRoule ? avancerVoyage(etat, distance, vitesse, arret, tour, longueur) : etat
       const tours = Math.max(0, passages(distance, arret, tour) - 1)
-      const change = voyageurs !== avant.voyageurs || attendent !== avant.attendent || montes !== avant.montes || tours !== avant.tours || route !== avant.route
-      if (change) etat = { voyageurs, attendent, montes, tours, route }
+      const change = voyageurs !== avant.voyageurs || attendent !== avant.attendent || montes !== avant.montes || depasse !== avant.depasse || tours !== avant.tours || route !== avant.route
+      if (change) etat = { voyageurs, attendent, montes, tours, route, ...(depasse && { depasse }), ...(route === 'va' && avant.tourEntier && { tourEntier: true }) }
       return { change, arrive }
     },
   }

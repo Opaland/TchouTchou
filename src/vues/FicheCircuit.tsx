@@ -42,6 +42,7 @@ import { useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
 import { useTrain } from './PlanAnime'
 import { aUnTour } from './TrainPlan'
 import { Legende, Plan2D } from './Plan2D'
+import { direSpeciales, speciales } from './speciales'
 import { poseDe } from './pose'
 import { typo } from './typo'
 import '../styles/fiche.css'
@@ -200,6 +201,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const tunnels = tunnelsVoulus(inventaire, useMagasin((s) => s.voulu))
   // Ce qui est posé et dessiné ; un tunnel sans droite reste gardé, mais ne sort pas de la caisse.
   const dessines = useMemo(() => situer(decors, suivi, cat, cotes.largeur, circuit), [decors, suivi, cat, cotes.largeur, circuit])
+  const particulieres = useMemo(() => speciales(suivi, cat, dessines), [suivi, cat, dessines])
   const tunnelsALaMain = dessines.filter((d) => d.genre === 'tunnel').length
   const caisse = useCaisseDesAppuis(cat)
   // Le même compte que le guide : les appuis du pont ont leur étape.
@@ -394,7 +396,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
       {mode === 'plan' ? (
         <div className="tapis">
-          <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} train={train} decors={decors} origine={circuit} />
+          <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}${direSpeciales(particulieres)}`} tunnel={abris} train={train} decors={decors} origine={circuit} />
         </div>
       ) : (
         <div className="tapis">
@@ -402,7 +404,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             {nouvelle && mode === 'ensemble' ? (
               <VueChantier circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} regard={regard} />
             ) : (
-              <Vue3D circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} regard={aComparer ? regard : undefined} />
+              <Vue3D circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} changerVue={setMode} regard={aComparer ? regard : undefined} />
             )}
           </Suspense>
         </div>
@@ -423,7 +425,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </p>
         {mode === 'plan' && boutonTrain}
       </div>
-      <Legende presents={infos.presents} />
+      <Legende presents={infos.presents} pieces={particulieres} />
       {croise && infos.defauts.length === 0 && (
         <p className="note">
           {typo('Dans un Y, le train change de côté : à chaque tour, il passe deux fois sur les deux Y. Ce circuit n’a pas encore été monté en entier avec de vrais rails.')}
