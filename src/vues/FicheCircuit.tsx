@@ -1,5 +1,5 @@
 import { useJeu } from '../jeu/etat'
-import { lazy, Suspense, useEffect, useMemo, useState, useRef } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, useRef, type CSSProperties } from 'react'
 import { enBiais, nombreDeRails, type Circuit, type Element } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
@@ -410,7 +410,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       {/* À l'impression, ni la vue en relief ni le plan de l'écran : le plan numéroté, sur fond blanc. */}
       {imprime && (
         <>
-          <div className={mode === 'plan' ? 'pour-impression plan-imprime' : 'tapis pour-impression plan-imprime'} data-ensemble={imprime.feuille ? '' : undefined}>
+          <div className={mode === 'plan' ? 'pour-impression plan-imprime' : 'tapis pour-impression plan-imprime'} data-ensemble={imprime.feuille ? '' : undefined} style={{ '--haut-plan': `${imprime.haut}mm` } as CSSProperties}>
             {imprime.petit}
           </div>
           <CleDesNumeros avecAppuis={imprime.avecAppuis} ailleurs={imprime.feuille !== null} />

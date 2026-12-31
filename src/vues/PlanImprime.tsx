@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { Catalogue, Circuit } from '../domaine/circuit'
-import type { Morceau } from '../domaine/coloriage'
+import { filDuHaut, PART_FIL, POINTILLE } from '../domaine/coloriage'
 import { chemin } from '../domaine/contours'
 import type { DecorPose } from '../domaine/decor-pose'
 import { BANDE, barreEchelle, planNumerote, tropFin, type PlanNumerote } from '../domaine/numeros'
@@ -24,18 +24,18 @@ const HAUTEUR = 238
  */
 export function hauteurDuPlan({ piece, alerte, compte }: { piece: boolean; alerte: boolean; compte: boolean }): number {
   // Avec le tableau, ce qui manque n'est dit que par lui.
-  return 105 - (piece ? 30 : 0) - (compte ? 15 : alerte ? 15 : 0)
+  const plus = compte || alerte
+  // Avec la pièce de la maison en plus, il ne reste qu'une bande : des numéros prévus pour davantage y rétréciraient.
+  return 105 - (piece ? 30 : 0) - (plus ? 15 : 0) - (piece && plus ? 15 : 0)
 }
 
-/** Le trait blanc qui court sur les rails du haut, entre leurs deux rainures. */
-function filBlanc(m: Morceau): string {
-  const [g, d] = m.rail.filter((f) => f.rainure)
-  return g && d ? chemin({ points: g.points.map(([x, y], i) => [(x + d.points[i]![0]) / 2, (y + d.points[i]![1]) / 2] as const), ouvert: true }) : ''
-}
+/** La hauteur qu'occupe ce plan sur toute la largeur de la feuille, A4 ou américaine : au-delà, un circuit tout plat n'aurait que du blanc. En millimètres. */
+const LARGEUR_LETTRE = 192
+const hautUtile = ({ boite }: PlanNumerote) => Math.ceil((LARGEUR_LETTRE * (boite.maxY - boite.minY)) / (boite.maxX - boite.minX))
 
-function Dessin({ plan, place, titre, barree = true }: { plan: PlanNumerote; place: { largeur: number; hauteur: number }; titre: string; barree?: boolean }) {
+function Dessin({ plan, titre, barree = true }: { plan: PlanNumerote; titre: string; barree?: boolean }) {
   const { boite, echelle: k, trait, corps } = plan
-  const barre = barreEchelle(k, place.largeur)
+  const barre = barreEchelle(k, (boite.maxX - boite.minX) / k)
   const [bx, by] = [boite.minX + 3 * k, boite.maxY - (BANDE - 4.5) * k]
   return (
     <svg viewBox={`${boite.minX.toFixed(1)} ${boite.minY.toFixed(1)} ${(boite.maxX - boite.minX).toFixed(1)} ${(boite.maxY - boite.minY).toFixed(1)}`} role="img" aria-label={titre}>
@@ -55,7 +55,9 @@ function Dessin({ plan, place, titre, barree = true }: { plan: PlanNumerote; pla
                 />
               )),
           )}
-          {m.niveau === 'haut' && m.rang !== undefined && <path d={filBlanc(m)} fill="none" stroke="#ffffff" strokeWidth={plan.voie * 0.16} strokeDasharray="26 16" strokeLinecap="butt" />}
+          {filDuHaut(m).map((f, i) => (
+            <path key={`fil${i}`} d={chemin(f)} fill="none" stroke="#ffffff" strokeWidth={plan.voie * PART_FIL} strokeDasharray={POINTILLE} strokeLinecap="butt" />
+          ))}
         </g>
       ))}
       {plan.numeros.map((n) =>
@@ -144,18 +146,24 @@ export function usePlanImprime({ circuit, origine, cat, largeur, tunnel, decors,
     const poses = composer({ circuit, cat, largeur, tunnel, caisse, decors, origine })
     const dessiner = (haut: number, tour: number, numeros = true) => planNumerote(circuit, cat, caisse, largeur, poses, tour, { largeur: LARGEUR, hauteur: haut }, numeros)
     const titre = `Plan numéroté du circuit ${circuit.nom}`
-    const cadre = (plan: PlanNumerote, haut: number, nom = titre) => <Dessin plan={plan} place={{ largeur: LARGEUR, hauteur: haut }} titre={nom} />
+    const cadre = (plan: PlanNumerote, nom = titre) => <Dessin plan={plan} titre={nom} />
     // On juge sur la feuille ordinaire : la pièce de la maison ou le tableau, cochés en plus, ne font pas une feuille de plus.
     const seule = hauteurDuPlan({ piece: false, alerte: false, compte: false })
     // Les numéros coûtent bien plus que le plan : on ne les place que s'ils servent.
     const grand = tropFin(dessiner(seule, sens, false), largeur) || !dessiner(seule, sens).lisible
-    if (!grand) return { petit: cadre(dessiner(hauteur, sens), hauteur), feuille: null, avecAppuis: poses.piliers.length + poses.portent.length > 0 }
+    const avecAppuis = poses.piliers.length + poses.portent.length > 0
+    if (!grand) {
+      const plan = dessiner(hauteur, sens)
+      return { petit: cadre(plan), haut: hautUtile(plan), feuille: null, avecAppuis }
+    }
     // Sur sa feuille, il se met dans le sens qui le montre le plus gros.
     const [droit, tourne] = [sens, sens + 90].map((tour) => dessiner(HAUTEUR, tour, false).echelle) as [number, number]
+    const ensemble = dessiner(Math.min(hauteur, 60), sens, false)
     return {
-      petit: cadre(dessiner(Math.min(hauteur, 60), sens, false), Math.min(hauteur, 60), `Plan d’ensemble du circuit ${circuit.nom}`),
-      feuille: cadre(dessiner(HAUTEUR, tourne < droit * 0.9 ? sens + 90 : sens), HAUTEUR),
-      avecAppuis: poses.piliers.length + poses.portent.length > 0,
+      petit: cadre(ensemble, `Plan d’ensemble du circuit ${circuit.nom}`),
+      haut: hautUtile(ensemble),
+      feuille: cadre(dessiner(HAUTEUR, tourne < droit * 0.9 ? sens + 90 : sens)),
+      avecAppuis,
     }
   }, [enCours, circuit, origine, cat, largeur, tunnel, decors, hauteur, caisse, sens])
 }
@@ -164,9 +172,8 @@ export function usePlanImprime({ circuit, origine, cat, largeur, tunnel, decors,
 export function PlanBlanc({ circuit, origine, cat, largeur, hauteur }: Pick<Props, 'circuit' | 'origine' | 'cat' | 'largeur' | 'hauteur'>) {
   const caisse = useCaisseDesAppuis(cat)
   const sens = useSens(circuit, cat, largeur, false, origine)
-  const place = { largeur: LARGEUR, hauteur }
-  const plan = planNumerote(circuit, cat, caisse, largeur, composer({ circuit, cat, largeur, caisse, origine }), sens, place, false)
-  return <Dessin plan={plan} place={place} titre={`Plan du circuit ${circuit.nom}`} barree={false} />
+  const plan = planNumerote(circuit, cat, caisse, largeur, composer({ circuit, cat, largeur, caisse, origine }), sens, { largeur: LARGEUR, hauteur }, false)
+  return <Dessin plan={plan} titre={`Plan du circuit ${circuit.nom}`} barree={false} />
 }
 
 /** Comment lire les numéros. */
