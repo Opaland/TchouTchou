@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Circuit } from '../../src/domaine/circuit'
 import { decoder } from '../../src/domaine/partage'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
-import { devinette, enLocomotives, LOCOMOTIVE_MM, portee, repere } from '../../src/domaine/portee'
+import { contreLeMur, devinette, enLocomotives, LOCOMOTIVE_MM, portee, repere } from '../../src/domaine/portee'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
 const circuit = (code: string): Circuit => ({ id: code, nom: code, elements: decoder(code)! })
@@ -20,8 +20,30 @@ describe('la portée', () => {
     expect(d.voie).toEqual({ locomotives: 33, cm: 211 })
     expect(d.repere).toBe(10)
   })
+  it('un croisement repasse sur ses Y : leur voie ne se compte qu’une fois', () => {
+    expect(devinette(circuit('XWLCCCTeDDDDDLCGLwxLCCCTEGGGGGLCDL'), cat, 40).voie.cm).toBe(482)
+  })
   it('une locomotive en vaut une', () => {
     expect(enLocomotives(LOCOMOTIVE_MM)).toBe(1)
+  })
+})
+
+describe('le dessin du mur', () => {
+  it('le circuit touche le mur par son petit côté, et son rail le plus loin est au bout de la flèche', () => {
+    for (const code of ['LLGGGGLLGGGG', 'GGLLGGGGLLGG', 'LLLLGGLLLGGLGGDDLGGLGG', 'GGGGGGGG'])
+      for (const rotation of [0, 90, 45]) {
+        const c = circuit(code)
+        const d = contreLeMur(c, cat, 40, rotation)
+        const bornes = (v: number[]) => [Math.min(...v), Math.max(...v)] as const
+        const [x0, x1] = bornes(d.points.map((p) => p.x))
+        const [y0, y1] = bornes(d.points.map((p) => p.y))
+        expect(d.longueur).toBeCloseTo(portee(c, cat, 40, rotation), 5)
+        expect(d.longueur).toBeGreaterThanOrEqual(d.hauteur)
+        expect(x0).toBeCloseTo(20, 5)
+        expect(y0).toBeCloseTo(20, 5)
+        expect(x1).toBeCloseTo(d.longueur - 20, 5)
+        expect(y1).toBeCloseTo(d.hauteur - 20, 5)
+      }
   })
 })
 

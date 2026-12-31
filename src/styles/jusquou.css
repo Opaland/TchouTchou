@@ -6,6 +6,11 @@
 .carte-jusquou .question, .carte-jusquou .verdict { font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
 .carte-jusquou .verdict { color: var(--vert); }
 .carte-jusquou .verdict:focus { outline: none; }
+.dessin-mur { display: block; width: 100%; max-height: 15rem; }
+.question-dite { display: flex; align-items: center; gap: 0.8rem; width: 100%; min-width: 0; }
+.question-dite .question { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.question-dite .ecouter { width: max(60px, min(4rem, 22vw)); height: max(60px, min(4rem, 22vw)); }
+.question-dite .ecouter svg { width: min(2.2rem, 12vw); height: min(2.2rem, 12vw); }
 .carte-jusquou .reponses { display: flex; flex-wrap: wrap; gap: 0.7rem; }
 .carte-jusquou .reponses .bouton { font-size: 1.2rem; }
 .carte-jusquou .reponses .bouton[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }

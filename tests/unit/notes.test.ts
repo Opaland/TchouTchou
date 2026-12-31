@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { echantillonner, longueurTotale, type Circuit } from '../../src/domaine/circuit'
+import { echantillonner, longueurDeVoie, longueurTotale, type Circuit } from '../../src/domaine/circuit'
 import { creerParcours } from '../../src/domaine/conduite'
 import { courbesEnchainees, direDuree, direMetres, dureeDuTour, notes, partDeDroites, ranger, surprises } from '../../src/domaine/notes'
 import { decoder } from '../../src/domaine/partage'
@@ -35,6 +35,19 @@ describe('la longueur de voie et la durée du tour', () => {
     // Pas seulement parce que la pente allonge le chemin : le train y va vraiment moins vite.
     const allure = (c: Circuit) => creerParcours(echantillonner(c, cat, 6)).total / dureeDuTour(c, cat)!
     expect(allure(pont)).toBeLessThan(allure(plat) - 0.5)
+  })
+
+  it('un croisement : les Y comptent une fois dans la voie, deux fois dans le tour du train', () => {
+    const c = circuit('XWLCCCTeDDDDDLCGLwxLCCCTEGGGGGLCDL')
+    expect(direMetres(longueurDeVoie(c, cat))).toBe('4,82 m')
+    expect(direMetres(longueurTotale(c, cat))).toBe('5,11 m')
+    expect(dureeDuTour(c, cat)!).toBeGreaterThan(longueurTotale(c, cat) / 150)
+    expect(longueurDeVoie(HUIT, cat)).toBe(longueurTotale(HUIT, cat))
+    // Rangé parmi d'autres, il l'est à sa longueur de voie : un circuit de 4,95 m passe devant.
+    const entre = circuit('LLLLLLLLGGGGLLLLLLLGGGGCCCC')
+    expect(longueurTotale(entre, cat)).toBeGreaterThan(longueurDeVoie(c, cat))
+    expect(longueurTotale(entre, cat)).toBeLessThan(longueurTotale(c, cat))
+    expect(ranger([c, entre], 'long', (x) => x, cat)).toEqual([entre, c])
   })
 
   it('rien à parcourir : pas de durée', () => {

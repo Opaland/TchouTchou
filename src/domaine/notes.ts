@@ -2,7 +2,7 @@
  * Ce que la fiche dit d'un circuit d'un coup d'œil : la longueur de voie, la durée du tour, et trois notes de un à
  * trois. Les règles sont écrites pour les parents dans `docs/NOTES.md` : changer un seuil ici, c'est le changer là-bas.
  */
-import { echantillonner, longueurElement, longueurTotale, type Catalogue, type Circuit } from './circuit'
+import { echantillonner, longueurDeVoie, longueurElement, longueurTotale, type Catalogue, type Circuit } from './circuit'
 import { approcher, creerParcours, vitesseCible, type Allure } from './conduite'
 
 export type Note = 1 | 2 | 3
@@ -103,7 +103,7 @@ export type Tri = (typeof TRIS)[number]
  */
 export function ranger<T>(liste: readonly T[], tri: Tri, circuit: (t: T) => Circuit, cat: Catalogue): T[] {
   if (tri === 'ordre') return [...liste]
-  const vus = liste.map((t) => ({ t, mm: longueurTotale(circuit(t), cat), tournis: courbesEnchainees(circuit(t), cat) }))
+  const vus = liste.map((t) => ({ t, mm: longueurDeVoie(circuit(t), cat), tournis: courbesEnchainees(circuit(t), cat) }))
   // Un tour de calcul près, deux longueurs égales le restent.
   const parLongueur = (a: { mm: number }, b: { mm: number }) => (Math.abs(a.mm - b.mm) < 0.5 ? 0 : a.mm - b.mm)
   vus.sort((a, b) => (tri === 'calme' ? a.tournis - b.tournis || parLongueur(a, b) : tri === 'court' ? parLongueur(a, b) : parLongueur(b, a)))

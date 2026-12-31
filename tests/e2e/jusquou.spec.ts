@@ -12,7 +12,13 @@ const carte = (page: Page) => page.locator('.carte-jusquou')
 
 test('on devine d’abord ; la réponse vient en locomotives, puis en centimètres, sans note ni « faux »', async ({ page }) => {
   await ouvrir(page)
-  await expect(carte(page).locator('.question')).toContainText(/plus ou moins de 10 locomotives/)
+  // Une question courte : le mur, le circuit et la flèche se voient.
+  await expect(carte(page).locator('.question')).toHaveText(/^Plus ou moins de 10 locomotives\s\?$/)
+  await expect(carte(page).getByRole('img', { name: /poussé contre un mur. Une flèche va du mur jusqu’au rail le plus loin/ })).toBeVisible()
+  const cadre = async (quoi: string) => (await carte(page).locator(quoi).boundingBox())!
+  const [mur, fleche] = [await cadre('[data-mur]'), await cadre('[data-fleche]')]
+  expect(Math.abs(fleche.x - (mur.x + mur.width))).toBeLessThan(8)
+  expect(fleche.width).toBeGreaterThan(150)
   // La réponse n'est pas donnée avant.
   await expect(carte(page)).not.toContainText('13')
   await expect(carte(page)).not.toContainText('86')
@@ -51,6 +57,36 @@ test('la feuille de mesures s’imprime seule, sur une page, puis la fiche s’i
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
   await expect(feuille).toHaveCount(0)
   await expect(page.locator('.fiche h1')).toBeVisible()
+})
+
+test('le haut-parleur du guide lit la question, puis la réponse ; sans voix sur l’appareil, il n’est pas là', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { dits: string[]; donner: () => void }
+    w.dits = []
+    let voix: unknown[] = []
+    const s = window.speechSynthesis
+    s.getVoices = () => voix as SpeechSynthesisVoice[]
+    s.speak = (p) => void w.dits.push(p.text)
+    window.SpeechSynthesisUtterance = class { constructor(public text: string) {} } as unknown as typeof SpeechSynthesisUtterance
+    w.donner = () => {
+      voix = [{ lang: 'fr-FR', name: 'essai', localService: true }]
+      s.dispatchEvent(new Event('voiceschanged'))
+    }
+  })
+  await ouvrir(page)
+  const bouton = carte(page).getByRole('button', { name: 'Lire à voix haute' })
+  await expect(carte(page).locator('.question')).toBeVisible()
+  await expect(bouton).toHaveCount(0)
+  await page.evaluate(() => (window as unknown as { donner: () => void }).donner())
+  const b = (await bouton.boundingBox())!
+  expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(60)
+  await bouton.press('Enter')
+  const dits = () => page.evaluate(() => (window as unknown as { dits: string[] }).dits)
+  await expect.poll(dits).toEqual(['Du mur au rail le plus loin. Plus ou moins de 10 locomotives ?'])
+  await carte(page).getByRole('button', { name: 'Plus de 10' }).click()
+  await expect.poll(dits).toEqual(['Du mur au rail le plus loin. Plus ou moins de 10 locomotives ?', 'Il en faut 13, c’est plus que 10.'])
+  // La voix dit la réponse : un lecteur d'écran ne la lit pas par-dessus.
+  await expect(carte(page).getByRole('status')).toHaveAttribute('aria-live', 'off')
 })
 
 test.describe('petit écran, texte doublé', () => {

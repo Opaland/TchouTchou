@@ -201,6 +201,13 @@ export function piliersRequis(c: Circuit, cat: Catalogue): number {
   return poses.filter((p) => p.z > 1).length
 }
 
+/** La voie posée au sol : dans un croisement, le chemin repasse sur les deux Y, qui ne se comptent qu'une fois. */
+export function longueurDeVoie(c: Circuit, cat: Catalogue): number {
+  const deja = dejaPoses(c.elements)
+  return c.elements.reduce((s, e, i) => (deja.has(i) ? s : s + longueurElement(e, cat)), 0)
+}
+
+/** Le chemin du train sur un tour. */
 export function longueurTotale(c: Circuit, cat: Catalogue): number {
   return c.elements.reduce((s, e) => s + longueurElement(e, cat), 0)
 }
