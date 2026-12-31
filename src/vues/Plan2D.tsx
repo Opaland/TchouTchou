@@ -32,6 +32,8 @@ interface Props {
   surAppui?: boolean
   /** Guide de montage : les jonctions dont l'appui n'a pas été trouvé ; on n'en montre que la place. */
   sansAppuis?: number[]
+  /** Guide de montage : le rang du rail déjà posé qu'un échange demande de reprendre ; on l'entoure. */
+  aReprendre?: number
   /** Petite carte : le trait s'épaissit pour qu'un circuit de trois cents rails reste lisible. */
   vignette?: boolean
   /**
@@ -294,7 +296,7 @@ const GRAND_CIRCUIT = 1800
 const RAYON_RETOUCHE = 650
 
 /** Le dessin, tourné comme le circuit l'est dans la pièce. */
-function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, surAppui, sansAppuis, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose, tire }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
+function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, surAppui, sansAppuis, aReprendre, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose, tire }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
   const sienne = useCaisseDesAppuis(cat)
   const caisse = autreCaisse ?? sienne
   const dessin = useMemo(() => composer({ circuit, cat, largeur: largeurVoie, tunnel, caisse, decors, origine }), [circuit, cat, largeurVoie, tunnel, caisse, decors, origine])
@@ -341,6 +343,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   const courante = marque !== undefined ? circuit.elements[marque] : undefined
   const depart = marque !== undefined ? poses[marque] : undefined
   const milieu = courante && depart ? avancerPartiel(depart, courante, cat, 0.5) : undefined
+  const reprendre = aReprendre !== undefined ? circuit.elements[aReprendre] : undefined
+  const aRendre = reprendre && avancerPartiel(poses[aReprendre!]!, reprendre, cat, 0.5)
   // Dans l'atelier vide, la flèche part du départ : elle dit dans quel sens ira la première pièce.
   // Le cadre minimal de l'atelier est centré sur le circuit, comme sur la fiche : la boucle reste au milieu du tapis.
   const mx = (e.minX + e.maxX) / 2
@@ -535,6 +539,13 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
           transform={`translate(${bout.x} ${-bout.y}) rotate(${-bout.cap}) scale(${grossi.toFixed(2)}) translate(${courante && longueurElement(courante, cat) < PIECE_COURTE ? 33 : 0} 0)`}
           data-fleche
         />
+      )}
+      {aRendre && (
+        // Le rail d'avant, à reprendre : entouré, comme l'appui qu'on met en place (issue 1057).
+        <g data-a-reprendre fill="none">
+          <circle cx={aRendre.x} cy={-aRendre.y} r={largeur * 1.1} stroke="#fff" strokeWidth={18} />
+          <circle cx={aRendre.x} cy={-aRendre.y} r={largeur * 1.1} stroke={ENCRE} strokeWidth={8} strokeDasharray="20 12" />
+        </g>
       )}
       {atelier?.ici && (
         <g data-chevauchement fill="none">

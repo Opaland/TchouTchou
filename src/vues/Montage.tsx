@@ -366,6 +366,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
           dePres={dePres && !fini}
           absentes={fini ? absentes : undefined}
           surAppui={surAppui}
+          aReprendre={propose && propose.rang < etape ? propose.rang : undefined}
           sansAppuis={sansAppui.map((i) => i + 1)}
           tunnel={fini ? habille?.tunnels : undefined}
           decors={fini ? habille?.decors : undefined}
