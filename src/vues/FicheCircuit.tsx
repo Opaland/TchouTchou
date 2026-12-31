@@ -36,7 +36,7 @@ import { Partage, useLienCircuit } from './Partage'
 import { Nommer } from './Nommer'
 import { Picto } from './Picto'
 import { AjoutCaisse } from './AjoutCaisse'
-import { combien, direAvecLeRail } from './JeVeux'
+import { auChoix, combien, direAvecLeRail } from './JeVeux'
 import { useCaisseDesAppuis } from './caisse'
 import { useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
 import { useTrain } from './PlanAnime'
@@ -72,7 +72,7 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, reves, croiser, vignette, montage: enRoute, ajouter, direAjout, paire, refermer } = useMagasin()
+  const { cotes, inventaire, nomCaisse, favoris, basculerFavori, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, reves, croiser, vignette, montage: enRoute, ajouter, direAjout, paire, refermer } = useMagasin()
   const tranquille = useJeuTranquille()
   // Ouvert depuis « Un deuxième circuit avec le reste » : on revient au premier, qui n'est peut-être rangé nulle part.
   const second = paire !== null && !paire.revenu
@@ -221,8 +221,11 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   }, [suivi, cat, cotes.largeur, inventaire, caisse, tunnels, tunnelsALaMain, dessines])
 
   const { abris, portent } = infos
+  // Les toits dessinés : sans rails saisis, on ne compte pas ceux de la caisse, on ne la connaît pas (issue 879).
+  const toits = totalVoie(inventaire, cat) > 0 ? abris : Math.max(abris, tunnelsALaMain)
+  const deLaCaisse = totalVoie(inventaire, cat) > 0
   // Les tunnels et les piliers à sortir : le même compte que sur la carte, et que dans la liste (issues 788 et 866).
-  const avecLesRails = direAvecLeRail(infos.besoin)
+  const avecLesRails = direAvecLeRail(infos.besoin, caisse)
   // Ce qui est posé mais n'a plus de droite (aiguillage mis à sa place) : gardé, pas dessiné.
   const sansPlace = direSansPlace(decors, dessines)
   // De même pour les arbres et les autres, quand de nouvelles mesures ont réduit le circuit.
@@ -243,6 +246,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             <span>
               {cat.get(id)?.nom ?? id}
               {id === 'tunnel' && inv === infos.besoin && ` ${roleTunnel}`}
+              {id === 'pilier' && auChoix(infos.besoin, caisse) && ' (ou un tunnel)'}
             </span>
             {inv === infos.besoin && echanges.has(id) && (
               <button type="button" className="bouton discret pas-eue" aria-expanded={sansElle === id} aria-label={`Je ne l’ai pas : ${cat.get(id)?.nom ?? id}`} onClick={() => setSansElle((s) => (s === id ? null : id))}>
@@ -436,14 +440,14 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </p>
       )}
       {/* « Les toits violets sont les tunnels de la caisse » serait faux quand il y en a trop. */}
-      {abris > 0 && !tunnelsEnTrop && (
+      {toits > 0 && !tunnelsEnTrop && (
         <p className="note avec-picto">
           <Picto id="tunnel" />
           <span>
             {typo(
-              abris > 1
-                ? 'Les toits violets, sur le plan, ce sont les tunnels de la caisse : chacun se pose par-dessus sa droite, une fois les rails montés.'
-                : 'Le toit violet, sur le plan, c’est le tunnel de la caisse : il se pose par-dessus cette droite, une fois les rails montés.',
+              toits > 1
+                ? `Les toits violets, sur le plan, ce sont ${deLaCaisse ? 'les tunnels de la caisse' : 'des tunnels'} : chacun se pose par-dessus sa droite, une fois les rails montés.`
+                : `Le toit violet, sur le plan, c’est ${deLaCaisse ? 'le tunnel de la caisse' : 'un tunnel'} : il se pose par-dessus cette droite, une fois les rails montés.`,
             )}
           </span>
         </p>
@@ -595,6 +599,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             <span>TchouTchou</span>
           </span>
           {typo('Pour revoir ce circuit et le monter pièce par pièce, visez ce code avec un téléphone.')}
+          {/* Trois feuilles au mur, trois caisses : chacune dit la sienne (issue 918). */}
+          {caisseConnue && nomCaisse && <span className="caisse-imprimee">{typo(`Caisse : « ${nomCaisse} ».`)}</span>}
         </p>
       </footer>
     </section>

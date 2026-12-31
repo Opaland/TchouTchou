@@ -93,7 +93,7 @@ function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, dema
   const voulus = Math.max(1, demande['tunnel'] ?? 0)
   const aLaMain = useTunnelsALaMain(p.circuit, p.circuit, cat, largeur)
   const abris = tunnelsPoses(p.circuit, cat, inventaire, voulus, aLaMain)
-  const appuis = direAvecLeRail(aSortir(p.circuit, cat, inventaire, voulus, aLaMain))
+  const appuis = direAvecLeRail(aSortir(p.circuit, cat, inventaire, voulus, aLaMain), inventaire)
   return (
     <li className={vedette ? 'idee vedette' : 'idee'} data-carte={p.circuit.id} data-signature={p.circuit.id} data-famille={p.famille}>
       {vedette ? (
