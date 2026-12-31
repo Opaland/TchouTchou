@@ -4,7 +4,7 @@ import { decoder, encoder } from '../../src/domaine/partage'
 import { proposer } from '../../src/domaine/solveur'
 import { signature } from '../../src/domaine/signature'
 import { caisses50 } from './caisses'
-import { catalogue, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
+import { catalogue, COFFRET_ESSAI, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { chercherTransformation, superposer, transformer } from '../../src/domaine/transforme'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
@@ -127,5 +127,13 @@ describe('chercher la transformation dans la caisse', () => {
   it('se passe de la taille quand aucun circuit de cette taille ne convient', () => {
     const t = chercherTransformation(circuit('GGGGGGGG'), { 'courbe-grande': 8, 'droite-longue': 8 }, cat, options)
     expect(t?.circuit.elements.length).toBeGreaterThan(8)
+  })
+})
+
+describe('un pont reçu par lien, sans caisse saisie', () => {
+  it('enlève le tunnel que le guide a fait poser, pas un pilier', () => {
+    const options = { graine: 1, essais: 2500, nombre: 1, largeur: COTES_DEFAUT.largeur }
+    const t = chercherTransformation(circuit('LLGGGGMNGGGG'), {}, cat, options, COFFRET_ESSAI.contenu)!
+    expect(t.pas.filter((p) => p.appui).map((p) => `${p.genre} ${p.piece}`)).toEqual(['enlever tunnel'])
   })
 })

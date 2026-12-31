@@ -10,7 +10,7 @@ import { decoder, encoder } from './partage'
 import type { Inventaire } from './pieces'
 import { MIROIR, RETOUR, signature, traduire } from './signature'
 import { ECART_JUMEAUX, proposer, squelette, type OptionsSolveur } from './solveur'
-import { appuisPoses, type Appui } from './validation'
+import { appuisPoses, appuisRequis, type Appui } from './validation'
 
 /** Deux rails sont au même endroit sous ces écarts : le bois a du jeu. En millimètres et en degrés. */
 const JEU = 30
@@ -180,7 +180,7 @@ function changerDAppuis(avant: Appui[], apres: Appui[], origine: Pose) {
   return { otes: restants.map(geste('enlever')), mis: nouveaux.map(geste('poser')) }
 }
 
-function gestes(depart: Circuit, arrivee: Circuit, { origine, paires }: Superposition, cat: Catalogue, inv: Inventaire): Transformation {
+function gestes(depart: Circuit, arrivee: Circuit, { origine, paires }: Superposition, cat: Catalogue, inv: Inventaire, appuis: Inventaire): Transformation {
   const gardes = paires.map(([i]) => i).sort((a, b) => a - b)
   const restes = paires.map(([, j]) => j).sort((a, b) => a - b)
   const enlever = rails(depart.elements, cat).map((r) => r.rang).filter((i) => !gardes.includes(i))
@@ -189,7 +189,7 @@ function gestes(depart: Circuit, arrivee: Circuit, { origine, paires }: Superpos
   // Juste après un rail resté en place : chaque rail posé touche alors un rail déjà là.
   const debut = restes.find((j) => !restes.includes((j + 1) % n)) ?? n - 1
   const poser = aMettre.sort((a, b) => ((a - debut - 1 + n) % n) - ((b - debut - 1 + n) % n))
-  const { otes, mis } = changerDAppuis(appuisPoses(depart, cat, inv), appuisPoses(arrivee, cat, inv), origine)
+  const { otes, mis } = changerDAppuis(appuisPoses(depart, cat, appuis), appuisPoses(arrivee, cat, inv), origine)
   const poses: Geste[] = poser.map((rang) => ({ genre: 'poser', piece: arrivee.elements[rang]!.piece, rang }))
   for (const a of mis) {
     // Juste avant le premier rail posé qui s'y appuie ; sous des rails restés en place, avant tous les autres.
@@ -228,9 +228,9 @@ function jumeaux(a: Circuit, b: Circuit, cat: Catalogue): boolean {
 /**
  * Parmi les circuits proposés, celui qui garde le plus de rails en place, puis celui qui demande le moins de gestes.
  * Le même dessin que celui qui est monté ne compte pas, ni un montage que la caisse ne permet pas. `null` : aucun ne
- * garde un seul rail.
+ * garde un seul rail. `appuis` : la caisse avec laquelle le guide a réparti les appuis du circuit monté.
  */
-export function transformer(depart: Circuit, candidats: readonly Circuit[], inv: Inventaire, cat: Catalogue): Transformation | null {
+export function transformer(depart: Circuit, candidats: readonly Circuit[], inv: Inventaire, cat: Catalogue, appuis: Inventaire = inv): Transformation | null {
   let meilleur: { circuit: Circuit; pose: Superposition; gestes: number } | null = null
   const anciens = rails(depart.elements, cat)
   for (const candidat of candidats) {
@@ -251,7 +251,7 @@ export function transformer(depart: Circuit, candidats: readonly Circuit[], inv:
       if (!meilleur || garde > meilleur.pose.paires.length || (garde === meilleur.pose.paires.length && n < meilleur.gestes)) meilleur = { circuit, pose, gestes: n }
     }
   }
-  return meilleur && gestes(depart, meilleur.circuit, meilleur.pose, cat, inv)
+  return meilleur && gestes(depart, meilleur.circuit, meilleur.pose, cat, inv, appuis)
 }
 
 /** Le nombre de circuits demandés au solveur : parmi eux se choisit le plus proche. */
@@ -260,14 +260,15 @@ const PROPOSITIONS = 24
 /**
  * La recherche entière : des circuits de la caisse, à peu près de la taille de celui qui est monté (sinon il faudrait
  * sortir toute la caisse), puis le plus proche. S'il n'y en a aucun de cette taille, de n'importe laquelle.
- * La caisse compte au moins les rails qui sont sur le tapis : un circuit reçu par lien n'en a pas d'autre.
+ * La caisse compte au moins les rails et les appuis qui sont sur le tapis : un circuit reçu par lien n'en a pas d'autre.
+ * `appuis` : la caisse supposée par le guide (le tunnel d'un coffret courant quand rien n'est saisi).
  */
-export function chercherTransformation(depart: Circuit, inv: Inventaire, cat: Catalogue, options: OptionsSolveur): Transformation | null {
+export function chercherTransformation(depart: Circuit, inv: Inventaire, cat: Catalogue, options: OptionsSolveur, appuis: Inventaire = inv): Transformation | null {
   const caisse = { ...inv }
-  for (const [id, n] of Object.entries(compter(depart))) caisse[id] = Math.max(caisse[id] ?? 0, n)
+  for (const [id, n] of [...Object.entries(compter(depart)), ...Object.entries(appuisRequis(depart, cat, appuis))]) caisse[id] = Math.max(caisse[id] ?? 0, n)
   const chercher = (taille?: number) => {
     const lot = proposer(caisse, cat, { ...options, nombre: PROPOSITIONS, taille })
-    return transformer(depart, lot.map((p) => p.circuit), caisse, cat)
+    return transformer(depart, lot.map((p) => p.circuit), caisse, cat, appuis)
   }
   return chercher(nombreDeRails(depart.elements)) ?? chercher()
 }

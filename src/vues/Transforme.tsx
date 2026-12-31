@@ -44,7 +44,7 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
     // Une pièce introuvable au montage ne se redemande pas.
     for (const [id, n] of Object.entries(rangement?.manque ?? {})) if (stock[id] !== undefined) stock[id] = Math.max(0, stock[id] - n)
     const options: OptionsSolveur = { graine: 1, essais: 2500, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, ecartes: ecartes.map(signature) }
-    return { numero: 0, inventaire: stock, cotes, options, transforme: monte } satisfies Demande
+    return { numero: 0, inventaire: stock, cotes, options, transforme: monte, appuis: caisse } satisfies Demande
   })
   useEffect(() => {
     let ouvrier: Worker | null = null
@@ -53,7 +53,7 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
       ouvrier?.terminate()
       if (!parti) setTrouve(t)
     }
-    const secours = () => finir(chercherTransformation(demande.transforme, demande.inventaire, cat, demande.options))
+    const secours = () => finir(chercherTransformation(demande.transforme, demande.inventaire, cat, demande.options, demande.appuis))
     try {
       ouvrier = new Worker(new URL('../solveur.worker.ts', import.meta.url), { type: 'module' })
       ouvrier.onmessage = (e: MessageEvent<Reponse>) => finir(e.data.resultat as Transformation | null)
@@ -99,7 +99,10 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
   useEffect(() => direSurCircuit('Transforme-le'), [])
   const bas = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (geste >= 0) bas.current?.scrollIntoView({ block: 'nearest' })
+    if (geste < 0) return
+    // Pendant un geste, tout tient à l'écran depuis le haut ; en texte très agrandi, on montre au moins le bouton.
+    window.scrollTo(0, 0)
+    bas.current?.firstElementChild?.scrollIntoView({ block: 'nearest' })
   }, [geste])
   // Les mains sont sur les rails : l'écran reste allumé.
   useEffect(() => {
@@ -133,7 +136,7 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
   }
 
   return (
-    <section className="page fiche transforme">
+    <section className={courant ? 'page fiche transforme en-geste' : 'page fiche transforme'}>
       <div className="haut-montage">
         <button type="button" className="retour" onClick={fermer}>
           <Icone nom="retour" />

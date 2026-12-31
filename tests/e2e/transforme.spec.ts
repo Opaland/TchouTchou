@@ -120,3 +120,43 @@ test('un aiguillage montre sa branche sur le tapis : on voit de quel côté le p
   await expect(page.locator('.plan-transforme [data-branche]').first()).toBeVisible()
   await photo(page, '6-aiguillage')
 })
+
+test('un pont reçu par lien, caisse vide : on enlève le tunnel que le guide avait fait poser', async ({ page }) => {
+  await transformerLeLien(page, 'LLGGGGMNGGGG')
+  await bouton(page, 'C’est parti').click()
+  const consigne = page.locator('.transforme .consigne')
+  const dites: string[] = []
+  const fait = bouton(page, 'C’est fait')
+  while (await fait.isVisible()) {
+    dites.push((await consigne.textContent())!)
+    const rang = await page.locator('.transforme .rang').first().textContent()
+    await expect(fait).not.toHaveAttribute('aria-disabled')
+    await fait.click()
+    await expect(page.locator('.transforme .rang').filter({ hasText: rang! })).toHaveCount(0)
+  }
+  expect(dites.filter((d) => /pilier|tunnel/.test(d))).toEqual(['Enlève le tunnel.'])
+})
+
+for (const [largeur, hauteur] of [[320, 568], [700, 390], [390, 700]] as const) {
+  test(`à ${largeur} × ${hauteur}, le rail du geste et « C’est fait » se voient ensemble, sans défiler`, async ({ page }, info) => {
+    await monter(page)
+    await bouton(page, 'Transforme-le').click()
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await bouton(page, 'C’est parti').click()
+    const fait = bouton(page, 'C’est fait')
+    const rang = page.locator('.transforme .rang').first()
+    await expect(rang).toHaveText(/^Geste 1 sur \d+$/)
+    const total = Number((await rang.textContent())!.match(/\d+$/)![0])
+    for (let i = 1; i <= total; i++) {
+      await expect(rang).toHaveText(`Geste ${i} sur ${total}`)
+      await expect(fait).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.plan-transforme :is([data-rail="ici"], [data-support="ici"])')).toBeInViewport({ ratio: 0.99 })
+      await expect(page.locator('.transforme .consigne')).toBeInViewport({ ratio: 1 })
+      // Un plan trop petit ne montre plus rien.
+      expect((await page.locator('.plan-transforme').boundingBox())!.height).toBeGreaterThanOrEqual(150)
+      await page.screenshot({ path: info.outputPath(`geste-${i}.png`) })
+      await expect(fait).not.toHaveAttribute('aria-disabled')
+      await fait.click()
+    }
+  })
+}
