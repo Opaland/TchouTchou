@@ -28,28 +28,37 @@ export const ATTENTE = { min: 25, max: 150 }
 export const DUREE = 32
 /** Elle vient et s'en va en fondu : rien ne surgit. */
 export const FONDU = 4
-const ESSAIS = 160
+const ESSAIS = 600
+/** Trop grand pour l'image, l'arc-en-ciel se dresse plus petit, ou un peu à côté ; plus petit encore, ce ne serait plus un arc dans le ciel. */
+const TAILLES_ARC = [1, 0.8, 0.6, 0.45, 0.3]
+const COTES_ARC = 8
 /** L'air laissé entre le dernier décor du fond et l'arc-en-ciel. */
 const DERRIERE = 40
 
 /**
  * Où poser cette surprise-là, ou `null` s'il n'y a pas la place : jamais sur la voie, ses branches, ses pièces
  * particulières, ni sur un décor ou un jouet. L'arc-en-ciel se dresse derrière tout le pays, vu de l'ouverture.
+ * `seVoit` : ce que l'image du moment en montrerait, la vue le sait ; une place où elle serait cachée ne compte pas.
  */
-export function placerSurprise(genre: GenreSurprise, c: Circuit, cat: Catalogue, largeur: number, decor: readonly Decor[], jouets: readonly Jouet[], alea: Alea): Surprise | null {
+export function placerSurprise(genre: GenreSurprise, c: Circuit, cat: Catalogue, largeur: number, decor: readonly Decor[], jouets: readonly Jouet[], alea: Alea, seVoit: (s: Surprise) => boolean = () => true): Surprise | null {
   const { voie, milieu, libre, tirer, dehors } = chercherPlace(c, cat, largeur, decor, jouets)
   if (voie.length === 0) return null
   if (genre === 'arc-en-ciel') {
     const e = emprise(c, cat, largeur)
     const fond = Math.max(e.minY + e.profondeur, ...[...decor, ...jouets].map((d) => d.y + d.rayon))
-    const rayon = Math.max(e.largeur, 400) * 0.45
-    return { genre, x: milieu.x + (alea() - 0.5) * e.largeur * 0.4, y: fond + DERRIERE, cap: 0, rayon }
+    for (const taille of TAILLES_ARC)
+      for (let essai = 0; essai < COTES_ARC; essai++) {
+        const s = { genre, x: milieu.x + (alea() - 0.5) * e.largeur * 0.4, y: fond + DERRIERE, cap: 0, rayon: Math.max(e.largeur, 400) * 0.45 * taille }
+        if (seVoit(s)) return s
+      }
+    return null
   }
   const ecartees = branches(c, cat)
   const gare = decor.find((d) => d.genre === 'gare')
   let mieux: { x: number; y: number; loin: number } | null = null
   for (let essai = 0; essai < ESSAIS; essai++) {
     const { x, y } = tirer(alea)
+    if (!seVoit({ genre, x, y, cap: 0, rayon: RAYON })) continue
     const proche = libre(x, y, RAYON, true)
     if (proche === null || ecartees.some((p) => Math.hypot(p.x - x, p.y - y) < RAYON + largeur)) continue
     // Près de la voie et dans l'image. Le robot, lui, attend le train du côté de la gare.
@@ -74,6 +83,8 @@ export function tirerSurprises(alea: Alea): TirageSurprises {
   let attente = attendre()
   let ici: { genre: GenreSurprise; age: number } | null = null
   let derniere: GenreSurprise | null = null
+  /** Celle qui n'a pas trouvé sa place : elle passe la première au tour suivant. */
+  let enRetard: GenreSurprise | null = null
   return {
     avancer(dt, poser) {
       if (ici) {
@@ -83,9 +94,12 @@ export function tirerSurprises(alea: Alea): TirageSurprises {
         attente = attendre()
         // Jamais deux fois de suite la même.
         const choix = SURPRISES.filter((g) => g !== derniere)
-        const genre = choix[Math.floor(alea() * choix.length)]!
-        // Pas la place, ou pas le moment : ce sera pour une autre fois.
-        if (poser(genre)) ici = { genre: (derniere = genre), age: 0 }
+        const tiree = choix[Math.floor(alea() * choix.length)]!
+        // Pas la place, ou pas le moment : elle attend le tour suivant. Si elle ne peut toujours pas, une autre passe devant.
+        const venue = [...new Set([enRetard ?? tiree, tiree])].find(poser)
+        if (venue) ici = { genre: (derniere = venue), age: 0 }
+        if (!venue) enRetard ??= tiree
+        else if (venue === enRetard) enRetard = null
       }
       if (!ici) return null
       const t = Math.min(1, ici.age / FONDU, (DUREE - ici.age) / FONDU)

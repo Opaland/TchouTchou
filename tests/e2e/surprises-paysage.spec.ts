@@ -3,19 +3,27 @@ import { expect, test, type Page } from '@playwright/test'
 // Une surprise attend au moins 25 secondes de la vue, et sans carte graphique le temps y passe au ralenti.
 test.describe.configure({ timeout: 180_000 })
 
+interface Rectangle {
+  gauche: number
+  haut: number
+  droite: number
+  bas: number
+}
 interface Sonde {
   distance: number
-  surprise: { genre: string; part: number; x: number; y: number } | null
+  surprise: { genre: string; part: number; x: number; y: number; cadres: Rectangle[] } | null
   dessin: { triangles: number }
 }
 const sonde = (page: Page) => page.locator('canvas').evaluate((c) => (c as unknown as { sonde: () => Sonde }).sonde())
-/** Un tirage choisi : le robot vient le premier, au bout de 25 secondes. */
-const fixerLeHasard = (page: Page) => page.addInitScript(() => (Math.random = () => 0.624))
+/** Des tirages choisis : celle qui vient la première, au bout de 25 secondes. */
+const TIRAGES = { robot: 0.624, dinosaure: 0.262, 'arc-en-ciel': 0.81 }
+const fixerLeHasard = (page: Page, tirage = TIRAGES.robot) => page.addInitScript((t) => (Math.random = () => t), tirage)
 const SANS_BOUTONS = '.scene > :not(.toile) { visibility: hidden !important }'
 
-async function enRelief(page: Page, nouvelle = false) {
+const HUIT = 'CCDDCDDCDDMCCNGGCGGCGGLL'
+async function enRelief(page: Page, nouvelle = false, code = 'LGGGGLGGGG') {
   if (nouvelle) await page.addInitScript(() => localStorage.setItem('tchoutchou-nouvelle-vue', 'oui'))
-  await page.goto('/#circuit=LGGGGLGGGG&nom=Essai')
+  await page.goto(`/#circuit=${code}&nom=Essai`)
   await page.getByRole('button', { name: 'En relief' }).click()
   if (nouvelle) await page.getByRole('group', { name: 'Comparer les deux vues en relief' }).getByRole('button', { name: 'Nouvelle vue' }).click()
 }
@@ -50,12 +58,41 @@ for (const nouvelle of [false, true]) {
     expect(v - Math.max(r, b), 'il cache l’herbe').toBeLessThan(15)
     expect((await sonde(page)).dessin.triangles).toBeLessThan(nouvelle ? 50_000 : 32_000)
     // Ni mot, ni compte.
-    await expect(page.getByText(/surprise|robot/i)).toHaveCount(0)
+    await expect(page.locator('.scene').getByText(/surprise|robot/i)).toHaveCount(0)
     await expect.poll(surprise, { timeout: 100_000 }).toBeNull()
     const [r2, v2, b2] = await couleur(page, ici)
     expect(v2 - Math.max(r2, b2), 'l’herbe est revenue').toBeGreaterThan(30)
   })
 }
+
+// Sur le plus petit écran, un petit ovale et ses boutons ne laissent aucune place : « Le huit » en laisse.
+for (const [largeur, hauteur, genre] of [[390, 700, 'robot'], [390, 844, 'dinosaure'], [820, 1180, 'arc-en-ciel']] as const)
+  for (const nouvelle of [false, true]) {
+    test(`${largeur} × ${hauteur}, ${nouvelle ? 'nouvelle vue' : 'en relief'}, ${genre} : elle se voit entière, hors des boutons, du compteur et des phrases`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'telephone', 'la taille est fixée ici')
+      await page.setViewportSize({ width: largeur, height: hauteur })
+      await fixerLeHasard(page, TIRAGES[genre])
+      await enRelief(page, nouvelle, HUIT)
+      await expect.poll(async () => (await sonde(page)).surprise?.part ?? 0, { timeout: 100_000 }).toBe(1)
+      const ici = (await sonde(page)).surprise!
+      expect(ici.genre).toBe(genre)
+      await page.locator('.scene').screenshot({ path: info.outputPath('surprise.png') })
+      const { image, poses } = await page.locator('.scene').evaluate((scene) => {
+        const toile = scene.querySelector('.toile canvas')!.getBoundingClientRect()
+        const cadre = (e: Element) => {
+          const r = e.getBoundingClientRect()
+          return { quoi: e.getAttribute('aria-label') ?? e.textContent ?? '', gauche: r.left - toile.left, haut: r.top - toile.top, droite: r.right - toile.left, bas: r.bottom - toile.top }
+        }
+        return { image: { l: toile.width, h: toile.height }, poses: [...scene.querySelectorAll('button, p, .voyage, svg')].map(cadre).filter((r) => r.droite - r.gauche > 2) }
+      })
+      expect(poses.length).toBeGreaterThan(5)
+      expect(ici.cadres.length).toBeGreaterThan(0)
+      for (const c of ici.cadres) {
+        expect(Math.min(c.gauche, c.haut, image.l - c.droite, image.h - c.bas), 'dans l’image').toBeGreaterThanOrEqual(0)
+        expect(poses.filter((p) => p.gauche < c.droite && p.droite > c.gauche && p.haut < c.bas && p.bas > c.haut).map((p) => p.quoi), 'rien dessus').toEqual([])
+      }
+    })
+  }
 
 for (const [nom, preparer] of [
   ['« moins d’animations » sur l’appareil', (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })],
