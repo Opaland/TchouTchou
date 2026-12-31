@@ -329,7 +329,7 @@ test('à l’impression, le plan sort même depuis la vue en relief', async ({ p
   await page.getByRole('button', { name: 'En relief' }).click()
   await expect(page.locator('canvas')).toBeVisible()
   await page.emulateMedia({ media: 'print' })
-  await expect(page.locator('.pour-impression .plan')).toBeVisible()
+  await expect(page.locator('.plan-imprime svg')).toBeVisible()
   // Le cadre vide de la vue 3D ne s'imprime pas non plus.
   await expect(page.locator('.tapis:has(.scene)')).toBeHidden()
   await expect(page.locator('canvas')).toBeHidden()

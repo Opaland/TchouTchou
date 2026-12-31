@@ -12,6 +12,7 @@ import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
 import { Caisses, EnvoyerCaisse, type GestesCaisses } from './Caisses'
 import { ComptagePhoto } from './ComptagePhoto'
+import { Etiquettes } from './Etiquettes'
 import { Icone } from './Icone'
 import { AccesInstaller } from './Installer'
 import { Picto } from './Picto'
@@ -220,7 +221,20 @@ export function Inventaire() {
   // Le bouton « retour » du téléphone referme le comptage par photos ; ce qui est en cours y reste.
   useRetour(parPhoto, comptage.fermer)
 
+  // Les étiquettes à imprimer : au retour, le bouton qui y menait est à l'écran et garde le clavier.
+  const [etiquettes, setEtiquettes] = useState(false)
+  const versEtiquettes = useRef<HTMLButtonElement>(null)
+  const sortiDesEtiquettes = useRef(false)
+  useEffect(() => {
+    if (!etiquettes && sortiDesEtiquettes.current) {
+      versEtiquettes.current?.scrollIntoView({ block: 'center' })
+      versEtiquettes.current?.focus({ preventScroll: true })
+    }
+    sortiDesEtiquettes.current = etiquettes
+  }, [etiquettes])
+
   if (parPhoto) return <ComptagePhoto />
+  if (etiquettes) return <Etiquettes fermer={() => setEtiquettes(false)} />
 
   // Vider la caisse emporte aussi les trains, comptés bien plus bas dans la page : le bandeau le dit.
   const partis = !toutAnnule && vehicules === 0 && materielAvant !== null ? totalMateriel(materielAvant) : 0
@@ -534,6 +548,19 @@ export function Inventaire() {
         </button>
       </div>
       <p className="note">{typo('Une analyse par photo est un service payant, à part de l’application : elle demande une clé, à saisir dans Réglages.')}</p>
+
+      {tout > 0 && (
+        <>
+          <h2>Ranger les rails</h2>
+          <div className="actions">
+            <button type="button" className="bouton" ref={versEtiquettes} onClick={() => setEtiquettes(true)}>
+              <Icone nom="caisse" />
+              Étiquettes pour les bacs
+            </button>
+          </div>
+          <p className="note">{typo('Une planche à imprimer et à découper : le dessin de chaque rail à sa vraie taille, et combien il y en a.')}</p>
+        </>
+      )}
 
       <EnvoyerCaisse />
 

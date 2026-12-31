@@ -172,8 +172,11 @@ test('après un échange de rails, les décors restent au même endroit : fiche,
   await expect(page.locator('.chapo')).toContainText('13 rails')
   expect(await ou('.fiche .tapis .plan')).toEqual(avant)
   await page.emulateMedia({ media: 'print' })
-  await expect(page.locator('.fiche .tapis .plan').first()).toBeVisible()
-  expect(await ou('.fiche .tapis .plan')).toEqual(avant)
+  // La feuille a son propre plan, numéroté : les mêmes décors y sont.
+  await expect(page.locator('.plan-imprime svg')).toBeVisible()
+  const surLaFeuille = () => page.locator('.plan-imprime [data-quoi]:not([data-quoi="voie"])').evaluateAll((l) => l.map((g) => `${g.getAttribute('data-quoi')} ${g.querySelector('path')!.getAttribute('d')}`))
+  const imprimes = await surLaFeuille()
+  expect([...new Set(imprimes.map((d) => d.split(' ')[0]))].sort()).toEqual(['animal', 'passage', 'tunnel'])
   await page.emulateMedia({ media: 'screen' })
 
   await page.getByRole('button', { name: 'Décorer' }).click()
@@ -187,7 +190,7 @@ test('après un échange de rails, les décors restent au même endroit : fiche,
   await expect(page.locator('.scene canvas')).toBeVisible()
   await expect.poll(() => page.locator('.scene canvas').evaluate((c) => (c as unknown as { sonde: () => { reperes: [string, number, number][] } }).sonde().reperes.filter(([niveau]) => niveau === 'animal').length)).toBe(1)
   // L'impression depuis le relief sort le même plan.
-  expect(await ou('.fiche .pour-impression .plan')).toEqual(avant)
+  expect(await surLaFeuille()).toEqual(imprimes)
 })
 
 /** La place à l'écran d'un décor dessiné. */
