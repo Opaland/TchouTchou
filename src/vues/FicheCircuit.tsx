@@ -31,6 +31,7 @@ import { DessinDecor } from './DessinDecor'
 import { ImageCircuit } from './ImageCircuit'
 import { CleDesNumeros, hauteurDuPlan, usePlanImprime } from './PlanImprime'
 import { Partage, useLienCircuit } from './Partage'
+import { Nommer } from './Nommer'
 import { Picto } from './Picto'
 import { AjoutCaisse } from './AjoutCaisse'
 import { combien, direAvecLeRail } from './JeVeux'
@@ -209,7 +210,9 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     <ul className="liste-pieces">
       {dansLOrdre(inv).map(([id, q]) => (
         <li key={id}>
-          <Picto id={id} />
+          <Nommer id={id} nom={cat.get(id)?.nom ?? id} seul>
+            <Picto id={id} />
+          </Nommer>
           <strong>{q}</strong>{' '}
           {/* Le bouton est sous le nom de son rail : sur sa propre ligne, on ne savait pas duquel il parlait. */}
           <span className="nom-rail">

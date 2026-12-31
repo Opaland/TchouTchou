@@ -9,6 +9,7 @@ import { useRetour } from '../etat/retour'
 import { delaiDappui } from './appui'
 import { DessinDecor } from './DessinDecor'
 import { Icone } from './Icone'
+import { direNom } from './nom-dit'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
@@ -205,7 +206,11 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
           // Un rond n'a pas de droite : le tunnel n'y tient pas.
           const eteint = (c.genre === 'tunnel' || c.genre === 'passage') && libres[c.genre].length === 0
           return (
-            <button key={c.genre} type="button" aria-pressed={outil === c.genre} aria-disabled={eteint} onClick={(e) => !eteint && choisir(e, c.genre)}>
+            <button key={c.genre} type="button" aria-pressed={outil === c.genre} aria-disabled={eteint} onClick={(e) => {
+              // Touché, le décor dit son nom ; au clavier, « Voilà un arbre ! » s'annonce déjà.
+              if (e.detail > 0) direNom(c.genre, c.nom)
+              if (!eteint) choisir(e, c.genre)
+            }}>
               <DessinDecor genre={c.genre} />
               <span>{c.nom}</span>
             </button>

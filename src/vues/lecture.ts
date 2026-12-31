@@ -14,7 +14,7 @@ const enSons = (t: string) => t.replace(/\bY\b/g, 'i grec')
 const nomDit = (nom: string) => (nom.startsWith('Y ') ? enSons(nom) : nom.charAt(0).toLowerCase() + nom.slice(1))
 
 /** « La grande courbe », « L’aiguillage », « Le i grec à un bouton ». */
-function avecArticle(id: string, nom: string): string {
+export function avecArticle(id: string, nom: string): string {
   const dit = nomDit(nom)
   if (/^[aeouéè]/.test(dit)) return `L’${dit}`
   return `${FEMININ.test(id) ? 'La' : 'Le'} ${dit}`
@@ -65,7 +65,7 @@ export function lireFete(manque: Record<string, number>, etoile: boolean): strin
 }
 
 /** Seulement avec une voix de l'appareil : sans elle, le navigateur en choisirait une, peut-être en ligne. */
-function direAuPetit(phrase: string) {
+export function direAuPetit(phrase: string) {
   const voix = voixFrancaise()
   if (voix) dire(phrase, gainVoix(), voix, DEBIT)
 }

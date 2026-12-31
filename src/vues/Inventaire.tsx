@@ -8,6 +8,7 @@ import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } 
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
 import { MEME_ENDROIT, sansRepetition, useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
+import { BilanCaisse } from './BilanCaisse'
 import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
 import { Caisses, EnvoyerCaisse, type GestesCaisses } from './Caisses'
@@ -15,7 +16,9 @@ import { ComptagePhoto } from './ComptagePhoto'
 import { Etiquettes } from './Etiquettes'
 import { Icone } from './Icone'
 import { AccesInstaller } from './Installer'
+import { Nommer, useSaitNommer } from './Nommer'
 import { Picto } from './Picto'
+import { QuellePiece } from './QuellePiece'
 import { typo } from './typo'
 
 function pluriel(n: number, mot: string): string {
@@ -77,6 +80,7 @@ export function Inventaire() {
   const rails = totalVoie(inventaire, index)
   const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
   const vehicules = totalMateriel(materiel)
+  const saitNommer = useSaitNommer()
   const comptage = useComptage()
   const { caisseProposee, lienIllisible, repondreCaisse } = useMagasin()
   const bandeau = useRef<HTMLParagraphElement>(null)
@@ -462,6 +466,8 @@ export function Inventaire() {
       <p className="cache annonce-nombre" role="status">
         {annonce}
       </p>
+      {saitNommer && <p className="note">{typo('Touchez le dessin d’une pièce : elle dit son nom. Cela ne change pas son nombre.')}</p>}
+      <QuellePiece pieces={pieces} cotes={cotes} inventaire={inventaire} ajouter={(p) => compter(p.id, p.nom, (inventaire[p.id] ?? 0) + 1)} />
       {RANGEMENT.map((rayon, r) => (
         <div key={rayon.nom} className="rayon">
           <h3 id={`rayon-${r}`}>{rayon.nom}</h3>
@@ -474,11 +480,13 @@ export function Inventaire() {
               const longueur = longueurAffichee(p)
               return (
                 <li key={p.id} className={q > 0 ? 'piece' : 'piece vide'}>
-                  <Picto id={p.id} />
-                  <span className="nom">
-                    {p.nom}
-                    {longueur && <small>{typo(longueur)}</small>}
-                  </span>
+                  <Nommer id={p.id} nom={p.nom}>
+                    <Picto id={p.id} />
+                    <span className="nom">
+                      {p.nom}
+                      {longueur && <small>{typo(longueur)}</small>}
+                    </span>
+                  </Nommer>
                   <span className="compteur">
                     {/* À zéro, éteint par `aria-disabled` : un bouton `disabled` perd le focus du clavier. */}
                     <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && compter(p.id, p.nom, q - 1)}>
@@ -513,11 +521,13 @@ export function Inventaire() {
           const q = materiel[v.id]
           return (
             <li key={v.id} className={q > 0 ? 'vehicule' : 'vehicule vide'}>
-              <Picto id={v.id} />
-              <span className="nom">
-                {v.titre}
-                {v.precision && <small> {v.precision}</small>}
-              </span>
+              <Nommer id={v.id} nom={v.nom}>
+                <Picto id={v.id} />
+                <span className="nom">
+                  {v.titre}
+                  {v.precision && <small> {v.precision}</small>}
+                </span>
+              </Nommer>
               <span className="compteur">
                 <button type="button" aria-label={`Retirer un véhicule : ${v.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && compterVehicule(v.id, v.nom, q - 1)}>
                   −
@@ -539,6 +549,8 @@ export function Inventaire() {
           'En relief, ce compte dit combien de véhicules suivent la locomotive, et le train choisi dit à quoi ils ressemblent. Le train s’arrête à sept véhicules, et à moins sur une voie très courte, pour ne jamais rattraper sa propre queue. Le tram-train, le train à grande vitesse et l’autorail ne se défont pas : ils gardent leurs véhicules à eux. Tant que rien n’est compté ici, chaque train reste comme il est dessiné.',
         )}
       </p>
+
+      {rails > 0 && <BilanCaisse inventaire={inventaire} cotes={cotes} />}
 
       <h2>Autre façon de compter</h2>
       <div className="actions">

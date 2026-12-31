@@ -1,0 +1,15 @@
+/* Une pièce qui dit son nom quand on la touche (issue 42) : le dessin et le nom gardent leur place, dans un bouton. */
+.nommer {
+  position: relative; display: flex; align-items: center; gap: 0.6rem; min-width: 0; min-height: 60px; padding: 0;
+  border: 0; border-radius: 0.6rem; background: transparent; color: inherit; font: inherit; text-align: left;
+}
+.nommer:active { background: color-mix(in srgb, var(--jaune) 35%, transparent); }
+/* La même largeur de base que le dessin, l'écart et le nom : le compteur passe à la ligne au même moment qu'avant. */
+.piece .nommer { flex: 1 1 15.7rem; }
+.piece .nommer .nom { flex: 1 1 0; }
+/* Très agrandi, « Locomotive » passe sous son dessin plutôt que hors de l'écran. */
+.vehicule .nommer { flex: 1 1 9.5rem; flex-wrap: wrap; row-gap: 0.3rem; min-width: min-content; }
+.vehicule .nommer .nom { flex: 1 1 5.3rem; }
+@media (max-width: 25.5rem) { .piece .nommer { flex-basis: 13.6rem; } }
+.liste-pieces .nommer { flex: none; min-width: 60px; justify-content: center; }
+@media print { .nommer { min-height: 0; } .liste-pieces .nommer { min-width: 0; } }
