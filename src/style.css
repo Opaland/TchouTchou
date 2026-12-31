@@ -307,6 +307,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .scene .va-gare[data-en-route], .scene .va-gare[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
 /* Allumé par le frein et non par un appui : vert pâle cerclé, sans le plein du bouton enfoncé. */
 .scene .va-gare[data-frein] { background: #b9dfca; color: var(--vert); box-shadow: inset 0 0 0 3px var(--vert); }
+/* Le train a manqué le quai de peu : « Gare » appelle le doigt, comme le premier cran de la manette. */
+.scene .va-gare[data-appel] { background: #ffd54a; color: var(--encre); box-shadow: 0 0 0 2px var(--encre); animation: manette-appel 0.7s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .scene .va-gare[data-appel] { animation: none; } }
 .scene .voyage.monte { background: var(--vert); color: var(--blanc); }
 /* Le poste de conduite : un cadran et une manette, à la place des trois boutons. */
 .scene .pile { display: flex; flex-direction: column; justify-content: flex-end; align-self: flex-end; gap: 0.4rem; }
@@ -427,7 +430,10 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .legende { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-weight: 600; }
 .legende li { display: flex; align-items: center; gap: 0.4rem; }
 .pastille { width: 1.6rem; height: 1rem; border-radius: 0.2rem; border: 2px solid; }
-.wagon:nth-child(3) .icone, .wagon .icone { width: 1.3em; height: 1.3em; }
+.wagon:nth-child(3) .icone, .wagon .icone { width: min(1.3em, 26px); height: min(1.3em, 26px); }
+.legende .picto { flex: none; width: 2.2rem; height: 1.65rem; }
+/* La feuille imprimée a sa place comptée au millimètre, et le plan numéroté y dit déjà chaque pièce. */
+@media print { .legende .piece-speciale { display: none; } }
 .pastille.ronde { width: 1rem; border-radius: 50%; }
 
 .liste-pieces { display: grid; gap: 0.35rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
@@ -472,27 +478,30 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 
 /* Le menu : un train dont chaque onglet est un wagon. */
 .train {
-  position: fixed; inset: auto 0 0 0; z-index: 5; display: flex; justify-content: safe center; gap: 0.25rem; overflow-x: auto;
-  padding: 0.6rem 0.5rem calc(0.95rem + env(safe-area-inset-bottom));
-  background: linear-gradient(var(--bois), var(--bois)) 0 calc(100% - env(safe-area-inset-bottom)) / 100% 0.55rem no-repeat, var(--page);
+  /* Les roues, le rail et les marges s'arrêtent de grandir au texte ordinaire (18 px) : seuls les noms suivent le texte
+     agrandi. Le menu prenait 165 px et « Jouer » était coupé (issues 130 et 852). */
+  --roue: min(0.95rem, 17.1px); --sous-nom: min(0.95rem, 17.1px);
+  position: fixed; inset: auto 0 0 0; z-index: 5; display: flex; justify-content: safe center; gap: min(0.25rem, 1vw); overflow-x: auto;
+  padding: min(0.6rem, 10.8px) min(0.5rem, 2vw) calc(var(--sous-nom) + env(safe-area-inset-bottom));
+  background: linear-gradient(var(--bois), var(--bois)) 0 calc(100% - env(safe-area-inset-bottom)) / 100% min(0.55rem, 9.9px) no-repeat, var(--page);
   border-top: 2px solid #d5e4da;
 }
 .wagon {
   flex-direction: column; justify-content: center; gap: 0;
   /* Le bas garde la place des roues, qui montent de 0,85rem dans le wagon : un nom sur deux lignes ne passe plus dessous. */
-  position: relative; flex: 1 0 auto; flex-basis: 0; min-width: min-content; max-width: 9.5rem; min-height: 3.1rem; padding: 0.2rem 0.1rem 0.95rem;
+  position: relative; flex: 1 0 auto; flex-basis: 0; min-width: min-content; max-width: 9.5rem; min-height: min(3.1rem, 55.8px); padding: min(0.2rem, 3.6px) 0.1rem var(--sous-nom);
   border: 0; border-radius: 0.7rem 0.7rem 0.3rem 0.3rem;
   background: color-mix(in srgb, var(--teinte) 22%, white); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--teinte) 70%, black); color: var(--encre);
   font-weight: 700; font-size: max(0.7rem, min(0.95rem, 4.4vw)); line-height: 1.05;
 }
 .wagon::before, .wagon::after {
-  content: ''; position: absolute; bottom: -0.5rem; width: 0.95rem; height: 0.95rem; border-radius: 50%;
+  content: ''; position: absolute; bottom: max(-0.5rem, -9px); width: var(--roue); height: var(--roue); border-radius: 50%;
   background: #22302a; border: 3px solid var(--page);
 }
 .wagon::before { left: 16%; }
 .wagon::after { right: 16%; }
 /* Le wagon allumé se hausse par le toit : ses roues restent sur le rail et son nom monte avec lui. */
-.wagon[aria-current='page'] { background: var(--teinte); color: var(--blanc); margin-top: -0.3rem; padding-bottom: 1.25rem; }
+.wagon[aria-current='page'] { background: var(--teinte); color: var(--blanc); margin-top: max(-0.3rem, -5.4px); padding-bottom: min(1.25rem, 22.5px); }
 .wagon:nth-child(3)[aria-current='page'] { color: var(--encre); }
 
 @media (min-width: 60rem) {
@@ -637,7 +646,7 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 .conseils li { display: flex; gap: 0.5rem; }
 .conseils li::before { content: ''; flex: none; width: 0.7rem; height: 0.7rem; margin-top: 0.5rem; border-radius: 50%; background: var(--jaune); border: 2px solid var(--bois-fonce); }
 .photos { min-width: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); max-width: 26rem; }
-.photos:focus { outline: none; }
+.photos:focus:not(:focus-visible) { outline: none; }
 .photos li { display: grid; gap: 0.25rem; }
 .photos .cadre { position: relative; display: block; aspect-ratio: 1; border-radius: 0.9rem; overflow: hidden; border: 2px solid #d5e4da; background: var(--feutre); }
 .photos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -728,6 +737,8 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .question .code, .porte .code { display: grid; gap: 0.3rem; }
 .question .code label, .porte .code label { font-weight: 600; }
 .question .code .mot, .porte .code .mot { font-size: 1.15rem; white-space: nowrap; }
+/* « quatre-vingt-dix » en très gros sur un petit téléphone : il passe à la ligne au lieu d'élargir la page (issue 186). */
+@media (max-width: 24rem) { .question .code .mot, .porte .code .mot { white-space: normal; overflow-wrap: anywhere; } }
 .question .code input, .porte .code input { width: 6rem; min-height: 2.75rem; padding: 0 0.5rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font-weight: 800; font-size: 1.15rem; }
 .question .code input[aria-invalid='true'], .porte .code input[aria-invalid='true'] { border-color: var(--rouge); background: #fde3df; }
 .question .refus, .porte .refus { font-weight: 700; color: #a3271e; }
@@ -1456,6 +1467,14 @@ main:has(.atelier) { padding-bottom: 0; }
 .tete-vue { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
 .tete-vue > .lancer { margin-top: 0; }
 .tete-vue > .modes { max-width: 100%; }
+/* Téléphone couché : le retour et le nom sur une ligne, pour que le petit train du plan roule à l'écran (issue 497). */
+@media screen and (orientation: landscape) and (max-height: 30rem) {
+  .page.fiche:has(> .tete-vue) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem 1.2rem; padding-top: 0.4rem; }
+  .page.fiche > .tete-vue { gap: 0.5rem 1rem; }
+  .page.fiche:has(> .tete-vue) > * { grid-column: 1 / -1; min-width: 0; }
+  .page.fiche:has(> .tete-vue) > .retour { grid-column: 1; }
+  .page.fiche:has(> .tete-vue) > h1 { grid-column: 2; align-self: center; margin-block: 0; }
+}
 @media screen and (max-width: 40rem) {
   .tete-vue { display: grid; grid-template-columns: minmax(0, 1fr); }
   .actions.lancer { align-items: stretch; gap: 0.6rem; }
