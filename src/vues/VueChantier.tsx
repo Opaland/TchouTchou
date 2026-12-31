@@ -30,6 +30,8 @@ const ALLURES: { id: Allure; nom: string; court: string; icone: NomIcone }[] = [
   { id: 'doucement', nom: 'Rouler doucement', court: 'Doucement', icone: 'doucement' },
   { id: 'vite', nom: 'Rouler vite', court: 'Vite', icone: 'vite' },
 ]
+/** Par beau temps, pas le soleil du jeu : ici il serait le voisin de celui de « Nuit », et un enfant les confondrait. */
+const BEAU_TEMPS = '🌈'
 const mouvementsReduits = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Le cran de la manette qui fait ce que font les trois boutons. */
 const cranDe = (a: Allure): Cran => (a === 'arret' ? -1 : a === 'doucement' ? 1 : 3)
@@ -289,7 +291,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, vue, reg
           <Icone nom={nuit ? 'nuit' : 'jour'} />
         </button>
         <button type="button" className="rond vers-meteo" aria-label={`Changer le temps (${NOMS_AMBIANCES[meteo]})`} title="Changer le temps" onClick={(e) => uneFois(e, changerLeTemps)}>
-          {meteo === 'brouillard' ? <Icone nom="brouillard" /> : <span aria-hidden="true">{DESSINS_AMBIANCES[meteo]}</span>}
+          {meteo === 'brouillard' ? <Icone nom="brouillard" /> : <span aria-hidden="true">{meteo === 'beau' ? BEAU_TEMPS : DESSINS_AMBIANCES[meteo]}</span>}
         </button>
         {circuit.elements.length > 0 && (
           <button type="button" className="rond vers-clochettes" aria-expanded={partition} aria-label="Clochettes" title="L’air que le train joue en roulant" onClick={(e) => uneFois(e, basculerPartition)}>
