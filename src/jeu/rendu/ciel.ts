@@ -156,8 +156,7 @@ export function creerCiel(scene: Scene) {
   return {
     dome,
     soleil,
-    appliquer(a: Ambiance, centre: Vector3) {
-      const t = TEMPS[a]
+    appliquer(a: Ambiance, centre: Vector3, t: Temps = TEMPS[a]) {
       const dir = new Vector3(...t.soleil).normalize()
       soleil.direction = dir
       soleil.position = centre.subtract(dir.scale(260))

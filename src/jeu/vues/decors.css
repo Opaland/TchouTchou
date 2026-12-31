@@ -1,0 +1,6 @@
+/* Le choix du décor : de gros boutons de bois, comme ceux des joueurs. */
+.jeu-decors { display: flex; flex-wrap: wrap; gap: 8px; max-width: 30rem; margin-bottom: 1rem; }
+.jeu-decors button { flex: 1 1 84px; position: relative; display: grid; justify-items: center; align-content: center; min-height: 76px; padding: 4px 6px; border: 3px solid var(--bois-fonce); border-radius: 1rem; background: #fbf1d8; box-shadow: 0 4px 0 var(--bois-fonce); font-weight: 800; font-size: min(1rem, 26px); line-height: 1.2; }
+.jeu-decors button span { font-size: min(2rem, 40px); line-height: 1.1; }
+.jeu-decors button[aria-pressed='true'] { background: #ffd54a; border-color: var(--encre); box-shadow: 0 0 0 3px var(--encre); }
+.jeu-decors button[aria-pressed='true']::after { content: '✓' / ''; position: absolute; top: 2px; right: 2px; width: 20px; line-height: 20px; border-radius: 50%; background: var(--encre); color: #fff; font-size: 13px; }

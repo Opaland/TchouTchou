@@ -17,6 +17,7 @@ import { NIVEAUX, niveauLibre } from '../domaine/niveaux'
 import { autresJoueurs, choisirJoueur, garderEtoiles, JOUEURS, lireEtoiles, lireJoueur, lireRecus, recevoir, type Joueur } from '../progression'
 import { useJeu } from '../etat'
 import { CheminNiveaux } from './CheminNiveaux'
+import { ChoixDecor } from './ChoixDecor'
 import { useGarde } from './garde'
 import { Joueurs } from './Joueurs'
 import { PartieEcran } from './PartieEcran'
@@ -190,6 +191,7 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
         </div>
         <CheminNiveaux cat={catNiveaux} etoiles={etoiles} recus={lireRecus(joueur)} choisir={(i) => setChoix({ niveau: i })} viser={!refus} />
       </div>
+      <ChoixDecor />
       {!tranquille && <Scores niveaux={NIVEAUX} joueur={joueur} />}
       <h2>Jeu libre</h2>
       {favoris.length === 0 ? (
