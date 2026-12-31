@@ -276,7 +276,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, vue, reg
     setPartition(!partition)
     if (!partition) amener()
   }
-  const changerAir = (air: Melodie, aLaMain: boolean) => garder(aLaMain ? { melodie: air, mesAirs: retenir(prefs.mesAirs, melodie ?? air, air, MES_AIRS) } : { melodie: air })
+  const changerAir = (air: Melodie, aLaMain: boolean) => garder(aLaMain ? { melodie: air, mesAirs: retenir(lirePreferences().mesAirs, melodie ?? air, air, MES_AIRS) } : { melodie: air })
   const avertir = () => {
     son.current?.avertir()
     scene.current?.avertir()

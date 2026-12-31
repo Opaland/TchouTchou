@@ -714,7 +714,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue, changerVu
               </div>
             )}
             {partition && vue === 'ensemble' && prefs.melodie && (
-              <Partition scene={scenePrete} melodie={prefs.melodie} mesAirs={prefs.mesAirs} changer={(melodie, aLaMain) => garder(aLaMain ? { melodie, mesAirs: retenir(prefs.mesAirs, prefs.melodie ?? melodie, melodie, MES_AIRS) } : { melodie })} essayer={(note) => reveillerSon()?.clochette(midi(note))} />
+              <Partition scene={scenePrete} melodie={prefs.melodie} mesAirs={prefs.mesAirs} changer={(melodie, aLaMain) => garder(aLaMain ? { melodie, mesAirs: retenir(lirePreferences().mesAirs, prefs.melodie ?? melodie, melodie, MES_AIRS) } : { melodie })} essayer={(note) => reveillerSon()?.clochette(midi(note))} />
             )}
             {/* Le choix du train prend la place de la manette : les trois boutons la remplacent, pour pouvoir freiner. */}
             {auPupitre && !choix ? (
