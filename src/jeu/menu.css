@@ -20,7 +20,7 @@
 @media (max-height: 30rem) and (min-width: 34rem) {
   .jeu-menu:has(.jeu-raccourci) { grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); }
   .jeu-menu:has(.jeu-raccourci) > * { grid-column: 1 / -1; }
-  .jeu-menu:has(.jeu-raccourci) > :is(.retour, h1) { grid-column: 1; }
+  .jeu-menu:has(.jeu-raccourci) > :is(.jeu-entete, h1) { grid-column: 1; }
   .jeu-menu > .jeu-raccourci { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 }
 /* Sur une tablette, il reste collé en haut avec les animaux : l'arrivée au niveau à jouer ne l'emporte pas. */

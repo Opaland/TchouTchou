@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { creerAlea } from '../../src/domaine/alea'
 import { bilan, completer, possibilites, PALETTE } from '../../src/domaine/atelier'
-import { etage, piliersRequis, PLAFOND, tracer, type Circuit, type Element } from '../../src/domaine/circuit'
+import { etage, longueurTotale, piliersRequis, PLAFOND, tracer, type Circuit, type Element } from '../../src/domaine/circuit'
 import { filDuHaut, morceaux } from '../../src/domaine/coloriage'
 import { consigne, consigneAppui } from '../../src/domaine/montage'
 import { planNumerote } from '../../src/domaine/numeros'
@@ -9,6 +9,9 @@ import { depuisFragment, encoder } from '../../src/domaine/partage'
 import { catalogue, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { couches, NIVEAUX, niveaux } from '../../src/domaine/relief'
 import { appuisPoses, appuisRequis, direAppuis, supports, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
+import { refusDeJouer } from '../../src/jeu/domaine/libre'
+import { niveauLibre } from '../../src/jeu/domaine/niveaux'
+import { creerPartie } from '../../src/jeu/domaine/partie'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
 const opt = { tol: TOLERANCE_DEFAUT, largeur: 40 }
@@ -190,5 +193,15 @@ describe('le guide et le plan à étages', () => {
     const piliers = appuisPoses(c, cat, stock)
     const plan = planNumerote(c, cat, stock, 40, { portent: [], abris: [], passages: [], figures: [], piliers }, 0, { largeur: 180, hauteur: 100 })
     expect(plan.piliers.map((p) => p.etages)).toEqual([1, 2, 2, 1, 1, 2, 2, 1])
+  })
+})
+
+describe('les étages dans « Chef de gare »', () => {
+  it.each([[2, DEUX], [3, TROIS]] as const)('un circuit à %i étages se pilote, et le train monte tout en haut', (haut, elements) => {
+    const c = circuit(elements)
+    expect(refusDeJouer(c, cat)).toBeNull()
+    const partie = creerPartie(niveauLibre(c, false, longueurTotale(c, cat)), cat)
+    const points = [...partie.reseau.segments.values()].flatMap((s) => s.points)
+    expect(Math.max(...points.map((p) => etage(p.z, cat)))).toBe(haut)
   })
 })
