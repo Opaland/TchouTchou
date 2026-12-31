@@ -41,7 +41,7 @@ async function libre(page: Page, nom: string) {
   })).toBe(true)
 }
 
-for (const [largeur, hauteur] of [[390, 844], [360, 740], [320, 640], [844, 390]] as const)
+for (const [largeur, hauteur] of [[390, 844], [360, 740], [320, 640], [844, 390], [740, 360], [667, 375]] as const)
   for (const enMoins of [0, 1])
     test(`au bout du guide, ${largeur} × ${hauteur}, ${enMoins} pièce en moins : la sortie est à l’écran${hauteur > 400 || enMoins === 0 ? ', « Et maintenant ? » aussi' : ''}`, async ({ page }) => {
       await page.setViewportSize({ width: largeur, height: hauteur })
@@ -108,6 +108,20 @@ test('le titre de la page dit la mission et le rangement, puis de nouveau la fic
   await expect(page).toHaveTitle('Rangement : L’ovale · TchouTchou')
   await page.goBack()
   await expect(page).toHaveTitle('L’ovale · TchouTchou')
+})
+
+test('rangé en « Jeu tranquille », sans drapeau : la fiche le dit aussi ; une pièce reposée, on peut de nouveau ranger', async ({ page }) => {
+  await semerAuPremierChargement(page, { inventaire: CAISSE, favoris: [{ circuit: ROND, ajoute: 1 }], rangement: { circuit: 'GGGGGGGG', faits: ['courbe-grande'], fini: true } })
+  await page.goto('/')
+  await bouton(page, 'Mes circuits').click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit Le rond' }).click()
+  await expect(page.locator('.deja-range')).toContainText('C’est rangé')
+  await bouton(page, 'Monter ce circuit').click()
+  await bouton(page, 'Pièce posée').click()
+  await expect(page.locator('.rang')).toHaveText('Pièce 2 sur 8')
+  await bouton(page, 'Quitter le montage').click()
+  await expect(bouton(page, 'Monter ce circuit').or(page.getByRole('button', { name: /^Reprendre le montage/ })).first()).toBeVisible()
+  await expect(page.locator('.deja-range')).toHaveCount(0)
 })
 
 for (const largeur of [360, 390])
@@ -190,4 +204,8 @@ test('la feuille : le huit remplit son cadre, ses numéros font plus de 10 point
   const plat = await mesurer('XWLCCCCDDDDDLCGLewxLCCCCGGGGGLCDLE')
   expect(plat.cadre - plat.dessin).toBeLessThan(20)
   expect(plat.points).toBeGreaterThan(8.5)
+  // Un petit circuit ne prend pas toute la place : ses chiffres restent plus petits que le titre.
+  const rond = await mesurer('GGGGGGGG')
+  expect(rond.points).toBeGreaterThan(10)
+  expect(rond.points).toBeLessThan(14.5)
 })

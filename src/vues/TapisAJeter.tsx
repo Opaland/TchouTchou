@@ -137,7 +137,7 @@ export function TapisAJeter({ rail, jeter, tirer, children }: { rail?: (ou: { x:
     >
       {children}
       {glisse && (
-        <div className="rail-tire" data-dehors={glisse.dehors || undefined} style={{ transform: `translateY(${glisse.y}px)`, '--doigt': `${glisse.x}px` } as CSSProperties} aria-hidden="true">
+        <div className="rail-tire" data-dehors={glisse.dehors || undefined} style={{ '--doigt': `${glisse.x}px`, '--haut': `${glisse.y}px`, '--cote': glisse.x < window.innerWidth / 2 ? 1 : -1 } as CSSProperties} aria-hidden="true">
           <Picto id={glisse.piece.piece} sens={glisse.piece.sens} />
           <span>
             {glisse.dehors && <Icone nom="caisse" />}

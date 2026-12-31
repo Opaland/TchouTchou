@@ -118,7 +118,7 @@ function Trouvee({ p, c, juste, nombre, ajouter }: { p: TypePiece; c: Candidate;
         <small>{dejaLa(nombre)}</small>
       </span>
       <button type="button" className="bouton" aria-label={typo(`${juste ? 'Ajouter à la caisse' : 'Ajouter quand même à la caisse'} : ${p.nom}`)} onClick={ajouter}>
-        {juste ? 'Ajouter' : 'Ajouter quand même'}
+        Ajouter{!juste && <span className="quelle-meme"> quand même</span>}
       </button>
     </li>
   )

@@ -1,9 +1,10 @@
 /* Un rail se tire hors du tapis : rien ne s'y sélectionne pendant ce temps. */
 .tapis.a-jeter { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .tapis[data-glisse='dehors'] { outline: 4px dashed var(--jaune); outline-offset: -4px; }
-/* Le rail tenu suit le doigt, au-dessus de lui pour rester visible ; près d'un bord, il s'arrête avant de sortir de l'écran. */
-.rail-tire { position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none; }
-.rail-tire > * { position: absolute; left: var(--doigt); transform: translateX(clamp(0.25rem - var(--doigt), -50%, 100vw - 0.25rem - var(--doigt) - 100%)); }
+/* Le rail tenu suit le doigt, au-dessus de lui pour rester visible ; près d'un bord, il s'arrête avant de sortir de l'écran.
+   Sous le haut de l'écran, il n'y a plus de place au-dessus du doigt (7,15rem) : il se met à côté, vers le milieu. */
+.rail-tire { position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none; transform: translateY(max(var(--haut), 7.15rem)); }
+.rail-tire > * { --ou: calc(var(--doigt) + var(--cote) * clamp(0px, 7.15rem - var(--haut), 4.6rem)); position: absolute; left: var(--ou); transform: translateX(clamp(0.25rem - var(--ou), -50%, 100vw - 0.25rem - var(--ou) - 100%)); }
 /* Détouré : sans le carré de feutre des dessins de pièces. */
 .rail-tire .picto { background: none; bottom: 3.6rem; width: 4.4rem; height: 3.3rem; filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.35)); }
 .rail-tire span { bottom: 1.6rem; display: flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.6rem; border: 2px solid var(--encre); border-radius: 1rem; background: var(--blanc); color: var(--encre); font-weight: 700; font-size: 0.95rem; white-space: nowrap; }

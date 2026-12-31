@@ -83,6 +83,16 @@ describe('le rangement et le magasin', () => {
     m().marquerMonte(ovale)
     expect(m().rangement).toBeNull()
   })
+  it('rangé, puis une pièce reposée dans le guide : il est de nouveau à ranger ; un rangement en route ou celui d’un autre circuit reste', () => {
+    m().noterRangement({ ...EN_ROUTE, fini: true })
+    m().noterMontage(rond, 1, [])
+    expect(m().rangement?.fini).toBe(true)
+    m().noterMontage(ovale, 1, [])
+    expect(m().rangement).toBeNull()
+    m().noterRangement(EN_ROUTE)
+    m().noterMontage(ovale, 2, [])
+    expect(m().rangement).toEqual(EN_ROUTE)
+  })
   it('la boîte à circuits pleine n’empêche pas de ranger', () => {
     useMagasin.setState({ favoris: Array.from({ length: FAVORIS_MAX }, (_, i) => ({ circuit: { ...rond, id: `f${i}` }, ajoute: i })) })
     m().marquerMonte(ovale, { elements: ovale.elements, manque: {} })

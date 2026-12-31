@@ -15,6 +15,15 @@
 :is(.quelle-liste, .gabarit-apercu) .bouton { margin-left: auto; min-height: max(3.35rem, 60px); }
 :is(.quelle-nom, .gabarit-nom) { flex: 1 1 7rem; min-width: 0; line-height: 1.2; }
 
+/* Téléphone : le nom et « Ajouter » tiennent sur une rangée ; « quand même » reste dit au lecteur d'écran, et l'écart est écrit sous le nom. */
+@media (max-width: 27rem) {
+  .quelle-meme { display: none; }
+  .quelle-liste li { gap: 0.35rem; }
+  .quelle-liste .picto { width: 2.6rem; height: auto; }
+  .quelle-liste .quelle-nom { flex-basis: 5rem; }
+  .quelle-liste .bouton { padding-inline: 0.6rem; }
+}
+
 .gabarit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .gabarit .actions { margin-top: 0; }
 .gabarit-apercu { display: grid; gap: 0.6rem; max-width: 34rem; }

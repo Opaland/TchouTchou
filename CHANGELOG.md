@@ -51,13 +51,13 @@ Les petits défauts relevés pendant les vingt lots de la 1.16.0.
   nom d’une pièce la font parler, plus le vide à côté du « − » (issues 1022 et 1023).
 - **Réglages : ce qui aide à lire et à rester au calme vient en premier** (issue 1024).
 - **Au bout du guide, « Et maintenant ? » se voit sans défiler**, juste sous « Retour au
-  circuit ». Sur un téléphone couché, s’il manque des pièces, il faut encore défiler un
-  peu (issue 1039, en partie).
+  circuit ». Sur un petit téléphone ou un téléphone couché, s’il manque des pièces, il
+  faut encore défiler un peu (issue 1039, en partie).
 - **En rangeant, chaque image cochée dit combien de pièces et lesquelles.** La liste tient
   sur deux colonnes sur la plupart des téléphones, et un circuit rangé le dit sur sa
-  fiche (issues 1029, 1030 et 1031).
-- **Le plan imprimé remplit sa place**, et ses numéros sont nettement plus gros (issue
-  1034).
+  fiche, jusqu’à ce qu’on en reprenne une pièce (issues 1029, 1030 et 1031).
+- **Le plan imprimé remplit mieux sa place**, et ses numéros sont plus gros. Ils restent
+  petits quand la liste des pièces est très longue (issue 1034).
 - **Coloriage et image en bois : les rails tout en haut du pont** ont leur trait pointillé
   (issue 1033).
 - **« Vue douce » s’écarte du klaxon** dans la locomotive (issue 1036).

@@ -878,7 +878,12 @@ export const useMagasin = create<Etat>()(
             dejaGarde: deja && !meme ? deja.circuit.id : null,
           }
         }),
-      noterMontage: (c, etape, absentes, adapte, appuis) => set({ montage: assainirAvancement({ circuit: encoder(c), etape, absentes, adapte: adapte && lettres(adapte), ...appuis }) }),
+      noterMontage: (c, etape, absentes, adapte, appuis) =>
+        set((s) => ({
+          montage: assainirAvancement({ circuit: encoder(c), etape, absentes, adapte: adapte && lettres(adapte), ...appuis }),
+          // Ses pièces ressortent de la caisse : « C'est rangé » n'est plus vrai.
+          rangement: rangementDe(s.rangement, c)?.fini ? null : s.rangement,
+        })),
       oublierMontage: () => set({ montage: null }),
       preparerRangement: (c, elements, manque) => set({ rangement: commencerRangement(c, elements, manque) }),
       noterRangement: (rangement) => set({ rangement }),

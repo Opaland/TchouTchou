@@ -113,8 +113,11 @@ for (const [largeur, hauteur, texte] of [[320, 568, 100], [320, 568, 200], [390,
     await ouvrir(page, 'GGGG')
     await page.addStyleTag({ content: `html { font-size: ${texte}% !important }` })
     const entree = bouton(page, 'Boucher le trou')
-    const r = (await entree.boundingBox())!
-    expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(60)
+    // Le texte change de taille : le bouton peut passer de la colonne aux outils, on attend qu'il soit posé.
+    await expect(async () => {
+      const r = (await entree.boundingBox())!
+      expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(60)
+    }).toPass()
     expect(await entree.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
     await entree.click()
     await expect(choix(page)).toHaveCount(3)

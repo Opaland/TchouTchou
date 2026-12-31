@@ -31,7 +31,12 @@ export function hauteurDuPlan({ piece, alerte, compte }: { piece: boolean; alert
 
 /** La hauteur qu'occupe ce plan sur toute la largeur de la feuille, A4 ou américaine : au-delà, un circuit tout plat n'aurait que du blanc. En millimètres. */
 const LARGEUR_LETTRE = 192
-const hautUtile = ({ boite }: PlanNumerote) => Math.ceil((LARGEUR_LETTRE * (boite.maxY - boite.minY)) / (boite.maxX - boite.minX))
+/** Un petit circuit n'a pas besoin de toute la place : ses chiffres seraient plus gros que le titre. En millimètres, soit 14 points. */
+const CHIFFRES_MAX = 4.9
+const hautUtile = ({ boite, corps }: PlanNumerote) => {
+  const haut = boite.maxY - boite.minY
+  return Math.ceil(Math.min((LARGEUR_LETTRE * haut) / (boite.maxX - boite.minX), corps > 0 ? (CHIFFRES_MAX * haut) / corps : Infinity))
+}
 
 function Dessin({ plan, titre, barree = true }: { plan: PlanNumerote; titre: string; barree?: boolean }) {
   const { boite, echelle: k, trait, corps } = plan

@@ -57,6 +57,16 @@ for (const [largeur, texte] of [[390, 100], [320, 100], [320, 200]] as const) {
           if (x === largeur / 2) expect(Math.abs(r.x + r.width / 2 - x), quoi).toBeLessThan(2)
         }
       }
+    // Tout en haut, il n'y a plus de place au-dessus du doigt : le rail se met à côté, entier.
+    for (const x of [largeur - 5, largeur / 2, 5]) {
+      await page.mouse.move(x, 3, { steps: 3 })
+      for (const quoi of ['.picto', 'span']) {
+        const r = (await page.locator(`.rail-tire > ${quoi}`).boundingBox())!
+        expect(r.y, `${quoi} en haut, à ${x}`).toBeGreaterThanOrEqual(0)
+        expect(r.x, `${quoi} en haut, à ${x}`).toBeGreaterThanOrEqual(0)
+        expect(r.x + r.width, `${quoi} en haut, à ${x}`).toBeLessThanOrEqual(largeur)
+      }
+    }
     await page.keyboard.press('Escape')
     await page.mouse.up()
   })

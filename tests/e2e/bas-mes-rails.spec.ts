@@ -11,7 +11,7 @@ const mesurer = async (page: Page, cm: string) => {
 }
 const titres = (page: Page) => page.locator('main h2').allTextContents()
 
-for (const largeur of [390, 1280]) {
+for (const largeur of [320, 360, 390, 1280]) {
   test(`« Quelle est cette pièce ? » en ${largeur} px : chaque réponse sur une rangée, « Ajouter » près du nom (issue 1012)`, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: 844 })
     await arriver(page)
@@ -27,6 +27,7 @@ for (const largeur of [390, 1280]) {
       expect(m.cote, m.texte!).toBe(true)
       expect(m.enRem, m.texte!).toBeLessThanOrEqual(34.1)
     }
+    if (largeur < 390) return
     // Le gabarit des courbes suit à moins d'un écran du haut des réponses.
     const haut = (await cartes.first().boundingBox())!.y
     expect((await panneau(page).getByRole('heading', { name: /gabarit des courbes/ }).boundingBox())!.y - haut).toBeLessThan(844)

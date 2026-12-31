@@ -50,7 +50,7 @@ import { MaPiece } from './MaPiece'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { Rangement } from './Rangement'
 import { Mission } from './Mission'
-import { resteARanger } from '../domaine/rangement'
+import { rangementDe } from '../domaine/rangement'
 import { DansLaPiece, PlaceAuSol } from './PlanPiece'
 import { NotesCircuit } from './NotesCircuit'
 import { Miroir } from './Miroir'
@@ -113,7 +113,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     bouton?.scrollIntoView({ block: 'center' })
     ;(bouton ?? titre.current)?.focus({ preventScroll: true })
   }, [suite])
-  const aRangerIci = useMagasin((s) => resteARanger(s.rangement, circuit))
+  const aRangerIci = useMagasin((s) => rangementDe(s.rangement, circuit) !== null)
   const jouer = useJeu((s) => s.jouer)
   const [decorer, setDecorer] = useState(false)
   // Au clavier, en sortant de « Décorer », on revient sur le bouton qui y menait.
