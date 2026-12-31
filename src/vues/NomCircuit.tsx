@@ -27,14 +27,16 @@ export function NomCircuit({ circuit, retire = false }: { circuit: Circuit; reti
   // Retrouvé ouvert en revenant sur l'écran : ni le focus ni la page ne bougent, on n'a rien touché ici.
   const retrouve = useRef(ouvert)
   const formulaire = useRef<HTMLFormElement>(null)
+  const gestes = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (ouvert && retrouve.current) return
     retrouve.current = false
     if (ouvert) {
       champ.current?.focus({ preventScroll: true })
       champ.current?.select()
-      // Les boutons aussi sortent de sous le menu ; le champ l'emporte si l'écran est trop court.
+      // Tout le formulaire si l'écran le peut, sinon les boutons sortent de sous le menu ; le champ l'emporte sur eux.
       formulaire.current?.scrollIntoView({ block: 'nearest' })
+      gestes.current?.scrollIntoView({ block: 'nearest' })
       champ.current?.scrollIntoView({ block: 'nearest' })
     } else if (rendre.current) {
       rendre.current = false
@@ -84,10 +86,7 @@ export function NomCircuit({ circuit, retire = false }: { circuit: Circuit; reti
             aria-describedby={`${id}-aide`}
             onChange={(e) => ecrire(couperNom(e.target.value, longueurDuNom(circuit.nom)))}
           />
-          <p className="note" id={`${id}-aide`}>
-            {typo('Le nom part aussi avec le lien du circuit : pas de nom d’enfant, par prudence.')}
-          </p>
-          <div className="gestes-nom">
+          <div ref={gestes} className="gestes-nom">
             <button type="submit" className="bouton principal">
               Enregistrer
             </button>
@@ -95,6 +94,9 @@ export function NomCircuit({ circuit, retire = false }: { circuit: Circuit; reti
               Annuler
             </button>
           </div>
+          <p className="note" id={`${id}-aide`}>
+            {typo('Le nom part aussi avec le lien du circuit : pas de nom d’enfant, par prudence.')}
+          </p>
         </form>
       ) : (
         <button
