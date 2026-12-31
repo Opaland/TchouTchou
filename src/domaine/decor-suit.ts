@@ -3,7 +3,7 @@
  * parcouru dans l'autre sens, en miroir) s'écrit avec d'autres lettres : on les retrouve et on les replace.
  * Un circuit retouché dans l'atelier les emporte ; l'ancien garde les siens.
  */
-import { avancer, avancerPartiel, tracer, type Catalogue, type Circuit } from './circuit'
+import { avancer, avancerPartiel, echantillonner, tracer, type Catalogue, type Circuit, type Point } from './circuit'
 import { capBete, rangerDecors, rangsPossibles, type DecorPose } from './decor-pose'
 import { decoder, encoder } from './partage'
 import { MIROIR, RETOUR } from './solveur'
@@ -99,15 +99,32 @@ export function ecrireDecors(tous: Gardes, code: string, liste: DecorPose[], cat
   return rangerDecors(Object.fromEntries(Object.entries(tous).filter(([autre]) => !oublie(autre))), code, liste)
 }
 
+/** Au-delà, de plus qu'avant, un décor n'est plus « près du circuit », en millimètres. */
+const ECART_SUIVI = 200
+
+/** Une figure que la voie a laissée loin derrière elle revient à la même distance du rail le plus proche (issue 670). */
+function rapprocher(d: DecorPose, [avant, apres]: [Point[], Point[]]): DecorPose {
+  const proche = (voie: Point[]) =>
+    voie.reduce<{ p: Point; loin: number } | null>((m, p) => {
+      const loin = Math.hypot(p.x - d.x, p.y - d.y)
+      return m && m.loin <= loin ? m : { p, loin }
+    }, null)
+  const [a, b] = [proche(avant), proche(apres)]
+  if (!a || !b || b.loin <= a.loin + ECART_SUIVI) return d
+  const part = a.loin / b.loin
+  return { ...d, x: Math.round(b.p.x + (d.x - b.p.x) * part), y: Math.round(b.p.y + (d.y - b.p.y) * part) }
+}
+
 /**
  * Les décors d'un circuit retouché. La voie garde son départ : la gare, les arbres et les bêtes restent où ils
- * sont (ils s'écartent des rails au dessin). Un tunnel ou un passage va sur la droite libre la plus proche de
+ * sont (ils s'écartent des rails au dessin), sauf si la voie s'en est allée : ils la suivent alors. Un tunnel ou un passage va sur la droite libre la plus proche de
  * l'ancienne ; sans droite pour lui, il ne suit pas.
  */
 export function suivreRetouche(liste: readonly DecorPose[], ancien: Circuit, neuf: Circuit, cat: Catalogue, largeur: number): DecorPose[] {
   const milieu = (c: Circuit, i: number) => avancerPartiel(tracer(c, cat).poses[i]!, c.elements[i]!, cat, 0.5)
+  const voies: [Point[], Point[]] = [echantillonner(ancien, cat, 20), echantillonner(neuf, cat, 20)]
   return liste.reduce<DecorPose[]>((garde, d) => {
-    if (d.genre !== 'tunnel' && d.genre !== 'passage') return [...garde, d]
+    if (d.genre !== 'tunnel' && d.genre !== 'passage') return [...garde, rapprocher(d, voies)]
     if (d.rang === undefined || !ancien.elements[d.rang]) return garde
     const ou = milieu(ancien, d.rang)
     const loin = (i: number) => Math.hypot(milieu(neuf, i).x - ou.x, milieu(neuf, i).y - ou.y)
