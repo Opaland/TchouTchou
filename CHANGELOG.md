@@ -21,6 +21,51 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.19.0 — 31 décembre 2026
+
+Revenir au circuit en bois : les parents peuvent mettre la 3D en pause, monter à deux, et
+transformer un circuit sans tout démonter.
+
+### L’application
+
+#### Nouveautés
+
+- **Réglages des parents : mettre en pause les vues en relief (3D) et « Chef de gare »**, pour
+  revenir au circuit en bois. Rien n’est effacé (issue 1078).
+- **Guide de montage à deux ou à trois** : chacun son prénom et son rôle, qui change toutes les
+  trois pièces. Les prénoms restent sur l’appareil (issue 87).
+- **Transforme-le** : votre circuit est monté ? L’application en propose un autre et montre, rail
+  par rail, ce qu’on enlève et ce qu’on pose (issue 82).
+
+#### Corrections
+
+- La feuille du circuit s’imprime debout, même si l’imprimante est réglée en paysage (issue 920).
+- Au bout du guide, l’encadré montre le tunnel qui reste à poser (issue 1059). Quand le guide
+  demande de reprendre le rail d’avant, il l’entoure sur le plan (issue 1057).
+- Sur le plan, le train du 1er étage passe sous la voie du 2e (issue 1062).
+- En Métro et dans l’Espace, le bouton du temps n’annonce plus une pluie ou une neige
+  invisibles (issue 1065). Son annonce ne cache plus les compteurs (issue 1068).
+- Au petit téléphone, Son et Nuit gardent leur taille pour les doigts d’enfant (issue 1069).
+- La pluie et les feuilles se voient sur les appareils modestes (issue 1070).
+- La locomotive des petites cartes se voit mieux, et le lecteur d’écran dit qu’elles montrent
+  le relief (issue 1075).
+- Un air dessiné dans un autre onglet n’est plus effacé (issue 794, en partie).
+
+#### Préparations techniques
+
+- Un essai vérifie le volume des voix (issue 717, en partie).
+
+### Le moteur
+
+#### Nouveautés
+
+- Il trouve, parmi les circuits possibles, celui qui laisse le plus de rails en place (issue 82).
+- Il répartit les rôles entre deux ou trois monteurs (issue 87).
+
+#### Préparations techniques
+
+- Le trajet du train dit à quel étage il roule (issue 1062).
+
 ## 1.18.0 — 31 décembre 2026
 
 Des montées à trois étages, des décors à choisir dans « Chef de gare », et une nouvelle vue
