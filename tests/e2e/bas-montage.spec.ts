@@ -171,10 +171,10 @@ test('« À colorier » et « En bois » marquent les rails tout en haut du pont
 })
 
 test('la feuille : le huit remplit son cadre, ses numéros font plus de 10 points, un circuit tout plat ne garde pas de bande blanche', async ({ page }) => {
-  const mesurer = async (code: string) => {
+  const mesurer = async (code: string, etat: object = {}) => {
     await page.setViewportSize({ width: 1000, height: 900 })
     await arriver(page)
-    await ecrireMemoire(page, {})
+    await ecrireMemoire(page, etat)
     await page.goto('about:blank')
     await page.goto(`/#circuit=${code}&nom=Le%20circuit`)
     await expect(page.getByRole('heading', { name: 'Les pièces à sortir' })).toBeVisible()
@@ -205,8 +205,8 @@ test('la feuille : le huit remplit son cadre, ses numéros font plus de 10 point
   const plat = await mesurer('XWLCCCCDDDDDLCGLewxLCCCCGGGGGLCDLE')
   expect(plat.cadre - plat.dessin).toBeLessThan(20)
   expect(plat.points).toBeGreaterThan(8.5)
-  // Un petit circuit ne prend pas toute la place : ses chiffres restent plus petits que le titre.
-  const rond = await mesurer('GGGGGGGG')
+  // Avec la pièce de la maison et des rails qui manquent, le rond gardait beaucoup de place : ses chiffres dépassaient le titre.
+  const rond = await mesurer('GGGGGGGG', { inventaire: { 'courbe-grande': 2, 'droite-longue': 1 }, piece: { largeur: 3000, profondeur: 2500, meubles: [] } })
   expect(rond.points).toBeGreaterThan(10)
   expect(rond.points).toBeLessThan(14.5)
 })
