@@ -1,5 +1,6 @@
 /** La carte « Bravo ! » : ce qui a été gagné, et à qui le tour. */
 import { useRef, useState, type MouseEvent } from 'react'
+import { useJeuTranquille } from '../../etat/jeuTranquille'
 import { lirePreferences } from '../../etat/preferences'
 import { delaiDappui } from '../../vues/appui'
 import { typo } from '../../vues/typo'
@@ -56,6 +57,7 @@ const viser = (b: HTMLButtonElement | null) => b?.focus({ preventScroll: true })
 
 export function CarteFin({ joueur, etoiles, record, bilan, relais, duree, suivant, rejouer, retour }: Props) {
   const [confettis] = useState(() => lirePreferences().secousses)
+  const tranquille = useJeuTranquille()
   const [animaux, setAnimaux] = useState<'jamais' | 'ouverts' | 'refermes'>('jamais')
   // Les boutons changent sous le doigt : le second appui d'un double appui ne doit pas en toucher un autre,
   // ni emporter le foyer du clavier.
@@ -92,7 +94,7 @@ export function CarteFin({ joueur, etoiles, record, bilan, relais, duree, suivan
           {joueur && <span role="img" aria-label={joueur.nom}>{joueur.dessin}</span>}
           <h2 id="jeu-bravo">Bravo !</h2>
         </div>
-        <p className="jeu-etoiles" aria-label={`${etoiles} étoiles sur 3`}>{'★'.repeat(etoiles)}<span>{'☆'.repeat(3 - etoiles)}</span></p>
+        {!tranquille && <p className="jeu-etoiles" aria-label={`${etoiles} étoiles sur 3`}>{'★'.repeat(etoiles)}<span>{'☆'.repeat(3 - etoiles)}</span></p>}
         {animaux === 'ouverts' ? (
           <div className="jeu-suite jeu-tour" role="group" aria-labelledby="jeu-tour" onKeyDown={(e) => e.key === 'Escape' && montrer(e, 'refermes')}>
             <h3 id="jeu-tour">À qui le tour ?</h3>
@@ -101,16 +103,18 @@ export function CarteFin({ joueur, etoiles, record, bilan, relais, duree, suivan
           </div>
         ) : (
           <>
-            {record && <p className="jeu-record"><span aria-hidden="true">🏆 Ton record : </span><Etoiles n={record} label="Ton record" /></p>}
-            {/* Une ligne par étoile : ce qui l'a donnée, ou ce qu'il fallait faire. */}
-            <ul className="jeu-bilan">
-              {lignes(bilan).map(([reussie, texte]) => (
-                <li key={texte}>
-                  <span className="jeu-etoiles" role="img" aria-label={reussie ? 'Étoile gagnée' : 'Étoile manquée'}>{reussie ? '★' : <span>☆</span>}</span>
-                  {typo(texte)}
-                </li>
-              ))}
-            </ul>
+            {!tranquille && record && <p className="jeu-record"><span aria-hidden="true">🏆 Ton record : </span><Etoiles n={record} label="Ton record" /></p>}
+            {/* Une ligne par étoile : ce qui l'a donnée, ou ce qu'il fallait faire. « Jeu tranquille » : ni étoile, ni temps à battre. */}
+            {tranquille ? <p className="jeu-bilan">Mission réussie.</p> : (
+              <ul className="jeu-bilan">
+                {lignes(bilan).map(([reussie, texte]) => (
+                  <li key={texte}>
+                    <span className="jeu-etoiles" role="img" aria-label={reussie ? 'Étoile gagnée' : 'Étoile manquée'}>{reussie ? '★' : <span>☆</span>}</span>
+                    {typo(texte)}
+                  </li>
+                ))}
+              </ul>
+            )}
             {/* Collés au bas de la carte : à texte agrandi, le bilan défile dessous, eux restent sous le doigt. */}
             <div className="jeu-suite">
               {suivant && <button type="button" className="bouton principal" ref={arrivee} onClick={suivant}>Niveau suivant</button>}

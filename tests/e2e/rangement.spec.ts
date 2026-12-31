@@ -92,7 +92,7 @@ test('à 320 px et texte à 200 %, au clavier : tout se coche, rien ne dépasse,
       const boite = (await b.boundingBox())!
       expect(Math.min(boite.width, boite.height)).toBeGreaterThanOrEqual(60)
     }
-    const deborde = await page.locator('.rangement').evaluate((c) => [...c.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).length)
+    const deborde = await page.locator('.rangement').evaluate((c) => [...c.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > 320.5).length)
     expect(deborde).toBe(0)
   }
   for (let i = 0; i < 3; i++) {

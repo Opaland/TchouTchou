@@ -115,6 +115,6 @@ test.describe('petit écran, texte doublé', () => {
     await carte(page).getByRole('button', { name: /^Plus de/ }).click()
     await carte(page).getByRole('button', { name: /Et en centimètres/ }).click()
     expect(await carte(page).evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
-    expect(await carte(page).evaluate((e) => e.getBoundingClientRect().right - window.innerWidth)).toBeLessThanOrEqual(0)
+    expect(await carte(page).evaluate((e) => e.getBoundingClientRect().right)).toBeLessThanOrEqual(320)
   })
 })

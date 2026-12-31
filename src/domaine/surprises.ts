@@ -17,7 +17,7 @@ export interface Surprise {
   y: number
   /** Orientation en degrés, comme le cap d'une pose. */
   cap: number
-  /** Rayon de la place occupée au sol ; pour l'arc-en-ciel, celui de l'arc lui-même. */
+  /** Rayon de la place occupée au sol, qui donne aussi sa taille ; pour l'arc-en-ciel, celui de l'arc lui-même. */
   rayon: number
 }
 
@@ -32,12 +32,22 @@ const ESSAIS = 600
 /** Trop grand pour l'image, l'arc-en-ciel se dresse plus petit, ou un peu à côté ; plus petit encore, ce ne serait plus un arc dans le ciel. */
 const TAILLES_ARC = [1, 0.8, 0.6, 0.45, 0.3]
 const COTES_ARC = 8
+/** Sur un téléphone, le ciel derrière le pays est sous les boutons : l'arc-en-ciel se pose alors dans l'herbe, comme un jouet, le plus grand possible. */
+const TAILLES_ARC_POSE = [100, 80, 60, 45]
+/** Un petit circuit sur un petit écran ne laisse qu'un bout d'herbe : plutôt un peu plus petite que pas de surprise. */
+const TAILLES_POSEES = [RAYON, 26, 22]
+/** Ce qui est assez haut pour cacher une surprise posée juste derrière. */
+const HAUTS: ReadonlySet<string> = new Set(['gare', 'moulin', 'ferme', 'maison', 'arbre', 'grue', 'eglise', 'boutique', 'sapin', 'boule'])
+/** Ce qu'un tel décor cache derrière lui à l'ouverture, en millimètres ; et ce que coûte d'être derrière : on n'y va que faute de mieux. */
+const CACHE = 60
+const DERRIERE_UN_DECOR = 2000
 /** L'air laissé entre le dernier décor du fond et l'arc-en-ciel. */
 const DERRIERE = 40
 
 /**
  * Où poser cette surprise-là, ou `null` s'il n'y a pas la place : jamais sur la voie, ses branches, ses pièces
- * particulières, ni sur un décor ou un jouet. L'arc-en-ciel se dresse derrière tout le pays, vu de l'ouverture.
+ * particulières, ni sur un décor ou un jouet. L'arc-en-ciel se dresse derrière tout le pays, vu de l'ouverture ; s'il n'y serait
+ * pas vu, il se pose dans l'herbe, plus petit.
  * `seVoit` : ce que l'image du moment en montrerait, la vue le sait ; une place où elle serait cachée ne compte pas.
  */
 export function placerSurprise(genre: GenreSurprise, c: Circuit, cat: Catalogue, largeur: number, decor: readonly Decor[], jouets: readonly Jouet[], alea: Alea, seVoit: (s: Surprise) => boolean = () => true): Surprise | null {
@@ -51,22 +61,26 @@ export function placerSurprise(genre: GenreSurprise, c: Circuit, cat: Catalogue,
         const s = { genre, x: milieu.x + (alea() - 0.5) * e.largeur * 0.4, y: fond + DERRIERE, cap: 0, rayon: Math.max(e.largeur, 400) * 0.45 * taille }
         if (seVoit(s)) return s
       }
-    return null
   }
   const ecartees = branches(c, cat)
   const gare = decor.find((d) => d.genre === 'gare')
-  let mieux: { x: number; y: number; loin: number } | null = null
-  for (let essai = 0; essai < ESSAIS; essai++) {
-    const { x, y } = tirer(alea)
-    if (!seVoit({ genre, x, y, cap: 0, rayon: RAYON })) continue
-    const proche = libre(x, y, RAYON, true)
-    if (proche === null || ecartees.some((p) => Math.hypot(p.x - x, p.y - y) < RAYON + largeur)) continue
-    // Près de la voie et dans l'image. Le robot, lui, attend le train du côté de la gare.
-    const loin = proche + 5 * dehors(x) + (genre === 'robot' && gare ? Math.hypot(gare.x - x, gare.y - y) : 0)
-    if (!mieux || loin < mieux.loin) mieux = { x, y, loin }
+  const hauts = [...decor, ...jouets].filter((d) => HAUTS.has(d.genre))
+  for (const rayon of genre === 'arc-en-ciel' ? TAILLES_ARC_POSE : TAILLES_POSEES) {
+    let mieux: { x: number; y: number; loin: number } | null = null
+    for (let essai = 0; essai < ESSAIS; essai++) {
+      const { x, y } = tirer(alea)
+      const proche = libre(x, y, rayon, true)
+      if (proche === null || ecartees.some((p) => Math.hypot(p.x - x, p.y - y) < rayon + largeur)) continue
+      if (!seVoit({ genre, x, y, cap: 0, rayon })) continue
+      const cachee = hauts.some((d) => d.y < y && y - d.y < d.rayon + rayon + CACHE && Math.abs(d.x - x) < d.rayon + rayon / 2)
+      // Près de la voie et dans l'image. Le robot, lui, attend le train du côté de la gare.
+      const loin = proche + 5 * dehors(x) + (genre === 'robot' && gare ? Math.hypot(gare.x - x, gare.y - y) : 0) + (cachee ? DERRIERE_UN_DECOR : 0)
+      if (!mieux || loin < mieux.loin) mieux = { x, y, loin }
+    }
+    // Tournée vers qui ouvre la vue, un peu de biais ; l'arc-en-ciel, bien en face.
+    if (mieux) return { genre, x: mieux.x, y: mieux.y, cap: genre === 'arc-en-ciel' ? 0 : (Math.floor(alea() * 3) - 1) * 25, rayon }
   }
-  // Tournée vers qui ouvre la vue, un peu de biais.
-  return mieux && { genre, x: mieux.x, y: mieux.y, cap: (Math.floor(alea() * 3) - 1) * 25, rayon: RAYON }
+  return null
 }
 
 export interface TirageSurprises {

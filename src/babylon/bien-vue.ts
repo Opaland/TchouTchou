@@ -36,7 +36,7 @@ function volumes(s: Surprise): V3[][] {
     }
     return Array.from({ length: MORCEAUX }, (_, i) => [coin(i, 1), coin(i + 1, 1), coin(i, 0.7), coin(i + 1, 0.7)])
   }
-  const h = hauteurDe(s.genre)
+  const h = (hauteurDe(s.genre) * s.rayon) / RAYON
   return [[-1, 1].flatMap((x) => [-1, 1].flatMap((z) => [0, h].map((y): V3 => [s.x + x * s.rayon, y, -s.y + z * s.rayon])))]
 }
 
@@ -58,10 +58,14 @@ export function aLEcran(s: Surprise, projeter: Projection): Rectangle[] | null {
   return cadres
 }
 
+/** L'arc-en-ciel est plat : tourné de côté, il n'est plus qu'un trait. */
+const parLaTranche = (cadres: readonly Rectangle[]) =>
+  Math.max(...cadres.map((c) => c.droite)) - Math.min(...cadres.map((c) => c.gauche)) < Math.max(...cadres.map((c) => c.bas)) - Math.min(...cadres.map((c) => c.haut))
+
 /** Entière dans l'image, et rien de posé dessus. */
 export function bienVue(s: Surprise, image: { largeur: number; hauteur: number }, commandes: readonly Rectangle[], projeter: Projection): boolean {
   const cadres = aLEcran(s, projeter)
-  return cadres !== null && cadres.every((c) =>
+  return cadres !== null && !(s.genre === 'arc-en-ciel' && parLaTranche(cadres)) && cadres.every((c) =>
     c.gauche >= AIR && c.haut >= AIR && c.droite <= image.largeur - AIR && c.bas <= image.hauteur - AIR &&
     !commandes.some((r) => r.gauche < c.droite + AIR && r.droite > c.gauche - AIR && r.haut < c.bas + AIR && r.bas > c.haut - AIR))
 }

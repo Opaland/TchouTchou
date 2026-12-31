@@ -21,7 +21,8 @@ const fixerLeHasard = (page: Page, tirage = TIRAGES.robot) => page.addInitScript
 const SANS_BOUTONS = '.scene > :not(.toile) { visibility: hidden !important }'
 
 const HUIT = 'CCDDCDDCDDMCCNGGCGGCGGLL'
-async function enRelief(page: Page, nouvelle = false, code = 'LGGGGLGGGG') {
+const OVALE = 'LGGGGLGGGG'
+async function enRelief(page: Page, nouvelle = false, code = OVALE) {
   if (nouvelle) await page.addInitScript(() => localStorage.setItem('tchoutchou-nouvelle-vue', 'oui'))
   await page.goto(`/#circuit=${code}&nom=Essai`)
   await page.getByRole('button', { name: 'En relief' }).click()
@@ -65,14 +66,16 @@ for (const nouvelle of [false, true]) {
   })
 }
 
-// Sur le plus petit écran, un petit ovale et ses boutons ne laissent aucune place : « Le huit » en laisse.
-for (const [largeur, hauteur, genre] of [[390, 700, 'robot'], [390, 844, 'dinosaure'], [820, 1180, 'arc-en-ciel']] as const)
+// Au téléphone, l'arc-en-ciel et le robot du petit ovale sont plus petits (issue 1037). Le petit ovale de 390 × 700 n'est
+// pas joué dans la nouvelle vue : ses boutons et ses phrases n'y laissent vraiment aucune place.
+for (const [largeur, hauteur, genre, circuit] of [[390, 700, 'robot', 'huit'], [390, 700, 'robot', 'ovale'], [390, 844, 'dinosaure', 'huit'], [390, 844, 'arc-en-ciel', 'huit'], [390, 844, 'arc-en-ciel', 'ovale'], [820, 1180, 'arc-en-ciel', 'huit']] as const)
   for (const nouvelle of [false, true]) {
-    test(`${largeur} × ${hauteur}, ${nouvelle ? 'nouvelle vue' : 'en relief'}, ${genre} : elle se voit entière, hors des boutons, du compteur et des phrases`, async ({ page }, info) => {
+    if (nouvelle && hauteur === 700 && circuit === 'ovale') continue
+    test(`${largeur} × ${hauteur}, ${circuit}, ${nouvelle ? 'nouvelle vue' : 'en relief'}, ${genre} : elle se voit entière, hors des boutons, du compteur et des phrases`, async ({ page }, info) => {
       test.skip(info.project.name !== 'telephone', 'la taille est fixée ici')
       await page.setViewportSize({ width: largeur, height: hauteur })
       await fixerLeHasard(page, TIRAGES[genre])
-      await enRelief(page, nouvelle, HUIT)
+      await enRelief(page, nouvelle, circuit === 'huit' ? HUIT : OVALE)
       await expect.poll(async () => (await sonde(page)).surprise?.part ?? 0, { timeout: 100_000 }).toBe(1)
       const ici = (await sonde(page)).surprise!
       expect(ici.genre).toBe(genre)

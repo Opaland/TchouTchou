@@ -50,6 +50,6 @@ test('au clavier, à 320 px et texte à 200 %, la carte s’ouvre et tient dans 
   await page.keyboard.press('Enter')
   await expect(page.locator('.parents-phrases li').last()).toBeVisible()
   expect((await resume.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-  const deborde = await carte(page).evaluate((c) => [c, ...c.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).length)
+  const deborde = await carte(page).evaluate((c) => [c, ...c.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > 320.5).length)
   expect(deborde).toBe(0)
 })

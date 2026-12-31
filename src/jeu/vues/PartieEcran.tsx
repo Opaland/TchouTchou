@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { VITESSES } from '../../domaine/conduite'
 import type { Catalogue } from '../../domaine/circuit'
 import { lirePreferences, ecrirePreferences } from '../../etat/preferences'
+import { useJeuTranquille } from '../../etat/jeuTranquille'
 import { appuisLents } from '../../etat/appuisLents'
 import { delaiDappui } from '../../vues/appui'
 import { creerSon, type SonTrain } from '../../trois/son'
@@ -103,6 +104,7 @@ const ENCORE = 'Appuie encore pour tout recommencer.'
 const premierTrain = (n: Niveau) => n.trains.find((t) => (t.pilote ?? 'joueur') === 'joueur')!.id
 
 export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagne, suivant, retour, autreTrain, fiche }: Props) {
+  const tranquille = useJeuTranquille()
   const toile = useRef<HTMLCanvasElement>(null)
   const partie = useRef<Partie | null>(null)
   const scene = useRef<SceneJeu | null>(null)
@@ -431,7 +433,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
           {joueur && (
             <span className="jeu-joueur">
               <b role="img" aria-label={`Joueur : ${joueur.nom}`}>{joueur.dessin}</b>
-              <Etoiles n={tableau.score} label="Score" />
+              {!tranquille && <Etoiles n={tableau.score} label="Score" />}
             </span>
           )}
         </div>
