@@ -11,9 +11,10 @@ import { catalogue, indexer } from '../domaine/pieces'
 import { NOM_MAX } from '../domaine/sauvegarde'
 import { ATELIER, brouillonEnCours, decorsEmportes, useMagasin } from '../etat/magasin'
 import { direSansPlace } from '../domaine/decor-suit'
-import { AidesAtelier, ColonneAtelier, DessinTrou, useAidesEnColonne } from './AidesAtelier'
+import { AidesAtelier, ColonneAtelier, DessinTrou, usePlaceDesAides } from './AidesAtelier'
 import { BoucherTrou } from './BoucherTrou'
 import { BoutonCadran, PourquoiCaFerme } from './Cadran'
+import { cmJuste } from './cmJuste'
 import { cm } from './Idees'
 import { Icone } from './Icone'
 import { BOITE_PLEINE } from './Monte'
@@ -59,9 +60,10 @@ function DessinGeste({ geste }: { geste: Geste }) {
 
 /**
  * Où en est la boucle, en une phrase ; et, s'il y en a un, le complément qui prend la seconde ligne.
+ * `juste` : une aide ouverte mesure le même vide au millimètre, le bandeau dit donc le même nombre qu'elle.
  * Chaque phrase tient sur une ligne de téléphone : le bandeau garde sa hauteur, la palette ne bouge pas.
  */
-function phrase(etat: Bilan, plusieurs: boolean): [string, string?] {
+function phrase(etat: Bilan, plusieurs: boolean, juste: boolean): [string, string?] {
   switch (etat.etat) {
     case 'vide':
       return ['Touche une pièce pour commencer.']
@@ -83,7 +85,7 @@ function phrase(etat: Bilan, plusieurs: boolean): [string, string?] {
       // Revenue au-dessus du départ : il n'y a plus de chemin pour redescendre (et « 0 cm » ne dirait rien).
       if (etat.enHaut && etat.auDepart) return ['La voie revient trop haut.', 'Retire des pièces, puis descends.']
       if (etat.deTravers) return ['Presque ! Le bout arrive de travers.', 'Retire une pièce, essaie une autre courbe.']
-      return [`Encore ${cm(etat.distance)} pour fermer la boucle.`, etat.enHaut ? 'La voie est en haut.' : undefined]
+      return [`Encore ${(juste ? cmJuste : cm)(etat.distance)} pour fermer la boucle.`, etat.enHaut ? 'La voie est en haut.' : undefined]
   }
 }
 
@@ -139,12 +141,16 @@ export function Atelier() {
   const [cherche, setCherche] = useState(false)
   // Une aide ouverte prend la place de la palette ; le « retour » du téléphone la referme.
   const [panneau, setPanneau] = useState<'trou' | 'tour' | null>(null)
-  const aidesEnColonne = useAidesEnColonne(maison.length > 0)
+  const place = usePlaceDesAides(maison.length > 0)
+  const cadranSeul = place === 'cadran'
+  const aidesEnColonne = place === 'cadran' ? 1 : place
   const fermerPanneau = () => {
     setPanneau(null)
     requestAnimationFrame(() => page.current?.querySelector<HTMLElement>(`[data-aide="${panneau}"]`)?.focus({ preventScroll: true }))
   }
   useRetour(panneau !== null, fermerPanneau)
+  /** Le rail qu'on tire hors du tapis : il pâlit sur le plan. */
+  const [tire, setTire] = useState<[number, number] | undefined>(undefined)
   const minuterie = useRef<number | undefined>(undefined)
   const ouvrier = useRef<Worker | null>(null)
   useEffect(
@@ -166,7 +172,7 @@ export function Atelier() {
     if (defi && defiReussi) noterDefi(defi)
   }, [defi, defiReussi, noterDefi])
   useCarillonDefi(Boolean(defi), defiReussi)
-  const [principal, complement] = defiReussi ? ['Défi réussi !', 'Une étoile de plus.'] : manqueDefi ? [`Pas encore… ${manqueDefi}`, 'Retire des rails, puis change-les.'] : phrase(etat, plusieurs)
+  const [principal, complement] = defiReussi ? ['Défi réussi !', 'Une étoile de plus.'] : manqueDefi ? [`Pas encore… ${manqueDefi}`, 'Retire des rails, puis change-les.'] : phrase(etat, plusieurs, panneau !== null)
   // La copie intacte d'un circuit ouvert par « Modifier » : rien à garder tant qu'on n'y a rien changé.
   const intact = n > 0 && brouillonEnCours(brouillon) === null
 
@@ -366,7 +372,7 @@ export function Atelier() {
       ))}
     </div>
   )
-  const cadran = panneau === null && n > 0 && <BoutonCadran elements={elements} cat={cat} court={aidesEnColonne > 0} ouvrir={() => !cherche && setPanneau('tour')} />
+  const cadran = panneau === null && n > 0 && <BoutonCadran elements={elements} cat={cat} court={aidesEnColonne > 0} muet={cadranSeul} ouvrir={() => !cherche && setPanneau('tour')} />
   const boucher = panneau === null && aUnTrou && (
     <button
       type="button"
@@ -385,7 +391,7 @@ export function Atelier() {
   // Le cadran d'abord : il se regarde en posant les rails. Le trou, lui, se touche aussi sur le plan.
   const colonne =
     aidesEnColonne > 0 ? (
-      <ColonneAtelier>
+      <ColonneAtelier serree={cadranSeul}>
         {(cadran || (aidesEnColonne > 1 && boucher)) && (
           <AidesAtelier colonne>
             {cadran}
@@ -539,11 +545,11 @@ export function Atelier() {
           )}
         </PlanAnime>
       ) : boucle ? (
-        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train" fete toucher={toucher}>
+        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train" fete toucher={toucher} tire={tire}>
           {(plan, bouton) => (
             <>
               <div className="plan-et-gestes">
-                <TapisAJeter rail={railATirer} jeter={jeter}>{plan}</TapisAJeter>
+                <TapisAJeter rail={railATirer} jeter={jeter} tirer={setTire}>{plan}</TapisAJeter>
                 {colonne}
               </div>
               {panneau ? bouton : formulaire(bouton)}
@@ -552,12 +558,13 @@ export function Atelier() {
         </PlanAnime>
       ) : (
       <div className="plan-et-gestes">
-        <TapisAJeter rail={railATirer} jeter={jeter}>
+        <TapisAJeter rail={railATirer} jeter={jeter} tirer={setTire}>
           <Plan2D
             circuit={circuit}
             cat={cat}
             largeur={cotes.largeur}
             titre={`Plan du circuit en construction, ${n} ${n > 1 ? 'pièces' : 'pièce'}`}
+            tire={tire}
             etape={n > 0 && !ferme && !enChoix ? n - 1 : undefined}
             atelier={{
               ici: 'ou' in etat ? etat.ou : undefined,

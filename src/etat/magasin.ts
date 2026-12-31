@@ -321,9 +321,9 @@ const enRoute = (s: Pick<Etat, 'montage' | 'rangement'>, c: Circuit) => s.montag
 
 /**
  * Gardé puis retourné, un circuit s'ouvre retourné, même depuis une idée qui le montre à l'endroit ; et commencé sous
- * l'écriture du circuit gardé, il s'ouvre sous elle, là où l'on en était. Sinon il s'ouvre comme sa carte le dessine.
+ * l'écriture du circuit gardé, il s'ouvre sous elle, là où l'on en était. Sinon il s'ouvre comme il a été trouvé. Sa carte, dans les idées, suit la même règle.
  */
-function duBonCote(s: Pick<Etat, 'favoris' | 'montage' | 'rangement'>, c: Circuit): Circuit {
+export function duBonCote(s: Pick<Etat, 'favoris' | 'montage' | 'rangement'>, c: Circuit): Circuit {
   const garde = trouver(s.favoris, c)?.circuit
   if (!garde || garde === c || enRoute(s, c) || (memeCote(garde, c) && !enRoute(s, garde))) return c
   return { ...c, elements: garde.elements }

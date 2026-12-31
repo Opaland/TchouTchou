@@ -43,6 +43,8 @@ interface Props {
   }
   /** Un rail se touche aussi sur un plan sans les repères de l'atelier : la boucle finie, avec son train. */
   toucher?: (ou: { x: number; y: number }, mmParPx: number) => void
+  /** Les rails, du premier au dernier, qu'on est en train de tirer hors du plan : ils pâlissent, le doigt tient le vrai. */
+  tire?: [number, number]
   /** Un petit train fait le tour du circuit ; `roule` faux, il attend sur la voie. */
   train?: { roule: boolean }
   /** Les tunnels à poser par-dessus une droite, sans ceux qui portent le pont : `true` pour un seul, ou leur nombre. */
@@ -257,7 +259,7 @@ const GRAND_CIRCUIT = 1800
 const RAYON_RETOUCHE = 650
 
 /** Le dessin, tourné comme le circuit l'est dans la pièce. */
-function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose, toucher: auDoigt }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
+function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose, toucher: auDoigt, tire }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
   const sienne = useCaisseDesAppuis(cat)
   const caisse = autreCaisse ?? sienne
   const dessin = useMemo(() => composer({ circuit, cat, largeur: largeurVoie, tunnel, caisse, decors, origine }), [circuit, cat, largeurVoie, tunnel, caisse, decors, origine])
@@ -378,7 +380,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
         const longPose = cat.get('passage-a-niveau')?.longueur ?? 100
         return (
           <Fragment key={i}>
-          <g data-rail fill="none" opacity={aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
+          <g data-rail fill="none" opacity={tire && rang >= tire[0] && rang <= tire[1] ? 0.35 : aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
             {rang === etape && enBiais(el) && (
               <path data-halo-y transform={repere} d={trapeze(type?.habit, long, largeur)} fill="#fff" stroke="#fff" strokeWidth={26} strokeLinejoin="round" />
             )}

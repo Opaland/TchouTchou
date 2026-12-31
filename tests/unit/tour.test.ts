@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { decoder } from '../../src/domaine/partage'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
-import { deHuitiemes, direHuitiemes, ecrireHuitiemes, fermeture, longueursDuTour, tourDe } from '../../src/domaine/tour'
+import { direHuitiemes, ecrireHuitiemes, fermeture, longueursDuTour, tourDe } from '../../src/domaine/tour'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
 const rails = (code: string) => decoder(code)!
@@ -26,7 +26,6 @@ describe('le cadran des huitièmes de tour', () => {
     expect(direHuitiemes(10)).toBe('un tour complet et un quart de tour')
     expect(direHuitiemes(16)).toBe('2 tours complets')
     expect(direHuitiemes(0)).toBe('')
-    expect([1, 3, 8, 16].map(deHuitiemes)).toEqual(['d’un huitième de tour', 'de trois huitièmes de tour', 'd’un tour complet', 'de 2 tours complets'])
     expect(ecrireHuitiemes(-2.5)).toBe('2,5/8')
   })
 

@@ -1,27 +1,51 @@
 import { useSyncExternalStore, type ReactNode } from 'react'
 import '../styles/aides-atelier.css'
 
-/**
- * La hauteur d'écran qu'il faut pour que la colonne, à côté du plan, porte une aide, ou deux, au-dessus d'« Annuler » et
- * de « Refaire » sans devenir plus haute que le plan : sinon la palette sauterait à la première pièce. Les deux tiroirs
- * raccourcissent le plan. Sur un écran d'ordinateur, il est toujours assez haut.
- */
-const LARGE = '(min-width: 60rem) and (min-height: 40rem)'
-const PLACES = { sans: ['(min-height: 49.5rem)', '(min-height: 54rem)'], avec: ['(min-height: 53.6rem)', '(min-height: 58rem)'] }
-const suivre = (dire: () => void) => {
-  const guets = [LARGE, ...PLACES.sans, ...PLACES.avec].map((q) => window.matchMedia(q))
-  guets.forEach((g) => g.addEventListener('change', dire))
-  return () => guets.forEach((g) => g.removeEventListener('change', dire))
-}
 const tient = (q: string) => window.matchMedia(q).matches
 
-/** Combien d'aides vont dans la colonne du plan : zéro, une ou deux. Les autres passent sous les outils. */
-export const useAidesEnColonne = (tiroirs: boolean) => useSyncExternalStore(suivre, () => (tient(LARGE) ? 2 : PLACES[tiroirs ? 'avec' : 'sans'].filter(tient).length))
+/**
+ * Ce que la colonne, à côté du plan, peut porter au-dessus d'« Annuler » et de « Refaire » sans devenir plus haute que
+ * lui, sinon la palette sauterait à la première pièce : rien, le cadran sans un mot, une aide, ou deux. On le compte en
+ * vrais `rem` : un texte agrandi par la page ne change pas les `@media`. Les hauteurs du plan sont celles de
+ * src/style.css ; les deux tiroirs le raccourcissent.
+ */
+export type PlaceDesAides = 0 | 'cadran' | 1 | 2
+function placeDesAides(tiroirs: boolean): PlaceDesAides {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 18
+  // Fenêtre basse : le plan est collé à gauche, et prend ce que la colonne lui laisse. Texte très agrandi : la colonne passe sous le plan.
+  if (tient('(max-height: 32rem) and (min-width: 36rem)') || !tient(`(min-width: ${17.2 * rem}px)`)) return 0
+  const large = tient('(min-width: 60rem)')
+  const court = tient('(max-height: 50rem) and (max-width: 35.99rem)')
+  /** La fenêtre donne-t-elle au plan au moins cette hauteur, en pixels ? */
+  const planFait = (h: number) => {
+    const fenetre = large ? h / 0.46 : court ? Math.max(h + (tiroirs ? 31.3 : 27.8) * rem, h / 0.31) : h + (tiroirs ? 36 : 32.4) * rem
+    return tient(`(min-height: ${Math.ceil(fenetre)}px)`)
+  }
+  // « Annuler », « Refaire » et leur intervalle, puis chaque aide et le sien ; quelques pixels de marge.
+  const histoire = 7.2 * rem + 4
+  if (planFait(histoire + 2 * 4.15 * rem)) return 2
+  if (planFait(histoire + 4.15 * rem)) return 1
+  return planFait(7.1 * rem + Math.max(60, 2.4 * rem)) ? 'cadran' : 0
+}
 
-/** La colonne à côté du plan : les aides en haut, « Annuler » et « Refaire » toujours à la même place, en bas. */
-export function ColonneAtelier({ children }: { children: ReactNode }) {
+function suivre(dire: () => void) {
+  // La racine change de hauteur quand le texte grandit, sans que la fenêtre change.
+  const veille = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(dire)
+  veille?.observe(document.documentElement)
+  window.addEventListener('resize', dire)
+  return () => {
+    veille?.disconnect()
+    window.removeEventListener('resize', dire)
+  }
+}
+
+/** Ce qui va dans la colonne du plan. Le reste passe sous les outils. */
+export const usePlaceDesAides = (tiroirs: boolean) => useSyncExternalStore(suivre, () => placeDesAides(tiroirs))
+
+/** La colonne à côté du plan : les aides en haut, « Annuler » et « Refaire » toujours à la même place, en bas. `serree` : le cadran y tient tout juste. */
+export function ColonneAtelier({ serree, children }: { serree: boolean; children: ReactNode }) {
   return (
-    <div className="colonne-atelier">{children}</div>
+    <div className={serree ? 'colonne-atelier serree' : 'colonne-atelier'}>{children}</div>
   )
 }
 

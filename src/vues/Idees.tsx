@@ -13,7 +13,8 @@ import { catalogue, COFFRET_ESSAI, indexer, totalVoie, type Inventaire } from '.
 import { avecPromis, diagnostiquer, expliquer, laisseDeCote, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import type { Piece } from '../domaine/piece'
 import type { Favori } from '../domaine/sauvegarde'
-import { useMagasin } from '../etat/magasin'
+import { duBonCote, useMagasin } from '../etat/magasin'
+import { garderTri, useTri } from '../etat/triIdees'
 import type { Demande, Reponse } from '../solveur.worker'
 import { AjoutCaisse } from './AjoutCaisse'
 import { sansRepetition, useFocusRecu } from './appui'
@@ -75,8 +76,10 @@ interface CarteIdee {
   ignore: (e: MouseEvent) => boolean
 }
 
-function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande, tri, ignore }: CarteIdee) {
-  const { basculerFavori, ouvrir, oublies } = useMagasin()
+function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, demande, tri, ignore }: CarteIdee) {
+  const { basculerFavori, ouvrir, oublies, favoris, montage, rangement } = useMagasin()
+  // Gardé puis retourné, le circuit s'ouvre retourné : sa carte le dessine donc ainsi.
+  const p = useMemo(() => ({ ...idee, circuit: duBonCote({ favoris, montage, rangement }, idee.circuit) }), [idee, favoris, montage, rangement])
   const inventaire = useCaisseDesAppuis(cat)
   const { place } = usePose(p.circuit, cat, piece, largeur)
   const aime = Boolean(garde)
@@ -183,9 +186,6 @@ function abandonner() {
   numero++
 }
 
-/** L'ordre choisi pour lire les idées : le temps de la visite, il vaut encore au retour d'une fiche. */
-let triRetenu: Tri = 'ordre'
-
 /** L'avis de boîte pleine d'une carte : toujours là pour être annoncé, et amené à l'écran quand il parle. */
 function AvisPlein({ dit }: { dit: boolean }) {
   const avis = useRef<HTMLParagraphElement>(null)
@@ -267,7 +267,7 @@ export function Idees() {
   if (range.lot !== propositions) {
     setRange({ lot: propositions, montes: new Set((propositions ?? []).filter((p) => gardes.get(signature(p.circuit))?.monte).map((p) => p.circuit.id)) })
   }
-  const [tri, setTri] = useState<Tri>(triRetenu)
+  const tri = useTri((s) => s.tri)
   const idees = useMemo(() => {
     const avecGarde = (propositions ?? []).filter((p) => !estEcarte(ecartes, p.circuit)).map((p) => ({ p, garde: gardes.get(signature(p.circuit)) }))
     const montres = neufs && totalVoie(inventaire, cat) > 0 ? avecGarde.filter((i) => !i.garde?.monte) : avecGarde
@@ -562,10 +562,7 @@ export function Idees() {
                   {idees.length > 1 && (
                     <TriIdees
                       tri={tri}
-                      choisir={(t) => {
-                        triRetenu = t
-                        setTri(t)
-                      }}
+                      choisir={garderTri}
                     />
                   )}
                 </li>

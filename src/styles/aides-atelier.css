@@ -5,6 +5,9 @@
 .aides-a-cote { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr)); gap: 0.4rem; }
 /* Quatre boutons tiennent dans la hauteur du plan, même quand les deux tiroirs la raccourcissent. */
 .aides-a-cote .bouton { flex-direction: column; justify-content: center; gap: 0; padding: 0.1rem 0; font-size: 0.8rem; line-height: 1.1; text-align: center; }
+/* Le cadran seul, sans un mot : 60 px, et des intervalles réduits pour que la colonne ne dépasse pas le plan. */
+.colonne-atelier.serree, .colonne-atelier.serree > .histoire { gap: 0.2rem; }
+.colonne-atelier.serree .aides-a-cote .bouton { min-height: 60px; }
 .aides-dessous { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 0.6rem; }
 .aides-dessous .bouton { padding: 0.3rem 0.6rem; line-height: 1.15; font-size: 0.95rem; }
 @media print { .aides-atelier { display: none; } }

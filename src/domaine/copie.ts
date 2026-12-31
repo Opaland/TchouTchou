@@ -1,5 +1,6 @@
 import { nomVisible } from './caisses'
 import { totalMateriel } from './materiel'
+import { TRIS, type Tri } from './notes'
 import { catalogue, COTES_DEFAUT, indexer, totalVoie, type Inventaire } from './pieces'
 import { reparer, sansCle } from './recuperation'
 import { assainir, DONNEES_DEFAUT, type Donnees } from './sauvegarde'
@@ -22,9 +23,13 @@ const CATALOGUE = indexer(catalogue(COTES_DEFAUT))
 
 /** Les réglages oui ou non de l'appareil qui voyagent avec la copie : présents seulement s'ils sont allumés. */
 export const CONFORTS = ['jeuTranquille', 'lectureConfortable'] as const
-export type Conforts = Partial<Record<(typeof CONFORTS)[number], boolean>>
+/** `triIdees` : l'ordre choisi pour lire les idées, s'il y en a un. */
+export type Conforts = Partial<Record<(typeof CONFORTS)[number], boolean>> & { triIdees?: Tri }
 /** Seul un vrai « oui » compte : absent, d'une version d'avant ou abîmé, le réglage est éteint. */
-const lireConforts = (d: Record<string, unknown>): Conforts => Object.fromEntries(CONFORTS.filter((c) => d[c] === true).map((c) => [c, true]))
+const lireConforts = (d: Record<string, unknown>): Conforts => {
+  const tri = TRIS.find((t) => t !== 'ordre' && t === d.triIdees)
+  return { ...Object.fromEntries(CONFORTS.filter((c) => d[c] === true).map((c) => [c, true])), ...(tri ? { triIdees: tri } : {}) }
+}
 
 /** Le texte du fichier. Ce qui tient à l'appareil (idées déjà montrées, demandes « Je veux… », montage en cours, atelier ouvert, défis commencés) n'y va pas. */
 export function ecrireCopie(d: Donnees, maintenant: number, jeu?: object, appuisLents = false, conforts: Conforts = {}): string {
