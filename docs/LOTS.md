@@ -565,3 +565,4 @@ Essayé dans le navigateur de test seulement : ni vrai téléphone, ni vraie mai
 | 1.15.0 | Des animaux, de l’eau et des moulins autour des gares du jeu |
 | 1.16.0 | Vingt lots : boucher le trou, miroir, missions, rangement, étiquettes, coloriage, bilan de la caisse, vue douce, lecture confortable… |
 | 1.16.1 | Trente-sept petits défauts relevés pendant ces vingt lots, dont quatre réglés en partie |
+| 1.17.0 | Plus de cent cinquante vieux tickets « bas » réglés, « Tout remettre à neuf », et deux boutons ronds en plein écran |
