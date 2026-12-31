@@ -2,14 +2,16 @@
 .jeu-libres { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); padding: 0; margin: 0; list-style: none; }
 /* Qui joue : le choisi est enfoncé, cerné et coché, pas seulement d'une autre couleur. */
 /* Sur toute la largeur du chemin, sur fond plein : rien ne défile à côté des animaux ni à travers. */
-.jeu-barre { position: sticky; top: 0; z-index: 2; display: grid; gap: 8px; max-width: 30rem; margin: 0 0 1rem; padding: 10px 0 8px; background: var(--page); }
-.jeu-joueurs { display: grid; grid-template-columns: repeat(4, minmax(60px, calc(6rem - 6px))); gap: inherit; }
+.jeu-barre { position: sticky; top: 0; z-index: 2; display: grid; gap: 12px; max-width: 30rem; margin: 0 0 1rem; padding: 10px 0 8px; background: var(--page); }
+.jeu-joueurs { display: grid; grid-template-columns: repeat(4, minmax(60px, calc(6rem - 9px))); gap: inherit; }
 /* Ce que l’on vise ou atteint au clavier s’arrête sous le bandeau, pas derrière. */
 .jeu-choix .jeu-niveaux li, .jeu-choix .jeu-niveaux button { scroll-margin-top: 90px; }
 .jeu-joueurs button { position: relative; min-height: 64px; padding: 0; font-size: min(2.2rem, 40px); line-height: 1; border: 3px solid var(--bois-fonce); border-radius: 1rem; background: #fbf1d8; box-shadow: 0 4px 0 var(--bois-fonce); }
 .jeu-joueurs button[aria-pressed='true'] { background: #ffd54a; border-color: var(--encre); box-shadow: 0 0 0 3px var(--encre); }
 .jeu-joueurs button[aria-pressed='true']::after { content: '✓'; position: absolute; top: -8px; right: -4px; width: 20px; line-height: 20px; border-radius: 50%; background: var(--encre); color: #fff; font-weight: 800; font-size: 13px; }
 .jeu-compte .jeu-joueur { display: flex; align-items: center; gap: 0.2rem; font-size: 1rem; line-height: 1.2; }
+/* Le temps qui vaut la troisième étoile : un trait qui raccourcit sous elles, sans chiffre ni clignotement. */
+.jeu-joueur.chrono .jeu-etoiles { background: linear-gradient(#1f5f4a, #1f5f4a) left bottom / calc(var(--reste) * 100%) 3px no-repeat; }
 .jeu-compte .jeu-etoiles { letter-spacing: 0; white-space: nowrap; }
 /* Sans `min-width: 0`, quatre joueurs élargissent toute la page au lieu de faire défiler le seul tableau. */
 .jeu-scores { margin-top: 1rem; min-width: 0; }
@@ -100,6 +102,8 @@
 .jeu-a-toi .jeu-picto { color: #ffd54a; }
 /* L'aiguillage à toucher : son numéro, comme sur son bouton. */
 .jeu-a-toi b { min-width: 1.4rem; border-radius: 1rem; background: #ffd54a; color: var(--encre); }
+/* Pour le lecteur d'écran seulement. */
+.jeu-annonce { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 /* Vide, il reste là, sans fond : une annonce qui apparaît n'est pas toujours lue à voix haute. */
 .jeu-message:empty { padding: 0; background: none; }
 /* La mission est faite : la table prend tout l'écran sauf la carte, qui ne cache donc rien de la fête. */
@@ -135,7 +139,7 @@
 .jeu-suite .bouton:not(.principal) { padding-inline: min(1.1rem, 2.5vw); }
 /* Passer la main : un gros animal par autre joueur, avec la flèche de « Rejouer ». */
 .jeu-suite .bouton .jeu-picto { width: min(1.3rem, 26px); height: min(1.3rem, 26px); }
-.jeu-relais { display: flex; gap: 8px; }
+.jeu-relais { display: flex; gap: 12px; }
 .jeu-suite .jeu-relais .bouton { position: relative; width: 64px; height: 64px; min-height: 64px; padding: 0; font-size: 36px; line-height: 1; }
 .jeu-suite .jeu-relais .jeu-picto { position: absolute; right: -6px; bottom: -6px; box-sizing: border-box; width: 26px; height: 26px; padding: 3px; border-radius: 50%; background: var(--encre); color: #fff; }
 .jeu-apres { display: flex; gap: inherit; }
@@ -147,7 +151,7 @@
 .jeu-tour .jeu-relais { flex-basis: 100%; justify-content: center; margin-bottom: 4px; }
 /* Très étroit : la flèche reste sur les animaux, et « Rejouer » et « Retour » tiennent à côté d'un seul. */
 @media (max-width: 349px) {
-  .jeu-suite:has(.jeu-relais) { gap: 6px; }
+  .jeu-suite:has(.jeu-relais) { gap: 12px 6px; }
   .jeu-suite:has(.jeu-relais) .jeu-apres .jeu-picto { display: none; }
   .jeu-suite .jeu-relais .bouton { width: 60px; }
 }
@@ -185,6 +189,25 @@
 }
 @keyframes jeu-tombe { to { transform: translateY(110vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .jeu-confettis { display: none; } :is(.jeu-commandes, .jeu-aiguillages) .appel { animation: none; } }
+
+/* Téléphone debout : les cinq commandes sur une seule rangée, les aiguillages aussi. La table y gagne leur hauteur.
+   Texte agrandi, elles passent à la ligne. */
+@media (max-width: 27rem) and (max-aspect-ratio: 1/1) {
+  .jeu-commandes { align-self: stretch; gap: 0.3rem; }
+  .jeu-commandes button { flex: 1 1 3.5rem; min-width: min-content; padding-inline: 0; font-size: 0.67rem; white-space: nowrap; }
+  .jeu-aiguillages { align-self: stretch; }
+  .jeu-aiguillages button { flex: 1 1 0; min-width: 3.4rem; max-width: 5.2rem; justify-content: center; padding-inline: 0; }
+  .jeu-reglages, .jeu-bas { gap: 0.25rem; }
+  .jeu-bas { padding-bottom: calc(env(safe-area-inset-bottom) + 0.3rem); }
+}
+/* Trois gares ou plus à côté des outils : deux par rangée plutôt qu'une colonne. */
+@container (max-width: 7rem) {
+  .jeu-gares li:has(~ li:nth-child(3)), .jeu-gares li:nth-child(n + 3) { gap: 2px; padding-inline: 3px; }
+  .jeu-gares:has(li:nth-child(3)) .jeu-forme { width: 1.1rem; height: 1.1rem; }
+  .jeu-gares:has(li:nth-child(3)) b { padding-inline: 0.25rem; }
+}
+/* Là où chaque ligne se prend à la table, le menu du jeu le dit déjà. */
+@media (max-height: 40rem) { .jeu-ajoutee { display: none; } }
 
 /* Petit téléphone : tout se resserre, la table garde sa place et les commandes restent à l'écran. */
 @media (max-height: 40rem) and (max-aspect-ratio: 3/2) {

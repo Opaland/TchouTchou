@@ -11,6 +11,7 @@ import { decorsDu } from '../../domaine/decor-suit'
 import { tunnelsVoulus } from '../../domaine/demande'
 import { reprise } from '../../domaine/montage'
 import { useCaisseDesAppuis } from '../../vues/caisse'
+import { MemoirePleine } from '../../vues/MemoirePleine'
 import { mondeFiche } from '../domaine/monde-fiche'
 import { dernierJouable, refusDeJouer } from '../domaine/libre'
 import { NIVEAUX, niveauLibre } from '../domaine/niveaux'
@@ -164,6 +165,7 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
 
   return (
     <section className="page jeu-menu" {...garde.props}>
+      <MemoirePleine />
       <button type="button" className="retour" onClick={revenir}>Retour</button>
       <h1 ref={titre} tabIndex={-1}>Chef de gare</h1>
       <p className="chapo">Conduis les trains, bascule les aiguillages, emmène chaque voyageur à sa gare.</p>
@@ -196,6 +198,7 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
         <p className="note">Garde d’abord un circuit (bouton « Garder ») : il apparaîtra ici.</p>
       ) : (
         <>
+          <p className="note">Le jeu ajoute une gare, « Plage », pour avoir où emmener les voyageurs : elle n’est pas à construire.</p>
           <ul className="jeu-libres">
             {favoris.map((f) => {
               const non = refusDesGardes.get(f.ajoute)

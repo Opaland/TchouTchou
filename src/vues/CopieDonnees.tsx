@@ -6,7 +6,7 @@ import type { Effacee } from '../etat/decote'
 import { annulerAppuisLents, appuisLents, reprendreAppuisLents } from '../etat/appuisLents'
 import { annulerConforts, confortsEnPlus, lesConforts, reprendreConforts } from '../etat/conforts'
 import { copieAnnulable, useMagasin } from '../etat/magasin'
-import { annulerReprise, lireJeu, reprendreJeu } from '../jeu/progression'
+import { annulerReprise, jeuACopier, lireJeu, reprendreJeu } from '../jeu/progression'
 import { effacerSauvegardes, remettreSauvegardes, sauvegardesDeCote, type Abimee } from './abimees'
 import { useDeuxGestes } from './appui'
 import { telecharger } from './telecharger'
@@ -66,7 +66,7 @@ export function dire(c: Contenu): string {
 /** Vingt caisses au plus : combien, dans la sauvegarde relue, n'ont pas de place ; chaîne vide si toutes entrent. */
 const deTrop = (n: number, une: string, plusieurs: string) => (n > 0 ? ` L’application garde vingt caisses au plus : ${pluriel(n, 'caisse')} ${n > 1 ? plusieurs : une}.` : '')
 
-const aDesEtoiles = (jeu: unknown) => typeof jeu === 'object' && jeu !== null && Object.keys(jeu).length > 0
+const aDesEtoiles = (jeu: unknown) => typeof jeu === 'object' && jeu !== null && Object.keys(jeu).some((k) => k !== 'recus')
 
 /** La reprise ajoute les étoiles du jeu sans en retirer : elle ne les « remplace » pas comme le reste. */
 const AJOUTEES = 's’ajoutent à celles de l’appareil, sans rien en retirer.'
@@ -109,7 +109,7 @@ export function CopieDonnees() {
     const maintenant = Date.now()
     const donnees = useMagasin.getState()
     const nom = nomDeFichier(maintenant, { nom: donnees.nomCaisse, autres: donnees.autresCaisses.length })
-    telecharger(ecrireCopie(donnees, maintenant, lireJeu(), appuisLents(), lesConforts()), 'application/json', nom)
+    telecharger(ecrireCopie(donnees, maintenant, jeuACopier(), appuisLents(), lesConforts()), 'application/json', nom)
     if (!suite) setLue(null)
     const quoi = dire(contenu(donnees))
     const etoiles = aDesEtoiles(lireJeu())
