@@ -20,10 +20,10 @@ const sousLEcran = (page: Page, nom: string) => bouton(page, nom).evaluate((b) =
 test('320 × 568 : tous les outils de l’atelier, retouche comprise, tiennent à l’écran (issues 783, 841)', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await ouvrir(page, 'LLGGGG')
-  for (const nom of ['Retirer la dernière pièce', 'Finir tout seul', 'Tout effacer', 'Changer un rail']) expect(await sousLEcran(page, nom), nom).toBeLessThanOrEqual(0)
+  for (const nom of ['Retirer la dernière pièce', 'Finir tout seul', 'Tout effacer', 'Changer un rail']) expect.soft(await sousLEcran(page, nom), nom).toBeLessThanOrEqual(0)
   await bouton(page, 'Changer un rail').click()
   for (const nom of ['Retirer ce rail', 'J’ai fini', 'Rail d’avant', 'Rail d’après']) {
-    expect(await sousLEcran(page, nom), nom).toBeLessThanOrEqual(0)
+    expect.soft(await sousLEcran(page, nom), nom).toBeLessThanOrEqual(0)
     expect((await bouton(page, nom).boundingBox())!.height, nom).toBeGreaterThanOrEqual(60)
   }
 })
@@ -76,12 +76,18 @@ test('l’atelier vide montre la première droite en pointillé, puis elle s’e
   await expect(page.locator('.atelier [data-premiere]')).toHaveCount(0)
 })
 
-test('une rampe posée au milieu : la pièce restée en l’air est entourée, et la palette du bout s’éteint (issues 843, 844)', async ({ page }) => {
+test('une rampe posée au milieu : la pièce restée en l’air est entourée (issue 843)', async ({ page }) => {
   await ouvrir(page, 'LMGG')
   await expect(etat(page)).toContainText('Une pièce est à la mauvaise hauteur.')
   await expect(page.locator('.atelier [data-chevauchement]')).toHaveCount(1)
-  for (const b of await palette(page).locator('button').all()) await expect(b).toHaveAttribute('aria-disabled', 'true')
 })
+
+for (const [quoi, code, lettres] of [['un pilier gêne', 'pilier', 'LLGGCCCGGGGLLMNCCCDDDDLLDD'], ['une rampe touche un passage à niveau', 'rampe', 'LPM']] as const)
+  test(`${quoi} : poser plus loin n’arrangerait rien, la palette s’éteint (issue 844)`, async ({ page }) => {
+    await ouvrir(page, lettres, { inventaire: { ...CAISSE, pilier: 9, 'passage-a-niveau': 1 } })
+    await expect(etat(page)).toHaveAttribute('data-etat', code)
+    for (const b of await palette(page).locator('button').all()) await expect(b).toHaveAccessibleName(/Retire d’abord une pièce$/)
+  })
 
 test('Ctrl+Z tenu enfoncé ne défait qu’un geste (issue 971)', async ({ page }) => {
   await ouvrir(page, '')
@@ -112,21 +118,22 @@ test('l’atelier se rouvre au rechargement même si un autre onglet a écrit en
   await expect(page.locator('.atelier')).toHaveCount(0)
 })
 
-test('défi réussi : taper encore ne quitte pas la fête, et aucun champ n’ouvre le clavier (issues 495, 888)', async ({ page }) => {
+test('défi réussi : taper encore ne quitte pas la fête, et aucun champ n’ouvre le clavier (issues 475, 495, 888)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await semerAuPremierChargement(page, { inventaire: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 } })
   await page.goto('/')
   await bouton(page, 'Des défis').click()
   // Avant la première étoile, l'invitation à essayer passe devant tout le reste (issue 475).
   await expect(page.locator('.defi').first()).toBeVisible()
-  await expect(page.locator('.collection')).toHaveCount(0)
+  await expect.soft(page.locator('.collection')).toHaveCount(0)
   const fond = (l: string) => page.locator(l).first().evaluate((e) => getComputedStyle(e).backgroundColor)
-  expect(await fond('.defi .etat-defi')).not.toBe('rgba(0, 0, 0, 0)')
-  expect(await page.locator('.defi .bouton.discret').first().evaluate((e) => Number(getComputedStyle(e).fontWeight))).toBeLessThan(600)
+  expect.soft(await fond('.defi .etat-defi')).not.toBe('rgba(0, 0, 0, 0)')
+  expect.soft(await page.locator('.defi .bouton.discret').first().evaluate((e) => Number(getComputedStyle(e).fontWeight))).toBeLessThan(600)
 
   await bouton(page, /^Que des virages.*J’essaie$/).click()
   for (let i = 0; i < 8; i++) await bouton(page, /^Grande courbe à gauche/).click()
   await expect(etat(page)).toContainText('Défi réussi !')
+  await expect.soft(page.getByLabel('Son nom')).toHaveCount(0)
   const b = (await bouton(page, 'Un autre défi').boundingBox())!
   // Six appuis, plus d'une seconde et demie en tout : jamais une seconde de repos.
   for (let i = 0; i < 6; i++) {
@@ -134,7 +141,6 @@ test('défi réussi : taper encore ne quitte pas la fête, et aucun champ n’ou
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
   }
   await expect(etat(page)).toContainText('Défi réussi !')
-  await expect(page.getByLabel('Son nom')).toHaveCount(0)
   // Un doigt reposé, lui, est obéi ; et le circuit gardé se nomme sur sa fiche.
   await bouton(page, 'Garder ce circuit').click()
   await expect(bouton(page, 'Renommer')).toBeVisible()

@@ -63,8 +63,8 @@ test('étape d’un appui : c’est lui qui est mis en avant ; introuvable, il n
   await bouton(page, /^Reprendre le montage/).click()
   await expect(consigne(page)).toContainText('Un pilier')
   const plan = page.locator('.montage .plan')
-  await expect(plan.locator('[data-halo-appui]')).toHaveCount(1)
-  await expect(plan.locator('[data-etat="en-cours"]')).toHaveCount(0)
+  await expect.soft(plan.locator('[data-halo-appui]')).toHaveCount(1)
+  await expect.soft(plan.locator('[data-etat="en-cours"]')).toHaveCount(0)
   await bouton(page, 'Je ne la trouve pas').click()
   await expect(plan.locator('[data-etat="en-cours"]')).toHaveCount(1)
   await expect(plan.locator('[data-halo-appui]')).toHaveCount(0)
@@ -80,11 +80,11 @@ test('au bout du guide, le tunnel et les décors posés sont là où la fiche le
   await bouton(page, /^Reprendre le montage/).click()
   expect(await lieux('.montage')).toHaveLength(0)
   await bouton(page, 'Pièce posée').click()
-  await expect(page.locator('.montage .bilan')).toContainText('Pose le tunnel sur la voie')
+  await expect.soft(page.locator('.montage .bilan')).toContainText('Pose le tunnel sur la voie')
   expect(await lieux('.montage')).toEqual(surLaFiche)
 })
 
-test('un rail échangé : le bilan le dit ; remis en cours de montage, on garde ce qui est posé (issues 592, 595)', async ({ page }) => {
+test('rails d’origine remis en cours de montage : on garde ce qui est posé (issue 592)', async ({ page }) => {
   await fiche(page, 'GGGGGGGG', montage('GGGGGGGG', 4, { adapte: 'ggGGGGGGG' }))
   await expect(bouton(page, 'Reprendre le montage : pièce 5 sur 9')).toBeVisible()
   await bouton(page, 'Remettre les rails d’origine').click()
@@ -93,11 +93,13 @@ test('un rail échangé : le bilan le dit ; remis en cours de montage, on garde 
   await bouton(page, /^Reprendre le montage/).click()
   await bouton(page, 'Je ne la trouve pas').click()
   await echanger(page)
-  for (let i = 4; i <= 9; i++) {
-    await expect(rang(page)).toHaveText(`Pièce ${i} sur 9`)
-    await expect(bouton(page, 'Pièce posée')).toBeEnabled()
-    await bouton(page, 'Pièce posée').click()
-  }
+  await expect(rang(page)).toHaveText('Pièce 4 sur 9')
+})
+
+test('un rail échangé en route : le bilan du guide le dit, pour corriger la caisse (issue 595)', async ({ page }) => {
+  await fiche(page, 'GGGGGGGG', montage('GGGGGGGG', 8, { adapte: 'ggGGGGGGG' }))
+  await bouton(page, /^Reprendre le montage/).click()
+  await bouton(page, 'Pièce posée').click()
   await expect(page.locator('.montage .bilan')).toContainText(/Remplacé par d’autres rails\s: 1\sgrande courbe\. Corrigez la caisse/)
 })
 

@@ -129,7 +129,8 @@ describe('un très grand circuit reste vif (issues 171, 790, 859)', () => {
       f()
       return performance.now() - t
     }
-    bilan(elements, cat, 40)
-    expect(temps(() => bilan(elements, cat, 40))).toBeLessThan(temps(() => reference(elements, 40)) / 3)
+    // Le plus court de cinq essais : une machine chargée ne fait pas passer un geste pour lent. Avant, le bilan prenait le tiers de la référence.
+    const bilans = Array.from({ length: 5 }, () => temps(() => bilan(elements, cat, 40)))
+    expect(Math.min(...bilans)).toBeLessThan(temps(() => reference(elements, 40)) / 10)
   })
 })
