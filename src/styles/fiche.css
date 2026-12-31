@@ -6,6 +6,8 @@
 .sous-vue { flex-wrap: wrap; }
 /* `.fiche` en tête : `style.css`, chargé après, remettrait la largeur à zéro, et la mesure passait sous le bouton à 200 %. */
 .fiche .sous-vue .chapo { min-width: min(7rem, 100%); }
+/* À 320 px, la mesure et les deux boutons tiennent sur une rangée : au bouton « Miroir », le plan se voit encore. */
+@media (max-width: 22.5rem) { .fiche .sous-vue { gap: 0.5rem; } .fiche .sous-vue .chapo { min-width: min(6rem, 100%); } }
 .sous-vue .entree-decor { flex-direction: column; gap: 0; margin-left: auto; padding: 0.2rem 0.7rem; font-size: 0.85rem; line-height: 1.1; }
 .sous-vue .entree-decor .figure { width: 2.2rem; height: 2.2rem; }
 @media print {
