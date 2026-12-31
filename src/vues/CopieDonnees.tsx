@@ -289,7 +289,7 @@ export function CopieDonnees() {
             {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${apporte}${allumera.length > 0 ? ` Elle allumera aussi ${enumerer(allumera)}.` : ''}`)}
           </p>
           <p>
-            <strong>{typo(ici ? `${etat.autresCaisses.length > 0 && lue.donnees.autresCaisses.length === 0 ? 'Elle ne contient qu’une seule caisse. ' : ''}${enTout(etat) > 0 && enTout(lue.donnees) === 0 ? 'Elle n’a aucun décor. ' : ''}Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : 'Cet appareil est vide : rien ne sera perdu.')}</strong>
+            <strong>{typo(ici ? `${etat.autresCaisses.length > 0 && lue.donnees.autresCaisses.length === 0 ? 'Elle ne contient qu’une seule caisse. ' : ''}${enTout(etat) > 0 && enTout(lue.donnees) === 0 ? 'Elle n’a aucun décor. ' : ''}Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : annulable && neuf ? 'Cet appareil vient d’être vidé : après cette copie, vous pourrez encore retrouver ce qu’il avait avant.' : 'Cet appareil est vide : rien ne sera perdu.')}</strong>
           </p>
           <div className="actions">
             <button type="button" className="bouton principal" onClick={remplacer}>

@@ -180,12 +180,20 @@ function hauteurPermise(z: number, e: Element, cat: Catalogue): Hauteur {
   return 'ok'
 }
 
-/** Le milieu de la première pièce posée à une hauteur impossible ; `null` si toutes vont. */
+/**
+ * Le milieu de la pièce à retirer quand une autre est à une hauteur impossible ; `null` si toutes vont. Une courbe restée
+ * en l'air n'y est pour rien : c'est la rampe d'avant, sans descente, qu'on enlève.
+ */
 function mauvaiseHauteur(elements: Element[], cat: Catalogue): { x: number; y: number } | null {
   const { poses } = tracer(circuit(elements), cat)
   const i = elements.findIndex((e, k) => hauteurPermise(poses[k]?.z ?? 0, e, cat) !== 'ok')
   if (i < 0) return null
-  const { x, y } = avancerPartiel(poses[i] ?? ORIGINE, elements[i]!, cat, 0.5)
+  let fautive = i
+  if (cat.get(elements[i]!.piece)?.genre !== 'rampe') {
+    const montees = elements.flatMap((e, k) => (k < i && cat.get(e.piece)?.genre === 'rampe' && (e.sens ?? 1) === 1 ? [k] : []))
+    fautive = montees.at(-1) ?? i
+  }
+  const { x, y } = avancerPartiel(poses[fautive] ?? ORIGINE, elements[fautive]!, cat, 0.5)
   return { x, y }
 }
 

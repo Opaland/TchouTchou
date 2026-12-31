@@ -28,7 +28,7 @@
 @media print and (orientation: landscape) {
   .page.fiche > .plan-imprime { flex: 1 1 45mm; height: auto !important; min-height: 45mm; max-height: 90mm; position: relative; }
   .page.fiche > .plan-imprime[data-ensemble] { max-height: 60mm; }
-  .fiche .liste-pieces { grid-template-columns: repeat(4, 1fr); }
+  .page.fiche .liste-pieces { grid-template-columns: repeat(4, 1fr); }
   .feuille-plan { position: relative; height: 185mm; overflow: hidden; break-inside: avoid; }
   .feuille-plan svg { position: absolute; top: 14mm; left: 0; width: 168mm; height: 215mm; transform-origin: 0 0; transform: translateX(244mm) rotate(90deg); }
 }

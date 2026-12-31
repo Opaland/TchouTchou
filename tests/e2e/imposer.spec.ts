@@ -152,15 +152,15 @@ test('au clavier : le focus ne se perd jamais', async ({ page }) => {
   await expect(page.locator('#bouton-je-veux')).toBeFocused()
 })
 
-test('au clavier : « Chercher avec… » et « Tout autoriser » du « rien ne convient » rendent le focus', async ({ page }) => {
-  for (const nom of [/^Chercher avec/, /^Tout autoriser$/]) {
+test('au clavier : « Chercher avec… » mène au bilan, « Tout autoriser » du « rien ne convient » rend le focus', async ({ page }) => {
+  for (const [nom, vers] of [[/^Chercher avec/, '#bilan'], [/^Tout autoriser$/, '#bouton-je-veux']] as const) {
     await idees(page, COFFRET_20)
     await ouvrirJeVeux(page)
     await toutes(page, 'Tunnel').click()
     const bouton = page.locator('.rien').getByRole('button', { name: nom })
     await bouton.focus()
     await page.keyboard.press('Enter')
-    await expect(page.locator('#bouton-je-veux')).toBeFocused()
+    await expect(page.locator(vers)).toBeFocused()
   }
 })
 
@@ -256,7 +256,7 @@ test('texte à 200 % sur un petit téléphone : l’avis d’ajustement se lit a
 
 test('caisse vidée : la demande s’en va en le disant, et un coffret ajouté ne la réveille pas', async ({ page }) => {
   await ideesAvec(page, { inventaire: {}, voulu: { tunnel: 1 } })
-  await expect(page.locator('.demande-ajustee')).toContainText('sans tunnel')
+  await expect(page.locator('.demande-ajustee')).toContainText('La caisse est vide')
   await page.getByRole('button', { name: 'Mes rails' }).click()
   await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
   await page.getByRole('button', { name: 'Idées', exact: true }).click()

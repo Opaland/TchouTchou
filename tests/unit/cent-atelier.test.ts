@@ -48,12 +48,13 @@ describe('les limites de l’atelier tiennent sans l’écran (issue 162)', () =
 })
 
 describe('une pièce à la mauvaise hauteur se montre (issue 843)', () => {
-  it('la rampe posée au milieu désigne la première courbe restée en l’air', () => {
+  it('la rampe posée au milieu se désigne elle-même, pas la courbe qu’elle laisse en l’air, et la retirer suffit', () => {
     const elements = rails('LMGG')
     const etat = bilan(elements, cat, 40)
     expect(etat.etat).toBe('impossible')
-    const p = avancerPartiel(tracer({ id: '', nom: '', elements }, cat).poses[2]!, elements[2]!, cat, 0.5)
+    const p = avancerPartiel(tracer({ id: '', nom: '', elements }, cat).poses[1]!, elements[1]!, cat, 0.5)
     expect(etat).toMatchObject({ ou: { x: p.x, y: p.y } })
+    expect(bilan(rails('LGG'), cat, 40).etat).toBe('ouvert')
   })
 })
 

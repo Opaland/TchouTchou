@@ -80,7 +80,7 @@ test('au bout du guide, le tunnel et les décors posés sont là où la fiche le
   await bouton(page, /^Reprendre le montage/).click()
   expect(await lieux('.montage')).toHaveLength(0)
   await bouton(page, 'Pièce posée').click()
-  await expect.soft(page.locator('.montage .bilan')).toContainText('Pose le tunnel sur la voie')
+  await expect.soft(page.locator('.montage .bilan')).toContainText('Pose le tunnel, puis fais rouler ton train.')
   expect(await lieux('.montage')).toEqual(surLaFiche)
 })
 
@@ -132,7 +132,7 @@ test('guide fini avec une pièce en moins : la fiche garde le bilan, même aprè
   await expect(page.getByText(/Au dernier montage, il manquait\s: 1\sgrande courbe\./)).toBeVisible()
   await expect(bouton(page, 'Monter ce circuit')).toBeVisible()
   // La caisse compte plus de courbes que le guide n'en a trouvé : la fiche dit de la corriger, une seule fois.
-  await expect(page.locator('.bilan-dernier')).toContainText('Corrigez la caisse')
+  await expect(page.locator('.bilan-dernier')).toContainText('corrigez la caisse')
   await page.evaluate(() => {
     const garde = JSON.parse(localStorage.getItem('tchoutchou-v1')!)
     garde.state.inventaire['courbe-grande'] = 7
@@ -140,7 +140,7 @@ test('guide fini avec une pièce en moins : la fiche garde le bilan, même aprè
   })
   await page.reload()
   await expect(page.locator('.bilan-dernier')).toContainText('il manquait')
-  await expect(page.locator('.bilan-dernier')).not.toContainText('Corrigez la caisse')
+  await expect(page.locator('.bilan-dernier')).not.toContainText('corrigez la caisse')
   // La feuille ne porte ni ce bilan, ni un bouton.
   await page.emulateMedia({ media: 'print' })
   await expect(page.locator('.bilan-dernier')).toBeHidden()

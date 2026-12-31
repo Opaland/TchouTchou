@@ -363,17 +363,19 @@ function quitterAtelier(s: Pick<Etat, 'horsDefi' | 'essais' | 'brouillon' | 'bro
 
 /**
  * « Le pont » qu'on modifie devient « Le pont (2) » : gardé sous le nom de l'ancien, on ne savait plus lequel était
- * lequel (issue 153). Le nom se change dans l'atelier ; refermé sans rien changer, il ne sert pas.
+ * lequel (issue 153). Un nom que personne n'a encore pris reste tel quel. Le nom se change dans l'atelier ; refermé sans rien changer, il ne sert pas.
  */
 function nomDeCopie(nom: string, favoris: Favori[]): string {
   const propre = nomPropre(nom, NOM_MAX)
   // « Le pont (2) » donne « Le pont (3) » ; un nombre écrit par la famille, « Le pont (2024) », reste dans le nom.
+  const pris = (n: string) => favoris.some((f) => f.circuit.nom === n)
+  if (!pris(propre)) return propre
   const base = propre.replace(/ \([2-9]\d?\)$/, '')
   if (!base) return ''
   for (let n = 2; ; n++) {
     const suite = ` (${n})`
     const essai = `${couperNom(base, NOM_MAX - suite.length).trimEnd()}${suite}`
-    if (!favoris.some((f) => f.circuit.nom === essai) && nom !== essai) return essai
+    if (!pris(essai)) return essai
   }
 }
 
@@ -795,7 +797,8 @@ export const useMagasin = create<Etat>()(
           const apres = copie(d)
           return {
             ...apres,
-            avantCopie: { avant: gardees(s), apres },
+            // Tout juste remis à neuf, l'appareil est vide : ce qui reste à rattraper, c'est ce qu'il y avait avant.
+            avantCopie: { avant: s.avantCopie?.neuf && copieAnnulable(s) ? s.avantCopie.avant : gardees(s), apres },
             // Tout ce qui se déduisait des données d'avant repart de zéro.
             atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, taille: null, horsDefi: null, essais: [], ouvert: null, montage: null, rangement: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null, plusAvant: [], caisseSupprimee: null,
             propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,

@@ -275,6 +275,8 @@ export function redresser(elements: Element[]): Element[] {
  * sens et en miroir. Le sens de parcours reste le sien.
  */
 export function poserPareil(elements: Element[], cat: Catalogue, largeur: number): Element[] {
+  // Un croisement par deux Y se monte en commençant par eux : son départ est déjà choisi.
+  if (elements.some((e) => e.piece.startsWith('aiguillage-y'))) return elements
   const n = elements.length
   const code = elements.map(lettre).join('')
   const droit = [...elements].map((e) => !e.piece.startsWith('courbe'))

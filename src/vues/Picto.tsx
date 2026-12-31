@@ -132,12 +132,12 @@ export function Picto({ id, sens, tour }: { id: string; sens?: 1 | -1; tour?: nu
       case 'rampe':
         return (<><path d="M4 40C26 40 38 14 60 14" {...bord} stroke={BORD_DESSIN} /><path d="M5 40C26 40 38 14 59 14" {...bois} stroke="#f39a2b" /></>)
       case 'pilier':
-        return <rect x="20" y="8" width="24" height="34" rx="3" fill="#2a5fb0" />
+        return <rect x="20" y="8" width="24" height="34" rx="3" fill="#2a5fb0" {...cerne} />
       case 'tunnel':
         // Vu de dessus, comme sur le plan : un bout de rail qui passe sous le toit violet.
         return (<><path d="M5 24H59" {...bord} /><path d="M6 24H58" {...bois} /><g transform="translate(32 24) scale(0.34)"><Tunnel longueur={100} largeur={38} /></g></>)
       case 'gare':
-        return (<><path d="M10 22 32 6l22 16z" fill="#d63a2f" /><rect x="14" y="22" width="36" height="20" fill="#f2b632" /></>)
+        return (<><rect x="14" y="22" width="36" height="20" fill="#f2b632" {...cerne} /><path d="M10 22 32 6l22 16z" fill="#d63a2f" {...cerne} /></>)
       case 'arbre':
         // Cerné de sombre, comme sur le plan : le feuillage seul se fondait dans le feutre (issue 878).
         return <g transform="translate(32 24) scale(0.48)"><Arbre /></g>

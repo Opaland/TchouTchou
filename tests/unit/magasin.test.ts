@@ -27,8 +27,8 @@ describe('le nom du circuit en construction', () => {
     expect(m().brouillon!.nom).toBe('Le tour ')
   })
   it('repris d’un circuit au nom trop long, ne finit jamais par un demi-émoji', () => {
-    m().ouvrirAtelier({ ...rond, nom: `${'a'.repeat(35)}🚂 du dimanche` })
-    expect(m().brouillon!.nom).toBe('a'.repeat(35) + '🚂 (2)')
+    m().ouvrirAtelier({ ...rond, nom: `${'a'.repeat(39)}🚂 du dimanche` })
+    expect(m().brouillon!.nom).toBe('a'.repeat(39) + '🚂')
     m().retirer()
     m().poser([G])
     m().garderBrouillon()

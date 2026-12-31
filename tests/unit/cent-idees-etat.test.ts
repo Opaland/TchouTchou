@@ -27,6 +27,10 @@ afterEach(() => vi.restoreAllMocks())
 describe('un circuit modifié', () => {
   it('ne prend pas le nom de l’ancien (issue 153)', async () => {
     const page = await ouvrirPage()
+    // Une idée jamais gardée : son nom est libre.
+    page.getState().ouvrirAtelier(rond)
+    expect(page.getState().brouillon?.nom).toBe('Le pont')
+    page.setState({ favoris: [{ circuit: rond, ajoute: 1 }] })
     page.getState().ouvrirAtelier(rond)
     expect(page.getState().brouillon?.nom).toBe('Le pont (2)')
     page.setState({ favoris: [{ circuit: rond, ajoute: 1 }, { circuit: { ...rond, id: 'b', nom: 'Le pont (2)' }, ajoute: 2 }] })

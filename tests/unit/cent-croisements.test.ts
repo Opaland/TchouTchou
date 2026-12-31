@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { Caisses } from '../../src/domaine/caisses'
 import { toutes } from '../../src/domaine/caisses'
 import { decoder } from '../../src/domaine/partage'
+import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
+import { poserPareil } from '../../src/domaine/solveur'
 import { CAISSES_MAX, DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
 import { suivre, useMagasin } from '../../src/etat/magasin'
 
@@ -54,7 +56,37 @@ describe('un circuit neuf vidé puis repris par « Annuler »', () => {
 
 describe('le nom d’une copie (issue 153)', () => {
   it('garde le nombre que la famille a écrit', () => {
-    m().ouvrirAtelier(circuit('GGGG', 'Le pont (2024)'))
+    const pont = circuit('GGGG', 'Le pont (2024)')
+    useMagasin.setState({ favoris: [{ circuit: pont, ajoute: 1 }] })
+    m().ouvrirAtelier(pont)
     expect(m().brouillon?.nom).toBe('Le pont (2024) (2)')
+  })
+})
+
+describe('« Tout remettre à neuf » se rattrape (issue 919)', () => {
+  const vidage = () => {
+    useMagasin.setState({ inventaire: { arbre: 30 }, avantCopie: null })
+    m().remettreANeuf()
+    expect(m().inventaire).toEqual({})
+  }
+  it('même demandé deux fois de suite', () => {
+    vidage()
+    m().remettreANeuf()
+    m().annulerCopie()
+    expect(m().inventaire).toEqual({ arbre: 30 })
+  })
+  it('même après une copie reprise par-dessus', () => {
+    vidage()
+    m().reprendreCopie({ ...DONNEES_DEFAUT, inventaire: { gare: 1 } })
+    expect(m().inventaire).toEqual({ gare: 1 })
+    m().annulerCopie()
+    expect(m().inventaire).toEqual({ arbre: 30 })
+  })
+})
+
+describe('un croisement par deux Y', () => {
+  it('garde son départ : le guide commence par les Y', () => {
+    const y = rails('XWVVLDDDDDLUeGCwxVVLGGGGggLUEddC')
+    expect(poserPareil(y, indexer(catalogue(COTES_DEFAUT)), 40)).toBe(y)
   })
 })

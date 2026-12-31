@@ -69,6 +69,25 @@ test('la boucle retouchée montre les décors qui la suivent (issue 672)', async
   await expect(page.getByRole('img', { name: 'Ton circuit, avec son petit train et ses décors' }).locator('[data-decor="arbre"]')).toHaveCount(1)
 })
 
+test('défi réussi : un enfant qui tape sans s’arrêter finit par être obéi, et les boutons le montrent', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await semerAuPremierChargement(page, { inventaire: { 'courbe-grande': 12, 'droite-longue': 2, rampe: 2, tunnel: 1 } })
+  await page.goto('/')
+  await bouton(page, 'Des défis').click()
+  await bouton(page, /^Que des virages.*J’essaie$/).click()
+  for (let i = 0; i < 8; i++) await bouton(page, /^Grande courbe à gauche/).click()
+  await expect(etat(page)).toContainText('Défi réussi !')
+  const autre = bouton(page, 'Un autre défi')
+  const b = (await autre.boundingBox())!
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+  expect(await autre.evaluate((e) => Number(getComputedStyle(e).opacity))).toBeLessThan(1)
+  // Un appui toutes les 400 ms, jamais une seconde de repos.
+  await expect(async () => {
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+    await expect(autre).toHaveCount(0, { timeout: 50 })
+  }).toPass({ intervals: [350], timeout: 5000 })
+})
+
 test('l’atelier vide montre la première droite en pointillé, puis elle s’en va (issue 174)', async ({ page }) => {
   await ouvrir(page, '')
   await expect(page.locator('.atelier [data-premiere]')).toHaveCount(1)
@@ -139,8 +158,8 @@ test('défi réussi : taper encore ne quitte pas la fête, et aucun champ n’ou
   await expect(etat(page)).toContainText('Défi réussi !')
   await expect.soft(page.getByLabel('Son nom')).toHaveCount(0)
   const b = (await bouton(page, 'Un autre défi').boundingBox())!
-  // Six appuis, plus d'une seconde et demie en tout : jamais une seconde de repos.
-  for (let i = 0; i < 6; i++) {
+  // Cinq appuis, une seconde et demie en tout : jamais une seconde de repos.
+  for (let i = 0; i < 5; i++) {
     await page.waitForTimeout(300)
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
   }

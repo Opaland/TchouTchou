@@ -102,6 +102,8 @@ const ECHECS: Record<Echec | 'tunnel', string> = {
 
 /** Durée pendant laquelle un second appui trop rapide est ignoré, quand les boutons viennent de changer de place. */
 const GEL = DELAI_GARDE
+/** Un enfant qui tape sans s'arrêter ne reste pas bloqué devant sa boucle fermée. */
+const GEL_MAX = 2500
 
 /** L'atelier : on pose les rails un par un, et la boucle se dessine en direct. */
 export function Atelier() {
@@ -209,12 +211,15 @@ export function Atelier() {
       racine.style.removeProperty('--bandeau')
     }
   }, [])
-  /** Les boutons viennent de changer de place : un instant sans obéir. Un doigt qui continue de taper le prolonge. */
-  const geler = () => {
+  /** Les boutons viennent de changer de place : un instant sans obéir. Un doigt qui continue de taper le prolonge, deux secondes et demie au plus. */
+  const depuis = useRef(0)
+  const geler = (encore = false) => {
+    if (!encore) depuis.current = performance.now()
+    const reste = encore ? Math.max(0, depuis.current + GEL_MAX - performance.now()) : Infinity
     const section = page.current
     section?.classList.add('gele')
     window.clearTimeout(degel.current)
-    degel.current = window.setTimeout(() => section?.classList.remove('gele'), delaiDappui(GEL))
+    degel.current = window.setTimeout(() => section?.classList.remove('gele'), Math.min(delaiDappui(GEL), reste))
   }
   // Avant même que l'écran soit repeint : le second appui d'un doigt pressé arrive tout de suite.
   useLayoutEffect(() => {
@@ -478,7 +483,7 @@ export function Atelier() {
   )
 
   return (
-    <section className={`page atelier${maison.length > 0 ? ' a-tiroirs' : ''}`} ref={page} onPointerDown={() => fini && page.current?.classList.contains('gele') && geler()}>
+    <section className={`page atelier${maison.length > 0 ? ' a-tiroirs' : ''}`} ref={page} onPointerDown={() => fini && page.current?.classList.contains('gele') && geler(true)}>
       <div className="entete">
         <button type="button" className="retour" onClick={fermerAtelier}>
           <Icone nom="retour" />

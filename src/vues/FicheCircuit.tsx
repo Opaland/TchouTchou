@@ -409,7 +409,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </div>
 
       {Object.keys(introuvables).length > 0 && (
-        <p className="note bilan-dernier">{typo(`Au dernier montage, il manquait : ${direQuantites(introuvables)}.${aCorriger ? ' Corrigez la caisse dans « Mes rails ».' : ''}`)}</p>
+        <p className="note bilan-dernier">{typo(`Au dernier montage, il manquait : ${direQuantites(introuvables)}.${aCorriger ? ' Si ce n’est pas déjà fait, corrigez la caisse dans « Mes rails ».' : ''}`)}</p>
       )}
 
       {aComparer && mode === 'ensemble' && (

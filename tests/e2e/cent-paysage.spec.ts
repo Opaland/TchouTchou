@@ -155,3 +155,14 @@ test('au téléphone, « Décorer » se voit sans défiler, et le toit de tunnel
   await decorer.click()
   await expect(page.locator('.decorer .plan [data-habit="tunnel"]')).toHaveCount(1)
 })
+
+test('texte à 200 % : la taille du circuit se lit en entier à côté de « Décorer »', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(OVALE)
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  const ligne = page.locator('.sous-vue')
+  await expect(ligne.locator('.entree-decor')).toBeVisible()
+  const largeur = await ligne.locator('.chapo').evaluate((e) => [e.clientWidth, e.scrollWidth, parseFloat(getComputedStyle(e).fontSize)] as const)
+  expect(largeur[1]).toBeLessThanOrEqual(largeur[0])
+  expect(largeur[0]).toBeGreaterThan(largeur[2] * 6)
+})
