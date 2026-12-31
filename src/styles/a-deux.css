@@ -19,6 +19,14 @@
 .a-deux input { min-height: 60px; min-width: 0; width: 100%; padding: 0 0.75rem; font: inherit; border: 2px solid var(--vert); border-radius: 0.8rem; }
 .a-deux .actions button { min-height: 60px; }
 
+/* Très petit écran debout : l'entrée « à deux ou à trois » sous les boutons ne fait pas défiler le guide. Le titre
+   reste lu sans prendre de place, la consigne se resserre et le bas de page aussi. */
+@media (max-height: 36rem) and (orientation: portrait) {
+  .page.montage:not(:has(.bilan)) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .page.montage:not(:has(.bilan)) .etape { min-height: 0; padding-block: 0.4rem; }
+  .page.montage:not(:has(.bilan)) { padding-bottom: 0; }
+  .circuit-ouvert main:has(.a-deux) { padding-bottom: 0.25rem; }
+}
 /* Écran court : le titre reste lu sans prendre de place, l'équipe et la consigne se resserrent. « Pièce posée » reste
    à l'écran. */
 @media (max-height: 46rem) {

@@ -76,6 +76,8 @@ for (const taille of ['100%', '200%']) {
 test('la feuille du gabarit : le mode d’emploi avant les dessins, et le nom séparé de son explication (issue 1016)', async ({ page }) => {
   await arriver(page)
   await panneau(page).locator('summary').click()
+  // La feuille arrive avec le panneau ouvert : la lire avant, c'est lire une page vide.
+  await expect(page.locator('.gabarit-feuille p').first()).toBeAttached()
   const lignes = (await page.locator('.gabarit-feuille p').allTextContents()).map((t) => t.replace(/\s/g, ' '))
   const emploi = lignes.findIndex((t) => t.includes('posez votre rail sur chaque dessin'))
   const premier = lignes.findIndex((t) => t.startsWith('Grande courbe'))
@@ -101,7 +103,7 @@ test('Réglages : lire, calme et jeu tranquille en tête ; « bouton » et plus 
   await page.setViewportSize({ width: 390, height: 844 })
   await arriver(page)
   await ouvrirReglages(page)
-  expect((await titres(page)).slice(0, 4)).toEqual(['Pour mieux lire', 'Au calme', 'Sans rien à gagner', 'Mesurer mes rails'])
+  expect((await titres(page)).slice(0, 5)).toEqual(['Pour mieux lire', 'Au calme', 'Sans rien à gagner', 'Revenir au circuit en bois', 'Mesurer mes rails'])
   await expect(page.getByRole('checkbox', { name: 'Lecture confortable' })).toBeInViewport()
   await expect(page.locator('main')).not.toContainText('tenon')
   await expect(page.locator('.mesures label').first()).toContainText('sans le bouton')

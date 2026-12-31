@@ -43,3 +43,6 @@
   html:has(.montage .actions .apres-montage) { scroll-padding-block: 0; }
 }
 @media print { .apres-montage { display: none; } }
+/* Texte très agrandi sur un petit téléphone : « Transforme-le », d'un seul tenant, passe sous son dessin au lieu d'élargir la page. */
+.apres-montage { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.apres-montage .bouton { min-width: 0; flex-wrap: wrap; overflow-wrap: anywhere; }

@@ -352,11 +352,11 @@ function ReglagesOuverts() {
       <h2>Au calme</h2>
       <Calme />
 
-      <h2>{typo('Revenir au circuit en bois')}</h2>
-      <PauseRelief />
-
       <h2>Sans rien à gagner</h2>
       <JeuTranquille />
+
+      <h2>{typo('Revenir au circuit en bois')}</h2>
+      <PauseRelief />
 
       <h2 id="reglages-mesures" tabIndex={-1}>Mesurer mes rails</h2>
       <p className="chapo">
