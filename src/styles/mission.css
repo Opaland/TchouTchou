@@ -11,6 +11,10 @@
 .mission-images .picto { width: 4rem; height: 3rem; }
 .mission-signe { display: grid; place-items: center; width: 4rem; height: 3rem; border-radius: 0.5rem; background: var(--jaune); color: var(--encre); }
 .mission-signe .icone { width: 2.3rem; height: 2.3rem; }
+.mission-images .mission-geste { background: var(--jaune); }
+.mission-vers { width: 2rem; background: none; }
+/* L'étape que dit la voix : un cadre plein et sombre, pas la couleur seule. */
+.mission-etapes button[data-lue] { border: 4px solid var(--encre); padding: calc(0.6rem - 1px) calc(0.8rem - 1px); }
 /* Texte très grossi : le numéro et la case se partagent la première ligne, l'étape a toute la largeur dessous. */
 .mission-quoi { order: 1; flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; }
 @container (min-width: 15em) { .mission-etapes button { flex-wrap: nowrap; } .mission-quoi { order: 0; flex: 1 1 0; } }
@@ -22,12 +26,19 @@
 .mission-fin .bouton { min-height: max(3.5rem, 60px); }
 .mission-fin .avis.bravo { background: var(--jaune); }
 
+/* Téléphone couché : le haut-parleur flotte dans sa colonne, comme dans le guide. */
+@media screen and (max-height: 34rem) and (min-width: 36rem) { .mission:has(.haut-parleur) { padding-right: calc(min(4rem, 22vw) + 2rem); } }
+
 /* Sur la feuille : les images en grand et des cases vides, à cocher au crayon. */
 @media print {
   .mission-fin { display: none; }
   .mission-etapes { gap: 0.5cm; max-width: none; }
-  .mission-etapes button, .mission-etapes button[aria-pressed='true'] { border: 1.5pt solid var(--encre); background: none; min-height: 3.6cm; font-size: 16pt; break-inside: avoid; }
+  .mission-etapes button, .mission-etapes button:is([aria-pressed='true'], [data-lue]) { border: 1.5pt solid var(--encre); background: none; min-height: 3.6cm; font-size: 16pt; break-inside: avoid; }
   .mission-images .picto, .mission-signe { width: 2.8cm; height: 2.1cm; }
+  .mission-vers { width: 1.2cm; }
+  .mission-signe .icone { width: 1.7cm; height: 1.7cm; }
+  /* En noir et blanc, la locomotive se fondait dans le tapis vert : sur la feuille, le fond est clair. */
+  .mission-images .picto, .mission-signe:not(.mission-vers) { background: #f3f3ee; border: 1pt solid var(--encre); }
   .mission-images .picto, .mission-signe, .mission-numero { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .mission-case, .mission-etapes [aria-pressed='true'] .mission-case { width: 1.4cm; height: 1.4cm; border-color: var(--encre); background: none; }
   .mission-case .icone { display: none; }

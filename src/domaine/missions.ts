@@ -9,11 +9,14 @@ import { appuisPoses, tunnelsPoses } from './validation'
  * que ce qui est là : les endroits du circuit monté, et les wagons que la famille a comptés.
  */
 export interface EtapeMission {
-  /** Des pièces et des véhicules (`Picto`), ou `train` et `tour`, qui ne sont pas dans la caisse. */
+  /** Des pièces et des véhicules, ou des `SIGNES`. Deux étapes différentes n'ont jamais les mêmes : qui ne lit pas les distingue. */
   images: string[]
   texte: string
 }
 export type Mission = EtapeMission[]
+
+/** Ce qui n'est pas dans la caisse : le train pas compté, le pont entier, et un signe par geste. */
+export const SIGNES = ['train', 'pont', 'tour', 'lentement', 'arrivee', 'charger', 'decharger', 'monter', 'descendre', 'vers'] as const
 
 const LIEUX: Record<string, string> = {
   tunnel: 'Passe dans le tunnel.',
@@ -24,6 +27,8 @@ const LIEUX: Record<string, string> = {
   'clochette-brio': 'Fais sonner le rail à clochette.',
   'plaque-tournante': 'Arrête-toi sur la plaque tournante.',
 }
+/** L'image d'un endroit, quand ce n'est pas sa pièce toute seule. */
+const IMAGES: Record<string, string[]> = { rampe: ['pont'], 'passage-a-niveau': ['passage-a-niveau', 'lentement'] }
 const GARAGES = ['aiguillage-gauche', 'aiguillage-droit']
 const CONNUS = ['gare', ...Object.keys(LIEUX), ...GARAGES]
 
@@ -51,7 +56,7 @@ const ACCROCHES_MAX = 3
 const NOMS = { wagon: ['1 wagon', 'wagons'], voiture: ['1 voiture', 'voitures'] } as const
 
 /** Les façons de commencer : ce qu'on accroche, et ce que la gare en fait. */
-function departs(m: Materiel): Array<{ etape: EtapeMission; charge: string; decharge: string }> {
+function departs(m: Materiel): Array<{ etape: EtapeMission; charge: EtapeMission; decharge: EtapeMission }> {
   const accroches = (['wagon', 'voiture'] as const).flatMap((genre) => {
     const plein = Math.min(ACCROCHES_MAX, m[genre])
     return [plein, plein - 1].filter((n) => n > 0).map((n) => {
@@ -61,22 +66,28 @@ function departs(m: Materiel): Array<{ etape: EtapeMission; charge: string; dech
           images: [...(m.locomotive > 0 ? ['locomotive'] : []), ...Array<string>(n).fill(genre)],
           texte: m.locomotive > 0 ? `Accroche ${quoi} à ta locomotive.` : `Pose ${quoi} sur les rails.`,
         },
-        charge: genre === 'wagon' ? 'Va à la gare et charge ton train.' : 'Va à la gare : les voyageurs montent.',
-        decharge: genre === 'wagon' ? 'Reviens à la gare et décharge ton train.' : 'Reviens à la gare : les voyageurs descendent.',
+        charge: genre === 'wagon' ? { images: ['gare', 'charger'], texte: 'Va à la gare et charge ton train.' } : { images: ['gare', 'monter'], texte: 'Va à la gare : les voyageurs montent.' },
+        decharge: genre === 'wagon' ? { images: ['gare', 'decharger'], texte: 'Reviens à la gare et décharge ton train.' } : { images: ['gare', 'descendre'], texte: 'Reviens à la gare : les voyageurs descendent.' },
       }
     })
   })
   if (accroches.length > 0) return accroches
   const seule = totalMateriel(m) > 0
-  return [{ etape: { images: [seule ? 'locomotive' : 'train'], texte: seule ? 'Pose ta locomotive sur les rails.' : 'Pose ton train sur les rails.' }, charge: 'Va à la gare et arrête-toi.', decharge: 'Reviens à la gare.' }]
+  return [
+    {
+      etape: { images: [seule ? 'locomotive' : 'train'], texte: seule ? 'Pose ta locomotive sur les rails.' : 'Pose ton train sur les rails.' },
+      charge: { images: ['gare'], texte: 'Va à la gare et arrête-toi.' },
+      decharge: { images: ['gare', 'arrivee'], texte: 'Reviens à la gare.' },
+    },
+  ]
 }
 
 /** Toutes les missions possibles, toujours dans le même ordre, bien mélangées : deux qui se suivent ne se ressemblent pas trop. */
 export function missions(lieux: readonly string[], materiel: Materiel): Mission[] {
   const gare = lieux.includes('gare')
-  const passages: EtapeMission[] = lieux.filter((id) => LIEUX[id]).map((id) => ({ images: [id], texte: LIEUX[id]! }))
+  const passages: EtapeMission[] = lieux.filter((id) => LIEUX[id]).map((id) => ({ images: IMAGES[id] ?? [id], texte: LIEUX[id]! }))
   const tours: EtapeMission[] = [
-    { images: ['tour'], texte: 'Fais un tour tout doucement.' },
+    { images: ['tour', 'lentement'], texte: 'Fais un tour tout doucement.' },
     { images: ['tour', 'tour'], texte: 'Fais deux tours sans t’arrêter.' },
   ]
   const toutes: Mission[] = []
@@ -87,8 +98,8 @@ export function missions(lieux: readonly string[], materiel: Materiel): Mission[
       toutes.push([
         { images: ['wagon', garage], texte: 'Gare 1 wagon sur la branche de l’aiguillage.' },
         milieu,
-        { images: ['locomotive', 'wagon'], texte: 'Reviens chercher le wagon.' },
-        gare ? { images: ['wagon', 'gare'], texte: 'Amène-le à la gare.' } : { images: ['tour'], texte: 'Fais un tour avec lui.' },
+        { images: ['locomotive', 'vers', 'wagon'], texte: 'Reviens chercher le wagon.' },
+        gare ? { images: ['wagon', 'gare'], texte: 'Amène-le à la gare.' } : { images: ['wagon', 'tour'], texte: 'Fais un tour avec lui.' },
       ])
     }
   }
@@ -96,8 +107,8 @@ export function missions(lieux: readonly string[], materiel: Materiel): Mission[
   const seuls = passages.length > 0 ? passages : tours
   const paires = passages.length > 1 ? passages.flatMap((a, i) => passages.slice(i + 1).map((b) => [a, b])) : passages.length === 1 ? tours.map((t) => [passages[0]!, t]) : [tours]
   for (const { etape, charge, decharge } of departs(materiel)) {
-    if (gare) for (const milieu of seuls) toutes.push([etape, { images: ['gare'], texte: charge }, milieu, { images: ['gare'], texte: decharge }])
-    else for (const deux of paires) toutes.push([etape, ...deux, { images: ['tour'], texte: 'Reviens à ton point de départ.' }])
+    if (gare) for (const milieu of seuls) toutes.push([etape, charge, milieu, decharge])
+    else for (const deux of paires) toutes.push([etape, ...deux, { images: ['arrivee'], texte: 'Reviens à ton point de départ.' }])
   }
   return melanger(creerAlea(74), toutes)
 }

@@ -2,23 +2,16 @@ import '../styles/mission.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import { lieuxDuCircuit, missions } from '../domaine/missions'
+import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
-import { sansRepetition, useSansDoubleAppui } from './appui'
+import { sansRepetition, useGardeVisible, useSansDoubleAppui } from './appui'
+import { HautParleur } from './HautParleur'
 import { Icone } from './Icone'
-import { Picto } from './Picto'
+import { ImageMission } from './ImageMission'
+import { lireEtape, useLecture } from './lecture'
 import { useTapis } from './sorties'
 import { typo } from './typo'
-
-/** Le train et le tour ne sont pas des pièces de la caisse : ils ont l'image des boutons. */
-function Image({ nom }: { nom: string }) {
-  if (nom !== 'train' && nom !== 'tour') return <Picto id={nom} />
-  return (
-    <span className="mission-signe">
-      <Icone nom={nom === 'train' ? 'locomotive' : 'tour'} />
-    </span>
-  )
-}
 
 /** Une fiche à jouer avec le vrai train : trois ou quatre étapes en images, qu'on coche à l'écran ou au crayon. */
 export function Mission({ circuit, suivi, cat, fermer }: { circuit: Circuit; suivi: Circuit; cat: Catalogue; fermer: () => void }) {
@@ -32,6 +25,14 @@ export function Mission({ circuit, suivi, cat, fermer }: { circuit: Circuit; sui
   const mission = toutes[(Math.floor(depart * toutes.length) + rang) % toutes.length]!
   const fini = faites.length === mission.length
   const sansDouble = useSansDoubleAppui()
+  // La dernière coche fait défiler la page jusqu'à la fin : les boutons qui arrivent sous le doigt n'obéissent pas à son second appui.
+  const garde = useGardeVisible()
+  const tranquille = useJeuTranquille()
+  const bilan = tranquille ? 'La mission est finie.' : 'Mission accomplie, bravo !'
+  // La voix dit l'étape à faire : la première pas encore cochée. Cochée, elle passe à la suivante.
+  const aFaire = mission.findIndex((_, i) => !faites.includes(i))
+  const phrase = fini ? bilan : lireEtape(aFaire + 1, mission[aFaire]!.texte)
+  const lecture = useLecture(`${rang}|${aFaire}`, phrase, phrase)
 
   const titre = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -43,12 +44,21 @@ export function Mission({ circuit, suivi, cat, fermer }: { circuit: Circuit; sui
     if (fini) fin.current?.scrollIntoView({ block: 'nearest' })
   }, [fini])
 
+  const cocher = (i: number, instant: number) => {
+    const suivantes = faites.includes(i) ? faites.filter((x) => x !== i) : [...faites, i]
+    if (suivantes.length === mission.length) garde.partir(instant)
+    setJeu({ rang, faites: suivantes })
+  }
+
   return (
     <section className="page fiche mission">
-      <button type="button" className="retour" onClick={fermer}>
-        <Icone nom="retour" />
-        Retour au circuit
-      </button>
+      <div className="haut-montage">
+        <button type="button" className="retour" onClick={fermer}>
+          <Icone nom="retour" />
+          Retour au circuit
+        </button>
+        <HautParleur lecture={lecture} sansDouble={sansDouble} />
+      </div>
       <h1 ref={titre} tabIndex={-1}>
         Ta mission
       </h1>
@@ -58,12 +68,12 @@ export function Mission({ circuit, suivi, cat, fermer }: { circuit: Circuit; sui
           const faite = faites.includes(i)
           return (
             <li key={`${rang}-${i}`}>
-              <button type="button" aria-pressed={faite} onKeyDown={sansRepetition} onClick={(ev) => sansDouble(ev, () => setJeu((j) => ({ ...j, faites: faite ? j.faites.filter((x) => x !== i) : [...j.faites, i] })))}>
+              <button type="button" aria-pressed={faite} onKeyDown={sansRepetition} data-lue={(lecture.parle && i === aFaire) || undefined} onClick={(ev) => sansDouble(ev, () => cocher(i, ev.timeStamp))}>
                 <span className="mission-numero">{i + 1}</span>
                 <span className="mission-quoi">
                   <span className="mission-images" aria-hidden="true">
                     {e.images.map((nom, k) => (
-                      <Image key={k} nom={nom} />
+                      <ImageMission key={k} nom={nom} />
                     ))}
                   </span>
                   <span className="mission-texte">{typo(e.texte)}</span>
@@ -77,24 +87,24 @@ export function Mission({ circuit, suivi, cat, fermer }: { circuit: Circuit; sui
         })}
       </ol>
       <div ref={fin} className="mission-fin">
-        <div role="status">
+        <div role="status" aria-live={lecture.parle ? 'off' : undefined}>
           {fini && (
             <div className="avis bravo">
               <span className="image-bravo" aria-hidden="true">
-                <Icone nom="etoile" />
+                <Icone nom={tranquille ? 'locomotive' : 'etoile'} />
               </span>
-              <h2>{typo('Mission accomplie, bravo !')}</h2>
+              <h2>{typo(bilan)}</h2>
             </div>
           )}
         </div>
         <div className="actions">
           {toutes.length > 1 && (
-            <button type="button" className={fini ? 'bouton principal' : 'bouton'} onClick={(e) => sansDouble(e, () => setJeu((j) => ({ rang: j.rang + 1, faites: [] })))}>
+            <button type="button" className={fini ? 'bouton principal' : 'bouton'} aria-disabled={garde.eteint || undefined} onClick={(e) => !garde.tropTot(e.timeStamp) && sansDouble(e, () => setJeu((j) => ({ rang: j.rang + 1, faites: [] })))}>
               <Icone nom="suivant" />
               Une autre mission
             </button>
           )}
-          <button type="button" className="bouton" onClick={() => window.print()}>
+          <button type="button" className="bouton" aria-disabled={garde.eteint || undefined} onClick={(e) => !garde.tropTot(e.timeStamp) && window.print()}>
             Imprimer la fiche
           </button>
         </div>

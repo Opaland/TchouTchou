@@ -86,6 +86,8 @@ export function Rangement({ circuit, suivi, cat, fermer }: { circuit: Circuit; s
             className="bouton principal"
             onClick={() => {
               noter(null)
+              // « Jeu tranquille » : plus rien à ranger, le bouton d'où l'on venait s'en va. La fiche se rouvre par le haut.
+              window.scrollTo(0, 0)
               fermer()
             }}
           >

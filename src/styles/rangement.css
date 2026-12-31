@@ -21,4 +21,6 @@
 .apres-montage h2 { margin: 0; }
 .apres-montage-choix { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .apres-montage .bouton { flex: 1 1 14rem; justify-content: center; min-height: max(3.5rem, 60px); line-height: 1.15; }
+/* Sans repli de la colonne : le bloc gardait sinon la hauteur de deux boutons l'un sous l'autre, même côte à côte. */
+.actions.fin:has(.apres-montage) { flex-wrap: nowrap; }
 @media print { .apres-montage { display: none; } }

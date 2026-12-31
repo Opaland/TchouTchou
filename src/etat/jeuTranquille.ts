@@ -8,8 +8,11 @@ import { useMagasin } from './magasin'
  * - l'entrée et l'écran des défis, et le défi ouvert dans l'atelier ;
  * - l'entrée et l'écran de « Ma collection », et le numéro de vignette sur la fiche ;
  * - le drapeau « Monté… », partout où il s'affiche, le bouton « On l'a monté ! » et sa fête ;
+ * - l'étoile et le « bravo » d'une mission finie : elle dit « La mission est finie. » ;
  * - le compte des circuits montés et les trois piles de « Mes circuits » ;
  * - « Seulement des circuits jamais montés », sauf s'il est déjà coché : il faut pouvoir l'enlever.
+ *
+ * « Et maintenant ? » (une mission, le rangement) n'est pas une récompense : le guide fini le montre, sans rien marquer.
  *
  * « Chef de gare » (src/jeu) garde ses étoiles.
  */

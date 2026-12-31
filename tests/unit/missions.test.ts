@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Circuit } from '../../src/domaine/circuit'
 import { MATERIEL_VIDE, type Materiel } from '../../src/domaine/materiel'
-import { lieuxDuCircuit, missions, type Mission } from '../../src/domaine/missions'
+import { lieuxDuCircuit, missions, SIGNES, type Mission } from '../../src/domaine/missions'
 import { decoder } from '../../src/domaine/partage'
 import { catalogue, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { aSortir, appuisPoses } from '../../src/domaine/validation'
@@ -55,12 +55,26 @@ describe('les missions', () => {
     expect(texte(missions([], train({ wagon: 1 }))[0]!)).toContain('Pose 1 wagon sur les rails.')
   })
 
+  it('sans lire : le pont entier, et un signe pour charger, décharger, ralentir et arriver', () => {
+    const image = (m: Mission, mot: string) => m.find((e) => e.texte.includes(mot))?.images
+    const chargee = missions(['gare', 'rampe'], train({ locomotive: 1, wagon: 1 }))[0]!
+    expect(image(chargee, 'charge ton train')).toEqual(['gare', 'charger'])
+    expect(image(chargee, 'Monte sur le pont')).toEqual(['pont'])
+    expect(image(chargee, 'décharge')).toEqual(['gare', 'decharger'])
+    const rond = missions([], MATERIEL_VIDE)[0]!
+    expect(image(rond, 'tout doucement')).toContain('lentement')
+    expect(image(rond, 'point de départ')).toContain('arrivee')
+    expect(image(missions(['passage-a-niveau'], MATERIEL_VIDE)[0]!, 'Ralentis')).toContain('lentement')
+  })
+
   it('quels que soient le circuit et les trains : trois ou quatre étapes, toutes faisables, toutes différentes', () => {
     const endroits = ['gare', 'tunnel', 'rampe', 'pont-arcs', 'grand-pont', 'passage-a-niveau', 'clochette-brio', 'plaque-tournante', 'aiguillage-gauche', 'aiguillage-droit']
     const MOTS: Array<[RegExp, string[]]> = [
       [/gare\b(?! 1)/, ['gare']], [/tunnel/, ['tunnel']], [/sur le pont/, ['rampe']], [/petit pont/, ['pont-arcs']], [/grand pont/, ['grand-pont']], [/passage à niveau/, ['passage-a-niveau']],
       [/clochette/, ['clochette-brio']], [/plaque/, ['plaque-tournante']], [/aiguillage/, ['aiguillage-gauche', 'aiguillage-droit']],
     ]
+    // Deux étapes différentes n'ont jamais la même image, d'une mission à l'autre non plus.
+    const dits = new Map<string, string>()
     for (let masque = 0; masque < 1 << endroits.length; masque += 3) {
       const la = endroits.filter((_, i) => masque & (1 << i))
       for (const m of [MATERIEL_VIDE, train({ locomotive: 1 }), train({ wagon: 2 }), train({ voiture: 1 }), train({ locomotive: 1, wagon: 1 }), train({ locomotive: 1, wagon: 9, voiture: 2 })]) {
@@ -72,9 +86,13 @@ describe('les missions', () => {
           for (const [mot, pieces] of MOTS) if (mot.test(texte(mission))) expect(pieces.some((p) => la.includes(p)), texte(mission)).toBe(true)
           for (const e of mission) {
             expect(e.images.length).toBeGreaterThan(0)
+            const vu = e.images.join('+')
+            expect(dits.get(vu) ?? e.texte, vu).toBe(e.texte)
+            dits.set(vu, e.texte)
             for (const image of e.images) {
-              if (image === 'tour') continue
               if (image === 'train') expect(m).toEqual(MATERIEL_VIDE)
+              else if (image === 'pont') expect(la).toContain('rampe')
+              else if ((SIGNES as readonly string[]).includes(image)) continue
               else if (image in m) expect(e.images.filter((x) => x === image).length).toBeLessThanOrEqual(m[image as keyof Materiel])
               else expect(la).toContain(image)
             }
