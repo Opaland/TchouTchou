@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type MouseEvent } from 'react'
+import { useJeu } from '../jeu/etat'
 import { useMagasin } from '../etat/magasin'
 import { useRefus } from '../etat/refus'
 import { viserSection } from '../etat/section'
@@ -51,6 +52,8 @@ export function MemoirePleine() {
             lu()
             const m = useMagasin.getState()
             if (m.atelier) m.fermerAtelier()
+            // Depuis le jeu aussi : on le quitte pour les montrer.
+            useJeu.getState().ceder()
             viserSection('copie')
             m.aller('reglages')
           }}
