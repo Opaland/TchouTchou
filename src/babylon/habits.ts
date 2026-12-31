@@ -5,7 +5,7 @@
  * Repère local : x dans le sens de la marche, y vers le haut, z vers la droite du train ; l'origine est au milieu
  * de la pièce, au niveau du sol de la voie. Millimètres.
  */
-import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
+import { DEMI_RIVIERE, DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
 import { BITUME, HABITS } from '../vues/couleurs'
 import { arche, boite as cube, cylindre, deplacer, dome, pivoter, type Matiere, type Solide } from './solides'
 
@@ -20,8 +20,8 @@ function arcs(longueur: number, nombre: number, z: number, couleur: string, base
   return Array.from({ length: nombre }, (_, i) => deplacer(arche(rayon - 4, 4, 6, 16, 0.62, bois(couleur)), -longueur / 2 + rayon * (2 * i + 1), base, z))
 }
 
-/** `croise` : un Y de croisement. Le train le prend en biais : chaque branche porte les deux rainures où passent ses roues. */
-export function construireHabit(habit: Habit, longueur: number, largeur: number, epaisseur: number, croise = false): Solide[] {
+/** `auSol` : posé sur l'herbe, le petit pont a sa rivière dessous. `croise` : un Y de croisement. Le train le prend en biais : chaque branche porte les deux rainures où passent ses roues. */
+export function construireHabit(habit: Habit, longueur: number, largeur: number, epaisseur: number, croise = false, auSol = false): Solide[] {
   const g: Solide[] = []
   const bord = largeur / 2
   if (habit === 'passage') {
@@ -46,6 +46,15 @@ export function construireHabit(habit: Habit, longueur: number, largeur: number,
     g.push(boite(4, 30, 4, '#22302a', 0, 15 + epaisseur, z))
     g.push(deplacer(dome(13, 14, 8, bois('#f2b632'), true), 0, 26 + epaisseur, z))
   } else if (habit === 'pont-arcs' || habit === 'grand-pont') {
+    if (habit === 'pont-arcs' && auSol) {
+      // Une berge de sable et l'eau, en travers sous la voie, aux coins arrondis.
+      const nappe = (demi: number, long: number, haut: number, couleur: string) => {
+        g.push({ ...boite(2 * demi, haut, 2 * (long - demi), couleur, 0, haut / 2, 0), ombre: false })
+        for (const bout of [-1, 1]) g.push(deplacer(cylindre(demi, demi, haut, 16, bois(couleur)), 0, haut / 2, bout * (long - demi)))
+      }
+      nappe(longueur * 0.33, DEMI_RIVIERE, 1, '#d9c79a')
+      nappe(longueur * 0.33 - 6, DEMI_RIVIERE - 6, 2.2, '#4aa3d8')
+    }
     const couleur = habit === 'pont-arcs' ? '#d63a2f' : '#f07a1c'
     for (const cote of [-1, 1]) {
       g.push(...arcs(longueur, habit === 'pont-arcs' ? 2 : 3, cote * (bord + 4), couleur, epaisseur - 2))

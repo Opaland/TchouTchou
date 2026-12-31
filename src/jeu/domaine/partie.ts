@@ -206,16 +206,33 @@ function touche(p: Partie, r: Position, autre: Rame): boolean {
   return autre.pilote === 'wagon' ? seTouchent(occupe(p.reseau, r), occupe(p.reseau, autre)) : seHeurtent(p.reseau, r, autre)
 }
 
-/** Vrai si le train peut avancer de `distance` sans rencontrer personne, là où chacun se trouve maintenant. */
+/**
+ * Vrai si le train peut avancer jusqu'au quai, à `distance`, sans rencontrer personne. Un train qui roule tout seul
+ * est regardé là où il sera ; les autres, là où ils sont.
+ */
 function voieLibre(p: Partie, r: Rame, distance: number): boolean {
   const autres = p.rames.filter((x) => x !== r)
   if (autres.length === 0) return true
+  const roulent = autres.filter((x) => x.pilote === 'auto' && x.vitesse > 0)
+  const poses = autres.filter((x) => !roulent.includes(x))
+  let ailleurs = roulent.map((x): Rame => ({ ...x, chemin: [...x.chemin] }))
   const essai: Position = { chemin: [...r.chemin], tete: r.tete, vehicules: r.vehicules, echelle: r.echelle }
   const aiguilles = { ...p.aiguilles }
   for (let reste = distance; reste > 0; reste -= PAS_DE_REGARD) {
-    essai.tete += Math.min(PAS_DE_REGARD, reste)
+    const pas = Math.min(PAS_DE_REGARD, reste)
+    // Au rythme où l'on viendra au quai : de plus en plus doucement.
+    const temps = pas / (vitesseVersLeQuai(-reste, r.vitesse) ?? Math.max(r.vitesse, PAS_DE_REGARD))
+    essai.tete += pas
     ajuster(p.reseau, aiguilles, essai)
-    if (autres.some((autre) => touche(p, essai, autre))) return false
+    if (poses.some((autre) => touche(p, essai, autre))) return false
+    for (const x of ailleurs) {
+      x.tete += x.vitesse * temps
+      ajuster(p.reseau, aiguilles, x)
+    }
+    const nez: Position = { ...essai, vehicules: ['locomotive'], echelle: 0.3 }
+    if (ailleurs.some((x) => seHeurtent(p.reseau, nez, x))) return false
+    // Celui qui rattrape par l'arrière : rester là n'y changerait rien, le quai vaut mieux.
+    ailleurs = ailleurs.filter((x) => !touche(p, essai, x))
   }
   return true
 }

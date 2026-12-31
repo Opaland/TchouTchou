@@ -62,6 +62,8 @@ export interface CaisseRangee {
 }
 
 export const CAISSES_MAX = 20
+/** On n'en crée pas plus de `CAISSES_MAX`, mais deux fenêtres peuvent dépasser ce nombre à elles deux : celles-là se relisent toutes. */
+const CAISSES_LUES_MAX = 2 * CAISSES_MAX
 export const NOM_CAISSE_MAX = 24
 
 export interface Donnees {
@@ -129,6 +131,8 @@ export interface Brouillon {
   origine?: string
   /** Les lettres du circuit d'avant la retouche, quand elles diffèrent d'`origine` : ses décors sont gardés là. */
   decorsDe?: string
+  /** Vidé pièce à pièce puis recommencé : ce n'est plus une retouche, il ne prend pas les décors du circuit d'`origine`. */
+  neuf?: true
   /** Mis de côté par « Tout effacer » : il attend qu'on le reprenne, et ne revient pas tout seul. */
   efface?: true
   /** Le défi qu'on relève avec ce circuit. */
@@ -179,6 +183,12 @@ function signatures(v: unknown): string[] {
 
 function familles(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^[a-z]{1,20}$/.test(x)).slice(-RECENTES_MAX) : []
+}
+
+/** Ce qui a déjà été montré, relu de l'appareil ; vide si rien n'est lisible. */
+export function memoireSaine(v: unknown): { dejaVus: string[]; recentes: string[] } {
+  const o = objet(v)
+  return { dejaVus: signatures(o?.dejaVus), recentes: familles(o?.recentes) }
 }
 
 function objet(v: unknown): Record<string, unknown> | null {
@@ -253,9 +263,10 @@ export function inventaireSain(v: unknown): Inventaire | null {
   return objet(v) ? inventaire(v) : null
 }
 
-/** Les trains d'avant le dernier grand changement, ou null s'il n'y en a pas de lisibles. */
+/** Les trains d'avant le dernier grand changement, ou null s'il n'y en a pas de lisibles : les rendre à zéro effacerait ceux d'aujourd'hui (issue 322). */
 export function materielSain(v: unknown): Materiel | null {
-  return objet(v) ? assainirMateriel(v) : null
+  const o = objet(v)
+  return o && [o.locomotive, o.wagon, o.voiture].every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0) ? assainirMateriel(o) : null
 }
 
 /** Les caisses d'avant `avant`, de la plus ancienne à la plus récente ; celles qui sont abîmées sont laissées de côté. */
@@ -294,7 +305,7 @@ function caissesRangees(v: unknown, ouverte: number): CaisseRangee[] {
       const avant = inventaireSain(o.avant)
       return [{ id, nom: nomDeCaisse(o.nom), inventaire: inventaire(o.inventaire), materiel: assainirMateriel(o.materiel), avant, materielAvant: avant ? materielSain(o.materielAvant) : null, plusAvant: avant ? avantsSains(o.plusAvant) : [] }]
     })
-    .slice(0, CAISSES_MAX - 1)
+    .slice(0, CAISSES_LUES_MAX - 1)
 }
 
 function ancienneEspace(v: unknown): Piece | null {
@@ -324,9 +335,16 @@ function brouillon(v: unknown): Brouillon | null {
   const sain: Brouillon = { elements, nom: typeof o.nom === 'string' ? couperNom(o.nom, NOM_MAX) : '' }
   if (typeof o.origine === 'string' && ORIGINE_VALIDE.test(o.origine)) sain.origine = o.origine
   if (typeof o.decorsDe === 'string' && decoder(o.decorsDe)) sain.decorsDe = o.decorsDe
+  if (o.neuf === true) sain.neuf = true
   if (o.efface === true) sain.efface = true
   if (estDefi(o.defi)) sain.defi = o.defi
   return sain
+}
+
+/** Un circuit mis de côté sans une seule pièce lisible n'est rien à reprendre. */
+function misDeCote(v: unknown): Brouillon | null {
+  const lu = brouillon(v)
+  return lu && lu.elements.length > 0 ? lu : null
 }
 
 /**
@@ -361,7 +379,7 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     favoris: favoris(o.favoris, maintenant),
     piece: assainirPiece(o.piece) ?? ancienneEspace(o.espace),
     brouillon: brouillon(o.brouillon),
-    brouillonAvant: brouillon(o.brouillonAvant),
+    brouillonAvant: misDeCote(o.brouillonAvant),
     atelier: o.atelier === true,
     voulu: assainirVoulu(o.voulu),
     neufs: o.neufs === true,
@@ -378,7 +396,7 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     ecartes: favoris(Array.isArray(o.ecartes) ? o.ecartes.map((circuit: unknown) => ({ circuit })) : [], maintenant).map((f) => f.circuit),
     montesRetires: signatures(o.montesRetires),
     defisReussis: Array.isArray(o.defisReussis) ? [...new Set(o.defisReussis.filter(estDefi))].slice(-DEFIS_MAX) : [],
-    horsDefi: hors ? { brouillon: brouillon(hors.brouillon), brouillonAvant: brouillon(hors.brouillonAvant) } : null,
+    horsDefi: hors ? { brouillon: brouillon(hors.brouillon), brouillonAvant: misDeCote(hors.brouillonAvant) } : null,
     essais: Array.isArray(o.essais) ? o.essais.map(brouillon).filter((b): b is Brouillon => b?.defi !== undefined && b.elements.length > 0).slice(-ESSAIS_MAX) : [],
   }
 }

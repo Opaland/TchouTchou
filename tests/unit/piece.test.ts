@@ -219,9 +219,10 @@ describe('temps de calcul', () => {
     const damier = piece(4000, 3000, Array.from({ length: 12 }, (_, i) => ({ x: 30 + (i % 4) * 1000, y: 30 + Math.floor(i / 4) * 1000, largeur: 700, profondeur: 700 })))
     const reglages = { graine: 1, essais: 2500, nombre: 6, largeur: 40 }
     const duree = (p?: Piece) => {
-      const debut = performance.now()
+      // Le temps de calcul de ce processus, pas l'heure qui passe : une machine occupée ailleurs n'y compte pas (issue 178).
+      const debut = process.cpuUsage()
       expect(proposer(inv, cat, { ...reglages, piece: p }).length).toBeGreaterThan(0)
-      return performance.now() - debut
+      return process.cpuUsage(debut).user
     }
     // Tour à tour, et le meilleur de chacun : une machine qui se charge en cours de route ralentit les deux.
     let [avec, sans] = [Infinity, Infinity]

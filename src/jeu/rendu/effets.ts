@@ -19,6 +19,7 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
+import type { Node } from '@babylonjs/core/node'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera'
@@ -59,6 +60,14 @@ function signature(scene: Scene, camera: ArcRotateCamera, casters: Set<AbstractM
   let place = 0
   let nombre = 0
   const poses = new Set<string>()
+  // Un maillage dont seul un parent vient de bouger garderait sa place d'avant : on recalcule d'abord les parents.
+  const parents = new Set<Node>()
+  const situer = (n: Node | null) => {
+    if (!n || parents.has(n)) return
+    parents.add(n)
+    situer(n.parent)
+    n.computeWorldMatrix(true)
+  }
   for (const m of casters) {
     if (!m.isEnabled()) continue
     nombre++
@@ -66,8 +75,9 @@ function signature(scene: Scene, camera: ArcRotateCamera, casters: Set<AbstractM
     const { pose } = (m.metadata ?? {}) as { pose?: string }
     if (pose !== undefined) poses.add(pose)
     if (m.isWorldMatrixFrozen) continue
+    situer(m.parent)
     // Un train arrêté est reposé au même endroit à chaque image : c'est sa place qu'on compare, pas le fait de l'écrire.
-    const w = m.computeWorldMatrix(false).m
+    const w = m.computeWorldMatrix(m.parent !== null).m
     // Un reste, pas une somme : deux mouvements opposés ne doivent pas s'annuler.
     for (let i = 0; i < 15; i++) place = (place * 31 + w[i]!) % 1e9
   }

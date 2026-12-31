@@ -53,8 +53,9 @@ export function useTunnelsALaMain(circuit: Circuit, suivi: Circuit, cat: Catalog
 /**
  * « Décorer » : on choisit une image, on touche le tapis. Rien à lire : de gros boutons à dessin, de quoi déplacer
  * et tourner, une gomme, une flèche pour défaire, et la coche pour finir. Ce qui est posé se garde aussitôt.
+ * `tunnel` : combien de toits de la caisse la fiche pose sur la voie, ceux de la famille compris.
  */
-export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: Circuit; origine: Circuit; cat: Catalogue; largeur: number; fermer: () => void }) {
+export function Decorer({ circuit, origine, cat, largeur, tunnel, fermer }: { circuit: Circuit; origine: Circuit; cat: Catalogue; largeur: number; tunnel?: number; fermer: () => void }) {
   useRetour(true, fermer)
   // `circuit` est celui qu'on monte (rails échangés compris) ; les décors restent gardés sous `origine`.
   const decors = useDecors(origine)
@@ -197,7 +198,7 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
         Décorer
       </h1>
       <div className="tapis">
-        <Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={enMots} decors={decors} origine={origine} pose={{ places, saisi: ouTenu, toucher }} />
+        <Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={enMots} tunnel={tunnel} decors={decors} origine={origine} pose={{ places, saisi: ouTenu, toucher }} />
       </div>
       <p className="consigne" role="status">
         <span key={mot ? tour : 'consigne'}>{typo(mot || consigne)}</span>

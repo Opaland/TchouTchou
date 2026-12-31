@@ -427,7 +427,7 @@ test('au bout du guide avec des pièces en moins, sur un téléphone : la fête 
   // Une seule voix : l'alerte rouge n'est plus sous le bravo, les pièces manquantes sont rappelées dans la fête.
   await expect(page.getByRole('heading', { name: /Circuit terminé/ })).toHaveCount(0)
   await expect(page.locator('.bilan .alerte')).toHaveCount(0)
-  await expect(fete.locator('.rappel')).toHaveText('Il manquait 2 pièces : grande courbe × 2. Les trous restent entourés sur le plan.')
+  await expect(fete.locator('.rappel')).toHaveText('Il manquait 2 pièces : grande courbe × 2. Les trous restent entourés sur le plan. Corrigez la caisse dans « Mes rails ».')
   // On se ravise : le cadre garde sa taille, rien n'a bougé non plus.
   // « Annuler » n'obéit pas tout de suite (un doigt qui tape deux fois) ; appuyer trop tôt ferait défiler la page au robot.
   await page.waitForTimeout(900)

@@ -11,7 +11,7 @@ export const MIROIR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', 
 // Pris à l'envers, les pièces qui vont par deux s'échangent : les boutons restent vers l'avant.
 export const RETOUR: Record<string, string> = { G: 'D', D: 'G', g: 'd', d: 'g', L: 'L', C: 'C', M: 'N', N: 'M', F: 'H', H: 'F', e: 'E', E: 'e', X: 'W', W: 'X', x: 'w', w: 'x' }
 
-const traduire = (s: string, table: Record<string, string>) => [...s].map((x) => table[x] ?? x).join('')
+export const traduire = (s: string, table: Record<string, string>) => [...s].map((x) => table[x] ?? x).join('')
 
 /**
  * Le rang où commence la plus petite rotation d'une suite, en un seul passage : essayer chaque départ coûtait

@@ -60,6 +60,8 @@ export const COTES_DEFAUT: Cotes = {
 
 /** De combien la route du passage à niveau déborde de la pièce, de chaque côté de la voie. */
 export const DEPASSEMENT_ROUTE = 16
+/** Sous le petit pont à arcs passe une rivière : de combien elle s'éloigne du milieu de la voie, de chaque côté, en millimètres. */
+export const DEMI_RIVIERE = 95
 
 /**
  * Les cotes des rails Brio, valeurs de départ de l'application jusqu'au
@@ -156,7 +158,8 @@ export function catalogue(c: Cotes): TypePiece[] {
  */
 export function longueurAffichee(p: TypePiece): string | null {
   if (!p.longueur || !(p.aConfirmer || p.genre === 'droite')) return null
-  return `${p.aConfirmer ? 'environ ' : ''}${Math.round(p.longueur / 10)} cm`
+  // Une plaque ronde n'a pas de longueur, et un tunnel n'est pas un rail : on dit ce qui est mesuré (issue 355).
+  return `${p.aConfirmer ? 'environ ' : ''}${Math.round(p.longueur / 10)} cm${p.habit === 'plaque' ? ' de large' : p.id === 'tunnel' ? ' de long' : ''}`
 }
 
 /** Les rayons de « Mes rails » : la liste se lit par sortes de pièces, rampe et pilier avec les ponts. */

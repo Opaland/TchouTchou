@@ -16,6 +16,8 @@ const VOYAGEURS_MAX = 999
 const IMMOBILE = 1
 /** Au-delà, il est reparti : on ne dit plus que des voyageurs montent. */
 const REPARTI = 60
+/** Arrêté à moins de cela après le quai, le train l'a manqué de peu ; plus loin, on s'arrêtait ailleurs exprès. */
+const MANQUE = 400
 
 export interface Voyage {
   /** À bord, depuis l'ouverture de la vue. */
@@ -24,6 +26,8 @@ export interface Voyage {
   attendent: number
   /** Ceux qui viennent de monter, tant que le train n'est pas reparti : de quoi le dire à l'écran. */
   montes: number
+  /** Arrêté juste après le quai : les voyageurs attendent toujours, et rien ne le disait (issue 375). */
+  depasse?: true
 }
 
 export function debutVoyage(): Voyage {
@@ -79,6 +83,11 @@ export function aQuai(ecart: number, longueur = 0): boolean {
   return ecart >= -QUAI && ecart <= QUAI + longueur
 }
 
+/** Le train vient d'arriver au quai ou de le passer : l'envoyer à la gare lui fait faire un tour entier. */
+export function justePasse(ecart: number, longueur = 0): boolean {
+  return ecart >= -3 && ecart <= QUAI + longueur + MANQUE
+}
+
 /** À moins de cela avant le quai, un train qu'on arrête va jusqu'à la gare. */
 export const APPROCHE = 450
 const FREIN_DOUX = 200
@@ -106,6 +115,13 @@ export function avancerVoyage(v: Voyage, distance: number, vitesse: number, arre
     if (v.attendent === 0) return v
     const montes = Math.min(v.attendent, VOYAGEURS_MAX - v.voyageurs)
     return { voyageurs: v.voyageurs + montes, attendent: 0, montes }
+  }
+  if (Math.abs(vitesse) < IMMOBILE) {
+    const manque = v.attendent > 0 && ecart > QUAI + longueur && ecart <= QUAI + longueur + MANQUE
+    if (manque && !v.depasse) return { ...v, depasse: true }
+  } else if (v.depasse) {
+    const { voyageurs, attendent, montes } = v
+    return { voyageurs, attendent, montes }
   }
   // Le train est reparti pour de bon : le quai se remplit pour le prochain arrêt. Sur un tout petit tour, « loin »
   // se compte à l'échelle du tour, sinon personne ne reviendrait jamais.

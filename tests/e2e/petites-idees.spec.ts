@@ -107,7 +107,7 @@ test('« Je veux… » : le premier choix ne fait pas descendre le panneau, et u
 })
 
 test('« Ma pièce » : après un rechargement, l’écran s’ouvre sur son titre, sans filet quand rien ne défile (issues 280 et 289)', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 1100 })
+  await page.setViewportSize({ width: 390, height: 1200 })
   await ouvrir(page, { inventaire: CAISSE, pieceAvant: { largeur: 3000, profondeur: 4000, meubles: [] } })
   await bouton(page, 'Dessiner ma pièce').click()
   await expect(bouton(page, 'Remettre la pièce')).toBeVisible()

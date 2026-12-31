@@ -35,7 +35,7 @@ import { tempsDuTheme } from './theme'
 import { bornes, degager, quai, quaiFiche, type Quai } from './decor'
 import { contenuFiche } from './fiche'
 import { trainFiche } from './train-fiche'
-import { siegesDessines, sousLaGare, type MondeFiche } from '../domaine/monde-fiche'
+import { placeAssise, siegesDessines, sousLaGare, tailleAssis, type MondeFiche } from '../domaine/monde-fiche'
 import { arrivees, coinMieuxVise, vieDuCircuit, vieDuNiveau } from '../domaine/vie-gares'
 import { NIVEAUX, niveaux } from '../../domaine/relief'
 import { paysage } from './paysage'
@@ -89,7 +89,7 @@ export interface SceneJeu {
   feter: (f: Fete) => void
   detruire: () => void
   /** Pour les tests : où est à l'écran le bouton d'un aiguillage, et ce que la caméra regarde. */
-  sonde: () => { vie: Array<{ gare: string; genre: string; x: number; y: number; entier: boolean; reponses: number; saut: number; ailes: number }>; assis: number[]; devantOeil: number; iso?: { choses: Array<{ sorte: string; x: number; y: number; sommets: number }>; modele: string; train: string[] }; images: number; fumees: number; vue: Vue | 'fete'; fete?: SondeFete; qualite: Qualite; ambiance: Ambiance; ips: number; voile: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }>; decor: { theme: string; genres: string[] } }
+  sonde: () => { vie: Array<{ gare: string; genre: string; x: number; y: number; entier: boolean; reponses: number; saut: number; ailes: number }>; assis: number[]; devantOeil: number; iso?: { choses: Array<{ sorte: string; x: number; y: number; sommets: number }>; modele: string; train: string[] }; images: number; fumees: number; debit: number; vue: Vue | 'fete'; fete?: SondeFete; qualite: Qualite; ambiance: Ambiance; ips: number; voile: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }>; decor: { theme: string; genres: string[] } }
 }
 
 /** Pour les parcours : la fête telle qu'elle est peinte. */
@@ -145,6 +145,9 @@ const RAYON_BOUTON = 3.75
 
 /** Les décors de la fiche qui remuent. */
 const VIVANTS: ReadonlySet<GenreDecor> = new Set(['moulin', 'etang', 'ferme', 'animal'])
+
+/** Ce que la nuit prête d'éclat aux pièces sombres d'un train, vu d'en haut. */
+const LUNE = 0.8
 
 /** Ce qui luit la nuit, reconnu au nom de sa matière. */
 const LUMINEUX = /(lampe|vitre|braise)\//
@@ -387,9 +390,10 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   const orienter = () => {
     // La cible d'abord : `setTarget` recalcule angles et distance depuis la position, et défaisait le cadrage au retour d'une autre vue.
     camera.setTarget(new Vector3(b.cx, 0, b.cz))
-    const haut = moteur.getRenderHeight() > moteur.getRenderWidth() && b.largeur > b.profondeur
-    camera.alpha = haut ? Math.PI : -Math.PI / 2
     const ratio = moteur.getRenderWidth() / Math.max(1, moteur.getRenderHeight())
+    // Presque carrée, l'image n'y gagne rien : la perspective y serre deux aiguillages voisins l'un contre l'autre.
+    const haut = ratio < 0.85 && b.largeur > b.profondeur
+    camera.alpha = haut ? Math.PI : -Math.PI / 2
     const demi = Math.tan(camera.fov / 2)
     camera.radius = haut ? Math.max((b.profondeur / 2 + 14) / (demi * ratio), (b.largeur / 2 + 14) / demi) : cadrer()
     cadrer()
@@ -413,7 +417,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
       const { genre, train } = m.metadata as { genre: string; train?: boolean }
       // La voie tient sa couleur de ses sommets : sa matière est blanche, on lui rend le ton du bois.
       if (genre === 'voie') m.emissiveColor = lineaire('#e9bf80').scale(eclat)
-      else if (train && genre !== 'lampe' && genre !== 'braise') m.emissiveColor = m.albedoColor.scale(eclat * 4)
+      // Une part de bleu de lune : un toit ou une roue presque noirs n'éclairent rien d'eux-mêmes.
+      else if (train && genre !== 'lampe' && genre !== 'braise') m.emissiveColor = m.albedoColor.scale(eclat * 4).add(lineaire('#a9bcdc').scale(eclat * LUNE * temps().nuit))
     }
   }
 
@@ -593,7 +598,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
         objet.racine.rotation.z = Math.atan2((a.z - z.z) * U, long * 0.56 * U) * (locoDevant ? 1 : -1)
         objet.rouler(r.vitesse * dt * U * (locoDevant ? 1 : -1))
         const n = siegesDessines(genre, r.vehicules.length, sienne(r.id))
-        dessinerPassagers(`${r.id}#${liste.indexOf(objet)}`, objet.assis, r.aBord.slice(assis, assis + n), (j) => [(j * 2.6 - 3.9) * (objet.gabarit ?? 1), j % 2 ? 0.9 : -0.9], 1.45 * Math.max(0.75, objet.gabarit ?? 1))
+        dessinerPassagers(`${r.id}#${liste.indexOf(objet)}`, objet.assis, r.aBord.slice(assis, assis + n), (j) => placeAssise(j, objet.gabarit ?? 1), tailleAssis(objet.gabarit ?? 1, sienne(r.id)))
         if (n > 0) {
           objet.assis.position.y = objet.assise ?? 3
           assis += n
@@ -601,7 +606,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
         recul += long
       })
       const fumee = fumees.get(r.id)
-      if (fumee) fumee.emitRate = (r.vitesse > 5 ? 14 + r.vitesse / 5 : 5) * (vue === 'cabine' && r === choisi() ? 0.35 : 1)
+      if (fumee) fumee.emitRate = (r.vitesse > 5 ? 14 + r.vitesse / 5 : 5) * (vue !== 'table' && r === choisi() ? 0.35 : 1)
     }
     for (const [id, q] of quais) {
       dessinerPassagers(`quai#${id}`, q.attente, p.quais.filter((v) => v.de === id), (i) => [(i % 4) * 4 - 6, Math.floor(i / 4) * 2.6 - 1.2])
@@ -764,7 +769,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   }
 
   scene.onPointerObservable.add((info) => {
-    if (fete || info.type !== PointerEventTypes.POINTERTAP) return
+    // Deux appuis rapprochés sont pour Babylon un double appui, même sur deux aiguillages : le second compte aussi.
+    if (fete || (info.type !== PointerEventTypes.POINTERTAP && info.type !== PointerEventTypes.POINTERDOUBLETAP)) return
     // Le bouton le plus proche du doigt, dans un rayon généreux : viser à côté compte encore.
     const r = toile.getBoundingClientRect()
     const x = info.event.clientX - r.left
@@ -938,6 +944,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
         entier: Object.values(projeter(bords.map((p, i) => [String(i), p]))).every((p) => p.x >= 0 && p.x <= toile.clientWidth && p.y >= 0 && p.y <= toile.clientHeight),
       })),
       fumees: fumees.size,
+      debit: fumees.get(choisi().id)?.emitRate ?? 0,
       images: socle.images,
       vue,
       qualite: socle.qualite,

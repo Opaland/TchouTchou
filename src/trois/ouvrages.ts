@@ -71,7 +71,7 @@ export function ouvrages(c: Circuit, cat: Catalogue, largeur: number, appuis: re
   const habiller = (piece: string, ou: Pose, croise = false) => {
     const type = cat.get(piece)
     if (!type?.habit) return
-    const objet = habitEnRelief(type.habit, type.longueur ?? 0, largeur, EPAISSEUR, croise)
+    const objet = habitEnRelief(type.habit, type.longueur ?? 0, largeur, EPAISSEUR, croise, ou.z <= 1)
     objet.position.set(ou.x, ou.z, -ou.y)
     objet.rotation.y = (ou.cap * Math.PI) / 180
     liste.push({ sorte: type.habit, x: ou.x, y: ou.y, objet })

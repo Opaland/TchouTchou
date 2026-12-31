@@ -4,7 +4,7 @@ import { catalogue, type TypePiece } from '../domaine/pieces'
 import { useCle, viserCle } from '../etat/cle'
 import { useComptage, type Souci } from '../etat/comptage'
 import { useMagasin } from '../etat/magasin'
-import { PHOTOS_MAX, type Confiance } from '../ia/comptage'
+import { QUANTITE_MAX, PHOTOS_MAX, type Confiance } from '../ia/comptage'
 import { suivreBarre } from './barreCollee'
 import { ChampNombre } from './ChampNombre'
 import { tirerCode } from './codeAdulte'
@@ -128,7 +128,7 @@ function Ligne({ piece, quantite, confiance, regler }: { piece: TypePiece; quant
         <button type="button" aria-label={`Retirer une pièce : ${piece.nom}`} disabled={quantite === 0} onClick={() => regler(quantite - 1)}>
           −
         </button>
-        <ChampNombre valeur={quantite} nom={`Nombre de pièces : ${piece.nom}`} regler={regler} />
+        <ChampNombre valeur={quantite} max={QUANTITE_MAX} nom={`Nombre de pièces : ${piece.nom}`} regler={regler} />
         <button type="button" aria-label={`Ajouter une pièce : ${piece.nom}`} onClick={() => regler(quantite + 1)}>
           +
         </button>
@@ -187,6 +187,18 @@ export function ComptagePhoto() {
     if (!fermee) return
     const cible = origine.current?.isConnected ? origine.current : fermee === 'envoi' ? boutonEnvoi.current : boutonRemplacer.current
     cible?.focus()
+  }, [question])
+
+  // Échap vaut « Non » : la question se referme, sans rien envoyer ni remplacer (issue 129).
+  useEffect(() => {
+    if (!question) return
+    const echap = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      refermee.current = question
+      setQuestion(null)
+    }
+    document.addEventListener('keydown', echap)
+    return () => document.removeEventListener('keydown', echap)
   }, [question])
 
   // Le refus du nombre allonge la question : ses boutons ne doivent pas glisser sous le menu.
@@ -250,6 +262,12 @@ export function ComptagePhoto() {
             <Icone nom="locomotive" />
           </span>
         </div>
+        {/* Avant le texte : sur un petit écran, ou en gros caractères, « Arrêter » passait sous le menu (issue 129). */}
+        <div className="actions">
+          <button type="button" className="bouton" onClick={c.arreter}>
+            Arrêter
+          </button>
+        </div>
         <p className="avis attente" role="status">
           {c.parti
             ? `Le train compte les rails… ${photos.length > 1 ? `Vos ${photos.length} photos sont` : 'Votre photo est'} chez Anthropic. Le plus souvent, c’est fait en moins d’une minute.`
@@ -259,11 +277,6 @@ export function ComptagePhoto() {
           Depuis {secondes} s.
           {secondes >= 60 && typo(' C’est plus long que d’habitude : vous pouvez encore attendre, trois minutes au plus.')}
         </p>
-        <div className="actions">
-          <button type="button" className="bouton" onClick={c.arreter}>
-            Arrêter
-          </button>
-        </div>
         {c.parti && <p className="note">{typo('Arrêter n’annule pas la dépense : une analyse déjà partie peut être comptée sur votre compte.')}</p>}
       </section>
     )
@@ -297,7 +310,7 @@ export function ComptagePhoto() {
         <p className="chapo">
           {trouve === 0
             ? 'Aucune pièce reconnue. Reprenez les photos, ou comptez à la main.'
-            : `${pluriel(trouve, 'pièce')} trouvée${trouve > 1 ? 's' : ''}. Corrigez ce qui ne va pas avant d’ajouter à la caisse.`}
+            : `${pluriel(trouve, 'pièce')} dans ce comptage. Corrigez ce qui ne va pas avant d’ajouter à la caisse.`}
         </p>
         <Vignettes retirable={false} />
         {resultat.remarques.length > 0 && (

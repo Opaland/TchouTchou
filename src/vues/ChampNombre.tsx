@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { lireNombre } from './nombre'
+import '../styles/champ-nombre.css'
 
 /**
  * Le nombre d'une pièce. Le champ garde ce qui est tapé (« 0 », « 012 », un
@@ -11,11 +12,15 @@ import { lireNombre } from './nombre'
  * Un texte collé ne compte que s'il contient un seul nombre (« Rails : 12 ») ; sinon rien ne change.
  * Ce qui ne se lit pas ne change rien : la valeur d'avant la saisie revient, même si le « 0 » de « 0,5 »
  * l'avait retirée en route.
+ * Les flèches haut et bas ajoutent et retirent un. Plus grand que `max`, le nombre tapé reste écrit, et le champ dit
+ * combien il en retient.
  */
-export function ChampNombre({ valeur, nom, regler }: { valeur: number; nom: string; regler: (n: number) => void }) {
+export function ChampNombre({ valeur, nom, max, regler }: { valeur: number; nom: string; max: number; regler: (n: number) => void }) {
   const [texte, setTexte] = useState<string | null>(null)
   const avant = useRef(valeur)
+  const trop = texte !== null && (lireNombre(texte) ?? 0) > max
   return (
+    <span className="champ-nombre">
     <input
       type="text"
       inputMode="numeric"
@@ -44,7 +49,20 @@ export function ChampNombre({ valeur, nom, regler }: { valeur: number; nom: stri
         setTexte(saisie.replace(/\p{L}.*$/su, ''))
         regler(lireNombre(saisie) ?? avant.current)
       }}
+      onKeyDown={(e) => {
+        const pas = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0
+        if (pas === 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+        e.preventDefault()
+        const n = Math.max(0, Math.min(max, valeur + pas))
+        setTexte(null)
+        avant.current = n
+        if (n !== valeur) regler(n)
+      }}
       onBlur={() => setTexte(null)}
     />
+    <span className="au-plus" role="status">
+      {trop ? `${max}\u00a0au plus` : ''}
+    </span>
+    </span>
   )
 }

@@ -1,4 +1,6 @@
 /** Les ambiances au choix : le temps qu'il fait et l'heure qu'il est. Sans moteur 3D, pour l'écran comme pour la scène. */
+import { useRefus } from '../etat/refus'
+
 export const AMBIANCES = ['beau', 'soir', 'nuit', 'pluie', 'neige', 'brouillard', 'vent'] as const
 export type Ambiance = (typeof AMBIANCES)[number]
 
@@ -34,6 +36,7 @@ export function garderAmbiance(a: Ambiance) {
   try {
     localStorage.setItem(CLE, a)
   } catch {
-    // Navigation privée : le choix vaut pour cette visite.
+    // Navigation privée ou mémoire pleine : le choix vaut pour cette visite, et l'écran le dit.
+    useRefus.setState({ refuse: true })
   }
 }

@@ -6,19 +6,19 @@ export interface Regard {
   cible: { x: number; y: number; z: number }
 }
 
-/** Code couleur du relief : chaque niveau a une couleur et un nom lisible. */
+/** Code couleur du relief : chaque niveau a une couleur et un nom lisible. `enRelief` : sans les flèches ni les traits blancs, qui n'existent que sur le plan. */
 export type Niveau = 'sol' | 'pente' | 'haut' | 'haut2' | 'haut3'
 
-export const NIVEAUX: Record<Niveau, { couleur: string; bord: string; nom: string }> = {
-  sol: { couleur: '#e6c88f', bord: '#a97f3f', nom: 'Au sol' },
-  pente: { couleur: '#f39a2b', bord: '#8a4a05', nom: 'Ça monte : les flèches montrent le haut' },
-  haut: { couleur: '#e2483d', bord: '#7d160e', nom: 'Tout en haut, sur le pont : trait blanc' },
-  haut2: { couleur: '#b01cb0', bord: '#520b52', nom: 'Au 2e étage : 2 traits blancs' },
-  haut3: { couleur: '#6d3fb0', bord: '#2e145c', nom: 'Au 3e étage : 3 traits blancs' },
+export const NIVEAUX: Record<Niveau, { couleur: string; bord: string; nom: string; enRelief: string }> = {
+  sol: { couleur: '#e6c88f', bord: '#a97f3f', nom: 'Au sol', enRelief: 'Au sol' },
+  pente: { couleur: '#f39a2b', bord: '#8a4a05', nom: 'Ça monte : les flèches montrent le haut', enRelief: 'Ça monte' },
+  haut: { couleur: '#e2483d', bord: '#7d160e', nom: 'Tout en haut, sur le pont : trait blanc', enRelief: 'Tout en haut, sur le pont' },
+  haut2: { couleur: '#b01cb0', bord: '#520b52', nom: 'Au 2e étage : 2 traits blancs', enRelief: 'Au 2e étage' },
+  haut3: { couleur: '#6d3fb0', bord: '#2e145c', nom: 'Au 3e étage : 3 traits blancs', enRelief: 'Au 3e étage' },
 }
 
 /** Le nom du premier étage quand le circuit en a d'autres : « tout en haut » ne serait plus vrai. */
-export const PREMIER_ETAGE = 'Au 1er étage : 1 trait blanc'
+export const PREMIER_ETAGE = { nom: 'Au 1er étage : 1 trait blanc', enRelief: 'Au 1er étage' }
 
 /** Les traits blancs d'un rail en hauteur, un par étage : leur place en travers de la voie, en part de sa largeur. */
 export const TRAITS: Partial<Record<Niveau, readonly number[]>> = { haut: [0], haut2: [-0.2, 0.2], haut3: [-0.3, 0, 0.3] }

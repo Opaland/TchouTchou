@@ -1,4 +1,6 @@
 /** Les décors au choix : ce qu'il y a autour du circuit. Sans moteur 3D, pour le menu comme pour la scène. */
+import { useRefus } from '../etat/refus'
+
 export const THEMES = ['campagne', 'ville', 'metro', 'farwest', 'espace'] as const
 export type Theme = (typeof THEMES)[number]
 
@@ -23,6 +25,7 @@ export function garderTheme(t: Theme) {
   try {
     localStorage.setItem(CLE, t)
   } catch {
-    // Navigation privée : le choix vaut pour cette visite.
+    // Navigation privée ou mémoire pleine : le choix vaut pour cette visite, et l'écran le dit.
+    useRefus.setState({ refuse: true })
   }
 }

@@ -1,10 +1,12 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
-import { avancerPartiel, emprise, enBiais, milieu as milieuDe, ORIGINE, longueurElement, type Catalogue, type Circuit } from '../domaine/circuit'
+import { avancerPartiel, echantillonner, emprise, enBiais, milieu as milieuDe, ORIGINE, longueurElement, type Catalogue, type Circuit, type Point } from '../domaine/circuit'
 import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
 import { composer } from './composition'
 import { NIVEAUX, PREMIER_ETAGE, TRAITS } from '../domaine/relief'
 import { BOIS, BORD_BOIS, ENCRE, HABITS } from './couleurs'
 import { brancheAiguillage, ligne } from './formes'
+import { Picto } from './Picto'
+import type { Speciale } from './speciales'
 import { Tunnel } from './Tunnel'
 import type { Inventaire } from '../domaine/pieces'
 import { poser } from '../domaine/piece'
@@ -26,6 +28,10 @@ interface Props {
   dePres?: boolean
   /** Indices des pièces signalées introuvables. */
   absentes?: number[]
+  /** Guide de montage : c'est l'appui de la pièce `etape + 1` qu'on met en place, pas encore le rail de l'étape. */
+  surAppui?: boolean
+  /** Guide de montage : les jonctions dont l'appui n'a pas été trouvé ; on n'en montre que la place. */
+  sansAppuis?: number[]
   /** Petite carte : le trait s'épaissit pour qu'un circuit de trois cents rails reste lisible. */
   vignette?: boolean
   /**
@@ -41,8 +47,6 @@ interface Props {
     /** Un rail se touche sur le plan : où, en millimètres, et ce que vaut un pixel. */
     toucher?: (ou: { x: number; y: number }, mmParPx: number) => void
   }
-  /** Un rail se touche aussi sur un plan sans les repères de l'atelier : la boucle finie, avec son train. */
-  toucher?: (ou: { x: number; y: number }, mmParPx: number) => void
   /** Les rails, du premier au dernier, qu'on est en train de tirer hors du plan : ils pâlissent, le doigt tient le vrai. */
   tire?: [number, number]
   /** Un petit train fait le tour du circuit ; `roule` faux, il attend sur la voie. */
@@ -90,6 +94,35 @@ interface Habille {
 
 /** Demi-largeur de la clochette du plan : la voie en fait deux fois et demie. */
 const rayonCloche = (largeur: number, k: number) => largeur * 0.56 * k
+
+/** Sur une carte, une clochette grossit moins que le reste au-delà de cela : sur un géant, son pied couvrait un mètre de voie. */
+const K_CLOCHE = 6
+
+/**
+ * De combien grossir une clochette posée à côté du rail `rang` : autant que la carte le demande, mais jamais au point
+ * de mordre sur une autre voie. `points` : toute la voie, en millimètres ;
+ * `trait` : la largeur dessinée du bois, plus gros que nature sur la carte d'un géant.
+ */
+export function grossirCloche(m: { x: number; y: number; cap: number }, rang: number, points: readonly Point[], n: number, largeur: number, k: number, trait = largeur): number {
+  const cap = (m.cap * Math.PI) / 180
+  const voisins = new Set([rang, (rang + 1) % n, (rang + n - 1) % n])
+  // Les autres rails du côté de la clochette (la droite du train), dans le repère de sa pièce.
+  const autres = points.flatMap((p) => {
+    if (voisins.has(p.element % n)) return []
+    const [dx, dy] = [p.x - m.x, p.y - m.y]
+    const y = dx * Math.sin(cap) - dy * Math.cos(cap)
+    return y > 0 ? [{ x: Math.abs(dx * Math.cos(cap) + dy * Math.sin(cap)), y }] : []
+  })
+  const libre = (k: number) => {
+    const r = rayonCloche(largeur, k)
+    // Le pied, le bois de la voie d'à côté, et un filet de tapis entre les deux.
+    const air = trait / 2 + 4
+    return autres.every((p) => p.x > 1.3 * r + air || p.y > trait / 2 + 2.5 * r + air)
+  }
+  let la = Math.min(k, K_CLOCHE)
+  while (la > 1 && !libre(la)) la = Math.max(1, la - 0.05)
+  return la
+}
 
 /**
  * Ce qui passe sous le rail d'une pièce particulière : la route du passage à niveau,
@@ -232,6 +265,8 @@ function Dessus({ habit, longueur, largeur, k, cap = 0, croise }: Habille & { ca
 const CADRE_ATELIER = 330
 /** Taille minimale du drapeau de départ, en part du plus grand côté du plan : une douzaine de pixels sur un téléphone. */
 const PART_MARQUE = 0.05
+/** Rayon minimal du rond « ici », en part du plus grand côté du plan. */
+const PART_ICI = 0.04
 
 /** Plan vu de dessus : rails colorés par hauteur, ombre portée sous les ponts. */
 export function Plan2D(props: Props) {
@@ -245,7 +280,7 @@ function PlanAvecTrain(props: Props & { train: { roule: boolean } }) {
   return <Dessin {...props} couches={couches} />
 }
 
-/** Sur une vignette, la voie ne descend jamais sous un centième du dessin. */
+/** Sur une vignette, la voie ne descend jamais sous un soixante-dixième du dessin. */
 function largeurDessinee(circuit: Circuit, cat: Catalogue, largeurVoie: number, vignette?: boolean): number {
   if (!vignette) return largeurVoie
   const e = emprise(circuit, cat, largeurVoie)
@@ -259,11 +294,13 @@ const GRAND_CIRCUIT = 1800
 const RAYON_RETOUCHE = 650
 
 /** Le dessin, tourné comme le circuit l'est dans la pièce. */
-function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose, toucher: auDoigt, tire }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
+function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, absentes, surAppui, sansAppuis, vignette, atelier, tunnel, caisse: autreCaisse, couches, decors, origine = circuit, pose, tire }: Props & { couches?: { bas: ReactNode; haut: ReactNode } }) {
   const sienne = useCaisseDesAppuis(cat)
   const caisse = autreCaisse ?? sienne
   const dessin = useMemo(() => composer({ circuit, cat, largeur: largeurVoie, tunnel, caisse, decors, origine }), [circuit, cat, largeurVoie, tunnel, caisse, decors, origine])
-  const absent = (p: { x: number; y: number }) => atelier?.sansTunnel === true && atelier.ici?.x === p.x && atelier.ici.y === p.y
+  const absent = (p: { x: number; y: number; rang: number }) => sansAppuis?.includes(p.rang) || (atelier?.sansTunnel === true && atelier.ici?.x === p.x && atelier.ici.y === p.y)
+  /** L'appui à mettre en place maintenant. */
+  const aPoser = (p: { rang: number }) => surAppui === true && etape !== undefined && p.rang === etape + 1
   /** Dans le guide, un appui reste pâle tant qu'on n'en est pas à la pièce qui va s'y poser. */
   const present = (p: { rang: number }) => (etape !== undefined && p.rang > etape + 1 ? 0.25 : 1)
 
@@ -274,16 +311,22 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
 
   const { e, pieces, piliers, portent, poses, abris, passages, figures } = dessin
   const longueurTunnel = cat.get('tunnel')?.longueur ?? 100
-  // Sur une vignette, la voie ne descend jamais sous un centième du dessin.
+  // Sur une vignette, la voie ne descend jamais sous un soixante-dixième du dessin.
   const largeur = vignette ? Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70) : largeurVoie
   // La route d'un passage à niveau, une branche d'aiguillage ou un tunnel dépassent du rail : le cadre leur fait de la place.
   // Sur une carte, ce qui dépasse du rail (clochette, arcs, barrières) ne devient jamais un point : il grossit avec le circuit.
   const k = vignette ? Math.max(1, largeur / largeurVoie, Math.max(e.largeur, e.profondeur) / PART_HABIT) : 1
   const rayonBranche = cat.get('courbe-grande')?.rayon ?? 182
   const habillee = !pose && (abris.length > 0 || passages.length > 0 || pieces.some(({ el }) => cat.get(el.piece)?.habit)) ? Math.max(84, 30 + 36 * k) : 36
+  const cloches = new Map<number, number>()
+  if (k > 1) {
+    const points = echantillonner(circuit, cat, 20)
+    for (const { el, depart, rang } of pieces) if (cat.get(el.piece)?.habit === 'clochette') cloches.set(rang, grossirCloche(milieuDe(depart, el, cat), rang, points, circuit.elements.length, largeurVoie, k, largeur))
+  }
+  const kDe = (habit: Habit, rang: number) => (habit === 'clochette' ? (cloches.get(rang) ?? k) * (largeurVoie / largeur) : k)
   // La clochette et son pied dépassent plus loin que le reste sur une grande carte : le cadre ne les coupe pas.
   const sonne = pieces.some(({ el }) => cat.get(el.piece)?.habit === 'clochette')
-  const marge = sonne ? Math.max(habillee, 2.5 * rayonCloche(largeur, k) + 8) : habillee
+  const marge = sonne ? Math.max(habillee, 2.5 * rayonCloche(largeurVoie, Math.max(...cloches.values(), 1)) + largeur / 2 + 8) : habillee
   // « Décorer » : de la place autour de la voie pour poser. Sinon, le cadre s'ouvre juste assez pour ce qui est posé.
   const autour = pose ? BORD_POSE : 0
   const taille = Math.max(FIGURE_MIN, PART_FIGURE * (Math.max(e.largeur, e.profondeur) + 2 * autour))
@@ -304,14 +347,23 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   const my = (e.minY + e.maxY) / 2
   const demiX = Math.max((e.maxX - e.minX) / 2, CADRE_ATELIER)
   const demiY = Math.max((e.maxY - e.minY) / 2, CADRE_ATELIER)
-  const cadre = atelier ? { minX: mx - demiX, maxX: mx + demiX, minY: my - demiY, maxY: my + demiY } : boite
+  // Les décors qui suivent la boucle finie peuvent dépasser de ce cadre : il s'ouvre pour eux.
+  const justeCadre = atelier
+    ? { minX: Math.min(mx - demiX, boite.minX), maxX: Math.max(mx + demiX, boite.maxX), minY: Math.min(my - demiY, boite.minY), maxY: Math.max(my + demiY, boite.maxY) }
+    : boite
   // Le drapeau et la flèche gardent une taille lisible : ils grossissent avec le cadre sur un grand circuit, et à vide.
   const vide = circuit.elements.length === 0 || choisi?.rang === -1
   // Retoucher un grand circuit : le plan s'approche du rail choisi, assez large pour toucher ses voisins.
   const loupe = choisi && Math.max(e.largeur, e.profondeur) > GRAND_CIRCUIT ? (milieu ?? ORIGINE) : undefined
   const montre = loupe ? 2 * RAYON_RETOUCHE : 2 * Math.max(demiX, demiY) + 2 * marge
   const grossi = atelier ? Math.max(vide ? 1.8 : 1, (PART_MARQUE * montre) / (largeur * 1.24)) : 1
-  const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : atelier && vide ? { ...ORIGINE, x: largeur * 1.6 * grossi } : undefined
+  const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : atelier && vide ? { ...ORIGINE, x: circuit.elements.length === 0 ? longueurElement({ piece: 'droite-longue' }, cat) + 24 * grossi : largeur * 1.6 * grossi } : undefined
+  // Grossis, le drapeau et la flèche d'un grand circuit dépassent de la marge : le cadre s'ouvre pour eux (issue 165).
+  const marques = atelier && !loupe && grossi > 1 ? [{ x: 0, y: 0, r: 30 * grossi }, ...(bout ? [{ x: bout.x, y: bout.y, r: 36 * grossi }] : [])] : []
+  const cadre = marques.reduce(
+    (c, m) => ({ minX: Math.min(c.minX, m.x - m.r + marge), maxX: Math.max(c.maxX, m.x + m.r - marge), minY: Math.min(c.minY, m.y - m.r + marge), maxY: Math.max(c.maxY, m.y + m.r - marge) }),
+    justeCadre,
+  )
   const RAYON_PROCHE = 420
   const proche = dePres && milieu ? { ...milieu, rayon: RAYON_PROCHE } : loupe && { ...loupe, rayon: RAYON_RETOUCHE }
   const centre = proche && vu(proche.x, -proche.y)
@@ -329,7 +381,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       : `${cadre.minX - marge} ${-cadre.maxY - marge} ${cadre.maxX - cadre.minX + 2 * marge} ${cadre.maxY - cadre.minY + 2 * marge}`
 
   // Autour d'un tunnel absent, le cercle s'écarte : il entoure sa place sans la couvrir.
-  const rayonIci = largeur * (atelier?.sansTunnel ? 2.3 : 1.5)
+  // Sur un grand circuit, le rond garde une part du dessin : 24 pixels au moins sur un téléphone (issue 165).
+  const rayonIci = Math.max(largeur * (atelier?.sansTunnel ? 2.3 : 1.5), montre * PART_ICI)
 
   // Le tunnel qui porte le pont se peint après le train du sol et avant les rampes : le petit train y entre,
   // puis passe par-dessus. Absent de la caisse, on n'en montre que la place : deux joues en pointillés.
@@ -341,16 +394,19 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
           <rect x={-55} y={largeur / 2 + 6} width={110} height={22} rx={5} />
         </g>
       ) : (
-        <Tunnel longueur={longueurTunnel} largeur={largeur} />
+        <>
+          {aPoser(p) && <rect data-halo-appui x={-longueurTunnel / 2 - 14} y={-largeur / 2 - 42} width={longueurTunnel + 28} height={largeur + 84} rx={14} fill="none" stroke="#fff" strokeWidth={16} />}
+          <Tunnel longueur={longueurTunnel} largeur={largeur} />
+        </>
       )}
     </g>
   ))
 
-  const toucher = pose?.toucher ?? atelier?.toucher ?? auDoigt
+  const toucher = pose?.toucher ?? atelier?.toucher
   const dedans = (
     <>
       {piliers.map((p, i) => (
-        <circle key={`o${i}`} cx={p.x + 16} cy={-p.y + 16} r={largeur * 0.75} fill="#0d3b2a" opacity={0.3 * present(p)} />
+        absent(p) ? null : <circle key={`o${i}`} cx={p.x + 16} cy={-p.y + 16} r={largeur * 0.75} fill="#0d3b2a" opacity={0.3 * present(p)} />
       ))}
       {/* Les figures passent sous les rails : grossies pour se voir, elles ne doivent jamais cacher la voie. */}
       {figures.map((f, i) => (
@@ -368,7 +424,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       ))}
       {pieces.map(({ el, depart, niveau, rang }, i) => {
         const n = NIVEAUX[niveau]
-        const aVenir = etape !== undefined && rang > etape
+        const aVenir = etape !== undefined && (surAppui ? rang >= etape : rang > etape)
+        const enCours = rang === etape && !surAppui
         const type = cat.get(el.piece)
         const repereDe = (m: { x: number; y: number; cap: number }) => `translate(${m.x.toFixed(1)} ${(-m.y).toFixed(1)}) rotate(${(-m.cap).toFixed(1)})`
         const milieuDuRail = type?.habit ? milieuDe(depart, el, cat) : undefined
@@ -380,11 +437,11 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
         const longPose = cat.get('passage-a-niveau')?.longueur ?? 100
         return (
           <Fragment key={i}>
-          <g data-rail fill="none" opacity={tire && rang >= tire[0] && rang <= tire[1] ? 0.35 : aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : rang === etape ? 'en-cours' : 'pose'}>
-            {rang === etape && enBiais(el) && (
+          <g data-rail fill="none" opacity={tire && rang >= tire[0] && rang <= tire[1] ? 0.35 : aVenir ? 0.4 : 1} data-etat={etape === undefined ? undefined : aVenir ? 'a-venir' : enCours ? 'en-cours' : 'pose'}>
+            {enCours && enBiais(el) && (
               <path data-halo-y transform={repere} d={trapeze(type?.habit, long, largeur)} fill="#fff" stroke="#fff" strokeWidth={26} strokeLinejoin="round" />
             )}
-            {rang === etape && !enBiais(el) && <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 22} strokeLinecap="round" />}
+            {enCours && !enBiais(el) && <path d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 22} strokeLinecap="round" />}
             {choisi && rang >= choisi.debut && rang <= choisi.rang && (
               <path data-choisi d={ligne(depart, el, cat, 0, 1, 0)} stroke="#fff" strokeWidth={largeur + 26} strokeLinecap="round" />
             )}
@@ -396,7 +453,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
             )}
             {type?.habit && (
               <g transform={repere} data-dessous={type.habit}>
-                <Dessous habit={type.habit} longueur={long} largeur={largeur} k={k} couleur={n.couleur} bord={n.bord} rayon={rayonBranche} />
+                <Dessous habit={type.habit} longueur={long} largeur={largeur} k={kDe(type.habit, rang)} couleur={n.couleur} bord={n.bord} rayon={rayonBranche} />
               </g>
             )}
             {poses.map((p, j) => (
@@ -434,7 +491,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
               })}
             {type?.habit && (
               <g transform={repere} data-habit={type.habit}>
-                <Dessus habit={type.habit} longueur={long} largeur={largeur} k={k} cap={milieuDuRail && milieuDuRail.cap - sens} croise={enBiais(el)} />
+                <Dessus habit={type.habit} longueur={long} largeur={largeur} k={kDe(type.habit, rang)} cap={milieuDuRail && milieuDuRail.cap - sens} croise={enBiais(el)} />
               </g>
             )}
             {poses.map((p, j) => (
@@ -456,6 +513,10 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
           <Tunnel longueur={longueurTunnel} largeur={largeur} />
         </g>
       ))}
+      {atelier && circuit.elements.length === 0 && (
+        // Rien n'est posé : la première droite, en pointillé, invite au premier geste.
+        <rect data-premiere x={0} y={-largeur / 2} width={longueurElement({ piece: 'droite-longue' }, cat)} height={largeur} rx={3} fill="#fff" fillOpacity={0.25} stroke="#fff" strokeWidth={4} strokeDasharray="12 8" />
+      )}
       {atelier && (
         // Le départ : un rond blanc et son drapeau, là où la boucle doit revenir.
         <g data-depart transform={`scale(${grossi.toFixed(2)})`}>
@@ -463,7 +524,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
           <path d="M-7 14V-15L13 -7L-7 1" fill="#d63a2f" stroke="#17251f" strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" />
         </g>
       )}
-      {bout && (
+      {bout && !surAppui && (
         // Le sens de marche du train sur la pièce à poser.
         <path
           d="M-30 -24L14 0L-30 24Z"
@@ -481,19 +542,24 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
           <circle cx={atelier.ici.x} cy={-atelier.ici.y} r={rayonIci} stroke="#d63a2f" strokeWidth={9} strokeDasharray="20 12" />
         </g>
       )}
-      {piliers.map((p, i) =>
-        p.etages > 1 ? (
-          // Une pile : le rond dit combien de piliers l'un sur l'autre.
-          <g key={`p${i}`} data-pile={p.etages} transform={`translate(${p.x} ${-p.y})`} opacity={present(p)}>
-            <circle r={largeur * 0.4} fill="#2a5fb0" stroke="#fff" strokeWidth={3} />
-            <text transform={`rotate(${-sens})`} y={largeur * 0.21} textAnchor="middle" fontSize={largeur * 0.6} fontWeight={700} fill="#fff">
-              {p.etages}
-            </text>
-          </g>
-        ) : (
-          <circle key={`p${i}`} cx={p.x} cy={-p.y} r={largeur * 0.22} fill="#2a5fb0" stroke="#fff" strokeWidth={3} opacity={present(p)} />
-        ),
-      )}
+      {piliers.map((p, i) => (
+        <Fragment key={`p${i}`}>
+          {aPoser(p) && <circle data-halo-appui cx={p.x} cy={-p.y} r={largeur * 0.6} fill="#fff" stroke="#2a5fb0" strokeWidth={6} />}
+          {absent(p) ? (
+            <circle data-appui="pilier-absent" cx={p.x} cy={-p.y} r={largeur * 0.42} fill="none" stroke="#2a5fb0" strokeWidth={6} strokeDasharray="8 7" />
+          ) : p.etages > 1 ? (
+            // Une pile : le rond dit combien de piliers l'un sur l'autre.
+            <g data-appui="pilier" data-pile={p.etages} transform={`translate(${p.x} ${-p.y})`} opacity={present(p)}>
+              <circle r={largeur * 0.4} fill="#2a5fb0" stroke="#fff" strokeWidth={3} />
+              <text transform={`rotate(${-sens})`} y={largeur * 0.21} textAnchor="middle" fontSize={largeur * 0.6} fontWeight={700} fill="#fff">
+                {p.etages}
+              </text>
+            </g>
+          ) : (
+            <circle data-appui="pilier" cx={p.x} cy={-p.y} r={largeur * (aPoser(p) ? 0.36 : 0.22)} fill="#2a5fb0" stroke="#fff" strokeWidth={3} opacity={present(p)} />
+          )}
+        </Fragment>
+      ))}
       {pose?.places.map((p, i) => (
         // « Ici » : les droites qui peuvent porter le tunnel ou le passage qu'on tient.
         <g key={`ici${i}`} data-place fill="none" transform={`translate(${p.x} ${-p.y})`}>
@@ -519,7 +585,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       aria-label={titre}
       data-sens={sens}
       data-pose={pose ? '' : undefined}
-      data-toucher={atelier?.toucher || auDoigt ? '' : undefined}
+      data-toucher={atelier?.toucher ? '' : undefined}
       onClick={
         toucher &&
         ((ev) => {
@@ -535,7 +601,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   )
 }
 
-export function Legende({ presents }: { presents: Set<string> }) {
+/** `relief` : la légende d'une vue en relief. La feuille imprimée porte toujours le plan : elle garde celle du plan. */
+export function Legende({ presents, pieces = [], relief = false }: { presents: Set<string>; pieces?: readonly Speciale[]; relief?: boolean }) {
   return (
     <ul className="legende" aria-label="Code couleur des hauteurs">
       {Object.entries(NIVEAUX)
@@ -543,7 +610,18 @@ export function Legende({ presents }: { presents: Set<string> }) {
         .map(([k, v]) => (
           <li key={k}>
             <span className="pastille" style={{ background: v.couleur, borderColor: v.bord }} />
-            {typo(k === 'haut' && (presents.has('haut2') || presents.has('haut3')) ? PREMIER_ETAGE : v.nom)}
+            {(() => {
+              // Avec d'autres étages, « tout en haut » ne serait plus vrai.
+              const n = k === 'haut' && (presents.has('haut2') || presents.has('haut3')) ? PREMIER_ETAGE : v
+              return relief && n.enRelief !== n.nom ? (
+                <>
+                  <span className="legende-relief">{n.enRelief}</span>
+                  <span className="legende-papier">{typo(n.nom)}</span>
+                </>
+              ) : (
+                typo(n.nom)
+              )
+            })()}
           </li>
         ))}
       {presents.has('appui-pilier') ? (
@@ -558,6 +636,12 @@ export function Legende({ presents }: { presents: Set<string> }) {
           Tunnel, sous le pont
         </li>
       ) : null}
+      {pieces.map((p) => (
+        <li key={p.id} className="piece-speciale">
+          <Picto id={p.id} />
+          {typo(p.nom)}
+        </li>
+      ))}
     </ul>
   )
 }

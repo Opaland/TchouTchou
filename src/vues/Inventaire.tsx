@@ -3,7 +3,7 @@ import { useRetour } from '../etat/retour'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { nomVisible } from '../domaine/caisses'
 import { CAISSES_MAX } from '../domaine/sauvegarde'
-import { totalMateriel, VEHICULES } from '../domaine/materiel'
+import { MAX_PAR_GENRE, totalMateriel, VEHICULES } from '../domaine/materiel'
 import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
@@ -19,6 +19,7 @@ import { AccesInstaller } from './Installer'
 import { Nommer, useSaitNommer } from './Nommer'
 import { Picto } from './Picto'
 import { QuellePiece } from './QuellePiece'
+import { QUANTITE_MAX } from '../ia/comptage'
 import { typo } from './typo'
 
 function pluriel(n: number, mot: string): string {
@@ -492,12 +493,12 @@ export function Inventaire() {
                     <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && compter(p.id, p.nom, q - 1)}>
                       −
                     </button>
-                    <ChampNombre valeur={q} nom={`Nombre de pièces : ${p.nom}`} regler={(n) => {
+                    <ChampNombre valeur={q} max={QUANTITE_MAX} nom={`Nombre de pièces : ${p.nom}`} regler={(n) => {
                       // Le champ dit lui-même ce qu'on y tape.
                       taire()
-                      regler(p.id, n)
+                      regler(p.id, n, true)
                     }} />
-                    <button type="button" aria-label={`Ajouter une pièce : ${p.nom}`} onClick={() => compter(p.id, p.nom, q + 1)}>
+                    <button type="button" aria-label={`Ajouter une pièce : ${p.nom}`} aria-disabled={q >= QUANTITE_MAX || undefined} onClick={() => q < QUANTITE_MAX && compter(p.id, p.nom, q + 1)}>
                       +
                     </button>
                   </span>
@@ -532,11 +533,11 @@ export function Inventaire() {
                 <button type="button" aria-label={`Retirer un véhicule : ${v.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && compterVehicule(v.id, v.nom, q - 1)}>
                   −
                 </button>
-                <ChampNombre valeur={q} nom={`Nombre de véhicules : ${v.nom}`} regler={(n) => {
+                <ChampNombre valeur={q} max={MAX_PAR_GENRE} nom={`Nombre de véhicules : ${v.nom}`} regler={(n) => {
                   taire()
                   reglerMateriel(v.id, n)
                 }} />
-                <button type="button" aria-label={`Ajouter un véhicule : ${v.nom}`} onClick={() => compterVehicule(v.id, v.nom, q + 1)}>
+                <button type="button" aria-label={`Ajouter un véhicule : ${v.nom}`} aria-disabled={q >= MAX_PAR_GENRE || undefined} onClick={() => q < MAX_PAR_GENRE && compterVehicule(v.id, v.nom, q + 1)}>
                   +
                 </button>
               </span>
@@ -546,7 +547,7 @@ export function Inventaire() {
       </ul>
       <p className="note">
         {typo(
-          'En relief, ce compte dit combien de véhicules suivent la locomotive, et le train choisi dit à quoi ils ressemblent. Le train s’arrête à sept véhicules, et à moins sur une voie très courte, pour ne jamais rattraper sa propre queue. Le tram-train, le train à grande vitesse et l’autorail ne se défont pas : ils gardent leurs véhicules à eux. Tant que rien n’est compté ici, chaque train reste comme il est dessiné.',
+          'En relief, ce compte dit combien de véhicules suivent la locomotive, et le train choisi dit à quoi ils ressemblent. Une locomotive comptée sans rien d’autre roule donc seule : ajoutez ses wagons ou ses voitures. Le train s’arrête à sept véhicules, et à moins sur une voie très courte, pour ne jamais rattraper sa propre queue. Le tram-train, le train à grande vitesse et l’autorail ne se défont pas : ils gardent leurs véhicules à eux. Tant que rien n’est compté ici, chaque train reste comme il est dessiné.',
         )}
       </p>
 

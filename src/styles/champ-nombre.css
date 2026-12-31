@@ -1,0 +1,6 @@
+/* Le nombre d'une pièce, et ce qu'il retient quand on en tape trop (issue 327). Posé sous le champ : rien ne bouge autour. */
+.champ-nombre { position: relative; display: inline-flex; }
+.champ-nombre .au-plus:not(:empty) {
+  position: absolute; top: calc(100% + 0.15rem); left: 50%; transform: translateX(-50%); z-index: 1; padding: 0.1rem 0.4rem;
+  border-radius: 0.4rem; background: var(--encre); color: var(--blanc); font-weight: 700; font-size: 0.85rem; line-height: 1.2; white-space: nowrap;
+}

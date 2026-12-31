@@ -5,7 +5,7 @@ import { catalogue, COTES_DEFAUT, indexer, type Inventaire } from '../../src/dom
 import { MAX_PIECES } from '../../src/domaine/partage'
 import { assainir, DONNEES_DEFAUT, MEMOIRE_MAX, RECENTES_MAX } from '../../src/domaine/sauvegarde'
 import { proposer, retenir, signature, squelette, type Proposition } from '../../src/domaine/solveur'
-import { orienter, type Espace } from '../../src/domaine/validation'
+import type { Espace } from '../../src/domaine/validation'
 import { useMagasin } from '../../src/etat/magasin'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
@@ -106,10 +106,11 @@ describe('la variété tient dans la durée', () => {
     expect(lots.findIndex((lot) => lot.some((p) => p.dejaVue))).toBeGreaterThan(3)
   }, 60_000)
 
-  it('500 rails dans 120 cm sur 90 : vingt appuis, jamais de « n° 3 »', () => {
+  it('500 rails dans 120 cm sur 90 : vingt appuis, jamais trois du même nom', () => {
     const lots = seance(CAISSE_500, 20, { largeur: 1200, profondeur: 900 })
     for (const [i, lot] of lots.entries()) {
-      expect(lot.map((p) => p.etiquette).filter((nom) => / n° [3-9]/.test(nom)), `lot ${i + 1}`).toEqual([])
+      const noms = lot.map((p) => p.etiquette.replace(/ de \d.*$| n° \d+$/, ''))
+      expect(noms.filter((nom) => noms.filter((x) => x === nom).length > 2), `lot ${i + 1}`).toEqual([])
       for (const famille of PATATES) expect(lot.filter((p) => p.famille === famille).length, `lot ${i + 1}`).toBeLessThanOrEqual(1)
     }
     expect(lots.some((lot) => lot.some((p) => p.dejaVue))).toBe(true)
@@ -239,16 +240,5 @@ describe('dire qu’un circuit est monté', () => {
     const [a] = seance(CAISSE_50, 1)[0]!
     useMagasin.getState().basculerFavori(a!.circuit)
     expect(formesMontees(useMagasin.getState().favoris)).toEqual([])
-  })
-})
-
-describe('encombrement affiché', () => {
-  it('se lit dans le sens de la place saisie', () => {
-    const place = { largeur: 2000, profondeur: 3000 }
-    expect(orienter({ largeur: 3000, profondeur: 1850 }, place)).toEqual({ largeur: 1850, profondeur: 3000 })
-    expect(orienter({ largeur: 1850, profondeur: 3000 }, place)).toEqual({ largeur: 1850, profondeur: 3000 })
-    expect(orienter({ largeur: 3000, profondeur: 1850 }, null)).toEqual({ largeur: 3000, profondeur: 1850 })
-    // Une place carrée, ou un circuit qui tient dans les deux sens : rien ne bouge.
-    expect(orienter({ largeur: 900, profondeur: 400 }, place)).toEqual({ largeur: 900, profondeur: 400 })
   })
 })

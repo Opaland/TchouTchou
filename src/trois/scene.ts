@@ -1,5 +1,5 @@
 import { PLANS_RA, type EtatRA } from '../domaine/ra'
-import { sautVu, viser, type CoinVivant } from '../babylon/vie'
+import { derriereUneButte, sautVu, viser, type CoinVivant } from '../babylon/vie'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { StereoEffect } from 'three/examples/jsm/effects/StereoEffect.js'
@@ -135,8 +135,8 @@ export interface Scene3D {
   regard: () => Regard | null
   /** Où en est le jeu, pour le retrouver en revenant. */
   reprise: () => Reprise
-  /** Un panneau couvre la vue d'ensemble : ce qui est pris en haut (boutons) et en bas (panneau), en pixels. */
-  couvrir: (haut: number, bas: number) => void
+  /** Un panneau couvre la vue d'ensemble : ce qui est pris en haut (boutons), en bas (panneau) et à gauche, en pixels. */
+  couvrir: (haut: number, bas: number, gauche?: number) => void
   /** Les clochettes le long de la voie ; `null` : aucune. */
   definirMelodie: (melodie: Melodie | null) => void
   /** Le train vient de croiser une clochette : sa place et sa note. Chaque écoute a son nom, `null` la retire. */
@@ -188,6 +188,9 @@ export interface Scene3D {
 function versTrois(p: { x: number; y: number; z: number }, dessus = 0): THREE.Vector3 {
   return new THREE.Vector3(p.x, p.z + dessus, -p.y)
 }
+
+/** Et retour. */
+const versPlan = (p: THREE.Vector3) => ({ x: p.x, y: -p.z, z: p.y })
 
 /** Petits traits en travers de la voie, en un seul objet : ils défilent et donnent la vitesse. */
 function traverses(circuit: Circuit, cat: Catalogue, poses: Pose[], largeur: number): THREE.BufferGeometry {
@@ -265,6 +268,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   rendu.info.autoReset = false
   rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   rendu.shadowMap.enabled = true
+  rendu.shadowMap.autoUpdate = false
   rendu.shadowMap.type = THREE.PCFShadowMap
 
   const scene = new THREE.Scene()
@@ -708,16 +712,17 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     }
   }
 
-  let couvert = { haut: 0, bas: 0 }
+  let couvert = { haut: 0, bas: 0, gauche: 0 }
   const ajusterTaille = () => {
     const l = toile.clientWidth
     const h = toile.clientHeight
     if (l === 0 || h === 0) return
     rendu.setSize(l, h, false)
     // Un panneau couvre le bas de l'image : le circuit se cadre entre les boutons et lui, et le pré continue dessous.
-    const libre = vue === 'ensemble' ? Math.max(h * 0.2, h - couvert.haut - couvert.bas) : h
-    camera.aspect = l / libre
-    if (libre < h) camera.setViewOffset(l, libre, 0, -couvert.haut, l, h)
+    const libre = vue === 'ensemble' ? Math.max(h * 0.12, h - couvert.haut - couvert.bas) : h
+    const large = vue === 'ensemble' ? Math.max(l * 0.2, l - couvert.gauche) : l
+    camera.aspect = large / libre
+    if (libre < h || large < l) camera.setViewOffset(large, libre, large - l, -couvert.haut, l, h)
     else camera.clearViewOffset()
     camera.updateProjectionMatrix()
     if (!cadre) {
@@ -892,6 +897,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       }
       orbite.update()
     }
+    // Les deux yeux du casque voient la même scène : ses ombres se calculent une fois par image, pas une fois par œil.
+    rendu.shadowMap.needsUpdate = true
     if (casque && !ar) stereo.render(scene, camera)
     else rendu.render(scene, camera)
     dessin.appels = rendu.info.render.calls
@@ -1025,13 +1032,12 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     regard() {
       if (!cadre) return null
       const { position, cible } = dePres ?? (vue === 'ensemble' ? { position: camera.position, cible: orbite.target } : memoire)
-      const versPlan = (p: THREE.Vector3) => ({ x: p.x, y: -p.z, z: p.y })
       return { oeil: versPlan(position), cible: versPlan(cible) }
     },
     reprise: () => ({ distance, tour: parcours.total, vitesse, aRoule, voyage, glisse }),
-    couvrir(haut, bas) {
-      if (haut === couvert.haut && bas === couvert.bas) return
-      couvert = { haut, bas }
+    couvrir(haut, bas, gauche = 0) {
+      if (haut === couvert.haut && bas === couvert.bas && gauche === couvert.gauche) return
+      couvert = { haut, bas, gauche }
       ajusterTaille()
     },
     definirMelodie(m) {
@@ -1100,7 +1106,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         const milieu = projeter(point)
         const bord = projeter(point.clone().addScaledVector(cote, rayon))
         return milieu.devant ? { x: milieu.x, y: milieu.y, rayon: Math.hypot(bord.x - milieu.x, bord.y - milieu.y) } : null
-      }, arret !== null)
+      }, arret !== null, (p) => derriereUneButte(versPlan(camera.position), versPlan(p), decorPose.filter((d) => d.genre === 'tunnel')))
     },
     reagir(coin) {
       pays.reagir(coin, sautVu(pixelsPour100(coin)))
@@ -1120,6 +1126,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       })
       // « Quitter » a pu être touché pendant que le téléphone ouvrait la caméra.
       if (demande !== demandeRA) return void session.end()
+      // La caméra est ouverte : c'est d'ici que se compte le temps passé à chercher le sol.
+      quandEtat?.('cherche')
       rendu.xr.enabled = true
       rendu.xr.setReferenceSpaceType('local')
       await rendu.xr.setSession(session)
