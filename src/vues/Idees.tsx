@@ -15,6 +15,7 @@ import { avecPromis, diagnostiquer, expliquer, laisseDeCote, proposer, signature
 import type { Piece } from '../domaine/piece'
 import type { Favori } from '../domaine/sauvegarde'
 import { duBonCote, useMagasin } from '../etat/magasin'
+import { useSansRelief } from '../etat/pause'
 import { garderTri, useTri } from '../etat/triIdees'
 import type { Demande, Reponse } from '../solveur.worker'
 import { AjoutCaisse } from './AjoutCaisse'
@@ -86,6 +87,7 @@ function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, dema
   // Gardé puis retourné, le circuit s'ouvre retourné : sa carte le dessine donc ainsi.
   const p = useMemo(() => ({ ...idee, circuit: duBonCote({ favoris, montage, rangement }, idee.circuit) }), [idee, favoris, montage, rangement])
   const inventaire = useCaisseDesAppuis(cat)
+  const coupe = useSansRelief()
   const { place } = usePose(p.circuit, cat, piece, largeur)
   const aime = Boolean(garde)
   // Le circuit gardé de même forme peut porter un autre nom : inventé dans l'atelier, reçu par lien, gardé d'un
@@ -110,9 +112,9 @@ function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, dema
                 {plan}
               </button>
               <div className="rangee-train">
-                <button type="button" className="bouton principal voir-rouler" onClick={() => ouvrir(p.circuit, 'ensemble')} aria-label={`Voir le train rouler sur le circuit ${p.etiquette}`}>
-                  <Icone nom="rouler" />
-                  Voir le train rouler
+                <button type="button" className="bouton principal voir-rouler" onClick={() => ouvrir(p.circuit, 'ensemble')} aria-label={coupe ? `Voir le circuit ${p.etiquette}` : `Voir le train rouler sur le circuit ${p.etiquette}`}>
+                  <Icone nom={coupe ? 'plan' : 'rouler'} />
+                  {coupe ? 'Voir ce circuit' : 'Voir le train rouler'}
                 </button>
                 {bouton}
               </div>

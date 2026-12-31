@@ -9,6 +9,7 @@ import { useRetour } from '../etat/retour'
 import { direSurCircuit } from '../etat/titre'
 import type { DecorPose } from '../domaine/decor-pose'
 import { rangementDe } from '../domaine/rangement'
+import { ADeux, QuiFaitQuoi } from './ADeux'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { CoinParents } from './CoinParents'
 import { HautParleur } from './HautParleur'
@@ -401,6 +402,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
           )}
         </div>
       )}
+      {!fini && <QuiFaitQuoi numero={pas.numero} />}
 
       {fini ? (
         <div className="bilan" ref={bilan}>
@@ -564,6 +566,11 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
           </button>
         )}
       </div>
+      {/* Une fois l'équipe choisie, la page revient en haut : on voit qui commence. */}
+      {!fini && <ADeux commencer={() => {
+        window.scrollTo(0, 0)
+        titre.current?.focus({ preventScroll: true })
+      }} />}
       {!fini && <CoinParents circuit={suivi} cat={cat} largeur={cotes.largeur} />}
     </section>
   )
