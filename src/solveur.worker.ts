@@ -1,4 +1,6 @@
 import { bilan, type Bilan } from './domaine/bilan'
+import type { Circuit } from './domaine/circuit'
+import { chercherTransformation, type Transformation } from './domaine/transforme'
 import { catalogue, indexer, type Cotes, type Inventaire } from './domaine/pieces'
 import { diagnostiquer, expliquer, proposer, type Cause, type Explication, type OptionsSolveur, type Proposition } from './domaine/solveur'
 import { defis, type Defi } from './domaine/defis'
@@ -23,18 +25,22 @@ export interface Demande {
   surprise?: boolean
   /** « Le circuit du jour » : l'instant qui donne la date. */
   jour?: number
+  /** « Transforme-le » : le circuit monté ; la réponse est le plus proche autre circuit. */
+  transforme?: Circuit
 }
 
 export interface Reponse {
   numero: number
   /** Les propositions (une seule pour une surprise) ; ou, pour un diagnostic, la raison pour laquelle rien ne tient. */
-  resultat: Proposition[] | Proposition | Cause | Explication | Renfort | Bilan | Defi[] | null
+  resultat: Proposition[] | Proposition | Cause | Explication | Renfort | Bilan | Defi[] | Transformation | null
 }
 
 self.onmessage = (e: MessageEvent<Demande>) => {
-  const { numero, inventaire, cotes, options, diagnostic, renfort: plus, bilan: compte, defis: defier, surprise, jour } = e.data
+  const { numero, inventaire, cotes, options, diagnostic, renfort: plus, bilan: compte, defis: defier, surprise, jour, transforme } = e.data
   const cat = indexer(catalogue(cotes))
-  const resultat = surprise
+  const resultat = transforme
+    ? chercherTransformation(transforme, inventaire, cat, options)
+    : surprise
     ? surprendre(inventaire, cat, options)
     : jour !== undefined
     ? circuitDuJour(inventaire, cat, options, jour)

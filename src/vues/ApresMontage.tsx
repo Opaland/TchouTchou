@@ -5,7 +5,7 @@ import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { typo } from './typo'
 
-export type Suite = 'mission' | 'ranger'
+export type Suite = 'mission' | 'transforme' | 'ranger'
 
 /** Le circuit est monté : ce qu'on peut faire ensuite. Le même bloc sur la fiche et au bout du guide. `eteint` : il vient d'arriver sous le doigt, il n'obéit pas encore. */
 export function ApresMontage({ circuit, eteint, choisir }: { circuit: Circuit; eteint?: boolean; choisir: (s: Suite, instant: number) => void }) {
@@ -19,6 +19,13 @@ export function ApresMontage({ circuit, eteint, choisir }: { circuit: Circuit; e
           <Icone nom="locomotive" />
           Donne-moi une mission
         </button>
+        {/* Rangés, les rails ne sont plus sur le tapis : il n'y a rien à transformer. */}
+        {!range && !enCours && (
+          <button type="button" className="bouton" data-suite="transforme" aria-disabled={eteint || undefined} onClick={(e) => choisir('transforme', e.timeStamp)}>
+            <Icone nom="refaire" />
+            {typo('Transforme-le')}
+          </button>
+        )}
         {!range && (
           <button type="button" className="bouton" data-suite="ranger" aria-disabled={eteint || undefined} onClick={(e) => choisir('ranger', e.timeStamp)}>
             <Icone nom="caisse" />

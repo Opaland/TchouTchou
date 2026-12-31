@@ -54,6 +54,7 @@ import { MaPiece } from './MaPiece'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { Rangement } from './Rangement'
 import { Mission } from './Mission'
+import { Transforme } from './Transforme'
 import { resteARanger } from '../domaine/rangement'
 import { DansLaPiece, PlaceAuSol } from './PlanPiece'
 import { NotesCircuit } from './NotesCircuit'
@@ -333,6 +334,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       />
     )
   if (suite === 'mission') return <Mission circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
+  if (suite === 'transforme') return <Transforme circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (suite === 'ranger') return <Rangement circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} fermer={() => setDecorer(false)} />

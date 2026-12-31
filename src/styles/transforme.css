@@ -1,0 +1,9 @@
+.transforme .tapis { height: min(44dvh, 26rem); }
+.plan-transforme { display: block; width: 100%; height: 100%; }
+/* Les deux gros boutons de l'enfant. */
+.transforme .actions .bouton { min-height: max(3.5rem, 60px); justify-content: center; line-height: 1.15; }
+.transforme .actions .bouton.principal { flex: 1 1 14rem; }
+/* Texte très agrandi : la consigne passe sous l’image. */
+.transforme .etape { flex-wrap: wrap; }
+.transforme .etape > div:last-child { min-width: 0; flex: 1 1 9rem; }
+.transforme .consigne { overflow-wrap: anywhere; }
