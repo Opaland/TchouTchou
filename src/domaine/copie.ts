@@ -1,5 +1,6 @@
 import { nomVisible } from './caisses'
 import { totalMateriel } from './materiel'
+import { decorsDu } from './decor-suit'
 import { TRIS, type Tri } from './notes'
 import { catalogue, COTES_DEFAUT, indexer, totalVoie, type Inventaire } from './pieces'
 import { reparer, sansCle } from './recuperation'
@@ -116,8 +117,10 @@ export interface Contenu {
   etoiles: number
   /** Les circuits à ne plus proposer. */
   ecartes: number
-  /** Les gares, arbres, vaches, tunnels et passages posés avec « Décorer », tous circuits confondus. */
+  /** Les gares, arbres, vaches, tunnels et passages posés avec « Décorer » sur les circuits gardés. */
   decors: number
+  /** Ceux d'un circuit ouvert par un lien ou qu'on ne garde plus : absents de « Mes circuits », on les dit à part. */
+  decorsAilleurs?: number
   piece: boolean
   /** Un circuit est en cours de construction dans l'atelier. */
   enCours: boolean
@@ -129,7 +132,10 @@ export function contenu(d: Pick<Donnees, 'inventaire' | 'materiel' | 'favoris' |
   const somme = (compter: (c: (typeof caisses)[number]) => number) => caisses.reduce((s, c) => s + compter(c), 0)
   const rails = somme((c) => totalVoie(c.inventaire, CATALOGUE))
   const tout = somme((c) => Object.values(c.inventaire).reduce((s, q) => s + q, 0))
-  return { ...(caisses.length > 1 ? { caisses: caisses.length } : {}), rails, autres: tout - rails, vehicules: somme((c) => totalMateriel(c.materiel)), circuits: d.favoris.length, defis: d.defisReussis.length, etoiles: d.montesRetires.length, ecartes: d.ecartes.length, decors: Object.values(d.decors).reduce((s, l) => s + l.length, 0), piece: d.piece !== null, enCours: (d.brouillon?.elements.length ?? 0) > 0 }
+  const poses = Object.values(d.decors).reduce((s, l) => s + l.length, 0)
+  const siens = poses === 0 ? new Set() : new Set(d.favoris.map((f) => decorsDu(d.decors, f.circuit, CATALOGUE).cle))
+  const decors = Object.entries(d.decors).reduce((s, [cle, l]) => s + (siens.has(cle) ? l.length : 0), 0)
+  return { ...(caisses.length > 1 ? { caisses: caisses.length } : {}), rails, autres: tout - rails, vehicules: somme((c) => totalMateriel(c.materiel)), circuits: d.favoris.length, defis: d.defisReussis.length, etoiles: d.montesRetires.length, ecartes: d.ecartes.length, decors, ...(poses > decors ? { decorsAilleurs: poses - decors } : {}), piece: d.piece !== null, enCours: (d.brouillon?.elements.length ?? 0) > 0 }
 }
 
 /** « Caisse n° 2 (été) » devient « caisse-n-2-ete » : un nom que tous les appareils acceptent. */
