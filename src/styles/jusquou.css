@@ -1,0 +1,30 @@
+/* « Jusqu'où va ton circuit ? », et sa feuille de relevé. */
+.jusquou { display: grid; gap: 0.7rem; justify-items: start; min-width: 0; }
+.jusquou .bouton { min-height: 3.75rem; max-width: 100%; }
+.carte-jusquou { display: grid; gap: 0.8rem; justify-items: start; box-sizing: border-box; width: 100%; max-width: 36rem; min-width: 0; padding: 0.9rem; border: 2px solid #d5e4da; border-radius: 1.2rem; background: var(--blanc); }
+.carte-jusquou > * { max-width: 100%; }
+.carte-jusquou .question, .carte-jusquou .verdict { font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
+.carte-jusquou .verdict { color: var(--vert); }
+.carte-jusquou .verdict:focus { outline: none; }
+.carte-jusquou .reponses { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+.carte-jusquou .reponses .bouton { font-size: 1.2rem; }
+.carte-jusquou .reponses .bouton[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
+.file-locos { display: flex; flex-wrap: wrap; gap: 0.2rem 0; margin-top: 0.4rem; }
+.file-locos svg { width: 2.4rem; height: 1.5rem; }
+
+.feuille-releve { display: none; }
+@media print {
+  .jusquou { display: none; }
+  html[data-imprime='releve'] body > :not(.feuille-releve) { display: none !important; }
+  html[data-imprime='releve'] .feuille-releve { display: block; color: #000; font-size: 12pt; }
+  .feuille-releve h1 { margin: 0 0 0.3cm; font-size: 20pt; }
+  .feuille-releve .qui { display: grid; grid-template-columns: 2fr 1fr; gap: 1cm; margin-bottom: 0.4cm; }
+  .feuille-releve .qui span { border-bottom: 1px solid #000; padding-bottom: 0.1cm; }
+  .feuille-releve .plan-releve { height: 8cm; margin-bottom: 0.4cm; border-radius: 0.4cm; overflow: hidden; background: var(--feutre); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .feuille-releve .plan-releve svg { display: block; width: 100%; height: 100%; }
+  .feuille-releve ol { margin: 0 0 0.4cm; padding-left: 0.7cm; list-style: decimal; }
+  .feuille-releve table { width: 100%; border-collapse: collapse; }
+  .feuille-releve :is(th, td) { height: 1.1cm; padding: 0.1cm 0.2cm; border: 1px solid #000; text-align: left; }
+  .feuille-releve tbody th { width: 38%; }
+  .feuille-releve .plier { margin: 0.7cm 0 0.3cm; border-top: 2px dashed #000; padding-top: 0.1cm; font-size: 10pt; }
+}

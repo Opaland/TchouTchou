@@ -1,0 +1,66 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// Lot 168 : « Jusqu'où va ton circuit ? » : deviner, la réponse, et la feuille de mesures.
+
+const ouvrir = async (page: Page) => {
+  await page.goto('/#circuit=LLGGGGLLGGGG&nom=Ovale')
+  const entree = page.getByRole('button', { name: /Jusqu’où va ton circuit/ })
+  await entree.click()
+  await expect(entree).toHaveAttribute('aria-expanded', 'true')
+}
+const carte = (page: Page) => page.locator('.carte-jusquou')
+
+test('on devine d’abord ; la réponse vient en locomotives, puis en centimètres, sans note ni « faux »', async ({ page }) => {
+  await ouvrir(page)
+  await expect(carte(page).locator('.question')).toContainText(/plus ou moins de 10 locomotives/)
+  // La réponse n'est pas donnée avant.
+  await expect(carte(page)).not.toContainText('13')
+  await expect(carte(page)).not.toContainText('86')
+  for (const b of await carte(page).getByRole('group', { name: 'Devine' }).getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(60)
+  await carte(page).getByRole('button', { name: 'Moins de 10' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(carte(page).getByRole('status')).toContainText(/Il en faut 13\s: c’est plus que 10\./)
+  await expect(carte(page).locator('.file-locos svg')).toHaveCount(13)
+  await expect(carte(page)).not.toContainText(/faux|perdu|raté|bravo|score/i)
+  await expect(carte(page)).not.toContainText('86')
+  await carte(page).getByRole('button', { name: /Et en centimètres/ }).press('Enter')
+  await expect(carte(page).getByText(/Du mur au rail le plus loin\s: 86\scm/)).toBeFocused()
+  await expect(carte(page)).toContainText(/33\slocomotives, ou 211\scm/)
+  await expect(carte(page)).toContainText(/une locomotive fait 6,4\scm/)
+})
+
+test('la feuille de mesures s’imprime seule, sur une page, puis la fiche s’imprime de nouveau comme avant', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.print = () => void (document.body.dataset.demandes = String(Number(document.body.dataset.demandes ?? 0) + 1))
+  })
+  await ouvrir(page)
+  await carte(page).getByRole('button', { name: 'Imprimer la feuille de mesures' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-demandes', '1')
+  const feuille = page.locator('.feuille-releve')
+  await expect(feuille).toBeHidden()
+  await page.emulateMedia({ media: 'print' })
+  await expect(feuille).toBeVisible()
+  await expect(page.locator('.fiche')).toBeHidden()
+  await expect(feuille.getByRole('img', { name: 'Plan du circuit Ovale' })).toBeVisible()
+  await expect(feuille.getByRole('columnheader', { name: 'En locomotives' })).toBeVisible()
+  await expect(feuille.getByRole('rowheader', { name: 'Du mur au rail le plus loin' })).toBeVisible()
+  await page.screenshot({ path: test.info().outputPath('feuille.png'), fullPage: true })
+  // `page.pdf` déclenche aussi la fin d'impression : la feuille s'en va, la fiche revient.
+  const pdf = (await page.pdf({ format: 'A4' })).toString('latin1')
+  expect((pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length).toBe(1)
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  await expect(feuille).toHaveCount(0)
+  await expect(page.locator('.fiche h1')).toBeVisible()
+})
+
+test.describe('petit écran, texte doublé', () => {
+  test.use({ viewport: { width: 320, height: 568 } })
+  test('la carte tient en largeur', async ({ page }) => {
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = '200%')))
+    await ouvrir(page)
+    await carte(page).getByRole('button', { name: /^Plus de/ }).click()
+    await carte(page).getByRole('button', { name: /Et en centimètres/ }).click()
+    expect(await carte(page).evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+    expect(await carte(page).evaluate((e) => e.getBoundingClientRect().right - window.innerWidth)).toBeLessThanOrEqual(0)
+  })
+})

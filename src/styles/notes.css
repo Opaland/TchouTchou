@@ -1,0 +1,31 @@
+/* La fiche : longueur, durée du tour et trois notes ; et l'ordre des idées. */
+.bloc-notes { display: grid; gap: 0.6rem; min-width: 0; }
+.bloc-notes .mesures-tour { font-size: 1.1rem; }
+.notes-circuit { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; list-style: none; margin: 0; padding: 0; }
+.notes-circuit li { position: relative; display: grid; gap: 0.1rem; justify-items: center; }
+.notes-circuit .dessins { display: inline-flex; gap: 0.15rem; }
+.notes-circuit .dessins > span { width: 1.9rem; height: 1.9rem; }
+.notes-circuit svg { display: block; width: 100%; height: 100%; stroke: var(--encre); }
+.notes-circuit [class='pleine'] .fond { fill: var(--teinte-note); }
+/* Vide : le dessin s'efface au profit de son contour, sans compter sur la couleur seule. */
+.notes-circuit .vide { opacity: 0.32; }
+.notes-circuit .vide svg { stroke-dasharray: 2.5 3; }
+.notes-circuit [data-note='amusant'] { --teinte-note: var(--jaune); }
+.notes-circuit [data-note='rapide'] { --teinte-note: #f08a3c; }
+.notes-circuit [data-note='tournis'] { --teinte-note: #8fc1ee; }
+.notes-circuit.court { gap: 0.1rem 0.4rem; margin-block: 0.1rem; }
+.notes-circuit.court .dessins { gap: 0; }
+.notes-circuit.court .dessins > span { width: 0.95rem; height: 0.95rem; }
+.cache-notes { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bloc-notes details { max-width: 34rem; }
+.bloc-notes summary { width: fit-content; max-width: 100%; min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; text-decoration: underline; font-weight: 600; }
+.bloc-notes details ul { display: grid; gap: 0.3rem; padding-left: 1.1rem; list-style: disc; color: var(--sourd); }
+
+.niveau-et-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.8rem; }
+/* Le choix de l'ordre à côté de « Dessiner ma pièce » : il ne coûte pas une ligne au téléphone. */
+.avec-tri { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.avec-tri > .actions { margin-top: 0; }
+.tri-idees { flex: 1 1 5.8rem; width: 5.8rem; min-width: 0; min-height: 3rem; max-width: 15rem; padding: 0.3rem 0.4rem; border: 2px solid var(--vert); border-radius: 0.9rem; background: var(--blanc); color: var(--vert); font: inherit; font-weight: 700; }
+/* Un ordre choisi se lit en entier, quitte à passer à la ligne. */
+.tri-idees[data-tri]:not([data-tri='ordre']) { flex-basis: 10.5rem; }
+@media print { .bloc-notes, .tri-idees { display: none; } }

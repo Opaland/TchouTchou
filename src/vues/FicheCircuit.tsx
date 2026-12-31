@@ -49,6 +49,10 @@ import { Rangement } from './Rangement'
 import { Mission } from './Mission'
 import { rangementDe } from '../domaine/rangement'
 import { DansLaPiece, PlaceAuSol } from './PlanPiece'
+import { NotesCircuit } from './NotesCircuit'
+import { Miroir } from './Miroir'
+import { JusquOu } from './JusquOu'
+import { enMiroir, retourner } from '../domaine/miroir'
 
 // three.js ne se charge qu'à la première vue en relief.
 const Vue3D = lazy(() => import('./Vue3D').then((m) => ({ default: m.Vue3D })))
@@ -277,6 +281,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     if (!autre || autre.circuit === code) noterMontage(circuit, aReprendre?.etape ?? 0, aReprendre?.absentes ?? [], elements ?? circuit.elements, { appui: aReprendre?.appui, sansAppui: aReprendre?.sansAppui })
     requestAnimationFrame(() => aSortirTitre.current?.focus())
   }
+  // Retourné, le circuit garde ses rails échangés.
+  const auMiroir = () => {
+    if (adapte) setEchange({ code: encoder(retourner(circuit)), elements: enMiroir(adapte) })
+    setSansElle(null)
+    useMagasin.getState().retournerOuvert()
+  }
   // Le petit train du plan, tant que le plan est à l'écran : la fête ne fait pas passer un second train à côté.
   const { train, bouton: boutonTrain } = useTrain(!montage && !decorer && !image && !suite && mode === 'plan' && aUnTour(suivi, cat))
   if (montage)
@@ -405,8 +415,10 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </p>
         {mode === 'plan' && boutonTrain}
       </div>
+      <Miroir circuit={suivi} cat={cat} caisse={caisseConnue ? inventaire : null} retourner={auMiroir} />
       <Legende presents={infos.presents} />
       <CadranDeLaFiche elements={suivi.elements} cat={cat} />
+      {infos.defauts.length === 0 && <NotesCircuit circuit={suivi} cat={cat} />}
       {croise && infos.defauts.length === 0 && (
         <p className="note">
           {typo('Dans un Y, le train change de côté : à chaque tour, il passe deux fois sur les deux Y. Ce circuit n’a pas encore été monté en entier avec de vrais rails.')}
@@ -443,7 +455,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <span>{typo(`Plus assez de place pour dessiner ${figuresSansPlace.quoi}.`)}</span>
         </p>
       )}
-      {piece && <DansLaPiece circuit={suivi} origine={circuit} cat={cat} piece={piece} largeur={cotes.largeur} />}
+      {piece && <DansLaPiece circuit={suivi} origine={circuit} cat={cat} piece={piece} largeur={cotes.largeur} auMiroir={auMiroir} />}
 
       <div className="actions">
         <button ref={entreeDecor} type="button" className="bouton entree-decor" onClick={() => setDecorer(true)}>
@@ -460,6 +472,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           {typo('Ce circuit reçu par un lien est rangé dans « Mes circuits ».')}
         </p>
       )}
+
+      {infos.defauts.length === 0 && <JusquOu key={encoder(suivi)} circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} />}
 
       {manque && (
         <div className="avis alerte" role="status">
