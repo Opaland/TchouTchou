@@ -1,4 +1,4 @@
-import { dejaPoses, enBiais, nombreDeRails, tracer, type Catalogue, type Circuit, type Element } from './circuit'
+import { dejaPoses, enBiais, etage, nombreDeRails, tracer, type Catalogue, type Circuit, type Element } from './circuit'
 import type { Inventaire } from './pieces'
 import { appuisPoses, type Appui } from './validation'
 import { decoder, encoder, LETTRES, MAX_PIECES } from './partage'
@@ -36,7 +36,8 @@ export function consigneAppui(c: Circuit, cat: Catalogue, etape: number, inv: In
   const appui = appuiAPoser(c, cat, etape, inv)
   if (!appui) return ''
   if (appui.genre === 'tunnel') return 'Le tunnel : pose-le sur la voie. Le pont ira dessus.'
-  return `${appui.par === 'pilier' ? 'Un pilier' : 'Le tunnel'} : le rail suivant ira dessus.`
+  const quoi = appui.par !== 'pilier' ? 'Le tunnel' : appui.etages > 1 ? `${appui.etages} piliers l’un sur l’autre` : 'Un pilier'
+  return `${quoi} : le rail suivant ira dessus.`
 }
 
 /**
@@ -69,7 +70,8 @@ export function consigne(c: Circuit, cat: Catalogue, etape: number): string {
   if (boucle) return `${nom} : ${boucle}.`
   if (p?.genre === 'courbe') return `${nom} : le train tourne à ${e.sens === -1 ? 'droite' : 'gauche'}.`
   if (p?.genre === 'rampe') {
-    return e.sens === -1 ? `${nom} : elle descend jusqu’au sol.` : `${nom} : elle monte.`
+    if (e.sens !== -1) return `${nom} : elle monte.`
+    return etage(z, cat) > 1 ? `${nom} : elle descend d’un étage.` : `${nom} : elle descend jusqu’au sol.`
   }
   if (enBiais(e)) {
     return p?.habit === 'y-un' ? `${nom} : pose-le le premier.` : `${nom} : emboîte les deux bouts étroits.`
@@ -81,7 +83,7 @@ export function consigne(c: Circuit, cat: Catalogue, etape: number): string {
   if (p?.habit === 'y-deux') return `${nom} : le bout étroit d’abord. La voie se sépare en deux.`
   if (p?.habit === 'y-un') return `${nom} : le bout large d’abord. Les deux voies se rejoignent.`
   if (p?.habit === 'plaque') return `${nom} : tourne le rail du milieu dans le sens de la voie.`
-  if (z > 1) return `${nom} : en haut.`
+  if (z > 1) return etage(z, cat) > 1 ? `${nom} : au ${etage(z, cat)}e étage.` : `${nom} : en haut.`
   return `${nom} : tout droit.`
 }
 
