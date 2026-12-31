@@ -10,7 +10,7 @@ import { PRIX, REGLES_ANTHROPIC } from './ComptagePhoto'
 import { useMagasin } from '../etat/magasin'
 import { garderNouvelleVue, nouvelleVueVoulue } from '../etat/preferences'
 import { useSaisies } from '../etat/saisies'
-import { oublierSection, sectionVisee } from '../etat/section'
+import { oublierSection, sectionVisee, useSection } from '../etat/section'
 import { CopieDonnees } from './CopieDonnees'
 import { EtoilesDuJeu } from './EtoilesDuJeu'
 import { InstallerReglages } from './Installer'
@@ -286,6 +286,7 @@ function ReglagesOuverts() {
   const { cotes, definirCotes } = useMagasin()
   // La porte vient de s'ouvrir : le clavier et le lecteur d'écran repartent du titre, pas du début de la page.
   const titre = useRef<HTMLHeadingElement>(null)
+  const demande = useSection((s) => s.fois)
   useEffect(() => {
     // Et la page repart du haut : la porte a pu être défilée (texte agrandi, clavier ouvert).
     window.scrollTo(0, 0)
@@ -294,7 +295,7 @@ function ReglagesOuverts() {
     const intitule = section && document.getElementById(`reglages-${section}`)
     if (intitule) intitule.scrollIntoView({ block: 'start' })
     ;(intitule || titre.current)?.focus({ preventScroll: true })
-  }, [])
+  }, [demande])
   const enregistrees = texteDepuisCotes(cotes)
   const attente = useSaisies((s) => s.mesures)
   const saisie = { ...enregistrees, ...attente }

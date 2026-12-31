@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { arriver } from './entree'
-import { franchirLaPorte } from './porte'
+import { franchirLaPorte, ouvrirReglages } from './porte'
 
 /** L'appareil refuse toute écriture de la sauvegarde, comme quand sa mémoire est pleine. */
 const boucher = (page: Page) =>
@@ -35,6 +35,16 @@ test('le bouton de la phrase mène aux Réglages', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Réglages' })).toBeVisible()
   // La phrase parle de la copie : c'est là qu'on arrive.
   await franchirLaPorte(page)
+  await expect(page.getByRole('heading', { name: 'Une copie de secours' })).toBeFocused()
+  await expect(page.getByRole('button', { name: /Enregistrer une copie/ })).toBeInViewport()
+})
+
+test('déjà dans Réglages, le bouton de la phrase mène quand même à la copie de secours (issue 1046)', async ({ page }) => {
+  await boucher(page)
+  await arriver(page)
+  await ouvrirReglages(page)
+  const aller = phrase(page).getByRole('button', { name: 'Aller aux Réglages' })
+  await aller.click()
   await expect(page.getByRole('heading', { name: 'Une copie de secours' })).toBeFocused()
   await expect(page.getByRole('button', { name: /Enregistrer une copie/ })).toBeInViewport()
 })
