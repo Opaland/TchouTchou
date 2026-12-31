@@ -48,6 +48,9 @@ en relief qui vit : temps qu’il fait, nature et poste de conduite.
 
 #### Corrections
 
+- **« Chef de gare » est plus fluide sur les ordinateurs portables.** Depuis que des bêtes, des canards et des moulins
+  bougent autour des gares, certaines cartes graphiques attendaient à chaque image. Elles n'attendent plus, et rien ne
+  change à l'écran.
 - **Dernier niveau sur petit téléphone** : les boutons d’aiguillage et de commande ont la
   taille d’un petit doigt, sur une rangée chacun, et la table gagne encore de la place
   (issues 774 et 780).
