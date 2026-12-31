@@ -1,0 +1,8 @@
+/* La barre revenue à sa place dans la page ne cache plus rien : le focus ne lui réserve pas de place (issue 281). */
+html:has(.ma-piece > .barre-bas):not(:has(.ma-piece > .barre-bas[data-collee])) { scroll-padding-bottom: calc(var(--menu, 5.4rem) + 1rem); }
+
+/* Écran large : les deux mesures de la pièce côte à côte, et « Tourner » à côté de « Retirer ce meuble » : les boutons du meuble choisi se voient au-dessus de la barre sans défiler (issue 290). */
+@media (min-width: 64rem) {
+  .ma-piece .espace.taille-piece { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ma-piece .etabli { grid-template-columns: minmax(0, 1fr) 21rem; }
+}

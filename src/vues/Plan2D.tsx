@@ -234,6 +234,8 @@ function Dessus({ habit, longueur, largeur, k, cap = 0, croise }: Habille & { ca
 const CADRE_ATELIER = 330
 /** Taille minimale du drapeau de départ, en part du plus grand côté du plan : une douzaine de pixels sur un téléphone. */
 const PART_MARQUE = 0.05
+/** Rayon minimal du rond « ici », en part du plus grand côté du plan. */
+const PART_ICI = 0.04
 
 /** Plan vu de dessus : rails colorés par hauteur, ombre portée sous les ponts. */
 export function Plan2D(props: Props) {
@@ -247,7 +249,7 @@ function PlanAvecTrain(props: Props & { train: { roule: boolean } }) {
   return <Dessin {...props} couches={couches} />
 }
 
-/** Sur une vignette, la voie ne descend jamais sous un centième du dessin. */
+/** Sur une vignette, la voie ne descend jamais sous un soixante-dixième du dessin. */
 function largeurDessinee(circuit: Circuit, cat: Catalogue, largeurVoie: number, vignette?: boolean): number {
   if (!vignette) return largeurVoie
   const e = emprise(circuit, cat, largeurVoie)
@@ -278,7 +280,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
 
   const { e, pieces, piliers, portent, poses, abris, passages, figures } = dessin
   const longueurTunnel = cat.get('tunnel')?.longueur ?? 100
-  // Sur une vignette, la voie ne descend jamais sous un centième du dessin.
+  // Sur une vignette, la voie ne descend jamais sous un soixante-dixième du dessin.
   const largeur = vignette ? Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70) : largeurVoie
   // La route d'un passage à niveau, une branche d'aiguillage ou un tunnel dépassent du rail : le cadre leur fait de la place.
   // Sur une carte, ce qui dépasse du rail (clochette, arcs, barrières) ne devient jamais un point : il grossit avec le circuit.
@@ -309,7 +311,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   const demiX = Math.max((e.maxX - e.minX) / 2, CADRE_ATELIER)
   const demiY = Math.max((e.maxY - e.minY) / 2, CADRE_ATELIER)
   // Les décors qui suivent la boucle finie peuvent dépasser de ce cadre : il s'ouvre pour eux.
-  const cadre = atelier
+  const justeCadre = atelier
     ? { minX: Math.min(mx - demiX, boite.minX), maxX: Math.max(mx + demiX, boite.maxX), minY: Math.min(my - demiY, boite.minY), maxY: Math.max(my + demiY, boite.maxY) }
     : boite
   // Le drapeau et la flèche gardent une taille lisible : ils grossissent avec le cadre sur un grand circuit, et à vide.
@@ -319,6 +321,12 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   const montre = loupe ? 2 * RAYON_RETOUCHE : 2 * Math.max(demiX, demiY) + 2 * marge
   const grossi = atelier ? Math.max(vide ? 1.8 : 1, (PART_MARQUE * montre) / (largeur * 1.24)) : 1
   const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : atelier && vide ? { ...ORIGINE, x: largeur * 1.6 * grossi } : undefined
+  // Grossis, le drapeau et la flèche d'un grand circuit dépassent de la marge : le cadre s'ouvre pour eux (issue 165).
+  const marques = atelier && !loupe && grossi > 1 ? [{ x: 0, y: 0, r: 30 * grossi }, ...(bout ? [{ x: bout.x, y: bout.y, r: 36 * grossi }] : [])] : []
+  const cadre = marques.reduce(
+    (c, m) => ({ minX: Math.min(c.minX, m.x - m.r + marge), maxX: Math.max(c.maxX, m.x + m.r - marge), minY: Math.min(c.minY, m.y - m.r + marge), maxY: Math.max(c.maxY, m.y + m.r - marge) }),
+    justeCadre,
+  )
   const RAYON_PROCHE = 420
   const proche = dePres && milieu ? { ...milieu, rayon: RAYON_PROCHE } : loupe && { ...loupe, rayon: RAYON_RETOUCHE }
   const centre = proche && vu(proche.x, -proche.y)
@@ -336,7 +344,8 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       : `${cadre.minX - marge} ${-cadre.maxY - marge} ${cadre.maxX - cadre.minX + 2 * marge} ${cadre.maxY - cadre.minY + 2 * marge}`
 
   // Autour d'un tunnel absent, le cercle s'écarte : il entoure sa place sans la couvrir.
-  const rayonIci = largeur * (atelier?.sansTunnel ? 2.3 : 1.5)
+  // Sur un grand circuit, le rond garde une part du dessin : 24 pixels au moins sur un téléphone (issue 165).
+  const rayonIci = Math.max(largeur * (atelier?.sansTunnel ? 2.3 : 1.5), montre * PART_ICI)
 
   // Le tunnel qui porte le pont se peint après le train du sol et avant les rampes : le petit train y entre,
   // puis passe par-dessus. Absent de la caisse, on n'en montre que la place : deux joues en pointillés.

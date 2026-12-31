@@ -28,7 +28,7 @@ describe('sans demande, les idées restent celles d’avant', () => {
       'La colline|DDDDLLDDDDMN|{"droite-courte":2,"pilier":1}',
       'Le carré|CDDLDDCDDLDD|{"rampe":2,"pilier":2}',
       'Le stade|DDDDLDDDDL|{"droite-courte":2,"rampe":2,"pilier":2}',
-      'Le stade n° 2|CDDDDCDDDD|{"droite-longue":2,"rampe":2,"pilier":2}',
+      'Le stade de 55 cm|CDDDDCDDDD|{"droite-longue":2,"rampe":2,"pilier":2}',
     ]
     expect(empreinte(BASE)).toEqual(avant)
     expect(empreinte(BASE, { ...opt, voulu: {} })).toEqual(avant)

@@ -317,15 +317,3 @@ export function defautsDeMontage(c: Circuit, cat: Catalogue, largeur: number): P
   if (trous !== tenons && y + yy === 0 && !defauts.some((d) => d.code === 'ouvert')) defauts.push({ code: 'ouvert', detail: 'Il manque une mini-droite : elles vont par deux, une à deux creux et une à deux boutons.' })
   return defauts
 }
-
-/**
- * L'encombrement tel qu'il se lit dans la place saisie : si le circuit n'y
- * tient que tourné d'un quart de tour, on annonce ses mesures tournées.
- */
-export function orienter(e: { largeur: number; profondeur: number }, espace: Espace | null | undefined): { largeur: number; profondeur: number } {
-  const tel = { largeur: e.largeur, profondeur: e.profondeur }
-  if (!espace) return tel
-  const tient = e.largeur <= espace.largeur && e.profondeur <= espace.profondeur
-  const tientTourne = e.profondeur <= espace.largeur && e.largeur <= espace.profondeur
-  return !tient && tientTourne ? { largeur: e.profondeur, profondeur: e.largeur } : tel
-}

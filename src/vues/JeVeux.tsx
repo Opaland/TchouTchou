@@ -3,13 +3,14 @@ import type { Catalogue, Circuit } from '../domaine/circuit'
 import { borner, contient, demandables, maximum, pas, reduites, type Voulu } from '../domaine/demande'
 import { PAIRES } from '../domaine/equivalences'
 import { catalogue, indexer, RANGEMENT, type Inventaire } from '../domaine/pieces'
-import type { Cause } from '../domaine/solveur'
+import type { Cause, Explication } from '../domaine/solveur'
 import { bornes, davantage, moins, TAILLE_MIN, tailleMax } from '../domaine/taille'
 import { totalUtile } from '../domaine/couverture'
 import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { Picto } from './Picto'
+import '../styles/idees-bas.css'
 import { typo } from './typo'
 
 /** Le nom de chaque sorte dans une phrase : « 1 tunnel », « 5 tunnels ». */
@@ -196,6 +197,7 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
 
   const voirLesIdees = () => {
     fermer()
+    useMagasin.getState().finirReglage()
     // Une fois le panneau refermé, le bilan est à sa place : on y va, et le clavier y reprend.
     requestAnimationFrame(allerAuBilan)
   }
@@ -230,8 +232,12 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
     <div className="je-veux">
       {!ouvert && laDemande}
       <div className="actions">
-        <button id={OUVRIR} type="button" className="bouton" aria-expanded={ouvert} aria-controls="panneau-je-veux" onClick={() => (ouvert ? fermer() : setOuvert(true))}>
-          {ouvert ? 'Fermer « Je veux… »' : 'Je veux…'}
+        <button id={OUVRIR} type="button" className="bouton" aria-expanded={ouvert} aria-controls="panneau-je-veux" aria-label={ouvert ? 'Fermer « Je veux… »' : undefined} onClick={() => (ouvert ? fermer() : setOuvert(true))}>
+          {/* Les deux mots dans la même case : le bouton garde sa largeur, ses voisins ne bougent pas (issue 382). */}
+          <span className="je-veux-mots">
+            <span aria-hidden={ouvert || undefined}>Je veux…</span>
+            {ouvert && <span>Fermer</span>}
+          </span>
         </button>
         {children}
       </div>
@@ -316,8 +322,9 @@ export function Contient({ circuit, cat, demande }: { circuit: Circuit; cat: Cat
 }
 
 /** Aucun circuit ne respecte la demande : le plus proche qu'on sache faire, en ne disant que ce qui change. */
-export function RienAvecDemande({ demande, proche, dansLaPiece }: { demande: Voulu; proche: Voulu; dansLaPiece: boolean }) {
-  const definirVoulu = useMagasin((s) => s.definirVoulu)
+/** `grand` : un très grand circuit, lui, porterait toute la demande. */
+export function RienAvecDemande({ demande, proche, dansLaPiece, grand = false }: { demande: Voulu; proche: Voulu; dansLaPiece: boolean; grand?: boolean }) {
+  const { definirVoulu, definirGrand } = useMagasin()
   const trouve = Object.keys(proche).length > 0
   const lieu = dansLaPiece ? ' dans cette pièce' : ''
   const changes = Object.entries(demande).filter(([id, n]) => (proche[id] ?? 0) < n)
@@ -330,25 +337,38 @@ export function RienAvecDemande({ demande, proche, dansLaPiece }: { demande: Vou
       <p className="avis">
         {typo(
           `Avec vos rails, je n’ai pas trouvé de circuit${lieu} avec tout ce que vous demandez. ` +
-            (trouve ? `Le plus proche : ${obtenu}.` : 'Je n’arrive à placer aucune des pièces demandées.') +
+            (trouve ? `Le plus proche que j’aie trouvé : ${obtenu}.` : 'Je n’arrive à placer aucune des pièces demandées.') +
             // Le conseil ne vaut que si c'est bien un tunnel qui manque de place.
-            ((proche['tunnel'] ?? 0) < (demande['tunnel'] ?? 0) ? ' Un tunnel se pose sur une droite au sol, à l’écart des autres voies.' : ''),
+            ((proche['tunnel'] ?? 0) < (demande['tunnel'] ?? 0) ? ' Un tunnel se pose sur une droite au sol, à l’écart des autres voies.' : '') +
+            (grand ? ' Un très grand circuit, lui, a tout ce que vous demandez.' : ''),
         )}
       </p>
       <div className="actions">
-        {trouve && (
+        {grand && (
           <button
             type="button"
             className="bouton principal"
             onClick={() => {
+              definirGrand(true)
+              allerAuBilan()
+            }}
+          >
+            Chercher un très grand circuit
+          </button>
+        )}
+        {trouve && (
+          <button
+            type="button"
+            className={grand ? 'bouton' : 'bouton principal'}
+            onClick={() => {
               definirVoulu(proche)
-              document.getElementById(OUVRIR)?.focus()
+              allerAuBilan()
             }}
           >
             {typo(`Chercher ${chercher}`)}
           </button>
         )}
-        <button type="button" className={trouve ? 'bouton' : 'bouton principal'} onClick={toutAutoriser}>
+        <button type="button" className={trouve || grand ? 'bouton' : 'bouton principal'} onClick={toutAutoriser}>
           Tout autoriser
         </button>
       </div>
@@ -383,7 +403,7 @@ export function RienDeCetteTaille({ taille, utiles, proche, exige, dansLaPiece, 
             className="bouton principal"
             onClick={() => {
               definirTaille(proche)
-              document.getElementById(OUVRIR)?.focus()
+              allerAuBilan()
             }}
           >
             {typo(`Chercher environ ${proche} rails`)}
@@ -410,4 +430,4 @@ export function RienDeCetteTaille({ taille, utiles, proche, exige, dansLaPiece, 
   )
 }
 
-export type Explication = { cause: Cause; proche: Voulu; rails?: number }
+export type { Explication }

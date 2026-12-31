@@ -6,6 +6,7 @@ import { nomVisible } from '../domaine/caisses'
 import { longueurDeVoie, type Catalogue, type Circuit } from '../domaine/circuit'
 import { direMetres, ranger, type Tri } from '../domaine/notes'
 import { pasEmployees, totalUtile } from '../domaine/couverture'
+import { estCeluiDeLaBoite } from '../domaine/boite'
 import { borner, type Voulu } from '../domaine/demande'
 import { estEcarte } from '../domaine/ecartes'
 import { aEcarter, formesMontees, parForme, trouver } from '../domaine/montes'
@@ -25,7 +26,7 @@ import { useTunnelsALaMain } from './Decorer'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { Icone } from './Icone'
-import { Bilan, Contient, DemandeAjustee, direAvecLeRail, JeVeux, RienAvecDemande, RienDeCetteTaille, type Explication, revoirLesMontes } from './JeVeux'
+import { allerAuBilan, Bilan, Contient, DemandeAjustee, direAvecLeRail, JeVeux, RienAvecDemande, RienDeCetteTaille, type Explication, revoirLesMontes } from './JeVeux'
 import { MaPiece } from './MaPiece'
 import { Notes, TriIdees } from './NotesCircuit'
 import { BOITE_PLEINE, MarqueMonte } from './Monte'
@@ -129,6 +130,7 @@ function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, dema
           <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
           {(vedette || tri !== 'ordre') && <Notes court circuit={p.circuit} cat={cat} />}
         </div>
+        {estCeluiDeLaBoite(p.circuit) && <p className="de-la-boite">Le huit dessiné sur la boîte</p>}
         <Contient circuit={p.circuit} cat={cat} demande={demande} />
         {monte ? <MarqueMonte monte={monte} court /> : p.dejaVue ? <span className="marque">Déjà vu</span> : null}
         {garde && garde.circuit.nom !== p.etiquette && <p className="deja-garde">{typo(`Déjà gardé : ${garde.circuit.nom}`)}</p>}
@@ -363,12 +365,19 @@ export function Idees() {
     if (venu.auClavier) carte?.scrollIntoView({ block: 'nearest' })
   }, [propositions, arriver])
 
+  // « Chercher environ 49 rails », « Voir les idées » : pendant la recherche la page est trop courte pour amener le bilan en
+  // haut de l'écran. Les circuits arrivés, on l'y remet, sauf si la personne est partie ailleurs (issue 998).
+  useEffect(() => {
+    const bilan = document.getElementById('bilan')
+    if (propositions?.length && bilan && document.activeElement === bilan && bilan.getBoundingClientRect().top > 0) allerAuBilan()
+  }, [propositions])
+
   // Rien ne tient dans la pièce : on cherche quoi changer (la pièce, un meuble, ou la caisse).
   const sansIdee = propositions !== null && propositions.length === 0 && !edition
   useEffect(() => {
     // Sans pièce dessinée, ni demande, ni circuit écarté, seule la caisse peut être en cause : rien à chercher.
     if (!sansIdee || (!piece && !filtre && !desBannis)) return
-    const options: OptionsSolveur = { graine, essais: filtre ? 2500 : 800, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, voulu: exige ? demande : undefined, taille: tailleVoulue ?? undefined, ...bannis }
+    const options: OptionsSolveur = { graine, essais: filtre ? 2500 : 800, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, voulu: exige ? demande : undefined, taille: tailleVoulue ?? undefined, grand: leplusGrand, ...bannis }
     const finir = (e: Cause | Explication) => setCause({ inventaire, graine, piece, demande, taille: tailleVoulue, ...(typeof e === 'string' ? { cause: e, proche: {} } : e) })
     const secours = () => finir(filtre ? expliquer(caisse, cat, options) : diagnostiquer(caisse, cat, options))
     let w: Worker | null = null
@@ -381,7 +390,7 @@ export function Idees() {
       secours()
     }
     return () => w?.terminate()
-  }, [sansIdee, inventaire, piece, graine, cotes, caisse, cat, demande, exige, filtre, tailleVoulue, bannis, desBannis])
+  }, [sansIdee, inventaire, piece, graine, cotes, caisse, cat, demande, exige, filtre, tailleVoulue, leplusGrand, bannis, desBannis])
 
   if (edition) return <MaPiece key={pieceVenue} fermer={fermer} />
 
@@ -476,7 +485,7 @@ export function Idees() {
           <p>On essaie des centaines de circuits…</p>
         </div>
       ) : pourquoi === 'demande' ? (
-        <RienAvecDemande demande={demande} proche={trouvee?.proche ?? {}} dansLaPiece={Boolean(piece)} />
+        <RienAvecDemande demande={demande} proche={trouvee?.proche ?? {}} grand={trouvee?.grand} dansLaPiece={Boolean(piece)} />
       ) : pourquoi === 'nombre' && tailleVoulue !== null ? (
         <RienDeCetteTaille taille={tailleVoulue} utiles={rails} encore={() => definirPropositions(null, graine + 1)} proche={trouvee?.rails} exige={exige} dansLaPiece={Boolean(piece)} />
       ) : pourquoi ? (

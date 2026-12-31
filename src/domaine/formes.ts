@@ -1,5 +1,6 @@
 import { entier, melanger, type Alea } from './alea'
 import { avancer, ORIGINE, type Catalogue, type Element, type Pose } from './circuit'
+import { LETTRES } from './partage'
 import type { Inventaire } from './pieces'
 import { TOLERANCE_DEFAUT } from './validation'
 
@@ -23,14 +24,14 @@ export interface Contexte {
   rampe: number
 }
 
-export const G: Element = { piece: 'courbe-grande', sens: 1 }
-export const D: Element = { piece: 'courbe-grande', sens: -1 }
-export const g: Element = { piece: 'courbe-petite', sens: 1 }
-export const d: Element = { piece: 'courbe-petite', sens: -1 }
-export const L: Element = { piece: 'droite-longue' }
-export const C: Element = { piece: 'droite-courte' }
-export const MONTE: Element = { piece: 'rampe', sens: 1 }
-export const DESCEND: Element = { piece: 'rampe', sens: -1 }
+export const G: Element = LETTRES['G']!
+export const D: Element = LETTRES['D']!
+export const g: Element = LETTRES['g']!
+export const d: Element = LETTRES['d']!
+export const L: Element = LETTRES['L']!
+export const C: Element = LETTRES['C']!
+export const MONTE: Element = LETTRES['M']!
+export const DESCEND: Element = LETTRES['N']!
 
 export function contexte(inv: Inventaire, cat: Catalogue): Contexte {
   return {
@@ -296,7 +297,7 @@ interface Grille {
   lh: number[]
 }
 
-type Dessin = (alea: Alea, t: number) => Grille | null
+type Dessin = (alea: Alea, t: number) => Grille
 
 const colonnes = (alea: Alea, n: number, min: number, max: number) => Array.from({ length: n }, () => case_(alea, min, max))
 

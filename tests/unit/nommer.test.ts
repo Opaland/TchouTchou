@@ -86,7 +86,7 @@ describe('le nom suit le circuit', () => {
     const m = useMagasin.getState()
     m.renommerCircuit(rond, 'Le mien')
     m.ouvrirAtelier(useMagasin.getState().favoris[0]!.circuit)
-    expect(useMagasin.getState().brouillon?.nom).toBe('Le mien')
+    expect(useMagasin.getState().brouillon?.nom).toBe('Le mien (2)')
   })
 
   it('« Annuler » le drapeau ne rend pas l’ancien nom', () => {
