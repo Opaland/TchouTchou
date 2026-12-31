@@ -272,4 +272,11 @@
   .jeu-aiguillages button, .jeu-trains button { min-height: 2.6rem; }
   .jeu-commandes { gap: 0.3rem; }
   .jeu-commandes button { min-height: 3rem; }
+  /* Cinq aiguillages sur trois rangées et un train par rangée poussaient le second train sous les commandes :
+     trois aiguillages par rangée, les deux trains côte à côte. */
+  .jeu-abord:empty { display: none; }
+  .jeu-reglages { gap: 0.2rem; }
+  .jeu-partie.aiguillee :is(.jeu-aiguillages, .jeu-trains) { gap: 4px; align-self: stretch; }
+  .jeu-partie.aiguillee .jeu-aiguillages button { padding-inline: 0.3rem; }
+  .jeu-partie.aiguillee .jeu-trains button { flex: 1 1 0; padding-inline: 2px; font-size: 0.8rem; line-height: 1.15; }
 }
