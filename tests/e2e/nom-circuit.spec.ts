@@ -146,3 +146,20 @@ for (const taille of [100, 200])
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anticonstitutionnellementanticonstitutio')
     expect(await large()).toBeLessThanOrEqual(320)
   })
+
+for (const width of [360, 390])
+  test(`sur une carte, à ${width} px, « Enregistrer » et « Annuler » ne se coupent pas (issue 1050)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 780 })
+    await ouvrir(page)
+    await carte(page, 'a').getByRole('button', { name: /^Renommer/ }).click()
+    for (const nom of ['Enregistrer', 'Annuler']) {
+      const bouton = carte(page, 'a').getByRole('button', { name: nom, exact: true })
+      const lignes = await bouton.evaluate((e) => {
+        const mot = document.createRange()
+        mot.selectNodeContents(e)
+        return new Set([...mot.getClientRects()].map((r) => Math.round(r.top))).size
+      })
+      expect(lignes, nom).toBe(1)
+      expect((await bouton.boundingBox())!.height).toBeGreaterThanOrEqual(60)
+    }
+  })
