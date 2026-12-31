@@ -9,8 +9,11 @@ import type { Matiere, Solide, V3 } from './solides'
 
 const BOIS = '#e6c88f'
 const BOIS_FONCE = '#b98a52'
-const ROUGE = '#d63a2f'
-const BLEU = '#2a5fb0'
+// Ni le rouge du pont ni le bleu des piliers : sur la voie, ils ont un sens. Seuls les pompiers restent rouges, c'est leur couleur.
+const FRAMBOISE = '#c2407a'
+const TURQUOISE = '#22a39f'
+const POMPIERS = '#d63a2f'
+const FEU_ROUGE = '#e0352b'
 const JAUNE = '#f2b632'
 const VERT = '#3f9a55'
 const SOMBRE = '#2b3138'
@@ -51,26 +54,26 @@ const DESSINER: Record<GenreJouet, (variante: number) => Solide[]> = {
     bloc(BOIS, 44, 10, 44, -14, 0, 0),
     bloc(BOIS_FONCE, 26, 6, 26, -14, 10, 0),
     bloc(JAUNE, 11, 118, 11, -14, 16, 0),
-    bloc(ROUGE, 24, 20, 22, -14, 110, 0),
+    bloc(FRAMBOISE, 24, 20, 22, -14, 110, 0),
     fenetre(1.2, 9, 14, -1.6, 122, 0),
     bloc(JAUNE, 62, 8, 8, 24, 134, 0),
     bloc(JAUNE, 22, 8, 8, -36, 134, 0),
     bloc(SOMBRE, 16, 16, 16, -44, 118, 0),
-    forme(CONE, ROUGE, [7, 14, 7], [-14, 149, 0]),
+    forme(CONE, FRAMBOISE, [7, 14, 7], [-14, 149, 0]),
     bloc(SOMBRE, 1.6, 66, 1.6, 46, 68, 0),
     cube(SOMBRE, 6.8, 46, 66, 0),
     bloc(BOIS, 20, 17, 20, 46, 45, 0),
     ...[47, 57].map((h) => bloc(BOIS_FONCE, 21, 3, 21, 46, h, 0)),
     // Au pied, les caisses qui attendent leur tour.
-    bloc(BLEU, 18, 14, 18, 24, 0, 18),
-    bloc(ROUGE, 18, 14, 18, 30, 0, -16),
+    bloc(TURQUOISE, 18, 14, 18, 24, 0, 18),
+    bloc(FRAMBOISE, 18, 14, 18, 30, 0, -16),
     bloc(BOIS, 15, 13, 15, 30, 14, -16),
   ],
   eglise: () => [
     bloc(BLANC, 40, 36, 30, 8, 0, 0),
-    forme(PYRAMIDE, ROUGE, [30, 22, 23], [8, 47, 0]),
+    forme(PYRAMIDE, FRAMBOISE, [30, 22, 23], [8, 47, 0]),
     bloc(BOIS, 22, 62, 22, -18, 0, 0),
-    forme(PYRAMIDE, BLEU, [18, 36, 18], [-18, 80, 0]),
+    forme(PYRAMIDE, TURQUOISE, [18, 36, 18], [-18, 80, 0]),
     cube(JAUNE, 5.95, -18, 100, 0),
     forme(ROND, BLANC, [7, 2, 7], [-18, 50, 11.5], { x: Math.PI / 2 }),
     bloc(SOMBRE, 1.4, 5.5, 1, -18, 50, 12.8),
@@ -81,13 +84,13 @@ const DESSINER: Record<GenreJouet, (variante: number) => Solide[]> = {
     // La boulangerie, son store rayé et son pain en enseigne.
     bloc(BOIS, 46, 38, 30, 0, 0, 0),
     bloc(BOIS_FONCE, 52, 6, 36, 0, 38, 0),
-    ...Array.from({ length: 6 }, (_, i) => forme(CUBE, i % 2 ? BLANC : ROUGE, [7.6, 3, 14], [-19 + i * 7.6, 27, 20], { x: 0.35 })),
+    ...Array.from({ length: 6 }, (_, i) => forme(CUBE, i % 2 ? BLANC : FRAMBOISE, [7.6, 3, 14], [-19 + i * 7.6, 27, 20], { x: 0.35 })),
     fenetre(24, 15, 1.5, -8, 13, 15.6),
-    bloc(BLEU, 11, 21, 1.5, 14, 0, 15.6),
+    bloc(TURQUOISE, 11, 21, 1.5, 14, 0, 15.6),
     forme(BOULE, '#d9952f', [14, 7, 6], [0, 50, 12]),
   ],
   voiture: (variante) => [
-    bloc([ROUGE, BLEU, VERT, JAUNE][variante % 4]!, 50, 13, 24, 0, 8, 0),
+    bloc([FRAMBOISE, TURQUOISE, VERT, JAUNE][variante % 4]!, 50, 13, 24, 0, 8, 0),
     bloc(BOIS, 26, 14, 22, -4, 21, 0),
     ...vitres(-4, 28, 17, 11.3),
     ...[8, -8].map((z) => cube(BLANC, 4.42, 25, 15, z)),
@@ -114,18 +117,18 @@ const DESSINER: Record<GenreJouet, (variante: number) => Solide[]> = {
     ...roues(22, 14),
   ],
   pompiers: () => [
-    bloc(ROUGE, 62, 18, 26, 0, 8, 0),
-    bloc(ROUGE, 20, 16, 26, 21, 26, 0),
+    bloc(POMPIERS, 62, 18, 26, 0, 8, 0),
+    bloc(POMPIERS, 20, 16, 26, 21, 26, 0),
     ...vitres(23, 35, 12, 13.3),
     // La grande échelle, couchée.
     ...[-7, 7].map((z) => forme(CUBE, BOIS, [52, 3, 3], [-8, 34, z], { z: 0.12 })),
     ...[-30, -21, -12, -3, 6].map((x) => forme(CUBE, BOIS, [2.4, 2.4, 14], [x, 34 + (x + 8) * 0.12, 0])),
-    forme(CUBE, BLEU, [6.8, 7.65, 6.8], [22, 45, 0]),
+    forme(CUBE, TURQUOISE, [6.8, 7.65, 6.8], [22, 45, 0]),
     ...roues(20, 14),
   ],
   promeneurs: (variante) => {
     // Un grand et un petit.
-    const teintes = [ROUGE, BLEU, VERT, JAUNE, '#e8739a']
+    const teintes = [FRAMBOISE, TURQUOISE, VERT, JAUNE, '#e8739a']
     return [...personne(-7, 0, 1, teintes[variante % 5]!), ...personne(10, 3, 0.7, teintes[(variante + 2) % 5]!)]
   },
   sapin: (variante) => [
@@ -143,7 +146,7 @@ const DESSINER: Record<GenreJouet, (variante: number) => Solide[]> = {
     forme(ROND, BOIS, [9, 5, 9], [0, 2.5, 0]),
     bloc(SOMBRE, 3.5, 34, 3.5, 0, 5, 0),
     bloc(SOMBRE, 11, 26, 8, 0, 36, 0),
-    ...([[ROUGE, 57], [JAUNE, 49], ['#46c65a', 41]] as const).map(([teinte, y]) => forme(CUBE, teinte, [5.78, 5.78, 4.08], [0, y, 4.2])),
+    ...([[FEU_ROUGE, 57], [JAUNE, 49], ['#46c65a', 41]] as const).map(([teinte, y]) => forme(CUBE, teinte, [5.78, 5.78, 4.08], [0, y, 4.2])),
   ],
   banc: () => [
     ...[-11, 11].map((x) => bloc(SOMBRE, 3, 8, 12, x, 0, 0)),

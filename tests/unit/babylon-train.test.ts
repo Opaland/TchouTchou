@@ -379,7 +379,7 @@ describe('les pièces particulières de la nouvelle vue', () => {
   })
 
   it('elles gardent leurs teintes, et chaque face est éclairée du côté qu’elle regarde, tournées ou non', () => {
-    const TEINTES: Record<string, string[]> = { 'clochette-brio': ['#dcb26c', '#22302a', '#f2b632'], 'aiguillage-gauche': ['#dcb26c'], 'pont-arcs': ['#d63a2f'] }
+    const TEINTES: Record<string, string[]> = { 'clochette-brio': ['#dcb26c', '#22302a', '#f2b632'], 'aiguillage-gauche': ['#dcb26c'], 'pont-arcs': ['#d63a2f', '#d9c79a', '#4aa3d8'] }
     for (const { id } of [...cat.values()].filter((t) => t.habit)) {
       for (const avant of [[], [G], [D, D]]) {
         const m = habiller(new Scene(moteur), piecesPosees(circuit(...avant, { piece: id }), cat), 40)!

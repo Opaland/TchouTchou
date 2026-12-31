@@ -14,9 +14,9 @@ function mat(couleur: string): THREE.MeshStandardMaterial {
 }
 
 /** Ce qui dépasse d'une pièce particulière, confié à three.js : les formes sont celles de `babylon/habits.ts`. */
-export function habitEnRelief(habit: Habit, longueur: number, largeur: number, epaisseur: number, croise = false): THREE.Group {
+export function habitEnRelief(habit: Habit, longueur: number, largeur: number, epaisseur: number, croise = false, auSol = false): THREE.Group {
   const g = new THREE.Group()
-  for (const s of construireHabit(habit, longueur, largeur, epaisseur, croise)) {
+  for (const s of construireHabit(habit, longueur, largeur, epaisseur, croise, auSol)) {
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.Float32BufferAttribute(s.positions, 3))
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(s.normales, 3))

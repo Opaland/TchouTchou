@@ -60,6 +60,8 @@ export const COTES_DEFAUT: Cotes = {
 
 /** De combien la route du passage à niveau déborde de la pièce, de chaque côté de la voie. */
 export const DEPASSEMENT_ROUTE = 16
+/** Sous le petit pont à arcs passe une rivière : de combien elle s'éloigne du milieu de la voie, de chaque côté, en millimètres. */
+export const DEMI_RIVIERE = 95
 
 /**
  * Les cotes des rails Brio, valeurs de départ de l'application jusqu'au

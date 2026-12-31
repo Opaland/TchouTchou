@@ -4,7 +4,7 @@
  * nouvelle et le jeu les dessinent toutes. Millimètres ; x vers la droite du plan, y vers le haut, z vers le bas du plan.
  */
 import { creerAlea } from '../domaine/alea'
-import type { Decor, GenreDecor } from '../domaine/decor'
+import { BORD_DECOR, type Decor, type GenreDecor } from '../domaine/decor'
 import { bloc, boule, demiAnneau, piece, poser, poserPoint, tourner, tronc, VITRE } from './atelier'
 import { basculer, rouler, type Matiere, type Solide, type V3 } from './solides'
 
@@ -50,7 +50,7 @@ export interface FormeDecor {
 
 export const MOYEU: V3 = [0, 66, -22]
 /** Hauteur des canards sur l'eau. */
-export const FLOTTE = 0.5
+export const FLOTTE = 1.4
 
 function maison(variante: number): Solide[] {
   const murs = ['#fff1d6', '#f7c9b0', '#cfe3f7', '#ffe08a'][variante % 4]!
@@ -97,6 +97,8 @@ const ferme = (): Solide[] => [
   bloc(VITRE, 9, 8, 1.5, -20, 25, -8.4),
   // L'enclos des bêtes.
   ...([[30, -40, 80, 2.5], [30, 30, 80, 2.5], [-10, -5, 2.5, 70], [70, -5, 2.5, 70]] as const).map(([x, z, l, p]) => bloc('#e8d6b0', l, 3, p, x, 6, z)),
+  // Ses poteaux, plus hauts que la lisse : sans eux, au ras du sol, le cadre flottait.
+  ...([[-10, -40], [30, -40], [70, -40], [-10, -5], [70, -5], [-10, 30], [30, 30], [70, 30]] as const).map(([x, z]) => bloc('#d9c08f', 4.4, 12, 4.4, x, 0, z)),
 ]
 
 const troupeau = (): Solide[] => [
@@ -121,10 +123,11 @@ const ailes = (): Solide[] => [
 
 const etang = (): Solide[] => [
   piece(ROND, '#d9c79a', [60, 1, 50], [0, 0.5, 0]),
-  piece(ROND, EAU, [54, 1, 44], [0, 1, 0]),
+  // Un bon millimètre plus haut que la berge : au même niveau ou presque, un appareil modeste les mélangeait en pointillé.
+  piece(ROND, EAU, [54, 1.4, 44], [0, 1.7, 0]),
   ...([[-40, 22], [-34, 30], [44, -18]] as const).flatMap(([x, z]) => [bloc('#4f9a4a', 1.6, 20, 1.6, x, 0, z), bloc('#6b4a2b', 3, 8, 3, x, 18, z)]),
-  piece(ROND, '#5fb060', [8, 0.6, 8], [14, 1.8, 16]),
-  piece(PERLE, '#f48fb1', [3, 2.4, 3], [14, 3.4, 16]),
+  piece(ROND, '#5fb060', [8, 0.6, 8], [14, 2.8, 16]),
+  piece(PERLE, '#f48fb1', [3, 2.4, 3], [14, 4.4, 16]),
 ]
 
 const canard = (i: number): Canard => {
@@ -170,13 +173,18 @@ const tunnel = (): Solide[] => [
 ]
 
 const FLEURS = ['#ffffff', '#f48fb1', '#ffd54a', '#e2483d', '#b48be8']
-const bouquet = (variante: number): Solide[] =>
-  Array.from({ length: 6 }, (_, k) => {
+/** Un coussin de feuilles, et six fleurs aplaties au cœur jaune (orange sur les jaunes) : des boules nues passaient pour des billes. */
+const bouquet = (variante: number): Solide[] => [
+  piece(GRAIN, '#4f9a4a', [13, 5, 13], [0, 0.5, 0]),
+  ...Array.from({ length: 6 }, (_, k) => {
     const a = k * 1.05 + variante
     const r = k === 0 ? 0 : 7 + ((variante + k * 13) % 5)
     const t = 3 + ((variante + k) % 3) * 0.6
-    return piece(GRAIN, FLEURS[(variante + k) % FLEURS.length]!, [t, t, t], [Math.cos(a) * r, 3.5 + (k % 2) * 2, Math.sin(a) * r])
-  })
+    const petales = FLEURS[(variante + k) % FLEURS.length]!
+    const [x, y, z] = [Math.cos(a) * r, 4.2 + (k === 0 ? 3.5 : (k % 2) * 1.6), Math.sin(a) * r]
+    return [piece(GRAIN, petales, [t * 1.2, t * 0.6, t * 1.2], [x, y, z]), bloc(petales === '#ffd54a' ? '#e8862e' : '#ffd54a', t * 0.8, t * 0.5, t * 0.8, x, y + t * 0.35, z)]
+  }).flat(),
+]
 
 /**
  * La vache posée à la main, comme sur le bouton et le plan : blanche ou brune, à cornes et museau rose. Bien plus
@@ -279,8 +287,9 @@ export const SIGNAL: V3 = [4, 80, -47]
 export function lointain(taille: number): Solide[] {
   const collines = Array.from({ length: 9 }, (_, i) => {
     const a = i * 0.7 + 0.3
-    const r = taille * (1.9 + ((i * 7) % 5) * 0.16)
     const l = taille * (0.42 + ((i * 3) % 4) * 0.1)
+    // Autour d'un petit circuit, les arbres vont plus loin que lui : la colline commence après le dernier.
+    const r = Math.max(taille * (1.9 + ((i * 7) % 5) * 0.16), Math.SQRT2 * (taille / 2 + BORD_DECOR) + 48 + l)
     return piece(BOULE, ['#5fb060', '#6cbd68', '#4fa458'][i % 3]!, [l, l * 0.42, l], [Math.cos(a) * r, 0, Math.sin(a) * r])
   })
   const montagnes = ([[2.3, 1], [2.75, 0.72], [5.1, 0.85]] as const).flatMap(([a, h]) => {
