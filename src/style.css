@@ -422,6 +422,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
   .scene .ligne-voyage:has(.mini-carte, .de-pres) .voyage { width: 6.6rem; padding-inline: 0.5rem; gap: 0.5rem; }
 }
 .scene .aide.info { position: absolute; left: 0.5rem; right: 0.5rem; top: 4.2rem; background: var(--blanc); border: 2px solid var(--vert); font-size: 1rem; font-weight: 700; text-align: center; pointer-events: none; }
+.scene .reglages-train .aide.info { position: static; padding-block: 0; font-size: min(0.85rem, 18px); line-height: 1.3; }
+.scene .reglages-train:has(.info) .en-chantier:not(.info) { display: none; }
 .scene .aide.erreur { position: absolute; left: 0.5rem; right: 0.5rem; top: 4rem; background: #fde3df; border: 2px solid var(--rouge); }
 .scene.casque, .scene.plein { position: fixed; inset: 0; z-index: 20; background: #000; }
 /* Mode casque : un seul bouton, en bas au milieu, à cheval sur les deux images. */
