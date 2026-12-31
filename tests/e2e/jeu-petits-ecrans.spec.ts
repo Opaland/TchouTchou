@@ -59,3 +59,19 @@ for (const [largeur, hauteur] of [[568, 320], [640, 360], [667, 375], [740, 360]
     await expect(bleu).toHaveAttribute('aria-pressed', 'true')
   })
 }
+
+// Le bloc des réglages se tassait jusqu'à 0 px : ni aiguillages ni trains, et rien à faire défiler pour les trouver.
+for (const [largeur, hauteur] of [[320, 568], [375, 667]] as const) {
+  test(`à ${largeur} × ${hauteur} (texte à 200 %), niveau 10, aiguillages, trains et commandes se rejoignent en faisant défiler`, async ({ page }) => {
+    await ouvrirLeDernierNiveau(page, largeur, hauteur)
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    for (const groupe of ['Aiguillages', 'Choisir le train', 'Conduire le train']) {
+      for (const bouton of await page.getByRole('group', { name: groupe }).getByRole('button').all()) {
+        await bouton.scrollIntoViewIfNeeded()
+        await expect(bouton).toBeInViewport({ ratio: 0.99 })
+      }
+    }
+    // Un seul défilement, celui de la page : pas une fente à faire glisser dans le bloc du bas.
+    await expect.poll(() => page.locator('.jeu-reglages').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0)
+  })
+}
