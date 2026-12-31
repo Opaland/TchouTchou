@@ -21,6 +21,7 @@ import { Picto } from './Picto'
 import { ImageDefi } from './ImageDefi'
 import { Plan2D } from './Plan2D'
 import { PlanAnime } from './PlanAnime'
+import { useAppuisLents } from '../etat/appuisLents'
 import { TapisAJeter } from './TapisAJeter'
 import { clac } from './clac'
 import { typo } from './typo'
@@ -407,6 +408,7 @@ export function Atelier() {
   const combien = ajoutees || dernierBloc(elements)
   const effacement = useDeuxGestes(!rienARetirer)
 
+  const lents = useAppuisLents((s) => s.lents)
   // Un tunnel ou un passage du circuit qu'on retouche, sans droite où aller : on le dit avant de garder.
   const decorsGardes = useMagasin((s) => s.decors)
   const sansPlace = useMemo(() => {
@@ -723,7 +725,7 @@ export function Atelier() {
       {dessous}
       {/* Sous les outils : la note ne pousse aucun bouton hors de l'écran. */}
       {/* « Changer un rail » a laissé sa place à « Reprendre mon circuit » : on dit que le plan se touche. */}
-      {n > 0 && !fini && !enChoix && <p className="note">Pour enlever un rail, tire-le hors du tapis.{n > 1 ? typo(' Ou touche-le, puis « Retirer ce rail ».') : ''}</p>}
+      {n > 0 && !fini && !enChoix && (!lents || n > 1) && <p className="note">{typo(lents ? 'Pour enlever un rail, touche-le, puis « Retirer ce rail ».' : `Pour enlever un rail, tire-le hors du tapis.${n > 1 ? ' Ou touche-le, puis « Retirer ce rail ».' : ''}`)}</p>}
       {brouillonAvant && n > 1 && !fini && !enChoix && <p className="note">Pour changer un rail, touche-le sur le plan.</p>}
       {caisse.illimitee && !fini && <p className="note">La caisse est vide : tu peux poser toutes les pièces.</p>}
       </>
