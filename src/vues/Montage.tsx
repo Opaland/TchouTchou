@@ -366,6 +366,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
           dePres={dePres && !fini}
           absentes={fini ? absentes : undefined}
           surAppui={surAppui}
+          aReprendre={propose && propose.rang < etape ? propose.rang : undefined}
           sansAppuis={sansAppui.map((i) => i + 1)}
           tunnel={fini ? habille?.tunnels : undefined}
           decors={fini ? habille?.decors : undefined}
@@ -411,8 +412,9 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
               {manquants === 0 ? (
                 <>
                   {/* Le bravo se voit sans lire, même quand le train roule au-dessus : la même image qu'à l'atelier. */}
-                  <span className="image-bravo" aria-hidden="true">
-                    <Icone nom="locomotive" />
+                  {/* Un tunnel reste à poser : c'est lui qu'on montre, pour qui ne lit pas (issue 1059). */}
+                  <span className={habille?.tunnels ? 'image-bravo image-tunnel' : 'image-bravo'} aria-hidden="true">
+                    {habille?.tunnels ? <Picto id="tunnel" /> : <Icone nom="locomotive" />}
                   </span>
                   <h2 ref={titreFin} tabIndex={-1}>
                     Circuit terminé, toutes les pièces y sont

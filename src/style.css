@@ -1217,7 +1217,8 @@ main:has(.atelier) { padding-bottom: 0; }
 
 /* La feuille imprimée : une seule page, signée, avec le code qui ramène au circuit. */
 .pied-impression { display: none; }
-@page { margin: 12mm; }
+/* La feuille est pensée debout : une imprimante réglée en paysage la coupait en deux (issue 920). */
+@page { size: portrait; margin: 12mm; }
 @media print {
   :root { font-size: 11pt; background: none; }
   .page { padding: 0; gap: 0.5rem; max-width: none; }
@@ -1352,6 +1353,7 @@ main:has(.atelier) { padding-bottom: 0; }
 .montage .fete.fetee .convoi .icone:nth-child(1) { color: var(--blanc); }
 .montage .fete.fetee .confetti.jaune { background: var(--blanc); }
 .image-bravo { float: left; margin-right: 0.7rem; font-size: 3.4rem; line-height: 0; }
+.image-bravo.image-tunnel .picto { width: 4.8rem; height: 3.6rem; }
 .image-bravo .icone { width: 1em; height: 1em; fill: #ffd34d; stroke: var(--encre); stroke-width: 1.6; }
 /* Un « ? » n'est qu'un trait : sans remplissage. */
 .image-manque .icone { fill: none; stroke: var(--rouge); stroke-width: 3; }
