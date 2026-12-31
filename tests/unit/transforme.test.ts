@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest'
+import { nombreDeRails, tracer, type Circuit } from '../../src/domaine/circuit'
+import { decoder, encoder } from '../../src/domaine/partage'
+import { proposer } from '../../src/domaine/solveur'
+import { signature } from '../../src/domaine/signature'
+import { caisses50 } from './caisses'
+import { catalogue, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
+import { chercherTransformation, superposer, transformer } from '../../src/domaine/transforme'
+
+const cat = indexer(catalogue(COTES_DEFAUT))
+const circuit = (code: string, id = code): Circuit => ({ id, nom: id, elements: decoder(code)! })
+const CAISSE: Inventaire = { 'courbe-grande': 16, 'courbe-petite': 10, 'droite-longue': 10, 'droite-courte': 10, 'aiguillage-gauche': 2, rampe: 4, pilier: 4, tunnel: 1 }
+const OVALE = 'GGGGLGGGGL'
+const LONG = 'GGGGLLGGGGLL'
+
+const changer = (a: string, b: string[], inv = CAISSE) => transformer(circuit(a), b.map((x) => circuit(x)), inv, cat)
+
+describe('superposer deux circuits', () => {
+  it('le même circuit, parti d’un autre rail : tous les rails restent', () => {
+    expect(superposer(decoder(OVALE)!, decoder('GLGGGGLGGG')!, cat).paires).toHaveLength(10)
+  })
+
+  it('un ovale plus long garde un bout entier : quatre courbes et les deux droites qui les bordent', () => {
+    expect(superposer(decoder(OVALE)!, decoder(LONG)!, cat).paires).toHaveLength(6)
+  })
+
+  it('les boutons comptent : un rail pris dans l’autre sens n’est pas resté en place', () => {
+    expect(superposer(decoder('GGGGGGGG')!, decoder('DDDDDDDD')!, cat).paires).toHaveLength(0)
+  })
+
+  it('chaque paire est bien au même endroit, une fois le circuit posé', () => {
+    const { origine, paires } = superposer(decoder(OVALE)!, decoder(LONG)!, cat)
+    const a = tracer(circuit(OVALE), cat).poses
+    const b = tracer(circuit(LONG), cat, origine).poses
+    for (const [i, j] of paires) {
+      expect(Math.hypot(a[i]!.x - b[j]!.x, a[i]!.y - b[j]!.y)).toBeLessThan(30)
+    }
+  })
+
+  it('un grand circuit reste calculé vite', () => {
+    const grand = decoder('GGGG' + 'L'.repeat(140) + 'GGGG' + 'L'.repeat(140))!
+    const depart = performance.now()
+    expect(superposer(grand, grand, cat).paires).toHaveLength(grand.length)
+    expect(performance.now() - depart).toBeLessThan(2000)
+  })
+})
+
+describe('choisir l’autre circuit', () => {
+  it('prend celui qui garde le plus de rails', () => {
+    const t = changer(OVALE, ['gggggggg', LONG])!
+    expect(encoder(t.circuit)).toBe(LONG)
+    expect(t.gardes).toHaveLength(6)
+    expect(t.enlever).toHaveLength(4)
+    expect(t.poser).toHaveLength(6)
+  })
+
+  it('ne propose pas le même circuit, même retourné ou parti d’ailleurs', () => {
+    expect(changer(OVALE, [OVALE, 'DDDDLDDDDL', 'LGGGGLGGGG'])).toBeNull()
+  })
+
+  it('ne propose pas non plus le même dessin fait d’autres rails : l’enfant ne verrait aucune différence', () => {
+    // Le même rond, avec deux petites courbes à la place d'une grande.
+    expect(changer('GGGGGGGG', ['GGGGGGgggg'])).toBeNull()
+  })
+
+  it('retourne la proposition en miroir quand elle garde ainsi plus de rails', () => {
+    const t = changer(OVALE, ['DDDDLLDDDDLL'])!
+    expect(t.gardes).toHaveLength(6)
+  })
+
+  it('ne demande jamais un rail que la caisse n’a pas', () => {
+    // En miroir, il faudrait un aiguillage à droite.
+    const t = changer(OVALE, ['GGGGYLLGGGGLLL'])
+    expect(t!.circuit.elements.some((e) => e.piece === 'aiguillage-droit')).toBe(false)
+    expect(changer(OVALE, [LONG], { 'courbe-grande': 8, 'droite-longue': 2 })).toBeNull()
+  })
+
+  it('donne les gestes : d’abord enlever, puis poser, chaque rail une fois', () => {
+    const t = changer(OVALE, [LONG])!
+    expect(t.pas.map((p) => p.genre)).toEqual([...Array(4).fill('enlever'), ...Array(6).fill('poser')])
+    expect(t.pas.map((p) => p.rang)).toEqual([...t.enlever, ...t.poser])
+  })
+
+  it('les rails se posent à la suite de ceux qui restent', () => {
+    const t = changer(OVALE, [LONG])!
+    const n = t.circuit.elements.length
+    const places = new Set(t.restes)
+    for (const j of t.poser) {
+      expect(places.has((j + n - 1) % n) || places.has((j + 1) % n)).toBe(true)
+      places.add(j)
+    }
+  })
+
+  it('dit aussi quels piliers poser et enlever', () => {
+    const pont = 'GGGGMLNGGGGLLL'
+    const plat = 'GGGGLLLGGGGLLL'
+    const monter = changer(plat, [pont])!
+    const piliers = monter.pas.filter((p) => p.appui)
+    expect(piliers.length).toBeGreaterThan(0)
+    expect(piliers.every((p) => p.genre === 'poser')).toBe(true)
+    // Chaque pilier vient juste avant un des rails qui s'y posent.
+    for (const p of piliers) expect(monter.pas[monter.pas.indexOf(p) + 1]).toMatchObject({ genre: 'poser' })
+    const demonter = changer(pont, [plat])!
+    expect(demonter.pas.filter((p) => p.appui).map((p) => p.genre)).toEqual(piliers.map(() => 'enlever'))
+  })
+})
+
+describe('chercher la transformation dans la caisse', () => {
+  const inv = caisses50(1)
+  const options = { graine: 1, essais: 2500, nombre: 1, largeur: COTES_DEFAUT.largeur }
+  const [depart] = proposer(inv, cat, { ...options, nombre: 6 })
+
+  it('propose un circuit d’une autre forme, à peu près de la même taille, qui garde des rails', () => {
+    const t = chercherTransformation(depart!.circuit, inv, cat, options)!
+    expect(signature(t.circuit)).not.toBe(signature(depart!.circuit))
+    expect(t.gardes.length).toBeGreaterThanOrEqual(3)
+    expect(Math.abs(nombreDeRails(t.circuit.elements) - depart!.rails)).toBeLessThanOrEqual(Math.max(4, depart!.rails / 4))
+  })
+
+  it('ne rend jamais un circuit écarté par la famille', () => {
+    const premier = chercherTransformation(depart!.circuit, inv, cat, options)!
+    const banni = signature(premier.circuit)
+    const t = chercherTransformation(depart!.circuit, inv, cat, { ...options, ecartes: [banni] })
+    expect(t && signature(t.circuit)).not.toBe(banni)
+  })
+
+  it('se passe de la taille quand aucun circuit de cette taille ne convient', () => {
+    const t = chercherTransformation(circuit('GGGGGGGG'), { 'courbe-grande': 8, 'droite-longue': 8 }, cat, options)
+    expect(t?.circuit.elements.length).toBeGreaterThan(8)
+  })
+})
