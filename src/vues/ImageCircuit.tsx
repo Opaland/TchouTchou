@@ -3,6 +3,7 @@ import { encombrement } from '../domaine/piece'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import type { DecorPose } from '../domaine/decor-pose'
 import { useRetour } from '../etat/retour'
+import { direSurCircuit } from '../etat/titre'
 import { nomDeFichier, versFichierSvg } from './exporterSvg'
 import { Icone, type NomIcone } from './Icone'
 import { Plan2D } from './Plan2D'
@@ -42,6 +43,7 @@ export function ImageCircuit({ fermer, ...plan }: Props) {
     window.scrollTo(0, 0)
     titre.current?.focus({ preventScroll: true })
   }, [])
+  useEffect(() => direSurCircuit('Image'), [])
   const sens = useSens(circuit, cat, largeur, false, origine)
   const place = encombrement(circuit, cat, sens, largeur)
   const large = place.largeur > place.profondeur
