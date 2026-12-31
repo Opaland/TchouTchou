@@ -135,13 +135,18 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
 
   const manque = useMemo(() => {
     const m: Record<string, number> = {}
-    const appuis = sansAppui.map((i) => appuiAPoser(suivi, cat, i, caisse)?.par)
+    // Un appui qui manque, c'est toute sa pile de piliers.
+    const appuis = sansAppui.flatMap((i) => {
+      const a = appuiAPoser(suivi, cat, i, caisse)
+      return a ? Array<string>(a.par === 'pilier' ? a.etages : 1).fill(a.par) : []
+    })
     for (const id of [...appuis, ...absentes.map((i) => elements[i]?.piece)]) {
       if (id) m[id] = (m[id] ?? 0) + 1
     }
     return m
   }, [absentes, sansAppui, elements, suivi, cat, caisse])
-  const manquants = absentes.length + sansAppui.length
+  // Le compte des pièces, pas des étapes : une pile de piliers en compte plusieurs.
+  const manquants = Object.values(manque).reduce((s, n) => s + n, 0)
   // « Jeu tranquille » : pas de « On l'a monté ! » pour noter ce qui est sorti. Le guide fini le fait, sans rien marquer.
   const tranquille = useJeuTranquille()
   const preparer = useEffectEvent(() => preparerRangement(circuit, elements, manque))

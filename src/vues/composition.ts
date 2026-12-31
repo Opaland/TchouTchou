@@ -2,7 +2,7 @@ import { dejaPoses, emprise, tracer, type Catalogue, type Circuit } from '../dom
 import { droitesPrises, ouPoserLesTunnels } from '../domaine/decor'
 import { situerAvec, type DecorPose } from '../domaine/decor-pose'
 import type { Inventaire } from '../domaine/pieces'
-import { niveaux } from '../domaine/relief'
+import { couches, niveaux } from '../domaine/relief'
 import { appuisPoses } from '../domaine/validation'
 
 interface Demande {
@@ -19,10 +19,11 @@ interface Demande {
 export function composer({ circuit, cat, largeur, tunnel, caisse, decors, origine }: Demande) {
   const { poses } = tracer(circuit, cat)
   const niv = niveaux(circuit, cat)
+  const rangee = couches(circuit, cat)
   const e = emprise(circuit, cat, largeur)
   const deja = dejaPoses(circuit.elements)
   const pieces = circuit.elements
-    .map((el, i) => ({ el, rang: i, depart: poses[i]!, niveau: niv[i]!, ordre: niv[i] === 'sol' ? 0 : niv[i] === 'pente' ? 1 : 2 }))
+    .map((el, i) => ({ el, rang: i, depart: poses[i]!, niveau: niv[i]!, ordre: rangee[i]! }))
     // Un croisement repasse sur ses Y : ils ne se dessinent qu'une fois.
     .filter(({ rang }) => !deja.has(rang))
     .sort((a, b) => a.ordre - b.ordre)
