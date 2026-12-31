@@ -59,6 +59,17 @@ function difference(avant: Element[], apres: Element[], ici: number): Pick<Pas, 
   return { rang, avant: avant.slice(rang, avant.length - fin), apres: apres.slice(rang, apres.length - fin) }
 }
 
+/**
+ * Le même brouillon avec d'autres pièces. `pose` : le geste en ajoute ; sur une table vide, il commence alors un circuit
+ * neuf, qui n'est plus une retouche de l'ancien. Annuler les retraits ramène l'ancien, et la retouche avec.
+ */
+export function avecPieces(b: Brouillon, elements: Element[], pose: boolean): Brouillon {
+  const suite: Brouillon = { ...b, elements }
+  if (elements.length === 0) delete suite.neuf
+  else if (b.elements.length === 0 && pose && (b.origine ?? b.decorsDe) !== undefined) suite.neuf = true
+  return suite
+}
+
 /** « Tout effacer » : le circuit passe à côté, d'où il se reprend ; le défi reste le même. */
 export function effacer(b: Brouillon): Table {
   return { brouillon: { elements: [], nom: '', ...(b.defi ? { defi: b.defi } : {}) }, brouillonAvant: { ...b, efface: true } }
@@ -87,7 +98,7 @@ export function rejouer(h: Historique, table: Table, sens: Sens): (Table & { his
   const pas = prochain(h, table.brouillon, sens)
   if (!pas || !table.brouillon) return null
   const annule = sens === 'annuler'
-  const neuve = pas.efface ? (annule ? rendre(pas.efface, table) : effacer(table.brouillon)) : { ...table, brouillon: { ...table.brouillon, elements: changer(table.brouillon.elements, pas, annule) } }
+  const neuve = pas.efface ? (annule ? rendre(pas.efface, table) : effacer(table.brouillon)) : { ...table, brouillon: avecPieces(table.brouillon, changer(table.brouillon.elements, pas, annule), !annule) }
   return {
     brouillon: neuve.brouillon,
     brouillonAvant: neuve.brouillonAvant,

@@ -49,8 +49,8 @@ export function Defis() {
               ? 'Choisis un défi.'
               : typo(`${reussis} ${reussis > 1 ? 'défis réussis' : 'défi réussi'} sur ${liste.length}.${reussis === liste.length ? ' Bravo !' : ''}`)}
       </p>
-      {/* La collection : une étoile à remplir par défi. */}
-      {liste !== null && liste.length > 0 && (
+      {/* La collection : une étoile à remplir par défi. Avant la première, une rangée d'étoiles vides ne dirait rien. */}
+      {liste !== null && reussis > 0 && (
         <p className="collection" aria-hidden="true">
           {liste.map((d, i) => (
             <span key={d.cle} className={i < reussis ? 'gagnee' : ''}>

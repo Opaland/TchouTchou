@@ -45,6 +45,31 @@ export function pieceARouvrir(): boolean {
   }
 }
 
+/**
+ * L'atelier ouvert dans cet onglet. La sauvegarde le dit aussi, mais elle est commune à tous les onglets : un autre, qui
+ * n'est pas dans l'atelier, a pu l'écrire entre-temps (issue 482). `defi` : celui qu'on relevait, vide sinon.
+ */
+const ATELIER = 'tchoutchou-atelier'
+
+export function retenirAtelier(defi: string | null): void {
+  try {
+    if (defi === null) window.sessionStorage.removeItem(ATELIER)
+    else window.sessionStorage.setItem(ATELIER, `=${defi}`)
+  } catch {
+    // Stockage refusé : la page rechargée suivra la sauvegarde commune.
+  }
+}
+
+/** Vrai si la page vient d'être rechargée dans l'atelier, sur ce défi (vide : sur le circuit de la famille). */
+export function atelierARouvrir(defi: string): boolean {
+  if (!vientDEtreRechargee()) return false
+  try {
+    return window.sessionStorage.getItem(ATELIER) === `=${defi}`
+  } catch {
+    return false
+  }
+}
+
 function vientDEtreRechargee(): boolean {
   const visite = window.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
   return visite?.type === 'reload'

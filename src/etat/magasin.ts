@@ -4,13 +4,13 @@ import { depuisLienCaisse, lienCaisseIllisible, type CaisseProposee } from '../d
 import { caisseNeuve, CLES_CAISSES, memesCaisses, nomLibre, nomPris, ouvrirParmi, toutes, type Caisses } from '../domaine/caisses'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { enlever, inserer, rangApres, versGestes } from '../domaine/atelier'
+import { enlever, inserer, MAX_PIECES_ATELIER, rangApres, versGestes } from '../domaine/atelier'
 import { tracer, type Circuit, type Element } from '../domaine/circuit'
 import { seRejoignent, TOLERANCE_DEFAUT } from '../domaine/validation'
 import { rangerDecors, type DecorPose } from '../domaine/decor-pose'
 import { decorsDu, ecrireDecors, suivreRetouche } from '../domaine/decor-suit'
 import { ecarter, estEcarte, retablir } from '../domaine/ecartes'
-import { effacer, HISTORIQUE_VIDE, noter, rejouer, reprendAnnule, type Historique, type Quoi, type Sens } from '../domaine/historique'
+import { avecPieces, effacer, HISTORIQUE_VIDE, noter, rejouer, reprendAnnule, type Historique, type Quoi, type Sens } from '../domaine/historique'
 import { avecSonNom, renommer } from '../domaine/nommer'
 import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
@@ -23,7 +23,7 @@ import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque
 import { memeCote, montageEnMiroir, rangementEnMiroir, retourner } from '../domaine/miroir'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, avantsSains, CAISSES_MAX, changeDeCotes, CHANGEMENTS_MAX, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, NOM_CAISSE_MAX, NOM_MAX, type Brouillon, type CaisseDAvant, type CaisseRangee, type Donnees, type Favori } from '../domaine/sauvegarde'
-import { ficheARouvrir, pieceARouvrir, retenirFiche, retenirPieceOuverte } from './reouverture'
+import { atelierARouvrir, ficheARouvrir, pieceARouvrir, retenirAtelier, retenirFiche, retenirPieceOuverte } from './reouverture'
 import { useSaisies } from './saisies'
 import { completer, type Completion } from '../domaine/recuperation'
 import { MEMOIRE_MAX, retenir, signature, type Memoire, type Proposition } from '../domaine/solveur'
@@ -294,6 +294,7 @@ const lienPresent = () => typeof window !== 'undefined' && /[#&](circuit|caisse)
 
 /** Ce qu'un circuit retouché reprend de celui d'avant ; `null` s'il n'en vient pas, ou s'il a déjà ses décors. */
 export function decorsEmportes(s: Pick<Etat, 'decors' | 'cotes'>, b: Brouillon): { neuf: Circuit; avant: DecorPose[]; suivis: DecorPose[] } | null {
+  if (b.neuf) return null
   const code = b.decorsDe ?? b.origine
   const elements = code ? decoder(code) : null
   if (!elements) return null
@@ -312,7 +313,7 @@ function emporterDecors(s: Pick<Etat, 'decors' | 'cotes'>, b: Brouillon): Partia
 
 /** Le circuit de l'atelier change au rang `ici`, et le geste se retient pour l'annuler. */
 function geste(s: Pick<Etat, 'brouillon' | 'brouillonAvant' | 'historique'>, elements: Element[], quoi: Quoi, ici?: number): Pick<Etat, 'brouillon' | 'historique' | 'marquage'> {
-  const brouillon: Brouillon = { ...(s.brouillon ?? BROUILLON_VIDE), elements }
+  const brouillon = avecPieces(s.brouillon ?? BROUILLON_VIDE, elements, quoi !== 'retrait')
   return { brouillon, historique: noter(s.historique, s, { brouillon, brouillonAvant: s.brouillonAvant }, quoi, ici), marquage: null }
 }
 
@@ -815,6 +816,8 @@ export const useMagasin = create<Etat>()(
       poser: (pieces, apres, quoi = 'pose') =>
         set((s) => {
           const b = s.brouillon ?? BROUILLON_VIDE
+          // Au-delà, le circuit gardé ne se relirait pas. L'écran éteint déjà ses boutons.
+          if (b.elements.length + pieces.length > MAX_PIECES_ATELIER) return {}
           const rail = apres ?? b.elements.length - 1
           return geste(s, inserer(b.elements, rail, pieces), quoi, rangApres(b.elements, rail))
         }),
@@ -825,7 +828,7 @@ export const useMagasin = create<Etat>()(
           return geste(s, elements, 'retrait', choisi + 1)
         }),
       retirer: (combien = 1) =>
-        set((s) => (s.brouillon ? geste(s, s.brouillon.elements.slice(0, Math.max(0, s.brouillon.elements.length - Math.max(1, combien))), 'retrait') : {})),
+        set((s) => (s.brouillon ? geste(s, s.brouillon.elements.slice(0, Math.max(0, s.brouillon.elements.length - (combien >= 1 ? Math.floor(combien) : 1))), 'retrait') : {})),
       effacerBrouillon: () =>
         set((s) => {
           if (!s.brouillon || s.brouillon.elements.length === 0) return {}
@@ -932,7 +935,8 @@ export const useMagasin = create<Etat>()(
       merge: (lu, actuel) => {
         const sain = assainir(lu)
         // Un lien partagé, lisible ou abîmé, passe devant l'atelier resté ouvert.
-        const atelier = sain.atelier && !lienPresent()
+        // Et cet onglet s'y rouvre même si un autre a écrit, entre-temps, qu'il n'y était pas.
+        const atelier = (sain.atelier || (typeof window !== 'undefined' && atelierARouvrir(sain.brouillon?.defi ?? ''))) && !lienPresent()
         // L'atelier retrouvé au rechargement se quitte vers « Mes circuits », là où le brouillon attend.
         const brut = lu as { lot?: unknown } | null
         // Un lot gardé avant un changement de longueurs peut ne plus se refermer : il sera recalculé.
@@ -1010,6 +1014,8 @@ function noterFiche(s: Etat) {
   retenirFiche(garde || ecran ? { id: garde?.circuit.id ?? null, onglet: s.onglet, defis: s.defis, collection: s.collection, reves: s.reves, croiser: s.croiser } : null)
 }
 
+const noterAtelier = (s: Etat) => retenirAtelier(s.atelier ? (s.brouillon?.defi ?? '') : null)
+
 /** La page vient d'être rechargée pendant qu'on dessinait la pièce : on y revient, par-dessus la fiche ou les idées. */
 function rouvrirPiece() {
   const { atelier, ouvert, defis, collection, reves, croiser } = useMagasin.getState()
@@ -1046,8 +1052,10 @@ if (typeof window !== 'undefined') {
     rouvrirPiece()
   }
   noterFiche(useMagasin.getState())
+  noterAtelier(useMagasin.getState())
   retenirPieceOuverte(useMagasin.getState().pieceOuverte)
   useMagasin.subscribe((s, avant) => {
+    if (s.atelier !== avant.atelier || s.brouillon?.defi !== avant.brouillon?.defi) noterAtelier(s)
     if (s.pieceOuverte !== avant.pieceOuverte) retenirPieceOuverte(s.pieceOuverte)
     if ((['ouvert', 'atelier', 'favoris', 'onglet', 'defis', 'collection', 'reves', 'croiser'] as const).some((cle) => s[cle] !== avant[cle])) noterFiche(s)
   })

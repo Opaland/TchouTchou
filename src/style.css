@@ -630,6 +630,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 h1, h2, h3 { overflow-wrap: anywhere; }
 /* Comptage par photo. */
 .cache { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); }
+/* Ajouté au bout de la page : ancré en haut, sinon il l'allonge d'un pixel et elle défile. */
+#annonce-confirmer { position: fixed; top: 0; left: 0; }
 label.bouton { cursor: pointer; position: relative; }
 label.bouton:focus-within { outline: 3px solid var(--bleu); outline-offset: 3px; box-shadow: 0 0 0 7px var(--blanc); }
 label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
@@ -846,7 +848,7 @@ details.autres > .pieces { margin-top: 0.4rem; }
 .garder { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
 .garder label { display: grid; gap: 0.1rem; font-weight: 700; flex: 1 1 12rem; }
 .garder .bouton, .garder .bouton-train { align-self: center; }
-@media (max-width: 23.5rem) { .garder:has(.bouton-train) label { flex-basis: 100%; } .garder:has(.bouton-train) .bouton { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.15; padding-inline: 0.7rem; } }
+@media (max-width: 23.5rem) { .garder:has(.bouton-train) label { flex-basis: 100%; } .garder:has(.bouton-train) .bouton { flex: 1 1 0; min-width: min-content; white-space: normal; line-height: 1.15; padding-inline: 0.7rem; } }
 .garder .boite-pleine { flex: 1 1 100%; padding: 0.5rem 0.7rem; border-radius: 0.7rem; background: #fde3df; border: 2px solid var(--rouge); font-weight: 700; }
 .garder .boite-pleine:empty { display: none; }
 .garder .sans-place { flex: 1 1 100%; }
@@ -898,6 +900,13 @@ details.autres > .pieces { margin-top: 0.4rem; }
   .geste .picto { height: 2.3rem; }
   .atelier .outils { gap: 0.7rem; }
   .atelier .outils .bouton { min-height: 3.35rem; }
+}
+/* Très petit écran (320 × 568) : seuls les vides se resserrent, pour que le dernier rang d'outils se voie en entier. */
+@media (max-height: 36rem) and (max-width: 21.5rem) {
+  .atelier { gap: 0.25rem; padding-block: 0.2rem; }
+  .atelier .etat { padding-block: 0.2rem; min-height: calc(2.5em + 0.4rem + 4px); }
+  .atelier .palette { row-gap: 0.3rem; }
+  .atelier .outils { gap: 0.35rem 0.7rem; }
 }
 /* Fenêtre basse (zoom à 200 %, téléphone couché) : le plan à gauche, le message et les pièces à droite, tous visibles ensemble. */
 @media (max-height: 32rem) and (min-width: 36rem) {
@@ -1115,6 +1124,11 @@ main:has(.atelier) { padding-bottom: 0; }
   .montage:has(.haut-parleur) { padding-right: calc(min(4rem, 22vw) + 2rem); }
   .haut-montage .haut-parleur { position: fixed; z-index: 5; margin: 0; top: max(0.7rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); }
 }
+/* Très petit téléphone debout : la page défile aussi, et le haut-parleur garde sa place en haut à droite. */
+@media screen and (max-width: 22.5rem) and (max-height: 45rem) and (orientation: portrait) {
+  .montage .haut-montage { padding-right: calc(min(4rem, 22vw) + 0.5rem); }
+  .haut-montage .haut-parleur { position: fixed; z-index: 5; margin: 0; top: max(0.4rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); }
+}
 .montage h1 { font-size: 1.7rem; }
 .etape[data-redit] { cursor: pointer; }
 /* Petit téléphone : le guide se resserre pour que « Je ne la trouve pas » tienne à l'écran, et la note laisse voir le plan. */
@@ -1154,6 +1168,11 @@ main:has(.atelier) { padding-bottom: 0; }
   /* « Annuler » se range à droite, hors du doigt qui vient de toucher « On l'a monté ! ». */
   .montage .fete.avis { grid-template-columns: minmax(0, 1fr) auto; }
   .montage .fete.avis > .bouton { align-self: start; }
+  /* Des pièces manquent : le train de la fête rétrécit, la ligne de plus ne pousse pas la sortie hors de l'écran. */
+  .montage .fete:has(.rappel) .decor { height: 3.4rem; }
+  .montage .fete:has(.rappel) .fanion { font-size: 3.1rem; }
+  .montage .fete:has(.rappel) .convoi { font-size: 2.5rem; }
+  .montage .fete .rappel { font-size: 0.875rem; line-height: 1.25; }
 }
 /* Téléphone court : le plan rend de la hauteur pour que « Je ne la trouve pas » reste dans l'écran. */
 @media (max-width: 36rem) and (max-height: 45rem) {
@@ -1289,12 +1308,13 @@ main:has(.atelier) { padding-bottom: 0; }
 .defi .image { position: relative; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 0.2rem; height: 5.5rem; background: var(--feutre); color: var(--blanc); font-size: 2.6rem; font-weight: 800; line-height: 1; }
 .defi .image .picto { width: 3.8rem; height: 2.85rem; }
 .defi .titre { flex: 1; padding: 0 0.4rem; font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
-.defi .etat-defi { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; color: var(--vert); }
+.defi .etat-defi { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.9rem; border-radius: 1.2rem; font-weight: 700; background: var(--vert); color: var(--blanc); }
 .defi .etat-defi .icone { width: 1.3rem; height: 1.3rem; }
 .defi.reussi { border-color: var(--vert); }
 .defi.reussi .etat-defi { padding: 0.15rem 0.8rem; border-radius: 1rem; background: var(--jaune); color: var(--encre); }
 .defi.reussi .etat-defi .icone { fill: currentColor; }
-.defi .bouton.discret { justify-content: center; font-size: 0.95rem; border-top: 2px solid #d5e4da; border-radius: 0; }
+/* « La solution » se trouve si on la cherche ; l'œil va d'abord à « J'essaie ». */
+.defi .bouton.discret { justify-content: center; font-size: 0.9rem; font-weight: 400; color: var(--sourd); border-top: 2px solid #d5e4da; border-radius: 0; }
 .defi .sans-solution { min-height: 3.35rem; display: grid; place-items: center; margin: 0; padding: 0.3rem 0.5rem; border-top: 2px solid #d5e4da; text-align: center; font-size: 0.95rem; color: var(--sourd); }
 /* Réussi : l'étoile en grand, le train sur le circuit de l'enfant, et la suite tout de suite. */
 .atelier .etat .etoile { float: left; margin-right: 0.7rem; font-size: 2.9rem; line-height: 0; }
@@ -1386,11 +1406,11 @@ main:has(.atelier) { padding-bottom: 0; }
 /* « Décorer » : le tapis et, dessous, de grosses images à toucher ; tout tient à l'écran sans défiler. */
 .decorer { gap: 0.5rem; padding-top: 0.6rem; }
 .decorer h1 { font-size: 1.7rem; }
-.decorer .tapis { height: clamp(14rem, calc(100dvh - 19rem), 34rem); }
+.decorer .tapis { height: clamp(min(14rem, 45dvh), calc(100dvh - 19rem), 34rem); }
 .decorer .plan { touch-action: manipulation; cursor: pointer; }
 .decorer .consigne { font-size: 1.15rem; font-weight: 700; color: var(--vert); min-height: 1.5em; }
 /* Cinq par rang, ce qu'on pose puis ce qu'on en fait ; moins quand le texte est grossi et que les mots n'y tiendraient plus. */
-.decors-a-poser { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(3.4rem, (100% - 1.7rem) / 5), 1fr)); gap: 0.4rem; }
+.decors-a-poser { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(3.4rem, (100% - 2rem) / 5), 1fr)); gap: 0.5rem; }
 .decors-a-poser button {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem;
   min-height: 4.75rem; padding: 0.25rem 0.1rem; border-radius: 0.9rem; border: 3px solid var(--vert);
@@ -1408,17 +1428,24 @@ main:has(.atelier) { padding-bottom: 0; }
 @media (max-width: 22.5rem) { .decors-a-poser button { font-size: 0.75rem; } .decorer { padding-inline: 0.5rem; } }
 /* Petit téléphone : les dix images font trois rangs, plus serrés, et le tapis leur laisse la place. */
 @media (max-width: 22.5rem) and (max-height: 40rem) {
-  .decorer .tapis { height: 11.5rem; }
+  .decorer .tapis { height: min(11.5rem, 40dvh); }
   .decors-a-poser button { min-height: 3.75rem; }
   .decors-a-poser .figure, .decors-a-poser .picto { height: 2.25rem; }
   .decors-a-poser .icone { height: 1.8rem; }
+}
+/* Texte très agrandi : la page défile, et le tapis reste collé en haut. On voit où l'image choisie ira se poser. */
+@media (max-width: 33.99rem) {
+  .decorer { display: flex; flex-direction: column; }
+  .decorer .tapis { flex: none; position: sticky; top: 0.25rem; z-index: 3; }
+  html:has(.decorer) { scroll-padding-top: calc(45dvh + 1rem); }
 }
 /* Téléphone couché ou page agrandie : le tapis à gauche, les images à droite, sans défiler. */
 @media (min-width: 34rem) and (max-height: 34rem) {
   .decorer { max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 0.75rem; }
   .decorer h1, .decorer .consigne { grid-column: 2; }
   .decorer .tapis { grid-column: 1; grid-row: 1 / span 3; height: calc(100dvh - 3rem); min-height: min(14rem, calc(100dvh - 1rem)); }
-  .decorer .decors-a-poser { grid-column: 2; align-self: start; }
+  /* Demi-largeur : l'écart se resserre, sinon « Passage » sort de son bouton. */
+  .decorer .decors-a-poser { grid-column: 2; align-self: start; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(max(3.4rem, (100% - 1.7rem) / 5), 1fr)); }
   .decorer .decors-a-poser button { font-size: 0.85rem; }
 }
 .en-attente { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
