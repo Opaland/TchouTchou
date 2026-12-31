@@ -1,6 +1,6 @@
 import type { Catalogue } from './circuit'
 import { empechement } from './couverture'
-import { maximum } from './demande'
+import { maximum, pas } from './demande'
 import { PAIRES } from './equivalences'
 import { MAX_PIECES } from './partage'
 import { additionner, dansLOrdre, totalVoie, type Inventaire } from './pieces'
@@ -19,7 +19,8 @@ export interface Bilan {
   /** Les rails de la caisse. */
   voie: number
   /**
-   * Les sortes dont une partie reste toujours de côté : `sert` est le plus qu'un seul de ces circuits en emploie.
+   * Les sortes qu'aucun de ces circuits n'emploie en entier, même en les demandant toutes comme « Je veux… » :
+   * `sert` est le plus qu'un seul d'entre eux en emploie.
    * `raison` : ce qui l'empêche à coup sûr, quand on le sait.
    */
   dorment: Array<{ id: string; ai: number; sert: number; raison?: string }>
@@ -36,6 +37,9 @@ const ORDINAIRES = ['droite-longue', 'droite-courte', 'courbe-grande', 'courbe-p
 const QUELQUES = 4
 /** Au-delà, une passe prend une demi-seconde sur un ordinateur, et plusieurs sur un téléphone : une seule par essai. */
 const GROSSE = 200
+/** Les sortes dont toutes les pièces n'entrent pas : combien de nombres plus petits on essaie en tout, et sur une grosse caisse. */
+const MOINDRES = 6
+const MOINDRES_GROSSE = 1
 
 /** Les ajouts à essayer : les quatre rails ordinaires, et le partenaire de ce qui ne sert jamais seul. */
 function ajouts(inv: Inventaire, n: number): Inventaire[] {
@@ -92,7 +96,6 @@ export function bilan(inv: Inventaire, cat: Catalogue, opt: Pick<OptionsSolveur,
     } else for (const id of ORDINAIRES) essayer({ [id]: QUELQUES * 2 })
   }
 
-  // Une sorte que rien n'emploie encore : demandée exprès, elle a peut-être sa place.
   const employees = () => {
     const plus: Inventaire = {}
     for (const p of connus.values()) for (const [id, n] of Object.entries(aSortir(p.circuit, cat, inv))) plus[id] = Math.max(plus[id] ?? 0, n)
@@ -100,9 +103,38 @@ export function bilan(inv: Inventaire, cat: Catalogue, opt: Pick<OptionsSolveur,
   }
   // Le tunnel se pose sur n'importe quelle droite, à la main : il ne dort jamais vraiment.
   const suivies = dansLOrdre(inv).filter(([id, n]) => n > 0 && (cat.get(id)?.voie || id === 'pilier'))
-  const avant = employees()
-  if (record > 0) for (const [id] of suivies) if (cat.get(id)?.voie && !avant[id] && maximum(inv, id) > 0) chercher(inv, { nombre: 1, voulu: { [id]: id === 'rampe' ? 2 : 1 } })
-  const sert = employees()
+  let sert = employees()
+  /** Demande `n` pièces de cette sorte, comme « Je veux… » : ce que le hasard laisse de côté a souvent sa place. */
+  const demander = (id: string, n: number): boolean => {
+    // Sur une très grosse caisse, seuls les géants portent beaucoup d'une sorte, et l'échec coûte cher.
+    chercher(inv, { nombre: 1, voulu: { [id]: n }, ...(voie > GROSSE ? { grand: true, bref: true } : {}) })
+    sert = employees()
+    return (sert[id] ?? 0) >= n
+  }
+  if (record > 0) {
+    /** Le plus petit nombre demandé en vain, pour chaque sorte qui n'entre pas toute. */
+    const plafonds = new Map<string, number>()
+    for (const [id] of suivies) {
+      const toutes = cat.get(id)?.voie ? maximum(inv, id) : 0
+      if ((sert[id] ?? 0) >= toutes) continue
+      // Plus de pièces qu'un circuit n'en porte : les demander toutes ne donnerait rien.
+      if (toutes < MAX_PIECES) {
+        if (demander(id, toutes)) continue
+        plafonds.set(id, toutes)
+      }
+      if (!sert[id]) demander(id, pas(id))
+    }
+    // Pas toutes, mais peut-être davantage : on resserre, une fois chacune, puis une seconde fois s'il reste des essais.
+    let restants = voie > GROSSE ? MOINDRES_GROSSE : MOINDRES
+    for (let tour = 0; tour < 2; tour++) {
+      for (const [id, plafond] of plafonds) {
+        const bas = sert[id] ?? 0
+        const n = Math.ceil((bas + plafond) / 2 / pas(id)) * pas(id)
+        if (bas === 0 || n <= bas || n >= plafond || restants-- <= 0) continue
+        if (!demander(id, n)) plafonds.set(id, n)
+      }
+    }
+  }
 
   const choisi = meilleur()
   return {

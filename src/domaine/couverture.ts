@@ -35,6 +35,9 @@ export function empechement(id: string, inv: Inventaire): string | null {
   if (id === 'rampe' && (inv['rampe'] ?? 0) < 2) return 'un pont demande deux rampes : une qui monte et une qui descend.'
   // Sans pilier, un tunnel ne tient le pont que là où une voie passe dessous.
   if (id === 'rampe' && !(inv['pilier'] ?? 0) && !(inv['tunnel'] ?? 0)) return 'un pont tient sur des piliers, et la caisse n’en a pas.'
+  // Boutons contre boutons, creux contre creux : une mini-droite ne s'emboîte dans la voie qu'avec l'autre.
+  if (id === 'droite-54-trous' && !(inv['droite-54-tenons'] ?? 0)) return 'elle ne se pose qu’avec une mini-droite à deux boutons, et la caisse n’en a pas.'
+  if (id === 'droite-54-tenons' && !(inv['droite-54-trous'] ?? 0)) return 'elle ne se pose qu’avec une mini-droite à deux creux, et la caisse n’en a pas.'
   // Les deux Y ne referment la boucle qu'ensemble.
   if (id === 'aiguillage-y' && !(inv['aiguillage-y-boutons'] ?? 0)) return 'il ne referme la boucle qu’avec un Y à deux boutons, et la caisse n’en a pas.'
   if (id === 'aiguillage-y-boutons' && !(inv['aiguillage-y'] ?? 0)) return 'il ne referme la boucle qu’avec un Y à un bouton, et la caisse n’en a pas.'

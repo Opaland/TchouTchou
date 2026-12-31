@@ -26,6 +26,8 @@ const workerMuet = (page: Page) =>
 test('sur demande, il dit combien de courbes restent de côté ; refermé, il s’en va', async ({ page }) => {
   await arriverAvec(page, { inventaire: TROP_DE_COURBES })
   await expect(bilan(page).locator('h3')).toHaveCount(0)
+  await expect(bilan(page)).toContainText('resté de côté dans les circuits essayés')
+  await expect(bilan(page)).not.toContainText('toujours')
   await bouton(page, 'Faire le bilan').click()
   await expect(bilan(page).getByRole('status')).toHaveText('Le plus grand circuit trouvé emploie 28 de vos 30 rails.')
   await expect(bilan(page).getByRole('listitem')).toHaveText(['2 sur 26 grandes courbes : aucun circuit essayé n’en prend plus de 24.'])

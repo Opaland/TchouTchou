@@ -38,6 +38,8 @@ export interface OptionsSolveur {
   recentes?: string[]
   /** « Je veux… » : au moins tant de pièces de chaque sorte, déjà bornées à la caisse. */
   voulu?: Voulu
+  /** Renonce vite à une demande : un seul tirage au lieu de huit, et peu de géants. Pour une très grosse caisse, où l'échec prend sinon quinze secondes. */
+  bref?: boolean
   /** « Le plus grand possible » : les idées emploient le plus de rails qu'on sache, la plus fournie en tête. */
   grand?: boolean
   /** « Environ 30 rails » : chaque idée en a autant, à la marge de `taille.ts` près. Ne va pas avec `grand`. */
@@ -389,7 +391,7 @@ function lesGrandes(inv: Inventaire, cat: Catalogue, voulu: Voulu = {}): (elemen
 const TIRAGES_DE_SECOURS = 7
 function tirages(opt: OptionsSolveur): Tirage[] {
   if (Object.keys(opt.voulu ?? {}).length === 0 && opt.taille === undefined) return [opt]
-  const secours: Tirage[] = Array.from({ length: 1 + TIRAGES_DE_SECOURS }, (_, k) => ({ ...opt, graine: opt.graine + k * 1009 }))
+  const secours: Tirage[] = Array.from({ length: 1 + (opt.bref ? 0 : TIRAGES_DE_SECOURS) }, (_, k) => ({ ...opt, graine: opt.graine + k * 1009 }))
   return opt.taille === undefined ? secours : [...secours, { ...opt, fouille: true }]
 }
 
@@ -705,6 +707,8 @@ function presenter(fiches: Fiche[], inv: Inventaire, cat: Catalogue, opt: Option
 
 /** Combien d'idées quand on demande le plus grand : au-delà, ce sont les mêmes dessins. */
 const LOT_GRAND = 3
+/** Combien de géants une recherche brève essaie : quand la demande a sa place, l'un des premiers la porte. */
+const GEANTS_BREFS = 12
 /** La part de la caisse qu'un « grand circuit » doit employer ; en dessous, les formes ordinaires concourent aussi. */
 const PART_GRANDE = 0.75
 /** Une silhouette nouvelle ne coûte pas plus de cette part des rails du géant le plus fourni. */
@@ -737,10 +741,15 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
   const formes = new Set<string>()
   // La pièce et ses meubles coûtent cher à essayer : on ne s'obstine pas.
   let placements = 0
+  let tentes = 0
   /** Retient ce géant s'il se monte et si son dessin n'est pas déjà dans le lot. */
   const essayer = (geant: Geant, profil: Profil): boolean => {
     const dessin = `${geant.dents} ${geant.pont} ${profil}`
     if (dessins.has(dessin)) return false
+    if (opt.bref && ++tentes > GEANTS_BREFS) {
+      placements = 0
+      return false
+    }
     const redresse = redresser(geant.elements)
     const habille = habiller(redresse, degagement(redresse, cat, opt.largeur))
     if (!habille) return false
