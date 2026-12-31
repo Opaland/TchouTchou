@@ -61,21 +61,23 @@ export function App() {
       }),
     [],
   )
+  // Le même circuit, retourné ou renommé, n'est pas un nouvel écran : la page reste où elle est.
+  const ficheOuverte = ouvert?.id ?? null
   // Chaque écran s'ouvre par le haut, même si l'on vient du bas d'une liste ; seul le retour d'une fiche rend sa place à la liste.
   useEffect(() => {
     // De retour sur la planche, elle se replace elle-même sur la vignette ouverte.
-    const planche = collection && !ouvert && !atelier && useMagasin.getState().vignette !== null
+    const planche = collection && ficheOuverte === null && !atelier && useMagasin.getState().vignette !== null
     const ajoute = parLeHaut.current
     parLeHaut.current = false
     if (ajoute) oublierPlace()
-    const veille = !ouvert && !atelier && !planche ? rendrePlace(laListe({ onglet, defis, collection, reves, croiser })) : null
+    const veille = ficheOuverte === null && !atelier && !planche ? rendrePlace(laListe({ onglet, defis, collection, reves, croiser })) : null
     // De retour sur un onglet : ce qui n'a pas servi ne servira plus.
-    if (!ouvert && !atelier && !defis && !collection && !reves && !croiser) oublierPlace()
+    if (ficheOuverte === null && !atelier && !defis && !collection && !reves && !croiser) oublierPlace()
     if (!veille && !planche) window.scrollTo(0, 0)
     // La carte ne reprend pas le focus : il va au titre, juste au-dessus du message.
     if (ajoute) document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
     return veille ?? undefined
-  }, [onglet, ouvert, atelier, defis, collection, reves, croiser])
+  }, [onglet, ficheOuverte, atelier, defis, collection, reves, croiser])
   useEffect(() => {
     nommerEcran(pieceOuverte && (ouvert || onglet === 'idees') ? 'Ma pièce' : atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : reves ? 'Circuits de rêve' : croiser ? 'Croiser deux trains' : ONGLETS.find((o) => o.id === onglet)?.nom)
   }, [onglet, ouvert, atelier, defis, collection, reves, croiser, pieceOuverte])

@@ -44,6 +44,7 @@ import { aUnTour } from './TrainPlan'
 import { Legende, Plan2D } from './Plan2D'
 import { poseDe } from './pose'
 import { typo } from './typo'
+import '../styles/fiche.css'
 import { compteImprime, nouvelleVueVoulue } from '../etat/preferences'
 import { MaPiece } from './MaPiece'
 import { ApresMontage, type Suite } from './ApresMontage'
@@ -418,10 +419,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </p>
         {mode === 'plan' && boutonTrain}
       </div>
-      <Miroir circuit={suivi} cat={cat} caisse={caisseConnue ? inventaire : null} retourner={auMiroir} />
       <Legende presents={infos.presents} />
-      <CadranDeLaFiche elements={suivi.elements} cat={cat} />
-      {infos.defauts.length === 0 && <NotesCircuit circuit={suivi} cat={cat} />}
       {croise && infos.defauts.length === 0 && (
         <p className="note">
           {typo('Dans un Y, le train change de côté : à chaque tour, il passe deux fois sur les deux Y. Ce circuit n’a pas encore été monté en entier avec de vrais rails.')}
@@ -458,15 +456,14 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <span>{typo(`Plus assez de place pour dessiner ${figuresSansPlace.quoi}.`)}</span>
         </p>
       )}
-      {piece && <DansLaPiece circuit={suivi} origine={circuit} cat={cat} piece={piece} largeur={cotes.largeur} auMiroir={auMiroir} />}
 
-      <div className="actions">
+      <Miroir circuit={suivi} cat={cat} caisse={caisseConnue ? inventaire : null} retourner={auMiroir}>
         <button ref={entreeDecor} type="button" className="bouton entree-decor" onClick={() => setDecorer(true)}>
           <DessinDecor genre="arbre" />
           Décorer
         </button>
         <BoutonMonte circuit={circuit} monte={monte} />
-      </div>
+      </Miroir>
       <Fete circuit={circuit} sansTrain={Boolean(train?.roule)} />
       {(monte || aRangerIci) && <ApresMontage circuit={circuit} choisir={setSuite} />}
       {/* Sous le plan et l'action : au-dessus, il pousserait les commandes du train hors de l'écran. */}
@@ -476,10 +473,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </p>
       )}
 
-      {infos.defauts.length === 0 && <JusquOu key={encoder(suivi)} circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} />}
-
       {manque && (
-        <div className="avis alerte" role="status">
+        <div className="avis alerte il-manque" role="status">
           <h2>Il manque des pièces dans la caisse</h2>
           {liste(infos.manque)}
           <button
@@ -498,7 +493,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
       <AjoutCaisse fiche={circuit.id} apresAnnulation={() => aSortirTitre.current?.focus()} />
 
-      <h2 ref={aSortirTitre} tabIndex={-1}>
+      <h2 ref={aSortirTitre} className="a-sortir" tabIndex={-1}>
         Les pièces à sortir
       </h2>
       {adapte && (
@@ -513,6 +508,21 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
       {liste(infos.besoin)}
 
+      {piece && <DansLaPiece circuit={suivi} origine={circuit} cat={cat} piece={piece} largeur={cotes.largeur} auMiroir={auMiroir} />}
+
+      <section className="pour-jouer" aria-labelledby="pour-jouer">
+        <h2 id="pour-jouer">Pour jouer et comprendre</h2>
+        {infos.defauts.length === 0 && <NotesCircuit circuit={suivi} cat={cat} />}
+        {infos.defauts.length === 0 && <JusquOu key={encoder(suivi)} circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} />}
+        <CadranDeLaFiche elements={suivi.elements} cat={cat} />
+        <div className="actions">
+          <button type="button" className="bouton" ref={versImage} onClick={() => setImage(true)}>
+            <Icone nom="images" />
+            Image et coloriage
+          </button>
+        </div>
+      </section>
+
       {/* Trop de tunnels posés : le tableau le compte comme la note, et dit ce qu'il en manque (issue 876). */}
       {caisseConnue && <CompteCaisse inventaire={inventaire} besoin={tunnelsEnTrop ? { ...infos.besoin, tunnel: portent + tunnelsALaMain } : infos.besoin} cat={cat} imprime={compteAussi} choisir={setCompteAussi} />}
       {/* Quand il manque des rails à celui-ci, on n'en propose pas un second. */}
@@ -525,6 +535,9 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <Icone nom="coeur" />
           {aime ? (coeur.arme ? 'Oui, retirer ce circuit' : 'Ne plus garder ce circuit') : 'Garder ce circuit'}
         </button>
+      </div>
+      {garde && <NomCircuit circuit={circuit} />}
+      <div className="actions">
         {/* L'atelier pose une voie à la fois : il ne sait pas repasser sur les Y d'un croisement. */}
         {!croise && (
           <button type="button" className="bouton" onClick={() => (dejaLui ? ouvrirAtelier() : enCours ? setDemande(true) : ouvrirAtelier(suivi, circuit))}>
@@ -539,7 +552,6 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           </button>
         )}
       </div>
-      {garde && <NomCircuit circuit={circuit} />}
       <p className="note note-ecart" role="status">
         {ecarte ? typo('Circuit écarté : ce tracé ne sera plus proposé. Vous le retrouvez en bas de « Mes circuits ».') : ''}
       </p>
@@ -567,10 +579,6 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       <div className="actions">
         <button type="button" className="bouton" onClick={() => window.print()}>
           {caisseConnue && compteAussi ? 'Imprimer le plan, la liste des pièces et le tableau' : 'Imprimer le plan et la liste des pièces'}
-        </button>
-        <button type="button" className="bouton" ref={versImage} onClick={() => setImage(true)}>
-          <Icone nom="images" />
-          Image et coloriage
         </button>
       </div>
       <Partage circuit={suivi} />

@@ -4,6 +4,7 @@ import { echantillonner, type Circuit } from '../../src/domaine/circuit'
 import { decorsDu } from '../../src/domaine/decor-suit'
 import type { DecorPose } from '../../src/domaine/decor-pose'
 import { manqueEnMiroir, pareilEnMiroir, poserEnMiroir, retourner } from '../../src/domaine/miroir'
+import { reprise } from '../../src/domaine/montage'
 import { decoder, encoder } from '../../src/domaine/partage'
 import { additionner, catalogue, COFFRETS, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { proposer, signature } from '../../src/domaine/solveur'
@@ -94,7 +95,7 @@ describe('dans la pièce', () => {
 })
 
 describe('le bouton « Miroir »', () => {
-  beforeEach(() => useMagasin.setState({ favoris: [], ouvert: null, marquage: null }))
+  beforeEach(() => useMagasin.setState({ favoris: [], ouvert: null, marquage: null, oublies: [], montage: null, rangement: null, defis: false, collection: false }))
   it('retourne le circuit ouvert, et le circuit gardé avec lui, sans toucher à son nom ni à ses dates', () => {
     const c = circuit(EN_L)
     const garde = { circuit: c, ajoute: 5, monte: { dernier: 9, fois: 2 } }
@@ -112,5 +113,90 @@ describe('le bouton « Miroir »', () => {
     useMagasin.setState({ ouvert: circuit(EN_L) })
     useMagasin.getState().retournerOuvert()
     expect(useMagasin.getState().favoris).toEqual([])
+  })
+
+  const gauche = (code: string, id = code): Circuit => ({ ...circuit(code), id })
+  /** Le même circuit, écrit à partir d'un autre rail. */
+  const TOURNE = EN_L.slice(3) + EN_L.slice(0, 3)
+  const etat = () => useMagasin.getState()
+  const garde = () => encoder(etat().favoris[0]!.circuit)
+
+  it('gardé puis retourné, il se rouvre retourné depuis « Idées », sous son identifiant ou un autre', () => {
+    useMagasin.setState({ favoris: [{ circuit: circuit(EN_L), ajoute: 5 }], ouvert: circuit(EN_L) })
+    etat().retournerOuvert()
+    for (const idee of [circuit(EN_L), gauche(TOURNE, 'idee')]) {
+      etat().ouvrir(null)
+      etat().ouvrir(idee)
+      expect(encoder(etat().ouvert!)).toBe(miroirDe(EN_L))
+      expect(etat().ouvert!.id).toBe(idee.id)
+    }
+    // Du même côté, une idée garde son écriture : le plan reste celui de sa carte.
+    etat().ouvrir(gauche(miroirDe(TOURNE), 'idee'))
+    expect(encoder(etat().ouvert!)).toBe(miroirDe(TOURNE))
+  })
+
+  it('ouvert sous un autre identifiant et une autre écriture, « Miroir » retourne le circuit gardé, avec les rails affichés', () => {
+    const avant = { circuit: { ...circuit(EN_L), nom: 'À Zoé' }, ajoute: 5, monte: { dernier: 9, fois: 2 } }
+    useMagasin.setState({ favoris: [avant], ouvert: gauche(TOURNE, 'partage-x') })
+    etat().retournerOuvert()
+    expect(etat().favoris).toEqual([{ ...avant, circuit: { ...avant.circuit, elements: etat().ouvert!.elements } }])
+    expect(garde()).toBe(miroirDe(TOURNE))
+  })
+
+  it('« Ne plus garder », « Miroir », « Garder » : c’est le sens affiché qui est gardé, avec ses dates', () => {
+    const autre = { circuit: circuit('GGGGGGGG'), ajoute: 6 }
+    useMagasin.setState({ favoris: [{ circuit: circuit(EN_L), ajoute: 5, monte: { dernier: 9, fois: 2 } }, autre], oublies: [], ouvert: circuit(EN_L) })
+    etat().basculerFavori(etat().ouvert!)
+    etat().retournerOuvert()
+    etat().basculerFavori(etat().ouvert!)
+    expect(etat().favoris).toEqual([{ circuit: etat().ouvert, ajoute: 5, monte: { dernier: 9, fois: 2 } }, autre])
+    expect(garde()).toBe(miroirDe(EN_L))
+  })
+
+  it('emmène le montage et le rangement en cours, aiguillages échangés ; un second « Miroir » rend tout', () => {
+    const code = 'YCGGGGYCGGGG'
+    const montage = { circuit: code, etape: 7, absentes: [0, 3], adapte: 'YCGGGGyCggGGG', appui: true as const, sansAppui: [2] }
+    const rangement = { circuit: code, adapte: 'YCGGGGyCggGGG', manque: { 'aiguillage-gauche': 1, 'courbe-grande': 2 }, faits: ['aiguillage-droit', 'droite-courte'] }
+    useMagasin.setState({ favoris: [], ouvert: circuit(code), montage, rangement })
+    etat().retournerOuvert()
+    const m = 'yCDDDDyCDDDD'
+    expect(encoder(etat().ouvert!)).toBe(m)
+    expect(etat().montage).toEqual({ ...montage, circuit: m, adapte: 'yCDDDDYCddDDD' })
+    expect(etat().rangement).toEqual({ circuit: m, adapte: 'yCDDDDYCddDDD', manque: { 'aiguillage-droit': 1, 'courbe-grande': 2 }, faits: ['aiguillage-gauche', 'droite-courte'] })
+    // Les rails échangés se retrouvent en rouvrant la fiche.
+    expect(reprise(etat().montage, etat().ouvert!)?.elements).toEqual(decoder('yCDDDDYCddDDD'))
+    etat().retournerOuvert()
+    expect(etat().montage).toEqual(montage)
+    expect(etat().rangement).toEqual(rangement)
+  })
+
+  it('le montage d’un autre circuit ne bouge pas', () => {
+    const montage = { circuit: 'GGGGGGGG', etape: 3, absentes: [] }
+    const rangement = { circuit: 'GGGGGGGG', faits: ['courbe-grande'] }
+    useMagasin.setState({ ouvert: circuit(EN_L), montage, rangement })
+    etat().retournerOuvert()
+    expect(etat().montage).toBe(montage)
+    expect(etat().rangement).toBe(rangement)
+  })
+
+  it('retourné sous une autre écriture, le circuit gardé ne perd pas le montage commencé sous la sienne', () => {
+    const montage = { circuit: EN_L, etape: 14, absentes: [2] }
+    useMagasin.setState({ favoris: [{ circuit: circuit(EN_L), ajoute: 5 }], ouvert: gauche(TOURNE, 'partage-x'), montage, rangement: null })
+    etat().retournerOuvert()
+    expect(garde()).toBe(miroirDe(EN_L))
+    expect(reprise(etat().montage, etat().favoris[0]!.circuit)?.etape).toBe(14)
+    etat().retournerOuvert()
+    expect(garde()).toBe(EN_L)
+    expect(etat().montage).toEqual(montage)
+  })
+
+  it('un ovale aux rails échangés, retourné : rouvert depuis « Idées », il a encore ses échanges', () => {
+    const ovale = 'LLGGGGLLGGGG'
+    const adapte = 'LLggGGGLLGGGG'
+    useMagasin.setState({ favoris: [{ circuit: circuit(ovale), ajoute: 5 }], ouvert: circuit(ovale), montage: { circuit: ovale, etape: 0, absentes: [], adapte }, rangement: null })
+    etat().retournerOuvert()
+    etat().ouvrir(null)
+    etat().ouvrir(circuit(ovale))
+    expect(encoder({ ...circuit(ovale), elements: reprise(etat().montage, etat().ouvert!)!.elements! })).toBe('LLddDDDLLDDDD')
   })
 })
