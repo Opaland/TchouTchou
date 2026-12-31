@@ -36,7 +36,7 @@ export function aUnTour(circuit: Circuit, cat: Catalogue): boolean {
  * dans celle où il roule, pour passer sous les voies des étages au-dessus et sur celle qui le porte.
  * `etages` : les couches entre les deux, la première pour le 1er étage d'un circuit qui en a au moins deux.
  */
-export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, roule: boolean): CouchesDuTrain {
+export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, roule: boolean, gabaritMin = GABARIT_MIN): CouchesDuTrain {
   const trajet = useMemo(() => creerTrajet(circuit, cat), [circuit, cat])
   const [modele] = useState(() => locomotive(lirePreferences().modele))
   const materiel = useMagasin((m) => m.materiel)
@@ -51,8 +51,8 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
   // grand circuit, la voie devient un fil et un train à l'échelle ne se verrait plus.
   const gabarit = useMemo(() => {
     const e = emprise(circuit, cat, largeur)
-    return Math.max(largeur, Math.max(e.largeur, e.profondeur) * GABARIT_MIN)
-  }, [circuit, cat, largeur])
+    return Math.max(largeur, Math.max(e.largeur, e.profondeur) * gabaritMin)
+  }, [circuit, cat, largeur, gabaritMin])
   const large = gabarit * 0.8
   // Longueur de chaque véhicule, et recul de son milieu par rapport au nez de la locomotive.
   const { longs, reculs } = useMemo(() => {

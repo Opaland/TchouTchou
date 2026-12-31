@@ -329,6 +329,13 @@ export function precipitations(scene: Scene, genre: 'pluie' | 'neige' | 'vent', 
     f.color2 = new Color4(0.93, 0.96, 1, 0.75)
     f.emitRate = max / 5.5
   }
+  // Au rendu économe, six fois moins de gouttes et de feuilles : plus grosses, elles se voient encore, sans calcul de plus.
+  if (qualite === 'econome' && genre === 'vent') {
+    f.minSize *= 1.5
+    f.maxSize *= 1.5
+  }
+  // Le trait d'une goutte est plus fin qu'un point d'écran : c'est en largeur qu'elle doit grossir.
+  if (qualite === 'econome' && pluie) f.minScaleX = f.maxScaleX = 5
   f.colorDead = new Color4(1, 1, 1, 0)
   f.blendMode = ParticleSystem.BLENDMODE_STANDARD
   f.preWarmStepOffset = 5

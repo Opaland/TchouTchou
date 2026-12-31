@@ -18,7 +18,8 @@ import { sensVoie, type SensVoie } from '../domaine/places'
 import { recordGarde, type Etoiles as Records } from '../progression'
 import { aiguillages } from '../domaine/reseau'
 import { distanceJusqua, endroit, longueurDe, longueurVehicule } from '../domaine/trains'
-import { AMBIANCES, DESSINS_AMBIANCES, garderAmbiance, lireAmbiance, NOMS_AMBIANCES } from '../ambiance'
+import { AMBIANCES, DESSINS_AMBIANCES, direAmbiance, garderAmbiance, lireAmbiance, NOMS_AMBIANCES } from '../ambiance'
+import { lireTheme } from '../theme'
 import { creerSceneJeu, VUES, type OptionsScene, type SceneJeu, type Vue } from '../rendu/scene'
 import { webglDisponible } from '../../babylon/socle'
 import { CarteFin, type Relais } from './CarteFin'
@@ -411,7 +412,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
     scene.current?.definirAmbiance(a)
     ambianceRef.current = a
     setAmbiance(a)
-    setMessage(NOMS_AMBIANCES[a])
+    setMessage(direAmbiance(a, lireTheme()))
   }, [ambiance])
   const klaxonner = useCallback(() => {
     setAConfirmer(false)

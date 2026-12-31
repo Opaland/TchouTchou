@@ -276,7 +276,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, vue, reg
     setPartition(!partition)
     if (!partition) amener()
   }
-  const changerAir = (air: Melodie, aLaMain: boolean) => garder(aLaMain ? { melodie: air, mesAirs: retenir(prefs.mesAirs, melodie ?? air, air, MES_AIRS) } : { melodie: air })
+  const changerAir = (air: Melodie, aLaMain: boolean) => garder(aLaMain ? { melodie: air, mesAirs: retenir(lirePreferences().mesAirs, melodie ?? air, air, MES_AIRS) } : { melodie: air })
   const avertir = () => {
     son.current?.avertir()
     scene.current?.avertir()
@@ -298,6 +298,12 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, vue, reg
       <div className="reglages-train" role="group" aria-label="Réglages de la vue">
         {/* En haut de l'image : c'est ce qu'on voit d'elle sans défiler. */}
         <p className="en-chantier" role="status">{typo('En chantier : des boutons manquent.')}</p>
+        {/* À la place de la bannière : posée par-dessus l'image, elle cachait six secondes les compteurs, « Gare » et la petite carte. */}
+        {avis && (
+          <p className="aide info en-chantier" role="status">
+            {typo(avis)}
+          </p>
+        )}
         <button type="button" className="rond" aria-pressed={sonAllume} aria-label="Son" title={toutCoupe ? 'Le son est coupé dans Réglages' : prefs.son ? 'Couper le son' : 'Mettre le son'} onClick={(e) => uneFois(e, basculerSon)}>
           <Icone nom={sonAllume ? 'son' : 'muet'} />
         </button>
@@ -360,11 +366,6 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, vue, reg
           </div>
           {!auPupitre && toutVoir}
         </div>
-      )}
-      {avis && (
-        <p className="aide info" role="status">
-          {typo(avis)}
-        </p>
       )}
     </div>
   )
