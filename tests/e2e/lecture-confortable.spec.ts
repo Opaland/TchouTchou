@@ -167,6 +167,8 @@ for (const [nom, aller] of ECRANS)
     await page.setViewportSize({ width: 320, height: 640 })
     await semerAChaqueChargement(page, ETAT)
     await allumer(page)
+    // La porte tire son nombre au hasard : toujours le plus long, « quatre-vingt-treize ».
+    if (nom === 'La porte des Réglages') await page.addInitScript(() => { Math.random = () => 0.999 })
     await page.goto('/')
     await aller(page)
     const vu = await relever(page)

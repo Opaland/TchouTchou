@@ -27,58 +27,69 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 #### Nouveautés
 
-- **« Boucher le trou », dans l’atelier.** L’application dit de combien est le vide entre
-  les deux bouts de la voie, et dessine jusqu’à trois façons de le combler avec les rails
-  de la caisse. On regarde, puis on touche celle qu’on veut. Si la caisse ne suffit pas,
-  elle dit quels rails il faudrait et où ils iraient (issue 64).
-- **Un rail se jette hors du tapis.** Dans l’atelier, on le tire dehors et il retombe dans
-  la caisse ; « Annuler » le remet. Dans « Décorer », la vache et la gare tournent quand
-  on les touche (issue 90).
+- **« Boucher le trou », dans l’atelier.** L’application dit de combien est le vide
+  entre les deux bouts de la voie, et dessine jusqu’à trois façons de le combler avec
+  les rails de la caisse. On regarde, puis on touche celle qu’on veut. Si la caisse ne
+  suffit pas, elle cherche d’abord avec un ou deux rails de plus et montre où ils
+  iraient (issue 64).
+- **Un rail se jette hors du tapis.** Dans l’atelier, on le tire dehors et il retombe
+  dans la caisse ; « Annuler » le remet. Un doigt qui tremble choisit le rail sans le
+  jeter, et avec « Appuis lents » on passe par « Retirer ce rail ». Dans « Décorer », la
+  vache et la gare tournent quand on les touche (issue 90).
 - **« Pourquoi ça ferme ? »** Un petit cadran montre de combien le train a tourné : huit
-  grandes courbes font un rond. La carte l’explique en phrases courtes, dans l’atelier et
-  sur la fiche d’un circuit (issue 56).
+  grandes courbes font un rond. La carte l’explique en phrases courtes, dans l’atelier
+  et sur la fiche d’un circuit (issue 56).
 - **La longueur, la durée du tour et trois notes** sur la fiche d’un circuit : amusant,
   rapide, tournis. Les idées se rangent : le plus long, le plus court ou le plus calme
   d’abord (issue 49).
-- **« Miroir » retourne un circuit** : ce qui tournait à gauche tourne à droite. Quand un
-  meuble gêne dans « Ma pièce », l’application l’essaie d’elle-même. S’il faut alors un
-  autre aiguillage, elle le dit (issue 50).
-- **« Jusqu’où va ton circuit ? »** L’enfant devine s’il faut plus ou moins de dix
-  locomotives, puis la réponse vient en locomotives et en centimètres. Une feuille
-  s’imprime pour mesurer les vrais rails (issue 85).
-- **Des étiquettes pour les bacs de rails.** « Mes rails » prépare une planche à découper :
-  chaque pièce à sa vraie taille, en noir et blanc, avec le nombre attendu (issue 52).
-- **Le circuit à colorier.** « Image et coloriage », sur la fiche, le dessine en contours,
-  en plan net ou en bois, à imprimer ou à enregistrer à sa vraie taille (issue 54).
+- **« Miroir » retourne un circuit** : ce qui tournait à gauche tourne à droite. Quand
+  un meuble gêne dans « Ma pièce », l’application l’essaie d’elle-même. S’il faut alors
+  un autre aiguillage, elle le dit. Le circuit gardé, le montage et le rangement en
+  cours suivent (issue 50).
+- **« Jusqu’où va ton circuit ? »** Un dessin montre le mur, le circuit et ce qu’on
+  mesure. L’enfant devine s’il faut plus ou moins de dix locomotives, puis la réponse
+  vient en locomotives et en centimètres. Une feuille s’imprime pour mesurer les vrais
+  rails (issue 85).
+- **Des étiquettes pour les bacs de rails.** « Mes rails » prépare une planche à
+  découper : chaque pièce à sa vraie taille, en noir et blanc, avec le nombre attendu
+  (issue 52).
+- **Le circuit à colorier.** « Image et coloriage », sur la fiche, le dessine en
+  contours, en plan net ou en bois, à imprimer ou à enregistrer à sa vraie taille (issue
+  54).
 - **Le plan imprimé porte les numéros du montage** et une échelle, sur fond blanc. Un
-  circuit de plus d’un mètre cinquante de profondeur environ a une seconde feuille, pour
-  que son plan se lise (issue 30, en partie).
+  numéro qui ne tient pas sur sa pièce est à côté, relié par un trait. Un circuit de
+  plus d’un mètre cinquante de profondeur environ a une seconde feuille, pour que son
+  plan se lise (issue 30, en partie).
 - **Le coin des parents.** Pendant le montage, une carte fermée au départ vous propose
-  trois phrases à dire, tirées du circuit, avec leur réponse (issue 57).
-- **« Ranger les pièces ».** Une fois le circuit monté, l’enfant touche chaque image quand
-  ses pièces sont dans la caisse. On peut s’arrêter et reprendre plus tard.
+  trois phrases à dire, tirées du circuit, avec leur réponse. Sur un tout petit
+  téléphone, elle n’apparaît pas : la place va aux boutons de l’enfant (issue 57).
+- **« Ranger les pièces ».** Une fois le circuit monté, l’enfant touche chaque image
+  quand ses pièces sont dans la caisse. On peut s’arrêter et reprendre plus tard.
 - **« Donne-moi une mission ».** Quatre étapes en images à jouer avec le vrai train, à
-  cocher à l’écran ou sur le papier. Une mission ne demande que ce que vous avez
-  (issue 74).
-- **Le bilan de la caisse.** « Faire le bilan » dit ce qui reste toujours de côté, quelle
-  sorte de rail bloque les autres, et ce qui ne changerait rien d’avoir en plus (issue 78).
-- **« Quelle est cette pièce ? »** Tapez la longueur d’un rail en millimètres,
-  l’application dit lequel c’est et l’ajoute. Pour les courbes, un gabarit s’imprime à
+  cocher à l’écran ou sur le papier. Le haut-parleur lit l’étape à faire. Une mission ne
+  demande que ce que vous avez (issue 74).
+- **Le bilan de la caisse.** « Faire le bilan » dit ce qui est resté de côté dans les
+  circuits essayés, quelle sorte de rail bloque les autres, et ce qui ne changerait rien
+  d’avoir en plus (issue 78).
+- **« Quelle est cette pièce ? »** Tapez la longueur d’un rail en centimètres,
+  l’application dit lequel c’est et l’ajoute. Si aucun rail connu ne correspond, elle
+  prévient de ne pas le mélanger aux autres. Pour les courbes, un gabarit s’imprime à
   taille réelle (issue 81).
 - **Chaque pièce dit son nom.** On touche son dessin dans « Mes rails », sur la fiche ou
   dans « Décorer ». Sans voix française, ou son coupé, rien ne parle (issue 42).
 - **« Jeu tranquille ».** Une case des Réglages cache les défis, la collection, les
-  drapeaux « Monté » et les comptes. Rien n’est effacé. « Chef de gare » garde ses étoiles
-  (issue 43).
-- **« Lecture confortable ».** Une case des Réglages met les écrans sur fond crème, en gris
-  très foncé, avec des lettres et des lignes plus espacées (issue 88).
-- **Un nom pour chaque circuit gardé.** « Renommer », sur sa carte et sa fiche : le nom le
-  suit partout, jusque dans le lien et la copie de secours.
-- **Une « vue douce » dans la locomotive.** L’escargot ralentit le train, garde l’horizon
-  droit et élargit l’image, au casque aussi. Elle est allumée d’office si l’appareil
-  demande « moins d’animations » (issue 45).
-- **Des surprises dans le paysage en relief.** De temps en temps, un arc-en-ciel, un robot,
-  un petit dinosaure ou un ours en pique-nique. Rien à gagner, aucun bruit, et rien si
+  drapeaux « Monté » et les comptes. Rien n’est effacé, et la mission et le rangement
+  restent proposés. « Chef de gare » garde ses étoiles (issue 43).
+- **« Lecture confortable ».** Une case des Réglages met les écrans sur fond crème, en
+  gris très foncé, avec des lettres et des lignes plus espacées (issue 88).
+- **Un nom pour chaque circuit gardé.** « Renommer », sur sa carte et sa fiche : le nom
+  le suit partout, jusque dans le lien et la copie de secours.
+- **Une « vue douce » dans la locomotive.** L’escargot ralentit le train, garde
+  l’horizon droit et élargit l’image, au casque aussi. Elle est allumée d’office si
+  l’appareil demande « moins d’animations » (issue 45).
+- **Des surprises dans le paysage en relief.** De temps en temps, un arc-en-ciel, un
+  robot, un petit dinosaure ou un ours en pique-nique, là où on les voit en entier : ils
+  sont plus rares sur un petit téléphone. Rien à gagner, aucun bruit, et rien si
   l’appareil demande « moins d’animations » (issue 89).
 
 Rien de tout cela n’a encore été essayé sur un vrai téléphone, un vrai casque ou une vraie
@@ -86,10 +97,13 @@ imprimante.
 
 #### Corrections
 
-- **Un nom de caisse ou de circuit** venu d’un fichier ou d’un lien ne peut plus contenir
-  de caractères invisibles (issue 983).
-- **La feuille imprimée** ne coupe plus la liste ni le tableau entre deux pages, et n’écrit
-  plus deux fois ce qui manque.
+- **Un nom de caisse ou de circuit** venu d’un fichier ou d’un lien ne peut plus
+  contenir de caractères invisibles (issue 983).
+- **La feuille imprimée** ne coupe plus la liste ni le tableau entre deux pages, et
+  n’écrit plus deux fois ce qui manque.
+- **Sur la fiche d’un circuit**, « Les pièces à sortir » vient juste après les boutons ;
+  les notes, les devinettes et le coloriage sont plus bas, sous « Pour jouer et
+  comprendre ».
 
 ### Le moteur
 
@@ -97,19 +111,19 @@ imprimante.
 
 - Il propose plusieurs raccords différents pour fermer une voie, et compte les rails qui
   manquent.
-- Il retourne un circuit en miroir, et dit sa portée, la durée de son tour et de combien le
-  train a tourné.
-- Il reconnaît un rail à sa longueur, et compare de grands circuits pour dire ce qui dort
-  dans la caisse.
-- Il trouve les endroits du circuit où envoyer le train, et trois phrases à dire pendant le
-  montage.
+- Il retourne un circuit en miroir, et dit sa portée, la durée de son tour et de combien
+  le train a tourné.
+- Il reconnaît un rail à sa longueur, et compare de grands circuits pour dire ce qui
+  dort dans la caisse.
+- Il trouve les endroits du circuit où envoyer le train, et trois phrases à dire pendant
+  le montage.
 
 #### Préparations techniques
 
 - Contours des pièces, numéros du montage, mise en page des étiquettes, vue douce et
   surprises se calculent à part, chacun avec ses tests.
-- La copie de secours emporte les deux nouvelles cases des Réglages ; une copie d’avant se
-  lit toujours. Le rangement en cours reste sur l’appareil.
+- La copie de secours emporte les deux nouvelles cases des Réglages ; une copie d’avant
+  se lit toujours. Le rangement en cours reste sur l’appareil.
 
 ## 1.15.0 — 30 décembre 2026
 

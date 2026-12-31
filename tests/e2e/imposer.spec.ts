@@ -49,6 +49,8 @@ test('cinq tunnels : chaque idée les porte, « D’autres idées » aussi, et l
   await page.getByRole('button', { name: 'D’autres idées' }).click()
   await toutesAnnoncent(page, /5.tunnels ✓/)
   await cartes(page).first().getByRole('button', { name: /^Ouvrir le circuit/ }).click()
+  // La première idée s'ouvre en relief ; le plan imprimé, caché, ne se calcule plus qu'à l'impression.
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
   await expect(page.locator('.fiche .plan [data-habit="tunnel"]')).toHaveCount(5)
   await expect(page.locator('.liste-pieces li').filter({ hasText: 'Tunnel' }).first()).toContainText('5')
   await expect(page.getByText('Les toits violets, sur le plan')).toBeVisible()
