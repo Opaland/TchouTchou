@@ -218,6 +218,25 @@
   .jeu-aiguillages button, .jeu-trains button { min-height: 2.6rem; }
 }
 
+/* Téléphone debout, niveau à aiguillages : chaque rangée du bas tient sur une ligne, à la taille d'un petit doigt.
+   Sans cela, cinq aiguillages faisaient deux rangées, ou n'en avaient qu'une à moitié visible (issue 774).
+   En pixels : à texte agrandi, les boutons passent à la ligne au lieu de se couper. */
+@media (max-width: 30rem) and (max-aspect-ratio: 3/2) {
+  .jeu-partie.aiguillee .jeu-bas { gap: 3px; padding-inline: 4px; }
+  .jeu-partie.aiguillee :is(.jeu-aiguillages, .jeu-commandes) { gap: 2px; align-self: stretch; }
+  .jeu-partie.aiguillee .jeu-aiguillages button { min-width: 60px; min-height: 60px; justify-content: center; padding: 0; gap: 0; }
+  .jeu-partie.aiguillee .jeu-commandes button { flex: 1 1 60px; min-width: min-content; min-height: 60px; padding-inline: 0; font-size: 0.64rem; }
+  .jeu-partie.aiguillee .jeu-trains button { min-height: 3rem; }
+}
+/* 320 px : « Doucement » tient encore dans ses 60 px, et les cinq commandes sur une rangée. */
+@media (max-width: 22rem) and (max-aspect-ratio: 3/2) {
+  .jeu-partie.aiguillee .jeu-commandes button { font-size: 0.54rem; }
+}
+/* La table cède la place qu'il faut aux trois rangées, sur les téléphones les plus courts. */
+@media (max-height: 40rem) and (max-aspect-ratio: 3/2) {
+  .jeu-partie.aiguillee:not(.finie) .jeu-scene { flex-basis: 6.8rem; min-height: 6.8rem; }
+}
+
 /* Écran large et bas (téléphone couché, petit ordinateur) : la table à gauche, les commandes à droite. */
 @media (max-height: 40rem) and (min-aspect-ratio: 3/2) {
   .jeu-partie { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; grid-template-rows: auto auto minmax(7rem, 1fr); }
