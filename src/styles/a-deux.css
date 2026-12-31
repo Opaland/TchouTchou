@@ -1,0 +1,20 @@
+/* Monter à deux ou à trois (issue 87). Une colonne par personne : la hauteur ne change pas quand les rôles tournent. */
+.equipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.8rem), 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.equipe li { display: grid; justify-items: center; align-content: start; gap: 0.1rem; min-width: 0; padding: 0.3rem 0.15rem; border: 2px solid var(--vert); border-radius: 0.8rem; background: #fff; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+.equipe .icone { width: 1.6rem; height: 1.6rem; }
+/* Suit la largeur sur un petit téléphone : un prénom de douze lettres tient dans sa colonne. */
+.equipe strong { font-size: clamp(0.7rem, 4vw, 1.05rem); }
+.equipe span { font-size: clamp(0.65rem, 3.6vw, 0.9rem); font-weight: 700; }
+.equipe small { font-size: 0.8rem; color: var(--sourd); }
+/* Petit écran : le dessin, le prénom et le rôle suffisent ; ce que fait le rôle reste lu par un lecteur d'écran. */
+@media (max-width: 26rem) { .equipe small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* Le plan cède la place à l'équipe : « Pièce posée » reste sous le doigt. */
+.montage:has(.equipe):not(:has(.bilan)) .tapis { height: min(24dvh, 24rem); }
+
+.a-deux summary { min-height: 60px; display: flex; align-items: center; font-weight: 700; color: var(--vert); cursor: pointer; }
+.a-deux summary::before { content: '▸'; margin-right: 0.5rem; }
+.a-deux[open] summary::before { content: '▾'; }
+.a-deux form { display: grid; gap: 0.75rem; max-width: 34rem; }
+.a-deux label { display: grid; gap: 0.25rem; font-weight: 700; }
+.a-deux input { min-height: 60px; min-width: 0; width: 100%; padding: 0 0.75rem; font: inherit; border: 2px solid var(--vert); border-radius: 0.8rem; }
+.a-deux .actions button { min-height: 60px; }
