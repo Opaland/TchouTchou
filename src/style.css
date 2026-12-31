@@ -630,6 +630,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 h1, h2, h3 { overflow-wrap: anywhere; }
 /* Comptage par photo. */
 .cache { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); }
+/* Ajouté au bout de la page : ancré en haut, sinon il l'allonge d'un pixel et elle défile. */
+#annonce-confirmer { position: fixed; top: 0; left: 0; }
 label.bouton { cursor: pointer; position: relative; }
 label.bouton:focus-within { outline: 3px solid var(--bleu); outline-offset: 3px; box-shadow: 0 0 0 7px var(--blanc); }
 label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
@@ -1166,6 +1168,11 @@ main:has(.atelier) { padding-bottom: 0; }
   /* « Annuler » se range à droite, hors du doigt qui vient de toucher « On l'a monté ! ». */
   .montage .fete.avis { grid-template-columns: minmax(0, 1fr) auto; }
   .montage .fete.avis > .bouton { align-self: start; }
+  /* Des pièces manquent : le train de la fête rétrécit, la ligne de plus ne pousse pas la sortie hors de l'écran. */
+  .montage .fete:has(.rappel) .decor { height: 3.4rem; }
+  .montage .fete:has(.rappel) .fanion { font-size: 3.1rem; }
+  .montage .fete:has(.rappel) .convoi { font-size: 2.5rem; }
+  .montage .fete .rappel { font-size: 0.875rem; line-height: 1.25; }
 }
 /* Téléphone court : le plan rend de la hauteur pour que « Je ne la trouve pas » reste dans l'écran. */
 @media (max-width: 36rem) and (max-height: 45rem) {
@@ -1437,7 +1444,8 @@ main:has(.atelier) { padding-bottom: 0; }
   .decorer { max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 0.75rem; }
   .decorer h1, .decorer .consigne { grid-column: 2; }
   .decorer .tapis { grid-column: 1; grid-row: 1 / span 3; height: calc(100dvh - 3rem); min-height: min(14rem, calc(100dvh - 1rem)); }
-  .decorer .decors-a-poser { grid-column: 2; align-self: start; }
+  /* Demi-largeur : l'écart se resserre, sinon « Passage » sort de son bouton. */
+  .decorer .decors-a-poser { grid-column: 2; align-self: start; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(max(3.4rem, (100% - 1.7rem) / 5), 1fr)); }
   .decorer .decors-a-poser button { font-size: 0.85rem; }
 }
 .en-attente { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
