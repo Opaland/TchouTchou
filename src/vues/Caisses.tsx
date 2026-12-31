@@ -27,7 +27,7 @@ interface NomEnAttente {
  * Un nom à taper, puis à valider : le champ garde ce qu'on tape, un nom déjà pris se dit et ne change rien.
  * `avant` : ce qui doit se faire d'abord ; faux, on ne valide pas.
  */
-function Nommer({ nom, depart, bouton, valider, avant, ref }: { nom: string; depart: string; bouton: string; valider: (nom: string) => boolean; avant?: () => boolean; ref?: Ref<NomEnAttente> }) {
+function Nommer({ nom, depart, bouton, valider, avant, frappe, ref }: { frappe?: (texte: string) => void; nom: string; depart: string; bouton: string; valider: (nom: string) => boolean; avant?: () => boolean; ref?: Ref<NomEnAttente> }) {
   const [texte, setTexte] = useState(depart)
   const [refus, setRefus] = useState(false)
   // Le nom gardé a changé : le champ le montre, sauf si l'on est en train d'en taper un autre.
@@ -70,6 +70,7 @@ function Nommer({ nom, depart, bouton, valider, avant, ref }: { nom: string; dep
         aria-describedby={refus ? `${id}-refus` : undefined}
         onChange={(e) => {
           setTexte(couperNom(e.target.value, NOM_CAISSE_MAX))
+          frappe?.(e.target.value)
           setRefus(false)
         }}
       />
@@ -146,6 +147,20 @@ export function Caisses({ change, ref }: { change: () => void; ref?: Ref<GestesC
       return () => cancelAnimationFrame(image)
     }
   }, [idCaisse, demande, caisseSupprimee, arriver])
+
+  /** Le nom en cours de frappe, et sa caisse : une autre fenêtre peut en ouvrir une autre sous nos doigts (issue 984). */
+  const tape = useRef<{ id: number; texte: string } | null>(null)
+  useEffect(() => {
+    const t = tape.current
+    if (!t || t.id === idCaisse) return
+    tape.current = null
+    const s = useMagasin.getState()
+    const nomTape = nomPropre(t.texte, NOM_CAISSE_MAX)
+    // Changée d'ici, la caisse a déjà pris son nom.
+    if (s.autresCaisses.find((c) => c.id === t.id)?.nom === nomTape || !s.nommerRangee(t.id, t.texte)) return
+    setDit(typo(`Une autre fenêtre a ouvert « ${nomVisible(s.nomCaisse)} ». Le nom « ${nomTape} » est enregistré.`))
+    setMontre(true)
+  }, [idCaisse])
 
   /** Après un changement de caisse : ce qui est ouvert maintenant se dit. */
   const direOuverte = (debut = '') => {
@@ -228,6 +243,7 @@ export function Caisses({ change, ref }: { change: () => void; ref?: Ref<GestesC
           <Nommer
             key={idCaisse}
             ref={nomEnAttente}
+            frappe={(texte) => (tape.current = { id: idCaisse, texte })}
             nom="Nom de cette caisse"
             depart={nomCaisse}
             bouton="Enregistrer le nom"
@@ -260,7 +276,7 @@ export function Caisses({ change, ref }: { change: () => void; ref?: Ref<GestesC
             <p>{typo(`Vingt caisses, c’est le plus que l’application garde.`)}</p>
           )}
           <p className="note">
-            {typo('Chaque caisse a ses rails, ses trains et son « Annuler ». Les circuits gardés, le montage en cours, la pièce et les réglages servent à toutes. Les noms restent sur cet appareil et dans votre copie de secours : pas de nom d’enfant, par prudence.')}
+            {typo('Chaque caisse a ses rails, ses trains et son « Annuler ». Les circuits gardés, le montage en cours, la pièce et les réglages servent à toutes. Les noms restent sur cet appareil et dans votre copie de secours, et s’impriment sur vos feuilles : pas de nom d’enfant, par prudence.')}
           </p>
           {plusieurs && !demande && (
             <button type="button" className="bouton discret" ref={boutonSupprimer} onClick={() => setASupprimer(idCaisse)}>

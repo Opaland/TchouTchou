@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import { direQuOnAttend, siAttendueAilleurs } from './autreFenetre'
+import { retenirLaPage } from './avantDePartir'
 import { catalogue, COTES_DEFAUT, type Inventaire, type TypePiece } from '../domaine/pieces'
 import { assainirComptage, PHOTOS_MAX, QUANTITE_MAX, type Comptage, type Echec, type ImageEnvoyee } from '../ia/comptage'
 import { reduire } from '../ia/photo'
@@ -115,9 +117,14 @@ function garderVerse(v: Verse | null) {
   }
 }
 
+let seTaire = () => undefined as void
 function marquerEnvoi(parti: boolean) {
+  seTaire()
+  // Chaque envoi a sa marque : une autre fenêtre qui en attend un autre ne passe pas pour celle-ci.
+  const envoi = `${Date.now()}-${Math.random()}`
+  seTaire = parti ? direQuOnAttend(NOM_ENVOI, envoi) : () => undefined
   try {
-    if (parti) session()?.setItem(NOM_ENVOI, '1')
+    if (parti) session()?.setItem(NOM_ENVOI, envoi)
     else session()?.removeItem(NOM_ENVOI)
   } catch {
     // Idem.
@@ -141,11 +148,11 @@ function relire(nom: string): Verse | null {
 }
 
 /** La marque reste jusqu'à « Compris », ou au comptage suivant : rechargée deux fois, la page le dit encore. */
-function envoiPerdu(): boolean {
+function envoiPerdu(): string | null {
   try {
-    return session()?.getItem(NOM_ENVOI) === '1'
+    return session()?.getItem(NOM_ENVOI) ?? null
   } catch {
-    return false
+    return null
   }
 }
 
@@ -154,6 +161,7 @@ const VIDE = { ouvert: false, photos: [], etape: 'choix' as const, souci: null, 
 
 let prochain = 1
 let enCours: AbortController | null = null
+const perdu = envoiPerdu()
 const gardee = relire(NOM_RELECTURE)
 const verseeGardee = relire(NOM_VERSE)
 
@@ -165,7 +173,7 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
   souci: null,
   trop: false,
   ecartes: 0,
-  interrompue: envoiPerdu() ? 'rechargement' : null,
+  interrompue: perdu ? 'rechargement' : null,
   debut: null,
   resultat: gardee?.resultat ?? null,
   quantites: gardee?.quantites ?? {},
@@ -292,3 +300,10 @@ export const useComptage = create<EtatComptage>()((set, get) => ({
   },
   signalerHorsLigne: () => set({ souci: 'horsligne' }),
 }))
+
+if (perdu)
+  siAttendueAilleurs(NOM_ENVOI, perdu, () => {
+    if (useComptage.getState().interrompue === 'rechargement') useComptage.getState().accuserPerte()
+  })
+
+retenirLaPage(() => useComptage.getState().etape === 'attente' || useComptage.getState().photos.length > 0, useComptage.subscribe)

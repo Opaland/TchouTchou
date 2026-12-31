@@ -223,7 +223,7 @@ test('deux photos comptées, relues, corrigées puis ajoutées à la caisse, et 
   expect(tailles).toEqual([[2016, 1512], [1600, 1200]])
 
   // La relecture : quantités additionnées, confiance la plus basse (même annoncée en premier), remarque située.
-  await expect(page.getByText('17 pièces trouvées')).toBeVisible()
+  await expect(page.getByText('17 pièces dans ce comptage')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Photos', exact: true })).toBeVisible()
   await expect(page.locator('.photos.petites img')).toHaveCount(2)
   await expect(nombre(page, 'Droite longue')).toHaveValue('6')
@@ -766,7 +766,7 @@ test('une analyse payée n’est pas perdue en changeant d’onglet, ni en recha
   await expect(nombre(page, 'Arbre')).toHaveValue('')
   await nombre(page, 'Arbre').pressSequentially('12')
   await expect(nombre(page, 'Arbre')).toHaveValue('12')
-  await expect(page.getByText('162 pièces trouvées')).toBeVisible()
+  await expect(page.getByText('162 pièces dans ce comptage')).toBeVisible()
 
   // Le menu pendant la relecture, puis retour : la relecture et ses corrections sont là.
   await onglet(page, 'Réglages').click()

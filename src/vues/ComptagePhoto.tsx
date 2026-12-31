@@ -4,7 +4,7 @@ import { catalogue, type TypePiece } from '../domaine/pieces'
 import { useCle, viserCle } from '../etat/cle'
 import { useComptage, type Souci } from '../etat/comptage'
 import { useMagasin } from '../etat/magasin'
-import { PHOTOS_MAX, type Confiance } from '../ia/comptage'
+import { QUANTITE_MAX, PHOTOS_MAX, type Confiance } from '../ia/comptage'
 import { suivreBarre } from './barreCollee'
 import { ChampNombre } from './ChampNombre'
 import { tirerCode } from './codeAdulte'
@@ -128,7 +128,7 @@ function Ligne({ piece, quantite, confiance, regler }: { piece: TypePiece; quant
         <button type="button" aria-label={`Retirer une pièce : ${piece.nom}`} disabled={quantite === 0} onClick={() => regler(quantite - 1)}>
           −
         </button>
-        <ChampNombre valeur={quantite} nom={`Nombre de pièces : ${piece.nom}`} regler={regler} />
+        <ChampNombre valeur={quantite} max={QUANTITE_MAX} nom={`Nombre de pièces : ${piece.nom}`} regler={regler} />
         <button type="button" aria-label={`Ajouter une pièce : ${piece.nom}`} onClick={() => regler(quantite + 1)}>
           +
         </button>
@@ -297,7 +297,7 @@ export function ComptagePhoto() {
         <p className="chapo">
           {trouve === 0
             ? 'Aucune pièce reconnue. Reprenez les photos, ou comptez à la main.'
-            : `${pluriel(trouve, 'pièce')} trouvée${trouve > 1 ? 's' : ''}. Corrigez ce qui ne va pas avant d’ajouter à la caisse.`}
+            : `${pluriel(trouve, 'pièce')} dans ce comptage. Corrigez ce qui ne va pas avant d’ajouter à la caisse.`}
         </p>
         <Vignettes retirable={false} />
         {resultat.remarques.length > 0 && (
