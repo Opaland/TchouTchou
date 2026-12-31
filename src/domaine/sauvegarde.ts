@@ -62,6 +62,8 @@ export interface CaisseRangee {
 }
 
 export const CAISSES_MAX = 20
+/** On n'en crée pas plus de `CAISSES_MAX`, mais deux fenêtres peuvent dépasser ce nombre à elles deux : celles-là se relisent toutes. */
+const CAISSES_LUES_MAX = 2 * CAISSES_MAX
 export const NOM_CAISSE_MAX = 24
 
 export interface Donnees {
@@ -181,6 +183,12 @@ function familles(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^[a-z]{1,20}$/.test(x)).slice(-RECENTES_MAX) : []
 }
 
+/** Ce qui a déjà été montré, relu de l'appareil ; vide si rien n'est lisible. */
+export function memoireSaine(v: unknown): { dejaVus: string[]; recentes: string[] } {
+  const o = objet(v)
+  return { dejaVus: signatures(o?.dejaVus), recentes: familles(o?.recentes) }
+}
+
 function objet(v: unknown): Record<string, unknown> | null {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null
 }
@@ -294,7 +302,7 @@ function caissesRangees(v: unknown, ouverte: number): CaisseRangee[] {
       const avant = inventaireSain(o.avant)
       return [{ id, nom: nomDeCaisse(o.nom), inventaire: inventaire(o.inventaire), materiel: assainirMateriel(o.materiel), avant, materielAvant: avant ? materielSain(o.materielAvant) : null, plusAvant: avant ? avantsSains(o.plusAvant) : [] }]
     })
-    .slice(0, CAISSES_MAX - 1)
+    .slice(0, CAISSES_LUES_MAX - 1)
 }
 
 function ancienneEspace(v: unknown): Piece | null {

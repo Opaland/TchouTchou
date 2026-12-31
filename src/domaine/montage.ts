@@ -105,11 +105,18 @@ export interface Avancement {
 const LETTRES_CIRCUIT = new RegExp(`^[${Object.keys(LETTRES).join('')}]{1,${MAX_PIECES}}$`)
 
 /** Remet d'aplomb un avancement lu sur l'appareil ; `null` s'il n'y a rien à reprendre. */
+/** Ce qui ne change jamais quand on échange un rail contre un autre : le tour que fait la voie, et ses rampes dans l'ordre. */
+function allure(code: string): string {
+  const elements = decoder(code) ?? []
+  const virage = elements.reduce((s, e) => s + (e.piece === 'courbe-grande' ? 2 : e.piece === 'courbe-petite' ? 1 : 0) * (e.sens ?? 1), 0)
+  return `${virage} ${elements.filter((e) => e.piece === 'rampe').map((e) => e.sens ?? 1).join()}`
+}
+
 export function assainirAvancement(v: unknown): Avancement | null {
   if (typeof v !== 'object' || v === null) return null
   const { circuit, etape, absentes, adapte: lu, appui: pose, sansAppui: sans } = v as Record<string, unknown>
   if (typeof circuit !== 'string' || !LETTRES_CIRCUIT.test(circuit)) return null
-  const adapte = typeof lu === 'string' && LETTRES_CIRCUIT.test(lu) && lu !== circuit ? lu : undefined
+  const adapte = typeof lu === 'string' && LETTRES_CIRCUIT.test(lu) && lu !== circuit && allure(lu) === allure(circuit) ? lu : undefined
   const appui = pose === true
   // À zéro, rien n'est posé : ce n'est pas un montage en cours, sauf si l'on a déjà échangé un rail ou passé un appui.
   if (typeof etape !== 'number' || !Number.isInteger(etape) || etape < (adapte || appui ? 0 : 1) || etape > (adapte ?? circuit).length) return null
