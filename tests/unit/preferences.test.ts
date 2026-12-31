@@ -47,3 +47,12 @@ describe('navigation privée : l’appareil refuse d’écrire', () => {
     expect(lirePreferences().modele).toBe('electrique')
   })
 })
+
+describe('le temps choisi dans la nouvelle vue', () => {
+  it('reste sur l’appareil ; un mot inconnu vaut beau temps', () => {
+    ecrirePreferences({ ...lirePreferences(), meteo: 'vent' })
+    expect(lirePreferences().meteo).toBe('vent')
+    localStorage.setItem(CLE_TRAIN, JSON.stringify({ meteo: 'grêle' }))
+    expect(lirePreferences().meteo).toBeUndefined()
+  })
+})

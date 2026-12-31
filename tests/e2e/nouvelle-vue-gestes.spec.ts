@@ -287,7 +287,7 @@ for (const { nom, taille, texte } of [
     await expect(toutVoir(page)).toBeVisible()
     expect(await page.locator('.levier').boundingBox()).toEqual(levier)
     const [cadre, ...boites] = await page.locator('.scene, .scene .en-chantier, .scene .rond, .scene .voyage, .scene .va-gare, .scene .mini-carte, .scene .levier, .scene .vers-pupitre, .scene .avertisseur, .scene .tout-voir').evaluateAll((l) => l.map((e) => ({ nom: e.getAttribute('class')!, ...(e.getBoundingClientRect().toJSON() as DOMRect) })))
-    expect(boites).toHaveLength(11)
+    expect(boites).toHaveLength(12)
     const bouton = boites.find((b) => b.nom === 'tout-voir')!
     expect(Math.min(bouton.width, bouton.height)).toBeGreaterThanOrEqual(48)
     expect(await page.locator('.tout-voir').evaluate((e) => e.scrollWidth - e.clientWidth), 'le mot tient dans le rond').toBeLessThanOrEqual(0)
