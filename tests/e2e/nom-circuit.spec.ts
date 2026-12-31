@@ -163,3 +163,17 @@ for (const width of [360, 390])
       expect((await bouton.boundingBox())!.height).toBeGreaterThanOrEqual(60)
     }
   })
+
+test('à 320 × 568, texte à 200 %, le champ, « Enregistrer » et « Annuler » s’ouvrent au-dessus du menu (issue 1049)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await ouvrir(page)
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  await carte(page, 'a').getByRole('button', { name: /^Renommer/ }).click()
+  await expect(page.getByRole('textbox', { name: 'Nom du circuit' })).toBeFocused()
+  const menu = (await page.getByRole('navigation', { name: 'Menu principal' }).boundingBox())!.y
+  for (const element of [page.getByRole('textbox', { name: 'Nom du circuit' }), ...['Enregistrer', 'Annuler'].map((name) => page.getByRole('button', { name, exact: true }))]) {
+    const boite = (await element.boundingBox())!
+    expect(boite.y).toBeGreaterThanOrEqual(0)
+    expect(boite.y + boite.height).toBeLessThanOrEqual(menu + 0.5)
+  }
+})
