@@ -72,6 +72,8 @@ test('la demande reste après un rechargement, et se retire d’un geste', async
   await expect(cartes(page).first()).toBeVisible()
   await expect(page.locator('.idee .contient')).toHaveCount(0)
   expect(avant.length).toBe(6)
+  // Sans la demande, la recherche repart : pas le lot d'avant, déjà vu, laissé à l'écran.
+  expect(await signatures(page)).not.toEqual(avant)
 })
 
 test('rien ne convient : l’écran dit pourquoi et propose le plus proche', async ({ page }) => {
@@ -80,7 +82,7 @@ test('rien ne convient : l’écran dit pourquoi et propose le plus proche', asy
   await toutes(page, 'Tunnel').click()
   const avis = page.locator('.rien .avis')
   await expect(avis).toContainText(/je n’ai pas trouvé de circuit avec tout ce que vous demandez/i)
-  await expect(avis).toContainText(/Le plus proche.: 4.tunnels au lieu de 6\. Un tunnel se pose/)
+  await expect(avis).toContainText(/Le plus proche que j’aie trouvé.: 4.tunnels au lieu de 6\. Un tunnel se pose/)
   await expect(bilan(page)).toHaveText(/rien ne convient/i)
   await expect(page.getByRole('button', { name: /D’autres idées|Revoir les idées/ })).toHaveCount(0)
   await page.getByRole('button', { name: /^Chercher avec \d.tunnels/ }).click()
@@ -150,15 +152,15 @@ test('au clavier : le focus ne se perd jamais', async ({ page }) => {
   await expect(page.locator('#bouton-je-veux')).toBeFocused()
 })
 
-test('au clavier : « Chercher avec… » et « Tout autoriser » du « rien ne convient » rendent le focus', async ({ page }) => {
-  for (const nom of [/^Chercher avec/, /^Tout autoriser$/]) {
+test('au clavier : « Chercher avec… » mène au bilan, « Tout autoriser » du « rien ne convient » rend le focus', async ({ page }) => {
+  for (const [nom, vers] of [[/^Chercher avec/, '#bilan'], [/^Tout autoriser$/, '#bouton-je-veux']] as const) {
     await idees(page, COFFRET_20)
     await ouvrirJeVeux(page)
     await toutes(page, 'Tunnel').click()
     const bouton = page.locator('.rien').getByRole('button', { name: nom })
     await bouton.focus()
     await page.keyboard.press('Enter')
-    await expect(page.locator('#bouton-je-veux')).toBeFocused()
+    await expect(page.locator(vers)).toBeFocused()
   }
 })
 
@@ -177,7 +179,7 @@ test('rien ne convient : seul ce qui change est dit, et pas de conseil sur un tu
   await toutes(page, 'Tunnel').click()
   await toutes(page, 'Droite longue').click()
   const avis = page.locator('.rien .avis')
-  await expect(avis).toContainText(/Le plus proche.: 2.droites longues au lieu de 3\./)
+  await expect(avis).toContainText(/Le plus proche que j’aie trouvé.: 2.droites longues au lieu de 3\./)
   await expect(avis).not.toContainText('Un tunnel se pose')
   await expect(avis).not.toContainText(/1.tunnel/)
   await expect(page.getByRole('button', { name: /^Chercher avec 2.droites longues$/ })).toBeVisible()
@@ -254,7 +256,7 @@ test('texte à 200 % sur un petit téléphone : l’avis d’ajustement se lit a
 
 test('caisse vidée : la demande s’en va en le disant, et un coffret ajouté ne la réveille pas', async ({ page }) => {
   await ideesAvec(page, { inventaire: {}, voulu: { tunnel: 1 } })
-  await expect(page.locator('.demande-ajustee')).toContainText('sans tunnel')
+  await expect(page.locator('.demande-ajustee')).toContainText('La caisse est vide')
   await page.getByRole('button', { name: 'Mes rails' }).click()
   await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
   await page.getByRole('button', { name: 'Idées', exact: true }).click()

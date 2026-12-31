@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import type { DecorPose } from '../domaine/decor-pose'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import { garderTrainDuPlan, trainDuPlanArrete } from '../etat/preferences'
@@ -20,8 +20,8 @@ interface Props {
   fete?: boolean
   decors?: DecorPose[]
   origine?: Circuit
-  /** Un rail se touche sur le plan : voir `Plan2D`. */
-  toucher?: (ou: { x: number; y: number }, mmParPx: number) => void
+  /** Dans l'atelier : le même cadre et le même drapeau de départ qu'avant que la boucle se ferme. Voir `Plan2D`. */
+  atelier?: ComponentProps<typeof Plan2D>['atelier']
   /** Le rail qu'on tire hors du plan : voir `Plan2D`. */
   tire?: [number, number]
   /**
@@ -63,7 +63,7 @@ export function useTrain(present: boolean, fete = false, nom = 'le petit train')
 }
 
 /** Le plan avec son petit train qui fait le tour, et le bouton pour l'arrêter. */
-export function PlanAnime({ circuit, cat, largeur, titre, vignette, tunnel, fete, decors, origine, toucher, tire, children }: Props) {
+export function PlanAnime({ circuit, cat, largeur, titre, vignette, tunnel, fete, decors, origine, atelier, tire, children }: Props) {
   const { train, bouton } = useTrain(aUnTour(circuit, cat), fete)
-  return children(<Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={titre} vignette={vignette} tunnel={tunnel} train={train} decors={decors} origine={origine} toucher={toucher} tire={tire} />, bouton)
+  return children(<Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={titre} vignette={vignette} tunnel={tunnel} train={train} decors={decors} origine={origine} atelier={atelier} tire={tire} />, bouton)
 }

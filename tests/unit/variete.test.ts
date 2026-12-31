@@ -5,7 +5,7 @@ import { echantillonner, emprise, type Catalogue, type Circuit, type Element } f
 import * as formes from '../../src/domaine/formes'
 import { MAX_PIECES } from '../../src/domaine/partage'
 import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, inventaireDepuisCoffrets, totalVoie, type Inventaire } from '../../src/domaine/pieces'
-import { difficulte, proposer, retenir, signature, squelette, tailleDuCache, type Memoire, type Proposition } from '../../src/domaine/solveur'
+import { difficulte, ECART_JUMEAUX, proposer, retenir, signature, squelette, tailleDuCache, type Memoire, type Proposition } from '../../src/domaine/solveur'
 import * as validation from '../../src/domaine/validation'
 import { seCroise, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 import { useMagasin } from '../../src/etat/magasin'
@@ -35,7 +35,7 @@ function memeDessin(a: Proposition, b: Proposition): boolean {
   const cotes = (p: Proposition) => [Math.min(p.emprise.largeur, p.emprise.profondeur), Math.max(p.emprise.largeur, p.emprise.profondeur)]
   const [a0, a1] = cotes(a)
   const [b0, b1] = cotes(b)
-  return Math.abs(a0! - b0!) + Math.abs(a1! - b1!) < 150
+  return Math.abs(a0! - b0!) + Math.abs(a1! - b1!) < ECART_JUMEAUX
 }
 
 describe('variété avec une caisse de 500 rails', () => {

@@ -4,11 +4,12 @@ import {
   rangMeuble, recouvreUnAutre, redimensionner, reglerMeuble, retirerMeuble, TAILLES_MEUBLE, tournerMeuble, type Meuble, type Piece,
 } from '../domaine/piece'
 import { useMagasin } from '../etat/magasin'
-import { delaiDappui, MEME_ENDROIT, sansRepetition, useSansDoubleAppui } from './appui'
+import { delaiDappui, MEME_ENDROIT, sansRepetition, useDeuxGestes, useSansDoubleAppui } from './appui'
 import { Icone } from './Icone'
 import { PictoMeuble } from './PictoMeuble'
 import { direCollee, suivreBarre } from './barreCollee'
 import { cadrage, cmEntier, DessinMeuble, PieceFantome, Recouvrements, Sol, taille } from './PlanPiece'
+import '../styles/ma-piece-bas.css'
 import { typo } from './typo'
 
 function ecrire(mm: number): string {
@@ -312,7 +313,8 @@ type Geste = { fait: 'retrait'; meuble: Meuble; rang: number } | { fait: 'deplac
 
 /** Écran « Ma pièce » : ses dimensions, puis les meubles posés dessus. `circuit` : on vient de la fiche d'un circuit, on y retourne. */
 export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circuit?: boolean }) {
-  const { piece, pieceAvant, definirPiece, remettrePiece } = useMagasin()
+  const { piece, pieceAvant, definirPiece, remettrePiece, oublierPiece } = useMagasin()
+  const oubli = useDeuxGestes()
   const [texte, setTexte] = useState({
     largeur: piece ? ecrire(piece.largeur) : '',
     profondeur: piece ? ecrire(piece.profondeur) : '',
@@ -638,6 +640,21 @@ export function MaPiece({ fermer, circuit = false }: { fermer: () => void; circu
             }}
           >
             Remettre la pièce
+          </button>
+          {/* Effacée, la pièce reste sur l'appareil pour être remise : de quoi la faire partir vraiment (issue 286). */}
+          <button
+            type="button"
+            className="bouton discret"
+            {...oubli.props}
+            onClick={(e) =>
+              oubli.appuyer(e, () => {
+                oublierPiece()
+                // Le bouton s'en va avec la pièce : le clavier reprend au titre.
+                titre.current?.focus()
+              })
+            }
+          >
+            {oubli.arme ? 'Oui, l’oublier pour de bon' : 'L’oublier pour de bon'}
           </button>
         </div>
       )}

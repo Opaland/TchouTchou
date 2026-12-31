@@ -19,6 +19,9 @@ export const delaiDappui = (ordinaire = DELAI_DOUBLE_APPUI) => (appuisLents() ? 
 /** Un doigt qui tremble ne retombe pas au pixel près. En pixels. */
 export const MEME_ENDROIT = 40
 
+/** De combien la page peut bouger sans qu'un bouton passe pour un nouveau venu. En pixels. */
+const TREMBLE = 8
+
 const ACTIONNABLE = 'button, a, summary, [role="button"], input[type="checkbox"], input[type="radio"], label'
 /** La case « Appuis lents » elle-même : sa main tremble déjà quand le réglage est encore éteint. */
 const CASE_LENTS = '[data-appuis-lents]'
@@ -41,13 +44,12 @@ const REPETE = '.compteur button, .klaxon, .avertisseur'
  * repos. Le clavier et les lecteurs d'écran passent. Réglage éteint, elle ne garde que la case qui l'allume.
  */
 export function poserGardeCommune(page: Document): () => void {
-  let compte: { bouton: Element | null; x: number; y: number; instant: number; places: Map<Element, string> } | null = null
+  let compte: { bouton: Element | null; x: number; y: number; instant: number; places: Map<Element, DOMRect> } | null = null
   // Toucher le texte d'une case en fabrique aussitôt un second, sur la case : c'est le même appui.
   let relais: Element | null = null
-  const place = (b: Element) => {
-    const r = b.getBoundingClientRect()
-    return `${Math.round(r.x)} ${Math.round(r.y)}`
-  }
+  /** Le bouton touché n'était pas déjà là, sous ce doigt, au moment de l'appui d'avant : une page décalée de trois pixels ne compte pas. */
+  const vientDArriver = (avant: DOMRect | undefined, x: number, y: number) =>
+    !avant || x < avant.left - TREMBLE || x > avant.right + TREMBLE || y < avant.top - TREMBLE || y > avant.bottom + TREMBLE
   const surClic = (e: globalThis.MouseEvent) => {
     if (relais && e.target === relais) return void (relais = null)
     const bouton = actionne(e.target)
@@ -57,7 +59,7 @@ export function poserGardeCommune(page: Document): () => void {
     if (e.detail === 0 && (e.isTrusted || !bouton?.matches('button'))) return
     const d = compte
     if (bouton && d && !bouton.matches(REPETE) && e.timeStamp - d.instant < DELAI_LENT) {
-      const arriveSousLeDoigt = e.detail > 0 && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= MEME_ENDROIT && d.places.get(bouton) !== place(bouton)
+      const arriveSousLeDoigt = e.detail > 0 && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= MEME_ENDROIT && vientDArriver(d.places.get(bouton), e.clientX, e.clientY)
       if (d.bouton === bouton || arriveSousLeDoigt) {
         e.preventDefault()
         e.stopPropagation()
@@ -69,7 +71,7 @@ export function poserGardeCommune(page: Document): () => void {
       relais = bouton.control
       setTimeout(() => (relais = null))
     }
-    compte = { bouton, x: e.clientX, y: e.clientY, instant: e.timeStamp, places: new Map([...page.querySelectorAll(ACTIONNABLE)].map((b) => [b, place(b)])) }
+    compte = { bouton, x: e.clientX, y: e.clientY, instant: e.timeStamp, places: new Map([...page.querySelectorAll(ACTIONNABLE)].map((b) => [b, b.getBoundingClientRect()])) }
   }
   page.addEventListener('click', surClic, true)
   return () => page.removeEventListener('click', surClic, true)
@@ -150,12 +152,25 @@ export function useSansDoubleAppui() {
   }
 }
 
+/** Le cadre où se disent les demandes de confirmation. Il est là, vide, avant la première : sinon elle ne se lirait pas. */
+function zoneDAnnonce(): HTMLElement {
+  const deja = document.getElementById('annonce-confirmer')
+  if (deja) return deja
+  const zone = document.createElement('div')
+  zone.id = 'annonce-confirmer'
+  zone.className = 'cache'
+  zone.setAttribute('aria-live', 'assertive')
+  document.body.append(zone)
+  return zone
+}
+
 /**
  * Pour un geste qui défait quelque chose : le premier appui l'arme, le bouton dit alors « Oui, … », et le second
  * le fait. Un enfant qui tapote ne fait rien : des appuis rapprochés comptent pour un seul. Toucher ou viser autre
  * chose, ou Échap, désarme. Au clavier, ce sont deux fois Entrée (une touche tenue enfoncée ne compte pas).
  */
 export function useDeuxGestes(aConfirmer = true) {
+  useEffect(() => void zoneDAnnonce(), [])
   const [demande, setArme] = useState(false)
   // Plus rien à défaire (le train s'est arrêté, le plein écran s'est quitté autrement) : le bouton se désarme.
   if (demande && !aConfirmer) setArme(false)
@@ -177,6 +192,15 @@ export function useDeuxGestes(aConfirmer = true) {
       document.removeEventListener('pointerdown', ailleurs, true)
       document.removeEventListener('focusin', ailleurs)
       document.removeEventListener('keydown', echap)
+    }
+  }, [arme])
+  // Le bouton armé change de nom sous le focus : bien des lecteurs d'écran ne le redisent pas. Une annonce à part le dit.
+  useEffect(() => {
+    if (!arme) return
+    const zone = zoneDAnnonce()
+    zone.textContent = 'Pour confirmer, appuyez une seconde fois.'
+    return () => {
+      zone.textContent = ''
     }
   }, [arme])
   /** Sans rien à confirmer, un seul appui suffit (un double appui n'en fait toujours qu'un). */

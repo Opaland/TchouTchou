@@ -180,9 +180,21 @@ function hauteurPermise(z: number, e: Element, cat: Catalogue): Hauteur {
   return 'ok'
 }
 
-function hauteursCorrectes(elements: Element[], cat: Catalogue): boolean {
+/**
+ * Le milieu de la pièce à retirer quand une autre est à une hauteur impossible ; `null` si toutes vont. Une courbe restée
+ * en l'air n'y est pour rien : c'est la rampe d'avant, sans descente, qu'on enlève.
+ */
+function mauvaiseHauteur(elements: Element[], cat: Catalogue): { x: number; y: number } | null {
   const { poses } = tracer(circuit(elements), cat)
-  return elements.every((e, i) => hauteurPermise(poses[i]?.z ?? 0, e, cat) === 'ok')
+  const i = elements.findIndex((e, k) => hauteurPermise(poses[k]?.z ?? 0, e, cat) !== 'ok')
+  if (i < 0) return null
+  let fautive = i
+  if (cat.get(elements[i]!.piece)?.genre !== 'rampe') {
+    const montees = elements.flatMap((e, k) => (k < i && cat.get(e.piece)?.genre === 'rampe' && (e.sens ?? 1) === 1 ? [k] : []))
+    fautive = montees.at(-1) ?? i
+  }
+  const { x, y } = avancerPartiel(poses[fautive] ?? ORIGINE, elements[fautive]!, cat, 0.5)
+  return { x, y }
 }
 
 /** Une pièce à dessin (route, branche, plaque, arcs) ne se pose pas contre une rampe : la règle des idées. */
@@ -262,8 +274,8 @@ export function possibilites(elements: Element[], inventaire: Inventaire, cat: C
 
 export type Bilan =
   | { etat: 'vide' }
-  /** Une pièce est posée à une hauteur impossible (brouillon abîmé). */
-  | { etat: 'impossible' }
+  /** Une pièce est à une hauteur impossible : une rampe posée au milieu a soulevé la suite, ou le brouillon est abîmé. */
+  | { etat: 'impossible'; ou: { x: number; y: number } }
   | { etat: 'chevauche'; ou: { x: number; y: number } }
   /** Un pilier du pont tomberait sur la voie du dessous : la fiche refuserait ce circuit. */
   | { etat: 'pilier'; ou: { x: number; y: number } }
@@ -276,6 +288,9 @@ export type Bilan =
   /** `auDepart` : le bout est revenu à l'endroit du départ, de travers ou à une autre hauteur. */
   | { etat: 'ouvert'; distance: number; deTravers: boolean; enHaut: boolean; auDepart: boolean }
   | { etat: 'ferme' }
+
+/** Numéro de la case de rang (`cx`, `cy`) d'une grille posée sur le tapis. */
+const caseDe = (cx: number, cy: number) => (cx + 50000) * 100000 + cy + 50000
 
 interface Echantillon {
   x: number
@@ -299,21 +314,38 @@ function echantillonsDuDebut(elements: Element[], cat: Catalogue, pas: number): 
   return elements.flatMap((e, i) => echantillons(poses[i] ?? ORIGINE, e, cat, pas, i))
 }
 
-/** Premier endroit où deux voies se chevauchent, selon la même règle que la validation. */
+/**
+ * Premier endroit où deux voies se chevauchent, selon la même règle que la validation. Les points sont rangés par
+ * cases d'une largeur de voie : chacun ne se compare qu'à ses voisins, et six cents pièces ne ralentissent pas le geste.
+ */
 function chevauchement(elements: Element[], cat: Catalogue, largeur: number): { x: number; y: number } | null {
   const pts = echantillonsDuDebut(elements, cat, largeur * 0.6)
   const n = elements.length
   const seuil = largeur * largeur
+  const colonne = (x: number) => Math.floor(x / largeur)
+  const cases = new Map<number, number[]>()
+  pts.forEach((p, i) => {
+    const k = caseDe(colonne(p.x), colonne(p.y))
+    const liste = cases.get(k)
+    if (liste) liste.push(i)
+    else cases.set(k, [i])
+  })
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i]!
-    for (let j = i + 1; j < pts.length; j++) {
-      const b = pts[j]!
-      const d = Math.abs(a.element - b.element)
-      if (d <= 1 || d >= n - 1) continue
-      const dx = a.x - b.x
-      const dy = a.y - b.y
-      if (dx * dx + dy * dy < seuil && Math.abs(a.z - b.z) < GARDE_HAUTEUR) return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+    let premier = Infinity
+    for (let cx = -1; cx <= 1; cx++) {
+      for (let cy = -1; cy <= 1; cy++) {
+        for (const j of cases.get(caseDe(colonne(a.x) + cx, colonne(a.y) + cy)) ?? []) {
+          if (j <= i || j >= premier) continue
+          const b = pts[j]!
+          const d = Math.abs(a.element - b.element)
+          if (d <= 1 || d >= n - 1) continue
+          if ((a.x - b.x) ** 2 + (a.y - b.y) ** 2 < seuil && Math.abs(a.z - b.z) < GARDE_HAUTEUR) premier = j
+        }
+      }
     }
+    const b = pts[premier]
+    if (b) return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
   }
   return null
 }
@@ -324,7 +356,8 @@ function chevauchement(elements: Element[], cat: Catalogue, largeur: number): { 
  */
 export function bilan(elements: Element[], cat: Catalogue, largeur: number, tol: Tolerance = TOLERANCE_DEFAUT, tunnels = Infinity): Bilan {
   if (elements.length === 0) return { etat: 'vide' }
-  if (!hauteursCorrectes(elements, cat)) return { etat: 'impossible' }
+  const tropHaut = mauvaiseHauteur(elements, cat)
+  if (tropHaut) return { etat: 'impossible', ou: tropHaut }
   const ou = chevauchement(elements, cat, largeur)
   if (ou) return { etat: 'chevauche', ou }
   const pilier = pilierGene(circuit(elements), cat, largeur)
@@ -624,8 +657,7 @@ function chercherPlusieurs(elements: Element[], inventaire: Inventaire, cat: Cat
 
   // --- Les rails déjà posés, rangés par cases pour tester vite un chevauchement ---
   const pas = largeur * 0.6
-  /** Numéro de la case qui contient un point, pour une grille de côté `cote`. */
-  const numero = (cx: number, cy: number) => (cx + 50000) * 100000 + cy + 50000
+  const numero = caseDe
   const cases = new Map<number, Echantillon[]>()
   for (const p of echantillonsDuDebut(elements, cat, pas)) {
     const k = numero(Math.floor(p.x / largeur), Math.floor(p.y / largeur))

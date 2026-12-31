@@ -10,6 +10,7 @@ import { Garde } from './Garde'
 import { poserGardeCommune } from './vues/appui'
 import './style.css'
 import './styles/lecture.css'
+import './styles/petits-ecrans.css'
 
 // Avant la police et le premier dessin : l'offre d'installer peut arriver plus tôt qu'eux, et ne se répète pas.
 capterInstallation()

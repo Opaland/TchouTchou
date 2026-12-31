@@ -50,9 +50,10 @@ test('retouché en rond, le circuit n’a plus de droite : l’atelier dit que l
   await decorer(page)
   await page.getByRole('button', { name: 'Modifier ce circuit' }).click()
   const retirer = page.getByRole('button', { name: 'Retirer la dernière pièce' })
-  for (let i = 0; i < 12; i++) await retirer.click()
+  // Le premier rail reste : vidé tout à fait, ce serait un nouveau circuit, sans les décors de l'ancien (issue 725).
+  for (let i = 0; i < 11; i++) await retirer.click()
   const courbe = page.getByRole('group', { name: 'Pièces à poser' }).locator('button').nth('LCGDgdMN'.indexOf('G'))
-  for (let i = 0; i < 8; i++) await courbe.click()
+  for (let i = 0; i < 7; i++) await courbe.click()
   await expect(page.locator('.atelier .sans-place')).toHaveText('Pas de droite libre pour le tunnel : il ne suivra pas.')
 })
 

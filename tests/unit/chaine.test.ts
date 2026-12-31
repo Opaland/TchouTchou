@@ -239,8 +239,10 @@ describe('les mises à jour automatiques', () => {
       // La fusion se fait sans relecture : la semaine d'attente reste.
       expect(suivi.cooldown?.['default-days']).toBe(7)
       // Rien qui éteigne le suivi, change la branche visée ou le nom que la fusion attend.
-      for (const cle of ['ignore', 'target-branch', 'open-pull-requests-limit', 'pull-request-branch-name'])
+      for (const cle of ['ignore', 'target-branch', 'pull-request-branch-name'])
         expect(Object.keys(suivi)).not.toContain(cle)
+      // Une limite à zéro éteindrait le suivi ; plus haute que les cinq d'ordinaire, elle évite qu'il se bloque (issue 737).
+      expect((suivi as { 'open-pull-requests-limit'?: number })['open-pull-requests-limit'] ?? 5).toBeGreaterThanOrEqual(5)
     }
   })
 

@@ -1,7 +1,6 @@
 import { bilan, type Bilan } from './domaine/bilan'
-import type { Voulu } from './domaine/demande'
 import { catalogue, indexer, type Cotes, type Inventaire } from './domaine/pieces'
-import { diagnostiquer, expliquer, proposer, type Cause, type OptionsSolveur, type Proposition } from './domaine/solveur'
+import { diagnostiquer, expliquer, proposer, type Cause, type Explication, type OptionsSolveur, type Proposition } from './domaine/solveur'
 import { defis, type Defi } from './domaine/defis'
 import { renfort, type Renfort } from './domaine/renfort'
 import { circuitDuJour, surprendre } from './domaine/surprise'
@@ -29,7 +28,7 @@ export interface Demande {
 export interface Reponse {
   numero: number
   /** Les propositions (une seule pour une surprise) ; ou, pour un diagnostic, la raison pour laquelle rien ne tient. */
-  resultat: Proposition[] | Proposition | Cause | { cause: Cause; proche: Voulu; rails?: number } | Renfort | Bilan | Defi[] | null
+  resultat: Proposition[] | Proposition | Cause | Explication | Renfort | Bilan | Defi[] | null
 }
 
 self.onmessage = (e: MessageEvent<Demande>) => {

@@ -218,11 +218,11 @@ test('un appareil qui n’a que des décors posés n’est pas « vide », et l�
   await page.goto('/')
   await reglages(page)
   await donner(page, JSON.stringify({ application: 'tchoutchou', format: 1, donnees: { inventaire: { 'courbe-grande': 8 } } }))
-  await expect(page.getByRole('group', { name: 'Reprendre cette copie ?' })).toContainText('Elle remplacera tout ce qu’il y a sur cet appareil : 1 décor posé, et vos mesures de rails.')
+  await expect(page.getByRole('group', { name: 'Reprendre cette copie ?' })).toContainText('Elle remplacera tout ce qu’il y a sur cet appareil : 1 décor de circuits non gardés, et vos mesures de rails.')
   await page.getByRole('button', { name: 'Ne rien changer' }).click()
   // Une sauvegarde abîmée complète sans remplacer : elle dit ce qu'elle apporte, une seule fois.
   await donner(page, JSON.stringify({ state: { cotesRevues: true, decors: { LGGGGLGGGG: [{ genre: 'arbre', variante: 0, x: 0, y: 0 }, { genre: 'arbre', variante: 0, x: 400, y: 0 }] } }, version: 0 }))
   const question = page.getByRole('group', { name: 'Reprendre cette sauvegarde abîmée ?' })
-  await expect(question).toContainText('2 décors posés')
+  await expect(question).toContainText('2 décors de circuits non gardés')
   await expect(question).not.toContainText('des décors')
 })

@@ -1,5 +1,5 @@
-/** Où en est la pose du circuit dans la pièce : le sol n'est pas encore trouvé, il l'est, le circuit est posé. */
-export type EtatRA = 'cherche' | 'sol' | 'pose'
+/** Où en est la pose du circuit dans la pièce : la caméra s'ouvre (le téléphone peut demander la permission), le sol n'est pas encore trouvé, il l'est, le circuit est posé. */
+export type EtatRA = 'ouvre' | 'cherche' | 'sol' | 'pose'
 
 /**
  * Les plans proche et lointain de la caméra en réalité augmentée, en mètres.
@@ -12,6 +12,7 @@ export const ATTENTE_SOL = 15_000
 
 /** `insiste` : le sol reste introuvable depuis un moment. */
 export function consigneRA(etat: EtatRA, insiste = false): string {
+  if (etat === 'ouvre') return 'La caméra s’ouvre. Si le téléphone demande la permission, acceptez.'
   if (etat === 'cherche' && insiste) return 'Toujours pas de sol. Basculez légèrement le téléphone vers le sol. Il faut un sol à motifs et bien éclairé, ailleurs que dans un train ou une voiture qui roule.'
   if (etat === 'cherche') return 'Je cherche le sol. Basculez légèrement le téléphone vers le sol. Bougez doucement.'
   if (etat === 'sol') return 'Le rond blanc montre le sol : touchez l’écran pour poser le circuit.'

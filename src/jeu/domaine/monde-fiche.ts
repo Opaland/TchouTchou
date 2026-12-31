@@ -4,13 +4,14 @@
  * Pur, sans interface. Millimètres et degrés.
  */
 import { echantillonner, longueurTotale, type Catalogue, type Circuit } from '../../domaine/circuit'
+import { creerParcours } from '../../domaine/conduite'
 import { placerCoffret, type Jouet } from '../../domaine/coffret'
 import { branches, placerDecor, type Decor } from '../../domaine/decor'
 import { situerAvec, type DecorPose } from '../../domaine/decor-pose'
 import { arretEnGare } from '../../domaine/gare'
 import type { ModeleLoco } from '../../domaine/locomotives'
 import { composerTrain, type GenreVehicule, type Materiel } from '../../domaine/materiel'
-import type { Melodie } from '../../domaine/melodie'
+import { choisirClochettes, type Melodie } from '../../domaine/melodie'
 import type { Inventaire } from '../../domaine/pieces'
 import { appuisPoses, type Appui } from '../../domaine/validation'
 import { longueurDe } from './trains'
@@ -43,6 +44,8 @@ export interface MondeFiche {
   echelle: number
   modele: ModeleLoco
   melodie: Melodie | null
+  /** Où se tiennent ses clochettes, le long du circuit ; aucune sans mélodie. */
+  clochettes: readonly number[]
   /** Où le train s'arrête, le long du circuit : la gare de la fiche, et en face celle où mènent ses voyageurs. */
   ville: number
   plage: number
@@ -100,6 +103,11 @@ export function siegesDessines(genre: GenreVehicule | 'voiture', vehicules: numb
   return sienne && vehicules === 1 ? 2 : 0
 }
 
+/** Où s'assied le `j`-ième passager, le long du véhicule et de côté ; `gabarit` : la taille du véhicule, rapportée à la plus grande. */
+export const placeAssise = (j: number, gabarit: number): [number, number] => [(j * 2.6 - 3.9) * gabarit, j % 2 ? 0.9 : -0.9]
+/** Sur les toits du train de la fiche, des bonshommes à la taille du bois, qui ne se touchent pas ; dans les wagons ouverts du jeu, plus gros. */
+export const tailleAssis = (gabarit: number, sienne: boolean): number => (sienne ? 0.95 : 1.45) * Math.max(0.75, gabarit)
+
 /** La plus petite place par véhicule : en deçà, les wagons se chevaucheraient à l'écran. */
 const SERRE = 0.6
 /** La place du train qui roule seul, et un peu de jeu à chacun de ses bouts. */
@@ -140,6 +148,7 @@ export function mondeFiche(c: Circuit, cat: Catalogue, largeur: number, f: Choix
     ...trainDuJeu(composerTrain(f.materiel, f.modele, tour), tour),
     modele: f.modele,
     melodie: f.melodie,
+    clochettes: f.melodie ? choisirClochettes(creerParcours(echantillonner(c, cat, 6)), ville, pays, tour).map((x) => x.place) : [],
     ville,
     plage: autre.s,
     premiereGare: arret === null ? null : (pays.find((d) => d.genre === 'gare') ?? null),

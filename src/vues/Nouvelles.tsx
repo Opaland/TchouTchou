@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { version } from '../../package.json'
 import { useAssistant } from '../etat/assistant'
 import { useComptage } from '../etat/comptage'
@@ -30,10 +30,21 @@ export function Nouvelles() {
   const conseils = useAssistant((a) => a.message !== '')
   // Des conseils payés à l'écran : la mise à jour les efface, elle se confirme d'un second appui.
   const maj = useDeuxGestes(conseils && !attendre)
+  // Il arrive en haut pendant qu'on regarde la page : elle défile d'autant, et rien ne bouge sous le doigt (issue 732).
+  // Plus bas dans la page, le navigateur le fait de lui-même ; au changement d'écran, on revient en haut et on le voit.
+  const annonce = useRef<HTMLElement>(null)
+  const dejaLa = useRef(prete)
+  useLayoutEffect(() => {
+    if (!prete || dejaLa.current) return
+    dejaLa.current = true
+    const suite = annonce.current?.nextElementSibling
+    if (window.scrollY > 0 || !annonce.current || !suite) return
+    window.scrollBy({ top: suite.getBoundingClientRect().top - annonce.current.getBoundingClientRect().top + parseFloat(getComputedStyle(annonce.current).marginTop), behavior: 'instant' })
+  }, [prete])
   return (
     <>
       {prete && (
-        <section className="avis nouvelle-version" aria-label="Nouvelle version">
+        <section ref={annonce} className="avis nouvelle-version" aria-label="Nouvelle version">
           <p role="status">{attendre ? typo('Une nouvelle version est prête. Terminez d’abord ce qui est en cours.') : 'Une nouvelle version est prête.'}</p>
           {conseils && !attendre && <p>La mise à jour effacera les conseils de Claude.</p>}
           {photos && !attendre && <p>Les photos choisies seront à reprendre.</p>}

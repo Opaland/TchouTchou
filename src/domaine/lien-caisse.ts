@@ -17,6 +17,12 @@ export interface CaisseProposee {
 const PIECES = new Set(catalogue(COTES_DEFAUT).map((p) => p.id))
 const GENRES = new Set<string>(VEHICULES.map((v) => v.id))
 
+/**
+ * « Zéro de cette pièce », au début et à la fin du lien : une version d'avant n'en tient pas compte. Ici, un lien qui
+ * commence ainsi et ne finit pas par un zéro a été coupé, même si son dernier nombre a l'air entier (12 devenu 1).
+ */
+const BORNE = 'gare.0'
+
 function lire(liste: string | null, connus: Set<string>, max: number): { lus: Record<string, number>; rates: number } {
   const lus: Record<string, number> = {}
   let rates = 0
@@ -36,7 +42,9 @@ export function versLienCaisse({ inventaire, materiel }: CaisseProposee): string
   // Seulement ce que le lien sait relire : une pièce inconnue ou un zéro le ferait dire « illisible » à l'arrivée.
   const utiles = (o: Record<string, number>, connus: Set<string>) => ecrire(Object.fromEntries(Object.entries(o).filter(([id, q]) => connus.has(id) && q > 0)))
   const trains = utiles(materiel as Record<string, number>, GENRES)
-  return `#caisse=${utiles(inventaire, PIECES)}${trains ? `&trains=${trains}` : ''}`
+  const pieces = utiles(inventaire, PIECES)
+  if (!pieces) return `#caisse=${trains ? `&trains=${trains}` : ''}`
+  return `#caisse=${BORNE},${pieces}${trains ? `&trains=${trains},${VEHICULES[0]!.id}.0` : `,${BORNE}`}`
 }
 
 /** `null` si l'adresse ne propose pas de caisse, ou aucune pièce connue. */
@@ -47,7 +55,10 @@ export function depuisLienCaisse(fragment: string): CaisseProposee | null {
   const trains = lire(params.get('trains'), GENRES, MAX_PAR_GENRE)
   // Un « &trains » coupé avant son « = » est un paramètre inconnu : il compte aussi.
   const inconnus = [...params.keys()].filter((cle) => cle !== 'caisse' && cle !== 'trains').length
-  const illisibles = pieces.rates + trains.rates + inconnus
+  const derniere = params.get('trains') ?? params.get('caisse')!
+  const coupe = params.get('caisse')!.startsWith(`${BORNE},`) && !/\.0$/.test(derniere)
+  // Un morceau déjà compté comme illisible dit la même coupure.
+  const illisibles = pieces.rates + trains.rates + inconnus || Number(coupe)
   return { inventaire: pieces.lus, materiel: trains.lus, ...(illisibles > 0 ? { illisibles } : {}) }
 }
 

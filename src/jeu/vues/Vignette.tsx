@@ -1,5 +1,5 @@
 /** La table d'un niveau en petit : ses rails, ses gares, et au niveau à jouer un train qui en fait le tour. */
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { Catalogue } from '../../domaine/circuit'
 import { creerPartie, type Niveau } from '../domaine/partie'
 import { poseSur } from '../domaine/reseau'
@@ -9,6 +9,8 @@ import { DESSINS } from './Forme'
 
 /** Millimètres par seconde : un tour se suit des yeux. */
 const ALLURE = 260
+/** Au menu laissé ouvert, le petit train s'arrête au bout de ce temps, en millisecondes : le téléphone se repose. */
+const REPOS = 30_000
 /** Entre le milieu de la locomotive et celui du wagon. */
 const ATTELAGE = 250
 
@@ -22,6 +24,34 @@ function Vehicule({ couleur, loco }: { couleur: string; loco: boolean }) {
 }
 
 export function Vignette({ niveau, cat, roule, marge = 130 }: { niveau: Niveau; cat: Catalogue; roule: 'anime' | 'pose' | null; marge?: number }) {
+  const dessin = useRef<SVGSVGElement>(null)
+  // Il repart au premier geste, et ne roule pas non plus hors de l'écran.
+  useEffect(() => {
+    const svg = dessin.current
+    if (roule !== 'anime' || !svg?.pauseAnimations) return
+    let attente = 0
+    let vu = true
+    const arreter = () => svg.pauseAnimations()
+    const repartir = () => {
+      window.clearTimeout(attente)
+      if (!vu) return
+      if (svg.animationsPaused()) svg.unpauseAnimations()
+      attente = window.setTimeout(arreter, REPOS)
+    }
+    const guet = new IntersectionObserver(([e]) => {
+      vu = e!.isIntersecting
+      if (vu) repartir()
+      else arreter()
+    })
+    guet.observe(svg)
+    const gestes = ['pointerdown', 'keydown', 'scroll'] as const
+    for (const g of gestes) window.addEventListener(g, repartir, { capture: true, passive: true })
+    return () => {
+      window.clearTimeout(attente)
+      guet.disconnect()
+      for (const g of gestes) window.removeEventListener(g, repartir, { capture: true })
+    }
+  }, [roule])
   // La partie telle qu'elle commence : ses trains sont posés sur la voie comme au jeu.
   const { reseau, rames } = useMemo(() => creerPartie(niveau, cat), [niveau, cat])
   const voies = [...reseau.segments.keys()]
@@ -31,7 +61,7 @@ export function Vignette({ niveau, cat, roule, marge = 130 }: { niveau: Niveau; 
   const train = niveau.trains[0]!
   const rails = voies.map((id) => trace(reseau, [id])).join('')
   return (
-    <svg className="jeu-vignette" viewBox={cadre(reseau, marge)} aria-hidden="true">
+    <svg ref={dessin} className="jeu-vignette" viewBox={cadre(reseau, marge)} aria-hidden="true">
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path d={rails} stroke="#8a6436" strokeWidth="100" />
         <path d={rails} stroke="#f0d29a" strokeWidth="72" />

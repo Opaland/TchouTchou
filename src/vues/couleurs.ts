@@ -8,6 +8,8 @@ export const FEUTRE = '#3f9a6f'
 /** Le bois des rails au sol, et son bord. */
 export const BOIS = '#e6c88f'
 export const BORD_BOIS = '#a97f3f'
+/** Le bord des petits dessins, bien plus sombre : à cette taille, le contour doit se détacher du feutre (3 pour 1 au moins, issue 428). */
+export const BORD_DESSIN = '#4f3410'
 /** Le trait sombre qui cerne ce qui dépasse du rail : il se voit sur le feutre comme sur le bois. */
 export const ENCRE = '#17251f'
 /** Le bitume de la route du passage à niveau : assez clair pour que le liseré sombre s'en détache. */
