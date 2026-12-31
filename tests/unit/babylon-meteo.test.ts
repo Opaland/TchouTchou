@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { brumeVue, creerAverses, meteoSuivante, tempsDe } from '../../src/babylon/meteo'
 import { AMBIANCES, DESSINS_AMBIANCES, METEOS, NOMS_AMBIANCES } from '../../src/jeu/ambiance'
 import { TEMPS } from '../../src/jeu/rendu/ciel'
+import { precipitations } from '../../src/jeu/rendu/effets'
 
 // Sans vraie page, pas de dessin : la texture des gouttes et des flocons n'est pas l'objet de ces tests.
 vi.mock('../../src/jeu/rendu/textures', async (vrai) => ({ ...(await vrai<object>()), bouffee: () => null }))
@@ -83,5 +84,18 @@ describe('ce qui tombe et ce qui vole', () => {
     expect(scene.particleSystems.map((s) => s.name)).toEqual(['neige'])
     averses.detruire()
     expect(scene.particleSystems).toEqual([])
+  })
+})
+
+describe('au rendu économe, avec six fois moins de gouttes (issue 1070)', () => {
+  const engin = new NullEngine()
+  afterEach(() => engin.scenes.slice().forEach((s) => s.dispose()))
+
+  it.each(['pluie', 'vent'] as const)('%s : chaque goutte ou feuille grossit pour se voir encore', (genre) => {
+    const scene = new Scene(engin)
+    const faire = (q: 'maximum' | 'econome') => precipitations(scene, genre, q, Vector3.Zero())
+    /** Ce qu'une goutte ou une feuille couvre de l'image. */
+    const surface = (f: ReturnType<typeof faire>) => f.minSize ** 2 * f.minScaleX * f.minScaleY
+    expect(surface(faire('econome'))).toBeGreaterThanOrEqual(2 * surface(faire('maximum')))
   })
 })
