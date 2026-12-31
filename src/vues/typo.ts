@@ -1,5 +1,5 @@
 /**
- * Espaces insécables du français : un « cm », un « ! » ou un guillemet ne se
+ * Espaces insécables du français : un « cm », un « % », un « ! » ou un guillemet ne se
  * retrouvent jamais seuls en début ou en fin de ligne.
  */
 const INSECABLE = '\u00a0'
@@ -12,6 +12,7 @@ export function typo(texte: string): string {
     .replace(/ ([!?;])/g, `${FINE}$1`)
     .replace(/ :/g, `${INSECABLE}:`)
     .replace(/(\d) (cm|m|rails?|fois|pièces?|piliers?)(?![\p{L}\d])/gu, `$1${INSECABLE}$2`)
+    .replace(/(\d) %/g, `$1${INSECABLE}%`)
     .replace(/\benviron (\d)/g, `environ${INSECABLE}$1`)
     .replace(/n° (\d)/g, `n°${INSECABLE}$1`)
 }

@@ -12,6 +12,8 @@ import { signature, type Cause, type OptionsSolveur, type Proposition } from '..
 import { ENVIE_MAX, type Choix } from '../ia/assistant'
 import { texteSain, type Echec } from '../ia/comptage'
 import type { Demande, Reponse } from '../solveur.worker'
+import { direQuOnAttend, siAttendueAilleurs } from './autreFenetre'
+import { retenirLaPage } from './avantDePartir'
 import { useCle } from './cle'
 import { compacter, relire } from './lot'
 import { useMagasin } from './magasin'
@@ -47,7 +49,10 @@ interface Etat {
 const NOM_ENVOI = 'tchoutchou-envoi-claude'
 
 /** L'envie de la demande en route, ou rien. */
+let seTaire = () => undefined as void
 function marquerEnvoi(envie: string | null) {
+  seTaire()
+  seTaire = envie === null ? () => undefined : direQuOnAttend(NOM_ENVOI, envie)
   try {
     if (envie === null) window.sessionStorage.removeItem(NOM_ENVOI)
     else window.sessionStorage.setItem(NOM_ENVOI, envie)
@@ -207,6 +212,15 @@ export const useAssistant = create<Etat>()((set, get) => ({
   revoir: () => set((s) => (s.message ? { etape: 'reponse', souci: null } : {})),
 }))
 
+if (perdue !== null)
+  siAttendueAilleurs(NOM_ENVOI, perdue, () => {
+    const { perdue: dite, envie } = useAssistant.getState()
+    // On a déjà répondu à l'avis, ou relancé : rien à défaire.
+    if (!dite) return
+    marquerEnvoi(null)
+    useAssistant.setState({ perdue: false, envie: envie === perdue ? '' : envie })
+  })
+
 // Une clé effacée ou changée, ici ou dans un autre onglet, ne paie plus rien.
 useCle.subscribe((s, avant) => {
   if (s.cle !== avant.cle && useAssistant.getState().etape === 'attente') useAssistant.getState().arreter()
@@ -225,3 +239,5 @@ useMagasin.subscribe((s, avant) => {
   garderConseils(null)
   useAssistant.setState({ etape: 'saisie', message: '', choix: [] })
 })
+
+retenirLaPage(() => useAssistant.getState().etape === 'attente', useAssistant.subscribe)

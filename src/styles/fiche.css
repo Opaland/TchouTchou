@@ -1,0 +1,17 @@
+/* La fiche d'un circuit : ce qui se joue et s'explique, après ce qu'il faut sortir. */
+.pour-jouer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.pour-jouer > h2 { margin: 0; }
+.pour-jouer > .actions { margin-top: 0; }
+/* « Décorer », tout près de l'image, à côté du bouton du petit train. */
+.sous-vue { flex-wrap: wrap; }
+/* `.fiche` en tête : `style.css`, chargé après, remettrait la largeur à zéro, et la mesure passait sous le bouton à 200 %. */
+.fiche .sous-vue .chapo { min-width: min(7rem, 100%); }
+/* À 320 px, la mesure et les deux boutons tiennent sur une rangée : au bouton « Miroir », le plan se voit encore. */
+@media (max-width: 22.5rem) { .fiche .sous-vue { gap: 0.5rem; } .fiche .sous-vue .chapo { min-width: min(6rem, 100%); } }
+.sous-vue .entree-decor { flex-direction: column; gap: 0; margin-left: auto; padding: 0.2rem 0.7rem; font-size: 0.85rem; line-height: 1.1; }
+.sous-vue .entree-decor .figure { width: 2.2rem; height: 2.2rem; }
+@media print {
+  .pour-jouer, .sous-vue .entree-decor, .bilan-dernier { display: none; }
+  /* Sur la feuille, la pièce reste sous le plan : ce qui la précède à l'écran passe après elle. */
+  .fiche > :is(.il-manque, .annulation, .a-sortir, .liste-pieces, .compte, .pied-impression) { order: 1; }
+}

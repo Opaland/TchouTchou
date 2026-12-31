@@ -224,12 +224,21 @@ for (const [modele, couleur, autre, vehicules] of [['tramtrain', 'bleu', 'orange
     await demander(page)
     await page.goto('/#circuit=GGGGGGGG&nom=Rond')
     await ouvrirNouvelle(page)
-    await arreter(page)
     await dessinee(page)
+    // On l'arrête devant, vu de côté et sans rien autour : au fond, les habits bleus d'un passant se comptaient avec lui.
+    const { width, height } = (await toile(page).boundingBox())!
+    await expect.poll(async () => {
+      const { x, y } = (await sonde(page)).train!.vehicules[0]!
+      return x < width / 2 && y > height * 0.57
+    }, { timeout: 90_000, intervals: [100] }).toBe(true)
+    await arreter(page)
     expect((await sonde(page)).train!.vehicules).toHaveLength(vehicules)
-    const [vue, pas] = [await autourDuTrain(page, couleur), await autourDuTrain(page, autre)]
-    expect(vue, `${couleur} ${vue}, ${autre} ${pas}`).toBeGreaterThan(0.06)
-    expect(pas).toBeLessThan(0.02)
+    // À la gare, un voyageur en bleu passe devant : on attend qu'il soit monté.
+    await expect(async () => {
+      const [vue, pas] = [await autourDuTrain(page, couleur), await autourDuTrain(page, autre)]
+      expect(vue, `${couleur} ${vue}, ${autre} ${pas}`).toBeGreaterThan(0.06)
+      expect(pas, `${couleur} ${vue}, ${autre} ${pas}`).toBeLessThan(0.02)
+    }).toPass({ timeout: 30_000 })
   })
 }
 

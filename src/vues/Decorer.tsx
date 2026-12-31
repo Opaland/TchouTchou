@@ -9,6 +9,7 @@ import { useRetour } from '../etat/retour'
 import { delaiDappui } from './appui'
 import { DessinDecor } from './DessinDecor'
 import { Icone } from './Icone'
+import { direNom } from './nom-dit'
 import { Plan2D } from './Plan2D'
 import { typo } from './typo'
 
@@ -51,8 +52,9 @@ export function useTunnelsALaMain(circuit: Circuit, suivi: Circuit, cat: Catalog
 /**
  * « Décorer » : on choisit une image, on touche le tapis. Rien à lire : de gros boutons à dessin, de quoi déplacer
  * et tourner, une gomme, une flèche pour défaire, et la coche pour finir. Ce qui est posé se garde aussitôt.
+ * `tunnel` : combien de toits de la caisse la fiche pose sur la voie, ceux de la famille compris.
  */
-export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: Circuit; origine: Circuit; cat: Catalogue; largeur: number; fermer: () => void }) {
+export function Decorer({ circuit, origine, cat, largeur, tunnel, fermer }: { circuit: Circuit; origine: Circuit; cat: Catalogue; largeur: number; tunnel?: number; fermer: () => void }) {
   useRetour(true, fermer)
   // `circuit` est celui qu'on monte (rails échangés compris) ; les décors restent gardés sous `origine`.
   const decors = useDecors(origine)
@@ -97,7 +99,7 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
   const ajouter = (genre: GenrePose, ou: { x: number; y: number }) => {
     const liste = poser(decors, genre, ou, circuit, cat, largeur, origine)
     const un = nomDe(genre)
-    if (liste) changer(liste, `Voilà ${un} !`)
+    if (liste) changer(liste, `Voilà ${un} !${genre === 'animal' || genre === 'gare' ? ' Touche-la pour la tourner.' : ''}`)
     else setMot(assez(genre) ? 'Il y en a déjà assez.' : 'Il n’y a plus de place.')
   }
   const toucher = (ou: { x: number; y: number }, mmParPx: number) => {
@@ -124,7 +126,11 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
       if (vise) pivoter(vise.pose)
       return
     }
-    if (outil !== 'gomme') return ajouter(outil, ou)
+    if (outil !== 'gomme') {
+      // Une vache ou la gare déjà posée, touchée en plein dessus : elle tourne, sans passer par « Tourner ».
+      const dessus = outil === 'tunnel' || outil === 'passage' ? null : viser(decors, circuit, cat, largeur, ou, DESSUS * mmParPx, origine)
+      return dessus && SE_TOURNE(dessus.pose) ? pivoter(dessus.pose) : ajouter(outil, ou)
+    }
     const liste = enleverPres(decors, circuit, cat, largeur, ou, DOIGT * mmParPx, origine)
     if (liste !== decors) changer(liste, 'Enlevé.')
   }
@@ -190,7 +196,7 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
         Décorer
       </h1>
       <div className="tapis">
-        <Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={enMots} decors={decors} origine={origine} pose={{ places, saisi: ouTenu, toucher }} />
+        <Plan2D circuit={circuit} cat={cat} largeur={largeur} titre={enMots} tunnel={tunnel} decors={decors} origine={origine} pose={{ places, saisi: ouTenu, toucher }} />
       </div>
       <p className="consigne" role="status">
         <span key={mot ? tour : 'consigne'}>{typo(mot || consigne)}</span>
@@ -201,7 +207,11 @@ export function Decorer({ circuit, origine, cat, largeur, fermer }: { circuit: C
           // Un rond n'a pas de droite : le tunnel n'y tient pas.
           const eteint = (c.genre === 'tunnel' || c.genre === 'passage') && libres[c.genre].length === 0
           return (
-            <button key={c.genre} type="button" aria-pressed={outil === c.genre} aria-disabled={eteint} onClick={(e) => !eteint && choisir(e, c.genre)}>
+            <button key={c.genre} type="button" aria-pressed={outil === c.genre} aria-disabled={eteint} onClick={(e) => {
+              // Touché, le décor dit son nom ; au clavier, « Voilà un arbre ! » s'annonce déjà.
+              if (e.detail > 0) direNom(c.genre, c.nom)
+              if (!eteint) choisir(e, c.genre)
+            }}>
               <DessinDecor genre={c.genre} />
               <span>{c.nom}</span>
             </button>

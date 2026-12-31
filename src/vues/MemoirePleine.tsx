@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, type MouseEvent } from 'react'
+import { useJeu } from '../jeu/etat'
 import { useMagasin } from '../etat/magasin'
 import { useRefus } from '../etat/refus'
+import { viserSection } from '../etat/section'
 import { typo } from './typo'
 
 /** Ce qui est fait se voit à l'écran mais ne sera pas retrouvé : on le dit une fois, avec de quoi le sauver. */
@@ -50,6 +52,9 @@ export function MemoirePleine() {
             lu()
             const m = useMagasin.getState()
             if (m.atelier) m.fermerAtelier()
+            // Depuis le jeu aussi : on le quitte pour les montrer.
+            useJeu.getState().ceder()
+            viserSection('copie')
             m.aller('reglages')
           }}
         >

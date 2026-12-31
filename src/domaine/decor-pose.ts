@@ -122,12 +122,15 @@ function surUneRoute(x: number, y: number, rayon: number, situes: readonly Decor
 interface Sol {
   libre: (x: number, y: number, rayon: number) => boolean
   borner: (ou: Ou) => Ou
+  /** Où l'on a le droit de poser : la voie et ce qui l'entoure. */
+  zone: { minX: number; maxX: number; minY: number; maxY: number }
 }
 
 function sol(c: Circuit, cat: Catalogue, largeur: number, situes: readonly Decor[], voie: Point[]): Sol {
   const e = emprise(c, cat, largeur)
   const borne = (v: number, min: number, max: number) => Math.max(min - BORD_POSE, Math.min(max + BORD_POSE, v))
   return {
+    zone: { minX: e.minX - BORD_POSE, maxX: e.maxX + BORD_POSE, minY: e.minY - BORD_POSE, maxY: e.maxY + BORD_POSE },
     borner: (ou) => ({ x: borne(ou.x, e.minX, e.maxX), y: borne(ou.y, e.minY, e.maxY) }),
     libre: (x, y, rayon) =>
       voie.every((p) => Math.hypot(p.x - x, p.y - y) >= rayon + largeur / 2 + MARGE) &&
@@ -150,6 +153,20 @@ function pres(ou: Ou, rayon: number, s: Sol): Ou | null {
     }
   }
   return null
+}
+
+/** Rien autour du doigt : la place libre la plus proche de tout le tapis. On ne dit « Il n'y a plus de place » que quand c'est vrai. */
+function partout(ou: Ou, rayon: number, s: Sol): Ou | null {
+  const { minX, maxX, minY, maxY } = s.zone
+  let mieux: Ou | null = null
+  for (let x = minX; x <= maxX; x += 20) {
+    for (let y = minY; y <= maxY; y += 20) {
+      const p = { x: Math.round(x), y: Math.round(y) }
+      if (mieux && Math.hypot(p.x - ou.x, p.y - ou.y) >= Math.hypot(mieux.x - ou.x, mieux.y - ou.y)) continue
+      if (s.libre(p.x, p.y, rayon)) mieux = p
+    }
+  }
+  return mieux
 }
 
 /** La gare borde la voie, quai vers les rails : la place libre la plus proche de l'endroit touché. */
@@ -265,7 +282,7 @@ function placer(garde: readonly DecorPose[], genre: GenrePose, ou: Ou, c: Circui
   const voie = echantillonner(c, cat, 12)
   if (voie.length === 0) return null
   const s = sol(c, cat, largeur, situer(garde, c, cat, largeur, origine), [...voie, ...branches(c, cat)])
-  const place = genre === 'gare' ? gare(ou, c, cat, largeur, s, voie) : pres(ou, RAYONS[genre], s)
+  const place = genre === 'gare' ? gare(ou, c, cat, largeur, s, voie) : (pres(ou, RAYONS[genre], s) ?? partout(ou, RAYONS[genre], s))
   return place && [...garde, { genre, x: Math.round(place.x), y: Math.round(place.y), variante }]
 }
 

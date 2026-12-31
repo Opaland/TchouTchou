@@ -1,0 +1,20 @@
+/* « Je veux… » et « Fermer » dans la même case : le bouton garde sa largeur (issue 382). */
+.je-veux-mots { display: inline-grid; justify-items: center; }
+.je-veux-mots > span { grid-area: 1 / 1; }
+.je-veux-mots > span[aria-hidden] { visibility: hidden; }
+
+/* « Annuler ce changement » : ici la phrase ne change pas sous le doigt, elle passe donc avant le bouton (issue 889). */
+.annulation.dite .bouton { order: 0; }
+
+/* « Tout utiliser » sur la ligne des boutons − et +, jamais seul en dessous (issue 382). */
+@media (min-width: 64rem) { .je-veux .piece .nom { flex-basis: 6rem; } }
+@media (max-width: 34rem) {
+  .je-veux .piece .nom { flex-basis: calc(100% - 6rem); }
+  .je-veux .piece .compteur { margin-left: 0; }
+  .je-veux .piece .toutes { padding-inline: 0.5rem; font-size: 0.9rem; }
+}
+@media (max-width: 22rem) {
+  .je-veux .piece { column-gap: 0.25rem; }
+  .je-veux .piece .compteur { gap: 0.2rem; }
+  .je-veux .piece .toutes { padding-inline: 0.2rem; font-size: 0.8rem; }
+}

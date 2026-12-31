@@ -1,14 +1,14 @@
 import { creerAlea } from './alea'
 import { PIECES_A_PART, piecesEmployees, totalUtile } from './couverture'
-import { compter, emprise, enBiais, nombreDeRails, piliersRequis, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
+import { compter, emprise, enBiais, nombreDeRails, piliersRequis, tracer, type Catalogue, type Circuit, type Element, type Emprise } from './circuit'
 import { croisement, enCircuit, NOM_CROISEMENT } from './croisement'
-import { contient, respecte, type Voulu } from './demande'
+import { contient, pas, respecte, type Voulu } from './demande'
 import { agrandir, GRANDES } from './grandes'
 import { degagement, habilleur, virtuelle } from './equivalences'
 import { contexte, engendrer, fouiller } from './formes'
-import { geants, PROFILS, type Geant, type Profil } from './grand'
+import { cleDesGeants, geants, PROFILS, type Geant, type Profil } from './grand'
 import { lettre, LETTRES, MAX_PIECES } from './partage'
-import { debutDeRotation, signature } from './signature'
+import { debutDeRotation, MIROIR, RETOUR, signature, traduire } from './signature'
 import { boucles, placerAutour } from './autour'
 import { convient, marge } from './taille'
 import { placer, type Piece } from './piece'
@@ -19,7 +19,7 @@ import { restantes, valider, TOLERANCE_DEFAUT, type Espace, type Tolerance } fro
 
 export interface OptionsSolveur {
   graine: number
-  /** Nombre de tirages au hasard : borne le temps de calcul. */
+  /** Nombre de tirages au hasard : borne le temps de calcul. Jamais plus de 1 200, ni de 200 pour plus de 120 rails, quoi qu'on demande. */
   essais: number
   /** Nombre de propositions souhaitées. */
   nombre: number
@@ -38,10 +38,23 @@ export interface OptionsSolveur {
   recentes?: string[]
   /** « Je veux… » : au moins tant de pièces de chaque sorte, déjà bornées à la caisse. */
   voulu?: Voulu
+  /** Renonce vite à une demande : un seul tirage au lieu de huit, et peu de géants. Pour une très grosse caisse, où l'échec prend sinon quinze secondes. */
+  bref?: boolean
   /** « Le plus grand possible » : les idées emploient le plus de rails qu'on sache, la plus fournie en tête. */
   grand?: boolean
+  /**
+   * Les géants déjà dessinés, à partager entre plusieurs recherches sur le même catalogue : ce que chacune demande
+   * ne change pas leur dessin, qui coûte cher. Sans elle, chaque recherche redessine les siens.
+   */
+  dessines?: Map<string, GeantsDessines>
   /** « Environ 30 rails » : chaque idée en a autant, à la marge de `taille.ts` près. Ne va pas avec `grand`. */
   taille?: number
+}
+
+/** Les géants d'une silhouette, dessinés seulement aussi loin qu'on les a lus. */
+export interface GeantsDessines {
+  suite: Generator<Geant>
+  vus: Geant[]
 }
 
 export interface Proposition {
@@ -60,8 +73,6 @@ export interface Proposition {
   /** Vrai quand tout a été vu et que ce circuit revient. */
   dejaVue?: boolean
 }
-
-const PIECES: Record<string, Element> = LETTRES
 
 const PAS: Record<string, number> = { G: 2, g: 1, D: -2, d: -1 }
 
@@ -257,9 +268,62 @@ export function redresser(elements: Element[]): Element[] {
   return debut <= 0 ? elements : [...elements.slice(debut), ...elements.slice(0, debut)]
 }
 
+/**
+ * Le même circuit, commencé par le même rail d'un lot à l'autre. `redresser` prend la première des plus longues lignes
+ * droites : quand deux se valent, elle dépend du tirage, et la même forme se lisait 60 × 66 cm puis 66 × 60 cm (issue 218).
+ * Entre elles, on prend celle qui donne le plan le plus ramassé, puis on tranche par la suite des rails, lue dans les deux
+ * sens et en miroir. Le sens de parcours reste le sien.
+ */
+export function poserPareil(elements: Element[], cat: Catalogue, largeur: number): Element[] {
+  // Un croisement par deux Y se monte en commençant par eux : son départ est déjà choisi.
+  if (elements.some((e) => e.piece.startsWith('aiguillage-y'))) return elements
+  const n = elements.length
+  const code = elements.map(lettre).join('')
+  const droit = [...elements].map((e) => !e.piece.startsWith('courbe'))
+  // Les lignes droites, [début, longueur] ; un circuit tout en courbes peut commencer partout.
+  const lignes: Array<[number, number]> = []
+  for (let i = 0; i < n; i++) {
+    if (!droit[i] || droit[(i + n - 1) % n]) continue
+    let l = 0
+    while (l < n && droit[(i + l) % n]) l++
+    lignes.push([i, l])
+  }
+  const plusLongue = Math.max(0, ...lignes.map(([, l]) => l))
+  const departs = lignes.length > 0 ? lignes.filter(([, l]) => l === plusLongue) : elements.map((_, i): [number, number] => [i, 1])
+  if (departs.length < 2) return elements
+  const depuis = (texte: string, i: number) => texte.slice(i) + texte.slice(0, i)
+  const envers = traduire([...code].reverse().join(''), RETOUR)
+  const cle = ([i, l]: [number, number]) => {
+    const suites = [depuis(code, i), depuis(envers, (2 * n - i - l) % n)]
+    return [...suites, ...suites.map((x) => traduire(x, MIROIR))].sort()[0]!
+  }
+  // Le même angle droit donne le même cadre : quatre mesures au plus, même pour un géant.
+  const { poses } = tracer({ id: '', nom: '', elements }, cat)
+  const surfaces = new Map<number, number>()
+  const surface = ([i]: [number, number]) => {
+    const angle = Math.round((((poses[i]!.cap % 90) + 90) % 90) * 10) % 900
+    let s = surfaces.get(angle)
+    if (s === undefined) {
+      const e = emprise({ id: '', nom: '', elements: [...elements.slice(i), ...elements.slice(0, i)] }, cat, largeur)
+      surfaces.set(angle, (s = Math.round((e.largeur * e.profondeur) / 1000)))
+    }
+    return s
+  }
+  const petite = Math.min(...departs.map(surface))
+  // À un centième près : l'arrondi du calcul ne doit pas trancher.
+  const retenus = departs.filter((x) => surface(x) <= petite * 1.01)
+  let choisi = retenus[0]!
+  let record = cle(choisi)
+  for (const depart of retenus.slice(1)) {
+    const k = cle(depart)
+    if (k < record) [choisi, record] = [depart, k]
+  }
+  return choisi[0] === 0 ? elements : [...elements.slice(choisi[0]), ...elements.slice(0, choisi[0])]
+}
+
 /** Retrouve un circuit à partir de sa signature. */
 export function decoder(cle: string, nom = ''): Circuit {
-  return { id: cle, nom, elements: [...cle].flatMap((x) => (PIECES[x] ? [{ ...PIECES[x] }] : [])) }
+  return { id: cle, nom, elements: [...cle].flatMap((x) => (LETTRES[x] ? [{ ...LETTRES[x] }] : [])) }
 }
 
 /** Les squelettes des circuits déjà montrés, gardés d'un appel au suivant : ils ne changent pas. */
@@ -389,7 +453,7 @@ function lesGrandes(inv: Inventaire, cat: Catalogue, voulu: Voulu = {}): (elemen
 const TIRAGES_DE_SECOURS = 7
 function tirages(opt: OptionsSolveur): Tirage[] {
   if (Object.keys(opt.voulu ?? {}).length === 0 && opt.taille === undefined) return [opt]
-  const secours: Tirage[] = Array.from({ length: 1 + TIRAGES_DE_SECOURS }, (_, k) => ({ ...opt, graine: opt.graine + k * 1009 }))
+  const secours: Tirage[] = Array.from({ length: 1 + (opt.bref ? 0 : TIRAGES_DE_SECOURS) }, (_, k) => ({ ...opt, graine: opt.graine + k * 1009 }))
   return opt.taille === undefined ? secours : [...secours, { ...opt, fouille: true }]
 }
 
@@ -679,25 +743,45 @@ function entourer(lot: Fiche[], inv: Inventaire, cat: Catalogue, opt: OptionsSol
   }
 }
 
+/**
+ * Deux circuits du même nom dans un lot : le second dit ce qui le distingue, ses rails, sinon son grand côté. Un
+ * numéro ne voulait rien dire : « Le serpent n° 2 » était un autre circuit au lot suivant (issue 400).
+ */
+function distinguer(base: string, rails: number, e: Emprise, pris: ReadonlyArray<{ nom: string; rails: number }>): string {
+  if (!pris.some((p) => p.nom === base)) return base
+  const noms = [
+    ...(pris.some((p) => p.nom.startsWith(base) && p.rails === rails) ? [] : [`${base} de ${rails} rails`]),
+    `${base} de ${Math.round(Math.max(e.largeur, e.profondeur) / 10)} cm`,
+    `${base} de ${Math.round(e.largeur / 10)} cm sur ${Math.round(e.profondeur / 10)}`,
+  ]
+  const libre = noms.find((nom) => !pris.some((p) => p.nom === nom))
+  if (libre) return libre
+  let n = 2
+  while (pris.some((p) => p.nom === `${base} n° ${n}`)) n++
+  return `${base} n° ${n}`
+}
+
 /** Les fiches retenues, nommées et mesurées, telles que l'écran les reçoit. */
 function presenter(fiches: Fiche[], inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
-  const noms = new Map<string, number>()
+  const pris: Array<{ nom: string; rails: number }> = []
   return fiches.map((f) => {
-    const e = (f.emprise ??= emprise(f.circuit, cat, opt.largeur))
-    const base = nommer(f, e)
-    const n = (noms.get(base) ?? 0) + 1
-    noms.set(base, n)
-    const etiquette = n === 1 ? base : `${base} n° ${n}`
+    const pareil: Circuit = { ...f.circuit, elements: poserPareil(f.circuit.elements, cat, opt.largeur) }
+    // Tout en courbes, il tourne d'un angle quelconque : dans une pièce juste, on garde le départ qui y tient.
+    const tient = pareil.elements === f.circuit.elements || (tientDansLeCadre(emprise(pareil, cat, opt.largeur), f.famille, opt) && (!opt.piece || placer(pareil, cat, opt.piece, opt.largeur) !== null))
+    const circuit = tient ? pareil : f.circuit
+    const e = emprise(circuit, cat, opt.largeur)
+    const etiquette = distinguer(nommer(f, e), f.rails, e, pris)
+    pris.push({ nom: etiquette, rails: f.rails })
     return {
-      circuit: { ...f.circuit, nom: etiquette },
+      circuit: { ...circuit, nom: etiquette },
       etiquette,
       famille: f.famille,
       rails: f.rails,
-      pieces: f.rails + piliersRequis(f.circuit, cat),
+      pieces: f.rails + piliersRequis(circuit, cat),
       emprise: e,
       avecPont: f.avecPont,
       difficulte: f.niveau,
-      restantes: restantes(f.circuit, cat, inv, Math.max(1, opt.voulu?.['tunnel'] ?? 0)),
+      restantes: restantes(circuit, cat, inv, Math.max(1, opt.voulu?.['tunnel'] ?? 0)),
       ...(f.dejaVue ? { dejaVue: true } : {}),
     }
   })
@@ -705,6 +789,8 @@ function presenter(fiches: Fiche[], inv: Inventaire, cat: Catalogue, opt: Option
 
 /** Combien d'idées quand on demande le plus grand : au-delà, ce sont les mêmes dessins. */
 const LOT_GRAND = 3
+/** Combien de géants une recherche brève essaie : quand la demande a sa place, l'un des premiers la porte. */
+const GEANTS_BREFS = 12
 /** La part de la caisse qu'un « grand circuit » doit employer ; en dessous, les formes ordinaires concourent aussi. */
 const PART_GRANDE = 0.75
 /** Une silhouette nouvelle ne coûte pas plus de cette part des rails du géant le plus fourni. */
@@ -737,10 +823,15 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
   const formes = new Set<string>()
   // La pièce et ses meubles coûtent cher à essayer : on ne s'obstine pas.
   let placements = 0
+  let tentes = 0
   /** Retient ce géant s'il se monte et si son dessin n'est pas déjà dans le lot. */
   const essayer = (geant: Geant, profil: Profil): boolean => {
     const dessin = `${geant.dents} ${geant.pont} ${profil}`
     if (dessins.has(dessin)) return false
+    if (opt.bref && ++tentes > GEANTS_BREFS) {
+      placements = 0
+      return false
+    }
     const redresse = redresser(geant.elements)
     const habille = habiller(redresse, degagement(redresse, cat, opt.largeur))
     if (!habille) return false
@@ -774,13 +865,15 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
     formes.add(`${geant.dents} ${geant.pont}`)
     return true
   }
+  // Chaque silhouette n'est dessinée qu'une fois, et seulement aussi loin qu'on la lit.
+  const dessines = opt.dessines ?? new Map<string, GeantsDessines>()
   // La caisse complétée de ses pièces composées d'abord ; si la boucle ne ferme plus, ses seules droites.
   for (const source of virtuel === inv ? [inv] : [virtuel, inv]) {
-    // Chaque silhouette n'est dessinée qu'une fois, et seulement aussi loin qu'on la lit.
-    const dessines = new Map<Profil, { suite: Generator<Geant>; vus: Geant[] }>()
+    const caisse = cleDesGeants(source)
     function* paquets(profil: Profil): Generator<Geant> {
-      let p = dessines.get(profil)
-      if (!p) dessines.set(profil, (p = { suite: geants(source, cat, creerAlea(opt.graine), cadre, opt.largeur, profil), vus: [] }))
+      const cle = JSON.stringify([profil, caisse, opt.graine, cadre, opt.largeur])
+      let p = dessines.get(cle)
+      if (!p) dessines.set(cle, (p = { suite: geants(source, cat, creerAlea(opt.graine), cadre, opt.largeur, profil), vus: [] }))
       for (let i = 0; ; i++) {
         if (i === p.vus.length) {
           const { value, done } = p.suite.next()
@@ -820,8 +913,11 @@ function lesGeants(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Fiche[
   }
   // Le plus fourni en tête.
   lot.sort((a, b) => b.rails - a.rails)
+  if (lot.length > 0) return lot
+  // Tous vus : les plus anciennement montrés reviennent d'abord, pas toujours les mêmes plus grands (issue 665).
+  const age = new Map((opt.dejaVus ?? []).map((cle, i) => [cle, i]))
   const anciens = revus.filter((f, i) => revus.findIndex((x) => x.circuit.id === f.circuit.id) === i)
-  return lot.length > 0 ? lot : anciens.slice(0, LOT_GRAND)
+  return anciens.sort((a, b) => age.get(a.circuit.id)! - age.get(b.circuit.id)!).slice(0, LOT_GRAND).sort((a, b) => b.rails - a.rails)
 }
 
 /** « Le plus grand possible » : les géants, et les formes ordinaires quand aucun n'emploie assez de la caisse. */
@@ -878,8 +974,20 @@ function leProche(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Voulu {
       meilleur = Object.fromEntries(obtenu.filter(([, q]) => q > 0))
     }
   }
+  if (!opt.grand) return meilleur
+  // « Le plus grand » demandé aussi : un géant reçoit des ponts en plus, les formes ordinaires n'en portent qu'un ou
+  // deux. On baisse la demande par degrés jusqu'à ce que l'un d'eux la porte (issue 861).
+  for (let part = PARTS_DE_DEMANDE - 1; part > 0; part--) {
+    const moindre = Object.fromEntries(voulu.map(([id, n]) => [id, Math.floor((n * part) / PARTS_DE_DEMANDE / pas(id)) * pas(id)] as const).filter(([, q]) => q > 0))
+    const note = voulu.reduce((s, [id, n]) => s + (moindre[id] ?? 0) / n, 0)
+    if (note <= record) break
+    if (lesGeants(inv, cat, { ...opt, voulu: moindre, bref: true }).length > 0) return moindre
+  }
   return meilleur
 }
+
+/** En combien de degrés on baisse la demande pour un géant. */
+const PARTS_DE_DEMANDE = 8
 
 /**
  * Aucun circuit n'a le nombre de rails demandé : le nombre le plus proche qu'on ait trouvé, parmi les mêmes tirages et
@@ -901,11 +1009,19 @@ function leNombreProche(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur, ta
   return meilleur
 }
 
+/** `grand` : la demande entière tient, mais seulement avec « Le plus grand circuit possible », qui n'était pas demandé. */
+export interface Explication {
+  cause: Cause
+  proche: Voulu
+  rails?: number
+  grand?: true
+}
+
 /**
  * Pourquoi rien n'est proposé quand une demande est posée. La caisse et la pièce passent
  * d'abord : si elles ne permettent rien sans la demande, ce n'est pas elle qu'il faut changer.
  */
-export function expliquer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): { cause: Cause; proche: Voulu; rails?: number } {
+export function expliquer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Explication {
   const choix = videParChoix(inv, cat, opt)
   if (choix) return { cause: choix, proche: {} }
   if (opt.taille !== undefined) {
@@ -917,7 +1033,9 @@ export function expliquer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur):
   if (!opt.voulu || Object.keys(opt.voulu).length === 0 || proposer(inv, cat, { ...libre, nombre: 1 }).length === 0) {
     return { cause: diagnostiquer(inv, cat, libre), proche: {} }
   }
-  return { cause: 'demande', proche: leProche(inv, cat, { ...opt, dejaVus: undefined, recentes: undefined }) }
+  const sansMemoire = { ...opt, dejaVus: undefined, recentes: undefined }
+  const avecGrand = !opt.grand && lesGeants(inv, cat, { ...sansMemoire, bref: true }).length > 0
+  return { cause: 'demande', proche: leProche(inv, cat, sansMemoire), ...(avecGrand ? { grand: true as const } : {}) }
 }
 
 export { compter }

@@ -1,4 +1,5 @@
 import { objet, preserverAvant } from '../etat/decote'
+import { useRefus } from '../etat/refus'
 
 /**
  * Les étoiles gagnées, gardées sur l'appareil à part du reste, joueur par joueur.
@@ -53,7 +54,8 @@ function ecrire(cle: string, valeur: unknown) {
   try {
     localStorage.setItem(cle, JSON.stringify(valeur))
   } catch {
-    // Navigation privée ou mémoire pleine : cela vaut pour cette visite.
+    // Navigation privée ou mémoire pleine : cela vaut pour cette visite, et l'écran le dit.
+    useRefus.setState({ refuse: true })
   }
 }
 
@@ -102,24 +104,34 @@ export function lireRecus(joueur: Joueur): string[] {
   return Array.isArray(liste) ? liste.filter((n): n is string => typeof n === 'string') : []
 }
 
+function ecrireRecus(joueur: Joueur, niveaux: string[]) {
+  const autres = lireAutres()
+  ecrire(CLE_JOUEURS, { ...autres, recus: { ...autres.recus, [joueur]: niveaux } })
+}
+
 export function recevoir(niveau: string, joueur: Joueur) {
   const recus = lireRecus(joueur)
-  if (recus.includes(niveau)) return
-  const autres = lireAutres()
-  ecrire(CLE_JOUEURS, { ...autres, recus: { ...autres.recus, [joueur]: [...recus, niveau] } })
+  if (!recus.includes(niveau)) ecrireRecus(joueur, [...recus, niveau])
 }
 
 /** Remet un joueur à zéro ; les autres ne changent pas. */
 export function effacerEtoiles(joueur: Joueur) {
   ecrireEtoiles(joueur, {})
-  if (lireRecus(joueur).length === 0) return
-  const autres = lireAutres()
-  ecrire(CLE_JOUEURS, { ...autres, recus: { ...autres.recus, [joueur]: [] } })
+  if (lireRecus(joueur).length > 0) ecrireRecus(joueur, [])
 }
 
 /** Les étoiles de ceux qui en ont : pour la copie de secours et le tableau. */
 export function lireJeu(): Partial<Record<Joueur, Etoiles>> {
   return Object.fromEntries(JOUEURS.map((j) => [j.id, lireEtoiles(j.id)] as const).filter(([, e]) => Object.keys(e).length > 0))
+}
+
+/** Un nom de niveau plausible : une copie retouchée ne remplit pas la mémoire. */
+const nomDeNiveau = (n: unknown): n is string => typeof n === 'string' && n.length > 0 && n.length <= 40
+
+/** Ce que la copie de secours emporte : les étoiles, et les niveaux qu'on s'est passés au relais, s'il y en a. */
+export function jeuACopier(): object {
+  const recus = Object.fromEntries(JOUEURS.map((j) => [j.id, lireRecus(j.id)] as const).filter(([, liste]) => liste.length > 0))
+  return { ...lireJeu(), ...(Object.keys(recus).length > 0 ? { recus } : {}) }
 }
 
 /** À qui passer la main : les joueurs qui ont déjà des étoiles, et les animaux que personne n'a encore pris. */
@@ -137,11 +149,23 @@ export function recordGarde(etoiles: Etoiles, niveau: string, n: number): number
 
 /** Ce que la dernière reprise a changé, pour pouvoir l'annuler tant que la page reste ouverte. */
 let repris: { joueur: Joueur; niveau: string; avant?: number; apres: number }[] = []
+let recusRepris: { joueur: Joueur; niveau: string }[] = []
 
 /** Ajoute les étoiles d'une copie à celles de l'appareil : le meilleur de chaque niveau reste, rien n'est retiré. */
 export function reprendreJeu(brut: unknown) {
   repris = []
+  recusRepris = []
   if (typeof brut !== 'object' || brut === null) return
+  const recus = objet((brut as Record<string, unknown>).recus)
+  for (const { id } of JOUEURS) {
+    const liste = recus && Object.hasOwn(recus, id) ? recus[id] : null
+    if (!Array.isArray(liste)) continue
+    for (const niveau of liste.filter(nomDeNiveau).slice(0, 50)) {
+      if (lireRecus(id).includes(niveau)) continue
+      recevoir(niveau, id)
+      recusRepris.push({ joueur: id, niveau })
+    }
+  }
   for (const { id } of JOUEURS) {
     if (!Object.hasOwn(brut, id)) continue
     for (const [niveau, n] of Object.entries(saines((brut as Record<string, unknown>)[id]))) {
@@ -163,6 +187,8 @@ export function annulerReprise() {
     ecrireEtoiles(joueur, etoiles)
   }
   repris = []
+  for (const { joueur, niveau } of recusRepris) ecrireRecus(joueur, lireRecus(joueur).filter((n) => n !== niveau))
+  recusRepris = []
 }
 
 /**

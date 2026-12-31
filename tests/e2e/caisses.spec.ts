@@ -101,7 +101,7 @@ test('« Envoyer » : le lien contient la caisse, pas son nom, et l’autre appa
   await envoi.getByRole('button', { name: 'Envoyer le lien' }).click()
   await expect(envoi.getByRole('status')).toHaveText('Lien copié.')
   const lien = (await page.evaluate(() => document.body.dataset.copie))!
-  expect(lien).toContain('#caisse=courbe-grande.16,droite-longue.4&trains=locomotive.1,wagon.2')
+  expect(lien).toMatch(/#caisse=gare\.0,courbe-grande\.16,droite-longue\.4&trains=locomotive\.1,wagon\.2,locomotive\.0$/)
   expect(decodeURIComponent(lien)).not.toMatch(/rouge/i)
 
   const autre = await (await browser.newContext({ viewport: { width: 360, height: 640 } })).newPage()

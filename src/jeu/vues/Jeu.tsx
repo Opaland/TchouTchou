@@ -4,12 +4,14 @@ import { enBiais, longueurTotale, type Circuit } from '../../domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer } from '../../domaine/pieces'
 import { useRetour } from '../../etat/retour'
 import { useMagasin } from '../../etat/magasin'
+import { useJeuTranquille } from '../../etat/jeuTranquille'
 import { lirePreferences } from '../../etat/preferences'
 import { dire, gainVoix } from '../../etat/voix'
 import { decorsDu } from '../../domaine/decor-suit'
 import { tunnelsVoulus } from '../../domaine/demande'
 import { reprise } from '../../domaine/montage'
 import { useCaisseDesAppuis } from '../../vues/caisse'
+import { MemoirePleine } from '../../vues/MemoirePleine'
 import { mondeFiche } from '../domaine/monde-fiche'
 import { dernierJouable, refusDeJouer } from '../domaine/libre'
 import { NIVEAUX, niveauLibre } from '../domaine/niveaux'
@@ -35,6 +37,7 @@ type Choix = { niveau: number } | { libre: Circuit; origine?: Circuit; avecTrain
 export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Circuit | null }) {
   const quitter = useJeu((s) => s.quitter)
   const ceder = useJeu((s) => s.ceder)
+  const tranquille = useJeuTranquille()
   const { favoris, cotes, decors, materiel, inventaire, voulu, montage } = useMagasin()
   const [joueur, setJoueur] = useState(lireJoueur)
   const [etoiles, setEtoiles] = useState(() => lireEtoiles(joueur))
@@ -162,6 +165,7 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
 
   return (
     <section className="page jeu-menu" {...garde.props}>
+      <MemoirePleine />
       <button type="button" className="retour" onClick={revenir}>Retour</button>
       <h1 ref={titre} tabIndex={-1}>Chef de gare</h1>
       <p className="chapo">Conduis les trains, bascule les aiguillages, emmène chaque voyageur à sa gare.</p>
@@ -188,12 +192,13 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
         </div>
         <CheminNiveaux cat={catNiveaux} etoiles={etoiles} recus={lireRecus(joueur)} choisir={(i) => setChoix({ niveau: i })} viser={!refus} />
       </div>
-      <Scores niveaux={NIVEAUX} joueur={joueur} />
+      {!tranquille && <Scores niveaux={NIVEAUX} joueur={joueur} />}
       <h2>Jeu libre</h2>
       {favoris.length === 0 ? (
         <p className="note">Garde d’abord un circuit (bouton « Garder ») : il apparaîtra ici.</p>
       ) : (
         <>
+          <p className="note">Le jeu ajoute une gare, « Plage », pour avoir où emmener les voyageurs : elle n’est pas à construire.</p>
           <ul className="jeu-libres">
             {favoris.map((f) => {
               const non = refusDesGardes.get(f.ajoute)

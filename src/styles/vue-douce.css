@@ -1,0 +1,17 @@
+/* L'escargot de la « Vue douce », près de « Pupitre » : il en a l'habit (src/style.css, .vers-pupitre), et la même
+   largeur, sans quoi la rangée du pupitre se couperait en deux sur un téléphone de 375 px. */
+.scene .vers-vue-douce { padding-inline: 0; font-size: 0.76rem; letter-spacing: -0.01em; white-space: nowrap; }
+@media (max-width: 22.5rem) { .scene .pupitre + .pile .vers-vue-douce { font-size: 0.7rem; } }
+/* Douze pixels jusqu'au klaxon : à sept, un petit doigt touchait l'un pour l'autre (issue 1036). */
+.scene .commandes .pile:has(.vers-vue-douce) { gap: 12px; }
+/* Téléphone debout : à trois l'un sur l'autre, ils toucheraient la petite carte. Ils se rangent sous les vitesses. */
+@media (max-width: 26rem) { .scene .levier + .pile:has(.vers-vue-douce) { flex-direction: row; } }
+/* Image basse : il se met à droite du klaxon, pour ne pas toucher « Gare ». */
+@media (max-height: 34rem) and (min-width: 30rem) {
+  .scene .pile:has(.vers-vue-douce) { display: grid; grid-template-columns: auto auto; align-items: end; }
+  /* En hauteur, il reste serré : l'image est basse. */
+  .scene .commandes .pile:has(.vers-vue-douce) { row-gap: 6px; }
+  /* Pas plus haut que le klaxon : quelques pixels de plus remontaient « Pupitre » sur le compteur de voyageurs. */
+  .scene .pile:has(.vers-vue-douce) .vers-vue-douce { grid-area: 2 / 2; min-height: min(3.4rem, 62px); padding-block: 0; }
+  .scene .pile:has(.vers-vue-douce) .avertisseur { grid-area: 2 / 1; }
+}

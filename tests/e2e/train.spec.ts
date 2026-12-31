@@ -442,6 +442,8 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     await page.getByRole('button', { name: 'Locomotive à piles' }).click()
 
     // En pleine montée vers le pont, le regard se relève avec la locomotive : le capot ne grandit pas.
+    // « Moins d'animations » allume la « Vue douce », qui tient au contraire l'horizon fixe : on l'éteint ici.
+    await page.getByRole('button', { name: 'Vue douce' }).click()
     await page.getByRole('button', { name: 'Rouler doucement' }).click()
     await expect.poll(async () => (await sonde(page)).pente, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(0.15)
     await arreter(page)
@@ -449,6 +451,10 @@ test.describe('mouvements réduits : rien ne bouge que le train', () => {
     const enMontee = await partDuCapot(page, 'turquoise')
     expect(enMontee).toBeGreaterThan(0.05)
     expect(enMontee).toBeLessThanOrEqual(plafond)
+    // En vue douce, le capot monte avec la rampe ; il laisse encore la voie et le ciel.
+    await page.getByRole('button', { name: 'Vue douce' }).click()
+    await imageFigee(page)
+    expect(await partDuCapot(page, 'turquoise')).toBeLessThanOrEqual(0.45)
     expect(erreurs).toEqual([])
   })
 
@@ -609,7 +615,8 @@ test('le train est vivant : roues qui tournent, caisse qui penche en courbe, wag
 })
 
 test('au coup de klaxon, l’œil du conducteur saute avec sa locomotive : il ne passe pas au travers du toit', async ({ page }) => {
-  await ouvrir(page, 'Le huit', 'Dans la locomotive')
+  // Par son lien, le train s'arrête toujours au même endroit : devant le quai, le conducteur se lève pour voir les voyageurs.
+  await ouvrirLeHuitParSonLien(page, 'Dans la locomotive')
   await page.getByRole('button', { name: 'Changer de train' }).click()
   await page.getByRole('button', { name: 'Tram-train de l’Ouest lyonnais' }).click()
   await arreter(page)
@@ -687,12 +694,12 @@ test('les commandes du train sont assez grosses pour un doigt de quatre ans', as
     }
     return nombre
   }
-  // Fermé, puis ouvert : le bouton « Pupitre » s'efface pendant qu'on choisit son train.
+  // Fermé, puis ouvert : les boutons « Pupitre » et « Vue douce » s'effacent pendant qu'on choisit son train.
   await expect(page.getByRole('button', { name: 'Pupitre' })).toBeVisible()
   const fermes = await mesurer()
   await page.getByRole('button', { name: 'Changer de train' }).click()
   await expect(page.getByRole('group', { name: 'Choisir le train' }).getByRole('button')).toHaveCount(8)
-  expect(await mesurer()).toBeGreaterThanOrEqual(fermes - 1 + 8)
+  expect(await mesurer()).toBeGreaterThanOrEqual(fermes - 2 + 8)
   expect(erreurs).toEqual([])
 })
 
@@ -1042,7 +1049,7 @@ for (const fenetre of [
     // Au doigt, téléphone couché, la scène a pris tout l'écran d'elle-même : on y trouve de quoi la réduire.
     const enGrand = (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) && fenetre.width > fenetre.height && fenetre.height <= 480
     await expect(page.locator('.scene')).toHaveAttribute('data-plein', String(enGrand))
-    expect(ronds).toEqual(['Son', 'Nuit', 'Changer de train', enGrand ? 'Quitter le plein écran' : 'Plein écran', 'Mode casque'].map((nom) => ({ nom, libre: true })))
+    expect(ronds).toEqual(['Son', 'Nuit', 'Mode casque', 'Changer de train', ...(enGrand ? ['Quitter le plein écran', 'Voir tout le circuit'] : ['Plein écran'])].map((nom) => ({ nom, libre: true })))
 
     // Téléphone couché, la scène est plus haute que ce qui reste au-dessus du menu : la page défile jusqu'au choix.
     await page.locator('.choix-loco').evaluate((el) => el.scrollIntoView({ block: 'center' }))
@@ -1273,7 +1280,7 @@ test('le plein écran couvre la fenêtre, garde les commandes, et se quitte par 
       .toBeLessThan(0.01)
     // Le mode casque ne s'y mêle pas.
     await expect(scene).toHaveAttribute('data-casque', 'false')
-    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Clochettes', 'Changer de train', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
+    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Clochettes', 'Changer de train', 'Quitter le plein écran', 'Monter à bord', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Klaxon du train'])
     await page.getByRole('button', { name: 'Rouler vite' }).click()
     await expect(page.getByRole('button', { name: 'Rouler vite' })).toHaveAttribute('aria-pressed', 'true')
     if (sortie === 'bouton') await deuxAppuis(page.getByRole('button', { name: 'Quitter le plein écran' }))
@@ -1331,7 +1338,7 @@ test('là où le vrai plein écran est refusé, le plein cadre suit la rotation 
     await expect
       .poll(() => page.locator('canvas').evaluate((c: HTMLCanvasElement) => Math.abs(c.width / c.height - c.clientWidth / c.clientHeight)))
       .toBeLessThan(0.01)
-    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de train', 'Quitter le plein écran', ...(couche ? ['Mode casque'] : []), 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Pupitre : poste de conduite', 'Klaxon du train'])
+    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', ...(couche ? ['Mode casque'] : []), 'Changer de train', 'Quitter le plein écran', 'Voir tout le circuit', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Pupitre : poste de conduite', 'Vue douce', 'Klaxon du train'])
   }
   await page.keyboard.press('Escape')
   await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')

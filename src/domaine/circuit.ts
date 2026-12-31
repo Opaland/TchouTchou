@@ -158,7 +158,8 @@ export function echantillonner(c: Circuit, cat: Catalogue, pas: number): Point[]
     const base = poses[i] ?? ORIGINE
     for (let k = 0; k < n; k++) {
       const t = k / n
-      points.push({ ...avancerPartiel(base, e, cat, t), element: i, t })
+      const { x, y, z, cap } = avancerPartiel(base, e, cat, t)
+      points.push({ x, y, z, cap, element: i, t })
     }
   })
   return points
@@ -174,13 +175,19 @@ export interface Emprise {
 }
 
 export function emprise(c: Circuit, cat: Catalogue, largeurVoie = 40): Emprise {
-  const pts = echantillonner(c, cat, 30)
-  if (pts.length === 0) return { minX: 0, minY: 0, maxX: 0, maxY: 0, largeur: 0, profondeur: 0 }
+  if (c.elements.length === 0) return { minX: 0, minY: 0, maxX: 0, maxY: 0, largeur: 0, profondeur: 0 }
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-  for (const p of pts) {
-    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x)
-    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y)
-  }
+  const { poses } = tracer(c, cat)
+  c.elements.forEach((e, i) => {
+    // Les points d'`echantillonner(c, cat, 30)` ; sur une droite, ceux du milieu ne dépassent jamais ses deux bouts.
+    const n = Math.max(1, Math.ceil(longueurElement(e, cat) / 30))
+    const tousLes = cat.get(e.piece)?.genre === 'courbe' || enBiais(e) ? 1 : Math.max(1, n - 1)
+    for (let k = 0; k < n; k += tousLes) {
+      const p = avancerPartiel(poses[i]!, e, cat, k / n)
+      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x)
+      minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y)
+    }
+  })
   const m = largeurVoie / 2
   minX -= m; minY -= m; maxX += m; maxY += m
   return { minX, minY, maxX, maxY, largeur: maxX - minX, profondeur: maxY - minY }
@@ -201,6 +208,13 @@ export function piliersRequis(c: Circuit, cat: Catalogue): number {
   return poses.filter((p) => p.z > 1).length
 }
 
+/** La voie posée au sol : dans un croisement, le chemin repasse sur les deux Y, qui ne se comptent qu'une fois. */
+export function longueurDeVoie(c: Circuit, cat: Catalogue): number {
+  const deja = dejaPoses(c.elements)
+  return c.elements.reduce((s, e, i) => (deja.has(i) ? s : s + longueurElement(e, cat)), 0)
+}
+
+/** Le chemin du train sur un tour. */
 export function longueurTotale(c: Circuit, cat: Catalogue): number {
   return c.elements.reduce((s, e) => s + longueurElement(e, cat), 0)
 }

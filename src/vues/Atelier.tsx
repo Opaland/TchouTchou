@@ -3,21 +3,29 @@ import { delaiDappui, DELAI_GARDE, sansRepetition, useDeuxGestes } from './appui
 import { useCarillonDefi } from './carillon'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
-import { bilan, blocDe, caisseAtelier, completer, dernierBloc, enlever, gestesMaison, possibilites, railPres, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
+import { bilan, blocDe, caisseAtelier, completer, dansLeTrou, dernierBloc, enlever, gestesMaison, nomPose, possibilites, railPres, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
 import { manqueAuDefi, titreDefi } from '../domaine/defis'
 import { direPas, prochain, railDuPas, type Sens } from '../domaine/historique'
 import { catalogue, indexer } from '../domaine/pieces'
 import { NOM_MAX } from '../domaine/sauvegarde'
 import { ATELIER, brouillonEnCours, decorsEmportes, useMagasin } from '../etat/magasin'
-import { direSansPlace } from '../domaine/decor-suit'
+import { decorsDu, direSansPlace } from '../domaine/decor-suit'
+import { AidesAtelier, ColonneAtelier, DessinTrou, usePlaceDesAides } from './AidesAtelier'
+import { BoucherTrou } from './BoucherTrou'
+import { BoutonCadran, PourquoiCaFerme } from './Cadran'
+import { cmJuste } from './cmJuste'
 import { cm } from './Idees'
 import { Icone } from './Icone'
 import { BOITE_PLEINE } from './Monte'
+import { BORD_DESSIN } from './couleurs'
 import { Picto } from './Picto'
 import { ImageDefi } from './ImageDefi'
 import { Plan2D } from './Plan2D'
 import { PlanAnime } from './PlanAnime'
+import { useAppuisLents } from '../etat/appuisLents'
+import { TapisAJeter } from './TapisAJeter'
+import { clac } from './clac'
 import { typo } from './typo'
 
 /**
@@ -36,7 +44,7 @@ function DessinGeste({ geste }: { geste: Geste }) {
   return (
     <svg className="picto" viewBox="0 0 64 48" aria-hidden="true">
       <g transform={sens === -1 ? 'translate(64 0) scale(-1 1)' : undefined} fill="none">
-        <path d={arc} stroke="#a97f3f" strokeWidth={15} />
+        <path d={arc} stroke={BORD_DESSIN} strokeWidth={15} />
         <path d={arc} stroke="#e6c88f" strokeWidth={12} />
         <path
           d="M-6 5L0 -5L6 5Z"
@@ -53,9 +61,10 @@ function DessinGeste({ geste }: { geste: Geste }) {
 
 /**
  * Où en est la boucle, en une phrase ; et, s'il y en a un, le complément qui prend la seconde ligne.
+ * `juste` : une aide ouverte mesure le même vide au millimètre, le bandeau dit donc le même nombre qu'elle.
  * Chaque phrase tient sur une ligne de téléphone : le bandeau garde sa hauteur, la palette ne bouge pas.
  */
-function phrase(etat: Bilan, plusieurs: boolean): [string, string?] {
+function phrase(etat: Bilan, plusieurs: boolean, juste: boolean): [string, string?] {
   switch (etat.etat) {
     case 'vide':
       return ['Touche une pièce pour commencer.']
@@ -77,7 +86,7 @@ function phrase(etat: Bilan, plusieurs: boolean): [string, string?] {
       // Revenue au-dessus du départ : il n'y a plus de chemin pour redescendre (et « 0 cm » ne dirait rien).
       if (etat.enHaut && etat.auDepart) return ['La voie revient trop haut.', 'Retire des pièces, puis descends.']
       if (etat.deTravers) return ['Presque ! Le bout arrive de travers.', 'Retire une pièce, essaie une autre courbe.']
-      return [`Encore ${cm(etat.distance)} pour fermer la boucle.`, etat.enHaut ? 'La voie est en haut.' : undefined]
+      return [`Encore ${(juste ? cmJuste : cm)(etat.distance)} pour fermer la boucle.`, etat.enHaut ? 'La voie est en haut.' : undefined]
   }
 }
 
@@ -93,6 +102,8 @@ const ECHECS: Record<Echec | 'tunnel', string> = {
 
 /** Durée pendant laquelle un second appui trop rapide est ignoré, quand les boutons viennent de changer de place. */
 const GEL = DELAI_GARDE
+/** Un enfant qui tape sans s'arrêter ne reste pas bloqué devant sa boucle fermée. */
+const GEL_MAX = 2500
 
 /** L'atelier : on pose les rails un par un, et la boucle se dessine en direct. */
 export function Atelier() {
@@ -114,9 +125,10 @@ export function Atelier() {
   // Le « retour » du téléphone revient d'abord au bout de la voie.
   useRetour(enChoix, () => setVise(null))
   const etat = useMemo(() => bilan(elements, cat, cotes.largeur, undefined, caisse.inventaire['tunnel'] ?? 0), [elements, cat, cotes.largeur, caisse])
-  // Poser plus loin ne sépare pas deux voies qui se touchent et n'écarte pas un pilier : la palette s'éteint.
+  // Poser plus loin ne sépare pas deux voies qui se touchent, n'écarte pas un pilier et ne redescend pas une pièce
+  // restée en l'air : la palette s'éteint. Un tunnel qui manque, lui, peut s'ajouter à la caisse.
   // Au milieu, on pose justement pour écarter les deux voies : la palette reste allumée, sauf sur le dernier rail.
-  const bouche = (choisi === null || choisi === elements.length - 1) && (etat.etat === 'chevauche' || etat.etat === 'pilier')
+  const bouche = (choisi === null || choisi === elements.length - 1) && ['chevauche', 'pilier', 'rampe', 'deborde', 'impossible'].includes(etat.etat)
   const choix = useMemo(() => {
     const tous = possibilites(elements, caisse.inventaire, cat, caisse.illimitee, ouvertMaison ? maison : undefined, choisi ?? undefined)
     return bouche ? tous.map((c) => ({ ...c, possible: false, raison: 'Retire d’abord une pièce' })) : tous
@@ -131,6 +143,18 @@ export function Atelier() {
   // Le nombre de pièces que « Finir tout seul » vient d'ajouter : elles se retirent d'un seul geste.
   const [ajoutees, setAjoutees] = useState(0)
   const [cherche, setCherche] = useState(false)
+  // Une aide ouverte prend la place de la palette ; le « retour » du téléphone la referme.
+  const [panneau, setPanneau] = useState<'trou' | 'tour' | null>(null)
+  const place = usePlaceDesAides(maison.length > 0)
+  const cadranSeul = place === 'cadran'
+  const aidesEnColonne = place === 'cadran' ? 1 : place
+  const fermerPanneau = () => {
+    setPanneau(null)
+    requestAnimationFrame(() => page.current?.querySelector<HTMLElement>(`[data-aide="${panneau}"]`)?.focus({ preventScroll: true }))
+  }
+  useRetour(panneau !== null, fermerPanneau)
+  /** Le rail qu'on tire hors du tapis : il pâlit sur le plan. */
+  const [tire, setTire] = useState<[number, number] | undefined>(undefined)
   const minuterie = useRef<number | undefined>(undefined)
   const ouvrier = useRef<Worker | null>(null)
   useEffect(
@@ -152,7 +176,7 @@ export function Atelier() {
     if (defi && defiReussi) noterDefi(defi)
   }, [defi, defiReussi, noterDefi])
   useCarillonDefi(Boolean(defi), defiReussi)
-  const [principal, complement] = defiReussi ? ['Défi réussi !', 'Une étoile de plus.'] : manqueDefi ? [`Pas encore… ${manqueDefi}`, 'Retire des rails, puis change-les.'] : phrase(etat, plusieurs)
+  const [principal, complement] = defiReussi ? ['Défi réussi !', 'Une étoile de plus.'] : manqueDefi ? [`Pas encore… ${manqueDefi}`, 'Retire des rails, puis change-les.'] : phrase(etat, plusieurs, panneau !== null)
   // La copie intacte d'un circuit ouvert par « Modifier » : rien à garder tant qu'on n'y a rien changé.
   const intact = n > 0 && brouillonEnCours(brouillon) === null
 
@@ -187,6 +211,16 @@ export function Atelier() {
       racine.style.removeProperty('--bandeau')
     }
   }, [])
+  /** Les boutons viennent de changer de place : un instant sans obéir. Un doigt qui continue de taper le prolonge, deux secondes et demie au plus. */
+  const depuis = useRef(0)
+  const geler = (encore = false) => {
+    if (!encore) depuis.current = performance.now()
+    const reste = encore ? Math.max(0, depuis.current + GEL_MAX - performance.now()) : Infinity
+    const section = page.current
+    section?.classList.add('gele')
+    window.clearTimeout(degel.current)
+    degel.current = window.setTimeout(() => section?.classList.remove('gele'), Math.min(delaiDappui(GEL), reste))
+  }
   // Avant même que l'écran soit repeint : le second appui d'un doigt pressé arrive tout de suite.
   useLayoutEffect(() => {
     const passeAuChoix = enChoix !== etaitEnChoix.current
@@ -205,10 +239,9 @@ export function Atelier() {
       if (bandeau.current) document.documentElement.style.setProperty('--bandeau', `${Math.ceil(bandeau.current.getBoundingClientRect().height)}px`)
       ;(garder.current?.form ?? cible)?.scrollIntoView({ block: 'nearest' })
     }
-    const section = page.current
-    section?.classList.add('gele')
-    window.clearTimeout(degel.current)
-    degel.current = window.setTimeout(() => section?.classList.remove('gele'), delaiDappui(GEL))
+    // Fenêtre basse : le bandeau collé couvrait les premières pièces. Au clavier, c'est le bouton visé qui reste à l'écran.
+    if (passeAuChoix && enChoix && !document.activeElement?.matches(':focus-visible')) page.current?.querySelector('.palette')?.scrollIntoView({ block: 'nearest' })
+    geler()
   }, [fini, enChoix])
   useEffect(() => () => window.clearTimeout(degel.current), [])
   // La boucle qui s'ouvre ou se ferme redessine le plan et ses boutons : celui qu'on touchait a pu disparaître.
@@ -221,6 +254,7 @@ export function Atelier() {
   const agir = (geste: () => void) => {
     setReponse(null)
     setAjoutees(0)
+    setPanneau(null)
     geste()
   }
   /** Choisit un rail ; une paire se choisit par sa seconde moitié, là où l'on pose. */
@@ -231,6 +265,9 @@ export function Atelier() {
     poser(pieces, choisi)
     setVise(choisi + pieces.length)
   }
+  /** « Boucher le trou » suit « Finir tout seul » : pas dans un défi, dont il donnerait la réponse, ni au milieu de la voie. */
+  const aUnTrou = n > 0 && !ferme && !defi && !enChoix
+  const trouOuvrable = aUnTrou && etat.etat === 'ouvert' && !cherche
   /** Un rail touché sur le plan, avec une vingtaine de pixels autour de la voie : la largeur d'un doigt d'enfant. */
   const toucher =
     n < 2 || cherche
@@ -238,17 +275,38 @@ export function Atelier() {
       : (ou: { x: number; y: number }, mmParPx: number) => {
           const rang = railPres(elements, cat, ou, Math.max(cotes.largeur * 1.5, 22 * mmParPx))
           if (rang !== null) choisir(rang)
+          else if (trouOuvrable && dansLeTrou(elements, cat, ou, 22 * mmParPx)) setPanneau('trou')
         }
-  const retirerIci = () => {
-    if (!railChoisi) return
-    const reste = enlever(elements, railChoisi[0])
-    enleverRail(railChoisi[0])
-    setVise(reste.elements.length > 0 ? reste.choisi : null)
+  const enleverIci = (rang: number) => {
+    const reste = enlever(elements, rang)
+    enleverRail(rang)
+    setVise(enChoix && reste.elements.length > 0 ? reste.choisi : null)
   }
-  const conclure = (suite: Element[] | null) => {
+  const retirerIci = () => {
+    if (railChoisi) enleverIci(railChoisi[0])
+  }
+  /** Le rail sous le doigt, d'un peu plus près que pour le choisir : à côté de la voie, la page doit pouvoir défiler. */
+  const railATirer = cherche
+    ? undefined
+    : (ou: { x: number; y: number }, mmParPx: number) => {
+        const rang = railPres(elements, cat, ou, Math.max(cotes.largeur * 0.75, 16 * mmParPx))
+        return rang === null ? null : { rang, pieces: elements.slice(...blocDe(elements, rang)) }
+      }
+  /** Un rail tiré hors du tapis retombe dans la caisse. « Annuler » le remet à sa place. */
+  const jeter = (rang: number) =>
+    agir(() => {
+      const pieces = elements.slice(...blocDe(elements, rang))
+      enleverIci(rang)
+      clac()
+      setReponse({ texte: typo(`Dans la caisse : ${nomPose(pieces) ?? 'ce rail'}.`), echec: false })
+    })
+  const conclure = (suite: Element[] | null, quoi: 'fin' | 'raccord' = 'fin') => {
     setCherche(false)
+    // Il a répondu : plus rien à chercher, il ne reste pas à attendre.
+    ouvrier.current?.terminate()
+    ouvrier.current = null
     if (suite && suite.length > 0) {
-      poser(suite, undefined, 'fin')
+      poser(suite, undefined, quoi)
       setAjoutees(suite.length)
       setReponse({ texte: `J’ai ajouté ${suite.length} ${suite.length > 1 ? 'pièces' : 'pièce'}.`, echec: false })
     } else if (!suite) {
@@ -303,7 +361,8 @@ export function Atelier() {
       const sens: Sens | null = lettre === 'z' ? (e.shiftKey ? 'refaire' : 'annuler') : lettre === 'y' && e.ctrlKey && !e.shiftKey ? 'refaire' : null
       if (!sens) return
       e.preventDefault()
-      raccourci.current(sens)
+      // Tenu enfoncé, il ne défait qu'un geste.
+      if (!e.repeat) raccourci.current(sens)
     }
     window.addEventListener('keydown', touche)
     return () => window.removeEventListener('keydown', touche)
@@ -330,17 +389,57 @@ export function Atelier() {
       ))}
     </div>
   )
+  const cadran = panneau === null && n > 0 && <BoutonCadran elements={elements} cat={cat} court={aidesEnColonne > 0} muet={cadranSeul} ouvrir={() => !cherche && setPanneau('tour')} />
+  const boucher = panneau === null && aUnTrou && (
+    <button
+      type="button"
+      className="bouton"
+      data-aide="trou"
+      aria-disabled={!trouOuvrable}
+      onClick={() => {
+        if (trouOuvrable) agir(() => setPanneau('trou'))
+        else if (!cherche) setReponse({ texte: 'Retire d’abord une pièce.', echec: false })
+      }}
+    >
+      <DessinTrou />
+      Boucher le trou
+    </button>
+  )
+  // Le cadran d'abord : il se regarde en posant les rails. Le trou, lui, se touche aussi sur le plan.
+  const colonne =
+    aidesEnColonne > 0 ? (
+      <ColonneAtelier serree={cadranSeul}>
+        {(cadran || (aidesEnColonne > 1 && boucher)) && (
+          <AidesAtelier colonne>
+            {cadran}
+            {aidesEnColonne > 1 && boucher}
+          </AidesAtelier>
+        )}
+        {histoire}
+      </ColonneAtelier>
+    ) : (
+      histoire
+    )
+  const dessous = aidesEnColonne < 2 && ((aidesEnColonne === 0 && cadran) || boucher) && (
+    <AidesAtelier>
+      {aidesEnColonne === 0 && cadran}
+      {boucher}
+    </AidesAtelier>
+  )
   // Éteints sans `disabled` : au clavier, le bouton qu'on vient d'épuiser garde le focus.
   const rienARetirer = n === 0 || cherche || choisi === -1
   const combien = ajoutees || dernierBloc(elements)
   const effacement = useDeuxGestes(!rienARetirer)
 
+  const lents = useAppuisLents((s) => s.lents)
   // Un tunnel ou un passage du circuit qu'on retouche, sans droite où aller : on le dit avant de garder.
   const decorsGardes = useMagasin((s) => s.decors)
-  const sansPlace = useMemo(() => {
-    const emportes = brouillon && ferme && !intact ? decorsEmportes({ decors: decorsGardes, cotes }, brouillon) : null
-    return emportes && direSansPlace(emportes.avant, emportes.suivis)
-  }, [brouillon, ferme, intact, decorsGardes, cotes])
+  // Ceux qui le suivent se voient sur la boucle finie, là où la fiche les montrera.
+  const { sansPlace, decors } = useMemo(() => {
+    if (!brouillon || !ferme || intact) return { sansPlace: null, decors: undefined }
+    const emportes = decorsEmportes({ decors: decorsGardes, cotes }, brouillon)
+    return { sansPlace: emportes && direSansPlace(emportes.avant, emportes.suivis), decors: emportes?.suivis ?? decorsDu(decorsGardes, circuit, cat).liste }
+  }, [brouillon, ferme, intact, decorsGardes, cotes, circuit, cat])
 
   /** La boucle inventée est finie : le petit train part aussitôt dessus, avant tout champ à remplir. */
   const boucle = fini && !intact && !defi
@@ -352,7 +451,8 @@ export function Atelier() {
         garderBrouillon()
       }}
     >
-      <label>
+      {/* Un défi réussi n'a pas de nom à donner : le champ, sous le doigt, ouvrait le clavier. Gardé, il se renomme sur sa fiche. */}
+      {!defi && <label>
         <span>Son nom</span>
         <input
           type="text"
@@ -363,7 +463,7 @@ export function Atelier() {
           enterKeyHint="done"
           onChange={(e) => nommerBrouillon(e.target.value)}
         />
-      </label>
+      </label>}
       {sansPlace && (
         <p className="note avec-picto sans-place" role="status">
           <Picto id={sansPlace.genre === 'tunnel' ? 'tunnel' : 'passage-a-niveau'} />
@@ -383,7 +483,7 @@ export function Atelier() {
   )
 
   return (
-    <section className={`page atelier${maison.length > 0 ? ' a-tiroirs' : ''}`} ref={page}>
+    <section className={`page atelier${maison.length > 0 ? ' a-tiroirs' : ''}`} ref={page} onPointerDown={() => fini && page.current?.classList.contains('gele') && geler(true)}>
       <div className="entete">
         <button type="button" className="retour" onClick={fermerAtelier}>
           <Icone nom="retour" />
@@ -403,7 +503,7 @@ export function Atelier() {
       </div>
 
       <p
-        className={`avis etat ${ferme && !manqueDefi ? 'bravo' : 'ou' in etat || etat.etat === 'impossible' || reponse?.echec ? 'alerte' : ''}`}
+        className={`avis etat ${ferme && !manqueDefi ? 'bravo' : 'ou' in etat || reponse?.echec ? 'alerte' : ''}`}
         role="status"
         data-etat={etat.etat}
         ref={bandeau}
@@ -447,12 +547,12 @@ export function Atelier() {
       </p>
 
       {defiReussi && !enChoix ? (
-        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train" fete>
+        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train" fete atelier={{}} decors={decors}>
           {(plan, bouton) => (
             <>
               <div className="plan-et-gestes">
                 <div className="tapis">{plan}</div>
-                {histoire}
+                {colonne}
               </div>
               <div className="actions suite-defi">
                 <button type="button" className="bouton principal" ref={garder} onClick={fermerAtelier}>
@@ -465,25 +565,26 @@ export function Atelier() {
           )}
         </PlanAnime>
       ) : boucle ? (
-        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre="Ton circuit, avec son petit train" fete toucher={toucher}>
+        <PlanAnime circuit={circuit} cat={cat} largeur={cotes.largeur} titre={`Ton circuit, avec son petit train${decors?.length ? ' et ses décors' : ''}`} fete atelier={{ toucher }} tire={tire} decors={decors}>
           {(plan, bouton) => (
             <>
               <div className="plan-et-gestes">
-                <div className="tapis">{plan}</div>
-                {histoire}
+                <TapisAJeter rail={railATirer} jeter={jeter} tirer={setTire}>{plan}</TapisAJeter>
+                {colonne}
               </div>
-              {formulaire(bouton)}
+              {panneau ? bouton : formulaire(bouton)}
             </>
           )}
         </PlanAnime>
       ) : (
       <div className="plan-et-gestes">
-        <div className="tapis">
+        <TapisAJeter rail={railATirer} jeter={jeter} tirer={setTire}>
           <Plan2D
             circuit={circuit}
             cat={cat}
             largeur={cotes.largeur}
             titre={`Plan du circuit en construction, ${n} ${n > 1 ? 'pièces' : 'pièce'}`}
+            tire={tire}
             etape={n > 0 && !ferme && !enChoix ? n - 1 : undefined}
             atelier={{
               ici: 'ou' in etat ? etat.ou : undefined,
@@ -492,11 +593,17 @@ export function Atelier() {
               toucher,
             }}
           />
-        </div>
-        {histoire}
+        </TapisAJeter>
+        {colonne}
       </div>
       )}
 
+      {panneau === 'trou' && etat.etat === 'ouvert' ? (
+        <BoucherTrou elements={elements} etat={etat} inventaire={caisse.inventaire} cat={cat} cotes={cotes} fermer={fermerPanneau} choisir={(suite) => agir(() => conclure(suite, 'raccord'))} />
+      ) : panneau === 'tour' ? (
+        <PourquoiCaFerme elements={elements} cat={cat} fermer={fermerPanneau} />
+      ) : (
+      <>
       {fini && intact ? (
         <p className="avis consigne">Pour changer ce circuit, retire des pièces par le bout, puis pose-en d’autres. Au milieu : touche un rail.</p>
       ) : (manqueDefi && !enChoix) || boucle ? null : fini ? (
@@ -507,6 +614,8 @@ export function Atelier() {
           <div className="tiroirs" role="group" aria-label="Sortes de pièces">
             {(['rails', 'maison'] as const).map((t) => (
               <button key={t} type="button" className="bouton" aria-pressed={(t === 'maison') === ouvertMaison} onClick={() => setTiroir(t)}>
+                {/* Un enfant qui ne lit pas reconnaît ce que chaque tiroir contient (issue 782). */}
+                <Picto id={t === 'rails' ? 'droite-longue' : maison[0]!.element.piece} />
                 {t === 'rails' ? 'Rails' : 'Autres rails'}
               </button>
             ))}
@@ -642,10 +751,14 @@ export function Atelier() {
         )}
       </div>
 
+      {dessous}
       {/* Sous les outils : la note ne pousse aucun bouton hors de l'écran. */}
       {/* « Changer un rail » a laissé sa place à « Reprendre mon circuit » : on dit que le plan se touche. */}
+      {n > 0 && !fini && !enChoix && (!lents || n > 1) && <p className="note">{typo(lents ? 'Pour enlever un rail, touche-le, puis « Retirer ce rail ».' : `Pour enlever un rail, tire-le hors du tapis.${n > 1 ? ' Ou touche-le, puis « Retirer ce rail ».' : ''}`)}</p>}
       {brouillonAvant && n > 1 && !fini && !enChoix && <p className="note">Pour changer un rail, touche-le sur le plan.</p>}
       {caisse.illimitee && !fini && <p className="note">La caisse est vide : tu peux poser toutes les pièces.</p>}
+      </>
+      )}
     </section>
   )
 }

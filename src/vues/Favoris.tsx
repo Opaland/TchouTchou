@@ -2,13 +2,15 @@ import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useState
 import { nombreDeRails, type Catalogue, type Circuit } from '../domaine/circuit'
 import { reprise, type Avancement } from '../domaine/montage'
 import { compteur, etalage, ranger, titreDePile } from '../domaine/montes'
-import { catalogue, indexer, type Inventaire } from '../domaine/pieces'
+import { catalogue, indexer, totalVoie, type Inventaire } from '../domaine/pieces'
 import { tunnelsVoulus } from '../domaine/demande'
-import { aSortir } from '../domaine/validation'
+import { aSortir, manquantes } from '../domaine/validation'
 import type { Favori } from '../domaine/sauvegarde'
+import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { MarqueMonte } from './Monte'
+import { NomCircuit } from './NomCircuit'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { useSansDoubleAppui } from './appui'
@@ -30,6 +32,8 @@ interface Carte {
   cat: Catalogue
   largeur: number
   caisse: Inventaire
+  /** La famille a saisi ses rails : sans eux, on ne sait pas ce qui manque. */
+  connue: boolean
   /** Les tunnels à montrer sur un circuit : ceux que « Je veux… » demande, un sinon. */
   tunnels: number
   montage: Avancement | null
@@ -38,14 +42,16 @@ interface Carte {
 }
 
 /** La carte d'un circuit gardé. Mémorisée : avec deux cents circuits, un cœur touché redessinait tous les plans. */
-const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, largeur, caisse, tunnels, montage, toucher }: Carte) {
+const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, largeur, caisse, connue, tunnels, montage, toucher }: Carte) {
   const { ouvrir } = useMagasin.getState()
   // Montage en route avec des rails échangés : la carte montre et compte ceux-là, comme sa fiche.
   const adapte = useMemo(() => reprise(montage, circuit)?.elements, [montage, circuit])
   const suivi = useMemo(() => (adapte ? { ...circuit, elements: adapte } : circuit), [circuit, adapte])
   // Les mêmes appuis que sur sa fiche : la carte ne compte pas moins de pièces qu'elle.
   const aLaMain = useTunnelsALaMain(circuit, suivi, cat, largeur)
-  const appuis = direAvecLeRail(aSortir(suivi, cat, caisse, tunnels, aLaMain))
+  const appuis = direAvecLeRail(aSortir(suivi, cat, caisse, tunnels, aLaMain), caisse)
+  // Gardé avec une autre caisse, peut-être : on le dit ici, sans attendre l'ouverture de la fiche (issue 918).
+  const manque = useMemo(() => (connue ? Object.values(manquantes(suivi, cat, caisse)).reduce((s, q) => s + q, 0) : 0), [connue, suivi, cat, caisse])
   return (
     <li data-carte={circuit.id} className={retire ? 'idee retire' : 'idee'}>
       <button type="button" className="apercu" onClick={() => ouvrir(circuit)} aria-label={`Ouvrir le circuit ${circuit.nom}`}>
@@ -57,15 +63,18 @@ const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, lar
         <p>
           {typo(`${nombreDeRails(suivi.elements)} rails${appuis ? ` et ${appuis}` : ''}`)}, <PlaceAuSol circuit={suivi} origine={circuit} cat={cat} largeur={largeur} />
         </p>
+        {manque > 0 && <p className="manque-caisse">{typo(`Il manque ${manque} ${manque > 1 ? 'pièces' : 'pièce'} dans la caisse`)}</p>}
         {monte && <MarqueMonte monte={monte} />}
       </div>
       <Coeur nom={circuit.nom} garde={!retire} basculer={() => toucher(circuit)} />
+      <NomCircuit circuit={circuit} retire={retire} />
     </li>
   )
 })
 
 export function Favoris() {
   const { favoris, oublies, ecartes, cotes, montage, ouvrir, aller, basculerEcart, montrerCollection } = useMagasin()
+  const tranquille = useJeuTranquille()
   const [dit, setDit] = useState('')
   const resume = useRef<HTMLElement>(null)
   // Venu de l'écran que les écartés ont vidé : la liste promise s'ouvre d'elle-même.
@@ -74,12 +83,14 @@ export function Favoris() {
   const sansDoubleAppui = useSansDoubleAppui()
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const caisse = useCaisseDesAppuis(cat)
+  const connue = totalVoie(useMagasin((s) => s.inventaire), cat) > 0
   const tunnels = tunnelsVoulus(useMagasin((s) => s.inventaire), useMagasin((s) => s.voulu))
   // Un circuit qu'on vient de ne plus garder reste à sa place, prêt à être repris : rien ne remonte sous le doigt.
-  const piles = useMemo(() => ranger(etalage(favoris, oublies)), [favoris, oublies])
+  const etales = useMemo(() => etalage(favoris, oublies), [favoris, oublies])
+  const piles = useMemo(() => ranger(etales), [etales])
   const retires = useMemo(() => new Set(oublies.map((o) => o.favori)), [oublies])
 
-  const collection = (
+  const collection = !tranquille && (
     <button type="button" className="bouton" onClick={() => montrerCollection(true)}>
       <Icone nom="collection" />
       Ma collection
@@ -99,7 +110,8 @@ export function Favoris() {
     if (t?.carte.isConnected) window.scrollBy(0, t.carte.getBoundingClientRect().top - t.haut)
   }, [oublies])
 
-  const lesPiles = [
+  // « Jeu tranquille » : une seule liste, sans compte ni ce qui reste à monter.
+  const lesPiles = tranquille ? [{ cle: 'gardes', nom: 'Gardés', contenu: etales, titre: 'Circuits gardés' }] : [
     { cle: 'preferes', nom: 'Tes préférés', contenu: piles.preferes },
     { cle: 'a-monter', nom: 'À monter', contenu: piles.aMonter },
     { cle: 'montes', nom: 'Déjà montés', contenu: piles.montes },
@@ -133,10 +145,12 @@ export function Favoris() {
         </>
       ) : (
         <>
-          <p className="chapo bilan-montes">
-            <Icone nom="drapeau" />
-            {typo(compteur(favoris, oublies.length))}
-          </p>
+          {!tranquille && (
+            <p className="chapo bilan-montes">
+              <Icone nom="drapeau" />
+              {typo(compteur(favoris, oublies.length))}
+            </p>
+          )}
           {/* En tête de liste : on n'a pas à défiler tous ses circuits pour en inventer un autre. */}
           <div className="actions entree-atelier">
             <BoutonInventer />
@@ -160,7 +174,7 @@ export function Favoris() {
               </h2>
               <ul className="idees" aria-label={p.titre}>
                 {p.contenu.map((f) => (
-                  <Carte key={f.circuit.id} favori={f} retire={retires.has(f)} cat={cat} largeur={cotes.largeur} caisse={caisse} tunnels={tunnels} montage={montage} toucher={toucher} />
+                  <Carte key={f.circuit.id} favori={f} retire={retires.has(f)} cat={cat} largeur={cotes.largeur} caisse={caisse} connue={connue} tunnels={tunnels} montage={montage} toucher={toucher} />
                 ))}
               </ul>
             </Fragment>

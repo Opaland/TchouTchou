@@ -1,5 +1,5 @@
 import { PLANS_RA, type EtatRA } from '../domaine/ra'
-import { sautVu, viser, type CoinVivant } from '../babylon/vie'
+import { derriereUneButte, sautVu, viser, type CoinVivant } from '../babylon/vie'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { StereoEffect } from 'three/examples/jsm/effects/StereoEffect.js'
@@ -16,6 +16,12 @@ import { composerTrain, longueurTrain, MATERIEL_VIDE, voiePortante, type Materie
 import { APPROCHE_SONNETTE, dureeSonnette, franchit, piecesSonores, type PieceSonore } from '../domaine/sons'
 import { NIVEAUX, niveaux } from '../domaine/relief'
 import type { Inventaire } from '../domaine/pieces'
+import { placerCoffret } from '../domaine/coffret'
+import { donnerSurprises, placerSurprise, type GenreSurprise } from '../domaine/surprises'
+import { adoucir, CHAMP } from '../domaine/vue-douce'
+import { aLEcran, bienVue, commandesPosees, type Projection, type Rectangle } from '../babylon/bien-vue'
+import { PLAFOND, TRIANGLES, viseeDe } from '../babylon/surprises'
+import { montrerSurprises } from './surprises'
 import { appuisPoses } from '../domaine/validation'
 import { creerCoffret } from './coffret'
 import { creerPays } from './decor'
@@ -49,6 +55,8 @@ export interface OptionsScene {
   reprise?: Reprise
   /** L'angle choisi dans la nouvelle vue, à retrouver dans celle-ci ; sans lui, le cadrage d'ouverture. */
   regard?: Regard | null
+  /** La « vue douce » dans la locomotive et dans le casque. */
+  douce?: boolean
 }
 
 /** De quoi retrouver le train où on l'a laissé. */
@@ -96,6 +104,10 @@ export interface Sonde {
   /** De 0, le conducteur regarde la voie, à 1, il regarde le quai. */
   coupOeil: number
   paysage: { betes: number; sautPx: number; ailes: number; canards: number }
+  /** Dans la locomotive : le champ de vision en degrés, et où tombe l'horizon, de 0 (en haut de l'image) à 1. */
+  cabine: { douce: boolean; champ: number; horizon: number }
+  /** La surprise du paysage, s'il y en a une : ce qu'on en voit, de 0 à 1, où elle est et la place qu'elle prend, en pixels CSS. */
+  surprise: { genre: GenreSurprise; part: number; x: number; y: number; cadres: Rectangle[] } | null
   /** Le jeu de la gare : où s'arrêter, de combien la locomotive a dépassé le milieu du quai, et le voyage. `null` sans gare le long de la voie. */
   gare: (EtatGare & { arret: number; ecart: number; surLeQuai: number; enMontee: number; signal: boolean }) | null
 }
@@ -122,8 +134,8 @@ export interface Scene3D {
   regard: () => Regard | null
   /** Où en est le jeu, pour le retrouver en revenant. */
   reprise: () => Reprise
-  /** Un panneau couvre la vue d'ensemble : ce qui est pris en haut (boutons) et en bas (panneau), en pixels. */
-  couvrir: (haut: number, bas: number) => void
+  /** Un panneau couvre la vue d'ensemble : ce qui est pris en haut (boutons), en bas (panneau) et à gauche, en pixels. */
+  couvrir: (haut: number, bas: number, gauche?: number) => void
   /** Les clochettes le long de la voie ; `null` : aucune. */
   definirMelodie: (melodie: Melodie | null) => void
   /** Le train vient de croiser une clochette : sa place et sa note. Chaque écoute a son nom, `null` la retire. */
@@ -142,6 +154,8 @@ export interface Scene3D {
   /** La vache saute, le moulin s'emballe, les canards filent. */
   reagir: (coin: CoinVivant) => void
   definirVue: (v: Vue) => void
+  /** La « vue douce » : dans la locomotive, l'œil avance et tourne moins vite, l'image est plus large et l'horizon ne bouge pas. */
+  definirDouce: (douce: boolean) => void
   sonde: () => Sonde
   definirMarche: (enMarche: boolean) => void
   /** Arrêt, doucement ou vite : le train y vient progressivement. */
@@ -173,6 +187,9 @@ export interface Scene3D {
 function versTrois(p: { x: number; y: number; z: number }, dessus = 0): THREE.Vector3 {
   return new THREE.Vector3(p.x, p.z + dessus, -p.y)
 }
+
+/** Et retour. */
+const versPlan = (p: THREE.Vector3) => ({ x: p.x, y: -p.z, z: p.y })
 
 /** Petits traits en travers de la voie, en un seul objet : ils défilent et donnent la vitesse. */
 function traverses(circuit: Circuit, cat: Catalogue, poses: Pose[], largeur: number): THREE.BufferGeometry {
@@ -250,6 +267,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   rendu.info.autoReset = false
   rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   rendu.shadowMap.enabled = true
+  rendu.shadowMap.autoUpdate = false
   rendu.shadowMap.type = THREE.PCFShadowMap
 
   const scene = new THREE.Scene()
@@ -365,6 +383,14 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const coffret = creerCoffret(circuit, cat, largeur, decorPose)
   decor.add(coffret.groupe)
   reperes.push(...coffret.reperes)
+  // De temps en temps, une surprise ; aucune si les mouvements sont réduits, ou les secousses arrêtées dans « Au calme ».
+  const vueSurprises = montrerSurprises(decor)
+  const surprises = donnerSurprises(vueSurprises, (genre, alea) => {
+    // Depuis la locomotive, l'image change à chaque mètre : la place se juge en vue d'ensemble seulement.
+    const commandes = vue === 'ensemble' ? commandesPosees(toile) : null
+    const image = { largeur: toile.clientWidth, hauteur: toile.clientHeight }
+    return placerSurprise(genre, circuit, cat, largeur, decorPose, placerCoffret(circuit, cat, largeur, decorPose), alea, (s) => commandes === null || bienVue(s, image, commandes, projeterMm))
+  }, !bouge.secousses)
 
   // Le chemin du train : points réguliers le long de la voie, sur le dessus du rail.
   const points = echantillonner(circuit, cat, 6)
@@ -449,7 +475,6 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
 
   const DEPART = new THREE.Vector3(0.12, 0.78, 0.92).normalize()
   const OUVERTURE_ENSEMBLE = 50
-  const OUVERTURE_CABINE = 68
   // Ce qui doit tenir dans l'image : la voie, d'un bord à l'autre, et le train dessus.
   const coins = echantillonner(circuit, cat, 30).flatMap((p) => {
     const cap = (p.cap * Math.PI) / 180
@@ -532,6 +557,13 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   orbite.update()
 
   let vue: Vue = 'ensemble'
+  let douce = options.douce ?? false
+  /** La vue douce ne vaut que dans la locomotive, casque compris. */
+  const adoucie = () => douce && vue === 'locomotive'
+  const ouvrirLOeil = () => {
+    camera.fov = vue === 'ensemble' ? OUVERTURE_ENSEMBLE : CHAMP[douce ? 'douce' : 'ordinaire']
+    camera.updateProjectionMatrix()
+  }
   let versLaGare = false
   /** Envoyé à la gare et déjà dans l'approche du quai : il freine, quoi que dise le levier. */
   let freine = false
@@ -552,8 +584,15 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   let cote = 1
   let penchee = 1
   const projete = new THREE.Vector3()
+  /** Un point en millimètres, là où il tombe sur la toile en ce moment, en pixels CSS. */
+  const projeterMm: Projection = (p) => {
+    projete.set(...p).project(camera)
+    return projete.z > 1 ? null : { x: ((projete.x + 1) / 2) * toile.clientWidth, y: ((1 - projete.y) / 2) * toile.clientHeight }
+  }
   const avantLoco = new THREE.Vector3()
   const dessin = { appels: 0, triangles: 0 }
+  /** L'image la plus coûteuse vue jusqu'ici, sans surprise : depuis la locomotive, on n'en voit qu'une partie. */
+  let plusLourde = 0
   let ecoute: ((ratio: number) => void) | null = null
   let entendre: Parameters<Scene3D['ecouterSonores']>[0] = null
   // Le jeu de la gare : des voyageurs sur le quai, qui montent quand le train s'arrête devant eux.
@@ -610,7 +649,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     if (!roulable) return
     const ratio = vitesse / VITESSES.vite
     // Le coup de klaxon fait sauter la locomotive. Pas dans le casque : c'est la tête de l'enfant qui sauterait avec elle.
-    const saut = sursaut > 0 && !(casque && vue === 'locomotive') ? Math.sin((1 - sursaut) * Math.PI) * 3.5 : 0
+    const saut = sursaut > 0 && !(casque && vue === 'locomotive') && !adoucie() ? Math.sin((1 - sursaut) * Math.PI) * 3.5 : 0
     train.forEach((v, i) => {
       // Chaque véhicule suit la voie par ses deux essieux : le train se plie dans les courbes.
       const d = distance - reculs[i]!
@@ -621,9 +660,9 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       v.groupe.updateMatrix()
       v.rouler(d)
       // Le repère du véhicule a sa gauche vers +x : pencher à gauche, c'est tourner dans le sens négatif.
-      const penche = bouge.penche ? (-devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180 : 0
+      const penche = bouge.penche && !adoucie() ? (-devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180 : 0
       v.caisse.rotation.z += (penche - v.caisse.rotation.z) * Math.min(1, dt * 5)
-      if (!bouge.secousses) {
+      if (!bouge.secousses || adoucie()) {
         v.caisse.position.y = 0
         v.caisse.rotation.x = 0
       } else {
@@ -637,7 +676,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       // La vapeur se conduit penché à la fenêtre, du côté de la courbe : la cheminée ne bouche pas la vue.
       const virage = parcours.courbure(distance + 70, 40)
       if (Math.abs(virage) > 0.002) cote = virage > 0 ? 1 : -1
-      penchee += (cote - penchee) * Math.min(1, dt * 4)
+      // En vue douce, il change de fenêtre en quatre secondes, sans se jeter de l'autre côté.
+      penchee += douce ? Math.sign(cote - penchee) * Math.min(Math.abs(cote - penchee), dt * 0.5) : (cote - penchee) * Math.min(1, dt * 4)
       const ox = largeurOeil * penchee
       // L'œil saute avec la caisse : resté en bas, il passait au travers du toit.
       camera.position.set(ox, oy + saut, oz).applyMatrix4(loco.groupe.matrix)
@@ -654,9 +694,12 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       avantLoco.set(0, 0, 1).applyQuaternion(loco.groupe.quaternion)
       const part = camera.aspect < 1 ? 0.2 : 0.3
       pique = Math.min(pique, -Math.asin(avantLoco.y) + (CAPOT[modele] * Math.PI) / 180 - Math.atan((1 - 2 * part) * demi))
+      // En vue douce, comme sur une voie à plat, même dans une rampe : l'horizon ne monte ni ne descend.
+      // L'image plus large montre aussi les côtés du capot : il lui en faut un peu moins.
+      if (douce) pique = Math.min(Math.atan(demi / 3), (CAPOT[modele] * Math.PI) / 180 - Math.atan((1 - 2 * (part - 0.03)) * demi))
       camera.lookAt(devant.x, camera.position.y - recul * Math.tan(pique), devant.z)
       // Casque sur le nez, ou mouvements réduits, on ne tourne pas la tête de quelqu'un à sa place.
-      const vers = quaiVu && !casque && !calme && (aVoir > 0 || venirAQuai) ? 1 : 0
+      const vers = quaiVu && !casque && !calme && !douce && (aVoir > 0 || venirAQuai) ? 1 : 0
       coupOeil += Math.sign(vers - coupOeil) * Math.min(Math.abs(vers - coupOeil), dt / DUREE_COUP_OEIL)
       if (quaiVu && coupOeil > 0) {
         const part = coupOeil * coupOeil * (3 - 2 * coupOeil)
@@ -672,16 +715,17 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     }
   }
 
-  let couvert = { haut: 0, bas: 0 }
+  let couvert = { haut: 0, bas: 0, gauche: 0 }
   const ajusterTaille = () => {
     const l = toile.clientWidth
     const h = toile.clientHeight
     if (l === 0 || h === 0) return
     rendu.setSize(l, h, false)
     // Un panneau couvre le bas de l'image : le circuit se cadre entre les boutons et lui, et le pré continue dessous.
-    const libre = vue === 'ensemble' ? Math.max(h * 0.2, h - couvert.haut - couvert.bas) : h
-    camera.aspect = l / libre
-    if (libre < h) camera.setViewOffset(l, libre, 0, -couvert.haut, l, h)
+    const libre = vue === 'ensemble' ? Math.max(h * 0.12, h - couvert.haut - couvert.bas) : h
+    const large = vue === 'ensemble' ? Math.max(l * 0.2, l - couvert.gauche) : l
+    camera.aspect = large / libre
+    if (libre < h || large < l) camera.setViewOffset(large, libre, large - l, -couvert.haut, l, h)
     else camera.clearViewOffset()
     camera.updateProjectionMatrix()
     if (!cadre) {
@@ -722,6 +766,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     soleil.color.set(a.teinte)
     pays.definirNuit(nuit)
     coffret.definirNuit(nuit)
+    vueSurprises.eclairer(nuit)
     clochettes.definirAspect(vue === 'ensemble', nuit)
     allumer()
   }
@@ -745,6 +790,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       const versQuai = demandee === 'arret' && arret !== null && aRoule && (freine || vitesse > 1) ? vitesseVersLeQuai(ecartAuQuai(distance, arret, parcours.total), vitesse) : null
       const [pente, courbure] = [parcours.pente(distance), parcours.courbure(distance, 30)]
       vitesse = cran !== null && versQuai === null ? conduire(vitesse, cran, pente, courbure, dt) : approcher(vitesse, versQuai ?? vitesseCible(demandee, pente, courbure), dt)
+      // L'image tourne avec la courbe qui vient autant qu'avec celle où l'on est.
+      if (adoucie()) vitesse = adoucir(avant, vitesse, Math.max(Math.abs(courbure), Math.abs(parcours.courbure(distance + 80, 30))), dt)
       // Commencée dans l'approche, la glisse dure jusqu'à l'immobilité : les derniers millimètres n'en sont plus.
       const glissait = glisse
       glisse = !versLaGare && demandee === 'arret' && vitesse >= 1 && (glisse || versQuai !== null)
@@ -820,6 +867,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       b.o.scale.setScalar(3.5 + part * 11)
       b.o.material.opacity = (vue === 'locomotive' ? 0.5 : 0.85) * (1 - part)
     }
+    // Dans la pièce, on ne montre que le circuit.
+    if (!ar) surprises.avancer(dt, nuit, plusLourde + TRIANGLES <= PLAFOND)
     if (!calme) {
       temps += dt
       pays.animer(temps, dt)
@@ -851,10 +900,13 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       }
       orbite.update()
     }
+    // Les deux yeux du casque voient la même scène : ses ombres se calculent une fois par image, pas une fois par œil.
+    rendu.shadowMap.needsUpdate = true
     if (casque && !ar) stereo.render(scene, camera)
     else rendu.render(scene, camera)
     dessin.appels = rendu.info.render.calls
     dessin.triangles = rendu.info.render.triangles
+    if (!surprises.etat()) plusLourde = Math.max(plusLourde, dessin.triangles)
   })
 
   /** Compte les demandes de caméra : quitter périme celle qui n'a pas encore abouti. */
@@ -900,18 +952,21 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       if (v === 'locomotive') {
         memoire.position.copy(camera.position)
         memoire.cible.copy(orbite.target)
-        camera.fov = OUVERTURE_CABINE
       } else {
         camera.position.copy(memoire.position)
         orbite.target.copy(memoire.cible)
-        camera.fov = OUVERTURE_ENSEMBLE
       }
-      camera.updateProjectionMatrix()
       orbite.enabled = v === 'ensemble'
       vue = v
+      ouvrirLOeil()
       coupOeil = 0
       clochettes.definirAspect(v === 'ensemble', nuit)
       ajusterTaille()
+    },
+    definirDouce(d) {
+      if (d === douce) return
+      douce = d
+      ouvrirLOeil()
     },
     sonde() {
       /** L'étendue de la voie à l'écran et la distance de l'œil à ce qu'il regarde : pour les parcours. */
@@ -931,6 +986,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         return [niveau, Math.round(((projete.x + 1) / 2) * toile.clientWidth), Math.round(((1 - projete.y) / 2) * toile.clientHeight)]
       }
       const points = reperes.map((r) => versEcran(r.niveau, r.point))
+      const surprise = surprises.etat()
+      const vuSurprise = surprise && versEcran(surprise.genre, new THREE.Vector3(...viseeDe(surprise)))
       const loco = train[0]
       if (loco && roulable) {
         points.push(versEcran('locomotive', new THREE.Vector3(0, 24, 0).applyMatrix4(loco.groupe.matrix)))
@@ -959,6 +1016,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         pointsClochettes: clochettes.points(),
         paysage: { ...pays.mouvements(), sautPx: (pixelsPour100() * pays.mouvements().betes) / 100 },
         coupOeil,
+        cabine: { douce: adoucie(), champ: camera.fov, horizon: 0.5 + (Math.tan(Math.asin(camera.getWorldDirection(projete).y)) / Math.tan((camera.fov * Math.PI) / 360)) / 2 },
+        surprise: surprise && { genre: surprise.genre, part: surprise.part, x: vuSurprise![1], y: vuSurprise![2], cadres: aLEcran(surprise, projeterMm) ?? [] },
         oeil: regard(),
         gare: arret === null ? null : { ...voyage, tours: toursFaits, arret, ecart: ecartAuQuai(distance, arret, parcours.total), surLeQuai: pays.voyageursVisibles(), enMontee: pays.voyageursEnMontee(), signal: pays.signalVisible() },
       }
@@ -976,13 +1035,12 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     regard() {
       if (!cadre) return null
       const { position, cible } = dePres ?? (vue === 'ensemble' ? { position: camera.position, cible: orbite.target } : memoire)
-      const versPlan = (p: THREE.Vector3) => ({ x: p.x, y: -p.z, z: p.y })
       return { oeil: versPlan(position), cible: versPlan(cible) }
     },
     reprise: () => ({ distance, tour: parcours.total, vitesse, aRoule, voyage, glisse }),
-    couvrir(haut, bas) {
-      if (haut === couvert.haut && bas === couvert.bas) return
-      couvert = { haut, bas }
+    couvrir(haut, bas, gauche = 0) {
+      if (haut === couvert.haut && bas === couvert.bas && gauche === couvert.gauche) return
+      couvert = { haut, bas, gauche }
       ajusterTaille()
     },
     definirMelodie(m) {
@@ -1051,7 +1109,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
         const milieu = projeter(point)
         const bord = projeter(point.clone().addScaledVector(cote, rayon))
         return milieu.devant ? { x: milieu.x, y: milieu.y, rayon: Math.hypot(bord.x - milieu.x, bord.y - milieu.y) } : null
-      }, arret !== null)
+      }, arret !== null, (p) => derriereUneButte(versPlan(camera.position), versPlan(p), decorPose.filter((d) => d.genre === 'tunnel')))
     },
     reagir(coin) {
       pays.reagir(coin, sautVu(pixelsPour100(coin)))
@@ -1071,6 +1129,8 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
       })
       // « Quitter » a pu être touché pendant que le téléphone ouvrait la caméra.
       if (demande !== demandeRA) return void session.end()
+      // La caméra est ouverte : c'est d'ici que se compte le temps passé à chercher le sol.
+      quandEtat?.('cherche')
       rendu.xr.enabled = true
       rendu.xr.setReferenceSpaceType('local')
       await rendu.xr.setSession(session)

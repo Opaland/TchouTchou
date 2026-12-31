@@ -3,15 +3,21 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { VITESSES } from '../../domaine/conduite'
 import type { Catalogue } from '../../domaine/circuit'
 import { lirePreferences, ecrirePreferences } from '../../etat/preferences'
+import { useJeuTranquille } from '../../etat/jeuTranquille'
 import { appuisLents } from '../../etat/appuisLents'
+import { useRefus } from '../../etat/refus'
+import { midi, SILENCE } from '../../domaine/melodie'
 import { delaiDappui } from '../../vues/appui'
+import { MemoirePleine } from '../../vues/MemoirePleine'
 import { creerSon, type SonTrain } from '../../trois/son'
 import { aiguillageBloque, avancer, bilan, gareSous, basculer, commander, creerPartie, etoiles, etoilesEnJeu, inverser, type Niveau, type Partie } from '../domaine/partie'
+import { aVenir } from '../domaine/annonces'
+import { clochettesCroisees } from '../domaine/carillon'
 import { avancerFete, creerFete, type Fete } from '../domaine/fete'
 import { sensVoie, type SensVoie } from '../domaine/places'
 import { recordGarde, type Etoiles as Records } from '../progression'
 import { aiguillages } from '../domaine/reseau'
-import { distanceJusqua, longueurDe } from '../domaine/trains'
+import { distanceJusqua, endroit, longueurDe, longueurVehicule } from '../domaine/trains'
 import { AMBIANCES, DESSINS_AMBIANCES, garderAmbiance, lireAmbiance, NOMS_AMBIANCES } from '../ambiance'
 import { creerSceneJeu, VUES, type OptionsScene, type SceneJeu, type Vue } from '../rendu/scene'
 import { webglDisponible } from '../../babylon/socle'
@@ -50,6 +56,8 @@ interface Tableau {
   bilan: ReturnType<typeof bilan>
   etoiles: number
   score: number
+  /** Ce qui reste du temps qui vaut une étoile, de 1 à 0. */
+  reste: number
   choisi: string
   /** Son train n'a encore jamais roulé : le jeu attend l'enfant. */
   attend: boolean
@@ -91,6 +99,7 @@ function instantane(p: Partie, choisi: string): Tableau {
     bilan: bilan(p),
     etoiles: etoiles(p),
     score: etoilesEnJeu(p),
+    reste: Math.max(0, 1 - p.temps / p.niveau.temps),
     choisi,
     trains: p.rames.filter((r) => r.pilote === 'joueur').map((r) => ({ id: r.id, nom: r.nom, couleur: r.couleur, vitesse: Math.round(r.vitesse), cran: r.cran, aBord: r.aBord.map((v) => v.vers) })),
     quais: Object.fromEntries(p.niveau.gares.map((g) => [g.id, p.quais.filter((v) => v.de === g.id).length])),
@@ -98,11 +107,20 @@ function instantane(p: Partie, choisi: string): Tableau {
   }
 }
 
+const TROP_TARD = 'L’étoile du temps est partie. Continue, la mission compte !'
+const NON_GARDE = 'L’appareil n’enregistre plus : appelle un grand.'
 const ENCORE = 'Appuie encore pour tout recommencer.'
+
+/** Où est la locomotive le long du circuit de la famille. */
+const placeDeLoco = (p: Partie, r: Partie['rames'][number]) => {
+  const i = Math.max(0, r.vehicules.indexOf('locomotive'))
+  return endroit(p.reseau, r, r.vehicules.slice(0, i).reduce((s, v) => s + longueurVehicule(r, v), longueurVehicule(r, r.vehicules[i]!) / 2))
+}
 
 const premierTrain = (n: Niveau) => n.trains.find((t) => (t.pilote ?? 'joueur') === 'joueur')!.id
 
 export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagne, suivant, retour, autreTrain, fiche }: Props) {
+  const tranquille = useJeuTranquille()
   const toile = useRef<HTMLCanvasElement>(null)
   const partie = useRef<Partie | null>(null)
   const scene = useRef<SceneJeu | null>(null)
@@ -112,6 +130,8 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   const [tableau, setTableau] = useState<Tableau>(() => instantane(creerPartie(niveau, cat), premierTrain(niveau)))
   const [vue, setVue] = useState<Vue>('table')
   const [message, setMessage] = useState('')
+  /** Pour qui ne voit pas la table : la gare et l'aiguillage qui viennent. */
+  const [annonce, setAnnonce] = useState('')
   const [choc, setChoc] = useState(false)
   const [aConfirmer, setAConfirmer] = useState(false)
   /** L'instant où « Recommencer » a été armé : avec « Appuis lents », deux touches rapprochées ne le confirment pas. */
@@ -128,6 +148,17 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   // Et la carte de fin vient sous le doigt qui appuyait sur « Arrêt » : cet appui-là n'est pas pour elle.
   const garde = useGarde(`${essai}-${fini}`)
   const titre = useRef<HTMLHeadingElement>(null)
+  const racine = useRef<HTMLDivElement>(null)
+  // Ses étoiles ou un réglage n'ont pas pu être gardés : une phrase le dit une fois, quand la place est libre ;
+  // l'encadré pour les parents attend la fin de la partie, ou le menu.
+  const refuse = useRefus((e) => e.refuse && !e.lu)
+  const [averti, setAverti] = useState(false)
+  const avertir = refuse && !averti && !message && !fini
+  useEffect(() => {
+    if (!avertir) return
+    const t = setTimeout(() => setAverti(true), 8000)
+    return () => clearTimeout(t)
+  }, [avertir])
   // Un message dit ce qui vient d'arriver, puis laisse la table libre.
   useEffect(() => {
     if (!message) return
@@ -158,6 +189,12 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
     gagneRef.current = gagne
   }, [gagne])
 
+  /** Une étoile à perdre au temps : pas en jeu libre, ni avec « Jeu tranquille ». */
+  const chrono = Boolean(joueur) && !tranquille
+  const chronoRef = useRef(chrono)
+  useEffect(() => {
+    chronoRef.current = chrono
+  }, [chrono])
   const sonPermis = useRef(avecSon)
   useEffect(() => {
     sonPermis.current = avecSon
@@ -187,6 +224,22 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
     choisi.current = premierTrain(niveau)
     let depuis = 1
     let roulait = false
+    let aLHeure = true
+    let dites = new Set(aVenir(p, p.rames.find((r) => r.id === choisi.current)!).map((a) => a.cle))
+    /** Les clochettes de la fiche tintent au passage de sa locomotive. */
+    let passees = 0
+    let ici = placeDeLoco(p, p.rames.find((r) => r.id === choisi.current)!)
+    const carillonner = (moi: Partie['rames'][number]) => {
+      const { melodie, clochettes } = fiche!.monde
+      const avant = ici
+      ici = placeDeLoco(p, moi)
+      if (!melodie || avant.seg !== ici.seg) return
+      for (const i of clochettesCroisees(avant.s, ici.s, p.reseau.segments.get(ici.seg)!.longueur, clochettes)) {
+        if (melodie[i] === SILENCE) continue
+        passees++
+        son.current?.clochette(midi(melodie[i]!))
+      }
+    }
     let dessin: SceneJeu
     let fete: Fete | null = null
     /** Le dernier train qui a amené quelqu'un : c'est lui qu'on fête. */
@@ -219,6 +272,11 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
           const arrete = Boolean(moi && roulait && moi.vitesse === 0 && moi.cran < 0 && !gareSous(p, moi))
           roulait = Boolean(moi && moi.vitesse > 0)
           if (arrete) setMessage('Pas de gare ici : arrête-toi à côté d’une gare.')
+          if (moi && fiche) carillonner(moi)
+          if (aLHeure && p.temps > niveau.temps) {
+            aLHeure = false
+            if (chronoRef.current && !p.gagnee) setMessage(TROP_TARD)
+          }
           let change = false
           for (const e of p.evenements.splice(0)) {
             change = true
@@ -251,6 +309,11 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
           if (change || depuis > 0.15) {
             depuis = 0
             setTableau(instantane(p, choisi.current))
+            const vient = moi ? aVenir(p, moi) : []
+            const neuves = vient.filter((a) => !dites.has(a.cle))
+            dites = new Set(vient.map((a) => a.cle))
+            if (neuves.length > 0) setAnnonce(neuves.map((a) => a.texte).join(' '))
+            else if (vient.length === 0) setAnnonce('')
           }
         },
       })
@@ -278,7 +341,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
         const moi = p.rames.find((r) => r.id === choisi.current)!
         return Object.fromEntries(p.niveau.gares.map((g) => [g.id, distanceJusqua(p.reseau, p.aiguilles, moi, g.seg, g.s, 9000)]).map(([id, d]) => [id, d === null ? null : (d as number) + longueurDe(moi) / 2]))
       },
-      sonde: () => ({ ...dessin.sonde(), rails: p.niveau.reseau.segments.reduce((n, s) => n + s.elements.length, 0), livres: p.livres, gagnee: p.gagnee, temps: p.temps, commencee: p.commencee, aiguilles: p.aiguilles, rames: p.rames.map((r) => ({ id: r.id, vitesse: r.vitesse, cran: r.cran, chemin: r.chemin.map((t) => t.seg) })) }),
+      sonde: () => ({ ...dessin.sonde(), rails: p.niveau.reseau.segments.reduce((n, s) => n + s.elements.length, 0), livres: p.livres, clochettes: passees, gagnee: p.gagnee, temps: p.temps, commencee: p.commencee, aiguilles: p.aiguilles, rames: p.rames.map((r) => ({ id: r.id, vitesse: r.vitesse, cran: r.cran, chemin: r.chemin.map((t) => t.seg) })) }),
     })
     return () => {
       c.removeEventListener('webglcontextlost', lachee)
@@ -403,6 +466,12 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   useEffect(() => {
     if (!fini) titre.current?.focus()
   }, [fini])
+  // Texte très agrandi, la partie dépasse de l'écran : elle s'ouvre sur « À toi ! » et le bouton qui clignote, ensemble.
+  useEffect(() => {
+    const p = racine.current
+    if (fini || !p || p.scrollHeight <= p.clientHeight) return
+    for (const quoi of ['.jeu-message', '.jeu-commandes .appel']) p.querySelector(quoi)?.scrollIntoView({ block: 'nearest' })
+  }, [fini, essai])
 
   if (panne) {
     return (
@@ -414,24 +483,29 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   }
 
   return (
-    <div className={fini ? 'jeu-partie finie' : 'jeu-partie'} {...garde.props} onPointerDownCapture={(e) => {
+    <div ref={racine} className={fini ? 'jeu-partie finie' : 'jeu-partie'} {...garde.props} onPointerDownCapture={(e) => {
       garde.props.onPointerDownCapture(e)
       reveiller()
     }}>
+      {fini && <MemoirePleine />}
       <header className="jeu-haut" inert={fini}>
         <button type="button" className="jeu-rond" aria-label="Retour" onClick={retour}>←</button>
         <div className="jeu-mission">
           <h1 ref={titre} tabIndex={-1}>{numero ? `${numero}. ${niveau.nom}` : niveau.nom}</h1>
-          <p>{niveau.consigne}</p>
+          <p>
+            {niveau.consigne}
+            {/* Absente de la fiche, elle pourrait passer pour une erreur. */}
+            {fiche && <span className="jeu-ajoutee"> La gare {niveau.gares[1]!.nom} est ajoutée pour jouer.</span>}
+          </p>
         </div>
         <div className="jeu-compte">
           <strong data-testid="livres">{tableau.livres}/{niveau.voyageurs.length}</strong>
           <span>arrivés</span>
           {(niveau.aAtteler ?? 0) > 0 && <span>wagon {tableau.atteles}/{niveau.aAtteler}</span>}
           {joueur && (
-            <span className="jeu-joueur">
+            <span className={chrono ? 'jeu-joueur chrono' : 'jeu-joueur'} style={{ '--reste': tableau.reste } as React.CSSProperties}>
               <b role="img" aria-label={`Joueur : ${joueur.nom}`}>{joueur.dessin}</b>
-              <Etoiles n={tableau.score} label="Score" />
+              {!tranquille && <Etoiles n={tableau.score} label="Score" />}
             </span>
           )}
         </div>
@@ -472,7 +546,8 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
         <canvas ref={toile} className={perdue ? 'jeu-toile perdue' : 'jeu-toile'} role="img" aria-label="La table de rails en trois dimensions" />
         {perdue && <p className="jeu-perdue" role="alert">L’image s’est arrêtée. Elle revient toute seule ; sinon, touche la flèche en haut et rouvre la partie.</p>}
         {/* Rien ne bouge avant le premier geste : son animal et la flèche du bouton qui clignote le disent sans lire. */}
-        <p className="jeu-message" role="status">{!perdue && (message || (tableau.attend && <span className="jeu-a-toi">{joueur && <span aria-hidden="true">{joueur.dessin}</span>}{tableau.lecon === 'aiguiller' ? <b aria-hidden="true">{appele + 1}</b> : <Picto nom="doucement" />}À toi !{autreTrain?.present && tableau.autreAttend && ' L’autre train part avec toi.'}</span>))}</p>
+        <p className="jeu-message" role="status">{!perdue && (message || (avertir && NON_GARDE) || (tableau.attend && <span className="jeu-a-toi">{joueur && <span aria-hidden="true">{joueur.dessin}</span>}{tableau.lecon === 'aiguiller' ? <b aria-hidden="true">{appele + 1}</b> : <Picto nom="doucement" />}À toi !{autreTrain?.present && tableau.autreAttend && ' L’autre train part avec toi.'}</span>))}</p>
+        <p className="jeu-annonce" aria-live="polite">{annonce}</p>
       </div>
       <footer className="jeu-bas" inert={fini}>
         {/* Si la place manque, ce bloc défile : les commandes de conduite, elles, restent à l’écran. */}

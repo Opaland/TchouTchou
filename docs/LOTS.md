@@ -87,7 +87,7 @@ finitions par écran.
 | 35 | La liste des écartés, pour en rétablir un | 29 | ✅ |
 | 36 | Mes préférés : ceux qu'il refait le plus | 29 | ✅ |
 | 37 | Le mode « jamais faits » | 29 | ✅ |
-| 38 | Donner un nom à son circuit | — | ⬜ |
+| 38 | Donner un nom à son circuit | — | ✅ |
 | 39 | Une photo souvenir du circuit monté, gardée sur l'appareil | — | ⬜ |
 | 40 | Un circuit reçu par lien est gardé d'office | 27 | ✅ |
 
@@ -100,7 +100,7 @@ finitions par écran.
 | 43 | « Encore 23 cm pour fermer la boucle » | 5 | ✅ |
 | 44 | « Finir tout seul » : l'application ferme la boucle | 5 | ✅ |
 | 45 | Modifier un circuit proposé | 5 | ✅ |
-| 46 | « Boucher le trou » : les rails qui manquent pour fermer | 5, 64 | ⬜ |
+| 46 | « Boucher le trou » : les rails qui manquent pour fermer | 5, 64 | ✅ |
 | 47 | Faire glisser les rails avec le doigt | — | ⬜ |
 | 48 | Annuler et refaire autant qu'on veut | — | ✅ |
 | 49 | Poser les décors de la caisse : tunnel, gare, arbres | 11 | ✅ |
@@ -150,8 +150,8 @@ finitions par écran.
 | 76 | Le guide en 3D, la pièce à poser qui clignote | — | ⬜ |
 | 77 | Vérifier par photo que le circuit monté est le bon | 7 | ⬜ |
 | 78 | « Ferme pile » ou « ferme en jouant un peu » | 19 | ⬜ |
-| 79 | Le plan imprimé avec les pièces numérotées | 30 | ⬜ |
-| 80 | Le rangement : la liste pour tout remettre dans la caisse | — | ⬜ |
+| 79 | Le plan imprimé avec les pièces numérotées | 30 | ✅ |
+| 80 | Le rangement : la liste pour tout remettre dans la caisse | — | ✅ |
 
 ## 9. Jouer (lots 81 à 90)
 
@@ -189,9 +189,9 @@ finitions par écran.
 |---|---|---|---|
 | 101 | L'écran reste allumé pendant tout le montage | 36 | ✅ |
 | 102 | « Je ne l'ai pas » : l'application propose l'échange exact avec ce qui reste dans la caisse | 37 | ✅ |
-| 103 | Des étiquettes en images à imprimer et à coller sur les bacs de rails | 52 | ⬜ |
+| 103 | Des étiquettes en images à imprimer et à coller sur les bacs de rails | 52 | ✅ |
 | 104 | Quatre portiques numérotés à imprimer, à plier et à poser sur le vrai circuit | 53 | ⬜ |
-| 105 | Le coin des parents : trois phrases à dire pendant le montage | 57 | ⬜ |
+| 105 | Le coin des parents : trois phrases à dire pendant le montage | 57 | ✅ |
 | 106 | « Prépare ton plateau » : sortir juste les pièces du circuit, puis le refaire d'après sa seule silhouette | 63 | ⬜ |
 | 107 | « Transforme-le » : un autre circuit en ne déplaçant que quelques rails | 82 | ⬜ |
 
@@ -200,10 +200,10 @@ finitions par écran.
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
 | 108 | La fin de séance en douceur : le train rentre au dépôt et la lumière baisse | 38 | ⬜ |
-| 109 | Chaque pièce dit son nom quand on la touche | 42 | ⬜ |
-| 110 | « Jeu tranquille » : un interrupteur qui cache médailles, défis et compteurs | 43 | ⬜ |
+| 109 | Chaque pièce dit son nom quand on la touche | 42 | ✅ |
+| 110 | « Jeu tranquille » : un interrupteur qui cache médailles, défis et compteurs | 43 | ✅ |
 | 111 | L'écran « Calme » : régler à part les sons, la fumée et les secousses | 44 | ✅ |
-| 112 | La « vue douce » depuis la locomotive, pour ne pas avoir mal au cœur | 45 | ⬜ |
+| 112 | La « vue douce » depuis la locomotive, pour ne pas avoir mal au cœur | 45 | ✅ |
 | 113 | Quitter ou tout effacer demande deux gestes | 46 | ✅ |
 | 114 | Une porte pour les grands devant les réglages et les liens qui sortent | 47 | ✅ |
 | 115 | « Revenir à hier », et sa caisse gardée dans un fichier (fait : le fichier ; reste : revenir à hier) | 51 | 🔨 |
@@ -233,16 +233,16 @@ finitions par écran.
 | 128 | Sur chaque circuit : « j'ai, il prend, il reste », rail par rail | 48 | ✅ |
 | 129 | L'essai d'emboîtement entre deux marques, que l'application retient | 65 | ⬜ |
 | 130 | Les petits rails à deux tenons ou à deux trous, et « la pièce qui débloque ce circuit » | 73 | ⬜ |
-| 131 | Le bilan de la caisse : ce qu'il a en trop, ce qui le bloque | 78 | ⬜ |
-| 132 | « Quelle est cette pièce ? » : une mesure à la règle ou un gabarit à imprimer | 81 | ⬜ |
+| 131 | Le bilan de la caisse : ce qu'il a en trop, ce qui le bloque | 78 | ✅ |
+| 132 | « Quelle est cette pièce ? » : une mesure à la règle ou un gabarit à imprimer | 81 | ✅ |
 | 133 | Compter les rails en direct à la caméra, sans clé et sans envoyer de photo | 83 | ⬜ |
 
 ## 15. Des circuits sur mesure (lots 134 à 142, et 188)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 134 | La fiche du circuit : longueur de voie, durée du tour et trois notes | 49 | ⬜ |
-| 135 | Le bouton « Miroir » : le même circuit, retourné | 50 | ⬜ |
+| 134 | La fiche du circuit : longueur de voie, durée du tour et trois notes | 49 | ✅ |
+| 135 | Le bouton « Miroir » : le même circuit, retourné | 50 | ✅ |
 | 136 | Des surfaces toutes prêtes dans Ma pièce : table de train, table de jeu, et la zone à portée de bras | 61 | ⬜ |
 | 137 | Les joints qui forcent, montrés sur le plan : « tire un peu ici » | 66 | ⬜ |
 | 138 | « Remplace ce rail par… » : un pont, deux moyens à la place d'un long, une rampe | 67 | ⬜ |
@@ -256,18 +256,18 @@ finitions par écran.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 143 | Le circuit en coloriage à imprimer | 54 | ⬜ |
-| 144 | Un cadran montre de combien le train a tourné : huit courbes font un rond | 56 | ⬜ |
+| 143 | Le circuit en coloriage à imprimer | 54 | ✅ |
+| 144 | Un cadran montre de combien le train a tourné : huit courbes font un rond | 56 | ✅ |
 | 145 | Des gares numérotées et une fiche horaire en images à imprimer | 60 | ⬜ |
 | 146 | Le casse-tête « rails comptés » : finir un circuit à trous | 70 | ⬜ |
-| 147 | « Donne-moi une mission » : une fiche illustrée à jouer avec le vrai train | 74 | ⬜ |
+| 147 | « Donne-moi une mission » : une fiche illustrée à jouer avec le vrai train | 74 | ✅ |
 | 148 | Des cartes d'action à poser le long des rails : arrêt, sifflet, demi-tour | 75 | ⬜ |
 
 ## 17. L'atelier et les circuits vont plus loin (lots 149 à 157)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 149 | Jeter un rail hors du tapis pour l'enlever ; tourner un décor d'un toucher | 90 | ⬜ |
+| 149 | Jeter un rail hors du tapis pour l'enlever ; tourner un décor d'un toucher | 90 | ✅ |
 | 150 | « Vérifier mon circuit » : les soucis montrés un par un, avec ce qu'il faut faire | 96 | ⬜ |
 | 151 | « Mon train passe-t-il ? » : le nombre de wagons et la hauteur sous le pont | 97 | ⬜ |
 | 152 | Le miroir dans l'atelier : ce qu'il change d'un côté change de l'autre | 99 | ⬜ |
@@ -296,7 +296,7 @@ finitions par écran.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 168 | « Jusqu'où va ton circuit ? » : deviner, puis mesurer pour de vrai | 85 | ⬜ |
+| 168 | « Jusqu'où va ton circuit ? » : deviner, puis mesurer pour de vrai | 85 | ✅ |
 | 169 | Des étoiles par circuit : « monté sans retirer un rail », « monté sans aide » | 91 | ⬜ |
 | 170 | Une file de flèches « tout droit, tourne » que le train suit aux aiguillages | 100 | ⬜ |
 | 171 | La pioche : construire avec les rails qui sortent un par un | 107 | ⬜ |
@@ -313,8 +313,8 @@ finitions par écran.
 |---|---|---|---|
 | 178 | Un déroulé toujours pareil : sortir, construire, rouler, ranger | 86 | ⬜ |
 | 179 | Le montage à tour de rôle : Conducteur, Navigateur, Chasseur d'erreurs | 87 | ⬜ |
-| 180 | La lecture confortable : fond crème, lettres et lignes plus espacées | 88 | ⬜ |
-| 181 | Des surprises cachées dans le paysage | 89 | ⬜ |
+| 180 | La lecture confortable : fond crème, lettres et lignes plus espacées | 88 | ✅ |
+| 181 | Des surprises cachées dans le paysage | 89 | ✅ |
 | 182 | Taille figurine : se tenir à côté de la voie et regarder passer le train | 110 | ⬜ |
 | 183 | Peindre le sol d'un seul trait : rivière, neige, herbe, clôture | 111 | ⬜ |
 | 184 | Rivière, lac et route à imprimer et à poser sous les vrais rails | 112 | ⬜ |
@@ -563,3 +563,6 @@ Essayé dans le navigateur de test seulement : ni vrai téléphone, ni vraie mai
 | 1.13.0 | Un meuble déplacé d’un toucher, et « Appuis lents » |
 | 1.14.0 | Plusieurs caisses nommées, et « Envoyer ma caisse » |
 | 1.15.0 | Des animaux, de l’eau et des moulins autour des gares du jeu |
+| 1.16.0 | Vingt lots : boucher le trou, miroir, missions, rangement, étiquettes, coloriage, bilan de la caisse, vue douce, lecture confortable… |
+| 1.16.1 | Trente-sept petits défauts relevés pendant ces vingt lots, dont quatre réglés en partie |
+| 1.17.0 | Plus de cent cinquante vieux tickets « bas » réglés, « Tout remettre à neuf », et deux boutons ronds en plein écran |

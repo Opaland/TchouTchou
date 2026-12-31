@@ -12,6 +12,8 @@ updates:
     # Une version toute neuve attend une semaine : le temps qu'un paquet piégé ou cassé soit retiré.
     cooldown:
       default-days: 7
+    # Cinq d'ordinaire : des majeures en échec, laissées ouvertes, prendraient toutes les places (issue 737).
+    open-pull-requests-limit: 10
     commit-message:
       prefix: Dépendances
     # Un paquet va dans le premier groupe qui le nomme.

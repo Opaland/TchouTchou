@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import type { Catalogue } from '../../domaine/circuit'
 import { NIVEAUX } from '../domaine/niveaux'
 import { niveauCourant, ouvert, type Etoiles } from '../progression'
+import { useJeuTranquille } from '../../etat/jeuTranquille'
 import { gainVoix, dire } from '../../etat/voix'
 import { Vignette } from './Vignette'
 import '../menu.css'
@@ -26,6 +27,7 @@ function Cadenas() {
 }
 
 export function CheminNiveaux({ cat, etoiles, recus, choisir, viser }: { cat: Catalogue; etoiles: Etoiles; recus: readonly string[]; choisir: (i: number) => void; viser: boolean }) {
+  const tranquille = useJeuTranquille()
   const calme = useSyncExternalStore(guetter, estCalme)
   const ids = NIVEAUX.map((n) => n.id)
   const courant = niveauCourant(ids, etoiles)
@@ -65,12 +67,12 @@ export function CheminNiveaux({ cat, etoiles, recus, choisir, viser }: { cat: Ca
           const e = etoiles[n.id] ?? 0
           return (
             <li key={n.id} ref={i === courant ? ici : undefined} className={e > 0 ? 'fait' : undefined} style={{ '--rang': Math.floor(i / 2) + 1 } as CSSProperties}>
-              <button type="button" aria-disabled={!acces || undefined} className={ferme === i && !acces ? 'secoue' : undefined} aria-current={i === courant ? 'step' : undefined} onClick={() => (acces ? choisir(i) : refuser(i))} aria-label={`Niveau ${i + 1}, ${n.nom}${acces ? `, ${e} étoiles sur 3` : ', fermé'}`}>
+              <button type="button" aria-disabled={!acces || undefined} className={ferme === i && !acces ? 'secoue' : undefined} aria-current={i === courant ? 'step' : undefined} onClick={() => (acces ? choisir(i) : refuser(i))} aria-label={`Niveau ${i + 1}, ${n.nom}${!acces ? ', fermé' : tranquille ? '' : `, ${e} étoiles sur 3`}`}>
                 <b>{i + 1}</b>
                 <Vignette niveau={n} cat={cat} roule={i !== courant ? null : calme ? 'pose' : 'anime'} />
                 {ferme === i && !acces ? <span role="alert">D’abord le niveau {courant + 1} !</span> : <span>{n.nom}</span>}
                 {/* Fermé, il n’y a pas d’étoiles à montrer : le cadenas prend leur ligne, et ne cache rien de la table. */}
-                {acces ? <span className="jeu-etoiles">{'★'.repeat(e)}<span>{'☆'.repeat(3 - e)}</span></span> : <Cadenas />}
+                {!acces ? <Cadenas /> : !tranquille && <span className="jeu-etoiles">{'★'.repeat(e)}<span>{'☆'.repeat(3 - e)}</span></span>}
               </button>
             </li>
           )

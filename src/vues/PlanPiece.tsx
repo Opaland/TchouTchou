@@ -1,9 +1,11 @@
-import { useId, useMemo } from 'react'
+import { useId, useMemo, useRef } from 'react'
 import { echantillonner, type Catalogue, type Circuit } from '../domaine/circuit'
 import { phraseTour } from '../domaine/autour'
 import { encombrement, NOMS_MEUBLE, phrasePose, recouvrements, type Meuble, type Piece, type PoseCircuit } from '../domaine/piece'
+import { poserEnMiroir, retourner } from '../domaine/miroir'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
+import { DessinMiroir } from './Miroir'
 import { poseDe } from './pose'
 import { useTrainPlan } from './TrainPlan'
 import { TRAITS_MEUBLE } from './PictoMeuble'
@@ -226,24 +228,27 @@ export function usePose(circuit: Circuit, cat: Catalogue, piece: Piece | null, l
 
 /**
  * Le circuit posé dans la pièce, et ce qu'il a fallu faire pour qu'il tienne.
+ * `auMiroir` : retourne le circuit ; quand il ne tient pas tel quel, on l'essaie d'office dans l'autre sens.
  * `compact` : sur la carte d'une idée ; sinon sur la fiche du circuit. `origine` : le circuit avant l'échange de ses rails.
  */
-export function DansLaPiece({ circuit, cat, piece, largeur, compact, origine }: { circuit: Circuit; cat: Catalogue; piece: Piece; largeur: number; compact?: boolean; origine?: Circuit }) {
+export function DansLaPiece({ circuit, cat, piece, largeur, compact, origine, auMiroir }: { circuit: Circuit; cat: Catalogue; piece: Piece; largeur: number; compact?: boolean; origine?: Circuit; auMiroir?: () => void }) {
   const { pose, place, autour } = usePose(circuit, cat, piece, largeur, origine)
   const montrerPiece = useMagasin((s) => s.montrerPiece)
+  const titre = useRef<HTMLHeadingElement>(null)
+  const enMiroir = useMemo(() => (pose || !auMiroir ? null : poserEnMiroir(circuit, cat, piece, largeur)), [pose, auMiroir, circuit, cat, piece, largeur])
   // Autour d'un meuble, c'est le tour qui décide du sens : « pour tenir » serait faux.
   const tourne = pose ? phrasePose(pose.rotation) : null
   const phrase = autour ? `${phraseTour(autour)}${tourne ? ` ${tourne.replace(' pour tenir', '')}` : ''}` : tourne
   const plan = (
     <PlanPiece
       piece={piece}
-      circuit={circuit}
+      circuit={enMiroir ? retourner(circuit) : circuit}
       cat={cat}
       largeur={largeur}
-      pose={pose}
+      pose={pose ?? enMiroir}
       grille={!compact}
       ajuste={!compact}
-      titre={pose ? `Le circuit ${circuit.nom} posé dans la pièce` : 'Plan de la pièce'}
+      titre={pose ? `Le circuit ${circuit.nom} posé dans la pièce` : enMiroir ? `Le circuit ${circuit.nom}, retourné, posé dans la pièce` : 'Plan de la pièce'}
     />
   )
   if (compact) {
@@ -256,11 +261,29 @@ export function DansLaPiece({ circuit, cat, piece, largeur, compact, origine }: 
   }
   return (
     <div className="pose">
-      <h2>Dans ma pièce</h2>
+      <h2 ref={titre} tabIndex={-1}>
+        Dans ma pièce
+      </h2>
       {pose && place ? (
         <p>
           {phrase ? `${phrase} Ainsi posé, il prend ${taille(place.largeur, place.profondeur)}.` : 'Il tient tel quel.'} Pièce de {taille(piece.largeur, piece.profondeur)}.
         </p>
+      ) : enMiroir && auMiroir ? (
+        <div className="avis miroir-propose" role="status">
+          <p>Tel quel, ce circuit ne tient pas dans la pièce sans toucher un meuble. Retourné comme dans un miroir, il tient : le voici.</p>
+          <button
+            type="button"
+            className="bouton principal"
+            onClick={() => {
+              auMiroir()
+              // Le bouton s'en va avec la question : le clavier reste sur ce bloc.
+              titre.current?.focus({ preventScroll: true })
+            }}
+          >
+            <DessinMiroir />
+            Le retourner
+          </button>
+        </div>
       ) : (
         <p className="avis alerte" role="status">
           Ce circuit ne tient pas dans la pièce de {taille(piece.largeur, piece.profondeur)}

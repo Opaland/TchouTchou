@@ -38,10 +38,14 @@ import { HABITS } from '../vues/couleurs'
 import { ouvrir, type Point3 } from './cadrage'
 import { creerConduite, type Conduite, type Oreille } from './conduite'
 import { creerPaysage } from './paysage'
+import { aLEcran, bienVue, commandesPosees, type Projection, type Rectangle } from './bien-vue'
+import { donnerSurprises, placerSurprise, type GenreSurprise } from '../domaine/surprises'
+import { montrerSurprises } from './surprendre'
+import { TRIANGLES, viseeDe } from './surprises'
 import { creerSocle } from './socle'
 import { creerTrain } from './train'
 import { coinsDesPieces, habiller as habillerPieces, piecesPosees, pilier, tissu, tunnel } from './voie'
-import { sautVu, viser, type CoinVivant } from './vie'
+import { derriereUneButte, sautVu, viser, type CoinVivant } from './vie'
 
 export interface OptionsRelief {
   /** Mouvements réduits : ni nuages, ni tangage, ni fumée. Le train ne roule que si on le demande. */
@@ -78,6 +82,8 @@ export interface SondeRelief {
   /** Le point regardé, et de combien il peut s'éloigner du milieu, en millimètres. */
   cible: { x: number; y: number; portee: number }
   gare: EtatGare | null
+  /** La surprise du paysage, s'il y en a une : ce qu'on en voit, de 0 à 1, où elle est et la place qu'elle prend, en pixels CSS. */
+  surprise: { genre: GenreSurprise; part: number; x: number; y: number; cadres: Rectangle[] } | null
   /** Le train, lu sur les objets dessinés : vitesse et chemin en millimètres, et chaque véhicule projeté en pixels CSS. */
   /** Ce que le pays montre, projeté en pixels CSS, et ce qui y bouge ; `sautPx` : le saut des bêtes, en pixels. */
   paysage: { reperes: [string, number, number][]; betes: number; vache: number; elan: { ferme: number; vache: number }; sautPx: number; ailes: number; canards: number; surLeQuai: number; enMontee: number; signal: boolean }
@@ -108,8 +114,8 @@ export interface Relief {
   /** L'air que le train joue en roulant ; `null` : aucun. Les clochettes elles-mêmes ne se voient pas encore. */
   definirMelodie: (melodie: Melodie | null) => void
   ecouterClochettes: Conduite['ecouterClochettes']
-  /** Un panneau couvre l'image : ce qui est pris en haut (boutons) et en bas (panneau), en pixels. Le circuit se cadre entre les deux. */
-  couvrir: (haut: number, bas: number) => void
+  /** Un panneau couvre l'image : ce qui est pris en haut (boutons), en bas (panneau) et à gauche, en pixels. Le circuit se cadre dans ce qui reste. */
+  couvrir: (haut: number, bas: number, gauche?: number) => void
   ecouterBruits: (oreille: Oreille | null) => void
   /** Ce qui se voit quand on siffle : un sursaut, et un jet de vapeur s'il y en a. */
   avertir: () => void
@@ -148,6 +154,8 @@ const LUEUR_PAYS = LUEUR_TRAIN.scale(0.45)
 const FEUX = { lampe: new Color3(0.95, 0.67, 0.08), vitre: new Color3(0.78, 0.52, 0.06), maison: new Color3(1, 0.86, 0.18) }
 /** Une ombre commence à cette distance de ce qui la porte, en centimètres : plus près, une face se ferait de l'ombre à elle-même. */
 const JEU_OMBRE = 0.7
+/** Les triangles d'une image au-delà desquels aucune surprise ne vient ; en marche, les ombres se redessinent aussi. */
+const PLAFOND = { arret: 34_000, enMarche: 50_000 }
 /** Au-dessus du rail, la place d'un train, en millimètres. */
 const TRAIN = 46
 
@@ -207,9 +215,11 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   // Le pays autour de la voie. Un tunnel qui porte le pont n'est plus à poser dans le paysage.
   const decor = placerDecor(circuit, cat, largeur, Math.max(0, (o.tunnels ?? 1) - portants.filter((p) => p.par === 'tunnel').length), aLaMain)
   const e = emprise(circuit, cat, largeur)
+  const buttes = decor.filter((d) => d.genre === 'tunnel')
+  const jouets = placerCoffret(circuit, cat, largeur, decor)
   const pays = creerPaysage(scene, {
     decor,
-    jouets: placerCoffret(circuit, cat, largeur, decor),
+    jouets,
     centre: { x: (e.minX + e.maxX) / 2, y: (e.minY + e.maxY) / 2 },
     taille: Math.max(e.largeur, e.profondeur, 400),
     nuit,
@@ -217,9 +227,11 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   })
 
   // Le tapis de jeu : un pré, plus clair que celui d'aujourd'hui, car l'herbe dessinée dessus l'assombrit.
-  const pre = MeshBuilder.CreateGround('pre', { width: taille * 8, height: taille * 8 }, scene)
+  // Assez grand pour que son bord ne se voie pas, même au plus loin qu'on puisse reculer.
+  const etendue = taille * 24
+  const pre = MeshBuilder.CreateGround('pre', { width: etendue, height: etendue }, scene)
   pre.position.set(milieu.x, -0.05, milieu.z)
-  pre.material = peinture(scene, '#86c878', { genre: 'sol', echelle: (taille * 8) / 40 })
+  pre.material = peinture(scene, '#86c878', { genre: 'sol', echelle: etendue / 22 })
   pre.receiveShadows = true
   for (const m of [...fixes, pre]) {
     m.freezeWorldMatrix()
@@ -229,6 +241,12 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   const garde = o.calme ? { penche: false, secousses: false, fumee: false } : (o.animations ?? { penche: true, secousses: true, fumee: true })
   const train = creerTrain(scene, circuit, cat, { ...garde, modele: o.modele ?? MODELE_DEFAUT, materiel: o.materiel ?? MATERIEL_VIDE, nuit })
   const roulants = train?.maillages ?? []
+  // De temps en temps, une surprise ; aucune si les mouvements sont réduits, ou les secousses arrêtées dans « Au calme ».
+  const surprises = donnerSurprises(montrerSurprises(scene), (genre, alea) => {
+    const commandes = commandesPosees(toile)
+    const image = { largeur: toile.clientWidth, hauteur: toile.clientHeight }
+    return placerSurprise(genre, circuit, cat, largeur, decor, jouets, alea, (s) => bienVue(s, image, commandes, projeterMm))
+  }, !garde.secousses)
 
   // Des voyageurs attendent sur le quai ; ils montent quand le train s'arrête devant eux, et d'autres arrivent quand il est reparti.
   const arret = train && arretEnGare(circuit, cat, decor)
@@ -342,21 +360,24 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   toile.addEventListener('pointerdown', toucher)
   toile.addEventListener('wheel', toucher, { passive: true })
   /** Ce que prennent les boutons du haut et un panneau du bas, en pixels, et de combien l'image monte pour se tenir entre les deux. */
-  let couvert = { haut: 0, bas: 0 }
+  let couvert = { haut: 0, bas: 0, gauche: 0 }
   let montee = 0
+  let ecartee = 0
   const cadrer = () => {
     const [l, h] = [toile.clientWidth, toile.clientHeight]
     if (l === 0 || h === 0) return
-    const libre = Math.max(h * 0.2, h - couvert.haut - couvert.bas)
+    const libre = Math.max(h * 0.12, h - couvert.haut - couvert.bas)
     montee = libre < h ? h / 2 - couvert.haut - libre / 2 : 0
-    const { cible, recul, depuis } = ouvrir(coins, 2 * Math.atan((Math.tan(OUVERTURE / 2) * libre) / h), l / libre)
+    const large = Math.max(l * 0.2, l - couvert.gauche)
+    ecartee = (l - large) / 2
+    const { cible, recul, depuis } = ouvrir(coins, 2 * Math.atan((Math.tan(OUVERTURE / 2) * libre) / h), large / libre)
     camera.upperRadiusLimit = Math.max(taille * 4, recul * 2.5)
     repos = { cible: Vector3.FromArray(cible), alpha: Math.atan2(depuis[2], depuis[0]), beta: Math.acos(depuis[1]), recul }
     if (!touchee) {
       retour = null
       poser(repos)
     }
-    camera.maxZ = Math.max(2600, (camera.upperRadiusLimit + taille) * 2.3)
+    camera.maxZ = Math.max(2600, (camera.upperRadiusLimit + taille) * 3.6)
     // Le ciel suit l'œil : même tout dézoomé, il doit rester derrière la voie.
     ciel.dome.scaling.setAll(camera.maxZ / 2600)
     pays.eloigner(camera.maxZ / 2600)
@@ -367,6 +388,8 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
     camera.minZ = Math.max(0.5, camera.radius * 0.02)
     // Le sol suit les doigts : ce qu'un pixel couvre à la distance du point regardé ; vers le fond, le sol est vu de biais.
     camera.panningSensibility = Math.max(1, toile.clientHeight) / (2 * camera.radius * Math.tan(OUVERTURE / 2))
+    // Un panneau à gauche : l'image glisse vers la droite de la moitié de ce qu'il prend.
+    camera.targetScreenOffset.x = (ecartee * 2 * camera.radius * Math.tan(OUVERTURE / 2)) / Math.max(1, toile.clientHeight)
     camera.targetScreenOffset.y = (montee * 2 * camera.radius * Math.tan(OUVERTURE / 2)) / Math.max(1, toile.clientHeight)
     camera.panningAxis.set(1, Math.min(6, 1 / Math.cos(camera.beta) ** 2), 0)
   }
@@ -429,6 +452,8 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   habiller()
   // La molette zoome : elle ne fait pas en plus défiler la page.
   camera.attachControl(toile, false)
+  // Babylon donne le focus à l'image au premier appui : sans cela, la page défilait pour la montrer et l'appui se perdait.
+  toile.focus = (options) => HTMLElement.prototype.focus.call(toile, { ...options, preventScroll: true })
   // L'image ne se commande pas au clavier : elle n'est pas un arrêt sur le chemin de Tab. (Babylon y met 1 dès la scène créée.)
   moteur.canvasTabIndex = toile.tabIndex = -1
   socle.tourner({
@@ -436,6 +461,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       ciel.animer(o.calme ? 0 : dt)
       rouler(dt)
       pays.animer(dt)
+      surprises.avancer(dt, nuit, scene.getActiveIndices() / 3 + TRIANGLES <= PLAFOND[bouge() ? 'enMarche' : 'arret'])
       effets?.suivreOmbres(bouge())
       revenir(dt)
       regler()
@@ -447,6 +473,11 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
 
   /** Un point de la scène, en pixels CSS de la toile ; `z` passe 1 derrière l'œil. */
   const projeter = (p: Vector3) => Vector3.Project(p, Matrix.IdentityReadOnly, scene.getTransformMatrix(), camera.viewport.toGlobal(toile.clientWidth, toile.clientHeight))
+  /** La même, pour un point donné en millimètres, hauteur au milieu. */
+  const projeterMm: Projection = ([x, haut, z]) => {
+    const p = projeter(auSol(x, -z, haut))
+    return p.z < 1 ? p : null
+  }
   const dansLImage = (p: Vector3) => {
     const { x, y, z } = projeter(p)
     return z < 1 && x > 0 && y > 0 && x < toile.clientWidth && y < toile.clientHeight
@@ -471,9 +502,9 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
     quai: train && arret !== null ? train.parcours.position(arret) : null,
     definirMelodie: (m) => conduite?.definirMelodie(m),
     ecouterClochettes: (nom, f) => conduite?.ecouterClochettes(nom, f),
-    couvrir: (haut, bas) => {
-      if (haut === couvert.haut && bas === couvert.bas) return
-      couvert = { haut, bas }
+    couvrir: (haut, bas, gauche = 0) => {
+      if (haut === couvert.haut && bas === couvert.bas && gauche === couvert.gauche) return
+      couvert = { haut, bas, gauche }
       cadrer()
       socle.redessiner()
     },
@@ -518,14 +549,18 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       return viser(x, y, pays.reperes, (point, rayon) => {
         const [milieu, bord] = [projeter(point), projeter(point.add(cote.scale(rayon * U)))]
         return milieu.z < 1 ? { x: milieu.x, y: milieu.y, rayon: Math.hypot(bord.x - milieu.x, bord.y - milieu.y) } : null
-      }, service !== null)
+      }, service !== null, (p) => derriereUneButte(versPlan(camera.position), versPlan(p), buttes))
     },
     reagir: (coin) => {
       pays.vie.reagir(coin, sautVu(pixelsPour100(coin)))
       socle.redessiner()
     },
     sonde: () => {
+      const surprise = surprises.etat()
+      const [sx, sy, sz] = surprise ? viseeDe(surprise) : [0, 0, 0]
+      const vue = projeter(auSol(sx, -sz, sy))
       return {
+        surprise: surprise && { genre: surprise.genre, part: surprise.part, x: Math.round(vue.x), y: Math.round(vue.y), cadres: aLEcran(surprise, projeterMm) ?? [] },
         images: socle.images,
         prete: scene.isReady(),
         ips: socle.ips,

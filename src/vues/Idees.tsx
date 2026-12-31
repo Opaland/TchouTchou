@@ -3,8 +3,10 @@ import { Coeur } from './Coeur'
 import { useRetour } from '../etat/retour'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { nomVisible } from '../domaine/caisses'
-import type { Catalogue, Circuit } from '../domaine/circuit'
+import { longueurDeVoie, type Catalogue, type Circuit } from '../domaine/circuit'
+import { direMetres, ranger, type Tri } from '../domaine/notes'
 import { pasEmployees, totalUtile } from '../domaine/couverture'
+import { estCeluiDeLaBoite } from '../domaine/boite'
 import { borner, type Voulu } from '../domaine/demande'
 import { estEcarte } from '../domaine/ecartes'
 import { aEcarter, formesMontees, parForme, trouver } from '../domaine/montes'
@@ -12,7 +14,8 @@ import { catalogue, COFFRET_ESSAI, indexer, totalVoie, type Inventaire } from '.
 import { avecPromis, diagnostiquer, expliquer, laisseDeCote, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import type { Piece } from '../domaine/piece'
 import type { Favori } from '../domaine/sauvegarde'
-import { useMagasin } from '../etat/magasin'
+import { duBonCote, useMagasin } from '../etat/magasin'
+import { garderTri, useTri } from '../etat/triIdees'
 import type { Demande, Reponse } from '../solveur.worker'
 import { AjoutCaisse } from './AjoutCaisse'
 import { sansRepetition, useFocusRecu } from './appui'
@@ -23,8 +26,9 @@ import { useTunnelsALaMain } from './Decorer'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { Icone } from './Icone'
-import { Bilan, Contient, DemandeAjustee, direAvecLeRail, JeVeux, RienAvecDemande, RienDeCetteTaille, type Explication, revoirLesMontes } from './JeVeux'
+import { allerAuBilan, Bilan, Contient, DemandeAjustee, direAvecLeRail, JeVeux, RienAvecDemande, RienDeCetteTaille, type Explication, revoirLesMontes } from './JeVeux'
 import { MaPiece } from './MaPiece'
+import { Notes, TriIdees } from './NotesCircuit'
 import { BOITE_PLEINE, MarqueMonte } from './Monte'
 import { PlanAnime } from './PlanAnime'
 import { Plan2D } from './Plan2D'
@@ -67,12 +71,16 @@ interface CarteIdee {
   vedette: boolean
   /** « Je veux… », bornée à la caisse. */
   demande: Voulu
+  /** Idées rangées : chaque carte dit alors sa longueur et ses notes. Sinon la première seule porte ses notes, pour des cartes courtes. */
+  tri: Tri
   /** Vrai s'il faut ignorer cet appui sur le plan : le focus vient d'y arriver, et la touche servait à autre chose. */
   ignore: (e: MouseEvent) => boolean
 }
 
-function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande, ignore }: CarteIdee) {
-  const { basculerFavori, ouvrir, oublies } = useMagasin()
+function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, demande, tri, ignore }: CarteIdee) {
+  const { basculerFavori, ouvrir, oublies, favoris, montage, rangement } = useMagasin()
+  // Gardé puis retourné, le circuit s'ouvre retourné : sa carte le dessine donc ainsi.
+  const p = useMemo(() => ({ ...idee, circuit: duBonCote({ favoris, montage, rangement }, idee.circuit) }), [idee, favoris, montage, rangement])
   const inventaire = useCaisseDesAppuis(cat)
   const { place } = usePose(p.circuit, cat, piece, largeur)
   const aime = Boolean(garde)
@@ -86,7 +94,7 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande, i
   const voulus = Math.max(1, demande['tunnel'] ?? 0)
   const aLaMain = useTunnelsALaMain(p.circuit, p.circuit, cat, largeur)
   const abris = tunnelsPoses(p.circuit, cat, inventaire, voulus, aLaMain)
-  const appuis = direAvecLeRail(aSortir(p.circuit, cat, inventaire, voulus, aLaMain))
+  const appuis = direAvecLeRail(aSortir(p.circuit, cat, inventaire, voulus, aLaMain), inventaire)
   return (
     <li className={vedette ? 'idee vedette' : 'idee'} data-carte={p.circuit.id} data-signature={p.circuit.id} data-famille={p.famille}>
       {vedette ? (
@@ -115,10 +123,14 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande, i
       <div className="resume">
         <h2>{typo(p.etiquette)}</h2>
         <p className="mesures-idee">
-          {typo(`${p.rails} rails sur ${rails}${appuis ? ` et ${appuis}` : ''}`)},{' '}
+          {typo(`${p.rails} rails sur ${rails}${appuis ? ` et ${appuis}` : ''}${tri === 'ordre' ? '' : `, ${direMetres(longueurDeVoie(p.circuit, cat))} de voie`}`)},{' '}
           {place ? `${taille(place.largeur, place.profondeur)} une fois posé` : taille(p.emprise.largeur, p.emprise.profondeur)}
         </p>
-        <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
+        <div className="niveau-et-notes">
+          <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
+          {(vedette || tri !== 'ordre') && <Notes court circuit={p.circuit} cat={cat} />}
+        </div>
+        {estCeluiDeLaBoite(p.circuit) && <p className="de-la-boite">Le huit dessiné sur la boîte</p>}
         <Contient circuit={p.circuit} cat={cat} demande={demande} />
         {monte ? <MarqueMonte monte={monte} court /> : p.dejaVue ? <span className="marque">Déjà vu</span> : null}
         {garde && garde.circuit.nom !== p.etiquette && <p className="deja-garde">{typo(`Déjà gardé : ${garde.circuit.nom}`)}</p>}
@@ -257,11 +269,13 @@ export function Idees() {
   if (range.lot !== propositions) {
     setRange({ lot: propositions, montes: new Set((propositions ?? []).filter((p) => gardes.get(signature(p.circuit))?.monte).map((p) => p.circuit.id)) })
   }
+  const tri = useTri((s) => s.tri)
   const idees = useMemo(() => {
     const avecGarde = (propositions ?? []).filter((p) => !estEcarte(ecartes, p.circuit)).map((p) => ({ p, garde: gardes.get(signature(p.circuit)) }))
     const montres = neufs && totalVoie(inventaire, cat) > 0 ? avecGarde.filter((i) => !i.garde?.monte) : avecGarde
-    return [...montres.filter((i) => !range.montes.has(i.p.circuit.id)), ...montres.filter((i) => range.montes.has(i.p.circuit.id))]
-  }, [propositions, gardes, ecartes, neufs, inventaire, cat, range])
+    const parDefaut = [...montres.filter((i) => !range.montes.has(i.p.circuit.id)), ...montres.filter((i) => range.montes.has(i.p.circuit.id))]
+    return ranger(parDefaut, tri, (i) => i.p.circuit, cat)
+  }, [propositions, gardes, ecartes, neufs, inventaire, cat, range, tri])
   // Caisse sans rails : plutôt qu'un écran vide, des circuits pour un coffret courant, et on le dit.
   const essai = totalVoie(inventaire, cat) === 0
   // Sans caisse, « Je veux… » n'est pas là : sa case ne doit pas agir en cachette.
@@ -351,12 +365,19 @@ export function Idees() {
     if (venu.auClavier) carte?.scrollIntoView({ block: 'nearest' })
   }, [propositions, arriver])
 
+  // « Chercher environ 49 rails », « Voir les idées » : pendant la recherche la page est trop courte pour amener le bilan en
+  // haut de l'écran. Les circuits arrivés, on l'y remet, sauf si la personne est partie ailleurs (issue 998).
+  useEffect(() => {
+    const bilan = document.getElementById('bilan')
+    if (propositions?.length && bilan && document.activeElement === bilan && bilan.getBoundingClientRect().top > 0) allerAuBilan()
+  }, [propositions])
+
   // Rien ne tient dans la pièce : on cherche quoi changer (la pièce, un meuble, ou la caisse).
   const sansIdee = propositions !== null && propositions.length === 0 && !edition
   useEffect(() => {
     // Sans pièce dessinée, ni demande, ni circuit écarté, seule la caisse peut être en cause : rien à chercher.
     if (!sansIdee || (!piece && !filtre && !desBannis)) return
-    const options: OptionsSolveur = { graine, essais: filtre ? 2500 : 800, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, voulu: exige ? demande : undefined, taille: tailleVoulue ?? undefined, ...bannis }
+    const options: OptionsSolveur = { graine, essais: filtre ? 2500 : 800, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, voulu: exige ? demande : undefined, taille: tailleVoulue ?? undefined, grand: leplusGrand, ...bannis }
     const finir = (e: Cause | Explication) => setCause({ inventaire, graine, piece, demande, taille: tailleVoulue, ...(typeof e === 'string' ? { cause: e, proche: {} } : e) })
     const secours = () => finir(filtre ? expliquer(caisse, cat, options) : diagnostiquer(caisse, cat, options))
     let w: Worker | null = null
@@ -369,7 +390,7 @@ export function Idees() {
       secours()
     }
     return () => w?.terminate()
-  }, [sansIdee, inventaire, piece, graine, cotes, caisse, cat, demande, exige, filtre, tailleVoulue, bannis, desBannis])
+  }, [sansIdee, inventaire, piece, graine, cotes, caisse, cat, demande, exige, filtre, tailleVoulue, leplusGrand, bannis, desBannis])
 
   if (edition) return <MaPiece key={pieceVenue} fermer={fermer} />
 
@@ -464,7 +485,7 @@ export function Idees() {
           <p>On essaie des centaines de circuits…</p>
         </div>
       ) : pourquoi === 'demande' ? (
-        <RienAvecDemande demande={demande} proche={trouvee?.proche ?? {}} dansLaPiece={Boolean(piece)} />
+        <RienAvecDemande demande={demande} proche={trouvee?.proche ?? {}} grand={trouvee?.grand} dansLaPiece={Boolean(piece)} />
       ) : pourquoi === 'nombre' && tailleVoulue !== null ? (
         <RienDeCetteTaille taille={tailleVoulue} utiles={rails} encore={() => definirPropositions(null, graine + 1)} proche={trouvee?.rails} exige={exige} dansLaPiece={Boolean(piece)} />
       ) : pourquoi ? (
@@ -535,6 +556,7 @@ export function Idees() {
                 // La boîte est pleine : « Garder » le dit ici, près de la carte touchée, au lieu de ne rien faire.
                 plein={marquage?.sens === 'plein' && marquage.id === p.circuit.id}
                 demande={demande}
+                tri={tri}
                 ignore={ignore}
               />
               {rang === 0 && (
@@ -542,7 +564,18 @@ export function Idees() {
                   <Surprise caisse={caisse} cotes={cotes} cat={cat} essai={essai} recherche={recherche} />
                 </li>
               )}
-              {rang === 0 && outils && <li className="entre-idees">{outils}</li>}
+              {/* Sous le premier circuit : au-dessus, le choix de l'ordre pousserait le train qui roule sous le menu. */}
+              {rang === 0 && (outils || idees.length > 1) && (
+                <li className="entre-idees avec-tri">
+                  {outils}
+                  {idees.length > 1 && (
+                    <TriIdees
+                      tri={tri}
+                      choisir={garderTri}
+                    />
+                  )}
+                </li>
+              )}
               </Fragment>
             ))}
           </ul>

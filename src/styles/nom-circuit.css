@@ -1,0 +1,22 @@
+/* Le nom d'un circuit gardé : un bouton, puis un champ à sa place. Sur sa carte et sur sa fiche. */
+.nom-circuit { display: grid; gap: 0.4rem; min-width: 0; max-width: 34rem; }
+.nom-circuit > .bouton { justify-self: start; min-height: 60px; max-width: 100%; }
+.nom-circuit.efface { visibility: hidden; }
+.nom-circuit form { display: grid; gap: 0.5rem; min-width: 0; }
+.nom-circuit label { font-weight: 700; }
+.nom-circuit input {
+  width: 100%; min-width: 0; min-height: 60px; padding: 0 0.7rem;
+  border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc);
+}
+.nom-circuit .gestes-nom { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.nom-circuit .gestes-nom .bouton { flex: 1 1 7rem; min-width: 0; min-height: 60px; justify-content: center; text-align: center; overflow-wrap: anywhere; }
+.nom-circuit .dit-nom { overflow-wrap: anywhere; }
+/* Toujours là, sinon un lecteur d'écran n'annonce pas ce qui y arrive ; vide, elle ne prend pas de place. */
+.nom-circuit .dit-nom:empty { margin-top: -0.4rem; }
+/* Le champ ouvert allonge toute la rangée : la carte d'à côté garde son contenu en haut, rien n'y descend. */
+.ecran-favoris .idee { align-content: start; }
+.idee .nom-circuit { padding: 0 0.55rem 0.6rem; }
+.idee .nom-circuit > .bouton { padding: 0.2rem 0.4rem; font-size: 0.95rem; }
+/* Un nom très long passe à la ligne au lieu d'élargir la page. */
+.fiche > h1, .idee h3 { min-width: 0; overflow-wrap: anywhere; }
+@media print { .nom-circuit { display: none; } }

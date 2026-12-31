@@ -1,0 +1,10 @@
+/* « Miroir » et ses voisins sur la fiche, et la proposition de retourner dans « Dans ma pièce ». */
+.bloc-miroir { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.bloc-miroir .bouton:not(.discret) { min-height: 3.75rem; max-width: 100%; }
+/* Petit téléphone : « Miroir » et « Décorer » sur la même ligne, le plan retourné se voit encore au-dessus. */
+@media (max-width: 22.5rem) { .bloc-miroir .bouton:not(.discret) { padding-inline: min(1.1rem, 3.2vw); } }
+.bloc-miroir .note { margin: 0; }
+.bloc-miroir .note:not(:empty) { margin-top: 0.5rem; }
+.miroir-propose { display: grid; gap: 0.7rem; justify-items: start; }
+.miroir-propose .bouton { min-height: 3.75rem; max-width: 100%; }
+@media print { .bloc-miroir, .miroir-propose .bouton { display: none; } }

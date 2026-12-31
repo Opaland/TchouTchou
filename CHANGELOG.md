@@ -29,6 +29,370 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   bougent autour des gares, certaines cartes graphiques attendaient à chaque image. Elles n'attendent plus, et rien ne
   change à l'écran.
 
+## 1.17.0 — 31 décembre 2026
+
+Un grand ménage : cent cinquante-six vieux tickets « bas », réglés d’un coup.
+Tout a été essayé dans un navigateur de test, pas encore sur un vrai téléphone.
+
+### L’application
+
+#### Nouveautés
+
+- **« Tout remettre à neuf »**, dans les Réglages, vide la caisse, les circuits, la pièce
+  et l’atelier, après une question. Les mesures, les étoiles et les réglages restent, et
+  on peut encore annuler (issue 919).
+- **En plein écran, deux boutons ronds** : l’un fait monter à bord du train, l’autre
+  ramène à tout le circuit (issue 197).
+- **« Chercher un très grand circuit »** est proposé quand on demande beaucoup de rampes
+  (issue 861).
+- **Une pièce effacée peut s’oublier pour de bon**, en deux appuis (issue 286).
+- **« Chef de gare » dit le temps qui reste.** Un trait sous les étoiles montre jusqu’à
+  quand la troisième tient, et une phrase dit quand elle est partie. Rien avec « Jeu
+  tranquille » (issue 720).
+- **« Chef de gare » avec un lecteur d’écran** annonce la gare qui vient, assez tôt pour
+  freiner, puis l’arrivée à quai et le prochain aiguillage (issue 916).
+- **Le huit imprimé sur la boîte** est signalé sur sa carte et sur sa fiche (issue 401).
+- **Circuits de rêve** : chacun dit s’il tient dans la pièce dessinée (issue 801).
+- **La fiche d’un grand circuit compte ses ponts** : ceux qui enjambent la voie, et ceux
+  qui sont des bosses (issue 863).
+
+#### Corrections
+
+Mes rails, circuits gardés et liens :
+
+- **Les droites se reconnaissent sans lire** : elles sont à la même échelle, la plus
+  grande en pointillé derrière (issues 354, 504 et 784).
+- **Des dessins plus clairs.** La locomotive, le wagon et la voiture sont cernés d’un trait
+  sombre, le wagon porte ses caisses jaunes, et le passage à niveau et la plaque
+  tournante se reconnaissent mieux (issues 325, 329 et 355).
+- **« 999 au plus »** : au maximum, le « + » s’éteint et le champ dit pourquoi (issue 327).
+- **« Annuler » tient mieux** : taper un nombre qui passe par « 0 » n’efface plus les
+  annulations d’avant, et une sauvegarde abîmée ne remet plus les trains à zéro (issues
+  675 et 322).
+- **Une locomotive comptée seule roule seule** : « Mes rails » le dit (issue 321).
+- **Deux fenêtres ouvertes** ne perdent plus une caisse au-delà de vingt, ni un nom en
+  cours de frappe, ni une demande à Claude ; et une pièce retirée puis remise ne réduit
+  plus « Je veux… » (issues 981, 984, 816 et 885).
+- **Un lien de caisse coupé en route est refusé**, et sa question revient après un
+  rechargement tant qu’on n’a pas répondu (issues 855 et 503).
+- **Liens de circuits** : « retour » ne rouvre plus le premier de deux liens, « Inventer
+  un circuit » ouvre un atelier vide, et les toits d’un circuit reçu sont « des tunnels »
+  si la caisse n’est pas connue (issues 358, 161 et 879).
+- **« Mes circuits » dit combien de pièces manquent** dans la caisse ouverte, et la feuille
+  imprimée porte le nom de la caisse (issue 918).
+- **La copie de secours** compte à part les décors des circuits que vous ne gardez plus, et
+  emporte les niveaux ouverts en passant la main (issues 874 et 934).
+- **Un circuit modifié** se propose sous un nouveau nom, « Le pont (2) », et recharger la
+  page sur un deuxième circuit ne fait plus perdre le premier (issues 153 et 961).
+- **Comptage par photo** : les flèches haut et bas changent les nombres, « Arrêter » se voit
+  sans défiler, Échap ferme la question, et le navigateur demande avant de perdre des
+  photos. Safari sur iPhone ignore cette demande (issues 129 et 134).
+
+Idées, « Je veux… » et « Ma pièce » :
+
+- **Les circuits trouvés arrivent à l’écran**, plus sous le bas (issue 998).
+- **« Je veux… » se montre aussi en dessins**, dit pourquoi il change, garde « Tout
+  utiliser » près des boutons − et +, et ne marque plus « Déjà vu » des circuits qu’on
+  n’a pas regardés (issues 384, 883, 382 et 385).
+- **« Le plus proche que j’aie trouvé »** : l’écran ne promet plus que c’est le meilleur
+  (issue 386).
+- **« Le plus grand circuit »** : quand tous ont été vus, le plus ancien revient d’abord
+  (issue 665).
+- **Deux serpents se distinguent** par leurs rails ou leur taille, plus par un numéro qui
+  changeait (issue 400).
+- **Ma pièce** : « Retirer ce meuble » se voit sans défiler, la page ne saute plus au
+  clavier, les boutons du drapeau vont à un petit doigt, et une pièce effacée relance la
+  recherche au lieu de laisser l’écran vide (issues 290, 281, 227 et 438).
+
+Atelier et guide :
+
+- **L’atelier vide montre la première droite en pointillé**, et ses tiroirs portent le
+  dessin de ce qu’ils contiennent (issues 174 et 782).
+- **La pièce qui coince est entourée**, même une rampe posée au milieu, et les pièces
+  s’éteignent quand poser plus loin n’arrangerait rien (issues 843 et 844).
+- **Une boucle qui se ferme** garde la taille du plan et son drapeau ; sur un grand
+  circuit, le rond « ici », le drapeau et la flèche se voient en entier (issues 491 et
+  165).
+- **Les décors suivent la boucle retouchée**, au guide aussi, et un circuit recommencé de
+  zéro ne reprend plus ceux de l’ancien (issues 672, 622 et 725).
+- **Les boutons tiennent sur les petits écrans** : « Garder ce circuit », « Retirer »,
+  « Tout effacer », « Changer un rail » et le tapis de « Décorer » (issues 972, 783, 841,
+  840 et 881).
+- **Défis** : « J’essaie » se voit en premier, le clavier ne s’ouvre plus à la réussite, et
+  un enfant qui tape encore reste sur la fête (issues 475, 888 et 495).
+- **Le guide échange mieux un rail introuvable**, que ce soit le premier ou le second qui
+  manque, et le bilan dit lesquels ont été remplacés (issues 597, 598 et 595).
+- **Le guide n’oublie plus** : l’échange survit à un rechargement, les rails d’origine se
+  remettent en cours de montage, une pièce introuvable n’est plus redemandée, et les
+  pièces en moins sont redites à la fin (issues 594, 592, 593, 590, 357 et 240).
+- **Le guide montre la bonne pièce** : le pilier ou le tunnel à poser est entouré, et son
+  haut-parleur reste à l’écran (issues 846, 847 et 944).
+- **L’atelier se rouvre au rechargement**, même si un autre onglet a changé quelque chose
+  (issue 482).
+
+Fiche, plan et impression :
+
+- **La légende explique le passage à niveau, le tunnel et les autres pièces de la maison.**
+  En relief, elle ne parle plus de flèches absentes, et la nuit elle s’assombrit avec les
+  rails (issues 352, 209 et 211).
+- **« Décorer » est tout près de l’image**, et le toit de tunnel reste visible pendant
+  qu’on décore. « Il n’y a plus de place » ne se dit que si le tapis est plein (issues
+  629, 628 et 880).
+- **Sur la carte, la clochette ne cache plus la voie d’à côté** (issues 711 et 862).
+
+Vues en relief et trains :
+
+- **D’une vue à l’autre**, un train arrêté reste arrêté, l’allure est gardée, et la page
+  revient où elle était quand on quitte la locomotive (issues 965 et 513).
+- **La partition des clochettes et l’aide** ne couvrent plus le circuit ni les boutons, et
+  la page très agrandie défile au lieu d’empiler les boutons (issues 967, 968, 969 et
+  970).
+- **Au poste de conduite, on peut toujours freiner** pendant qu’on choisit le train (issue
+  796).
+- **La gare** : « Trop loin ! » si le train s’arrête juste après le quai, « Un tour ! »
+  avant de repartir, et ni arbre ni maison devant elle (issues 375, 418 et 374).
+- **Toucher la butte d’un tunnel** n’envoie plus le train à une gare cachée derrière
+  (issue 394).
+- **Un paysage plus soigné** : vrais poteaux à l’enclos, étang au bord net, fleurs avec un
+  cœur, brins d’herbe fins, pré jusqu’à l’horizon, rivière sous le petit pont, plus
+  d’arbre pris dans une colline (issues 942, 940, 213, 936, 824, 464 et 203).
+- **Les jouets** ne prennent plus le rouge du pont ni le bleu des piliers, et suivent la
+  voie après une grosse retouche (issues 521 et 670).
+- **Le mode d’emploi s’en va au premier geste**, et une note montre qu’un animal a répondu
+  quand les animations sont réduites (issues 214 et 406).
+- **Sans 3D, plus de bruit de train** qu’on ne pourrait pas couper (issue 966).
+- **« Voir dans ma pièce »** attend que la caméra soit ouverte avant de dire « Toujours pas
+  de sol » (issue 826).
+- **Moins de calculs** : trois fois moins de triangles dans les courbes et rampes d’un très
+  grand circuit, des jouets placés quatre fois plus vite, et une seule ombre par image en
+  mode casque (issues 939, 523 et 467).
+
+« Chef de gare » :
+
+- **La table est plus haute sur un petit téléphone**, et les aiguillages se voient en
+  entier (issues 573, 774 et 780).
+- **Deux aiguillages touchés coup sur coup** basculent tous les deux (issue 986).
+- **« Arrêt » près d’un quai** ne fait plus reprendre d’allure quand un train arrive en
+  face (issue 570).
+- **Mieux dessiné** : voyageurs qui ne se chevauchent plus, train détaché du sol la nuit,
+  ombre qui part avec lui (issues 828, 811 et 996).
+- **Le menu** : des animaux plus espacés, et un petit train qui se repose après trente
+  secondes (issues 935 et 699).
+- **En jeu libre, la gare Plage ajoutée se dit** (issue 829).
+- **Quand quelque chose cloche, le jeu le dit** : appareil qui n’enregistre plus, ou page à
+  recharger après une mise à jour (issues 610, 611 et 731).
+
+Textes agrandis et petits écrans :
+
+- **Menu du bas** : il prend moins de place, « Jouer » est entier et le petit train aussi
+  (issues 130, 852 et 387).
+- **Rien ne déborde ni ne se cache** : la barre de « Mes rails », la question d’un lien, la
+  porte des Réglages, celle des grands, le départ du jeu (issues 793, 985, 186, 390 et
+  933).
+- **Téléphone couché**, le petit train du plan roule à l’écran (issue 497).
+- **« Nouvelle version »** ne pousse plus la page sous le doigt (issue 732).
+- **« Appuis lents »** : un bouton voisin obéit même si la page a bougé un peu (issue 979).
+- **Avant d’effacer**, un lecteur d’écran entend qu’il faut appuyer une seconde fois
+  (issue 605).
+- **Les crédits** disent que le carillon rappelle celui de Westminster (issue 299).
+
+### Le moteur
+
+#### Corrections
+
+- **L’atelier reste vif sur un très grand circuit** : à 600 pièces, chaque geste se vérifie
+  en 5 millièmes de seconde au lieu de 65, sur la machine de test (issues 171, 790 et
+  859).
+- **Une demande énorme répond en une seconde** au lieu d’une à deux minutes (issue 865).
+- **Les ponts d’un très grand circuit se répartissent**, avec du plat entre deux (issue
+  864).
+- **Un même circuit affiche toujours la même taille au sol** (issue 218).
+- **« 1 tunnel ou 1 pilier »** : la liste dit ce qui peut porter un pont (issue 921).
+- **Une mini-droite sans sa jumelle**, reçue par lien, est signalée (issue 350).
+- **Une sauvegarde aux rails sans rapport** avec le circuit n’est plus suivie (issue 599).
+
+#### Préparations techniques
+
+- Réglés en partie, et laissés ouverts : issues 162, 178, 253, 428, 717, 779, 791, 833,
+  889, 914, 971 et 999. La feuille imprimée couchée est resserrée, sans preuve qu’elle
+  tienne toujours sur une page (issue 920).
+- Tests de plus sur les décors au clavier, les fenêtres des jouets, le géant déjà monté et
+  la sonnerie du passage à niveau (issues 882, 522, 666 et 626).
+- Ménage du moteur, du journal et de Dependabot (issues 226, 312, 724 et 737).
+
+## 1.16.1 — 31 décembre 2026
+
+Les petits défauts relevés pendant les vingt lots de la 1.16.0.
+
+### L’application
+
+#### Corrections
+
+- **Atelier : un rail qu’on tire se voit en entier**, avec « Lâche ! », même au bord de
+  l’écran. Il est détouré, et sa place sur la voie pâlit jusqu’à ce qu’on le lâche
+  (issues 1005 et 1006).
+- **Atelier : le cadran se voit plus souvent sans défiler** sur téléphone. Avec un texte
+  très agrandi, il n’éloigne plus les pièces. Ses phrases ont dix mots au plus, sans
+  « 1,5/8 de tour » (issues 1007 et 1008).
+- **Atelier : une seule mesure du trou.** Le bandeau et le panneau disent la même (issue
+  1004).
+- **Fiche : « Pourquoi ça ferme ? »** est assez grand pour un doigt d’enfant (issue 1009).
+- **Idées : l’ordre choisi est gardé** d’une visite à l’autre et voyage avec la copie de
+  secours. Un circuit gardé puis retourné se dessine retourné sur sa carte (issues 1010
+  et 1011).
+- **« Renommer » s’ouvre en entier à l’écran**, boutons compris, et la carte d’à côté ne
+  bouge plus. Un nom à moitié tapé ne se perd plus quand on change d’onglet (issues 1025
+  et 1026).
+- **« Quelle est cette pièce ? » se lit mieux au téléphone** : une réponse par rangée. La
+  grande et la petite courbe reconnues sur le gabarit s’ajoutent à la caisse d’un
+  toucher, et la feuille commence par son mode d’emploi (issues 1012, 1014, 1015 et 1016).
+- **« Mes rails » : on finit de compter avant de trouver le bilan.** Seuls le dessin et le
+  nom d’une pièce la font parler, plus le vide à côté du « − » (issues 1022 et 1023).
+- **Réglages : ce qui aide à lire et à rester au calme vient en premier** (issue 1024).
+- **Au bout du guide, « Et maintenant ? » se voit sans défiler**, juste sous « Retour au
+  circuit ». Sur un petit téléphone ou un téléphone couché, s’il manque des pièces, il
+  faut encore défiler un peu (issue 1039, en partie).
+- **En rangeant, chaque image cochée dit combien de pièces et lesquelles.** La liste tient
+  sur deux colonnes sur la plupart des téléphones, et un circuit rangé le dit sur sa
+  fiche, jusqu’à ce qu’on en reprenne une pièce (issues 1029, 1030 et 1031).
+- **Le plan imprimé remplit mieux sa place**, et ses numéros sont plus gros. Ils restent
+  petits quand la liste des pièces est très longue (issue 1034).
+- **Coloriage et image en bois : les rails tout en haut du pont** ont leur trait pointillé
+  (issue 1033).
+- **« Vue douce » s’écarte du klaxon** dans la locomotive (issue 1036).
+- **L’arc-en-ciel vient aussi sur téléphone.** Quand les boutons cachent le ciel, il se
+  pose dans l’herbe, plus petit. Autour d’un petit circuit, les surprises se font plus
+  petites pour trouver leur place ; sur un écran très court, il n’y en a pas toujours
+  (issue 1037, en partie).
+- **« Jeu tranquille » vaut aussi dans « Chef de gare ».** Plus d’étoiles, de scores ni de
+  record à l’écran. Les niveaux s’ouvrent comme avant, et tout revient quand vous
+  décochez la case (issue 1038).
+- **Des mots plus justes** : « bouton » partout au lieu de « tenon », « dessin de côté »
+  sur les étiquettes, des virgules dans le bilan, « 100 % » jamais coupé, et le titre de
+  la page qui dit « Mission » ou « Rangement » (issues 1017, 1018, 1019, 1020 et 1028).
+
+### Le moteur
+
+#### Corrections
+
+- **Une longueur entre deux pièces propose d’abord le rail le plus simple.** À 17 cm, la
+  droite courte passe devant la plaque tournante (issue 1013).
+- **Coin des parents : une question trop difficile avant six ans** est devenue toute
+  simple (issue 1032).
+- **Le bilan d’une grosse caisse va deux à trois fois plus vite**, au même résultat (issue
+  1021, en partie).
+- **Un très grand circuit s’imprime environ deux fois plus vite** (issue 1035, en partie).
+- **Un nom de circuit reçu par lien** ne peut plus rendre illisible le fichier SVG (issue
+  1027).
+
+#### Préparations techniques
+
+- Trente tests de plus gardent des lignes qu’aucun ne gardait (issue 1040).
+
+## 1.16.0 — 31 décembre 2026
+
+### L’application
+
+#### Nouveautés
+
+- **« Boucher le trou », dans l’atelier.** L’application dit de combien est le vide
+  entre les deux bouts de la voie, et dessine jusqu’à trois façons de le combler avec
+  les rails de la caisse. On regarde, puis on touche celle qu’on veut. Si la caisse ne
+  suffit pas, elle cherche d’abord avec un ou deux rails de plus et montre où ils
+  iraient (issue 64).
+- **Un rail se jette hors du tapis.** Dans l’atelier, on le tire dehors et il retombe
+  dans la caisse ; « Annuler » le remet. Un doigt qui tremble choisit le rail sans le
+  jeter, et avec « Appuis lents » on passe par « Retirer ce rail ». Dans « Décorer », la
+  vache et la gare tournent quand on les touche (issue 90).
+- **« Pourquoi ça ferme ? »** Un petit cadran montre de combien le train a tourné : huit
+  grandes courbes font un rond. La carte l’explique en phrases courtes, dans l’atelier
+  et sur la fiche d’un circuit (issue 56).
+- **La longueur, la durée du tour et trois notes** sur la fiche d’un circuit : amusant,
+  rapide, tournis. Les idées se rangent : le plus long, le plus court ou le plus calme
+  d’abord (issue 49).
+- **« Miroir » retourne un circuit** : ce qui tournait à gauche tourne à droite. Quand
+  un meuble gêne dans « Ma pièce », l’application l’essaie d’elle-même. S’il faut alors
+  un autre aiguillage, elle le dit. Le circuit gardé, le montage et le rangement en
+  cours suivent (issue 50).
+- **« Jusqu’où va ton circuit ? »** Un dessin montre le mur, le circuit et ce qu’on
+  mesure. L’enfant devine s’il faut plus ou moins de dix locomotives, puis la réponse
+  vient en locomotives et en centimètres. Une feuille s’imprime pour mesurer les vrais
+  rails (issue 85).
+- **Des étiquettes pour les bacs de rails.** « Mes rails » prépare une planche à
+  découper : chaque pièce à sa vraie taille, en noir et blanc, avec le nombre attendu
+  (issue 52).
+- **Le circuit à colorier.** « Image et coloriage », sur la fiche, le dessine en
+  contours, en plan net ou en bois, à imprimer ou à enregistrer à sa vraie taille (issue
+  54).
+- **Le plan imprimé porte les numéros du montage** et une échelle, sur fond blanc. Un
+  numéro qui ne tient pas sur sa pièce est à côté, relié par un trait. Un circuit de
+  plus d’un mètre cinquante de profondeur environ a une seconde feuille, pour que son
+  plan se lise (issue 30, en partie).
+- **Le coin des parents.** Pendant le montage, une carte fermée au départ vous propose
+  trois phrases à dire, tirées du circuit, avec leur réponse. Sur un tout petit
+  téléphone, elle n’apparaît pas : la place va aux boutons de l’enfant (issue 57).
+- **« Ranger les pièces ».** Une fois le circuit monté, l’enfant touche chaque image
+  quand ses pièces sont dans la caisse. On peut s’arrêter et reprendre plus tard.
+- **« Donne-moi une mission ».** Quatre étapes en images à jouer avec le vrai train, à
+  cocher à l’écran ou sur le papier. Le haut-parleur lit l’étape à faire. Une mission ne
+  demande que ce que vous avez (issue 74).
+- **Le bilan de la caisse.** « Faire le bilan » dit ce qui est resté de côté dans les
+  circuits essayés, quelle sorte de rail bloque les autres, et ce qui ne changerait rien
+  d’avoir en plus (issue 78).
+- **« Quelle est cette pièce ? »** Tapez la longueur d’un rail en centimètres,
+  l’application dit lequel c’est et l’ajoute. Si aucun rail connu ne correspond, elle
+  prévient de ne pas le mélanger aux autres. Pour les courbes, un gabarit s’imprime à
+  taille réelle (issue 81).
+- **Chaque pièce dit son nom.** On touche son dessin dans « Mes rails », sur la fiche ou
+  dans « Décorer ». Sans voix française, ou son coupé, rien ne parle (issue 42).
+- **« Jeu tranquille ».** Une case des Réglages cache les défis, la collection, les
+  drapeaux « Monté » et les comptes. Rien n’est effacé, et la mission et le rangement
+  restent proposés. « Chef de gare » garde ses étoiles (issue 43).
+- **« Lecture confortable ».** Une case des Réglages met les écrans sur fond crème, en
+  gris très foncé, avec des lettres et des lignes plus espacées (issue 88).
+- **Un nom pour chaque circuit gardé.** « Renommer », sur sa carte et sa fiche : le nom
+  le suit partout, jusque dans le lien et la copie de secours.
+- **Une « vue douce » dans la locomotive.** L’escargot ralentit le train, garde
+  l’horizon droit et élargit l’image, au casque aussi. Elle est allumée d’office si
+  l’appareil demande « moins d’animations » (issue 45).
+- **Des surprises dans le paysage en relief.** De temps en temps, un arc-en-ciel, un
+  robot, un petit dinosaure ou un ours en pique-nique, là où on les voit en entier : ils
+  sont plus rares sur un petit téléphone. Rien à gagner, aucun bruit, et rien si
+  l’appareil demande « moins d’animations » (issue 89).
+
+Rien de tout cela n’a encore été essayé sur un vrai téléphone, un vrai casque ou une vraie
+imprimante.
+
+#### Corrections
+
+- **Un nom de caisse ou de circuit** venu d’un fichier ou d’un lien ne peut plus
+  contenir de caractères invisibles (issue 983).
+- **La feuille imprimée** ne coupe plus la liste ni le tableau entre deux pages, et
+  n’écrit plus deux fois ce qui manque.
+- **Sur la fiche d’un circuit**, « Les pièces à sortir » vient juste après les boutons ;
+  les notes, les devinettes et le coloriage sont plus bas, sous « Pour jouer et
+  comprendre ».
+
+### Le moteur
+
+#### Nouveautés
+
+- Il propose plusieurs raccords différents pour fermer une voie, et compte les rails qui
+  manquent.
+- Il retourne un circuit en miroir, et dit sa portée, la durée de son tour et de combien
+  le train a tourné.
+- Il reconnaît un rail à sa longueur, et compare de grands circuits pour dire ce qui
+  dort dans la caisse.
+- Il trouve les endroits du circuit où envoyer le train, et trois phrases à dire pendant
+  le montage.
+
+#### Préparations techniques
+
+- Contours des pièces, numéros du montage, mise en page des étiquettes, vue douce et
+  surprises se calculent à part, chacun avec ses tests.
+- La copie de secours emporte les deux nouvelles cases des Réglages ; une copie d’avant
+  se lit toujours. Le rangement en cours reste sur l’appareil.
+
 ## 1.15.0 — 30 décembre 2026
 
 ### L’application
@@ -240,7 +604,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   encore essayé sur un vrai téléphone.
 - **« Mon circuit », en haut du menu du jeu.** Le dernier circuit gardé où le train
   peut rouler s’y montre en dessin : on le touche, on le pilote.
-
 - **Un circuit qui fait le tour de la table.** Quand un meuble laisse assez de
   place et que la caisse a assez de rails, l’une des idées en fait le tour, et sa
   carte le dit. Le coffret de 50 suffit pour une table de 120 × 60 cm, pas pour une
@@ -358,7 +721,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   Les noms y sont un peu plus gros, et les boutons mieux séparés.
 - **Le petit train du plan a autant de véhicules que celui du relief** : seul si l’on n’a
   compté qu’une locomotive, quatre caisses pour le tram-train.
-
 - **Fiche d’un circuit : « Monter ce circuit » et « Piloter dans le jeu » se voient
   dès l’ouverture,** au-dessus de l’image, sur tous les écrans et dans les trois
   vues. Le nombre de rails et la place au sol passent sous l’image.
@@ -527,7 +889,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   des décors abîmés a ses tests.
 - De nouveaux essais automatiques gardent la composition des trains, les deux trains sur
   une même voie, leur vitesse, leurs couleurs et la pièce retenue sur l’appareil.
-
 
 ## 1.8.1 — 29 décembre 2026
 
@@ -1734,7 +2095,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 #### Corrections
 - **« Vider la caisse » dit que les trains partent aussi** : le bandeau l'écrit,
   à côté du bouton « Annuler ce changement » qui les rend.
-
 - **Les décors posés à la main suivent leur circuit.** Retouché dans l’atelier, il les emporte, et l’ancien
   garde les siens ; le même tracé tourné ou retourné les retrouve à leur place par rapport aux rails. Après
   une retouche, un tunnel ou un passage à niveau va sur la droite libre la plus proche ; s’il n’y en a plus,
@@ -1746,7 +2106,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **« Décorer » au clavier : on ne perd plus sa place.** Quand « Tunnel »,
   « Passage » ou « Annuler » s’éteint, il reste le bouton choisi au lieu de
   renvoyer en haut de la page.
-
 - « Avec 2 droites longues de plus » : la longueur est écrite sous chaque droite proposée, comme dans
   « Mes rails ». Le trait seul ne disait pas laquelle chercher.
 - **Jeu : en suivant le train ou dans la cabine, les panneaux ne cachent plus
@@ -1761,12 +2120,11 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - **Taper « 2,5 » dans un nombre de pièces ne donne plus 25** : on garde le
   nombre avant la virgule. Des chiffres d’une autre écriture sont lus, et un
   texte sans chiffre ne retire plus la pièce de la caisse.
-
 - **« 0,5 » dans un champ de nombre ne retire plus la pièce** : le nombre d’avant la saisie revient.
 - **Dans « Mes rails », un deux-points ne commence plus une ligne** dans les avis du comptage par photo (ni le
   point d’interrogation de « Oublier ce comptage ? »).
 - **Une sauvegarde abîmée n’est plus effacée.** Si ce que l’appareil a gardé ne se relit pas en entier, il
-  est d’abord mis de côté, sans la clé d’analyse ; Un avis, qui se ferme, le signale et mène aux Réglages, d’où on l’enregistre dans un fichier. Si la
+  est d’abord mis de côté, sans la clé d’analyse ; un avis, qui se ferme, le signale et mène aux Réglages, d’où on l’enregistre dans un fichier. Si la
   mémoire est trop pleine pour cette copie, l’application n’écrit rien par-dessus et le dit.
 - **L’atelier tutoie l’enfant, comme les défis** : « Touche une pièce pour
   commencer », « Retire la dernière pièce »…
@@ -1900,7 +2258,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   qu'on ne voit pas.
 - En 320 px de large, les idées, « Mes circuits » et les listes de pièces ne
   dépassent plus de l'écran.
-
 - **Au bout du guide, un second appui, même lent, ne marque plus le circuit** : « On l’a monté ! » prend la place de « Pièce posée », et un enfant qui retapait une demi-seconde plus tard plantait le drapeau sans le vouloir. Le bouton attend maintenant une seconde après la dernière pièce.
 - « Voir dans ma pièce » (téléphone Android) : la caméra s'ouvrait mais rien ne se posait. Le viseur et le circuit étaient coupés de l'image, car la caméra ne montrait rien à moins de 5 mètres. Ils apparaissent maintenant, et la consigne dit où on en est : sol cherché, sol trouvé, circuit posé. Pas encore essayé sur un vrai téléphone depuis ce correctif.
 - **À l'ouverture, l'écran ne se recompose plus** : il se dessinait d'abord avec
@@ -2048,7 +2405,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   `docs/audits/2026-12-26-audit-complet.md`.
 - Parcours ajoutés : Mes rails, fiche et guide, idées par deux, impression. Chacun a été vu rouge sur la
   version d'avant.
-
 - `docs/SONS.md` tient la liste des sons : titre, auteur, adresse, licence,
   jour où la licence a été relue, extrait gardé. `outils/preparer-sons.sh`
   refait les fichiers. Des tests vérifient que cette liste, les fichiers et les
@@ -2208,7 +2564,6 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
   grands arbres se tiennent à l'écart du rail.
 - Le jeu de la gare : où s'arrêter le long de la voie, qui monte et quand le
   quai se remplit à nouveau.
-
 - Le moteur sait chercher ce qui manque à une caisse : il essaie d'ajouter deux
   droites, deux courbes, deux rampes, un tunnel ou des piliers, et retient ce qui
   donne le plus de formes différentes. Des rampes qui dorment faute d'appui
@@ -2366,10 +2721,10 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 - Chaque train connaît **sa vitesse la plus grande**, en kilomètres à l'heure,
   pour un futur compteur de vitesse : 100 pour le tram-train, 160 pour le
   régional à étage, 140 pour la locomotive de marchandises et l'autorail
-  (vitesses des trains qui les inspirent), 320 pour le train à grande
-  vitesse. Celles de
-  la locomotive à piles (80), de la vapeur (120) et de la diesel (140) sont
-  des ordres de grandeur choisis, pas des relevés. Rien ne l'affiche encore.
+  (vitesses des trains qui les inspirent). Celles de la locomotive à piles
+  (80), de la vapeur (120), de la diesel (140) et du train à grande vitesse
+  (320) sont des ordres de grandeur choisis, pas des relevés. Rien ne
+  l'affiche encore.
 - Chaque train connaît aussi son nombre de voitures : trois derrière la
   cabine du tram-train, aucune derrière l'autorail, deux pour les autres.
 - Un appareil qui avait gardé le « train rapide » retrouve le train à grande

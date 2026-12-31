@@ -1,5 +1,5 @@
 import { useJeu } from '../jeu/etat'
-import { lazy, Suspense, useEffect, useMemo, useState, useRef } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, useRef, type CSSProperties } from 'react'
 import { enBiais, nombreDeRails, type Circuit, type Element } from '../domaine/circuit'
 import { tunnelsVoulus } from '../domaine/demande'
 import { trouver } from '../domaine/montes'
@@ -7,39 +7,59 @@ import { catalogue, dansLOrdre, indexer, totalVoie } from '../domaine/pieces'
 import { niveaux, type Regard } from '../domaine/relief'
 import { appuisPoses, appuisRequis, aSortir, manquantes, restantes, tunnelsPoses, defautsDeMontage } from '../domaine/validation'
 import { decorsASortir } from '../domaine/compte-caisse'
+import { CadranDeLaFiche } from './Cadran'
 import { CompteCaisse } from './CompteCaisse'
 import { DeuxiemeCircuit, type DejaTrouve } from './DeuxiemeCircuit'
 
+import { estCeluiDeLaBoite } from '../domaine/boite'
 import { estEcarte } from '../domaine/ecartes'
+import { compterPonts, direPonts } from '../domaine/ponts'
 import { versGestes } from '../domaine/atelier'
-import { encoder } from '../domaine/partage'
+import { decoder, encoder } from '../domaine/partage'
 import { direFiguresSansPlace, direSansPlace, direTunnelsEnTrop } from '../domaine/decor-suit'
 import { situer } from '../domaine/decor-pose'
-import { ecartees } from '../domaine/echange'
+import { ecartees, sansEchanges } from '../domaine/echange'
+import { echangeRetenu, retenirEchange } from '../etat/echangeRetenu'
+import { useJeuTranquille } from '../etat/jeuTranquille'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
-import { compterPas, reprise } from '../domaine/montage'
+import { appuiAPoser, compterPas, reprise } from '../domaine/montage'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
 import { Decorer, useDecors } from './Decorer'
-import { direRails } from './rails'
+import { direQuantites, direRails } from './rails'
 import { useEchanges } from './echanges'
 import { BoutonMonte, Fete, MarqueMonte } from './Monte'
+import { NomCircuit } from './NomCircuit'
 import { DessinLoco } from './DessinLoco'
 import { DessinDecor } from './DessinDecor'
+import { ImageCircuit } from './ImageCircuit'
+import { CleDesNumeros, hauteurDuPlan, usePlanImprime } from './PlanImprime'
 import { Partage, useLienCircuit } from './Partage'
+import { Nommer } from './Nommer'
 import { Picto } from './Picto'
 import { AjoutCaisse } from './AjoutCaisse'
-import { combien, direAvecLeRail } from './JeVeux'
+import { auChoix, combien, direAvecLeRail } from './JeVeux'
 import { useCaisseDesAppuis } from './caisse'
 import { useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
 import { useTrain } from './PlanAnime'
 import { aUnTour } from './TrainPlan'
 import { Legende, Plan2D } from './Plan2D'
+import { direSpeciales, speciales } from './speciales'
+import { poseDe } from './pose'
 import { typo } from './typo'
+import '../styles/fiche.css'
 import { compteImprime, nouvelleVueVoulue } from '../etat/preferences'
 import { MaPiece } from './MaPiece'
+import { ApresMontage, type Suite } from './ApresMontage'
+import { Rangement } from './Rangement'
+import { Mission } from './Mission'
+import { resteARanger } from '../domaine/rangement'
 import { DansLaPiece, PlaceAuSol } from './PlanPiece'
+import { NotesCircuit } from './NotesCircuit'
+import { Miroir } from './Miroir'
+import { JusquOu } from './JusquOu'
+import { enMiroir, retourner } from '../domaine/miroir'
 
 // three.js ne se charge qu'à la première vue en relief.
 const Vue3D = lazy(() => import('./Vue3D').then((m) => ({ default: m.Vue3D })))
@@ -56,7 +76,8 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, favoris, basculerFavori, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, reves, croiser, vignette, montage: enRoute, ajouter, direAjout, paire, refermer } = useMagasin()
+  const { cotes, inventaire, nomCaisse, favoris, basculerFavori, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, reves, croiser, vignette, montage: enRoute, ajouter, direAjout, paire, refermer } = useMagasin()
+  const tranquille = useJeuTranquille()
   // Ouvert depuis « Un deuxième circuit avec le reste » : on revient au premier, qui n'est peut-être rangé nulle part.
   const second = paire !== null && !paire.revenu
   // Le bouton « retour » du téléphone referme la fiche, comme « Retour aux circuits ».
@@ -85,6 +106,18 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   /** L'angle choisi dans l'une des deux vues en relief, retrouvé dans l'autre. */
   const regard = useRef<Regard | null>(null)
   const [montage, setMontage] = useState(false)
+  // Une fois monté : l'écran choisi ensuite. En le refermant, on revient au bouton qui y menait.
+  const [suite, setSuite] = useState<Suite | null>(null)
+  const derniereSuite = useRef<Suite | null>(null)
+  useEffect(() => {
+    const venait = derniereSuite.current
+    derniereSuite.current = suite
+    if (suite || !venait) return
+    const bouton = document.querySelector<HTMLElement>(`[data-suite="${venait}"]`)
+    bouton?.scrollIntoView({ block: 'center' })
+    ;(bouton ?? titre.current)?.focus({ preventScroll: true })
+  }, [suite])
+  const aRangerIci = useMagasin((s) => resteARanger(s.rangement, circuit))
   const jouer = useJeu((s) => s.jouer)
   const [decorer, setDecorer] = useState(false)
   // Au clavier, en sortant de « Décorer », on revient sur le bouton qui y menait.
@@ -97,6 +130,17 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       entreeDecor.current?.focus({ preventScroll: true })
     }
   }, [decorer])
+  // « Image et coloriage » : un écran à part, d'où l'on revient sur son bouton.
+  const [image, setImage] = useState(false)
+  const versImage = useRef<HTMLButtonElement>(null)
+  const sortiDeLImage = useRef(false)
+  useEffect(() => {
+    if (!image && sortiDeLImage.current) {
+      versImage.current?.scrollIntoView({ block: 'center' })
+      versImage.current?.focus({ preventScroll: true })
+    }
+    sortiDeLImage.current = image
+  }, [image])
   // En quittant le guide, « Quitter le montage » a disparu : la fiche se rouvre par le haut, le focus sur son titre.
   const titre = useRef<HTMLHeadingElement>(null)
   const sortiDuGuide = useRef(false)
@@ -129,7 +173,9 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Les rails mis à la place de ceux qu'on n'a pas : le plan, les listes et le guide les suivent.
   const code = encoder(circuit)
   const [echange, setEchange] = useState<{ code: string; elements: Element[] } | null>(() => {
-    const repris = reprise(useMagasin.getState().montage, circuit)?.elements ?? (paire?.revenu ? paire.adapte : null)
+    const { montage: retenu } = useMagasin.getState()
+    // Un autre montage occupe la place : l'échange fait ici est retenu à part.
+    const repris = reprise(retenu, circuit)?.elements ?? (paire?.revenu ? paire.adapte : null) ?? (retenu && retenu.circuit !== code ? echangeRetenu(circuit) : null)
     return repris ? { code, elements: repris } : null
   })
   const adapte = echange?.code === code ? echange.elements : null
@@ -160,6 +206,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const tunnels = tunnelsVoulus(inventaire, useMagasin((s) => s.voulu))
   // Ce qui est posé et dessiné ; un tunnel sans droite reste gardé, mais ne sort pas de la caisse.
   const dessines = useMemo(() => situer(decors, suivi, cat, cotes.largeur, circuit), [decors, suivi, cat, cotes.largeur, circuit])
+  const particulieres = useMemo(() => speciales(suivi, cat, dessines), [suivi, cat, dessines])
   const tunnelsALaMain = dessines.filter((d) => d.genre === 'tunnel').length
   const caisse = useCaisseDesAppuis(cat)
   // Le même compte que le guide : les appuis du pont ont leur étape.
@@ -181,8 +228,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   }, [suivi, cat, cotes.largeur, inventaire, caisse, tunnels, tunnelsALaMain, dessines])
 
   const { abris, portent } = infos
+  // Les toits dessinés : sans rails saisis, on ne compte pas ceux de la caisse, on ne la connaît pas (issue 879).
+  const toits = totalVoie(inventaire, cat) > 0 ? abris : Math.max(abris, tunnelsALaMain)
+  const deLaCaisse = totalVoie(inventaire, cat) > 0
+  const lesPonts = useMemo(() => direPonts(compterPonts(suivi, cat, cotes.largeur)), [suivi, cat, cotes.largeur])
   // Les tunnels et les piliers à sortir : le même compte que sur la carte, et que dans la liste (issues 788 et 866).
-  const avecLesRails = direAvecLeRail(infos.besoin)
+  const avecLesRails = direAvecLeRail(infos.besoin, caisse)
   // Ce qui est posé mais n'a plus de droite (aiguillage mis à sa place) : gardé, pas dessiné.
   const sansPlace = direSansPlace(decors, dessines)
   // De même pour les arbres et les autres, quand de nouvelles mesures ont réduit le circuit.
@@ -194,13 +245,16 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     <ul className="liste-pieces">
       {dansLOrdre(inv).map(([id, q]) => (
         <li key={id}>
-          <Picto id={id} />
+          <Nommer id={id} nom={cat.get(id)?.nom ?? id} seul>
+            <Picto id={id} />
+          </Nommer>
           <strong>{q}</strong>{' '}
           {/* Le bouton est sous le nom de son rail : sur sa propre ligne, on ne savait pas duquel il parlait. */}
           <span className="nom-rail">
             <span>
               {cat.get(id)?.nom ?? id}
               {id === 'tunnel' && inv === infos.besoin && ` ${roleTunnel}`}
+              {id === 'pilier' && auChoix(infos.besoin, caisse) && ' (ou un tunnel)'}
             </span>
             {inv === infos.besoin && echanges.has(id) && (
               <button type="button" className="bouton discret pas-eue" aria-expanded={sansElle === id} aria-label={`Je ne l’ai pas : ${cat.get(id)?.nom ?? id}`} onClick={() => setSansElle((s) => (s === id ? null : id))}>
@@ -226,36 +280,66 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // Sans rails saisis (lien reçu d'un proche, circuit du coffret d'essai), on ne sait pas ce qui manque : on ne l'affirme pas.
   const caisseConnue = totalVoie(inventaire, cat) > 0
   // Ce qui reste pour un deuxième circuit : pas les sortes échangées, la caisse les compte mais on ne les a pas trouvées.
-  const sansElles = new Set(adapte ? ecartees(circuit, suivi) : [])
+  // Pareil pour celles qu'on a passées : si on a cherché en vain, il n'y en a plus dans la caisse.
+  const montee = enRoute?.circuit === code ? { ...circuit, elements: (enRoute.adapte && decoder(enRoute.adapte)) || circuit.elements } : null
+  const passees = montee && enRoute ? [...enRoute.absentes.map((i) => montee.elements[i]?.piece), ...(enRoute.sansAppui ?? []).map((i) => appuiAPoser(montee, cat, i, caisse)?.par)].filter((id) => id !== undefined) : []
+  const sansElles = new Set([...(adapte ? ecartees(circuit, suivi) : []), ...passees])
+  // Le guide est allé au bout sans tout trouver, et rien n'a été marqué : le bilan se relit ici, même après un rechargement.
+  const introuvables = aReprendre ? {} : passees.reduce<Record<string, number>>((n, id) => ({ ...n, [id]: (n[id] ?? 0) + 1 }), {})
+  // Baissée depuis au nombre de pièces trouvées, la caisse est déjà corrigée : le redire la ferait baisser deux fois.
+  const aCorriger = caisseConnue && Object.entries(introuvables).some(([id, n]) => (inventaire[id] ?? 0) > (infos.besoin[id] ?? 0) - n)
   const resteLibre = Object.fromEntries(Object.entries(infos.reste).filter(([id]) => !sansElles.has(id)))
   // Ce que la caisse n'a pas est dit, et reste dessiné : l'enfant l'a posé.
   const tunnelsEnTrop = caisseConnue ? direTunnelsEnTrop(tunnelsALaMain, inventaire['tunnel'] ?? 0, portent) : null
   const manque = caisseConnue && Object.keys(infos.manque).length > 0
+  // La feuille imprimée : ce qu'elle porte d'autre décide de la place du plan.
+  const sansPlaceDansLaPiece = piece !== null && !poseDe(suivi, cat, piece, cotes.largeur, circuit).pose
+  const hauteurPlan = hauteurDuPlan({ piece: piece !== null, alerte: manque || infos.defauts.length > 0 || sansPlaceDansLaPiece, compte: caisseConnue && compteAussi })
+  const imprime = usePlanImprime({ circuit: suivi, origine: circuit, cat, largeur: cotes.largeur, tunnel: abris, decors, hauteur: hauteurPlan })
   const appliquer = (elements: Element[] | null) => {
+    retenirEchange(circuit, elements)
     setEchange(elements && { code, elements })
     setSansElle(null)
     // Retenu avec le montage, sans écraser celui d'un autre circuit laissé en route.
     const { montage: autre, noterMontage } = useMagasin.getState()
-    if (!autre || autre.circuit === code) noterMontage(circuit, aReprendre?.etape ?? 0, aReprendre?.absentes ?? [], elements ?? circuit.elements, { appui: aReprendre?.appui, sansAppui: aReprendre?.sansAppui })
+    // En cours de montage, l'étape se compte dans le circuit qu'on retrouve.
+    const ou = aReprendre && !elements ? sansEchanges(circuit.elements, suivi.elements, aReprendre) : aReprendre
+    if (!autre || autre.circuit === code) noterMontage(circuit, ou?.etape ?? 0, ou?.absentes ?? [], elements ?? circuit.elements, { appui: ou?.appui, sansAppui: ou?.sansAppui })
     requestAnimationFrame(() => aSortirTitre.current?.focus())
   }
+  // Retourné, le circuit garde ses rails échangés.
+  const auMiroir = () => {
+    if (adapte) {
+      setEchange({ code: encoder(retourner(circuit)), elements: enMiroir(adapte) })
+      retenirEchange(retourner(circuit), enMiroir(adapte))
+    }
+    setSansElle(null)
+    useMagasin.getState().retournerOuvert()
+  }
   // Le petit train du plan, tant que le plan est à l'écran : la fête ne fait pas passer un second train à côté.
-  const { train, bouton: boutonTrain } = useTrain(!montage && !decorer && mode === 'plan' && aUnTour(suivi, cat))
+  const { train, bouton: boutonTrain } = useTrain(!montage && !decorer && !image && !suite && mode === 'plan' && aUnTour(suivi, cat))
   if (montage)
     return (
       <Montage
         circuit={circuit}
         depart={adapte ?? undefined}
-        fermer={(elements) => {
+        habille={{ tunnels: abris, decors }}
+        fermer={(elements, ensuite) => {
+          setSuite(ensuite ?? null)
           setEchange(elements === circuit.elements ? null : { code, elements })
+          retenirEchange(circuit, elements === circuit.elements ? null : elements)
           setMontage(false)
         }}
       />
     )
+  if (suite === 'mission') return <Mission circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
+  if (suite === 'ranger') return <Rangement circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
-  if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} fermer={() => setDecorer(false)} />
+  if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} fermer={() => setDecorer(false)} />
+  if (image) return <ImageCircuit circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} decors={decors} fermer={() => setImage(false)} />
 
   return (
+    <>
     <section className="page fiche">
       <button type="button" className="retour" onClick={refermer}>
         <Icone nom="retour" />
@@ -270,7 +354,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           {typo('Vous aviez déjà gardé ce circuit : le voici, avec son nom et ses dates. Il n’a pas été rangé une seconde fois.')}
         </p>
       )}
-      {placeMarque &&
+      {placeMarque && !tranquille &&
         (monte ? (
           <MarqueMonte monte={monte} />
         ) : (
@@ -324,6 +408,10 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </div>
       </div>
 
+      {Object.keys(introuvables).length > 0 && (
+        <p className="note bilan-dernier">{typo(`Au dernier montage, il manquait : ${direQuantites(introuvables)}.${aCorriger ? ' Si ce n’est pas déjà fait, corrigez la caisse dans « Mes rails ».' : ''}`)}</p>
+      )}
+
       {aComparer && mode === 'ensemble' && (
         <div className="comparer" role="group" aria-label="Comparer les deux vues en relief">
           <button type="button" aria-pressed={!nouvelle} onClick={() => setNouvelle(false)}>
@@ -337,7 +425,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
 
       {mode === 'plan' ? (
         <div className="tapis">
-          <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} train={train} decors={decors} origine={circuit} />
+          <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}${direSpeciales(particulieres)}`} tunnel={abris} train={train} decors={decors} origine={circuit} />
         </div>
       ) : (
         <div className="tapis">
@@ -345,30 +433,40 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             {nouvelle && mode === 'ensemble' ? (
               <VueChantier circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} regard={regard} />
             ) : (
-              <Vue3D circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} regard={aComparer ? regard : undefined} />
+              <Vue3D circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} changerVue={setMode} regard={aComparer ? regard : undefined} />
             )}
           </Suspense>
         </div>
       )}
-      {mode !== 'plan' && (
-        // À l'impression, la vue 3D ne sort pas : on imprime toujours le plan.
-        <div className="tapis pour-impression">
-          <Plan2D circuit={suivi} cat={cat} largeur={cotes.largeur} titre={`Plan du circuit ${circuit.nom}`} tunnel={abris} decors={decors} origine={circuit} />
-        </div>
+      {/* À l'impression, ni la vue en relief ni le plan de l'écran : le plan numéroté, sur fond blanc. */}
+      {imprime && (
+        <>
+          <div className={mode === 'plan' ? 'pour-impression plan-imprime' : 'tapis pour-impression plan-imprime'} data-ensemble={imprime.feuille ? '' : undefined} style={{ '--haut-plan': `${imprime.haut}mm` } as CSSProperties}>
+            {imprime.petit}
+          </div>
+          <CleDesNumeros avecAppuis={imprime.avecAppuis} ailleurs={imprime.feuille !== null} />
+        </>
       )}
       <div className="sous-vue">
         <p className="chapo">
           {collection && vignette && !second && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
           {typo(`${nombreDeRails(suivi.elements)} rails${avecLesRails ? ` et ${avecLesRails}` : ''}`)}, <PlaceAuSol circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} /> au sol.
         </p>
+        {/* Tout près de l'image : plus bas, un enfant devait faire défiler pour le trouver. */}
+        <button ref={entreeDecor} type="button" className="bouton entree-decor" onClick={() => setDecorer(true)}>
+          <DessinDecor genre="arbre" />
+          Décorer
+        </button>
         {mode === 'plan' && boutonTrain}
       </div>
-      <Legende presents={infos.presents} />
+      <Legende presents={infos.presents} pieces={particulieres} relief={mode !== 'plan'} />
       {croise && infos.defauts.length === 0 && (
         <p className="note">
           {typo('Dans un Y, le train change de côté : à chaque tour, il passe deux fois sur les deux Y. Ce circuit n’a pas encore été monté en entier avec de vrais rails.')}
         </p>
       )}
+      {estCeluiDeLaBoite(suivi) && <p className="note">{typo('C’est le huit dessiné sur la boîte des coffrets Lillabo de 20 et 45 pièces.')}</p>}
+      {lesPonts && infos.defauts.length === 0 && <p className="note">{typo(lesPonts)}</p>}
       {tunnelsEnTrop && (
         <p className="note avec-picto trop-de-tunnels">
           <Picto id="tunnel" />
@@ -376,14 +474,14 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </p>
       )}
       {/* « Les toits violets sont les tunnels de la caisse » serait faux quand il y en a trop. */}
-      {abris > 0 && !tunnelsEnTrop && (
+      {toits > 0 && !tunnelsEnTrop && (
         <p className="note avec-picto">
           <Picto id="tunnel" />
           <span>
             {typo(
-              abris > 1
-                ? 'Les toits violets, sur le plan, ce sont les tunnels de la caisse : chacun se pose par-dessus sa droite, une fois les rails montés.'
-                : 'Le toit violet, sur le plan, c’est le tunnel de la caisse : il se pose par-dessus cette droite, une fois les rails montés.',
+              toits > 1
+                ? `Les toits violets, sur le plan, ce sont ${deLaCaisse ? 'les tunnels de la caisse' : 'des tunnels'} : chacun se pose par-dessus sa droite, une fois les rails montés.`
+                : `Le toit violet, sur le plan, c’est ${deLaCaisse ? 'le tunnel de la caisse' : 'un tunnel'} : il se pose par-dessus cette droite, une fois les rails montés.`,
             )}
           </span>
         </p>
@@ -400,16 +498,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <span>{typo(`Plus assez de place pour dessiner ${figuresSansPlace.quoi}.`)}</span>
         </p>
       )}
-      {piece && <DansLaPiece circuit={suivi} origine={circuit} cat={cat} piece={piece} largeur={cotes.largeur} />}
 
-      <div className="actions">
-        <button ref={entreeDecor} type="button" className="bouton entree-decor" onClick={() => setDecorer(true)}>
-          <DessinDecor genre="arbre" />
-          Décorer
-        </button>
+      <Miroir circuit={suivi} cat={cat} caisse={caisseConnue ? inventaire : null} retourner={auMiroir}>
         <BoutonMonte circuit={circuit} monte={monte} />
-      </div>
+      </Miroir>
       <Fete circuit={circuit} sansTrain={Boolean(train?.roule)} />
+      {(monte || aRangerIci) && <ApresMontage circuit={circuit} choisir={setSuite} />}
       {/* Sous le plan et l'action : au-dessus, il pousserait les commandes du train hors de l'écran. */}
       {recu === circuit.id && (
         <p className="note note-recu" role="status">
@@ -418,7 +512,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
 
       {manque && (
-        <div className="avis alerte" role="status">
+        <div className="avis alerte il-manque" role="status">
           <h2>Il manque des pièces dans la caisse</h2>
           {liste(infos.manque)}
           <button
@@ -437,20 +531,33 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
       <AjoutCaisse fiche={circuit.id} apresAnnulation={() => aSortirTitre.current?.focus()} />
 
-      <h2 ref={aSortirTitre} tabIndex={-1}>
+      <h2 ref={aSortirTitre} className="a-sortir" tabIndex={-1}>
         Les pièces à sortir
       </h2>
       {adapte && (
         <div className="echange-fait" role="status">
           <p className="note">{typo('Rails échangés : le plan, la liste et le guide en tiennent compte.')}</p>
-          {!aReprendre?.etape && (
-            <button type="button" className="bouton discret" onClick={() => appliquer(null)}>
-              {typo('Remettre les rails d’origine')}
-            </button>
-          )}
+          <button type="button" className="bouton discret" onClick={() => appliquer(null)}>
+            {typo('Remettre les rails d’origine')}
+          </button>
         </div>
       )}
       {liste(infos.besoin)}
+
+      {piece && <DansLaPiece circuit={suivi} origine={circuit} cat={cat} piece={piece} largeur={cotes.largeur} auMiroir={auMiroir} />}
+
+      <section className="pour-jouer" aria-labelledby="pour-jouer">
+        <h2 id="pour-jouer">Pour jouer et comprendre</h2>
+        {infos.defauts.length === 0 && <NotesCircuit circuit={suivi} cat={cat} />}
+        {infos.defauts.length === 0 && <JusquOu key={encoder(suivi)} circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} />}
+        <CadranDeLaFiche elements={suivi.elements} cat={cat} />
+        <div className="actions">
+          <button type="button" className="bouton" ref={versImage} onClick={() => setImage(true)}>
+            <Icone nom="images" />
+            Image et coloriage
+          </button>
+        </div>
+      </section>
 
       {/* Trop de tunnels posés : le tableau le compte comme la note, et dit ce qu'il en manque (issue 876). */}
       {caisseConnue && <CompteCaisse inventaire={inventaire} besoin={tunnelsEnTrop ? { ...infos.besoin, tunnel: portent + tunnelsALaMain } : infos.besoin} cat={cat} imprime={compteAussi} choisir={setCompteAussi} />}
@@ -464,6 +571,9 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           <Icone nom="coeur" />
           {aime ? (coeur.arme ? 'Oui, retirer ce circuit' : 'Ne plus garder ce circuit') : 'Garder ce circuit'}
         </button>
+      </div>
+      {garde && <NomCircuit circuit={circuit} />}
+      <div className="actions">
         {/* L'atelier pose une voie à la fois : il ne sait pas repasser sur les Y d'un croisement. */}
         {!croise && (
           <button type="button" className="bouton" onClick={() => (dejaLui ? ouvrirAtelier() : enCours ? setDemande(true) : ouvrirAtelier(suivi, circuit))}>
@@ -517,8 +627,18 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             <span>TchouTchou</span>
           </span>
           {typo('Pour revoir ce circuit et le monter pièce par pièce, visez ce code avec un téléphone.')}
+          {/* Trois feuilles au mur, trois caisses : chacune dit la sienne (issue 918). */}
+          {caisseConnue && nomCaisse && <span className="caisse-imprimee">{typo(`Caisse : « ${nomCaisse} ».`)}</span>}
         </p>
       </footer>
     </section>
+    {imprime?.feuille && (
+      <div className="feuille-plan">
+        <h2>{typo(circuit.nom)}</h2>
+        <CleDesNumeros avecAppuis={imprime.avecAppuis} />
+        {imprime.feuille}
+      </div>
+    )}
+    </>
   )
 }

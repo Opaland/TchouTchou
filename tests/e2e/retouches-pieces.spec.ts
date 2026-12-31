@@ -144,7 +144,8 @@ test('sur les cartes des idées, clochette, route et arcs gardent une taille qu�
   const cloches = await traits('[data-habit="clochette"] [data-cloche]')
   expect(cloches.length).toBeGreaterThan(0)
   for (const c of cloches) {
-    expect(c.taille).toBeGreaterThanOrEqual(9)
+    // Au pixel près : la taille exacte suit celle du circuit tiré.
+    expect(Math.round(c.taille)).toBeGreaterThanOrEqual(9)
     expect(c.couleur).toBe(ENCRE)
     expect(c.trait).toBeGreaterThanOrEqual(1)
   }

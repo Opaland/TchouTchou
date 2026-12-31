@@ -6,7 +6,7 @@ import { combien } from './JeVeux'
 /** Un peu plus lent que la parole ordinaire : on s'adresse à un petit. */
 const DEBIT = 0.9
 
-const FEMININ = /^(droite|courbe|rampe|plaque)/
+const FEMININ = /^(droite|courbe|rampe|plaque|gare)/
 const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 /** « Y » se lirait « i » : on écrit la lettre comme elle se dit. */
 const enSons = (t: string) => t.replace(/\bY\b/g, 'i grec')
@@ -14,15 +14,18 @@ const enSons = (t: string) => t.replace(/\bY\b/g, 'i grec')
 const nomDit = (nom: string) => (nom.startsWith('Y ') ? enSons(nom) : nom.charAt(0).toLowerCase() + nom.slice(1))
 
 /** « La grande courbe », « L’aiguillage », « Le i grec à un bouton ». */
-function avecArticle(id: string, nom: string): string {
+export function avecArticle(id: string, nom: string): string {
   const dit = nomDit(nom)
   if (/^[aeouéè]/.test(dit)) return `L’${dit}`
   return `${FEMININ.test(id) ? 'La' : 'Le'} ${dit}`
 }
 
-/** « une petite droite et 2 très petites droites » : écrit « 1 », la voix dirait « un petite droite ». */
+/** « 1 droite longue », dit « une droite longue » : écrit « 1 », la voix dirait « un droite longue ». */
+export const lireCompte = (id: string, compte: string) => enSons(compte.replace(/^1\u00a0/, FEMININ.test(id) ? 'une ' : 'un ').replace('\u00a0', ' '))
+
+/** « une petite droite et 2 très petites droites ». */
 function direQuantites(sortes: Record<string, number>): string {
-  const dits = Object.entries(sortes).map(([id, n]) => enSons(combien(id, n).replace(/^1\u00a0/, FEMININ.test(id) ? 'une ' : 'un ').replace('\u00a0', ' ')))
+  const dits = Object.entries(sortes).map(([id, n]) => lireCompte(id, combien(id, n)))
   return dits.length > 1 ? `${dits.slice(0, -1).join(', ')} et ${dits.at(-1)}` : (dits[0] ?? '')
 }
 
@@ -49,12 +52,16 @@ export function lireEncore(id: string, consigne: string): string {
 /** L'appui du pont a déjà son article : « Un pilier : le rail suivant ira dessus. » */
 export const lireAppui = (consigne: string) => consigne.split(' : ').map(majuscule).join('. ')
 
-export function lireEchange(posees: Element[], retirees: number): string {
-  return `Tu ne l’as pas ? À la place, prends ${direQuantites(compter({ id: '', nom: '', elements: posees }))}.${retirees > 1 ? ' Ça remplace aussi le rail suivant.' : ''} Puis touche le bouton rouge.`
+/** `avant` : l'échange reprend le rail d'avant, déjà posé. */
+export function lireEchange(posees: Element[], retirees: number, avant = false): string {
+  return `Tu ne l’as pas ? ${avant ? 'Reprends le rail d’avant. ' : ''}À la place, prends ${direQuantites(compter({ id: '', nom: '', elements: posees }))}.${retirees > 1 && !avant ? ' Ça remplace aussi le rail suivant.' : ''} Puis touche le bouton rouge.`
 }
 
-export function lireBilan(manque: Record<string, number>, trous: boolean): string {
-  if (Object.keys(manque).length === 0) return 'Bravo ! Toutes les pièces y sont. À toi ! Fais rouler ton vrai train.'
+/** `tunnels` : ceux qui se posent par-dessus la voie, une fois les rails montés. */
+export const direAToi = (tunnels = 0) => (tunnels > 0 ? `À toi ! Pose ${tunnels > 1 ? 'les tunnels' : 'le tunnel'}, puis fais rouler ton train.` : 'À toi ! Fais rouler ton vrai train.')
+
+export function lireBilan(manque: Record<string, number>, trous: boolean, tunnels = 0): string {
+  if (Object.keys(manque).length === 0) return `Bravo ! Toutes les pièces y sont. ${direAToi(tunnels)}`
   return `C’est fini ! Il manque ${direQuantites(manque)}.${trous ? ' Regarde les trous sur le plan.' : ''}`
 }
 
@@ -64,8 +71,11 @@ export function lireFete(manque: Record<string, number>, etoile: boolean): strin
   return `Bravo, tu l’as monté ! ${etoile ? 'Ton étoile est allumée.' : 'Il est rangé dans « Mes circuits ».'}${manquait}`
 }
 
+/** Une étape de mission, dite à un enfant : « Étape 1. Accroche une voiture à ta locomotive. » */
+export const lireEtape = (rang: number, texte: string) => `Étape ${rang}. ${texte.replace(/\b1 voiture\b/, 'une voiture')}`
+
 /** Seulement avec une voix de l'appareil : sans elle, le navigateur en choisirait une, peut-être en ligne. */
-function direAuPetit(phrase: string) {
+export function direAuPetit(phrase: string) {
   const voix = voixFrancaise()
   if (voix) dire(phrase, gainVoix(), voix, DEBIT)
 }

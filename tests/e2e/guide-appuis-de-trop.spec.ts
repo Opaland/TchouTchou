@@ -49,6 +49,8 @@ for (const [width, height, dessous] of [[1180, 820, { nom: 'Retour au circuit', 
   test(`tablette ${width} × ${height} : à la dernière pièce, tapoter ne quitte pas le guide avant la fête`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await monter(page, 7)
+    // Le coin des parents fait défiler un peu le guide ici, et Playwright déplace la page en attendant un bouton éteint : on la remet en haut, comme on la voit.
+    await page.evaluate(() => window.scrollTo(0, 0))
     // Le délai repart à chaque appui ignoré : au-delà d'une seconde en tout, le guide tient encore.
     expect(await tapoter(page, 'Pièce posée', [500, 700, 700])).toEqual(Array(3).fill(dessous))
     await expect(page.getByRole('heading', { level: 2, name: /^Circuit terminé/ })).toBeVisible()

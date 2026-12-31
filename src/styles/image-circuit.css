@@ -1,0 +1,18 @@
+/* L'image du circuit : à colorier, en plan net ou en bois. */
+.image-styles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 0.75rem; }
+.image-styles .bouton { min-height: max(3.4rem, 60px); justify-content: center; text-align: center; }
+.image-styles .bouton[aria-pressed='true'] { background: var(--vert); color: var(--blanc); }
+.image-feuille { background: #ffffff; border: 2px solid #d5e4da; border-radius: 0.6rem; padding: 0.6rem; }
+.image-feuille svg { display: block; width: 100%; height: auto; max-height: 70dvh; }
+.image-signature { display: none; }
+@media print {
+  .image-circuit { display: block; }
+  .image-circuit > .image-styles, .image-circuit > .note { display: none; }
+  .image-circuit h1 { margin: 0 0 3mm; color: #000000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .image-feuille { border: 0; padding: 0; border-radius: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .image-feuille svg { width: 100%; height: 225mm; max-height: none; }
+  .image-signature { display: block; margin: 2mm 0 0; font-size: 9pt; font-weight: 700; text-align: right; color: #000000; }
+}
+@media print and (orientation: landscape) {
+  .image-feuille svg { height: 158mm; }
+}

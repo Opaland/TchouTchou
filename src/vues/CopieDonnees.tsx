@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { contenu, COPIE_MAX, ecrireCopie, lireCopie, nomDeFichier, type Contenu, type RaisonRefus } from '../domaine/copie'
+import { contenu, COPIE_MAX, ecrireCopie, lireCopie, nomDeFichier, type Conforts, type Contenu, type RaisonRefus } from '../domaine/copie'
 import { completer, type Completion, type Reste } from '../domaine/recuperation'
 import type { Donnees } from '../domaine/sauvegarde'
 import type { Effacee } from '../etat/decote'
 import { annulerAppuisLents, appuisLents, reprendreAppuisLents } from '../etat/appuisLents'
+import { annulerConforts, confortsEnPlus, lesConforts, reprendreConforts } from '../etat/conforts'
 import { copieAnnulable, useMagasin } from '../etat/magasin'
-import { annulerReprise, lireJeu, reprendreJeu } from '../jeu/progression'
+import { annulerReprise, jeuACopier, lireJeu, reprendreJeu } from '../jeu/progression'
 import { effacerSauvegardes, remettreSauvegardes, sauvegardesDeCote, type Abimee } from './abimees'
-import { useDeuxGestes } from './appui'
+import { sansRepetition, useDeuxGestes } from './appui'
+import { telecharger } from './telecharger'
 import { typo } from './typo'
 
 const REFUS: Record<RaisonRefus, string> = {
@@ -31,11 +33,11 @@ function apport(ici: Donnees, { donnees }: Completion): string {
   const plus: Contenu = {
     caisses: (b.caisses ?? 1) - (a.caisses ?? 1),
     rails: b.rails - a.rails, autres: b.autres - a.autres, vehicules: b.vehicules - a.vehicules, circuits: b.circuits - a.circuits,
-    defis: b.defis - a.defis, etoiles: b.etoiles - a.etoiles, ecartes: b.ecartes - a.ecartes, decors: b.decors - a.decors, piece: b.piece && !a.piece, enCours: b.enCours && !a.enCours,
+    defis: b.defis - a.defis, etoiles: b.etoiles - a.etoiles, ecartes: b.ecartes - a.ecartes, decors: b.decors - a.decors, decorsAilleurs: (b.decorsAilleurs ?? 0) - (a.decorsAilleurs ?? 0), piece: b.piece && !a.piece, enCours: b.enCours && !a.enCours,
   }
   const detail = [
     JSON.stringify(ici.cotes) !== JSON.stringify(donnees.cotes) ? 'vos mesures de rails' : '',
-    donnees.decors !== ici.decors && b.decors <= a.decors ? 'des décors' : '',
+    donnees.decors !== ici.decors && b.decors <= a.decors && (b.decorsAilleurs ?? 0) <= (a.decorsAilleurs ?? 0) ? 'des décors' : '',
     donnees.favoris.filter((f) => f.monte).length - ici.favoris.filter((f) => f.monte).length > b.circuits - a.circuits ? 'des marques « monté »' : '',
   ]
   return enumerer([dire(plus), ...detail].filter(Boolean))
@@ -52,6 +54,7 @@ export function dire(c: Contenu): string {
     c.vehicules > 0 ? pluriel(c.vehicules, 'véhicule') : '',
     c.circuits > 0 ? pluriel(c.circuits, 'circuit', 'gardé') : '',
     c.decors > 0 ? pluriel(c.decors, 'décor', 'posé') : '',
+    (c.decorsAilleurs ?? 0) > 0 ? `${pluriel(c.decorsAilleurs!, 'décor')} de circuits non gardés` : '',
     c.piece ? 'une pièce dessinée' : '',
     c.defis > 0 ? `${c.defis} ${c.defis > 1 ? 'défis réussis' : 'défi réussi'}` : '',
     c.etoiles > 0 ? `${pluriel(c.etoiles, 'étoile')} de circuits retirés` : '',
@@ -61,27 +64,18 @@ export function dire(c: Contenu): string {
   return enumerer(parts)
 }
 
+/** Tous les décors, ceux des circuits qu'on ne garde plus compris. */
+const enTout = (d: Donnees) => Object.values(d.decors).reduce((s, l) => s + l.length, 0)
+
 /** Vingt caisses au plus : combien, dans la sauvegarde relue, n'ont pas de place ; chaîne vide si toutes entrent. */
 const deTrop = (n: number, une: string, plusieurs: string) => (n > 0 ? ` L’application garde vingt caisses au plus : ${pluriel(n, 'caisse')} ${n > 1 ? plusieurs : une}.` : '')
 
-const aDesEtoiles = (jeu: unknown) => typeof jeu === 'object' && jeu !== null && Object.keys(jeu).length > 0
+const aDesEtoiles = (jeu: unknown) => typeof jeu === 'object' && jeu !== null && Object.keys(jeu).some((k) => k !== 'recus')
 
 /** La reprise ajoute les étoiles du jeu sans en retirer : elle ne les « remplace » pas comme le reste. */
 const AJOUTEES = 's’ajoutent à celles de l’appareil, sans rien en retirer.'
 
 const leJour = (date: number) => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-
-/** Propose un texte à enregistrer dans un fichier. */
-function telecharger(texte: string, type: string, nom: string) {
-  const adresse = URL.createObjectURL(new Blob([texte], { type }))
-  const lien = document.createElement('a')
-  lien.href = adresse
-  lien.download = nom
-  document.body.append(lien)
-  lien.click()
-  lien.remove()
-  window.setTimeout(() => URL.revokeObjectURL(adresse), 10_000)
-}
 
 /**
  * Tout est gardé sur l'appareil, et nulle part ailleurs : sans copie, un ménage du navigateur ou un
@@ -89,10 +83,19 @@ function telecharger(texte: string, type: string, nom: string) {
  */
 export function CopieDonnees() {
   const etat = useMagasin()
-  const { reprendreCopie, completerCopie, annulerCopie } = etat
+  const { reprendreCopie, completerCopie, annulerCopie, remettreANeuf } = etat
   const annulable = copieAnnulable(etat)
   const ajout = etat.avantCopie?.ajout
-  const [lue, setLue] = useState<{ donnees: Donnees; date: number | null; jeu: unknown; appuisLents?: boolean; abimee?: true } | null>(null)
+  const neuf = etat.avantCopie?.neuf
+  const [aNeuf, setANeuf] = useState(false)
+  const questionNeuf = useRef<HTMLDivElement>(null)
+  const boutonNeuf = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!aNeuf) return
+    questionNeuf.current?.scrollIntoView({ block: 'nearest' })
+    questionNeuf.current?.focus({ preventScroll: true })
+  }, [aNeuf])
+  const [lue, setLue] = useState<{ donnees: Donnees; date: number | null; jeu: unknown; appuisLents?: boolean; conforts?: Conforts; abimee?: true } | null>(null)
   // `tour` change à chaque message, même répété : le même refus deux fois de suite se voit et s'annonce de nouveau.
   const [message, setMessage] = useState<{ ok: boolean; texte: string; tour: number; focus: boolean } | null>(null)
   const fichier = useRef<HTMLInputElement>(null)
@@ -119,7 +122,7 @@ export function CopieDonnees() {
     const maintenant = Date.now()
     const donnees = useMagasin.getState()
     const nom = nomDeFichier(maintenant, { nom: donnees.nomCaisse, autres: donnees.autresCaisses.length })
-    telecharger(ecrireCopie(donnees, maintenant, lireJeu(), appuisLents()), 'application/json', nom)
+    telecharger(ecrireCopie(donnees, maintenant, jeuACopier(), appuisLents(), lesConforts()), 'application/json', nom)
     if (!suite) setLue(null)
     const quoi = dire(contenu(donnees))
     const etoiles = aDesEtoiles(lireJeu())
@@ -143,7 +146,7 @@ export function CopieDonnees() {
       return
     }
     setMessage(null)
-    setLue({ donnees: lecture.donnees, date: lecture.date, jeu: lecture.jeu, appuisLents: lecture.appuisLents, abimee: lecture.abimee })
+    setLue({ donnees: lecture.donnees, date: lecture.date, jeu: lecture.jeu, appuisLents: lecture.appuisLents, conforts: lecture.conforts, abimee: lecture.abimee })
   }
 
   const ajouter = () => {
@@ -153,7 +156,8 @@ export function CopieDonnees() {
     const { sansPlace, caissesSansPlace } = completerCopie(lue.donnees)
     // Rien de la reprise d'avant ne doit s'annuler avec cet ajout : les étoiles du jeu n'y sont pas.
     reprendreJeu(undefined)
-      reprendreAppuisLents(false)
+    reprendreAppuisLents(false)
+    reprendreConforts()
     const plein = sansPlace > 0 ? ` La boîte est pleine : ${pluriel(sansPlace, 'circuit')} n’y ${sansPlace > 1 ? 'sont' : 'est'} pas entré${sansPlace > 1 ? 's' : ''}.` : ''
     const refusees = plein + deTrop(caissesSansPlace, 'n’est pas entrée', 'ne sont pas entrées')
     direMessage(true, `C’est ajouté : ${quoi}.${refusees}${refusees && ' Gardez le fichier.'}`, true)
@@ -165,9 +169,21 @@ export function CopieDonnees() {
     reprendreCopie(lue.donnees)
     reprendreJeu(lue.jeu)
     reprendreAppuisLents(lue.appuisLents === true)
+    reprendreConforts(lue.conforts)
     const quoi = dire(contenu(lue.donnees))
     direMessage(true, quoi ? `La copie est en place : ${quoi}, avec ses mesures de rails.` : 'La copie est en place : la caisse est vide.', true)
     setLue(null)
+  }
+
+  const toutANeuf = () => {
+    remettreANeuf()
+    // Les étoiles du jeu et les réglages restent : rien d'une reprise d'avant ne doit s'annuler avec ceci.
+    reprendreJeu(undefined)
+    reprendreAppuisLents(false)
+    reprendreConforts()
+    setLue(null)
+    setANeuf(false)
+    direMessage(true, 'C’est remis à neuf : la caisse, « Mes circuits », la pièce et l’atelier sont vides.', true)
   }
 
   const abimees = sauvegardesDeCote()
@@ -202,6 +218,7 @@ export function CopieDonnees() {
     : etoilesLues
       ? `ne contient pas de caisse : seulement des mesures de rails et les étoiles du jeu. Ces étoiles ${AJOUTEES}`
       : 'ne contient pas de caisse : seulement des mesures de rails.'
+  const allumera = [...(lue?.appuisLents && !appuisLents() ? ['« Appuis lents »'] : []), ...confortsEnPlus(lue?.conforts)]
   const fait = lue?.abimee ? completer(etat, lue.donnees) : null
   const nouveau = fait ? apport(etat, fait) : ''
   const restes = fait?.reste.length ? ` Ce que cet appareil a déjà reste tel quel : ${enumerer(fait.reste.map((r) => RESTES[r]))}.` : ''
@@ -269,10 +286,10 @@ export function CopieDonnees() {
       {lue && !fait && (
         <div ref={question} className="avis question-copie" role="group" aria-label="Reprendre cette copie ?" tabIndex={-1}>
           <p>
-            {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${apporte}${lue.appuisLents && !appuisLents() ? ' Elle allumera aussi « Appuis lents ».' : ''}`)}
+            {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${apporte}${allumera.length > 0 ? ` Elle allumera aussi ${enumerer(allumera)}.` : ''}`)}
           </p>
           <p>
-            <strong>{typo(ici ? `${etat.autresCaisses.length > 0 && lue.donnees.autresCaisses.length === 0 ? 'Elle ne contient qu’une seule caisse. ' : ''}Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : 'Cet appareil est vide : rien ne sera perdu.')}</strong>
+            <strong>{typo(ici ? `${etat.autresCaisses.length > 0 && lue.donnees.autresCaisses.length === 0 ? 'Elle ne contient qu’une seule caisse. ' : ''}${enTout(etat) > 0 && enTout(lue.donnees) === 0 ? 'Elle n’a aucun décor. ' : ''}Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : annulable && neuf ? 'Cet appareil vient d’être vidé : après cette copie, vous pourrez encore retrouver ce qu’il avait avant.' : 'Cet appareil est vide : rien ne sera perdu.')}</strong>
           </p>
           <div className="actions">
             <button type="button" className="bouton principal" onClick={remplacer}>
@@ -321,7 +338,7 @@ export function CopieDonnees() {
       </div>
       {annulable && (
         <div className="avis annulation-copie">
-          <p>{typo(`${ajout ? 'Une sauvegarde abîmée a complété' : 'Une copie a remplacé'} ce qu’il y avait sur cet appareil. Tant que vous ne changez rien et que la page reste ouverte, cela se rattrape.`)}</p>
+          <p>{typo(`${neuf ? 'Vous avez vidé' : ajout ? 'Une sauvegarde abîmée a complété' : 'Une copie a remplacé'} ce qu’il y avait sur cet appareil. Tant que vous ne changez rien et que la page reste ouverte, cela se rattrape.`)}</p>
           <div className="actions">
             <button
               type="button"
@@ -330,11 +347,52 @@ export function CopieDonnees() {
                 annulerCopie()
                 annulerReprise()
                 annulerAppuisLents()
+                annulerConforts()
                 const quoi = dire(contenu(useMagasin.getState()))
                 direMessage(true, quoi ? `C’est annulé : cet appareil a retrouvé ${quoi}, et ses mesures.` : 'C’est annulé : cet appareil est de nouveau vide.', true)
               }}
             >
-              {ajout ? 'Annuler cet ajout' : 'Annuler ce remplacement'}
+              {neuf ? 'Tout remettre comme avant' : ajout ? 'Annuler cet ajout' : 'Annuler ce remplacement'}
+            </button>
+          </div>
+        </div>
+      )}
+      <h3>Pour un autre groupe, ou un autre enfant</h3>
+      {!aNeuf ? (
+        <>
+          <p>{typo('Vider la caisse ne retire que les rails et les trains. Ici, on repart de zéro.')}</p>
+          <div className="actions">
+            <button ref={boutonNeuf} type="button" className="bouton discret" onClick={() => setANeuf(true)}>
+              Tout remettre à neuf
+            </button>
+          </div>
+        </>
+      ) : (
+        <div ref={questionNeuf} className="avis alerte question question-neuf" role="group" aria-labelledby="titre-neuf" tabIndex={-1}>
+          <h4 id="titre-neuf">{typo('Tout remettre à neuf ?')}</h4>
+          <p>
+            <strong>{typo(ici ? `Partiront : ${ici}.` : 'Il n’y a ni rail ni circuit gardé sur cet appareil.')}</strong>
+            {typo(' Partiront aussi le montage en cours et la mémoire des idées déjà vues.')}
+          </p>
+          <p>{typo('Resteront : les mesures des rails, les étoiles du jeu de la gare et les réglages.')}</p>
+          <div className="actions">
+            <button
+              type="button"
+              className="bouton"
+              onClick={() => {
+                setANeuf(false)
+                requestAnimationFrame(() => boutonNeuf.current?.focus())
+              }}
+            >
+              Non, ne rien changer
+            </button>
+            {ici && (
+              <button type="button" className="bouton" onClick={() => enregistrer(true)}>
+                Enregistrer d’abord une copie
+              </button>
+            )}
+            <button type="button" className="bouton" onKeyDown={sansRepetition} onClick={toutANeuf}>
+              Oui, tout remettre à neuf
             </button>
           </div>
         </div>

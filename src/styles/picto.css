@@ -1,0 +1,13 @@
+/* Là où les droites se comparent, elles partent du même bord et la plus grande se devine derrière (issues 354, 504 et 784). */
+.picto .etalon { display: none; }
+:is(.piece, .geste, .liste-pieces) .picto .etalon { display: inline; }
+:is(.piece, .geste, .liste-pieces) .picto .droite { transform: translateX(var(--bord)); }
+/* Les petits dessins d'une phrase, à côté du mot qu'ils montrent. */
+.mot-dessine { display: inline-flex; align-items: center; gap: 0.35rem; }
+.mot-dessine .picto { width: 2.4rem; height: 1.8rem; flex: none; }
+.demande-dessins { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.demande-dessins .picto { width: 2.8rem; height: 2.1rem; }
+.tiroirs .bouton .picto { width: 2.4rem; height: 1.8rem; flex: none; }
+.manque-caisse { font-weight: 700; }
+.resume .manque-caisse { color: #a3271e; }
+.caisse-imprimee { display: block; font-weight: 700; }

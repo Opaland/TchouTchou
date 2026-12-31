@@ -3,6 +3,7 @@ import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine'
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
 import { Scene } from '@babylonjs/core/scene'
@@ -116,4 +117,31 @@ test('l’ombre d’une bête suit ses sauts, et ne se refait pas quand elle est
   vie.animer(0.1)
   expect(vie.coins()[0]!.saut).toBeGreaterThan(0)
   expect([refaite(), refaite()]).toEqual([true, false])
+})
+
+test('au départ d’un train, son ombre se refait à l’image même : le maillage n’a pas bougé, son parent si (issue 996)', () => {
+  const camera = new ArcRotateCamera('oeil', 0, 1, 50, Vector3.Zero(), scene)
+  const soleil = new DirectionalLight('soleil', new Vector3(-1, -1, 0), scene)
+  const [racine, caisse] = [new TransformNode('racine', scene), new TransformNode('caisse', scene)]
+  const roue = MeshBuilder.CreateBox('roue', {}, scene)
+  caisse.parent = racine
+  roue.parent = caisse
+  const effets = creerEffets(scene, camera, soleil, new Set<AbstractMesh>([roue]), { qualite: 'allege', nuit: 0, rayons: false, halos: [] })
+  vi.spyOn(scene, 'isReady').mockReturnValue(true)
+  const carte = soleil.getShadowGenerator()!.getShadowMap()!
+  const refaite = () => {
+    // Le moteur a dessiné l'image d'avant : les places sont celles d'alors.
+    scene.incrementRenderId()
+    racine.computeWorldMatrix()
+    caisse.computeWorldMatrix()
+    roue.computeWorldMatrix()
+    return (avance = 0) => {
+      racine.position.x += avance
+      effets.rafraichir()
+      return carte.refreshRate === 1
+    }
+  }
+  expect([refaite()(), refaite()(), refaite()()]).toEqual([true, false, false])
+  expect(refaite()(1)).toBe(true)
+  expect(refaite()()).toBe(false)
 })
