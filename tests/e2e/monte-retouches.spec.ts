@@ -91,6 +91,7 @@ test('une fois monté, retoucher le gros bouton ne retire rien, ni vite ni lente
   await arriver(page)
   await remplir(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
   await gros(page).scrollIntoViewIfNeeded()
   const avant = await gros(page).boundingBox()
   await gros(page).click()

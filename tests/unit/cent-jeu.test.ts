@@ -9,6 +9,7 @@ import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { DONNEES_DEFAUT } from '../../src/domaine/sauvegarde'
 import { useRefus } from '../../src/etat/refus'
 import { garderAmbiance } from '../../src/jeu/ambiance'
+import { garderTheme } from '../../src/jeu/theme'
 import { aVenir } from '../../src/jeu/domaine/annonces'
 import { clochettesCroisees } from '../../src/jeu/domaine/carillon'
 import { mondeFiche, placeAssise, tailleAssis } from '../../src/jeu/domaine/monde-fiche'
@@ -144,7 +145,7 @@ describe('mémoire pleine : le jeu le signale (issue 611)', () => {
     localStorage.clear()
     useRefus.setState({ refuse: false, lu: false })
   })
-  for (const [nom, ecrire] of [['les étoiles', () => garderEtoiles('a', 3, 'renard')], ['un niveau reçu', () => recevoir('a', 'panda')], ['le temps choisi', () => garderAmbiance('nuit')]] as const) {
+  for (const [nom, ecrire] of [['les étoiles', () => garderEtoiles('a', 3, 'renard')], ['un niveau reçu', () => recevoir('a', 'panda')], ['le temps choisi', () => garderAmbiance('nuit')], ['le décor choisi', () => garderTheme('ville')]] as const) {
     it(nom, () => {
       const refus = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
         throw new DOMException('plein', 'QuotaExceededError')

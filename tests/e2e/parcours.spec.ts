@@ -55,6 +55,7 @@ test('de la caisse aux circuits, puis en relief et dans la locomotive', async ({
   expect(new Set(noms).size).toBe(noms.length)
 
   await page.getByRole('button', { name: 'Ouvrir le circuit Le huit' }).click()
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Le huit' })).toBeVisible()
   expect(await estPeint(page.getByRole('img', { name: 'Plan du circuit Le huit' }))).toBe(true)
   await expect(page.getByLabel('Code couleur des hauteurs')).toContainText('Tout en haut, sur le pont')

@@ -241,6 +241,49 @@
   .jeu-aiguillages button, .jeu-trains button { min-height: 2.6rem; }
 }
 
+/* Téléphone debout, niveau à aiguillages : chaque rangée du bas tient sur une ligne, à la taille d'un petit doigt.
+   Sans cela, cinq aiguillages faisaient deux rangées, ou n'en avaient qu'une à moitié visible (issue 774).
+   En pixels : à texte agrandi, les boutons passent à la ligne au lieu de se couper. */
+@media (max-width: 30rem) and (max-aspect-ratio: 3/2) {
+  .jeu-partie.aiguillee .jeu-bas { gap: 3px; padding-inline: 4px; }
+  .jeu-partie.aiguillee :is(.jeu-aiguillages, .jeu-commandes) { gap: 2px; align-self: stretch; }
+  .jeu-partie.aiguillee .jeu-aiguillages button { min-width: 60px; min-height: 60px; justify-content: center; padding: 0; gap: 0; }
+  .jeu-partie.aiguillee .jeu-commandes button { flex: 1 1 60px; min-width: min-content; min-height: 60px; padding-inline: 0; font-size: 0.64rem; }
+  .jeu-partie.aiguillee .jeu-trains button { min-height: 3rem; }
+  /* La table prend la place libre d'abord ; ce qu'elle refuse (voir plus bas) va au bloc du bas. */
+  .jeu-partie.aiguillee:not(.finie) .jeu-scene { flex-grow: 1000; }
+  /* Le bloc du bas garde sa hauteur : à texte agrandi, la page défile. Tassé, il tombait à 0 px, et ni les
+     aiguillages ni les trains ne se rejoignaient. */
+  .jeu-partie.aiguillee .jeu-bas { flex: 1 0 auto; justify-content: flex-end; }
+  .jeu-partie.aiguillee .jeu-reglages { flex: none; }
+  /* Quatre gares l'une sous l'autre à côté des outils prenaient 130 px à la table (issue 780) : la forme et le
+     nombre, serrés, tiennent deux par deux, même à 320 px. */
+  .jeu-partie.aiguillee .jeu-bandeau { gap: 2px; }
+  .jeu-partie.aiguillee .jeu-gares { min-width: 66px; }
+  @container (max-width: 5rem) {
+    .jeu-partie.aiguillee .jeu-gares li { gap: 1px; padding-inline: 1px; }
+    .jeu-partie.aiguillee .jeu-gares b { padding-inline: 3px; }
+    .jeu-partie.aiguillee .jeu-gares .jeu-forme { width: 16px; height: 16px; }
+  }
+}
+/* Sous 0,85 de large pour 1 de haut, la scène fait pivoter le réseau, et deux pastilles d'aiguillage se touchaient
+   presque (14 px au niveau 10, à 390 × 844). Sur ces téléphones, la table ne monte pas jusque-là. */
+@media (max-width: 30rem) and (max-aspect-ratio: 3/2) and (max-height: 53rem) {
+  .jeu-partie.aiguillee:not(.finie) .jeu-scene { max-height: calc(100vw / 0.86); }
+}
+/* 320 px : « Doucement » tient encore dans ses 60 px, et les cinq commandes sur une rangée. */
+@media (max-width: 22rem) and (max-aspect-ratio: 3/2) {
+  .jeu-partie.aiguillee .jeu-commandes button { font-size: 0.54rem; }
+}
+/* La table cède la place qu'il faut aux trois rangées, sur les téléphones les plus courts. */
+@media (max-height: 40rem) and (max-aspect-ratio: 3/2) {
+  .jeu-partie.aiguillee:not(.finie) .jeu-scene { flex-basis: 6.8rem; min-height: 6.8rem; }
+}
+/* Sur un téléphone pas plus haut que 48rem, le compte se resserre aussi : « arrivés » prenait une ligne (issue 780). */
+@media (max-height: 48rem) and (max-aspect-ratio: 3/2) {
+  .jeu-partie.aiguillee .jeu-compte > span:first-of-type { display: none; }
+}
+
 /* Écran large et bas (téléphone couché, petit ordinateur) : la table à gauche, les commandes à droite. */
 @media (max-height: 40rem) and (min-aspect-ratio: 3/2) {
   .jeu-partie { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; grid-template-rows: auto auto minmax(7rem, 1fr); }
@@ -250,4 +293,11 @@
   .jeu-aiguillages button, .jeu-trains button { min-height: 2.6rem; }
   .jeu-commandes { gap: 0.3rem; }
   .jeu-commandes button { min-height: 3rem; }
+  /* Cinq aiguillages sur trois rangées et un train par rangée poussaient le second train sous les commandes :
+     trois aiguillages par rangée, les deux trains côte à côte. */
+  .jeu-abord:empty { display: none; }
+  .jeu-reglages { gap: 0.2rem; }
+  .jeu-partie.aiguillee :is(.jeu-aiguillages, .jeu-trains) { gap: 4px; align-self: stretch; }
+  .jeu-partie.aiguillee .jeu-aiguillages button { padding-inline: 0.3rem; }
+  .jeu-partie.aiguillee .jeu-trains button { flex: 1 1 0; padding-inline: 2px; font-size: 0.8rem; line-height: 1.15; }
 }

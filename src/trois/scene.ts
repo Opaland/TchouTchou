@@ -19,6 +19,7 @@ import type { Inventaire } from '../domaine/pieces'
 import { placerCoffret } from '../domaine/coffret'
 import { donnerSurprises, placerSurprise, type GenreSurprise } from '../domaine/surprises'
 import { adoucir, CHAMP } from '../domaine/vue-douce'
+import { CAPOT } from '../babylon/poste'
 import { aLEcran, bienVue, commandesPosees, type Projection, type Rectangle } from '../babylon/bien-vue'
 import { PLAFOND, TRIANGLES, viseeDe } from '../babylon/surprises'
 import { montrerSurprises } from './surprises'
@@ -641,10 +642,6 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
   const derriere = new THREE.Vector3()
   const gauche = new THREE.Vector3()
   const memoire = { position: camera.position.clone(), cible: centre.clone() }
-  /** Angle, en degrés sous l'axe de la locomotive, où l'œil voit le bord du capot. */
-  // Mesuré sur des captures. La vapeur se conduit à la fenêtre : sa chaudière est à côté, pas dessous.
-  const CAPOT: Record<ModeleLoco, number> = { electrique: 26.5, vapeur: 28, diesel: 26.5, grandeVitesse: 24.5, tramtrain: 27, regional: 25.5, marchandises: 24.5, autorail: 26.5 }
-
   const placer = (dt: number) => {
     if (!roulable) return
     const ratio = vitesse / VITESSES.vite

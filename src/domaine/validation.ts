@@ -1,4 +1,4 @@
-import { avancer, compter, dejaPoses, echantillonner, emprise, enBiais, tracer, type Catalogue, type Circuit, type Point } from './circuit'
+import { avancer, compter, dejaPoses, echantillonner, emprise, enBiais, etage, PLAFOND, tracer, type Catalogue, type Circuit, type Point } from './circuit'
 import { placer, type Piece } from './piece'
 import { AIGUILLAGE_Y_A_CONFIRMER, type Inventaire } from './pieces'
 import { ouPoserLesTunnels } from './decor'
@@ -125,6 +125,8 @@ export interface Support {
   x: number
   y: number
   z: number
+  /** Étage de la jonction : autant de piliers à empiler. Un tunnel ne tient qu'au premier. */
+  etages: number
   /** Cap de la voie portée. */
   cap: number
   /**
@@ -144,7 +146,7 @@ export function supports(c: Circuit, cat: Catalogue, largeur: number): Support[]
   const pts = echantillonner(c, cat, largeur * 0.3)
   const seuil = (largeur / 2 + DEMI_PILIER) ** 2
   return hauts.map((p) => {
-    const base = { rang: p.rang, x: p.x, y: p.y, z: p.z, cap: p.cap }
+    const base = { rang: p.rang, x: p.x, y: p.y, z: p.z, etages: etage(p.z, cat), cap: p.cap }
     const dessous = pts.filter((q) => q.z < p.z - GARDE_HAUTEUR && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < seuil)
     if (dessous.length === 0) return { ...base, genre: 'pilier' as const }
     const proche = dessous.reduce((m, q) => ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 < (m.x - p.x) ** 2 + (m.y - p.y) ** 2 ? q : m))
@@ -155,7 +157,8 @@ export function supports(c: Circuit, cat: Catalogue, largeur: number): Support[]
     const uneSeule = dessous.every((q) => travers(q.cap, proche.cap) < 0.5)
     // À moins de 60°, le tunnel ne laisse plus passer la voie du dessous.
     const croise = travers(proche.cap, p.cap) > 0.86
-    if (auMilieu && auSol && uneSeule && croise) return { ...base, genre: 'tunnel' as const, capDessous: proche.cap }
+    // Un tunnel est haut d'un étage : plus haut, rien n'enjambe une voie.
+    if (base.etages === 1 && auMilieu && auSol && uneSeule && croise) return { ...base, genre: 'tunnel' as const, capDessous: proche.cap }
     return { ...base, genre: 'gene' as const }
   })
 }
@@ -187,10 +190,11 @@ export function appuisPoses(c: Circuit, cat: Catalogue, inv: Inventaire, largeur
   const tous = supports(c, cat, largeur)
   const croises = tous.filter((s) => s.genre === 'tunnel').length
   let libres = Math.max(0, (inv[PILIER_TUNNEL] ?? 0) - croises)
-  let sansPilier = Math.max(0, tous.length - croises - (inv['pilier'] ?? 0))
+  const aEmpiler = tous.reduce((s, a) => s + (a.genre === 'tunnel' ? 0 : a.etages), 0)
+  let sansPilier = Math.max(0, aEmpiler - (inv['pilier'] ?? 0))
   return tous.map((s) => {
     if (s.genre === 'tunnel') return { ...s, par: 'tunnel' as const, axe: s.capDessous ?? s.cap + 90 }
-    if (libres > 0 && sansPilier > 0) {
+    if (libres > 0 && sansPilier > 0 && s.etages === 1) {
       libres--
       sansPilier--
       return { ...s, par: 'tunnel' as const, axe: s.cap + 90 }
@@ -202,7 +206,7 @@ export function appuisPoses(c: Circuit, cat: Catalogue, inv: Inventaire, largeur
 /** Ce que le pont demande à la caisse, d'après cette répartition. */
 export function appuisRequis(c: Circuit, cat: Catalogue, inv: Inventaire, largeur = LARGEUR_VOIE): Inventaire {
   const besoin: Inventaire = {}
-  for (const { par } of appuisPoses(c, cat, inv, largeur)) besoin[par] = (besoin[par] ?? 0) + 1
+  for (const { par, etages } of appuisPoses(c, cat, inv, largeur)) besoin[par] = (besoin[par] ?? 0) + (par === 'pilier' ? etages : 1)
   return besoin
 }
 
@@ -218,13 +222,13 @@ export function direAppuis(c: Circuit, cat: Catalogue, inv: Inventaire = {}, lar
 
 function hauteursCorrectes(c: Circuit, cat: Catalogue): boolean {
   const { poses } = tracer(c, cat)
-  const haut = cat.get('rampe')?.hauteur ?? 0
   return c.elements.every((e, i) => {
     const z = poses[i]?.z ?? 0
     const p = cat.get(e.piece)
-    if (z < -1 || z > haut + 1) return false
+    const n = etage(z, cat)
+    if (z < -1 || n > PLAFOND) return false
     if (p?.genre === 'courbe') return z < 1
-    if (p?.genre === 'rampe') return (e.sens ?? 1) === 1 ? z < 1 : Math.abs(z - haut) < 1
+    if (p?.genre === 'rampe') return (e.sens ?? 1) === 1 ? n < PLAFOND : n > 0
     return true
   })
 }

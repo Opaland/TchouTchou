@@ -11,6 +11,9 @@ import { LONGUEURS } from '../../src/jeu/domaine/trains'
 import { contenuFiche } from '../../src/jeu/rendu/fiche'
 import { peinture, registre } from '../../src/jeu/rendu/outils'
 import { trainFiche } from '../../src/jeu/rendu/train-fiche'
+import { paysage } from '../../src/jeu/rendu/paysage'
+import { construireReseau } from '../../src/jeu/domaine/reseau'
+import { NIVEAUX } from '../../src/jeu/domaine/niveaux'
 
 vi.mock('../../src/jeu/rendu/textures', async (original) => ({ ...(await original<object>()), motif: () => null, relief: () => null, bouffee: () => null }))
 
@@ -67,5 +70,37 @@ describe('les clochettes en jeu libre', () => {
     // Le lot des cloches, à deux faces : son emprise totale rétrécit.
     const bas = (l: typeof loin) => Math.min(...l.filter((m) => m.name.includes('fefefe')).map((m) => m.getBoundingInfo().boundingBox.minimum.y))
     expect(bas(pres)).toBeGreaterThan(bas(loin))
+  })
+})
+
+describe('un semis vide reste éteint', () => {
+  const cat = indexer(catalogue(COTES_DEFAUT))
+  const reseau = construireReseau(NIVEAUX[0]!.reseau, cat)
+  const monter = (theme: 'metro' | 'espace' | 'campagne', nu: boolean) => {
+    const scene = new Scene(moteur)
+    const decor = paysage(scene, reseau, { cx: 0, cz: 0, rayon: 60, largeur: 100, profondeur: 100 }, [], [], nu, theme)
+    return { scene, decor }
+  }
+
+  it.each(['metro', 'espace'] as const)('%s : ni l’herbe isolée à l’origine ne revient avec la qualité', (theme) => {
+    const { scene, decor } = monter(theme, false)
+    for (const qualite of ['maximum', 'allege'] as const) {
+      decor.regler(qualite)
+      expect(scene.getMeshByName('touffe')!.isEnabled(), qualite).toBe(false)
+    }
+  })
+
+  it('sur le circuit de la famille, sans fleurs semées, rien d’éteint ne se rallume', () => {
+    const { scene, decor } = monter('campagne', true)
+    const eteints = scene.meshes.filter((m) => !m.isEnabled())
+    expect(eteints.length).toBeGreaterThan(0)
+    decor.regler('maximum')
+    expect(eteints.filter((m) => m.isEnabled()).map((m) => m.name)).toEqual([])
+  })
+
+  it('à la campagne, l’herbe suit la qualité', () => {
+    const { scene, decor } = monter('campagne', false)
+    decor.regler('maximum')
+    expect(scene.getMeshByName('touffe')!.isEnabled()).toBe(true)
   })
 })

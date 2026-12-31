@@ -228,7 +228,7 @@ for (const { nom, taille, texte } of [
     await page.mouse.up()
     await expect(page.locator('.tout-voir')).toBeVisible()
     const [cadre, ...boites] = await page.locator('.scene, .scene .en-chantier, .scene .rond, .scene .voyage, .scene .va-gare, .scene .mini-carte, .scene .compteur, .scene .manette, .scene .vers-pupitre, .scene .avertisseur, .scene .tout-voir').evaluateAll((l) => l.map((e) => ({ nom: e.getAttribute('class')!, ...(e.getBoundingClientRect().toJSON() as DOMRect) })))
-    expect(boites).toHaveLength(12)
+    expect(boites).toHaveLength(13)
     for (const a of boites) {
       expect(a.left, a.nom).toBeGreaterThanOrEqual(cadre!.left - 1)
       expect(a.right, a.nom).toBeLessThanOrEqual(cadre!.right + 1)

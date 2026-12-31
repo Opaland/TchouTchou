@@ -2,7 +2,7 @@ import { Fragment, useMemo, type ReactNode } from 'react'
 import { avancerPartiel, echantillonner, emprise, enBiais, milieu as milieuDe, ORIGINE, longueurElement, type Catalogue, type Circuit, type Point } from '../domaine/circuit'
 import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
 import { composer } from './composition'
-import { NIVEAUX } from '../domaine/relief'
+import { NIVEAUX, PREMIER_ETAGE, TRAITS } from '../domaine/relief'
 import { BOIS, BORD_BOIS, ENCRE, HABITS } from './couleurs'
 import { brancheAiguillage, ligne } from './formes'
 import { Picto } from './Picto'
@@ -469,7 +469,9 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
                 <path d={ligne(depart, el, cat, 0.015, 0.985, -largeur * 0.25)} stroke={n.bord} strokeOpacity={0.55} strokeWidth={largeur * 0.12} />
               </>
             )}
-            {niveau === 'haut' && <path d={ligne(depart, el, cat, 0.06, 0.94, 0)} stroke="#fff" strokeWidth={largeur * 0.16} strokeDasharray="26 16" />}
+            {TRAITS[niveau]?.map((place) => (
+              <path key={place} d={ligne(depart, el, cat, 0.06, 0.94, place * largeur)} stroke="#fff" strokeWidth={largeur * (niveau === 'haut' ? 0.16 : 0.11)} strokeDasharray="26 16" />
+            ))}
             {niveau === 'pente' &&
               [0.25, 0.5, 0.75].map((t) => {
                 // Chevrons pointés vers le haut de la rampe.
@@ -545,6 +547,14 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
           {aPoser(p) && <circle data-halo-appui cx={p.x} cy={-p.y} r={largeur * 0.6} fill="#fff" stroke="#2a5fb0" strokeWidth={6} />}
           {absent(p) ? (
             <circle data-appui="pilier-absent" cx={p.x} cy={-p.y} r={largeur * 0.42} fill="none" stroke="#2a5fb0" strokeWidth={6} strokeDasharray="8 7" />
+          ) : p.etages > 1 ? (
+            // Une pile : le rond dit combien de piliers l'un sur l'autre.
+            <g data-appui="pilier" data-pile={p.etages} transform={`translate(${p.x} ${-p.y})`} opacity={present(p)}>
+              <circle r={largeur * 0.4} fill="#2a5fb0" stroke="#fff" strokeWidth={3} />
+              <text transform={`rotate(${-sens})`} y={largeur * 0.21} textAnchor="middle" fontSize={largeur * 0.6} fontWeight={700} fill="#fff">
+                {p.etages}
+              </text>
+            </g>
           ) : (
             <circle data-appui="pilier" cx={p.x} cy={-p.y} r={largeur * (aPoser(p) ? 0.36 : 0.22)} fill="#2a5fb0" stroke="#fff" strokeWidth={3} opacity={present(p)} />
           )}
@@ -600,14 +610,18 @@ export function Legende({ presents, pieces = [], relief = false }: { presents: S
         .map(([k, v]) => (
           <li key={k}>
             <span className="pastille" style={{ background: v.couleur, borderColor: v.bord }} />
-            {relief && v.enRelief !== v.nom ? (
-              <>
-                <span className="legende-relief">{v.enRelief}</span>
-                <span className="legende-papier">{typo(v.nom)}</span>
-              </>
-            ) : (
-              typo(v.nom)
-            )}
+            {(() => {
+              // Avec d'autres étages, « tout en haut » ne serait plus vrai.
+              const n = k === 'haut' && (presents.has('haut2') || presents.has('haut3')) ? PREMIER_ETAGE : v
+              return relief && n.enRelief !== n.nom ? (
+                <>
+                  <span className="legende-relief">{n.enRelief}</span>
+                  <span className="legende-papier">{typo(n.nom)}</span>
+                </>
+              ) : (
+                typo(n.nom)
+              )
+            })()}
           </li>
         ))}
       {presents.has('appui-pilier') ? (

@@ -30,6 +30,8 @@ import type { Catalogue, Circuit } from '../../domaine/circuit'
 import { branches, type GenreDecor } from '../../domaine/decor'
 import { echelleRepere, placeAiguillage, placeGares } from '../domaine/places'
 import type { Ambiance } from '../ambiance'
+import { lireTheme } from '../theme'
+import { tempsDuTheme } from './theme'
 import { bornes, degager, quai, quaiFiche, type Quai } from './decor'
 import { contenuFiche } from './fiche'
 import { trainFiche } from './train-fiche'
@@ -37,7 +39,7 @@ import { placeAssise, siegesDessines, sousLaGare, tailleAssis, type MondeFiche }
 import { arrivees, coinMieuxVise, vieDuCircuit, vieDuNiveau } from '../domaine/vie-gares'
 import { NIVEAUX, niveaux } from '../../domaine/relief'
 import { paysage } from './paysage'
-import { creerCiel, TEMPS } from './ciel'
+import { creerCiel } from './ciel'
 import { creerEffets, fumee, oeil, precipitations, teinterFumee, TOURS_DE_PLUIE, type Effets } from './effets'
 import type { Qualite } from './qualite'
 import { creerSocle } from '../../babylon/socle'
@@ -87,7 +89,7 @@ export interface SceneJeu {
   feter: (f: Fete) => void
   detruire: () => void
   /** Pour les tests : où est à l'écran le bouton d'un aiguillage, et ce que la caméra regarde. */
-  sonde: () => { vie: Array<{ gare: string; genre: string; x: number; y: number; entier: boolean; reponses: number; saut: number; ailes: number }>; assis: number[]; devantOeil: number; iso?: { choses: Array<{ sorte: string; x: number; y: number; sommets: number }>; modele: string; train: string[] }; images: number; fumees: number; debit: number; vue: Vue | 'fete'; fete?: SondeFete; qualite: Qualite; ambiance: Ambiance; ips: number; voile: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }> }
+  sonde: () => { vie: Array<{ gare: string; genre: string; x: number; y: number; entier: boolean; reponses: number; saut: number; ailes: number }>; assis: number[]; devantOeil: number; iso?: { choses: Array<{ sorte: string; x: number; y: number; sommets: number }>; modele: string; train: string[] }; images: number; fumees: number; debit: number; vue: Vue | 'fete'; fete?: SondeFete; qualite: Qualite; ambiance: Ambiance; ips: number; voile: number; triangles: number; appels: number; aiguillages: Record<string, { x: number; y: number }>; trains: Record<string, { x: number; y: number }>; reperes: Array<{ nom: string; part: number }>; decor: { theme: string; genres: string[] } }
 }
 
 /** Pour les parcours : la fête telle qu'elle est peinte. */
@@ -162,6 +164,8 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   const partie = () => fete?.vue ?? enJeu()
   const mesures = new SceneInstrumentation(scene)
 
+  // Le décor se choisit au menu : il ne change pas pendant la partie.
+  const theme = lireTheme()
   const debut = partie()
   const b = bornes(debut.reseau)
   const centre = new Vector3(b.cx, 0, b.cz)
@@ -218,7 +222,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     prises.push({ min: auSol(x - 100, y - 38), max: auSol(x + 38, y + 38, 60) }, { min: auSol(x - 38, y - 100), max: auSol(x + 38, y + 38, 60) })
   }
   const decor = [...coeurs.flat(), ...(fiche ? [] : degager(annexes, passage, coeurs, debut.niveau.gares.map((g) => places.get(g.id)!.signe), prises))]
-  const nature = paysage(scene, debut.reseau, b, [...quais.values()].map((q) => q.centre), coins.map((c) => ({ x: c.x * U, z: c.y * U, r: c.rayon * U })), Boolean(fiche))
+  const nature = paysage(scene, debut.reseau, b, [...quais.values()].map((q) => q.centre), coins.map((c) => ({ x: c.x * U, z: c.y * U, r: c.rayon * U })), Boolean(fiche), theme)
   const fixes = [...figer(decor), ...(portants.length ? figer(portants) : [])]
   const siens = contenu?.maillages ?? []
   for (const m of [...fixes, ...voies, ...nature.ombres, ...vie.ombres, ...siens.filter((m) => (m.metadata as { ombre: boolean }).ombre)]) casters.add(m)
@@ -286,6 +290,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   const passagers = new Map<string, string>()
   const fumees = new Map<string, ParticleSystem>()
   let ambiance = o.ambiance
+  const temps = () => tempsDuTheme(theme, ambiance)
   let effets: Effets | null = null
 
   // En jeu libre, le train qu'on conduit est celui de la fiche ; le train qui roule tout seul reste celui du jeu.
@@ -301,7 +306,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     // Un wagon attelé au tout dernier moment redessine la rame en pleine fête.
     if (fete) for (const x of liste) x.visage?.sourire(true)
     const loco = liste.find((x) => x.cheminee)
-    if (loco && !o.calme && o.fumee !== false) fumees.set(id, fumee(scene, id, loco.cheminee!, TEMPS[ambiance].nuit))
+    if (loco && !o.calme && o.fumee !== false) fumees.set(id, fumee(scene, id, loco.cheminee!, temps().nuit))
   }
 
   const effacerRame = (id: string) => {
@@ -401,19 +406,19 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   // D'en haut, la caméra est loin : moins de brume, et jamais assez pour effacer la table, si loin qu'elle soit
   // (sur un téléphone debout, ou dézoomée, rails et train disparaissaient dans le brouillard).
   const brumer = () => {
-    const brume = TEMPS[ambiance].brume
+    const brume = temps().brume
     scene.fogDensity = vue === 'table' ? Math.min(brume * 0.4, 0.5 / camera.radius) : brume
   }
 
   /** D'en haut, à la nuit tombée ou sous la pluie, les rails et les trains se détachent du sol. */
   const detacher = () => {
-    const eclat = vue === 'table' || vue === 'fete' ? TEMPS[ambiance].detache : 0
+    const eclat = vue === 'table' || vue === 'fete' ? temps().detache : 0
     for (const m of registre(scene).matieres.values()) {
       const { genre, train } = m.metadata as { genre: string; train?: boolean }
       // La voie tient sa couleur de ses sommets : sa matière est blanche, on lui rend le ton du bois.
       if (genre === 'voie') m.emissiveColor = lineaire('#e9bf80').scale(eclat)
       // Une part de bleu de lune : un toit ou une roue presque noirs n'éclairent rien d'eux-mêmes.
-      else if (train && genre !== 'lampe' && genre !== 'braise') m.emissiveColor = m.albedoColor.scale(eclat * 4).add(lineaire('#a9bcdc').scale(eclat * LUNE * TEMPS[ambiance].nuit))
+      else if (train && genre !== 'lampe' && genre !== 'braise') m.emissiveColor = m.albedoColor.scale(eclat * 4).add(lineaire('#a9bcdc').scale(eclat * LUNE * temps().nuit))
     }
   }
 
@@ -682,7 +687,10 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   const averses = new Map<Ambiance, ParticleSystem>()
   let pluie: ParticleSystem | null = null
   const averse = (a: Ambiance): ParticleSystem | null => {
-    if ((a !== 'pluie' && a !== 'neige') || o.calme) return null
+    // Sous terre et dans l'espace, rien ne tombe et aucune feuille ne vole.
+    const tombe = (a === 'pluie' || a === 'neige') && Boolean(temps().mouille || temps().neige)
+    const vole = a === 'vent' && theme !== 'metro' && theme !== 'espace'
+    if (o.calme || !(tombe || vole)) return null
     let f = averses.get(a)
     if (!f) {
       f = precipitations(scene, a, socle.qualite, camera.target.clone())
@@ -693,7 +701,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   }
   /** Tout refaire : à l'ouverture, et quand le niveau de rendu descend. */
   const mettreEffets = () => {
-    const t = TEMPS[ambiance]
+    const t = temps()
     effets?.detruire()
     const halos = scene.meshes.filter((m): m is Mesh => LUMINEUX.test(m.name))
     effets = creerEffets(scene, camera, ciel.soleil, casters, { qualite: socle.qualite, nuit: t.nuit, rayons: t.rayons, halos })
@@ -714,7 +722,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
    * chaque lumière se paie trop cher en chaque point : elles ne s'y allument que le soir.
    */
   const allumerLampes = () => {
-    const { nuit } = TEMPS[ambiance]
+    const { nuit } = temps()
     const voulues = nuit > 0.3
     for (const l of [phare, ...lanternes]) {
       // Une lumière par quai coûte cher en chaque point : au niveau le plus fin seulement.
@@ -724,14 +732,14 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
   }
   /** Le temps choisi : ciel, lumière, matières, lampes et effets. */
   const habiller = () => {
-    const t = TEMPS[ambiance]
+    const t = temps()
     reflet.prete = false
     const reg = registre(scene)
     // L'appareil a pu descendre d'un cran : ce qui naît ensuite suit.
     reg.sobre = socle.qualite !== 'maximum'
     reg.vernis = !reg.sobre
     Object.assign(reg.etat, { neige: t.neige, mouille: t.mouille, nuit: t.nuit })
-    ciel.appliquer(ambiance, centre)
+    ciel.appliquer(ambiance, centre, t)
     brumer()
     detacher()
     for (const m of reg.matieres.values()) {
@@ -941,6 +949,7 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
       vue,
       qualite: socle.qualite,
       ambiance,
+      decor: { theme, genres: nature.genres },
       ips: socle.ips,
       // Ce qui, de la couleur de la cible, arrive à l'œil à travers la brume (brume au carré de Babylon).
       voile: Math.exp(-((scene.fogDensity * Vector3.Distance(camera.position, camera.target)) ** 2)),

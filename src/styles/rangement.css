@@ -16,6 +16,9 @@
 .rangement-fin .avis.bravo { background: var(--jaune); }
 .rangement-compte { font-weight: 700; }
 
+/* Téléphone couché : le haut-parleur flotte dans sa colonne, comme dans le guide. */
+@media screen and (max-height: 34rem) and (min-width: 36rem) { .rangement:has(.haut-parleur) { padding-right: calc(min(4rem, 22vw) + 2rem); } }
+
 /* Ce qu'on fait une fois le circuit monté : sur sa fiche, et au bout du guide. */
 .apres-montage { display: grid; gap: 0.6rem; max-width: 36rem; }
 .apres-montage h2 { margin: 0; }

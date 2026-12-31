@@ -6,7 +6,7 @@ import { dejaPoses, milieu, tracer, type Catalogue, type Circuit } from './circu
 import { boiteDe, deplacer, figure, passage, raccord, toitTunnel, vueDessus, type Boite, type Etages, type Forme } from './contours'
 import type { Decor } from './decor'
 import type { Habit } from './pieces'
-import { niveaux, type Niveau } from './relief'
+import { couches, niveaux, TRAITS, type Niveau } from './relief'
 import type { Appui } from './validation'
 
 export interface Morceau extends Etages {
@@ -32,12 +32,13 @@ export const RIEN: Poses = { portent: [], abris: [], passages: [], figures: [] }
 const PART_FIGURE = 0.1
 const FIGURE_MIN = 80
 
-const RANG_NIVEAU: Record<Niveau, number> = { sol: 0, pente: 1, haut: 2 }
+const RANG_NIVEAU: Record<Niveau, number> = { sol: 0, pente: 1, haut: 2, haut2: 3, haut3: 4 }
 
 /** `sens` : de combien le plan est tourné, comme dans la pièce de la maison. */
 export function morceaux(c: Circuit, cat: Catalogue, largeur: number, poses: Poses = RIEN, sens = 0): Morceau[] {
   const departs = tracer(c, cat).poses
   const niv = niveaux(c, cat)
+  const rangee = couches(c, cat)
   const deja = dejaPoses(c.elements)
   const rayon = cat.get('courbe-grande')?.rayon
   const placer = (f: readonly Forme[], m: { x: number; y: number; cap: number }) => deplacer(deplacer(f, m.x, -m.y, -m.cap), 0, 0, sens)
@@ -83,8 +84,8 @@ export function morceaux(c: Circuit, cat: Catalogue, largeur: number, poses: Pos
     ...du('sol'),
     ...boutons.sort((x, y) => RANG_NIVEAU[x.niveau] - RANG_NIVEAU[y.niveau]),
     ...poses.portent.map((a) => tunnel({ ...a, cap: a.axe })),
-    ...du('pente'),
-    ...du('haut'),
+    // En hauteur, du plus bas au plus haut : un étage passe par-dessus celui d'en dessous.
+    ...voie.filter((v) => v.niveau !== 'sol').sort((x, y) => rangee[x.rang!]! - rangee[y.rang!]!),
     ...poses.abris.map(tunnel),
   ]
 }
@@ -94,10 +95,15 @@ export const PART_FIL = 0.16
 export const POINTILLE = '26 16'
 /** Ce trait, au milieu d'un rail du haut, entre ses deux rainures ; rien pour les autres morceaux. */
 export function filDuHaut(m: Morceau): Forme[] {
-  if (m.niveau !== 'haut' || m.rang === undefined) return []
+  const places = TRAITS[m.niveau]
+  if (!places || m.rang === undefined) return []
   const [g, d] = m.rail.filter((f) => f.rainure)
   if (!g || !d) return []
-  return [{ points: g.points.map(([x, y], i) => [(x + d.points[i]![0]) / 2, (y + d.points[i]![1]) / 2] as const), ouvert: true, fin: true }]
+  // Un trait par étage, répartis entre les deux rainures.
+  return places.map((place) => {
+    const t = 0.5 + place
+    return { points: g.points.map(([x, y], i) => [x + (d.points[i]![0] - x) * t, y + (d.points[i]![1] - y) * t] as const), ouvert: true, fin: true }
+  })
 }
 
 export const formesDe = (m: Morceau): Forme[] => [...m.dessous, ...m.rail, ...m.dessus]

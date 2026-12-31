@@ -1,3 +1,4 @@
+import { estMeteo, type Meteo } from '../jeu/ambiance'
 import { useRefus } from './refus'
 import { lireMelodie, type Melodie } from '../domaine/melodie'
 import { locomotive, MODELE_DEFAUT, type ModeleLoco } from '../domaine/locomotives'
@@ -31,6 +32,8 @@ export interface PreferencesTrain {
   melodie: Melodie | null
   /** Les derniers airs dessinés à la main, le plus récent d'abord : on y revient après en avoir écouté un autre. */
   mesAirs: Melodie[]
+  /** Le temps qu'il fait dans la nouvelle vue « En relief » ; sans choix, il fait beau. */
+  meteo?: Meteo
 }
 
 export const CLE_TRAIN = 'tchoutchou-train-v1'
@@ -61,6 +64,7 @@ export function lirePreferences(): PreferencesTrain {
       secousses: typeof d.secousses === 'boolean' ? d.secousses : DEFAUT.secousses,
       fumee: typeof d.fumee === 'boolean' ? d.fumee : DEFAUT.fumee,
       ...(typeof d.vueDouce === 'boolean' && { vueDouce: d.vueDouce }),
+      ...(estMeteo(d.meteo) && { meteo: d.meteo }),
       pupitre: typeof d.pupitre === 'boolean' ? d.pupitre : DEFAUT.pupitre,
       melodie: lireMelodie(d.melodie),
       mesAirs: (Array.isArray(d.mesAirs) ? d.mesAirs : []).map(lireMelodie).filter((m) => m !== null).slice(0, MES_AIRS),
@@ -78,6 +82,7 @@ function preferencesPerdues(brut: unknown): boolean {
   if (['son', 'nuit', 'penche', 'secousses', 'fumee', 'vueDouce', 'pupitre'].some((c) => d[c] !== undefined && typeof d[c] !== 'boolean')) return true
   if (d.volumes !== undefined && !objet(d.volumes)) return true
   if (d.melodie !== undefined && d.melodie !== null && !lireMelodie(d.melodie)) return true
+  if (d.meteo !== undefined && !estMeteo(d.meteo)) return true
   return d.mesAirs !== undefined && (!Array.isArray(d.mesAirs) || d.mesAirs.length > MES_AIRS || d.mesAirs.some((m) => !lireMelodie(m)))
 }
 

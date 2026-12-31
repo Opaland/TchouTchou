@@ -589,7 +589,8 @@ export function Inventaire() {
           <Icone nom="loupe" />
           {rails > 0
             ? <span>Chercher<span className="complement"> des circuits</span></span>
-            : <span>Voir<span className="complement"> des circuits d’essai</span></span>}
+            // Dans la barre, à côté de l'annulation, un écran étroit range le complément : « Voir » restait seul.
+            : enBarre ? <span>Idées<span className="complement"> de circuits</span></span> : <span>Voir<span className="complement"> des circuits d’essai</span></span>}
         </button>
         {enBarre && annulation}
       </div>

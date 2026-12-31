@@ -590,3 +590,15 @@ test('au premier soir, les matières sont déjà prêtes : rien à recalculer, d
   await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(images + 5)
   expect(await matieres()).toBe(avant)
 })
+
+test('le vent souffle aussi sur la table du jeu, après le brouillard', async ({ page }) => {
+  await ouvrirLeJeu(page)
+  await page.evaluate(() => localStorage.setItem('tchoutchou-jeu-ambiance', 'brouillard'))
+  await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+  await page.getByRole('button', { name: 'Changer le temps (Brouillard)' }).click()
+  await expect.poll(async () => (await etat(page)).ambiance).toBe('vent')
+  const images = (await etat(page)).images
+  await expect.poll(async () => (await etat(page)).images).toBeGreaterThan(images + 2)
+  await page.getByRole('button', { name: 'Changer le temps (Vent)' }).click()
+  await expect.poll(async () => (await etat(page)).ambiance).toBe('beau')
+})

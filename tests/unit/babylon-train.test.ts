@@ -7,13 +7,14 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import { Scene } from '@babylonjs/core/scene'
+import { finirLocomotive, finirWagon } from '../../src/babylon/finitions'
 import { creerTrain, poserSur, sousLaLune, type OptionsTrain } from '../../src/babylon/train'
 import { construireLocomotive, construireWagon } from '../../src/babylon/vehicules'
 import { coinsDesPieces, habiller, piecesPosees } from '../../src/babylon/voie'
 import { echantillonner, longueurTotale, type Circuit, type Element } from '../../src/domaine/circuit'
 import { creerParcours } from '../../src/domaine/conduite'
 import { D, DESCEND, G, L, MONTE } from '../../src/domaine/formes'
-import { locomotive, LOCOMOTIVES } from '../../src/domaine/locomotives'
+import { locomotive, LOCOMOTIVES, type ModeleLoco } from '../../src/domaine/locomotives'
 import { longueurTrain, MATERIEL_VIDE } from '../../src/domaine/materiel'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { trainSurLaVoie } from '../../src/domaine/trajet'
@@ -25,6 +26,8 @@ import { CREUX } from '../../src/jeu/rendu/voie'
 vi.mock('../../src/jeu/rendu/textures', async (original) => ({ ...(await original<object>()), bouffee: () => null }))
 
 const cat = indexer(catalogue(COTES_DEFAUT))
+/** Le véhicule tel que la nouvelle vue le montre : sa forme, et les finitions de bois. */
+const dessinee = (modele: ModeleLoco, i: number, genre: string) => (i === 0 ? finirLocomotive(modele, construireLocomotive(modele)) : finirWagon(construireWagon(modele, i - 1, genre as 'wagon' | 'voiture')))
 const moteur = new NullEngine()
 afterAll(() => moteur.dispose())
 const circuit = (...elements: Element[]): Circuit => ({ id: 't', nom: 't', elements })
@@ -200,7 +203,7 @@ describe('le train de la nouvelle vue', () => {
         return Math[genre](...xs)
       }
       t.vehicules.forEach((v, i) => {
-        const forme = i === 0 ? construireLocomotive(l.id) : construireWagon(l.id, i - 1, v.genre as 'wagon' | 'voiture')
+        const forme = dessinee(l.id, i, v.genre)
         const triangles = (ms: AbstractMesh[]) => ms.reduce((s, m) => s + m.getTotalIndices() / 3, 0)
         expect(triangles(v.caisse.getChildMeshes()), `${l.nom}, ${i}`).toBe(forme.caisse.reduce((s, lot) => s + lot.positions.length / 9, 0))
         expect(v.roues, `${l.nom}, ${i}`).toHaveLength(forme.roues.length)
@@ -217,7 +220,7 @@ describe('le train de la nouvelle vue', () => {
     for (const { id, nom } of LOCOMOTIVES) {
       const t = monter(circuit(...fois(L, 10)), { modele: id, materiel: { locomotive: 1, wagon: 2, voiture: 0 } })
       t.vehicules.forEach((v, i) => {
-        const forme = i === 0 ? construireLocomotive(id) : construireWagon(id, i - 1, v.genre as 'wagon' | 'voiture')
+        const forme = dessinee(id, i, v.genre)
         const peints = forme.caisse.filter((lot) => !lot.matiere).flatMap((lot) => lot.teintes)
         expect(teintesDe(v.caisse.getChildMeshes()), `${nom}, ${i}`).toEqual(attendues(peints))
         expect(teintesDe(v.roues.flatMap((r) => r.noeud.getChildMeshes())), `${nom}, roues ${i}`).toEqual(attendues(forme.roues.flatMap((r) => r.forme.teintes)))

@@ -5,9 +5,11 @@ export type NomIcone =
   | 'etoile' | 'crayon' | 'retirer' | 'refaire' | 'moins' | 'suivant' | 'baguette' | 'poubelle' | 'plus'
   | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'compteur' | 'clochette' | 'note' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire' | 'toutvoir'
   | 'collection' | 'escargot'
-  | 'voyageur' | 'tour' | 'gare' | 'deplacer' | 'tourner'
+  | 'brouillard' | 'voyageur' | 'tour' | 'gare' | 'deplacer' | 'tourner'
 
 const TRAITS: Record<NomIcone, string> = {
+  // Le dessin du jeu : son émoji, gris sur blanc, se lisait à peine.
+  brouillard: 'M4 7h12M8 11.5h12M3 16h9M15 16h5M7 20.5h10',
   voyageur: 'M12 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 20v-3a6 6 0 0 1 12 0v3',
   gare: 'M2 20h20M4 20v-8h16v8M2 12l4-5h12l4 5zM10 7V3h4v4M10 20v-4h4v4',
   tour: 'M5 12a7 7 0 1 1 2.6 5.4M5 18.5v-5h5',

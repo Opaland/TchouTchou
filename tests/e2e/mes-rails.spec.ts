@@ -226,3 +226,24 @@ test('à 390 px, les trois cartes de véhicules ont la même hauteur, avec des b
     expect(Math.min(cadre.width, cadre.height)).toBeGreaterThanOrEqual(48)
   }
 })
+
+test('barre étroite : caisse redevenue vide, le bouton du bas ne dit pas « Voir » tout seul (issue 856)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await arriver(page)
+  await page.getByRole('button', { name: /Ajouter Lillabo 20/ }).click()
+  await page.waitForTimeout(600)
+  await page.locator('.barre-suite .annulation .bouton').click()
+  await expect(page.getByRole('button', { name: 'C’est annulé' })).toBeVisible()
+  // Les mots qu'on voit : ceux rangés hors de l'écran pour le seul lecteur d'écran ne comptent pas.
+  const vus = () =>
+    page.locator('.barre-suite > .bouton').evaluate((b) => {
+      const copie = b.cloneNode(true) as HTMLElement
+      const originaux = [...b.querySelectorAll('*')]
+      const copies = [...copie.querySelectorAll('*')]
+      originaux.forEach((e, i) => e.getBoundingClientRect().width <= 1 && copies[i]!.remove())
+      return copie.textContent!.trim()
+    })
+  await expect.poll(vus).toBe('Idées')
+  await page.locator('.barre-suite > .bouton').click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Idées de circuits' })).toBeVisible()
+})

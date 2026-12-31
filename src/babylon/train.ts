@@ -12,6 +12,8 @@ import { composerTrain, voiePortante, type GenreVehicule, type Materiel } from '
 import { fumee } from '../jeu/rendu/effets'
 import { auSol, peinture, tourner, U } from '../jeu/rendu/outils'
 import { CREUX } from '../jeu/rendu/voie'
+import { adoucir } from '../domaine/vue-douce'
+import { finirLocomotive, finirWagon } from './finitions'
 import { peindre, reteindre, versAvant } from './peindre'
 import type { Lot } from './solides'
 import { construireLocomotive, construireWagon, placerBielle, reculsDeLaRame, type Bielle, type Forme } from './vehicules'
@@ -50,6 +52,8 @@ export interface Train {
   avancer: (dt: number, ordre?: { allure: Allure; vitesse: number | null; cran?: Cran | null }) => void
   /** Il siffle : la locomotive sursaute, sa cheminée lâche un jet. Vrai tant que cela se voit. */
   siffler: () => void
+  /** La « vue douce » : ni penché ni tressautement, et moins vite, surtout dans les virages. */
+  definirDouce: (douce: boolean) => void
   readonly sursaute: boolean
   /** Le noir du train et sa fumée se règlent sur l'heure. */
   definirNuit: (nuit: boolean) => void
@@ -101,14 +105,14 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
   const formeDe = (genre: GenreVehicule, rang: number): Forme => {
     const cle = `${genre}/${rang % 2}/${rang === genres.length - 2}`
     let f = formes.get(cle)
-    if (!f) formes.set(cle, (f = genre === 'locomotive' ? construireLocomotive(o.modele) : construireWagon(o.modele, rang, genre)))
+    if (!f) formes.set(cle, (f = genre === 'locomotive' ? finirLocomotive(o.modele, construireLocomotive(o.modele)) : finirWagon(construireWagon(o.modele, rang, genre))))
     return f
   }
   const modeles = new Map<string, Mesh>()
   const peints: { mesh: Mesh; teintes: string[] }[] = []
   const nuance = (nuit: boolean) => (nuit ? sousLaLune : (c: Color3) => c)
   const maillages: AbstractMesh[] = []
-  const montrer = (cle: string, lot: Lot, parent: TransformNode): void => {
+  const montrer = (cle: string, lot: Lot, parent: TransformNode): AbstractMesh => {
     const deja = modeles.get(cle)
     const m = deja ? deja.createInstance(cle) : peindre(scene, cle, lot, matiereDe(lot), { teintes: lot.matiere === null, nuancer: nuance(o.nuit) })
     if (!deja) {
@@ -119,6 +123,7 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
     m.metadata = { ombre: lot.ombre }
     m.parent = parent
     maillages.push(m)
+    return m
   }
   const matiereDe = (lot: Lot) => {
     if (!lot.matiere) return peinture(scene, '#ffffff', { genre: 'laque', train: true })
@@ -136,7 +141,10 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
       const noeud = new TransformNode('roue', scene)
       noeud.parent = racine
       noeud.position.set(...(versAvant([x, rayon, z]).map((v) => v * U) as [number, number, number]))
-      montrer(`roue-${rayon}-${[...new Set(forme.teintes)].join('-')}`, forme, noeud)
+      const m = montrer(`roue-${rayon}-${[...new Set(forme.teintes)].join('-')}`, forme, noeud)
+      // La forme a sa face travaillée d'un seul côté (vers +z, à gauche de la voie) : à droite, on la retourne.
+      // (une copie naît tournée comme son modèle : on écrit les deux sens).
+      m.rotation.y = x < 0 ? Math.PI : 0
       return { noeud, rayon }
     })
     let bielle: VehiculePose['bielle'] = null
@@ -168,6 +176,7 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
   let distance = 0
   /** De 1, il vient de siffler, à 0. */
   let sursaut = 0
+  let douce = false
   const placer = (dt: number) => {
     const ratio = vitesse / VITESSES.vite
     vehicules.forEach((v, i) => {
@@ -181,12 +190,15 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
         v.bielle.noeud.position.set(avance * U, haut * U, 0)
       }
       // Il penche vers l'intérieur de la courbe, sans à-coup d'une courbe à l'autre.
-      const penche = o.penche ? (devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180 : 0
+      const penche = o.penche && !douce ? (devers(vitesse, parcours.courbure(d, 30)) * Math.PI) / 180 : 0
       v.caisse.rotation.x += (penche - v.caisse.rotation.x) * Math.min(1, dt * 5)
-      if (o.secousses) {
+      if (o.secousses && !douce) {
         const saut = i === 0 && sursaut > 0 ? Math.sin((1 - sursaut) * Math.PI) * SAUT : 0
         v.caisse.position.y = (Math.sin(d * 0.11 + i) * 0.45 * ratio + saut) * U
         v.caisse.rotation.z = -Math.sin(d * 0.052 + i * 2) * 0.014 * ratio
+      } else {
+        v.caisse.position.y = 0
+        v.caisse.rotation.z = 0
       }
     })
     if (panache) panache.emitRate = sursaut > 0 ? JET : locomotive(o.modele).fumee && vitesse > 4 ? 8 + ratio * 14 : 0
@@ -210,16 +222,22 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
     },
     avancer: (dt, ordre) => {
       const [pente, courbure] = [parcours.pente(distance), parcours.courbure(distance, 30)]
+      const avant = vitesse
       vitesse =
         ordre?.cran != null && ordre.vitesse === null
           ? conduire(vitesse, ordre.cran, pente, courbure, dt)
           : approcher(vitesse, ordre?.vitesse ?? vitesseCible(ordre?.allure ?? allure, pente, courbure), dt)
+      // L'image tourne avec la courbe qui vient autant qu'avec celle où l'on est.
+      if (douce) vitesse = adoucir(avant, vitesse, Math.max(Math.abs(courbure), Math.abs(parcours.courbure(distance + 80, 30))), dt)
       distance += vitesse * dt
       sursaut = Math.max(0, sursaut - dt * 3)
       placer(dt)
     },
     siffler: () => {
       if (o.secousses || panache) sursaut = 1
+    },
+    definirDouce: (d) => {
+      douce = d
     },
     get sursaute() {
       return sursaut > 0

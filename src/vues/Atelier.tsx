@@ -3,8 +3,8 @@ import { delaiDappui, DELAI_GARDE, sansRepetition, useDeuxGestes } from './appui
 import { useCarillonDefi } from './carillon'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
-import { bilan, blocDe, caisseAtelier, completer, dansLeTrou, dernierBloc, enlever, gestesMaison, nomPose, possibilites, railPres, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
-import type { Circuit, Element } from '../domaine/circuit'
+import { bilan, blocDe, caisseAtelier, completer, dansLeTrou, dernierBloc, direADescendre, enlever, gestesMaison, nomPose, possibilites, railPres, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
+import { etage, tracer, type Circuit, type Element } from '../domaine/circuit'
 import { manqueAuDefi, titreDefi } from '../domaine/defis'
 import { direPas, prochain, railDuPas, type Sens } from '../domaine/historique'
 import { catalogue, indexer } from '../domaine/pieces'
@@ -64,7 +64,7 @@ function DessinGeste({ geste }: { geste: Geste }) {
  * `juste` : une aide ouverte mesure le même vide au millimètre, le bandeau dit donc le même nombre qu'elle.
  * Chaque phrase tient sur une ligne de téléphone : le bandeau garde sa hauteur, la palette ne bouge pas.
  */
-function phrase(etat: Bilan, plusieurs: boolean, juste: boolean): [string, string?] {
+function phrase(etat: Bilan, plusieurs: boolean, juste: boolean, etages = 0): [string, string?] {
   switch (etat.etat) {
     case 'vide':
       return ['Touche une pièce pour commencer.']
@@ -86,7 +86,7 @@ function phrase(etat: Bilan, plusieurs: boolean, juste: boolean): [string, strin
       // Revenue au-dessus du départ : il n'y a plus de chemin pour redescendre (et « 0 cm » ne dirait rien).
       if (etat.enHaut && etat.auDepart) return ['La voie revient trop haut.', 'Retire des pièces, puis descends.']
       if (etat.deTravers) return ['Presque ! Le bout arrive de travers.', 'Retire une pièce, essaie une autre courbe.']
-      return [`Encore ${(juste ? cmJuste : cm)(etat.distance)} pour fermer la boucle.`, etat.enHaut ? 'La voie est en haut.' : undefined]
+      return [`Encore ${(juste ? cmJuste : cm)(etat.distance)} pour fermer la boucle.`, etages > 1 ? `${direADescendre(etages)}.` : etat.enHaut ? 'La voie est en haut.' : undefined]
   }
 }
 
@@ -168,6 +168,7 @@ export function Atelier() {
   const circuit: Circuit = useMemo(() => ({ id: 'atelier', nom: 'atelier', elements }), [elements])
   const n = elements.length
   const ferme = etat.etat === 'ferme'
+  const etagesAuBout = useMemo(() => etage(tracer(circuit, cat).fin.z, cat), [circuit, cat])
   const defi = brouillon?.defi
   /** Boucle fermée sur un défi : vide s'il est réussi, sinon ce qui lui manque. */
   const manqueDefi = useMemo(() => (defi && ferme ? manqueAuDefi(defi, circuit, cat, cotes.largeur) : null), [defi, ferme, circuit, cat, cotes.largeur])
@@ -176,7 +177,7 @@ export function Atelier() {
     if (defi && defiReussi) noterDefi(defi)
   }, [defi, defiReussi, noterDefi])
   useCarillonDefi(Boolean(defi), defiReussi)
-  const [principal, complement] = defiReussi ? ['Défi réussi !', 'Une étoile de plus.'] : manqueDefi ? [`Pas encore… ${manqueDefi}`, 'Retire des rails, puis change-les.'] : phrase(etat, plusieurs, panneau !== null)
+  const [principal, complement] = defiReussi ? ['Défi réussi !', 'Une étoile de plus.'] : manqueDefi ? [`Pas encore… ${manqueDefi}`, 'Retire des rails, puis change-les.'] : phrase(etat, plusieurs, panneau !== null, etagesAuBout)
   // La copie intacte d'un circuit ouvert par « Modifier » : rien à garder tant qu'on n'y a rien changé.
   const intact = n > 0 && brouillonEnCours(brouillon) === null
 

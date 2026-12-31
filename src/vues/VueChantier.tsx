@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { creerRelief, type Relief } from '../babylon/relief'
+import { creerRelief, type Relief, type VueRelief } from '../babylon/relief'
 import { webglDisponible } from '../babylon/socle'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import type { Allure, Cran } from '../domaine/conduite'
@@ -7,8 +7,12 @@ import { tunnelsVoulus } from '../domaine/demande'
 import { locomotive } from '../domaine/locomotives'
 import { AIRS, midi, retenir, type Melodie } from '../domaine/melodie'
 import type { Regard } from '../domaine/relief'
+import { vueDouceActive } from '../domaine/vue-douce'
+import '../styles/vue-douce.css'
 import type { EtatGare } from '../domaine/service-gare'
 import { useMagasin } from '../etat/magasin'
+import { DESSINS_AMBIANCES, NOMS_AMBIANCES } from '../jeu/ambiance'
+import { meteoSuivante } from '../babylon/meteo'
 import { ecrirePreferences, lirePreferences, MES_AIRS, type PreferencesTrain } from '../etat/preferences'
 import { creerSon, type SonTrain } from '../trois/son'
 import { ecouterAppuis, useSansDoubleAppui } from './appui'
@@ -30,6 +34,8 @@ const ALLURES: { id: Allure; nom: string; court: string; icone: NomIcone }[] = [
   { id: 'doucement', nom: 'Rouler doucement', court: 'Doucement', icone: 'doucement' },
   { id: 'vite', nom: 'Rouler vite', court: 'Vite', icone: 'vite' },
 ]
+/** Par beau temps, pas le soleil du jeu : ici il serait le voisin de celui de « Nuit », et un enfant les confondrait. */
+const BEAU_TEMPS = '🌈'
 const mouvementsReduits = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Le cran de la manette qui fait ce que font les trois boutons. */
 const cranDe = (a: Allure): Cran => (a === 'arret' ? -1 : a === 'doucement' ? 1 : 3)
@@ -40,15 +46,17 @@ interface Props {
   origine?: Circuit
   cat: Catalogue
   largeur: number
+  /** D'en haut, ou dans la locomotive. */
+  vue: VueRelief
   /** L'angle choisi dans l'autre vue ; repris à l'ouverture, rendu à la fermeture. */
   regard?: { current: Regard | null }
 }
 
 /**
- * La vue « En relief » du nouveau moteur, pour comparer pendant le chantier : on tourne autour, le train choisi y roule et
- * s'entend, le paysage répond au doigt, avec la petite carte, la partition et le pupitre de la vue de toujours.
+ * La vue « En relief » du nouveau moteur, pour comparer pendant le chantier : on tourne autour ou l'on monte dans la
+ * locomotive, le train choisi y roule et s'entend, le paysage répond au doigt, avec la petite carte, la partition et le pupitre de la vue de toujours.
  */
-export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }: Props) {
+export function VueChantier({ circuit, origine = circuit, cat, largeur, vue, regard }: Props) {
   const surface = useRef<HTMLDivElement>(null)
   const hote = useRef<HTMLDivElement>(null)
   const caisse = useCaisseDesAppuis(cat)
@@ -62,7 +70,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
   /** Une scène sortie de l'écran se tait : on n'entend pas un train qu'on ne voit pas. */
   const enVue = useRef(true)
   const [prefs, setPrefs] = useState<PreferencesTrain>(lirePreferences)
-  const { nuit, pupitre, melodie } = prefs
+  const { nuit, pupitre, melodie, meteo = 'beau' } = prefs
   const [gardee] = useState(() => allureGardee(encoder(circuit)))
   const [allure, setAllure] = useState<Allure>(() => gardee?.allure ?? (mouvementsReduits() ? 'arret' : 'doucement'))
   // Le pupitre reprend là où en sont les trois boutons, et leur rend la main de même.
@@ -85,6 +93,10 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
   const clochette = circuit.elements.some((e) => cat.get(e.piece)?.habit === 'clochette')
   const passage = decors.some((d) => d.genre === 'passage') || circuit.elements.some((e) => cat.get(e.piece)?.habit === 'passage')
   const loco = locomotive(prefs.modele)
+  const enCabine = vue === 'locomotive'
+  const douce = vueDouceActive(prefs.vueDouce, mouvementsReduits())
+  /** La vue du moment, pour une scène qui se refait sans que le mode change. */
+  const vueVoulue = useRef(vue)
 
   const allerALaGare = useCallback(() => {
     if (!scene.current?.allerALaGare()) return
@@ -111,7 +123,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
     hote.current.append(c)
     let neuve: Relief
     try {
-      neuve = creerRelief(c, circuit, cat, largeur, { calme: mouvementsReduits(), animations: reglages, nuit: reglages.nuit, modele: reglages.modele, materiel, caisse, tunnels, decors, origine, regard: regard?.current })
+      neuve = creerRelief(c, circuit, cat, largeur, { calme: mouvementsReduits(), animations: reglages, nuit: reglages.nuit, meteo: reglages.meteo, modele: reglages.modele, materiel, caisse, tunnels, decors, origine, regard: regard?.current, vue: vueVoulue.current, douce: vueDouceActive(reglages.vueDouce, mouvementsReduits()) })
     } catch {
       c.remove()
       queueMicrotask(() => setPanne(true))
@@ -147,6 +159,18 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
   }, [panne, circuit, cat, largeur, materiel, caisse, tunnels, decors, origine, regard, allerALaGare, montrerNote])
   // Une scène neuve lit la préférence, que le bouton vient d'écrire : elle naît à la bonne heure.
   useEffect(() => relief?.definirNuit(nuit), [relief, nuit])
+  useEffect(() => relief?.definirMeteo(meteo), [relief, meteo])
+  useEffect(() => relief?.definirDouce(douce), [relief, douce])
+  useEffect(() => {
+    vueVoulue.current = vue
+    relief?.definirVue(vue)
+    const c = hote.current?.querySelector('canvas')
+    if (!c) return
+    c.dataset.vue = vue
+    c.setAttribute('aria-label', `Le circuit ${vue === 'locomotive' ? 'vu depuis la locomotive' : 'en trois dimensions'}, dans la nouvelle vue`)
+    // Depuis la locomotive, glisser ne tourne rien : le doigt fait défiler la page.
+    c.style.touchAction = vue === 'locomotive' ? 'pan-y' : 'none'
+  }, [relief, vue])
   useEffect(() => relief?.definirAllure(allure), [relief, allure])
   useEffect(() => relief?.definirManette(auPupitre ? cran : null), [relief, auPupitre, cran])
   useEffect(() => relief?.definirMelodie(melodie), [relief, melodie])
@@ -202,14 +226,20 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
   /** Les trois familles d'« Au calme » sont coupées : allumé, le haut-parleur mentirait. */
   const toutCoupe = Object.values(prefs.volumes).every((v) => v === 'coupe')
   const sonAllume = prefs.son && !toutCoupe
-  const [avisSon, setAvisSon] = useState(false)
+  /** Ce qu'on vient de dire sur l'image : le son coupé ailleurs, ou le temps qu'on vient de choisir. */
+  const [avis, setAvis] = useState<string | null>(null)
   useEffect(() => {
-    if (!avisSon) return
-    const fin = window.setTimeout(() => setAvisSon(false), 6000)
+    if (!avis) return
+    const fin = window.setTimeout(() => setAvis(null), 6000)
     return () => window.clearTimeout(fin)
-  }, [avisSon])
+  }, [avis])
+  const changerLeTemps = () => {
+    const suivant = meteoSuivante(meteo)
+    garder({ meteo: suivant })
+    setAvis(NOMS_AMBIANCES[suivant])
+  }
   const basculerSon = () => {
-    if (toutCoupe) return setAvisSon(true)
+    if (toutCoupe) return setAvis('Le son est coupé dans Réglages, « Au\u00a0calme ».')
     garder({ son: !prefs.son })
     if (!prefs.son) return void reveillerSon(true)
     son.current?.fermer()
@@ -252,7 +282,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
     scene.current?.avertir()
   }
   if (panne) return <p className="avis">{typo('Cet appareil ne sait pas afficher la 3D. Le plan vu de dessus montre le même circuit, avec les mêmes couleurs.')}</p>
-  const toutVoir = bougee && (
+  const toutVoir = bougee && !enCabine && (
     <button ref={boutonToutVoir} type="button" className="tout-voir" onClick={(e) => uneFois(e, () => scene.current?.toutVoir())}>
       <Icone nom="toutvoir" />
       <span>Tout voir</span>
@@ -274,6 +304,9 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
         <button type="button" className="rond" aria-pressed={nuit} aria-label="Nuit" title={nuit ? 'Revenir au jour' : 'Passer à la nuit'} onClick={(e) => uneFois(e, () => garder({ nuit: !nuit }))}>
           <Icone nom={nuit ? 'nuit' : 'jour'} />
         </button>
+        <button type="button" className="rond vers-meteo" aria-label={`Changer le temps (${NOMS_AMBIANCES[meteo]})`} title="Changer le temps" onClick={(e) => uneFois(e, changerLeTemps)}>
+          {meteo === 'brouillard' ? <Icone nom="brouillard" /> : <span aria-hidden="true">{meteo === 'beau' ? BEAU_TEMPS : DESSINS_AMBIANCES[meteo]}</span>}
+        </button>
         {circuit.elements.length > 0 && (
           <button type="button" className="rond vers-clochettes" aria-expanded={partition} aria-label="Clochettes" title="L’air que le train joue en roulant" onClick={(e) => uneFois(e, basculerPartition)}>
             <Icone nom="clochette" />
@@ -288,7 +321,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
       </div>
       {circuit.elements.length > 0 && (
         <div className="commandes">
-          {!touche && !partition && !auPupitre && (
+          {!enCabine && !touche && !partition && !auPupitre && (
             <div className="ligne">
               <p className="aide">{typo('Un doigt : tourner. Deux doigts : approcher, déplacer.')}</p>
             </div>
@@ -313,6 +346,12 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
                 <span>Pupitre</span>
               </button>
             )}
+            {enCabine && (
+              <button type="button" className="vers-pupitre vers-vue-douce" aria-pressed={douce} aria-label="Vue douce" title={douce ? 'Revenir à la vue ordinaire' : 'Pour ne pas avoir mal au cœur'} onClick={(e) => uneFois(e, () => garder({ vueDouce: !douce }))}>
+                <Icone nom="escargot" />
+                <span>{typo('Vue douce')}</span>
+              </button>
+            )}
             <button type="button" className="avertisseur" aria-label={loco.id === 'grandeVitesse' ? 'Deux tons : avertisseur du train' : `${loco.avertisseur} du train`} onClick={avertir}>
               <Icone nom="avertisseur" />
               <span>{loco.avertisseur}</span>
@@ -322,9 +361,9 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, regard }
           {!auPupitre && toutVoir}
         </div>
       )}
-      {avisSon && (
+      {avis && (
         <p className="aide info" role="status">
-          {typo('Le son est coupé dans Réglages, « Au\u00a0calme ».')}
+          {typo(avis)}
         </p>
       )}
     </div>

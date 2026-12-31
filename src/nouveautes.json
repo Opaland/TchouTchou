@@ -1,9 +1,9 @@
 {
-  "version": "1.17.0",
+  "version": "1.18.0",
   "date": "2026-12-31",
   "points": [
-    "Plus de cent cinquante petits défauts réparés, de la caisse au jeu « Chef de gare ».",
-    "En plein écran, un bouton rond fait monter à bord du train, un autre ramène à tout le circuit.",
-    "Dans les Réglages, « Tout remettre à neuf » vide l’application, et peut s’annuler."
+    "Les trains montent maintenant jusqu’à trois étages.",
+    "Dans « Chef de gare », votre enfant choisit le décor autour des rails.",
+    "La nouvelle vue en essai a la pluie, la neige et la cabine du conducteur."
   ]
 }

@@ -90,6 +90,12 @@ export function ouvrages(c: Circuit, cat: Catalogue, largeur: number, appuis: re
     const pied = boite(largeur + 16, 5, 38, bleuPilier)
     pied.position.y = 2.5
     objet.add(pilier, pied)
+    // Une pile de piliers : un joint entre deux, pour les compter.
+    for (let k = 1; k < p.etages; k++) {
+      const joint = boite(largeur + 16, 5, 38, bleuPilier)
+      joint.position.y = (p.z * k) / p.etages
+      objet.add(joint)
+    }
     objet.position.set(p.x, 0, -p.y)
     objet.rotation.y = (p.cap * Math.PI) / 180
     liste.push({ sorte: 'pilier', x: p.x, y: p.y, objet })

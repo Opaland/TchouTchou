@@ -134,7 +134,7 @@ for (const largeur of [360, 390])
     expect(a).toBe(b)
   })
 
-test('en rangeant, l’image cochée dit combien et quoi ; décochée, elle se tait', async ({ page }) => {
+test('en rangeant, haut-parleur allumé, l’image cochée dit combien et quoi ; éteint ou décochée, elle se tait (issue 1048)', async ({ page }) => {
   await page.addInitScript(() => {
     const dites: string[] = []
     Object.assign(window, { dites })
@@ -149,12 +149,26 @@ test('en rangeant, l’image cochée dit combien et quoi ; décochée, elle se t
   await ouvrirGarde(page, { ...OVALE, elements: [...Array(4).fill(G), L, ...Array(4).fill(G), { piece: 'droite-240' }] }, { inventaire: { 'courbe-grande': 8, 'droite-longue': 1, 'droite-240': 1 } })
   await bouton(page, 'Ranger les pièces').click()
   const image = (nom: RegExp) => page.locator('.rangement-liste button').filter({ hasText: nom })
+  const dites = () => page.evaluate(() => (window as unknown as { dites: string[] }).dites)
+  const voix = bouton(page, 'Lire à voix haute')
+  // Éteint au départ, comme au guide : rien n'est dit sans l'avoir demandé.
+  await expect(voix).toHaveAttribute('aria-pressed', 'false')
+  await image(/très grande droite/).click()
+  expect(await dites()).toEqual([])
+  await page.waitForTimeout(600)
+  await voix.click()
+  expect((await voix.boundingBox())!.height).toBeGreaterThanOrEqual(60)
   await image(/grandes courbes/).click()
   await image(/droite longue/).click()
   await page.waitForTimeout(600)
   await image(/droite longue/).click()
   await expect(image(/droite longue/)).toHaveAttribute('aria-pressed', 'false')
-  expect(await page.evaluate(() => (window as unknown as { dites: string[] }).dites)).toEqual(['8 grandes courbes.', 'une droite longue.'])
+  expect(await dites()).toEqual(['Touche une image quand ses pièces sont dans la caisse.', '8 grandes courbes.', 'une droite longue.'])
+  // Éteint de nouveau : plus rien.
+  await page.waitForTimeout(600)
+  await voix.click()
+  await image(/droite longue/).click()
+  expect(await dites()).toHaveLength(3)
 })
 
 test('« À colorier » et « En bois » marquent les rails tout en haut du pont, comme le plan', async ({ page }) => {

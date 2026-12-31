@@ -31,19 +31,7 @@ export interface Vehicule {
 
 export { reculsDeLaRame } from '../babylon/vehicules'
 
-/** L'œil du conducteur dans le repère de la locomotive : au-dessus du capot, sous le tablier du pont. */
-export const OEIL: Record<ModeleLoco, [number, number, number]> = {
-  electrique: [0, 45, -2],
-  // Penché à la fenêtre, assez dehors et assez haut pour que la chaudière ne barre pas la voie.
-  vapeur: [19, 45, 2],
-  // La diesel se conduit derrière son pare-brise en retrait : on voit son museau, comme de la vraie cabine.
-  diesel: [0, 38, 4],
-  grandeVitesse: [0, 45, -6],
-  tramtrain: [0, 40, 2],
-  regional: [0, 40, 10],
-  marchandises: [0, 45, 10],
-  autorail: [0, 44, 6],
-}
+export { OEIL } from '../babylon/poste'
 
 /** Ce qu'un véhicule est, écrit sur l'objet au moment où sa forme est dessinée : les parcours le relisent là. */
 export function genreDessine(v: Vehicule): string {

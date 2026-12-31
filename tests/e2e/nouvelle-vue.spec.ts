@@ -112,10 +112,10 @@ test('un parent coche la case dans Réglages : deux boutons comparent les deux v
   await comparer(page).getByRole('button', { name: 'Nouvelle vue' }).click()
   await dessinee(page)
 
-  // Dans la locomotive, rien n'a changé : c'est la vue de toujours, sans rien à comparer.
+  // Dans la locomotive, la comparaison reste, et la vue choisie aussi.
   await page.getByRole('button', { name: 'Dans la locomotive' }).click()
   await expect(toile(page)).toHaveAttribute('data-vue', 'locomotive', { timeout: 60_000 })
-  await expect(comparer(page)).toHaveCount(0)
+  await expect(comparer(page).getByRole('button', { name: 'Nouvelle vue' })).toHaveAttribute('aria-pressed', 'true')
 
   await arriver(page)
   await ouvrirReglages(page)

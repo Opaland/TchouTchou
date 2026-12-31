@@ -19,6 +19,7 @@ async function ouvrirDepuisLesIdees(page: Page) {
   await avec(page, CINQUANTE)
   await page.getByRole('button', { name: 'Idées', exact: true }).click()
   await carte(page).locator('.apercu').click()
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Le croisement' })).toBeVisible()
 }
 

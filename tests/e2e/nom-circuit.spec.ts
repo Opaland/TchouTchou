@@ -120,6 +120,34 @@ test('un circuit qu’on vient de ne plus garder ne se renomme pas ; repris, il 
   await expect(carte(page, 'a').getByRole('button', { name: 'Renommer le circuit Le mien' })).toBeVisible()
 })
 
+test('retiré avec le champ ouvert puis repris, le circuit ne ressort pas le vieux texte', async ({ page }) => {
+  await ouvrir(page)
+  await carte(page, 'a').getByRole('button', { name: /^Renommer/ }).click()
+  await taper(page, 'Vieux brouillon')
+  await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder le circuit Le rond' }))
+  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: 'Garder le circuit Le rond' }).click()
+  await expect(page.getByRole('textbox', { name: 'Nom du circuit' })).toHaveCount(0)
+  await carte(page, 'a').getByRole('button', { name: 'Renommer le circuit Le rond' }).click()
+  await expect(page.getByRole('textbox', { name: 'Nom du circuit' })).toHaveValue('Le rond')
+})
+
+test('après une copie remise à la place des données, le vieux texte ne revient pas', async ({ page }) => {
+  await ouvrir(page)
+  await ouvrirReglages(page)
+  const [fichier] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Enregistrer une copie' }).click()])
+  const onglet = (nom: string) => page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: nom }).click()
+  await onglet('Mes circuits')
+  await carte(page, 'a').getByRole('button', { name: /^Renommer/ }).click()
+  await taper(page, 'Vieux brouillon')
+  await ouvrirReglages(page)
+  await page.getByLabel('Fichier de copie').setInputFiles(await fichier.path())
+  await page.getByRole('button', { name: 'Remplacer par la copie' }).click()
+  await onglet('Mes circuits')
+  await expect(carte(page, 'a').getByRole('heading')).toHaveText('Le rond')
+  await expect(page.getByRole('textbox', { name: 'Nom du circuit' })).toHaveCount(0)
+})
+
 for (const taille of [100, 200])
   test(`un nom très long, sans espace, tient à 320 px, texte à ${taille} %`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 })
@@ -146,3 +174,34 @@ for (const taille of [100, 200])
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anticonstitutionnellementanticonstitutio')
     expect(await large()).toBeLessThanOrEqual(320)
   })
+
+for (const width of [360, 390])
+  test(`sur une carte, à ${width} px, « Enregistrer » et « Annuler » ne se coupent pas (issue 1050)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 780 })
+    await ouvrir(page)
+    await carte(page, 'a').getByRole('button', { name: /^Renommer/ }).click()
+    for (const nom of ['Enregistrer', 'Annuler']) {
+      const bouton = carte(page, 'a').getByRole('button', { name: nom, exact: true })
+      const lignes = await bouton.evaluate((e) => {
+        const mot = document.createRange()
+        mot.selectNodeContents(e)
+        return new Set([...mot.getClientRects()].map((r) => Math.round(r.top))).size
+      })
+      expect(lignes, nom).toBe(1)
+      expect((await bouton.boundingBox())!.height).toBeGreaterThanOrEqual(60)
+    }
+  })
+
+test('à 320 × 568, texte à 200 %, le champ, « Enregistrer » et « Annuler » s’ouvrent au-dessus du menu (issue 1049)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await ouvrir(page)
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  await carte(page, 'a').getByRole('button', { name: /^Renommer/ }).click()
+  await expect(page.getByRole('textbox', { name: 'Nom du circuit' })).toBeFocused()
+  const menu = (await page.getByRole('navigation', { name: 'Menu principal' }).boundingBox())!.y
+  for (const element of [page.getByRole('textbox', { name: 'Nom du circuit' }), ...['Enregistrer', 'Annuler'].map((name) => page.getByRole('button', { name, exact: true }))]) {
+    const boite = (await element.boundingBox())!
+    expect(boite.y).toBeGreaterThanOrEqual(0)
+    expect(boite.y + boite.height).toBeLessThanOrEqual(menu + 0.5)
+  }
+})

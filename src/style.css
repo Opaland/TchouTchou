@@ -252,13 +252,15 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Sur le vert d'un bouton ouvert, les trains sombres disparaissaient : celui-là reste blanc, cerclé plus épais. */
 .scene .rond[aria-expanded='true']:has(.dessin-loco) { background: var(--blanc); border-width: 4px; }
 .scene .rond .icone { width: 1.8rem; height: 1.8rem; }
+/* Le temps qu'il fait : une cible d'enfant à toute largeur. */
+.scene .rond.vers-meteo { min-width: 60px; min-height: 60px; font-size: 1.6rem; line-height: 1; }
 .scene .aide { background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: 0.85rem; }
 /* Sur un tout petit écran, elle couvrirait le quai et ses voyageurs : on tourne l'image au doigt sans qu'on le dise. */
 @media (max-width: 21rem) { .scene .commandes .aide { display: none; } }
 /* Sauf la consigne de la caméra : sans elle, on ne saurait pas quoi faire. Elle l'emporte aussi sur la fiche à très gros texte. */
 .fiche .scene .commandes .aide.consigne-ra, .scene .commandes .aide.consigne-ra { display: block; }
 /* Le temps du chantier Babylon : ce que la nouvelle vue ne montre pas encore, et les deux boutons qui comparent, plus discrets que les modes. */
-.scene .en-chantier { flex: 0 1 auto; max-width: max(6rem, 100% - 11.4rem); box-sizing: border-box; margin: 0 auto 0 0; align-self: center; background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: min(0.85rem, 18px); line-height: 1.3; pointer-events: none; }
+.scene .en-chantier { flex: 0 1 auto; max-width: max(4.5rem, 100% - 15.2rem); box-sizing: border-box; margin: 0 auto 0 0; align-self: center; background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: min(0.85rem, 18px); line-height: 1.3; pointer-events: none; }
 .comparer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; max-width: 22rem; }
 .comparer button { min-width: 0; min-height: 44px; padding: 0.2rem 0.5rem; border: 2px solid var(--vert); border-radius: 1rem; background: transparent; color: var(--vert); overflow-wrap: anywhere; }
 .comparer button[aria-pressed='true'] { background: var(--blanc); font-weight: 700; box-shadow: inset 0 -4px 0 var(--vert); }
@@ -272,7 +274,10 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Au pupitre, la ligne est pleine : « Tout voir » se pose au-dessus de la pile, ou à côté sur un écran bas, sans rien pousser. */
 .scene.chantier .pupitre + .pile { position: relative; }
 .scene.chantier .pile .tout-voir { position: absolute; left: 50%; bottom: calc(100% + 0.4rem); transform: translateX(-50%); }
-@media (max-width: 22.5rem) { .scene .en-chantier { max-width: max(5.1rem, 100% - 8.9rem); padding-inline: 0.4rem; } }
+/* Sur un téléphone, les quatre ronds gardent leur rangée : la bannière passe sur sa ligne, sous les compteurs. */
+@media (max-width: 30rem) { .scene .en-chantier { order: 1; max-width: 100%; } }
+/* Debout sur un téléphone court, l'aide couvrirait cette bannière : on tourne l'image au doigt sans qu'on le dise. */
+@media (max-width: 30rem) and (max-height: 46rem) { .scene.chantier .commandes .aide { display: none; } }
 @media (max-height: 34rem) {
   .scene.chantier .levier + .pile { flex-direction: row; }
   .scene.chantier .pile .tout-voir { left: calc(100% + 0.5rem); bottom: 0; transform: none; }
@@ -1566,6 +1571,8 @@ main:has(.atelier) { padding-bottom: 0; }
     .fiche .scene .voyage .icone { width: min(1.3rem, 7.4vw); height: min(1.3rem, 7.4vw); }
     .fiche .scene .va-gare { min-width: 0; padding-inline: min(0.6rem, 2.5vw); font-size: min(0.85rem, 4.8vw); }
     .fiche .scene .va-gare .icone { width: min(1.7rem, 9.6vw); height: min(1.7rem, 9.6vw); }
+    /* Texte très grossi : la bannière reste en haut, à côté du premier rond. En bas, elle couvrait « Tout voir ». */
+    .fiche .scene .en-chantier { order: 0; max-width: max(6rem, 100% - 11.4rem); }
     /* Avec « De près » en plus, ils ne tiennent que s'il se réduit à sa loupe ; son nom reste lu à voix haute. */
     .fiche .scene .ligne-voyage:has(.de-pres, .mini-carte) .va-gare { min-width: 0; }
     .fiche .scene .ligne-voyage:has(.de-pres, .mini-carte) .voyage { width: min(6.6rem, 36vw); gap: min(0.5rem, 3vw); padding-inline: min(0.5rem, 2vw); }

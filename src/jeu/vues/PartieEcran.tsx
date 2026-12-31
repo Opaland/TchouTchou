@@ -483,7 +483,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
   }
 
   return (
-    <div ref={racine} className={fini ? 'jeu-partie finie' : 'jeu-partie'} {...garde.props} onPointerDownCapture={(e) => {
+    <div ref={racine} className={['jeu-partie', tableau.aiguillages.length > 0 && 'aiguillee', fini && 'finie'].filter(Boolean).join(' ')} {...garde.props} onPointerDownCapture={(e) => {
       garde.props.onPointerDownCapture(e)
       reveiller()
     }}>

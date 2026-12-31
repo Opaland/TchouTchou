@@ -12,6 +12,8 @@ import { lineaire, maillage, peinture, registre, tourne, rouleau, figer, U } fro
 import { relief } from './textures'
 import type { Qualite } from './qualite'
 import type { Bornes } from './decor'
+import type { Theme } from '../theme'
+import { objetsDuTheme, planetes, SOLS } from './theme'
 
 type Point = { x: number; z: number }
 
@@ -25,6 +27,8 @@ export interface Paysage {
   /** Ce qui se reflète dans l'eau. */
   reflets: Mesh[]
   eaux: Mesh[]
+  /** Ce qui est posé autour : les trois sortes près de la voie, puis les rochers, le semis du sol et les petits objets. */
+  genres: string[]
   /** Allégé : une touffe d'herbe sur trois. Économe : ni herbe ni fleurs, et des collines moins boisées. */
   regler: (qualite: Qualite) => void
   animer: (dt: number) => void
@@ -51,7 +55,9 @@ const rive = (m: Mare, x: number, z: number) => {
 }
 
 /** `pris` : les places de la vie autour des gares, où rien ne pousse. `nu` : ni étangs, ni arbres ni fleurs près de la voie — le circuit de la famille apporte les siens. */
-export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], pris: readonly Mare[] = [], nu = false): Paysage {
+export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], pris: readonly Mare[] = [], nu = false, theme: Theme = 'campagne'): Paysage {
+  const sorte = SOLS[theme]
+  const objets = theme === 'campagne' ? null : objetsDuTheme(scene, theme)
   const alea = creerAlea(11)
   const voie: Point[] = []
   for (const s of r.segments.values()) for (let d = 0; d <= s.longueur; d += 20) {
@@ -79,7 +85,7 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], pris
     }
     if (meilleure) mares.push(meilleure)
   }
-  if (!nu) {
+  if (!nu && sorte.eau) {
     creuser(0, b.rayon + 20, 17)
     creuser(b.rayon + 20, b.rayon + 50, 30)
   }
@@ -87,7 +93,7 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], pris
 
   const hauteur = (x: number, z: number) => {
     const d = Math.hypot(x - b.cx, z - b.cz)
-    let h = lisse(plaine, plaine + 130, d) * (6 + 46 * bruit(x / 75, z / 75) + 14 * bruit(x / 26, z / 26)) + lisse(plaine + 180, plaine + 330, d) * 45 * bruit(x / 120, z / 120)
+    let h = sorte.relief * (lisse(plaine, plaine + 130, d) * (6 + 46 * bruit(x / 75, z / 75) + 14 * bruit(x / 26, z / 26)) + lisse(plaine + 180, plaine + 330, d) * 45 * bruit(x / 120, z / 120))
     for (const m of mares) {
       const de = Math.hypot(m.x - x, m.z - z)
       const bord = rive(m, x, z)
@@ -105,10 +111,10 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], pris
   const uvs: number[] = []
   const couleurs: number[] = []
   const indices: number[] = []
-  const herbes = ['#6f9f3f', '#80ad45', '#5f9238', '#94b350'].map(lineaire)
-  const sable = lineaire('#d9c590')
-  const roche = lineaire('#8b8470')
-  const loin = lineaire('#4f7d46')
+  const herbes = sorte.tons.map(lineaire)
+  const sable = lineaire(sorte.sable)
+  const roche = lineaire(sorte.roche)
+  const loin = lineaire(sorte.loin)
   const coord = (i: number) => {
     const u = (i / n) * 2 - 1
     return Math.sign(u) * Math.pow(Math.abs(u), 1.55) * etendue
@@ -148,7 +154,7 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], pris
   }
   const sol = maillage(scene, 'sol', positions, normales, uvs, indices)
   sol.setVerticesData('color', couleurs)
-  sol.material = peinture(scene, '#ffffff', { genre: 'sol' })
+  sol.material = peinture(scene, '#ffffff', { genre: 'sol', motif: sorte.motif })
   sol.receiveShadows = true
   sol.isPickable = false
 
@@ -242,20 +248,31 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], pris
     proches[k % 5 < 2 ? 0 : k % 5 < 4 ? 1 : 2]!.push(matrice(x, hauteur(x, z) - 0.2, z, 0.8 + alea() * 0.55, alea() * 6))
     k++
   }
-  const bosquets = [sapin(!sobre), feuillu(!sobre), pommier(!sobre)]
+  const bosquets = objets ? objets.proches.map(([, pieces]) => modele(pieces())) : [sapin(!sobre), feuillu(!sobre), pommier(!sobre)]
   bosquets.forEach((liste, i) => poser(liste, proches[i]!))
 
   // La forêt des collines, en touffes.
   const loinSapins: Matrix[] = []
   const loinFeuillus: Matrix[] = []
-  for (let essai = 0; essai < 2600 && loinSapins.length + loinFeuillus.length < 520; essai++) {
+  // Sous terre, le lointain est un mur qui fait le tour.
+  if (objets?.mur) {
+    const d = plaine + 22
+    const pans = Math.ceil((Math.PI * 2 * d) / 15)
+    for (let i = 0; i < pans; i++) {
+      const a = (i / pans) * Math.PI * 2
+      ;(i % 4 === 1 ? loinFeuillus : loinSapins).push(matrice(b.cx + Math.cos(a) * d, -0.2, b.cz + Math.sin(a) * d, 1.04, -a - Math.PI / 2))
+    }
+  }
+  // Ailleurs qu'à la campagne, des objets plus gros et moins serrés.
+  const [auLoin, serres] = objets ? [objets.mur ? 0 : 90, 0.42] : [520, 0.5]
+  for (let essai = 0; essai < 2600 && loinSapins.length + loinFeuillus.length < auLoin; essai++) {
     const a = alea() * Math.PI * 2
     const d = plaine + 8 + alea() * 190
     const [x, z] = [b.cx + Math.cos(a) * d, b.cz + Math.sin(a) * d]
-    if (bruit(x / 45, z / 45) < 0.5 || dansLEau(x, z, 3)) continue
+    if (bruit(x / 45, z / 45) < serres || dansLEau(x, z, 3)) continue
     ;(bruit(x / 20, z / 20) < 0.55 ? loinSapins : loinFeuillus).push(matrice(x, hauteur(x, z) - 0.8, z, 0.9 + alea() * 0.8, alea() * 6))
   }
-  const forets = [sapin(false), feuillu(false)]
+  const forets = objets ? objets.loin.map(([, pieces]) => modele(pieces())) : [sapin(false), feuillu(false)]
   poser(forets[0]!, loinSapins)
   poser(forets[1]!, loinFeuillus)
 
@@ -288,12 +305,12 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], pris
       ind.push(i * 3, i * 3 + 1, i * 3 + 2)
     }
     const m = maillage(scene, 'touffe', p, nor, uv, ind)
-    const matiere = peinture(scene, '#86b04a', { genre: 'mat' })
+    const matiere = peinture(scene, objets?.touffes.couleur ?? '#86b04a', { genre: 'mat' })
     matiere.backFaceCulling = false
     m.material = matiere
     return m
   })()
-  const fleurs = ['#f8f4e8', '#ffd23f', '#e8577e'].map((c) => {
+  const fleurs = objets ? objets.petits.teintes.map((c) => modele(objets.petits.pieces(c))) : ['#f8f4e8', '#ffd23f', '#e8577e'].map((c) => {
     const tige = rouleau(scene, teinte('#5f9238'), 0.1, 0.8, { y: 0.4, pans: 4 })
     const tete = MeshBuilder.CreateIcoSphere('corolle', { radius: 0.32, subdivisions: 1 }, scene)
     tete.scaling.y = 0.45
@@ -312,7 +329,7 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], pris
     }
   }
   const brins: Matrix[] = []
-  semer(9000, plaine + 5, 3.3, (x, z) => brins.push(matrice(x, hauteur(x, z) - 0.1, z, 0.7 + alea() * 0.7, alea() * 6)))
+  semer(objets?.touffes.nombre ?? 9000, plaine + 5, 3.3, (x, z) => brins.push(matrice(x, hauteur(x, z) - 0.1, z, 0.7 + alea() * 0.7, alea() * 6)))
   poser([touffe], brins)
   touffe.isPickable = false
   touffe.alwaysSelectAsActiveMesh = true
@@ -324,18 +341,23 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], pris
   })
   fleurs.forEach((liste, i) => poser(liste, pres_fleurs[i]!))
 
+  if (theme === 'espace') for (const m of planetes(scene, b.cx, b.cz, plaine + 260)) m.isPickable = false
+
   let heure = 0
   return {
     ombres: bosquets.flat().concat(rocher),
     reflets: [...bosquets.flat(), ...forets.flat(), ...rocher],
     eaux,
+    genres: [...(objets ? objets.proches.map(([nom]) => nom) : ['sapin', 'feuillu', 'pommier']), 'rocher', ...(brins.length ? ['herbe'] : []), objets?.petits.nom ?? 'fleurs'],
     regler(qualite) {
       const densite = qualite === 'maximum' ? 1 : qualite === 'allege' ? 0.3 : 0
-      const bois = qualite === 'maximum' ? 1 : qualite === 'allege' ? 0.6 : 0.25
+      // Un mur à trous n'est plus un mur.
+      const bois = objets?.mur || qualite === 'maximum' ? 1 : qualite === 'allege' ? 0.6 : 0.25
       for (const [i, liste] of forets.entries()) for (const m of liste) m.thinInstanceCount = Math.floor([loinSapins, loinFeuillus][i]!.length * bois)
       touffe.thinInstanceCount = Math.floor(brins.length * densite)
-      touffe.setEnabled(densite > 0)
-      fleurs.flat().forEach((m) => m.setEnabled(densite > 0))
+      // Un semis vide reste éteint : rallumé, il peindrait un exemplaire isolé à l'origine.
+      touffe.setEnabled(densite > 0 && brins.length > 0)
+      fleurs.forEach((liste, i) => liste.forEach((m) => m.setEnabled(densite > 0 && pres_fleurs[i]!.length > 0)))
     },
     animer(dt) {
       heure += dt

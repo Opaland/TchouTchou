@@ -277,10 +277,10 @@ export function creerEffets(scene: Scene, camera: ArcRotateCamera, soleil: Direc
   }
 }
 
-/** La pluie ou la neige, dans une boîte qui suit le regard. */
-export function precipitations(scene: Scene, genre: 'pluie' | 'neige', qualite: Qualite, centre: Vector3): ParticleSystem {
+/** La pluie, la neige ou les feuilles que le vent emporte, dans une boîte qui suit le regard. */
+export function precipitations(scene: Scene, genre: 'pluie' | 'neige' | 'vent', qualite: Qualite, centre: Vector3): ParticleSystem {
   const pluie = genre === 'pluie'
-  const max = (pluie ? 3200 : 3000) * (qualite === 'maximum' ? 1 : qualite === 'allege' ? 0.45 : 0.15)
+  const max = (pluie ? 3200 : genre === 'neige' ? 3000 : 700) * (qualite === 'maximum' ? 1 : qualite === 'allege' ? 0.45 : 0.15)
   const f = new ParticleSystem(genre, max, scene)
   f.particleTexture = bouffee(scene, pluie ? 'goutte' : 'flocon')
   f.emitter = centre
@@ -299,6 +299,25 @@ export function precipitations(scene: Scene, genre: 'pluie' | 'neige', qualite: 
     f.color1 = new Color4(0.82, 0.88, 0.98, 0.95)
     f.color2 = new Color4(0.9, 0.94, 1, 0.75)
     f.emitRate = max / 0.65
+  } else if (genre === 'vent') {
+    // Des feuilles rousses et vertes, qui filent presque à plat en tournoyant.
+    f.minEmitBox.y = 2
+    f.maxEmitBox.y = 32
+    f.direction1 = new Vector3(30, -3, -4)
+    f.direction2 = new Vector3(55, 4, 6)
+    f.minSize = 2.2
+    f.maxSize = 3.6
+    f.minScaleY = 0.45
+    f.maxScaleY = 0.7
+    f.minInitialRotation = 0
+    f.maxInitialRotation = Math.PI * 2
+    f.minAngularSpeed = -5
+    f.maxAngularSpeed = 5
+    f.minLifeTime = 2
+    f.maxLifeTime = 4
+    f.color1 = new Color4(0.85, 0.45, 0.08, 1)
+    f.color2 = new Color4(0.42, 0.55, 0.12, 1)
+    f.emitRate = max / 3
   } else {
     f.direction1 = new Vector3(-2.5, -6, -2)
     f.direction2 = new Vector3(2.5, -10, 2)

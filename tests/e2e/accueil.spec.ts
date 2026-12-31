@@ -46,10 +46,38 @@ test('à la première visite, on arrive devant des circuits et un train qui roul
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await page.locator('.idee.vedette .apercu').click()
   await expect(page.getByRole('button', { name: 'En relief' })).toHaveAttribute('aria-pressed', 'true')
-  // Une fiche ouverte par une autre carte s'ouvre toujours sur le plan.
+  // Toucher une autre carte aussi : un enfant n'a pas à chercher « En relief ».
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await page.locator('.idee').nth(1).locator('.apercu').click()
-  await expect(page.getByRole('button', { name: 'Plan', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'En relief' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.scene canvas')).toBeVisible()
+})
+
+test('chaque carte a son train posé sur la voie, et un seul roule : celui du premier circuit', async ({ page }) => {
+  await page.goto('/')
+  const cartes = page.locator('.idee')
+  await expect(cartes).toHaveCount(6)
+  await roule(cartes.first())
+  for (let i = 1; i < 6; i++) await expect(locomotive(cartes.nth(i)), `carte ${i + 1}`).toHaveCount(1)
+  await expect(page.locator('.idee .train-plan[data-couche="bas"][data-roule="oui"]')).toHaveCount(1)
+  // Posés, ils ne bougent pas, et n'ont pas de bouton pour les lancer.
+  const places = () => page.locator('.idee:not(.vedette) .train-plan [data-voiture]').evaluateAll((vs) => vs.map((v) => v.getAttribute('transform')))
+  const avant = await places()
+  await page.waitForTimeout(400)
+  expect(await places()).toEqual(avant)
+  await expect(page.locator('.idee:not(.vedette) .bouton-train')).toHaveCount(0)
+})
+
+test.describe('avec « moins d’animations »', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
+  test('tous les trains des cartes attendent, posés sur la voie', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('.idee')).toHaveCount(6)
+    await expect(page.locator('.idee .train-plan[data-couche="bas"]')).toHaveCount(6)
+    await expect(page.locator('.idee .train-plan[data-roule="oui"]')).toHaveCount(0)
+    await immobile(page.locator('.idee').first())
+  })
 })
 
 test('caisse remplie, sur un petit téléphone : le premier plan et son bouton rouge restent au-dessus du menu', async ({ page }) => {
@@ -79,6 +107,7 @@ test('le petit train du plan s’arrête et repart avec son bouton', async ({ pa
   await roule(vedette)
   // Sur la fiche aussi, le plan a son train et son bouton.
   await page.locator('.idee').nth(1).locator('.apercu').click()
+  await page.getByRole('button', { name: 'Plan', exact: true }).click()
   const fiche = page.locator('.fiche')
   await roule(fiche)
   await fiche.getByRole('button', { name: 'Arrêter le petit train' }).click()

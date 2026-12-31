@@ -6,6 +6,7 @@ import { direPlaces, direPoses } from '../domaine/dire-decors'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
+import { direSurCircuit } from '../etat/titre'
 import { delaiDappui } from './appui'
 import { DessinDecor } from './DessinDecor'
 import { Icone } from './Icone'
@@ -78,6 +79,7 @@ export function Decorer({ circuit, origine, cat, largeur, tunnel, fermer }: { ci
     window.scrollTo(0, 0)
     titre.current?.focus({ preventScroll: true })
   }, [])
+  useEffect(() => direSurCircuit('Décorer'), [])
   const dernier = useRef({ x: 0, y: 0, instant: -Infinity })
 
   const changer = (liste: DecorPose[], dit: string) => {

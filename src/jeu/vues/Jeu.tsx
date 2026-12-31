@@ -18,6 +18,7 @@ import { NIVEAUX, niveauLibre } from '../domaine/niveaux'
 import { autresJoueurs, choisirJoueur, garderEtoiles, JOUEURS, lireEtoiles, lireJoueur, lireRecus, recevoir, type Joueur } from '../progression'
 import { useJeu } from '../etat'
 import { CheminNiveaux } from './CheminNiveaux'
+import { ChoixDecor } from './ChoixDecor'
 import { useGarde } from './garde'
 import { Joueurs } from './Joueurs'
 import { PartieEcran } from './PartieEcran'
@@ -166,7 +167,9 @@ export function Jeu({ circuit, origine }: { circuit: Circuit | null; origine: Ci
   return (
     <section className="page jeu-menu" {...garde.props}>
       <MemoirePleine />
-      <button type="button" className="retour" onClick={revenir}>Retour</button>
+      <ChoixDecor>
+        <button type="button" className="retour" onClick={revenir}>Retour</button>
+      </ChoixDecor>
       <h1 ref={titre} tabIndex={-1}>Chef de gare</h1>
       <p className="chapo">Conduis les trains, bascule les aiguillages, emmène chaque voyageur à sa gare.</p>
       {/* Le bouton du circuit est tout en bas du menu : sans cela, le refus s’écrit hors de l’écran. */}

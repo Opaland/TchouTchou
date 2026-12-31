@@ -202,10 +202,18 @@ export function compter(c: Circuit): Inventaire {
   return inv
 }
 
-/** Nombre de jonctions en hauteur : chacune repose sur un pilier. */
+/** Combien d'étages on peut empiler : au-delà, l'atelier ne monte plus. */
+export const PLAFOND = 3
+
+/** L'étage d'une hauteur en millimètres : 0 au sol, puis un de plus à chaque rampe montée. */
+export function etage(z: number, cat: Catalogue): number {
+  const haut = cat.get('rampe')?.hauteur ?? 0
+  return haut > 0 ? Math.round(z / haut) : 0
+}
+
+/** Les piliers d'un pont : sous chaque jonction en hauteur, autant de piliers empilés que d'étages. */
 export function piliersRequis(c: Circuit, cat: Catalogue): number {
-  const { poses } = tracer(c, cat)
-  return poses.filter((p) => p.z > 1).length
+  return tracer(c, cat).poses.reduce((s, p) => s + Math.max(0, etage(p.z, cat)), 0)
 }
 
 /** La voie posée au sol : dans un croisement, le chemin repasse sur les deux Y, qui ne se comptent qu'une fois. */
