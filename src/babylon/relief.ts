@@ -38,6 +38,9 @@ import { HABITS } from '../vues/couleurs'
 import { ouvrir, type Point3 } from './cadrage'
 import { creerConduite, type Conduite, type Oreille } from './conduite'
 import { creerPaysage } from './paysage'
+import { donnerSurprises, placerSurprise, type GenreSurprise } from '../domaine/surprises'
+import { montrerSurprises } from './surprendre'
+import { TRIANGLES, viseeDe } from './surprises'
 import { creerSocle } from './socle'
 import { creerTrain } from './train'
 import { coinsDesPieces, habiller as habillerPieces, piecesPosees, pilier, tissu, tunnel } from './voie'
@@ -78,6 +81,8 @@ export interface SondeRelief {
   /** Le point regardé, et de combien il peut s'éloigner du milieu, en millimètres. */
   cible: { x: number; y: number; portee: number }
   gare: EtatGare | null
+  /** La surprise du paysage, s'il y en a une : ce qu'on en voit, de 0 à 1, et où, en pixels CSS. */
+  surprise: { genre: GenreSurprise; part: number; x: number; y: number } | null
   /** Le train, lu sur les objets dessinés : vitesse et chemin en millimètres, et chaque véhicule projeté en pixels CSS. */
   /** Ce que le pays montre, projeté en pixels CSS, et ce qui y bouge ; `sautPx` : le saut des bêtes, en pixels. */
   paysage: { reperes: [string, number, number][]; betes: number; vache: number; elan: { ferme: number; vache: number }; sautPx: number; ailes: number; canards: number; surLeQuai: number; enMontee: number; signal: boolean }
@@ -148,6 +153,8 @@ const LUEUR_PAYS = LUEUR_TRAIN.scale(0.45)
 const FEUX = { lampe: new Color3(0.95, 0.67, 0.08), vitre: new Color3(0.78, 0.52, 0.06), maison: new Color3(1, 0.86, 0.18) }
 /** Une ombre commence à cette distance de ce qui la porte, en centimètres : plus près, une face se ferait de l'ombre à elle-même. */
 const JEU_OMBRE = 0.7
+/** Les triangles d'une image au-delà desquels aucune surprise ne vient ; en marche, les ombres se redessinent aussi. */
+const PLAFOND = { arret: 34_000, enMarche: 50_000 }
 /** Au-dessus du rail, la place d'un train, en millimètres. */
 const TRAIN = 46
 
@@ -207,9 +214,10 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   // Le pays autour de la voie. Un tunnel qui porte le pont n'est plus à poser dans le paysage.
   const decor = placerDecor(circuit, cat, largeur, Math.max(0, (o.tunnels ?? 1) - portants.filter((p) => p.par === 'tunnel').length), aLaMain)
   const e = emprise(circuit, cat, largeur)
+  const jouets = placerCoffret(circuit, cat, largeur, decor)
   const pays = creerPaysage(scene, {
     decor,
-    jouets: placerCoffret(circuit, cat, largeur, decor),
+    jouets,
     centre: { x: (e.minX + e.maxX) / 2, y: (e.minY + e.maxY) / 2 },
     taille: Math.max(e.largeur, e.profondeur, 400),
     nuit,
@@ -229,6 +237,8 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   const garde = o.calme ? { penche: false, secousses: false, fumee: false } : (o.animations ?? { penche: true, secousses: true, fumee: true })
   const train = creerTrain(scene, circuit, cat, { ...garde, modele: o.modele ?? MODELE_DEFAUT, materiel: o.materiel ?? MATERIEL_VIDE, nuit })
   const roulants = train?.maillages ?? []
+  // De temps en temps, une surprise ; aucune si les mouvements sont réduits, ou les secousses arrêtées dans « Au calme ».
+  const surprises = donnerSurprises(montrerSurprises(scene), (genre, alea) => placerSurprise(genre, circuit, cat, largeur, decor, jouets, alea), !garde.secousses)
 
   // Des voyageurs attendent sur le quai ; ils montent quand le train s'arrête devant eux, et d'autres arrivent quand il est reparti.
   const arret = train && arretEnGare(circuit, cat, decor)
@@ -436,6 +446,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       ciel.animer(o.calme ? 0 : dt)
       rouler(dt)
       pays.animer(dt)
+      surprises.avancer(dt, nuit, scene.getActiveIndices() / 3 + TRIANGLES <= PLAFOND[bouge() ? 'enMarche' : 'arret'])
       effets?.suivreOmbres(bouge())
       revenir(dt)
       regler()
@@ -525,7 +536,11 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
       socle.redessiner()
     },
     sonde: () => {
+      const surprise = surprises.etat()
+      const [sx, sy, sz] = surprise ? viseeDe(surprise) : [0, 0, 0]
+      const vue = projeter(auSol(sx, -sz, sy))
       return {
+        surprise: surprise && { genre: surprise.genre, part: surprise.part, x: Math.round(vue.x), y: Math.round(vue.y) },
         images: socle.images,
         prete: scene.isReady(),
         ips: socle.ips,

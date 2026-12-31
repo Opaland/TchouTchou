@@ -1,5 +1,5 @@
 import { avancerPartiel, echantillonner, emprise, tracer, type Catalogue, type Circuit } from './circuit'
-import { creerAlea } from './alea'
+import { creerAlea, type Alea } from './alea'
 import type { Decor } from './decor'
 
 /**
@@ -47,9 +47,12 @@ const DEGAGEMENT = 32
 const BORD = 200
 const ESSAIS = 300
 
-export function placerCoffret(c: Circuit, cat: Catalogue, largeur: number, decor: readonly Decor[]): Jouet[] {
+/**
+ * Cherche où poser quelque chose de plus dans le pays : `libre` donne la distance à la voie, ou `null` si la place est
+ * prise ; `tirer` un point au hasard autour du circuit, et `dehors` de combien il en déborde sur les côtés.
+ */
+export function chercherPlace(c: Circuit, cat: Catalogue, largeur: number, decor: readonly Decor[], places: readonly Pick<Jouet, 'x' | 'y' | 'rayon'>[]) {
   const voie = echantillonner(c, cat, 12)
-  if (voie.length === 0) return []
   const { poses } = tracer(c, cat)
   // Passage à niveau, clochette, arcs, aiguillage : ce qui dépasse du rail a sa propre zone.
   const habits = c.elements.flatMap((el, i) => {
@@ -60,8 +63,6 @@ export function placerCoffret(c: Circuit, cat: Catalogue, largeur: number, decor
   })
   const e = emprise(c, cat, largeur)
   const milieu = { x: e.minX + e.largeur / 2, y: e.minY + e.profondeur / 2 }
-  const alea = creerAlea(20261227)
-  const places: Jouet[] = []
 
   /** La distance à la voie, ou `null` si la place est prise. Le moins coûteux d'abord : le téléphone attend. */
   const libre = (x: number, y: number, rayon: number, haut: boolean): number | null => {
@@ -79,19 +80,30 @@ export function placerCoffret(c: Circuit, cat: Catalogue, largeur: number, decor
     }
     return Math.sqrt(proche)
   }
+  const tirer = (alea: Alea) => {
+    const x = e.minX - BORD + alea() * (e.largeur + 2 * BORD)
+    return { x, y: e.minY - BORD + alea() * (e.profondeur + 2 * BORD) }
+  }
+  return { voie, e, milieu, libre, tirer, dehors: (x: number) => Math.max(0, Math.abs(x - milieu.x) - e.largeur / 2) }
+}
+
+export function placerCoffret(c: Circuit, cat: Catalogue, largeur: number, decor: readonly Decor[]): Jouet[] {
+  const places: Jouet[] = []
+  const { voie, milieu, libre, tirer, dehors } = chercherPlace(c, cat, largeur, decor, places)
+  if (voie.length === 0) return []
+  const alea = creerAlea(20261227)
 
   for (const { genre, nombre, rayon, haut = false } of VOULUS) {
     for (let n = 0; n < nombre; n++) {
       // Parmi les places tirées, la plus près de la voie et de l'image : un jouet au loin ne se voit pas.
       let mieux: { x: number; y: number; loin: number } | null = null
       for (let essai = 0; essai < ESSAIS; essai++) {
-        const x = e.minX - BORD + alea() * (e.largeur + 2 * BORD)
-        const y = e.minY - BORD + alea() * (e.profondeur + 2 * BORD)
+        const { x, y } = tirer(alea)
         const proche = libre(x, y, rayon, haut)
         if (proche === null) continue
         const loin =
           proche +
-          2 * Math.max(0, Math.abs(x - milieu.x) - e.largeur / 2) +
+          2 * dehors(x) +
           // Les grands vont derrière, les petits n'importe où.
           (haut ? Math.max(0, milieu.y - y) : 0) +
           // Les arbres bordent le paysage, les autres prennent les places près des rails.
