@@ -1,21 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { indexer, type Cotes, type Inventaire, type TypePiece } from '../domaine/pieces'
-import { contour, estSimple, gabarits, LARGEUR_FEUILLE, lireMm, reconnaitre, type Candidate, type Gabarit } from '../domaine/reconnaitre'
+import { contour, estSimple, gabarits, LARGEUR_FEUILLE, lireMesure, reconnaitre, TROP_COURT, type Candidate, type Gabarit } from '../domaine/reconnaitre'
+import { useMagasin } from '../etat/magasin'
+import { cmJuste } from './cmJuste'
 import { Picto } from './Picto'
 import { typo } from './typo'
 import '../styles/quelle-piece.css'
 
 /** Le temps de finir de taper : « 1 », puis « 14 », ne sont pas encore la mesure. En millisecondes. */
 const DELAI = 600
-/** En dessous, aucun rail : la mesure est sans doute en centimètres. */
-const TROP_COURT = 30
-
-const mmDits = (n: number) => `${String(n).replace('.', ',')}\u00a0mm`
 
 function direEcart(ecart: number): string {
-  if (ecart === 0) return 'juste'
-  return `votre mesure a ${mmDits(Math.abs(ecart))} de ${ecart > 0 ? 'plus' : 'moins'}`
+  if (Math.round(ecart) === 0) return 'juste'
+  return `votre mesure a ${cmJuste(Math.abs(ecart))} de ${ecart > 0 ? 'plus' : 'moins'}`
 }
 
 const FICHE_COURBE: Record<string, { nom: string; aide: string }> = {
@@ -100,11 +98,11 @@ function Trouvee({ p, c, juste, nombre, ajouter }: { p: TypePiece; c: Candidate;
       <Picto id={p.id} />
       <span className="quelle-nom">
         <strong>{p.nom}</strong>
-        <small>{typo(`${p.aConfirmer ? 'environ ' : ''}${mmDits(p.longueur!)}${juste && p.aConfirmer ? '' : `, ${direEcart(c.ecart)}`}`)}</small>
+        <small>{typo(`${p.aConfirmer ? 'environ ' : ''}${cmJuste(p.longueur!)}${juste && p.aConfirmer ? '' : `, ${direEcart(c.ecart)}`}`)}</small>
         <small>{nombre > 0 ? `Déjà ${nombre} dans la caisse` : 'Pas encore dans la caisse'}</small>
       </span>
-      <button type="button" className="bouton" aria-label={typo(`Ajouter à la caisse : ${p.nom}`)} onClick={ajouter}>
-        Ajouter
+      <button type="button" className="bouton" aria-label={typo(`${juste ? 'Ajouter à la caisse' : 'Ajouter quand même à la caisse'} : ${p.nom}`)} onClick={ajouter}>
+        {juste ? 'Ajouter' : 'Ajouter quand même'}
       </button>
     </li>
   )
@@ -122,7 +120,9 @@ export function QuellePiece({ pieces, cotes, inventaire, ajouter }: { pieces: Ty
   const [pose, setPose] = useState('')
   const delai = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(delai.current), [])
-  const mm = lireMm(pose)
+  const aller = useMagasin((m) => m.aller)
+  const lue = lireMesure(pose, cat)
+  const mm = lue?.mm ?? null
   const trouve = mm === null ? null : reconnaitre(mm, cat)
   const noms = trouve?.candidates.map((c) => cat.get(c.id)!.nom) ?? []
   const simples = trouve?.candidates.filter((c) => estSimple(cat.get(c.id)!)) ?? []
@@ -130,12 +130,13 @@ export function QuellePiece({ pieces, cotes, inventaire, ajouter }: { pieces: Ty
 
   let mot = ''
   if (pose.trim() !== '') {
-    if (mm === null) mot = 'Je ne lis pas cette mesure : écrivez un nombre de millimètres, par exemple 144.'
-    else if (mm < TROP_COURT) mot = `${mmDits(mm)}, c’est trop court pour un rail. La mesure est-elle en centimètres ? 14 cm font 140 mm.`
-    else if (noms.length === 0) mot = `Aucun rail droit de l’application ne fait ${mmDits(mm)}. Vérifiez la mesure, sans compter le bouton qui dépasse.`
-    else if (!trouve!.juste) mot = `Aucun rail ne fait tout à fait ${mmDits(mm)}. Il est peut-être d’une autre marque. ${noms.length > 1 ? 'Les plus proches' : 'Le plus proche'} : ${noms.join(', ')}.`
+    if (mm === null) mot = 'Je ne lis pas cette mesure : écrivez un nombre de centimètres, par exemple 14,4.'
+    else if (mm < TROP_COURT) mot = `${cmJuste(mm)}, c’est trop court pour un rail. Vérifiez la mesure.`
+    else if (noms.length === 0) mot = `Aucun rail droit de l’application ne fait ${cmJuste(mm)}. Vérifiez la mesure, sans compter le bouton qui dépasse.`
+    else if (!trouve!.juste) mot = `Aucun rail ne fait tout à fait ${cmJuste(mm)}. Il est peut-être d’une autre marque. ${noms.length > 1 ? 'Les plus proches' : 'Le plus proche'} : ${noms.join(', ')}.`
     else if (noms.length === 1) mot = `C’est sans doute : ${noms[0]}.`
     else mot = `${noms.length} pièces possibles : regardez leur forme.`
+    if (lue?.enMillimetres) mot = `J’ai compris des millimètres : ${pose.trim().replace(/\s*mm$/i, '')} mm font ${cmJuste(lue.mm)}. ${mot}`
   }
   const montrer = trouve !== null && mm !== null && mm >= TROP_COURT && noms.length > 0
   const liste = (candidates: Candidate[]) => (
@@ -161,7 +162,7 @@ export function QuellePiece({ pieces, cotes, inventaire, ajouter }: { pieces: Ty
               setPose(texte)
             }}
           >
-            <label htmlFor="mesure-rail">Longueur du rail, en millimètres</label>
+            <label htmlFor="mesure-rail">Longueur du rail, en centimètres</label>
             <small id="aide-mesure-rail">{typo('À la règle, d’un bout à l’autre du bois, sans le bouton qui dépasse.')}</small>
             <span className="saisie">
               <input
@@ -178,10 +179,18 @@ export function QuellePiece({ pieces, cotes, inventaire, ajouter }: { pieces: Ty
                   delai.current = window.setTimeout(() => setPose(t), DELAI)
                 }}
               />
-              mm
+              cm
             </span>
           </form>
           <p className="quelle-mot" role="status">{typo(mot)}</p>
+          {montrer && !trouve.juste && (
+            <div className="avis alerte quelle-ecart">
+              <p>{typo('Ne le mélangez pas avec vos autres rails : la boucle ne se refermerait plus comme sur le dessin. Si toute votre caisse est de cette marque, donnez plutôt ses mesures à l’application.')}</p>
+              <button type="button" className="bouton" onClick={() => aller('reglages')}>
+                Voir les mesures dans Réglages
+              </button>
+            </div>
+          )}
           {montrer && simples.length > 0 && liste(simples)}
           {montrer && autres.length > 0 && (
             <>

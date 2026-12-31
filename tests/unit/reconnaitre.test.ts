@@ -1,19 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import { catalogue, COTES_DEFAUT, indexer, longueurAffichee } from '../../src/domaine/pieces'
-import { contour, gabarits, LARGEUR_FEUILLE, lireMm, reconnaitre } from '../../src/domaine/reconnaitre'
+import { contour, gabarits, LARGEUR_FEUILLE, lireMesure, reconnaitre } from '../../src/domaine/reconnaitre'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
 const ids = (mm: number, c = cat) => reconnaitre(mm, c).candidates.map((x) => x.id)
 
 describe('lire une mesure', () => {
-  it('des millimètres, avec ou sans leur unité ; des centimètres écrits comme tels', () => {
-    expect(lireMm('144')).toBe(144)
-    expect(lireMm(' 144,5 mm ')).toBe(144.5)
-    expect(lireMm('144.')).toBe(144)
-    expect(lireMm('14,4 cm')).toBe(144)
+  const lire = (t: string) => lireMesure(t, cat)
+  it('des centimètres, avec ou sans leur unité', () => {
+    for (const t of ['14,4', '14.4', ' 14,4 cm ', '14,42']) expect(lire(t), t).toEqual({ mm: 144, enMillimetres: false })
+    expect(lire('5')).toEqual({ mm: 50, enMillimetres: false })
+    // Un rail d'une autre marque, un peu plus long que tous les nôtres, reste en centimètres.
+    expect(lire('26')).toEqual({ mm: 260, enMillimetres: false })
+  })
+  it('trop long pour un rail en centimètres, ou écrit « mm » : ce sont des millimètres', () => {
+    for (const t of ['144', '144 mm', '144.', '143,6']) expect(lire(t), t).toEqual({ mm: 144, enMillimetres: true })
+    expect(lire('50')).toEqual({ mm: 50, enMillimetres: true })
+    expect(lire('14 mm')).toEqual({ mm: 14, enMillimetres: true })
   })
   it('ce qui n’est pas une mesure n’en devient pas une', () => {
-    for (const t of ['', ' ', 'abc', '1e3', '0x40', '-144', '0', '14 4', '144 m', '12345']) expect(lireMm(t), t).toBeNull()
+    for (const t of ['', ' ', 'abc', '1e3', '0x40', '-144', '0', '14 4', '144 m', '12345']) expect(lire(t), t).toBeNull()
   })
 })
 
