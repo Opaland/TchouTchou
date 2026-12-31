@@ -229,7 +229,10 @@
   .jeu-partie.aiguillee .jeu-trains button { min-height: 3rem; }
   /* La table prend la place libre d'abord ; ce qu'elle refuse (voir plus bas) va au bloc du bas. */
   .jeu-partie.aiguillee:not(.finie) .jeu-scene { flex-grow: 1000; }
-  .jeu-partie.aiguillee .jeu-bas { flex-grow: 1; justify-content: flex-end; }
+  /* Le bloc du bas garde sa hauteur : à texte agrandi, la page défile. Tassé, il tombait à 0 px, et ni les
+     aiguillages ni les trains ne se rejoignaient. */
+  .jeu-partie.aiguillee .jeu-bas { flex: 1 0 auto; justify-content: flex-end; }
+  .jeu-partie.aiguillee .jeu-reglages { flex: none; }
   /* Quatre gares l'une sous l'autre à côté des outils prenaient 130 px à la table (issue 780) : la forme et le
      nombre, serrés, tiennent deux par deux, même à 320 px. */
   .jeu-partie.aiguillee .jeu-bandeau { gap: 2px; }
