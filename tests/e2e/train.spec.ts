@@ -1048,7 +1048,7 @@ for (const fenetre of [
     // Au doigt, téléphone couché, la scène a pris tout l'écran d'elle-même : on y trouve de quoi la réduire.
     const enGrand = (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) && fenetre.width > fenetre.height && fenetre.height <= 480
     await expect(page.locator('.scene')).toHaveAttribute('data-plein', String(enGrand))
-    expect(ronds).toEqual(['Son', 'Nuit', 'Changer de train', enGrand ? 'Quitter le plein écran' : 'Plein écran', 'Mode casque'].map((nom) => ({ nom, libre: true })))
+    expect(ronds).toEqual(['Son', 'Nuit', 'Mode casque', 'Changer de train', enGrand ? 'Quitter le plein écran' : 'Plein écran'].map((nom) => ({ nom, libre: true })))
 
     // Téléphone couché, la scène est plus haute que ce qui reste au-dessus du menu : la page défile jusqu'au choix.
     await page.locator('.choix-loco').evaluate((el) => el.scrollIntoView({ block: 'center' }))
@@ -1337,7 +1337,7 @@ test('là où le vrai plein écran est refusé, le plein cadre suit la rotation 
     await expect
       .poll(() => page.locator('canvas').evaluate((c: HTMLCanvasElement) => Math.abs(c.width / c.height - c.clientWidth / c.clientHeight)))
       .toBeLessThan(0.01)
-    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', 'Changer de train', 'Quitter le plein écran', ...(couche ? ['Mode casque'] : []), 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Pupitre : poste de conduite', 'Vue douce', 'Klaxon du train'])
+    expect(await boutonsAtteignables(page)).toEqual(['Son', 'Nuit', ...(couche ? ['Mode casque'] : []), 'Changer de train', 'Quitter le plein écran', 'Aller à la gare', 'Arrêter le train', 'Rouler doucement', 'Rouler vite', 'Pupitre : poste de conduite', 'Vue douce', 'Klaxon du train'])
   }
   await page.keyboard.press('Escape')
   await expect(page.locator('.scene')).toHaveAttribute('data-plein', 'false')
