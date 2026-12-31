@@ -286,6 +286,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const sansElles = new Set([...(adapte ? ecartees(circuit, suivi) : []), ...passees])
   // Le guide est allé au bout sans tout trouver, et rien n'a été marqué : le bilan se relit ici, même après un rechargement.
   const introuvables = aReprendre ? {} : passees.reduce<Record<string, number>>((n, id) => ({ ...n, [id]: (n[id] ?? 0) + 1 }), {})
+  // Baissée depuis au nombre de pièces trouvées, la caisse est déjà corrigée : le redire la ferait baisser deux fois.
+  const aCorriger = caisseConnue && Object.entries(introuvables).some(([id, n]) => (inventaire[id] ?? 0) > (infos.besoin[id] ?? 0) - n)
   const resteLibre = Object.fromEntries(Object.entries(infos.reste).filter(([id]) => !sansElles.has(id)))
   // Ce que la caisse n'a pas est dit, et reste dessiné : l'enfant l'a posé.
   const tunnelsEnTrop = caisseConnue ? direTunnelsEnTrop(tunnelsALaMain, inventaire['tunnel'] ?? 0, portent) : null
@@ -407,7 +409,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       </div>
 
       {Object.keys(introuvables).length > 0 && (
-        <p className="note bilan-dernier">{typo(`Au dernier montage, il manquait : ${direQuantites(introuvables)}.${caisseConnue ? ' Corrigez la caisse dans « Mes rails ».' : ''}`)}</p>
+        <p className="note bilan-dernier">{typo(`Au dernier montage, il manquait : ${direQuantites(introuvables)}.${aCorriger ? ' Corrigez la caisse dans « Mes rails ».' : ''}`)}</p>
       )}
 
       {aComparer && mode === 'ensemble' && (

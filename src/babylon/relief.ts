@@ -452,6 +452,8 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   habiller()
   // La molette zoome : elle ne fait pas en plus défiler la page.
   camera.attachControl(toile, false)
+  // Babylon donne le focus à l'image au premier appui : sans cela, la page défilait pour la montrer et l'appui se perdait.
+  toile.focus = (options) => HTMLElement.prototype.focus.call(toile, { ...options, preventScroll: true })
   // L'image ne se commande pas au clavier : elle n'est pas un arrêt sur le chemin de Tab. (Babylon y met 1 dès la scène créée.)
   moteur.canvasTabIndex = toile.tabIndex = -1
   socle.tourner({

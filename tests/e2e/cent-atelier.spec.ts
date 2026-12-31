@@ -72,6 +72,10 @@ test('la boucle retouchée montre les décors qui la suivent (issue 672)', async
 test('l’atelier vide montre la première droite en pointillé, puis elle s’en va (issue 174)', async ({ page }) => {
   await ouvrir(page, '')
   await expect(page.locator('.atelier [data-premiere]')).toHaveCount(1)
+  // Le drapeau au départ, la flèche au bout : la droite se voit entre les deux.
+  const bords = (s: string) => page.locator(`.atelier ${s}`).evaluate((e) => [e.getBoundingClientRect().left, e.getBoundingClientRect().right])
+  const [[debut, fin], [, drapeau], [fleche]] = [await bords('[data-premiere]'), await bords('[data-depart]'), await bords('[data-fleche]')]
+  expect((Math.min(fin, fleche) - Math.max(debut, drapeau)) / (fin - debut)).toBeGreaterThan(0.6)
   await bouton(page, /^Droite longue/).click()
   await expect(page.locator('.atelier [data-premiere]')).toHaveCount(0)
 })

@@ -366,7 +366,9 @@ function quitterAtelier(s: Pick<Etat, 'horsDefi' | 'essais' | 'brouillon' | 'bro
  * lequel (issue 153). Le nom se change dans l'atelier ; refermé sans rien changer, il ne sert pas.
  */
 function nomDeCopie(nom: string, favoris: Favori[]): string {
-  const base = nomPropre(nom, NOM_MAX).replace(/ \(\d+\)$/, '')
+  const propre = nomPropre(nom, NOM_MAX)
+  // « Le pont (2) » donne « Le pont (3) » ; un nombre écrit par la famille, « Le pont (2024) », reste dans le nom.
+  const base = propre.replace(/ \([2-9]\d?\)$/, '')
   if (!base) return ''
   for (let n = 2; ; n++) {
     const suite = ` (${n})`
@@ -480,6 +482,10 @@ export function suivre(brut: unknown, s: Etat): Partial<Etat> {
     lu.horsDefi = { brouillon: perso.brouillon, brouillonAvant: perso.brouillonAvant }
     delete lu.brouillon
     delete lu.brouillonAvant
+  } else if (s.atelier && s.brouillon && s.brouillon.elements.length > 0 && !brouillonEnCours(s.brouillon) && lettres(perso.brouillon?.elements ?? []) !== lettres(s.brouillon.elements)) {
+    // Une copie encore intacte est ouverte ici : elle reste sous les doigts, et le circuit en cours de l'autre onglet attend à côté.
+    delete lu.brouillon
+    lu.brouillonAvant = brouillonEnCours(perso.brouillon) ?? perso.brouillonAvant
   }
   // Ce qui n'a pas changé reste le même objet : rien ne se recalcule, et une copie reprise peut encore s'annuler.
   for (const cle of Object.keys(lu) as Array<keyof Etat>) if (JSON.stringify(lu[cle]) === JSON.stringify(s[cle])) delete lu[cle]
@@ -584,7 +590,8 @@ export const useMagasin = create<Etat>()(
         set((s) => {
           const remise = s.caisseSupprimee
           const caisses = toutes(s)
-          if (!remise || caisses.length >= CAISSES_MAX || caisses.some((c) => c.id === remise.id)) return { caisseSupprimee: null }
+          // Remettre n'est pas créer : deux fenêtres ont pu dépasser le nombre permis, la caisse revient quand même.
+          if (!remise || caisses.some((c) => c.id === remise.id)) return { caisseSupprimee: null }
           const nom = nomPris(caisses, remise.nom) ? nomLibre(caisses, remise.nom || 'Caisse', 2) : remise.nom
           return { caisseSupprimee: null, ...changerDeCaisse(s, ouvrirParmi([...caisses, { ...remise, nom }], remise.id)) }
         }),

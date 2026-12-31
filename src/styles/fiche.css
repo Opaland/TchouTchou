@@ -8,7 +8,7 @@
 .sous-vue .entree-decor { flex-direction: column; gap: 0; padding: 0.2rem 0.7rem; font-size: 0.85rem; line-height: 1.1; }
 .sous-vue .entree-decor .figure { width: 2.2rem; height: 2.2rem; }
 @media print {
-  .pour-jouer { display: none; }
+  .pour-jouer, .sous-vue .entree-decor, .bilan-dernier { display: none; }
   /* Sur la feuille, la pièce reste sous le plan : ce qui la précède à l'écran passe après elle. */
   .fiche > :is(.il-manque, .annulation, .a-sortir, .liste-pieces, .compte, .pied-impression) { order: 1; }
 }

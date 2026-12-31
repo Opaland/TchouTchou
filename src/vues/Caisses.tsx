@@ -249,6 +249,8 @@ export function Caisses({ change, ref }: { change: () => void; ref?: Ref<GestesC
             bouton="Enregistrer le nom"
             valider={(n) => {
               if (!renommerCaisse(n)) return false
+              // Enregistré, ce nom n'est plus en attente : il ne doit pas écraser celui qu'une autre fenêtre donnerait ensuite.
+              tape.current = null
               setDit(typo(`Cette caisse s’appelle « ${nomVisible(useMagasin.getState().nomCaisse)} ».`))
               return true
             }}

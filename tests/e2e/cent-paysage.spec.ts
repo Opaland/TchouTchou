@@ -57,6 +57,16 @@ for (const moteur of LES_DEUX) {
     })
   }
 
+  test(`${moteur}, plein écran couché : la partition laisse le bouton du son`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'telephone' || moteur === 'Nouvelle vue', 'La nouvelle vue n’a pas de plein écran.')
+    await ouvrir(page, moteur, { taille: { width: 568, height: 320 } })
+    await bouton(page, 'Plein écran').click()
+    await expect(page.locator('.scene.plein')).toBeVisible()
+    await bouton(page, 'Clochettes').click()
+    await expect(page.locator('.partition')).toBeVisible()
+    expect(await croisements(page, '.partition, .rond, .levier')).toEqual([])
+  })
+
   test(`${moteur} : la nuit, la légende s’assombrit, et ne parle ni de flèches ni de trait blanc`, async ({ page }) => {
     await page.goto(HUIT)
     await expect(page.locator('.legende')).toContainText('trait blanc')

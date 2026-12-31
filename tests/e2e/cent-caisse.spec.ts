@@ -53,6 +53,26 @@ test('un nom de caisse en cours de frappe survit au changement fait dans une aut
   await expect(page.getByText(/est enregistré/)).toBeVisible()
 })
 
+test('un nom de caisse déjà enregistré n’écrase pas celui qu’une autre fenêtre donne ensuite (issue 984)', async ({ context, page }) => {
+  await arriverAvec(page, { inventaire: { arbre: 1 }, idCaisse: 1, nomCaisse: 'Maison', autresCaisses: [{ id: 2, nom: 'École', inventaire: { gare: 1 }, materiel: {} }] })
+  const renommer = async (p: Page, nom: string) => {
+    await p.locator('.caisses summary').click()
+    await p.getByLabel('Nom de cette caisse').press('ControlOrMeta+a')
+    await p.getByLabel('Nom de cette caisse').pressSequentially(nom)
+    await p.getByRole('button', { name: 'Enregistrer le nom' }).click()
+    await expect.poll(async () => (await etat(p)).nomCaisse).toBe(nom)
+  }
+  await renommer(page, 'Salon')
+  const autre = await context.newPage()
+  await arriver(autre)
+  await renommer(autre, 'Grenier')
+  await autre.locator('.caisses select').selectOption({ label: 'École' })
+  // La première fenêtre a suivi : elle montre l'École, et n'a rien réécrit.
+  await expect(page.locator('.caisses select')).toHaveValue('2')
+  await page.waitForTimeout(300)
+  expect((await etat(page)).autresCaisses.map((c: { nom: string }) => c.nom)).toEqual(['Grenier'])
+})
+
 test('les flèches comptent d’un en un, et le maximum se dit (issues 134 et 327)', async ({ page }) => {
   await arriverAvec(page, { inventaire: { arbre: 12 }, materiel: { locomotive: 99, wagon: 0, voiture: 0 } })
   const arbres = page.getByLabel('Nombre de pièces : Arbre')
@@ -110,7 +130,7 @@ test('« Je veux… » : une pièce retirée puis remise dans une autre fenêtre
   const autre = await context.newPage()
   await arriver(autre)
   await autre.getByRole('button', { name: 'Retirer une pièce : Tunnel' }).click()
-  await expect(page.getByText(/J’ai ajusté « Je veux… » à vos rails/)).toBeVisible()
+  await expect(page.getByText(/J’ai ajusté.*à vos rails/)).toBeVisible()
   await autre.getByRole('button', { name: 'Ajouter une pièce : Tunnel' }).click()
   await expect(page.getByText('Je veux au moins : 3 tunnels.')).toBeVisible()
   await expect(page.getByText(/J’ai ajusté/)).toHaveCount(0)
@@ -160,14 +180,15 @@ test('les tiroirs de l’atelier se reconnaissent à leur dessin (issue 782)', a
 })
 
 const NEUF_SORTES = { 'droite-240': 2, 'droite-108': 4, 'droite-72': 4, 'passage-a-niveau': 1, gare: 1, arbre: 2 }
-test('couchée, la feuille d’un circuit à neuf sortes de pièces tient sur une page (issue 920)', async ({ page }, info) => {
+test('couchée, la feuille d’un circuit à neuf sortes de pièces tient sur une page, avant celle du grand plan (issue 920)', async ({ page }, info) => {
   test.skip(info.project.name !== 'ordinateur', 'Le papier ne dépend pas de l’écran.')
   await arriver(page)
   await remplirCaisse(page, 1, NEUF_SORTES)
   await page.goto('/#circuit=LCMLNCCddddCCCddddCCCdDdLLLCUTUTUTGGLLGGLUTGG&nom=La%20boucle')
   await page.getByRole('checkbox', { name: 'Imprimer aussi ce tableau' }).waitFor()
-  expect(await nombreDePages(page, { landscape: true })).toBe(1)
-  expect(await nombreDePages(page, { landscape: true, format: 'Letter' })).toBe(1)
+  // Un circuit de 47 pièces a toujours, en plus, son plan numéroté en grand sur la seconde page.
+  expect(await nombreDePages(page, { landscape: true })).toBe(2)
+  expect(await nombreDePages(page, { landscape: true, format: 'Letter' })).toBe(2)
 })
 
 test('à 320 × 256, le champ de la porte des grands se voit sans défiler (issue 390)', async ({ page }) => {

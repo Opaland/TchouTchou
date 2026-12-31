@@ -131,6 +131,20 @@ test('guide fini avec une pièce en moins : la fiche garde le bilan, même aprè
   await page.reload()
   await expect(page.getByText(/Au dernier montage, il manquait\s: 1\sgrande courbe\./)).toBeVisible()
   await expect(bouton(page, 'Monter ce circuit')).toBeVisible()
+  // La caisse compte plus de courbes que le guide n'en a trouvé : la fiche dit de la corriger, une seule fois.
+  await expect(page.locator('.bilan-dernier')).toContainText('Corrigez la caisse')
+  await page.evaluate(() => {
+    const garde = JSON.parse(localStorage.getItem('tchoutchou-v1')!)
+    garde.state.inventaire['courbe-grande'] = 7
+    localStorage.setItem('tchoutchou-v1', JSON.stringify(garde))
+  })
+  await page.reload()
+  await expect(page.locator('.bilan-dernier')).toContainText('il manquait')
+  await expect(page.locator('.bilan-dernier')).not.toContainText('Corrigez la caisse')
+  // La feuille ne porte ni ce bilan, ni un bouton.
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.bilan-dernier')).toBeHidden()
+  await expect(page.locator('.fiche button:visible')).toHaveCount(0)
 })
 
 test('une sorte passée faute de la trouver ne ressert pas au deuxième circuit (issue 590)', async ({ page }) => {

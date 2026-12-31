@@ -20,8 +20,8 @@
   .porte .pour-enfant { display: contents; }
   .porte .grand-et-petit { display: none; }
   .porte .phrase { grid-column: 1 / -1; font-size: 1.15rem; }
-  .porte .ecouter { grid-area: 2 / 2; align-self: center; }
-  .porte .code { grid-area: 2 / 1; }
+  .porte .code { grid-area: 2 / 1 / auto / -1; }
+  .porte .ecouter { grid-area: 2 / 2; align-self: end; }
   .porte .code .mot { font-size: 1rem; }
   .porte .refus { grid-column: 1 / -1; }
 }

@@ -18,6 +18,8 @@ export interface Pas {
   apres: Element[]
   /** Pour « Tout effacer » : le circuit avec son nom et son origine, et celui qui attendait déjà à côté. */
   efface?: { brouillon: Brouillon; cote: Brouillon | null }
+  /** Ce geste a vidé la table d'un circuit neuf : l'annuler rend un circuit neuf, pas une retouche de l'ancien. */
+  neuf?: true
 }
 
 export interface Historique {
@@ -84,7 +86,7 @@ export function noter(h: Historique, avant: Table, apres: Table, quoi: Quoi, ici
   const sur = apres.brouillon?.elements ?? null
   const change = difference(avant.brouillon?.elements ?? [], sur ?? [], ici)
   if (!change) return { ...suite, sur }
-  const pas: Pas = { quoi, ...change, ...(quoi === 'effacer' && avant.brouillon ? { efface: { brouillon: avant.brouillon, cote: avant.brouillonAvant } } : {}) }
+  const pas: Pas = { quoi, ...change, ...(quoi === 'effacer' && avant.brouillon ? { efface: { brouillon: avant.brouillon, cote: avant.brouillonAvant } } : {}), ...(sur?.length === 0 && avant.brouillon?.neuf ? { neuf: true } : {}) }
   return { faits: [...suite.faits, pas].slice(-PAS_MAX), annules: [], sur }
 }
 
@@ -99,6 +101,7 @@ export function rejouer(h: Historique, table: Table, sens: Sens): (Table & { his
   if (!pas || !table.brouillon) return null
   const annule = sens === 'annuler'
   const neuve = pas.efface ? (annule ? rendre(pas.efface, table) : effacer(table.brouillon)) : { ...table, brouillon: avecPieces(table.brouillon, changer(table.brouillon.elements, pas, annule), !annule) }
+  if (annule && pas.neuf) neuve.brouillon!.neuf = true
   return {
     brouillon: neuve.brouillon,
     brouillonAvant: neuve.brouillonAvant,

@@ -21,11 +21,13 @@
 
 /* Très bas et large (petit téléphone couché) : la partition à gauche, le circuit et les boutons ronds à droite. */
 @media (max-height: 23rem) and (min-width: 30rem) {
-  .scene .partition { width: min(calc(100% - 18rem), 23rem); margin-right: calc(100% - min(calc(100% - 18rem), 23rem)); padding: 0.3rem; }
+  .scene .partition { width: min(calc(100% - 18.75rem), 23rem); margin-right: calc(100% - min(calc(100% - 18.75rem), 23rem)); padding: 0.3rem; }
   .partition .airs { gap: 0.25rem; margin-top: 0.2rem; }
   .partition .airs button { padding-inline: 0.4rem; }
   .partition .airs strong { display: none; }
   .scene:has(.partition) .en-chantier { visibility: hidden; }
+  /* En plein écran, un sixième bouton pousserait « Son » sous la partition. */
+  .scene:has(.partition) .autre-vue { display: none; }
 }
 
 /* Page agrandie à 400 % : la scène grandit et la page défile, plutôt que d'empiler les commandes les unes sur les autres. */

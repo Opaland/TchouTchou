@@ -357,7 +357,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   const loupe = choisi && Math.max(e.largeur, e.profondeur) > GRAND_CIRCUIT ? (milieu ?? ORIGINE) : undefined
   const montre = loupe ? 2 * RAYON_RETOUCHE : 2 * Math.max(demiX, demiY) + 2 * marge
   const grossi = atelier ? Math.max(vide ? 1.8 : 1, (PART_MARQUE * montre) / (largeur * 1.24)) : 1
-  const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : atelier && vide ? { ...ORIGINE, x: largeur * 1.6 * grossi } : undefined
+  const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : atelier && vide ? { ...ORIGINE, x: circuit.elements.length === 0 ? longueurElement({ piece: 'droite-longue' }, cat) + 24 * grossi : largeur * 1.6 * grossi } : undefined
   // Grossis, le drapeau et la flèche d'un grand circuit dépassent de la marge : le cadre s'ouvre pour eux (issue 165).
   const marques = atelier && !loupe && grossi > 1 ? [{ x: 0, y: 0, r: 30 * grossi }, ...(bout ? [{ x: bout.x, y: bout.y, r: 36 * grossi }] : [])] : []
   const cadre = marques.reduce(
@@ -513,7 +513,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
       ))}
       {atelier && circuit.elements.length === 0 && (
         // Rien n'est posé : la première droite, en pointillé, invite au premier geste.
-        <path data-premiere d={ligne(ORIGINE, { piece: 'droite-longue' }, cat, 0, 1, 0)} fill="none" stroke="#fff" strokeOpacity={0.75} strokeWidth={largeur} strokeDasharray="6 9" />
+        <rect data-premiere x={0} y={-largeur / 2} width={longueurElement({ piece: 'droite-longue' }, cat)} height={largeur} rx={3} fill="#fff" fillOpacity={0.25} stroke="#fff" strokeWidth={4} strokeDasharray="12 8" />
       )}
       {atelier && (
         // Le départ : un rond blanc et son drapeau, là où la boucle doit revenir.
