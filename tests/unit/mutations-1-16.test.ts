@@ -147,8 +147,8 @@ describe('le coin des parents', () => {
     expect(avec(185)).toContain('Laquelle est la plus longue ?')
     expect(avec(186)).not.toContain('Laquelle est la plus longue ?')
   })
-  it('dans un croisement, ne demande pas quelle pièce fermera : la voie repasse sur les Y', () => {
-    const question = 'Quelle pièce viendra se poser juste derrière lui, tout à la fin ?'
+  it('dans un croisement, ne demande pas quelle pièce suit la première : la voie repasse sur les Y', () => {
+    const question = 'Quelle pièce vient juste après ?'
     expect(phrases('XWLLDDDDDDLLwxLLGGGGGGLL')).not.toContain(question)
     expect(phrases('LLDDDDDDLLLLGGGGGGLL')).toContain(question)
   })

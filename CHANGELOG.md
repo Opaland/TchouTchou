@@ -21,6 +21,75 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.16.1 — 31 décembre 2026
+
+Les petits défauts relevés pendant les vingt lots de la 1.16.0.
+
+### L’application
+
+#### Corrections
+
+- **Atelier : un rail qu’on tire se voit en entier**, avec « Lâche ! », même au bord de
+  l’écran. Il est détouré, et sa place sur la voie pâlit jusqu’à ce qu’on le lâche
+  (issues 1005 et 1006).
+- **Atelier : le cadran se voit plus souvent sans défiler** sur téléphone. Avec un texte
+  très agrandi, il n’éloigne plus les pièces. Ses phrases ont dix mots au plus, sans
+  « 1,5/8 de tour » (issues 1007 et 1008).
+- **Atelier : une seule mesure du trou.** Le bandeau et le panneau disent la même (issue
+  1004).
+- **Fiche : « Pourquoi ça ferme ? »** est assez grand pour un doigt d’enfant (issue 1009).
+- **Idées : l’ordre choisi est gardé** d’une visite à l’autre et voyage avec la copie de
+  secours. Un circuit gardé puis retourné se dessine retourné sur sa carte (issues 1010
+  et 1011).
+- **« Renommer » s’ouvre en entier à l’écran**, boutons compris, et la carte d’à côté ne
+  bouge plus. Un nom à moitié tapé ne se perd plus quand on change d’onglet (issues 1025
+  et 1026).
+- **« Quelle est cette pièce ? » se lit mieux au téléphone** : une réponse par rangée. La
+  grande et la petite courbe reconnues sur le gabarit s’ajoutent à la caisse d’un
+  toucher, et la feuille commence par son mode d’emploi (issues 1012, 1014, 1015 et 1016).
+- **« Mes rails » : on finit de compter avant de trouver le bilan.** Seuls le dessin et le
+  nom d’une pièce la font parler, plus le vide à côté du « − » (issues 1022 et 1023).
+- **Réglages : ce qui aide à lire et à rester au calme vient en premier** (issue 1024).
+- **Au bout du guide, « Et maintenant ? » se voit sans défiler**, juste sous « Retour au
+  circuit ». Sur un téléphone couché, s’il manque des pièces, il faut encore défiler un
+  peu (issue 1039, en partie).
+- **En rangeant, chaque image cochée dit combien de pièces et lesquelles.** La liste tient
+  sur deux colonnes sur la plupart des téléphones, et un circuit rangé le dit sur sa
+  fiche (issues 1029, 1030 et 1031).
+- **Le plan imprimé remplit sa place**, et ses numéros sont nettement plus gros (issue
+  1034).
+- **Coloriage et image en bois : les rails tout en haut du pont** ont leur trait pointillé
+  (issue 1033).
+- **« Vue douce » s’écarte du klaxon** dans la locomotive (issue 1036).
+- **L’arc-en-ciel vient aussi sur téléphone.** Quand les boutons cachent le ciel, il se
+  pose dans l’herbe, plus petit. Autour d’un petit circuit, les surprises se font plus
+  petites pour trouver leur place ; sur un écran très court, il n’y en a pas toujours
+  (issue 1037, en partie).
+- **« Jeu tranquille » vaut aussi dans « Chef de gare ».** Plus d’étoiles, de scores ni de
+  record à l’écran. Les niveaux s’ouvrent comme avant, et tout revient quand vous
+  décochez la case (issue 1038).
+- **Des mots plus justes** : « bouton » partout au lieu de « tenon », « dessin de côté »
+  sur les étiquettes, des virgules dans le bilan, « 100 % » jamais coupé, et le titre de
+  la page qui dit « Mission » ou « Rangement » (issues 1017, 1018, 1019, 1020 et 1028).
+
+### Le moteur
+
+#### Corrections
+
+- **Une longueur entre deux pièces propose d’abord le rail le plus simple.** À 17 cm, la
+  droite courte passe devant la plaque tournante (issue 1013).
+- **Coin des parents : une question trop difficile avant six ans** est devenue toute
+  simple (issue 1032).
+- **Le bilan d’une grosse caisse va deux à trois fois plus vite**, au même résultat (issue
+  1021, en partie).
+- **Un très grand circuit s’imprime environ deux fois plus vite** (issue 1035, en partie).
+- **Un nom de circuit reçu par lien** ne peut plus rendre illisible le fichier SVG (issue
+  1027).
+
+#### Préparations techniques
+
+- Trente tests de plus gardent des lignes qu’aucun ne gardait (issue 1040).
+
 ## 1.16.0 — 31 décembre 2026
 
 ### L’application

@@ -1,9 +1,9 @@
 {
-  "version": "1.16.0",
+  "version": "1.16.1",
   "date": "2026-12-31",
   "points": [
-    "Sur la fiche d’un circuit : le miroir, le coloriage, une mission à jouer et la liste pour tout ranger.",
-    "Dans l’atelier, « Boucher le trou » montre jusqu’à trois façons de fermer la voie.",
-    "Dans les Réglages, « Jeu tranquille » et « Lecture confortable »."
+    "Le plan imprimé est plus grand, et ses numéros se lisent mieux.",
+    "L’arc-en-ciel vient aussi sur téléphone, et « Jeu tranquille » vaut dans « Chef de gare ».",
+    "Au bout du guide, la mission et le rangement se voient sans défiler."
   ]
 }

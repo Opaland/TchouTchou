@@ -3,7 +3,7 @@ import { arriver, arriverAvec, jeNeLaTrouvePas } from './entree'
 import { ecrireMemoire, semerAuPremierChargement } from './memoire'
 import { nombreDePages } from './papier'
 
-/** Les constats bas du montage, du rangement, des noms et de la feuille imprimée (version 1.17.0). */
+/** Les constats bas du montage, du rangement, des noms et de la feuille imprimée (version 1.16.1). */
 
 const HUIT = 'CCDDCDDCDDMCCNGGCGGCGGLL'
 const G = { piece: 'courbe-grande', sens: 1 }
