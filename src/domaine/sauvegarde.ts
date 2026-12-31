@@ -12,6 +12,7 @@ import { resigner } from './signature'
 import type { Espace } from './validation'
 import { couperNom, decoder, LETTRES, MAX_PIECES, nomPropre } from './partage'
 import { assainirAvancement, type Avancement } from './montage'
+import { assainirRangement, type Rangement } from './rangement'
 
 /**
  * Nombre de circuits montrés dont on se souvient : deux cents appuis sur « D'autres idées ».
@@ -102,6 +103,8 @@ export interface Donnees {
   recentes: string[]
   /** Le guide de montage laissé en route ; `null` quand aucun circuit n'est en cours de montage. */
   montage: Avancement | null
+  /** Les pièces du dernier circuit monté, à remettre dans la caisse ; `null` quand il n'y a rien à ranger. */
+  rangement: Rangement | null
   /** Les circuits à ne plus proposer, le dernier écarté en tête. */
   ecartes: Circuit[]
   /** La forme des circuits montés qu'on ne garde plus : une étoile gagnée reste gagnée. */
@@ -158,6 +161,7 @@ export const DONNEES_DEFAUT: Donnees = {
   dejaVus: [],
   recentes: [],
   montage: null,
+  rangement: null,
   ecartes: [],
   montesRetires: [],
   defisReussis: [],
@@ -368,6 +372,7 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     dejaVus: migre ? [] : signatures(o.dejaVus),
     recentes: migre ? [] : familles(o.recentes),
     montage: assainirAvancement(o.montage),
+    rangement: assainirRangement(o.rangement),
     decors: assainirDecors(o.decors),
     // Relus comme des circuits gardés : mêmes règles, même méfiance.
     ecartes: favoris(Array.isArray(o.ecartes) ? o.ecartes.map((circuit: unknown) => ({ circuit })) : [], maintenant).map((f) => f.circuit),

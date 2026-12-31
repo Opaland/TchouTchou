@@ -18,6 +18,8 @@ import { tunnelsVoulus } from '../domaine/demande'
 import { encoder } from '../domaine/partage'
 import { ecouterAppuis, useDeuxGestes } from './appui'
 import { typo } from './typo'
+import { vueDouceActive } from '../domaine/vue-douce'
+import '../styles/vue-douce.css'
 import { useDecors } from './Decorer'
 import { creerScene, rendreLaCarte, webglDisponible, type EtatGare, type Reprise, type Scene3D, type Vue } from '../trois/scene'
 import { creerSon, type SonTrain } from '../trois/son'
@@ -104,6 +106,8 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue, regard }:
   // Le poste de conduite reprend là où en sont les trois boutons, et leur rend la main de même.
   const [cran, setCran] = useState<Cran>(() => ancien?.cran ?? cranDe(mouvementsReduits() ? 'arret' : 'doucement'))
   const auPupitre = vue === 'locomotive' && prefs.pupitre
+  // Contre le mal des transports. Sans choix de la famille, « moins d'animations » sur l'appareil l'allume.
+  const douce = vueDouceActive(prefs.vueDouce, mouvementsReduits())
   const [choix, setChoix] = useState(false)
   const [partition, setPartition] = useState(false)
   const [panne, setPanne] = useState(false)
@@ -248,6 +252,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue, regard }:
       toile.current.setAttribute('aria-label', vue === 'locomotive' ? 'Le circuit vu depuis la locomotive' : 'Le circuit en trois dimensions')
     }
   }, [vue, plein, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
+  useEffect(() => scene.current?.definirDouce(douce), [douce, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
   useEffect(() => scene.current?.definirAllure(allure), [allure, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
   useEffect(() => scene.current?.definirManette(auPupitre ? cran : null), [auPupitre, cran, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine])
   // Laissé mort sur son élan, un train ne repart pas tout seul quand on revient aux trois boutons.
@@ -714,6 +719,12 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue, regard }:
               <button type="button" className="vers-pupitre" aria-pressed={auPupitre} aria-label="Pupitre : poste de conduite" title={auPupitre ? 'Revenir aux trois boutons' : 'Conduire avec le compteur et la manette'} onClick={() => garder({ pupitre: !prefs.pupitre })}>
                 <Icone nom="compteur" />
                 <span>Pupitre</span>
+              </button>
+            )}
+            {vue === 'locomotive' && (
+              <button type="button" className="vers-pupitre vers-vue-douce" aria-pressed={douce} aria-label="Vue douce" title={douce ? 'Revenir à la vue ordinaire' : 'Pour ne pas avoir mal au cœur'} onClick={() => garder({ vueDouce: !douce })}>
+                <Icone nom="escargot" />
+                <span>{typo('Vue douce')}</span>
               </button>
             )}
             <button type="button" className="avertisseur" aria-label={loco.id === 'grandeVitesse' ? 'Deux tons : avertisseur du train' : `${loco.avertisseur} du train`} onClick={avertir}>

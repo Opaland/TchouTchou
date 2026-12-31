@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useJeu } from './jeu/etat'
 import { dernierAjout, useMagasin, type Onglet } from './etat/magasin'
 import { oublierPlace, rendrePlace, retenirPlace } from './etat/place'
+import { rangerRecompenses, useJeuTranquille } from './etat/jeuTranquille'
 import { accorder } from './etat/retour'
 import { nommerEcran } from './etat/titre'
 import { Atelier } from './vues/Atelier'
@@ -39,6 +40,11 @@ export function App() {
   const jouer = useJeu((s) => s.jouer)
   // Atelier ou circuit ouvert : un écran de travail, où le menu se range.
   const range = atelier || defis || collection || reves || croiser || ouvert !== null
+  // « Jeu tranquille » : un défi ou la collection encore ouverts se referment avant d'être peints.
+  const tranquille = useJeuTranquille()
+  useLayoutEffect(() => {
+    if (tranquille) rangerRecompenses()
+  }, [tranquille, atelier, defis, collection])
   // Le bouton « retour » du téléphone : l'historique repart d'accord avec ce qui est ouvert.
   useEffect(accorder, [])
   // Des pièces ajoutées depuis la fiche : les idées sont cherchées de nouveau, et ce qui est entré dans la caisse se dit en haut
@@ -55,21 +61,23 @@ export function App() {
       }),
     [],
   )
+  // Le même circuit, retourné ou renommé, n'est pas un nouvel écran : la page reste où elle est.
+  const ficheOuverte = ouvert?.id ?? null
   // Chaque écran s'ouvre par le haut, même si l'on vient du bas d'une liste ; seul le retour d'une fiche rend sa place à la liste.
   useEffect(() => {
     // De retour sur la planche, elle se replace elle-même sur la vignette ouverte.
-    const planche = collection && !ouvert && !atelier && useMagasin.getState().vignette !== null
+    const planche = collection && ficheOuverte === null && !atelier && useMagasin.getState().vignette !== null
     const ajoute = parLeHaut.current
     parLeHaut.current = false
     if (ajoute) oublierPlace()
-    const veille = !ouvert && !atelier && !planche ? rendrePlace(laListe({ onglet, defis, collection, reves, croiser })) : null
+    const veille = ficheOuverte === null && !atelier && !planche ? rendrePlace(laListe({ onglet, defis, collection, reves, croiser })) : null
     // De retour sur un onglet : ce qui n'a pas servi ne servira plus.
-    if (!ouvert && !atelier && !defis && !collection && !reves && !croiser) oublierPlace()
+    if (ficheOuverte === null && !atelier && !defis && !collection && !reves && !croiser) oublierPlace()
     if (!veille && !planche) window.scrollTo(0, 0)
     // La carte ne reprend pas le focus : il va au titre, juste au-dessus du message.
     if (ajoute) document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
     return veille ?? undefined
-  }, [onglet, ouvert, atelier, defis, collection, reves, croiser])
+  }, [onglet, ficheOuverte, atelier, defis, collection, reves, croiser])
   useEffect(() => {
     nommerEcran(pieceOuverte && (ouvert || onglet === 'idees') ? 'Ma pièce' : atelier ? 'L’atelier' : ouvert ? ouvert.nom : defis ? 'Les défis' : collection ? 'Ma collection' : reves ? 'Circuits de rêve' : croiser ? 'Croiser deux trains' : ONGLETS.find((o) => o.id === onglet)?.nom)
   }, [onglet, ouvert, atelier, defis, collection, reves, croiser, pieceOuverte])

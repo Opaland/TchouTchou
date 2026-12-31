@@ -13,6 +13,8 @@ import { useSaisies } from '../etat/saisies'
 import { CopieDonnees } from './CopieDonnees'
 import { EtoilesDuJeu } from './EtoilesDuJeu'
 import { InstallerReglages } from './Installer'
+import { JeuTranquille } from './JeuTranquille'
+import { LectureConfortable } from './LectureConfortable'
 import { PorteAdulte } from './PorteAdulte'
 import { typo } from './typo'
 import { Version } from './Version'
@@ -405,6 +407,12 @@ function ReglagesOuverts() {
 
       <h2>Au calme</h2>
       <Calme />
+
+      <h2>Pour mieux lire</h2>
+      <LectureConfortable />
+
+      <h2>Sans rien à gagner</h2>
+      <JeuTranquille />
 
       <h2>La nouvelle vue en relief</h2>
       <NouvelleVue />

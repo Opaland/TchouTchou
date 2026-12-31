@@ -1,0 +1,10 @@
+/* Les aides de l'atelier (« Boucher le trou », le cadran) : dans la colonne du plan s'il y a la hauteur, sinon sous les outils. */
+.colonne-atelier { flex: 1 0 4.9rem; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.4rem; }
+.colonne-atelier > .histoire { flex: none; }
+.aides-atelier .bouton { min-height: 3.75rem; }
+.aides-a-cote { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr)); gap: 0.4rem; }
+/* Quatre boutons tiennent dans la hauteur du plan, même quand les deux tiroirs la raccourcissent. */
+.aides-a-cote .bouton { flex-direction: column; justify-content: center; gap: 0; padding: 0.1rem 0; font-size: 0.8rem; line-height: 1.1; text-align: center; }
+.aides-dessous { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 0.6rem; }
+.aides-dessous .bouton { padding: 0.3rem 0.6rem; line-height: 1.15; font-size: 0.95rem; }
+@media print { .aides-atelier { display: none; } }

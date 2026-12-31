@@ -3,7 +3,8 @@ import { Coeur } from './Coeur'
 import { useRetour } from '../etat/retour'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { nomVisible } from '../domaine/caisses'
-import type { Catalogue, Circuit } from '../domaine/circuit'
+import { longueurDeVoie, type Catalogue, type Circuit } from '../domaine/circuit'
+import { direMetres, ranger, type Tri } from '../domaine/notes'
 import { pasEmployees, totalUtile } from '../domaine/couverture'
 import { borner, type Voulu } from '../domaine/demande'
 import { estEcarte } from '../domaine/ecartes'
@@ -25,6 +26,7 @@ import { BoutonDefis } from './Defis'
 import { Icone } from './Icone'
 import { Bilan, Contient, DemandeAjustee, direAvecLeRail, JeVeux, RienAvecDemande, RienDeCetteTaille, type Explication, revoirLesMontes } from './JeVeux'
 import { MaPiece } from './MaPiece'
+import { Notes, TriIdees } from './NotesCircuit'
 import { BOITE_PLEINE, MarqueMonte } from './Monte'
 import { PlanAnime } from './PlanAnime'
 import { Plan2D } from './Plan2D'
@@ -67,11 +69,13 @@ interface CarteIdee {
   vedette: boolean
   /** « Je veux… », bornée à la caisse. */
   demande: Voulu
+  /** Idées rangées : chaque carte dit alors sa longueur et ses notes. Sinon la première seule porte ses notes, pour des cartes courtes. */
+  tri: Tri
   /** Vrai s'il faut ignorer cet appui sur le plan : le focus vient d'y arriver, et la touche servait à autre chose. */
   ignore: (e: MouseEvent) => boolean
 }
 
-function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande, ignore }: CarteIdee) {
+function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande, tri, ignore }: CarteIdee) {
   const { basculerFavori, ouvrir, oublies } = useMagasin()
   const inventaire = useCaisseDesAppuis(cat)
   const { place } = usePose(p.circuit, cat, piece, largeur)
@@ -115,10 +119,13 @@ function Idee({ p, garde, cat, piece, largeur, rails, plein, vedette, demande, i
       <div className="resume">
         <h2>{typo(p.etiquette)}</h2>
         <p className="mesures-idee">
-          {typo(`${p.rails} rails sur ${rails}${appuis ? ` et ${appuis}` : ''}`)},{' '}
+          {typo(`${p.rails} rails sur ${rails}${appuis ? ` et ${appuis}` : ''}${tri === 'ordre' ? '' : `, ${direMetres(longueurDeVoie(p.circuit, cat))} de voie`}`)},{' '}
           {place ? `${taille(place.largeur, place.profondeur)} une fois posé` : taille(p.emprise.largeur, p.emprise.profondeur)}
         </p>
-        <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
+        <div className="niveau-et-notes">
+          <p className={`niveau n${p.difficulte}`}>{DIFFICULTES[p.difficulte]}</p>
+          {(vedette || tri !== 'ordre') && <Notes court circuit={p.circuit} cat={cat} />}
+        </div>
         <Contient circuit={p.circuit} cat={cat} demande={demande} />
         {monte ? <MarqueMonte monte={monte} court /> : p.dejaVue ? <span className="marque">Déjà vu</span> : null}
         {garde && garde.circuit.nom !== p.etiquette && <p className="deja-garde">{typo(`Déjà gardé : ${garde.circuit.nom}`)}</p>}
@@ -175,6 +182,9 @@ function abandonner() {
   enAttente = 0
   numero++
 }
+
+/** L'ordre choisi pour lire les idées : le temps de la visite, il vaut encore au retour d'une fiche. */
+let triRetenu: Tri = 'ordre'
 
 /** L'avis de boîte pleine d'une carte : toujours là pour être annoncé, et amené à l'écran quand il parle. */
 function AvisPlein({ dit }: { dit: boolean }) {
@@ -257,11 +267,13 @@ export function Idees() {
   if (range.lot !== propositions) {
     setRange({ lot: propositions, montes: new Set((propositions ?? []).filter((p) => gardes.get(signature(p.circuit))?.monte).map((p) => p.circuit.id)) })
   }
+  const [tri, setTri] = useState<Tri>(triRetenu)
   const idees = useMemo(() => {
     const avecGarde = (propositions ?? []).filter((p) => !estEcarte(ecartes, p.circuit)).map((p) => ({ p, garde: gardes.get(signature(p.circuit)) }))
     const montres = neufs && totalVoie(inventaire, cat) > 0 ? avecGarde.filter((i) => !i.garde?.monte) : avecGarde
-    return [...montres.filter((i) => !range.montes.has(i.p.circuit.id)), ...montres.filter((i) => range.montes.has(i.p.circuit.id))]
-  }, [propositions, gardes, ecartes, neufs, inventaire, cat, range])
+    const parDefaut = [...montres.filter((i) => !range.montes.has(i.p.circuit.id)), ...montres.filter((i) => range.montes.has(i.p.circuit.id))]
+    return ranger(parDefaut, tri, (i) => i.p.circuit, cat)
+  }, [propositions, gardes, ecartes, neufs, inventaire, cat, range, tri])
   // Caisse sans rails : plutôt qu'un écran vide, des circuits pour un coffret courant, et on le dit.
   const essai = totalVoie(inventaire, cat) === 0
   // Sans caisse, « Je veux… » n'est pas là : sa case ne doit pas agir en cachette.
@@ -535,6 +547,7 @@ export function Idees() {
                 // La boîte est pleine : « Garder » le dit ici, près de la carte touchée, au lieu de ne rien faire.
                 plein={marquage?.sens === 'plein' && marquage.id === p.circuit.id}
                 demande={demande}
+                tri={tri}
                 ignore={ignore}
               />
               {rang === 0 && (
@@ -542,7 +555,21 @@ export function Idees() {
                   <Surprise caisse={caisse} cotes={cotes} cat={cat} essai={essai} recherche={recherche} />
                 </li>
               )}
-              {rang === 0 && outils && <li className="entre-idees">{outils}</li>}
+              {/* Sous le premier circuit : au-dessus, le choix de l'ordre pousserait le train qui roule sous le menu. */}
+              {rang === 0 && (outils || idees.length > 1) && (
+                <li className="entre-idees avec-tri">
+                  {outils}
+                  {idees.length > 1 && (
+                    <TriIdees
+                      tri={tri}
+                      choisir={(t) => {
+                        triRetenu = t
+                        setTri(t)
+                      }}
+                    />
+                  )}
+                </li>
+              )}
               </Fragment>
             ))}
           </ul>

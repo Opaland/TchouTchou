@@ -1,0 +1,38 @@
+/* « Quelle est cette pièce ? », dans « Mes rails » (issue 81). */
+.quelle-piece summary { min-height: max(3.35rem, 60px); font-size: 1.1rem; color: var(--vert); }
+.quelle-corps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; overflow-wrap: break-word; }
+.quelle-corps h3 { margin: 0.4rem 0 0; font-size: 1.05rem; line-height: 1.2; color: var(--vert); }
+.quelle-corps p { max-width: 34rem; }
+.quelle-corps small { display: block; color: var(--sourd); }
+.quelle-mesure { display: grid; gap: 0.2rem; }
+.quelle-mesure label { font-weight: 700; }
+.quelle-mesure input { width: min(8rem, 60vw); min-height: max(3.35rem, 60px); padding: 0 0.6rem; border: 2px solid #6f8a7c; border-radius: 0.6rem; background: var(--blanc); font-size: 1.25rem; font-weight: 700; }
+.quelle-mot { font-weight: 700; }
+.quelle-mot:empty { position: absolute; }
+.quelle-liste { display: grid; gap: 0.4rem; }
+.quelle-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; padding: 0.35rem 0.5rem; background: var(--blanc); border: 2px solid #d5e4da; border-radius: 0.9rem; }
+.quelle-liste .picto { flex: none; }
+.quelle-liste .bouton { margin-left: auto; min-height: max(3.35rem, 60px); }
+.quelle-nom { flex: 1 1 9rem; min-width: 0; line-height: 1.2; }
+
+.gabarit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.gabarit .actions { margin-top: 0; }
+.gabarit-apercu { display: grid; gap: 0.6rem; max-width: 34rem; }
+.gabarit-apercu li { display: grid; gap: 0.2rem; }
+.gabarit-apercu svg { display: block; height: auto; }
+.gabarit-apercu path { fill: #f3e3c2; stroke: var(--bois-fonce); stroke-width: 1.5; }
+
+/* La feuille : seule sur le papier, et au millimètre. */
+.gabarit-feuille { display: none; }
+@page gabarit { margin: 10mm; }
+@media print {
+  html[data-imprime='gabarit'] body > :not(.gabarit-feuille) { display: none !important; }
+  html[data-imprime='gabarit'] .gabarit-feuille { display: block; page: gabarit; background: white; color: black; font-size: 10pt; line-height: 1.3; }
+  .gabarit-feuille p { margin: 0 0 1.5mm; }
+  .gabarit-feuille .gabarit-titre { font-size: 14pt; font-weight: 700; }
+  /* La largeur vient du dessin, en millimètres : rien ne doit la réduire. */
+  .gabarit-feuille svg { display: block; max-width: none; flex: none; }
+  .gabarit-feuille path { fill: none; stroke: black; stroke-width: 0.3; }
+  .gabarit-regle { margin-bottom: 4mm; }
+  .gabarit-courbe { break-inside: avoid; margin-bottom: 4mm; }
+}

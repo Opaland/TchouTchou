@@ -7,7 +7,7 @@ import type { Brouillon } from './sauvegarde'
  * une longue suite de gestes sur un circuit de 600 pièces reste légère.
  */
 
-export type Quoi = 'pose' | 'retrait' | 'fin' | 'effacer'
+export type Quoi = 'pose' | 'retrait' | 'fin' | 'raccord' | 'effacer'
 export type Sens = 'annuler' | 'refaire'
 
 export interface Pas {
@@ -129,6 +129,7 @@ export function direPas(pas: Pas, sens: Sens): string {
   const verbe = sens === 'annuler' ? 'Annulé' : 'Refait'
   if (pas.quoi === 'effacer') return `${verbe} : « Tout effacer ».`
   if (pas.quoi === 'fin') return `${verbe} : « Finir tout seul ».`
+  if (pas.quoi === 'raccord') return `${verbe} : « Boucher le trou ».`
   const pieces = pas.quoi === 'retrait' ? pas.avant : pas.apres
   return `${verbe} : ${pas.quoi} (${nomPose(pieces) ?? `${pieces.length} ${pieces.length > 1 ? 'pièces' : 'pièce'}`}).`
 }

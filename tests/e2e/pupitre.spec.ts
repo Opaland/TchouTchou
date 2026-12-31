@@ -160,7 +160,7 @@ for (const [largeur, hauteur] of [[320, 568], [360, 640], [360, 740], [390, 844]
     if (plein) await page.getByRole('button', { name: 'Plein écran' }).click()
     await page.locator('.scene').scrollIntoViewIfNeeded()
     const boites = await page.locator('.scene').evaluate((s) =>
-      ['.compteur', '.manette', '.vers-pupitre', '.avertisseur', '.voyage', '.va-gare', '.mini-carte', ...Array.from(s.querySelectorAll('.rond'), (_, i) => `.rond:nth-of-type(${i + 1})`)].map((q) => {
+      ['.compteur', '.manette', '.vers-pupitre:not(.vers-vue-douce)', '.vers-vue-douce', '.avertisseur', '.voyage', '.va-gare', '.mini-carte', ...Array.from(s.querySelectorAll('.rond'), (_, i) => `.rond:nth-of-type(${i + 1})`)].map((q) => {
         const b = s.querySelector(q)!.getBoundingClientRect()
         return { q, g: b.left, d: b.right, h: b.top, b: b.bottom }
       }),
@@ -172,7 +172,7 @@ for (const [largeur, hauteur] of [[320, 568], [360, 640], [360, 740], [390, 844]
       for (const c of boites) if (a.q < c.q) expect(Math.min(a.d, c.d) - Math.max(a.g, c.g) > 1 && Math.min(a.b, c.b) - Math.max(a.h, c.h) > 1, `${a.q} et ${c.q}`).toBe(false)
     }
     // Un doigt de quatre ans : la poignée comme les autres crans, le klaxon, « Pupitre » et « Gare ».
-    for (const q of [...[-1, 0, 1, 2, 3].map((c) => `.manette [data-cran="${c}"]`), '.avertisseur', '.vers-pupitre', '.va-gare']) {
+    for (const q of [...[-1, 0, 1, 2, 3].map((c) => `.manette [data-cran="${c}"]`), '.avertisseur', '.vers-pupitre:not(.vers-vue-douce)', '.vers-vue-douce', '.va-gare']) {
       const b = (await page.locator(q).boundingBox())!
       expect(Math.min(b.width, b.height), q).toBeGreaterThanOrEqual(60)
     }

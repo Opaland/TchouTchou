@@ -6,6 +6,7 @@ import { RANGEMENT, type Inventaire } from '../domaine/pieces'
 import type { Cause } from '../domaine/solveur'
 import { bornes, davantage, moins, TAILLE_MIN, tailleMax } from '../domaine/taille'
 import { totalUtile } from '../domaine/couverture'
+import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { Picto } from './Picto'
 import { typo } from './typo'
@@ -162,6 +163,7 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
   const max = tailleMax(totalUtile(inventaire, cat))
   const posee = Object.keys(demande).length > 0
   const { neufs, definirNeufs, grand, definirGrand, taille } = useMagasin()
+  const tranquille = useJeuTranquille()
   // Rien de monté encore : la question ne se pose pas.
   const desMontes = useMagasin((s) => s.favoris.some((f) => f.monte))
   const sujet = grand ? `le plus grand circuit possible${neufs ? ', jamais monté' : ''}` : taille !== null ? `un circuit ${neufs ? 'jamais monté ' : ''}d’${direTaille(taille, max)}` : neufs && 'un circuit jamais monté'
@@ -207,7 +209,7 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
             Le plus grand circuit possible
           </label>
           <Taille max={max} />
-          {(desMontes || neufs) && (
+          {((desMontes && !tranquille) || neufs) && (
             <label className="case">
               <input type="checkbox" checked={neufs} onChange={(e) => definirNeufs(e.currentTarget.checked)} />
               Seulement des circuits jamais montés

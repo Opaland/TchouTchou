@@ -49,9 +49,15 @@ export function couperNom(nom: string, max: number): string {
   return Array.from(nom.replace(/\p{Surrogate}/gu, '')).slice(0, max).join('')
 }
 
-/** Un nom sans espaces autour, borné à 60 caractères entiers (ou à `max`). */
+/** Ce qui ne se voit pas et dérange : un sens d'écriture forcé retourne la suite de la page, un espace de largeur nulle fait deux noms pareils. */
+const INVISIBLES = /[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff\p{Surrogate}]/gu
+/** De quoi voir quelque chose : ni un espace, ni un liant d'émoji, ni un accent seul, ni une lettre blanche. */
+const VISIBLE = /[^\s\p{Cc}\p{Cf}\p{M}\u115f\u1160\u2800\u3164\uffa0]/u
+
+/** Un nom sur une ligne, sans caractère invisible ni espace autour, borné à 60 caractères entiers (ou à `max`). Vide si rien ne s'en voit. */
 export function nomPropre(nom: string, max = 60): string {
-  return couperNom(nom.replace(/\p{Surrogate}/gu, '').trim(), max)
+  const propre = couperNom(nom.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').replace(INVISIBLES, '').trim(), max)
+  return VISIBLE.test(propre) ? propre : ''
 }
 
 /** Fragment d'adresse qui rouvre le circuit sur un autre appareil. */

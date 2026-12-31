@@ -8,13 +8,17 @@ import { catalogue, COFFRETS, indexer, longueurAffichee, RANGEMENT, totalVoie } 
 import { useMagasin } from '../etat/magasin'
 import { memeCaisse, useComptage } from '../etat/comptage'
 import { MEME_ENDROIT, sansRepetition, useDeuxGestes, useFocusRecu, useSansDoubleAppui } from './appui'
+import { BilanCaisse } from './BilanCaisse'
 import { ChampNombre } from './ChampNombre'
 import { suivreBarre } from './barreCollee'
 import { Caisses, EnvoyerCaisse, type GestesCaisses } from './Caisses'
 import { ComptagePhoto } from './ComptagePhoto'
+import { Etiquettes } from './Etiquettes'
 import { Icone } from './Icone'
 import { AccesInstaller } from './Installer'
+import { Nommer, useSaitNommer } from './Nommer'
 import { Picto } from './Picto'
+import { QuellePiece } from './QuellePiece'
 import { typo } from './typo'
 
 function pluriel(n: number, mot: string): string {
@@ -76,6 +80,7 @@ export function Inventaire() {
   const rails = totalVoie(inventaire, index)
   const tout = Object.values(inventaire).reduce((s, q) => s + q, 0)
   const vehicules = totalMateriel(materiel)
+  const saitNommer = useSaitNommer()
   const comptage = useComptage()
   const { caisseProposee, lienIllisible, repondreCaisse } = useMagasin()
   const bandeau = useRef<HTMLParagraphElement>(null)
@@ -220,7 +225,20 @@ export function Inventaire() {
   // Le bouton « retour » du téléphone referme le comptage par photos ; ce qui est en cours y reste.
   useRetour(parPhoto, comptage.fermer)
 
+  // Les étiquettes à imprimer : au retour, le bouton qui y menait est à l'écran et garde le clavier.
+  const [etiquettes, setEtiquettes] = useState(false)
+  const versEtiquettes = useRef<HTMLButtonElement>(null)
+  const sortiDesEtiquettes = useRef(false)
+  useEffect(() => {
+    if (!etiquettes && sortiDesEtiquettes.current) {
+      versEtiquettes.current?.scrollIntoView({ block: 'center' })
+      versEtiquettes.current?.focus({ preventScroll: true })
+    }
+    sortiDesEtiquettes.current = etiquettes
+  }, [etiquettes])
+
   if (parPhoto) return <ComptagePhoto />
+  if (etiquettes) return <Etiquettes fermer={() => setEtiquettes(false)} />
 
   // Vider la caisse emporte aussi les trains, comptés bien plus bas dans la page : le bandeau le dit.
   const partis = !toutAnnule && vehicules === 0 && materielAvant !== null ? totalMateriel(materielAvant) : 0
@@ -448,6 +466,8 @@ export function Inventaire() {
       <p className="cache annonce-nombre" role="status">
         {annonce}
       </p>
+      {saitNommer && <p className="note">{typo('Touchez le dessin d’une pièce : elle dit son nom. Cela ne change pas son nombre.')}</p>}
+      <QuellePiece pieces={pieces} cotes={cotes} inventaire={inventaire} ajouter={(p) => compter(p.id, p.nom, (inventaire[p.id] ?? 0) + 1)} />
       {RANGEMENT.map((rayon, r) => (
         <div key={rayon.nom} className="rayon">
           <h3 id={`rayon-${r}`}>{rayon.nom}</h3>
@@ -460,11 +480,13 @@ export function Inventaire() {
               const longueur = longueurAffichee(p)
               return (
                 <li key={p.id} className={q > 0 ? 'piece' : 'piece vide'}>
-                  <Picto id={p.id} />
-                  <span className="nom">
-                    {p.nom}
-                    {longueur && <small>{typo(longueur)}</small>}
-                  </span>
+                  <Nommer id={p.id} nom={p.nom}>
+                    <Picto id={p.id} />
+                    <span className="nom">
+                      {p.nom}
+                      {longueur && <small>{typo(longueur)}</small>}
+                    </span>
+                  </Nommer>
                   <span className="compteur">
                     {/* À zéro, éteint par `aria-disabled` : un bouton `disabled` perd le focus du clavier. */}
                     <button type="button" aria-label={`Retirer une pièce : ${p.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && compter(p.id, p.nom, q - 1)}>
@@ -499,11 +521,13 @@ export function Inventaire() {
           const q = materiel[v.id]
           return (
             <li key={v.id} className={q > 0 ? 'vehicule' : 'vehicule vide'}>
-              <Picto id={v.id} />
-              <span className="nom">
-                {v.titre}
-                {v.precision && <small> {v.precision}</small>}
-              </span>
+              <Nommer id={v.id} nom={v.nom}>
+                <Picto id={v.id} />
+                <span className="nom">
+                  {v.titre}
+                  {v.precision && <small> {v.precision}</small>}
+                </span>
+              </Nommer>
               <span className="compteur">
                 <button type="button" aria-label={`Retirer un véhicule : ${v.nom}`} aria-disabled={q === 0 || undefined} onClick={() => q > 0 && compterVehicule(v.id, v.nom, q - 1)}>
                   −
@@ -526,6 +550,8 @@ export function Inventaire() {
         )}
       </p>
 
+      {rails > 0 && <BilanCaisse inventaire={inventaire} cotes={cotes} />}
+
       <h2>Autre façon de compter</h2>
       <div className="actions">
         <button type="button" className="bouton" onClick={comptage.ouvrir}>
@@ -534,6 +560,19 @@ export function Inventaire() {
         </button>
       </div>
       <p className="note">{typo('Une analyse par photo est un service payant, à part de l’application : elle demande une clé, à saisir dans Réglages.')}</p>
+
+      {tout > 0 && (
+        <>
+          <h2>Ranger les rails</h2>
+          <div className="actions">
+            <button type="button" className="bouton vers-etiquettes" ref={versEtiquettes} onClick={() => setEtiquettes(true)}>
+              <Icone nom="caisse" />
+              Étiquettes pour les bacs
+            </button>
+          </div>
+          <p className="note">{typo('Une planche à imprimer et à découper : le dessin de chaque rail à sa vraie taille, et combien il y en a.')}</p>
+        </>
+      )}
 
       <EnvoyerCaisse />
 

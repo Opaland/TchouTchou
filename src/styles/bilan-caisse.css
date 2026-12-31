@@ -1,0 +1,11 @@
+/* Le bilan de la caisse, dans « Mes rails » (issue 78). */
+.bilan-caisse { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; overflow-wrap: break-word; }
+.bilan-caisse h3 { margin: 0.4rem 0 0; font-size: 1.05rem; line-height: 1.2; color: var(--vert); }
+.bilan-caisse p { max-width: 34rem; }
+.bilan-caisse .actions { margin-top: 0; }
+.bilan-caisse-titre { font-weight: 700; font-size: 1.1rem; }
+.bilan-caisse-mot:empty { position: absolute; }
+.bilan-caisse-liste { display: grid; gap: 0.4rem; }
+.bilan-caisse-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
+.bilan-caisse-liste .picto { flex: none; }
+.bilan-caisse-liste span { flex: 1 1 9rem; min-width: 0; }

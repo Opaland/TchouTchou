@@ -1,0 +1,9 @@
+/* La fiche d'un circuit : ce qui se joue et s'explique, après ce qu'il faut sortir. */
+.pour-jouer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.pour-jouer > h2 { margin: 0; }
+.pour-jouer > .actions { margin-top: 0; }
+@media print {
+  .pour-jouer { display: none; }
+  /* Sur la feuille, la pièce reste sous le plan : ce qui la précède à l'écran passe après elle. */
+  .fiche > :is(.il-manque, .annulation, .a-sortir, .liste-pieces, .compte, .pied-impression) { order: 1; }
+}
