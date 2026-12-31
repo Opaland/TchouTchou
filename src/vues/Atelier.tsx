@@ -3,7 +3,7 @@ import { delaiDappui, DELAI_GARDE, sansRepetition, useDeuxGestes } from './appui
 import { useCarillonDefi } from './carillon'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
-import { bilan, blocDe, caisseAtelier, completer, dernierBloc, enlever, gestesMaison, possibilites, railPres, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
+import { bilan, blocDe, caisseAtelier, completer, dansLeTrou, dernierBloc, enlever, gestesMaison, nomPose, possibilites, railPres, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
 import type { Circuit, Element } from '../domaine/circuit'
 import { manqueAuDefi, titreDefi } from '../domaine/defis'
 import { direPas, prochain, railDuPas, type Sens } from '../domaine/historique'
@@ -11,6 +11,9 @@ import { catalogue, indexer } from '../domaine/pieces'
 import { NOM_MAX } from '../domaine/sauvegarde'
 import { ATELIER, brouillonEnCours, decorsEmportes, useMagasin } from '../etat/magasin'
 import { direSansPlace } from '../domaine/decor-suit'
+import { AidesAtelier, ColonneAtelier, DessinTrou, useAidesEnColonne } from './AidesAtelier'
+import { BoucherTrou } from './BoucherTrou'
+import { BoutonCadran, PourquoiCaFerme } from './Cadran'
 import { cm } from './Idees'
 import { Icone } from './Icone'
 import { BOITE_PLEINE } from './Monte'
@@ -18,6 +21,8 @@ import { Picto } from './Picto'
 import { ImageDefi } from './ImageDefi'
 import { Plan2D } from './Plan2D'
 import { PlanAnime } from './PlanAnime'
+import { TapisAJeter } from './TapisAJeter'
+import { clac } from './clac'
 import { typo } from './typo'
 
 /**
@@ -131,6 +136,14 @@ export function Atelier() {
   // Le nombre de pièces que « Finir tout seul » vient d'ajouter : elles se retirent d'un seul geste.
   const [ajoutees, setAjoutees] = useState(0)
   const [cherche, setCherche] = useState(false)
+  // Une aide ouverte prend la place de la palette ; le « retour » du téléphone la referme.
+  const [panneau, setPanneau] = useState<'trou' | 'tour' | null>(null)
+  const aidesEnColonne = useAidesEnColonne(maison.length > 0)
+  const fermerPanneau = () => {
+    setPanneau(null)
+    requestAnimationFrame(() => page.current?.querySelector<HTMLElement>(`[data-aide="${panneau}"]`)?.focus({ preventScroll: true }))
+  }
+  useRetour(panneau !== null, fermerPanneau)
   const minuterie = useRef<number | undefined>(undefined)
   const ouvrier = useRef<Worker | null>(null)
   useEffect(
@@ -221,6 +234,7 @@ export function Atelier() {
   const agir = (geste: () => void) => {
     setReponse(null)
     setAjoutees(0)
+    setPanneau(null)
     geste()
   }
   /** Choisit un rail ; une paire se choisit par sa seconde moitié, là où l'on pose. */
@@ -231,6 +245,9 @@ export function Atelier() {
     poser(pieces, choisi)
     setVise(choisi + pieces.length)
   }
+  /** « Boucher le trou » suit « Finir tout seul » : pas dans un défi, dont il donnerait la réponse, ni au milieu de la voie. */
+  const aUnTrou = n > 0 && !ferme && !defi && !enChoix
+  const trouOuvrable = aUnTrou && etat.etat === 'ouvert' && !cherche
   /** Un rail touché sur le plan, avec une vingtaine de pixels autour de la voie : la largeur d'un doigt d'enfant. */
   const toucher =
     n < 2 || cherche
@@ -238,17 +255,35 @@ export function Atelier() {
       : (ou: { x: number; y: number }, mmParPx: number) => {
           const rang = railPres(elements, cat, ou, Math.max(cotes.largeur * 1.5, 22 * mmParPx))
           if (rang !== null) choisir(rang)
+          else if (trouOuvrable && dansLeTrou(elements, cat, ou, 22 * mmParPx)) setPanneau('trou')
         }
-  const retirerIci = () => {
-    if (!railChoisi) return
-    const reste = enlever(elements, railChoisi[0])
-    enleverRail(railChoisi[0])
-    setVise(reste.elements.length > 0 ? reste.choisi : null)
+  const enleverIci = (rang: number) => {
+    const reste = enlever(elements, rang)
+    enleverRail(rang)
+    setVise(enChoix && reste.elements.length > 0 ? reste.choisi : null)
   }
-  const conclure = (suite: Element[] | null) => {
+  const retirerIci = () => {
+    if (railChoisi) enleverIci(railChoisi[0])
+  }
+  /** Le rail sous le doigt, d'un peu plus près que pour le choisir : à côté de la voie, la page doit pouvoir défiler. */
+  const railATirer = cherche
+    ? undefined
+    : (ou: { x: number; y: number }, mmParPx: number) => {
+        const rang = railPres(elements, cat, ou, Math.max(cotes.largeur * 0.75, 16 * mmParPx))
+        return rang === null ? null : { rang, pieces: elements.slice(...blocDe(elements, rang)) }
+      }
+  /** Un rail tiré hors du tapis retombe dans la caisse. « Annuler » le remet à sa place. */
+  const jeter = (rang: number) =>
+    agir(() => {
+      const pieces = elements.slice(...blocDe(elements, rang))
+      enleverIci(rang)
+      clac()
+      setReponse({ texte: typo(`Dans la caisse : ${nomPose(pieces) ?? 'ce rail'}.`), echec: false })
+    })
+  const conclure = (suite: Element[] | null, quoi: 'fin' | 'raccord' = 'fin') => {
     setCherche(false)
     if (suite && suite.length > 0) {
-      poser(suite, undefined, 'fin')
+      poser(suite, undefined, quoi)
       setAjoutees(suite.length)
       setReponse({ texte: `J’ai ajouté ${suite.length} ${suite.length > 1 ? 'pièces' : 'pièce'}.`, echec: false })
     } else if (!suite) {
@@ -329,6 +364,43 @@ export function Atelier() {
         </button>
       ))}
     </div>
+  )
+  const cadran = panneau === null && n > 0 && <BoutonCadran elements={elements} cat={cat} court={aidesEnColonne > 0} ouvrir={() => !cherche && setPanneau('tour')} />
+  const boucher = panneau === null && aUnTrou && (
+    <button
+      type="button"
+      className="bouton"
+      data-aide="trou"
+      aria-disabled={!trouOuvrable}
+      onClick={() => {
+        if (trouOuvrable) agir(() => setPanneau('trou'))
+        else if (!cherche) setReponse({ texte: 'Retire d’abord une pièce.', echec: false })
+      }}
+    >
+      <DessinTrou />
+      Boucher le trou
+    </button>
+  )
+  // Le cadran d'abord : il se regarde en posant les rails. Le trou, lui, se touche aussi sur le plan.
+  const colonne =
+    aidesEnColonne > 0 ? (
+      <ColonneAtelier>
+        {(cadran || (aidesEnColonne > 1 && boucher)) && (
+          <AidesAtelier colonne>
+            {cadran}
+            {aidesEnColonne > 1 && boucher}
+          </AidesAtelier>
+        )}
+        {histoire}
+      </ColonneAtelier>
+    ) : (
+      histoire
+    )
+  const dessous = aidesEnColonne < 2 && ((aidesEnColonne === 0 && cadran) || boucher) && (
+    <AidesAtelier>
+      {aidesEnColonne === 0 && cadran}
+      {boucher}
+    </AidesAtelier>
   )
   // Éteints sans `disabled` : au clavier, le bouton qu'on vient d'épuiser garde le focus.
   const rienARetirer = n === 0 || cherche || choisi === -1
@@ -452,7 +524,7 @@ export function Atelier() {
             <>
               <div className="plan-et-gestes">
                 <div className="tapis">{plan}</div>
-                {histoire}
+                {colonne}
               </div>
               <div className="actions suite-defi">
                 <button type="button" className="bouton principal" ref={garder} onClick={fermerAtelier}>
@@ -469,16 +541,16 @@ export function Atelier() {
           {(plan, bouton) => (
             <>
               <div className="plan-et-gestes">
-                <div className="tapis">{plan}</div>
-                {histoire}
+                <TapisAJeter rail={railATirer} jeter={jeter}>{plan}</TapisAJeter>
+                {colonne}
               </div>
-              {formulaire(bouton)}
+              {panneau ? bouton : formulaire(bouton)}
             </>
           )}
         </PlanAnime>
       ) : (
       <div className="plan-et-gestes">
-        <div className="tapis">
+        <TapisAJeter rail={railATirer} jeter={jeter}>
           <Plan2D
             circuit={circuit}
             cat={cat}
@@ -492,11 +564,17 @@ export function Atelier() {
               toucher,
             }}
           />
-        </div>
-        {histoire}
+        </TapisAJeter>
+        {colonne}
       </div>
       )}
 
+      {panneau === 'trou' && etat.etat === 'ouvert' ? (
+        <BoucherTrou elements={elements} etat={etat} inventaire={caisse.inventaire} cat={cat} cotes={cotes} fermer={fermerPanneau} choisir={(suite) => agir(() => conclure(suite, 'raccord'))} />
+      ) : panneau === 'tour' ? (
+        <PourquoiCaFerme elements={elements} cat={cat} fermer={fermerPanneau} />
+      ) : (
+      <>
       {fini && intact ? (
         <p className="avis consigne">Pour changer ce circuit, retire des pièces par le bout, puis pose-en d’autres. Au milieu : touche un rail.</p>
       ) : (manqueDefi && !enChoix) || boucle ? null : fini ? (
@@ -642,10 +720,14 @@ export function Atelier() {
         )}
       </div>
 
+      {dessous}
       {/* Sous les outils : la note ne pousse aucun bouton hors de l'écran. */}
       {/* « Changer un rail » a laissé sa place à « Reprendre mon circuit » : on dit que le plan se touche. */}
+      {n > 0 && !fini && !enChoix && <p className="note">Pour enlever un rail, tire-le hors du tapis.{n > 1 ? typo(' Ou touche-le, puis « Retirer ce rail ».') : ''}</p>}
       {brouillonAvant && n > 1 && !fini && !enChoix && <p className="note">Pour changer un rail, touche-le sur le plan.</p>}
       {caisse.illimitee && !fini && <p className="note">La caisse est vide : tu peux poser toutes les pièces.</p>}
+      </>
+      )}
     </section>
   )
 }
