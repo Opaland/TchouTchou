@@ -355,8 +355,9 @@ export function paysage(scene: Scene, r: Reseau, b: Bornes, gares: Point[], pris
       const bois = objets?.mur || qualite === 'maximum' ? 1 : qualite === 'allege' ? 0.6 : 0.25
       for (const [i, liste] of forets.entries()) for (const m of liste) m.thinInstanceCount = Math.floor([loinSapins, loinFeuillus][i]!.length * bois)
       touffe.thinInstanceCount = Math.floor(brins.length * densite)
-      touffe.setEnabled(densite > 0)
-      fleurs.flat().forEach((m) => m.setEnabled(densite > 0))
+      // Un semis vide reste éteint : rallumé, il peindrait un exemplaire isolé à l'origine.
+      touffe.setEnabled(densite > 0 && brins.length > 0)
+      fleurs.forEach((liste, i) => liste.forEach((m) => m.setEnabled(densite > 0 && pres_fleurs[i]!.length > 0)))
     },
     animer(dt) {
       heure += dt
