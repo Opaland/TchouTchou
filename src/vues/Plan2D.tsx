@@ -245,7 +245,7 @@ function PlanAvecTrain(props: Props & { train: { roule: boolean } }) {
   return <Dessin {...props} couches={couches} />
 }
 
-/** Sur une vignette, la voie ne descend jamais sous un centième du dessin. */
+/** Sur une vignette, la voie ne descend jamais sous un soixante-dixième du dessin. */
 function largeurDessinee(circuit: Circuit, cat: Catalogue, largeurVoie: number, vignette?: boolean): number {
   if (!vignette) return largeurVoie
   const e = emprise(circuit, cat, largeurVoie)
@@ -274,7 +274,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
 
   const { e, pieces, piliers, portent, poses, abris, passages, figures } = dessin
   const longueurTunnel = cat.get('tunnel')?.longueur ?? 100
-  // Sur une vignette, la voie ne descend jamais sous un centième du dessin.
+  // Sur une vignette, la voie ne descend jamais sous un soixante-dixième du dessin.
   const largeur = vignette ? Math.max(largeurVoie, Math.max(e.largeur, e.profondeur) / 70) : largeurVoie
   // La route d'un passage à niveau, une branche d'aiguillage ou un tunnel dépassent du rail : le cadre leur fait de la place.
   // Sur une carte, ce qui dépasse du rail (clochette, arcs, barrières) ne devient jamais un point : il grossit avec le circuit.

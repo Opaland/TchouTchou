@@ -11,7 +11,9 @@ import { CadranDeLaFiche } from './Cadran'
 import { CompteCaisse } from './CompteCaisse'
 import { DeuxiemeCircuit, type DejaTrouve } from './DeuxiemeCircuit'
 
+import { estCeluiDeLaBoite } from '../domaine/boite'
 import { estEcarte } from '../domaine/ecartes'
+import { compterPonts, direPonts } from '../domaine/ponts'
 import { versGestes } from '../domaine/atelier'
 import { encoder } from '../domaine/partage'
 import { direFiguresSansPlace, direSansPlace, direTunnelsEnTrop } from '../domaine/decor-suit'
@@ -221,6 +223,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   }, [suivi, cat, cotes.largeur, inventaire, caisse, tunnels, tunnelsALaMain, dessines])
 
   const { abris, portent } = infos
+  const lesPonts = useMemo(() => direPonts(compterPonts(suivi, cat, cotes.largeur)), [suivi, cat, cotes.largeur])
   // Les tunnels et les piliers à sortir : le même compte que sur la carte, et que dans la liste (issues 788 et 866).
   const avecLesRails = direAvecLeRail(infos.besoin)
   // Ce qui est posé mais n'a plus de droite (aiguillage mis à sa place) : gardé, pas dessiné.
@@ -429,6 +432,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           {typo('Dans un Y, le train change de côté : à chaque tour, il passe deux fois sur les deux Y. Ce circuit n’a pas encore été monté en entier avec de vrais rails.')}
         </p>
       )}
+      {estCeluiDeLaBoite(suivi) && <p className="note">{typo('C’est le huit dessiné sur la boîte des coffrets Lillabo de 20 et 45 pièces.')}</p>}
+      {lesPonts && infos.defauts.length === 0 && <p className="note">{typo(lesPonts)}</p>}
       {tunnelsEnTrop && (
         <p className="note avec-picto trop-de-tunnels">
           <Picto id="tunnel" />

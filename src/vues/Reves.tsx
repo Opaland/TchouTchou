@@ -9,11 +9,12 @@ import { Icone } from './Icone'
 import { direManque } from './manque'
 import { Plan2D } from './Plan2D'
 import { taille } from './PlanPiece'
+import { poseDe } from './pose'
 import { typo } from './typo'
 
 /** De grands circuits à admirer, et ce qu'il faudrait de plus que dans la caisse (issue 447). */
 export function Reves() {
-  const { cotes, inventaire, favoris, montrerReves, ouvrir } = useMagasin()
+  const { cotes, inventaire, favoris, piece, montrerReves, ouvrir } = useMagasin()
   useRetour(true, () => montrerReves(false))
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const liste = useMemo(() => classerReves(reves(cat, cotes.largeur), cat, inventaire), [cat, cotes.largeur, inventaire])
@@ -44,6 +45,7 @@ export function Reves() {
               <div className="resume">
                 <h2>{typo(circuit.nom)}</h2>
                 <p>{typo(`${circuit.elements.length} rails, ${taille(place.largeur, place.profondeur)}.`)}</p>
+                {piece && <p className="dans-piece">{poseDe(circuit, cat, piece, cotes.largeur).pose ? 'Il tient dans votre pièce.' : 'Trop grand pour votre pièce, telle que vous l’avez dessinée.'}</p>}
                 {trouver(favoris, circuit) && <p className="marque">Déjà gardé</p>}
                 <p className="manque">{typo(direManque(manque))}</p>
                 <div className="actions">

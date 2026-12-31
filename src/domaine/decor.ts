@@ -67,18 +67,31 @@ export function droitesAuSol(c: Circuit, cat: Catalogue, poses: Pose[]) {
     .filter(({ piece, i }) => piece?.genre === 'droite' && !piece.habit && (piece.longueur ?? 0) >= assez && (poses[i]?.z ?? 0) <= 1)
 }
 
+/** À moins de cela d'une voie en hauteur, un tunnel ne se pose pas. En millimètres. */
+export const PRES_DU_PONT = 160
+
 function tunnelsSur(c: Circuit, cat: Catalogue, poses: Pose[], voie: Point[], auPlus: number, sauf?: ReadonlySet<number>): Pose[] {
   const n = c.elements.length
   const pris: Pose[] = []
+  // La voie rangée par cases : chaque droite n'est comparée qu'aux points d'à côté, pas à tout un grand circuit (issue 865).
+  const cases = new Map<number, Point[]>()
+  const numero = (x: number, y: number) => (Math.floor(x / PRES_DU_PONT) + 32768) * 65536 + Math.floor(y / PRES_DU_PONT) + 32768
+  for (const p of voie) {
+    const k = numero(p.x, p.y)
+    const la = cases.get(k)
+    if (la) la.push(p)
+    else cases.set(k, [p])
+  }
   for (const { el, i } of droitesAuSol(c, cat, poses)) {
     if (pris.length >= auPlus) break
     if (sauf?.has(i)) continue
     const m = avancerPartiel(poses[i]!, el, cat, 0.5)
     const voisins = new Set([i, (i + 1) % n, (i + n - 1) % n])
-    const degage = voie.every((p) => voisins.has(p.element) || Math.hypot(p.x - m.x, p.y - m.y) >= 105)
-    const loinDuPont = voie.every((p) => p.z <= 1 || Math.hypot(p.x - m.x, p.y - m.y) > 160)
+    const degage = (p: Point) => voisins.has(p.element) || Math.hypot(p.x - m.x, p.y - m.y) >= 105
+    const loinDuPont = (p: Point) => p.z <= 1 || Math.hypot(p.x - m.x, p.y - m.y) > PRES_DU_PONT
+    const autour = [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => cases.get(numero(m.x + a * PRES_DU_PONT, m.y + b * PRES_DU_PONT)) ?? []))
     // Un par droite, et « dégagée » les tient à plus d'une longueur de tunnel les uns des autres.
-    if (degage && loinDuPont) pris.push(m)
+    if (autour.every((points) => points.every((p) => degage(p) && loinDuPont(p)))) pris.push(m)
   }
   return pris
 }

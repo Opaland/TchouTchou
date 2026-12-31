@@ -23,7 +23,7 @@ import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque
 import { memeCote, montageEnMiroir, rangementEnMiroir, retourner } from '../domaine/miroir'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, avantsSains, CAISSES_MAX, changeDeCotes, CHANGEMENTS_MAX, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, NOM_CAISSE_MAX, NOM_MAX, type Brouillon, type CaisseDAvant, type CaisseRangee, type Donnees, type Favori } from '../domaine/sauvegarde'
-import { ficheARouvrir, pieceARouvrir, retenirFiche, retenirPieceOuverte } from './reouverture'
+import { ficheARouvrir, pieceARouvrir, retenirFiche, retenirPieceOuverte, type FicheOuverte } from './reouverture'
 import { useSaisies } from './saisies'
 import { completer, type Completion } from '../domaine/recuperation'
 import { MEMOIRE_MAX, retenir, signature, type Memoire, type Proposition } from '../domaine/solveur'
@@ -51,6 +51,15 @@ interface Etat extends Donnees {
    * retapé, le meuble est remis à sa place) rend tout, comme si rien n'avait bougé.
    */
   memoireAvant: MemoireAvant | null
+  /** « Je veux… » vient de changer : le lot attendu est la réponse à un cran du réglage. */
+  enReglage: boolean
+  /**
+   * La mémoire d'avant ce lot, tant qu'il n'est que la réponse à un cran. Régler encore la rend : les idées passées en
+   * route, que personne n'a regardées, ne comptent pas comme déjà vues (issue 385).
+   */
+  avantReglage: (Memoire & { lot: Proposition[] }) | null
+  /** On regarde ce lot-ci pour de bon. */
+  finirReglage: () => void
   /** Le circuit gardé qu'on vient de rouvrir parce que le circuit inventé avait sa forme : sa fiche le dit. */
   dejaGarde: string | null
   /** Le circuit reçu par lien qu'on vient de ranger d'office dans « Mes circuits » : sa fiche le dit. */
@@ -329,12 +338,32 @@ export function duBonCote(s: Pick<Etat, 'favoris' | 'montage' | 'rangement'>, c:
   return { ...c, elements: garde.elements }
 }
 
+/**
+ * « Le pont » qu'on modifie devient « Le pont (2) » : gardé sous le nom de l'ancien, on ne savait plus lequel était
+ * lequel (issue 153). Le nom se change dans l'atelier ; refermé sans rien changer, il ne sert pas.
+ */
+function nomDeCopie(nom: string, favoris: Favori[]): string {
+  const base = nomPropre(nom, NOM_MAX).replace(/ \(\d+\)$/, '')
+  if (!base) return ''
+  for (let n = 2; ; n++) {
+    const suite = ` (${n})`
+    const essai = `${couperNom(base, NOM_MAX - suite.length).trimEnd()}${suite}`
+    if (!favoris.some((f) => f.circuit.nom === essai) && nom !== essai) return essai
+  }
+}
+
 /** On sort d'un défi : l'essai est retenu, et le circuit personnel retrouve sa place. */
 function quitterDefi(s: Pick<Etat, 'horsDefi' | 'essais' | 'brouillon'>): Partial<Pick<Etat, 'horsDefi' | 'essais' | 'brouillon' | 'brouillonAvant'>> {
   if (!s.horsDefi) return {}
   const essai = s.brouillon
   const autres = s.essais.filter((b) => b.defi !== essai?.defi)
   return { ...s.horsDefi, horsDefi: null, essais: essai?.defi && essai.elements.length > 0 ? [...autres, essai].slice(-ESSAIS_MAX) : autres }
+}
+
+/** « Je veux… » change : le lot suivant est à chercher, et celui d'un cran qu'on n'a fait que traverser s'oublie. */
+function autreDemande(s: Etat) {
+  const a = s.avantReglage
+  return { ...(a && a.lot === s.propositions ? { dejaVus: a.dejaVus, recentes: a.recentes } : {}), avantReglage: null, enReglage: true, propositions: null, memoireAvant: null, marquage: null }
 }
 
 /** Ce qu'une copie contient. */
@@ -592,7 +621,7 @@ export const useMagasin = create<Etat>()(
         const { favoris, defis, collection } = get()
         // Gardé sous un nom à lui, il le porte aussi quand on l'ouvre depuis les idées. Un défi et une vignette gardent leur titre.
         if (ouvert && !defis && !collection) ouvert = duBonCote(get(), avecSonNom(favoris, ouvert))
-        set({ ouvert, vueOuverture: vue, pieceOuverte: false, marquage: null, dejaGarde: null, recu: null, paire: null })
+        set({ ouvert, vueOuverture: vue, pieceOuverte: false, marquage: null, dejaGarde: null, recu: null, paire: null, avantReglage: null })
       },
       retournerOuvert: () => {
         const c = get().ouvert
@@ -667,8 +696,11 @@ export const useMagasin = create<Etat>()(
       definirCotes: (cotes) =>
         set((s) => ((Object.keys(cotes) as Array<keyof Cotes>).every((cle) => cotes[cle] === s.cotes[cle]) ? {} : { cotes, propositions: null, dejaVus: [], recentes: [], memoireAvant: null })),
       // Le lot à l'écran, et celui mis de côté, valaient pour la demande d'avant.
-      definirVoulu: (voulu) => set({ voulu, ajustement: null, propositions: null, memoireAvant: null, marquage: null }),
-      reglerVoulu: (voulu) => set({ voulu, propositions: null, memoireAvant: null, marquage: null }),
+      enReglage: false,
+      avantReglage: null,
+      finirReglage: () => set({ enReglage: false, avantReglage: null }),
+      definirVoulu: (voulu) => set((s) => ({ voulu, ajustement: null, ...autreDemande(s) })),
+      reglerVoulu: (voulu) => set((s) => ({ voulu, ...autreDemande(s) })),
       ajustement: null,
       oublierAjustement: () => set({ ajustement: null }),
       demandesDAvant: [],
@@ -681,10 +713,10 @@ export const useMagasin = create<Etat>()(
           // Ce n'est pas la personne qui a changé sa demande : la copie qu'elle vient de reprendre s'annule encore.
           ...(s.avantCopie?.apres.voulu === s.voulu ? { avantCopie: { ...s.avantCopie, apres: { ...s.avantCopie.apres, voulu: borne } } } : {}),
         })),
-      definirNeufs: (neufs) => set({ neufs, propositions: null, memoireAvant: null, marquage: null }),
+      definirNeufs: (neufs) => set((s) => ({ neufs, ...autreDemande(s) })),
       // « Le plus grand » et une taille se contredisent : le dernier choisi l'emporte.
-      definirGrand: (grand) => set((s) => ({ grand, taille: grand ? null : s.taille, propositions: null, memoireAvant: null, marquage: null })),
-      definirTaille: (taille) => set((s) => ({ taille, grand: taille === null && s.grand, propositions: null, memoireAvant: null, marquage: null })),
+      definirGrand: (grand) => set((s) => ({ grand, taille: grand ? null : s.taille, ...autreDemande(s) })),
+      definirTaille: (taille) => set((s) => ({ taille, grand: taille === null && s.grand, ...autreDemande(s) })),
       avantCopie: null,
       reprendreCopie: (d) => {
         // Des mesures tapées sans être enregistrées cacheraient celles de la copie, et les écraseraient ensuite.
@@ -771,10 +803,10 @@ export const useMagasin = create<Etat>()(
           propositions
             ? essai
               ? { propositions, graine, memoireEssai: retenir(s.memoireEssai, propositions) }
-              : { propositions, graine, ...retenir(s, propositions), memoireAvant: null }
-            : { propositions, graine, marquage: null },
+              : { propositions, graine, ...retenir(s, propositions), memoireAvant: null, enReglage: false, avantReglage: s.enReglage ? { lot: propositions, dejaVus: s.dejaVus, recentes: s.recentes } : null }
+            : { propositions, graine, marquage: null, enReglage: false, avantReglage: null },
         ),
-      noterMontre: (p, essai) => set((s) => (essai ? { memoireEssai: retenir(s.memoireEssai, [p]) } : retenir(s, [p]))),
+      noterMontre: (p, essai) => set((s) => (essai ? { memoireEssai: retenir(s.memoireEssai, [p]) } : { ...retenir(s, [p]), avantReglage: null })),
       ouvrirAtelier: (depuis, dOrigine) =>
         set((s) => {
           if (!depuis) return { atelier: true, brouillon: s.brouillon ?? BROUILLON_VIDE }
@@ -787,7 +819,7 @@ export const useMagasin = create<Etat>()(
           const enCours = brouillonEnCours(s.brouillon)
           const perdu = enCours && lettres(enCours.elements) !== origine ? enCours : null
           // S'il n'y a rien de neuf à mettre de côté, celui qui y était (après « Tout effacer ») y reste.
-          return { atelier: true, brouillon: { elements, nom: couperNom(depuis.nom, NOM_MAX), origine, ...(fiche !== origine ? { decorsDe: fiche } : {}) }, brouillonAvant: perdu ?? s.brouillonAvant }
+          return { atelier: true, brouillon: { elements, nom: nomDeCopie(depuis.nom, s.favoris), origine, ...(fiche !== origine ? { decorsDe: fiche } : {}) }, brouillonAvant: perdu ?? s.brouillonAvant }
         }),
       releverDefi: (cle) =>
         set((s) => {
@@ -1003,11 +1035,23 @@ export function suivreLesAutresOnglets() {
   if (brut !== null) adopter(brut)
 }
 
+/** Le premier circuit de la paire, tant qu'on est sur le deuxième : de quoi y revenir après un rechargement (issue 961). */
+function paireGardee(p: Paire | null) {
+  const trouve = p && !p.revenu ? compacter([p.trouve]) : null
+  return p && trouve ? { paire: { nom: p.premier.nom, id: p.premier.id, suite: encoder(p.premier), adapte: p.adapte && lettres(p.adapte), trouve, reste: p.reste } } : {}
+}
+function paireRelue(p: FicheOuverte['paire']): Paire | null {
+  const elements = p ? decoder(p.suite) : null
+  const trouve = p ? relire(p.trouve)?.[0] : undefined
+  if (!p || !elements || !trouve) return null
+  return { premier: { id: p.id, nom: nomPropre(p.nom) || 'Circuit', elements }, adapte: p.adapte ? decoder(p.adapte) : null, trouve, reste: p.reste, revenu: false }
+}
+
 /** Retient l'écran ouvert, et sa fiche si son circuit est gardé : une idée jamais gardée pourrait ne plus exister au retour. */
 function noterFiche(s: Etat) {
   const garde = s.ouvert && !s.atelier ? trouver(s.favoris, s.ouvert) : undefined
   const ecran = !s.atelier && (s.defis || s.collection || s.reves || s.croiser)
-  retenirFiche(garde || ecran ? { id: garde?.circuit.id ?? null, onglet: s.onglet, defis: s.defis, collection: s.collection, reves: s.reves, croiser: s.croiser } : null)
+  retenirFiche(garde || ecran ? { id: garde?.circuit.id ?? null, onglet: s.onglet, defis: s.defis, collection: s.collection, reves: s.reves, croiser: s.croiser, ...(garde ? paireGardee(s.paire) : {}) } : null)
 }
 
 /** La page vient d'être rechargée pendant qu'on dessinait la pièce : on y revient, par-dessus la fiche ou les idées. */
@@ -1026,7 +1070,7 @@ function rouvrirFiche() {
   const ouvert = useMagasin.getState().favoris.find((f) => f.circuit.id === fiche.id)?.circuit ?? null
   if (fiche.id !== null && !ouvert) return
   const onglet = (['rails', 'idees', 'favoris', 'reglages'] as const).find((o) => o === fiche.onglet) ?? 'favoris'
-  useMagasin.setState({ ouvert, onglet, defis: fiche.defis, collection: fiche.collection, reves: fiche.reves, croiser: fiche.croiser })
+  useMagasin.setState({ ouvert, onglet, defis: fiche.defis, collection: fiche.collection, reves: fiche.reves, croiser: fiche.croiser, paire: ouvert && paireRelue(fiche.paire) })
 }
 
 if (typeof window !== 'undefined') {
@@ -1049,7 +1093,7 @@ if (typeof window !== 'undefined') {
   retenirPieceOuverte(useMagasin.getState().pieceOuverte)
   useMagasin.subscribe((s, avant) => {
     if (s.pieceOuverte !== avant.pieceOuverte) retenirPieceOuverte(s.pieceOuverte)
-    if ((['ouvert', 'atelier', 'favoris', 'onglet', 'defis', 'collection', 'reves', 'croiser'] as const).some((cle) => s[cle] !== avant[cle])) noterFiche(s)
+    if ((['ouvert', 'paire', 'atelier', 'favoris', 'onglet', 'defis', 'collection', 'reves', 'croiser'] as const).some((cle) => s[cle] !== avant[cle])) noterFiche(s)
   })
   // Un second lien ouvert dans l'application déjà chargée montre aussi son circuit.
   window.addEventListener('hashchange', () => {
