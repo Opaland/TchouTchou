@@ -20,7 +20,7 @@
   .feuille-releve h1 { margin: 0 0 0.3cm; font-size: 20pt; }
   .feuille-releve .qui { display: grid; grid-template-columns: 2fr 1fr; gap: 1cm; margin-bottom: 0.4cm; }
   .feuille-releve .qui span { border-bottom: 1px solid #000; padding-bottom: 0.1cm; }
-  .feuille-releve .plan-releve { height: 8cm; margin-bottom: 0.4cm; border-radius: 0.4cm; overflow: hidden; background: var(--feutre); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .feuille-releve .plan-releve { height: 8cm; margin-bottom: 0.4cm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .feuille-releve .plan-releve svg { display: block; width: 100%; height: 100%; }
   .feuille-releve ol { margin: 0 0 0.4cm; padding-left: 0.7cm; list-style: decimal; }
   .feuille-releve table { width: 100%; border-collapse: collapse; }

@@ -8,6 +8,19 @@ const ouvrir = async (page: Page) => {
   await entree.click()
   await expect(entree).toHaveAttribute('aria-expanded', 'true')
 }
+/** La part de l'image qui n'est ni blanche, ni grise, ni noire. */
+const partDeCouleur = (page: Page, png: Buffer) =>
+  page.evaluate(async (source) => {
+    const i = new Image()
+    i.src = source
+    await i.decode()
+    const t = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }).getContext('2d')!
+    t.drawImage(i, 0, 0)
+    const { data } = t.getImageData(0, 0, i.width, i.height)
+    let n = 0
+    for (let k = 0; k < data.length; k += 4) if (Math.max(data[k]!, data[k + 1]!, data[k + 2]!) - Math.min(data[k]!, data[k + 1]!, data[k + 2]!) > 40) n++
+    return n / (data.length / 4)
+  }, `data:image/png;base64,${png.toString('base64')}`)
 const carte = (page: Page) => page.locator('.carte-jusquou')
 
 test('on devine d’abord ; la réponse vient en locomotives, puis en centimètres, sans note ni « faux »', async ({ page }) => {
@@ -45,6 +58,10 @@ test('la feuille de mesures s’imprime seule, sur une page, puis la fiche s’i
   await expect(feuille.getByRole('columnheader', { name: 'En locomotives' })).toBeVisible()
   await expect(feuille.getByRole('rowheader', { name: 'Du mur au rail le plus loin' })).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('feuille.png'), fullPage: true })
+  // Le dessin est sur fond blanc : pas d'aplat de vert à imprimer. Et rien n'y souffle les mesures.
+  const plan = feuille.getByRole('img', { name: 'Plan du circuit Ovale' })
+  expect(await partDeCouleur(page, await feuille.screenshot())).toBeLessThan(0.05)
+  await expect(plan.locator('[data-etape], [data-echelle]')).toHaveCount(0)
   // `page.pdf` déclenche aussi la fin d'impression : la feuille s'en va, la fiche revient.
   const pdf = (await page.pdf({ format: 'A4' })).toString('latin1')
   expect((pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length).toBe(1)

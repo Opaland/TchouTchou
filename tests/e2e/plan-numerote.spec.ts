@@ -20,10 +20,15 @@ const enMm = (px: number) => px / (96 / 25.4)
 
 test('la feuille porte les numéros du guide et une échelle ; à l’écran, le plan reste comme avant', async ({ page }) => {
   await ouvrir(page, HUIT)
-  await expect(page.locator('.plan-imprime')).toBeHidden()
+  // Il ne se calcule qu'à l'impression : la fiche s'ouvre sans l'attendre.
+  await expect(page.locator('.plan-imprime')).toHaveCount(0)
   await expect(page.getByRole('img', { name: 'Plan du circuit Le circuit' })).toBeVisible()
   // Le guide annonce le même nombre de pièces que le dernier numéro de la feuille.
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.plan-imprime')).toBeVisible()
   const numeros = await page.locator('.plan-imprime [data-etape]').evaluateAll((l) => l.map((e) => Number(e.getAttribute('data-etape'))))
+  await page.emulateMedia({ media: 'screen' })
+  await expect(page.locator('.plan-imprime')).toHaveCount(0)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
   await expect(page.getByText(new RegExp(`Pièce 1 sur ${Math.max(...numeros)}`)).first()).toBeVisible()
   await page.goBack()
@@ -63,4 +68,21 @@ test('avec le tableau de la caisse, ce qui manque n’est imprimé qu’une fois
   await expect(page.locator('.compte')).toContainText('manque 10')
   expect(enMm((await page.locator('.plan-imprime').boundingBox())!.height)).toBeGreaterThan(50)
   expect(await nombreDePages(page)).toBe(1)
+})
+
+// Ctrl+P prévient la page par le même événement ; le navigateur de test, sans fenêtre, ne sait pas l'essayer.
+test('le plan est prêt quand le navigateur met la feuille en page, par le bouton comme pour un PDF', async ({ page }) => {
+  await ouvrir(page, HUIT)
+  // Ce que la page contient quand elle rend la main au navigateur : cet écouteur, posé le dernier, passe après elle.
+  await page.evaluate(() => {
+    const vus: number[] = []
+    Object.assign(window, { vus })
+    window.addEventListener('beforeprint', () => vus.push(document.querySelectorAll('.plan-imprime [data-etape]').length))
+  })
+  const vus = () => page.evaluate(() => (window as unknown as { vus: number[] }).vus)
+  await page.pdf({ format: 'A4' })
+  expect(await vus()).toEqual([27])
+  await expect(page.locator('.plan-imprime')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Imprimer le plan et la liste des pièces' }).click()
+  await expect.poll(vus).toEqual([27, 27])
 })

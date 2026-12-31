@@ -407,10 +407,14 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </div>
       )}
       {/* À l'impression, ni la vue en relief ni le plan de l'écran : le plan numéroté, sur fond blanc. */}
-      <div className={mode === 'plan' ? 'pour-impression plan-imprime' : 'tapis pour-impression plan-imprime'} data-ensemble={imprime.feuille ? '' : undefined}>
-        {imprime.petit}
-      </div>
-      <CleDesNumeros avecAppuis={imprime.avecAppuis} ailleurs={imprime.feuille !== null} />
+      {imprime && (
+        <>
+          <div className={mode === 'plan' ? 'pour-impression plan-imprime' : 'tapis pour-impression plan-imprime'} data-ensemble={imprime.feuille ? '' : undefined}>
+            {imprime.petit}
+          </div>
+          <CleDesNumeros avecAppuis={imprime.avecAppuis} ailleurs={imprime.feuille !== null} />
+        </>
+      )}
       <div className="sous-vue">
         <p className="chapo">
           {collection && vignette && !second && <strong>{typo(`N° ${vignette.numero} de ta collection. `)}</strong>}
@@ -586,7 +590,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </p>
       </footer>
     </section>
-    {imprime.feuille && (
+    {imprime?.feuille && (
       <div className="feuille-plan">
         <h2>{typo(circuit.nom)}</h2>
         <CleDesNumeros avecAppuis={imprime.avecAppuis} />

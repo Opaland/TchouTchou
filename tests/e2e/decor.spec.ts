@@ -189,7 +189,9 @@ test('après un échange de rails, les décors restent au même endroit : fiche,
   await page.getByRole('button', { name: 'En relief' }).click()
   await expect(page.locator('.scene canvas')).toBeVisible()
   await expect.poll(() => page.locator('.scene canvas').evaluate((c) => (c as unknown as { sonde: () => { reperes: [string, number, number][] } }).sonde().reperes.filter(([niveau]) => niveau === 'animal').length)).toBe(1)
-  // L'impression depuis le relief sort le même plan.
+  // L'impression depuis le relief sort le même plan ; il ne se dessine qu'au moment d'imprimer.
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.plan-imprime svg')).toBeVisible()
   expect(await surLaFeuille()).toEqual(imprimes)
 })
 

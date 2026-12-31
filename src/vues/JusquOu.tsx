@@ -6,7 +6,7 @@ import { devinette, LOCOMOTIVE_MM, type Devinette } from '../domaine/portee'
 import { useMagasin } from '../etat/magasin'
 import { DessinLoco } from './DessinLoco'
 import { Icone } from './Icone'
-import { Plan2D } from './Plan2D'
+import { PlanBlanc } from './PlanImprime'
 import { usePose } from './PlanPiece'
 import { typo } from './typo'
 import '../styles/jusquou.css'
@@ -134,7 +134,7 @@ function FeuilleReleve({ circuit, origine, cat, largeur, d, fini }: Props & { d:
         <span>Date</span>
       </p>
       <div className="plan-releve">
-        <Plan2D circuit={circuit} origine={origine} cat={cat} largeur={largeur} titre={`Plan du circuit ${circuit.nom}`} />
+        <PlanBlanc circuit={circuit} origine={origine} cat={cat} largeur={largeur} hauteur={80} />
       </div>
       <ol>
         <li>Pousse le circuit contre un mur, par son petit côté.</li>
