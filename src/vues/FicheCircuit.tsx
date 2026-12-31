@@ -381,7 +381,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </div>
       </div>
 
-      {aComparer && mode === 'ensemble' && (
+      {aComparer && mode !== 'plan' && (
         <div className="comparer" role="group" aria-label="Comparer les deux vues en relief">
           <button type="button" aria-pressed={!nouvelle} onClick={() => setNouvelle(false)}>
             Vue actuelle
@@ -399,8 +399,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       ) : (
         <div className="tapis">
           <Suspense fallback={<p className="avis">On pose les rails…</p>}>
-            {nouvelle && mode === 'ensemble' ? (
-              <VueChantier circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} regard={regard} />
+            {nouvelle ? (
+              <VueChantier circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} regard={regard} />
             ) : (
               <Vue3D circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} regard={aComparer ? regard : undefined} />
             )}
