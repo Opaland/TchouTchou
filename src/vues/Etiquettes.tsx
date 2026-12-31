@@ -44,7 +44,7 @@ function UneEtiquette({ e }: { e: EtiquettePosee }) {
   const milieu = (e.hauteur - PIED) / 2
   const nombre = `× ${e.nombre}`
   const place = e.largeur - nombre.length * 6.2 - 10
-  const detail = [e.mesure, e.coupe ? 'milieu retiré' : null, e.dessin.cote ? 'vu de côté' : null, e.dessin.reduit ? 'dessin réduit' : null].filter(Boolean).join(', ')
+  const detail = [e.mesure, e.coupe ? 'milieu retiré' : null, e.dessin.cote ? `dessin de côté${e.dessin.reduit ? ', réduit' : ''}` : e.dessin.reduit ? 'dessin réduit' : null].filter(Boolean).join(', ')
   return (
     <g data-etiquette={e.piece} transform={e.debout ? `translate(${e.x + e.hauteur} ${e.y}) rotate(90)` : `translate(${e.x} ${e.y})`}>
       <rect x={0.2} y={0.2} width={e.largeur - 0.4} height={e.hauteur - 0.4} rx={2} fill="#ffffff" stroke="#000000" strokeWidth={0.3} strokeDasharray="2.5 1.8" />

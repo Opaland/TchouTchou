@@ -4,12 +4,15 @@
   border: 0; border-radius: 0.6rem; background: transparent; color: inherit; font: inherit; text-align: left;
 }
 .nommer:active { background: color-mix(in srgb, var(--jaune) 35%, transparent); }
-/* La même largeur de base que le dessin, l'écart et le nom : le compteur passe à la ligne au même moment qu'avant. */
-.piece .nommer { flex: 1 1 15.7rem; }
-.piece .nommer .nom { flex: 1 1 0; }
+/* La place garde la même largeur de base que le dessin, l'écart et le nom : le compteur passe à la ligne au même moment
+   que sans voix. Le bouton, lui, s'arrête au nom : toucher le vide à côté du « − » ne fait pas parler l'appareil. */
+.nommer-place { display: contents; }
+.piece .nommer-place { display: flex; flex: 1 1 15.7rem; min-width: 0; }
+.piece .nommer .nom { flex: 0 1 auto; }
 /* Très agrandi, « Locomotive » passe sous son dessin plutôt que hors de l'écran. */
-.vehicule .nommer { flex: 1 1 9.5rem; flex-wrap: wrap; row-gap: 0.3rem; min-width: min-content; }
-.vehicule .nommer .nom { flex: 1 1 5.3rem; }
-@media (max-width: 25.5rem) { .piece .nommer { flex-basis: 13.6rem; } }
+.vehicule .nommer-place { display: flex; flex: 1 1 9.5rem; min-width: min-content; }
+.vehicule .nommer { flex-wrap: wrap; row-gap: 0.3rem; min-width: min-content; }
+.vehicule .nommer .nom { flex: 0 1 auto; }
+@media (max-width: 25.5rem) { .piece .nommer-place { flex-basis: 13.6rem; } }
 .liste-pieces .nommer { flex: none; min-width: 60px; justify-content: center; }
 @media print { .nommer { min-height: 0; } .liste-pieces .nommer { min-width: 0; } }

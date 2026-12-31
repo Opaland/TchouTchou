@@ -35,7 +35,7 @@ test('deux pièces de la même longueur : les deux sont montrées, et celle qu�
   await arriver(page)
   await ouvrir(page)
   await champ(page).pressSequentially('24')
-  await expect(mot(page)).toHaveText('2 pièces possibles : regardez leur forme.')
+  await expect(mot(page)).toHaveText('2 pièces possibles : Très grande droite, et une autre à la suite. Regardez leur forme.')
   await expect(panneau(page).locator('.quelle-nom strong')).toHaveText(['Très grande droite', 'Grand pont à trois arcs'])
   const ajouter = panneau(page).getByRole('button', { name: 'Ajouter à la caisse : Très grande droite' })
   await ajouter.focus()
