@@ -139,6 +139,9 @@ for (const [l, h] of [[320, 568], [375, 667], [390, 700], [412, 839], [667, 375]
       expect(ici.height).toBeGreaterThanOrEqual(60)
       expect(ici.left).toBeGreaterThanOrEqual(cadre.left)
       expect(ici.right).toBeLessThanOrEqual(cadre.right)
+      // Assez loin du klaxon pour qu'un petit doigt ne touche pas l'un pour l'autre.
+      const klaxon = voisins.at(-1)!
+      expect(Math.max(klaxon.left - ici.right, ici.left - klaxon.right, klaxon.top - ici.bottom, ici.top - klaxon.bottom)).toBeGreaterThanOrEqual(12)
       // Ni lui, ni « Pupitre » et le klaxon qu'il a poussés.
       for (const v of voisins) for (const a of autres) expect(Math.min(a.right, v.right) - Math.max(a.left, v.left) > 1 && Math.min(a.bottom, v.bottom) - Math.max(a.top, v.top) > 1, `« ${v.nom} » recouvre « ${a.nom} »`).toBe(false)
     })
