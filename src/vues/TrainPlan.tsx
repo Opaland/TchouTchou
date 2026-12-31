@@ -28,7 +28,7 @@ export function aUnTour(circuit: Circuit, cat: Catalogue): boolean {
  * Il est dessiné deux fois, sous les ponts et par-dessus tout : chaque véhicule ne se montre que dans
  * la couche où il roule, pour passer sous le pont quand il est au sol et dessus quand il y est monté.
  */
-export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, roule: boolean): { bas: ReactNode; haut: ReactNode } {
+export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, roule: boolean, gabaritMin = GABARIT_MIN): { bas: ReactNode; haut: ReactNode } {
   const trajet = useMemo(() => creerTrajet(circuit, cat), [circuit, cat])
   const [modele] = useState(() => locomotive(lirePreferences().modele))
   const materiel = useMagasin((m) => m.materiel)
@@ -41,8 +41,8 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
   // grand circuit, la voie devient un fil et un train à l'échelle ne se verrait plus.
   const gabarit = useMemo(() => {
     const e = emprise(circuit, cat, largeur)
-    return Math.max(largeur, Math.max(e.largeur, e.profondeur) * GABARIT_MIN)
-  }, [circuit, cat, largeur])
+    return Math.max(largeur, Math.max(e.largeur, e.profondeur) * gabaritMin)
+  }, [circuit, cat, largeur, gabaritMin])
   const large = gabarit * 0.8
   // Longueur de chaque véhicule, et recul de son milieu par rapport au nez de la locomotive.
   const { longs, reculs } = useMemo(() => {
