@@ -9,10 +9,11 @@ import { useRetour } from '../etat/retour'
 import { direMontage } from '../etat/titre'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { CoinParents } from './CoinParents'
+import { HautParleur } from './HautParleur'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
 import { Picto } from './Picto'
-import { delaiDappui, sansRepetition, useDeuxGestes, useGardeVisible, useSansDoubleAppui } from './appui'
+import { delaiDappui, useDeuxGestes, useGardeVisible, useSansDoubleAppui } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
 import { lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, lireFete, useLecture } from './lecture'
@@ -30,7 +31,7 @@ const DUREE_NOTE = 4000
  * `depart` : les rails échangés sur la fiche ; `fermer` rend ceux avec lesquels on quitte, et ce qu'on a choisi de faire ensuite.
  */
 export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit; depart?: Element[]; fermer: (elements: Element[], suite?: Suite) => void }) {
-  const { cotes, marquage, marquerMonte, noterMontage, oublierMontage, inventaire, collection, ouvrir, paire } = useMagasin()
+  const { cotes, marquage, marquerMonte, preparerRangement, noterMontage, oublierMontage, inventaire, collection, ouvrir, paire } = useMagasin()
   // Qui a reçu le circuit par lien n'a pas de caisse à corriger.
   const caisseConnue = Object.keys(inventaire).length > 0
   const fete = marquage?.id === circuit.id && marquage.sens === 'monte' ? marquage : null
@@ -137,6 +138,12 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     return m
   }, [absentes, sansAppui, elements, suivi, cat, caisse])
   const manquants = absentes.length + sansAppui.length
+  // « Jeu tranquille » : pas de « On l'a monté ! » pour noter ce qui est sorti. Le guide fini le fait, sans rien marquer.
+  const tranquille = useJeuTranquille()
+  const preparer = useEffectEvent(() => preparerRangement(circuit, elements, manque))
+  useEffect(() => {
+    if (fini && tranquille) preparer()
+  }, [fini, tranquille])
   /** Retient où l'on en est, appui du pont compris. */
   const noter = (rang: number, restantes: number[], rails: Element[], appui = false, sans = sansAppui) =>
     noterMontage(circuit, rang, restantes, rails, { appui: appui || undefined, sansAppui: sans })
@@ -188,16 +195,14 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     noter(etape, absentes, avantEchange.elements, appuiPose)
   }
   // Au bout du guide, la fête prend la place du bilan, plus haute que lui. La page défile d'autant : le gros bouton
-  // reste sous le doigt, et rien d'autre n'y arrive. Puis juste ce qu'il faut pour montrer la sortie et la fête
-  // (la fête d'abord si l'écran est petit).
+  // reste sous le doigt, et rien d'autre n'y arrive. Puis juste ce qu'il faut pour montrer la fête. La suite
+  // (« Et maintenant ? », puis la sortie) vient dessous, sans rien déplacer.
   const boutonMonte = useRef<HTMLButtonElement>(null)
   const hautDuBouton = useRef<number | null>(null)
   const bilan = useRef<HTMLDivElement>(null)
-  const sortie = useRef<HTMLButtonElement>(null)
   // Venu de la collection : l'étoile gagnée se voit sur la planche, on y va tout droit.
   // Sauf le deuxième circuit, trouvé avec le reste : il ramène au premier.
   const second = paire !== null && !paire.revenu
-  const tranquille = useJeuTranquille()
   const voirEtoile = collection && !second && Boolean(vientDEtreMarque)
   const etatFete = fete ? `monte-${fete.annule}` : ''
   useLayoutEffect(() => {
@@ -205,7 +210,6 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     const avant = hautDuBouton.current
     hautDuBouton.current = null
     if (avant !== null && boutonMonte.current) window.scrollBy(0, boutonMonte.current.getBoundingClientRect().top - avant)
-    sortie.current?.scrollIntoView({ block: 'nearest' })
     bilan.current?.scrollIntoView({ block: 'nearest' })
   }, [etatFete])
   // Plus rien à poser, rien qui manque : le circuit prend vie, là où l'enfant l'a vu grandir.
@@ -311,19 +315,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           Quitter le montage
         </button>
         {/* Toujours à la même place, du premier rail au bilan : on sait où faire taire la voix. */}
-        {lecture.possible && (
-          <button
-            type="button"
-            className="ecouter haut-parleur"
-            aria-pressed={lecture.parle}
-            aria-label="Lire à voix haute"
-            title={lecture.parle ? 'Arrêter la voix' : 'Lire à voix haute'}
-            onKeyDown={sansRepetition}
-            onClick={(e) => sansDouble(e, lecture.basculer)}
-          >
-            <Icone nom="son" />
-          </button>
-        )}
+        <HautParleur lecture={lecture} sansDouble={sansDouble} />
       </div>
       <h1 ref={titre} tabIndex={-1}>
         {typo(`On monte : ${circuit.nom}`)}
@@ -476,10 +468,11 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
               </button>}
               {boutonTrain}
             </div>
+            {/* La suite d'abord : la sortie, plus bas, ne la fait pas manquer. */}
+            {(vientDEtreMarque || tranquille) && <ApresMontage circuit={circuit} eteint={garde.eteint} choisir={(suite, instant) => !sortieTropTot(instant) && sortir(elements, suite)} />}
             {/* Loin du gros bouton et discret tant que rien n'est dit : un appui à côté ne quitte pas le guide. */}
             <button
               type="button"
-              ref={sortie}
               className={vientDEtreMarque || tranquille ? 'bouton principal' : 'bouton discret'}
               aria-disabled={garde.eteint || undefined}
               onClick={(e) => {
@@ -529,7 +522,6 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           </button>
         )}
       </div>
-      {fini && vientDEtreMarque && <ApresMontage circuit={circuit} choisir={(suite, instant) => !sortieTropTot(instant) && sortir(elements, suite)} />}
       {!fini && <CoinParents circuit={suivi} cat={cat} largeur={cotes.largeur} />}
     </section>
   )

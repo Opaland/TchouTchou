@@ -200,6 +200,8 @@ interface Etat extends Donnees {
   /** Retient où en est le guide de montage de ce circuit ; à zéro, il n'y a plus rien à reprendre. */
   noterMontage: (c: Circuit, etape: number, absentes: number[], adapte?: Element[], appuis?: Pick<Avancement, 'appui' | 'sansAppui'>) => void
   oublierMontage: () => void
+  /** Le guide est fini sans que rien ne se marque (« Jeu tranquille ») : le rangement repart de zéro, avec les rails vraiment posés et les pièces introuvables. */
+  preparerRangement: (c: Circuit, elements: Element[], manque: Inventaire) => void
   /** Retient ce qui est déjà remis dans la caisse ; `null` : tout est rangé. La caisse, elle, ne change jamais. */
   noterRangement: (r: Rangement | null) => void
   /** Les décors posés à la main sur ce circuit. */
@@ -844,6 +846,7 @@ export const useMagasin = create<Etat>()(
         }),
       noterMontage: (c, etape, absentes, adapte, appuis) => set({ montage: assainirAvancement({ circuit: encoder(c), etape, absentes, adapte: adapte && lettres(adapte), ...appuis }) }),
       oublierMontage: () => set({ montage: null }),
+      preparerRangement: (c, elements, manque) => set({ rangement: commencerRangement(c, elements, manque) }),
       noterRangement: (rangement) => set({ rangement }),
       definirDecors: (c, liste) => set((s) => ({ decors: ecrireDecors(s.decors, encoder(c), liste, indexer(catalogue(s.cotes))) })),
     }),
