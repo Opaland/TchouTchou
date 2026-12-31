@@ -21,6 +21,57 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.18.0 — 31 décembre 2026
+
+Des montées à trois étages, des décors à choisir dans « Chef de gare », et une nouvelle vue
+en relief qui vit : temps qu’il fait, nature et poste de conduite.
+
+### L’application
+
+#### Nouveautés
+
+- **Atelier : le train monte deux ou trois étages de suite**, puis redescend. Le plan, le
+  relief et le guide montrent chaque étage et combien de piliers empiler (issue 242). Les
+  piliers empilés et la montée de la locomotive sont à essayer avec de vrais rails.
+- **Chef de gare : le décor se choisit** : campagne, ville, métro, Far West ou espace
+  (issue 445).
+- **Nouvelle vue en essai : le temps qu’il fait** : beau, pluie, neige, brouillard ou vent
+  (issue 653). Le vent rejoint aussi les temps de « Chef de gare ».
+- **Nouvelle vue en essai : on monte dans la locomotive** : cabine en bois, cadran de
+  vitesse, et un coup d’œil vers le quai. Le train ressemble davantage à un jouet en bois
+  (issue 641).
+
+#### Préparations
+
+- **Nouvelle vue en essai : la nature vit** : herbe et fleurs au vent, eau ridée, papillons,
+  oiseaux, lac, sapins et collines au loin (issue 652). Elle se choisit dans les Réglages.
+
+#### Corrections
+
+- **Dernier niveau sur petit téléphone** : les boutons d’aiguillage ne sont plus coupés, et la
+  table de jeu est bien plus grande (issues 774 et 780).
+- **Idées : chaque circuit a son petit train**, et le toucher l’ouvre en relief. Le bouton
+  « Plan » reste là (issue 361).
+- **« Enregistrer » ne se coupe plus** sur la carte d’un circuit, et « Annuler » ne se cache
+  plus sous le menu en très gros caractères (issues 1049 et 1050).
+- **Rangement : la voix ne parle que si on allume le haut-parleur** (issue 1048).
+- **Mémoire pleine : « Aller aux Réglages » mène à la copie de secours**, même quand on y
+  est déjà (issue 1046).
+- Un ancien nom à moitié tapé ne revient plus (issue 1042), l’onglet du navigateur dit quand
+  on décore ou qu’on regarde l’image (issue 1043), et le bouton de « Mes rails » ne dit plus
+  seulement « Voir » (issue 856).
+
+#### Préparations techniques
+
+- Un essai n’échoue plus parce que la machine est occupée (issue 1044).
+
+### Le moteur
+
+#### Nouveautés
+
+- **Les circuits comptent jusqu’à trois étages** et ne sont bons que s’ils redescendent
+  d’autant qu’ils montent (issue 242).
+
 ## 1.16.1 — 31 décembre 2026
 
 Les petits défauts relevés pendant les vingt lots de la 1.16.0.
