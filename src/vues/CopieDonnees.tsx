@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { contenu, COPIE_MAX, ecrireCopie, lireCopie, nomDeFichier, type Contenu, type RaisonRefus } from '../domaine/copie'
+import { contenu, COPIE_MAX, ecrireCopie, lireCopie, nomDeFichier, type Conforts, type Contenu, type RaisonRefus } from '../domaine/copie'
 import { completer, type Completion, type Reste } from '../domaine/recuperation'
 import type { Donnees } from '../domaine/sauvegarde'
 import type { Effacee } from '../etat/decote'
 import { annulerAppuisLents, appuisLents, reprendreAppuisLents } from '../etat/appuisLents'
+import { annulerConforts, confortsEnPlus, lesConforts, reprendreConforts } from '../etat/conforts'
 import { copieAnnulable, useMagasin } from '../etat/magasin'
 import { annulerReprise, lireJeu, reprendreJeu } from '../jeu/progression'
 import { effacerSauvegardes, remettreSauvegardes, sauvegardesDeCote, type Abimee } from './abimees'
@@ -81,7 +82,7 @@ export function CopieDonnees() {
   const { reprendreCopie, completerCopie, annulerCopie } = etat
   const annulable = copieAnnulable(etat)
   const ajout = etat.avantCopie?.ajout
-  const [lue, setLue] = useState<{ donnees: Donnees; date: number | null; jeu: unknown; appuisLents?: boolean; abimee?: true } | null>(null)
+  const [lue, setLue] = useState<{ donnees: Donnees; date: number | null; jeu: unknown; appuisLents?: boolean; conforts?: Conforts; abimee?: true } | null>(null)
   // `tour` change à chaque message, même répété : le même refus deux fois de suite se voit et s'annonce de nouveau.
   const [message, setMessage] = useState<{ ok: boolean; texte: string; tour: number; focus: boolean } | null>(null)
   const fichier = useRef<HTMLInputElement>(null)
@@ -108,7 +109,7 @@ export function CopieDonnees() {
     const maintenant = Date.now()
     const donnees = useMagasin.getState()
     const nom = nomDeFichier(maintenant, { nom: donnees.nomCaisse, autres: donnees.autresCaisses.length })
-    telecharger(ecrireCopie(donnees, maintenant, lireJeu(), appuisLents()), 'application/json', nom)
+    telecharger(ecrireCopie(donnees, maintenant, lireJeu(), appuisLents(), lesConforts()), 'application/json', nom)
     if (!suite) setLue(null)
     const quoi = dire(contenu(donnees))
     const etoiles = aDesEtoiles(lireJeu())
@@ -132,7 +133,7 @@ export function CopieDonnees() {
       return
     }
     setMessage(null)
-    setLue({ donnees: lecture.donnees, date: lecture.date, jeu: lecture.jeu, appuisLents: lecture.appuisLents, abimee: lecture.abimee })
+    setLue({ donnees: lecture.donnees, date: lecture.date, jeu: lecture.jeu, appuisLents: lecture.appuisLents, conforts: lecture.conforts, abimee: lecture.abimee })
   }
 
   const ajouter = () => {
@@ -142,7 +143,8 @@ export function CopieDonnees() {
     const { sansPlace, caissesSansPlace } = completerCopie(lue.donnees)
     // Rien de la reprise d'avant ne doit s'annuler avec cet ajout : les étoiles du jeu n'y sont pas.
     reprendreJeu(undefined)
-      reprendreAppuisLents(false)
+    reprendreAppuisLents(false)
+    reprendreConforts()
     const plein = sansPlace > 0 ? ` La boîte est pleine : ${pluriel(sansPlace, 'circuit')} n’y ${sansPlace > 1 ? 'sont' : 'est'} pas entré${sansPlace > 1 ? 's' : ''}.` : ''
     const refusees = plein + deTrop(caissesSansPlace, 'n’est pas entrée', 'ne sont pas entrées')
     direMessage(true, `C’est ajouté : ${quoi}.${refusees}${refusees && ' Gardez le fichier.'}`, true)
@@ -154,6 +156,7 @@ export function CopieDonnees() {
     reprendreCopie(lue.donnees)
     reprendreJeu(lue.jeu)
     reprendreAppuisLents(lue.appuisLents === true)
+    reprendreConforts(lue.conforts)
     const quoi = dire(contenu(lue.donnees))
     direMessage(true, quoi ? `La copie est en place : ${quoi}, avec ses mesures de rails.` : 'La copie est en place : la caisse est vide.', true)
     setLue(null)
@@ -191,6 +194,7 @@ export function CopieDonnees() {
     : etoilesLues
       ? `ne contient pas de caisse : seulement des mesures de rails et les étoiles du jeu. Ces étoiles ${AJOUTEES}`
       : 'ne contient pas de caisse : seulement des mesures de rails.'
+  const allumera = [...(lue?.appuisLents && !appuisLents() ? ['« Appuis lents »'] : []), ...confortsEnPlus(lue?.conforts)]
   const fait = lue?.abimee ? completer(etat, lue.donnees) : null
   const nouveau = fait ? apport(etat, fait) : ''
   const restes = fait?.reste.length ? ` Ce que cet appareil a déjà reste tel quel : ${enumerer(fait.reste.map((r) => RESTES[r]))}.` : ''
@@ -258,7 +262,7 @@ export function CopieDonnees() {
       {lue && !fait && (
         <div ref={question} className="avis question-copie" role="group" aria-label="Reprendre cette copie ?" tabIndex={-1}>
           <p>
-            {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${apporte}${lue.appuisLents && !appuisLents() ? ' Elle allumera aussi « Appuis lents ».' : ''}`)}
+            {typo(`Cette copie${lue.date ? ` du ${leJour(lue.date)}` : ''} ${apporte}${allumera.length > 0 ? ` Elle allumera aussi ${enumerer(allumera)}.` : ''}`)}
           </p>
           <p>
             <strong>{typo(ici ? `${etat.autresCaisses.length > 0 && lue.donnees.autresCaisses.length === 0 ? 'Elle ne contient qu’une seule caisse. ' : ''}Elle remplacera tout ce qu’il y a sur cet appareil : ${ici}, et vos mesures de rails.` : 'Cet appareil est vide : rien ne sera perdu.')}</strong>
@@ -319,6 +323,7 @@ export function CopieDonnees() {
                 annulerCopie()
                 annulerReprise()
                 annulerAppuisLents()
+                annulerConforts()
                 const quoi = dire(contenu(useMagasin.getState()))
                 direMessage(true, quoi ? `C’est annulé : cet appareil a retrouvé ${quoi}, et ses mesures.` : 'C’est annulé : cet appareil est de nouveau vide.', true)
               }}

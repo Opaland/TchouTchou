@@ -1,0 +1,49 @@
+/*
+ * « Lecture confortable » : fond crème, gris très foncé, lettres, mots et lignes espacés, ni italique ni texte justifié.
+ * Active par `data-lecture` sur la racine ; rien ici ne joue sans lui. À l'écran seulement : une fiche imprimée tient sur sa page.
+ * Chargée après style.css. Contrastes et débordements mesurés par tests/e2e/lecture-confortable.spec.ts.
+ */
+@media screen {
+  :root[data-lecture] {
+    --page: #fbf2dc;
+    --blanc: #fffaec;
+    --encre: #2a2a2a;
+    --sourd: #3b3b3b;
+    /* Le vert des titres, des boutons et de leurs traits devient lui aussi un gris très foncé. */
+    --vert: #2b3430;
+    /* Assez sombre pour qu'un texte crème s'y lise à 7:1. */
+    --rouge: #9c261d;
+    line-height: 1.7;
+    letter-spacing: 0.05em;
+    word-spacing: 0.16em;
+  }
+
+  :root[data-lecture] * { font-style: normal; }
+  /* Le navigateur remet boutons et champs à l'espacement ordinaire. */
+  :root[data-lecture] :is(button, input, select, textarea) { letter-spacing: inherit; word-spacing: inherit; }
+  :root[data-lecture] :is(p, li, dd, label, legend, small, td, th, summary) { line-height: 1.6; overflow-wrap: anywhere; }
+  :root[data-lecture] :is(h1, h2, h3) { line-height: 1.35; letter-spacing: 0.03em; }
+  :root[data-lecture] :is(.bouton, .retour) { line-height: 1.35; }
+
+  /* Les fonds verts pâles des avis passent au crème ; le rouge des alertes et le jaune des bravos gardent leur sens. */
+  :root[data-lecture] :is(.avis:not(.alerte, .bravo), .marque-monte:not(.cachee)) { background: #f3e6c4; }
+  :root[data-lecture] .niveau:is(.n2, .n3) { color: var(--encre); }
+
+  /* Petit écran ou texte très grossi : le titre de l'écran se retient, pour qu'un mot ne soit pas coupé en deux. */
+  @media (max-width: 59.99rem) { :where(:root[data-lecture]) h1 { font-size: min(2.4rem, 10.5vw); } }
+
+  /* Plus large, « Fermer « Je veux… » » ne tient plus sur une ligne à texte très grossi. */
+  :root[data-lecture] .je-veux > .actions .bouton { white-space: normal; }
+
+  /* « Locomotive » et « Réglages » remplissent déjà leur bouton : à peine plus d'air, sinon ils en sortent. */
+  :root[data-lecture] :is(.modes button, .wagon) { letter-spacing: 0.01em; word-spacing: normal; }
+
+  /* Le wagon allumé et l'image d'un défi : leur couleur, assez sombre pour leur texte crème. */
+  :root[data-lecture] .wagon[aria-current='page'] { background: color-mix(in srgb, var(--teinte) 42%, black); color: var(--blanc); }
+  :root[data-lecture] :is(.defi .image, .image-defi) { background: #1f5642; }
+  :root[data-lecture] .jeu-etoiles { color: #5e3c00; }
+  :root[data-lecture] .jeu-etoiles span { color: #505050; }
+
+  /* Dessins : leurs lettres sont placées au millimètre. */
+  :root[data-lecture] :is(svg, .scene, .jeu-partie) { letter-spacing: normal; word-spacing: normal; }
+}

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { Circuit } from '../domaine/circuit'
 import { libelleMonte, trouver } from '../domaine/montes'
 import { FAVORIS_MAX, type Monte } from '../domaine/sauvegarde'
+import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { Icone } from './Icone'
 import { useFocusRecu } from './appui'
@@ -10,6 +11,7 @@ import { typo } from './typo'
 /** La marque « déjà monté » : un drapeau et des mots, jamais la couleur seule. */
 export function MarqueMonte({ monte, court = false }: { monte: Monte; court?: boolean }) {
   const [maintenant] = useState(() => Date.now())
+  if (useJeuTranquille()) return null
   return (
     <p className="marque-monte">
       <Icone nom="drapeau" />
@@ -31,6 +33,7 @@ export function BoutonMonte({ circuit, monte }: { circuit: Circuit; monte: Monte
   const gros = useRef<HTMLButtonElement>(null)
   const recu = useFocusRecu()
   const fois = monte?.fois ?? 0
+  if (useJeuTranquille()) return null
   return (
     <>
       <button
@@ -83,7 +86,9 @@ const CONFETTIS = ['rouge', 'jaune', 'bleu', 'vert', 'jaune', 'rouge'] as const
  */
 export function Fete({ circuit, rappel, sansTrain, muet }: { circuit: Circuit; rappel?: string; sansTrain?: boolean; muet?: boolean }) {
   const { marquage, annulerMarquage, collection } = useMagasin()
-  const ici = marquage?.id === circuit.id ? marquage : null
+  const tranquille = useJeuTranquille()
+  // « Jeu tranquille » : pas de fête, mais la boîte pleine se dit toujours.
+  const ici = marquage?.id === circuit.id && !(tranquille && marquage.sens !== 'plein') ? marquage : null
   const enFete = ici?.sens === 'monte' && !ici.annule
   // Décidé quand la fête commence : le petit train mis en pause ensuite n'en fait pas surgir un second.
   const [choix, setChoix] = useState({ enFete, seul: sansTrain })
