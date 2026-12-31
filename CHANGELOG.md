@@ -21,6 +21,14 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+### L’application
+
+#### Corrections
+
+- **« Chef de gare » est plus fluide sur les ordinateurs portables.** Depuis que des bêtes, des canards et des moulins
+  bougent autour des gares, certaines cartes graphiques attendaient à chaque image. Elles n'attendent plus, et rien ne
+  change à l'écran.
+
 ## 1.17.0 — 31 décembre 2026
 
 Un grand ménage : cent cinquante-six vieux tickets « bas », réglés d’un coup.
