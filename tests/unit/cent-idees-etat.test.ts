@@ -104,3 +104,22 @@ describe('recharger la page sur un deuxième circuit', () => {
     }
   })
 })
+
+describe('la pièce effacée, tous les circuits d’avant écartés', () => {
+  it('l’écran cherche d’autres circuits au lieu de rester vide (issue 438)', async () => {
+    const page = await ouvrirPage()
+    const m = () => page.getState()
+    page.setState({ inventaire: CAISSE_50 })
+    const [seul, autre] = lot(1)
+    m().definirPropositions([seul!, autre!], 1)
+    m().definirPiece({ largeur: 3000, profondeur: 2500, meubles: [] })
+    m().basculerEcart(seul!.circuit)
+    m().definirPiece(null)
+    // Il en reste un à montrer : le lot revient tel quel.
+    expect(m().propositions).toHaveLength(2)
+    m().definirPiece({ largeur: 3000, profondeur: 2500, meubles: [] })
+    m().basculerEcart(autre!.circuit)
+    m().definirPiece(null)
+    expect(m().propositions).toBeNull()
+  })
+})

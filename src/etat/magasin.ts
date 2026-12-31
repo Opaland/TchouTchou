@@ -98,6 +98,8 @@ interface Etat extends Donnees {
   reprendreCopie: (d: Donnees) => void
   annulerCopie: () => void
   remettrePiece: () => void
+  /** La pièce effacée part pour de bon de l'appareil. */
+  oublierPiece: () => void
   aller: (o: Onglet) => void
   ouvrir: (c: Circuit | null, vue?: VueCircuit) => void
   /** « Miroir » : le circuit ouvert, retourné ; s'il est gardé, c'est retourné qu'on le retrouvera. */
@@ -270,10 +272,12 @@ function sansEcart(s: Etat, c: Circuit): Partial<Etat> {
  * au sol d'où l'on était parti sans avoir vu d'autre lot entre-temps : sa mémoire reprend sa place,
  * et son lot aussi si la caisse n'a pas bougé.
  */
-function changerDeSol(s: Etat, piece: Piece | null): Pick<Etat, 'dejaVus' | 'recentes' | 'propositions' | 'memoireAvant'> {
+function changerDeSol(s: Etat, piece: Piece | null): Partial<Etat> {
   const depart = s.memoireAvant
   if (depart && memeSol(piece, depart.piece)) {
-    return { dejaVus: depart.dejaVus, recentes: depart.recentes, propositions: depart.inventaire === s.inventaire ? depart.propositions : null, memoireAvant: null }
+    // Ses circuits ont pu être écartés entre-temps : un lot dont plus rien ne se montre laissait l'écran vide (issue 438).
+    const lot = depart.inventaire === s.inventaire ? depart.propositions : null
+    return { dejaVus: depart.dejaVus, recentes: depart.recentes, propositions: lot, memoireAvant: null, ...relancerSiEpuise({ ...s, propositions: lot }, s.ecartes, s.favoris) }
   }
   return {
     dejaVus: [],
@@ -764,6 +768,7 @@ export const useMagasin = create<Etat>()(
           if (memeSol(piece, s.piece)) return { piece, pieceAvant }
           return { piece, pieceAvant, ...changerDeSol(s, piece) }
         }),
+      oublierPiece: () => set({ pieceAvant: null }),
       remettrePiece: () => set((s) => (s.pieceAvant ? { piece: s.pieceAvant, pieceAvant: null, ...changerDeSol(s, s.pieceAvant) } : {})),
       basculerFavori: (c) =>
         set((s) => {
