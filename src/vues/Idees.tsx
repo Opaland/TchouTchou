@@ -26,7 +26,7 @@ import { useTunnelsALaMain } from './Decorer'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { Icone } from './Icone'
-import { Bilan, Contient, DemandeAjustee, direAvecLeRail, JeVeux, RienAvecDemande, RienDeCetteTaille, type Explication, revoirLesMontes } from './JeVeux'
+import { allerAuBilan, Bilan, Contient, DemandeAjustee, direAvecLeRail, JeVeux, RienAvecDemande, RienDeCetteTaille, type Explication, revoirLesMontes } from './JeVeux'
 import { MaPiece } from './MaPiece'
 import { Notes, TriIdees } from './NotesCircuit'
 import { BOITE_PLEINE, MarqueMonte } from './Monte'
@@ -364,6 +364,13 @@ export function Idees() {
     // Au doigt, la page reste où elle est ; au clavier, on voit où l'on est.
     if (venu.auClavier) carte?.scrollIntoView({ block: 'nearest' })
   }, [propositions, arriver])
+
+  // « Chercher environ 49 rails », « Voir les idées » : pendant la recherche la page est trop courte pour amener le bilan en
+  // haut de l'écran. Les circuits arrivés, on l'y remet, sauf si la personne est partie ailleurs (issue 998).
+  useEffect(() => {
+    const bilan = document.getElementById('bilan')
+    if (propositions?.length && bilan && document.activeElement === bilan && bilan.getBoundingClientRect().top > 0) allerAuBilan()
+  }, [propositions])
 
   // Rien ne tient dans la pièce : on cherche quoi changer (la pièce, un meuble, ou la caisse).
   const sansIdee = propositions !== null && propositions.length === 0 && !edition

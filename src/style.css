@@ -148,8 +148,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .marque { display: block; width: fit-content; margin: 0.3rem 0 0; padding: 0.1rem 0.6rem; border-radius: 1rem; background: #e6e2d8; font-weight: 700; font-size: 0.9rem; }
 .deja-garde { margin: 0.3rem 0 0; font-size: 0.9rem; color: var(--sourd); overflow-wrap: anywhere; }
 .coeur {
-  margin: 0.5rem 0.9rem 0.9rem; justify-self: start; min-height: 2.75rem; padding: 0.3rem 0.9rem;
-  border-radius: 2rem; border: 2px solid var(--bois-fonce); background: var(--blanc); font-weight: 700;
+  margin: 0.5rem 0.9rem 0.9rem; justify-self: start; min-height: 3.75rem; padding: 0.3rem 0.9rem;
+  border-radius: 1.2rem; border: 2px solid var(--bois-fonce); background: var(--blanc); font-weight: 700;
 }
 .coeur[aria-pressed='true'] { background: var(--jaune); }
 
@@ -571,7 +571,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Il arrive parfois sous un doigt qui tape deux fois : il attend un instant avant d'obéir. */
 .montage .fete > .bouton { animation: attends 0.8s; }
 @keyframes attends { from, to { pointer-events: none; } }
-.fete > .bouton, .bouton.enlever-drapeau { min-height: 3.4rem; }
+.fete > .bouton, .bouton.enlever-drapeau { min-height: 3.75rem; }
 .fete .rappel { font-size: 0.95rem; }
 /* La fête : le drapeau planté, un train entier qui passe, six confettis. Sans animation, tout est posé. */
 .fete .decor { position: relative; display: flex; align-items: flex-end; gap: 0.8rem; height: 4.6rem; }
@@ -944,7 +944,7 @@ main:has(.atelier) { padding-bottom: 0; }
 .plan-piece.editable .meuble:focus-visible .anneau { display: inline; }
 .etabli, .a-cote { display: grid; gap: 1rem; align-content: start; }
 .etabli .mot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
-/* Écran large : le message et les boutons du meuble choisi à côté du plan, jamais sous la barre du bas. */
+/* Écran large : le message et les boutons du meuble choisi à côté du plan. Dès 64rem de large, ils se voient sans défiler (ma-piece-bas.css). */
 @media (min-width: 36rem) {
   .etabli { grid-template: 'plan mot' auto 'plan cote' 1fr / minmax(0, 1fr) 17rem; align-items: start; }
   .etabli > .suivi { grid-area: mot; }
@@ -1366,7 +1366,7 @@ main:has(.atelier) { padding-bottom: 0; }
  * Quand la place manque, les dessins rétrécissent ; les mots, jamais.
  */
 @media (max-width: 26rem) {
-  .je-veux > .actions:has(> [aria-expanded='false']) { flex-wrap: nowrap; }
+  .je-veux > .actions:has(> [aria-expanded]) { flex-wrap: nowrap; }
   .je-veux > .actions .bouton { flex: 0 1 auto; min-width: 0; gap: 0; white-space: nowrap; }
   .je-veux > .actions .bouton:first-child { flex-shrink: 0; }
   .je-veux > .actions .bouton .icone { flex: 0 1 1.75em; width: auto; min-width: 0; padding-right: 0.25em; }
@@ -1484,7 +1484,7 @@ main:has(.atelier) { padding-bottom: 0; }
   .ecran-idees .idee .voir-rouler { min-width: min-content; overflow-wrap: normal; }
   /* La rangée de « Je veux… » tient sur une ligne tant qu'elle peut ; texte très grossi, elle se replie. */
   .ecran-idees .je-veux { container-type: inline-size; }
-  @container (max-width: 13rem) { .ecran-idees .je-veux > .actions:has(> [aria-expanded='false']) { flex-wrap: wrap; } }
+  @container (max-width: 13rem) { .ecran-idees .je-veux > .actions:has(> [aria-expanded]) { flex-wrap: wrap; } }
   .fiche .qr, .fiche .qr svg { max-width: 100%; height: auto; }
   /* « Locomotive » prend une ligne à lui quand le texte très grossi ne tient plus dans un tiers : la grille en six
      donne les mêmes tiers qu'avant le reste du temps. */

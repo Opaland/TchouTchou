@@ -16,7 +16,7 @@ export function AjoutCaisse({ fiche, apresAnnulation }: { fiche?: string; apresA
   return (
     <div role="status">
       {aDire && (
-        <p className="avis annulation">
+        <p className="avis annulation dite">
           {typo(`Dans la caisse : ${aDire.pieces} de plus.`)}
           <button
             type="button"

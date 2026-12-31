@@ -9,6 +9,7 @@ import { totalUtile } from '../domaine/couverture'
 import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { Picto } from './Picto'
+import '../styles/idees-bas.css'
 import { typo } from './typo'
 
 /** Le nom de chaque sorte dans une phrase : « 1 tunnel », « 5 tunnels ». */
@@ -198,8 +199,12 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
     <div className="je-veux">
       {!ouvert && laDemande}
       <div className="actions">
-        <button id={OUVRIR} type="button" className="bouton" aria-expanded={ouvert} aria-controls="panneau-je-veux" onClick={() => (ouvert ? fermer() : setOuvert(true))}>
-          {ouvert ? 'Fermer « Je veux… »' : 'Je veux…'}
+        <button id={OUVRIR} type="button" className="bouton" aria-expanded={ouvert} aria-controls="panneau-je-veux" aria-label={ouvert ? 'Fermer « Je veux… »' : undefined} onClick={() => (ouvert ? fermer() : setOuvert(true))}>
+          {/* Les deux mots dans la même case : le bouton garde sa largeur, ses voisins ne bougent pas (issue 382). */}
+          <span className="je-veux-mots">
+            <span aria-hidden={ouvert || undefined}>Je veux…</span>
+            {ouvert && <span>Fermer</span>}
+          </span>
         </button>
         {children}
       </div>
