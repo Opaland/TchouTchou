@@ -18,3 +18,30 @@
 .a-deux label { display: grid; gap: 0.25rem; font-weight: 700; }
 .a-deux input { min-height: 60px; min-width: 0; width: 100%; padding: 0 0.75rem; font: inherit; border: 2px solid var(--vert); border-radius: 0.8rem; }
 .a-deux .actions button { min-height: 60px; }
+
+/* Écran court : le titre reste lu sans prendre de place, l'équipe et la consigne se resserrent. « Pièce posée » reste
+   à l'écran. */
+@media (max-height: 46rem) {
+  .montage:has(.equipe):not(:has(.bilan)) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .montage:has(.equipe):not(:has(.bilan)) .equipe .icone { width: 1.2rem; height: 1.2rem; }
+  .montage:has(.equipe):not(:has(.bilan)) .etape { gap: 0.6rem; min-height: 0; padding-block: 0.4rem; }
+  .montage:has(.equipe):not(:has(.bilan)) .etape .picto { width: 4rem; height: 3rem; }
+}
+@media (orientation: portrait) and (max-height: 46rem) {
+  .montage:has(.equipe):not(:has(.bilan)) .tapis { height: min(20dvh, 24rem); }
+}
+/* Couché : le plan à gauche ; l'équipe, la consigne et les boutons à droite. */
+@media (orientation: landscape) and (max-height: 34rem) and (min-width: 36rem) {
+  .montage:has(.equipe):not(:has(.bilan)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1rem; align-content: start; align-items: start; padding-block: 0.5rem; }
+  .montage:has(.equipe):not(:has(.bilan)) > * { grid-column: 1 / -1; }
+  .montage:has(.equipe):not(:has(.bilan)) > .haut-montage { grid-column: 1; grid-row: 1; }
+  .montage:has(.equipe):not(:has(.bilan)) > .tapis { grid-column: 1; grid-row: 2 / span 2; height: 12rem; }
+  .montage:has(.equipe):not(:has(.bilan)) > .liens-montage { grid-column: 1; grid-row: 4; margin: 0; }
+  .montage:has(.equipe):not(:has(.bilan)) > .equipe { grid-column: 2; grid-row: 1; }
+  .montage:has(.equipe):not(:has(.bilan)) > .etape { grid-column: 2; grid-row: 2; }
+  .montage:has(.equipe):not(:has(.bilan)) > .actions { grid-column: 2; grid-row: 3 / span 2; gap: 0.5rem; margin: 0; }
+  .montage:has(.equipe):not(:has(.bilan)) > .actions .bouton { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 0.4rem; line-height: 1.15; }
+  .montage:has(.equipe):not(:has(.bilan)) .equipe strong { font-size: 0.85rem; }
+  .montage:has(.equipe):not(:has(.bilan)) .equipe span { font-size: 0.75rem; }
+  .montage:has(.equipe):not(:has(.bilan)) .equipe small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

@@ -12,18 +12,28 @@ const CHAMPS = ['Premier prénom', 'Deuxième prénom', 'Troisième prénom']
 /** À la pièce `numero` : chacun son prénom, son dessin et son rôle. Rien tant que personne ne joue les rôles. */
 export function QuiFaitQuoi({ numero }: { numero: number }) {
   const { prenoms, actif } = useEquipe()
+  const roles = actif ? quiFaitQuoi(prenoms, numero) : []
+  const phrase = roles.map(({ role, prenom }) => `${prenom}, ${role.nom}`).join(' ; ')
+  // Annoncé quand les rôles tournent, pas à chaque pièce : la zone ne change de texte qu'à ce moment-là.
+  const [vu, setVu] = useState({ phrase, dit: '' })
+  if (vu.phrase !== phrase) setVu({ phrase, dit: phrase && typo(`On change de rôle : ${phrase}.`) })
   if (!actif) return null
   return (
-    <ul className="equipe" aria-label="Qui fait quoi">
-      {quiFaitQuoi(prenoms, numero).map(({ role, prenom }) => (
-        <li key={role.id} data-role={role.id}>
-          <Icone nom={DESSINS[role.id]} />
-          <strong>{prenom}</strong>
-          <span>{typo(role.nom)}</span>
-          <small>{typo(role.fait)}</small>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="equipe" aria-label="Qui fait quoi">
+        {roles.map(({ role, prenom }) => (
+          <li key={role.id} data-role={role.id}>
+            <Icone nom={DESSINS[role.id]} />
+            <strong>{prenom}</strong>
+            <span>{typo(role.nom)}</span>
+            <small>{typo(role.fait)}</small>
+          </li>
+        ))}
+      </ul>
+      <p className="cache roles-annonce" role="status">
+        {vu.dit}
+      </p>
+    </>
   )
 }
 
