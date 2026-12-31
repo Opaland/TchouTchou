@@ -12,7 +12,7 @@ import '../styles/bilan-caisse.css'
 type Etat = 'repos' | 'calcul' | 'arrete' | 'perime' | 'echec' | Bilan
 
 const MOTS: Partial<Record<string, string>> = {
-  calcul: 'Je compare des circuits… Avec une très grosse caisse, cela peut être long.',
+  calcul: 'Je compare des circuits… Cela peut prendre une minute, davantage sur un téléphone.',
   arrete: 'Calcul arrêté.',
   perime: 'La caisse a changé : le bilan est à refaire.',
   echec: 'Le bilan n’a pas pu se calculer sur cet appareil.',

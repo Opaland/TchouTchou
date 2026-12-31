@@ -17,7 +17,7 @@ import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
 import { assainirAvancement, type Avancement } from '../domaine/montage'
 import { commencerRangement, rangementDe, type Rangement } from '../domaine/rangement'
-import { decoder, couperNom, depuisFragment, encoder, lettre, nomPropre } from '../domaine/partage'
+import { decoder, couperNom, depuisFragment, encoder, lettre, nomPropre, versFragment } from '../domaine/partage'
 import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
 import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { memeCote, montageEnMiroir, rangementEnMiroir, retourner } from '../domaine/miroir'
@@ -597,8 +597,9 @@ export const useMagasin = create<Etat>()(
       retournerOuvert: () => {
         const c = get().ouvert
         if (!c) return
-        // L'adresse d'un lien rouvrirait l'ancien côté ; pas gardé, c'est elle seule qui le retrouve : elle reste.
+        // L'adresse d'un lien rouvrirait l'ancien côté ; pas gardé, c'est elle seule qui le retrouve : elle se retourne aussi.
         if (trouver(get().favoris, c)) oublierFragment()
+        else if (typeof window !== 'undefined' && window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + versFragment(retourner(c)))
         set((s) => {
           const ouvert = retourner(c)
           // Les écritures sous lesquelles ce circuit est retenu, et qui se retournent avec lui.
@@ -962,7 +963,8 @@ export function recevoir(circuit: Circuit, ranger = true) {
     return {
       ...quitterDefi(s),
       ...(repris ? { oublies: repris.oublies } : {}),
-      ouvert: circuit,
+      // Rouvrir le lien d'un circuit retourné ou commencé entre-temps ne cache pas son montage.
+      ouvert: duBonCote({ favoris, montage: s.montage, rangement: s.rangement }, circuit),
       paire: null,
       vueOuverture: 'plan',
       atelier: false,

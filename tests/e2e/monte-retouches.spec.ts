@@ -264,7 +264,7 @@ test('au bout du guide, un appui juste sous « On l’a monté ! » ne quitte pa
   expect(pause.x + pause.width - cadre.x).toBeGreaterThan(ecran * 0.8)
 })
 
-test('au bout du guide, après l’appui : la fête et la suite sont à l’écran, un seul train passe', async ({ page }) => {
+test('au bout du guide, après l’appui : la fête et la sortie sont à l’écran, un seul train passe', async ({ page }) => {
   await arriver(page)
   await remplir(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
@@ -274,11 +274,7 @@ test('au bout du guide, après l’appui : la fête et la suite sont à l’écr
   await taper(page, drapeau(page), 2)
   await expect(bravo(page)).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('button', { name: 'Annuler' })).toBeInViewport({ ratio: 1 })
-  // La suite vient sous le bouton touché, qui n'a pas bougé ; la sortie après elle.
-  await expect(page.getByRole('heading', { name: 'Et maintenant ?' })).toBeInViewport({ ratio: 1 })
-  expect(Math.abs((await drapeau(page).boundingBox())!.y - avant.y)).toBeLessThanOrEqual(1)
-  const hauts = await page.locator('.actions.fin button').evaluateAll((b) => b.map((x) => x.textContent!.trim()))
-  expect(hauts.slice(-4)).toEqual(['Donne-moi une mission', 'Ranger les pièces', 'Retour au circuit', 'Revenir d’une pièce'])
+  await expect(page.getByRole('button', { name: 'Retour au circuit' })).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('heading', { level: 1, name: 'On monte : Le petit tour' })).toBeVisible()
   // Un seul train : celui du plan, qui fait déjà son tour. La fête garde son drapeau, sans second convoi.
   await expect(page.locator('.tapis .train-plan').first()).toHaveAttribute('data-roule', 'oui')

@@ -37,6 +37,8 @@ describe('le cadran des huitièmes de tour', () => {
     expect(ailleurs).toMatchObject({ ferme: false, face: true, net: 8 })
     expect(ailleurs.ecart).toBeCloseTo(COTES_DEFAUT.droiteLongue)
     expect(fermeture([], cat).ferme).toBe(false)
+    // Montée sur une rampe et jamais redescendue : la voie revient au-dessus du départ, pas dessus.
+    expect(fermeture(rails('MGGGGLGGGG'), cat).ferme).toBe(false)
   })
 
   it('dit s’il y a une droite en diagonale, là où les longueurs tombent rarement juste', () => {

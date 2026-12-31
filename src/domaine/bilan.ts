@@ -106,10 +106,14 @@ export function bilan(inv: Inventaire, cat: Catalogue, opt: Pick<OptionsSolveur,
   let sert = employees()
   /** Demande `n` pièces de cette sorte, comme « Je veux… » : ce que le hasard laisse de côté a souvent sa place. */
   const demander = (id: string, n: number): boolean => {
-    // Sur une très grosse caisse, seuls les géants portent beaucoup d'une sorte, et l'échec coûte cher.
-    chercher(inv, { nombre: 1, voulu: { [id]: n }, ...(voie > GROSSE ? { grand: true, bref: true } : {}) })
-    sert = employees()
-    return (sert[id] ?? 0) >= n
+    // Les plus grands circuits d'abord : ils portent beaucoup d'une sorte, et répondent vite.
+    // La recherche ordinaire, dont l'échec coûte cher, ne vient qu'après ; jamais sur une très grosse caisse.
+    for (const plus of voie > GROSSE ? [{ grand: true, bref: true }] : [{ grand: true, bref: true }, { bref: true }]) {
+      chercher(inv, { nombre: 1, voulu: { [id]: n }, ...plus })
+      sert = employees()
+      if ((sert[id] ?? 0) >= n) return true
+    }
+    return false
   }
   if (record > 0) {
     /** Le plus petit nombre demandé en vain, pour chaque sorte qui n'entre pas toute. */

@@ -9,7 +9,7 @@ import { decoder, encoder } from '../../src/domaine/partage'
 import { additionner, catalogue, COFFRETS, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { proposer, signature } from '../../src/domaine/solveur'
 import { caisses50 } from './caisses'
-import { useMagasin } from '../../src/etat/magasin'
+import { recevoir, useMagasin } from '../../src/etat/magasin'
 import { appuisRequis, defautsDeMontage, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 
 const cat = indexer(catalogue(COTES_DEFAUT))
@@ -170,6 +170,15 @@ describe('le bouton « Miroir »', () => {
     expect(etat().rangement).toEqual(rangement)
   })
 
+  it('retourné en plein montage, puis rouvert par le même lien : le montage en cours est là, du côté où on l’a laissé', () => {
+    const c = circuit(EN_L)
+    recevoir(c)
+    etat().noterMontage(c, 8, [])
+    etat().retournerOuvert()
+    recevoir({ ...c })
+    expect(encoder(etat().ouvert!)).toBe(miroirDe(EN_L))
+    expect(etat().montage).toMatchObject({ circuit: miroirDe(EN_L), etape: 8 })
+  })
   it('le montage d’un autre circuit ne bouge pas', () => {
     const montage = { circuit: 'GGGGGGGG', etape: 3, absentes: [] }
     const rangement = { circuit: 'GGGGGGGG', faits: ['courbe-grande'] }

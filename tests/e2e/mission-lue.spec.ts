@@ -132,8 +132,8 @@ test('jeu tranquille : au bout du guide, mission et rangement s’offrent, sans 
     await bouton(page, i === 11 ? 'Je ne la trouve pas' : 'Pièce posée').click()
   }
   await expect(page.getByRole('heading', { name: /^Circuit terminé/ })).toBeVisible()
-  // Arrivés sous le doigt qui disait la dernière pièce, les choix attendent un instant ; la sortie vient après eux.
-  await expect(page.locator('.actions.fin button').filter({ hasNotText: /train|^$/ })).toHaveText(['Donne-moi une mission', 'Ranger les pièces', 'Retour au circuit', 'Revenir d’une pièce'])
+  // Arrivés sous le doigt qui disait la dernière pièce, les choix attendent un instant ; ils viennent sous la sortie.
+  await expect(page.locator('.apres-montage button')).toHaveText(['Donne-moi une mission', 'Ranger les pièces'])
   const etat = await garde(page)
   expect(etat.rangement.manque).toEqual({ 'droite-courte': 1 })
   expect(etat.favoris.map((f: { monte?: object }) => f.monte)).toEqual([undefined])
@@ -162,6 +162,22 @@ test('jeu tranquille : au bout du guide, mission et rangement s’offrent, sans 
   await expect(page.locator('.apres-montage')).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 1, name: 'Mon ovale' })).toBeFocused()
   await expect(page.getByRole('heading', { level: 1, name: 'Mon ovale' })).toBeInViewport()
+})
+
+test('jeu tranquille : revenu en arrière au bout du guide, le circuit n’est plus à ranger', async ({ page }) => {
+  await tranquille(page)
+  await ouvrir(page, { ...ETAT, favoris: [{ circuit: CIRCUIT, ajoute: 1 }] })
+  await bouton(page, 'Monter ce circuit').click()
+  for (let i = 0; i < 12; i++) {
+    await expect(page.locator('.rang')).toHaveText(`Pièce ${i + 1} sur 12`)
+    await bouton(page, 'Pièce posée').click()
+  }
+  await expect(page.locator('.apres-montage')).toBeVisible()
+  expect((await garde(page)).rangement).not.toBeNull()
+  await page.waitForTimeout(1200)
+  await bouton(page, 'Revenir d’une pièce').click()
+  await expect(page.locator('.rang')).toHaveText('Pièce 12 sur 12')
+  await expect.poll(async () => (await garde(page)).rangement).toBeNull()
 })
 
 test('jeu tranquille : des rails échangés au guide sont ceux qu’on range', async ({ page }) => {

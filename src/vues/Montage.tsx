@@ -7,6 +7,7 @@ import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { direMontage } from '../etat/titre'
+import { rangementDe } from '../domaine/rangement'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { CoinParents } from './CoinParents'
 import { HautParleur } from './HautParleur'
@@ -31,7 +32,7 @@ const DUREE_NOTE = 4000
  * `depart` : les rails échangés sur la fiche ; `fermer` rend ceux avec lesquels on quitte, et ce qu'on a choisi de faire ensuite.
  */
 export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit; depart?: Element[]; fermer: (elements: Element[], suite?: Suite) => void }) {
-  const { cotes, marquage, marquerMonte, preparerRangement, noterMontage, oublierMontage, inventaire, collection, ouvrir, paire } = useMagasin()
+  const { cotes, marquage, marquerMonte, preparerRangement, rangement, noterRangement, noterMontage, oublierMontage, inventaire, collection, ouvrir, paire } = useMagasin()
   // Qui a reçu le circuit par lien n'a pas de caisse à corriger.
   const caisseConnue = Object.keys(inventaire).length > 0
   const fete = marquage?.id === circuit.id && marquage.sens === 'monte' ? marquage : null
@@ -141,8 +142,13 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
   // « Jeu tranquille » : pas de « On l'a monté ! » pour noter ce qui est sorti. Le guide fini le fait, sans rien marquer.
   const tranquille = useJeuTranquille()
   const preparer = useEffectEvent(() => preparerRangement(circuit, elements, manque))
+  // Revenu en arrière sans avoir rien rangé : le circuit n'est plus entier, son rangement attend le prochain bout du guide.
+  const prepare = useRef(false)
+  const reprendre = useEffectEvent(() => rangementDe(rangement, circuit)?.faits.length === 0 && noterRangement(null))
   useEffect(() => {
     if (fini && tranquille) preparer()
+    else if (prepare.current) reprendre()
+    prepare.current = fini && tranquille
   }, [fini, tranquille])
   /** Retient où l'on en est, appui du pont compris. */
   const noter = (rang: number, restantes: number[], rails: Element[], appui = false, sans = sansAppui) =>
@@ -195,11 +201,12 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     noter(etape, absentes, avantEchange.elements, appuiPose)
   }
   // Au bout du guide, la fête prend la place du bilan, plus haute que lui. La page défile d'autant : le gros bouton
-  // reste sous le doigt, et rien d'autre n'y arrive. Puis juste ce qu'il faut pour montrer la fête. La suite
-  // (« Et maintenant ? », puis la sortie) vient dessous, sans rien déplacer.
+  // reste sous le doigt, et rien d'autre n'y arrive. Puis juste ce qu'il faut pour montrer la sortie et la fête
+  // (la fête d'abord si l'écran est petit). « Et maintenant ? » vient dessous, sans rien déplacer.
   const boutonMonte = useRef<HTMLButtonElement>(null)
   const hautDuBouton = useRef<number | null>(null)
   const bilan = useRef<HTMLDivElement>(null)
+  const sortie = useRef<HTMLButtonElement>(null)
   // Venu de la collection : l'étoile gagnée se voit sur la planche, on y va tout droit.
   // Sauf le deuxième circuit, trouvé avec le reste : il ramène au premier.
   const second = paire !== null && !paire.revenu
@@ -210,6 +217,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
     const avant = hautDuBouton.current
     hautDuBouton.current = null
     if (avant !== null && boutonMonte.current) window.scrollBy(0, boutonMonte.current.getBoundingClientRect().top - avant)
+    sortie.current?.scrollIntoView({ block: 'nearest' })
     bilan.current?.scrollIntoView({ block: 'nearest' })
   }, [etatFete])
   // Plus rien à poser, rien qui manque : le circuit prend vie, là où l'enfant l'a vu grandir.
@@ -468,11 +476,10 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
               </button>}
               {boutonTrain}
             </div>
-            {/* La suite d'abord : la sortie, plus bas, ne la fait pas manquer. */}
-            {(vientDEtreMarque || tranquille) && <ApresMontage circuit={circuit} eteint={garde.eteint} choisir={(suite, instant) => !sortieTropTot(instant) && sortir(elements, suite)} />}
             {/* Loin du gros bouton et discret tant que rien n'est dit : un appui à côté ne quitte pas le guide. */}
             <button
               type="button"
+              ref={sortie}
               className={vientDEtreMarque || tranquille ? 'bouton principal' : 'bouton discret'}
               aria-disabled={garde.eteint || undefined}
               onClick={(e) => {
@@ -522,6 +529,7 @@ export function Montage({ circuit, depart, fermer: sortir }: { circuit: Circuit;
           </button>
         )}
       </div>
+      {fini && (vientDEtreMarque || tranquille) && <ApresMontage circuit={circuit} eteint={garde.eteint} choisir={(suite, instant) => !sortieTropTot(instant) && sortir(elements, suite)} />}
       {!fini && <CoinParents circuit={suivi} cat={cat} largeur={cotes.largeur} />}
     </section>
   )

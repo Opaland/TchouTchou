@@ -67,6 +67,11 @@ describe('le bilan de la caisse', () => {
     expect(b.dorment.filter((d) => d.id !== 'pilier')).toEqual([])
   }, 60_000)
 
+  it.each([[4, 24, 18, 8, 6], [6, 40, 30, 12, 8]])('une caisse moyenne avec %i rampes : elles entrent toutes dans un plus grand circuit, elles ne dorment pas', (rampes, grandes, longues, petites, piliers) => {
+    const inv: Inventaire = { 'courbe-grande': grandes, 'droite-longue': longues, 'droite-courte': petites, 'courbe-petite': petites, rampe: rampes, pilier: piliers, 'aiguillage-gauche': 3, 'aiguillage-droit': 3, 'passage-a-niveau': 1 }
+    expect(dort(de(inv), 'rampe')).toBeUndefined()
+  }, 60_000)
+
   it('dans une très grosse caisse aussi : dix rampes et vingt très grandes droites trouvent leur place', () => {
     const b = de({ 'courbe-grande': 200, 'courbe-petite': 60, 'droite-longue': 120, 'droite-courte': 90, rampe: 10, pilier: 10, 'droite-240': 20 })
     for (const id of ['rampe', 'droite-240']) expect(dort(b, id), id).toBeUndefined()
