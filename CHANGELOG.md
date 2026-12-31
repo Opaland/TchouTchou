@@ -21,7 +21,7 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
-## 1.19.0 — 31 décembre 2026
+## 1.19.0 — 1er janvier 2027
 
 Revenir au circuit en bois : les parents peuvent mettre la 3D en pause, monter à deux, et
 transformer un circuit sans tout démonter.
