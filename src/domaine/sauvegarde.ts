@@ -253,9 +253,10 @@ export function inventaireSain(v: unknown): Inventaire | null {
   return objet(v) ? inventaire(v) : null
 }
 
-/** Les trains d'avant le dernier grand changement, ou null s'il n'y en a pas de lisibles. */
+/** Les trains d'avant le dernier grand changement, ou null s'il n'y en a pas de lisibles : les rendre à zéro effacerait ceux d'aujourd'hui (issue 322). */
 export function materielSain(v: unknown): Materiel | null {
-  return objet(v) ? assainirMateriel(v) : null
+  const o = objet(v)
+  return o && [o.locomotive, o.wagon, o.voiture].every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0) ? assainirMateriel(o) : null
 }
 
 /** Les caisses d'avant `avant`, de la plus ancienne à la plus récente ; celles qui sont abîmées sont laissées de côté. */

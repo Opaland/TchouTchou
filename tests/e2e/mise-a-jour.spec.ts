@@ -279,10 +279,14 @@ test('une nouvelle version publiée : un bandeau, rien ne se recharge tant qu’
   await installee(page, site.adresse)
   await expect(bandeau(page)).toHaveCount(0)
   await page.evaluate(() => ((window as unknown as { marque: number }).marque = 1))
+  const titre = page.getByRole('heading', { level: 1 })
+  const avant = (await titre.boundingBox())!.y
   site.publier()
   // L'application reste ouverte : c'est au retour au premier plan qu'elle demande des nouvelles.
   await retourAuPremierPlan(page)
   await expect(bandeau(page)).toBeVisible()
+  // Il arrive au-dessus de la page sans la pousser : rien ne bouge sous le doigt (issue 732).
+  await expect.poll(async () => Math.abs((await titre.boundingBox())!.y - avant)).toBeLessThanOrEqual(1)
   expect(await page.evaluate(() => (window as unknown as { marque?: number }).marque)).toBe(1)
   await Promise.all([page.waitForEvent('load'), bandeau(page).getByRole('button', { name: 'Mettre à jour' }).click()])
   expect(await page.evaluate(() => (window as unknown as { marque?: number }).marque)).toBeUndefined()

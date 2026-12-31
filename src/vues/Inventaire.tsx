@@ -546,7 +546,7 @@ export function Inventaire() {
       </ul>
       <p className="note">
         {typo(
-          'En relief, ce compte dit combien de véhicules suivent la locomotive, et le train choisi dit à quoi ils ressemblent. Le train s’arrête à sept véhicules, et à moins sur une voie très courte, pour ne jamais rattraper sa propre queue. Le tram-train, le train à grande vitesse et l’autorail ne se défont pas : ils gardent leurs véhicules à eux. Tant que rien n’est compté ici, chaque train reste comme il est dessiné.',
+          'En relief, ce compte dit combien de véhicules suivent la locomotive, et le train choisi dit à quoi ils ressemblent. Une locomotive comptée sans rien d’autre roule donc seule : ajoutez ses wagons ou ses voitures. Le train s’arrête à sept véhicules, et à moins sur une voie très courte, pour ne jamais rattraper sa propre queue. Le tram-train, le train à grande vitesse et l’autorail ne se défont pas : ils gardent leurs véhicules à eux. Tant que rien n’est compté ici, chaque train reste comme il est dessiné.',
         )}
       </p>
 
