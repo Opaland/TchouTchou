@@ -11,6 +11,12 @@ import { typo } from './typo'
 /** Les noms en cours de frappe, par circuit : changer d'onglet ou ouvrir une fiche ne les perd pas. Oubliés quand la page se ferme. */
 const enCours = new Map<string, string>()
 
+// Retiré, ou remplacé par une copie de secours : le vieux texte ne revient pas, « Enregistrer » l'aurait remis.
+useMagasin.subscribe((s, avant) => {
+  if (s.avantCopie !== avant.avantCopie && s.avantCopie && !s.avantCopie.ajout) enCours.clear()
+  else if (s.favoris !== avant.favoris) for (const id of enCours.keys()) if (!s.favoris.some((f) => f.circuit.id === id)) enCours.delete(id)
+})
+
 /**
  * « Renommer », pour un circuit gardé : sur sa carte de « Mes circuits » et sur sa fiche. Le champ garde ce qu'on tape ;
  * le nom ne change qu'à la validation. Vidé, le circuit garde le sien. Deux circuits peuvent porter le même nom, et cela se dit.
@@ -23,7 +29,9 @@ export function NomCircuit({ circuit, retire = false }: { circuit: Circuit; reti
   const bouton = useRef<HTMLButtonElement>(null)
   const rendre = useRef(false)
   const id = useId()
-  const ouvert = texte !== null && !retire
+  // Retiré, le champ se ferme pour de bon : repris, on repart de son nom.
+  if (retire && texte !== null) setTexte(null)
+  const ouvert = texte !== null
   // Retrouvé ouvert en revenant sur l'écran : ni le focus ni la page ne bougent, on n'a rien touché ici.
   const retrouve = useRef(ouvert)
   const formulaire = useRef<HTMLFormElement>(null)

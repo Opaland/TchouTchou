@@ -95,9 +95,11 @@ describe('les numéros du plan imprimé', () => {
   it('le plus grand des circuits se numérote sans faire attendre', () => {
     const c = circuit(`${'L'.repeat(70)}GG${'L'.repeat(70)}GG${'L'.repeat(70)}GG${'L'.repeat(70)}GG`)
     expect(compter(c)['droite-longue']).toBe(280)
-    const debut = performance.now()
+    // Le temps de calcul, pas celui de l'horloge : sur une machine chargée, attendre son tour ne compte pas (issue 1044).
+    const debut = process.cpuUsage()
     planNumerote(c, cat, CAISSE, 40, RIEN, 0, PAGE)
-    expect(performance.now() - debut).toBeLessThan(3000)
+    const { user, system } = process.cpuUsage(debut)
+    expect((user + system) / 1000).toBeLessThan(3000)
   })
 
   /** Les axes de tous les rails sur la feuille, tous les cinq millimètres environ, lus à part du placement. */
