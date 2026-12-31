@@ -1,0 +1,43 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** Les niveaux 1 à 9 réussis : le dernier est ouvert. */
+const TOUS = Object.fromEntries(['depart', 'trois-gares', 'colline', 'aiguillage', 'wagon-oublie', 'deux-boucles', 'train-lent', 'croisement', 'deux-trains'].map((n) => [n, 1]))
+
+async function ouvrirLeDernierNiveau(page: Page, largeur: number, hauteur: number) {
+  await page.setViewportSize({ width: largeur, height: hauteur })
+  await page.goto('/')
+  await page.waitForFunction(() => !(history.state as { tchou?: number } | null)?.tchou)
+  await page.evaluate((e) => localStorage.setItem('tchoutchou-jeu-v1', JSON.stringify(e)), TOUS)
+  await page.reload()
+  await page.getByRole('button', { name: 'Jouer', exact: true }).click()
+  await page.getByRole('button', { name: /^Niveau 10,/ }).click()
+  await expect(page.getByRole('group', { name: 'Aiguillages' }).getByRole('button')).toHaveCount(5)
+}
+
+// Le bloc du bas n'avait que 41 px pour ses aiguillages : il les coupait en deux (issue 774).
+for (const [largeur, hauteur] of [[320, 568], [360, 640], [375, 667], [360, 740], [390, 844]] as const) {
+  test(`à ${largeur} × ${hauteur}, niveau 10, aiguillages, trains et commandes sont entiers et gros`, async ({ page }) => {
+    await ouvrirLeDernierNiveau(page, largeur, hauteur)
+    for (const groupe of ['Aiguillages', 'Choisir le train', 'Conduire le train']) {
+      for (const bouton of await page.getByRole('group', { name: groupe }).getByRole('button').all()) {
+        await expect(bouton).toBeInViewport({ ratio: 1 })
+        const b = (await bouton.boundingBox())!
+        // Les deux trains portent leur nom : ils sont larges, pas forcément hauts.
+        expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(groupe === 'Choisir le train' ? 47 : 60)
+      }
+    }
+    // Rien à faire défiler.
+    await expect.poll(() => page.locator('.jeu-reglages').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0)
+  })
+}
+
+// Les gares, empilées une par une à côté des outils, laissaient 126 px à la table (issue 780).
+for (const [largeur, hauteur, table] of [[375, 667, 250], [360, 740, 300], [360, 640, 250]] as const) {
+  test(`à ${largeur} × ${hauteur}, niveau 10, la table fait au moins ${table} px de haut`, async ({ page }) => {
+    await ouvrirLeDernierNiveau(page, largeur, hauteur)
+    await expect.poll(async () => (await page.getByRole('img', { name: 'La table de rails en trois dimensions' }).boundingBox())!.height).toBeGreaterThanOrEqual(table)
+    // Deux par rangée, pas l'une sous l'autre.
+    const rangees = await page.getByRole('list', { name: 'Les gares et ceux qui attendent' }).getByRole('listitem').evaluateAll((l) => new Set(l.map((e) => Math.round(e.getBoundingClientRect().y))).size)
+    expect(rangees).toBeLessThanOrEqual(2)
+  })
+}
