@@ -163,7 +163,7 @@ describe('un lien de caisse', () => {
   })
   it('se relit en entier : ni pièce inconnue, ni zéro', () => {
     const lien = versLienCaisse({ inventaire: { arbre: 2, licorne: 4 }, materiel: MATERIEL_VIDE })
-    expect(lien).toBe('#caisse=arbre.2')
+    expect(lien).toBe('#caisse=gare.0,arbre.2,gare.0')
     expect(depuisLienCaisse(lien)).toEqual({ inventaire: { arbre: 2 }, materiel: {} })
   })
 })

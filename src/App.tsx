@@ -87,11 +87,19 @@ export function App() {
   useEffect(() => {
     const nav = menu.current
     if (!nav) return
-    const mesurer = () => document.documentElement.style.setProperty('--menu', `${nav.offsetHeight}px`)
+    const mesurer = () => {
+      document.documentElement.style.setProperty('--menu', `${nav.offsetHeight}px`)
+      // Texte très agrandi : le menu prend déjà le sixième de l'écran, rien d'autre ne s'y colle (issues 793 et 985).
+      document.documentElement.toggleAttribute('data-menu-haut', nav.offsetHeight > window.innerHeight / 6)
+    }
     mesurer()
     const veille = new ResizeObserver(mesurer)
     veille.observe(nav)
-    return () => veille.disconnect()
+    window.addEventListener('resize', mesurer)
+    return () => {
+      veille.disconnect()
+      window.removeEventListener('resize', mesurer)
+    }
   }, [range, jeu])
   // En changeant d'écran, le bouton touché disparaît, et le focus avec lui : il va au titre du nouvel écran (issue 899).
   // Une fiche peut en ouvrir une autre : c'est aussi un nouvel écran.

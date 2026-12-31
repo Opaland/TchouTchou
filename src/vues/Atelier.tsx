@@ -18,6 +18,7 @@ import { cmJuste } from './cmJuste'
 import { cm } from './Idees'
 import { Icone } from './Icone'
 import { BOITE_PLEINE } from './Monte'
+import { BORD_DESSIN } from './couleurs'
 import { Picto } from './Picto'
 import { ImageDefi } from './ImageDefi'
 import { Plan2D } from './Plan2D'
@@ -43,7 +44,7 @@ function DessinGeste({ geste }: { geste: Geste }) {
   return (
     <svg className="picto" viewBox="0 0 64 48" aria-hidden="true">
       <g transform={sens === -1 ? 'translate(64 0) scale(-1 1)' : undefined} fill="none">
-        <path d={arc} stroke="#a97f3f" strokeWidth={15} />
+        <path d={arc} stroke={BORD_DESSIN} strokeWidth={15} />
         <path d={arc} stroke="#e6c88f" strokeWidth={12} />
         <path
           d="M-6 5L0 -5L6 5Z"
@@ -608,6 +609,8 @@ export function Atelier() {
           <div className="tiroirs" role="group" aria-label="Sortes de pièces">
             {(['rails', 'maison'] as const).map((t) => (
               <button key={t} type="button" className="bouton" aria-pressed={(t === 'maison') === ouvertMaison} onClick={() => setTiroir(t)}>
+                {/* Un enfant qui ne lit pas reconnaît ce que chaque tiroir contient (issue 782). */}
+                <Picto id={t === 'rails' ? 'droite-longue' : maison[0]!.element.piece} />
                 {t === 'rails' ? 'Rails' : 'Autres rails'}
               </button>
             ))}

@@ -26,9 +26,14 @@ async function envoyer(page: Page) {
 
 beforeEach(() => {
   sessionStorage.clear()
+  // Ici, la page d'avant est fermée : elle ne répond plus à la suivante (voir `autreFenetre.ts`).
+  vi.stubGlobal('BroadcastChannel', undefined)
   service.demanderConseil.mockReset()
 })
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe('la demande à Claude perdue par un rechargement', () => {
   it('se dit jusqu’à « Compris », et l’envie revient', async () => {
@@ -124,5 +129,24 @@ describe('les conseils reçus et payés (issue 817)', () => {
     const { useMagasin } = await import('../../src/etat/magasin')
     useMagasin.setState({ inventaire: { 'courbe-grande': 4 } })
     expect(sessionStorage.getItem('tchoutchou-conseils-claude')).toBeNull()
+  })
+})
+
+describe('un onglet dupliqué pendant l’attente (issue 816)', () => {
+  it('ne dit pas perdue une réponse que le premier attend encore ; fermé, il la dit perdue', async () => {
+    vi.unstubAllGlobals()
+    service.demanderConseil.mockReturnValue(new Promise(() => undefined))
+    const premier = await ouvrirPage()
+    void envoyer(premier)
+    await vi.waitFor(() => expect(sessionStorage.getItem(NOM)).not.toBeNull())
+    // La copie a la même mémoire de session, et le premier onglet est toujours là.
+    const copie = await ouvrirPage()
+    await vi.waitFor(() => expect(copie.getState()).toMatchObject({ perdue: false, envie: '' }))
+    // Une autre demande, perdue pour de vrai, reste dite.
+    sessionStorage.setItem(NOM, 'un tunnel')
+    const autre = await ouvrirPage()
+    await new Promise((fin) => setTimeout(fin, 300))
+    expect(autre.getState()).toMatchObject({ perdue: true, envie: 'un tunnel' })
+    premier.getState().arreter()
   })
 })

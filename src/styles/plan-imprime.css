@@ -13,18 +13,22 @@
   .feuille-plan h2 { margin: 0 0 1mm; font-size: 16pt; }
   .feuille-plan svg { display: block; width: 100%; height: 238mm; }
 }
-/* Debout, le plan prend tout ce que la liste lui laisse. 250 mm : une page A4 comme une page américaine, marges ôtées. */
-@media print and (orientation: portrait) {
-  .page.fiche { display: flex; flex-direction: column; min-height: 250mm; }
+/* Le plan prend tout ce que la liste lui laisse. Marges ôtées, une page A4 comme une page américaine garde 250 mm debout, 182 mm couchée. */
+@media print {
+  .page.fiche { display: flex; flex-direction: column; min-height: 182mm; }
   .page.fiche > * { flex: none; }
+  .fiche .plan-imprime svg { position: absolute; inset: 0; }
+}
+@media print and (orientation: portrait) {
+  .page.fiche { min-height: 250mm; }
   .page.fiche > .plan-imprime { flex: 1 1 34mm; height: auto !important; min-height: 34mm; max-height: min(135mm, var(--haut-plan, 135mm)); position: relative; }
   .page.fiche > .plan-imprime[data-ensemble] { max-height: min(70mm, var(--haut-plan, 70mm)); }
-  .fiche .plan-imprime svg { position: absolute; inset: 0; }
 }
 /* Couché : le grand plan se tourne d'un quart de tour avec la feuille, sinon ses numéros ne se liraient plus. */
 @media print and (orientation: landscape) {
-  .fiche .plan-imprime { height: 90mm !important; }
-  .fiche .plan-imprime[data-ensemble] { height: 60mm !important; }
+  .page.fiche > .plan-imprime { flex: 1 1 45mm; height: auto !important; min-height: 45mm; max-height: 90mm; position: relative; }
+  .page.fiche > .plan-imprime[data-ensemble] { max-height: 60mm; }
+  .fiche .liste-pieces { grid-template-columns: repeat(4, 1fr); }
   .feuille-plan { position: relative; height: 185mm; overflow: hidden; break-inside: avoid; }
   .feuille-plan svg { position: absolute; top: 14mm; left: 0; width: 168mm; height: 215mm; transform-origin: 0 0; transform: translateX(244mm) rotate(90deg); }
 }

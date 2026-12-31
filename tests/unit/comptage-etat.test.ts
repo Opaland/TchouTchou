@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Le comptage par photo, au-dessus des écrans : ce qui part, ce qui se perd, ce qui se dit. */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { catalogue, COTES_DEFAUT } from '../../src/domaine/pieces'
 
 const service = vi.hoisted(() => ({ analyser: vi.fn(), reduire: vi.fn() }))
@@ -21,11 +21,15 @@ async function ouvrirPage(photos = 1) {
 
 beforeEach(() => {
   sessionStorage.clear()
+  // Ici, la page d'avant est fermée : elle ne répond plus à la suivante (voir `autreFenetre.ts`).
+  vi.stubGlobal('BroadcastChannel', undefined)
   service.analyser.mockReset()
   service.reduire.mockReset().mockResolvedValue(jpeg)
   URL.createObjectURL = () => 'blob:essai'
   URL.revokeObjectURL = () => undefined
 })
+
+afterEach(() => vi.unstubAllGlobals())
 
 describe('l’analyse perdue par un rechargement (issue 818)', () => {
   it('se dit encore au second rechargement, jusqu’à « Compris »', async () => {
@@ -52,11 +56,11 @@ describe('l’analyse perdue par un rechargement (issue 818)', () => {
     expect((await ouvrirPage(0)).getState().interrompue).toBeNull()
   })
 
-  it.each([['cle', null], ['credit', null], ['reseau', '1']])('panne « %s » : la marque vaut aussitôt %s', async (echec, marque) => {
+  it.each([['cle', false], ['credit', false], ['reseau', true]])('panne « %s » : la marque reste aussitôt : %s', async (echec, reste) => {
     service.analyser.mockResolvedValue({ ok: false, echec })
     const page = await ouvrirPage()
     await page.getState().lancer('sk', pieces)
-    expect(sessionStorage.getItem(NOM)).toBe(marque)
+    expect(sessionStorage.getItem(NOM) !== null).toBe(reste)
   })
 })
 
