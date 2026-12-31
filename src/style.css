@@ -252,7 +252,7 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Sur le vert d'un bouton ouvert, les trains sombres disparaissaient : celui-là reste blanc, cerclé plus épais. */
 .scene .rond[aria-expanded='true']:has(.dessin-loco) { background: var(--blanc); border-width: 4px; }
 .scene .rond .icone { width: 1.8rem; height: 1.8rem; }
-/* Le temps qu'il fait : une cible d'enfant à toute largeur, le même dessin que dans le jeu. */
+/* Le temps qu'il fait : une cible d'enfant à toute largeur. */
 .scene .rond.vers-meteo { min-width: 60px; min-height: 60px; font-size: 1.6rem; line-height: 1; }
 .scene .aide { background: rgb(255 255 255 / 0.88); padding: 0.2rem 0.7rem; border-radius: 1rem; font-size: 0.85rem; }
 /* Sur un tout petit écran, elle couvrirait le quai et ses voyageurs : on tourne l'image au doigt sans qu'on le dise. */
@@ -276,6 +276,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .scene.chantier .pile .tout-voir { position: absolute; left: 50%; bottom: calc(100% + 0.4rem); transform: translateX(-50%); }
 /* Sur un téléphone, les quatre ronds gardent leur rangée : la bannière passe sur sa ligne, sous les compteurs. */
 @media (max-width: 30rem) { .scene .en-chantier { order: 1; max-width: 100%; } }
+/* Debout sur un téléphone court, l'aide couvrirait cette bannière : on tourne l'image au doigt sans qu'on le dise. */
+@media (max-width: 30rem) and (max-height: 46rem) { .scene.chantier .commandes .aide { display: none; } }
 @media (max-height: 34rem) {
   .scene.chantier .levier + .pile { flex-direction: row; }
   .scene.chantier .pile .tout-voir { left: calc(100% + 0.5rem); bottom: 0; transform: none; }

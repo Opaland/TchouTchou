@@ -41,3 +41,21 @@ for (const [largeur, hauteur, table] of [[375, 667, 250], [360, 740, 300], [360,
     expect(rangees).toBeLessThanOrEqual(2)
   })
 }
+
+// Couché, les aiguillages sur trois rangées poussaient « B Train bleu » sous les commandes : on ne pouvait pas le toucher.
+for (const [largeur, hauteur] of [[568, 320], [640, 360], [667, 375], [740, 360], [844, 390]] as const) {
+  test(`couché à ${largeur} × ${hauteur}, niveau 10, aiguillages, les deux trains et commandes se touchent sans défiler`, async ({ page }) => {
+    await ouvrirLeDernierNiveau(page, largeur, hauteur)
+    await expect(page.getByRole('group', { name: 'Choisir le train' }).getByRole('button')).toHaveCount(2)
+    for (const groupe of ['Aiguillages', 'Choisir le train', 'Conduire le train']) {
+      for (const bouton of await page.getByRole('group', { name: groupe }).getByRole('button').all()) {
+        await expect(bouton).toBeInViewport({ ratio: 1 })
+        const b = (await bouton.boundingBox())!
+        expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44)
+      }
+    }
+    const bleu = page.getByRole('button', { name: 'Train bleu' })
+    await bleu.click({ timeout: 5000 })
+    await expect(bleu).toHaveAttribute('aria-pressed', 'true')
+  })
+}
