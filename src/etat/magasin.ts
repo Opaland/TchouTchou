@@ -1205,7 +1205,8 @@ function rouvrirFiche() {
 function ouvrirLePrefere(rechargee: boolean) {
   const s = useMagasin.getState()
   if (rechargee || !commencerPrefere.actif() || useVue.getState().nouveau || lienPresent() || s.atelier || s.caisseProposee || s.lienIllisible) return
-  const prefere = lePrefere(s.favoris)
+  // Avec des profils (issue 17), parmi les circuits de celui qui joue.
+  const prefere = lePrefere(s.favoris.filter((f) => estA(f, s.profil, s.profils)))
   if (prefere) useMagasin.setState({ onglet: 'favoris', ouvert: duBonCote(s, prefere) })
 }
 
