@@ -136,3 +136,21 @@ test('sur ordinateur, les vignettes des rêves sont assez hautes pour suivre la 
   await geant.screenshot({ path: info.outputPath('geant.png') })
   expect((await geant.boundingBox())!.height).toBeGreaterThanOrEqual(340)
 })
+
+test('cartes d’action : la planche écrit les cinq gestes sur sa seule feuille, et l’escargot se voit (issue 1114)', async ({ page }, info) => {
+  await page.goto('/#circuit=GGGGLGGGGL&nom=Ovale')
+  await page.getByRole('button', { name: 'Cartes d’action à imprimer' }).click()
+  // La largeur peinte du dessin, en part de la carte.
+  const escargot = await page.locator('.cartes-gestes [data-carte="doucement"]').evaluate((svg) => {
+    const dessin = svg.querySelectorAll('path')[1]!
+    return dessin.getBoundingClientRect().width / svg.getBoundingClientRect().width
+  })
+  expect(escargot).toBeGreaterThanOrEqual(0.36)
+  await page.emulateMedia({ media: 'print' })
+  await page.setViewportSize({ width: 794, height: 1123 })
+  const feuille = page.locator('.cartes-feuille')
+  for (const geste of ['jusqu’à ce qu’on dise', 'tchou tchou', 'dans l’autre sens', 'comme un escargot', 'un, deux, trois']) await expect(feuille.getByText(geste)).toBeVisible()
+  await page.screenshot({ path: info.outputPath('cartes-papier.png'), fullPage: true })
+  expect(await nombreDePages(page, { preferCSSPageSize: true })).toBe(1)
+  expect(await nombreDePages(page, { format: 'Letter' })).toBe(1)
+})
