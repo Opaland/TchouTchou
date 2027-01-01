@@ -25,3 +25,35 @@ test('Réglages : la case « Préparer le plateau » fait au moins 60 px, comme 
     expect((await etiquette.boundingBox())!.height).toBeGreaterThanOrEqual(60)
   }
 })
+
+/** Deux boîtes peintes se marchent-elles dessus ? */
+async function seRecouvrent(a: Locator, b: Locator) {
+  const [x, y] = [(await a.boundingBox())!, (await b.boundingBox())!]
+  return x.x < y.x + y.width && y.x < x.x + x.width && x.y < y.y + y.height && y.y < x.y + x.height
+}
+
+// Un rail manque : le plan n'a pas de petit train, celui de la fête passe.
+for (const [width, height] of [[568, 320], [667, 375], [844, 390]] as const) {
+  test(`fin de guide couché, ${width} × ${height}, texte doublé : « Annuler » ne recouvre ni le drapeau ni le convoi (issue 1116)`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+    await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+    await passerLePlateau(page)
+    const posee = page.getByRole('button', { name: 'Pièce posée' })
+    for (let i = 0; i < 8; i++) {
+      await expect(posee).not.toHaveAttribute('aria-disabled')
+      if (i === 2) await jeNeLaTrouvePas(page)
+      else await posee.click()
+    }
+    const marquer = page.getByRole('button', { name: 'On l’a monté' })
+    await expect(marquer).not.toHaveAttribute('aria-disabled')
+    await marquer.click()
+    await gros(page)
+    const fete = page.locator('.fete.avis')
+    const annuler = fete.getByRole('button', { name: 'Annuler' })
+    await expect(fete.locator('.convoi .icone')).toHaveCount(3)
+    await fete.screenshot({ path: info.outputPath('fete.png') })
+    expect(await seRecouvrent(annuler, fete.locator('.fanion'))).toBe(false)
+    for (const wagon of await fete.locator('.convoi .icone').all()) expect(await seRecouvrent(annuler, wagon)).toBe(false)
+  })
+}
