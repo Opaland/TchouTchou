@@ -178,3 +178,50 @@ for (const noms of [['Maximilien-A', 'Léa'], ['Maximilien-A', 'Marie-Louise', '
     for (const l of lignes) expect(l.taille).toBeGreaterThanOrEqual(11)
   })
 }
+
+for (const prenoms of [['Alexandrine', 'Lou'], ['Alexandrine', 'Lou', 'Maximilienne']]) {
+  const ouvrir = async (page: Page, hauteur: number) => {
+    await page.setViewportSize({ width: 320, height: hauteur })
+    await page.addInitScript((p) => localStorage.setItem('tchoutchou-equipe-v1', JSON.stringify({ prenoms: p, actif: true })), prenoms)
+    await versLeGuide(page)
+    await expect(equipe(page).getByRole('listitem')).toHaveCount(prenoms.length)
+  }
+
+  test(`à ${prenoms.length}, à 320 px et texte doublé, les rôles restent côte à côte, sans mot coupé (issue 1091)`, async ({ page }, info) => {
+    await ouvrir(page, 568)
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    const hauts = await equipe(page).getByRole('listitem').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().top)))
+    expect(new Set(hauts).size).toBe(1)
+    // Un rôle ne se coupe pas au milieu d'un mot, et reste au moins aussi grand qu'au texte ordinaire.
+    const roles = await equipe(page)
+      .locator('span')
+      .evaluateAll((els) =>
+        els.map((e) => {
+          const mots = [...e.textContent!.matchAll(/\S+/g)].map((m) => {
+            const r = document.createRange()
+            r.setStart(e.firstChild!, m.index)
+            r.setEnd(e.firstChild!, m.index + m[0].length)
+            return new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size
+          })
+          return { coupe: mots.some((n) => n > 1), taille: parseFloat(getComputedStyle(e).fontSize) }
+        }),
+      )
+    expect(roles.map((r) => r.coupe)).toEqual(prenoms.map(() => false))
+    for (const r of roles) expect(r.taille).toBeGreaterThanOrEqual(11.5)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    await equipe(page).scrollIntoViewIfNeeded()
+    await page.screenshot({ path: info.outputPath('roles-texte-double.png') })
+  })
+
+  test(`à ${prenoms.length}, à 320 × 480, « Je ne la trouve pas » reste à l’écran (issue 1091)`, async ({ page }, info) => {
+    await ouvrir(page, 480)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    for (const nom of ['Pièce posée', 'Je ne la trouve pas']) {
+      const b = page.getByRole('button', { name: nom })
+      await expect(b).toBeInViewport({ ratio: 1 })
+      expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(56)
+    }
+    await expect(page.locator('.montage .consigne')).toBeInViewport({ ratio: 1 })
+    await page.screenshot({ path: info.outputPath('petit-ecran.png') })
+  })
+}
