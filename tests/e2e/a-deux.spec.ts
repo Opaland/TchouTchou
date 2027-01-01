@@ -81,10 +81,12 @@ test('à deux puis à trois : les rôles tournent toutes les trois pièces, et r
 const COLLINE = { id: 'c', nom: 'La grande colline du jardin', elements: decoder('LLGGGGMNGGGG')! }
 
 for (const [largeur, hauteur] of [[320, 568], [390, 700], [700, 390]] as const) {
-  for (const prenoms of [['Alexandrine', 'Lou'], ['Alexandrine', 'Lou', 'Maximilienne']]) {
-    test(`à ${prenoms.length}, à ${largeur} × ${hauteur}, « Pièce posée » reste à l’écran à chaque pièce, sans défiler`, async ({ page }) => {
+  for (const prenoms of [['Alexandrine', 'Lou'], ['Alexandrine', 'Lou', 'Maximilienne'], []]) {
+    // Sans équipe, debout à 320 × 568, le guide est inchangé : seul le plan y est un peu plus petit.
+    if (prenoms.length === 0 && largeur === 320) continue
+    test(`${prenoms.length ? `à ${prenoms.length}` : 'sans équipe'}, à ${largeur} × ${hauteur}, « Pièce posée » reste à l’écran à chaque pièce, sans défiler`, async ({ page }) => {
       await arriverAvec(page, { ...ETAT, favoris: [{ circuit: COLLINE, ajoute: 1 }] })
-      await page.evaluate((prenoms) => localStorage.setItem('tchoutchou-equipe-v1', JSON.stringify({ prenoms, actif: true })), prenoms)
+      await page.evaluate((prenoms) => localStorage.setItem('tchoutchou-equipe-v1', JSON.stringify({ prenoms, actif: prenoms.length > 0 })), prenoms)
       await page.reload()
       await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Mes circuits' }).click()
       await page.getByRole('button', { name: 'Ouvrir le circuit La grande colline du jardin' }).click()
@@ -96,7 +98,7 @@ for (const [largeur, hauteur] of [[320, 568], [390, 700], [700, 390]] as const) 
       for (let i = 1; i <= 13; i++) {
         await expect(rang).toHaveText(`Pièce ${i} sur 13`)
         await expect(page.getByRole('button', { name: 'Pièce posée' })).toBeInViewport({ ratio: 1 })
-        await expect(equipe(page)).toBeInViewport({ ratio: 1 })
+        if (prenoms.length > 0) await expect(equipe(page)).toBeInViewport({ ratio: 1 })
         await expect(page.getByRole('button', { name: 'Je ne la trouve pas' })).toBeInViewport({ ratio: largeur > hauteur ? 1 : 0 })
         await expect(page.locator('.montage .consigne')).toBeInViewport({ ratio: 1 })
         expect((await page.locator('.montage .tapis').boundingBox())!.height).toBeGreaterThanOrEqual(100)
