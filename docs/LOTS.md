@@ -199,7 +199,7 @@ finitions par écran.
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 108 | La fin de séance en douceur : le train rentre au dépôt et la lumière baisse | 38 | ⬜ |
+| 108 | La fin de séance en douceur : le train rentre au dépôt et la lumière baisse | 38 | ✅ |
 | 109 | Chaque pièce dit son nom quand on la touche | 42 | ✅ |
 | 110 | « Jeu tranquille » : un interrupteur qui cache médailles, défis et compteurs | 43 | ✅ |
 | 111 | L'écran « Calme » : régler à part les sons, la fumée et les secousses | 44 | ✅ |

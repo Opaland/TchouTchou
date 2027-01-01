@@ -13,6 +13,7 @@ import type { DecorPose } from '../domaine/decor-pose'
 import { rangementDe } from '../domaine/rangement'
 import { plateauDe } from '../domaine/plateau'
 import { PlateauPret } from './PlateauPret'
+import { ActiviteDApres } from './ActiviteDApres'
 import { ADeux, QuiFaitQuoi } from './ADeux'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { CoinParents } from './CoinParents'
@@ -386,6 +387,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
           pieces={plateau}
           cat={cat}
           titre={titre}
+          apres={<ActiviteDApres />}
           pret={(instant) => {
             // Le second appui d'un doigt qui tape deux fois ne pose pas la première pièce.
             garde.partir(instant)
@@ -611,6 +613,13 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
             }}
           >
             Revenir d’une pièce
+          </button>
+        )}
+        {/* La fin du guide est un point d'arrêt (issue 38). Avec « Et maintenant ? », il est déjà parmi les suites. */}
+        {fini && !vientDEtreMarque && !tranquille && (
+          <button type="button" className="bouton discret entree-depot" aria-disabled={garde.eteint || undefined} onClick={(e) => !sortieTropTot(e.timeStamp) && sortir(elements, 'depot')}>
+            <Icone nom="arret" />
+            On arrête
           </button>
         )}
       </div>

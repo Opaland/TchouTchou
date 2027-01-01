@@ -50,10 +50,12 @@ import { direSpeciales, speciales } from './speciales'
 import { poseDe } from './pose'
 import { typo } from './typo'
 import '../styles/fiche.css'
+import '../styles/depot.css'
 import { compteImprime, nouvelleVueVoulue } from '../etat/preferences'
 import { MaPiece } from './MaPiece'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { Rangement } from './Rangement'
+import { Depot } from './Depot'
 import { Mission } from './Mission'
 import { Transforme } from './Transforme'
 import { resteARanger } from '../domaine/rangement'
@@ -341,6 +343,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     )
   if (suite === 'mission') return <Mission circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (suite === 'transforme') return <Transforme circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
+  if (suite === 'depot') return <Depot circuit={circuit} suivi={suivi} cat={cat} largeur={cotes.largeur} tunnel={abris} decors={decors} fermer={() => setSuite(null)} />
   if (suite === 'ranger') return <Rangement circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} fermer={() => setDecorer(false)} />
@@ -470,6 +473,13 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           Décorer
         </button>
         {mode === 'plan' && boutonTrain}
+        {/* Un tour complet est un point d'arrêt (issue 38). Il reste là une fois monté : rien ne bouge au-dessus du doigt. */}
+        {mode === 'plan' && boutonTrain && (
+          <button type="button" className="bouton entree-depot" data-suite="depot" onClick={() => setSuite('depot')}>
+            <Icone nom="arret" />
+            On arrête
+          </button>
+        )}
       </div>
       <Legende presents={infos.presents} pieces={particulieres} relief={mode !== 'plan'} />
       {croise && infos.defauts.length === 0 && (
@@ -515,7 +525,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         <BoutonMonte circuit={circuit} monte={monte} />
       </Miroir>
       <Fete circuit={circuit} sansTrain={Boolean(train?.roule)} />
-      {(monte || aRangerIci) && <ApresMontage circuit={circuit} choisir={setSuite} />}
+      {(monte || aRangerIci) && <ApresMontage circuit={circuit} choisir={setSuite} sansDepot={mode === 'plan' && Boolean(boutonTrain)} />}
       {/* Sous le plan et l'action : au-dessus, il pousserait les commandes du train hors de l'écran. */}
       {recu === circuit.id && (
         <p className="note note-recu" role="status">

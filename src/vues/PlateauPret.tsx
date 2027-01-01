@@ -1,5 +1,5 @@
 import '../styles/plateau.css'
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import type { Catalogue } from '../domaine/circuit'
 import { dansLOrdre, type Inventaire } from '../domaine/pieces'
 import { Icone } from './Icone'
@@ -7,7 +7,7 @@ import { Picto } from './Picto'
 import { typo } from './typo'
 
 /** Avant la première pièce (issue 63) : sortir juste les pièces du circuit, chacune avec son dessin et son nombre. */
-export function PlateauPret({ pieces, cat, titre, pret }: { pieces: Inventaire; cat: Catalogue; titre: RefObject<HTMLHeadingElement | null>; pret: (instant: number) => void }) {
+export function PlateauPret({ pieces, cat, titre, apres, pret }: { pieces: Inventaire; cat: Catalogue; titre: RefObject<HTMLHeadingElement | null>; apres?: ReactNode; pret: (instant: number) => void }) {
   return (
     <>
       <h1 ref={titre} tabIndex={-1}>
@@ -30,6 +30,7 @@ export function PlateauPret({ pieces, cat, titre, pret }: { pieces: Inventaire; 
           Mon plateau est prêt
         </button>
       </div>
+      {apres}
     </>
   )
 }

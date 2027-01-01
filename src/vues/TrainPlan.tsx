@@ -23,6 +23,12 @@ export interface CouchesDuTrain {
   haut: ReactNode
 }
 
+/** Le temps d'un tour du petit train, en millisecondes. */
+export function dureeDuTour(circuit: Circuit, cat: Catalogue): number {
+  const { total } = creerTrajet(circuit, cat)
+  return (total / Math.max(ALLURE, total / TOUR_MAX)) * 1000
+}
+
 /** Un circuit qui ne se referme pas n'a pas de tour à faire : le train s'y replierait sur lui-même. */
 export function aUnTour(circuit: Circuit, cat: Catalogue): boolean {
   if (circuit.elements.length === 0) return false

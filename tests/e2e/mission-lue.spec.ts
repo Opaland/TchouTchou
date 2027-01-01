@@ -135,7 +135,7 @@ test('jeu tranquille : au bout du guide, mission et rangement s’offrent, sans 
   }
   await expect(page.getByRole('heading', { name: /^Circuit terminé/ })).toBeVisible()
   // Arrivés sous le doigt qui disait la dernière pièce, les choix attendent un instant ; ils viennent sous la sortie.
-  await expect(page.locator('.apres-montage button')).toHaveText(['Donne-moi une mission', /^Transforme-le$/, 'Ranger les pièces'])
+  await expect(page.locator('.apres-montage button')).toHaveText(['Donne-moi une mission', /^Transforme-le$/, 'Ranger les pièces', 'On arrête'])
   const etat = await garde(page)
   expect(etat.rangement.manque).toEqual({ 'droite-courte': 1 })
   expect(etat.favoris.map((f: { monte?: object }) => f.monte)).toEqual([undefined])
