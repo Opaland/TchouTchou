@@ -64,3 +64,12 @@ test('après le choix, le focus revient dans l’atelier, jamais au corps de la 
   await expect(etat(page)).toContainText('Un pont !')
   await expect(page.locator('.atelier [data-aide="remplacer"], .atelier button:has-text("Rail d’avant")').and(page.locator(':focus'))).toHaveCount(1)
 })
+
+test('la tuile « Un pont » montre une rampe qui monte, puis une qui descend', async ({ page }) => {
+  await ouvrir(page)
+  await bouton(page, 'Remplacer par…').click()
+  const dessins = choix(page).filter({ hasText: 'Un pont' }).locator('.picto > g')
+  await expect(dessins).toHaveCount(2)
+  expect(await dessins.first().getAttribute('transform')).toBeNull()
+  await expect(dessins.last()).toHaveAttribute('transform', /scale\(-1 1\)/)
+})

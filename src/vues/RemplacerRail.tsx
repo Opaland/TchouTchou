@@ -27,7 +27,7 @@ export function RemplacerRail({ propositions, choisir, fermer }: Props) {
             <button type="button" className="remplacer-choix" onClick={() => choisir(r)}>
               <span className="remplacer-images" aria-hidden="true">
                 {r.pieces.map((e, i) => (
-                  <Picto key={i} id={e.piece} />
+                  <Picto key={i} id={e.piece} sens={e.sens} />
                 ))}
               </span>
               <strong>{r.pont ? 'Un pont' : direRails(r.pieces)}</strong>
