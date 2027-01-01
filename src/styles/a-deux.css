@@ -20,12 +20,15 @@
 .a-deux .actions button { min-height: 60px; }
 
 /* Très petit écran debout : l'entrée « à deux ou à trois » sous les boutons ne fait pas défiler le guide. Le titre
-   reste lu sans prendre de place, la consigne se resserre et le bas de page aussi. */
+   reste à l'écran, la consigne se resserre et le bas de page aussi. */
 @media (max-height: 36rem) and (orientation: portrait) {
-  .page.montage:not(:has(.bilan)) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .page.montage:not(:has(.bilan)) .etape { min-height: 0; padding-block: 0.4rem; }
-  .page.montage:not(:has(.bilan)) { padding-bottom: 0; }
-  .circuit-ouvert main:has(.a-deux) { padding-bottom: 0.25rem; }
+  .page.montage:not(:has(.bilan)) { gap: 0.25rem; padding-block: 0.25rem 0; }
+  .page.montage:not(:has(.bilan)) h1 { font-size: 1.1rem; margin-block: 0; }
+  .page.montage:not(:has(.bilan)) .etape { min-height: 0; padding-block: 0.2rem; }
+  .page.montage:not(:has(.bilan)) .etape .picto { width: 3.5rem; height: 2.6rem; }
+  .page.montage:not(:has(.bilan)) .liens-montage { margin-block: 0; }
+  .page.montage:not(:has(.bilan)) .actions { margin-block: 0; gap: 0.4rem; }
+  .circuit-ouvert main:has(.a-deux) { padding-bottom: 0; }
 }
 /* Écran court : le titre reste lu sans prendre de place, l'équipe et la consigne se resserrent. « Pièce posée » reste
    à l'écran. */
