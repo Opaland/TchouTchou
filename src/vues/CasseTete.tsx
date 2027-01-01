@@ -6,7 +6,7 @@ import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import type { Demande, Reponse } from '../solveur.worker'
-import { sansRepetition, useSansDoubleAppui } from './appui'
+import { sansRepetition, useFocusRecu, useSansDoubleAppui } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { DessinGeste } from './DessinGeste'
 import { HautParleur } from './HautParleur'
@@ -87,6 +87,15 @@ export function CasseTete({ fermer }: { fermer: () => void }) {
                   : `Encore ${aTrouver} ${aTrouver > 1 ? 'rails' : 'rail'}.`
   const lecture = useLecture(`${choix?.niveau}|${choix?.numero}|${posees.length}|${phrase}`, typo(phrase), typo(phrase))
   const sansDouble = useSansDoubleAppui()
+  // La boucle fermée : les rails s'en vont, le focus va à « Un autre » et pas au corps de la page.
+  const suivant = useRef<HTMLButtonElement>(null)
+  const { arriver, ignore } = useFocusRecu()
+  const gagne = etat === 'gagne'
+  useEffect(() => {
+    if (!gagne) return
+    arriver()
+    suivant.current?.focus()
+  }, [gagne, arriver])
 
   const jouer = (niveau: number, numero: number) => {
     setChoix({ niveau, numero })
@@ -172,7 +181,7 @@ export function CasseTete({ fermer }: { fermer: () => void }) {
             />
           </div>
           {etat === 'gagne' ? (
-            <button type="button" className="bouton principal" onClick={() => choix && jouer(choix.niveau, choix.numero + 1)}>
+            <button ref={suivant} type="button" className="bouton principal" onKeyDown={sansRepetition} onClick={(e) => choix && !ignore(e) && jouer(choix.niveau, choix.numero + 1)}>
               Un autre
             </button>
           ) : (

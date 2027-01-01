@@ -159,3 +159,19 @@ test('casse-tête : les rails en main ne ressemblent pas aux boutons', async ({ 
   expect(await fond('.casse-tete-rails .picto')).not.toBe('rgba(0, 0, 0, 0)')
   await expect(page.locator('.casse-tete-pile')).toHaveCSS('border-top-style', 'dashed')
 })
+
+test('casse-tête : après la victoire, le focus est sur « Un autre », qu’une touche tenue n’actionne pas', async ({ page }) => {
+  await ouvrir(page)
+  await page.getByRole('button', { name: '4 rails à trouver' }).click()
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole('button', { name: 'Un indice' }).click()
+    await page.locator('.casse-tete .indice').press('Enter')
+  }
+  await expect(page.getByRole('button', { name: 'Un autre' })).toBeFocused()
+  // Un second Entrée aussitôt est du même geste : la fête reste.
+  await page.keyboard.press('Enter')
+  await expect(consigne(page)).toContainText('La boucle est fermée.')
+  await page.waitForTimeout(1300)
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.casse-tete-pile')).toBeVisible()
+})
