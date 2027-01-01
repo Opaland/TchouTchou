@@ -460,7 +460,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </div>
       ) : (
         <div className="tapis">
-          <Suspense fallback={<p className="avis">On pose les rails…</p>}>
+          <Suspense fallback={<p className="avis attente-relief">On pose les rails…</p>}>
             {nouvelle ? (
               <VueChantier circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} regard={regard} />
             ) : (

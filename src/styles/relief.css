@@ -32,7 +32,7 @@
 
 /* Page agrandie à 400 % : la scène grandit et la page défile, plutôt que d'empiler les commandes les unes sur les autres. */
 @media (max-height: 18rem) and (max-width: 26rem) {
-  .fiche:not(.montage) .tapis:has(.scene):not(:has(.scene.plein, .scene.casque)) { height: 27rem; min-height: 27rem; }
+  .fiche:not(.montage) .tapis:has(.scene, .attente-relief):not(:has(.scene.plein, .scene.casque)) { height: 27rem; min-height: 27rem; }
   .fiche:not(.montage) .tapis:has(.scene :is(.pupitre, .partition)):not(:has(.scene.plein, .scene.casque)) { height: 32rem; min-height: 32rem; }
   /* La manette est alors bien plus bas que les boutons ronds : ils n'ont plus à s'écarter d'elle. */
   .fiche .scene:has(.commandes .pupitre) .reglages-train { right: max(0.5rem, env(safe-area-inset-right)); }
