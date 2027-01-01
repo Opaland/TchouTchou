@@ -131,7 +131,7 @@ export function CasseTete({ fermer }: { fermer: () => void }) {
   const gestes = grille ? PALETTE.filter((g) => grille.solution.some((e) => e.piece === g.element.piece)) : []
 
   return (
-    <section className="page casse-tete">
+    <section className={grille ? 'page casse-tete en-jeu' : 'page casse-tete'}>
       <button type="button" className="retour" onClick={() => (choix ? setChoix(null) : fermer())}>
         <Icone nom="retour" />
         Retour

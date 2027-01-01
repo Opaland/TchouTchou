@@ -16,4 +16,31 @@
 .casse-tete .indice { outline: 5px solid var(--rouge); outline-offset: 2px; animation: casse-tete-indice 1.2s ease-in-out infinite; }
 @keyframes casse-tete-indice { 50% { outline-color: var(--jaune, #f2b632); } }
 @media (prefers-reduced-motion: reduce) { .casse-tete .indice { animation: none; } }
+/*
+ * Pendant une partie, tout tient sur un écran de téléphone : le rail qu'on pose, la consigne et l'indice se voient
+ * ensemble, sans défiler. Le titre ne se peint plus (il reste lu), et le tapis prend la hauteur qui reste.
+ */
+@media (max-height: 62rem) {
+  /* Le menu est au bout de la page : le navigateur n'a pas à lui garder de place en amenant un bouton à l'écran. */
+  html:has(.casse-tete.en-jeu) { scroll-padding-block: 0.5rem; }
+  .page.casse-tete.en-jeu { gap: 0.35rem; padding-block: 0.5rem; }
+  .casse-tete.en-jeu h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .casse-tete.en-jeu .retour { min-height: 3rem; margin-block: 0; }
+  .casse-tete.en-jeu .casse-tete-tapis { height: clamp(7rem, 100dvh - 28rem, 24rem); min-height: 0; }
+  .casse-tete.en-jeu .casse-tete-rails { gap: 0.45rem; }
+  .casse-tete.en-jeu .casse-tete-rails .geste { flex-basis: 4.4rem; min-height: max(3.6rem, 64px); padding-block: 0.2rem; }
+  .casse-tete.en-jeu .casse-tete-rails .picto { height: 2.4rem; }
+  .casse-tete.en-jeu .casse-tete-pile { gap: 0.2rem; min-height: 0; }
+  .casse-tete.en-jeu .casse-tete-pile .picto { width: 2rem; height: 1.5rem; }
+  .casse-tete.en-jeu .casse-tete-aides { gap: 0.45rem; }
+  .casse-tete.en-jeu .casse-tete-aides .bouton { flex: 1 1 0; min-width: 0; justify-content: center; gap: 0.25rem; padding-inline: 0.4rem; line-height: 1.15; }
+}
+/* Téléphone couché : le tapis à gauche, ce qu'on lit et ce qu'on touche à droite. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .page.casse-tete.en-jeu { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; column-gap: 0.75rem; align-content: start; }
+  .casse-tete.en-jeu > * { grid-column: 2; align-self: start; }
+  .casse-tete.en-jeu > .retour { grid-column: 1; grid-row: 1; }
+  .casse-tete.en-jeu > .casse-tete-consigne { grid-row: 1; }
+  .casse-tete.en-jeu > .casse-tete-tapis { grid-column: 1; grid-row: 2 / span 3; height: calc(100dvh - 5rem); }
+}
 @media print { .casse-tete { display: none; } }

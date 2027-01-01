@@ -107,3 +107,45 @@ test('casse-tête : un indice arrivé après un autre geste est ignoré', async 
   await page.waitForTimeout(1500)
   await expect(page.locator('.casse-tete .indice')).toHaveCount(0)
 })
+
+for (const [nom, width, height] of [['320', 320, 568], ['390', 390, 700], ['couché', 700, 390]] as const) {
+  test(`casse-tête : les rails à poser, la consigne et les aides tiennent à l’écran (${nom})`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height })
+    // Avec une voix sur l’appareil, le haut-parleur prend sa place à côté de la consigne : le cas le plus serré.
+    await page.addInitScript(() => {
+      window.speechSynthesis.getVoices = () => [{ lang: 'fr-FR', name: 'essai', localService: true }] as SpeechSynthesisVoice[]
+      window.speechSynthesis.speak = () => {}
+    })
+    await ouvrir(page, { 'droite-longue': 20, 'droite-courte': 10, 'courbe-grande': 24, 'courbe-petite': 16 })
+    // La neuvième grille de cette caisse mêle les six sortes de gestes : la plus haute. On y vient en jouant.
+    await page.getByRole('button', { name: '4 rails à trouver' }).click()
+    for (let partie = 0; partie < 8; partie++) {
+      for (let i = 0; i < 4; i++) {
+        await page.getByRole('button', { name: 'Un indice' }).click()
+        await page.locator('.casse-tete .indice').click()
+      }
+      await page.getByRole('button', { name: 'Un autre' }).click()
+    }
+    await expect(rails(page)).toHaveCount(6)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect(page.getByRole('button', { name: 'Lire à voix haute' })).toBeVisible()
+    const dehors = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.casse-tete-consigne .chapo, .casse-tete-pile, .casse-tete-rails .geste, .casse-tete-aides .bouton')]
+          .filter((e) => {
+            const r = e.getBoundingClientRect()
+            if (r.top < 0 || r.left < 0 || r.bottom > window.innerHeight || r.right > window.innerWidth) return true
+            // Rien ne le recouvre : le doigt l’atteint.
+            return !e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+          })
+          .map((e) => `${e.getAttribute('aria-label') ?? e.textContent} ${Math.round(e.getBoundingClientRect().bottom)}`),
+      )
+    expect(await dehors()).toEqual([])
+    await page.getByRole('button', { name: 'Un indice' }).click()
+    await expect(page.locator('.casse-tete .indice')).toHaveCount(1)
+    await page.screenshot({ path: info.outputPath(`casse-tete-${nom}.png`) })
+    expect(await dehors()).toEqual([])
+    for (const b of await rails(page).all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(60)
+    expect((await page.locator('.casse-tete-tapis').boundingBox())!.height).toBeGreaterThanOrEqual(120)
+  })
+}
