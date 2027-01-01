@@ -45,5 +45,10 @@ html:has(.deroule.fixe) { scroll-padding-top: 1.75rem; }
 @media screen and (orientation: portrait) and (max-width: 36rem) {
   .deroule.fixe ~ .montage > .tapis { height: calc(min(38dvh, 24rem) - 2.5rem); }
 }
+/* « Lecture confortable » espace les lettres : sur petit écran, les quatre mots ne tiennent plus, celui de l'étape en cours reste. */
+@media screen and (max-width: 22.5rem) {
+  :root[data-lecture] .deroule li:not([aria-current]) { position: relative; }
+  :root[data-lecture] .deroule li:not([aria-current]) span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+}
 @media print { .deroule { display: none; } }
 .calme.commencer-prefere label { min-height: 60px; }
