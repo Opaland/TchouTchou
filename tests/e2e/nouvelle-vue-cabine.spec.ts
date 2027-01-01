@@ -98,7 +98,7 @@ test('« Vue douce » élargit l’image, et revenir au relief garde le train à
 
 test('envoyé à la gare, le conducteur tourne la tête vers le quai quand les voyageurs montent', async ({ page }) => {
   await dansLaLoco(page)
-  await page.getByRole('button', { name: /gare/i }).click()
+  await page.getByRole('button', { name: 'Aller à la gare' }).click()
   await expect.poll(async () => (await sonde(page)).cabine!.coupOeil, { timeout: 120_000 }).toBeGreaterThan(0.9)
   await expect.poll(async () => (await sonde(page)).gare!.voyageurs, { timeout: 60_000 }).toBeGreaterThan(0)
   // Puis il regarde de nouveau la voie.
