@@ -207,3 +207,19 @@ test('quitter ou recharger en route : la transformation reprend à son geste', a
   await bouton(page, 'Transforme-le').click()
   await expect(rang).toHaveText(geste)
 })
+
+for (const [largeur, hauteur] of [[320, 568], [390, 700], [700, 390]] as const) {
+  test(`à ${largeur} × ${hauteur}, « C’est parti » se voit dès l’ouverture, avec le plan et ce qui va changer (issue 1083)`, async ({ page }, info) => {
+    await monter(page)
+    await bouton(page, 'Transforme-le').click()
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    const parti = bouton(page, 'C’est parti')
+    await expect(page.locator('.transforme .consigne')).toHaveText(/^Laisse /)
+    await page.screenshot({ path: info.outputPath('apercu.png') })
+    await expect(parti).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.transforme .consigne')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('heading', { name: 'Transforme-le', level: 1 })).toBeInViewport({ ratio: 1 })
+    expect((await page.locator('.plan-transforme').boundingBox())!.height).toBeGreaterThanOrEqual(150)
+    expect((await parti.boundingBox())!.height).toBeGreaterThanOrEqual(60)
+  })
+}

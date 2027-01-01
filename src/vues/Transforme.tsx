@@ -121,7 +121,8 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
   }
 
   return (
-    <section className={courant ? 'page fiche transforme en-geste' : 'page fiche transforme'}>
+    // L'aperçu tient à l'écran, « C'est parti » compris, même sur un petit téléphone (issue 1083).
+    <section className={`page fiche transforme${courant ? ' en-geste' : trouve && geste < 0 ? ' avant-gestes' : ''}`}>
       <div className="haut-montage">
         <button type="button" className="retour" onClick={fermer}>
           <Icone nom="retour" />
