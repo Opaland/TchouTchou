@@ -7,6 +7,7 @@ import { direSurCircuit } from '../etat/titre'
 import { nomDeFichier, versFichierSvg } from './exporterSvg'
 import { Icone, type NomIcone } from './Icone'
 import { Plan2D } from './Plan2D'
+import { Silhouette } from './Silhouette'
 import { taille } from './PlanPiece'
 import { useSens } from './pose'
 import { RenduCircuit } from './RenduCircuit'
@@ -14,11 +15,12 @@ import { telecharger } from './telecharger'
 import { typo } from './typo'
 import '../styles/image-circuit.css'
 
-type Style = 'contours' | 'net' | 'bois'
+type Style = 'contours' | 'net' | 'bois' | 'silhouette'
 const STYLES: Array<{ id: Style; nom: string; icone: NomIcone; fichier: string }> = [
   { id: 'contours', nom: 'À colorier', icone: 'crayon', fichier: 'à colorier' },
   { id: 'net', nom: 'Plan net', icone: 'plan', fichier: 'plan' },
   { id: 'bois', nom: 'En bois', icone: 'images', fichier: 'en bois' },
+  { id: 'silhouette', nom: 'Silhouette', icone: 'relief', fichier: 'silhouette' },
 ]
 
 interface Props {
@@ -86,11 +88,11 @@ export function ImageCircuit({ fermer, ...plan }: Props) {
         ))}
       </div>
       <div className="image-feuille" ref={cadre}>
-        {style === 'net' ? <Plan2D {...plan} titre={nom} /> : <RenduCircuit {...plan} titre={nom} style={style} />}
+        {style === 'silhouette' ? <Silhouette circuit={circuit} cat={cat} largeur={largeur} titre={nom} /> : style === 'net' ? <Plan2D {...plan} titre={nom} /> : <RenduCircuit {...plan} titre={nom} style={style} />}
       </div>
       <div className="actions">
         <button type="button" className="bouton principal" onClick={() => window.print()}>
-          {style === 'contours' ? 'Imprimer le coloriage' : 'Imprimer l’image'}
+          {style === 'contours' ? 'Imprimer le coloriage' : style === 'silhouette' ? 'Imprimer la silhouette' : 'Imprimer l’image'}
         </button>
         <button type="button" className="bouton" onClick={enregistrer}>
           Télécharger en SVG

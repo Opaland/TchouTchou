@@ -11,6 +11,8 @@ import { useRetour } from '../etat/retour'
 import { direSurCircuit } from '../etat/titre'
 import type { DecorPose } from '../domaine/decor-pose'
 import { rangementDe } from '../domaine/rangement'
+import { plateauDe } from '../domaine/plateau'
+import { PlateauPret } from './PlateauPret'
 import { ADeux, QuiFaitQuoi } from './ADeux'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { CoinParents } from './CoinParents'
@@ -21,7 +23,7 @@ import { Picto } from './Picto'
 import { delaiDappui, useDeuxGestes, useGardeVisible, useSansDoubleAppui } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
-import { direAToi, lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, lireFete, lireRoles, useLecture } from './lecture'
+import { direAToi, lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, lireFete, lirePlateau, lireRoles, useLecture } from './lecture'
 import { useTrain } from './PlanAnime'
 import { direQuantites, direRails } from './rails'
 import { aUnTour } from './TrainPlan'
@@ -93,6 +95,9 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
   const sortieTropTot = (instant: number) => garde.tropTot(instant) || instant - dernierMarquage.current < delaiDappui()
   const total = elements.length
   const fini = etape >= total
+  // Rien de posé encore : d'abord le plateau (issue 63). Un guide repris ne le redemande pas.
+  const [aPreparer, setAPreparer] = useState(() => !repris?.etape && !repris?.appui)
+  const plateau = useMemo(() => plateauDe(suivi, cat, caisse, habille?.tunnels), [suivi, cat, caisse, habille?.tunnels])
   // L'écran reste allumé pendant le montage : les mains sont sur les rails, pas sur le téléphone.
   useEffect(() => {
     let parti = false
@@ -135,6 +140,14 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
     titre.current?.focus({ preventScroll: true })
     if (auClavier) titre.current?.scrollIntoView({ block: 'nearest' })
   }
+  // Le plateau prêt, le guide s'ouvre par le haut, le focus sur son titre : le bouton touché a disparu.
+  const venaitDuPlateau = useRef(aPreparer)
+  useLayoutEffect(() => {
+    if (aPreparer || !venaitDuPlateau.current) return
+    venaitDuPlateau.current = false
+    window.scrollTo(0, 0)
+    titre.current?.focus({ preventScroll: true })
+  }, [aPreparer])
   // L'onglet du navigateur dit qu'on monte.
   useEffect(() => direSurCircuit('Montage'), [])
 
@@ -311,7 +324,9 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
   // Une étape, une phrase : celle qu'on lit à l'écran, et celle que dit le haut-parleur (`seule`), un peu changée
   // quand elle suit une autre étape (`phrase`).
   const texte = fini ? '' : surAppui ? consigneAppui(suivi, cat, etape, caisse) : consigne(suivi, cat, etape)
-  const seule = fini
+  const seule = aPreparer
+    ? lirePlateau(plateau)
+    : fini
     ? fete
       ? fete.annule
         ? 'C’est annulé.'
@@ -322,11 +337,11 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
       : surAppui
         ? lireAppui(texte)
         : `${lireConsigne(piece?.piece ?? '', texte)}${etape === 0 ? ' Regarde le rail entouré de blanc.' : ''}`
-  const rail = !fini && !propose && !surAppui
+  const rail = !aPreparer && !fini && !propose && !surAppui
   const encore = rail && !appui && etape > 0 && elements[etape - 1]?.piece === piece?.piece && consigne(suivi, cat, etape - 1) === texte
   // Qui ne lit pas entend à qui c'est le tour : à la première pièce dite, puis quand les rôles tournent.
   const equipe = useEquipe()
-  const rolesA = (numero: number) => (equipe.actif && !fini && !propose ? lireRoles(quiFaitQuoi(equipe.prenoms, numero)) : '')
+  const rolesA = (numero: number) => (equipe.actif && !aPreparer && !fini && !propose ? lireRoles(quiFaitQuoi(equipe.prenoms, numero)) : '')
   const roles = rolesA(pas.numero)
   const [trajet, setTrajet] = useState({ numero: pas.numero, avant: 0 })
   if (trajet.numero !== pas.numero) setTrajet({ numero: pas.numero, avant: trajet.numero })
@@ -341,7 +356,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
     .join(' ')
   // La clé vient de `seule` : la note qui s'efface au bout de quatre secondes ne fait rien redire.
   // Dite toute seule (haut-parleur allumé, consigne touchée), elle redit aussi les rôles.
-  const lecture = useLecture(`${etape}|${surAppui}|${Boolean(propose)}|${seule}`, phrase, roles ? `${roles} ${seule}` : seule)
+  const lecture = useLecture(`${aPreparer}|${etape}|${surAppui}|${Boolean(propose)}|${seule}`, phrase, roles ? `${roles} ${seule}` : seule)
   // À la fin, le focus va au titre du bilan : la suite, « On l'a monté ! », vient juste après. Si la voix dit déjà ce
   // bilan, il va droit à ce bouton : un lecteur d'écran lirait le titre par-dessus elle.
   const placerFocus = useEffectEvent(() => {
@@ -353,16 +368,36 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
   // La voix de l'appareil dit déjà l'étape : un lecteur d'écran ne l'annonce pas par-dessus.
   const annonce = lecture.parle ? 'off' : undefined
 
+  const haut = (
+    <div className="haut-montage">
+      <button type="button" className="retour" onClick={fermer}>
+        <Icone nom="retour" />
+        Quitter le montage
+      </button>
+      {/* Toujours à la même place, du plateau au bilan : on sait où faire taire la voix. */}
+      <HautParleur lecture={lecture} sansDouble={sansDouble} />
+    </div>
+  )
+  if (aPreparer)
+    return (
+      <section className="page fiche montage preparer">
+        {haut}
+        <PlateauPret
+          pieces={plateau}
+          cat={cat}
+          titre={titre}
+          pret={(instant) => {
+            // Le second appui d'un doigt qui tape deux fois ne pose pas la première pièce.
+            garde.partir(instant)
+            setAPreparer(false)
+          }}
+        />
+      </section>
+    )
+
   return (
     <section className="page fiche montage">
-      <div className="haut-montage">
-        <button type="button" className="retour" onClick={fermer}>
-          <Icone nom="retour" />
-          Quitter le montage
-        </button>
-        {/* Toujours à la même place, du premier rail au bilan : on sait où faire taire la voix. */}
-        <HautParleur lecture={lecture} sansDouble={sansDouble} />
-      </div>
+      {haut}
       <h1 ref={titre} tabIndex={-1}>
         {typo(`On monte : ${circuit.nom}`)}
       </h1>
@@ -392,6 +427,8 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
               {typo('C’est noté, on continue.')}
             </p>
           )}
+          {/* Le plateau était juste : une pièce qui reste dit une erreur (issue 63). Sur le plan, à comparer : le bas de l'écran ne grandit pas. */}
+          {fini && manquants === 0 && !fete && <p className="note-reste">{typo('Il te reste une pièce ?')}</p>}
         </div>
       </div>
       {/* Les petits liens au-dessus de la consigne : sous les gros boutons, ils allongeaient la page et la faisaient défiler sous le doigt. */}

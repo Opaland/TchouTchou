@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { passerLePlateau } from './entree'
 
 /** Un pont droit, reçu par lien : douze rails et le tunnel qui le porte, treize pièces à sortir (issue 397). */
 const COLLINE = '/#circuit=LLGGGGMNGGGG&nom=Colline'
@@ -17,6 +18,7 @@ async function poser(page: Page, jusqua: number, total: number) {
 test('l’appui du pont a son étape, avec sa seule image ; on la reprend et on y revient', async ({ page }) => {
   await page.goto(COLLINE)
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   await expect(rang(page)).toHaveText('Pièce 1 sur 13')
   await poser(page, 7, 13)
   await expect(page.locator('.consigne')).toContainText('Le tunnel')
@@ -35,6 +37,7 @@ test('l’appui du pont a son étape, avec sa seule image ; on la reprend et on 
 test('« Je ne la trouve pas » sur l’appui signale l’appui, pas la rampe', async ({ page }) => {
   await page.goto(COLLINE)
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   await poser(page, 7, 13)
   await bouton(page, 'Je ne la trouve pas').click()
   await expect(rang(page)).toHaveText('Pièce 8 sur 13')

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { ecrireMemoire, semerAuPremierChargement } from './memoire'
+import { passerLePlateau } from './entree'
 
 const LILLABO_45 = { 'courbe-grande': 12, 'courbe-petite': 4, 'droite-longue': 6, 'droite-courte': 4, rampe: 2, pilier: 2, tunnel: 1, gare: 1, arbre: 4 }
 
@@ -300,6 +301,7 @@ test('un pont sans croisement, sans pilier dans la caisse : plan, légende et gu
   await expect(page.locator('.fiche .tapis').first().locator('[data-appui="tunnel"]')).toHaveCount(1)
   await expect(page.getByLabel('Code couleur des hauteurs')).not.toContainText('Pilier')
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   // Pâle tant que le guide n'y est pas : il a son étape, la septième, juste avant la rampe qui monte.
   const appui = page.locator('svg.plan [data-appui="tunnel"]')
   await expect(appui).toHaveAttribute('opacity', '0.25')
@@ -324,6 +326,7 @@ test('le petit train ne gêne ni le guide de montage ni la page imprimée', asyn
   await expect(page.locator('.bouton-train')).toBeHidden()
   await page.emulateMedia({ media: 'screen' })
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await expect(page.locator('svg.plan')).toBeVisible()
   await expect(page.locator('.train-plan')).toHaveCount(0)
 })

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriverAvec } from './entree'
+import { arriverAvec, passerLePlateau } from './entree'
 import { caisses50 } from '../unit/caisses'
 import { decoder } from '../../src/domaine/partage'
 
@@ -20,6 +20,7 @@ async function versLeGuide(page: Page) {
   await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le rond' }).click()
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
 }
 
 test('à deux puis à trois : les rôles tournent toutes les trois pièces, et restent après un rechargement', async ({ page }, info) => {
@@ -91,6 +92,7 @@ for (const [largeur, hauteur] of [[320, 568], [390, 700], [700, 390]] as const) 
       await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Mes circuits' }).click()
       await page.getByRole('button', { name: 'Ouvrir le circuit La grande colline du jardin' }).click()
       await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+      await passerLePlateau(page)
       await page.setViewportSize({ width: largeur, height: hauteur })
       await page.evaluate(() => window.scrollTo(0, 0))
       const rang = page.locator('.montage .etape .rang')

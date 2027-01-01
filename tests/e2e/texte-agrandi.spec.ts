@@ -1,4 +1,4 @@
-import { arriver, remplirCaisse } from './entree'
+import { arriver, remplirCaisse, passerLePlateau } from './entree'
 import { semerAuPremierChargement } from './memoire'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -217,6 +217,7 @@ test('à 390 px et texte à 200 %, aucune étape du guide ne sort de la page', a
     document.documentElement.style.fontSize = '225%'
   })
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   // Un rail droit, une courbe, l'appui du pont, puis la rampe : les consignes aux mots les plus longs.
   for (let i = 1; i <= 8; i++) {
     await expect(page.locator('.etape .rang')).toHaveText(`Pièce ${i} sur 13`)

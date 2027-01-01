@@ -66,8 +66,11 @@ export function lireEchange(posees: Element[], retirees: number, avant = false):
 /** `tunnels` : ceux qui se posent par-dessus la voie, une fois les rails montés. */
 export const direAToi = (tunnels = 0) => (tunnels > 0 ? `À toi ! Pose ${tunnels > 1 ? 'les tunnels' : 'le tunnel'}, puis fais rouler ton train.` : 'À toi ! Fais rouler ton vrai train.')
 
+/** Le plateau à préparer, pour qui ne lit pas encore (issue 63). */
+export const lirePlateau = (pieces: Record<string, number>) => `Prépare ton plateau. Sors juste ces pièces : ${direQuantites(pieces)}.`
+
 export function lireBilan(manque: Record<string, number>, trous: boolean, tunnels = 0): string {
-  if (Object.keys(manque).length === 0) return `Bravo ! Toutes les pièces y sont. ${direAToi(tunnels)}`
+  if (Object.keys(manque).length === 0) return `Bravo ! Toutes les pièces y sont. Il te reste une pièce ? ${direAToi(tunnels)}`
   return `C’est fini ! Il manque ${direQuantites(manque)}.${trous ? ' Regarde les trous sur le plan.' : ''}`
 }
 

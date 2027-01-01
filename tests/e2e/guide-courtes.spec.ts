@@ -1,4 +1,4 @@
-import { arriver, recharger, remplirCaisse } from './entree'
+import { arriver, recharger, remplirCaisse, passerLePlateau } from './entree'
 import { expect, test } from '@playwright/test'
 
 /** La flèche du guide ne cache pas la pièce de 5 cm qu'elle désigne. */
@@ -8,6 +8,7 @@ test('sur une très petite droite, la flèche se pose devant la pièce et la lai
   await recharger(page)
   await page.goto('/#circuit=GGGGTTTGGGGC&nom=Ovale')
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   // On avance jusqu’à la première très petite droite.
   await expect(async () => {
     await expect(page.locator('.consigne')).toContainText('Très petite droite', { timeout: 300 }).catch(async (e) => {

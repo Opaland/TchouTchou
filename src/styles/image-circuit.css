@@ -16,3 +16,5 @@
 @media print and (orientation: landscape) {
   .image-feuille svg { height: 158mm; }
 }
+/* Quatre choix : à très grand texte, un mot long se coupe au lieu de déborder (issue 63). */
+.image-styles .bouton { min-width: 0; overflow-wrap: anywhere; }

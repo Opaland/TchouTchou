@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { deuxAppuis } from './entree'
+import { deuxAppuis, passerLePlateau } from './entree'
 import { semerAChaqueChargement, semerAuPremierChargement } from './memoire'
 
 async function ouvrir(page: Page, inventaire: Record<string, number>) {
@@ -39,6 +39,7 @@ test('au bout du guide, « Voir mon étoile » ramène droit sur la vignette gag
   const vignette = page.getByRole('button', { name: /^Circuit n°\s28,/ })
   await vignette.click()
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   const posee = page.getByRole('button', { name: 'Pièce posée' })
   while (await posee.isVisible()) {
     await posee.click()

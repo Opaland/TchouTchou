@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver, remplirCaisse } from './entree'
+import { arriver, remplirCaisse, passerLePlateau } from './entree'
 
 /** Le guide lu à voix haute (issue 904). La voix du navigateur est simulée : on note ce qu'elle dit et quand elle se tait. */
 const COLLINE = '/#circuit=LLGGGGMNGGGG&nom=Colline'
@@ -47,6 +47,7 @@ const oublier = (page: Page) => page.evaluate(() => void ((window as unknown as 
 async function ouvrir(page: Page, adresse = COLLINE) {
   await page.goto(adresse)
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   await expect(page.locator('.etape')).toBeVisible()
 }
 async function poser(page: Page, fois = 1) {
@@ -170,7 +171,7 @@ test('huit fois la même courbe : la première dit où regarder, la dernière qu
   await hautParleur(page).click()
   await poser(page, 8)
   const encore = 'Encore une grande courbe, à gauche.'
-  const bilan = 'Bravo ! Toutes les pièces y sont. À toi ! Fais rouler ton vrai train.'
+  const bilan = 'Bravo ! Toutes les pièces y sont. Il te reste une pièce ? À toi ! Fais rouler ton vrai train.'
   const jusquAuBilan = ['La grande courbe. Le train tourne à gauche. Regarde le rail entouré de blanc.', ...Array<string>(6).fill(encore), `La dernière ! ${encore}`, bilan]
   await expect.poll(() => dites(page)).toEqual(jusquAuBilan)
   await expect(bouton(page, 'On l’a monté !')).not.toHaveAttribute('aria-disabled', 'true')

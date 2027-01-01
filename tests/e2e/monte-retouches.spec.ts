@@ -1,4 +1,4 @@
-import { arriver, recharger, remplirCaisse, deuxAppuis, arriverAvec } from './entree'
+import { arriver, recharger, remplirCaisse, deuxAppuis, arriverAvec, passerLePlateau } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 /** Ce que la vérification de « On l'a monté ! » a trouvé : chaque parcours a été vu rouge avant sa correction. */
@@ -18,6 +18,7 @@ async function remplir(page: Page) {
 
 async function finirLeGuide(page: Page) {
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   for (let i = 0; i < 8; i++) {
     await page.waitForTimeout(500)
     await page.getByRole('button', { name: 'Pièce posée' }).click()

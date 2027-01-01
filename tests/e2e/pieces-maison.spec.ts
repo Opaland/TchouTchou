@@ -1,4 +1,4 @@
-import { arriver, recharger, arriverAvec } from './entree'
+import { arriver, recharger, arriverAvec, passerLePlateau } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 /** Le lot « Les pièces de la maison » : compter les pièces photographiées, et les retrouver dans une idée de circuit. */
@@ -155,6 +155,7 @@ test('une idée de circuit emploie le passage à niveau et le rail à clochette,
 
   // Le guide nomme la pièce nouvelle quand vient son tour.
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   const total = Number((await page.locator('.rang').textContent())!.match(/sur (\d+)/)![1])
   let vue = false
   for (let i = 0; i < total && !vue; i++) {

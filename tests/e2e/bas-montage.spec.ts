@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver, arriverAvec, jeNeLaTrouvePas } from './entree'
+import { arriver, arriverAvec, jeNeLaTrouvePas, passerLePlateau } from './entree'
 import { ecrireMemoire, semerAuPremierChargement } from './memoire'
 import { nombreDePages } from './papier'
 
@@ -24,6 +24,7 @@ async function ouvrirGarde(page: Page, circuit = OVALE, plus: object = {}) {
 
 async function finirLeGuide(page: Page, enMoins = 0) {
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   for (let i = 0; i < 8; i++) {
     await expect(page.locator('.rang')).toHaveText(`Pièce ${i + 1} sur 8`)
     await expect(bouton(page, 'Pièce posée')).not.toHaveAttribute('aria-disabled')
@@ -117,6 +118,7 @@ test('rangé, puis remonté sans finir : la fiche ne dit plus « C’est rangé 
   await page.getByRole('button', { name: 'Ouvrir le circuit Le rond' }).click()
   await expect(page.locator('.deja-range')).toContainText('C’est rangé')
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   await bouton(page, 'Pièce posée').click()
   await expect(page.locator('.rang')).toHaveText('Pièce 2 sur 8')
   await bouton(page, 'Quitter le montage').click()

@@ -1,4 +1,4 @@
-import { arriver } from './entree'
+import { arriver, passerLePlateau } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 import { degage } from './barre'
 import { encoder } from '../../src/domaine/partage'
@@ -104,6 +104,7 @@ test('un circuit tourné pour tenir est dessiné dans le même sens sur la carte
     expect(b.y + b.height).toBeLessThanOrEqual(plan.y + plan.height)
   }
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await expect(page.getByRole('heading', { level: 1, name: /^On monte/ })).toBeVisible()
   expect(await allure(page.locator('.tapis .plan [data-rail]'))).toBeLessThan(0.7)
 })

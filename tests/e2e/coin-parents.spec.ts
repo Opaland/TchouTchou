@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
+import { passerLePlateau } from './entree'
 
 /** Le coin des parents : trois phrases à dire pendant le montage, tirées du circuit (lot 105, issue 57). */
 
 const monter = async (page: Page, code: string) => {
   await page.goto(`/#circuit=${code}&nom=Essai`)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
 }
 const carte = (page: Page) => page.locator('.parents')
 const poser = async (page: Page, n: number) => {

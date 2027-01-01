@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { caisses50 } from '../unit/caisses'
-import { jeNeLaTrouvePas } from './entree'
+import { jeNeLaTrouvePas, passerLePlateau } from './entree'
 import { semerAuPremierChargement } from './memoire'
 
 // D'anciens constats bas : le guide de montage et l'échange de rail.
@@ -50,6 +50,7 @@ for (const [nom, lettres, rare] of [
 test('« Je ne la trouve pas » sur un passage à niveau propose un échange, et « Passer ce rail » avance (issue 356)', async ({ page }) => {
   await fiche(page, 'PLGGGGPLGGGG', { inventaire: { ...caisses50(1), 'passage-a-niveau': 2, 'droite-108': 2 } })
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   await bouton(page, 'Je ne la trouve pas').click()
   await expect(consigne(page)).toContainText('À la place')
   await page.waitForTimeout(1100)
@@ -177,6 +178,7 @@ test('320 px, page défilée : le haut-parleur du guide reste à l’écran (iss
   await page.setViewportSize({ width: 320, height: 568 })
   await fiche(page, 'GGGGGGGG')
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   const voix = bouton(page, 'Lire à voix haute')
   await expect(voix).toBeVisible()
   // En haut, il ne couvre ni le lien ni le titre.

@@ -1,4 +1,4 @@
-import { arriver, recharger, remplirCaisse } from './entree'
+import { arriver, recharger, remplirCaisse, passerLePlateau } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 /** Un rond de huit grandes courbes : une grande courbe vaut exactement deux petites. */
@@ -16,6 +16,7 @@ const souffler = (page: Page) => page.waitForTimeout(500)
 test('guide : « Je ne la trouve pas » propose l’échange exact, et la suite du guide le suit', async ({ page }) => {
   await ouvrirLeRond(page)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
   await expect(page.locator('.consigne')).toHaveText(/À la place\s: 2\spetites courbes\./)
   await souffler(page)
@@ -27,12 +28,14 @@ test('guide : « Je ne la trouve pas » propose l’échange exact, et la suite 
   await recharger(page)
   await page.goto(ROND)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await expect(page.locator('.rang')).toHaveText('Pièce 1 sur 9')
 })
 
 test('guide : « Passer ce rail » laisse le trou, comme avant', async ({ page }) => {
   await ouvrirLeRond(page)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
   await souffler(page)
   await page.getByRole('button', { name: 'Passer ce rail' }).click()
@@ -142,6 +145,7 @@ test('en 320 px, « Annuler l’échange » et les en-têtes du compte tiennent 
   await page.setViewportSize({ width: 320, height: 568 })
   await ouvrirLeRond(page)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
   await souffler(page)
   await page.getByRole('button', { name: 'J’échange' }).click()

@@ -1,0 +1,35 @@
+/* « Prépare ton plateau » (issue 63) : tout tient sur l'écran, le gros bouton reste collé en bas quand le texte grossit. */
+.montage.preparer { gap: 0.5rem; padding-bottom: 0; }
+/* Le titre reste à l'écran, même très petit (ailleurs le guide le cache) ; en `vmin`, il ne mange pas l'écran à 200 %. */
+.page.montage.preparer:not(:has(.bilan)) h1 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: min(1.5rem, 7vmin); margin: 0; }
+.montage.preparer .retour { font-size: min(1rem, 5vmin); }
+.plateau-consigne { margin: 0; }
+.plateau { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 4.6rem), 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.plateau li { display: grid; justify-items: center; align-content: start; min-width: 0; padding: 0.3rem 0.15rem; border: 2px solid var(--vert); border-radius: 0.8rem; background: #fff; text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
+.plateau .picto { width: 3.4rem; max-width: 100%; height: 2.5rem; }
+.plateau strong { font-size: min(1.4rem, 9vmin); }
+.plateau span { font-size: min(0.75rem, 4vmin); }
+.plateau-pret { position: sticky; bottom: 0; display: grid; padding: 0.4rem 0; background: var(--fond, #f7f1e3); }
+.plateau-pret .bouton.principal { min-height: 60px; justify-content: center; padding-block: 0.4rem; font-size: min(1.2rem, 6vmin); }
+.circuit-ouvert main:has(.preparer) { padding-bottom: 0.25rem; }
+/* Petit ou couché : les noms restent lus, le dessin et le nombre suffisent à l'œil. */
+@media (max-height: 36rem) {
+  .montage.preparer .plateau span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .montage.preparer .plateau .picto { height: 2rem; }
+  .montage.preparer { padding-top: 0.4rem; }
+}
+/* Couché : le titre et les pièces à droite, le gros bouton à gauche : le tout reste visible même à très grand texte. */
+@media (orientation: landscape) and (max-height: 34rem) and (min-width: 30rem) {
+  .montage.preparer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem 1rem; align-content: start; align-items: start; }
+  .montage.preparer > * { grid-column: 1; }
+  .montage.preparer > .haut-montage { grid-row: 1; }
+  .montage.preparer > h1 { grid-column: 2; grid-row: 1; }
+  .montage.preparer > .plateau-pret { grid-row: 2; position: static; padding: 0; }
+  .montage.preparer > .plateau-consigne { grid-row: 3; }
+  .montage.preparer > .plateau { grid-column: 2; grid-row: 2 / span 3; }
+}
+/* Au bout du guide, la question posée sur le plan (issue 63). */
+.note-reste { width: fit-content; max-width: calc(100% - 1rem); margin: 0 auto; padding: 0.15rem 0.7rem; border: 2px solid var(--vert); border-radius: 999px; background: #fff; font-weight: 700; font-size: 0.95rem; line-height: 1.2; text-align: center; }
+@media print { .note-reste { display: none; } }
+/* Le plan se serre sous elle : la question ne cache aucun rail. */
+.montage .tapis:has(.note-reste) { padding-bottom: 2.2rem; }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { passerLePlateau } from './entree'
 
 /** Un appui de trop, même lent, au même point de l'écran : le guide l'ignore, le montre, puis obéit de nouveau. */
 const ROND = '/#circuit=GGGGGGGG&nom=Rond'
@@ -8,6 +9,7 @@ const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom
 async function monter(page: Page, posees = 0) {
   await page.goto(ROND)
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   for (let i = 1; i <= posees; i++) {
     await bouton(page, 'Pièce posée').click()
     await expect(page.locator('.etape .rang')).toHaveText(`Pièce ${i + 1} sur 8`)

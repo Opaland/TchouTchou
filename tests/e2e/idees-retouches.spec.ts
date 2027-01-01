@@ -1,4 +1,4 @@
-import { arriver, jeNeLaTrouvePas } from './entree'
+import { arriver, jeNeLaTrouvePas, passerLePlateau } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { franchirLaPorte } from './porte'
 import { semerAuPremierChargement } from './memoire'
@@ -39,6 +39,7 @@ async function suivant(page: Page) {
 
 async function finirLeGuide(page: Page, ...manquantes: number[]) {
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   for (let i = 0; i < 8; i++) {
     const bouton = page.getByRole('button', { name: 'Pièce posée' })
     await expect(page.locator('.rang')).toHaveText(`Pièce ${i + 1} sur 8`)

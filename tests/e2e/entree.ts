@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { caisses50 } from '../unit/caisses'
 import { ecrireMemoire } from './memoire'
 
@@ -73,4 +73,14 @@ export async function jeNeLaTrouvePas(page: Page) {
   if ((await passer.count()) === 0) return
   await page.waitForTimeout(500)
   await passer.click()
+}
+
+/** Le guide qui commence demande d'abord le plateau (issue 63) : on dit qu'il est prêt. Un guide repris n'en parle pas. */
+export async function passerLePlateau(page: Page) {
+  const pret = page.getByRole('button', { name: 'Mon plateau est prêt' })
+  await pret.or(page.locator('.montage .rang')).first().waitFor()
+  if (!(await pret.isVisible())) return
+  await pret.click()
+  // « Pièce posée » reste éteint un instant après ce bouton : le second appui d'un doigt ne pose rien.
+  await expect(page.getByRole('button', { name: 'Pièce posée' })).not.toHaveAttribute('aria-disabled')
 }

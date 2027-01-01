@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver, remplirCaisse } from './entree'
+import { arriver, remplirCaisse, passerLePlateau } from './entree'
 import { semerAuPremierChargement } from './memoire'
 
 /** Les boutons de la fiche se voient dès l'ouverture, et le premier circuit se retrouve après le deuxième (lot 241). */
@@ -85,6 +85,7 @@ test('après le deuxième circuit, le premier garde ses rails échangés, même 
   await nom(page, 'Un deuxième circuit avec le reste').click()
   await nom(page, 'Ouvrir le deuxième circuit').click()
   await nom(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   await nom(page, 'Pièce posée').click()
   await nom(page, 'Quitter le montage').click()
   await nom(page, 'Retour au premier circuit').click()
@@ -124,6 +125,7 @@ test('venu de la collection, le deuxième circuit monté ramène au premier, san
   await nom(page, 'Un deuxième circuit avec le reste').click()
   await nom(page, 'Ouvrir le deuxième circuit').click()
   await nom(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   const posee = nom(page, 'Pièce posée')
   while (await posee.isVisible()) {
     await posee.click()

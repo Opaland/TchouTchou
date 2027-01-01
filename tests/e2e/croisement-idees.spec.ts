@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ecrireMemoire } from './memoire'
+import { passerLePlateau } from './entree'
 
 /** Le croisement en Y parmi les idées, sa fiche, son guide et sa vue en relief (lot 255). */
 const CINQUANTE = {
@@ -63,6 +64,7 @@ const LETTRES = 'XWVVLDDDDDLUeGCwxVVLGGGGggLUEddC'
 test('le guide compte trente pièces, les deux Y d’abord', async ({ page }) => {
   await ouvrirDepuisLesIdees(page)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await expect(page.locator('.etape .rang')).toHaveText('Pièce 1 sur 30')
   await expect(page.locator('.etape .consigne')).toHaveText(/^Y à un bouton/)
   // Le liseré blanc entoure le Y entier, pas une seule de ses voies.
@@ -92,6 +94,7 @@ for (const [nom, piece] of [
     await page.goto(`/#circuit=${LETTRES}&nom=Le%20croisement`)
     await page.reload()
     await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+    await passerLePlateau(page)
     const vus: number[] = []
     for (const [rang, y] of [[1, 'y-un'], [2, 'y-deux']] as const) {
       await expect(page.locator('.etape .rang')).toHaveText(`Pièce ${rang} sur 30`)

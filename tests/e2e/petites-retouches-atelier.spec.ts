@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { decoder } from '../../src/domaine/partage'
-import { arriverAvec } from './entree'
+import { arriverAvec, passerLePlateau } from './entree'
 import { semerAuPremierChargement } from './memoire'
 
 /** Petites issues de l'atelier, du guide, du drapeau et de « Décorer », réunies par écran. */
@@ -24,6 +24,7 @@ const deuxFois = (page: Page, nom: string, ecart: number) =>
 async function monter(page: Page, posees = 0) {
   await page.goto(ROND)
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   await avancer(page, posees)
 }
 async function avancer(page: Page, posees: number) {

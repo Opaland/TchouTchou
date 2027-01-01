@@ -192,7 +192,7 @@ finitions par écran.
 | 103 | Des étiquettes en images à imprimer et à coller sur les bacs de rails | 52 | ✅ |
 | 104 | Quatre portiques numérotés à imprimer, à plier et à poser sur le vrai circuit | 53 | ⬜ |
 | 105 | Le coin des parents : trois phrases à dire pendant le montage | 57 | ✅ |
-| 106 | « Prépare ton plateau » : sortir juste les pièces du circuit, puis le refaire d'après sa seule silhouette | 63 | ⬜ |
+| 106 | « Prépare ton plateau » : sortir juste les pièces du circuit, puis le refaire d'après sa seule silhouette | 63 | ✅ |
 | 107 | « Transforme-le » : un autre circuit en ne déplaçant que quelques rails | 82 | ⬜ |
 
 ## 12. Au calme, en confiance (lots 108 à 117)

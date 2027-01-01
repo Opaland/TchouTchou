@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver, remplirCaisse } from './entree'
+import { arriver, remplirCaisse, passerLePlateau } from './entree'
 
 /** Au clavier et au lecteur d'écran, on ne perd plus sa place (issues 899, 901, 902 et 906). */
 
@@ -30,6 +30,7 @@ test('de la fiche au guide et retour : le focus va au titre, puis à la carte (i
   await expect(page).toHaveTitle(`${nom} · TchouTchou`)
 
   await entrer(page, bouton(page, 'Monter ce circuit'))
+  await passerLePlateau(page)
   await expect(titre(page, /^On monte/)).toBeFocused()
   await expect(page).toHaveTitle(`Montage : ${nom} · TchouTchou`)
 
@@ -56,6 +57,7 @@ test('venu d’un lien, sans carte où revenir : le focus va au titre de la list
 test('à la fin du guide, le focus va au bilan, et « Revenir d’une pièce » le rend au guide (issue 899)', async ({ page }) => {
   await page.goto(ROND)
   await entrer(page, bouton(page, 'Monter ce circuit'))
+  await passerLePlateau(page)
   for (let i = 1; i <= 8; i++) {
     await expect(page.locator('.etape .rang')).toHaveText(`Pièce ${i} sur 8`)
     await expect(bouton(page, 'Pièce posée')).not.toHaveAttribute('aria-disabled')
@@ -81,6 +83,7 @@ test('au doigt, le titre qui reçoit le focus ne porte pas de contour (issue 899
   }
   await sansContour()
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   await expect(titre(page, /^On monte/)).toBeVisible()
   await sansContour()
   await bouton(page, 'Quitter le montage').click()
@@ -198,6 +201,7 @@ async function guideDuRond(page: Page) {
   await remplirCaisse(page)
   await page.goto(ROND)
   await entrer(page, bouton(page, 'Monter ce circuit'))
+  await passerLePlateau(page)
   await expect(page.locator('.etape .rang')).toHaveText('Pièce 1 sur 8')
 }
 
@@ -329,6 +333,7 @@ test('la personne a touché ailleurs pendant la recherche : le focus ne lui est 
 test('un lien vers le même circuit, sous un autre nom, ouvert pendant le guide : l’onglet suit', async ({ page }) => {
   await page.goto(ROND)
   await entrer(page, bouton(page, 'Monter ce circuit'))
+  await passerLePlateau(page)
   await expect(page).toHaveTitle('Montage : Rond · TchouTchou')
   await page.evaluate(() => (window.location.hash = 'circuit=GGGGGGGG&nom=Boucle'))
   await expect(titre(page, /^On monte.*Boucle/)).toBeVisible()
@@ -342,6 +347,7 @@ test('petit écran : le guide, puis la fiche au retour, s’ouvrent par le haut,
   await page.setViewportSize(PETIT)
   await page.goto(ROND)
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   await expect(titre(page, /^On monte/)).toBeFocused()
   await expect(titre(page, /^On monte/)).toBeInViewport({ ratio: 1 })
   await bouton(page, 'Pièce posée').click()
@@ -357,6 +363,7 @@ test('petit écran : à la fin du guide, le bilan qui a le focus est à l’écr
   await page.setViewportSize(PETIT)
   await page.goto(ROND)
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   for (let i = 1; i <= 8; i++) {
     await expect(page.locator('.etape .rang')).toHaveText(`Pièce ${i} sur 8`)
     await expect(bouton(page, 'Pièce posée')).not.toHaveAttribute('aria-disabled')

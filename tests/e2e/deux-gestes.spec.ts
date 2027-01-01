@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver, remplirCaisse } from './entree'
+import { arriver, remplirCaisse, passerLePlateau } from './entree'
 
 /** Plus long qu'un double appui d'enfant : les appuis sont voulus. */
 const poser = (page: Page) => page.waitForTimeout(500)
@@ -53,6 +53,7 @@ test('au clavier : deux fois Entrée, et une touche tenue enfoncée ne fait rien
 test('pendant le montage, « Recommencer au début » demande deux appuis', async ({ page }) => {
   await page.goto('/#circuit=LGGGGLGGGG&nom=Essai')
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await page.getByRole('button', { name: 'Pièce posée' }).click()
   await page.reload()
   await page.getByRole('button', { name: /Reprendre le montage/ }).click()

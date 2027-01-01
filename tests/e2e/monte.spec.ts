@@ -1,4 +1,4 @@
-import { arriver, recharger, remplirCaisse, jeNeLaTrouvePas } from './entree'
+import { arriver, recharger, remplirCaisse, jeNeLaTrouvePas, passerLePlateau } from './entree'
 import { expect, test, type Page } from '@playwright/test'
 
 async function remplir(page: Page) {
@@ -85,6 +85,7 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
   await remplir(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await jeNeLaTrouvePas(page)
   for (let i = 0; i < 7; i++) {
     await page.waitForTimeout(500)
@@ -104,6 +105,7 @@ test('le bilan du montage propose « On l’a monté ! », même avec une pièce
 
   // L'enfant refait son préféré : la deuxième fois se compte.
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   for (let i = 0; i < 7; i++) {
     await page.waitForTimeout(500)
     await page.getByRole('button', { name: 'Pièce posée' }).click()
@@ -178,6 +180,7 @@ test('au bout du guide, un second appui lent sur « Pièce posée » ne marque p
   await remplir(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   for (let i = 0; i < 7; i++) {
     await page.getByRole('button', { name: 'Pièce posée' }).click()
     await page.waitForTimeout(500)

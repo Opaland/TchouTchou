@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriverAvec, jeNeLaTrouvePas } from './entree'
+import { arriverAvec, jeNeLaTrouvePas, passerLePlateau } from './entree'
 import { ouvrirReglages } from './porte'
 import { caisses50 } from '../unit/caisses'
 
@@ -148,6 +148,7 @@ for (const manque of [false, true])
       await onglet(page, 'Mes circuits')
       await page.getByRole('button', { name: 'Ouvrir le circuit Le long' }).click()
       await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+      await passerLePlateau(page)
       for (let i = 0; i < long.length; i++) {
         if (i === 0 && manque) await jeNeLaTrouvePas(page)
         else await page.getByRole('button', { name: 'Pièce posée' }).click()
