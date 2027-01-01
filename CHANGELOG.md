@@ -21,6 +21,40 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.22.0 — 1er janvier 2027
+
+Jouer autour des vrais rails : des cartes d’action, des animaux qui répondent, de grands rêves.
+
+### L’application
+
+#### Nouveautés
+
+- **Cartes d’action** à imprimer depuis une fiche : arrêt, sifflet, demi-tour, doucement, attends 3,
+  à poser le long des rails. Chacune a sa forme et son dessin (issue 75, en partie).
+- Dans « Chef de gare », la vache, le mouton, les canards et le moulin qu’on touche se font
+  entendre (issue 833).
+- Trois grands circuits de rêve, de 68 à 104 rails, pour les grandes caisses (issue 802).
+- Réglages : les parents peuvent couper « Prépare ton plateau » (issue 1095).
+- « On arrête » est aussi là quand le circuit est vu en relief (issue 1096, en partie).
+
+#### Corrections
+
+- « On arrête » : le train finit son tour depuis l’endroit où il roulait (issue 1097).
+- Une transformation commencée propose « Reprendre » (issue 1098).
+- Montage à deux : un long prénom tient sur une ligne (issue 1101).
+- En très grand texte, le bravo de fin de montage se lit en entier sur petit téléphone (issue 1102).
+- Profils : un circuit que tous retirent revient au profil recréé qui le gardait, et chaque onglet
+  garde sa locomotive (issues 1105 et 1107).
+- La copie de secours emporte « Commencer par mon circuit préféré » (issue 1108).
+- Chef de gare : les commandes sont plus grosses au téléphone tenu debout (issue 1055).
+- Petit téléphone : « Idées de circuits » tient sur une ligne à côté de la pastille (issue 1111).
+
+### Le moteur
+
+#### Nouveautés
+
+- Trois tracés de rêve de plus, vérifiés par le calcul, jamais montés en vrai (issue 802).
+
 ## 1.21.0 — 1er janvier 2027
 
 Chacun son train : des profils sans prénom ni photo, une séance qui se déroule toujours pareil.

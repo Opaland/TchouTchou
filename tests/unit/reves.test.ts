@@ -50,7 +50,7 @@ describe('les circuits de rêve', () => {
     for (const r of reves(brio, COTES_BRIO.largeur)) {
       expect(valider(r.circuit, brio, tout, { tol: TOLERANCE_DEFAUT, largeur: COTES_BRIO.largeur }).ok).toBe(true)
     }
-    expect(reves(brio, COTES_BRIO.largeur).length).toBeLessThan(7)
+    expect(reves(brio, COTES_BRIO.largeur).length).toBeLessThan(6)
   })
 
   it('dit ce qui manque, piliers compris, et met en tête celui qui demande le moins', () => {

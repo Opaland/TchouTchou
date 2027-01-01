@@ -12,7 +12,7 @@ const TOUS = [
   { id: 'lectureConfortable', nom: 'Lecture confortable', reglage: lectureConfortable },
   { id: 'sansRelief', nom: 'Pause du relief', reglage: sansRelief },
   { id: 'sansJeu', nom: 'Pause de Chef de gare', reglage: sansJeu },
-  { id: 'sansPlateau', nom: 'Pause du plateau', reglage: sansPlateau },
+  { id: 'sansPlateau', nom: 'Montage sans plateau à préparer', reglage: sansPlateau },
   { id: 'commencerPrefere', nom: 'Commencer par mon circuit préféré', reglage: commencerPrefere },
 ] as const
 

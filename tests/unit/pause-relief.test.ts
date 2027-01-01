@@ -31,7 +31,7 @@ describe('le plateau coupé par les parents (issue 1095)', () => {
   it('est allumé au départ, voyage avec la copie de secours et s’annule', () => {
     sansPlateau.garder(false)
     expect(sansPlateau.actif()).toBe(false)
-    expect(confortsEnPlus({ sansPlateau: true })).toEqual(['« Pause du plateau »'])
+    expect(confortsEnPlus({ sansPlateau: true })).toEqual(['« Montage sans plateau à préparer »'])
     reprendreConforts({ sansPlateau: true })
     expect(lesConforts()).toMatchObject({ sansPlateau: true })
     annulerConforts()
