@@ -21,6 +21,50 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.20.0 — 1er janvier 2027
+
+Autour du tapis : préparer son plateau, finir la séance en douceur, garer des wagons.
+
+### L’application
+
+#### Nouveautés
+
+- **« Prépare ton plateau »** : avant de monter, seules les pièces à sortir sont montrées ; à la
+  fin, « Regarde ton plateau : il doit être vide. » (issue 63).
+- **La silhouette du circuit à taille réelle**, sans les joints, à imprimer et assembler, dans
+  « Image » (issue 63).
+- **« On arrête »** : le petit train finit son tour et rentre au dépôt, sans rien relancer. On peut
+  noter au début ce qu’on fera après (issue 38).
+- **Voie de garage** : avec un aiguillage, une rampe, une droite et un pilier ou un tunnel,
+  l’application dit quels rails poser pour y ranger les wagons (issue 84, en partie).
+- À deux ou à trois, la voix du guide dit à chacun son rôle (issue 1088).
+- Les réglages disent tout ce que coupe le réglage des voix (issue 1077).
+
+#### Corrections
+
+- Téléphone couché, « Pièce posée » reste à l’écran pendant le montage (issue 1092).
+- « Transforme-le » ne compte plus comme posé un rail introuvable au montage (issue 1079), reprend
+  au même geste après avoir quitté la page (issue 1080), montre « C’est parti » dès l’ouverture
+  sur petit téléphone (issue 1083) et note le circuit transformé comme monté (issue 1084).
+- Des prénoms effacés dans un onglet ne sont plus réécrits par un autre (issue 1090), et « Tout
+  remettre à neuf » les efface aussi (issue 1089).
+- Relief ou « Chef de gare » en pause : les réglages et les nouveautés n’en parlent plus
+  (issue 1087).
+- « On l’a monté ! » ne bouge plus pendant le chargement du relief (issue 1076).
+- Sur la fiche à texte agrandi et petit écran, le miroir reste lisible.
+
+#### Préparations techniques
+
+- Un seul code garde l’écran allumé (issue 1086).
+
+### Le moteur
+
+#### Nouveautés
+
+- Il calcule le plateau et la silhouette d’un circuit (issue 63).
+- Il pose une voie de garage depuis un aiguillage au sol, entre les murs et les meubles de « Ma
+  pièce » (issue 84).
+
 ## 1.19.0 — 1er janvier 2027
 
 Revenir au circuit en bois : les parents peuvent mettre la 3D en pause, monter à deux, et
