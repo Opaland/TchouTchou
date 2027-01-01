@@ -226,3 +226,25 @@ test('la feuille : le huit remplit son cadre, ses numéros font plus de 10 point
   expect(rond.points).toBeGreaterThan(10)
   expect(rond.points).toBeLessThan(14.5)
 })
+
+// La mission et le rangement sont sous la sortie : à côté du titre, leurs dessins et une flèche le disent (issue 1039).
+for (const [largeur, hauteur] of [[390, 844], [390, 664], [360, 640], [320, 568]] as const)
+  test(`au bout du guide, ${largeur} × ${hauteur} : la mission et le rangement s’annoncent sans défiler, la sortie reste à l’écran (issue 1039)`, async ({ page }, info) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await ouvrirGarde(page, ROND)
+    await finirLeGuide(page)
+    await expect(page.locator('.bouton.monte')).not.toHaveAttribute('aria-disabled')
+    await page.locator('.bouton.monte').click()
+    await expect(page.locator('.fete strong')).toHaveText('Bravo, tu l’as monté !')
+    await libre(page, 'Retour au circuit')
+    const indice = page.locator('.montage .indice-suite')
+    await expect(indice).toBeInViewport({ ratio: 1 })
+    await expect(indice.locator('svg')).toHaveCount(2)
+    // Sur la ligne du titre : il ne pousse rien.
+    const titre = (await page.getByRole('heading', { name: 'Et maintenant ?' }).boundingBox())!
+    const la = (await indice.boundingBox())!
+    expect(la.y).toBeLessThan(titre.y + titre.height)
+    expect(la.y + la.height).toBeGreaterThan(titre.y)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: info.outputPath('fin-du-guide.png') })
+  })

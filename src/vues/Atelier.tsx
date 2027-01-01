@@ -4,7 +4,7 @@ import { delaiDappui, DELAI_GARDE, sansRepetition, useDeuxGestes } from './appui
 import { useCarillonDefi } from './carillon'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
-import { bilan, blocDe, caisseAtelier, completer, dansLeTrou, dernierBloc, direADescendre, enlever, gestesMaison, nomPose, possibilites, railPres, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
+import { bilan, blocDe, caisseAtelier, completer, dansLeTrou, dernierBloc, direADescendre, enlever, gestesMaison, nomPose, possibilites, railPres, raisonEchec, type Bilan, type Echec } from '../domaine/atelier'
 import { etage, tracer, type Circuit, type Element } from '../domaine/circuit'
 import { manqueAuDefi, titreDefi } from '../domaine/defis'
 import { direPas, prochain, railDuPas, type Sens } from '../domaine/historique'
@@ -14,12 +14,14 @@ import { ATELIER, brouillonEnCours, decorsEmportes, useMagasin } from '../etat/m
 import { decorsDu, direSansPlace } from '../domaine/decor-suit'
 import { AidesAtelier, ColonneAtelier, DessinTrou, usePlaceDesAides } from './AidesAtelier'
 import { BoucherTrou } from './BoucherTrou'
+import { RemplacerRail } from './RemplacerRail'
+import { remplacements, type Remplacement } from '../domaine/remplacer'
 import { BoutonCadran, PourquoiCaFerme } from './Cadran'
 import { cmJuste } from './cmJuste'
 import { cm } from './Idees'
 import { Icone } from './Icone'
 import { BOITE_PLEINE } from './Monte'
-import { BORD_DESSIN } from './couleurs'
+import { DessinGeste } from './DessinGeste'
 import { Picto } from './Picto'
 import { ImageDefi } from './ImageDefi'
 import { Plan2D } from './Plan2D'
@@ -28,37 +30,6 @@ import { useAppuisLents } from '../etat/appuisLents'
 import { TapisAJeter } from './TapisAJeter'
 import { clac } from './clac'
 import { typo } from './typo'
-
-/**
- * Dessin d'un geste. Les courbes sont vues comme depuis le train : la voie
- * part du bas et tourne du côté annoncé, une pointe montre le sens de marche.
- */
-function DessinGeste({ geste }: { geste: Geste }) {
-  const { piece, sens } = geste.element
-  if (!piece.startsWith('courbe')) return <Picto id={piece} sens={sens} />
-  const angle = ((piece === 'courbe-grande' ? 72 : 36) * Math.PI) / 180
-  const rayon = 36
-  const cx = piece === 'courbe-grande' ? 12 : 4
-  const bas = 46
-  const fin = { x: cx + rayon * Math.cos(angle), y: bas - rayon * Math.sin(angle) }
-  const arc = `M${cx + rayon} ${bas}A${rayon} ${rayon} 0 0 0 ${fin.x.toFixed(1)} ${fin.y.toFixed(1)}`
-  return (
-    <svg className="picto" viewBox="0 0 64 48" aria-hidden="true">
-      <g transform={sens === -1 ? 'translate(64 0) scale(-1 1)' : undefined} fill="none">
-        <path d={arc} stroke={BORD_DESSIN} strokeWidth={15} />
-        <path d={arc} stroke="#e6c88f" strokeWidth={12} />
-        <path
-          d="M-6 5L0 -5L6 5Z"
-          fill="#17251f"
-          stroke="#17251f"
-          strokeWidth={2}
-          strokeLinejoin="round"
-          transform={`translate(${fin.x.toFixed(1)} ${fin.y.toFixed(1)}) rotate(${-(angle * 180) / Math.PI})`}
-        />
-      </g>
-    </svg>
-  )
-}
 
 /**
  * Où en est la boucle, en une phrase ; et, s'il y en a un, le complément qui prend la seconde ligne.
@@ -108,7 +79,7 @@ const GEL_MAX = 2500
 
 /** L'atelier : on pose les rails un par un, et la boucle se dessine en direct. */
 export function Atelier() {
-  const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, enleverRail, effacerBrouillon, reprendreBrouillon, historique, rejouerGeste, nommerBrouillon, garderBrouillon, fermerAtelier, marquage, noterDefi, defis } =
+  const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, remplacer, enleverRail, effacerBrouillon, reprendreBrouillon, historique, rejouerGeste, nommerBrouillon, garderBrouillon, fermerAtelier, marquage, noterDefi, defis } =
     useMagasin()
   // Le bouton « retour » du téléphone quitte l'atelier ; le circuit en cours y reste gardé.
   useRetour(true, fermerAtelier)
@@ -145,7 +116,7 @@ export function Atelier() {
   const [ajoutees, setAjoutees] = useState(0)
   const [cherche, setCherche] = useState(false)
   // Une aide ouverte prend la place de la palette ; le « retour » du téléphone la referme.
-  const [panneau, setPanneau] = useState<'trou' | 'tour' | null>(null)
+  const [panneau, setPanneau] = useState<'trou' | 'tour' | 'remplacer' | null>(null)
   const place = usePlaceDesAides(maison.length > 0)
   const cadranSeul = place === 'cadran'
   const aidesEnColonne = place === 'cadran' ? 1 : place
@@ -279,6 +250,21 @@ export function Atelier() {
           if (rang !== null) choisir(rang)
           else if (trouOuvrable && dansLeTrou(elements, cat, ou, 22 * mmParPx)) setPanneau('trou')
         }
+  // Sur une boucle fermée, la droite choisie s'échange sans la rouvrir (issue 67).
+  const propositions = useMemo(
+    () => (ferme && !defi && choisi !== null && choisi >= 0 ? remplacements(elements, choisi, cat, caisse.inventaire, cotes.largeur) : []),
+    [ferme, defi, choisi, elements, cat, caisse, cotes.largeur],
+  )
+  const echanger = (r: Remplacement) => {
+    agir(() => {
+      remplacer(r.debut, r.combien, r.pieces)
+      setVise(r.debut + r.pieces.length - 1)
+    })
+    clac()
+    // Le panneau disparaît avec le bouton touché : le focus revient à « Remplacer par… », ou à son voisin s'il n'y est plus.
+    requestAnimationFrame(() => (page.current?.querySelector<HTMLElement>('[data-aide="remplacer"]') ?? boutonAvant.current)?.focus({ preventScroll: true }))
+    if (r.pont) setReponse({ texte: typo('Un pont ! Cale-le : il bouge.'), echec: false })
+  }
   const enleverIci = (rang: number) => {
     const reste = enlever(elements, rang)
     enleverRail(rang)
@@ -603,6 +589,8 @@ export function Atelier() {
 
       {panneau === 'trou' && etat.etat === 'ouvert' ? (
         <BoucherTrou elements={elements} etat={etat} inventaire={caisse.inventaire} cat={cat} cotes={cotes} fermer={fermerPanneau} choisir={(suite) => agir(() => conclure(suite, 'raccord'))} />
+      ) : panneau === 'remplacer' && propositions.length > 0 && railChoisi ? (
+        <RemplacerRail propositions={propositions} bloc={railChoisi} choisir={echanger} fermer={fermerPanneau} />
       ) : panneau === 'tour' ? (
         <PourquoiCaFerme elements={elements} cat={cat} fermer={fermerPanneau} />
       ) : (
@@ -702,6 +690,13 @@ export function Atelier() {
                 <Icone nom="suivant" />
               </button>
             </div>
+            {/* Après les flèches : il vient et s'en va d'un rail à l'autre sans rien déplacer sous le doigt. */}
+            {propositions.length > 0 && (
+              <button type="button" className="bouton" data-aide="remplacer" onClick={() => agir(() => setPanneau('remplacer'))}>
+                <Icone nom="deplacer" />
+                {typo('Remplacer par…')}
+              </button>
+            )}
           </>
         ) : (
           <>

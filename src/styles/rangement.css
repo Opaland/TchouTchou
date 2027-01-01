@@ -22,6 +22,9 @@
 /* Ce qu'on fait une fois le circuit monté : sur sa fiche, et au bout du guide. */
 .apres-montage { display: grid; gap: 0.6rem; max-width: 36rem; }
 .apres-montage h2 { margin: 0; }
+.apres-montage-titre { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.75rem; min-width: 0; }
+.indice-suite { display: flex; align-items: center; gap: 0.35rem; font-weight: 700; color: var(--vert); }
+.indice-suite .icone { width: 1.4rem; height: 1.4rem; }
 .apres-montage-choix { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .apres-montage .bouton { flex: 1 1 14rem; justify-content: center; min-height: max(3.5rem, 60px); line-height: 1.15; }
 .deja-range { display: flex; align-items: center; gap: 0.5rem; }
@@ -41,6 +44,12 @@
   .montage:has(.apres-montage) .fete .fanion { font-size: 2.1rem; }
   .montage:has(.apres-montage) .fete .convoi { font-size: 1.9rem; }
   html:has(.montage .actions .apres-montage) { scroll-padding-block: 0; }
+  /* Texte très agrandi : la colonne n'a plus la place du drapeau à côté d'« Annuler », qui passe sous le texte (issue 1116). */
+  .montage:has(.apres-montage) .fete.avis { container-type: inline-size; }
+  @container (max-width: 14rem) {
+    .montage:has(.apres-montage) .fete .decor { margin-right: 0; }
+    .montage:has(.apres-montage) .fete > .bouton { position: static; }
+  }
 }
 @media print { .apres-montage { display: none; } }
 /* Texte très agrandi sur un petit téléphone : « Transforme-le », d'un seul tenant, passe sous son dessin au lieu d'élargir la page. */

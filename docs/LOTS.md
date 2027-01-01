@@ -245,7 +245,7 @@ finitions par écran.
 | 135 | Le bouton « Miroir » : le même circuit, retourné | 50 | ✅ |
 | 136 | Des surfaces toutes prêtes dans Ma pièce : table de train, table de jeu, et la zone à portée de bras | 61 | ⬜ |
 | 137 | Les joints qui forcent, montrés sur le plan : « tire un peu ici » | 66 | ⬜ |
-| 138 | « Remplace ce rail par… » : un pont, deux moyens à la place d'un long, une rampe | 67 | ⬜ |
+| 138 | « Remplace ce rail par… » : un pont, deux moyens à la place d'un long, une rampe | 67 | 🔨 |
 | 139 | « J'ai une locomotive à piles » : des circuits dont elle arrive à monter les côtes | 72 | ⬜ |
 | 140 | Une étagère de morceaux tout prêts : voie de garage, évitement, et les siens | 76 | ⬜ |
 | 141 | « Petite surface » : des circuits serrés qui tiennent sur une table | 77 | ⬜ |
@@ -258,8 +258,8 @@ finitions par écran.
 |---|---|---|---|
 | 143 | Le circuit en coloriage à imprimer | 54 | ✅ |
 | 144 | Un cadran montre de combien le train a tourné : huit courbes font un rond | 56 | ✅ |
-| 145 | Des gares numérotées et une fiche horaire en images à imprimer | 60 | ⬜ |
-| 146 | Le casse-tête « rails comptés » : finir un circuit à trous | 70 | ⬜ |
+| 145 | Des gares numérotées et une fiche horaire en images à imprimer | 60 | ✅ |
+| 146 | Le casse-tête « rails comptés » : finir un circuit à trous | 70 | 🔨 |
 | 147 | « Donne-moi une mission » : une fiche illustrée à jouer avec le vrai train | 74 | ✅ |
 | 148 | Des cartes d'action à poser le long des rails : arrêt, sifflet, demi-tour | 75 | 🔨 |
 

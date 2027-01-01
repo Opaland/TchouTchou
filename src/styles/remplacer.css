@@ -1,0 +1,15 @@
+/* « Remplacer par… » : le panneau prend la place de la palette ; le plan reste au-dessus. */
+.remplacer { display: grid; gap: 0.6rem; min-width: 0; }
+.remplacer h2 { margin: 0; overflow-wrap: anywhere; }
+.remplacer h2:focus { outline: none; }
+.remplacer ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.6rem; }
+.remplacer li { display: grid; }
+.remplacer-choix {
+  display: grid; justify-items: center; align-content: start; gap: 0.25rem; min-width: 0; min-height: 60px; padding: 0.5rem;
+  border: 3px solid var(--vert); border-radius: 0.9rem; background: var(--blanc); box-shadow: 0 3px 0 var(--vert); color: var(--encre); font: inherit; line-height: 1.2; text-align: center; overflow-wrap: anywhere;
+}
+.remplacer-choix:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--vert); }
+.remplacer-images { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; }
+.remplacer-images .picto { width: 2.8rem; height: 2.1rem; }
+.remplacer .remplacer-fermer { min-height: 3.75rem; justify-self: start; }
+@media print { .remplacer { display: none; } }

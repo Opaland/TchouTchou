@@ -4,7 +4,7 @@ export type NomIcone =
   | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer' | 'drapeau' | 'wagon' | 'photo' | 'images'
   | 'etoile' | 'crayon' | 'retirer' | 'refaire' | 'moins' | 'suivant' | 'baguette' | 'poubelle' | 'plus'
   | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'compteur' | 'clochette' | 'note' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire' | 'toutvoir'
-  | 'collection' | 'escargot' | 'sortir' | 'ranger' | 'portique' | 'cartes'
+  | 'collection' | 'depot' | 'escargot' | 'sortir' | 'ranger' | 'portique' | 'cartes'
   | 'brouillard' | 'voyageur' | 'tour' | 'gare' | 'deplacer' | 'tourner'
 
 const TRAITS: Record<NomIcone, string> = {
@@ -53,6 +53,8 @@ const TRAITS: Record<NomIcone, string> = {
   // Deux cartes l'une sur l'autre, un rond sur celle du dessus.
   cartes: 'M8 7h11v14H8zM5 17V3h11v1M13.5 11.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
   arret: 'M6.5 6.5h11v11h-11z',
+  // « On arrête » : le train rentre au dépôt. Un carré comme « Arrêt » les faisait confondre (issue 1115).
+  depot: 'M3 21V10l9-6 9 6v11M8 21v-5a4 4 0 0 1 8 0v5M2 21h20',
   doucement: 'M9 5.5l7 6.5-7 6.5z',
   vite: 'M4 5.5l7 6.5-7 6.5zM13 5.5l7 6.5-7 6.5z',
   note: 'M9 18V5l10-2v12M9 18a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0zM19 15a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0z',

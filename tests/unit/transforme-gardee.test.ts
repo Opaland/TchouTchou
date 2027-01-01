@@ -60,6 +60,25 @@ describe('la transformation en route', () => {
     expect(localStorage.getItem(CLE_TRANSFORME)).toBeNull()
   })
 
+  it('« Ma pièce » dessinée ou réduite depuis : on ne reprend pas un circuit qui n’y tient plus (issue 1106)', () => {
+    const cat = indexer(catalogue(COTES_DEFAUT))
+    const assez = { 'courbe-grande': 8, 'droite-longue': 4 }
+    const aujourdhui = { cat, inventaire: assez, appuis: assez }
+    const grande = { largeur: 4000, profondeur: 4000, meubles: [] }
+    const ici = { x: 1000, y: 1000, rotation: 0 }
+    const petite = { largeur: 300, profondeur: 300, meubles: [] }
+
+    garderTransformation(ovale, [], t, 1)
+    expect(transformationGardee(ovale, [], { ...aujourdhui, piece: grande, largeurVoie: COTES_DEFAUT.largeur, pose: ici })).not.toBeNull()
+    expect(transformationGardee(ovale, [], { ...aujourdhui, piece: petite, largeurVoie: COTES_DEFAUT.largeur, pose: ici })).toBeNull()
+    expect(localStorage.getItem(CLE_TRANSFORME)).toBeNull()
+
+    // Le circuit monté n'a plus de place non plus : le nouveau doit au moins tenir quelque part, comme à la recherche.
+    garderTransformation(ovale, [], t, 1)
+    expect(transformationGardee(ovale, [], { ...aujourdhui, piece: grande, largeurVoie: COTES_DEFAUT.largeur })).not.toBeNull()
+    expect(transformationGardee(ovale, [], { ...aujourdhui, piece: petite, largeurVoie: COTES_DEFAUT.largeur })).toBeNull()
+  })
+
   it.each<[string, Partial<Transformation>]>([
     ['un geste vide', { pas: [null as never] }],
     ['un geste sans genre connu', { pas: [{ genre: 'jeter' as never, piece: 'courbe-grande', rang: 1 }] }],

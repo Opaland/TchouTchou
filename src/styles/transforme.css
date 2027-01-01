@@ -21,6 +21,10 @@
 .transforme:is(.avant-gestes, .en-geste) .plan-transforme { flex: 1 1 0; height: auto; min-height: 0; }
 .transforme:is(.avant-gestes, .en-geste) .etape { gap: 0.6rem; padding-block: 0.5rem; }
 .transforme:is(.avant-gestes, .en-geste) .actions { margin-top: 0; gap: 0.5rem; }
+/* Debout, texte très agrandi : « C'est parti » reste au bas de l'écran, sans attendre qu'on fasse défiler (issue 1099). */
+@media (orientation: portrait) {
+  .transforme.avant-gestes .actions { position: sticky; bottom: 0; z-index: 1; padding-block: 0.4rem; background: var(--fond, #f7f1e3); }
+}
 /* Couché : le plan à gauche, la consigne et le bouton à droite. */
 @media (orientation: landscape) and (max-height: 34rem) {
   .transforme:is(.avant-gestes, .en-geste) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; column-gap: 0.8rem; height: 100dvh; }

@@ -1,0 +1,28 @@
+/* Les gares et la fiche horaire (issue 60) : à l'écran, le plan qu'on touche et la fiche ; à l'impression, une feuille. */
+.horaire-feuille { display: none; }
+.horaire h1 { font-size: min(2.2rem, 12vw); }
+.horaire-plan { background: #fff; border: 2px solid #d5e4da; border-radius: 0.6rem; padding: 0.6rem; cursor: pointer; }
+.horaire-plan svg { display: block; width: 100%; height: auto; max-height: 45dvh; }
+.horaire .actions .bouton { min-height: 60px; }
+.horaire-lignes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.horaire-lignes li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; min-width: 0; padding: 0.5rem; border: 2px solid #d5e4da; border-radius: 0.8rem; background: var(--blanc); }
+.horaire-lignes li[aria-current] { border-color: var(--vert); box-shadow: inset 0 0 0 3px var(--vert); }
+.horaire-numero { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 3px solid #000; border-radius: 0.5rem; background: #fff; color: #000; font-weight: 700; font-size: min(1.6rem, 40px); }
+.horaire-gestes { flex: 1 1 9em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; min-width: 0; }
+.horaire-geste { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem; }
+.horaire-geste svg { width: 2rem; height: 2rem; max-width: 48px; max-height: 48px; fill: var(--encre); }
+.horaire-geste .horaire-fleche { margin-right: 0.3rem; fill: var(--vert); }
+.horaire-texte { flex-basis: 100%; overflow-wrap: anywhere; }
+@page horaire { size: A4 portrait; margin: 10mm; }
+@media print {
+  html[data-imprime='horaire'] body { margin: 0; background: #fff; }
+  html[data-imprime='horaire'] body > :not(.horaire-feuille) { display: none !important; }
+  html[data-imprime='horaire'] .horaire-feuille { display: block; page: horaire; color: #000; }
+  .horaire-feuille h2 { margin: 0 0 3mm; font-size: 14pt; color: #000; }
+  .horaire-feuille > svg { display: block; width: 190mm; height: 110mm; margin-bottom: 4mm; }
+  .horaire-feuille .horaire-lignes li { break-inside: avoid; border-color: #000; background: #fff; }
+  .horaire-feuille .horaire-numero { width: 16mm; height: 16mm; font-size: 24pt; }
+  .horaire-feuille .horaire-geste svg { width: 11mm; height: 11mm; max-width: none; max-height: none; fill: #000; }
+  .horaire-feuille .horaire-texte { font-size: 11pt; }
+}
+.pour-jouer .entree-gares { min-height: 60px; }

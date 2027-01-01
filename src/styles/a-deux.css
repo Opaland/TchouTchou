@@ -1,13 +1,19 @@
 /* Monter à deux ou à trois (issue 87). Une colonne par personne : la hauteur ne change pas quand les rôles tournent. */
-.equipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.8rem), 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.equipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.8rem, 26vw), 1fr)); gap: min(0.4rem, 8px); margin: 0; padding: 0; list-style: none; }
 .equipe li { container-type: inline-size; display: grid; justify-items: center; align-content: start; gap: 0.1rem; min-width: 0; padding: 0.3rem 0.15rem; border: 2px solid var(--vert); border-radius: 0.8rem; background: #fff; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
 .equipe .icone { width: 1.6rem; height: 1.6rem; }
 /* Suit la largeur de sa colonne : un prénom de douze lettres, même espacées (« Lecture confortable »), tient sur une ligne. */
-.equipe strong { font-size: min(clamp(0.7rem, 4vw, 1.05rem), 100cqi / (var(--lettres) * 0.6)); letter-spacing: normal; }
-.equipe span { font-size: clamp(0.65rem, 3.6vw, 0.9rem); font-weight: 700; }
+.equipe strong { font-size: min(clamp(0.7rem, 4.2vw, 1.05rem), 100cqi / (var(--lettres) * 0.55)); letter-spacing: normal; }
+/* À texte doublé, les colonnes restent côte à côte (issue 1091) : le rôle grandit tant que son plus long mot tient. */
+.equipe span { font-size: min(clamp(0.65rem, 3.6vw, 0.9rem), 100cqi / 6.5); font-weight: 700; }
 .equipe small { font-size: 0.8rem; color: var(--sourd); }
 /* Petit écran : le dessin, le prénom et le rôle suffisent ; ce que fait le rôle reste lu par un lecteur d'écran. */
 @media (max-width: 26rem) { .equipe small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* À 320 px, les trois colonnes prennent aussi une part des marges : un prénom long y reste lisible (issue 1118). */
+@media (max-width: 22rem) {
+  .equipe { gap: 0.2rem; margin-inline: -0.5rem; }
+  .equipe li { padding-inline: 0; }
+}
 /* Le plan cède la place à l'équipe : « Pièce posée » reste sous le doigt. */
 .montage:has(.equipe):not(:has(.bilan)) .tapis { height: min(24dvh, 24rem); }
 
@@ -41,6 +47,17 @@
 @media (orientation: portrait) and (max-height: 46rem) {
   .montage:has(.equipe):not(:has(.bilan)) .tapis { height: min(20dvh, 24rem); }
 }
+/* Téléphone court, debout (jusqu’à 320 × 568), à deux ou à trois : les deux boutons côte à côte, sans le déroulé, la consigne plus
+   serrée, sinon « Je ne la trouve pas » passe sous l'écran (issue 1091). */
+@media (orientation: portrait) and (max-height: 36rem) {
+  .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe li { padding-block: 0.15rem; }
+  .montage:has(.equipe):not(:has(.bilan), .preparer) .haut-montage .deroule { display: none; }
+  .montage:has(.equipe):not(:has(.bilan), .preparer) .etape .consigne { font-size: 1rem; }
+  .montage:has(.equipe):not(:has(.bilan), .preparer) .etape .picto { width: 2.75rem; height: 2.4rem; }
+  .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .tapis { height: clamp(5rem, 100dvh - 26rem, 6rem); }
+  .montage:has(.equipe):not(:has(.bilan), .preparer) > .actions:not(.fin) { flex-direction: row; gap: 0.75rem; }
+  .montage:has(.equipe):not(:has(.bilan), .preparer) > .actions:not(.fin) .bouton { flex: 1 1 0; min-width: 0; justify-content: center; gap: 0.3rem; padding-inline: 0.25rem; font-size: 1rem; line-height: 1.15; }
+}
 /* Couché, avec ou sans équipe : le plan à gauche ; l'équipe, la consigne et les boutons à droite (issue 1092). Le plateau à
    préparer a sa propre mise en page (plateau.css). */
 @media (orientation: landscape) and (max-height: 34rem) and (min-width: 36rem) {
@@ -59,4 +76,25 @@
   .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe strong { font-size: 0.85rem; }
   .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe span { font-size: 0.75rem; }
   .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Les rôles côte à côte, quelle que soit la taille du texte : empilés, ils repoussaient tout le reste. */
+  .montage:not(:has(.bilan), .preparer) > .equipe { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  /* Texte très agrandi (la largeur se compte ici en texte) : les boutons passent à gauche, sous « Retour », à la place
+     du plan, qui descend. La consigne, à droite, est trop haute pour qu'ils tiennent dessous. */
+  main:has(.montage .equipe) { container-type: inline-size; }
+  @container (max-width: 30rem) {
+    .montage:has(.equipe):not(:has(.bilan), .preparer) > .haut-montage .deroule { display: none; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); row-gap: 0.2rem; padding: 0.25rem 1rem; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .actions { grid-column: 1; grid-row: 2; flex-direction: column; gap: 0.25rem; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .actions .bouton { flex: none; min-height: 60px; padding-block: 0.1rem; line-height: 1.1; }
+    /* Le haut-parleur, fixe dans le coin, ne grandit pas avec le texte : les rôles lui laissent sa place. */
+    .montage:has(.equipe):not(:has(.bilan), .preparer) > .haut-montage .haut-parleur { width: 72px; height: 72px; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .equipe { margin-top: 90px; }
+    .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe li { padding-inline: 0; }
+    .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe strong { font-size: min(0.85rem, 100cqi / (var(--lettres) * 0.6)); }
+    .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe span { font-size: min(0.75rem, 100cqi / 6.5); }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .tapis { grid-column: 1; grid-row: 3 / span 2; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .liens-montage { grid-row: 5; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .equipe { grid-row: 1 / span 2; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .etape { grid-row: 3 / span 2; }
+  }
 }

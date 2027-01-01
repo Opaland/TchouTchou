@@ -3,6 +3,8 @@ import type { Circuit } from './domaine/circuit'
 import { chercherTransformation, type Place, type Transformation } from './domaine/transforme'
 import { catalogue, indexer, type Cotes, type Inventaire } from './domaine/pieces'
 import { diagnostiquer, expliquer, proposer, type Cause, type Explication, type OptionsSolveur, type Proposition } from './domaine/solveur'
+import { casseTetes, indice, type CasseTete } from './domaine/casse-tete'
+import type { Element } from './domaine/circuit'
 import { defis, type Defi } from './domaine/defis'
 import { renfort, type Renfort } from './domaine/renfort'
 import { circuitDuJour, surprendre } from './domaine/surprise'
@@ -21,6 +23,10 @@ export interface Demande {
   bilan?: boolean
   /** Demande les défis que cette caisse permet. */
   defis?: boolean
+  /** Demande les grilles du casse-tête « rails comptés », niveau par niveau. */
+  casseTete?: boolean
+  /** « Un indice » du casse-tête : la grille et les rails déjà posés. */
+  indice?: { grille: CasseTete; posees: Element[] }
   /** « Surprends-moi » : un seul circuit, au hasard. */
   surprise?: boolean
   /** « Le circuit du jour » : l'instant qui donne la date. */
@@ -38,11 +44,11 @@ export interface Demande {
 export interface Reponse {
   numero: number
   /** Les propositions (une seule pour une surprise) ; ou, pour un diagnostic, la raison pour laquelle rien ne tient. */
-  resultat: Proposition[] | Proposition | Cause | Explication | Renfort | Bilan | Defi[] | Transformation | null
+  resultat: Proposition[] | Proposition | Cause | Explication | Renfort | Bilan | Defi[] | CasseTete[][] | Element | 'retirer' | Transformation | null
 }
 
 self.onmessage = (e: MessageEvent<Demande>) => {
-  const { numero, inventaire, cotes, options, diagnostic, renfort: plus, bilan: compte, defis: defier, surprise, jour, transforme, appuis, trous, place } = e.data
+  const { numero, inventaire, cotes, options, diagnostic, renfort: plus, bilan: compte, defis: defier, surprise, jour, transforme, appuis, trous, place, casseTete, indice: aide } = e.data
   const cat = indexer(catalogue(cotes))
   const resultat = transforme
     ? chercherTransformation(transforme, inventaire, cat, options, appuis, trous, place)
@@ -50,6 +56,10 @@ self.onmessage = (e: MessageEvent<Demande>) => {
     ? surprendre(inventaire, cat, options)
     : jour !== undefined
     ? circuitDuJour(inventaire, cat, options, jour)
+    : aide
+    ? indice(aide.grille, aide.posees, cat, cotes.largeur)
+    : casseTete
+    ? casseTetes(inventaire, cat, cotes.largeur)
     : defier
     ? defis(inventaire, cat, options)
     : compte

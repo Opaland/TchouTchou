@@ -34,12 +34,15 @@ const PLACES: Record<CarteAction['forme'], string> = {
   losange: 'translate(14.4 10.4) scale(0.8)',
 }
 
+/** L'escargot, large et bas, se loge à sa vraie taille dans la base du triangle (issue 1114). */
+const PLACES_A_PART: Partial<Record<CarteAction['id'], string>> = { doucement: 'translate(11.5 16)' }
+
 function Carte({ carte }: { carte: CarteAction }) {
   return (
     <svg className="carte-action" data-carte={carte.id} viewBox="0 0 48 48" role="img" aria-label={carte.mot}>
       <rect x={0.15} y={0.15} width={47.7} height={47.7} fill="#ffffff" stroke="#000000" strokeWidth={0.3} strokeDasharray="1.5 1.5" />
       <path d={CONTOURS[carte.forme]} fill="none" stroke={carte.couleur} strokeWidth={2.6} strokeLinejoin="round" />
-      <path d={DESSINS[carte.id]} transform={PLACES[carte.forme]} fill="none" stroke="#000000" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={DESSINS[carte.id]} transform={PLACES_A_PART[carte.id] ?? PLACES[carte.forme]} fill="none" stroke="#000000" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
       <text x={24} y={45} textAnchor="middle" fontSize={6} fontWeight={800} fill="#000000">
         {carte.mot.toUpperCase()}
       </text>
@@ -89,6 +92,14 @@ export function CartesAction({ fermer }: { fermer: () => void }) {
       {createPortal(
         <div className="cartes-feuille">
           <p>{JOUER}</p>
+          {/* Le papier se suffit : loin de l'écran, on relit ce que fait chaque carte (issue 1114). */}
+          <ul>
+            {CARTES.map((c) => (
+              <li key={c.id}>
+                <strong>{typo(c.mot)}</strong> {typo(`: ${c.geste}`)}
+              </li>
+            ))}
+          </ul>
           <div className="cartes-planche">{CARTES.flatMap((c) => Array.from({ length: EXEMPLAIRES }, (_, i) => <Carte key={`${c.id}-${i}`} carte={c} />))}</div>
         </div>,
         document.body,

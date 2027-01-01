@@ -178,3 +178,94 @@ for (const noms of [['Maximilien-A', 'Léa'], ['Maximilien-A', 'Marie-Louise', '
     for (const l of lignes) expect(l.taille).toBeGreaterThanOrEqual(11)
   })
 }
+
+for (const prenoms of [['Alexandrine', 'Lou'], ['Alexandrine', 'Lou', 'Maximilienne']]) {
+  const ouvrir = async (page: Page, hauteur: number) => {
+    await page.setViewportSize({ width: 320, height: hauteur })
+    await page.addInitScript((p) => localStorage.setItem('tchoutchou-equipe-v1', JSON.stringify({ prenoms: p, actif: true })), prenoms)
+    await versLeGuide(page)
+    await expect(equipe(page).getByRole('listitem')).toHaveCount(prenoms.length)
+  }
+
+  test(`à ${prenoms.length}, à 320 px et texte doublé, les rôles restent côte à côte, sans mot coupé (issue 1091)`, async ({ page }, info) => {
+    await ouvrir(page, 568)
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    const hauts = await equipe(page).getByRole('listitem').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().top)))
+    expect(new Set(hauts).size).toBe(1)
+    // Un rôle ne se coupe pas au milieu d'un mot, et reste au moins aussi grand qu'au texte ordinaire.
+    const roles = await equipe(page)
+      .locator('span')
+      .evaluateAll((els) =>
+        els.map((e) => {
+          const mots = [...e.textContent!.matchAll(/\S+/g)].map((m) => {
+            const r = document.createRange()
+            r.setStart(e.firstChild!, m.index)
+            r.setEnd(e.firstChild!, m.index + m[0].length)
+            return new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size
+          })
+          return { coupe: mots.some((n) => n > 1), taille: parseFloat(getComputedStyle(e).fontSize) }
+        }),
+      )
+    expect(roles.map((r) => r.coupe)).toEqual(prenoms.map(() => false))
+    for (const r of roles) expect(r.taille).toBeGreaterThanOrEqual(11.5)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    await equipe(page).scrollIntoViewIfNeeded()
+    await page.screenshot({ path: info.outputPath('roles-texte-double.png') })
+  })
+
+  test(`à ${prenoms.length}, à 320 × 480, « Je ne la trouve pas » reste à l’écran (issue 1091)`, async ({ page }, info) => {
+    await ouvrir(page, 480)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    for (const nom of ['Pièce posée', 'Je ne la trouve pas']) {
+      const b = page.getByRole('button', { name: nom })
+      await expect(b).toBeInViewport({ ratio: 1 })
+      expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(56)
+    }
+    await expect(page.locator('.montage .consigne')).toBeInViewport({ ratio: 1 })
+    await page.screenshot({ path: info.outputPath('petit-ecran.png') })
+  })
+}
+
+for (const prenoms of [['Lou', 'Max'], ['Alexandrine', 'Lou', 'Maximilienne']]) {
+  const auGuide = async (page: Page, largeur: number, hauteur: number) => {
+    // Avec une voix sur l’appareil, le haut-parleur prend sa place à côté de la consigne : le cas le plus serré.
+    await page.addInitScript(() => {
+      window.speechSynthesis.getVoices = () => [{ lang: 'fr-FR', name: 'essai', localService: true }] as SpeechSynthesisVoice[]
+      window.speechSynthesis.speak = () => {}
+    })
+    await arriverAvec(page, { ...ETAT, favoris: [{ circuit: COLLINE, ajoute: 1 }] })
+    await page.evaluate((p) => localStorage.setItem('tchoutchou-equipe-v1', JSON.stringify({ prenoms: p, actif: true })), prenoms)
+    await page.reload()
+    await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Mes circuits' }).click()
+    await page.getByRole('button', { name: 'Ouvrir le circuit La grande colline du jardin' }).click()
+    await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+    await passerLePlateau(page)
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await page.evaluate(() => window.scrollTo(0, 0))
+  }
+
+  test(`à ${prenoms.length}, à 320 × 568, « Je ne la trouve pas » est entier à chaque pièce`, async ({ page }, info) => {
+    await auGuide(page, 320, 568)
+    for (let i = 1; i <= 13; i++) {
+      await expect(page.locator('.montage .etape .rang')).toHaveText(`Pièce ${i} sur 13`)
+      for (const nom of ['Pièce posée', 'Je ne la trouve pas']) await expect(page.getByRole('button', { name: nom })).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.montage .consigne')).toBeInViewport({ ratio: 1 })
+      if (i === 1) await page.screenshot({ path: info.outputPath('p1.png') })
+      if (i < 13) await posee(page)
+    }
+  })
+
+  test(`à ${prenoms.length}, couché à texte doublé, les rôles restent côte à côte et « Pièce posée » sur le premier écran`, async ({ page }, info) => {
+    await auGuide(page, 700, 390)
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    const hauts = await equipe(page).getByRole('listitem').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().top)))
+    expect(new Set(hauts).size).toBe(1)
+    await page.screenshot({ path: info.outputPath('couche-double.png') })
+    // Et ils se lisent : pas de prénom ni de rôle réduit à une patte de mouche.
+    const tailles = await equipe(page).locator('strong, span').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)))
+    for (const t of tailles) expect(t).toBeGreaterThanOrEqual(14)
+    for (const nom of ['Pièce posée', 'Je ne la trouve pas']) await expect(page.getByRole('button', { name: nom })).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => [scrollY, document.documentElement.scrollWidth <= innerWidth])).toEqual([0, true])
+  })
+}

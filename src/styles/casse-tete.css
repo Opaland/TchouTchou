@@ -1,0 +1,48 @@
+/* Casse-tête « rails comptés » : le plan, les rails en main, deux aides. */
+.ouvrir-casse-tete { justify-self: start; min-height: 3.75rem; }
+.ouvrir-casse-tete .picto { width: 3rem; height: 2.25rem; }
+.casse-tete-consigne { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; }
+.casse-tete-consigne .chapo { margin: 0; min-height: 2.8em; display: flex; align-items: center; }
+.casse-tete-niveaux { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.8rem; }
+.casse-tete-niveaux .bouton { min-width: 6rem; min-height: 6rem; justify-content: center; font-size: 2rem; }
+.casse-tete-tapis { height: min(45vh, 24rem); min-height: 12rem; border-radius: 0.9rem; background: var(--feutre); overflow: hidden; }
+.casse-tete-tapis .plan { display: block; width: 100%; height: 100%; }
+.casse-tete-pile { margin: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; min-height: 2.25rem; }
+/* Ce qu'on a en main se compte, et ne se touche pas : un plateau en pointillé, des dessins à nu, sans tuile verte. */
+.casse-tete-pile { padding: 0.25rem; border: 2px dashed var(--bois-fonce); border-radius: 0.6rem; }
+.casse-tete-pile .picto { width: 3rem; height: 2.25rem; background: none; }
+.casse-tete-rails { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.casse-tete-rails .geste { flex: 1 1 5rem; max-width: 7rem; min-height: 5rem; align-content: center; }
+.casse-tete-aides { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.casse-tete-aides .bouton { min-height: 3.75rem; }
+.casse-tete .indice { outline: 5px solid var(--rouge); outline-offset: 2px; animation: casse-tete-indice 1.2s ease-in-out infinite; }
+@keyframes casse-tete-indice { 50% { outline-color: var(--jaune, #f2b632); } }
+@media (prefers-reduced-motion: reduce) { .casse-tete .indice { animation: none; } }
+/*
+ * Pendant une partie, tout tient sur un écran de téléphone : le rail qu'on pose, la consigne et l'indice se voient
+ * ensemble, sans défiler. Le titre ne se peint plus (il reste lu), et le tapis prend la hauteur qui reste.
+ */
+@media (max-height: 62rem) {
+  /* Le menu est au bout de la page : le navigateur n'a pas à lui garder de place en amenant un bouton à l'écran. */
+  html:has(.casse-tete.en-jeu) { scroll-padding-block: 0.5rem; }
+  .page.casse-tete.en-jeu { gap: 0.35rem; padding-block: 0.5rem; }
+  .casse-tete.en-jeu h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .casse-tete.en-jeu .retour { min-height: 3rem; margin-block: 0; }
+  .casse-tete.en-jeu .casse-tete-tapis { height: clamp(7rem, 100dvh - 28rem, 24rem); min-height: 0; }
+  .casse-tete.en-jeu .casse-tete-rails { gap: 0.45rem; }
+  .casse-tete.en-jeu .casse-tete-rails .geste { flex-basis: 4.4rem; min-height: max(3.6rem, 64px); padding-block: 0.2rem; }
+  .casse-tete.en-jeu .casse-tete-rails .picto { height: 2.4rem; }
+  .casse-tete.en-jeu .casse-tete-pile { gap: 0.2rem; min-height: 0; }
+  .casse-tete.en-jeu .casse-tete-pile .picto { width: 2rem; height: 1.5rem; }
+  .casse-tete.en-jeu .casse-tete-aides { gap: 0.45rem; }
+  .casse-tete.en-jeu .casse-tete-aides .bouton { flex: 1 1 0; min-width: 0; justify-content: center; gap: 0.25rem; padding-inline: 0.4rem; line-height: 1.15; }
+}
+/* Téléphone couché : le tapis à gauche, ce qu'on lit et ce qu'on touche à droite. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .page.casse-tete.en-jeu { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; column-gap: 0.75rem; align-content: start; }
+  .casse-tete.en-jeu > * { grid-column: 2; align-self: start; }
+  .casse-tete.en-jeu > .retour { grid-column: 1; grid-row: 1; }
+  .casse-tete.en-jeu > .casse-tete-consigne { grid-row: 1; }
+  .casse-tete.en-jeu > .casse-tete-tapis { grid-column: 1; grid-row: 2 / span 3; height: calc(100dvh - 5rem); }
+}
+@media print { .casse-tete { display: none; } }

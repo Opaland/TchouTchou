@@ -10,7 +10,7 @@ import { typo } from './typo'
 export type Suite = 'mission' | 'transforme' | 'ranger' | 'depot'
 
 /** Le circuit est monté : ce qu'on peut faire ensuite. Le même bloc sur la fiche et au bout du guide. `eteint` : il vient d'arriver sous le doigt, il n'obéit pas encore. */
-export function ApresMontage({ circuit, suivi, cat, eteint, sansDepot, choisir }: { circuit: Circuit; suivi: Circuit; cat: Catalogue; eteint?: boolean; sansDepot?: boolean; choisir: (s: Suite, instant: number) => void }) {
+export function ApresMontage({ circuit, suivi, cat, eteint, sansDepot, annoncer, choisir }: { circuit: Circuit; suivi: Circuit; cat: Catalogue; eteint?: boolean; sansDepot?: boolean; annoncer?: boolean; choisir: (s: Suite, instant: number) => void }) {
   const enCours = useMagasin((s) => (rangementDe(s.rangement, circuit)?.faits.length ?? 0) > 0)
   const range = useMagasin((s) => rangementDe(s.rangement, circuit)?.fini === true)
   // Un geste attend : le bouton le dit, comme celui du montage et du rangement (issue 1098).
@@ -18,7 +18,17 @@ export function ApresMontage({ circuit, suivi, cat, eteint, sansDepot, choisir }
   const aTransformer = transformationGardee(monte, rangement?.trous ?? []) !== null
   return (
     <div className="apres-montage">
-      <h2>{typo('Et maintenant ?')}</h2>
+      <div className="apres-montage-titre">
+        <h2>{typo('Et maintenant ?')}</h2>
+        {/* Au bout du guide, les choix sont sous le pli : à côté du titre, leurs dessins et une flèche le disent sans rien pousser (issue 1039). */}
+        {annoncer && (
+          <span className="indice-suite" aria-hidden="true">
+            <Icone nom="locomotive" />
+            {!range && <Icone nom="caisse" />}
+            ↓
+          </span>
+        )}
+      </div>
       <div className="apres-montage-choix">
         <button type="button" className="bouton" data-suite="mission" aria-disabled={eteint || undefined} onClick={(e) => choisir('mission', e.timeStamp)}>
           <Icone nom="locomotive" />
@@ -40,7 +50,7 @@ export function ApresMontage({ circuit, suivi, cat, eteint, sansDepot, choisir }
         {/* Sur la fiche, « On arrête » est déjà sous l’image, au plan comme en relief. */}
         {!sansDepot && (
           <button type="button" className="bouton entree-depot" data-suite="depot" aria-disabled={eteint || undefined} onClick={(e) => choisir('depot', e.timeStamp)}>
-            <Icone nom="arret" />
+            <Icone nom="depot" />
             On arrête
           </button>
         )}

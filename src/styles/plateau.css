@@ -4,7 +4,7 @@
 .page.montage.preparer:not(:has(.bilan)) h1 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: min(1.5rem, 7vmin); margin: 0; }
 .montage.preparer .retour { font-size: min(1rem, 5vmin); }
 .plateau-consigne { margin: 0; }
-.plateau { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 4.6rem), 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.plateau { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 4.6rem, 26vw), 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 .plateau li { display: grid; justify-items: center; align-content: start; min-width: 0; padding: 0.3rem 0.15rem; border: 2px solid var(--vert); border-radius: 0.8rem; background: #fff; text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
 .plateau .picto { width: 3.4rem; max-width: 100%; height: 2.5rem; }
 .plateau strong { font-size: min(1.4rem, 9vmin); }

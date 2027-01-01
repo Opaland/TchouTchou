@@ -564,7 +564,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
               {voirEtoile ? 'Voir mon étoile' : 'Retour au circuit'}
             </button>
             {/* Juste sous la sortie, avant « Revenir d'une pièce » : son titre se voit sans défiler dès que l'écran le permet. */}
-            {(vientDEtreMarque || tranquille) && <ApresMontage circuit={circuit} suivi={suivi} cat={cat} eteint={garde.eteint} choisir={(suite, instant) => !sortieTropTot(instant) && sortir(elements, suite)} />}
+            {(vientDEtreMarque || tranquille) && <ApresMontage circuit={circuit} suivi={suivi} cat={cat} eteint={garde.eteint} annoncer choisir={(suite, instant) => !sortieTropTot(instant) && sortir(elements, suite)} />}
           </>
         ) : propose ? (
           <>
@@ -605,7 +605,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
         {/* La fin du guide est un point d'arrêt (issue 38). Avec « Et maintenant ? », il est déjà parmi les suites. */}
         {fini && !vientDEtreMarque && !tranquille && (
           <button type="button" className="bouton discret entree-depot" aria-disabled={garde.eteint || undefined} onClick={(e) => !sortieTropTot(e.timeStamp) && sortir(elements, 'depot')}>
-            <Icone nom="arret" />
+            <Icone nom="depot" />
             On arrête
           </button>
         )}
