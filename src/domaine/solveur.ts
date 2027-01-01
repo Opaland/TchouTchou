@@ -774,35 +774,66 @@ function entourer(lot: Fiche[], inv: Inventaire, cat: Catalogue, opt: OptionsSol
   }
 }
 
+/** Ce qu'on peut dire d'une idée pour la distinguer d'une autre du même nom. */
+export interface Trait {
+  base: string
+  rails: number
+  largeur: number
+  profondeur: number
+  avecPont: boolean
+  courbes: 'grandes' | 'petites' | 'deux' | null
+  /** Le nom déjà donné, pour ceux qui sont retenus. */
+  nom?: string
+}
+
+const COURBES = { grandes: 'à grandes courbes', petites: 'à petites courbes', deux: 'aux deux courbes' } as const
+
+function sorteDeCourbes(elements: readonly Element[]): Trait['courbes'] {
+  const grandes = elements.some((e) => e.piece === 'courbe-grande')
+  const petites = elements.some((e) => e.piece === 'courbe-petite')
+  return grandes && petites ? 'deux' : grandes ? 'grandes' : petites ? 'petites' : null
+}
+
 /**
- * Deux circuits du même nom dans un lot : le second dit ce qui le distingue, ses rails, sinon son grand côté. Un
- * numéro ne voulait rien dire : « Le serpent n° 2 » était un autre circuit au lot suivant (issue 400).
+ * Deux circuits du même nom dans un lot : le second dit ce qui le distingue des premiers (issue 1058), ses rails, sinon
+ * son grand côté, ses deux côtés, son pont, ses courbes. Un numéro ne voulait rien dire : « Le serpent n° 2 » était un
+ * autre circuit au lot suivant (issue 400) ; il ne reste que si plus aucun nom n'est libre.
  */
-function distinguer(base: string, rails: number, e: Emprise, pris: ReadonlyArray<{ nom: string; rails: number }>): string {
-  if (!pris.some((p) => p.nom === base)) return base
-  const noms = [
-    ...(pris.some((p) => p.nom.startsWith(base) && p.rails === rails) ? [] : [`${base} de ${rails} rails`]),
-    `${base} de ${Math.round(Math.max(e.largeur, e.profondeur) / 10)} cm`,
-    `${base} de ${Math.round(e.largeur / 10)} cm sur ${Math.round(e.profondeur / 10)}`,
+export function distinguer(t: Trait, pris: readonly Trait[]): string {
+  const { base } = t
+  const nomDe = (x: Trait) => x.nom ?? x.base
+  const libre = (nom: string) => !pris.some((p) => nomDe(p) === nom)
+  const rivaux = pris.filter((p) => p.base === base)
+  if (rivaux.length === 0 && libre(base)) return base
+  const cm = (mm: number) => Math.round(mm / 10)
+  const traits: Array<[(x: Trait) => unknown, string | null]> = [
+    [(x) => x.rails, `${base} de ${t.rails} rails`],
+    [(x) => cm(Math.max(x.largeur, x.profondeur)), `${base} de ${cm(Math.max(t.largeur, t.profondeur))} cm`],
+    [(x) => `${cm(x.largeur)} ${cm(x.profondeur)}`, `${base} de ${cm(t.largeur)} cm sur ${cm(t.profondeur)}`],
+    [(x) => x.avecPont, base.includes('pont') ? null : `${base} ${t.avecPont ? 'à' : 'sans'} pont`],
+    [(x) => x.courbes, t.courbes && `${base} ${COURBES[t.courbes]}`],
   ]
-  const libre = noms.find((nom) => !pris.some((p) => p.nom === nom))
-  if (libre) return libre
+  const dit = traits.find(([de, nom]) => nom && libre(nom) && rivaux.every((p) => de(p) !== de(t)))
+  // Aucun trait ne suffit contre tous : le premier nom libre.
+  const nom = dit?.[1] ?? traits.find(([, n]) => n && libre(n))?.[1]
+  if (nom) return nom
   let n = 2
-  while (pris.some((p) => p.nom === `${base} n° ${n}`)) n++
+  while (!libre(`${base} n° ${n}`)) n++
   return `${base} n° ${n}`
 }
 
 /** Les fiches retenues, nommées et mesurées, telles que l'écran les reçoit. */
 function presenter(fiches: Fiche[], inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
-  const pris: Array<{ nom: string; rails: number }> = []
+  const pris: Trait[] = []
   return fiches.map((f) => {
     const pareil: Circuit = { ...f.circuit, elements: poserPareil(f.circuit.elements, cat, opt.largeur) }
     // Tout en courbes, il tourne d'un angle quelconque : dans une pièce juste, on garde le départ qui y tient.
     const tient = pareil.elements === f.circuit.elements || (tientDansLeCadre(emprise(pareil, cat, opt.largeur), f.famille, opt) && (!opt.piece || placer(pareil, cat, opt.piece, opt.largeur) !== null))
     const circuit = tient ? pareil : f.circuit
     const e = emprise(circuit, cat, opt.largeur)
-    const etiquette = distinguer(nommer(f, e), f.rails, e, pris)
-    pris.push({ nom: etiquette, rails: f.rails })
+    const trait: Trait = { base: nommer(f, e), rails: f.rails, largeur: e.largeur, profondeur: e.profondeur, avecPont: f.avecPont, courbes: sorteDeCourbes(circuit.elements) }
+    const etiquette = distinguer(trait, pris)
+    pris.push({ ...trait, nom: etiquette })
     return {
       circuit: { ...circuit, nom: etiquette },
       etiquette,
