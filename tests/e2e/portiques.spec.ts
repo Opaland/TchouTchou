@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import { arriverAvec } from './entree'
 import { nombreDePages } from './papier'
+import { COTES_DEFAUT } from '../../src/domaine/pieces'
 
 /** Les portiques numérotés à imprimer, à plier et à poser sur le vrai circuit (issue 53). */
 
@@ -52,4 +54,17 @@ test('un circuit trop petit pour quatre portiques ne les propose pas', async ({ 
   await page.goto('/#circuit=GG&nom=Bout')
   await expect(page.getByRole('heading', { level: 1, name: 'Bout' })).toBeVisible()
   await expect(entree(page)).toHaveCount(0)
+})
+
+test('un pont trop haut pour que l’arche tienne sur une feuille : la fiche le dit au lieu de proposer', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await arriverAvec(page, { cotes: { ...COTES_DEFAUT, hauteurPont: 120 }, cotesRevues: true })
+  await page.goto(OVALE)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Ovale' })).toBeVisible()
+  const note = page.locator('.portiques-trop-hauts')
+  await expect(note).toContainText('12 cm')
+  await expect(entree(page)).toHaveCount(0)
+  await note.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: info.outputPath('portiques-pont-haut.png') })
 })

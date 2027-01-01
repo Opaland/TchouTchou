@@ -40,8 +40,22 @@ describe('portiques (issue 53)', () => {
 })
 
 describe('patronArche', () => {
+  it('quel que soit le calibrage, la bande tient sur la feuille ou n’est pas proposée', () => {
+    for (let hauteurPont = 30; hauteurPont <= 150; hauteurPont++)
+      for (let largeur = 25; largeur <= 60; largeur++) {
+        const a = patronArche(largeur, hauteurPont)
+        if (a) expect(a.longueur, `pont ${hauteurPont}, rail ${largeur}`).toBeLessThanOrEqual(279 - 16 - 6)
+      }
+  })
+  it('un pont un peu plus haut : les pieds raccourcissent ; un pont très haut : pas d’arche', () => {
+    const a = patronArche(40, 70)!
+    expect(a.pied).toBeGreaterThanOrEqual(12)
+    expect(a.pied).toBeLessThan(20)
+    expect(patronArche(40, 150)).toBeNull()
+  })
   it('enjambe le rail, laisse passer ce qui passe sous le pont, et tient sur une feuille A4 ou américaine', () => {
-    const a = patronArche(COTES_DEFAUT.largeur, COTES_DEFAUT.hauteurPont)
+    const a = patronArche(COTES_DEFAUT.largeur, COTES_DEFAUT.hauteurPont)!
+    expect(a.pied).toBe(20)
     expect(a.ouverture).toBe(COTES_DEFAUT.largeur + 16)
     expect(a.hauteur).toBe(COTES_DEFAUT.hauteurPont + 16)
     expect(a.longueur).toBe(2 * a.pied + 2 * a.hauteur + a.ouverture)

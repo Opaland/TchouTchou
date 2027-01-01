@@ -48,14 +48,20 @@ export function portiques(c: Circuit, cat: Catalogue, largeur: number): Portique
 /** Le jeu de chaque côté du rail, et au-dessus de ce qui passe sous le pont. En millimètres. */
 const JEU = 8
 const PIED = 20
+const PIED_MINI = 12
+/** La hauteur d'une feuille américaine (l'A4 est plus haute), marges de 8 mm et un peu de jeu retirés. */
+const BANDE_MAXI = 279 - 16 - 6
 
 /**
  * La bande à plier d'une arche : un pied, un montant, le dessus, l'autre montant, l'autre pied. `plis` : où plier,
  * depuis le bout. Les montants montent plus haut que le tablier du pont : le train y passe déjà. En millimètres.
+ * La bande tient sur une feuille : les pieds raccourcissent s'il le faut, et au-delà il n'y a pas d'arche (`null`).
  */
 export function patronArche(largeur: number, hauteurPont: number) {
   const ouverture = largeur + 2 * JEU
   const hauteur = hauteurPont + 2 * JEU
-  const longueur = 2 * PIED + 2 * hauteur + ouverture
-  return { ouverture, hauteur, pied: PIED, bande: 35, longueur, plis: [PIED, PIED + hauteur, PIED + hauteur + ouverture, PIED + 2 * hauteur + ouverture] }
+  const pied = Math.min(PIED, Math.floor((BANDE_MAXI - 2 * hauteur - ouverture) / 2))
+  if (pied < PIED_MINI) return null
+  const longueur = 2 * pied + 2 * hauteur + ouverture
+  return { ouverture, hauteur, pied, bande: 35, longueur, plis: [pied, pied + hauteur, pied + hauteur + ouverture, pied + 2 * hauteur + ouverture] }
 }

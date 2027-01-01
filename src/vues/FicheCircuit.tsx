@@ -39,7 +39,8 @@ import { DessinLoco } from './DessinLoco'
 import { DessinDecor } from './DessinDecor'
 import { ImageCircuit } from './ImageCircuit'
 import { Portiques } from './Portiques'
-import { portiques } from '../domaine/portiques'
+import { ReperProfil } from './Profils'
+import { patronArche, portiques } from '../domaine/portiques'
 import { CleDesNumeros, hauteurDuPlan, usePlanImprime } from './PlanImprime'
 import { Partage, useLienCircuit } from './Partage'
 import { Nommer } from './Nommer'
@@ -218,6 +219,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const suivi = useMemo(() => (adapte ? { ...circuit, elements: adapte } : circuit), [circuit, adapte])
   const croise = suivi.elements.some(enBiais)
   const places = useMemo(() => portiques(suivi, cat, cotes.largeur), [suivi, cat, cotes.largeur])
+  const archeImprimable = patronArche(cotes.largeur, cotes.hauteurPont) !== null
   // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
   const dejaLui = enCours?.origine === encoder({ ...suivi, elements: versGestes(suivi.elements) })
   // Revenu du deuxième circuit, tout est rendu : le reste de la caisse peut changer sans y ramener de nouveau.
@@ -385,6 +387,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   return (
     <>
     <section className="page fiche">
+      <ReperProfil />
       <button type="button" className="retour" onClick={refermer}>
         <Icone nom="retour" />
         {second ? 'Retour au premier circuit' : defis ? 'Retour aux défis' : collection ? 'Retour à la collection' : reves ? 'Retour aux rêves' : croiser ? 'Retour au croisement' : 'Retour aux circuits'}
@@ -616,13 +619,18 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             <Icone nom="images" />
             Image et coloriage
           </button>
-          {infos.defauts.length === 0 && places.length > 0 && (
+          {infos.defauts.length === 0 && places.length > 0 && archeImprimable && (
             <button type="button" className="bouton entree-portiques" ref={versPortiques} onClick={() => setPortiquer(true)}>
               <Icone nom="portique" />
               Portiques à imprimer
             </button>
           )}
         </div>
+        {infos.defauts.length === 0 && places.length > 0 && !archeImprimable && (
+          <p className="note portiques-trop-hauts">
+            {typo(`Pas de portiques à imprimer : avec un pont de ${String(cotes.hauteurPont / 10).replace('.', ',')} cm de haut, la bande de papier d’une arche serait plus longue qu’une feuille.`)}
+          </p>
+        )}
       </section>
 
       {/* Trop de tunnels posés : le tableau le compte comme la note, et dit ce qu'il en manque (issue 876). */}

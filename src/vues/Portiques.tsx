@@ -49,7 +49,7 @@ function Ou({ circuit, origine, cat, largeur, places }: Omit<Props, 'hauteurPont
 
 /** Une arche à découper et à plier, en millimètres : le numéro sur le dessus et sur les deux montants, à l'endroit une fois dressée. */
 function Arche({ n, largeur, hauteurPont }: { n: number; largeur: number; hauteurPont: number }) {
-  const { bande, longueur, plis, pied, hauteur, ouverture } = patronArche(largeur, hauteurPont)
+  const { bande, longueur, plis, pied, hauteur, ouverture } = patronArche(largeur, hauteurPont)!
   const milieu = bande / 2
   const chiffre = (y: number, tourne = 0) => (
     <text transform={`translate(${milieu} ${y}) rotate(${tourne})`} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={700}>
