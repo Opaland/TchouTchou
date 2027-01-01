@@ -154,6 +154,9 @@ export function compteur(favoris: Favori[], retires = 0): string {
   return `${faits} ${faits > 1 ? 'circuits montés' : 'circuit monté'} sur ${total}`
 }
 
+/** Le préféré des préférés : le plus souvent monté, le plus récent à égalité (issue 86). */
+export const lePrefere = (favoris: Favori[]): Circuit | null => ranger(favoris).preferes[0]?.circuit ?? null
+
 /** Refait au moins une fois : c'est un préféré. */
 const PREFERE = 2
 

@@ -4,7 +4,7 @@ export type NomIcone =
   | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer' | 'drapeau' | 'wagon' | 'photo' | 'images'
   | 'etoile' | 'crayon' | 'retirer' | 'refaire' | 'moins' | 'suivant' | 'baguette' | 'poubelle' | 'plus'
   | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'compteur' | 'clochette' | 'note' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire' | 'toutvoir'
-  | 'collection' | 'escargot'
+  | 'collection' | 'escargot' | 'sortir' | 'ranger'
   | 'brouillard' | 'voyageur' | 'tour' | 'gare' | 'deplacer' | 'tourner'
 
 const TRAITS: Record<NomIcone, string> = {
@@ -46,6 +46,8 @@ const TRAITS: Record<NomIcone, string> = {
   baguette: 'M4 20L15 9M13 7l4 4M18 3v3M16.5 4.5h3M6 5v2M5 6h2M19 14v2M18 15h2',
   poubelle: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6',
   plus: 'M12 5v14M5 12h14',
+  sortir: 'M4 14v6h16v-6M12 15V3M7 8l5-5 5 5',
+  ranger: 'M4 14v6h16v-6M12 3v12M7 10l5 5 5-5',
   arret: 'M6.5 6.5h11v11h-11z',
   doucement: 'M9 5.5l7 6.5-7 6.5z',
   vite: 'M4 5.5l7 6.5-7 6.5zM13 5.5l7 6.5-7 6.5z',

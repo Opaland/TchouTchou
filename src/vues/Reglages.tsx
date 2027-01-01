@@ -3,6 +3,7 @@ import { cotesDepuisMesures, erreursMesures, mesuresDepuisCotes, type Mesures } 
 import { COTES_DEFAUT } from '../domaine/pieces'
 import { ADRESSE_CC0, SONS } from '../domaine/sons'
 import { Calme } from './Calme'
+import { CommencerPrefere } from './CommencerPrefere'
 import { useAssistant } from '../etat/assistant'
 import { cleAttendue, cleValide, cleVisee, useCle } from '../etat/cle'
 import { useComptage } from '../etat/comptage'
@@ -361,6 +362,9 @@ function ReglagesOuverts() {
 
       <h2>{typo('Revenir au circuit en bois')}</h2>
       <PauseRelief />
+
+      <h2>Toujours pareil</h2>
+      <CommencerPrefere />
 
       <h2 id="reglages-mesures" tabIndex={-1}>Mesurer mes rails</h2>
       <p className="chapo">

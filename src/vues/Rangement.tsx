@@ -6,6 +6,7 @@ import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { direSurCircuit } from '../etat/titre'
 import { sansRepetition, useSansDoubleAppui } from './appui'
+import { Deroule } from './Deroule'
 import { HautParleur } from './HautParleur'
 import { Icone } from './Icone'
 import { combien } from './JeVeux'
@@ -62,6 +63,7 @@ export function Rangement({ circuit, suivi, cat, fermer }: { circuit: Circuit; s
           Retour au circuit
         </button>
         <HautParleur lecture={lecture} sansDouble={sansDouble} />
+        <Deroule etape="ranger" />
       </div>
       <h1 ref={titre} tabIndex={-1}>
         On range !

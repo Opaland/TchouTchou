@@ -20,11 +20,13 @@ import { assainirAvancement, type Avancement } from '../domaine/montage'
 import { commencerRangement, rangementDe, resteARanger, type Rangement } from '../domaine/rangement'
 import { decoder, couperNom, depuisFragment, encoder, lettre, nomPropre, versFragment } from '../domaine/partage'
 import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
-import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
+import { lePrefere, parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { memeCote, montageEnMiroir, rangementEnMiroir, retourner } from '../domaine/miroir'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, avantsSains, CAISSES_MAX, changeDeCotes, CHANGEMENTS_MAX, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, memoireSaine, NOM_CAISSE_MAX, NOM_MAX, type Brouillon, type CaisseDAvant, type CaisseRangee, type Donnees, type Favori } from '../domaine/sauvegarde'
 import { oublierTransformation } from './transformationGardee'
+import { commencerPrefere } from './commencerPrefere'
+import { useVue } from './vue'
 import { atelierARouvrir, ficheARouvrir, pieceARouvrir, retenirAtelier, retenirFiche, retenirPieceOuverte, type FicheOuverte } from './reouverture'
 import { useSaisies } from './saisies'
 import { completer, type Completion } from '../domaine/recuperation'
@@ -1196,6 +1198,17 @@ function rouvrirFiche() {
   useMagasin.setState({ ouvert, onglet, defis: fiche.defis, collection: fiche.collection, reves: fiche.reves, croiser: fiche.croiser, paire: ouvert && paireRelue(fiche.paire) })
 }
 
+/**
+ * Une visite neuve, et les parents l'ont demandé : la fiche du circuit préféré (issue 86). Ni après un rechargement, ni
+ * devant un lien, l'atelier ou des nouveautés pas encore lues : ce qui a changé se dit avant.
+ */
+function ouvrirLePrefere(rechargee: boolean) {
+  const s = useMagasin.getState()
+  if (rechargee || !commencerPrefere.actif() || useVue.getState().nouveau || lienPresent() || s.atelier || s.caisseProposee || s.lienIllisible) return
+  const prefere = lePrefere(s.favoris)
+  if (prefere) useMagasin.setState({ onglet: 'favoris', ouvert: duBonCote(s, prefere) })
+}
+
 if (typeof window !== 'undefined') {
   retenirDepart()
   quandReuni(() => adopter(dernierTexte()))
@@ -1211,6 +1224,7 @@ if (typeof window !== 'undefined') {
   else {
     rouvrirFiche()
     rouvrirPiece()
+    ouvrirLePrefere(visite?.type === 'reload')
   }
   noterFiche(useMagasin.getState())
   noterAtelier(useMagasin.getState())
