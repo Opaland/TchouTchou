@@ -51,6 +51,8 @@ Autour du tapis : préparer son plateau, finir la séance en douceur, garer des 
 - Relief ou « Chef de gare » en pause : les réglages et les nouveautés n’en parlent plus
   (issue 1087).
 - « On l’a monté ! » ne bouge plus pendant le chargement du relief (issue 1076).
+- Application ouverte dans deux onglets : un changement fait dans l’un juste après l’autre n’est
+  plus annulé (issue 984).
 - Sur la fiche à texte agrandi et petit écran, le miroir reste lisible.
 
 #### Préparations techniques
