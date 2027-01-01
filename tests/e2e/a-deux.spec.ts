@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { arriverAvec, passerLePlateau } from './entree'
+import { ouvrirReglages } from './porte'
 import { caisses50 } from '../unit/caisses'
 import { decoder } from '../../src/domaine/partage'
 
@@ -136,4 +137,20 @@ test('le changement de rôle est annoncé, et seulement quand il change', async 
   await posee(page)
   await expect(page.getByText('Pièce 5 sur 8')).toBeVisible()
   expect(await dits()).toEqual(['On change de rôle : Max, Navigateur ; Lou, Conducteur.'])
+})
+
+test('« Tout remettre à neuf » efface aussi les prénoms, le dit, et se rattrape (issue 1089)', async ({ page }) => {
+  await arriverAvec(page, ETAT)
+  await page.evaluate(() => localStorage.setItem('tchoutchou-equipe-v1', JSON.stringify({ prenoms: ['Lou', 'Max'], actif: true })))
+  await page.reload()
+  const prenoms = () => page.evaluate(() => localStorage.getItem('tchoutchou-equipe-v1'))
+  await ouvrirReglages(page)
+  await page.getByRole('button', { name: 'Tout remettre à neuf' }).click()
+  const question = page.getByRole('group', { name: 'Tout remettre à neuf ?' })
+  await expect(question).toContainText('les prénoms')
+  expect(await prenoms()).not.toBeNull()
+  await question.getByRole('button', { name: 'Oui, tout remettre à neuf' }).click()
+  await expect.poll(prenoms).toBeNull()
+  await page.getByRole('button', { name: 'Tout remettre comme avant' }).click()
+  await expect.poll(async () => JSON.parse((await prenoms()) ?? 'null')).toEqual({ prenoms: ['Lou', 'Max'], actif: true })
 })

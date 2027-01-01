@@ -35,7 +35,20 @@ function ecrire(e: Equipe): void {
   }
 }
 
-export const useEquipe = create<Equipe & { jouer: (prenoms: string[]) => void; arreter: () => void; effacer: () => void }>((set, get) => {
+interface Gestes {
+  jouer: (prenoms: string[]) => void
+  arreter: () => void
+  effacer: () => void
+  /** « Tout remettre à neuf » (issue 1089) : les prénoms partent. `suite` : l'appareil venait déjà d'être remis à neuf. */
+  mettreANeuf: (suite: boolean) => void
+  /** « Tout remettre comme avant » : ils reviennent, sauf si d'autres ont été saisis depuis. */
+  rendre: () => void
+  oublierAvant: () => void
+}
+
+export const useEquipe = create<Equipe & Gestes>((set, get) => {
+  /** Gardés le temps de pouvoir annuler : en mémoire seulement, comme le reste de ce qui se rattrape. */
+  let avant: Equipe | null = null
   const garder = (e: Equipe) => {
     set(e)
     ecrire(e)
@@ -45,6 +58,18 @@ export const useEquipe = create<Equipe & { jouer: (prenoms: string[]) => void; a
     jouer: (prenoms) => garder({ prenoms: prenomsSaisis(prenoms), actif: prenomsSaisis(prenoms).length >= PRENOMS_MIN }),
     arreter: () => garder({ prenoms: get().prenoms, actif: false }),
     effacer: () => garder(PERSONNE),
+    mettreANeuf: (suite) => {
+      const { prenoms, actif } = get()
+      avant = prenoms.length > 0 ? { prenoms, actif } : suite ? avant : null
+      garder(PERSONNE)
+    },
+    rendre: () => {
+      if (avant && get().prenoms.length === 0) garder(avant)
+      avant = null
+    },
+    oublierAvant: () => {
+      avant = null
+    },
   }
 })
 

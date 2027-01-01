@@ -54,3 +54,34 @@ describe('les prénoms effacés dans un autre onglet ne reviennent pas (issue 10
     expect(useEquipe.getState().prenoms).toEqual([])
   })
 })
+
+describe('« Tout remettre à neuf » emporte les prénoms, et se rattrape (issue 1089)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useEquipe.getState().effacer()
+    useEquipe.getState().oublierAvant()
+  })
+  const e = () => useEquipe.getState()
+
+  it('effacés, puis rendus tels quels', () => {
+    e().jouer(['Lou', 'Max'])
+    e().mettreANeuf(false)
+    expect(localStorage.getItem(CLE_EQUIPE)).toBeNull()
+    // Une seconde remise à neuf de suite ne perd pas ceux d'avant la première.
+    e().mettreANeuf(true)
+    e().rendre()
+    expect(lireEquipe()).toEqual({ prenoms: ['Lou', 'Max'], actif: true })
+  })
+
+  it('ne remplacent jamais des prénoms saisis depuis, ni ne reviennent une fois oubliés', () => {
+    e().jouer(['Lou', 'Max'])
+    e().mettreANeuf(false)
+    e().jouer(['Ana', 'Noé'])
+    e().rendre()
+    expect(e().prenoms).toEqual(['Ana', 'Noé'])
+    e().mettreANeuf(false)
+    e().oublierAvant()
+    e().rendre()
+    expect(e().prenoms).toEqual([])
+  })
+})
