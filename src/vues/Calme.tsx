@@ -5,7 +5,7 @@ import { typo } from './typo'
 
 const FAMILLES: { id: Famille; nom: string; aide: string }[] = [
   { id: 'train', nom: 'Les bruits du train', aide: 'Moteur, roues, avertisseur, clochettes, gare, et les bruits du jeu.' },
-  { id: 'voix', nom: 'Les voix', aide: 'La vache, les canards, la phrase dite à la porte des grands, et le guide de montage lu tout haut.' },
+  { id: 'voix', nom: 'Les voix', aide: 'La vache, les canards, la phrase dite à la porte des grands, et tout ce qui se lit tout haut : le guide de montage, le rangement, la mission…' },
   { id: 'ambiance', nom: 'L’ambiance', aide: 'Les oiseaux, les grillons et le moulin.' },
 ]
 const VOLUMES: { id: Volume; nom: string }[] = [
