@@ -57,3 +57,11 @@ for (const [width, height] of [[568, 320], [667, 375], [844, 390]] as const) {
     for (const wagon of await fete.locator('.convoi .icone').all()) expect(await seRecouvrent(annuler, wagon)).toBe(false)
   })
 }
+
+test('la fiche : « On arrête » n’a pas le carré d’« Arrêt », un enfant ne les confond pas (issue 1115)', async ({ page }) => {
+  await page.goto('/#circuit=GGGGGGGG&nom=Rond')
+  const onArrete = page.getByRole('button', { name: 'On arrête' }).first()
+  const dessin = await onArrete.locator('svg path').getAttribute('d')
+  // Le carré d'« Arrêt », celui du pupitre et de la vue en relief.
+  expect(dessin).not.toBe('M6.5 6.5h11v11h-11z')
+})

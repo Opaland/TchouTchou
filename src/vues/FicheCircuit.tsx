@@ -540,7 +540,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         {/* Un tour complet est un point d'arrêt (issue 38). Il reste là une fois monté : rien ne bouge au-dessus du doigt. */}
         {aUnTour(suivi, cat) && (
           <button type="button" className="bouton entree-depot" data-suite="depot" onClick={() => setSuite('depot')}>
-            <Icone nom="arret" />
+            <Icone nom="depot" />
             On arrête
           </button>
         )}

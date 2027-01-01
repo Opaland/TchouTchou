@@ -605,7 +605,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
         {/* La fin du guide est un point d'arrêt (issue 38). Avec « Et maintenant ? », il est déjà parmi les suites. */}
         {fini && !vientDEtreMarque && !tranquille && (
           <button type="button" className="bouton discret entree-depot" aria-disabled={garde.eteint || undefined} onClick={(e) => !sortieTropTot(e.timeStamp) && sortir(elements, 'depot')}>
-            <Icone nom="arret" />
+            <Icone nom="depot" />
             On arrête
           </button>
         )}

@@ -50,7 +50,7 @@ export function ApresMontage({ circuit, suivi, cat, eteint, sansDepot, annoncer,
         {/* Sur la fiche, « On arrête » est déjà sous l’image, au plan comme en relief. */}
         {!sansDepot && (
           <button type="button" className="bouton entree-depot" data-suite="depot" aria-disabled={eteint || undefined} onClick={(e) => choisir('depot', e.timeStamp)}>
-            <Icone nom="arret" />
+            <Icone nom="depot" />
             On arrête
           </button>
         )}
