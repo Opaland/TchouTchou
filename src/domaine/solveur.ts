@@ -334,11 +334,15 @@ const squelettesVus = new Map<string, string>()
 const CACHE_MAX = 4 * MEMOIRE_MAX
 /** Pour les tests : combien de squelettes sont gardés. */
 export const tailleDuCache = () => squelettesVus.size
+let calculs = 0
+/** Pour les tests : combien de squelettes ont été calculés, faute d'être déjà gardés. */
+export const calculsDeSquelette = () => calculs
 function formeVue(cle: string): Forme {
   let sq = squelettesVus.get(cle)
   const circuit = decoder(cle)
   if (sq === undefined) {
     sq = squelette(circuit, true)
+    calculs++
     if (squelettesVus.size >= CACHE_MAX) squelettesVus.clear()
     squelettesVus.set(cle, sq)
   }
