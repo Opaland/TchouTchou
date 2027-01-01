@@ -47,14 +47,14 @@
 @media (orientation: portrait) and (max-height: 46rem) {
   .montage:has(.equipe):not(:has(.bilan)) .tapis { height: min(20dvh, 24rem); }
 }
-/* Téléphone très court, debout, à deux ou à trois : les deux boutons côte à côte, sans le déroulé, la consigne plus
+/* Téléphone court, debout (jusqu’à 320 × 568), à deux ou à trois : les deux boutons côte à côte, sans le déroulé, la consigne plus
    serrée, sinon « Je ne la trouve pas » passe sous l'écran (issue 1091). */
-@media (orientation: portrait) and (max-height: 32rem) {
+@media (orientation: portrait) and (max-height: 36rem) {
   .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe li { padding-block: 0.15rem; }
   .montage:has(.equipe):not(:has(.bilan), .preparer) .haut-montage .deroule { display: none; }
   .montage:has(.equipe):not(:has(.bilan), .preparer) .etape .consigne { font-size: 1rem; }
   .montage:has(.equipe):not(:has(.bilan), .preparer) .etape .picto { width: 2.75rem; height: 2.4rem; }
-  .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .tapis { height: 5rem; }
+  .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .tapis { height: clamp(5rem, 100dvh - 26rem, 6rem); }
   .montage:has(.equipe):not(:has(.bilan), .preparer) > .actions:not(.fin) { flex-direction: row; gap: 0.75rem; }
   .montage:has(.equipe):not(:has(.bilan), .preparer) > .actions:not(.fin) .bouton { flex: 1 1 0; min-width: 0; justify-content: center; gap: 0.3rem; padding-inline: 0.25rem; font-size: 1rem; line-height: 1.15; }
 }

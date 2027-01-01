@@ -225,3 +225,34 @@ for (const prenoms of [['Alexandrine', 'Lou'], ['Alexandrine', 'Lou', 'Maximilie
     await page.screenshot({ path: info.outputPath('petit-ecran.png') })
   })
 }
+
+for (const prenoms of [['Lou', 'Max'], ['Alexandrine', 'Lou', 'Maximilienne']]) {
+  const auGuide = async (page: Page, largeur: number, hauteur: number) => {
+    // Avec une voix sur l’appareil, le haut-parleur prend sa place à côté de la consigne : le cas le plus serré.
+    await page.addInitScript(() => {
+      window.speechSynthesis.getVoices = () => [{ lang: 'fr-FR', name: 'essai', localService: true }] as SpeechSynthesisVoice[]
+      window.speechSynthesis.speak = () => {}
+    })
+    await arriverAvec(page, { ...ETAT, favoris: [{ circuit: COLLINE, ajoute: 1 }] })
+    await page.evaluate((p) => localStorage.setItem('tchoutchou-equipe-v1', JSON.stringify({ prenoms: p, actif: true })), prenoms)
+    await page.reload()
+    await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Mes circuits' }).click()
+    await page.getByRole('button', { name: 'Ouvrir le circuit La grande colline du jardin' }).click()
+    await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+    await passerLePlateau(page)
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await page.evaluate(() => window.scrollTo(0, 0))
+  }
+
+  test(`à ${prenoms.length}, à 320 × 568, « Je ne la trouve pas » est entier à chaque pièce`, async ({ page }, info) => {
+    await auGuide(page, 320, 568)
+    for (let i = 1; i <= 13; i++) {
+      await expect(page.locator('.montage .etape .rang')).toHaveText(`Pièce ${i} sur 13`)
+      for (const nom of ['Pièce posée', 'Je ne la trouve pas']) await expect(page.getByRole('button', { name: nom })).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.montage .consigne')).toBeInViewport({ ratio: 1 })
+      if (i === 1) await page.screenshot({ path: info.outputPath('p1.png') })
+      if (i < 13) await posee(page)
+    }
+  })
+
+}
