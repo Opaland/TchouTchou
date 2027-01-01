@@ -43,7 +43,13 @@ export function garder(favoris: Favori[], circuit: Circuit, instant: number): Fa
 export function retirer(favoris: Favori[], circuit: Circuit): Favori[] {
   const deja = trouver(favoris, circuit)
   if (!deja?.monte) return favoris
-  return favoris.map((f) => (f === deja ? { circuit: f.circuit, ajoute: f.ajoute } : f))
+  // Tout le reste demeure, à qui est le circuit compris.
+  return favoris.map((f) => {
+    if (f !== deja) return f
+    const sans = { ...f }
+    delete sans.monte
+    return sans
+  })
 }
 
 /** « Ne plus garder » : le circuit sort de la boîte, mais on retient ce qu'il était. */

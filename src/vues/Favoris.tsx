@@ -8,6 +8,8 @@ import { aSortir, manquantes } from '../domaine/validation'
 import type { Favori } from '../domaine/sauvegarde'
 import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
+import { QuiJoue } from './Profils'
+import { estA } from '../domaine/profils'
 import { Icone } from './Icone'
 import { MarqueMonte } from './Monte'
 import { NomCircuit } from './NomCircuit'
@@ -73,7 +75,7 @@ const Carte = memo(function Carte({ favori: { circuit, monte }, retire, cat, lar
 })
 
 export function Favoris() {
-  const { favoris, oublies, ecartes, cotes, montage, ouvrir, aller, basculerEcart, montrerCollection } = useMagasin()
+  const { favoris, oublies, laches, profil, profils, ecartes, cotes, montage, ouvrir, aller, basculerEcart, montrerCollection } = useMagasin()
   const tranquille = useJeuTranquille()
   const [dit, setDit] = useState('')
   const resume = useRef<HTMLElement>(null)
@@ -86,9 +88,14 @@ export function Favoris() {
   const connue = totalVoie(useMagasin((s) => s.inventaire), cat) > 0
   const tunnels = tunnelsVoulus(useMagasin((s) => s.inventaire), useMagasin((s) => s.voulu))
   // Un circuit qu'on vient de ne plus garder reste à sa place, prêt à être repris : rien ne remonte sous le doigt.
-  const etales = useMemo(() => etalage(favoris, oublies), [favoris, oublies])
+  // Avec des profils (issue 17), la boîte de celui qui joue ; celle de « Tout le monde » les a toutes.
+  const etales = useMemo(() => etalage(favoris, oublies).filter((f) => estA(f, profil, profils) || laches.includes(f.circuit.id)), [favoris, oublies, laches, profil, profils])
   const piles = useMemo(() => ranger(etales), [etales])
-  const retires = useMemo(() => new Set(oublies.map((o) => o.favori)), [oublies])
+  const retires = useMemo(() => {
+    const partis = new Set(oublies.map((o) => o.favori))
+    return new Set(etales.filter((f) => partis.has(f) || !estA(f, profil, profils)))
+  }, [etales, oublies, profil, profils])
+  const gardes = etales.filter((f) => !retires.has(f))
 
   const collection = !tranquille && (
     <button type="button" className="bouton" onClick={() => montrerCollection(true)}>
@@ -108,7 +115,7 @@ export function Favoris() {
     const t = touchee.current
     touchee.current = null
     if (t?.carte.isConnected) window.scrollBy(0, t.carte.getBoundingClientRect().top - t.haut)
-  }, [oublies])
+  }, [oublies, laches])
 
   // « Jeu tranquille » : une seule liste, sans compte ni ce qui reste à monter.
   const lesPiles = tranquille ? [{ cle: 'gardes', nom: 'Gardés', contenu: etales, titre: 'Circuits gardés' }] : [
@@ -131,7 +138,8 @@ export function Favoris() {
     <section className="page ecran-favoris">
       <h1>Mes circuits</h1>
       <AccesInstaller />
-      {favoris.length + oublies.length === 0 ? (
+      <QuiJoue />
+      {etales.length === 0 ? (
         <>
           <p className="avis">{typo('Aucun circuit gardé pour l’instant. Touche « Garder » sur un circuit qui te plaît, ou invente le tien.')}</p>
           <div className="actions">
@@ -148,7 +156,7 @@ export function Favoris() {
           {!tranquille && (
             <p className="chapo bilan-montes">
               <Icone nom="drapeau" />
-              {typo(compteur(favoris, oublies.length))}
+              {typo(compteur(gardes, retires.size))}
             </p>
           )}
           {/* En tête de liste : on n'a pas à défiler tous ses circuits pour en inventer un autre. */}
@@ -158,7 +166,7 @@ export function Favoris() {
             {collection}
           </div>
           {/* Boîte pleine : « Déjà montés » était à des dizaines d'écrans plus bas. */}
-          {lesPiles.length > 1 && favoris.length + oublies.length > BEAUCOUP && (
+          {lesPiles.length > 1 && etales.length > BEAUCOUP && (
             <nav className="vers-piles" aria-label="Aller à">
               {lesPiles.map((p) => (
                 <button key={p.cle} type="button" className="bouton" onClick={() => versPile(p.cle)}>

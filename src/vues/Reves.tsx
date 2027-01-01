@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
 import { emprise } from '../domaine/circuit'
+import type { Circuit } from '../domaine/circuit'
 import { trouver } from '../domaine/montes'
 import { additionner, catalogue, indexer } from '../domaine/pieces'
 import { classerReves, reves } from '../domaine/reves'
+import { estA } from '../domaine/profils'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { Icone } from './Icone'
@@ -14,11 +16,15 @@ import { typo } from './typo'
 
 /** De grands circuits à admirer, et ce qu'il faudrait de plus que dans la caisse (issue 447). */
 export function Reves() {
-  const { cotes, inventaire, favoris, piece, montrerReves, ouvrir } = useMagasin()
+  const { cotes, inventaire, favoris, piece, montrerReves, ouvrir, profil, profils } = useMagasin()
   useRetour(true, () => montrerReves(false))
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const liste = useMemo(() => classerReves(reves(cat, cotes.largeur), cat, inventaire), [cat, cotes.largeur, inventaire])
 
+  const garde = (circuit: Circuit) => {
+    const f = trouver(favoris, circuit)
+    return Boolean(f && estA(f, profil, profils))
+  }
   return (
     <section className="page">
       <button type="button" className="retour" onClick={() => montrerReves(false)}>
@@ -46,7 +52,7 @@ export function Reves() {
                 <h2>{typo(circuit.nom)}</h2>
                 <p>{typo(`${circuit.elements.length} rails, ${taille(place.largeur, place.profondeur)}.`)}</p>
                 {piece && <p className="dans-piece">{poseDe(circuit, cat, piece, cotes.largeur).pose ? 'Il tient dans votre pièce.' : 'Trop grand pour votre pièce, telle que vous l’avez dessinée.'}</p>}
-                {trouver(favoris, circuit) && <p className="marque">Déjà gardé</p>}
+                {garde(circuit) && <p className="marque">Déjà gardé</p>}
                 <p className="manque">{typo(direManque(manque))}</p>
                 <div className="actions">
                   <button type="button" className="bouton" aria-label={typo(`Voir ce circuit : ${circuit.nom}`)} onClick={() => ouvrir(circuit)}>

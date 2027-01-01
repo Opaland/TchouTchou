@@ -5,6 +5,7 @@ import { couches as rangees } from '../domaine/relief'
 import { creerTrajet, trainSurLaVoie, type PointDeTrajet } from '../domaine/trajet'
 import { useMagasin } from '../etat/magasin'
 import { lirePreferences } from '../etat/preferences'
+import { useRobe } from './robe'
 
 /** Allure du petit train sur le plan, en millimètres par seconde : celle de « doucement » en relief. */
 const ALLURE = 150
@@ -46,6 +47,7 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
   const trajet = useMemo(() => creerTrajet(circuit, cat), [circuit, cat])
   const [modele] = useState(() => locomotive(lirePreferences().modele))
   const materiel = useMagasin((m) => m.materiel)
+  const robe = useRobe()
   const suivent = useMemo(() => trainSurLaVoie(circuit, cat, materiel, modele.id).length - 1, [circuit, cat, materiel, modele])
   const distance = useRef(0)
   const couches = useRef<(SVGGElement | null)[]>([])
@@ -136,7 +138,8 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
         // Place de départ : dès l'affichage, l'effet remet chaque véhicule où le train en était.
         const p = trajet.a(-recul, longs[i]! / 2)
         const l = longs[i]!
-        const teinte = i === 0 ? modele.caisse : modele.wagons[(i - 1) % 2]!
+        const sienne = i === 0 ? modele.caisse : modele.wagons[(i - 1) % 2]!
+        const teinte = sienne === modele.caisse ? (robe ?? sienne) : sienne
         return (
           <g key={i} data-voiture={i === 0 ? 'locomotive' : 'wagon'} transform={place(p)} style={{ display: k === Math.min(p.etage, sommet) ? undefined : 'none' }}>
             {/* Un liseré clair sous le contour sombre : le train se détache du bois comme du rouge du pont. */}

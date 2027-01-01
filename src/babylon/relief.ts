@@ -57,6 +57,8 @@ export interface OptionsRelief {
   /** Les mouvements du train qu'on garde. */
   animations?: { penche: boolean; secousses: boolean; fumee: boolean }
   modele?: ModeleLoco
+  /** La couleur du profil qui joue (issue 17). */
+  robe?: string
   /** Les véhicules que la famille a comptés ; rien de compté : le train de toujours. */
   materiel?: Materiel
   nuit?: boolean
@@ -274,7 +276,7 @@ function dresser(socle: ReturnType<typeof creerSocle>, toile: HTMLCanvasElement,
   }
 
   const garde = o.calme ? { penche: false, secousses: false, fumee: false } : (o.animations ?? { penche: true, secousses: true, fumee: true })
-  const train = creerTrain(scene, circuit, cat, { ...garde, modele: o.modele ?? MODELE_DEFAUT, materiel: o.materiel ?? MATERIEL_VIDE, nuit })
+  const train = creerTrain(scene, circuit, cat, { ...garde, modele: o.modele ?? MODELE_DEFAUT, materiel: o.materiel ?? MATERIEL_VIDE, nuit, robe: o.robe })
   const roulants = train?.maillages ?? []
   // De temps en temps, une surprise ; aucune si les mouvements sont réduits, ou les secousses arrêtées dans « Au calme ».
   const surprises = donnerSurprises(montrerSurprises(scene), (genre, alea) => {

@@ -16,6 +16,7 @@ import { EtoilesDuJeu } from './EtoilesDuJeu'
 import { InstallerReglages } from './Installer'
 import { JeuTranquille } from './JeuTranquille'
 import { LectureConfortable } from './LectureConfortable'
+import { ProfilsParEnfant } from './Profils'
 import { PorteAdulte } from './PorteAdulte'
 import { PauseRelief } from './PauseRelief'
 import { useSansRelief } from '../etat/pause'
@@ -354,6 +355,9 @@ function ReglagesOuverts() {
 
       <h2>Sans rien à gagner</h2>
       <JeuTranquille />
+
+      <h2>Un profil par enfant</h2>
+      <ProfilsParEnfant />
 
       <h2>{typo('Revenir au circuit en bois')}</h2>
       <PauseRelief />

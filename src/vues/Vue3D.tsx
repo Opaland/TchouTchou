@@ -7,6 +7,7 @@ import { GRAND_CIRCUIT, type Regard } from '../domaine/relief'
 import type { Allure, Cran } from '../domaine/conduite'
 import { locomotive, LOCOMOTIVES, type ModeleLoco } from '../domaine/locomotives'
 import { DessinLoco } from './DessinLoco'
+import { useRobe } from './robe'
 import { JeuDeLaGare } from './JeuDeLaGare'
 import { MiniCarte } from './MiniCarte'
 import { Partition } from './Partition'
@@ -113,6 +114,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue, changerVu
   const [ancien] = useState(() => (souvenir?.circuit === encoder(circuit) ? (gardee?.allure === 'arret' ? { ...souvenir, versLaGare: false } : souvenir) : null))
   const [allure, setAllure] = useState<Allure>(() => gardee?.allure ?? (mouvementsReduits() ? 'arret' : 'doucement'))
   const [prefs, setPrefs] = useState<PreferencesTrain>(lirePreferences)
+  const robe = useRobe()
   // Le poste de conduite reprend là où en sont les trois boutons, et leur rend la main de même.
   const [cran, setCran] = useState<Cran>(() => gardee?.cran ?? cranDe(mouvementsReduits() ? 'arret' : 'doucement'))
   const auPupitre = vue === 'locomotive' && prefs.pupitre
@@ -220,7 +222,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue, changerVu
     hote.current.append(c)
     toile.current = c
     try {
-      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels, caisse, decors, origine, animations: lirePreferences(), reprise: souvenir?.circuit === encoder(circuit) ? souvenir.reprise : undefined, regard: regard?.current })
+      scene.current = creerScene(c, circuit, cat, largeur, { calme: mouvementsReduits(), materiel, tunnels, caisse, decors, origine, robe, animations: lirePreferences(), reprise: souvenir?.circuit === encoder(circuit) ? souvenir.reprise : undefined, regard: regard?.current })
     } catch {
       // Le navigateur annonce WebGL mais refuse de créer la scène.
       rendreLaCarte(c)
@@ -260,7 +262,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue, changerVu
       toile.current = null
       c.remove()
     }
-  }, [possible, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine, regard, montrerNote])
+  }, [possible, circuit, cat, largeur, materiel, tunnels, caisse, decors, origine, regard, montrerNote, robe])
 
   useEffect(() => {
     scene.current?.definirVue(vue)
@@ -693,7 +695,7 @@ export function Vue3D({ circuit, origine = circuit, cat, largeur, vue, changerVu
                     <span>De près</span>
                   </button>
                 )}
-                {vue === 'locomotive' && <MiniCarte circuit={circuit} cat={cat} scene={scenePrete} couleur={loco.caisse} />}
+                {vue === 'locomotive' && <MiniCarte circuit={circuit} cat={cat} scene={scenePrete} couleur={robe ?? loco.caisse} />}
               </div>
             )}
           </div>

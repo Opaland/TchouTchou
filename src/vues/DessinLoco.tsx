@@ -1,8 +1,13 @@
 import { locomotive, type ModeleLoco } from '../domaine/locomotives'
+import { useRobe } from './robe'
 
 /** La locomotive vue de côté, dans ses couleurs : on choisit sans lire. */
-export function DessinLoco({ modele, visage = false }: { modele: ModeleLoco; visage?: boolean }) {
-  const l = locomotive(modele)
+/** `couleur` : celle d'un profil précis ; sans elle, celle du profil qui joue, sinon celle du modèle. */
+export function DessinLoco({ modele, visage = false, couleur }: { modele: ModeleLoco; visage?: boolean; couleur?: string }) {
+  const robe = useRobe()
+  const fiche = locomotive(modele)
+  const peinte = couleur ?? robe
+  const l = peinte ? { ...fiche, caisse: peinte, wagons: fiche.wagons } : fiche
   // De petites roues à moyeu de bois, comme sur les trains de la voie.
   const roues = (xs: number[], r = 3.6, moyeu = '#d9a860') =>
     xs.map((x) => (

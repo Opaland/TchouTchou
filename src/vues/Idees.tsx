@@ -14,6 +14,7 @@ import { catalogue, COFFRET_ESSAI, indexer, totalVoie, type Inventaire } from '.
 import { avecPromis, diagnostiquer, expliquer, laisseDeCote, proposer, signature, type Cause, type OptionsSolveur, type Proposition } from '../domaine/solveur'
 import type { Piece } from '../domaine/piece'
 import type { Favori } from '../domaine/sauvegarde'
+import { estA } from '../domaine/profils'
 import { duBonCote, useMagasin } from '../etat/magasin'
 import { useSansRelief } from '../etat/pause'
 import { garderTri, useTri } from '../etat/triIdees'
@@ -86,13 +87,14 @@ interface CarteIdee {
 const POSE = { roule: false, gabarit: 0.075 }
 
 function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, demande, garage, tri, ignore }: CarteIdee) {
-  const { basculerFavori, ouvrir, oublies, favoris, montage, rangement } = useMagasin()
+  const { basculerFavori, ouvrir, oublies, favoris, montage, rangement, profil, profils } = useMagasin()
   // Gardé puis retourné, le circuit s'ouvre retourné : sa carte le dessine donc ainsi.
   const p = useMemo(() => ({ ...idee, circuit: duBonCote({ favoris, montage, rangement }, idee.circuit) }), [idee, favoris, montage, rangement])
   const inventaire = useCaisseDesAppuis(cat)
   const coupe = useSansRelief()
   const { place } = usePose(p.circuit, cat, piece, largeur)
-  const aime = Boolean(garde)
+  // Gardé par un autre profil seulement : le cœur reste vide, un appui l'ajoute à celui qui joue.
+  const aime = Boolean(garde && estA(garde, profil, profils))
   // Le circuit gardé de même forme peut porter un autre nom : inventé dans l'atelier, reçu par lien, gardé d'un
   // autre lot. C'est lui que « Ne plus garder » retire, et lui que « Garder » reprend : le bouton dit son nom.
   const sien = garde ?? trouver(oublies.map((o) => o.favori), p.circuit)
@@ -143,7 +145,7 @@ function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, dema
         {estCeluiDeLaBoite(p.circuit) && <p className="de-la-boite">Le huit dessiné sur la boîte</p>}
         <Contient circuit={p.circuit} cat={cat} demande={demande} garage={garage} />
         {monte ? <MarqueMonte monte={monte} court /> : p.dejaVue ? <span className="marque">Déjà vu</span> : null}
-        {garde && garde.circuit.nom !== p.etiquette && <p className="deja-garde">{typo(`Déjà gardé : ${garde.circuit.nom}`)}</p>}
+        {aime && garde && garde.circuit.nom !== p.etiquette && <p className="deja-garde">{typo(`Déjà gardé : ${garde.circuit.nom}`)}</p>}
         {piece && <DansLaPiece compact circuit={p.circuit} cat={cat} piece={piece} largeur={largeur} />}
       </div>
       <Coeur nom={nom} garde={aime} basculer={() => basculerFavori(p.circuit)} />

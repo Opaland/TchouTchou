@@ -1,0 +1,7 @@
+/* Un profil par enfant (issue 17) : de grandes locomotives de couleur, à toucher du doigt. */
+.qui-joue { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(4.6rem, 45%), 1fr)); gap: 0.5rem; margin: 0.6rem 0; }
+.qui-joue .bouton { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; min-height: 60px; min-width: 60px; padding: 0.35rem 0.25rem; text-align: center; line-height: 1.15; }
+.qui-joue .dessin-loco { width: min(3.4rem, 100%); height: auto; }
+/* Choisi : le cadre et la coche le disent, pas la couleur seule. */
+.qui-joue .bouton[aria-pressed='true'] { background: var(--jaune); box-shadow: inset 0 0 0 3px var(--encre); }
+.qui-joue .bouton[aria-pressed='true']::after { content: '✓' / ''; position: absolute; top: 0.15rem; right: 0.4rem; font-weight: 700; }

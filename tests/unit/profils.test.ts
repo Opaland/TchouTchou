@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { construireLocomotive, construireWagon, repeindre } from '../../src/babylon/vehicules'
+import { LOCOMOTIVES } from '../../src/domaine/locomotives'
 import { contenu, ecrireCopie, lireCopie } from '../../src/domaine/copie'
 import { attribuer, COULEURS, estA, lacher, proprietaires, teinteDe } from '../../src/domaine/profils'
 import { completer } from '../../src/domaine/recuperation'
@@ -123,6 +125,13 @@ describe('dans l’application', () => {
     expect(marques()[1]).toEqual(['ovale', ['rose']])
   })
 
+  it('retirer la marque « monté » ne change pas à qui est le circuit', () => {
+    useMagasin.setState({ favoris: [{ ...garde(rond, ['rose']), monte: { dernier: 1, fois: 1 } }] })
+    etat().retirerMonte(rond)
+    expect(marques()).toEqual([['rond', ['rose']]])
+    expect(etat().favoris[0]!.monte).toBeUndefined()
+  })
+
   it('retirer un profil ne retire aucun circuit ; le remettre lui rend les siens', () => {
     useMagasin.setState({ favoris: [garde(rond, ['rose'])] })
     etat().choisirProfil('rose')
@@ -150,5 +159,23 @@ describe('dans l’application', () => {
     expect(JSON.parse(localStorage.getItem('tchoutchou-v1')!).state).toMatchObject({ profils: ['vert'], profil: 'vert' })
     etat().annulerCopie()
     expect(etat().profils).toEqual(['vert', 'rose'])
+  })
+})
+
+describe('la locomotive prend la couleur du profil', () => {
+  const teintes = (f: ReturnType<typeof construireLocomotive>) => f.caisse.flatMap((l) => l.teintes)
+
+  it('sur chaque modèle, ce qui était de la couleur de la caisse devient de la sienne, et rien d’autre ne change', () => {
+    const robe = teinteDe('violet')!
+    for (const l of LOCOMOTIVES) {
+      for (const forme of [construireLocomotive(l.id), construireWagon(l.id, 0)]) {
+        const avant = teintes(forme)
+        const apres = teintes(repeindre(forme, l.id, robe))
+        expect(apres).toEqual(avant.map((t) => (t === l.caisse ? robe : t)))
+      }
+      expect(teintes(repeindre(construireLocomotive(l.id), l.id, robe)), l.id).toContain(robe)
+    }
+    const forme = construireLocomotive('vapeur')
+    expect(repeindre(forme, 'vapeur', undefined)).toBe(forme)
   })
 })

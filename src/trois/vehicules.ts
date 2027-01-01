@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { construireLocomotive, construireWagon, placerBielle, type Forme } from '../babylon/vehicules'
+import { construireLocomotive, construireWagon, placerBielle, repeindre, type Forme } from '../babylon/vehicules'
 import type { Lot } from '../babylon/solides'
 import type { GenreVehicule } from '../domaine/materiel'
 import type { ModeleLoco } from '../domaine/locomotives'
@@ -70,9 +70,9 @@ function monter(forme: Forme): Vehicule {
   return { groupe, caisse, roues, bielle, rouler, empattement, lumieres: [...lumieres.values()], cheminee: cheminee && new THREE.Vector3(...cheminee), avant, arriere }
 }
 
-export const creerLocomotive = (modele: ModeleLoco): Vehicule => monter(construireLocomotive(modele))
+export const creerLocomotive = (modele: ModeleLoco, robe?: string): Vehicule => monter(repeindre(construireLocomotive(modele), modele, robe))
 
-export const creerWagon = (modele: ModeleLoco, rang: number, genre?: Exclude<GenreVehicule, 'locomotive'>): Vehicule => monter(construireWagon(modele, rang, genre))
+export const creerWagon = (modele: ModeleLoco, rang: number, genre?: Exclude<GenreVehicule, 'locomotive'>, robe?: string): Vehicule => monter(repeindre(construireWagon(modele, rang, genre), modele, robe))
 
 /** Libère géométries et matériaux d'un véhicule retiré de la scène. */
 export function liberer(objet: THREE.Object3D): void {
