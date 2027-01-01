@@ -47,3 +47,9 @@ export const useEquipe = create<Equipe & { jouer: (prenoms: string[]) => void; a
     effacer: () => garder(PERSONNE),
   }
 })
+
+// Effacés ou changés dans un autre onglet : celui-ci suit, sinon il les réécrirait (issue 1090).
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', (e) => {
+    if (e.key === CLE_EQUIPE || e.key === null) useEquipe.setState(lireEquipe())
+  })
