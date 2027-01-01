@@ -40,6 +40,8 @@ export interface Favori {
   monte?: Monte
   /** Les profils qui l'ont gardé (issue 17) ; absent : à tout le monde, comme tout ce qui a été gardé avant les profils. */
   pour?: CouleurProfil[]
+  /** Les profils qui ne l'ont plus, quand seuls des profils retirés le gardent : sans cela il serait à tout le monde. */
+  sauf?: CouleurProfil[]
 }
 
 /** Une caisse telle qu'elle était avant un grand changement ; `materiel` null pour une annulation gardée avant « Mes trains ». */
@@ -250,6 +252,8 @@ function favori(v: unknown, maintenant: number): Favori | null {
   if (m) lu.monte = m
   const pour = assainirProfils(o.pour)
   if (pour.length > 0) lu.pour = pour
+  const sauf = assainirProfils(o.sauf)
+  if (sauf.length > 0) lu.sauf = sauf
   return lu
 }
 

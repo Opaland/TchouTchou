@@ -179,3 +179,35 @@ describe('la locomotive prend la couleur du profil', () => {
     expect(repeindre(forme, 'vapeur', undefined)).toBe(forme)
   })
 })
+
+describe('un circuit d’un profil retiré survit à « Ne plus garder » (issue 1105)', () => {
+  const etat = () => useMagasin.getState()
+  beforeEach(() => {
+    useMagasin.setState({ ...DONNEES_DEFAUT, favoris: [garde(rond, ['jaune'])], oublies: [], laches: [], marquage: null, avantCopie: null })
+    etat().definirProfil('vert', true)
+    etat().definirProfil('rose', true)
+  })
+
+  it('retiré par les deux profils restants, le profil recréé le retrouve, et eux ne le voient plus', () => {
+    for (const p of ['vert', 'rose'] as const) {
+      etat().choisirProfil(p)
+      etat().basculerFavori(rond)
+    }
+    const f = () => etat().favoris[0]!
+    expect(etat().favoris).toHaveLength(1)
+    expect([estA(f(), 'vert', etat().profils), estA(f(), 'rose', etat().profils)]).toEqual([false, false])
+    // La marque tient à la relecture.
+    expect(assainir({ favoris: etat().favoris, profils: etat().profils }, 10).favoris[0]).toEqual(f())
+    etat().definirProfil('jaune', true)
+    expect(estA(f(), 'jaune', etat().profils)).toBe(true)
+    expect(estA(f(), 'rose', etat().profils)).toBe(false)
+  })
+
+  it('remis par le cœur, il revient à celui qui le remet, sans l’ôter à qui le voyait', () => {
+    etat().choisirProfil('rose')
+    etat().basculerFavori(rond)
+    expect(estA(etat().favoris[0]!, 'vert', etat().profils)).toBe(true)
+    etat().basculerFavori(rond)
+    expect([estA(etat().favoris[0]!, 'vert', etat().profils), estA(etat().favoris[0]!, 'rose', etat().profils)]).toEqual([true, true])
+  })
+})
