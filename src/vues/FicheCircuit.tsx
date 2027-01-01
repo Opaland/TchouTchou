@@ -24,6 +24,8 @@ import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useSansJeu, useSansRelief } from '../etat/pause'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
+import { voieDeGarage } from '../domaine/garage'
+import { VoieDeGarage } from './VoieDeGarage'
 import { appuiAPoser, compterPas, reprise } from '../domaine/montage'
 import { Icone, type NomIcone } from './Icone'
 import { Montage } from './Montage'
@@ -50,10 +52,12 @@ import { direSpeciales, speciales } from './speciales'
 import { poseDe } from './pose'
 import { typo } from './typo'
 import '../styles/fiche.css'
+import '../styles/depot.css'
 import { compteImprime, nouvelleVueVoulue } from '../etat/preferences'
 import { MaPiece } from './MaPiece'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { Rangement } from './Rangement'
+import { Depot } from './Depot'
 import { Mission } from './Mission'
 import { Transforme } from './Transforme'
 import { resteARanger } from '../domaine/rangement'
@@ -137,6 +141,17 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       entreeDecor.current?.focus({ preventScroll: true })
     }
   }, [decorer])
+  // La voie de garage : un écran à part, d'où l'on revient sur son bouton.
+  const [garer, setGarer] = useState(false)
+  const versGarage = useRef<HTMLButtonElement>(null)
+  const sortiDuGarage = useRef(false)
+  useEffect(() => {
+    if (!garer && sortiDuGarage.current) {
+      versGarage.current?.scrollIntoView({ block: 'center' })
+      versGarage.current?.focus({ preventScroll: true })
+    }
+    sortiDuGarage.current = garer
+  }, [garer])
   // « Image et coloriage » : un écran à part, d'où l'on revient sur son bouton.
   const [image, setImage] = useState(false)
   const versImage = useRef<HTMLButtonElement>(null)
@@ -302,6 +317,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   // La feuille imprimée : ce qu'elle porte d'autre décide de la place du plan.
   const sansPlaceDansLaPiece = piece !== null && !poseDe(suivi, cat, piece, cotes.largeur, circuit).pose
   const hauteurPlan = hauteurDuPlan({ piece: piece !== null, alerte: manque || infos.defauts.length > 0 || sansPlaceDansLaPiece, compte: caisseConnue && compteAussi })
+  // Avec ce qui reste de la caisse : rien à garder, elle se redit à chaque ouverture.
+  const garage = useMemo(() => (caisseConnue && infos.defauts.length === 0 ? voieDeGarage(suivi, cat, resteLibre, cotes.largeur, piece ?? undefined) : null), [caisseConnue, infos.defauts, suivi, cat, resteLibre, cotes.largeur, piece])
   const imprime = usePlanImprime({ circuit: suivi, origine: circuit, cat, largeur: cotes.largeur, tunnel: abris, decors, hauteur: hauteurPlan })
   const appliquer = (elements: Element[] | null) => {
     retenirEchange(circuit, elements)
@@ -341,9 +358,11 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     )
   if (suite === 'mission') return <Mission circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (suite === 'transforme') return <Transforme circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
+  if (suite === 'depot') return <Depot circuit={circuit} suivi={suivi} cat={cat} largeur={cotes.largeur} tunnel={abris} decors={decors} fermer={() => setSuite(null)} />
   if (suite === 'ranger') return <Rangement circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} fermer={() => setDecorer(false)} />
+  if (garer && garage) return <VoieDeGarage circuit={suivi} cat={cat} largeur={cotes.largeur} voie={garage} fermer={() => setGarer(false)} />
   if (image) return <ImageCircuit circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} decors={decors} fermer={() => setImage(false)} />
 
   return (
@@ -441,7 +460,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </div>
       ) : (
         <div className="tapis">
-          <Suspense fallback={<p className="avis">On pose les rails…</p>}>
+          <Suspense fallback={<p className="avis attente-relief">On pose les rails…</p>}>
             {nouvelle ? (
               <VueChantier circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} vue={mode} regard={regard} />
             ) : (
@@ -470,6 +489,13 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
           Décorer
         </button>
         {mode === 'plan' && boutonTrain}
+        {/* Un tour complet est un point d'arrêt (issue 38). Il reste là une fois monté : rien ne bouge au-dessus du doigt. */}
+        {mode === 'plan' && boutonTrain && (
+          <button type="button" className="bouton entree-depot" data-suite="depot" onClick={() => setSuite('depot')}>
+            <Icone nom="arret" />
+            On arrête
+          </button>
+        )}
       </div>
       <Legende presents={infos.presents} pieces={particulieres} relief={mode !== 'plan'} />
       {croise && infos.defauts.length === 0 && (
@@ -511,11 +537,16 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </p>
       )}
 
+      {garage && (
+        <button ref={versGarage} type="button" className="bouton entree-garage" onClick={() => setGarer(true)}>
+          Voie de garage
+        </button>
+      )}
       <Miroir circuit={suivi} cat={cat} caisse={caisseConnue ? inventaire : null} retourner={auMiroir}>
         <BoutonMonte circuit={circuit} monte={monte} />
       </Miroir>
       <Fete circuit={circuit} sansTrain={Boolean(train?.roule)} />
-      {(monte || aRangerIci) && <ApresMontage circuit={circuit} choisir={setSuite} />}
+      {(monte || aRangerIci) && <ApresMontage circuit={circuit} choisir={setSuite} sansDepot={mode === 'plan' && Boolean(boutonTrain)} />}
       {/* Sous le plan et l'action : au-dessus, il pousserait les commandes du train hors de l'écran. */}
       {recu === circuit.id && (
         <p className="note note-recu" role="status">

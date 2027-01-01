@@ -1,4 +1,4 @@
-import { ajouterCoffret, arriver, recharger, remplirCaisse, deuxAppuis, jeNeLaTrouvePas } from './entree'
+import { ajouterCoffret, arriver, recharger, remplirCaisse, deuxAppuis, jeNeLaTrouvePas, passerLePlateau } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { franchirLaPorte } from './porte'
 
@@ -119,6 +119,7 @@ test('le guide de montage avance pièce par pièce et relève ce qui manque', as
   await remplir(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await expect(page.getByText('Pièce 1 sur 8')).toBeVisible()
   await expect(page.locator('[data-etat="a-venir"]')).toHaveCount(7)
   // Un petit doigt tape souvent deux fois : le second appui ne saute pas de pièce.
@@ -379,6 +380,7 @@ test('une mesure de pièce à moitié effacée : l’écran dit la limite qui re
 test('revenir sur une pièce déclarée introuvable l’efface du bilan', async ({ page }) => {
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await page.getByRole('button', { name: 'Je ne la trouve pas' }).click()
   await expect(page.getByText('Pièce 2 sur 8')).toBeVisible()
   await page.getByRole('button', { name: 'Revenir d’une pièce' }).click()
@@ -551,6 +553,7 @@ test('un circuit monté, depuis le guide ou depuis la fiche, n’est plus propos
   // Depuis la fin du guide de montage.
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   for (let i = 0; i < 8; i++) {
     await page.getByRole('button', { name: 'Pièce posée' }).click()
     await page.waitForTimeout(500)

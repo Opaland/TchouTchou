@@ -1,0 +1,14 @@
+/* La silhouette à taille réelle (issue 63) : à l'écran, seul l'aperçu ; à l'impression, seules les feuilles. */
+.silhouette-feuilles { display: none; }
+.image-feuille svg[data-silhouette] { display: block; width: 100%; height: auto; max-height: 55dvh; background: #fff; }
+@page silhouette { size: A4 portrait; margin: 8mm; }
+@media print {
+  html[data-imprime='silhouette'] body { margin: 0; background: #fff; }
+  html[data-imprime='silhouette'] body > :not(.silhouette-feuilles) { display: none !important; }
+  html[data-imprime='silhouette'] .silhouette-feuilles { display: block; }
+  .feuille-silhouette { page: silhouette; break-after: page; color: #000; }
+  .feuille-silhouette:last-child { break-after: auto; }
+  .feuille-silhouette p { display: flex; align-items: center; gap: 1mm; height: 6mm; margin: 0; font-size: 8pt; white-space: nowrap; }
+  .feuille-silhouette p i { display: inline-block; width: 100mm; height: 2mm; border: solid #000; border-width: 0 0.3mm 0.3mm; flex: none; }
+  .feuille-silhouette svg { display: block; width: 180mm; height: 240mm; }
+}

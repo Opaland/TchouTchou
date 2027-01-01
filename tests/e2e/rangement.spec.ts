@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { semerAuPremierChargement } from './memoire'
+import { passerLePlateau } from './entree'
 
 /** Le rangement : la liste en images de ce qu'il faut remettre dans la caisse, une fois le circuit monté (lot 80). */
 
@@ -19,6 +20,7 @@ test('au bout du guide, on range : sans la pièce introuvable, repris après un 
   // Pas encore monté : rien à ranger.
   await expect(page.getByRole('button', { name: 'Ranger les pièces' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   for (let i = 0; i < 12; i++) {
     await expect(page.locator('.rang')).toHaveText(`Pièce ${i + 1} sur 12`)
     await page.waitForTimeout(500)

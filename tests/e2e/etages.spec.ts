@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriverAvec } from './entree'
+import { arriverAvec, passerLePlateau } from './entree'
 
 /** Plusieurs montées de suite (issue 242) : deux étages dans l'atelier, sur le plan et dans le guide. */
 const CAISSE = { 'courbe-grande': 16, 'droite-longue': 20, rampe: 12, pilier: 40 }
@@ -49,6 +49,7 @@ test('à 320 px et texte à 200 %, le circuit à deux étages reste dans la larg
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await page.screenshot({ path: info.outputPath('fiche.png'), fullPage: true })
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   await expect(rang(page)).toHaveText('Pièce 1 sur 30')
   for (let i = 2; i <= 5; i++) {
     await bouton(page, 'Pièce posée').click()
@@ -66,6 +67,7 @@ test('une pile de piliers introuvable compte tous ses piliers', async ({ page })
   await arriverAvec(page, { inventaire: CAISSE })
   await page.goto(DEUX_ETAGES)
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   for (let i = 2; i <= 30; i++) {
     await page.waitForTimeout(400)
     // La première pile de deux, à la pièce 5, n'est pas trouvée.

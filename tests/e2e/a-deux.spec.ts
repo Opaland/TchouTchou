@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriverAvec } from './entree'
+import { arriverAvec, passerLePlateau } from './entree'
+import { ouvrirReglages } from './porte'
 import { caisses50 } from '../unit/caisses'
 import { decoder } from '../../src/domaine/partage'
 
@@ -20,6 +21,7 @@ async function versLeGuide(page: Page) {
   await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit Le rond' }).click()
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
 }
 
 test('à deux puis à trois : les rôles tournent toutes les trois pièces, et restent après un rechargement', async ({ page }, info) => {
@@ -81,14 +83,17 @@ test('à deux puis à trois : les rôles tournent toutes les trois pièces, et r
 const COLLINE = { id: 'c', nom: 'La grande colline du jardin', elements: decoder('LLGGGGMNGGGG')! }
 
 for (const [largeur, hauteur] of [[320, 568], [390, 700], [700, 390]] as const) {
-  for (const prenoms of [['Alexandrine', 'Lou'], ['Alexandrine', 'Lou', 'Maximilienne']]) {
-    test(`à ${prenoms.length}, à ${largeur} × ${hauteur}, « Pièce posée » reste à l’écran à chaque pièce, sans défiler`, async ({ page }) => {
+  for (const prenoms of [['Alexandrine', 'Lou'], ['Alexandrine', 'Lou', 'Maximilienne'], []]) {
+    // Sans équipe, debout à 320 × 568, le guide est inchangé : seul le plan y est un peu plus petit.
+    if (prenoms.length === 0 && largeur === 320) continue
+    test(`${prenoms.length ? `à ${prenoms.length}` : 'sans équipe'}, à ${largeur} × ${hauteur}, « Pièce posée » reste à l’écran à chaque pièce, sans défiler`, async ({ page }) => {
       await arriverAvec(page, { ...ETAT, favoris: [{ circuit: COLLINE, ajoute: 1 }] })
-      await page.evaluate((prenoms) => localStorage.setItem('tchoutchou-equipe-v1', JSON.stringify({ prenoms, actif: true })), prenoms)
+      await page.evaluate((prenoms) => localStorage.setItem('tchoutchou-equipe-v1', JSON.stringify({ prenoms, actif: prenoms.length > 0 })), prenoms)
       await page.reload()
       await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Mes circuits' }).click()
       await page.getByRole('button', { name: 'Ouvrir le circuit La grande colline du jardin' }).click()
       await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+      await passerLePlateau(page)
       await page.setViewportSize({ width: largeur, height: hauteur })
       await page.evaluate(() => window.scrollTo(0, 0))
       const rang = page.locator('.montage .etape .rang')
@@ -96,7 +101,7 @@ for (const [largeur, hauteur] of [[320, 568], [390, 700], [700, 390]] as const) 
       for (let i = 1; i <= 13; i++) {
         await expect(rang).toHaveText(`Pièce ${i} sur 13`)
         await expect(page.getByRole('button', { name: 'Pièce posée' })).toBeInViewport({ ratio: 1 })
-        await expect(equipe(page)).toBeInViewport({ ratio: 1 })
+        if (prenoms.length > 0) await expect(equipe(page)).toBeInViewport({ ratio: 1 })
         await expect(page.getByRole('button', { name: 'Je ne la trouve pas' })).toBeInViewport({ ratio: largeur > hauteur ? 1 : 0 })
         await expect(page.locator('.montage .consigne')).toBeInViewport({ ratio: 1 })
         expect((await page.locator('.montage .tapis').boundingBox())!.height).toBeGreaterThanOrEqual(100)
@@ -132,4 +137,20 @@ test('le changement de rôle est annoncé, et seulement quand il change', async 
   await posee(page)
   await expect(page.getByText('Pièce 5 sur 8')).toBeVisible()
   expect(await dits()).toEqual(['On change de rôle : Max, Navigateur ; Lou, Conducteur.'])
+})
+
+test('« Tout remettre à neuf » efface aussi les prénoms, le dit, et se rattrape (issue 1089)', async ({ page }) => {
+  await arriverAvec(page, ETAT)
+  await page.evaluate(() => localStorage.setItem('tchoutchou-equipe-v1', JSON.stringify({ prenoms: ['Lou', 'Max'], actif: true })))
+  await page.reload()
+  const prenoms = () => page.evaluate(() => localStorage.getItem('tchoutchou-equipe-v1'))
+  await ouvrirReglages(page)
+  await page.getByRole('button', { name: 'Tout remettre à neuf' }).click()
+  const question = page.getByRole('group', { name: 'Tout remettre à neuf ?' })
+  await expect(question).toContainText('les prénoms')
+  expect(await prenoms()).not.toBeNull()
+  await question.getByRole('button', { name: 'Oui, tout remettre à neuf' }).click()
+  await expect.poll(prenoms).toBeNull()
+  await page.getByRole('button', { name: 'Tout remettre comme avant' }).click()
+  await expect.poll(async () => JSON.parse((await prenoms()) ?? 'null')).toEqual({ prenoms: ['Lou', 'Max'], actif: true })
 })

@@ -52,7 +52,7 @@ describe('mettre de côté avant d’écrire par-dessus', () => {
     void stockage.getItem(NOM)
     void stockage.setItem(NOM, NEUF)
     expect(copiesAbimees(NOM)).toEqual(['{"state":{"note":"(clé retirée)"'])
-    expect(localStorage.getItem(NOM)).toBe(NEUF)
+    expect(JSON.parse(localStorage.getItem(NOM)!)).toEqual({ ...JSON.parse(NEUF), vus: [expect.any(String)] })
   })
 
   it('une seconde panne ne remplace pas la première copie, la même n’est pas recopiée', () => {

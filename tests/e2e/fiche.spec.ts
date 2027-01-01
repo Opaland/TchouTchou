@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { passerLePlateau } from './entree'
 
 /** Un huit à pont aux cotes Lillabo, reçu par lien : pas besoin de caisse. La rampe et son appui viennent vers la onzième pièce. */
 const HUIT = '/#circuit=CCDDCDDCDDMCCNGGCGGCGGLL&nom=Le%20huit'
@@ -63,6 +64,7 @@ test.describe('téléphone (390 × 844)', () => {
   test('guide de montage : « Pièce posée » ne bouge pas d’une pièce à l’autre, et se tient loin de « Je ne la trouve pas »', async ({ page }) => {
     await page.goto(HUIT)
     await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+    await passerLePlateau(page)
     const pose = page.getByRole('button', { name: 'Pièce posée' })
     const absente = page.getByRole('button', { name: 'Je ne la trouve pas' })
     const hauts = new Set<number>()
@@ -92,6 +94,7 @@ for (const [largeur, hauteur] of [[390, 664], [360, 640]] as const) {
     test('guide de montage : le plan, « Pièce posée » et « Je ne la trouve pas » tiennent dans l’écran sans défiler', async ({ page }) => {
       await page.goto(HUIT)
       await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+      await passerLePlateau(page)
       const pose = page.getByRole('button', { name: 'Pièce posée' })
       const absente = page.getByRole('button', { name: 'Je ne la trouve pas' })
       // Droites, courbes, rampe : des consignes d'une à trois lignes.
@@ -117,6 +120,7 @@ test.describe('ordinateur (1280 × 720)', () => {
   test('guide de montage : « Pièce posée » ne s’étire pas sur toute la largeur, et le plan garde sa hauteur', async ({ page }) => {
     await page.goto(HUIT)
     await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+    await passerLePlateau(page)
     expect((await page.getByRole('button', { name: 'Pièce posée' }).boundingBox())!.width).toBeLessThanOrEqual(480)
     expect((await page.locator('.montage .tapis').boundingBox())!.height).toBeGreaterThanOrEqual(250)
   })

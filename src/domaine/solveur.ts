@@ -13,6 +13,7 @@ import { boucles, placerAutour } from './autour'
 import { convient, marge } from './taille'
 import { placer, type Piece } from './piece'
 import { ajouterPonts } from './ponts'
+import { AIGUILLAGES, garagePossible, voieDeGarage } from './garage'
 import { totalVoie, type Inventaire } from './pieces'
 import { MEMOIRE_MAX, RECENTES_MAX } from './sauvegarde'
 import { restantes, valider, TOLERANCE_DEFAUT, type Espace, type Tolerance } from './validation'
@@ -49,6 +50,8 @@ export interface OptionsSolveur {
   dessines?: Map<string, GeantsDessines>
   /** « Environ 30 rails » : chaque idée en a autant, à la marge de `taille.ts` près. Ne va pas avec `grand`. */
   taille?: number
+  /** Chaque idée garde un aiguillage, et la place et les rails d'une voie de garage (`garage.ts`). */
+  garage?: boolean
 }
 
 /** Les géants d'une silhouette, dessinés seulement aussi loin qu'on les a lus. */
@@ -331,11 +334,15 @@ const squelettesVus = new Map<string, string>()
 const CACHE_MAX = 4 * MEMOIRE_MAX
 /** Pour les tests : combien de squelettes sont gardés. */
 export const tailleDuCache = () => squelettesVus.size
+let calculs = 0
+/** Pour les tests : combien de squelettes ont été calculés, faute d'être déjà gardés. */
+export const calculsDeSquelette = () => calculs
 function formeVue(cle: string): Forme {
   let sq = squelettesVus.get(cle)
   const circuit = decoder(cle)
   if (sq === undefined) {
     sq = squelette(circuit, true)
+    calculs++
     if (squelettesVus.size >= CACHE_MAX) squelettesVus.clear()
     squelettesVus.set(cle, sq)
   }
@@ -464,7 +471,31 @@ export function avecPromis(lot: Proposition[], promis: Proposition | null): Prop
   return [promis, ...autres.slice(0, Math.max(0, lot.length - 1))]
 }
 
+/**
+ * « Avec une voie de garage » : la recherche ordinaire, avec un aiguillage demandé et les rails de la voie mis de
+ * côté ; puis ne restent que les circuits où elle tient. Au plus une recherche par côté d'aiguillage.
+ */
+function proposerAvecGarage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
+  if (!garagePossible(inv)) return []
+  const droite = (inv['droite-courte'] ?? 0) >= (inv['droite-longue'] ?? 0) ? 'droite-courte' : 'droite-longue'
+  const reserve = [droite, 'rampe', (inv['pilier'] ?? 0) > 0 ? 'pilier' : 'tunnel']
+  const libre = { ...inv }
+  for (const id of reserve) libre[id] = (libre[id] ?? 0) - 1
+  const lot: Proposition[] = []
+  for (const aiguillage of AIGUILLAGES) {
+    if (lot.length >= opt.nombre || (inv[aiguillage] ?? 0) < 1) continue
+    const voulu = { ...opt.voulu, [aiguillage]: Math.max(1, opt.voulu?.[aiguillage] ?? 0) }
+    for (const p of proposer(libre, cat, { ...opt, garage: false, voulu })) {
+      const restent = restantes(p.circuit, cat, inv, Math.max(1, voulu['tunnel'] ?? 0))
+      if (lot.length >= opt.nombre || lot.some((q) => q.circuit.id === p.circuit.id) || !voieDeGarage(p.circuit, cat, restent, opt.largeur, opt.piece)) continue
+      lot.push({ ...p, restantes: restent })
+    }
+  }
+  return lot
+}
+
 export function proposer(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur): Proposition[] {
+  if (opt.garage) return proposerAvecGarage(inv, cat, opt)
   return opt.grand ? proposerGrand(inv, cat, opt) : proposerUnLot(inv, cat, opt)
 }
 

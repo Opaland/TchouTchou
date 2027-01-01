@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver, remplirCaisse } from './entree'
+import { arriver, remplirCaisse, passerLePlateau } from './entree'
 
 /** Le guide lu à voix haute (issue 904). La voix du navigateur est simulée : on note ce qu'elle dit et quand elle se tait. */
 const COLLINE = '/#circuit=LLGGGGMNGGGG&nom=Colline'
@@ -47,6 +47,7 @@ const oublier = (page: Page) => page.evaluate(() => void ((window as unknown as 
 async function ouvrir(page: Page, adresse = COLLINE) {
   await page.goto(adresse)
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   await expect(page.locator('.etape')).toBeVisible()
 }
 async function poser(page: Page, fois = 1) {
@@ -170,7 +171,7 @@ test('huit fois la même courbe : la première dit où regarder, la dernière qu
   await hautParleur(page).click()
   await poser(page, 8)
   const encore = 'Encore une grande courbe, à gauche.'
-  const bilan = 'Bravo ! Toutes les pièces y sont. À toi ! Fais rouler ton vrai train.'
+  const bilan = 'Bravo ! Toutes les pièces y sont. Regarde ton plateau : il doit être vide. À toi ! Fais rouler ton vrai train.'
   const jusquAuBilan = ['La grande courbe. Le train tourne à gauche. Regarde le rail entouré de blanc.', ...Array<string>(6).fill(encore), `La dernière ! ${encore}`, bilan]
   await expect.poll(() => dites(page)).toEqual(jusquAuBilan)
   await expect(bouton(page, 'On l’a monté !')).not.toHaveAttribute('aria-disabled', 'true')
@@ -305,3 +306,18 @@ for (const [largeur, hauteur, texte] of [[390, 844, 100], [320, 568, 100], [740,
     const boite = (await hautParleur(page).boundingBox())!
     expect(Math.min(boite.width, boite.height)).toBeGreaterThanOrEqual(60)
   })
+
+test('à deux, la voix dit les prénoms : quand on l’allume, et à chaque changement de rôle', async ({ page }) => {
+  await simuler(page)
+  await page.addInitScript(() => localStorage.setItem('tchoutchou-equipe-v1', JSON.stringify({ prenoms: ['Lou', 'Max'], actif: true })))
+  await ouvrir(page)
+  await hautParleur(page).click()
+  await expect.poll(async () => (await dites(page)).at(-1)).toMatch(/^Lou, tu lis le plan\. Max, tu poses la pièce\. /)
+  await oublier(page)
+  await poser(page, 2)
+  await expect(page.locator('.montage .etape .rang')).toHaveText(/^Pièce 3 /)
+  expect((await dites(page)).join(' ')).not.toMatch(/Lou|Max/)
+  await oublier(page)
+  await poser(page)
+  await expect.poll(async () => (await dites(page)).at(-1)).toMatch(/^Max, tu lis le plan\. Lou, tu poses la pièce\. /)
+})

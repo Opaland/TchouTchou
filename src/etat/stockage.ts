@@ -24,6 +24,34 @@ let depart: Etats | null = null
 let ecritA = -Infinity
 let apresReunion: (() => void) | null = null
 
+/**
+ * Chaque écriture signe le texte, à la suite des signatures de celui qu'elle recouvre. Un texte qui porte notre
+ * dernière signature vient d'un onglet qui a vu ce que nous avions écrit : ce qu'il change est voulu, même dans le
+ * court délai. Sans cela, notre valeur revenait par-dessus la sienne, et les deux se réécrivaient sans fin.
+ */
+const SIGNATURES = 16
+const onglet = Math.random().toString(36).slice(2, 8)
+let ecritures = 0
+let signature = ''
+
+const signatures = (texte: string | null): unknown[] => {
+  try {
+    const vus = (JSON.parse(texte ?? 'null') as { vus?: unknown } | null)?.vus
+    return Array.isArray(vus) ? vus : []
+  } catch {
+    return []
+  }
+}
+
+/** Le même texte sans ses signatures, pour savoir si une écriture change quelque chose ; illisible, il reste tel quel. */
+const sansSignatures = (texte: string): string => {
+  try {
+    return JSON.stringify({ ...(JSON.parse(texte) as object), vus: undefined })
+  } catch {
+    return texte
+  }
+}
+
 type Etats = Record<string, unknown>
 
 /** Ces données se tiennent : elles viennent toutes du même onglet, jamais moitié-moitié. */
@@ -116,10 +144,18 @@ function preserver(nom: string, texte: string | null): boolean {
 /** Écrit, et le retient ; faux si l'appareil refuse. */
 function ecrire(nom: string, texte: string): boolean {
   try {
-    window.localStorage.setItem(nom, texte)
-    connu = texte
-    sur = texte
-    base = etats(texte)
+    const present = lire(nom)
+    // Rien ne change : le texte reste tel quel, signature comprise. Le récrire réveillait les autres onglets pour rien.
+    let signe = present
+    if (signe === null || sansSignatures(signe) !== sansSignatures(texte)) {
+      const marque = `${onglet}.${++ecritures}`
+      signe = JSON.stringify({ ...(JSON.parse(texte) as object), vus: [...signatures(present), marque].slice(-SIGNATURES) })
+      window.localStorage.setItem(nom, signe)
+      signature = marque
+    }
+    connu = signe
+    sur = signe
+    base = etats(signe)
     // La place est revenue : l'état entier vient d'être écrit, il n'y a plus rien à craindre. Sauf si le double, lui,
     // n'a pas trouvé la sienne : l'appareil est au bord, et cela se dit pareil.
     useRefus.setState({ refuse: !doubler(nom, base) })
@@ -181,7 +217,7 @@ export const stockage: StateStorage = {
     const [ici, ailleurs] = present === connu ? [null, null] : [etats(texte), etats(present)]
     const reuni = avant && ici && ailleurs ? emballer(texte, reunir(avant, ici, ailleurs)) : texte
     const maintenant = Date.now()
-    if (maintenant - ecritA > RETARD) depart = avant
+    if (!depart || maintenant - ecritA > RETARD) depart = avant
     ecritA = maintenant
     if (ecrire(nom, reuni) && reuni !== texte) apresReunion?.()
   },
@@ -204,6 +240,8 @@ export function ecritAilleurs(nom: string): unknown {
   const ici = base
   connu = texte
   base = lu
+  // L'autre a vu notre dernière écriture : il n'y a plus rien d'ici à défendre.
+  if (signatures(texte).includes(signature)) depart = null
   if (!depart || !ici || Date.now() - ecritA > RETARD) return lu
   const reuni = reunir(depart, ici, lu)
   // Ce qu'on vient de prendre à l'autre n'est pas un changement d'ici.

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import { borner, contient, demandables, maximum, pas, reduites, type Voulu } from '../domaine/demande'
 import { PAIRES } from '../domaine/equivalences'
+import { AIGUILLAGES, garagePossible } from '../domaine/garage'
 import { catalogue, indexer, RANGEMENT, type Inventaire } from '../domaine/pieces'
 import type { Explication } from '../domaine/solveur'
 import { bornes, davantage, moins, TAILLE_MIN, tailleMax } from '../domaine/taille'
@@ -69,6 +70,7 @@ function toutAutoriser() {
   useMagasin.getState().definirVoulu({})
   useMagasin.getState().definirNeufs(false)
   useMagasin.getState().definirGrand(false)
+  useMagasin.getState().definirGarage(false)
   useMagasin.getState().definirTaille(null)
   document.getElementById(OUVRIR)?.focus()
 }
@@ -188,12 +190,14 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
   const sortes = demandables(inventaire, cat)
   const max = tailleMax(totalUtile(inventaire, cat))
   const posee = Object.keys(demande).length > 0
-  const { neufs, definirNeufs, grand, definirGrand, taille } = useMagasin()
+  const { neufs, definirNeufs, grand, definirGrand, taille, garage, definirGarage } = useMagasin()
+  const peutGarer = garagePossible(inventaire)
+  const avecGarage = garage && peutGarer
   const tranquille = useJeuTranquille()
   // Rien de monté encore : la question ne se pose pas.
   const desMontes = useMagasin((s) => s.favoris.some((f) => f.monte))
   const sujet = grand ? `le plus grand circuit possible${neufs ? ', jamais monté' : ''}` : taille !== null ? `un circuit ${neufs ? 'jamais monté ' : ''}d’${direTaille(taille, max)}` : neufs && 'un circuit jamais monté'
-  const phrase = [sujet, posee && `au moins : ${liste(demande)}`].filter(Boolean).join(', avec ')
+  const phrase = [sujet, avecGarage && 'une voie de garage', posee && `au moins : ${liste(demande)}`].filter(Boolean).join(', avec ')
 
   const voirLesIdees = () => {
     fermer()
@@ -211,7 +215,7 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
 
   // « Tout autoriser » sur la ligne de ce qu'il défait : dans la rangée du dessous, il poussait « Inventer » et le train plus bas.
   // Panneau ouvert, elle est sous les compteurs : au-dessus, le premier choix les faisait descendre sous le doigt (issue 442).
-  const laDemande = (posee || neufs || grand || taille !== null) && (
+  const laDemande = (posee || neufs || grand || avecGarage || taille !== null) && (
     <div className="demande-posee">
       {posee && (
         <span className="demande-dessins" aria-hidden="true">
@@ -248,6 +252,16 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
             Le plus grand circuit possible
           </label>
           <Taille max={max} />
+          {/* Sans aiguillage, la question ne se pose pas : le panneau reste tenu dans un écran. */}
+          {AIGUILLAGES.some((id) => (inventaire[id] ?? 0) > 0) && (
+            <>
+              <label className="case">
+                <input type="checkbox" checked={avecGarage} disabled={!peutGarer} onChange={(e) => definirGarage(e.currentTarget.checked)} />
+                Avec une voie de garage
+              </label>
+              {!peutGarer && <p className="note">{typo('Il faut aussi une rampe, une droite et un pilier (ou un tunnel).')}</p>}
+            </>
+          )}
           {((desMontes && !tranquille) || neufs) && (
             <label className="case">
               <input type="checkbox" checked={neufs} onChange={(e) => definirNeufs(e.currentTarget.checked)} />
@@ -307,10 +321,11 @@ export function JeVeux({ inventaire, cat, demande, children }: { inventaire: Inv
 }
 
 /** Sur une carte d'idée : ce qui était demandé, et combien le circuit en a. */
-export function Contient({ circuit, cat, demande }: { circuit: Circuit; cat: Catalogue; demande: Voulu }) {
-  if (Object.keys(demande).length === 0) return null
+export function Contient({ circuit, cat, demande, garage = false }: { circuit: Circuit; cat: Catalogue; demande: Voulu; garage?: boolean }) {
+  if (Object.keys(demande).length === 0 && !garage) return null
   return (
     <p className="contient">
+      {garage && <span className="mot-dessine">Voie de garage ✓</span>}
       {Object.entries(demande).map(([id, n]) => (
         <span key={id} className="mot-dessine">
           <Picto id={id} />

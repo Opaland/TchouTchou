@@ -23,6 +23,7 @@ import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque
 import { memeCote, montageEnMiroir, rangementEnMiroir, retourner } from '../domaine/miroir'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, avantsSains, CAISSES_MAX, changeDeCotes, CHANGEMENTS_MAX, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, memoireSaine, NOM_CAISSE_MAX, NOM_MAX, type Brouillon, type CaisseDAvant, type CaisseRangee, type Donnees, type Favori } from '../domaine/sauvegarde'
+import { oublierTransformation } from './transformationGardee'
 import { atelierARouvrir, ficheARouvrir, pieceARouvrir, retenirAtelier, retenirFiche, retenirPieceOuverte, type FicheOuverte } from './reouverture'
 import { useSaisies } from './saisies'
 import { completer, type Completion } from '../domaine/recuperation'
@@ -77,7 +78,7 @@ interface Etat extends Donnees {
   /** Les circuits qu'on vient de ne plus garder : « Garder » les reprend avec leur histoire, tant qu'on ne change pas d'onglet. */
   oublies: Oubli[]
   /** `sorti` : au bout du guide, les rails vraiment posés et les pièces introuvables, pour le rangement. */
-  marquerMonte: (c: Circuit, sorti?: { elements: Element[]; manque: Inventaire }) => void
+  marquerMonte: (c: Circuit, sorti?: { elements: Element[]; manque: Inventaire; trous?: number[] }) => void
   retirerMonte: (c: Circuit) => void
   annulerMarquage: () => void
   annuler: () => void
@@ -161,6 +162,7 @@ interface Etat extends Donnees {
   definirGrand: (v: boolean) => void
   /** « Environ 30 rails » ; `null` : la taille importe peu. */
   definirTaille: (taille: number | null) => void
+  definirGarage: (garage: boolean) => void
   /** `rattrapable` faux : la pièce disparaît sans proposer de la remettre (saisie en cours d'une pièce neuve). */
   definirPiece: (p: Piece | null, rattrapable?: boolean) => void
   basculerFavori: (c: Circuit) => void
@@ -221,7 +223,7 @@ interface Etat extends Donnees {
   noterMontage: (c: Circuit, etape: number, absentes: number[], adapte?: Element[], appuis?: Pick<Avancement, 'appui' | 'sansAppui'>) => void
   oublierMontage: () => void
   /** Le guide est fini sans que rien ne se marque (« Jeu tranquille ») : le rangement repart de zéro, avec les rails vraiment posés et les pièces introuvables. */
-  preparerRangement: (c: Circuit, elements: Element[], manque: Inventaire) => void
+  preparerRangement: (c: Circuit, elements: Element[], manque: Inventaire, trous?: number[]) => void
   /** Retient ce qui est déjà remis dans la caisse ; `null` : tout est rangé. La caisse, elle, ne change jamais. */
   noterRangement: (r: Rangement | null) => void
   /** Les décors posés à la main sur ce circuit. */
@@ -410,7 +412,7 @@ const gardees = (s: Gardees): Gardees => ({
   inventaire: s.inventaire, materiel: s.materiel, cotes: s.cotes, cotesRevues: true, favoris: s.favoris, piece: s.piece, voulu: s.voulu,
   avant: s.avant, materielAvant: s.materielAvant, pieceAvant: s.pieceAvant,
   brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: false, graine: s.graine, dejaVus: s.dejaVus, recentes: s.recentes, montage: s.montage, rangement: s.rangement,
-  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs, grand: s.grand, taille: s.taille, decors: s.decors,
+  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs, grand: s.grand, garage: s.garage, taille: s.taille, decors: s.decors,
 })
 
 /**
@@ -464,7 +466,7 @@ function changerDeCaisse(s: Etat, caisses: Caisses): Partial<Etat> {
 const NOM = 'tchoutchou-v1'
 
 /** Un lot d'idées ne vaut que pour ce qui a servi à le chercher. */
-const DEMANDE = ['inventaire', 'cotes', 'piece', 'voulu', 'neufs', 'grand', 'taille', 'ecartes'] as const
+const DEMANDE = ['inventaire', 'cotes', 'piece', 'voulu', 'neufs', 'grand', 'garage', 'taille', 'ecartes'] as const
 
 /**
  * Un autre onglet a changé ce que l'appareil garde. Celui-ci prend les données (caisse, circuits, étoiles…)
@@ -631,7 +633,8 @@ export const useMagasin = create<Etat>()(
           const favoris = marquer(base.favoris, c, Date.now())
           const marquage = { id: c.id, avant: s.favoris, avantOublies: s.oublies, annule: false }
           // Un nouveau montage : le rangement de ce circuit repart de zéro, avec ce que le guide sait des pièces sorties.
-          const rangement = sorti ? commencerRangement(c, sorti.elements, sorti.manque) : rangementDe(s.rangement, c) ? null : s.rangement
+          if (sorti) oublierTransformation()
+          const rangement = sorti ? commencerRangement(c, sorti.elements, sorti.manque, sorti.trous) : rangementDe(s.rangement, c) ? null : s.rangement
           if (favoris === base.favoris) return { rangement, marquage: { ...marquage, sens: 'plein' } }
           // Monté : son guide n'est plus à reprendre.
           const montage = s.montage?.circuit === encoder(c) ? null : s.montage
@@ -788,11 +791,14 @@ export const useMagasin = create<Etat>()(
       definirNeufs: (neufs) => set((s) => ({ neufs, ...autreDemande(s) })),
       // « Le plus grand » et une taille se contredisent : le dernier choisi l'emporte.
       definirGrand: (grand) => set((s) => ({ grand, taille: grand ? null : s.taille, ...autreDemande(s) })),
+      definirGarage: (garage) => set((s) => ({ garage, ...autreDemande(s) })),
       definirTaille: (taille) => set((s) => ({ taille, grand: taille === null && s.grand, ...autreDemande(s) })),
       avantCopie: null,
       reprendreCopie: (d) => {
         // Des mesures tapées sans être enregistrées cacheraient celles de la copie, et les écraseraient ensuite.
         useSaisies.setState({ mesures: {}, refus: null })
+        // Le tapis et la caisse d'avant ne sont plus ceux-là.
+        oublierTransformation()
         set((s) => {
           const apres = copie(d)
           return {
@@ -800,7 +806,7 @@ export const useMagasin = create<Etat>()(
             // Tout juste remis à neuf, l'appareil est vide : ce qui reste à rattraper, c'est ce qu'il y avait avant.
             avantCopie: { avant: s.avantCopie?.neuf && copieAnnulable(s) ? s.avantCopie.avant : gardees(s), apres },
             // Tout ce qui se déduisait des données d'avant repart de zéro.
-            atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, taille: null, horsDefi: null, essais: [], ouvert: null, montage: null, rangement: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null, plusAvant: [], caisseSupprimee: null,
+            atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, garage: false, taille: null, horsDefi: null, essais: [], ouvert: null, montage: null, rangement: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null, plusAvant: [], caisseSupprimee: null,
             propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
           }
         })
@@ -992,8 +998,15 @@ export const useMagasin = create<Etat>()(
           rangement: rangementDe(s.rangement, c)?.fini ? null : s.rangement,
         })),
       oublierMontage: () => set({ montage: null }),
-      preparerRangement: (c, elements, manque) => set({ rangement: commencerRangement(c, elements, manque) }),
-      noterRangement: (rangement) => set({ rangement }),
+      preparerRangement: (c, elements, manque, trous) => {
+        oublierTransformation()
+        set({ rangement: commencerRangement(c, elements, manque, trous) })
+      },
+      noterRangement: (rangement) => {
+        // Des rails sont retournés dans la caisse : le tapis n'est plus celui qu'on transformait.
+        if (rangement && (rangement.fini || rangement.faits.length > 0)) oublierTransformation()
+        set({ rangement })
+      },
       definirDecors: (c, liste) => set((s) => ({ decors: ecrireDecors(s.decors, encoder(c), liste, indexer(catalogue(s.cotes))) })),
     }),
     {
@@ -1021,6 +1034,7 @@ export const useMagasin = create<Etat>()(
         voulu: s.voulu,
         neufs: s.neufs,
         grand: s.grand,
+        garage: s.garage,
         taille: s.taille,
         graine: s.graine,
         dejaVus: s.dejaVus,

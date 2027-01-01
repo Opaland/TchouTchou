@@ -30,7 +30,7 @@ test('« Mes rails » donne les longueurs au centimètre, et dit d’où viennen
   await expect(note).not.toContainText('dixième')
   // Aucun réglage promis : il n'existe pas.
   await expect(note).not.toContainText(/Réglages|corrige/i)
-  await expect(page.locator('.note').filter({ hasText: 'aiguillages' })).toContainText('Les aiguillages à gauche et à droite sont pris tout droit pour l’instant')
+  await expect(page.locator('.note').filter({ hasText: 'aiguillages' })).toContainText('Les aiguillages à gauche et à droite sont pris tout droit par le train')
 })
 
 test('« Mes rails » range les vingt-trois pièces sous cinq sous-titres, rampe et pilier avec les ponts', async ({ page }) => {

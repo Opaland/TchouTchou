@@ -42,6 +42,13 @@ export function ADeux({ commencer }: { commencer: () => void }) {
   const equipe = useEquipe()
   const [saisie, setSaisie] = useState(() => CHAMPS.map((_, i) => equipe.prenoms[i] ?? ''))
   const [manque, setManque] = useState(false)
+  // Les prénoms changés ailleurs (un autre onglet, « Tout remettre à neuf ») passent dans les champs : « Jouer les rôles »
+  // ne rapporte pas ceux qu'on vient d'effacer.
+  const [suivis, setSuivis] = useState(equipe.prenoms)
+  if (suivis !== equipe.prenoms) {
+    setSuivis(equipe.prenoms)
+    setSaisie(CHAMPS.map((_, i) => equipe.prenoms[i] ?? ''))
+  }
   const volet = useRef<HTMLDetailsElement>(null)
   const refermer = () => {
     if (volet.current) volet.current.open = false

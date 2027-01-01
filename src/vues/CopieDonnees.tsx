@@ -5,6 +5,7 @@ import type { Donnees } from '../domaine/sauvegarde'
 import type { Effacee } from '../etat/decote'
 import { annulerAppuisLents, appuisLents, reprendreAppuisLents } from '../etat/appuisLents'
 import { annulerConforts, confortsEnPlus, lesConforts, reprendreConforts } from '../etat/conforts'
+import { useEquipe } from '../etat/equipe'
 import { copieAnnulable, useMagasin } from '../etat/magasin'
 import { annulerReprise, jeuACopier, lireJeu, reprendreJeu } from '../jeu/progression'
 import { effacerSauvegardes, remettreSauvegardes, sauvegardesDeCote, type Abimee } from './abimees'
@@ -151,6 +152,7 @@ export function CopieDonnees() {
 
   const ajouter = () => {
     if (!lue) return
+    useEquipe.getState().oublierAvant()
     const ici = useMagasin.getState()
     const quoi = apport(ici, completer(ici, lue.donnees))
     const { sansPlace, caissesSansPlace } = completerCopie(lue.donnees)
@@ -166,6 +168,8 @@ export function CopieDonnees() {
 
   const remplacer = () => {
     if (!lue) return
+    // Reprise juste après une remise à neuf, l'annuler ramène ce qu'il y avait avant elle : les prénoms aussi.
+    if (!(annulable && neuf)) useEquipe.getState().oublierAvant()
     reprendreCopie(lue.donnees)
     reprendreJeu(lue.jeu)
     reprendreAppuisLents(lue.appuisLents === true)
@@ -176,6 +180,7 @@ export function CopieDonnees() {
   }
 
   const toutANeuf = () => {
+    useEquipe.getState().mettreANeuf(Boolean(annulable && neuf))
     remettreANeuf()
     // Les étoiles du jeu et les réglages restent : rien d'une reprise d'avant ne doit s'annuler avec ceci.
     reprendreJeu(undefined)
@@ -348,6 +353,7 @@ export function CopieDonnees() {
                 annulerReprise()
                 annulerAppuisLents()
                 annulerConforts()
+                useEquipe.getState().rendre()
                 const quoi = dire(contenu(useMagasin.getState()))
                 direMessage(true, quoi ? `C’est annulé : cet appareil a retrouvé ${quoi}, et ses mesures.` : 'C’est annulé : cet appareil est de nouveau vide.', true)
               }}
@@ -372,7 +378,7 @@ export function CopieDonnees() {
           <h4 id="titre-neuf">{typo('Tout remettre à neuf ?')}</h4>
           <p>
             <strong>{typo(ici ? `Partiront : ${ici}.` : 'Il n’y a ni rail ni circuit gardé sur cet appareil.')}</strong>
-            {typo(' Partiront aussi le montage en cours et la mémoire des idées déjà vues.')}
+            {typo(' Partiront aussi le montage en cours, les prénoms du montage à deux et la mémoire des idées déjà vues.')}
           </p>
           <p>{typo('Resteront : les mesures des rails, les étoiles du jeu de la gare et les réglages.')}</p>
           <div className="actions">

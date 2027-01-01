@@ -4,9 +4,11 @@ import { nombreDeRails, type Catalogue, type Circuit } from '../domaine/circuit'
 import { signature, type OptionsSolveur } from '../domaine/solveur'
 import { chercherTransformation, type Geste, type Transformation } from '../domaine/transforme'
 import { appuisPoses } from '../domaine/validation'
+import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { direSurCircuit } from '../etat/titre'
+import { garderTransformation, oublierTransformation, transformationGardee } from '../etat/transformationGardee'
 import type { Demande, Reponse } from '../solveur.worker'
 import { useGardeVisible, useSansDoubleAppui } from './appui'
 import { useCaisseDesAppuis } from './caisse'
@@ -17,6 +19,7 @@ import { Picto } from './Picto'
 import { PlanTransforme } from './PlanTransforme'
 import { useTapis } from './sorties'
 import { typo } from './typo'
+import { useEcranAllume } from './veille'
 
 /** La phrase d'un geste : courte, pour un enfant à qui on la lit. */
 function direGeste({ genre, piece, appui }: Geste): string {
@@ -30,30 +33,33 @@ const rails = (n: number) => `${n} rail${n > 1 ? 's' : ''}`
 
 /**
  * « Transforme-le » : depuis le circuit monté, un autre qui laisse le plus de rails en place, puis le guide : on enlève,
- * puis on pose, pièce par pièce. Rien n'est gardé sur l'appareil : quitté en route, il se recommence.
+ * puis on pose, pièce par pièce. Quitté en route, le guide reprend à son geste.
  */
 export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; suivi: Circuit; cat: Catalogue; fermer: () => void }) {
   useRetour(true, fermer)
-  const { inventaire, cotes, piece, ecartes, ouvrir } = useMagasin()
+  const { inventaire, cotes, piece, ecartes, ouvrir, marquerMonte, preparerRangement } = useMagasin()
+  const tranquille = useJeuTranquille()
   const { rangement, monte } = useTapis(circuit, suivi, cat)
   const caisse = useCaisseDesAppuis(cat)
-  // `undefined` : on cherche ; `null` : rien trouvé. La recherche vaut pour la caisse à l'ouverture de l'écran.
-  const [trouve, setTrouve] = useState<Transformation | null | undefined>(undefined)
   const [demande] = useState(() => {
     const stock = { ...inventaire }
     // Une pièce introuvable au montage ne se redemande pas.
     for (const [id, n] of Object.entries(rangement?.manque ?? {})) if (stock[id] !== undefined) stock[id] = Math.max(0, stock[id] - n)
     const options: OptionsSolveur = { graine: 1, essais: 2500, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, ecartes: ecartes.map(signature) }
-    return { numero: 0, inventaire: stock, cotes, options, transforme: monte, appuis: caisse } satisfies Demande
+    return { numero: 0, inventaire: stock, cotes, options, transforme: monte, appuis: caisse, trous: rangement?.trous } satisfies Demande
   })
+  const [reprise] = useState(() => transformationGardee(monte, rangement?.trous ?? [], { cat, inventaire: demande.inventaire, appuis: caisse }))
+  // `undefined` : on cherche ; `null` : rien trouvé. La recherche vaut pour la caisse à l'ouverture de l'écran.
+  const [trouve, setTrouve] = useState<Transformation | null | undefined>(reprise?.transformation)
   useEffect(() => {
+    if (reprise) return
     let ouvrier: Worker | null = null
     let parti = false
     const finir = (t: Transformation | null) => {
       ouvrier?.terminate()
       if (!parti) setTrouve(t)
     }
-    const secours = () => finir(chercherTransformation(demande.transforme, demande.inventaire, cat, demande.options, demande.appuis))
+    const secours = () => finir(chercherTransformation(demande.transforme, demande.inventaire, cat, demande.options, demande.appuis, demande.trous))
     try {
       ouvrier = new Worker(new URL('../solveur.worker.ts', import.meta.url), { type: 'module' })
       ouvrier.onmessage = (e: MessageEvent<Reponse>) => finir(e.data.resultat as Transformation | null)
@@ -66,10 +72,13 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
       parti = true
       ouvrier?.terminate()
     }
-  }, [demande, cat])
+  }, [demande, cat, reprise])
 
   /** -1 : l'aperçu ; puis le rang du geste ; au bout, le nombre de gestes. */
-  const [geste, setGeste] = useState(-1)
+  const [geste, setGeste] = useState(reprise?.geste ?? -1)
+  useEffect(() => {
+    if (trouve && geste >= 0) garderTransformation(monte, rangement?.trous ?? [], trouve, geste)
+  }, [trouve, geste, monte, rangement])
   const garde = useGardeVisible()
   const sansDouble = useSansDoubleAppui()
   const total = trouve?.pas.length ?? 0
@@ -105,29 +114,7 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
     bas.current?.firstElementChild?.scrollIntoView({ block: 'nearest' })
   }, [geste])
   // Les mains sont sur les rails : l'écran reste allumé.
-  useEffect(() => {
-    let parti = false
-    let verrou: WakeLockSentinel | undefined
-    const prendre = async () => {
-      try {
-        const v = await navigator.wakeLock?.request('screen')
-        if (parti) void v?.release()
-        else verrou = v
-      } catch {
-        // Refusé (batterie faible, navigateur ancien) : le guide marche quand même.
-      }
-    }
-    const auRetour = () => {
-      if (document.visibilityState === 'visible') void prendre()
-    }
-    void prendre()
-    document.addEventListener('visibilitychange', auRetour)
-    return () => {
-      parti = true
-      document.removeEventListener('visibilitychange', auRetour)
-      void verrou?.release()
-    }
-  }, [])
+  useEcranAllume()
 
   const aller = (rang: number, instant: number) => {
     if (garde.tropTot(instant, false)) return
@@ -135,8 +122,18 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
     setGeste(rang)
   }
 
+  /** Tous les gestes faits, le nouveau circuit est sur le tapis : il se note monté, comme au bout du guide (issue 1084). */
+  const voir = (nouveau: Circuit) => {
+    // La fiche d'abord : ouvrir efface le bravo, qu'on veut voir avec son « Annuler ».
+    ouvrir(nouveau)
+    // « Jeu tranquille » : ni drapeau ni fête, mais c'est lui qu'on rangera.
+    if (tranquille) preparerRangement(nouveau, nouveau.elements, {})
+    else marquerMonte(nouveau, { elements: nouveau.elements, manque: {} })
+  }
+
   return (
-    <section className={courant ? 'page fiche transforme en-geste' : 'page fiche transforme'}>
+    // L'aperçu tient à l'écran, « C'est parti » compris, même sur un petit téléphone (issue 1083).
+    <section className={`page fiche transforme${courant ? ' en-geste' : trouve && geste < 0 ? ' avant-gestes' : ''}`}>
       <div className="haut-montage">
         <button type="button" className="retour" onClick={fermer}>
           <Icone nom="retour" />
@@ -193,7 +190,16 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
           </button>
         )}
         {fini && (
-          <button type="button" className="bouton principal" aria-disabled={garde.eteint || undefined} onClick={(e) => !garde.tropTot(e.timeStamp) && ouvrir(trouve!.circuit)}>
+          <button
+            type="button"
+            className="bouton principal"
+            aria-disabled={garde.eteint || undefined}
+            onClick={(e) => {
+              if (garde.tropTot(e.timeStamp)) return
+              oublierTransformation()
+              voir(trouve!.circuit)
+            }}
+          >
             <Icone nom="locomotive" />
             Voir le nouveau circuit
           </button>

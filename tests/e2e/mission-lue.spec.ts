@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { semerAuPremierChargement } from './memoire'
+import { passerLePlateau } from './entree'
 
 /** La mission sans savoir lire, sans appui de trop, et en « Jeu tranquille » (retouches après l'audit de la 1.16). */
 
@@ -126,6 +127,7 @@ test('jeu tranquille : au bout du guide, mission et rangement s’offrent, sans 
   await ouvrir(page, { ...ETAT, favoris: [{ circuit: CIRCUIT, ajoute: 1 }] })
   await expect(page.locator('.apres-montage')).toHaveCount(0)
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   for (let i = 0; i < 12; i++) {
     await expect(page.locator('.rang')).toHaveText(`Pièce ${i + 1} sur 12`)
     await expect(page.locator('.apres-montage')).toHaveCount(0)
@@ -133,7 +135,7 @@ test('jeu tranquille : au bout du guide, mission et rangement s’offrent, sans 
   }
   await expect(page.getByRole('heading', { name: /^Circuit terminé/ })).toBeVisible()
   // Arrivés sous le doigt qui disait la dernière pièce, les choix attendent un instant ; ils viennent sous la sortie.
-  await expect(page.locator('.apres-montage button')).toHaveText(['Donne-moi une mission', /^Transforme-le$/, 'Ranger les pièces'])
+  await expect(page.locator('.apres-montage button')).toHaveText(['Donne-moi une mission', /^Transforme-le$/, 'Ranger les pièces', 'On arrête'])
   const etat = await garde(page)
   expect(etat.rangement.manque).toEqual({ 'droite-courte': 1 })
   expect(etat.favoris.map((f: { monte?: object }) => f.monte)).toEqual([undefined])
@@ -168,6 +170,7 @@ test('jeu tranquille : revenu en arrière au bout du guide, le circuit n’est p
   await tranquille(page)
   await ouvrir(page, { ...ETAT, favoris: [{ circuit: CIRCUIT, ajoute: 1 }] })
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   for (let i = 0; i < 12; i++) {
     await expect(page.locator('.rang')).toHaveText(`Pièce ${i + 1} sur 12`)
     await bouton(page, 'Pièce posée').click()
@@ -184,6 +187,7 @@ test('jeu tranquille : des rails échangés au guide sont ceux qu’on range', a
   await tranquille(page)
   await ouvrir(page, { inventaire: { ...CAISSE, 'courbe-petite': 2 }, favoris: [{ circuit: CIRCUIT, ajoute: 1 }] })
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   await bouton(page, 'Je ne la trouve pas').click()
   await page.waitForTimeout(500)
   await bouton(page, 'J’échange').click()

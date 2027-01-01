@@ -5,7 +5,7 @@ import { echantillonner, emprise, type Catalogue, type Circuit, type Element } f
 import * as formes from '../../src/domaine/formes'
 import { MAX_PIECES } from '../../src/domaine/partage'
 import { catalogue, COTES_BRIO, COTES_DEFAUT, indexer, inventaireDepuisCoffrets, totalVoie, type Inventaire } from '../../src/domaine/pieces'
-import { difficulte, ECART_JUMEAUX, proposer, retenir, signature, squelette, tailleDuCache, type Memoire, type Proposition } from '../../src/domaine/solveur'
+import { difficulte, ECART_JUMEAUX, proposer, retenir, signature, squelette, calculsDeSquelette, tailleDuCache, type Memoire, type Proposition } from '../../src/domaine/solveur'
 import * as validation from '../../src/domaine/validation'
 import { seCroise, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
 import { useMagasin } from '../../src/etat/magasin'
@@ -159,15 +159,16 @@ describe('variété avec une caisse de 500 rails', () => {
     const alea = creerAlea(5)
     const dejaVus = Array.from({ length: 150 }, () => Array.from({ length: 300 }, () => 'GDgdLC'[entier(alea, 0, 5)]).join(''))
     const inv = { 'courbe-grande': 8 }
-    const duree = () => {
-      const debut = performance.now()
-      proposer(inv, cat, { graine: 1, essais: 10, nombre: 6, largeur: 40, dejaVus })
-      return performance.now() - debut
-    }
-    const premiere = duree()
-    const suivantes = Math.min(duree(), duree(), duree())
+    const appui = () => proposer(inv, cat, { graine: 1, essais: 10, nombre: 6, largeur: 40, dejaVus })
+    // Compté et non chronométré : sur une machine lente, quelques millisecondes de bruit faisaient mentir la durée.
+    const avant = calculsDeSquelette()
+    appui()
+    const premier = calculsDeSquelette()
+    expect(premier - avant).toBeGreaterThanOrEqual(150)
+    appui()
+    appui()
+    expect(calculsDeSquelette()).toBe(premier)
     expect(tailleDuCache()).toBeGreaterThanOrEqual(150)
-    expect(suivantes).toBeLessThan(premiere / 3)
   })
 
   it('le cache des squelettes ne grossit pas sans fin', () => {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver, deuxAppuis, jeNeLaTrouvePas } from './entree'
+import { arriver, deuxAppuis, jeNeLaTrouvePas, passerLePlateau } from './entree'
 import { ecrireMemoire } from './memoire'
 
 /** Une caisse, un lot d'idées à l'écran. */
@@ -28,6 +28,7 @@ test('retour depuis le guide : on revient à la fiche, puis aux idées, et le gu
   await idees(page)
   await page.getByRole('button', { name: 'Ouvrir le circuit Le petit tour' }).click()
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await page.getByRole('button', { name: 'Pièce posée' }).click()
   await expect(page.getByText(/Pièce 2 sur/)).toBeVisible()
   await page.waitForTimeout(500)
@@ -61,6 +62,7 @@ test('le guide reprend à sa pièce après un rechargement, et « Recommencer au
   await page.locator('.idee').first().getByRole('button', { name: /^Garder/ }).click()
   await ouvrirPremier(page)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   for (let i = 0; i < 3; i++) {
     await page.getByRole('button', { name: 'Pièce posée' }).click()
     await expect(page.getByText(new RegExp(`Pièce ${i + 2} sur`))).toBeVisible()
@@ -154,6 +156,7 @@ test('retour en plein écran : on quitte le plein écran, pas la fiche', async (
 test('un second lien ouvert pendant le guide de montage montre son circuit', async ({ page }) => {
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await page.evaluate(() => { window.location.hash = '#circuit=LGGGGLGGGG&nom=Ovale' })
   await expect(page.getByRole('heading', { name: 'Ovale' })).toBeVisible()
   await page.goBack()
@@ -175,12 +178,14 @@ test('l’écran reste allumé pendant le montage, et le verrou est rendu en qui
   await ouvrirPremier(page)
   expect((await verrous()).pris).toBe(0)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await expect.poll(async () => (await verrous()).pris).toBe(1)
   expect((await verrous()).rendus).toBe(0)
   await page.getByRole('button', { name: 'Quitter le montage' }).click()
   await expect.poll(async () => (await verrous()).rendus).toBe(1)
   // Par le bouton retour du téléphone aussi.
   await page.getByRole('button', { name: /Monter ce circuit|Reprendre le montage/ }).click()
+  await passerLePlateau(page)
   await expect.poll(async () => (await verrous()).pris).toBe(2)
   await page.goBack()
   await expect.poll(async () => (await verrous()).rendus).toBe(2)

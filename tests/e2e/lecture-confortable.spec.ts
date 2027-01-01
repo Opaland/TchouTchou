@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { caisses50 } from '../unit/caisses'
 import { semerAChaqueChargement } from './memoire'
 import { ouvrirReglages } from './porte'
+import { passerLePlateau } from './entree'
 
 /** « Lecture confortable » : fond crème, gris très foncé, lettres et lignes espacées, sur tous les écrans, sans éclair ni débordement. */
 
@@ -45,6 +46,7 @@ const ECRANS: Array<[string, (page: Page) => Promise<void>]> = [
   ['Le guide', async (page) => {
     await fiche(page)
     await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+    await passerLePlateau(page)
   }],
   ['Décorer', async (page) => {
     await fiche(page)

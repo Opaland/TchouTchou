@@ -292,10 +292,11 @@ interface Obstacle {
  * sa boîte englobante : un circuit peut contourner un meuble.
  * Déterministe : préfère ne pas tourner, puis rester près du centre, puis une
  * position de la grille à une position collée à un meuble. `rotations` : les sens essayés, tous d'ordinaire.
+ * `aussi` : de la voie hors du circuit (une voie de garage), qui doit tenir avec lui.
  */
-export function placer(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVoie: number, rotations = ROTATIONS): PoseCircuit | null {
+export function placer(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVoie: number, rotations = ROTATIONS, aussi: ReadonlyArray<{ x: number; y: number }> = []): PoseCircuit | null {
   if (circuit.elements.length === 0) return null
-  const pts = echantillonner(circuit, cat, PAS_VOIE)
+  const pts = [...echantillonner(circuit, cat, PAS_VOIE), ...aussi]
   const n = pts.length
   const r = largeurVoie / 2
   // Entre deux points, le bord de la voie dépasse un peu des disques : on garde cette flèche en marge.
@@ -314,7 +315,7 @@ export function placer(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVo
   // Un circuit fait de deux moitiés identiques se retrouve tel quel après un demi-tour : inutile de l'essayer deux fois.
   const e = circuit.elements
   const moitie = e.length / 2
-  const symetrique = e.length % 2 === 0 && e.every((x, i) => i >= moitie || (x.piece === e[i + moitie]!.piece && (x.sens ?? 1) === (e[i + moitie]!.sens ?? 1)))
+  const symetrique = aussi.length === 0 && e.length % 2 === 0 && e.every((x, i) => i >= moitie || (x.piece === e[i + moitie]!.piece && (x.sens ?? 1) === (e[i + moitie]!.sens ?? 1)))
 
   for (const rotation of rotations) {
     if (symetrique && rotation >= 180 && rotations.length > 1) continue

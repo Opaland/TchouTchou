@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test'
+import { passerLePlateau } from './entree'
 
 /** Au bout du guide, le bravo se voit sans lire : un fond jaune et une locomotive, comme à l'atelier (issue 498). */
 test('le cadre « Circuit terminé » a son image et son fond jaune, train en marche compris', async ({ page }) => {
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   for (let i = 0; i < 8; i++) {
     await expect(page.locator('.rang')).toHaveText(`Pièce ${i + 1} sur 8`)
     // Le guide ignore un appui trop rapproché du précédent.
@@ -23,6 +25,7 @@ test('le cadre « Circuit terminé » a son image et son fond jaune, train en ma
 test('au bout du guide, le train du plan roulant : le drapeau de la fête est au milieu, sans vide à sa droite', async ({ page }) => {
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   for (let i = 0; i < 8; i++) {
     await expect(page.locator('.rang')).toHaveText(`Pièce ${i + 1} sur 8`)
     await page.waitForTimeout(500)
@@ -41,6 +44,7 @@ test('au bout du guide, le train du plan roulant : le drapeau de la fête est au
 test('après « On l’a monté ! », le cadre de la fête reste jaune (issue 686)', async ({ page }) => {
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   for (let i = 0; i < 8; i++) {
     await expect(page.locator('.rang')).toHaveText(`Pièce ${i + 1} sur 8`)
     await page.waitForTimeout(500)
@@ -58,6 +62,7 @@ test('après « On l’a monté ! », le cadre de la fête reste jaune (issue 68
 test('pièces manquantes : le cadre a aussi son image (issue 686)', async ({ page }) => {
   await page.goto('/#circuit=GGGGGGGG&nom=Rond')
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   for (let i = 0; i < 8; i++) {
     await expect(page.locator('.rang')).toHaveText(`Pièce ${i + 1} sur 8`)
     await page.waitForTimeout(500)

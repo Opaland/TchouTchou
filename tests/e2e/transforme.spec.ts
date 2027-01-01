@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver, remplirCaisse } from './entree'
+import { arriver, jeNeLaTrouvePas, passerLePlateau, remplirCaisse } from './entree'
 
 const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true })
 const images = process.env.IMAGES_TRANSFORME
@@ -73,6 +73,10 @@ test('« Transforme-le » : on enlève puis on pose, rail par rail, jusqu’au n
   await voir.click()
   await expect(page.locator('.fiche h1')).not.toHaveText('Le petit tour')
   await expect(bouton(page, 'Monter ce circuit')).toBeVisible()
+  // Il est monté : marqué sans retaper « On l'a monté ! », on peut le transformer à son tour (issue 1084).
+  await expect(page.getByText('Bravo, tu l’as monté !')).toBeVisible()
+  await bouton(page, 'Transforme-le').click()
+  await expect(page.getByRole('heading', { name: 'Transforme-le', level: 1 })).toBeFocused()
 })
 
 test('à 320 px et texte à 200 %, rien ne déborde et les boutons gardent 60 px ; le retour ramène à son bouton', async ({ page }) => {
@@ -160,3 +164,93 @@ for (const [largeur, hauteur] of [[320, 568], [700, 390], [390, 700]] as const) 
     }
   })
 }
+
+test('un rail introuvable au montage n’est pas compté comme posé sur le tapis', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page)
+  await page.goto('/#circuit=GGGGLGGGGL&nom=Essai')
+  await page.reload()
+  await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
+  const pose = bouton(page, 'Pièce posée')
+  const suite = async () => {
+    await expect(pose).not.toHaveAttribute('aria-disabled', 'true')
+  }
+  await suite()
+  await jeNeLaTrouvePas(page)
+  for (let i = 2; i <= 10; i++) {
+    await expect(page.locator('.montage .etape .rang')).toHaveText(`Pièce ${i} sur 10`)
+    await suite()
+    await pose.click()
+  }
+  await expect(bouton(page, 'On l’a monté !')).not.toHaveAttribute('aria-disabled', 'true')
+  await bouton(page, 'On l’a monté !').click()
+  // Un double appui sur « On l’a monté ! » ne choisit pas la suite : on attend, comme une main.
+  await page.waitForTimeout(1500)
+  await bouton(page, 'Transforme-le').click()
+  const resume = page.locator('.transforme .consigne')
+  await expect(resume).toHaveText(/^Laisse \d+\srails? en place/)
+  const [gardes, enleves] = (await resume.textContent())!.match(/\d+/g)!.map(Number) as [number, number]
+  // Neuf rails sur le tapis, pas dix : la place restée vide ne se laisse ni ne s'enlève.
+  expect(gardes + enleves).toBe(9)
+})
+
+test('quitter ou recharger en route : la transformation reprend à son geste', async ({ page }) => {
+  await monter(page)
+  await bouton(page, 'Transforme-le').click()
+  await bouton(page, 'C’est parti').click()
+  const rang = page.locator('.transforme .rang').first()
+  const fait = bouton(page, 'C’est fait')
+  await expect(fait).not.toHaveAttribute('aria-disabled')
+  await fait.click()
+  await expect(rang).toHaveText(/^Geste 2 sur \d+$/)
+  const geste = (await rang.textContent())!
+  await page.getByRole('button', { name: 'Retour au circuit' }).click()
+  await bouton(page, 'Transforme-le').click()
+  await expect(rang).toHaveText(geste)
+  await page.reload()
+  await bouton(page, 'Transforme-le').click()
+  await expect(rang).toHaveText(geste)
+})
+
+for (const [largeur, hauteur] of [[320, 568], [390, 700], [700, 390]] as const) {
+  test(`à ${largeur} × ${hauteur}, « C’est parti » se voit dès l’ouverture, avec le plan et ce qui va changer (issue 1083)`, async ({ page }, info) => {
+    await monter(page)
+    await bouton(page, 'Transforme-le').click()
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    const parti = bouton(page, 'C’est parti')
+    await expect(page.locator('.transforme .consigne')).toHaveText(/^Laisse /)
+    await page.screenshot({ path: info.outputPath('apercu.png') })
+    await expect(parti).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.transforme .consigne')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('heading', { name: 'Transforme-le', level: 1 })).toBeInViewport({ ratio: 1 })
+    expect((await page.locator('.plan-transforme').boundingBox())!.height).toBeGreaterThanOrEqual(150)
+    expect((await parti.boundingBox())!.height).toBeGreaterThanOrEqual(60)
+  })
+}
+
+test('« Jeu tranquille » : le nouveau circuit n’a pas de drapeau, mais c’est lui qu’on range (issue 1084)', async ({ page }) => {
+  await monter(page)
+  await page.evaluate(() => localStorage.setItem('tchoutchou-jeu-tranquille-v1', 'oui'))
+  await page.reload()
+  await bouton(page, 'Transforme-le').click()
+  await bouton(page, 'C’est parti').click()
+  const fait = bouton(page, 'C’est fait')
+  const rang = page.locator('.transforme .rang').first()
+  await expect(rang).toHaveText(/^Geste 1 sur \d+$/)
+  const total = Number((await rang.textContent())!.match(/\d+$/)![0])
+  for (let i = 1; i <= total; i++) {
+    await expect(rang).toHaveText(`Geste ${i} sur ${total}`)
+    await expect(fait).not.toHaveAttribute('aria-disabled')
+    await fait.click()
+  }
+  const voir = bouton(page, 'Voir le nouveau circuit')
+  await expect(voir).not.toHaveAttribute('aria-disabled')
+  await voir.click()
+  const etat = await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state)
+  expect(etat.favoris).toHaveLength(1)
+  await expect(page.getByText('Bravo, tu l’as monté !')).toHaveCount(0)
+  expect(etat.rangement.circuit).not.toBe(null)
+  // Les lettres du nouveau circuit, une par rail : dix, contre huit au petit tour.
+  expect(etat.rangement.circuit).toHaveLength(10)
+})

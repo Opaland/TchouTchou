@@ -27,6 +27,7 @@ import { useTunnelsALaMain } from './Decorer'
 import { BoutonInventer } from './BoutonInventer'
 import { BoutonDefis } from './Defis'
 import { Icone } from './Icone'
+import { garagePossible } from '../domaine/garage'
 import { allerAuBilan, Bilan, Contient, DemandeAjustee, direAvecLeRail, JeVeux, RienAvecDemande, RienDeCetteTaille, type Explication, revoirLesMontes } from './JeVeux'
 import { MaPiece } from './MaPiece'
 import { Notes, TriIdees } from './NotesCircuit'
@@ -72,6 +73,8 @@ interface CarteIdee {
   vedette: boolean
   /** « Je veux… », bornée à la caisse. */
   demande: Voulu
+  /** « Avec une voie de garage » : la carte le dit. */
+  garage: boolean
   /** Idées rangées : chaque carte dit alors sa longueur et ses notes. Sinon la première seule porte ses notes, pour des cartes courtes. */
   tri: Tri
   /** Vrai s'il faut ignorer cet appui sur le plan : le focus vient d'y arriver, et la touche servait à autre chose. */
@@ -82,7 +85,7 @@ interface CarteIdee {
 // Sur une petite carte, à la taille de la vedette, la locomotive ne faisait que 12 × 7 px.
 const POSE = { roule: false, gabarit: 0.075 }
 
-function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, demande, tri, ignore }: CarteIdee) {
+function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, demande, garage, tri, ignore }: CarteIdee) {
   const { basculerFavori, ouvrir, oublies, favoris, montage, rangement } = useMagasin()
   // Gardé puis retourné, le circuit s'ouvre retourné : sa carte le dessine donc ainsi.
   const p = useMemo(() => ({ ...idee, circuit: duBonCote({ favoris, montage, rangement }, idee.circuit) }), [idee, favoris, montage, rangement])
@@ -138,7 +141,7 @@ function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, dema
           {(vedette || tri !== 'ordre') && <Notes court circuit={p.circuit} cat={cat} />}
         </div>
         {estCeluiDeLaBoite(p.circuit) && <p className="de-la-boite">Le huit dessiné sur la boîte</p>}
-        <Contient circuit={p.circuit} cat={cat} demande={demande} />
+        <Contient circuit={p.circuit} cat={cat} demande={demande} garage={garage} />
         {monte ? <MarqueMonte monte={monte} court /> : p.dejaVue ? <span className="marque">Déjà vu</span> : null}
         {garde && garde.circuit.nom !== p.etiquette && <p className="deja-garde">{typo(`Déjà gardé : ${garde.circuit.nom}`)}</p>}
         {piece && <DansLaPiece compact circuit={p.circuit} cat={cat} piece={piece} largeur={largeur} />}
@@ -231,6 +234,7 @@ export function Idees() {
   const voulu = useMagasin((s) => s.voulu)
   const neufs = useMagasin((s) => s.neufs)
   const grand = useMagasin((s) => s.grand)
+  const garage = useMagasin((s) => s.garage)
   const tailleDemandee = useMagasin((s) => s.taille)
   const pieceVenue = useMagasin((s) => s.pieceVenue)
   // « Ma pièce » est dans le magasin : on la retrouve après un rechargement (issue 177).
@@ -288,9 +292,10 @@ export function Idees() {
   // Sans caisse, « Je veux… » n'est pas là : sa case ne doit pas agir en cachette.
   const jamaisMontes = neufs && !essai
   const leplusGrand = grand && !essai
+  const avecGarage = garage && !essai && garagePossible(inventaire)
   const tailleVoulue = essai ? null : tailleDemandee
   // Une demande, de pièces ou de taille : c'est elle, peut-être, qui vide l'écran.
-  const filtre = exige || tailleVoulue !== null
+  const filtre = exige || avecGarage || tailleVoulue !== null
   // Ce que le moteur ne doit pas proposer du tout : les écartés et, à la demande, tout ce qui a déjà été monté.
   const bannis = useMemo(() => ({ ecartes: ecartes.map(signature), montes: jamaisMontes ? formesMontees(favoris, montesRetires) : [] }), [ecartes, jamaisMontes, favoris, montesRetires])
   const desBannis = bannis.ecartes.length + bannis.montes.length > 0
@@ -314,6 +319,7 @@ export function Idees() {
       piece: piece ?? undefined,
       voulu: exige ? demande : undefined,
       grand: leplusGrand,
+      garage: avecGarage,
       taille: tailleVoulue ?? undefined,
       // Lu au moment de chercher : ce qui a déjà été montré ne revient pas, et
       // les circuits déjà montés sont ceux qui attendent le plus longtemps.
@@ -322,7 +328,7 @@ export function Idees() {
       recentes: essai ? useMagasin.getState().memoireEssai.recentes : useMagasin.getState().recentes,
       ...bannis,
     }),
-    [essai, cotes, piece, demande, exige, leplusGrand, tailleVoulue, bannis],
+    [essai, cotes, piece, demande, exige, leplusGrand, avecGarage, tailleVoulue, bannis],
   )
 
   const chercher = useCallback(
@@ -383,7 +389,8 @@ export function Idees() {
   const sansIdee = propositions !== null && propositions.length === 0 && !edition
   useEffect(() => {
     // Sans pièce dessinée, ni demande, ni circuit écarté, seule la caisse peut être en cause : rien à chercher.
-    if (!sansIdee || (!piece && !filtre && !desBannis)) return
+    // Avec une voie de garage, on ne cherche pas quoi changer : on propose de s'en passer.
+    if (!sansIdee || avecGarage || (!piece && !filtre && !desBannis)) return
     const options: OptionsSolveur = { graine, essais: filtre ? 2500 : 800, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, voulu: exige ? demande : undefined, taille: tailleVoulue ?? undefined, grand: leplusGrand, ...bannis }
     const finir = (e: Cause | Explication) => setCause({ inventaire, graine, piece, demande, taille: tailleVoulue, ...(typeof e === 'string' ? { cause: e, proche: {} } : e) })
     const secours = () => finir(filtre ? expliquer(caisse, cat, options) : diagnostiquer(caisse, cat, options))
@@ -397,14 +404,14 @@ export function Idees() {
       secours()
     }
     return () => w?.terminate()
-  }, [sansIdee, inventaire, piece, graine, cotes, caisse, cat, demande, exige, filtre, tailleVoulue, leplusGrand, bannis, desBannis])
+  }, [sansIdee, inventaire, piece, graine, cotes, caisse, cat, demande, exige, filtre, tailleVoulue, leplusGrand, bannis, desBannis, avecGarage])
 
   if (edition) return <MaPiece key={pieceVenue} fermer={fermer} />
 
   // Rien ne tient : tant qu'on ne sait pas pourquoi, on cherche encore, sans phrase provisoire.
   const trouvee = cause?.inventaire === inventaire && cause.graine === graine && cause.piece === piece && cause.demande === demande && cause.taille === tailleVoulue ? cause : null
   const pourquoi: Cause | null = !sansIdee ? null : !piece && !filtre && !desBannis ? 'caisse' : (trouvee?.cause ?? null)
-  const cherche = propositions === null || (sansIdee && pourquoi === null)
+  const cherche = propositions === null || (sansIdee && !avecGarage && pourquoi === null)
 
   // Demandé le plus grand, et même le premier laisse plus du quart de la caisse : on le dit, et ce qui limite.
   const bride = leplusGrand && !cherche && idees.length > 0 && laisseDeCote(idees.map((i) => i.p.rails), rails)
@@ -491,6 +498,24 @@ export function Idees() {
           </span>
           <p>On essaie des centaines de circuits…</p>
         </div>
+      ) : sansIdee && avecGarage ? (
+        <div className="rien">
+          <p className="avis" role="status">
+            {typo(`Avec vos rails, je n’ai pas trouvé de circuit avec une voie de garage${exige || tailleVoulue !== null ? ' et tout ce que vous demandez' : ''}${piece ? ', qui tienne dans cette pièce' : ''}.`)}
+          </p>
+          <div className="actions">
+            <button
+              type="button"
+              className="bouton principal"
+              onClick={() => {
+                useMagasin.getState().definirGarage(false)
+                allerAuBilan()
+              }}
+            >
+              Chercher sans voie de garage
+            </button>
+          </div>
+        </div>
       ) : pourquoi === 'demande' ? (
         <RienAvecDemande demande={demande} proche={trouvee?.proche ?? {}} grand={trouvee?.grand} dansLaPiece={Boolean(piece)} />
       ) : pourquoi === 'nombre' && tailleVoulue !== null ? (
@@ -563,6 +588,7 @@ export function Idees() {
                 // La boîte est pleine : « Garder » le dit ici, près de la carte touchée, au lieu de ne rien faire.
                 plein={marquage?.sens === 'plein' && marquage.id === p.circuit.id}
                 demande={demande}
+                garage={avecGarage}
                 tri={tri}
                 ignore={ignore}
               />

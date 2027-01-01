@@ -1,4 +1,4 @@
-import { arriver, recharger, remplirCaisse, deuxAppuis } from './entree'
+import { arriver, recharger, remplirCaisse, deuxAppuis, passerLePlateau } from './entree'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { semerAuPremierChargement } from './memoire'
 
@@ -80,6 +80,7 @@ test('inventer un circuit pièce par pièce, le nommer et le garder', async ({ p
   await page.getByRole('button', { name: 'En relief' }).click()
   await expect(page.locator('canvas')).toHaveAttribute('data-vue', 'ensemble')
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await expect(page.getByText('Pièce 1 sur 12')).toBeVisible()
   await page.getByRole('button', { name: 'Quitter le montage' }).click()
 

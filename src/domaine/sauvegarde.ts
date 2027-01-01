@@ -93,6 +93,8 @@ export interface Donnees {
   neufs: boolean
   /** « Le plus grand circuit possible » est demandé. */
   grand: boolean
+  /** « Avec une voie de garage » est demandé. */
+  garage: boolean
   /** « Environ 30 rails » : la taille demandée, ou `null`. Absente des anciennes sauvegardes. */
   taille: number | null
   /** Les cotes ne sont plus celles de départ d'avant le 27/12/2026, jamais mesurées. */
@@ -159,6 +161,7 @@ export const DONNEES_DEFAUT: Donnees = {
   voulu: {},
   neufs: false,
   grand: false,
+  garage: false,
   taille: null,
   cotesRevues: true,
   graine: 1,
@@ -384,6 +387,7 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     voulu: assainirVoulu(o.voulu),
     neufs: o.neufs === true,
     grand: o.grand === true,
+    garage: o.garage === true,
     // « Le plus grand » et une taille ne vont pas ensemble.
     taille: o.grand === true ? null : assainirTaille(o.taille),
     graine: typeof o.graine === 'number' && Number.isInteger(o.graine) && o.graine >= 1 && o.graine < 1e9 ? o.graine : 1,

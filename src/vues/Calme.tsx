@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { ecrirePreferences, lirePreferences, type Famille, type PreferencesTrain, type Volume } from '../etat/preferences'
 import { garderAppuisLents, useAppuisLents } from '../etat/appuisLents'
+import { useSansJeu, useSansRelief } from '../etat/pause'
 import { typo } from './typo'
 
-const FAMILLES: { id: Famille; nom: string; aide: string }[] = [
-  { id: 'train', nom: 'Les bruits du train', aide: 'Moteur, roues, avertisseur, clochettes, gare, et les bruits du jeu.' },
-  { id: 'voix', nom: 'Les voix', aide: 'La vache, les canards, la phrase dite à la porte des grands, et le guide de montage lu tout haut.' },
+const FAMILLES: { id: Famille; nom: string; aide: string; sansJeu?: string }[] = [
+  { id: 'train', nom: 'Les bruits du train', aide: 'Moteur, roues, avertisseur, clochettes, gare, et les bruits du jeu.', sansJeu: 'Moteur, roues, avertisseur, clochettes et gare.' },
+  { id: 'voix', nom: 'Les voix', aide: 'La vache, les canards, la phrase dite à la porte des grands, et tout ce qui se lit tout haut : le guide de montage, le rangement, la mission…' },
   { id: 'ambiance', nom: 'L’ambiance', aide: 'Les oiseaux, les grillons et le moulin.' },
 ]
 const VOLUMES: { id: Volume; nom: string }[] = [
@@ -23,6 +24,9 @@ const MOUVEMENTS = [
 export function Calme() {
   const [prefs, setPrefs] = useState(lirePreferences)
   const lents = useAppuisLents((s) => s.lents)
+  // Le relief ou « Chef de gare » en pause (issue 1078) : on n'en parle plus (issue 1087).
+  const relief = !useSansRelief()
+  const jeu = !useSansJeu()
   // L'appareil demande moins d'animations : il passe avant les réglages d'ici.
   const [reduit] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const garder = (changement: Partial<PreferencesTrain>) => {
@@ -36,7 +40,7 @@ export function Calme() {
       {FAMILLES.map((f) => (
         <fieldset key={f.id}>
           <legend>{f.nom}</legend>
-          <p className="note">{typo(f.aide)}</p>
+          <p className="note">{typo(!jeu && f.sansJeu ? f.sansJeu : f.aide)}</p>
           <div className="choix">
             {VOLUMES.map((v) => (
               <label key={v.id}>
@@ -56,8 +60,19 @@ export function Calme() {
             {m.nom}
           </label>
         ))}
-        <p className="note">{typo('Sans « Le train tressaute », à la fin d’un niveau de « Chef de gare », le train ne fait pas de tour et personne ne saute ; et le paysage en relief ne réserve pas de surprise.')}</p>
-        <p className="note">{typo('Mal au cœur dans la locomotive ? Le bouton « Vue douce », l’escargot près du klaxon, ralentit le train et tient l’horizon droit. Il vaut aussi pour le mode casque.')}</p>
+        {(jeu || relief) && (
+          <p className="note">
+            {typo(
+              `Sans « Le train tressaute », ${[
+                jeu && 'à la fin d’un niveau de « Chef de gare », le train ne fait pas de tour et personne ne saute',
+                relief && 'le paysage en relief ne réserve pas de surprise',
+              ]
+                .filter(Boolean)
+                .join(' ; et ')}.`,
+            )}
+          </p>
+        )}
+        {relief && <p className="note">{typo('Mal au cœur dans la locomotive ? Le bouton « Vue douce », l’escargot près du klaxon, ralentit le train et tient l’horizon droit. Il vaut aussi pour le mode casque.')}</p>}
       </fieldset>
       <fieldset>
         <legend>Toucher l’écran</legend>

@@ -13,6 +13,8 @@ export interface Rangement {
   adapte?: string
   /** Les pièces que le guide n'a pas trouvées : elles ne sont pas sur le tapis. */
   manque?: Inventaire
+  /** Les rangs, dans le circuit monté, des rails restés introuvables : sur le tapis, leur place est vide. */
+  trous?: number[]
   /** Les sortes déjà remises dans la caisse. */
   faits: string[]
   /** « C'est fini » : tout est dans la caisse, et ce circuit n'est plus à ranger avant d'être remonté. */
@@ -32,21 +34,24 @@ function manqueSain(v: unknown): Inventaire | undefined {
 /** Remet d'aplomb un rangement lu sur l'appareil ; `null` s'il n'y a rien à reprendre. */
 export function assainirRangement(v: unknown): Rangement | null {
   if (typeof v !== 'object' || v === null) return null
-  const { circuit, adapte, manque: lu, faits, fini } = v as Record<string, unknown>
+  const { circuit, adapte, manque: lu, trous: vides, faits, fini } = v as Record<string, unknown>
   if (typeof circuit !== 'string' || !decoder(circuit)) return null
   const manque = manqueSain(lu)
+  const rails = decoder((typeof adapte === 'string' && decoder(adapte) ? adapte : circuit) as string)!.length
+  const trous = Array.isArray(vides) ? [...new Set(vides.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < rails))] : []
   return {
     circuit,
     ...(typeof adapte === 'string' && adapte !== circuit && decoder(adapte) ? { adapte } : {}),
     ...(manque ? { manque } : {}),
+    ...(trous.length > 0 ? { trous } : {}),
     faits: Array.isArray(faits) ? [...new Set(faits.filter(connue))] : [],
     ...(fini === true ? { fini } : {}),
   }
 }
 
 /** Le rangement d'un circuit qu'on vient de monter avec ces rails : rien n'est encore remis. */
-export function commencerRangement(c: Circuit, elements: Element[] = c.elements, manque: Inventaire = {}): Rangement | null {
-  return assainirRangement({ circuit: encoder(c), adapte: encoder({ ...c, elements }), manque, faits: [] })
+export function commencerRangement(c: Circuit, elements: Element[] = c.elements, manque: Inventaire = {}, trous: number[] = []): Rangement | null {
+  return assainirRangement({ circuit: encoder(c), adapte: encoder({ ...c, elements }), manque, trous, faits: [] })
 }
 
 /** Ce rangement, s'il est bien celui de ce circuit. */

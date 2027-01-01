@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { passerLePlateau } from './entree'
 
 /** Les 4-6 ans visent large : le lien « Retour » du haut des écrans offre 60 pixels au doigt (issue 451). */
 const hauteur = async (page: Page) => (await page.locator('.retour').first().boundingBox())!.height
@@ -20,6 +21,7 @@ test('le lien « Retour » fait au moins 60 px de haut : collection, défis, fic
   await expect(page.getByRole('button', { name: 'Monter ce circuit' })).toBeVisible()
   expect(await hauteur(page)).toBeGreaterThanOrEqual(60)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await expect(page.getByRole('button', { name: 'Quitter le montage' })).toBeVisible()
   expect(await hauteur(page)).toBeGreaterThanOrEqual(60)
 

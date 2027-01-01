@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver } from './entree'
+import { arriver, passerLePlateau } from './entree'
 import { ecrireMemoire } from './memoire'
 import { nombreDePages } from './papier'
 
@@ -30,6 +30,7 @@ test('la feuille porte les numéros du guide et une échelle ; à l’écran, le
   await page.emulateMedia({ media: 'screen' })
   await expect(page.locator('.plan-imprime')).toHaveCount(0)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
   await expect(page.getByText(new RegExp(`Pièce 1 sur ${Math.max(...numeros)}`)).first()).toBeVisible()
   await page.goBack()
   await page.emulateMedia({ media: 'print' })

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { passerLePlateau } from './entree'
 
 /** Le guide prend son temps : un doigt qui retape ne compte rien, et le bouton le montre. */
 const ROND = '/#circuit=GGGGGGGG&nom=Rond'
@@ -6,6 +7,7 @@ const ROND = '/#circuit=GGGGGGGG&nom=Rond'
 async function ouvrir(page: Page) {
   await page.goto(ROND)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
 }
 
 test('un second appui lent sur « Pièce posée » ne compte pas deux pièces (issue 583)', async ({ page }) => {

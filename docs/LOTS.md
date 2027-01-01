@@ -192,14 +192,14 @@ finitions par écran.
 | 103 | Des étiquettes en images à imprimer et à coller sur les bacs de rails | 52 | ✅ |
 | 104 | Quatre portiques numérotés à imprimer, à plier et à poser sur le vrai circuit | 53 | ⬜ |
 | 105 | Le coin des parents : trois phrases à dire pendant le montage | 57 | ✅ |
-| 106 | « Prépare ton plateau » : sortir juste les pièces du circuit, puis le refaire d'après sa seule silhouette | 63 | ⬜ |
+| 106 | « Prépare ton plateau » : sortir juste les pièces du circuit, puis le refaire d'après sa seule silhouette | 63 | ✅ |
 | 107 | « Transforme-le » : un autre circuit en ne déplaçant que quelques rails | 82 | ⬜ |
 
 ## 12. Au calme, en confiance (lots 108 à 117)
 
 | Lot | Ce que l'enfant voit | Issue | État |
 |---|---|---|---|
-| 108 | La fin de séance en douceur : le train rentre au dépôt et la lumière baisse | 38 | ⬜ |
+| 108 | La fin de séance en douceur : le train rentre au dépôt et la lumière baisse | 38 | ✅ |
 | 109 | Chaque pièce dit son nom quand on la touche | 42 | ✅ |
 | 110 | « Jeu tranquille » : un interrupteur qui cache médailles, défis et compteurs | 43 | ✅ |
 | 111 | L'écran « Calme » : régler à part les sons, la fumée et les secousses | 44 | ✅ |
