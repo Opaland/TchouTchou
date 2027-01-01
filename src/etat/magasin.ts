@@ -162,6 +162,7 @@ interface Etat extends Donnees {
   definirGrand: (v: boolean) => void
   /** « Environ 30 rails » ; `null` : la taille importe peu. */
   definirTaille: (taille: number | null) => void
+  definirGarage: (garage: boolean) => void
   /** `rattrapable` faux : la pièce disparaît sans proposer de la remettre (saisie en cours d'une pièce neuve). */
   definirPiece: (p: Piece | null, rattrapable?: boolean) => void
   basculerFavori: (c: Circuit) => void
@@ -411,7 +412,7 @@ const gardees = (s: Gardees): Gardees => ({
   inventaire: s.inventaire, materiel: s.materiel, cotes: s.cotes, cotesRevues: true, favoris: s.favoris, piece: s.piece, voulu: s.voulu,
   avant: s.avant, materielAvant: s.materielAvant, pieceAvant: s.pieceAvant,
   brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: false, graine: s.graine, dejaVus: s.dejaVus, recentes: s.recentes, montage: s.montage, rangement: s.rangement,
-  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs, grand: s.grand, taille: s.taille, decors: s.decors,
+  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs, grand: s.grand, garage: s.garage, taille: s.taille, decors: s.decors,
 })
 
 /**
@@ -465,7 +466,7 @@ function changerDeCaisse(s: Etat, caisses: Caisses): Partial<Etat> {
 const NOM = 'tchoutchou-v1'
 
 /** Un lot d'idées ne vaut que pour ce qui a servi à le chercher. */
-const DEMANDE = ['inventaire', 'cotes', 'piece', 'voulu', 'neufs', 'grand', 'taille', 'ecartes'] as const
+const DEMANDE = ['inventaire', 'cotes', 'piece', 'voulu', 'neufs', 'grand', 'garage', 'taille', 'ecartes'] as const
 
 /**
  * Un autre onglet a changé ce que l'appareil garde. Celui-ci prend les données (caisse, circuits, étoiles…)
@@ -790,6 +791,7 @@ export const useMagasin = create<Etat>()(
       definirNeufs: (neufs) => set((s) => ({ neufs, ...autreDemande(s) })),
       // « Le plus grand » et une taille se contredisent : le dernier choisi l'emporte.
       definirGrand: (grand) => set((s) => ({ grand, taille: grand ? null : s.taille, ...autreDemande(s) })),
+      definirGarage: (garage) => set((s) => ({ garage, ...autreDemande(s) })),
       definirTaille: (taille) => set((s) => ({ taille, grand: taille === null && s.grand, ...autreDemande(s) })),
       avantCopie: null,
       reprendreCopie: (d) => {
@@ -802,7 +804,7 @@ export const useMagasin = create<Etat>()(
             // Tout juste remis à neuf, l'appareil est vide : ce qui reste à rattraper, c'est ce qu'il y avait avant.
             avantCopie: { avant: s.avantCopie?.neuf && copieAnnulable(s) ? s.avantCopie.avant : gardees(s), apres },
             // Tout ce qui se déduisait des données d'avant repart de zéro.
-            atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, taille: null, horsDefi: null, essais: [], ouvert: null, montage: null, rangement: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null, plusAvant: [], caisseSupprimee: null,
+            atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, garage: false, taille: null, horsDefi: null, essais: [], ouvert: null, montage: null, rangement: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null, plusAvant: [], caisseSupprimee: null,
             propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
           }
         })
@@ -1026,6 +1028,7 @@ export const useMagasin = create<Etat>()(
         voulu: s.voulu,
         neufs: s.neufs,
         grand: s.grand,
+        garage: s.garage,
         taille: s.taille,
         graine: s.graine,
         dejaVus: s.dejaVus,

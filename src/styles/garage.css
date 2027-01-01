@@ -1,0 +1,12 @@
+/* La voie de garage : le dessin et ses rails tiennent sur le même écran, debout comme couché. */
+.dessin-garage { display: block; width: 100%; height: auto; max-height: 30vh; }
+.garage-rails { list-style: none; margin: 0; padding: 0; }
+.garage-rails li { display: flex; align-items: center; gap: 0.5rem; }
+.garage-rails li > :not(:last-child) { flex: none; }
+.garage-numero { flex: none; display: grid; place-items: center; min-width: 1.6em; height: 1.6em; border: 3px solid #2a5fb0; border-radius: 50%; font-weight: 700; }
+@media (orientation: landscape) and (max-height: 30rem) {
+  .garage-corps { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; align-items: start; }
+  .dessin-garage { max-height: 50vh; }
+}
+.fiche .entree-garage { min-height: 60px; width: 100%; }
+@media print { .entree-garage { display: none; } }
