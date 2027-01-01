@@ -43,6 +43,7 @@ transformer un circuit sans tout démonter.
   même couché ; sur un pont reçu par lien, c’est bien le tunnel posé qu’on enlève.
 - À deux ou à trois, « Pièce posée » reste à l’écran, et le changement de rôle est annoncé.
 - Relief en pause : plus aucun texte ne l’annonce dans les idées ni dans « Mes rails ».
+- Le premier du mois s’écrit « 1er » dans le mini journal de la version.
 - La feuille du circuit s’imprime debout, même si l’imprimante est réglée en paysage (issue 920).
 - Au bout du guide, l’encadré montre le tunnel qui reste à poser (issue 1059). Quand le guide
   demande de reprendre le rail d’avant, il l’entoure sur le plan (issue 1057).
