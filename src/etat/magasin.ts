@@ -23,6 +23,7 @@ import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque
 import { memeCote, montageEnMiroir, rangementEnMiroir, retourner } from '../domaine/miroir'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, avantsSains, CAISSES_MAX, changeDeCotes, CHANGEMENTS_MAX, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, memoireSaine, NOM_CAISSE_MAX, NOM_MAX, type Brouillon, type CaisseDAvant, type CaisseRangee, type Donnees, type Favori } from '../domaine/sauvegarde'
+import { oublierTransformation } from './transformationGardee'
 import { atelierARouvrir, ficheARouvrir, pieceARouvrir, retenirAtelier, retenirFiche, retenirPieceOuverte, type FicheOuverte } from './reouverture'
 import { useSaisies } from './saisies'
 import { completer, type Completion } from '../domaine/recuperation'
@@ -631,6 +632,7 @@ export const useMagasin = create<Etat>()(
           const favoris = marquer(base.favoris, c, Date.now())
           const marquage = { id: c.id, avant: s.favoris, avantOublies: s.oublies, annule: false }
           // Un nouveau montage : le rangement de ce circuit repart de zéro, avec ce que le guide sait des pièces sorties.
+          if (sorti) oublierTransformation()
           const rangement = sorti ? commencerRangement(c, sorti.elements, sorti.manque, sorti.trous) : rangementDe(s.rangement, c) ? null : s.rangement
           if (favoris === base.favoris) return { rangement, marquage: { ...marquage, sens: 'plein' } }
           // Monté : son guide n'est plus à reprendre.
@@ -992,7 +994,10 @@ export const useMagasin = create<Etat>()(
           rangement: rangementDe(s.rangement, c)?.fini ? null : s.rangement,
         })),
       oublierMontage: () => set({ montage: null }),
-      preparerRangement: (c, elements, manque, trous) => set({ rangement: commencerRangement(c, elements, manque, trous) }),
+      preparerRangement: (c, elements, manque, trous) => {
+        oublierTransformation()
+        set({ rangement: commencerRangement(c, elements, manque, trous) })
+      },
       noterRangement: (rangement) => set({ rangement }),
       definirDecors: (c, liste) => set((s) => ({ decors: ecrireDecors(s.decors, encoder(c), liste, indexer(catalogue(s.cotes))) })),
     }),

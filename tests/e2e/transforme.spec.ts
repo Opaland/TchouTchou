@@ -189,3 +189,21 @@ test('un rail introuvable au montage n’est pas compté comme posé sur le tapi
   // Neuf rails sur le tapis, pas dix : la place restée vide ne se laisse ni ne s'enlève.
   expect(gardes + enleves).toBe(9)
 })
+
+test('quitter ou recharger en route : la transformation reprend à son geste', async ({ page }) => {
+  await monter(page)
+  await bouton(page, 'Transforme-le').click()
+  await bouton(page, 'C’est parti').click()
+  const rang = page.locator('.transforme .rang').first()
+  const fait = bouton(page, 'C’est fait')
+  await expect(fait).not.toHaveAttribute('aria-disabled')
+  await fait.click()
+  await expect(rang).toHaveText(/^Geste 2 sur \d+$/)
+  const geste = (await rang.textContent())!
+  await page.getByRole('button', { name: 'Retour au circuit' }).click()
+  await bouton(page, 'Transforme-le').click()
+  await expect(rang).toHaveText(geste)
+  await page.reload()
+  await bouton(page, 'Transforme-le').click()
+  await expect(rang).toHaveText(geste)
+})
