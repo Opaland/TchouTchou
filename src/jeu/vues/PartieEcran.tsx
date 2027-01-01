@@ -254,6 +254,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
         aiguillage: (id) => {
           if (!garde.ignore()) bascule(id, { ou: 'table', instant: performance.now() })
         },
+        entendre: (voix) => son.current?.paysage(voix),
         ambiance: ambianceRef.current,
         fiche,
         image: (dt) => {
@@ -342,7 +343,7 @@ export function PartieEcran({ niveau, cat, numero, joueur, records, relais, gagn
         const moi = p.rames.find((r) => r.id === choisi.current)!
         return Object.fromEntries(p.niveau.gares.map((g) => [g.id, distanceJusqua(p.reseau, p.aiguilles, moi, g.seg, g.s, 9000)]).map(([id, d]) => [id, d === null ? null : (d as number) + longueurDe(moi) / 2]))
       },
-      sonde: () => ({ ...dessin.sonde(), rails: p.niveau.reseau.segments.reduce((n, s) => n + s.elements.length, 0), livres: p.livres, clochettes: passees, gagnee: p.gagnee, temps: p.temps, commencee: p.commencee, aiguilles: p.aiguilles, rames: p.rames.map((r) => ({ id: r.id, vitesse: r.vitesse, cran: r.cran, chemin: r.chemin.map((t) => t.seg) })) }),
+      sonde: () => ({ ...dessin.sonde(), rails: p.niveau.reseau.segments.reduce((n, s) => n + s.elements.length, 0), livres: p.livres, clochettes: passees, cri: son.current?.sonde().cri ?? '', gagnee: p.gagnee, temps: p.temps, commencee: p.commencee, aiguilles: p.aiguilles, rames: p.rames.map((r) => ({ id: r.id, vitesse: r.vitesse, cran: r.cran, chemin: r.chemin.map((t) => t.seg) })) }),
     })
     return () => {
       c.removeEventListener('webglcontextlost', lachee)
