@@ -37,6 +37,15 @@ describe('superposer deux circuits', () => {
     }
   })
 
+  it('un seul rail à garder au milieu d’un long circuit est trouvé, où qu’il soit', () => {
+    const petite = { piece: 'courbe-petite', sens: 1 } as const
+    for (let rang = 0; rang < 36; rang++) {
+      const long = decoder('L'.repeat(36))!
+      long[rang] = petite
+      expect(superposer([petite], long, cat).paires, `rang ${rang}`).toEqual([[0, rang]])
+    }
+  })
+
   it('un grand circuit reste calculé vite', () => {
     const grand = decoder('GGGG' + 'L'.repeat(140) + 'GGGG' + 'L'.repeat(140))!
     const depart = performance.now()

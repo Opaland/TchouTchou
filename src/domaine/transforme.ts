@@ -15,12 +15,6 @@ import { appuisPoses, appuisRequis, type Appui } from './validation'
 /** Deux rails sont au même endroit sous ces écarts : le bois a du jeu. En millimètres et en degrés. */
 const JEU = 30
 const JEU_CAP = 6
-/**
- * Nombre de rails de l'autre circuit qu'on essaie de poser sur un des anciens : borne le calcul. Au-delà, ils sont pris
- * à intervalles réguliers ; une pose qui garde ne serait-ce qu'un rail sur douze en contient un.
- */
-const ANCRES = 12
-
 interface Rail {
   rang: number
   piece: string
@@ -100,23 +94,39 @@ export function superposer(a: readonly Element[], b: readonly Element[], cat: Ca
     }
     return trouvees
   }
-  let meilleur: Superposition = { origine: { x: 0, y: 0, z: 0, cap: 0 }, paires: [] }
-  const pas = Math.max(1, neufs.length / ANCRES)
-  const essayees = new Set<string>()
-  for (let k = 0; k < neufs.length; k += pas) {
-    const ancre = neufs[Math.floor(k)]!
+  // Chaque rail de même sorte, à la même hauteur, désigne la pose qui met l'autre sur lui : toutes sont relevées, rangées
+  // par case. Une pose ne garde pas plus de rails qu'il n'y en a pour la désigner, sa case et les voisines comprises : on
+  // essaie les plus désignées d'abord, et on s'arrête dès que les suivantes ne peuvent plus faire mieux.
+  const poses = new Map<number, Map<number, { origine: Pose; voix: number }>>()
+  for (const n of neufs) {
     for (const r of anciens) {
-      if (r.piece !== ancre.piece || Math.abs(r.z - ancre.z) > JEU) continue
-      const cap = r.entree - ancre.entree
-      const [x, y] = tourner(ancre.x, ancre.y, cap)
+      if (r.piece !== n.piece || Math.abs(r.z - n.z) > JEU) continue
+      const cap = r.entree - n.entree
+      const tour = Math.round((((cap % 360) + 360) % 360) / JEU_CAP) % (360 / JEU_CAP)
+      const [x, y] = tourner(n.x, n.y, cap)
       const origine = { x: r.x - x, y: r.y - y, z: 0, cap }
-      const cle = `${Math.round((((cap % 360) + 360) % 360) / JEU_CAP)} ${Math.round(origine.x / JEU)} ${Math.round(origine.y / JEU)}`
-      if (essayees.has(cle)) continue
-      essayees.add(cle)
-      const trouvees = paires(origine)
-      if (trouvees.length > meilleur.paires.length) meilleur = { origine, paires: trouvees }
-      if (meilleur.paires.length === Math.min(anciens.length, neufs.length)) return meilleur
+      const cle = caseDe(Math.round(origine.x / JEU), Math.round(origine.y / JEU))
+      let cases = poses.get(tour)
+      if (!cases) poses.set(tour, (cases = new Map()))
+      const deja = cases.get(cle)
+      if (deja) deja.voix++
+      else cases.set(cle, { origine, voix: 1 })
     }
+  }
+  const candidates: Array<{ origine: Pose; auPlus: number }> = []
+  for (const cases of poses.values()) {
+    for (const [cle, { origine }] of cases) {
+      let auPlus = 0
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) auPlus += cases.get(cle + di * 1000 + dj)?.voix ?? 0
+      candidates.push({ origine, auPlus })
+    }
+  }
+  candidates.sort((a, b) => b.auPlus - a.auPlus)
+  let meilleur: Superposition = { origine: { x: 0, y: 0, z: 0, cap: 0 }, paires: [] }
+  for (const { origine, auPlus } of candidates) {
+    if (auPlus <= meilleur.paires.length || meilleur.paires.length === Math.min(anciens.length, neufs.length)) break
+    const trouvees = paires(origine)
+    if (trouvees.length > meilleur.paires.length) meilleur = { origine, paires: trouvees }
   }
   return meilleur
 }
