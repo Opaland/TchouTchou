@@ -4,7 +4,7 @@ export type NomIcone =
   | 'pause' | 'rouler' | 'casque' | 'piece' | 'caisse' | 'idee' | 'reglages' | 'loupe' | 'envoyer' | 'drapeau' | 'wagon' | 'photo' | 'images'
   | 'etoile' | 'crayon' | 'retirer' | 'refaire' | 'moins' | 'suivant' | 'baguette' | 'poubelle' | 'plus'
   | 'arret' | 'doucement' | 'vite' | 'avertisseur' | 'compteur' | 'clochette' | 'note' | 'son' | 'muet' | 'nuit' | 'jour' | 'plein' | 'reduire' | 'toutvoir'
-  | 'collection' | 'escargot' | 'sortir' | 'ranger' | 'portique'
+  | 'collection' | 'escargot' | 'sortir' | 'ranger' | 'portique' | 'cartes'
   | 'brouillard' | 'voyageur' | 'tour' | 'gare' | 'deplacer' | 'tourner'
 
 const TRAITS: Record<NomIcone, string> = {
@@ -50,6 +50,8 @@ const TRAITS: Record<NomIcone, string> = {
   sortir: 'M4 11h16v9H4zM4 11L2 6l7-1 3 6 3-6 7 1-2 5',
   ranger: 'M4 11h16v9H4zM3 7h18v4H3zM10 15h4',
   portique: 'M5 21V5h14v16M5 10h14M2 21h6M16 21h6',
+  // Deux cartes l'une sur l'autre, un rond sur celle du dessus.
+  cartes: 'M8 7h11v14H8zM5 17V3h11v1M13.5 11.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
   arret: 'M6.5 6.5h11v11h-11z',
   doucement: 'M9 5.5l7 6.5-7 6.5z',
   vite: 'M4 5.5l7 6.5-7 6.5zM13 5.5l7 6.5-7 6.5z',

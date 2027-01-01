@@ -1,0 +1,18 @@
+/* Les cartes d'action (issue 75) : à l'écran, chaque carte et son geste ; à l'impression, la planche seule. */
+.cartes-feuille { display: none; }
+.cartes h1 { font-size: min(2.2rem, 12vw); }
+.cartes-gestes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.cartes-gestes li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.cartes-gestes .carte-action { width: 7rem; max-width: 100%; height: auto; flex: none; }
+.cartes-gestes p { margin: 0; flex: 1 1 10rem; }
+.cartes .actions .bouton { min-height: 60px; }
+.pour-jouer .entree-cartes { min-height: 60px; }
+@page cartes { size: A4 portrait; margin: 8mm; }
+@media print {
+  html[data-imprime='cartes'] body { margin: 0; background: #fff; }
+  html[data-imprime='cartes'] body > :not(.cartes-feuille) { display: none !important; }
+  html[data-imprime='cartes'] .cartes-feuille { display: block; page: cartes; color: #000; }
+  .cartes-feuille p { margin: 0 0 3mm; font-size: 10pt; line-height: 1.3; }
+  .cartes-planche { display: grid; grid-template-columns: repeat(2, 48mm); justify-content: center; }
+  .cartes-planche .carte-action { display: block; width: 48mm; height: 48mm; }
+}
