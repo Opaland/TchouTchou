@@ -43,6 +43,15 @@ const signatures = (texte: string | null): unknown[] => {
   }
 }
 
+/** Le même texte sans ses signatures, pour savoir si une écriture change quelque chose ; illisible, il reste tel quel. */
+const sansSignatures = (texte: string): string => {
+  try {
+    return JSON.stringify({ ...(JSON.parse(texte) as object), vus: undefined })
+  } catch {
+    return texte
+  }
+}
+
 type Etats = Record<string, unknown>
 
 /** Ces données se tiennent : elles viennent toutes du même onglet, jamais moitié-moitié. */
@@ -135,10 +144,15 @@ function preserver(nom: string, texte: string | null): boolean {
 /** Écrit, et le retient ; faux si l'appareil refuse. */
 function ecrire(nom: string, texte: string): boolean {
   try {
-    const marque = `${onglet}.${++ecritures}`
-    const signe = JSON.stringify({ ...(JSON.parse(texte) as object), vus: [...signatures(lire(nom)), marque].slice(-SIGNATURES) })
-    window.localStorage.setItem(nom, signe)
-    signature = marque
+    const present = lire(nom)
+    // Rien ne change : le texte reste tel quel, signature comprise. Le récrire réveillait les autres onglets pour rien.
+    let signe = present
+    if (signe === null || sansSignatures(signe) !== sansSignatures(texte)) {
+      const marque = `${onglet}.${++ecritures}`
+      signe = JSON.stringify({ ...(JSON.parse(texte) as object), vus: [...signatures(present), marque].slice(-SIGNATURES) })
+      window.localStorage.setItem(nom, signe)
+      signature = marque
+    }
     connu = signe
     sur = signe
     base = etats(signe)

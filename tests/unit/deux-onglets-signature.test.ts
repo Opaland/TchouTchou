@@ -42,4 +42,13 @@ describe('deux onglets à moins d’une demi-seconde (issue 984)', () => {
     expect(garde().nomCaisse).toBe('Salon')
     expect(lu(a)).toBeUndefined()
   })
+
+  it('une écriture qui ne change rien laisse le texte tel quel : ni réécriture ni réveil de l’autre onglet', async () => {
+    localStorage.setItem(NOM, texte(maison))
+    const a = await onglet()
+    void a.stockage.setItem(NOM, texte({ ...maison, nomCaisse: 'Salon' }))
+    const avant = localStorage.getItem(NOM)
+    void a.stockage.setItem(NOM, texte({ ...maison, nomCaisse: 'Salon' }))
+    expect(localStorage.getItem(NOM)).toBe(avant)
+  })
 })
