@@ -75,3 +75,27 @@ for (const [largeur, hauteur] of [[320, 568], [375, 667]] as const) {
     await expect.poll(() => page.locator('.jeu-reglages').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0)
   })
 }
+
+// Sur une rangée, les cinq commandes faisaient 56 px, à 5 px l'une de l'autre (issue 1055). À 320 px de large, cinq
+// boutons de 60 px ne laissent que 2 ou 3 px entre eux : la taille d'abord.
+for (const [largeur, hauteur, ecart] of [[320, 568, 2], [360, 640, 8], [390, 844, 8]] as const) {
+  for (const niveau of [1, 10]) {
+    test(`à ${largeur} × ${hauteur}, niveau ${niveau}, les commandes font 60 px et gardent ${ecart} px entre elles, sur une rangée`, async ({ page }) => {
+      await ouvrirLeDernierNiveau(page, largeur, hauteur)
+      if (niveau !== 10) {
+        await page.reload()
+        await page.getByRole('button', { name: 'Jouer', exact: true }).click()
+        await page.getByRole('button', { name: new RegExp(`^Niveau ${niveau},`) }).click()
+      }
+      const boutons = page.getByRole('group', { name: 'Conduire le train' }).getByRole('button')
+      await expect(boutons).toHaveCount(5)
+      const cadres = await Promise.all((await boutons.all()).map(async (b) => (await b.boundingBox())!))
+      for (const [i, b] of cadres.entries()) {
+        expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(60)
+        expect(Math.round(b.y)).toBe(Math.round(cadres[0].y))
+        if (i > 0) expect(b.x - cadres[i - 1].x - cadres[i - 1].width).toBeGreaterThanOrEqual(ecart - 0.1)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(largeur)
+    })
+  }
+}
