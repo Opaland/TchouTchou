@@ -65,3 +65,29 @@ test('la fiche : « On arrête » n’a pas le carré d’« Arrêt », un enfan
   // Le carré d'« Arrêt », celui du pupitre et de la vue en relief.
   expect(dessin).not.toBe('M6.5 6.5h11v11h-11z')
 })
+
+test('texte doublé à 390 : « C’est parti » de « Transforme-le » est sur le premier écran (issue 1099)', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await arriverAvec(page, { ...ETAT, favoris: [{ circuit: ROND, ajoute: 1, monte: { fois: 1, le: 1, dernier: 1 } }] })
+  await ouvrirLeRond(page)
+  await page.getByRole('button', { name: 'Transforme-le' }).click()
+  const partir = page.getByRole('button', { name: /C’est parti/ })
+  await partir.waitFor()
+  await gros(page)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.screenshot({ path: info.outputPath('transforme.png') })
+  await expect(partir).toBeInViewport({ ratio: 1 })
+})
+
+test('texte doublé à 390 : cinq sortes de rails sur le plateau, la consigne reste sur le premier écran (issue 1099)', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  // Cinq sortes de rails : trois rangées à deux par rangée, deux à trois.
+  await page.goto('/#circuit=GGGGLCTUGGGGLCTU&nom=Cinq')
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await expect(page.locator('.plateau li')).toHaveCount(5)
+  await gros(page)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.screenshot({ path: info.outputPath('plateau.png') })
+  await expect(page.locator('.plateau-consigne')).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
