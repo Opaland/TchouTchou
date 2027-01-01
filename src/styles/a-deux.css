@@ -76,4 +76,25 @@
   .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe strong { font-size: 0.85rem; }
   .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe span { font-size: 0.75rem; }
   .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Les rôles côte à côte, quelle que soit la taille du texte : empilés, ils repoussaient tout le reste. */
+  .montage:not(:has(.bilan), .preparer) > .equipe { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  /* Texte très agrandi (la largeur se compte ici en texte) : les boutons passent à gauche, sous « Retour », à la place
+     du plan, qui descend. La consigne, à droite, est trop haute pour qu'ils tiennent dessous. */
+  main:has(.montage .equipe) { container-type: inline-size; }
+  @container (max-width: 30rem) {
+    .montage:has(.equipe):not(:has(.bilan), .preparer) > .haut-montage .deroule { display: none; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); row-gap: 0.2rem; padding: 0.25rem 1rem; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .actions { grid-column: 1; grid-row: 2; flex-direction: column; gap: 0.25rem; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .actions .bouton { flex: none; min-height: 60px; padding-block: 0.1rem; line-height: 1.1; }
+    /* Le haut-parleur, fixe dans le coin, ne grandit pas avec le texte : les rôles lui laissent sa place. */
+    .montage:has(.equipe):not(:has(.bilan), .preparer) > .haut-montage .haut-parleur { width: 72px; height: 72px; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .equipe { margin-top: 90px; }
+    .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe li { padding-inline: 0; }
+    .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe strong { font-size: min(0.85rem, 100cqi / (var(--lettres) * 0.6)); }
+    .montage:has(.equipe):not(:has(.bilan), .preparer) .equipe span { font-size: min(0.75rem, 100cqi / 6.5); }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .tapis { grid-column: 1; grid-row: 3 / span 2; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .liens-montage { grid-row: 5; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .equipe { grid-row: 1 / span 2; }
+    .page.montage:has(.equipe):not(:has(.bilan), .preparer) > .etape { grid-row: 3 / span 2; }
+  }
 }

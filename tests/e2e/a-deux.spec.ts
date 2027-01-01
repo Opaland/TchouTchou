@@ -255,4 +255,17 @@ for (const prenoms of [['Lou', 'Max'], ['Alexandrine', 'Lou', 'Maximilienne']]) 
     }
   })
 
+  test(`à ${prenoms.length}, couché à texte doublé, les rôles restent côte à côte et « Pièce posée » sur le premier écran`, async ({ page }, info) => {
+    await auGuide(page, 700, 390)
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    const hauts = await equipe(page).getByRole('listitem').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().top)))
+    expect(new Set(hauts).size).toBe(1)
+    await page.screenshot({ path: info.outputPath('couche-double.png') })
+    // Et ils se lisent : pas de prénom ni de rôle réduit à une patte de mouche.
+    const tailles = await equipe(page).locator('strong, span').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)))
+    for (const t of tailles) expect(t).toBeGreaterThanOrEqual(14)
+    for (const nom of ['Pièce posée', 'Je ne la trouve pas']) await expect(page.getByRole('button', { name: nom })).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => [scrollY, document.documentElement.scrollWidth <= innerWidth])).toEqual([0, true])
+  })
 }
