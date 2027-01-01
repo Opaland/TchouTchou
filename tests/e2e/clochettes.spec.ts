@@ -192,3 +192,19 @@ test('sur iPhone, les clochettes partent dans la pièce avec le circuit', async 
   // Huit cloches et huit potences.
   expect(await objets()).toBe(sans + 16)
 })
+
+test('un air dessiné dans un autre onglet reste gardé quand on en dessine un ici (issue 794)', async ({ page }) => {
+  await enRelief(page)
+  await ouvrir(page)
+  await expect(place(page, 1)).toBeVisible()
+  // L'autre onglet écrit ses réglages pendant que celui-ci a déjà lu les siens.
+  const ailleurs = [0, 1, 2, 3, 4, 5, 6, -1]
+  await page.evaluate((air) => {
+    const gardes = JSON.parse(localStorage.getItem('tchoutchou-train-v1') ?? '{}') as object
+    localStorage.setItem('tchoutchou-train-v1', JSON.stringify({ ...gardes, mesAirs: [air] }))
+  }, ailleurs)
+  await place(page, 1).press('End')
+  const airs = () => page.evaluate(() => (JSON.parse(localStorage.getItem('tchoutchou-train-v1')!) as { mesAirs: number[][] }).mesAirs)
+  await expect.poll(async () => (await airs()).length).toBe(2)
+  expect((await airs())[1]).toEqual(ailleurs)
+})

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { emprise, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
 import { locomotive } from '../domaine/locomotives'
+import { couches as rangees } from '../domaine/relief'
 import { creerTrajet, trainSurLaVoie, type PointDeTrajet } from '../domaine/trajet'
 import { useMagasin } from '../etat/magasin'
 import { lirePreferences } from '../etat/preferences'
@@ -16,6 +17,12 @@ function place(p: PointDeTrajet): string {
   return `translate(${p.x.toFixed(1)} ${(-p.y).toFixed(1)}) rotate(${(-p.cap).toFixed(1)})`
 }
 
+export interface CouchesDuTrain {
+  bas: ReactNode
+  etages: ReactNode[]
+  haut: ReactNode
+}
+
 /** Un circuit qui ne se referme pas n'a pas de tour à faire : le train s'y replierait sur lui-même. */
 export function aUnTour(circuit: Circuit, cat: Catalogue): boolean {
   if (circuit.elements.length === 0) return false
@@ -25,24 +32,27 @@ export function aUnTour(circuit: Circuit, cat: Catalogue): boolean {
 
 /**
  * Le petit train vu de dessus : le train choisi, avec autant de véhicules qu'en relief, à ses couleurs.
- * Il est dessiné deux fois, sous les ponts et par-dessus tout : chaque véhicule ne se montre que dans
- * la couche où il roule, pour passer sous le pont quand il est au sol et dessus quand il y est monté.
+ * Il est dessiné une fois par couche (au sol, à chaque étage, par-dessus tout) : chaque véhicule ne se montre que
+ * dans celle où il roule, pour passer sous les voies des étages au-dessus et sur celle qui le porte.
+ * `etages` : les couches entre les deux, la première pour le 1er étage d'un circuit qui en a au moins deux.
  */
-export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, roule: boolean): { bas: ReactNode; haut: ReactNode } {
+export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, roule: boolean, gabaritMin = GABARIT_MIN): CouchesDuTrain {
   const trajet = useMemo(() => creerTrajet(circuit, cat), [circuit, cat])
   const [modele] = useState(() => locomotive(lirePreferences().modele))
   const materiel = useMagasin((m) => m.materiel)
   const suivent = useMemo(() => trainSurLaVoie(circuit, cat, materiel, modele.id).length - 1, [circuit, cat, materiel, modele])
   const distance = useRef(0)
-  const couches = useRef<{ bas: SVGGElement | null; haut: SVGGElement | null }>({ bas: null, haut: null })
+  const couches = useRef<(SVGGElement | null)[]>([])
+  /** La couche la plus haute : le dernier étage, et au moins la première. */
+  const sommet = useMemo(() => Math.max(1, ...rangees(circuit, cat).map((o) => Math.ceil(o / 2))), [circuit, cat])
 
   const ferme = useMemo(() => aUnTour(circuit, cat), [circuit, cat])
   // Le train se dessine à la taille de la voie, mais jamais plus petit qu'un vingtième du plan : sur un
   // grand circuit, la voie devient un fil et un train à l'échelle ne se verrait plus.
   const gabarit = useMemo(() => {
     const e = emprise(circuit, cat, largeur)
-    return Math.max(largeur, Math.max(e.largeur, e.profondeur) * GABARIT_MIN)
-  }, [circuit, cat, largeur])
+    return Math.max(largeur, Math.max(e.largeur, e.profondeur) * gabaritMin)
+  }, [circuit, cat, largeur, gabaritMin])
   const large = gabarit * 0.8
   // Longueur de chaque véhicule, et recul de son milieu par rapport au nez de la locomotive.
   const { longs, reculs } = useMemo(() => {
@@ -60,11 +70,11 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
     const placer = () => {
       reculs.forEach((recul, i) => {
         const p = trajet.a(distance.current - recul, longs[i]! / 2)
-        for (const nom of ['bas', 'haut'] as const) {
-          const voiture = couches.current[nom]?.children[i] as SVGGElement | undefined
+        for (let k = 0; k <= sommet; k++) {
+          const voiture = couches.current[k]?.children[i] as SVGGElement | undefined
           if (!voiture) continue
           voiture.setAttribute('transform', place(p))
-          voiture.style.display = (nom === 'haut') === p.enLAir ? '' : 'none'
+          voiture.style.display = k === Math.min(p.etage, sommet) ? '' : 'none'
         }
       })
     }
@@ -90,7 +100,7 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
       image = 0
     }
     // Hors de l'écran, le train attend : pas de batterie dépensée pour un dessin qu'on ne voit pas.
-    const dessin = couches.current.haut?.ownerSVGElement
+    const dessin = couches.current[0]?.ownerSVGElement
     if (!dessin || typeof IntersectionObserver === 'undefined') {
       partir()
       return arreter
@@ -101,18 +111,19 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
       veille.disconnect()
       arreter()
     }
-  }, [trajet, roule, longs, reculs, ferme])
+  }, [trajet, roule, longs, reculs, ferme, sommet])
 
-  if (trajet.total === 0 || !ferme) return { bas: null, haut: null }
+  if (trajet.total === 0 || !ferme) return { bas: null, etages: [], haut: null }
 
-  const voitures = (nom: 'bas' | 'haut') => (
+  const voitures = (k: number) => (
     <g
+      key={`train${k}`}
       className="train-plan"
-      data-couche={nom}
+      data-couche={k === 0 ? 'bas' : k === sommet ? 'haut' : `etage-${k}`}
       data-roule={roule ? 'oui' : 'non'}
       aria-hidden="true"
       ref={(g) => {
-        couches.current[nom] = g
+        couches.current[k] = g
       }}
     >
       {reculs.map((recul, i) => {
@@ -121,7 +132,7 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
         const l = longs[i]!
         const teinte = i === 0 ? modele.caisse : modele.wagons[(i - 1) % 2]!
         return (
-          <g key={i} data-voiture={i === 0 ? 'locomotive' : 'wagon'} transform={place(p)} style={{ display: (nom === 'haut') === p.enLAir ? undefined : 'none' }}>
+          <g key={i} data-voiture={i === 0 ? 'locomotive' : 'wagon'} transform={place(p)} style={{ display: k === Math.min(p.etage, sommet) ? undefined : 'none' }}>
             {/* Un liseré clair sous le contour sombre : le train se détache du bois comme du rouge du pont. */}
             <rect x={-l / 2} y={-large / 2} width={l} height={large} rx={large * 0.28} fill="none" stroke="#ffffff" strokeWidth={gabarit * 0.3} />
             <rect x={-l / 2} y={-large / 2} width={l} height={large} rx={large * 0.28} fill={teinte} stroke="#17251f" strokeWidth={gabarit * 0.11} />
@@ -138,5 +149,5 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
       })}
     </g>
   )
-  return { bas: voitures('bas'), haut: voitures('haut') }
+  return { bas: voitures(0), etages: Array.from({ length: sommet - 1 }, (_, i) => voitures(i + 1)), haut: voitures(sommet) }
 }

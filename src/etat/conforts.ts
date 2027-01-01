@@ -1,12 +1,15 @@
 import type { Conforts } from '../domaine/copie'
 import { jeuTranquille } from './jeuTranquille'
 import { lectureConfortable } from './lectureConfortable'
+import { sansJeu, sansRelief } from './pause'
 import { annulerTri, reprendreTri, useTri } from './triIdees'
 
 /** Les réglages oui ou non qui voyagent avec la copie de secours, et leur nom à l'écran. */
 const TOUS = [
   { id: 'jeuTranquille', nom: 'Jeu tranquille', reglage: jeuTranquille },
   { id: 'lectureConfortable', nom: 'Lecture confortable', reglage: lectureConfortable },
+  { id: 'sansRelief', nom: 'Pause du relief', reglage: sansRelief },
+  { id: 'sansJeu', nom: 'Pause de Chef de gare', reglage: sansJeu },
 ] as const
 
 export const lesConforts = (): Conforts => ({ ...Object.fromEntries(TOUS.map((t) => [t.id, t.reglage.actif()])), triIdees: useTri.getState().tri })

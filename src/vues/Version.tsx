@@ -2,9 +2,9 @@ import { version } from '../../package.json'
 import nouveautes from '../nouveautes.json'
 import { typo } from './typo'
 
-/** « 2026-12-28 » devient « 28 décembre 2026 ». */
+/** « 2026-12-28 » devient « 28 décembre 2026 », et le premier du mois « 1er janvier 2027 ». */
 export function dateEnToutesLettres(jour: string): string {
-  return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(jour))
+  return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(jour)).replace(/^1 /, '1er ')
 }
 
 /** Le numéro de version, discret au bas de Réglages ; au clic, les trois nouveautés à retenir. */

@@ -371,3 +371,18 @@ for (const [appui, caisse] of [['1 pilier', { pilier: 1 }], ['1 tunnel', { tunne
     await expect(page.locator('.idee .resume p').first()).toHaveText(dit)
   })
 }
+
+test('à 390 px, la locomotive posée sur une petite carte se voit, et la carte dit qu’elle ouvre le relief (issue 1075)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telephone')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const cartes = page.locator('.idee:not(.vedette)')
+  await expect(cartes.first()).toBeVisible()
+  await expect(cartes).toHaveCount(5)
+  for (let i = 0; i < 5; i++) {
+    const loco = (await cartes.nth(i).locator('.train-plan [data-voiture="locomotive"]:not([style*="none"])').boundingBox())!
+    // La longueur se lit dans la diagonale, quelle que soit la voie où elle attend.
+    expect(Math.hypot(loco.width, loco.height), `carte ${i + 1}`).toBeGreaterThanOrEqual(24)
+    await expect(cartes.nth(i).locator('.apercu')).toHaveAccessibleDescription('Le montre en relief.')
+  }
+})

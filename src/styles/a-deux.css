@@ -1,0 +1,58 @@
+/* Monter à deux ou à trois (issue 87). Une colonne par personne : la hauteur ne change pas quand les rôles tournent. */
+.equipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.8rem), 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.equipe li { display: grid; justify-items: center; align-content: start; gap: 0.1rem; min-width: 0; padding: 0.3rem 0.15rem; border: 2px solid var(--vert); border-radius: 0.8rem; background: #fff; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+.equipe .icone { width: 1.6rem; height: 1.6rem; }
+/* Suit la largeur sur un petit téléphone : un prénom de douze lettres tient dans sa colonne. */
+.equipe strong { font-size: clamp(0.7rem, 4vw, 1.05rem); }
+.equipe span { font-size: clamp(0.65rem, 3.6vw, 0.9rem); font-weight: 700; }
+.equipe small { font-size: 0.8rem; color: var(--sourd); }
+/* Petit écran : le dessin, le prénom et le rôle suffisent ; ce que fait le rôle reste lu par un lecteur d'écran. */
+@media (max-width: 26rem) { .equipe small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* Le plan cède la place à l'équipe : « Pièce posée » reste sous le doigt. */
+.montage:has(.equipe):not(:has(.bilan)) .tapis { height: min(24dvh, 24rem); }
+
+.a-deux summary { min-height: 60px; display: flex; align-items: center; font-weight: 700; color: var(--vert); cursor: pointer; }
+.a-deux summary::before { content: '▸'; margin-right: 0.5rem; }
+.a-deux[open] summary::before { content: '▾'; }
+.a-deux form { display: grid; gap: 0.75rem; max-width: 34rem; }
+.a-deux label { display: grid; gap: 0.25rem; font-weight: 700; }
+.a-deux input { min-height: 60px; min-width: 0; width: 100%; padding: 0 0.75rem; font: inherit; border: 2px solid var(--vert); border-radius: 0.8rem; }
+.a-deux .actions button { min-height: 60px; }
+
+/* Très petit écran debout : l'entrée « à deux ou à trois » sous les boutons ne fait pas défiler le guide. Le titre
+   reste à l'écran, la consigne se resserre et le bas de page aussi. */
+@media (max-height: 36rem) and (orientation: portrait) {
+  .page.montage:not(:has(.bilan)) { gap: 0.25rem; padding-block: 0.25rem 0; }
+  .page.montage:not(:has(.bilan)) h1 { font-size: 1.1rem; margin-block: 0; }
+  .page.montage:not(:has(.bilan)) .etape { min-height: 0; padding-block: 0.2rem; }
+  .page.montage:not(:has(.bilan)) .etape .picto { width: 3.5rem; height: 2.6rem; }
+  .page.montage:not(:has(.bilan)) .liens-montage { margin-block: 0; }
+  .page.montage:not(:has(.bilan)) .actions { margin-block: 0; gap: 0.4rem; }
+  .circuit-ouvert main:has(.a-deux) { padding-bottom: 0; }
+}
+/* Écran court : le titre reste lu sans prendre de place, l'équipe et la consigne se resserrent. « Pièce posée » reste
+   à l'écran. */
+@media (max-height: 46rem) {
+  .montage:has(.equipe):not(:has(.bilan)) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .montage:has(.equipe):not(:has(.bilan)) .equipe .icone { width: 1.2rem; height: 1.2rem; }
+  .montage:has(.equipe):not(:has(.bilan)) .etape { gap: 0.6rem; min-height: 0; padding-block: 0.4rem; }
+  .montage:has(.equipe):not(:has(.bilan)) .etape .picto { width: 4rem; height: 3rem; }
+}
+@media (orientation: portrait) and (max-height: 46rem) {
+  .montage:has(.equipe):not(:has(.bilan)) .tapis { height: min(20dvh, 24rem); }
+}
+/* Couché : le plan à gauche ; l'équipe, la consigne et les boutons à droite. */
+@media (orientation: landscape) and (max-height: 34rem) and (min-width: 36rem) {
+  .montage:has(.equipe):not(:has(.bilan)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1rem; align-content: start; align-items: start; padding-block: 0.5rem; }
+  .montage:has(.equipe):not(:has(.bilan)) > * { grid-column: 1 / -1; }
+  .montage:has(.equipe):not(:has(.bilan)) > .haut-montage { grid-column: 1; grid-row: 1; }
+  .montage:has(.equipe):not(:has(.bilan)) > .tapis { grid-column: 1; grid-row: 2 / span 2; height: 12rem; }
+  .montage:has(.equipe):not(:has(.bilan)) > .liens-montage { grid-column: 1; grid-row: 4; margin: 0; }
+  .montage:has(.equipe):not(:has(.bilan)) > .equipe { grid-column: 2; grid-row: 1; }
+  .montage:has(.equipe):not(:has(.bilan)) > .etape { grid-column: 2; grid-row: 2; }
+  .montage:has(.equipe):not(:has(.bilan)) > .actions { grid-column: 2; grid-row: 3 / span 2; gap: 0.5rem; margin: 0; }
+  .montage:has(.equipe):not(:has(.bilan)) > .actions .bouton { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 0.4rem; line-height: 1.15; }
+  .montage:has(.equipe):not(:has(.bilan)) .equipe strong { font-size: 0.85rem; }
+  .montage:has(.equipe):not(:has(.bilan)) .equipe span { font-size: 0.75rem; }
+  .montage:has(.equipe):not(:has(.bilan)) .equipe small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

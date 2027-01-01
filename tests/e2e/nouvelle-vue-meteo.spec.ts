@@ -128,3 +128,39 @@ test('de jour, par beau temps, le bouton du temps ne montre pas un second soleil
   await ouvrir(page)
   await expect(temps(page)).toHaveText('🌈')
 })
+
+test('à 320 px, les boutons voisins du temps font 60 px eux aussi, sans rien pousser hors de l’image (issue 1069)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telephone')
+  await page.setViewportSize({ width: 320, height: 640 })
+  await ouvrir(page)
+  const image = (await page.locator('.scene').boundingBox())!
+  for (const nom of ['Son', 'Nuit', /^Changer le temps/, 'Clochettes'] as const) {
+    const b = (await page.locator('.reglages-train').getByRole('button', { name: nom, exact: typeof nom === 'string' }).boundingBox())!
+    expect(Math.min(b.width, b.height), String(nom)).toBeGreaterThanOrEqual(59.5)
+    expect(b.x, String(nom)).toBeGreaterThanOrEqual(image.x)
+    expect(b.x + b.width, String(nom)).toBeLessThanOrEqual(image.x + image.width + 0.5)
+  }
+})
+
+for (const [nomEcran, width, height] of [['412 × 839', 412, 839], ['320 × 640', 320, 640], ['couché, 640 × 360', 640, 360]] as const) {
+  test(`${nomEcran} : l’annonce du temps ne couvre ni les compteurs, ni « Gare », ni la mini-carte (issue 1068)`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'telephone')
+    await page.setViewportSize({ width, height })
+    await ouvrir(page)
+    await temps(page).press('Enter')
+    const annonce = page.getByRole('status').filter({ hasText: /^Pluie$/ })
+    await expect(annonce).toBeVisible()
+    const a = (await annonce.boundingBox())!
+    const image = (await page.locator('.scene').boundingBox())!
+    expect(a.y + a.height).toBeLessThanOrEqual(image.y + image.height)
+    for (const quoi of ['.reglages-train button', '.voyage', '.va-gare', '.mini-carte', '.commandes button']) {
+      for (const element of await page.locator(`.scene ${quoi}`).all()) {
+        const b = await element.boundingBox()
+        if (!b) continue
+        const dessus = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)
+        const haut = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)
+        expect(dessus > 1 && haut > 1, `${quoi} sous l’annonce`).toBe(false)
+      }
+    }
+  })
+}

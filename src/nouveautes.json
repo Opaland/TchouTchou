@@ -1,9 +1,9 @@
 {
-  "version": "1.18.0",
-  "date": "2026-12-31",
+  "version": "1.19.0",
+  "date": "2027-01-01",
   "points": [
-    "Les trains montent maintenant jusqu’à trois étages.",
-    "Dans « Chef de gare », votre enfant choisit le décor autour des rails.",
-    "La nouvelle vue en essai a la pluie, la neige et la cabine du conducteur."
+    "Vous pouvez mettre la 3D en pause, pour revenir aux rails en bois.",
+    "Au guide de montage, montez à deux : chacun son tour.",
+    "« Transforme-le » change votre circuit sans tout démonter."
   ]
 }

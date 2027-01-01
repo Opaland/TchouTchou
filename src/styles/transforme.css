@@ -1,0 +1,27 @@
+.transforme .tapis { height: min(44dvh, 26rem); }
+.plan-transforme { display: block; width: 100%; height: 100%; }
+/* Les deux gros boutons de l'enfant. */
+.transforme .actions .bouton { min-height: max(3.5rem, 60px); justify-content: center; line-height: 1.15; }
+.transforme .actions .bouton.principal { flex: 1 1 14rem; }
+/* Texte très agrandi : la consigne passe sous l’image. */
+.transforme .etape { flex-wrap: wrap; }
+.transforme .etape > div:last-child { min-width: 0; flex: 1 1 7rem; }
+.transforme .consigne { overflow-wrap: anywhere; }
+
+/* Pendant un geste, le rail et « C'est fait » se voient ensemble : le plan prend la hauteur que le reste lui laisse.
+   Le titre et la présentation restent lus, sans prendre de place. */
+.transforme.en-geste { display: flex; flex-direction: column; gap: 0.6rem; padding-block: 0.6rem; min-height: 100dvh; }
+.transforme.en-geste > * { flex: none; }
+.transforme.en-geste > :is(h1, .chapo) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.transforme.en-geste .tapis { flex: 1 1 0; height: auto; min-height: 10rem; display: flex; flex-direction: column; }
+.transforme.en-geste .plan-transforme { flex: 1 1 0; height: auto; min-height: 0; }
+.transforme.en-geste .etape { gap: 0.6rem; padding-block: 0.5rem; }
+.transforme.en-geste .actions { margin-top: 0; gap: 0.5rem; }
+/* Couché : le plan à gauche, la consigne et le bouton à droite. */
+@media (orientation: landscape) and (max-height: 34rem) {
+  .transforme.en-geste { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-content: start; column-gap: 0.8rem; height: 100dvh; }
+  .transforme.en-geste .haut-montage { grid-column: 1 / -1; }
+  .transforme.en-geste .tapis { grid-column: 1; grid-row: 2 / span 2; align-self: stretch; }
+  .transforme.en-geste .etape { grid-column: 2; grid-row: 2; }
+  .transforme.en-geste .actions { grid-column: 2; grid-row: 3; align-content: start; }
+}

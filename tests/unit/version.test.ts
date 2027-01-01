@@ -14,6 +14,11 @@ describe('version affichée et mini journal', () => {
     expect(nouveautes.version).toBe(paquet.version)
   })
 
+  it('écrit « 1er » pour le premier du mois', () => {
+    expect(dateEnToutesLettres('2027-01-01')).toBe('1er janvier 2027')
+    expect(dateEnToutesLettres('2027-01-11')).toBe('11 janvier 2027')
+  })
+
   it('porte la date de la section du journal de cette version', () => {
     expect(journal).toContain(`\n## ${paquet.version} — ${dateEnToutesLettres(nouveautes.date)}\n`)
   })

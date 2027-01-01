@@ -82,6 +82,22 @@ describe('le trajet du petit train sur le plan', () => {
     expect(t.a(arrivee + 40, 34).enLAir).toBe(false)
   })
 
+  it('dit à quel étage le train roule : une voie d’un étage plus haut passe par-dessus lui (issue 1062)', () => {
+    // Deux montées de suite, un palier à chaque étage.
+    const M = { piece: 'rampe', sens: 1 as const }
+    const N = { piece: 'rampe', sens: -1 as const }
+    const L = { piece: 'droite-longue' }
+    const tours: Circuit = { id: 't', nom: 't', elements: [L, L, M, L, L, M, L, L, N, N] }
+    const t = creerTrajet(tours, cat)
+    const l = COTES_DEFAUT.droiteLongue
+    const r = COTES_DEFAUT.rampe
+    expect(t.a(l).etage).toBe(0)
+    expect(t.a(2 * l + r + l).etage).toBe(1)
+    expect(t.a(4 * l + 2 * r + l).etage).toBe(2)
+    // Le nez sur la seconde rampe : il monte déjà au 2e.
+    expect(t.a(4 * l + r - 20, 34).etage).toBe(2)
+  })
+
   it('un circuit vide ou fait de pièces inconnues ne fait rien rouler', () => {
     const vide = creerTrajet({ id: 'v', nom: '', elements: [] }, cat)
     expect(vide.total).toBe(0)

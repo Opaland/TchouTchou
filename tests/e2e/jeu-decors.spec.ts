@@ -133,3 +133,26 @@ test('sans carte graphique, chaque décor reste léger à dessiner', async ({ pa
     expect(m.appels, `${nom} : dessins`).toBeLessThanOrEqual(mesures.Campagne!.appels + 3)
   }
 })
+
+test('sous terre et dans l’espace, le temps choisi ne promet ni pluie ni neige (issue 1065)', async ({ page }) => {
+  test.setTimeout(150_000)
+  await ouvrirLeMenu(page)
+  const message = page.locator('.jeu-message')
+  for (const [theme, lieu] of [['metro', 'sous terre'], ['espace', 'dans l’espace']] as const) {
+    await page.evaluate((t) => {
+      localStorage.setItem('tchoutchou-jeu-decor', t)
+      localStorage.setItem('tchoutchou-jeu-ambiance', 'nuit')
+    }, theme)
+    await page.reload()
+    await page.getByRole('button', { name: 'Jouer', exact: true }).click()
+    await page.getByRole('button', { name: /^Niveau 1,/ }).click()
+    const temps = page.getByRole('button', { name: /^Changer le temps/ })
+    for (const nom of ['Pluie', 'Neige']) {
+      await temps.press('Enter')
+      await expect(message).toHaveText(new RegExp(`^${nom}\\s: ${lieu}, rien ne tombe$`))
+    }
+    // Le brouillard, lui, se voit partout.
+    await temps.press('Enter')
+    await expect(message).toHaveText('Brouillard')
+  }
+})

@@ -1,3 +1,4 @@
+import { useSansRelief } from '../etat/pause'
 import { useMemo } from 'react'
 import { longueurDeVoie, type Catalogue, type Circuit } from '../domaine/circuit'
 import { direDuree, direMetres, dureeDuTour, NOMS_NOTES, notes, TRIS, type NomNote, type Tri } from '../domaine/notes'
@@ -52,6 +53,7 @@ export function Notes({ circuit, cat, court = false }: { circuit: Circuit; cat: 
 /** Sur la fiche : « 4,30 m de voie, environ 40 s le tour », les trois notes, et comment on les calcule. */
 export function NotesCircuit({ circuit, cat }: { circuit: Circuit; cat: Catalogue }) {
   const duree = useMemo(() => dureeDuTour(circuit, cat), [circuit, cat])
+  const coupe = useSansRelief()
   return (
     <div className="bloc-notes">
       <p className="mesures-tour">
@@ -65,7 +67,7 @@ export function NotesCircuit({ circuit, cat }: { circuit: Circuit; cat: Catalogu
           <li>{typo('Amusant : les surprises, comme un pont, un aiguillage, une clochette, ou une voie qui tourne des deux côtés.')}</li>
           <li>{typo('Rapide : la part de lignes droites. À partir de la moitié, trois éclairs.')}</li>
           <li>{typo('Tournis : le plus long enchaînement de courbes. Trois quarts de tour ou plus, trois spirales.')}</li>
-          <li>{typo('Le tour : le temps du train de la vue en relief, une fois lancé et sans arrêt en gare. Votre vraie locomotive va à sa vitesse.')}</li>
+          <li>{typo(`Le tour : le temps du train ${coupe ? 'à l’écran' : 'de la vue en relief'}, une fois lancé et sans arrêt en gare. Votre vraie locomotive va à sa vitesse.`)}</li>
         </ul>
       </details>
     </div>

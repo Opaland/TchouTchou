@@ -15,6 +15,7 @@ import { avecPromis, diagnostiquer, expliquer, laisseDeCote, proposer, signature
 import type { Piece } from '../domaine/piece'
 import type { Favori } from '../domaine/sauvegarde'
 import { duBonCote, useMagasin } from '../etat/magasin'
+import { useSansRelief } from '../etat/pause'
 import { garderTri, useTri } from '../etat/triIdees'
 import type { Demande, Reponse } from '../solveur.worker'
 import { AjoutCaisse } from './AjoutCaisse'
@@ -78,13 +79,15 @@ interface CarteIdee {
 }
 
 /** Le train des cartes suivantes : sur la voie, à l'arrêt. */
-const POSE = { roule: false }
+// Sur une petite carte, à la taille de la vedette, la locomotive ne faisait que 12 × 7 px.
+const POSE = { roule: false, gabarit: 0.075 }
 
 function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, demande, tri, ignore }: CarteIdee) {
   const { basculerFavori, ouvrir, oublies, favoris, montage, rangement } = useMagasin()
   // Gardé puis retourné, le circuit s'ouvre retourné : sa carte le dessine donc ainsi.
   const p = useMemo(() => ({ ...idee, circuit: duBonCote({ favoris, montage, rangement }, idee.circuit) }), [idee, favoris, montage, rangement])
   const inventaire = useCaisseDesAppuis(cat)
+  const coupe = useSansRelief()
   const { place } = usePose(p.circuit, cat, piece, largeur)
   const aime = Boolean(garde)
   // Le circuit gardé de même forme peut porter un autre nom : inventé dans l'atelier, reçu par lien, gardé d'un
@@ -109,9 +112,9 @@ function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, dema
                 {plan}
               </button>
               <div className="rangee-train">
-                <button type="button" className="bouton principal voir-rouler" onClick={() => ouvrir(p.circuit, 'ensemble')} aria-label={`Voir le train rouler sur le circuit ${p.etiquette}`}>
-                  <Icone nom="rouler" />
-                  Voir le train rouler
+                <button type="button" className="bouton principal voir-rouler" onClick={() => ouvrir(p.circuit, 'ensemble')} aria-label={coupe ? `Voir le circuit ${p.etiquette}` : `Voir le train rouler sur le circuit ${p.etiquette}`}>
+                  <Icone nom={coupe ? 'plan' : 'rouler'} />
+                  {coupe ? 'Voir ce circuit' : 'Voir le train rouler'}
                 </button>
                 {bouton}
               </div>
@@ -120,7 +123,7 @@ function Idee({ p: idee, garde, cat, piece, largeur, rails, plein, vedette, dema
         </PlanAnime>
       ) : (
         // Son train est posé sur la voie, sans rouler : un seul bouge à l'écran. L'appui mène au relief, comme sur la première (issue 361).
-        <button type="button" className="apercu" onKeyDown={sansRepetition} onClick={(e) => !ignore(e) && ouvrir(p.circuit, 'ensemble')} aria-label={`Ouvrir le circuit ${p.etiquette}`}>
+        <button type="button" className="apercu" onKeyDown={sansRepetition} onClick={(e) => !ignore(e) && ouvrir(p.circuit, 'ensemble')} aria-label={`Ouvrir le circuit ${p.etiquette}`} aria-description={coupe ? undefined : 'Le montre en relief.'}>
           <Plan2D circuit={p.circuit} cat={cat} largeur={largeur} titre={`Plan du circuit ${p.etiquette}`} vignette tunnel={abris} train={POSE} />
         </button>
       )}

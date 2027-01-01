@@ -21,6 +21,7 @@ import { situer } from '../domaine/decor-pose'
 import { ecartees, sansEchanges } from '../domaine/echange'
 import { echangeRetenu, retenirEchange } from '../etat/echangeRetenu'
 import { useJeuTranquille } from '../etat/jeuTranquille'
+import { useSansJeu, useSansRelief } from '../etat/pause'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { appuiAPoser, compterPas, reprise } from '../domaine/montage'
@@ -54,6 +55,7 @@ import { MaPiece } from './MaPiece'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { Rangement } from './Rangement'
 import { Mission } from './Mission'
+import { Transforme } from './Transforme'
 import { resteARanger } from '../domaine/rangement'
 import { DansLaPiece, PlaceAuSol } from './PlanPiece'
 import { NotesCircuit } from './NotesCircuit'
@@ -99,7 +101,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   }, [demande, arriverQuestion])
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   // « Voir le train rouler » ouvre la fiche en relief ; sinon elle s'ouvre sur le plan.
-  const [mode, setMode] = useState<Mode>(() => useMagasin.getState().vueOuverture)
+  const [choisi, setMode] = useState<Mode>(() => useMagasin.getState().vueOuverture)
+  // Relief en pause (issue 1078) : le plan, d'où que l'on vienne. Rallumé, l'écran ne repart pas seul en relief.
+  const coupe = useSansRelief()
+  if (coupe && choisi !== 'plan') setMode('plan')
+  const mode = coupe ? 'plan' : choisi
+  const jeuEnPause = useSansJeu()
   const [aComparer] = useState(nouvelleVueVoulue)
   const [compteAussi, setCompteAussi] = useState(compteImprime)
   const [nouvelle, setNouvelle] = useState(false)
@@ -333,6 +340,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       />
     )
   if (suite === 'mission') return <Mission circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
+  if (suite === 'transforme') return <Transforme circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (suite === 'ranger') return <Rangement circuit={circuit} suivi={suivi} cat={cat} fermer={() => setSuite(null)} />
   if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} fermer={() => setDecorer(false)} />
@@ -391,21 +399,25 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
               <Icone nom="monter" />
               {pas && pas.numero > 1 ? typo(`Reprendre le montage : pièce ${pas.numero} sur ${pas.total}`) : 'Monter ce circuit'}
             </button>
-            <button type="button" className="bouton" onClick={() => jouer(suivi, circuit)}>
-              <Icone nom="locomotive" />
-              Piloter dans le jeu
-            </button>
+            {!jeuEnPause && (
+              <button type="button" className="bouton" onClick={() => jouer(suivi, circuit)}>
+                <Icone nom="locomotive" />
+                Piloter dans le jeu
+              </button>
+            )}
           </div>
         )}
-        <div className="modes" role="group" aria-label="Façon de voir le circuit">
-          {MODES.map((m) => (
-            <button key={m.id} type="button" aria-pressed={mode === m.id} aria-label={m.nom} onClick={() => setMode(m.id)}>
-              <Icone nom={m.icone} />
-              <span className="nom-long">{m.nom}</span>
-              <span className="nom-court">{m.court}</span>
-            </button>
-          ))}
-        </div>
+        {!coupe && (
+          <div className="modes" role="group" aria-label="Façon de voir le circuit">
+            {MODES.map((m) => (
+              <button key={m.id} type="button" aria-pressed={mode === m.id} aria-label={m.nom} onClick={() => setMode(m.id)}>
+                <Icone nom={m.icone} />
+                <span className="nom-long">{m.nom}</span>
+                <span className="nom-court">{m.court}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {Object.keys(introuvables).length > 0 && (

@@ -207,6 +207,46 @@ it('des appuis répétés n’empilent pas les cris ; chaque bête a le sien', a
   expect(s.sonde()).toMatchObject({ paysages: 3, cri: 'meuh' })
 })
 
+it.each(['doux', 'coupe'] as const)('« Les voix » sur « %s » règle la vache et les canards', async (volume) => {
+  // Seul le dosage des voix change : tout ce qui passe par un autre volume garde le sien.
+  vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ volumes: { voix: volume } }), setItem: () => {} })
+  const liens = new Map<object, object>()
+  const gains: Array<{ gain: { value: number } }> = []
+  const cris: object[] = []
+  const brancher = (noeud: object) => Object.assign(noeud, { connect: (vers: object) => (liens.set(noeud, vers), vers) })
+  const param = () => ({ value: 1, setValueAtTime: () => {}, linearRampToValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} })
+  class Branche {
+    constructor() {
+      const base = new Contexte() as unknown as Record<string, () => unknown>
+      return new Proxy(base, {
+        get: (_, nom: string) => {
+          if (nom === 'createGain') return () => { const g = brancher({ gain: param() }) as unknown as { gain: { value: number } }; gains.push(g); return g }
+          if (nom === 'createBiquadFilter') return () => brancher({ frequency: param(), Q: param() })
+          if (nom === 'createOscillator') return () => { const o = brancher({ frequency: param(), start: () => {}, stop: () => {} }); cris.push(o); return o }
+          return base[nom]
+        },
+      })
+    }
+  }
+  vi.stubGlobal('AudioContext', Branche)
+  const { creerSon } = await import('../../src/trois/son')
+  const { GAINS } = await import('../../src/etat/preferences')
+  /** Le produit de tous les volumes traversés depuis le cri jusqu'au haut-parleur, celui de la famille compris. */
+  const traverse = (depart: object) => {
+    const chemin: number[] = []
+    for (let n = liens.get(depart); n; n = liens.get(n)) if (gains.includes(n as never)) chemin.push((n as { gain: { value: number } }).gain.value)
+    return chemin
+  }
+  for (const bete of ['vache', 'etang'] as const) {
+    son = creerSon('vapeur', { train: false })!
+    cris.length = 0
+    son.paysage(bete)
+    expect(cris.length, bete).toBeGreaterThan(0)
+    for (const cri of cris) expect(traverse(cri), bete).toContain(GAINS[volume])
+    son.fermer()
+  }
+})
+
 it('son en pause, ni les voyageurs ni le carillon ne s’entassent pour le retour', async () => {
   const s = await creer()
   const arriver = () => {

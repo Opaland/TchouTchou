@@ -17,6 +17,8 @@ import { InstallerReglages } from './Installer'
 import { JeuTranquille } from './JeuTranquille'
 import { LectureConfortable } from './LectureConfortable'
 import { PorteAdulte } from './PorteAdulte'
+import { PauseRelief } from './PauseRelief'
+import { useSansRelief } from '../etat/pause'
 import { typo } from './typo'
 import { Version } from './Version'
 
@@ -284,6 +286,7 @@ export function Reglages() {
 
 function ReglagesOuverts() {
   const { cotes, definirCotes } = useMagasin()
+  const coupe = useSansRelief()
   // La porte vient de s'ouvrir : le clavier et le lecteur d'écran repartent du titre, pas du début de la page.
   const titre = useRef<HTMLHeadingElement>(null)
   const demande = useSection((s) => s.fois)
@@ -351,6 +354,9 @@ function ReglagesOuverts() {
 
       <h2>Sans rien à gagner</h2>
       <JeuTranquille />
+
+      <h2>{typo('Revenir au circuit en bois')}</h2>
+      <PauseRelief />
 
       <h2 id="reglages-mesures" tabIndex={-1}>Mesurer mes rails</h2>
       <p className="chapo">
@@ -424,8 +430,12 @@ function ReglagesOuverts() {
       <h2>Compter avec des photos</h2>
       <CleAnthropic />
 
-      <h2>La nouvelle vue en relief</h2>
-      <NouvelleVue />
+      {!coupe && (
+        <>
+          <h2>La nouvelle vue en relief</h2>
+          <NouvelleVue />
+        </>
+      )}
 
       <h2>Les sons du train</h2>
       <div className="sons">
