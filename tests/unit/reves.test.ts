@@ -8,9 +8,17 @@ const cat = indexer(catalogue(COTES_DEFAUT))
 const tout: Inventaire = Object.fromEntries(catalogue(COTES_DEFAUT).map((p) => [p.id, 99]))
 
 describe('les circuits de rêve', () => {
-  it('les quatre se ferment avec les cotes de départ, quand on a les pièces', () => {
+  it('une grande caisse a des rêves à sa mesure, sans pièce d’un autre coffret (issue 802)', () => {
+    const maison = ['courbe-grande', 'courbe-petite', 'droite-longue', 'droite-courte', 'rampe', 'pilier']
+    const grands = reves(cat, COTES_DEFAUT.largeur).filter((r) => r.circuit.elements.every((e) => maison.includes(e.piece)))
+    const tailles = grands.map((r) => r.circuit.elements.length).sort((a, b) => a - b)
+    expect(tailles.filter((n) => n >= 60).length).toBeGreaterThanOrEqual(2)
+    expect(tailles.at(-1)).toBeGreaterThanOrEqual(90)
+  })
+
+  it('tous se ferment avec les cotes de départ, quand on a les pièces', () => {
     const liste = reves(cat, COTES_DEFAUT.largeur)
-    expect(liste.map((r) => r.cle)).toEqual(['pont', 'voyage', 'etoile', 'gare'])
+    expect(liste.map((r) => r.cle)).toEqual(['pont', 'voyage', 'etoile', 'gare', 'promenade', 'passerelle', 'geant'])
     for (const r of liste) {
       expect(valider(r.circuit, cat, tout, { tol: TOLERANCE_DEFAUT, largeur: COTES_DEFAUT.largeur }).problemes).toEqual([])
     }
@@ -27,7 +35,7 @@ describe('les circuits de rêve', () => {
   it('résistent à des rails mesurés à deux millimètres près', () => {
     for (const d of [-2, 2]) {
       const mesurees = { ...COTES_DEFAUT, droiteLongue: COTES_DEFAUT.droiteLongue + d }
-      expect(reves(indexer(catalogue(mesurees)), mesurees.largeur)).toHaveLength(4)
+      expect(reves(indexer(catalogue(mesurees)), mesurees.largeur)).toHaveLength(7)
     }
   })
 
@@ -42,7 +50,7 @@ describe('les circuits de rêve', () => {
     for (const r of reves(brio, COTES_BRIO.largeur)) {
       expect(valider(r.circuit, brio, tout, { tol: TOLERANCE_DEFAUT, largeur: COTES_BRIO.largeur }).ok).toBe(true)
     }
-    expect(reves(brio, COTES_BRIO.largeur).length).toBeLessThan(4)
+    expect(reves(brio, COTES_BRIO.largeur).length).toBeLessThan(7)
   })
 
   it('dit ce qui manque, piliers compris, et met en tête celui qui demande le moins', () => {
@@ -57,6 +65,6 @@ describe('les circuits de rêve', () => {
   })
 
   it('rien ne manque quand la caisse a tout', () => {
-    expect(classerReves(reves(cat, COTES_DEFAUT.largeur), cat, tout).map((r) => r.manque)).toEqual([{}, {}, {}, {}])
+    expect(classerReves(reves(cat, COTES_DEFAUT.largeur), cat, tout).map((r) => r.manque)).toEqual(Array(7).fill({}))
   })
 })

@@ -19,6 +19,10 @@ const REVES: Array<{ cle: string; nom: string; code: string }> = [
   // Ceux-ci demandent des pièces d'autres coffrets compatibles que ceux proposés dans « Mes rails ».
   { cle: 'etoile', nom: 'L’étoile aux ponts', code: 'AADDDLGCCDDDLGCCDDDLGTODDDLG' },
   { cle: 'gare', nom: 'Le tour de la plaque tournante', code: 'CCLCDLDDGDGLDDLCKUPUQDLDDGDGLDDL' },
+  // Pour une grande caisse (issue 802) : rien que des courbes, des droites et un pont, comme à la maison.
+  { cle: 'promenade', nom: 'La longue promenade', code: 'LLCCDDLLLLLLCCGGLLGGCCLLLLLLDDGGGGLLCCDDLLLLLLCCGGLLGGCCLLLLLLDDGGGG' },
+  { cle: 'passerelle', nom: 'Les deux grands ponts', code: 'LLCDDLLLCGGLLCCGGCLLLDDMLNCCDDLLDDLLDDLLLLGGLLCDDLLLCGGLLCCGGCLLLDDMLNCCDDLLDDLLDDLLLLGG' },
+  { cle: 'geant', nom: 'Le géant du salon', code: 'DDLLLLLLCCGGGGCCLLLLLLDDDDLLLLLCCCGGGGCCCLLLLLDDGGGGDDLLLLLLCCGGGGCCLLLLLLDDDDLLLLLCCCGGGGCCCLLLLLDDGGGG' },
 ]
 
 /** Ceux qui se referment avec les longueurs de la famille : un rêve impossible à monter n'en est pas un. */
