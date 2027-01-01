@@ -357,7 +357,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
       {/* Toujours à la même place, du plateau au bilan : on sait où faire taire la voix. */}
       <HautParleur lecture={lecture} sansDouble={sansDouble} />
       {/* Le guide fini, les rails sont posés : c'est le moment de faire rouler (issue 86). */}
-      <Deroule etape={aPreparer ? 'sortir' : fini ? 'rouler' : 'construire'} />
+      {!fini && <Deroule etape={aPreparer ? 'sortir' : 'construire'} />}
     </div>
   )
   if (aPreparer)
@@ -379,6 +379,8 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
     )
 
   return (
+    <>
+    {fini && <Deroule etape="rouler" fixe />}
     <section className="page fiche montage">
       {haut}
       <h1 ref={titre} tabIndex={-1}>
@@ -611,5 +613,6 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
       }} />}
       {!fini && <CoinParents circuit={suivi} cat={cat} largeur={cotes.largeur} />}
     </section>
+    </>
   )
 }

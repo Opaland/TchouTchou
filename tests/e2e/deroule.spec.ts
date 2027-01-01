@@ -36,16 +36,34 @@ for (const [nom, width, height] of [['320', 320, 568], ['couche', 700, 390]] as 
       await page.waitForTimeout(1100)
       await page.getByRole('button', { name: 'Pièce posée' }).click()
     }
-    await expect(enCours(page)).toHaveText('Rouler')
+    // À la fin du guide, la page descend jusqu'à « On l'a monté ! » : le déroulé, lui, reste à l'écran (texte doublé compris).
+    await aSaPlace(page, 'Rouler')
     await page.screenshot({ path: info.outputPath(`deroule-rouler-${nom}.png`) })
+    const monte = page.getByRole('button', { name: 'On l’a monté !' })
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    await monte.evaluate((b) => b.scrollIntoView({ block: 'end' }))
+    await page.screenshot({ path: info.outputPath(`deroule-rouler-${nom}-texte-double.png`) })
+    await aSaPlace(page, 'Rouler')
+    await page.addStyleTag({ content: 'html { font-size: 100% !important }' })
     await page.waitForTimeout(1100)
-    await page.getByRole('button', { name: 'On l’a monté !' }).click()
+    await monte.click()
     await page.waitForTimeout(1100)
     await page.getByRole('button', { name: 'Ranger les pièces' }).click()
     await aSaPlace(page, 'Ranger')
     await page.screenshot({ path: info.outputPath(`deroule-ranger-${nom}.png`) })
   })
 }
+
+test('sur un petit téléphone, les quatre mots se lisent sous les dessins', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto(ROND)
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  for (const mot of await etapes(page).locator('span').all()) {
+    const { visible, coupe } = await mot.evaluate((s) => ({ visible: s.getBoundingClientRect().width > 20, coupe: s.scrollWidth > s.clientWidth }))
+    expect(visible).toBe(true)
+    expect(coupe).toBe(false)
+  }
+})
 
 const ovale = (id: string, fois: number, dernier: number) => ({ circuit: { id, nom: `Ovale ${id}`, elements: ovaleDe() }, ajoute: 1, monte: { dernier, fois } })
 function ovaleDe() {
@@ -98,4 +116,13 @@ test('après une mise à jour, les nouveautés se disent d’abord : on ne saute
   const visite = await context.newPage()
   await visite.goto('/')
   await expect(visite.getByRole('region', { name: 'Quoi de neuf' })).toBeVisible()
+})
+
+test('le circuit préféré qui s’ouvre est un de ceux du profil qui joue (issue 17)', async ({ page, context }) => {
+  const duVert = { ...ovale('du-vert', 5, 20), pour: ['vert'] }
+  await arriverAvec(page, { favoris: [duVert, { ...ovale('du-rose', 3, 10), pour: ['rose'] }], profils: ['vert', 'rose'], profil: 'rose' })
+  await page.evaluate(() => localStorage.setItem('tchoutchou-commencer-prefere-v1', 'oui'))
+  const visite = await context.newPage()
+  await visite.goto('/')
+  await expect(titre(visite)).toHaveText('Ovale du-rose')
 })

@@ -13,10 +13,12 @@ const ETAPES: Array<{ id: EtapeDeroule; nom: string; icone: NomIcone }> = [
 /**
  * Le déroulé (issue 86) : sortir, construire, rouler, ranger, toujours dans cet ordre et à la même place, l'étape en
  * cours marquée. Il montre, il ne se touche pas : un doigt d'enfant ne change pas d'écran par lui.
+ * `fixe` : à la fin d'un guide ou d'un rangement, la page descend vers la suite ; il reste collé en haut. Il se place
+ * alors à côté de la page et non dedans, pour rester collé d'un bout à l'autre.
  */
-export function Deroule({ etape }: { etape: EtapeDeroule }) {
+export function Deroule({ etape, fixe }: { etape: EtapeDeroule; fixe?: boolean }) {
   return (
-    <ol className="deroule" aria-label="Les quatre étapes">
+    <ol className={fixe ? 'deroule fixe' : 'deroule'} aria-label="Les quatre étapes">
       {ETAPES.map((e) => (
         <li key={e.id} aria-current={e.id === etape ? 'step' : undefined}>
           <Icone nom={e.icone} />

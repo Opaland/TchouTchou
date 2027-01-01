@@ -56,6 +56,8 @@ export function Rangement({ circuit, suivi, cat, fermer }: { circuit: Circuit; s
   }, [fini])
 
   return (
+    <>
+    {fini && <Deroule etape="ranger" fixe />}
     <section className="page fiche rangement">
       <div className="haut-montage">
         <button type="button" className="retour" onClick={fermer}>
@@ -63,7 +65,7 @@ export function Rangement({ circuit, suivi, cat, fermer }: { circuit: Circuit; s
           Retour au circuit
         </button>
         <HautParleur lecture={lecture} sansDouble={sansDouble} />
-        <Deroule etape="ranger" />
+        {!fini && <Deroule etape="ranger" />}
       </div>
       <h1 ref={titre} tabIndex={-1}>
         On range !
@@ -117,5 +119,6 @@ export function Rangement({ circuit, suivi, cat, fermer }: { circuit: Circuit; s
         )}
       </div>
     </section>
+    </>
   )
 }

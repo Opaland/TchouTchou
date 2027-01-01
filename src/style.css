@@ -579,7 +579,8 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Au bout du guide : le gros bouton sur toute la largeur, la sortie bien à l'écart. */
 .actions.fin { max-width: 36rem; flex-direction: column; align-items: stretch; gap: 1.75rem; }
 .actions.fin .bouton { justify-content: center; }
-.monte-et-train { display: flex; align-items: center; gap: 0.75rem; }
+/* Texte très agrandi : le bouton du train passe dessous au lieu d’élargir la page. */
+.monte-et-train { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.75rem; }
 .monte-et-train .monte { flex: 1; }
 .monte-et-train .bouton-train { flex: none; }
 .idee.retire .apercu, .idee.retire .resume { opacity: 0.55; }
