@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Role } from '../domaine/a-deux'
 import { compter, type Element } from '../domaine/circuit'
 import { dire, gainVoix, taire, useGainVoix, useVoixFrancaise, voixFrancaise } from '../etat/voix'
 import { combien } from './JeVeux'
@@ -12,6 +13,11 @@ const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 const enSons = (t: string) => t.replace(/\bY\b/g, 'i grec')
 
 const nomDit = (nom: string) => (nom.startsWith('Y ') ? enSons(nom) : nom.charAt(0).toLowerCase() + nom.slice(1))
+
+const ROLE_DIT: Record<Role['id'], string> = { navigateur: 'tu lis le plan', conducteur: 'tu poses la pièce', chasseur: 'tu vérifies' }
+
+/** À deux ou à trois, à chacun son rôle : « Lou, tu lis le plan. Max, tu poses la pièce. » Rien sans équipe. */
+export const lireRoles = (roles: { role: Role; prenom: string }[]) => roles.map(({ role, prenom }) => `${prenom}, ${ROLE_DIT[role.id]}.`).join(' ')
 
 /** « La grande courbe », « L’aiguillage », « Le i grec à un bouton ». */
 export function avecArticle(id: string, nom: string): string {

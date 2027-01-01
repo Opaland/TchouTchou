@@ -1,8 +1,10 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { emprise, type Circuit, type Element } from '../domaine/circuit'
 import { ecartees, echangeAuGuide, remplacees, type Echange } from '../domaine/echange'
+import { quiFaitQuoi } from '../domaine/a-deux'
 import { appuiAPoser, compterPas, consigne, consigneAppui, etapeAPoser, reprise } from '../domaine/montage'
 import { catalogue, indexer } from '../domaine/pieces'
+import { useEquipe } from '../etat/equipe'
 import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
@@ -19,7 +21,7 @@ import { Picto } from './Picto'
 import { delaiDappui, useDeuxGestes, useGardeVisible, useSansDoubleAppui } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
-import { direAToi, lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, lireFete, useLecture } from './lecture'
+import { direAToi, lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, lireFete, lireRoles, useLecture } from './lecture'
 import { useTrain } from './PlanAnime'
 import { direQuantites, direRails } from './rails'
 import { aUnTour } from './TrainPlan'
@@ -322,7 +324,15 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
         : `${lireConsigne(piece?.piece ?? '', texte)}${etape === 0 ? ' Regarde le rail entouré de blanc.' : ''}`
   const rail = !fini && !propose && !surAppui
   const encore = rail && !appui && etape > 0 && elements[etape - 1]?.piece === piece?.piece && consigne(suivi, cat, etape - 1) === texte
+  // Qui ne lit pas entend à qui c'est le tour : à la première pièce dite, puis quand les rôles tournent.
+  const equipe = useEquipe()
+  const rolesA = (numero: number) => (equipe.actif && !fini && !propose ? lireRoles(quiFaitQuoi(equipe.prenoms, numero)) : '')
+  const roles = rolesA(pas.numero)
+  const [trajet, setTrajet] = useState({ numero: pas.numero, avant: 0 })
+  if (trajet.numero !== pas.numero) setTrajet({ numero: pas.numero, avant: trajet.numero })
+  const tournent = trajet.avant === 0 || rolesA(trajet.avant) !== roles
   const phrase = [
+    tournent && roles,
     notee > 0 && !fini && 'C’est noté, on continue.',
     rail && pas.numero === pas.total && pas.total > 1 && 'La dernière !',
     encore ? lireEncore(piece?.piece ?? '', texte) : seule,
@@ -330,7 +340,8 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
     .filter(Boolean)
     .join(' ')
   // La clé vient de `seule` : la note qui s'efface au bout de quatre secondes ne fait rien redire.
-  const lecture = useLecture(`${etape}|${surAppui}|${Boolean(propose)}|${seule}`, phrase, seule)
+  // Dite toute seule (haut-parleur allumé, consigne touchée), elle redit aussi les rôles.
+  const lecture = useLecture(`${etape}|${surAppui}|${Boolean(propose)}|${seule}`, phrase, roles ? `${roles} ${seule}` : seule)
   // À la fin, le focus va au titre du bilan : la suite, « On l'a monté ! », vient juste après. Si la voix dit déjà ce
   // bilan, il va droit à ce bouton : un lecteur d'écran lirait le titre par-dessus elle.
   const placerFocus = useEffectEvent(() => {

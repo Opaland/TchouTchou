@@ -305,3 +305,18 @@ for (const [largeur, hauteur, texte] of [[390, 844, 100], [320, 568, 100], [740,
     const boite = (await hautParleur(page).boundingBox())!
     expect(Math.min(boite.width, boite.height)).toBeGreaterThanOrEqual(60)
   })
+
+test('à deux, la voix dit les prénoms : quand on l’allume, et à chaque changement de rôle', async ({ page }) => {
+  await simuler(page)
+  await page.addInitScript(() => localStorage.setItem('tchoutchou-equipe-v1', JSON.stringify({ prenoms: ['Lou', 'Max'], actif: true })))
+  await ouvrir(page)
+  await hautParleur(page).click()
+  await expect.poll(async () => (await dites(page)).at(-1)).toMatch(/^Lou, tu lis le plan\. Max, tu poses la pièce\. /)
+  await oublier(page)
+  await poser(page, 2)
+  await expect(page.locator('.montage .etape .rang')).toHaveText(/^Pièce 3 /)
+  expect((await dites(page)).join(' ')).not.toMatch(/Lou|Max/)
+  await oublier(page)
+  await poser(page)
+  await expect.poll(async () => (await dites(page)).at(-1)).toMatch(/^Max, tu lis le plan\. Lou, tu poses la pièce\. /)
+})
